@@ -4,7 +4,7 @@ P196 remains unresolved. Accepted results here constrain candidate eight-cell pe
 
 ## Accepted mathematical increment
 
-Native attempt01 completed ten strict module checks: five new mathematical modules with nine audited endpoint symbols, plus five restorations of existing source results. Current unique post-v13 mathematical total: **54 modules /134 audited symbols**. Existing200 accepted source/object pairs were reused unchanged. Native attempt02 then accepted DoubleNineTail (two endpoints), reusing210 paired inputs unchanged; native attempt03 then accepted FourteenPredecessors (two endpoints), reusing211 pairs. Native attempt04 then accepted ZeroFourteenTenTail 和 TenSuffixTransport (six endpoints), reusing212 pairs. The next continuation starts from214 pairs.
+Native attempt01 completed ten strict module checks: five new mathematical modules with nine audited endpoint symbols, plus five restorations of existing source results. Current unique post-v13 mathematical total: **56 modules /138 audited symbols**. Existing200 accepted source/object pairs were reused unchanged. Native attempt02 then accepted DoubleNineTail (two endpoints), reusing210 paired inputs unchanged; native attempt03 then accepted FourteenPredecessors (two endpoints), reusing211 pairs. Native attempt04 then accepted ZeroFourteenTenTail 和 TenSuffixTransport (six endpoints), reusing212 pairs. The reviewed hosted05 continuation then accepted TenPredecessors 和 CorridorAdvance, bringing this strict input set to216 pairs.
 
 | New module | Conditional result |
 | --- | --- |
@@ -17,6 +17,8 @@ Native attempt01 completed ten strict module checks: five new mathematical modul
 | EightBulkFourteenPredecessors | Full 和 free roots ending[a,14,9,0,1,1,4] force a=18 under that same return, with arbitrary preceding prefix. |
 | EightBulkZeroFourteenTenTail | Excludes full 和 free root suffix[0,14,9,0,1,10,4] under the original positive304*k return, with arbitrary preceding prefix. |
 | EightBulkTenSuffixTransport | Seven opening windows force d in[0,4,5,13,14] before[1,10,4]; before[0,1,10,4], coefficient9 和 the actual prefix exit1 are forced. Physical consumers retain the original returned stream. |
+| EightBulkTenPredecessors | Full/free root[a,10,9,0,1,1,4] forces a in[3,7,8,12,16,17,18], retaining the original positive return 和 arbitrary prefix. |
+| EightBulkCorridorAdvance | The actual first-crop suffix ending7 forces its preceding coefficient2 or7; the physical five-tail consumer retains all later complete edges. |
 
 The additional width-seven domain theorem is separately accepted in `width7_domain/`. Width7 enumeration remains unrun.
 
@@ -34,23 +36,29 @@ Complete recoverable package: `accepted01/strict_increment.json`, SHA256776ae4e1
 
 `accepted03/acceptance_index.json` records the strict FourteenPredecessors source9f1e069d, emitted objectd5abb641, original receipt1a7c5561, two endpoints 和 standard axiom sets. Complete exact recovery package `accepted03/strict_increment.json` SHA2569f6aa1ae54c21c0adda2d79b79c0b55348c7b49b723ca44f57ba6318211306f7 preserves60 exact files. Independent final binding, frozen controls 和 invocation are retained alongside it.
 
-The whole batch finished failed at CorridorAdvance's arithmetic step142. Five later targets were blocked. That failed source24048 is preserved in the exact package; repaired source11ca5639 is independently reviewed 和 still pending strict verification. No accepted pair was rebuilt 和 no research query was rerun.
+The whole batch finished failed at CorridorAdvance's arithmetic step142. Five later targets were blocked. That failed source24048 is preserved in the exact package; the subsequent11ca revision ended incompletely in native04. Its later d52 successor passed hosted05. No accepted pair was rebuilt 和 no research query was rerun.
 
 ## Native attempt04
 
 `accepted04/acceptance_index.json` records two new strict source/object pairs 和 all six imported endpoint audits. Exact74-file package `accepted04/strict_increment.json` SHA256cdab5458c606344c4d5d90728773440941b04ea1b151c78987d084925ecce45e preserves the frozen controls, both accepted objects, all actual stage logs 和 receipts, plus the incomplete target 和 six blocked leaves.
 
-Advance source11ca's compiler process exited-9 after68.883 seconds, with wall_timeout=false 和 an empty log. The cause is unknown; this provides no Lean arithmetic diagnostic. A later source-only revisiond52 isolates five scalar arguments while preserving all existing theorem statements. Native03's explicit omega failure in the older24048 source remains separate evidence.
+Advance source11ca's compiler process exited-9 after68.883 seconds, with wall_timeout=false 和 an empty log. The cause is unknown; this provides no Lean arithmetic diagnostic. The later d52 revision isolates five scalar arguments while preserving all existing theorem statements; it passed hosted05. Native03's explicit omega failure in the older24048 source remains separate evidence.
 
 The independent final native04 binding review in `accepted04/reviews/actual_completed_binding.json` verified all74 file lengths/hashes, both actual accepted objects, six stage receipts, six exact printed axiom sets, 和 all212 imported pair pins. Review SHA256f6ffbb4e7feb66cc47ed2875fa108a808e2b6ed7dcbe8d1d0f67687994a45c7f. No compiler or research query was repeated for this check.
 
 ## Host outage continuity
 
-`REMOTE_CONTINUATION_AFTER_LIBRARY16.json` preserves the exact ordered recovery chain after the last complete Library16 checkpoint. Current strict count54/134; frozen native05 remains unlaunched. A hosted wrapper is being prepared for the same frozen gate. Library17 is not saved; Library16 remains intact.
+`REMOTE_CONTINUATION_AFTER_LIBRARY16.json` preserves the exact ordered recovery chain after the last complete Library16 checkpoint. Current strict count56/138; local native05 was never launched. The same frozen gate ran once on the reviewed hosted runner; HOSTED05_INVOCATION.json records its actual terminal result. Library17 is not saved; Library16 remains intact.
+
+## Hosted05 exact continuation
+
+Run51613025310 at sourceb41747e1aa0ea6d23c025b15fb73be924dd31b5c completed. Report commit4b259f485f025a551a10c86149a54ac038b21df4 preserves the actual outcome. TenPredecessors6c0c 和 CorridorAdvanced52c each passed strict compilation, same-object official replay, 和 two imported endpoint audits. No accepted pair was rebuilt; no research query ran.
+
+The exact86-file increment is `hosted05/strict-increment-hosted05.json`, SHA256920ed12bb81e705b4d9216d0ec0af5ed7a73e6c44038cc7d5381bedc27d2298e. FourteenTail611f then failed at line127 on a quotient normalization step; nine later targets were blocked. A narrow normalized-hd repair524c is independently source-reviewed 和 pending strict verification. This failure does not invalidate the two accepted targets. `hosted05/INDEX.json` records both accepted pairs; `hosted05/final_binding_cap.json` 和 `hosted05/final_binding_construction.json` independently bind all86 packaged files, both actual objects, six successful stage receipts 和 all4 endpoint axiom sets.
 
 ## Failed 和 pending work
 
-Native01's original DoubleNine redundant-tactic failure is preserved. Its narrow repaired source passed in native02. Native02 as a whole finished failed because TenPredecessors could not close two omega obligations at lines138 和144. Its failed sorryAx diagnostic is rejected; five later sources were blocked. The repaired TenPredecessors source6c0c31ae is pending strict verification.
+Native01's original DoubleNine redundant-tactic failure is preserved. Its narrow repaired source passed in native02. Native02 as a whole finished failed because TenPredecessors could not close two omega obligations at lines138 和144. Its failed sorryAx diagnostic is rejected; five later sources were blocked. The repaired TenPredecessors source6c0c31ae passed hosted05.
 
 `pending/` preserves prepared-source snapshots; `pending/status.json` distinguishes a snapshot since accepted from still-pending drafts. Source review alone never implies Lean acceptance.
 

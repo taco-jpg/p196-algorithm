@@ -218,14 +218,16 @@ private theorem select_twelve (A c : Nat) (hlo : 16≤A) (hhi : A≤18)
       (A-4=16 ∧ c=0) ∨ (A-4=16 ∧ c=1)) : A=16 ∧ c=0 := by
   rcases h with h|h|h|h|h|h <;> omega
 
-/-- The actual root13 branch has predecessor1 or10 and a fixed phase5
-suffix[12,11,11,6] with the same actual prefix exit0. -/
-theorem returning_full_thirteen_corridor (k : Nat) (R : Nat → List Nat)
+/-- The root13 branch fixes three actual prefixes and their correlated exits. -/
+theorem returning_full_thirteen_correlated (k : Nat) (R : Nat → List Nat)
     (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R)
     (P : List Nat) (a : Nat)
     (hroot : word 0++R 0=P++[a,13,9,0,1,1,4]) :
     (a=1 ∨ a=10) ∧
-      ∃ P5, word 5++R 5=P5++[12,11,11,6] ∧ exitCarry P5 0=0 := by
+      ∃ P1 P3 P5,
+        word 1++R 1=P1++[5,3,10,1,2,5] ∧ exitCarry P1 0=0 ∧
+        word 3++R 3=P3++[8,7,3,7,5] ∧ exitCarry P3 0=0 ∧
+        word 5++R 5=P5++[12,11,11,6] ∧ exitCarry P5 0=0 := by
   let X : Nat → List Nat := fun t => word t++R t
   let C : Nat → Nat := fun t => if t%2=0 then 1 else 0
   have hW : OpeningWindows X C (fun _ => 9) :=
@@ -350,8 +352,26 @@ theorem returning_full_thirteen_corridor (k : Nat) (R : Nat → List Nat)
     0 R P5 (A-4) h5 (fun t _htlo hthi =>
       existingCorridorMiddleEdge k R hk h t (by omega))
   have hsel := select_twelve A (exitCarry P5 (lowInAt 0 5)) hshape.2.2 hA18 hpairs
-  refine ⟨root_options a c0 ha hc0 hshape.1,P5,?_,hsel.2⟩
-  simpa only [hsel.1,Nat.reduceSub] using h5
+  have hprefixes : c1=0 ∧ L=8 ∧ c3=0 := by
+    have hL := hshape.2.1
+    have hA : 2*L+c3=16 := hsel.1
+    omega
+  refine ⟨root_options a c0 ha hc0 hshape.1,P1,P3,P5,?_,hprefixes.1,
+    ?_,hprefixes.2.2,?_,hsel.2⟩
+  · simpa only [hshape.1] using h1
+  · simpa only [hprefixes.2.1] using h3
+  · simpa only [hsel.1,Nat.reduceSub] using h5
+
+/-- The immediate root predecessor and the phase5 suffix projection. -/
+theorem returning_full_thirteen_corridor (k : Nat) (R : Nat → List Nat)
+    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R)
+    (P : List Nat) (a : Nat)
+    (hroot : word 0++R 0=P++[a,13,9,0,1,1,4]) :
+    (a=1 ∨ a=10) ∧
+      ∃ P5, word 5++R 5=P5++[12,11,11,6] ∧ exitCarry P5 0=0 := by
+  obtain ⟨ha,_,_,P5,_,_,_,_,h5,hc5⟩ :=
+    returning_full_thirteen_correlated k R hk h P a hroot
+  exact ⟨ha,P5,h5,hc5⟩
 
 /-- Free-cap form, with the complete original bulk collar retained. -/
 theorem returning_cap_thirteen_corridor (k : Nat) (R : Nat → List Nat)
@@ -363,6 +383,7 @@ theorem returning_cap_thirteen_corridor (k : Nat) (R : Nat → List Nat)
   apply returning_full_thirteen_corridor k R hk h (word 0++P) a
   simp only [hroot,List.append_assoc]
 
+#print axioms returning_full_thirteen_correlated
 #print axioms returning_full_thirteen_corridor
 #print axioms returning_cap_thirteen_corridor
 end NeutralNineCap.EightBulkThirteenPredecessors

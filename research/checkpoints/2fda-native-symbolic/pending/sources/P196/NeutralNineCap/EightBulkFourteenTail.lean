@@ -126,7 +126,9 @@ theorem returning_phase_one_not_fourteen_four_tail
       omega
   have hL : L=9 := by
     have hd : (8+c1+c2)/10=0 := Nat.div_eq_of_lt (by omega)
-    simp only [L,hd,hc10,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod,Nat.zero_add]
+    have hd' : (8+c2)/10=0 := by
+      simpa only [hc10,Nat.add_zero] using hd
+    simp only [L,hc10,Nat.add_zero,hd',Nat.reduceAdd,Nat.reduceMod,Nat.zero_add]
   have hc31 : c3=1 := by rw [hL] at hcarry; omega
   have h3' : X 3=V3++[9,1,3,7,5] := by simpa only [hL] using h3
   have hw3 := hW.window3
