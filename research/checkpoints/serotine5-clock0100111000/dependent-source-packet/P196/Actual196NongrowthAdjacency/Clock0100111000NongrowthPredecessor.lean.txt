@@ -1,0 +1,165 @@
+import P196.Actual196NongrowthAdjacency.Clock0100111000Control
+
+/-!
+A fixed eleven-divisible ordinary width12 predecessor for the entire target
+paired word. Only the two new initial rows are evaluated. The accepted
+original control supplies the downstream history. Native acceptance pending.
+-/
+
+namespace P196.Actual196NongrowthAdjacency.Clock0100111000NongrowthPredecessor
+open DecimalDigits Lychrel196
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 12000000
+
+def predecessor : Nat := 234353352431
+def target : Nat := 368606705863
+def targetWord : List Nat := [6,12,16,11,0,13,13,0,11,16,12,6]
+
+private def initialValue : Nat → Nat
+  | 0 => predecessor
+  | _ => target
+
+def traceValue (t : Nat) : Nat :=
+  if t = 0 then predecessor else if t = 1 then target else Clock0100111000Control.traceValue (t - 1)
+
+def width (t : Nat) : Nat :=
+  if t = 0 then 12 else Clock0100111000Control.width (t - 1)
+
+def clock (t : Nat) : Nat :=
+  if t = 0 then 0 else Clock0100111000Control.clock (t - 1)
+
+private theorem initial_table : ∀ j : Fin 2,
+    0 < Clock0100111000Control.digit (initialValue j.val) 11 ∧
+    value (Clock0100111000Control.digit (initialValue j.val)) 12 = initialValue j.val ∧
+    carry (columnSum (Clock0100111000Control.digit (initialValue j.val)) 12) 12 = 0 ∧
+    ¬ Palindrome (initialValue j.val) := by decide
+
+private theorem canonical_initial (j : Fin 2) :
+    Canonical (initialValue j.val) (Clock0100111000Control.digit (initialValue j.val)) 12 := by
+  have h := initial_table j
+  refine ⟨by decide, ?_, h.1, h.2.1⟩
+  intro i _
+  have hm := Nat.mod_lt (initialValue j.val / 10 ^ i) (by decide : 0 < 10)
+  change initialValue j.val / 10 ^ i % 10 ≤ 9
+  omega
+
+private theorem step_table :
+    step predecessor = target ∧ step target = Clock0100111000Control.traceValue 1 := by decide
+
+private theorem target_word :
+    (List.range 12).map (fun i => columnSum (Clock0100111000Control.digit target) 12 i) =
+      targetWord := by decide
+
+private theorem joined :
+    orbit predecessor 2 = orbit Clock0100111000Control.witness 1 := by
+  have hnew : orbit predecessor 2 = Clock0100111000Control.traceValue 1 := by
+    change step (step predecessor) = Clock0100111000Control.traceValue 1
+    rw [step_table.1]
+    exact step_table.2
+  exact hnew.trans (Clock0100111000Control.ordinary_control.1 1 (by decide)).symm
+
+private theorem orbit_tail (t : Nat) (ht : 2 ≤ t) :
+    orbit predecessor t = orbit Clock0100111000Control.witness (t - 1) := by
+  have h : orbit predecessor (2 + (t - 2)) =
+      orbit Clock0100111000Control.witness (1 + (t - 2)) := by
+    rw [LychrelCertificates.orbit_add predecessor 2 (t - 2),
+      LychrelCertificates.orbit_add Clock0100111000Control.witness 1 (t - 2), joined]
+  have hleft : 2 + (t - 2) = t := by omega
+  have hright : 1 + (t - 2) = t - 1 := by omega
+  simpa only [hleft, hright] using h
+
+private theorem canonical_clock :
+    (∀ t, t ≤ 11 →
+      Canonical (orbit predecessor t) (Clock0100111000Control.digit (orbit predecessor t)) (width t)) ∧
+    (∀ t, t < 11 →
+      carry (columnSum (Clock0100111000Control.digit (orbit predecessor t)) (width t)) (width t) = clock t) := by
+  rcases Clock0100111000Control.ordinary_control.2 with ⟨_, hcanonical, hclock, _⟩
+  constructor
+  · intro t ht
+    by_cases hz : t = 0
+    · subst t
+      change Canonical predecessor (Clock0100111000Control.digit predecessor) 12
+      exact canonical_initial ⟨0, by decide⟩
+    · by_cases ho : t = 1
+      · subst t
+        change Canonical (step predecessor) (Clock0100111000Control.digit (step predecessor)) 12
+        rw [step_table.1]
+        exact canonical_initial ⟨1, by decide⟩
+      · simpa only [width, if_neg hz, orbit_tail t (by omega)]
+          using hcanonical (t - 1) (by omega)
+  · intro t ht
+    by_cases hz : t = 0
+    · subst t
+      change carry (columnSum (Clock0100111000Control.digit predecessor) 12) 12 = 0
+      exact (initial_table ⟨0, by decide⟩).2.2.1
+    · by_cases ho : t = 1
+      · subst t
+        change carry (columnSum (Clock0100111000Control.digit (step predecessor)) 12) 12 = 0
+        rw [step_table.1]
+        exact (initial_table ⟨1, by decide⟩).2.2.1
+      · simpa only [width, clock, if_neg hz, orbit_tail t (by omega)]
+          using hclock (t - 1) (by omega)
+
+private theorem trace (t : Nat) (ht : t ≤ 11) :
+    orbit predecessor t = traceValue t := by
+  by_cases hz : t = 0
+  · subst t
+    rfl
+  · by_cases ho : t = 1
+    · subst t
+      change step predecessor = target
+      exact step_table.1
+    · simp only [traceValue, if_neg hz, if_neg ho]
+      rw [orbit_tail t (by omega)]
+      exact Clock0100111000Control.ordinary_control.1 (t - 1) (by omega)
+
+private theorem first_hit :
+    Palindrome (orbit predecessor 11) ∧
+      ∀ t, t < 11 → ¬ Palindrome (orbit predecessor t) := by
+  rcases Clock0100111000Control.ordinary_control.2 with ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hpalindrome, hfirst⟩
+  constructor
+  · rw [orbit_tail 11 (by decide)]
+    exact hpalindrome
+  · intro t ht hp
+    by_cases hz : t = 0
+    · subst t
+      exact (initial_table ⟨0, by decide⟩).2.2.2 hp
+    · by_cases ho : t = 1
+      · subst t
+        change Palindrome (step predecessor) at hp
+        rw [step_table.1] at hp
+        exact (initial_table ⟨1, by decide⟩).2.2.2 hp
+      · rw [orbit_tail t (by omega)] at hp
+        exact hfirst (t - 1) (by omega) hp
+
+/-- A positive eleven-divisible nongrowing predecessor of the entire fixed
+paired word, with its complete shifted ordinary history and first hit11. -/
+theorem nongrowing_predecessor_control :
+    0 < predecessor ∧
+    11 ∣ predecessor ∧
+    Canonical predecessor (Clock0100111000Control.digit predecessor) 12 ∧
+    Canonical target (Clock0100111000Control.digit target) 12 ∧
+    step predecessor = target ∧
+    (List.range 12).map (fun i => columnSum (Clock0100111000Control.digit target) 12 i) = targetWord ∧
+    step target = Clock0100111000Control.traceValue 1 ∧
+    (∀ t, t ≤ 11 → orbit predecessor t = traceValue t) ∧
+    (∀ t, t ≤ 11 →
+      Canonical (orbit predecessor t) (Clock0100111000Control.digit (orbit predecessor t)) (width t)) ∧
+    (∀ t, t < 11 →
+      carry (columnSum (Clock0100111000Control.digit (orbit predecessor t)) (width t)) (width t) = clock t) ∧
+    (∀ j, 0 < j → orbit predecessor (j + 1) = orbit Clock0100111000Control.witness j) ∧
+    Palindrome (orbit predecessor 11) ∧
+    (∀ t, t < 11 → ¬ Palindrome (orbit predecessor t)) := by
+  refine ⟨by decide, by decide,
+    canonical_initial ⟨0, by decide⟩, canonical_initial ⟨1, by decide⟩,
+    step_table.1, target_word, step_table.2, trace,
+    canonical_clock.1, canonical_clock.2, ?_, first_hit.1, first_hit.2⟩
+  intro j hj
+  have heq : (j + 1) - 1 = j := by omega
+  simpa only [heq] using orbit_tail (j + 1) (by omega)
+
+#print axioms nongrowing_predecessor_control
+
+end P196.Actual196NongrowthAdjacency.Clock0100111000NongrowthPredecessor

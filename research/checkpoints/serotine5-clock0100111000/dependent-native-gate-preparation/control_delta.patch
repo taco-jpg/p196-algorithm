@@ -1,0 +1,365 @@
+--- accepted-ca25/strict_gate.py
++++ dependent-clock/strict_gate.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Finite clock0100111000 gate: one accepted import, one new module, two endpoints."""
++"""Finite dependent clock gate: two accepted imports, two new modules, two endpoints."""
+ import argparse,hashlib,importlib.util,io,json,os,re,resource,signal,stat,subprocess,sys,tarfile,time
+ from pathlib import Path,PurePosixPath
+ SOURCE_COMMIT=os.environ["GITHUB_SHA"]
+@@ -10,7 +10,7 @@
+ POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
+ AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
+ ALLOWED={"propext","Classical.choice","Quot.sound"}
+-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.Clock0100111000Control","source":"research/checkpoints/serotine5-clock0100111000/source-packet/P196/Actual196NongrowthAdjacency/Clock0100111000Control.lean.txt","sha256":"7bab7f1ffb52281c693267d21ab3cd60f671c8361846209b240f3a7481fadeda","bytes":9220,"audit":{"path":"audits/Clock0100111000Control.lean","sha256":"0d269683bddda9dc740fc6ba5c69994c0b7930bea479a95a804b5018ede65ae4","bytes":4985},"endpoints":["P196.Actual196NongrowthAdjacency.Clock0100111000Control.ordinary_control","P196.Actual196NongrowthAdjacency.Clock0100111000Control.row_one_third_coefficient_eq_fourteen"]}]''')
++CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.Clock0100111000ElevenControl","source":"research/checkpoints/serotine5-clock0100111000/dependent-source-packet/P196/Actual196NongrowthAdjacency/Clock0100111000ElevenControl.lean.txt","sha256":"dbe4522eefd11f0ea854a766a2135fb8f32e4f04d35c5ab28da5cceb841deeec","bytes":10252,"audit":{"path":"audits/Clock0100111000ElevenControl.lean","sha256":"8d318b9d97437068c67bf272efcda687d8f3189643491dab8aa554b891cc1d9a","bytes":4911},"endpoints":["P196.Actual196NongrowthAdjacency.Clock0100111000ElevenControl.eleven_divisible_ordinary_control"]},{"module":"P196.Actual196NongrowthAdjacency.Clock0100111000NongrowthPredecessor","source":"research/checkpoints/serotine5-clock0100111000/dependent-source-packet/P196/Actual196NongrowthAdjacency/Clock0100111000NongrowthPredecessor.lean.txt","sha256":"113939aad6eff54e7693829a0571445786c7f22c97f8ef2b954b83288fae8797","bytes":7116,"audit":{"path":"audits/Clock0100111000NongrowthPredecessor.lean","sha256":"4a6e5a4af19104db6debdc1a4092dac0835f896f862e55d36d00bfd40e29c390","bytes":2371},"endpoints":["P196.Actual196NongrowthAdjacency.Clock0100111000NongrowthPredecessor.nongrowing_predecessor_control"]}]''')
+ def need(ok,message):
+     if not ok: raise ValueError(message)
+ def sha(raw): return hashlib.sha256(raw).hexdigest()
+@@ -83,10 +83,14 @@
+             "status":"PASS" if p.returncode==0 and not timeout and gone else "FAIL"}
+ 
+ FOUNDATION="P196.Foundations.LychrelDigitSums"
++CLOCK="P196.Actual196NongrowthAdjacency.Clock0100111000Control"
++CLOCK_RECEIPT="79ec1f62a6eff86cefa5d9cc46dbd163aa62f022"
+ ORIGINAL_RECEIPT="fe957dc781a172e73ced728f21e2f10a62d5a337"
+ EXPECTED_IMPORTS={
+  FOUNDATION:("ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+-             "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4")}
++             "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"),
++ CLOCK:("7bab7f1ffb52281c693267d21ab3cd60f671c8361846209b240f3a7481fadeda",
++        "0a906f70b3bf2c74363165bc7925fd4ebedd0a932e90f58aa43a3f62f2e05104")}
+ FOUNDATION_TRACE="9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+ FOUNDATION_KEY="24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"
+ 
+@@ -112,6 +116,40 @@
+     return True
+ 
+ 
++def clock_receipt(raw):
++    blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
++    if blob!=CLOCK_RECEIPT:return False
++    need(len(raw)==7424 and sha(raw)=="56978eb873a25e17d6162d3a3986410a9defaba98fd81bff9826b175b85d05b1","Original Clock receipt identity")
++    doc=js(raw)
++    need(doc["status"]=="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS" and
++         doc["source_commit"]=="ca25a674b6f053c892d6c1a11317586d4a981bdf" and doc["errors"]==[],"Original Clock acceptance status/source")
++    need(doc["inputs_sha256"]=="794683ca1ad1787e5d0694f2e65f8577784f7f6121cc173b78207532ec0f1210" and
++         doc["controller_sha256"]=="14ec74ea3a8afb72315289264524de1124498ef07a738aa36cba7a238322ac29","Original Clock gate binding")
++    need(doc["native_proof_invocations"]==3 and doc["expected_endpoint_count"]==2 and
++         doc["old_dependency_builds"]==doc["old_dependency_replays"]==0 and
++         doc["original_receipt_git_blob"]==ORIGINAL_RECEIPT,"Original Clock proof scope")
++    need(set(doc["imports"])=={FOUNDATION},"Original Clock import scope")
++    bound=doc["imports"][FOUNDATION]
++    need((bound["source_sha256"],bound["object_sha256"])==EXPECTED_IMPORTS[FOUNDATION] and
++         bound["trace_sha256"]==FOUNDATION_TRACE and bound["accepted_key"]==FOUNDATION_KEY,"Original Clock Foundation binding")
++    expected_axioms={CLOCK+".ordinary_control":["propext","Quot.sound"],
++                     CLOCK+".row_one_third_coefficient_eq_fourteen":["propext","Quot.sound"]}
++    need(doc["axioms"]==expected_axioms,"Original Clock complete axiom audit")
++    expected_target={"source_sha256":EXPECTED_IMPORTS[CLOCK][0],"object_sha256":EXPECTED_IMPORTS[CLOCK][1],
++        "object_bytes":251744,"audit_source_sha256":"0d269683bddda9dc740fc6ba5c69994c0b7930bea479a95a804b5018ede65ae4",
++        "axioms":expected_axioms,"status":"STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"}
++    need(doc["accepted_targets"]=={CLOCK:expected_target},"Original Clock accepted-target binding")
++    records=doc["records"]
++    need([r["stage"] for r in records]==["compile","replay","audit"],"Original Clock stage order")
++    for r in records:
++        need(r["module"]==CLOCK and r["status"]=="PASS" and r["exit_code"]==0 and
++             r["timed_out"] is False and r["parent_reaped"] is True and r["process_group_gone"] is True,"Original Clock native outcome")
++        need((r["source_sha256"],r["object_sha256"])==EXPECTED_IMPORTS[CLOCK] and r["object_bytes"]==251744 and
++             r["audit_source_sha256"]==expected_target["audit_source_sha256"],"Original Clock source/object/audit identity")
++        need(r["input_object_sha256"]==(None if r["stage"]=="compile" else EXPECTED_IMPORTS[CLOCK][1]),"Original Clock same-object binding")
++    return True
++
++
+ def main():
+     parser=argparse.ArgumentParser(description=__doc__)
+     for name in ("packet","source-root","carrier-root","output"):
+@@ -130,7 +168,7 @@
+     result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":2,
+             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
+             "records":[],"axioms":{},"accepted_targets":{},"errors":[],
+-            "scope":"One clock0100111000 certificate; three new native stages only. Foundation is never built or replayed. P196 remains undecided."}
++            "scope":"Two dependent clock certificates; six new native stages only. Foundation and Clock are never built or replayed. P196 remains undecided."}
+     try:
+         def remember(path,raw):frozen[path]=sha(raw);return raw
+         def snapshot():
+@@ -173,7 +211,7 @@
+             tar,inventory=carriers[row["carrier"]];item=inventory[safe(row["member"])]
+             need(item.isfile(),"Referenced member is not regular")
+             return pin(tar.extractfile(item).read(256*1024**2+1),row)
+-        imported={};original_receipt_seen=False
++        imported={};original_receipt_seen=False;clock_receipt_seen=False
+         for entry in control["import_manifests"]:
+             path=a.packet/safe(entry["path"]);raw=pin(remember(path,read(path)),entry)
+             write(out/"controls"/safe(entry["path"]),raw);manifest=js(raw)
+@@ -191,6 +229,7 @@
+                 for evidence in row["evidence"]:
+                     eraw=input_file(evidence["file"]);document=js(eraw)
+                     original_receipt_seen=original_receipt(eraw) or original_receipt_seen
++                    clock_receipt_seen=clock_receipt(eraw) or clock_receipt_seen
+                     need(evidence["assertions"],"Empty evidence assertions")
+                     for check in evidence["assertions"]:
+                         value=pointer(document,check["pointer"])
+@@ -202,13 +241,16 @@
+                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
+                 else:imported[module]={"source":source,"object":obj,"trace":trace,
+                                       "identity":identity,"accepted_key":row.get("accepted_key")}
+-        need(set(imported)==set(EXPECTED_IMPORTS),"Exactly the accepted Foundation import is required")
++        need(set(imported)==set(EXPECTED_IMPORTS),"Exactly the accepted Foundation and Clock imports are required")
+         need(original_receipt_seen,"Exact original Foundation canonical report was not bound")
++        need(clock_receipt_seen,"Exact original Clock receipt was not bound")
+         for module,expected in EXPECTED_IMPORTS.items():
+             need(imported[module]["identity"][:2]==expected,"Frozen accepted source/object changed")
+         need(imported[FOUNDATION]["identity"][2]==FOUNDATION_TRACE and
+              imported[FOUNDATION]["accepted_key"]==FOUNDATION_KEY,"Original Foundation trace/key changed")
++        need(imported[CLOCK]["trace"] is None and imported[CLOCK]["accepted_key"] is None,"No synthetic Clock trace or Lake key")
+         result["original_receipt_git_blob"]=ORIGINAL_RECEIPT
++        result["accepted_clock_receipt_git_blob"]=CLOCK_RECEIPT
+         new={}
+         for row in CANDIDATES:
+             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")
+@@ -301,7 +343,7 @@
+                         "object_bytes":rec["object_bytes"],"audit_source_sha256":row["audit"]["sha256"],
+                         "axioms":found,"status":"STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"}
+                 save(out/"result.json",result)
+-        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==2 and
++        snapshot();need(result["native_proof_invocations"]==6 and len(result["axioms"])==2 and
+                         set(result["accepted_targets"])=={r["module"] for r in CANDIDATES},"Incomplete gate scope")
+         result.pop("pending",None);result["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
+         save(out/"result.json",result);return 0
+--- accepted-ca25/accepted_inputs.json
++++ dependent-clock/accepted_inputs.json
+@@ -49,12 +49,111 @@
+         "member": "r93-evidence/gate/work/P196/Foundations/LychrelDigitSums.trace",
+         "sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+       }
++    },
++    {
++      "evidence": [
++        {
++          "assertions": [
++            {
++              "equals": "STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS",
++              "pointer": "/status"
++            },
++            {
++              "equals": "ca25a674b6f053c892d6c1a11317586d4a981bdf",
++              "pointer": "/source_commit"
++            },
++            {
++              "equals": 3,
++              "pointer": "/native_proof_invocations"
++            },
++            {
++              "equals": 2,
++              "pointer": "/expected_endpoint_count"
++            },
++            {
++              "equals": 0,
++              "pointer": "/old_dependency_builds"
++            },
++            {
++              "equals": 0,
++              "pointer": "/old_dependency_replays"
++            },
++            {
++              "equals": [],
++              "pointer": "/errors"
++            },
++            {
++              "equals": {
++                "P196.Foundations.LychrelDigitSums": {
++                  "accepted_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
++                  "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
++                  "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
++                  "trace_sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
++                }
++              },
++              "pointer": "/imports"
++            },
++            {
++              "equals": {
++                "P196.Actual196NongrowthAdjacency.Clock0100111000Control": {
++                  "audit_source_sha256": "0d269683bddda9dc740fc6ba5c69994c0b7930bea479a95a804b5018ede65ae4",
++                  "axioms": {
++                    "P196.Actual196NongrowthAdjacency.Clock0100111000Control.ordinary_control": [
++                      "propext",
++                      "Quot.sound"
++                    ],
++                    "P196.Actual196NongrowthAdjacency.Clock0100111000Control.row_one_third_coefficient_eq_fourteen": [
++                      "propext",
++                      "Quot.sound"
++                    ]
++                  },
++                  "object_bytes": 251744,
++                  "object_sha256": "0a906f70b3bf2c74363165bc7925fd4ebedd0a932e90f58aa43a3f62f2e05104",
++                  "source_sha256": "7bab7f1ffb52281c693267d21ab3cd60f671c8361846209b240f3a7481fadeda",
++                  "status": "STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
++                }
++              },
++              "pointer": "/accepted_targets"
++            },
++            {
++              "equals": "fe957dc781a172e73ced728f21e2f10a62d5a337",
++              "pointer": "/original_receipt_git_blob"
++            }
++          ],
++          "file": {
++            "bytes": 7424,
++            "carrier": "clock",
++            "member": "proof/result.json",
++            "sha256": "56978eb873a25e17d6162d3a3986410a9defaba98fd81bff9826b175b85d05b1"
++          }
++        }
++      ],
++      "module": "P196.Actual196NongrowthAdjacency.Clock0100111000Control",
++      "object": {
++        "bytes": 251744,
++        "carrier": "clock",
++        "member": "P196/Actual196NongrowthAdjacency/Clock0100111000Control.olean",
++        "sha256": "0a906f70b3bf2c74363165bc7925fd4ebedd0a932e90f58aa43a3f62f2e05104"
++      },
++      "source": {
++        "bytes": 9220,
++        "carrier": "clock",
++        "member": "P196/Actual196NongrowthAdjacency/Clock0100111000Control.lean",
++        "sha256": "7bab7f1ffb52281c693267d21ab3cd60f671c8361846209b240f3a7481fadeda"
++      }
+     }
+   ],
+   "provenance": {
++    "accepted_clock_artifact": 17809692609,
++    "accepted_clock_carrier_git_blob": "9ec8d7059176013868e9dbfe26f0db3e6697da18",
++    "accepted_clock_checkpoint": "1c7a26b26ccc74d43808bc759a1a06ec1cf6dfd1",
++    "accepted_clock_receipt_git_blob": "79ec1f62a6eff86cefa5d9cc46dbd163aa62f022",
++    "accepted_clock_source_commit": "ca25a674b6f053c892d6c1a11317586d4a981bdf",
++    "accepted_clock_workflow_job": 159777948626,
++    "accepted_clock_workflow_run": 51687621225,
+     "accepted_dependency_builds_requested": 0,
+     "accepted_dependency_replays_requested": 0,
+-    "note": "Only the authentic Foundation source/object/trace is selected from the unchanged original carrier; its historical report/key is preserved.",
++    "note": "Foundation retains its original source/object/trace/key. Clock retains the exact three-stage native receipt and has no synthetic trace or Lake key.",
+     "original_canonical_report_git_blob": "fe957dc781a172e73ced728f21e2f10a62d5a337",
+     "original_canonical_report_sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d",
+     "original_carrier_checkpoint": "f98bf49ee17b27b43eac1abc5da8835ca7191971",
+--- accepted-ca25/inputs.json
++++ dependent-clock/inputs.json
+@@ -1,6 +1,13 @@
+ {
++  "accepted_clock_producer_commit": "ca25a674b6f053c892d6c1a11317586d4a981bdf",
++  "accepted_clock_receipt_git_blob": "79ec1f62a6eff86cefa5d9cc46dbd163aa62f022",
+   "branch": "research/serotine5-rank-certificate",
+   "carriers": {
++    "clock": {
++      "bytes": 94407,
++      "path": "research/checkpoints/serotine5-prior11-firsthit/clock0100111000/accepted/run51687621225/dependency/clock0100111000-accepted-dependency.tar.gz",
++      "sha256": "732f7d9663e212ddbb3bab4a065b6f184e3a1cfa698c936b82cee3cf9e393369"
++    },
+     "r93": {
+       "bytes": 11842707,
+       "path": "research/checkpoints/serotine5-prior11-firsthit/accepted/r93-original-control-evidence.tar.gz",
+@@ -17,17 +24,17 @@
+       "sha256": "e138d7590a19995b5b93a4ada42a27082888e7138de51f2e011c598e63f70013"
+     },
+     "strict_gate.py": {
+-      "bytes": 21806,
+-      "sha256": "14ec74ea3a8afb72315289264524de1124498ef07a738aa36cba7a238322ac29"
++      "bytes": 25826,
++      "sha256": "67db21dd363b6d6aac357c1c34d6629fde14728de7ddc59737f7c76af3e19543"
+     }
+   },
+   "import_manifests": [
+     {
+-      "bytes": 2719,
++      "bytes": 6743,
+       "path": "accepted_inputs.json",
+-      "sha256": "fec581c662362426f7e44aaa36f007e6a278ddd990b1fd9bb2005a581412c11b"
++      "sha256": "e6cad731202020f966978641641a9cfe556abebe23cf01a550591bae894ec410"
+     }
+   ],
+   "schema": "r93-archival-inputs-v1",
+-  "source_checkpoint": "f98bf49ee17b27b43eac1abc5da8835ca7191971"
++  "source_checkpoint": "1c7a26b26ccc74d43808bc759a1a06ec1cf6dfd1"
+ }
+--- accepted-ca25/workflow.yml
++++ dependent-clock/workflow.yml
+@@ -1,10 +1,11 @@
+-name: serotine5 clock0100111000 certificate
++name: serotine5 dependent clock certificates
+ on:
+   push:
+     branches: [research/serotine5-rank-certificate]
+     paths:
+-      - 'research/ci/serotine5_rank_certificate/clock0100111000/**'
+-      - 'research/checkpoints/serotine5-clock0100111000/source-packet/P196/Actual196NongrowthAdjacency/Clock0100111000Control.lean.txt'
++      - 'research/ci/serotine5_rank_certificate/clock0100111000-dependent/**'
++      - 'research/checkpoints/serotine5-clock0100111000/dependent-source-packet/P196/Actual196NongrowthAdjacency/Clock0100111000ElevenControl.lean.txt'
++      - 'research/checkpoints/serotine5-clock0100111000/dependent-source-packet/P196/Actual196NongrowthAdjacency/Clock0100111000NongrowthPredecessor.lean.txt'
+       - '.github/workflows/research-serotine5-rank-certificate.yml'
+ permissions:
+   contents: read
+@@ -14,12 +15,12 @@
+ jobs:
+   verify:
+     runs-on: ubuntu-latest
+-    timeout-minutes: 140
++    timeout-minutes: 200
+     env:
+       LEAN_NUM_THREADS: "1"
+       EXPECTED_BRANCH: research/serotine5-rank-certificate
+-      PACKET_REL: research/ci/serotine5_rank_certificate/clock0100111000
+-      INPUTS_SHA256: 794683ca1ad1787e5d0694f2e65f8577784f7f6121cc173b78207532ec0f1210
++      PACKET_REL: research/ci/serotine5_rank_certificate/clock0100111000-dependent
++      INPUTS_SHA256: ad3db07a9bc877ecc47562fbb774c93507483556f6e74cffb2e5db69a84ca762
+     steps:
+       - uses: actions/checkout@v4
+         timeout-minutes: 3
+@@ -51,7 +52,7 @@
+               assert len(data)==pin['bytes'] and hashlib.sha256(data).hexdigest()==pin['sha256']
+           token=os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT']
+           temp=Path(os.environ['RUNNER_TEMP'])
+-          evidence=temp/('serotine5-clock0100111000-'+token)
++          evidence=temp/('serotine5-clock0100111000-dependent-'+token)
+           assert not evidence.exists()
+           evidence.mkdir()
+           values={'P196_EVIDENCE':str(evidence),
+@@ -61,7 +62,7 @@
+           with open(os.environ['GITHUB_ENV'],'a') as stream:
+               for name,value in values.items():stream.write(name+'='+value+'\n')
+           PY
+-      - name: Bind the accepted Foundation import without proof execution
++      - name: Bind Foundation and accepted Clock without proof execution
+         id: preflight
+         timeout-minutes: 8
+         shell: bash
+@@ -82,9 +83,9 @@
+           P196_EVIDENCE="$P196_EVIDENCE/runtime" \
+             taskset -c "$P196_RUN_CPU" bash "$PACKET_REL/runtime_setup.sh" \
+               2>&1 | tee "$P196_EVIDENCE/runtime/setup.log"
+-      - name: Run exactly three new native stages
++      - name: Run exactly six new native stages
+         id: proof
+-        timeout-minutes: 65
++        timeout-minutes: 125
+         shell: bash
+         run: |
+           set -euo pipefail
+@@ -107,7 +108,7 @@
+           from pathlib import Path
+           import hashlib,json,os,shutil
+           token=os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT']
+-          out=Path(os.environ['RUNNER_TEMP'])/('serotine5-clock0100111000-'+token)
++          out=Path(os.environ['RUNNER_TEMP'])/('serotine5-clock0100111000-dependent-'+token)
+           out.mkdir(parents=True,exist_ok=True)
+           packet=Path(os.environ['GITHUB_WORKSPACE'])/os.environ['PACKET_REL']
+           controls=out/'checkout-controls'
+@@ -140,8 +141,8 @@
+         timeout-minutes: 8
+         uses: actions/upload-artifact@v4
+         with:
+-          name: serotine5-clock0100111000-${{ github.run_id }}-${{ github.run_attempt }}
+-          path: ${{ runner.temp }}/serotine5-clock0100111000-${{ github.run_id }}-${{ github.run_attempt }}/
++          name: serotine5-clock0100111000-dependent-${{ github.run_id }}-${{ github.run_attempt }}
++          path: ${{ runner.temp }}/serotine5-clock0100111000-dependent-${{ github.run_id }}-${{ github.run_attempt }}/
+           include-hidden-files: true
+           if-no-files-found: error
+           retention-days: 90
