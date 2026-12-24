@@ -1,6 +1,6 @@
 # Combined50 canonical integration
 
-Status: SOURCE-COMPLETE; the third hosted attempt passed both bounded Git probes and reached all19 original fixtures, then exposed an exact archive-membership mismatch. The corrected13-member reader and23-fixture preflight are source-reviewed but have not run.
+Status: SOURCE-COMPLETE; all23 Ports fixtures and the exact source guard passed in run51627913361. The subsequent checkpoint audit found four path-resolution errors in a preserved descriptor. The metadata-only correction is source-reviewed; its retry has not run.
 
 This checkpoint preserves all50 Lean source files,19 registry fragments and133 registered endpoints from source stage `290654db9ab6a13dedd0c756e68ce3bdd62ffb7c`, based on main `f53d96cfc8711d27bf2c3088667bcd0af26a66ed`. The original37 selected modules, the independently accepted MovingNineTail module and the two accepted Ports modules have exact prior object identities. The remaining10 selected modules still need the unchanged canonical verifier.
 
@@ -26,7 +26,7 @@ Actual partial outputs, ledger and evidence are packaged immediately after canon
 
 The exact machine-readable bindings are in [GATE_PACKET.json](GATE_PACKET.json), [SOURCE_IDENTITY.json](SOURCE_IDENTITY.json) and [INPUTS.json](INPUTS.json). The workflow preview is [WORKFLOW.yml](WORKFLOW.yml). New executable files are [ports_cache.py](gate/ports_cache.py) and [test_ports_cache.py](gate/test_ports_cache.py); the original complete resource log is [original-job.log](ports-evidence/original-job.log).
 
-The root agent alone may advance the owned research branch from expected parent `d798164e0ed3cfa10e6310c27d2b2de224934aab`. Preparation creates only Git objects. The reviewed workflow must be installed at the configured isolated workflow path to activate the single canonical run. No main branch, native constructor input, solver query or owner branch is modified.
+The root agent alone may advance the owned research branch from expected parent `d88ad8a525f012a962d91626c5c10943636e4103`. Preparation creates only Git objects. The reviewed workflow must be installed at the configured isolated workflow path to activate the single canonical run. No main branch, native constructor input, solver query or owner branch is modified.
 
 No cap witness, actual196 entry or P196 decision is claimed.
 
@@ -55,3 +55,11 @@ The immutable owner archive contains12 source/object data files plus one metadat
 The original19 fixture checks remain, including the real retained-archive/receipt/key check. Four metadata rejection tests bring the required total to23. The original workflow probes, scoped Git settings,120-second command limit,2GiB fixture limit, canonical command and all mathematical source/registry bytes are unchanged. All23 fixtures must actually pass before any Lean invocation.
 
 The full third job log, exact printed probe JSON and complete fixture section are retained under `attempts/51625350400/`. The independent source review and exact original archive inventory are retained beside the gate inputs. Source review is not a substitute for the mandatory hosted fixture run.
+
+## Actual fourth-attempt checkpoint-path failure
+
+Run51627913361/job159579706090 passed all23 Ports fixtures in0.118seconds, the exact source guard and147 organization tests. The unchanged checkpoint auditor then classified four six-fourth files as missing. Direct Git readback confirmed that all four files were already present with the exact declared source blobs, SHA-256 values and byte counts.
+
+The cause was the descriptor's path encoding: ordinary entries beginning with `research/` are resolved relative to their manifest directory by the unchanged auditor. The four full repository paths therefore repeated the same directory. The repair changes only those four `files[].path` strings to sibling basenames. Every file byte, digest, size, canonical path, theorem, registry and verification rule is preserved. The original descriptor remains pinned as Git blob `21fff554bc2827495147984fc1e742d74977904c`.
+
+The full job log, complete23-test section and exact diagnosis are retained under `attempts/51627913361/`. No Lean invocation or cache intake occurred. The same workflow must rerun every mandatory preflight before proceeding; the passed prior fixtures do not skip the new-head checks.
