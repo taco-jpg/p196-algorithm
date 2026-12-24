@@ -1,0 +1,79 @@
+/-- A four-variable cancellation bridge; the surrounding physical
+context never enters this Presburger calculation. -/
+private theorem pullback_remainder_eq
+    (a x y t : Nat)
+    (h : y + 10*(a/10) = a+x+t) :
+    y = a%10+x+t := by
+  have hm := Nat.mod_add_div a 10
+  omega
+
+set_option synthInstance.maxSize 4096 in
+private theorem source_neighbour_four_table :
+    ∀ (A : Fin 19) (r v : Fin 2),
+      let G := A.val%10+4+(A.val+r.val)/10
+      let E := (G+1)%10+4+(G+v.val)/10
+      4 ≤ E ∧ E ≤ 16 ∧
+      ((E=4 ∨ E=7 ∨ E=8) →
+        (A.val=5 ∨ A.val=7 ∨ A.val=8 ∨
+          A.val=14 ∨ A.val=16 ∨ A.val=17)) := by
+  decide
+
+set_option synthInstance.maxSize 4096 in
+private theorem source_neighbour_seven_table :
+    ∀ (A : Fin 19) (r v : Fin 2),
+      let G := A.val%10+7+(A.val+r.val)/10
+      let E := (G+1)%10+7+(G+v.val)/10
+      7 ≤ E ∧ E ≤ 16 ∧
+      ((E=7 ∨ E=8 ∨ E=9 ∨ E=10 ∨ E=12 ∨ E=13 ∨ E=14 ∨ E=15) →
+        (A.val≠1 ∧ A.val≠5 ∧ A.val≠10 ∧ A.val≠14) ∧
+        (A.val=9 → r.val=0)) := by
+  decide
+
+/-- Proof-only factorization of the existing source-neighbour conclusions.
+The two literal growth equations determine G and E from A and the two bits. -/
+private theorem source_neighbour_scalar
+    (x A G E r v : Nat)
+    (hx : x=4 ∨ x=7) (hA : A≤18) (hr : r≤1) (hv : v≤1)
+    (hG : G+10*(A/10) = A+x+(A+r)/10)
+    (hE : E+10*((G+1)/10) = G+x+1+(G+v)/10) :
+    x≤E ∧ E≤16 ∧
+    (x=4 → (E=4 ∨ E=7 ∨ E=8) →
+      (A=5 ∨ A=7 ∨ A=8 ∨ A=14 ∨ A=16 ∨ A=17)) ∧
+    (x=7 → (E=7 ∨ E=8 ∨ E=9 ∨ E=10 ∨ E=12 ∨ E=13 ∨ E=14 ∨ E=15) →
+      (A≠1 ∧ A≠5 ∧ A≠10 ∧ A≠14) ∧ (A=9 → r=0)) := by
+  have hGform : G = A%10+x+(A+r)/10 :=
+    pullback_remainder_eq A x G ((A+r)/10) hG
+  have hEform : E = (G+1)%10+x+(G+v)/10 := by
+    apply pullback_remainder_eq (G+1) x E ((G+v)/10)
+    simpa only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hE
+  rcases hx with h4 | h7
+  · subst x
+    have hrow :
+        4≤E ∧ E≤16 ∧
+        ((E=4 ∨ E=7 ∨ E=8) →
+          (A=5 ∨ A=7 ∨ A=8 ∨ A=14 ∨ A=16 ∨ A=17)) := by
+      simpa only [← hGform, ← hEform] using
+        source_neighbour_four_table
+          ⟨A, Nat.lt_succ_of_le hA⟩
+          ⟨r, Nat.lt_succ_of_le hr⟩
+          ⟨v, Nat.lt_succ_of_le hv⟩
+    refine ⟨hrow.1, hrow.2.1, ?_, ?_⟩
+    · intro _
+      exact hrow.2.2
+    · intro h
+      cases h
+  · subst x
+    have hrow :
+        7≤E ∧ E≤16 ∧
+        ((E=7 ∨ E=8 ∨ E=9 ∨ E=10 ∨ E=12 ∨ E=13 ∨ E=14 ∨ E=15) →
+          (A≠1 ∧ A≠5 ∧ A≠10 ∧ A≠14) ∧ (A=9 → r=0)) := by
+      simpa only [← hGform, ← hEform] using
+        source_neighbour_seven_table
+          ⟨A, Nat.lt_succ_of_le hA⟩
+          ⟨r, Nat.lt_succ_of_le hr⟩
+          ⟨v, Nat.lt_succ_of_le hv⟩
+    refine ⟨hrow.1, hrow.2.1, ?_, ?_⟩
+    · intro h
+      cases h
+    · intro _
+      exact hrow.2.2
