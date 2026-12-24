@@ -11,3 +11,24 @@ The DFA's start state is fixed to zero. The checked empty prefix is anchor7 和 
 The final theorem requires a refutation of every labelled DFA21 as an explicit premise. This packet does not supply that refutation, prove CNF encoding completeness, or establish an unconditional22-state bound. It supplies no satisfying invariant or proof/disproof of P196.
 
 The [source manifest](source_manifest.json), [publication manifest](publication_manifest.json), 和 [registry](../../../lean/registry.d/Actual196AnchorNormalForm.json) bind the two sources 和 nine endpoints. They retain their preparation identities; the later canonical receipt records actual gate results.
+
+## Exact accepted scope 和 preserved preparation history
+
+The [canonical changed-source receipt](verification.json) 和 [publication summary](canonical_publication_summary.json) record two selected modules, two fresh official kernel replays 和 all nine owned endpoint audits at source `524d9a5e8aad6e0833e4af99c6529ac6e4119397`. This is the original two-module execution; current whole-repository coverage is documented separately in [VERIFICATION](../../../docs/VERIFICATION.md#current-active-verification).
+
+| Canonical source | Registered scope |
+| --- | --- |
+| [Relabeling.lean](../../../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/Relabeling.lean) | `run_relabel`, `accepts_relabel`, `closed_relabel` 和 `safe_relabel` in `Agent104.DFASafety.DFARelabeling`. The generic run lemma assumes `backward (forward s) = s`; acceptance, closure 和 safety transport also require the original start state to be fixed. |
+| [NativeAnchorNormalForm.lean](../../../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/NativeAnchorNormalForm.lean) | `exists_native_anchor_normal_form`, `exists_four_case_normal_form`, `native_anchor_existence_iff`, `no_dfa21_of_native_refutation` 和 `twenty_two_of_native_refutation` in `Agent104.DFASafety.TwentyOneStateLowerBound`. The representative has exactly 21 states, original closure, safety 和 seed acceptance, with equivalent acceptance for every original `Word`. |
+
+The four-case representative reuses [QueryAssignments](../Actual196TwentyOneQueryAssignments/README.md): its A/B/C/D tuple is `(19,16,17,20)`, `(20,16,17,19)`, `(19,20,17,16)` or `(19,16,20,10)`. The anchor convention is therefore exhaustive up to language-preserving state renaming for this exact 21-state search. This does not make any tuple feasible. A refutation of every labelled 21-state DFA remains an explicit premise of the transfer to `22 <= N`; neither a CNF-to-Lean completeness bridge nor such a refutation is supplied.
+
+The [saved earlier normal-form source](source_history/NativeAnchorNormalForm_before_four_case.lean.txt) is an exact historical variant: removing only the later four-case corollary 和 its axiom-print command from the active source reproduces it byte-for-byte. It is retained outside the active Lean build, without inheriting a compilation claim for its historical hash. [The first packaging incident](attempt_0001/incident.json) 和 [complete job log](attempt_0001/job.log) record a catalog failure before Lean started: the saved snapshot initially retained a `.lean` extension, then received its exact-byte `.lean.txt` history suffix. This was not a failed mathematical proof.
+
+The `UNCOMPILED` 和 pending-gate fields in [the original semantic review](independent_source_review.json), [four-case composition record](four_case_composition.json), [packet review](packet_review.json), [preparation controls](preparation_controls.json) 和 the two manifests above describe their preparation stages. Their original values, hashes 和 source bytes remain unchanged; the later exact receipt establishes the accepted active scope.
+
+## Later generalization 和 closure-completeness boundary
+
+[Actual196AnchorNormalFormN](../Actual196AnchorNormalFormN/README.md) now normalizes the same twenty anchors at arbitrary original state count, preserving the full accepted language under the original closure, safety 和 seed premises. It includes `DFA 22`; the four-case conclusion owned by this earlier packet remains specific to `DFA 21`.
+
+[NativeEncodingClosureCompleteness](../NativeEncodingClosureCompleteness/README.md) separately proves that original `Closed` is equivalent to existence of a canonical propositional Horn witness 和 a Boolean witness accepted by `checkHorn`. This closes the canonical closure-witness converse only. The separate native INIT/sentinel representation, CNF identifiers, global safety witnesses, actual labelled refutation 和 invariant existence remain open interfaces; no unconditional 22-state bound follows.
