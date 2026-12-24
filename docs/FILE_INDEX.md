@@ -2,7 +2,7 @@
 
 # Complete file inventory
 
-Every current source file is listed in [files.csv](catalog/files.csv): **15,906 source files** plus **12 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership and parsed imports. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
+Every current source file is listed in [files.csv](catalog/files.csv): **15,998 source files** plus **12 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership and parsed imports. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
 
 Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [ARCHIVE.md](../ARCHIVE.md).
 
@@ -14,8 +14,8 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 | --- | ---: |
 | archive | 61 |
 | checkpoint-or-ledger | 7 |
-| computation-source | 2,797 |
-| data-or-support | 3,519 |
+| computation-source | 2,807 |
+| data-or-support | 3,598 |
 | endpoint-registry | 197 |
 | engine-or-web-document | 1 |
 | figure-export | 2 |
@@ -25,10 +25,10 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 | non-active-lean-source | 235 |
 | paper-export | 1 |
 | plain-text-record | 760 |
-| project-configuration | 36 |
+| project-configuration | 37 |
 | project-guide | 9 |
 | report | 566 |
-| research-document | 570 |
+| research-document | 572 |
 | result-note | 657 |
 | verification-tool | 19 |
 
@@ -47,7 +47,7 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 
 ## Exact duplicates and shared results
 
-[duplicates.json](catalog/duplicates.json) groups 888 sets of byte-identical current files and archive members with a canonical navigation target. Independent controls and historical snapshots retain their provenance. Applied compatibility aliases and proof redirects are recorded in [consolidation.json](consolidation.json). Registered groups appear once in [RESEARCH_INDEX.md](RESEARCH_INDEX.md); shared modules and endpoints are not presented as new mathematics. Exact bytes do not establish semantic equivalence between different theorems.
+[duplicates.json](catalog/duplicates.json) groups 893 sets of byte-identical current files and archive members with a canonical navigation target. Independent controls and historical snapshots retain their provenance. Applied compatibility aliases and proof redirects are recorded in [consolidation.json](consolidation.json). Registered groups appear once in [RESEARCH_INDEX.md](RESEARCH_INDEX.md); shared modules and endpoints are not presented as new mathematics. Exact bytes do not establish semantic equivalence between different theorems.
 
 ## Maintenance
 
