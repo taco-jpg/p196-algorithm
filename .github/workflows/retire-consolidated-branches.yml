@@ -1,0 +1,56 @@
+name: Retire consolidated branch refs
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Merged consolidation pull request number
+        required: true
+        type: number
+
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: p196-branch-retirement
+  cancel-in-progress: false
+
+jobs:
+  retire:
+    if: >-
+      github.repository == 'taco-jpg/p196-algorithm' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.pull_request.merged == true &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.head.ref == 'consolidation/p196-single-branch-20261224'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+      - name: Retire only preserved, unchanged branch tips
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONSOLIDATION_PR: ${{ github.event.pull_request.number || inputs.pull_request }}
+        run: >-
+          python3 tools/retire_consolidated_branches.py
+          --receipt docs/history/branch-consolidation-2026-12-24.json
+          --merged-pr "$CONSOLIDATION_PR"
+          --apply
+          --output "$RUNNER_TEMP/branch-retirement.json"
+      - name: Preserve the exact retirement result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: branch-retirement-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/branch-retirement.json
+          if-no-files-found: error
+          retention-days: 30
