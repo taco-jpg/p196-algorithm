@@ -1,4 +1,4 @@
-name: Verify frozen Serotine17 adjacency sources
+name: Recover exact accepted Serotine17 cache products
 on:
   push:
     branches: [research/serotine17-000-adjacency-verify-20261224]
@@ -8,108 +8,28 @@ concurrency:
   group: p196-r17-adjacency-frozen-source-gate
   cancel-in-progress: false
 jobs:
-  verify:
+  recover-existing-products:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      BASE_COMMIT: e0096b70c0e685f263d8a7d10e40cf19460fb16d
-      LEAN_NUM_THREADS: "1"
-      KERNEL_REPLAY_JOBS: "1"
-      KERNEL_REPLAY_BATCH_SIZE: "1"
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
-      - name: Fetch the exact canonical base
-        run: |
-          if ! git cat-file -e "$BASE_COMMIT^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BASE_COMMIT"
-          fi
-          git cat-file -e "$BASE_COMMIT^{commit}"
-      - name: Check frozen source and registry identities
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib, json
-          root = Path('.')
-          packet = root / 'research/checkpoints/serotine10-000-adjacent-20261224'
-          manifest = json.loads((packet / 'integration/phase4-frozen-source-candidate.json').read_text())
-          def digest(path):
-              return hashlib.sha256(path.read_bytes()).hexdigest()
-          for module, row in manifest['modules'].items():
-              assert digest(root / row['source_path']) == row['source_sha256'], module
-              assert digest(root / row['snapshot']) == row['source_sha256'], module
-          assert digest(root / manifest['registry_target']) == manifest['registry_sha256']
-          assert manifest['module_count'] == 23 and manifest['endpoint_count'] == 143
-          for module, row in manifest['original_dependencies'].items():
-              assert digest(root / row['source_path']) == row['source_sha256'], module
-          print('Exact23-module and143-endpoint bindings matched; only residual fourth-column module is new.')
-          PY
-      - name: Install pinned Lean toolchain manager
-        run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Restore canonical built module cache
+          fetch-depth: 1
+      - name: Restore only the exact successful proof cache
         uses: actions/cache/restore@v4
         with:
           path: lean/.lake
-          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            lake-${{ hashFiles('lean/lean-toolchain') }}-e0096b70c0e685f263d8a7d10e40cf19460fb16d-51661914620-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-f5485ebfc6e8ecd7f4b130b59e216d1836fc45f3-51658889000-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-08524150bca1c31a2fe0e9ef37501293be88c6e4-51658325556-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-d8f8d80927465f6afacb42ae5ca6530c12fb018c-51657808699-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-3454e73ee099938a97ea723e5daa91a43b4cd8da-51657296481-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-0ecf06da4929d767fd98287bc008456e3de2e914-51655931843-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-3ea687957944adb835196f6ecef0956bf4ddffd7-51652942233-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-c8cf42b01cf6f21ff19028106d30c2d104460b4f-51647708768-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-
-      - name: Reuse exact accepted original Prefix dependency
-        run: python3 research/checkpoints/serotine10-000-adjacent-20261224/integration/residual-fourth/restore-prefix-dependency.py
-      - name: Capture complete original Lake build transcripts
-        run: |
-          echo "P196_R17_REAL_LAKE=$(command -v lake)" >> "$GITHUB_ENV"
-          mkdir -p "$RUNNER_TEMP/r17-observed-lake"
-          ln -s "$GITHUB_WORKSPACE/research/checkpoints/serotine10-000-adjacent-20261224/integration/capture-lake-build.py" "$RUNNER_TEMP/r17-observed-lake/lake"
-          echo "$RUNNER_TEMP/r17-observed-lake" >> "$GITHUB_PATH"
-      - name: Run unchanged official changed-source verifier
-        run: |
-          set -o pipefail
-          ulimit -v 8388608
-          timeout 1200 python3 tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/r17-adjacency-verification.json" 2>&1 | tee "$RUNNER_TEMP/r17-adjacency-verification.log"
-      - name: Confirm original Prefix dependency remains unchanged
-        if: always()
-        run: python3 research/checkpoints/serotine10-000-adjacent-20261224/integration/residual-fourth/restore-prefix-dependency.py --check
-      - name: Bind original accepted import objects
-        run: python3 research/checkpoints/serotine10-000-adjacent-20261224/integration/check-original-dependencies.py
-      - name: Export existing accepted C companions
-        if: always()
-        run: python3 research/checkpoints/serotine10-000-adjacent-20261224/integration/export-existing-c-companions.py
-      - name: Preserve exact verification evidence
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-8d37e71a344f085c09770bc018fa99dcd9c512d5-51664889811-1
+          fail-on-cache-miss: true
+      - name: Bind and preserve existing accepted C companions
+        run: python3 research/checkpoints/serotine10-000-adjacent-20261224/integration/accepted-c-recovery/export-existing.py
+      - name: Preserve original recovery evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: r17-adjacency-source-gate-${{ github.run_id }}-${{ github.run_attempt }}
+          name: r17-existing-accepted-c-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/r17-adjacency-verification.json
-            ${{ runner.temp }}/r17-adjacency-verification.log
-            ${{ runner.temp }}/r17-full-lake-build.log
-            ${{ runner.temp }}/r17-lake-build-invocations.jsonl
-            ${{ runner.temp }}/r17-original-dependency-bindings.json
-            ${{ runner.temp }}/r17-original-dependency-products.zip
-            ${{ runner.temp }}/r17-existing-c-companions.json
-            ${{ runner.temp }}/r17-existing-c-companions.zip
-            ${{ runner.temp }}/r17-prefix-dependency-before.json
-            ${{ runner.temp }}/r17-prefix-dependency-after.json
-            research/checkpoints/serotine10-000-adjacent-20261224/integration/residual-fourth/prefix-dependency
-            lean/P196/Actual196NongrowthAdjacency
-            lean/registry.d/Actual196NongrowthAdjacency.json
-            lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency
-          if-no-files-found: warn
+            ${{ runner.temp }}/r17-accepted-c-recovery
+            research/checkpoints/serotine10-000-adjacent-20261224/integration/accepted-c-recovery
+          if-no-files-found: error
           retention-days: 30
-      - name: Save cache after success or interrupted verification
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: lean/.lake
-          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
