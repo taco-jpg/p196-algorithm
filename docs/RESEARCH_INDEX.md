@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-570 registered groups; 6,905 distinct active Lean modules; 12,300 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+571 registered groups; 6,908 distinct active Lean modules; 12,306 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4897,6 +4897,18 @@ Thin physical adapter from the established PaperMultiBand normalization conserva
 **Result documentation:** [reports/W20ScalarT240Mass.md](<../reports/W20ScalarT240Mass.md>).
 
 **Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
+
+## W20ScalarT240Outer53Consequences
+
+**registered-result** — Actual phase53 high-port histories, fourth-cell bounds and exact bit projection
+
+Original capsB width rows=true gives independent actual phase53/133/213 consequences. Width>=3 supplies the same-row depth3 high-carry history and second/third bit projection; width>=4 supplies conditional fourth-coefficient bounds with the actual boundary9 inward carry retained. Necessary restrictions only; no temporal-row identification, cap witness or active constructor cut.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240Outer53Consequences.json](<../lean/registry.d/W20ScalarT240Outer53Consequences.json>). **Modules:** 3. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.W20ScalarT240.OuterThird53Ports](<../lean/P196/W20ScalarT240/OuterThird53Ports.lean>), [P196.W20ScalarT240.OuterJoint53Bits](<../lean/P196/W20ScalarT240/OuterJoint53Bits.lean>).
+
+**Result documentation:** [reports/W20ScalarT240Outer53Consequences.md](<../reports/W20ScalarT240Outer53Consequences.md>).
 
 ## W20ScalarT240OuterJoint53To61
 
