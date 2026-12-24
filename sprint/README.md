@@ -21,3 +21,5 @@ Run logs, `RUNS.md`, `analysis_output.txt`, `run_summaries.txt`, `graph_out.txt`
 `agent-20/repro/SkipKernelTC.lean` were removed on 2026-10-25 (repository rule 5: no logs or probe files); the
 reports still mention them, and they are in the git history before that date. The kernel-bypass trick the
 reproducer showed is now rejected by `tools/verify.py` (source rule plus lean4checker).
+
+The organization audit restored the cited [Agent 01 width-8 SCC log](agent-01/results/L8scc.log) with its original bytes from the pre-cleanup Git revision. [Recovery provenance](../docs/audit/missing_evidence_history.json) identifies the source blob. Other deleted artifacts remain historical references; restoring this log does not rerun or strengthen the original result.

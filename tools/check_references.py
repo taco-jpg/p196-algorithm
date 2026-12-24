@@ -4,7 +4,9 @@
 Usage: python3 tools/check_references.py --check
        python3 tools/check_references.py --json /tmp/reference-audit.json
 
-Checks tracked and untracked (not ignored) Markdown and static HTML, including generated indexes.
+Checks tracked and new nonignored Markdown, TeX, HTML, BibTeX and UTF-8 plain-text
+records, including generated indexes. Plain-text numerical bracket expressions
+are not hyperlinks; binary records and CSV data are not parsed as prose.
 Fenced/indented code, inline code and TeX math are excluded. Relative Markdown
 links, reference definitions and HTML href/src attributes are checked. Markdown
 heading fragments use GitHub-style slugs; explicit HTML ids and source line
@@ -13,7 +15,9 @@ Live-main links to this GitHub repository are checked locally; immutable histori
 URLs remain provenance. Literal paths are audited separately, allowing both root-
 relative and source-relative reproduction paths. Historical paths written as code
 are not treated as clickable local links. Script-generated URLs and full Markdown
-renderer behavior require separate review.
+renderer behavior require separate review. TeX keys, archived Markdown, explicit
+historical dispositions and dated external receipts are included. The CLI fails
+for broken active links or unresolved literal paths lacking a recorded disposition.
 """
 from __future__ import annotations
 import argparse
@@ -34,8 +38,10 @@ def blank(text: str) -> str:
     return ''.join('\n' if char == '\n' else ' ' for char in text)
 
 
-def prose_only(text: str, preserve_inline: bool = False) -> str:
+def prose_only(text: str, preserve_inline: bool = False, *, inline: bool | None = None) -> str:
     """Preserve line numbers while excluding non-prose Markdown regions."""
+    if inline is not None:
+        preserve_inline = not inline
     lines = []
     fence = None
     indented, previous_blank, list_context = False, True, False
@@ -104,7 +110,7 @@ class HTMLReferences(HTMLParser):
     def handle_starttag(self, tag, attrs):
         for key, value in attrs:
             if value is None: continue
-            if key in ('href', 'src'): self.links.append((self.getpos()[0], value, 'html-' + key))
+            if key in ('href', 'src', 'action', 'poster'): self.links.append((self.getpos()[0], value, 'html-' + key))
             if key == 'id' or tag == 'a' and key == 'name': self.anchors.add(value)
 
     handle_startendtag = handle_starttag
@@ -119,9 +125,15 @@ def html_references(text):
 def bare_urls(text):
     for number, line in enumerate(text.splitlines(), 1):
         for match in re.finditer(r'https?://[^\s<>"\'`]+', line):
-            url = match.group().rstrip('.,;')
-            for closing, opening in ((')', '('), (']', '['), ('}', '{')):
-                while url.endswith(closing) and url.count(closing) > url.count(opening): url = url[:-1]
+            url, previous = match.group(), None
+            # A Markdown link may be followed by ':', or by ').**' at the
+            # end of an emphasized sentence. Remove surrounding punctuation
+            # repeatedly, retaining balanced URI parentheses and underscores.
+            while url != previous:
+                previous = url
+                url = re.sub(r'(?<=[)\].,;:!?])(?:\*{1,3}|_{1,3})$', '', url).rstrip('.,;:')
+                for closing, opening in ((')', '('), (']', '['), ('}', '{')):
+                    while url.endswith(closing) and url.count(closing) > url.count(opening): url = url[:-1]
             if url: yield number, url, 'bare-url'
 
 
@@ -211,103 +223,69 @@ def literal_paths(text):
     for number, line in enumerate(text.splitlines(), 1):
         for match in re.finditer(r'`([^`\n]+)`', line):
             path = match.group(1).strip()
-            if re.match(r'^(?:\./)?(?:lean|reports|results|calculation|sprint|tools|docs|chain_hunt_[^/ ]+)/', path):
+            if re.match(r'^(?:\./)?(?:lean|reports|results|calculation|sprint|research|tools|docs|chain_hunt_[^/ ]+)/', path):
                 if not any(char in path for char in (' ', '<', '>', '*', '{', '}', '|', ';', '=', '$')):
                     yield number, path
 
 
 def check(root: Path, progress: bool = False) -> dict:
-    sources = markdown_files(root)
-    with ThreadPoolExecutor(max_workers=16) as pool:
-        document_texts = dict(zip(sources, pool.map(lambda p: p.read_text(encoding='utf-8'), sources)))
-    errors, external, local = [], [], 0
-    unresolved_literals, resolved_literals = [], 0
-    anchors, exists = {}, {}
-    def present(path):
-        if path not in exists: exists[path] = path.exists()
-        return exists[path]
-    for index, source in enumerate(sources):
-        if progress and index % 250 == 0:
-            print(f'[references] checking {index}/{len(sources)} documents', flush=True)
-        source_name = source.relative_to(root).as_posix()
-        text = document_texts[source]
-        references = html_references(text).links if source.suffix.lower() in ('.html', '.htm') else destinations(text)
-        for line, url, kind in references:
-            record = {'source': source_name, 'line': line, 'url': url, 'syntax': kind}
-            try:
-                parts = urlsplit(url)
-            except ValueError as error:
-                errors.append(dict(record, problem=f'malformed URL: {error}'))
-                continue
-            live_repo_path = None
-            if parts.netloc.lower() in ('github.com', 'www.github.com'):
-                match = re.match(r'^/taco-jpg/p196-algorithm/(?:blob|tree)/(?:main|HEAD)/(.*)$', parts.path)
-                if match: live_repo_path = match.group(1)
-            elif parts.netloc.lower() == 'raw.githubusercontent.com':
-                match = re.match(r'^/taco-jpg/p196-algorithm/(?:main|HEAD)/(.*)$', parts.path)
-                if match: live_repo_path = match.group(1)
-            if parts.scheme == 'file':
-                errors.append(dict(record, problem='nonportable file URI'))
-                continue
-            if (parts.scheme or parts.netloc) and live_repo_path is None:
-                external.append(record)
-                continue
-            local += 1
-            target = re.sub(r'\\([ !"#$%&\'()*+,\-./:;<=>?@[\]^_`{|}~])', r'\1', unquote(parts.path))
-            path = root / unquote(live_repo_path) if live_repo_path is not None else ((root / target.lstrip('/')) if target.startswith('/') else (source.parent / target if target else source))
-            path = Path(os.path.normpath(path))
-            try:
-                display_path = path.relative_to(root).as_posix()
-            except ValueError:
-                errors.append(dict(record, problem='path escapes repository'))
-                continue
-            if not present(path):
-                errors.append(dict(record, target=display_path, problem='missing path'))
-                continue
-            fragment = unquote(parts.fragment)
-            if not fragment or not path.is_file():
-                continue
-            if re.fullmatch(r'L\d+(?:-L?\d+)?', fragment):
-                line_numbers = [int(number) for number in re.findall(r'\d+', fragment)]
-                if min(line_numbers) < 1 or max(line_numbers) > len(path.read_text(errors='replace').splitlines()):
-                    errors.append(dict(record, target=display_path, problem='source line anchor out of range'))
-                continue
-            if path.suffix.lower() not in {'.md', '.markdown', '.html', '.htm'}:
-                continue
-            if path not in anchors:
-                target_text = document_texts[path] if path in document_texts else path.read_text(encoding='utf-8')
-                anchors[path] = html_references(target_text).anchors if path.suffix.lower() in ('.html', '.htm') else heading_anchors(target_text)
-            if fragment not in anchors[path]:
-                errors.append(dict(record, target=display_path, problem='missing document heading/id'))
-        if source.suffix.lower() not in ('.html', '.htm'):
-            for line, literal in literal_paths(text):
-                candidates = [root / literal, source.parent / literal]
-                if any(present(path) for path in candidates): resolved_literals += 1
-                else:
-                    unresolved_literals.append({'source': source_name, 'line': line, 'path': literal,
-                                                'classification': 'unresolved literal provenance; not a live navigation link'})
-    return {'markdown_files': sum(p.suffix.lower() in ('.md', '.markdown') for p in sources),
-            'html_files': sum(p.suffix.lower() in ('.html', '.htm') for p in sources),
-            'local_links': local, 'external_links_not_network_checked': len(external), 'external_urls': external,
-            'resolved_literal_paths': resolved_literals, 'unresolved_literal_paths': unresolved_literals, 'errors': errors,
-            'limitations': ['No network reachability assertion.', 'Script-generated URLs and destinations are outside static parsing.',
-                            'Unresolved literal historical paths require provenance review, not automatic deletion.',
-                            'Heading rules model common GitHub Markdown; this is not a complete Markdown renderer.']}
+    from reference_audit_support import audit
+    report = audit(root, destinations, heading_anchors, prose_only, html_references, bare_urls, progress=progress)
+    problems = {
+        "missing-path": "missing path", "missing-archive-path": "missing archive path",
+        "missing-anchor": "missing document heading/id",
+        "missing-line-anchor": "source line anchor out of range",
+        "outside-repository": "path escapes repository",
+        "undefined-tex-key": "undefined TeX citation/reference",
+        "nonportable-file-uri": "nonportable file URI", "malformed-url": "malformed URL",
+    }
+    report["errors"] = [dict(row, url=row["target"], syntax=row["kind"], problem=problems[row["status"]])
+                        for row in report["references"] if row["status"] in problems]
+    report["markdown_files"] = sum(report["document_types"].get(ext, 0) for ext in (".md", ".markdown"))
+    report["html_files"] = sum(report["document_types"].get(ext, 0) for ext in (".html", ".htm"))
+    report["plain_text_files"] = report["document_types"].get(".txt", 0)
+    # Preserve the public API's distinction between navigation and literal
+    # provenance. The CLI also requires unresolved literals to be dispositioned.
+    literal_kinds = {"source-path", "git-ref", "tex-citation", "tex-label"}
+    report["local_links"] = sum(row["kind"] not in literal_kinds
+                               and not row["status"].startswith("external-")
+                               and row["status"] not in {"non-file-uri", "nonportable-file-uri"}
+                               for row in report["references"])
+    report["external_links_not_network_checked"] = sum(row["status"].startswith("external-")
+                                                       for row in report["references"])
+    report["resolved_literal_paths"] = sum(row["kind"] == "source-path"
+                                           and row["status"] in {"resolved", "archive-member", "historical-path-mapped"}
+                                           for row in report["references"])
+    report["unresolved_literal_paths"] = [dict(row, path=row["target"],
+        classification="unresolved literal provenance; an explicit disposition is required before the CLI passes")
+        for row in report["references"] if row["status"] == "unresolved-literal-path"]
+    report["limitations"] = ["No new network reachability assertion.",
+        "Script-generated URLs and destinations are outside static parsing.",
+        "Dated external retrieval receipts establish availability or limitations, not mathematical truth.",
+        "Heading rules model common GitHub Markdown; this is not a complete Markdown renderer."]
+    return report
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--check', action='store_true', help='check links (the default)')
+    parser.add_argument('--check', action='store_true', help='check navigation and explicit source paths (the default)')
+    parser.add_argument('--write', action='store_true', help='refresh reference, external URL and checkpoint inventories')
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parent.parent, help=argparse.SUPPRESS)
     parser.add_argument('--json', type=Path, help='write the full check result as JSON')
     args = parser.parse_args()
     report = check(args.root.resolve(), progress=True)
+    if args.write:
+        from reference_audit_support import write_outputs
+        write_outputs(report)
     if args.json:
         args.json.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     for error in report['errors']:
         print(f"{error['source']}:{error['line']}: {error['problem']}: {error['url']}")
-    print(f"[references] {report['markdown_files']} Markdown and {report['html_files']} HTML files; {report['local_links']} local links; {len(report['errors'])} error(s); {report['external_links_not_network_checked']} external links not network-checked; {len(report['unresolved_literal_paths'])} unresolved literal provenance references")
-    return 1 if report['errors'] else 0
+    for row in report['unresolved_literal_paths']:
+        print(f"{row['source']}:{row['line']}: unresolved literal provenance: {row['path']}")
+    print(f"[references] {report['document_count']} documents + {report['archived_document_count']} archived Markdown documents; {report['reference_count']} references; {len(report['errors'])} error(s); {len(report['unresolved_literal_paths'])} unresolved literal path(s)")
+    print(json.dumps(report["status_counts"], sort_keys=True))
+    return 1 if report['errors'] or report['unresolved_literal_paths'] else 0
 
 
 if __name__ == '__main__':
