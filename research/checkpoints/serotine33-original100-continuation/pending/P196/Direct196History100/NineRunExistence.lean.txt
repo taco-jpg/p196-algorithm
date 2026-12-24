@@ -1,0 +1,94 @@
+import Std
+
+/-! Finite interval existence for the original100 nine-run decomposition.
+    SOURCE ONLY: this module has not passed its native acceptance gates.
+    The statement uses no coefficient bound, symmetry, or carry hypothesis.
+    Both exterior coefficients differ from9, so any chosen nine lies in an
+    internal interval of nines with two actual nonnine flanks. -/
+
+namespace Direct196History100
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Extend a chosen nine to its left nonnine flank by finite induction. -/
+private theorem nine_run_left_boundary_exists (q : Nat → Nat) (j : Nat)
+    (hqj : q j = 9) (hfirst : q 0 ≠ 9) :
+    ∃ a, 0 < a ∧ a ≤ j ∧ q (a - 1) ≠ 9 ∧
+      (∀ k, a ≤ k → k ≤ j → q k = 9) := by
+  revert hqj
+  induction j with
+  | zero =>
+    intro hqzero
+    exact False.elim (hfirst hqzero)
+  | succ j ih =>
+    intro hqj
+    by_cases hprev : q j = 9
+    · obtain ⟨a, ha0, haj, haprev, hrun⟩ := ih hprev
+      refine ⟨a, ha0, by omega, haprev, ?_⟩
+      intro k hak hkj
+      by_cases hkj' : k ≤ j
+      · exact hrun k hak hkj'
+      · have hk : k = j + 1 := by omega
+        rw [hk]
+        exact hqj
+    · refine ⟨j + 1, by omega, by omega, ?_, ?_⟩
+      · simpa only [Nat.add_sub_cancel] using hprev
+      · intro k hak hkj
+        have hk : k = j + 1 := by omega
+        rw [hk]
+        exact hqj
+
+/-- Every nine in a finite row with nonnine endpoints lies in an internal
+    maximal half-open nine interval. Its flanks belong to the same row.
+    This gives the exact endpoint interface required by NineRunExact. -/
+theorem maximal_nine_run_exists (q : Nat → Nat) (L j : Nat)
+    (hj : j < L) (hqj : q j = 9)
+    (hfirst : q 0 ≠ 9) (hlast : q (L - 1) ≠ 9) :
+    ∃ a b, 0 < a ∧ a ≤ j ∧ j < b ∧ b < L ∧
+      (∀ k, a ≤ k → k < b → q k = 9) ∧
+      q (a - 1) ≠ 9 ∧ q b ≠ 9 := by
+  obtain ⟨a, ha0, haj, haprev, hleft⟩ :=
+    nine_run_left_boundary_exists q j hqj hfirst
+  let p : Nat → Nat := fun k => q (L - 1 - k)
+  let r : Nat := L - 1 - j
+  have hpfirst : p 0 ≠ 9 := by
+    simpa only [p, Nat.sub_zero] using hlast
+  have hpr : p r = 9 := by
+    have he : L - 1 - (L - 1 - j) = j := by omega
+    simpa only [p, r, he] using hqj
+  obtain ⟨c, hc0, hcr, hcprev, hright⟩ :=
+    nine_run_left_boundary_exists p r hpr hpfirst
+  have hcr' : c ≤ L - 1 - j := hcr
+  let b : Nat := L - c
+  have hjb : j < b := by
+    dsimp [b]
+    omega
+  have hbL : b < L := by
+    dsimp [b]
+    omega
+  have hqb : q b ≠ 9 := by
+    have he : L - 1 - (c - 1) = b := by
+      dsimp [b]
+      omega
+    simpa only [p, he] using hcprev
+  refine ⟨a, b, ha0, haj, hjb, hbL, ?_, haprev, hqb⟩
+  intro k hak hkb
+  by_cases hkj : k ≤ j
+  · exact hleft k hak hkj
+  · have hkL : k < L := by omega
+    have hck : c ≤ L - 1 - k := by
+      dsimp [b] at hkb
+      omega
+    have hkr : L - 1 - k ≤ r := by
+      dsimp [r]
+      omega
+    have hpk := hright (L - 1 - k) hck hkr
+    have he : L - 1 - (L - 1 - k) = k := by omega
+    simpa only [p, he] using hpk
+
+#print axioms maximal_nine_run_exists
+
+end Direct196History100

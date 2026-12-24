@@ -1,0 +1,100 @@
+import P196.Direct196History100.Actual
+import P196.Direct196History100.OddCenterScalar
+
+/-! Original odd-source center binding for carry history 100.
+    The center column is the genuine doubled central digit. Both original
+    inlets belong to one deterministic carry path. Widths remain exactly
+    2*k+1, 2*k+2, 2*k+2, 2*k+2 in the canonical applications. -/
+
+namespace Direct196History100
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- The two original midpoint inlets are consecutive states of the same
+    carry trace. The high inlet is not a separately selectable bit. -/
+theorem overflow_odd_center_eq_mix (q : Nat → Nat) (k : Nat) (hk : 0 < k)
+    (hs : ∀ j, j < 2 * k + 1 → q j = q (2 * k + 1 - 1 - j))
+    (hc0 : carry q (2 * k + 1) = 1) :
+    nextColumns q (2 * k + 1) k =
+      mix (q (k - 1)) (q k) (carry q (k - 1))
+        ((q (k - 1) + carry q (k - 1)) / 10) := by
+  have hnext := (folded_carry_transition q (2 * k + 1) (k - 1) (by omega) hs).1
+  have he : k - 1 + 1 = k := by omega
+  rw [he] at hnext
+  have hmid : 2 * k + 1 - 1 - k = k := by omega
+  rw [overflow_interior_eq_mix q (2 * k + 1) k hk (by omega) hs hc0, hmid, hnext]
+
+/-- For a genuine odd digit word, the source center is exactly twice its
+    central digit by the accepted odd_center_input theorem. -/
+theorem overflow_odd_digit_center_eq_mix (d : Nat → Nat) (k : Nat) (hk : 0 < k)
+    (hc0 : carry (columnSum d (2 * k + 1)) (2 * k + 1) = 1) :
+    nextColumns (columnSum d (2 * k + 1)) (2 * k + 1) k =
+      mix (columnSum d (2 * k + 1) (k - 1)) (2 * d k)
+        (carry (columnSum d (2 * k + 1)) (k - 1))
+        ((columnSum d (2 * k + 1) (k - 1) +
+          carry (columnSum d (2 * k + 1)) (k - 1)) / 10) := by
+  rw [overflow_odd_center_eq_mix (columnSum d (2 * k + 1)) k hk
+    (columnSum_symmetric d (2 * k + 1)) hc0, odd_center_input d k]
+
+/-- Necessary original odd-center condition, including the exact actual
+    incoming-carry guard rather than only its existential projection. -/
+theorem hundred_odd_source_center (q : Nat → Nat) (k z : Nat) (hk : 0 < k)
+    (hbound : ∀ j, j < 2 * k + 1 → q j ≤ 18)
+    (hs : ∀ j, j < 2 * k + 1 → q j = q (2 * k + 1 - 1 - j))
+    (hz : z ≤ 9) (hcenter : q k = 2 * z)
+    (hc0 : carry q (2 * k + 1) = 1)
+    (hc1 : carry (nextColumns q (2 * k + 1)) (2 * k + 2) = 0)
+    (hsmall : ∀ j, j < 2 * k + 2 →
+      nextColumns (nextColumns q (2 * k + 1)) (2 * k + 2) j ≤ 9) :
+    OddCenterAllowed (q (k - 1)) z ∧
+      OddCenterGuard (q (k - 1)) z (carry q (k - 1)) := by
+  have hp := (small_successor_profile (nextColumns q (2 * k + 1)) (2 * k + 2)
+    (overflow_bound q (2 * k + 1) hc0) (overflow_symm q (2 * k + 1) hc0)
+    hc1 hsmall k (by omega)).1
+  rw [overflow_odd_center_eq_mix q k hk hs hc0, hcenter] at hp
+  have hx := hbound (k - 1) (by omega)
+  have hc := carry_bounded q (2 * k + 1) hbound (k - 1) (by omega)
+  exact ⟨(odd_center_iff (q (k - 1)) z hx hz).mpr ⟨carry q (k - 1), hc, hp⟩,
+    (odd_center_fixed_iff (q (k - 1)) z (carry q (k - 1)) hx hz hc).mp hp⟩
+
+/-- The complete canonical 100 history shares its genuine central digit,
+    neighbor coefficient, and original incoming carry. -/
+theorem canonical_hundred_odd_source_center (n k : Nat) (d : Nat → Nat) (hk : 0 < k)
+    (hcan : Canonical n d (2 * k + 1))
+    (hc0 : carry (columnSum d (2 * k + 1)) (2 * k + 1) = 1)
+    (hc1 : carry (nextColumns (columnSum d (2 * k + 1)) (2 * k + 1))
+      (2 * k + 2) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d (2 * k + 1)) (2 * k + 1))
+      (2 * k + 2)) (2 * k + 2) = 0)
+    (hpal : Palindrome (orbit n 3)) :
+    OddCenterAllowed (columnSum d (2 * k + 1) (k - 1)) (d k) ∧
+      OddCenterGuard (columnSum d (2 * k + 1) (k - 1)) (d k)
+        (carry (columnSum d (2 * k + 1)) (k - 1)) := by
+  exact hundred_odd_source_center (columnSum d (2 * k + 1)) k (d k) hk
+    (columnSum_bounded d (2 * k + 1) hcan.2.1) (columnSum_symmetric d (2 * k + 1))
+    (hcan.2.1 k (by omega)) (odd_center_input d k) hc0 hc1
+    ((canonical_hundred_palindrome_iff_small n (2 * k + 1) d hcan hc0 hc1 hc2).mp hpal)
+
+theorem actual196_hundred_odd_source_center (t k : Nat) (d : Nat → Nat) (hk : 0 < k)
+    (hcan : Canonical (orbit 196 t) d (2 * k + 1))
+    (hc0 : carry (columnSum d (2 * k + 1)) (2 * k + 1) = 1)
+    (hc1 : carry (nextColumns (columnSum d (2 * k + 1)) (2 * k + 1))
+      (2 * k + 2) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d (2 * k + 1)) (2 * k + 1))
+      (2 * k + 2)) (2 * k + 2) = 0)
+    (hpal : Palindrome (orbit 196 (t + 3))) :
+    OddCenterAllowed (columnSum d (2 * k + 1) (k - 1)) (d k) ∧
+      OddCenterGuard (columnSum d (2 * k + 1) (k - 1)) (d k)
+        (carry (columnSum d (2 * k + 1)) (k - 1)) := by
+  apply canonical_hundred_odd_source_center (orbit 196 t) k d hk hcan hc0 hc1 hc2
+  simpa only [← LychrelCertificates.orbit_add] using hpal
+
+#print axioms overflow_odd_center_eq_mix
+#print axioms overflow_odd_digit_center_eq_mix
+#print axioms hundred_odd_source_center
+#print axioms canonical_hundred_odd_source_center
+#print axioms actual196_hundred_odd_source_center
+end Direct196History100

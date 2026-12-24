@@ -1,0 +1,115 @@
+import P196.Direct196History100.NineRunExact
+import P196.Direct196History100.NineRunExistence
+
+/-! Complete first-overflow LowSource profile by ordinary adjacencies and
+    maximal internal nine runs. This characterizes only the FIRST successor's
+    LowSource alphabet. It is not the complete 100 carry guard and is not a
+    sufficient palindrome or orbit condition. -/
+
+namespace Direct196History100
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Every adjacency whose two original coefficients differ from nine. -/
+def OrdinaryNeighborProfile (q : Nat → Nat) (L : Nat) : Prop :=
+  ∀ i, 0 < i → i < L → q (i - 1) ≠ 9 → q i ≠ 9 →
+    LowSource (digitWeight (q (i - 1)) + digitWeight (q i))
+
+/-- Exact local profile for every maximal internal original nine run. -/
+def MaximalNineRunProfile (q : Nat → Nat) (L : Nat) : Prop :=
+  ∀ a b, 0 < a → a < b → b < L →
+    (∀ j, a ≤ j → j < b → q j = 9) → q (a - 1) ≠ 9 → q b ≠ 9 →
+    SingletonNineFlanks (q (a - 1)) (q b) ∧
+      (a + 1 < b → LongNineFlanks (q (a - 1)) (q b))
+
+/-- The known original outer range produces two small exterior coefficients. -/
+theorem overflow_exterior_bounds (q : Nat → Nat) (L : Nat) (hL : 0 < L)
+    (houter : 10 ≤ q 0 ∧ q 0 ≤ 13) (hc0 : carry q L = 1) :
+    (1 ≤ nextColumns q L 0 ∧ nextColumns q L 0 ≤ 4) ∧
+      (1 ≤ nextColumns q L L ∧ nextColumns q L L ≤ 4) := by
+  have h := next_column_overflow_outer q L hL hc0
+  have hf : carry q 1 = q 0 / 10 := by simp only [carry, Nat.add_zero]
+  have hd : q 0 / 10 = 1 := by omega
+  rw [hf, hd] at h
+  have hzero : 1 ≤ nextColumns q L 0 ∧ nextColumns q L 0 ≤ 4 := by omega
+  have hsym := overflow_symm q L hc0 0 (by omega)
+  have hlast : nextColumns q L L = nextColumns q L 0 := by
+    simpa only [Nat.add_sub_cancel, Nat.sub_zero] using hsym.symm
+  exact ⟨hzero, by simpa only [hlast] using hzero⟩
+
+/-- The next terminal carry is zero under this original outer range,
+    without a full profile or palindrome hypothesis. -/
+theorem overflow_second_carry_zero_of_outer (q : Nat → Nat) (L : Nat) (hL : 0 < L)
+    (houter : 10 ≤ q 0 ∧ q 0 ≤ 13) (hc0 : carry q L = 1) :
+    carry (nextColumns q L) (L + 1) = 0 := by
+  have hb := overflow_exterior_bounds q L hL houter hc0
+  have hlast : nextColumns q L ((L + 1) - 1) ≤ 4 := by
+    simpa only [Nat.add_sub_cancel] using hb.2.2
+  have h := carry_after_non_nine (nextColumns q L) (L + 1) (L + 1)
+    (overflow_bound q L hc0) (by omega) (Nat.le_refl (L + 1)) (by omega)
+  omega
+
+/-- Every output position is covered by an exterior coefficient, an
+    ordinary adjacency, or a local maximal-nine-run interval. -/
+theorem overflow_whole_low_source_iff (q : Nat → Nat) (L : Nat) (hL : 0 < L)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (houter : 10 ≤ q 0 ∧ q 0 ≤ 13) (hc0 : carry q L = 1) :
+    (∀ i, i < L + 1 → LowSource (nextColumns q L i)) ↔
+      OrdinaryNeighborProfile q L ∧ MaximalNineRunProfile q L := by
+  have hfirst : q 0 ≠ 9 := by omega
+  have hsym0 : q (L - 1) = q 0 := by
+    simpa only [Nat.sub_zero] using (hs 0 hL).symm
+  have hlast : q (L - 1) ≠ 9 := by rw [hsym0]; exact hfirst
+  constructor
+  · intro hlow
+    constructor
+    · intro i hi0 hi hprev hcur
+      have hp := hlow i (by omega)
+      rw [overflow_interior_eq_mix q L i hi0 hi hs hc0,
+        mix_ordinary (q (i - 1)) (q i) (carry q (i - 1))
+          (carry q (L - 1 - i)) (hbound (i - 1) (by omega)) (hbound i hi)
+          (carry_bounded q L hbound (i - 1) (by omega))
+          (carry_bounded q L hbound (L - 1 - i) (by omega)) hprev hcur] at hp
+      exact hp
+    · intro a b ha0 hab hb hrun hu9 hv9
+      exact (overflow_nine_run_profile_iff q L a b hbound hs hc0 ha0 hab hb
+        hrun hu9 hv9).mp (fun i _ hib => hlow i (by omega))
+  · rintro ⟨hordinary, hnines⟩
+    have hAtNine : ∀ j, j < L → q j = 9 →
+        ∀ i, j ≤ i → i ≤ j + 1 → LowSource (nextColumns q L i) := by
+      intro j hj hj9 i hji hij
+      obtain ⟨a, b, ha0, haj, hjb, hb, hrun, hu9, hv9⟩ :=
+        maximal_nine_run_exists q L j hj hj9 hfirst hlast
+      have hab : a < b := by omega
+      have hp := hnines a b ha0 hab hb hrun hu9 hv9
+      exact (overflow_nine_run_profile_iff q L a b hbound hs hc0 ha0 hab hb
+        hrun hu9 hv9).mpr hp i (by omega) (by omega)
+    intro i hi
+    have hb := overflow_exterior_bounds q L hL houter hc0
+    by_cases hi0 : i = 0
+    · subst i
+      exact Or.inl hb.1.2
+    · by_cases hiL : i = L
+      · subst i
+        exact Or.inl hb.2.2
+      · have hi' : i < L := by omega
+        have hi0' : 0 < i := by omega
+        by_cases hcur : q i = 9
+        · exact hAtNine i hi' hcur i (Nat.le_refl i) (by omega)
+        · by_cases hprev : q (i - 1) = 9
+          · exact hAtNine (i - 1) (by omega) hprev i (by omega) (by omega)
+          · rw [overflow_interior_eq_mix q L i hi0' hi' hs hc0,
+              mix_ordinary (q (i - 1)) (q i) (carry q (i - 1))
+                (carry q (L - 1 - i)) (hbound (i - 1) (by omega)) (hbound i hi')
+                (carry_bounded q L hbound (i - 1) (by omega))
+                (carry_bounded q L hbound (L - 1 - i) (by omega)) hprev hcur]
+            exact hordinary i hi0' hi' hprev hcur
+
+#print axioms overflow_exterior_bounds
+#print axioms overflow_second_carry_zero_of_outer
+#print axioms overflow_whole_low_source_iff
+end Direct196History100
