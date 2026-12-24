@@ -1,6 +1,6 @@
 # Exact mixed-source grammar before a two-step palindrome
 
-**Status: 28 modules 和65 endpoints accepted; four original-source010/language modules 和7 endpoints await verification. P196 remains unresolved.**
+**Status: canonical Lean compilation, official same-object kernel replay 和 all 72 endpoint axiom audits passed. P196 remains unresolved.**
 
 Let S(n) be ordinary decimal reverse-and-add. For a positive canonical decimal word d of width L, let q(i)=d(i)+d(L−1−i). Define base(s)=s when s≤8, 和 base(s)=s−9 when 10≤s≤18. The value9 is treated by the separate neutral condition.
 
@@ -86,7 +86,7 @@ The accepted27-module/64-endpoint gate is preserved at [receipt5329c2bd](https:/
 
 This one new endpoint passed strict compilation, official same-object replay and imported axiom audit. The accepted total is28 modules/65 endpoints; the accepted27/64 receipt retains its original source identity in accepted_gate_13. P196 remains unresolved.
 
-## Complete original-source010 language and exclusive actual-clock cases — pending native verification
+## Complete original-source010 language and exclusive actual-clock cases — canonical verification passed
 
 This extension adds four modules 和 seven endpoints while retaining the accepted28/65 packet.
 
@@ -99,4 +99,4 @@ The exclusive cases retain the same actual canonical words at t-2 和 t-1, the s
 
 The accepted28-source/65-endpoint gate is preserved at [receipt2bd9b0b9](https://github.com/taco-jpg/p196-algorithm/blob/2bd9b0b93a8ff4bca367591a9df39d8e4ef66748/reports/research/Direct196NongrowthOverflow/verification.json):28 source builds, one fresh replay,27 accepted reuses 和65 endpoint audits. OriginalFirstHit110 remains unchanged.
 
-These seven new endpoints await strict compilation, official same-object replay and imported axiom audit. The prospective total is32 modules/72 endpoints; the accepted28/65 receipt retains its original source identity in accepted_gate_14. P196 remains unresolved.
+These seven new endpoints passed strict compilation, official same-object replay and imported axiom audit. The accepted total is32 modules/72 endpoints; the accepted28/65 receipt retains its original source identity in accepted_gate_14. P196 remains unresolved.
