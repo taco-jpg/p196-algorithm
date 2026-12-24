@@ -219,9 +219,36 @@ def EvenGapGuard (v0 v1 v2 v3 k1 : Nat) : Prop :=
     v2+(2*b-10)≤v3 ∧ v3≤v2+10
 
 instance (v0 v1 v2 v3 k1 : Nat) : Decidable (EvenGapGuard v0 v1 v2 v3 k1) := by
-  unfold EvenGapGuard
-  dsimp only
-  infer_instance
+  let a := if v0<9 then v0 else v0-9
+  let b := v1-a
+  change Decidable (1≤a → 6≤b → b≤9 → 10≤v1 → v1≤13 → k1=0 →
+    v2+(2*b-10)≤v3 ∧ v3≤v2+10)
+  exact
+    if ha : 1≤a then
+      if hb6 : 6≤b then
+        if hb9 : b≤9 then
+          if hv10 : 10≤v1 then
+            if hv13 : v1≤13 then
+              if hk : k1=0 then
+                if hlo : v2+(2*b-10)≤v3 then
+                  if hhi : v3≤v2+10 then
+                    Decidable.isTrue (fun _ _ _ _ _ _ => ⟨hlo,hhi⟩)
+                  else
+                    Decidable.isFalse (fun hg => hhi (hg ha hb6 hb9 hv10 hv13 hk).2)
+                else
+                  Decidable.isFalse (fun hg => hlo (hg ha hb6 hb9 hv10 hv13 hk).1)
+              else
+                Decidable.isTrue (fun _ _ _ _ _ hk' => False.elim (hk hk'))
+            else
+              Decidable.isTrue (fun _ _ _ _ hv13' _ => False.elim (hv13 hv13'))
+          else
+            Decidable.isTrue (fun _ _ _ hv10' _ _ => False.elim (hv10 hv10'))
+        else
+          Decidable.isTrue (fun _ _ hb9' _ _ _ => False.elim (hb9 hb9'))
+      else
+        Decidable.isTrue (fun _ hb6' _ _ _ _ => False.elim (hb6 hb6'))
+    else
+      Decidable.isTrue (fun ha' _ _ _ _ _ => False.elim (ha ha'))
 
 private theorem fields_gap_guard {M T : Nat}
     (E : Nat → MWEdge) (h : Fields.Laws E M T) (t c : Nat)
