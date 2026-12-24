@@ -1,3 +1,123 @@
+# P196 T240 continuation — original Ports/Bits mathematical acceptance
+
+Newest live anchors override all older liveness. The original mathematical gate passed; only later catalog maintenance failed. Integration is independently active. No cap or P196 conclusion.
+
+```json
+{
+  "p196": "UNDECIDED",
+  "main_observed": "3552e7c06c849305909e17ac0a299226905c7dc5",
+  "ports": {
+    "source": "099380380100fb3d8b279f6f66fbf19eaef8a5be",
+    "original_run": 51612533937,
+    "original_job": 159528101356,
+    "status": "MATHEMATICAL PASS, main reconciliation pending",
+    "original_acceptance": "3942050c3b0b72efa78a8a9223b3295b51be48cf",
+    "fresh_replays": 3,
+    "audits": 6,
+    "errors": [],
+    "unchanged_dependency_keys": 5,
+    "receipt_sha256": "2e334fb5d19a6c5b7f80ddf6841fce3e2bcc92a52c22b9bb8f71130030c1c0c0",
+    "archive_sha256": "efe114b8a6caca4eb20ee92ac70b34cd2ea764f40ff083dd2f07e064973fc10b",
+    "archive_bytes": 409560,
+    "keys": {
+      "finite": "62e89117118113e23f260b169f8f55c4c47988aaf9947f0faa9d4d356099ef45",
+      "actual": "7bbd3fc487d8d9131c1d39189d779e54483bc7a18a9d29ac7b849ede4a1bb6b1",
+      "bits": "99a9278f91a884829ebb6a509987bd5a5bfcf4710f63bf4deff85abf3b2a5a1a"
+    },
+    "maintenance_failure": "unregistered historical research/checkpoints/4363-joint53-bits/OuterJoint53Bits.lean; not a proof failure",
+    "integration_source": "663684e55e4ba358b9007bae91be3321992bb89a",
+    "integration_run": 51624764093,
+    "job_observed": [
+      {
+        "id": 159569192583,
+        "status": "in_progress",
+        "conclusion": null,
+        "steps": [
+          {
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 7,
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "number": 8,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 9,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 10,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 11,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 22,
+            "status": "pending",
+            "conclusion": null
+          }
+        ]
+      }
+    ],
+    "branch": "research/4363-outer53-consequences",
+    "comment": 8032418724,
+    "inactive_bits": true
+  },
+  "fourth53": {
+    "source": "103234e6d91869fa76d4da95d3d354b45e49dcbf",
+    "finite_blob": "48a519b64a9bf6c2fd073e10a8a36437be9dd292",
+    "actual_blob": "e590da25338f2229b47672628ac4614bff89fb11",
+    "prepared_candidate": "research/checkpoints/4363-outer-fourth53/OuterFourth53Finite.decidable.lean.txt",
+    "status": "Original complete source frozen; proof-only decidability candidate saved, no compilation/replay. Root advances after reconciliation."
+  },
+  "constructor": {
+    "owner": "constructive_research ONLY",
+    "progress_head": "b02648ff2805f768054a3284ae4f054132826e53",
+    "status": "No newer complete progress head observed; exact e5c prefix remains untrusted; no competing query."
+  },
+  "external494839": "Notified original accepted Ports objects; separately owns moving-nine and predecessor branch exclusions."
+}
+```
+
+---
+
 # P196 T240 continuation — fourth Ports gate, 2026-12-24
 
 Latest recovery state supersedes older liveness. Exact peer proof-only repair now active, no new accepted theorem. Original failure evidence remains permanent. All older mathematical and native input bindings below remain intact.
