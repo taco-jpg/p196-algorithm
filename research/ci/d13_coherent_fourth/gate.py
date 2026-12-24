@@ -10,7 +10,7 @@ MANIFEST = DIR / 'source_pins.json'
 BASE_PINS_SHA = '71bc134d455e91cf9077a48503d01c9d176a8b69fbc52407f981bdb9502ea064'
 BASE_ZIP_SHA = '50e7544f928e9f3213806897c73702b6a66afb7cb9d87690c86866a4c40287cc'
 TARGET_SOURCE_PINS = {
-    'P196.UniformSixRelaxationProbe.CoherentFourthStream': 'e12fad9724879ed8fb87a332e45481c9c6f3658c70ba4c696c9ba103b8b08d2b',
+    'P196.UniformSixRelaxationProbe.CoherentFourthStream': '5e3cd923079a59a0fa8455671d5abb9c4d4b68bf22765d761782fb90775bd9a7',
 }
 TARGET_ENDPOINTS = {
     'P196.UniformSixRelaxationProbe.CoherentFourthStream': ["fields_four_tail_step","fields_coherent_fourth_up_to","first228_coherent_fourth_up_to"],

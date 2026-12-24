@@ -101,33 +101,44 @@ theorem fields_four_tail_step {M T : Nat}
   have s3 : K+3-1=K+2 := by omega
   have hl0 : l (K-1)=(q (K-2)+l (K-2))/10 := by
     simpa only [i0] using Physical.inlet_step E h t (K-2) ht0 (by omega) (by omega)
+  dsimp only [q,l] at hl0
   have hl1 : l K=(q (K-1)+(q (K-2)+l (K-2))/10)/10 := by
     simpa only [i1,hl0] using Physical.inlet_step E h t (K-1) ht0 (by omega) (by omega)
+  dsimp only [q,l] at hl1
   have hl2 : l (K+1)=(q K+(q (K-1)+(q (K-2)+l (K-2))/10)/10)/10 := by
     simpa only [hl1] using Physical.inlet_step E h t K ht0 (by omega) (by omega)
+  dsimp only [q,l] at hl2
   have hl3 : l (K+2)=
       (q (K+1)+(q K+(q (K-1)+(q (K-2)+l (K-2))/10)/10)/10)/10 := by
     simpa only [i2,hl2] using Physical.inlet_step E h t (K+1) ht0 (by omega) (by omega)
+  dsimp only [q,l] at hl3
   have hl4 : l (K+3)=
       (q (K+2)+(q (K+1)+(q K+(q (K-1)+(q (K-2)+l (K-2))/10)/10)/10)/10)/10 := by
     simpa only [i3,hl3] using Physical.inlet_step E h t (K+2) ht0 (by omega) (by omega)
+  dsimp only [q,l] at hl4
   have hr4 : r (K+4)=u/10 := by
     have hs := Physical.high_step E h t (K+4) ht0 (by omega) (by omega)
     rw [hu1] at hs
     exact hs.trans (six_reset 0 t _ (Physical.high_bound E h t (K+4+1) ht0))
+  dsimp only [r,u] at hr4
   have hr3 : r (K+3)=u/10 := by
     have hs := Physical.high_step E h t (K+3) ht0 (by omega) (by omega)
     rw [hu0] at hs
     exact hs.trans (six_reset 0 t _ (Physical.high_bound E h t (K+3+1) ht0))
+  dsimp only [r,u] at hr3
   have hr2 : r (K+2)=(q (K+2)+u/10)/10 := by
     simpa only [i3,hr3] using Physical.high_step E h t (K+2) ht0 (by omega) (by omega)
+  dsimp only [q,r,u] at hr2
   have hr1 : r (K+1)=(q (K+1)+(q (K+2)+u/10)/10)/10 := by
     simpa only [i2,hr2] using Physical.high_step E h t (K+1) ht0 (by omega) (by omega)
+  dsimp only [q,r,u] at hr1
   have hr0 : r K=(q K+(q (K+1)+(q (K+2)+u/10)/10)/10)/10 := by
     simpa only [hr1] using Physical.high_step E h t K ht0 (by omega) (by omega)
+  dsimp only [q,r,u] at hr0
   have hrM : r (K-1)=
       (q (K-1)+(q K+(q (K+1)+(q (K+2)+u/10)/10)/10)/10)/10 := by
     simpa only [i1,hr0] using Physical.high_step E h t (K-1) ht0 (by omega) (by omega)
+  dsimp only [q,r,u] at hrM
   have ev : q' (K-1)=(q (K-1)+(q (K-2)+l (K-2))/10)%10+
       (if t%2=0 then
         (q (K-2)+(q (K-1)+(q K+(q (K+1)+(q (K+2)+u/10)/10)/10)/10)/10)%10
