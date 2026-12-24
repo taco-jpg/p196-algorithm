@@ -1,19 +1,29 @@
-# X07 checkpoint30 — ordinary fifth wrapper enters verification
+# X07 checkpoint31 — unconditional strong return charge accepted
 
 P196 remains UNRESOLVED.
 
-Latest accepted source:3640a158484b70b036a2a96d0bc72dd84ed22755, run51563976684/job159365831397.88 selected modules;4 fresh official kernel replays;84 identical previously accepted modules reused;463 endpoint audits;errors[]. Full receipts: VERIFIED84_INTAKE.json, VERIFIED88_INTAKE.json, verification/github_51561686264.json, verification/github_51563976684.json.
+## Accepted mathematical source
 
-Established: actual seed exclusion, unconditional third positivity, exact four third-prefix/width alternatives, ordinary-return charge dichotomy. Accepted ExceptionalFifth{Finite,Boundary,Trace,Actual} establishes positive fifth source, prefix10,14, highcarry0, under the complete physical Route with its actual centre. No free closing carry.
+Source8445829ddbb77a8b3ecbd3aa0f97c6e7e5821ad1 passed run51567202761/job159376695958:100 selected modules,12 fresh official kernel replays,88 byte-identical accepted modules reused,525 endpoint audits,errors[],incomplete0. Exact report: verification/github_51567202761.json, SHA256 f2f54b6adc13f5671d233a4f22e2d0a9394ab3be3fa02b3ab691f782b7429a1b. Downloaded artifact bytes equal the decoded job report. Full source/artifact pins: VERIFIED100_INTAKE.json. Earlier84/88 receipts remain preserved.
 
-New gate scope100 modules/525 endpoints. ExceptionalFifthOrdinary3ff89054 supplies the exact ordinary trajectory to that accepted Route; frozen FifthPredecessorCharge9011168a consumes it for unconditional41*r+80<=34*s. PositiveReturnAncestor a173f9f9 gives a positive ancestor of width2*s+2 at time m-19 or m-21. These new ordinary endpoints are NOT accepted until this gate passes.
+For every r>=20,s>=2,m>=1, T^m(N_r)=N_s implies41*r+80<=34*s. FifthPredecessorCharge.regular_return_front_pair_strong_charge closes the formerly exceptional third-prefix(2,12) branch using ExceptionalFifthOrdinary.regular_model_exceptional_fifth_data 和 the accepted physical fifth Route. PositiveReturnAncestor gives a positive actual phase16-relative ancestor of width2*s+2 at h=m-19 or h=m-21. The theorem derives all time prerequisites from the existing return-time bound. No independent carry, free closing centre or regular-seed reachability hypothesis is introduced.
 
-The conditional coupled-rank lane is included: Data b1343a33, Checks23e50b70, repaired Soundness481d9b7e, Clock468f2142, Budget02e9022b, ScaleBarrier880ba4b9, AncestorReturn6c7f004b. The improved bound1033*r+1934<=850*s still explicitly assumes the triple budget, BaseChecks, LocalChecks. These complete finite predicates are not asserted verified. The fixed-table scale obstruction is only for this candidate.
+CoupledRankAncestorReturn is also accepted AS A CONDITIONAL THEOREM:1033*r+1934<=850*s retains explicit FrontTripleBudget, BaseChecks 和 LocalChecks premises. Those complete finite certificates remain pending. It is not an unconditional new bound.
 
-Previous96 gate51566365861 failed only the core Nat-order transitivity syntax in Soundness; its consumer lacked that object. Repair changes .trans to Nat.le_trans without statement changes. Previous90 gate51565780261 failed only ambiguous Edge qualification plus last-digit simplification in ExceptionalRouteFamily. Those are repaired at d7823b9e; both original failed logs remain under verification. Counterexample c9459623, repaired family, Clock, Data, Checks, ScaleBarrier compiled in these attempts, but failed batch build reached no fresh replay phase. Accepted88 remains authoritative.
+ExceptionalRouteFamily d7823b9e 和 ExceptionalFourthZeroWitness c9459623 are accepted obstruction evidence only. No reachability from a regular seed is asserted. Data b1343a33, Soundness481d9b7e 和 all dependency pins are in the report.
 
-Complete uncompiled FrontTripleAncestorReturn2c4d6925 remains under research/pending, awaiting the old triple certificate. Original support drafts, registrations, reviews, computational evidence, failed attempts, full finite leaf sources remain remotely preserved. Support source provenance223990b8; positive-ancestor draftsad77914b; ordinary wrapperb94b2a43.
+## New exact source under verification
 
-repo_survey prepares eight independently balanced hosted finite-verification shards for61 leaf modules. Each leaf needs compile, fresh official checker, exact endpoint audit, source/object-bound receipt. Per-leaf artifacts preserve meaningful completed work. No ledger acceptance is fabricated. issue_frontier owns sixth/seventh backward continuation; its computed surviving zero-containing families are unformalized until their source gate passes. Root owns the current100-module acceptance. Main integration remains f86; accepted84 handoff#481/8029518146, live coordination#481/8026416428.
+ResidualGapCharge048eed8f112290a7c90c02caab63e93ffeec01a804f4200a91da2e0d6cee9840 reuses the accepted gap upper endpoint 和 front-pair telescope. Its5 endpoints are PENDING compilation/replay/audit:
+- Positivity of actual coefficients below any B>=r suffices to empty the tracked gap.
+- Width<=2*s+c 和 tracked gap length<=k imply41*r+114<=34*s+17*c+7*k.
+- Width<=2*s+1 gives+97 for empty gap, or+83 for gap length<=2.
+This source adds no predecessor classification or positivity claim. Root reviewed the exact statement/formula; author source review 和 registration are preserved. Current gate selects101 modules/530 endpoints, using the exact accepted100 cache first.
 
-Host responded again after the outage. Hosted validation continues; no optional local Lean compilation has been restarted.
+## Finite verification branch 和 active research
+
+Branch research/x07-finite-certificates-5c8c105226cc at237ca50e7013447119ae4d1510ae64cbc9a6de0d contains all61 exact finite leaf sources,8 balanced independent shards, source/object-bound official checker receipts 和 immediate per-leaf artifacts. Initial run51568026374 FAILED before leaves: broad catalog registration reported preexisting pending/checkpoint/audit Lean files as unregistered. Source rules 和17 orchestration tests passed. All8 proof shards were skipped; no certificate proof is credited. repo_survey owns the minimal archival registration repair; proof bytes 和 trusted verifier/parser remain fixed.
+
+issue_frontier owns sixth/seventh actual backward continuation. Computed full-word positivity fails at central zeros. The active question is whether productive zero-emitting paths are bounded in distance from the centre; regularGap.hi<=r may make these zeros irrelevant. New predecessor families/graphs remain unverified until their actual Lean sources pass.
+
+Main integration remains f86. Accepted84 handoff#481/8029518146; current live coordination#481/8026416428. Root owns publication 和 hosted acceptance; no main ref update is attempted. All failed attempts 和 source drafts remain preserved in their excluded locations.
