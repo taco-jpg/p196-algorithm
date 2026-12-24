@@ -1,3 +1,269 @@
+# Current continuation checkpoint — 2026-12-24 10:53 UTC
+
+P196 remains UNDECIDED. This section supersedes historical live-run statuses below.
+
+The new phase49 residual test found no shared five-cell prefix extension through eight actual prefix edges. The exact producer, original leftRows input, output, and incomplete Lean source are saved adjacent to this checkpoint. Its mathematical status remains computational pending strict compilation, official kernel replay, and an actual-cap consumer. No new constructor query ran.
+
+```json
+{
+  "captured_utc": "2026-12-24T10:53:00Z",
+  "p196": "UNDECIDED",
+  "main": "3ba5c2c903d9b7de563205a02b98fd0303fc27ab",
+  "support": {
+    "source": "73c2db21d61428176b4a497601b05394e5972325",
+    "original_receipt": "1d8e751efe8ebbfd021501336e46572fdeb8efcc",
+    "builds": 4,
+    "fresh_replays": 4,
+    "audits": 5,
+    "errors": [],
+    "reconcile_source": "21402bdbf1ab72240f3431bc9163489790b10709",
+    "reconcile_run": 51555251638,
+    "unchanged_keys_reused": 4,
+    "probe_axioms": [],
+    "generic_axioms": [
+      "propext",
+      "Quot.sound"
+    ]
+  },
+  "fourth": {
+    "source": "cf919770128ead79475e4d0338d8d035ab9d7f07",
+    "branch": "research/4363-t240-fourth-column",
+    "run": 51554427435,
+    "job": 159334038544,
+    "module_builds_passed": 15,
+    "phase": "VERIFIED AND PUBLISHED",
+    "fix": "single unfold→dsimp only [fourthCode,pairCode] at actual-row lambda",
+    "export_binder": "ec37e24b27a576dc6058ec40c634c738c1667638/research/checkpoints/4363-fourth-export-binding/bind_fourth_export.py",
+    "supplement": "IndependentPASS51469682; safe-epoch activation alreadyauthorized",
+    "original_fresh_replays": 15,
+    "original_audits": 23,
+    "export_source": "ce08abdc8fb38df160bf546bd282d8dcaf24864a",
+    "export_run": 51559172798,
+    "published_main": "ea9e7f0847c2bcb7d2a96fc129c85890b084a721",
+    "exact_three_export_arrays": "PASS",
+    "supplement_source": "e8e2a3e649f5b9c587283009d7cb2e11abc2bdec",
+    "supplement_sha256": "79dae1c8c995cccbfb1a27b18471dc7f25268f27d9575816037560d0550891ef",
+    "supplement_clauses": 1240,
+    "supplement_bytes": 45729,
+    "new_ids": 0
+  },
+  "fifth": {
+    "source": "234593c4c7680d431285ab55ec7b127e7001437c",
+    "context": "81dfc987224f2d2aaceca859d73a26458f28d748",
+    "branch": "research/4363-t240-fifth-domains",
+    "run": 51559298106,
+    "job": 159352385530,
+    "status": "Original234 all mathematics VERIFIED; Orbit owns missing-object recovery for current-main reconciliation, no new theorem credit",
+    "modules": 16,
+    "audits": 31,
+    "fibers": 561,
+    "values_per_fiber": 19,
+    "full_domain": 2067,
+    "fourth_projection": 469,
+    "pair_projection": 120,
+    "consumer_source": "8395be548010115108631403f9ab338fdf117afa",
+    "consumer_review": "46055bfb09aba9a8d72f76a382f204a841144571",
+    "optional_cut": "INACTIVE; existinggeneration3 remainsFourthonly",
+    "old_run": 51556280587,
+    "old_result": "exit124 while building Fourth dependencies; never reached FifthRankConsumer. Full actual log retained.",
+    "bool_helper_repair": "3c6defa11b751db8d3b920c193f6b89b56996d6a; simp only [fifthNodeCertified, Bool.and_eq_true] at hh",
+    "assembly_review": "22411d786ce03a1ac757b11f78dee8895493b00c;106 binding controls PASS; no compile claim",
+    "accepted_receipt_commit": "6f376b9dd996f56507cf3276f58065e30a66a221",
+    "fresh_replays": 16,
+    "export_counts": [
+      2067,
+      469,
+      120,
+      10659
+    ],
+    "root_exact_export_match": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "incremental_plan": "6bd332d24ab0426c56558cf5e538d654d04a7be9",
+    "incremental_clauses": 360,
+    "combined_with_fourth_clauses": 1600,
+    "integration_source": "a0c7df1fa11663567ad7ddb20540c108f1fa26eb",
+    "integration_run": 51568319300,
+    "integration_outcome": "Cache lacked accepted objects; guard skipped builds. Minimal exact-source reconstruction being prepared",
+    "incremental_payload": {
+      "commit": "c5eb4a9eadf43c89c3b5fb473303cf94f0878329",
+      "sha256": "5f89c2758437d6eb4236240525038c72d2c9a2eaabfbc302f231d03508faf913",
+      "clauses": 360,
+      "bytes": 14575,
+      "new_variables": 0,
+      "status": "INACTIVE; constructor independent review pending"
+    }
+  },
+  "constructor": {
+    "owner": "constructive_research ONLY",
+    "source": "7a7360effde764cd53a763310981a87b307576d0",
+    "run": 51554029790,
+    "job": 159332725266,
+    "latest_observed_complete_checkpoint": "bf19ab69c8a73463b94289b2e70c0fe5f292a5ca",
+    "path": "research/checkpoints/4363-w20-cloud-progress/runs/51554029790-1/checkpoint-00017",
+    "progress_branch": "research/4363-w20-cloud-progress",
+    "status": "Old nativeobject exited UNKNOWN; exactly one successor in full RUP validation before search",
+    "rup2": {
+      "records": 611864,
+      "additions": 312586,
+      "ignored_deletions": 299278,
+      "solves": 0,
+      "decisions": 0,
+      "seconds": 73.659
+    },
+    "base": {
+      "clauses": 1771009,
+      "sha256": "f19e4d38f7c1174b31cbb8e1adf0c4b6e310e952910e85adb330cb9a6af92bfe"
+    },
+    "measured_min_free_bytes": 91356135424,
+    "raw_proof_cap_bytes": 2147483648,
+    "observed_capture": {
+      "checkpoint": "bf19ab69c8a73463b94289b2e70c0fe5f292a5ca",
+      "slices": 244,
+      "conflicts": 5066011,
+      "raw_bytes": 1904119079,
+      "records": 9392773,
+      "gzip_bytes": 503909093,
+      "raw_sha256": "cd5693b7036cc9afe8bc6c9b16dd603ec551d831b84508f6fef48a3a0dd183b5",
+      "gzip_sha256": "732aa96db7c23bd91677ad22799c0a5e9cbd65629ab5363f11373193163e4c05",
+      "captured_status": "PAUSED_WALL_BUDGET/UNKNOWN",
+      "native_snapshot_id": 20,
+      "publication_checkpoint": 17
+    },
+    "prepared_emitter": {
+      "source": "2d9b650d4d024e70538c92f19e7246cd2fa02533",
+      "review": "abf563826b19fb6782f0717da4783ea8df2c6213",
+      "status": "SOURCE REVIEW PASS and generic dispatch compiled/replayed; no actual cap",
+      "active_live_source": "unchanged7a7360"
+    },
+    "final_raw_sha256": "cd5693b7036cc9afe8bc6c9b16dd603ec551d831b84508f6fef48a3a0dd183b5",
+    "final_gzip_sha256": "732aa96db7c23bd91677ad22799c0a5e9cbd65629ab5363f11373193163e4c05",
+    "frozen_source": "664b096f",
+    "composed_successor": "3a96d8b1 [skip ci], underroute review",
+    "generation3_input_review": "078752f31ef60b72f91abbbebfa5b6f0e44c3111",
+    "generation3_rup": "PENDING actual full9392773-record replay against originalf19 base before Fourth addition",
+    "successor": {
+      "source": "fa3d56f590df2f90078dd4e1c35c735a30186c4e",
+      "run": 51567716016,
+      "job": 159378421692,
+      "status": "Controls passed; complete generation3 RUP active; native search pending",
+      "review": "ab83242a258b05d633e8e5fc54c59cfd54f9016c",
+      "supplement": "acceptedFourth1240 ONLY"
+    }
+  },
+  "coordination": {
+    "fourth_comment": 8026096299,
+    "fifth_comment": 8027366115,
+    "producer_comment": 8026128399,
+    "scheduled_transfer_owner": 8028006063,
+    "outer_tuple_owner": 8027730792,
+    "outer5_owner": 8027803879,
+    "acceptance_comment": 8028577245
+  },
+  "automation": "Automation_badbb58f83ac819191dff64cab25e4d2",
+  "acceptance": {
+    "source": "6cca38612291d8f5efe97f81e18256e9c7e668c3",
+    "original_run": 51558549576,
+    "receipt_commit": "884c0d1deb61714df4c3d0179a36243568b24f49",
+    "fresh_replays": 1,
+    "audits": 3,
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "integration_source": "164de778656264973207818e63ffa01100a4ad90",
+    "integration_run": 51560034293,
+    "integration_receipt": "5571473b71a5acc582edf1880394802b5ecf49f3",
+    "integration_status": "PUBLISHED mainfb4, source92b132fd/run51561725820;1unchangedkey/3audits;preserves4caf",
+    "accepted_key": "3659af18632a4d2d1aa79841881c0e1c090b52af95ff6626474c84861dd12e5c",
+    "endpoints": [
+      "capsB_of_edges",
+      "edgeBlockB_at",
+      "capsB_of_twenty_edge_blocks"
+    ],
+    "published_main": "fb4abfdf4e63f6650a273a033c53ba3655593bf0",
+    "final_integration_source": "92b132fd24e822fe66b126212211f4af77851e6e",
+    "final_run": 51561725820
+  },
+  "environment": "Localconnection restored perowner read-only probe; remoteGitHub/cloudwork remains primary.",
+  "outer51": {
+    "source": "721f187bbdb3cd23337a328bdb2890904f0b407d",
+    "branch": "research/4363-outer-third51",
+    "run": 51566307244,
+    "status": "VERIFIED AND PUBLISHED MAIN",
+    "finite_module": "P196.W20ScalarT240.OuterThird51Finite",
+    "finite_endpoint": "W20ScalarT240.OuterThird51.no_third_nine_five_edges",
+    "actual_owner": "completed;494839 owns downstream50third5/49third2",
+    "intended_actual_endpoint": "W20ScalarT240.OuterThird51.caps_outer_third_ne_nine",
+    "scope": "OriginalcapsB width>=3 implies outergetD2 at51+80*k≠9, k:Fin3. No rootmask,DFSassignment or rowperiod premise",
+    "computed_counts": [
+      19,
+      19,
+      4,
+      4,
+      8,
+      0
+    ],
+    "computed_only": false,
+    "prefix_lengths": [
+      3,
+      3,
+      2,
+      2,
+      2,
+      2
+    ],
+    "comment": 8029230318,
+    "dependent_comment": 8028717352,
+    "source_review": "f436822a/89b7207f",
+    "job": 159373692972,
+    "published_main": "dd106cd8c8873e38494b5f844541bc37a31ba803",
+    "fresh_actual_replays": 1,
+    "reused_finite_keys": 1,
+    "audits": 2,
+    "actual_key": "a9df198afbb926f05c9182250ba09c722484ef96b3b358e018d2337ea047ecbe",
+    "finite_key": "2ef4ae6594c87311097b20f877494910ea500bb3098f4c4d31376e40e3e95b66"
+  },
+  "outer49": {
+    "status": "COMPUTATIONAL EMPTY; finite Lean draft uncompiled; actual consumer being drafted",
+    "comment": 8030298764,
+    "source_prefix": [
+      10,
+      6,
+      2
+    ],
+    "extra_coefficients": 2,
+    "phases": [
+      49,
+      129,
+      209
+    ],
+    "steps": 8,
+    "width_minimum": 5,
+    "unique_prefix_counts": [
+      361,
+      685,
+      253,
+      489,
+      261,
+      513,
+      355,
+      272,
+      0
+    ],
+    "transition_attempts_per_lap": 6378,
+    "finite_endpoint": "W20ScalarT240.OuterThird49.no_third_two_eight_edges",
+    "consumer_owner": "constructive_research draft only; root combined gate",
+    "scope": "No shared five-cell partial-prefix extension through phase57 with original head guards; not yet a theorem or global third2 projection"
+  }
+}
+```
+
+---
+
 # Current continuation — 2026-12-24 10:37 UTC
 
 This section supersedes earlier status. P196 remains UNDECIDED. FullFifth is VERIFIED on its isolated branch; Orbit owns sole current-main reconciliation. Neworiginalcaps outer51 theorem is VERIFIED onmain dd106. Constructor's oldnativeobject has exited with UNKNOWN; exactlyone reviewed successor is being prepared.
