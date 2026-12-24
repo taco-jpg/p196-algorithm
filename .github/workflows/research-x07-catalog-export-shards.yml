@@ -1,0 +1,63 @@
+name: X07 bounded original catalog export logs
+on:
+  push:
+    branches: [research/x07-catalog-5c8c105226cc]
+    paths:
+      - .github/workflows/research-x07-catalog-export-shards.yml
+      - calculation/x07_catalog_export56/export_log_shard.py
+      - calculation/x07_catalog_export56/log_shard_policy.json
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-log:
+    name: Original export log ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e8ce9d45e79c8b41bbcbc55fad7331d7fedc57ba
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Materialize pinned read-only log adapter
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 -B - <<'PY'
+          import base64, hashlib, json, os, urllib.request
+          from pathlib import Path
+          tmp = Path(os.environ['RUNNER_TEMP'])
+          url = 'https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/392678f00ee6d7a5bb5b67be307e9b34d3ad7db0'
+          req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + os.environ['GITHUB_TOKEN'], 'Accept': 'application/vnd.github+json'})
+          with urllib.request.urlopen(req, timeout=60) as response:
+              payload = json.load(response)
+          data = base64.b64decode(payload['content'])
+          assert hashlib.sha256(data).hexdigest() == '4db3319d2b58c372f9df468fac497a0b7744dc06f88e6a6a30181eace7e9a9d5'
+          (tmp / 'catalog-log-shard.py').write_bytes(data)
+          policy = {"schema":"p196-catalog-export-log-shard-policy-v1","repository":"taco-jpg/p196-algorithm","source_commit":"e8ce9d45e79c8b41bbcbc55fad7331d7fedc57ba","export_workflow_commit":"2de87f2e29ff7fa2f9695091500296cecc1e18e1","export_workflow_path":".github/workflows/research-x07-catalog-export.yml","export_run_id":51623939090,"export_run_attempt":1,"artifact_id":17783928307,"artifact_name":"x07-catalog-artifact-export-51623939090-1","artifact_bytes":24676630,"artifact_sha256":"88534b02b934d9c6f588eea2e39914a5f590a70688775970f70d38817fd341f7","shard_count":32,"adapter_sha256":"4db3319d2b58c372f9df468fac497a0b7744dc06f88e6a6a30181eace7e9a9d5","adapter_git_blob":"392678f00ee6d7a5bb5b67be307e9b34d3ad7db0"}
+          (tmp / 'catalog-log-shard-policy.json').write_text(json.dumps(policy, indent=2, sort_keys=True) + '\n')
+          PY
+      - name: Emit only the original completed export log slice
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 -B "$RUNNER_TEMP/catalog-log-shard.py" --policy "$RUNNER_TEMP/catalog-log-shard-policy.json" --index "${{ matrix.shard }}" --out "$RUNNER_TEMP/catalog-log-shard-${{ matrix.shard }}"
+      - name: Preserve slice receipt and exact adapter
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-catalog-log-slice-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/catalog-log-shard-${{ matrix.shard }}/receipt.json
+            ${{ runner.temp }}/catalog-log-shard-policy.json
+            ${{ runner.temp }}/catalog-log-shard.py
+          if-no-files-found: error
+          retention-days: 30
