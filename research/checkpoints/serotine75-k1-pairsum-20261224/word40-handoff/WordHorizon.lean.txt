@@ -1,0 +1,264 @@
+import P196.K1WindowRetention.WordStep
+
+/-!
+SOURCE-ONLY PROOF ATTEMPT. Exact bounded-row refinement of initialization,
+finite iteration, and feasible's Boolean result. No compiler or checker has
+been invoked. The finite horizon is arbitrary, including zero for equality.
+
+All source/target support bounds are derived in Support.lean. Step equality
+comes from literal word operations and is proved in WordStep.lean. Neither
+full-step nor full-run equivalence is an input premise. The continuation
+corollary keeps every assumption of the reviewed Nat continuation theorem.
+
+The control coordinates remain Nat/Int. C++ signed integer ranges, concrete
+table/constructor instantiation, DFS completeness, runtime output counting,
+ordinary-word carry extraction, and a connection to the decimal orbit of
+196 remain separate obligations. This file establishes none of those claims.
+-/
+namespace P196.K1WindowRetention
+set_option autoImplicit false
+set_option Elab.async false
+
+def run64 (E : Program) (t : Nat) : Nat → WordRow → Option WordRow
+  | 0, W => some W
+  | H + 1, W =>
+      match oneStep64 (frame E t) W with
+      | none => none
+      | some V => run64 E (t + 1) H V
+
+theorem run64_matches {E : Program} {H t : Nat} {W : WordRow} {S : Row}
+    (hlegal : ∀ k, k < H → FrameLegal (frame E (t + k)))
+    (hS : CoefficientMasks E.base (window E) S)
+    (hW : Matches (window E) W S) :
+    OptionMatches (window E) (run64 E t H W) (run E t H S) := by
+  induction H generalizing t W S with
+  | zero => exact hW
+  | succ H ih =>
+      have hF : FrameLegal (frame E t) := by
+        simpa using hlegal 0 (by omega)
+      have hstep : OptionMatches (window E)
+          (oneStep64 (frame E t) W) (oneStep (frame E t) S) :=
+        oneStep64_matches hF hS hW
+      cases hw : oneStep64 (frame E t) W with
+      | none =>
+          cases hn : oneStep (frame E t) S with
+          | none =>
+              simp only [run64, run, hw, hn, OptionMatches]
+          | some Q =>
+              simp only [hw, hn, OptionMatches] at hstep
+      | some V =>
+          cases hn : oneStep (frame E t) S with
+          | none =>
+              simp only [hw, hn, OptionMatches] at hstep
+          | some Q =>
+              have hV : Matches (window E) V Q := by
+                simpa only [hw, hn, OptionMatches] using hstep
+              have hQ : CoefficientMasks E.base (window E) Q :=
+                oneStep_bounded hF hS hn
+              have hlegal' : ∀ k, k < H →
+                  FrameLegal (frame E ((t + 1) + k)) := by
+                intro k hk
+                simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+                  using hlegal (k + 1) (by omega)
+              have htail := ih (t := t + 1) (W := V) (S := Q) hlegal' hQ hV
+              simpa only [run64, run, hw, hn] using htail
+
+theorem run64_isSome_eq {E : Program} {H t : Nat} {W : WordRow} {S : Row}
+    (hlegal : ∀ k, k < H → FrameLegal (frame E (t + k)))
+    (hS : CoefficientMasks E.base (window E) S)
+    (hW : Matches (window E) W S) :
+    (run64 E t H W).isSome = (run E t H S).isSome :=
+  optionMatches_isSome (run64_matches hlegal hS hW)
+
+theorem run64_some_matches {E : Program} {H t : Nat}
+    {W V : WordRow} {S : Row}
+    (hlegal : ∀ k, k < H → FrameLegal (frame E (t + k)))
+    (hS : CoefficientMasks E.base (window E) S)
+    (hW : Matches (window E) W S)
+    (hrun : run64 E t H W = some V) :
+    ∃ Q, run E t H S = some Q ∧ Matches (window E) V Q := by
+  have h := run64_matches hlegal hS hW
+  rw [hrun] at h
+  cases hn : run E t H S with
+  | none =>
+      simp only [hn, OptionMatches] at h
+  | some Q =>
+      refine ⟨Q, ?_, ?_⟩
+      · simp only [hn]
+      · simpa only [hn, OptionMatches] using h
+
+theorem run64_bounded {E : Program} {H t : Nat} {W V : WordRow} {S : Row}
+    (hlegal : ∀ k, k < H → FrameLegal (frame E (t + k)))
+    (hS : CoefficientMasks E.base (window E) S)
+    (hW : Matches (window E) W S)
+    (hrun : run64 E t H W = some V) :
+    CoefficientMasks E.base (window E) (wordRowToNat V) := by
+  obtain ⟨Q, hQ, hV⟩ := run64_some_matches hlegal hS hW hrun
+  have hbound := run_bounded hlegal hS hQ
+  intro j hj
+  change (V j).toNat < 2 ^ (2 * E.base - 1)
+  rw [hV j hj]
+  exact hbound j hj
+
+def initialRaw64 (E : Program) (assigned : Nat) (digits : Row) (j : Nat) : UInt64 :=
+  if j < 10 then singleton64 (currentCell E 0 j)
+  else if j - 10 < assigned then singleton64 (digits (j - 10))
+  else fullMask64 E.base
+
+def initialMask64 (E : Program) (assigned : Nat) (digits : Row) (j : Nat) : UInt64 :=
+  if isOdd E.initialLength = true ∧ j = window E - 1 then
+    initialRaw64 E assigned digits j &&& evenMask64 E.base
+  else initialRaw64 E assigned digits j
+
+theorem initialRaw64_toNat {E : Program} {assigned : Nat} {digits : Row}
+    (hb32 : E.base ≤ 32)
+    (hfrozen : ∀ j, j < 10 → currentCell E 0 j ≤ 2 * E.base - 2)
+    (hfixed : ∀ i, i < assigned → digits i ≤ 2 * E.base - 2) (j : Nat) :
+    (initialRaw64 E assigned digits j).toNat = initialRaw E assigned digits j := by
+  by_cases hlow : j < 10
+  · have hvalue : currentCell E 0 j < 64 := by
+      have h := hfrozen j hlow
+      omega
+    simp only [initialRaw64, initialRaw, if_pos hlow]
+    exact singleton64_toNat hvalue
+  · by_cases hfix : j - 10 < assigned
+    · have hvalue : digits (j - 10) < 64 := by
+        have h := hfixed (j - 10) hfix
+        omega
+      simp only [initialRaw64, initialRaw, if_neg hlow, if_pos hfix]
+      exact singleton64_toNat hvalue
+    · simp only [initialRaw64, initialRaw, if_neg hlow, if_neg hfix]
+      exact fullMask64_toNat hb32
+
+theorem initialMask64_matches {E : Program} {assigned : Nat} {digits : Row}
+    (hb32 : E.base ≤ 32)
+    (hfrozen : ∀ j, j < 10 → currentCell E 0 j ≤ 2 * E.base - 2)
+    (hfixed : ∀ i, i < assigned → digits i ≤ 2 * E.base - 2) :
+    Matches (window E) (initialMask64 E assigned digits)
+      (initialMask E assigned digits) := by
+  intro j hj
+  have hraw := initialRaw64_toNat hb32 hfrozen hfixed j
+  by_cases hc : isOdd E.initialLength = true ∧ j = window E - 1
+  · simp only [initialMask64, initialMask, if_pos hc, UInt64.toNat_and,
+      hraw, evenMask64_toNat E.base hb32]
+  · simpa only [initialMask64, initialMask, if_neg hc] using hraw
+
+theorem initialMask64_bounded {E : Program} {assigned : Nat} {digits : Row}
+    (hb : 2 ≤ E.base) (hb32 : E.base ≤ 32)
+    (hfrozen : ∀ j, j < 10 → currentCell E 0 j ≤ 2 * E.base - 2)
+    (hfixed : ∀ i, i < assigned → digits i ≤ 2 * E.base - 2) :
+    CoefficientMasks E.base (window E)
+      (wordRowToNat (initialMask64 E assigned digits)) := by
+  intro j hj
+  change (initialMask64 E assigned digits j).toNat < 2 ^ (2 * E.base - 1)
+  rw [initialMask64_matches hb32 hfrozen hfixed j hj]
+  exact initialMask_bounded hb hfrozen hfixed j hj
+
+theorem initialMask64_matches_of_PrefixFits
+    {E : Program} {assigned : Nat} {digits X : Row}
+    (hb32 : E.base ≤ 32) (hfit : PrefixFits E assigned digits X) :
+    Matches (window E) (initialMask64 E assigned digits)
+      (initialMask E assigned digits) := by
+  apply initialMask64_matches hb32
+  · intro j hj
+    rw [← hfit.frozen j hj]
+    exact hfit.values j (by unfold window; omega)
+  · intro i hi
+    rw [← hfit.fixed i hi]
+    apply hfit.values
+    have ha := hfit.assignedBound
+    unfold window
+    omega
+
+def feasible64 (E : Program) (assigned H : Nat) (digits : Row) : Bool :=
+  let W := initialMask64 E assigned digits
+  if isOdd E.initialLength = true ∧ W (window E - 1) = 0 then false
+  else (run64 E 0 H W).isSome
+
+theorem feasible64_eq {E : Program} {assigned H : Nat} {digits : Row}
+    (hb : 2 ≤ E.base) (hb32 : E.base ≤ 32)
+    (hfrozen : ∀ j, j < 10 → currentCell E 0 j ≤ 2 * E.base - 2)
+    (hfixed : ∀ i, i < assigned → digits i ≤ 2 * E.base - 2)
+    (hlegal : ∀ k, k < H → FrameLegal (frame E k)) :
+    feasible64 E assigned H digits = feasible E assigned H digits := by
+  have hinit := initialMask64_matches hb32 hfrozen hfixed
+  have hsupport := initialMask_bounded hb hfrozen hfixed
+  have hlegal' : ∀ k, k < H → FrameLegal (frame E (0 + k)) := by
+    simpa only [Nat.zero_add] using hlegal
+  have hrun := run64_isSome_eq hlegal' hsupport hinit
+  have hlast : window E - 1 < window E := by
+    unfold window
+    omega
+  have hzero : initialMask64 E assigned digits (window E - 1) = 0 ↔
+      initialMask E assigned digits (window E - 1) = 0 := by
+    rw [word64_eq_zero_iff, hinit (window E - 1) hlast]
+  dsimp only [feasible64, feasible]
+  simp only [hzero, hrun]
+
+theorem feasible64_eq_of_PrefixFits
+    {E : Program} {assigned H : Nat} {digits X : Row}
+    (hb : 2 ≤ E.base) (hb32 : E.base ≤ 32)
+    (hfit : PrefixFits E assigned digits X)
+    (hlegal : ∀ k, k < H → FrameLegal (frame E k)) :
+    feasible64 E assigned H digits = feasible E assigned H digits := by
+  refine feasible64_eq hb hb32 ?_ ?_ hlegal
+  · intro j hj
+    rw [← hfit.frozen j hj]
+    exact hfit.values j (by unfold window; omega)
+  · intro i hi
+    rw [← hfit.fixed i hi]
+    apply hfit.values
+    have ha := hfit.assignedBound
+    unfold window
+    omega
+
+/-- Conditional transfer only: the same concrete continuation, original
+frozen lattice, actual boundary carry, and centre guards remain hypotheses.
+No continuation is constructed by this theorem. -/
+theorem feasible64_of_concrete_continuation
+    {E : Program} {assigned H : Nat} {digits : Row} {X : Nat → Row}
+    (hH : 1 ≤ H)
+    (hfirst : FrameLegal (frame E 0))
+    (hfit : PrefixFits E assigned digits (X 0))
+    (hlegal : ∀ k, k < H → FrameLegal (frame E k))
+    (hstep : ∀ k, k < H → ConcreteStep (frame E k) (X k) (X (k + 1))) :
+    feasible64 E assigned H digits = true ∧
+      ∃ V, run64 E 0 H (initialMask64 E assigned digits) = some V ∧
+        Represents (window E) (wordRowToNat V) (X H) := by
+  have hnat := feasible_of_concrete_continuation hH hfirst hfit hlegal hstep
+  have heq := feasible64_eq_of_PrefixFits hfirst.baseLower hfirst.baseUpper
+    hfit hlegal
+  constructor
+  · rw [heq]
+    exact hnat.1
+  · obtain ⟨Q, hQ, hrep⟩ := hnat.2
+    have hlegal' : ∀ k, k < H → FrameLegal (frame E (0 + k)) := by
+      simpa only [Nat.zero_add] using hlegal
+    have hsupport := initialMask_bounded_of_PrefixFits hfirst.baseLower hfit
+    have hinit := initialMask64_matches_of_PrefixFits hfirst.baseUpper hfit
+    have hcorr := run64_matches hlegal' hsupport hinit
+    rw [hQ] at hcorr
+    cases hw : run64 E 0 H (initialMask64 E assigned digits) with
+    | none =>
+        simp only [hw, OptionMatches] at hcorr
+    | some V =>
+        have hV : Matches (window E) V Q := by
+          simpa only [hw, OptionMatches] using hcorr
+        refine ⟨V, ?_, ?_⟩
+        · simp only [hw]
+        · intro i hi
+          change Has (V i).toNat ((X H) i)
+          rw [hV i hi]
+          exact hrep i hi
+
+#print axioms run64_matches
+#print axioms run64_isSome_eq
+#print axioms run64_some_matches
+#print axioms run64_bounded
+#print axioms initialMask64_matches
+#print axioms initialMask64_bounded
+#print axioms feasible64_eq
+#print axioms feasible64_eq_of_PrefixFits
+#print axioms feasible64_of_concrete_continuation
+
+end P196.K1WindowRetention

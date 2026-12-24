@@ -1,0 +1,225 @@
+import P196.K1WindowRetention.Support
+import P196.K1MaskNormalization.Word64
+
+/-!
+SOURCE-ONLY PROOF ATTEMPT. No compiler or checker has been invoked for this
+file. The previously accepted word normalization primitives are reused.
+
+The finite-width masks below use literal UInt64 and UInt32 operations. The
+indices and lengths remain Nat/Int from the reviewed window model. This is
+not a theorem about C++ signed-integer overflow, storage, or table lookup.
+Matches records equality only on the actual window, never on unused cells.
+The forward end carry is the input of the reverse scan, with the same odd
+centre exception as Scans.lean.
+-/
+
+namespace P196.K1WindowRetention
+open P196.K1MaskNormalization
+
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev WordRow := Nat → UInt64
+
+def wordRowToNat (W : WordRow) : Row := fun i => (W i).toNat
+
+def Matches (K : Nat) (W : WordRow) (S : Row) : Prop :=
+  ∀ i, i < K → (W i).toNat = S i
+
+theorem matches_projection (K : Nat) (W : WordRow) :
+    Matches K W (wordRowToNat W) := by
+  intro i hi
+  rfl
+
+theorem word64_eq_zero_iff (a : UInt64) : a = 0 ↔ a.toNat = 0 := by
+  constructor
+  · intro h
+    rw [h, UInt64.toNat_zero]
+  · intro h
+    apply UInt64.toNat.inj
+    simpa only [UInt64.toNat_zero] using h
+
+def singleton64 (x : Nat) : UInt64 := (1 : UInt64) <<< UInt64.ofNat x
+def singleton32 (x : Nat) : UInt32 := (1 : UInt32) <<< UInt32.ofNat x
+
+theorem singleton64_toNat {x : Nat} (hx : x < 64) :
+    (singleton64 x).toNat = singleton x := by
+  have hxsize : x < UInt64.size := Nat.lt_trans hx (by decide)
+  have hpow : 2 ^ x < 2 ^ 64 := Nat.pow_lt_pow_of_lt (by decide) hx
+  have hshift : (1 : Nat) <<< x < 2 ^ 64 := by
+    simpa only [Nat.shiftLeft_eq, Nat.one_mul] using hpow
+  unfold singleton64 singleton
+  rw [UInt64.toNat_shiftLeft, UInt64.toNat_ofNat_of_lt' hxsize,
+    Nat.mod_eq_of_lt hx]
+  change ((1 : Nat) <<< x) % 2 ^ 64 = (1 : Nat) <<< x
+  exact Nat.mod_eq_of_lt hshift
+
+theorem singleton32_toNat {x : Nat} (hx : x < 32) :
+    (singleton32 x).toNat = singleton x := by
+  have hxsize : x < UInt32.size := Nat.lt_trans hx (by decide)
+  have hpow : 2 ^ x < 2 ^ 32 := Nat.pow_lt_pow_of_lt (by decide) hx
+  have hshift : (1 : Nat) <<< x < 2 ^ 32 := by
+    simpa only [Nat.shiftLeft_eq, Nat.one_mul] using hpow
+  unfold singleton32 singleton
+  rw [UInt32.toNat_shiftLeft, UInt32.toNat_ofNat_of_lt' hxsize,
+    Nat.mod_eq_of_lt hx]
+  change ((1 : Nat) <<< x) % 2 ^ 32 = (1 : Nat) <<< x
+  exact Nat.mod_eq_of_lt hshift
+
+def evenMask64 : Nat → UInt64
+  | 0 => 0
+  | b + 1 => evenMask64 b ||| singleton64 (2 * b)
+
+theorem evenMask64_toNat : ∀ b : Nat, b ≤ 32 →
+    (evenMask64 b).toNat = evenMask b := by
+  intro b
+  induction b with
+  | zero =>
+      intro hb
+      rfl
+  | succ b ih =>
+      intro hb
+      rw [evenMask64, evenMask, UInt64.toNat_or,
+        ih (by omega), singleton64_toNat (by omega)]
+
+def fullMask64 (b : Nat) : UInt64 := singleton64 (2 * b - 1) - 1
+
+theorem fullMask64_toNat {b : Nat} (hb : b ≤ 32) :
+    (fullMask64 b).toNat = fullMask b := by
+  have hn : 2 * b - 1 < 64 := by omega
+  have hge : (1 : UInt64) ≤ singleton64 (2 * b - 1) := by
+    apply UInt64.le_iff_toNat_le.mpr
+    rw [singleton64_toNat hn]
+    change 1 ≤ singleton (2 * b - 1)
+    simpa only [singleton, Nat.shiftLeft_eq, Nat.one_mul]
+      using Nat.two_pow_pos (2 * b - 1)
+  have hone : (1 : UInt64).toNat = 1 :=
+    UInt64.toNat_ofNat_of_lt (by decide)
+  rw [fullMask64, UInt64.toNat_sub_of_le _ _ hge,
+    singleton64_toNat hn, hone]
+  rfl
+
+def upMaskCarry32 (b : Nat) (W : WordRow) (cm : UInt32) : Nat → UInt32
+  | 0 => cm
+  | i + 1 => normCarry32 b (W i) (upMaskCarry32 b W cm i)
+
+def upMaskDigit64 (b : Nat) (W : WordRow) (cm : UInt32) (i : Nat) : UInt64 :=
+  normDigits64 b (W i) (upMaskCarry32 b W cm i)
+
+theorem upMaskCarry32_toNat {b K : Nat} {W : WordRow} {S : Row}
+    {cm32 : UInt32} {cm : Nat} (hb32 : b ≤ 32)
+    (hW : Matches K W S) (hcm : cm32.toNat = cm) :
+    ∀ i, i ≤ K →
+      (upMaskCarry32 b W cm32 i).toNat = upMaskCarry b S cm i := by
+  intro i
+  induction i with
+  | zero =>
+      intro hi
+      exact hcm
+  | succ i ih =>
+      intro hi
+      rw [upMaskCarry32, upMaskCarry, normCarry32_toNat _ _ hb32,
+        hW i (by omega), ih (by omega)]
+
+theorem upMaskDigit64_toNat {b K i : Nat} {W : WordRow} {S : Row}
+    {cm32 : UInt32} {cm : Nat} (hb : 2 ≤ b) (hb32 : b ≤ 32)
+    (hW : Matches K W S) (hcm : cm32.toNat = cm) (hi : i < K) :
+    (upMaskDigit64 b W cm32 i).toNat = upMaskDigit b S cm i := by
+  rw [upMaskDigit64, upMaskDigit, normDigits64_toNat _ _ hb hb32,
+    hW i hi, upMaskCarry32_toNat hb32 hW hcm i (by omega)]
+
+def reversedPrefix64 (count : Nat) (W : WordRow) : WordRow :=
+  fun j => W (count - 1 - j)
+
+theorem reversedPrefix64_matches {K count : Nat} {W : WordRow} {S : Row}
+    (hc : count ≤ K) (hW : Matches K W S) :
+    Matches count (reversedPrefix64 count W) (reversedPrefix count S) := by
+  intro j hj
+  exact hW (count - 1 - j) (by omega)
+
+def downMaskDigit64 (b K : Nat) (odd : Bool) (W : WordRow)
+    (cm : UInt32) (i : Nat) : UInt64 :=
+  if odd = true ∧ i = K - 1 then upMaskDigit64 b W cm i
+  else upMaskDigit64 b (reversedPrefix64 (downCount K odd) W)
+    (upMaskCarry32 b W cm K) (downCount K odd - 1 - i)
+
+theorem downMaskDigit64_toNat {b K i : Nat} {odd : Bool}
+    {W : WordRow} {S : Row} {cm32 : UInt32} {cm : Nat}
+    (hb : 2 ≤ b) (hb32 : b ≤ 32)
+    (hW : Matches K W S) (hcm : cm32.toNat = cm) (hi : i < K) :
+    (downMaskDigit64 b K odd W cm32 i).toNat =
+      downMaskDigit b K odd S cm i := by
+  by_cases hc : odd = true ∧ i = K - 1
+  · simp only [downMaskDigit64, downMaskDigit, if_pos hc]
+    exact upMaskDigit64_toNat hb hb32 hW hcm hi
+  · have hiD := noncentral_lt_downCount hi hc
+    have hDK := downCount_le K odd
+    have hrev := reversedPrefix64_matches hDK hW
+    have hseam := upMaskCarry32_toNat hb32 hW hcm K (by omega)
+    have hindex : downCount K odd - 1 - i < downCount K odd := by omega
+    simp only [downMaskDigit64, downMaskDigit, if_neg hc]
+    exact upMaskDigit64_toNat hb hb32 hrev hseam hindex
+
+/-- Carry support is proved for every traversed prefix, including the seam.
+It is a consequence of the accepted normalization bound, not a row relation
+assumption. No coefficient support is required for this carry bound. -/
+theorem upMaskCarry32_le_three {b : Nat} (W : WordRow) (cm : UInt32)
+    (hb32 : b ≤ 32) (hcm : cm.toNat ≤ 3) :
+    ∀ i, (upMaskCarry32 b W cm i).toNat ≤ 3 := by
+  intro i
+  cases i with
+  | zero => exact hcm
+  | succ i =>
+      rw [upMaskCarry32, normCarry32_toNat _ _ hb32]
+      exact normCarry_le_three b (W i).toNat (upMaskCarry32 b W cm i).toNat
+
+def leftSource64 (K n g : Nat) (U D : WordRow) (j : Nat) : UInt64 :=
+  let i := j + halfShift n g
+  if g = 0 then U i else if i < K then U i else D (K - 1)
+
+def rightSource64 (K n g : Nat) (U D : WordRow) (j : Nat) : UInt64 :=
+  let i := j + halfShift n g
+  if g = 0 then
+    if isOdd n = true ∧ i = K - 1 then U i else D i
+  else D (i - 1)
+
+theorem selected_sources64_toNat {K n g j : Nat}
+    {UW DW : WordRow} {U D : Row}
+    (hK : 0 < K) (hg : g ≤ 1) (hj2 : 2 ≤ j) (hjK : j < K)
+    (hU : Matches K UW U) (hD : Matches K DW D) :
+    (leftSource64 K n g UW DW j).toNat = leftSource K n g U D j ∧
+    (rightSource64 K n g UW DW j).toNat = rightSource K n g U D j := by
+  by_cases hg0 : g = 0
+  · subst g
+    simp only [leftSource64, rightSource64, leftSource, rightSource,
+      halfShift_zero, Nat.add_zero, if_pos rfl]
+    constructor
+    · exact hU j hjK
+    · by_cases hc : isOdd n = true ∧ j = K - 1
+      · simp only [if_pos hc]
+        exact hU j hjK
+      · simp only [if_neg hc]
+        exact hD j hjK
+  · have hs := halfShift_le_one (n := n) hg
+    have hi : j + halfShift n g ≤ K := by omega
+    have hiz : 0 < j + halfShift n g := by omega
+    simp only [leftSource64, rightSource64, leftSource, rightSource, if_neg hg0]
+    constructor
+    · by_cases hiK : j + halfShift n g < K
+      · simp only [if_pos hiK]
+        exact hU _ hiK
+      · simp only [if_neg hiK]
+        exact hD _ (by omega)
+    · exact hD _ (by omega)
+
+#print axioms singleton64_toNat
+#print axioms singleton32_toNat
+#print axioms evenMask64_toNat
+#print axioms fullMask64_toNat
+#print axioms upMaskCarry32_toNat
+#print axioms upMaskDigit64_toNat
+#print axioms downMaskDigit64_toNat
+#print axioms upMaskCarry32_le_three
+#print axioms selected_sources64_toNat
+
+end P196.K1WindowRetention

@@ -1,0 +1,224 @@
+import P196.K1WindowRetention.WordScans
+import P196.K1MaskNormalization.PairSumWord64
+
+/-!
+SOURCE-ONLY PROOF ATTEMPT. Whole-window word refinement of Step.lean.
+PairSumWord64 is bound to accepted source SHA-256
+022199556c5a1e95cc7cb9c080361ca78f4c8293bb1b4212a5711c3ea9c0c3de
+at commit 96589e02914e8bdf40522cdcaaf6f80d509edc0e.
+The full scan, odd seam, growth selectors, eight tested frozen cells, two
+unconditional boundary insertions, and centre-zero rejection are preserved.
+PairSum operand bounds follow from coefficient support and scans.
+No full-step equality, table validity, or concrete continuation is a premise.
+This source has not been compiled or independently checked.
+-/
+namespace P196.K1WindowRetention
+open P196.K1MaskNormalization
+set_option autoImplicit false
+set_option Elab.async false
+
+def maskUp64 (F : Frame) (W : WordRow) : WordRow :=
+  upMaskDigit64 F.base W (singleton32 F.incoming)
+
+def maskDown64 (F : Frame) (W : WordRow) : WordRow :=
+  downMaskDigit64 F.base F.width (isOdd F.length) W (singleton32 F.incoming)
+
+theorem maskUp64_matches {F : Frame} {W : WordRow} {S : Row}
+    (hF : FrameLegal F) (hW : Matches F.width W S) :
+    Matches F.width (maskUp64 F W) (maskUp F S) := by
+  have hcm : (singleton32 F.incoming).toNat = singleton F.incoming :=
+    singleton32_toNat (by have := hF.incomingBit; omega)
+  intro i hi
+  exact upMaskDigit64_toNat hF.baseLower hF.baseUpper hW hcm hi
+
+theorem maskDown64_matches {F : Frame} {W : WordRow} {S : Row}
+    (hF : FrameLegal F) (hW : Matches F.width W S) :
+    Matches F.width (maskDown64 F W) (maskDown F S) := by
+  have hcm : (singleton32 F.incoming).toNat = singleton F.incoming :=
+    singleton32_toNat (by have := hF.incomingBit; omega)
+  intro i hi
+  exact downMaskDigit64_toNat hF.baseLower hF.baseUpper hW hcm hi
+
+theorem maskUpCarry32_bounded {F : Frame} (hF : FrameLegal F)
+    (W : WordRow) (i : Nat) :
+    (upMaskCarry32 F.base W (singleton32 F.incoming) i).toNat ≤ 3 := by
+  apply upMaskCarry32_le_three W _ hF.baseUpper
+  rw [singleton32_toNat (by have := hF.incomingBit; omega)]
+  exact singleton_carry_le_three hF.incomingBit
+
+theorem maskDownCarry32_bounded {F : Frame} (hF : FrameLegal F)
+    (W : WordRow) (i : Nat) :
+    (upMaskCarry32 F.base
+      (reversedPrefix64 (downCount F.width (isOdd F.length)) W)
+      (upMaskCarry32 F.base W (singleton32 F.incoming) F.width) i).toNat ≤ 3 := by
+  apply upMaskCarry32_le_three _ _ hF.baseUpper
+  exact maskUpCarry32_bounded hF W F.width
+
+def possible64 (F : Frame) (W : WordRow) (j : Nat) : UInt64 :=
+  PairSum.pairSum64
+    (leftSource64 F.width F.length F.growth (maskUp64 F W) (maskDown64 F W) j)
+    (rightSource64 F.width F.length F.growth (maskUp64 F W) (maskDown64 F W) j)
+
+theorem selected_sources64_bounded {F : Frame} {W : WordRow} {S : Row}
+    {j : Nat} (hF : FrameLegal F)
+    (hS : CoefficientMasks F.base F.width S)
+    (hW : Matches F.width W S) (hj2 : 2 ≤ j) (hjK : j < F.width) :
+    (leftSource64 F.width F.length F.growth
+      (maskUp64 F W) (maskDown64 F W) j).toNat < 2 ^ F.base ∧
+    (rightSource64 F.width F.length F.growth
+      (maskUp64 F W) (maskDown64 F W) j).toNat < 2 ^ F.base := by
+  have heq := selected_sources64_toNat (n := F.length)
+    (by have := hF.widthLower; omega) hF.growthBit hj2 hjK
+    (maskUp64_matches hF hW) (maskDown64_matches hF hW)
+  have hbound := selected_masks_lt hF hS hj2 hjK
+  rw [heq.1, heq.2]
+  exact hbound
+
+theorem possible64_toNat {F : Frame} {W : WordRow} {S : Row} {j : Nat}
+    (hF : FrameLegal F) (hS : CoefficientMasks F.base F.width S)
+    (hW : Matches F.width W S) (hj2 : 2 ≤ j) (hjK : j < F.width) :
+    (possible64 F W j).toNat = possible F S j := by
+  have heq := selected_sources64_toNat (n := F.length)
+    (by have := hF.widthLower; omega) hF.growthBit hj2 hjK
+    (maskUp64_matches hF hW) (maskDown64_matches hF hW)
+  have hbound := selected_sources64_bounded hF hS hW hj2 hjK
+  unfold possible64 possible
+  rw [PairSum.pairSum64_toNat _ _ hF.baseLower hF.baseUpper hbound.1 hbound.2,
+    heq.1, heq.2]
+
+theorem allBelow_congr {k : Nat} {p q : Nat → Bool}
+    (h : ∀ j, j < k → p j = q j) : allBelow k p = allBelow k q := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+      have hprev : allBelow k p = allBelow k q := ih (fun j hj => h j (by omega))
+      rw [allBelow, allBelow, hprev, h k (by omega)]
+
+def latticePass64 (F : Frame) (W : WordRow) : Bool :=
+  allBelow F.width fun j =>
+    if 2 ≤ j ∧ j < 10 then
+      decide (possible64 F W j &&& singleton64 (F.required j) ≠ 0)
+    else true
+
+theorem latticePass64_eq {F : Frame} {W : WordRow} {S : Row}
+    (hF : FrameLegal F) (hS : CoefficientMasks F.base F.width S)
+    (hW : Matches F.width W S) : latticePass64 F W = latticePass F S := by
+  unfold latticePass64 latticePass
+  apply allBelow_congr
+  intro j hjK
+  by_cases hj : 2 ≤ j ∧ j < 10
+  · have hreq : F.required j < 64 := by
+      have h := hF.requiredBound j hj.2
+      have hb := hF.baseUpper
+      omega
+    simp only [if_pos hj, ne_eq, word64_eq_zero_iff, UInt64.toNat_and,
+      possible64_toNat hF hS hW hj.1 hjK, singleton64_toNat hreq]
+  · simp only [if_neg hj]
+
+def rawNextMask64 (F : Frame) (W : WordRow) (j : Nat) : UInt64 :=
+  if j < 2 then singleton64 (F.required j)
+  else if j < 10 then singleton64 (F.required j)
+  else possible64 F W j
+
+def nextMask64 (F : Frame) (W : WordRow) (j : Nat) : UInt64 :=
+  if isOdd (F.length + F.growth) = true ∧ j = F.width - 1 then
+    rawNextMask64 F W j &&& evenMask64 F.base
+  else rawNextMask64 F W j
+
+theorem rawNextMask64_matches {F : Frame} {W : WordRow} {S : Row}
+    (hF : FrameLegal F) (hS : CoefficientMasks F.base F.width S)
+    (hW : Matches F.width W S) :
+    Matches F.width (rawNextMask64 F W) (rawNextMask F S) := by
+  intro j hjK
+  by_cases hj2 : j < 2
+  · have hreq : F.required j < 64 := by
+      have h := hF.requiredBound j (by omega)
+      have hb := hF.baseUpper
+      omega
+    simp only [rawNextMask64, rawNextMask, if_pos hj2]
+    exact singleton64_toNat hreq
+  · by_cases hj10 : j < 10
+    · have hreq : F.required j < 64 := by
+        have h := hF.requiredBound j hj10
+        have hb := hF.baseUpper
+        omega
+      simp only [rawNextMask64, rawNextMask, if_neg hj2, if_pos hj10]
+      exact singleton64_toNat hreq
+    · simp only [rawNextMask64, rawNextMask, if_neg hj2, if_neg hj10]
+      exact possible64_toNat hF hS hW (by omega) hjK
+
+theorem nextMask64_matches {F : Frame} {W : WordRow} {S : Row}
+    (hF : FrameLegal F) (hS : CoefficientMasks F.base F.width S)
+    (hW : Matches F.width W S) :
+    Matches F.width (nextMask64 F W) (nextMask F S) := by
+  intro j hjK
+  have hraw := rawNextMask64_matches hF hS hW j hjK
+  by_cases hc : isOdd (F.length + F.growth) = true ∧ j = F.width - 1
+  · simp only [nextMask64, nextMask, if_pos hc, UInt64.toNat_and,
+      hraw, evenMask64_toNat F.base hF.baseUpper]
+  · simpa only [nextMask64, nextMask, if_neg hc] using hraw
+
+theorem nextMask64_bounded {F : Frame} {W : WordRow} {S : Row}
+    (hF : FrameLegal F) (hS : CoefficientMasks F.base F.width S)
+    (hW : Matches F.width W S) :
+    CoefficientMasks F.base F.width (wordRowToNat (nextMask64 F W)) := by
+  intro j hjK
+  change (nextMask64 F W j).toNat < 2 ^ (2 * F.base - 1)
+  rw [nextMask64_matches hF hS hW j hjK]
+  exact nextMask_bounded hF hS j hjK
+
+def OptionMatches (K : Nat) : Option WordRow → Option Row → Prop
+  | none, none => True
+  | some W, some S => Matches K W S
+  | _, _ => False
+
+theorem optionMatches_isSome {K : Nat} {OW : Option WordRow} {OS : Option Row}
+    (h : OptionMatches K OW OS) : OW.isSome = OS.isSome := by
+  cases OW <;> cases OS <;> simp_all [OptionMatches]
+
+def oneStep64 (F : Frame) (W : WordRow) : Option WordRow :=
+  if latticePass64 F W = true then
+    if isOdd (F.length + F.growth) = true ∧ nextMask64 F W (F.width - 1) = 0
+    then none else some (nextMask64 F W)
+  else none
+
+theorem oneStep64_matches {F : Frame} {W : WordRow} {S : Row}
+    (hF : FrameLegal F) (hS : CoefficientMasks F.base F.width S)
+    (hW : Matches F.width W S) :
+    OptionMatches F.width (oneStep64 F W) (oneStep F S) := by
+  have hpass := latticePass64_eq hF hS hW
+  have hnext := nextMask64_matches hF hS hW
+  have hlast : F.width - 1 < F.width := by
+    have h := hF.widthLower
+    omega
+  have hzero : nextMask64 F W (F.width - 1) = 0 ↔
+      nextMask F S (F.width - 1) = 0 := by
+    rw [word64_eq_zero_iff, hnext (F.width - 1) hlast]
+  by_cases hp : latticePass F S = true
+  · by_cases hc : isOdd (F.length + F.growth) = true ∧
+        nextMask F S (F.width - 1) = 0
+    · simp only [oneStep64, oneStep, hpass, hzero,
+        if_pos hp, if_pos hc, OptionMatches]
+    · simpa only [oneStep64, oneStep, hpass, hzero,
+        if_pos hp, if_neg hc, OptionMatches] using hnext
+  · simp only [oneStep64, oneStep, hpass, if_neg hp, OptionMatches]
+
+theorem oneStep64_isSome_eq {F : Frame} {W : WordRow} {S : Row}
+    (hF : FrameLegal F) (hS : CoefficientMasks F.base F.width S)
+    (hW : Matches F.width W S) :
+    (oneStep64 F W).isSome = (oneStep F S).isSome :=
+  optionMatches_isSome (oneStep64_matches hF hS hW)
+
+#print axioms maskUp64_matches
+#print axioms maskDown64_matches
+#print axioms maskUpCarry32_bounded
+#print axioms maskDownCarry32_bounded
+#print axioms selected_sources64_bounded
+#print axioms possible64_toNat
+#print axioms latticePass64_eq
+#print axioms nextMask64_matches
+#print axioms nextMask64_bounded
+#print axioms oneStep64_matches
+#print axioms oneStep64_isSome_eq
+
+end P196.K1WindowRetention
