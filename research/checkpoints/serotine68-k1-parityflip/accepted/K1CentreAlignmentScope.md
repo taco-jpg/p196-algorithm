@@ -59,3 +59,7 @@ The canonical scope is exactly two new module roots and twenty registered endpoi
 Actual run receipt SHA256: `22fba357cf465b788b04d26e6bacbaf126d04ad6431f1348969f7c056b7a95ba`. Canonical report SHA256: `003c53473452f83f1baccfdb9ea926c70bc195edddb513ababccbf22bb344b88`.
 
 The original artifact upload omitted hidden `.lake` product paths despite the successful runtime checks. Its raw proof receipts and logs are retained unchanged. A separate zero-Lean recovery exports the exact already accepted six-module cache, checking all original product hashes before copying them to nonhidden artifact paths. No new proof or replay is needed for that packaging repair; the product-recovery status is recorded separately from mathematical acceptance.
+
+## Exact compiled-product recovery completed
+
+Recovery run `51661715647`, job `159692329941`, at commit `138ecd17bb7db49b42b928ee28db47994509a967` passed. All 55 retained files, six accepted module object/trace pairs, and actual C/IR facets matched the original proof-run hashes. The recovery executed zero Lean builds, zero kernel replays, and zero proof checkers. The recovered ZIP is 1762638 bytes with SHA-256 `42f7cbe4097edef9a8430179164011ffe1d136747b49208fd1a4eae91ff0b1c1`; the actual recovery receipt has SHA-256 `e2eef5c08bc6e132b7bcb9140e87c2c28a0b49541e89cc2558e99d5d6e673da0`. It supplies the products omitted by the original artifact upload, without changing the already accepted proof result.
