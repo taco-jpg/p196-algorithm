@@ -127,7 +127,16 @@ private theorem depth_next_interval
       low 2 (by omega) 2 (by omega) (by omega)
     have h2 := bounds 2 (by omega) 2
     have h3 := bounds 2 (by omega) 3
-    omega
+    have hm : (A 2 2+L 2 2)%10=2+L 2 2 := by
+      rw [v2]
+      exact Nat.mod_eq_of_lt (by omega)
+    rw [vk3.1,hm,hv2,Nat.add_zero] at h0
+    have hr : A 2 3%10<10 := Nat.mod_lt _ (by decide)
+    have hk : L 2 2=1 := by omega
+    have hnmod : A 2 3%10=9 := by omega
+    have hn : A 2 3=9 := by omega
+    have hj : L 2 3=1 := by omega
+    exact ⟨hn,hj,hk⟩
   have nj1 : A 1 3=4 ∧ L 1 3=1 := by
     have h0 : A 2 3=(A 1 3+L 1 3)%10+(A 1 3+H 1 2)%10 :=
       odd 1 (by omega) (by omega) 3 (by omega) (by omega)
@@ -142,7 +151,18 @@ private theorem depth_next_interval
       low 0 (by omega) 2 (by omega) (by omega)
     have h2 := bounds 0 (by omega) 2
     have h3 := bounds 0 (by omega) 3
-    omega
+    have hm : (A 0 2+L 0 2)%10=L 0 2 := by
+      rw [v0,Nat.zero_add]
+      exact Nat.mod_eq_of_lt (by omega)
+    rw [vk1.1,hm,hv0,Nat.add_zero] at h0
+    have hk : L 0 2=0 ∨ L 0 2=1 := by omega
+    rcases hk with hk | hk
+    · left
+      rw [hk] at h0 h1
+      omega
+    · right
+      rw [hk] at h0 h1
+      omega
 
   -- The third inward column must itself evolve through time.
   have p0digit : (A 0 4+L 0 4)%10≤4 := by
@@ -154,7 +174,32 @@ private theorem depth_next_interval
       high 0 (by omega) 3 (by omega) (by omega)
     have h3 := bounds 0 (by omega) 3
     have h4 := bounds 0 (by omega) 4
-    omega
+    have hj : L 0 3=0 ∨ L 0 3=1 := by omega
+    have hp : A 0 4=3 ∨ A 0 4=12 := by
+      rcases n0 with hn | hn
+      · have hh : H 0 3=0 := by omega
+        rw [nj1.1,hn,hh,Nat.add_zero] at h0
+        rcases hj with hj | hj
+        · left
+          rw [hj] at h0 h1
+          omega
+        · right
+          rw [hj] at h0 h1
+          omega
+      · have hh : H 0 3=1 := by omega
+        rw [nj1.1,hn,hh] at h0
+        rcases hj with hj | hj
+        · left
+          rw [hj] at h0 h1
+          omega
+        · right
+          rw [hj] at h0 h1
+          omega
+    rcases hp with hp | hp
+    · rw [hp]
+      omega
+    · rw [hp]
+      omega
   have p1bound : A 1 4≤13 := by
     have h0 : A 1 4=(A 0 4+L 0 4)%10+(A 0 5+H 0 4)%10 :=
       even 0 (by omega) (by omega) 4 (by omega) (by omega)
