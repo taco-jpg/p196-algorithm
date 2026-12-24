@@ -1,3 +1,17 @@
+# Current state: generation1 STOPPED_EXIT137_UNKNOWN
+
+The learned-clause continuation (tool session45279) also ended with actual exit137; cause unspecified. No native solver is now alive in this lane. It produced no SAT/UNSAT verdict or cap. Its exact latest COMPLETE batch2 proof and corrected receipt are now remote as receipts/generation1-batch2.drup.gz and receipts/generation1-stopped.json.
+
+New completed progress:29500 conflicts,71968 decisions,12415481 propagations;69025 proof records,9442621 raw bytes, raw SHA30bfc33e3a74c066f6aa367ac15c1d27dd3089ac19fda93b9ae443b2718ba98d. Gzip2315119 bytes,SHA5ec3120c6bf1de872f178e3ce1f107a8e5137a57c065e65521e469a9722af93a. The last completed receipt reports181532KiB peak RSS; this does not diagnose the termination. Unknown work after batch2 is not claimed recovered.
+
+This new prefix is relative to the explicit augmented1427627-clause base SHA55ea60145d6069fd72cc0e16a3c755b6b9a8093a595afc98caa69d309a9609a1. Reconstruct exactly the original1181020 clauses plus the previously checked246607 additions before validating these new records. Do not concatenate raw deletion-bearing traces or start a third local fresh query.
+
+Owner /root/constructive_research is moving ONE same-region continuation to isolated cloud execution, preserving all newly validated learning and keeping optional mod11 separate. The old owned workflow still names a retired reduced Z3 query; it must be replaced before any non-skip-ci push. All current checkpoint commits use [skip ci].
+
+emit-caps-candidate.py is source preparation for an ACTUAL SAT model. It emits the full240-row literal capsB proof and applies published Assembly.caps_lychrel_min_reserve. No fake candidate or compiled candidate theorem is claimed. The complete assembly foundation is already canonical4901050.
+
+## Prior complete recovery and launch record
+
 # W23/T240 constructor: complete RUP recovery
 
 P196 remains unresolved. No SAT/UNSAT verdict or accepted physical cap exists. The prior native process ended with exit137; cause unspecified. Its complete batch12 prefix and input are remotely preserved at06d4cba1.
