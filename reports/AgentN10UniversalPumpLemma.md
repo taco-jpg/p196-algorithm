@@ -1,5 +1,8 @@
 # A universal one-step quotient-pumping rule for the decimal period-eight exterior
 
+> **Formalization update (2026-12-23): PARTIALLY FORMALIZED.** The existing [P8UniversalPump registry](../lean/registry.d/P8UniversalPump.json) and [proof map](P8UniversalPump.md) cover the exact actual one-step normalization/pairword theorem and a conditional raw-return lift. Finite control counts remain computational, and no returning centre is supplied. The original pre-conversion note below is retained as history; its statement that no Lean formalization was committed is superseded for this exact subset.
+
+
 **Label: PAPER PROOF.** Scope: all arbitrary palindromic central coefficient words and all spatial band-copy counts r>=1, for the eight specific phase words already recorded in `calculation/new_structures/agent-N10/phase.json`. This is a **new local certificate format**, not a decimal Lychrel certificate. Finite arithmetic is independently COMPUTED.
 
 ## Theorem (all centres, all repetitions)

@@ -1,5 +1,15 @@
 # Reproduce this research checkpoint
 
+> **Current verification:** the finite [registered modules](../../../lean/registry.d/W20OuterTriple.json) passed the [source-bound gate](../../../reports/research/W20OuterTriple/verification.json). The PENDING wording below belongs to the original recovery checkpoint and is preserved with its [STATUS.json](STATUS.json). It does not describe the current canonical modules. The generic physical-necessity adapter remains unformalized, and the witnesses establish only the specified three-column relation.
+
+## Recover the packaged sources
+
+Copy this checkpoint directory to isolated scratch before following the original commands below. In that copy, remove only the final `.txt` suffix from [Spec.lean.txt](P196/W20ScalarT240/Spec.lean.txt), [TripleWitness.lean.txt](P196/W20ScalarT240/TripleWitness.lean.txt), [TripleInterface.lean.txt](P196/W20ScalarT240/TripleInterface.lean.txt), and the optional [ImportProbe.lean.txt](ImportProbe.lean.txt). The original `.lean` filenames and their recorded hashes then apply. Run the exporter only in the scratch copy: it writes the original `.lean` filename. The [source map](README.md#current-source-map) identifies the maintained modules and the original README version associated with its historical digest.
+
+The eight saved JSON traces already contain the completed search result. The finite compiler/replay receipt covers the registered checker statements; it does not turn the search counts into Lean theorem premises or supply a full cap.
+
+## Original recovery instructions
+
 This directory is excluded from the verified source tree. Its source-review
 status is PASS and its compiler/replay status is PENDING at publication.
 

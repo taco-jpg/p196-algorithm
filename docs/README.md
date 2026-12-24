@@ -13,8 +13,10 @@ Start with the [research guide](RESEARCH_GUIDE.md) and [current state](CURRENT_S
 | Where is older research preserved? | [Archive history](../ARCHIVE.md) |
 | How is the catalog maintained? | [Maintenance guide](MAINTENANCE.md) |
 | What did the organizational audit actually change and check? | [Integration and audit record](audit/ORGANIZATION_2026-12-23.md) |
+| Are all original files and edits accounted for? | [Preservation record](PRESERVATION.md) |
+| Do the checkpoint data and reproduction manifests agree? | [Checkpoint audit](CHECKPOINTS.md) |
 
-Generated catalogs use the actual repository and existing registries. Update the source, then run `python3 tools/research_catalog.py --write`; do not hand-edit generated indexes. Run `python3 tools/check_references.py --check` for local links and heading references.
+Generated catalogs use the actual repository and existing registries. Update the source, then run `python3 tools/research_catalog.py --write`; do not hand-edit generated indexes. Run `python3 tools/check_references.py --check` for local links and heading references, `python3 tools/audit_checkpoints.py --check` for structured research evidence, and `python3 tools/audit_preservation.py --check` for the original-source provenance gate. Detailed audit receipts live in `docs/audit/`; they support these entry pages rather than create another research catalog.
 
 ## Historical coordination records
 

@@ -1,3 +1,5 @@
+> Historical organization checkpoint for published commit `c63dd067a6698c343d3526dec378ae9a2616ccd0`, including its publication-CI observation added in `2de0a982ec56a503789a2a48948ef2e91a6e9d01` and the continuation published in `f0226331937874c910faa84d6bf48c4f426e94a3`. The outcomes below retain their original run scope. Later integration, recovered evidence and checkpoint reconciliations are recorded in [current state](../CURRENT_STATE.md), [checkpoints](../CHECKPOINTS.md) and [reference audit](../REFERENCE_AUDIT.md).
+
 # Organization, integration and independent audit — 2026-12-23
 
 Initial audited revision: `83dc1c40f76e8377d287d416f95efc83adcfbbb8`.

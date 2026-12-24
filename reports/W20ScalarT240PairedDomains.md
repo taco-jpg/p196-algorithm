@@ -1,6 +1,8 @@
 # Actual240 coupled third/penultimate domains
 
-Status: LEAN-VERIFIED by the exact canonical receipt. The exact source-bound canonical result belongs to reports/research/W20ScalarT240PairedDomains/verification.json. P196 remains unresolved.
+Status: LEAN-VERIFIED at source `f129c1594f83a21ca1305f9746be2cfb8e7ef2db` in [run51533038522](https://github.com/taco-jpg/p196-algorithm/actions/runs/51533038522). The [canonical receipt](research/W20ScalarT240PairedDomains/verification.json) records the exact accepted scope. P196 remains unresolved.
+
+Canonical sources: [ThirdFinite.lean](../lean/P196/W20ScalarT240/ThirdFinite.lean), [ThirdGraph.lean](../lean/P196/W20ScalarT240/ThirdGraph.lean), and [endpoint registry](../lean/registry.d/W20ScalarT240PairedDomains.json). The [source provenance](research/W20ScalarT240PairedDomains/source-provenance.json) binds their unchanged historical Git blobs.
 
 ## Mathematical statement
 
@@ -30,6 +32,10 @@ The underlying scalar-tail, outer-head, penultimate and coherent third-column ph
 
 Root owns ThirdFinite.lean, copied byte-for-byte from382323d37ac148b6fd1135fb0ac3149df1a4d298. Route owns ThirdGraph.lean from8fbaa5e0787402bb2711929cb41b0a8421e54639. Root independently reviewed the complete consumer; its source-bound review is retained alongside this report. All source versions and failed compiler attempts remain in research history.
 
+### Historical verification plan
+
+The following source-preparation plan predates the successful canonical receipt above; it is retained as the original gate specification.
+
 The unchanged canonical gate runs against maina65672f05b346e41bc05ef7fe42642670a380780 with the pinned Lean4.19 toolchain,8GiB and20CPU-minute per-file limits. It must compile the two modules, perform official kernel replay, audit all12 registered endpoints, export the exact domains from Lean, regenerate catalogs and check references. No sorry, admit, custom axiom or native_decide is allowed.
 
 The source-only checkpoint precedes that gate; no result becomes established merely because this report or branch exists. After a passing gate, its exact receipt is the authority for the accepted bytes and scope. This is changed-source verification, not a new whole-repository replay.
@@ -40,6 +46,6 @@ A separate diagnostic on the original W23 equations motivated this coupled filte
 
 The earlier checked nonscalar relaxed cycle survives the coherent two-column relation. The final necessary-domain theorem does not convert it into a physical cap, prove scalar peeling or decide the outstanding original construction. An accepted full240 cap, all-time decimal certificate and ordinary196 entry remain open.
 
-Coordination: issue481/8023079999 and8023926899. No duplicate graph census or solver was launched by the consumer lane.
+Coordination: [issue481/comment8023079999](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8023079999) and [comment8023926899](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8023926899). No duplicate graph census or solver was launched by the consumer lane.
 
-First exact canonical gate51531231067/job159257814132 passed both modules, two fresh official replays, all12 endpoint audits, Lean domain export and all catalog/reference checks. The merged gate preserves the subsequently published five-module W20ScalarGauge package atfdbc16f0 and checks the unchanged paired source against that main head. No paired proof source changes during reconciliation.
+The earlier [first canonical gate51531231067](https://github.com/taco-jpg/p196-algorithm/actions/runs/51531231067), job159257814132, passed both modules, two fresh official replays, all12 endpoint audits, Lean domain export and all catalog/reference checks. The merged gate preserves the subsequently published five-module W20ScalarGauge package atfdbc16f0 and checks the unchanged paired source against that main head. No paired proof source changes during reconciliation.
