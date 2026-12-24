@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-497 registered groups; 6,461 distinct active Lean modules; 10,982 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+498 registered groups; 6,467 distinct active Lean modules; 10,988 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3453,6 +3453,18 @@ For every valid finite nonsymmetric decimal half-line profile, each positive nex
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 12. **Endpoint registrations:** 5.
 
 **Root modules:** [P196.SparseProfileGrowth.NumericGrowth](<../lean/P196/SparseProfileGrowth/NumericGrowth.lean>).
+
+## SpatialFourRigidityPhase45
+
+**registered-result** — Existing spatial-four phase4 and phase5 rank obligations
+
+Exact finite phase4 and phase5 RankEdge obligations with every original z,x,a,d,b quantifier and both Valid premises. Verified dependencies credited; no Local/Physical/Cone/Main or family/P196 conclusion.
+
+**Endpoint registry:** [lean/registry.d/SpatialFourRigidityPhase45.json](<../lean/registry.d/SpatialFourRigidityPhase45.json>). **Modules:** 6. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.SpatialFourRigidity.Certificate4](<../lean/P196/SpatialFourRigidity/Certificate4.lean>), [P196.SpatialFourRigidity.Certificate5](<../lean/P196/SpatialFourRigidity/Certificate5.lean>).
+
+**Result documentation:** [reports/SpatialFourRigidityPhase45.md](<../reports/SpatialFourRigidityPhase45.md>).
 
 ## Sprint.Agent05
 

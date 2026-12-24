@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **35 compressed files** with **42,066 entries**, of which **41,954 are regular file members**, including **34,867 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **52 compressed files** with **42,513 entries**, of which **42,401 are regular file members**, including **34,919 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -44,6 +44,23 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [calculation/math_v6.zip](<../calculation/math_v6.zip>) | 6 | 0 | 7,908 |
 | [calculation/math_v7.zip](<../calculation/math_v7.zip>) | 34,887 | 34,867 | 240,950,194 |
 | [calculation/new_structures/X07RenewalSearch20261221/research_ancestry/kernel5.bin.gz](<../calculation/new_structures/X07RenewalSearch20261221/research_ancestry/kernel5.bin.gz>) | 1 | 0 | 2,476,099 |
+| [reports/research/EightPrefix304/51587737162_1/computation/graph/cyclic_states.json.gz](<../reports/research/EightPrefix304/51587737162_1/computation/graph/cyclic_states.json.gz>) | 1 | 0 | 52,527 |
+| [reports/research/EightPrefix304/51587737162_1/computation/graph/edges_csr.bin.gz](<../reports/research/EightPrefix304/51587737162_1/computation/graph/edges_csr.bin.gz>) | 1 | 0 | 3,087,280 |
+| [reports/research/EightPrefix304/51587737162_1/computation/graph/pruning_certificate.bin.gz](<../reports/research/EightPrefix304/51587737162_1/computation/graph/pruning_certificate.bin.gz>) | 1 | 0 | 1,097,440 |
+| [reports/research/EightPrefix304/51587737162_1/computation/graph/scc_components.bin.gz](<../reports/research/EightPrefix304/51587737162_1/computation/graph/scc_components.bin.gz>) | 1 | 0 | 877,952 |
+| [reports/research/EightPrefixContinuation/EightBulkDepthThreeCoherence56_verified.zip](<../reports/research/EightPrefixContinuation/EightBulkDepthThreeCoherence56_verified.zip>) | 32 | 2 | 947,365 |
+| [reports/research/EightPrefixContinuation/P196_EightBulkSplice66_Verified.zip](<../reports/research/EightPrefixContinuation/P196_EightBulkSplice66_Verified.zip>) | 29 | 3 | 2,298,832 |
+| [reports/research/EightPrefixContinuation/accepted_prefix_walk/EightBulkPrefixReturn_verified.zip](<../reports/research/EightPrefixContinuation/accepted_prefix_walk/EightBulkPrefixReturn_verified.zip>) | 54 | 5 | 1,420,152 |
+| [reports/research/EightPrefixContinuation/accepted_prefix_walk/EightBulkThreeColumnCycle_verified.zip](<../reports/research/EightPrefixContinuation/accepted_prefix_walk/EightBulkThreeColumnCycle_verified.zip>) | 52 | 4 | 1,951,505 |
+| [reports/research/EightPrefixContinuation/accepted_prefix_walk/EightBulkWidthDescent_verified.zip](<../reports/research/EightPrefixContinuation/accepted_prefix_walk/EightBulkWidthDescent_verified.zip>) | 27 | 2 | 751,749 |
+| [reports/research/EightPrefixContinuation/depth4_completed_evidence.zip](<../reports/research/EightPrefixContinuation/depth4_completed_evidence.zip>) | 43 | 1 | 23,764,865 |
+| [reports/research/EightPrefixLift/51595276499_1/computation/graph/cyclic_states.json.gz](<../reports/research/EightPrefixLift/51595276499_1/computation/graph/cyclic_states.json.gz>) | 1 | 0 | 185,140 |
+| [reports/research/EightPrefixLift/51595276499_1/computation/graph/edges_csr.bin.gz](<../reports/research/EightPrefixLift/51595276499_1/computation/graph/edges_csr.bin.gz>) | 1 | 0 | 1,211,456 |
+| [reports/research/EightPrefixLift/51595276499_1/computation/graph/pruning_certificate.bin.gz](<../reports/research/EightPrefixLift/51595276499_1/computation/graph/pruning_certificate.bin.gz>) | 1 | 0 | 394,820 |
+| [reports/research/EightPrefixLift/51595276499_1/computation/graph/scc_components.bin.gz](<../reports/research/EightPrefixLift/51595276499_1/computation/graph/scc_components.bin.gz>) | 1 | 0 | 315,856 |
+| [reports/research/EightPrefixLift/51595276499_1/computation/graph/vertices.json.gz](<../reports/research/EightPrefixLift/51595276499_1/computation/graph/vertices.json.gz>) | 1 | 0 | 1,182,333 |
+| [research/ci/d13_spatial4_local_replay/payload.zip](<../research/ci/d13_spatial4_local_replay/payload.zip>) | 133 | 19 | 7,214,608 |
+| [research/ci/d13_spatial4_periodfree/delta.zip](<../research/ci/d13_spatial4_periodfree/delta.zip>) | 68 | 16 | 6,450,850 |
 | [sprint/agent-05/data/max_delay_P5.tsv.gz](<../sprint/agent-05/data/max_delay_P5.tsv.gz>) | 1 | 0 | 3,029,126 |
 
 ## Reading the offline math package
