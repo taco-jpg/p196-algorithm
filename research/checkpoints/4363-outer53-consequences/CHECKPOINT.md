@@ -17,3 +17,8 @@ Existing joint53 and second53 checkpoints have only their stale current-publicat
 P196 remains unresolved. No surviving local tuple is claimed to extend to a cap. No active native epoch or checkpoint is changed.
 
 Root source/gate review is retained in ROOT_REVIEW.json. The reviewed prepared source is6261799635d992c9b08ce873a6cab9ce8c0a06f3; actual receipt source_commit will bind the activation commit.
+
+
+## First compiler failure and source repair
+
+Run51588123133/job159446485881 failed the first finite build (six missing Decidable instances and one rewrite under unreduced lets). Artifact17769221520 and the complete log are retained; no new endpoint was accepted. The exact repair unfolds JointPair/CarryHistory before each closed check and zeta-reduces fourPrefixB before rewriting. Bits also unfolds its BitPredicate before the closed checks; it was not reached in the failed run. The new source pins and original source/hash ancestry are recorded in REPAIR_51588123133.json. All definitions, public statements, actual Ports adapter, accepted dependencies, workflow and policy are unchanged. Await the sole successor gate; no constructor input change.

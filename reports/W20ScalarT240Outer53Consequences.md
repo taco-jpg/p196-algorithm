@@ -53,3 +53,8 @@ On mathematical success, the workflow commits and normally pushes the original r
 Independent source reviews are retained under `research/checkpoints/4363-constructive-reviews/outer-third53-ports-82f900d3/` and `research/checkpoints/4363-reviews/joint53-bits-499af673/`. The earlier actual joint diagnostic is already present at `research/checkpoints/4363-joint-prefix53/`; no census is repeated.
 
 These are necessary restrictions on accepted caps. They supply no cap witness, SAT/UNSAT verdict, all-width exclusion or resolution of P196.
+
+
+## First compiler failure and source repair
+
+Run51588123133/job159446485881 failed the first finite build (six missing Decidable instances and one rewrite under unreduced lets). Artifact17769221520 and the complete log are retained; no new endpoint was accepted. The exact repair unfolds JointPair/CarryHistory before each closed check and zeta-reduces fourPrefixB before rewriting. Bits also unfolds its BitPredicate before the closed checks; it was not reached in the failed run. The new source pins and original source/hash ancestry are recorded in REPAIR_51588123133.json. All definitions, public statements, actual Ports adapter, accepted dependencies, workflow and policy are unchanged. Await the sole successor gate; no constructor input change.

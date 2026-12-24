@@ -43,9 +43,9 @@ PACKAGES = [
   }
 ]
 NEW_SOURCES = {
-  "P196.W20ScalarT240.OuterThird53PortsFinite": "32e67610b65abf6bc714720818223161ce5f6b8c4d6af42b4325e146fdaa76f2",
+  "P196.W20ScalarT240.OuterThird53PortsFinite": "4296bc0a80bc1105047d39cccbfc3e44388bcb299087f369ecbb6cc2a97a13dc",
   "P196.W20ScalarT240.OuterThird53Ports": "21b3535773bc50c87a16f6b29a5ae4a5302a67f962a0e30c7d72923d01c29364",
-  "P196.W20ScalarT240.OuterJoint53Bits": "9dea2ea8bd62cecaebfdb1e65311a2a02b41a6aa961d8ce2abd9b9c45a5c7423"
+  "P196.W20ScalarT240.OuterJoint53Bits": "936d1c0e587e542a0248446c8c1990dadbefd75b6a618ef4229708002345aa60"
 }
 ENDPOINTS = [
   "W20ScalarT240.OuterThird53Ports.history_of_check",

@@ -32,10 +32,10 @@ theorem joint_pair_bit_predicate (y z : Nat) (h : JointPair y z) :
   rcases h with ⟨rfl,hz⟩ | ⟨rfl,hz⟩
   · simp only [third10,List.mem_cons,List.not_mem_nil,or_false] at hz
     rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      decide +kernel
+      unfold BitPredicate <;> decide +kernel
   · simp only [third14,List.mem_cons,List.not_mem_nil,or_false] at hz
     rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      decide +kernel
+      unfold BitPredicate <;> decide +kernel
 
 /-- The same projection on actual rows53,133,213 of the original cap.
 All physical premises enter through caps_pair_domain, unchanged. -/

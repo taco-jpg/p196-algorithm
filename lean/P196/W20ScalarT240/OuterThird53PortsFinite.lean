@@ -49,6 +49,7 @@ private theorem checked10_53 :
       JointPair 10 z.val →
       fourPrefixB 0 10 z.val c0.val c1.val c2.val c3.val=true →
       CarryHistory z.val c0.val c2.val c3.val := by
+  unfold JointPair CarryHistory
   decide +kernel
 
 private theorem checked10_133 :
@@ -56,6 +57,7 @@ private theorem checked10_133 :
       JointPair 10 z.val →
       fourPrefixB 80 10 z.val c0.val c1.val c2.val c3.val=true →
       CarryHistory z.val c0.val c2.val c3.val := by
+  unfold JointPair CarryHistory
   decide +kernel
 
 private theorem checked10_213 :
@@ -63,6 +65,7 @@ private theorem checked10_213 :
       JointPair 10 z.val →
       fourPrefixB 160 10 z.val c0.val c1.val c2.val c3.val=true →
       CarryHistory z.val c0.val c2.val c3.val := by
+  unfold JointPair CarryHistory
   decide +kernel
 
 private theorem checked14_53 :
@@ -70,6 +73,7 @@ private theorem checked14_53 :
       JointPair 14 z.val →
       fourPrefixB 0 14 z.val c0.val c1.val c2.val c3.val=true →
       CarryHistory z.val c0.val c2.val c3.val := by
+  unfold JointPair CarryHistory
   decide +kernel
 
 private theorem checked14_133 :
@@ -77,6 +81,7 @@ private theorem checked14_133 :
       JointPair 14 z.val →
       fourPrefixB 80 14 z.val c0.val c1.val c2.val c3.val=true →
       CarryHistory z.val c0.val c2.val c3.val := by
+  unfold JointPair CarryHistory
   decide +kernel
 
 private theorem checked14_213 :
@@ -84,6 +89,7 @@ private theorem checked14_213 :
       JointPair 14 z.val →
       fourPrefixB 160 14 z.val c0.val c1.val c2.val c3.val=true →
       CarryHistory z.val c0.val c2.val c3.val := by
+  unfold JointPair CarryHistory
   decide +kernel
 
 private theorem checked10_all (k : Fin 3) (z : Fin 19)
@@ -160,7 +166,7 @@ theorem history_of_four_edges (k : Fin 3) (y z : Nat)
   have b2 := carry_bound _ _ _ _ h2
   have b3 := carry_bound _ _ _ _ h3
   have ht : fourPrefixB (80*k.val) y z c0 c1 c2 c3=true := by
-    unfold fourPrefixB
+    dsimp only [fourPrefixB]
     rw [next_of_edge _ _ _ _ h0,next_of_edge _ _ _ _ h1,
       next_of_edge _ _ _ _ h2,next_of_edge _ _ _ _ h3]
     simp only [Bool.and_eq_true,decide_eq_true_eq]
