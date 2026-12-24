@@ -31,7 +31,7 @@ assert static['plan_sha256'] == PLAN_SHA
 assert static['controller_sha256'] == CONTROLLER_SHA
 assert not OUT.exists() and not MARKER.exists()
 assert shutil.disk_usage(ROOT).free >= 128 * 1024**2
-cpu = min(os.sched_getaffinity(0))
+cpu = max(os.sched_getaffinity(0))
 os.sched_setaffinity(0, {cpu})
 env = dict(os.environ, PINS_SHA256=PLAN_SHA, PYTHONDONTWRITEBYTECODE='1')
 command = [sys.executable, '-u', str(CONTROL / 'native_gate.py'), str(OUT)]
