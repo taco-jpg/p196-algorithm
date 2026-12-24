@@ -1,18 +1,22 @@
-# Three-target inverse continuation
+# Two-target inverse exclusion continuation
 
-Actual run51659256103 accepted Scalar and Core. Their exact source/object
-pairs and all three successful stage receipts are reused. The target list
-contains only ThirdNine, ThirdNineExcludedScalar, and ThirdNineExcluded:
-12 public theorem endpoints and seven private helpers. No accepted module is
-compiled or replayed again. All79 accepted pairs retain their original pins.
+Actual run51660679582 accepted ThirdNine and stopped at the old scalar proof.
+Its exact source/object pair is now one of80 accepted pairs reused without
+compilation or replay. Only repaired ThirdNineExcludedScalar and unchanged
+ThirdNineExcluded are targets: seven public endpoints and12 private helpers.
 
-The accepted-run3 archive preserves the failed ThirdNine source, original
-five-target input manifest, actual execution report, and successful logs.
-Only the frozen79/3/12/7 controller variant and exact ordered-module guard are
-added. Existing verification, resource, and failure-preservation checks remain.
-The existing minimal5 workflow path stays unchanged; its historical name does
-not alter the three-target scope defined by the manifest and execution report.
+The scalar source has two unchanged public statements and eight private finite
+kernel lemmas. The final consumer contributes five public endpoints and four
+private helpers. Original failure source, logs, receipts, input manifest, and
+successful ThirdNine evidence are preserved in the accepted-thirdnine archive.
 
-Preparation performs static checks only. These three repaired targets await
-strict compilation, official same-object replay, and imported endpoint audits.
-No whole-repository pass or resolution of P196 is claimed.
+The controller adds only the exact80/2/7/12 variant and ordered-module guard.
+Prior verification checks, resource limits, serial execution, same-object
+hash watches, private full-module replay, public transitive axiom audits,
+and first-failure evidence preservation remain intact. The existing minimal5
+workflow path is unchanged and its execution scope comes from this manifest.
+
+This owned staging directory moved to /tmp after workspace ENOSPC. All copied
+bytes were checked before the unfinished workspace stage was removed. No
+completed gate files were changed. Preparation executes no Lean or checker.
+No canonical repository-wide pass or P196 resolution is claimed.

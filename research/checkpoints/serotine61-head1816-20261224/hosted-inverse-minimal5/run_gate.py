@@ -105,9 +105,13 @@ def declaration_inventory(text, label):
 
 
 def verify_package(package, checkpoint, manifest):
-    variants = {'inverse_minimal5': (77, 5, 23, 19), 'forward_split158': (78, 158, 199, 0), 'inverse_minimal3': (79, 3, 12, 7)}
+    variants = {'inverse_minimal5': (77, 5, 23, 19), 'forward_split158': (78, 158, 199, 0), 'inverse_minimal3': (79, 3, 12, 7), 'inverse_minimal2': (80, 2, 7, 12)}
     require(manifest['gate_variant'] in variants, 'Unknown frozen continuation scope')
     accepted_count, module_count, public_count, private_count = variants[manifest['gate_variant']]
+    if manifest['gate_variant'] == 'inverse_minimal2':
+        require([t['module'] for t in manifest['ordered_targets']] == [
+            'P196.N228ClosingPair1816.ThirdNineExcludedScalar',
+            'P196.N228ClosingPair1816.ThirdNineExcluded'], 'Wrong minimal-two continuation targets')
     if manifest['gate_variant'] == 'inverse_minimal3':
         require([t['module'] for t in manifest['ordered_targets']] == [
             'P196.N228ClosingPair1816.ThirdNine',

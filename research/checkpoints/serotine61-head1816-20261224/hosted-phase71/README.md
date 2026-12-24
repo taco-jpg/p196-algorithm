@@ -1,21 +1,26 @@
-# Two-module phase71 witness obstruction gate
+# One-module phase71 predecessor continuation
 
-The frozen targets are Phase71Candidate and Phase71Predecessor, with six
-public theorem endpoints and three private helpers. The source scope is the
-exact saved u72=[5,8,1,8,3,9,1,1,4]. It does not exclude every returned word
-sharing the root prefix, exhibit a First228 trajectory, or decide P196.
+The only target is repaired Phase71Predecessor, with two public theorem
+endpoints and three private helper theorems. The mathematical scope remains
+the exact saved u72=[5,8,1,8,3,9,1,1,4], not the whole root-prefix family.
 
-PhysicalWitness is reused from its actual successful strict compile, official
-same-object replay, and imported audit in run51659256141. The gate retains
-the requested standard78 accepted pairs. The independently checked transitive
-import closure uses74 of them; four accepted foundation pairs are retained
-without any compilation or replay. New inverse Scalar/Core are not selected.
+Candidate passed strict compilation, official same-object replay, and an
+imported four-endpoint audit in actual run51661201168 at9f31a099. All four
+Candidate endpoints have no axioms. Its exact source2861cff9/objectbde53f73
+is added to the old78 accepted pairs and is never compiled or replayed again.
+The required project import closure is75; the same four unused accepted
+foundation modules remain retained, giving79 selected pairs.
 
-The controller adds only the exact78/2/6/3 variant and ordered-module guard.
-All original source policy, identity, official replay, axiom audit, resource,
-serial execution, and first-failure evidence-preservation checks remain.
-The dedicated workflow has narrow source-file filters and its own package,
-concurrency group, tool directory, output directory, and resource cgroup.
+The later original Predecessor failed only on three ambiguous aligned names
+in simp lists. Source33c37240 fully qualifies those three references; all
+five theorem statements and every other source line are unchanged. The
+original source, manifest, actual report, controls, logs, receipts, audit,
+and failure remain in accepted-phase71-candidate/accepted_phase71_candidate.tar.gz.
+Historical two-module inventory and review files remain provenance only.
 
-Preparation runs static checks only. All new theorem claims remain pending
-until their hosted compile, same-object replay, and imported audits pass.
+The runner adds only the79/1/2/3 frozen variant and exact one-target guard.
+Resource limits, source policy, import-root identity, serial execution,
+SAME-object official replay, public axiom audit, and first-failure
+preservation controls are unchanged. The workflow bytes and publication
+path remain unchanged. Preparation runs static checks only. The repaired
+Predecessor remains pending the hosted gate; P196 remains unresolved.
