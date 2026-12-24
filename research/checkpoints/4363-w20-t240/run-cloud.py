@@ -44,7 +44,7 @@ def main():
         'new_rup_additions':recovery['additions'],'recovery_receipt_sha256':digest(HERE/'generation1-rup-recovery.json'),
         'source_sha256':digest(__file__),'native_state_serialized':False,'new_cuts':False,
         'proof_scope':'Untrusted prefix relative to this exact augmented base; no Lean verdict.',
-        'batches':0,'checkpoints':[]}
+        'batches':0,'attempts':0,'checkpoints':[]}
     atomic(work/'state.json',state)
     expected_head='absent';publish_number=0
     destination='research/checkpoints/4363-w20-cloud-progress/runs/'+run_id+'/'
@@ -55,7 +55,7 @@ def main():
         files=[]
         def add_file(src,dest):
             src=Path(src)
-            files.append({'source':str(src.resolve()),'destination':destination+dest,
+            files.append({'source':str(src.resolve()),'destination':destination+('checkpoint-%05d/'%publish_number)+dest,
                 'sha256':digest(src),'bytes':src.stat().st_size})
         def chunks(src,label):
             parts=[];offset=0
@@ -103,6 +103,12 @@ def main():
     start=time.monotonic();last_snapshot=last_publish=start;stop=False;last_saved_batch=-1
     maximum_seconds=int(os.environ.get('P196_SEARCH_SECONDS','2700'))
     with Glucose4(with_proof=True) as solver:
+        snapshot_id=0
+        def capture():
+            nonlocal snapshot_id
+            snapshot_id+=1;state['snapshot_id']=snapshot_id
+            state['stats']=solver.accum_stats();state['seconds']=time.monotonic()-start
+            return runner.snapshot(solver,snapshot_id)
         def stopping(_signum,_frame):
             nonlocal stop
             stop=True;solver.interrupt()
@@ -115,21 +121,25 @@ def main():
                 loaded+=1
         assert loaded==count and solver.nof_vars()==306606
         state['status']='LOADED_BEFORE_SEARCH';state['seconds']=time.monotonic()-start
-        state.update(runner.snapshot(solver,0));last_saved_batch=0
+        state.update(capture());last_saved_batch=0
         atomic(work/'state.json',state)
         publish()  # Claims the dedicated branch before the first search call.
         last_publish=time.monotonic()
         try:
             while not stop:
                 solver.conf_budget(20000)
+                state['attempts']+=1;state['last_attempt_completed']=False
                 timer=threading.Timer(30,solver.interrupt);timer.daemon=True;timer.start()
                 try:result=solver.solve_limited(expect_interrupt=True)
-                finally:timer.cancel()
+                finally:
+                    timer.cancel();timer.join()
                 solver.clear_interrupt()
-                state['batches']+=1;state['stats']=solver.accum_stats()
+                state['batches']+=1;state['last_attempt_completed']=True;state['stats']=solver.accum_stats()
                 state['seconds']=time.monotonic()-start
                 state['peak_rss_kib']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
                 state['status']='RUNNING'
+                runner.pysolvers.flushpr(solver.prfp)
+                state['native_proof_bytes_observed']=os.fstat(solver.prfile.fileno()).st_size
                 if result is True:
                     assignment=solver.get_model()
                     atomic(work/'raw-sat.json',{'status':'SAT','assignment':assignment,'base_sha256':basehash,'validation':'PENDING'})
@@ -151,27 +161,28 @@ def main():
                     stop=True
                 elif result is False:
                     state['status']='UNSAT_COMPUTATIONAL_ONLY';stop=True
+                elif state['native_proof_bytes_observed']>=100000000:
+                    state['status']='PAUSED_PROOF_GUARD';stop=True
                 elif state['seconds']>=maximum_seconds:
                     state['status']='PAUSED_WALL_BUDGET';stop=True
                 elif shutil.disk_usage(work).free<1000000000:
                     state['status']='PAUSED_STORAGE_GUARD';stop=True
                 if stop or state['batches']==1 or time.monotonic()-last_snapshot>=60:
-                    state.update(runner.snapshot(solver,state['batches']));last_saved_batch=state['batches']
+                    state.update(capture());last_saved_batch=state['batches']
                     last_snapshot=time.monotonic()
                     state['checkpoints'].append({k:state[k] for k in ['batches','stats','seconds','proof_raw_bytes','proof_raw_sha256']})
                     atomic(work/'state.json',state)
                     print(json.dumps({k:state[k] for k in ['status','batches','stats','seconds','proof_raw_bytes']}),flush=True)
                 if stop or time.monotonic()-last_publish>=300:
                     if last_saved_batch!=state['batches']:
-                        state.update(runner.snapshot(solver,state['batches']));last_saved_batch=state['batches']
+                        state.update(capture());last_saved_batch=state['batches']
                         atomic(work/'state.json',state)
                     publish();last_publish=time.monotonic()
         except BaseException as error:
             state['status']='INTERRUPTED_OR_FAILED';state['error']=repr(error)
             raise
         finally:
-            if last_saved_batch!=state['batches']:
-                state.update(runner.snapshot(solver,state['batches']));last_saved_batch=state['batches']
+            state.update(capture());last_saved_batch=state['batches']
             if stop and state['status']=='RUNNING':state['status']='PAUSED_BY_SIGNAL'
             state['native_process_state']='ENDING_AFTER_SAVED_CHECKPOINT'
             atomic(work/'state.json',state)
