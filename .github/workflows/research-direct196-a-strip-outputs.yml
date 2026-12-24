@@ -1,0 +1,38 @@
+name: Preserve exact accepted bounded-strip outputs
+on:
+  push:
+    branches: [research/direct196-a-strip-outputs1-5c8c105226cc]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: direct196-a-strip-diagnostics-5c8c105226cc
+  cancel-in-progress: false
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Authenticate and copy only original accepted outputs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 300
+          ulimit -c 0
+          echo "edc07918e8d7025fc3fea6423e21c748a119a50a9d51618f167a8eb2d7d2b4be  calculation/direct196_odd_overflow_5c8c/isolated/bounded/extract_isolated6_outputs.py" | sha256sum --check
+          python3 -B calculation/direct196_odd_overflow_5c8c/isolated/bounded/extract_isolated6_outputs.py
+      - name: Preserve exact objects receipts and original metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bounded-isolated6-original-outputs-${{ github.run_id }}
+          path: ${{ runner.temp }}/isolated6-original-outputs
+          if-no-files-found: error
+          retention-days: 90
