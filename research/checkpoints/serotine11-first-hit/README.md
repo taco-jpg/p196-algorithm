@@ -6,7 +6,7 @@ widths, complete coefficient words 和 calculated carries are retained.
 
 ## Actual ordinary-history result
 
-`P196/Direct196Nongrowth/Actual.lean` applies researcher1's complete
+`P196/Direct196Nongrowth/Actual.lean.txt` applies researcher1's complete
 `Profiles` 和 `DoubleProfiles` results to the same actual ordinary orbit.
 For canonical digits at time t, write q0 for the complete symmetric
 digit-pair sums, q1 = nextColumns q0 L, 和 q2 = nextColumns q1 L.
@@ -43,12 +43,12 @@ canonical full-build acceptance.
 
 ## Exhaustive frontier work
 
-`FirstHitReduction.lean` preserves a least actual palindrome witness beyond
+`FirstHitReduction.lean.txt` preserves a least actual palindrome witness beyond
 the existing finite bound110. Its same canonical source is divided into
 the complete final-nongrowth low-word condition 和 the accepted reduced
 nonfull-A/remaining-B overflow alternatives. Compilation is in progress.
 
-`LastGrowthWindow.lean` reuses the established
+`LastGrowthWindow.lean.txt` reuses the established
 `PaperLowCenters.five_step_overflow`. It locates the most recent growth
 within four preceding actual steps when the current final carry is zero,
 retaining the same ordinary history 和 all subsequent nongrowth carries.
@@ -77,3 +77,11 @@ Recovery requires the exact accepted A6 dependencies, the pinned
 researcher1 Scalar/Profiles/Double/DoubleProfiles sources 和 their checked
 objects, then these new sources. Local absolute paths in receipts identify
 the execution environment; they are not portable artifact locations.
+
+## Snapshot layout
+
+Archived source files use `.lean.txt` so the checkpoint stays outside the
+active Lean registry. For reproduction, materialize each snapshot at its
+matching `.lean` module path. This suffix repair preserves every source
+byte 和 source hash; compilation receipts retain their actual execution
+paths.
