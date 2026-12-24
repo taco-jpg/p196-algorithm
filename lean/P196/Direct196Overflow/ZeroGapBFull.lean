@@ -63,7 +63,17 @@ private theorem terminal_state (q : Nat → Nat) (m : Nat)
   have hs1 := ha.2.2.2.1 1 (by omega)
   rw [h0, show m + 4 - 1 - 0 = m + 3 by omega, ht1] at hs0
   rw [h1, show m + 4 - 1 - 1 = m + 2 by omega, ht0] at hs1
-  cases z <;> simp_all [suffix]
+  cases z with
+  | s00 =>
+      change 2 = 12 at hs0
+      omega
+  | s01 =>
+      change 2 = 12 at hs0
+      omega
+  | s11 => rfl
+  | s10 =>
+      change 17 = 7 at hs1
+      omega
 
 private theorem middle_value (q : Nat → Nat) (m : Nat) (v : List Nat)
     (hlen : v.length = m)

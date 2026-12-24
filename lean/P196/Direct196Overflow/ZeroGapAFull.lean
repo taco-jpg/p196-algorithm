@@ -110,13 +110,14 @@ theorem source_classification (q : Nat → Nat) (m : Nat)
     exact Or.inr (Or.inr ⟨nine_odd q m ha hn,hn⟩)
 
 private theorem excluded_zeroFive :
-    lookupC Agent124.FwdW3.fset (wordCode [14,5,0]) = none := by
+    lookupC Agent124.FwdW3.fset (SevenColumn.Certificate.wordCode [14,5,0]) = none := by
   decide +kernel
 
 private theorem forms_length (m : Nat) :
     (zeroFourteen m).length = m + 5 ∧
     (nineFourteen m).length = m + 5 := by
-  simp only [zeroFourteen, nineFourteen, List.length_cons, List.length_append,
+  constructor <;>
+    simp only [zeroFourteen, nineFourteen, List.length_cons, List.length_append,
     List.length_replicate, List.length_nil] <;> omega
 
 private theorem zero_value (m : Nat) :
@@ -153,6 +154,8 @@ private theorem no_late_zeroFive (t m : Nat) (d : Nat → Nat)
         wordPrefix (columnSum d (m + 5)) 3 := by
     simp only [wordPrefix_eq_range_map, ← List.map_take, List.take_range,
       Nat.min_eq_left hk]
+  change (wordPrefix (columnSum d (m + 5)) (m + 5)).take 3 =
+    (zeroFive m).take 3 at htake
   rw [hprojection] at htake
   have hpre : wordPrefix (columnSum d (m + 5)) 3 = [14,5,0] := by
     simpa [zeroFive, List.replicate_succ] using htake
