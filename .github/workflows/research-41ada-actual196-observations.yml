@@ -91,7 +91,15 @@ jobs:
         shell: bash
         run: |
           mkdir -p reports/research/Actual196ObservationObstructions
-          cp "$RUNNER_TEMP/actual196-observations-verification.json" reports/research/Actual196ObservationObstructions/verification.json
+          python3 - <<'PYREPORT'
+          import json, os, shutil
+          from pathlib import Path
+          source = Path(os.environ["RUNNER_TEMP"]) / "actual196-observations-verification.json"
+          report = json.loads(source.read_text())
+          audited = "Actual196ObservationObstructions" in report.get("requested_audit_projects", [])
+          name = "verification.json" if audited else "maintenance_verification.json"
+          shutil.copyfile(source, Path("reports/research/Actual196ObservationObstructions") / name)
+          PYREPORT
       - name: Regenerate catalogs and check local references
         shell: bash
         run: |
@@ -107,21 +115,35 @@ jobs:
           git diff --exit-code -- lean tools .github
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/Actual196ObservationObstructions/verification.json
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/Actual196ObservationObstructions
           if ! git diff --cached --quiet; then
             git commit -m 'Record actual196 observation verification and regenerated research catalogs'
-            git push origin HEAD:refs/heads/research/41ada-actual196-observations
           fi
+          P196_VERIFIED_HEAD=$(git rev-parse HEAD)
+          python3 - "$P196_VERIFIED_HEAD" <<'PYTREE'
+          import json, subprocess, sys
+          head = sys.argv[1]
+          manifest = json.loads(subprocess.check_output(["git", "show", head + ":reports/research/Actual196ObservationObstructions/source_manifest.json"]))
+          if len(manifest["modules"]) != 16:
+              raise SystemExit("Unexpected final source count")
+          for row in manifest["modules"]:
+              path = "lean/" + row["module"].replace(".", "/") + ".lean"
+              actual = subprocess.check_output(["git", "rev-parse", head + ":" + path], text=True).strip()
+              if actual != row["git_blob"]:
+                  raise SystemExit("Final committed source differs: " + path)
+          PYTREE
+          echo "P196_VERIFIED_HEAD=$P196_VERIFIED_HEAD" >> "$GITHUB_ENV"
+          git push origin "$P196_VERIFIED_HEAD":refs/heads/research/41ada-actual196-observations
           python3 tools/research_catalog.py --check
           python3 tools/check_references.py --check
           git rev-parse HEAD
       - name: Publish verified reconciliation to main without force
         shell: bash
         run: |
-          git merge-base --is-ancestor "$P196_MAIN_BASE" HEAD
+          git merge-base --is-ancestor "$P196_MAIN_BASE" "$P196_VERIFIED_HEAD"
           git diff --exit-code
           git diff --cached --exit-code
-          git push origin HEAD:refs/heads/main
+          git push origin "$P196_VERIFIED_HEAD":refs/heads/main
           git rev-parse HEAD
       - name: Retain exact verification evidence
         if: always()
