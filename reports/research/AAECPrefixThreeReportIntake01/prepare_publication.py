@@ -289,10 +289,36 @@ def verify_evidence(m):
     return observations
 
 
+def verify_preservation_ledger(m, main_head):
+    ledger=m["preservation_ledger"]
+    assert ledger["path"] == "docs/audit/preservation_changes.json"
+    prior_raw=git("show",ledger["prior_snapshot"]+":"+ledger["path"]).stdout.encode()
+    assert digest(prior_raw) == ledger["prior_sha256"]
+    assert file_at(ledger["prior_snapshot"],ledger["path"]) == ledger["prior_git_blob"]
+    assert file_at(main_head,ledger["path"]) in (ledger["prior_git_blob"],ledger["new_git_blob"])
+    assert digest((ROOT/ledger["path"]).read_bytes()) == ledger["new_sha256"]
+    expected=json.loads(prior_raw)
+    records=[row for row in expected["changes"] if row["path"] == m["historical_snapshot_workflow"]["path"]]
+    assert len(records) == 1
+    row=records[0]
+    assert row["current_sha256"] == m["historical_snapshot_workflow"]["prior_sha256"]
+    history=ledger["prior_record_history"]
+    assert history == {"current_sha256":row["current_sha256"],"reason":row["reason"],
+        "retained_snapshot":ledger["prior_snapshot"],
+        "replacement_independent_review_git_blob":"3cdd26fcc6f87735a175ff0b79f5652ceb5278d0",
+        "replacement_independent_review_sha256":"0a1cf13b990f5060424d480309519b2cd3d04f6f6aabc0f38030d996e4b8a4c4"}
+    assert digest((HERE/"WORKFLOW_INDEPENDENT_REVIEW.json").read_bytes()) == history["replacement_independent_review_sha256"]
+    row["current_sha256"]=m["historical_snapshot_workflow"]["new_sha256"]
+    row["reason"]+=ledger["reason_suffix"]
+    row.setdefault("review_history",[]).append(history)
+    assert json.loads((ROOT/ledger["path"]).read_bytes()) == expected
+
+
 def verify_inputs(m, main_head):
     for name,pin in {**m["publication_files"],**m["control_files"]}.items():
         check_file(name,pin)
     assert (HERE/"manifest.json").read_bytes() == MANIFEST_BYTES
+    verify_preservation_ledger(m,main_head)
     tree = git("write-tree").stdout.strip()
     for path,sha in m["protected_subtrees"].items():
         assert subtree(tree,path) == subtree(main_head,path) == sha, path
@@ -335,7 +361,9 @@ def main():
         workflow = m["historical_snapshot_workflow"]
         assert workflow["path"] == ".github/workflows/verify.yml"
         assert workflow["path"] in m["publication_files"]
-        assert all(p.startswith("reports/research/") or p == workflow["path"] for p in allowed_payload)
+        ledger=m["preservation_ledger"]
+        assert ledger["path"] == "docs/audit/preservation_changes.json" and ledger["path"] in m["publication_files"]
+        assert all(p.startswith("reports/research/") or p in (workflow["path"],ledger["path"]) for p in allowed_payload)
         assert all(not p.endswith(".lean") for p in allowed_payload)
         for name,pin in {**m["publication_files"],**m["control_files"]}.items():
             check_file(name,pin)
@@ -358,6 +386,9 @@ def main():
             if name == workflow["path"]:
                 assert expected == workflow["new_git_blob"]
                 assert actual in (workflow["prior_git_blob"],expected),"Historical-input workflow conflict"
+            elif name == ledger["path"]:
+                assert expected == ledger["new_git_blob"]
+                assert actual in (ledger["prior_git_blob"],expected),"Preservation-ledger conflict"
             else:
                 assert expected and actual in (None,expected),"Publication conflict: "+name
             preimages[name]=actual
