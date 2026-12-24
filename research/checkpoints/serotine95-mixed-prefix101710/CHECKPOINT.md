@@ -95,3 +95,8 @@ Original dependency provenance:
 173c366decd023987eff043edee9c711c6d71723,
 research/checkpoints/serotine10-incoming1000-predecessor-20261224/
 predecessor-prefix-dependency-intake.json.
+
+## Dependency split (same statements)
+
+The original source remains preserved. sources/Inverse.lean.txt exports the first5 endpoints with the accepted PrefixObstruction import. sources/Sharpness.lean.txt likewise needs no pending f9. sources/Consumer.lean.txt exports the remaining4 endpoints and imports Inverse plus original f9. sources/IndependentAudit.lean.txt repeats all9 independent intended types as imported examples, then prints actual axioms.
+All source remains UNCOMPILED at this checkpoint. No gate has launched.
