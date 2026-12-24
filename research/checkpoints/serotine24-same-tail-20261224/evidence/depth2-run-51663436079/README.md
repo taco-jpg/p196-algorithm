@@ -1,0 +1,7 @@
+# Actual first width2 compilation failure
+
+Original run51663436079/job159698007823/head eb1b10c0 failed strict compilation with exit1 in24.938347356 seconds. Exact runtime restoration and all256 pinned source/input files passed. The sole actual diagnostic was a deprecated List.length_eq_zero alias at source line430, treated as an error by the unchanged warningAsError setting. All8 printed summaries contained only standard propext/Classical.choice/Quot.sound dependencies. No object, accepted stage or theorem credit was produced. Later12 native stages were skipped.
+
+The entire original76-member artifact17800345329 is preserved as original-final.zip,1552945 bytes, SHA2564ac897d9db165db8c74ee2e2f36e8fa269f6f8fef20bdd9ba0870f9578c9a883. Independent root evidence review1534d074 checked every75 manifest member, actual same before/after input snapshots, exact failed receipt and log, process exit and deadline facts. No proof process was executed by this review. Original raw artifacts and failed703e source remain immutable.
+
+The separate one-line source repair is a364df36d5624385ee542891e31d23abcf78b92676ac9005672fded40c7ca72d. It changes only List.length_eq_zero.mp to List.length_eq_zero_iff.mp. All31 theorem statements,8 inline summary names, external imports and24 literal frontier tables are byte-identical. Independent source reviewa919aa98 passed. The revised source remains UNCOMPILED; binding-only controller/host preparation is active, with no retry yet in this checkpoint. P196 is UNRESOLVED.
