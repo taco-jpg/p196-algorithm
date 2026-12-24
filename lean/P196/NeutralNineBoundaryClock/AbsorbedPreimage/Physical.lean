@@ -43,8 +43,7 @@ private theorem window_head (V : List Nat) (l h L b : Nat) (hne : V≠[]) :
   | nil => exact False.elim (hne rfl)
   | cons x V =>
     refine ⟨(x+l)%10+b,?_⟩
-    rw [NeutralEvenBarrier.window_cons]
-    rfl
+    simp only [inner,NeutralEvenBarrier.window_cons,List.tail_cons]
 
 /-- The same whole inner block occurs inside the genuine even target.
 Its left cut is justified by equal physical prefix lengths, after the
@@ -113,7 +112,7 @@ theorem even_block_image (P P' A V D Y : List Nat) (r r' t : Nat)
   have htarget : targetWord t P'=
       ((f.targetLeft++D)++Y)++List.replicate (r+2) 9 := by
     rw [target_as_nines,hp']
-    simpa only [List.append_assoc,List.replicate_append_replicate,hcount]
+    simpa only [f,List.append_assoc,List.replicate_append_replicate,hcount]
   have heq := (List.append_left_inj (List.replicate (r+2) 9)).mp
     (hfull.trans htarget)
   have hsize := congrArg List.length hp
@@ -135,6 +134,7 @@ theorem append_split_eq (A B X Y : List Nat)
     (hlen : A.length=B.length) (h : A++X=B++Y) : A=B ∧ X=Y := by
   have ha : A=B := by
     have htake := congrArg (fun W : List Nat => W.take A.length) h
+    change (A++X).take A.length=(B++Y).take A.length at htake
     rw [List.take_left] at htake
     rw [hlen,List.take_left] at htake
     exact htake
@@ -158,7 +158,9 @@ theorem route_strip_nines (Y : List Nat) (r a c : Nat)
     · simp only [List.mem_replicate] at hx
       omega
   have hhe : exitCarry (Y++List.replicate r 9).reverse (1-c)≤1 :=
-    exit_bound _ _ (by omega) (by simpa using hB)
+    exit_bound _ _ (by omega) (by
+      intro x hx
+      exact hB x (List.mem_reverse.mp hx))
   have hp := (neutral_ports_iff (Y++List.replicate r 9) a
     (exitCarry (Y++List.replicate r 9).reverse (1-c)) c (1-c)
       ha hhe hc (by omega) hB).mpr hr
