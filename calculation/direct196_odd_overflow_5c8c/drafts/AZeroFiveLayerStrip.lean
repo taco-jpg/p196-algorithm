@@ -173,4 +173,94 @@ private theorem reachable_next (i : Nat) (s t : Node)
   rw [reachable,mem_unique]
   exact List.mem_flatMap.mpr ⟨s,hs,ht⟩
 
+private theorem route_cons_next (i s t a : Nat) (w : List Nat)
+    (hi : 2 ≤ i) (h : Route s (a::w) t) :
+    ∃ u, u ∈ routeNext i s a ∧ Route u w t := by
+  cases h with
+  | @hold s t w hc hr =>
+    refine ⟨s,?_,hr⟩
+    simp [routeNext,show ¬i<2 by omega,hc]
+  | @move s t w hr =>
+    refine ⟨tick s,?_,hr⟩
+    simp [routeNext,show ¬i<2 by omega]
+
+private theorem route_reachable (I : Nat → Nat) (path : Nat → Nat → Node)
+    (hstep : ∀ i, i < 11 → ∀ s t,
+      t ∈ routeNext i s (I i) → path i s ∈ reachable i →
+      path (i+1) t ∈ reachable (i+1))
+    (a n s t : Nat) (ha : 2 ≤ a) (hn : a+n ≤ 11)
+    (hr : Route s (interval I a n) t)
+    (hs : path a s ∈ reachable a) :
+    path (a+n) t ∈ reachable (a+n) := by
+  induction n generalizing a s with
+  | zero =>
+    change Route s [] t at hr
+    cases hr
+    simpa only [Nat.add_zero] using hs
+  | succ n ih =>
+    change Route s (I a :: interval I (a+1) n) t at hr
+    obtain ⟨u,hu,hroute⟩ := route_cons_next a s t (I a)
+      (interval I (a+1) n) ha hr
+    have hnext := hstep a (by omega) s u hu hs
+    have htail := ih (a:=a+1) (s:=u) (by omega) (by omega) hroute hnext
+    simpa only [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using htail
+
+/-- Ordinary kernel evaluation of the explicitly defined successor lists.
+No compiler evaluator, native decision procedure, or external table oracle
+is used by this certificate. -/
+theorem reachable_eleven_empty : reachable 11 = [] := by
+  decide +kernel
+
+/-- Eleven columns cannot simultaneously follow all five ORIGINAL
+folded transitions, the six given row prefixes, and the existing neutral
+Route from column 2. All paths retain their original initial states. -/
+theorem eleven_columns_impossible
+    (R P L K J I : Nat → Nat)
+    (sR sP sL sK sJ : Nat → FState) (finish : Nat)
+    (hR0 : sR 0 = initial 1) (hP0 : sP 0 = initial 1)
+    (hL0 : sL 0 = initial 0) (hK0 : sK 0 = initial 0)
+    (hJ0 : sJ 0 = initial 0)
+    (hRt : ∀ i, i < 11 → Transition (sR i) (R i) (sR (i+1)))
+    (hPt : ∀ i, i < 11 → Transition (sP i) (P i) (sP (i+1)))
+    (hLt : ∀ i, i < 11 → Transition (sL i) (L i) (sL (i+1)))
+    (hKt : ∀ i, i < 11 → Transition (sK i) (K i) (sK (i+1)))
+    (hJt : ∀ i, i < 11 → Transition (sJ i) (J i) (sJ (i+1)))
+    (hRe : ∀ i, i < 11 → emit (sR i) (R i) (sR (i+1)).high = P i)
+    (hPe : ∀ i, i < 11 → emit (sP i) (P i) (sP (i+1)).high = L i)
+    (hLe : ∀ i, i < 11 → emit (sL i) (L i) (sL (i+1)).high = K i)
+    (hKe : ∀ i, i < 11 → emit (sK i) (K i) (sK (i+1)).high = J i)
+    (hJe : ∀ i, i < 11 → emit (sJ i) (J i) (sJ (i+1)).high = I i)
+    (hRp : ∀ i, i < 3 → R i = ([9,9,11] : List Nat).getD i 0)
+    (hPp : ∀ i, i < 3 → P i = ([10,9,1] : List Nat).getD i 0)
+    (hLp : ∀ i, i < 4 → L i = ([1,0,11,3] : List Nat).getD i 0)
+    (hKp : ∀ i, i < 4 → K i = ([2,1,2,7] : List Nat).getD i 0)
+    (hJp : ∀ i, i < 4 → J i = ([4,2,4,14] : List Nat).getD i 0)
+    (hIp : ∀ i, i < 6 → I i = ([8,4,9,9,14,14] : List Nat).getD i 0)
+    (hroute : Route 1 (interval I 2 9) finish) : False := by
+  let path (i rho : Nat) : Node := ⟨sR i,sP i,sL i,sK i,sJ i,rho⟩
+  have hstep : ∀ i, i < 11 → ∀ s t,
+      t ∈ routeNext i s (I i) → path i s ∈ reachable i →
+      path (i+1) t ∈ reachable (i+1) := by
+    intro i hi s t ht hs
+    apply reachable_next i (path i s) (path (i+1) t) hs
+    apply nexts_complete i (path i s) (path (i+1) t)
+      (R i) (P i) (L i) (K i) (J i) (I i)
+    · exact ⟨hRt i hi,hRe i hi,hPt i hi,hPe i hi,
+        hLt i hi,hLe i hi,hKt i hi,hKe i hi,hJt i hi,hJe i hi⟩
+    · exact ⟨hRp i,hPp i,hLp i,hKp i,hJp i,hIp i⟩
+    · exact ht
+  have hstart : path 0 1 ∈ reachable 0 := by
+    change (⟨sR 0,sP 0,sL 0,sK 0,sJ 0,1⟩ : Node) ∈ [initialNode]
+    rw [hR0,hP0,hL0,hK0,hJ0]
+    exact List.mem_singleton.mpr rfl
+  have hfirst := hstep 0 (by decide) 1 1 (by simp [routeNext]) hstart
+  have hsecond := hstep 1 (by decide) 1 1 (by simp [routeNext]) hfirst
+  have hend : path 11 finish ∈ reachable 11 :=
+    route_reachable I path hstep 2 9 1 finish
+      (by decide) (by decide) hroute hsecond
+  rw [reachable_eleven_empty] at hend
+  exact List.not_mem_nil hend
+
+#print axioms reachable_eleven_empty
+#print axioms eleven_columns_impossible
 end Direct196Overflow.AZeroFiveLayerStrip
