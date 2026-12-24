@@ -17,6 +17,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[3]
 PACKET = Path(__file__).resolve().parent
 PROOF_COMMIT = "5b334ea028bc39250d906c2248188b7db70b8539"
+COMPLETION_PARENT = "abb9eb00cfcfb8cff134ba6cbd5e84c57a7f89a6"
 PROOF_BASE = "7abbbb61a2afcc33b14ced01b13dc34b64afb82a"
 MODULE = "P196.Actual196NongrowthAdjacency.NongrowthPredecessorCycle"
 PROJECT = "Actual196NongrowthPredecessorCycle"
@@ -70,7 +71,7 @@ def head():
 
 
 def require_completion_tree():
-    assert git("rev-parse", "HEAD^1").decode().strip() == PROOF_COMMIT
+    assert git("rev-parse", "HEAD^1").decode().strip() == COMPLETION_PARENT
     assert not git("diff", "--name-only", PROOF_COMMIT, "HEAD", "--", "lean", "tools").strip(), "proof or canonical tools changed"
     assert not git("status", "--porcelain", "--untracked-files=all", "--", "lean", "tools").strip(), "proof or tools working tree changed"
 
