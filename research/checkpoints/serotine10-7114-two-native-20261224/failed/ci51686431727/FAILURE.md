@@ -1,0 +1,5 @@
+# Original raw7114 bootstrap failure
+
+Original e9070c611cc3c861d1876147d9b155e67833fecc / run51686431727 / job159774050177 failed before all P196 native proof stages. All27 exact original source/object pairs staged successfully. The pinned Lean4.19 installation returned0. The subsequent elan which --toolchain ... lean command returned1: actual elan reports USAGE: elan which <command>. No target object, compile, official replay, imported-type audit or mathematical acceptance exists for this attempt.
+
+The COMPLETE original84-member878305-byte artifact17809231030 is retained in five exact binary parts, with its original SHA256d228e0cdc4b18fc49fac50e88fcd1497280043b8c8ec214806e41e21f7ed00ed, all member hashes, original job log, actual runtime command receipts/logs, and complete27-input staging receipt. Reassembly is byte-exact and CRC-verified. This is a tooling invocation failure; no source theorem, intended type, import set, proof limit or verification condition is changed by diagnosing it. A separate minimal locator repair is required before retrying the original gate. P196 remains unresolved.
