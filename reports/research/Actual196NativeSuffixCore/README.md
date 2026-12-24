@@ -1,6 +1,6 @@
 # Shared-suffix proof reuse for saved native counterexamples
 
-Status: source ready, Lean verification pending.
+Status: canonical compilation and all three endpoint axiom audits passed. The initial fresh kernel receipt is primary_verification.json; verification.json records the current checked or accepted-unchanged execution. P196 remains unresolved.
 
 Three reusable composition lemmas under the original Closed/Safe predicates: all words of a checked bad chain are rejected; a physical predecessor of a rejected word is rejected; and a checked forward segment reaching a rejected word rejects its start. No new numerical trajectory, accepted invariant, state bound, or P196 resolution is asserted.
 
