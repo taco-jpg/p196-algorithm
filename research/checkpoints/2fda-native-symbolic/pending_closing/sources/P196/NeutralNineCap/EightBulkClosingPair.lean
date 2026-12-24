@@ -49,7 +49,8 @@ private theorem four_suffix (X : List Nat) (hlen : 4≤X.length) :
           omega
         · rw [List.concat_eq_append] at h4
           refine ⟨P,a,b,c,d,?_⟩
-          simp only [h1,h2,h3,h4,List.append_assoc,List.singleton_append]
+          simp only [h1,h2,h3,h4,List.append_assoc,List.singleton_append,
+            List.cons_append,List.nil_append]
 
 private theorem four_suffix_eq (P Q : List Nat) (a b c d x y z w : Nat)
     (h : P++[a,b,c,d]=Q++[x,y,z,w]) : [a,b,c,d]=[x,y,z,w] := by
@@ -195,7 +196,7 @@ private theorem actual_closing_windows
     omega
   have he : Accept preclosingFrame X Y := by
     have hs := h u hu
-    simpa only [huf,hurn,existingEightTailWordNext,huv] using hs
+    simpa only [huf,hurn,existingEightTailWordNext,huv,Nat.mod_eq_of_lt hv] using hs
   have ho : Accept closingFrame Y (word 0++R 0) := by
     have hs := h v hv
     simpa only [hvf,hvrn,hvnext] using hs
