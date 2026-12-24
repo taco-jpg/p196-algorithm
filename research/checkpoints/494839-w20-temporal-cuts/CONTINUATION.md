@@ -1,3 +1,13 @@
+# Current continuation: active37 gate 和 predecessor52 draft
+
+Hosted gate:16a0f29706a7b3de8e17d470c4e65fd66aea4e38, run51585918817/job159439154141. Independent source/evidence/maintenance preflight passed; compilation/replay still pending. Exact frozen13-file package 和 activation record are on research/494839-w20-downstream. Do not expand or duplicate the running gate.
+
+New single-edge predecessor52 work is saved in ../494839-predecessor52/. Complete finite Lean draft 和 all266 arithmetic cases are preserved. Proposed fourth exclusions1,7,10,16 require the pending actual adapter 和 a separate canonical gate. Semantic reviewer owns that adapter;4363 retains53..57 deeper-carry/fourth-column research. No active constructor change.
+
+The prior continuation below is preserved as historical context; current gate count is37/13/105, current accepted joint dependency is on main1ee8e0cb, 和 the executor is offline.
+
+---
+
 # W20 continuation: accepted foundations 和 pending consumers
 
 P196 remains unresolved. No complete cap witness or actual196 entry is established.
