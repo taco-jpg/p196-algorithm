@@ -1,0 +1,240 @@
+--- original-capped-discovery
++++ authorized-exact-cursor-continuation
+@@ -1,8 +1,8 @@
+-"""One authorized complete thirteen-clock discovery from saved prefix data.
+-
+-Saved four-column transitions and all completed twelve-port suffix transitions
+-are reused without regeneration. Total caps:50000 physical states,500000 augmented
+-states,30 wall seconds. No automatic continuation beyond this query.
++"""One authorized continuation of the exact saved thirteen-clock frontier.
++
++Saved completed expansions, partial children, augmented cursors, and original
++physical primitives are retained. Total caps:150000 physical states,750000
++augmented states,30 additional algorithm seconds. No automatic further search.
+ """
+ from pathlib import Path
+ from datetime import datetime,timezone
+@@ -12,10 +12,12 @@
+ ROOT=Path(__file__).resolve().parent
+ BASE=ROOT.parent/"p196_twelfth_recovery"
+ GRAPH=ROOT.parent/"p196_twelfth_frontier_continuation/result"
+-PREFIX=ROOT/"frozen_inputs"
++PREVIOUS=ROOT.parent/"p196_thirteenth_center_discovery"
++SAVED=PREVIOUS/"result"
++PREFIX=PREVIOUS/"frozen_inputs"
+ OUT=ROOT/"result"
+-MAX_PHYSICAL=50000
+-MAX_AUGMENTED=500000
++MAX_PHYSICAL=150000
++MAX_AUGMENTED=750000
+ MAX_SECONDS=30
+ MIN_PAIRS=14
+ 
+@@ -62,8 +64,22 @@
+     for a in half:residue=(-residue-a)%11
+     actual196=[196]
+     for _ in range(18):actual196.append(actual196[-1]+int(str(actual196[-1])[::-1]))
++    palindrome_indices=[k for k,n in enumerate(values) if str(n)==str(n)[::-1]]
++    normalization_carries=[]
++    normalized_output_columns=[]
++    for row in columns[:-1]:
++        cs=[0];out_digits=[]
++        for a in row:
++            out_digits.append((a+cs[-1])%10)
++            cs.append((a+cs[-1])//10)
++        if cs[-1]:out_digits.append(cs[-1])
++        normalization_carries.append(cs)
++        normalized_output_columns.append([a+b for a,b in zip(out_digits,reversed(out_digits))])
+     checks={
+         "m_at_least_twelve":m>=12,
++        "every_numeric_reverse_add_join":all(values[k+1]==values[k]+int(str(values[k])[::-1]) for k in range(14)),
++        "all_full_coefficient_joins":normalized_output_columns==columns[1:],
++        "all_original_carry_values":all(normalization_carries[k][-1]==carries[k] for k in range(14)),
+         "positive_canonical_source":0<digits[-1]<=9 and widths[0]==2*m+5,
+         "source_word_exact":columns[0]==half+[2*digit]+list(reversed(half)),
+         "original_clock_exact":carries==[0,1,0,0,1,0,0,0,1,1,0,0,0,1],
+@@ -81,7 +97,11 @@
+         "seed":str(seed),"m":m,"orbit":[str(n) for n in values],"widths":widths,
+         "carries":carries,"coefficient_rows":columns,"residues_mod11":[n%11 for n in values],
+         "residues_mod9":[n%9 for n in values],
+-        "palindrome_indices":[k for k,n in enumerate(values) if str(n)==str(n)[::-1]],
++        "palindrome_indices":palindrome_indices,
++        "first_palindrome_index":palindrome_indices[0] if palindrome_indices else None,
++        "first_hit_control":bool(palindrome_indices and palindrome_indices[0]==14),
++        "normalization_carries":normalization_carries,
++        "normalized_output_columns":normalized_output_columns,
+         "path":path,"checks":checks,"all_recorded_checks_pass":all(checks.values()),
+         "actual196_membership_claimed":False,
+     }
+@@ -149,45 +169,55 @@
+                     result.append((((first_next,)+remaining_ports,ng),a,y))
+         return result
+ 
+-    raw_layers=json.loads((PREFIX/"prefix_layers.json").read_text())
+-    raw_edges=json.loads((PREFIX/"prefix_edges.json").read_text())
+-    assert [len(x) for x in raw_layers]==[1,8,16,32,136]
+-    nodes=[];index={};depths=[];parents=[];parent_edge_ids=[]
+-    for depth,layer in enumerate(raw_layers):
+-        for raw in layer:
+-            node=mod.node_tuple(raw)
+-            if node not in index:
+-                index[node]=len(nodes);nodes.append(node);depths.append(depth)
+-                parents.append(None);parent_edge_ids.append(None)
+-    edges=[]
+-    for raw in raw_edges:
+-        u=index[mod.node_tuple(raw_layers[raw["depth"]][raw["source_index"]])]
+-        v=index[mod.node_tuple(raw_layers[raw["depth"]+1][raw["target_index"]])]
+-        e={"from":u,"to":v,"input":raw["input"],"output":raw["output"]}
+-        if parents[v] is None:
+-            parents[v]=e;parent_edge_ids[v]=len(edges)
+-        edges.append(e)
+-    assert (len(nodes),len(edges))==(193,192)
+-    completed={i for i,d in enumerate(depths) if d<4}
++    old_report=json.loads((SAVED/"report.json").read_text())
++    assert old_report["status"]=="PHYSICAL_STATE_BOUND"
++    input_manifest=json.loads((PREVIOUS/"SNAPSHOT_MANIFEST.json").read_text())
++    assert input_manifest["archive_sha256"]=="1f8500039297a664d2fd525351a35b1f1761bb8c10bf5a29ddb9d053d1c1717d"
++    for entry in input_manifest["files"]:
++        assert sha(PREVIOUS/entry["path"])==entry["sha256"],entry["path"]
++    nodes=[mod.node_tuple(n) for n in read(SAVED,"nodes")]
++    edges=read(SAVED,"edges")
++    depths=read(SAVED,"depths")
++    parents=read(SAVED,"parents")
++    index={s:i for i,s in enumerate(nodes)}
++    completed=set(read(SAVED,"completed"))
+     initial_completed=set(completed)
+-    physical_queue=deque(i for i,d in enumerate(depths) if d==4)
+-    assert (len(completed),len(physical_queue))==(57,136)
++    physical_queue=deque(read(SAVED,"physical_frontier"))
++    saved_interrupted=read(SAVED,"physical_interrupted")
++    assert saved_interrupted=={"node":30924,"next_child_index":9}
++    saved_children=[(mod.node_tuple(x[0]),x[1],x[2])
++                    for x in read(SAVED,"pending_physical_children")]
++    assert len(saved_children)==40
++    assert saved_interrupted["node"] not in completed
++    assert saved_interrupted["node"] not in physical_queue
++    physical_queue.appendleft(saved_interrupted["node"])
++    saved_children_reused=False
++    assert (len(nodes),len(edges),len(completed),len(physical_queue))==(50000,77621,30924,19076)
+     adjacency=defaultdict(list)
+     for ei,e in enumerate(edges):adjacency[e["from"]].append(ei)
+-    states=[(0,0,0)];aparents=[None]
+-    for i in range(1,len(nodes)):
+-        e=parents[i];assert e is not None and e["from"]<i
+-        states.append((i,(-states[e["from"]][1]-e["input"])%11,depths[i]))
+-        aparents.append([e["from"],parent_edge_ids[i]])
++    states=[tuple(x) for x in read(SAVED,"augmented_states")]
++    aparents=read(SAVED,"augmented_parents")
++    transitions=read(SAVED,"augmented_transitions")
++    cursors=read(SAVED,"augmented_cursors")
+     aindex={s:i for i,s in enumerate(states)}
+-    transitions=[[e["from"],e["to"],ei] for ei,e in enumerate(edges)]
+     at_node=defaultdict(list)
+     for i,s in enumerate(states):at_node[s[0]].append(i)
+-    cursors=[len(adjacency[s[0]]) for s in states]
+-    assert sum(cursors)==len(transitions)==192
+-    aq=deque();aq_set=set()
+-    closures=[[] for _ in nodes]
+-    closure_complete=[True]*len(nodes)
++    aq=deque(read(SAVED,"augmented_frontier"))
++    aq_set=set(aq)
++    assert len(aq)==len(aq_set)==4
++    assert read(SAVED,"augmented_interrupted") is None
++    assert old_report["current_augmented_state"] is None
++    assert (len(states),len(transitions))==(147819,194842)
++    assert sum(cursors)==len(transitions)
++    assert all(0<=cursors[i]<=len(adjacency[s[0]]) for i,s in enumerate(states))
++    closures=read(SAVED,"closing_digits")
++    closure_complete=read(SAVED,"closure_complete")
++    assert len(closures)==len(closure_complete)==len(nodes)
++    assert all(closure_complete)
++    assert read(SAVED,"centre_interrupted") is None
++    initial_counts={"physical_states":len(nodes),"physical_edges":len(edges),
++                    "completed_physical_states":len(completed),
++                    "augmented_states":len(states),"augmented_transitions":len(transitions)}
+     status="RUNNING"
+     witness=None
+     physical_interrupted=None
+@@ -269,8 +299,9 @@
+                     return
+             current_augmented=None
+ 
+-    for aid,s in enumerate(states):
+-        assert not (s[2]==MIN_PAIRS and any((s[1]+d)%11==0 for d in closures[s[0]]))
++    # Continue only the four queued saved-edge updates; existing completed
++    # augmented transitions remain untouched.
++    drain_augmented()
+ 
+     while physical_queue and status=="RUNNING":
+         if time.monotonic()>=deadline:
+@@ -279,9 +310,16 @@
+         source_id=physical_queue.popleft()
+         current_physical=source_id
+         assert source_id not in completed and source_id not in initial_completed
+-        children=next13_cached(nodes[source_id])
++        if source_id==saved_interrupted["node"] and not saved_children_reused:
++            children=saved_children
++            child_start=saved_interrupted["next_child_index"]
++            saved_children_reused=True
++        else:
++            children=next13_cached(nodes[source_id])
++            child_start=0
+         pending_children=children
+-        for child_index,(target,a,y) in enumerate(children):
++        for child_index in range(child_start,len(children)):
++            target,a,y=children[child_index]
+             if time.monotonic()>=deadline:
+                 status="WALL_BOUND_DURING_PHYSICAL_EXPANSION"
+                 physical_interrupted={"node":source_id,"next_child_index":child_index}
+@@ -338,6 +376,13 @@
+             assert len(completed)==len(nodes)
+             status="FULL_PHYSICAL_GRAPH_CLOSED_NO_QUALIFYING_CENTRE"
+ 
++    if not saved_children_reused:
++        # Preserve the inherited partial expansion if queued augmentation stops first.
++        assert saved_interrupted["node"] in physical_queue
++        physical_queue.remove(saved_interrupted["node"])
++        current_physical=saved_interrupted["node"]
++        physical_interrupted=saved_interrupted
++        pending_children=saved_children
+     seconds=time.monotonic()-started
+     closing=[{"node":i,"digits":ds} for i,ds in enumerate(closures) if ds]
+     report={
+@@ -345,9 +390,12 @@
+         "started_at_utc":start_utc,"finished_at_utc":datetime.now(timezone.utc).isoformat(),
+         "seconds":seconds,"limits":{"total_physical_states":MAX_PHYSICAL,
+                                   "total_augmented_states":MAX_AUGMENTED,"wall_seconds":MAX_SECONDS},
+-        "reused_prefix_physical_states":193,"reused_prefix_physical_edges":192,
+-        "reused_prefix_completed_states":57,"initial_augmented_states":193,
+-        "initial_augmented_transitions":192,
++        "input_checkpoint":"7368b55f32a1cf4f734e42b75fdb797f753ff62d",
++        "input_archive_sha256":"1f8500039297a664d2fd525351a35b1f1761bb8c10bf5a29ddb9d053d1c1717d",
++        "initial_counts":initial_counts,
++        "saved_interrupted_children_reused":saved_children_reused,
++        "saved_child_prefix_skipped":saved_interrupted["next_child_index"] if saved_children_reused else 0,
++        "completed_thirteen_transitions_recomputed":0,
+         "physical_states":len(nodes),"physical_edges":len(edges),
+         "completed_physical_states":len(completed),"queued_physical_states":len(physical_queue),
+         "newly_completed_physical_states":expansions,
+@@ -373,6 +421,7 @@
+         "input_prefix_commit":"2300415ba9307a0b3807462310b163de1d29cae0",
+         "reused_completed_twelve_suffix_commit":"52d1d1fd375e72ed7f83f8e040907f2aa5ea147b",
+         "lean_spec_sha256":sha(ROOT/"BThirteenthCenterSearchSpec.lean.txt"),
++        "original_discovery_spec_sha256":"9eb1ef00e1265cc8d94b996da8f3f789d9d2e3abd518e0f1c7faeac8a1380f69",
+     }
+     data={
+         "nodes":nodes,"edges":edges,"depths":depths,"parents":parents,
+@@ -384,6 +433,8 @@
+         "augmented_states":states,"augmented_parents":aparents,
+         "augmented_transitions":transitions,"augmented_cursors":cursors,
+         "augmented_frontier":list(aq),"augmented_interrupted":augmented_interrupted,
++        "new_twelve_component_cache":[{"tail":key[0],"input":key[1],"outputs":value}
++                                      for key,value in component_cache.items()],
+     }
+     for name,value in data.items():
+         write_gz(name,value)
+@@ -399,3 +450,4 @@
+ 
+ if __name__=="__main__":
+     main()
++
