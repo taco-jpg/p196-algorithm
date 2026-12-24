@@ -1,21 +1,13 @@
-# Mixed010/outer11-second9 witnesses: actual native state
+# Researcher95 mixed010 checkpoint
 
-P196 remains unresolved. These are controls for other positive seeds, not196 counterexamples.
+P196 remains unresolved. Latest accepted packet: original canonical source76d3e26ec5aded5791cd79e953632c575a86409b plus successful auditcompletion7a0dacb26bb937f2e0722bac4ffc95b978ec63cc, run51672682248/job159728668110. Full exact evidence is in accepted/run-51672682248-1; RESULTS.md and INDEPENDENT_REVIEW.json distinguish the original proof process from the later audit-only completion. Seven declarations are accepted; no native proof rerun was performed.
 
-## Original canonical proof
+## Continue from actual saved work
 
-Source76d3e26ec5aded5791cd79e953632c575a86409b, actual run51671024144/job159723152803: unchanged canonical verification PASSED one target build, one official same-object replay, seven registered endpoint audits. Source5353B SHA d3e6b3595c901edc21d9e5f76b94a3d2b99485896f6f63befba751be7b479645; original object283840B SHA beb6dc9f55e331bea2daa9181c2955489dd622a5ee1000e7326f05c656c0016d; original tracec87cc659; actual replaykey060da798c251a138b46e54d58735ae3bdbc1484d135292eda298ec1cc2089f8e. Original report3f123c7d is preserved unchanged in failures/run-51671024144-1/canonical-verification.json and the complete746422B archive587b4a1b.
+1. `earlier_predecessor/` has source5/audit5 fromd69e498ed4a37fcda5d3d8f71c24484276c8b2b5. It certifies99407→169906→existing witness tail, firstpal8, same actual canonical rows/carries, plus forall t, orbit99407t%99=orbit196(t+3)%99. Source uncompiled. The fifth theorem directly consumes existing Agent423.TemporalResidues.orbit_mod99_pow_of_dvd11; do not duplicate its proof. Current source4fb5a951/f367322c is exact, but matching original compiled object/trace/receipt was not recovered after the documented archive/history search. One explicit unchanged-source strict/kernel/type regeneration is authorized to fill that concrete dependency gap, with zero new mathematical credit and no execution of the four accepted imports.
 
-The imported nine-type audit failed only in two literal-seed specializations because definitional unification reached200000 heartbeats. The repaired audit rewrites seed0=76700 andseed1=719950 explicitly before unification; its nine statements and seven axiom queries are unchanged. No full packet acceptance until this audit actually passes.
+2. `actual196_occurrence/` has source3/audit3 fromffba6463333ae0cb3068c35fbdc20dff7b772b7c. The actual196 anchor at215, eight canonical rows through222, clock0101000, U prefix(7,2,9,5), Q218 prefix(11,9,7,1), andnon-palindrome222 are complete source-only work. Use the one215 anchor plus seven local transitions, not eight complete orbit computations. No no-palindrome-through222 range claim exists.
 
-## Audit-only completion
+3. `head_controls/` preserves exact original computations and producers for the remaining proposed U-second2/9 alternatives. Strong controls start at36350050 and3994100, each with a genuine predecessor of U, firstpal8, clock00101000, every row divisible11/nonzero3. These are computational-only pending separate Lean source. No universal head classification is claimed merely from these examples.
 
-complete_witness_audit.py restores the exact original canonical source/object/seven companions, all original3 dependencies, original report and raw logs. It checks32 source/companion files before/after the repaired audit and preserves the actual f9-only ledger without synthesizing a target entry. It performs zero target compilations/replays. Any acceptance must retain original proof source76d3 and separately record the completion-audit commit. Independent source/control review passed; the actual completion run is pending. The original failed audit remains explicitly separate.
-
-The earlier sourcef09b63a2 compile failure from missing Prefix unfolding remains completely preserved in failures/run-51670251902-1. It is not an accepted proof.
-
-## Mathematical content
-
-The two original positive seeds76700 and719950 reach their first palindrome at7 with exact carryclock0101000 and time3pairprefix(11,9,5). The second seed is divisible11 and has residue4mod9. All ordinary values/canonical rows are saved, with standalone finite-search reproduction. No unbounded-search conclusion is asserted.
-
-The separate excluded earlier_predecessor source00aeab38 contains four additional declarations. Its witness99407→169906→779867→1548844→6037295→11964601→22611512→44123134→87255278 has first palindrome8, clock10101000, and every row divisible11/nonzero3. StartingU169906 has an actual predecessor99407. This consumer reuses the original tail and remains uncompiled. Its new gate must wait for actual original7 audit completion and reuse original accepted proof bytes without rebuilding them.
+All native follow-through must use the original finite publisher, a frozen independently reviewed source cohort, exact accepted import objects/trace/ledgers, the unchanged canonical verifier, official same-object replay and expanded imported audits. No main mutation. Current original7 proof workflow is retired here. Original earlier accepted16, automatic0006 andscalar2 are unchanged and must not rerun.
