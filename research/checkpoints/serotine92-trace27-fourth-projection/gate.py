@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline two-module trace27 fourth projection using authentic accepted imports."""
+"""Verify the remaining Physical endpoint while reusing the accepted Scalar object."""
 import argparse, hashlib, json, os, pathlib, re, resource, shutil, signal, subprocess, tarfile, time, traceback
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -12,7 +12,9 @@ CHECKER_COMMIT = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
 IMPORTS = json.loads((HERE / "accepted-imports.json").read_text())
 CARRIER = IMPORTS["carrier"]
 DEPS = IMPORTS["lake"]
-BARE_DEPS = IMPORTS["bare"]
+BASE_BARE_DEPS = IMPORTS["bare"]
+RETAINED = IMPORTS["retained_scalar"]
+BARE_DEPS = {**BASE_BARE_DEPS, RETAINED["module"]: RETAINED}
 LEDGER_SHA = IMPORTS["ledger"]["sha256"]
 PRIOR_TARGET = "P196.Actual196NongrowthAdjacency.OuterElevenResidualComposition"
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
@@ -30,14 +32,14 @@ def config():
     assert c["schema"] == 1 and c["ready"] is True
     assert IMPORTS["schema"] == 1 and IMPORTS["ready"] is True
     assert sha((HERE / "accepted-imports.json").read_bytes()) == c["accepted_imports_sha256"]
-    assert len(DEPS) == 14 and len(BARE_DEPS) == 5 and not set(DEPS) & set(BARE_DEPS)
+    assert len(DEPS) == 14 and len(BARE_DEPS) == 6 and not set(DEPS) & set(BARE_DEPS)
     assert c["verification_route"] == "offline-direct-native" and c["active_source_integration"] is False
     assert c["base_commit"] == os.environ["BASE_COMMIT"] == CARRIER["commit"]
-    assert len(c["modules"]) == 2 and len(set(c["modules"])) == 2
+    assert len(c["modules"]) == 1 and len(set(c["modules"])) == 1
     assert set(c["sources"]) == set(c["modules"])
     assert not set(c["modules"]) & (set(DEPS) | set(BARE_DEPS))
     assert all(re.fullmatch(r"[A-Za-z_][A-Za-z_0-9.]*", m) for m in c["modules"])
-    assert c["endpoint_count"] == 2 and len(c["endpoints"]) == len(set(c["endpoints"])) == 2
+    assert c["endpoint_count"] == 1 and len(c["endpoints"]) == len(set(c["endpoints"])) == 1
     assert all(len(c["sources"][m]["endpoints"]) == 1 for m in c["modules"])
     assert c["endpoints"] == [n for m in c["modules"] for n in c["sources"][m]["endpoints"]]
     assert all(n.startswith(c["sources"][m]["declaration_namespace"] + ".")
@@ -138,7 +140,7 @@ def imports_unchanged():
     sources_unchanged()
     intake = json.loads((OUT / "import-intake.json").read_text())
     assert intake["status"] == "passed" and intake["intake_completed"] is True
-    assert len(intake["restored_files"]) == 103
+    assert len(intake["restored_files"]) == 104
     for module, expected in {**DEPS, **BARE_DEPS}.items():
         path = OUT / "accepted-sources" / (module.replace(".", "/") + ".lean")
         assert path.stat().st_size == expected["source_bytes"]
@@ -220,6 +222,120 @@ def preflight():
          "config_sha256": sha((HERE / "gate-config.json").read_bytes()),
          "active_source_integration": False, "p196": "UNRESOLVED"})
 
+def restore_retained_scalar(restored, presence):
+    pin = RETAINED
+    module = pin["module"]
+    carrier = pin["carrier"]
+    capsule = ROOT / carrier["path"]
+    blob = capture("retained-scalar-capsule-blob",
+        ["git", "rev-parse", "HEAD:" + carrier["path"]]).decode().strip()
+    assert blob == carrier["git_blob_sha1"]
+    payload = capsule.read_bytes()
+    assert len(payload) == carrier["bytes"] and sha(payload) == carrier["sha256"]
+    shutil.copy2(capsule, OUT / "accepted-scalar-original.tar.gz")
+    with tarfile.open(capsule, "r:gz") as archive:
+        members = archive.getmembers()
+        assert all(m.isfile() for m in members)
+        assert len({m.name for m in members}) == len(members)
+        named = {m.name: m for m in members}
+        manifest_raw = archive.extractfile(named["SHA256SUMS.json"]).read()
+        assert sha(manifest_raw) == carrier["manifest_sha256"]
+        records = json.loads(manifest_raw)
+        assert len(records) == carrier["payload_record_count"] == 311
+        assert set(named) == set(records) | {"SHA256SUMS.json"}
+        original = {}
+        for name, record in records.items():
+            path = pathlib.PurePosixPath(name)
+            assert not path.is_absolute() and ".." not in path.parts and path.as_posix() == name
+            data = archive.extractfile(named[name]).read()
+            assert len(data) == record["bytes"] and sha(data) == record["sha256"], name
+            original[name] = data
+    assert "acceptance.json" not in original, "Preserve the honest failed aggregate"
+    assert sha(original["native-module-results.json"]) == pin["native_results_sha256"]
+    assert sha(original["offline-verification.json"]) == pin["offline_report_sha256"]
+    results = json.loads(original["native-module-results.json"])
+    previous = json.loads(original["offline-verification.json"])
+    assert previous["status"] == "failed" and previous["source_commit"] == carrier["source_commit"]
+    assert previous["verification_route"] == "offline-direct-native"
+    assert previous["active_source_integration"] is False and previous["canonical_active_acceptance"] is False
+    assert previous["failures"] == config()["modules"]
+    assert previous["strict_build_count"] == previous["fresh_official_replay_count"] == previous["imported_type_axiom_audit_count"] == 1
+    assert previous["dependency_compilations"] == previous["dependency_replays"] == 0
+    assert previous["ledger_manually_changed"] is False and previous["original_ledger_sha256"] == LEDGER_SHA
+    assert previous["module_results"] == results
+    assert set(results) == {module, *config()["modules"]}
+    row = results[module]
+    assert row["status"] == "STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPE_AXIOM_AUDIT_PASS"
+    assert row["strict_build"] == row["same_object_official_replay"] == row["imported_type_axiom_audit"] == "passed"
+    assert row["source_sha256"] == pin["source_sha256"]
+    assert row["object_sha256"] == pin["object_sha256"] and row["object_bytes"] == pin["object_bytes"]
+    assert row["endpoints"] == pin["endpoints"] and len(pin["endpoints"]) == 1
+    assert set(row["axioms"]) == set(pin["endpoints"])
+    assert all(set(a) <= ALLOWED for a in row["axioms"].values())
+    assert len(pin["stages"]) == 3
+    receipt_names = []
+    for expected in pin["stages"]:
+        name = expected["name"]
+        raw = original[name + ".json"]
+        log = original[name + ".log"]
+        assert {"bytes": len(raw), "sha256": sha(raw)} == expected["receipt"]
+        assert {"bytes": len(log), "sha256": sha(log)} == expected["log"]
+        receipt = json.loads(raw)
+        assert receipt["returncode"] == 0 and receipt["timeout"] is False
+        assert receipt["log_sha256"] == sha(log)
+        for field in ["command", "cwd", "LEAN_PATH", "LEAN_SYSROOT", "LEAN_NUM_THREADS"]:
+            assert receipt[field] == expected[field], (name, field)
+        receipt_names += [name + ".json", name + ".log", name + ".started.json"]
+    audit_raw = original[pin["audit_member"]]
+    assert len(audit_raw) == pin["audit_bytes"] and sha(audit_raw) == pin["audit_sha256"]
+    audit_log = original["native-audit-ImportedAuditScalar.lean.log"].decode()
+    audited = [(n, re.findall(r"[A-Za-z_][A-Za-z_0-9.]*", axioms))
+               for n, axioms in re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", audit_log)]
+    assert len(audited) == 1 and dict(audited) == row["axioms"]
+    identity = json.loads(original["official-checker-identity.json"])
+    assert identity["source_commit"] == CHECKER_COMMIT
+    assert identity["executable_sha256"] == "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+    assert identity["fresh_clone"] is True and identity["tracked_tree_clean"] is True
+    assert identity["toolchain"] == "leanprover/lean4:v4.19.0"
+    post = json.loads(original["poststate-verify.json"])
+    assert post["status"] == "passed" and post["failures"] == []
+    old_intake = json.loads(original["import-intake.json"])
+    assert old_intake["status"] == "passed" and old_intake["intake_completed"] is True
+    assert old_intake["restored_files"] == restored and len(restored) == 103
+    ledger = original["actual-kernel-replay-ok.json"]
+    assert ledger == original["original-kernel-replay-ok.json"]
+    assert len(ledger) == IMPORTS["ledger"]["bytes"] and sha(ledger) == LEDGER_SHA
+    source = original[pin["source_member"]]
+    assert len(source) == pin["source_bytes"] and sha(source) == pin["source_sha256"]
+    target = OUT / "accepted-sources" / (module.replace(".", "/") + ".lean")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(source)
+    presence[module] = source_path(module).exists()
+    if presence[module]:
+        assert source_path(module).read_bytes() == source
+    name = "lean/.lake/build/lib/lean/" + module.replace(".", "/") + ".olean"
+    obj = original["actual-files/" + name]
+    assert len(obj) == pin["object_bytes"] and sha(obj) == pin["object_sha256"]
+    destination = ROOT / name
+    assert not destination.exists(), "No accepted Scalar overwrite"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(obj)
+    restored[name] = {"bytes": len(obj), "sha256": sha(obj)}
+    assert len(restored) == 104
+    for suffix in [".trace", ".olean.hash", ".ilean", ".ilean.hash"]:
+        assert not mbase(module).with_suffix(suffix).exists(), "No synthetic Scalar companion"
+    for name in ["native-module-results.json", "offline-verification.json",
+                 "official-checker-identity.json", "import-intake.json", "poststate-verify.json"]:
+        (OUT / ("accepted-scalar-" + name)).write_bytes(original[name])
+    for name in receipt_names + [pin["audit_member"]]:
+        path = OUT / "accepted-scalar-receipts" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(original[name])
+    return {"module": module, "carrier": carrier, "original_result": row,
+            "native_results_sha256": pin["native_results_sha256"],
+            "restored_object_sha256": pin["object_sha256"],
+            "fresh_builds": 0, "fresh_replays": 0, "fresh_audits": 0}
+
 def restore():
     c = config()
     capsule = ROOT / CARRIER["path"]
@@ -257,7 +373,7 @@ def restore():
     assert prior["dependency_compilations"] == prior["dependency_replays"] == 0
     assert prior["ledger_manually_changed"] is False and prior["original_ledger_sha256"] == LEDGER_SHA
     assert prior["reused_import_keys"] == {m: p["key"] for m, p in DEPS.items()}
-    assert prior["reused_bare_objects"] == {m: p["object_sha256"] for m, p in BARE_DEPS.items() if m != PRIOR_TARGET}
+    assert prior["reused_bare_objects"] == {m: p["object_sha256"] for m, p in BASE_BARE_DEPS.items() if m != PRIOR_TARGET}
     assert set(prior["module_results"]) == {PRIOR_TARGET}
     result = prior["module_results"][PRIOR_TARGET]
     pin = BARE_DEPS[PRIOR_TARGET]
@@ -273,7 +389,7 @@ def restore():
     assert len(old_intake["restored_files"]) == 102
     restored = {}
     presence = {}
-    for module, expected in {**DEPS, **BARE_DEPS}.items():
+    for module, expected in {**DEPS, **BASE_BARE_DEPS}.items():
         stem = module.replace(".", "/")
         source = original[expected["source_member"]]
         assert len(source) == expected["source_bytes"] and sha(source) == expected["source_sha256"]
@@ -298,6 +414,7 @@ def restore():
             destination.write_bytes(data)
             restored[name] = actual
     assert len(restored) == 103
+    retained = restore_retained_scalar(restored, presence)
     ledger = original["actual-kernel-replay-ok.json"]
     assert ledger == original["original-kernel-replay-ok.json"]
     assert len(ledger) == IMPORTS["ledger"]["bytes"] == 636 and sha(ledger) == LEDGER_SHA
@@ -311,7 +428,8 @@ def restore():
         (OUT / ("accepted-residual-" + name)).write_bytes(original[name])
     (OUT / "accepted-residual-SHA256SUMS.json").write_bytes(manifest_raw)
     save("import-intake.json", {"status": "passed", "intake_completed": True, "carrier": CARRIER,
-        "validated_members": 361, "restored_files": restored, "active_source_presence": presence,
+        "validated_members": 361, "validated_retained_members": 311, "retained_scalar": retained,
+        "restored_files": restored, "active_source_presence": presence,
         "reused_lake_modules": list(DEPS), "reused_bare_modules": list(BARE_DEPS),
         "original_ledger_sha256": LEDGER_SHA, "ledger_manually_changed": False,
         "old_modules_built": [], "old_modules_replayed": [], "new_mathematical_credit": 0})
@@ -449,12 +567,16 @@ def verify():
         "fresh_official_replay_count": sum(r.get("same_object_official_replay") == "passed" for r in results.values()),
         "imported_type_axiom_audit_count": sum(len(r.get("axioms", {})) for r in results.values()),
         "ledger_manually_changed": False, "original_ledger_sha256": LEDGER_SHA,
-        "dependency_compilations": 0, "dependency_replays": 0, "p196": "UNRESOLVED"}
+        "dependency_compilations": 0, "dependency_replays": 0,
+        "retained_scalar_evidence_commit": RETAINED["carrier"]["commit"],
+        "retained_scalar_original_result": "accepted-scalar-native-module-results.json",
+        "retained_scalar_fresh_builds": 0, "retained_scalar_fresh_replays": 0,
+        "retained_scalar_fresh_audits": 0, "p196": "UNRESOLVED"}
     save("offline-verification.json", native)
     if failures:
         raise RuntimeError("Offline native failures preserved: " + ", ".join(failures))
-    assert native["strict_build_count"] == 2 and native["fresh_official_replay_count"] == 2
-    assert native["imported_type_axiom_audit_count"] == 2
+    assert native["strict_build_count"] == 1 and native["fresh_official_replay_count"] == 1
+    assert native["imported_type_axiom_audit_count"] == 1
     observed = {name: axioms for row in results.values() for name, axioms in row["axioms"].items()}
     assert set(observed) == set(c["endpoints"])
     save("acceptance.json", {**native, "endpoints": c["endpoints"], "axioms": observed,

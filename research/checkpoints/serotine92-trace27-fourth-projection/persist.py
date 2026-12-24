@@ -35,7 +35,10 @@ def main():
                  "SHA256SUMS.json", "official-checker-identity.json", "original-kernel-replay-ok.json",
                  "accepted-residual-acceptance.json", "accepted-residual-verification.json",
                  "accepted-residual-offline-verification.json", "accepted-residual-native-module-results.json",
-                 "accepted-residual-import-intake.json", "accepted-residual-official-checker-identity.json"]:
+                 "accepted-residual-import-intake.json", "accepted-residual-official-checker-identity.json",
+                 "accepted-scalar-native-module-results.json", "accepted-scalar-offline-verification.json",
+                 "accepted-scalar-official-checker-identity.json", "accepted-scalar-import-intake.json",
+                 "accepted-scalar-poststate-verify.json"]:
         path = OUT / name
         if path.exists():
             shutil.copy2(path, DEST / name)
