@@ -1,0 +1,117 @@
+name: research-d13-filtered-cycle-ci
+on:
+  push:
+    branches: [research/d13-filtered-cycle-ci]
+    paths:
+      - 'research/ci/d13_filtered_cycle/**'
+      - 'research/checkpoints/d13-filtered-cycle/**'
+      - '.github/workflows/research-d13-filtered-cycle-ci.yml'
+permissions:
+  contents: write
+concurrency:
+  group: research-d13-filtered-cycle-ci
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/d13-filtered-cycle-ci
+      PINS_SHA256: 6c5c491aceae60252b43409b88a2927e45a9ab6cab5d1ecddff8b0b8f548cacf
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the exact successor controller and new-source pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          mkdir -p "$RUNNER_TEMP/d13-filtered-cycle"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os
+          root = Path("research/ci/d13_filtered_cycle")
+          digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+          pins = root / "source_pins.json"
+          assert digest(pins) == os.environ["PINS_SHA256"]
+          c = json.loads(pins.read_text())
+          assert c["branch"] == os.environ["GITHUB_REF_NAME"]
+          assert digest(root / "gate.py") == c["controller_sha256"]
+          assert digest(Path(c["delta"]["path"])) == c["delta"]["sha256"]
+          assert digest(Path(c["base"]["pins_path"])) == c["base"]["pins_sha256"]
+          for target in c["targets"].values():
+              assert digest(Path(target["public_source_path"])) == target["source_sha256"]
+          (Path(os.environ["RUNNER_TEMP"]) / "d13-filtered-cycle/source_pins.json").write_bytes(pins.read_bytes())
+          PY
+      - name: Install the exact Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore the official checker cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d13-filtered-cycle-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            d13-left-main-
+            d13-local-replay-
+            d13-phase45-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Compile each new module then replay its same object and audit it before continuing
+        timeout-minutes: 80
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/d13_filtered_cycle/gate.py "$RUNNER_TEMP/d13-filtered-cycle" "$PINS_SHA256" 2>&1 | tee "$RUNNER_TEMP/d13-filtered-cycle/driver.log"
+      - name: Preserve actual completed and failed target receipts on the isolated branch
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code HEAD -- lean tools .github research/ci/d13_filtered_cycle research/ci/d13_spatial4_left_main research/checkpoints/d13-filtered-cycle
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil
+          source = Path(os.environ["RUNNER_TEMP"]) / "d13-filtered-cycle"
+          target = Path("reports/research/FilteredUniformSixCycle") / (os.environ["GITHUB_RUN_ID"] + "_" + os.environ["GITHUB_RUN_ATTEMPT"])
+          assert not target.exists(), "Never overwrite an earlier run"
+          target.mkdir(parents=True)
+          master = source / "strict-object-verification.json"
+          r = json.loads(master.read_text()) if master.exists() else {"status": "gate_not_started", "targets": {}, "completed_targets": []}
+          completed = r.get("completed_targets", [])
+          assert all(r["targets"][name]["status"] == "passed" and r["targets"][name]["strict_object_and_replayed_object_identical"] for name in completed)
+          if r["status"] == "passed":
+              assert len(completed) == 1 and r["strict_objects_and_replayed_objects_identical"]
+          names = ["strict-object-verification.json", "preflight.json", "transport.json", "source_pins.json"]
+          names += ["target-" + str(index) + ".json" for index in range(1)]
+          for name in names:
+              if (source / name).is_file(): shutil.copyfile(source / name, target / name)
+          hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in target.iterdir() if p.is_file()}
+          (target / "receipt_manifest.json").write_text(json.dumps({
+              "status": r["status"], "source_commit": os.environ["GITHUB_SHA"],
+              "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "completed_targets": completed, "sha256": hashes,
+              "scope": "Actual single-new-target outcome. Completed earlier receipts survive any later failure. No P196 verdict."}, indent=2) + "\n")
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/research/FilteredUniformSixCycle
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record actual filtered coefficient-cycle gate outcome'
+            git push origin HEAD:refs/heads/research/d13-filtered-cycle-ci
+          fi
+      - name: Preserve exact sources objects logs and every intermediate outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-filtered-cycle-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d13-filtered-cycle/
+          if-no-files-found: warn
+          retention-days: 30
