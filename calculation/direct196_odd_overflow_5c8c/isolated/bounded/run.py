@@ -58,11 +58,27 @@ def main():
     accepted = json.loads((out / "accepted_inputs.json").read_bytes())
     require(set(accepted) == set(policy["required_original_modules"]) and len(accepted) == 287,
             "exact accepted input map")
+    prepare_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/bounded/prepare.py"
+    require(digest(prepare_path) == policy["program_sha256"][prepare_path.relative_to(root).as_posix()],
+            "pinned shared provenance checks")
+    provenance_spec = importlib.util.spec_from_file_location("pinned_original_provenance", prepare_path)
+    provenance = importlib.util.module_from_spec(provenance_spec)
+    provenance_spec.loader.exec_module(provenance)
+    prior_report = provenance.read_prior_report(out / "original", policy)
+    require(len(policy["prior_acceptance"]["module_bindings"]) == 69
+            and set(policy["prior_acceptance"]["module_bindings"]) == {n for n in accepted if n not in ledger},
+            "same exact 69 earlier-report-only inputs")
+    require(intake["accepted_provenance_counts"] == {"original_history_native_ledger": 218,
+                "original_Gate12_official_report": 69}, "same original provenance counts")
     for name, b in accepted.items():
         row = rows[name]
+        origin = provenance.acceptance_source(name, row, ledger, prior_report, policy)
         require(b["source_sha256"] == row["source_sha256"] and
                 b["object_sha256"] == row["olean_sha256"] and
-                b["original_stored_kernel_key"] == row["computed_kernel_key"] == ledger.get(name),
+                b["original_stored_kernel_key"] == row["computed_kernel_key"]
+                and b["acceptance_source"] == origin
+                and b["original_proof_report_sha256"] == (policy["prior_acceptance"]["report_sha256"]
+                    if origin == "original_Gate12_official_report" else policy["original"]["report_sha256"]),
                 "original accepted binding: " + name)
         require(b["source"] == "sources/" + name.replace(".","/") + ".lean" and
                 b["object"] == "lib/" + name.replace(".","/") + ".olean",
@@ -91,7 +107,10 @@ def main():
     fixed_files.update({root / rel: wanted for rel,wanted in policy["original"]["protected_sha256"].items()})
     for name in ("accepted_inputs.json","intake.json","policy.json","original_pins.json",
                  "original/manifest.json","original/verification.json",
-                 "original/native_replay_ledger_binding.json","original/kernel-replay-ok.json"):
+                 "original/native_replay_ledger_binding.json","original/kernel-replay-ok.json",
+                 "prior_acceptance_receipt.json","original/Gate12/verification.zip",
+                 "original/Gate12/verification.json","original/Gate12/artifact.json",
+                 "original/Gate12/run.json","original/Gate12/job.json"):
         p = out / name
         fixed_files[p] = digest(p)
     env = dict(os.environ)
@@ -108,6 +127,7 @@ def main():
         "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
         "run_attempt":1,"policy_sha256":os.environ["PINS_SHA256"],
         "accepted_inputs":287,"target_order":order,"completed_targets":[],
+        "accepted_provenance_counts":intake["accepted_provenance_counts"],
         "targets":{},"canonical_full_gate_pass":False,"native_ledger_entries_created":False,
         "old_compilation":False,"old_replay":False,"p196_status":"UNDECIDED",
         "utility_sha256":policy["utility_sha256"]}

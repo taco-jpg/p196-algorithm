@@ -6,7 +6,7 @@ The original History4 branch returned404 before activation. It has not been recr
 
 ## Input contract
 
-The fixed original History archive is authenticated by artifact identity, completed run/job, size, complete ZIP SHA256 and original report SHA256. Only then are original manifest, ledger and binding hashes observed. Unchanged `restore_accepted_objects.py` (`b273c59a...`) validates all867 original source/object/trace members. The unchanged protected parser computes the four-root import closure and requires exactly287 original modules plus four new modules. The only omitted original modules are FirstHitSharpAllTimes and AZeroNineNineEntrance. Every copied original input must already have a matching stored manifest/native-ledger key; missing provenance stops preparation.
+The fixed original History archive is authenticated by artifact identity, completed run/job, size, complete ZIP SHA256 and original report SHA256. Only then are original manifest, ledger and binding hashes observed. Unchanged `restore_accepted_objects.py` (`b273c59a...`) validates all867 original source/object/trace members. The unchanged protected parser computes the four-root import closure and requires exactly287 original modules plus four new modules. The only omitted original modules are FirstHitSharpAllTimes and AZeroNineNineEntrance. The authenticated original History ledger contains218 of the287 required acceptance keys. Exactly69 absent entries are accounted for by the authentic original Gate12 report (81 fresh official replays,142 audits). The policy pins each prior source/object/trace/key binding; the original Gate12 artifact/run/job/report is independently authenticated. Every copied input's protected replay key is checked directly over the unchanged original toolchain/object/trace byte sequence. Present ledger mismatches cannot fall back, undeclared absent keys fail, and the original native ledger is never imported, merged or modified.
 
 ## Proof contract
 
@@ -16,4 +16,6 @@ The proof process uses the original Lean4.19.0 compiler/checker hashes, one thre
 
 ## Current status
 
-Source complete, pending independent review and hosted execution. No Python, Lean, checker, workflow or ref operation has been run for this isolated candidate. All original inputs, new objects, logs, exact metadata and partial receipts are retained by the artifact step, including on failure. The original canonical candidate and failed-ref evidence remain immutable.
+Source complete, pending independent review and hosted execution of this provenance repair. The earlier isolated/metadata attempts stopped before Lean because69 genuine earlier proof records were absent from the later ledger. Their original failure evidence is preserved. All69 original source/key records have now been matched to Gate12; no old replay is needed. Twelve small rejection fixtures are written but have not been executed for this successor. All original inputs, new objects, logs, exact metadata and partial receipts are retained by the artifact step, including on failure. The original canonical candidate and failed-ref evidence remain immutable.
+
+The original Gate12 verification ZIP was inspected byte-for-byte: it contains only its799821-byte report. It contains no Finite110 object or trace. That separate cache gap is not part of this four-module gate.
