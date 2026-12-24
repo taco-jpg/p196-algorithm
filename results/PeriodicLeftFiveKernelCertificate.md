@@ -1,5 +1,19 @@
 # Complete physical period684 spatial-three LEFT5 certificate
 
+## Current accepted scope
+
+[The repaired canonical assembly](../lean/P196/PeriodicCapReturn/LeftFive.lean) 和 [its registry](../lean/registry.d/PeriodicLeftFiveExclusion.json) now supply `PeriodicCapReturn.LeftFive.no_left_caps684_width5`: for every natural cut `s < 3`, an original spatial-three `LeftCaps 684` cannot have `(P 0).length = 5`. Only the root width is prescribed. All independent cap rows, actual carries 和 the genuine683→0 closing edge remain; no114/228/456 equality of cap rows is assumed.
+
+The nine unchanged7471 numeric leaves prove all three cuts 和 heads8/17/18. Their3,249 kernel slices each cover19 middle-coefficient roots, totaling61,731; this refines the same171-block/361-root domain rather than repeating a different census. Existing `RootDomain` supplies the seam tail 和 head domain, while accepted eager-evaluation equality links the certificates to the original complete nine-edge walk. `root_pin684` is an explicit reuse wrapper. The package owns ten modules 和 eleven endpoint registrations: nine certificate leaves, that wrapper 和 the final exclusion.
+
+[The exact original canonical receipt](../reports/research/PeriodicLeftFiveExclusion/verification.json), run51603763782/job159498681505, final source `e879d8e8ca113534f8f0ad56649d1719d42c3b74`, covers43 selected modules/eight groups/52 entries against0917, with35 accepted cached replay keys 和 eight fresh replays. The ten-module LEFT5 packet is part of that combined execution. The frozen registry/manifest sentences saying only the pilot passed or the assembly remained uncompiled are preparation history; their bytes remain unchanged. [Current whole-source binding](../docs/VERIFICATION.md#current-active-verification) is recorded separately.
+
+This exact width-five exclusion supplies no accepted cap at another width, compatible RIGHT/LEFT pair, decimal Lychrel witness or conclusion about196. [The earlier draft](PeriodicLeftFiveExclusion.md) 和 [the original assembly](../research/checkpoints/f86-left-five-exclusion-20261224/prior/LeftFive.original_7471.lean.txt) preserve unsuccessful/preparation history.
+
+## Historical original publication text
+
+# Complete physical period684 spatial-three LEFT5 certificate
+
 Canonical continuation of [the retained draft](PeriodicLeftFiveExclusion.md).
 This candidate excludes a width-five root from the original LeftCaps684 predicate at all three spatial cuts.
 All nine numeric sources are unchanged exact eager leaves from7471a894.

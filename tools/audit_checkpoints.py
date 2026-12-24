@@ -144,6 +144,18 @@ HISTORICAL_CHECKPOINT_DOCUMENTS = {
                 "bytes": 1018
             }
         }
+    },
+    "research/checkpoints/f86-spatial-three-right24-interface-20261224/source_manifest.json": {
+        "manifest_sha256": "6e36157a6d13703a77e09ab165efb39a18e8e5c11e89d2aba751c74d8db5dd45",
+        "manifest_git_blob_sha1": "7e9416734139ba5462bbf65eb2e29bca9cd6baed",
+        "source_commit": "e879d8e8ca113534f8f0ad56649d1719d42c3b74",
+        "documents": {
+            "README.md": {
+                "sha256": "943b45c7f90d4d0a89c21038c65fa86d66d7de96a9adc93c1bdf95dab0b66ec4",
+                "git_blob_sha1": "3402e68237990027c49518c09acbf89ec3e2563f",
+                "bytes": 713
+            }
+        }
     }
 }
 

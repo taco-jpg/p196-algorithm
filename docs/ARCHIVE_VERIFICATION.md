@@ -13,7 +13,7 @@ content hash.
 
 ## Collected package receipts and serial continuation
 
-The [current owner ledger](audit/archive_current_owners.json) is a point-in-time observation at `2026-12-24 15:12:18 UTC`: all 14 uncovered packages had owners, with four running 和 ten queued-only. It is not an execution permit. Refresh exact package/run/job ownership immediately before any launch; a live or queued owner, or an already accepted receipt, prevents a duplicate compiler run. This dated ownership observation does not add to the accepted totals below.
+The [current owner ledger](audit/archive_current_owners.json) is a point-in-time observation at `2026-12-24 15:35:00 UTC`: all 14 uncovered packages had owners, with four running 和 ten queued-only. It is not an execution permit. Refresh exact package/run/job ownership immediately before any launch; a live or queued owner, or an already accepted receipt, prevents a duplicate compiler run. This dated ownership observation does not add to the accepted totals below.
 
 The [accepted partial aggregate](audit/collected/archive_continuation_51571092675/accepted-17-aggregate.json), [independent validation](audit/collected/archive_continuation_51571092675/accepted-17-validation.json) 和 [current continuation record](audit/archive_parallel_continuation.json) account for **17 passing packages, covering 5,053 of the 34,867 archived modules 和 34 of 62 final endpoints** under the original pinned `f0226331` verification contract. The accepted packages are `K7C000`, `K7C001`, `K7C002`, `K7C003`, `K7C004`, `K7C005`, `K7C006`, `K7C007`, `K7C008`, `K7C009`, `K7C010`, `K7C011`, `K7C012`, `K7C013`, `K7C014`, `K7C016` 和 `K7C018`. The unchanged canonical aggregator checked the exact collected receipts without rerunning Lean. Complete archive acceptance still requires the remaining 14 packages; original failures remain preserved separately from later successful receipts.
 
@@ -107,7 +107,7 @@ The single [archive workflow](../.github/workflows/verify-archives.yml) runs
 independently of the active-project gate. Its [GitHub Actions page](https://github.com/taco-jpg/p196-algorithm/actions/workflows/verify-archives.yml)
 shows each attempt. Changes to the archive, verifier and support files, workflow,
 pinned configuration or active Lean sources trigger it; **Run workflow** also
-starts an attempt. The ordinary active universe has complete exact-source coverage for 6,894 modules through the successful full 755 base 和 exact original changed-source gates. This does not verify the separate archive. See [current active verification](VERIFICATION.md#current-active-verification).
+starts an attempt. The ordinary active universe has complete exact-source coverage for 6,905 modules through the successful full 755 base 和 exact original changed-source gates. This does not verify the separate archive. See [current active verification](VERIFICATION.md#current-active-verification).
 
 The archive workflow first produces an immutable plan for all **31 packages**.
 Its independent pilot is `K8C010`: 2,589 archived modules, including the
