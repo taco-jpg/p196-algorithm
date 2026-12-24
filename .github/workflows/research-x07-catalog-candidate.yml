@@ -1,4 +1,4 @@
-name: X07 catalog active-source candidate
+name: X07 current checkpoint catalog
 on:
   push:
     branches: [research/x07-catalog-5c8c105226cc]
@@ -20,8 +20,8 @@ jobs:
       - name: Checkout isolated owned candidate
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
-          fetch-depth: 4
+          ref: cbdb897773b6dd516b43500ab591b3942b3f977b
+          fetch-depth: 2
           persist-credentials: false
       - name: Existing maintenance tests and canonical catalog CLI
         shell: bash
@@ -36,10 +36,10 @@ jobs:
           import subprocess
           import time
           
-          expected = os.environ["GITHUB_SHA"]
-          base_source = "5472258e078dd9c111cc05aa65d2f4a00ecb354f"
+          expected = "cbdb897773b6dd516b43500ab591b3942b3f977b"
+          base_source = "eb65e8cc8802b2bbb9df17edad55d55442a9a030"
           root = Path.cwd()
-          out = Path(os.environ["RUNNER_TEMP"]) / "x07-catalog-candidate"
+          out = Path(os.environ["RUNNER_TEMP"]) / "x07-catalog-eb65e8cc"
           out.mkdir(parents=True, exist_ok=True)
           
           def git(*args):
@@ -118,11 +118,21 @@ jobs:
               path = root / name
               record = {"path": name, "exists": path.exists(), "sha256": digest(path)}
               if path.is_file():
-                  target = out / "changed-files" / name
+                  target = out / ("generated-files" if name in outputs else "unexpected-files") / name
                   target.parent.mkdir(parents=True, exist_ok=True)
                   shutil.copyfile(path, target)
                   record["bytes"] = path.stat().st_size
               receipt["changed_files"].append(record)
+          receipt["generated_files"] = []
+          for name in outputs:
+              path = root / name
+              if path.is_file():
+                  target = out / "generated-files" / name
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  if not target.exists():
+                      shutil.copyfile(path, target)
+                  receipt["generated_files"].append({"path": name, "bytes": path.stat().st_size,
+                                                     "sha256": digest(path), "artifact_path": "generated-files/" + name})
           receipt["after"] = {p: digest(root / p) for p in outputs + obsolete}
           if receipt["invocations"][1]["returncode"] == 0:
               receipt["generated_summary"] = json.loads((root / "docs/catalog/summary.json").read_text())
@@ -138,8 +148,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: x07-catalog-candidate-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/x07-catalog-candidate
+          name: x07-catalog-eb65e8cc-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/x07-catalog-eb65e8cc
           if-no-files-found: error
           retention-days: 30
       - name: Require maintenance tests and both catalog modes
@@ -149,7 +159,7 @@ jobs:
           python3 - <<'PY'
           import json, os
           from pathlib import Path
-          path = Path(os.environ["RUNNER_TEMP"]) / "x07-catalog-candidate/receipt.json"
+          path = Path(os.environ["RUNNER_TEMP"]) / "x07-catalog-eb65e8cc/receipt.json"
           receipt = json.loads(path.read_text())
           assert receipt["status"] == "PASS", receipt
           PY
