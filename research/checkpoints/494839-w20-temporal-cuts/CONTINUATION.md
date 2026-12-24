@@ -1,3 +1,17 @@
+# Current continuation: repaired LightLimit compiles; full canonical recovery pending
+
+The one-line repair b17e57bb adds List.not_mem_nil 和 or_false to the original hQ simplifier. Its statement 和 witnesses are unchanged. Immutable source6b21b4f5 passed isolated Lean compilation in51599074622/job159483043408: compiler0, logging0, axioms propext/Quot.sound. Official replay remains pending. light-repair/ contains every original failed/repaired diagnostic member, both full job logs, source 和 diagnosis.
+
+The exact f9 failed artifact is saved under f9-build-failure/original-artifact/, including the full803158-byte canonical report,72005-byte resource receipt 和 every original binding/intake file. The failed cache could not be restored; cause unknown. Runtime owns the next37 retry, using immutable21 foundations only. New partial-bundle source02cdd1b3 passed independent source review 和18 negative/auth/tamper fixtures. It saves actual partial objects, unchanged actual ledger 和 costs without granting acceptance. Retained object costs follow the actual objects; freshly rebuilt objects use their new measured compile+replay totals.
+
+The pending41 source stage is68e64c4880c18d1d8e5e026fcfac40f925bd76c2. Source identity97ef27de 和 ready=false INPUTSe461c6ce are preserved in ../494839-w20-predecessor-gate/. Exact comparison against its pinned main8653 matches all56 owned source/registry blobs. Actual accepted37 receipt/artifact fields remain unset; no41 compiler ran.
+
+The five carry continuation modules remain source-reviewed 和 uncompiled. Audit31698d00 in reviews/ validates all14 declared files,5modules,2groups 和10endpoints. Their proposed ten-pair cap domain still needs the Ports dependency 和 all own gates. P196 remains unresolved.
+
+Ports recovery is reserved at481/comment8035391929. Owner4363's branch was still232f at14:00UTC; its last gate failed at13:17:56. We prepare the existing two sources with finite repaird48ff 和 unchanged actual25ac. Consume an owner successor if supplied; no second compiler starts. The owner retains the constructor 和 Fourth53. Current downstream HEAD before retry activation is a7537aa7; runtime owns its lease.
+
+--- Preserved prior continuation ---
+
 # Current continuation: whole-word exclusions1 和16, source-reviewed
 
 Five complete new Lean sources are saved in ../494839-predecessor52/carry-boundary/ 和 carry-domain/. All five passed independent source/API review; compiler/replay/audit acceptance remains pending. The4/7 CarryBoundary group proves the two complementary9-tail obstructions and conditional actual-cap consequences. The1/3 CarryDomain group uses the pending actual Ports history to exclude1 和16 and derive exactly10 second/third pairs. It needs no Fourth53 import. Both source endpoint carries always equal the SAME actual scalarCarry t; no scalar-period or all-zero assumption is used. Full sources, registries, argument, saved-record inspection and reviews are present.
