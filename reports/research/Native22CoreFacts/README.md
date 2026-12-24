@@ -1,6 +1,6 @@
 # Exact selected facts for the saved22 core
 
-Status: source ready, Lean verification pending.
+Status: canonical compilation, complete source-bound kernel checks, and all307 owned endpoint axiom audits passed. The receipt records the exact fresh or accepted-unchanged replay partition. P196 remains unresolved.
 
 Under the original full-word Closed/Safe/actual196-seed premises, establish the exact saved22-core finite facts: 17 accepted words,1716 rejected words,12 physical implication edges,20 prescribed anchor labels and30 common-suffix exclusions. The prescribed/forbidden labels additionally require NativeAnchorLabelsN. Reuse935 already proved words; only4013 new saved graph edges and623 forbidden leaves are checked. No solver conclusion, selected-CNF unsatisfiability, new state bound or P196 resolution is asserted by this contribution. Shared SelectedData is separately owned.
 
