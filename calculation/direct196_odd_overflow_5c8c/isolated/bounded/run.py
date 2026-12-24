@@ -153,7 +153,22 @@ def main():
         require(digest(compiler) == runtime["compiler_sha256"] and
                 digest(checker) == runtime["checker_sha256"], "runtime changed")
     def execute(name, argv, action_out, action_env, cwd, wall=1200):
-        return utility.run(name, argv, action_out, action_env, cwd, wall=min(wall,1200))
+        action = utility.run(name, argv, action_out, action_env, cwd, wall=min(wall,1200))
+        if action["status"] != "passed" or action["exit_code"] != 0:
+            log = Path(action["log"])
+            require(log.is_file() and not log.is_symlink() and
+                    log.resolve().is_relative_to(action_out.resolve()), "confined failed log")
+            with log.open("rb") as stream:
+                prefix = stream.read(128 * 1024 + 1)
+            shown = prefix[:128 * 1024]
+            print("BEGIN_EXISTING_FAILED_ACTION_LOG " + json.dumps({
+                "action": name, "log_sha256": action["log_sha256"],
+                "display_limit_bytes": 128 * 1024, "shown_bytes": len(shown),
+                "truncated": len(prefix) > len(shown)}), flush=True)
+            print(shown.decode("utf-8", errors="replace"),
+                  end="" if shown.endswith(b"\n") else "\n", flush=True)
+            print("END_EXISTING_FAILED_ACTION_LOG " + name, flush=True)
+        return action
     try:
         for index,name in enumerate(order):
             b = targets[name]
