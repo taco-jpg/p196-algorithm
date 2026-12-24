@@ -1,0 +1,179 @@
+import P196.Direct196Nongrowth.ZeroOneZeroPairs.Basic
+import P196.Drafts.Agent3TwoHistory.WordBridge
+
+/-! Uniform physical padding of an original finite nonnine pair.
+This module stops at the accepted mirrored-word normalization interface.
+Canonical010 first-hit sharpness is a further obligation, not asserted here. -/
+namespace Direct196Nongrowth.ZeroOneZeroPairs
+open P196.Agent9.InverseFibers
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+
+private theorem reset_le_nine (y : Symbol) : reduced y.val ≤ 9 := by
+  have hy := y.isLt
+  unfold reduced
+  split <;> omega
+
+private theorem reset_le_eight_from_one {y : Symbol} {q : State} {x : Nat}
+    (h : Local y 1 q x) (hy : y.val ≠ 9) : reduced y.val ≤ 8 := by
+  have hb : high q ≤ 1 := by unfold high; omega
+  have hx := h.1
+  have hc := h.2.2.1
+  have he := h.2.2.2
+  have hv := y.isLt
+  change (x + high q) / 10 = 1 at hc
+  change x % 10 + (x + high q) % 10 = y.val at he
+  unfold reduced
+  split <;> omega
+
+private theorem reset_le_eight_into_two {y : Symbol} {p : State} {x : Nat}
+    (h : Local y p 2 x) (hy : y.val ≠ 9) : reduced y.val ≤ 8 := by
+  have hb : low p ≤ 1 := by unfold low; have := p.isLt; omega
+  have hx := h.1
+  have hc := h.2.1
+  have he := h.2.2.2
+  have hv := y.isLt
+  change (x + low p) / 10 = 1 at hc
+  change (x + low p) % 10 + x % 10 = y.val at he
+  unfold reduced
+  split <;> omega
+
+def prefixInputs (p : State) : List Nat :=
+  match p.val with
+  | 0 => []
+  | 1 => [0]
+  | 2 => [0,10]
+  | _ => [0,10,9]
+
+def prefixOutputs (p : State) : List Symbol :=
+  match p.val with
+  | 0 => []
+  | 1 => [1]
+  | 2 => [1,0]
+  | _ => [1,1,0]
+
+def suffixInputs (p : State) : List Nat :=
+  match p.val with
+  | 0 => [0]
+  | 1 => [10,0,0]
+  | 2 => [0,0]
+  | _ => [9,10,0,0]
+
+def suffixOutputs (p : State) : List Symbol :=
+  match p.val with
+  | 0 => [0]
+  | 1 => [0,1,0]
+  | 2 => [1,0]
+  | _ => [0,1,1,0]
+
+private theorem suffix_path (p : State) : Path (suffixOutputs p) p (suffixInputs p) := by
+  rcases p with ⟨p, hp⟩
+  have hs : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3 := by omega
+  rcases hs with rfl | rfl | rfl | rfl
+  · exact ⟨0, by change Local 0 0 0 0; decide, rfl⟩
+  · exact ⟨2, by change Local 0 1 2 10; decide, 0, by decide, 0, by decide, rfl⟩
+  · exact ⟨0, by change Local 1 2 0 0; decide, 0, by decide, rfl⟩
+  · exact ⟨3, by change Local 0 3 3 9; decide, 2, by decide,
+      0, by decide, 0, by decide, rfl⟩
+
+private theorem prepend_prefix (p : State) (ss : List Symbol) (xs : List Nat)
+    (h : Path ss p xs) :
+    Path (prefixOutputs p ++ ss) 0 (prefixInputs p ++ xs) := by
+  rcases p with ⟨p, hp⟩
+  have hs : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3 := by omega
+  rcases hs with rfl | rfl | rfl | rfl
+  · exact h
+  · exact ⟨1, by decide, h⟩
+  · exact ⟨1, by decide, 2, by decide, h⟩
+  · exact ⟨1, by decide, 3, by decide, 3, by decide, h⟩
+
+def paddedInputs (p r : State) (x w : Nat) : List Nat :=
+  [9,0,0,10,0,0] ++ prefixInputs p ++ [x,w] ++ suffixInputs r
+
+def paddedOutputs (p r : State) (y z : Symbol) : List Symbol :=
+  [18,0,1,0,1,0] ++ prefixOutputs p ++ [y,z] ++ suffixOutputs r
+
+/-- A finite original pair extends to an original complete folded path.
+The same original pair states occur inside the padded witness. -/
+theorem padded_path {p q r : State} {x w : Nat} {y z : Symbol}
+    (hx : Local y p q x) (hw : Local z q r w) :
+    Path (paddedOutputs p r y z) 0 (paddedInputs p r x w) := by
+  have hpair : Path (y :: z :: suffixOutputs r) p (x :: w :: suffixInputs r) :=
+    ⟨q, hx, r, hw, suffix_path r⟩
+  have hpre := prepend_prefix p _ _ hpair
+  unfold paddedOutputs paddedInputs
+  simp only [List.append_assoc]
+  change Path (18 :: 0 :: 1 :: 0 :: 1 :: 0 ::
+      (prefixOutputs p ++ y :: z :: suffixOutputs r)) 0
+    (9 :: 0 :: 0 :: 10 :: 0 :: 0 ::
+      (prefixInputs p ++ x :: w :: suffixInputs r))
+  exact ⟨0, by decide, 0, by decide, 1, by decide,
+    2, by decide, 0, by decide, 0, by decide, hpre⟩
+
+/-- Reuses the accepted exact ordinary mirrored-word normalization bridge. -/
+theorem padded_realizes {p q r : State} {x w : Nat} {y z : Symbol}
+    (hx : Local y p q x) (hw : Local z q r w) :
+    Realizes (paddedOutputs p r y z) 0 (paddedInputs p r x w) :=
+  path_realizes _ _ _ (padded_path hx hw)
+
+def ResetChain : List Symbol → Prop
+  | [] => True
+  | a :: ss => a.val ≠ 9 ∧
+      match ss with
+      | [] => True
+      | b :: _ => reduced a.val + reduced b.val ≤ 9 ∧ ResetChain ss
+
+/-- The padding preserves every adjacent reset guard and never emits nine. -/
+theorem padded_reset_chain {p q r : State} {x w : Nat} {y z : Symbol}
+    (hx : Local y p q x) (hw : Local z q r w)
+    (hy : y.val ≠ 9) (hz : z.val ≠ 9)
+    (hsum : reduced y.val + reduced z.val ≤ 9) :
+    ResetChain (paddedOutputs p r y z) := by
+  have hyb := reset_le_nine y
+  have hzb := reset_le_nine z
+  have hleft : p = 1 → reduced y.val ≤ 8 := by
+    intro hp
+    subst p
+    exact reset_le_eight_from_one hx hy
+  have hright : r = 2 → reduced z.val ≤ 8 := by
+    intro hr
+    subst r
+    exact reset_le_eight_into_two hw hz
+  have hzero : reduced 0 = 0 := rfl
+  have hone : reduced 1 = 1 := rfl
+  have heighteen : reduced 18 = 9 := rfl
+  have val_zero : (0 : Symbol).val = 0 := rfl
+  have val_one : (1 : Symbol).val = 1 := rfl
+  have val_eighteen : (18 : Symbol).val = 18 := rfl
+  rcases p with ⟨p, hp⟩
+  rcases r with ⟨r, hr⟩
+  have hp' : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3 := by omega
+  have hr' : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by omega
+  rcases hp' with rfl | rfl | rfl | rfl <;>
+    rcases hr' with rfl | rfl | rfl | rfl <;>
+    simp_all [paddedOutputs, prefixOutputs, suffixOutputs, ResetChain] <;> omega
+
+theorem padded_half_length_le (p r : State) (x w : Nat) :
+    (paddedInputs p r x w).length ≤ 15 := by
+  rcases p with ⟨p, hp⟩
+  rcases r with ⟨r, hr⟩
+  have hp' : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3 := by omega
+  have hr' : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by omega
+  rcases hp' with rfl | rfl | rfl | rfl <;>
+    rcases hr' with rfl | rfl | rfl | rfl <;>
+    simp [paddedInputs, prefixInputs, suffixInputs]
+
+theorem padded_input_has_ten (p r : State) (x w : Nat) :
+    10 ∈ paddedInputs p r x w := by
+  simp [paddedInputs]
+
+#print axioms padded_path
+#print axioms padded_realizes
+#print axioms padded_reset_chain
+#print axioms padded_half_length_le
+#print axioms padded_input_has_ten
+
+end Direct196Nongrowth.ZeroOneZeroPairs

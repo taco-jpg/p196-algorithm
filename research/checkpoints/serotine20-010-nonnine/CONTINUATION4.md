@@ -1,0 +1,9 @@
+# Continuation4: verified nonnine pair core
+
+P196 remains UNDECIDED. CompleteCore source b2fcb180 passed strict Lean4.19 compilation, official same-object replay, 和21 imported endpoint audits. The exact1542240-byte object fe0ccc19 is preserved as accepted-core/CompleteCore.olean.gz; decompress it and verify the full object SHA256 in continuation4.json before reuse. No standalone Lake trace was produced or invented.
+
+The accepted finite equivalence retains one shared original carry state: Allowed x w iff there exist p,q,r,y,z with Local y p q x, Local z q r w, both emitted values different from9, 和 their reduced values summing to at most9. Counts233/128 are kernel checked. The same module proves the exact arithmetic form, all-position conditional profile constraints including no8,8, 和 uniform complete folded-path/mirrored-normalization padding with half-width at most15. The corresponding original standalone files were not independently gated.
+
+Actual60f, FunctionalFirstHit12e5, 和 CanonicalPadding143a remain UNCOMPILED. The latter complete source constructs arbitrary positive canonical integers with exact010 carries, first palindrome at step3, width at most30, every middle column nonnine, 和 the chosen original adjacent pair retained. It gives no196 reachability. Its native gate and independent final source review are separate from Core acceptance.
+
+The old failed958a attempt is retained without acceptance. New evidence contains the actual commands, source/object bindings, raw logs, standard-axiom lists, limits, dependency reuse receipts, grouping map, controller, 和 source-repair reviews. All36 old dependency gaps are now closed by exact historical accepted keys; no37-module reproof ran. Reuse Core's exact object for subsequent consumers. Canonical active-tree registration remains separate during organizer28's integration hold.
