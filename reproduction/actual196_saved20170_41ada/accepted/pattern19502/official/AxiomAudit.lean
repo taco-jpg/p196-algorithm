@@ -1,0 +1,4 @@
+import P196.FoldedDFAMonitor.Native22Refutation.Pattern19502Reuse
+#print axioms Agent104.DFASafety.Native22Refutation.Pattern19502Reuse.donor_formula_binding
+#print axioms Agent104.DFASafety.Native22Refutation.Pattern19502Reuse.formula_unsat
+#print axioms Agent104.DFASafety.Native22Refutation.Pattern19502Reuse.signed_instance
