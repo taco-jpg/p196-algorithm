@@ -1,6 +1,6 @@
 # rec0 return certificates and reachability from 196
 
-Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source4b1a58ca797b59fb66e2bc66ac3f5b360a9666b7. P196 remains unresolved.
+Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source cfb7f1c65b40727b12de30688901fa25e3b69b4e. P196 remains unresolved.
 
 ## Exact mathematical argument
 
