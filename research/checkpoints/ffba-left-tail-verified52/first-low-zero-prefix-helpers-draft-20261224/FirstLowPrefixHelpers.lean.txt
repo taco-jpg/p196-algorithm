@@ -1,0 +1,139 @@
+import P196.UniformCapLeftTailDynamics.RootEightClosingSixFirstLowZero
+import P196.UniformCapLeftTailDynamics.ShiftedNinePrefix
+import P196.UniformCapLeftTailDynamics.RootEightPhaseFiveFourteenNine
+
+/-! The SAME first-low prefix chain cannot have zero phase-three exit.
+Both carry arms preserve the full shifted word and its true padding. -/
+namespace UniformCapLeftTailDynamics
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76UniformCapGluing N76UniformCapAccounting N76LiteralBridge
+open N76UniformLeftTemporal N76UniformLeftTailTemporal
+open OpeningSixthInternal OpeningThirdInternal
+open ClosingSixCoupling ClosingSixFirstLow
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 5000000
+
+private theorem local_drop_bound (L : List Nat) (hL : bounded L) (hne : L≠[]) :
+    bounded L.dropLast := by
+  intro x hx
+  apply hL x
+  rw [opening_split_last L hne]
+  exact List.mem_append_left _ hx
+
+private theorem local_exit_last (L : List Nat) (l : Nat) (hne : L≠[]) :
+    exitCarry L l=(L.getLastD 0+exitCarry L.dropLast l)/10 := by
+  have he := congrArg (fun A : List Nat => exitCarry A l) (opening_split_last L hne)
+  rw [exit_append] at he
+  exact he
+
+private theorem local_aligned_ne_nil (L : List Nat) (l h : Nat) (hne : L≠[]) :
+    N152CarrySeparation.NeutralRunInverse.aligned L l h≠[] := by
+  intro he
+  have hh := congrArg List.length he
+  have hz : L.length=0 := by
+    simpa [N152CarrySeparation.NeutralRunInverse.aligned,digits_length] using hh
+  exact hne (List.eq_nil_of_length_eq_zero hz)
+
+private theorem opening_last_split (P : List Nat) (hne : P≠[]) :
+    openingPrefix P =
+    List.zipWith (·+·)
+      (digits P.dropLast 1++[(P.getLastD 0+exitCarry P.dropLast 1)%10])
+      ((3+exitCarry P.reverse 1)::
+        (digits P.dropLast.reverse ((P.getLastD 0+1)/10)).reverse)++
+    [2+(P.getLastD 0+exitCarry P.dropLast 1)/10+(P.getLastD 0+1)%10] := by
+  have hs := opening_split_last P hne
+  have hlo : digits P 1=digits P.dropLast 1++
+      [(P.getLastD 0+exitCarry P.dropLast 1)%10] := by
+    simpa only [digits_append,digits] using
+      congrArg (fun L : List Nat => digits L 1) hs
+  have hcarry := local_exit_last P 1 hne
+  have hhi : digits P.reverse 1=(P.getLastD 0+1)%10::
+      digits P.dropLast.reverse ((P.getLastD 0+1)/10) := by
+    simpa only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+      List.nil_append,List.singleton_append,digits] using
+      congrArg (fun L : List Nat => digits L.reverse 1) hs
+  have hlen : (digits P.dropLast 1++
+      [(P.getLastD 0+exitCarry P.dropLast 1)%10]).length =
+      ((3+exitCarry P.reverse 1)::
+        (digits P.dropLast.reverse ((P.getLastD 0+1)/10)).reverse).length := by
+    simp [digits_length]
+  have hj := List.zipWith_append (f := fun a b : Nat => a+b)
+    (l₁' := [2+(P.getLastD 0+exitCarry P.dropLast 1)/10])
+    (l₂' := [(P.getLastD 0+1)%10]) hlen
+  unfold openingPrefix
+  rw [hlo,hcarry,hhi]
+  simpa only [List.reverse_cons,List.cons_append,List.append_assoc,
+    List.zipWith_cons_cons,List.zipWith_nil_left] using hj
+
+private theorem opening_previous_last_le_eleven (P : List Nat)
+    (hP : bounded P) (hne : P≠[]) (hp : P.getLastD 0=1 ∨ P.getLastD 0=10) :
+    (openingPrefix P).dropLast.getLastD 0≤11 := by
+  let Y := P.dropLast
+  let l := (P.getLastD 0+exitCarry Y 1)%10
+  let q := (P.getLastD 0+1)/10
+  let p := 3+exitCarry P.reverse 1
+  let F := List.zipWith (·+·) (digits Y 1++[l])
+    (p::(digits Y.reverse q).reverse)
+  have hd : exitCarry Y 1≤1 :=
+    exit_bound Y 1 (by decide) (local_drop_bound P hP hne)
+  have hb : exitCarry P.reverse 1≤1 :=
+    exit_bound P.reverse 1 (by decide) (by simpa [bounded] using hP)
+  have hl : l≤2 := by
+    dsimp only [l]
+    rcases hp with he|he <;> rw [he] <;> omega
+  have hform := opening_last_split P hne
+  change openingPrefix P=F++
+    [2+(P.getLastD 0+exitCarry Y 1)/10+(P.getLastD 0+1)%10] at hform
+  have hdrop : (openingPrefix P).dropLast=F := by
+    rw [hform]
+    simp only [List.dropLast_append_cons,List.dropLast_single,List.append_nil]
+  rw [hdrop]
+  by_cases hy : Y=[]
+  · have he : F.getLastD 0=l+p := by simp [F,hy,digits]
+    rw [he]
+    dsimp only [p]
+    omega
+  · have he := existingFirstLowShiftedLast Y 1 q l p hy
+    change F.getLastD 0=l+(Y.getLastD 0+q)%10 at he
+    have hm : (Y.getLastD 0+q)%10<10 := Nat.mod_lt _ (by decide)
+    omega
+
+private theorem phase2_nine_split (A : List Nat)
+    (ha : exitCarry A 0≤1) :
+    phase2Prefix (A++[9]) =
+    List.zipWith (·+·) (digits A 0++[(9+exitCarry A 0)%10])
+      ((4+exitCarry A.reverse 1)::(digits A.reverse 1).reverse)++
+    [8+exitCarry A 0] := by
+  have hc : (9+exitCarry A 0)/10=exitCarry A 0 := by omega
+  have hlo : digits (A++[9]) 0=digits A 0++[(9+exitCarry A 0)%10] := by
+    simp only [digits_append,digits]
+  have hcarry : exitCarry (A++[9]) 0=exitCarry A 0 := by
+    rw [exit_append]
+    exact hc
+  have hhi : digits (A++[9]).reverse 1=0::digits A.reverse 1 := by
+    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+      List.nil_append,List.singleton_append,digits]
+  have hrev : exitCarry (A++[9]).reverse 1=exitCarry A.reverse 1 := by
+    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+      List.nil_append,List.singleton_append,exitCarry]
+  have hlen : (digits A 0++[(9+exitCarry A 0)%10]).length =
+      ((4+exitCarry A.reverse 1)::(digits A.reverse 1).reverse).length := by
+    simp [digits_length]
+  have hj := List.zipWith_append (f := fun a b : Nat => a+b)
+    (l₁' := [8+exitCarry A 0]) (l₂' := [0]) hlen
+  unfold phase2Prefix
+  rw [hlo,hcarry,hhi,hrev]
+  simpa only [List.reverse_cons,List.cons_append,List.append_assoc,
+    List.zipWith_cons_cons,List.zipWith_nil_left,Nat.add_zero] using hj
+
+private theorem aligned_small_input_high_exit_last
+    (f a z b : Nat) (hf : f≤11) (ha : a≤1) (hb : b≤1)
+    (hin : (f+a)/10=1)
+    (hz : z=(f+a)%10+f%10) (hout : (z+b)/10=1) : z=9 := by
+  have hcases : f=9 ∨ f=10 ∨ f=11 := by omega
+  rcases hcases with rfl|rfl|rfl <;> omega
+
+end UniformCapLeftTailDynamics
