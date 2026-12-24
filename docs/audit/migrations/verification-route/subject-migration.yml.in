@@ -464,6 +464,20 @@ jobs:
         working-directory: repository
         timeout-minutes: 330
         run: |
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN
+          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
+            --timeout 30 compiler-selector-check -- \
+            python3 -c '
+          import json, os
+          from pathlib import Path
+          selectors = ("LAKE_OVERRIDE_LEAN", "LEAN_SYSROOT", "LEAN")
+          present = [name for name in selectors if name in os.environ]
+          expected = Path("lean/lean-toolchain").read_text().strip()
+          observed = os.environ.get("ELAN_TOOLCHAIN")
+          print(json.dumps({"alternate_selectors_present": present, "elan_toolchain": observed, "expected_toolchain": expected}))
+          if present or observed != expected:
+              raise SystemExit("Compiler selection differs from the prepared runtime")
+          '
           ulimit -v 8388608
           ulimit -s 65536
           ulimit -t 1200

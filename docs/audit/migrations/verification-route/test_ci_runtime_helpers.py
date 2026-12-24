@@ -393,6 +393,19 @@ class RuntimeTests(unittest.TestCase):
         receipt = self.prepare()
         self.assertEqual(receipt["exports"]["ELAN_TOOLCHAIN"], runtime.TOOLCHAIN)
 
+    def test_alternate_lean_selectors_are_removed_from_every_setup_command(self):
+        for name in runtime.ALTERNATE_LEAN_SELECTORS:
+            self.fake.env[name] = "/untrusted/alternate/compiler"
+        original_runner = self.fake.run
+        def guarded_runner(argv, **kwargs):
+            self.assertTrue(all(name not in kwargs["env"] for name in runtime.ALTERNATE_LEAN_SELECTORS))
+            return original_runner(argv, **kwargs)
+        receipt = runtime.prepare(self.fake.repo, self.fake.evidence,
+                                  runner=guarded_runner, environ=self.fake.env)
+        self.assertEqual(receipt["alternate_lean_selectors"]["cleared_setup_names"],
+                         list(runtime.ALTERNATE_LEAN_SELECTORS))
+        self.assertNotIn("/untrusted/alternate/compiler", json.dumps(receipt))
+
     def test_wrapper_forwards_exact_args_to_a_synthetic_program(self):
         native = self.fake.runner_temp / "synthetic native with 'quote"
         native.write_text("#!/usr/bin/env python3\nimport json,sys\nprint(json.dumps(sys.argv[1:]))\n")

@@ -23,6 +23,7 @@ CHECKER_COMMIT = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
 CHECKER_URL = "https://github.com/leanprover/lean4checker"
 WALL_SECONDS = 1200
 WRAPPER_MARKER = "P196 job-local wall-bound wrapper v1"
+ALTERNATE_LEAN_SELECTORS = ("LAKE_OVERRIDE_LEAN", "LEAN_SYSROOT", "LEAN")
 
 
 class PreparationFailure(RuntimeError):
@@ -171,12 +172,17 @@ def bind_replay_cache(repo, evidence_dir, runtime):
 
 def prepare(repo: Path, evidence_dir: Path, github_env=None, *, runner=None, environ=None):
     environ = dict(os.environ if environ is None else environ)
+    cleared_selectors = [name for name in ALTERNATE_LEAN_SELECTORS if name in environ]
+    for name in ALTERNATE_LEAN_SELECTORS:
+        environ.pop(name, None)
     repo, evidence_dir = repo.resolve(), evidence_dir.resolve()
     evidence_dir.mkdir(parents=True, exist_ok=True)
     receipt_path = evidence_dir / "runtime-preparation.json"
     receipt = {"schema_version": 1, "status": "preparing", "started_at": now(),
                "toolchain": TOOLCHAIN, "lean_commit": LEAN_COMMIT, "checker_commit": CHECKER_COMMIT,
                "native_verification": "not-run", "main_updated": False,
+               "alternate_lean_selectors": {"cleared_setup_names": cleared_selectors,
+                                            "required_absent_at_gate": list(ALTERNATE_LEAN_SELECTORS)},
                "purpose": "Official tool preparation and Init.Prelude smoke test only; no P196 proof acceptance",
                "commands": []}
     atomic_json(receipt_path, receipt, initial=True)

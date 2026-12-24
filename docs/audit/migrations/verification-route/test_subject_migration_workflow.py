@@ -100,7 +100,10 @@ class WorkflowContracts(unittest.TestCase):
                                 sum(int(s['timeout-minutes']) for s in organization['steps']), 5)
         self.assertEqual(self.jobs['native']['timeout-minutes'], '360')
         self.assertEqual(self.step('native', 'canonical_gate')['timeout-minutes'], '330')
-        self.assertNotIn('--timeout', self.step('native', 'canonical_gate')['run'])
+        canonical = self.step('native', 'canonical_gate')['run'].rsplit(
+            'python3 "$P196_CONTROL/run_phase.py"', 1)[1]
+        self.assertIn('canonical-verification --', canonical)
+        self.assertNotIn('--timeout', canonical)
 
     def test_source_import_binds_commit_tree_manifest_and_receipt(self):
         step = self.step('source', 'source_import')
@@ -263,24 +266,60 @@ class WorkflowContracts(unittest.TestCase):
                 script = step.get('run', '')
                 if '"$P196_CONTROL/run_phase.py"' not in script:
                     continue
-                found = re.search(r'--timeout\s+\d+\s+([A-Za-z0-9-]+)\s+--', script)
-                if found is None:
-                    found = re.search(r'(?m)^\s*(canonical-verification)\s+--', script)
-                self.assertIsNotNone(found, step['id'])
-                phase = found.group(1)
-                self.assertNotIn(phase, phases, name)
-                phases.add(phase)
-                outputs = re.findall(r'--(?:receipt|output|report-json)\s+"\$P196_EVIDENCE/([^"/]+)"', script)
-                for output in outputs:
-                    self.assertNotIn(output, (phase + '.json', phase + '.log'), step['id'])
+                for invocation in script.split('python3 "$P196_CONTROL/run_phase.py"')[1:]:
+                    found = re.search(r'--timeout\s+\d+\s+([A-Za-z0-9-]+)\s+--', invocation)
+                    if found is None:
+                        found = re.search(r'(?m)^\s*(canonical-verification)\s+--', invocation)
+                    self.assertIsNotNone(found, step['id'])
+                    phase = found.group(1)
+                    self.assertNotIn(phase, phases, name)
+                    phases.add(phase)
+                    outputs = re.findall(r'--(?:receipt|output|report-json)\s+"\$P196_EVIDENCE/([^"/]+)"', invocation)
+                    for output in outputs:
+                        self.assertNotIn(output, (phase + '.json', phase + '.log'), step['id'])
 
-    def test_helper_source_hashes_match_reviewed_frozen_implementation(self):
+    def test_helper_source_hashes_match_frozen_candidate(self):
         pins = {
             'run_phase.py': 'cfc676a976bba8a2a9f27d54e70ba2bf3088915a557c2db6aec372c6b0df46b9',
-            'prepare_runtime.py': '1afdcc1756d7e28355bb3ae4799d2a6ec3fb1f3d787ed5d113acbc2175bb1a46',
+            'prepare_runtime.py': '015cdaa60a090a1412ce2e146d52ddf6aa4814588c43e3d3887c8dfe4b122222',
         }
         for path, expected in pins.items():
             self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), expected)
+
+    def test_actual_gate_shell_clears_selectors_before_synthetic_verifier(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'lean').mkdir()
+            (root / 'tools').mkdir()
+            (root / 'lean/lean-toolchain').write_text('leanprover/lean4:v4.19.0\n')
+            (root / 'tools/verify.py').write_text(
+                'import os\nfrom pathlib import Path\n'
+                'assert not any(k in os.environ for k in ("LAKE_OVERRIDE_LEAN","LEAN_SYSROOT","LEAN"))\n'
+                'Path("synthetic-verifier-reached").write_text("no native execution")\n')
+            env = self.environment(temp, 'native')
+            env.update(ELAN_TOOLCHAIN='leanprover/lean4:v4.19.0', LAKE_OVERRIDE_LEAN='/alternate',
+                       LEAN_SYSROOT='/alternate', LEAN='/alternate')
+            result = self.shell(self.step('native', 'canonical_gate'), temp, env)
+            self.assertEqual(result.returncode, 0, result.stdout.decode())
+            self.assertTrue((root / 'synthetic-verifier-reached').is_file())
+            record = json.loads((root / 'evidence/compiler-selector-check.log').read_text())
+            self.assertEqual(record['alternate_selectors_present'], [])
+            self.assertEqual(record['elan_toolchain'], record['expected_toolchain'])
+
+    def test_wrong_toolchain_is_rejected_before_synthetic_verifier(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'lean').mkdir()
+            (root / 'tools').mkdir()
+            (root / 'lean/lean-toolchain').write_text('leanprover/lean4:v4.19.0\n')
+            (root / 'tools/verify.py').write_text('from pathlib import Path\nPath("unexpected-verifier").touch()\n')
+            env = self.environment(temp, 'native')
+            env['ELAN_TOOLCHAIN'] = 'leanprover/lean4:nightly'
+            result = self.shell(self.step('native', 'canonical_gate'), temp, env)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse((root / 'unexpected-verifier').exists())
+            record = json.loads((root / 'evidence/compiler-selector-check.json').read_text())
+            self.assertEqual(record['status'], 'failed')
 
 
 if __name__ == '__main__':

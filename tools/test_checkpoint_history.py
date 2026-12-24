@@ -82,6 +82,14 @@ class CheckpointHistoryTests(unittest.TestCase):
         self.assertIn(AAEC_COMMIT, found)
         self.assertNotIn("e" * 40, found)
 
+    def test_legacy_source_manifest_filename_cannot_mask_consumed_source_files(self):
+        value = aaec_source_projection()
+        value["verified_source_commit"] = "e" * 40
+        self.write("reports/boundaries/source_manifest.json", json.dumps(value))
+        found = required_commits(self.root)
+        self.assertIn(AAEC_COMMIT, found)
+        self.assertIn("e" * 40, found)
+
     def test_preceding_generic_file_maps_do_not_add_unused_source_context(self):
         for mapping in ({"proof.lean": {"sha256": "1" * 64}}, [{"path": "proof.lean"}]):
             with self.subTest(mapping=mapping):

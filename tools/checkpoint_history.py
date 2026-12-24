@@ -139,12 +139,15 @@ def required_commits(root):
         value = json.loads(path.read_bytes())
         if "source_manifest" in PurePosixPath(role).name.lower():
             # Retain the existing named source-manifest contract unchanged.
-            source = value.get("verified_source_commit") or value.get("source_commit")
-        elif (role in named_roles
+            legacy_source = value.get("verified_source_commit") or value.get("source_commit")
+            if legacy_source is not None:
+                commits.add(identity(legacy_source))
+        if (role in named_roles
               or (role.startswith("docs/audit/history/") and role.endswith("_lean_input_manifest.json"))):
             continue
-        else:
-            source = generic_source_context(value, strict_packet_schemas)
+        # A legacy filename cannot suppress a different context consumed by
+        # the auditor's generic source_files branch.
+        source = generic_source_context(value, strict_packet_schemas)
         if source is not None:
             commits.add(identity(source))
     return sorted(commits)
