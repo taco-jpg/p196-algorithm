@@ -1,0 +1,182 @@
+import P196.NeutralNineBoundaryClock.PredecessorTrace.Positive
+import P196.NeutralNineBoundaryClock.PredecessorTrace.PositiveTargetExtreme
+
+/-! Source-only specialization of the same-row positive target interface.
+The accepted source predecessor pin determines the entire two-cell
+absorbed word. Its actual entrance ports then constrain the supplied
+target predecessor. Original crop and high guard remain in the interface.
+No finite scan or new normalization grammar is used. Strict compilation,
+official replay, and imported axiom audit are pending. -/
+namespace NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge NeutralNineLeftCharge NeutralNineTailBudget
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+/-- Exact gain two fixes the absorbed word and its entrance ports.
+Both predecessor states are the supplied states of the same actual rows.
+The original refined edge, including its same-carry clause, is explicit. -/
+theorem actual_two_gain_target_pair (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (t : Nat) (ht : t<228) (s z : BoundaryState)
+    (p q : PredecessorState)
+    (hRs : RealizesBoundary P t s)
+    (hRz : RealizesBoundary P ((t+1)%228) z)
+    (hBase : RefinedBoundaryEdge t s z)
+    (hGoodP : GoodPredecessor t s p)
+    (hRealP : RealizesPredecessor (P t) t s p)
+    (hGoodQ : GoodPredecessor ((t+1)%228) z q)
+    (hRealQ : RealizesPredecessor (P ((t+1)%228)) ((t+1)%228) z q)
+    (ho : t%2=1) (hgain : s.run+move t+2=z.run) (hz : z.run≤18) :
+    let l := (tableFrame (t%76)).lowIn
+    let c := s.carry
+    ∃ E a b D w,
+      q.previous=some w ∧
+      P t=(E++[a,b])++[4+10*c,4+10*c]++List.replicate s.run 9 ∧
+      P ((t+1)%228)=D++[w,z.defect]++List.replicate z.run 9 ∧
+      bounded (E++[a,b]) ∧
+      lowPort a b (exitCarry E l)=1-c ∧
+      Route (state (1-c) c) [4+10*c,4+10*c] (state c (1-c)) ∧
+      NeutralRunInverse.aligned E l (highPort a b c)=
+        (tableFrame (t%76)).targetLeft++D ∧
+      w=previousOutput a b (exitCarry E l) c ∧
+      z.defect=defectOutput a b (exitCarry E l) c ∧
+      q.inlet=exitCarry (NeutralRunInverse.aligned E l (highPort a b c))
+        (nextLow t) ∧
+      highGuard (tableFrame (t%76))
+        (exitCarry (P t++[9,9]).reverse (1-c))=true := by
+  have hg : s.run+move t<z.run := by omega
+  have hnotEven : ¬t%2=0 := by omega
+  have hEdge := hBase.1
+  simp only [BoundaryEdge,if_neg hnotEven] at hEdge
+  have hdefect : s.defect=4+10*s.carry := by
+    rcases hEdge.2 with habsorbed | hretained
+    · exact habsorbed.1
+    · omega
+  have hpins := actual_positive_predecessor P hw hL t ht s z p
+    hRs hRz hBase hGoodP hRealP ho hg
+  obtain ⟨F,hF,hInF⟩ := realizes_pair (P t) t s p (4+10*s.carry)
+    hRealP hpins.1
+  have hF' : P t=F++[4+10*s.carry,4+10*s.carry]++
+      List.replicate s.run 9 := by
+    simpa only [hdefect] using hF
+  obtain ⟨E,a,b,B,D,w,hq,hP,hD,hBpos,hRun,hAB,hBB,hRoute,
+      hW,hwOut,hxOut,hInlet,hGuard⟩ :=
+    actual_positive_target_pair P hw hL t ht s z q hRs hRz
+      hGoodQ hRealQ ho hg hz
+  have hBlen : B.length=2 := by omega
+  have hbefore : (E++[a,b])++B=F++[4+10*s.carry,4+10*s.carry] :=
+    (List.append_left_inj (List.replicate s.run 9)).mp (hP.symm.trans hF')
+  have hparts : E++[a,b]=F ∧ B=[4+10*s.carry,4+10*s.carry] :=
+    List.append_inj' hbefore (by
+      simpa only [List.length_cons,List.length_nil] using hBlen)
+  have hLow : lowPort a b (exitCarry E (tableFrame (t%76)).lowIn)=
+      1-s.carry := by
+    have hh : exitCarry (E++[a,b]) (tableFrame (t%76)).lowIn=1-s.carry := by
+      rw [hparts.1]
+      exact hInF.symm.trans hpins.2
+    simpa only [exit_append,exitCarry,lowPort] using hh
+  have hsc : leftCarry (P t) t=s.carry := hRs.2.1.symm
+  have hc : s.carry≤1 := by
+    rw [← hsc]
+    exact exit_bound (P t++[9,9]) (tableFrame (t%76)).lowIn
+      (low_in_bound t) (hL t ht).1
+  have hHigh : exitCarry B.reverse (1-s.carry)=s.carry := by
+    rw [hparts.2]
+    have hcases : s.carry=0 ∨ s.carry=1 := by omega
+    rcases hcases with hc0 | hc1
+    · simp [hc0,exitCarry]
+    · simp [hc1,exitCarry]
+  rw [hsc] at hRoute hW hwOut hxOut hInlet hGuard
+  rw [hHigh] at hRoute hW hwOut hxOut hInlet
+  rw [hLow,hparts.2] at hRoute
+  have hsource : P t=(E++[a,b])++[4+10*s.carry,4+10*s.carry]++
+      List.replicate s.run 9 := by
+    simpa only [hparts.2] using hP
+  exact ⟨E,a,b,D,w,hq,hsource,hD,hAB,hLow,hRoute,hW,hwOut,hxOut,hInlet,hGuard⟩
+
+/-- A genuine odd gain-two edge cannot enter the extreme predecessor
+0 or 18 selected by its carry. The target pin and strict band belong to
+the SAME supplied target state; neither is inferred from a projection. -/
+theorem actual_two_gain_target_previous_ne_extreme (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (t : Nat) (ht : t<228) (s z : BoundaryState)
+    (p q : PredecessorState)
+    (hRs : RealizesBoundary P t s)
+    (hRz : RealizesBoundary P ((t+1)%228) z)
+    (hBase : RefinedBoundaryEdge t s z)
+    (hGoodP : GoodPredecessor t s p)
+    (hRealP : RealizesPredecessor (P t) t s p)
+    (hGoodQ : GoodPredecessor ((t+1)%228) z q)
+    (hRealQ : RealizesPredecessor (P ((t+1)%228)) ((t+1)%228) z q)
+    (hTarget : RefinedGoodBoundary ((t+1)%228) z)
+    (hPin : PinnedPredecessor ((t+1)%228) z q)
+    (ho : t%2=1) (hgain : s.run+move t+2=z.run) (hz : z.run≤18) :
+    q.previous≠some (18*s.carry) := by
+  obtain ⟨E,a,b,D,w,hq,hP,hD,hAB,hLow,hRoute,hW,hwOut,hxOut,hInlet,hGuard⟩ :=
+    actual_two_gain_target_pair P hw hL t ht s z p q hRs hRz hBase
+      hGoodP hRealP hGoodQ hRealQ ho hgain hz
+  have hnotEven : ¬t%2=0 := by omega
+  have hEdge := hBase.1
+  simp only [BoundaryEdge,if_neg hnotEven] at hEdge
+  have hcarry : z.carry=s.carry := hEdge.1
+  have hc : s.carry≤1 := by
+    rw [← hcarry]
+    exact hTarget.1.2.2.2.1
+  have he : ((t+1)%228)%2=0 := by
+    rw [Nat.mod_mod_of_dvd (t+1) (by decide : 2∣228)]
+    omega
+  have ha : a≤18 := hAB a (List.mem_append_right E (by simp))
+  have hb : b≤18 := hAB b (List.mem_append_right E (by simp))
+  have hE : bounded E := fun y hy => hAB y (List.mem_append_left [a,b] hy)
+  have hi : exitCarry E (tableFrame (t%76)).lowIn≤1 :=
+    exit_bound E _ (low_in_bound t) hE
+  have hprevious : q.previous=some
+      (previousOutput a b (exitCarry E (tableFrame (t%76)).lowIn) s.carry) := by
+    simpa only [hwOut] using hq
+  have hcases : s.carry=0 ∨ s.carry=1 := by omega
+  rcases hcases with hc0 | hc1
+  · have hno := target_zero_excluded_at_ports10 ((t+1)%228) a b
+      (exitCarry E (tableFrame (t%76)).lowIn) z q he hTarget hPin
+      (hcarry.trans hc0) ha hb hi (by simpa only [hc0] using hLow)
+      (by simpa only [hc0] using hprevious) (by simpa only [hc0] using hxOut)
+    simpa only [hc0,Nat.mul_zero] using hno
+  · have hno := target_eighteen_excluded_at_ports01 ((t+1)%228) a b
+      (exitCarry E (tableFrame (t%76)).lowIn) z q he hTarget hPin
+      (hcarry.trans hc1) ha hb hi (by simpa only [hc1] using hLow)
+      (by simpa only [hc1] using hprevious) (by simpa only [hc1] using hxOut)
+    simpa only [hc1,Nat.mul_one] using hno
+
+/-- Physical clock wrapper. The original hC premise is retained when
+the target pin is obtained from the accepted four-edge physical theorem. -/
+theorem actual_two_gain_target_previous_ne_extreme_of_clock (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (hC : ∀ u, u<228 → u%2=1 →
+      leftCarry (P ((u+1)%228)) ((u+1)%228)=leftCarry (P u) u)
+    (t : Nat) (ht : t<228) (s z : BoundaryState)
+    (p q : PredecessorState)
+    (hRs : RealizesBoundary P t s)
+    (hRz : RealizesBoundary P ((t+1)%228) z)
+    (hBase : RefinedBoundaryEdge t s z)
+    (hGoodP : GoodPredecessor t s p)
+    (hRealP : RealizesPredecessor (P t) t s p)
+    (hGoodQ : GoodPredecessor ((t+1)%228) z q)
+    (hRealQ : RealizesPredecessor (P ((t+1)%228)) ((t+1)%228) z q)
+    (hTarget : RefinedGoodBoundary ((t+1)%228) z)
+    (ho : t%2=1) (hgain : s.run+move t+2=z.run) (hz : z.run≤18) :
+    q.previous≠some (18*s.carry) := by
+  have hPin := actual_pinned P hw hL hC ((t+1)%228)
+    (Nat.mod_lt _ (by decide)) z q hRealQ
+  exact actual_two_gain_target_previous_ne_extreme P hw hL t ht s z p q
+    hRs hRz hBase hGoodP hRealP hGoodQ hRealQ hTarget hPin ho hgain hz
+
+#print axioms actual_two_gain_target_pair
+#print axioms actual_two_gain_target_previous_ne_extreme
+#print axioms actual_two_gain_target_previous_ne_extreme_of_clock
+
+end NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget

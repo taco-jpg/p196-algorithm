@@ -1,0 +1,268 @@
+import P196.NeutralNineBoundaryClock.PredecessorTrace.Data
+import P196.NeutralNineOddAbsorption.Route
+
+/-! Source-only physical linkage across an absorbed odd suffix.
+The target word, predecessor coefficient, and prefix are supplied actual
+data. No fresh target state, free carry, altered crop, or replacement
+guard is introduced. This draft has not been compiled or replayed. -/
+namespace NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge N76LiteralBridge.AlternatingCharge
+open NeutralNineLeftCharge NeutralNineTailBudget
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+def lowPort (a b i : Nat) : Nat := (b+(a+i)/10)/10
+def highPort (a b v : Nat) : Nat := (a+(b+v)/10)/10
+def previousOutput (a b i v : Nat) : Nat :=
+  (a+i)%10+(a+(b+v)/10)%10
+def defectOutput (a b i v : Nat) : Nat :=
+  (b+(a+i)/10)%10+(b+v)%10
+
+/-- Exact reuse of the accepted original odd whole-word equality. -/
+private theorem odd_aligned_output :
+    ∀ (P P' : List Nat) (t : Nat), t%2=1 →
+      Accept (leftFrameAt t (leftCarry P t)) (P++[9,9]) (P'++[9,9]) →
+      NeutralRunInverse.aligned P (tableFrame (t%76)).lowIn (1-leftCarry P t)++
+        List.replicate 3 9=targetWord t P' := by
+  run_tac
+    let n := Lean.mkPrivateNameCore `P196.NeutralNineOddAbsorption.Route
+      `NeutralNineOddAbsorption.odd_aligned_window
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
+
+private theorem split_last_two (A : List Nat) (hA : 2≤A.length) :
+    ∃ E a b, A=E++[a,b] := by
+  cases hrev : A.reverse with
+  | nil =>
+      have hl := congrArg List.length hrev
+      simp only [List.length_reverse,List.length_nil] at hl
+      omega
+  | cons b R =>
+      cases R with
+      | nil =>
+          have hl := congrArg List.length hrev
+          simp only [List.length_reverse,List.length_cons,List.length_nil] at hl
+          omega
+      | cons a F =>
+          refine ⟨F.reverse,a,b,?_⟩
+          simpa only [List.reverse_reverse,List.reverse_cons,List.append_assoc,
+            List.cons_append,List.nil_append] using congrArg List.reverse hrev
+
+/-- The SAME target pair is the two outputs immediately before the SAME
+actual neutral suffix. The prefix equality retains the original crop. -/
+theorem odd_target_pair (P P' D : List Nat) (t r w x : Nat)
+    (hw : P.length=20) (hw' : P'.length=20) (ho : t%2=1)
+    (hmove : move t≤r) (hrun : r≤17) (htail : tailNines P'=r)
+    (hshape : P'=D++[w,x]++List.replicate r 9)
+    (h : Accept (leftFrameAt t (leftCarry P t)) (P++[9,9]) (P'++[9,9])) :
+    let l := (tableFrame (t%76)).lowIn
+    let c := leftCarry P t
+    ∃ E a b T,
+      P=(E++[a,b])++T ∧ T.length=r-move t ∧
+      bounded (E++[a,b]) ∧ bounded T ∧
+      Route (state (lowPort a b (exitCarry E l))
+        (exitCarry T.reverse (1-c))) T (state c (1-c)) ∧
+      NeutralRunInverse.aligned E l
+        (highPort a b (exitCarry T.reverse (1-c)))=
+          (tableFrame (t%76)).targetLeft++D ∧
+      w=previousOutput a b (exitCarry E l) (exitCarry T.reverse (1-c)) ∧
+      x=defectOutput a b (exitCarry E l) (exitCarry T.reverse (1-c)) := by
+  let l := (tableFrame (t%76)).lowIn
+  let c := leftCarry P t
+  obtain ⟨A,T,hP,hT,hroute⟩ := NeutralNineOddAbsorption.odd_target_suffix_route
+    P P' t hw hw' ho h
+  rw [htail] at hT
+  have hAmin : 2≤A.length := by
+    have hl := congrArg List.length hP
+    simp only [hw,List.length_append] at hl
+    omega
+  obtain ⟨E,a,b,hA⟩ := split_last_two A hAmin
+  have hAb : bounded A := fun y hy =>
+    h.1 y (List.mem_append_left [9,9] (by rw [hP]; exact List.mem_append_left T hy))
+  have hTb : bounded T := fun y hy =>
+    h.1 y (List.mem_append_left [9,9] (by rw [hP]; exact List.mem_append_right A hy))
+  have hl : l≤1 := low_in_bound t
+  have hc : c≤1 := exit_bound (P++[9,9]) l hl h.1
+  have hcomp : 1-c≤1 := by omega
+  have hu : exitCarry A l≤1 := exit_bound A l hl hAb
+  have hv : exitCarry T.reverse (1-c)≤1 :=
+    exit_bound T.reverse (1-c) hcomp (by simpa [bounded] using hTb)
+  have hneutral := (neutral_ports_iff T (exitCarry A l)
+    (exitCarry T.reverse (1-c)) c (1-c) hu hv hc hcomp hTb).mpr hroute
+  let i := exitCarry E l
+  let v := exitCarry T.reverse (1-c)
+  let W := NeutralRunInverse.aligned E l (highPort a b v)
+  let y := previousOutput a b i v
+  let z := defectOutput a b i v
+  have htwo : NeutralRunInverse.aligned [a,b] i v=[y,z] := by
+    rfl
+  have hprefix : NeutralRunInverse.aligned (E++[a,b]) l v=W++[y,z] := by
+    rw [aligned_append]
+    change W++NeutralRunInverse.aligned [a,b] i v=W++[y,z]
+    rw [htwo]
+  have hneutral' : NeutralRunInverse.aligned T
+      (exitCarry (E++[a,b]) l) (1-c)=List.replicate T.length 9 := by
+    simpa only [hA] using hneutral.2.2
+  have hraw := odd_aligned_output P P' t ho h
+  rw [hP,hA,aligned_append] at hraw
+  change (NeutralRunInverse.aligned (E++[a,b]) l v++
+    NeutralRunInverse.aligned T (exitCarry (E++[a,b]) l) (1-c))++
+      List.replicate 3 9=targetWord t P' at hraw
+  rw [hprefix,hneutral',target_as_nines,hshape] at hraw
+  have hm := move_bound t
+  have hsum : (r-move t)+3=r+(3-move t) := by omega
+  have hfull : (W++[y,z])++List.replicate (r+(3-move t)) 9=
+      (((tableFrame (t%76)).targetLeft++D)++[w,x])++
+        List.replicate (r+(3-move t)) 9 := by
+    simpa only [List.append_assoc,List.replicate_append_replicate,hT,hsum] using hraw
+  have hbefore := (List.append_left_inj (List.replicate (r+(3-move t)) 9)).mp hfull
+  have hpairs : z=x ∧ y=w ∧
+      W.reverse=((tableFrame (t%76)).targetLeft++D).reverse := by
+    simpa only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+      List.nil_append,List.cons_append,List.cons.injEq] using congrArg List.reverse hbefore
+  have hW : W=(tableFrame (t%76)).targetLeft++D := by
+    simpa only [List.reverse_reverse] using congrArg List.reverse hpairs.2.2
+  have hsource : P=(E++[a,b])++T := by rw [hP,hA]
+  have hroute' : Route (state (lowPort a b i) v) T (state c (1-c)) := by
+    simpa only [hA,exit_append,exitCarry,lowPort] using hroute
+  exact ⟨E,a,b,T,hsource,hT,by simpa only [hA] using hAb,hTb,
+    hroute',hW,hpairs.2.1.symm,hpairs.1.symm⟩
+
+/-- Strip only the physically present terminal nines, using the accepted
+four-port equivalence. This introduces no new inverse grammar. -/
+private theorem trim_terminal_nines (B : List Nat) (r u c : Nat)
+    (hu : u≤1) (hc : c≤1) (hB : bounded B)
+    (hroute : Route
+      (state u (exitCarry (B++List.replicate r 9).reverse (1-c)))
+      (B++List.replicate r 9) (state c (1-c))) :
+    Route (state u (exitCarry B.reverse (1-c))) B (state c (1-c)) := by
+  have hcomp : 1-c≤1 := by omega
+  have hQ : bounded (B++List.replicate r 9) := by
+    intro y hy
+    rcases List.mem_append.mp hy with hy|hy
+    · exact hB y hy
+    · have hy9 : y=9 := (List.mem_replicate.mp hy).2
+      omega
+  have hv := exit_bound (B++List.replicate r 9).reverse (1-c) hcomp
+    (by simpa [bounded] using hQ)
+  have hn := (neutral_ports_iff (B++List.replicate r 9) u
+    (exitCarry (B++List.replicate r 9).reverse (1-c)) c (1-c)
+    hu hv hc hcomp hQ).mpr hroute
+  have heBound := exit_bound B u hu hB
+  have he : exitCarry B u=c := by
+    have hh := hn.1
+    rw [exit_append,nine_exit r (exitCarry B u) heBound] at hh
+    exact hh
+  have ha : NeutralRunInverse.aligned B u (1-c)=List.replicate B.length 9 := by
+    apply (List.append_left_inj (List.replicate r 9)).mp
+    calc
+      NeutralRunInverse.aligned B u (1-c)++List.replicate r 9 =
+          NeutralRunInverse.aligned (B++List.replicate r 9) u (1-c) := by
+            rw [aligned_append,List.reverse_replicate,nine_exit r (1-c) hcomp,
+              he,nine_aligned r c hc]
+      _ = List.replicate (B++List.replicate r 9).length 9 := hn.2.2
+      _ = List.replicate B.length 9++List.replicate r 9 := by
+            rw [List.length_append,List.length_replicate,List.replicate_append_replicate]
+  have hvB := exit_bound B.reverse (1-c) hcomp (by simpa [bounded] using hB)
+  exact (neutral_ports_iff B u (exitCarry B.reverse (1-c)) c (1-c)
+    hu hvB hc hcomp hB).mp ⟨he,rfl,ha⟩
+
+/-- Positive odd gain fixes the supplied target predecessor and its actual
+prefix inlet. The newly absorbed word B has its actual route ports and
+is followed by the original source's terminal-nine run. The full original
+high guard is retained, and the target is literally row (t+1)%228. -/
+theorem actual_positive_target_pair (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (t : Nat) (ht : t<228) (s z : BoundaryState) (q : PredecessorState)
+    (hRs : RealizesBoundary P t s)
+    (hRz : RealizesBoundary P ((t+1)%228) z)
+    (hGood : GoodPredecessor ((t+1)%228) z q)
+    (hReal : RealizesPredecessor (P ((t+1)%228)) ((t+1)%228) z q)
+    (ho : t%2=1) (hgain : s.run+move t<z.run) (hz : z.run≤17) :
+    let l := (tableFrame (t%76)).lowIn
+    let c := leftCarry (P t) t
+    ∃ E a b B D w,
+      q.previous=some w ∧
+      P t=(E++[a,b])++B++List.replicate s.run 9 ∧
+      P ((t+1)%228)=D++[w,z.defect]++List.replicate z.run 9 ∧
+      0<B.length ∧ B.length+s.run+move t=z.run ∧
+      bounded (E++[a,b]) ∧ bounded B ∧
+      Route (state (lowPort a b (exitCarry E l))
+        (exitCarry B.reverse (1-c))) B (state c (1-c)) ∧
+      NeutralRunInverse.aligned E l
+        (highPort a b (exitCarry B.reverse (1-c)))=
+          (tableFrame (t%76)).targetLeft++D ∧
+      w=previousOutput a b (exitCarry E l) (exitCarry B.reverse (1-c)) ∧
+      z.defect=defectOutput a b (exitCarry E l) (exitCarry B.reverse (1-c)) ∧
+      q.inlet=exitCarry (NeutralRunInverse.aligned E l
+        (highPort a b (exitCarry B.reverse (1-c)))) (nextLow t) ∧
+      highGuard (tableFrame (t%76))
+        (exitCarry (P t++[9,9]).reverse (1-c))=true := by
+  let j := (t+1)%228
+  let l := (tableFrame (t%76)).lowIn
+  let c := leftCarry (P t) t
+  have hj : j<228 := Nat.mod_lt _ (by decide)
+  have hA : Accept (leftFrameAt t (leftCarry (P t) t))
+      (P t++[9,9]) (P j++[9,9]) := hL t ht
+  cases hq : q.previous with
+  | none =>
+      have hn : z.run=19 ∧ q.inlet=(tableFrame (j%76)).lowIn := by
+        simpa only [hq] using hGood.2.1
+      omega
+  | some w =>
+      obtain ⟨D,hD,hIn⟩ := realizes_pair (P j) j z q w hReal hq
+      obtain ⟨E,a,b,T,hP,hT,hAB,hTB,hroute,hW,hwOut,hxOut⟩ :=
+        odd_target_pair (P t) (P j) D t z.run w z.defect
+          (hw t ht) (hw j hj) ho (by omega) hz hRz.1.symm hD hA
+      obtain ⟨F,hF⟩ := hRs.2.2
+      have hNsuffix : List.IsSuffix (List.replicate s.run 9) (P t) :=
+        ⟨F++[s.defect],by simpa only [List.append_assoc] using hF.symm⟩
+      have hTsuffix : List.IsSuffix T (P t) := ⟨E++[a,b],hP.symm⟩
+      have hlen : (List.replicate s.run 9).length≤T.length := by
+        simp only [List.length_replicate]
+        omega
+      obtain ⟨B,hBT⟩ := List.suffix_of_suffix_length_le hNsuffix hTsuffix hlen
+      have hTsplit : T=B++List.replicate s.run 9 := hBT.symm
+      have hlenB := congrArg List.length hBT
+      simp only [List.length_append,List.length_replicate] at hlenB
+      have hpositive : 0<B.length := by omega
+      have hrun : B.length+s.run+move t=z.run := by omega
+      have hBB : bounded B := by
+        intro y hy
+        exact hTB y (by rw [hTsplit]; exact List.mem_append_left _ hy)
+      have hc : c≤1 := exit_bound (P t++[9,9]) l (low_in_bound t) hA.1
+      have hcomp : 1-c≤1 := by omega
+      have hreverse : exitCarry T.reverse (1-c)=exitCarry B.reverse (1-c) := by
+        rw [hTsplit,List.reverse_append,List.reverse_replicate,exit_append,
+          nine_exit s.run (1-c) hcomp]
+      have hu : lowPort a b (exitCarry E l)≤1 := by
+        have hh := exit_bound (E++[a,b]) l (low_in_bound t) hAB
+        simpa only [exit_append,exitCarry,lowPort] using hh
+      have hrouteB := trim_terminal_nines B s.run (lowPort a b (exitCarry E l)) c
+        hu hc hBB (by simpa only [hTsplit] using hroute)
+      rw [hreverse] at hW hwOut hxOut
+      have hsource : P t=(E++[a,b])++B++List.replicate s.run 9 := by
+        simpa only [hTsplit,List.append_assoc] using hP
+      have hmod : j%76=(t+1)%76 :=
+        Nat.mod_mod_of_dvd (t+1) (by decide : 76∣228)
+      have hIn' : q.inlet=exitCarry D (nextLow t) := by
+        simpa only [nextLow,hmod] using hIn
+      have hInlet : q.inlet=exitCarry (NeutralRunInverse.aligned E l
+          (highPort a b (exitCarry B.reverse (1-c)))) (nextLow t) := by
+        rw [hW,exit_append,target_prefix_carry]
+        exact hIn'
+      have hguard : highGuard (tableFrame (t%76))
+          (exitCarry (P t++[9,9]).reverse (1-c))=true := by
+        simpa only [leftFrameAt,PeriodicCapGluing.leftFrame,highGuard] using hA.2.1
+      exact ⟨E,a,b,B,D,w,hq,hsource,hD,hpositive,hrun,hAB,hBB,hrouteB,
+        hW,hwOut,hxOut,hInlet,hguard⟩
+
+#print axioms odd_target_pair
+#print axioms actual_positive_target_pair
+
+end NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget
