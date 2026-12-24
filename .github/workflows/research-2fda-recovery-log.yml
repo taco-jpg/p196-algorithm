@@ -1,0 +1,46 @@
+name: research-2fda-recovery-log
+on:
+  push:
+    branches: [research/2fda-eight-width6-recovery]
+    paths: ['.github/workflows/research-2fda-recovery-log.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research-2fda-recovery-log
+  cancel-in-progress: false
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Read the exact saved compiler diagnostic
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "research/2fda-eight-width6-recovery"
+          gh api /repos/taco-jpg/p196-algorithm/actions/artifacts/17766054738/zip > "$RUNNER_TEMP/2fda-attempt01.zip"
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import hashlib, json, os, zipfile
+          path=Path(os.environ["RUNNER_TEMP"])/"2fda-attempt01.zip"
+          h=hashlib.sha256()
+          with path.open("rb") as source:
+              for chunk in iter(lambda:source.read(1048576),b""): h.update(chunk)
+          assert h.hexdigest()=="40da551cc556e4fac8b43108b695e8d12f4c52a324bb6249465bb87f5395f49e"
+          with zipfile.ZipFile(path) as archive:
+              names=archive.namelist()
+              assert len(names)==len(set(names))
+              found=[n for n in names if n.endswith("/strict-build-5.log") or n=="strict-build-5.log"]
+              assert len(found)==1
+              member=PurePosixPath(found[0])
+              assert not member.is_absolute() and ".." not in member.parts
+              data=archive.read(found[0])
+          digest=hashlib.sha256(data).hexdigest()
+          assert digest=="008181c1269b9b328a76b70bea1462310053da228df70676c672dd0b8ccce772"
+          print("P196_DIAGNOSTIC_JSON "+json.dumps({"source_run":51585112190,"artifact":17766054738,
+              "member":str(member),"sha256":digest,"bytes":len(data),"utf8":data.decode("utf-8"),
+              "compiler_invocations":0,"queries":0}),flush=True)
+          PY
