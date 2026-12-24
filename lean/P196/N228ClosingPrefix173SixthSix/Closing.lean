@@ -56,15 +56,15 @@ theorem literal_closing_prefix1736_sixth (P Z T : List Nat) (w x y : Nat)
         have hreverse :
             (s+(t+exitCarry G.reverse 0)/10)/10=reversePort w := by
           rcases hw with rfl|rfl|rfl|rfl|rfl
-          · simpa [reversePort,N152CarrySeparation.TerminalPrefixProduct.high_cons]
+          · simpa [reversePort,NeutralRunInverse.exit_append,exitCarry]
               using (hports.1 rfl).2
-          · simpa [reversePort,N152CarrySeparation.TerminalPrefixProduct.high_cons]
+          · simpa [reversePort,NeutralRunInverse.exit_append,exitCarry]
               using (hports.2.1 rfl).2
-          · simpa [reversePort,N152CarrySeparation.TerminalPrefixProduct.high_cons]
+          · simpa [reversePort,NeutralRunInverse.exit_append,exitCarry]
               using (hports.2.2.1 rfl).2
-          · simpa [reversePort,N152CarrySeparation.TerminalPrefixProduct.high_cons]
+          · simpa [reversePort,NeutralRunInverse.exit_append,exitCarry]
               using (hports.2.2.2.1 rfl).2
-          · simpa [reversePort,N152CarrySeparation.TerminalPrefixProduct.high_cons]
+          · simpa [reversePort,NeutralRunInverse.exit_append,exitCarry]
               using (hports.2.2.2.2 rfl).2
         have wE : x::y::T=NeutralRunInverse.aligned (s::t::G) 1 0++
             [4+exitCarry (s::t::G) 1] := by
