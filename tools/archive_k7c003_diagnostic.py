@@ -20,6 +20,7 @@ import tempfile
 import threading
 import resource
 import time
+import re
 
 PACKAGE = "K7C003"
 CONTRACT_COMMIT = "f0226331937874c910faa84d6bf48c4f426e94a3"
@@ -51,6 +52,61 @@ PATH_PRESENT = PREFIX + "PATH_PRESENT"
 CONTROL_KEYS = {REAL_LAKE, DIRECTORY, ORIGINAL_PATH, PATH_PRESENT}
 REPOSITORY = "taco-jpg/p196-algorithm"
 CACHE_REF = "refs/heads/maintenance/archive-parallel-20261223"
+
+
+def default_profile():
+    """Retain the reviewed one-package invocation when no profile is supplied."""
+    return {
+        "schema": 1, "package": PACKAGE, "contract_commit": CONTRACT_COMMIT,
+        "archive_sha256": ARCHIVE_SHA256, "input_fingerprint": FINGERPRINT,
+        "counts": {"archive_lean_members": 649, "active_dependency_modules": 16,
+                   "archive_final_theorems": 2},
+        "original_cache_key": ORIGINAL_CACHE_KEY,
+        "original_attempt": {"run_id": 51531667591, "job_id": 159259478440,
+                             "artifact_id": 17745739627},
+        "selected_cache_key": CACHE_KEY, "selected_cache_source": dict(CACHE_SOURCE),
+    }
+
+
+def load_profile(path=None, expected_sha256=None):
+    """Select inputs, never create a replacement proof or acceptance contract."""
+    if path is None:
+        if expected_sha256 is not None:
+            raise ValueError("a profile digest requires a profile file")
+        return default_profile()
+    if not re.fullmatch(r"[0-9a-f]{64}", expected_sha256 or "") or digest(path) != expected_sha256:
+        raise ValueError("package profile differs from its reviewed digest")
+    profile = json.loads(Path(path).read_text())
+    if not isinstance(profile, dict) or profile.get("schema") != 1:
+        raise ValueError("unsupported package profile")
+    package, fingerprint = profile.get("package", ""), profile.get("input_fingerprint", "")
+    if not re.fullmatch(r"K[78]C\d{3}", package) or not re.fullmatch(r"[0-9a-f]{64}", fingerprint):
+        raise ValueError("invalid package or fingerprint in profile")
+    if profile.get("contract_commit") != CONTRACT_COMMIT or profile.get("archive_sha256") != ARCHIVE_SHA256:
+        raise ValueError("profile differs from the original immutable contract")
+    counts = profile.get("counts", {})
+    if (set(counts) != {"archive_lean_members", "active_dependency_modules", "archive_final_theorems"}
+            or any(type(v) is not int or v <= 0 for v in counts.values())):
+        raise ValueError("profile lacks exact positive source and endpoint counts")
+    original, source = profile.get("original_attempt", {}), profile.get("selected_cache_source", {})
+    for row in (original, source):
+        if any(type(row.get(k)) is not int or row[k] <= 0 for k in ("run_id", "job_id", "artifact_id")):
+            raise ValueError("profile lacks exact original or selected attempt identities")
+    expected = {"repository": REPOSITORY,
+                "contract_commit": CONTRACT_COMMIT, "input_fingerprint": fingerprint}
+    if any(source.get(k) != v for k, v in expected.items()):
+        raise ValueError("selected cache provenance differs from the package contract")
+    if source.get("ref") not in {CACHE_REF, "refs/heads/main"}:
+        raise ValueError("selected cache is outside the original branch or visible default branch")
+    for key in ("receipt_sha256", "verification_report_sha256"):
+        if not re.fullmatch(r"[0-9a-f]{64}", source.get(key, "")):
+            raise ValueError("selected cache provenance lacks exact receipt/report hashes")
+    prefix = "archive-v1-" + package + "-" + fingerprint + "-"
+    for key, row in (("original_cache_key", original), ("selected_cache_key", source)):
+        pattern = re.escape(prefix + str(row["run_id"])) + r"-[1-9]\d*(?:-diagnostic)?"
+        if not re.fullmatch(pattern, profile.get(key, "")):
+            raise ValueError("cache key does not bind its package, fingerprint and producing run")
+    return profile
 
 
 def digest(path):
@@ -233,12 +289,12 @@ def validate_contract(root):
         raise ValueError("immutable archive differs")
 
 
-def validate_manifest(work):
+def validate_manifest(work, profile=None):
+    profile = default_profile() if profile is None else profile
     manifest = json.loads((work / "archive-preparation.json").read_text())
     expected = {
-        "input_fingerprint": FINGERPRINT, "archive_sha256": ARCHIVE_SHA256,
-        "selected_packages": [PACKAGE], "archive_lean_members": 649,
-        "active_dependency_modules": 16, "archive_final_theorems": 2,
+        "input_fingerprint": profile["input_fingerprint"], "archive_sha256": ARCHIVE_SHA256,
+        "selected_packages": [profile["package"]], **profile["counts"],
         "archive_runner_sha256": RUNNER_SHA256, "verification_tools_sha256": TOOL_SHA256,
         "toolchain": "leanprover/lean4:v4.19.0",
     }
@@ -249,10 +305,11 @@ def validate_manifest(work):
     return manifest
 
 
-def cache_diagnostics(work, diagnostics):
+def cache_diagnostics(work, diagnostics, profile=None):
+    profile = default_profile() if profile is None else profile
     found = []
     lake = work / "lean/.lake"
-    for path in sorted(lake.rglob("*K7C003Branch*")):
+    for path in sorted(lake.rglob("*" + profile["package"] + "Branch*")):
         if not path.is_file() or path.is_symlink():
             continue
         rel = path.relative_to(lake)
@@ -264,26 +321,31 @@ def cache_diagnostics(work, diagnostics):
             entry["copied"] = target.relative_to(diagnostics).as_posix()
         found.append(entry)
     write_json(diagnostics / "original-cache-inspection.json", {
-        "schema": 1, "cache_key": CACHE_KEY, "input_fingerprint": FINGERPRINT,
-        "cache_source": CACHE_SOURCE, "files": found, "note": "Cache evidence only; no compiler success inferred."})
+        "schema": 1, "cache_key": profile["selected_cache_key"],
+        "input_fingerprint": profile["input_fingerprint"],
+        "cache_source": profile["selected_cache_source"], "files": found,
+        "note": "Cache evidence only; no compiler success inferred."})
 
 
-def observe_cache(diagnostics):
+def observe_cache(diagnostics, profile=None):
     """Read cache metadata with the workflow token; never print token values."""
+    profile = default_profile() if profile is None else profile
+    cache_key = profile["selected_cache_key"]
+    cache_ref = profile["selected_cache_source"]["ref"]
     if os.environ.get("GITHUB_REPOSITORY") != REPOSITORY or os.environ.get("GITHUB_REF") != CACHE_REF:
         raise ValueError("cache metadata requires the original repository and branch")
     if not os.environ.get("GH_TOKEN"):
         raise ValueError("workflow cache metadata token is missing")
     command = ["gh", "api", "--method", "GET", "--paginate", "--slurp",
-               "repos/" + REPOSITORY + "/actions/caches", "-f", "key=" + CACHE_KEY,
-               "-f", "ref=" + CACHE_REF, "-f", "per_page=100"]
+               "repos/" + REPOSITORY + "/actions/caches", "-f", "key=" + cache_key,
+               "-f", "ref=" + cache_ref, "-f", "per_page=100"]
     result = subprocess.run(command, capture_output=True, text=True)
     observation = {"schema": 1, "status": "query-failed", "observed_at_utc": utc(),
-                   "repository": REPOSITORY, "ref": CACHE_REF, "key": CACHE_KEY,
+                   "repository": REPOSITORY, "ref": cache_ref, "key": cache_key,
                    "github_run_id": os.environ.get("GITHUB_RUN_ID"),
                    "github_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
-                   "input_fingerprint": FINGERPRINT, "query_exit_code": result.returncode,
-                   "cache_source": CACHE_SOURCE}
+                   "input_fingerprint": profile["input_fingerprint"], "query_exit_code": result.returncode,
+                   "cache_source": profile["selected_cache_source"]}
     path = diagnostics / "cache-availability.json"
     write_json(path, observation)
     if result.returncode != 0:
@@ -301,7 +363,7 @@ def observe_cache(diagnostics):
         raise ValueError("cache metadata entry is malformed")
     if len(entries) < max(page["total_count"] for page in pages):
         raise ValueError("cache metadata pagination is incomplete")
-    matching = [entry for entry in entries if entry.get("key") == CACHE_KEY and entry.get("ref") == CACHE_REF]
+    matching = [entry for entry in entries if entry.get("key") == cache_key and entry.get("ref") == cache_ref]
     fields = ("id", "ref", "key", "version", "created_at", "last_accessed_at", "size_in_bytes")
     observation.update(status="queried", exact_matches=[{key: entry.get(key) for key in fields}
                         for entry in matching], returned_entry_count=len(entries), pages=len(pages))
@@ -310,13 +372,17 @@ def observe_cache(diagnostics):
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
             print("cache-available=" + ("true" if matching else "false"), file=output)
     print(json.dumps({"cache_metadata": "present" if matching else "absent",
-                      "exact_matching_entries": len(matching), "key": CACHE_KEY}))
+                      "exact_matching_entries": len(matching), "key": cache_key}))
     return observation
 
 
-def select_cache_mode(observation, cache_hit, matched_key, allow_cold):
-    expected = {"status": "queried", "query_exit_code": 0, "repository": REPOSITORY, "ref": CACHE_REF,
-                "key": CACHE_KEY, "input_fingerprint": FINGERPRINT, "cache_source": CACHE_SOURCE,
+def select_cache_mode(observation, cache_hit, matched_key, allow_cold, profile=None):
+    profile = default_profile() if profile is None else profile
+    cache_key = profile["selected_cache_key"]
+    expected = {"status": "queried", "query_exit_code": 0, "repository": REPOSITORY,
+                "ref": profile["selected_cache_source"]["ref"],
+                "key": cache_key, "input_fingerprint": profile["input_fingerprint"],
+                "cache_source": profile["selected_cache_source"],
                 "github_run_id": os.environ.get("GITHUB_RUN_ID"),
                 "github_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT")}
     if not expected["github_run_id"] or any(observation.get(k) != v for k, v in expected.items()):
@@ -325,12 +391,23 @@ def select_cache_mode(observation, cache_hit, matched_key, allow_cold):
     if not isinstance(matching, list):
         raise ValueError("cache observation lacks exact match evidence")
     if matching:
-        if cache_hit != "true" or matched_key != CACHE_KEY:
+        if cache_hit != "true" or matched_key != cache_key:
             raise ValueError("listed selected cache was not restored exactly; cold fallback is not permitted")
         return "restored-matching-input-cache"
     if not allow_cold or cache_hit == "true" or matched_key:
         raise ValueError("cold diagnostic requires confirmed cache absence and explicit authorization")
     return "cold-after-confirmed-cache-absence"
+
+
+def restore_progress(root, work, diagnostics, profile, bundle, manifest_sha256):
+    """Reuse the existing safe transport; the canonical runner still verifies."""
+    from archive_progress import restore
+    result = restore(argparse.Namespace(
+        contract_root=root, archive=root / "calculation/math_v7.zip", work=work,
+        package=profile["package"], fingerprint=profile["input_fingerprint"],
+        bundle=bundle, expected_manifest_sha256=manifest_sha256))
+    write_json(diagnostics / "progress-restoration.json", result)
+    return result
 
 
 def main():
@@ -343,20 +420,34 @@ def main():
     parser.add_argument("--cache-matched-key")
     parser.add_argument("--allow-cold-start", action="store_true")
     parser.add_argument("--serial-elaboration", action="store_true")
+    parser.add_argument("--package-profile", type=Path,
+                        help="Reviewed package/cache selection; omit for the original K7C003 diagnostic.")
+    parser.add_argument("--profile-sha256", help="Exact reviewed package-profile SHA-256.")
+    parser.add_argument("--progress-bundle", type=Path,
+                        help="Previously retained source-bound progress; restored before the canonical runner.")
+    parser.add_argument("--progress-manifest-sha256", help="Trusted exact progress-manifest SHA-256.")
     args = parser.parse_args()
+    profile = load_profile(args.package_profile, args.profile_sha256)
+    package, fingerprint = profile["package"], profile["input_fingerprint"]
+    cache_key, cache_source = profile["selected_cache_key"], profile["selected_cache_source"]
+    if bool(args.progress_bundle) != bool(args.progress_manifest_sha256):
+        parser.error("source-bound progress requires both its bundle and trusted manifest digest")
+    if args.progress_bundle and (args.phase != "resume" or args.cache_hit == "true" or args.cache_matched_key):
+        parser.error("restore a progress artifact only during resume, without mixing an Actions cache")
     root, work, diagnostics = (p.resolve() for p in
                                (args.contract_root, args.work_dir, args.diagnostics_dir))
     if work == root or work.is_relative_to(root) or diagnostics == work or diagnostics.is_relative_to(work):
         parser.error("staged inputs and diagnostic output require separate external directories")
     validate_contract(root)
     runner = [sys.executable, str(root / "tools/verify_archive.py"),
-              "--package", PACKAGE, "--work-dir", str(work)]
+              "--package", package, "--work-dir", str(work)]
     if args.phase == "prepare":
         subprocess.run([*runner, "--prepare-only"], cwd=root, check=True)
-        manifest = validate_manifest(work)
+        manifest = validate_manifest(work, profile)
         diagnostics.mkdir(parents=True, exist_ok=True)
+        write_json(diagnostics / "package-profile.json", profile)
         disk = shutil.disk_usage(work)
-        resources = {"package": PACKAGE, "input_fingerprint": FINGERPRINT,
+        resources = {"package": package, "input_fingerprint": fingerprint,
                      "runner_memory_bytes": os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES"),
                      "runner_disk_total_bytes": disk.total, "runner_disk_free_bytes": disk.free,
                      "note": "Observed resources; address-space limits do not reserve physical RAM."}
@@ -368,14 +459,18 @@ def main():
                 pass
         write_json(work / "runner-resources.json", resources)
         write_json(diagnostics / "recovery-contract.json", {
-            "schema": 1, "package": PACKAGE, "contract_commit": CONTRACT_COMMIT,
-            "input_fingerprint": FINGERPRINT, "original_cache_key": ORIGINAL_CACHE_KEY,
-            "selected_cache_key": CACHE_KEY, "selected_cache_source": CACHE_SOURCE,
+            "schema": 1, "package": package, "contract_commit": CONTRACT_COMMIT,
+            "input_fingerprint": fingerprint, "original_cache_key": profile["original_cache_key"],
+            "selected_cache_key": cache_key, "selected_cache_source": cache_source,
+            "package_profile_sha256": digest(diagnostics / "package-profile.json"),
+            "reviewed_profile_sha256": args.profile_sha256,
             "requested_address_space_limit_gib_per_process": MEMORY_GIB,
             "baseline_address_space_limit_gib_per_process": BASELINE_MEMORY_GIB,
             "resource_choice_is_outside_proof_input_fingerprint": True,
-            "original_run_id": 51531667591, "original_job_id": 159259478440,
-            "original_artifact_id": 17745739627, "controller_sha256": digest(__file__),
+            "original_run_id": profile["original_attempt"]["run_id"],
+            "original_job_id": profile["original_attempt"]["job_id"],
+            "original_artifact_id": profile["original_attempt"]["artifact_id"],
+            "controller_sha256": digest(__file__),
             "instrumentation_only": not args.serial_elaboration,
             "serial_elaboration_requested": args.serial_elaboration, "prepared_at_utc": utc(),
             "counts": {key: manifest[key] for key in
@@ -384,20 +479,34 @@ def main():
             with open(os.environ["GITHUB_OUTPUT"], "a") as output:
                 print("work-dir=" + str(work), file=output)
                 print("diagnostics-dir=" + str(diagnostics), file=output)
-                print("cache-key=" + CACHE_KEY, file=output)
-                print("cache-prefix=archive-v1-" + PACKAGE + "-" + FINGERPRINT + "-", file=output)
+                print("package=" + package, file=output)
+                print("input-fingerprint=" + fingerprint, file=output)
+                print("cache-key=" + cache_key, file=output)
+                print("cache-prefix=archive-v1-" + package + "-" + fingerprint + "-", file=output)
         return 0
-    validate_manifest(work)
+    validate_manifest(work, profile)
+    recorded_profile = diagnostics / "package-profile.json"
+    if args.package_profile or recorded_profile.exists():
+        if not recorded_profile.is_file() or json.loads(recorded_profile.read_text()) != profile:
+            raise ValueError("package profile differs from the prepared attempt")
     if args.phase == "observe-cache":
-        observe_cache(diagnostics)
+        observe_cache(diagnostics, profile)
         return 0
     observation_path = diagnostics / "cache-availability.json"
-    observation = json.loads(observation_path.read_text())
-    cache_mode = select_cache_mode(observation, args.cache_hit, args.cache_matched_key, args.allow_cold_start)
-    if cache_mode == "restored-matching-input-cache":
+    progress_restoration = None
+    if args.progress_bundle:
+        progress_restoration = restore_progress(root, work, diagnostics, profile,
+                                                args.progress_bundle, args.progress_manifest_sha256)
+        cache_mode = "restored-source-bound-progress-artifact"
+    else:
+        observation = json.loads(observation_path.read_text())
+        cache_mode = select_cache_mode(observation, args.cache_hit, args.cache_matched_key,
+                                       args.allow_cold_start, profile)
+    if cache_mode in ("restored-matching-input-cache", "restored-source-bound-progress-artifact"):
         if not (work / "lean/.lake").is_dir():
             parser.error("restored Lake directory is missing")
-        cache_diagnostics(work, diagnostics)
+        if cache_mode == "restored-matching-input-cache":
+            cache_diagnostics(work, diagnostics, profile)
     elif (work / "lean/.lake").exists():
         parser.error("a cold diagnostic must start without an unexplained Lake cache")
     original = dict(os.environ)
@@ -412,12 +521,14 @@ def main():
                "--timeout-seconds", "19200", "--report-json", str(work / "verification.json"),
                "--receipt-json", str(work / "receipt.json")]
     outcome = {"schema": 1, "status": "running", "started_at_utc": utc(),
-               "input_fingerprint": FINGERPRINT, "cache_key": CACHE_KEY,
-               "cache_mode": cache_mode, "cache_source": CACHE_SOURCE,
+               "input_fingerprint": fingerprint, "cache_key": cache_key,
+               "cache_mode": cache_mode, "cache_source": cache_source,
+               "progress_restoration": progress_restoration,
+               "reviewed_profile_sha256": args.profile_sha256,
                "requested_address_space_limit_gib_per_process": MEMORY_GIB,
                "baseline_address_space_limit_gib_per_process": BASELINE_MEMORY_GIB,
                "resource_choice_is_outside_proof_input_fingerprint": True,
-               "cache_observation_sha256": digest(observation_path),
+               "cache_observation_sha256": digest(observation_path) if not args.progress_bundle else None,
                "command": command, "canonical_acceptance_unchanged": True,
                "execution_profile": execution_profile}
     write_json(diagnostics / "recovery-outcome.json", outcome)
