@@ -34,30 +34,30 @@ theorem canonical_0001000_allowed (n : Nat) (d : Nat → Nat) (L : Nat)
       (L + 1)) (L + 1)) (L + 1) = 0)
     (hpal : Palindrome (step (step (step (step (step (step (step (n))))))))) :
     Allowed (Q (columnSum d L) L 1) := by
-  have hTrow : T (columnSum d L) L = columnSum (output (columnSum d L)) L := by
+  have hTrow : T (columnSum d L) L = columnSum (DecimalDigits.output (columnSum d L)) L := by
     funext i
     simp only [T, nextColumns, hcU, if_true]
-  have hRrow : R (columnSum d L) L = columnSum (output (T (columnSum d L) L)) L := by
+  have hRrow : R (columnSum d L) L = columnSum (DecimalDigits.output (T (columnSum d L) L)) L := by
     funext i
     simp only [R, nextColumns, hcT, if_true]
-  have hQrow : Q (columnSum d L) L = columnSum (output (R (columnSum d L) L)) L := by
+  have hQrow : Q (columnSum d L) L = columnSum (DecimalDigits.output (R (columnSum d L) L)) L := by
     funext i
     simp only [Q, nextColumns, hcR, if_true]
-  have hcanT : Canonical (step n) (output (columnSum d L)) L :=
+  have hcanT : Canonical (step n) (DecimalDigits.output (columnSum d L)) L :=
     canonical_next_no_overflow n d L hcan hcU
-  have hcanR : Canonical (step (step n)) (output (T (columnSum d L) L)) L := by
-    have h := canonical_next_no_overflow (step n) (output (columnSum d L)) L hcanT
+  have hcanR : Canonical (step (step n)) (DecimalDigits.output (T (columnSum d L) L)) L := by
+    have h := canonical_next_no_overflow (step n) (DecimalDigits.output (columnSum d L)) L hcanT
       (by rw [← hTrow]; exact hcT)
     simpa only [← hTrow] using h
   have hcanQ : Canonical (step (step (step n)))
-      (output (R (columnSum d L) L)) L := by
+      (DecimalDigits.output (R (columnSum d L) L)) L := by
     have h := canonical_next_no_overflow (step (step n))
-      (output (T (columnSum d L) L)) L hcanR
+      (DecimalDigits.output (T (columnSum d L) L)) L hcanR
       (by rw [← hRrow]; exact hcR)
     simpa only [← hRrow] using h
   have hpref : Incoming1000Prefix.PrefixAllowed (Q (columnSum d L) L 0) (Q (columnSum d L) L 1) := by
     have h := Incoming1000Prefix.canonical_1000_prefix
-      (step (step (step n))) (output (R (columnSum d L) L)) L hcanQ hL2
+      (step (step (step n))) (DecimalDigits.output (R (columnSum d L) L)) L hcanQ hL2
       (by rw [← hQrow]; exact hg)
       (by rw [← hQrow]; exact h0)
       (by rw [← hQrow]; exact h1)

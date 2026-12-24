@@ -1,7 +1,7 @@
 # Frozen History2 + forward5 finite candidate
 
 Status: READY FOR ROOT-OWNED FINITE ACTIVATION; NEW ENDPOINTS NOT YET NATIVE-ACCEPTED.
-This packet has exactly two new Lean modules 和 seven endpoints. Mathematical sources 和 both imported audits are the original frozen blobs.
+This packet has exactly two new Lean modules 和 seven endpoints. The mathematical statements 和 both imported audits retain their frozen content. History's nine output calls have the recorded proof-body name qualification below.
 
 ## Immutable provenance
 
@@ -22,7 +22,7 @@ The new candidate delta under lean/ is exactly the two frozen sources 和 one se
 
 ## Frozen new sources
 
-History2:
+Original History2 (preserved):
 - Commit e0b162ee261fd2061c98638966a8a39950630a84, source blob c558eaccc5995e568ede55fd35ec0d2356790598, SHA256 ac8376865435b095734a98743b594b1608ef93b1af705b99cd173a81bdc7d911.
 - canonical_0001000_allowed 和 numeric_0001000_allowed.
 - Audit blob de9682e315fb41c5d92ab0d4f7529e7dc12478cd.
@@ -33,7 +33,7 @@ Forward5:
 - Audit blob abf035cfb5a84f4079163d81046ec1eae3a13c1b.
 
 All module names use P196.Actual196NongrowthAdjacency.
-The exact statements remain conditional on their original same-history hypotheses. The two audits retain seven explicit examples 和 seven axiom queries; no source statement or proof is edited.
+The exact statements remain conditional on their original same-history hypotheses. The two audits retain seven explicit examples 和 seven axiom queries; the statements are unchanged, with only the recorded History proof-body name qualification.
 
 ## Original import bytes
 
@@ -65,3 +65,9 @@ The final ledger must equal the original 636-byte ledger's mapping plus exactly 
 The job reserves native, metadata 和 publication deadlines inside a 50-minute outer limit. Failures retain their original logs, source/config bytes, objects, traces, receipts 和 checksum manifest. Canonical metadata gates run separately; actual evidence is pushed only to the root-owned finite branch, with artifact upload as an additional retained copy.
 
 This preparation executed no native proof command. New endpoint acceptance depends on the actual finite run. P196 remains unresolved.
+
+## Actual History compiler repair
+
+Run 51672340922 / job 159727539783 restored all accepted imports but failed in History on nine ambiguous output calls. Evidence is preserved at 134ebea655687b13a08a4da026c10d735566a4d8; Forward was never built.
+Current History source repair: 5f4f2ca8fd29b189792950074473950b9776c168, blob ecea0c88086768d1d10f1236c26112c2f41cda3b, 4580 bytes, SHA256 c6ba2745a7748a8a4ad45f63d687cc07093588f18b844e7982519622a906efbc.
+Exactly nine proof-body calls now use DecimalDigits.output. Both full public statements 和 the expanded audit are unchanged; the Forward source is unchanged. The original accepted ledger remains the same 636-byte receipt. Native scope remains two new modules 和 seven endpoints; actual new acceptance remains pending.
