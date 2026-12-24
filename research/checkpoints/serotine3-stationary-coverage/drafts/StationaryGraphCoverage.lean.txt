@@ -1,0 +1,102 @@
+import P196.UniformSixRelaxationProbe.StationaryGraphCertificate
+import P196.UniformSixRelaxationProbe.StationaryGraphSemantics
+
+/-! Full stored-graph coverage for original stationary edges.
+The equivalence below is for one edge with its joint source witness.
+It does not assert a physical cap, an actual196 orbit, or coherent
+hidden fourth-coefficient histories for arbitrary graph paths. -/
+namespace UniformSixRelaxationProbe.StationaryGraphCertificate
+
+open StationaryTripleCycle StationaryTripleProjection
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+theorem encoded_savedValid (p : Phase) (s : Vertex) (h : ValidNode p s) :
+    savedValid (encode p s)=true := by
+  have hb := valid_bounded p s h
+  apply (savedValid_iff (encode p s) (encode_lt p s hb)).mpr
+  rw [phaseOf_encode p s hb,vertexOf_encode p s hb]
+  exact h
+
+theorem encoded_savedSucc (p : Phase) (s : Vertex) (h : ValidNode p s) :
+    savedSucc (encode p s)=successors p s := by
+  have hb := valid_bounded p s h
+  have hd : ValidNode (phaseOf (encode p s)) (vertexOf (encode p s)) := by
+    rw [phaseOf_encode p s hb,vertexOf_encode p s hb]
+    exact h
+  have he := savedSucc_exact (encode p s) (encode_lt p s hb) hd
+  simpa only [phaseOf_encode p s hb,vertexOf_encode p s hb] using he
+
+theorem edge_rawEdge (p : Phase) (s t : Vertex) (h : Edge p s t) :
+    RawEdge (encode p s) (encode (next p) t) := by
+  refine ⟨encoded_savedValid p s h.1,?_⟩
+  rw [encoded_savedSucc p s h.1]
+  exact edge_successor p s t h
+
+theorem encoded_rawEdge_iff (p : Phase) (s t : Vertex)
+    (hs : Bounded s) (ht : Bounded t) :
+    RawEdge (encode p s) (encode (next p) t) ↔ Edge p s t := by
+  constructor
+  · intro h
+    have hv := (savedValid_iff (encode p s) (encode_lt p s hs)).mp h.1
+    rw [phaseOf_encode p s hs,vertexOf_encode p s hs] at hv
+    apply (successor_edge_iff p s t hv ht).mp
+    have hm := h.2
+    rw [encoded_savedSucc p s hv] at hm
+    exact hm
+  · exact edge_rawEdge p s t
+
+/-- Every original stationary Step is an arrow of the complete saved
+graph, with precisely the original encoded source and target. -/
+theorem original_step_rawEdge (p : Phase) (a b : Row) (h : Step p a b) :
+    RawEdge (encode p (project a)) (encode (next p) (project b)) :=
+  edge_rawEdge p (project a) (project b) (step_project p a b h)
+
+/-- Every stored arrow has an original one-edge joint realization.
+The source witness is chosen for this edge only. -/
+theorem rawEdge_original_lift (u v : Nat) (h : RawEdge u v) :
+    ∃ p : Phase, ∃ a b : Row, Step p a b ∧
+      u=encode p (project a) ∧ v=encode (next p) (project b) := by
+  have hn : u<82308 := savedValid_bound u h.1
+  have hv : ValidNode (phaseOf u) (vertexOf u) := (savedValid_iff u hn).mp h.1
+  have hm := h.2
+  rw [savedSucc_exact u hn hv] at hm
+  obtain ⟨t,ht,he⟩ := List.mem_map.mp hm
+  have hc := List.mem_filter.mp ht
+  have htvalid : ValidNode (next (phaseOf u)) t := by simpa using hc.2
+  have hedge : Edge (phaseOf u) (vertexOf u) t :=
+    (edge_iff_candidates (phaseOf u) (vertexOf u) t).mpr ⟨hv,htvalid,hc.1⟩
+  obtain ⟨a,b,ha,hb,hstep⟩ := edge_lift (phaseOf u) (vertexOf u) t hedge
+  refine ⟨phaseOf u,a,b,hstep,?_,?_⟩
+  · rw [ha]
+    exact (encode_decode u hn).symm
+  · rw [hb]
+    exact he.symm
+
+theorem rawEdge_iff_original (u v : Nat) :
+    RawEdge u v ↔ ∃ p : Phase, ∃ a b : Row, Step p a b ∧
+      u=encode p (project a) ∧ v=encode (next p) (project b) := by
+  constructor
+  · exact rawEdge_original_lift u v
+  · rintro ⟨p,a,b,h,hu,hv⟩
+    rw [hu,hv]
+    exact original_step_rawEdge p a b h
+
+theorem rawEdge_target_bound (u v : Nat) (h : RawEdge u v) : v<82308 := by
+  obtain ⟨p,a,b,hstep,_,hv⟩ := rawEdge_original_lift u v h
+  rw [hv]
+  exact (original_step_encoded_bounds p a b hstep).2
+
+#print axioms encoded_savedValid
+#print axioms encoded_savedSucc
+#print axioms edge_rawEdge
+#print axioms encoded_rawEdge_iff
+#print axioms original_step_rawEdge
+#print axioms rawEdge_original_lift
+#print axioms rawEdge_iff_original
+#print axioms rawEdge_target_bound
+
+end UniformSixRelaxationProbe.StationaryGraphCertificate
