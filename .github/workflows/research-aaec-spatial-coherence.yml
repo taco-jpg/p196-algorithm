@@ -31,7 +31,7 @@ jobs:
           from pathlib import Path
           prefix='reports/research/AAECSpatialCoherenceGate/'
           manifest=Path(prefix+'manifest.json')
-          assert hashlib.sha256(manifest.read_bytes()).hexdigest()=='ed0c8c7463c2a0836d998110098b424fba9dc938ad7cfa825172b6183d2a1709'
+          assert hashlib.sha256(manifest.read_bytes()).hexdigest()=='5564ae812bc8c90eed19f6c8a94c7bf31b4c76f60a5bda8f517903d12d3fd891'
           m=json.loads(manifest.read_bytes())
           assert os.environ['GITHUB_REF_NAME']==m['branch']
           assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()==m['parent_commit']
@@ -46,15 +46,16 @@ jobs:
           assert hashlib.sha256(Path(prefix+'prepare_checked_cache.py').read_bytes()).hexdigest()==m['cache_preparer_sha256']
           assert hashlib.sha256(Path(prefix+'intake_accepted_artifact.py').read_bytes()).hexdigest()==m['artifact_intake_sha256']
           assert hashlib.sha256(Path(prefix+'print_gate_diagnostics.py').read_bytes()).hexdigest()==m['report_exporter_sha256']
-          for filename in ['intake_accepted_artifact.py','print_gate_diagnostics.py']:
+          assert hashlib.sha256(Path(prefix+'verify_exact_restoration.py').read_bytes()).hexdigest()==m['exact_restoration_postcheck_sha256']
+          for filename in ['intake_accepted_artifact.py','print_gate_diagnostics.py','verify_exact_restoration.py']:
               source=Path(prefix+filename).read_bytes()
               compile(source,prefix+filename,'exec')
-          assert len(m['modules'])==105 and len(m['pending_modules'])==1
-          assert len(set(m['modules'])-set(m['pending_modules']))==104
+          assert len(m['modules'])==101 and len(m['pending_modules'])==2
+          assert len(set(m['modules'])-set(m['pending_modules']))==99
           assert m['cached_previously_verified_imports']==0
-          assert m['artifact_previously_verified_imports']==10
+          assert m['artifact_previously_verified_imports']==5
           assert not m.get('accepted_cache_intakes')
-          assert not any(row.get('recovery_of_previously_verified_object') for row in m['modules'].values())
+          assert [n for n,row in m['modules'].items() if row.get('recovery_of_previously_verified_object')]==['P196.UniformCapGluing.RightAlignedParity']
           assert sum(len(m['modules'][n]['expected_endpoints']) for n in m['pending_modules'])==5
           for path,expected in m['preparation_evidence_pins'].items():
               assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==expected,path
@@ -71,7 +72,7 @@ jobs:
           assert m['resource_limits']=={'one_cpu':True,'lean_threads':1,'address_space_bytes':8589934592,'cpu_seconds_per_command':1200,'wall_seconds_per_command':1200}
           print('Exact isolated target scope and original gate delta verified.')
           PY
-      - name: Reuse only ten required accepted pairs from two exact prior artifacts
+      - name: Reuse five required accepted pairs from the exact encoding artifact
         shell: bash
         timeout-minutes: 4
         env:
@@ -105,22 +106,27 @@ jobs:
             cd lean/.lake/lean4checker
             timeout 1200 taskset -c "$AAEC_CPU" lake build Lean4Checker lean4checker
           fi
-      - name: Verify only one unfinished leaf over104 exact accepted imports
+      - name: Restore one exact accepted object and verify one new leaf over99 imports
         shell: bash
         timeout-minutes: 270
         run: |
           python3 reports/research/AAECSpatialCoherenceGate/run_targets.py reports/research/AAECSpatialCoherenceGate/manifest.json --repository "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/aaec-spatial-target-evidence" > "$RUNNER_TEMP/aaec-spatial-target-evidence/gate_launcher.log" 2>&1
+      - name: Require exact old object before accepting the new mathematical leaf
+        id: exact_restoration
+        shell: bash
+        timeout-minutes: 4
+        run: timeout 180 python3 reports/research/AAECSpatialCoherenceGate/verify_exact_restoration.py --manifest reports/research/AAECSpatialCoherenceGate/manifest.json --repository "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/aaec-spatial-target-evidence"
       - name: Always expose exact raw gate report and bounded failure diagnostics
         if: always()
         shell: bash
         timeout-minutes: 3
         run: timeout 120 python3 reports/research/AAECSpatialCoherenceGate/print_gate_diagnostics.py
       - name: Retain only actual accepted target source and object pairs
-        if: always()
+        if: ${{ always() && steps.exact_restoration.outcome == 'success' }}
         shell: bash
         run: python3 reports/research/AAECSpatialCoherenceGate/prepare_checked_cache.py
       - name: Save exact per-run accepted target cache and all gate receipts
-        if: always()
+        if: ${{ always() && steps.exact_restoration.outcome == 'success' }}
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/aaec-spatial-checked-target-cache
