@@ -22,6 +22,7 @@ theorem value_mod3_wordSum (q : Nat → Nat) (L : Nat) :
   | zero => rfl
   | succ L ih =>
     have hp : 10 ^ L % 3 = 1 := by
+      clear ih
       induction L with
       | zero => rfl
       | succ m hm =>
