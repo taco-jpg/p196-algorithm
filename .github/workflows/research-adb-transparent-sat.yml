@@ -1,0 +1,46 @@
+name: adb transparent36 width12 one-shot construction
+on:
+  push:
+    branches: [research/adb-transparent-offline-20261224]
+    paths:
+      - 'reports/research/ADBTransparentOffline/neutral_band_boundary_work/sat36_width12/RUN_SAT.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: adb-transparent36-width12-once-20261224
+  cancel-in-progress: false
+jobs:
+  construct:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install exact binary runtime from published PyPI wheel hashes
+        run: python -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes --no-deps -r reports/research/ADBTransparentOffline/neutral_band_boundary_work/sat36_width12/requirements-hosted.txt
+      - name: Recover exact previously passed independent controls
+        uses: actions/download-artifact@v4
+        with:
+          name: adb-transparent-controls-51565305547-1
+          run-id: 51565305547
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/adb-accepted-controls
+      - name: Execute one reviewed construction attempt
+        env:
+          CONTROL_ARTIFACT_DIR: ${{ runner.temp }}/adb-accepted-controls
+        run: python -B reports/research/ADBTransparentOffline/neutral_band_boundary_work/sat36_width12/run_hosted_candidate_once.py
+      - name: Preserve actual outcome, raw candidate and complete source export
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adb-transparent36-width12-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/adb-transparent36-w12-query
+          if-no-files-found: warn
+          retention-days: 30
