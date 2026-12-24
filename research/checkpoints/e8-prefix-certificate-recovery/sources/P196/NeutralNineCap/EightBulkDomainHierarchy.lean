@@ -46,7 +46,7 @@ theorem base_walk_covered (k : Nat) (P : Nat → List Nat) (b : Nat → Nat)
       have hlen : ys.length=0 := by
         simp only [hp,hxs,List.length_cons] at hl
         omega
-      have hys : ys=[] := List.length_eq_zero.mp hlen
+      have hys : ys=[] := List.length_eq_zero_iff.mp hlen
       have hrow : P t=[x,y] := by simpa only [hxs,hys] using hp
       have hx : x≤18 := (hw.1 t).2.1 x (by simp [hrow])
       have hy : y≤18 := (hw.1 t).2.1 y (by simp [hrow])
