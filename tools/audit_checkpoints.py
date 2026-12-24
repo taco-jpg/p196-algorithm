@@ -41,6 +41,119 @@ def _nonnegative_integer(value):
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
+
+# These two immutable deliveries describe earlier outputs. Pin both the manifest
+# bytes and the exact retained output source; ordinary manifests still check
+# today's files. Historical transport identity never establishes compilation.
+HISTORICAL_TRANSPORT_BINDINGS = {
+    "docs/audit/ebec_proof_delivery_manifest.json": {
+        "manifest_sha256": "908a001cfd476c35e4c5d2ad1cf09c51c252611adc5cabb7679d53011f294d48",
+        "manifest_git_blob_sha1": "26495363d337bc84e1e2440fbe29481d5f6905a5",
+        "output_commit": "39e7ef50f24e0034472ea72c41fae81991c9eba7",
+        "retained_paths": {},
+    },
+    "docs/audit/history/reference_closure_399_manifest.json": {
+        "manifest_sha256": "288fdbc5ee0deda81a8875bdbc94534d416c0157bbac7593c2a2720f987c5376",
+        "manifest_git_blob_sha1": "6f860737736e9d4180f068f0b27f8e3783870630",
+        "output_commit": "39e7ef50f24e0034472ea72c41fae81991c9eba7",
+        "retained_paths": {
+            "docs/audit/external_citations.json": "docs/audit/history/reference_citations_399.json",
+        },
+    },
+}
+
+
+def inspect_pinned_historical_transport(name, value, records):
+    """Validate every original output against an explicit immutable source."""
+    binding = HISTORICAL_TRANSPORT_BINDINGS.get(name)
+    if binding is None:
+        return None
+    errors = []
+    raw = (ROOT / name).read_bytes()
+    raw_blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+    if (hashlib.sha256(raw).hexdigest() != binding["manifest_sha256"]
+            or raw_blob != binding["manifest_git_blob_sha1"]
+            or json.loads(raw) != value):
+        errors.append("Pinned historical transport manifest identity differs")
+    declared = None
+    if isinstance(value, dict) and value.get("schema") == 1:
+        if isinstance(value.get("files"), dict):
+            declared = [dict(row, path=path) for path, row in value["files"].items()
+                        if isinstance(row, dict)]
+            if len(declared) != len(value["files"]):
+                declared = None
+        elif isinstance(value.get("entries"), list):
+            declared = value["entries"]
+    valid = (isinstance(declared, list) and bool(declared)
+             and all(isinstance(row, dict) and _safe_relative(row.get("path"))
+                     and _digest(row.get("sha256"), 64)
+                     and _digest(row.get("git_blob_sha1"), 40)
+                     and _nonnegative_integer(row.get("bytes"))
+                     and ("blob" not in row or row["blob"] == row["git_blob_sha1"])
+                     for row in declared)
+             and len({row["path"] for row in declared}) == len(declared))
+    retained = binding.get("retained_paths")
+    if (not valid or not _digest(binding.get("output_commit"), 40)
+            or not isinstance(retained, dict)
+            or (valid and not set(retained) <= {row["path"] for row in declared})
+            or any(not _safe_relative(path) or not _safe_relative(target)
+                   for path, target in (retained.items() if isinstance(retained, dict) else []))):
+        errors.append("Malformed pinned historical transport output identities")
+    if errors:
+        return {"path": name, "schema": "exact pinned historical transport",
+                "status": "needs-schema-review", "errors": errors,
+                "current_tree_identity_claimed": False, "compiler_acceptance_claimed": False}
+    for item in declared:
+        target = item["path"]
+        row = {
+            "manifest": name, "declared_path": target, "role": "historical-transport-output",
+            "expected_sha256": item["sha256"], "expected_git_blob_sha1": item["git_blob_sha1"],
+            "expected_bytes": item["bytes"], "resolved_path": "",
+            "current_tree_identity_claimed": False, "compiler_acceptance_claimed": False,
+        }
+        body = None
+        if target in retained:
+            source = ROOT / retained[target]
+            row["resolved_path"] = retained[target]
+            if source.is_file() and not source.is_symlink():
+                body = source.read_bytes()
+            else:
+                row.update(status="missing", detail="The exact named historical copy is unavailable.")
+            accepted_status = "verified-historical-map"
+        else:
+            row.update(snapshot_commit=binding["output_commit"], snapshot_path=target)
+            saved = subprocess.run(
+                ["git", "show", binding["output_commit"] + ":" + target],
+                cwd=ROOT, capture_output=True)
+            if saved.returncode == 0:
+                body = saved.stdout
+            else:
+                row.update(status="missing", detail=(
+                    "The exact pinned historical output commit/path is unavailable; "
+                    "fetch that revision before checking this historical delivery."))
+            accepted_status = "verified-historical-git"
+        if body is not None:
+            row.update(bytes=len(body), actual_sha256=hashlib.sha256(body).hexdigest(),
+                       actual_git_blob_sha1=hashlib.sha1(
+                           b"blob " + str(len(body)).encode() + b"\0" + body).hexdigest())
+            if (row["actual_sha256"] != item["sha256"]
+                    or row["actual_git_blob_sha1"] != item["git_blob_sha1"]):
+                row.update(status="digest-mismatch", detail="Historical output digest differs from the original delivery.")
+            elif len(body) != item["bytes"]:
+                row.update(status="size-mismatch", detail="Historical output byte count differs from the original delivery.")
+            else:
+                row.update(status=accepted_status, detail=(
+                    "Exact original delivery bytes are retained; this historical transport check "
+                    "does not assert today's output identity or compiler acceptance."))
+        records.append(row)
+    return {
+        "path": name, "schema": "exact pinned historical transport",
+        "status": "inspected-historical", "original_rows_checked": len(declared),
+        "output_commit": binding["output_commit"], "retained_paths": retained,
+        "current_tree_identity_claimed": False, "compiler_acceptance_claimed": False,
+    }
+
+
 def inspect_historical_lean_manifest(name, value):
     """Check a historical schema and receipt without asserting today's identity."""
     if not (name.startswith("docs/audit/history/") and name.endswith("_lean_input_manifest.json")):
@@ -444,7 +557,8 @@ def run(verify_generated=False):
 
     for name in paths:
         value = json.loads((ROOT / name).read_text())
-        extra = (inspect_historical_lean_manifest(name, value)
+        extra = (inspect_pinned_historical_transport(name, value, rows)
+                 or inspect_historical_lean_manifest(name, value)
                  or inspect_progress_manifest(name, value)
                  or inspect_positive_sample_manifest(name, value, check)
                  or inspect_transport_manifest(name, value, inventory, check))

@@ -6,7 +6,7 @@ not look inside ZIP files. The historical archive is preserved byte for byte.
 
 | Source | Lean source files | Status and scope |
 | --- | ---: | --- |
-| Active `lean/P196/` | 6,791 | Complete exact-source coverage combines the successful full755 base 和 exact original changed-source gates. Earlier accepted scopes, original e891 failures 和 recovery remain preserved. See the [active verification record](../VERIFICATION.md#current-active-verification). |
+| Active `lean/P196/` | 6,809 | Complete exact-source coverage combines the successful full755 base 和 exact original changed-source gates. Earlier accepted scopes, original e891 failures 和 recovery remain preserved. See the [active verification record](../VERIFICATION.md#current-active-verification). |
 | [`calculation/math_v7.zip`](../../calculation/math_v7.zip) | 34,867 | Historical width-7/8 prefix certificates, outside the active-project registry and build. Their archive README reports successful offline builds in October 2026. That historical claim is distinct from a fresh audit. |
 
 The archive contains 19 width-7 packages (5,711 modules) and 12 width-8 packages

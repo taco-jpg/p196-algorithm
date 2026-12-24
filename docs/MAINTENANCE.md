@@ -59,9 +59,51 @@ Record interrupted or resource-limited runs as incomplete. A Lake build alone
 is not the complete trust audit. The [verification guide](VERIFICATION.md) separates
 actual build/replay/axiom outcomes from source identity and static checks.
 `python3 tools/check_lean_evidence.py` checks whether current mathematical inputs
-still match the recorded full-CI source snapshot; it does not run Lean or certify
-changed inputs. The SprintAgent04 provenance-note correction is explicitly distinguished from changes to proof statements or registry contracts in the verification record. Use the [isolated archive runner](ARCHIVE_VERIFICATION.md) for the
+match the exact recorded source/input manifest; it does not run Lean or accept
+changed inputs. The [composition validator](../tools/check_composed_evidence.py)
+separately checks the ordered full-base/changed-source evidence against current
+sources, registry contracts 和 global inputs. Its accepted union must preserve
+each original execution scope; it does not claim one full execution of the final
+tree. The SprintAgent04 provenance-note correction is explicitly distinguished from changes to proof statements or registry contracts in the verification record. Use the [isolated archive runner](ARCHIVE_VERIFICATION.md) for the
 historical math bundle, respecting its separate memory and verification scope.
+
+## Frozen organization audits
+
+Run the independent audits from the repository root, with output outside the
+repository so new audit files do not change the inventory being checked:
+
+```sh
+python3 tools/check_lean_evidence.py
+python3 tools/check_composed_evidence.py
+python3 tools/audit_organization_snapshot.py --output /tmp/p196-organization-audit
+python3 tools/audit_catalog_payloads.py --output /tmp/p196-catalog-payload-audit.json
+```
+
+[The snapshot auditor](../tools/audit_organization_snapshot.py) pins a reviewed
+research snapshot, original preservation baseline 和 expected review/module/
+contract counts. Its defaults are a frozen review contract. Use explicit
+`--snapshot` 和 `--expected-*` arguments only after reviewing the new source scope,
+updating the curated mappings 和 binding exact proof evidence; do not merely
+advance the expected numbers until a mismatch disappears. It checks current
+source identities, original paths, historical identities, endpoint mappings 和
+navigation. Exact missing historical blobs may be recovered with
+`--fetch-missing-history` when authorized access is available; both recorded Git
+和 SHA-256 identities must match, 和 the recovered bytes remain audit output.
+
+[The payload auditor](../tools/audit_catalog_payloads.py) independently compares
+the physical inventory, compressed member payloads, generated source/table
+coverage 和 duplicate mappings. Its output is a JSON file; the snapshot auditor's
+output is a directory. Neither command compiles Lean or reruns the original
+research experiments.
+
+The [final organization workflow](../.github/workflows/organization-final-audit.yml)
+runs the frozen integration gates 和 retains their actual outcomes. Keep the
+[guarded source-merge manifest](audit/organization_merge_sources.json),
+[guarded navigation manifest](audit/organization_merge_navigation.json) 和
+[independent scope-review record](audit/independent_review.json) with their exact
+before/after identities. Apply a reviewed replacement only to its expected input;
+preserve original source text 和 earlier failed/preparation receipts. A passing
+catalog or metadata gate cannot replace an original proof receipt.
 
 ## Consolidation and history
 

@@ -1,0 +1,117 @@
+name: Organization final independent audit
+on:
+  push:
+    branches: [maintenance/organization-final-20261223]
+    paths:
+      - .github/workflows/organization-final-audit.yml
+      - tools/maintenance/finalize_organization.py
+      - tools/maintenance/run_organization_audits.py
+      - tools/audit_catalog_payloads.py
+      - tools/audit_organization_snapshot.py
+      - tools/audit_checkpoints.py
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: organization-final-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Recover exact historical source objects
+        run: |
+          python3 - <<'PY'
+          import json, re, subprocess
+          from pathlib import Path
+          commits = {
+              'f0226331937874c910faa84d6bf48c4f426e94a3',
+              'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
+              '6fc94219c960aa020db5b655f49dc0790e2b6b50',
+              '4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
+              '8c5dc0244a1106a1f4a543fb109d75f07477cebf',
+          }
+          for path in Path('.').rglob('source_manifest.json'):
+              record = json.loads(path.read_text())
+              value = record.get('verified_source_commit') or record.get('source_commit')
+              if value is None:
+                  continue
+              if not isinstance(value, str) or not re.fullmatch('[0-9a-f]{40}', value):
+                  raise SystemExit('Invalid historical commit in ' + str(path))
+              commits.add(value)
+          for commit in sorted(commits):
+              check = subprocess.run(['git', 'cat-file', '-e', commit + '^{commit}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+              if check.returncode:
+                  subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', commit], check=True)
+          PY
+      - name: Regenerate and independently audit the entire repository twice
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -B tools/maintenance/run_organization_audits.py
+      - name: Commit the checked tree and publish with an unchanged-main guard
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          out = Path(os.environ['RUNNER_TEMP']) / 'p196-organization-final'
+          gates = json.loads((out / 'pipeline.json').read_text())
+          required = {'catalog-check-final','composition-final','identity-final','references-final','checkpoints-final','preservation-final','scope-final','payload-final'}
+          assert required <= {r['name'] for r in gates}
+          assert all(r['exit_code'] == 0 for r in gates)
+          scope = json.loads((out / 'scope-final/physical_source_audit.json').read_text())
+          payload = json.loads((out / 'payload-final.json').read_text())
+          assert scope['status'] == payload['status'] == 'passed'
+          assert not scope['errors'] and not scope['endpoint_package_mapping_warnings'] and not payload['errors']
+          subprocess.run(['git','add','--all'], check=True)
+          tree = subprocess.check_output(['git','write-tree'], text=True).strip()
+          subprocess.run(['git','config','user.name','github-actions[bot]'], check=True)
+          subprocess.run(['git','config','user.email','41898282+github-actions[bot]@users.noreply.github.com'], check=True)
+          counts = json.loads(Path('docs/audit/lean_ci_verification.json').read_text())['counts']
+          attestation = {'workflow_run_id':os.environ['GITHUB_RUN_ID'],'workflow_head':os.environ['GITHUB_SHA'],'checked_tree':tree,'proof_counts':counts,'scope_counts':scope['counts'],'payload_counts':payload['counts'],'pipeline_sha256':hashlib.sha256((out/'pipeline.json').read_bytes()).hexdigest(),'source_audit_sha256':hashlib.sha256((out/'scope-final/physical_source_audit.json').read_bytes()).hexdigest(),'payload_audit_sha256':hashlib.sha256((out/'payload-final.json').read_bytes()).hexdigest(),'all_final_gates_passed':True}
+          body = out / 'commit-message.txt'
+          body.write_text('Organize the complete P196 research inventory and pass independent whole-tree audits\n\n'
+                          'Preserve original sources, unique history, failed approaches and exact proof scopes.\n'
+                          'Regenerate the canonical catalogs and centralized formalization backlog.\n'
+                          'Validate all current proof identities, source mappings, archived payloads,\n'
+                          'duplicate records, references, checkpoints and preservation in two passes.\n\n'
+                          + json.dumps(attestation,sort_keys=True) + '\n')
+          subprocess.run(['git','commit','--file',str(body)], check=True)
+          head = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
+          subprocess.run(['git','push','origin','HEAD:refs/heads/'+os.environ['GITHUB_REF_NAME']], check=True)
+          expected = 'c326b93216cd8674fe71f18b1da9e65af77b9a14'
+          live = subprocess.check_output(['git','ls-remote','origin','refs/heads/main'],text=True).split()[0]
+          publication = dict(attestation,commit=head,branch=os.environ['GITHUB_REF_NAME'],observed_main=live,expected_main=expected)
+          if live == expected:
+              subprocess.run(['git','merge-base','--is-ancestor',expected,'HEAD'],check=True)
+              subprocess.run(['git','push','origin','HEAD:refs/heads/main'],check=True)
+              actual = subprocess.check_output(['git','ls-remote','origin','refs/heads/main'],text=True).split()[0]
+              assert actual == head, 'Main moved after publication; review the new head'
+              publication['main_publication'] = 'published-without-force'
+              print('ORGANIZATION_PUBLISHED_MAIN',head)
+          else:
+              publication['main_publication'] = 'deferred-main-advanced-no-overwrite'
+              print('ORGANIZATION_CHECKED_MAIN_MOVED',head,live)
+          (out/'publication.json').write_text(json.dumps(publication,indent=2)+'\n')
+          PY
+      - name: Preserve attempt diagnostics
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/p196-organization-final"
+          git diff --binary > "$RUNNER_TEMP/p196-organization-final/uncommitted.patch"
+          git status --short > "$RUNNER_TEMP/p196-organization-final/worktree-status.txt"
+      - name: Retain immutable full-audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: organization-final-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-organization-final
+            docs/audit/checkpoint_audit.json
+          if-no-files-found: error
+          retention-days: 90

@@ -63,7 +63,7 @@ The single [archive workflow](../.github/workflows/verify-archives.yml) runs
 independently of the active-project gate. Its [GitHub Actions page](https://github.com/taco-jpg/p196-algorithm/actions/workflows/verify-archives.yml)
 shows each attempt. Changes to the archive, verifier and support files, workflow,
 pinned configuration or active Lean sources trigger it; **Run workflow** also
-starts an attempt. The ordinary active universe has complete exact-source coverage for 6,791 modules through the successful full755 base 和 exact original changed-source gates. This does not verify the separate archive. See [current active verification](VERIFICATION.md#current-active-verification).
+starts an attempt. The ordinary active universe has complete exact-source coverage for 6,809 modules through the successful full755 base 和 exact original changed-source gates. This does not verify the separate archive. See [current active verification](VERIFICATION.md#current-active-verification).
 
 The archive workflow first produces an immutable plan for all **31 packages**.
 Its independent pilot is `K8C010`: 2,589 archived modules, including the

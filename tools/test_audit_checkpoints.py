@@ -848,5 +848,149 @@ class RetainedTransportSchemaTests(unittest.TestCase):
         self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
 
 
+
+class PinnedHistoricalTransportTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.name = "docs/audit/ebec_proof_delivery_manifest.json"
+        self.original = {
+            "docs/audit/state.json": b'{"scope":"original"}\n',
+            "tools/fixture.py": b"# original fixture\n",
+        }
+        for path, body in self.original.items():
+            self.put(path, body)
+        subprocess.run(["git", "add", "."], cwd=self.root, check=True)
+        subprocess.run(["git", "-c", "user.name=Historical transport fixture",
+                        "-c", "user.email=fixture@example.invalid",
+                        "commit", "-qm", "Retain original transport outputs"], cwd=self.root, check=True)
+        self.commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.root).decode().strip()
+        self.value = {"schema": 1, "files": {
+            path: self.identity(body) for path, body in self.original.items()}}
+        self.bindings = {}
+        self.pin()
+        self.put("docs/audit/state.json", b'{"scope":"current"}\n')
+        self.put("tools/fixture.py", b"# current fixture\n")
+        for field, value in (("ROOT", self.root), ("DATA", self.root / "docs/audit"),
+                             ("HISTORICAL_TRANSPORT_BINDINGS", self.bindings)):
+            change = patch.object(audit_checkpoints, field, value)
+            change.start()
+            self.addCleanup(change.stop)
+
+    def put(self, path, body):
+        destination = self.root / path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(body)
+
+    @staticmethod
+    def identity(body):
+        return {"bytes": len(body), "sha256": hashlib.sha256(body).hexdigest(),
+                "git_blob_sha1": hashlib.sha1(
+                    b"blob " + str(len(body)).encode() + b"\0" + body).hexdigest()}
+
+    def pin(self, retained=None):
+        body = (json.dumps(self.value, sort_keys=True) + "\n").encode()
+        self.put(self.name, body)
+        ids = self.identity(body)
+        self.bindings[self.name] = {
+            "manifest_sha256": ids["sha256"], "manifest_git_blob_sha1": ids["git_blob_sha1"],
+            "output_commit": self.commit, "retained_paths": retained or {},
+        }
+
+    def test_all_original_identities_checked_after_current_outputs_change(self):
+        result = audit_checkpoints.run()
+        self.assertEqual(result["failure_count"], 0)
+        self.assertEqual(result["file_record_count"], 2)
+        self.assertEqual(result["status_counts"], {"verified-historical-git": 2})
+        for row in result["records"]:
+            self.assertEqual(row["snapshot_commit"], self.commit)
+            self.assertEqual(row["actual_sha256"], row["expected_sha256"])
+            self.assertEqual(row["actual_git_blob_sha1"], row["expected_git_blob_sha1"])
+            self.assertEqual(row["bytes"], row["expected_bytes"])
+            self.assertFalse(row["current_tree_identity_claimed"])
+            self.assertFalse(row["compiler_acceptance_claimed"])
+
+    def test_rewritten_manifest_cannot_inherit_the_old_history_binding(self):
+        self.value["files"]["tools/fixture.py"]["sha256"] = "0" * 64
+        self.put(self.name, json.dumps(self.value).encode())
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["manifests"][0]["status"], "needs-schema-review")
+        self.assertEqual(result["file_record_count"], 0)
+
+    def test_wrong_original_sha256_is_rejected_even_in_a_pinned_manifest(self):
+        self.value["files"]["tools/fixture.py"]["sha256"] = "0" * 64
+        self.pin()
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["status_counts"]["digest-mismatch"], 1)
+
+    def test_wrong_original_git_blob_is_rejected_separately(self):
+        self.value["files"]["tools/fixture.py"]["git_blob_sha1"] = "0" * 40
+        self.pin()
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["status_counts"]["digest-mismatch"], 1)
+
+    def test_wrong_original_byte_count_is_rejected_separately(self):
+        self.value["files"]["tools/fixture.py"]["bytes"] += 1
+        self.pin()
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["status_counts"]["size-mismatch"], 1)
+
+    def test_missing_output_commit_never_falls_back_to_current_files(self):
+        for path, body in self.original.items():
+            self.put(path, body)
+        self.bindings[self.name]["output_commit"] = "0" * 40
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["status_counts"]["missing"], 2)
+
+    def reference_copy(self):
+        self.value = {"schema": 1, "entries": [
+            {"path": path, **self.identity(body)} for path, body in self.original.items()]}
+        retained = "docs/audit/history/reference_citations_399.json"
+        self.put(retained, self.original["docs/audit/state.json"])
+        self.pin({"docs/audit/state.json": retained})
+        return retained
+
+    def test_explicit_retained_path_and_pinned_commit_bind_all_entries(self):
+        retained = self.reference_copy()
+        result = audit_checkpoints.run()
+        self.assertEqual(result["failure_count"], 0)
+        self.assertEqual(result["status_counts"], {
+            "verified-historical-git": 1, "verified-historical-map": 1})
+        row = next(row for row in result["records"] if row["resolved_path"] == retained)
+        self.assertEqual(row["declared_path"], "docs/audit/state.json")
+        self.assertFalse(row["current_tree_identity_claimed"])
+
+    def test_tampered_exact_retained_copy_fails_even_when_git_has_original(self):
+        retained = self.reference_copy()
+        self.put(retained, b'{"scope":"tampered"}\n')
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["status_counts"]["digest-mismatch"], 1)
+
+    def test_duplicate_historical_entries_are_rejected(self):
+        self.reference_copy()
+        self.value["entries"].append(dict(self.value["entries"][0]))
+        self.pin()
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["manifests"][0]["status"], "needs-schema-review")
+
+    def test_unpinned_history_manifest_still_checks_current_files(self):
+        other = "docs/audit/history/unreviewed_manifest.json"
+        self.put(other, json.dumps(self.value).encode())
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        ordinary = [row for row in result["records"] if row["manifest"] == other]
+        self.assertEqual(len(ordinary), 2)
+        self.assertTrue(all(row["status"] == "digest-mismatch" for row in ordinary))
+
+
 if __name__ == "__main__":
     unittest.main()
