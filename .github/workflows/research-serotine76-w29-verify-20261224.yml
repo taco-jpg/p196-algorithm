@@ -1,0 +1,144 @@
+name: P196 isolated PredecessorCompletion and W29 verification
+'on':
+  push:
+    branches:
+      - 'research/serotine76-w29-verify-20261224'
+    paths:
+      - '.github/workflows/research-serotine76-w29-verify-20261224.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-r76-predecessor-w29-20261224
+  cancel-in-progress: false
+jobs:
+  fixed-five-targets:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    env:
+      P196_HOSTED_PACKET: 'research/checkpoints/serotine76-w29-hosted-verify-20261224'
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+    steps:
+      - name: Check out the immutable candidate and its sole parent
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            research/checkpoints/serotine76-w29-hosted-verify-20261224/
+            .github/workflows/research-serotine76-w29-verify-20261224.yml
+      - name: Validate the reviewed controller and configuration
+        id: controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p196-r76-predecessor-w29/export"
+          python3 - <<'PYCONTROLS'
+          import hashlib, json, os, pathlib
+          packet = pathlib.Path(os.environ['P196_HOSTED_PACKET'])
+          out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196-r76-predecessor-w29/export'
+          expected = {
+              'hosted-config.json.txt': 'fa99dd938acc394f01511fabe73f270ca59a4732dc0025c5dc7e6323390c36fc',
+              'hosted_predecessor_w29.py': '2577d229f71527173e228aa83d50719dc2191bf5defd03bb05bddc695922546d',
+              'input-manifest.json.txt': 'e1b084d57d49f09286ffa345833782d54231fb6d9d8859e4af324f8719f59694',
+          }
+          status = {'status': 'failed', 'native_processes_started': 0, 'expected': expected,
+                    'carrier_commit': os.environ['GITHUB_SHA'], 'errors': []}
+          with (out / 'controls-started.json').open('x') as stream:
+              json.dump(status, stream, indent=2)
+              stream.write('\n')
+          try:
+              for name, want in expected.items():
+                  actual = hashlib.sha256((packet / name).read_bytes()).hexdigest()
+                  if actual != want:
+                      raise RuntimeError('Reviewed control changed: ' + name)
+              status['status'] = 'passed'
+          except Exception as exc:
+              status['errors'].append(str(exc))
+          finally:
+              with (out / 'controls-terminal.json').open('x') as stream:
+                  json.dump(status, stream, indent=2)
+                  stream.write('\n')
+          if status['status'] != 'passed':
+              raise SystemExit('CONTROL_VALIDATION_FAILED; NO_NATIVE_PROCESS_STARTED')
+          print('CONTROLS_EXACT; NO_NATIVE_PROCESS_STARTED')
+          PYCONTROLS
+      - name: Restore once and verify the exact five targets serially
+        id: gate
+        timeout-minutes: 330
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 "$P196_HOSTED_PACKET/hosted_predecessor_w29.py" \
+            --execute \
+            --attempt "github-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --allocation "github-actions:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}" \
+            --config-sha256 'fa99dd938acc394f01511fabe73f270ca59a4732dc0025c5dc7e6323390c36fc' \
+            2>&1 | tee "$RUNNER_TEMP/p196-r76-predecessor-w29/export/bootstrap.raw.log"
+      - name: Preserve actual outcomes and every produced target object
+        if: always()
+        shell: bash
+        env:
+          CONTROLS_OUTCOME: ${{ steps.controls.outcome }}
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: |
+          python3 - <<'PYOUTCOMES'
+          import hashlib, json, os, pathlib, shutil
+          work = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196-r76-predecessor-w29'
+          out = work / 'export'
+          out.mkdir(parents=True, exist_ok=True)
+          packet = pathlib.Path(os.environ['P196_HOSTED_PACKET'])
+          kept = out / 'workflow-controls'
+          kept.mkdir(exist_ok=False)
+          files = [packet / 'hosted-config.json.txt', packet / 'hosted_predecessor_w29.py',
+                   packet / 'input-manifest.json.txt', packet / 'README.md',
+                   pathlib.Path('.github/workflows/research-serotine76-w29-verify-20261224.yml')]
+          controls = []
+          for source in files:
+              if source.is_file():
+                  dest = kept / (source.name + '.txt' if source.suffix == '.yml' else source.name)
+                  shutil.copyfile(source, dest)
+                  controls.append({'path': str(source), 'sha256': hashlib.sha256(source.read_bytes()).hexdigest()})
+          archive = packet / 'sealed-inputs.zip'
+          if archive.is_file() and not (out / 'sealed-inputs.zip').exists():
+              shutil.copyfile(archive, out / 'sealed-inputs.zip')
+          produced = []
+          modules = ['P196.Direct196History100.PredecessorCompletion',
+                     'P196.CarrySpectrum.HistogramWord', 'P196.CarrySpectrum.Histogram',
+                     'P196.CarrySpectrum.EdgeWord', 'P196.CarrySpectrum.Edge']
+          for module in modules:
+              relative = pathlib.Path(module.replace('.', '/') + '.olean')
+              source = work / 'lean' / relative
+              if source.is_file():
+                  dest = out / 'workflow-preserved-objects' / relative
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copyfile(source, dest)
+                  produced.append({'module': module, 'sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
+                                   'bytes': source.stat().st_size, 'acceptance_inferred': False})
+          status = {'schema': 'p196-r76-predecessor-w29-workflow-outcomes-v1',
+                    'carrier_commit': os.environ['GITHUB_SHA'], 'run_id': os.environ['GITHUB_RUN_ID'],
+                    'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+                    'controls_outcome': os.environ['CONTROLS_OUTCOME'], 'gate_outcome': os.environ['GATE_OUTCOME'],
+                    'controls': controls, 'produced_objects': produced,
+                    'acceptance_requires': 'passed hosted and native terminal receipts, all fifteen successful serial stages, same-object replay and all 37 imported endpoint axiom audits',
+                    'dependency_rebuilds_permitted': False, 'dependency_replays_permitted': False,
+                    'automatic_native_retry_permitted': False}
+          with (out / 'workflow-outcomes.json').open('x') as stream:
+              json.dump(status, stream, indent=2)
+              stream.write('\n')
+          PYOUTCOMES
+      - name: Upload exact inputs, raw logs, receipts and produced objects
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-r76-predecessor-w29-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r76-predecessor-w29/export
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 90
