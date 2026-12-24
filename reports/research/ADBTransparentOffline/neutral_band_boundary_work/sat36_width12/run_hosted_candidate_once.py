@@ -8,8 +8,6 @@ HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent.parent
 OUT=Path(os.environ["RUNNER_TEMP"])/"adb-transparent36-w12-query"
 sys.path.insert(0,str(HERE))
-import converter_cnf as cnf
-import converter12_model as physical
 RAW_SHA="cd331a6a3ce52475da21bdc9db04ff4a5774a63dd907a1f558df4f6d768ff3ce"
 SOURCES={"converter_cnf.py":"898f1148b0fabdac26102f5f21cab5e84954bf636535561968991c7d364d10c2",
          "converter12_model.py":"beaf1408479bba5fc52682d9ff88d748ee62ab9d9e303d20a0f7c4d426d6ea54"}
@@ -131,6 +129,9 @@ def validate(assignment,layout,result):
 
 def child():
     pins=preflight()
+    global cnf,physical
+    import converter_cnf as cnf
+    import converter12_model as physical
     with (OUT/"child_started.json").open("x") as f:
         json.dump({"pid":os.getpid(),"utc":datetime.now(timezone.utc).isoformat()},f)
         f.flush()
@@ -167,6 +168,7 @@ def child():
                     record={"chunk":chunks,"seconds":time.monotonic()-start,"answer":answer,"stats":solver.accum_stats()}
                     history.write(json.dumps(record)+"\n")
                     history.flush()
+                    os.fsync(history.fileno())
                     save("progress.json",record)
                     print("PROGRESS "+json.dumps(record),flush=True)
                     if answer is not None: break
