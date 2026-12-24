@@ -47,3 +47,45 @@ The eleven subsequent publication commits through [0409bfc0](https://github.com/
 Organization review at [3ba5c2c9](https://github.com/taco-jpg/p196-algorithm/commit/3ba5c2c903d9b7de563205a02b98fd0303fc27ab) preserves fifteen further commits: 159 concurrent commits and 393 added Lean modules since f022. The [audited 0409 snapshot](https://github.com/taco-jpg/p196-algorithm/commit/e3a98aeb77c8d10287966b006b1b9e89cd71cd9d) remains a parent. Eleven newer Lean files retain exact upstream bytes and an explicit pending independent-evidence boundary. Completed 6,769-module proof coverage is unchanged; later additions are outside this review until refreshed.
 
 The postpublication reconciliation retains every path in the nineteen-file intake at research commit 485abd0364fe5188b996da7f0bf326c3b5fc8a7c and the exact prior organization publication 92af573a93dc23479019fd189ca711318fb086a1. Seven additional research commits bring the preserved concurrent history to 166 commits and 397 added Lean modules since f022. No existing mathematical source is edited. The original nineteen-file ledger remains the provenance record, with its catalog state explicitly advanced to reconciled; the fifteen pending modules do not extend completed proof coverage.
+
+## Completed current proof-evidence binding
+
+The [published inventory reconciliation](https://github.com/taco-jpg/p196-algorithm/commit/dc10e2473f67a1036dd4ae8b387e51621dd0a0ff) retained all research and passed its independent whole-tree audit. The [completed proof binding](audit/post_review_proof_binding.json) now preserves the three exact canonical PeriodicCapReturn reports and closes the remaining fifteen-module evidence gap. Both earlier pending receipts retain their original bytes. The repeated pending-inventory paragraphs in the current-state and research guides have been consolidated into their existing canonical verification history; no unique mathematical content was removed.
+
+The required CI repair adds only the pinned historical commit ac6c154bdc8d5c9a4dafc08ffba9e34579f28476 to the normal organization checkout, so its preserved pre-repair Negatives manifest can be validated. The Lean job, concurrency policy, full-gate selection and acceptance criteria remain unchanged. Existing full-gate requirements for workflow changes still apply. This documentation update makes no claim that the newly triggered workflow has already completed.
+
+## Bounded reconciliation through ebecf62e
+
+The completed organization snapshot f58b929398c1b373881d6bbc1c5786f645c6ff60 retains its independent audit 和 immutable 6,784-module proof binding. The [new source-intake ledger](audit/final_intake_sources.json) records all 48 additional upstream paths 和 nine generated-file revisions in the exact ebecf62e source scope. Failed elaborations, resource failures, source-recovery records 和 original numeric controls remain preserved. Scoped source-map notes retain the original report bodies.
+
+The [completed extension](audit/final_intake_binding.json) reconciles seven added Lean modules 和 53 endpoint registrations. The positive-sample fresh-proof run completed its proof gates before a later nonforce publication race; its subsequently reused keys were matched to that fresh successful replay. This history is not relabeled as an entirely successful workflow. The OuterThird49 receipts separately preserve fresh replay 和 later exact-key reuse.
+
+Current-state pages now state the exact source cutoff; research published later is outside this frozen binding until separately reconciled. Earlier completed/pending boundaries remain in the canonical verification history. No proof, executable registry contract, source archive or acceptance rule was changed by this reconciliation.
+
+## Final maintenance reconciliation through 12065429
+
+The independently audited 723de060d971a5dc65649eeb9c4253952b74794a organization snapshot is preserved. The [maintenance source ledger](audit/maintenance_intake_sources.json) records all 18 further upstream paths 和 eight generated-file revisions. The two new QueryAssignments sources retain their exact successful checks, while four current/historical manifests distinguish the accepted proof from its failed numeric 和 namespace-repair history.
+
+The independently reviewed publisher consolidation replaces 30 copied staging lists 和 eight generated-conflict allowlists across 22 workflows with the existing canonical OUTPUTS tuple. Every explicit report path 和 original proof gate remains. An isolated Git fixture checked a future output containing a space while unrelated documents 和 Lean sources stayed unstaged. The contributor rule now requires the same canonical list.
+
+The archive action now reuses the exact serial elaboration helper that recovered K7C003. Its original proof sources, canonical Lake configuration, verifier, fingerprints, kernel replay 和 axiom policy remain unchanged; the separate scratch profile 和 actual delegated calls are retained. The archive workflow also watches that helper path. Ten targeted profile/action tests are part of the complete maintenance suite. This repair does not assert that the other 22 packages passed.
+
+The raw full-active 92af report is retained unchanged 和 independently matched against all 6,784 current baseline sources, current verifier/toolchain 和 the exact reported endpoint/axiom coverage. Its successful verify job is kept distinct from its separately failed organization job. The later nine modules retain their own completed evidence; no new full expanded-tree build is asserted.
+
+## Concurrent intake through 94b92183
+
+The [final concurrent intake ledger](audit/final_concurrent_intake_sources.json) preserves the complete 27-commit delta after 12065429: 68 added paths, five additive manifest revisions 和 eleven generated catalog revisions. Its two object archives are separately streamed 和 accounted for; they do not expand the completed historical math_v7 compilation claim. Original accepted Fifth-domain 和 Outer53/57 reports, failed attempts, rejected inlet uniqueness 和 frozen source copies remain available.
+
+The [completed concurrent binding](audit/final_concurrent_intake_binding.json) matches the 19 new modules 和 40 registered endpoints to their original successful fresh replay records 和 current accepted-key receipts. The five upstream manifest revisions are retained exactly, with strict adapters validating their current 和 historical scope. The earlier 6,793-module receipt remains unchanged. No new Lean compilation is claimed by the reconciliation.
+
+The two newly introduced publication workflows join the same canonical generated-output staging convention. Their exact upstream 和 reviewed output identities are retained in the current verification evidence. Original proof gates 和 explicitly staged research paths remain.
+
+## Publication-head reconciliation through 1ee8e0cb
+
+The [latest intake ledger](audit/end_head_intake_sources.json) accounts for all 43 added paths 和 eleven generated revisions in the final 14-commit source delta. The published 06cb407a organization snapshot, its complete independent audit, its immutable 6,812-module binding 和 all earlier research histories remain preserved. The added object archive receives a complete member-level integrity audit.
+
+The [latest binding](audit/end_head_intake_binding.json) checks the three new formal modules 和 six registered endpoints against their actual canonical receipts, source bytes, dependencies 和 accepted replay identities. The NativeSuffix composition result remains generic; the Joint53–61 result remains a necessary cap restriction. Current report/checkpoint status notes link the successful reconciliation while retaining the previous pending wording as history.
+
+Two further publication workflows reuse the canonical OUTPUTS tuple. All explicit research staging paths 和 proof gates remain unchanged. The archive guide now distinguishes the original successful helper bytes from the one-byte EOF normalization already recorded in the preceding audit; its executable AST is unchanged.
+
+The 147-test tooling evidence is reused only after every recorded tooling input 和 the original test-log digest match the passed snapshot. Source rules, catalogs, references, checkpoints, preservation 和 the complete independent tree audit are checked for the new integrated state.
