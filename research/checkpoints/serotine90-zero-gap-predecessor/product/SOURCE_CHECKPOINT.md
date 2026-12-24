@@ -1,0 +1,3 @@
+# Complete shared-marker path source
+
+UNCOMPILED:2modules/6publicaudits. SAME connected prefix1,0,10,0,10 plus nonempty9 collar forces every collar state22 and uses SAME target high bits in the accepted scalar exit. Emptyj5 exactpairs2:{0},6:{4,5},18:{1,2,3},22:{4,6,7,8}; all0..8 have connected6-edgeprefix witnesses. Fullwordclosure/actual196realization remain separate. Boundary independently reviewed PASS; rootsharedpathreview PASS; native pending. Nine accepted dependency inputs and original ownership restoration are being prepared without old proof reruns. Separate centre source d231 remains uncompiled outside this gate.
