@@ -1,0 +1,13 @@
+# Actual7114 fifth caller: width 和 physical source review
+
+**SOURCE/API REVIEW PASS** for `cc46fb6771998e12ba61c0577fdde0ea4572a49cf17852ed292670a4b7ae6690` (6767 bytes) 和 full2-type audit `899ff88f84ce118fb9f6f180944e0992fda0c55569e450c3fa186802cb093db6` (3408 bytes). No native Lean command, proof replay, scalar classification, or source edit was performed.
+
+The private width lemma uses exactly the actual earliest paired row C. Its head `C 0 = 3` comes from `hpC.2.1`; the inlet `carry C (L0-4)=1` comes from the first field of the original `FourthCorrelations`, confirmed directly in source `fe6dc12c...`. By the original carry definition, `carry C 0=0` 和 `carry C 1=0`. Therefore the inlet index differs from0 和1; the final Nat arithmetic yields `6 ≤ L0`. No symmetry, guessed opposite carry, additional canonical row, or extra width premise is used. The bound is derived before every new fifth-classifier application.
+
+The complete earlier `JoinedFourth` is first obtained from the original592c caller on the same five supplied canonical rows at times `t-4,t-3,t-2,t-1,t`. Its original width equalities rewrite the four actual physical edges to `C→D: L0,L0`, `D→E: L0,L0`, `E→F: L0,L0+1`, 和 `F→Q: L0+1,L0+1`. Their terminal carries, head triples, 和 future fourth-label alternatives all come from that same retained result. The original Fifth theorem is then applied once to those rows 和 those edges. Its weaker required `5 ≤ L0` follows from the new derived6 bound.
+
+The `FifthCases` body is whitespace-normalized identical to the original `physical_fifth_chain_correlations` return type, preserving all five correlated alternatives. Both complete theorem headers are whitespace-normalized identical to the two imported audit examples. The seed196 specialization supplies the same rows, times, widths, future1000 decisions, post coefficient9, 和 final palindrome; no additional selection or exclusion is introduced. The final `JoinedFifth` keeps the entire original fourth product.
+
+The imported Fifth source copied into this packet is historical62e17. This review reads its unchanged public API only; it does not grant native acceptance to that failed-source version. The genuine corrected producer retry f5db 和 the raw592c caller still require their own complete acceptance/bindings before this consumer can enter a gate. The current17 OuterFour gate remains unchanged.
+
+The saved Python comparison script records actual source hashes, complete two-type equality, original fifth-return equality, 和 exact physical/time bindings. Its receipt records the actual assertion count 和 zero native invocations. P196 remains unresolved.
