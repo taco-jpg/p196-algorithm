@@ -1,6 +1,6 @@
 # rec0 returns and reachability from 196
 
-Status: PARTIALLY VERIFIED CHECKPOINT. Five-module source6398770918534fac369439a43fb0cee1fce94b70 passed compilation, official replay and endpoint audit and is published on main. The symmetry, per-seed trace, re-entry and numerical extensions below are complete drafts awaiting their own gate. P196 remains unresolved.
+Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source ced1e76c1d8cac2d0124a08a7c7d154c941c4544. P196 remains unresolved.
 
 ## Exact mathematical argument
 
