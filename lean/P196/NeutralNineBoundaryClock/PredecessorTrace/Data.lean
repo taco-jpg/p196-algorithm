@@ -131,7 +131,7 @@ theorem realizes_defect_prefix (P : List Nat) (t : Nat)
   | none =>
       simpa only [hp,previousWord,List.append_nil,intoDefect] using hIn.symm
   | some w =>
-      rw [hp,previousWord,exit_append]
+      rw [previousWord,exit_append]
       change (w+exitCarry E (tableFrame (t%76)).lowIn)/10=intoDefect p
       rw [intoDefect,hp,← hIn]
 
