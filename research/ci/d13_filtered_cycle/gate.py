@@ -8,7 +8,7 @@ MANIFEST = DIR / 'source_pins.json'
 BASE_PINS_SHA = '71bc134d455e91cf9077a48503d01c9d176a8b69fbc52407f981bdb9502ea064'
 BASE_ZIP_SHA = '50e7544f928e9f3213806897c73702b6a66afb7cb9d87690c86866a4c40287cc'
 TARGET_SOURCE_PINS = {
-    'P196.UniformSixRelaxationProbe.FilteredCycle': 'd8b5c52436bda7523ad8b53804f8729c9f9ab97bef8236b0f14943f07ef37a8f',
+    'P196.UniformSixRelaxationProbe.FilteredCycle': '2ed1a1ef82010e3e856f01d5281bca2ebbf75e6fedc568bd654040b406ff7da1',
 }
 TARGET_ENDPOINTS = {
     'P196.UniformSixRelaxationProbe.FilteredCycle': ["cycle_edges","cycle_arrows","cycle_nonreference","filtered_recurrent_cycle","infinite_filtered_arrows","recurrent_nonreference"],

@@ -141,7 +141,7 @@ def phase (t : Nat) : Phase := ⟨t%6,Nat.mod_lt _ (by decide)⟩
 def walk (t : Nat) : State := cycle (phase t)
 
 private theorem phase_succ (t : Nat) : phase (t+1)=next (phase t) := by
-  apply Fin.ext
+  apply Fin.eq_of_val_eq
   change (t+1)%6=(t%6+1)%6
   simp only [Nat.add_mod,Nat.mod_mod]
 
@@ -153,7 +153,7 @@ theorem infinite_filtered_arrows (t : Nat) :
 /-- The same nonreference phase recurs at each exact multiple of six. -/
 theorem recurrent_nonreference (k : Nat) : (walk (6*k)).x≠uniform (6*k) := by
   have hp : phase (6*k)=⟨0,by decide⟩ := by
-    apply Fin.ext
+    apply Fin.eq_of_val_eq
     simp only [phase,Nat.mul_mod,Nat.mod_self,Nat.zero_mul,Nat.zero_mod]
   have hu : uniform (6*k)=uniform 0 := by
     simp only [uniform,Nat.mul_mod,Nat.mod_self,Nat.zero_mul,Nat.zero_mod]
