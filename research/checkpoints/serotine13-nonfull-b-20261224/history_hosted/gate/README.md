@@ -1,0 +1,13 @@
+# Four pending actual196 history consumers
+
+This frozen source packet prepares exactly four new modules and six public endpoint audits. It does not claim that these four new sources have compiled or passed official replay. The held preparation mode performs source checks or local byte identity checks without starting Lean, lean4checker, or network requests.
+
+The new targets, in dependency order, are BDeltaOneEarlierClock (two endpoints), BEightPrefixActual (two endpoints), BDeltaOneEighthClock (one endpoint), and BDeltaOneNinthClock (one endpoint). Their purpose is to bind the previously accepted finite exclusions to the same canonical actual196 predecessor history. The final pending ninth-history statement retains both original ninth-prefix alternatives and the clock 100011000, with t >= 109, m >= 4, width 2*m+9, and an outgoing overflowing palindrome. This does not resolve P196.
+
+Accepted inputs are exactly 91 P196 modules plus 43 research modules. The research modules comprise all 39 accepted modules from run 51655665970, artifact 17797551280, plus only the first four completely passed modules of run 51655665929, artifact 17796648271. The latter aggregate remains FAILED because its separate fifth control module failed compilation. That failed control is not an input or target here.
+
+The 39-module acceptance reused genuine prior successful Defs and Weights stages from the original run 51651387445. Their original failed aggregate, the Defs original compilation attribution, and the missing original Weights post-audit object-hash caveat remain preserved. No historical stage is synthesized or replayed by this packet.
+
+Every accepted source and object is matched to the exact original artifact, native receipt, source/object hashes, and imported audit. All accepted objects and the four new target objects share one complete module directory. The original pinned Lean 4.19.0 runtime and official lean4checker binary are reused unchanged. After coordinated release, each new module must pass sequential strict compilation, official same-object replay, and a separate imported axiom audit, under the original 8 GiB / 1200-second caps. Only propext, Classical.choice, and Quot.sound are permitted. All six public theorems are included in imported audits.
+
+The accepted 43 research objects and 91 P196 dependencies receive no repeated native gates. A failure stops this packet and preserves completed-module receipts for selective continuation. No broad project build or claim that P196 has been proved or disproved is made. Ref creation, ref updates, and workflow dispatch are outside this controller.
