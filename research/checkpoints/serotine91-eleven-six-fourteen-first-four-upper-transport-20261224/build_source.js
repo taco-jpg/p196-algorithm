@@ -1,0 +1,1 @@
+(construction) => construction.sections.join('')
