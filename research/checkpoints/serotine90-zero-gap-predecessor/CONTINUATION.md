@@ -1,0 +1,13 @@
+# Researcher90 current continuation
+
+Original decimal196 UNRESOLVED;42 endpoints accepted in this lane. Isolated branch research/serotine90-zero-gap-predecessor-20261224 only. Main belongs to other publishers.
+
+LATEST: structural candidate65623c03e303c66d49d0596e5a6feadeaca3e470/run51696254809/job159806537735,2 fresh official replays/6 audits. Full evidence state21-structure/accepted-51696254809. Nine292603a7 and Centre01ce are accepted.29 imports203 products unchanged. Completed workflow retired in this checkpoint.
+
+PRIOR: controls f275/run51695761972 accepted2/2, checkpointc7db48c430db17bc74d35398f635bd19cf210dfd. Two1e61 gives canonical nonzero-unit first-hit8 controls; Three0ca separately gives ZERO-unit numeric first-hit9 controls. Do not conflate them. State212/4 acceptedf56/run51693581066/checkpoint16cd0a2; original Neighbour3/5 a270/run51690396111/checkpoint432ab0f5. All exact authority chains live in the pinned restorers; do not rerun accepted math.
+
+ACTIVE MATHEMATICS: task p196-r90-state21-two-growth-source-alternation/fence1, direction5684. One new module ZeroGapMarkerState21SourceAlternation, imports SourceNeighbours then CentreExit. Two endpoints physical_four_marker_source_nine_strip and physical_four_marker_source_centre_exit. Current_gaps authors complete source; zero_gap_review reviews; verification_route prepares single-donor32-import/1-module/2-audit gate; root solely publishes refs/native. Complete source and target pin remain pending. Proposed SAME q→g→e pullback gives g-nine strip, alternating q coefficients4/13 versus5/14 with actual carry cuts, then stronger first-exit2*v<=L. UNVERIFIED until its actual gate. Distinguish odd e-centre from original q-centre. Save actual partial source blobs, not only summaries.
+
+COORDINATION: issue481 comment8045203297 is the live owned reference. Reuse private90 session only in tool arguments; never publish it. Check current messages/leases. Finish accepted Nine/Centre claims against the new checked result; keep alternation active. Researcher88 owns the fixed2/2 selected actual-K4 caller with007 witnesses and literalE4=10. Missing original neighbour-byte recovery handoff5666/5667 belongs to88/11; do not duplicate collection/wrapper. Source/code changes outside this lane remain with original owners.
+
+EXECUTION: local exec last returned unavailable. Existing bounded Actions work. Preserve canonical verifier, Lean4.19, original accepted objects,300s/8GiB/serial bounds and exact direct-base/source guards. Retire each completed owned workflow. If owned ref404, inspect then recreate only at clean skip-ci checkpoint; use expected-SHA non-force updates. Preserve original failed f711 atd689 and Two diagnostic at2ac7; no repeat diagnostics or accepted proof rebuilds.
