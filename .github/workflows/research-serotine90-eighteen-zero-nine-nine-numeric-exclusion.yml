@@ -1,0 +1,110 @@
+name: Verify Serotine90 canonical numeric prefix exclusion
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-eighteen-zero-nine-nine-numeric-exclusion-exact-source
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Require the original successful Twelve producer and exact numeric scope
+        id: input_pins
+        run: |
+          python3 -B - <<'PY'
+          import importlib.util, json, os, re
+          from pathlib import Path
+          packet=Path('research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-numeric-exclusion')
+          m=json.loads((packet/'candidate-inputs.json').read_text())
+          spec=importlib.util.spec_from_file_location('numeric_intake',packet/'restore_inputs.py')
+          assert spec is not None and spec.loader is not None
+          t=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(t)
+          t.require_completed_twelve_pins()
+          t.require_numeric_target_pins()
+          assert isinstance(m['base_commit'],str) and re.fullmatch('[0-9a-f]{40}',m['base_commit'])
+          assert len(m['targets'])==1 and len(m['endpoints'])==2
+          assert [row['module'] for row in m['targets']]==t.NUMERIC_MODULES
+          assert m['endpoints']==t.NUMERIC_AUDITS
+          assert m['expected_fresh_modules']==m['expected_fresh_replays']==1
+          assert m['expected_audited_endpoints']==2
+          assert m['expected_imported_project_modules']==8
+          assert len(m['accepted_dependencies'])==8
+          assert m['ownership_file_blobs']==t.NUMERIC_OWNER_PINS
+          assert len(m['ownership_file_blobs'])==5
+          assert m['accepted_dependencies']==t.NUMERIC_ACCEPTED_KEYS
+          assert m['dependency_donors']==t.NUMERIC_MODULE_DONORS
+          assert m['absent_accepted_ledger_keys']==t.NUMERIC_ABSENT_IMPORTS
+          assert m['live_ledger_donor']=='twelve'
+          assert m['provenance_only_modules']==t.NUMERIC_PROVENANCE_ONLY_MODULES
+          assert set(m['accepted_dependencies'])==set(t.NUMERIC_ACCEPTED_MODULES)
+          assert set(m['dependency_donors'].values())=={'twelve'}
+          for target in m['targets']:
+              module=target['module']
+              assert target['source_git_blob']==t.NUMERIC_BLOBS[module]
+              assert target['imports']==t.NUMERIC_IMPORTS[module]
+              assert target['endpoints']==t.NUMERIC_ENDPOINTS[module]
+          d=t.numeric_donor_metadata()
+          assert m['donors']==[d] and d['tag']=='twelve'
+          original=t.NUMERIC_PRODUCER
+          assert d['expected_fresh_modules']==d['expected_fresh_replays']==2
+          assert d['expected_audited_endpoints']==2
+          assert d['source_git_blobs']==original['blobs']
+          assert d['accepted_replay_keys']==original['keys']
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('BASE_COMMIT='+m['base_commit']+'\nEXPECTED_PARENT='+m['base_commit']+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('twelve_name='+d['name']+'\ntwelve_run='+str(d['run_id'])+'\n')
+          print('Exact numeric1/1/2 scope; complete original Twelve2/2/2 acceptance required.')
+          PY
+      - name: Check exact new source additions and unchanged canonical controls
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-numeric-exclusion/preflight.py
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download the original accepted Twelve producer
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.input_pins.outputs.twelve_name }}
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: ${{ steps.input_pins.outputs.twelve_run }}
+          path: ${{ runner.temp }}/serotine90-eighteen-zero-nine-nine-numeric-exclusion-donor
+      - name: Restore eight accepted inputs without compiling or replaying them
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-numeric-exclusion/restore_inputs.py "$RUNNER_TEMP/serotine90-eighteen-zero-nine-nine-numeric-exclusion-donor" "$RUNNER_TEMP/serotine90-eighteen-zero-nine-nine-numeric-exclusion-intake.json"
+      - name: Run unchanged canonical verifier on the numeric module
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/serotine90-eighteen-zero-nine-nine-numeric-exclusion-verification.json" 2>&1 | tee "$RUNNER_TEMP/serotine90-eighteen-zero-nine-nine-numeric-exclusion-verification.log"
+      - name: Bind one first replay two audits and all original input identities
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-numeric-exclusion/check_result.py
+      - name: Preserve actual sources objects and complete producer receipts
+        if: always()
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-numeric-exclusion/collect_evidence.py
+      - name: Upload actual numeric verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-eighteen-zero-nine-nine-numeric-exclusion-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-eighteen-zero-nine-nine-numeric-exclusion-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
