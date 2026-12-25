@@ -1,0 +1,4 @@
+import P196.CausalPastResidualFiveThreePastWitness
+#print axioms P196.CausalPastResidualFiveThreePastWitness.witness_three_past_profile
+#print axioms P196.CausalPastResidualFiveThreePastWitness.witness_first_palindrome_at_five
+#print axioms P196.CausalPastResidualFiveThreePastWitness.not_all_fibers_exclude_three_positive_predecessors
