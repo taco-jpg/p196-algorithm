@@ -1,0 +1,93 @@
+/-- Physical scalar interface with opaque column functions.
+Every premise is supplied from the SAME full leaf below. This declaration
+keeps the nested profiled-run context and reducible orbit expressions out
+of the arithmetic tactics; it adds no premise to the public endpoint. -/
+private theorem physical_head_cases
+    (W L : Nat) (G E Q : Nat → Nat) (y : Nat)
+    (hW : 2 ≤ W) (hL : 3 ≤ L)
+    (hGbound : ∀ i, i < W → G i ≤ 18)
+    (hEbound : ∀ i, i < L → E i ≤ 18)
+    (hQbound : ∀ i, i < L → Q i ≤ 18)
+    (hGsym : ∀ i, i < W → G i = G (W - 1 - i))
+    (hEsym : ∀ i, i < L → E i = E (L - 1 - i))
+    (hQsym : ∀ i, i < L → Q i = Q (L - 1 - i))
+    (hgrow : carry G W = 1)
+    (hEzero : carry E L = 0)
+    (hQzero : carry Q L = 0)
+    (hEG0 : nextColumns G W 0 = E 0)
+    (hEG1 : nextColumns G W 1 = E 1)
+    (hEQ0 : nextColumns E L 0 = Q 0)
+    (hEQ1 : nextColumns E L 1 = Q 1)
+    (hQD0 : nextColumns Q L 0 = y)
+    (hDlow : y ≤ 9)
+    (hguard : DoubleLowGuard (E 1)
+      (carry E 1 + carry E (L - 1 - 1))
+      (carry Q 1 + carry Q (L - 1 - 1)))
+    (hnine : E 1 ≠ 9) :
+    HeadCases (G 0) (G 1) (E 0) (E 1) y := by
+  have hGlow : carry G 1 = G 0 / 10 := by simp only [carry, Nat.add_zero]
+  have hElo : carry E 1 = E 0 / 10 := by simp only [carry, Nat.add_zero]
+  have hQlo : carry Q 1 = Q 0 / 10 := by simp only [carry, Nat.add_zero]
+  have hGh := carry_bounded G W hGbound (W - 1) (by omega)
+  have hEh := carry_bounded E L hEbound (L - 1) (by omega)
+  have hQh := carry_bounded Q L hQbound (L - 1) (by omega)
+  have hGt := last_carry G W (by omega) hGsym
+  have hEt := last_carry E L (by omega) hEsym
+  have hQt := last_carry Q L (by omega) hQsym
+  have hElo0 : carry E 1 = 0 := by omega
+  have hQlo0 : carry Q 1 = 0 := by omega
+  have hEzero0 : carry E 0 = 0 := rfl
+  have hQzero0 : carry Q 0 = 0 := rfl
+  have hQ0 := next_column_no_overflow E L 0 (by omega) hEsym hEzero
+  rw [hEQ0] at hQ0
+  change Q 0 + 10 * (carry E 1 + carry E (L - 0)) =
+    2 * E 0 + carry E 0 + carry E (L - 1 - 0) at hQ0
+  simp only [Nat.sub_zero, hElo0, hEzero, hEzero0,
+    Nat.add_zero, Nat.zero_add, Nat.mul_zero] at hQ0
+  have hD0 := next_column_no_overflow Q L 0 (by omega) hQsym hQzero
+  rw [hQD0] at hD0
+  change y + 10 * (carry Q 1 + carry Q (L - 0)) =
+    2 * Q 0 + carry Q 0 + carry Q (L - 1 - 0) at hD0
+  simp only [Nat.sub_zero, hQlo0, hQzero, hQzero0,
+    Nat.add_zero, Nat.zero_add, Nat.mul_zero] at hD0
+  have hE0small : E 0 ≤ 2 := by omega
+  have hQ0small : Q 0 ≤ 4 := by omega
+  have hGouter := next_column_overflow_outer G W (by omega) hgrow
+  rw [hEG0, hGlow] at hGouter
+  have houter : (G 0 = 10 ∧ E 0 = 1) ∨ (G 0 = 11 ∧ E 0 = 2) := by
+    have hb := hGbound 0 (by omega)
+    omega
+  have hGlow1 : carry G 1 = 1 := by omega
+  have hG2 : carry G 2 = (G 1 + 1) / 10 := by
+    change (G 1 + carry G 1) / 10 = _
+    rw [hGlow1]
+  have hGpen := penultimate_carry G W hW hGsym
+  have hEpen := penultimate_carry E L (by omega) hEsym
+  have hQpen := penultimate_carry Q L (by omega) hQsym
+  have hGinner := carry_bounded G W hGbound (W - 2) (by omega)
+  have hEinner := carry_bounded E L hEbound (L - 2) (by omega)
+  have hQinner := carry_bounded Q L hQbound (L - 2) (by omega)
+  have hGin := next_column_overflow_interior G W 1 (by decide) (by omega) hGsym hgrow
+  have hWlast : W - 1 + 1 = W := by omega
+  simp only [hEG1, Nat.sub_self, hWlast, hG2, hgrow, hGlow1] at hGin
+  have hQone := next_column_eq_image E L 1 (by omega) hEsym hEzero
+  rw [hEQ1] at hQone
+  change Q 1 = image (E 1) (carry E 1) (carry E (L - 1 - 1)) at hQone
+  have hidx : L - 1 - 1 = L - 2 := by omega
+  simp only [hElo0, hidx, image, Nat.add_zero] at hQone
+  change DoubleLowGuard (E 1)
+    (carry E 1 + carry E (L - 1 - 1))
+    (carry Q 1 + carry Q (L - 1 - 1)) at hguard
+  simp only [hElo0, hQlo0, hidx, Nat.zero_add] at hguard
+  have hQlinear : Q 0 = 2 * E 0 + (E 1 + carry E (L - 2)) / 10 := by omega
+  have hDlinear : y = 2 * Q 0 + (Q 1 + carry Q (L - 2)) / 10 := by omega
+  have hz : E 1 + 10 * ((G 1 + 1) / 10 + 1) =
+      G 1 + G 0 + 1 + (G 1 + carry G (W - 2)) / 10 := by omega
+  have hcase := scalar_head_cases (G 0) (G 1) (E 0) (E 1)
+    (Q 0) (Q 1) (y) (carry G (W - 2)) (carry E (L - 2)) (carry Q (L - 2))
+    (by omega) (hGbound 1 (by omega)) hGinner hEinner hQinner (by omega)
+    hz hQlinear hQone hDlinear (by omega) (by omega) hDlow hguard hnine
+  exact hcase
+
+#check physical_head_cases
+
