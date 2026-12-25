@@ -304,6 +304,8 @@ theorem right228_root22_head17_fourteen_phase8_fourth_options
   have ht := right228_root22_head17_fourteen_fourth_trace
     R h hw W hroot head8 fourteen second8 third8
   rcases ht with ⟨_a0,_a1,_a2,_a3,_a4,_a5,a6,a7,_k1,_k2,_k3,_k5,k7⟩
+  change coeff (R 6) 3=18 at a6
+  change coeff (R 7) 3=14 at a7
   have opening := right228_root22_head17_opening_pairs R h hw W hroot head8
   have head6 := (opening 6 (by decide)).2
   change coeff (R 6) 1=6 at head6
@@ -315,7 +317,7 @@ theorem right228_root22_head17_fourteen_phase8_fourth_options
   have v7 : coeff (R 7) 2=11 := by
     simpa only [HighPairAllowed,highPairOutputs,highPairValue,
       List.mem_cons,List.mem_singleton,Nat.reduceAdd,Nat.reduceDiv,
-      Nat.reduceMod,Nat.add_zero,or_self] using q7
+      Nat.reduceMod,Nat.add_zero,List.not_mem_nil,or_false,or_self] using q7
   have p7 := opening 7 (by decide)
   change coeff (R 7) 0=4 ∧ coeff (R 7) 1=8 at p7
   have row7 := split_five (R 7) (hw5 (7 : Fin 228))
