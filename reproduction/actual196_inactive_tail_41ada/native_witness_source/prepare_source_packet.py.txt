@@ -1,0 +1,101 @@
+from pathlib import Path
+import hashlib
+import json
+import re
+import shutil
+
+D = Path(__file__).resolve().parent
+ROOT = D.parents[1]
+MODULE = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.InactiveTailNativeWitness'
+NAMESPACE = 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.NativeWitness'
+SOURCE_SHA = '81f02daeb67a60b0b6ebfd91dc27a136b2d0cce4cf8c6751574a54e2db996db4'
+INPUT_BLOBS = {
+    'NativeVendorRows.lean.txt': '1192689d84962e7de4a549481c73f4ac1a542860',
+    'NativeVendorWitness.lean.txt': 'bc3decc6adae2b502d8595373599c4b05b155271',
+    'SafetyWitness.lean.txt': 'd1a911a663a14b607e2f59467a7c56e44c133ad1',
+    'BooleanAssignment.lean.txt': 'a30dc9e1fb58f9a92b7213fb7b0a8aeea59d24ad',
+    'Agent104DFABadMonitor.lean.txt': '6db3cfa61f342b5f31863f1f968ac10511f77e0e',
+}
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def blob(raw):
+    return hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
+
+def write(path, value):
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + '\n')
+
+source = D / 'lean' / Path(*MODULE.split('.')).with_suffix('.lean')
+raw = source.read_bytes()
+assert sha(raw) == SOURCE_SHA
+names = re.findall(r'^theorem ([A-Za-z0-9_]+)', raw.decode(), re.M)
+assert names == ['native_rows_reset_tail', 'safety_rows_reset_tail',
+                 'restricted_witnesses_active', 'restricted_witnesses_inactive',
+                 'native_auxiliary_witness_reset_tail']
+assert re.findall(r'^#print axioms ([A-Za-z0-9_]+)', raw.decode(), re.M) == names
+out = D / 'packet'
+out.mkdir(exist_ok=False)
+(out / 'sources').mkdir()
+(out / 'read_only_inputs').mkdir()
+(out / 'sources/InactiveTailNativeWitness.lean.txt').write_bytes(raw)
+input_rows = []
+for name, expected in INPUT_BLOBS.items():
+    data = (D / 'read_only_inputs' / name).read_bytes()
+    assert blob(data) == expected, name
+    (out / 'read_only_inputs' / name).write_bytes(data)
+    input_rows.append({'path': 'read_only_inputs/' + name, 'git_blob': expected,
+                       'sha256': sha(data), 'bytes': len(data)})
+inactive = ROOT / 'inactive_tail_canonicalization/proof_repair_0001/InactiveTail.repaired.lean.txt'
+assert sha(inactive.read_bytes()) == 'd28fa13e51b0ff56b4cf61d80738b2127c4ac2ac69636e8b6c0eec98357d3eb8'
+(out / 'read_only_inputs/InactiveTail.lean.txt').write_bytes(inactive.read_bytes())
+shutil.copyfile(D / 'claim.md', out / 'claim.md')
+shutil.copyfile(Path(__file__), out / 'prepare_source_packet.py.txt')
+plan = {
+    'schema': 'p196-inactive-tail-native-witness-source-plan-v1',
+    'status': 'UNCOMPILED_SOURCE_ONLY',
+    'module': MODULE, 'module_count': 1, 'endpoint_count': 5,
+    'namespace': NAMESPACE,
+    'endpoints': [NAMESPACE + '.' + name for name in names],
+    'source_path': 'sources/InactiveTailNativeWitness.lean.txt',
+    'source_sha256': SOURCE_SHA, 'source_bytes': len(raw),
+    'source_git_blob': '9e552e933a35f236c7c57537e110a004b9cb658e',
+    'direct_imports': re.findall(r'^import (\S+)', raw.decode(), re.M),
+    'native_api_sources': input_rows,
+    'inactive_tail_prerequisite': {
+        'source_packet_commit': 'aa626c8e3d5abb86e0166eadff215c579e5015a4',
+        'compiled_export_commit': '7e23df4ea023875c924951a5de3042980d7822f3',
+        'source_sha256': 'd28fa13e51b0ff56b4cf61d80738b2127c4ac2ac69636e8b6c0eec98357d3eb8',
+        'object_sha256': '0ada9f4b283c06bd0e7a469463487b87177139985141590ee27931af49281e21',
+        'object_bytes': 364584,
+        'strict_compile_receipt_sha256': 'c1dfdf8ceac400f35a6997131e76463b677de4ed535d1ab5dae6c023a5bd6cae',
+        'status_at_preparation': 'STRICT_COMPILE_PASS_FIRST_OFFICIAL_REPLAY_PENDING',
+    },
+    'dedup': {'inspected_main': 'dc1f443a22ef1c9d875e7131136ab338e1b3aa53',
+              'prior_comment_inventory': 2110, 'refreshed_total_comments': 2120,
+              'sibling_owners_reported_no_equivalent': True,
+              'claim_comment_id': 8051754102},
+    'future_verification_requires': ['accepted exact InactiveTail dependency',
+        'complete source/object import closure readback', 'independent source review',
+        'new-module-only strict compilation', 'same-object first official replay',
+        'fresh exact five-endpoint axiom audit'],
+    'constructor_scope': 'Exact existing NativeClosureRows and checkSafetyRows witnesses after active-coordinate restriction. Every original native finish row remains quantified.',
+    'not_claimed': ['concrete DIMACS identifier equality', 'native-CNF satisfiability equivalence',
+                    'an invariant candidate', 'P196 resolution'],
+    'proof_calls': 0, 'old_proof_replays': 0, 'solver_calls': 0, 'controls': 0,
+}
+write(out / 'endpoint_plan.json', plan)
+files = {}
+for p in sorted(out.rglob('*')):
+    if p.is_file():
+        b = p.read_bytes()
+        files['./' + p.relative_to(out).as_posix()] = {'sha256': sha(b), 'bytes': len(b)}
+write(out / 'source_manifest.json', {
+    'schema': 'p196-inactive-tail-native-witness-source-manifest-v1',
+    'status': 'UNCOMPILED_SOURCE_ONLY', 'module_count': 1, 'endpoint_count': 5,
+    'files': files,
+})
+print(json.dumps({'status': 'SOURCE_PACKET_ONLY', 'source_sha256': SOURCE_SHA,
+                  'plan_sha256': sha((out / 'endpoint_plan.json').read_bytes()),
+                  'manifest_sha256': sha((out / 'source_manifest.json').read_bytes()),
+                  'files': len(files) + 1, 'proof_calls': 0}))
