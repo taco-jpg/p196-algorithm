@@ -1,0 +1,304 @@
+# Metadata-only source census; no Lean, cache, native acceptance or publication.
+name: Seal exact full-current source inputs
+on:
+  push:
+    branches: [maintenance/subject-migration-changed-native-20261225]
+    paths:
+      - .github/workflows/subject-migration-source-seal.yml
+      - docs/audit/migrations/source-seal/**
+      - docs/audit/migrations/final-full-gate/**
+permissions:
+  contents: read
+concurrency:
+  group: p196-full-current-source-seal
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash --noprofile --norc -e -o pipefail {0}
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONOPTIMIZE: "0"
+  GIT_OPTIONAL_LOCKS: "0"
+  GIT_NO_LAZY_FETCH: "1"
+jobs:
+  source_seal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Initialize owned original source-seal evidence
+        id: initialize
+        timeout-minutes: 1
+        env:
+          P196_EVIDENCE: ${{ runner.temp }}/full-current-source-seal-d107
+        run: |
+          umask 077
+          python3 -I -B - <<'PY'
+          import datetime, json, os, re, stat
+          from pathlib import Path
+          def need(value, message):
+              if not value:
+                  raise RuntimeError(message)
+          def directory(value):
+              p = Path(value)
+              need(p.is_absolute() and p.resolve(strict=True) == p and p.is_dir()
+                   and not any(x.is_symlink() for x in (p, *p.parents)), "Unsafe directory")
+              return p
+          provider = {k: os.environ[k] for k in (
+              "GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_REF", "GITHUB_EVENT_NAME",
+              "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB")}
+          need(provider["GITHUB_REPOSITORY"] == "taco-jpg/p196-algorithm"
+               and provider["GITHUB_REF"] == "refs/heads/maintenance/subject-migration-changed-native-20261225"
+               and provider["GITHUB_EVENT_NAME"] == "push"
+               and provider["GITHUB_JOB"] == "source_seal", "Wrong provider scope")
+          need(re.fullmatch(r"[0-9a-f]{40}", provider["GITHUB_SHA"]), "Invalid controller")
+          for k in ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"):
+              need(re.fullmatch(r"[1-9][0-9]*", provider[k]), "Invalid numeric provider identity")
+          workspace, temporary = directory(os.environ["GITHUB_WORKSPACE"]), directory(os.environ["RUNNER_TEMP"])
+          evidence = temporary / "full-current-source-seal-d107"
+          need(str(evidence) == os.environ["P196_EVIDENCE"] and not evidence.is_relative_to(workspace),
+               "Wrong evidence location")
+          targets = [evidence, workspace / ".source-seal-control", workspace / ".source-seal-candidate"]
+          need(all(not p.exists() and not p.is_symlink() for p in targets), "Fresh isolated paths required")
+          env_file = Path(os.environ["GITHUB_ENV"])
+          need(env_file.resolve(strict=True) == env_file and env_file.is_relative_to(temporary)
+               and env_file.is_file() and not env_file.is_symlink(), "Unsafe provider environment file")
+          evidence.mkdir(mode=0o700)
+          owner = {"schema": "p196.full-current-source-seal-owner.v1", "provider": provider,
+                   "path": str(evidence), "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                   "native_acceptance": False}
+          with (evidence / "owner.json").open("x", encoding="utf-8") as stream:
+              json.dump(owner, stream, indent=2, sort_keys=True)
+              stream.write("\n")
+              stream.flush()
+              os.fsync(stream.fileno())
+          with env_file.open("a", encoding="utf-8") as stream:
+              stream.write("P196_EVIDENCE=" + str(evidence) + "\n")
+              stream.write("P196_CONTROL=" + str(workspace / ".source-seal-control") + "\n")
+              stream.write("P196_CANDIDATE=" + str(workspace / ".source-seal-candidate") + "\n")
+          PY
+      - name: Check out the immutable source-seal controller
+        id: control_checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 2
+        with:
+          ref: ${{ github.sha }}
+          path: .source-seal-control
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          show-progress: false
+      - name: Authenticate all producer and package sources
+        id: authenticate
+        timeout-minutes: 1
+        run: |
+          python3 -I -B - <<'PY'
+          import ast, datetime, hashlib, json, os, stat
+          from pathlib import Path
+          root = Path(os.environ["P196_CONTROL"])
+          if root.resolve(strict=True) != root or root.is_symlink():
+              raise SystemExit("Unsafe controller directory")
+          pins = json.loads(r'''{"docs/audit/migrations/final-full-gate/final_full_gate.py":{"bytes":26477,"sha256":"a95f2fd3292b414c44422cf83fdd090d47ca8ac6b021ee720bb47397152095b2","git_blob":"ced5ebd19608f7d88fca3786277ec43f341b9235"},"docs/audit/migrations/final-full-gate/report_validation.py":{"bytes":29101,"sha256":"b8a61fa9e4adebdf31e2a7cb057bf13a76358fce24c849a71cd92734c87dbfe9","git_blob":"89c08a2bd96d60e6350e64f437a74330546972e5"},"docs/audit/migrations/final-full-gate/prepare_runtime.py":{"bytes":17593,"sha256":"b5391c06594fe39a38b56d2db21eff0c832265cbc6b8dbd0c2b3866ac1a5008f","git_blob":"a4016ccc054c2af560b0297f9b0ddb2f45c47c26"},"docs/audit/migrations/final-full-gate/run_phase.py":{"bytes":15646,"sha256":"f15a65ac32846a44d4f92473b71b5e45df252990376da00ab9462e08ffebe429","git_blob":"97178672b32b88ac5ccc8b5c1aa600fdd5b7b4a4"},"docs/audit/migrations/final-full-gate/vendor/check_composed_evidence.py":{"bytes":178720,"sha256":"ff04626770086766d1b6a38e9ee80f216851fbaa3654e4f06564e3b71ba184f2","git_blob":"a7a8153479ce84fbe05ee20d6d0dd693ddb132fb"},"docs/audit/migrations/final-full-gate/vendor/registry_fragments.py":{"bytes":3107,"sha256":"16f39660d35ed46cf2e6c6fa07bb6038696cf017b7e1e02ef88195987bee6790","git_blob":"cd0b524a26a276719bf060535b98af0982169029"},"docs/audit/migrations/final-full-gate/workflow.yml.in":{"bytes":32199,"sha256":"5ef4f2be111fee7a67e408cddf961cacc629a871a77303fc33323e00bd080c6b","git_blob":"ddab89555fac7968b387c8470792073b12c9a6c2"},"docs/audit/migrations/source-seal/produce_source_seal.py":{"bytes":33364,"sha256":"8a89604471d71a8ff608b5aa62e04301f910525106225ecabf4dfce24a8149c0","git_blob":"de49d0c659f3703d507fcec6fd5e081fd0721367"},"docs/audit/migrations/source-seal/source-seal-request.json":{"bytes":4642,"sha256":"30fa548ac1d975720e782235e1f242d34465fa801631c4d30b44d2c859029173","git_blob":"89d764b50c49d8f0aaf646e8e40bce3a15e2dd7d"},"docs/audit/migrations/source-seal/README.md":{"bytes":7163,"sha256":"840aeece05870ced07ca4ec56a801937635e4b50985787a0493bf017bef7c306","git_blob":"42612eeb3dfcbebd0294bcb5be59d48778041aa8"}}''')
+          bodies = {}
+          for name, pin in pins.items():
+              path = root / name
+              if path.resolve(strict=True) != path or not path.is_file() or any(p.is_symlink() for p in (path, *path.parents)):
+                  raise SystemExit("Unsafe controller source")
+              body = path.read_bytes()
+              actual = {"bytes": len(body), "sha256": hashlib.sha256(body).hexdigest(),
+                        "git_blob": hashlib.sha1(b"blob " + str(len(body)).encode() + b"\0" + body).hexdigest()}
+              if actual != pin:
+                  raise SystemExit("Controller source identity differs: " + name)
+              if stat.S_IMODE(path.stat().st_mode) & 0o111:
+                  raise SystemExit("Unexpected executable source mode: " + name)
+              bodies[name] = body
+          if list(root.rglob("*.pyc")) or list(root.rglob("__pycache__")):
+              raise SystemExit("Unexpected controller bytecode")
+          # Parse and compile only authenticated source text. Never execute the
+          # observer code object or write Python bytecode.
+          evidence = Path(os.environ["P196_EVIDENCE"])
+          temporary = Path(os.environ["RUNNER_TEMP"])
+          if (evidence != temporary / "full-current-source-seal-d107"
+                  or evidence.resolve(strict=True) != evidence
+                  or any(p.is_symlink() for p in (evidence, *evidence.parents))):
+              raise SystemExit("Unsafe syntax evidence directory")
+          owner_path = evidence / "owner.json"
+          if owner_path.is_symlink() or not owner_path.is_file():
+              raise SystemExit("Missing syntax evidence ownership")
+          owner = json.loads(owner_path.read_bytes())
+          provider = {k: os.environ[k] for k in (
+              "GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_REF", "GITHUB_EVENT_NAME",
+              "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB")}
+          if owner.get("provider") != provider or owner.get("path") != str(evidence):
+              raise SystemExit("Syntax evidence ownership differs")
+          result = {"schema": "p196.source-seal-syntax-preflight.v1",
+                    "status": "SYNTAX_PREFLIGHT_STARTED", "provider": provider,
+                    "targets": [], "observer_executed": False, "pyc_written": False}
+          error = None
+          try:
+              request = json.loads(bodies["docs/audit/migrations/source-seal/source-seal-request.json"])
+              contract = request["syntax_preflight"]
+              workflow_name = "docs/audit/migrations/final-full-gate/workflow.yml.in"
+              workflow = bodies[workflow_name]
+              if pins[workflow_name] != contract["observer_workflow"]:
+                  raise RuntimeError("Pinned observer workflow differs")
+              result["observer_workflow"] = pins[workflow_name]
+              start = b"          \"$P196_PYTHON\" -I -B - \"$P196_EVIDENCE\" \"$GITHUB_WORKSPACE/repository\" \"$P196_PYTHON\" \"$GITHUB_SHA\" \"$GITHUB_RUN_ID\" \"$GITHUB_RUN_ATTEMPT\" \"$P196_CANDIDATE_COMMIT\" \"$P196_CANDIDATE_TREE\" <<'P196_OBSERVE_PY' &\n"
+              end = b"          P196_OBSERVE_PY\n"
+              if workflow.count(start) != 1 or workflow.count(end) != 1:
+                  raise RuntimeError("Observer heredoc markers are not unique")
+              first = workflow.index(start) + len(start)
+              last = workflow.index(end)
+              if last <= first:
+                  raise RuntimeError("Observer heredoc ordering differs")
+              lines = workflow[first:last].splitlines(keepends=True)
+              if not lines or any(not line.startswith(b"          ") or not line.endswith(b"\n") for line in lines):
+                  raise RuntimeError("Observer heredoc indentation or line ending differs")
+              observer = b"".join(line[10:] for line in lines)
+              observer_id = {"bytes": len(observer), "sha256": hashlib.sha256(observer).hexdigest(),
+                             "git_blob": hashlib.sha1(b"blob " + str(len(observer)).encode() + b"\0" + observer).hexdigest()}
+              expected_observer = {k: contract["observer_heredoc"][k] for k in ("bytes", "sha256", "git_blob")}
+              if observer_id != expected_observer or contract["observer_heredoc"]["marker"] != "P196_OBSERVE_PY":
+                  raise RuntimeError("Exact observer Python body differs")
+              producer_name = "docs/audit/migrations/source-seal/produce_source_seal.py"
+              for role, name, raw, identity in (
+                  ("producer", producer_name, bodies[producer_name], pins[producer_name]),
+                  ("native_observer", workflow_name + "#P196_OBSERVE_PY", observer, observer_id)):
+                  text = raw.decode("utf-8", "strict")
+                  tree = ast.parse(text, filename=name, mode="exec")
+                  compiled = compile(tree, name, "exec", dont_inherit=True, optimize=0)
+                  del compiled
+                  result["targets"].append({"role": role, "path": name, "identity": identity,
+                                            "ast_parse": True, "compile": True,
+                                            "executed_by_preflight": False})
+              result["status"] = "SYNTAX_PARSE_COMPILE_PASS"
+          except BaseException as exc:
+              error = exc
+              result.update(status="SYNTAX_PREFLIGHT_FAILED", error_type=type(exc).__name__,
+                            error=str(exc)[:1000])
+          result["recorded_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+          raw = (json.dumps(result, indent=2, sort_keys=True) + "\n").encode("utf-8")
+          if len(raw) > 65536:
+              raise RuntimeError("Syntax receipt exceeds bound")
+          output = evidence / "syntax-preflight.json"
+          with os.fdopen(os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), "wb") as stream:
+              stream.write(raw)
+              stream.flush()
+              os.fsync(stream.fileno())
+          directory_fd = os.open(evidence, os.O_RDONLY | os.O_DIRECTORY)
+          try:
+              os.fsync(directory_fd)
+          finally:
+              os.close(directory_fd)
+          if error is not None:
+              raise error
+          PY
+      - name: Check out the exact complete candidate
+        id: candidate_checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 5
+        with:
+          ref: d10729996a6029dd1923e1dff46e296ead11b665
+          path: .source-seal-candidate
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          show-progress: false
+      - name: Produce and transport the original source seal
+        id: produce
+        timeout-minutes: 15
+        run: |
+          umask 077
+          set +e
+          timeout --signal=TERM --kill-after=10s 870s \
+            python3 -I -B "$P196_CONTROL/docs/audit/migrations/source-seal/produce_source_seal.py"
+          status=$?
+          set -e
+          P196_DRIVER_EXIT="$status" python3 -I -B - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          temporary = Path(os.environ["RUNNER_TEMP"])
+          evidence = temporary / "full-current-source-seal-d107"
+          if temporary.resolve(strict=True) != temporary or evidence.resolve(strict=True) != evidence:
+              raise SystemExit("Unsafe evidence ancestry")
+          if any(p.is_symlink() for p in (evidence, *evidence.parents)):
+              raise SystemExit("Symlink evidence ancestry")
+          owner_path = evidence / "owner.json"
+          if owner_path.is_symlink() or not owner_path.is_file():
+              raise SystemExit("Missing owned evidence marker")
+          owner = json.loads(owner_path.read_bytes())
+          provider = {k: os.environ[k] for k in (
+              "GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_REF", "GITHUB_EVENT_NAME",
+              "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB")}
+          if owner.get("provider") != provider or owner.get("path") != str(evidence):
+              raise SystemExit("Evidence owner differs")
+          result = {"schema": "p196.full-current-source-seal-outer.v1",
+                    "exit_code": int(os.environ["P196_DRIVER_EXIT"]),
+                    "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                    "outer_seconds": 870, "kill_after_seconds": 10,
+                    "provider": provider, "native_acceptance": False}
+          with (evidence / "driver-exit.json").open("x", encoding="utf-8") as stream:
+              json.dump(result, stream, indent=2, sort_keys=True)
+              stream.write("\n")
+              stream.flush()
+              os.fsync(stream.fileno())
+          PY
+          exit "$status"
+      - name: Preserve actual metadata step outcomes
+        id: outcomes
+        if: always()
+        timeout-minutes: 1
+        env:
+          P196_EVIDENCE: ${{ runner.temp }}/full-current-source-seal-d107
+          P196_INITIALIZE: ${{ steps.initialize.outcome }}
+          P196_CONTROL_CHECKOUT: ${{ steps.control_checkout.outcome }}
+          P196_AUTHENTICATE: ${{ steps.authenticate.outcome }}
+          P196_CANDIDATE_CHECKOUT: ${{ steps.candidate_checkout.outcome }}
+          P196_PRODUCE: ${{ steps.produce.outcome }}
+        run: |
+          umask 077
+          python3 -I -B - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          temporary = Path(os.environ["RUNNER_TEMP"])
+          evidence = temporary / "full-current-source-seal-d107"
+          if temporary.resolve(strict=True) != temporary or str(evidence) != os.environ["P196_EVIDENCE"]:
+              raise SystemExit("Wrong evidence root")
+          if evidence.resolve(strict=True) != evidence or any(p.is_symlink() for p in (evidence, *evidence.parents)):
+              raise SystemExit("Unsafe existing evidence ancestry")
+          owner_path = evidence / "owner.json"
+          if owner_path.is_symlink() or not owner_path.is_file():
+              raise SystemExit("No owned evidence directory; nothing is created")
+          owner = json.loads(owner_path.read_bytes())
+          provider = {k: os.environ[k] for k in (
+              "GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_REF", "GITHUB_EVENT_NAME",
+              "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB")}
+          if owner.get("provider") != provider or owner.get("path") != str(evidence):
+              raise SystemExit("Wrong evidence ownership")
+          outcomes = {key.removeprefix("P196_").lower(): os.environ[key] for key in (
+              "P196_INITIALIZE", "P196_CONTROL_CHECKOUT", "P196_AUTHENTICATE",
+              "P196_CANDIDATE_CHECKOUT", "P196_PRODUCE")}
+          if any(value not in {"success", "failure", "cancelled", "skipped"} for value in outcomes.values()):
+              raise SystemExit("Unknown actual step outcome")
+          value = {"schema": "p196.full-current-source-seal-outcomes.v1", "provider": provider,
+                   "steps": outcomes, "recorded_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                   "native_verification": "not-run", "main_updated": False}
+          with (evidence / "job-outcomes.json").open("x", encoding="utf-8") as stream:
+              json.dump(value, stream, indent=2, sort_keys=True)
+              stream.write("\n")
+              stream.flush()
+              os.fsync(stream.fileno())
+          PY
+      - name: Preserve original source seal and failure custody
+        id: upload
+        if: ${{ always() && steps.initialize.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: full-current-source-seal-d107-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/full-current-source-seal-d107
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6
+          include-hidden-files: false
