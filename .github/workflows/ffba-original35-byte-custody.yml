@@ -1,0 +1,123 @@
+name: P196 original35 lossless byte custody
+'on':
+  push:
+    branches:
+      - research/ffba-original35-byte-custody-20261224
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ffba-original35-byte-custody
+  cancel-in-progress: false
+jobs:
+  preserve-original-bytes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      P196_PACKET: research/checkpoints/ffba-left-tail-verified52/original35-byte-custody-20261224
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            research/checkpoints/ffba-left-tail-verified52/original35-byte-custody-20261224
+      - name: Validate the exact byte-custody program before any original transfer
+        id: controls
+        run: |
+          python3 - <<'PY'
+          import ast,hashlib,json,os,pathlib
+          packet=pathlib.Path(os.environ['P196_PACKET'])
+          pins={
+            'inputs.json':('68889f5ab52cb8fb2226a49323362e3333fc03857b73434b58570acd2fc3fd8d',1354),
+            'byte_custody.py':('a09487df245fdce5c026b2c562046c59e6012d80e328e18f6113bfbd6f77107a',7804),
+            'restore_original.py':('e5c9042e45e12cd51075d7a9ea09c558dbfc6a39dbab0a9901e48c494e139ed4',2532),
+            'pinned_downloader.py':('904ed9a93afd0451d2ce4c894a4738cce52cabbc2d9759cbac70f492dd384fbb',19237)}
+          for name,(sha,size) in pins.items():
+              path=packet/name
+              assert not path.is_symlink()
+              raw=path.read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==sha,name
+              if name.endswith('.py'):ast.parse(raw,filename=name)
+          allowed={'argparse','datetime','gzip','hashlib','importlib.util','json','os','pathlib','re','time','urllib.error','urllib.request'}
+          for name in ['byte_custody.py','restore_original.py']:
+              tree=ast.parse((packet/name).read_bytes())
+              for node in ast.walk(tree):
+                  if isinstance(node,ast.Import):assert all(x.name in allowed for x in node.names)
+                  if isinstance(node,ast.ImportFrom):assert node.module in allowed
+                  if isinstance(node,ast.Call) and isinstance(node.func,ast.Name):
+                      assert node.func.id not in {'eval','exec','compile','__import__'}
+                  if isinstance(node,ast.Call) and isinstance(node.func,ast.Attribute):
+                      assert node.func.attr not in {'extract','extractall','scan_zip','verify_sources'}
+          data=json.loads((packet/'inputs.json').read_bytes())
+          assert data['original']['artifact']['id']==17855232578
+          assert data['original']['artifact']['bytes']==541178142
+          assert data['original']['artifact']['sha256']=='ea9295528ce3d92458a297970f12b2c38cf4d89a51083725ea66362c3deacc6a'
+          assert data['original']['run_id']==51802970569 and data['original']['job_id']==160150227511
+          assert data['original']['head']=='b46b5169afd98dd2065fe1145de7f95cf5155805'
+          assert data['activation_branch']=='research/ffba-original35-byte-custody-20261224'
+          assert data['envelope_max_bytes']==524288000
+          assert data['original_zip_member_reads']==data['proof_or_intake_calls']==0
+          receipt={'schema':'p196-original35-custody-checkout/v1','status':'PASS_EXACT_BYTE_CUSTODY_SOURCE',
+              'files':pins,'head':os.environ['GITHUB_SHA'],'run':os.environ['GITHUB_RUN_ID'],
+              'original_transfer_calls':0,'proof_or_intake_calls':0}
+          (pathlib.Path(os.environ['RUNNER_TEMP'])/'p196_original35_custody_checkout.json').write_text(json.dumps(receipt,indent=2,sort_keys=True)+'\n')
+          print('EXACT_ORIGINAL35_BYTE_CUSTODY_CONTROLS_PASS')
+          PY
+      - name: Read the same original ZIP once and preserve its exact bytes in gzip
+        id: custody
+        timeout-minutes: 15
+        shell: bash
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          ulimit -t 900
+          python3 "$P196_PACKET/byte_custody.py" --inputs "$P196_PACKET/inputs.json" --downloader "$P196_PACKET/pinned_downloader.py" --work "$RUNNER_TEMP/p196_original35_custody_inputs" --output "$RUNNER_TEMP/p196_original35_custody_results" 2>&1 | tee "$RUNNER_TEMP/p196_original35_custody_execution.log"
+      - name: Preserve actual transfer outcome and complete custody controls
+        if: always()
+        env:
+          P196_CHECKOUT_OUTCOME: ${{ steps.controls.outcome }}
+          P196_CUSTODY_OUTCOME: ${{ steps.custody.outcome }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,shutil
+          temp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          work=temp/'p196_original35_custody_results'
+          work.mkdir(exist_ok=True)
+          packet=pathlib.Path(os.environ['P196_PACKET'])
+          if packet.is_dir():shutil.copytree(packet,work/'published_controls',dirs_exist_ok=True)
+          workflow=pathlib.Path('.github/workflows/ffba-original35-byte-custody.yml')
+          if workflow.is_file():shutil.copyfile(workflow,work/'workflow.yml.txt')
+          for old,new in [('p196_original35_custody_execution.log','execution.log'),('p196_original35_custody_checkout.json','checkout.json')]:
+              source=temp/old
+              if source.is_file():shutil.copyfile(source,work/new)
+          observed={'schema':'p196-original35-custody-observed-steps/v1',
+              'checkout_outcome':os.environ['P196_CHECKOUT_OUTCOME'],
+              'custody_outcome':os.environ['P196_CUSTODY_OUTCOME'],
+              'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],
+              'head':os.environ['GITHUB_SHA'],'report_present':(work/'report.json').is_file(),
+              'original_proof_run_reexecuted':False,'accepted_count_changed':False}
+          (work/'observed_steps.json').write_text(json.dumps(observed,indent=2,sort_keys=True)+'\n')
+          for name in ['checkout.json','report.json','observed_steps.json']:
+              path=work/name
+              if not path.is_file():continue
+              raw=path.read_bytes()
+              print('RECEIPT_SHA256 '+hashlib.sha256(raw).hexdigest()+' '+name)
+              print('RECEIPT_UTF8_BYTES '+str(len(raw))+' '+name)
+              print('BEGIN_FULL_RECEIPT '+name)
+              print(raw.decode('utf-8'),end='' if raw.endswith(b'\n') else '\n')
+              print('END_FULL_RECEIPT '+name)
+          print('LOSSLESS_ORIGINAL_BYTES_ONLY;NO_ZIP_MEMBER_READS;NO_INTAKE;NO_PROOF;NO_NEW_ACCEPTANCE')
+          PY
+      - name: Save the lossless original-byte envelope and its custody evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-original35-byte-custody-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_original35_custody_results
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
