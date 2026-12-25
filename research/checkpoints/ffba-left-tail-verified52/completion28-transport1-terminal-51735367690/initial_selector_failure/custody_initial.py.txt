@@ -1,0 +1,27 @@
+from pathlib import Path, PurePosixPath
+import hashlib, json, zipfile, stat
+root=Path('/tmp/p196_completion28_transport1_terminal_51735367690')
+archive=root/'P196_Completion28_Transport1_Original_51735367690.zip'
+expected='224badd4a773be611bf7d0df5fcad23995c3bfc94427053f8ea0077ca59a2458'
+digest=hashlib.file_digest(archive.open('rb'),'sha256').hexdigest()
+assert archive.stat().st_size==318175091
+assert digest==expected
+with zipfile.ZipFile(archive) as z:
+ infos=z.infolist();names=[i.filename for i in infos]
+ assert len(names)==len(set(names))
+ for i in infos:
+  p=PurePosixPath(i.filename)
+  assert not p.is_absolute() and '..' not in p.parts and '\\' not in i.filename
+  assert not stat.S_ISLNK(i.external_attr>>16)
+ assert z.testzip() is None
+ rows=[{'path':i.filename,'utf8_name_bytes':len(i.filename.encode()),'bytes':i.file_size,'compressed_bytes':i.compress_size,'crc32':f'{i.CRC:08x}'} for i in infos]
+ inv=json.dumps({'schema':'p196-original-zip-member-inventory/v1','artifact_id':17829385052,'archive_sha256':digest,'members':rows},indent=2)+'\n'
+ (root/'original_zip_inventory.json').write_text(inv)
+ gates=[n for n in names if n.endswith('new_target_gate/receipt.json')]
+ assert len(gates)==1,gates
+ gb=z.read(gates[0]);gate=json.loads(gb)
+ (root/'original_gate.json').write_bytes(gb)
+ print(json.dumps({'gate_member':gates[0],'gate_sha256':hashlib.sha256(gb).hexdigest(),'gate_keys':list(gate),'gate_status':gate.get('status'),'members':len(names),'first_names':names[:12]}))
+ receipt={'schema':'p196-completion28-transport1-original-custody/v1','status':'EXACT_ORIGINAL_ZIP_HASH_SIZE_CRC_PASS_INDEPENDENT_ACCEPTANCE_PENDING','artifact_id':17829385052,'run_id':51735367690,'job_id':159933661420,'run_attempt':1,'event':'push','head_sha':'9685b274ed0f89ba038b8ce7b751492f820a526e','workflow':'.github/workflows/ffba-completion28-transport1.yml','archive_name':archive.name,'archive_path':str(archive),'archive_utf8_bytes':archive.stat().st_size,'archive_sha256':digest,'member_count':len(names),'inventory_sha256':hashlib.sha256(inv.encode()).hexdigest(),'gate_member':gates[0],'gate_sha256':hashlib.sha256(gb).hexdigest(),'library_save':None,'accepted_count_after':None,'github_original_artifact_download_calls':1,'compiler_calls':0,'checker_calls':0,'intake_calls':0,'numeric_queries':0,'activation_calls':0}
+ (root/'custody.json').write_text(json.dumps(receipt,indent=2)+'\n')
+ print(json.dumps(receipt))
