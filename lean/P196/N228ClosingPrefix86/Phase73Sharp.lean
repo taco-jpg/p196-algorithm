@@ -73,8 +73,19 @@ private theorem phase72_10514_inverse (a b c k : Nat)
       have hsmall : 4+(c+k)/10<10 := by omega
       rw [Nat.mod_eq_of_lt hsmall] at h2
       have hmod : c%10<10 := Nat.mod_lt _ (by decide)
-      have hdec := Nat.mod_add_div c 10
-      omega
+      have he_cases : (c+k)/10=0 ∨ (c+k)/10=1 := by omega
+      rcases he_cases with he0 | he1
+      · rw [he0] at h2
+        omega
+      · rw [he1] at h2
+        have hrem : c%10=9 := by omega
+        have hq_cases : c/10=0 ∨ c/10=1 := by omega
+        have hdec := Nat.mod_add_div c 10
+        rcases hq_cases with hq0 | hq1
+        · rw [hrem,hq0] at hdec
+          omega
+        · rw [hrem,hq1] at hdec
+          omega
   subst c
   have hk1 : k=1 := by
     rcases ha_cases with ha1 | ha10
