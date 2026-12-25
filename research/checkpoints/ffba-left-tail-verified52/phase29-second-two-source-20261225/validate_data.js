@@ -1,0 +1,40 @@
+function validateSecondTwo(I,H){
+ const p=I.files,C=[],ck=(name,pass)=>C.push({name,pass:!!pass}),canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);
+ const r=JSON.parse(p["registry.json"]),d=JSON.parse(p["dependency_bindings.json"]),core=JSON.parse(p[d.accepted_core_path]),s=p[r.source_path],ins=H.inspectLeanSource(s),cm=new Map(core.pairs.map(x=>[x.module,x]));
+ ck("exact current source bytes",H.sha256(s)==="47644472a87cd4cbde63f57fcd5d7f6a7a0961eacd9b34566b51ba8f0079e933"&&H.utf8(s).length===5457);
+ ck("source blob readback",s===I.source_readback);
+ ck("one accepted direct import",ins.imports.length===1&&ins.imports[0]==="P196.UniformCapLeftTailDynamics.RootEightPhaseTwentySevenNineNineSecond"&&canon(r.imports)===canon(ins.imports));
+ ck("exact historical536 authority",H.sha256(p[d.accepted_core_path])==="f032342e19251e995405fa6e1f21bde500961b4760335f21647a827dfb0d1e68"&&core.pairs.length===536&&cm.size===536);
+ ck("own source excluded from accepted context",!cm.has(r.module));
+ ck("no pending imported source",d.pending_source_imports.length===0&&d.direct_accepted_tuples.length===1&&canon(d.direct_accepted_tuples[0])===canon(cm.get(ins.imports[0])));
+ ck("ten complete accepted API sources",d.support.length===10);
+ for(const x of d.support){const t=p[x.path];ck("source "+x.module,H.sha256(t)===x.source_sha256&&H.utf8(t).length===x.utf8_bytes);ck("tuple "+x.module,canon(cm.get(x.module))===canon(x.accepted_pair)&&x.accepted_pair.source_sha256===H.sha256(t)&&canon(x.accepted_pair.imports)===canon(H.inspectLeanSource(t).imports));}
+ const ch=JSON.parse(p["complete_headers.json"]);ck("two complete own headers",Object.keys(ins.declarations).length===2&&canon(ch.declarations)===canon(ins.declarations));
+ ck("two exact audits",r.endpoint_count===2&&canon(r.endpoints)===canon(ins.audits)&&canon(ch.audits)===canon(ins.audits));
+ ck("fixed original proof options",s.includes("maxHeartbeats 4000000")&&s.includes("maxRecDepth 10000")&&s.includes("Elab.async false")&&s.includes("autoImplicit false"));
+ ck("Accounting namespace available",s.includes("N76UniformCapAccounting"));
+ ck("no holes or unsupported tactics",!/\b(sorry|admit|native_decide|by_contra|Nat\.reduceEq)\b/.test(s));
+ const a=JSON.parse(p["api_contracts.json"]);ck("eight full theorem contracts",a.theorem_headers.length===8);ck("five complete definitions or macros",a.definitions.length===5);
+ for(const x of a.theorem_headers)ck("API "+x.name,H.sha256(p[x.path])===x.source_sha256&&H.inspectLeanSource(p[x.path]).declarations[x.name]?.header===x.header);
+ for(const x of a.definitions)ck("definition "+x.marker,H.sha256(p[x.path])===x.source_sha256&&p[x.path].includes(x.text));
+ ck("actual source carry inlet1",s.includes("let c := exitCarry V.reverse 1"));
+ ck("actual aligned suffix low0 high1",s.includes("let M := N152CarrySeparation.NeutralRunInverse.aligned V 0 1"));
+ ck("actual reverse suffix inlet0",s.includes("let q := exitCarry M.reverse 0"));
+ ck("complete aligned word",s.includes("have hDword : D=0::(5+c)::M"));
+ ck("bounded actual suffix quotient",s.includes("have hquot : (5+c+q)/10=0 := Nat.div_eq_of_lt (by omega)"));
+ ck("folded quotient before structural transport",s.includes("simpa only [List.reverse_cons,exit_append,exitCarry,q] using hquot"));
+ ck("full consumed6 equation",s.includes("(hmap : phase30Prefix D=6::Z)"));
+ ck("full phase30 terminal retained",p["support/RootEightPhaseTwentyEightPrefix.lean"].includes("digits D 1++[2+exitCarry D 1]"));
+ ck("empty A and singleton A handled",s.includes("change (0:Nat)=10 at hhead")&&s.includes("change (1:Nat)=0 at htail"));
+ ck("remaining V not assumed nonempty",!s.includes("V≠[]")&&!s.includes("M≠[]"));
+ ck("head formula5 plus actual bit",s.includes("have hz : Z.headD 0=5+c"));
+ ck("existing head-set extraction reused",s.includes("nine_nine_late_head31_support _ _ _ hs31"));
+ ck("no repeated accepted head-set proof",s.split("simp only [Head31Set] at hZhead").length===2&&!s.includes("simp only [PhaseThirtyOneHeadState"));
+ ck("same Q-only producer called once",s.split("returning_phase12_two_phase29_ten_trace Q h P hrow12").length===2);
+ ck("complete physical trace returned",s.includes("exact ⟨h27,hs31,h29ten,h29tail,h30form,hm30,hnew⟩"));
+ ck("physical trace copy preserves original",s.includes("have ht27 := h27")&&s.includes("rcases ht27 with ⟨_,_,_,_,_,_,_,hA,h30form,_,_,hD,hm30,_,hcases⟩"));
+ const receipt=JSON.parse(p[d.direct_original_receipt.path]);ck("exact original direct receipt",H.sha256(p[d.direct_original_receipt.path])==="c410f38e5d0d9b58b4fe5fb26366d2d302f31e751d9ede85e9ad268db9d4a736");
+ ck("actual accepted direct source/object result",receipt.passed===true&&receipt.source_sha256===d.direct_original_receipt.source_sha256&&receipt.olean_sha256===d.direct_original_receipt.object_sha256&&receipt.olean_sha256===cm.get(ins.imports[0]).object_sha256&&receipt.steps.every(x=>x.exit_code===0));
+ ck("no author native/archive/object action",d.own_native_calls===0&&d.accepted_replays===0&&d.object_reads===0&&d.intake_calls===0&&d.archive_calls===0);
+ return{schema:"p196-phase29-second-two-author-text-api-checks/v1",status:C.every(x=>x.pass)?"PASS":"FAIL",check_count:C.length,passed:C.filter(x=>x.pass).length,failed:C.filter(x=>!x.pass),checks:C,scope:"Source/text/API/known receipt metadata only. No scalar enumeration or Lean/runtime execution."};
+}
