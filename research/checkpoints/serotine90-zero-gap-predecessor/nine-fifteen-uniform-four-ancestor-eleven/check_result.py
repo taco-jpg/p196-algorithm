@@ -122,6 +122,83 @@ for name, identity in intake["protected_checkout_files"].items():
 for name in intake["protected_absent_agents_files"]:
     assert not t.safe_path(root, name).exists(), ("Unexpected instruction file", name)
 
+# Authenticate the completed original-core admission without executing a proof.
+assert t.git_blob(t.regular_bytes(packet, "prepare_pending_core.py")) == "f0fb369888482bba759cefe47fd62e77902c6ce4"
+assert t.git_blob(t.regular_bytes(packet, "pending_original_authority.py")) == "334519f1f7d59aa3a6d62e01468044d39176100d"
+pending_spec = importlib.util.spec_from_file_location("pending_core_admission", packet / "prepare_pending_core.py")
+assert pending_spec is not None and pending_spec.loader is not None
+p = importlib.util.module_from_spec(pending_spec)
+pending_spec.loader.exec_module(p)
+prepare_raw = t.regular_bytes(tmp, t.UNIFORM_RUNTIME + "-pending-core-prepare.json")
+admit_raw = t.regular_bytes(tmp, t.UNIFORM_RUNTIME + "-pending-core-admit.json")
+prepare = t.parse_json(prepare_raw, "Completed pending-core preparation")
+admit = t.parse_json(admit_raw, "Completed pending-core admission")
+pending_donor = tmp / (t.UNIFORM_RUNTIME + "-pending-original")
+pending_binding_raw = t.regular_bytes(pending_donor, "artifact-bindings.json")
+t.check_pin(pending_binding_raw, p.BINDING_PIN, "Original pending-core binding")
+assert t.git_blob(pending_binding_raw) == p.BINDING_GIT
+pending_binding = t.parse_json(pending_binding_raw, "Original pending-core binding")
+assert pending_binding["source_commit"] == p.ORIGINAL["source_commit"]
+assert str(pending_binding["run_id"]) == str(p.ORIGINAL["run_id"])
+assert str(pending_binding["run_attempt"]) == str(p.ORIGINAL["run_attempt"])
+assert len(pending_binding["files"]) == p.BINDING_COUNT == 1729
+assert set(pending_binding["missing"]) == p.FAILED_MISSING
+assert p.directory_members(pending_donor) == set(pending_binding["files"]) | {"artifact-bindings.json"}
+for name, identity in pending_binding["files"].items():
+    p.normalized_member(name)
+    t.check_record(t.regular_bytes(pending_donor, name), identity, "Complete pending original: " + name)
+for receipt, mode, status in ((prepare, "prepare", p.PREPARED), (admit, "admit", p.ADMITTED)):
+    assert receipt["schema"] == p.SCHEMA and receipt["mode"] == mode and receipt["status"] == status
+    assert receipt["carrier_commit"] == os.environ["GITHUB_SHA"]
+    assert receipt["candidate_base_commit"] == manifest["base_commit"]
+    assert receipt["candidate_manifest"] == t.record((packet / "candidate-inputs.json").read_bytes())
+    assert receipt["helper_git_blob"] == t.git_blob(t.regular_bytes(packet, "prepare_pending_core.py"))
+    assert receipt["authority_git_blob"] == p.AUTHORITY_GIT
+    assert receipt["current_source_git_blobs"] == t.UNIFORM_BLOBS
+    assert receipt["original_producer"] == p.ORIGINAL
+    assert receipt["original_donor_directory"] == str(pending_donor.resolve())
+    assert receipt["original_binding"] == t.record(pending_binding_raw)
+    assert receipt["accepted_before_replay"] is False
+    for counter in ("source_writes", "ledger_writes", "compiler_invocations",
+                    "kernel_replay_invocations", "new_acceptance_keys_synthesized"):
+        assert receipt[counter] == 0
+assert prepare["authenticated_original_member_count"] == 1730
+assert prepare["staged_original_member_count"] == 1512
+assert prepare["staged_donor_directory"] == str(donor.resolve())
+assert prepare["used_original_files"] == {
+    **pending_binding["files"], "artifact-bindings.json": t.record(pending_binding_raw)}
+assert prepare["staged_original_files"] == intake["used_original_files"]
+assert prepare["pending_first_replay_key"] is None
+assert admit["prepare_receipt"] == t.record(prepare_raw)
+assert admit["accepted_import_intake"] == t.record(t.regular_bytes(tmp, t.UNIFORM_RUNTIME + "-intake.json"))
+assert admit["original_failure_report"] == prepare["original_failure_report"]
+assert admit["original_live_ledger"] == prepare["original_live_ledger"]
+assert admit["nested_original_binding"] == prepare["nested_original_binding"]
+assert admit["pending_core_source_git_blob"] == t.UNIFORM_BLOBS[p.CORE_MODULE] == p.CORE_SOURCE
+assert admit["original_accepted_product_count"] == 91
+assert set(admit["destinations_absent_before_copy"]) == target_products
+assert len(admit["destinations_absent_before_copy"]) == 14
+assert set(admit["bridge_products_still_absent"]) == set(p.BRIDGE_PRODUCTS)
+assert len(admit["bridge_products_still_absent"]) == 7
+assert set(admit["installed_pending_files"]) == set(p.CORE_PRODUCTS)
+assert len(admit["installed_pending_files"]) == 7
+assert admit["original_pending_product_identities"] == prepare["original_pending_product_identities"]
+for name in p.CORE_PRODUCTS:
+    assert t.installed_file_fingerprint(root, name) == admit["installed_pending_files"][name], (
+        "The original compiled core product changed or was rebuilt", name)
+    assert admit["original_pending_product_identities"][name] == pending_binding["files"][name]
+    t.check_record(t.regular_bytes(root, name), pending_binding["files"][name],
+                   "Preserved original pending core product: " + name)
+for name, identity in admit["used_original_files"].items():
+    assert identity == (t.record(pending_binding_raw) if name == "artifact-bindings.json"
+                        else pending_binding["files"][name])
+pending_core_key = t.replay_key(
+    t.regular_bytes(root, t.object_stem(p.CORE_MODULE) + ".olean"),
+    t.regular_bytes(root, t.object_stem(p.CORE_MODULE) + ".trace"))
+assert pending_core_key == admit["pending_first_replay_key"]
+assert prepare["original_live_ledger"] == t.record(t.regular_bytes(donor, t.LEDGER))
+assert prepare["nested_original_binding"] == t.record(binding_raw)
+
 records = {}
 expected_maps = {}
 for module in t.UNIFORM_ACCEPTED_MODULES:
@@ -197,6 +274,7 @@ for target in manifest["targets"]:
 assert set(new_keys) == set(t.UNIFORM_MODULES) and len(new_keys) == 2
 assert set(new_products) == target_products and len(new_products) == 14
 assert ledger == {**original_ledger, **new_keys}
+assert new_keys[p.CORE_MODULE] == pending_core_key
 assert (t.FOUNDATION in ledger) == (t.FOUNDATION in original_ledger)
 log = (tmp / "serotine90-nine-fifteen-uniform-four-ancestor-eleven-verification.log").read_text()
 unexpected = [line for line in log.splitlines()
@@ -205,11 +283,32 @@ unexpected = [line for line in log.splitlines()
                      for module in t.UNIFORM_ACCEPTED_MODULES)
               and any(word in line for word in ("Built ", "Rebuilt ", "Building ", "Compiling "))]
 assert not unexpected, unexpected
+def module_build_lines(module):
+    return [line for line in log.splitlines()
+            if re.search(r"(?<![A-Za-z0-9_.])" + re.escape(module) + r"(?![A-Za-z0-9_.])", line)
+            and any(word in line for word in ("Built ", "Rebuilt ", "Building ", "Compiling "))]
+pending_core_build_lines = module_build_lines(p.CORE_MODULE)
+assert pending_core_build_lines == [], pending_core_build_lines
+bridge_build_lines = module_build_lines(p.BRIDGE_MODULE)
+assert len(bridge_build_lines) == 1 and "Built " in bridge_build_lines[0], bridge_build_lines
 result = {
     "source_commit": os.environ["GITHUB_SHA"],
     "status": "EXACT_NEW_MODULES_ACCEPTED",
     "fresh_modules": list(t.UNIFORM_MODULES),
     "fresh_replay_keys": new_keys,
+    "new_compilation_modules": [p.BRIDGE_MODULE],
+    "original_compiled_core_reused": p.CORE_MODULE,
+    "original_pending_core_producer": dict(p.ORIGINAL),
+    "original_pending_core_binding": t.record(pending_binding_raw),
+    "pending_core_prepare_receipt": t.record(prepare_raw),
+    "pending_core_admit_receipt": t.record(admit_raw),
+    "original_pending_core_products": dict(admit["original_pending_product_identities"]),
+    "original_pending_core_product_fingerprints": dict(admit["installed_pending_files"]),
+    "original_pending_core_products_and_stat_fingerprints_unchanged": True,
+    "original_pending_core_product_count": 7,
+    "pending_core_first_official_replay_key": pending_core_key,
+    "pending_core_build_log_lines": pending_core_build_lines,
+    "new_bridge_build_log_lines": bridge_build_lines,
     "audited_endpoints": list(t.UNIFORM_AUDITS),
     "explicit_argument_counts": dict(t.UNIFORM_EXPLICIT_ARGUMENTS),
     "public_result_types": dict(t.UNIFORM_RESULT_TYPES),
@@ -238,7 +337,7 @@ result = {
     "fresh_build_products": new_products,
     "unexpected_dependency_build_log_lines": unexpected,
     "provenance_only_modules": list(t.UNIFORM_PROVENANCE_ONLY_MODULES),
-    "evidence_limit": "Two fresh uniform four-ancestor modules receive two first official SAME-object replays and two complete endpoint audits, preserving all 23 and 26 explicit arguments. Five accepted project modules form the actual imported closure. Thirteen accepted original modules remain restored custody with all 91 original products and the genuine 5645-byte bc77 ledger. Foundation remains absent and the final ledger may add only the two genuinely accepted fresh keys. The complete original bc77 1/1/2 with full19/20 audits and its nested NineFifteenControl1/1/1 and ZeroMarkerControl2/2/3 authority remain authenticated; no accepted-input build, replay or synthetic ledger entry is permitted.",
+    "evidence_limit": "Only the repaired ancestry bridge is newly compiled. The seven compiled-only core products from failed original51841571765 are authenticated and reused unchanged; its first official replay and complete23-argument audit were not previously performed. Two fresh uniform four-ancestor modules receive two first official SAME-object replays and two complete endpoint audits, preserving all 23 and 26 explicit arguments. Five accepted project modules form the actual imported closure. Thirteen accepted original modules remain restored custody with all 91 original products and the genuine 5645-byte bc77 ledger. Foundation remains absent and the final ledger may add only the two genuinely accepted fresh keys. The complete original bc77 1/1/2 with full19/20 audits and its nested NineFifteenControl1/1/1 and ZeroMarkerControl2/2/3 authority remain authenticated; no accepted-input build, replay or synthetic ledger entry is permitted.",
     "scope_limit": "The first endpoint excludes supplied q,a,b,p rows with exact G/NG/NG/NG clocks, three complete finite joins, width L+1=2*j+14, j>=14, p1=9, and p's complete successor prefix9,9,10 followed by nines through j-1 and the actual suffix4,8,7,5,9,13,11 at j..j+6. The second endpoint retains arbitrary supplied widths, all three actual nextWidth equalities and complete finite joins, and only the explicit terminal nongrowth premise for p before deriving the same impossibility. Both conclusions retain every public hypothesis; no actual196 occurrence or different central target is asserted.",
 }
 (tmp / "serotine90-nine-fifteen-uniform-four-ancestor-eleven-acceptance.json").write_text(json.dumps(result, indent=2) + "\n")

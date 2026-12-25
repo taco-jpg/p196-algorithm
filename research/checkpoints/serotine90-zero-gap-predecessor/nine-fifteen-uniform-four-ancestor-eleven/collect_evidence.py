@@ -37,7 +37,8 @@ for module in [*[row["module"] for row in manifest["targets"]],
 paths += [path.as_posix() for path in packet.rglob("*") if path.is_file()]
 for name in sorted(set(paths)):
     copy(root / name, name)
-for suffix in ("verification.json", "verification.log", "intake.json", "acceptance.json"):
+for suffix in ("verification.json", "verification.log", "intake.json", "acceptance.json",
+               "pending-core-prepare.json", "pending-core-admit.json"):
     name = "serotine90-nine-fifteen-uniform-four-ancestor-eleven-" + suffix
     copy(tmp / name, name)
 
@@ -67,19 +68,37 @@ for name, identity in consumed.items():
     assert copied.get("original/bc77/" + name) == identity, (
         "Consumed original bc77 authority was not retained exactly", name)
 
+# Retain the complete original failed producer, including the genuine nested bc77 donor.
+pending_donor = tmp / (t.UNIFORM_RUNTIME + "-pending-original")
+pending_consumed = {}
+prepare_path = tmp / (t.UNIFORM_RUNTIME + "-pending-core-prepare.json")
+if prepare_path.is_file():
+    prepared = json.loads(prepare_path.read_text())
+    pending_consumed = prepared.get("used_original_files", {})
+    assert isinstance(pending_consumed, dict)
+for path in sorted(pending_donor.rglob("*")):
+    if path.is_file() or path.is_symlink():
+        name = path.relative_to(pending_donor).as_posix()
+        copy(path, "original/compiled-core-budget02/" + name)
+for name, identity in pending_consumed.items():
+    assert copied.get("original/compiled-core-budget02/" + name) == identity, (
+        "Consumed original pending-core authority was not retained exactly", name)
+
 binding = {
     "source_commit": os.environ["GITHUB_SHA"],
     "run_id": os.environ["GITHUB_RUN_ID"],
     "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
     "files": copied,
     "missing": sorted(set(missing)),
-    "scope": "Two fresh uniform four-ancestor modules receive two first official SAME-object replays and two complete endpoint audits, preserving all 23 and 26 explicit arguments. Five accepted project modules form the actual imported closure. Thirteen accepted original modules remain restored custody with all 91 original products and the genuine 5645-byte bc77 ledger. Foundation remains absent and the final ledger may add only the two genuinely accepted fresh keys. The complete original bc77 1/1/2 with full19/20 audits and its nested NineFifteenControl1/1/1 and ZeroMarkerControl2/2/3 authority remain authenticated; no accepted-input build, replay or synthetic ledger entry is permitted. The first endpoint excludes supplied q,a,b,p rows with exact G/NG/NG/NG clocks, three complete finite joins, width L+1=2*j+14, j>=14, p1=9, and p's complete successor prefix9,9,10 followed by nines through j-1 and the actual suffix4,8,7,5,9,13,11 at j..j+6. The second endpoint retains arbitrary supplied widths, all three actual nextWidth equalities and complete finite joins, and only the explicit terminal nongrowth premise for p before deriving the same impossibility. Both conclusions retain every public hypothesis; no actual196 occurrence or different central target is asserted. Eight restored modules outside the actual imported closure remain authenticated original custody.",
+    "scope": "One new bridge compilation; the seven compiled-only842e core products from original51841571765 are reused unchanged and remain subject to their first official replay/full23 audit. Both preparation/admission receipts and the entire original failed producer are retained. Two fresh uniform four-ancestor modules receive two first official SAME-object replays and two complete endpoint audits, preserving all 23 and 26 explicit arguments. Five accepted project modules form the actual imported closure. Thirteen accepted original modules remain restored custody with all 91 original products and the genuine 5645-byte bc77 ledger. Foundation remains absent and the final ledger may add only the two genuinely accepted fresh keys. The complete original bc77 1/1/2 with full19/20 audits and its nested NineFifteenControl1/1/1 and ZeroMarkerControl2/2/3 authority remain authenticated; no accepted-input build, replay or synthetic ledger entry is permitted. The first endpoint excludes supplied q,a,b,p rows with exact G/NG/NG/NG clocks, three complete finite joins, width L+1=2*j+14, j>=14, p1=9, and p's complete successor prefix9,9,10 followed by nines through j-1 and the actual suffix4,8,7,5,9,13,11 at j..j+6. The second endpoint retains arbitrary supplied widths, all three actual nextWidth equalities and complete finite joins, and only the explicit terminal nongrowth premise for p before deriving the same impossibility. Both conclusions retain every public hypothesis; no actual196 occurrence or different central target is asserted. Eight restored modules outside the actual imported closure remain authenticated original custody.",
 }
 (out / "artifact-bindings.json").write_text(json.dumps(binding, indent=2) + "\n")
 print(json.dumps({"copied_files": len(copied), "missing": binding["missing"]}))
 pins = {}
 for name in ("artifact-bindings.json", "serotine90-nine-fifteen-uniform-four-ancestor-eleven-verification.json",
-             t.LEDGER, "serotine90-nine-fifteen-uniform-four-ancestor-eleven-acceptance.json"):
+             t.LEDGER, "serotine90-nine-fifteen-uniform-four-ancestor-eleven-acceptance.json",
+             t.UNIFORM_RUNTIME + "-pending-core-prepare.json",
+             t.UNIFORM_RUNTIME + "-pending-core-admit.json"):
     path = out / name
     if path.is_file():
         data = path.read_bytes()

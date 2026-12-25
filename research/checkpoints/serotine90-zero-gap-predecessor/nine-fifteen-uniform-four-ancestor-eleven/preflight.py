@@ -17,6 +17,8 @@ t = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(t)
 t.require_bc77_producer_pins()
 t.require_uniform_target_pins()
+assert t.git_blob(t.regular_bytes(packet, "prepare_pending_core.py")) == "f0fb369888482bba759cefe47fd62e77902c6ce4"
+assert t.git_blob(t.regular_bytes(packet, "pending_original_authority.py")) == "334519f1f7d59aa3a6d62e01468044d39176100d"
 base = manifest["base_commit"]
 assert isinstance(base, str) and re.fullmatch(r"[0-9a-f]{40}", base)
 git = lambda *args: subprocess.check_output(["git", *args], text=True).strip()
