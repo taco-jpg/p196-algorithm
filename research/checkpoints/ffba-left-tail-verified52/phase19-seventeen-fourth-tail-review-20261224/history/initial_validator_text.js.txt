@@ -1,0 +1,55 @@
+function validate(d,H){
+ const results=[]; const check=(name,ok)=>results.push({name,passed:!!ok});
+ const s=d.source,inf=H.inspectLeanSource(s),old=H.inspectLeanSource(d.original_source);
+ check("exact current source digest",H.sha256(s)===d.expected_source_sha256);
+ check("exact current source byte count",H.utf8(s).length===d.expected_utf8_bytes);
+ check("exact original f45 source",H.sha256(d.original_source)==="f45fd94122b78e1c7c2d055bc3401db09c7f377ce75ff439ac73bb73d1dfd9f5");
+ check("one-line inverse recovers original",s.replace("    simp only [← Nat.add_assoc,Nat.reduceAdd]\n","")===d.original_source);
+ check("all three complete headers unchanged",Object.keys(inf.declarations).length===3&&Object.entries(inf.declarations).every(([k,v])=>old.declarations[k]?.header===v.header));
+ check("direct import unchanged",JSON.stringify(inf.imports)===JSON.stringify(old.imports)&&inf.imports.length===1);
+ check("both audits unchanged",JSON.stringify(inf.audits)===JSON.stringify(old.audits)&&inf.audits.length===2);
+ check("private fourth-cell terminal guard",s.includes("(hlen : 4≤A.length)")&&s.includes("fourth_append_four A (u%10+1) hAlen hfourth"));
+ check("raw full phase16 word",s.includes("E=phase16Prefix (6::0::0::k::N)"));
+ check("raw full phase18 terminal4",s.includes("phase18Prefix U=A++[4]"));
+ check("raw actual intermediate alignment",s.includes("U=N152CarrySeparation.NeutralRunInverse.aligned E 1 1"));
+ check("original physical trace returned",s.includes("exact ⟨htrace,zero_zero_high_phase19_fourth"));
+ check("explicit same original B fourth17",s.includes("(hBword : B=12::9::9::17::J)"));
+ check("no675c earlier bridge assumed",!s.includes("ElevenThirteen")&&!s.includes("675c5006"));
+ for(const q of ["let d := exitCarry N.reverse 1","let g := exitCarry G.reverse 1","let r := exitCarry H.reverse 0","let c := exitCarry J.reverse 1"])check("actual carry "+q,s.includes(q));
+ for(const q of ["have hEword : E=9::6::0::e::G","have hUword : U=9::13::0::u::H","let e := k%10+1","let u := 2*e+g","have hu12 : 12≤u","have hu15 : u≤15"])check("full-word relation "+q,s.includes(q));
+ check("G complete terminal retained",s.includes("(digits N 1++[4+exitCarry N 1])"));
+ check("G length includes terminal",s.includes("G.length=N.length+1"));
+ check("H length includes terminal",s.includes("H.length=N.length+1"));
+ check("target length from complete equality",s.includes("have hh := congrArg List.length hmap18"));
+ check("fourth coordinate before terminal removal",s.includes("(A++[4]).tail.tail.tail.headD 0=u%10+1"));
+ check("same trace projections",s.includes("have ht := htrace.2.1")&&s.includes("have ht19 := htrace.2.2.1.1"));
+ check("same Q17 Q18 identities",s.includes("simpa only [hDword] using h17")&&s.includes("simpa only [h17] using h18")&&s.includes("simpa only [h18] using hmap18"));
+ for(const q of ["set_option autoImplicit false","set_option Elab.async false","set_option maxRecDepth 10000","set_option maxHeartbeats 4000000"])check("unchanged option "+q,s.includes(q)&&d.original_source.includes(q));
+ check("no source sorry or admit",!/(^|\\s)(sorry|admit)(\\s|$)/m.test(s));
+ check("no unsafe or new axiom",!/^\\s*(unsafe|axiom)\\b/m.test(s));
+ check("no by_contra tactic",!/^\\s*by_contra\\b/m.test(s));
+ check("no simplifier procedure in rewrite tactic",!/^.*\\b(?:rw|rewrite)\\s*\\[[^\\]]*Nat\\.reduce/m.test(s));
+ const pairs=JSON.parse(d.evidence["accepted514_core.json"]).pairs;
+ check("exact514 API context",pairs.length===514);
+ for(const p of d.accepted){const n=p.tuple.module.split(".").pop(),t=d.support[n+".lean"];check("accepted digest "+n,H.sha256(t)===p.tuple.source_sha256);check("accepted import order "+n,JSON.stringify(H.inspectLeanSource(t).imports)===JSON.stringify(p.tuple.imports));check("accepted exact tuple "+n,pairs.some(x=>JSON.stringify(x)===JSON.stringify(p.tuple)));}
+ for(const[path,t]of Object.entries(d.support)){check("support present "+path,typeof t==="string"&&t.length>0);check("support declaration inventory "+path,Object.keys(H.inspectLeanSource(t).declarations).length>0);}
+ const direct=JSON.parse(d.evidence["direct_import_original_receipt.json"]);
+ check("direct import receipt module",direct.module==="P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyThreeNineNineSecond");
+ check("direct receipt exact b145 source",direct.source_sha256===H.sha256(d.support["RootEightPhaseTwentyThreeNineNineSecond.lean"]));
+ check("direct original compile replay recorded",direct.passed===true&&direct.source_unchanged===true&&direct.steps.length===2&&direct.steps.every(x=>x.exit_code===0));
+ check("direct original two audits recorded",direct.axiom_audit_passed===true&&Object.keys(direct.axioms).length===2);
+ const third=JSON.parse(d.evidence["third_four_original_receipt.json"]);
+ check("third-four source binding",third.source_sha256===H.sha256(d.support["RootEightPhaseNineteenThirdFour.lean"]));
+ check("third-four original native receipt",third.passed===true&&third.axiom_audit_passed===true);
+ const later=JSON.parse(d.evidence["twelve_nine_nine_original_receipt.json"]);
+ check("62b source binding",later.source_sha256===H.sha256(d.support["RootEightPhaseFifteenTwelveNineNineLater.lean"]));
+ check("62b original native receipt",later.passed===true&&later.axiom_audit_passed===true);
+ const rc=JSON.parse(d.evidence["history/seventeen_original_receipt.json"]),log=d.evidence["history/seventeen_original_compile.log"];
+ check("f45 original receipt exact source",rc.source_sha256===H.sha256(d.original_source));
+ check("f45 whole module is failed",rc.passed===false&&rc.steps.length===1&&rc.steps[0].exit_code===1);
+ check("f45 log digest exact original receipt",H.sha256(log)===rc.steps[0].log_sha256);
+ check("f45 displayed scalar leaf matches repair",log.includes("(8 + (7 + exitCarry J.reverse 1))")&&log.includes("(15 + exitCarry J.reverse 1)"));
+ check("f45 sorryAx diagnostic retained",log.includes("sorryAx"));
+ check("f45 full source evidence exact",d.evidence["history/SeventeenFourth_f45fd941_failed.lean.txt"]===d.original_source);
+ const failures=results.filter(x=>!x.passed);return{schema:"p196-root43-seventeen-fourth-peer-validation/v1",status:failures.length?"FAIL":"PASS_SOURCE_DELTA_API_AND_ORIGINAL_EVIDENCE",passed:results.length-failures.length,failed:failures,results,execution:{cloud_v8_text:true,local_source_and_existing_evidence_reads:true,candidate_execution:0,lean:0,kernel_replay:0,intake:0,object_reads:0,new_acceptance:0}};
+}
