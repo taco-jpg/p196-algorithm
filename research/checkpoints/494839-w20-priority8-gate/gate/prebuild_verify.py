@@ -26,8 +26,8 @@ WORKERS = {"LEAN_NUM_THREADS": "1", "KERNEL_REPLAY_JOBS": "1",
 MEMORY_BYTES = 6442450944
 MODULE = re.compile(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*\Z")
 ORIGINAL_SOURCE_COMMIT = "9fc612c113f17f421d408a29be00e3cb49c49330"
-REPAIR_MAP_GIT_BLOB = "efd651f7ec8452d3417dc1190f6e8eb598bdaef5"
-REPAIR_MAP_SHA256 = "8005d3ef5d99dbe19f79078ab9a2a70ecddf3caaf2458d7ec44febd4db4522f6"
+REPAIR_MAP_GIT_BLOB = "66477aa370561f2700a2f11487b9e59b364703f7"
+REPAIR_MAP_SHA256 = "3039d0f2672a004d1992817913bb83845052eea9b8c4f74c63bc3a2126faa38a"
 RECEIPT_NAME = "w20-prebuild-verification.json"
 LOG_DIRECTORY = "w20-prebuild-logs"
 
@@ -153,7 +153,7 @@ def repair_scope(cfg, repo, root, api, selected):
     require(pin["path"] == str(root / "REPAIR1_FIFTH_MAP.json")
             and pin["git_blob"] == REPAIR_MAP_GIT_BLOB
             and pin["sha256"] == REPAIR_MAP_SHA256
-            and pin["bytes"] == 7749, "Exact active-only REPAIR1 map pin differs")
+            and pin["bytes"] == 14256, "Exact active-only REPAIR1 map pin differs")
     repair = json.loads(check_raw_file(repo / pin["path"], pin, repo / root))
     require(repair["schema"] == "p196-priority8-one-source-repair-map-v1"
             and repair["original_source_commit"] == ORIGINAL_SOURCE_COMMIT
