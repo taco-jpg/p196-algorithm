@@ -112,8 +112,8 @@ private theorem fourcell_arithmetic
       at e8c e8d
     subst c9
     subst d9
-    simp only [lowJointValue,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,
-      Prod.mk.injEq] at e9
+    simp only [lowJointValue,N76RightLowPairProjection.lowPairValue,
+      Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Prod.mk.injEq] at e9
     rcases e9 with ⟨e9c,e9d⟩
     subst c10
     subst d10
@@ -121,8 +121,8 @@ private theorem fourcell_arithmetic
       at e10c e10d
     subst c11
     subst d11
-    simp only [lowJointValue,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,
-      Prod.mk.injEq] at e11
+    simp only [lowJointValue,N76RightLowPairProjection.lowPairValue,
+      Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Prod.mk.injEq] at e11
     rcases e11 with ⟨e11c,e11d⟩
     subst c12
     subst d12
@@ -175,7 +175,7 @@ private theorem actual_fourcell_equations
   rw [row8] at edge8
   have e8c := actual_high_value (tableFrame 8) [8,8,17]
     (coeff (R 8) 3::T8) ([16,16]++R 9) 3 9 0 8 16 4
-    (by rfl) (by rfl) (by have hz := zlen (9 : Fin 228) 16; omega) edge8
+    (by rfl) (by rfl) (by have hz : 5<([16,16]++R (9 : Nat)).length := zlen (9 : Fin 228) 16; omega) edge8
   rw [reverse_exit] at e8c
   change highPairValue 3 9 1 ((coeff (R 8) 3+k8)/10)=
     coeff (R 9) 2 at e8c
@@ -206,7 +206,7 @@ private theorem actual_fourcell_equations
   rw [row10] at edge10
   have e10c := actual_high_value (tableFrame 10) [14,14,14]
     (coeff (R 10) 3::T10) ([10,10]++R 11) 4 (coeff (R 10) 2) 1 5 10 4
-    (by rfl) (by rfl) (by have hz := zlen (11 : Fin 228) 10; omega) edge10
+    (by rfl) (by rfl) (by have hz : 5<([10,10]++R (11 : Nat)).length := zlen (11 : Fin 228) 10; omega) edge10
   rw [reverse_exit] at e10c
   change highPairValue 4 (coeff (R 10) 2) 1 ((coeff (R 10) 3+k10)/10)=
     coeff (R 11) 2 at e10c
