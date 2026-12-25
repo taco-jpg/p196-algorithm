@@ -23,13 +23,13 @@ def growthTargets : List Word := [[9,16,2,0,3],[9,16,2,0,12],[9,16,11,0,3],[9,16
 def retainedTargets : List Word := [[9,16,11,9,12],[9,16,11,9,13],[9,16,11,9,14],[9,16,11,9,15]]
 def retainedPairs : List (Word × Word) := [([9,16,11,9,12],[18,7,4,5,7]),([9,16,11,9,12],[18,7,4,5,16]),([9,16,11,9,12],[18,7,4,14,7]),([9,16,11,9,12],[18,7,4,14,16]),([9,16,11,9,12],[18,7,13,5,7]),([9,16,11,9,12],[18,7,13,5,16]),([9,16,11,9,12],[18,7,13,14,7]),([9,16,11,9,12],[18,7,13,14,16]),([9,16,11,9,12],[18,16,4,5,7]),([9,16,11,9,12],[18,16,4,5,16]),([9,16,11,9,12],[18,16,4,14,7]),([9,16,11,9,12],[18,16,4,14,16]),([9,16,11,9,12],[18,16,13,5,7]),([9,16,11,9,12],[18,16,13,5,16]),([9,16,11,9,12],[18,16,13,14,7]),([9,16,11,9,12],[18,16,13,14,16]),([9,16,11,9,13],[18,7,4,5,8]),([9,16,11,9,13],[18,7,4,5,17]),([9,16,11,9,13],[18,7,4,14,8]),([9,16,11,9,13],[18,7,4,14,17]),([9,16,11,9,13],[18,7,13,5,8]),([9,16,11,9,13],[18,7,13,5,17]),([9,16,11,9,13],[18,7,13,14,8]),([9,16,11,9,13],[18,7,13,14,17]),([9,16,11,9,13],[18,16,4,5,8]),([9,16,11,9,13],[18,16,4,5,17]),([9,16,11,9,13],[18,16,4,14,8]),([9,16,11,9,13],[18,16,4,14,17]),([9,16,11,9,13],[18,16,13,5,8]),([9,16,11,9,13],[18,16,13,5,17]),([9,16,11,9,13],[18,16,13,14,8]),([9,16,11,9,13],[18,16,13,14,17]),([9,16,11,9,14],[18,7,4,5,9]),([9,16,11,9,14],[18,7,4,5,18]),([9,16,11,9,14],[18,7,4,14,18]),([9,16,11,9,14],[18,7,13,5,9]),([9,16,11,9,14],[18,7,13,5,18]),([9,16,11,9,14],[18,7,13,14,18]),([9,16,11,9,14],[18,16,4,5,9]),([9,16,11,9,14],[18,16,4,5,18]),([9,16,11,9,14],[18,16,4,14,18]),([9,16,11,9,14],[18,16,13,5,9]),([9,16,11,9,14],[18,16,13,5,18]),([9,16,11,9,14],[18,16,13,14,18]),([9,16,11,9,15],[18,7,4,5,9]),([9,16,11,9,15],[18,7,13,5,9]),([9,16,11,9,15],[18,16,4,5,9]),([9,16,11,9,15],[18,16,13,5,9])]
 
-def knownRankLe (bound : Nat) (w : Word) : Bool := decide
-  ((match lookup NeighborFiveRankCertificate.rankTree w with
-      | none => False
-      | some r => r ≤ bound) ∨
-   (match lookup GrandparentNongrowthFiveCuts.rankTree w with
-      | none => False
-      | some r => r ≤ bound))
+def knownRankLe (bound : Nat) (w : Word) : Bool :=
+  (match lookup NeighborFiveRankCertificate.rankTree w with
+    | none => false
+    | some r => decide (r ≤ bound)) ||
+  (match lookup GrandparentNongrowthFiveCuts.rankTree w with
+    | none => false
+    | some r => decide (r ≤ bound))
 
 def middleAllowed (w : Word) : Bool :=
   decide (w ∈ middleRoots ∨ knownRankLe 1 w = true)
@@ -245,14 +245,15 @@ private theorem known_time_le
     (hk : knownRankLe bound (wordPrefix (columnSum d L) 5) = true) :
     t ≤ bound := by
   unfold knownRankLe at hk
-  have hor := of_decide_eq_true hk
+  have hor := Bool.or_eq_true_iff.mp hk
   rcases hor with hN | hG
   · cases hl : lookup NeighborFiveRankCertificate.rankTree (wordPrefix (columnSum d L) 5) with
     | none =>
-      have hfalse : False := by simpa only [hl] using hN
-      exact False.elim hfalse
+      have hfalse : false = true := by simpa only [hl] using hN
+      cases hfalse
     | some r =>
-      have hr : r ≤ bound := by simpa only [hl] using hN
+      have hrb : decide (r ≤ bound) = true := by simpa only [hl] using hN
+      have hr : r ≤ bound := of_decide_eq_true hrb
       have hw : NeighborFiveRankCertificate.rankTree.All
           (fun w _r => w.length = 5 ∧ EarlierFiveAncestryCuts.shortWidthConflict w = true) := by
         simpa only [NeighborFiveRankCertificate.shortWidthConflict,EarlierFiveAncestryCuts.shortWidthConflict]
@@ -262,10 +263,11 @@ private theorem known_time_le
           NeighborFiveRankCertificate.checked_rows hw n hn t d L r hd hL hl) hr
   · cases hl : lookup GrandparentNongrowthFiveCuts.rankTree (wordPrefix (columnSum d L) 5) with
     | none =>
-      have hfalse : False := by simpa only [hl] using hG
-      exact False.elim hfalse
+      have hfalse : false = true := by simpa only [hl] using hG
+      cases hfalse
     | some r =>
-      have hr : r ≤ bound := by simpa only [hl] using hG
+      have hrb : decide (r ≤ bound) = true := by simpa only [hl] using hG
+      have hr : r ≤ bound := of_decide_eq_true hrb
       have hw : GrandparentNongrowthFiveCuts.rankTree.All
           (fun w _r => w.length = 5 ∧ EarlierFiveAncestryCuts.shortWidthConflict w = true) := by
         simpa only [GrandparentNongrowthFiveCuts.shortWidthConflict,EarlierFiveAncestryCuts.shortWidthConflict]
