@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.SavedFourHistoryCertificate.History09
+#print axioms UniformSixRelaxationProbe.SavedFourHistoryCertificate.History09.checked
