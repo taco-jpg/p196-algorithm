@@ -1,0 +1,110 @@
+name: Verify Serotine90 even source centre profiles
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-seven-eight-even-source-centre-exact-source
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Require complete SourceCentre acceptance and exact three-module6701 scope
+        id: input_pins
+        run: |
+          python3 -B - <<'PY'
+          import importlib.util, json, os, re
+          from pathlib import Path
+          packet=Path('research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-centre')
+          m=json.loads((packet/'candidate-inputs.json').read_text())
+          spec=importlib.util.spec_from_file_location('even_source_intake',packet/'restore_inputs.py')
+          assert spec is not None and spec.loader is not None
+          t=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(t)
+          t.require_completed_source_centre_pins()
+          t.require_even_source_target_pins()
+          assert isinstance(m['base_commit'],str) and re.fullmatch('[0-9a-f]{40}',m['base_commit'])
+          assert len(m['targets'])==3 and len(m['endpoints'])==4
+          assert [row['module'] for row in m['targets']]==t.EVEN_SOURCE_MODULES
+          assert m['endpoints']==t.EVEN_SOURCE_AUDITS
+          assert m['expected_fresh_modules']==m['expected_fresh_replays']==3
+          assert m['expected_audited_endpoints']==4
+          assert m['expected_imported_project_modules']==42
+          assert len(m['accepted_dependencies'])==42
+          assert m['ownership_file_blobs']==t.EVEN_SOURCE_OWNER_PINS
+          assert len(m['ownership_file_blobs'])==31
+          assert m['accepted_dependencies']==t.EVEN_SOURCE_ACCEPTED_KEYS
+          assert m['dependency_donors']==t.EVEN_SOURCE_MODULE_DONORS
+          assert m['support_file_blobs']==t.EVEN_SOURCE_SUPPORT_FILES
+          assert m['live_ledger_donor']=='source_centre' and m['provenance_only_modules']==[]
+          assert set(m['accepted_dependencies'])==set(t.EVEN_SOURCE_ACCEPTED_MODULES)
+          assert set(m['dependency_donors'].values())=={'source_centre'}
+          for target in m['targets']:
+              module=target['module']
+              assert target['source_git_blob']==t.EVEN_SOURCE_BLOBS[module]
+              assert target['imports']==t.EVEN_SOURCE_IMPORTS[module]
+              assert target['endpoints']==t.EVEN_SOURCE_ENDPOINTS[module]
+          d=t.even_source_donor_metadata()
+          donors=[d]
+          assert m['donors']==donors
+          assert d['expected_fresh_modules']==d['expected_fresh_replays']==1
+          assert d['expected_audited_endpoints']==3
+          assert d['source_git_blobs']==t.SOURCE_CENTRE_PRODUCER['blobs']
+          assert d['accepted_replay_keys']==t.SOURCE_CENTRE_PRODUCER['keys']
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('BASE_COMMIT='+m['base_commit']+'\nEXPECTED_PARENT='+m['base_commit']+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              for d in donors:
+                  f.write(d['tag']+'_name='+d['name']+'\n'+d['tag']+'_run='+str(d['run_id'])+'\n')
+          print('Exact6701 three-module/four-audit scope; complete original SourceCentre1/3 and all historical pins required.')
+          PY
+      - name: Check exact new source additions and unchanged canonical controls
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-centre/preflight.py
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download the complete original accepted SourceCentre producer
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.input_pins.outputs.source_centre_name }}
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: ${{ steps.input_pins.outputs.source_centre_run }}
+          path: ${{ runner.temp }}/serotine90-seven-eight-even-source-centre-donor
+      - name: Restore42 accepted inputs without compiling or replaying them
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-centre/restore_inputs.py "$RUNNER_TEMP/serotine90-seven-eight-even-source-centre-donor" "$RUNNER_TEMP/serotine90-seven-eight-even-source-centre-intake.json"
+      - name: Run unchanged canonical verifier on the three6701 modules
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/serotine90-seven-eight-even-source-centre-verification.json" 2>&1 | tee "$RUNNER_TEMP/serotine90-seven-eight-even-source-centre-verification.log"
+      - name: Bind three first replays four audits and all original input identities
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-centre/check_result.py
+      - name: Preserve actual sources objects and complete producer receipts
+        if: always()
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-centre/collect_evidence.py
+      - name: Upload actual6701 verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-seven-eight-even-source-centre-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-seven-eight-even-source-centre-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
