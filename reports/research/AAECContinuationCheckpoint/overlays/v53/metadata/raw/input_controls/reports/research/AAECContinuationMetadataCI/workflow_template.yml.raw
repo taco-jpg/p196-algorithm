@@ -1,0 +1,66 @@
+name: AAEC continuation report metadata
+on:
+  push:
+    branches: [research/aaec-continuation-metadata-01]
+    paths:
+      - .github/workflows/research-aaec-continuation-metadata.yml
+      - reports/research/AAECContinuationMetadataCI/**
+permissions:
+  contents: read
+concurrency:
+  group: aaec-continuation-report-metadata-01
+  cancel-in-progress: false
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      AAEC_TARGET_ROOT: ${{ github.workspace }}/report-target
+      EXPECTED_MANIFEST_SHA256: "@MANIFEST_SHA256@"
+      EXPECTED_HELPER_SHA256: "@HELPER_SHA256@"
+    steps:
+      - name: Checkout only frozen CI controls
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: ci-controls
+          fetch-depth: 4
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/research-aaec-continuation-metadata.yml
+            /reports/research/AAECContinuationMetadataCI/run_metadata.py
+            /reports/research/AAECContinuationMetadataCI/input_manifest.json
+            /reports/research/AAECContinuationMetadataCI/workflow_template.yml
+            /reports/research/AAECContinuationMetadataCI/SOURCE_DERIVATION.json
+            /reports/research/AAECContinuationMetadataCI/README.md
+            /reports/research/AAECContinuationMetadataCI/TARGET_SOURCE_REVIEW.json
+            /reports/research/AAECContinuationMetadataCI/history/PARENT_HOSTED_HELPER.py
+      - name: Checkout exact detached report candidate
+        uses: actions/checkout@v4
+        timeout-minutes: 15
+        with:
+          ref: 50c643eece97b81065114d6c88bda2e7f6357908
+          path: report-target
+          fetch-depth: 6
+          persist-credentials: false
+      - name: Validate both exact input trees
+        timeout-minutes: 3
+        run: python3 -B ci-controls/reports/research/AAECContinuationMetadataCI/run_metadata.py preflight
+      - name: Existing bounded canonical metadata checks
+        timeout-minutes: 75
+        run: python3 -B ci-controls/reports/research/AAECContinuationMetadataCI/run_metadata.py metadata
+      - name: Preserve raw evidence and changed generated catalogs
+        if: always()
+        timeout-minutes: 21
+        run: python3 -B ci-controls/reports/research/AAECContinuationMetadataCI/run_metadata.py finalize
+      - name: Save exact metadata export
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aaec-continuation-metadata-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/aaec-continuation-metadata/run_${{ github.run_id }}_attempt_${{ github.run_attempt }}/export
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
