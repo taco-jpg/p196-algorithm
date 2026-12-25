@@ -8,9 +8,9 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 2,113 research/guide documents and 1,898 plain-text records; 3,636 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 2,114 research/guide documents and 1,898 plain-text records; 3,637 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
-Frozen packages contain 36,421 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
+Frozen packages contain 36,632 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
 All non-Lean files, including programs and raw computational artifacts, have an evidence role and nearby context in [files.csv](catalog/files.csv); archive members have their own complete ledger. Artifact review means that statement ownership still needs mapping, not that the data assert a theorem or that the result is unproved. Maintenance receipts are explicitly distinguished from mathematical artifacts.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **3,636 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **3,637 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -34,11 +34,11 @@ Each of the **3,636 source records** appears in exactly one section below. These
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 134 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 121 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 122 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 1,846 |
-| **[Total](#source-queue)** | **3,636** |
+| **[Total](#source-queue)** | **3,637** |
 
 ## Status meanings
 
@@ -1799,7 +1799,7 @@ Each of the **3,636 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 121.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 122.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1829,6 +1829,7 @@ Each of the **3,636 source records** appears in exactly one section below. These
 | [reports/research/AAECRightPrefix205Successor/README.md](<../reports/research/AAECRightPrefix205Successor/README.md>) | Failure/correction mentions at source lines 29. | No candidate located |
 | [reports/research/AAECRightPrefix20Bound/README.md](<../reports/research/AAECRightPrefix20Bound/README.md>) | Failure/correction mentions at source lines 16. | No candidate located |
 | [reports/research/AAECRightPrefixThree/README.md](<../reports/research/AAECRightPrefixThree/README.md>) | Failure/correction mentions at source lines 25. | No candidate located |
+| [reports/research/NeutralNineOpeningPairConstraints/README.md](<../reports/research/NeutralNineOpeningPairConstraints/README.md>) | Scope/open passages at source lines 5. Failure/correction mentions at source lines 9. | No candidate located |
 | [reports/research/NeutralRightConstructiveConverse/README.md](<../reports/research/NeutralRightConstructiveConverse/README.md>) | Scope/open passages at source lines 5. | No candidate located |
 | [reports/research/NeutralRightFixedCarryHead/README.md](<../reports/research/NeutralRightFixedCarryHead/README.md>) | Scope/open passages at source lines 3, 5. Failure/correction mentions at source lines 5. | No candidate located |
 | [reports/research/NeutralRightWidthSevenBlocks01/README.md](<../reports/research/NeutralRightWidthSevenBlocks01/README.md>) | Scope/open passages at source lines 7. | No candidate located |

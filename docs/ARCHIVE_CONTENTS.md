@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **226 compressed files** with **48,855 entries**, of which **48,741 are regular file members**, including **36,421 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **227 compressed files** with **49,211 entries**, of which **49,097 are regular file members**, including **36,632 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -207,6 +207,7 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [reports/research/AAECRightPrefix20Fourth/text_evidence.zip](<../reports/research/AAECRightPrefix20Fourth/text_evidence.zip>) | 39 | 4 | 449,287 |
 | [reports/research/AAECRightPrefixThree/text_evidence.zip](<../reports/research/AAECRightPrefixThree/text_evidence.zip>) | 11 | 2 | 128,770 |
 | [reports/research/AAECRightPrefixThreeOrbit/text_evidence.zip](<../reports/research/AAECRightPrefixThreeOrbit/text_evidence.zip>) | 35 | 3 | 458,437 |
+| [reports/research/NeutralNineOpeningPairConstraints/original/P196_Opening_Pair_Constraints_2026-12-23.zip](<../reports/research/NeutralNineOpeningPairConstraints/original/P196_Opening_Pair_Constraints_2026-12-23.zip>) | 356 | 211 | 21,890,430 |
 | [reports/research/W20ScalarT240FifthDomains/accepted-objects.zip](<../reports/research/W20ScalarT240FifthDomains/accepted-objects.zip>) | 117 | 0 | 10,925,152 |
 | [reports/research/W20ScalarT240Outer53Consequences/accepted-objects.tar.gz](<../reports/research/W20ScalarT240Outer53Consequences/accepted-objects.tar.gz>) | 13 | 3 | 1,305,262 |
 | [reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz](<../reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz>) | 9 | 2 | 883,821 |

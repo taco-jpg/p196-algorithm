@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-634 registered groups; 7,157 distinct active Lean modules; 12,973 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+639 registered groups; 7,162 distinct active Lean modules; 12,983 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -2462,6 +2462,16 @@ Proves general soundness (any base b >= 2) of the two-level absorbing-band forma
 
 **Result documentation:** [reports/NestedBand.md](<../reports/NestedBand.md>), [results/NestedBand.md](<../results/NestedBand.md>).
 
+## NeutralNineCompatibleFourSpacer
+
+**registered-result** — Actual compatible LEFT/RIGHT exclusion of all head-four spacer lengths
+
+One endpoint derives the required suffix alternatives from the original LEFT caps and actual compatible RIGHT return, then excludes every root 4 :: replicate m 9 ++ [d,u,4]. The exact actual LEFT carry must equal fixedCarry 0 at all 228 edges. No independent RIGHT carry, 76-row identification, arbitrary-carry exclusion, positive witness, seed196 entry or P196 verdict is asserted.
+
+**Endpoint registry:** [lean/registry.d/NeutralNineCompatibleFourSpacer.json](<../lean/registry.d/NeutralNineCompatibleFourSpacer.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.NeutralNineCap.CompatibleFourSpacerObstruction](<../lean/P196/NeutralNineCap/CompatibleFourSpacerObstruction.lean>).
+
 ## NeutralNineCompatibleHead18Pairs
 
 **registered-result** — Compatible neutral caps inherit original head18 second16 or18
@@ -2491,6 +2501,46 @@ LeftCaps228 P and ReturningNeutralRightCap for the same actual leftCarry(P t,t),
 **Endpoint registry:** [lean/registry.d/NeutralNineCompatibleRightRootThird.json](<../lean/registry.d/NeutralNineCompatibleRightRootThird.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
 **Root modules:** [P196.NeutralNineCap.CompatibleRightRootThird](<../lean/P196/NeutralNineCap/CompatibleRightRootThird.lean>).
+
+## NeutralNineFixedCarryFiveSevenOptions
+
+**registered-result** — Necessary actual second-cell choices for fixed-carry heads five and seven
+
+One new module and two endpoints. Under exact fixedCarry 0 full ReturningNeutralRightCap, root 5 :: u :: T forces u in [8,17], and root 7 :: u :: T forces u in [2,11]. Every quotient uses the same actual reverse-rest carry, and the remaining tail is arbitrary. These are necessary choices only; no existence of any choice, root enumeration, offset-two counterpart, returned tail, compatible-LEFT consumer, lap rotation or P196 verdict is asserted.
+
+**Endpoint registry:** [lean/registry.d/NeutralNineFixedCarryFiveSevenOptions.json](<../lean/registry.d/NeutralNineFixedCarryFiveSevenOptions.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.NeutralNineCap.FixedCarryFiveSevenOptions](<../lean/P196/NeutralNineCap/FixedCarryFiveSevenOptions.lean>).
+
+## NeutralNineFixedCarryFiveSevenPairs
+
+**registered-result** — Actual second-cell exclusions for fixed-carry heads five and seven
+
+One new module and two endpoints. Exact fixedCarry 0 full ReturningNeutralRightCap is retained. Roots 5 :: 9 :: T and 7 :: 9 :: T are excluded for arbitrary finite T by the accepted head trajectory and same-row second-cell equations. No root evaluation, returned tail, arbitrary-carry claim, compatible-LEFT consumer, lap rotation or seed196 entry is included.
+
+**Endpoint registry:** [lean/registry.d/NeutralNineFixedCarryFiveSevenPairs.json](<../lean/registry.d/NeutralNineFixedCarryFiveSevenPairs.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.NeutralNineCap.FixedCarryFiveSevenPairs](<../lean/P196/NeutralNineCap/FixedCarryFiveSevenPairs.lean>).
+
+## NeutralNineFixedCarryFourSecond
+
+**registered-result** — Head-four actual second-cell and reverse-exit constraints
+
+Full original fixedCarry0 return; arbitrary tail; head4 forces second9 and original reverse-rest exit1. No returned peeled tail, arbitrary-carry claim, or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/NeutralNineFixedCarryFourSecond.json](<../lean/registry.d/NeutralNineFixedCarryFourSecond.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.NeutralNineCap.FixedCarryFourSecond](<../lean/P196/NeutralNineCap/FixedCarryFourSecond.lean>).
+
+## NeutralNineFourSpacerLap
+
+**registered-result** — All three original compatible lap roots exclude the head-four spacer family
+
+Rotate every one of the original228 edges together with the actual carry stream, then use fixedCarry0 invariance to apply the accepted all-length spacer obstruction at each independent root0/76/152. The LEFTcaps supply the suffix restrictions at the same indexed root. No lap-row equality, shortened cycle, arbitrary-carry family exclusion, positive return witness or P196 verdict is asserted.
+
+**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerLap.json](<../lean/registry.d/NeutralNineFourSpacerLap.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.NeutralNineCap.FourSpacerLapObstruction](<../lean/P196/NeutralNineCap/FourSpacerLapObstruction.lean>).
 
 ## NeutralNineFourSpacerOpening
 
