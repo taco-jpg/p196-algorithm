@@ -1,17 +1,31 @@
-# Checkpoint58 continuation
+# P196 checkpoint59
 
-P196 undecided; ordinary196 entry unproved.
+P196 UNDECIDED; ordinary196 entry unproved. Original physical rows/carries, independent offsets0/80/160 和239→0 remain unchanged.
 
-Light6 actual six first replays/11 audits and original43compact files/6597ledger custody are complete at59aaa, review994e; original422 and read-only recovery are preserved. Native8 actual8/11 passed and sole custody51748941543 is active; if tree422 recover from printed original Git manifest, no archive retry. Prepare full34new/44endpoint proof cohort from CP56 after explicit authenticated disjoint157 foundation union; do not synthesize acceptance.
+102 complete source modules/groups,142 endpoint declarations,306 canonical previews. This inventory does not assert collective native acceptance. CURRENT_STATE.json records exact individual statuses.
 
-Source-reviewed ff4a/02dd/d163 and new Cthird2480 preserve exact original rows. Root Bsecond1a29 complete pending review gives sixth25<=14. Shared Bsupport e8fa corrects concrete leftLow API defect; root finishes review then first-B adapter, semantic third-B, frontier remaining C14/fifth9. No whole B/C or ordinary196 resolution.
+## New mathematics
 
-Aggregate96/133/288 preserves complete source packets. Cthird cut2480 removes only actual25[8,12,14,13,8] under the original C history; other three C histories survive. The first-B width7/sixth history02dd and third-B historyd163 are fully source reviewed, not natively accepted. Bsecond1a29 uses the SAME24/23 rows and derives its width7 internally before the actual moving depth7 upper bound.
+Whole C sourcefe0b5fb9be58df3c64c7d9c5285919ac2f951506 concludes False from only original caps plus31[8,10,10,9,13] 和27[14,13,6,8,16]. C9cutcad1152ad96f042ea95156015c8f2080aaf77232 supplies the final predecessor reduction. Both independent metadata reviews 和 native checks remain pending. Cten-onlye04f0152f9b61ef43afbbfcb69d5d3f419618160 is source-reviewed.
 
-The shared Bsupport e8fa is a concrete13-byte correction to bcf0: leftLow needs its actual cut argument. Original source, pending descriptor and repair are preserved. Root has read the full scalar and actual-row proof; independent helper/dependency metadata checks remain. Do not treat this source review as compilation. The public support is designed for both root firstB and semantic thirdB, so do not duplicate its26–29 proof.
+Shared B supporte8fa9e0e6819a1848b628a80e34dbc68f1cd24cf is source-reviewed, finalfa964527ca3d98c1a7e0383b978bf93a30448d1f. Originalsource 和 exact13-byte missing-cut API correction remain preserved. FirstBsourcebca875934a146e265103852fca29cc3aa2e0df3a 和 thirdBsource6b4c65c3d6cb1fe3c5099799023f76fc5d468369 directly consume that support; source/native reviews pending.
 
-The retained exploratory firstB and secondB sixth profiles are necessary scalar projections only. FirstB has one source26nine/H2661/targetH2761 case removed by the shared stationary-dual support. Bsecond's proposed future17/18 cases conflict with its new upper14 bound; the composed forward consumer is not yet written. All rows, inlets, and original offsets must remain correlated.
+SecondB earlier1a29be6006f19e07029b7a4b913a113bd957c424 is now source-reviewed65bf725954513f35f43fc841e14d209209f19852, final5af0bb6a8e74ad43d00fc91ad2f4dae2ec553b2a. It gives width>=7 和25six<=14.
 
-Root owns first/second B; semantic owns third B; frontier owns remaining C14/fifth9; runtime owns sole custody and next34 gate. Issue481/comment8036312209 remains central; the exact prior comment is archived here before shortening. No accepted SAME-terminal40→53beta transport or ordinary196 entrance is assumed.
+## Actual unfinished work
 
-Keep existing native object/cost histories. No repeated accepted proofs, old source reparsing, original compact pass, or full inner archive audit. Continue research immediately after this checkpoint.
+Bsecond forward scalar-stage original8c7efff2a091bf974f1bb7853f8076458827a4c4 和 correctedbdedb7f8f361e69e8bb8ab5416b6e4b5547f008e are retained with full argument74dfd0bd50eb2aa5f2b6b6209951be59504f251a. Four actual scalar lemmas 和 six exact helpers are saved. Public actual-row adapter is not yet assembled. The only correction is preventative local name done→d_one, not an observed compiler failure.
+
+Proposed originalcaps/31/27B/25second endpoint: width>=8, H25(6)=H26(5)=0 和 paired(25six,26six,27six,H27(6),28six,29fifth)=(13,6,10,0,1,4) or(14,8,12,1,6,9). H26(6) remains unspecified. Actual24 depth7 with24six4/13 forces24seven9/18; original scalar tails8/14/2 exclude width7. Apply caps_scalar_tail at original width/hc, then rewrite the resulting equality.
+
+## Accepted proof reuse
+
+Native8 original51743278806 passed8 first kernel replays/11 endpoint audits. Actual Terminal36AImpossible excludes36[13,8,12,14,10]. Complete369-file custodycommit249853e58420a8cccbeebf21971ee275e4ce3873, final21-check03e2413d7701642b2d7b664e124e7f3f7958c12d. Original retention51748941543 passed compact57/actual6599 authentication, then treePOST422. Root published the exact same uploaded369-file map; original422 cause unknown. Never repeat original archive acquisition/compact pass.
+
+Light6 original51741908784 passed6 first replays/11 audits;344-file custody59aaaeb9bd4d71671c46577f730ceb5ab97f239d is already anchored in checkpoint58.
+
+Explicit157/1099/6605 composition is not an original archived ledger. Original6591/6597/6599 remain separate. Composition9e5cd866acff8c83e78c6081b4c63b3a6529d239; inputs70e8b8818d7203b0a8f02fd88586eb3f855cabd3. Next34packet6117919fc1213f3c1465e249ddd99b740d4e3fe6 binds acceptedbase38b4370143cacb139a3dfba1d7faae1bbf77a441 和 inertstage2b116a9b4eed3b0091776b6bd8fe9beb9b523efa. Exactly34modules/44audits,91required=34new+57genuine,191preserved. Producerde83adca2a9d32f96b2742e75e0c5ad5a578643d 和16fixtures await independent review. No native34/ref activation yet. Root alone activates the fully reviewed immutable candidate; no duplicate20-then34 route.
+
+Root continues Bsecond adapter 和 gate boundary. Frontier reviews Bfirst/Bthird 和 pursues actual-row mathematics. Semantic reviews C9/wholeC 和 authors16foundation fixtures. Runtime completes full34 source/configuration. No source-only result becomes accepted without genuine gate evidence.
+
+Prior issue history throughcheckpoint56: research/checkpoints/494839-predecessor58/COORDINATION_THROUGH_CP56.md.bin. Fourth53 still needs an exact SAME terminal40→53 theorem type/receipt before use. Revisit issue481 for substantive relevant replies.
