@@ -1,6 +1,6 @@
 # R5 seventh-two: next original column
 
-COMPLETE LEAN SOURCE; five scalar lemmas 和 the same-row adapter are present. Independent source review, compilation, official replay 和 endpoint audit are pending. This extends source4f0245 without changing its premises or proof.
+COMPLETE LEAN SOURCE; five scalar lemmas 和 the same-row adapter are present. Full independent source, mathematics, API 和 metadata review is complete in FULL_SOURCE_REVIEW.json (b23b0ddef8996d3a768dfcff37634671bc405fb8); compilation, official replay 和 endpoint audit remain pending. This extends source4f0245 without changing its premises or proof.
 
 Use the selected original profile from Terminal31AThirdFiveTwoProfile. Set B=Q28 eighth, A=Q29 seventh, S=Q30 seventh, V=Q31 seventh, U=Q32 seventh, T=Q33 sixth; all coefficient values are at most18. Let d=H28(8), e=H29(7), f=H30(7), g=H31(7), k=H32(7), l=H33(6), each an actual bit.
 

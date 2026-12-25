@@ -13,7 +13,10 @@ the SAME19/18/17 histories. Width8 follows internally from the surviving
 original19 scalar tail. The last source16 seventh0 case leaves H16(7)
 unspecified and yields an upper10; its seventh9 case retains H16(7)=1.
 No new public width, carry, chosen predecessor or realization premise.
-Source only: no native proof execution, census, replay or archive action.
+Proof-structure successor to original source914e7feb after its authenticated
+1200.232259686-second timeout. Numeric joins and width side conditions now
+use minimal private contexts; all original declaration types, scalar stages,
+imports and resource options are unchanged. This successor is uncompiled.
 -/
 namespace W20ScalarT240.Terminal20ThreeTwelveNineTwoCut
 open ExceptionalPrefix PrefixWindow45 JointChargeSupport
@@ -409,6 +412,83 @@ private theorem phase16_zero_nine_next_upper (z x C c L U : Nat)
   · rcases nine with ⟨rfl,rfl⟩
     simp at he <;> omega
 
+private theorem repair_room_from_width (width len n bound : Nat)
+    (hw : bound≤width) (hlen : len=width) (hn : n<bound) : n<len := by
+  rw [hlen]
+  exact Nat.lt_of_lt_of_le hn hw
+
+private theorem repair_pair_upper (x p q : Nat)
+    (hx : x=p ∨ x=q) (hp : p≤18) (hq : q≤18) : x≤18 := by
+  rcases hx with rfl | rfl
+  · exact hp
+  · exact hq
+
+private theorem repair_carry_upper (x c : Nat)
+    (hx : x≤18) (hc : c≤1) : (x+c)/10≤1 := by
+  omega
+
+private theorem repair_pair_remainder (x p q : Nat)
+    (hx : x=p ∨ x=q) (hp : p%10≤8) (hq : q%10≤8) : x%10≤8 := by
+  rcases hx with rfl | rfl
+  · exact hp
+  · exact hq
+
+private theorem repair_fourth17_join (w c R : Nat)
+    (h : (w=11 ∧ R=3 ∧ c=1) ∨ (w=16 ∧ R=12 ∧ c=0))
+    (upper : w≤13) : w=11 ∧ c=1 ∧ R=3 := by
+  rcases h with low | high <;> omega
+
+private theorem repair_ten_fifteen_carry (v : Nat)
+    (hv : v=10 ∨ v=15) : (v+1)/10=1 := by
+  rcases hv with rfl | rfl <;> decide
+
+private theorem repair_sixth_remainder (u V : Nat)
+    (h : (V=10 ∧ (u=2 ∨ u=11)) ∨ (V=15 ∧ (u=7 ∨ u=16))) :
+    u%10≤8 := by
+  rcases h with ⟨_,rfl | rfl⟩ | ⟨_,rfl | rfl⟩ <;> decide
+
+private theorem repair_sixth_ten (u V : Nat)
+    (h : (V=10 ∧ (u=2 ∨ u=11)) ∨ (V=15 ∧ (u=7 ∨ u=16)))
+    (hv : V=10) : u=2 ∨ u=11 := by
+  rcases h with low | high
+  · exact low.2
+  · omega
+
+private theorem repair_sixth_fifteen (u V : Nat)
+    (h : (V=10 ∧ (u=2 ∨ u=11)) ∨ (V=15 ∧ (u=7 ∨ u=16)))
+    (hv : V=15) : u=7 ∨ u=16 := by
+  rcases h with low | high
+  · omega
+  · exact high.2
+
+private theorem repair_high_sixth_false (u c F : Nat)
+    (h : (u=13 ∧ F=7 ∧ c=0) ∨ (u=17 ∧ F=16 ∧ c=1))
+    (upper : u≤12) : False := by
+  rcases h with low | high <;> omega
+
+private theorem repair_zero_sixth_join (u c F : Nat)
+    (h : (u=3 ∧ F=7 ∧ c=0) ∨ (u=7 ∧ F=16 ∧ c=1))
+    (lower : 6≤u) : u=7 ∧ c=1 := by
+  rcases h with low | high <;> omega
+
+private theorem repair_nine_fourteen_select (x : Nat)
+    (hx : x=9 ∨ x=14) (upper : x≤12) : x=9 := by
+  rcases hx with low | high <;> omega
+
+private theorem repair_fifth19_join (T C v c : Nat)
+    (fourth : (T=9 ∧ C=1) ∨ (T=14 ∧ C=0))
+    (fifth : (C=1 ∧ v=15 ∧ c=1) ∨ (C=0 ∧ v=5 ∧ c=1)) :
+    (T=9 ∧ v=15 ∧ c=1) ∨ (T=14 ∧ v=5 ∧ c=1) := by
+  rcases fourth with low | high <;> rcases fifth with lowF | highF <;> omega
+
+private theorem repair_block_phase_lt (b s : Nat)
+    (hb : b=0 ∨ b=80 ∨ b=160) (hs : s≤20) : b+s<240 := by
+  rcases hb with rfl | rfl | rfl <;> omega
+
+private theorem repair_width_seven (width : Nat)
+    (lower : 7≤width) (upper : ¬8≤width) : width=7 := by
+  omega
+
 private theorem caps_original16_to19_core
     (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
     (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
@@ -704,7 +784,8 @@ private theorem caps_phase19_target_seven_profiles
     (T=14 ∧ (Q 19).take 7=[6,7,14,11,5,9,11]) ∨
     (T=14 ∧ (Q 19).take 7=[6,7,14,11,5,14,10])
   have hlen (s : Nat) (hs : s≤20) : (Q s).length=width :=
-    (caps_head_data width rows hc (b+s) (by omega)).source_length
+    (caps_head_data width rows hc (b+s)
+      (repair_block_phase_lt b s hb (Nat.le_trans hs (by decide)))).source_length
   have p20four : (Q 20).take 4=[12,15,9,3] := by
     simpa [List.take_take] using congrArg (fun P : List Nat => P.take 4) h20
   have p20five : (Q 20).take 5=[12,15,9,3,12] := by
@@ -713,9 +794,9 @@ private theorem caps_phase19_target_seven_profiles
     simpa [List.take_take] using congrArg (fun P : List Nat => P.take 6) h20
   have p19four : (Q 19).take 4=[6,7,T,a 19 3] := by
     rw [take_succ_getD (Q 19) 3
-      (by have := hlen 19 (by decide); omega),h19] <;> rfl
+      (repair_room_from_width width (Q 19).length 3 7 hw7 (hlen 19 (by decide)) (by decide)),h19] <;> rfl
   have e19four := caps_window_partial_edge width rows hc b hb
-    19 (by decide) 4 (by decide) (by omega)
+    19 (by decide) 4 (by decide) (Nat.le_trans (by decide : 4≤7) hw7)
   change partialEdgeB 19 ((Q 19).take 4) ((Q 20).take 4) (c 19 4)=true at e19four
   rw [p19four,p20four] at e19four
   have g19four := partial_bounds _ _ _ _ e19four
@@ -723,7 +804,7 @@ private theorem caps_phase19_target_seven_profiles
   have eq19four := congrArg (fun P : List Nat => P.getD 3 0) out19four
   change (a 19 3+T/10)%10+(a 19 3+c 19 4)%10=3 at eq19four
   have step19three := high_carry_step (b+19) (Q 19) 3
-    (by have := hlen 19 (by decide); omega)
+    (repair_room_from_width width (Q 19).length 3 7 hw7 (hlen 19 (by decide)) (by decide))
   change c 19 3=(a 19 3+c 19 4)/10 at step19three
   have fourth := phase19_fourth_three T (a 19 3) (c 19 4) hT
     (g19four.1 _ (by simp)) g19four.2
@@ -731,9 +812,9 @@ private theorem caps_phase19_target_seven_profiles
   have fourth19 : a 19 3=11 := fourth.1
   have p19five : (Q 19).take 5=[6,7,T,11,a 19 4] := by
     rw [take_succ_getD (Q 19) 4
-      (by have := hlen 19 (by decide); omega),p19four,fourth19] <;> rfl
+      (repair_room_from_width width (Q 19).length 4 7 hw7 (hlen 19 (by decide)) (by decide)),p19four,fourth19] <;> rfl
   have e19five := caps_window_partial_edge width rows hc b hb
-    19 (by decide) 5 (by decide) (by omega)
+    19 (by decide) 5 (by decide) (Nat.le_trans (by decide : 5≤7) hw7)
   change partialEdgeB 19 ((Q 19).take 5) ((Q 20).take 5) (c 19 5)=true at e19five
   rw [p19five,p20five] at e19five
   have g19five := partial_bounds _ _ _ _ e19five
@@ -743,19 +824,19 @@ private theorem caps_phase19_target_seven_profiles
   have lowfour : (11+T/10)/10=1 := by rcases hT with rfl | rfl <;> decide
   rw [lowfour] at eq19five
   have step19four := high_carry_step (b+19) (Q 19) 4
-    (by have := hlen 19 (by decide); omega)
+    (repair_room_from_width width (Q 19).length 4 7 hw7 (hlen 19 (by decide)) (by decide))
   change c 19 4=(a 19 4+c 19 5)/10 at step19four
   have fifth := phase19_eleven_twelve_fifth
     (a 19 4) (c 19 5) (c 19 4)
     (g19five.1 _ (by simp)) g19five.2 g19four.2 step19four eq19five
   have fifth19 : (T=9 ∧ a 19 4=15 ∧ c 19 5=1) ∨
-      (T=14 ∧ a 19 4=5 ∧ c 19 5=1) := by
-    rcases fourth.2 with nine | fourteen <;> rcases fifth with high | low <;> omega
+      (T=14 ∧ a 19 4=5 ∧ c 19 5=1) :=
+    repair_fifth19_join T (c 19 4) (a 19 4) (c 19 5) fourth.2 fifth
   have p19six : (Q 19).take 6=[6,7,T,11,a 19 4,a 19 5] := by
     rw [take_succ_getD (Q 19) 5
-      (by have := hlen 19 (by decide); omega),p19five] <;> rfl
+      (repair_room_from_width width (Q 19).length 5 7 hw7 (hlen 19 (by decide)) (by decide)),p19five] <;> rfl
   have e19six := caps_window_partial_edge width rows hc b hb
-    19 (by decide) 6 (by decide) (by omega)
+    19 (by decide) 6 (by decide) (Nat.le_trans (by decide : 6≤7) hw7)
   change partialEdgeB 19 ((Q 19).take 6) ((Q 20).take 6) (c 19 6)=true at e19six
   rw [p19six,p20six] at e19six
   have g19six := partial_bounds _ _ _ _ e19six
@@ -765,11 +846,11 @@ private theorem caps_phase19_target_seven_profiles
     (a 19 5+c 19 6)%10=9 at eq19six
   rw [lowfour] at eq19six
   have step19five := high_carry_step (b+19) (Q 19) 5
-    (by have := hlen 19 (by decide); omega)
+    (repair_room_from_width width (Q 19).length 5 7 hw7 (hlen 19 (by decide)) (by decide))
   change c 19 5=(a 19 5+c 19 6)/10 at step19five
   have p19seven : (Q 19).take 7=[6,7,T,11,a 19 4,a 19 5,a 19 6] := by
     rw [take_succ_getD (Q 19) 6
-      (by have := hlen 19 (by decide); omega),p19six] <;> rfl
+      (repair_room_from_width width (Q 19).length 6 7 hw7 (hlen 19 (by decide)) (by decide)),p19six] <;> rfl
   have e19seven := caps_window_partial_edge width rows hc b hb
     19 (by decide) 7 (by decide) hw7
   change partialEdgeB 19 ((Q 19).take 7) ((Q 20).take 7) (c 19 7)=true at e19seven
@@ -781,7 +862,7 @@ private theorem caps_phase19_target_seven_profiles
     (a 19 6+c 19 7)%10=2 at eq19seven
   rw [lowfour] at eq19seven
   have step19six := high_carry_step (b+19) (Q 19) 6
-    (by have := hlen 19 (by decide); omega)
+    (repair_room_from_width width (Q 19).length 6 7 hw7 (hlen 19 (by decide)) (by decide))
   change c 19 6=(a 19 6+c 19 7)/10 at step19six
   rcases fifth19 with low | high
   · have eq := eq19six
@@ -827,7 +908,8 @@ private theorem caps_phase18_low_history_impossible
   change (Q 18).take 3=[1,15,12] at h18
   change (Q 19).take 7=[6,7,9,11,15,14,0] at h19
   have hlen (s : Nat) (hs : s≤19) : (Q s).length=width :=
-    (caps_head_data width rows hc (b+s) (by omega)).source_length
+    (caps_head_data width rows hc (b+s)
+      (repair_block_phase_lt b s hb (Nat.le_trans hs (by decide)))).source_length
   have p19four : (Q 19).take 4=[6,7,9,11] := by
     simpa [List.take_take] using congrArg (fun P : List Nat => P.take 4) h19
   have p19five : (Q 19).take 5=[6,7,9,11,15] := by
@@ -836,18 +918,18 @@ private theorem caps_phase18_low_history_impossible
     simpa [List.take_take] using congrArg (fun P : List Nat => P.take 6) h19
   have p18four : (Q 18).take 4=[1,15,12,a 18 3] := by
     rw [take_succ_getD (Q 18) 3
-      (by have := hlen 18 (by decide); omega),h18] <;> rfl
+      (repair_room_from_width width (Q 18).length 3 7 hw7 (hlen 18 (by decide)) (by decide)),h18] <;> rfl
   have p18five : (Q 18).take 5=[1,15,12,a 18 3,a 18 4] := by
     rw [take_succ_getD (Q 18) 4
-      (by have := hlen 18 (by decide); omega),p18four] <;> rfl
+      (repair_room_from_width width (Q 18).length 4 7 hw7 (hlen 18 (by decide)) (by decide)),p18four] <;> rfl
   have p18six : (Q 18).take 6=[1,15,12,a 18 3,a 18 4,a 18 5] := by
     rw [take_succ_getD (Q 18) 5
-      (by have := hlen 18 (by decide); omega),p18five] <;> rfl
+      (repair_room_from_width width (Q 18).length 5 7 hw7 (hlen 18 (by decide)) (by decide)),p18five] <;> rfl
   have p18seven : (Q 18).take 7=[1,15,12,a 18 3,a 18 4,a 18 5,a 18 6] := by
     rw [take_succ_getD (Q 18) 6
-      (by have := hlen 18 (by decide); omega),p18six] <;> rfl
+      (repair_room_from_width width (Q 18).length 6 7 hw7 (hlen 18 (by decide)) (by decide)),p18six] <;> rfl
   have e18four := caps_window_partial_edge width rows hc b hb
-    18 (by decide) 4 (by decide) (by omega)
+    18 (by decide) 4 (by decide) (Nat.le_trans (by decide : 4≤7) hw7)
   change partialEdgeB 18 ((Q 18).take 4) ((Q 19).take 4) (c 18 4)=true at e18four
   rw [p18four,p19four] at e18four
   have g18four := partial_bounds _ _ _ _ e18four
@@ -857,7 +939,7 @@ private theorem caps_phase18_low_history_impossible
   have fourth := phase18_twelve_to_eleven (a 18 3) (c 18 4)
     (g18four.1 _ (by simp)) g18four.2 eq18four
   have e18five := caps_window_partial_edge width rows hc b hb
-    18 (by decide) 5 (by decide) (by omega)
+    18 (by decide) 5 (by decide) (Nat.le_trans (by decide : 5≤7) hw7)
   change partialEdgeB 18 ((Q 18).take 5) ((Q 19).take 5) (c 18 5)=true at e18five
   rw [p18five,p19five] at e18five
   have g18five := partial_bounds _ _ _ _ e18five
@@ -869,7 +951,7 @@ private theorem caps_phase18_low_history_impossible
     (a 18 3) (a 18 4) (c 18 5)
     fourth (g18five.1 _ (by simp)) g18five.2 eq18five
   have e18six := caps_window_partial_edge width rows hc b hb
-    18 (by decide) 6 (by decide) (by omega)
+    18 (by decide) 6 (by decide) (Nat.le_trans (by decide : 6≤7) hw7)
   change partialEdgeB 18 ((Q 18).take 6) ((Q 19).take 6) (c 18 6)=true at e18six
   rw [p18six,p19six] at e18six
   have g18six := partial_bounds _ _ _ _ e18six
@@ -877,9 +959,11 @@ private theorem caps_phase18_low_history_impossible
   have eq18six := congrArg (fun P : List Nat => P.getD 5 0) out18six
   change (a 18 5+(a 18 4+(a 18 3+1)/10)/10)%10+
     (a 18 4+(a 18 5+c 18 6)/10)%10=14 at eq18six
-  have carryfour : (a 18 3+1)/10≤1 := by rcases fourth with h | h <;> omega
+  have carryfour : (a 18 3+1)/10≤1 :=
+    repair_carry_upper (a 18 3) 1
+      (repair_pair_upper (a 18 3) 8 17 fourth (by decide) (by decide)) (by decide)
   have stablefive := carry_stable_below_nine (a 18 4) ((a 18 3+1)/10)
-    (by rcases fifth with h | h <;> omega) carryfour
+    (repair_pair_remainder (a 18 4) 7 16 fifth (by decide) (by decide)) carryfour
   rw [stablefive] at eq18six
   have sixth := phase18_seven_sixteen_to_fourteen
     (a 18 4) (a 18 5) (c 18 6)
@@ -897,7 +981,7 @@ private theorem caps_phase18_low_history_impossible
     (a 18 5) (a 18 6) (c 18 7)
     ((a 18 5+(a 18 4+(a 18 3+1)/10)/10)/10) 0
     sixth (g18seven.1 _ (by simp)) g18seven.2 eq18seven
-  omega
+  exact (by decide : ¬6≤0) lower
 
 private theorem caps_phase18_high_history_domains
     (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
@@ -922,7 +1006,8 @@ private theorem caps_phase18_high_history_domains
     (a 18 3=3 ∨ a 18 3=12) ∧ (a 18 4=2 ∨ a 18 4=11) ∧
     (a 18 5=7 ∨ a 18 5=16) ∧ (a 18 6=4 ∨ a 18 6=13)
   have hlen (s : Nat) (hs : s≤19) : (Q s).length=width :=
-    (caps_head_data width rows hc (b+s) (by omega)).source_length
+    (caps_head_data width rows hc (b+s)
+      (repair_block_phase_lt b s hb (Nat.le_trans hs (by decide)))).source_length
   have p19four : (Q 19).take 4=[6,7,14,11] := by
     rcases h19 with h | h <;>
       simpa [List.take_take] using congrArg (fun P : List Nat => P.take 4) h
@@ -931,7 +1016,7 @@ private theorem caps_phase18_high_history_domains
       simpa [List.take_take] using congrArg (fun P : List Nat => P.take 5) h
   have p19six : (Q 19).take 6=[6,7,14,11,5,a 19 5] := by
     rw [take_succ_getD (Q 19) 5
-      (by have := hlen 19 (by decide); omega),p19five] <;> rfl
+      (repair_room_from_width width (Q 19).length 5 7 hw7 (hlen 19 (by decide)) (by decide)),p19five] <;> rfl
   have sixth19 : a 19 5=9 ∨ a 19 5=14 := by
     rcases h19 with h | h
     · have v := getD_from_take (Q 19) _ 7 h 5 (by decide)
@@ -942,18 +1027,18 @@ private theorem caps_phase18_high_history_domains
       exact Or.inr v
   have p18four : (Q 18).take 4=[1,15,17,a 18 3] := by
     rw [take_succ_getD (Q 18) 3
-      (by have := hlen 18 (by decide); omega),h18] <;> rfl
+      (repair_room_from_width width (Q 18).length 3 7 hw7 (hlen 18 (by decide)) (by decide)),h18] <;> rfl
   have p18five : (Q 18).take 5=[1,15,17,a 18 3,a 18 4] := by
     rw [take_succ_getD (Q 18) 4
-      (by have := hlen 18 (by decide); omega),p18four] <;> rfl
+      (repair_room_from_width width (Q 18).length 4 7 hw7 (hlen 18 (by decide)) (by decide)),p18four] <;> rfl
   have p18six : (Q 18).take 6=[1,15,17,a 18 3,a 18 4,a 18 5] := by
     rw [take_succ_getD (Q 18) 5
-      (by have := hlen 18 (by decide); omega),p18five] <;> rfl
+      (repair_room_from_width width (Q 18).length 5 7 hw7 (hlen 18 (by decide)) (by decide)),p18five] <;> rfl
   have p18seven : (Q 18).take 7=[1,15,17,a 18 3,a 18 4,a 18 5,a 18 6] := by
     rw [take_succ_getD (Q 18) 6
-      (by have := hlen 18 (by decide); omega),p18six] <;> rfl
+      (repair_room_from_width width (Q 18).length 6 7 hw7 (hlen 18 (by decide)) (by decide)),p18six] <;> rfl
   have e18four := caps_window_partial_edge width rows hc b hb
-    18 (by decide) 4 (by decide) (by omega)
+    18 (by decide) 4 (by decide) (Nat.le_trans (by decide : 4≤7) hw7)
   change partialEdgeB 18 ((Q 18).take 4) ((Q 19).take 4) (c 18 4)=true at e18four
   rw [p18four,p19four] at e18four
   have g18four := partial_bounds _ _ _ _ e18four
@@ -963,7 +1048,7 @@ private theorem caps_phase18_high_history_domains
   have fourth := phase18_seventeen_to_eleven (a 18 3) (c 18 4)
     (g18four.1 _ (by simp)) g18four.2 eq18four
   have e18five := caps_window_partial_edge width rows hc b hb
-    18 (by decide) 5 (by decide) (by omega)
+    18 (by decide) 5 (by decide) (Nat.le_trans (by decide : 5≤7) hw7)
   change partialEdgeB 18 ((Q 18).take 5) ((Q 19).take 5) (c 18 5)=true at e18five
   rw [p18five,p19five] at e18five
   have g18five := partial_bounds _ _ _ _ e18five
@@ -975,7 +1060,7 @@ private theorem caps_phase18_high_history_domains
     (a 18 3) (a 18 4) (c 18 5)
     fourth (g18five.1 _ (by simp)) g18five.2 eq18five
   have e18six := caps_window_partial_edge width rows hc b hb
-    18 (by decide) 6 (by decide) (by omega)
+    18 (by decide) 6 (by decide) (Nat.le_trans (by decide : 6≤7) hw7)
   change partialEdgeB 18 ((Q 18).take 6) ((Q 19).take 6) (c 18 6)=true at e18six
   rw [p18six,p19six] at e18six
   have g18six := partial_bounds _ _ _ _ e18six
@@ -986,16 +1071,19 @@ private theorem caps_phase18_high_history_domains
   have upper := two_eleven_output_upper
     (a 18 4) (a 18 5) (c 18 6) ((a 18 4+(a 18 3+1)/10)/10) (a 19 5)
     fifth (g18six.1 _ (by simp)) g18six.2 eq18six
-  have sixth19nine : a 19 5=9 := by rcases sixth19 with h | h <;> omega
+  have sixth19nine : a 19 5=9 :=
+    repair_nine_fourteen_select (a 19 5) sixth19 upper
   have p19seven : (Q 19).take 7=[6,7,14,11,5,9,11] := by
     rcases h19 with h | h
     · exact h
     · have v := getD_from_take (Q 19) _ 7 h 5 (by decide)
       change a 19 5=14 at v
-      omega
-  have carryfour : (a 18 3+1)/10≤1 := by rcases fourth with h | h <;> omega
+      exact False.elim ((by decide : (9:Nat)≠14) (sixth19nine.symm.trans v))
+  have carryfour : (a 18 3+1)/10≤1 :=
+    repair_carry_upper (a 18 3) 1
+      (repair_pair_upper (a 18 3) 3 12 fourth (by decide) (by decide)) (by decide)
   have stablefive := carry_stable_below_nine (a 18 4) ((a 18 3+1)/10)
-    (by rcases fifth with h | h <;> omega) carryfour
+    (repair_pair_remainder (a 18 4) 2 11 fifth (by decide) (by decide)) carryfour
   rw [stablefive,sixth19nine] at eq18six
   have sixth := phase18_two_eleven_to_nine
     (a 18 4) (a 18 5) (c 18 6)
@@ -1009,9 +1097,12 @@ private theorem caps_phase18_high_history_domains
   have eq18seven := congrArg (fun P : List Nat => P.getD 6 0) out18seven
   change (a 18 6+(a 18 5+(a 18 4+(a 18 3+1)/10)/10)/10)%10+
     (a 18 5+(a 18 6+c 18 7)/10)%10=11 at eq18seven
-  have carryfive : (a 18 4)/10≤1 := by rcases fifth with h | h <;> omega
+  have carryfive : (a 18 4)/10≤1 := by
+    simpa only [Nat.add_zero] using
+      (repair_carry_upper (a 18 4) 0
+        (repair_pair_upper (a 18 4) 2 11 fifth (by decide) (by decide)) (by decide))
   have stablesix := carry_stable_below_nine (a 18 5) ((a 18 4)/10)
-    (by rcases sixth with h | h <;> omega) carryfive
+    (repair_pair_remainder (a 18 5) 7 16 sixth (by decide) (by decide)) carryfive
   rw [stablefive,stablesix] at eq18seven
   have seventh := phase18_seven_sixteen_to_eleven
     (a 18 5) (a 18 6) (c 18 7)
@@ -1045,7 +1136,8 @@ private theorem caps_phase16_high_history_impossible
   change c 17 3=1 at h173
   change (Q 18).take 7=[1,15,17,R,S,F,Z] at h18
   have hlen (s : Nat) (hs : s≤18) : (Q s).length=width :=
-    (caps_head_data width rows hc (b+s) (by omega)).source_length
+    (caps_head_data width rows hc (b+s)
+      (repair_block_phase_lt b s hb (Nat.le_trans hs (by decide)))).source_length
   have p18four : (Q 18).take 4=[1,15,17,R] := by
     simpa [List.take_take] using congrArg (fun P : List Nat => P.take 4) h18
   have p18five : (Q 18).take 5=[1,15,17,R,S] := by
@@ -1054,26 +1146,26 @@ private theorem caps_phase16_high_history_impossible
     simpa [List.take_take] using congrArg (fun P : List Nat => P.take 6) h18
   have p16four : (Q 16).take 4=[17,a 16 1,a 16 2,a 16 3] := by
     rw [take_succ_getD (Q 16) 3
-      (by have := hlen 16 (by decide); omega),h16] <;> rfl
+      (repair_room_from_width width (Q 16).length 3 8 hw8 (hlen 16 (by decide)) (by decide)),h16] <;> rfl
   have p16five : (Q 16).take 5=[17,a 16 1,a 16 2,a 16 3,a 16 4] := by
     rw [take_succ_getD (Q 16) 4
-      (by have := hlen 16 (by decide); omega),p16four] <;> rfl
+      (repair_room_from_width width (Q 16).length 4 8 hw8 (hlen 16 (by decide)) (by decide)),p16four] <;> rfl
   have p16six : (Q 16).take 6=[17,a 16 1,a 16 2,a 16 3,a 16 4,a 16 5] := by
     rw [take_succ_getD (Q 16) 5
-      (by have := hlen 16 (by decide); omega),p16five] <;> rfl
+      (repair_room_from_width width (Q 16).length 5 8 hw8 (hlen 16 (by decide)) (by decide)),p16five] <;> rfl
   have p16seven : (Q 16).take 7=
       [17,a 16 1,a 16 2,a 16 3,a 16 4,a 16 5,a 16 6] := by
     rw [take_succ_getD (Q 16) 6
-      (by have := hlen 16 (by decide); omega),p16six] <;> rfl
+      (repair_room_from_width width (Q 16).length 6 8 hw8 (hlen 16 (by decide)) (by decide)),p16six] <;> rfl
   have p16eight : (Q 16).take 8=
       [17,a 16 1,a 16 2,a 16 3,a 16 4,a 16 5,a 16 6,a 16 7] := by
     rw [take_succ_getD (Q 16) 7
-      (by have := hlen 16 (by decide); omega),p16seven] <;> rfl
+      (repair_room_from_width width (Q 16).length 7 8 hw8 (hlen 16 (by decide)) (by decide)),p16seven] <;> rfl
   have p17four : (Q 17).take 4=[10,7,8,a 17 3] := by
     rw [take_succ_getD (Q 17) 3
-      (by have := hlen 17 (by decide); omega),h17] <;> rfl
+      (repair_room_from_width width (Q 17).length 3 8 hw8 (hlen 17 (by decide)) (by decide)),h17] <;> rfl
   have e17four := caps_window_partial_edge width rows hc b hb
-    17 (by decide) 4 (by decide) (by omega)
+    17 (by decide) 4 (by decide) (Nat.le_trans (by decide : 4≤8) hw8)
   change partialEdgeB 17 ((Q 17).take 4) ((Q 18).take 4) (c 17 4)=true at e17four
   rw [p17four,p18four] at e17four
   have g17four := partial_bounds _ _ _ _ e17four
@@ -1081,14 +1173,14 @@ private theorem caps_phase16_high_history_impossible
   have eq17four := congrArg (fun P : List Nat => P.getD 3 0) out17four
   change (a 17 3)%10+(a 17 3+c 17 4)%10=R at eq17four
   have step17three := high_carry_step (b+17) (Q 17) 3
-    (by have := hlen 17 (by decide); omega)
+    (repair_room_from_width width (Q 17).length 3 8 hw8 (hlen 17 (by decide)) (by decide))
   change c 17 3=(a 17 3+c 17 4)/10 at step17three
   have fourth17 := phase17_high_to_three_twelve (a 17 3) (c 17 4) R
     (g17four.1 _ (by simp)) g17four.2 hR
     (step17three.symm.trans h173) eq17four
 
   have e16five := caps_window_partial_edge width rows hc b hb
-    16 (by decide) 5 (by decide) (by omega)
+    16 (by decide) 5 (by decide) (Nat.le_trans (by decide : 5≤8) hw8)
   change partialEdgeB 16 ((Q 16).take 5) ((Q 17).take 4) (c 16 5)=true at e16five
   rw [p16five,p17four] at e16five
   have g16five := partial_bounds _ _ _ _ e16five
@@ -1096,18 +1188,21 @@ private theorem caps_phase16_high_history_impossible
   have eq16five := congrArg (fun P : List Nat => P.getD 3 0) out16five
   change (a 16 4+(a 16 3+(a 16 2+(a 16 1+1)/10)/10)/10)%10+
     (a 16 3+(a 16 4+c 16 5)/10)%10=a 17 3 at eq16five
-  have carrytwo : (a 16 1+1)/10≤1 := by rcases h161 with h | h <;> omega
-  have carrythree : (a 16 2+(a 16 1+1)/10)/10≤1 := by
-    rcases h162 with h | h <;> omega
+  have carrytwo : (a 16 1+1)/10≤1 :=
+    repair_carry_upper (a 16 1) 1
+      (repair_pair_upper (a 16 1) 2 11 h161 (by decide) (by decide)) (by decide)
+  have carrythree : (a 16 2+(a 16 1+1)/10)/10≤1 :=
+    repair_carry_upper (a 16 2) ((a 16 1+1)/10)
+      (repair_pair_upper (a 16 2) 5 14 h162 (by decide) (by decide)) carrytwo
   have stablefour := carry_stable_below_nine
     (a 16 3) ((a 16 2+(a 16 1+1)/10)/10)
-    (by rcases h163 with h | h <;> omega) carrythree
+    (repair_pair_remainder (a 16 3) 3 12 h163 (by decide) (by decide)) carrythree
   rw [stablefour] at eq16five
   have upperfour := three_twelve_output_upper
     (a 16 3) (a 16 4) (c 16 5) ((a 16 3)/10) (a 17 3)
     h163 (g16five.1 _ (by simp)) g16five.2 eq16five
-  have fourth17fixed : a 17 3=11 ∧ c 17 4=1 ∧ R=3 := by
-    rcases fourth17 with low | high <;> omega
+  have fourth17fixed : a 17 3=11 ∧ c 17 4=1 ∧ R=3 :=
+    repair_fourth17_join (a 17 3) (c 17 4) R fourth17 upperfour
   have fifth16 := phase16_three_twelve_to_eleven
     (a 16 3) (a 16 4) (c 16 5) h163
     (g16five.1 _ (by simp)) g16five.2
@@ -1115,15 +1210,15 @@ private theorem caps_phase16_high_history_impossible
 
   have p17five : (Q 17).take 5=[10,7,8,11,a 17 4] := by
     rw [take_succ_getD (Q 17) 4
-      (by have := hlen 17 (by decide); omega),p17four,fourth17fixed.1] <;> rfl
+      (repair_room_from_width width (Q 17).length 4 8 hw8 (hlen 17 (by decide)) (by decide)),p17four,fourth17fixed.1] <;> rfl
   have p17six : (Q 17).take 6=[10,7,8,11,a 17 4,a 17 5] := by
     rw [take_succ_getD (Q 17) 5
-      (by have := hlen 17 (by decide); omega),p17five] <;> rfl
+      (repair_room_from_width width (Q 17).length 5 8 hw8 (hlen 17 (by decide)) (by decide)),p17five] <;> rfl
   have p17seven : (Q 17).take 7=[10,7,8,11,a 17 4,a 17 5,a 17 6] := by
     rw [take_succ_getD (Q 17) 6
-      (by have := hlen 17 (by decide); omega),p17six] <;> rfl
+      (repair_room_from_width width (Q 17).length 6 8 hw8 (hlen 17 (by decide)) (by decide)),p17six] <;> rfl
   have e17five := caps_window_partial_edge width rows hc b hb
-    17 (by decide) 5 (by decide) (by omega)
+    17 (by decide) 5 (by decide) (Nat.le_trans (by decide : 5≤8) hw8)
   change partialEdgeB 17 ((Q 17).take 5) ((Q 18).take 5) (c 17 5)=true at e17five
   rw [p17five,p18five] at e17five
   have g17five := partial_bounds _ _ _ _ e17five
@@ -1131,18 +1226,18 @@ private theorem caps_phase16_high_history_impossible
   have eq17five := congrArg (fun P : List Nat => P.getD 4 0) out17five
   change (a 17 4+1)%10+(a 17 4+c 17 5)%10=S at eq17five
   have step17four := high_carry_step (b+17) (Q 17) 4
-    (by have := hlen 17 (by decide); omega)
+    (repair_room_from_width width (Q 17).length 4 8 hw8 (hlen 17 (by decide)) (by decide))
   change c 17 4=(a 17 4+c 17 5)/10 at step17four
   have fifth17 := phase17_high_to_two_eleven (a 17 4) (c 17 5) S
     (g17five.1 _ (by simp)) g17five.2 hS
     (step17four.symm.trans fourth17fixed.2.1) eq17five
-  have fifth17domain : a 17 4=10 ∨ a 17 4=15 := by
-    rcases fifth17 with low | high <;> omega
-  have low17five : (a 17 4+1)/10=1 := by
-    rcases fifth17domain with h | h <;> omega
+  have fifth17domain : a 17 4=10 ∨ a 17 4=15 :=
+    fifth17.elim (fun h => Or.inl h.1) (fun h => Or.inr h.1)
+  have low17five : (a 17 4+1)/10=1 :=
+    repair_ten_fifteen_carry (a 17 4) fifth17domain
 
   have e16six := caps_window_partial_edge width rows hc b hb
-    16 (by decide) 6 (by decide) (by omega)
+    16 (by decide) 6 (by decide) (Nat.le_trans (by decide : 6≤8) hw8)
   change partialEdgeB 16 ((Q 16).take 6) ((Q 17).take 5) (c 16 6)=true at e16six
   rw [p16six,p17five] at e16six
   have g16six := partial_bounds _ _ _ _ e16six
@@ -1150,17 +1245,20 @@ private theorem caps_phase16_high_history_impossible
   have eq16six := congrArg (fun P : List Nat => P.getD 4 0) out16six
   change (a 16 5+(a 16 4+(a 16 3+(a 16 2+(a 16 1+1)/10)/10)/10)/10)%10+
     (a 16 4+(a 16 5+c 16 6)/10)%10=a 17 4 at eq16six
-  have carryfour : (a 16 3)/10≤1 := by rcases h163 with h | h <;> omega
+  have carryfour : (a 16 3)/10≤1 := by
+    simpa only [Nat.add_zero] using
+      (repair_carry_upper (a 16 3) 0
+        (repair_pair_upper (a 16 3) 3 12 h163 (by decide) (by decide)) (by decide))
   have stablefive := carry_stable_below_nine (a 16 4) ((a 16 3)/10)
-    (by rcases fifth16 with h | h <;> omega) carryfour
+    (repair_pair_remainder (a 16 4) 8 17 fifth16 (by decide) (by decide)) carryfour
   rw [stablefour,stablefive] at eq16six
   have sixth16 := phase16_eight_seventeen_to_ten_fifteen
     (a 16 4) (a 16 5) (c 16 6) (a 17 4)
     fifth16 (g16six.1 _ (by simp)) g16six.2 fifth17domain eq16six
-  have sixth16mod : (a 16 5)%10≤8 := by
-    rcases sixth16 with ⟨hv,h | h⟩ | ⟨hv,h | h⟩ <;> omega
+  have sixth16mod : (a 16 5)%10≤8 :=
+    repair_sixth_remainder (a 16 5) (a 17 4) sixth16
   have e16seven := caps_window_partial_edge width rows hc b hb
-    16 (by decide) 7 (by decide) (by omega)
+    16 (by decide) 7 (by decide) (Nat.le_trans (by decide : 7≤8) hw8)
   change partialEdgeB 16 ((Q 16).take 7) ((Q 17).take 6) (c 16 7)=true at e16seven
   rw [p16seven,p17six] at e16seven
   have g16seven := partial_bounds _ _ _ _ e16seven
@@ -1169,12 +1267,15 @@ private theorem caps_phase16_high_history_impossible
   change
     (a 16 6+(a 16 5+(a 16 4+(a 16 3+(a 16 2+(a 16 1+1)/10)/10)/10)/10)/10)%10+
     (a 16 5+(a 16 6+c 16 7)/10)%10=a 17 5 at eq16seven
-  have carryfive : (a 16 4)/10≤1 := by rcases fifth16 with h | h <;> omega
+  have carryfive : (a 16 4)/10≤1 := by
+    simpa only [Nat.add_zero] using
+      (repair_carry_upper (a 16 4) 0
+        (repair_pair_upper (a 16 4) 8 17 fifth16 (by decide) (by decide)) (by decide))
   have stablesix := carry_stable_below_nine (a 16 5) ((a 16 4)/10)
     sixth16mod carryfive
   rw [stablefour,stablefive,stablesix] at eq16seven
   have e17six := caps_window_partial_edge width rows hc b hb
-    17 (by decide) 6 (by decide) (by omega)
+    17 (by decide) 6 (by decide) (Nat.le_trans (by decide : 6≤8) hw8)
   change partialEdgeB 17 ((Q 17).take 6) ((Q 18).take 6) (c 17 6)=true at e17six
   rw [p17six,p18six] at e17six
   have g17six := partial_bounds _ _ _ _ e17six
@@ -1184,37 +1285,33 @@ private theorem caps_phase16_high_history_impossible
     (a 17 5+c 17 6)%10=F at eq17six
   rw [low17five] at eq17six
   have step17five := high_carry_step (b+17) (Q 17) 5
-    (by have := hlen 17 (by decide); omega)
+    (repair_room_from_width width (Q 17).length 5 8 hw8 (hlen 17 (by decide)) (by decide))
   change c 17 5=(a 17 5+c 17 6)/10 at step17five
   have fifth17fixed : a 17 4=15 ∧ c 17 5=0 := by
     rcases fifth17 with low | high
-    · have domain : a 16 5=2 ∨ a 16 5=11 := by
-        rcases sixth16 with small | large
-        · exact small.2
-        · omega
+    · have domain : a 16 5=2 ∨ a 16 5=11 :=
+        repair_sixth_ten (a 16 5) (a 17 4) sixth16 low.1
       have upper := two_eleven_output_upper
         (a 16 5) (a 16 6) (c 16 7) ((a 16 5)/10) (a 17 5)
         domain (g16seven.1 _ (by simp)) g16seven.2 eq16seven
       have inverse := phase17_high_to_seven_sixteen
         (a 17 5) (c 17 6) F (g17six.1 _ (by simp)) g17six.2 hF
         (step17five.symm.trans low.2.2) eq17six
-      rcases inverse with small | large <;> omega
+      exact False.elim (repair_high_sixth_false (a 17 5) (c 17 6) F inverse upper)
     · exact ⟨high.1,high.2.2⟩
-  have sixth16high : a 16 5=7 ∨ a 16 5=16 := by
-    rcases sixth16 with small | large
-    · omega
-    · exact large.2
+  have sixth16high : a 16 5=7 ∨ a 16 5=16 :=
+    repair_sixth_fifteen (a 16 5) (a 17 4) sixth16 fifth17fixed.1
   have sixth17 := phase17_zero_to_seven_sixteen
     (a 17 5) (c 17 6) F (g17six.1 _ (by simp)) g17six.2 hF
     (step17five.symm.trans fifth17fixed.2) eq17six
   have lowersix := seven_sixteen_output_lower
     (a 16 5) (a 16 6) (c 16 7) ((a 16 5)/10) (a 17 5)
     sixth16high (g16seven.1 _ (by simp)) g16seven.2 eq16seven
-  have sixth17fixed : a 17 5=7 ∧ c 17 6=1 := by
-    rcases sixth17 with small | large <;> omega
+  have sixth17fixed : a 17 5=7 ∧ c 17 6=1 :=
+    repair_zero_sixth_join (a 17 5) (c 17 6) F sixth17 lowersix
 
   have e17seven := caps_window_partial_edge width rows hc b hb
-    17 (by decide) 7 (by decide) (by omega)
+    17 (by decide) 7 (by decide) (Nat.le_trans (by decide : 7≤8) hw8)
   change partialEdgeB 17 ((Q 17).take 7) ((Q 18).take 7) (c 17 7)=true at e17seven
   rw [p17seven,h18] at e17seven
   have g17seven := partial_bounds _ _ _ _ e17seven
@@ -1226,12 +1323,15 @@ private theorem caps_phase16_high_history_impossible
     rw [low17five,sixth17fixed.1] <;> rfl
   simp only [low17six,Nat.add_zero] at eq17seven
   have step17six := high_carry_step (b+17) (Q 17) 6
-    (by have := hlen 17 (by decide); omega)
+    (repair_room_from_width width (Q 17).length 6 8 hw8 (hlen 17 (by decide)) (by decide))
   change c 17 6=(a 17 6+c 17 7)/10 at step17six
   have seventh17 := phase17_high_to_four_thirteen
     (a 17 6) (c 17 7) Z (g17seven.1 _ (by simp)) g17seven.2 hZ
     (step17six.symm.trans sixth17fixed.2) eq17seven
-  have lowerseven : 12≤a 17 6 := by rcases seventh17 with small | large <;> omega
+  have lowerseven : 12≤a 17 6 := by
+    rcases seventh17 with small | large
+    · simpa only [small.1] using (by decide : 12≤12)
+    · simpa only [large.1] using (by decide : 12≤16)
   have witness := phase16_seven_sixteen_to_seven
     (a 16 5) (a 16 6) (c 16 7)
     sixth16high (g16seven.1 _ (by simp)) g16seven.2
@@ -1253,13 +1353,13 @@ private theorem caps_phase16_high_history_impossible
     (a 16 6+(a 16 7+c 16 8)/10)%10=a 17 6 at eq16eight
   rw [stablefour,stablefive,stablesix] at eq16eight
   have step16seven := high_carry_step (b+16) (Q 16) 7
-    (by have := hlen 16 (by decide); omega)
+    (repair_room_from_width width (Q 16).length 7 8 hw8 (hlen 16 (by decide)) (by decide))
   change c 16 7=(a 16 7+c 16 8)/10 at step16seven
   have upperseven := phase16_zero_nine_next_upper
     (a 16 6) (a 16 7) (c 16 7) (c 16 8)
     ((a 16 6+(a 16 5)/10)/10) (a 17 6)
     witness_domain g16seven.2 step16seven eq16eight
-  omega
+  exact (by decide : ¬12≤10) (Nat.le_trans lowerseven upperseven)
 
 theorem caps_phase20_prefix_ne_three_twelve_nine_two
     (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
@@ -1271,7 +1371,7 @@ theorem caps_phase20_prefix_ne_three_twelve_nine_two
   let c (s k : Nat) := highCarry (b+s) (Q s) k
   change (Q 20).take 7=[12,15,9,3,12,9,2] at h20
   have len20 : (Q 20).length=width :=
-    (caps_head_data width rows hc (b+20) (by omega)).source_length
+    (caps_head_data width rows hc (b+20) (repair_block_phase_lt b 20 hb (by decide))).source_length
   have hw7 : 7≤width := by
     have count := congrArg List.length h20
     simp only [List.length_take,List.length_cons,List.length_nil] at count
@@ -1291,15 +1391,15 @@ theorem caps_phase20_prefix_ne_three_twelve_nine_two
     rcases histories with ⟨ht,h⟩ | ⟨ht,h⟩ | ⟨ht,h⟩
     · exact caps_phase18_low_history_impossible
         width rows hc b hb hw7 low.2.1 h
-    · omega
-    · omega
+    · cases ht
+    · cases ht
   · have histories := caps_phase19_target_seven_profiles
       width rows hc b hb hw7 14 (Or.inr rfl) high.1 high19 h20
     have selected :
         (Q 19).take 7=[6,7,14,11,5,9,11] ∨
         (Q 19).take 7=[6,7,14,11,5,14,10] := by
       rcases histories with ⟨ht,h⟩ | ⟨ht,h⟩ | ⟨ht,h⟩
-      · omega
+      · cases ht
       · exact Or.inl h
       · exact Or.inr h
     have source18 := caps_phase18_high_history_domains
@@ -1313,8 +1413,8 @@ theorem caps_phase20_prefix_ne_three_twelve_nine_two
     have hw8 : 8≤width := by
       by_cases wide : 8≤width
       · exact wide
-      · have exactwidth : width=7 := by omega
-        have tail := caps_scalar_tail width rows hc (b+19) (by omega)
+      · have exactwidth : width=7 := repair_width_seven width hw7 wide
+        have tail := caps_scalar_tail width rows hc (b+19) (repair_block_phase_lt b 19 hb (by decide))
         rw [exactwidth] at tail
         change a 19 6=scalar (b+19) at tail
         have different : scalar (b+19)≠11 := by

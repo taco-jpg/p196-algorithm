@@ -2,7 +2,7 @@
 
 ## Status
 
-Complete Lean source; independent source review, elaboration, replay and endpoint axiom audit remain pending. The bounded scalar-formula diagnostic passed all13 cases; it is not an original-cap census.
+Complete Lean source; independent source, mathematical and API review passed in 900068b41a86bba7dafbab872c7f10553e6cf576. Elaboration, replay and endpoint axiom audit remain pending. The bounded scalar-formula diagnostic passed all13 cases; it is not an original-cap census.
 
 ## Original hypotheses
 
