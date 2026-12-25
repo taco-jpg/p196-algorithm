@@ -1,0 +1,11 @@
+# TenFifthSamePredecessors isolated verification packet
+
+State: PENDING_SOURCE_REVIEW. This is an inactive code-complete packet. There is no activating workflow in this checkpoint; workflow.template.yml is documentary only. The unchanged preparation checks reject the pending state and the PENDING metadata.
+
+New scope: one module, three full intended endpoint types, three native stages. Eleven old modules are copied with original receipts and zero old native calls. The reachable project closure has twelve modules. The source is the exact complete 02dc9e7b checkpoint, with no proof or public-type changes by this controller author.
+
+The accepted SamePredecessor controller 474a1567c2e6606199a29b3f894c0a3b3a01beb9 is the baseline. Its original ten copied modules and all their provenance remain unchanged. The selected-import restorer appends genuine SamePredecessor acceptance def6acb40ca3de3e40f3f9aeb41711b3be0b617a with original target index0, three original endpoints, no prior target, and its complete original ten-import context. The original five selected imports retain their original context sizes2/5/7/7/5; AfterFive keeps original target index1 and the exact accepted Remaining13 prior-target binding. The new sixth selected import has context size10. The original Support adapter and all shared transports remain byte-identical.
+
+The driver preserves the exact1015-byte strict compile/same-object replay/full-type-and-axiom audit block, the existing runtime/compiler/checker/8GiB and1200-second per-stage limits, early record reset, per-target object snapshots and partial acceptance retention. Only the new target, source/audit/type guards, dependency cardinality and isolated routing change. The driver self-hash filename is explicitly checked against the preparer's copied filename and the publisher's loaded driver.
+
+No A6, rank, future-classification, inverse census, ordinary-orbit enumeration, old proof execution, branch activation or native launch is added. Root owns any later activation after independent source and controller reviews. All exact control substitutions, unchanged-function hashes, original receipt pins and scope checks are in controller_delta.json and input.json.
