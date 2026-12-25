@@ -41,6 +41,7 @@ theorem trapped_step (f e f' e' : State) (x y : Nat)
   have hz : emit e y e'.high = 0 := by
     simp only [emit,heg,if_pos rfl,hel,hy9,hehigh,Nat.reduceAdd,
       Nat.reduceMod, Nat.add_zero]
+    rfl
   have hfg' : f'.overflow = 1 := by
     simpa only [nextState,hfg] using congrArg State.overflow hf.2.2.2.2
   have hfl' : f'.low = 0 := by

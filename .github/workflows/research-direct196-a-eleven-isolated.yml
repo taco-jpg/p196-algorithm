@@ -1,12 +1,12 @@
 name: Direct196 follower11 isolated proof gate
 on:
   push:
-    branches: [research/direct196-a-eleven-isolated2-5c8c105226cc]
+    branches: [research/direct196-a-eleven-isolated3-5c8c105226cc]
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: direct196-a-eleven-isolated2-5c8c105226cc
+  group: direct196-a-eleven-isolated3-5c8c105226cc
   cancel-in-progress: false
 jobs:
   verify:
@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 40
     env:
       LEAN_NUM_THREADS: "1"
-      PINS_SHA256: bd8f6c8a502718a6387a7871e817ba7939ff1497d6c8dc643d6dc3b6c1feafba
+      PINS_SHA256: 1fc7a12d7a98162f08a2eb01984834c762d72f32f9f027810f9c1915a4da8d32
       CONTROL: calculation/direct196_odd_overflow_5c8c/isolated/follower11
     steps:
       - uses: actions/checkout@v4
@@ -50,6 +50,7 @@ jobs:
               assert digest(root/t["audit_file"])==t["audit_sha256"]
           PY
           python3 -B "$CONTROL/test_inputs.py"
+          python3 -B "$CONTROL/test_resume_completed.py"
       - name: Run unchanged protected source and registry rules only
         timeout-minutes: 3
         shell: bash
@@ -70,6 +71,17 @@ jobs:
           ulimit -t 300
           ulimit -c 0
           python3 -B "$CONTROL/prepare.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/follower11-isolated" 2>&1 | tee "$RUNNER_TEMP/follower11-intake.log"
+      - name: Authenticate and stage three original complete contracts without Lean
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 300
+          ulimit -c 0
+          python3 -B "$CONTROL/resume_completed.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/follower11-isolated" 2>&1 | tee "$RUNNER_TEMP/follower11-complete-resume.log"
       - name: Install the original pinned Lean release
         timeout-minutes: 8
         shell: bash
@@ -140,7 +152,7 @@ jobs:
           finally:
               (out/"runtime.json").write_text(json.dumps(record,indent=2)+"\n")
           PY
-      - name: Verify six new leaves and two declared context leaves
+      - name: Verify only five pending leaves after reusing three complete contracts
         timeout-minutes: 25
         shell: bash
         run: |
@@ -161,7 +173,12 @@ jobs:
           p=json.loads((Path(os.environ["CONTROL"])/"policy.json").read_bytes())
           assert r["status"]=="ISOLATED_ACCEPTANCE"
           assert r["completed_targets"]==p["target_order"] and len(r["targets"])==8
-          assert r["fresh_native_targets"]==8 and r["reused_native_targets"]==0
+          assert r["fresh_native_targets"]==5 and r["reused_native_targets"]==3
+          assert r["fresh_native_modules"]==p["target_order"][3:]
+          assert r["reused_native_modules"]==p["target_order"][:3]
+          assert r["fresh_full_type_audit_count"]==5 and r["reused_full_type_audit_count"]==3
+          for n in p["target_order"][:3]:
+              assert r["targets"][n]["native_verification"]=="original_four_actions_reused"
           assert r["new_mathematical_module_count"]==6 and r["new_mathematical_endpoint_count"]==12
           assert r["context_revalidation_module_count"]==2 and r["context_revalidation_endpoint_count"]==5
           assert r["new_mathematical_targets"]==p["new_mathematical_modules"]
@@ -187,7 +204,8 @@ jobs:
           print(json.dumps({"status":"ISOLATED_ACCEPTANCE","new_mathematical_modules":6,
              "new_mathematical_endpoints":12,"context_revalidation_modules":2,
              "context_revalidation_endpoints":5,"native_targets":8,"full_type_audits":8,
-             "endpoint_count":17,"accepted_inputs":161,"canonical_full_gate_pass":False},sort_keys=True))
+             "endpoint_count":17,"accepted_inputs":161,"fresh_native_targets":5,
+             "reused_native_targets":3,"canonical_full_gate_pass":False},sort_keys=True))
           PY
       - name: Preserve all original inputs new objects logs and partial receipts
         if: always()
@@ -200,6 +218,7 @@ jobs:
             ${{ runner.temp }}/follower11-rules.json
             ${{ runner.temp }}/follower11-rules.log
             ${{ runner.temp }}/follower11-intake.log
+            ${{ runner.temp }}/follower11-complete-resume.log
             ${{ runner.temp }}/follower11-proof.log
           include-hidden-files: true
           if-no-files-found: error
