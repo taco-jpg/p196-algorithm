@@ -1,0 +1,57 @@
+function(i,H,B){
+ const groups={},failures=[];let checks=0;
+ const c=(group,name,ok)=>{checks++;groups[group]=(groups[group]||0)+1;if(!ok)failures.push({group,name});};
+ const eq=(a,b)=>{if(a===b)return true;if(a===null||b===null||typeof a!=="object"||typeof b!=="object")return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,n)=>eq(v,b[n]));const ka=Object.keys(a).sort(),kb=Object.keys(b).sort();return eq(ka,kb)&&ka.every(k=>eq(a[k],b[k]));};
+ c("identity","terminal commit/tree",i.commit.sha===i.binding.commit&&i.commit.tree.sha===i.binding.tree);
+ c("identity","sole execution-head parent",i.commit.parents.length===1&&i.commit.parents[0].sha===i.run.head_sha&&i.run.head_sha===i.binding.sole_parent);
+ c("identity","actual success push attempt1",i.run.id===51770106137&&i.run.head_sha==="9ac40fdf76d4bc3022d28d4646a4138f8776da94"&&i.run.event==="push"&&i.run.run_attempt===1&&i.run.status==="completed"&&i.run.conclusion==="success");
+ c("identity","actual successful sole job",i.jobs.jobs.length===1&&i.jobs.jobs[0].id===160045164895&&i.jobs.jobs[0].conclusion==="success");
+ c("identity","all actual job steps succeeded",i.jobs.jobs[0].steps.every(x=>x.conclusion==="success"));
+ c("identity","root review candidate parent",i.executionHead.parents.length===1&&i.executionHead.parents[0].sha===i.rootReview.candidate_commit);
+ c("identity","review exact root head tree",i.executionHead.tree.sha==="c59823420b32449572f4197a1c98451448463690");
+ c("identity","root review linked from actual head",i.rootReviewDirectory.find(x=>x.name==="review.json")?.sha==="18c83b52c3ec7628e09464ff49e108808f72ccae");
+ for(const [name,blob]of [["recover_metadata.py","4f7fcbe0284568e281a34201747f56628823aaea"],["inputs.json","5c4540cd77e394a5fe3a4eb189b937fb9e2b0899"],["accepted461_core.json","e479ac6c178f52a850d6d450f8fa99bc27bfa6d1"],["original_completion31_bindings.json","eb6ee39f0a5c027e32eaee6da6353861c5add706"]])c("identity","executed input blob "+name,i.executionDirectory.find(x=>x.name===name)?.sha===blob);
+ c("pins","input SHA",H(i.inputsText)===i.report.inputs_sha256);
+ c("pins","recovery script SHA",H(i.scriptText)===i.report.script_sha256);
+ c("pins","saved original log SHA",H(i.rawLog)==="1c486b0794659ba9339b48e0572045b4c28a24ef1d7f7a6247272ce95a00a7c2");
+ const lines=i.rawLog.split("\n").map(l=>l.replace(/^\uFEFF(?=\d{4}-\d{2}-\d{2}T)/,"").replace(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z /,""));
+ const frameNames=["report.json","member_inventory.json","prior_history_pins.json","current_metadata_pins.json"],framePins={};
+ for(const name of frameNames){
+  const hs=lines.filter(x=>x.startsWith("RECEIPT_SHA256 ")&&x.endsWith(" "+name)),bs=lines.filter(x=>x.startsWith("RECEIPT_UTF8_BYTES ")&&x.endsWith(" "+name)),starts=lines.flatMap((l,n)=>l==="BEGIN_FULL_RECEIPT "+name?[n]:[]),ends=lines.flatMap((l,n)=>l==="END_FULL_RECEIPT "+name?[n]:[]);
+  c("frames",name+" unique original frame",hs.length===1&&bs.length===1&&starts.length===1&&ends.length===1&&ends[0]>starts[0]);if(hs.length!==1||bs.length!==1||starts.length!==1||ends.length!==1)continue;
+  const text=lines.slice(starts[0]+1,ends[0]).join("\n")+"\n",sha=hs[0].split(" ")[1],bytes=Number(bs[0].split(" ")[1]);
+  c("frames",name+" exact original/published bytes",H(text)===sha&&B(text)===bytes&&text===i.frameTexts[name]);framePins[name]={sha256:sha,bytes};
+  if(name!=="report.json")c("frames",name+" report output pin",eq(framePins[name],i.report.output_pins[name]));
+ }
+ c("counts","all discovered counts exact",i.inventory.length===7103&&Object.keys(i.prior).length===4360&&Object.keys(i.current).length===1063&&i.report.zip_members===7103&&i.report.prior_history_members===4360&&i.report.current_metadata_members===1063);
+ const members=new Map(i.inventory.map(x=>[x.path,x]));
+ c("counts","unique ZIP member names",members.size===7103);
+ c("counts","original member counts were explicitly unknown",i.inputs.expected_counts.zip_members===null&&i.inputs.expected_counts.prior_history_members===null&&i.report.metadata_discovery_counts_were_not_predicted===true);
+ for(const [name,pin]of Object.entries(i.prior))c("prior pins",name,members.get(name)?.bytes===pin.bytes&&!/\.(olean|ilean|pyc)$/.test(name)&&!name.split("/").includes("__pycache__")&&name.startsWith("prior_")&&/^[0-9a-f]{64}$/.test(pin.sha256));
+ for(const [name,pin]of Object.entries(i.current))c("current pins",name,members.get(name)?.bytes===pin.bytes&&!/\.(olean|ilean|pyc)$/.test(name)&&!name.split("/").includes("__pycache__")&&!name.startsWith("prior_")&&/^[0-9a-f]{64}$/.test(pin.sha256));
+ c("counts","889 original published pins",Object.keys(i.inputs.expected_published_files).length===889&&i.report.expected_published_files_matched===889);
+ for(const [name,pin]of Object.entries(i.inputs.expected_published_files))c("published pins",name,eq(i.current[name],pin));
+ c("counts","28 original stdout receipts",Object.keys(i.inputs.original_receipt_pins).length===28&&i.report.stdout_receipts_matched===28);
+ for(const [name,pin]of Object.entries(i.inputs.original_receipt_pins))c("original receipts",name,eq(i.current[name],pin));
+ for(const [name,sha]of Object.entries(i.inputs.recorded_member_hashes))c("recorded hashes",name,i.current[name]?.sha256===sha);
+ c("original scope","same original artifact",eq(i.report.original_artifact,i.inputs.artifact)&&eq(i.report.original_artifact,{id:17841401048,bytes:392606497,sha256:"e23e0e9fad79383189fa880d72e9e131785cd479d4c2cb3e64d97e0277cab848"}));
+ c("original scope","same original gate",eq(i.report.original_gate,{bytes:53526,sha256:"8685b49d1f146cd4f8387cc67acde2982e83f0eef4b2ba0604151be79a75ec8c"}));
+ c("original scope","same original run/job/head",i.report.original_run===51765564354&&i.report.original_job===160030557938&&i.report.original_head==="d3c742cb6c50ffeeef4e63277ffe66cbcfbc6687");
+ c("original scope","actual plan length and hash",eq(i.current["plan.json"],{bytes:706042,sha256:"3c115a222648168df9c5a9fe006a5b260ca97cfe8afde2462b4a98b6a62430ae"})&&eq(i.report.plan,i.current["plan.json"]));
+ c("original scope","actual accepted444 manifest length/hash",eq(i.current["accepted444.json"],{bytes:604139,sha256:"631d4f5e5a4e0a2e67abc81e90c6b14cb4b443ba38ec01267d133bd62a653cdf"})&&eq(i.report.accepted444_manifest,i.current["accepted444.json"]));
+ c("original scope","original17/28/6/22 scope retained",eq([i.inputs.expected_counts.passed,i.inputs.expected_counts.endpoint_audits,i.inputs.expected_counts.failed,i.inputs.expected_counts.blocked,i.inputs.expected_counts.prior_accepted_pairs,i.inputs.expected_counts.targets],[17,28,6,22,444,45]));
+ c("limits","metadata-only successful result",i.report.status==="PASS_EXACT_ORIGINAL_ARCHIVE_METADATA_RECOVERY_ONLY"&&i.report.execution_context==="HOSTED_STDLIB_METADATA_ONLY");
+ c("limits","full archive hash verified, individual object CRC not executed",i.report.full_archive_sha256_verified===true&&i.report.full_object_CRC_recheck==="NOT_EXECUTED; individual object members were not opened");
+ for(const k of ["compiler_calls","checker_calls","intake_calls","accepted_rows_calls","prepare_calls","read_intake_calls","numeric_queries","object_member_reads"])c("zero counters",k,i.report[k]===0);
+ for(const k of ["accepted_count_changed","new_mathematical_credit","original_proof_gate_reexecuted","source_statuses_modified","library_original_saved_again","original_backing_file_reused_or_replaced"])c("unchanged claims",k,i.report[k]===false);
+ c("limits","script disallows object/cache reads",i.scriptText.includes('not name.endswith((".olean", ".ilean", ".pyc"))')&&i.scriptText.includes('"__pycache__" not in PurePosixPath(name).parts'));
+ c("limits","script has no proof/intake execution imports",!/^import (?:subprocess|importlib|os)\b/m.test(i.scriptText)&&!/\b(?:exec|eval|subprocess\.run|Popen)\(/.test(i.scriptText));
+ c("limits","stdlib script metadata CRC accounting",i.scriptText.includes('raw = archive.read(name)')&&i.report.metadata_member_CRC==="CHECKED_BY_ZIPFILE_WHEN_READING_EACH_METADATA_MEMBER");
+ const leaves=i.subtree.tree.filter(x=>x.type==="blob");c("tree","13 exact terminal leaves",leaves.length===13&&i.binding.file_count===13&&!i.subtree.truncated);
+ for(const x of i.binding.files)c("tree",x.relative_path,leaves.some(y=>y.path===x.relative_path&&y.sha===x.git_blob_sha&&y.size===x.bytes));
+ for(const x of i.terminalDirectory.filter(x=>x.type==="file"))c("tree","actual commit path "+x.name,leaves.some(y=>y.path===x.name&&y.sha===x.sha&&y.size===x.size));
+ c("tree","full terminal byte count",i.binding.files.reduce((s,x)=>s+x.bytes,0)===8221930&&i.binding.total_bytes===8221930);
+ c("history","initial reviewer key-order defect retained",i.initialFailure.status==="FAILED_VALIDATOR_ASSERTION"&&i.initialFailure.input_or_recovery_bytes_changed===false);
+ c("artifact","metadata output artifact exact same run/head",i.artifacts.artifacts.length===1&&i.artifacts.artifacts[0].id===17842975119&&i.artifacts.artifacts[0].workflow_run.id===51770106137&&i.artifacts.artifacts[0].workflow_run.head_sha===i.run.head_sha);
+ return{schema:"p196-accepted461-independent-metadata-terminal-validation/v1",status:failures.length?"FAIL":"PASS",checks,groups,failures,frames:framePins,counts:{zip_members:7103,prior_history:4360,current_metadata:1063,published:889,receipts:28},review_execution:"CLOUD_V8_STORED_TEXT_AND_METADATA_ONLY",native_calls:0,compiler_calls:0,checker_calls:0,intake_calls:0,object_member_reads:0,workflow_job_log_tool_calls:0,artifact_transfers:0};
+}
