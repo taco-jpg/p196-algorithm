@@ -1,0 +1,171 @@
+import P196.Direct196Overflow.ZeroGapBSecondActual
+import P196.Agent124ForwardInvariant.A124W3Final
+
+/-! SOURCE-ONLY exact ordinary first-hit control for the surviving nine-row
+clock100011000. This is the different seed3391995599996000070007; no
+membership in the orbit of196 is asserted. The original nine-row clock,
+complete ordinary successor joins, old W3 guards, and listed congruences
+therefore do not by themselves yield a generic exclusion. -/
+namespace P196Research13.BNineClockControl
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def seed : Nat := 3391995599996000070007
+def originalSeed : Nat := 9391995599996000070001
+
+def values : List Nat :=
+  [3391995599996000070007,
+   10392695606995956061940,
+   15308761566956615691241,
+   29528413232923132471592,
+   59045836365846363954184,
+   107191772730702727808279,
+   1080000499937740004999980,
+   1979994500415139945000781,
+   3849999999730280000000572,
+   6600000000550660000000055,
+   12100000001211210000000121]
+
+def widths : List Nat := [22,23,23,23,23,24,25,25,25,25,26]
+def clock : List Nat := [1,0,0,0,1,1,0,0,0,1]
+def digitAt (k i : Nat) : Nat := orbit seed k / 10^i % 10
+
+def coefficientRows : List (List Nat) :=
+  [[10,3,9,1,16,9,5,5,9,15,18,18,15,9,5,5,9,16,1,9,3,10],
+   [1,4,12,10,8,6,15,10,15,5,15,18,15,5,15,10,15,6,8,10,12,4,1],
+   [2,9,5,1,17,13,11,2,11,12,11,18,11,12,11,2,11,13,17,1,5,9,2],
+   [4,18,10,3,15,8,3,6,3,6,4,18,4,6,3,6,3,8,15,3,10,18,4],
+   [9,17,1,8,10,17,6,12,6,12,9,16,9,12,6,12,6,17,10,8,1,17,9],
+   [10,7,9,9,9,9,14,9,9,9,3,7,7,3,9,9,9,14,9,9,9,9,7,10],
+   [1,8,17,9,9,9,4,4,9,9,13,10,14,10,13,9,9,4,4,9,9,9,17,8,1],
+   [2,17,14,9,9,9,9,9,9,9,7,2,10,2,7,9,9,9,9,9,9,9,14,17,2],
+   [5,15,9,9,9,9,9,9,9,9,15,5,0,5,15,9,9,9,9,9,9,9,9,15,5],
+   [11,11,0,0,0,0,0,0,0,0,11,11,0,11,11,0,0,0,0,0,0,0,0,11,11],
+   [2,4,2,0,0,0,0,0,0,0,2,4,2,2,4,2,0,0,0,0,0,0,0,2,4,2]]
+
+theorem exact_trace : (List.range 11).map (orbit seed) = values := by
+  decide +kernel
+
+theorem first_palindrome : Palindrome (orbit seed 10) ∧
+    ∀ k, k < 10 → ¬ Palindrome (orbit seed k) := by
+  have hp : Palindrome (orbit seed 10) := by decide +kernel
+  have hn : ∀ k : Fin 10, ¬ Palindrome (orbit seed k.val) := by decide +kernel
+  exact ⟨hp,fun k hk => hn ⟨k,hk⟩⟩
+
+theorem all_canonical : ∀ k : Fin 11,
+    Canonical (orbit seed k.val) (digitAt k.val) (widths.getD k.val 0) := by
+  have hw : ∀ k : Fin 11, 0 < widths.getD k.val 0 := by decide +kernel
+  have hl : ∀ k : Fin 11,
+      0 < digitAt k.val (widths.getD k.val 0 - 1) := by decide +kernel
+  have hv : ∀ k : Fin 11,
+      value (digitAt k.val) (widths.getD k.val 0) = orbit seed k.val := by
+    decide +kernel
+  intro k
+  refine ⟨hw k,?_,hl k,hv k⟩
+  intro i hi
+  have h := Nat.mod_lt (orbit seed k.val / 10^i) (by decide : 0 < 10)
+  change orbit seed k.val / 10^i % 10 ≤ 9
+  omega
+
+/-- Every join uses the two canonical rows at adjacent times in this
+single ordinary orbit; no independent prefix completion is selected. -/
+theorem all_successor_columns : ∀ k : Fin 10, ∀ i,
+    i < widths.getD (k.val + 1) 0 →
+      nextColumns (columnSum (digitAt k.val) (widths.getD k.val 0))
+        (widths.getD k.val 0) i =
+      columnSum (digitAt (k.val + 1)) (widths.getD (k.val + 1) 0) i := by
+  intro k
+  have he := all_canonical ⟨k.val,by omega⟩
+  have hd : Canonical (orbit seed (k.val + 1)) (digitAt (k.val + 1))
+      (widths.getD (k.val + 1) 0) := all_canonical ⟨k.val + 1,by omega⟩
+  obtain ⟨f,hnext,hrep⟩ := representation_next (orbit seed k.val) (digitAt k.val)
+    (columnSum (digitAt k.val) (widths.getD k.val 0)) (widths.getD k.val 0)
+    he (fun _ _ => rfl)
+  change Canonical (orbit seed (k.val + 1)) f
+    (nextWidth (columnSum (digitAt k.val) (widths.getD k.val 0))
+      (widths.getD k.val 0)) at hnext
+  obtain ⟨hW,hdigits⟩ := SevenColumnKernel.PalindromeBridge.canonical_unique hnext hd
+  rw [hW] at hrep hdigits
+  intro i hi
+  rw [← hrep i hi]
+  simp only [columnSum,reflected]
+  rw [hdigits i hi,hdigits (widths.getD (k.val + 1) 0 - 1 - i) (by omega)]
+
+theorem exact_coefficients : ∀ k : Fin 11,
+    wordPrefix (columnSum (digitAt k.val) (widths.getD k.val 0))
+      (widths.getD k.val 0) = coefficientRows.getD k.val [] := by
+  decide +kernel
+
+theorem exact_clock : ∀ k : Fin 10,
+    carry (columnSum (digitAt k.val) (widths.getD k.val 0))
+      (widths.getD k.val 0) = clock.getD k.val 0 := by
+  decide +kernel
+
+theorem current_canonical : Canonical (orbit seed 9) (digitAt 9) 25 := by
+  exact all_canonical ⟨9,by decide⟩
+
+theorem current_coefficients :
+    wordPrefix (columnSum (digitAt 9) 25) 25 =
+      Direct196Overflow.ZeroGapB.target 8 11 ++ [0] ++
+        Direct196Overflow.ZeroGapB.target 8 11 := by
+  decide +kernel
+
+theorem current_nonfull_B :
+    wordPrefix (columnSum (digitAt 9) 25) 12 =
+      Direct196Overflow.ZeroGapB.target 8 11 ∧
+    25 = 2 * (8 + 4) + 1 := by
+  decide +kernel
+
+theorem earliest_prefix :
+    wordPrefix (columnSum (digitAt 0) 22) 3 = [10,3,9] := by
+  decide +kernel
+
+theorem all_source_guards : ∀ k : Fin 10,
+    Agent124.Forward.Mem Agent124.FwdW3.fset
+      (wordPrefix (columnSum (digitAt k.val) (widths.getD k.val 0)) 3) := by
+  unfold Agent124.Forward.Mem
+  decide +kernel
+
+theorem divisible_eleven : ∀ k : Fin 11, orbit seed k.val % 11 = 0 := by
+  decide +kernel
+
+theorem shifted_mod_nine : ∀ k : Fin 11,
+    orbit seed k.val % 9 = orbit 196 (k.val + 2) % 9 := by
+  decide +kernel
+
+/-- The symmetric outer-digit adjustment preserves the complete source
+coefficient word and the first ordinary successor. -/
+theorem seed_adjustment : seed + 6 * (10^21 - 1) = originalSeed := by
+  decide +kernel
+
+theorem same_original_word :
+    wordPrefix (columnSum (digitAt 0) 22) 22 =
+      wordPrefix (columnSum (fun i => originalSeed / 10^i % 10) 22) 22 := by
+  decide +kernel
+
+theorem same_original_successor : step seed = step originalSeed := by
+  decide +kernel
+
+#print axioms exact_trace
+#print axioms first_palindrome
+#print axioms all_canonical
+#print axioms all_successor_columns
+#print axioms exact_coefficients
+#print axioms exact_clock
+#print axioms current_canonical
+#print axioms current_coefficients
+#print axioms current_nonfull_B
+#print axioms earliest_prefix
+#print axioms all_source_guards
+#print axioms divisible_eleven
+#print axioms shifted_mod_nine
+#print axioms seed_adjustment
+#print axioms same_original_word
+#print axioms same_original_successor
+
+end P196Research13.BNineClockControl

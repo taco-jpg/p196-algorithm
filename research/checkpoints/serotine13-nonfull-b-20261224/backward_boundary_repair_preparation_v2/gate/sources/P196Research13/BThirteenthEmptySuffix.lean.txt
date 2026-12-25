@@ -1,0 +1,53 @@
+import P196Research13.BThirteenthBackwardZeroSpec
+
+/-! Empty complete suffix predecessor lists exclude positive zero paths. -/
+namespace P196Research13.BThirteenthEmptySuffix
+open Agent107.FoldedTransducer
+open Direct196Overflow.DeltaOneTripleOverflow
+open P196Research13.BThirteenthBackwardZero
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+theorem inverse_feed_append_empty
+    (prefix suffix : List State) (y : Nat)
+    (he : inverseFeed suffix y = []) :
+    inverseFeed (prefix ++ suffix) y = [] := by
+  induction prefix with
+  | nil => exact he
+  | cons s prefix ih =>
+      change (inverseFeed (prefix ++ suffix) y).flatMap
+        (fun v => (inverseNext s v.1).map fun w => (w.2,w.1 :: v.2)) = []
+      rw [ih]
+
+theorem backward_zeros_empty_of_no_predecessor
+    (n : Nat) (ts : List State) (he : inverseFeed ts 0 = []) :
+    backwardZeros (n+1) ts = [] := by
+  induction n with
+  | zero => simp [backwardZeros,he]
+  | succ n ih =>
+      change (backwardZeros (n+1) ts).flatMap
+        (fun ss => (inverseFeed ss 0).map Prod.snd) = []
+      rw [ih]
+
+theorem no_positive_zero_path_to_empty_suffix
+    (n : Nat) (ss ts prefix suffix : List State)
+    (hn : 0 < n) (ht : ts.map norm = prefix ++ suffix)
+    (he : inverseFeed suffix 0 = []) :
+    ¬ BoundedZeroPath n ss ts := by
+  cases n with
+  | zero => omega
+  | succ n =>
+      intro hp
+      have hfull : inverseFeed (ts.map norm) 0 = [] := by
+        rw [ht]
+        exact inverse_feed_append_empty prefix suffix 0 he
+      have hv := inverse_zero_path_complete hp
+      rw [backward_zeros_empty_of_no_predecessor n (ts.map norm) hfull] at hv
+      simpa only [List.not_mem_nil] using hv
+
+#print axioms inverse_feed_append_empty
+#print axioms backward_zeros_empty_of_no_predecessor
+#print axioms no_positive_zero_path_to_empty_suffix
+end P196Research13.BThirteenthEmptySuffix

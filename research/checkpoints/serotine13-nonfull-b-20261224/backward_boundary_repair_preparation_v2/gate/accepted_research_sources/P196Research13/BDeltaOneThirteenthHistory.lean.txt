@@ -1,0 +1,92 @@
+import P196Research13.BDeltaOneTwelfthClock
+import P196Research13.BDeltaOneThirteenthClock
+import P196Research13.BDeltaOneThirteenthNongrowthClock
+
+/-! The two original twelfth cases have the SAME thirteenth source width.
+Both complete joins e13 -> e12 -> e11 are retained, including correlated
+width/carry/prefix alternatives. No independent inverse is substituted.
+Complete source awaiting its new dependencies and native verification. -/
+namespace P196Research13.BDeltaOneThirteenthHistory
+
+open Direct196Overflow Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth
+open SevenColumnProjection
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The thirteenth predecessor is always the original odd-width row2m+5.
+Exactly one of the next two transitions grows, with the corresponding
+original source prefix and both full successor-column joins preserved. -/
+theorem actual_delta_one_thirteenth_history
+    (t m : Nat) (d : Nat → Nat) (ht : 113 ≤ t) (hm : 4 ≤ m)
+    (hcan : Canonical (orbit 196 t) d (2 * m + 9))
+    (hp : wordPrefix (columnSum d (2 * m + 9)) (m + 4) = ZeroGapB.target m 11)
+    (hc : carry (columnSum d (2 * m + 9)) (2 * m + 9) = 1)
+    (hpal : Palindrome (orbit 196 (t + 1))) :
+    ∃ (e11 e12 e13 : Nat → Nat) (K : Nat),
+      Canonical (orbit 196 (t - 11)) e11 (2 * m + 6) ∧
+      carry (columnSum e11 (2 * m + 6)) (2 * m + 6) = 0 ∧
+      wordPrefix (columnSum e11 (2 * m + 6)) 3 ∈
+        BDeltaOneEleventhNongrowth.nongrowth11Prefixes ∧
+      Canonical (orbit 196 (t - 12)) e12 K ∧
+      Canonical (orbit 196 (t - 13)) e13 (2 * m + 5) ∧
+      ((K = 2 * m + 6 ∧ carry (columnSum e12 K) K = 0 ∧
+          carry (columnSum e13 (2 * m + 5)) (2 * m + 5) = 1 ∧
+          wordPrefix (columnSum e13 (2 * m + 5)) 3 ∈
+            BDeltaOneThirteenthNongrowthProfiles.growthSources) ∨
+       (K = 2 * m + 5 ∧ carry (columnSum e12 K) K = 1 ∧
+          carry (columnSum e13 (2 * m + 5)) (2 * m + 5) = 0 ∧
+          wordPrefix (columnSum e13 (2 * m + 5)) 3 ∈
+            BDeltaOneThirteenthProfiles.nongrowthSources)) ∧
+      (∀ i, i < 2 * m + 6 →
+        nextColumns (columnSum e12 K) K i = columnSum e11 (2 * m + 6) i) ∧
+      (∀ i, i < K →
+        nextColumns (columnSum e13 (2 * m + 5)) (2 * m + 5) i =
+          columnSum e12 K i) := by
+  obtain ⟨e11,e12,K,he11,hc11,hp11,he12,hcases,hcols12⟩ :=
+    BDeltaOneTwelfthClock.actual_delta_one_twelfth_predecessor
+      t m d (by omega) hm hcan hp hc hpal
+  rcases hcases with ⟨hK,hc12,hp12⟩ | ⟨hK,hc12,hp12⟩
+  · subst K
+    have hp12' : wordPrefix (columnSum e12 (2 * m + 6)) 3 ∈
+        BDeltaOneThirteenthNongrowthProfiles.twelfthNongrowthTargets := by
+      simpa only [BDeltaOneTwelfthProfiles.nongrowthSources,
+        BDeltaOneThirteenthNongrowthProfiles.twelfthNongrowthTargets] using hp12
+    obtain ⟨e13,he13,hc13,hp13,hcols13⟩ :=
+      BDeltaOneThirteenthNongrowthClock.actual_twelfth_nongrowth_predecessor_growth
+        t m e12 ht he12 hp12'
+    exact ⟨e11,e12,e13,2 * m + 6,he11,hc11,hp11,he12,he13,
+      Or.inl ⟨rfl,hc12,hc13,hp13⟩,hcols12,hcols13⟩
+  · have hK' : K = 2 * m + 5 := by omega
+    subst K
+    have hp12' : wordPrefix (columnSum e12 (2 * m + 5)) 3 ∈
+        BDeltaOneThirteenthProfiles.twelfthGrowthTargets := by
+      simpa only [BDeltaOneTwelfthProfiles.growthSources,
+        BDeltaOneThirteenthProfiles.twelfthGrowthTargets] using hp12
+    obtain ⟨e13,he13,hc13,hp13,hcols13⟩ :=
+      BDeltaOneThirteenthClock.actual_twelfth_growth_predecessor_nongrowth
+        t m e12 ht he12 hp12'
+    exact ⟨e11,e12,e13,2 * m + 5,he11,hc11,hp11,he12,he13,
+      Or.inr ⟨rfl,hc12,hc13,hp13⟩,hcols12,hcols13⟩
+
+/-- The common original thirteenth width sharpens the upper time window
+by two while preserving the original final-row hypotheses. -/
+theorem actual_delta_one_thirteenth_time_window
+    (t m : Nat) (d : Nat → Nat) (ht : 113 ≤ t) (hm : 4 ≤ m)
+    (hcan : Canonical (orbit 196 t) d (2 * m + 9))
+    (hp : wordPrefix (columnSum d (2 * m + 9)) (m + 4) = ZeroGapB.target m 11)
+    (hc : carry (columnSum d (2 * m + 9)) (2 * m + 9) = 1)
+    (hpal : Palindrome (orbit 196 (t + 1))) :
+    4 * m + 16 ≤ t ∧ t ≤ 8 * m + 22 := by
+  obtain ⟨_,_,e13,_,_,_,_,_,he13,_,_,_⟩ :=
+    actual_delta_one_thirteenth_history t m d ht hm hcan hp hc hpal
+  obtain ⟨f,W,hf,hlo,hhi⟩ := numeric196_width_bounds (t - 13)
+  have hW : W = 2 * m + 5 :=
+    (SevenColumnKernel.PalindromeBridge.canonical_unique hf he13).1
+  rw [hW] at hlo hhi
+  omega
+
+#print axioms actual_delta_one_thirteenth_history
+#print axioms actual_delta_one_thirteenth_time_window
+
+end P196Research13.BDeltaOneThirteenthHistory
