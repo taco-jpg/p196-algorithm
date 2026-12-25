@@ -2,10 +2,16 @@ import ast, base64, hashlib, json, os, pathlib, re, time
 import urllib.request
 SOURCES = [
   {
+    "path": "prefix83_resource_observer.py",
+    "git_blob": "c4f8763a036fd576fee6ccf39a63297182bedbb2",
+    "bytes": 16678,
+    "sha256": "9e01b5ad5f68628268594d86dadc9bcb956a289ee878b87724566543dc189833"
+  },
+  {
     "path": "core_delta.json",
-    "git_blob": "049aaddffd6c099fa46c427afcd465b07fc52e9b",
-    "bytes": 377791,
-    "sha256": "bb90ace13cba2cf4f38e3ab483e140f3c3c52608ea4b90fa0a74ea1e677b5b31"
+    "git_blob": "0539decea6a1b1472adead149d5e0ea13061f464",
+    "bytes": 770779,
+    "sha256": "281e652a2da36555cb42405fbf87fa1753ea207f991f29c2b262c0dbd6b06e23"
   },
   {
     "path": "prepare_host_inputs.py",
@@ -15,39 +21,39 @@ SOURCES = [
   },
   {
     "path": "prefix83_transport_common.py",
-    "git_blob": "d8202ed60206ce3189ba346ebb6624ce06b74e36",
+    "git_blob": "f22ecb0d08029e5b4fabe878ad91b787fa120d1f",
     "bytes": 27914,
-    "sha256": "ae6d0c2c05480c348af2c817c2f73bc69b868a5119f4b1436397159148684fe5"
+    "sha256": "91dbf47c7c3e598c5749579c2cb4ec4900b218da87a0fdce9e863b7cbf6e11e1"
   },
   {
     "path": "prefix83_materializer.py",
-    "git_blob": "bed1f2bb7f1019118ba20bb0a9f10d9c36c42bd8",
+    "git_blob": "1065bb46177cd97a3d3e263c7ae47a0c36032419",
     "bytes": 7018,
-    "sha256": "2f67996420d0d9b854e8a562fe4ccb966e85d4d9ac8072d050bd568724c3aa73"
+    "sha256": "9b02e25d3bacd81ff685271b23ce73bbe081edf1766df7330e8df6ccdea93c4f"
   },
   {
     "path": "prefix83_guard_checks.py",
-    "git_blob": "484724af9ac8fa2a4e44fa7350f0354d2aa6269d",
+    "git_blob": "6113e11391331778bb19b48cdc74c5b3a9d8b6fd",
     "bytes": 7843,
-    "sha256": "fe095c6a1a5d21825756da9468a753dfcdeedfc5abe029fbf0c848a12a6223bb"
+    "sha256": "6203d2c183fc58cadefcb420ecfce78d2cfca7eac522a2405c3a330c388d6f5c"
   },
   {
     "path": "prefix83_preflight.py",
-    "git_blob": "14ed79130d700a3794d0dee8f0afed741bcfa73d",
+    "git_blob": "59834a6018506e43ba24cdbeef453a46cca26171",
     "bytes": 8231,
-    "sha256": "244ebfa86dd9c8a2bf8dad6297304b36e352fb157954856a360fa68f19b0abda"
+    "sha256": "4bb4a26908e4afcfa74e65b2b1cdf993dd1d7e29036f2a136739560af669ea87"
   },
   {
     "path": "prefix83_grant_bridge.py",
-    "git_blob": "a507df46b140d52bada8b3f0dfb9596e1dd3c28c",
-    "bytes": 32962,
-    "sha256": "457bdafb00cabff51f7b1d64204e55b62c9d83c1f8c0cd505e0b121900d4f459"
+    "git_blob": "572fe29b5618ea954100b59077ccf6ef06c92a86",
+    "bytes": 34071,
+    "sha256": "de6809962f1cbe75f7bca4ae38f1e2a7f0b6bbb9b087e523d7baf6101b14cf8c"
   },
   {
     "path": "prefix83_native_outer.py",
-    "git_blob": "2fbe744cfb21df71a7a531b3b185054414ffc98b",
+    "git_blob": "0a96cf425d70702e6bb58242d50b2eebd317c718",
     "bytes": 9597,
-    "sha256": "7fe3d922414a1ee85e61e9c37f5a8614eaae3a1408965bda11f4174fe54cfcdb"
+    "sha256": "26d7686c3fcb1fdc7dca3a5727527aa3ae5f6d548c3e9173dd53e91704513eb0"
   },
   {
     "path": "prefix83_terminal_export.py",
@@ -57,21 +63,21 @@ SOURCES = [
   },
   {
     "path": "independent_source_review.json",
-    "git_blob": "63a22b89fe53352832f8423244d48133dfb7baad",
-    "bytes": 24781,
-    "sha256": "c661fa1d2dabff60690c468b88a508d5cf1b43d2630cb2f1bc27c4d2697d5d59"
+    "git_blob": "c4b407bc581b9a102aa615baaae8d4018c38c2fb",
+    "bytes": 5508,
+    "sha256": "91f90792edccd954aaa07797344a1829849644ef28afdc5ff43cdba0b93133ac"
   },
   {
     "path": "prefix83_config.template.json",
-    "git_blob": "1b1fc021a5b3019265840b12b3a4ce5cca58c640",
+    "git_blob": "30f8f92456a6acb6534cf34efcb3c971f9e28b6b",
     "bytes": 2682,
-    "sha256": "eee86a3fe16a3e0922b12e69ccfd15d3a0a39af9fc419d6aa1ff2da34fd021b2"
+    "sha256": "c1627e07a8df0f30464c039add0021cfdadf45bd196d69e874c81a8f2749be06"
   },
   {
     "path": "prefix83_protocol.json",
-    "git_blob": "fb3a280defd6aec46054b61fe4e2cebd6d08f493",
-    "bytes": 3955,
-    "sha256": "73df9411b890353f1dd3c94320d1391b7ae93c7a4defe4f99af2570e1448efd3"
+    "git_blob": "7ee32025d206a7b8d54cedbc2594879f055afaa4",
+    "bytes": 6583,
+    "sha256": "82d9f469f7abd6b380c054e1abab6b8219024057bd5c95582b7f9ab1a0550cd7"
   },
   {
     "path": "original_core.json",

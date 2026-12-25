@@ -4,7 +4,7 @@ import sys
 sys.dont_write_bytecode = True
 import argparse, base64, hashlib, importlib.util, json, os, stat
 from pathlib import Path
-COMMON_SHA = "ae6d0c2c05480c348af2c817c2f73bc69b868a5119f4b1436397159148684fe5"
+COMMON_SHA = "91dbf47c7c3e598c5749579c2cb4ec4900b218da87a0fdce9e863b7cbf6e11e1"
 def load_common():
     path = Path(__file__).resolve().with_name("prefix83_transport_common.py")
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)

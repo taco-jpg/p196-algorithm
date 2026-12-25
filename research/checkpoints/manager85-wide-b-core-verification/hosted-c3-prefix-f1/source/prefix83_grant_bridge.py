@@ -4,7 +4,7 @@ import sys
 sys.dont_write_bytecode = True
 import argparse, copy, hashlib, importlib.util, json, os, re, signal, stat, time
 from pathlib import Path
-COMMON_SHA = "ae6d0c2c05480c348af2c817c2f73bc69b868a5119f4b1436397159148684fe5"
+COMMON_SHA = "91dbf47c7c3e598c5749579c2cb4ec4900b218da87a0fdce9e863b7cbf6e11e1"
 def load_common():
     path = Path(__file__).resolve().with_name("prefix83_transport_common.py")
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -21,7 +21,7 @@ def load_common():
     return module
 c = load_common()
 
-GUARD_SHA="fe095c6a1a5d21825756da9468a753dfcdeedfc5abe029fbf0c848a12a6223bb"
+GUARD_SHA="6203d2c183fc58cadefcb420ecfce78d2cfca7eac522a2405c3a330c388d6f5c"
 
 def source_record(path, expected=None):
     raw=c.read_file(path,expected)
@@ -40,7 +40,7 @@ def fresh_authority(seed,hosted,authority,admission):
         'exhaustive_global_roster_claimed','source_record_sha256','current_scope_event','priority_order_event'}
     c.need(set(service)==expected,'Only exact scoped prefix83 coordination fields accepted')
     floor=max(authority['native_allocation_event'],admission['release_event']['seq'])
-    c.need(service['scope']=='ROOT181_PREFIX83_AFTER_ACCEPTED_UNIFORM_ONLY'
+    c.need(service['scope']=='ROOT181_PREFIX83_EXACT20_REPAIR_AFTER_HOSTED_FAILURE_ONLY'
            and service['next_task_id']==authority['native_task_id'] and service['overlapping_allocations']==[]
            and service['predecessor_release_event']==admission['release_event']['seq']
            and service['predecessor_handoff_sha256']==admission['handoff_sha256']
@@ -111,9 +111,11 @@ def current_packet(options,config,state,attempt):
     h=gate.host_admission.validate({'host_admission_path':str(host_path),
         'host_admission_sha256':c.digest(host_raw)},manifest,True)
     owner=gate.native_authority.allocation(args,manifest,True)
-    admission=copy.deepcopy(manifest['predecessor'])
-    admission.update(host_admission=h,host_admission_path=str(host_path),
-        host_admission_sha256=c.digest(host_raw),handoff_sha256=manifest['predecessor']['terminal_metadata_sha256'])
+    admission=copy.deepcopy(manifest['operational_predecessor'])
+    admission.update(checked_acceptance_event=None,terminal_metadata_sha256=admission['terminal_record']['sha256'],
+        accepted_foundation=copy.deepcopy(manifest['predecessor']),
+        host_admission=h,host_admission_path=str(host_path),
+        host_admission_sha256=c.digest(host_raw),handoff_sha256=admission['terminal_record']['sha256'])
     scope_auth={'controller_sha256':c.GATE_SHA,'reviewed_inactive_manifest_sha256':c.CORE_MANIFEST_SHA}
     binding=gate.native_authority.live_scope_binding(manifest,scope_auth,h)
     admission.update(live_scope_binding=binding,live_scope_sha256=c.digest(c.canonical(binding)))
@@ -244,7 +246,16 @@ def prepare(options):
         records += [source_record(args.packet/target["packet_source_path"],target["source_sha256"]),
                     source_record(args.packet/target["audit_path"],target["audit_sha256"])]
     for name in (manifest["native_allocation_receipt"]["path"],
-                 "evidence/EXISTING83_METADATA_RECORDS.json","evidence/predecessor_terminal_metadata.json"):
+                 "evidence/EXISTING83_METADATA_RECORDS.json","evidence/predecessor_terminal_metadata.json",
+                 "evidence/operational_predecessor/terminal_release8193.json",
+                 "evidence/operational_predecessor/terminal_observation8192.json",
+                 "evidence/operational_predecessor/native_outer_terminal.json",
+                 "evidence/operational_predecessor/failed_compile.json",
+                 "instrumentation/prefix83_resource_observer.py",
+                 "evidence/diagnostic_marker_independent_review.json",
+                 "evidence/operational_predecessor/authorization.json",
+                 "evidence/operational_predecessor/final_grant.json",
+                 "evidence/exact20_source_repair_independent_review.json"):
         row=next(r for r in manifest["files"] if r["path"]==name)
         records.append(source_record(args.packet/name,row["sha256"]))
     successor={"schema":"manager181-hosted-prefix83-selected-complete-source-evidence-v1",
@@ -262,16 +273,18 @@ def prepare(options):
     seed_raw=acquire_coordination(identity,state,authority,admission)
     seed=c.decode_json(seed_raw)
     claim,service=fresh_authority(seed,identity,authority,admission)
-    handoff={"schema":"manager181-c3-prefix-exclusion-after-uniform-serialization-v1",
+    handoff={"schema":"manager181-prefix83-after-hosted-failure-serialization-v1",
         "recipient_native_task_id":authority["native_task_id"],"recipient_fence":authority["native_fence"],
         "recipient_agent_number":181,"recipient_allocation_event":authority["native_allocation_event"],
         "predecessor_attempt_id":admission["attempt_id"],
-        "predecessor_start_event":admission["start_event"],
+        "predecessor_terminal_observation_event":admission["terminal_observation_event"],
         "predecessor_terminal_release_event":admission["release_event"],
-        "predecessor_checked_acceptance_event":admission["checked_acceptance_event"],
+        "predecessor_checked_acceptance_event":None,
         "predecessor_terminal_metadata_sha256":admission["terminal_metadata_sha256"],
+        "accepted_foundation_checked_acceptance_event":admission["accepted_foundation"]["checked_acceptance_event"],
+        "accepted_foundation_terminal_release_event":admission["accepted_foundation"]["release_event"],
         "owned_groups_reaped":True,"slot_released":True,
-        "basis":"Original checked Uniform terminal evidence and later actual scoped root coordination",
+        "basis":"Original failed hosted attempt cleanup plus separately preserved accepted Uniform foundation and fresh scoped root coordination",
         "historical6851_outcome":"UNKNOWN_UNRECEIPTED_NATIVE_BOUNDARY"}
     scope_pin=c.write_new(state,"current_scope.json",c.canonical(service["current_scope_event"]))
     order_pin=c.write_new(state,"priority_order.json",c.canonical(service["priority_order_event"]))

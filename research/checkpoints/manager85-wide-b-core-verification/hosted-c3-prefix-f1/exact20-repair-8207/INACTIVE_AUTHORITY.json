@@ -1,0 +1,337 @@
+"""C3 prefix-exclusion actual ownership, serialization and exact-grant validation. No native invocation."""
+import copy,hashlib,json,re,time
+from pathlib import Path
+from prefix83_intake_adapter import need,canonical,file_json,validate
+HISTORICAL_TASKS={
+ 'p196-c4-second-ancestry-and-full-g1-native-2-3-r85',
+ 'p196-r57-c4-existing-four-consumer-native-verification-r85',
+ 'p196-r88-empty-marker-one-joint-and-actual-native-2-2',
+ 'p196-r57-wide-b-middle-four-core-verification-r85',
+ 'p196-r57-wide-b-middle-four-repaired-core-verification-r85'}
+IDENTITY_FIELDS=('native_task_id','native_owner_agent_number','executor_agent_number',
+ 'native_fence','native_allocation_event','current_scope_event','priority_order_event')
+def sha(data):return hashlib.sha256(data).hexdigest()
+def external(path,pin):
+    need(isinstance(path,str) and isinstance(pin,str) and re.fullmatch(r'[0-9a-f]{64}',pin),
+         'Missing actual external authorization record')
+    p=Path(path);need(p.is_file() and not p.is_symlink(),'Missing regular actual authorization file')
+    data=p.read_bytes();need(sha(data)==pin,'Actual authorization evidence bytes changed')
+    return json.loads(data)
+def task_row(value):
+    if 'structuredContent' in value:value=value['structuredContent']
+    need(isinstance(value,dict) and isinstance(value.get('task'),dict),'Missing original provider task row')
+    return value['task']
+def current_event(value):
+    if 'structuredContent' in value:value=value['structuredContent']
+    if 'event' in value:value=value['event']
+    need(isinstance(value,dict) and type(value.get('seq')) is int
+         and value.get('actor')=='agent:181' and value.get('sender',{}).get('kind')=='agent'
+         and value['sender'].get('number')==181 and value.get('kind') in ('message','result')
+         and isinstance(value.get('payload',{}).get('text'),str),
+         'Malformed genuine current manager181 event')
+    return value
+def operational_predecessor(args,c):
+    p=c['operational_predecessor']
+    release=current_event(file_json(args.packet,p['release_record']))
+    observed=current_event(file_json(args.packet,p['terminal_observation_record']))
+    terminal=file_json(args.packet,p['terminal_record'])
+    failed=file_json(args.packet,p['failed_compile_record'])
+    authorization=file_json(args.packet,p['authorization_record'])
+    grant=file_json(args.packet,p['final_grant_record'])
+    need(p['schema']=='manager181-prefix83-original-hosted-failure-predecessor-v1'
+         and p['attempt_id']=='prefix83_gh51828435196_a2_319a2bcf'
+         and p['accepted_foundation_checked_event']==7661
+         and p['accepted_foundation_release_event']==7652 and p['native_acceptance'] is False,
+         'Wrong distinct original hosted operational predecessor')
+    need(release==p['release_event'] and release['seq']==8193 and release['kind']=='message'
+         and observed==p['terminal_observation_event'] and observed['seq']==8192
+         and observed['replyTo']==8130 and release['replyTo']==8192
+         and p['attempt_id'] in release['payload']['text'],
+         'Latest genuine terminal observation and release changed')
+    need(terminal['schema']=='manager181-hosted-prefix83-original-outer-v1'
+         and terminal['attempt_id']==p['attempt_id'] and terminal['status']=='ORIGINAL_CONTROLLER_COMPLETED'
+         and terminal['controller_invocations']==1 and terminal['returncode']==1
+         and terminal['outer_process_reaped'] is True and terminal['output_pipe_complete'] is True
+         and terminal['timeout_occurred'] is False and terminal['forced_kill'] is False
+         and terminal['mathematical_acceptance'] is False
+         and terminal['authorization_sha256']==p['authorization_record']['sha256']
+         and failed['name']=='compile' and failed['status']=='FAILED' and failed['returncode']==1
+         and failed['process_group_cleanup']=='KILLED_AND_REAPED',
+         'Original hosted failed-stage and complete cleanup boundary changed')
+    ev=current_event(grant);binding=grant['binding']
+    need(authorization['schema']=='manager181-c3-prefix-exclusion-native-authorization-v1'
+         and authorization['attempt_id']==p['attempt_id'] and authorization['final_grant_event']==8130
+         and authorization['final_grant_sha256']==p['final_grant_record']['sha256']
+         and authorization['native_allocation_event']==8064
+         and authorization['current_scope_event']==authorization['priority_order_event']==8128
+         and grant['schema']=='manager181-c3-prefix-exclusion-exact2-9-final-grant-v1'
+         and ev['seq']==8130 and grant['binding_sha256']==sha(canonical(binding))
+         and grant['binding_sha256'] in ev['payload']['text']
+         and binding['attempt_id']==p['attempt_id'] and binding['native_allocation_event']==8064
+         and binding['controller_sha256']==authorization['controller_sha256']
+         and binding['active_manifest_sha256']==authorization['manifest_sha256']
+         and binding['native_scope_sha256']==authorization['native_scope_sha256']
+         and binding['current_scope_event']==binding['priority_order_event']==8128,
+         'Original spent8130 authorization and grant do not join the hosted outer')
+    return p
+
+def allocation(args,c,require_bound=True):
+    prior=operational_predecessor(args,c)
+    authority=c['execution_authority'];record=c.get('native_allocation_receipt')
+    need(authority['native_task_id']=='p196-c3-prefix-three-terminals-native-2-9-r181'
+         and authority['native_owner_agent_number']==authority['executor_agent_number']==181
+         and type(authority['native_fence']) is int and authority['native_fence']==1,
+         'Wrong distinct actual181 prefix2/9 task identity')
+    need(authority['current_scope_event'] is None and authority['priority_order_event'] is None,
+         'Per-run scope/order must remain actual external authorization, not preparation fields')
+    if authority['native_allocation_event'] is None and record is None:
+        if require_bound:need(False,'Actual exact20 repaired-source allocation remains unbound')
+        return None
+    need(authority['native_allocation_event']==8207 and record is not None
+         and record['path']=='evidence/actual_source_allocation8207.json'
+         and record['bytes']==56440
+         and record['sha256']=='06b05f7af63d87de7a08f21888de11781c47eef4eaa6609117187d48409330ac'
+         and authority['native_allocation_event']>prior['release_event']['seq'],
+         'Wrong exact actual8207 source allocation')
+    wrapper=file_json(args.packet,record)
+    need(wrapper['schema']=='manager181-hosted-prefix83-exact20-actual-source-allocation-record-v1'
+         and set(wrapper)=={'schema','event','binding','binding_sha256','native_execution_authorized',
+                            'superseded_source_allocation_event','source_owner_ready_event'}
+         and wrapper['superseded_source_allocation_event']==8064
+         and wrapper['native_execution_authorized'] is False,
+         'Complete genuine exact20 source-only allocation wrapper required')
+    ev=current_event(wrapper['event']);r=wrapper['binding'];digest=sha(canonical(r))
+    text=ev['payload']['text'];marker='Binding:\n'
+    owner=wrapper['source_owner_ready_event']
+    need(ev['seq']==8207 and ev['kind']=='message'
+         and wrapper['binding_sha256']==digest=='21c176504aef06f1bf046902e8ee3c07567a50eb5da3c3cc7f5883a10de4b98e'
+         and digest in text and text.count(marker)==1 and json.loads(text.split(marker,1)[1])==r
+         and owner['seq']==8200 and owner['actor']=='agent:82'
+         and owner['sender']['kind']=='agent' and owner['sender']['number']==82,
+         'Actual8207 allocation, complete binding, and genuine8200 owner handoff differ')
+    need(r['schema']=='manager181-prefix83-hosted-exact20-repair-source-allocation-v1'
+         and r['native_task']==authority['native_task_id'] and r['native_fence']==1
+         and r['executor_agent_number']==181 and r['source_owner']==82
+         and r['source_owner_ready_event']==8200 and r['source_allocation_only'] is True
+         and r['native_execution_authorized'] is False,
+         'Wrong genuine exact20 source-only allocation identity')
+    need(r['source_scope_sha256']==c['native_scope_sha256'] and r['targets']==c['targets']
+         and r['original83_metadata_sha256']==c['original83_metadata_sha256']
+         and r['accepted_original83_rows_sha256']==sha(canonical(c['accepted_imports']))
+         and r['accepted_inputs']==83 and r['new_modules']==2 and r['endpoints']==9
+         and r['full_audit_arguments']==54 and r['maximum_native_stages']==6
+         and r['resources']==c['resource_limits'] and r['allowed_axioms']==c['allowed_axioms']
+         and r['original_runtime_receipt_sha256']==c['runtime_intake_sha256']
+         and r['original_runtime_contract_sha256']=='54dada40574a3bebeb9c86dcd8582eedfee99f1ed32c45da1b1ef53de167179f'
+         and r['native_engine_sha256']=='74e1e8bd962819ef1c4dc9e556765dba5c01b45d3e6429c2fb03e50870300bee',
+         'Exact repaired source/input/type/runtime/resource scope changed')
+    need(r['supersedes_completed_source_allocation_event']==8064
+         and r['previous_source_allocation8064_not_reused'] is True
+         and r['spent_final_grant8130_not_reused'] is True
+         and r['original_outer_preimage_sha256']=='2ce07da92edeab11268db0531635ff85dce2466f235e4a5e268785a132c09402'
+         and r['allowed_outer_transport_delta']=={
+             'actual_new_outer_source_sha256':None,'all_other_outer_ast_nodes_unchanged':True,
+             'exactly_one_literal_assignment_value_change':True,'full_inverse_to_original_required':True,
+             'gate_read_byte_cap':20853,'gate_read_byte_cap_unchanged':True,
+             'original_value':'2c596ab04ac892a652191151d06fe91d8475d055a00a331a2b2912828245ffe7',
+             'process_and_cleanup_code_unchanged':True,
+             'replacement':'EXACT_REVIEWED_FROZEN_COMMON_SOURCE_SHA_REQUIRED_BEFORE_ACTIVATION',
+             'top_level_assignment':'COMMON_SHA'}
+         and r['gate_layout_constraint']=={'maximum_bytes':20853,
+             'size_only_compaction_whole_ast_equal_to_recorded_preimage':True}
+         and r['observer_journal_contract']=={'hash_and_count_only_actually_written_bytes':True,
+             'short_writes_must_be_completed':True,'write_failures_must_not_report_complete_custody':True},
+         'Exact unchanged outer engine/cap and journal scope changed')
+    need(r['accepted_foundation']=={'checked_result':7661,'fence':3,'release_event':7652,
+             'repeat':False,'task':'p196-c4-uniform-v2-native-2-6-r85'}
+         and r['operational_predecessor']==prior['source_allocation_predecessor_binding']
+         and r['operational_predecessor']['failure_event']==8192
+         and r['operational_predecessor']['release_event']==8193
+         and r['operational_predecessor']['spent_grant']==8130
+         and r['operational_predecessor']['original_outer_sha256']==prior['terminal_record']['sha256']
+         and r['operational_predecessor']['original_authorization_sha256']==prior['authorization_record']['sha256']
+         and r['queue_selector']=='ROOT181_PREFIX83_EXACT20_REPAIR_AFTER_HOSTED_FAILURE_ONLY'
+         and r['previous_allocations7723_7862_not_reused'] is True
+         and r['new_native_invocations']==0 and r['overlapping_new_allocations']==[],
+         'Accepted foundation and latest failed hosted operational predecessor differ')
+    need(all(r[k] is None for k in ('controller','observer','current_census','current_final_grant',
+             'current_host_admission','current_scope_priority'))
+         and r['context_kind']=='FRESH_HOSTED_CURRENT_CONTEXT_REQUIRES_SEPARATE_REVIEW_AND_GRANT',
+         'Source-only allocation was relabeled as live control/admission/grant')
+    repair=c['source_reviews']['exact20_repair'];marker=c['diagnostic_source_marker_binding']
+    review=file_json(args.packet,repair['independent_review_record'])
+    need(repair['schema']=='manager181-prefix83-reviewed-exact20-mathematical-repair-binding-v1'
+         and repair['native_acceptance'] is False
+         and repair['source_sha256']==c['targets'][0]['source_sha256']
+         and repair['failed_source_sha256']==marker['source_sha256']
+         and repair['marker_contract']==r['marker_contract']
+         and {k:r['complete_author_packet'][k] for k in ('bytes','sha256','git_blob')}==repair['author_packet']
+         and {k:r['complete_independent_review'][k] for k in ('bytes','sha256','git_blob')}==repair['review_packet']
+         and review['schema']=='P196_PREFIX83_EXACT20_INDEPENDENT_REPAIR_REVIEW_V1'
+         and review['status']=='PASS_SOURCE_ONLY_UNCOMPILED'
+         and review['candidate']=={'bytes':c['targets'][0]['source_bytes'],
+             'sha256':c['targets'][0]['source_sha256'],'git_blob':c['targets'][0]['source_git_blob']}
+         and review['original']['sha256']==marker['source_sha256']
+         and review['checks']==r['independent_repair_checks']
+         and review['checks']['total']==488 and review['checks']['failed']==0
+         and review['checks']['concrete_defects']==0
+         and review['exact_delta']=={'sites':20,'private_helpers':14,'added_bytes':1494,'added_lines':20,
+             'inverse_byte_exact':True,'new_declarations':0,'public_changes':0,
+             'imports_options_changes':0,'new_assumptions':0,'new_IO':0}
+         and review['full4audit']['sha256']==c['targets'][0]['audit_sha256']
+         and review['companion']['source']['sha256']==c['targets'][1]['source_sha256']
+         and review['companion']['audit']['sha256']==c['targets'][1]['audit_sha256']
+         and review['companion']['unchanged'] is True,
+         'Complete independent488 exact20 mathematical repair binding is absent or different')
+    math=r['mathematical_repair']
+    need(math['diagnostic_omega_sites']==20 and math['changed_private_helpers']==14
+         and math['exact_inverse_to_failed_source'] is True and math['compiled'] is False
+         and math['failed_source']==review['original']
+         and {k:math['corrected_source'][k] for k in ('bytes','sha256','git_blob')}==review['candidate']
+         and all(math[k]==0 for k in ('audit_source_changes','companion_source_changes',
+             'diagnostic_marker_changes','imports_options_changes','new_assumptions','public_type_changes')),
+         'Exact20 proof repair was weakened or relabeled as compiled')
+    historical=r['historical_marker_only_review']
+    old_review=file_json(args.packet,marker['independent_review_record'])
+    need(historical['source_allocation']==8064
+         and marker['original_source_sha256']==r['original_proof_source_sha256']
+         and old_review['status']=='PASS_DIAGNOSTIC_SOURCE_ONLY_UNEXECUTED'
+         and old_review['selected_source']['sha256']==review['original']['sha256']
+         and {k:historical['complete_author_packet'][k] for k in ('bytes','sha256','git_blob')}==marker['author_packet']
+         and {k:historical['complete_independent_review'][k] for k in ('bytes','sha256','git_blob')}==marker['review_packet'],
+         'Historical444 marker-only review was overwritten or relabeled')
+    historical_marker=copy.deepcopy(r['marker_contract'])
+    need(historical_marker.pop('proof_edit_sites')==20
+         and historical_marker.pop('marker_body_changes_from_failed_source')==0
+         and historical_marker['proof_body_changes']==14,'Wrong current repaired proof/marker edit counts')
+    historical_marker['proof_body_changes']=0
+    need(historical_marker==marker['marker_contract']
+         and review['diagnostic_markers']=={'records':140,'pairs':70,'full_blocks_byte_exact':True,
+             'basename':'p196-prefix83-declaration-progress.jsonl',
+             'fields':['declaration_index','declaration_name','phase'],
+             'new_marker_success_claim':False,'marker_end_does_not_prove_elaboration':True},
+         'Unchanged140 marker contract and absence of marker acceptance changed')
+    return {'authority':authority,'allocation':r,'allocation_event':ev}
+
+def live_scope_binding(c,a,admission):
+    return {'schema':'manager181-c3-prefix83-live-scope-and-priority-v1',
+        'roles':['current_scope','priority_order'],
+        'native_task_id':c['execution_authority']['native_task_id'],
+        'native_fence':c['execution_authority']['native_fence'],'executor_agent_number':181,
+        'native_allocation_event':c['execution_authority']['native_allocation_event'],'native_scope_sha256':c['native_scope_sha256'],
+        'controller_sha256':a['controller_sha256'],
+        'reviewed_inactive_manifest_sha256':a['reviewed_inactive_manifest_sha256'],
+        'actual_hosted_run':admission['actual_hosted_run'],
+        'predecessor_terminal_release_event':c['operational_predecessor']['release_event']['seq'],
+        'accepted_foundation_checked_acceptance_event':7661,
+        'queue_selector':'ROOT181_PREFIX83_EXACT20_REPAIR_AFTER_HOSTED_FAILURE_ONLY',
+        'native_execution_authorized':False}
+
+def live_scope(a,c,admission):
+    scope=current_event(external(a['current_scope_path'],a['current_scope_sha256']))
+    priority=current_event(external(a['priority_order_path'],a['priority_order_sha256']))
+    binding=live_scope_binding(c,a,admission);digest=sha(canonical(binding))
+    for role,ev,number in (('current_scope',scope,a['current_scope_event']),
+                           ('priority_order',priority,a['priority_order_event'])):
+        need(type(number) is int and number==ev['seq'] and number>c['execution_authority']['native_allocation_event']
+             and ev['kind']=='message' and digest in ev['payload']['text']
+             and binding['schema'] in ev['payload']['text'],
+             'Missing exact genuine per-run '+role+' event')
+    return {'scope_event':scope,'priority_event':priority,'binding':binding,'binding_sha256':digest}
+
+def final_binding(c,a):
+    identity=c['execution_authority']
+    need(c['native_allocation_receipt'] is not None and a.get('host_admission_sha256') is not None,
+         'Actual83 host admission and new allocation are required for a final binding')
+    return {'schema':'manager181-c3-prefix-exclusion-exact2-9-final-grant-binding-v1',
+        'native_task_id':identity['native_task_id'],'native_fence':identity['native_fence'],
+        'executor_agent_number':181,'native_allocation_event':identity['native_allocation_event'],
+        'current_scope_event':a['current_scope_event'],'priority_order_event':a['priority_order_event'],
+        'native_allocation_receipt_sha256':c['native_allocation_receipt']['sha256'],
+        'attempt_id':a['attempt_id'],'controller_sha256':a['controller_sha256'],
+        'active_manifest_sha256':a['manifest_sha256'],
+        'reviewed_inactive_manifest_sha256':a['reviewed_inactive_manifest_sha256'],
+        'independent_review_sha256':a['independent_review_sha256'],
+        'native_scope_sha256':c['native_scope_sha256'],'targets':c['targets'],
+        'accepted_original83_rows_sha256':sha(canonical(c['accepted_imports'])),
+        'original83_metadata_sha256':c['original83_metadata_sha256'],
+        'current_host_admission_sha256':a['host_admission_sha256'],
+        'expected_runtime_receipt_sha256':c['runtime_intake_sha256'],
+        'existing_input_count':83,'accepted_input_count':83,
+        'new_module_count':2,'endpoint_count':9,'new_native_stage_count_max':6,
+        'resource_limits':c['resource_limits'],'allowed_axioms':c['allowed_axioms'],
+        'old_dependency_builds':0,'old_dependency_replays':0,
+        'canonical_gate':False,'new_canonical_keys':[None,None],
+        'claim_sha256':a['claim_sha256'],'fresh_census_sha256':a['fresh_census_sha256'],
+        'serialized_handoff_sha256':a['serialized_handoff_sha256']}
+def authorize(args,c,audit_parser,controller_path):
+    a=external(str(args.authorization),args.expected_authorization)
+    need(c['activation_enabled'] is True and a['activation_enabled'] is True,
+         'C3 prefix-exclusion native activation is disabled')
+    need(a['schema']=='manager181-c3-prefix-exclusion-native-authorization-v1','Wrong new83 authorization schema')
+    admission=validate(a,c,require_bound=True)
+    owner=allocation(args,c,require_bound=True);identity=owner['authority']
+    need(a['preparation_claim_is_native_authorization'] is False and a['historical_grant_reused'] is False
+         and all(a[k]==identity[k] for k in IDENTITY_FIELDS
+                 if k not in ('current_scope_event','priority_order_event'))
+         and a['native_owner_agent_number']==a['executor_agent_number']==181,
+         'Fresh exact C3 prefix-exclusion authority is missing')
+    actual_live_scope=live_scope(a,c,admission)
+    controller_sha=sha(Path(controller_path).read_bytes())
+    need(a['manifest_sha256']==args.expected_manifest and a['controller_sha256']==controller_sha
+         and a['native_scope_sha256']==c['native_scope_sha256'],
+         'Actual authorization does not bind the current controller/source/input scope')
+    inactive=copy.deepcopy(c);inactive['activation_enabled']=False
+    need(sha(canonical(inactive))==a['reviewed_inactive_manifest_sha256'],
+         'Activation changed more than the reviewed boolean')
+    review=external(a['independent_review_path'],a['independent_review_sha256'])
+    need(str(review['status']).startswith('PASS') and review['controller_sha256']==controller_sha
+         and review['manifest_sha256']==a['reviewed_inactive_manifest_sha256']
+         and review['blockers']==[] and review['executable_guard_checks_completed'] is True,
+         'Exact independent executable-guard review is absent; source-only inspection cannot authorize execution')
+    claim=task_row(external(a['claim_path'],a['claim_sha256']))
+    need(claim['taskId']==identity['native_task_id'] and claim['fence']==identity['native_fence']
+         and claim['agentNumber']==181 and claim['status']=='active'
+         and type(claim['expiresAt']) is int and claim['expiresAt']>int(time.time()*1000),
+         'Current actual C3 prefix-exclusion claim is missing or expired')
+    handoff=external(a['serialized_handoff_path'],a['serialized_handoff_sha256'])
+    need(handoff['schema']=='manager181-prefix83-after-hosted-failure-serialization-v1'
+         and handoff['recipient_native_task_id']==identity['native_task_id']
+         and handoff['recipient_fence']==identity['native_fence']
+         and handoff['recipient_agent_number']==181
+         and handoff['recipient_allocation_event']==identity['native_allocation_event']
+         and handoff['predecessor_attempt_id']==c['operational_predecessor']['attempt_id']
+         and handoff['predecessor_terminal_observation_event']==c['operational_predecessor']['terminal_observation_event']
+         and handoff['predecessor_terminal_release_event']==c['operational_predecessor']['release_event']
+         and handoff['predecessor_checked_acceptance_event'] is None
+         and handoff['predecessor_terminal_metadata_sha256']==c['operational_predecessor']['terminal_record']['sha256']
+         and handoff['accepted_foundation_checked_acceptance_event']==c['predecessor']['checked_acceptance_event']
+         and handoff['accepted_foundation_terminal_release_event']==c['predecessor']['release_event']
+         and handoff['owned_groups_reaped'] is True and handoff['slot_released'] is True,
+         'Latest failed hosted terminal/cleanup/release and accepted Uniform foundation are not serialized')
+    release=c['operational_predecessor']['release_event']
+    census=external(a['fresh_census_path'],a['fresh_census_sha256'])
+    need(census['task_id']==identity['native_task_id'] and census['fence']==identity['native_fence']
+         and census['native_owner_agent_number']==census['executor_agent_number']==181
+         and census['native_allocation_event']==identity['native_allocation_event']
+         and census['current_scope_event']==a['current_scope_event']
+         and census['priority_order_event']==a['priority_order_event']
+         and census['actual_predecessor_release_event']==release['seq']
+         and census['serialized_handoff_sha256']==a['serialized_handoff_sha256']
+         and census['conflicting_native_processes']==0 and census['conflicting_service_allocations']==[]
+         and isinstance(census['global_process_census_available'],bool)
+         and 0<=time.time()-census['observed_at_unix_seconds']<=120,
+         'Fresh actual native coordination is missing, conflicting or stale')
+    need(isinstance(a['attempt_id'],str)
+         and re.fullmatch(r'prefix83_[A-Za-z0-9][A-Za-z0-9_-]{0,56}',a['attempt_id']),
+         'Invalid new C3 prefix-exclusion attempt label')
+    grant=external(a['final_grant_path'],a['final_grant_sha256'])
+    binding=final_binding(c,a);digest=sha(canonical(binding));ev=current_event(grant)
+    need(grant['schema']=='manager181-c3-prefix-exclusion-exact2-9-final-grant-v1'
+         and grant['binding']==binding and grant['binding_sha256']==digest
+         and ev['kind']=='message'
+         and ev['seq']>max(identity['native_allocation_event'],a['current_scope_event'],
+                            a['priority_order_event'],release['seq'])
+         and a['final_grant_event']==ev['seq'] and digest in ev['payload']['text'],
+         'Actual later exact C3 prefix-exclusion grant does not bind these sources, inputs, audits and controls')
+    return a
