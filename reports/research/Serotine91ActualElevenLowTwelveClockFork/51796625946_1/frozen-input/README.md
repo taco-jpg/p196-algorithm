@@ -1,0 +1,9 @@
+# Actual Eleven low twelve-clock fork: final genuine binding
+
+All three immediate parents have genuine original acceptance. The ten-bit parent is actual candidate0b103/carrierd76b/run51794471088; rank87 is actual70042/carrier0e2/run51786931419; FourthFork is actual564cf/carriereaf368/run51792256098. Their complete15-file descriptors and original38/7/8 dependency maps are preserved verbatim. The workflow-only transition5fc→0b103 preserves the prior zero-observed-run evidence and unchanged source/audit/control/native bytes. Its absence cause remains undetermined.
+
+All prior40 genuine identities remain exact; adding the ten-bit target gives41 genuine imports and reachable closure42. The new target still requires one module, one endpoint and three new stages. No prerequisite proof was rebuilt or replayed. The complete full1 source and14,575-byte audit, controls, adapters, native1015, runtime and8GiB/1200-second limits are unchanged. The earlier descriptive audit-layout field has already been normalized to the driver's batched enum without changing owner metadata or audit bytes. All three source-review status copies agree.
+
+FourthFork remains a genuine mixed-origin acceptance: one new corrected audit plus two retained original compile/replay stages, all on the SAME object. Its full16 historical descriptors, old failed audit, original records/logs and stage_origins remain verbatim. The old39c failed attempt is not promoted or rewritten. The current target has no stage reuse.
+
+The installed workflow is exactly the reviewed template with its manifest placeholder resolved. This packet is ready for independent final-binding review. Root alone activates after fresh preflight. The author performed no native proof call or activating ref mutation, and does not claim target acceptance before its own original stages.
