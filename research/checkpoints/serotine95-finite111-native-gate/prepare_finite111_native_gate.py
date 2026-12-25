@@ -451,7 +451,7 @@ def restore_original_control4(closure,intake):
         put(EVIDENCE/"original-control4-metadata"/path.name,raw)
     run=frozen["run"]
     assert run["id"]==spec["original_run_id"] and run["run_attempt"]==spec["original_attempt"]==1
-    assert run["head_sha"]==origin["source_commit"] and run["head_branch"]==BRANCH
+    assert run["head_sha"]==origin["source_commit"] and run["head_branch"]=="research/serotine95-mixed-prefix-20261224"
     assert run["status"]=="completed" and run["conclusion"]=="success" and run["event"]=="push"
     job=next(j for j in frozen["jobs"]["jobs"] if j["id"]==spec["original_job_id"])
     assert job["run_id"]==run["id"] and job["head_sha"]==run["head_sha"]
