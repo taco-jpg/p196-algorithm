@@ -1,33 +1,40 @@
-# P196 checkpoint60
+# P196 checkpoint61
 
-P196 UNDECIDED; ordinary196 entry unproved. Original physical rows/carries, independent0/80/160 和239→0 unchanged.
+P196 UNDECIDED; ordinary196 entry unproved. Original W20/scalarT240 physical rows/carries, independent b0/80/160 和239-to-0 preserved.
 
-104 complete source modules/groups,144 endpoint declarations,312 canonical previews. The inventory is not collective native acceptance; CURRENT_STATE.json keeps individual statuses.
+Inventory:107 complete source modules/groups,148 endpoints,321 canonical previews. This inventory is not collective native acceptance.
 
-## Complete mathematical sources
+## New mathematical work
 
-Whole-C fe0b5fb9 now has full independent source/math/API/metadata PASSbf0aa17c, final98333c315be2f997b0c913828e5b7adbc93252c8. caps_phase31_ten_nine_thirteen_C_excluded takes only originalcaps plus31[8,10,10,9,13],27[14,13,6,8,16], concludes False. C9cad1152 is reviewed37d5c658, finalfa794b4068f798c3d0bc81d578ce0ed38271e4d9. Native verification pending.
+A four-history adapter6246bfc1ba62711b8e3bc7a0da6c09e1271d30d7, manifesta950b6224dcd1510ee52a373815ba1b34cd991be, completes the saved CP60 scalarstageabbc/six-candidate argument72ef. Endpoint caps_phase31_ten_nine_thirteen_A_earlier_five assumes only originalcaps plus31[8,10,10,9,13],27A[14,13,6,4,6]. It gives four correlated tuples(prefix25,H253,H254,H255,prefix26,H263,H264):
+([8,12,10,1,1],0,0,1,[17,5,1,3,3],0,0);
+([8,12,10,1,6],0,0,0,[17,5,1,3,12],0,1);
+([8,12,10,5,11],0,1,1,[17,5,1,12,3],1,0);
+([8,12,14,11,5],1,0,1,[17,5,10,3,12],0,1).
+Frontier independent full review is active. The high-third/fourth11 branch already uses phase25_A_fourth_low for its low carry1; an initial reviewer name-misreading was withdrawn, with no source change.
 
-FirstB bca875 is reviewed95ecc234, final5d5ebfcf67cef2f049503636dc2d36281fa08e3b. ThirdB6b4c is revieweddf117, final089bdd9785a9875e44a1ef230202f6159823ecbf. Both use sharede8fa/fa964 directly.
+Generic A bounds c380437d535851928bf8c118fe7c1700046fa912, final58e779bf47af2ea53e2f3291686149ea70558b47, independent review94afc28edb276d9e12815b0ea266130bd1330b18: original25[8,12,14,11] implies fifth>=5; original25[8,12,10,5] implies fifth<=14. These exclude two of the six intermediate A candidates. No A sixth-coordinate or whole-A exclusion.
 
-SecondB37b7d370e15d2382ced2f69106a667afb9db20c3 is reviewed44d3abeb21e421d7690501dc7be3406bce1246f5, final17e7d857862a5e7d484b0fcfbfdfae307a516b8b. Original31/27B/25[8,12,10,3,6] derives width>=8,H25(6)=H26(5)=0 和 paired(25six,26six,27six,H27(6),28six,29fifth)=(13,6,10,0,1,4) or(14,8,12,1,6,9). H26(6) unspecified. Native pending.
+Bthird earlier-six source3c082dfb14a12cdf0c82b8b44133e57beb09a887, pendingfcf8cda833714d7137c47d62d94506932a487a30, root full reviewd75cde8f3f7f96c5748ec257cdd80dd91579bde7. Under original31/27B/25[8,12,10,7,12], it forces24[14,3,18,1,6,6],23[16,11,8,10,12,12],H2361. The alternative24six15/23six17/H2360 is excluded using SAME22 depth5/6/7, retaining all four22third6/15--fourth4/13 combinations 和 valid f9/H2260. Actual23seventh>=8 forces24seventh9/17/18, emitting25six5/6/14/15, incompatible with existing7/8. Root reviewed all five files/six imports/seven helper copies/four new scalars/two adapters; metadata finalization pending. Semantic continues the surviving earlier-six branch.
 
-ThirdB width8 sourcee436f900b086382d0e5fa48f43f3f794e4987ad1, packet3f087aaa1ab011f13a18198dd0330e56cffe7df3, is complete; root reviews next. Under width7,H25(6)=0 forcesb160 using actual scalar tails; actualH27(6)=1 selects the high branch; actual28seventh14/H28(7)=1 emits29six11 against originalH29(5)=0. No29tail or chosenH29(6) needed.
+Bthird width8 e436f900b086382d0e5fa48f43f3f794e4987ad1 now final312b225a6fdf71e939710548f3a47cd5fddcdb57, root review9d6f95d8a90a144566622f769079bbded225003f. Same original Bthird premises derive width>=8 without choosing H266 or H296.
 
-## Actual unfinished A work
+WholeCfe0b/983 remains source-reviewed excluded. Bfirstbca/5d5 和 Bsecond37b7/17e remain source-reviewed necessary sixth histories. None of these new sources is natively accepted yet.
 
-Scalar-stageabbc891a7cb2d617bb0b357e8014628ff0519754 saves five new lemmas 和 seven exact helper copies. Fullargument72efb64ff6df9d2a40a7f9c9ca628cfbd6e7d08c saves six correlated25/26 fifth histories. Public actual-row adapter unfinished.
+## Actual original34 failure 和 exact launcher-only successor
 
-Original31/27A gives26fourth3/12. Third25=10 gives25fourth1/5; third25=14 givesfourth11 since existing14fourthgate excludes15/H2541. Low carry after25fourth1/5 is0; afterfourth11 it is1. Keep these fifth formulas distinct.
+Original sourcece53bbb2aaf9dc8cb68feb9065475ffde3b4d15c, run51754871754/job159996094296 FAILED before compiler/checker invocation. All64 fixtures,34 lexical bindings,143 restoration,14 accepted additions 和157/6605 union binding passed. Installer curl HTTP503 was masked by inherited curl|sh; first lake Popen raised FileNotFoundError. Zero Lean/checker invocations; no canonical run or new accepted keys.
 
-Frontier owns Terminal25AFifthBounds: original25[8,12,14,11] implies fifth>=5; original25[8,12,10,5] implies fifth<=14. These would remove proposed14,11,1 和10,5,16 histories. Root owns the six-history adapter. Semantic's Bthird width8 draft is complete.
+Original full loga0fc3f74dbb3fbfb8a8b36f31a910e69b4480fa3,121827B,SHA4820e76535f32111c5272b6d8c119b0878675ef57bb4ea8f51020bc695448282. Handoff71498975865fd36bc5a75df443e8ece162b38f46 binds exact artifacts17836484053 and17836464099. Runtime owns a single outer-only custody route; no repeated157 inner inspection.
 
-## Sole actual34 gate
+Root activated exact successor1bcc6b32e5712d811479cd63fb52418d50c7c84e/tree00f32fa61d1c7ae22faeb2ddc0b2c374c7f649bf at2026-12-25 08:45:26 UTC by ordinary expectedce53 FF. Rootrecord01e3412ca54222dd66efb00708ecf4768fd257e0; independent full launcher review21b400a2d9e5448558edd638909d1d3777044f02. Actual tree diff is only .github/workflows/ci-w20-post14-34.yml to6ed1992abe1a8a630dd7d5151a5985cd5dae8420; whole-workflow inverse exact. INPUTSd8018c144d81943bb8dfce84b87e482c2fb99292 unchanged.
 
-Root activated ce53bbb2aaf9dc8cb68feb9065475ffde3b4d15c on ci/494839-w23-post14-34 at08:24:49UTC after closedreviewe63d98c7086cb501a898cc28775d0c102f183103,20 rootchecks,fresh404 和 exact refreadback. Rootactivationdf1c778aac0afb9ec62c4a446f4457d008643be1. Originalrun51754871754/job159996094296 is owned by runtime_setup for sole observation/intake; outcome pending.
+Repair: fail-fast bounded installer download, explicit bounded installer with default-toolchain none, executable proxy checks, exact protected toolchain-file SHA. No pre-monitor Lean/Lake/version/which call. An unactivated a19bc draft's explicit toolchain install was rejected because official elan would call lean --version; the active repair removes it. Toolchain acquisition stays inside original monitored launch.
 
-Only top-level INPUTS ready 和 its workflow SHA changed from reviewed inert897ee1a. All34 selected source identities match the current inventory; protected tools unchanged. All64 hosted fixtures,34 selected lexical checks,34 first kernel replays 和44 endpoint audits remain mandatory. No duplicate launch.
+34modules/44endpoints,91required,191preservation,157oldobjects/1099outputs,6605explicitoldledger,6GiB/1200s per invocation AND per-module compile+replay,oneworker,64fixtures 和 all canonical/publication controls are unchanged. Runtime owns sole successor original outcome. Activation is not acceptance.
 
-157 genuine foundations/1099outputs/6605 explicit composed ledger are retained; original6591/6597/6599 remain separate. No157 foundation recompile/replay. Native8 和 Light6 accepted results/custodies remain at249853 和59aaa; never redo original archive custody.
+## Coordination 和 continuation
 
-Continue original run intake, actual failure repairs if needed, Bthird independent review 和 A adapters. Checkpointing is not a research endpoint.
+Issue481 remains central; root comment8036312209 has the latest checkpoint. Prior full root comment throughCP60 is archived locally in this checkpoint tree; older archives remain. Fourth53 owner has source-only56-to65 restriction; root directly asked for an exact original-caps producer of its56-prefix/q<=9 premise. Do not infer a40-to53 bridge from existing module names or duplicate its census.
+
+Root continues A survivors using the new four-history adapter; frontier completes its review; semantic advances surviving Bthird23/24 sixth histories; runtime owns original successor34 observation 和 original failed-run outer custody. Continue actual math while the native job runs. Do not reprove accepted foundations, dispatch duplicate gates, or relabel source review as kernel verification.
