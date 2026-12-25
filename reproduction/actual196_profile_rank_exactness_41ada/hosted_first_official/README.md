@@ -1,0 +1,3 @@
+# RankExactness first same-object official gate
+
+This inert packet binds the original successful object and independently accepted strict compile. Its expected strict plan has 1438 exact files plus 162 absolute imported source/object protections; restoration retains 1454 original and source-bound paths with 924 distinct payloads. All 1180 original input expectations and the complete 1181-entry compile map remain unchanged. Accepted Rank and Depth proofs are inputs only. The actual-object freezer passed independent review. The final hosted review and Root's single activation remain required. No runtime, freezer, compiler, checker, source program, archive, control or native query was invoked during this source preparation.
