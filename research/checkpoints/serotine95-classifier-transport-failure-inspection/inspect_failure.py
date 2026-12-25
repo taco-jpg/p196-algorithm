@@ -36,6 +36,7 @@ MAX_MEMBER = 2 * 1024**2
 MAX_TOTAL = 4 * 1024**2
 BUDGET = 120
 STARTED = time.monotonic()
+GIT_DIAGNOSTICS = []
 
 class Stop(Exception):
     pass
@@ -82,12 +83,38 @@ def relative(value):
 
 def git(*args):
     need(args and args[0] in ("rev-parse", "rev-list", "show", "diff", "merge-base"), "GIT_MUTATION_FORBIDDEN")
+    workspace = os.environ.get("GITHUB_WORKSPACE", "")
+    need(workspace and Path(workspace).resolve() == ROOT, "GIT_WORKSPACE_ROOT_MISMATCH")
     env = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL") if key in os.environ}
     env.update({"GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_NOSYSTEM": "1",
         "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull,
         "GIT_TRACE": "0", "GIT_TRACE_CURL": "0", "GIT_CURL_VERBOSE": "0"})
-    result = subprocess.run(["git", "-C", str(ROOT), *args], env=env,
+    diagnostic = {"call": len(GIT_DIAGNOSTICS) + 1, "verb": args[0],
+        "returncode": None, "classification": "started"}
+    GIT_DIAGNOSTICS.append(diagnostic)
+    print("READ_ONLY_GIT_DIAGNOSTIC " + json.dumps(diagnostic, sort_keys=True), flush=True)
+    result = subprocess.run(["git", "-c", "safe.directory=" + str(ROOT), "-C", str(ROOT), *args], env=env,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=remaining(), check=False)
+    diagnostic.update({"returncode": result.returncode, "classification": "ok" if result.returncode == 0
+        else "other_nonzero", "stderr_bytes": len(result.stderr)})
+    if result.returncode != 0:
+        excerpt = result.stderr[:8192].lower()
+        for fragment, label in (
+                (b"detected dubious ownership", "dubious_ownership"),
+                (b"cannot allocate memory", "memory_or_mapping"),
+                (b"out of memory", "memory_or_mapping"),
+                (b"mmap failed", "memory_or_mapping"),
+                (b"not a git repository", "not_repository"),
+                (b"not a valid object name", "missing_object"),
+                (b"bad object", "missing_object"),
+                (b"invalid object name", "missing_object"),
+                (b"unknown revision", "missing_object")):
+            if fragment in excerpt:
+                diagnostic["classification"] = label
+                break
+        if args[:2] == ("merge-base", "--is-ancestor") and result.returncode == 1:
+            diagnostic["classification"] = "not_ancestor"
+    print("READ_ONLY_GIT_DIAGNOSTIC " + json.dumps(diagnostic, sort_keys=True), flush=True)
     need(result.returncode == 0, "READ_ONLY_GIT_FAILED")
     return result.stdout
 
@@ -309,7 +336,7 @@ def main():
         "prior_connector_materialization_file_id": "file_00000000002492a7b943cbed3c7c8dcd",
         "prior_connector_materialization_unpacked": False, "new_failure_artifact_acquisitions": 0,
         "original_artifact_requests": 0, "native_proof_commands": 0, "git_mutations": 0,
-        "new_mathematical_acceptance": None}
+        "new_mathematical_acceptance": None, "git_diagnostics": GIT_DIAGNOSTICS}
     try:
         preflight()
         raw = acquire_failure_zip(out, state)
