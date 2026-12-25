@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroHighCarryPropagation
+#print axioms Direct196Overflow.AZeroHighCarryPropagation.small_delay_zero_high
+#print axioms Direct196Overflow.AZeroHighCarryPropagation.coupled_delay_lower
+#print axioms Direct196Overflow.AZeroHighCarryPropagation.no_small_delay_column

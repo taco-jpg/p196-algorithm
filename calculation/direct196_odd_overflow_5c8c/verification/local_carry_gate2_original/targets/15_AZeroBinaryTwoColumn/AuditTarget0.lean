@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroBinaryTwoColumn
+#print axioms Direct196Overflow.AZeroBinaryTwoColumn.outer_one_one_zero_eta_next_ports
+#print axioms Direct196Overflow.AZeroBinaryTwoColumn.outer_one_one_zero_eta_two_columns_impossible

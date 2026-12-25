@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroAbsorbingLow
+#print axioms Direct196Overflow.AZeroAbsorbingLow.low_trapped_step
+#print axioms Direct196Overflow.AZeroAbsorbingLow.low_trapped_path
+#print axioms Direct196Overflow.AZeroAbsorbingLow.no_low_trapped_matching_path

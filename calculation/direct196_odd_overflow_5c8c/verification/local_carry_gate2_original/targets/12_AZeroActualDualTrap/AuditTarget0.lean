@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroActualDualTrap
+#print axioms Direct196Overflow.AZeroActualDualTrap.physical_successor_avoids_high_trap
+#print axioms Direct196Overflow.AZeroActualDualTrap.physical_successor_avoids_low_trap

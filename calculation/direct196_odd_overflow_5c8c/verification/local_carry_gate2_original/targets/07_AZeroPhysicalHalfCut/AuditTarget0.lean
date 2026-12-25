@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroPhysicalHalfCut
+#print axioms Direct196Overflow.AZeroPhysicalHalfCut.physical_half_cut_has_column

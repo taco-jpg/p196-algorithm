@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroPhysicalCarryPropagation
+#print axioms Direct196Overflow.AZeroPhysicalCarryPropagation.physical_small_delay_zero_high
+#print axioms Direct196Overflow.AZeroPhysicalCarryPropagation.physical_generalized_delay_lower

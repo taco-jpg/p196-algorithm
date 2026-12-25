@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.AZeroFourRowIntervals
+#print axioms Direct196Overflow.AZeroFourRowIntervals.high_ports_low_middle_delay_lower
+#print axioms Direct196Overflow.AZeroFourRowIntervals.low_ports_low_middle_delay_upper
+#print axioms Direct196Overflow.AZeroFourRowIntervals.low_ports_high_middle_delay_upper
+#print axioms Direct196Overflow.AZeroFourRowIntervals.small_delay_sum_upper

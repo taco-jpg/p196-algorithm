@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroBinaryOuterDelay
+#print axioms Direct196Overflow.AZeroBinaryOuterDelay.outer_one_one_forced_P_input
+#print axioms Direct196Overflow.AZeroBinaryOuterDelay.outer_one_one_R_delay_bounds

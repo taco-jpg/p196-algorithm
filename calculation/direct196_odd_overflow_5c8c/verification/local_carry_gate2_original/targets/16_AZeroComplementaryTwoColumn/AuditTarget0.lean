@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroComplementaryTwoColumn
+#print axioms Direct196Overflow.AZeroComplementaryTwoColumn.growing_low_middle_delay_upper
+#print axioms Direct196Overflow.AZeroComplementaryTwoColumn.complementary_eta_one_next_ports
+#print axioms Direct196Overflow.AZeroComplementaryTwoColumn.complementary_eta_one_two_columns_impossible
