@@ -1,0 +1,60 @@
+name: AAEC retry04 original diagnostic-tail recovery
+
+on:
+  push:
+    branches: ['research/aaec-right-phase-eight-continuations-retry04-diagnostics-01']
+    paths:
+      - '.github/workflows/research-aaec-right-phase-eight-continuations-retry04-diagnostics.yml'
+      - 'reports/research/AAECRightPhaseEightContinuationsRetry04Diagnostics/**'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: aaec-phase-eight-continuations-retry04-diagnostics-51818016928-1
+  cancel-in-progress: false
+
+jobs:
+  export-immutable-evidence:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      EXPECTED_EXPORTER_SHA256: '0f399c6ffdcd38ea16e058e409a4530b14ab635f9ef6e18aea663528457d8169'
+      EXPECTED_EXPORT_MANIFEST_SHA256: 'c0d5c1fa946fc75565e441afce369a24d78f3ccf8e0f280fe17a018ab9c12de3'
+    steps:
+      - name: Checkout only the reviewed export controls
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            /.github/workflows/research-aaec-right-phase-eight-continuations-retry04-diagnostics.yml
+            /reports/research/AAECRightPhaseEightContinuationsRetry04Diagnostics/export_manifest.json
+            /reports/research/AAECRightPhaseEightContinuationsRetry04Diagnostics/export_evidence.py
+            /reports/research/AAECRightPhaseEightContinuationsRetry04Diagnostics/README.md
+          sparse-checkout-cone-mode: false
+
+      - name: Validate the original failed report and recover its diagnostic field
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B reports/research/AAECRightPhaseEightContinuationsRetry04Diagnostics/export_evidence.py reports/research/AAECRightPhaseEightContinuationsRetry04Diagnostics/export_manifest.json
+
+      - name: Retain the original report and exact diagnostic receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aaec-phase-eight-continuations-retry04-diagnostic-record-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/aaec-phase-eight-continuations-retry04-diagnostics/EXPORT_MANIFEST.json
+            ${{ runner.temp }}/aaec-phase-eight-continuations-retry04-diagnostics/EXPORT_CONFIG.json
+            ${{ runner.temp }}/aaec-phase-eight-continuations-retry04-diagnostics/DELIVERY_RECEIPT.json
+            ${{ runner.temp }}/aaec-phase-eight-continuations-retry04-diagnostics/DIAGNOSTIC_TAIL.log
+            ${{ runner.temp }}/aaec-phase-eight-continuations-retry04-diagnostics/ORIGINAL_ARTIFACT_INDEX.json
+            ${{ runner.temp }}/aaec-phase-eight-continuations-retry04-diagnostics/ORIGINAL_VERIFICATION_REPORT.json
+            ${{ runner.temp }}/aaec-phase-eight-continuations-retry04-diagnostics/ORIGINAL_NATIVE_RECEIPT.json
+          if-no-files-found: warn
+          retention-days: 30
