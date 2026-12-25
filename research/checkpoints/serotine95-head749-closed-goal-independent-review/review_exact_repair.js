@@ -1,0 +1,35 @@
+function reviewClosedGoal(I,U,G){
+ const C=[],add=(id,pass)=>C.push({id,pass:!!pass}),pin=s=>{const b=U.utf8encode(s);return{bytes:b.length,sha256:U.sha256(b),git_blob:G(b)}};
+ const s=I.source.content,o=I.original.content,a=I.audit.content,oa=I.original_audit.content,name="three_step_head749_predecessor_thirds",module="P196.Actual196NongrowthAdjacency.OuterSevenFourNinePredecessorThirds",fqn=module+"."+name;
+ const ty=x=>{const start=x.indexOf("theorem "+name+"\n")+("theorem "+name+"\n").length;return x.slice(start,x.indexOf(" := by",start))};
+ const auditType=x=>{const z=x.indexOf("example\n")+8;return x.slice(z,x.indexOf(" :=\n",z));};
+ const body=x=>x.slice(x.indexOf(" := by",x.indexOf("theorem "+name))+6,x.indexOf("\n#print axioms",x.indexOf("theorem "+name)));
+ const headers=x=>[...x.matchAll(/^(?:private )?(?:theorem|def) [\s\S]*? :=(?: by)?/gm)].map(m=>m[0]);
+ const bef=I.delta.patch.before,aft=I.delta.patch.after,full=ty(s),e=I.evidence.data,log=e.original_full_log.content;
+ const errors=log.split(/\r?\n/).filter(x=>/^\d{4}-.*error:/.test(x)),compile=e.records.find(x=>x.data.name==="02-compile").data;
+ add("paired_source_origin",I.source.commit===I.audit.commit);
+ add("source_hash",pin(s).bytes===8672&&pin(s).sha256==="9ab821c55cdd6a7f26496bc4dcb571fdeb6370852a1202a4209ed6441cc034c5"&&pin(s).git_blob===I.source.git_blob);
+ add("original_hash",pin(o).bytes===8677&&pin(o).sha256===I.delta.original_source.sha256&&pin(o).git_blob===I.delta.original_source.git_blob);
+ add("audit_hash",pin(a).bytes===1210&&pin(a).sha256==="085f35e26f3ae94137d5de265ddbf6f200469e2c3c64be062412571d835d8932"&&pin(a).git_blob===I.audit.git_blob);
+ add("exact_unique_patch",o.split(bef).length===2&&s.split(aft).length===2);
+ add("whole_forward",o.replace(bef,aft)===s);
+ add("whole_inverse",s.replace(aft,bef)===o);
+ add("five_bytes_only",pin(o).bytes-pin(s).bytes===5);
+ add("line69",o.split("\n")[68].includes(bef)&&s.split("\n")[68].includes(aft)&&!s.split("\n")[68].includes("; rfl"));
+ add("all_headers_exact",JSON.stringify(headers(o))===JSON.stringify(headers(s)));
+ add("public_type_exact",ty(o)===full&&pin(full).bytes===633);
+ add("public_body_exact",body(o)===body(s));
+ add("audit_entire_exact",a===oa);
+ add("audit_full_type_exact",auditType(a)===full);
+ add("audit_call_order",a.includes(fqn+"\n    s L ha h0 h1 h2"));
+ add("imports_exact",JSON.stringify([...o.matchAll(/^import .+$/gm)].map(m=>m[0]))===JSON.stringify([...s.matchAll(/^import .+$/gm)].map(m=>m[0])));
+ add("options_exact",JSON.stringify([...o.matchAll(/^set_option .+$/gm)].map(m=>m[0]))===JSON.stringify([...s.matchAll(/^set_option .+$/gm)].map(m=>m[0])));
+ add("prior_review_exact_type",I.prior_review.reviewed_commit===I.original.commit&&I.prior_review.full_public_type.trim()===full.trim()&&I.prior_review.checks_failed===0);
+ add("one_axiom_query",s.includes("#print axioms "+fqn)&&a.includes("#print axioms "+fqn));
+ add("no_new_admission",!/\b(sorry|admit|native_decide|unsafe)\b|^axiom /m.test(s));
+ add("original_failed_run",e.run_id===51821057275&&e.job_id===160207867282&&e.head==="04136fe07f83ae13b013f92237f71671a257a3fa"&&e.whole_run_status==="FAILED");
+ add("sole_native_error",errors.length===1&&errors[0].includes("OuterSevenFourNinePredecessorThirds.lean:69:47: error: no goals to be solved"));
+ add("original_failed_compile",compile.status==="FAILED"&&compile.returncode===1&&!compile.timed_out&&!compile.warning_seen&&e.Head749_object===null&&e.Head749_replay==="UNATTEMPTED"&&e.Head749_audit==="UNATTEMPTED");
+ add("Head74_distinct_acceptance",e.accepted_module.module==="P196.Actual196NongrowthAdjacency.OuterSevenFourThirdSupport"&&e.accepted_module.current_strict_compilations===0&&e.accepted_module.current_official_replays===0&&e.accepted_module.current_imported_audits===1&&e.accepted_module.stage_receipts.every(x=>x.status==="PASS"));
+ return{checks_run:C.length,checks_passed:C.filter(x=>x.pass).length,checks_failed:C.filter(x=>!x.pass).length,checks:C,module,endpoint:fqn,full_public_type:full,full_public_type_pin:pin(full),headers:headers(s),original_error_lines:errors,exact_delta:{before:bef,after:aft,removed_bytes:5},original_failure:{run:e.run_id,job:e.job_id,head:e.head,whole_status:e.whole_run_status,compile:compile.status,object:null,replay:e.Head749_replay,audit:e.Head749_audit}};
+}
