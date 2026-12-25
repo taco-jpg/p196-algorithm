@@ -1,0 +1,1394 @@
+{
+  "schema": "p196-independent-publisher-final-case-binding-review-v1",
+  "status": "PASS_STATIC_REVIEW_ACTIVATION_BINDINGS_PENDING",
+  "reviewer": "root95/gate_prepare",
+  "reviewed_source_commit": "647194e208109cab4da15178086d2adfa6c8e11b",
+  "reviewed_candidate_document": "cbef7215977b9ac0ac8581f30b53c1d83d4d4dbd",
+  "prefix": "research/checkpoints/serotine95-first-hit-start-publication",
+  "core_review": {
+    "commit": "0fde6d30de9260787de34189703d8c88c938fd44",
+    "path": "research/checkpoints/serotine95-first-hit-start-publisher-independent-review/RAW_PUBLISHER_REVIEW.json",
+    "bytes": 101750,
+    "sha256": "84162d141ac20d89cad395cc27b2a3070c799b3a3144702441e6353abaaef34d",
+    "git_blob_sha1": "385ebba0a669f2751260b36ec45c9d5a92e1767f"
+  },
+  "final_helper": {
+    "bytes": 17543,
+    "sha256": "5084575516d6d9124df3a494491b558d50398005be3e55d79c4b47735cfb449a",
+    "git_blob_sha1": "8e9e83a15346931657a21440bca98f84143fa2ca",
+    "content": "#!/usr/bin/env python3\n\"\"\"Publish one already reviewed Git object graph to one new archival ref.\nNo mathematical verifier, Lean command, source edit, force push, or owned-ref update.\n\"\"\"\nimport base64\nimport datetime\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport subprocess\nimport urllib.error\nimport urllib.parse\nimport urllib.request\n\nREPO = \"taco-jpg/p196-algorithm\"\nOWNED_BRANCH = \"research/serotine95-first-hit-start-reviewed-20261224\"\nPUBLISHER_BRANCH = \"research/serotine95-publication-recovery-20261224\"\nEXPECTED_OWNED = \"6b4af9eebf796c65cb8aabf8ecd88288436ed5c5\"\nCANDIDATE = \"eb01207b08b00412bbbe1cf272d5582d972b1876\"\nCANDIDATE_TREE = \"edb363acda5a9e6079bd8d674e654f9affaf43b4\"\nORIGINAL_PACKET = \"6b4af9eebf796c65cb8aabf8ecd88288436ed5c5\"\nARCHIVE_BRANCH = \"research/serotine95-firsthit2-published-eb01207b\"\nPACKET = \"research/checkpoints/serotine95-first-hit-start-native-gate/\"\nSCRIPT_PATH = \"research/checkpoints/serotine95-first-hit-start-publication/publish_exact_git_objects.py\"\nWORKFLOW_PATH = \".github/workflows/research-serotine95-publish-exact-git.yml\"\nMAX_API = 1800\nMAX_COMMITS = 128\nMAX_TREES = 1024\nMAX_BLOBS = 512\nMAX_BYTES = 96 * 1024 * 1024\nMAX_BLOB_BYTES = 12 * 1024 * 1024\nstats = {\"api_calls\": 0, \"commits\": 0, \"trees\": 0, \"blobs\": 0, \"new_object_bytes\": 0}\nvisiting = set()\nreceipt_path = Path(os.environ[\"RUNNER_TEMP\"]) / \"r95-exact-git-publication.json\"\n\ndef require(ok, label):\n    if not ok:\n        raise RuntimeError(label)\n\ndef oid(value):\n    require(isinstance(value, str) and re.fullmatch(r\"[0-9a-f]{40}\", value), \"invalid Git object identity\")\n    return value\n\ndef git(*args, data=None, allow_failure=False):\n    result = subprocess.run([\"git\", *args], input=data, stdout=subprocess.PIPE,\n                            stderr=subprocess.PIPE, timeout=180, check=False)\n    if result.returncode != 0 and not allow_failure:\n        raise RuntimeError(\"git command failed: \" + args[0] + \" code=\" + str(result.returncode)\n                           + \" stderr=\" + result.stderr.decode(\"utf-8\", \"replace\")[-3000:])\n    return result\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        raise RuntimeError(\"unexpected Git API redirect\")\n\nopener = urllib.request.build_opener(NoRedirect)\n\ndef api(path, absent_ok=False):\n    require(path.startswith(\"/git/\"), \"unexpected API scope\")\n    stats[\"api_calls\"] += 1\n    require(stats[\"api_calls\"] <= MAX_API, \"API bound exceeded\")\n    request = urllib.request.Request(\n        \"https://api.github.com/repos/\" + REPO + path,\n        headers={\"Authorization\": \"Bearer \" + os.environ[\"GITHUB_TOKEN\"],\n                 \"Accept\": \"application/vnd.github+json\",\n                 \"X-GitHub-Api-Version\": \"2022-11-28\",\n                 \"User-Agent\": \"p196-r95-exact-git-publication\"})\n    try:\n        with opener.open(request, timeout=60) as response:\n            body = response.read(20 * 1024 * 1024 + 1)\n        require(len(body) <= 20 * 1024 * 1024, \"API response bound exceeded\")\n        return json.loads(body)\n    except urllib.error.HTTPError as error:\n        if error.code == 404 and absent_ok:\n            return None\n        raise RuntimeError(\"Git API HTTP \" + str(error.code) + \" for \" + path) from None\n\ndef present(identity, kind):\n    result = git(\"cat-file\", \"-t\", oid(identity), allow_failure=True)\n    if result.returncode != 0:\n        return False\n    require(result.stdout.strip().decode() == kind, \"existing object type mismatch\")\n    return True\n\ndef install(identity, kind, data):\n    require(isinstance(data, bytes), \"object bytes required\")\n    expected = hashlib.sha1((kind + \" \" + str(len(data))).encode() + b\"\\0\" + data).hexdigest()\n    require(expected == identity, \"immutable \" + kind + \" bytes do not reproduce original identity\")\n    stats[\"new_object_bytes\"] += len(data)\n    require(stats[\"new_object_bytes\"] <= MAX_BYTES, \"object byte bound exceeded\")\n    result = git(\"hash-object\", \"-w\", \"-t\", kind, \"--stdin\", data=data)\n    require(result.stdout.strip().decode() == identity, \"Git object write identity mismatch\")\n\ndef blob(identity):\n    if present(identity, \"blob\"):\n        return\n    stats[\"blobs\"] += 1\n    require(stats[\"blobs\"] <= MAX_BLOBS, \"blob bound exceeded\")\n    value = api(\"/git/blobs/\" + oid(identity))\n    require(value[\"sha\"] == identity and value[\"encoding\"] == \"base64\", \"blob API identity mismatch\")\n    require(type(value[\"size\"]) is int and 0 <= value[\"size\"] <= MAX_BLOB_BYTES, \"blob size bound\")\n    data = base64.b64decode(\"\".join(value[\"content\"].splitlines()), validate=True)\n    require(len(data) == value[\"size\"], \"blob size mismatch\")\n    install(identity, \"blob\", data)\n\ndef tree(identity):\n    if present(identity, \"tree\"):\n        return\n    stats[\"trees\"] += 1\n    require(stats[\"trees\"] <= MAX_TREES, \"tree bound exceeded\")\n    value = api(\"/git/trees/\" + oid(identity))\n    require(value[\"sha\"] == identity and value.get(\"truncated\") is False, \"tree API identity mismatch\")\n    pieces = []\n    names = set()\n    for entry in value[\"tree\"]:\n        name, mode, kind, child = entry[\"path\"], entry[\"mode\"], entry[\"type\"], oid(entry[\"sha\"])\n        require(isinstance(name, str) and name not in (\"\", \".\", \"..\")\n                and \"/\" not in name and \"\\0\" not in name and name not in names, \"invalid tree entry\")\n        names.add(name)\n        require((mode, kind) in {(\"040000\", \"tree\"), (\"100644\", \"blob\"),\n                (\"100755\", \"blob\"), (\"120000\", \"blob\"), (\"160000\", \"commit\")}, \"unexpected Git mode\")\n        if kind == \"tree\":\n            tree(child)\n        elif kind == \"blob\":\n            blob(child)\n        raw_mode = \"40000\" if mode == \"040000\" else mode\n        pieces.append((raw_mode + \" \" + name).encode(\"utf-8\") + b\"\\0\" + bytes.fromhex(child))\n    install(identity, \"tree\", b\"\".join(pieces))\n\ndef identity_line(value):\n    name, email = value[\"name\"], value[\"email\"]\n    require(all(isinstance(s, str) and \"\\n\" not in s and \"\\r\" not in s and \"\\0\" not in s\n                for s in (name, email)), \"invalid commit identity\")\n    require(\"<\" not in name and \">\" not in name and \"<\" not in email and \">\" not in email,\n            \"invalid commit identity delimiter\")\n    date = datetime.datetime.fromisoformat(value[\"date\"].replace(\"Z\", \"+00:00\"))\n    require(date.tzinfo is not None, \"commit date lacks timezone\")\n    return name + \" <\" + email + \"> \" + str(int(date.timestamp())) + \" -0800\"\n\ndef commit(identity):\n    if present(identity, \"commit\"):\n        return\n    require(identity not in visiting, \"commit graph cycle\")\n    visiting.add(identity)\n    stats[\"commits\"] += 1\n    require(stats[\"commits\"] <= MAX_COMMITS, \"commit bound exceeded\")\n    value = api(\"/git/commits/\" + oid(identity))\n    require(value[\"sha\"] == identity and value[\"verification\"][\"reason\"] == \"unsigned\"\n            and value[\"verification\"][\"signature\"] is None, \"unsupported original commit encoding\")\n    parents = [oid(p[\"sha\"]) for p in value[\"parents\"]]\n    require(len(parents) == len(set(parents)) and len(parents) <= 8, \"invalid original parents\")\n    root_tree = oid(value[\"tree\"][\"sha\"])\n    message = value[\"message\"]\n    require(isinstance(message, str) and \"\\0\" not in message, \"invalid original message\")\n    raw = (\"tree \" + root_tree + \"\\n\"\n           + \"\".join(\"parent \" + parent + \"\\n\" for parent in parents)\n           + \"author \" + identity_line(value[\"author\"]) + \"\\n\"\n           + \"committer \" + identity_line(value[\"committer\"]) + \"\\n\\n\" + message).encode(\"utf-8\")\n    # This exact encoding was independently checked against three actual commits.\n    # Any different original encoding is a hard failure; no metadata is invented.\n    require(hashlib.sha1(b\"commit \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest() == identity,\n            \"original commit metadata does not reproduce exact bytes\")\n    for parent in parents:\n        commit(parent)\n    tree(root_tree)\n    install(identity, \"commit\", raw)\n    visiting.remove(identity)\n\ndef ref(branch, absent_ok=False):\n    value = api(\"/git/ref/heads/\" + urllib.parse.quote(branch, safe=\"/\"), absent_ok)\n    if value is None:\n        return None\n    require(value[\"ref\"] == \"refs/heads/\" + branch and value[\"object\"][\"type\"] == \"commit\",\n            \"unexpected reference response\")\n    return oid(value[\"object\"][\"sha\"])\n\ndef file_at(commit_id, path):\n    return git(\"show\", oid(commit_id) + \":\" + path).stdout\n\ndef main():\n    require(os.environ.get(\"GITHUB_ACTIONS\") == \"true\", \"Actions execution required\")\n    require(os.environ.get(\"GITHUB_REPOSITORY\") == REPO, \"repository mismatch\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\", \"push event required\")\n    require(os.environ.get(\"GITHUB_REF\") == \"refs/heads/\" + PUBLISHER_BRANCH, \"publisher branch mismatch\")\n    require(os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"repeated attempt prohibited\")\n    head = git(\"rev-parse\", \"HEAD\").stdout.strip().decode()\n    require(head == os.environ[\"GITHUB_SHA\"], \"checkout identity mismatch\")\n    expected_parent = oid(os.environ[\"EXPECTED_ACTIVATION_PARENT\"])\n    require(git(\"rev-parse\", \"HEAD^\").stdout.strip().decode() == expected_parent,\n            \"activation parent mismatch\")\n    require(git(\"diff\", \"--name-only\", expected_parent, \"HEAD\").stdout.decode().splitlines()\n            == [WORKFLOW_PATH], \"activation changed unrelated paths\")\n    require(git(\"show\", expected_parent + \":\" + SCRIPT_PATH).stdout\n            == Path(SCRIPT_PATH).read_bytes(), \"publisher script changed during activation\")\n    require(git(\"diff\", \"--exit-code\").returncode == 0, \"dirty checkout\")\n    remote = git(\"remote\", \"get-url\", \"origin\").stdout.decode().strip()\n    allowed_urls = (\"https://github.com/\" + REPO, \"https://github.com/\" + REPO + \".git\")\n    require(remote.rstrip(\"/\") in allowed_urls, \"unexpected Git fetch remote\")\n    push_urls = git(\"remote\", \"get-url\", \"--push\", \"--all\", \"origin\").stdout.decode().splitlines()\n    require(len(push_urls) == 1 and push_urls[0].rstrip(\"/\") in allowed_urls,\n            \"unexpected or multiple Git push remotes\")\n    require(ref(OWNED_BRANCH) == EXPECTED_OWNED, \"owned branch changed; no publication allowed\")\n    require(ref(ARCHIVE_BRANCH, True) is None, \"archive already exists; do not repeat publication\")\n    candidate_metadata = api(\"/git/commits/\" + CANDIDATE)\n    require(candidate_metadata[\"tree\"][\"sha\"] == CANDIDATE_TREE\n            and [p[\"sha\"] for p in candidate_metadata[\"parents\"]] == [EXPECTED_OWNED],\n            \"candidate graph mismatch\")\n    commit(CANDIDATE)\n    require(git(\"rev-parse\", CANDIDATE + \"^{tree}\").stdout.strip().decode() == CANDIDATE_TREE,\n            \"candidate tree mismatch\")\n    changed = git(\"diff\", \"--name-only\", EXPECTED_OWNED, CANDIDATE).stdout.decode().splitlines()\n    archives = {\n        \"original-control4-evidence.zip\": (\"e603333896453fc942ca3ed46e2487550e8e967e\", 7221277, \"f1ba2889b2cfa7af4a70fe5f926ab16c88d63b1490c21c6874e868373bf7df87\"),\n        \"original-temporal-evidence.tar.gz\": (\"6467eac5e5b75e570a1fa647ad5c7d852dc73e4d\", 1582581, \"daff9ff5ec7bb9806805582bcc65220501ec89814e7e68c7da230d587be469ac\"),\n        \"original92-actual-evidence.tar.gz\": (\"1f70556031ef5f7113c9a85e8c8b6829f9af1c4f\", 5577941, \"2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8\"),\n    }\n    expected_paths = sorted(PACKET + path for path in archives)\n    require(changed == expected_paths, \"candidate must add exactly the three original archive paths\")\n    require(git(\"diff\", \"--name-status\", EXPECTED_OWNED, CANDIDATE).stdout.decode().splitlines()\n            == [\"A\\t\" + path for path in expected_paths], \"candidate archive changes must be additions only\")\n    for path, (identity, size, digest) in archives.items():\n        full_path = PACKET + path\n        require(git(\"rev-parse\", CANDIDATE + \":\" + full_path).stdout.strip().decode() == identity,\n                \"original archive Git identity mismatch\")\n        data = file_at(CANDIDATE, full_path)\n        require(len(data) == size and hashlib.sha256(data).hexdigest() == digest,\n                \"original archive bytes mismatch\")\n    require(git(\"diff\", \"--exit-code\", EXPECTED_OWNED, CANDIDATE, \"--\", \"lean\", \"tools\", \".github\").returncode == 0,\n            \"canonical source tools or workflows changed\")\n    review_bytes = file_at(CANDIDATE, PACKET + \"ROOT_CONTROL_REVIEW.json\")\n    require(len(review_bytes) == 20623 and hashlib.sha256(review_bytes).hexdigest()\n            == \"e6e96b9deafe6af1dd39419648e3b4fdb0423f7d16401ceed98e70f595783618\",\n            \"root review binding mismatch\")\n    review = json.loads(review_bytes)\n    require(review[\"status\"] == \"PASS\" and review[\"checks_failed\"] == 0\n            and review[\"blockers\"] == [], \"root review not passed\")\n    for binding in review[\"ancestry_checks\"]:\n        require(git(\"merge-base\", \"--is-ancestor\", oid(binding[\"commit\"]), CANDIDATE).returncode == 0,\n                \"original reviewed ancestry missing\")\n    scope = json.loads(file_at(CANDIDATE, PACKET + \"scope.json\"))\n    require(scope[\"status\"] == \"UNFROZEN\" and all(scope[k] is None for k in\n            (\"activation_base\", \"root_control_review\")),\n            \"mathematical activation must remain inactive\")\n    require(scope[\"source_snapshot_commit\"] == \"f3878005c0b8aecf86444cb88395847c5516e361\"\n            and scope[\"activation_branch\"] == OWNED_BRANCH, \"actual source snapshot or native branch mismatch\")\n    require(scope[\"new_module_count\"] == 1 and scope[\"new_endpoint_count\"] == 2\n            and scope[\"native_stage_count\"] == 3 and scope[\"old_module_count\"] == 4,\n            \"actual first-hit native scope mismatch\")\n    require(all(scope[key] == 0 for key in\n            (\"old_builds\", \"old_replays\", \"new_tool_builds\", \"new_trace_files\", \"new_ledger_entries\")),\n            \"old native or fabricated provenance prohibited\")\n    pins = {\n        \"prepare_first_hit_start_native_gate.py\": (58813, \"b000338244c7e6dc74057c8a211f8aa8b51e45199dc4bed5bff01f1ccf851588\"),\n        \"scope.json\": (5009, \"a09b5a825e7f463f4833ee3f9192293fb936d814e146d86326465e2a5675ef9c\"),\n        \"research-serotine95-first-hit-start-native.yml.txt\": (3137, \"fbdb7c817aba6f0afced25989072d78d810f978a2941868ebc79c9f85321f1fa\"),\n        \"sources/OuterElevenNineActualFirstHitStart.lean.txt\": (2703, \"7ae340c3745f8994a316cd4da6c57b26be4948b19748cddee8d7c1b3d361d56c\"),\n        \"sources/ImportedAudit.lean.txt\": (1360, \"8e1f38ec9bd347d41629e9e14ceeae3f8fa2281a3d66271e2108c08cf0e2926c\"),\n        \"reviews/ActualFirstHit.COMBINED_REVIEW.json\": (10033, \"6285a5c7cac45a8e8b78e64eac9419a0c3c2d44258a5bbc324bbcae0fee07fcc\"),\n        \"SOURCE_MANIFEST.json\": (16002, \"46300dbd722ba12e3603aa201ae2642b5f435ffe05530fe868eaaf570873d0c8\")\n    }\n    for path, (size, digest) in pins.items():\n        data = file_at(CANDIDATE, PACKET + path)\n        require(len(data) == size and hashlib.sha256(data).hexdigest() == digest, \"reviewed file mismatch\")\n    require(ref(OWNED_BRANCH) == EXPECTED_OWNED, \"owned branch changed before archive publication\")\n    require(ref(ARCHIVE_BRANCH, True) is None, \"archive ref appeared; stop\")\n    hook_dir = Path(os.environ[\"RUNNER_TEMP\"]) / \"r95-exact-git-create-only-hooks\"\n    require(not hook_dir.exists() and not hook_dir.is_symlink(), \"hook directory already exists\")\n    hook_dir.mkdir(mode=0o700)\n    hook = hook_dir / \"pre-push\"\n    hook_source = (\n        \"#!/usr/bin/env python3\\n\"\n        \"import sys\\n\"\n        \"expected = \" + repr(CANDIDATE) + \"\\n\"\n        \"target = \" + repr(\"refs/heads/\" + ARCHIVE_BRANCH) + \"\\n\"\n        \"urls = \" + repr(allowed_urls) + \"\\n\"\n        \"lines = sys.stdin.read().splitlines()\\n\"\n        \"ok = len(sys.argv) == 3 and sys.argv[1] == 'origin' and sys.argv[2].rstrip('/') in urls\\n\"\n        \"ok = ok and len(lines) == 1\\n\"\n        \"fields = lines[0].split() if len(lines) == 1 else []\\n\"\n        \"ok = ok and len(fields) == 4 and fields[1] == expected and fields[2] == target and fields[3] == '0' * 40\\n\"\n        \"if not ok:\\n\"\n        \"    print('Refusing push: exact single new archival ref required', file=sys.stderr)\\n\"\n        \"    sys.exit(1)\\n\"\n    )\n    hook.write_text(hook_source, encoding=\"utf-8\")\n    hook.chmod(0o700)\n    result = git(\"-c\", \"core.hooksPath=\" + str(hook_dir), \"push\", \"--porcelain\", \"origin\",\n                 CANDIDATE + \":refs/heads/\" + ARCHIVE_BRANCH)\n    require(ref(ARCHIVE_BRANCH) == CANDIDATE, \"archive publication readback mismatch\")\n    require(ref(OWNED_BRANCH) == EXPECTED_OWNED, \"owned branch changed independently\")\n    receipt = {\"schema\": \"p196-r95-exact-git-archive-publication-v1\", \"status\": \"PASS\",\n               \"candidate\": CANDIDATE, \"candidate_tree\": CANDIDATE_TREE, \"archive_branch\": ARCHIVE_BRANCH,\n               \"owned_branch_unchanged\": EXPECTED_OWNED, \"objects\": stats, \"changed_paths\": changed,\n               \"source_edits\": 0, \"lean_calls\": 0, \"native_proof_calls\": 0, \"force_pushes\": 0,\n               \"owned_ref_updates\": 0, \"mathematical_acceptance\": None,\n               \"push_stdout\": result.stdout.decode(\"utf-8\", \"replace\")}\n    receipt_path.write_text(json.dumps(receipt, indent=2) + \"\\n\")\n    print(json.dumps(receipt, sort_keys=True), flush=True)\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except BaseException as error:\n        receipt_path.write_text(json.dumps({\"status\": \"FAILED\", \"candidate\": CANDIDATE,\n            \"objects\": stats, \"error_type\": type(error).__name__, \"error\": str(error),\n            \"lean_calls\": 0, \"mathematical_acceptance\": None}, indent=2) + \"\\n\")\n        raise\n"
+  },
+  "final_workflow": {
+    "bytes": 2444,
+    "sha256": "7b12fc9836893ec4bed9f12cc81dc38525ad1214bce037236dc7f06aecf0bcb5",
+    "git_blob_sha1": "c934fbe48258cea1784c3b8b5937799d57527ccd",
+    "content": "name: Publish one reviewed Serotine95 Git object graph\non:\n  push:\n    branches: [research/serotine95-publication-recovery-20261224]\npermissions:\n  contents: write\nconcurrency:\n  group: p196-serotine95-exact-git-publication\n  cancel-in-progress: false\njobs:\n  archive-reviewed-git:\n    runs-on: ubuntu-latest\n    timeout-minutes: 20\n    env:\n      EXPECTED_ACTIVATION_PARENT: \"UNBOUND_EXPECTED_ACTIVATION_PARENT\"\n      PUBLISHER_REVIEW_SHA256: \"UNBOUND_PUBLISHER_REVIEW_SHA256\"\n      PYTHONDONTWRITEBYTECODE: \"1\"\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n          persist-credentials: true\n      - name: Check exact reviewed publisher bytes and Python syntax\n        run: |\n          set -euo pipefail\n          python3 -I - <<'PY'\n          import hashlib, os, pathlib, re\n          prefix = pathlib.Path(\"research/checkpoints/serotine95-first-hit-start-publication\")\n          source = (prefix / \"publish_exact_git_objects.py\").read_bytes()\n          assert len(source) == 17543\n          assert hashlib.sha256(source).hexdigest() == \"5084575516d6d9124df3a494491b558d50398005be3e55d79c4b47735cfb449a\"\n          pin = os.environ[\"PUBLISHER_REVIEW_SHA256\"]\n          assert re.fullmatch(\"[0-9a-f]{64}\", pin)\n          assert hashlib.sha256((prefix / \"INDEPENDENT_REVIEW.json\").read_bytes()).hexdigest() == pin\n          assert re.fullmatch(\"[0-9a-f]{40}\", os.environ[\"EXPECTED_ACTIVATION_PARENT\"])\n          PY\n          python3 -I -X pycache_prefix=\"$RUNNER_TEMP/r95-publisher-pycache\" -m py_compile research/checkpoints/serotine95-first-hit-start-publication/publish_exact_git_objects.py\n      - name: Preserve original Git identities on one new archive ref\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          set -euo pipefail\n          ulimit -v 8388608\n          ulimit -t 900\n          R95_PUBLICATION_CPU=\"$(python3 -I -c 'import os; print(min(os.sched_getaffinity(0)))')\"\n          taskset -c \"$R95_PUBLICATION_CPU\" timeout --signal=TERM --kill-after=10s 900 python3 -I -u research/checkpoints/serotine95-first-hit-start-publication/publish_exact_git_objects.py\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with:\n          name: serotine95-exact-git-publication-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/r95-exact-git-publication.json\n          if-no-files-found: warn\n          retention-days: 90\n"
+  },
+  "literal_binding_delta": {
+    "helper": {
+      "patches": [
+        {
+          "label": "EXPECTED_OWNED",
+          "old": "EXPECTED_OWNED = \"UNBOUND_EXPECTED_OWNED\"",
+          "new": "EXPECTED_OWNED = \"6b4af9eebf796c65cb8aabf8ecd88288436ed5c5\""
+        },
+        {
+          "label": "CANDIDATE",
+          "old": "CANDIDATE = \"UNBOUND_CANDIDATE\"",
+          "new": "CANDIDATE = \"eb01207b08b00412bbbe1cf272d5582d972b1876\""
+        },
+        {
+          "label": "CANDIDATE_TREE",
+          "old": "CANDIDATE_TREE = \"UNBOUND_CANDIDATE_TREE\"",
+          "new": "CANDIDATE_TREE = \"edb363acda5a9e6079bd8d674e654f9affaf43b4\""
+        },
+        {
+          "label": "ORIGINAL_PACKET",
+          "old": "ORIGINAL_PACKET = \"UNBOUND_ORIGINAL_PACKET\"",
+          "new": "ORIGINAL_PACKET = \"6b4af9eebf796c65cb8aabf8ecd88288436ed5c5\""
+        },
+        {
+          "label": "ARCHIVE_BRANCH",
+          "old": "ARCHIVE_BRANCH = \"UNBOUND_ARCHIVE_BRANCH\"",
+          "new": "ARCHIVE_BRANCH = \"research/serotine95-firsthit2-published-eb01207b\""
+        },
+        {
+          "label": "actual_root_review_bytes",
+          "old": "\"UNBOUND_ROOT_REVIEW_BYTES\"",
+          "new": "20623"
+        },
+        {
+          "label": "actual_root_review_sha256",
+          "old": "\"UNBOUND_ROOT_REVIEW_SHA256\"",
+          "new": "\"e6e96b9deafe6af1dd39419648e3b4fdb0423f7d16401ceed98e70f595783618\""
+        }
+      ],
+      "forward_exact": true,
+      "inverse_exact": true
+    },
+    "workflow": {
+      "patches": [
+        {
+          "label": "bound_helper_bytes",
+          "old": "\"UNBOUND_FINAL_PUBLISHER_BYTES\"",
+          "new": "17543"
+        },
+        {
+          "label": "bound_helper_sha256",
+          "old": "\"UNBOUND_FINAL_PUBLISHER_SHA256\"",
+          "new": "\"5084575516d6d9124df3a494491b558d50398005be3e55d79c4b47735cfb449a\""
+        }
+      ],
+      "forward_exact": true,
+      "inverse_exact": true
+    }
+  },
+  "original13_nonmain_blocks_unchanged": true,
+  "create_only_push_tail_unchanged": true,
+  "original_limits_unchanged": true,
+  "actual_native_root_review": {
+    "commit": "6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+    "path": "research/checkpoints/serotine95-first-hit-start-native-gate/ROOT_CONTROL_REVIEW.json",
+    "bytes": 20623,
+    "sha256": "e6e96b9deafe6af1dd39419648e3b4fdb0423f7d16401ceed98e70f595783618",
+    "git_blob_sha1": "42ad56e87b798d3854c5edb84cd6aa2eb315daad",
+    "original_content": "{\n  \"schema\": \"p196-r95-first-hit-two-root-control-review-v1\",\n  \"status\": \"PASS\",\n  \"reviewer\": \"root-researcher95\",\n  \"reviewed_text_packet\": \"994e14db7e202d40832881da9a92fbfee8745b70\",\n  \"complete_text_receipt\": \"cee0dbfed53c42d633e1b75f52dbb990c2d35342\",\n  \"source_snapshot_commit\": \"f3878005c0b8aecf86444cb88395847c5516e361\",\n  \"activation_branch\": \"research/serotine95-first-hit-start-reviewed-20261224\",\n  \"checks_passed\": 22,\n  \"checks_failed\": 0,\n  \"blockers\": [],\n  \"checks\": [\n    {\n      \"name\": \"baseline_controller_pin\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"baseline_workflow_pin\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"controller_pin\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"workflow_pin\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"controller24_forward\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"controller24_inverse\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"workflow22_forward\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"workflow22_inverse\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"independent_peer118_zero_blockers\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"peer_exact_original_pin\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"source_exact_ad0906\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"audit_exact_ad0906\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"source_review_exact_f562\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"scope1_2_3_4\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unfrozen_null_base_root\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"exact_source_snapshot\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"dedicated_activation_branch\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"original_historical_control4_branch\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"only_foundation_import_three_unused_explicit\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"zero_old_build_replay_tool_trace_ledger\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"ancestry_f3878005c0b8aecf86444cb88395847c5516e361\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"ancestry_994e14db7e202d40832881da9a92fbfee8745b70\",\n      \"pass\": true\n    }\n  ],\n  \"ancestry_checks\": [\n    {\n      \"commit\": \"f3878005c0b8aecf86444cb88395847c5516e361\",\n      \"descendant\": \"cee0dbfed53c42d633e1b75f52dbb990c2d35342\",\n      \"merge_base\": \"f3878005c0b8aecf86444cb88395847c5516e361\",\n      \"status\": \"ahead\",\n      \"pass\": true\n    },\n    {\n      \"commit\": \"994e14db7e202d40832881da9a92fbfee8745b70\",\n      \"descendant\": \"cee0dbfed53c42d633e1b75f52dbb990c2d35342\",\n      \"merge_base\": \"994e14db7e202d40832881da9a92fbfee8745b70\",\n      \"status\": \"ahead\",\n      \"pass\": true\n    }\n  ],\n  \"independent_control_review\": {\n    \"commit\": \"473ccf01f2794bdab3239f53d0c4980e319c1167\",\n    \"path\": \"research/checkpoints/serotine95-first-hit-start-native-independent-review/COMBINED_REVIEW.json\",\n    \"local_file\": \"independent_control_review/COMBINED_REVIEW.json\",\n    \"bytes\": 12696,\n    \"git_blob\": \"2dcbbfbed21a42ce0d437f6ce920c8d71e416c04\",\n    \"sha256\": \"754a16f1d91fb868d0685b0b74bed3c5bf0500220ec150288ac0ba0c7dd6494b\",\n    \"checks_passed\": 118,\n    \"findings\": [\n      {\n        \"id\": \"C01\",\n        \"status\": \"PASS\",\n        \"finding\": \"The actual corrected finite111 controller/workflow at 0dbafa9c are the exact local baseline copies. Its authentic historical-branch correction review is retained; no uncorrected branch comparison was reintroduced.\"\n      },\n      {\n        \"id\": \"C02\",\n        \"status\": \"PASS\",\n        \"finding\": \"All 24 controller patches and 22 workflow patches reconstruct the complete successor and the complete baseline in reverse. Changes are the case/module/source/query names, paths, displayed scope and endpoint counts; no unlisted executable edit is present.\"\n      },\n      {\n        \"id\": \"C03\",\n        \"status\": \"PASS\",\n        \"finding\": \"Twenty-one of 25 top-level function/class blocks are byte-identical. Six of seven NativeGate methods are byte-identical; its execute method differs only in the two accepted-target metadata counts 3→2. Restorers, preparation, stage commands, limits, axiom parser and top-level executor remain unchanged.\"\n      },\n      {\n        \"id\": \"C04\",\n        \"status\": \"PASS\",\n        \"finding\": \"The fixed selection is exactly OuterElevenNineActualFirstHitStart, its two ordered public endpoints and three native stages. Only Foundation is a direct project import. PrefixObstruction, TemporalResidues and NineHundredControls are explicitly retained unused context; pending width/classifier/cover providers are not selected.\"\n      },\n      {\n        \"id\": \"C05\",\n        \"status\": \"PASS\",\n        \"finding\": \"The actual ad0906 source and audit copies match the authenticated 2703/1360-byte originals. The genuine f562 45-check report is copied byte-for-byte and satisfies every unchanged review parser field, including full expanded type agreement, both endpoint names and both origin/path/blob bindings. The previously completed mathematics is reused.\"\n      },\n      {\n        \"id\": \"C06\",\n        \"status\": \"PASS\",\n        \"finding\": \"The concrete f3878005 snapshot contains the exact source, audit and review files and is an ancestor of the complete Contents preparation. Later documentation changes do not alter those files or the executable controls. Scope and source manifest distinguish source origin, review origin and preparation snapshot.\"\n      },\n      {\n        \"id\": \"C07\",\n        \"status\": \"PASS\",\n        \"finding\": \"All 14 accepted-input descriptors retain the actual baseline identities. Eleven text inputs are present with identical Git blobs/sizes. The three original archive objects are separately identified and remain explicitly pending in the Contents text snapshot; no fresh intake or reconstructed archive is substituted.\"\n      },\n      {\n        \"id\": \"C08\",\n        \"status\": \"PASS\",\n        \"finding\": \"The original Foundation/Prefix and Temporal restoration contracts retain their authentic manifests, source/object/trace identities, original replay-key checks and original checker/toolchain identities. Only accepted sources and objects enter the standalone context; historical traces and ledger bytes are evidence, with no synthesized context trace or ledger.\"\n      },\n      {\n        \"id\": \"C09\",\n        \"status\": \"PASS\",\n        \"finding\": \"The standalone Control4 restorer retains original run/job/artifact/receipt/source/object/audit/stage checks and genuine null trace/key semantics. Its original run is still required to have head_branch research/serotine95-mixed-prefix-20261224, independently of this case's dedicated activation branch.\"\n      },\n      {\n        \"id\": \"C10\",\n        \"status\": \"PASS\",\n        \"finding\": \"Preparation restores the same pinned runtime and four accepted source/object pairs, copies only the new target/audit, requires a fresh target object, and records the original context. No old module compile/replay command or new checker build is introduced.\"\n      },\n      {\n        \"id\": \"C11\",\n        \"status\": \"PASS\",\n        \"finding\": \"The native sequence remains one strict Lean compile, one official checker invocation on that same target object, and one imported audit containing both expanded examples. Source and audit axiom-name sets must match both endpoints, and their observed axiom sets must agree within the existing allowed standard axioms.\"\n      },\n      {\n        \"id\": \"C12\",\n        \"status\": \"PASS\",\n        \"finding\": \"Before and after each native stage, the same code checks all eight old source/object files, new source/audit bytes, pinned tools/standard imports and already produced objects. Replay or audit cannot replace an object. Warning/error/interruption/timeout or integrity failure records a failed receipt and prevents acceptance.\"\n      },\n      {\n        \"id\": \"C13\",\n        \"status\": \"PASS\",\n        \"finding\": \"One CPU affinity, one Lean/checker worker, 8 GiB address-space cap and the 1200-second aggregate native limit are unchanged. The outer timeout, remaining-budget calculation, child limits and process-group termination behavior are preserved.\"\n      },\n      {\n        \"id\": \"C14\",\n        \"status\": \"PASS\",\n        \"finding\": \"A module acceptance is written only after all three passing stages, exact compile/audit axiom agreement and integrity checks. The whole-cohort record still binds actual execution head and per-module original source origins; its counts now correctly say two endpoints/types. No trace or canonical replay key is fabricated.\"\n      },\n      {\n        \"id\": \"C15\",\n        \"status\": \"PASS\",\n        \"finding\": \"Actual stage starts, receipts, logs, native-attempt result, target files, context inventory and source/control inputs remain preserved on failure. The collector retains the complete TAR plus its digest/size, and all evidence/context/TAR uploads remain always-on. No bulky base64 printing was reintroduced.\"\n      },\n      {\n        \"id\": \"C16\",\n        \"status\": \"PASS\",\n        \"finding\": \"The unchanged preflight requires the dedicated branch, push event, attempt1, exact HEAD, original review bytes, canonical Lean/tools identity and the existing scope/workflow two-path activation. Current scope remains UNFROZEN with null BASE/root review; the workflow template is inactive.\"\n      },\n      {\n        \"id\": \"C17\",\n        \"status\": \"PASS\",\n        \"finding\": \"The separate archive-only candidate 0c0851c5 has the declared sole parent and exactly the three old blob placements, with no source/controller/scope/workflow edit. Directory and commit metadata match the original object IDs/sizes. Git transport reachability and activation are explicitly not asserted; root retains publication/freeze ownership.\"\n      }\n    ]\n  },\n  \"bindings\": [\n    {\n      \"path\": \"research/checkpoints/serotine95-first-hit-start-native-gate/prepare_first_hit_start_native_gate.py\",\n      \"bytes\": 58813,\n      \"git_blob\": \"51a021322d57e1c22197e875f99f57a8971dfb92\",\n      \"sha256\": \"b000338244c7e6dc74057c8a211f8aa8b51e45199dc4bed5bff01f1ccf851588\"\n    },\n    {\n      \"path\": \"research/checkpoints/serotine95-first-hit-start-native-gate/research-serotine95-first-hit-start-native.yml.txt\",\n      \"bytes\": 3137,\n      \"git_blob\": \"7d84e8798f39ebc49808b202bfe67854a2265c02\",\n      \"sha256\": \"fbdb7c817aba6f0afced25989072d78d810f978a2941868ebc79c9f85321f1fa\"\n    },\n    {\n      \"path\": \"research/checkpoints/serotine95-first-hit-start-native-gate/scope.json\",\n      \"bytes\": 5009,\n      \"git_blob\": \"9feed87cb22b785d7ac0a743349d082574d234e8\",\n      \"sha256\": \"a09b5a825e7f463f4833ee3f9192293fb936d814e146d86326465e2a5675ef9c\"\n    },\n    {\n      \"path\": \"research/checkpoints/serotine95-first-hit-start-native-gate/SOURCE_MANIFEST.json\",\n      \"bytes\": 16002,\n      \"git_blob\": \"7f2c602abc89b8f06c0e09a5f1d53dcd9fe0f5d6\",\n      \"sha256\": \"46300dbd722ba12e3603aa201ae2642b5f435ffe05530fe868eaaf570873d0c8\"\n    },\n    {\n      \"path\": \"research/checkpoints/serotine95-first-hit-start-native-gate/CONTROL_DELTA.json\",\n      \"bytes\": 26629,\n      \"git_blob\": \"2e1d434313bf922a1aaa7872da8be6dd1e0512e6\",\n      \"sha256\": \"b76ae45cd22e38ffa5d18dca3c80b2b80bfdfd6a770045ecbf9b841e966210d9\"\n    },\n    {\n      \"path\": \"research/checkpoints/serotine95-first-hit-start-native-gate/sources/OuterElevenNineActualFirstHitStart.lean.txt\",\n      \"bytes\": 2703,\n      \"git_blob\": \"f5a8e67b4e972795ec164d07fdf30032422aa41f\",\n      \"sha256\": \"7ae340c3745f8994a316cd4da6c57b26be4948b19748cddee8d7c1b3d361d56c\"\n    },\n    {\n      \"path\": \"research/checkpoints/serotine95-first-hit-start-native-gate/sources/ImportedAudit.lean.txt\",\n      \"bytes\": 1360,\n      \"git_blob\": \"cad2e02435d7a53e8460ef3393b30db92a7f0afd\",\n      \"sha256\": \"8e1f38ec9bd347d41629e9e14ceeae3f8fa2281a3d66271e2108c08cf0e2926c\"\n    },\n    {\n      \"path\": \"research/checkpoints/serotine95-first-hit-start-native-gate/reviews/ActualFirstHit.COMBINED_REVIEW.json\",\n      \"bytes\": 10033,\n      \"git_blob\": \"958fe2cd6968002fb03788e34016288db7d1f720\",\n      \"sha256\": \"6285a5c7cac45a8e8b78e64eac9419a0c3c2d44258a5bbc324bbcae0fee07fcc\"\n    }\n  ],\n  \"source_api_review\": {\n    \"commit\": \"f562c5a488c7d8717cecb16dc2606d75a26b5141\",\n    \"checks_passed\": 45,\n    \"source_origin\": \"ad0906f29ad8535426c2c16b42be3a4815291dcb\",\n    \"source_bytes\": 2703,\n    \"audit_bytes\": 1360,\n    \"actual_source_and_audit_unchanged\": true\n  },\n  \"scope\": {\n    \"schema\": \"p196-r95-first-hit-start-fixed-one-two-standalone-scope-v1\",\n    \"status\": \"UNFROZEN\",\n    \"activation_base\": null,\n    \"activation_branch\": \"research/serotine95-first-hit-start-reviewed-20261224\",\n    \"source_api_review\": \"SOURCE_API_PASS_NATIVE_PENDING\",\n    \"root_control_review\": null,\n    \"source_commits\": {\n      \"P196.Actual196NongrowthAdjacency.OuterElevenNineActualFirstHitStart\": \"ad0906f29ad8535426c2c16b42be3a4815291dcb\"\n    },\n    \"source_snapshot_commit\": \"f3878005c0b8aecf86444cb88395847c5516e361\",\n    \"targets\": [\n      {\n        \"module\": \"P196.Actual196NongrowthAdjacency.OuterElevenNineActualFirstHitStart\",\n        \"source_commit\": \"ad0906f29ad8535426c2c16b42be3a4815291dcb\",\n        \"author_origin_commit\": \"ad0906f29ad8535426c2c16b42be3a4815291dcb\",\n        \"source_path\": \"research/checkpoints/serotine95-first-hit-start-native-gate/sources/OuterElevenNineActualFirstHitStart.lean.txt\",\n        \"source_origin_path\": \"research/checkpoints/serotine95-nine-zero-six-first-terminal-width/actual_first_hit_adapter/all-prior-rows/sources/OuterElevenNineActualFirstHitStart.lean.txt\",\n        \"source_git_blob\": \"f5a8e67b4e972795ec164d07fdf30032422aa41f\",\n        \"source_bytes\": 2703,\n        \"source_sha256\": \"7ae340c3745f8994a316cd4da6c57b26be4948b19748cddee8d7c1b3d361d56c\",\n        \"audit_path\": \"research/checkpoints/serotine95-first-hit-start-native-gate/sources/ImportedAudit.lean.txt\",\n        \"audit_origin_path\": \"research/checkpoints/serotine95-nine-zero-six-first-terminal-width/actual_first_hit_adapter/all-prior-rows/sources/ImportedAudit.lean.txt\",\n        \"audit_git_blob\": \"cad2e02435d7a53e8460ef3393b30db92a7f0afd\",\n        \"audit_bytes\": 1360,\n        \"audit_sha256\": \"8e1f38ec9bd347d41629e9e14ceeae3f8fa2281a3d66271e2108c08cf0e2926c\",\n        \"imports\": [\n          \"P196.Foundations.LychrelDigitSums\"\n        ],\n        \"endpoints\": [\n          \"P196.Actual196NongrowthAdjacency.OuterElevenNineActualFirstHitStart.actual_first_hit_nine_step_start_high\",\n          \"P196.Actual196NongrowthAdjacency.OuterElevenNineActualFirstHitStart.actual_first_hit_nine_step_prior_rows_high\"\n        ],\n        \"original_source_review\": {\n          \"commit\": \"f562c5a488c7d8717cecb16dc2606d75a26b5141\",\n          \"path\": \"research/checkpoints/serotine95-actual-first-hit-all-prior-review/COMBINED_REVIEW.json\",\n          \"local_file\": \"reviews/ActualFirstHit.COMBINED_REVIEW.json\",\n          \"git_blob\": \"958fe2cd6968002fb03788e34016288db7d1f720\",\n          \"bytes\": 10033,\n          \"sha256\": \"6285a5c7cac45a8e8b78e64eac9419a0c3c2d44258a5bbc324bbcae0fee07fcc\"\n        },\n        \"initial_source_origin_commit\": \"cda5348543dcbdd305def0508a761b5c6e89ac64\"\n      }\n    ],\n    \"new_module_count\": 1,\n    \"new_endpoint_count\": 2,\n    \"old_module_count\": 4,\n    \"selected_old_modules\": [\n      \"P196.Foundations.LychrelDigitSums\",\n      \"P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction\",\n      \"P196.Agent119EightFamilies.TemporalResidues\",\n      \"P196.Actual196NongrowthAdjacency.OuterElevenNineHundredControls\"\n    ],\n    \"direct_new_imports\": [\n      \"P196.Foundations.LychrelDigitSums\"\n    ],\n    \"unused_retained_context\": [\n      \"P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction\",\n      \"P196.Agent119EightFamilies.TemporalResidues\",\n      \"P196.Actual196NongrowthAdjacency.OuterElevenNineHundredControls\"\n    ],\n    \"old_builds\": 0,\n    \"old_replays\": 0,\n    \"new_tool_builds\": 0,\n    \"new_trace_files\": 0,\n    \"new_ledger_entries\": 0,\n    \"canonical_verifier_invoked\": false,\n    \"pending119_dependencies\": [],\n    \"mode\": \"standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit\",\n    \"intake_sha256\": \"c0dc4be1ade556f09019c0c24454cf715fcdb32eeab0ef46dd72cba53ca97921\",\n    \"native_stage_count\": 3,\n    \"baseline\": {\n      \"commit\": \"0dbafa9c864597a3c7613302bd47413bf5acb26d\",\n      \"controller_path\": \"research/checkpoints/serotine95-finite111-native-gate/prepare_finite111_native_gate.py\",\n      \"controller_git_blob\": \"89086b88bffd4ac55150bba9ffae4818d7a4fe3a\",\n      \"controller_sha256\": \"e66eac408923ac04adbfa8941ad4caef3c67c2448c2cef825c84a98b4c9d6bd6\",\n      \"workflow_path\": \"research/checkpoints/serotine95-finite111-native-gate/research-serotine95-finite111-native.yml.txt\",\n      \"workflow_git_blob\": \"321c788dab001a6ffc9c2f0a021551e50337c75a\",\n      \"workflow_sha256\": \"2225fe0ffde889d07734f335f9b1a0c6c28dd8f3a8a68f822c0e5cf8070da0aa\",\n      \"root_review_path\": \"research/checkpoints/serotine95-finite111-native-gate/ROOT_CONTROL_REVIEW.json\",\n      \"root_review_sha256\": \"68df3f0e1f9ac7b3d043eec68c9485faa25796b49422860849f226fd2d05eaf9\",\n      \"historical_dependency_branch\": \"research/serotine95-mixed-prefix-20261224\"\n    },\n    \"source_or_audit_changed\": false,\n    \"target_source_copies_equal_authentic_origins\": true,\n    \"scope_note\": \"One Foundation-only actual first-hit adapter module, two endpoints, three native stages. The unchanged restoration contract retains four original accepted inputs without rebuilding or replaying any. Three unused context modules are explicit. No pending width, NineZeroSix, classifier or physical cover module is imported.\"\n  },\n  \"original_archive_placements\": [\n    {\n      \"path\": \"research/checkpoints/serotine95-first-hit-start-native-gate/original-control4-evidence.zip\",\n      \"mode\": \"100644\",\n      \"type\": \"blob\",\n      \"git_blob\": \"e603333896453fc942ca3ed46e2487550e8e967e\",\n      \"bytes\": 7221277,\n      \"sha256_from_original_verified_intake\": \"f1ba2889b2cfa7af4a70fe5f926ab16c88d63b1490c21c6874e868373bf7df87\",\n      \"original_commit\": \"0dbafa9c864597a3c7613302bd47413bf5acb26d\",\n      \"original_path\": \"research/checkpoints/serotine95-finite111-native-gate/original-control4-evidence.zip\",\n      \"original_metadata_readback\": true,\n      \"candidate_metadata_readback\": true,\n      \"new_blob_created\": false,\n      \"payload_downloaded\": false,\n      \"payload_repacked\": false\n    },\n    {\n      \"path\": \"research/checkpoints/serotine95-first-hit-start-native-gate/original-temporal-evidence.tar.gz\",\n      \"mode\": \"100644\",\n      \"type\": \"blob\",\n      \"git_blob\": \"6467eac5e5b75e570a1fa647ad5c7d852dc73e4d\",\n      \"bytes\": 1582581,\n      \"sha256_from_original_verified_intake\": \"daff9ff5ec7bb9806805582bcc65220501ec89814e7e68c7da230d587be469ac\",\n      \"original_commit\": \"0dbafa9c864597a3c7613302bd47413bf5acb26d\",\n      \"original_path\": \"research/checkpoints/serotine95-finite111-native-gate/original-temporal-evidence.tar.gz\",\n      \"original_metadata_readback\": true,\n      \"candidate_metadata_readback\": true,\n      \"new_blob_created\": false,\n      \"payload_downloaded\": false,\n      \"payload_repacked\": false\n    },\n    {\n      \"path\": \"research/checkpoints/serotine95-first-hit-start-native-gate/original92-actual-evidence.tar.gz\",\n      \"mode\": \"100644\",\n      \"type\": \"blob\",\n      \"git_blob\": \"1f70556031ef5f7113c9a85e8c8b6829f9af1c4f\",\n      \"bytes\": 5577941,\n      \"sha256_from_original_verified_intake\": \"2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8\",\n      \"original_commit\": \"0dbafa9c864597a3c7613302bd47413bf5acb26d\",\n      \"original_path\": \"research/checkpoints/serotine95-finite111-native-gate/original92-actual-evidence.tar.gz\",\n      \"original_metadata_readback\": true,\n      \"candidate_metadata_readback\": true,\n      \"new_blob_created\": false,\n      \"payload_downloaded\": false,\n      \"payload_repacked\": false\n    }\n  ],\n  \"archive_placement_status\": \"PENDING_EXACT3_PUBLICATION_AFTER_THIS_REVIEW\",\n  \"original_api_candidate_precedent\": \"0c0851c5e1329a1744be2b1692b0d4130034e774\",\n  \"activation_rule\": \"Publish exactly the three original archive blobs onto this reviewed preparation without changing controls or source. Then bind this genuine review and actual final BASE in scope and add only the unchanged workflow.\",\n  \"fixed_counts\": {\n    \"modules\": 1,\n    \"endpoints\": 2,\n    \"stages\": 3,\n    \"old_modules\": 4\n  },\n  \"unchanged_limits\": {\n    \"cpu\": 1,\n    \"address_space_bytes\": 8589934592,\n    \"aggregate_native_seconds\": 1200\n  },\n  \"old_builds\": 0,\n  \"old_replays\": 0,\n  \"original_payload_downloads\": 0,\n  \"source_changes_in_control_preparation\": 0,\n  \"new_native_calls\": 0,\n  \"new_native_acceptance\": null,\n  \"P196_status\": \"UNRESOLVED\"\n}\n"
+  },
+  "actual_candidate_metadata": {
+    "sha": "eb01207b08b00412bbbe1cf272d5582d972b1876",
+    "node_id": "C_kwDOVHvrqNoAKGViMDEyMDdiMDhiMDA0MTJiYmJlMWNmMjcyZDU1ODJkOTcyYjE4NzY",
+    "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/eb01207b08b00412bbbe1cf272d5582d972b1876",
+    "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/eb01207b08b00412bbbe1cf272d5582d972b1876",
+    "author": {
+      "name": "sodium-qed",
+      "email": "128518157+sodium-qed@users.noreply.github.com",
+      "date": "2026-12-25T09:47:17Z"
+    },
+    "committer": {
+      "name": "sodium-qed",
+      "email": "128518157+sodium-qed@users.noreply.github.com",
+      "date": "2026-12-25T09:47:17Z"
+    },
+    "tree": {
+      "sha": "edb363acda5a9e6079bd8d674e654f9affaf43b4",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/edb363acda5a9e6079bd8d674e654f9affaf43b4"
+    },
+    "message": "research: preserve reviewed first-hit two-endpoint gate with three original archive blobs",
+    "parents": [
+      {
+        "sha": "6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/6b4af9eebf796c65cb8aabf8ecd88288436ed5c5"
+      }
+    ],
+    "verification": {
+      "verified": false,
+      "reason": "unsigned",
+      "signature": null,
+      "payload": null,
+      "verified_at": null
+    }
+  },
+  "actual_candidate_serialization": {
+    "encoding": "original unsigned metadata; -0800; no extra message newline",
+    "raw_commit": "tree edb363acda5a9e6079bd8d674e654f9affaf43b4\nparent 6b4af9eebf796c65cb8aabf8ecd88288436ed5c5\nauthor sodium-qed <128518157+sodium-qed@users.noreply.github.com> 1798192037 -0800\ncommitter sodium-qed <128518157+sodium-qed@users.noreply.github.com> 1798192037 -0800\n\nresearch: preserve reviewed first-hit two-endpoint gate with three original archive blobs",
+    "bytes": 353,
+    "computed_git_sha1": "eb01207b08b00412bbbe1cf272d5582d972b1876",
+    "matches": true
+  },
+  "actual_candidate_compare": {
+    "repository_full_name": "taco-jpg/p196-algorithm",
+    "base": "6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+    "head": "eb01207b08b00412bbbe1cf272d5582d972b1876",
+    "status": "ahead",
+    "ahead_by": 1,
+    "behind_by": 0,
+    "total_commits": 1,
+    "too_large": null,
+    "base_commit": {
+      "sha": "6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/6b4af9eebf796c65cb8aabf8ecd88288436ed5c5"
+    },
+    "merge_base_commit": {
+      "sha": "6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/6b4af9eebf796c65cb8aabf8ecd88288436ed5c5"
+    },
+    "files": [
+      {
+        "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/original-control4-evidence.zip",
+        "status": "added",
+        "additions": 0,
+        "deletions": 0,
+        "changes": 0,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/original-temporal-evidence.tar.gz",
+        "status": "added",
+        "additions": 0,
+        "deletions": 0,
+        "changes": 0,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/original92-actual-evidence.tar.gz",
+        "status": "added",
+        "additions": 0,
+        "deletions": 0,
+        "changes": 0,
+        "previous_filename": null
+      }
+    ]
+  },
+  "root_preparation_compare": {
+    "repository_full_name": "taco-jpg/p196-algorithm",
+    "base": "cee0dbfed53c42d633e1b75f52dbb990c2d35342",
+    "head": "6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+    "status": "ahead",
+    "ahead_by": 2,
+    "behind_by": 0,
+    "total_commits": 2,
+    "too_large": null,
+    "base_commit": {
+      "sha": "cee0dbfed53c42d633e1b75f52dbb990c2d35342",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/cee0dbfed53c42d633e1b75f52dbb990c2d35342",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/cee0dbfed53c42d633e1b75f52dbb990c2d35342"
+    },
+    "merge_base_commit": {
+      "sha": "cee0dbfed53c42d633e1b75f52dbb990c2d35342",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/cee0dbfed53c42d633e1b75f52dbb990c2d35342",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/cee0dbfed53c42d633e1b75f52dbb990c2d35342"
+    },
+    "files": [
+      {
+        "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/ROOT_CONTROL_REVIEW.json",
+        "status": "added",
+        "additions": 427,
+        "deletions": 0,
+        "changes": 427,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/independent_control_review/COMBINED_REVIEW.json",
+        "status": "added",
+        "additions": 217,
+        "deletions": 0,
+        "changes": 217,
+        "previous_filename": null
+      }
+    ]
+  },
+  "actual_candidate_ancestry": [
+    {
+      "original_root_record": {
+        "commit": "f3878005c0b8aecf86444cb88395847c5516e361",
+        "descendant": "cee0dbfed53c42d633e1b75f52dbb990c2d35342",
+        "merge_base": "f3878005c0b8aecf86444cb88395847c5516e361",
+        "status": "ahead",
+        "pass": true
+      },
+      "actual_compare": {
+        "repository_full_name": "taco-jpg/p196-algorithm",
+        "base": "f3878005c0b8aecf86444cb88395847c5516e361",
+        "head": "eb01207b08b00412bbbe1cf272d5582d972b1876",
+        "status": "ahead",
+        "ahead_by": 13,
+        "behind_by": 0,
+        "total_commits": 13,
+        "too_large": null,
+        "base_commit": {
+          "sha": "f3878005c0b8aecf86444cb88395847c5516e361",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/f3878005c0b8aecf86444cb88395847c5516e361",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/f3878005c0b8aecf86444cb88395847c5516e361"
+        },
+        "merge_base_commit": {
+          "sha": "f3878005c0b8aecf86444cb88395847c5516e361",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/f3878005c0b8aecf86444cb88395847c5516e361",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/f3878005c0b8aecf86444cb88395847c5516e361"
+        },
+        "files": [
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/CHECKPOINT.md",
+            "status": "modified",
+            "additions": 2,
+            "deletions": 2,
+            "changes": 4,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/CONTINUATION.json",
+            "status": "modified",
+            "additions": 21,
+            "deletions": 14,
+            "changes": 35,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/CONTROL_DELTA.json",
+            "status": "modified",
+            "additions": 10,
+            "deletions": 2,
+            "changes": 12,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/DECLARATION_BINDINGS.json",
+            "status": "modified",
+            "additions": 8,
+            "deletions": 1,
+            "changes": 9,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/DEPENDENCY_GRAPH.json",
+            "status": "modified",
+            "additions": 8,
+            "deletions": 1,
+            "changes": 9,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/PUBLICATION_READBACK.json",
+            "status": "added",
+            "additions": 438,
+            "deletions": 0,
+            "changes": 438,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/READINESS.json",
+            "status": "modified",
+            "additions": 10,
+            "deletions": 3,
+            "changes": 13,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/ROOT_CONTROL_REVIEW.json",
+            "status": "added",
+            "additions": 427,
+            "deletions": 0,
+            "changes": 427,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/SOURCE_MANIFEST.json",
+            "status": "added",
+            "additions": 371,
+            "deletions": 0,
+            "changes": 371,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/STATIC_BINDING_CHECKS.json",
+            "status": "added",
+            "additions": 850,
+            "deletions": 0,
+            "changes": 850,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/independent_control_review/COMBINED_REVIEW.json",
+            "status": "added",
+            "additions": 217,
+            "deletions": 0,
+            "changes": 217,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/original-control4-evidence.zip",
+            "status": "added",
+            "additions": 0,
+            "deletions": 0,
+            "changes": 0,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/original-temporal-evidence.tar.gz",
+            "status": "added",
+            "additions": 0,
+            "deletions": 0,
+            "changes": 0,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/original92-actual-evidence.tar.gz",
+            "status": "added",
+            "additions": 0,
+            "deletions": 0,
+            "changes": 0,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/scope.json",
+            "status": "modified",
+            "additions": 10,
+            "deletions": 3,
+            "changes": 13,
+            "previous_filename": null
+          }
+        ]
+      }
+    },
+    {
+      "original_root_record": {
+        "commit": "994e14db7e202d40832881da9a92fbfee8745b70",
+        "descendant": "cee0dbfed53c42d633e1b75f52dbb990c2d35342",
+        "merge_base": "994e14db7e202d40832881da9a92fbfee8745b70",
+        "status": "ahead",
+        "pass": true
+      },
+      "actual_compare": {
+        "repository_full_name": "taco-jpg/p196-algorithm",
+        "base": "994e14db7e202d40832881da9a92fbfee8745b70",
+        "head": "eb01207b08b00412bbbe1cf272d5582d972b1876",
+        "status": "ahead",
+        "ahead_by": 4,
+        "behind_by": 0,
+        "total_commits": 4,
+        "too_large": null,
+        "base_commit": {
+          "sha": "994e14db7e202d40832881da9a92fbfee8745b70",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/994e14db7e202d40832881da9a92fbfee8745b70",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/994e14db7e202d40832881da9a92fbfee8745b70"
+        },
+        "merge_base_commit": {
+          "sha": "994e14db7e202d40832881da9a92fbfee8745b70",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/994e14db7e202d40832881da9a92fbfee8745b70",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/994e14db7e202d40832881da9a92fbfee8745b70"
+        },
+        "files": [
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/PUBLICATION_READBACK.json",
+            "status": "added",
+            "additions": 438,
+            "deletions": 0,
+            "changes": 438,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/ROOT_CONTROL_REVIEW.json",
+            "status": "added",
+            "additions": 427,
+            "deletions": 0,
+            "changes": 427,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/independent_control_review/COMBINED_REVIEW.json",
+            "status": "added",
+            "additions": 217,
+            "deletions": 0,
+            "changes": 217,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/original-control4-evidence.zip",
+            "status": "added",
+            "additions": 0,
+            "deletions": 0,
+            "changes": 0,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/original-temporal-evidence.tar.gz",
+            "status": "added",
+            "additions": 0,
+            "deletions": 0,
+            "changes": 0,
+            "previous_filename": null
+          },
+          {
+            "filename": "research/checkpoints/serotine95-first-hit-start-native-gate/original92-actual-evidence.tar.gz",
+            "status": "added",
+            "additions": 0,
+            "deletions": 0,
+            "changes": 0,
+            "previous_filename": null
+          }
+        ]
+      }
+    }
+  ],
+  "actual_owned_observation": {
+    "ref": "refs/heads/research/serotine95-first-hit-start-reviewed-20261224",
+    "node_id": "REF_kwDOVHvrqNoAQHJlZnMvaGVhZHMvcmVzZWFyY2gvc2Vyb3RpbmU5NS1maXJzdC1oaXQtc3RhcnQtcmV2aWV3ZWQtMjAyNjEyMjQ",
+    "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/heads/research/serotine95-first-hit-start-reviewed-20261224",
+    "object": {
+      "sha": "6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+      "type": "commit",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/6b4af9eebf796c65cb8aabf8ecd88288436ed5c5"
+    }
+  },
+  "actual_archive_absence": {
+    "error": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/refs#get-a-reference\",\"status\":\"404\"}",
+    "error_code": "NOT_FOUND",
+    "error_data": {
+      "message": "Not Found",
+      "documentation_url": "https://docs.github.com/rest/git/refs#get-a-reference",
+      "status": "404"
+    }
+  },
+  "actual_candidate_record": {
+    "schema": "p196-first-hit-final-archive-candidate-v1",
+    "status": "EXACT_GIT_API_CANDIDATE_VERIFIED_UNFROZEN",
+    "candidate_commit": "eb01207b08b00412bbbe1cf272d5582d972b1876",
+    "candidate_tree": "edb363acda5a9e6079bd8d674e654f9affaf43b4",
+    "sole_parent": "6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+    "parent_tree": "96e540315a73dac59111a4816ba22c95c1af34b5",
+    "owned_branch": "research/serotine95-first-hit-start-reviewed-20261224",
+    "owned_ref_before": "6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+    "owned_ref_after": "6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+    "archive_branch": "research/serotine95-firsthit2-published-eb01207b",
+    "archive_ref_observation": {
+      "status": "ABSENT",
+      "http_status": 404,
+      "ref_updated": false
+    },
+    "native_root_review": {
+      "commit": "6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+      "path": "research/checkpoints/serotine95-first-hit-start-native-gate/ROOT_CONTROL_REVIEW.json",
+      "bytes": 20623,
+      "git_blob": "42ad56e87b798d3854c5edb84cd6aa2eb315daad",
+      "sha256": "e6e96b9deafe6af1dd39419648e3b4fdb0423f7d16401ceed98e70f595783618",
+      "actual_status": "PASS",
+      "actual_checks_failed": 0,
+      "actual_blockers": [],
+      "ancestry_checks": [
+        {
+          "commit": "f3878005c0b8aecf86444cb88395847c5516e361",
+          "descendant": "cee0dbfed53c42d633e1b75f52dbb990c2d35342",
+          "merge_base": "f3878005c0b8aecf86444cb88395847c5516e361",
+          "status": "ahead",
+          "pass": true
+        },
+        {
+          "commit": "994e14db7e202d40832881da9a92fbfee8745b70",
+          "descendant": "cee0dbfed53c42d633e1b75f52dbb990c2d35342",
+          "merge_base": "994e14db7e202d40832881da9a92fbfee8745b70",
+          "status": "ahead",
+          "pass": true
+        }
+      ]
+    },
+    "native_independent_control_review": {
+      "commit": "473ccf01f2794bdab3239f53d0c4980e319c1167",
+      "path": "research/checkpoints/serotine95-first-hit-start-native-independent-review/COMBINED_REVIEW.json",
+      "bytes": 12696,
+      "git_blob": "2dcbbfbed21a42ce0d437f6ce920c8d71e416c04",
+      "sha256": "754a16f1d91fb868d0685b0b74bed3c5bf0500220ec150288ac0ba0c7dd6494b",
+      "status": "PASS_STATIC_CONTROL_REVIEW_NATIVE_PENDING",
+      "checks_passed": 118
+    },
+    "source_snapshot_commit": "f3878005c0b8aecf86444cb88395847c5516e361",
+    "prepared_text_precedent": "cee0dbfed53c42d633e1b75f52dbb990c2d35342",
+    "reviewed_base_added_paths": [
+      {
+        "path": "research/checkpoints/serotine95-first-hit-start-native-gate/ROOT_CONTROL_REVIEW.json",
+        "status": "added",
+        "git_blob": "42ad56e87b798d3854c5edb84cd6aa2eb315daad"
+      },
+      {
+        "path": "research/checkpoints/serotine95-first-hit-start-native-gate/independent_control_review/COMBINED_REVIEW.json",
+        "status": "added",
+        "git_blob": "2dcbbfbed21a42ce0d437f6ce920c8d71e416c04"
+      }
+    ],
+    "exact_candidate_added_paths": [
+      {
+        "path": "research/checkpoints/serotine95-first-hit-start-native-gate/original-control4-evidence.zip",
+        "status": "added",
+        "mode": "100644",
+        "git_blob": "e603333896453fc942ca3ed46e2487550e8e967e",
+        "bytes": 7221277,
+        "sha256": "f1ba2889b2cfa7af4a70fe5f926ab16c88d63b1490c21c6874e868373bf7df87",
+        "original_identity_reused": true
+      },
+      {
+        "path": "research/checkpoints/serotine95-first-hit-start-native-gate/original-temporal-evidence.tar.gz",
+        "status": "added",
+        "mode": "100644",
+        "git_blob": "6467eac5e5b75e570a1fa647ad5c7d852dc73e4d",
+        "bytes": 1582581,
+        "sha256": "daff9ff5ec7bb9806805582bcc65220501ec89814e7e68c7da230d587be469ac",
+        "original_identity_reused": true
+      },
+      {
+        "path": "research/checkpoints/serotine95-first-hit-start-native-gate/original92-actual-evidence.tar.gz",
+        "status": "added",
+        "mode": "100644",
+        "git_blob": "1f70556031ef5f7113c9a85e8c8b6829f9af1c4f",
+        "bytes": 5577941,
+        "sha256": "2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8",
+        "original_identity_reused": true
+      }
+    ],
+    "all_other_paths_unchanged": true,
+    "scope_unchanged": true,
+    "scope_status": "UNFROZEN",
+    "activation_base": null,
+    "root_control_review": null,
+    "exact_candidate_commit_serialization": {
+      "supported_original_unsigned_encoding": true,
+      "timezone": "-0800",
+      "final_newline_added": false,
+      "bytes": 353,
+      "reproduced_sha": "eb01207b08b00412bbbe1cf272d5582d972b1876"
+    },
+    "operations": {
+      "create_tree": 1,
+      "create_commit": 1,
+      "new_binary_blobs": 0,
+      "artifact_payload_downloads": 0,
+      "archive_pushes": 0,
+      "owned_ref_updates": 0,
+      "native_calls": 0
+    },
+    "git_service_publication": "NOT_ASSERTED: original Git API objects are verified; actual archive push remains root-owned.",
+    "original_candidate_precedent_not_selected": "0c0851c5e1329a1744be2b1692b0d4130034e774"
+  },
+  "original_archive_pins": [
+    {
+      "path": "original-control4-evidence.zip",
+      "git": "e603333896453fc942ca3ed46e2487550e8e967e",
+      "bytes": 7221277,
+      "sha256": "f1ba2889b2cfa7af4a70fe5f926ab16c88d63b1490c21c6874e868373bf7df87"
+    },
+    {
+      "path": "original-temporal-evidence.tar.gz",
+      "git": "6467eac5e5b75e570a1fa647ad5c7d852dc73e4d",
+      "bytes": 1582581,
+      "sha256": "daff9ff5ec7bb9806805582bcc65220501ec89814e7e68c7da230d587be469ac"
+    },
+    {
+      "path": "original92-actual-evidence.tar.gz",
+      "git": "1f70556031ef5f7113c9a85e8c8b6829f9af1c4f",
+      "bytes": 5577941,
+      "sha256": "2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8"
+    }
+  ],
+  "native_file_pins": [
+    {
+      "path": "prepare_first_hit_start_native_gate.py",
+      "bytes": 58813,
+      "sha256": "b000338244c7e6dc74057c8a211f8aa8b51e45199dc4bed5bff01f1ccf851588",
+      "git_blob_sha1": "51a021322d57e1c22197e875f99f57a8971dfb92",
+      "reported_git_blob": "51a021322d57e1c22197e875f99f57a8971dfb92"
+    },
+    {
+      "path": "scope.json",
+      "bytes": 5009,
+      "sha256": "a09b5a825e7f463f4833ee3f9192293fb936d814e146d86326465e2a5675ef9c",
+      "git_blob_sha1": "9feed87cb22b785d7ac0a743349d082574d234e8",
+      "reported_git_blob": "9feed87cb22b785d7ac0a743349d082574d234e8"
+    },
+    {
+      "path": "research-serotine95-first-hit-start-native.yml.txt",
+      "bytes": 3137,
+      "sha256": "fbdb7c817aba6f0afced25989072d78d810f978a2941868ebc79c9f85321f1fa",
+      "git_blob_sha1": "7d84e8798f39ebc49808b202bfe67854a2265c02",
+      "reported_git_blob": "7d84e8798f39ebc49808b202bfe67854a2265c02"
+    },
+    {
+      "path": "sources/OuterElevenNineActualFirstHitStart.lean.txt",
+      "bytes": 2703,
+      "sha256": "7ae340c3745f8994a316cd4da6c57b26be4948b19748cddee8d7c1b3d361d56c",
+      "git_blob_sha1": "f5a8e67b4e972795ec164d07fdf30032422aa41f",
+      "reported_git_blob": "f5a8e67b4e972795ec164d07fdf30032422aa41f"
+    },
+    {
+      "path": "sources/ImportedAudit.lean.txt",
+      "bytes": 1360,
+      "sha256": "8e1f38ec9bd347d41629e9e14ceeae3f8fa2281a3d66271e2108c08cf0e2926c",
+      "git_blob_sha1": "cad2e02435d7a53e8460ef3393b30db92a7f0afd",
+      "reported_git_blob": "cad2e02435d7a53e8460ef3393b30db92a7f0afd"
+    },
+    {
+      "path": "reviews/ActualFirstHit.COMBINED_REVIEW.json",
+      "bytes": 10033,
+      "sha256": "6285a5c7cac45a8e8b78e64eac9419a0c3c2d44258a5bbc324bbcae0fee07fcc",
+      "git_blob_sha1": "958fe2cd6968002fb03788e34016288db7d1f720",
+      "reported_git_blob": "958fe2cd6968002fb03788e34016288db7d1f720"
+    },
+    {
+      "path": "SOURCE_MANIFEST.json",
+      "bytes": 16002,
+      "sha256": "46300dbd722ba12e3603aa201ae2642b5f435ffe05530fe868eaaf570873d0c8",
+      "git_blob_sha1": "7f2c602abc89b8f06c0e09a5f1d53dcd9fe0f5d6",
+      "reported_git_blob": "7f2c602abc89b8f06c0e09a5f1d53dcd9fe0f5d6"
+    }
+  ],
+  "final_semantic_findings": [
+    {
+      "id": "S01",
+      "status": "PASS",
+      "topic": "Exact baseline reuse",
+      "finding": "The complete helper comes from actual successful finite publisher3d9f427 and the workflow from actual activation593ec68. Both included baseline copies are byte-identical."
+    },
+    {
+      "id": "S02",
+      "status": "PASS",
+      "topic": "Complete change accounting",
+      "finding": "Independent reconstruction accounts for the entire draft using13 helper substitutions and7 workflow substitutions in both directions. No unlisted executable changes remain."
+    },
+    {
+      "id": "S03",
+      "status": "PASS",
+      "topic": "Original object reconstruction",
+      "finding": "All13 non-main blocks preserve original Git object byte verification, supported metadata encoding, bounded recursive graph restoration, same-repository GET API scope and redirect rejection."
+    },
+    {
+      "id": "S04",
+      "status": "PASS",
+      "topic": "Narrow archive candidate",
+      "finding": "The new candidate must have the exact expected-owned sole parent and exact tree. Its entire diff must consist of exactly3 added archive paths under the native packet, with original Git IDs, sizes and SHA256 digests."
+    },
+    {
+      "id": "S05",
+      "status": "PASS",
+      "topic": "Existing proof preservation",
+      "finding": "Source, audit, native controller, native workflow template, authentic source review and source manifest remain fixed by exact7 file pins. The archive candidate cannot change any existing path."
+    },
+    {
+      "id": "S06",
+      "status": "PASS",
+      "topic": "Actual native schema",
+      "finding": "The adapted schema retains UNFROZEN plus null activation_base/root_control_review and correctly preserves concrete source_snapshot f387. Counts remain1 module/2 endpoints/3 stages/4 original inputs; old native/tool/provenance counters remain zero."
+    },
+    {
+      "id": "S07",
+      "status": "PASS",
+      "topic": "Genuine root control review",
+      "finding": "The actual native root review at6b4af9e is20623 bytes with the pinned e6e96b9d SHA256, PASS, zero failed checks and no blockers. Its two real ancestor records were independently checked against final candidateeb012."
+    },
+    {
+      "id": "S08",
+      "status": "PASS",
+      "topic": "Fail-closed draft",
+      "finding": "The final helper has no UNBOUND literals. The inactive workflow still leaves only EXPECTED_ACTIVATION_PARENT and PUBLISHER_REVIEW_SHA256 unbound; their original format assertions reject premature activation."
+    },
+    {
+      "id": "S09",
+      "status": "PASS",
+      "topic": "Current-state distinction",
+      "finding": "Actual final owned preparation6b4af9e contains only the two authentic added control reviews relative tocee0. Final candidateeb012 has that sole parent, and the actual archive ref returned404. These observations are checked again by the unchanged publisher before any write."
+    },
+    {
+      "id": "S10",
+      "status": "PASS",
+      "topic": "Create-only write boundary",
+      "finding": "The full final owned-head/fresh-archive checks, pre-push hook, sole non-force push and post-push readbacks are byte-identical to the baseline. The hook permits only the exact original candidate on one new archival ref with zero old object."
+    },
+    {
+      "id": "S11",
+      "status": "PASS",
+      "topic": "Resource and execution limits",
+      "finding": "All Git-object counters and byte limits remain unchanged. Workflow retains1 CPU,8GiB virtual memory,900-second process/CPU limit and20-minute job cap."
+    },
+    {
+      "id": "S12",
+      "status": "PASS",
+      "topic": "No native proof execution",
+      "finding": "The publisher only reconstructs and publishes original Git objects. It performs no Lean/checker/build invocation and does not regenerate any accepted dependency or mathematical receipt."
+    },
+    {
+      "id": "S13",
+      "status": "PASS",
+      "topic": "Failure evidence",
+      "finding": "Original exception receipt behavior and always-upload workflow step remain unchanged. Source/publication success cannot be mistaken for mathematical acceptance; receipt mathematical_acceptance remains null."
+    },
+    {
+      "id": "S14",
+      "status": "PASS",
+      "topic": "Review binding order",
+      "finding": "Exactly7 helper identity/root-review literal bindings and2 workflow final-helper bindings reconstruct the entire final code from the independently reviewed template in both directions. Final helper17543 bytes/SHA50845755 is pinned by the inactive workflow; only the two final activation/review fields remain for root."
+    },
+    {
+      "id": "S15",
+      "status": "PASS",
+      "topic": "Publication provenance marker",
+      "finding": "ORIGINAL_PACKET remains an inherited documentary constant; enforcement comes from the exact candidate parent, original file pins and root ancestry checks. The review does not falsely treat the marker as an additional runtime ancestor assertion."
+    },
+    {
+      "id": "S16",
+      "status": "PASS",
+      "topic": "Scope of this review",
+      "finding": "This is independent static publisher review only. No archive payload was downloaded, no original-byte intake repeated, no mathematical theorem re-reviewed and no native or owned execution ref mutation occurred."
+    },
+    {
+      "id": "S17",
+      "status": "PASS",
+      "topic": "Final candidate original encoding",
+      "finding": "Independent reconstruction of the actual unsigned commit using its original author/committer/message/parent/tree and supported -0800 representation reproduces eb01207b exactly; no commit metadata or extra newline is fabricated."
+    },
+    {
+      "id": "S18",
+      "status": "PASS",
+      "topic": "Final transport boundary",
+      "finding": "Directory metadata proves the candidate references the same three authentic archive blobs and sizes; full archive bytes were not downloaded again. Actual remote Git publication/reachability remains unclaimed until the root-owned publisher executes."
+    }
+  ],
+  "static_checks": [
+    {
+      "id": "baseline_helper_exact",
+      "passed": true,
+      "detail": "Actual successful baseline helper original Git/byte/SHA pins."
+    },
+    {
+      "id": "baseline_workflow_exact",
+      "passed": true,
+      "detail": "Actual 593ec68 activation workflow."
+    },
+    {
+      "id": "baseline_helper_copy",
+      "passed": true,
+      "detail": "Complete copied baseline equals actual 3d9 source."
+    },
+    {
+      "id": "baseline_workflow_copy",
+      "passed": true,
+      "detail": "Complete copied workflow equals actual 593 source."
+    },
+    {
+      "id": "draft_helper_pin",
+      "passed": true,
+      "detail": "Actual complete helper bytes."
+    },
+    {
+      "id": "draft_workflow_pin",
+      "passed": true,
+      "detail": "Inactive complete workflow."
+    },
+    {
+      "id": "helper_thirteen_patches",
+      "passed": true,
+      "detail": "Independent complete source decomposition."
+    },
+    {
+      "id": "helper_forward",
+      "passed": true,
+      "detail": "Exact full forward reconstruction."
+    },
+    {
+      "id": "helper_inverse",
+      "passed": true,
+      "detail": "Exact full inverse reconstruction."
+    },
+    {
+      "id": "unchanged_require",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_oid",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_git",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_NoRedirect",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_api",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_present",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_install",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_blob",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_tree",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_identity_line",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_commit",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_ref",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_file_at",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_push_tail",
+      "passed": true,
+      "detail": "From second current-owned/fresh-archive check through create-only hook, non-force push, readbacks, receipts and exception handler."
+    },
+    {
+      "id": "unchanged_limits",
+      "passed": true,
+      "detail": "Every Git-object, API, byte and reconstruction counter limit unchanged."
+    },
+    {
+      "id": "workflow_seven_patches",
+      "passed": true,
+      "detail": "Only paths and intentionally unbound final source/review/parent pins."
+    },
+    {
+      "id": "workflow_forward",
+      "passed": true,
+      "detail": "Exact full workflow forward reconstruction."
+    },
+    {
+      "id": "workflow_inverse",
+      "passed": true,
+      "detail": "Exact full workflow inverse reconstruction."
+    },
+    {
+      "id": "dedicated_owned_branch",
+      "passed": true,
+      "detail": "Actual first-hit native branch."
+    },
+    {
+      "id": "publisher_route_unchanged",
+      "passed": true,
+      "detail": "Original publication route retained."
+    },
+    {
+      "id": "unbound_EXPECTED_OWNED",
+      "passed": true,
+      "detail": "Final identity is explicitly unbound."
+    },
+    {
+      "id": "unbound_CANDIDATE",
+      "passed": true,
+      "detail": "Final identity is explicitly unbound."
+    },
+    {
+      "id": "unbound_CANDIDATE_TREE",
+      "passed": true,
+      "detail": "Final identity is explicitly unbound."
+    },
+    {
+      "id": "unbound_ORIGINAL_PACKET",
+      "passed": true,
+      "detail": "Final identity is explicitly unbound."
+    },
+    {
+      "id": "unbound_ARCHIVE_BRANCH",
+      "passed": true,
+      "detail": "Final identity is explicitly unbound."
+    },
+    {
+      "id": "unbound_native_root_review",
+      "passed": true,
+      "detail": "No invented native root-review identity."
+    },
+    {
+      "id": "unbound_workflow_activation",
+      "passed": true,
+      "detail": "Actual activation parent and publisher-review digest remain unbound."
+    },
+    {
+      "id": "unbound_final_helper_binding",
+      "passed": true,
+      "detail": "Final rewritten helper bytes/digest must be bound after final case identities."
+    },
+    {
+      "id": "root_pass_and_zero_blockers",
+      "passed": true,
+      "detail": "Native root review must genuinely pass."
+    },
+    {
+      "id": "actual_tested_ancestry_retained",
+      "passed": true,
+      "detail": "Every final root-specified ancestor is checked against candidate."
+    },
+    {
+      "id": "actual_scope_status",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_activation_base",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_root_control_review",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_source_snapshot_commit",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_activation_branch",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_new_module_count",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_new_endpoint_count",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_native_stage_count",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_old_module_count",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_old_builds",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_old_replays",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_new_tool_builds",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_new_trace_files",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_new_ledger_entries",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "native_pin_prepare_first_hit_start_native_gate.py",
+      "passed": true,
+      "detail": "Actual original source/control/review file binds exact size/SHA and Git identity."
+    },
+    {
+      "id": "native_pin_scope.json",
+      "passed": true,
+      "detail": "Actual original source/control/review file binds exact size/SHA and Git identity."
+    },
+    {
+      "id": "native_pin_research-serotine95-first-hit-start-native.yml.txt",
+      "passed": true,
+      "detail": "Actual original source/control/review file binds exact size/SHA and Git identity."
+    },
+    {
+      "id": "native_pin_sources/OuterElevenNineActualFirstHitStart.lean.txt",
+      "passed": true,
+      "detail": "Actual original source/control/review file binds exact size/SHA and Git identity."
+    },
+    {
+      "id": "native_pin_sources/ImportedAudit.lean.txt",
+      "passed": true,
+      "detail": "Actual original source/control/review file binds exact size/SHA and Git identity."
+    },
+    {
+      "id": "native_pin_reviews/ActualFirstHit.COMBINED_REVIEW.json",
+      "passed": true,
+      "detail": "Actual original source/control/review file binds exact size/SHA and Git identity."
+    },
+    {
+      "id": "native_pin_SOURCE_MANIFEST.json",
+      "passed": true,
+      "detail": "Actual original source/control/review file binds exact size/SHA and Git identity."
+    },
+    {
+      "id": "native_pin_inventory_exact",
+      "passed": true,
+      "detail": "No omitted or extra native case pin."
+    },
+    {
+      "id": "archive_pin_original-control4-evidence.zip",
+      "passed": true,
+      "detail": "Matches the previously verified original archive descriptor; no new payload read."
+    },
+    {
+      "id": "archive_pin_original-temporal-evidence.tar.gz",
+      "passed": true,
+      "detail": "Matches the previously verified original archive descriptor; no new payload read."
+    },
+    {
+      "id": "archive_pin_original92-actual-evidence.tar.gz",
+      "passed": true,
+      "detail": "Matches the previously verified original archive descriptor; no new payload read."
+    },
+    {
+      "id": "exact_archive_paths",
+      "passed": true,
+      "detail": "No unrelated candidate changes permitted."
+    },
+    {
+      "id": "additions_only",
+      "passed": true,
+      "detail": "All three changes must be additions."
+    },
+    {
+      "id": "archive_git_binding",
+      "passed": true,
+      "detail": "Exact original archive Git object binding."
+    },
+    {
+      "id": "archive_byte_binding",
+      "passed": true,
+      "detail": "Original full archive size and digest checked at execution."
+    },
+    {
+      "id": "inactive_scope_check",
+      "passed": true,
+      "detail": "Adaptation preserves genuine non-null source snapshot while leaving native activation null."
+    },
+    {
+      "id": "current_observation_not_final_binding",
+      "passed": true,
+      "detail": "Read-only observation is not silently promoted to final expected-owned."
+    },
+    {
+      "id": "author_helper_patches_count",
+      "passed": true,
+      "detail": "Actual full author delta count."
+    },
+    {
+      "id": "author_helper_patches_offsets",
+      "passed": true,
+      "detail": "Every original/revised offset identifies its complete exact fragment, including repeated path strings."
+    },
+    {
+      "id": "author_helper_patches_forward",
+      "passed": true,
+      "detail": "All positional patches independently reconstruct full actual target."
+    },
+    {
+      "id": "author_helper_patches_inverse",
+      "passed": true,
+      "detail": "All positional inverse patches restore full actual baseline."
+    },
+    {
+      "id": "author_workflow_patches_count",
+      "passed": true,
+      "detail": "Actual full author delta count."
+    },
+    {
+      "id": "author_workflow_patches_offsets",
+      "passed": true,
+      "detail": "Every original/revised offset identifies its complete exact fragment, including repeated path strings."
+    },
+    {
+      "id": "author_workflow_patches_forward",
+      "passed": true,
+      "detail": "All positional patches independently reconstruct full actual target."
+    },
+    {
+      "id": "author_workflow_patches_inverse",
+      "passed": true,
+      "detail": "All positional inverse patches restore full actual baseline."
+    },
+    {
+      "id": "copied_native_review_exact",
+      "passed": true,
+      "detail": "Genuine118-check report copied without alteration."
+    },
+    {
+      "id": "author_native_inventory_exact",
+      "passed": true,
+      "detail": "All7 author fixed-file descriptors equal independent actual-byte pins."
+    },
+    {
+      "id": "native_root_actual_pin",
+      "passed": true,
+      "detail": "Actual root review now exists at6b4 with complete matching readback."
+    },
+    {
+      "id": "native_root_actual_schema",
+      "passed": true,
+      "detail": "Genuine root review has exactly two recorded successful ancestor comparisons."
+    },
+    {
+      "id": "native_root_same_scope",
+      "passed": true,
+      "detail": "Root copied the same reviewed inactive scope."
+    },
+    {
+      "id": "bound_helper_exact_pin",
+      "passed": true,
+      "detail": "Actual final-bound helper complete bytes."
+    },
+    {
+      "id": "bound_workflow_exact_pin",
+      "passed": true,
+      "detail": "Actual inactive workflow binds exact final helper."
+    },
+    {
+      "id": "seven_helper_bindings",
+      "passed": true,
+      "detail": "Exactly7 genuine case/root-review literals, complete forward/inverse."
+    },
+    {
+      "id": "two_workflow_bindings",
+      "passed": true,
+      "detail": "Exactly2 final-helper size/digest literal bindings, complete forward/inverse."
+    },
+    {
+      "id": "final_unchanged_require",
+      "passed": true,
+      "detail": "Final binding preserves the entire inherited non-main block."
+    },
+    {
+      "id": "final_unchanged_oid",
+      "passed": true,
+      "detail": "Final binding preserves the entire inherited non-main block."
+    },
+    {
+      "id": "final_unchanged_git",
+      "passed": true,
+      "detail": "Final binding preserves the entire inherited non-main block."
+    },
+    {
+      "id": "final_unchanged_NoRedirect",
+      "passed": true,
+      "detail": "Final binding preserves the entire inherited non-main block."
+    },
+    {
+      "id": "final_unchanged_api",
+      "passed": true,
+      "detail": "Final binding preserves the entire inherited non-main block."
+    },
+    {
+      "id": "final_unchanged_present",
+      "passed": true,
+      "detail": "Final binding preserves the entire inherited non-main block."
+    },
+    {
+      "id": "final_unchanged_install",
+      "passed": true,
+      "detail": "Final binding preserves the entire inherited non-main block."
+    },
+    {
+      "id": "final_unchanged_blob",
+      "passed": true,
+      "detail": "Final binding preserves the entire inherited non-main block."
+    },
+    {
+      "id": "final_unchanged_tree",
+      "passed": true,
+      "detail": "Final binding preserves the entire inherited non-main block."
+    },
+    {
+      "id": "final_unchanged_identity_line",
+      "passed": true,
+      "detail": "Final binding preserves the entire inherited non-main block."
+    },
+    {
+      "id": "final_unchanged_commit",
+      "passed": true,
+      "detail": "Final binding preserves the entire inherited non-main block."
+    },
+    {
+      "id": "final_unchanged_ref",
+      "passed": true,
+      "detail": "Final binding preserves the entire inherited non-main block."
+    },
+    {
+      "id": "final_unchanged_file_at",
+      "passed": true,
+      "detail": "Final binding preserves the entire inherited non-main block."
+    },
+    {
+      "id": "final_push_tail_unchanged",
+      "passed": true,
+      "detail": "All create-only guards, hook, non-force push, receipt and failure tail unchanged."
+    },
+    {
+      "id": "final_unbound_only_activation_fields",
+      "passed": true,
+      "detail": "Only genuine final activation-parent and review-digest workflow fields remain unbound."
+    },
+    {
+      "id": "final_EXPECTED_OWNED",
+      "passed": true,
+      "detail": "Actual final immutable identity bound, not the earlier precedent."
+    },
+    {
+      "id": "final_ORIGINAL_PACKET",
+      "passed": true,
+      "detail": "Actual final immutable identity bound, not the earlier precedent."
+    },
+    {
+      "id": "final_CANDIDATE",
+      "passed": true,
+      "detail": "Actual final immutable identity bound, not the earlier precedent."
+    },
+    {
+      "id": "final_CANDIDATE_TREE",
+      "passed": true,
+      "detail": "Actual final immutable identity bound, not the earlier precedent."
+    },
+    {
+      "id": "final_ARCHIVE_BRANCH",
+      "passed": true,
+      "detail": "Actual final immutable identity bound, not the earlier precedent."
+    },
+    {
+      "id": "final_root_review_literal",
+      "passed": true,
+      "detail": "Actual full root-review bytes and digest."
+    },
+    {
+      "id": "candidate_exact_parent_tree",
+      "passed": true,
+      "detail": "Actual Git API candidate metadata."
+    },
+    {
+      "id": "candidate_supported_unsigned_encoding",
+      "passed": true,
+      "detail": "Exact original commit serialization independently reproduces candidate Git identity."
+    },
+    {
+      "id": "candidate_exact_full_added_diff",
+      "passed": true,
+      "detail": "Entire candidate diff is exactly the3 original archive additions."
+    },
+    {
+      "id": "candidate_original_blob_original-control4-evidence.zip",
+      "passed": true,
+      "detail": "Actual directory metadata matches authentic original blob and byte count; no payload read."
+    },
+    {
+      "id": "candidate_original_blob_original-temporal-evidence.tar.gz",
+      "passed": true,
+      "detail": "Actual directory metadata matches authentic original blob and byte count; no payload read."
+    },
+    {
+      "id": "candidate_original_blob_original92-actual-evidence.tar.gz",
+      "passed": true,
+      "detail": "Actual directory metadata matches authentic original blob and byte count; no payload read."
+    },
+    {
+      "id": "root_preparation_only_reviews",
+      "passed": true,
+      "detail": "Actual root preparation differs fromcee only by two genuine review files."
+    },
+    {
+      "id": "actual_candidate_ancestry_0",
+      "passed": true,
+      "detail": "Independent current comparison confirms the genuinely recorded ancestor of final candidate."
+    },
+    {
+      "id": "actual_candidate_ancestry_1",
+      "passed": true,
+      "detail": "Independent current comparison confirms the genuinely recorded ancestor of final candidate."
+    },
+    {
+      "id": "final_owned_observation",
+      "passed": true,
+      "detail": "Actual owned native ref remains exact6b4."
+    },
+    {
+      "id": "final_archive_absent",
+      "passed": true,
+      "detail": "Actual archive-ref read returned404."
+    },
+    {
+      "id": "candidate_contains_actual_root_review",
+      "passed": true,
+      "detail": "Candidate contains the exact actual root-review blob."
+    }
+  ],
+  "static_checks_passed": 120,
+  "semantic_findings_passed": 18,
+  "checks_failed": 0,
+  "blockers": [],
+  "remaining_activation_fields": [
+    "EXPECTED_ACTIVATION_PARENT",
+    "PUBLISHER_REVIEW_SHA256"
+  ],
+  "native_scope_status": "UNFROZEN",
+  "native_activation_base": null,
+  "native_root_control_review_binding": null,
+  "native_source_snapshot_commit": "f3878005c0b8aecf86444cb88395847c5516e361",
+  "git_service_publication_verified": false,
+  "publisher_executed": false,
+  "native_calls": 0,
+  "payload_downloads": 0,
+  "accepted_proof_replays": 0,
+  "owned_ref_mutations": 0,
+  "mathematical_acceptance": null
+}
