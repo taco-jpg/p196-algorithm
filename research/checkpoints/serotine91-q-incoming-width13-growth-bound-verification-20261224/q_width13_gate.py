@@ -24,7 +24,7 @@ FUTURE = "P196.Direct196Nongrowth.FutureSixLowSeventh"
 BRANCH = "research/serotine91-q-incoming-width13-growth-bound-verify-20261224"
 GROUPS = ["q_incoming_width13_growth_bound"]
 SCOPES = [
-    "For the SAME supplied canonical n,d of exact width 2*k+9, paired prefix [11,2,7], coefficients 3 through k+3 equal 9 and central coefficient 10, n modulo 11 is 1 for even k and 0 for odd k. This is a universal residue identity; it makes no completion existence or orbit196 reachability assertion.",
+    "For the SAME supplied canonical width13 source n,d and width14 successor step(n),e, actual terminal carry1 and exact paired prefix[9,16,11,9,7,2] force the SAME successor seventh coefficient at most11. No arbitrary-width or orbit196 exclusion is claimed.",
 ]
 
 def digest(path):
@@ -256,7 +256,7 @@ def main():
             "accepted_modules": accepted, "endpoints": endpoints,
             "native_processes": h.NATIVE_PROCESSES, "dependency_compilations": 0, "dependency_replays": 0,
             "endpoint_groups": {group: row["endpoints"] for group, row in zip(GROUPS, rows)},
-            "scope": "For the SAME supplied canonical n,d of exact width 2*k+9, paired prefix [11,2,7], coefficients 3 through k+3 equal 9 and central coefficient 10, n modulo 11 is 1 for even k and 0 for odd k. This is a universal residue identity; it makes no completion existence or orbit196 reachability assertion.",
+            "scope": "For the SAME supplied canonical width13 source n,d and width14 successor step(n),e, actual terminal carry1 and exact paired prefix[9,16,11,9,7,2] force the SAME successor seventh coefficient at most11. No arbitrary-width or orbit196 exclusion is claimed.",
         })
         print(json.dumps({"status": "ONE_MODULE_ONE_ENDPOINT_PASS", "native_processes": 3}))
         return 0

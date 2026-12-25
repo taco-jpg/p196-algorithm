@@ -219,7 +219,7 @@ def main():
             "q_incoming_width13_growth_bound": [name for row in accepted if row["module"] == MODULES[0]
                                               for name in row["endpoints"]],
         },
-        "scope": "For the SAME supplied canonical n,d of exact width 2*k+9, paired prefix [11,2,7], coefficients 3 through k+3 equal 9 and central coefficient 10, n modulo 11 is 1 for even k and 0 for odd k. This is a universal residue identity; it makes no completion existence or orbit196 reachability assertion.",
+        "scope": "For the SAME supplied canonical width13 source n,d and width14 successor step(n),e, actual terminal carry1 and exact paired prefix[9,16,11,9,7,2] force the SAME successor seventh coefficient at most11. No arbitrary-width or orbit196 exclusion is claimed.",
         "files": {str(path.relative_to(target)): {"bytes": path.stat().st_size, "sha256": sha(path)}
                   for path in sorted(target.rglob("*")) if path.is_file()},
     }
