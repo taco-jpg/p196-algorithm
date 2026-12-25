@@ -1,0 +1,22 @@
+def read_plan(args):
+    work = Path(args.work).resolve()
+    plan = json.loads(pinned(work/"plan.json",args.plan_sha256))
+    require(all(plan[k] == v for k,v in plan_binding(work).items()),"Plan/control binding differs")
+    accepted = intake_adapter.read_intake(work,plan["intake_receipt_sha256"])
+    target = json.loads(pinned(work/"evidence/target_manifest.json",MANIFEST_SHA))
+    registry = json.loads(pinned(work/"evidence/registry.json",REGISTRY_SHA))
+    pinned(work/"evidence/source_interface_review.json",SOURCE_REVIEW_SHA)
+    pinned(work/"evidence/intake_independent_review.json",INTAKE_REVIEW_SHA)
+    pinned(work/"evidence/source_tree_binding.json",SOURCE_TREE_BINDING_SHA)
+    rows = target_rows(target,registry,accepted)
+    require(plan["accepted"] == accepted and plan["new_targets"] == rows,"Target plan differs")
+    require(plan["tools"]["lean_sha256"] == LEAN_SHA and plan["tools"]["checker_sha256"] == CHECKER_SHA
+            and sha(plan["tools"]["lean"]) == LEAN_SHA
+            and sha(plan["tools"]["checker"]) == CHECKER_SHA,"Proof tools changed")
+    builder = load_python(work/"trusted_build.py",BUILD_SHA,"p196_exact_original_builder")
+    builder.ROOT = work/"lean"
+    builder.LEAN = Path(plan["tools"]["lean"])
+    builder.CHECKER = Path(plan["tools"]["checker"])
+    builder.ENV = dict(os.environ,LEAN_PATH=str(builder.ROOT),
+        LEAN_SYSROOT=str(builder.LEAN.parent.parent),LEAN_NUM_THREADS="1")
+    return work,plan,builder
