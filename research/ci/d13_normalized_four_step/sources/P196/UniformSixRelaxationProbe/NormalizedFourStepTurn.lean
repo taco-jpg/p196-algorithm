@@ -36,6 +36,18 @@ private theorem plateau_predecessor_eighteen (w k a q : Nat)
     (hin : a=(w+k)/10)
     (he : q=(q+a)%10+(w+1)%10) : w=18 := by
   have hquot : (q+a)/10=1 := by omega
+  have hqa : (q+a)%10+10=q+a := by
+    simpa only [hquot, Nat.mul_one] using Nat.mod_add_div (q+a) 10
+  have hwrem : (w+1)%10<10 := Nat.mod_lt _ (by decide)
+  have ha1 : a=1 := by omega
+  have hwlo : 9<=w := by
+    by_cases hn : 9<=w
+    · exact hn
+    · have hzero : (w+k)/10=0 := Nat.div_eq_of_lt (by omega)
+      omega
+  have hwquot : (w+1)/10=1 := by omega
+  have hweq : (w+1)%10+10=w+1 := by
+    simpa only [hwquot, Nat.mul_one] using Nat.mod_add_div (w+1) 10
   omega
 
 private theorem odd_eighteen_from_low_zero_forces_eight (w k : Nat)
