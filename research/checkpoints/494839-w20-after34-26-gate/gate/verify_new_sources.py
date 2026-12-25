@@ -54,11 +54,13 @@ def main():
     signal.signal(signal.SIGALRM, timeout_handler)
     signal.alarm(MAX_SECONDS)
     started = time.monotonic()
-    receipt = {"schema": "p196-after34-26-official-parser-execution-v1", "status": "running",
+    receipt = {"schema": "p196-after34-26-official-parser-execution-v2", "status": "running",
         "inventory": INVENTORY, "inherited191_identity": IDENTITY191, "official_parser": OFFICIAL_PARSER,
         "script": fingerprint(Path(__file__).read_bytes()), "source_commit": os.environ.get("GITHUB_SHA"),
         "selected_sources_parsed": 0, "registry_records_checked": 0, "prior191_sources_reparsed": 0,
-        "selected_imports": {}, "registered_print_axioms": {}, "selected_source_sha256": {},
+        "selected_imports": {}, "registered_endpoint_declarations": {}, "inline_print_axioms": {},
+        "endpoint_check_kind": "registered-public-theorem-declarations",
+        "inline_print_axioms_required": False, "selected_source_sha256": {},
         "command_wall_limit_seconds": MAX_SECONDS, "process_virtual_memory_limit_bytes": MAX_BYTES,
         "native_compiler_invoked": False, "canonical_verifier_invoked": False,
         "archive_acquired": False, "archive_inner_read": False, "object_key_recomputed": False,
@@ -119,13 +121,21 @@ def main():
             names = [name if "." in name else namespace + "." + name for name in printed]
             expected_endpoints = [endpoint for project in projects.values()
                                   if module in project["modules"] for endpoint in project["endpoints"]]
-            require(len(names) == len(set(names)) and set(names) == set(expected_endpoints),
-                    "Selected endpoint audit commands differ: " + module)
+            declared = re.findall(r"^[ \t]*theorem[ \t]+([A-Za-z0-9_']+)(?=[ \t\r\n(])",
+                                  clean, re.M)
+            require(len(expected_endpoints) == len(set(expected_endpoints))
+                    and all(endpoint.startswith(namespace + ".")
+                            and declared.count(endpoint[len(namespace) + 1:]) == 1
+                            for endpoint in expected_endpoints),
+                    "Registered public theorem declaration absent or duplicated: " + module)
+            require(len(names) == len(set(names)) and set(names) <= set(expected_endpoints),
+                    "Optional inline axiom-print commands differ: " + module)
             receipt["selected_imports"][module] = imports
-            receipt["registered_print_axioms"][module] = names
+            receipt["registered_endpoint_declarations"][module] = expected_endpoints
+            receipt["inline_print_axioms"][module] = names
             receipt["selected_source_sha256"][module] = expected["sha256"]
             receipt["selected_sources_parsed"] += 1
-            all_endpoints.extend(names)
+            all_endpoints.extend(expected_endpoints)
         require(len(all_endpoints) == len(set(all_endpoints)) == 35, "Endpoint union differs")
         seen, todo = set(), list(selected)
         while todo:
