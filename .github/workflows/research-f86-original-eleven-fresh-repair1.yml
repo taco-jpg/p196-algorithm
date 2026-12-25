@@ -1,0 +1,70 @@
+name: f86 fresh original eleven bundle retention repair
+on:
+  push:
+    branches: [research/f86-original-eleven-fresh-repair1-20261225]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-original-eleven-fresh-repair1-20261225
+  cancel-in-progress: false
+jobs:
+  fresh_original_eleven:
+    if: github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "270"
+    steps:
+      - name: Read the exact reviewed bootstrap
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: bootstrap
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Require explicit reviewed activation before any Lean setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$GITHUB_WORKSPACE/bootstrap/research/checkpoints/f86-original-eleven-fresh-verification-20261224/control.py" check \
+            --bootstrap "$GITHUB_WORKSPACE/bootstrap" \
+            --repo "$GITHUB_WORKSPACE/original_source" \
+            --out "$RUNNER_TEMP/f86-original-eleven-fresh"
+      - name: Materialize the exact historical source without any object cache
+        uses: actions/checkout@v4
+        with:
+          repository: taco-jpg/p196-algorithm
+          ref: 55bc77544ec2d0e22f327e8c07747779175149b5
+          path: original_source
+          fetch-depth: 1
+          persist-credentials: false
+          clean: false
+      - name: Install the unchanged pinned Lean toolchain mechanism
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none 2>&1 | tee "$RUNNER_TEMP/f86-original-eleven-fresh/toolchain_setup.log"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Perform one cold bounded official verification and preserve its actual result
+        shell: bash
+        timeout-minutes: 345
+        run: |
+          set -euo pipefail
+          python3 -B "$GITHUB_WORKSPACE/bootstrap/research/checkpoints/f86-original-eleven-fresh-verification-20261224/control.py" run \
+            --bootstrap "$GITHUB_WORKSPACE/bootstrap" \
+            --repo "$GITHUB_WORKSPACE/original_source" \
+            --out "$RUNNER_TEMP/f86-original-eleven-fresh" \
+            2>&1 | tee "$RUNNER_TEMP/f86-original-eleven-fresh/control.log"
+      - name: Preserve all observed evidence and any accepted or unaccepted object bytes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-original-eleven-fresh-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86-original-eleven-fresh/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30

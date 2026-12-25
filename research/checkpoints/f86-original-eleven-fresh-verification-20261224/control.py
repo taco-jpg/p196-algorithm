@@ -194,7 +194,7 @@ def prepare(repo,out,boot):
            "temporary_selector_only":True,"new_mathematical_sources":0,
            "historical_report_sha256":PROFILE["old_report"]["uncompressed_sha256"]}
     write_json(out/"SOURCE_RECEIPT.json",state)
-    git(repo,"bundle","create",str(out/"prepared_selector.bundle"),BASE+".."+head)
+    git(repo,"bundle","create",str(out/"prepared_selector.bundle"),BASE+"..HEAD")
     copy_exact(target,out/"evidence"/"temporary_selector.json")
     copy_exact(member(PACKET,PROFILE["type_audit_packet_path"]),out/"evidence"/"TypeContracts.lean")
     write_json(out/"EXPECTED_SCOPE.json",{"modules":MODULES,"endpoints":ENDPOINTS,
