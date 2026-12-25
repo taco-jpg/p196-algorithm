@@ -1,0 +1,9 @@
+# Native10 publication validation companion
+
+This preserves the exact original maintenance checks for source publication `4bd74df293c37c07ad5e8ff5b0f43856c3ef7857`, tree `e67cb0be0ae56499b47fa3344951d2f825153c27`. Its separate frozen Lean source is `daff4c8869d7e5b08a2a485dac6af5411666ae6c`. The 102 new targets /107 endpoints remain pending their original native proof gate at this checkpoint.
+
+The catalog write/check, preservation audit, changed-only source verification passed. The original 580 maintenance tests are reused through the exact tool identity recorded in the original reuse receipt. The first metadata write failed before output with a thread-allocation error. Its allocator-environment repair preserved the checker code and resource limits. The later host outage interrupted five read-only stages; their partial original logs are retained, followed by complete fresh invocation records for only those unfinished checks.
+
+The reference audit failed on 3,537 archive paths in two byte-identical inherited ZIPs. The checkpoint audit reports 43,589 failures, including 14,006 original restoration entries in the new 516-input transport manifest. These outcomes remain failures. No checker, source archive or accepted proof was changed to suppress them. The native workflow separately binds the complete actual transport, helpers, source bundle, target types and original strict verification controls.
+
+The ZIP is a newly created metadata evidence archive; every member is copied from its original retained file and independently checked by SHA256. It contains no reconstructed proof bytes. FILES.json records every original member plus the exact archive identity. This companion is maintenance evidence; it is not a theorem acceptance or a main-ready integration. The canonical catalog check applies to the preceding source-publication tree, not this subsequent evidence addition.
