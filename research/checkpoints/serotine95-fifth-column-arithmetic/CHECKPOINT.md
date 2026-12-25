@@ -1,0 +1,3 @@
+# Fifth-column arithmetic source checkpoint
+
+Five complete arithmetic endpoints 和 five expanded imported type/axiom audits are preserved. The common symbolic fourth-trace theorem avoids any268-table membership assumption. Separate incoming/future row-six fifth supports give the(9,7) contradiction; the(9,4) contradiction needs only the incoming equations. No old result or finite search was rerun. No new native acceptance is claimed. Root95 owns physical width/carry transport 和 same-history composition; gate_prepare owns independent source review. Existing native scopes, registry, workflows, refs 和 main remain unchanged.
