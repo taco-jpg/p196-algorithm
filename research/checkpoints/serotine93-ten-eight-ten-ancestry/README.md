@@ -4,7 +4,7 @@ Original decimal196 remains UNRESOLVED; canonical-main integration is pending. s
 
 ## Accepted mathematics
 
-58 endpoints in20 modules:45 ancestry 和13 controls; peer59 credited separately. Latest accepted EarlierHistory1: sourceb5a28ae2/run51691842709/evidencec676e14b. All original source/object/log/type receipts remain intact; zero accepted dependency reproofs.
+59 endpoints in21 modules:45 ancestry 和14 controls; peer59 credited separately. Latest accepted EarlierHistory1: sourceb5a28ae2/run51691842709/evidencec676e14b. All original source/object/log/type receipts remain intact; zero accepted dependency reproofs.
 
 ## Active finite verification
 
@@ -31,3 +31,7 @@ NG35 failed at the remaining growing_profile_bits100000-heartbeat whnf limit in9
 ## Full terminal-palindrome certificate gate
 
 Fullpal1 reviewc1526d85 passes969 exact arithmetic/source/type/control checks, with no blocker. This Foundation-only module is the next sole activation. Growth36 exposed14 scalar omega failures followed by main whnf100000timeout in9.902seconds, evidence6edd4be9; whole run remains failed. NG4625 source/control review5ed6f0b0 passes, pending its own later native gate. Saved R91 five-prefix cache intake37e90aced finds no transferred rank for Q10810817/S9901711; this is only a partial-cache lookup, zero inverse queries.
+
+## Accepted full positive-F terminal-palindrome obstruction
+
+Fullpal1 passed originalrun51698127796 atd09935f4, permanent evidenceacd81c62. Strict compile16.461s, same-object replay9.394s, full imported annotatedtype/axiomaudit1.027s. Public full_positive_time_terminal_controls depends on NO axioms. Object1617544B/SHA0bb5e20b7852d767424acc98d803f730157930fce62958b9a48492603a57b266. All original logs/results/archive retained; no accepted dependency execution. This refutes the generic age-six exclusion under the exact retained history/residue/terminal-palindrome hypotheses. Original196 remains UNRESOLVED. Publication issue481/comment8051365703 is updated with full native provenance. Next sole gate is NG4625 direct-bound repair.

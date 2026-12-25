@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingThirteenPositiveFPalindromeControl","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/GrowingThirteenPositiveFPalindromeControl.lean.txt","bytes":46787,"sha256":"8f3e94b8d09d786b5c689fa5875e27b8b4390f3b9578d20978b6b4ac1d180117","audit":{"path":"audits/GrowingThirteenPositiveFPalindromeControl.lean","bytes":19289,"sha256":"7b6b1617e9d5dc549b41581ae50a61c7d3d51d948d96b8b7e267eb27b4b50613"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingThirteenPositiveFPalindromeControl.full_positive_time_terminal_controls"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingThirteenNongrowingEarlierProfile","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/GrowingThirteenNongrowingEarlierProfile.lean.txt","bytes":13727,"sha256":"1af0e727317b6ca5b94c5e8553fa3de6544cf5885b7a64b29488ee0de2f12d0a","audit":{"path":"audits/GrowingThirteenNongrowingEarlierProfile.lean","bytes":1612,"sha256":"e106daf1d9431990abda1c5b13222bd94d8f7145b0729a6e9aa4b162b1eb90a7"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingThirteenNongrowingEarlierProfile.nongrowing_inverse","P196.Actual196NongrowthAdjacency.GrowingThirteenNongrowingEarlierProfile.growing_nongrowing_bits"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -93,10 +93,10 @@ def main():
     need(not out.exists() and not out.is_symlink() and
          all(not out.is_relative_to(p) for p in (a.packet,a.source_root,a.carrier_root)),"Fresh external output required")
     out.mkdir(parents=True);frozen={};carriers={}
-    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":1,
+    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":2,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module Foundation-only full positive-F terminal-palindrome controls, one endpoint; P196 unresolved."}
+            "scope":"Archival one-module nongrowing inverse and earlier growing-nongrowing bit restriction, two endpoints; no P196 verdict."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
@@ -181,15 +181,10 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        foundation="P196.Foundations.LychrelDigitSums"
-        need(set(imported)=={foundation},"Exactly one accepted Foundation import required")
-        need(imported[foundation]["identity"]==(
-             "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
-             "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
-             "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"),
-             "Frozen Foundation source/object/trace changed")
-        need(imported[foundation]["accepted_key"]=="24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
-             "Frozen Foundation accepted key changed")
+        need(len(imported)==2,"Exactly two accepted imports required")
+        incoming="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
+        need(imported[incoming]["identity"][0]=="16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
+             "Frozen PrefixObstruction source changed")
         new={}
         for row in CANDIDATES:
             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")
@@ -269,7 +264,7 @@ def main():
                     need(all(set(v)<=ALLOWED for v in found.values()),"Unapproved axiom")
                     result["axioms"].update(found)
                 save(out/"result.json",result)
-        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==1,"Incomplete gate scope")
+        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==2,"Incomplete gate scope")
         result.pop("pending",None);result["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
         save(out/"result.json",result);return 0
     except BaseException as error:
