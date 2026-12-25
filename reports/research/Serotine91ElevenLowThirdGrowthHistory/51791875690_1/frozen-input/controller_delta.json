@@ -1,0 +1,1021 @@
+{
+  "schema": "p196-r91-eleven-low-third-growth-history-controller-delta-v1",
+  "status": "AUTHOR_STATIC_CHECKS_PASS_INDEPENDENT_FINAL_BINDING_REVIEW_REQUIRED",
+  "baseline": {
+    "candidate": "4f9d5165eb90771c1cda031bb4f3e43bff1d239e",
+    "directory": "research/checkpoints/serotine91-eleven-low-forced-growth-history-verification-20261224",
+    "driver": "eleven_low_forced_growth_gate.py",
+    "genuine_carrier": "abfad72f4c985599c7d50159502aa661f8cbc9ec",
+    "genuine_run": "51784123781",
+    "genuine_ledger": {
+      "commit": "4afc0259b08b10d0ff43da419ea4313fad6209f3",
+      "path": "research/checkpoints/serotine91-original-intakes-20261224/eleven-low-forced-growth-history.json",
+      "bytes": 22322,
+      "sha256": "cf7e48c8f66fabfc3e1e16085b8c44454f6a3b31c2fd0b2c5bd71ba11bb25de0"
+    }
+  },
+  "controls": [
+    {
+      "baseline_path": "research/checkpoints/serotine91-eleven-low-forced-growth-history-verification-20261224/prepare_packet.py",
+      "output_path": "research/checkpoints/serotine91-eleven-low-third-growth-history-verification-20261224/prepare_packet.py",
+      "baseline_pin": {
+        "bytes": 72095,
+        "sha256": "5ad779f54b0c54e4ae5ac856d942bb393aa22ac73121765144d0513f3f004213"
+      },
+      "output_pin": {
+        "bytes": 72070,
+        "sha256": "e38924976455414c58d43f04f514eed7a75fb9654e40c4869035433ad833bc65"
+      },
+      "ordered_replacements": [
+        {
+          "before": "def restore_low_second_acceptance(repo, spec, packet, directory, original_dependencies):\n    \"\"\"Copy accepted LowSecondRank with its complete original seven-import context.\"\"\"\n    pins = spec[\"low_second_acceptances\"]\n    expected_modules = [LOW_SECOND]\n    require([pin[\"module\"] for pin in pins] == expected_modules\n            and all(pin[\"status\"] == \"READY_ORIGINAL_ACCEPTANCE\"\n                    and pin[\"source_commit\"] == pin[\"expected_original_source_commit\"]\n                    and str(pin[\"workflow_run\"]) == str(pin[\"expected_original_workflow_run\"])\n                    for pin in pins),\n            \"The genuine original low-second-rank acceptance is required\")\n    helper_spec = importlib.util.spec_from_file_location(\"r91_low_forced_growth_low_second_receipt_helper\",\n                                                        directory / \"successor_gate.py\")\n    helper = importlib.util.module_from_spec(helper_spec)\n    helper_spec.loader.exec_module(helper)\n    require(helper.NATIVE_PROCESSES == 0, \"Accepted-receipt inspection cannot run proofs\")\n    restored = {}\n    for selected_index, pin in enumerate(pins):\n        name = pin[\"module\"]\n        original_index = 0\n        require(pin[\"folder\"] == \"modules/%02d-\" % original_index + name.split(\".\")[-1],\n                \"Selected original target index differs\")\n        require(len(original_dependencies) == 7,\n                \"Exactly seven previously copied original accepted imports are required\")\n        expected_dependencies = set(original_dependencies)\n        require(len(expected_dependencies) == 7\n                and set(pin[\"expected_dependencies\"]) == set(pin[\"original_dependencies\"]) == expected_dependencies\n                and pin[\"original_dependencies\"] == original_dependencies,\n                \"Complete original low-second-rank dependency context differs\")\n        require(set(pin[\"files\"]) ==\n                {\"publication-manifest.json\", \"control.json\", \"runtime-receipt.json\"},\n                \"Exact selected original acceptance metadata required\")\n        require(set(pin[\"module_files\"]) ==\n                {\"result.json\", \"ImportedAudit.lean\", \"evidence/control.json\",\n                 \"evidence/dependency-reuse.json\", \"evidence/compile.json\", \"evidence/compile.log\",\n                 \"evidence/replay.json\", \"evidence/replay.log\", \"evidence/audit.json\", \"evidence/audit.log\"},\n                \"All three original stage receipts and logs required\")\n        provenance = packet / \"provenance/low-second-rank-acceptance\" / name.split(\".\")[-1]\n        provenance.mkdir(parents=True)\n        publication = None\n\n        def copy_selected(relative, file_pin):\n            require(file_pin[\"commit\"] == pin[\"carrier_commit\"]\n                    and file_pin[\"encoding\"] == \"raw\"\n                    and file_pin[\"path\"].startswith(pin[\"publication_root\"] + \"/\"),\n                    \"Selected acceptance carrier/path differs\")\n            raw = descriptor(repo, file_pin)\n            if publication is not None:\n                original_path = file_pin[\"path\"][len(pin[\"publication_root\"]) + 1:]\n                require(publication[\"files\"][original_path] ==\n                        {\"bytes\": len(raw), \"sha256\": digest(raw)},\n                        \"Selected file is not bound by its actual publication\")\n            dest = provenance / safe_path(relative)\n            dest.parent.mkdir(parents=True, exist_ok=True)\n            with dest.open(\"xb\") as handle:\n                handle.write(raw)\n            return raw\n\n        pub_raw = copy_selected(\"publication-manifest.json\", pin[\"files\"][\"publication-manifest.json\"])\n        publication = json.loads(pub_raw)\n        require(publication[\"status\"] ==\n                \"ONE_MODULE_THREE_ENDPOINTS_PASS\"\n                and publication[\"source_commit\"] == pin[\"source_commit\"]\n                and str(publication[\"workflow_run\"]) == pin[\"workflow_run\"]\n                and publication[\"validation_errors\"] == [],\n                \"Selected actual publication identity or validation differs\")\n        entries = [entry for entry in publication[\"accepted_modules\"] if entry[\"module\"] == name]\n        require(len(entries) == 1, \"A genuine selected accepted-module entry is required\")\n        entry = entries[0]\n        control_raw = copy_selected(\"control.json\", pin[\"files\"][\"control.json\"])\n        old_control = json.loads(control_raw)\n        runtime_raw = copy_selected(\"runtime-receipt.json\", pin[\"files\"][\"runtime-receipt.json\"])\n        runtime = json.loads(runtime_raw)\n        require(old_control[\"schema\"] == pin[\"expected_control_schema\"]\n                and old_control[\"dependencies\"] == pin[\"original_dependencies\"]\n                and set(old_control[\"dependencies\"]) == expected_dependencies\n                and old_control[\"dependencies\"] ==\n                    {dependency: original_dependencies[dependency] for dependency in expected_dependencies}\n                and [row[\"module\"] for row in old_control[\"modules\"]] == pin[\"original_module_order\"]\n                and pin[\"original_module_order\"] == [name]\n                and all(old_control[key] == spec[key] for key in\n                        [\"toolchain\", \"checker_commit\", \"runtime\"])\n                and old_control[\"dependency_compilations\"] == old_control[\"dependency_replays\"] == 0,\n                \"Selected complete original import/runtime/target-order identities differ\")\n        require(runtime[\"status\"] == \"EXACT_ACCEPTED_RUNTIME_HYDRATED_NO_NATIVE_LAUNCH\"\n                and runtime[\"native_processes_launched\"] == 0\n                and all(runtime[key] == spec[\"runtime\"][key] for key in\n                        [\"manifest_sha256\", \"export_receipt_sha256\"]),\n                \"Selected original runtime hydration differs\")\n        old_row = old_control[\"modules\"][original_index]\n        expected_imports = [\n            \"P196.Direct196Nongrowth.EarlierFiveAncestryCuts\",\n        ]\n        require(old_row[\"imports\"] == pin[\"expected_imports\"] == expected_imports\n                and old_row.get(\"audit_layout\", \"batched\") == \"batched\",\n                \"Original selected direct imports or audit layout differ\")\n        require(old_row[\"endpoints\"] == pin[\"expected_endpoints\"]\n                and old_row[\"type_examples\"] == pin[\"expected_type_examples\"]\n                and old_row[\"audit_header\"] == pin[\"expected_audit_header\"]\n                and old_row[\"original_source_commit\"] == pin[\"original_source_commit\"]\n                and old_row[\"source_sha256\"] == pin[\"expected_source_sha256\"]\n                and old_row[\"audit_sha256\"] == pin[\"expected_audit_sha256\"],\n                \"Exact original incoming mathematical source and intended types differ\")\n        raws = {rel: copy_selected(pin[\"folder\"] + \"/\" + rel, file_pin)\n                for rel, file_pin in pin[\"module_files\"].items()}\n        result = json.loads(raws[\"result.json\"])\n        require(result[\"status\"] == \"STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPE_AXIOM_AUDIT_PASS\"\n                and result[\"module\"] == old_row[\"module\"] == name\n                and result[\"source_commit\"] == pin[\"source_commit\"]\n                and str(result[\"workflow_run\"]) == pin[\"workflow_run\"]\n                and result[\"control_sha256\"] == digest(control_raw)\n                and result[\"driver_sha256\"] ==\n                    publication[\"files\"][\"frozen-input/\" + pin[\"driver_filename\"]][\"sha256\"]\n                and result[\"driver_sha256\"] == old_control[\"files\"][pin[\"driver_filename\"]][\"sha256\"]\n                and result[\"original_source_commit\"] == old_row[\"original_source_commit\"],\n                \"Selected actual module/control/driver origin differs\")\n        require(entry[\"result_path\"] == pin[\"folder\"] + \"/result.json\"\n                and entry[\"result_sha256\"] == digest(raws[\"result.json\"])\n                and result[\"endpoints\"] == entry[\"endpoints\"] == pin[\"expected_endpoints\"]\n                and len(result[\"endpoints\"]) == 3\n                and result[\"explicit_type_examples\"] == entry[\"explicit_type_examples\"] ==\n                    old_row[\"type_examples\"]\n                and result[\"full_type_examples\"] == len(result[\"endpoints\"])\n                and result[\"source_sha256\"] == entry[\"source_sha256\"] == old_row[\"source_sha256\"]\n                and result[\"object_sha256\"] == entry[\"object_sha256\"]\n                and result[\"native_processes\"] == 3\n                and result[\"dependency_compilations\"] == result[\"dependency_replays\"] == 0,\n                \"Selected actual endpoints, intended types or three-stage acceptance differs\")\n        require(json.loads(raws[\"evidence/control.json\"]) == old_row,\n                \"Selected original per-module control differs\")\n        audit = old_row[\"audit_header\"] + \"\\n\".join(old_row[\"type_examples\"]) + \"\\n\"\n        audit += \"\".join(\"#print axioms \" + endpoint + \"\\n\" for endpoint in result[\"endpoints\"])\n        require(raws[\"ImportedAudit.lean\"] == audit.encode()\n                and digest(raws[\"ImportedAudit.lean\"]) == result[\"audit_sha256\"] == old_row[\"audit_sha256\"]\n                and len(raws[\"ImportedAudit.lean\"]) == old_row[\"audit_bytes\"],\n                \"Selected original imported full-type audit differs\")\n        material = {}\n        for suffix, kind in [(\".lean\", \"source\"), (\".olean\", \"object\")]:\n            file_pin = pin[kind]\n            require(file_pin[\"path\"] == pin[\"publication_root\"] +\n                    \"/actual-files/\" + name.replace(\".\", \"/\") + suffix,\n                    \"Selected actual source/object path differs\")\n            raw = copy_selected(\"material/\" + name.replace(\".\", \"/\") + suffix, file_pin)\n            require(digest(raw) == result[kind + \"_sha256\"], \"Selected actual material differs\")\n            dest = packet / \"work\" / (name.replace(\".\", \"/\") + suffix)\n            dest.parent.mkdir(parents=True, exist_ok=True)\n            with dest.open(\"xb\") as handle:\n                handle.write(raw)\n            material[suffix] = raw\n        require(len(material[\".lean\"]) == old_row[\"source_bytes\"]\n                and len(material[\".olean\"]) == result[\"object_bytes\"],\n                \"Selected actual source/object size differs\")\n        reuse = json.loads(raws[\"evidence/dependency-reuse.json\"])\n        expected_prior = []\n        require(reuse[\"original_dependencies\"] == old_control[\"dependencies\"]\n                and reuse[\"accepted_prior_targets\"] == expected_prior\n                and reuse[\"dependency_compilations\"] == reuse[\"dependency_replays\"] == 0,\n                \"Selected original imports or prior targets differ\")\n        require(len(result[\"records\"]) == 3, \"Three original native records required\")\n        for stage_index, stage in enumerate([\"compile\", \"replay\", \"audit\"]):\n            record = json.loads(raws[\"evidence/\" + stage + \".json\"])\n            work = Path(record[\"cwd\"])\n            source = work / (name.replace(\".\", \"/\") + \".lean\")\n            obj = source.with_suffix(\".olean\")\n            audit_path = work.parent / pin[\"folder\"] / \"ImportedAudit.lean\"\n            compiler = \"/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain/bin/lean\"\n            checker = \"/workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker\"\n            commands = [[compiler, \"-DwarningAsError=true\", \"-j1\", \"-o\", str(obj), str(source)],\n                        [checker, \"-v\", name],\n                        [compiler, \"-DwarningAsError=true\", \"-j1\", str(audit_path)]]\n            require(record == result[\"records\"][stage_index]\n                    and record[\"stage\"] == stage and record[\"status\"] == \"PASS\" and record[\"exit_code\"] == 0\n                    and record[\"command\"] == commands[stage_index]\n                    and record[\"cwd\"] == record[\"LEAN_PATH\"] and record[\"LEAN_NUM_THREADS\"] == \"1\"\n                    and record[\"limits\"] == helper.LIMITS\n                    and record[\"source_sha256\"] == result[\"source_sha256\"]\n                    and record[\"object_sha256\"] == result[\"object_sha256\"]\n                    and record[\"object_bytes\"] == len(material[\".olean\"])\n                    and record[\"audit_source_sha256\"] == result[\"audit_sha256\"]\n                    and record[\"dependency_reuse_sha256\"] == digest(raws[\"evidence/dependency-reuse.json\"])\n                    and record[\"log_sha256\"] == digest(raws[\"evidence/\" + stage + \".log\"]),\n                    \"Selected original strict/replay/audit receipt differs\")\n            if stage in {\"replay\", \"audit\"}:\n                require(record[\"input_object_sha256\"] == result[\"object_sha256\"],\n                        \"Selected original replay/audit used a different object\")\n        require(helper.parse_axioms(raws[\"evidence/audit.log\"].decode(), result[\"endpoints\"])\n                == result[\"axioms\"], \"Selected original imported axiom audit differs\")\n        restored[name] = {\n            \"status\": \"ACCEPTED_NATIVE_COMPILE_REPLAY_TYPE_AXIOM_AUDIT\",\n            \"source_sha256\": result[\"source_sha256\"], \"object_sha256\": result[\"object_sha256\"],\n            \"acceptance_result_sha256\": digest(raws[\"result.json\"]),\n            \"acceptance_publication_sha256\": digest(pub_raw),\n            \"acceptance_source_commit\": result[\"source_commit\"],\n            \"acceptance_workflow_run\": result[\"workflow_run\"],\n            \"acceptance_audit_sha256\": result[\"audit_sha256\"],\n            \"dependency_compilations\": 0, \"dependency_replays\": 0,\n        }\n    require(helper.NATIVE_PROCESSES == 0, \"Copying old acceptance cannot execute native proofs\")\n    return restored\n\n\n",
+          "after": "def restore_low_third_acceptance(repo, spec, packet, directory, original_dependencies):\n    \"\"\"Copy accepted LowThirdRank with its complete original seven-import context.\"\"\"\n    pins = spec[\"low_third_acceptances\"]\n    expected_modules = [LOW_THIRD]\n    require([pin[\"module\"] for pin in pins] == expected_modules\n            and all(pin[\"status\"] == \"READY_ORIGINAL_ACCEPTANCE\"\n                    and pin[\"source_commit\"] == pin[\"expected_original_source_commit\"]\n                    and str(pin[\"workflow_run\"]) == str(pin[\"expected_original_workflow_run\"])\n                    for pin in pins),\n            \"The genuine original low-third-rank acceptance is required\")\n    helper_spec = importlib.util.spec_from_file_location(\"r91_low_third_growth_low_third_receipt_helper\",\n                                                        directory / \"successor_gate.py\")\n    helper = importlib.util.module_from_spec(helper_spec)\n    helper_spec.loader.exec_module(helper)\n    require(helper.NATIVE_PROCESSES == 0, \"Accepted-receipt inspection cannot run proofs\")\n    restored = {}\n    for selected_index, pin in enumerate(pins):\n        name = pin[\"module\"]\n        original_index = 0\n        require(pin[\"folder\"] == \"modules/%02d-\" % original_index + name.split(\".\")[-1],\n                \"Selected original target index differs\")\n        require(len(original_dependencies) == 7,\n                \"Exactly seven previously copied original accepted imports are required\")\n        expected_dependencies = set(original_dependencies)\n        require(len(expected_dependencies) == 7\n                and set(pin[\"expected_dependencies\"]) == set(pin[\"original_dependencies\"]) == expected_dependencies\n                and pin[\"original_dependencies\"] == original_dependencies,\n                \"Complete original low-third-rank dependency context differs\")\n        require(set(pin[\"files\"]) ==\n                {\"publication-manifest.json\", \"control.json\", \"runtime-receipt.json\"},\n                \"Exact selected original acceptance metadata required\")\n        require(set(pin[\"module_files\"]) ==\n                {\"result.json\", \"ImportedAudit.lean\", \"evidence/control.json\",\n                 \"evidence/dependency-reuse.json\", \"evidence/compile.json\", \"evidence/compile.log\",\n                 \"evidence/replay.json\", \"evidence/replay.log\", \"evidence/audit.json\", \"evidence/audit.log\"},\n                \"All three original stage receipts and logs required\")\n        provenance = packet / \"provenance/low-third-rank-acceptance\" / name.split(\".\")[-1]\n        provenance.mkdir(parents=True)\n        publication = None\n\n        def copy_selected(relative, file_pin):\n            require(file_pin[\"commit\"] == pin[\"carrier_commit\"]\n                    and file_pin[\"encoding\"] == \"raw\"\n                    and file_pin[\"path\"].startswith(pin[\"publication_root\"] + \"/\"),\n                    \"Selected acceptance carrier/path differs\")\n            raw = descriptor(repo, file_pin)\n            if publication is not None:\n                original_path = file_pin[\"path\"][len(pin[\"publication_root\"]) + 1:]\n                require(publication[\"files\"][original_path] ==\n                        {\"bytes\": len(raw), \"sha256\": digest(raw)},\n                        \"Selected file is not bound by its actual publication\")\n            dest = provenance / safe_path(relative)\n            dest.parent.mkdir(parents=True, exist_ok=True)\n            with dest.open(\"xb\") as handle:\n                handle.write(raw)\n            return raw\n\n        pub_raw = copy_selected(\"publication-manifest.json\", pin[\"files\"][\"publication-manifest.json\"])\n        publication = json.loads(pub_raw)\n        require(publication[\"status\"] ==\n                \"ONE_MODULE_TWO_ENDPOINTS_PASS\"\n                and publication[\"source_commit\"] == pin[\"source_commit\"]\n                and str(publication[\"workflow_run\"]) == pin[\"workflow_run\"]\n                and publication[\"validation_errors\"] == [],\n                \"Selected actual publication identity or validation differs\")\n        entries = [entry for entry in publication[\"accepted_modules\"] if entry[\"module\"] == name]\n        require(len(entries) == 1, \"A genuine selected accepted-module entry is required\")\n        entry = entries[0]\n        control_raw = copy_selected(\"control.json\", pin[\"files\"][\"control.json\"])\n        old_control = json.loads(control_raw)\n        runtime_raw = copy_selected(\"runtime-receipt.json\", pin[\"files\"][\"runtime-receipt.json\"])\n        runtime = json.loads(runtime_raw)\n        require(old_control[\"schema\"] == pin[\"expected_control_schema\"]\n                and old_control[\"dependencies\"] == pin[\"original_dependencies\"]\n                and set(old_control[\"dependencies\"]) == expected_dependencies\n                and old_control[\"dependencies\"] ==\n                    {dependency: original_dependencies[dependency] for dependency in expected_dependencies}\n                and [row[\"module\"] for row in old_control[\"modules\"]] == pin[\"original_module_order\"]\n                and pin[\"original_module_order\"] == [name]\n                and all(old_control[key] == spec[key] for key in\n                        [\"toolchain\", \"checker_commit\", \"runtime\"])\n                and old_control[\"dependency_compilations\"] == old_control[\"dependency_replays\"] == 0,\n                \"Selected complete original import/runtime/target-order identities differ\")\n        require(runtime[\"status\"] == \"EXACT_ACCEPTED_RUNTIME_HYDRATED_NO_NATIVE_LAUNCH\"\n                and runtime[\"native_processes_launched\"] == 0\n                and all(runtime[key] == spec[\"runtime\"][key] for key in\n                        [\"manifest_sha256\", \"export_receipt_sha256\"]),\n                \"Selected original runtime hydration differs\")\n        old_row = old_control[\"modules\"][original_index]\n        expected_imports = [\n            \"P196.Direct196Nongrowth.EarlierFiveAncestryCuts\",\n        ]\n        require(old_row[\"imports\"] == pin[\"expected_imports\"] == expected_imports\n                and old_row.get(\"audit_layout\", \"batched\") == \"batched\",\n                \"Original selected direct imports or audit layout differ\")\n        require(old_row[\"endpoints\"] == pin[\"expected_endpoints\"]\n                and old_row[\"type_examples\"] == pin[\"expected_type_examples\"]\n                and old_row[\"audit_header\"] == pin[\"expected_audit_header\"]\n                and old_row[\"original_source_commit\"] == pin[\"original_source_commit\"]\n                and old_row[\"source_sha256\"] == pin[\"expected_source_sha256\"]\n                and old_row[\"audit_sha256\"] == pin[\"expected_audit_sha256\"],\n                \"Exact original incoming mathematical source and intended types differ\")\n        raws = {rel: copy_selected(pin[\"folder\"] + \"/\" + rel, file_pin)\n                for rel, file_pin in pin[\"module_files\"].items()}\n        result = json.loads(raws[\"result.json\"])\n        require(result[\"status\"] == \"STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPE_AXIOM_AUDIT_PASS\"\n                and result[\"module\"] == old_row[\"module\"] == name\n                and result[\"source_commit\"] == pin[\"source_commit\"]\n                and str(result[\"workflow_run\"]) == pin[\"workflow_run\"]\n                and result[\"control_sha256\"] == digest(control_raw)\n                and result[\"driver_sha256\"] ==\n                    publication[\"files\"][\"frozen-input/\" + pin[\"driver_filename\"]][\"sha256\"]\n                and result[\"driver_sha256\"] == old_control[\"files\"][pin[\"driver_filename\"]][\"sha256\"]\n                and result[\"original_source_commit\"] == old_row[\"original_source_commit\"],\n                \"Selected actual module/control/driver origin differs\")\n        require(entry[\"result_path\"] == pin[\"folder\"] + \"/result.json\"\n                and entry[\"result_sha256\"] == digest(raws[\"result.json\"])\n                and result[\"endpoints\"] == entry[\"endpoints\"] == pin[\"expected_endpoints\"]\n                and len(result[\"endpoints\"]) == 2\n                and result[\"explicit_type_examples\"] == entry[\"explicit_type_examples\"] ==\n                    old_row[\"type_examples\"]\n                and result[\"full_type_examples\"] == len(result[\"endpoints\"])\n                and result[\"source_sha256\"] == entry[\"source_sha256\"] == old_row[\"source_sha256\"]\n                and result[\"object_sha256\"] == entry[\"object_sha256\"]\n                and result[\"native_processes\"] == 3\n                and result[\"dependency_compilations\"] == result[\"dependency_replays\"] == 0,\n                \"Selected actual endpoints, intended types or three-stage acceptance differs\")\n        require(json.loads(raws[\"evidence/control.json\"]) == old_row,\n                \"Selected original per-module control differs\")\n        audit = old_row[\"audit_header\"] + \"\\n\".join(old_row[\"type_examples\"]) + \"\\n\"\n        audit += \"\".join(\"#print axioms \" + endpoint + \"\\n\" for endpoint in result[\"endpoints\"])\n        require(raws[\"ImportedAudit.lean\"] == audit.encode()\n                and digest(raws[\"ImportedAudit.lean\"]) == result[\"audit_sha256\"] == old_row[\"audit_sha256\"]\n                and len(raws[\"ImportedAudit.lean\"]) == old_row[\"audit_bytes\"],\n                \"Selected original imported full-type audit differs\")\n        material = {}\n        for suffix, kind in [(\".lean\", \"source\"), (\".olean\", \"object\")]:\n            file_pin = pin[kind]\n            require(file_pin[\"path\"] == pin[\"publication_root\"] +\n                    \"/actual-files/\" + name.replace(\".\", \"/\") + suffix,\n                    \"Selected actual source/object path differs\")\n            raw = copy_selected(\"material/\" + name.replace(\".\", \"/\") + suffix, file_pin)\n            require(digest(raw) == result[kind + \"_sha256\"], \"Selected actual material differs\")\n            dest = packet / \"work\" / (name.replace(\".\", \"/\") + suffix)\n            dest.parent.mkdir(parents=True, exist_ok=True)\n            with dest.open(\"xb\") as handle:\n                handle.write(raw)\n            material[suffix] = raw\n        require(len(material[\".lean\"]) == old_row[\"source_bytes\"]\n                and len(material[\".olean\"]) == result[\"object_bytes\"],\n                \"Selected actual source/object size differs\")\n        reuse = json.loads(raws[\"evidence/dependency-reuse.json\"])\n        expected_prior = []\n        require(reuse[\"original_dependencies\"] == old_control[\"dependencies\"]\n                and reuse[\"accepted_prior_targets\"] == expected_prior\n                and reuse[\"dependency_compilations\"] == reuse[\"dependency_replays\"] == 0,\n                \"Selected original imports or prior targets differ\")\n        require(len(result[\"records\"]) == 3, \"Three original native records required\")\n        for stage_index, stage in enumerate([\"compile\", \"replay\", \"audit\"]):\n            record = json.loads(raws[\"evidence/\" + stage + \".json\"])\n            work = Path(record[\"cwd\"])\n            source = work / (name.replace(\".\", \"/\") + \".lean\")\n            obj = source.with_suffix(\".olean\")\n            audit_path = work.parent / pin[\"folder\"] / \"ImportedAudit.lean\"\n            compiler = \"/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain/bin/lean\"\n            checker = \"/workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker\"\n            commands = [[compiler, \"-DwarningAsError=true\", \"-j1\", \"-o\", str(obj), str(source)],\n                        [checker, \"-v\", name],\n                        [compiler, \"-DwarningAsError=true\", \"-j1\", str(audit_path)]]\n            require(record == result[\"records\"][stage_index]\n                    and record[\"stage\"] == stage and record[\"status\"] == \"PASS\" and record[\"exit_code\"] == 0\n                    and record[\"command\"] == commands[stage_index]\n                    and record[\"cwd\"] == record[\"LEAN_PATH\"] and record[\"LEAN_NUM_THREADS\"] == \"1\"\n                    and record[\"limits\"] == helper.LIMITS\n                    and record[\"source_sha256\"] == result[\"source_sha256\"]\n                    and record[\"object_sha256\"] == result[\"object_sha256\"]\n                    and record[\"object_bytes\"] == len(material[\".olean\"])\n                    and record[\"audit_source_sha256\"] == result[\"audit_sha256\"]\n                    and record[\"dependency_reuse_sha256\"] == digest(raws[\"evidence/dependency-reuse.json\"])\n                    and record[\"log_sha256\"] == digest(raws[\"evidence/\" + stage + \".log\"]),\n                    \"Selected original strict/replay/audit receipt differs\")\n            if stage in {\"replay\", \"audit\"}:\n                require(record[\"input_object_sha256\"] == result[\"object_sha256\"],\n                        \"Selected original replay/audit used a different object\")\n        require(helper.parse_axioms(raws[\"evidence/audit.log\"].decode(), result[\"endpoints\"])\n                == result[\"axioms\"], \"Selected original imported axiom audit differs\")\n        restored[name] = {\n            \"status\": \"ACCEPTED_NATIVE_COMPILE_REPLAY_TYPE_AXIOM_AUDIT\",\n            \"source_sha256\": result[\"source_sha256\"], \"object_sha256\": result[\"object_sha256\"],\n            \"acceptance_result_sha256\": digest(raws[\"result.json\"]),\n            \"acceptance_publication_sha256\": digest(pub_raw),\n            \"acceptance_source_commit\": result[\"source_commit\"],\n            \"acceptance_workflow_run\": result[\"workflow_run\"],\n            \"acceptance_audit_sha256\": result[\"audit_sha256\"],\n            \"dependency_compilations\": 0, \"dependency_replays\": 0,\n        }\n    require(helper.NATIVE_PROCESSES == 0, \"Copying old acceptance cannot execute native proofs\")\n    return restored\n\n\n",
+          "count": 1
+        },
+        {
+          "before": "eleven-low-forced-growth-history",
+          "after": "eleven-low-third-growth-history",
+          "count": 4
+        },
+        {
+          "before": "ElevenLowForcedGrowthHistory",
+          "after": "ElevenLowThirdGrowthHistory",
+          "count": 1
+        },
+        {
+          "before": "eleven_low_forced_growth_gate.py",
+          "after": "eleven_low_third_growth_gate.py",
+          "count": 1
+        },
+        {
+          "before": "Prepare three forced low-growth history endpoints with eight copied accepted imports.",
+          "after": "Prepare three low third-growth history endpoints with eight copied accepted imports.",
+          "count": 1
+        },
+        {
+          "before": "ELEVEN_LOW_FORCED_GROWTH_HISTORY",
+          "after": "ELEVEN_LOW_THIRD_GROWTH_HISTORY",
+          "count": 1
+        },
+        {
+          "before": "Exactly the frozen low forced-growth history target required",
+          "after": "Exactly the frozen low third-growth history target required",
+          "count": 1
+        },
+        {
+          "before": "The independently reviewed frozen low forced-growth history source must remain unchanged",
+          "after": "The independently reviewed frozen low third-growth history source must remain unchanged",
+          "count": 1
+        },
+        {
+          "before": "6697e9d23a06e31b55464eeb46ff76e58235e855",
+          "after": "04de6d9cab0807b73c69fb58675f727f0d792dc7",
+          "count": 1
+        },
+        {
+          "before": "5c3d7ec49bdacfae1df0ffbeae1906ae1af9fc65d9a4c91ad823df8e7b6f9b9e",
+          "after": "1cc32cd7e0db28b7a2f6948598a3d24d462fde4e00cd2bcb0687d3b8cad8ec7e",
+          "count": 1
+        },
+        {
+          "before": "LOW_SECOND",
+          "after": "LOW_THIRD",
+          "count": 2
+        },
+        {
+          "before": "ElevenLowSecondRankCuts",
+          "after": "ElevenLowThirdRankCuts",
+          "count": 1
+        },
+        {
+          "before": "restore_low_second_acceptance",
+          "after": "restore_low_third_acceptance",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "baseline_path": "research/checkpoints/serotine91-eleven-low-forced-growth-history-verification-20261224/eleven_low_forced_growth_gate.py",
+      "output_path": "research/checkpoints/serotine91-eleven-low-third-growth-history-verification-20261224/eleven_low_third_growth_gate.py",
+      "baseline_pin": {
+        "bytes": 16464,
+        "sha256": "b61d00395c5a512af4a32f2a708be82f1c1341db0f2db833ac86dc0fafbde795"
+      },
+      "output_pin": {
+        "bytes": 16652,
+        "sha256": "0cff735e5a39d474dad08197e70d17db99df7eb1272b84b0d6363d9bfc388145"
+      },
+      "ordered_replacements": [
+        {
+          "before": "eleven-low-forced-growth-history",
+          "after": "eleven-low-third-growth-history",
+          "count": 1
+        },
+        {
+          "before": "ElevenLowForcedGrowthHistory",
+          "after": "ElevenLowThirdGrowthHistory",
+          "count": 1
+        },
+        {
+          "before": "eleven_low_forced_growth_gate.py",
+          "after": "eleven_low_third_growth_gate.py",
+          "count": 1
+        },
+        {
+          "before": "Verify three forced low-growth history endpoints with eight copied accepted imports.",
+          "after": "Verify three low third-growth history endpoints with eight copied accepted imports.",
+          "count": 1
+        },
+        {
+          "before": "eleven_low_forced_growth_history",
+          "after": "eleven_low_third_growth_history",
+          "count": 1
+        },
+        {
+          "before": "Exactly the frozen low forced-growth history target required",
+          "after": "Exactly the frozen low third-growth history target required",
+          "count": 1
+        },
+        {
+          "before": "Two complete saved predecessor rows determine the SAME supplied predecessor of [13,7,8,2,9] as [6,13,13,10,14] with no growth at age at least one, and the SAME supplied predecessor of [6,13,13,10,14] as [15,7,6,4,9] with one growth for a positive-seed orbit at age at least five. All four alternative sources use the fourteen-row rank certificate; its genuine original acceptance must be bound before execution. The two physical theorems preserve supplied canonical rows, exact widths and carries; no additional inverse or orbit query and zero old native execution.",
+          "after": "Two complete saved rows739 and824 determine the SAME supplied predecessor of [15,7,6,4,9] as [7,13,12,11,14] with no growth at age >= 1, then restrict the SAME supplied predecessor of [7,13,12,11,14] to the three correlated words [16,15,15,5,9], [16,15,15,5,18], [16,15,15,14,18] with one growth for a positive-seed orbit at age >= 13. The second row retains all 21 ports and 13 distinct sources; ten sources use the imported age >= 12 rank theorem and the three retained sources occupy five ports. Supplied canonical rows, exact widths and carries are preserved. No unconditional actual196 endpoint, new inverse or orbit query, or old native execution is asserted.",
+          "count": 2
+        },
+        {
+          "before": "LOW_SECOND",
+          "after": "LOW_THIRD",
+          "count": 5
+        },
+        {
+          "before": "ElevenLowSecondRankCuts",
+          "after": "ElevenLowThirdRankCuts",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "baseline_path": "research/checkpoints/serotine91-eleven-low-forced-growth-history-verification-20261224/publish_evidence.py",
+      "output_path": "research/checkpoints/serotine91-eleven-low-third-growth-history-verification-20261224/publish_evidence.py",
+      "baseline_pin": {
+        "bytes": 14831,
+        "sha256": "c8837d38adc9e9b4754ccb1c68e9bc0091f55db65e1ac670c8ffe5849390ec99"
+      },
+      "output_pin": {
+        "bytes": 14917,
+        "sha256": "52faa3ad4f45696804a0ff5966158ffc4ad39125f6872e5b96bc7fa4e6e67abf"
+      },
+      "ordered_replacements": [
+        {
+          "before": "eleven-low-forced-growth-history",
+          "after": "eleven-low-third-growth-history",
+          "count": 8
+        },
+        {
+          "before": "ElevenLowForcedGrowthHistory",
+          "after": "ElevenLowThirdGrowthHistory",
+          "count": 2
+        },
+        {
+          "before": "eleven_low_forced_growth_gate.py",
+          "after": "eleven_low_third_growth_gate.py",
+          "count": 2
+        },
+        {
+          "before": "Preserve actual three-endpoint forced low-growth history outcomes on one isolated branch.",
+          "after": "Preserve actual three-endpoint low third-growth history outcomes on one isolated branch.",
+          "count": 1
+        },
+        {
+          "before": "Two complete saved predecessor rows determine the SAME supplied predecessor of [13,7,8,2,9] as [6,13,13,10,14] with no growth at age at least one, and the SAME supplied predecessor of [6,13,13,10,14] as [15,7,6,4,9] with one growth for a positive-seed orbit at age at least five. All four alternative sources use the fourteen-row rank certificate; its genuine original acceptance must be bound before execution. The two physical theorems preserve supplied canonical rows, exact widths and carries; no additional inverse or orbit query and zero old native execution.",
+          "after": "Two complete saved rows739 and824 determine the SAME supplied predecessor of [15,7,6,4,9] as [7,13,12,11,14] with no growth at age >= 1, then restrict the SAME supplied predecessor of [7,13,12,11,14] to the three correlated words [16,15,15,5,9], [16,15,15,5,18], [16,15,15,14,18] with one growth for a positive-seed orbit at age >= 13. The second row retains all 21 ports and 13 distinct sources; ten sources use the imported age >= 12 rank theorem and the three retained sources occupy five ports. Supplied canonical rows, exact widths and carries are preserved. No unconditional actual196 endpoint, new inverse or orbit query, or old native execution is asserted.",
+          "count": 1
+        },
+        {
+          "before": "eleven_low_forced_growth_history",
+          "after": "eleven_low_third_growth_history",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "unchanged_preparer_functions": [
+    {
+      "name": "require",
+      "same": true,
+      "bytes": 76,
+      "sha256": "5a8273cd8e39db7e3049e9dd825e339ce24edb231ef9bb2d1ab0c006782d86dd"
+    },
+    {
+      "name": "digest",
+      "same": true,
+      "bytes": 61,
+      "sha256": "bfeb39d7def0f085f5c03b87d1e2e2fae3cd80b87939d7268fa714ac62cad336"
+    },
+    {
+      "name": "file_bytes",
+      "same": true,
+      "bytes": 152,
+      "sha256": "6ea4c66a1d19446feb92367348220d8228c01e881d61c5b50e0fe1727f7dd943"
+    },
+    {
+      "name": "safe_path",
+      "same": true,
+      "bytes": 243,
+      "sha256": "795ba3591a42ee03cc01aba921518fc1b60103dbd385150fdfb76f99886b7e9f"
+    },
+    {
+      "name": "save",
+      "same": true,
+      "bytes": 196,
+      "sha256": "e2e0ff5f190c330ad0b19d0b32c37a63fdd18cb29d1754d27125ad378c212d00"
+    },
+    {
+      "name": "git_file",
+      "same": true,
+      "bytes": 740,
+      "sha256": "23a5919b17c8820280cf0970a7cb1e20e65f7165f3ae0328c3b90724330961b2"
+    },
+    {
+      "name": "restore_original73",
+      "same": true,
+      "bytes": 2160,
+      "sha256": "32eeb144bebf0af5823aafbb22b9dd28f3bb88b5a3c5b2c8917d661cb60ebef9"
+    },
+    {
+      "name": "descriptor",
+      "same": true,
+      "bytes": 501,
+      "sha256": "f98a5ced81b54464451613e81baed0ca2709226ca9c94cd0ca54ef2b26fd9c18"
+    },
+    {
+      "name": "restore_repository_tar",
+      "same": true,
+      "bytes": 3143,
+      "sha256": "397306e0f965b0cc89ab137da39d4005d52edd384de2a34c5162b68c3652a1bb"
+    },
+    {
+      "name": "restore_a6_selected",
+      "same": true,
+      "bytes": 8846,
+      "sha256": "f4f76c374085bbc39186117fadcf645fa2e814d3193dc0743ffd3bc9c9682396"
+    },
+    {
+      "name": "restore_growth_acceptance",
+      "same": true,
+      "bytes": 13687,
+      "sha256": "07faac2e4b4f3e2e764a1a2f96e976e05922db1e5843bcae4761da2c47bc3d10"
+    },
+    {
+      "name": "restore_earlier_five_acceptance",
+      "same": true,
+      "bytes": 13593,
+      "sha256": "ff8d481d342f76588529186afef0e57b48cf10020f241338316fde27164a28a7"
+    },
+    {
+      "name": "main",
+      "same": true,
+      "bytes": 732,
+      "sha256": "cb0f49ef0fba430ca77529146901bac0458e4e247ff9484e3e223fc4b1fd6147"
+    }
+  ],
+  "retargeted_copy_only_adapter": {
+    "baseline_function": "restore_low_second_acceptance",
+    "output_function": "restore_low_third_acceptance",
+    "baseline_pin": {
+      "bytes": 13550,
+      "sha256": "ad727331caafe02f67083bc79c1c16ba9d844d73c53bcbec4a550e041b7586c7"
+    },
+    "output_pin": {
+      "bytes": 13539,
+      "sha256": "5f309389255c56f14c5e89526a627a9f6ba5e6a71a019cff44673d9b4e7287a4"
+    },
+    "ordered_replacements": [
+      {
+        "before": "low_second",
+        "after": "low_third",
+        "count": 3
+      },
+      {
+        "before": "LOW_SECOND",
+        "after": "LOW_THIRD",
+        "count": 1
+      },
+      {
+        "before": "LowSecondRank",
+        "after": "LowThirdRank",
+        "count": 1
+      },
+      {
+        "before": "low-second-rank",
+        "after": "low-third-rank",
+        "count": 3
+      },
+      {
+        "before": "r91_low_forced_growth_",
+        "after": "r91_low_third_growth_",
+        "count": 1
+      },
+      {
+        "before": "ONE_MODULE_THREE_ENDPOINTS_PASS",
+        "after": "ONE_MODULE_TWO_ENDPOINTS_PASS",
+        "count": 1
+      },
+      {
+        "before": "len(result[\"endpoints\"]) == 3",
+        "after": "len(result[\"endpoints\"]) == 2",
+        "count": 1
+      }
+    ],
+    "complete_original_context": 7,
+    "original_endpoint_count": 2,
+    "native_launches": 0
+  },
+  "shared_helpers": {
+    "successor_gate.py": {
+      "bytes": 29007,
+      "sha256": "a886eb2ec4935460c3bef58971f466972548f29e098674d35d2570b0a880b7c6"
+    },
+    "lean_source.py": {
+      "bytes": 2359,
+      "sha256": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
+    },
+    "consumer_runtime_hydrate.py": {
+      "bytes": 10813,
+      "sha256": "801f30263b990f5135886bec4e8a0e36933c9aebaa37c5d94504869050495867"
+    }
+  },
+  "native_block": {
+    "bytes": 1015,
+    "sha256": "8d6af0750b0ff715a9b51babe27bb7e08f6d2d6941f49318d124b8004b802224"
+  },
+  "input": {
+    "inherited_fields": [
+      {
+        "field": "original_report",
+        "same": true,
+        "sha256": "aa4f9ae1780abe2f049b5dc7246de31c945836196507cb6e42eddc567c888ed2"
+      },
+      {
+        "field": "original73",
+        "same": true,
+        "sha256": "ad2b0a05c20e035c2076235efeb39c3b3f4bcf1e4b6af0563c5560cee2c23004"
+      },
+      {
+        "field": "toolchain",
+        "same": true,
+        "sha256": "df962e49355f8d95f142b2dd2c3c88691a55907b8d7ad7b4e41e2c8ce96c4720"
+      },
+      {
+        "field": "checker_commit",
+        "same": true,
+        "sha256": "cdaf77f70cb5be88f367108eedbe60d7f468e572b19368050a27ba79b2c202ce"
+      },
+      {
+        "field": "runtime",
+        "same": true,
+        "sha256": "048fa1d41520f4f6fe3d15aee31e4a3555c82a79da4f444d260f029ded5531bf"
+      },
+      {
+        "field": "runtime_artifact",
+        "same": true,
+        "sha256": "247d9b6c638d7b12325806f1975a1e71a9fa3e38c7fe07cab5ef199df4a2290c"
+      },
+      {
+        "field": "allowed_axioms",
+        "same": true,
+        "sha256": "26bc3a005c1c4f235f41dac328414230f5c8fe192a1a9efcdde8c130cf891a3e"
+      },
+      {
+        "field": "dependencies",
+        "same": true,
+        "sha256": "910c720c2e8166624f698b31f2459783fab77497c80c56d01e46136016a473a3"
+      },
+      {
+        "field": "dependency_compilations",
+        "same": true,
+        "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+      },
+      {
+        "field": "dependency_replays",
+        "same": true,
+        "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+      },
+      {
+        "field": "a6_acceptance",
+        "same": true,
+        "sha256": "8a13e0b7650875dcbf19c0230e9dd993a494382ae8292998d1a168cf2bed35d0"
+      },
+      {
+        "field": "prefix_dependency",
+        "same": true,
+        "sha256": "40ede772c2eeab5117d4def5b80e5a260b4fc1044109f607ceb7584caff12c74"
+      },
+      {
+        "field": "accepted_dependency_receipts",
+        "same": true,
+        "sha256": "29f204fc3a3650a53421ed2fc0425f50d4c23b3dfce8ebf7e4309b1c52aefb37"
+      },
+      {
+        "field": "growth_acceptances",
+        "same": true,
+        "sha256": "b58b9e503ae7a64d37269eb11212bd0bf967e098e26a59c81b1262b829d6962c"
+      },
+      {
+        "field": "earlier_five_acceptances",
+        "same": true,
+        "sha256": "4c12d65682889f9503ddf91d1873e7ab94327979bd733e1fdaee1c4b009a6fbc"
+      }
+    ],
+    "growth_and_earlier_five_30_descriptors_unchanged": true,
+    "parent_receipt_slot": [
+      {
+        "status": "READY_ORIGINAL_ACCEPTANCE",
+        "module": "P196.Direct196Nongrowth.ElevenLowThirdRankCuts",
+        "folder": "modules/00-ElevenLowThirdRankCuts",
+        "driver_filename": "eleven_low_third_cuts_gate.py",
+        "expected_control_schema": "p196-r91-eleven-low-third-rank-cuts-control-v1",
+        "expected_original_source_commit": "bc2599951ec64c0fdeeb575addd6113647c3fcb8",
+        "expected_original_workflow_run": "51787407294",
+        "expected_source_sha256": "b1eac56c2c11fcd15a79ec58a65d0ff1ff6c0eff3b89cc6fadc6ecb507de9ee8",
+        "expected_audit_sha256": "50307a976bc790f7714a0dfa5089873004ed333e7ace972acd9f87bef747429c",
+        "expected_audit_header": "import P196.Direct196Nongrowth.ElevenLowThirdRankCuts\n\nopen DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory\nopen DecimalPrefixObstruction SevenColumnProjection SevenColumn.Certificate\nset_option autoImplicit false\nset_option Elab.async false\n\n",
+        "expected_endpoints": [
+          "P196.Direct196Nongrowth.ElevenLowThirdRankCuts.checked_rows",
+          "P196.Direct196Nongrowth.ElevenLowThirdRankCuts.numeric_after_twelve_no_cut_prefix"
+        ],
+        "expected_type_examples": [
+          "example : CheckedRows P196.Direct196Nongrowth.ElevenLowThirdRankCuts.rankTree SevenColumn.prefixPredecessors :=\n  P196.Direct196Nongrowth.ElevenLowThirdRankCuts.checked_rows\n",
+          "example\n    (n t : Nat) (hn : 0 < n) (ht : 12 ≤ t)\n    (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit n t) d L)\n    (hL : 5 ≤ L) : ¬ wordPrefix (columnSum d L) 5 ∈ P196.Direct196Nongrowth.ElevenLowThirdRankCuts.cutRoots :=\n  P196.Direct196Nongrowth.ElevenLowThirdRankCuts.numeric_after_twelve_no_cut_prefix n t hn ht d L hd hL\n"
+        ],
+        "expected_imports": [
+          "P196.Direct196Nongrowth.EarlierFiveAncestryCuts"
+        ],
+        "expected_original_dependency_count": 7,
+        "expected_dependencies": [
+          "P196.Foundations.LychrelDigitSums",
+          "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction",
+          "P196.Agent104P620Witness.PrefixInverse",
+          "P196.Agent104P620Witness.PrefixCertificate",
+          "P196.Agent104P620Witness.ActualPrefix",
+          "P196.Direct196Nongrowth.GrandparentNongrowthFiveCuts",
+          "P196.Direct196Nongrowth.EarlierFiveAncestryCuts"
+        ],
+        "original_dependencies": {
+          "P196.Foundations.LychrelDigitSums": {
+            "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+            "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+            "trace_sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea",
+            "accepted_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"
+          },
+          "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction": {
+            "source_sha256": "16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
+            "object_sha256": "d9d0de75de2312341174a403f67b2deedf7396f688b79fc5636dae7a69484e92",
+            "trace_sha256": "9e462fb842e38f60ae8793e0501dfdc8929e909ad5fa66d3c0d7f88b91ea7972",
+            "accepted_key": "f6bfa0ed8501ca1a0ae8cf7c14e50037993b3546423deef0e2d52b317625b0a9"
+          },
+          "P196.Agent104P620Witness.PrefixInverse": {
+            "source_sha256": "0a93622752fa22cf6c8de2efc8500dc313498d59831bb0e5381b3b351e0ab03e",
+            "object_sha256": "d779a5706f135900b3e3020bfa39db83b1a95714706f1433af64befa24ed95cc",
+            "trace_sha256": "72eeecb87d084a2c3d7bd2158643fdc8a50019a8cc3fc5387d51305f02124389",
+            "accepted_key": "aad7008aab415789415c78eda6a656eae79acb4a4727cda7b91bc15cbd95f963"
+          },
+          "P196.Agent104P620Witness.PrefixCertificate": {
+            "source_sha256": "2b125b95c61604da41821eee4e58ce9a50f4039a7e43117a42194e6560adfca9",
+            "object_sha256": "3e3da072918e47138b09d3844b06d6d8945620805b5516a47c3ccdc1bcc11278",
+            "trace_sha256": "96393d7016d24c7c55325d32040f1747770d4fe8d5602702fd22687c5af28f5f",
+            "accepted_key": "46775de1b3a2808ee09a9c38b828558be619af62528c10491f20cfbb24f92be9"
+          },
+          "P196.Agent104P620Witness.ActualPrefix": {
+            "source_sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5",
+            "object_sha256": "9c5fe30a4f93795dd654a0b8366a608b588fb007d7d984142d85902dd855de16",
+            "trace_sha256": "a438edd15ea72b919e9736a139596d12724540ddcf0db9ef146010c66d750756",
+            "accepted_key": "15cfa04cfca3476560ca27eadfd768f5369f3cd37ad817aca7f2e50d2fa6654e"
+          },
+          "P196.Direct196Nongrowth.GrandparentNongrowthFiveCuts": {
+            "status": "ACCEPTED_NATIVE_COMPILE_REPLAY_TYPE_AXIOM_AUDIT",
+            "source_sha256": "f57033d3d1543d40976421b193ea41b9c66e6c46949d6f2ddefe2c1c1d71dff6",
+            "object_sha256": "d41a7a22a427c8d6c4c6da155cc438ecafd2111249f95c79b850c29a6196e696",
+            "acceptance_result_sha256": "40fceeaf1d8966122d2c6ea5bcf27d07bb417a3bced522bf9d47f6adcaae06ca",
+            "acceptance_publication_sha256": "9ce802eb571d805c4ba80ba121b1cb7d36b3edd3ff83aaf2c24c9d18f416b20c",
+            "acceptance_source_commit": "5068eac026e658b6d4921854611dd9c5bf2c824d",
+            "acceptance_workflow_run": "51697904452",
+            "acceptance_audit_sha256": "6bb0a9d4eeac60279a8c3658d630456d66bfd2f58b7faf15c932dc9f8f141fd2",
+            "dependency_compilations": 0,
+            "dependency_replays": 0
+          },
+          "P196.Direct196Nongrowth.EarlierFiveAncestryCuts": {
+            "status": "ACCEPTED_NATIVE_COMPILE_REPLAY_TYPE_AXIOM_AUDIT",
+            "source_sha256": "a703efdbaca4d40590e2f0adbaa663a3d2f4b81d327c0c01fd3ff22525f4c8cb",
+            "object_sha256": "41544829efd69b668c18f8bf6ebbdc56e068390c1fd2465dd53f4d04f114da27",
+            "acceptance_result_sha256": "e89ed681831477fa809d963088246e6f62de4469296e86be5f93a71c742d71b2",
+            "acceptance_publication_sha256": "22d9498d89aed24f55896c14bbd40e84be93e3add7aba92e39e8db95d60113a9",
+            "acceptance_source_commit": "a6d81b441d8510fce6f8c729c68c485c79d9e0b1",
+            "acceptance_workflow_run": "51701045075",
+            "acceptance_audit_sha256": "6df44b46c3e353bd14ec16fada27f1a3acdd903de4177db322933e58f1ec4b2b",
+            "dependency_compilations": 0,
+            "dependency_replays": 0
+          }
+        },
+        "original_source_commit": "4a7d866679b9eab63781c74a61942a1f52b4b725",
+        "original_module_order": [
+          "P196.Direct196Nongrowth.ElevenLowThirdRankCuts"
+        ],
+        "carrier_commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+        "publication_root": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1",
+        "source_commit": "bc2599951ec64c0fdeeb575addd6113647c3fcb8",
+        "workflow_run": "51787407294",
+        "files": {
+          "publication-manifest.json": {
+            "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+            "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/publication-manifest.json",
+            "encoding": "raw",
+            "bytes": 22551,
+            "sha256": "3fc8c622bd1538212301e6042bb46e41b0e07bc230e48c56da24676eb12724cf"
+          },
+          "control.json": {
+            "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+            "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/prepared-control.json",
+            "encoding": "raw",
+            "bytes": 20480,
+            "sha256": "121fe5a8f66a7fdbd8531f01d24ae18e4cd5176ae62c12025c6dd820421ccd9f"
+          },
+          "runtime-receipt.json": {
+            "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+            "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/runtime-receipt.json",
+            "encoding": "raw",
+            "bytes": 1324,
+            "sha256": "f27f2001efbac3e05e0b45609d27897b0fe5b405ba5661f9c0b423045acf8742"
+          }
+        },
+        "module_files": {
+          "result.json": {
+            "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+            "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/modules/00-ElevenLowThirdRankCuts/result.json",
+            "encoding": "raw",
+            "bytes": 6488,
+            "sha256": "73c658c228d7ae5537c5b8e04996e5899f87327516bb3d41fcd3f94fb89ae085"
+          },
+          "ImportedAudit.lean": {
+            "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+            "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/modules/00-ElevenLowThirdRankCuts/ImportedAudit.lean",
+            "encoding": "raw",
+            "bytes": 958,
+            "sha256": "50307a976bc790f7714a0dfa5089873004ed333e7ace972acd9f87bef747429c"
+          },
+          "evidence/control.json": {
+            "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+            "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/modules/00-ElevenLowThirdRankCuts/evidence/control.json",
+            "encoding": "raw",
+            "bytes": 1574,
+            "sha256": "a355e91a6dcb151d35dd58d53412354207f8d385b7069a3d006f470ab25d2d61"
+          },
+          "evidence/dependency-reuse.json": {
+            "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+            "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/modules/00-ElevenLowThirdRankCuts/evidence/dependency-reuse.json",
+            "encoding": "raw",
+            "bytes": 3860,
+            "sha256": "6c8266beec909f4b5abff8e53188b9ad3cd3a90c4b96aa0cd90cfc5bbbabdb99"
+          },
+          "evidence/compile.json": {
+            "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+            "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/modules/00-ElevenLowThirdRankCuts/evidence/compile.json",
+            "encoding": "raw",
+            "bytes": 1248,
+            "sha256": "7911c3600bfccb107ccdb99c2cd207d0140ceedfeee08f7e73b0c4cdf327cf7f"
+          },
+          "evidence/compile.log": {
+            "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+            "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/modules/00-ElevenLowThirdRankCuts/evidence/compile.log",
+            "encoding": "raw",
+            "bytes": 237,
+            "sha256": "92826c3a6ce88b5d676886bda05db493d935214cd56ba779ead0e59b39bc1ff1"
+          },
+          "evidence/replay.json": {
+            "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+            "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/modules/00-ElevenLowThirdRankCuts/evidence/replay.json",
+            "encoding": "raw",
+            "bytes": 1131,
+            "sha256": "b5e2e53d93d2689a7a51620a59dd731bed5fc3f65a1e0dfe96d413dacf243586"
+          },
+          "evidence/replay.log": {
+            "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+            "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/modules/00-ElevenLowThirdRankCuts/evidence/replay.log",
+            "encoding": "raw",
+            "bytes": 57,
+            "sha256": "2ce7e2af1a1558fc62de66e680cfc6a20220c9204d80d6b4a903174898fdaeb0"
+          },
+          "evidence/audit.json": {
+            "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+            "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/modules/00-ElevenLowThirdRankCuts/evidence/audit.json",
+            "encoding": "raw",
+            "bytes": 1208,
+            "sha256": "c82003ccfebb5d1f8db439e4b7996326fbab21b79cbf15fe681ed6c8e572d375"
+          },
+          "evidence/audit.log": {
+            "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+            "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/modules/00-ElevenLowThirdRankCuts/evidence/audit.log",
+            "encoding": "raw",
+            "bytes": 237,
+            "sha256": "92826c3a6ce88b5d676886bda05db493d935214cd56ba779ead0e59b39bc1ff1"
+          }
+        },
+        "source": {
+          "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+          "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/actual-files/P196/Direct196Nongrowth/ElevenLowThirdRankCuts.lean",
+          "encoding": "raw",
+          "bytes": 46280,
+          "sha256": "b1eac56c2c11fcd15a79ec58a65d0ff1ff6c0eff3b89cc6fadc6ecb507de9ee8"
+        },
+        "object": {
+          "commit": "912e01fda0915a0b726c8c0f85618c684c75073f",
+          "path": "reports/research/Serotine91ElevenLowThirdRankCuts/51787407294_1/actual-files/P196/Direct196Nongrowth/ElevenLowThirdRankCuts.olean",
+          "encoding": "raw",
+          "bytes": 1257096,
+          "sha256": "5968ca7c3a8ab85a38c041bb324e489cdccf91869a0ce03e1af675996502841a"
+        }
+      }
+    ],
+    "parent_requirements": {
+      "status": "GENUINE_ORIGINAL_ACCEPTANCE_BOUND",
+      "module": "P196.Direct196Nongrowth.ElevenLowThirdRankCuts",
+      "expected_original_candidate": "bc2599951ec64c0fdeeb575addd6113647c3fcb8",
+      "expected_mathematical_source_owner": "4a7d866679b9eab63781c74a61942a1f52b4b725",
+      "expected_source_sha256": "b1eac56c2c11fcd15a79ec58a65d0ff1ff6c0eff3b89cc6fadc6ecb507de9ee8",
+      "expected_source_bytes": 46280,
+      "expected_audit_sha256": "50307a976bc790f7714a0dfa5089873004ed333e7ace972acd9f87bef747429c",
+      "expected_audit_bytes": 958,
+      "expected_endpoints": [
+        "P196.Direct196Nongrowth.ElevenLowThirdRankCuts.checked_rows",
+        "P196.Direct196Nongrowth.ElevenLowThirdRankCuts.numeric_after_twelve_no_cut_prefix"
+      ],
+      "expected_type_examples": [
+        "example : CheckedRows P196.Direct196Nongrowth.ElevenLowThirdRankCuts.rankTree SevenColumn.prefixPredecessors :=\n  P196.Direct196Nongrowth.ElevenLowThirdRankCuts.checked_rows\n",
+        "example\n    (n t : Nat) (hn : 0 < n) (ht : 12 ≤ t)\n    (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit n t) d L)\n    (hL : 5 ≤ L) : ¬ wordPrefix (columnSum d L) 5 ∈ P196.Direct196Nongrowth.ElevenLowThirdRankCuts.cutRoots :=\n  P196.Direct196Nongrowth.ElevenLowThirdRankCuts.numeric_after_twelve_no_cut_prefix n t hn ht d L hd hL\n"
+      ],
+      "expected_audit_header": "import P196.Direct196Nongrowth.ElevenLowThirdRankCuts\n\nopen DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory\nopen DecimalPrefixObstruction SevenColumnProjection SevenColumn.Certificate\nset_option autoImplicit false\nset_option Elab.async false\n\n",
+      "expected_imports": [
+        "P196.Direct196Nongrowth.EarlierFiveAncestryCuts"
+      ],
+      "expected_control_schema": "p196-r91-eleven-low-third-rank-cuts-control-v1",
+      "expected_driver_filename": "eleven_low_third_cuts_gate.py",
+      "expected_original_dependency_count": 7,
+      "expected_original_dependencies": {
+        "P196.Foundations.LychrelDigitSums": {
+          "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+          "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+          "trace_sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea",
+          "accepted_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"
+        },
+        "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction": {
+          "source_sha256": "16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
+          "object_sha256": "d9d0de75de2312341174a403f67b2deedf7396f688b79fc5636dae7a69484e92",
+          "trace_sha256": "9e462fb842e38f60ae8793e0501dfdc8929e909ad5fa66d3c0d7f88b91ea7972",
+          "accepted_key": "f6bfa0ed8501ca1a0ae8cf7c14e50037993b3546423deef0e2d52b317625b0a9"
+        },
+        "P196.Agent104P620Witness.PrefixInverse": {
+          "source_sha256": "0a93622752fa22cf6c8de2efc8500dc313498d59831bb0e5381b3b351e0ab03e",
+          "object_sha256": "d779a5706f135900b3e3020bfa39db83b1a95714706f1433af64befa24ed95cc",
+          "trace_sha256": "72eeecb87d084a2c3d7bd2158643fdc8a50019a8cc3fc5387d51305f02124389",
+          "accepted_key": "aad7008aab415789415c78eda6a656eae79acb4a4727cda7b91bc15cbd95f963"
+        },
+        "P196.Agent104P620Witness.PrefixCertificate": {
+          "source_sha256": "2b125b95c61604da41821eee4e58ce9a50f4039a7e43117a42194e6560adfca9",
+          "object_sha256": "3e3da072918e47138b09d3844b06d6d8945620805b5516a47c3ccdc1bcc11278",
+          "trace_sha256": "96393d7016d24c7c55325d32040f1747770d4fe8d5602702fd22687c5af28f5f",
+          "accepted_key": "46775de1b3a2808ee09a9c38b828558be619af62528c10491f20cfbb24f92be9"
+        },
+        "P196.Agent104P620Witness.ActualPrefix": {
+          "source_sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5",
+          "object_sha256": "9c5fe30a4f93795dd654a0b8366a608b588fb007d7d984142d85902dd855de16",
+          "trace_sha256": "a438edd15ea72b919e9736a139596d12724540ddcf0db9ef146010c66d750756",
+          "accepted_key": "15cfa04cfca3476560ca27eadfd768f5369f3cd37ad817aca7f2e50d2fa6654e"
+        },
+        "P196.Direct196Nongrowth.GrandparentNongrowthFiveCuts": {
+          "status": "ACCEPTED_NATIVE_COMPILE_REPLAY_TYPE_AXIOM_AUDIT",
+          "source_sha256": "f57033d3d1543d40976421b193ea41b9c66e6c46949d6f2ddefe2c1c1d71dff6",
+          "object_sha256": "d41a7a22a427c8d6c4c6da155cc438ecafd2111249f95c79b850c29a6196e696",
+          "acceptance_result_sha256": "40fceeaf1d8966122d2c6ea5bcf27d07bb417a3bced522bf9d47f6adcaae06ca",
+          "acceptance_publication_sha256": "9ce802eb571d805c4ba80ba121b1cb7d36b3edd3ff83aaf2c24c9d18f416b20c",
+          "acceptance_source_commit": "5068eac026e658b6d4921854611dd9c5bf2c824d",
+          "acceptance_workflow_run": "51697904452",
+          "acceptance_audit_sha256": "6bb0a9d4eeac60279a8c3658d630456d66bfd2f58b7faf15c932dc9f8f141fd2",
+          "dependency_compilations": 0,
+          "dependency_replays": 0
+        },
+        "P196.Direct196Nongrowth.EarlierFiveAncestryCuts": {
+          "status": "ACCEPTED_NATIVE_COMPILE_REPLAY_TYPE_AXIOM_AUDIT",
+          "source_sha256": "a703efdbaca4d40590e2f0adbaa663a3d2f4b81d327c0c01fd3ff22525f4c8cb",
+          "object_sha256": "41544829efd69b668c18f8bf6ebbdc56e068390c1fd2465dd53f4d04f114da27",
+          "acceptance_result_sha256": "e89ed681831477fa809d963088246e6f62de4469296e86be5f93a71c742d71b2",
+          "acceptance_publication_sha256": "22d9498d89aed24f55896c14bbd40e84be93e3add7aba92e39e8db95d60113a9",
+          "acceptance_source_commit": "a6d81b441d8510fce6f8c729c68c485c79d9e0b1",
+          "acceptance_workflow_run": "51701045075",
+          "acceptance_audit_sha256": "6df44b46c3e353bd14ec16fada27f1a3acdd903de4177db322933e58f1ec4b2b",
+          "dependency_compilations": 0,
+          "dependency_replays": 0
+        }
+      },
+      "accepted_import_locator": {
+        "commit": "69ad380b4bac8c6e647dcb6d692463e975b7baef",
+        "path": "research/checkpoints/serotine91-original-intakes-20261224/eleven-low-third-rank-cuts.json",
+        "key": "accepted_import",
+        "bytes": 20503,
+        "sha256": "b156ab027b97cddcb05ecb6d8abdadaa0b4a962f18231624c302078527b771e3",
+        "gitblob": "f918344a3bd74c116ae902ac0bde5b78063194ca"
+      },
+      "genuine_carrier": "912e01fda0915a0b726c8c0f85618c684c75073f",
+      "genuine_workflow_run": "51787407294",
+      "no_prerequisite_reruns": true,
+      "prior_zero_run_candidate": "7255c52dd040d7093483a1edd1ef75634b538fe9",
+      "workflow_only_candidate_change": {
+        "from": "7255c52dd040d7093483a1edd1ef75634b538fe9",
+        "to": "bc2599951ec64c0fdeeb575addd6113647c3fcb8",
+        "source_audit_controls_unchanged": true,
+        "original_old_candidate_native_runs": 0,
+        "exact_changed_paths": [
+          ".github/workflows/serotine91-eleven-low-third-rank-cuts.yml"
+        ],
+        "deleted_paths_filter_lines": 3,
+        "trigger_review": {
+          "commit": "70b31e3b389f1826ca8d3666685f535543120670",
+          "path": "research/checkpoints/serotine91-independent-controller-reviews-20261224/eleven-low-third-rank-trigger-bc259995.json",
+          "encoding": "raw",
+          "bytes": 4101,
+          "sha256": "560cc998a7c0b4d5f9ecffdb498b816a5892241f12866a4b4bb3a7c79cb6914b",
+          "gitblob": "022612ca1914c6c9be4f23de629f8ad3e3bbeada"
+        }
+      }
+    },
+    "source": {
+      "path": "sources/ElevenLowThirdGrowthHistory.lean.txt",
+      "original_commit": "04de6d9cab0807b73c69fb58675f727f0d792dc7",
+      "original_path": "research/checkpoints/serotine91-eleven-low-third-growth-history-20261224/sources/ElevenLowThirdGrowthHistory.lean.txt",
+      "bytes": 8023,
+      "sha256": "1cc32cd7e0db28b7a2f6948598a3d24d462fde4e00cd2bcb0687d3b8cad8ec7e"
+    },
+    "audit": {
+      "original_commit": "04de6d9cab0807b73c69fb58675f727f0d792dc7",
+      "original_path": "research/checkpoints/serotine91-eleven-low-third-growth-history-20261224/ImportedAudit.lean.txt",
+      "bytes": 2142,
+      "sha256": "afa3d15f52e2bcfe3327c07caa3261084ee62ab5d7df2a950d30c995f8fb6ea4"
+    }
+  },
+  "source_review": {
+    "status": "PASS_STATIC_SOURCE_API_FULL3_SAVED_DATA_NO_NATIVE",
+    "reviewers": [
+      "verification_route"
+    ],
+    "source_commit": "04de6d9cab0807b73c69fb58675f727f0d792dc7",
+    "source_sha256": "1cc32cd7e0db28b7a2f6948598a3d24d462fde4e00cd2bcb0687d3b8cad8ec7e",
+    "audit_sha256": "afa3d15f52e2bcfe3327c07caa3261084ee62ab5d7df2a950d30c995f8fb6ea4",
+    "full_types": 3,
+    "native_status": "UNCOMPILED_TARGET",
+    "source_bytes_unchanged": true,
+    "audit_bytes_unchanged": true,
+    "review_artifact": {
+      "commit": "4afc0259b08b10d0ff43da419ea4313fad6209f3",
+      "path": "research/checkpoints/serotine91-eleven-low-third-growth-history-20261224/reviews/verification_route_source_review.json",
+      "encoding": "raw",
+      "bytes": 14974,
+      "sha256": "2020f0515096bec361fd6df91ab0342124d121fcb62ffa5368a4a1d2978faa3b"
+    },
+    "original_review_bytes_preserved": true,
+    "dependency_status": "GENUINE_LOWTHIRD217_ORIGINAL_ACCEPTANCE_BOUND",
+    "final_controller_review": "DRAFT_CODE_REVIEW_PASSED_FINAL_BINDING_REVIEW_REQUIRED"
+  },
+  "scope": {
+    "new_module_count": 1,
+    "per_module_endpoint_counts": [
+      3
+    ],
+    "new_endpoint_count": 3,
+    "new_native_processes": 3,
+    "old_module_count": 8,
+    "old_native_processes": 0,
+    "project_import_closure_count": 9,
+    "staged_project_module_count": 9,
+    "staged_provenance_only": [],
+    "groups": "Two complete saved rows739 and824 determine the SAME supplied predecessor of [15,7,6,4,9] as [7,13,12,11,14] with no growth at age >= 1, then restrict the SAME supplied predecessor of [7,13,12,11,14] to the three correlated words [16,15,15,5,9], [16,15,15,5,18], [16,15,15,14,18] with one growth for a positive-seed orbit at age >= 13. The second row retains all 21 ports and 13 distinct sources; ten sources use the imported age >= 12 rank theorem and the three retained sources occupy five ports. Supplied canonical rows, exact widths and carries are preserved. No unconditional actual196 endpoint, new inverse or orbit query, or old native execution is asserted."
+  },
+  "workflow": {
+    "baseline_path": ".github/workflows/serotine91-eleven-low-forced-growth-history.yml",
+    "baseline_pin": {
+      "bytes": 4604,
+      "sha256": "2a24d8714330faebd661386ded9be729b46683fc00179630a2be7aba7233ab30"
+    },
+    "template_pin": {
+      "bytes": 4537,
+      "sha256": "b69c754f125f71cecaffeabc0c094df0ad288a03d712c747c5d2685ad195c223"
+    },
+    "ordered_replacements": [
+      {
+        "before": "eleven-low-forced-growth-history",
+        "after": "eleven-low-third-growth-history",
+        "count": 27
+      },
+      {
+        "before": "Serotine91 Eleven low forced-growth history",
+        "after": "Serotine91 Eleven low third-growth history",
+        "count": 1
+      },
+      {
+        "before": "eleven_low_forced_growth_gate.py",
+        "after": "eleven_low_third_growth_gate.py",
+        "count": 2
+      },
+      {
+        "before": "06787a6f57dbd4897ce6093f4a7474be9148eca0e6d316f5ee4e39c3f91aca02",
+        "after": "__PAYLOAD_MANIFEST_SHA256__",
+        "count": 1
+      }
+    ],
+    "installed": true,
+    "final_rendering": "Replace the sole __PAYLOAD_MANIFEST_SHA256__ marker with the final manifest SHA256. The workflow is materialized for root-only isolated activation after independent final binding review.",
+    "materialized": true
+  },
+  "checks": {
+    "full3_source_and_audit_unchanged": true,
+    "full_audit_regeneration": true,
+    "exact_prior_seven_identities": true,
+    "planned_old8_closure9": true,
+    "parent_full2_only": true,
+    "current_target_full3": true,
+    "parent_receipt_null": false,
+    "input_pending_guard_retained": true,
+    "state_guard_retained": true,
+    "all_three_review_copies_equal": true,
+    "current_target_status": "ONE_MODULE_THREE_ENDPOINTS_PASS",
+    "parent_publication_status": "ONE_MODULE_TWO_ENDPOINTS_PASS",
+    "current_driver_self_key": "eleven_low_third_growth_gate.py",
+    "all_three_scope_emissions_match_input": true,
+    "no_target_workflow_installed": false,
+    "parent_slot_explicitly_null": false,
+    "parent_slot_genuinely_bound": true,
+    "current_expected_candidate_updated_to_actual_trigger_child": true,
+    "raw_source_review_preserved": true,
+    "code_source_audit_unchanged_from_draft": true,
+    "target_workflow_materialized": true
+  },
+  "preserved_additional_ancestry": "e091236473c3063ef63450c84dcb73da3c50bbf4",
+  "old_native_executions": 0,
+  "new_native_executions_by_author": 0,
+  "ref_mutations": 0,
+  "target_native_status": "UNCOMPILED_TARGET",
+  "activation_owner": "root",
+  "binding": {
+    "draft_candidate": "02ab75a2399e4ade6592733d8b41b865db515a31",
+    "parent_ledger": {
+      "commit": "69ad380b4bac8c6e647dcb6d692463e975b7baef",
+      "path": "research/checkpoints/serotine91-original-intakes-20261224/eleven-low-third-rank-cuts.json",
+      "key": "accepted_import",
+      "bytes": 20503,
+      "sha256": "b156ab027b97cddcb05ecb6d8abdadaa0b4a962f18231624c302078527b771e3",
+      "gitblob": "f918344a3bd74c116ae902ac0bde5b78063194ca"
+    },
+    "source_review_artifact": {
+      "commit": "4afc0259b08b10d0ff43da419ea4313fad6209f3",
+      "path": "research/checkpoints/serotine91-eleven-low-third-growth-history-20261224/reviews/verification_route_source_review.json",
+      "encoding": "raw",
+      "bytes": 14974,
+      "sha256": "2020f0515096bec361fd6df91ab0342124d121fcb62ffa5368a4a1d2978faa3b"
+    },
+    "workflow_only_candidate_change": {
+      "from": "7255c52dd040d7093483a1edd1ef75634b538fe9",
+      "to": "bc2599951ec64c0fdeeb575addd6113647c3fcb8",
+      "source_audit_controls_unchanged": true,
+      "original_old_candidate_native_runs": 0,
+      "exact_changed_paths": [
+        ".github/workflows/serotine91-eleven-low-third-rank-cuts.yml"
+      ],
+      "deleted_paths_filter_lines": 3,
+      "trigger_review": {
+        "commit": "70b31e3b389f1826ca8d3666685f535543120670",
+        "path": "research/checkpoints/serotine91-independent-controller-reviews-20261224/eleven-low-third-rank-trigger-bc259995.json",
+        "encoding": "raw",
+        "bytes": 4101,
+        "sha256": "560cc998a7c0b4d5f9ecffdb498b816a5892241f12866a4b4bb3a7c79cb6914b",
+        "gitblob": "022612ca1914c6c9be4f23de629f8ad3e3bbeada"
+      }
+    },
+    "full_original_context_count": 7,
+    "parent_carrier": "912e01fda0915a0b726c8c0f85618c684c75073f",
+    "parent_run": "51787407294"
+  },
+  "final_binding_checks": [
+    {
+      "check": "byte-identical draft prepare_packet.py",
+      "status": "PASS"
+    },
+    {
+      "check": "byte-identical draft eleven_low_third_growth_gate.py",
+      "status": "PASS"
+    },
+    {
+      "check": "byte-identical draft publish_evidence.py",
+      "status": "PASS"
+    },
+    {
+      "check": "byte-identical draft successor_gate.py",
+      "status": "PASS"
+    },
+    {
+      "check": "byte-identical draft lean_source.py",
+      "status": "PASS"
+    },
+    {
+      "check": "byte-identical draft consumer_runtime_hydrate.py",
+      "status": "PASS"
+    },
+    {
+      "check": "byte-identical draft sources/ElevenLowThirdGrowthHistory.lean.txt",
+      "status": "PASS"
+    },
+    {
+      "check": "byte-identical draft audits/ElevenLowThirdGrowthHistory.lean.txt",
+      "status": "PASS"
+    },
+    {
+      "check": "byte-identical draft owner-endpoints.json",
+      "status": "PASS"
+    },
+    {
+      "check": "byte-identical draft owner-provenance.json",
+      "status": "PASS"
+    },
+    {
+      "check": "byte-identical draft reviews/verification_route_source_review.json",
+      "status": "PASS"
+    },
+    {
+      "check": "byte-identical draft workflow.template.yml",
+      "status": "PASS"
+    },
+    {
+      "check": "native1015 unchanged",
+      "status": "PASS"
+    },
+    {
+      "check": "exact native runtime caps copied",
+      "status": "PASS"
+    },
+    {
+      "check": "original30 prior pins unchanged",
+      "status": "PASS"
+    },
+    {
+      "check": "full3 audit regenerates byte-exact",
+      "status": "PASS"
+    },
+    {
+      "check": "all original target types unchanged",
+      "status": "PASS"
+    },
+    {
+      "check": "full8 final union",
+      "status": "PASS"
+    },
+    {
+      "check": "ready input has no PENDING",
+      "status": "PASS"
+    },
+    {
+      "check": "all current source-review copies equal",
+      "status": "PASS"
+    },
+    {
+      "check": "source review remains original raw",
+      "status": "PASS"
+    },
+    {
+      "check": "genuine parent actual bc259 recorded",
+      "status": "PASS"
+    },
+    {
+      "check": "prior7255 zero-run record preserved",
+      "status": "PASS"
+    },
+    {
+      "check": "unchanged TWO parent THREE target status",
+      "status": "PASS"
+    },
+    {
+      "check": "current driver self-key",
+      "status": "PASS"
+    },
+    {
+      "check": "unchanged emitted source scope",
+      "status": "PASS"
+    }
+  ],
+  "historical_independent_draft_code_review": {
+    "status": "PASS_CODE_ONLY_PENDING_ORIGINAL_PARENT_NO_ACTIVATION",
+    "locator": {
+      "commit": "64affee83ce30ec8d9f1f9aaac730cfc1ecd09f3",
+      "path": "research/checkpoints/serotine91-independent-controller-reviews-20261224/eleven-low-third-growth-history-02ab75a2-pending.json",
+      "encoding": "raw",
+      "bytes": 14561,
+      "sha256": "691c5a82fe135d3ab2d01c5279512ca5f1cf9b5833a325d8841820256698d1c2",
+      "gitblob": "6d6dbc6561a1c0e91f0bd734b5ff3efe1b47556d"
+    }
+  }
+}
