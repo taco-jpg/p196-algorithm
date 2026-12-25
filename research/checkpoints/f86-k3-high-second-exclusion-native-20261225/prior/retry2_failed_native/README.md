@@ -1,0 +1,11 @@
+# Disabled HighSecond242 retry1
+
+This metadata-only retry preserves all ten executable helpers, both uncompiled target sources, five literal endpoint audits, the complete 242 accepted-input authority, and all native/runtime/resource guards. The original bootstrap failed before runtime restoration or any native process. Its seven original evidence files remain exact under actual_51801439091_1.
+
+The confirmed failure is the missing bytes field in the original gate_pins.control_review record. The exact original review is 331093 UTF-8 bytes and its existing SHA256 is correct. The recovered original 595-byte diagnostic confirms KeyError: 'bytes' in future_imports.packet_record. The authenticated DATA report and original log are copied exactly under original_bootstrap_data. The original failed outcome remains unchanged and therefore still records the historical, then-pending recovery state.
+
+FINALIZATION_CONTRACT.json requires the genuine retry review's exact SHA256 and measured positive integer UTF-8 byte length, including its actual trailing newline. The replacement byte count must be measured from the new serialized review, not reused from the failed review. The unchanged future_imports.packet_record enforces that binding.
+
+WORKFLOW.yml changes only its name, fresh push route and exact-ref check, concurrency group, and exact active-workflow path. Its native/runtime/export/projection logic is unchanged. The original active workflow remains in the parent tree; this preparation adds no active workflow or ref. Root alone may finalize the genuine review, enable the packet, add the exact proposed workflow copy, and activate the fresh route after current ownership and repository checks.
+
+Every overwritten current body is retained under prior/retry1_failed_bootstrap. Original AUTHOR_STATIC_CHECKS.json and EARLY_BINDINGS.json are historical preparation records; RETRY1_STATIC_BINDINGS.json and the current manifest/body/pin maps describe this disabled successor. The actual frozen fence2 snapshot is retained as historical launch evidence; current lease validity is root-owned. No provider acquisition, runtime restoration, Python import, Lean/checker process, or ref action occurred during preparation.

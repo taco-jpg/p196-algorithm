@@ -136,7 +136,7 @@ def parse_axioms(text, target):
 
 EXACT_TARGETS = (
     ("P196.Direct196Nongrowth.K3NotNineHighSecondAncestry",
-     "d173d2e30a143cf1628b741da4b160553a52f3744601a59f3267335efd215c78",
+     "6b7a9a7aebeb092d11a2ec346bc62fa4a406610a8a0fdb9b906bfb64e4329d0b",
      "1b1fbe5ff56cccdef1f0086aa335f3efab914684000c92b38282e74237afe7d5"),
     ("P196.Direct196Nongrowth.K3NotNineHighSecondExclusion",
      "fe9660fd494099c874afa4014f4b939e8202d1e98f5ba7449ad060e382ae72be",
