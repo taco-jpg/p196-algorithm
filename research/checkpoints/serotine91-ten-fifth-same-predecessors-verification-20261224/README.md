@@ -1,6 +1,6 @@
 # TenFifthSamePredecessors isolated verification packet
 
-State: PENDING_SOURCE_REVIEW. This is an inactive code-complete packet. There is no activating workflow in this checkpoint; workflow.template.yml is documentary only. The unchanged preparation checks reject the pending state and the PENDING metadata.
+State: READY_FOR_ISOLATED_GATE, inactive. The complete source/API/full3 review and the independent draft-controller review have passed. The exact-branch workflow is frozen, but no ref has been created or moved and no native stage has run for this target. Root alone owns activation after final binding review and fresh guards.
 
 New scope: one module, three full intended endpoint types, three native stages. Eleven old modules are copied with original receipts and zero old native calls. The reachable project closure has twelve modules. The source is the exact complete 02dc9e7b checkpoint, with no proof or public-type changes by this controller author.
 
@@ -8,4 +8,4 @@ The accepted SamePredecessor controller 474a1567c2e6606199a29b3f894c0a3b3a01beb9
 
 The driver preserves the exact1015-byte strict compile/same-object replay/full-type-and-axiom audit block, the existing runtime/compiler/checker/8GiB and1200-second per-stage limits, early record reset, per-target object snapshots and partial acceptance retention. Only the new target, source/audit/type guards, dependency cardinality and isolated routing change. The driver self-hash filename is explicitly checked against the preparer's copied filename and the publisher's loaded driver.
 
-No A6, rank, future-classification, inverse census, ordinary-orbit enumeration, old proof execution, branch activation or native launch is added. Root owns any later activation after independent source and controller reviews. All exact control substitutions, unchanged-function hashes, original receipt pins and scope checks are in controller_delta.json and input.json.
+No A6, rank, future-classification, inverse census, ordinary-orbit enumeration, old proof execution, branch activation or native launch is added. The unchanged fail-closed preparation guards require the ready state and complete dependency/source/audit bindings. Root owns any later activation after the final independent binding review. All exact control substitutions, unchanged-function hashes, original receipt pins and scope checks are in controller_delta.json and input.json.
