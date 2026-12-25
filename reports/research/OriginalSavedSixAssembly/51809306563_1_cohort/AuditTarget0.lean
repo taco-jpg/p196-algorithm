@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.SavedSixSuccessorCertificate
+#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCertificate.start_blocks
+#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCertificate.successor_blocks
+#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCertificate.negatives
+#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCertificate.certificate
