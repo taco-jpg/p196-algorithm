@@ -48,7 +48,7 @@ private theorem initial_admissible : Admissible 19 (controlRow 0) := by
   · intro i hi hcentre
     exact (initial_finite ⟨i, hi⟩).2.2 hcentre
 
-/-- The first non-nine e coefficient is at v=9, the odd centre of q
+/- The first non-nine e coefficient is at v=9, the odd centre of q
 of width19. The stronger strict bound 2*v<L nevertheless holds.
 The complete rows obey the same five physical transitions. -/
 set_option synthInstance.maxSize 4096 in
