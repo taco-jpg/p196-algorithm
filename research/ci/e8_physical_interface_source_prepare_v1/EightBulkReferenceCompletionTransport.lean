@@ -71,15 +71,15 @@ private theorem cyclic_target_window (O : List Nat) (hO : O.length=8)
       List.replicate m ((O.rotateLeft m).getLast?.getD 0)++
         O.rotateLeft m++
         List.replicate (1-m) ((O.rotateLeft m).headD 0) := by
-  obtain ⟨a,O,rfl,hO⟩ := cons_of_length O 7 hO
-  obtain ⟨b,O,rfl,hO⟩ := cons_of_length O 6 hO
-  obtain ⟨c,O,rfl,hO⟩ := cons_of_length O 5 hO
-  obtain ⟨d,O,rfl,hO⟩ := cons_of_length O 4 hO
-  obtain ⟨e,O,rfl,hO⟩ := cons_of_length O 3 hO
-  obtain ⟨f,O,rfl,hO⟩ := cons_of_length O 2 hO
-  obtain ⟨g,O,rfl,hO⟩ := cons_of_length O 1 hO
-  obtain ⟨h,O,rfl,hO⟩ := cons_of_length O 0 hO
-  have hz : O=[] := List.length_eq_zero_iff.mp hO
+  obtain ⟨a,O,rfl,h7⟩ := cons_of_length O 7 hO
+  obtain ⟨b,O,rfl,h6⟩ := cons_of_length O 6 h7
+  obtain ⟨c,O,rfl,h5⟩ := cons_of_length O 5 h6
+  obtain ⟨d,O,rfl,h4⟩ := cons_of_length O 4 h5
+  obtain ⟨e,O,rfl,h3⟩ := cons_of_length O 3 h4
+  obtain ⟨f,O,rfl,h2⟩ := cons_of_length O 2 h3
+  obtain ⟨g,O,rfl,h1⟩ := cons_of_length O 1 h2
+  obtain ⟨h,O,rfl,h0⟩ := cons_of_length O 0 h1
+  have hz : O=[] := List.length_eq_zero_iff.mp h0
   subst O
   have hm' : m=0 ∨ m=1 := by omega
   rcases hm' with rfl|rfl <;> rfl
@@ -88,7 +88,7 @@ private theorem output_length (t : Nat) : (interiorOutput t).length=8 := by
   have hW := (storedPaddingPorts t).1
   unfold interiorOutput
   split <;> simp only [lowWord,highWord,digits_length,List.length_reverse,
-    hW,List.length_zipWith,List.length_cons,List.length_dropLast]
+    hW,List.length_zipWith,List.length_cons,List.length_dropLast] <;> rfl
 
 private theorem cyclic_bulk_accept (t : Fin 304) :
     Accept (PeriodicCapGluing.leftFrame (rightFrameAt t.val)
@@ -257,7 +257,9 @@ private theorem four_tail_reset (t c d : Nat) (hc : c≤1) (hd : d≤1) :
   have h1 := four_tail_reset_data p r ⟨c,by omega⟩
   have h2 := four_tail_reset_data p r ⟨d,by omega⟩
   have he := h1.trans h2.symm
-  simpa only [p,r,storedPaddingTile,word] using he
+  change exitCarry ((word t).drop 4).reverse c =
+    exitCarry ((word t).drop 4).reverse d at he
+  exact he
 
 /-- This relation names the SAME complete reference prefix/inlet trace.
 The inlet is not a freely chosen temporal bit. -/
