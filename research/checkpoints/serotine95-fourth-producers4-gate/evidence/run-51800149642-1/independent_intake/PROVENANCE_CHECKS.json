@@ -1,0 +1,1021 @@
+{
+  "schema": "p196-original-classifier-intake-provenance-v1",
+  "status": "PASS",
+  "initial_checker_source": "function verifyClassifierMetadata(x) {\n  const checks=[];\n  const check=(name,pass,detail)=>checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});\n  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n  const pins=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;\n  check(\"carrier exact immutable commit\",x.carrier.sha===x.carrier_id);\n  check(\"carrier has the actual activation as sole parent\",same(x.carrier.parents.map(p=>p.sha),[x.activation.sha]));\n  check(\"activation exact frozen head\",x.activation.sha===x.receipt.expected_activation_head);\n  check(\"activation has exact frozen sole parent\",same(x.activation.parents.map(p=>p.sha),[x.request.expected_activation_parent_sha]));\n  check(\"activation parent matches stored receipt\",x.receipt.expected_activation_parent===x.request.expected_activation_parent_sha);\n  check(\"original native identity matches original intake contract\",same(x.request.original,x.contract.original));\n  check(\"historical failed acquisition names the same original run\",same(x.historical.original,x.request.original));\n  check(\"current transport completed without artifact requests\",x.receipt.artifact_download_attempts===0&&x.receipt.new_original_artifact_requests===0);\n  check(\"current request prohibits artifact and proof execution\",x.request.artifact_download_attempts===0&&x.request.original_artifact_requests===0&&x.request.proof_native_commands===0);\n  check(\"historical one-time download retained\",x.historical.artifact_download_attempts===1&&x.receipt.historical_original_artifact_download_attempts===1);\n  check(\"historical acquisition failure retained\",x.historical.status===\"ARCHIVAL_FAILED\"&&x.historical.error===\"RemoteDisconnected\"&&x.historical.carrier_commit===null);\n  check(\"current and historical transport runs distinct\",x.receipt.archival_run_id===51826468129&&x.historical.archival_run_id===51814156524&&x.receipt.historical_original_transport_run===51814156524);\n  check(\"zero transport proof commands in both attempts\",x.receipt.proof_native_commands===0&&x.historical.proof_native_commands===0);\n  check(\"receipt is explicitly pre-publication metadata\",x.receipt.ref_update_status===\"NOT_ATTEMPTED\"&&x.receipt.carrier_commit_identity===\"EMITTED_SEPARATELY_AFTER_COMMIT_AND_PUBLIC_READBACK\");\n  check(\"receipt itself claims no mathematical acceptance\",x.receipt.mathematical_acceptance===null&&x.historical.mathematical_acceptance===null);\n  check(\"historical acquisition metadata exact request pin\",pins(x.historical_pin,x.request.existing.acquisition_receipt));\n  check(\"existing recovery metadata exact request pin\",pins(x.recovery_pin,x.request.existing.recovery_status));\n  check(\"original chunk map reused exactly\",pins(x.chunks_pin,x.request.existing.chunk_map));\n  const prior=Object.entries(x.recovery.partial_entries);\n  check(\"134 preserved existing entries\",prior.length===134&&x.request.existing.entry_count===134&&x.receipt.recovery_existing_entry_count===134);\n  check(\"120 preserved unique original blobs\",new Set(prior.map(([p,v])=>v.git_blob)).size===120&&x.request.existing.unique_blob_count===120&&x.receipt.recovery_existing_unique_blob_count===120);\n  for(const [p,v] of prior) check(\"existing identity preserved: \"+p,!!x.files[p]&&pins(v,x.files[p]));\n  check(\"actual complete carrier file manifest has 237 entries\",Object.keys(x.files).length===237);\n  check(\"whole original ZIP identity matches completion receipt\",x.archive.bytes===x.receipt.original_archive_bytes&&x.archive.sha256===x.receipt.original_archive_sha256&&x.archive.git_blob===x.receipt.original_zip_git_blob);\n  check(\"whole original ZIP identity matches native contract\",x.archive.bytes===x.contract.original.artifact_bytes&&x.archive.sha256===x.contract.original.artifact_sha256);\n  check(\"whole original ZIP matches original failed transport\",x.archive.bytes===x.historical.original_archive_bytes&&x.archive.sha256===x.historical.original_archive_sha256&&x.archive.git_blob===x.historical.original_zip_git_blob);\n  check(\"original manifest hash exact\",x.records.find(v=>v.path===\"artifact-bindings.json\").sha256===x.receipt.original_manifest_sha256);\n  check(\"original run identity hash exact\",x.records.find(v=>v.path===\"actual-run-identity.json\").sha256===x.receipt.original_run_identity_sha256);\n  check(\"204 actual members and 203 manifest pins\",x.records.length===204&&x.receipt.original_member_count===204&&x.members.manifest_pin_count===203&&x.receipt.manifest_pin_count===203);\n  check(\"19 sequential chunk reads and retained exact pins\",x.read_count===19&&x.chunk_pins.length===19&&x.chunk_pins.every((v,i)=>v.index===i&&v.status===\"PASS\"&&pins(v,x.chunks.chunks[i])));\n  check(\"chunk bodies released after complete validation\",x.chunk_bodies_released===true);\n  check(\"archive driver executed once\",x.invocations.archive===1);\n  check(\"native evidence validator executed once\",x.invocations.native===1);\n  check(\"started-stage validator executed once\",x.invocations.started===1);\n  check(\"member verifier used seven disjoint batches\",x.invocations.member_batches===7&&x.archive_batches.length===7&&new Set(x.archive_batches.flatMap(b=>b.paths)).size===204);\n  check(\"prior provider validators not repeated\",x.old_archive_validators===0);\n  check(\"prepared native validator remains exact\",pins(x.validator_pin,{bytes:49713,sha256:\"26228c6fae84c977bb18db8d7d90d38457a8a7134a7d6066d23e08f4397c0692\",git_blob:\"c8313c69fa71148707cd3af9cc17d8f39f1831cb\"}));\n  check(\"prepared expected descriptor remains exact\",pins(x.expected_pin,{bytes:980,sha256:\"7a56d1d2b0c27428ef73caf0dfb595ffcf972250e6b0d2dd4fe84cd611a4bc9c\",git_blob:\"469a08f64d7107c01e0d1ea3d072c1882960bef0\"}));\n  check(\"classifier receipt preserves original packet distinct from author\",x.expected.original_source_packet_commit===\"2a109f92de6b861ea19cf0088536d4d0affd924d\"&&x.contract.source_origin_distinction.original_author_source_commit===\"e7cd65d78f3feeafc754684fa38f3b55f65b0977\");\n  check(\"explicit Std import kept separate from project imports\",same(x.expected.source_imports,[\"Std\",\"P196.Actual196NongrowthAdjacency.OuterElevenNineSixRecurrenceSupport\"])&&same(x.expected.imports,[\"P196.Actual196NongrowthAdjacency.OuterElevenNineSixRecurrenceSupport\"]));\n  check(\"original cohort remains failed with one accepted module\",x.native.attempt.status===\"FAILED\"&&x.native.accepted_modules.length===1&&x.native.acceptance===null&&x.native.full_cohort_acceptance_present===false);\n  check(\"failed and unstarted partitions retained\",x.native.failed_modules.length===1&&x.native.unstarted_modules.length===2);\n  check(\"null standalone trace and key preserved\",x.native.accepted_modules[0].trace===null&&x.native.accepted_modules[0].canonical_replay_key===null);\n  check(\"completed archive and native checks have no failures\",x.archive_checks.every(c=>c.pass)&&x.native.checks.every(c=>c.pass));\n  return {schema:\"p196-classifier-original-intake-provenance-checks-v1\",status:checks.every(c=>c.pass)?\"PASS\":\"FAIL\",checks,checks_passed:checks.filter(c=>c.pass).length,checks_failed:checks.filter(c=>!c.pass).length};\n}",
+  "initial_checker_source_pin": {
+    "bytes": 7072,
+    "sha256": "4e0d9cc4472161e2998e28eb463a3c0bf5587e5144fa2e5b2ab199c385176b0d",
+    "git_blob": "c737f55a18ba6eb8e3f44648b23a4269de8f4b19"
+  },
+  "initial_result": {
+    "schema": "p196-classifier-original-intake-provenance-checks-v1",
+    "status": "FAIL",
+    "checks": [
+      {
+        "name": "carrier exact immutable commit",
+        "pass": true
+      },
+      {
+        "name": "carrier has the actual activation as sole parent",
+        "pass": true
+      },
+      {
+        "name": "activation exact frozen head",
+        "pass": true
+      },
+      {
+        "name": "activation has exact frozen sole parent",
+        "pass": true
+      },
+      {
+        "name": "activation parent matches stored receipt",
+        "pass": true
+      },
+      {
+        "name": "original native identity matches original intake contract",
+        "pass": true
+      },
+      {
+        "name": "historical failed acquisition names the same original run",
+        "pass": false
+      },
+      {
+        "name": "current transport completed without artifact requests",
+        "pass": true
+      },
+      {
+        "name": "current request prohibits artifact and proof execution",
+        "pass": true
+      },
+      {
+        "name": "historical one-time download retained",
+        "pass": true
+      },
+      {
+        "name": "historical acquisition failure retained",
+        "pass": true
+      },
+      {
+        "name": "current and historical transport runs distinct",
+        "pass": true
+      },
+      {
+        "name": "zero transport proof commands in both attempts",
+        "pass": true
+      },
+      {
+        "name": "receipt is explicitly pre-publication metadata",
+        "pass": true
+      },
+      {
+        "name": "receipt itself claims no mathematical acceptance",
+        "pass": true
+      },
+      {
+        "name": "historical acquisition metadata exact request pin",
+        "pass": true
+      },
+      {
+        "name": "existing recovery metadata exact request pin",
+        "pass": true
+      },
+      {
+        "name": "original chunk map reused exactly",
+        "pass": true
+      },
+      {
+        "name": "134 preserved existing entries",
+        "pass": true
+      },
+      {
+        "name": "120 preserved unique original blobs",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/CHUNKS.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0000.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0001.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0002.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0003.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0004.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0005.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0006.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0007.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0008.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0009.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0010.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0011.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0012.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0013.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0014.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0015.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0016.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0017.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: archive_parts/part-0018.bin",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/ImportedAudit1.lean.txt",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/ImportedAudit2.lean.txt",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/ImportedAudit3.lean.txt",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/ImportedAudit4.lean.txt",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/accepted-modules/P196.Actual196NongrowthAdjacency.OuterElevenNineFourthColumnClassifier.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/actual-context-inventory.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/actual-imported-audits/ImportedAudit1.lean.txt",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/actual-imported-audits/ImportedAudit2.lean.txt",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/actual-imported-audits/ImportedAudit3.lean.txt",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/actual-imported-audits/ImportedAudit4.lean.txt",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/actual-provider-files/runtime_manifest.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/actual-run-identity.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/actual-target-files/P196/Actual196NongrowthAdjacency/OuterElevenNineFourthColumnClassifier.lean",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/actual-target-files/P196/Actual196NongrowthAdjacency/OuterElevenNineFourthColumnClassifier.olean",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/actual-target-files/P196/Actual196NongrowthAdjacency/OuterElevenNineFourthColumnPhysical.lean",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/actual-target-files/P196/Actual196NongrowthAdjacency/OuterElevenNineFourthPairPhysical.lean",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/actual-target-files/P196/Actual196NongrowthAdjacency/OuterElevenNineFourthPairRefinedPhysical.lean",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/artifact-bindings.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/ADDITIONAL_INTAKES.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/ALIGNMENT_INTAKE.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/CHECKPOINT.md",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/CONTROL_DELTA.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/DEPENDENCY_CLOSURE.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/LOG_BOUND_ALIGNMENT_CONSTRAINTS.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/ORIGINAL_INPUTS.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/ORIGINAL_TWO_INTAKE.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/READINESS.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/ROOT_CONTROL_REVIEW.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/SOURCE_MANIFEST.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/baseline-controller.py.txt",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/baseline-workflow.yml.txt",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original-foundation-acceptance.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original-two-dependency-closure.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original117-evidence/INDEPENDENT_MEMBER_PINS.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original117-evidence/INDEPENDENT_REVIEW.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original117-evidence/REUSE_BINDINGS.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original117-evidence/members/accepted-targets.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original117-evidence/members/actual-run-identity.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original117-evidence/members/artifact-bindings.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original117-evidence/members/dependency-context.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original117-evidence/members/logs/01-audit.log",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original117-evidence/members/logs/01-compile.log",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original117-evidence/members/logs/01-replay.log",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original117-evidence/members/original-two-imports.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original117-evidence/members/stages/01-audit.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original117-evidence/members/stages/01-compile.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original117-evidence/members/stages/01-replay.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original92_SHA256SUMS.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original_intake_descriptors/FIFTH_ARITHMETIC_INTAKE_BOUND.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original_intake_descriptors/FIFTH_PHYSICAL_INTAKE_BOUND.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original_intake_descriptors/PAIR_ARITHMETIC_INTAKE_BOUND.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original_intake_descriptors/SIX_SUPPORT_INTAKE_BOUND.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/original_provider.py",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/prepare_fourth_producers4_gate.py",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/research-serotine95-fourth-producers4.yml.txt",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/reviews/Classifier.COMBINED_REVIEW.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/reviews/Physical11.COMBINED_REVIEW.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/reviews/Physical13.COMBINED_REVIEW.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/reviews/PhysicalUnion.COMBINED_REVIEW.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/controls/scope.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/dependency-context.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/logs/01-audit.log",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/logs/01-compile.log",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/logs/01-replay.log",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/logs/02-compile.log",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/native-attempt-result.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/native-attempt-started.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-accepted-records/original-foundation-acceptance.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/accepted-modules/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/accepted-targets.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/actual-imported-audits/ImportedAudit1.lean.txt",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/actual-run-identity.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/actual-target-files/P196/Actual196NongrowthAdjacency/OuterElevenNineFifthColumnArithmetic.lean",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/artifact-bindings.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/dependency-context.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/intake-review.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/logs/01-audit.log",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/logs/01-compile.log",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/logs/01-replay.log",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/native-attempt-result.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/stages/01-audit.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/stages/01-audit.started.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/stages/01-compile.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/stages/01-compile.started.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/stages/01-replay.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnArithmetic/stages/01-replay.started.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/accepted-modules/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/accepted-targets.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/actual-imported-audits/ImportedAudit2.lean.txt",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/actual-run-identity.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/actual-target-files/P196/Actual196NongrowthAdjacency/OuterElevenNineFifthColumnPhysical.lean",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/artifact-bindings.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/dependency-context.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/intake-review.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/logs/02-audit.log",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/logs/02-compile.log",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/logs/02-replay.log",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/native-attempt-result.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/stages/02-audit.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/stages/02-audit.started.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/stages/02-compile.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/stages/02-compile.started.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/stages/02-replay.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysical/stages/02-replay.started.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic/accepted-modules/P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic/accepted-targets.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic/actual-imported-audits/ImportedAudit1.lean.txt",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic/actual-run-identity.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic/actual-target-files/P196/Actual196NongrowthAdjacency/OuterElevenNineFourthPairArithmetic.lean",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic/artifact-bindings.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic/dependency-context.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic/intake-review.json",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: members/original-additional/P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic/logs/01-audit.log",
+        "pass": true
+      },
+      {
+        "name": "existing identity preserved: original-artifact.zip",
+        "pass": true
+      },
+      {
+        "name": "actual complete carrier file manifest has 237 entries",
+        "pass": true
+      },
+      {
+        "name": "whole original ZIP identity matches completion receipt",
+        "pass": true
+      },
+      {
+        "name": "whole original ZIP identity matches native contract",
+        "pass": true
+      },
+      {
+        "name": "whole original ZIP matches original failed transport",
+        "pass": true
+      },
+      {
+        "name": "original manifest hash exact",
+        "pass": true
+      },
+      {
+        "name": "original run identity hash exact",
+        "pass": true
+      },
+      {
+        "name": "204 actual members and 203 manifest pins",
+        "pass": false
+      },
+      {
+        "name": "19 sequential chunk reads and retained exact pins",
+        "pass": true
+      },
+      {
+        "name": "chunk bodies released after complete validation",
+        "pass": true
+      },
+      {
+        "name": "archive driver executed once",
+        "pass": true
+      },
+      {
+        "name": "native evidence validator executed once",
+        "pass": true
+      },
+      {
+        "name": "started-stage validator executed once",
+        "pass": true
+      },
+      {
+        "name": "member verifier used seven disjoint batches",
+        "pass": true
+      },
+      {
+        "name": "prior provider validators not repeated",
+        "pass": true
+      },
+      {
+        "name": "prepared native validator remains exact",
+        "pass": true
+      },
+      {
+        "name": "prepared expected descriptor remains exact",
+        "pass": true
+      },
+      {
+        "name": "classifier receipt preserves original packet distinct from author",
+        "pass": true
+      },
+      {
+        "name": "explicit Std import kept separate from project imports",
+        "pass": true
+      },
+      {
+        "name": "original cohort remains failed with one accepted module",
+        "pass": true
+      },
+      {
+        "name": "failed and unstarted partitions retained",
+        "pass": true
+      },
+      {
+        "name": "null standalone trace and key preserved",
+        "pass": true
+      },
+      {
+        "name": "completed archive and native checks have no failures",
+        "pass": true
+      }
+    ],
+    "checks_passed": 174,
+    "checks_failed": 2
+  },
+  "continuation_source": "function continueClassifierMetadata(x) {\n const a=x.historical.original,b=x.request.original;\n const keysA=Object.keys(a).sort(),keysB=Object.keys(b).sort();\n const checks=[\n  {name:\"historical failed acquisition names the same original run: fieldwise comparison\",pass:JSON.stringify(keysA)===JSON.stringify(keysB)&&keysA.every(k=>a[k]===b[k]),resolves:\"historical failed acquisition names the same original run\"},\n  {name:\"204 actual members and 203 original manifest pins: genuine receipt field\",pass:x.records.length===204&&x.receipt.original_member_count===204&&x.members.manifest_pin_count===203&&x.receipt.original_manifest_pin_count===203,resolves:\"204 actual members and 203 manifest pins\"}\n ];\n return {schema:\"p196-classifier-metadata-check-continuation-v1\",status:checks.every(c=>c.pass)?\"PASS\":\"FAIL\",checks,checks_passed:checks.filter(c=>c.pass).length,checks_failed:checks.filter(c=>!c.pass).length,corrections:[{prior_assertion:\"historical failed acquisition names the same original run\",cause:\"The checker compared JSON text ordering for two dictionaries with identical key/value pairs.\",change:\"Compare equal sorted key sets and each exact value.\"},{prior_assertion:\"204 actual members and 203 manifest pins\",cause:\"The checker referenced absent receipt.manifest_pin_count. The authentic receipt field is original_manifest_pin_count.\",change:\"Use the actual original_manifest_pin_count field; preserve the members manifest_pin_count field.\"}],payload_reads:0,native_evidence_validator_invocations:0,archive_validator_invocations:0};\n}",
+  "continuation_source_pin": {
+    "bytes": 1551,
+    "sha256": "ff9ca651016724f3a925d5c47fd25920fefab35f14cf788684769ae24f4ba340",
+    "git_blob": "68673758fdd3f9df9dd98b5000b52f350174a64f"
+  },
+  "continuation_result": {
+    "schema": "p196-classifier-metadata-check-continuation-v1",
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "historical failed acquisition names the same original run: fieldwise comparison",
+        "pass": true,
+        "resolves": "historical failed acquisition names the same original run"
+      },
+      {
+        "name": "204 actual members and 203 original manifest pins: genuine receipt field",
+        "pass": true,
+        "resolves": "204 actual members and 203 manifest pins"
+      }
+    ],
+    "checks_passed": 2,
+    "checks_failed": 0,
+    "corrections": [
+      {
+        "prior_assertion": "historical failed acquisition names the same original run",
+        "cause": "The checker compared JSON text ordering for two dictionaries with identical key/value pairs.",
+        "change": "Compare equal sorted key sets and each exact value."
+      },
+      {
+        "prior_assertion": "204 actual members and 203 manifest pins",
+        "cause": "The checker referenced absent receipt.manifest_pin_count. The authentic receipt field is original_manifest_pin_count.",
+        "change": "Use the actual original_manifest_pin_count field; preserve the members manifest_pin_count field."
+      }
+    ],
+    "payload_reads": 0,
+    "native_evidence_validator_invocations": 0,
+    "archive_validator_invocations": 0
+  },
+  "final_status": {
+    "status": "PASS",
+    "checks_passed": 176,
+    "checks_failed": 0,
+    "initial_checker_assertions_failed": 2,
+    "initial_result_preserved": true,
+    "continuation_invocations": 1,
+    "unresolved": []
+  },
+  "raw_checker_failures_preserved": 2,
+  "unresolved_evidence_failures": 0,
+  "qualification": "Two newly authored metadata-checker assertions were corrected transparently: dictionary ordering and the original_manifest_pin_count receipt field. The completed archive, member, native, and started-stage validators were not repeated.",
+  "carrier_commit": {
+    "sha": "03ce3cce08d60855751c39d42ac16c9ad7ff91be",
+    "node_id": "C_kwDOVHvrqNoAKDAzY2UzY2NlMDhkNjA4NTU3NTFjMzlkNDJhYzE2YzlhZDdmZjkxYmU",
+    "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/03ce3cce08d60855751c39d42ac16c9ad7ff91be",
+    "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/03ce3cce08d60855751c39d42ac16c9ad7ff91be",
+    "author": {
+      "name": "github-actions[bot]",
+      "email": "41898282+github-actions[bot]@users.noreply.github.com",
+      "date": "2026-12-25T18:08:39Z"
+    },
+    "committer": {
+      "name": "GitHub",
+      "email": "noreply@github.com",
+      "date": "2026-12-25T18:08:39Z"
+    },
+    "tree": {
+      "sha": "1eeb591ffaabc36fc58cd6e4d67ad0ee5f663fec",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/1eeb591ffaabc36fc58cd6e4d67ad0ee5f663fec"
+    },
+    "message": "Complete unchanged original run 51800149642 custody from existing Git bytes; no acquisition or proof execution",
+    "parents": [
+      {
+        "sha": "bb57ed29ffa452de80733f4633edf9805d46cb5f",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/bb57ed29ffa452de80733f4633edf9805d46cb5f",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/bb57ed29ffa452de80733f4633edf9805d46cb5f"
+      }
+    ],
+    "verification": {
+      "verified": true,
+      "reason": "valid",
+      "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrLrEnCRC1aQ7uu5UhlAAA8VsQAKFuJXFyWrfxPVGE2VKAXpik\nG1fMpBQaz4G/IUqOq4788a8MlJq4agV7YntgLJtKjJs1o7kyuSohaDwz3pkTaU2e\n6s6prK0HXMv//YqZn3CzbGOr6Tq+7/a+ybLy0yryy8QhxzhlqapD1NszHd70JVHV\no49kh1Byl3k8ZyOI4wCDoxZHjBmwobLHfATxp2FcIxLxbfHQfeQuBb1Bekj10NhR\nHuXpYvVqo+zlv6HaaD8qplJRZhgo6QaSoqIWyNGrGir5wJqmoMUT3oHeoHC58MWE\noNoiyuhA5js/xtsmZiVaCIHPi6Gu4p3YrnoXA8ZsT1/FL74MDi83/Q+Lxh58Z0jP\nuJB/C+4d7t7hOgSoYwq8UIwYuRHexEtM4w/MisXG0O33xBtfR8HHdc50E77Xz+uh\nDgG+RivcGpWZCpQS17K3BMAin5wTtFACfotrkAXnMaHY556M3VMH7atL2neLjXie\nbeNjE72PYPlmCSY+fcSS4tNPQRaopBosUqlzhwj/4eXOEvUHESlHAgyB90WD9KFN\nwLo/tlIxutUPGEzFQUAwnS0Ytu0R0I934MXG+EivL67/rGkCeT6X+0FbK8jJ0Q1W\nvoRlywmEl/pvpXWI9jZ5GX9cN/1ySQEWnOO95lFriGVItclQDIV2fQzc13iZbawJ\n4hSYnQ0uHbWYXaTu2Z7T\n=RAzU\n-----END PGP SIGNATURE-----\n",
+      "payload": "tree 1eeb591ffaabc36fc58cd6e4d67ad0ee5f663fec\nparent bb57ed29ffa452de80733f4633edf9805d46cb5f\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1798222119 +0000\ncommitter GitHub <noreply@github.com> 1798222119 +0000\n\nComplete unchanged original run 51800149642 custody from existing Git bytes; no acquisition or proof execution",
+      "verified_at": "2026-12-25T18:08:39Z"
+    }
+  },
+  "transport_request": {
+    "schema": "p196-r95-existing-original-byte-completion-request-v1",
+    "status": "FROZEN",
+    "root_control_review": "PASS",
+    "repository": "taco-jpg/p196-algorithm",
+    "branch": "research/serotine95-classifier-custody-20261224",
+    "original": {
+      "run_id": 51800149642,
+      "run_attempt": 1,
+      "job_id": 160141239906,
+      "head_sha": "738ac8f704dc5c5f45a91f923ffa65089fc9e73d",
+      "conclusion": "failure",
+      "artifact_id": 17855270025,
+      "artifact_bytes": 38850129,
+      "artifact_sha256": "36b623324f37cef4a7f536b7e09a8e0b9e1802b8b2101cf14b610090bfeeea99",
+      "metadata_checkpoint": "84f0bb76a236987ea133a2d2f3dcc5718c83bb87"
+    },
+    "existing": {
+      "commit": "7ef7ef42e155877f11474d04679b33812cf4ab84",
+      "prefix": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/partial-original-byte-carrier",
+      "original_transport_run": 51814156524,
+      "entry_count": 134,
+      "unique_blob_count": 120,
+      "zip_chunk_count": 19,
+      "zip_git_blob": "d58eff923e8339d30bda21052b97fac2cf1bf1d0",
+      "recovery_status": {
+        "bytes": 41933,
+        "sha256": "e94ad3c0bcbab055150d3df2460e6229421d06b9a02ca9642e7ba4fb1057156b",
+        "git_blob": "455774344eae6d51964cc0551fabd2cf3ee3a745"
+      },
+      "chunk_map": {
+        "bytes": 5804,
+        "sha256": "3f08e1f7b8bc8d7aaf2a62caa67ee568ebdc39fe61d14e7d05a38b21ac1a9478",
+        "git_blob": "cd1f654742da48545b0042ae9970768f169ae3de"
+      },
+      "acquisition_receipt": {
+        "bytes": 1468,
+        "sha256": "42235597514bc2a0cd9239e370a71f6fbfa9c8d7ec1ba4567241bfadadc89aeb",
+        "git_blob": "74c4c39f1ead7cff89e1621d0eba42c34e055c4d",
+        "local_file": "inputs/ORIGINAL_ACQUISITION_RECEIPT.json"
+      },
+      "partial_blob_map": {
+        "bytes": 41690,
+        "sha256": "144914854e5f91fc65360272181f6cd28551ccf47a28d130d7a3eef8f14b6f30",
+        "git_blob": "3ec95a396ede7527a1f6ad4a9a1cca443bbc2a98",
+        "local_file": "inputs/ORIGINAL_PARTIAL_BLOBS.json"
+      }
+    },
+    "carrier_prefix": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/original-byte-carrier",
+    "workflow": ".github/workflows/research-serotine95-classifier-archive.yml",
+    "proof_native_commands": 0,
+    "artifact_download_attempts": 0,
+    "original_artifact_requests": 0,
+    "publish_mode": "expected-head-nonforce-single-ref",
+    "expected_activation_parent_sha": "a1a856e83f0bf70366672a2d40767f2b5b8f6201",
+    "controller_sha256": "dd62596d9758284abd8175429853c5ecba7717adf38c34250a00a632062de258",
+    "hook_sha256": "b67fe87843d14799fcd2b73f2a216edff4f22a06b3552b6f420f8e870e1979eb",
+    "workflow_sha256": "82b0add9d3d966bb209de4e58b607ae3b2c3776f73dfda7958896123c6910d9e"
+  },
+  "transport_receipt": {
+    "acquisition_mode": "EXISTING_IMMUTABLE_GIT_BYTES_ONLY",
+    "all_original_bytes_preserved": true,
+    "all_original_member_crc_and_manifest_pins_verified": true,
+    "archival_activation_head": "bb57ed29ffa452de80733f4633edf9805d46cb5f",
+    "archival_run_attempt": 1,
+    "archival_run_id": 51826468129,
+    "artifact_download_attempts": 0,
+    "carrier_commit_identity": "EMITTED_SEPARATELY_AFTER_COMMIT_AND_PUBLIC_READBACK",
+    "carrier_prefix": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/original-byte-carrier",
+    "created_git_blob_count": 88,
+    "elapsed_seconds": 57.632,
+    "expected_activation_head": "bb57ed29ffa452de80733f4633edf9805d46cb5f",
+    "expected_activation_parent": "a1a856e83f0bf70366672a2d40767f2b5b8f6201",
+    "historical_original_artifact_download_attempts": 1,
+    "historical_original_transport_run": 51814156524,
+    "mathematical_acceptance": null,
+    "new_original_artifact_requests": 0,
+    "original": {
+      "artifact_bytes": 38850129,
+      "artifact_id": 17855270025,
+      "artifact_sha256": "36b623324f37cef4a7f536b7e09a8e0b9e1802b8b2101cf14b610090bfeeea99",
+      "conclusion": "failure",
+      "head_sha": "738ac8f704dc5c5f45a91f923ffa65089fc9e73d",
+      "job_id": 160141239906,
+      "metadata_checkpoint": "84f0bb76a236987ea133a2d2f3dcc5718c83bb87",
+      "run_attempt": 1,
+      "run_id": 51800149642
+    },
+    "original_archive_bytes": 38850129,
+    "original_archive_sha256": "36b623324f37cef4a7f536b7e09a8e0b9e1802b8b2101cf14b610090bfeeea99",
+    "original_manifest_pin_count": 203,
+    "original_manifest_sha256": "e1069db3fee97c8368ec48a9e3d0bbdbed98487c85826390404906db2ecaf1ef",
+    "original_member_count": 204,
+    "original_run_identity_sha256": "7e8a143432dc1e05212ccf1ba5c290191419328deca55bab13f19ed9a68685fd",
+    "original_zip_chunk_count": 19,
+    "original_zip_git_blob": "d58eff923e8339d30bda21052b97fac2cf1bf1d0",
+    "original_zip_verified": true,
+    "proof_native_commands": 0,
+    "recovery_existing_entry_count": 134,
+    "recovery_existing_unique_blob_count": 120,
+    "ref_update_status": "NOT_ATTEMPTED",
+    "schema": "p196-original-byte-carrier-receipt-v1",
+    "stage": "preserve-transport-provenance",
+    "status": "ORIGINAL_BYTES_VERIFIED_FOR_IMMUTABLE_CARRIER",
+    "storage_authorization_forwarded": false
+  },
+  "original_failed_acquisition_receipt": {
+    "archival_run_attempt": 1,
+    "archival_run_id": 51814156524,
+    "artifact_download_attempts": 1,
+    "carrier_commit": null,
+    "carrier_prefix": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/original-byte-carrier",
+    "created_git_blob_count": 120,
+    "elapsed_seconds": 59.171,
+    "error": "RemoteDisconnected",
+    "expected_activation_head": "7be34f1e68232a7fb31fd690fa43871c78a741a6",
+    "expected_activation_parent": "18f6cc62473ebb87cb009ba9ca645223a525c380",
+    "mathematical_acceptance": null,
+    "original": {
+      "artifact_bytes": 38850129,
+      "artifact_id": 17855270025,
+      "artifact_sha256": "36b623324f37cef4a7f536b7e09a8e0b9e1802b8b2101cf14b610090bfeeea99",
+      "conclusion": "failure",
+      "head_sha": "738ac8f704dc5c5f45a91f923ffa65089fc9e73d",
+      "job_id": 160141239906,
+      "metadata_checkpoint": "84f0bb76a236987ea133a2d2f3dcc5718c83bb87",
+      "run_attempt": 1,
+      "run_id": 51800149642
+    },
+    "original_archive_bytes": 38850129,
+    "original_archive_sha256": "36b623324f37cef4a7f536b7e09a8e0b9e1802b8b2101cf14b610090bfeeea99",
+    "original_zip_chunk_count": 19,
+    "original_zip_git_blob": "d58eff923e8339d30bda21052b97fac2cf1bf1d0",
+    "original_zip_verified": true,
+    "proof_native_commands": 0,
+    "ref_update_status": "NOT_ATTEMPTED",
+    "schema": "p196-original-byte-carrier-receipt-v1",
+    "stage": "verify-and-preserve-original-members",
+    "status": "ARCHIVAL_FAILED",
+    "storage_authorization_forwarded": false
+  },
+  "metadata_pins": {
+    "receipt": {
+      "commit": "03ce3cce08d60855751c39d42ac16c9ad7ff91be",
+      "path": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/original-byte-carrier/TRANSPORT_RECEIPT.json",
+      "bytes": 2252,
+      "sha256": "dbb5412e57b28a16609a65836a439a8bf8c2dcab863877fd0b4f491d0d2f8c60",
+      "git_blob": "037bbf6a9b3e2dba24f8c77e1cf823b99e3177ae"
+    },
+    "chunks": {
+      "commit": "03ce3cce08d60855751c39d42ac16c9ad7ff91be",
+      "path": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/original-byte-carrier/archive_parts/CHUNKS.json",
+      "bytes": 5804,
+      "sha256": "3f08e1f7b8bc8d7aaf2a62caa67ee568ebdc39fe61d14e7d05a38b21ac1a9478",
+      "git_blob": "cd1f654742da48545b0042ae9970768f169ae3de"
+    },
+    "members": {
+      "commit": "03ce3cce08d60855751c39d42ac16c9ad7ff91be",
+      "path": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/original-byte-carrier/ORIGINAL_MEMBERS.json",
+      "bytes": 92673,
+      "sha256": "448f9656dbe597b885f2cb57f656002d05b448f4ff3aeb4e5eddb35d26059539",
+      "git_blob": "03e1985fbc54c38be230b32e559726566e48ab29"
+    },
+    "files": {
+      "commit": "03ce3cce08d60855751c39d42ac16c9ad7ff91be",
+      "path": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/original-byte-carrier/FILE_MANIFEST.json",
+      "bytes": 73424,
+      "sha256": "ae44c0c0f60ccc4700fe11441fcc9e411e6e9048a6ff268a374b6f1098ac61f4",
+      "git_blob": "37b03e2d0869ed99699556682c05346c7f48e17e"
+    },
+    "critical": {
+      "commit": "03ce3cce08d60855751c39d42ac16c9ad7ff91be",
+      "path": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/original-byte-carrier/CRITICAL_MEMBERS.json",
+      "bytes": 17112,
+      "sha256": "ceb09cc6c211786b31b6b213e304cb930683d8a7aed7abe5f808371bd27bf1af",
+      "git_blob": "4e3e3a7c9889fc458daced5e0afd17cdcc337743"
+    },
+    "transport_REQUEST.json": {
+      "commit": "03ce3cce08d60855751c39d42ac16c9ad7ff91be",
+      "path": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/original-byte-carrier/transport/REQUEST.json",
+      "bytes": 2660,
+      "sha256": "db607c3ad4ea463f566148f31558c78c399fd57cf530e6880399b13681e1d0e6",
+      "git_blob": "7f61231647fc821b1f206ef7c1118dc1ffd0cb9f"
+    },
+    "transport_activation-commit.json": {
+      "commit": "03ce3cce08d60855751c39d42ac16c9ad7ff91be",
+      "path": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/original-byte-carrier/transport/activation-commit.json",
+      "bytes": 1252,
+      "sha256": "5459c9ad8b0ea728fc488682009b40bb9405b988a8c0cf73d1e10344c24fb897",
+      "git_blob": "38e8205ec4154a528c691e128c27ba4ca19c8a55"
+    },
+    "transport_existing-source-commit.json": {
+      "commit": "03ce3cce08d60855751c39d42ac16c9ad7ff91be",
+      "path": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/original-byte-carrier/transport/existing-source-commit.json",
+      "bytes": 1250,
+      "sha256": "de4878688620c343c31778f7960ef22b18479418d9965be35c86f356d460f66c",
+      "git_blob": "8ca72aa8b921b98c50dc1e76288a3168a18758d2"
+    },
+    "transport_existing-source-recovery-status.json": {
+      "commit": "03ce3cce08d60855751c39d42ac16c9ad7ff91be",
+      "path": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/original-byte-carrier/transport/existing-source-recovery-status.json",
+      "bytes": 41933,
+      "sha256": "e94ad3c0bcbab055150d3df2460e6229421d06b9a02ca9642e7ba4fb1057156b",
+      "git_blob": "455774344eae6d51964cc0551fabd2cf3ee3a745"
+    },
+    "transport_original-acquisition-receipt.json": {
+      "commit": "03ce3cce08d60855751c39d42ac16c9ad7ff91be",
+      "path": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/original-byte-carrier/transport/original-acquisition-receipt.json",
+      "bytes": 1468,
+      "sha256": "42235597514bc2a0cd9239e370a71f6fbfa9c8d7ec1ba4567241bfadadc89aeb",
+      "git_blob": "74c4c39f1ead7cff89e1621d0eba42c34e055c4d"
+    }
+  }
+}
