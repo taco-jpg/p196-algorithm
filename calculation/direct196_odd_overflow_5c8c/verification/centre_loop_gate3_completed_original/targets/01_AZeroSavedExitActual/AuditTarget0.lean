@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroSavedExitActual
+#print axioms Direct196Overflow.AZeroSavedExitActual.physical_exit_two_columns_impossible
+#print axioms Direct196Overflow.AZeroSavedExitActual.physical_exit_through_root_center_impossible
+#print axioms Direct196Overflow.AZeroSavedExitActual.physical_root_delay_one_column_impossible
