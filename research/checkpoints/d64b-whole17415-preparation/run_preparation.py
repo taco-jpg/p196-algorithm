@@ -8,9 +8,11 @@ import subprocess, sys, time, traceback, urllib.request
 
 REPOSITORY = 'taco-jpg/p196-algorithm'
 CONTROL = 'research/checkpoints/d64b-whole17415-preparation'
-EXPECTED_BRANCH = 'research/d64b-whole17415-preparation'
+EXPECTED_BRANCH = 'research/d64b-whole17415-preparation-repair02'
 BASE = 'a50c5578d71842486a329eb7fda0bd1f6ff93907'
 BASE_TREE = 'b97eab952d7e588556a621f23b7c23aa0927ae84'
+PREPARATION_PARENT = '9c5084ecc616f3821c9a4fa04ca500cacb27a639'
+PREPARATION_PARENT_TREE = 'f6db78bc871d13e2009a6715300f11fc5f270cdb'
 D = Path('/workspace/library-files/.scratch-d64b-whole17415-exclusion')
 GIT_WORK = Path(os.environ['GITHUB_WORKSPACE']).resolve()
 OUT = Path(os.environ['RUNNER_TEMP']) / 'd64b-whole17415-preparation'
@@ -63,8 +65,10 @@ assert context['schema'] == 'p196-whole15-github-runner-preparation-context-v1'
 assert context['repository'] == REPOSITORY
 assert context['branch'] == EXPECTED_BRANCH
 assert context['canonical_base'] == BASE and context['canonical_base_tree'] == BASE_TREE
+assert context['preparation_parent'] == PREPARATION_PARENT
+assert context['preparation_parent_tree'] == PREPARATION_PARENT_TREE
 assert context['local_preparation_disabled_after_remote_activation'] is True
-assert context['adopter']['git_blob'] == 'ba9bc9f2e5cb52bd9405a2e4b1d7075c282d41a1'
+assert context['adopter']['git_blob'] == '34b97bc16ef32061a90a2402954b9e764e9e517b'
 assert context['canonical_preparer']['git_blob'] == '7a07af9970deef860e84db95b20afc521a5b0d6e'
 check(Path(__file__).read_bytes(), context['wrapper'])
 assert os.environ['GITHUB_REPOSITORY'] == REPOSITORY
@@ -74,7 +78,9 @@ assert os.environ['GITHUB_RUN_ATTEMPT'] == '1'
 source_commit = os.environ['GITHUB_SHA']
 assert HEX.fullmatch(source_commit)
 assert git('rev-parse', 'HEAD') == source_commit
-assert git('show', '-s', '--format=%P', 'HEAD').split() == [BASE]
+assert git('show', '-s', '--format=%P', 'HEAD').split() == [PREPARATION_PARENT]
+assert git('rev-parse', PREPARATION_PARENT + '^{tree}') == PREPARATION_PARENT_TREE
+assert git('show', '-s', '--format=%P', PREPARATION_PARENT).split() == [BASE]
 assert git('rev-parse', BASE + '^{tree}') == BASE_TREE
 assert not git('status', '--porcelain')
 assert not OUT.exists()
@@ -181,6 +187,16 @@ try:
     check((D / 'remote_recovery/opaque_evidence_input_rebind_independent_review.json').read_bytes(),
           context['opaque_input_rebind_review'])
 
+    prior_failure_path = D / 'remote_recovery/preparation_attempt01/actual_failure_history.json'
+    check(prior_failure_path.read_bytes(), context['prior_failed_remote_preparation'])
+    prior_failure = read_json(prior_failure_path)
+    assert prior_failure['source_commit'] == PREPARATION_PARENT
+    assert prior_failure['source_tree'] == PREPARATION_PARENT_TREE
+    assert prior_failure['adopter_stopped_before_its_intent'] is True
+    assert all(value is None for value in prior_failure['adopter_output_presence'].values())
+    assert prior_failure['prior_canonical_preparer_invocations'] == 0
+    assert prior_failure['local_preparation_disabled'] is True
+
     base_entries = {}
     for line in git('ls-tree', '-r', '--full-tree', BASE).splitlines():
         meta, path = line.split('\t', 1)
@@ -214,12 +230,13 @@ try:
     authority = {'schema': 'p196-whole15-remote-preparation-authority-v1',
         'status': 'REMOTE_METADATA_PREPARATION_STARTED_ONCE_LOCAL_PREPARATION_DISABLED',
         'repository': REPOSITORY, 'preparation_commit': source_commit,
-        'preparation_tree': git('rev-parse', 'HEAD^{tree}'), 'immediate_parent': BASE,
+        'preparation_tree': git('rev-parse', 'HEAD^{tree}'), 'immediate_parent': PREPARATION_PARENT,
         'run_id': run_id, 'run_attempt': 1, 'job_label': os.environ['GITHUB_JOB'],
         'context': identity(context_raw), 'inputs': identity(input_raw),
         'adopter': context['adopter'], 'canonical_preparer': context['canonical_preparer'],
         'adopter_source_review': context['adopter_source_review'],
         'known_local_preintent_failure': context['known_local_preintent_failure'],
+        'prior_failed_remote_preparation': context['prior_failed_remote_preparation'],
         'local_preparation_disabled': True, 'automatic_retry_forbidden': True,
         'compiler_invocations': 0, 'validator_invocations': 0, 'original_queries': 0,
         'canonical_ref_mutations': 0}
@@ -250,11 +267,15 @@ try:
             write_new(OUT / (label + '.log'), log)
             write_new(OUT / (label + '_execution.json'), encode(step))
             steps.append(step)
+            print('PREPARATION_CHILD_OUTPUT ' + json.dumps({'label': label,
+                'execution': step, 'log_utf8': log.decode('utf-8', errors='replace')}), flush=True)
             raise
         write_new(OUT / (label + '.log'), log)
         step['log'] = pin(OUT / (label + '.log'))
         write_new(OUT / (label + '_execution.json'), encode(step))
         steps.append(step)
+        print('PREPARATION_CHILD_OUTPUT ' + json.dumps({'label': label,
+            'execution': step, 'log_utf8': log.decode('utf-8', errors='replace')}), flush=True)
         assert done.returncode == 0, (label, done.returncode)
         if label == 'adoption':
             adoption = read_json(D / 'accepted_whole14_adoption_receipt.json')
@@ -317,7 +338,7 @@ try:
     receipt = {'schema': 'p196-whole15-remote-preparation-execution-v1',
         'status': 'PASS_EXACT_ADOPTION_AND_CANONICAL_PAYLOAD_PREPARATION',
         'repository': REPOSITORY, 'preparation_commit': source_commit,
-        'preparation_tree': git('rev-parse', 'HEAD^{tree}'), 'preparation_parent': BASE,
+        'preparation_tree': git('rev-parse', 'HEAD^{tree}'), 'preparation_parent': PREPARATION_PARENT,
         'run_id': run_id, 'run_attempt': 1, 'job_label': os.environ['GITHUB_JOB'],
         'context': identity(context_raw), 'input_manifest': identity(input_raw),
         'authority': authority_pin, 'steps': steps,
@@ -329,6 +350,7 @@ try:
         'local_preparation_disabled': True, 'automatic_retry_forbidden': True,
         'adopter_invocations_this_runner': 1, 'canonical_preparer_invocations_this_runner': 1,
         'retained_prior_local_preintent_failure': context['known_local_preintent_failure'],
+        'retained_prior_remote_preparation_failure': context['prior_failed_remote_preparation'],
         'canonical_gate_invocations': 0, 'compiler_invocations': 0,
         'validator_invocations': 0, 'original_queries': 0,
         'canonical_commits_created': 0, 'ref_mutations': 0, 'main_branch_mutations': 0,

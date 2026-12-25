@@ -1,0 +1,428 @@
+"""Adopt the complete accepted whole14 dependency; no compiler, validator or query."""
+from pathlib import Path
+import copy, hashlib, json, os
+
+D = Path(__file__).resolve().parent
+BASE = 'a50c5578d71842486a329eb7fda0bd1f6ff93907'
+TREE = 'b97eab952d7e588556a621f23b7c23aa0927ae84'
+FIXED = {
+    'prospective_source_union.json': '4ea783c9f8ad65a843d2b75cbb906ed1ff5fcb19',
+    'prospective_parent_source_readback.json': '897508d3d787ec830ccab90887bdbdddf318ca83',
+    'accepted_components_prebinding.json': '62e047a7180f37653dd072be3c6148bf7dccb4c2',
+    'source_semantic_review.json': '2b9f7fe97823c87057e428c8e6df072918f23fe9',
+    'forced_sixteen_source_semantic_review.json': '2b9f7fe97823c87057e428c8e6df072918f23fe9',
+    'prepare_canonical.py': '7a07af9970deef860e84db95b20afc521a5b0d6e',
+}
+NEW_SOURCES = {
+    'P196.N228RootPrefix17415.FourEighteenExclusion': '4c25d16bcab5e196d66e435714230e1e647ea462',
+    'P196.N228RootPrefix17415.FifteenExclusion': '1f4f05eb80226108923783c8a7ca70dbf49be858',
+    'P196.N228RootPrefix174.SixteenForced': '4e310116fd4cab15bbbde1b96bdd1e00586e6ca8',
+}
+ROOTS = ['P196.N228RootPrefix17415.FifteenExclusion',
+         'P196.N228RootPrefix174.SixteenForced']
+HISTORY = D / 'history/before_accepted_whole14_adoption'
+INTENT = D / 'accepted_whole14_adoption_intent.json'
+RECEIPT = D / 'accepted_whole14_adoption_receipt.json'
+BINDING = D / 'component_acceptance_binding.json'
+
+def raw(path):
+    return Path(path).read_bytes()
+
+def identity(body):
+    return {'bytes': len(body), 'sha256': hashlib.sha256(body).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(body)).encode() + b'\0' + body).hexdigest()}
+
+def encoded(value):
+    return (json.dumps(value, indent=2, ensure_ascii=False) + '\n').encode()
+
+def pin(path):
+    return {'path': str(path), **identity(raw(path))}
+
+def checked(record):
+    body = raw(record['path'])
+    assert identity(body) == {k: record[k] for k in ['bytes', 'sha256', 'git_blob']}, record['path']
+    return body
+
+def references(value, target, trail=''):
+    found = []
+    if isinstance(value, dict):
+        if value.get('sha256') == target['sha256']:
+            for key in ['bytes', 'git_blob']:
+                if key in value and key in target:
+                    assert value[key] == target[key], (trail, key)
+            found.append(trail)
+        for key, child in value.items():
+            if isinstance(child, str) and child == target['sha256']:
+                found.append(trail + '/' + key)
+            elif isinstance(child, (dict, list)):
+                found.extend(references(child, target, trail + '/' + key))
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            found.extend(references(child, target, trail + '/' + str(index)))
+    return sorted(set(found))
+
+def active_pin(doc, paths, target):
+    """Require an explicit current role, never a recursive historical mention."""
+    matches = []
+    for path in paths:
+        value = doc
+        present = True
+        for key in path.split('.'):
+            if not isinstance(value, dict) or key not in value:
+                present = False
+                break
+            value = value[key]
+        if not present:
+            continue
+        if isinstance(value, dict):
+            assert value.get('sha256') == target['sha256'], path
+            for key in ['bytes', 'git_blob']:
+                if key in value and key in target:
+                    assert value[key] == target[key], (path, key)
+        else:
+            assert isinstance(value, str) and value == target['sha256'], path
+        matches.append(path)
+    assert matches, ('missing active role', paths)
+    return matches
+
+def commit_of(doc):
+    values = [doc[k] for k in ['source_commit', 'canonical_commit'] if k in doc]
+    if isinstance(doc.get('canonical'), dict) and 'commit' in doc['canonical']:
+        values.append(doc['canonical']['commit'])
+    assert values and len(set(values)) == 1
+    return values[0]
+
+def metadata_values(doc, name):
+    values = [doc[k] for k in [name, 'canonical_' + name, 'source_' + name] if k in doc]
+    if isinstance(doc.get('canonical'), dict) and name in doc['canonical']:
+        values.append(doc['canonical'][name])
+    return values
+
+def imports_of(body):
+    result = []
+    for line in body.decode().splitlines():
+        if line.startswith('import '):
+            result.extend(line[7:].split('--', 1)[0].split())
+    return result
+
+def save_new(path, body):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('xb') as output:
+        assert output.write(body) == len(body)
+        output.flush()
+        os.fsync(output.fileno())
+
+def replace_exact(path, old, new):
+    assert raw(path) == old, path
+    temporary = path.with_name(path.name + '.accepted-whole14-pending')
+    save_new(temporary, new)
+    assert raw(path) == old, path
+    os.replace(temporary, path)
+
+assert not BINDING.exists() and not (D / 'ci/final').exists()
+assert not HISTORY.exists() and not INTENT.exists() and not RECEIPT.exists()
+old_inputs = {name: raw(D / name) for name in FIXED}
+for name, body in old_inputs.items():
+    assert identity(body)['git_blob'] == FIXED[name], name
+union = json.loads(old_inputs['prospective_source_union.json'])
+parent = json.loads(old_inputs['prospective_parent_source_readback.json'])
+inventory = json.loads(old_inputs['accepted_components_prebinding.json'])
+assert parent['base_commit'] == inventory['base_commit'] == BASE
+assert parent['base_tree'] == TREE and len(union['modules']) == 312
+assert set(inventory['components']) == {
+    'whole18', 'six', 'ten', 'nineteen', 'fifteen_or_sixteen', 'closing551', 'accepted_physical418'}
+for record in inventory['retained_files'].values():
+    checked(record)
+
+handoff_path = D / 'accepted_whole14_inputs.json'
+handoff_raw = raw(handoff_path)
+handoff = json.loads(handoff_raw)
+assert handoff['status'] == 'WHOLE14_CANONICAL_ARTIFACT_AND_PUBLICATION_ACCEPTED'
+roles = {'gate', 'execution', 'independent_actual_review',
+         'frozen_manifest', 'publication_receipt', 'canonical_manifest'}
+assert set(handoff['files']) == roles
+bodies = {role: checked(record) for role, record in handoff['files'].items()}
+pins = {role: identity(body) for role, body in bodies.items()}
+docs = {role: json.loads(body) for role, body in bodies.items()}
+gate, execution, peer, frozen, publication, manifest = [
+    docs[role] for role in ['gate', 'execution', 'independent_actual_review',
+                           'frozen_manifest', 'publication_receipt', 'canonical_manifest']]
+assert gate['status'] == 'PASS_EXACT_REMOTE_CANONICAL_BUILD_REPLAY_AND_AXIOMS'
+assert execution['status'] == 'PASS'
+assert execution['validator_returncode'] == 0 and execution['validator_runs'] == 1
+assert peer['status'] in ['PASS', 'PASS_INDEPENDENT_ACTUAL_ARTIFACT_AND_OUTPUT_REVIEW']
+assert frozen['status'] in ['CANONICAL_AND_ACTUAL_ARTIFACT_INDEPENDENTLY_VERIFIED',
+                            'PASS_CANONICAL_AND_INDEPENDENT_ACTUAL_ARTIFACT_REVIEW']
+assert publication['status'] in ['PUBLISHED_EXACT_READBACK',
+                                 'PUBLISHED_FULL_SOURCES_REGISTRY_AND_ACTUAL_GATE_EXACT_READBACK']
+for doc in [gate, execution, peer, frozen, publication]:
+    assert commit_of(doc) == handoff['source_commit']
+for key in ['run_id', 'job_id', 'artifact_id']:
+    expected = gate[key]
+    assert expected == handoff[key]
+    for doc in [execution, peer, frozen, publication]:
+        values = metadata_values(doc, key)
+        assert values and all(value == expected for value in values), (key, values)
+for role, doc in [('independent_actual_review', peer), ('frozen_manifest', frozen),
+                  ('publication_receipt', publication)]:
+    trees = [doc[key] for key in ['source_tree', 'tree'] if key in doc]
+    if isinstance(doc.get('canonical'), dict) and 'tree' in doc['canonical']:
+        trees.append(doc['canonical']['tree'])
+    if role == 'frozen_manifest':
+        assert trees, 'Frozen active source tree is required.'
+    assert all(value == handoff['source_tree'] for value in trees)
+assert gate['source_closure_manifest']['sha256'] == pins['canonical_manifest']['sha256']
+assert execution['gate']['sha256'] == pins['gate']['sha256']
+assert execution['archive']['sha256'] == gate['archive']['sha256']
+assert execution['validator']['sha256'] == gate['validator']['sha256']
+assert (gate['fresh_official_replays'], gate['accepted_unchanged_official_replays'],
+        gate['endpoints_audited'], gate['closure_source_byte_bindings_checked']) == (12, 0, 49, 175)
+links = {}
+reporting_links = {}
+active_roles = [
+    ('execution', 'gate', ['gate']),
+    ('independent_actual_review', 'gate', ['gate', 'validated_gate', 'validated_gate_sha256']),
+    ('independent_actual_review', 'execution',
+     ['execution', 'validation_execution', 'validation_execution_sha256']),
+    ('frozen_manifest', 'gate', ['canonical_gate', 'validated_gate', 'gate']),
+    ('frozen_manifest', 'execution', ['validator_execution', 'validation_execution', 'execution']),
+    ('frozen_manifest', 'independent_actual_review',
+     ['independent_actual_artifact_review', 'independent_actual_review']),
+    ('frozen_manifest', 'canonical_manifest', ['canonical_manifest']),
+    ('publication_receipt', 'gate', ['validated_gate', 'canonical_gate', 'gate']),
+    ('publication_receipt', 'execution', ['validation_execution', 'validator_execution', 'execution']),
+    ('publication_receipt', 'independent_actual_review',
+     ['independent_actual_artifact_review', 'independent_actual_review']),
+    ('publication_receipt', 'frozen_manifest', ['frozen_manifest']),
+]
+for source, target, supported_paths in active_roles:
+    key = source + '->' + target
+    links[key] = active_pin(docs[source], supported_paths, pins[target])
+    reporting_links[key] = references(docs[source], pins[target])
+closure_relative = manifest['control_path'] + '/source_closure.json'
+closure_declared = manifest['retained_evidence'][closure_relative]
+assert closure_declared['sha256'] == manifest['source_closure_bundle_sha256']
+closure_body = raw(Path(handoff['physical_payload']) / closure_relative)
+closure_identity = identity(closure_body)
+assert closure_identity == {key: closure_declared[key] for key in ['bytes', 'sha256', 'git_blob']}
+links['frozen_manifest->source_closure_bundle'] = active_pin(
+    frozen, ['source_closure_manifest'], closure_identity)
+closure_document = json.loads(closure_body)
+assert set(closure_document['modules']) == set(manifest['modules'])
+for name, row in closure_document['modules'].items():
+    assert all(row[key] == manifest['modules'][name][key]
+               for key in ['path', 'bytes', 'sha256', 'git_blob', 'imports']), name
+
+for key in ['archive', 'canonical_report', 'source_bound_receipt']:
+    links['frozen_manifest->' + key] = active_pin(frozen, [key], gate[key])
+    assert gate[key]['sha256'] in execution['input_pins'].values(), key
+assert publication.get('all_comment_readbacks_exact') is True
+assert publication.get('full_source_reconstruction_exact') is True
+comments = publication.get('comments')
+assert isinstance(comments, list) and comments
+assert all(comment.get('exact_readback') is True for comment in comments)
+assert len({comment['comment_id'] for comment in comments}) == len(comments)
+assert isinstance(gate['allowed_axioms'], list) and isinstance(manifest['allowed_axioms'], list)
+assert sorted(gate['allowed_axioms']) == sorted(manifest['allowed_axioms']) == [
+    'Classical.choice', 'Quot.sound', 'propext']
+selected = manifest['new_modules']
+assert len(selected) == 12 and len(set(selected)) == 12
+assert set(gate['modules']) == set(selected)
+assert len(manifest['modules']) == 175
+assert publication.get('selected_source_count') == 12
+published_variants = {}
+if 'raw_source_files' in publication:
+    published_variants['raw_source_files'] = {
+        row['module']: row for row in publication['raw_source_files'] if 'module' in row}
+if 'selected_source_identities' in publication:
+    published = publication['selected_source_identities']
+    if isinstance(published, dict):
+        published_variants['selected_source_identities'] = published
+    else:
+        assert isinstance(published, list)
+        published_variants['selected_source_identities'] = {row['module']: row for row in published}
+assert published_variants, 'Active published source identities are required.'
+for role, published_sources in published_variants.items():
+    assert set(published_sources) == set(selected), role
+    for name, row in published_sources.items():
+        accepted_row = manifest['modules'][name]
+        assert all(row[key] == accepted_row[key] for key in ['bytes', 'sha256', 'git_blob']), (role, name)
+        if 'path' in row:
+            assert row['path'] == accepted_row['path'], (role, name)
+for name, row in gate['modules'].items():
+    source_sha = row.get('source_sha256', row.get('source', {}).get('sha256'))
+    assert source_sha == manifest['modules'][name]['sha256'], name
+assert set(gate['required_final_endpoints']) == set(manifest['required_final_endpoints'])
+all_audits = {endpoint for value in manifest['registry_fragments'].values()
+              for endpoint in value['entry']['endpoints']}
+assert len(all_audits) == 49 and set(gate['all_audited_endpoints']) == all_audits
+
+payload = Path(handoff['physical_payload'])
+parent_rows = {row['module']: row for row in parent['rows']}
+assert len(parent_rows) == 312
+changes = []
+all175 = {}
+for name, accepted in manifest['modules'].items():
+    assert name in union['modules']
+    old = union['modules'][name]
+    assert accepted['path'] == old['path']
+    source_path = payload / accepted['path']
+    source_body = raw(source_path)
+    source_pin = identity(source_body)
+    assert source_pin == {key: accepted[key] for key in ['bytes', 'sha256', 'git_blob']}, name
+    assert imports_of(source_body) == accepted['imports'], name
+    new = copy.deepcopy(old)
+    new.update(source_pin)
+    new['imports'] = accepted['imports']
+    new['physical_source'] = str(source_path)
+    new['source_origins'] = sorted(set(old['source_origins'] + [str(payload)]))
+    new['accepted_whole14_manifest'] = pins['canonical_manifest']
+    parent_row = parent_rows[name]
+    if parent_row['present_exactly']:
+        assert parent_row['actual_parent_entry']['sha'] == source_pin['git_blob'], name
+    else:
+        assert parent_row['actual_parent_entry'] is None
+    if any(old[key] != source_pin[key] for key in source_pin):
+        changes.append({'module': name, 'before': {key: old[key] for key in source_pin},
+                        'after': source_pin, 'present_in_pinned_base': parent_row['present_exactly']})
+    union['modules'][name] = new
+    parent_row['git_blob'] = source_pin['git_blob']
+    all175[name] = source_pin
+assert len(all175) == 175
+assert sum(row['present_exactly'] for row in parent_rows.values()) == 194
+assert sum(not row['present_exactly'] for row in parent_rows.values()) == 118
+assert all(not row['present_in_pinned_base'] for row in changes)
+
+for name, row in union['modules'].items():
+    body = raw(row['physical_source'])
+    assert identity(body) == {key: row[key] for key in ['bytes', 'sha256', 'git_blob']}, name
+    assert imports_of(body) == row['imports'], name
+for name, blob in NEW_SOURCES.items():
+    assert union['modules'][name]['git_blob'] == blob
+assert 'P196.N228RootPrefix17415.TwoFifthExclusions' not in union['modules']
+visiting, visited, order, external = set(), set(), [], set()
+def visit(name):
+    if name in visited:
+        return
+    assert name in union['modules'] and name not in visiting, name
+    visiting.add(name)
+    for dependency in union['modules'][name]['imports']:
+        if dependency.startswith('P196.'):
+            visit(dependency)
+        else:
+            external.add(dependency)
+    visiting.remove(name)
+    visited.add(name)
+    order.append(name)
+for root in ROOTS:
+    visit(root)
+assert len(order) == 312 and set(order) == set(union['modules'])
+union['topological_order'] = order
+union['external_imports'] = sorted(external)
+union['status'] = 'EXACT_ACCEPTED_COMPONENT_SOURCE_UNION_OWN_CANONICAL_GATE_PENDING'
+union['input_manifests'].append({'label': 'whole14_accepted',
+    'manifest': handoff['files']['canonical_manifest']['path'],
+    **pins['canonical_manifest'], 'source_count': 175,
+    'upstream_status': gate['status'], 'source_commit': handoff['source_commit']})
+rebind = {'schema': 'p196-whole15-full175-accepted-dependency-rebind-v1',
+          'source_commit': handoff['source_commit'], 'source_tree': handoff['source_tree'],
+          'canonical_manifest': pins['canonical_manifest'], 'all175_source_identities': all175,
+          'changed_source_identities': changes, 'base_source_modifications': 0,
+          'source_review': identity(old_inputs['source_semantic_review.json']),
+          'own_canonical_acceptance_pending': True}
+union['accepted_whole14_rebind'] = rebind
+parent['accepted_whole14_rebind'] = rebind
+union_raw = encoded(union)
+parent_raw = encoded(parent)
+
+components = copy.deepcopy(inventory['components'])
+retained = copy.deepcopy(inventory['retained_files'])
+for label, component in components.items():
+    assert component['status'] == 'PASS'
+    old_manifest = json.loads(checked(component['files']['canonical_manifest']))
+    shared = {}
+    for name, row in old_manifest['modules'].items():
+        if name in union['modules']:
+            assert all(row[key] == union['modules'][name][key]
+                       for key in ['bytes', 'sha256', 'git_blob']), (label, name)
+            shared[name] = row['sha256']
+    component['shared_union_source_hashes'] = shared
+components['whole14'] = {'status': 'PASS', 'source_commit': handoff['source_commit'],
+    'source_tree': handoff['source_tree'], 'files': handoff['files'], 'active_cross_binding_paths': links,
+    'historical_reference_paths_reporting_only': reporting_links,
+    'publication_exact_readback_and_full_source_reconstruction': True,
+    'counts': {'fresh': 12, 'accepted_unchanged': 0, 'audits': 49, 'closure': 175},
+    'shared_union_source_hashes': {name: row['sha256'] for name, row in all175.items()},
+    'qualification': 'Complete accepted whole14 closure, including the combined Suffix; foundation alone is not used as whole14 acceptance.'}
+components['minimal_composition_source_review'] = {'status': 'PASS',
+    'review': pin(D / 'source_semantic_review.json'), 'sources': NEW_SOURCES,
+    'qualification': 'Independent source review only; the three new mathematical modules still require their own canonical gate.'}
+for role, record in handoff['files'].items():
+    retained['whole14/' + role + '.json'] = record
+retained['whole14/accepted_handoff.json'] = pin(handoff_path)
+retained['current_preparation/adopt_accepted_whole14.py.txt'] = pin(Path(__file__))
+retained['current_preparation/independent_adopter_source_review.json'] = pin(D / 'independent_adopter_source_review.json')
+for name, expected in {
+    'adopt_accepted_whole14.py.txt': '85078c40a0ffdd5842035d679d6cd32f4458477d',
+    'independent_source_review.json': '30eb7c0d3db294cd2ae0423863ff9073e8bea701',
+    'actual_failed_execution.json': 'efb01cd1a43f160472bc241b6fe70556c1c46fd5',
+    'post_failure_actual_state.json': '07587864cb9d1b65f3931461f56f618e4a9f16ac'
+}.items():
+    history_path = D / 'history/adopter_preintent_schema_failure' / name
+    history_pin = pin(history_path)
+    assert history_pin['git_blob'] == expected, name
+    retained['history/adopter_preintent_schema_failure/' + name] = history_pin
+retained['current_preparation/current_inputs_stage_receipt.json'] = pin(D / 'remote_recovery/current_inputs_stage_receipt.json')
+for name in ['prospective_source_union.json', 'prospective_parent_source_readback.json']:
+    retained['history/before_accepted_whole14/' + name] = {
+        'path': str(HISTORY / name), **identity(old_inputs[name])}
+old_source = D / 'history/transport_recovery_before_current_inputs/source/lean/P196/N228RootPrefix17415/FourEighteenExclusion.lean.txt'
+retained['history/recovered_original_four_eighteen.lean.txt'] = pin(old_source)
+binding = {'schema': 'p196-whole15-component-binding-v1',
+    'status': 'PASS_EXACT_COMPONENT_ACCEPTANCE_BINDING', 'base_commit': BASE,
+    'source_union_sha256': identity(union_raw)['sha256'], 'components': components,
+    'retained_files': retained, 'full175_rebind': rebind,
+    'producer': pin(Path(__file__)), 'accepted_inputs': pin(handoff_path),
+    'prior_inventory': identity(old_inputs['accepted_components_prebinding.json']),
+    'own_source_gate_pending': True, 'independent_controls_review_required': True,
+    'activation_authorized': False, 'compiler_invocations': 0, 'validator_invocations': 0,
+    'predicate_evaluations': 0, 'original_queries': 0, 'P196_status': 'UNRESOLVED'}
+binding_raw = encoded(binding)
+planned = {'prospective_source_union.json': identity(union_raw),
+           'prospective_parent_source_readback.json': identity(parent_raw),
+           'component_acceptance_binding.json': identity(binding_raw)}
+for name, body in old_inputs.items():
+    assert raw(D / name) == body
+assert raw(handoff_path) == handoff_raw
+save_new(INTENT, encoded({'schema': 'p196-exact-whole14-adoption-intent-v1',
+    'status': 'STARTED_ONCE', 'producer': pin(Path(__file__)),
+    'accepted_inputs': pin(handoff_path), 'prior_inputs': {name: identity(body) for name, body in old_inputs.items()},
+    'planned_outputs': planned, 'no_compiler_validator_or_query': True}))
+try:
+    for name in ['prospective_source_union.json', 'prospective_parent_source_readback.json']:
+        save_new(HISTORY / name, old_inputs[name])
+    replace_exact(D / 'prospective_source_union.json', old_inputs['prospective_source_union.json'], union_raw)
+    replace_exact(D / 'prospective_parent_source_readback.json',
+                  old_inputs['prospective_parent_source_readback.json'], parent_raw)
+    for record in retained.values():
+        checked(record)
+    save_new(BINDING, binding_raw)
+    receipt = {'schema': 'p196-exact-whole14-adoption-receipt-v1',
+        'status': 'PASS_FULL175_ACCEPTED_COMPONENT_REBIND',
+        'source_commit': handoff['source_commit'], 'manifest': pins['canonical_manifest'],
+        'counts': {'whole14_sources': 175, 'union': 312, 'baseline': 194, 'selected': 118, 'new_math': 3},
+        'changed_sources': changes, 'outputs': {name: pin(D / name) for name in planned},
+        'intent': pin(INTENT), 'producer': pin(Path(__file__)),
+        'canonical_preparer_invocations': 0, 'compiler_invocations': 0, 'validator_invocations': 0,
+        'predicate_evaluations': 0, 'original_queries': 0, 'ref_mutations': 0,
+        'own_canonical_gate_and_independent_controls_still_required': True}
+    save_new(RECEIPT, encoded(receipt))
+    print(json.dumps({'status': receipt['status'], 'receipt': pin(RECEIPT),
+                      'outputs': receipt['outputs'], 'changed_sources': len(changes)}))
+except BaseException as error:
+    failure = D / 'accepted_whole14_adoption_failure.json'
+    if not failure.exists():
+        save_new(failure, encoded({'status': 'FAILED_OR_INTERRUPTED_AFTER_INTENT',
+                                  'error_type': type(error).__name__, 'message': str(error),
+                                  'intent': pin(INTENT), 'rerun_forbidden_pending_exact_state_inspection': True}))
+    raise
