@@ -1,0 +1,216 @@
+private theorem repeated_digit_carry_stable
+    (x l c : Nat) (hx : x ≤ 18) (hl : l ≤ 1)
+    (hc : c = (x+l)/10) : (x+c)/10 = c := by
+  have hCases : c=0 ∨ c=1 := by omega
+  rcases hCases with hZero | hOne
+  · by_cases hxNine : x=9
+    · omega
+    · have hxEight : x≤8 := by omega
+      omega
+  · have hxNine : 9≤x := by omega
+    omega
+
+private theorem even_pair_carry_stable
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hshape : L=2*i+2) : carry q (i+2)=carry q (i+1) := by
+  have hi : i<L := by omega
+  have hMirror : L-1-i=i+1 := by omega
+  have hNext : q (i+1)=q i := by
+    have h := hq.2.2.2.1 i hi
+    rw [hMirror] at h
+    exact h.symm
+  have hLow := carry_bounded q L hq.2.2.1 i (by omega)
+  have hStep : carry q (i+1)=(q i+carry q i)/10 := rfl
+  change (q (i+1)+carry q (i+1))/10=carry q (i+1)
+  rw [hNext]
+  exact repeated_digit_carry_stable (q i) (carry q i) (carry q (i+1))
+    (hq.2.2.1 i hi) hLow hStep
+
+private theorem odd_nongrowth_center_balance
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hshape : L=2*i+1) (hz : carry q L=0) :
+    nextColumns q L i+20*carry q (i+1)=2*q i+2*carry q i := by
+  have hi : i<L := by omega
+  have hBack : L-i=i+1 := by omega
+  have hBackNext : L-(i+1)=i := by omega
+  have h := nongrowth_equation q L i hq hi hz
+  rw [hBack,hBackNext] at h
+  omega
+
+private theorem even_nongrowth_center_balance
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hshape : L=2*i+2) (hz : carry q L=0) :
+    nextColumns q L i+19*carry q (i+1)=2*q i+carry q i := by
+  have hi : i<L := by omega
+  have hBack : L-i=i+2 := by omega
+  have hBackNext : L-(i+1)=i+1 := by omega
+  have hStable := even_pair_carry_stable q L i hq hshape
+  have h := nongrowth_equation q L i hq hi hz
+  rw [hBack,hBackNext,hStable] at h
+  omega
+
+private theorem paired_growth_center_balance
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hi0 : 1≤i) (hshape : L=2*i) (hg : carry q L=1) :
+    nextColumns q L i+18*carry q i=2*q i ∧
+      carry q (i+1)=carry q i := by
+  have hi : i<L := by omega
+  have hIndex : i-1+1=i := by omega
+  have hMirror : L-1-(i-1)=i := by omega
+  have hPrevious : q (i-1)=q i := by
+    have h := hq.2.2.2.1 (i-1) (by omega)
+    simpa only [hMirror] using h
+  have hPreviousLow := carry_bounded q L hq.2.2.1 (i-1) (by omega)
+  have hStep : carry q (i-1+1)=(q (i-1)+carry q (i-1))/10 := rfl
+  rw [hIndex,hPrevious] at hStep
+  have hStable : carry q (i+1)=carry q i := by
+    change (q i+carry q i)/10=carry q i
+    exact repeated_digit_carry_stable (q i) (carry q (i-1)) (carry q i)
+      (hq.2.2.1 i hi) hPreviousLow hStep
+  have hBackPrevious : L-(i-1)=i+1 := by omega
+  have hBack : L-i=i := by omega
+  have h := growth_equation q L i hq (by omega) hi hg
+  rw [hPrevious,hBackPrevious,hBack,hStable] at h
+  exact ⟨by omega,hStable⟩
+
+private theorem odd_center_ten_scalar
+    (x ul un y tl tn z rl rn : Nat)
+    (hul : ul≤1) (hun : un≤1) (htl : tl≤1) (htn : tn≤1)
+    (hrl : rl≤1) (hrn : rn≤1)
+    (hxEven : x%2=0) (hyEven : y%2=0) (hzEven : z%2=0)
+    (hFirst : y+20*un=2*x+2*ul)
+    (hSecond : z+20*tn=2*y+2*tl)
+    (hThird : 10+20*rn=2*z+2*rl) :
+    ((x=0 ∧ ul=1 ∧ un=0 ∧ y=2 ∧ tl=0 ∧ tn=0 ∧ z=4 ∧ rl=1 ∧ rn=0) ∨
+     (x=10 ∧ ul=1 ∧ un=1 ∧ y=2 ∧ tl=0 ∧ tn=0 ∧ z=4 ∧ rl=1 ∧ rn=0) ∨
+     (x=6 ∧ ul=0 ∧ un=0 ∧ y=12 ∧ tl=0 ∧ tn=1 ∧ z=4 ∧ rl=1 ∧ rn=0) ∨
+     (x=16 ∧ ul=0 ∧ un=1 ∧ y=12 ∧ tl=0 ∧ tn=1 ∧ z=4 ∧ rl=1 ∧ rn=0) ∨
+     (x=2 ∧ ul=1 ∧ un=0 ∧ y=6 ∧ tl=1 ∧ tn=0 ∧ z=14 ∧ rl=1 ∧ rn=1) ∨
+     (x=12 ∧ ul=1 ∧ un=1 ∧ y=6 ∧ tl=1 ∧ tn=0 ∧ z=14 ∧ rl=1 ∧ rn=1) ∨
+     (x=8 ∧ ul=0 ∧ un=0 ∧ y=16 ∧ tl=1 ∧ tn=1 ∧ z=14 ∧ rl=1 ∧ rn=1) ∨
+     (x=18 ∧ ul=0 ∧ un=1 ∧ y=16 ∧ tl=1 ∧ tn=1 ∧ z=14 ∧ rl=1 ∧ rn=1)) := by
+  have huCases : un=0 ∨ un=1 := by omega
+  have htCases : tn=0 ∨ tn=1 := by omega
+  have hrCases : rn=0 ∨ rn=1 := by omega
+  rcases hrCases with hRZero | hROne <;>
+    rcases htCases with hTZero | hTOne <;>
+    rcases huCases with hUZero | hUOne <;> omega
+
+private theorem even_center_ten_scalar
+    (x ul un y tl tn z rl rn : Nat)
+    (hul : ul≤1) (hun : un≤1) (htl : tl≤1) (htn : tn≤1)
+    (hrl : rl≤1) (hrn : rn≤1)
+    (hFirst : y+19*un=2*x+ul)
+    (hSecond : z+19*tn=2*y+tl)
+    (hThird : 10+19*rn=2*z+rl) :
+    ((x=1 ∧ ul=0 ∧ un=0 ∧ y=2 ∧ tl=1 ∧ tn=0 ∧ z=5 ∧ rl=0 ∧ rn=0) ∨
+     (x=10 ∧ ul=1 ∧ un=1 ∧ y=2 ∧ tl=1 ∧ tn=0 ∧ z=5 ∧ rl=0 ∧ rn=0) ∨
+     (x=6 ∧ ul=0 ∧ un=0 ∧ y=12 ∧ tl=0 ∧ tn=1 ∧ z=5 ∧ rl=0 ∧ rn=0) ∨
+     (x=15 ∧ ul=1 ∧ un=1 ∧ y=12 ∧ tl=0 ∧ tn=1 ∧ z=5 ∧ rl=0 ∧ rn=0) ∨
+     (x=3 ∧ ul=1 ∧ un=0 ∧ y=7 ∧ tl=0 ∧ tn=0 ∧ z=14 ∧ rl=1 ∧ rn=1) ∨
+     (x=13 ∧ ul=0 ∧ un=1 ∧ y=7 ∧ tl=0 ∧ tn=0 ∧ z=14 ∧ rl=1 ∧ rn=1) ∨
+     (x=8 ∧ ul=0 ∧ un=0 ∧ y=16 ∧ tl=1 ∧ tn=1 ∧ z=14 ∧ rl=1 ∧ rn=1) ∨
+     (x=17 ∧ ul=1 ∧ un=1 ∧ y=16 ∧ tl=1 ∧ tn=1 ∧ z=14 ∧ rl=1 ∧ rn=1)) := by
+  have huCases : un=0 ∨ un=1 := by omega
+  have htCases : tn=0 ∨ tn=1 := by omega
+  have hrCases : rn=0 ∨ rn=1 := by omega
+  rcases hrCases with hRZero | hROne <;>
+    rcases htCases with hTZero | hTOne <;>
+    rcases huCases with hUZero | hUOne <;> omega
+
+private theorem odd_center_ten_family
+    (u : Nat → Nat) (L i : Nat) (hu : Admissible L u)
+    (hshape : L=2*i+1) (hcU : carry u L=0)
+    (hcT : carry (nextColumns u L) L=0)
+    (hcR : carry (nextColumns (nextColumns u L) L) L=0)
+    (hTen : nextColumns (nextColumns (nextColumns u L) L) L i=10) :
+    let T := nextColumns u L
+    let R := nextColumns T L
+    ((u i=0 ∧ carry u i=1 ∧ carry u (i+1)=0 ∧ T i=2 ∧ carry T i=0 ∧ carry T (i+1)=0 ∧ R i=4 ∧ carry R i=1 ∧ carry R (i+1)=0) ∨
+     (u i=10 ∧ carry u i=1 ∧ carry u (i+1)=1 ∧ T i=2 ∧ carry T i=0 ∧ carry T (i+1)=0 ∧ R i=4 ∧ carry R i=1 ∧ carry R (i+1)=0) ∨
+     (u i=6 ∧ carry u i=0 ∧ carry u (i+1)=0 ∧ T i=12 ∧ carry T i=0 ∧ carry T (i+1)=1 ∧ R i=4 ∧ carry R i=1 ∧ carry R (i+1)=0) ∨
+     (u i=16 ∧ carry u i=0 ∧ carry u (i+1)=1 ∧ T i=12 ∧ carry T i=0 ∧ carry T (i+1)=1 ∧ R i=4 ∧ carry R i=1 ∧ carry R (i+1)=0) ∨
+     (u i=2 ∧ carry u i=1 ∧ carry u (i+1)=0 ∧ T i=6 ∧ carry T i=1 ∧ carry T (i+1)=0 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1) ∨
+     (u i=12 ∧ carry u i=1 ∧ carry u (i+1)=1 ∧ T i=6 ∧ carry T i=1 ∧ carry T (i+1)=0 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1) ∨
+     (u i=8 ∧ carry u i=0 ∧ carry u (i+1)=0 ∧ T i=16 ∧ carry T i=1 ∧ carry T (i+1)=1 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1) ∨
+     (u i=18 ∧ carry u i=0 ∧ carry u (i+1)=1 ∧ T i=16 ∧ carry T i=1 ∧ carry T (i+1)=1 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1)) := by
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  change carry T L=0 at hcT
+  change carry R L=0 at hcR
+  change Q i=10 at hTen
+  have hi : i<L := by omega
+  have wU : nextWidth u L=L := by simp [nextWidth,hcU]
+  have wT : nextWidth T L=L := by simp [nextWidth,hcT]
+  have hTAdm : Admissible L T := by
+    simpa only [wU] using NormalizationBridge.admissible_next u L hu
+  have hRAdm : Admissible L R := by
+    simpa only [wT] using NormalizationBridge.admissible_next T L hTAdm
+  have hFirst := odd_nongrowth_center_balance u L i hu hshape hcU
+  have hSecond := odd_nongrowth_center_balance T L i hTAdm hshape hcT
+  have hThird := odd_nongrowth_center_balance R L i hRAdm hshape hcR
+  change T i+20*carry u (i+1)=2*u i+2*carry u i at hFirst
+  change R i+20*carry T (i+1)=2*T i+2*carry T i at hSecond
+  change Q i+20*carry R (i+1)=2*R i+2*carry R i at hThird
+  rw [hTen] at hThird
+  have hiCenter : i=L-1-i := by omega
+  have hUEven := hu.2.2.2.2 i hi hiCenter
+  have hTEven := hTAdm.2.2.2.2 i hi hiCenter
+  have hREven := hRAdm.2.2.2.2 i hi hiCenter
+  exact odd_center_ten_scalar (u i) (carry u i) (carry u (i+1))
+    (T i) (carry T i) (carry T (i+1)) (R i) (carry R i) (carry R (i+1))
+    (carry_bounded u L hu.2.2.1 i (by omega))
+    (carry_bounded u L hu.2.2.1 (i+1) (by omega))
+    (carry_bounded T L hTAdm.2.2.1 i (by omega))
+    (carry_bounded T L hTAdm.2.2.1 (i+1) (by omega))
+    (carry_bounded R L hRAdm.2.2.1 i (by omega))
+    (carry_bounded R L hRAdm.2.2.1 (i+1) (by omega)) hUEven hTEven hREven
+    hFirst hSecond hThird
+
+private theorem even_center_ten_family
+    (u : Nat → Nat) (L i : Nat) (hu : Admissible L u)
+    (hshape : L=2*i+2) (hcU : carry u L=0)
+    (hcT : carry (nextColumns u L) L=0)
+    (hcR : carry (nextColumns (nextColumns u L) L) L=0)
+    (hTen : nextColumns (nextColumns (nextColumns u L) L) L i=10) :
+    let T := nextColumns u L
+    let R := nextColumns T L
+    ((u i=1 ∧ carry u i=0 ∧ carry u (i+1)=0 ∧ T i=2 ∧ carry T i=1 ∧ carry T (i+1)=0 ∧ R i=5 ∧ carry R i=0 ∧ carry R (i+1)=0) ∨
+     (u i=10 ∧ carry u i=1 ∧ carry u (i+1)=1 ∧ T i=2 ∧ carry T i=1 ∧ carry T (i+1)=0 ∧ R i=5 ∧ carry R i=0 ∧ carry R (i+1)=0) ∨
+     (u i=6 ∧ carry u i=0 ∧ carry u (i+1)=0 ∧ T i=12 ∧ carry T i=0 ∧ carry T (i+1)=1 ∧ R i=5 ∧ carry R i=0 ∧ carry R (i+1)=0) ∨
+     (u i=15 ∧ carry u i=1 ∧ carry u (i+1)=1 ∧ T i=12 ∧ carry T i=0 ∧ carry T (i+1)=1 ∧ R i=5 ∧ carry R i=0 ∧ carry R (i+1)=0) ∨
+     (u i=3 ∧ carry u i=1 ∧ carry u (i+1)=0 ∧ T i=7 ∧ carry T i=0 ∧ carry T (i+1)=0 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1) ∨
+     (u i=13 ∧ carry u i=0 ∧ carry u (i+1)=1 ∧ T i=7 ∧ carry T i=0 ∧ carry T (i+1)=0 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1) ∨
+     (u i=8 ∧ carry u i=0 ∧ carry u (i+1)=0 ∧ T i=16 ∧ carry T i=1 ∧ carry T (i+1)=1 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1) ∨
+     (u i=17 ∧ carry u i=1 ∧ carry u (i+1)=1 ∧ T i=16 ∧ carry T i=1 ∧ carry T (i+1)=1 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1)) := by
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  change carry T L=0 at hcT
+  change carry R L=0 at hcR
+  change Q i=10 at hTen
+  have hi : i<L := by omega
+  have wU : nextWidth u L=L := by simp [nextWidth,hcU]
+  have wT : nextWidth T L=L := by simp [nextWidth,hcT]
+  have hTAdm : Admissible L T := by
+    simpa only [wU] using NormalizationBridge.admissible_next u L hu
+  have hRAdm : Admissible L R := by
+    simpa only [wT] using NormalizationBridge.admissible_next T L hTAdm
+  have hFirst := even_nongrowth_center_balance u L i hu hshape hcU
+  have hSecond := even_nongrowth_center_balance T L i hTAdm hshape hcT
+  have hThird := even_nongrowth_center_balance R L i hRAdm hshape hcR
+  change T i+19*carry u (i+1)=2*u i+carry u i at hFirst
+  change R i+19*carry T (i+1)=2*T i+carry T i at hSecond
+  change Q i+19*carry R (i+1)=2*R i+carry R i at hThird
+  rw [hTen] at hThird
+  exact even_center_ten_scalar (u i) (carry u i) (carry u (i+1))
+    (T i) (carry T i) (carry T (i+1)) (R i) (carry R i) (carry R (i+1))
+    (carry_bounded u L hu.2.2.1 i (by omega))
+    (carry_bounded u L hu.2.2.1 (i+1) (by omega))
+    (carry_bounded T L hTAdm.2.2.1 i (by omega))
+    (carry_bounded T L hTAdm.2.2.1 (i+1) (by omega))
+    (carry_bounded R L hRAdm.2.2.1 i (by omega))
+    (carry_bounded R L hRAdm.2.2.1 (i+1) (by omega))
+    hFirst hSecond hThird
+

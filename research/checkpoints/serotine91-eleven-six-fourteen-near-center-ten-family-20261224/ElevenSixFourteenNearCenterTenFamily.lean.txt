@@ -1,0 +1,734 @@
+import P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourNineWidthThirtyOne
+
+/-! Necessary SAME-row near-center ten families. This preserves the selected first exit
+and every earlier actual parent clause. No global realization or contradiction is claimed. -/
+namespace P196.Direct196Nongrowth.ElevenSixFourteenNearCenterTenFamily
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory
+open DecimalPrefixObstruction
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem next_agrees
+    (n : Nat) (e d : Nat → Nat) (W L : Nat)
+    (he : Canonical n e W) (hd : Canonical (step n) d L) :
+    nextWidth (columnSum e W) W = L ∧
+      ∀ i, i < L → nextColumns (columnSum e W) W i = columnSum d L i := by
+  let q := columnSum e W
+  obtain ⟨f,hf,hrep⟩ := representation_next n e q W he (fun _ _ => rfl)
+  obtain ⟨hw,hcols⟩ := DecimalPrefixObstruction.canonical_columns_agree
+    (step n) f d (nextWidth q W) L hf hd
+  refine ⟨hw,?_⟩
+  intro i hi
+  exact (hrep i (by omega)).symm.trans (hcols i (by omega))
+
+private theorem growth_equation (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hg : carry q L = 1) :
+    nextColumns q L i + 10*(carry q (i+1)+carry q (L-(i-1))) =
+      q i+q (i-1)+carry q i+carry q (L-i) := by
+  have he := next_column_overflow_interior q L i hi0 hi hq.2.2.2.1 hg
+  have hind : L-i+1 = L-(i-1) := by omega
+  simpa only [hind] using he
+
+private theorem nongrowth_equation (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i < L) (hg : carry q L = 0) :
+    nextColumns q L i + 10*(carry q (i+1)+carry q (L-i)) =
+      2*q i+carry q i+carry q (L-(i+1)) := by
+  have he := next_column_no_overflow q L i hi hq.2.2.2.1 hg
+  have hind : L-1-i = L-(i+1) := by omega
+  simpa only [hind] using he
+
+private theorem repeated_digit_carry_stable
+    (x l c : Nat) (hx : x ≤ 18) (hl : l ≤ 1)
+    (hc : c = (x+l)/10) : (x+c)/10 = c := by
+  have hCases : c=0 ∨ c=1 := by omega
+  rcases hCases with hZero | hOne
+  · by_cases hxNine : x=9
+    · omega
+    · have hxEight : x≤8 := by omega
+      omega
+  · have hxNine : 9≤x := by omega
+    omega
+
+private theorem even_pair_carry_stable
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hshape : L=2*i+2) : carry q (i+2)=carry q (i+1) := by
+  have hi : i<L := by omega
+  have hMirror : L-1-i=i+1 := by omega
+  have hNext : q (i+1)=q i := by
+    have h := hq.2.2.2.1 i hi
+    rw [hMirror] at h
+    exact h.symm
+  have hLow := carry_bounded q L hq.2.2.1 i (by omega)
+  have hStep : carry q (i+1)=(q i+carry q i)/10 := rfl
+  change (q (i+1)+carry q (i+1))/10=carry q (i+1)
+  rw [hNext]
+  exact repeated_digit_carry_stable (q i) (carry q i) (carry q (i+1))
+    (hq.2.2.1 i hi) hLow hStep
+
+private theorem odd_nongrowth_center_balance
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hshape : L=2*i+1) (hz : carry q L=0) :
+    nextColumns q L i+20*carry q (i+1)=2*q i+2*carry q i := by
+  have hi : i<L := by omega
+  have hBack : L-i=i+1 := by omega
+  have hBackNext : L-(i+1)=i := by omega
+  have h := nongrowth_equation q L i hq hi hz
+  rw [hBack,hBackNext] at h
+  omega
+
+private theorem even_nongrowth_center_balance
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hshape : L=2*i+2) (hz : carry q L=0) :
+    nextColumns q L i+19*carry q (i+1)=2*q i+carry q i := by
+  have hi : i<L := by omega
+  have hBack : L-i=i+2 := by omega
+  have hBackNext : L-(i+1)=i+1 := by omega
+  have hStable := even_pair_carry_stable q L i hq hshape
+  have h := nongrowth_equation q L i hq hi hz
+  rw [hBack,hBackNext,hStable] at h
+  omega
+
+private theorem paired_growth_center_balance
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hi0 : 1≤i) (hshape : L=2*i) (hg : carry q L=1) :
+    nextColumns q L i+18*carry q i=2*q i ∧
+      carry q (i+1)=carry q i := by
+  have hi : i<L := by omega
+  have hIndex : i-1+1=i := by omega
+  have hMirror : L-1-(i-1)=i := by omega
+  have hPrevious : q (i-1)=q i := by
+    have h := hq.2.2.2.1 (i-1) (by omega)
+    simpa only [hMirror] using h
+  have hPreviousLow := carry_bounded q L hq.2.2.1 (i-1) (by omega)
+  have hStep : carry q (i-1+1)=(q (i-1)+carry q (i-1))/10 := rfl
+  rw [hIndex,hPrevious] at hStep
+  have hStable : carry q (i+1)=carry q i := by
+    change (q i+carry q i)/10=carry q i
+    exact repeated_digit_carry_stable (q i) (carry q (i-1)) (carry q i)
+      (hq.2.2.1 i hi) hPreviousLow hStep
+  have hBackPrevious : L-(i-1)=i+1 := by omega
+  have hBack : L-i=i := by omega
+  have h := growth_equation q L i hq (by omega) hi hg
+  rw [hPrevious,hBackPrevious,hBack,hStable] at h
+  exact ⟨by omega,hStable⟩
+
+private theorem odd_center_ten_scalar
+    (x ul un y tl tn z rl rn : Nat)
+    (hul : ul≤1) (hun : un≤1) (htl : tl≤1) (htn : tn≤1)
+    (hrl : rl≤1) (hrn : rn≤1)
+    (hxEven : x%2=0) (hyEven : y%2=0) (hzEven : z%2=0)
+    (hFirst : y+20*un=2*x+2*ul)
+    (hSecond : z+20*tn=2*y+2*tl)
+    (hThird : 10+20*rn=2*z+2*rl) :
+    ((x=0 ∧ ul=1 ∧ un=0 ∧ y=2 ∧ tl=0 ∧ tn=0 ∧ z=4 ∧ rl=1 ∧ rn=0) ∨
+     (x=10 ∧ ul=1 ∧ un=1 ∧ y=2 ∧ tl=0 ∧ tn=0 ∧ z=4 ∧ rl=1 ∧ rn=0) ∨
+     (x=6 ∧ ul=0 ∧ un=0 ∧ y=12 ∧ tl=0 ∧ tn=1 ∧ z=4 ∧ rl=1 ∧ rn=0) ∨
+     (x=16 ∧ ul=0 ∧ un=1 ∧ y=12 ∧ tl=0 ∧ tn=1 ∧ z=4 ∧ rl=1 ∧ rn=0) ∨
+     (x=2 ∧ ul=1 ∧ un=0 ∧ y=6 ∧ tl=1 ∧ tn=0 ∧ z=14 ∧ rl=1 ∧ rn=1) ∨
+     (x=12 ∧ ul=1 ∧ un=1 ∧ y=6 ∧ tl=1 ∧ tn=0 ∧ z=14 ∧ rl=1 ∧ rn=1) ∨
+     (x=8 ∧ ul=0 ∧ un=0 ∧ y=16 ∧ tl=1 ∧ tn=1 ∧ z=14 ∧ rl=1 ∧ rn=1) ∨
+     (x=18 ∧ ul=0 ∧ un=1 ∧ y=16 ∧ tl=1 ∧ tn=1 ∧ z=14 ∧ rl=1 ∧ rn=1)) := by
+  have huCases : un=0 ∨ un=1 := by omega
+  have htCases : tn=0 ∨ tn=1 := by omega
+  have hrCases : rn=0 ∨ rn=1 := by omega
+  rcases hrCases with hRZero | hROne <;>
+    rcases htCases with hTZero | hTOne <;>
+    rcases huCases with hUZero | hUOne <;> omega
+
+private theorem even_center_ten_scalar
+    (x ul un y tl tn z rl rn : Nat)
+    (hul : ul≤1) (hun : un≤1) (htl : tl≤1) (htn : tn≤1)
+    (hrl : rl≤1) (hrn : rn≤1)
+    (hFirst : y+19*un=2*x+ul)
+    (hSecond : z+19*tn=2*y+tl)
+    (hThird : 10+19*rn=2*z+rl) :
+    ((x=1 ∧ ul=0 ∧ un=0 ∧ y=2 ∧ tl=1 ∧ tn=0 ∧ z=5 ∧ rl=0 ∧ rn=0) ∨
+     (x=10 ∧ ul=1 ∧ un=1 ∧ y=2 ∧ tl=1 ∧ tn=0 ∧ z=5 ∧ rl=0 ∧ rn=0) ∨
+     (x=6 ∧ ul=0 ∧ un=0 ∧ y=12 ∧ tl=0 ∧ tn=1 ∧ z=5 ∧ rl=0 ∧ rn=0) ∨
+     (x=15 ∧ ul=1 ∧ un=1 ∧ y=12 ∧ tl=0 ∧ tn=1 ∧ z=5 ∧ rl=0 ∧ rn=0) ∨
+     (x=3 ∧ ul=1 ∧ un=0 ∧ y=7 ∧ tl=0 ∧ tn=0 ∧ z=14 ∧ rl=1 ∧ rn=1) ∨
+     (x=13 ∧ ul=0 ∧ un=1 ∧ y=7 ∧ tl=0 ∧ tn=0 ∧ z=14 ∧ rl=1 ∧ rn=1) ∨
+     (x=8 ∧ ul=0 ∧ un=0 ∧ y=16 ∧ tl=1 ∧ tn=1 ∧ z=14 ∧ rl=1 ∧ rn=1) ∨
+     (x=17 ∧ ul=1 ∧ un=1 ∧ y=16 ∧ tl=1 ∧ tn=1 ∧ z=14 ∧ rl=1 ∧ rn=1)) := by
+  have huCases : un=0 ∨ un=1 := by omega
+  have htCases : tn=0 ∨ tn=1 := by omega
+  have hrCases : rn=0 ∨ rn=1 := by omega
+  rcases hrCases with hRZero | hROne <;>
+    rcases htCases with hTZero | hTOne <;>
+    rcases huCases with hUZero | hUOne <;> omega
+
+private theorem odd_center_ten_family
+    (u : Nat → Nat) (L i : Nat) (hu : Admissible L u)
+    (hshape : L=2*i+1) (hcU : carry u L=0)
+    (hcT : carry (nextColumns u L) L=0)
+    (hcR : carry (nextColumns (nextColumns u L) L) L=0)
+    (hTen : nextColumns (nextColumns (nextColumns u L) L) L i=10) :
+    let T := nextColumns u L
+    let R := nextColumns T L
+    ((u i=0 ∧ carry u i=1 ∧ carry u (i+1)=0 ∧ T i=2 ∧ carry T i=0 ∧ carry T (i+1)=0 ∧ R i=4 ∧ carry R i=1 ∧ carry R (i+1)=0) ∨
+     (u i=10 ∧ carry u i=1 ∧ carry u (i+1)=1 ∧ T i=2 ∧ carry T i=0 ∧ carry T (i+1)=0 ∧ R i=4 ∧ carry R i=1 ∧ carry R (i+1)=0) ∨
+     (u i=6 ∧ carry u i=0 ∧ carry u (i+1)=0 ∧ T i=12 ∧ carry T i=0 ∧ carry T (i+1)=1 ∧ R i=4 ∧ carry R i=1 ∧ carry R (i+1)=0) ∨
+     (u i=16 ∧ carry u i=0 ∧ carry u (i+1)=1 ∧ T i=12 ∧ carry T i=0 ∧ carry T (i+1)=1 ∧ R i=4 ∧ carry R i=1 ∧ carry R (i+1)=0) ∨
+     (u i=2 ∧ carry u i=1 ∧ carry u (i+1)=0 ∧ T i=6 ∧ carry T i=1 ∧ carry T (i+1)=0 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1) ∨
+     (u i=12 ∧ carry u i=1 ∧ carry u (i+1)=1 ∧ T i=6 ∧ carry T i=1 ∧ carry T (i+1)=0 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1) ∨
+     (u i=8 ∧ carry u i=0 ∧ carry u (i+1)=0 ∧ T i=16 ∧ carry T i=1 ∧ carry T (i+1)=1 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1) ∨
+     (u i=18 ∧ carry u i=0 ∧ carry u (i+1)=1 ∧ T i=16 ∧ carry T i=1 ∧ carry T (i+1)=1 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1)) := by
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  change carry T L=0 at hcT
+  change carry R L=0 at hcR
+  change Q i=10 at hTen
+  have hi : i<L := by omega
+  have wU : nextWidth u L=L := by simp [nextWidth,hcU]
+  have wT : nextWidth T L=L := by simp [nextWidth,hcT]
+  have hTAdm : Admissible L T := by
+    simpa only [wU] using NormalizationBridge.admissible_next u L hu
+  have hRAdm : Admissible L R := by
+    simpa only [wT] using NormalizationBridge.admissible_next T L hTAdm
+  have hFirst := odd_nongrowth_center_balance u L i hu hshape hcU
+  have hSecond := odd_nongrowth_center_balance T L i hTAdm hshape hcT
+  have hThird := odd_nongrowth_center_balance R L i hRAdm hshape hcR
+  change T i+20*carry u (i+1)=2*u i+2*carry u i at hFirst
+  change R i+20*carry T (i+1)=2*T i+2*carry T i at hSecond
+  change Q i+20*carry R (i+1)=2*R i+2*carry R i at hThird
+  rw [hTen] at hThird
+  have hiCenter : i=L-1-i := by omega
+  have hUEven := hu.2.2.2.2 i hi hiCenter
+  have hTEven := hTAdm.2.2.2.2 i hi hiCenter
+  have hREven := hRAdm.2.2.2.2 i hi hiCenter
+  exact odd_center_ten_scalar (u i) (carry u i) (carry u (i+1))
+    (T i) (carry T i) (carry T (i+1)) (R i) (carry R i) (carry R (i+1))
+    (carry_bounded u L hu.2.2.1 i (by omega))
+    (carry_bounded u L hu.2.2.1 (i+1) (by omega))
+    (carry_bounded T L hTAdm.2.2.1 i (by omega))
+    (carry_bounded T L hTAdm.2.2.1 (i+1) (by omega))
+    (carry_bounded R L hRAdm.2.2.1 i (by omega))
+    (carry_bounded R L hRAdm.2.2.1 (i+1) (by omega)) hUEven hTEven hREven
+    hFirst hSecond hThird
+
+private theorem even_center_ten_family
+    (u : Nat → Nat) (L i : Nat) (hu : Admissible L u)
+    (hshape : L=2*i+2) (hcU : carry u L=0)
+    (hcT : carry (nextColumns u L) L=0)
+    (hcR : carry (nextColumns (nextColumns u L) L) L=0)
+    (hTen : nextColumns (nextColumns (nextColumns u L) L) L i=10) :
+    let T := nextColumns u L
+    let R := nextColumns T L
+    ((u i=1 ∧ carry u i=0 ∧ carry u (i+1)=0 ∧ T i=2 ∧ carry T i=1 ∧ carry T (i+1)=0 ∧ R i=5 ∧ carry R i=0 ∧ carry R (i+1)=0) ∨
+     (u i=10 ∧ carry u i=1 ∧ carry u (i+1)=1 ∧ T i=2 ∧ carry T i=1 ∧ carry T (i+1)=0 ∧ R i=5 ∧ carry R i=0 ∧ carry R (i+1)=0) ∨
+     (u i=6 ∧ carry u i=0 ∧ carry u (i+1)=0 ∧ T i=12 ∧ carry T i=0 ∧ carry T (i+1)=1 ∧ R i=5 ∧ carry R i=0 ∧ carry R (i+1)=0) ∨
+     (u i=15 ∧ carry u i=1 ∧ carry u (i+1)=1 ∧ T i=12 ∧ carry T i=0 ∧ carry T (i+1)=1 ∧ R i=5 ∧ carry R i=0 ∧ carry R (i+1)=0) ∨
+     (u i=3 ∧ carry u i=1 ∧ carry u (i+1)=0 ∧ T i=7 ∧ carry T i=0 ∧ carry T (i+1)=0 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1) ∨
+     (u i=13 ∧ carry u i=0 ∧ carry u (i+1)=1 ∧ T i=7 ∧ carry T i=0 ∧ carry T (i+1)=0 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1) ∨
+     (u i=8 ∧ carry u i=0 ∧ carry u (i+1)=0 ∧ T i=16 ∧ carry T i=1 ∧ carry T (i+1)=1 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1) ∨
+     (u i=17 ∧ carry u i=1 ∧ carry u (i+1)=1 ∧ T i=16 ∧ carry T i=1 ∧ carry T (i+1)=1 ∧ R i=14 ∧ carry R i=1 ∧ carry R (i+1)=1)) := by
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  change carry T L=0 at hcT
+  change carry R L=0 at hcR
+  change Q i=10 at hTen
+  have hi : i<L := by omega
+  have wU : nextWidth u L=L := by simp [nextWidth,hcU]
+  have wT : nextWidth T L=L := by simp [nextWidth,hcT]
+  have hTAdm : Admissible L T := by
+    simpa only [wU] using NormalizationBridge.admissible_next u L hu
+  have hRAdm : Admissible L R := by
+    simpa only [wT] using NormalizationBridge.admissible_next T L hTAdm
+  have hFirst := even_nongrowth_center_balance u L i hu hshape hcU
+  have hSecond := even_nongrowth_center_balance T L i hTAdm hshape hcT
+  have hThird := even_nongrowth_center_balance R L i hRAdm hshape hcR
+  change T i+19*carry u (i+1)=2*u i+carry u i at hFirst
+  change R i+19*carry T (i+1)=2*T i+carry T i at hSecond
+  change Q i+19*carry R (i+1)=2*R i+carry R i at hThird
+  rw [hTen] at hThird
+  exact even_center_ten_scalar (u i) (carry u i) (carry u (i+1))
+    (T i) (carry T i) (carry T (i+1)) (R i) (carry R i) (carry R (i+1))
+    (carry_bounded u L hu.2.2.1 i (by omega))
+    (carry_bounded u L hu.2.2.1 (i+1) (by omega))
+    (carry_bounded T L hTAdm.2.2.1 i (by omega))
+    (carry_bounded T L hTAdm.2.2.1 (i+1) (by omega))
+    (carry_bounded R L hRAdm.2.2.1 i (by omega))
+    (carry_bounded R L hRAdm.2.2.1 (i+1) (by omega))
+    hFirst hSecond hThird
+
+private theorem canonical_center_growth_history
+    (t : Nat) (f a e d : Nat → Nat) (F A E L j : Nat)
+    (hf : Canonical (orbit 196 (t-3)) f F)
+    (ha : Canonical (orbit 196 (t-2)) a A)
+    (he : Canonical (orbit 196 (t-1)) e E)
+    (hd : Canonical (orbit 196 t) d L) (hL : 31≤L) (hj : 14≤j)
+    (hp : [columnSum d L 0,columnSum d L 1,columnSum d L 2,columnSum d L 3,columnSum d L 4,columnSum d L 5]=[1,7,15,11,6,14]) :
+    A=F+1 ∧ E=A+1 ∧ L=E+1 ∧
+    carry (columnSum f F) F=1 ∧ carry (columnSum a A) A=1 ∧
+    carry (columnSum e E) E=1 ∧
+    (L=2*j+1 →
+      carry (columnSum f F) j=carry (columnSum f F) (j-1) ∧
+      columnSum a A (j-1)+18*carry (columnSum f F) (j-1)=2*columnSum f F (j-1) ∧
+      carry (columnSum e E) (j+1)=carry (columnSum e E) j ∧
+      columnSum d L j+18*carry (columnSum e E) j=2*columnSum e E j) ∧
+    (L=2*j+2 →
+      carry (columnSum a A) (j+1)=carry (columnSum a A) j ∧
+      columnSum e E j+18*carry (columnSum a A) j=2*columnSum a A j) := by
+  have hcurrent5 := congrArg (fun w : List Nat => w.take 5) hp
+  change [columnSum d L 0,columnSum d L 1,columnSum d L 2,
+    columnSum d L 3,columnSum d L 4]=[1,7,15,11,6] at hcurrent5
+  have hthree := ActualElevenFifthThirdGrowth.actual196_three_incoming_growths
+    t f a e d F A E L 6 hf ha he hd (by omega) (by decide) (by decide) hcurrent5
+  obtain ⟨hbase,_hap,_hF,_hf0,hfg,hAF,hLF,_hpairs⟩ := hthree
+  unfold ElevenFifthSamePredecessors.FifthHistory at hbase
+  obtain ⟨_hA5,_hE6,hEA,hLE,hHistory,_hep,hag,_hel5,_heb4,_hacases⟩ := hbase
+  have heg : carry (columnSum e E) E=1 := hHistory.2.2.1
+  obtain ⟨z,N,hz,_hlo,hhi⟩ := DecimalWidthGrowth.numeric196_width_bounds t
+  have hLN : L=N := (DecimalPrefixObstruction.canonical_columns_agree
+    (orbit 196 t) d z L N hd hz).1
+  have ht3 : 3≤t := by omega
+  have hstepFA : step (orbit 196 (t-3))=orbit 196 (t-2) := by
+    change orbit 196 (t-3+1)=orbit 196 (t-2)
+    have hi : t-3+1=t-2 := by omega
+    rw [hi]
+  have hstepAE : step (orbit 196 (t-2))=orbit 196 (t-1) := by
+    change orbit 196 (t-2+1)=orbit 196 (t-1)
+    have hi : t-2+1=t-1 := by omega
+    rw [hi]
+  have hstepED : step (orbit 196 (t-1))=orbit 196 t := by
+    change orbit 196 (t-1+1)=orbit 196 t
+    have hi : t-1+1=t := by omega
+    rw [hi]
+  have haStep : Canonical (step (orbit 196 (t-3))) a A := by rw [hstepFA]; exact ha
+  have heStep : Canonical (step (orbit 196 (t-2))) e E := by rw [hstepAE]; exact he
+  have hdStep : Canonical (step (orbit 196 (t-1))) d L := by rw [hstepED]; exact hd
+  have hfa := (next_agrees (orbit 196 (t-3)) f a F A hf haStep).2
+  have hae := (next_agrees (orbit 196 (t-2)) a e A E ha heStep).2
+  have heu := (next_agrees (orbit 196 (t-1)) e d E L he hdStep).2
+  have hfAdm := NormalizationBridge.canonical_admissible (orbit 196 (t-3)) f F hf
+  have haAdm := NormalizationBridge.canonical_admissible (orbit 196 (t-2)) a A ha
+  have heAdm := NormalizationBridge.canonical_admissible (orbit 196 (t-1)) e E he
+  refine ⟨hAF,hEA,hLE,hfg,hag,heg,?_,?_⟩
+  · intro hOdd
+    have hPairF := paired_growth_center_balance (columnSum f F) F (j-1)
+      hfAdm (by omega) (by omega) hfg
+    have hPairE := paired_growth_center_balance (columnSum e E) E j
+      heAdm (by omega) (by omega) heg
+    have hjIndex : j-1+1=j := by omega
+    rw [hjIndex,hfa (j-1) (by omega)] at hPairF
+    rw [heu j (by omega)] at hPairE
+    exact ⟨hPairF.2,hPairF.1,hPairE.2,hPairE.1⟩
+  · intro hEven
+    have hPairA := paired_growth_center_balance (columnSum a A) A j
+      haAdm (by omega) (by omega) hag
+    rw [hae j (by omega)] at hPairA
+    exact ⟨hPairA.2,hPairA.1⟩
+
+theorem actual196_five_four_nine_near_center_ten
+    (t : Nat) (d : Nat → Nat) (L : Nat)
+    (hd : Canonical (orbit 196 t) d L) (hL : 6 ≤ L)
+    (hp : [columnSum d L 0,columnSum d L 1,columnSum d L 2,columnSum d L 3,columnSum d L 4,columnSum d L 5] = [1,7,15,11,6,14])
+    (hcU : carry (columnSum d L) L = 0)
+    (hcT : carry (nextColumns (columnSum d L) L) L = 0)
+    (hcR : carry (nextColumns (nextColumns (columnSum d L) L) L) L = 0)
+    (hcQ : carry (nextColumns (nextColumns (nextColumns (columnSum d L) L) L) L) L = 1)
+    (hcS : carry (nextColumns (nextColumns (nextColumns (nextColumns (columnSum d L) L) L) L) L) (L+1) = 0)
+    (hcZ : carry (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns (columnSum d L) L) L) L) L) (L+1)) (L+1) = 0)
+    (hpal : Palindrome (orbit 196 (t+7))) :
+    (
+    (
+    (
+    (
+    (
+(
+    (
+(
+    (
+    let u := columnSum d L
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    let eta := carry u (L-11)
+    let theta := carry T (L-11)
+    let phi := carry R (L-11)
+    (
+    ((((10 ≤ L ∧ (Q 5 = 15 ∨ Q 5 = 16 ∨ Q 5 = 17) ∧
+    (u 6 = 1 ∨ u 6 = 2 ∨ u 6 = 3 ∨ u 6 = 9) ∧
+    (Q 5 = 16 →
+      u 6 = 9 ∧ carry u (L-7) = 0 ∧ T 6 = 9 ∧
+      carry T (L-7) = 1 ∧ R 6 = 9 ∧ carry R (L-7) = 0) ∧
+    (Q 5 = 17 →
+      u 6 = 9 ∧ carry u (L-7) = 0 ∧ T 6 = 9 ∧
+      carry T (L-7) = 1 ∧ R 6 = 9 ∧ carry R (L-7) = 1)) ∧
+    (Q 5 = 16 ∨ Q 5 = 17 →
+      11 ≤ L ∧ u 7 = 9 ∧ T 7 = 9 ∧ R 7 = 9 ∧
+      carry u (L-8) = 0 ∧ carry T (L-8) = 1 ∧
+      carry R (L-8) = Q 5 - 16 ∧
+      carry u 8 = 1 ∧ carry T 8 = 0)) ∧
+    (Q 5 = 16 ∨ Q 5 = 17 →
+      12 ≤ L ∧ u 8 = 9 ∧ T 8 = 9 ∧ R 8 = 9 ∧
+      carry u (L-9) = 0 ∧ carry T (L-9) = 1 ∧
+      carry R (L-9) = Q 5 - 16 ∧
+      carry u 9 = 1 ∧ carry T 9 = 0)) ∧
+    (Q 5 = 16 ∨ Q 5 = 17 →
+      16 ≤ L ∧ u 9 = 9 ∧ T 9 = 9 ∧ R 9 = 9 ∧
+      carry u (L-10) = 0 ∧ carry T (L-10) = 1 ∧
+      carry R (L-10) = Q 5 - 16 ∧
+      carry u 10 = 1 ∧ carry T 10 = 0)) ∧
+    (Q 5 = 16 ∨ Q 5 = 17 →
+      18 ≤ L ∧ (eta ≤ 1 ∧ theta ≤ 1 ∧ phi ≤ 1 ∧
+    (u 10 = 4 ∨ u 10 = 5 ∨ u 10 = 9) ∧
+    (u 10 = 9 →
+      eta = 0 ∧ T 10 = 9 ∧ theta = 1 ∧ R 10 = 9 ∧
+      carry R (L-10) = phi ∧ carry u 11 = 1 ∧ carry T 11 = 0) ∧
+    (u 10 = 4 → eta = 0 →
+      T 10 = 9 ∧ R 10 = 9 ∧ theta = 1 ∧ carry R (L-10) = phi ∧
+      carry u 11 = 0 ∧ carry T 11 = 0) ∧
+    (u 10 = 4 → eta = 1 →
+      T 10 = 10 ∧ R 10 = theta ∧ carry R (L-10) = 0 ∧
+      carry u 11 = 0 ∧ carry T 11 = 1) ∧
+    (u 10 = 5 →
+      T 10 = 11+eta ∧ R 10 = 2+2*eta+theta ∧ R 10 ≤ 5 ∧
+      carry R (L-10) = 0 ∧ carry u 11 = 0 ∧ carry T 11 = 1)) ∧
+      carry R (L-10) = Q 5 - 16 ∧
+      (u 10 = 5 → Q 5 = 16) ∧
+      (u 10 = 4 → eta = 1 → Q 5 = 16) ∧
+      (Q 5 = 17 →
+        eta = 0 ∧ theta = 1 ∧ phi = 1 ∧ T 10 = 9 ∧ R 10 = 9 ∧
+        carry T 11 = 0 ∧
+        ((u 10 = 4 ∧ carry u 11 = 0) ∨ (u 10 = 9 ∧ carry u 11 = 1))))
+    ) ∧
+    (Q 5 = 16 ∨ Q 5 = 17 → 21 ≤ L ∧ (Q 5 = 17 → 23 ≤ L)) ∧
+    (Q 5 = 16 →
+      let S := nextColumns Q L
+      let Z := nextColumns S (L+1)
+      let W := nextColumns Z (L+1)
+      (
+    W 0 = 9 ∧ (∀ i, i < L+1 → W i ≤ 9) ∧
+      carry Q (L-6) = 0 ∧ carry S (L+1-7) = 1 ∧ carry Z (L+1-7) = 0 ∧
+      carry Q (L-10) = 0 ∧ carry S (L+1-10) = 1 ∧ carry Z (L+1-10) = 0 ∧
+      (Q 10 = 0 ∨ Q 10 = 1 ∨ Q 10 = 2 ∨ Q 10 = 4 ∨ Q 10 = 9) ∧
+      (Q 10 = 2 → carry S (L+1-11) = 0 ∧ carry Z (L+1-11) = 0) ∧
+      (Q 10 = 4 → carry S (L+1-11) = 1 ∧ carry Z (L+1-11) = 0) ∧
+      (Q 10 = 9 → carry Q (L-11) = 0 ∧ carry S (L+1-11) = 1 ∧
+        carry Z (L+1-11) = 0 ∧ S 10 = 9 ∧ Z 10 = 9 ∧ W 10 = 9 ∧
+        carry Q 11 = 1 ∧ carry S 11 = 0 ∧ carry Z 11 = 1)
+      ) ∧
+      1 ≤ Q 10 ∧ (Q 10 = 1 ∨ Q 10 = 2 ∨ Q 10 = 4 ∨ Q 10 = 9) ∧
+      (u 10 = 9 → Q 10 = 9) ∧
+      (u 10 = 4 → eta = 0 → Q 10 = 9) ∧
+      (u 10 = 4 → eta = 1 →
+        Q 10 = 1+2*theta+phi ∧ (Q 10 = 1 ∨ Q 10 = 2 ∨ Q 10 = 4)) ∧
+      (u 10 = 5 →
+        Q 10 = 9 ∧ T 10 = 12 ∧ R 10 = 4 ∧
+        eta = 1 ∧ theta = 0 ∧ phi = 0 ∧ carry R 11 = 0))
+    ) ∧ (
+    let u := columnSum d L
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    Q 5 = 16 → u 10 = 5 →
+    let S := nextColumns Q L
+    let Z := nextColumns S (L+1)
+    let W := nextColumns Z (L+1)
+    let eta := carry u (L-12)
+    let theta := carry T (L-12)
+    let phi := carry R (L-12)
+    (
+    (Q 11 = 0 ∨ Q 11 = 1 ∨ Q 11 = 2 ∨ Q 11 = 4 ∨ Q 11 = 9) ∧
+    (Q 11 = 2 → carry S (L+1-(11+1)) = 0 ∧ carry Z (L+1-(11+1)) = 0) ∧
+    (Q 11 = 4 → carry S (L+1-(11+1)) = 1 ∧ carry Z (L+1-(11+1)) = 0) ∧
+    (Q 11 = 9 → carry Q (L-(11+1)) = 0 ∧ carry S (L+1-(11+1)) = 1 ∧
+      carry Z (L+1-(11+1)) = 0 ∧ S 11 = 9 ∧ Z 11 = 9 ∧ W 11 = 9 ∧
+      carry Q (11+1) = 1 ∧ carry S (11+1) = 0 ∧ carry Z (11+1) = 1)
+    ) ∧ (
+    u 11 = 10 ∧ (Q 11 = 2 ∨ Q 11 = 4 ∨ Q 11 = 9) ∧
+    carry u 12 = 1 ∧ carry T 12 = 0 ∧ carry R 12 = 0 ∧
+    ((eta = 0 ∧ T 11 = 0 ∧ phi = 0 ∧ R 11 = 1+theta ∧
+        Q 11 = 2+2*theta ∧ (Q 11 = 2 ∨ Q 11 = 4)) ∨
+     (eta = 1 ∧ theta = 1 ∧ phi = 1 ∧ T 11 = 1 ∧ R 11 = 4 ∧ Q 11 = 9))
+    ) ∧
+    (∀ (f a e : Nat → Nat) (F A E : Nat),
+      Canonical (orbit 196 (t-3)) f F →
+      Canonical (orbit 196 (t-2)) a A →
+      Canonical (orbit 196 (t-1)) e E →
+      columnSum f F 11 = 4 ∧ columnSum a A 11 = 14 ∧ columnSum e E 11 = 4)
+    )
+    ) ∧ (
+    let u := columnSum d L
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    Q 5 = 16 → u 10 = 5 → Q 11 = 4 ∨ Q 11 = 9)
+    ) ∧ (
+    let u := columnSum d L
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    Q 5 = 16 → u 10 = 5 → Q 11 = 4 →
+    let S := nextColumns Q L
+    let Z := nextColumns S (L+1)
+    let W := nextColumns Z (L+1)
+    let eta := carry u (L-13)
+    let theta := carry T (L-13)
+    let phi := carry R (L-13)
+    (
+    (u 12=5 ∨ u 12=6) ∧
+    (u 12=5 →
+      T 12=11+eta ∧ R 12=2+2*eta+theta ∧ Q 12=4+4*eta+2*theta+phi ∧
+      ((eta=0 ∧ ((theta=0 ∧ phi=1 ∧ Q 12=5) ∨
+                  (theta=1 ∧ Q 12=6+phi ∧ (Q 12=6 ∨ Q 12=7)))) ∨
+       (eta=1 ∧ theta=0 ∧ phi=1 ∧ T 12=12 ∧ R 12=4 ∧ Q 12=9))) ∧
+    (u 12=6 →
+      T 12=13+eta ∧ R 12=6+2*eta+theta ∧ Q 12=12+4*eta+2*theta+phi ∧
+      ((eta=0 ∧ theta=1 ∧ Q 12=14+phi ∧ (Q 12=14 ∨ Q 12=15)) ∨
+       (eta=1 ∧ theta=0 ∧ phi=0 ∧ T 12=14 ∧ R 12=8 ∧ Q 12=16)))
+    ) ∧ (
+    (Q 12=5 ∨ Q 12=6 ∨ Q 12=7 ∨ Q 12=9 ∨ Q 12=14 ∨ Q 12=15 ∨ Q 12=16) ∧
+    (S 12=9 ∨ S 12=10 ∨ S 12=11 ∨ S 12=14) ∧ carry S (12+1)=1 ∧
+    (Q 12=5 ∨ Q 12=14 → S 12=9 ∧ carry S (L+1-(12+1))=1 ∧
+      Z 12=0 ∧ W 12=1+carry Z (L+1-(12+1)) ∧ carry Z (12+1)=0) ∧
+    (Q 12=6 ∨ Q 12=15 → S 12=10 ∧ Z 12=1+carry S (L+1-(12+1)) ∧
+      W 12=3+2*carry S (L+1-(12+1))+carry Z (L+1-(12+1)) ∧
+      carry Z (12+1)=0) ∧
+    (Q 12=7 ∨ Q 12=16 → S 12=11 ∧ Z 12=3+carry S (L+1-(12+1)) ∧
+      W 12=7+2*carry S (L+1-(12+1))+carry Z (L+1-(12+1)) ∧
+      carry S (L+1-(12+1))+carry Z (L+1-(12+1))≤1 ∧ carry Z (12+1)=0) ∧
+    (Q 12=9 → carry Q (L-(12+1))=1 ∧ carry Q (L-12)=1 ∧
+      carry Q (12+1)=0 ∧ S 12=14 ∧ carry S (L+1-(12+1))=0 ∧
+      carry Z (L+1-(12+1))=0 ∧ Z 12=9 ∧ W 12=9 ∧ carry Z (12+1)=1)
+    )
+    )
+    ) ∧ (
+    let u := columnSum d L
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    Q 5 = 16 → u 10 = 5 → Q 11 = 4 →
+    u 13 ≤ u 12+5 ∧
+    (∀ (f a e : Nat → Nat) (F A E : Nat),
+      Canonical (orbit 196 (t-3)) f F →
+      Canonical (orbit 196 (t-2)) a A →
+      Canonical (orbit 196 (t-1)) e E →
+    (columnSum e E) 12 = (columnSum d L) 12+5 ∧
+    carry (columnSum e E) (E-12) = 1 ∧ carry (columnSum e E) 13 = 1 ∧
+    (columnSum d L) 13 ≤ (columnSum d L) 12+5 ∧
+    ((columnSum d L) 12 = 5 →
+      (((columnSum a A) 12 = 5 ∧ carry (columnSum a A) (A-12) = 0 ∧ carry (columnSum a A) 13 = 0 ∧
+        (((columnSum f F) 12 = 1 ∧ carry (columnSum f F) (F-12) = 0 ∧ carry (columnSum f F) 13 = 0) ∨
+         ((columnSum f F) 12 = 10 ∧ carry (columnSum f F) (F-12) = 1 ∧ carry (columnSum f F) 13 = 1))) ∨
+       ((columnSum a A) 12 = 14 ∧ carry (columnSum a A) (A-12) = 1 ∧ carry (columnSum a A) 13 = 1 ∧
+        (columnSum f F) 12 = 9 ∧ carry (columnSum f F) (F-12) = 1 ∧
+        carry (columnSum f F) (F-13) = 1 ∧ carry (columnSum f F) 13 = 0))) ∧
+    ((columnSum d L) 12 = 6 →
+      (columnSum a A) 12 = 6 ∧ carry (columnSum a A) (A-12) = 0 ∧ carry (columnSum a A) 13 = 0 ∧
+      (((columnSum f F) 12 = 2 ∧ carry (columnSum f F) (F-12) = 0 ∧ carry (columnSum f F) 13 = 0) ∨
+       ((columnSum f F) 12 = 11 ∧ carry (columnSum f F) (F-12) = 1 ∧ carry (columnSum f F) 13 = 1))))
+    )
+    ) ∧ (
+    let u := columnSum d L
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    Q 5 = 16 → u 10 = 5 → Q 11 = 4 → Q 12 = 9 →
+    let S := nextColumns Q L
+    let Z := nextColumns S (L+1)
+    let W := nextColumns Z (L+1)
+    u 12=5 ∧ (
+    u 13=9 ∧ T 13=9 ∧ R 13=9 ∧ Q 13=9 ∧
+    carry u (L-(13+1))=1 ∧ carry T (L-(13+1))=0 ∧ carry R (L-(13+1))=1 ∧
+    carry u (13+1)=0 ∧ carry T (13+1)=1 ∧ carry R (13+1)=0
+    ) ∧ (
+    carry Q (L-13)=1 ∧
+    (Q 13=9 ∨ Q 13=10 ∨ Q 13=11 ∨ Q 13=14) ∧
+    (S 13=0 ∨ S 13=1 ∨ S 13=4 ∨ S 13=9) ∧
+    (Q 13=9 → carry Q (L-(13+1))=1 ∧ carry Q (13+1)=0 ∧
+      S 13=9 ∧ carry S (L+1-(13+1))=0 ∧ Z 13=9 ∧
+      carry Z (L+1-(13+1))=0 ∧ W 13=9 ∧ carry S (13+1)=1 ∧ carry Z (13+1)=1) ∧
+    (Q 13=10 → carry Q (13+1)=1 ∧ S 13=0 ∧ carry S (13+1)=0 ∧
+      Z 13=1+carry S (L+1-(13+1)) ∧
+      W 13=3+2*carry S (L+1-(13+1))+carry Z (L+1-(13+1)) ∧ carry Z (13+1)=0) ∧
+    (Q 13=11 → carry Q (13+1)=1 ∧ S 13=1 ∧ carry S (13+1)=0 ∧
+      Z 13=3+carry S (L+1-(13+1)) ∧
+      W 13=7+2*carry S (L+1-(13+1))+carry Z (L+1-(13+1)) ∧
+      carry S (L+1-(13+1))+carry Z (L+1-(13+1))≤1 ∧ carry Z (13+1)=0) ∧
+    (Q 13=14 → carry Q (13+1)=1 ∧ S 13=4 ∧ carry S (13+1)=0 ∧
+      carry S (L+1-(13+1))=0 ∧ Z 13=9 ∧ carry Z (L+1-(13+1))=0 ∧
+      W 13=9 ∧ carry Z (13+1)=1)
+    ) ∧ (
+    ∃ j, 14≤j ∧ j<L ∧ (Q j=10 ∨ Q j=11 ∨ Q j=14) ∧
+      Q (j-1)=9 ∧ carry Q j=0 ∧ carry Q (L-(j-1))=1 ∧
+      carry S j=1 ∧ carry S (L+1-j)=0 ∧
+      carry Z j=1 ∧ carry Z (L+1-j)=0 ∧
+      (∀ k, 13≤k → k<j → Q k=9)
+    )
+    )
+    ) ∧ (
+    let u := columnSum d L
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    Q 5 = 16 → u 10 = 5 → Q 11 = 4 → Q 12 = 9 →
+    ∀ (f a e : Nat → Nat) (F A E : Nat),
+      Canonical (orbit 196 (t-3)) f F →
+      Canonical (orbit 196 (t-2)) a A →
+      Canonical (orbit 196 (t-1)) e E →
+    (columnSum e E) 13 = 8 ∧ carry (columnSum e E) (E-13) = 0 ∧ carry (columnSum e E) 14 = 0 ∧
+    (columnSum a A) 13 = 3 ∧ carry (columnSum a A) (A-13) = 0 ∧ carry (columnSum a A) 14 = 0 ∧
+    (((columnSum f F) 13 = 2 ∧ carry (columnSum f F) (F-13) = 0 ∧ carry (columnSum f F) 14 = 0) ∨
+     ((columnSum f F) 13 = 11 ∧ carry (columnSum f F) (F-13) = 1 ∧ carry (columnSum f F) 14 = 1) ∨
+     ((columnSum f F) 13 = 13 ∧ carry (columnSum f F) (F-13) = 1 ∧ carry (columnSum f F) 14 = 1))
+    )
+    ) ∧ (
+    let u := columnSum d L
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    Q 5=16 → u 10=5 → Q 11=4 → Q 12=9 →
+    let eta := carry u (L-15)
+    let theta := carry T (L-15)
+    let phi := carry R (L-15)
+    (
+    (u 14=9 ∨ u 14=12 ∨ u 14=13 ∨ u 14=14) ∧ eta≤1 ∧ theta≤1 ∧ phi≤1 ∧
+    ((u 14=9 ∧ T 14=9 ∧ R 14=9 ∧ Q 14=9 ∧ eta=1 ∧ theta=0 ∧ phi=1 ∧
+        carry u 15=0 ∧ carry T 15=1 ∧ carry R 15=0) ∨
+     (u 14=12 ∧ T 14=4 ∧ R 14=9 ∧ Q 14=9 ∧ eta=0 ∧ theta=0 ∧ phi=1 ∧
+        carry u 15=1 ∧ carry T 15=0 ∧ carry R 15=0) ∨
+     (u 14=13 ∧ T 14=6 ∧ R 14=14 ∧ Q 14=9 ∧ eta=0 ∧ theta=1 ∧ phi=1 ∧
+        carry u 15=1 ∧ carry T 15=0 ∧ carry R 15=1) ∨
+     (u 14=13 ∧ T 14=7 ∧ R 14=15 ∧ Q 14=10+phi ∧ eta=1 ∧ theta=0 ∧
+        carry u 15=1 ∧ carry T 15=0 ∧ carry R 15=1) ∨
+     (u 14=14 ∧ T 14=8 ∧ R 14=17 ∧ Q 14=14 ∧ eta=0 ∧ theta=0 ∧ phi=0 ∧
+        carry u 15=1 ∧ carry T 15=0 ∧ carry R 15=1) ∨
+     (u 14=14 ∧ T 14=9 ∧ R 14=9 ∧ Q 14=9 ∧ eta=1 ∧ theta=0 ∧ phi=1 ∧
+        carry u 15=1 ∧ carry T 15=1 ∧ carry R 15=0))
+    ) ∧
+    (∀ (f a e : Nat → Nat) (F A E : Nat),
+      Canonical (orbit 196 (t-3)) f F →
+      Canonical (orbit 196 (t-2)) a A →
+      Canonical (orbit 196 (t-1)) e E →
+    (columnSum a A) 14≤13 ∧ 3≤(columnSum e E) 14 ∧ (columnSum e E) 14≤13 ∧
+    ((columnSum d L) 14=9 → (columnSum e E) 14=10 ∧ carry (columnSum e E) (E-14)=1 ∧ carry (columnSum e E) 15=1 ∧
+      (columnSum a A) 14=7 ∧ carry (columnSum a A) (A-14)=0 ∧ carry (columnSum a A) 15=0) ∧
+    ((columnSum d L) 14=12 →
+      ((columnSum e E) 14=4 ∧ carry (columnSum e E) (E-14)=0 ∧ carry (columnSum e E) 15=0 ∧
+        (((columnSum a A) 14=1 ∧ carry (columnSum a A) (A-14)=0 ∧ carry (columnSum a A) 15=0) ∨ ((columnSum a A) 14=10 ∧ carry (columnSum a A) (A-14)=1 ∧ carry (columnSum a A) 15=1))) ∨
+      ((columnSum e E) 14=13 ∧ carry (columnSum e E) (E-14)=1 ∧ carry (columnSum e E) 15=1 ∧ (columnSum a A) 14=9 ∧
+        carry (columnSum a A) (A-14)=1 ∧ carry (columnSum a A) (A-15)=1 ∧ carry (columnSum a A) 15=0)) ∧
+    ((columnSum d L) 14=13 → (columnSum e E) 14=5 ∧ carry (columnSum e E) (E-14)=0 ∧ carry (columnSum e E) 15=0 ∧
+      (((columnSum a A) 14=2 ∧ carry (columnSum a A) (A-14)=0 ∧ carry (columnSum a A) 15=0) ∨ ((columnSum a A) 14=11 ∧ carry (columnSum a A) (A-14)=1 ∧ carry (columnSum a A) 15=1))) ∧
+    ((columnSum d L) 14=14 → (columnSum e E) 14=6 ∧ carry (columnSum e E) (E-14)=0 ∧ carry (columnSum e E) 15=0 ∧
+      (((columnSum a A) 14=3 ∧ carry (columnSum a A) (A-14)=0 ∧ carry (columnSum a A) 15=0) ∨ ((columnSum a A) 14=12 ∧ carry (columnSum a A) (A-14)=1 ∧ carry (columnSum a A) 15=1))) ∧
+    ((columnSum f F) 13=2 →
+    (((columnSum f F) 14+2=(columnSum a A) 14 ∧ carry (columnSum f F) (F-14)=0 ∧ carry (columnSum f F) 15=0 ∧
+        ((columnSum f F) 14=9 → carry (columnSum f F) (F-15)=0)) ∨
+     ((columnSum f F) 14=9 ∧ (columnSum a A) 14=12 ∧ carry (columnSum f F) (F-14)=1 ∧
+        carry (columnSum f F) (F-15)=1 ∧ carry (columnSum f F) 15=0) ∨
+     ((columnSum f F) 14+3=(columnSum a A) 14+10 ∧ carry (columnSum f F) (F-14)=1 ∧
+        carry (columnSum f F) 15=1 ∧ 10≤(columnSum f F) 14))) ∧
+    ((columnSum f F) 13=11 →
+    (((columnSum f F) 14+2=(columnSum a A) 14 ∧ carry (columnSum f F) (F-14)=0 ∧ carry (columnSum f F) 15=0 ∧ (columnSum f F) 14≤8) ∨
+     ((columnSum f F) 14=9 ∧ (columnSum a A) 14+1=2 ∧ carry (columnSum f F) (F-14)=0 ∧
+        carry (columnSum f F) (F-15)=0 ∧ carry (columnSum f F) 15=1) ∨
+     ((columnSum f F) 14=9 ∧ (columnSum a A) 14=2 ∧ carry (columnSum f F) (F-14)=1 ∧
+        carry (columnSum f F) (F-15)=1 ∧ carry (columnSum f F) 15=1) ∨
+     ((columnSum f F) 14+2+1=(columnSum a A) 14+10 ∧ carry (columnSum f F) (F-14)=1 ∧
+        carry (columnSum f F) 15=1 ∧ 10≤(columnSum f F) 14))) ∧
+    ((columnSum f F) 13=13 →
+    (((columnSum f F) 14+4=(columnSum a A) 14 ∧ carry (columnSum f F) (F-14)=0 ∧ carry (columnSum f F) 15=0 ∧ (columnSum f F) 14≤8) ∨
+     ((columnSum f F) 14=9 ∧ (columnSum a A) 14+1=4 ∧ carry (columnSum f F) (F-14)=0 ∧
+        carry (columnSum f F) (F-15)=0 ∧ carry (columnSum f F) 15=1) ∨
+     ((columnSum f F) 14=9 ∧ (columnSum a A) 14=4 ∧ carry (columnSum f F) (F-14)=1 ∧
+        carry (columnSum f F) (F-15)=1 ∧ carry (columnSum f F) 15=1) ∨
+     ((columnSum f F) 14+4+1=(columnSum a A) 14+10 ∧ carry (columnSum f F) (F-14)=1 ∧
+        carry (columnSum f F) 15=1 ∧ 10≤(columnSum f F) 14)))
+    )
+    )
+    ) ∧ (
+    let u := columnSum d L
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    Q 5=16 → u 10=5 → Q 11=4 → Q 12=9 → 31≤L
+    )
+    ) ∧ (
+    let u := columnSum d L
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    Q 5=16 → u 10=5 → Q 11=4 → Q 12=9 →
+    ∀ j, 14≤j → j<L → Q j=10 →
+      (∀ k, 13≤k → k<j → Q k=9) →
+    31≤L ∧ j<L-12 ∧ 2*j+1≤L ∧ Q j=10 ∧
+      (∀ k, 13≤k → k<j → Q k=9) ∧
+    (L=2*j+1 →
+    ((u j=0 ∧ carry u j=1 ∧ carry u (j+1)=0 ∧ T j=2 ∧ carry T j=0 ∧ carry T (j+1)=0 ∧ R j=4 ∧ carry R j=1 ∧ carry R (j+1)=0) ∨
+     (u j=10 ∧ carry u j=1 ∧ carry u (j+1)=1 ∧ T j=2 ∧ carry T j=0 ∧ carry T (j+1)=0 ∧ R j=4 ∧ carry R j=1 ∧ carry R (j+1)=0) ∨
+     (u j=6 ∧ carry u j=0 ∧ carry u (j+1)=0 ∧ T j=12 ∧ carry T j=0 ∧ carry T (j+1)=1 ∧ R j=4 ∧ carry R j=1 ∧ carry R (j+1)=0) ∨
+     (u j=16 ∧ carry u j=0 ∧ carry u (j+1)=1 ∧ T j=12 ∧ carry T j=0 ∧ carry T (j+1)=1 ∧ R j=4 ∧ carry R j=1 ∧ carry R (j+1)=0) ∨
+     (u j=2 ∧ carry u j=1 ∧ carry u (j+1)=0 ∧ T j=6 ∧ carry T j=1 ∧ carry T (j+1)=0 ∧ R j=14 ∧ carry R j=1 ∧ carry R (j+1)=1) ∨
+     (u j=12 ∧ carry u j=1 ∧ carry u (j+1)=1 ∧ T j=6 ∧ carry T j=1 ∧ carry T (j+1)=0 ∧ R j=14 ∧ carry R j=1 ∧ carry R (j+1)=1) ∨
+     (u j=8 ∧ carry u j=0 ∧ carry u (j+1)=0 ∧ T j=16 ∧ carry T j=1 ∧ carry T (j+1)=1 ∧ R j=14 ∧ carry R j=1 ∧ carry R (j+1)=1) ∨
+     (u j=18 ∧ carry u j=0 ∧ carry u (j+1)=1 ∧ T j=16 ∧ carry T j=1 ∧ carry T (j+1)=1 ∧ R j=14 ∧ carry R j=1 ∧ carry R (j+1)=1))) ∧
+    (L=2*j+2 →
+    ((u j=1 ∧ carry u j=0 ∧ carry u (j+1)=0 ∧ T j=2 ∧ carry T j=1 ∧ carry T (j+1)=0 ∧ R j=5 ∧ carry R j=0 ∧ carry R (j+1)=0) ∨
+     (u j=10 ∧ carry u j=1 ∧ carry u (j+1)=1 ∧ T j=2 ∧ carry T j=1 ∧ carry T (j+1)=0 ∧ R j=5 ∧ carry R j=0 ∧ carry R (j+1)=0) ∨
+     (u j=6 ∧ carry u j=0 ∧ carry u (j+1)=0 ∧ T j=12 ∧ carry T j=0 ∧ carry T (j+1)=1 ∧ R j=5 ∧ carry R j=0 ∧ carry R (j+1)=0) ∨
+     (u j=15 ∧ carry u j=1 ∧ carry u (j+1)=1 ∧ T j=12 ∧ carry T j=0 ∧ carry T (j+1)=1 ∧ R j=5 ∧ carry R j=0 ∧ carry R (j+1)=0) ∨
+     (u j=3 ∧ carry u j=1 ∧ carry u (j+1)=0 ∧ T j=7 ∧ carry T j=0 ∧ carry T (j+1)=0 ∧ R j=14 ∧ carry R j=1 ∧ carry R (j+1)=1) ∨
+     (u j=13 ∧ carry u j=0 ∧ carry u (j+1)=1 ∧ T j=7 ∧ carry T j=0 ∧ carry T (j+1)=0 ∧ R j=14 ∧ carry R j=1 ∧ carry R (j+1)=1) ∨
+     (u j=8 ∧ carry u j=0 ∧ carry u (j+1)=0 ∧ T j=16 ∧ carry T j=1 ∧ carry T (j+1)=1 ∧ R j=14 ∧ carry R j=1 ∧ carry R (j+1)=1) ∨
+     (u j=17 ∧ carry u j=1 ∧ carry u (j+1)=1 ∧ T j=16 ∧ carry T j=1 ∧ carry T (j+1)=1 ∧ R j=14 ∧ carry R j=1 ∧ carry R (j+1)=1))) ∧
+    (∀ (f a e : Nat → Nat) (F A E : Nat),
+      Canonical (orbit 196 (t-3)) f F →
+      Canonical (orbit 196 (t-2)) a A →
+      Canonical (orbit 196 (t-1)) e E →
+    A=F+1 ∧ E=A+1 ∧ L=E+1 ∧
+    carry (columnSum f F) F=1 ∧ carry (columnSum a A) A=1 ∧
+    carry (columnSum e E) E=1 ∧
+    (L=2*j+1 →
+      carry (columnSum f F) j=carry (columnSum f F) (j-1) ∧
+      columnSum a A (j-1)+18*carry (columnSum f F) (j-1)=2*columnSum f F (j-1) ∧
+      carry (columnSum e E) (j+1)=carry (columnSum e E) j ∧
+      columnSum d L j+18*carry (columnSum e E) j=2*columnSum e E j) ∧
+    (L=2*j+2 →
+      carry (columnSum a A) (j+1)=carry (columnSum a A) j ∧
+      columnSum e E j+18*carry (columnSum a A) j=2*columnSum a A j))
+    ) := by
+  have hparent := ElevenSixFourteenQSixteenFiveFourNineWidthThirtyOne.actual196_five_four_nine_width_thirty_one
+    t d L hd hL hp hcU hcT hcR hcQ hcS hcZ hpal
+  let u := columnSum d L
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  refine ⟨hparent,?_⟩
+  intro h16 hU10 hQ11 hQ12 j hj14 hjL hTen hRun
+  change Q 5=16 at h16
+  change u 10=5 at hU10
+  change Q 11=4 at hQ11
+  change Q 12=9 at hQ12
+  change Q j=10 at hTen
+  have hLarge : 31≤L := hparent.2 h16 hU10 hQ11 hQ12
+  have hu : Admissible L u := NormalizationBridge.canonical_admissible (orbit 196 t) d L hd
+  have wU : nextWidth u L=L := by simp [nextWidth,hcU]
+  have wT : nextWidth T L=L := by simp [nextWidth,hcT]
+  have wR : nextWidth R L=L := by simp [nextWidth,hcR]
+  have hTAdm : Admissible L T := by
+    simpa only [wU] using NormalizationBridge.admissible_next u L hu
+  have hRAdm : Admissible L R := by
+    simpa only [wT] using NormalizationBridge.admissible_next T L hTAdm
+  have hQAdm : Admissible L Q := by
+    simpa only [wR] using NormalizationBridge.admissible_next R L hRAdm
+  have hLeft := ElevenSixFourteenQSixteenFiveFourNineFirstExit.first_nine_run_exit_left_half
+    Q L j hQAdm (by omega) hjL hQ11 hQ12 (Or.inl hTen) hRun
+  refine ⟨hLarge,hLeft.1,hLeft.2,hTen,hRun,?_,?_,?_⟩
+  · intro hOdd
+    exact odd_center_ten_family u L j hu hOdd hcU hcT hcR hTen
+  · intro hEven
+    exact even_center_ten_family u L j hu hEven hcU hcT hcR hTen
+  · intro f a e F A E hf ha he
+    exact canonical_center_growth_history t f a e d F A E L j hf ha he hd hLarge hj14 hp
+
+end P196.Direct196Nongrowth.ElevenSixFourteenNearCenterTenFamily
+
+#print axioms P196.Direct196Nongrowth.ElevenSixFourteenNearCenterTenFamily.actual196_five_four_nine_near_center_ten
