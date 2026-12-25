@@ -1,0 +1,166 @@
+import P196.FoldedDFAMonitor.AnchoredSuccessorOrder.Permutation
+import P196.FoldedDFAMonitor.TwentyOneStateLowerBound.NativeAnchorNormalFormN
+
+/-! Application of first-occurrence ordering to the original folded DFA.
+The source-major scan is exactly states0..19 times letters0..18. All
+original words, centers and original Closed/Safe predicates are retained. -/
+namespace Agent104.DFASafety.AnchoredSuccessorOrder
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open FinitePrefixCertificate DFARelabeling TwentyOneStateLowerBound
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def anchoredSuccessor {N : Nat} (M : DFA N) (hN : 20 ≤ N)
+    (i : Fin 380) : Fin N :=
+  M.step ⟨i.val / 19, by have hi := i.isLt; omega⟩ (i.val % 19)
+
+def anchoredSuccessorList {N : Nat} (M : DFA N) (hN : 20 ≤ N) :
+    List (Fin N) := List.ofFn (anchoredSuccessor M hN)
+
+def Ordered {N : Nat} (M : DFA N) (hN : 20 ≤ N) : Prop :=
+  ScanOrder (anchoredSuccessor M hN)
+
+theorem anchoredSuccessorList_length {N : Nat} (M : DFA N) (hN : 20 ≤ N) :
+    (anchoredSuccessorList M hN).length = 380 := by
+  simp only [anchoredSuccessorList, List.length_ofFn]
+
+/-- The scan position is 19*source+letter, with both original bounds. -/
+theorem anchoredSuccessor_at {N : Nat} (M : DFA N) (hN : 20 ≤ N)
+    (s : Fin 20) (a : Fin 19) :
+    anchoredSuccessor M hN
+      ⟨s.val * 19 + a.val, by have hs := s.isLt; have ha := a.isLt; omega⟩ =
+      M.step ⟨s.val, Nat.lt_of_lt_of_le s.isLt hN⟩ a.val := by
+  have hdiv : (s.val * 19 + a.val) / 19 = s.val := by
+    have ha := a.isLt
+    omega
+  have hmod : (s.val * 19 + a.val) % 19 = a.val := by
+    have ha := a.isLt
+    omega
+  simp only [anchoredSuccessor, hdiv, hmod]
+
+private theorem backward_fixed {N : Nat} (u v : Fin N → Fin N)
+    (hi : ∀ s, v (u s) = s)
+    (hf : ∀ s, s.val < 20 → u s = s)
+    (s : Fin N) (hs : s.val < 20) : v s = s := by
+  calc
+    v s = v (u s) := congrArg v (hf s hs).symm
+    _ = s := hi s
+
+theorem anchoredSuccessor_relabel {N : Nat} (M : DFA N) (hN : 20 ≤ N)
+    (u v : Fin N → Fin N) (hi : ∀ s, v (u s) = s)
+    (hf : ∀ s, s.val < 20 → u s = s) (i : Fin 380) :
+    anchoredSuccessor (relabel M u v) hN i =
+      u (anchoredSuccessor M hN i) := by
+  change u (M.step (v ⟨i.val / 19, _⟩) (i.val % 19)) =
+    u (M.step ⟨i.val / 19, _⟩ (i.val % 19))
+  rw [backward_fixed u v hi hf _ (by
+    change i.val / 19 < 20
+    have h := i.isLt
+    omega)]
+
+/-- Every prefix already reaching a pinned state keeps that exact state. -/
+theorem pinned_prefix_run {N : Nat} (M : DFA N)
+    (u v : Fin N → Fin N) (hi : ∀ s, v (u s) = s)
+    (hf : ∀ s, s.val < 20 → u s = s)
+    (xs : List Nat) (hx : (M.run M.start xs).val < 20) :
+    (relabel M u v).run (relabel M u v).start xs = M.run M.start xs := by
+  have hstart : u M.start = M.start := hf M.start (by change 0 < 20; decide)
+  have hr := run_relabel M u v hi M.start xs
+  rw [hstart] at hr
+  exact hr.trans (hf _ hx)
+
+/-- There is a full state permutation fixing every label below20 whose
+anchored successor scan is ordered. The accepted language is unchanged. -/
+theorem exists_anchored_ordered_relabeling {N : Nat} (M : DFA N)
+    (hN : 20 ≤ N) :
+    ∃ u v : Fin N → Fin N,
+      (∀ s, v (u s) = s) ∧ (∀ s, u (v s) = s) ∧
+      (∀ s, s.val < 20 → u s = s) ∧
+      Ordered (relabel M u v) hN ∧
+      (∀ w : Word, (relabel M u v).accepts w ↔ M.accepts w) ∧
+      (Closed M → Closed (relabel M u v)) ∧
+      (Safe M → Safe (relabel M u v)) ∧
+      (∀ xs : List Nat, (M.run M.start xs).val < 20 →
+        (relabel M u v).run (relabel M u v).start xs = M.run M.start xs) := by
+  obtain ⟨u, v, hi, hj, hf, ho⟩ :=
+    exists_anchored_scan_permutation hN (anchoredSuccessor M hN)
+  have hstart : u M.start = M.start := hf M.start (by change 0 < 20; decide)
+  refine ⟨u, v, hi, hj, hf, ?_,
+    accepts_relabel M u v hi hstart,
+    closed_relabel M u v hi hstart,
+    safe_relabel M u v hi hstart,
+    pinned_prefix_run M u v hi hf⟩
+  intro i h
+  rw [anchoredSuccessor_relabel M hN u v hi hf i] at h
+  obtain ⟨j, hjlt, he⟩ := ho i h
+  refine ⟨j, hjlt, ?_⟩
+  rw [anchoredSuccessor_relabel M hN u v hi hf j,
+    anchoredSuccessor_relabel M hN u v hi hf i]
+  exact he
+
+private theorem native_value_bound (i : Fin 20) : nativeLabelValue i.val < 20 := by
+  have hi := i.isLt
+  unfold nativeLabelValue
+  split
+  · omega
+  · split <;> omega
+
+/-- Already pinned original invariants have an ordered representative
+preserving every pinned prefix and the complete original language. -/
+theorem exists_pinned_ordered_normal_form {N : Nat} (M : DFA N)
+    (hN : 20 ≤ N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7], some 18⟩) (hl : NativeAnchorLabelsN M) :
+    ∃ R : DFA N, Closed R ∧ Safe R ∧ R.accepts ⟨[7], some 18⟩ ∧
+      NativeAnchorLabelsN R ∧ Ordered R hN ∧
+      (∀ w : Word, R.accepts w ↔ M.accepts w) ∧
+      (∀ xs : List Nat, (M.run M.start xs).val < 20 →
+        R.run R.start xs = M.run M.start xs) := by
+  obtain ⟨u, v, _, _, _, ho, hw, hclosed, hsafe, hp⟩ :=
+    exists_anchored_ordered_relabeling M hN
+  let R := relabel M u v
+  refine ⟨R, hclosed hc, hsafe hs, (hw _).2 hseed, ?_, ho, hw, hp⟩
+  intro i
+  have hlt : (anchor M i).val < 20 := by
+    rw [hl i]
+    exact native_value_bound i
+  have he : anchor R i = anchor M i :=
+    hp (TwentyStateLowerBound.certificate.«prefix» i) hlt
+  rw [he]
+  exact hl i
+
+/-- Reuse the accepted anchor normal form before ordering its successors. -/
+theorem exists_original_ordered_normal_form {N : Nat} (M : DFA N)
+    (hN : 20 ≤ N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7], some 18⟩) :
+    ∃ R : DFA N, Closed R ∧ Safe R ∧ R.accepts ⟨[7], some 18⟩ ∧
+      NativeAnchorLabelsN R ∧ Ordered R hN ∧
+      (∀ w : Word, R.accepts w ↔ M.accepts w) := by
+  obtain ⟨S, hsc, hss, hsseed, hsl, hslang⟩ :=
+    exists_native_anchor_normal_formN M hc hs hseed
+  obtain ⟨R, hrc, hrs, hrseed, hrl, hro, hrlang, _⟩ :=
+    exists_pinned_ordered_normal_form S hN hsc hss hsseed hsl
+  exact ⟨R, hrc, hrs, hrseed, hrl, hro,
+    fun w => (hrlang w).trans (hslang w)⟩
+
+theorem ordered_native_existence_iff {N : Nat} (hN : 20 ≤ N) :
+    (∃ M : DFA N, Closed M ∧ Safe M ∧ M.accepts ⟨[7], some 18⟩) ↔
+    (∃ M : DFA N, Closed M ∧ Safe M ∧ M.accepts ⟨[7], some 18⟩ ∧
+      NativeAnchorLabelsN M ∧ Ordered M hN) := by
+  constructor
+  · rintro ⟨M, hc, hs, hseed⟩
+    obtain ⟨R, hrc, hrs, hrseed, hrl, hro, _⟩ :=
+      exists_original_ordered_normal_form M hN hc hs hseed
+    exact ⟨R, hrc, hrs, hrseed, hrl, hro⟩
+  · rintro ⟨M, hc, hs, hseed, _, _⟩
+    exact ⟨M, hc, hs, hseed⟩
+
+#print axioms anchoredSuccessorList_length
+#print axioms anchoredSuccessor_at
+#print axioms anchoredSuccessor_relabel
+#print axioms pinned_prefix_run
+#print axioms exists_anchored_ordered_relabeling
+#print axioms exists_pinned_ordered_normal_form
+#print axioms exists_original_ordered_normal_form
+#print axioms ordered_native_existence_iff
+end Agent104.DFASafety.AnchoredSuccessorOrder

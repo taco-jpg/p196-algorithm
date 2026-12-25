@@ -1,0 +1,164 @@
+import P196.FoldedDFAMonitor.AnchoredSuccessorOrder.OriginalInvariant
+
+/-! Exact propositional correspondence for the prefix-seen clauses on the
+fixed380-entry anchored successor scan. These are semantic clauses, not a
+new solver or a generated native query. -/
+namespace Agent104.DFASafety.AnchoredSuccessorOrder
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open FinitePrefixCertificate TwentyOneStateLowerBound
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def predecessor {N : Nat} (q : Fin N) : Fin N :=
+  ⟨q.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) q.isLt⟩
+
+def prefixSeen {N : Nat} (d : Fin 380 → Fin N) (i : Nat) (q : Fin N) : Prop :=
+  ∃ k : Fin 380, k.val < i ∧ d k = q
+
+/-- The three exact CNF clauses for s(i+1,q) iff s(i,q) or d(i)=q. -/
+def PrefixPropagation {N : Nat} (d : Fin 380 → Fin N)
+    (seen : Nat → Fin N → Prop) : Prop :=
+  ∀ (i : Fin 380) (q : Fin N), 20 ≤ q.val →
+    (¬ seen i.val q ∨ seen (i.val + 1) q) ∧
+    (d i ≠ q ∨ seen (i.val + 1) q) ∧
+    (¬ seen (i.val + 1) q ∨ seen i.val q ∨ d i = q)
+
+/-- Free-label initial units, exact prefix propagation, and predecessor
+ordering. There is no clause demanding occurrence of an unused label. -/
+def PrefixSeenConstraints {N : Nat} (d : Fin 380 → Fin N)
+    (seen : Nat → Fin N → Prop) : Prop :=
+  (∀ q : Fin N, 20 ≤ q.val → ¬ seen 0 q) ∧
+  PrefixPropagation d seen ∧
+  (∀ (i : Fin 380) (q : Fin N), 20 < q.val →
+    d i ≠ q ∨ seen i.val (predecessor q))
+
+theorem prefixSeen_succ {N : Nat} (d : Fin 380 → Fin N)
+    (i : Fin 380) (q : Fin N) :
+    prefixSeen d (i.val + 1) q ↔ prefixSeen d i.val q ∨ d i = q := by
+  constructor
+  · rintro ⟨k, hk, he⟩
+    by_cases hki : k.val < i.val
+    · exact Or.inl ⟨k, hki, he⟩
+    · have hEq : k = i := Fin.ext (by omega)
+      subst k
+      exact Or.inr he
+  · rintro (⟨k, hk, he⟩ | he)
+    · exact ⟨k, by omega, he⟩
+    · exact ⟨i, by omega, he⟩
+
+/-- The clauses determine exactly the preceding entries, including at380. -/
+theorem prefix_seen_exact {N : Nat} (d : Fin 380 → Fin N)
+    (seen : Nat → Fin N → Prop)
+    (hzero : ∀ q : Fin N, 20 ≤ q.val → ¬ seen 0 q)
+    (hstep : PrefixPropagation d seen) :
+    ∀ n, n ≤ 380 → ∀ q : Fin N, 20 ≤ q.val →
+      (seen n q ↔ prefixSeen d n q) := by
+  intro n
+  induction n with
+  | zero =>
+      intro _ q hq
+      constructor
+      · intro h
+        exact False.elim (hzero q hq h)
+      · rintro ⟨k, hk, _⟩
+        omega
+  | succ n ih =>
+      intro hn q hq
+      have hlt : n < 380 := by omega
+      let i : Fin 380 := ⟨n, hlt⟩
+      obtain ⟨hforward, hdest, hreverse⟩ := hstep i q hq
+      have hprev := ih (by omega) q hq
+      constructor
+      · intro h
+        apply (prefixSeen_succ d i q).2
+        rcases hreverse with hh | hh | he
+        · exact False.elim (hh h)
+        · exact Or.inl (hprev.1 hh)
+        · exact Or.inr he
+      · intro h
+        rcases (prefixSeen_succ d i q).1 h with hh | he
+        · rcases hforward with hn | hn
+          · exact False.elim (hn (hprev.2 hh))
+          · exact hn
+        · rcases hdest with hn | hn
+          · exact False.elim (hn he)
+          · exact hn
+
+/-- A satisfying prefix-seen assignment is equivalent to first occurrence
+ordering, with the transition destinations fixed rather than synthesized. -/
+theorem scanOrder_iff_prefixSeenConstraints {N : Nat} (d : Fin 380 → Fin N) :
+    ScanOrder d ↔ ∃ seen, PrefixSeenConstraints d seen := by
+  classical
+  constructor
+  · intro ho
+    refine ⟨prefixSeen d, ?_, ?_, ?_⟩
+    · intro q _ h
+      rcases h with ⟨k, hk, _⟩
+      omega
+    · intro i q _
+      constructor
+      · by_cases hs : prefixSeen d i.val q
+        · exact Or.inr ((prefixSeen_succ d i q).2 (Or.inl hs))
+        · exact Or.inl hs
+      · constructor
+        · by_cases he : d i = q
+          · exact Or.inr ((prefixSeen_succ d i q).2 (Or.inr he))
+          · exact Or.inl he
+        · by_cases hs : prefixSeen d (i.val + 1) q
+          · exact Or.inr ((prefixSeen_succ d i q).1 hs)
+          · exact Or.inl hs
+    · intro i q hq
+      by_cases he : d i = q
+      · apply Or.inr
+        have hi : 20 < (d i).val := by rw [he]; exact hq
+        obtain ⟨k, hk, hv⟩ := ho i hi
+        refine ⟨k, hk, ?_⟩
+        apply Fin.ext
+        rw [he] at hv
+        change (d k).val = q.val - 1
+        omega
+      · exact Or.inl he
+  · rintro ⟨seen, hzero, hstep, horder⟩
+    intro i hi
+    have hp : 20 ≤ (predecessor (d i)).val := by
+      change 20 ≤ (d i).val - 1
+      omega
+    have hs : seen i.val (predecessor (d i)) := by
+      rcases horder i (d i) hi with hn | hs
+      · exact False.elim (hn rfl)
+      · exact hs
+    have hx := (prefix_seen_exact d seen hzero hstep i.val
+      (Nat.le_of_lt i.isLt) (predecessor (d i)) hp).1 hs
+    obtain ⟨k, hk, he⟩ := hx
+    refine ⟨k, hk, ?_⟩
+    rw [he]
+    change (d i).val - 1 + 1 = (d i).val
+    omega
+
+theorem original_ordered_iff_prefixSeenConstraints {N : Nat}
+    (M : DFA N) (hN : 20 ≤ N) :
+    Ordered M hN ↔
+      ∃ seen, PrefixSeenConstraints (anchoredSuccessor M hN) seen :=
+  scanOrder_iff_prefixSeenConstraints (anchoredSuccessor M hN)
+
+/-- The complete original invariant can satisfy these extra clauses after
+a language-preserving renaming. No existence of an invariant is asserted. -/
+theorem exists_original_prefixSeen_normal_form {N : Nat} (M : DFA N)
+    (hN : 20 ≤ N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7], some 18⟩) :
+    ∃ R : DFA N, ∃ seen, Closed R ∧ Safe R ∧ R.accepts ⟨[7], some 18⟩ ∧
+      NativeAnchorLabelsN R ∧
+      PrefixSeenConstraints (anchoredSuccessor R hN) seen ∧
+      (∀ w : Word, R.accepts w ↔ M.accepts w) := by
+  obtain ⟨R, hrc, hrs, hrseed, hrl, hro, hlang⟩ :=
+    exists_original_ordered_normal_form M hN hc hs hseed
+  obtain ⟨seen, hseen⟩ := (original_ordered_iff_prefixSeenConstraints R hN).1 hro
+  exact ⟨R, seen, hrc, hrs, hrseed, hrl, hseen, hlang⟩
+
+#print axioms prefixSeen_succ
+#print axioms prefix_seen_exact
+#print axioms scanOrder_iff_prefixSeenConstraints
+#print axioms original_ordered_iff_prefixSeenConstraints
+#print axioms exists_original_prefixSeen_normal_form
+end Agent104.DFASafety.AnchoredSuccessorOrder

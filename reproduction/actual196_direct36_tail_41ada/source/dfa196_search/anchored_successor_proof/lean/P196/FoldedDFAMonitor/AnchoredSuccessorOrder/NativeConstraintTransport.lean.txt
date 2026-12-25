@@ -1,0 +1,50 @@
+import P196.FoldedDFAMonitor.AnchoredSuccessorOrder.OriginalInvariant
+
+/-! Transport of the existing native prefix exclusions under an anchored
+state permutation. This covers every prefix, including prefixes whose
+destinations are outside the twenty fixed anchor labels. -/
+namespace Agent104.DFASafety.AnchoredSuccessorOrder
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open DFARelabeling
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+theorem pinned_prefix_eq_iff {N : Nat} (M : DFA N)
+    (u v : Fin N → Fin N) (hi : ∀ s, v (u s) = s)
+    (hf : ∀ s, s.val < 20 → u s = s)
+    (xs : List Nat) (q : Fin N) (hq : q.val < 20) :
+    (relabel M u v).run (relabel M u v).start xs = q ↔
+      M.run M.start xs = q := by
+  have hstart : u M.start = M.start := hf M.start (by change 0 < 20; decide)
+  have hr := run_relabel M u v hi M.start xs
+  rw [hstart] at hr
+  have hvq : v q = q := by
+    calc
+      v q = v (u q) := congrArg v (hf q hq).symm
+      _ = q := hi q
+  constructor
+  · intro he
+    have he' : u (M.run M.start xs) = q := hr.symm.trans he
+    have h := congrArg v he'
+    rw [hi, hvq] at h
+    exact h
+  · intro he
+    exact hr.trans ((congrArg u he).trans (hf q hq))
+
+theorem pinned_prefix_ne_iff {N : Nat} (M : DFA N)
+    (u v : Fin N → Fin N) (hi : ∀ s, v (u s) = s)
+    (hf : ∀ s, s.val < 20 → u s = s)
+    (xs : List Nat) (q : Fin N) (hq : q.val < 20) :
+    (relabel M u v).run (relabel M u v).start xs ≠ q ↔
+      M.run M.start xs ≠ q := by
+  have h := pinned_prefix_eq_iff M u v hi hf xs q hq
+  constructor
+  · intro hn he
+    exact hn (h.2 he)
+  · intro hn he
+    exact hn (h.1 he)
+
+#print axioms pinned_prefix_eq_iff
+#print axioms pinned_prefix_ne_iff
+end Agent104.DFASafety.AnchoredSuccessorOrder

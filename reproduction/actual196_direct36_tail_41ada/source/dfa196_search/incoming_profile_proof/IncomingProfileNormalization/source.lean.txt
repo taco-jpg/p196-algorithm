@@ -1,0 +1,134 @@
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.SourceUnionNativeClosure
+
+/-! Normalize the original native closure witness along equal incoming profiles. -/
+namespace Agent104.DFASafety.NativeVendor.IncomingProfile
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+structure Compatible (rep : Nat → Nat) : Prop where
+  start : ∀ j, j < 45 → rep j = rep 0 → j = 0
+  incoming : ∀ s, s < 45 → ∀ letter, letter < 19 →
+    ∀ j k, j < 45 → k < 45 → rep j = rep k → ∀ out,
+      (j, out) ∈ stepRows s letter ↔ (k, out) ∈ stepRows s letter
+
+structure DirectRows {N : Nat} (M : DFA N)
+    (rc : Nat → Fin N → Fin N → Prop)
+    (last : Nat → Nat → Fin N → Prop) : Prop where
+  initial : rc 0 M.start M.start
+  step : ∀ i, i < 45 → ∀ letter, letter < 19 →
+    ∀ row ∈ stepRows i letter, ∀ a b p p' : Fin N,
+      rc i a b → M.step a letter = p → M.step b row.2 = p' → rc row.1 p p'
+  short : ∀ i, i < 45 → ∀ slot, slot < 11 →
+    ∀ row ∈ finishRows i slot, row.extra = none → ∀ a b : Fin N,
+      rc i a b → M.final a (slotCenter slot) = true →
+        M.final b (slotCenter row.slot) = true
+  long : ∀ i, i < 45 → ∀ slot, slot < 11 →
+    ∀ row ∈ finishRows i slot, ∀ out, row.extra = some out → ∀ a b : Fin N,
+      rc i a b → M.final a (slotCenter slot) = true → last out row.slot b
+  last_output : ∀ out slot, Factored.LongTarget out slot → ∀ b p : Fin N,
+    last out slot b → M.step b out = p → M.final p (slotCenter slot) = true
+
+theorem direct_of_source_union {N : Nat} (M : DFA N)
+    (rc : Nat → Fin N → Fin N → Prop)
+    (group : List Nat → Fin N → Fin N → Prop)
+    (z : List Nat → Nat → Fin N → Fin N → Prop)
+    (y : Nat → Nat → Fin N → Fin N → Prop)
+    (last : Nat → Nat → Fin N → Prop)
+    (h : SourceUnion.Rows M rc group z y last) : DirectRows M rc last := by
+  refine ⟨h.initial, ?_, h.short, h.long, h.last_output⟩
+  intro i hi letter hl row hr a b p p' hrc hin hout
+  have hm := (SourceUnion.sourceSet_mem_iff i row.1 letter row.2).2 ⟨hi, hr⟩
+  have happ : SourceUnion.Application (SourceUnion.sourceSet row.1 letter row.2) row.2 :=
+    ⟨i, hi, letter, hl, row.1, hr, rfl⟩
+  have hg := h.collect_sources _ ⟨row.2, happ⟩ i hm a b hrc
+  have hz := h.output _ row.2 happ a b p' hg hout
+  have hy := h.route i hi letter hl row hr a p' hz
+  exact h.input row.1 letter ⟨i, hi, hl, row.2, hr⟩ a p p' hy hin
+
+theorem source_union_of_direct {N : Nat} (M : DFA N)
+    (rc : Nat → Fin N → Fin N → Prop)
+    (last : Nat → Nat → Fin N → Prop) (h : DirectRows M rc last) :
+    ∃ group : List Nat → Fin N → Fin N → Prop,
+    ∃ z : List Nat → Nat → Fin N → Fin N → Prop,
+    ∃ y : Nat → Nat → Fin N → Fin N → Prop,
+      SourceUnion.Rows M rc group z y last := by
+  let z : List Nat → Nat → Fin N → Fin N → Prop := fun sources out a p' =>
+    ∃ i ∈ sources, ∃ b : Fin N, rc i a b ∧ M.step b out = p'
+  refine ⟨SourceUnion.groupFromRc rc, z, SourceUnion.routesFromZ z,
+    h.initial, ?_, ?_, ?_, ?_, h.short, h.long, h.last_output⟩
+  · intro sources hactive i hi a b hrc
+    exact ⟨i, hi, hrc⟩
+  · intro sources out happ a b p' hg hd
+    rcases hg with ⟨i, hi, hrc⟩
+    exact ⟨i, hi, b, hrc, hd⟩
+  · intro i hi letter hl row hr a p' hz
+    exact ⟨row.2, ⟨i, hi, hl, hr⟩, hz⟩
+  · intro target letter htarget a p p' hy hd
+    rcases hy with ⟨out, ⟨j, hj, hl, hrow⟩, hz⟩
+    rcases hz with ⟨i, hi, b, hrc, hout⟩
+    obtain ⟨hi45, hr⟩ := (SourceUnion.sourceSet_mem_iff i target letter out).1 hi
+    exact h.step i hi45 letter hl (target, out) hr a b p p' hrc hd hout
+
+def meet {N : Nat} (rep : Nat → Nat)
+    (rc : Nat → Fin N → Fin N → Prop) (i : Nat) (a b : Fin N) : Prop :=
+  ∀ j, j < 45 → rep j = rep i → rc j a b
+
+theorem meet_subset {N : Nat} (rep : Nat → Nat)
+    (rc : Nat → Fin N → Fin N → Prop) (i : Nat) (hi : i < 45)
+    (a b : Fin N) : meet rep rc i a b → rc i a b := by
+  intro h
+  exact h i hi rfl
+
+theorem meet_uniform {N : Nat} (rep : Nat → Nat)
+    (rc : Nat → Fin N → Fin N → Prop) (i j : Nat) (hij : rep i = rep j)
+    (a b : Fin N) : meet rep rc i a b ↔ meet rep rc j a b := by
+  simp only [meet, hij]
+
+theorem normalize_direct {N : Nat} (M : DFA N) (rep : Nat → Nat)
+    (hp : Compatible rep) (rc : Nat → Fin N → Fin N → Prop)
+    (last : Nat → Nat → Fin N → Prop) (h : DirectRows M rc last) :
+    DirectRows M (meet rep rc) last := by
+  refine ⟨?_, ?_, ?_, ?_, h.last_output⟩
+  · intro j hj he
+    have hj0 := hp.start j hj he
+    subst j
+    exact h.initial
+  · intro i hi letter hl row hr a b p p' hrc hin hout
+    rcases row with ⟨target, out⟩
+    intro j hj he
+    have ht : target < 45 := (native_step_rows_sound i letter hi hl (target, out) hr).1.2
+    have hrow : (j, out) ∈ stepRows i letter :=
+      (hp.incoming i hi letter hl target j ht hj he.symm out).1 hr
+    exact h.step i hi letter hl (j, out) hrow a b p p'
+      (meet_subset rep rc i hi a b hrc) hin hout
+  · intro i hi slot hs row hr he a b hrc hf
+    exact h.short i hi slot hs row hr he a b (meet_subset rep rc i hi a b hrc) hf
+  · intro i hi slot hs row hr out he a b hrc hf
+    exact h.long i hi slot hs row hr out he a b (meet_subset rep rc i hi a b hrc) hf
+
+theorem closed_uniform_witness {N : Nat} (M : DFA N) (hc : Closed M)
+    (rep : Nat → Nat) (hp : Compatible rep) :
+    ∃ rc : Nat → Fin N → Fin N → Prop,
+    ∃ group : List Nat → Fin N → Fin N → Prop,
+    ∃ z : List Nat → Nat → Fin N → Fin N → Prop,
+    ∃ y : Nat → Nat → Fin N → Fin N → Prop,
+    ∃ last : Nat → Nat → Fin N → Prop,
+      SourceUnion.Rows M rc group z y last ∧
+      ∀ i j, rep i = rep j → ∀ a b : Fin N, rc i a b ↔ rc j a b := by
+  obtain ⟨rc, group, z, y, last, hu⟩ := SourceUnion.closed_source_union_witness M hc
+  have hd := direct_of_source_union M rc group z y last hu
+  have hn := normalize_direct M rep hp rc last hd
+  obtain ⟨group', z', y', hu'⟩ := source_union_of_direct M (meet rep rc) last hn
+  exact ⟨meet rep rc, group', z', y', last, hu', fun i j hij a b =>
+    meet_uniform rep rc i j hij a b⟩
+
+#print axioms direct_of_source_union
+#print axioms source_union_of_direct
+#print axioms meet_subset
+#print axioms meet_uniform
+#print axioms normalize_direct
+#print axioms closed_uniform_witness
+end Agent104.DFASafety.NativeVendor.IncomingProfile
