@@ -1,22 +1,22 @@
-## Fixed-C original-compatible LEFT20 — exact typed v18 continuation
+## P196 — complete CP12 continuation
 
-P196 remains unresolved. Original First228 WidthFive, Head17 complementary restrictions, FourthLast, the credited neutral RIGHT-width4/5 exclusions 和 SparseFour retain their original accepted Lean evidence. CompatibleHead18Pairs is accepted 和 published as a typed consequence of existing restrictions.
+P196 remains unresolved. No accepted First228 returning witness or exact196 entry has been constructed.
 
-Physical production ordinals1–10 completed with actual process exit0. Offset0 advanced128496→129055 (+559 decisions); offset2 remains128223. Original ordinal10 added203 decisions from128852 under the reviewed300000ms/10000-decision profile. It completed once as process3654 in run51778758832. The original workflow still records its later immutable-publication failure; completed native work was never replayed.
+Physical ordinals1–11 completed with collected exit0. Offset0 advanced128496→129260 (+764 decisions); offset2 remains128223. Original ordinal11 added205 decisions from129055 in run51791188462 / job160112698131, source d0a62445df2f5e59e5cb70ea7b140009b3b0042a. Its full workflow succeeded. The historical original ordinal10 workflow remains failed at later publication; its completed native computation was never replayed.
 
-CP11 preserves every168 pre-existing non-input CP10 metadata field 和 both exact actual10 inputs. Its complete checkpoint is f30f016704e91b1e29d21dfa3e1588a6278cd54c / research/checkpoints/13b-native-v18-production/math_progress11/COMPLETE_CHECKPOINT.json, SHA256 ffaaf4d594d47e862dfc36722c24d2705a08b91ee28bf3ac6ab8d72144f5f897. Root original10 acceptance370072af001bb9ca44e7e2b112688f912d5954b0 / SHA9c0e67256116ffe1614f9f0a98491a49e7c09ec42d410a8f85eb3e7497fff06a binds55 checks, all17 controller events, all208 original progress entries, all207 store-commit hashes 和 the collected physical exit. All1340 predecessor paths remain present; only the4 expected active native values changed. Original native-journal metadata remains untouched apart from inputs.
+Root original11 acceptance: ee9d9fd8c1f02954652f1ff041778e3e725f5e42 / research/checkpoints/13b-hosted-v18-production/actual/zip_successor51791188462/acceptance/ROOT_ACCEPTANCE.json, SHA256 b726dc27cf872e2e99fc048ba7bde0db3975e72726e3dc7bb741636da83f89c9. All52 checks pass. The original17 controller events,210 progress entries,209 committed stores, latest cursor207 和 process2506 exit0 are bound to actual published bytes. Current capture0e8f752862f65f55766d671141584dd6d254f752 / final MANIFEST fa0e53a5 contains3668 files /445036597 bytes. All3178 original paths remain, with3174 inherited unchanged, four exact active-value replacements 和490 new files. Original unknown POST4fe300 remains preserved 和 was never repeated.
 
-Canonical main integration is accepted 和 published: the prior d22a integration restored the88 previously missing accepted Lean sources; current main is c7eef3eda285ce73899d25a204469d806f02dd2d after the accepted CountFlux publication. Its unchanged official protected gate replayed88 modules 和 audited175 selected endpoints. Final PROOF a3561dfb 和 actual-main publication receipt49f88053 retain the original object-intake qualifications. Source integration does not supply a P196 verdict.
+CP12: 1e59168f49129fff6589494a282690b99e358e7c / research/checkpoints/13b-native-v18-production/math_progress12/COMPLETE_CHECKPOINT.json, SHA256 4c4e056cf8a572b670db8f5a16dc64aab8b5fe9b0635a07756e48a76fedd379b,1016715 bytes. Every175 pre-existing non-input CP11 metadata field is retained unchanged, with both exact actual11 inputs. The native journal metadata itself remains untouched apart from its normal input update. Earlier accepted Lean results, original query identities, RIGHT6 holds 和 all unknown-no-retry boundaries remain in the complete payload.
 
-CountFlux/CompatibleCountFlux is accepted after its complete original Lean workflow 和 original-byte intake: sourcef9617750bf53c86089abc7c95174bed7a3825464, run51778055626 / job160070800173, final PROOF fa38fa623499c1b093b7ea90908ec9d4e56aec17 / SHA0cb19740707204a4e8008574bf9417c48e50c3aaa5877e05606916ccbe3c15a3. The32.509-second official gate produced2 fresh object/replay pairs 和13 endpoint inventories. Sole collector07 preserved235 original members in one transfer/pass; independent peer40bae2 bound them without another archive pass. Public comment8065729200 和 receiptec9498af preserve the accepted result. Canonical data-only publication completed successfully as run51785374266. Main c7eef3eda285ce73899d25a204469d806f02dd2d now contains the accepted sources, registry 和 PROOF; final actual-main receipt048fdd2095f8732091d9e2ffbd420664bdcf3b8d828b1f5bd83e71ae2eeb0e4d preserves the exact update/readback evidence. No mathematical gate was rerun for publication. CountReturn has accepted parent evidence 和 final input peer80c9/91323; its first actual official gate is run51789900164 / job160108581491, source1d6b1df9. Its final proof remains pending. The separate exact RIGHT-root Converse source has passed root semantic reviewc691ba2b; its own protected gate remains pending. The present V18 necessary-only search lacks RIGHT aggregate counts 和 a full joined-mass premise, so these results are not applied as search exclusions.
+Accepted CountFlux/CompatibleCountFlux remains published on canonical main c7eef3eda285ce73899d25a204469d806f02dd2d, with PROOF fa38fa623499c1b093b7ea90908ec9d4e56aec17 / SHA0cb19740707204a4e8008574bf9417c48e50c3aaa5877e05606916ccbe3c15a3. Its two original object/replay pairs 和13 axiom inventories are retained. First CountReturn run51789900164 / job160108581491 is still pending the original official verification outcome; no rerun has occurred.
 
-The original ordinal10 archive has been preserved by one successful data-only collector run51783469064 / job160088073217. Exact archive capture15a5337591cd937acbb9cc195d3783efef08b184 / manifest SHA55cfa07ef00dbc9c13407c9f88365aa81e8ea46f923c1b658865d8b9189135a3 retains3178 members,383571779 expanded bytes, the91897748-byte original ZIP in11 ordered chunks, the full member index 和69 selected original files. There was one original transfer 和 one original member hash pass. The uncertain original blob POST4fe300d499801f4154146c8e0cccf7ec20e57ec5 remains preserved as failed/unknown; it is never repeated. Native10 is accepted as completed, while the historical original job remains failed. One fresh ordinal11 workflow is active as run51791188462 / job160112698131, source d0a62445df2f5e59e5cb70ea7b140009b3b0042a, branch execution/13b-v18-zip-fresh11-20261223-01. Its34-check final peer af7c684d binds unchanged sources, one data-only restore 和 one new bounded physical11. Actual physical start/exit 和 its final frontier remain pending original job evidence. Root owns the only activation 和 intake; no second job or automatic retry is authorized. The complete original3178-file archive remains preserved by the distinct ZIP-ancestor schema, with new transport data outside the capture. All original claims remain intact. RIGHT6 retains its prior hold. Automatic retry remains disabled.
+Combined Converse/RootCheck run51792963383 / job160118366171 succeeded, including its official verification. Original metadata94865cecca2fdc83709ac0d11de356563ea2e063 binds195 source inputs, seven fresh selected object/replay results 和28 audits. Original-byte collector08 has independent prelaunch peer4a64ff24a8ddde9a1a43efd2a7cdccd7126e186f / SHA96be0a741e7c5b99f3242e11ec2c8e7a619d76b3d020caca8bb64144a3bcc71e. Final original artifact acceptance remains pending. Source-only BlockCheck/PrefixScope is not claimed compiled.
 
-Static Head18 scope audit61f50e91 credits the inherited exclusion of[18,17]; no new runtime filter is applied. Exact existing carry-input projectioncf88ad1b / SHAbbda316a supports a separate new RIGHT-width7 construction preparation under offsets0/2. It does not restrict all possible carry streams or claim a new query result. The exact RIGHT7 query/interface passed root review2f5bbcf4. Concrete hosted source6ba05e945706f8bbfe58de3f8bade3acc1c7e7da / manifest758ed803 uses a durable Node24.24.0 file journal 和 permanent per-block claim. Its independent hosted peer560af8/91a397a2 和 trigger peer8ad13/81e9aafc passed. Actual Converse/RootCheck acceptance remains pending. The exact scope audit35b6bf0e/AUDIT863bd2 found no established complete smaller-return premise from the initial leading9 pair. Root removed only the additional overlap-audit hold; actual parent-proof acceptance 和 serialization after fresh11 remain required. Source-only PrefixScope identities remain uncompiled 和 are not used as accepted lemmas. Zero RIGHT7 roots have been evaluated. The prior volatile Functions-store proposal was superseded after a shared runtime reset; complete CP11 和 all original native10 evidence remained external 和 intact.
+RIGHT7 has zero query invocations. Exact source d53494e13aa543fef3f01392872337ac96f67894, query SHA d2bdc9df335d9cc025a67af9c4a3b469c1244d694fa30d8ae1fa30eedbd5bbb5, hosted driver44cf1bf3 和 its independent peers remain fixed. Root scope dispositione30e1ef9 removes only the additional initial-prefix overlap hold. First block9,9 still requires accepted actual Converse/RootCheck evidence 和 a final literal plan peer. It must claim durably before evaluation 和 preserve the complete original outcome; no repeated root trajectories or lost-query retries.
 
-The228 independent rows 和 the original227-to0 closing edge remain intact. Current bounded solver result: UNKNOWN. Accepted returning witness: absent. Exact196 entry: absent. Mathematical exclusion: absent.
+Fixed native12 source preparation addresses the concrete capture-capacity barrier:445036597+134217728 exceeds the old536870912-byte ceiling. The proposed805306368-byte transport ceiling 和 exact11 overlay are under independent source review; physical budget, original runner, all saved files 和 permanent claims remain protected. No native12 has started. Root serializes all new physical starts. No accepted CountFlux lemma is being applied without its full joined-mass/RIGHT-count premises.
 
-Current supplemental state: research/checkpoints/13b-native-v18-production/math_progress11/supplements/ROOT_ACTIVE_PROGRESS.json on p196-continuation-checkpoint-20261223-11. The complete CP11 payload below remains unchanged until actual new work is accepted.
+Current supplemental state: research/checkpoints/13b-native-v18-production/math_progress12/supplements/ROOT_ACTIVE_PROGRESS.json. Original228 independent rows 和 closing edge227→0 remain unchanged. Bounded solver status UNKNOWN; mathematical exclusion absent.
 
 ```json
 {
@@ -40,7 +40,7 @@ Current supplemental state: research/checkpoints/13b-native-v18-production/math_
       "cursor_wire_patch"
     ],
     "strings": [
-      "ffaaf4d594d47e862dfc36722c24d2705a08b91ee28bf3ac6ab8d72144f5f897"
+      "4c4e056cf8a572b670db8f5a16dc64aab8b5fe9b0635a07756e48a76fedd379b"
     ],
     "tree": [
       1,
@@ -54,7 +54,7 @@ Current supplemental state: research/checkpoints/13b-native-v18-production/math_
         0
       ],
       3,
-      1006511,
+      1016715,
       4,
       "immutable-base-delta",
       5,
@@ -63,9 +63,9 @@ Current supplemental state: research/checkpoints/13b-native-v18-production/math_
         6,
         "taco-jpg/p196-algorithm",
         7,
-        "f30f016704e91b1e29d21dfa3e1588a6278cd54c",
+        "1e59168f49129fff6589494a282690b99e358e7c",
         8,
-        "research/checkpoints/13b-native-v18-production/math_progress11/COMPLETE_CHECKPOINT.json",
+        "research/checkpoints/13b-native-v18-production/math_progress12/COMPLETE_CHECKPOINT.json",
         9,
         [
           2,
@@ -83,7 +83,7 @@ Current supplemental state: research/checkpoints/13b-native-v18-production/math_
         "="
       ]
     ],
-    "source_json_sha256": "1fce68bf133b4d2bdbdd90a4304e67d8b3bde1c2dfd1a57e842e4cc5980ec2d2"
+    "source_json_sha256": "9f0bc86a9a3dae0e276dbec95d8eb4ebe34e71896b8b491b48724359042c4fd3"
   },
   "restoration": "Recover the exact installed v18 runtime, then decode the entire payload with key/string codec8dcb. For immutable-base-delta mode fetch the stated commit/path and verify source_sha256 before applying the canonical metadata patch. If cursor_wire_patch is present, encode both complete immutable-base cursors with the accepted v18 wire and apply the canonical patch to reconstruct cursor_wire. Otherwise use the complete cursor_wire directly. Decode the reconstructed wire with the accepted v18 wire. Reinsert both cursors and verify checkpoint_sha256 and checkpoint_json_chars. No result, event, counter, hold, accepted application record or typed cursor field is omitted. Never rerun a completed exploratory query to recover metadata."
 }
