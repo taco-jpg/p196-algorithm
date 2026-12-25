@@ -1,0 +1,163 @@
+import P196.W20ScalarT240.PrefixWindowCaps
+import P196.W20ScalarT240.ExceptionalHead
+import P196.W20ScalarT240.JointPhysical
+import P196.W20ScalarT240.Tail
+import P196.W20ScalarT240.Terminal31TenNineThirteenBThirdSixthHistory
+import P196.W20ScalarT240.Terminal31TenNineThirteenEarlier
+
+/-!
+The third original B arm has width at least eight.
+The reviewed sixth-history theorem already supplies width at least seven
+and actual H25(6)=0. At width seven the actual scalar tail and the full
+edge boundary force the independent offset to be160. Its original27
+tail then selects the high sixth-history branch. The actual28 seventh
+coefficient and boundary carry emit actual29 sixth11, contradicting the
+already derived actual H29(5)=0.
+
+Four complete structural helpers are copied from source6b4c65c3.
+The complete caps_edge projection is copied from source11e038ba.
+The only new theorem is the original-caps adapter below.
+No chosen inlet, extra width premise or full-B exclusion is asserted.
+Source-only; compilation and replay remain pending.
+-/
+namespace W20ScalarT240.Terminal31TenNineThirteenBThirdWidthEight
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+private theorem moving_output (t : Nat) (Q Z : List Nat) (c : Nat)
+    (ha : advance t=1) (he : partialEdgeB t Q Z c=true) :
+    (partialRaw t Q c).drop 1=Z := by
+  simp only [partialEdgeB,ha,if_pos,Bool.and_eq_true,decide_eq_true_eq] at he
+  exact he.2.2
+
+private theorem take_succ_getD (Q : List Nat) (n : Nat) (hn : n<Q.length) :
+    Q.take (n+1) = Q.take n ++ [Q.getD n 0] := by
+  have hg : Q.getD n 0 = Q[n]'hn := by
+    simp only [List.getD_eq_getElem?_getD,List.getD_getElem?,dif_pos hn]
+  simpa only [hg] using List.take_succ_eq_append_getElem hn
+
+private theorem getD_at (Q : List Nat) (j : Nat) (hj : j < Q.length) :
+    Q.getD j 0 = Q[j]'hj := by
+  simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dif_pos hj]
+
+private theorem high_carry_step (t : Nat) (Q : List Nat) (j : Nat)
+    (hj : j < Q.length) :
+    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j + 1)) / 10 := by
+  unfold highCarry
+  rw [List.drop_eq_getElem_cons hj, List.reverse_cons, norm_append_eq,
+    getD_at Q j hj]
+  rfl
+
+private theorem caps_edge (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (t : Nat) (ht : t < 240) :
+    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) []) = true := by
+  have hh := hc
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hh
+  exact List.all_eq_true.mp hh.2 t (List.mem_range.mpr ht)
+
+/-- The third original B arm cannot have width seven. -/
+theorem caps_phase31_ten_nine_thirteen_B_third_width_eight
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (h31 : (rows.getD (b+31) []).take 5=[8,10,10,9,13])
+    (h27 : (rows.getD (b+27) []).take 5=[14,13,6,8,11])
+    (h25 : (rows.getD (b+25) []).take 5=[8,12,10,7,12]) :
+    8≤width := by
+  let Q (s : Nat) := rows.getD (b+s) []
+  let a (s i : Nat) := (Q s).getD i 0
+  let c (s k : Nat) := highCarry (b+s) (Q s) k
+  change (Q 31).take 5=[8,10,10,9,13] at h31
+  change (Q 27).take 5=[14,13,6,8,11] at h27
+  change (Q 25).take 5=[8,12,10,7,12] at h25
+  have profile :=
+    Terminal31TenNineThirteenBThirdSixthHistory.caps_phase31_ten_nine_thirteen_B_third_sixth_history
+      width rows hc b hb h31 h27 h25
+  have hw7 : 7≤width := profile.1
+  have zero25 : c 25 6=0 := profile.2.1
+  by_cases enough : 8≤width
+  · exact enough
+  · have wseven : width=7 := by omega
+    have hlen (s : Nat) (hs : s≤31) : (Q s).length=width :=
+      (caps_head_data width rows hc (b+s) (by omega)).source_length
+    have boundary (s : Nat) (hs : s≤31) : c s 7=scalarCarry (b+s) := by
+      have he := caps_edge width rows hc (b+s) (by omega)
+      have physical := edge_physical_data width (b+s)
+        (rows.getD (b+s) []) (rows.getD ((b+s+1)%240) []) he
+      have last := physical.2.2.2.2.2
+      change c s width=scalarCarry (b+s) at last
+      simpa only [wseven] using last
+    have tail (s : Nat) (hs : s≤31) : a s 6=scalar (b+s) := by
+      have last := caps_scalar_tail width rows hc (b+s) (by omega)
+      rw [wseven] at last
+      change a s 6=scalar (b+s) at last
+      exact last
+    have step25 := high_carry_step (b+25) (Q 25) 6
+      (by have := hlen 25 (by decide); omega)
+    change c 25 6=(a 25 6+c 25 7)/10 at step25
+    rw [tail 25 (by decide),boundary 25 (by decide)] at step25
+    have tail25zero :
+        (scalar (b+25)+scalarCarry (b+25))/10=0 :=
+      step25.symm.trans zero25
+    have b160 : b=160 := by
+      rcases hb with h0 | h80 | h160
+      · have one : (scalar (b+25)+scalarCarry (b+25))/10=1 := by
+          rw [h0] <;> decide +kernel
+        omega
+      · have one : (scalar (b+25)+scalarCarry (b+25))/10=1 := by
+          rw [h80] <;> decide +kernel
+        omega
+      · exact h160
+    have one27 : c 27 6=1 := by
+      have step := high_carry_step (b+27) (Q 27) 6
+        (by have := hlen 27 (by decide); omega)
+      change c 27 6=(a 27 6+c 27 7)/10 at step
+      rw [tail 27 (by decide),boundary 27 (by decide)] at step
+      have scalarone : (scalar (b+27)+scalarCarry (b+27))/10=1 := by
+        rw [b160] <;> decide +kernel
+      exact step.trans scalarone
+    have p28six : (Q 28).take 6=[9,7,13,17,3,6] := by
+      rcases profile.2.2.2 with low | high
+      · have zero27 : c 27 6=0 := low.2.2.2.1
+        omega
+      · exact high.2.2.2.2.1
+    have tail28 : a 28 6=14 := by
+      have actual := tail 28 (by decide)
+      have scalar14 : scalar (b+28)=14 := by
+        rw [b160] <;> decide +kernel
+      exact actual.trans scalar14
+    have boundary28 : c 28 7=1 := by
+      have actual := boundary 28 (by decide)
+      have scalarone : scalarCarry (b+28)=1 := by
+        rw [b160] <;> decide +kernel
+      exact actual.trans scalarone
+    have p28seven : (Q 28).take 7=[9,7,13,17,3,6,14] := by
+      rw [take_succ_getD (Q 28) 6
+        (by have := hlen 28 (by decide); omega),p28six]
+      change [9,7,13,17,3,6]++[a 28 6]=[9,7,13,17,3,6,14]
+      rw [tail28] <;> rfl
+    have e28 := caps_window_partial_edge width rows hc b hb
+      28 (by decide) 7 (by decide) hw7
+    change partialEdgeB 28 ((Q 28).take 7) ((Q 29).take 6) (c 28 7)=true at e28
+    rw [p28seven,boundary28] at e28
+    have o28 := moving_output 28 _ _ _ (by decide) e28
+    have last28 := congrArg (fun P : List Nat => P.getD 5 0) o28
+    change 11=((Q 29).take 6).getD 5 0 at last28
+    have eleven29 : a 29 5=11 := by
+      simpa only [List.getD_eq_getElem?_getD,
+        List.getElem?_take_of_lt (by decide : 5<6)] using last28.symm
+    have earlier :=
+      Terminal31TenNineThirteenEarlier.caps_phase31_ten_nine_thirteen_earlier_history
+        width rows hc b hb h31
+    have zero29 : c 29 5=0 := earlier.2.2.2.2
+    have step29 := high_carry_step (b+29) (Q 29) 5
+      (by have := hlen 29 (by decide); omega)
+    change c 29 5=(a 29 5+c 29 6)/10 at step29
+    rw [zero29,eleven29] at step29
+    omega
+
+#print axioms caps_phase31_ten_nine_thirteen_B_third_width_eight
+
+end W20ScalarT240.Terminal31TenNineThirteenBThirdWidthEight

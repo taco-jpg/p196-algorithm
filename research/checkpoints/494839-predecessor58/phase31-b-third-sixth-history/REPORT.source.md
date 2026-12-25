@@ -1,6 +1,6 @@
 # W20Terminal31TenNineThirteenBThirdSixthHistory
 
-**Status:** complete source; independent source review pending; uncompiled and unreplayed.
+**Status:** independent source/math/API/metadata review PASS; uncompiled and unreplayed.
 
 The third original B arm has two paired sixth histories across phases25--28: (7,15,10,1) with H27(6)=0 and actual29 fifth4, or (8,17,12,6) with H27(6)=1 and actual29 fifth9. Width>=7, H25(6)=0 and H26(5)=1 are derived internally. H26(6) remains unspecified.
 
