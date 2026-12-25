@@ -1,13 +1,23 @@
-# P196 continuation — checkpoint28
+# Checkpoint29: source repairs 和 correlated prefix profiles
 
-Nine original completed Lean modules are accepted after their strict compilations, official replay of the same objects, imported endpoint axiom audits, two independent evidence bindings 和 root data checks. The recovered prefix contains25 audited endpoint symbols 和27 successful original stages.
+Accepted inventory remains **135 post-v13 modules, 335 audited endpoint symbols, 和 299 immutable source/object pairs**. All new sources in this increment remain strict pending. P196 is unresolved.
 
-The substantive new root exclusion is the full/free suffix[0,1,1,4], at every width 和 every positive304*k whole-clock period in the original eight-cell returning-cap family. The actual phase5 seven-branch obstruction closes the final17-predecessor case. No decimal196 entry or global P196 theorem is claimed.
+The new third12 profile keeps every carry attached to its actual original prefix. The source-level cases for full/free roots ending `[x,12,1,4]` are:
 
-The scope audit also identified a stronger previously accepted theorem: ClosingPair proves6<=y for a root ending[x,y,10,4]. Root exclusions in the later third1/penultimate10 chain are therefore alternative derivations. The accepted module inventory is135 post-v13 modules,335 audited symbols 和299 immutable source/object pairs; it is not a count of independent discoveries. SeeROOT_SUFFIX_SCOPE.md.
+| x | phase1 suffix | phase1 prefix carry | phase3 suffix | phase3 prefix carry |
+|---|---|---|---|---|
+|16|[10,4,5]|0|[10,0]|1|
+|17|[11,4,5]|0|[12,0]|1|
+|18|[12,4,5]|1|[15,0]|0|
 
-The original remainder process exited1 when shared storage filled during the next compilation receipt write. Its running master, missing final manifest, empty temporary files 和 unaccepted TenTenTail object remain unchanged. No successful compile exit is inferred for that object. The exact raw interruption is saved in Library 和 Git.
+The scalar Lean draft derives these correlated cases from the opening equations 和 the actual phase6 terminal alternatives. The physical adapter exports the original phase1/3 rows 和 their prefix carries. Both modules have an independent source/API review; neither has compiled.
 
-The remaining native work is being frozen for RAM storage with exact readonly copies of accepted inputs. Five independent groups contain33 pending modules 和94 endpoint symbols. No accepted proof is scheduled for reexecution. New third12 source narrows[x,12,1,4] to x16/17/18; independent source review passed, strict verification remains pending. The third14 extension is still an unreviewed arithmetic draft with its physical adapter unfinished.
+The original third12 arithmetic is split into two smaller modules plus an exact public-API wrapper; its physical Opening source is unchanged. The fourth14/penultimate1 source pair restricts the coefficient before `[14,1,4]` to15. Alphabet has two repaired division rewrites. All changes have source reviews 和 await strict verification.
 
-P196 remains unresolved. All prior sources, failures, accepted objects 和 continuation histories remain reachable through checkpoint27.
+Native Continuation03 lost its RAM outputs when the executor disconnected. Captured process records retain the third12 signal9 failure 和 one complete closing triple followed by an Alphabet compile error. Corridor remains UNOBSERVED. No missing object, log, receipt, or exit status is synthesized; no Continuation03 result entered the accepted registry.
+
+All598 accepted original files survived in persistent storage. A separate hosted verification is being prepared from those exact bytes. Explicit recovery decisions retain the original failed/unknown outcomes while permitting fresh verification of still-unaccepted sources. Accepted proofs 和 closed searches are excluded from reexecution.
+
+The scope remains original eight-cell positive `304*k` returning caps at arbitrary widths. Decimal196 entry into this family, arbitrary-cap exclusion, 和 a complete P196 verdict remain unproved. Checkpoint28's original `[0,1,1,4]` exclusion remains the latest accepted new root exclusion. Later refinements under `[x,1,10,4]` are recorded as alternative proofs of an already excluded root.
+
+Restore the checkpoint28 Library increment `libfile_b064371579e48191bbda83ea675b1ef5` 和 its recorded bases before this increment.
