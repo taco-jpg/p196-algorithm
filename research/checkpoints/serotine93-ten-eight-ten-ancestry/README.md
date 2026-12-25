@@ -4,7 +4,7 @@ Original decimal196 remains UNRESOLVED. Canonical-main integration is pending. s
 
 ## Accepted mathematics
 
-66 endpoints in26 modules:50 ancestry 和16 controls. Peer59 is credited separately. Strict compilation, same-object official replay, 和 full annotated imported type/axiom audits passed for every accepted endpoint. No accepted dependency was rebuilt or replayed.
+67 endpoints in27 modules:51 ancestry 和16 controls. Peer59 is credited separately. Strict compilation, same-object official replay, 和 full annotated imported type/axiom audits passed for every accepted endpoint. No accepted dependency was rebuilt or replayed.
 
 The latest accepted exact width10/case111 和 width11/case001 controls are at candidate2fd7457fe66d1a4e6c5b86dae2ac5b16e79cb97a, run51700055211, evidence3aa9c470f837c7ddc24dd43ecd0915758b5d8c89. Both axiom lists are empty. Their two terminal13 rows are nonpalindromic. acceptance/small-width-controls.json retains the complete original result.
 
@@ -45,3 +45,5 @@ The announced additional4096-row inverse continuation saved5124 distinct new row
 WidthTwelve46 failed only the unused private binder hz at line85 under warningAsError. Repaired source36b06cd5 renames that binder to _hz; all assumptions 和 proof terms remain. Result60764b26/log2b26ecd0 at evidence41e4df67 preserve the failed run. No acceptance is claimed for46.
 
 The depth512 continuation stopped after2191 new queries on a reachable9-cycle, total7315 complete rows. Entry paths have282 edges from S 和285 from Q, cycle start[1,4,5,9,15]. The exact code/data are research/rank-fiber-sixth.*. A standalone Lean obstruction to EVERY finite checked rank at these two roots is being formalized. This is a cycle in the prefix relation, not an actual196 or whole-word cycle. Narrow duplication/coordination claim8052736247.
+
+F-profile repaired source747b is ACCEPTED at run51705601655/evidence6e05eaf1. Strict compile0.525765357s, SAME-object replay0.274324307s 和 full audit0.224331412s passed; object302320B/SHA027578c60329110f2d0b348e0f9d5d200b33078c2b318111321d2965aba30b41, axioms propext/Quot.sound only. Exact receipt is acceptance/incoming-fifteen-six-fifteen-nine.json. The earlier failed45 remains failed.
