@@ -1,30 +1,23 @@
-# Fourth-pair arithmetic fixed 1/1 native preparation
+# Fourth-pair arithmetic 1/1 — actual-failure proof retry
 
-Status: complete excluded packet. The unchanged source/audit have authentic independent source/API review d98b5280f459d35e79b70531fa4d5dad7a61b11f. No native acceptance is claimed. scope.json stays UNFROZEN; activation_base/root_control_review are null.
+The first native attempt at76954fd69fa76d4174d6731059e3c2f079cb14b0, run51705965607/job159838315500, failed twelve omega goals. No target object, replay or imported audit was accepted. Full original79437-byte job log and actual metadata are preserved at475ef84c0f0dd46bdff8ce6039c486a11e039f93. Failure sorryAx output is not acceptance.
 
-## One new mathematical endpoint
+## Current exact mathematical source
 
-Module: P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic.
-Endpoint: fourth_coordinate_pair_of_six_recurrences.
+Repaired source e9e5546ef2db19fbec9f5f38b14c3d6296f015ce is4216 bytes, Git a0dfe84260a1cdc5e3e2ee3290bc412d78c774eb, SHA256 edb28a4e92bd301cee5094ee62409411833ae8be43d4d5abeb7b25003ac8eaf8. The same module and endpoint remain selected: P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic.fourth_coordinate_pair_of_six_recurrences.
 
-The original2471-byte source and1647-byte full imported audit are copied unchanged from674648d5d6a5244a6485d11caccdd3b6dcd11264. The only direct project import is accepted Foundation. The source keeps its explicit six recurrences, actual scalar bounds, four high-cut constraints, two marginal-support premises, thirteen-pair necessary conclusion. This is not a physical production theorem or a resolution of P196. The current scalar/physical2/2 packet ca800834 remains separate and unchanged.
+A single1745-byte insertion adds valid quotient bounds and Euclidean identities before the original case proof. Removing it recovers the entire original2471-byte source. All13 Nat variables,25 hypotheses, full13-pair conclusion, import/options/axiom query and every original proof line remain unchanged. The full1647-byte imported audit remains original Git53d451730d7631cd6cc73888b35e9bd2d0611723.
 
-## Reused native implementation
+Independent source/API/type review d318a661d97547200bbf67db326aa644e46039af passes42 checks. Its complete8478-byte report, Git066f9ce3c189527b9a235d552cfbb7caedf5673f, is copied unchanged into reviews/Arithmetic.COMBINED_REVIEW.json and bound by the authentic original schema. This source remains native pending.
 
-The baseline is the exact controller from successful original run51702500114/head5a9d83b52d8ec3da15660ceeb1db1b67af2eda57, whose authentic log is preserved by root at0f8b321443e526359ecd51497b874d1a94ff2ba2. Its provider, all three old-input restorers, preparation, native limits, axiom parser, execute wrapper and main are byte-identical. The actual stage method is byte-identical. NativeGate has exactly three cardinality replacements: one new module, one endpoint, three new native stages.
+## Unchanged verification semantics
 
-The unchanged old context contains Foundation, Prefix, canonical Temporal, accepted ordinary Control4. Reusing this already checked four-module restoration avoids a new restoration implementation. Only Foundation is imported by the arithmetic target. All eight old source/object files must remain unchanged; no old compilation or replay is run. Original Temporal key/trace retain their canonical provenance; original standalone Control4 keeps its genuine null trace/key. No artificial acceptance entry is created.
+The entire58640-byte controller differs from the first actual attempt in exactly one40-character source-commit literal. Every function body, strict flag, native stage, four-input restoration, resource check, receipt writer, collector, full type/axiom comparison and workflow byte is unchanged. CONTROL_DELTA.json records this precise current retry delta. Prior complete independent review c7c406f9 remains applicable to all unchanged behavior.
 
-The one new target receives strict warning-as-error compilation, official SAME-object replay, complete imported type and axiom audit. Limits remain1 CPU,8 GiB,1200 aggregate native seconds. The source's own bounded heartbeat option remains untouched. Actual stage output and immediate original receipts are preserved; compact TAR upload remains. Existing native stdout record labels are retained from the proven engine; their actual module fields identify this target.
+Scope remains one new module, one endpoint, three native stages, four original accepted inputs and zero accepted-input native calls. Only Foundation is directly imported. Original toolchain, provider, original archives and all accepted source/object bindings are preserved. Limits remain1 CPU,8 GiB,1200 aggregate native seconds. The separate alignment archive and scalar/physical2/2 do not block this arithmetic target.
 
-## Exact review binding
+## Current activation boundary
 
-Preflight consumes the real source review schema: reviewed_commit, endpoints, blockers, source/audit git_blob_sha1, complete expanded-type-match flag. Source/audit bytes are checked against both exact authored Git objects and the review. No generic report is substituted or rewritten.
+Scope is UNFROZEN with null activation_base and root_control_review. The previous active95 workflow was retired in the prepared tree. Root must bind the final reviewed BASE and complete root report, then freeze exactly scope.json plus the unchanged single arithmetic workflow. Fresh live ref/run checks and complete final readbacks remain required.
 
-CONTROL_DELTA.json records complete original/controller hashes, ten unchanged function bodies, the exact three class replacements, sixteen concrete static checks. SOURCE_MANIFEST.json records original mathematical origins. Every reused archive, manifest, receipt, runtime/provider pin is copied unchanged from the actual successful baseline.
-
-## Activation boundary
-
-This preparation performs no Lean process, provider call, archive download, active workflow change, branch/ref mutation, or canonical verifier edit. The original alignment byte transfer is not a dependency of this gate.
-
-Root alone reviews the controller, binds that review, puts the complete packet and retirement of the terminal prior95 workflow in an activation BASE, then freezes scope. The controller restricts the final activation change to scope.json plus research-serotine95-fourth-pair-arithmetic.yml. No extra module or theorem may be added through this packet.
+The inherited original readiness narrative was refreshed to identify the actual repaired source and d318 review. Historical674648/d98b records and the failed run remain immutable and available in ancestry. No new native acceptance is claimed by source/control preparation.
