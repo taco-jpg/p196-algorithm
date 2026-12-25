@@ -14,6 +14,21 @@ set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 8000000
 
+private theorem finite_growth_second :
+    ∀ (a : Fin 19) (u v : Fin 2),
+      u.val = (a.val + v.val) / 10 →
+      8 = (a.val + 1) % 10 + (15 + u.val) % 10 →
+      a.val = 2 ∨ a.val = 11 := by
+  decide
+
+private theorem finite_growth_third :
+    ∀ (a : Fin 19) (u v : Fin 2),
+      u.val = (a.val + v.val) / 10 →
+      (8 = (a.val + 0) % 10 + (2 + u.val) % 10 ∨
+       8 = (a.val + 1) % 10 + (11 + u.val) % 10) →
+      a.val = 6 ∨ a.val = 15 := by
+  decide
+
 private theorem six_eight_eight_four_width
     (a : Nat → Nat) (N : Nat) (ha : Admissible N a)
     (hp : Prefix a N 6 8 8) (h3 : a 3 = 4) : 5 ≤ N := by
@@ -84,7 +99,13 @@ theorem incoming_six_eight_eight_four_inverse
     have ht1 : carry q (L - 1) = (q 1 + carry q (L - 2)) / 10 := by
       simpa only [show L - 1 - 1 = L - 2 by omega] using
         (folded_carry_transition q L 1 (by omega) ha.2.2.2.1).2
-    have hq1 : q 1 = 2 ∨ q 1 = 11 := by omega
+    have hq1 : q 1 = 2 ∨ q 1 = 11 := by
+      have htable := finite_growth_second
+        ⟨q 1, Nat.lt_succ_of_le hq1Bound⟩
+        ⟨carry q (L - 1), Nat.lt_succ_of_le hbHigh1⟩
+        ⟨carry q (L - 2), Nat.lt_succ_of_le hbHigh2⟩
+      dsimp only at htable
+      exact htable ht1 he1
     have hl2 : carry q 2 = (q 1 + 1) / 10 := by
       simpa only [hl1] using
         (folded_carry_transition q L 1 (by omega) ha.2.2.2.1).1
@@ -99,7 +120,17 @@ theorem incoming_six_eight_eight_four_inverse
       simpa only [show L - 1 - 2 = L - 3 by omega] using
         (folded_carry_transition q L 2 (by omega) ha.2.2.2.1).2
     have hq2 : q 2 = 6 ∨ q 2 = 15 := by
-      rcases hq1 with hq1 | hq1 <;> omega
+      have htable := finite_growth_third
+        ⟨q 2, Nat.lt_succ_of_le hq2Bound⟩
+        ⟨carry q (L - 2), Nat.lt_succ_of_le hbHigh2⟩
+        ⟨carry q (L - 3), Nat.lt_succ_of_le hbHigh3⟩
+      dsimp only at htable
+      apply htable ht2
+      rcases hq1 with hq1 | hq1
+      · have hl2z : carry q 2 = 0 := by simpa only [hq1] using hl2
+        exact Or.inl (by simpa only [hq1, hl2z] using he2)
+      · have hl2o : carry q 2 = 1 := by simpa only [hq1] using hl2
+        exact Or.inr (by simpa only [hq1, hl2o] using he2)
     have hd2 : extended q L (L - 3) = (q 2 + carry q (L - 3)) % 10 := by
       simpa only [show L - 1 - 2 = L - 3 by omega] using
         folded_delay_update q L 2 (by omega) ha.2.2.2.1
