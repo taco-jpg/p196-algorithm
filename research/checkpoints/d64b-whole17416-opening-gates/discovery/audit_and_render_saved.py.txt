@@ -1,0 +1,100 @@
+"""Audit only saved choices and render literal Lean obligations; no candidate evaluation."""
+from pathlib import Path
+import hashlib,json,subprocess,sys
+D=Path(__file__).resolve().parent
+def sha(b):return hashlib.sha256(b).hexdigest()
+def read(p):return json.loads(Path(p).read_text())
+def bind(p):
+ p=Path(p);b=p.read_bytes();return {'path':str(p),'bytes':len(b),'sha256':sha(b),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def save(p,obj):
+ with p.open('x') as f:f.write(json.dumps(obj,indent=2,sort_keys=True)+'\n')
+ return bind(p)
+expected={'intent.json':'680c8f63c92a8992f9b3ef2861af080439c5365b1ba878e4eaedab6a4c6d851c','execution.json':'a1febd0c0ccccf459544d67a12e1f43482286dac13ba36a720430d3e5e3e8722','journal.jsonl':'b4bf330a736222d19f680d3d40917d293acad510079294ff17f68eac61b15da8','results.json':'5b3b0fff1a331612aa18e10b0f83ec1886248d6ffa92d6ef164099085936b7f4','seed_0.json':'5d20a8450bbd9974b47f515814558babf82e4a73c10b923caa8814ec294'}
+expected['seed_0.json']='5d20a8450bbd9974b47f515814558babf82e4a73c10b9239d502caa8814ec294'
+expected['seed_1.json']='e118fc5f03dc92c88398e836796474a2e146efc6d196beec281c269b6d41db30'
+expected['seed_2.json']='a516cc08a86782a2aced767200d3adbff735934d24ea6e8550f956542610a8b0'
+assert all(bind(D/n)['sha256']==s for n,s in expected.items())
+e=read(D/'execution.json');r=read(D/'results.json');intent=read(D/'intent.json')
+assert e['status']==r['status']=='COMPLETED_DISCOVERY_NOT_A_PROOF' and e['failure'] is None
+assert (e['complete_seed_count'],e['fresh_transition_computations'],e['cache_hits'],e['imported_cache_entries'],e['imported_cache_hits'])==(3,300,29,16630,0)
+assert e['Lean_invocations']==e['original_queries']==0 and e['replay_permitted'] is False
+assert bind(D/'driver.py')['sha256']==intent['producer']['sha256']=='86e3d6d13cb88453af1f2ba065b2ab4a2c0f88011a88f6ebcc2697286e96a696'
+assert bind(D/'independent_driver_review.json')['sha256']=='17215e226a33d2981765f089bc2afd11721756c31f8d6abaccbf73ffdc3fd46f'
+cache={}
+prior_bound=[]
+for prior in read(D/'dedup.json')['journals']:
+ b=prior['bindings']['journal.jsonl'];p=Path(b['path']);raw=p.read_bytes();assert sha(raw)==b['sha256']
+ chain='0'*64;pending=set();count=0;before=len(cache)
+ for line in raw.splitlines(keepends=True):
+  item=json.loads(line);assert item['sequence']==count and item['previous_sha256']==chain
+  kind,data=item['kind'],item['data']
+  if kind in ('TRANSITION_START','TRANSITION_RESULT'):
+   key=(data['phase'],tuple(data['prefix']))
+   if kind=='TRANSITION_START':
+    assert key not in cache and key not in pending;pending.add(key)
+   else:
+    assert key in pending and key not in cache;pending.remove(key)
+    cache[key]=[tuple(x) for x in data['choices']]
+  else:assert kind in ('SEED_START','SEED_COMPLETE','LAYER_COMPLETE') and not pending
+  chain=sha(line);count+=1
+ assert not pending and count==prior['events'] and len(cache)-before==prior['fresh_keys'] and chain==prior['last_chain']
+ prior_bound.append(bind(p))
+assert len(cache)==16630
+old_keys=frozenset(cache)
+lines=(D/'journal.jsonl').read_bytes().splitlines(keepends=True);events=[];chain='0'*64
+for i,line in enumerate(lines):
+ item=json.loads(line);assert item['sequence']==i and item['previous_sha256']==chain
+ events.append((item['kind'],item['data']));chain=sha(line)
+assert len(events)==741==e['journal_events'] and chain==e['journal_last_sha256']==r['journal_last_sha256']
+cursor=0;fresh=0;hits=0;imported_hits=0
+def expect(kind,data):
+ global cursor
+ assert events[cursor]==(kind,data),(cursor,kind)
+ cursor+=1
+observed=[]
+for i,x in enumerate([12,13,14]):
+ outcome=read(D/('seed_'+str(i)+'.json'));assert outcome==r['outcomes'][i]
+ seed=[17,4,16,9,x];assert outcome['seed']==seed and outcome['seed_index']==i
+ expect('SEED_START',{'seed_index':i,'seed':seed})
+ current=[tuple(seed)];assert outcome['layers'][0]=={'depth':0,'states':[seed]}
+ for phase in range(45):
+  target=[];seen=set()
+  for prefix in current:
+   key=(phase,prefix)
+   if key not in cache:
+    expect('TRANSITION_START',{'phase':phase,'prefix':list(prefix)})
+    kind,data=events[cursor]
+    assert kind=='TRANSITION_RESULT' and data['phase']==phase and data['prefix']==list(prefix)
+    cache[key]=[tuple(v) for v in data['choices']];cursor+=1;fresh+=1
+   else:
+    hits+=1
+    if key in old_keys:imported_hits+=1
+   for choice in cache[key]:
+    if choice not in seen:seen.add(choice);target.append(choice)
+  current=target;states=[list(v) for v in current]
+  expect('LAYER_COMPLETE',{'seed_index':i,'depth':phase+1,'states':states})
+  assert outcome['layers'][phase+1]=={'depth':phase+1,'states':states}
+ assert current==outcome['final_states']==[] and outcome['exhausted'] is True
+ first=next(z['depth'] for z in outcome['layers'] if z['states']==[])
+ assert first==outcome['first_empty_depth']==[10,12,12][i]
+ b=bind(D/('seed_'+str(i)+'.json'))
+ expect('SEED_COMPLETE',{'seed_index':i,'outcome':{k:b[k] for k in ['path','bytes','sha256']}})
+ observed.append({'seed':seed,'first_empty_depth':first,'layer_counts':[len(z['states']) for z in outcome['layers']],'input':b})
+assert cursor==len(events) and (fresh,hits,imported_hits,len(cache))==(300,29,0,16930)
+audit={'schema':'p196-three174169-recorded-outcome-audit-v1','status':'PASS_RECORDED_DATA_NOT_YET_A_LEAN_PROOF','actual_execution':'7587f9/session51099 -> c400bf exit0; one invocation','driver':bind(D/'driver.py'),'review':bind(D/'independent_driver_review.json'),'intent':bind(D/'intent.json'),'execution':bind(D/'execution.json'),'results':bind(D/'results.json'),'journal':bind(D/'journal.jsonl'),'prior_journals':prior_bound,'prior_keys':16630,'new_keys':300,'combined_distinct_keys':16930,'journal_events':741,'all_events_and_layers_reconstructed_only_from_recorded_choices':True,'outcomes':observed,'candidate_reevaluations':0,'Lean_invocations':0,'original_queries':0,'driver_replays':0,'mandatory_freeze':'Never rerun any of these 16930 completed transition keys as discovery. New Lean kernel acceptance is required.','P196_status':'UNRESOLVED'}
+audit_binding=save(D/'recorded_outcome_audit.json',audit)
+renderer=Path('/workspace/library-files/.scratch-d64b-six-layer-repair/render_saved_layer_proof.py')
+assert bind(renderer)['sha256']=='da2192a7ee0a55d3936f277d7650ddafc5fce7321bd0332ff87fae0b4ad1b0b6'
+helper=Path('/workspace/library-files/.scratch-d64b-ten1741549-layer-repair/repair04/completed/payload/lean/P196/N228RootPrefix17415/LayerCertificate.lean')
+assert bind(helper)['sha256']=='568043b5578ab86a117032ee484129b820ba5cb2fc00b69a57e5a102f15b12fe'
+rendered=[]
+for i,word in enumerate(['Twelve','Thirteen','Fourteen']):
+ source=D/('source/lean/P196/N228RootPrefix17416/Fifth'+word+'.lean')
+ command=[sys.executable,str(renderer),'--input',str(D/('seed_'+str(i)+'.json')),'--input-sha256',observed[i]['input']['sha256'],'--theorem','prefix174169'+str([12,13,14][i])+'_exhausted','--expected-seed',json.dumps(observed[i]['seed']),'--output',str(source)]
+ result=subprocess.run(command,text=True,capture_output=True)
+ assert result.returncode==0,(result.stdout,result.stderr)
+ rendered.append({'source':bind(source),'provenance':bind(source.with_suffix('.provenance.json')),'render_output':json.loads(result.stdout),'command':command})
+record={'schema':'p196-three174169-saved-layer-rendering-v1','status':'SOURCE_ONLY_UNCOMPILED','renderer':bind(renderer),'checked_helper':bind(helper),'recorded_audit':audit_binding,'rendered':rendered,'new_candidate_evaluations':0,'Lean_invocations':0,'original_queries':0}
+save(D/'saved_layer_source_preparation.json',record)
+print(json.dumps({'status':record['status'],'audit':audit_binding,'sources':[x['source'] for x in rendered],'blocks':[x['render_output']['block_count'] for x in rendered],'recorded_rows':[x['render_output']['recorded_source_rows'] for x in rendered],'combined_keys':16930}))
+

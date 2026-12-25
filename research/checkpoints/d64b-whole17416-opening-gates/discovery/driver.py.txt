@@ -1,0 +1,294 @@
+"""One journaled discovery pass for three new length-five prefixes using all five complete prior caches; not a proof."""
+from pathlib import Path
+import ast, hashlib, json, os, re, resource, time
+
+ROOT = Path(__file__).resolve().parent
+RECOVERY = Path('/workspace/scratch/p196_d64b_recovery_20261223')
+PAYLOAD = Path('/workspace/library-files/.scratch-d64b-whole1741518-composition/ci/final/payload/lean/P196')
+SEEDS = [[17,4,16,9,x] for x in (12,13,14)]
+DEPTH = 45
+MAX_STATES = 50000
+PINS = {
+    'N76WidthFourExclusion/WidthFourFrames.lean': '7842663ed80001f9fa893720c91d851ad7e74b308aa07426fdc82b92bcdcb4bc',
+    'N152CarrySeparation/RenewalPrefixBarrier.lean': '30d155a1c090b854de3da1407878a23ad64e5252abcf6d00e508cc7bb0e75ccc',
+    'N152CarrySeparation/ShortRenewalGate.lean': '2a891311ef75d330f9f89410bdc2b5197175c19811828b313383fd86c057a4bc',
+    'N228RootPrefix17415/Engine.lean': '233cad23b8db63bb144be4595dc9b09d360fdcb4f6c27479e7a44f00aeb803a1',
+    'N76LiteralBridge/Adapter.lean': '192947e588fb21dbc13dc498a20a91f69469eb35b18aaba8ea616effcce78acc',
+    'N152CarrySeparation/CarrySeparation.lean': '082505ab8fd7e4448f4b6a89ea794b0f2b70c3897146b5b451d8eed0d3c06876',
+    'N152CarrySeparation/TraceExit.lean': 'c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2',
+}
+DEDUP = ROOT / 'dedup.json'
+DEDUP_SHA256 = 'a72e946a1f3d756fb587f9fb171e7626e9722a61faf0f5c923c9a9768499acbc'
+digest = lambda b: hashlib.sha256(b).hexdigest()
+encode = lambda x: (json.dumps(x, sort_keys=True, separators=(',', ':')) + '\n').encode()
+
+def binding(p):
+    b = p.read_bytes()
+    return {'path': str(p), 'bytes': len(b), 'sha256': digest(b)}
+
+def durable_json(path, value):
+    assert not path.exists(), str(path)
+    temporary = path.with_name(path.name + '.tmp')
+    with temporary.open('xb') as f:
+        f.write(encode(value))
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(temporary, path)
+    fd = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+def load_frames(text):
+    start = text.index('def frames : List Frame := [') + len('def frames : List Frame := [')
+    end = text.index('\n]', start)
+    body = text[start:end]
+    pieces = re.findall(r'\{([^{}]*)\}', body)
+    assert len(pieces) == 76
+    residue = re.sub(r'\{[^{}]*\}', '', body)
+    assert not residue.replace(',', '').strip()
+    names = {
+        'lowIn', 'highIn', 'move', 'lowHead0', 'highLeft0', 'highRight0',
+        'prefix0', 'suffix0', 'lowHead1', 'highLeft1', 'highRight1',
+        'prefix1', 'suffix1', 'targetLeft', 'targetRight',
+    }
+    frames = []
+    for piece in pieces:
+        matches = list(re.finditer(r'(\w+)\s*:=\s*(\[[0-9,\s]*\]|true|false|[0-9]+)', piece))
+        residue = re.sub(r'(\w+)\s*:=\s*(\[[0-9,\s]*\]|true|false|[0-9]+)', '', piece)
+        assert not residue.replace(',', '').strip()
+        assert len(matches) == len(names)
+        f = {}
+        for m in matches:
+            name, value = m.groups()
+            assert name in names and name not in f
+            f[name] = {'true': True, 'false': False}[value] if value in ('true', 'false') else ast.literal_eval(value)
+        assert set(f) == names
+        frames.append(f)
+    return frames
+
+def normalize(word, carry):
+    digits = []
+    for a in word:
+        digits.append((a + carry) % 10)
+        carry = (a + carry) // 10
+    return digits, carry
+
+def candidates(frame, prefix):
+    size = len(frame['targetLeft'])
+    if len(prefix) < size:
+        return [()]
+    low_digits, _ = normalize(prefix, frame['lowIn'])
+    output = []
+    for suffix_bit in (0, 1):
+        reverse_digits, high_exit = normalize(reversed(prefix), suffix_bit)
+        assert high_exit in (0, 1)
+        high = frame['highLeft' + str(high_exit)] + reverse_digits[::-1]
+        combined = [a+b for a,b in zip(low_digits, high)]
+        assert len(combined) == len(prefix)
+        if frame['prefix' + str(high_exit)] and combined[:size] == frame['targetLeft']:
+            output.append(tuple(combined[size:]))
+    return output
+
+def load_prior_cache():
+    prior_specs = [
+        (RECOVERY / 'remote_progress/six_prefix_opening_once', 6, 2832, 5946, {
+            'journal.jsonl': 'f9d3c6d8d5baa4b17a7a3b2ef6acae753df105007f8e0721671149aeb595cf0c',
+            'execution.json': '6894fd4e6f37437e3176d69415daca1fa846a332fac5e3515c18896103e9057d',
+            'results.json': '1fd5c35d96c62ea4521397381d38ee4cc073fc9f650d5978e46b6c497651ea5f',
+        }),
+        (Path('/workspace/library-files/.scratch-d64b-ten1741549-opening-once'), 10, 1484, 3438, {
+            'journal.jsonl': '8d59e84f826a775b20239d979922da8da5f9203efe4ef28c4cb73d78e57307bd',
+            'execution.json': 'e69ccb688aa600d39a5ff3366708e3d342fe8f2bf9401d87625507010e0c43e9',
+            'results.json': 'e99fb7784d84dd55ad86e6857adf921a3fd33168f3056320350b901d081ef132',
+        }),
+        (Path('/workspace/library-files/.scratch-d64b-nineteen1741550-opening-once'), 19, 2369, 5631, {
+            'journal.jsonl': '9f7e8a487d580d9c30751c1908aa80d4201bd34fb8336c592db3db80f1591e4e',
+            'execution.json': 'a1cfa3a980020f43a4c75bcc4dea3ad206e8dc1f1bc355ebc9a5aa369faeddbe',
+            'results.json': '2d32539f19f10e7e9a0ec40c5e129ba3a7b68e38399ea91a007477e45f250b52',
+        }),
+        (Path('/workspace/library-files/.scratch-d64b-thirtyeight1741518-opening-once'), 38, 9639, 21064, {
+            'journal.jsonl': 'bc79dfaab063fd51783ed88c7332b1198fd6ab29848b72f069315dfaf82ff559',
+            'execution.json': 'a8cd05948fbd66c46b248c0b9cc8c843ba2a4c57d8e9493ad7a92fe2fd9d9bdb',
+            'results.json': '20cac368e5224e21286a78182451ae4aa16e3306aac079b0f7dc452b3590759f',
+        }),
+        (Path('/workspace/library-files/.scratch-d64b-low17416-opening-once'), 5, 306, 847, {
+            'journal.jsonl': 'e73db26799bbb466960ced00d713ce1999fe7b1238f1b89cc393f1d7f3b031bb',
+            'execution.json': '400a5090071683c0e5f985705e51115e80c247fcd2d8d1d9c990d5f113017eee',
+            'results.json': 'b9132a2593abac31e8397719dfd10fdedf9907ba65686aed4d24d455754c2a23',
+        }),
+    ]
+    completed = {}
+    all_bound = []
+    for prior, seed_count, transition_count, event_count, pins in prior_specs:
+        bound = {}
+        for name, expected in pins.items():
+            bound[name] = binding(prior / name)
+            assert bound[name]['sha256'] == expected, name
+        execution = json.loads((prior / 'execution.json').read_text())
+        assert execution['status'] == 'COMPLETED_DISCOVERY_NOT_A_PROOF'
+        assert execution['complete_seed_count'] == seed_count
+        prior_count = len(completed)
+        pending = set()
+        chain = '0' * 64
+        count = 0
+        for raw in (prior / 'journal.jsonl').read_bytes().splitlines(keepends=True):
+            item = json.loads(raw)
+            assert item['sequence'] == count and item['previous_sha256'] == chain
+            kind, data = item['kind'], item['data']
+            if kind in ('TRANSITION_START', 'TRANSITION_RESULT'):
+                key = (data['phase'], tuple(data['prefix']))
+                assert 0 <= key[0] < DEPTH
+                if kind == 'TRANSITION_START':
+                    assert key not in completed and key not in pending
+                    pending.add(key)
+                else:
+                    assert key in pending and key not in completed
+                    completed[key] = [tuple(p) for p in data['choices']]
+                    pending.remove(key)
+            else:
+                assert kind in ('SEED_START','SEED_COMPLETE','LAYER_COMPLETE')
+                assert not pending
+            chain = digest(raw)
+            count += 1
+        assert not pending
+        assert len(completed) - prior_count == execution['fresh_transition_computations'] == transition_count
+        assert count == execution['journal_events'] == event_count
+        assert chain == execution['journal_last_sha256']
+        all_bound.append(bound)
+    assert len(completed) == 16630
+    assert all((phase,tuple(seed)) not in completed for seed in SEEDS for phase in range(DEPTH))
+    return completed, all_bound
+
+def main():
+    ROOT.mkdir(parents=True, exist_ok=True)
+    producer = binding(Path(__file__))
+    review_path = ROOT / 'independent_driver_review.json'
+    review = json.loads(review_path.read_text())
+    assert review['status'] == 'PASS'
+    assert review['driver_sha256'] == producer['sha256']
+    assert digest(DEDUP.read_bytes()) == DEDUP_SHA256
+    identities = {}
+    for relative, expected in PINS.items():
+        identities[relative] = binding(PAYLOAD / relative)
+        assert identities[relative]['sha256'] == expected, relative
+    prior_cache, prior_bindings = load_prior_cache()
+    frames = load_frames((PAYLOAD / 'N76WidthFourExclusion/WidthFourFrames.lean').read_text())
+    assert DEPTH == 45 and len(SEEDS) == len({tuple(s) for s in SEEDS}) == 3
+    assert all(len(s) == 5 and all(0 <= a <= 18 for a in s) for s in SEEDS)
+    reserved = ['intent.json', 'journal.jsonl', 'results.json', 'execution.json']
+    assert not any((ROOT / n).exists() or (ROOT / (n + '.tmp')).exists() for n in reserved), 'Prior execution exists; inspect, never replay.'
+    assert not list(ROOT.glob('seed_*.json*')), 'Prior per-seed outcomes exist; inspect, never replay.'
+    intent = {
+        'schema': 'p196-three174169-fifths-new-prefixes-once-v1', 'status': 'STARTED',
+        'producer': producer, 'review': binding(review_path), 'dedup': binding(DEDUP),
+        'checked_input_sources': identities, 'seeds': SEEDS, 'depth': DEPTH,
+        'imported_completed_cache': prior_bindings,
+        'imported_cache_entries': len(prior_cache),
+        'interpretation': 'Mirrors N228RootPrefix17415.layers; sufficient discovery only. Every mathematical claim requires a new actual Lean gate.',
+        'canonical_source_commit': '36dd4d9e6a3f86e8c6a70e183d1131b9b0e3edc2',
+        'original_width64_queries': 0, 'old_three_four_five_cell_probe_replays': 0,
+        'bounds': {'CPU_seconds': 120, 'address_space_bytes': 536870912, 'max_states': MAX_STATES},
+        'on_interruption': 'UNKNOWN; preserve every consumed transition. Never restart this driver.',
+    }
+    durable_json(ROOT / 'intent.json', intent)
+    resource.setrlimit(resource.RLIMIT_CPU, (120, 120))
+    resource.setrlimit(resource.RLIMIT_AS, (536870912, 536870912))
+    started = time.monotonic()
+    journal = (ROOT / 'journal.jsonl').open('xb', buffering=0)
+    chain = '0' * 64
+    sequence = 0
+    cache = dict(prior_cache)
+    imported_keys = frozenset(prior_cache)
+    imported_cache_hits = 0
+    transition_count = 0
+    cache_hits = 0
+    results = []
+    status = 'UNKNOWN'
+    failure = None
+    def event(kind, data):
+        nonlocal chain, sequence
+        item = {'sequence': sequence, 'previous_sha256': chain, 'kind': kind, 'data': data}
+        raw = encode(item)
+        written = journal.write(raw)
+        if written != len(raw):
+            raise OSError("SHORT_JOURNAL_WRITE")
+        os.fsync(journal.fileno())
+        chain = digest(raw)
+        sequence += 1
+    try:
+        for seed_index, seed in enumerate(SEEDS):
+            current = [tuple(seed)]
+            history = [{'depth': 0, 'states': [list(p) for p in current]}]
+            event('SEED_START', {'seed_index': seed_index, 'seed': seed})
+            for phase in range(DEPTH):
+                next_states = []
+                seen = set()
+                for prefix in current:
+                    key = (phase, prefix)
+                    if key in cache:
+                        choices = cache[key]
+                        cache_hits += 1
+                        if key in imported_keys:
+                            imported_cache_hits += 1
+                    else:
+                        event('TRANSITION_START', {'phase': phase, 'prefix': prefix})
+                        choices = candidates(frames[phase], prefix)
+                        event('TRANSITION_RESULT', {'phase': phase, 'prefix': prefix, 'choices': choices})
+                        cache[key] = choices
+                        transition_count += 1
+                    for choice in choices:
+                        if choice not in seen:
+                            seen.add(choice)
+                            next_states.append(choice)
+                            assert len(next_states) <= MAX_STATES, 'STATE_CAP_UNKNOWN'
+                current = next_states
+                layer = {'depth': phase+1, 'states': [list(p) for p in current]}
+                event('LAYER_COMPLETE', {'seed_index': seed_index, **layer})
+                history.append(layer)
+            row = {
+                'seed_index': seed_index, 'seed': seed, 'depth': DEPTH,
+                'exhausted': current == [],
+                'first_empty_depth': next((x['depth'] for x in history if x['states'] == []), None),
+                'final_states': [list(p) for p in current],
+                'layers': history,
+                'Lean_verification': 'REQUIRED_NOT_YET_EXECUTED',
+            }
+            durable_json(ROOT / ('seed_' + str(seed_index) + '.json'), row)
+            results.append(row)
+            event('SEED_COMPLETE', {'seed_index': seed_index, 'outcome': binding(ROOT / ('seed_' + str(seed_index) + '.json'))})
+        durable_json(ROOT / 'results.json', {
+            'status': 'COMPLETED_DISCOVERY_NOT_A_PROOF', 'outcomes': results,
+            'fresh_transition_computations': transition_count, 'cache_hits': cache_hits,
+            'journal_last_sha256': chain,
+            'imported_cache_entries': len(prior_cache),
+            'imported_cache_hits': imported_cache_hits,
+        })
+        status = 'COMPLETED_DISCOVERY_NOT_A_PROOF'
+    except BaseException as error:
+        failure = repr(error)
+        try:
+            event('FAILURE_UNKNOWN', {'exception': failure})
+        except BaseException:
+            pass
+    finally:
+        journal.close()
+        execution = {
+            'status': status, 'failure': failure, 'elapsed_seconds': time.monotonic()-started,
+            'intent': binding(ROOT / 'intent.json'), 'journal': binding(ROOT / 'journal.jsonl'),
+            'journal_events': sequence, 'journal_last_sha256': chain,
+            'fresh_transition_computations': transition_count, 'cache_hits': cache_hits,
+            'complete_seed_count': len(results), 'Lean_invocations': 0, 'original_queries': 0,
+            'imported_cache_entries': len(prior_cache),
+            'imported_cache_hits': imported_cache_hits,
+            'P196_status': 'UNRESOLVED', 'replay_permitted': False,
+        }
+        if (ROOT / 'results.json').exists():
+            execution['results'] = binding(ROOT / 'results.json')
+        durable_json(ROOT / 'execution.json', execution)
+        print(json.dumps({k: execution[k] for k in ['status','failure','complete_seed_count','fresh_transition_computations','cache_hits','elapsed_seconds']}), flush=True)
+    assert status == 'COMPLETED_DISCOVERY_NOT_A_PROOF', failure
+
+if __name__ == '__main__':
+    main()

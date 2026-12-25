@@ -1,0 +1,111 @@
+from pathlib import Path
+import ast, hashlib, json
+
+ROOT = Path('/workspace/library-files/.scratch-d64b-three174169-fifths-opening-once')
+sha = lambda b: hashlib.sha256(b).hexdigest()
+def bind(p):
+    b = Path(p).read_bytes()
+    return {'path': str(p), 'bytes': len(b), 'sha256': sha(b),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(b)).encode() + b'\0' + b).hexdigest()}
+
+pack_path = ROOT / 'source_review_pack.json'
+assert sha(pack_path.read_bytes()) == '942084922691d379381b44ee1b19493e03b42bd7fcda1f474e8d903131be0f13'
+pack = json.loads(pack_path.read_text())
+for f in pack['files']:
+    b = f['text'].encode()
+    assert len(b) == f['binding']['bytes'] and sha(b) == f['binding']['sha256']
+    assert bind(f['binding']['path']) == f['binding']
+files = {f['binding']['path']: f for f in pack['files']}
+prep = json.loads(files[str(ROOT / 'driver_preparation.json')]['text'])
+driver = files[str(ROOT / 'driver.py')]['text']
+template = files[prep['template']['path']]['text']
+fwd = template
+for edit in prep['exact_substitutions']:
+    assert fwd.count(edit['old']) == edit['count'] == 1
+    fwd = fwd.replace(edit['old'], edit['new'])
+assert fwd == driver and len(prep['exact_substitutions']) == 8
+rev = driver
+for edit in reversed(prep['exact_substitutions']):
+    assert rev.count(edit['new']) == edit['count'] == 1
+    rev = rev.replace(edit['new'], edit['old'])
+assert rev == template
+old_ast, new_ast = ast.parse(template), ast.parse(driver)
+def functions(tree):
+    return {n.name: ast.dump(n, include_attributes=False) for n in tree.body if isinstance(n, ast.FunctionDef)}
+old_functions, new_functions = functions(old_ast), functions(new_ast)
+for name in ['binding', 'durable_json', 'load_frames', 'normalize', 'candidates']:
+    assert old_functions[name] == new_functions[name]
+pins_node = next(n for n in new_ast.body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'PINS' for t in n.targets))
+pins = ast.literal_eval(pins_node.value)
+assert len(pins) == 7 and set(pins) == set(prep['input_bindings'])
+for name, row in prep['input_bindings'].items():
+    assert bind(row['path']) == row and pins[name] == row['sha256']
+prior_review = json.loads(files[prep['template_review']['path']]['text'])
+assert prior_review['status'] == 'PASS'
+assert prior_review['driver_sha256'] == prep['template']['sha256']
+audit = json.loads(files[prep['template_outcome_audit']['path']]['text'])
+assert audit['status'] == 'PASS_RECORDED_DATA_NOT_YET_A_LEAN_PROOF'
+assert (audit['prior_keys'], audit['new_keys'], audit['combined_distinct_keys']) == (16324, 306, 16630)
+dedup = json.loads(files[str(ROOT / 'dedup.json')]['text'])
+assert dedup['journals'] == prep['prior_journals']
+assert dedup['seeds'] == prep['seeds'] == [[17,4,16,9,x] for x in (12,13,14)]
+assert dedup['matches_at_any_phase'] == [] and dedup['combined_unique_completed_rows'] == 16630
+completed, journal_audits = set(), []
+for j in prep['prior_journals']:
+    for row in j['bindings'].values():
+        assert bind(row['path']) == row
+    execution = json.loads(Path(j['bindings']['execution.json']['path']).read_text())
+    assert execution['status'] == 'COMPLETED_DISCOVERY_NOT_A_PROOF'
+    assert execution['complete_seed_count'] == j['seed_count']
+    chain, count, pending, before = '0' * 64, 0, set(), len(completed)
+    for raw in Path(j['bindings']['journal.jsonl']['path']).read_bytes().splitlines(keepends=True):
+        item = json.loads(raw)
+        assert item['sequence'] == count and item['previous_sha256'] == chain
+        kind, data = item['kind'], item['data']
+        if kind in ('TRANSITION_START', 'TRANSITION_RESULT'):
+            key = (data['phase'], tuple(data['prefix']))
+            assert 0 <= key[0] < 45
+            if kind == 'TRANSITION_START':
+                assert key not in completed and key not in pending
+                pending.add(key)
+            else:
+                assert key in pending and key not in completed
+                pending.remove(key)
+                completed.add(key)
+        else:
+            assert kind in ('SEED_START', 'SEED_COMPLETE', 'LAYER_COMPLETE') and not pending
+        chain, count = sha(raw), count + 1
+    assert not pending
+    assert len(completed)-before == j['fresh_keys'] == execution['fresh_transition_computations']
+    assert count == j['events'] == execution['journal_events']
+    assert chain == j['last_chain'] == execution['journal_last_sha256']
+    journal_audits.append({'root': j['root'], 'events': count, 'fresh_keys': len(completed)-before, 'last_chain': chain})
+assert len(completed) == 16630
+assert all((phase, tuple(seed)) not in completed for seed in prep['seeds'] for phase in range(45))
+for name in ['intent.json', 'journal.jsonl', 'results.json', 'execution.json']:
+    assert not (ROOT / name).exists() and not (ROOT / (name + '.tmp')).exists()
+assert not list(ROOT.glob('seed_*.json*'))
+assert dedup['transition_evaluations'] == dedup['Lean_invocations'] == dedup['original_queries'] == 0
+retained = json.loads(files[str(ROOT / 'retained_source_search.json')]['text'])
+assert retained['matched_paths'] == []
+out = ROOT / 'independent_driver_review.json'
+assert not out.exists()
+review = {
+    'schema': 'p196-three174169-fifths-root-independent-driver-review-v1',
+    'status': 'PASS', 'reviewer': 'root', 'driver_sha256': prep['driver']['sha256'],
+    'driver': bind(ROOT / 'driver.py'), 'review_packet': bind(pack_path),
+    'review_producer': bind(Path(__file__)), 'template': prep['template'],
+    'template_review': prep['template_review'], 'template_outcome_audit': prep['template_outcome_audit'],
+    'exact_substitution_count': 8, 'exact_forward_and_reverse_reconstruction': True,
+    'core_function_ASTs_unchanged': ['binding', 'durable_json', 'load_frames', 'normalize', 'candidates'],
+    'all_seven_input_pins_independently_verified': True, 'five_journals_independently_hash_chain_checked': journal_audits,
+    'completed_disjoint_keys': len(completed), 'new_seed_matches_any_phase': [],
+    'seeds': prep['seeds'], 'depth': 45, 'bounds': prep['bounds'],
+    'no_prior_driver_attempt_at_review': True, 'required_at_execution': 'Recheck the unchanged driver and all once-only guards immediately before one invocation; preserve the external reservation and every outcome.',
+    'new_transition_evaluations': 0, 'old_candidate_reevaluations': 0, 'original_queries': 0,
+    'Lean_invocations': 0, 'P196_status': 'UNRESOLVED',
+    'scope': 'Source and deduplication review only. Discovery outcomes require actual Lean compilation, official kernel replay, and endpoint audits.'
+}
+with out.open('x') as f:
+    f.write(json.dumps(review, indent=2) + '\n')
+print(json.dumps({'status': review['status'], 'review': bind(out), 'completed_disjoint_keys': len(completed), 'transition_evaluations': 0}))
