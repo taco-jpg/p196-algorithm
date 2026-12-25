@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkSpliceExtensionObstruction
+#print axioms NeutralNineCap.EightBulkSpliceExtensionObstruction.two_edge_third_obstruction
+#print axioms NeutralNineCap.EightBulkSpliceExtensionObstruction.no_third_extension_of_splice
+#print axioms NeutralNineCap.EightBulkSpliceExtensionObstruction.no_periodic_fourth_extension_of_splice
