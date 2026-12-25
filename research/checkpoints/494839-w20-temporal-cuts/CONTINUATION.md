@@ -1,46 +1,44 @@
-# P196 checkpoint62
+# P196 checkpoint63
 
-P196 UNDECIDED; ordinary196 entry unproved. Original W20/scalarT240 physical rows/carries, independent b0/80/160 和 actual239-to-0 preserved.
+P196 UNDECIDED; ordinary196 entry unproved. Original W20/scalarT240 physical rows/carries, independent offsets0/80/160 和 actual239-to-0 retained. Inventory114modules/groups,158endpoints,342canonical previews is not collective native acceptance.
 
-Inventory:111 complete source modules/groups,153 endpoints,333 canonical previews. This source inventory is not collective native acceptance. All previous failed approaches, drafts, original receipts 和 accepted cohorts remain.
+## New complete mathematical sources
 
-## New mathematical work
+A-low forward b7dd950c4516ce03cdd93556bf2f31b2f977e107, finald2369205d03b604178b2bf481cdb072f21be99d7, independentreviewf5fc5d7ad385bfb4566ce58dcb8808b4dc99c134. Under original31/27A plus selected25fifth1/6:
+|25fifth|25six|H256|26six|H265|27six|H276|28six|29fifth|
+|---|---|---|---|---|---|---|---|---|
+|1|10|0|0|0|3|0|6|9|
+|1|11|0|2|0|5|0|10|4|
+|6|5|1|11|1|5|0|10|4|
+|6|6|1|13|1|7|1|15|9|
+Width>=7 is derived; H266 remains unspecified. Original24 depth7 supplies the necessary first upper11/second lower5 before forward composition. Seven exact helpers, five scalars, two actual private consumers, two public endpoints.
 
-A4 source6246bfc1ba62711b8e3bc7a0da6c09e1271d30d7 now final56ca92185c717520353157e7950da5d055151c41 with independent full review5231b3a427900e0024f8083868771ae0696ce13d. Its four original25/26 fifth histories are unchanged.
+A3 earlier source7f69959cbaa05c053bee60feee3baf2cad4089ae, final18026733e7fbb306a6c20731724e9d143293fca8, review7be523bf89bad46cb59555179eda1a070351faf1. Original25[8,12,10,5] fixes24[14,3,18,1,4],23[16,11,8,10,11]/H2351; fifth11 fixes24six7,23six13/H2360/H2450 by the SAME22 dual-nine obstruction. No31 or added width/carry premise.
 
-A-forward source01ba7d0c4cf44d22981db77b4317573799472864, final7819f8ba3537b7f726d44cd2961899d355850469, reviewd29b24e9d7b1bd2d47b84f356e7de90ba6cd3e43. Endpoint caps_phase31_ten_nine_thirteen_A_forward_sixth uses only originalcaps,31[8,10,10,9,13],27A[14,13,6,4,6]. It derives width>=7 和 three paired26/27/28/29 sixth/fifth histories:
-- 26six0 OR (26fifth12,26six9,H2661), then27six3/H2760,28six6,29fifth9.
-- 26six2/11, then27six5/H2760,28six10,29fifth4.
-- 26six4/13, then27six7/H2761,28six15,29fifth9.
-The valid coefficient9/carry1 case is retained. H266 otherwise remains unspecified.
+Bthird prior-five source2b99bf7b78f06741c9a7fd7175832f5c4e85766c, pending97dfdd1c5aa1d548c4411ea35140f3f2a7f0f555, independentreviewd02aac34e049f315fc8d7ac08cb558c05ad75c56. Original31/27B/25third premises give three paired(actual22.take5,actual21.take5,H215) histories:
+([18,11,6,13,8],[9,5,13,6,4],0);
+([18,11,6,13,17],[9,5,13,6,8],1);
+([18,11,15,4,8],[9,5,17,11,13],1).
+Actual21 fourth lower excludes22q6/r4; actual20 depth6 moving regular-nine excludes22q15/r13; the fifth bound excludes15/4/17. Metadata finalization pending; source review completed.
 
-A-low earlier source4c112a3e66d67be3a883550aef813c22f484ebe6, complete pending-review packet870b275274aea6f14c8bfed719938567d34dcdda, is anchored at its requested predecessor63 path. Module Terminal25TenOneEarlier contains two endpoints. Only original25.take4=[8,12,10,1] is needed for paired23/24 histories:
-24[14,3,18,1,0],23[16,11,8,10,9],H2351; OR
-24[14,3,18,10,9],23[16,11,8,15,9],H2350,H2451.
-Under25fifth1/6 the actual24six possibilities retain those pairings: low arm1/10 or6/15; high arm10 or15. Semantic full source/math/API/metadata review is active. No native verification yet.
+A-low earlier4c112 is now final87c07/review810079. All these new sources remain uncompiled/unreplayed; source review is not kernel acceptance.
 
-Bthird earlier-six source3c082dfb14a12cdf0c82b8b44133e57beb09a887 is final2388ab3e0a647a63d653d27ce0c1ad4bae3d62a8, rootreviewd75cde8f3f7f96c5748ec257cdd80dd91579bde7.
+## Actual native34 failure 和 reviewed repair
 
-Bthird seventh sourceba0079d57e3366cc5694976125afc5287a06d9bc, finald3789c34b6fa868cf39325bf7d420a1fe4c9fdda, review18401364d871e34b943ba15303a1d540b4124f07. Under original31/27B/25[8,12,10,7,12], actual23.take7=[16,11,8,10,12,12,10], paired with (25six7,24seventh1,H2370) OR (25six8,24seventh2,H2371). All earlier22 q/r combinations remain until an actual prior-row obstruction excludes them.
+Original successor1bcc6b32e5712d811479cd63fb52418d50c7c84e, run51757534685/job160004742143 failed. Six targets built unreplayed: Terminal22FifteenSixFifthBound,Terminal24EighteenFourthBound,Terminal25LargeThirdFourthGate,Terminal25TenSevenFifthGate,Terminal28ThirdLowerBound,Terminal29SixteenEightZeroCut. Terminal34SevenSixteenBounds then reached1200s; no theorem location was emitted. Receipt persistence was interrupted again. Full original log33f767b93118de6b3c42712afb715b58c8b169cb is retained. Canonical replay did not begin. Runtime owns sole original six-object/cost/ledger intake; current object authentication is pending.
 
-Bthird width9 source177caa40fc888d719a36d2c097ff18907cfbcdac, final0ca2983a0439cdce607159d15842cb77d3673b4c, rootreview86e92ac34536e58b69d426b12df6d6c723e34816. Same original premises imply width>=9 via independent physical b0/80/160 boundary contradictions. This supports deeper original-caps adapters; it does not itself improve the Construction width>=23 requirement. No standalone width10/11 research is assigned.
+Corrected repair source1e860c4435172e259443f75410f08769f95bb829, final829f821f1aac35ab1a19474a8a2ae054ea13a9b1, map3487a42b709fcc297ff50e1e388c1ba592f24dea, fullreview46f64ef29bc11a212f5b095c493568fddc755cb3. Three private arithmetic bodies now use11 small scalar helpers; all existing signatures, public proofs, imports/options 和 other proofs are inverse-exact. The first proposalee611 was false because its head helper lost k=(p+j)/10. Blockedreview17c45 and complete Lean counterexamples1d8eef are preserved. The corrected helper retains actual inwardj and its quotient. No measured performance, new compile or gate activation yet.
 
-All these sources are complete, source-reviewed where explicitly stated, uncompiled/unreplayed. No new accepted result is inferred from source review.
+Original ca309 timeout/interrupted costs remain failure history. Six reused SAME objects must retain their actual compile costs and residual compile+replay budgets. Changed source receives only the unchanged normal limits; no unchanged-key budget reset.
 
-## Exact active native34 successor
+## Completed originalce53 custody
 
-Source1bcc6b32e5712d811479cd63fb52418d50c7c84e/tree00f32fa61d1c7ae22faeb2ddc0b2c374c7f649bf, run51757534685/job160004742143. Root activation01e3412ca54222dd66efb00708ecf4768fd257e0, independent launcherreview21b400a2d9e5448558edd638909d1d3777044f02. All64fixtures, launcher, dependency21 和157foundation bindings passed. Monitored prebuild/canonical step20 started08:49:11UTC; runtime reports it still active at09:03. No failed step or acceptance reported.
+Original launcher-failedce53 run51754871754 had zero compiler/checker/replay/newkeys. Its sole outer-retention51759428798/job160010902033 succeeded. Permanent commitf6fb9a39a3d3f204b646522aa29e6b38473fc4b1, soleparentce53; all431files are included here. Final18-check receipt ee6e5781d1f7877265c56a6dc3aeec7f5dceabe1 binds actual64fixtures,157objects/1099outputs/cost histories,6605composition 和 three originalledgers. Original ZIPs retained once as125parts; inner tar never opened. Complete431path recursive check plus five ancestor sibling checks resolves compare-service300path truncation. Do not repeat custody or inner inspection.
 
-34modules/44endpoints,91required,191preservation,157oldobjects/1099outputs,6605explicitoldledger,6GiB/1200s per invocation AND same-object compile+replay,oneworker,64fixtures 和 canonical controls unchanged. Expected34firstreplays/ledger6639 are requirements, not observed outcomes. Runtime owns the sole actual successor outcome.
+## Actual unfinished work 和 allocation
 
-## Originalce53 outer custody
+Root's A2 unique-history preliminary argument9a78dcede0af03540536b831dcb655c70238ae02 and six-scalar Lean stage7f089ce9c1390559d5e155c4ce324d6834926223 are saved, not established. The argument would remove the high24 header and low24six15, leaving23[16,11,8,10,9,12,9]/H2371 and24[14,3,18,1,0,6,0], then the25six6/26six13 forward arm. Actual22 domain lemmas and same-row consumers remain to write.
 
-Originalce53/run51754871754/job159996094296 failed before Lean: masked installerHTTP503 then absent lake Popen. All64fixtures passed; zero compiler/checker invocation or new accepted key. Full original loga0fc3f74dbb3fbfb8a8b36f31a910e69b4480fa3 remains.
+Root continues that adapter and exact gate integration. Frontier reviews the sole six-object intake source, then A3 forward. Semantic continues the three Bthird prior histories. Runtime owns original intake and bounded repaired-successor preparation. No duplicate native dispatch, accepted-foundation compile/replay, or original artifact acquisition.
 
-Root activated reviewed outer-only retention source3ec490ef75260598fda72394eda7d8511151e1ef/treeb3431e6091eb6978197df4517a5a61409c590d6c at09:00:36UTC. Handoff679b7f71c11c2f834d05bf3f006b0a22632380bd, fullreviewbcb044f8b8d876d4ac97b78e263a4e7d21912b4a, rootactivation29c39ee52017d80ca58fbe4e889942a972210b10. Actual retention run51759428798/job160010902033 is active. Only the two original ZIPs17836484053/17836464099 may be acquired. Their inner tar remains opaque; no Lean, replay, key recomputation, ledger/cache mutation, or ref mutation occurs. An exact blob-map recovery pin is emitted before Git-tree publication. Runtime owns this distinct original outcome; no duplicate acquisition is authorized by this checkpoint.
-
-## Coordination 和 immediate continuation
-
-Root issue481 comment8036312209 remains the coordination entry. The full prior root body is archived throughCP61; previous archives remain. Outstanding direct questions to Fourth53 concern its actual56 prefix producer; Direct196 has concrete hosted-ref route assistance, without taking over their owned gate.
-
-Root combines A-forward with A-low earlier bounds to reduce actual25/26 sixth histories. Semantic reviews A-low then develops width-independent original20/21 restrictions for the surviving Bthird22 q/r product. Frontier coordinates disjoint surviving A work. Runtime continues sole native34 和 original retention outcome ownership. No waiting idly, duplicate foundation proof, duplicate native dispatch, or relabeling source review as kernel acceptance.
+Issue481/comment8036312209 remains coordination. Previous full root dialogue throughCP62 is archived in this checkpoint; earlier archives remain. Fourth53 exact original56-prefix producer and Direct196 owned-ref assistance remain open, with no ownership taken.

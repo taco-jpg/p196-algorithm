@@ -1,6 +1,6 @@
 # Original25 ten-one: paired original23/24 histories
 
-Status: complete source; independent source review, compilation and replay pending.
+Status: independently source-reviewed; compilation, official replay and endpoint axiom audit remain pending.
 
 The two endpoints in `W20ScalarT240.Terminal25TenOneEarlier` use original caps and independent offsets0/80/160.
 
@@ -11,3 +11,5 @@ Under the additional actual25 fifth1/6 observation, the second endpoint refines 
 The proof uses only six accepted direct imports. Thirteen complete private helpers are credited to ff4a; five new scalar lemmas and two full original-row adapters preserve the coefficient9 crossings and distinct suffix carries. No31 premise, extra width assumption or full-A exclusion is asserted.
 
 The checkpoint source is Terminal25TenOneEarlier.lean.txt; proposed canonical source is lean/P196/W20ScalarT240/Terminal25TenOneEarlier.lean. ARGUMENT.md contains the derivation and HELPER_IDENTITY.json the exact declaration identities. One module/project and two endpoints are proposed outside frozen cohorts.
+
+Independent full source/math/API/metadata review: 810079d7e441ab7fa71f592c085c13c55867e646 (20639 bytes, SHA256 6bbcf8f82feee6e3e1e635ca9038c11b27949cc9484b8e75c8c1cdea5cee45d3). The source is unchanged. Original pending report and descriptor are preserved with this final packet. Source review is not native acceptance.
