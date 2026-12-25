@@ -1,0 +1,13 @@
+# Original EvenNineIntervalTurn object recovery — copy-only preparation
+
+The original module passed strict compilation, official same-object replay 和 two imported endpoint audits in run51590391089, sourcec271a7e966a486131c1f7939002ea79be981025c, receipt348579ef6500c3fbc5f3a56820a1d4c814374ff8. Its source is e31f5f3f/18d260bb/7,342 bytes; its accepted object SHA256 is a3af80e30e375b7f28478a486c53d976bb8593368dd75d2aec8b4b95f238cc84. The original receipt did not record the object length, so that length stays pending.
+
+This package downloads only artifact17769642771 from that original run, requiring its exact21,274,410 bytes 和 SHA256 b886123b4e3d7f684064ed245c86b0b27139f5a7ecd234cb970759f63e3739a7. It validates the original source, seven retained Git receipt records, three raw action logs, imported AuditTarget0 source 和 the one selected object. The six archive-resident Git records must match byte-for-byte. Optional original standalone action JSON files are copied only when present 和 equal to their original target-record actions.
+
+The selected object is read once from the archive, checked against the original accepted SHA, then written as deterministic gzip/base64 text with source, size, hash 和 original provenance. No global archive extraction occurs. No Lean runtime is installed; no compiler, checker, imported environment, theorem evaluation, graph, monitor or support solver is invoked. Original130 source/object/import triples are checked against the retained250 context without reading any other object.
+
+Transport is bounded to three attempts,60-second requests 和 a600-second recovery alarm. The exact ZIP hash is mandatory; hash mismatches have no retry or weaker fallback. Signed storage requests carry no GitHub authorization header. The fresh copy guard forbids a rerun in the same output directory 和 GITHUB_RUN_ATTEMPT must be1. Publication reuses the reviewed report publisher through name-only replacements 和 bounded metadata retries; it does not repeat recovery.
+
+The prior unused-hb strict failure stays in the original custody record. The accepted module's original source/run/receipt/runtime identities remain authoritative. Copy completion is not new proof acceptance. The separately reviewed NormalizedEvenNineIntervalTurn source973a354f remains uncompiled 和 is not a target of this recovery.
+
+All428 static checks pass. The executor is offline, so no Python AST process was started 和 no AST result is claimed. Root owns one activation after independent control review. Preparation has zero artifact downloads, object decodes, proof calls, queries or ref mutations.

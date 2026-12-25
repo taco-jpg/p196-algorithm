@@ -1,0 +1,85 @@
+name: research-d13-nine-interval-object-copy-ci
+on:
+  push:
+    branches: [research/d13-nine-interval-object-copy-ci]
+    paths:
+      - 'research/ci/d13_nine_interval_object_copy/**'
+      - '.github/workflows/research-d13-nine-interval-object-copy-ci.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-d13-nine-interval-object-copy-ci
+  cancel-in-progress: false
+jobs:
+  copy-original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPECTED_BRANCH: research/d13-nine-interval-object-copy-ci
+      P196_LANE: copy
+      PINS_SHA256: '88590f524a374970ffff791fa8381b3059288a74b41e51192264fe7235654018'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify frozen original-custody and recovery inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path("research/ci/d13_nine_interval_object_copy")
+          pinfile=root/"RECOVERY_PINS.json"
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest(pinfile)==os.environ["PINS_SHA256"]
+          c=json.loads(pinfile.read_text())
+          assert c["branch"]==os.environ["GITHUB_REF_NAME"]
+          assert c["proof_execution_permitted"] is False
+          assert c["query_execution_permitted"] is False
+          assert c["old_proof_replay_permitted"] is False
+          for name,pin in c["public_files"].items():
+              p=Path(name)
+              assert p.is_file() and not p.is_symlink()
+              assert p.stat().st_size==pin["bytes"] and digest(p)==pin["sha256"]
+          assert digest(root/"recover.py")==c["recovery_script"]["sha256"]
+          assert digest(root/"make_report.py")==c["make_report"]["sha256"]
+          assert digest(root/"publish_lane.py")==c["publisher"]["sha256"]
+          PY
+      - name: Copy the one exact already accepted object from its original artifact
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          python3 research/ci/d13_nine_interval_object_copy/recover.py "$PINS_SHA256" \
+            2>&1 | tee "$RUNNER_TEMP/d13-nine-interval-original-copy.log"
+      - name: Preserve original receipts and the copy-only outcome
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci research/checkpoints
+          python3 research/ci/d13_nine_interval_object_copy/make_report.py
+      - name: Publish the copy-only report with bounded metadata retries
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ci/d13_nine_interval_object_copy/publish_lane.py
+      - name: Preserve the downloaded original archive and actual copy outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-nine-interval-original-copy-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/d13-nine-interval-original-copy-copy/
+            ${{ runner.temp }}/d13-nine-interval-original-copy.log
+          if-no-files-found: warn
+          retention-days: 30
