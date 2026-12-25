@@ -1,0 +1,122 @@
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-! SOURCE_ONLY_UNCOMPILED.
+A growing physical decimal edge transfers a neutral-nine carry mismatch
+to a zero upper carry in the target row. The induction follows the actual
+source and target carry recurrences; it does not choose independent bits.
+The recursion ends at a non-neutral source column or contradicts growth
+at the genuine finite boundary. No disjoint-reflection premise is used.
+-/
+
+namespace Direct196TenSeventeenSix.SevenOneNineNeutralCarryTransfer
+
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Prefix10171.Branch1279Transport
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem shifted_sub (W j : Nat) :
+    W - (j + 1) = W - 1 - j := by
+  omega
+
+private theorem no_zero_remaining (L j : Nat)
+    (he : j + 1 + 0 = L) (hj : j + 1 < L) : False := by
+  omega
+
+private theorem successor_remaining (L j k : Nat)
+    (he : j + 1 + (k + 1) = L) :
+    (j + 1) + 1 + k = L := by
+  omega
+
+private theorem remaining_length (L j : Nat) (hj : j + 1 < L) :
+    j + 1 + (L - (j + 1)) = L := by
+  omega
+
+private theorem target_index (L N j : Nat)
+    (hw : N = L + 1) (hj : j + 1 < L) : j + 1 < N := by
+  omega
+
+private theorem next_inside (L j : Nat) (hj : j + 1 < L)
+    (hne : (j + 1) + 1 ≠ L) : (j + 1) + 1 < L := by
+  omega
+
+private theorem source_at_least_nine (x h : Nat)
+    (hh : h ≤ 1) (he : 1 = (x + h) / 10) : 9 ≤ x := by
+  omega
+
+private theorem neutral_high_one (h : Nat)
+    (hh : h ≤ 1) (he : 1 = (9 + h) / 10) : h = 1 := by
+  omega
+
+private theorem nonneutral_at_least_ten (x : Nat)
+    (hx : 9 ≤ x) (hne : x ≠ 9) : 10 ≤ x := by
+  omega
+
+private theorem large_target_reset (x h : Nat)
+    (hx : 10 ≤ x) (hx18 : x ≤ 18) (hh : h ≤ 1) :
+    (x % 10 + h) / 10 = 0 := by
+  omega
+
+private theorem growing_neutral_aux
+    (q r : Nat → Nat) (L N : Nat)
+    (ha : Admissible L q) (hs : PhysicalStep q r L N)
+    (hg : carry q L = 1) (k : Nat) :
+    ∀ j, j + 1 + k = L → j + 1 < L →
+      q j = 9 → carry q (j + 1) = 0 →
+      carry q (L - 1 - j) = 1 → carry r (N - 1 - j) = 0 := by
+  induction k with
+  | zero =>
+      intro j he hj _hq _hlo _hhi
+      exact False.elim (no_zero_remaining L j he hj)
+  | succ k ih =>
+      intro j he hj hq hlo hhi
+      have har : Admissible N r := physical_step_admissible q r L N ha hs
+      have hw : N = L + 1 := hs.1.trans (by simp [nextWidth, hg])
+      have fQ := local_facts q L (j + 1) ha hj
+      have fR := local_facts r N (j + 1) har (target_index L N j hw hj)
+      have hem := physical_growth_shifted q r L N j hs ha hg hj
+      have houtput : r (j + 1) = q (j + 1) % 10 := by
+        simpa [hq, hlo, hhi] using hem
+      have hsource : 1 = (q (j + 1) + carry q (L - 1 - (j + 1))) / 10 := by
+        have heq := fQ.high_eq
+        rw [shifted_sub L j, hhi] at heq
+        exact heq
+      have htarget : carry r (N - 1 - j) =
+          (q (j + 1) % 10 + carry r (N - 1 - (j + 1))) / 10 := by
+        have heq := fR.high_eq
+        rw [shifted_sub N j, houtput] at heq
+        exact heq
+      have hge := source_at_least_nine (q (j + 1))
+        (carry q (L - 1 - (j + 1))) fQ.high_in_le hsource
+      by_cases hnext : q (j + 1) = 9
+      · have hnextLow : carry q ((j + 1) + 1) = 0 := by
+          simpa [hnext, hlo] using fQ.low_eq
+        have hnextHigh : carry q (L - 1 - (j + 1)) = 1 :=
+          neutral_high_one _ fQ.high_in_le (by simpa only [hnext] using hsource)
+        have hnotEnd : (j + 1) + 1 ≠ L := by
+          intro hend
+          have hz : carry q L = 0 := by
+            simpa only [hend] using hnextLow
+          have hbad : (1 : Nat) = 0 := hg.symm.trans hz
+          cases hbad
+        have hinner := ih (j + 1) (successor_remaining L j k he)
+          (next_inside L j hj hnotEnd) hnext hnextLow hnextHigh
+        simpa [hnext, hinner] using htarget
+      · exact htarget.trans (large_target_reset (q (j + 1))
+          (carry r (N - 1 - (j + 1)))
+          (nonneutral_at_least_ten _ hge hnext) fQ.coefficient_le fR.high_in_le)
+
+/-- The target upper carry at the shifted neutral column is zero.
+Both inlet carries in the hypotheses belong to the source row. -/
+theorem physical_growing_neutral_upper_zero
+    (q r : Nat → Nat) (L N j : Nat)
+    (ha : Admissible L q) (hs : PhysicalStep q r L N)
+    (hg : carry q L = 1) (hj : j + 1 < L)
+    (hq : q j = 9) (hlo : carry q (j + 1) = 0)
+    (hhi : carry q (L - 1 - j) = 1) :
+    carry r (N - 1 - j) = 0 := by
+  exact growing_neutral_aux q r L N ha hs hg (L - (j + 1)) j
+    (remaining_length L j hj) hj hq hlo hhi
+
+end Direct196TenSeventeenSix.SevenOneNineNeutralCarryTransfer

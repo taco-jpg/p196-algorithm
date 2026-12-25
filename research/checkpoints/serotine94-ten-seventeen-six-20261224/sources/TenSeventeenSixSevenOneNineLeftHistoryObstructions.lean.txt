@@ -1,0 +1,107 @@
+import P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNeutralCarryTransfer
+import P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoFourSeventeenFifteenIncoming
+import P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineEightSeventeenIncoming
+import P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineFourNineFifteenIncoming
+
+/-! SOURCE_ONLY_UNCOMPILED.
+The actual neutral-nine carry transfer excludes a two-edge history
+ending in (2,4,17,15). Its two carry conclusions are applied to the same
+intermediate row, with source and target reflected cuts kept distinct.
+The numeric adapters choose only actual consecutive canonical states
+of the supplied positive orbit. No independent inverse is substituted.
+-/
+
+namespace Direct196TenSeventeenSix.SevenOneNineLeftHistoryObstructions
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem previous_one (t : Nat) (_ht : 2 ≤ t) :
+    t - 1 + 1 = t := by
+  omega
+
+private theorem previous_two (t : Nat) (_ht : 2 ≤ t) :
+    t - 2 + 1 = t - 1 := by
+  omega
+
+private theorem two_steps_preceding (t : Nat) (_ht : 3 ≤ t) :
+    2 ≤ t - 1 := by
+  omega
+
+theorem physical_two_step_no_two_four_seventeen_fifteen
+    (q r s : Nat → Nat) (L M N : Nat)
+    (haq : Admissible L q)
+    (hQR : PhysicalStep q r L M) (hRS : PhysicalStep r s M N)
+    (hpS : Prefix s N 2 4 17) (hS3 : s 3 = 15) :
+    False := by
+  have har : Admissible M r := physical_step_admissible q r L M haq hQR
+  obtain ⟨_, _, _, _, hpR, hR17, _, _, _, _, _, _, _, _, hRHigh4⟩ :=
+    SevenOneNineTwoFourSeventeenFifteenIncoming.physical_incoming_two_four_seventeen_fifteen
+      r s M N har hRS hpS hS3
+  obtain ⟨_, hL6, hGrow, _, _, _, hQ3, _, _, _, hQLow4, _, _, hQHigh4, _⟩ :=
+    SevenOneNineEightSeventeenIncoming.physical_incoming_one_two_eight_seventeen
+      q r L M haq hQR hpR hR17
+  have hInside : 3 + 1 < L :=
+    Nat.lt_of_lt_of_le (by decide : 3 + 1 < 6) hL6
+  have hSourceHigh : carry q (L - 1 - 3) = 1 := by
+    simpa only [Nat.sub_sub] using hQHigh4
+  have hTransfer :=
+    SevenOneNineNeutralCarryTransfer.physical_growing_neutral_upper_zero
+      q r L M 3 haq hQR hGrow hInside hQ3 hQLow4 hSourceHigh
+  have hTargetZero : carry r (M - 4) = 0 := by
+    simpa only [Nat.sub_sub] using hTransfer
+  exact (by decide : (0 : Nat) ≠ 1) (hTargetZero.symm.trans hRHigh4)
+
+theorem numeric_after_two_no_two_four_seventeen_fifteen
+    (n t : Nat) (hn : 0 < n) (ht : 2 ≤ t)
+    (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit n t) d L)
+    (hp : Prefix (columnSum d L) L 2 4 17)
+    (hR3 : columnSum d L 3 = 15) :
+    False := by
+  obtain ⟨e, LE, hecan⟩ := canonical_exists (orbit n (t - 2))
+    (orbit_positive n hn (t - 2))
+  obtain ⟨f, LF, hfcan⟩ := canonical_exists (orbit n (t - 1))
+    (orbit_positive n hn (t - 1))
+  have hfNext : Canonical (orbit n ((t - 2) + 1)) f LF := by
+    rw [previous_two t ht]
+    exact hfcan
+  have hdNext : Canonical (orbit n ((t - 1) + 1)) d L := by
+    rw [previous_one t ht]
+    exact hd
+  have hEF : PhysicalStep (columnSum e LE) (columnSum f LF) LE LF :=
+    physical_step_of_orbit n (t - 2) e f LE LF hecan hfNext
+  have hFD : PhysicalStep (columnSum f LF) (columnSum d L) LF L :=
+    physical_step_of_orbit n (t - 1) f d LF L hfcan hdNext
+  have haE : Admissible LE (columnSum e LE) :=
+    NormalizationBridge.canonical_admissible (orbit n (t - 2)) e LE hecan
+  exact physical_two_step_no_two_four_seventeen_fifteen
+    (columnSum e LE) (columnSum f LF) (columnSum d L)
+    LE LF L haE hEF hFD hp hR3
+
+theorem numeric_after_three_no_four_nine_fifteen_eleven
+    (n t : Nat) (hn : 0 < n) (ht : 3 ≤ t)
+    (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit n t) d L)
+    (hp : Prefix (columnSum d L) L 4 9 15)
+    (hR3 : columnSum d L 3 = 11) :
+    False := by
+  have ht2 : 2 ≤ t := Nat.le_trans (by decide : 2 ≤ 3) ht
+  obtain ⟨e, LE, hecan⟩ := canonical_exists (orbit n (t - 1))
+    (orbit_positive n hn (t - 1))
+  have hdNext : Canonical (orbit n ((t - 1) + 1)) d L := by
+    rw [previous_one t ht2]
+    exact hd
+  have hED : PhysicalStep (columnSum e LE) (columnSum d L) LE L :=
+    physical_step_of_orbit n (t - 1) e d LE L hecan hdNext
+  have haE : Admissible LE (columnSum e LE) :=
+    NormalizationBridge.canonical_admissible (orbit n (t - 1)) e LE hecan
+  obtain ⟨_, _, _, _, hpE, _, _, _, _, _, _, _, _, hAtEleven, _⟩ :=
+    SevenOneNineFourNineFifteenIncoming.physical_incoming_four_nine_fifteen_fourth
+      (columnSum e LE) (columnSum d L) LE L haE hED hp (Or.inl hR3)
+  have hE15 : columnSum e LE 3 = 15 := (hAtEleven hR3).1
+  exact numeric_after_two_no_two_four_seventeen_fifteen
+    n (t - 1) hn (two_steps_preceding t ht) e LE hecan hpE hE15
+
+end Direct196TenSeventeenSix.SevenOneNineLeftHistoryObstructions

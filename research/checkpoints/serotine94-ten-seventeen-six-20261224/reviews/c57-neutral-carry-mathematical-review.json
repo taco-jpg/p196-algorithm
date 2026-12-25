@@ -1,0 +1,134 @@
+{
+  "schema": "p196-neutral-nine-growth-carry-transfer-independent-math-review-v1",
+  "status": "MATHEMATICAL_SOURCE_API_REVIEW_PASS_IMPLEMENTATION_PENDING",
+  "reviewer": "researcher94/late_history",
+  "repository": "taco-jpg/p196-algorithm",
+  "ownership": "Root owns any new Lean module. PI owns the search for an existing accepted equivalent. This record is only the requested independent mathematical and exact-API review.",
+  "candidate_type": "(p r : Nat → Nat) (L N j : Nat) (ha : Admissible L p) (hs : PhysicalStep p r L N) (hg : carry p L = 1) (hj : j + 1 < L) (h9 : p j = 9) (hl : carry p (j + 1) = 0) (hh : carry p (L - 1 - j) = 1) : carry r (N - 1 - j) = 0",
+  "argument_count": 12,
+  "conclusion": "The implication is valid under the supplied actual PhysicalStep. The argument uses no separation of reflected positions, parity restriction, additional inlet or stronger width premise. No counterexample or indexing obstruction was found.",
+  "notation": {
+    "source_carry": "c_i = carry p i",
+    "target_carry": "d_i = carry r i",
+    "x": "p (j+1)",
+    "h": "carry p (L-1-(j+1))",
+    "b": "carry r (N-1-(j+1))"
+  },
+  "exact_relations": [
+    {
+      "origin": "PhysicalStep width and source growth",
+      "equation": "N=L+1",
+      "role": "The same target index j+1 is physical."
+    },
+    {
+      "origin": "physical_growth_shifted at j",
+      "equation": "r(j+1)=(p(j+1)+carry p(j+1))%10+(p j+carry p(L-1-j))%10",
+      "specialized": "r(j+1)=x%10",
+      "reason": "The actual second summand is(9+1)%10=0 and source low carry is0."
+    },
+    {
+      "origin": "Source local_facts at j+1, high_eq",
+      "equation": "1=(x+h)/10",
+      "index": "L-(j+1)=L-1-j",
+      "reason": "h<=1 forces x>=9; source admissibility gives x<=18."
+    },
+    {
+      "origin": "Target local_facts at j+1, high_eq",
+      "equation": "carry r(N-1-j)=(r(j+1)+b)/10",
+      "index": "N-(j+1)=N-1-j",
+      "reason": "b<=1 follows from actual target admissibility. It is not an independently selected bit."
+    }
+  ],
+  "proof_cases": [
+    {
+      "case": "10<=x<=18",
+      "facts": [
+        "x%10=x-10<=8",
+        "b<=1"
+      ],
+      "conclusion": "The target quotient is0."
+    },
+    {
+      "case": "x=9",
+      "facts": [
+        "1=(9+h)/10 and h<=1 imply h=1.",
+        "The actual low recurrence and c_(j+1)=0 imply c_(j+2)=0."
+      ],
+      "boundary": "j+2=L contradicts source growth c_L=1. Hence j+2<L.",
+      "recursion": "The same p,r,L,N satisfy all premises at j+1. The recursive conclusion is b=carry r(N-1-(j+1))=0.",
+      "conclusion": "r(j+1)=9 and b=0 give target quotient(9+0)/10=0."
+    }
+  ],
+  "well_foundedness": {
+    "measure": "L-(j+1)",
+    "next_measure": "L-(j+2)",
+    "strict_decrease_guard": "j+2<L is established before the recursive call.",
+    "alternative": "Private fuel induction with L<=j+1+fuel also suffices without changing the public statement.",
+    "source_syntax_examples": [
+      "  induction n using Nat.strongRecOn generalizing acc with",
+      "  induction n using Nat.strongRecOn with",
+      "  induction k using Nat.strongRecOn generalizing s with",
+      "  induction i using Nat.strongRecOn with",
+      "  induction i using Nat.strongRecOn with",
+      "  induction L using Nat.strongRecOn generalizing q with"
+    ],
+    "caution": "Increasing j alone is not an induction justification; retain the decreasing remaining-width measure or explicit private fuel."
+  },
+  "index_overlap_review": [
+    "Both source and target high quotients used in this step belong to coefficient j+1, not j.",
+    "The target output cut N-(j+1) is exactly the requested N-1-j. Its input cut N-1-(j+1) is exactly the recursive conclusion.",
+    "All overlapping low/high positions remain applications of the same actual carry function. No disjointness is assumed.",
+    "Parity is unused. The supplied j+1<L and N=L+1 justify every source and target coefficient read.",
+    "The terminal neutral case j+2=L is discharged by the actual total source carry, before any invalid recursive index is used.",
+    "Derive carry p(j+2)=0 explicitly from the carry recursion; do not erase the forward equation by simplification and then ask omega to reconstruct it."
+  ],
+  "implementation_api_advice": {
+    "target_admissibility": "physical_step_admissible p r L N ha hs",
+    "source_local_facts": "local_facts p L (j+1) ha hj",
+    "emission": "physical_growth_shifted p r L N j hs ha hg hj",
+    "target_local_facts": "local_facts r N (j+1) har hTargetIndex",
+    "scalar_contexts": "Use tiny Nat-only lemmas for x>=9, the reset quotient, neutral high inlet, boundary exclusion and strict measure decrease.",
+    "index_equalities": [
+      "L-(j+1)=L-1-j",
+      "N-(j+1)=N-1-j",
+      "(j+1)+1=j+2"
+    ],
+    "original_accepted_sources": {
+      "foundation": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "physical_transport": "fa2367d6e8d02d4acb5a703be2ccc028b67414ec"
+    },
+    "exact_api_text": {
+      "physical_step": "def PhysicalStep (q r : Nat → Nat) (W N : Nat) : Prop :=\n  N = nextWidth q W ∧ ∀ i, i < N → r i = nextColumns q W i",
+      "local_facts_record": "structure LocalFacts (q : Nat → Nat) (W i : Nat) : Prop where\n  coefficient_le : q i ≤ 18\n  low_in_le : carry q i ≤ 1\n  low_out_le : carry q (i + 1) ≤ 1\n  high_in_le : carry q (W - 1 - i) ≤ 1\n  high_out_le : carry q (W - i) ≤ 1\n  low_eq : carry q (i + 1) = (q i + carry q i) / 10\n  high_eq : carry q (W - i) = (q i + carry q (W - 1 - i)) / 10",
+      "physical_step_admissible": "theorem physical_step_admissible\n    (q r : Nat → Nat) (W N : Nat)\n    (ha : Admissible W q) (hs : PhysicalStep q r W N) :\n    Admissible N r := by\n  rcases hs with ⟨rfl, hrep⟩\n  exact NormalizationBridge.admissible_congr _ _ _\n    (NormalizationBridge.admissible_next q W ha)\n    (fun i hi => (hrep i hi).symm)",
+      "physical_growth_shifted": "theorem physical_growth_shifted\n    (q r : Nat → Nat) (W N i : Nat)\n    (hs : PhysicalStep q r W N) (ha : Admissible W q)\n    (hg : carry q W = 1) (hi : i + 1 < W) :\n    r (i + 1) = (q (i + 1) + carry q (i + 1)) % 10 +\n      (q i + carry q (W - 1 - i)) % 10 := by\n  have hw : N = W + 1 := hs.1.trans (by simp [nextWidth, hg])\n  rw [hs.2 (i + 1) (by omega)]\n  rw [folded_emission_overflow q W (i + 1) hi hg]\n  rw [folded_delay_update q W i (by omega) ha.2.2.2.1]",
+      "carry_definition": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10",
+      "folded_carry_transition": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10 := by\n  constructor\n  · rfl\n  · have hind : L - i = (L - 1 - i) + 1 := by omega\n    rw [hind, carry, ← hs i hi]",
+      "carry_bounded": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega"
+    }
+  },
+  "intended_application": {
+    "eight_seventeen_source": "f2a44e8e65933f3c984b8d3c1b038060f1bb844d",
+    "raw241715_source": "c596365fe761d788cee69a36a45fb399763358fa",
+    "j": 3,
+    "source_facts": "EightSeventeen supplies L>=6, actual growth1, p3=9, low4=0 and source reflectedcarry(L-4)=1.",
+    "target_conclusion": "The transfer yields carry r(N-4)=0 for the SAME output r.",
+    "source_target_distinction": "EightSeventeen's source cut1 is not a target cut1. The contradiction additionally uses the exact241715 inverse on the SAME intermediate C12817, which supplies target carry C(LC-4)=1.",
+    "actual_chain": "D->C12817->B241715: first edge supplies the growing transfer, second edge supplies the cut1 contradiction.",
+    "later_scope": "Once the generic theorem is implemented and genuinely verified, the same-history two-edge B241715, three-edge O491511, and four-edge left9911/fourth4 consumers can use it. This review does not create native acceptance."
+  },
+  "operations": {
+    "new_Lean_module_authored": 0,
+    "native_processes": 0,
+    "finite_or_whole_word_enumerations": 0,
+    "accepted_rebuilds": 0,
+    "accepted_replays": 0,
+    "controls": 0,
+    "tree_mutations": 0,
+    "ref_mutations": 0
+  },
+  "limitations": [
+    "Complete symbolic mathematical argument and accepted API alignment only; no native verification of a new theorem.",
+    "No global API-absence claim; PI performs the separate reuse/ownership check."
+  ]
+}
