@@ -1,7 +1,13 @@
-# Current selection: growing boundary, Forward17 and Finite1
+# ForwardSeventh and Q9 inactive continuation
 
-Source snapshot f1d70899e9c84f1278b941a1920195cda12ad38e. Three pending modules, three endpoints, nine strict native stages. Current scope, SOURCE_MANIFEST, DEPENDENCY_CLOSURE, BOUNDARY_FRONTIER_PREPARATION and ROOT_CONTROL_REVIEW govern this run. Earlier PHYSICAL3/READY_FIFTH3 preparation records remain historical.
+Status: UNFROZEN; root control review and activation remain pending.
 
-Original Q9Physical failure is preserved at 9e1f83ab04e750bf9d0269ca66f1d4eb843a17ab. Its source is excluded while repaired. Forward17 and Finite1 were unstarted. The growing-boundary source and full audit are unchanged from genuine reviewed paird521.
+The selected order is repaired ForwardSeventh (three endpoints), then unchanged Q9Physical (one endpoint): two modules, four endpoints, six strict native stages, and nine unchanged original accepted imports. The previously accepted UpperCuts/Bound module is excluded. GrowingNineUpperCutBoundary remains a distinct, genuinely accepted original input.
 
-Eight original context objects remain unchanged, with zero accepted-proof builds or replays. Three unused original providers are listed explicitly in DEPENDENCY_CLOSURE. Native acceptance remains pending. Original decimal196 remains unresolved.
+Source snapshot: 5494fcf482d653dcd5f730c1f808a13d491a7315. Transport snapshot: 15d09113aaeab81431d493f14590a510bd4e5807. Baseline: f3f065aa9a913bd7a76ad2c43a4441e46ba1f23d. The genuine ForwardSeventh source review is f002b998f2f8cec938a6d66585ab3ef0ec815f2b; its native_acceptance-only metadata compatibility is preserved. Q9 retains source pair aae2c5154c4ddbdbb7bd53ddc3b2273a0035275b and genuine review 3b493958addd42813ac3893c898342c24776dcbf.
+
+FORWARD_Q9_CONTROL_DELTA.json records all ten controller substitutions, three workflow-label substitutions, and complete metadata inverses. The exact native stage, preflight parser, original restoration/readers, fixed Boundary chunk reconstruction and evidence descriptor output remain unchanged. Existing CONTROL_FILES is byte-identical; current preparation documentation is retained here and named by READINESS.json. Older cohort reports remain historical.
+
+Author static verification passed 188 checks, including 290 actual metadata key reads and all four full public/imported types. The Q9 author-origin versus transport-copy metadata correction and dedicated-reader harness correction are disclosed in FORWARD_Q9_PROVENANCE.json. No source proof, original intake validator, native process, artifact endpoint, job-log endpoint, or root ref was invoked.
+
+Complete control snapshot: 4eb8206ec2136a351e8cdb39d9f0203c31d91b69. Current review contract: FORWARD_Q9_CONTROL_REVIEW_CONTRACT.json. The complete input snapshot remains 5494fcf482d653dcd5f730c1f808a13d491a7315; scope is still UNFROZEN, with actual activation base and root/peer reviews null.

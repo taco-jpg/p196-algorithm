@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Incoming upper cuts, ForwardSeventh, and repaired Q9: three modules, six endpoints, nine strict stages; nine original-object inputs, with boundary custody required."""
+"""Repaired ForwardSeventh and unchanged Q9: two modules, four endpoints, six strict stages; nine genuine original-object inputs."""
 from pathlib import Path, PurePosixPath
 import hashlib, importlib.util, io, json, os, re, resource, shutil
 import signal, stat, subprocess, sys, tarfile, time, traceback, zipfile
@@ -17,7 +17,7 @@ ALIGNMENT_INTAKE=HERE/"ALIGNMENT_INTAKE.json"
 ADDITIONAL_INTAKES=HERE/"ADDITIONAL_INTAKES.json"
 FULL_CLOSURE=HERE/"DEPENDENCY_CLOSURE.json"
 SOURCE_PACKET="research/checkpoints/serotine95-fourth-producers4-gate"
-SOURCE_PACKET_COMMIT="c196d5490dce687e6aec215b09433d13973da474"  # Root-bound exact prepared source/review snapshot.
+SOURCE_PACKET_COMMIT="5494fcf482d653dcd5f730c1f808a13d491a7315"  # Root-bound exact prepared source/review snapshot.
 BRANCH="research/serotine95-mixed-prefix-20261224"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
@@ -42,8 +42,8 @@ BOUNDARY_CHUNK_CARRIER="research/checkpoints/serotine95-fourth-producers4-gate/e
 BOUNDARY_CHUNK_RAW_CACHE={}
 ADDITIONAL_MODULES=[SIX_SUPPORT,PAIR_ARITHMETIC,FIFTH_ARITHMETIC,FIFTH_PHYSICAL,Q9,BOUNDARY]
 EXPECTED_OLD_MODULES=[FOUNDATION,PREFIX,ALIGNMENT,*ADDITIONAL_MODULES]
-EXPECTED_MODULES=["P196.Actual196NongrowthAdjacency.OuterSevenFourNineHead34SeventhUpperCuts","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNinePhysical"]
-EXPECTED_ENDPOINTS=["P196.Actual196NongrowthAdjacency.OuterSevenFourNineHead34SeventhUpperCuts.two_step_head34_nine_one_nine_eighteen_eighth_le_nine","P196.Actual196NongrowthAdjacency.OuterSevenFourNineHead34SeventhUpperCuts.two_step_head34_nine_one_nine_eighteen_upper_seventh_zero","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure.nine_step_nine_nine_one_sixth_eighteen_forces_initial_upper_sixth","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure.nine_step_nine_nine_eighteen_sixth_tail_cases","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure.nine_step_nine_nine_eighteen_seventh_tail_profile","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNinePhysical.nine_step_fourth_nine_joint_support"]
+EXPECTED_MODULES=["P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNinePhysical"]
+EXPECTED_ENDPOINTS=["P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure.nine_step_nine_nine_one_sixth_eighteen_forces_initial_upper_sixth","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure.nine_step_nine_nine_eighteen_sixth_tail_cases","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure.nine_step_nine_nine_eighteen_seventh_tail_profile","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNinePhysical.nine_step_fourth_nine_joint_support"]
 ALIGNMENT_ENDPOINTS=[ALIGNMENT+".six_step_third_alignment",ALIGNMENT+".canonical_six_step_third_alignment"]
 CLASSIFIER_DESCRIPTOR_BINDING=json.loads(r"""{"commit":"f35c1a00d15ee8fd85dc5e654e5d077039ef3d00","path":"research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/independent_intake/CLASSIFIER_INTAKE_BOUND.json","local_file":"original_intake_descriptors/CLASSIFIER_INTAKE_BOUND.json","bytes":16301,"sha256":"af95e4966b40a71b79b242287a282250f2943b9e922b5877170869b383940aa5","git_blob":"e962760a0e1125d8ec845ad98358ef7ba793f454"}""")
 CLASSIFIER_EXPECTED=json.loads(r"""{"module":"P196.Actual196NongrowthAdjacency.OuterElevenNineFourthColumnClassifier","run_id":51800149642,"run_attempt":1,"source_commit":"738ac8f704dc5c5f45a91f923ffa65089fc9e73d","original_source_packet_commit":"2a109f92de6b861ea19cf0088536d4d0affd924d","target_index":1,"source":{"bytes":111100,"sha256":"b10a7bd1b2bcbb263f1f870afaa63ef17652705fc75b191d9024c10bf9814918","git_blob":"3161e64e215eddd67feac7f784a953690a58a91f"},"audit":{"bytes":639,"sha256":"a1ca9af6a946741cb2235cbd8b2e799fdfbdc48c1c4c1be8a6a5a108e91cb0cc","git_blob":"67fc343c43cbe7a074062fa330e27af5f0d950eb"},"imports":["P196.Actual196NongrowthAdjacency.OuterElevenNineSixRecurrenceSupport"],"source_imports":["Std","P196.Actual196NongrowthAdjacency.OuterElevenNineSixRecurrenceSupport"],"endpoints":["P196.Actual196NongrowthAdjacency.OuterElevenNineFourthColumnClassifier.candidate_support"]}""")
@@ -210,7 +210,7 @@ def load_scope(armed=True):
     scope=json.loads(SCOPE.read_text())
     assert [t["module"] for t in scope["targets"]]==EXPECTED_MODULES
     assert [e for t in scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
-    assert scope["new_module_count"]==3 and scope["new_endpoint_count"]==6
+    assert scope["new_module_count"]==2 and scope["new_endpoint_count"]==4
     assert scope["old_module_count"]==9
     assert scope["selected_old_modules"]==EXPECTED_OLD_MODULES
     assert scope["source_commit"]==SOURCE_PACKET_COMMIT
@@ -219,7 +219,7 @@ def load_scope(armed=True):
     for key in ("old_builds","old_replays","new_tool_builds","new_trace_files","new_ledger_entries"):
         assert scope[key]==0
     if armed:
-        assert scope["status"]=="FROZEN", "BLOCKED: bound-seventh-Q9 scope is not frozen"
+        assert scope["status"]=="FROZEN", "BLOCKED: forward-seventh-Q9 retry scope is not frozen"
         assert scope["source_api_review"]=="SOURCE_API_PASS_NATIVE_PENDING"
         assert is_hex(SOURCE_PACKET_COMMIT,40), "BLOCKED: source snapshot not bound"
         assert is_hex(scope["activation_base"],40)
@@ -1568,7 +1568,7 @@ class NativeGate:
             self.accepted[module]=accepted
             print("R95_FOURTH_PRODUCERS4_MODULE_ACCEPTED "+json.dumps(accepted),flush=True)
         self.require_integrity()
-        assert len(self.receipts)==9 and len(self.accepted)==3
+        assert len(self.receipts)==6 and len(self.accepted)==2
         assert set(self.accepted)==set(EXPECTED_MODULES)
         assert [e for t in self.scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
         preflight()
@@ -1576,8 +1576,8 @@ class NativeGate:
             "mode":"standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit",
             "source_commit":git("rev-parse","HEAD").decode().strip(),
             "original_source_packet_commit":self.scope["source_commit"],
-            "modules":self.accepted,"endpoint_count":6,"explicit_imported_types":6,
-            "strict_compilations":3,"official_same_object_replays":3,"native_processes":9,
+            "modules":self.accepted,"endpoint_count":4,"explicit_imported_types":4,
+            "strict_compilations":2,"official_same_object_replays":2,"native_processes":6,
             "old_source_object_files_unchanged":18,"old_module_builds":0,"old_module_replays":0,
             "old_mathematical_credit":0,"new_tool_builds":0,"canonical_verifier_invoked":False,
             "canonical_replay_ledger_used":False,"new_trace_files":0,"new_ledger_entries":0,
@@ -1612,7 +1612,7 @@ def collect():
             rel=module_path(target["module"],suffix)
             path=CONTEXT/rel
             if path.is_file(): put(EVIDENCE/"actual-target-files"/rel,path.read_bytes())
-    for index in range(1,4):
+    for index in range(1,3):
         path=CONTEXT/("ImportedAudit"+str(index)+".lean")
         if path.is_file(): put(EVIDENCE/"actual-imported-audits"/(path.name+".txt"),path.read_bytes())
     for name in CONTROL_FILES:
