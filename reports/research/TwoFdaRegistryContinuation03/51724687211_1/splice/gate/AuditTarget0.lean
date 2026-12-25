@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkFixedPeriodWidth
+#print axioms NeutralNineCap.EightBulkFixedPeriodWidth.shorter_return_of_large_width
+#print axioms NeutralNineCap.EightBulkFixedPeriodWidth.minimal_return_width_bound
+#print axioms NeutralNineCap.EightBulkFixedPeriodWidth.bounded_return_same_period
+#print axioms NeutralNineCap.EightBulkFixedPeriodWidth.shorter_whole_clock_return_with_charge
