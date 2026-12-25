@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroLowHRepeatedNineActual
+#print axioms Direct196Overflow.AZeroLowHRepeatedNineActual.physical_three_columns_force_repeated_nine

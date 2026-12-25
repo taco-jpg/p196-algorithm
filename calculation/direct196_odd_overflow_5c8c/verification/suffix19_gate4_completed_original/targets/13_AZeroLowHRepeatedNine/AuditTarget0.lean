@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroLowHRepeatedNine
+#print axioms Direct196Overflow.AZeroLowHRepeatedNine.three_columns_trap_or_repeated_nine

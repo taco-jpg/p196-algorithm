@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroHighHFourColumn
+#print axioms Direct196Overflow.AZeroHighHFourColumn.high_H_four_columns_impossible
