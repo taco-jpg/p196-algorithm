@@ -1,0 +1,138 @@
+name: AAEC accepted-source composed-tree verification
+
+on:
+  push:
+    branches: ['research/aaec-accepted-source-integration-gate-04']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aaec-accepted-source-integration-gate-04
+  cancel-in-progress: false
+
+jobs:
+  selective-native:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      EXPECTED_HELPER_SHA256: 'baf1c7987e06630079a9bef55988580bd9bdfdf732e884457c5956bab9fef53f'
+      EXPECTED_MANIFEST_SHA256: '88193b41b30fba2a860f4fddfb1c3278f49a2b6d23c6ec1897157faee856f1d3'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout the exact pushed input
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+
+      - name: Preserve reviewed controls and detach the publication tree
+        timeout-minutes: 5
+        run: python3 -B reports/research/AAECAcceptedSourceIntegrationGate04/run_gate.py stage
+
+      - name: Install elan using the canonical setup
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/aaec-accepted-source-integration04-setup"
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Install the pinned official toolchain
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          elan toolchain install leanprover/lean4:v4.19.0 2>&1 | tee "$RUNNER_TEMP/aaec-accepted-source-integration04-setup/toolchain-install.log"
+
+      - name: Restore genuine canonical cache progress
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+
+      - name: Require the genuine pinned official checker checkout
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY' 2>&1 | tee "$RUNNER_TEMP/aaec-accepted-source-integration04-setup/checker-setup.log"
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          checker = Path('lean/.lake/lean4checker')
+          expected = 'e11f65c651edd58d68ba260015d2bfde5102cd7f'
+          cloned = not checker.exists()
+          if cloned:
+              checker.parent.mkdir(parents=True, exist_ok=True)
+              subprocess.run(['git', '-c', 'advice.detachedHead=false', 'clone', '-q', '--depth', '1', '--branch', 'v4.19.0', 'https://github.com/leanprover/lean4checker', str(checker)], check=True)
+          def git(*args):
+              return subprocess.check_output(['git', *args], cwd=checker, text=True).strip()
+          if not (checker / '.git').exists():
+              raise SystemExit('The cached checker has no genuine Git metadata; preserve it and stop.')
+          if git('rev-parse', 'HEAD') != expected:
+              raise SystemExit('The cached checker commit differs; preserve it and stop.')
+          subprocess.run(['git', 'cat-file', '-e', expected + '^{commit}'], cwd=checker, check=True)
+          subprocess.run(['git', 'fsck', '--connectivity-only', '--no-dangling'], cwd=checker, check=True)
+          if git('status', '--porcelain', '--untracked-files=no'):
+              raise SystemExit('The cached official checker has tracked changes; preserve it and stop.')
+          tracked = git('ls-files').splitlines()
+          files = {}
+          for name in tracked:
+              path = checker / name
+              if not path.is_file() or path.is_symlink():
+                  raise SystemExit('Missing regular tracked checker source: ' + name)
+              files[name] = {'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'bytes': path.stat().st_size}
+          binary = checker / '.lake/build/bin/lean4checker'
+          receipt = {'status': 'GENUINE_CHECKOUT_READY', 'commit': expected, 'tree': git('rev-parse', expected + '^{tree}'), 'cloned_now': cloned, 'tracked_files': files, 'existing_binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest() if binary.is_file() else None, 'proof_or_checker_build_calls': 0}
+          output = Path(os.environ['RUNNER_TEMP']) / 'aaec-accepted-source-integration04-setup/CHECKER_SETUP.json'
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+          print(json.dumps({'record': 'CHECKER_SETUP.json', 'sha256': hashlib.sha256(output.read_bytes()).hexdigest(), 'value': receipt}, sort_keys=True), flush=True)
+          PY
+
+      - name: Exact source and runtime preflight
+        timeout-minutes: 5
+        env:
+          AAEC_CACHE_MATCHED_KEY: ${{ steps.cache.outputs.cache-matched-key }}
+        run: python3 -B "$RUNNER_TEMP/aaec-accepted-source-integration04-controls/run_gate.py" preflight
+
+      - name: Canonical catalog, language and provenance gates
+        timeout-minutes: 20
+        run: python3 -B "$RUNNER_TEMP/aaec-accepted-source-integration04-controls/run_gate.py" metadata
+
+      - name: One bounded canonical integration verification
+        # The controller stops the complete verifier process group at 1200 seconds.
+        # This outer minute is only for termination and evidence writing.
+        timeout-minutes: 21
+        run: python3 -B "$RUNNER_TEMP/aaec-accepted-source-integration04-controls/run_gate.py" verify
+
+      - name: Export original outcomes and reviewable text receipts
+        if: always()
+        timeout-minutes: 5
+        run: python3 -B "$RUNNER_TEMP/aaec-accepted-source-integration04-controls/run_gate.py" finalize
+
+      - name: Retain exact native evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aaec-accepted-source-integration04-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/aaec-accepted-source-integration04/
+            ${{ runner.temp }}/aaec-accepted-source-integration04-setup/
+            ${{ runner.temp }}/aaec-accepted-source-integration04-controls/
+          if-no-files-found: error
+          retention-days: 30
+          include-hidden-files: true
+
+      - name: Save genuine cache progress even on failure
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
