@@ -8,8 +8,10 @@ For the SAME V, actual reverse-drop2 inlet0 outlet0, W=aligned(V,0,0), full phas
 
 The physical consumer uses the original phase12 row Q12=P++[2], the same existing PhaseFifteenNineteenHeadTrace Q (phase12Prefix P) B, 和 B.head10. It reuses the original head10 second-cell classification/private reverse-tail implication. No phase10 assumption, separate B witness, dropped terminal, or fixed width is added.
 
-Raw source c2387d37d91af91c9e2c0d36e7abc9938f0a0902a3f83b186b2b7f28a3888176; physical f85075c8c1c5c755c646577ee5eb75e9ecd59e17e72d4f25f6a1be9ebc8ef71c. The initial raw draft is preserved separately; its only successor delta normalizes the actual13-prefix exit with three explicit rewrites before rfl. Neither version has executed.
+Raw source c2387d37d91af91c9e2c0d36e7abc9938f0a0902a3f83b186b2b7f28a3888176; physical 4de3cd0cac447e9e729f6303b6e3824b643b295dc9e65da5f61339f4c33ea561. The initial raw draft is preserved separately; its only successor delta normalizes the actual13-prefix exit with three explicit rewrites before rfl. Neither version has executed.
 
 The raw source imports two accepted426 source/object pairs unchanged. The physical dependency f7741a64 is in original active Completion29; its outcome remains pending. P196 is unresolved.
 
 Cap source review found the private-alias exact tactic omitted seven explicit arguments. The unexecuted predecessor is preserved; this successor supplies them without changing the public statement. Independent final review remains pending.
+
+The first alias correction contained one extra closing parenthesis. That unexecuted version is preserved separately; the current line supplies all seven arguments with two final closing delimiters. Public headers remain unchanged.

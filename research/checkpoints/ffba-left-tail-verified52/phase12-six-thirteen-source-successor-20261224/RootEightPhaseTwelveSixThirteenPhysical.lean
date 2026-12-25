@@ -22,7 +22,7 @@ private theorem head_ten_reverse_zero (a e c x b : Nat)
     let n := Lean.mkPrivateNameCore
       `P196.UniformCapLeftTailDynamics.RootEightPhaseFifteenHeadTenSecondPhysical
       `UniformCapLeftTailDynamics.head_ten_reverse_zero
-    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n) a e c x b hs hx)))
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n) a e c x b hs hx))
 
 /-- The same phase12 row and same B cannot have phase13 head6/second13
 in the phase15 head10 branch. No phase10 or width assumption is added. -/
