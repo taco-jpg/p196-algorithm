@@ -17,11 +17,11 @@ import urllib.request
 REPO = "taco-jpg/p196-algorithm"
 OWNED_BRANCH = "research/serotine95-first-hit-start-reviewed-20261224"
 PUBLISHER_BRANCH = "research/serotine95-publication-recovery-20261224"
-EXPECTED_OWNED = "UNBOUND_EXPECTED_OWNED"
-CANDIDATE = "UNBOUND_CANDIDATE"
-CANDIDATE_TREE = "UNBOUND_CANDIDATE_TREE"
-ORIGINAL_PACKET = "UNBOUND_ORIGINAL_PACKET"
-ARCHIVE_BRANCH = "UNBOUND_ARCHIVE_BRANCH"
+EXPECTED_OWNED = "6b4af9eebf796c65cb8aabf8ecd88288436ed5c5"
+CANDIDATE = "eb01207b08b00412bbbe1cf272d5582d972b1876"
+CANDIDATE_TREE = "edb363acda5a9e6079bd8d674e654f9affaf43b4"
+ORIGINAL_PACKET = "6b4af9eebf796c65cb8aabf8ecd88288436ed5c5"
+ARCHIVE_BRANCH = "research/serotine95-firsthit2-published-eb01207b"
 PACKET = "research/checkpoints/serotine95-first-hit-start-native-gate/"
 SCRIPT_PATH = "research/checkpoints/serotine95-first-hit-start-publication/publish_exact_git_objects.py"
 WORKFLOW_PATH = ".github/workflows/research-serotine95-publish-exact-git.yml"
@@ -230,8 +230,8 @@ def main():
     require(git("diff", "--exit-code", EXPECTED_OWNED, CANDIDATE, "--", "lean", "tools", ".github").returncode == 0,
             "canonical source tools or workflows changed")
     review_bytes = file_at(CANDIDATE, PACKET + "ROOT_CONTROL_REVIEW.json")
-    require(len(review_bytes) == "UNBOUND_ROOT_REVIEW_BYTES" and hashlib.sha256(review_bytes).hexdigest()
-            == "UNBOUND_ROOT_REVIEW_SHA256",
+    require(len(review_bytes) == 20623 and hashlib.sha256(review_bytes).hexdigest()
+            == "e6e96b9deafe6af1dd39419648e3b4fdb0423f7d16401ceed98e70f595783618",
             "root review binding mismatch")
     review = json.loads(review_bytes)
     require(review["status"] == "PASS" and review["checks_failed"] == 0
