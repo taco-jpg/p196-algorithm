@@ -1,0 +1,19 @@
+{
+  "schema": "e8-original-package-step-optional-diagnostic-delta-v1",
+  "baseline_sha256": "5db80dc5c31acfcf124af6d9ae96b67242e94041b995983e0a650efd64c5bac3",
+  "candidate": {
+    "sha256": "65a0a1b8f3f43ba4b4c0342c057b78046211cb262fa20872d1e125825be993b2",
+    "bytes": 13285
+  },
+  "groups": [
+    {
+      "name": "bounded_display_before_unchanged_package",
+      "old": "      - name: Preserve original successful or failed native result\n        id: package\n        if: always() && steps.restore.outcome == 'success' && steps.gate.outcome != 'skipped'\n        timeout-minutes: 11\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 \"$CONTROL_REL/hosted_native_wrapper.py\" package --controls \"$GITHUB_WORKSPACE\" --plan \"$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json\" --plan-sha256 \"$WRAPPER_PLAN_SHA256\" --root \"$RUNNER_TEMP/e8-hosted-physical-interface01\"\n",
+      "new": "      - name: Preserve original successful or failed native result\n        id: package\n        if: always() && steps.restore.outcome == 'success' && steps.gate.outcome != 'skipped'\n        timeout-minutes: 11\n        env:\n          ORIGINAL_GATE_OUTCOME: ${{ steps.gate.outcome }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          if [ \"$ORIGINAL_GATE_OUTCOME\" = failure ]; then\n            (\n              set +e\n              diagnostic_source=\"$GITHUB_WORKSPACE/research/ci/e8_native_failure_log_display_v1/display_original_failed_target_logs.py\"\n              if [ -f \"$diagnostic_source\" ] && [ ! -L \"$diagnostic_source\" ] && [ \"$(stat -c '%s' \"$diagnostic_source\")\" = '10492' ] && printf '%s  %s\\n' '9c4aa9b30a8e87252671eb08b851b915f4109f3eaee87dc27065fadd3074d963' \"$diagnostic_source\" | sha256sum --check --status; then\n                if diagnostic_token=\"$(python3 -I -B -c 'import secrets; print(\"e8-diagnostic-\"+secrets.token_hex(24))')\"; then\n                  diagnostic_status=0\n                  timeout --signal=TERM --kill-after=2s 12s python3 -I -B \"$diagnostic_source\" --root \"$RUNNER_TEMP/e8-hosted-physical-interface01\" --plan \"$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json\" --plan-sha256 \"$WRAPPER_PLAN_SHA256\" --command-token \"$diagnostic_token\" || diagnostic_status=$?\n                  printf '\\n::%s::\\n' \"$diagnostic_token\"\n                  if [ \"$diagnostic_status\" -ne 0 ]; then\n                    printf '%s\\n' '{\"diagnostic\":\"DISPLAY_UNAVAILABLE_OR_REFUSED_OR_TIMED_OUT\",\"original_package_still_required\":true}'\n                  fi\n                else\n                  printf '%s\\n' '{\"diagnostic\":\"COMMAND_TOKEN_UNAVAILABLE\",\"original_package_still_required\":true}'\n                fi\n              else\n                printf '%s\\n' '{\"diagnostic\":\"DISPLAY_HELPER_ABSENT_OR_PIN_MISMATCH\",\"original_package_still_required\":true}'\n              fi\n              exit 0\n            ) || true\n          fi\n          python3 \"$CONTROL_REL/hosted_native_wrapper.py\" package --controls \"$GITHUB_WORKSPACE\" --plan \"$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json\" --plan-sha256 \"$WRAPPER_PLAN_SHA256\" --root \"$RUNNER_TEMP/e8-hosted-physical-interface01\"\n",
+      "occurrences": 1
+    }
+  ],
+  "inverse": "EXACT_ORIGINAL_TEMPLATE",
+  "job_and_all_step_limits_unchanged": true,
+  "wrapper_plan_changes": 0
+}
