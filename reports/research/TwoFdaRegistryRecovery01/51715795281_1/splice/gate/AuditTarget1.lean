@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkActualInterfaceSplice
+#print axioms NeutralNineCap.EightBulkActualInterfaceSplice.accept_delete_equal_actual_interfaces
+#print axioms NeutralNineCap.EightBulkActualInterfaceSplice.returning_width
+#print axioms NeutralNineCap.EightBulkActualInterfaceSplice.actual_cut_data
+#print axioms NeutralNineCap.EightBulkActualInterfaceSplice.returning_erase_equal_actual_interfaces
