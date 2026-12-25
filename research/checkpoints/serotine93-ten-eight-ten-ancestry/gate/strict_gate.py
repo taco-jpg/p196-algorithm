@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.TenEightTenFiveCycleSixthLift","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/TenEightTenFiveCycleSixthLift.lean.txt","bytes":17718,"sha256":"2bd02bd75e617fad2ca04acaf2de174b8bd46819ac370fb667a9b288a381426b","audit":{"path":"audits/TenEightTenFiveCycleSixthLift.lean","bytes":2452,"sha256":"31fb77b1f0678ba2963def22941bb79445e2df1cbdbc59a67c29615ea7cf7b7c"},"endpoints":["P196.Actual196NongrowthAdjacency.TenEightTenFiveCycleSixthLift.sixth_column_cycle_certificate"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.TenEightTenFiveCycleSixthLift","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/TenEightTenFiveCycleSixthLift.lean.txt","bytes":44188,"sha256":"3ec8832f2ca6761a60c5046f6c1397754b3f2dfc1f8dc3ee11cfd5f56e0bdc36","audit":{"path":"audits/TenEightTenFiveCycleSixthLift.lean","bytes":2452,"sha256":"31fb77b1f0678ba2963def22941bb79445e2df1cbdbc59a67c29615ea7cf7b7c"},"endpoints":["P196.Actual196NongrowthAdjacency.TenEightTenFiveCycleSixthLift.sixth_column_cycle_certificate"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()

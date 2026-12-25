@@ -38,6 +38,16 @@ Every substantive computational pass, selected path, incomplete Lean source, ind
 
 Only the owned finite verification branch may be activated, one bounded candidate at a time. Main publication ownership remains with the integration managers. Serotine identity remains researcher93; the pending session-recovery request is8048579705.
 
-## Later-time residue obligation
+## Later-time width theorem — complete source, native pending
 
-The original exact W10 data99e42edb contains16 F profiles, all of width9, whose successor values have nonzero remainder modulo11. The accepted AstraModular six-step theorem forces the SAME successor G=orbit n(t-4) to have zero remainder for t>=10. A source author is proving coverage directly from accepted history/carry lemmas, with target W>=11 at t>=10. This is pending mathematics, not an accepted classification. Residue data40222185 is derived solely from saved rows; no inverse query was repeated. The separate minimal control6dd85b3d formalizes the existing seed399180470 counterexample at t=6, with no extra residue/future hypotheses.
+`GrowingThirteenLateWidthEleven.numeric_after_ten_growing_thirteen_width_eleven` has complete source92f64a77, full audit39973242, argumentc2faea55, 和 independent source review5305c28b (30PASS). It derives the two exact width9 predecessor profiles from actual recursive carries, then contradicts the accepted six-step modulo11 invariant on the SAME successor G at t−4. No saved enumeration completeness is assumed. Source, full audit, actual calculations, 和 independent review are preserved. The 15-import gate29bdaa6b uses only original W12run48 和 Clock01run51 products; control review/native verification remain pending.
+
+The separate minimal case001/W10 control source4d4756c8, audit2499442f, argumentc782a231 is independently source/control reviewed in gateb0174cf1. It formalizes saved seed399180470 at t=6; native remains pending.
+
+## Latest failed certificate 和 repair
+
+SixthLift run51709899599/source2eacf768 failed during strict compilation with `INTERNAL PANIC: out of memory`, exit1 after124.368992666s. Original evidence4f48f2b2/result38dd2bae retains the failure; replay 和 audit were not reached. Repairf66d9a37 splits171 literal row checks into separate Lean lemmas and combines their exact conjunction. The tree, predicate, public statement, audit, 和8GiB/1200s limits are unchanged. Generatorf0c73c73 和 controllerb594d41f are preserved; independent review/native retry pending.
+
+## Original Global product export
+
+Packet483dd491 contains eight frozen files and preserves238 module names/240 distinct original object payloads. Independent exporter reviewef335564 records113PASS. The reviewed original manual template remains unchanged; a separate owned-branch activation wrapperf12c42eb is pending review. The exporter executes zero Lean/checker commands. It keeps all original variants and receipt provenance separately. For the later new caller only, the original accepted Global variants of RunAncestry/OverflowBirths are selected following exact-source/sole-identical-Foundation inspection. No cause for the binary difference or general context equivalence is asserted.

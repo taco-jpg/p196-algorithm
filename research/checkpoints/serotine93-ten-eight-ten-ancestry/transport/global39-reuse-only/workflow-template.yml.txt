@@ -1,0 +1,64 @@
+name: Serotine93 original proof-product export
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine93-original-union-export
+  cancel-in-progress: false
+jobs:
+  export_original_bytes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Read the frozen export packet
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          sparse-checkout: research/checkpoints/serotine93-ten-eight-ten-ancestry/transport/global39-reuse-only
+          persist-credentials: false
+      - name: Check the exact export controls
+        env:
+          PACKET: research/checkpoints/serotine93-ten-eight-ten-ancestry/transport/global39-reuse-only
+        run: |
+          python3 - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          root = Path(os.environ["PACKET"])
+          expected = {
+              "plan.json": (62616, "375f09fa8a6139e8aa7ab6ed061f09c7aa2971ba2bf11bf2c8fb7cce181d7cc6"),
+              "export_union.py": (20173, "1b147be162baf3ef18b2172ebd36a1ecd5276c5c479f22e6d521d1397882fd40"),
+          }
+          for name, (size, digest) in expected.items():
+              path = root / name
+              if not path.is_file() or path.is_symlink():
+                  raise SystemExit("Missing or linked export control")
+              raw = path.read_bytes()
+              if len(raw) != size or hashlib.sha256(raw).hexdigest() != digest:
+                  raise SystemExit("Export control identity mismatch")
+          PY
+      - name: Export only original accepted bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKET: research/checkpoints/serotine93-ten-eight-ten-ancestry/transport/global39-reuse-only
+        run: |
+          python3 "$PACKET/export_union.py" \
+            --plan "$PACKET/plan.json" \
+            --original-packet "$PACKET/original-packet" \
+            --work "$RUNNER_TEMP/r93-original-union-work" \
+            --output "$RUNNER_TEMP/r93-original-union-export" \
+            --archive "$RUNNER_TEMP/r93-original-union-export.tar.gz" \
+            --run-export-only
+      - name: Preserve the original product export or failure receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine93-original-union-export-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/r93-original-union-export.tar.gz
+            ${{ runner.temp }}/r93-original-union-export.tar.gz.summary.json
+            ${{ runner.temp }}/r93-original-union-export/EXPORT_FAILED.json
+          if-no-files-found: error
+          retention-days: 30
