@@ -1,35 +1,32 @@
-# P196 W20 checkpoint48
+# P196 W20 checkpoint49
 
-P196 remains unresolved. Source review is not Lean compilation or official replay. Original caps, SAME physical rows/carries, independent offsets0/80/160 and closure239→0 remain unchanged. The ordinary196 orbit-entry bridge remains unproved.
+P196 remains unresolved. Original caps, SAME physical rows/carries, independent0/80/160 offsets, closure239→0 and the separate ordinary196 entry gap remain unchanged.
 
-## Actual verification
+## Actual native evidence
 
-Original native8 sourcea395/run51714470701 remains failed: three genuine compiled-unreplayed objects, one source error, one1200.2998s timeout, three uninvoked targets, zero official replays. Its143 accepted foundation objects, three new objects,1022 outputs, original costs and6591 ledger are retained.
+Original sourcea395/run51714470701 produced3 compiled-unreplayed objects and failed. First retrye838/run51722605818 failed before Lean because of argv template binding. Both originals remain preserved unchanged.
 
-First repaired retrye838/run51722605818 failed before native execution:31 foundation tests passed, selective fixture setUpClass failed before running any cases. Original raw receipts/log/archive remain preserved in attempts/51722605818. The exact historical argv-template expansion was repaired by helper1d3e/tests d071, independently reviewedaf059, and all16 actual local fixtures passed. Final inert297c/root review91e52 was activated as829f.
+Path-repaired829f/run51724162737/job159897703361 passed all31+16+17 fixtures and dependency/cache binding, then produced2 further genuine compiled objects: ThirdNine1feac4.181339655s and Earlierb59226.070174025s. FourFifteen02d2 failed6.168278665s at four exact sites; two dependents never ran. Canonical never started, zero official replays, no resource violation.
 
-Actual retry829f/run51724162737/job159897703361 passed all31+16+17 hosted fixture stages, historical dependency installation and146-object binding. It subsequently failed in Terminal32FourFifteenBound source02d2118aeb7782a69a3f8bca12c28eaa4192e298: omega163:18/27 and getD rewrites347:8/356:8 against local a alias. Full original log13167280f806943e061237f017655d62408a5db5 is saved. Runtime owns original partial17825041378/evidence17825205064 intake; exact new-object counts/costs are not inferred. Semantic owns narrow source repairs. No duplicate native launch.
+Authenticationd8c58 binds148 objects/1036 outputs, all146 prior identities and1022 original outputs unchanged,6591 ledger byte-identical. Retention commitbf8124e10e550b01c4f15dec56285dfa487f76cd is a checkpoint parent. All221 retained paths and100 original ZIP parts are copied into this research tree; readback9fb3,RESTORE_CHECK2837a. Do not reextract these archives.
 
-## New original-row restrictions
+FourFifteen successor245bcc/map169108/reviewe006 changes exactly3 proof spans, preserves17 signatures and the other proof bytes. Narrow5-reuse/3-prebuild component is independently reviewed6fa4, finalhandoff8567. Runtime still owns selective5 producer, mandatory actual fixture gates and complete final integration. No new retry was activated at this snapshot. All original per-object costs remain cumulative; limits1200s per invocation AND same-object compile+replay,6GiB,one worker, unchanged canonical command.
 
-Aggregate63, blob8594bf36ff4af944530c110af85b24c98c461cd3, contains63 modules/groups,93 endpoints and189 proposed canonical paths. Five new finalized source packets:
-- Original25..28 second coefficients12,5,13,7 and actualH25(2)=1,H27(2)=0: c04b/bb19.
-- Original25/26 third/carry profile:52d4/7f4c, three endpoints. First two need only original caps. Third explicitly assumes actual28third13 or18 and gives four correlated histories.
-- Original27third>=5 and28third!=10:a425/f7f.
-- Original28third=13 or18 without an added external premise:950086/fad49, four pending research imports.
-- Actual34[1,7,4,6] implies fifth>=4;[1,7,13,6] implies fifth9 or>=17:2f7b/668f.
+## Completed new mathematical source packets
 
-Complete thin sourcee314305e9279f77ac9deb35bf1e5a908010ce4f9 composes52d4 with950086. It eliminates the explicit28 premise and gives four actual correlated histories:
-(25third,H25(3),26third,27third,H27(3),28third)
-=(10,0,1,6,0,13),(14,1,10,6,0,13),(11,0,3,8,1,18),(15,1,12,8,1,18).
-Its source is saved outside aggregate63; metadata and independent composition review remain pending. No new inverse argument is duplicated.
+Aggregate68 (d7adde315d291699a68e7a44ce9473195a61925a) has68 modules/groups,98 endpoints and204 proposed canonical paths. Five new finalized packages beyond aggregate63:
+- Thin unconditional25→28 third profilee314/final7d8e directly composes exact52d4 with950086; original-caps four histories, no additional premise.
+- Actual24 profilecc2d/final313094/review70d435:23second11/H23(2)=0;24second3 and(third9/H24(3)=0 or third18). Candidate24[14,12,18] forces23[16,15,18], contradicted by SAME22 target-third<=16.
+- Actual20→22 profile3b705/final58f9/reviewb8c544:20[12,15,9]/H20(3)=0;21second5/H21(2)=1;22second11. The targetcarry1 is retained; no false moving-nine exclusion is claimed.
+- Residual36 earlier5cb7/final002ccf/reviewa2aa: same35 prefix and five correlated34 alternatives. Two exact dependency by_cases repairsb25ca/ca309 are bound bymap1c49/reviewed49; original sources remain preserved.
+- Residual middle8be2/final508a/reviewcf69: under36[13,17,3,1,15], paired31third10/32third2/33[10,3,2] or31third12/32third6/33[10,7,12], with actualH31(3)=1,H33(3)=0. No actualH32(3) is fixed.
 
-Residual36 source5cb7/pendingd26e gives actual36[13,17,3,1,15]→same35[6,8,11,10,7]/H35(5)=0 and five correlated34 profiles. Mathematics/API reviewed; two pending dependency by_contra sites have minimal by_cases successorsb25ca/ca309, map4e508 and independent reviewed49. These remain excluded from active8 and frozen43. Final dependency binding remains pending.
+All five are source-reviewed, uncompiled/unreplayed. Existing actual5 native objects are separately marked compiled-unreplayed. Nothing here claims new canonical acceptance or a full construction verdict.
 
-## Ownership and recovery
+## Immediate continuation
 
-CURRENT_STATE.json records exact full pins, statuses, prior failures and dependencies. The checkpoint has parent47 and active829f, preserving both source ancestry and actual retry tooling without replacing the main verified source tree. All current tree edits are research paths.
+Light6 manifest0c426, plan62039, inventory08c362 bind six modules/eleven endpoints: core25,25ThirdProfile,compact27,SevenSixFifthBounds,24profile and20profile. Preserve original143 source pins and48 required foundations. The original official parser covers4/9; two additions still need official parser checks. No assumed8 acceptance or ledger rollback is allowed.
 
-Runtime retains actual retry evidence, then proposes one reviewed continuation using genuine saved objects/costs. Inert four-module/nine-endpoint planb62c8302f53f9d207f9d98a967700573e8c2ba01 binds core25,ThirdProfile,compact27 andSevenSix; no assumed native acceptance.
-Semantic fixes actual FourFifteen errors. Frontier owns residual SAME33→32→31 correlations. Root finishes thin composition metadata and disjoint earlier25/24 restrictions.
-Issue481/comment8036312209 is the shared checkpoint reference. No accepted-foundation recompilation, official replays without exact objects, historical receipt rewriting or relaxed resource limits. Limits remain1200s per invocation AND same-object compile+replay,6GiB,one worker.
+Semantic owns the complete mathematical argument for25third14→fourth<=15, equality15→actualH25(4)=0. CURRENT_STATE.json retains the exact three coordinate equations, equality profile, accepted dual-nine theorem indices and remaining formalization. The scalar diagnostic has114 valid profiles and exactlytwo equality profiles; no Lean proof is claimed for this new gate yet.
+
+Frontier owns residual fourth-coordinate extension, preserving paired actual31/32/33 carries. Root owns all refs and final integration/activation. Issue481/comment8036312209 carries the current central dialogue, including response to D13's exact normalization concern and a precise original-W20 targetcarry question. Continue research after this checkpoint.
