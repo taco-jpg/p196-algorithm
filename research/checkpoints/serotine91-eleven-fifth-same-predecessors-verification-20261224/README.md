@@ -6,7 +6,7 @@ This immutable packet is inactive. Root alone may activate its exact research br
 
 One new incoming-only fourth11/fifth5..8 module, six full intended endpoint types and three new strict stages. Eleven original accepted imports copied with zero old native stages; twelve-module reachable project closure. SAME supplied canonical rows, two growth edges and the exact five possible grandparent-prefix branches; no future-coverage or complete P196 claim.
 
-The six intended endpoints, their exact complete example types, and the original imported audit are copied from 668c54873137cc921ea8737eeb2b2634b62528b3. The final source is copied verbatim from ab454e772d9c6a0a5fc7b4616208f72ae047cf2f, including the two independently reviewed private proof repairs. The source is still UNCOMPILED. The exact independent review is retained under reviews/support129_source_r2_review.json.
+The six intended endpoints, their exact complete example types, and the original imported audit are copied from 668c54873137cc921ea8737eeb2b2634b62528b3. The final source is copied verbatim from 3302ae84733859da72af4c132952549596c7a27e, including the original private repairs and the four additional proof-body repairs after the genuine original failure. The source is still UNCOMPILED. The exact independent review is retained under reviews/support129_source_r3_review.json.
 
 ## Original accepted dependency custody
 
@@ -20,8 +20,14 @@ The workflow names only research/serotine91-eleven-fifth-same-predecessors-verif
 
 ## Artifact pins
 
-Source: 31567 bytes, SHA256 53d4ed1a5acee3fc136e8137d2a27b806038784fd34b05c17950e5ff29de60b5.
+Source: 32122 bytes, SHA256 601ecafa80ed36ee4b27ae08f82941fafea1a1b761dd17ebbb4f168344c9f2dc.
 
 Audit: 4795 bytes, SHA256 232e61757b0de8012838fed43e23c481ac62a252190d1ca3298580123edb1c28.
 
 The payload manifest pins every checkpoint file except itself. The real workflow binds that manifest hash; workflow.template.yml records the exact nonactivating reconstruction template.
+
+## Original failure and R3 retry
+
+Original run 51749484573 at candidate 322bed7194d7626a1e7d97833fc71bce4448d6b5 failed its first strict compile with four proof errors. Carrier 7dbe1e667261ef81fd6a8b8c39c06d298e5c8723 remains a failed run: one native stage, zero accepted endpoints, no object, replay or imported audit. The exact original log, receipt and independently verified failure ledger are copied under retry1/.
+
+The R3 source has an exact four-replacement reversal to that failed source and independent full6 proof-repair review. Only the preparer's two pinned source-owner/hash literals change in executable controls. Driver, publisher, all helpers, full6 audit, original eleven-import contexts, native block, limits and execution route remain unchanged. The new source is UNCOMPILED; no new native process or ref movement was performed by the retry author.
