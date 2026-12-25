@@ -1,0 +1,524 @@
+import P196.Direct196Overflow.AZeroForkPB3SevenThird
+import P196.Direct196Overflow.AZeroLowGThirdNine
+import P196.Direct196Overflow.AZeroFullHighTrap
+
+/-! The retained PB3/G7 third follower forces another G9 column.
+The G14 arm is an original H/G high trap. The high-H G9 arm fails
+against the next SAME binary column, including the legal H-input18 corner. -/
+namespace Direct196Overflow.AZeroForkPB3SevenFourth
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroForkPB3SevenThird
+open Direct196Overflow.AZeroLowGThirdNine
+open Direct196Overflow.AZeroNineBalance
+open Direct196Overflow.AZeroAbsorbingHigh
+open Direct196Overflow.AZeroFullHighTrap
+set_option autoImplicit false
+set_option Elab.async false
+
+private def FourthMiddle (s : Nat → State) (eta : Nat) : Prop :=
+  eta ≤ 1 ∧
+  ((s 1).overflow = 1 ∧ (s 1).low ≤ 1 ∧ (s 1).high ≤ 1 ∧
+    (s 1).delay.toNat+(s 1).low = 7+eta+(s 1).high) ∧
+  ((s 2).overflow = 0 ∧ (s 2).low = 1 ∧ (s 2).high+eta = 1) ∧
+  ((s 3).overflow = 0 ∧ (s 3).low = 0 ∧ (s 3).high = 0) ∧
+  ((s 4).overflow = 0 ∧ (s 4).low = 1 ∧ (s 4).high = eta) ∧
+  ((s 5).overflow = 0 ∧ (s 5).low = 0 ∧ (s 5).high+eta = 1) ∧
+  ((s 6).overflow = 1 ∧ (s 6).low = eta ∧ (s 6).high ≤ 1 ∧
+    (s 6).delay.toNat+(s 6).low = 5+(s 6).high) ∧
+  ((s 7).overflow = 0 ∧ (s 7).low = 0 ∧ (s 7).high = 1) ∧
+  ((s 8).overflow = 1 ∧ (s 8).low = 1 ∧
+    (s 8).high = 1 ∧ (s 8).delay.toNat = 0) ∧
+  ((s 9).overflow = 0 ∧ (s 9).low = 0 ∧ (s 9).high = 0)
+
+def ForkPB3SevenFourthColumn (s : Nat → State) (a : Nat → Nat) : Prop :=
+  a 1 = 7+9*(s 1).high ∧ a 2 = 12 ∧ a 3 = 5 ∧ a 4 = 11 ∧
+  a 5 = 2 ∧ a 6 = 5 ∧ a 7 = 9 ∧ a 8 = 9 ∧ a 9 = 0 ∧ a 10 = 0
+
+def ForkPB3SevenFourthFollower (s : Nat → State) : Prop :=
+  ((s 1).overflow = 1 ∧ (s 1).low ≤ 1 ∧ (s 1).high ≤ 1 ∧
+    (s 1).delay.toNat+(s 1).low = 7+(s 1).high) ∧
+  ((s 2).overflow = 0 ∧ (s 2).low = 1 ∧ (s 2).high = 1) ∧
+  ((s 3).overflow = 0 ∧ (s 3).low = 0 ∧ (s 3).high = 0) ∧
+  ((s 4).overflow = 0 ∧ (s 4).low = 1 ∧ (s 4).high = 0) ∧
+  ((s 5).overflow = 0 ∧ (s 5).low = 0 ∧ (s 5).high = 1) ∧
+  ((s 6).overflow = 1 ∧ (s 6).low = 0 ∧ (s 6).high ≤ 1 ∧
+    (s 6).delay.toNat = 5+(s 6).high) ∧
+  ((s 7).overflow = 0 ∧ (s 7).low = 0 ∧ (s 7).high = 1) ∧
+  ((s 8).overflow = 1 ∧ (s 8).low = 1 ∧
+    (s 8).high = 1 ∧ (s 8).delay.toNat = 0) ∧
+  ((s 9).overflow = 0 ∧ (s 9).low = 0 ∧ (s 9).high = 0)
+
+def ForkPB3SevenFourthContinuation
+    (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  (s 6).high = 0 ∧ ForkPB3SevenFourthColumn s a ∧
+  ForkPB3SevenFourthFollower t ∧ (t 1).low = (s 1).high
+
+private theorem next_low (s t : State) (q : Nat) (ht : Transition s q t) :
+    t.low = (q+s.low)/10 := by
+  have hx := congrArg State.low ht.2.2.2.2
+  simpa only [nextState] using hx
+
+private theorem next_growth (s t : State) (q : Nat) (ht : Transition s q t) :
+    t.overflow = s.overflow := by
+  have hx := congrArg State.overflow ht.2.2.2.2
+  simpa only [nextState] using hx
+
+private theorem next_delay (s t : State) (q : Nat)
+    (ht : Transition s q t) (hg : s.overflow = 1) :
+    t.delay.toNat = (q+t.high)%10 := by
+  have hx := congrArg (fun v : State => v.delay.toNat) ht.2.2.2.2
+  change t.delay.toNat =
+    (if s.overflow = 0 then (-1 : Int) else Int.ofNat ((q+t.high)%10)).toNat at hx
+  rw [hg] at hx
+  change t.delay.toNat = (q+t.high)%10 at hx
+  exact hx
+
+
+private theorem n00 (q b z : Nat) (_hq : (q+b)/10 = 0)
+    (he : q%10+(q+b)%10 = z) : 2*q+b = z := by
+  have hq0 : q < 10 := by omega
+  have hqb : q+b < 10 := by omega
+  rw [Nat.mod_eq_of_lt hq0,Nat.mod_eq_of_lt hqb] at he
+  omega
+
+private theorem n01 (q b z : Nat) (_hq : q ≤ 18) (_hb : b ≤ 1)
+    (hquot : (q+b)/10 = 1) (he : q%10+(q+b)%10 = z) :
+    (q = 9 ∧ b = 1 ∧ z = 9) ∨ 2*q+b = z+20 := by
+  by_cases h9 : q = 9
+  · have b1 : b = 1 := by omega
+    have z9 : z = 9 := by
+      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm
+    exact Or.inl ⟨h9,b1,z9⟩
+  · have hd : q/10 = 1 := by omega
+    have hm0 := Nat.mod_add_div q 10
+    have hm1 := Nat.mod_add_div (q+b) 10
+    rw [hd] at hm0
+    rw [hquot] at hm1
+    exact Or.inr (by omega)
+
+private theorem n10 (q b z : Nat) (_hb : b ≤ 1)
+    (_hquot : (q+b)/10 = 0) (he : (q+1)%10+(q+b)%10 = z) :
+    (q = 9 ∧ b = 0 ∧ z = 9) ∨ 2*q+1+b = z := by
+  by_cases h9 : q = 9
+  · have b0 : b = 0 := by omega
+    have z9 : z = 9 := by
+      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm
+    exact Or.inl ⟨h9,b0,z9⟩
+  · have hq0 : q+1 < 10 := by omega
+    have hqb : q+b < 10 := by omega
+    rw [Nat.mod_eq_of_lt hq0,Nat.mod_eq_of_lt hqb] at he
+    exact Or.inr (by omega)
+
+
+private theorem n11 (q b z : Nat) (_hq : q ≤ 18) (_hb : b ≤ 1)
+    (hquot : (q+b)/10 = 1) (he : (q+1)%10+(q+b)%10 = z) :
+    (q = 9 ∧ b = 1 ∧ z = 0) ∨ 2*q+1+b = z+20 := by
+  by_cases h9 : q = 9
+  · have b1 : b = 1 := by omega
+    have z0 : z = 0 := by
+      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm
+    exact Or.inl ⟨h9,b1,z0⟩
+  · have hd : (q+1)/10 = 1 := by omega
+    have hm0 := Nat.mod_add_div (q+1) 10
+    have hm1 := Nat.mod_add_div (q+b) 10
+    rw [hd] at hm0
+    rw [hquot] at hm1
+    exact Or.inr (by omega)
+
+private theorem zero_one_tail
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1 ≤ r → r < 10 → emit (s r) (a r) (t r).high = a (r+1))
+    (g : (s 7).overflow = 0 ∧ (s 7).low = 0 ∧ (s 7).high = 1)
+    (f : (s 8).overflow = 1 ∧ (s 8).low = 1 ∧
+      (s 8).high = 1 ∧ (s 8).delay.toNat = 0)
+    (e : (s 9).overflow = 0 ∧ (s 9).low = 0 ∧ (s 9).high = 0)
+    (gmax : a 7 ≤ 14) (hb : a 10 = 0 ∨ a 10 = 11) :
+    (a 7 = 9 ∨ a 7 = 14) ∧ a 8 = 9 ∧ a 9 = 0 ∧ a 10 = 0 ∧
+    (t 7).high = 1 ∧ (t 8).high = 1 ∧ (t 9).high = 0 := by
+  have eg : a 7%10+(a 7+(t 7).high)%10 = a 8 := by
+    simpa only [emit,g.1,if_true,g.2.1,Nat.add_zero]
+      using he 7 (by decide) (by decide)
+  have ef : (a 8+1)%10 = a 9 := by
+    simpa only [emit,f.1,Nat.one_ne_zero,if_false,f.2.1,f.2.2.2,Nat.add_zero]
+      using he 8 (by decide) (by decide)
+  have ee : a 9%10+(a 9+(t 9).high)%10 = a 10 := by
+    simpa only [emit,e.1,if_true,e.2.1,Nat.add_zero]
+      using he 9 (by decide) (by decide)
+  obtain ⟨gc,f9,e0,bg1,bf1,be0⟩ := bounded_zero_one_tail
+    (a 7) (a 8) (a 9) (a 10) (t 7).high (t 8).high (t 9).high
+    (ht 8 (by decide) (by decide)).1
+    (ht 7 (by decide) (by decide)).2.2.1
+    (ht 8 (by decide) (by decide)).2.2.1
+    (ht 9 (by decide) (by decide)).2.2.1 gmax
+    ((ht 7 (by decide) (by decide)).2.2.2.1.trans g.2.2)
+    ((ht 8 (by decide) (by decide)).2.2.2.1.trans f.2.2.1)
+    ((ht 9 (by decide) (by decide)).2.2.2.1.trans e.2.2)
+    eg ef ee hb
+  exact ⟨gc,f9,e0,by simpa [e0,be0] using ee.symm,bg1,bf1,be0⟩
+
+private theorem fourth_numbers
+    (l k j i bl bk bj bi eta : Nat)
+    (al : l ≤ 18) (aj : j ≤ 18)
+    (blb : bl ≤ 1) (bkb : bk ≤ 1) (bjb : bj ≤ 1) (_bib : bi ≤ 1)
+    (_eb : eta ≤ 1)
+    (ql : (l+bl)/10 = 1) (qk : (k+bk)/10 = 0)
+    (qj : (j+bj)/10 = 1) (qi : (i+bi)/10 = 0)
+    (el : l%10+(l+bl)%10 = k)
+    (ek : (k+1)%10+(k+bk)%10 = j)
+    (ej : j%10+(j+bj)%10 = i)
+    (ei : i%10+(i+bi)%10 = 5+9*eta) :
+    l = 12+eta ∧ k = 5+eta ∧ j = 11+2*eta ∧ i = 2+5*eta ∧
+    bl+eta = 1 ∧ bk = 0 ∧ bj = eta ∧ bi+eta = 1 := by
+  have ec : eta = 0 ∨ eta = 1 := by omega
+  have inum := n00 i bi (5+9*eta) qi ei
+  have ii : i = 2+5*eta ∧ bi+eta = 1 := by
+    rcases ec with zero | one <;> omega
+  have jnum := n01 j bj i aj bjb qj ej
+  have jj : j = 11+2*eta ∧ bj = eta := by
+    rcases jnum with exceptional | ordinary
+    · rcases ec with zero | one <;> omega
+    · rcases ec with zero | one <;> omega
+  have knum := n10 k bk j bkb qk ek
+  have kk : k = 5+eta ∧ bk = 0 := by
+    rcases knum with exceptional | ordinary
+    · rcases ec with zero | one <;> omega
+    · rcases ec with zero | one <;> omega
+  have lnum := n01 l bl k al blb ql el
+  have ll : l = 12+eta ∧ bl+eta = 1 := by
+    rcases lnum with exceptional | ordinary
+    · rcases ec with zero | one <;> omega
+    · rcases ec with zero | one <;> omega
+  exact ⟨ll.1,kk.1,jj.1,ii.1,ll.2,kk.2,jj.2,ii.2⟩
+
+private theorem high_fourth_upper_small
+    (l k j i h bl bk bj bi z : Nat)
+    (aj : j ≤ 18) (blb : bl ≤ 1) (_bkb : bk ≤ 1)
+    (bjb : bj ≤ 1) (_bib : bi ≤ 1) (_zb : z ≤ 1)
+    (ql : (l+bl)/10 = 0) (qk : (k+bk)/10 = 0)
+    (qj : (j+bj)/10 = 1) (qi : (i+bi)/10 = 0)
+    (el : (l+1)%10+(l+bl)%10 = k)
+    (ek : k%10+(k+bk)%10 = j)
+    (ej : (j+1)%10+(j+bj)%10 = i)
+    (ei : i%10+(i+bi)%10 = h)
+    (hc : h = 4+9*z ∨ h = 18) : l ≤ 3 := by
+  have zc : z = 0 ∨ z = 1 := by omega
+  have inum := n00 i bi h qi ei
+  have ic : i = 2 ∨ i = 6 ∨ i = 9 := by
+    rcases hc with nine | eighteen
+    · rcases zc with zero | one <;> omega
+    · omega
+  have jnum := n11 j bj i aj bjb qj ej
+  have jc : j = 10 ∨ j = 12 ∨ j = 14 := by
+    rcases jnum with exceptional | ordinary
+    · rcases ic with two | six | nine <;> omega
+    · rcases ic with two | six | nine <;> omega
+  have knum := n00 k bk j qk ek
+  have kc : k = 5 ∨ k = 6 ∨ k = 7 := by
+    rcases jc with ten | twelve | fourteen <;> omega
+  have lnum := n10 l bl k blb ql el
+  rcases lnum with exceptional | ordinary
+  · rcases kc with five | six | seven <;> omega
+  · rcases kc with five | six | seven <;> omega
+
+private theorem high_fourth_middle_impossible
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1 ≤ r → r < 10 → emit (s r) (a r) (t r).high = a (r+1))
+    (hs : FourthMiddle s 1) (hb : a 10 = 0 ∨ a 10 = 11) : False := by
+  rcases hs with ⟨_eta,p,l,k,j,i,h,g,f,e⟩
+  have hdelay : (s 6).delay.toNat = 4+(s 6).high := by
+    have hl := h.2.1
+    have hh := h.2.2.2
+    omega
+  have eh : (a 6+1)%10+(4+(s 6).high) = a 7 := by
+    simpa only [emit,h.1,Nat.one_ne_zero,if_false,h.2.1,hdelay]
+      using he 6 (by decide) (by decide)
+  have gmax : a 7 ≤ 14 := by
+    have hm := Nat.mod_lt (a 6+1) (by decide : 0 < 10)
+    have hh := h.2.2.1
+    omega
+  have gc := (zero_one_tail s t a ht he g f e gmax hb).1
+  have hc : a 6 = 4+9*(s 6).high ∨ a 6 = 18 := by
+    by_cases h18 : a 6 = 18
+    · exact Or.inr h18
+    · have hbound : a 6 ≤ 17 := by
+        have hb6 := (ht 6 (by decide) (by decide)).1
+        omega
+      exact Or.inl (bounded_low_one_H_nine (a 6) (t 6).high (s 6).high (a 7)
+        hbound (ht 6 (by decide) (by decide)).2.2.1 h.2.2.1
+        (ht 6 (by decide) (by decide)).2.2.2.1 eh gc).2
+  have small := high_fourth_upper_small
+    (a 2) (a 3) (a 4) (a 5) (a 6)
+    (t 2).high (t 3).high (t 4).high (t 5).high (s 6).high
+    (ht 4 (by decide) (by decide)).1
+    (ht 2 (by decide) (by decide)).2.2.1
+    (ht 3 (by decide) (by decide)).2.2.1
+    (ht 4 (by decide) (by decide)).2.2.1
+    (ht 5 (by decide) (by decide)).2.2.1 h.2.2.1
+    (by
+      have ql := (ht 2 (by decide) (by decide)).2.2.2.1
+      have lh := l.2.2
+      omega)
+    ((ht 3 (by decide) (by decide)).2.2.2.1.trans k.2.2)
+    ((ht 4 (by decide) (by decide)).2.2.2.1.trans j.2.2)
+    (by
+      have qi := (ht 5 (by decide) (by decide)).2.2.2.1
+      have ih := i.2.2
+      omega)
+    (by simpa only [emit,l.1,if_true,l.2.1]
+      using he 2 (by decide) (by decide))
+    (by simpa only [emit,k.1,if_true,k.2.1,Nat.add_zero]
+      using he 3 (by decide) (by decide))
+    (by simpa only [emit,j.1,if_true,j.2.1]
+      using he 4 (by decide) (by decide))
+    (by simpa only [emit,i.1,if_true,i.2.1,Nat.add_zero]
+      using he 5 (by decide) (by decide)) hc
+  have ep : (a 1+(s 1).low)%10+(s 1).delay.toNat = a 2 := by
+    simpa only [emit,p.1,Nat.one_ne_zero,if_false]
+      using he 1 (by decide) (by decide)
+  have plo := p.2.1
+  have pbal := p.2.2.2
+  omega
+
+private theorem first_fourth_middle
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1 ≤ r → r < 10 → emit (s r) (a r) (t r).high = a (r+1))
+    (hs : ForkPB3SevenThirdFollower s) (hb : a 10 = 0 ∨ a 10 = 11) :
+    HighTrapped (t 6) (t 7) ∨
+    (a 1 = 7+(s 6).high+9*(s 1).high ∧ a 2 = 12+(s 6).high ∧
+      a 3 = 5+(s 6).high ∧ a 4 = 11+2*(s 6).high ∧
+      a 5 = 2+5*(s 6).high ∧ a 6 = 5+9*(s 6).high ∧
+      a 7 = 9 ∧ a 8 = 9 ∧ a 9 = 0 ∧ a 10 = 0 ∧
+      FourthMiddle t (s 6).high ∧ (t 1).low = (s 1).high) := by
+  rcases hs with ⟨p,l,k,j,i,h,g,f,e⟩
+  have etaBound := h.2.2.1
+  have eh : (a 6+(s 6).low)%10+(s 6).delay.toNat = a 7 := by
+    simpa only [emit,h.1,Nat.one_ne_zero,if_false]
+      using he 6 (by decide) (by decide)
+  have gmax : a 7 ≤ 14 := by
+    have hm := Nat.mod_lt (a 6+(s 6).low) (by decide : 0 < 10)
+    have hd := h.2.2.2
+    omega
+  obtain ⟨gc,f9,e0,d0,bg1,bf1,be0⟩ := zero_one_tail s t a ht he g f e gmax hb
+  rcases gc with g9 | g14
+  · have hbal : (s 6).delay.toNat+(s 6).low = 4+(s 6).high := by
+      have hlo := h.2.1
+      have hd := h.2.2.2
+      omega
+    have bh := bounded_output_balance
+      (a 6) (t 6).high (s 6).low (s 6).high (s 6).delay.toNat 4 9
+      (ht 6 (by decide) (by decide)).1
+      (ht 6 (by decide) (by decide)).2.2.1
+      (by have hlo := h.2.1; omega)
+      (ht 6 (by decide) (by decide)).2.2.2.1 hbal (eh.trans g9)
+      (by decide) (by decide)
+    have ah : a 6 = 5+9*(s 6).high := by
+      have hm := Nat.mod_add_div (a 6+(s 6).low) 10
+      rw [bh.1] at hm
+      omega
+    obtain ⟨al,ak,aj,ai,bl,bk,bj,bi⟩ := fourth_numbers
+      (a 2) (a 3) (a 4) (a 5)
+      (t 2).high (t 3).high (t 4).high (t 5).high (s 6).high
+      (ht 2 (by decide) (by decide)).1
+      (ht 4 (by decide) (by decide)).1
+      (ht 2 (by decide) (by decide)).2.2.1
+      (ht 3 (by decide) (by decide)).2.2.1
+      (ht 4 (by decide) (by decide)).2.2.1
+      (ht 5 (by decide) (by decide)).2.2.1 etaBound
+      ((ht 2 (by decide) (by decide)).2.2.2.1.trans l.2.2)
+      ((ht 3 (by decide) (by decide)).2.2.2.1.trans k.2.2)
+      ((ht 4 (by decide) (by decide)).2.2.2.1.trans j.2.2)
+      ((ht 5 (by decide) (by decide)).2.2.2.1.trans i.2.2)
+      (by simpa only [emit,l.1,if_true,l.2.1,Nat.add_zero]
+        using he 2 (by decide) (by decide))
+      (by simpa only [emit,k.1,if_true,k.2.1]
+        using he 3 (by decide) (by decide))
+      (by simpa only [emit,j.1,if_true,j.2.1,Nat.add_zero]
+        using he 4 (by decide) (by decide))
+      (by simpa only [emit,i.1,if_true,i.2.1,Nat.add_zero,ah]
+        using he 5 (by decide) (by decide))
+    have ep : (a 1+(s 1).low)%10+(s 1).delay.toNat = 12+(s 6).high := by
+      simpa only [emit,p.1,Nat.one_ne_zero,if_false,al]
+        using he 1 (by decide) (by decide)
+    have pbal : (s 1).delay.toNat+(s 1).low = 5+(s 1).high := by
+      have pl := p.2.1
+      have pd := p.2.2.2
+      omega
+    have bp := bounded_output_balance
+      (a 1) (t 1).high (s 1).low (s 1).high (s 1).delay.toNat 5
+      (12+(s 6).high) (ht 1 (by decide) (by decide)).1
+      (ht 1 (by decide) (by decide)).2.2.1
+      (by have pl := p.2.1; omega)
+      (ht 1 (by decide) (by decide)).2.2.2.1 pbal ep
+      (by omega) (by omega)
+    have ap : a 1 = 7+(s 6).high+9*(s 1).high := by
+      have hm := Nat.mod_add_div (a 1+(s 1).low) 10
+      rw [bp.1] at hm
+      omega
+    have plow : (t 1).low = (s 1).high := by
+      exact (next_low _ _ _ (ht 1 (by decide) (by decide))).trans bp.1
+    have pbalance : (t 1).delay.toNat+(t 1).low =
+        7+(s 6).high+(t 1).high := by
+      have nd := next_delay _ _ _ (ht 1 (by decide) (by decide)) p.1
+      have bb := bp.2
+      rw [bp.1] at bb
+      omega
+    have hlow : (t 6).low = (s 6).high :=
+      (next_low _ _ _ (ht 6 (by decide) (by decide))).trans bh.1
+    have hbalance : (t 6).delay.toNat+(t 6).low = 5+(t 6).high := by
+      have nd := next_delay _ _ _ (ht 6 (by decide) (by decide)) h.1
+      have bb := bh.2
+      rw [bh.1] at bb
+      omega
+    refine Or.inr ⟨ap,al,ak,aj,ai,ah,g9,f9,e0,d0,?_,plow⟩
+    refine ⟨etaBound,
+      ⟨(next_growth _ _ _ (ht 1 (by decide) (by decide))).trans p.1,
+        by have ph := p.2.2.1; omega,
+        (ht 1 (by decide) (by decide)).2.2.1,pbalance⟩,
+      ⟨(next_growth _ _ _ (ht 2 (by decide) (by decide))).trans l.1,?_,bl⟩,
+      ⟨(next_growth _ _ _ (ht 3 (by decide) (by decide))).trans k.1,?_,bk⟩,
+      ⟨(next_growth _ _ _ (ht 4 (by decide) (by decide))).trans j.1,?_,bj⟩,
+      ⟨(next_growth _ _ _ (ht 5 (by decide) (by decide))).trans i.1,?_,bi⟩,
+      ⟨(next_growth _ _ _ (ht 6 (by decide) (by decide))).trans h.1,
+        hlow,(ht 6 (by decide) (by decide)).2.2.1,hbalance⟩,
+      ⟨(next_growth _ _ _ (ht 7 (by decide) (by decide))).trans g.1,?_,bg1⟩,
+      ⟨(next_growth _ _ _ (ht 8 (by decide) (by decide))).trans f.1,?_,bf1,?_⟩,
+      ⟨(next_growth _ _ _ (ht 9 (by decide) (by decide))).trans e.1,?_,be0⟩⟩
+    · have nl := next_low _ _ _ (ht 2 (by decide) (by decide))
+      rw [l.2.1,al,Nat.add_zero] at nl
+      omega
+    · have nl := next_low _ _ _ (ht 3 (by decide) (by decide))
+      rw [k.2.1,ak] at nl
+      omega
+    · have nl := next_low _ _ _ (ht 4 (by decide) (by decide))
+      rw [j.2.1,aj,Nat.add_zero] at nl
+      omega
+    · have nl := next_low _ _ _ (ht 5 (by decide) (by decide))
+      rw [i.2.1,ai,Nat.add_zero] at nl
+      omega
+    · simpa only [g.2.1,g9,Nat.reduceAdd,Nat.reduceDiv] using
+        next_low _ _ _ (ht 7 (by decide) (by decide))
+    · simpa only [f.2.1,f9,Nat.reduceAdd,Nat.reduceDiv] using
+        next_low _ _ _ (ht 8 (by decide) (by decide))
+    · simpa only [f9,bf1,Nat.reduceAdd,Nat.reduceMod] using
+        next_delay _ _ _ (ht 8 (by decide) (by decide)) f.1
+    · simpa only [e.2.1,e0,Nat.reduceAdd,Nat.reduceDiv] using
+        next_low _ _ _ (ht 9 (by decide) (by decide))
+  · have eh0 : a 6%10+(4+(s 6).high) = 14 := by
+      simpa only [h.2.1,Nat.add_zero,h.2.2.2,g14] using eh
+    have hm := Nat.mod_lt (a 6) (by decide : 0 < 10)
+    have etaOne : (s 6).high = 1 := by omega
+    have ah9 : a 6 = 9 := by
+      have ab := (ht 6 (by decide) (by decide)).1
+      omega
+    have bh1 : (t 6).high = 1 := by
+      have bit := (ht 6 (by decide) (by decide)).2.2.1
+      have quotient := (ht 6 (by decide) (by decide)).2.2.2.1
+      omega
+    refine Or.inl ⟨(next_growth _ _ _ (ht 6 (by decide) (by decide))).trans h.1,
+      ?_,bh1,?_,bg1⟩
+    · simpa only [h.2.1,ah9,Nat.reduceAdd,Nat.reduceDiv] using
+        next_low _ _ _ (ht 6 (by decide) (by decide))
+    · simpa only [ah9,bh1,Nat.reduceAdd,Nat.reduceMod] using
+        next_delay _ _ _ (ht 6 (by decide) (by decide)) h.1
+
+theorem fork_pb3_seven_fourth_two_columns :
+    ∀ (s t u : Nat → State) (a b : Nat → Nat)
+    (_ht0 : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
+    (_he0 : ∀ r, 1 ≤ r → r < 10 → emit (s r) (a r) (t r).high = a (r+1))
+    (_ht1 : ∀ r, 1 ≤ r → r < 10 → Transition (t r) (b r) (u r))
+    (_he1 : ∀ r, 1 ≤ r → r < 10 → emit (t r) (b r) (u r).high = b (r+1))
+    (_hs : ForkPB3SevenThirdFollower s)
+    (_hb0 : a 10 = 0 ∨ a 10 = 11) (_hb1 : b 10 = 0 ∨ b 10 = 11),
+    HighTrapped (t 6) (t 7) ∨ ForkPB3SevenFourthContinuation s t a := by
+  intro s t u a b ht0 he0 ht1 he1 hs hb0 hb1
+  have result := first_fourth_middle s t a ht0 he0 hs hb0
+  rcases result with trap | continued
+  · exact Or.inl trap
+  · obtain ⟨ap,al,ak,aj,ai,ah,g9,f9,e0,d0,middle,plow⟩ := continued
+    have ec : (s 6).high = 0 ∨ (s 6).high = 1 := by
+      have eb := middle.1
+      omega
+    rcases ec with zero | one
+    · refine Or.inr ⟨zero,?_,?_,plow⟩
+      · exact ⟨by simpa only [zero,Nat.add_zero] using ap,
+          by simpa only [zero,Nat.add_zero] using al,
+          by simpa only [zero,Nat.add_zero] using ak,
+          by simpa only [zero,Nat.mul_zero,Nat.add_zero] using aj,
+          by simpa only [zero,Nat.mul_zero,Nat.add_zero] using ai,
+          by simpa only [zero,Nat.mul_zero,Nat.add_zero] using ah,
+          g9,f9,e0,d0⟩
+      · rw [zero] at middle
+        rcases middle with ⟨_eta,p,l,k,j,i,h,g,f,e⟩
+        exact ⟨by simpa only [Nat.add_zero] using p,
+          by simpa only [Nat.add_zero] using l,k,j,
+          by simpa only [Nat.add_zero] using i,
+          ⟨h.1,h.2.1,h.2.2.1,by
+            have hlo := h.2.1
+            have hbal := h.2.2.2
+            omega⟩,g,f,e⟩
+    · have high : FourthMiddle t 1 := by simpa only [one] using middle
+      exact (high_fourth_middle_impossible t u b ht1 he1 high hb1).elim
+
+theorem physical_fork_pb3_seven_fourth_two_columns :
+    ∀ (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)
+    (_ha : ∀ r, r < 11 → Admissible (W r) (q r))
+    (_hcols : ∀ r, r < 10 → ∀ i, i < W (r+1) →
+      q (r+1) i = nextColumns (q r) (W r) i)
+    (_hfit : ∀ r, 1 ≤ r → r < 11 → j+1 < W r)
+    (_hwidthHG : W 6 ≤ W 7)
+    (_hs : ForkPB3SevenThirdFollower (fun r => actualState (W r) (q r) j))
+    (_hb0 : q 10 j = 0 ∨ q 10 j = 11)
+    (_hb1 : q 10 (j+1) = 0 ∨ q 10 (j+1) = 11),
+    ForkPB3SevenFourthContinuation
+      (fun r => actualState (W r) (q r) j)
+      (fun r => actualState (W r) (q r) (j+1)) (fun r => q r j) := by
+  intro W q j ha hcols hfit hwidthHG hs hb0 hb1
+  have result := fork_pb3_seven_fourth_two_columns
+    (fun r => actualState (W r) (q r) j)
+    (fun r => actualState (W r) (q r) (j+1))
+    (fun r => actualState (W r) (q r) (j+2))
+    (fun r => q r j) (fun r => q r (j+1))
+    (by
+      intro r hr hrl
+      simpa only [Nat.add_assoc,Nat.reduceAdd] using
+        actual_transition_full (W r) (q r) (ha r (by omega)) j
+          (by have hh := hfit r hr (by omega); omega))
+    (by
+      intro r hr hrl
+      simpa only [Nat.add_assoc,Nat.reduceAdd] using
+        (actual_emit_full (W r) (q r) (ha r (by omega)) j
+          (by have hh := hfit r hr (by omega); omega)).trans
+          (hcols r hrl j
+            (by have hh := hfit (r+1) (by omega) (by omega); omega)).symm)
+    (by
+      intro r hr hrl
+      simpa only [Nat.add_assoc,Nat.reduceAdd] using
+        actual_transition_full (W r) (q r) (ha r (by omega)) (j+1)
+          (by have hh := hfit r hr (by omega); omega))
+    (by
+      intro r hr hrl
+      simpa only [Nat.add_assoc,Nat.reduceAdd] using
+        (actual_emit_full (W r) (q r) (ha r (by omega)) (j+1)
+          (by have hh := hfit r hr (by omega); omega)).trans
+          (hcols r hrl (j+1)
+            (by have hh := hfit (r+1) (by omega) (by omega); omega)).symm)
+    hs hb0 hb1
+
+  have mapHG : ∀ i, i < W 6 → nextColumns (q 6) (W 6) i = q 7 i := by
+    intro i hi
+    exact (hcols 6 (by decide) i
+      (by change i < W 7; exact Nat.lt_of_lt_of_le hi hwidthHG)).symm
+  rcases result with trap | continued
+  · exact ((physical_successor_avoids_high_trap_full
+      (q 6) (q 7) (W 6) (W 7) (j+1)
+      (ha 6 (by decide)) (ha 7 (by decide)) hwidthHG mapHG) trap).elim
+  · exact continued
+
+#print axioms Direct196Overflow.AZeroForkPB3SevenFourth.fork_pb3_seven_fourth_two_columns
+#print axioms Direct196Overflow.AZeroForkPB3SevenFourth.physical_fork_pb3_seven_fourth_two_columns
+
+end Direct196Overflow.AZeroForkPB3SevenFourth
