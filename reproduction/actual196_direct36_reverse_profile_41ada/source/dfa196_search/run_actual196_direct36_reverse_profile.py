@@ -302,7 +302,7 @@ def worker(args):
             'Collector support accounting differs')
     reverse_collectors = reverse_profile_collector_adapter.add_reverse_profile_collectors(
         learner, ROOT/'vendor', ROOT/'incoming_profile_proof/quotient_table.json',
-        profile_support, collector_support)
+        closure_extension, collector_support)
     require(reverse_collectors['clauses'] == 90720 and reverse_collectors['new_variables'] == 0
             and reverse_collectors['literals'] == 524880 and reverse_collectors['maximum_clause_length'] == 12,
             'Reverse collector accounting differs')
