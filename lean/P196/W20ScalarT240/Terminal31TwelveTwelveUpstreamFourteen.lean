@@ -22,6 +22,10 @@ set_option maxHeartbeats 2000000
 set_option maxRecDepth 10000
 
 
+private theorem phase26_zero_sixth_domain_incompatible (z : Nat)
+    (hd : z=0 ∨ z=4 ∨ z=13) (hl : z=9 ∨ 15≤z) : False := by
+  omega
+
 private theorem stationary_output (t : Nat) (Q Z : List Nat) (c : Nat)
     (ha : advance t≠1) (he : partialEdgeB t Q Z c=true) :
     partialRaw t Q c=Z := by
@@ -479,12 +483,15 @@ theorem caps_phase31_twelve_twelve_upstream_fourteen
         rcases hb with rfl | rfl | rfl <;> decide +kernel
       have hsix := sixth.1
       omega
-  have hw5 : 5≤width := by omega
+  have hw5 : 5≤width := Nat.le_trans (by decide : 5≤7) hw7
   have hlen (s : Nat) (hs : s≤34) : (Q s).length=width :=
     (caps_head_data width rows hc (b+s) (by omega)).source_length
+  have hroom (s : Nat) (hs : s≤34) : 7≤(Q s).length := by
+    rw [hlen s hs]
+    exact hw7
   have append (s : Nat) (hs : s≤34) (k : Nat) (hk : k<7) :
       (Q s).take (k+1)=(Q s).take k++[a s k] :=
-    take_succ_getD (Q s) k (by have := hlen s hs; omega)
+    take_succ_getD (Q s) k (Nat.lt_of_lt_of_le hk (hroom s hs))
   have history := Terminal31TwelveTwelveEarlyFifthHistory.caps_phase31_twelve_twelve_early_fifth_history
     width rows hc b hb h31
   obtain ⟨p30four,p29four,h294,p28five,h284,p27five,h275⟩ := history
@@ -521,9 +528,9 @@ theorem caps_phase31_twelve_twelve_upstream_fourteen
   have last29 := congrArg (fun P : List Nat => P.getD 4 0) out29
   change (a 29 4+1)%10+(a 29 4+c 29 5)%10=a 30 4 at last29
   have step294 := high_carry_step (b+29) (Q 29) 4
-    (by have := hlen 29 (by decide); omega)
+    (Nat.lt_of_lt_of_le (by decide : 4<7) (hroom 29 (by decide)))
   change c 29 4=(a 29 4+c 29 5)/10 at step294
-  have zero29 : (a 29 4+c 29 5)/10=0 := by omega
+  have zero29 : (a 29 4+c 29 5)/10=0 := step294.symm.trans h294
   have alternatives29 := phase29_six_fifteen_inverse _ _ _
     (g29.1 _ (by simp)) g29.2 zero29 Vdomain last29
   have p28six : (Q 28).take 6=[9,7,13,18,16,a 28 5] := by
@@ -540,7 +547,8 @@ theorem caps_phase31_twelve_twelve_upstream_fourteen
     (g28.1 _ (by simp)) g28.2 last28
   have actual29 : a 29 4=7 ∧ c 29 5=0 ∧ a 30 4=15 := by
     rcases alternatives29 with bad | good
-    · omega
+    · have impossible : 6≤2 := bad.1 ▸ lower29
+      exact False.elim ((by decide : ¬ (6≤2)) impossible)
     · exact good
   have last28seven := last28
   rw [actual29.1] at last28seven
@@ -557,15 +565,15 @@ theorem caps_phase31_twelve_twelve_upstream_fourteen
   have last27 := congrArg (fun P : List Nat => P.getD 5 0) out27
   change (a 27 5)%10+(a 27 5+c 27 6)%10=a 28 5 at last27
   have step275 := high_carry_step (b+27) (Q 27) 5
-    (by have := hlen 27 (by decide); omega)
+    (Nat.lt_of_lt_of_le (by decide : 5<7) (hroom 27 (by decide)))
   change c 27 5=(a 27 5+c 27 6)/10 at step275
-  have zero27 : (a 27 5+c 27 6)/10=0 := by omega
+  have zero27 : (a 27 5+c 27 6)/10=0 := step275.symm.trans h275
   have Udomain : a 27 5=0 ∨ a 27 5=4 :=
     phase27_eight_sixth_cases _ _ _ (g27.1 _ (by simp)) g27.2
       zero27 Xdomain last27
   have third31 : (rows.getD (b+31) []).getD 2 0=12 := by
     have hh := h31
-    rw [four_prefix (Q 31) (by have := hlen 31 (by decide); omega)] at hh
+    rw [four_prefix (Q 31) (Nat.le_trans (by decide : 4≤7) (hroom 31 (by decide)))] at hh
     exact congrArg (fun P : List Nat => P.getD 2 0) hh
   have early := Terminal31ThirdTwelveEarlyFourthHistory.caps_phase31_third_twelve_early_fourth_history
     width rows hc b hb third31
@@ -600,9 +608,9 @@ theorem caps_phase31_twelve_twelve_upstream_fourteen
     change (a 25 4)%10+(a 25 4+c 25 5)%10=a 26 4 at last25
     rw [vzero] at last25
     have step254 := high_carry_step (b+25) (Q 25) 4
-      (by have := hlen 25 (by decide); omega)
+      (Nat.lt_of_lt_of_le (by decide : 4<7) (hroom 25 (by decide)))
     change c 25 4=(a 25 4+c 25 5)/10 at step254
-    have one25 : (a 25 4+c 25 5)/10=1 := by omega
+    have one25 : (a 25 4+c 25 5)/10=1 := step254.symm.trans h254
     have actual25 := phase25_three_fifth_inverse _ _
       (g25.1 _ (by simp)) g25.2 one25 last25
     have p25fiveExact : (Q 25).take 5=[8,12,10,3,10] := by
@@ -635,14 +643,12 @@ theorem caps_phase31_twelve_twelve_upstream_fourteen
     have last25six := congrArg (fun P : List Nat => P.getD 5 0) out25six
     change (a 25 5+1)%10+(a 25 5+c 25 6)%10=a 26 5 at last25six
     have step255 := high_carry_step (b+25) (Q 25) 5
-      (by have := hlen 25 (by decide); omega)
+      (Nat.lt_of_lt_of_le (by decide : 5<7) (hroom 25 (by decide)))
     change c 25 5=(a 25 5+c 25 6)/10 at step255
-    have zero25 : (a 25 5+c 25 6)/10=0 := by
-      have hi := actual25.2
-      omega
+    have zero25 : (a 25 5+c 25 6)/10=0 := step255.symm.trans actual25.2
     have Zlower := phase25_large_zero_carry_sixth _ _ _
       (g25six.1 _ (by simp)) g25six.2 lower25 zero25 last25six
-    exact False.elim (by omega)
+    exact False.elim (phase26_zero_sixth_domain_incompatible _ Zdomain Zlower)
   · obtain ⟨p25four,h253,h254,p26four,h263⟩ := B
     change (Q 25).take 4=[8,12,10,8] at p25four
     change c 25 4=0 at h254
@@ -670,14 +676,15 @@ theorem caps_phase31_twelve_twelve_upstream_fourteen
     have last25 := congrArg (fun P : List Nat => P.getD 4 0) out25
     change (a 25 4)%10+(a 25 4+c 25 5)%10=a 26 4 at last25
     have step254 := high_carry_step (b+25) (Q 25) 4
-      (by have := hlen 25 (by decide); omega)
+      (Nat.lt_of_lt_of_le (by decide : 4<7) (hroom 25 (by decide)))
     change c 25 4=(a 25 4+c 25 5)/10 at step254
-    have zero25 : (a 25 4+c 25 5)/10=0 := by omega
+    have zero25 : (a 25 4+c 25 5)/10=0 := step254.symm.trans h254
     have upper25 := phase25_eight_fifth_small _ _ _
       (g25.1 _ (by simp)) g25.2 zero25 Vdomain last25
     have lower25 : 6≤a 25 4 :=
       caps_phase25_ten_eight_fifth_lower width rows hc b hb p25four
-    exact False.elim (by omega)
+    have impossible : 6≤4 := Nat.le_trans lower25 upper25
+    exact False.elim ((by decide : ¬ (6≤4)) impossible)
   · obtain ⟨p25four,h253,h254,p26four,h263⟩ := C
     change (Q 25).take 4=[8,12,14,13] at p25four
     change c 25 4=1 at h254
@@ -706,17 +713,19 @@ theorem caps_phase31_twelve_twelve_upstream_fourteen
     change (a 25 4+1)%10+(a 25 4+c 25 5)%10=a 26 4 at last25
     rw [vzero] at last25
     have step254 := high_carry_step (b+25) (Q 25) 4
-      (by have := hlen 25 (by decide); omega)
+      (Nat.lt_of_lt_of_le (by decide : 4<7) (hroom 25 (by decide)))
     change c 25 4=(a 25 4+c 25 5)/10 at step254
-    have one25 : (a 25 4+c 25 5)/10=1 := by omega
+    have one25 : (a 25 4+c 25 5)/10=1 := step254.symm.trans h254
     have actual25 := phase25_thirteen_fifth_inverse _ _
       (g25.1 _ (by simp)) g25.2 one25 last25
     have step264 := high_carry_step (b+26) (Q 26) 4
-      (by have := hlen 26 (by decide); omega)
+      (Nat.lt_of_lt_of_le (by decide : 4<7) (hroom 26 (by decide)))
     change c 26 4=(a 26 4+c 26 5)/10 at step264
     have actual264 : c 26 4=0 := by
-      have hi := g26.2
-      omega
+      calc
+        c 26 4=(a 26 4+c 26 5)/10 := step264
+        _=(c 26 5)/10 := by rw [vzero,Nat.zero_add]
+        _=0 := Nat.div_eq_of_lt (Nat.lt_of_le_of_lt g26.2 (by decide : 1<10))
     refine ⟨hw7,?_,actual25.2,?_,actual264,?_,actual29.2.1,?_,Udomain⟩
     · simpa only [actual25.1] using p25five
     · simpa only [vzero] using p26five
