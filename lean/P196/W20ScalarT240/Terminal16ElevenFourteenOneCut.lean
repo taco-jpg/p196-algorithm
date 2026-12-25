@@ -65,7 +65,12 @@ private theorem phase12_five_fourteen (p c : Nat)
   have hbit : (p+c)/10≤1 := by omega
   have hmod : (3+(p+c)/10)%10=3+(p+c)/10 := by omega
   rw [hmod] at hout
-  omega
+  have carry_cases : (p+c)/10=0 ∨ (p+c)/10=1 := by omega
+  rcases carry_cases with hzero | hone
+  · rw [hzero] at hout
+    omega
+  · rw [hone] at hout
+    omega
 
 private theorem phase12_eight_domain (p q c : Nat)
     (hp : p=5 ∨ p=14) (hq : q≤18) (hc : c≤1)
@@ -75,11 +80,21 @@ private theorem phase12_eight_domain (p q c : Nat)
   · change q%10+(5+(q+c)/10)%10=8 at hout
     have hmod : (5+(q+c)/10)%10=5+(q+c)/10 := by omega
     rw [hmod] at hout
-    omega
+    have carry_cases : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases carry_cases with hzero | hone
+    · rw [hzero] at hout
+      omega
+    · rw [hone] at hout
+      omega
   · change (q+1)%10+(14+(q+c)/10)%10=8 at hout
     have hmod : (14+(q+c)/10)%10=4+(q+c)/10 := by omega
     rw [hmod] at hout
-    omega
+    have carry_cases : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases carry_cases with hzero | hone
+    · rw [hzero] at hout
+      omega
+    · rw [hone] at hout
+      omega
 
 private theorem phase15_eleven_fourteen_one_inverse (p q r c : Nat)
     (hp : p≤18) (hq : q≤18) (hr : r≤18) (hc : c≤1)
@@ -132,7 +147,12 @@ private theorem phase14_ten_domain (q c : Nat)
   have hbit : (q+c)/10≤1 := by omega
   have hmod : (18+(q+c)/10)%10=8+(q+c)/10 := by omega
   rw [hmod] at hout
-  omega
+  have carry_cases : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+  rcases carry_cases with hzero | hone
+  · rw [hzero] at hout
+    omega
+  · rw [hone] at hout
+    omega
 
 private theorem phase13_sixteen_eighteen_pair (p q r c z : Nat)
     (hp : p≤18) (hq : q≤18) (hr : r≤18) (hc : c≤1)
@@ -176,11 +196,21 @@ private theorem phase12_nine_domain (p q l c : Nat)
   · have hlow : (3+l)/10=0 := by omega
     have hmod : (3+(q+c)/10)%10=3+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    omega
+    have carry_cases : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases carry_cases with hzero | hone
+    · rw [hzero] at hout
+      omega
+    · rw [hone] at hout
+      omega
   · have hlow : (12+l)/10=1 := by omega
     have hmod : (12+(q+c)/10)%10=2+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    omega
+    have carry_cases : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases carry_cases with hzero | hone
+    · rw [hzero] at hout
+      omega
+    · rw [hone] at hout
+      omega
 
 private theorem phase12_zero_five_corner (p q l c z : Nat)
     (hp : p=6 ∨ p=15) (hq : q≤18) (hl : l≤1) (hc : c≤1)

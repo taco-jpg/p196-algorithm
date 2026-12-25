@@ -84,7 +84,12 @@ private theorem phase14_twelve_domain (q c : Nat)
   have hbit : (q+c)/10≤1 := by omega
   have hmod : (16+(q+c)/10)%10=6+(q+c)/10 := by omega
   rw [hmod] at hout
-  omega
+  have carry_cases : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+  rcases carry_cases with hzero | hone
+  · rw [hzero] at hout
+    omega
+  · rw [hone] at hout
+    omega
 
 private theorem phase14_four_inverse (q r c : Nat)
     (hq : q=5 ∨ q=14) (hr : r≤18) (hc : c≤1)
@@ -216,6 +221,7 @@ theorem caps_phase16_eleven_five_twelve_tail_impossible
     rw [p15_4,pair4.1,pair4.2.1,pair4.2.2.1]
   have p15_5 : (Q 15).take 5=[8,15,12,4,a 15 4] := by
     rw [append 15 (by decide) 4 (by decide),known15_4]
+    rfl
   have e15_5 := caps_window_partial_edge width rows hc b hb
     15 (by decide) 5 (by decide) (by omega)
   change partialEdgeB 15 ((Q 15).take 5) ((Q 16).take 5) (c 15 5)=true at e15_5
@@ -233,6 +239,7 @@ theorem caps_phase16_eleven_five_twelve_tail_impossible
     rw [p15_5,pair5.1]
   have p15_6 : (Q 15).take 6=[8,15,12,4,16,a 15 5] := by
     rw [append 15 (by decide) 5 (by decide),known15_5]
+    rfl
   have e15_6 := caps_window_partial_edge width rows hc b hb
     15 (by decide) 6 (by decide) hw6
   change partialEdgeB 15 ((Q 15).take 6) ((Q 16).take 6) (c 15 6)=true at e15_6
@@ -298,6 +305,7 @@ theorem caps_phase16_eleven_five_twelve_tail_impossible
     rw [p14_5,value14_2,pair14_4.1,pair14_4.2.1,value14_5]
   have p14_6 : (Q 14).take 6=[17,16,14,9,6,a 14 5] := by
     rw [append 14 (by decide) 5 (by decide),known14_5]
+    rfl
   have e14_6 := caps_window_partial_edge width rows hc b hb
     14 (by decide) 6 (by decide) hw6
   change partialEdgeB 14 ((Q 14).take 6) ((Q 15).take 6) (c 14 6)=true at e14_6

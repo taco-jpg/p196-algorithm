@@ -1,6 +1,20 @@
+# Terminal16ElevenFiveThreeCut: current proof repair
+
+Status: QUALIFIED_LOCAL_COMPILE_PASSED_OFFICIAL_NATIVE_PENDING
+
+Original run: 51848750338. Original source: `265b28e16d817224bfab0ca5f328bc992f5589f4`; current source: `844d63fc6b091af9cefd251dcd53e3a2e5baa232` (24001 B; SHA256 `ee0e4b15ee7052754b73bd3285c5ab7754b1fc9021f66b47c8018bfaec486398`). All 22 original declaration types, imports, options and the endpoint are unchanged; 15 complete original bodies remain exact. Complete forward and inverse source edits are recorded.
+
+Six scalar proofs split the bounded carry quotient explicitly. Two small private helpers isolate late quotient bounds and the zero low carry in the same actual12 adapter; fixed block indices are discharged directly.
+
+The changed target passed one qualified local Lean diagnostic in 30.511397645001125 seconds. Source bytes were identical before and after. Limits remain 2,000,000 heartbeats, recursion 10,000, 1,200 seconds and 6 GiB. The existing accepted50 cache and qualified SecondLowerBound object were reused without dependency or successful-target rebuild. The endpoint reports only propext, Classical.choice and Quot.sound.
+
+The local toolchain distribution is unauthenticated; official native acceptance and canonical replay remain pending. The original failed-source cost of 141.78403843599995 seconds is preserved separately and is not assigned to the repaired source. Independent review of this repair packet is pending.
+
+## Preserved original source report
+
 # Original16 eleven-five fifth-three cut
 
-Status: SOURCE_REVIEWED_UNCOMPILED_UNREPLAYED
+Historical status: SOURCE_REVIEWED_UNCOMPILED_UNREPLAYED
 
 Complete source with 22 declarations: 7 exact copied helpers, 11 new scalar lemmas, 3 private original-row adapters, one public endpoint.
 

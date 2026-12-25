@@ -1,6 +1,20 @@
+# Terminal16ElevenFiveTwelveTailCut: current proof repair
+
+Status: QUALIFIED_LOCAL_COMPILE_PASSED_OFFICIAL_NATIVE_PENDING
+
+Original run: 51848750338. Original source: `b34442294d4f968d73f3a6814c02c4bfbf4846e2`; current source: `90a383035dc293b2dc42549fe59344ae5f92d46f` (14424 B; SHA256 `45ac43f6d1adcfa1b8a8e0871e4def2e3c3e64f30bafc689c26f0d575b94a229`). All 14 original declaration types, imports, options and the endpoint are unchanged; 12 complete original bodies remain exact. Complete forward and inverse source edits are recorded.
+
+One scalar proof splits the bounded carry quotient explicitly. Three concrete list-append goals are closed by definitional equality.
+
+The changed target passed one qualified local Lean diagnostic in 18.968295607999607 seconds. Source bytes were identical before and after. Limits remain 2,000,000 heartbeats, recursion 10,000, 1,200 seconds and 6 GiB. The existing accepted50 cache and qualified SecondLowerBound object were reused without dependency or successful-target rebuild. The endpoint reports only propext, Classical.choice and Quot.sound.
+
+The local toolchain distribution is unauthenticated; official native acceptance and canonical replay remain pending. The original failed-source cost of 7.440385356999968 seconds is preserved separately and is not assigned to the repaired source. Independent review of this repair packet is pending.
+
+## Preserved original source report
+
 # Original16 eleven-five-twelve tail cut
 
-Status: PASS_SOURCE_ONLY_UNCOMPILED_UNREPLAYED. Complete independent source/math/API/metadata review passed; native elaboration, kernel replay and endpoint axiom audit remain pending.
+Historical status: PASS_SOURCE_ONLY_UNCOMPILED_UNREPLAYED. Complete independent source/math/API/metadata review passed; native elaboration, kernel replay and endpoint axiom audit remain pending.
 
 The endpoint `W20ScalarT240.Terminal16ElevenFiveTwelveTailCut.caps_phase16_eleven_five_twelve_tail_impossible` uses only the original cap witness, b in{0,80,160}, actual16.take6=[17,11,5,10,12,u] and u in{3,12}. It excludes this local history. Width6 is derived internally; no additional earlier-row or carry premise is used.
 

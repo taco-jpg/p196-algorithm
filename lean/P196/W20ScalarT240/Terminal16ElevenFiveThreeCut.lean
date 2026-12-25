@@ -65,7 +65,12 @@ private theorem phase12_five_fourteen (p c : Nat)
   have hbit : (p+c)/10≤1 := by omega
   have hmod : (3+(p+c)/10)%10=3+(p+c)/10 := by omega
   rw [hmod] at hout
-  omega
+  have carry_cases : (p+c)/10=0 ∨ (p+c)/10=1 := by omega
+  rcases carry_cases with hzero | hone
+  · rw [hzero] at hout
+    omega
+  · rw [hone] at hout
+    omega
 
 private theorem phase15_eleven_five_ten_inverse (p q r c : Nat)
     (hp : p≤18) (hq : q≤18) (hr : r≤18) (hc : c≤1)
@@ -137,7 +142,12 @@ private theorem phase14_twelve_domain (q c : Nat)
   have hbit : (q+c)/10≤1 := by omega
   have hmod : (16+(q+c)/10)%10=6+(q+c)/10 := by omega
   rw [hmod] at hout
-  omega
+  have carry_cases : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+  rcases carry_cases with hzero | hone
+  · rw [hzero] at hout
+    omega
+  · rw [hone] at hout
+    omega
 
 private theorem phase14_four_inverse (q r c : Nat)
     (hq : q=5 ∨ q=14) (hr : r≤18) (hc : c≤1)
@@ -212,11 +222,21 @@ private theorem phase12_eight_domain (p q c : Nat)
   · change q%10+(5+(q+c)/10)%10=8 at hout
     have hmod : (5+(q+c)/10)%10=5+(q+c)/10 := by omega
     rw [hmod] at hout
-    omega
+    have carry_cases : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases carry_cases with hzero | hone
+    · rw [hzero] at hout
+      omega
+    · rw [hone] at hout
+      omega
   · change (q+1)%10+(14+(q+c)/10)%10=8 at hout
     have hmod : (14+(q+c)/10)%10=4+(q+c)/10 := by omega
     rw [hmod] at hout
-    omega
+    have carry_cases : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases carry_cases with hzero | hone
+    · rw [hzero] at hout
+      omega
+    · rw [hone] at hout
+      omega
 
 private theorem phase12_seven_domain (p q l c : Nat)
     (hp : p=3 ∨ p=12) (hq : q≤18) (hl : l≤1) (hc : c≤1)
@@ -226,11 +246,21 @@ private theorem phase12_seven_domain (p q l c : Nat)
   · have hlow : (3+l)/10=0 := by omega
     have hmod : (3+(q+c)/10)%10=3+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    omega
+    have carry_cases : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases carry_cases with hzero | hone
+    · rw [hzero] at hout
+      omega
+    · rw [hone] at hout
+      omega
   · have hlow : (12+l)/10=1 := by omega
     have hmod : (12+(q+c)/10)%10=2+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    omega
+    have carry_cases : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases carry_cases with hzero | hone
+    · rw [hzero] at hout
+      omega
+    · rw [hone] at hout
+      omega
 
 private theorem phase12_four_domain (p q l c : Nat)
     (hp : p=4 ∨ p=13) (hq : q≤18) (hl : l≤1) (hc : c≤1)
@@ -241,11 +271,21 @@ private theorem phase12_four_domain (p q l c : Nat)
   · have hlow : (4+l)/10=0 := by omega
     have hmod : (4+(q+c)/10)%10=4+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    omega
+    have carry_cases : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases carry_cases with hzero | hone
+    · rw [hzero] at hout
+      omega
+    · rw [hone] at hout
+      omega
   · have hlow : (13+l)/10=1 := by omega
     have hmod : (13+(q+c)/10)%10=3+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    omega
+    have carry_cases : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases carry_cases with hzero | hone
+    · rw [hzero] at hout
+      omega
+    · rw [hone] at hout
+      omega
 
 private theorem phase12_ten_corner (p q l c : Nat)
     (hp : p=0 ∨ (p=9 ∧ (q+c)/10=1))
@@ -258,11 +298,24 @@ private theorem phase12_ten_corner (p q l c : Nat)
     have hlow : (0+l)/10=0 := by omega
     have hmod : (0+(q+c)/10)%10=(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    omega
+    have carry_cases : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases carry_cases with hzero | hone
+    · rw [hzero] at hout
+      omega
+    · rw [hone] at hout
+      omega
   · subst p
     rw [hcarry] at hout
     have hsmall : (q+(9+l)/10)%10<10 := Nat.mod_lt _ (by decide)
     omega
+
+private theorem carry_quotient_bound (p c : Nat) (hp : p≤18) (hc : c≤1) :
+    (p+c)/10≤1 := by
+  omega
+
+private theorem phase12_corner_low_zero (l : Nat) (hl : l≤1) :
+    (9+(0+l)/10)/10=0 := by
+  omega
 
 private theorem caps_fifth_three_prior14
     (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
@@ -443,13 +496,13 @@ private theorem caps_thirteen_prefix_carry_impossible
   have b4 : a 4≤18 := g.1 _ (by simp)
   have b5 : a 5≤18 := g.1 _ (by simp)
   have bc : c≤1 := g.2
-  have bh5 : (a 5+c)/10≤1 := by omega
-  have bh4 : (a 4+(a 5+c)/10)/10≤1 := by omega
-  have bh3 : (a 3+(a 4+(a 5+c)/10)/10)/10≤1 := by omega
-  have bh2 : (a 2+(a 3+(a 4+(a 5+c)/10)/10)/10)/10≤1 := by omega
-  have bl2 : (a 1)/10≤1 := by omega
-  have bl3 : (a 2+(a 1)/10)/10≤1 := by omega
-  have bl4 : (a 3+(a 2+(a 1)/10)/10)/10≤1 := by omega
+  have bh5 : (a 5+c)/10≤1 := carry_quotient_bound _ _ b5 bc
+  have bh4 : (a 4+(a 5+c)/10)/10≤1 := carry_quotient_bound _ _ b4 bh5
+  have bh3 : (a 3+(a 4+(a 5+c)/10)/10)/10≤1 := carry_quotient_bound _ _ b3 bh4
+  have bh2 : (a 2+(a 3+(a 4+(a 5+c)/10)/10)/10)/10≤1 := carry_quotient_bound _ _ b2 bh3
+  have bl2 : (a 1)/10≤1 := carry_quotient_bound (a 1) 0 b1 (by decide)
+  have bl3 : (a 2+(a 1)/10)/10≤1 := carry_quotient_bound _ _ b2 bl2
+  have bl4 : (a 3+(a 2+(a 1)/10)/10)/10≤1 := carry_quotient_bound _ _ b3 bl3
   have out := moving_output 12 _ _ _ (by decide) he
   have e1 := congrArg (fun P : List Nat => P.getD 0 0) out
   have e2 := congrArg (fun P : List Nat => P.getD 1 0) out
@@ -467,8 +520,10 @@ private theorem caps_thirteen_prefix_carry_impossible
   have d5 := phase12_four_domain _ _ _ _ d4 b4 bl3 bh5 e4
   have last := phase12_ten_corner _ _ _ _ d5 b5 bl4 bc e5
   have actual12 : edgeB width (b+12) Q Z=true := by
-    have h := caps_edge width rows hc (b+12) (by omega)
-    have next : (b+12+1)%240=b+13 := by omega
+    have h := caps_edge width rows hc (b+12)
+      (by rcases hb with rfl | rfl | rfl <;> decide)
+    have next : (b+12+1)%240=b+13 := by
+      rcases hb with rfl | rfl | rfl <;> decide
     rw [next] at h
     exact h
   have ports : leftLow (b+12) (cut (b+12))=0 ∧
@@ -478,7 +533,7 @@ private theorem caps_thirteen_prefix_carry_impossible
     unfold lowCarry
     rw [hprefix,ports.1,last.1,last.2.1]
     change (9+(0+(a 3+(a 2+(a 1)/10)/10)/10)/10)/10=0
-    omega
+    exact phase12_corner_low_zero _ bl4
   exact MovingNineTail.moving_nine_tail_dual_impossible
     width (b+12) (b+13) Q Z 6 actual12
     ports.2.1 ports.2.2 (by decide) hw6 last.2.1 source_low last.2.2 hc13
