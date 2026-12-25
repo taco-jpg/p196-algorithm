@@ -116,8 +116,8 @@ theorem high_I_reset_binary_next_cases :
   have hcases : a 6 = 13 ∨ a 6 = 16 := by
     rw [h.2.2.1] at hin
     rcases hzero.2.2 with h4 | h7
-    · exact Or.inl (by have hg := h4.1; omega)
-    · exact Or.inr (by have hg := h7.1; omega)
+    · exact Or.inl (by have hg : a 7 = 4 := h4.1; omega)
+    · exact Or.inr (by have hg : a 7 = 7 := h7.1; omega)
   have el : (a 2+1)%10+(a 2+(t 2).high)%10 = a 3 := by
     simpa only [emit,l.1,if_true,l.2.1]
       using he 2 (by decide) (by decide)

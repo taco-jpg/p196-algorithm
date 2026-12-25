@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroLowHUpperFour
+#print axioms Direct196Overflow.AZeroLowHUpperFour.upper_one_four_reset_cases
+#print axioms Direct196Overflow.AZeroLowHUpperFour.upper_one_four_continuation
