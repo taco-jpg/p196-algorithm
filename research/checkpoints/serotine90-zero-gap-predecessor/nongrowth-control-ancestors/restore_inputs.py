@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Restore two accepted imports; the future candidate base remains pending.
+"""Restore two accepted imports plus the original unaccepted ThreeInverses cache.
 
 Usage from repository root:
-  python3 -B restore_inputs.py ACCEPTED_NEIGHBOUR_DONOR RECEIPT
+  python3 -B restore_inputs.py ACCEPTED_NEIGHBOUR_DONOR COMPILED_THREE_DONOR RECEIPT
 
 Producer acceptance pins are bound to successful original run51690396111.
 The future candidate base is still unset in its manifest and fails closed.
 Only Foundation and OneInverse's 14 original Lake products, plus the producer's
-unchanged accepted ledger, are installed. Arithmetic and Physical are read only
+unchanged accepted ledger, remain a separate 15-file accepted map. Seven original
+ThreeInverses products are installed in a separate pending map for first official
+replay and audit. Only the repaired TwoInverses products are absent. Its exact
+source pin and the activation base remain guarded until supplied.
+Arithmetic and Physical are read only
 to validate the complete producer receipt; their products are never installed.
 No compiler, Lake command, checker, or ledger-entry synthesis runs.
 """
@@ -30,7 +34,7 @@ THREE_INVERSES = "P196.Actual196NongrowthAdjacency.ZeroGapNonemptyControlsThreeI
 MODULES = [FOUNDATION, ONE_INVERSE]
 TARGET_MODULES = [TWO_INVERSES, THREE_INVERSES]
 TARGET_BLOBS = {
-    TWO_INVERSES: "04845735edddd48f77c8e2bd3eda99c70fd376c1",
+    TWO_INVERSES: "1e61d605459decad89e9b922461df5e1fe1f64f1",  # Reviewed successor-width repair.
     THREE_INVERSES: "0ca166187be8e7c278605f100412862b18b8fec2",
 }
 TARGET_IMPORTS = {TWO_INVERSES: [ONE_INVERSE], THREE_INVERSES: [FOUNDATION]}
@@ -110,6 +114,39 @@ CONTROL_PINS = {
 CONTROLS = ["lean/lean-toolchain", "lean/lakefile.toml", "lean/lake-manifest.json",
             "tools/verify.py", "tools/lean_source.py"]
 LEDGER = "lean/.lake/kernel-replay-ok.json"
+
+
+THREE_COMPILED_COMMIT = "e7ed0790f45139fff9a6f4822577df4a6ba49b91"
+THREE_COMPILED_REPORT = "serotine90-nongrowth-control-ancestors-verification.json"
+THREE_COMPILED_INTAKE = "serotine90-nongrowth-control-ancestors-intake.json"
+THREE_COMPILED_MANIFEST = PACKET + "/candidate-inputs.json"
+THREE_COMPILED_BINDING_PIN = (
+    22044, "c7fb10a9df0243f7f379626ea1735f476ff509572611cc4777e2590276b95810",
+)
+THREE_COMPILED_REPORT_PIN = (
+    805753, "1b123b856c35a0ca1fc605ee3bcaa346f26312481c3b0ae45d3596e5c0406560",
+)
+THREE_COMPILED_METADATA = {
+    "artifact_id": 17811758239,
+    "artifact_name": "serotine90-nongrowth-control-ancestors-evidence-51692500676-1",
+    "run_id": 51692500676, "run_attempt": 1,
+    "source_commit": THREE_COMPILED_COMMIT,
+    "source_git_blob": "0ca166187be8e7c278605f100412862b18b8fec2",
+    "expected_zip_bytes": 12848364,
+    "expected_zip_sha256":
+        "420db5dfbaf59e2c1663446397b8e46b0e4fcf1c02d46139c96d3099576ae8eb",
+    "official_acceptance": False,
+}
+THREE_COMPILED_MANIFEST_METADATA = {
+    **THREE_COMPILED_METADATA,
+    "module": THREE_INVERSES,
+    "binding_pin": list(THREE_COMPILED_BINDING_PIN),
+    "report_pin": list(THREE_COMPILED_REPORT_PIN),
+    "ledger_pin": list(PRODUCER_LEDGER_PIN),
+    "binding_count": 102,
+    "original_manifest_git_blob": "a5a80927ba9ede62a3cfd884c2d5726c008fd403",
+    "original_base_commit": "8ded225762922cc5281b5e8dee9489e2b51dcfaf",
+}
 
 
 def require(condition, message):
@@ -424,13 +461,162 @@ def validate_foundation(payload, producer_report, acceptance, parser):
 
 
 
+def require_retry_target_source_pins():
+    for module in TARGET_MODULES:
+        pin = TARGET_BLOBS[module]
+        require(isinstance(pin, str) and re.fullmatch(r"[0-9a-f]{40}", pin),
+                "Reviewed retry source pin remains pending: " + module)
+    require(TARGET_BLOBS[THREE_INVERSES] == THREE_COMPILED_METADATA["source_git_blob"],
+            "Original compiled ThreeInverses source must remain unchanged")
+
+
+def installed_file_fingerprint(root, name):
+    path = safe_path(root, name)
+    require(path.is_file(), "Missing installed pending product: " + name)
+    stat = path.stat()
+    return {"inode": stat.st_ino, "mtime_ns": stat.st_mtime_ns,
+            "ctime_ns": stat.st_ctime_ns}
+
+
+def read_unaccepted_three_inverses(directory, root, accepted_payload, parser):
+    raw = regular_bytes(directory, "artifact-bindings.json")
+    check_pin(raw, THREE_COMPILED_BINDING_PIN, "Original failed controls bindings")
+    binding = parse_json(raw, "Original failed controls bindings")
+    missing = set(build_paths(TWO_INVERSES)) | {
+        "serotine90-nongrowth-control-ancestors-acceptance.json"}
+    require(binding["source_commit"] == THREE_COMPILED_COMMIT
+            and str(binding["run_id"]) == "51692500676"
+            and str(binding["run_attempt"]) == "1"
+            and isinstance(binding["files"], dict)
+            and len(binding["files"]) == 102
+            and set(binding["missing"]) == missing and len(binding["missing"]) == 8,
+            "Wrong original failed controls artifact")
+    names = CONTROLS + [
+        LEDGER, THREE_COMPILED_REPORT, THREE_COMPILED_INTAKE,
+        THREE_COMPILED_MANIFEST, source_path(TWO_INVERSES),
+    ]
+    for module in [*MODULES, THREE_INVERSES]:
+        names += [source_path(module)] + build_paths(module)
+    payload = {"artifact-bindings.json": raw}
+    for name in sorted(set(names)):
+        require(name not in binding["missing"], "Missing original compiled input: " + name)
+        data = regular_bytes(directory, name)
+        check_record(data, binding["files"][name], name)
+        payload[name] = data
+    check_pin(payload[THREE_COMPILED_REPORT], THREE_COMPILED_REPORT_PIN,
+              "Original failed controls canonical report")
+    check_pin(payload[LEDGER], PRODUCER_LEDGER_PIN, "Original unchanged accepted ledger")
+    report = parse_json(payload[THREE_COMPILED_REPORT], "Original failed controls report")
+    require(report["schema"] == 1
+            and report["source_commit"] == THREE_COMPILED_COMMIT
+            and report["toolchain"] == TOOLCHAIN and report["status"] != "passed"
+            and not report.get("endpoint_audits"),
+            "Failed controls packet cannot supply target acceptance")
+    replayed = report.get("phases", {}).get("kernel_replay", {}).get("accepted_module_keys", {})
+    require(all(module not in replayed for module in TARGET_MODULES),
+            "Original failed controls report already accepts a target")
+    if "requested_build_modules" in report:
+        require(report["requested_build_modules"] == sorted(TARGET_MODULES),
+                "Original failed controls selected module scope mismatch")
+    if "requested_audit_projects" in report:
+        require(report["requested_audit_projects"] == [TARGET_PROJECT],
+                "Original failed controls audit scope mismatch")
+    require(report["verification_script_sha256"] == CONTROL_PINS["tools/verify.py"]
+            and report["verification_support_sha256"]["lean_source.py"]
+            == CONTROL_PINS["tools/lean_source.py"]
+            and set(report["allowed_axioms"]) == AXIOMS,
+            "Original failed controls canonical policy mismatch")
+    for name in CONTROLS:
+        require(payload[name] == accepted_payload[name],
+                "Compiled ThreeInverses control mismatch: " + name)
+    for module in MODULES:
+        for name in [source_path(module)] + build_paths(module):
+            require(payload[name] == accepted_payload[name],
+                    "Original accepted import mismatch: " + name)
+        require(report["source_modules_sha256"][module]
+                == sha(accepted_payload[source_path(module)]),
+                "Original accepted import source hash mismatch: " + module)
+    source = payload[source_path(THREE_INVERSES)]
+    require(git_blob(source) == THREE_COMPILED_METADATA["source_git_blob"]
+            and regular_bytes(root, source_path(THREE_INVERSES)) == source
+            and parser.imports(source.decode()) == [FOUNDATION]
+            and report["source_modules_sha256"][THREE_INVERSES] == sha(source),
+            "Original compiled ThreeInverses source/import mismatch")
+    failed_source = payload[source_path(TWO_INVERSES)]
+    require(git_blob(failed_source) == "04845735edddd48f77c8e2bd3eda99c70fd376c1"
+            and parser.imports(failed_source.decode()) == [ONE_INVERSE]
+            and report["source_modules_sha256"][TWO_INVERSES] == sha(failed_source),
+            "Original failed TwoInverses source provenance mismatch")
+    manifest_raw = payload[THREE_COMPILED_MANIFEST]
+    require(git_blob(manifest_raw) == "a5a80927ba9ede62a3cfd884c2d5726c008fd403",
+            "Original failed controls manifest identity mismatch")
+    manifest = parse_json(manifest_raw, "Original failed controls manifest")
+    keys = {FOUNDATION: FOUNDATION_KEY,
+            ONE_INVERSE: PRODUCER_ACCEPTED_KEYS[ONE_INVERSE]}
+    require(manifest["base_commit"] == "8ded225762922cc5281b5e8dee9489e2b51dcfaf"
+            and manifest["accepted_dependencies"] == keys
+            and manifest["dependency_donors"] == {m: "neighbour" for m in MODULES}
+            and manifest["registry_key"] == TARGET_PROJECT
+            and manifest["endpoints"] == ENDPOINTS
+            and [target["module"] for target in manifest["targets"]] == TARGET_MODULES
+            and all(manifest[name] == 2 for name in (
+                "expected_fresh_modules", "expected_fresh_replays",
+                "expected_audited_endpoints", "expected_imported_project_modules")),
+            "Original failed controls exact 2/2 scope mismatch")
+    require(payload[LEDGER] == accepted_payload[LEDGER],
+            "Original failed controls changed the accepted producer ledger")
+    ledger = parse_json(payload[LEDGER], "Original failed controls ledger")
+    require(all(module not in ledger for module in TARGET_MODULES),
+            "Original failed controls already contain a target ledger key")
+    original_install = {name: record(accepted_payload[name])
+                        for module in MODULES for name in build_paths(module)}
+    original_install[LEDGER] = record(accepted_payload[LEDGER])
+    intake = parse_json(payload[THREE_COMPILED_INTAKE], "Original failed controls intake")
+    require(len(original_install) == 15
+            and intake["status"] == SUCCESS
+            and intake["carrier_commit"] == THREE_COMPILED_COMMIT
+            and intake["accepted_module_keys"] == keys
+            and intake["target_modules"] == TARGET_MODULES
+            and intake["requested_new_audits"] == ENDPOINTS
+            and intake["installed_original_files"] == intake["validated_install_plan"]
+            == original_install
+            and intake["target_ledger_entry_absent"] is True
+            and intake["target_products_absent"]
+            == [name for module in TARGET_MODULES for name in build_paths(module)]
+            and all(intake[name] == 0 for name in (
+                "compiler_invocations", "lake_build_invocations",
+                "kernel_replay_invocations", "ledger_entries_synthesized")),
+            "Original failed controls accepted-import intake mismatch")
+    products = {name: payload[name] for name in build_paths(THREE_INVERSES)}
+    require(len(products) == 7, "Wrong original compiled ThreeInverses product count")
+    evidence = {
+        **THREE_COMPILED_METADATA,
+        "module": THREE_INVERSES,
+        "original_report_status": report["status"],
+        "kernel_replay_pending": True,
+        "imported_endpoint_audit_pending": True,
+        "ledger_installed_from_failed_packet": False,
+        "failed_two_inverses_products_installed": 0,
+        "expected_first_replay_key": replay_key(
+            products[object_stem(THREE_INVERSES) + ".olean"],
+            products[object_stem(THREE_INVERSES) + ".trace"]),
+        "bindings": record(raw),
+        "used_files": {name: record(data) for name, data in payload.items()},
+    }
+    return products, evidence
+
+
 def main():
-    require(len(sys.argv) == 3,
-            "Usage: restore_inputs.py ACCEPTED_NEIGHBOUR_DONOR RECEIPT")
-    donor_arg, receipt = map(Path, sys.argv[1:])
+    require(len(sys.argv) == 4,
+            "Usage: restore_inputs.py ACCEPTED_NEIGHBOUR_DONOR COMPILED_THREE_DONOR RECEIPT")
+    donor_arg, compiled_arg, receipt = map(Path, sys.argv[1:])
     require(not donor_arg.is_symlink(), "Donor directory is a symlink")
     directory = donor_arg.resolve(strict=True)
     require(directory.is_dir(), "Extracted original artifact directory required")
+    require(not compiled_arg.is_symlink(), "Compiled ThreeInverses directory is a symlink")
+    compiled_directory = compiled_arg.resolve(strict=True)
+    require(compiled_directory.is_dir() and compiled_directory != directory,
+            "Separate original compiled ThreeInverses donor required")
     root = Path.cwd().resolve(strict=True)
     packet = Path(__file__).resolve(strict=True).parent
     require(packet.relative_to(root).as_posix() == PACKET,
@@ -447,9 +633,11 @@ def main():
         "lake_build_invocations": 0,
         "kernel_replay_invocations": 0,
         "new_mathematical_results": 0,
+        "compiled_three_inverses_donor": dict(THREE_COMPILED_METADATA),
     }
     write_receipt(receipt, state)
     try:
+        require_retry_target_source_pins()
         require_producer_acceptance_pins()
         keys = {
             FOUNDATION: FOUNDATION_KEY,
@@ -482,6 +670,9 @@ def main():
                 ("expected_audited_endpoints", 2), ("expected_imported_project_modules", 2)):
             if name in manifest:
                 require(manifest[name] == expected, "Candidate scope mismatch: " + name)
+        require(manifest.get("compiled_unaccepted_three_inverses")
+                == THREE_COMPILED_MANIFEST_METADATA,
+                "Candidate pending ThreeInverses provenance mismatch")
         state["target_modules"] = list(TARGET_MODULES)
         state["requested_new_audits"] = list(ENDPOINTS)
         state["candidate_manifest"] = record(manifest_raw)
@@ -563,9 +754,11 @@ def main():
             if safe_path(root, name).exists():
                 protected[name] = regular_bytes(root, name)
 
-        target_outputs = [name for module in TARGET_MODULES for name in build_paths(module)]
-        require(len(target_outputs) == 14 and len(set(target_outputs)) == 14,
-                "Wrong fresh target product count")
+        compiled_products, compiled_evidence = read_unaccepted_three_inverses(
+            compiled_directory, root, payload, parser)
+        target_outputs = build_paths(TWO_INVERSES)
+        require(len(target_outputs) == 7 and len(set(target_outputs)) == 7,
+                "Wrong uncached TwoInverses product count")
         for name in target_outputs:
             require(not safe_path(root, name).exists(),
                     "Fresh target product already exists: " + name)
@@ -585,6 +778,12 @@ def main():
             if dest.exists():
                 require(dest.is_file() and dest.read_bytes() == data,
                         "Different preexisting destination: " + name)
+
+        for name, data in compiled_products.items():
+            dest = safe_path(root, name)
+            if dest.exists():
+                require(dest.is_file() and dest.read_bytes() == data,
+                        "Different preexisting pending ThreeInverses product: " + name)
 
         state["accepted_module_keys"] = keys
         state["dependency_donors"] = {m: "neighbour" for m in MODULES}
@@ -612,6 +811,10 @@ def main():
         state["used_original_files"] = {name: record(data) for name, data in payload.items()}
         state["protected_checkout_files"] = {name: record(data) for name, data in protected.items()}
         state["validated_install_plan"] = {name: record(data) for name, data in install.items()}
+        state["unaccepted_three_inverses_target"] = compiled_evidence
+        state["unaccepted_three_inverses_install_plan"] = {
+            name: record(data) for name, data in compiled_products.items()
+        }
         state["live_ledger"] = {
             "donor": "neighbour", "path": LEDGER,
             **record(payload[LEDGER]), "entries_synthesized": 0,
@@ -623,6 +826,8 @@ def main():
 
         for name, data in install.items():
             install_exact(root, name, data)
+        for name, data in compiled_products.items():
+            install_exact(root, name, data)
         for name, data in install.items():
             require(regular_bytes(root, name) == data, "Restored bytes changed: " + name)
         for name, data in protected.items():
@@ -633,7 +838,18 @@ def main():
                 "Original ledger changed or includes a fresh target")
         for name in target_outputs:
             require(not safe_path(root, name).exists(), "Intake created a fresh target product: " + name)
+        for name, data in compiled_products.items():
+            require(regular_bytes(root, name) == data,
+                    "Restored pending ThreeInverses bytes changed: " + name)
+        state["installed_unaccepted_three_inverses_files"] = dict(
+            state["unaccepted_three_inverses_install_plan"])
+        state["unaccepted_three_inverses_stat_fingerprints"] = {
+            name: installed_file_fingerprint(root, name) for name in compiled_products
+        }
         state["installed_original_files"] = dict(state["validated_install_plan"])
+        state["original_input_file_count"] = len(install) + len(compiled_products)
+        require(state["original_input_file_count"] == 22,
+                "Wrong accepted plus pending original-input file count")
         state["status"] = SUCCESS
         write_receipt(receipt, state)
         print(json.dumps({
@@ -642,6 +858,9 @@ def main():
             "accepted_dependency_modules": len(MODULES),
             "installed_build_products": 14,
             "installed_original_files": len(install),
+            "installed_unaccepted_three_inverses_products": len(compiled_products),
+            "compiled_target_official_acceptance": False,
+            "original_input_file_count": state["original_input_file_count"],
             "live_ledger_donor": "neighbour",
             "validated_producer_modules": 3,
             "validated_producer_audits": 5,

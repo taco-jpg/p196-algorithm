@@ -70,9 +70,44 @@ expected_install.add("lean/.lake/kernel-replay-ok.json")
 assert len(expected_install)==15
 assert set(intake["installed_original_files"])==expected_install
 assert intake["installed_original_files"]==intake["validated_install_plan"]
-assert set(intake["target_products_absent"])=={
- name for module in targets for name in build_paths(module)}
-assert len(intake["target_products_absent"])==14
+
+# Original ThreeInverses products await their first official replay and audit.
+three="P196.Actual196NongrowthAdjacency.ZeroGapNonemptyControlsThreeInverses"
+two="P196.Actual196NongrowthAdjacency.ZeroGapNonemptyControlsTwoInverses"
+pending=intake["unaccepted_three_inverses_target"]
+assert pending["module"]==three and pending["official_acceptance"] is False
+assert pending["kernel_replay_pending"] is True and pending["imported_endpoint_audit_pending"] is True
+assert pending["source_commit"]=="e7ed0790f45139fff9a6f4822577df4a6ba49b91"
+assert pending["artifact_id"]==17811758239 and pending["run_id"]==51692500676
+assert pending["source_git_blob"]=="0ca166187be8e7c278605f100412862b18b8fec2"
+assert pending["original_report_status"]!="passed"
+assert pending["ledger_installed_from_failed_packet"] is False
+assert pending["failed_two_inverses_products_installed"]==0
+plan=intake["unaccepted_three_inverses_install_plan"]
+assert plan==intake["installed_unaccepted_three_inverses_files"] and len(plan)==7
+assert set(plan)==set(build_paths(three))==set(intake["unaccepted_three_inverses_stat_fingerprints"])
+compiled_donor=tmp/(prefix+"-compiled-donor")
+compiled_raw=(compiled_donor/"artifact-bindings.json").read_bytes()
+assert [len(compiled_raw),hashlib.sha256(compiled_raw).hexdigest()]==[
+ 22044,"c7fb10a9df0243f7f379626ea1735f476ff509572611cc4777e2590276b95810"]
+compiled_binding=json.loads(compiled_raw)
+for name,row in pending["used_files"].items():
+ checked_bytes(compiled_donor,name,row)
+for name,row in plan.items():
+ assert row==compiled_binding["files"][name]
+ checked_bytes(root,name,row)
+ stat=(root/name).stat()
+ assert {"inode":stat.st_ino,"mtime_ns":stat.st_mtime_ns,"ctime_ns":stat.st_ctime_ns}==intake["unaccepted_three_inverses_stat_fingerprints"][name],("Pending ThreeInverses product was rewritten",name)
+assert replay["accepted_module_keys"][three]==pending["expected_first_replay_key"]
+assert intake["original_input_file_count"]==22
+assert len(set(intake["installed_original_files"])|set(plan))==22
+source_name="lean/"+three.replace(".","/")+".lean"
+source=checked_bytes(root,source_name,pending["used_files"][source_name])
+assert pending["used_files"][source_name]==compiled_binding["files"][source_name]
+assert hashlib.sha1(b"blob "+str(len(source)).encode()+b"\0"+source).hexdigest()==pending["source_git_blob"]
+assert set(intake["target_products_absent"])==set(build_paths(two))
+assert len(intake["target_products_absent"])==7
+
 provenance=intake["producer"]
 for name in ["source_commit","base_commit","run_id","run_attempt","artifact_id","artifact_name"]:
  assert provenance[name]==producer[name]
@@ -122,17 +157,26 @@ for target in manifest["targets"]:
  key=key_at(root,module)
  assert replay["accepted_module_keys"][module]==key and ledger[module]==key
  fresh[module]=key
+assert ledger=={**original_ledger,**fresh}
 log=(tmp/(prefix+"-verification.log")).read_text()
 unexpected=[line for line in log.splitlines() if
  any(dep in line for dep in dependencies) and
  any(word in line for word in ["Built ","Rebuilt ","Building ","Compiling "])]
 assert not unexpected,unexpected
+unexpected_pending=[line for line in log.splitlines() if three in line and
+ any(word in line for word in ["Built ","Rebuilt ","Building ","Compiling "])]
+assert not unexpected_pending,unexpected_pending
 result={"source_commit":os.environ["GITHUB_SHA"],"status":"EXACT_NEW_MODULES_ACCEPTED",
  "fresh_modules":targets,"fresh_replay_keys":fresh,"audited_endpoints":manifest["endpoints"],
  "observed_axioms":audit["observed_axioms"],"dependency_identities_unchanged":records,
  "unexpected_dependency_build_log_lines":unexpected,
  "validated_original_neighbour_producer":provenance,
- "evidence_limit":"Exactly two fresh official replays and two imported audits; only Foundation and accepted OneInverse products were restored. The original three-module/five-audit producer receipt and original OneInverse seven-product preservation were validated.",
+ "compiled_three_inverses_reused_without_rebuild":{"module":three,
+  "original_source_commit":pending["source_commit"],"original_artifact_id":pending["artifact_id"],
+  "original_run_id":pending["run_id"],"unchanged_original_product_count":7,
+  "original_metadata_fingerprints_unchanged":True,"first_official_replay_key":fresh[three],
+  "unexpected_build_log_lines":unexpected_pending},
+ "evidence_limit":"Exactly two fresh official replays and two imported audits; Foundation and accepted OneInverse products were restored separately from seven original unaccepted ThreeInverses products; those seven products were unchanged for their first official replay. The original three-module/five-audit producer receipt and original OneInverse seven-product preservation were validated.",
  "scope_limit":"Two fixed nonzero-unit canonical seeds reach the exact paired controls after two nongrowth steps and first hit a palindrome at8. Separate explicit zero-unit numeric seeds reach the literal targets after three width32 steps and first hit at9. No actual196 membership, universal inverse census, or all-time conclusion."}
 (tmp/(prefix+"-acceptance.json")).write_text(json.dumps(result,indent=2)+"\n")
 print(json.dumps(result,sort_keys=True))

@@ -21,6 +21,7 @@ require(spec is not None and spec.loader is not None,"Restorer metadata cannot b
 restorer=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(restorer)
 restorer.require_producer_acceptance_pins()
+restorer.require_retry_target_source_pins()
 producer=manifest["producer"]
 expected_pins={
  "source_commit":restorer.PRODUCER_COMMIT,"base_commit":restorer.PRODUCER_BASE,
@@ -35,6 +36,9 @@ expected_pins={
  "source_git_blobs":restorer.PRODUCER_SOURCE_BLOBS,
  "accepted_keys":restorer.PRODUCER_ACCEPTED_KEYS}
 require(producer==expected_pins,"Manifest and original-producer restorer pins differ")
+compiled=manifest.get("compiled_unaccepted_three_inverses")
+require(compiled==restorer.THREE_COMPILED_MANIFEST_METADATA,
+        "Manifest and original unaccepted ThreeInverses pins differ")
 require(all(is40(value) for value in producer["source_git_blobs"].values()),
         "Pending exact successful producer source")
 require(manifest["registry_key"]==restorer.TARGET_PROJECT,"Wrong registry key")
@@ -97,7 +101,10 @@ for name,digest in restorer.CONTROL_PINS.items():
 require((root/"lean/lean-toolchain").read_text().strip()==restorer.TOOLCHAIN,"Toolchain changed")
 outputs={"base_commit":base,"producer_run_id":str(producer["run_id"]),
  "producer_artifact_name":producer["artifact_name"],
- "producer_artifact_id":str(producer["artifact_id"])}
+ "producer_artifact_id":str(producer["artifact_id"]),
+ "compiled_run_id":str(compiled["run_id"]),
+ "compiled_artifact_name":compiled["artifact_name"],
+ "compiled_artifact_id":str(compiled["artifact_id"])}
 if os.environ.get("GITHUB_OUTPUT"):
  with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as stream:
   for key,value in outputs.items():

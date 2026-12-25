@@ -58,6 +58,24 @@ for tag in ["compiled","arithmetic_compiled"]:
   source=donor/"original"/tag/name
   if source.is_file():
    copy(source,"original/neighbour/original/"+tag+"/"+name)
+# Preserve the failed controls packet solely as original compiled-cache provenance.
+compiled=tmp/(prefix+"-compiled-donor")
+pending=intake.get("unaccepted_three_inverses_target",{})
+compiled_used=pending.get("used_files",{})
+if compiled_used:
+ for name in sorted(compiled_used):
+  copy(compiled/name,"original/three_inverses_compiled/"+name)
+else:
+ three_rel="P196/Actual196NongrowthAdjacency/ZeroGapNonemptyControlsThreeInverses"
+ names=["artifact-bindings.json","lean/.lake/kernel-replay-ok.json",
+        prefix+"-verification.json",prefix+"-intake.json",
+        "research/checkpoints/serotine90-zero-gap-predecessor/nongrowth-control-ancestors/candidate-inputs.json",
+        "lean/"+three_rel+".lean",
+        "lean/P196/Actual196NongrowthAdjacency/ZeroGapNonemptyControlsTwoInverses.lean"]
+ names+=["lean/.lake/build/lib/lean/"+three_rel+s for s in [".olean",".olean.hash",".ilean",".ilean.hash",".trace"]]
+ names+=["lean/.lake/build/ir/"+three_rel+s for s in [".c",".c.hash"]]
+ for name in names:
+  copy(compiled/name,"original/three_inverses_compiled/"+name)
 binding={"source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
  "run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],"files":copied,"missing":missing,
  "scope":"Actual copies of two fresh target proofs, two unchanged accepted imports, and every original producer file consumed by intake. The original Neighbour three-module/five-audit receipt is retained separately. No full inverse census, actual196 membership, or all-time conclusion."}

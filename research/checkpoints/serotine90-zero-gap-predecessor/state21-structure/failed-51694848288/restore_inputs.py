@@ -1,0 +1,1063 @@
+#!/usr/bin/env python3
+"""PENDING: restore 29 accepted imports for the two structural State21 modules.
+
+Usage: python3 -B restore_inputs.py ACCEPTED_STATE21_DONOR RECEIPT
+
+The producer's complete two-module/four-audit acceptance is required. Only the
+28 prior imports plus NextColumn are installed: 203 original products and the
+unchanged successful State21 ledger. SourceNeighbours is provenance only.
+All unknown producer identities remain None and reject before installation.
+No compiler, Lake build, kernel replay, or ledger-entry synthesis runs here.
+"""
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+sys.dont_write_bytecode = True
+
+NEXT_COLUMN = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NextColumn"
+SOURCE_NEIGHBOURS = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21SourceNeighbours"
+NINE_STRIP = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NineStrip"
+CENTRE_EXIT = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21CentreExit"
+PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/state21-structure"
+TARGET_PROJECT = "Actual196ZeroGapMarkerState21Structure"
+SUCCESS = "EXACT_ACCEPTED_STATE21_STRUCTURE_IMPORTS_READY"
+TARGET_MODULES = [
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NineStrip",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21CentreExit"
+]
+TARGET_BLOBS = {
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NineStrip": "0cc7a036dda6ec49aaf2334f5046138446a44c71",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21CentreExit": "01ce71e70cd09dab227668c3253b01eb58025773"
+}
+TARGET_IMPORTS = {
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NineStrip": [
+        "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NextColumn"
+    ],
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21CentreExit": [
+        "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NineStrip"
+    ]
+}
+TARGET_ENDPOINTS = {
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NineStrip": [
+        "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NineStrip.physical_state21_nine_strip",
+        "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NineStrip.physical_state21_first_non_nine",
+        "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NineStrip.physical_four_marker_next_four_nine_strip"
+    ],
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21CentreExit": [
+        "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21CentreExit.physical_state21_first_non_nine_before_centre",
+        "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21CentreExit.physical_state21_centre_exit",
+        "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21CentreExit.physical_state21_odd_centre_exit_is_eighteen"
+    ]
+}
+ENDPOINTS = [endpoint for module in TARGET_MODULES for endpoint in TARGET_ENDPOINTS[module]]
+
+PRIOR_KEYS = {
+    "P196.Drafts.Agent3TwoHistory.InverseFibers": "7a2b901dfbd375497e83e874fb6eb1d9513467a71e26d349e04ae8145be34f5d",
+    "P196.Drafts.Agent3PrefixContraction.PathCounts": "da45ffe238c1b6e509aa814aa775f9e649f0bd69fa6083b2569a739a4a4a7c76",
+    "P196.Drafts.Agent3TwoHistory.WordBridge": "b9069b3148d8709f59bc243dd26152a5a74e1675749398920f5a7a23da803ab4",
+    "P196.Actual196NongrowthAdjacency.Basic": "e7fda91681cd3299b70292eb239b41568b2a5f4a2a48e8184a55a45b096830cd",
+    "P196.Direct196Nongrowth.Scalar": "3c0dd4c074b9ed1c7987ec06657e66318df2080e03847d6a8f72e20dfe8737d3",
+    "P196.Direct196Nongrowth.Triple": "9bcaee77a4c0b62a6c2ce14aea2e711f5c94c25642e30bdd44db4c2f852cb851",
+    "P196.Direct196Nongrowth.TripleProduct": "79080a987315728d588f962750f76d0380f1df57e571e6e99c1e35e445db0631",
+    "P196.Foundations.LychrelDigitSums": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerLowExit": "285ee0eec578893bc4644ed1d279c1f03c75d6d0f527144f8852387111b6e4ef",
+    "P196.Actual196NongrowthAdjacency.Profiles": "c82c88fba904c1875d62b6ac0970d52fd01de63d6a3ff06a96e7e6dce1138ddc",
+    "P196.Direct196Nongrowth.Profiles": "6dd1651625ced19684eb15b80a2fab3d8729467a015d682c2d2132ab7a29f579",
+    "P196.Direct196Nongrowth.Double": "222b227113a1d81670904ac2402b54b529dabc7eef0c83326f080f614e12a827",
+    "P196.Direct196Nongrowth.DoubleProfiles": "8f40adf32982b6439d2d642b7cde470637df5cf72ecb7af9e201d5595a13d957",
+    "P196.Direct196Nongrowth.Actual": "4dd22a73c146fb2a4644ea44ac76b84080c2a9182a393cef7db9ee261858dd6f",
+    "P196.Direct196Nongrowth.TripleProfiles": "47fb3cf0c9c8494ca1f2a434760082be025fcf1961b6258928305549d27b3b52",
+    "P196.Direct196Nongrowth.ActualFour": "e5b1b1393e30e543c85794312df7e934bda67cfc5d224308bb594df23d90034e",
+    "P196.Direct196Nongrowth.TripleProductConstraints": "e21e2e52c48f686dabbb4931975159e1d84ab7d97ae5982d7160df11daaf1dc4",
+    "P196.Direct196Nongrowth.TripleProductProfiles": "912851b5379ca82a533d9e14bd0d382ee85cb379a1b10e6b1f78bbd2a8fde529",
+    "P196.Actual196NongrowthAdjacency.ZeroGapCarryCompletion": "87cc2001a0fd0ed5616a7ed4ccfe981d8ca6e0629c2fe5e3268c2ce0f7343702",
+    "P196.Foundations.IncomingCarry": "f74c90113ace3af8e2008f1f60792860437c9b04360e9df563f691748603b290",
+    "P196.Actual196NongrowthAdjacency.ZeroGapInteriorMarker": "e7b9340b961ee0a771906bb3c1466b506ca9a5016c8ef604e9e946ae594d7c1d",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerOutput": "7a4a548d3bb1f69007db92ea302ba430225e956aeb5c5e28f0ebe88fa0df36a9",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerSecondGrowth": "c93b4379ebc40702d43fa9896a380d4fa07d013b37bd2ab778748592f81ef891",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleCollar": "cf0a6ac30c59ace01662e581978d68f82906e847d0ffb6a5f7827060c53bdd66",
+    "P196.Actual196NongrowthAdjacency.ZeroGapEmptyCollarClassification": "1130fda0dce7af0289f7d29afaa8411718e271b66b70652a5841d8d5a5668222",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNonemptyMarkerFourSeven": "39f03d95b0c2539212cf9ca154bfdc8c7582538a3882c7dffbff1bca652f4d84",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourArithmetic": "6fed31805f7db2bd5f2408f696a80ab3525b97e52474077bd1c5d712697b403f",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourRestrictions": "511cfb03a179725b42670e01da20ec85d833764eb009d6de18cdd0d0d6b32b41"
+}
+PRIOR_SOURCE_BLOBS = {
+    "P196.Drafts.Agent3TwoHistory.InverseFibers": "cade8ace6359fe8246a29ec781859e3a39b00e11",
+    "P196.Drafts.Agent3PrefixContraction.PathCounts": "c78a085954024374a280d0208e5cbdfc90294ff8",
+    "P196.Drafts.Agent3TwoHistory.WordBridge": "ffee0ee11a31bd7dd5535b4aa836bf65f2e70e60",
+    "P196.Actual196NongrowthAdjacency.Basic": "b790817033e49fc44fb7792bc4dd4ca79a786bcd",
+    "P196.Direct196Nongrowth.Scalar": "2856b2d6dc9c821ed726cc68d2a9e5d8eb8bcf1c",
+    "P196.Direct196Nongrowth.Triple": "34773f12a6445a6dbca4e32ff34e6289a29ef374",
+    "P196.Direct196Nongrowth.TripleProduct": "a076f9af8b30d61367b1bdf8b9204eb32411865a",
+    "P196.Foundations.LychrelDigitSums": "8a865176625283648a8a20dd2411ed77670eb0a2",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerLowExit": "15278efdca92d513ac7415bfa05472513f1bdc28",
+    "P196.Actual196NongrowthAdjacency.Profiles": "f9cedf58d7cd1875faebee56400506157d48dd77",
+    "P196.Direct196Nongrowth.Profiles": "f9daf7ce3824a29fc05cf2717100513d73b22a3e",
+    "P196.Direct196Nongrowth.Double": "a10df83304707039c299ff7737d31a057e5f1749",
+    "P196.Direct196Nongrowth.DoubleProfiles": "accf96a46f17d80fb113dfd74508d932923a4f96",
+    "P196.Direct196Nongrowth.Actual": "f22fe956ff1c49f4722807ddcdb9cbf693225bbd",
+    "P196.Direct196Nongrowth.TripleProfiles": "90a6e21e54e6f9b26c8bad1bedf72126bef00660",
+    "P196.Direct196Nongrowth.ActualFour": "ce9cf915a75e816df6c53d6f1b162cf02d1fa8fb",
+    "P196.Direct196Nongrowth.TripleProductConstraints": "ec6550843e9a40203cebd51c7f16063072a0221a",
+    "P196.Direct196Nongrowth.TripleProductProfiles": "e020e8c1cb4cfd2df9b2511d21ab009519edffff",
+    "P196.Actual196NongrowthAdjacency.ZeroGapCarryCompletion": "1ca82fbf7a57cf1fe2ce35745ee26b72a8c06d97",
+    "P196.Foundations.IncomingCarry": "a0f718d9bb254a6c075c0a60ee1b4a617b0a64a8",
+    "P196.Actual196NongrowthAdjacency.ZeroGapInteriorMarker": "bb5953da06f7b2a703d79a582f52a5d52e21e21d",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerOutput": "1bc7851ebd208b73d0c59f0039e6eaebaa3109b4",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerSecondGrowth": "da26c656778f0fb9840d203bbe777bd7e12ba71f",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleCollar": "7acd5fac2591327dd94f93697860347c145e62c0",
+    "P196.Actual196NongrowthAdjacency.ZeroGapEmptyCollarClassification": "c15529094cf30ac8e84143c1d015814a6262989e",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNonemptyMarkerFourSeven": "108bac9e49fa6aa22a7d59642bb020e2c28b2934",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourArithmetic": "689bfeda04b761e5f755aa13f869c80d7e8db888",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourRestrictions": "18df72bbc008004b433b6c36250a613d4e5b7021"
+}
+PRIOR_DONORS = {
+    "P196.Actual196NongrowthAdjacency.Basic": "product",
+    "P196.Actual196NongrowthAdjacency.Profiles": "product",
+    "P196.Direct196Nongrowth.Actual": "product",
+    "P196.Direct196Nongrowth.ActualFour": "product",
+    "P196.Direct196Nongrowth.Double": "product",
+    "P196.Direct196Nongrowth.DoubleProfiles": "product",
+    "P196.Direct196Nongrowth.Profiles": "product",
+    "P196.Direct196Nongrowth.Scalar": "product",
+    "P196.Direct196Nongrowth.Triple": "product",
+    "P196.Direct196Nongrowth.TripleProduct": "product",
+    "P196.Direct196Nongrowth.TripleProductConstraints": "product",
+    "P196.Direct196Nongrowth.TripleProductProfiles": "product",
+    "P196.Direct196Nongrowth.TripleProfiles": "product",
+    "P196.Drafts.Agent3PrefixContraction.PathCounts": "product",
+    "P196.Drafts.Agent3TwoHistory.InverseFibers": "product",
+    "P196.Drafts.Agent3TwoHistory.WordBridge": "product",
+    "P196.Foundations.LychrelDigitSums": "own",
+    "P196.Actual196NongrowthAdjacency.ZeroGapCarryCompletion": "own",
+    "P196.Foundations.IncomingCarry": "own",
+    "P196.Actual196NongrowthAdjacency.ZeroGapInteriorMarker": "own",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerOutput": "own",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerSecondGrowth": "own",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerLowExit": "own",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleCollar": "collar",
+    "P196.Actual196NongrowthAdjacency.ZeroGapEmptyCollarClassification": "classification",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNonemptyMarkerFourSeven": "nonempty",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourArithmetic": "neighbour",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourRestrictions": "neighbour"
+}
+PRIOR_MODULES = list(PRIOR_KEYS)
+MODULES = PRIOR_MODULES + [NEXT_COLUMN]
+
+PRODUCER_MODULES = [
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NextColumn",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21SourceNeighbours"
+]
+PRODUCER_SOURCE_BLOBS = {
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NextColumn": "461de314dce4a4146e6821100432f2be61725c3f",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21SourceNeighbours": "1a697e7d6fec2473d9a9340e5da396d29e63c88d"
+}
+PRODUCER_IMPORTS = {
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NextColumn": [
+        "P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourRestrictions"
+    ],
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21SourceNeighbours": [
+        "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NextColumn"
+    ]
+}
+PRODUCER_ENDPOINTS = [
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NextColumn.state21_label_restriction",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NextColumn.physical_four_marker_next_four_next_label",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21SourceNeighbours.source_two_neighbour_restriction",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21SourceNeighbours.physical_four_marker_source_two_neighbours"
+]
+PRODUCER_PROJECT = "Actual196ZeroGapMarkerState21"
+PRODUCER_PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column"
+PRODUCER_REPORT = "serotine90-state21-next-column-verification.json"
+PRODUCER_ACCEPTANCE = "serotine90-state21-next-column-acceptance.json"
+PRODUCER_INTAKE = "serotine90-state21-next-column-intake.json"
+PRODUCER_BASE = "5afdb0213d7e49c4b5e34db1c2847ae1605c9a9e"
+
+# Bind only from a successful original State21 2/4 producer; no candidate is authority.
+PRODUCER_COMMIT = "f56c810601c74de4d52c3e2c8f47c3ce698a9fb4"
+PRODUCER_RUN_ID = 51693581066
+PRODUCER_RUN_ATTEMPT = 1
+PRODUCER_ARTIFACT_ID = 17812281188
+PRODUCER_ARTIFACT_NAME = "serotine90-state21-next-column-evidence-51693581066-1"
+PRODUCER_ZIP_BYTES = 70100578
+PRODUCER_ZIP_SHA256 = "c7197e3ad3eea3b8727e5cc50b545cfdbe1ce2c4727f55ce4f43ffe3802367bb"
+PRODUCER_BINDING_COUNT = 792
+PRODUCER_BINDING_PIN = [162800,"b4ee918abed8e4893d34f3077f612e0e2997f682f558d1dedcf9fe370d50e19f"]
+PRODUCER_REPORT_PIN = [808152,"af212b2f55afde00aceac1f76221d6ceee31f781f52773fdf9f97e22e2a9f63f"]
+PRODUCER_ACCEPTANCE_PIN = [10575,"6ce26fc7c2df3f16aee429f2f4e034c951a2d90de2af0a33cf8bf2a059f4c1b7"]
+PRODUCER_LEDGER_PIN = [3023,"2a4cba52367f5fef537d9b64f2be490b88f84fae5b5e59665bfe1af86ffdf209"]
+PRODUCER_ACCEPTED_KEYS = {NEXT_COLUMN: "f2d3e15322e6743e994eb7cfe5f417c86bb1618ff466a86d939ef9f1c1684ab3", SOURCE_NEIGHBOURS: "d54d7c232529abf7a0490a4e4e8bd6476c64e58dfec5946e1493ae4249cd2e90"}
+
+TRANSPORT_ROWS = [
+    {
+        "tag": "product",
+        "commit": "7b04f146c9a34d9a8ff13712e7c47e351ca8f54d",
+        "run_id": 51659863047,
+        "run_attempt": 1,
+        "count": 211,
+        "missing": [
+            "lean/lakefile.lean"
+        ],
+        "pin": [
+            40478,
+            "9e7b1a8ce1ceda51e6b867296f0c3c955a4960336f359d3ce5b4a507479cda76"
+        ]
+    },
+    {
+        "tag": "own",
+        "commit": "931e8cd0ed16957f8d75c3ca447caec9a4abc021",
+        "run_id": 51667518395,
+        "run_attempt": 1,
+        "count": 88,
+        "missing": []
+    },
+    {
+        "tag": "collar",
+        "commit": "6b52da02f5a26d103f0ab94d2e08d0446b8c6c44",
+        "run_id": 51671323850,
+        "run_attempt": 1,
+        "count": 151,
+        "missing": [],
+        "pin": [
+            28329,
+            "26b8ec1f0a1f40a991fd0344b8d098bcaea7a566c2611a08c108b8faf6a54cd1"
+        ]
+    },
+    {
+        "tag": "classification",
+        "commit": "7f077306469e49a3ccb1157b5e81dcfdb1f955f5",
+        "run_id": 51680271334,
+        "run_attempt": 1,
+        "count": 285,
+        "missing": [],
+        "pin": [
+            54282,
+            "e2f110b9e9f6a42bbe935a3d6efcc576c17edee592bb696303cff20c5e487c36"
+        ]
+    },
+    {
+        "tag": "nonempty",
+        "commit": "c7ee5a75fd246f4dff421f56b6671b66ba5e1af7",
+        "run_id": 51680795419,
+        "run_attempt": 1,
+        "count": 338,
+        "missing": [],
+        "pin": [
+            64660,
+            "0e7b4e68702741bf16793d104fb14624ce1fba5b160a68976faea96d521546a9"
+        ]
+    },
+    {
+        "tag": "neighbour",
+        "commit": "a270318fb077290b1b1790bc223e51af0c8d1291",
+        "run_id": 51690396111,
+        "run_attempt": 1,
+        "count": 640,
+        "missing": [],
+        "pin": [
+            127929,
+            "c67289e9eea149c406afb0cabbe9371f9dd319d6ade74aac45677842de5c0c41"
+        ]
+    }
+]
+AUTHORITY_ROWS = [
+    {
+        "path": "original/product/r1-direct196-verification.json",
+        "tag": "product",
+        "binding_path": "r1-direct196-verification.json",
+        "commit": "7b04f146c9a34d9a8ff13712e7c47e351ca8f54d",
+        "modules": [
+            "P196.Direct196Nongrowth.Scalar",
+            "P196.Direct196Nongrowth.Triple",
+            "P196.Direct196Nongrowth.TripleProduct",
+            "P196.Direct196Nongrowth.Profiles",
+            "P196.Direct196Nongrowth.Double",
+            "P196.Direct196Nongrowth.DoubleProfiles",
+            "P196.Direct196Nongrowth.Actual",
+            "P196.Direct196Nongrowth.TripleProfiles",
+            "P196.Direct196Nongrowth.ActualFour",
+            "P196.Direct196Nongrowth.TripleProductConstraints",
+            "P196.Direct196Nongrowth.TripleProductProfiles"
+        ],
+        "pin": [
+            819359,
+            "ed64aeeb51b135a5f9151abb4d4907d450c6378882fca75a8a567a8191178840"
+        ]
+    },
+    {
+        "path": "original/own/original/92af-active-verification.json",
+        "tag": "own",
+        "binding_path": "original/92af-active-verification.json",
+        "commit": "92af573a93dc23479019fd189ca711318fb086a1",
+        "modules": [
+            "P196.Drafts.Agent3TwoHistory.InverseFibers",
+            "P196.Drafts.Agent3PrefixContraction.PathCounts",
+            "P196.Drafts.Agent3TwoHistory.WordBridge",
+            "P196.Foundations.LychrelDigitSums",
+            "P196.Foundations.IncomingCarry"
+        ],
+        "pin": [
+            4009636,
+            "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
+        ]
+    },
+    {
+        "path": "original/original-basic-report.json",
+        "tag": "collar",
+        "binding_path": "research/checkpoints/serotine90-zero-gap-predecessor/product/original-basic-report.json",
+        "commit": "f5485ebfc6e8ecd7f4b130b59e216d1836fc45f3",
+        "modules": [
+            "P196.Actual196NongrowthAdjacency.Basic",
+            "P196.Actual196NongrowthAdjacency.Profiles"
+        ],
+        "pin": [
+            837510,
+            "633b164deef5d5b8b6475832f3f56497da3dd2301dbeba83ae508977ce57aa8d"
+        ]
+    },
+    {
+        "path": "original/own/original/forward-verification.json",
+        "tag": "own",
+        "binding_path": "original/forward-verification.json",
+        "commit": "f46095e3aba623ec68298603cc6c6733c600a839",
+        "modules": [
+            "P196.Actual196NongrowthAdjacency.ZeroGapCarryCompletion"
+        ]
+    },
+    {
+        "path": "original/own/original/marker-verification.json",
+        "tag": "own",
+        "binding_path": "original/marker-verification.json",
+        "commit": "98237c570a8453cef1f9d6ad6494d9a10a0cc157",
+        "modules": [
+            "P196.Actual196NongrowthAdjacency.ZeroGapInteriorMarker"
+        ]
+    },
+    {
+        "path": "original/own/original/strip-verification.json",
+        "tag": "own",
+        "binding_path": "original/strip-verification.json",
+        "commit": "9d1b596ed53f8549e58026b1bf60f49b6aadd692",
+        "modules": [
+            "P196.Actual196NongrowthAdjacency.ZeroGapMarkerOutput"
+        ]
+    },
+    {
+        "path": "original/own/serotine90-second-growth-verification.json",
+        "tag": "own",
+        "binding_path": "serotine90-second-growth-verification.json",
+        "commit": "931e8cd0ed16957f8d75c3ca447caec9a4abc021",
+        "modules": [
+            "P196.Actual196NongrowthAdjacency.ZeroGapMarkerSecondGrowth",
+            "P196.Actual196NongrowthAdjacency.ZeroGapMarkerLowExit"
+        ]
+    },
+    {
+        "path": "original/collar/serotine90-product-verification.json",
+        "tag": "collar",
+        "binding_path": "serotine90-product-verification.json",
+        "commit": "6b52da02f5a26d103f0ab94d2e08d0446b8c6c44",
+        "modules": [
+            "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleCollar"
+        ],
+        "pin": [
+            806922,
+            "fa86246559074531113bd66b9e01b77b2c49fb1f3cd2f9dad390eccf2cd8d0f2"
+        ]
+    },
+    {
+        "path": "original/classification/serotine90-empty-classification-verification.json",
+        "tag": "classification",
+        "binding_path": "serotine90-empty-classification-verification.json",
+        "commit": "7f077306469e49a3ccb1157b5e81dcfdb1f955f5",
+        "modules": [
+            "P196.Actual196NongrowthAdjacency.ZeroGapEmptyCollarClassification"
+        ],
+        "pin": [
+            806625,
+            "5c09df0c68de98b9950f80d76aca55da30e9fd2ed12cb2b2cebfba2eef6efa1d"
+        ]
+    },
+    {
+        "path": "original/nonempty/serotine90-nonempty-marker-verification.json",
+        "tag": "nonempty",
+        "binding_path": "serotine90-nonempty-marker-verification.json",
+        "commit": "c7ee5a75fd246f4dff421f56b6671b66ba5e1af7",
+        "modules": [
+            "P196.Actual196NongrowthAdjacency.ZeroGapNonemptyMarkerFourSeven"
+        ],
+        "pin": [
+            807196,
+            "6730ccbaa34cd7f251071d362814ced53318a698e570b85fed027a84901c0c5e"
+        ]
+    },
+    {
+        "path": "original/neighbour/serotine90-marker-neighbours-verification.json",
+        "tag": "neighbour",
+        "binding_path": "serotine90-marker-neighbours-verification.json",
+        "commit": "a270318fb077290b1b1790bc223e51af0c8d1291",
+        "modules": [
+            "P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourArithmetic",
+            "P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourRestrictions"
+        ],
+        "pin": [
+            808500,
+            "c8ee44337fc0b9e18a1a36b7e728a5deda58c661207f6eb40ec87f82a62ffe83"
+        ]
+    }
+]
+INHERITED_LEDGER = "original/neighbour/lean/.lake/kernel-replay-ok.json"
+INHERITED_LEDGER_PIN = (2747, "9fe824c5203c9579feee7dc04b94eca459e257bb9bd4b86e13005b04cb971c4f")
+TOOLCHAIN = "leanprover/lean4:v4.19.0"
+AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+CONTROL_PINS = {
+    "lean/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+    "tools/verify.py": "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9",
+    "tools/lean_source.py": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764",
+}
+CONTROLS = ["lean/lean-toolchain", "lean/lakefile.toml", "lean/lake-manifest.json",
+            "tools/verify.py", "tools/lean_source.py"]
+LEDGER = "lean/.lake/kernel-replay-ok.json"
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def record(data):
+    return {"bytes": len(data), "sha256": sha(data)}
+
+
+def git_blob(data):
+    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+
+
+def source_path(module):
+    return "lean/" + module.replace(".", "/") + ".lean"
+
+
+def object_stem(module):
+    return "lean/.lake/build/lib/lean/" + module.replace(".", "/")
+
+
+def build_paths(module):
+    stem = object_stem(module)
+    ir = "lean/.lake/build/ir/" + module.replace(".", "/")
+    return [stem + suffix for suffix in
+            (".olean", ".olean.hash", ".ilean", ".ilean.hash", ".trace")] + [
+                ir + ".c", ir + ".c.hash"]
+
+
+def safe_path(base, relative):
+    parts = Path(relative).parts
+    require(parts and not Path(relative).is_absolute(), "Invalid relative path")
+    require(".." not in parts, "Parent traversal rejected")
+    current = base
+    for part in parts:
+        current = current / part
+        require(not current.is_symlink(), "Symlink rejected: " + relative)
+    return current
+
+
+def regular_bytes(base, relative):
+    path = safe_path(base, relative)
+    require(path.is_file(), "Missing regular file: " + relative)
+    return path.read_bytes()
+
+
+def check_pin(data, pin, label):
+    size, digest = pin
+    require(len(data) == size, "Size mismatch: " + label)
+    require(sha(data) == digest, "SHA256 mismatch: " + label)
+
+
+def check_record(data, row, label):
+    require(isinstance(row, dict), "Invalid file binding: " + label)
+    check_pin(data, (row["bytes"], row["sha256"]), label)
+
+
+def parse_json(data, label):
+    value = json.loads(data)
+    require(isinstance(value, dict), "JSON object required: " + label)
+    return value
+
+
+def replay_key(olean, trace):
+    return sha(TOOLCHAIN.encode() + olean + trace)
+
+
+def validate_report(report, commit):
+    require(report["schema"] == 1, "Unexpected canonical report schema")
+    require(report["source_commit"] == commit, "Canonical source commit mismatch")
+    require(report["toolchain"] == TOOLCHAIN, "Canonical toolchain mismatch")
+    require(report["status"] == "passed", "Canonical report did not pass")
+    require(report["errors"] == [], "Canonical report contains errors")
+    require(set(report["allowed_axioms"]) == AXIOMS, "Canonical axiom policy mismatch")
+    require(report["verification_script_sha256"] == CONTROL_PINS["tools/verify.py"],
+            "Canonical verifier hash mismatch")
+    require(report["verification_support_sha256"]["lean_source.py"]
+            == CONTROL_PINS["tools/lean_source.py"], "Source parser hash mismatch")
+    for phase in ("rules", "build", "kernel_replay", "axioms"):
+        row = report["phases"][phase]
+        require(row["status"] == "passed", "Canonical phase failed: " + phase)
+        require(row.get("errors", []) == [], "Canonical phase errors: " + phase)
+    require(report["phases"]["build"]["returncode"] == 0, "Canonical build failed")
+    require(report["phases"]["kernel_replay"]["incomplete_count"] == 0,
+            "Canonical replay incomplete")
+
+
+def write_receipt(path, state):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".writing")
+    require(not temporary.exists() and not temporary.is_symlink(),
+            "Receipt temporary path already exists")
+    with temporary.open("x", encoding="utf-8") as stream:
+        json.dump(state, stream, indent=2, sort_keys=True)
+        stream.write("\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary, path)
+
+
+def install_exact(root, relative, data):
+    dest = safe_path(root, relative)
+    if dest.exists():
+        require(dest.is_file() and dest.read_bytes() == data,
+                "Different preexisting destination: " + relative)
+    else:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with dest.open("xb") as stream:
+            stream.write(data)
+    require(regular_bytes(root, relative) == data, "Installed readback mismatch: " + relative)
+
+
+PRODUCER_FIXED_FILES = {
+    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/restore_inputs.py": "647c223dcac4f222a6683413869385ec9a5ff7a8",
+    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/preflight.py": "c11a1a3207ee763879a2a3150649530d987fb04a",
+    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/check_result.py": "086bb8e5e60b60b970587a0dd3bf4ae7f3be62f3",
+    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/collect_evidence.py": "a5022e6befa564f4ce7411d42d9a7158babe8da5",
+    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/candidate-inputs.json": "659034a90ef1aef8ffc46426d338d08167b8001a",
+    ".github/workflows/research-serotine90-state21-next-column.yml": "a7ced4f13bc993cc6f967bc73724c8275a81daed",
+    "lean/registry.d/Actual196ZeroGapMarkerState21.json": "950443daef1a1e664dbd2f339633930226a310e6"
+}
+
+def require_producer_acceptance_pins():
+    for name, value in (
+            ("PRODUCER_COMMIT", PRODUCER_COMMIT),
+            ("PRODUCER_BASE", PRODUCER_BASE)):
+        require(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}", value),
+                "Unresolved original accepted producer pin: " + name)
+    for name, value in (
+            ("PRODUCER_RUN_ID", PRODUCER_RUN_ID),
+            ("PRODUCER_RUN_ATTEMPT", PRODUCER_RUN_ATTEMPT),
+            ("PRODUCER_ARTIFACT_ID", PRODUCER_ARTIFACT_ID),
+            ("PRODUCER_ZIP_BYTES", PRODUCER_ZIP_BYTES),
+            ("PRODUCER_BINDING_COUNT", PRODUCER_BINDING_COUNT)):
+        require(type(value) is int and value > 0,
+                "Unresolved original accepted producer pin: " + name)
+    require(PRODUCER_ARTIFACT_NAME ==
+            f"serotine90-state21-next-column-evidence-{PRODUCER_RUN_ID}-{PRODUCER_RUN_ATTEMPT}",
+            "Unresolved or inconsistent original producer artifact name")
+    require(isinstance(PRODUCER_ZIP_SHA256, str)
+            and re.fullmatch(r"[0-9a-f]{64}", PRODUCER_ZIP_SHA256),
+            "Unresolved original producer ZIP digest")
+    for name, pin in (
+            ("PRODUCER_BINDING_PIN", PRODUCER_BINDING_PIN),
+            ("PRODUCER_REPORT_PIN", PRODUCER_REPORT_PIN),
+            ("PRODUCER_ACCEPTANCE_PIN", PRODUCER_ACCEPTANCE_PIN),
+            ("PRODUCER_LEDGER_PIN", PRODUCER_LEDGER_PIN)):
+        require(isinstance(pin, (tuple, list)) and len(pin) == 2
+                and type(pin[0]) is int and pin[0] > 0
+                and isinstance(pin[1], str)
+                and re.fullmatch(r"[0-9a-f]{64}", pin[1]),
+                "Unresolved original accepted producer pin: " + name)
+    require(set(PRODUCER_ACCEPTED_KEYS) == set(PRODUCER_MODULES),
+            "Producer accepted-key coverage mismatch")
+    for module, key in PRODUCER_ACCEPTED_KEYS.items():
+        require(isinstance(key, str) and re.fullmatch(r"[0-9a-f]{64}", key),
+                "Unresolved original accepted producer key: " + module)
+    for name, blob in PRODUCER_FIXED_FILES.items():
+        require(isinstance(blob, str) and re.fullmatch(r"[0-9a-f]{40}", blob),
+                "Unresolved original producer control identity: " + name)
+
+
+def read_original_packet(directory):
+    raw = regular_bytes(directory, "artifact-bindings.json")
+    check_pin(raw, PRODUCER_BINDING_PIN, "Original accepted State21 bindings")
+    binding = parse_json(raw, "Original accepted State21 bindings")
+    require(binding["source_commit"] == PRODUCER_COMMIT
+            and str(binding["run_id"]) == str(PRODUCER_RUN_ID)
+            and str(binding["run_attempt"]) == str(PRODUCER_RUN_ATTEMPT)
+            and binding["missing"] == []
+            and isinstance(binding["files"], dict)
+            and len(binding["files"]) == PRODUCER_BINDING_COUNT,
+            "Original State21 artifact provenance or completeness mismatch")
+    names = CONTROLS + [
+        LEDGER, PRODUCER_REPORT, PRODUCER_ACCEPTANCE, PRODUCER_INTAKE,
+        INHERITED_LEDGER,
+    ]
+    names += list(PRODUCER_FIXED_FILES)
+    names += [row["path"] for row in AUTHORITY_ROWS]
+    names += ["original/" + row["tag"] + "/artifact-bindings.json"
+              for row in TRANSPORT_ROWS]
+    for module in [*PRIOR_MODULES, *PRODUCER_MODULES]:
+        names += [source_path(module)] + build_paths(module)
+    payload = {"artifact-bindings.json": raw}
+    for name in sorted(set(names)):
+        data = regular_bytes(directory, name)
+        check_record(data, binding["files"][name], "Original State21: " + name)
+        payload[name] = data
+    for name, pin in (
+            (PRODUCER_REPORT, PRODUCER_REPORT_PIN),
+            (PRODUCER_ACCEPTANCE, PRODUCER_ACCEPTANCE_PIN),
+            (LEDGER, PRODUCER_LEDGER_PIN),
+            (INHERITED_LEDGER, INHERITED_LEDGER_PIN)):
+        check_pin(payload[name], pin, name)
+    for name, blob in PRODUCER_FIXED_FILES.items():
+        require(git_blob(payload[name]) == blob,
+                "Original State21 producer control changed: " + name)
+    return payload, binding
+
+
+def validate_producer(payload, parser):
+    report = parse_json(payload[PRODUCER_REPORT], "Original State21 report")
+    validate_report(report, PRODUCER_COMMIT)
+    require(report["mode"] == "changed" and report["base"] == PRODUCER_BASE,
+            "Original State21 selection base mismatch")
+    require(report["requested_build_modules"] == sorted(PRODUCER_MODULES)
+            and report["requested_audit_projects"] == [PRODUCER_PROJECT]
+            and report["phases"]["build"]["selected_module_count"] == 2
+            and report["phases"]["axioms"]["endpoint_entries_checked"] == 4,
+            "Original State21 must contain exactly two modules and four audits")
+    replay = report["phases"]["kernel_replay"]
+    require(replay["module_count"] == 2
+            and replay["accepted_unchanged_count"] == 0
+            and replay["requested_replay_count"] == 2
+            and replay["incomplete_count"] == 0
+            and replay["accepted_module_keys"] == PRODUCER_ACCEPTED_KEYS,
+            "Original State21 did not establish two fresh SAME-object replays")
+    audit = report["endpoint_audits"][PRODUCER_PROJECT]
+    require(audit["requested"] == PRODUCER_ENDPOINTS
+            and set(audit["observed_axioms"]) == set(PRODUCER_ENDPOINTS),
+            "Original State21 four-endpoint audit mismatch")
+    for axioms in audit["observed_axioms"].values():
+        require(isinstance(axioms, list) and set(axioms) <= AXIOMS,
+                "Unexpected original State21 endpoint axiom")
+
+    ledger = parse_json(payload[LEDGER], "Original accepted State21 ledger")
+    inherited = parse_json(payload[INHERITED_LEDGER], "Inherited Neighbour ledger")
+    require(all(module not in inherited for module in PRODUCER_MODULES),
+            "An allegedly fresh State21 module was already accepted")
+    expected_ledger = dict(inherited)
+    expected_ledger.update(PRODUCER_ACCEPTED_KEYS)
+    require(ledger == expected_ledger,
+            "State21 changed inherited ledger entries or added other modules")
+    require(all(module not in ledger for module in TARGET_MODULES),
+            "A fresh structural target is already in the original ledger")
+    for module in PRODUCER_MODULES:
+        source = payload[source_path(module)]
+        require(git_blob(source) == PRODUCER_SOURCE_BLOBS[module]
+                and parser.imports(source.decode()) == PRODUCER_IMPORTS[module]
+                and report["source_modules_sha256"][module] == sha(source),
+                "Accepted State21 source identity mismatch: " + module)
+        key = replay_key(payload[object_stem(module) + ".olean"],
+                         payload[object_stem(module) + ".trace"])
+        require(key == PRODUCER_ACCEPTED_KEYS[module] and ledger.get(module) == key,
+                "Accepted State21 source/object/trace key mismatch: " + module)
+
+    acceptance = parse_json(payload[PRODUCER_ACCEPTANCE], "Original State21 acceptance")
+    require(acceptance["source_commit"] == PRODUCER_COMMIT
+            and acceptance["status"] == "EXACT_NEW_MODULES_ACCEPTED"
+            and acceptance["fresh_modules"] == PRODUCER_MODULES
+            and acceptance["fresh_replay_keys"] == PRODUCER_ACCEPTED_KEYS
+            and acceptance["audited_endpoints"] == PRODUCER_ENDPOINTS
+            and acceptance["observed_axioms"] == audit["observed_axioms"]
+            and acceptance["unexpected_dependency_build_log_lines"] == [],
+            "Original complete State21 2/4 acceptance mismatch")
+    intake = parse_json(payload[PRODUCER_INTAKE], "Original State21 intake")
+    require(intake["status"] == "EXACT_ACCEPTED_STATE21_IMPORTS_READY"
+            and intake["target_modules"] == PRODUCER_MODULES
+            and intake["requested_new_audits"] == PRODUCER_ENDPOINTS
+            and intake["target_ledger_entry_absent"] is True
+            and intake["accepted_module_keys"] == PRIOR_KEYS
+            and intake["dependency_donors"] == PRIOR_DONORS
+            and intake["source_overwrites"] == 0
+            and intake["ledger_entries_synthesized"] == 0
+            and intake["compiler_invocations"] == 0
+            and intake["lake_build_invocations"] == 0
+            and intake["kernel_replay_invocations"] == 0,
+            "Original State21 accepted-import intake scope mismatch")
+    prior_products = {name for module in PRIOR_MODULES for name in build_paths(module)}
+    require(len(prior_products) == 196
+            and set(intake["installed_original_files"]) == prior_products | {LEDGER}
+            and intake["validated_install_plan"] == intake["installed_original_files"],
+            "Original State21 installed-file coverage mismatch")
+    for name in prior_products:
+        check_record(payload[name], intake["installed_original_files"][name],
+                     "Original unchanged input: " + name)
+    # The intake precedes State21 replay. Its ledger is the retained Neighbour
+    # ledger, not the later successful live State21 ledger.
+    check_record(payload[INHERITED_LEDGER], intake["installed_original_files"][LEDGER],
+                 "Original inherited ledger")
+    check_record(payload[INHERITED_LEDGER], intake["live_ledger"],
+                 "Original intake live ledger")
+    require(intake["live_ledger"]["donor"] == "neighbour"
+            and intake["live_ledger"]["entries_synthesized"] == 0,
+            "Original State21 ledger authority mismatch")
+    identities = acceptance["dependency_identities_unchanged"]
+    require(set(identities) == set(PRIOR_MODULES),
+            "Original State21 dependency identity coverage mismatch")
+    for module in PRIOR_MODULES:
+        source = payload[source_path(module)]
+        key = replay_key(payload[object_stem(module) + ".olean"],
+                         payload[object_stem(module) + ".trace"])
+        require(git_blob(source) == PRIOR_SOURCE_BLOBS[module]
+                and key == PRIOR_KEYS[module]
+                and report["source_modules_sha256"][module] == sha(source)
+                and identities[module] == {
+                    "source_sha256": sha(source),
+                    "accepted_key": key,
+                    "unchanged_file_count": 8,
+                }, "Original State21 changed accepted dependency: " + module)
+        require(module not in ledger or ledger[module] == key,
+                "Original live ledger conflicts with inherited authority: " + module)
+    return report, acceptance, ledger
+
+
+def validate_prior_authorities(payload):
+    transports = {}
+    for row in TRANSPORT_ROWS:
+        tag = row["tag"]
+        name = "original/" + tag + "/artifact-bindings.json"
+        raw = payload[name]
+        if "pin" in row:
+            check_pin(raw, row["pin"], "Original " + tag + " binding")
+        binding = parse_json(raw, "Original " + tag + " binding")
+        require(binding["source_commit"] == row["commit"]
+                and str(binding["run_id"]) == str(row["run_id"])
+                and str(binding["run_attempt"]) == str(row["run_attempt"])
+                and binding["missing"] == row["missing"]
+                and len(binding["files"]) == row["count"],
+                "Wrong original transport provenance: " + tag)
+        transports[tag] = binding
+    for module in PRIOR_MODULES:
+        binding = transports[PRIOR_DONORS[module]]
+        for name in [source_path(module), *build_paths(module)]:
+            check_record(payload[name], binding["files"][name],
+                         "Original transport " + module + ": " + name)
+    seen = set()
+    authority_map = {}
+    for row in AUTHORITY_ROWS:
+        name = row["path"]
+        raw = payload[name]
+        if "pin" in row:
+            check_pin(raw, row["pin"], "Original accepted report " + name)
+        check_record(raw, transports[row["tag"]]["files"][row["binding_path"]],
+                     "Original authority transport: " + name)
+        report = parse_json(raw, "Original accepted authority " + name)
+        validate_report(report, row["commit"])
+        for module in row["modules"]:
+            require(module not in seen and module in PRIOR_KEYS,
+                    "Duplicate or extra original authority: " + module)
+            seen.add(module)
+            require(report["source_modules_sha256"][module]
+                    == sha(payload[source_path(module)])
+                    and report["phases"]["kernel_replay"]["accepted_module_keys"].get(module)
+                    == PRIOR_KEYS[module],
+                    "Original authority does not accept the actual pair: " + module)
+            authority_map[module] = name
+    require(seen == set(PRIOR_MODULES) and len(seen) == 28,
+            "Incomplete original acceptance authority coverage")
+    authority_map[NEXT_COLUMN] = PRODUCER_REPORT
+    return authority_map
+
+
+def installed_file_fingerprint(root, name):
+    path = safe_path(root, name)
+    data = regular_bytes(root, name)
+    stat = path.stat()
+    return {
+        **record(data),
+        "inode": stat.st_ino,
+        "device": stat.st_dev,
+        "size": stat.st_size,
+        "mtime_ns": stat.st_mtime_ns,
+        "ctime_ns": stat.st_ctime_ns,
+    }
+
+
+def main():
+    require(len(sys.argv) == 3,
+            "Usage: restore_inputs.py ACCEPTED_STATE21_DONOR RECEIPT")
+    donor_arg, receipt = map(Path, sys.argv[1:])
+    require(not donor_arg.is_symlink(), "Donor directory is a symlink")
+    directory = donor_arg.resolve(strict=True)
+    require(directory.is_dir(), "Extracted original artifact directory required")
+    root = Path.cwd().resolve(strict=True)
+    packet = Path(__file__).resolve(strict=True).parent
+    require(packet.relative_to(root).as_posix() == PACKET,
+            "Wrong structural checkpoint packet")
+    receipt = receipt.absolute()
+    require(not receipt.exists() and not receipt.is_symlink(), "Receipt already exists")
+    state = {
+        "schema": "serotine90-state21-structure-input-intake-v1",
+        "status": "VALIDATING_ORIGINAL_INPUTS",
+        "carrier_commit": os.environ.get("GITHUB_SHA"),
+        "source_overwrites": 0,
+        "ledger_entries_synthesized": 0,
+        "compiler_invocations": 0,
+        "lake_build_invocations": 0,
+        "kernel_replay_invocations": 0,
+        "new_mathematical_results": 0,
+    }
+    write_receipt(receipt, state)
+    try:
+        require_producer_acceptance_pins()
+        require(len(PRIOR_MODULES) == 28 and len(MODULES) == 29
+                and set(PRIOR_KEYS) == set(PRIOR_SOURCE_BLOBS) == set(PRIOR_DONORS),
+                "Wrong original import closure")
+        keys = {**PRIOR_KEYS, NEXT_COLUMN: PRODUCER_ACCEPTED_KEYS[NEXT_COLUMN]}
+        manifest_raw = regular_bytes(packet, "candidate-inputs.json")
+        manifest = parse_json(manifest_raw, "candidate-inputs.json")
+        require(manifest["registry_key"] == TARGET_PROJECT
+                and manifest["registry_path"] == "lean/registry.d/" + TARGET_PROJECT + ".json"
+                and manifest["workflow_path"] == ".github/workflows/research-serotine90-state21-structure.yml"
+                and manifest["accepted_dependencies"] == keys
+                and manifest["dependency_donors"] == {m: "state21" for m in MODULES},
+                "Candidate must bind exactly the 29 accepted imports")
+        require(isinstance(manifest["base_commit"], str)
+                and re.fullmatch(r"[0-9a-f]{40}", manifest["base_commit"]) is not None,
+                "Unresolved candidate base commit")
+        expected_donor = {
+            "tag": "state21", "id": PRODUCER_ARTIFACT_ID,
+            "run_id": PRODUCER_RUN_ID, "run_attempt": PRODUCER_RUN_ATTEMPT,
+            "name": PRODUCER_ARTIFACT_NAME, "source_commit": PRODUCER_COMMIT,
+            "base_commit": PRODUCER_BASE, "zip_bytes": PRODUCER_ZIP_BYTES,
+            "sha256": PRODUCER_ZIP_SHA256, "binding_count": PRODUCER_BINDING_COUNT,
+            "binding_pin": {"bytes": PRODUCER_BINDING_PIN[0], "sha256": PRODUCER_BINDING_PIN[1]},
+            "report_pin": {"bytes": PRODUCER_REPORT_PIN[0], "sha256": PRODUCER_REPORT_PIN[1]},
+            "acceptance_pin": {"bytes": PRODUCER_ACCEPTANCE_PIN[0], "sha256": PRODUCER_ACCEPTANCE_PIN[1]},
+            "ledger_pin": {"bytes": PRODUCER_LEDGER_PIN[0], "sha256": PRODUCER_LEDGER_PIN[1]},
+            "source_git_blobs": PRODUCER_SOURCE_BLOBS,
+            "accepted_replay_keys": PRODUCER_ACCEPTED_KEYS,
+            "expected_fresh_modules": 2, "expected_fresh_replays": 2,
+            "expected_audited_endpoints": 4,
+        }
+        require(manifest["donors"] == [expected_donor],
+                "Candidate differs from the original accepted producer pins")
+        targets = manifest["targets"]
+        require(isinstance(targets, list)
+                and [target["module"] for target in targets] == TARGET_MODULES,
+                "Exactly the two reviewed structural modules are required")
+        for target in targets:
+            module = target["module"]
+            require(target["source_path"] == source_path(module)
+                    and target["source_git_blob"] == TARGET_BLOBS[module]
+                    and target["imports"] == TARGET_IMPORTS[module]
+                    and target["endpoints"] == TARGET_ENDPOINTS[module],
+                    "Target metadata differs from reviewed source: " + module)
+        require(manifest["endpoints"] == ENDPOINTS, "Ordered six-endpoint list mismatch")
+        for name, expected in (
+                ("expected_fresh_modules", 2), ("expected_fresh_replays", 2),
+                ("expected_audited_endpoints", 6),
+                ("expected_imported_project_modules", 29)):
+            require(manifest[name] == expected, "Candidate scope mismatch: " + name)
+        state["target_modules"] = list(TARGET_MODULES)
+        state["requested_new_audits"] = list(ENDPOINTS)
+        state["candidate_manifest"] = record(manifest_raw)
+
+        payload, binding = read_original_packet(directory)
+        for name in CONTROLS:
+            require(regular_bytes(root, name) == payload[name],
+                    "Checkout changed an original canonical control: " + name)
+            if name in CONTROL_PINS:
+                require(sha(payload[name]) == CONTROL_PINS[name],
+                        "Protected canonical control hash mismatch: " + name)
+        require(payload["lean/lean-toolchain"].decode().strip() == TOOLCHAIN,
+                "Original toolchain mismatch")
+        spec = importlib.util.spec_from_file_location(
+            "serotine90_pinned_source_parser", safe_path(root, "tools/lean_source.py"))
+        require(spec is not None and spec.loader is not None,
+                "Pinned source parser cannot be loaded")
+        parser = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(parser)
+        producer_report, acceptance, original_ledger = validate_producer(payload, parser)
+        authorities = validate_prior_authorities(payload)
+
+        protected = {name: payload[name] for name in CONTROLS}
+        protected[PACKET + "/candidate-inputs.json"] = manifest_raw
+        protected[PACKET + "/" + Path(__file__).name] = Path(__file__).read_bytes()
+        source_imports = {}
+        for module in MODULES:
+            name = source_path(module)
+            require(regular_bytes(root, name) == payload[name],
+                    "Checkout differs from an original accepted source: " + module)
+            protected[name] = payload[name]
+            source_imports[module] = parser.imports(payload[name].decode())
+        for target in targets:
+            module = target["module"]
+            name = source_path(module)
+            data = regular_bytes(root, name)
+            require(git_blob(data) == TARGET_BLOBS[module]
+                    and parser.imports(data.decode()) == TARGET_IMPORTS[module],
+                    "Reviewed target source or import mismatch: " + module)
+            audit_names = re.findall(
+                r"^\s*#print\s+axioms\s+([A-Za-z0-9_.]+)\s*$",
+                data.decode(), re.MULTILINE)
+            qualified = [name if name.startswith(module + ".") else module + "." + name
+                         for name in audit_names]
+            require(qualified == TARGET_ENDPOINTS[module],
+                    "Reviewed target audit declarations mismatch: " + module)
+            protected[name] = data
+            source_imports[module] = TARGET_IMPORTS[module]
+            checkpoint_name = target["source_checkpoint_path"]
+            require(regular_bytes(root, checkpoint_name) == data,
+                    "Target source checkpoint differs: " + module)
+            protected[checkpoint_name] = data
+        closure, pending = set(), list(TARGET_MODULES)
+        while pending:
+            module = pending.pop()
+            if module in closure:
+                continue
+            require(module in source_imports, "Missing accepted import: " + module)
+            closure.add(module)
+            pending += [m for m in source_imports[module] if m.startswith("P196.")]
+        require(closure == set(MODULES) | set(TARGET_MODULES)
+                and SOURCE_NEIGHBOURS not in closure,
+                "Structural imports differ from the minimal 29-module closure")
+
+        registry_name = manifest["registry_path"]
+        registry_raw = regular_bytes(root, registry_name)
+        registry = parse_json(registry_raw, "Structural registry")
+        require(list(registry) == [TARGET_PROJECT], "Wrong fresh registry owner")
+        entry = registry[TARGET_PROJECT]
+        require(entry["roots"] == TARGET_MODULES and entry["modules"] == TARGET_MODULES
+                and entry["endpoints"] == ENDPOINTS
+                and entry["endpoint_modules"] == {
+                    endpoint: module for module in TARGET_MODULES
+                    for endpoint in TARGET_ENDPOINTS[module]},
+                "Fresh registry must contain exactly two roots and six audits")
+        protected[registry_name] = registry_raw
+        protected[manifest["workflow_path"]] = regular_bytes(root, manifest["workflow_path"])
+        require(set(manifest["ownership_files"]) == set(manifest["ownership_file_blobs"])
+                and len(manifest["ownership_file_blobs"]) == 30,
+                "Original ownership coverage mismatch")
+        for name, blob in manifest["ownership_file_blobs"].items():
+            data = regular_bytes(root, name)
+            require(git_blob(data) == blob, "Original ownership file changed: " + name)
+            protected[name] = data
+        instruction_names = {"AGENTS.md"}
+        for name in protected:
+            parent = Path(name).parent
+            for ancestor in (parent, *parent.parents):
+                instruction_names.add((ancestor / "AGENTS.md").as_posix())
+        for name in sorted(instruction_names):
+            if safe_path(root, name).exists():
+                protected[name] = regular_bytes(root, name)
+
+        target_outputs = [name for module in TARGET_MODULES for name in build_paths(module)]
+        require(len(target_outputs) == 14 and len(set(target_outputs)) == 14,
+                "Wrong fresh target product count")
+        for name in target_outputs:
+            require(not safe_path(root, name).exists(),
+                    "Fresh target product already exists: " + name)
+        if safe_path(root, LEDGER).exists():
+            before_ledger = parse_json(regular_bytes(root, LEDGER), "Preexisting live ledger")
+            require(all(module not in before_ledger for module in TARGET_MODULES),
+                    "A fresh target already has a live ledger entry")
+        install = {name: payload[name] for module in MODULES for name in build_paths(module)}
+        require(len(install) == 203
+                and not set(install).intersection(build_paths(SOURCE_NEIGHBOURS)),
+                "Only the 29 accepted dependency product sets may be installed")
+        install[LEDGER] = payload[LEDGER]
+        require(len(install) == 204, "Unexpected accepted installation scope")
+        for name, data in install.items():
+            dest = safe_path(root, name)
+            if dest.exists():
+                require(dest.is_file() and dest.read_bytes() == data,
+                        "Different preexisting destination: " + name)
+
+        state["accepted_module_keys"] = keys
+        state["dependency_donors"] = {m: "state21" for m in MODULES}
+        state["acceptance_authorities"] = authorities
+        state["producer"] = {
+            **expected_donor,
+            "validated_fresh_modules": list(PRODUCER_MODULES),
+            "validated_fresh_keys": dict(PRODUCER_ACCEPTED_KEYS),
+            "validated_audited_endpoints": list(PRODUCER_ENDPOINTS),
+            "official_acceptance": True,
+        }
+        state["download_integrity_scope"] = (
+            "ZIP expectations are provenance; this script verifies original extracted bytes. "
+            "The workflow downloads the specified immutable accepted artifact.")
+        state["used_original_files"] = {name: record(data) for name, data in payload.items()}
+        state["protected_checkout_files"] = {name: record(data) for name, data in protected.items()}
+        state["validated_install_plan"] = {name: record(data) for name, data in install.items()}
+        state["live_ledger"] = {
+            "donor": "state21", "path": LEDGER,
+            **record(payload[LEDGER]), "entries_synthesized": 0,
+        }
+        state["target_products_absent"] = target_outputs
+        state["target_ledger_entry_absent"] = True
+        state["provenance_only_modules"] = [SOURCE_NEIGHBOURS]
+        state["status"] = "ALL_INPUTS_VALIDATED_BEFORE_INSTALLATION"
+        write_receipt(receipt, state)
+
+        for name, data in install.items():
+            install_exact(root, name, data)
+        for name, data in install.items():
+            require(regular_bytes(root, name) == data, "Restored bytes changed: " + name)
+        for name, data in protected.items():
+            require(regular_bytes(root, name) == data, "Protected checkout bytes changed: " + name)
+        after_ledger = parse_json(regular_bytes(root, LEDGER), "Restored original live ledger")
+        require(after_ledger == original_ledger
+                and all(module not in after_ledger for module in TARGET_MODULES),
+                "Original ledger changed or includes a fresh target")
+        for name in target_outputs:
+            require(not safe_path(root, name).exists(), "Intake created a fresh target product: " + name)
+        state["installed_original_files"] = dict(state["validated_install_plan"])
+        state["installed_dependency_fingerprints"] = {
+            name: installed_file_fingerprint(root, name)
+            for module in MODULES for name in build_paths(module)
+        }
+        require(len(state["installed_dependency_fingerprints"]) == 203,
+                "Wrong original-product fingerprint coverage")
+        state["status"] = SUCCESS
+        write_receipt(receipt, state)
+        print(json.dumps({
+            "status": SUCCESS, "receipt": str(receipt),
+            "target_modules": TARGET_MODULES,
+            "accepted_dependency_modules": len(MODULES),
+            "installed_build_products": 203,
+            "installed_original_files": len(install),
+            "live_ledger_donor": "state21",
+            "validated_producer_modules": 2,
+            "validated_producer_audits": 4,
+            "provenance_only_modules": [SOURCE_NEIGHBOURS],
+            "compiler_invocations": 0,
+            "lake_build_invocations": 0,
+            "kernel_replay_invocations": 0,
+        }, sort_keys=True))
+    except BaseException as error:
+        state["failed_at"] = state["status"]
+        state["status"] = "FAILED_CLOSED"
+        state["failure"] = {"type": type(error).__name__, "message": str(error)}
+        try:
+            write_receipt(receipt, state)
+        except BaseException as receipt_error:
+            print("Could not update failure receipt: " + str(receipt_error), file=sys.stderr)
+        raise
+
+
+if __name__ == "__main__":
+    main()
