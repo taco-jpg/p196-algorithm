@@ -1,0 +1,16 @@
+from pathlib import Path
+import hashlib,json,os,resource,subprocess,sys,time
+R=Path(__file__).resolve().parent;D=R/'local_fixture18_execution'
+assert not D.exists(),'Do not silently repeat the fixture execution.'
+D.mkdir()
+def pin(b):return {'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+def bound():resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648))
+env=dict(os.environ);env['RUNNER_TEMP']=str(D)
+argv=[sys.executable,str(R/'gate/test_prebuild_verify.py')];start=time.monotonic()
+p=subprocess.run(argv,cwd=R,env=env,capture_output=True,timeout=120,preexec_fn=bound);elapsed=time.monotonic()-start
+(D/'stdout.log').write_bytes(p.stdout);(D/'stderr.log').write_bytes(p.stderr);(D/'full.log').write_bytes(p.stdout+p.stderr)
+receipt_path=D/'w20-prebuild-fixtures.json';raw=receipt_path.read_bytes();receipt=json.loads(raw)
+record={'schema':'p196-terminal16-leaf4-prebuild-fixture-execution-v1','status':'PASS' if p.returncode==0 and receipt['tests_run']==18 and receipt['status']=='passed' else 'FAIL','returncode':p.returncode,'command':argv,'elapsed_seconds':elapsed,'timeout_seconds':120,'memory_limit_bytes':2147483648,'tested_input':pin((R/'INPUTS.json').read_bytes()),'fixture_receipt':pin(raw),'full_log':pin(p.stdout+p.stderr),'stdout':pin(p.stdout),'stderr':pin(p.stderr),'wrapper':pin(Path(__file__).read_bytes()),'source_files':{name:pin((R/'gate'/name).read_bytes()) for name in ['prebuild_verify.py','prebuild_monitor.py','test_prebuild_verify.py','resource_monitor.py']},'native_invocations':0,'canonical_commands_mocked':True,'real_cache_or_ledger_mutations':0,'original_artifact_reads':0,'all_hosted81_cases_still_required':True}
+b=(json.dumps(record,sort_keys=True,indent=2)+'\n').encode();(D/'EXECUTION.json').write_bytes(b)
+print(json.dumps({'execution':pin(b),'status':record['status'],'tests_run':receipt['tests_run'],'elapsed_seconds':elapsed,'receipt':pin(raw),'log':record['full_log']},indent=2))
+if record['status']!='PASS':raise SystemExit(1)

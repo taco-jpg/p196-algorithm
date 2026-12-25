@@ -1,0 +1,56 @@
+from pathlib import Path
+import hashlib, json, resource, shutil, subprocess, sys, time
+
+HERE=Path(__file__).resolve().parent
+OUT=HERE/'history_placement'
+REPO=OUT/'scoped-audit-repository'
+AUDITOR=HERE.parent/'semantic_recovery/actual26_metadata_repair/audit_checkpoints.original.py'
+
+def pin(raw):
+    return {'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+
+def save(path,value):
+    raw=(json.dumps(value,sort_keys=True,indent=2)+'\n').encode();path.write_bytes(raw);return pin(raw)
+
+def bound():
+    resource.setrlimit(resource.RLIMIT_AS,(2*1024**3,2*1024**3))
+
+def run(label):
+    command=[sys.executable,'tools/audit_checkpoints.py','--check','--write']
+    started=time.monotonic();p=subprocess.run(command,cwd=REPO,capture_output=True,timeout=120,preexec_fn=bound)
+    elapsed=time.monotonic()-started
+    (OUT/(label+'.stdout.log')).write_bytes(p.stdout);(OUT/(label+'.stderr.log')).write_bytes(p.stderr)
+    raw=(REPO/'docs/audit/checkpoint_audit.json').read_bytes();(OUT/(label+'.audit.json')).write_bytes(raw)
+    d=json.loads(raw)
+    return {'command':command,'returncode':p.returncode,'elapsed_seconds':elapsed,'timeout_seconds':120,'memory_limit_bytes':2*1024**3,
+            'stdout':pin(p.stdout),'stderr':pin(p.stderr),'audit':pin(raw),'manifest_count':d['manifest_count'],'file_record_count':d['file_record_count'],
+            'failure_count':d['failure_count'],'status_counts':d['status_counts'],'scope':'Only the four new source packages and their preserved historical metadata; not the whole repository maintenance gate.'}
+
+def main():
+    assert not REPO.exists(),'The scoped audit has already been prepared; do not repeat silently.'
+    assert pin(AUDITOR.read_bytes())=={'git_blob':'7b5233d831e98683d967fc9507008f9a47165493','bytes':69278,'sha256':'2244ed3d7cada45bb19c9b511b486f17c905371e02091b702cbbc8a4209a17ca'}
+    files=json.loads((HERE/'SOURCE_STAGE_FILES.json').read_text())['files'];plan=json.loads((OUT/'REPAIR_PLAN.json').read_text())
+    REPO.mkdir();(REPO/'tools').mkdir();shutil.copyfile(AUDITOR,REPO/'tools/audit_checkpoints.py')
+    for f in files:
+        raw=Path(f['local_path']).read_bytes();assert pin(raw)=={k:f[k] for k in ('git_blob','bytes','sha256')}
+        target=REPO/f['path'];target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw)
+    subprocess.run(['git','init','-q'],cwd=REPO,check=True,capture_output=True,timeout=30)
+    before=run('before')
+    for e in plan['entries']:
+        target=REPO/e['path']
+        if e['sha'] is None:
+            assert pin(target.read_bytes())==e['original_pin'];target.unlink()
+        else:
+            raw=Path(e['local_path']).read_bytes();assert pin(raw)==e['pin'];target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw)
+    after=run('after')
+    canonical=[]
+    for f in files:
+        if f['path'].startswith(('lean/','reports/')):
+            assert pin((REPO/f['path']).read_bytes())=={k:f[k] for k in ('git_blob','bytes','sha256')};canonical.append(f['path'])
+    record={'schema':'p196-terminal16-leaf4-scoped-history-audit-execution-v1','status':'PASS' if before['returncode']==1 and before['failure_count']==5 and after['returncode']==0 and after['failure_count']==0 else 'FAIL',
+            'source_plan':pin((OUT/'REPAIR_PLAN.json').read_bytes()),'auditor':pin(AUDITOR.read_bytes()),'script':pin(Path(__file__).read_bytes()),'before':before,'after':after,
+            'canonical_files_preserved':canonical,'canonical_count':len(canonical),'old_foundation_sources_inspected':0,'native_invocations':0,'parser_reruns':0,'archive_reads':0,'network_calls':0,'ref_changes':0,'global_maintenance_gate_claimed':False}
+    p=save(OUT/'SCOPED_AUDIT_EXECUTION.json',record);print(json.dumps({'receipt':p,'status':record['status'],'before':before,'after':after},indent=2))
+    if record['status']!='PASS':raise SystemExit(1)
+
+if __name__=='__main__':main()

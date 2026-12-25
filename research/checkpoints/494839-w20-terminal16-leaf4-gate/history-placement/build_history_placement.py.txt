@@ -1,0 +1,73 @@
+from pathlib import Path, PurePosixPath
+import hashlib, json, posixpath
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE / 'history_placement'
+FILES = json.loads((HERE / 'SOURCE_STAGE_FILES.json').read_text())['files']
+
+def pin(raw):
+    return {'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(), 'bytes':len(raw), 'sha256':hashlib.sha256(raw).hexdigest()}
+
+def encode(value):
+    return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2)+'\n').encode()
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    by_path={f['path']:f for f in FILES}; by_blob={}
+    for f in FILES:
+        raw=Path(f['local_path']).read_bytes()
+        assert pin(raw)=={k:f[k] for k in ('git_blob','bytes','sha256')},f['path']
+        by_blob[f['git_blob']]=raw
+    high='research/checkpoints/494839-predecessor80/phase16-high-tail-cut'
+    low='research/checkpoints/494839-predecessor80/phase16-low-tail-refinement'
+    cut='research/checkpoints/494839-predecessor81/phase16-two-five-cut'
+    moves=[(high,'PRE_REVIEW_MANIFEST.json','history/pre-review/MANIFEST.json'),(low,'MANIFEST.original.json','history/original/MANIFEST.json'),(cut,'MANIFEST.before-full-review.json','history/before-full-review/MANIFEST.json'),(cut,'MANIFEST.before-doc-boundary-fix.json','history/before-doc-boundary-fix/MANIFEST.json')]
+    entries={}; histories=[]; substitutions=[]; original_to_new={}
+    def add(path, raw, operation, **extra):
+        p=pin(raw)
+        if path in entries:
+            assert entries[path]['sha']==p['git_blob'],path
+            return
+        local=OUT/'replacement_files'/path; local.parent.mkdir(parents=True,exist_ok=True);local.write_bytes(raw)
+        entries[path]={'path':path,'mode':'100644','type':'blob','sha':p['git_blob'],'pin':p,'operation':operation,'local_path':str(local),**extra}
+    for directory,old_name,new_name in moves:
+        old_path=directory+'/'+old_name;new_path=directory+'/'+new_name
+        raw=by_blob[by_path[old_path]['git_blob']];descriptor=json.loads(raw);assert isinstance(descriptor['files'],list)
+        add(new_path,raw,'relocate_exact_historical_manifest',origin_path=old_path)
+        entries[old_path]={'path':old_path,'mode':'100644','type':'blob','sha':None,'operation':'remove_relocated_old_name','preserved_at':new_path,'original_pin':pin(raw)}
+        original_to_new[old_path]=new_path;siblings=[]
+        for row in descriptor['files']:
+            relative=PurePosixPath(row['path']);assert not relative.is_absolute() and '..' not in relative.parts
+            target=str(PurePosixPath(new_path).parent/relative);data=by_blob[row['git_blob']]
+            assert pin(data)=={k:row[k] for k in ('git_blob','bytes','sha256')}
+            add(target,data,'restore_exact_historical_sibling',descriptor=new_path);siblings.append({'path':target,**pin(data)})
+        histories.append({'old_path':old_path,'new_path':new_path,'manifest':pin(raw),'siblings':siblings})
+    for directory in sorted({m[0] for m in moves}):
+        path=directory+'/MANIFEST.json';before=by_blob[by_path[path]['git_blob']];after=before;specs=[]
+        for d,old_name,new_name in moves:
+            if d!=directory:continue
+            old=json.dumps(old_name).encode();new=json.dumps(new_name).encode();count=after.count(old);assert count>=1,(path,old_name)
+            after=after.replace(old,new);specs.append({'before':old.decode(),'after':new.decode(),'count':count})
+        inverse=after
+        for s in reversed(specs):
+            assert inverse.count(s['after'].encode())==s['count'];inverse=inverse.replace(s['after'].encode(),s['before'].encode())
+        assert inverse==before
+        saved=directory+'/history/metadata-placement/CURRENT_DESCRIPTOR.'+pin(before)['git_blob']+'.json'
+        add(saved,before,'preserve_exact_prior_current_descriptor',origin_path=path);add(path,after,'rebind_historical_relative_paths_only')
+        substitutions.append({'path':path,'before':pin(before),'after':pin(after),'preserved_at':saved,'specifications':specs,'inverse_exact':True})
+    binding_root='research/checkpoints/494839-w20-terminal16-leaf4-gate/history-placement';bound={};coverage=[]
+    for change in substitutions:
+        original=json.loads(by_blob[change['before']['git_blob']]);bound[change['preserved_at']]=change['before'];base=PurePosixPath(change['path']).parent
+        for row in original['files']:
+            old=str(base/row['path']);target=original_to_new.get(old,old);expected={k:row[k] for k in ('git_blob','bytes','sha256')}
+            actual=entries[target]['pin'] if target in entries else {k:by_path[target][k] for k in expected}
+            assert actual==expected,target
+            if target in bound:assert bound[target]==expected
+            bound[target]=expected;coverage.append({'descriptor':change['preserved_at'],'original_declared_path':row['path'],'resolved_path':target,**expected})
+    index={'schema':'p196-terminal16-leaf4-preserved-descriptor-bindings-v1','status':'EXACT_HISTORICAL_BYTES_NO_NATIVE_ACCEPTANCE','source_stage_commit':'d404af29c546971037d5ddc9963f7c18387004b2','files':[{'path':posixpath.relpath(p,binding_root),**v} for p,v in sorted(bound.items())],'historical_declared_records':coverage,'canonical_sources_registries_reports_changed':False}
+    index_raw=encode(index);index_path=binding_root+'/HISTORICAL_BINDINGS_MANIFEST.json';add(index_path,index_raw,'preserved_current_descriptor_explicit_binding')
+    plan={'schema':'p196-terminal16-leaf4-history-placement-repair-v1','status':'SOURCE_METADATA_ONLY_PENDING_INDEPENDENT_REVIEW','source_stage_commit':'d404af29c546971037d5ddc9963f7c18387004b2','source_stage_tree':'972a369379cb6897f373e479cb81a98ace3bc390','source_stage_files':pin((HERE/'SOURCE_STAGE_FILES.json').read_bytes()),'historical_manifest_relocations':histories,'current_descriptor_path_substitutions':substitutions,'binding_index':{'path':index_path,**pin(index_raw)},'entries':list(entries.values()),'counts':{'historical_manifests_relocated':len(histories),'historical_siblings_restored':sum(len(h['siblings']) for h in histories),'current_descriptors_path_only':len(substitutions),'canonical_files_changed':0,'preserved_current_descriptors':len(substitutions),'bound_original_declarations':len(coverage),'tree_entries':len(entries)},'unchanged':['all 12 canonical source/registry/report paths','all four mathematical source and review pins','official four-source lexical execution','all 191 accepted foundation identities and costs','frozen source packet/identity/coverage as immutable provenance','all gate/auditor/helper/fixture code and resource limits'],'execution_claims':{'native':False,'archive':False,'fixtures':False,'parser_rerun':False,'ref_change':False}}
+    raw=encode(plan);(OUT/'REPAIR_PLAN.json').write_bytes(raw)
+    print(json.dumps({'plan':pin(raw),'counts':plan['counts'],'binding':plan['binding_index']},indent=2))
+
+if __name__=='__main__':main()
