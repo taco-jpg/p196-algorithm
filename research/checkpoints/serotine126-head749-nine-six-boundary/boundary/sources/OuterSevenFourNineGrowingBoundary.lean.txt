@@ -1,0 +1,112 @@
+import P196.Direct196Overflow.AZeroNineRoom
+
+namespace P196.Actual196NongrowthAdjacency.OuterSevenFourNineGrowingBoundary
+
+open DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-!
+A new cross-row boundary obstruction. The exact growing successor's zero
+backward cut forces the next old coefficient9. The existing accepted
+AZeroNineRoom.nine_next_ports then propagates the SAME old-row ports.
+A finite backward-cut induction reaches carry q1, contradicting hfirst.
+
+This source does not enumerate digit words or assert a native result.
+The accepted original provider is reused; its missing object custody is
+a separate integration obligation, not permission to rebuild it.
+-/
+
+private theorem growing_nine_zero_cut
+    (x e : Nat) (hx : x ≤ 18)
+    (hcut : ((x + 1) % 10 + 9 + e) / 10 = 0) :
+    x = 9 ∧ e = 0 := by
+  have hsmall : (x + 1) % 10 + 9 + e < 10 := by omega
+  have hr : (x + 1) % 10 = 0 := by omega
+  have he : e = 0 := by omega
+  have hlarge : 10 ≤ x + 1 := by
+    by_cases hxsmall : x + 1 < 10
+    · rw [Nat.mod_eq_of_lt hxsmall] at hr
+      omega
+    · omega
+  have hq : (x + 1) / 10 = 1 := by omega
+  have hm := Nat.mod_add_div (x + 1) 10
+  rw [hr, hq] at hm
+  exact ⟨by omega, he⟩
+
+private theorem growing_cut_indices (L j : Nat) :
+    L + 1 - (j + 1) = L - j ∧
+    L + 1 - 1 - (j + 1) = L - (j + 1) ∧
+    L - 1 - j = L - (j + 1) := by
+  omega
+
+private theorem next_boundary_room
+    (L j n : Nat) (hrem : L - (j + 1) = n + 1)
+    (hn : n ≠ 0) :
+    j + 1 + 1 < L ∧ L - (j + 1 + 1) = n := by
+  omega
+
+/-- The linked growing-row and successor cuts cannot sustain the forced9
+tail through a finite actual word with first low carry1. -/
+theorem growing_nine_zero_high_boundary_impossible
+    (q : Nat → Nat) (L j : Nat) (ha : Admissible L q)
+    (hgrowth : carry q L = 1) (hfirst : carry q 1 = 1)
+    (hj : j + 1 < L) (hprevious : q j = 9)
+    (hlow : carry q (j + 1) = 1)
+    (hhigh : carry q (L - (j + 1)) = 0)
+    (hnexthigh : carry (nextColumns q L) (L - j) = 0) : False := by
+  let r : Nat → Nat := nextColumns q L
+  have hwidth : nextWidth q L = L + 1 := by
+    simp only [nextWidth, hgrowth, Nat.one_ne_zero, if_false]
+  have har : Admissible (L + 1) r := by
+    have h := iterPairs_admissible q L 1 ha
+    change Admissible (nextWidth q L) (nextColumns q L) at h
+    rw [hwidth] at h
+    exact h
+  have hall : ∀ n : Nat, ∀ k : Nat,
+      L - (k + 1) = n →
+      k + 1 < L →
+      q k = 9 →
+      carry q (k + 1) = 1 →
+      carry q (L - (k + 1)) = 0 →
+      carry r (L - k) = 0 → False := by
+    intro n
+    induction n with
+    | zero =>
+        intro k hrem hki _ _ _ _
+        have hpositive : 0 < L - (k + 1) := Nat.sub_pos_of_lt hki
+        rw [hrem] at hpositive
+        exact (Nat.lt_irrefl 0) hpositive
+    | succ n ih =>
+        intro k hrem hki hk hl hh hr
+        by_cases hn : n = 0
+        · subst n
+          rw [hrem, hfirst] at hh
+          cases hh
+        · obtain ⟨hnextRoom, hnextRem⟩ := next_boundary_room L k n hrem hn
+          have hi : k < L := Nat.lt_trans (Nat.lt_succ_self k) hki
+          have hindices := growing_cut_indices L k
+          have hdelay := folded_delay_update q L k hi ha.2.2.2.1
+          rw [hindices.2.2, hk, hh] at hdelay
+          change extended q L (L - (k + 1)) = 9 at hdelay
+          have hemit := folded_emission_overflow q L (k + 1) hki hgrowth
+          rw [hl, hdelay] at hemit
+          change r (k + 1) = (q (k + 1) + 1) % 10 + 9 at hemit
+          have hRi : k + 1 < L + 1 := Nat.lt_trans hki (Nat.lt_succ_self L)
+          have hcut := (folded_carry_transition r (L + 1) (k + 1)
+            hRi har.2.2.2.1).2
+          rw [hindices.1, hindices.2.1, hr, hemit] at hcut
+          obtain ⟨hnextNine, hnextR⟩ := growing_nine_zero_cut
+            (q (k + 1)) (carry r (L - (k + 1)))
+            (ha.2.2.1 (k + 1) hki) hcut.symm
+          have hports := Direct196Overflow.AZeroNineRoom.nine_next_ports
+            q L (k + 1) ha hki hl hh hnextNine
+          exact ih (k + 1) hnextRem hnextRoom hnextNine hports.1 hports.2 hnextR
+  exact hall (L - (j + 1)) j rfl hj hprevious hlow hhigh hnexthigh
+
+#print axioms P196.Actual196NongrowthAdjacency.OuterSevenFourNineGrowingBoundary.growing_nine_zero_high_boundary_impossible
+
+end P196.Actual196NongrowthAdjacency.OuterSevenFourNineGrowingBoundary
