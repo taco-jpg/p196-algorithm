@@ -1,0 +1,9 @@
+# SAME earlier predecessor of the r6 source — incomplete Lean continuation
+
+Status: SOURCE_ONLY_UNCOMPILED. Entry source71704a8ecd7dc3793ba88d9d46f67748ceb91733 supplies the actual prefix implication. For an admissible source a with nextColumns prefix18,0,9, actual terminal carry is0; a begins9,0,4, actual low cuts1/2/3 are0, reflected cutsL-1/L-2 are0, cutL-3 is1. Growth is excluded through the accepted overflow outer identity and actual first quotient. The three nongrowth coefficients follow accepted folded emissions and actual reflected quotients. No independent inlet or predecessor existence is assumed.
+
+The next source block will connect the actual interval [2,j) to existing N152CarrySeparation.NeutralRunInverse.Route. Reuse neutral_cell, route_strip and route_phase from exactsource9394114b2aa52e7be3defef1d190c6ed8853aa99. Do not reprove the four-state scalar table. The actual state at i is state(carry a i)(carry a(L-i)); the next state uses carry a(i+1) and carry a(L-1-i). Initial state at2 is0. Thus the old theorem supplies non9 coefficients in the cycle4,14,14,4 and holds by9 at the permitted mixed states.
+
+Bounded lookup e6076ec1704395156f3269e1cd2ebab508fc4eae found no dedicated18,0,9 consumer; this is not a global absence claim. It located exact accepted source/object authority for NeutralRunInverse and its two parents. Original PrefixLift51595276499/art17772283014 binds these pairs, but its949-member archive has no Lake trace or the other five build products for them. Zero is preserving the precise custody findings. No missing trace/key/product may be invented, and accepted proofs must not be rebuilt or replayed merely to recreate a cache.
+
+The entire earlier ancestor is still a supplied witness. No source-only fact is claimed native-accepted; no actual196 occurrence or exclusion follows. Generic r6 and the positiveCollision remain separate, with their original reviewed interfaces and receipts.
