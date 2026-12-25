@@ -15,9 +15,9 @@ set_option Elab.async false
 
 theorem actual_balance_four_prefix_parity :
     ∀ (q : Nat → Nat) (L j : Nat)
-    (ha : Admissible L q)
-    (hg : DecimalDigits.carry q L = 1)
-    (hbalance : (actualState L q j).delay.toNat+
+    (_ha : Admissible L q)
+    (_hg : DecimalDigits.carry q L = 1)
+    (_hbalance : (actualState L q j).delay.toNat+
       (actualState L q j).low = 4+(actualState L q j).high),
     ∀ n, j+n ≤ L →
       (∀ i, j ≤ i → i < j+n → nextColumns q L i = 9) →
@@ -64,19 +64,19 @@ theorem actual_balance_four_prefix_parity :
 
 theorem actual_first_non_nine_four_even_reset :
     ∀ (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)
-    (ha : ∀ r, r < 11 → Admissible (W r) (q r))
-    (hcols : ∀ r, r < 10 → ∀ i, i < W (r+1) →
+    (_ha : ∀ r, r < 11 → Admissible (W r) (q r))
+    (_hcols : ∀ r, r < 10 → ∀ i, i < W (r+1) →
       q (r+1) i = nextColumns (q r) (W r) i)
-    (hwidth : W 7 = W 6+1)
-    (hmin : ∀ r, 6 ≤ r → r < 11 → W 6 ≤ W r)
-    (hsize : 3 ≤ W 6)
-    (hroom : 2*j ≤ W 6)
-    (hg : (actualState (W 6) (q 6) j).overflow = 1)
-    (hbalance : (actualState (W 6) (q 6) j).delay.toNat+
+    (_hwidth : W 7 = W 6+1)
+    (_hmin : ∀ r, 6 ≤ r → r < 11 → W 6 ≤ W r)
+    (_hsize : 3 ≤ W 6)
+    (_hroom : 2*j ≤ W 6)
+    (_hg : (actualState (W 6) (q 6) j).overflow = 1)
+    (_hbalance : (actualState (W 6) (q 6) j).delay.toNat+
       (actualState (W 6) (q 6) j).low =
         4+(actualState (W 6) (q 6) j).high)
-    (htail : TailPorts W q j)
-    (hbinary : ∀ i, i < W 10 → q 10 i = 0 ∨ q 10 i = 11),
+    (_htail : TailPorts W q j)
+    (_hbinary : ∀ i, i < W 10 → q 10 i = 0 ∨ q 10 i = 11),
     ∃ k, j ≤ k ∧ 2*k < W 6 ∧ q 7 k = 4 ∧
       (∀ i, j ≤ i → i < k → q 7 i = 9) ∧ (k-j)%2 = 0 ∧ TailPorts W q k ∧
       (actualState (W 6) (q 6) k).delay.toNat+

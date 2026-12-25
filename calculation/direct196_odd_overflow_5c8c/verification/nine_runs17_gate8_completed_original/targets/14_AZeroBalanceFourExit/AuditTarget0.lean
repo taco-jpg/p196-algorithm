@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroBalanceFourExit
+#print axioms Direct196Overflow.AZeroBalanceFourExit.balance_four_six_next_cases
+#print axioms Direct196Overflow.AZeroBalanceFourExit.physical_balance_four_non_nine_is_four
+#print axioms Direct196Overflow.AZeroBalanceFourExit.balance_four_four_resets_suffix
