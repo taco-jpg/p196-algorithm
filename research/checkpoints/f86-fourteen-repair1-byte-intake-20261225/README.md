@@ -1,0 +1,9 @@
+# Disabled fourth14 original-byte intake
+
+This source-only packet authenticates the existing original successful repair1 artifact and recovers its accepted object without compiling, replaying or auditing any theorem again. It reuses the successful Head/Forward reader's archive, path, CRC/hash, JSON, mode and chunk protocols. The original native controller and runtime are data only; no archive member is imported or executed.
+
+The original artifact was already requested once as file_00000000aec491fbb57c53424faee776. Offline Library tools require local paths and cannot extract this acquired ZIP. One separately authorized hosted read of that same immutable artifact is therefore proposed. The original provider acquisition count remains one; the hosted read is a distinct custody operation. Original ZIP and complete extracted evidence are uploaded even after a diagnostic failure.
+
+Exactly fifteen console files include the original object, source, full literal audit, three logs, native run, import receipt, gate pins, endpoints, export record, provider metadata, complete archive inventory and derived audit. Unknown object byte count and ZIP modes are learned only from the actual authenticated archive. Original null trace/key and historical original35 runtime unknowns remain unchanged. Old object roots and runtime binaries are absent from the original export; the reader checks original recorded guards without claiming a fresh binary audit of those absent roots.
+
+The disabled candidate adds this packet only. Final activation must create a sibling additive bootstrap over the pinned evidence parent, finalize exactly INPUTS.enabled and review binding, replace the review placeholder, and add the exact WORKFLOW.yml bytes at the proposed active workflow path. Original native workflow bytes remain unchanged. Root independently reviews and activates; no ref is created by this preparation.
