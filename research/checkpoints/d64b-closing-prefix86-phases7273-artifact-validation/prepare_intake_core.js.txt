@@ -1,0 +1,52 @@
+function preparePhases7273IntakeCore(i,H,S) {
+ const id=raw=>{const bytes=unescape(encodeURIComponent(raw)).length;return {bytes,sha256:H(raw),git_blob:S("blob "+bytes+"\0"+raw)};};
+ const enc=o=>JSON.stringify(o,null,2)+"\n",ledgers={};
+ const edit=(name,old,es)=>{let raw=old,rows=[];for(const [from,to,wanted]of es){const count=raw.split(from).length-1;if(!count||(wanted!==undefined&&count!==wanted))throw Error(name+" edit "+from.slice(0,90));raw=raw.split(from).join(to);rows.push({from,to,count});}let inverse=raw;for(const e of [...rows].reverse()){if(inverse.split(e.to).length-1!==e.count)throw Error(name+" inverse "+e.to.slice(0,90));inverse=inverse.split(e.to).join(e.from);}if(inverse!==old)throw Error(name+" inverse bytes");ledgers[name]={template:id(old),successor:id(raw),edits:rows,exact_forward:true,exact_inverse:true};return raw;};
+ const m=i.manifest,r=JSON.parse(i.report_raw),s=JSON.parse(i.receipt_raw),t=i.template_contract;
+ if(Object.keys(m.modules).length!==93||m.new_modules.length!==9||m.baseline_modules.length!==84)throw Error("source counts");
+ if(r.phases.kernel_replay.requested_replay_count!==3||r.phases.kernel_replay.accepted_unchanged_count!==6||r.phases.axioms.endpoint_entries_checked!==11)throw Error("canonical counts");
+ if(i.immediate_parent===i.base_commit)throw Error("distinct parent/base required");
+ const endpoints=Object.values(m.registry_fragments).flatMap(x=>x.entry.endpoints),finals=m.required_final_endpoints;
+ if(endpoints.length!==11||finals.length!==2||m.required_fresh_modules.length!==3)throw Error("endpoint/fresh scope");
+ const manifest=id(i.manifest_raw),rp=id(i.report_raw),sp=id(i.receipt_raw),wf=id(i.canonical_workflow_raw);
+ const delivery_raw=enc(i.delivery),delivery=id(delivery_raw),oldLane="d64b-closing-prefix86-earlier-structure";
+ const validator=edit("validator",i.templates.validator,[
+ [oldLane,i.lane],
+ ["MANIFEST_SHA='"+t.input_pins["payload/research/checkpoints/"+oldLane+"-gates/manifest.json"]+"'","MANIFEST_SHA='"+manifest.sha256+"'",1],
+ ["BASE='"+t.canonical_base+"'","BASE='"+i.base_commit+"'",1],
+ ["[x['sha'] for x in commit['parents']]==['"+t.immediate_parent+"']","[x['sha'] for x in commit['parents']]==['"+i.immediate_parent+"']",1],
+ ["'immediate_parent_commit':'"+t.immediate_parent+"'","'immediate_parent_commit':'"+i.immediate_parent+"'",1],
+ ['EXPECTED_ENDPOINTS='+JSON.stringify(i.template_endpoints),'EXPECTED_ENDPOINTS='+JSON.stringify(endpoints),1],
+ ['EXPECTED_FINALS='+JSON.stringify(t.required_final_endpoints),'EXPECTED_FINALS='+JSON.stringify(finals),1],
+ [i.template_canonical_workflow_sha256,wf.sha256,1],
+ [t.input_pins["exact_artifact/verification.json"],rp.sha256,1],
+ [t.input_pins["exact_artifact/source_bound_receipt.json"],sp.sha256,1],
+ ["assert p['closure_modules']==len(m['modules'])==84 and p['existing_baseline_modules']==78","assert p['closure_modules']==len(m['modules'])==93 and p['existing_baseline_modules']==84",1],
+ ["new=set(m['new_modules']);assert len(new)==6","new=set(m['new_modules']);assert len(new)==9",1],
+ ["assert build['returncode']==0 and build['selected_module_count']==6","assert build['returncode']==0 and build['selected_module_count']==9",1],
+ ["assert replay['module_count']==6 and replay['incomplete_count']==0","assert replay['module_count']==9 and replay['incomplete_count']==0",1],
+ ["assert replay['accepted_unchanged_count']==5 and replay['requested_replay_count']==1","assert replay['accepted_unchanged_count']==6 and replay['requested_replay_count']==3",1],
+ ["assert required_fresh=={'P196.N228ClosingPrefix86.EarlierStructure'}","assert required_fresh=={"+m.required_fresh_modules.map(x=>"'"+x+"'").join(",")+"}",1],
+ ["assert fresh_modules==required_fresh and len(unchanged_modules)==5","assert fresh_modules==required_fresh and len(unchanged_modules)==6",1],
+ ["assert len(endpoints)==r['phases']['axioms']['endpoint_entries_checked']==3","assert len(endpoints)==r['phases']['axioms']['endpoint_entries_checked']==11",1],
+ ["'[axioms] 3 endpoints checked'","'[axioms] 11 endpoints checked'",1],
+ [JSON.stringify(t.scope),JSON.stringify(m.scope),1],
+ ["'new_modules_built':6,'genuinely_new_math_modules':1,'shared_uncompiled_dependency_modules':0,'previously_checked_dependency_modules':5","'new_modules_built':9,'genuinely_new_math_modules':3,'shared_uncompiled_dependency_modules':0,'previously_checked_dependency_modules':6",1],
+ ["'endpoints_audited':3","'endpoints_audited':11",1],
+ ["'closure_source_byte_bindings_checked':84","'closure_source_byte_bindings_checked':93",1],
+ ["'modules':6,'endpoints':3","'modules':9,'endpoints':11",1]
+ ]);
+ const vi=id(validator),pins={"original_artifact.zip":i.artifact.digest.slice(7),"delivery.json":delivery.sha256,["payload/"+i.intake_control+"/validate_artifact.py"]:vi.sha256,["payload/"+i.canonical_control+"/manifest.json"]:manifest.sha256,"exact_artifact/verification.json":rp.sha256,"exact_artifact/source_bound_receipt.json":sp.sha256};
+ const inputLine=i.templates.launcher.split("\n").find(x=>x.startsWith("INPUTS = "));
+ const launcher=edit("launcher",i.templates.launcher,[
+ [inputLine,"INPUTS = "+JSON.stringify(pins),1],
+ ["VALIDATOR = ROOT / 'payload/research/checkpoints/"+oldLane+"-artifact-validation/validate_artifact.py'","VALIDATOR = ROOT / 'payload/"+i.intake_control+"/validate_artifact.py'",1],
+ [String(t.archive_bytes),String(i.artifact.size_in_bytes),1],
+ [t.canonical_source,i.source_commit],[String(t.canonical_run),String(i.run_id)],[String(t.canonical_job),String(i.job_id)],[String(t.canonical_artifact),String(i.artifact.id)]
+ ]);
+ const li=id(launcher),prior=s.files.filter(x=>x.path==="kernel-replay-before.json");
+ if(prior.length!==1)throw Error("prior ledger");
+ if(i.expected_archive_members.length!==130||new Set(i.expected_archive_members).size!==130||s.files.length!==114)throw Error("member scope");
+ const contract={schema:"p196-prefix86-phases7273-remote-intake-input-contract-v1",canonical_source:i.source_commit,canonical_tree:i.source_tree,immediate_parent:i.immediate_parent,canonical_base:i.base_commit,canonical_run:i.run_id,canonical_job:i.job_id,canonical_artifact:i.artifact.id,archive_bytes:i.artifact.size_in_bytes,archive_sha256:pins["original_artifact.zip"],payload_files:i.payload_files,unchanged_tools_git_blobs:m.unchanged_tools_git_blobs,unchanged_lean_inputs_git_blobs:m.unchanged_lean_inputs_git_blobs,expected_closure_modules:93,expected_baseline_modules:84,expected_selected_modules:9,expected_fresh_replays:3,expected_unchanged_replays:6,expected_endpoint_audits:11,required_final_endpoints:finals,required_fresh_modules:m.required_fresh_modules,required_pre_replay_ledger:prior[0],expected_archive_member_count:130,expected_archive_members:i.expected_archive_members,expected_receipt_file_count:114,archive_member_count_basis:i.artifact_member_count_basis,expected_selected_modules_sorted:[...m.new_modules].sort(),validator:vi,launcher:li,delivery,input_pins:pins,scope:m.scope,canonical_controls_review:id(i.canonical_controls_review_raw),source_qualified_as_necessary_conditions_only:true,owner_validator_preparation_only:true};
+ return {validator,launcher,validator_identity:vi,launcher_identity:li,delivery_raw,delivery_identity:delivery,contract,contract_raw:enc(contract),contract_identity:id(enc(contract)),ledgers};
+}
