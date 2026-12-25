@@ -47,11 +47,19 @@ private theorem prefix69_arithmetic (a b d k : Nat)
   have hq' : q=0 ∨ q=1 := by omega
   rcases ha' with rfl|rfl
   · simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at *
-    have hb' : b=8 ∨ b=17 := by omega
+    have hb' : b=8 ∨ b=17 := by
+      have he_cases : e=0 ∨ e=1 := by omega
+      have hj_cases : j=0 ∨ j=1 := by omega
+      rcases he_cases with he0|he1 <;>
+        rcases hj_cases with hj0|hj1 <;> omega
     rcases hb' with rfl|rfl <;> rcases hq' with rfl|rfl <;>
       simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at * <;> omega
   · simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at *
-    have hb' : b=8 ∨ b=17 := by omega
+    have hb' : b=8 ∨ b=17 := by
+      have he_cases : e=0 ∨ e=1 := by omega
+      have hj_cases : j=0 ∨ j=1 := by omega
+      rcases he_cases with he0|he1 <;>
+        rcases hj_cases with hj0|hj1 <;> omega
     rcases hb' with rfl|rfl <;> rcases hq' with rfl|rfl <;>
       simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at * <;> omega
 
