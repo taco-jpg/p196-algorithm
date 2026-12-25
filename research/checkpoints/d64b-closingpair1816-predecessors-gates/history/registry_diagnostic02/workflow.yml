@@ -1,0 +1,37 @@
+name: research-d64b-head1816-registry-diagnostic
+on:
+  push:
+    branches: [research/d64b-head1816-registry-diagnostic]
+permissions:
+  contents: read
+concurrency:
+  group: d64b-head1816-registry-diagnostic-once
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: One read-only historical registry diagnostic
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 4194304
+          ulimit -t 120
+          printf '%s  %s\n' '9b40d6d5a7e51ef0e4f518eb1c4906777a0755588be858d14344a7bd8e4ab5b8' 'research/checkpoints/d64b-head1816-registry-diagnostic/context.json' | sha256sum -c -
+          python3 research/checkpoints/d64b-head1816-registry-diagnostic/diagnose.py
+      - name: Preserve read-only diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-head1816-registry-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d64b-head1816-registry-diagnostic
+          if-no-files-found: error
+          retention-days: 30

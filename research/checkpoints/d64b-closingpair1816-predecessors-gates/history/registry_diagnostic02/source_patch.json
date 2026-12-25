@@ -1,0 +1,76 @@
+{
+  "schema": "p196-head1816-registry-diagnostic02-mapping-context-v1",
+  "status": "INERT_METADATA_ONLY_CONTINUATION",
+  "original_failed_source": "ab7d14ebba9dcf122cc64511e0e6cb03d9e7fa49",
+  "previous_diagnostic": "fa0b07bf2cc9cd37553daefa7777eacea7d68350",
+  "previous_run_id": 51791078620,
+  "previous_job_id": 160112346974,
+  "original_diagnostic_log": {
+    "bytes": 138597,
+    "sha256": "87f6b0222949524574e228a3d1a38b25ec0b5ff2bcfce9a87f5d17734446fb0c",
+    "git_blob": "a2438bb5d512af4c875ebd1bc375ea1273240970"
+  },
+  "original_diagnostic_failure": {
+    "bytes": 4491,
+    "sha256": "f8c64c3f1e45e545b24e0e32019317efe6b2dd421239327b6f2e1d97be845177",
+    "git_blob": "d660a1484ee813239990d393ce302f4a69da3d1c"
+  },
+  "actual_observation": "The first diagnostic failed before its read-only intent and before the registry loop. The fifth recorded Git command, rev-parse of the canonical baseline tree, exited 128 with a packfile mmap allocation error.",
+  "inference": "Bounding Git's pack mapping windows is a targeted environment continuation. This does not establish that the earlier canonical fallback had the same cause, and no successful outcome is assumed.",
+  "documentation": {
+    "url": "https://git-scm.com/docs/git-config/2.56.1",
+    "options": [
+      "core.packedGitWindowSize",
+      "core.packedGitLimit"
+    ],
+    "paraphrase": "The first setting bounds an individual pack mapping window; the second bounds simultaneous pack mapping bytes and permits unmapping old windows. Both support m suffixes.",
+    "observed_runtime_version": "2.56.1"
+  },
+  "settings": {
+    "core.packedGitWindowSize": 16777216,
+    "core.packedGitLimit": 134217728
+  },
+  "settings_application": "Per-command git -c options only; no persistent Git configuration or repository-object mutation.",
+  "unchanged_resource_limits": {
+    "virtual_memory_kib": 4194304,
+    "cpu_seconds": 120,
+    "git_command_seconds": 90,
+    "step_minutes": 15,
+    "job_minutes": 20
+  },
+  "old_script": {
+    "bytes": 9654,
+    "sha256": "c66bb379706a23cf44dfd03bd4003ac5e14bfecd8d596e27ec080d2c86fbb192",
+    "git_blob": "fc5692c8f86c57f7122c6d7c10be4ad7655c48ae"
+  },
+  "new_script": {
+    "bytes": 10302,
+    "sha256": "96751b0533bbacd5949b678415e2f1d5e664284f68a7fce99c8b8c7f32c96a89",
+    "git_blob": "b7d4503c9b3112814a90ecc68d567868af7b8e3c"
+  },
+  "exact_inverse": true,
+  "changes": [
+    {
+      "label": "bounded_git_mapping_arguments_and_exact_command_record",
+      "before": "COMMANDS = []\ndef git(*args, input_bytes=None):\n    p = subprocess.run([\"git\", \"-C\", str(ROOT), *args], input=input_bytes,\n                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90)\n    COMMANDS.append({\"argv\": [\"git\", \"-C\", \"GITHUB_WORKSPACE\", *args],\n",
+      "after": "COMMANDS = []\nGIT_MAPPING_ARGS = [\"-c\", \"core.packedGitWindowSize=16m\", \"-c\", \"core.packedGitLimit=128m\"]\ndef git(*args, input_bytes=None):\n    p = subprocess.run([\"git\", *GIT_MAPPING_ARGS, \"-C\", str(ROOT), *args], input=input_bytes,\n                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90)\n    COMMANDS.append({\"argv\": [\"git\", *GIT_MAPPING_ARGS, \"-C\", \"GITHUB_WORKSPACE\", *args],\n"
+    },
+    {
+      "label": "explicit_diagnostic_parent_and_mapping_readback",
+      "before": "    assert os.environ[\"GITHUB_RUN_ATTEMPT\"] == \"1\"\n    head = required_text(\"rev-parse\", \"HEAD\")\n    assert head == os.environ[\"GITHUB_SHA\"]\n    assert required_text(\"rev-parse\", \"HEAD^\") == CONTEXT[\"failed_commit\"]\n",
+      "after": "    assert os.environ[\"GITHUB_RUN_ATTEMPT\"] == \"1\"\n    assert CONTEXT[\"git_mapping_settings\"] == {\n        \"core.packedGitWindowSize\": 16777216, \"core.packedGitLimit\": 134217728}\n    for key, value in CONTEXT[\"git_mapping_settings\"].items():\n        assert required_text(\"config\", \"--type=int\", \"--get\", key) == str(value), key\n    head = required_text(\"rev-parse\", \"HEAD\")\n    assert head == os.environ[\"GITHUB_SHA\"]\n    assert required_text(\"rev-parse\", \"HEAD^\") == CONTEXT[\"expected_parent\"]\n    assert required_text(\"rev-parse\", CONTEXT[\"expected_parent\"] + \"^\") == CONTEXT[\"failed_commit\"]\n"
+    },
+    {
+      "label": "record_context_in_readonly_intent",
+      "before": "              \"failed_commit\": CONTEXT[\"failed_commit\"], \"base_commit\": base,\n              \"compiler_invocations\": 0,",
+      "after": "              \"failed_commit\": CONTEXT[\"failed_commit\"], \"base_commit\": base,\n              \"diagnostic_predecessor\": CONTEXT[\"expected_parent\"],\n              \"git_mapping_settings\": CONTEXT[\"git_mapping_settings\"],\n              \"compiler_invocations\": 0,"
+    }
+  ],
+  "copied_helper_unchanged": true,
+  "mathematical_source_changes": 0,
+  "compiler_invocations": 0,
+  "validator_invocations": 0,
+  "predicate_evaluations": 0,
+  "original_queries": 0,
+  "original_archive_downloads": 0
+}

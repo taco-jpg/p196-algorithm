@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, traceback
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 MANIFEST=HERE/'manifest.json'
-EXPECTED_MANIFEST='57a57279f7438a5e8e303706f78ed36cfd6085a6b23296ee200b5f414875c786'
+EXPECTED_MANIFEST='16d8b131eb514b8bf321e2f0a71d5523a81e1d18121c97ee9d93c32797cd75ce'
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def git(*args):
     return subprocess.run(['git',*args],cwd=ROOT,check=True,capture_output=True,text=True).stdout.strip()
@@ -21,6 +21,37 @@ try:
     assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA']
     assert git('rev-parse','HEAD^')==m['expected_branch_parent']
     assert git('merge-base',m['base_commit'],'HEAD')==m['base_commit']
+    assert m['git_mapping_settings']=={'core.packedGitWindowSize':16777216,'core.packedGitLimit':134217728}
+    for key,value in m['git_mapping_settings'].items():
+        assert git('config','--type=int','--get',key)==str(value),key
+    baseline=m['baseline_registry_read_guard']
+    assert git('rev-parse',m['base_commit']+':lean/registry.d')==baseline['tree']
+    names=git('ls-tree','-r','--name-only',m['base_commit'],'lean/registry.d').splitlines()
+    names=[n for n in names if n.endswith('.json')]
+    assert names==[row['path'] for row in baseline['fragments']]
+    batch=subprocess.run(['git','cat-file','--batch'],cwd=ROOT,check=True,capture_output=True,
+        input=''.join(m['base_commit']+':'+name+'\n' for name in names).encode()).stdout
+    pos=0
+    for row in baseline['fragments']:
+        end=batch.index(b'\n',pos)
+        header=batch[pos:end].split()
+        assert len(header)==3 and header[1]==b'blob',row['path']
+        assert header[0].decode('ascii')==row['git_blob'],row['path']
+        size=int(header[2])
+        assert size==row['bytes'],row['path']
+        pos=end+1
+        body=batch[pos:pos+size]
+        assert len(body)==size and batch[pos+size:pos+size+1]==b'\n',row['path']
+        assert hashlib.sha1(b'blob '+str(size).encode()+b'\0'+body).hexdigest()==row['git_blob'],row['path']
+        assert hashlib.sha256(body).hexdigest()==row['sha256'],row['path']
+        fragment=json.loads(body)
+        assert list(fragment)==[Path(row['path']).stem],row['path']
+        pos+=size+1
+    assert pos==len(batch)
+    record.update(git_mapping_settings=m['git_mapping_settings'],
+        baseline_registry_fragment_count=len(names),
+        baseline_registry_batch_bytes=len(batch),
+        baseline_registry_read_guard='PASS_EXACT_HISTORICAL_FRAGMENTS')
     for path,row in m['retained_evidence'].items():
         assert sha(ROOT/path)==row['sha256'],path
         assert git('hash-object',path)==row['git_blob'],path
