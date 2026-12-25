@@ -376,7 +376,6 @@ private theorem suffix4_first_five
     change window (A++[e]) 1 high
       [(d+exitCarry C 1)%10] [B] []=E++[s]
     rw [suffix4_shifted_snoc]
-    rfl
   have bD : bounded D := fun x hx => h1.1 x (by simp [q1r,hx])
   have bE : bounded E := fun x hx => bD x (by simp [hDs,hx])
   have hq := exit_bound E 1 (by decide) bE
