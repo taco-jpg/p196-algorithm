@@ -1,0 +1,80 @@
+## Accepted CountFlux: original gate, original bytes, independent final binding
+
+The two new CountFlux modules are accepted from the original successful run [51778055626](https://github.com/taco-jpg/p196-algorithm/actions/runs/51778055626), source `f9617750bf53c86089abc7c95174bed7a3825464`. The unchanged official verifier completed in **32.509019669 seconds**. Tooling tests, repository maintenance, 和 the export of all fourteen canonical catalog outputs also succeeded.
+
+[PROOF.json](https://github.com/taco-jpg/p196-algorithm/blob/fa38fa623499c1b093b7ea90908ec9d4e56aec17/research/checkpoints/13b-original-compatible-count-flux-recovery/acceptance/PROOF.json) is frozen with SHA-256 `0cb19740707204a4e8008574bf9417c48e50c3aaa5877e05606916ccbe3c15a3`. The [final file manifest](https://github.com/taco-jpg/p196-algorithm/blob/fa38fa623499c1b093b7ea90908ec9d4e56aec17/research/checkpoints/13b-original-compatible-count-flux-recovery/acceptance/FINAL_MANIFEST.json) has SHA-256 `3ef71ac5f25d1cf3568d5d70ceaf83e03aa123455fdc9c2342d1966312c27f3e`. All ten final records were read back exactly.
+
+### Mathematical scope
+
+For an actual `First228` orbit, the same physical rows satisfy the exact adjacent-lap relation
+
+```text
+lapMassGap(t + 1) + 9 * lapCountGap(t) = 2 * lapMassGap(t).
+```
+
+When full root mass is nonzero modulo three, an explicit equal aggregate-count window of length `n` gives `2^n <= 6*w`; equality across all three laps gives the stronger `2^n <= 3*w`. The starting phase 和 finite window length remain arbitrary, 和 the true 227-to-0 edge is retained.
+
+The compatible-cap consumers retain the same LEFT/RIGHT words 和 actual transmitted carry. The four-nine collar contributes count four 和 mass thirty-six; `w` is the sum of the free cap widths. The seed196 consumers retain the explicit full seed equality with an actual ordinary orbit entry. Aggregate count equality remains a hypothesis: terminal-carry periodicity supplies no such equality. This result does not construct a compatible cycle or an entry from 196, 和 **P196 remains UNRESOLVED**.
+
+### Original evidence
+
+| Item | Bound original evidence |
+|---|---|
+| Selected source closure | 197 modules, including 195 unchanged parents |
+| New modules | `P196.N228CarryHistory.CountFlux`; `P196.NeutralNineCap.CompatibleCountFlux` |
+| Actual target objects | 2, with exact original byte hashes 和 Git identities |
+| Fresh official kernel replays | 2; unchanged replay reuse 0 |
+| Registered inventories | 13: 5 visible in the retained original gate log, 8 in the full original report |
+| Original artifact | 17844979134; 7,282,668 bytes; SHA-256 `ded8158ef25de3c02b08b5962a1828e2bbd62598d69369faee9dd4519945844c` |
+| Original member preservation | All 235 members, one original transfer, one complete member pass |
+| Independent final review | [audit_prior_semantic_final_review.json](https://github.com/taco-jpg/p196-algorithm/blob/fa38fa623499c1b093b7ea90908ec9d4e56aec17/research/checkpoints/13b-original-compatible-count-flux-recovery/acceptance/audit_prior_semantic_final_review.json), SHA-256 `40bae2eda6ce58ecdf26ec8613412611230fab6f543231f547df70d8dd763f93` |
+
+The sole reviewed collector computed the original byte hashes. Independent review matched the full original text records 和 anchored object identities/sizes; it does not claim a second binary archive pass. The two reader qualifications, original pre-execution status labels, corrected source-review locator, 和 nine individual historical import-receipt limits remain preserved in [READER_QUALIFICATIONS.json](https://github.com/taco-jpg/p196-algorithm/blob/fa38fa623499c1b093b7ea90908ec9d4e56aec17/research/checkpoints/13b-original-compatible-count-flux-recovery/acceptance/READER_QUALIFICATIONS.json). None changes the actual successful gate or original bytes.
+
+Canonical publication of these exact sources 和 evidence is the next data-only step, using unchanged repository maintenance. No new CountFlux compilation, mathematical query, runtime change, or RIGHT6 prerequisite rebuild is requested. Library delivery remains pending an actual save; this receipt does not claim one.
+
+
+## Canonical `main` publication completed
+
+The accepted CountFlux package is now on `main` at [`c7eef3eda285ce73899d25a204469d806f02dd2d`](https://github.com/taco-jpg/p196-algorithm/commit/c7eef3eda285ce73899d25a204469d806f02dd2d), tree `dce2b93b5153aa932e9d7c2cc03a24ab059d7257`. The expected-`d22a0fe5` non-force update succeeded once. The resulting branch ref, both Lean sources, registry, final PROOF, 和 final manifest all read back exactly.
+
+The data-only publication job [51785374266](https://github.com/taco-jpg/p196-algorithm/actions/runs/51785374266) completed with all nine observed steps successful. It preserved the original accepted gate records 和 ran the five unchanged maintenance commands using the canonical `research_catalog.OUTPUTS` contract. Nine generated files changed. The complete main delta contains 138 added paths 和 those nine generated updates.
+
+Independent final publication review: [`977d3f07`](https://github.com/taco-jpg/p196-algorithm/blob/977d3f07458188b1028d82666436405cb21072e0/research/checkpoints/13b-count-flux-canonical-publication01/acceptance/audit_prior_final_actual_binding.json), SHA-256 `4a4cb37f5b3c7585e7b2664b03b9107ed91b74886cc68ceb5b8e55dc61a2b690`; all 27 checks passed.
+
+Actual main receipt: [`MAIN_PUBLICATION_RECEIPT.json`](https://github.com/taco-jpg/p196-algorithm/blob/d96de460b3d1df12fdd8cc2d0af468965410a178/research/checkpoints/13b-count-flux-canonical-publication01/publication/MAIN_PUBLICATION_RECEIPT.json), SHA-256 `048fdd2095f8732091d9e2ffbd420664bdcf3b8d828b1f5bd83e71ae2eeb0e4d`.
+
+The mathematical acceptance remains the original two-module gate: 197 selected source identities, two fresh kernel replays, 和 13 axiom inventories. This data-only publication used zero new Lean invocations, original artifact transfers, archive member passes, or mathematical queries. Automatic repository post-push CI is recorded separately. The original maintenance stdout remains retained in its untransferred job artifact, as qualified in the receipt.
+
+CountReturn can now bind this actual canonical parent before its separate gate. Library delivery remains pending actual materialization 和 save. Runtime application remains false. **P196 remains UNRESOLVED.**
+
+
+---
+
+## Accepted generic RIGHT certificate converse 和 width-seven checker interface
+
+**Status: accepted official Lean gate, complete original bytes, 和 independent final evidence binding. P196 remains UNRESOLVED.**
+
+The new generic converse establishes, for every prescribed carry function `C`, an equivalence between a returning neutral RIGHT cap 和 a finite root satisfying `RootCertificate C A`. The certificate retains all 228 complete edge checks, the exact return `rows A 228 = A`, 和 every prescribed inlet. The compatible `First228` consumer retains the actual LEFT cap 和 its same carry at every phase, including the genuine 227-to-0 closing edge.
+
+The new `RootCheck` interface retains width seven 和 this full certificate. An actual `checkRoot offset A = true` would certify the returning RIGHT rows; deriving `First228` additionally requires the actual LEFT cap 和 exact same-carry equality. This acceptance contains generic conditional theorems. It supplies no concrete successful root, no physical RIGHT7 result, no `First228` witness, 和 no exact entry of 196.
+
+### Actual verification
+
+- Original run [51792963383](https://github.com/taco-jpg/p196-algorithm/actions/runs/51792963383), job `160118366171`, source `fd855042af5158873a28e17cf47b3314be40e1e5`.
+- The unchanged official gate passed in **22.960496215 seconds**. All four verification phases 和 all 14 workflow steps passed.
+- **195 selected source identities**, **seven original nonempty objects** totaling **1,699,216 bytes**, 和 **seven fresh official kernel replay keys** are bound to the original report. The report's 7,143 repository identities are distinguished from the selected closure.
+- **28 endpoint inventories** are within the original allowed set `propext`, `Classical.choice`, `Quot.sound`: nine new inventories are visible in the original gate log; 19 structural recovery inventories are retained in the complete original report. Individual endpoints use one, two, or three of those axioms.
+- Five qualified structural dependencies received fresh selected checks. Nine historical individual-import receipt qualifications remain explicit. `Closed` 和 `Data40` were absent; the separate 41-object RIGHT6 hold is unchanged.
+
+### Immutable evidence
+
+Final proof: [PROOF.json](https://github.com/taco-jpg/p196-algorithm/blob/8469e8b5ae95b5988a53d17ff8379e90e8d85402/research/checkpoints/13b-neutral-right-constructive-converse-recovery/acceptance/PROOF.json), 64,797 bytes, SHA-256 `81248c1a367dd2863ac633cc6360f0398a6cc972c1841f1e12731501e02a9b2d`.
+
+Final manifest: [FINAL_MANIFEST.json](https://github.com/taco-jpg/p196-algorithm/blob/8469e8b5ae95b5988a53d17ff8379e90e8d85402/research/checkpoints/13b-neutral-right-constructive-converse-recovery/acceptance/FINAL_MANIFEST.json), SHA-256 `d79fc756cde0dc19246c918124169d3c273cce924e84616b5e7cf68619d18c6d`.
+
+Independent final review: [audit_prior_semantic_final_review.json](https://github.com/taco-jpg/p196-algorithm/blob/2c17c17a24f37fa94a04970b945aad139dcd6b26/research/checkpoints/13b-neutral-right-constructive-converse-recovery/acceptance/audit_prior_semantic_final_review.json), **28 checks passed**, SHA-256 `22c1c64a50b3ed350203e300aa43b835e2a6f723d30a7bf174848068e780763d`.
+
+The sole reviewed collector preserved the original 7,338,343-byte ZIP 和 all **238 members** as immutable Git blobs. All **244 anchored blob identities/sizes** are bound. Original transfer count is **one** 和 member-pass count is **one**; this publication uses that completed intake. Full reports, original logs, seven objects, sources, replay records, 和 all 14 generated canonical outputs remain preserved. No second binary rehash through the text connector is claimed.
+
+Canonical source publication is being prepared against the newer main tree `9aff94dbd18e75c926353fb043d2648bb6abeb7d`, preserving its unrelated report/catalog changes. Library delivery remains pending an actual save. Physical RIGHT7 execution remains separately owned 和 requires its own reviewed plan. CountReturn's independent official gate remains in progress.
