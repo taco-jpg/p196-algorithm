@@ -1,0 +1,1 @@
+(s,n)=>{const start=s.search(new RegExp("^def "+n+"\\(","m"));if(start<0)throw new Error(n);const rest=s.slice(start+1);const next=rest.search(/\n(?:def |if __name__)/);return next<0?s.slice(start):s.slice(start,start+1+next);}
