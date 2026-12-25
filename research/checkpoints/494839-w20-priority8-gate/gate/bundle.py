@@ -196,6 +196,8 @@ def _w20_partial_bundle():
             "w20-partial-retry-prior-prebuild.json",
             "w20-partial-retry-earlier-resource.json",
             "w20-partial-retry-earlier-prebuild.json",
+            "w20-partial-retry-oldest-resource.json",
+            "w20-partial-retry-oldest-prebuild.json",
             "w20-partial-retry-failed-source-history.json",
             "w20-prebuild-verification.json",
         )

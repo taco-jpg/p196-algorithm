@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bounded Python-only fixtures for five-reuse/three-prebuild orchestration.
+"""Bounded Python-only fixtures for six-reuse/two-prebuild orchestration.
 
 The subprocess capture fixture invokes only this Python interpreter to print
 bytes. All lake/canonical calls in orchestration fixtures are explicit mocks.
@@ -45,7 +45,7 @@ class Fixtures(unittest.TestCase):
         self.runtime = self.temp / "runtime"
         self.runtime.mkdir()
         self.selected = {"P196.Fixture.M" + str(i) for i in range(8)}
-        self.reused = {"P196.Fixture.M" + str(i) for i in range(5)}
+        self.reused = {"P196.Fixture.M" + str(i) for i in range(6)}
         self.prior_unreplayed = {
             m: {"actual_object_key": m + ":same-object", "compile_replay_seconds": 1.25 + i}
             for i, m in enumerate(sorted(self.reused))}
@@ -58,11 +58,11 @@ class Fixtures(unittest.TestCase):
     def plan(self):
         return D.prebuild_plan(self.layers, self.selected, self.reused, self.dependencies)[1]
 
-    def test_exact_three_scope_and_dependency_order(self):
+    def test_exact_two_scope_and_dependency_order(self):
         self.dependencies["P196.Fixture.M7"] = ["P196.Fixture.M6"]
         self.layers = [sorted(self.selected - {"P196.Fixture.M7"}), ["P196.Fixture.M7"]]
         plan = self.plan()
-        self.assertEqual(len(plan), 3)
+        self.assertEqual(len(plan), 2)
         self.assertEqual({row["module"] for row in plan}, self.selected - self.reused)
         self.assertTrue(all(row["reason"] == "fresh-selected-source" for row in plan))
         self.assertEqual(plan[-1]["module"], "P196.Fixture.M7")
@@ -88,8 +88,8 @@ class Fixtures(unittest.TestCase):
             self.plan()
 
         self.dependencies = {m: [] for m in self.selected}
-        self.dependencies["P196.Fixture.M0"] = ["P196.Fixture.M5"]
-        self.layers = [["P196.Fixture.M5"], sorted(self.selected - {"P196.Fixture.M5"})]
+        self.dependencies["P196.Fixture.M0"] = ["P196.Fixture.M6"]
+        self.layers = [["P196.Fixture.M6"], sorted(self.selected - {"P196.Fixture.M6"})]
         with self.assertRaises(AssertionError):
             self.plan()
 
@@ -224,8 +224,8 @@ class Fixtures(unittest.TestCase):
         self.assertIsNone(record["canonical_returncode"])
         self.assertEqual(record["status"], "PREBUILD_FAILED_CANONICAL_NOT_RUN")
         self.assertTrue(all(command[0] == "lake" for command in calls))
-        self.assertEqual(len(calls), 3)
-        self.assertEqual(record["preserved_unreplayed_count"], 5)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(record["preserved_unreplayed_count"], 6)
         self.assertEqual(record["preserved_unreplayed_modules"], sorted(self.reused))
         self.assertEqual(record["prior_unreplayed_object_resources"], self.prior_unreplayed)
         self.assertEqual(record["partial_retry_intake_sha256"], "2" * 64)
@@ -234,8 +234,8 @@ class Fixtures(unittest.TestCase):
     def test_execute_runs_canonical_last_on_same_outputs_and_keeps_returncode(self):
         code, record, calls, ledger = self.execute_fixture(canonical_exit=7)
         self.assertEqual(code, 7)
-        self.assertEqual(len(calls), 4)
-        self.assertEqual(sum(command[0] == "lake" for command in calls), 3)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(sum(command[0] == "lake" for command in calls), 2)
         self.assertFalse(self.reused & {c[2] for c in calls if c[0] == "lake"})
         self.assertEqual(calls[-1], record["canonical_command"])
         self.assertTrue(record["canonical_selected_outputs_unchanged"])
@@ -311,15 +311,15 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(set(flattened), selected)
         self.assertEqual(len(cfg["projects"]), 8)
         self.assertEqual(sum(len(p["endpoints"]) for p in cfg["projects"].values()), 11)
-        repair_path = PACKAGE / "REPAIR1_MAP.json"
+        repair_path = PACKAGE / "REPAIR1_FIFTH_MAP.json"
         if not repair_path.is_file():
-            repair_path = PACKAGE / "original/REPAIR1_MAP.json"
+            repair_path = PACKAGE / "original/REPAIR1_FIFTH_MAP.json"
         repair_raw = repair_path.read_bytes()
         self.assertEqual(D.digest(repair_raw), D.REPAIR_MAP_SHA256)
         self.assertEqual(D.blob_id(repair_raw), D.REPAIR_MAP_GIT_BLOB)
         repair = json.loads(repair_raw)
         reused = set(repair["reused_unreplayed_modules"])
-        self.assertEqual(len(reused), 5)
+        self.assertEqual(len(reused), 6)
         self.assertEqual(set(repair["selected_modules"]), selected)
         self.assertEqual(set(repair["prebuild_modules"]), selected - reused)
         ordered, plan = D.prebuild_plan(cfg["topological_layers"], selected, reused,
