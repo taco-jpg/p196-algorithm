@@ -35,6 +35,7 @@ def main():
     destination = Path(args.destination)
     partial = destination.with_name(destination.name + '.part')
     receipt = Path(args.receipt)
+    require(len({destination.resolve(), partial.resolve(), receipt.resolve()}) == 3, 'Restoration destinations must be distinct')
     require(not destination.exists() and not partial.exists() and not receipt.exists(), 'Fresh restoration destinations required')
     digest = hashlib.sha256()
     total = 0
