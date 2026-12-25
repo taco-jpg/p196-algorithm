@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.AZeroBalanceFiveExit
+#print axioms Direct196Overflow.AZeroBalanceFiveExit.nine_tail_preserves_ports
+#print axioms Direct196Overflow.AZeroBalanceFiveExit.balance_five_two_columns_trap_or_nine
+#print axioms Direct196Overflow.AZeroBalanceFiveExit.physical_balance_five_forces_nine
+#print axioms Direct196Overflow.AZeroBalanceFiveExit.tail_cases

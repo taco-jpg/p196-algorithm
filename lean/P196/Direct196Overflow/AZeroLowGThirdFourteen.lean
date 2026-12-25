@@ -95,6 +95,93 @@ private theorem emit_o (s t : State) (q z l d : Nat)
 
 
 
+private theorem scalar_n00 (x b z : Nat)
+    (_hb : b ≤ 1) (hq : (x+b)/10 = 0)
+    (he : (x+0)%10+(x+b)%10 = z) :
+    2*x+b = z := by
+  have hx : x < 10 := by omega
+  have hxb : x+b < 10 := by omega
+  simp only [Nat.add_zero,Nat.mod_eq_of_lt hx,Nat.mod_eq_of_lt hxb] at he
+  omega
+
+private theorem scalar_n10 (x b z : Nat)
+    (_hb : b ≤ 1) (hq : (x+b)/10 = 0)
+    (he : (x+1)%10+(x+b)%10 = z) :
+    (x = 9 ∧ b = 0 ∧ z = 9) ∨ (x ≤ 8 ∧ 2*x+1+b = z) := by
+  have bound : x ≤ 9 := by omega
+  by_cases hx : x = 9
+  · have hb0 : b = 0 := by omega
+    have hz : z = 9 := by
+      simpa only [hx,hb0,Nat.reduceAdd,Nat.add_zero,Nat.reduceMod,
+        Nat.zero_add] using he.symm
+    exact Or.inl ⟨hx,hb0,hz⟩
+  · have hx1 : x+1 < 10 := by omega
+    have hxb : x+b < 10 := by omega
+    rw [Nat.mod_eq_of_lt hx1,Nat.mod_eq_of_lt hxb] at he
+    exact Or.inr ⟨by omega,by omega⟩
+
+private theorem scalar_n01 (x b z : Nat)
+    (hx : x ≤ 18) (hb : b ≤ 1) (hq : (x+b)/10 = 1)
+    (he : (x+0)%10+(x+b)%10 = z) :
+    (x = 9 ∧ b = 1 ∧ z = 9) ∨ (10 ≤ x ∧ 2*x+b = z+20) := by
+  have lower : 9 ≤ x := by omega
+  by_cases h9 : x = 9
+  · have hb1 : b = 1 := by omega
+    have hz : z = 9 := by
+      simpa only [h9,hb1,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod]
+        using he.symm
+    exact Or.inl ⟨h9,hb1,hz⟩
+  · have xd : x/10 = 1 := by omega
+    have xr := Nat.mod_add_div x 10
+    have br := Nat.mod_add_div (x+b) 10
+    simp only [Nat.add_zero] at he
+    exact Or.inr ⟨by omega,by omega⟩
+
+private theorem scalar_n11 (x b z : Nat)
+    (hx : x ≤ 18) (hb : b ≤ 1) (hq : (x+b)/10 = 1)
+    (he : (x+1)%10+(x+b)%10 = z) :
+    2*x+1+b = z+20 := by
+  have xd : (x+1)/10 = 1 := by omega
+  have xr := Nat.mod_add_div (x+1) 10
+  have br := Nat.mod_add_div (x+b) 10
+  omega
+
+private theorem scalar_first_H (x b : Nat)
+    (hq : (x+b)/10 = 0) (he : (x+0)%10+5 = 14) :
+    x = 9 := by
+  have hx : x < 10 := by omega
+  simp only [Nat.add_zero,Nat.mod_eq_of_lt hx] at he
+  omega
+
+private theorem scalar_first_tail (x b c : Nat)
+    (hb : b ≤ 1) (hc : c ≤ 1) (hq : (x+c)/10 = 1)
+    (he : (14+0)%10+(14+b)%10 = x) :
+    x = 9 ∧ b = 1 ∧ c = 1 := by
+  have bd : (14+b)/10 = 1 := by omega
+  have br := Nat.mod_add_div (14+b) 10
+  simp only [Nat.reduceAdd,Nat.reduceMod] at he
+  omega
+
+private theorem scalar_first_P (x b p z : Nat)
+    (hx : x ≤ 18) (hb : b ≤ 1) (hp : p ≤ 1)
+    (hq : (x+b)/10 = p) (he : (x+0)%10+(5+p) = z)
+    (_hz0 : 6 ≤ z) (hz1 : z ≤ 8) :
+    x+5 = z+9*p := by
+  have pcases : p = 0 ∨ p = 1 := by omega
+  rcases pcases with p0 | p1
+  · have xl : x < 10 := by omega
+    simp only [Nat.add_zero,Nat.mod_eq_of_lt xl,p0] at he
+    omega
+  · have lower : 9 ≤ x := by omega
+    have not_nine : x ≠ 9 := by
+      intro x9
+      simp only [x9,p1,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] at he
+      omega
+    have xd : x/10 = 1 := by omega
+    have xr := Nat.mod_add_div x 10
+    simp only [Nat.add_zero,p1] at he
+    omega
+
 private def FirstNumbers (a b : Nat → Nat) (p : Nat) : Prop :=
   a 6 = 9 ∧ a 7 = 14 ∧ a 8 = 9 ∧ a 9 = 0 ∧
   b 6 = 0 ∧ b 7 = 1 ∧ b 8 = 1 ∧ b 9 = 0 ∧
@@ -131,68 +218,80 @@ private theorem first_numbers (a b : Nat → Nat) (p : Nat)
     (_e8 : (a 8+1)%10+(0) = a 9)
     (_e9 : (a 9+0)%10+(a 9+b 9)%10 = a 10)
     (_hG : a 7 = 14) (hd : a 10 = 0 ∨ a 10 = 11) : FirstNumbers a b p := by
-  have ac1 := cap 1 (by decide) (by decide)
   have bc1 := bit 1 (by decide) (by decide)
-  have ac2 := cap 2 (by decide) (by decide)
   have bc2 := bit 2 (by decide) (by decide)
-  have ac3 := cap 3 (by decide) (by decide)
   have bc3 := bit 3 (by decide) (by decide)
-  have ac4 := cap 4 (by decide) (by decide)
   have bc4 := bit 4 (by decide) (by decide)
-  have ac5 := cap 5 (by decide) (by decide)
   have bc5 := bit 5 (by decide) (by decide)
-  have ac6 := cap 6 (by decide) (by decide)
-  have bc6 := bit 6 (by decide) (by decide)
-  have ac7 := cap 7 (by decide) (by decide)
   have bc7 := bit 7 (by decide) (by decide)
-  have ac8 := cap 8 (by decide) (by decide)
   have bc8 := bit 8 (by decide) (by decide)
-  have ac9 := cap 9 (by decide) (by decide)
   have bc9 := bit 9 (by decide) (by decide)
-  have v6 : a 6 = 9 := by omega
-  have v8 : a 8 = 9 := by omega
-  have v9 : a 9 = 0 := by omega
-  have hI : a 5 = 9 ∨ a 5 = 14 := by omega
+  have n2 := scalar_n10 (a 2) (b 2) (a 3) bc2 _q2 _e2
+  have n3 := scalar_n11 (a 3) (b 3) (a 4)
+    (cap 3 (by decide) (by decide)) bc3 _q3 _e3
+  have n4 := scalar_n01 (a 4) (b 4) (a 5)
+    (cap 4 (by decide) (by decide)) bc4 _q4 _e4
+  have n5 := scalar_n01 (a 5) (b 5) (a 6)
+    (cap 5 (by decide) (by decide)) bc5 _q5 _e5
+  have n9 := scalar_n00 (a 9) (b 9) (a 10) bc9 _q9 _e9
+  have v6 := scalar_first_H (a 6) (b 6) _q6
+    (by simpa only [_hG] using _e6)
+  have tail := scalar_first_tail (a 8) (b 7) (b 8) bc7 bc8 _q8
+    (by simpa only [_hG] using _e7)
+  have v8 : a 8 = 9 := tail.1
+  have v9 : a 9 = 0 := by
+    simpa only [v8,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using _e8.symm
+  have qb6 : (9+b 6)/10 = 0 := by simpa only [v6] using _q6
+  have pnorm : ∀ y, a 2 = y → 6 ≤ y → y ≤ 8 → a 1+5 = y+9*p := by
+    intro y hy hlo hhi
+    exact scalar_first_P (a 1) (b 1) p y
+      (cap 1 (by decide) (by decide)) bc1 _hp _q1
+      (by simpa only [hy] using _e1) hlo hhi
+  clear cap bit _q1 _q2 _q3 _q4 _q5 _q6 _q7 _q8 _q9
+    _e1 _e2 _e3 _e4 _e5 _e6 _e7 _e8 _e9
+  have hI : a 5 = 9 ∨ a 5 = 14 := by
+    rcases n5 with exceptional | ordinary <;> omega
   have hpbit : p = 0 ∨ p = 1 := by omega
   unfold FirstNumbers
-  refine ⟨v6,_hG,v8,v9,?_,?_,?_,?_,?_⟩
+  refine ⟨v6,_hG,v8,v9,?_,tail.2.1,tail.2.2,?_,?_⟩
   · omega
-  · omega
-  · omega
-  · rcases hd with hd | hd <;> omega
+  · rcases hd with zero | eleven <;> omega
   · rcases hI with hi9 | hi14
-    · have hJ : a 4 = 9 ∨ a 4 = 14 := by omega
+    · have hJ : a 4 = 9 ∨ a 4 = 14 := by
+        rcases n4 with exceptional | ordinary <;> omega
       rcases hJ with hj9 | hj14
       · have v3 : a 3 = 14 := by omega
-        have v2 : a 2 = 6 := by omega
-        apply Or.inl
+        have v2 : a 2 = 6 := by
+          rcases n2 with exceptional | ordinary <;> omega
+        have peq := pnorm 6 v2 (by decide) (by decide)
         have pp : (a 1 = 1 ∧ p = 0) ∨ (a 1 = 10 ∧ p = 1) := by
           rcases hpbit with p0 | p1
-          · exact Or.inl (by omega)
-          · exact Or.inr (by omega)
-        refine ⟨pp,?_⟩
-        omega
+          · exact Or.inl ⟨by omega,p0⟩
+          · exact Or.inr ⟨by omega,p1⟩
+        exact Or.inl ⟨pp,v2,v3,hj9,hi9,
+          by omega,by omega,by omega,by omega⟩
       · have v3 : a 3 = 16 := by omega
-        have v2 : a 2 = 7 := by omega
-        apply Or.inr
-        apply Or.inl
+        have v2 : a 2 = 7 := by
+          rcases n2 with exceptional | ordinary <;> omega
+        have peq := pnorm 7 v2 (by decide) (by decide)
         have pp : (a 1 = 2 ∧ p = 0) ∨ (a 1 = 11 ∧ p = 1) := by
           rcases hpbit with p0 | p1
-          · exact Or.inl (by omega)
-          · exact Or.inr (by omega)
-        refine ⟨pp,?_⟩
-        omega
-    · have v4 : a 4 = 17 := by omega
+          · exact Or.inl ⟨by omega,p0⟩
+          · exact Or.inr ⟨by omega,p1⟩
+        exact Or.inr (Or.inl ⟨pp,v2,v3,hj14,hi9,
+          by omega,by omega,by omega,by omega⟩)
+    · have v4 : a 4 = 17 := by
+        rcases n4 with exceptional | ordinary <;> omega
       have v3 : a 3 = 18 := by omega
-      have v2 : a 2 = 8 := by omega
-      apply Or.inr
-      apply Or.inr
+      have v2 : a 2 = 8 := by
+        rcases n2 with exceptional | ordinary <;> omega
+      have peq := pnorm 8 v2 (by decide) (by decide)
       have pp : (a 1 = 3 ∧ p = 0) ∨ (a 1 = 12 ∧ p = 1) := by
         rcases hpbit with p0 | p1
-        · exact Or.inl (by omega)
-        · exact Or.inr (by omega)
-      refine ⟨pp,?_⟩
-      omega
+        · exact Or.inl ⟨by omega,p0⟩
+        · exact Or.inr ⟨by omega,p1⟩
+      exact Or.inr (Or.inr ⟨pp,v2,v3,v4,hi14,
+        by omega,by omega,by omega,by omega⟩)
 
 private theorem first_after (s t : Nat → State) (a : Nat → Nat)
     (ht : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
@@ -522,25 +621,36 @@ private theorem long_numbers (a b : Nat → Nat)
     a 2 = 11 ∧ a 3 = 2 ∧ b 2 = 0 ∧ b 5 = 0 ∧
     ((a 4 = 5 ∧ a 5 = 12 ∧ b 3 = 0 ∧ b 4 = 1) ∨
      (a 4 = 6 ∧ a 5 = 13 ∧ b 3 = 1 ∧ b 4 = 0)) := by
-  have ac2 := cap 2 (by decide) (by decide)
   have bc2 := bit 2 (by decide) (by decide)
-  have ac3 := cap 3 (by decide) (by decide)
   have bc3 := bit 3 (by decide) (by decide)
-  have ac4 := cap 4 (by decide) (by decide)
   have bc4 := bit 4 (by decide) (by decide)
-  have ac5 := cap 5 (by decide) (by decide)
   have bc5 := bit 5 (by decide) (by decide)
+  have n2 := scalar_n01 (a 2) (b 2) (a 3)
+    (cap 2 (by decide) (by decide)) bc2 _q2 _e2
+  have n3 := scalar_n10 (a 3) (b 3) (a 4) bc3 _q3 _e3
+  have n4 := scalar_n10 (a 4) (b 4) (a 5) bc4 _q4 _e4
+  have n5 := scalar_n11 (a 5) (b 5) (a 6)
+    (cap 5 (by decide) (by decide)) bc5 _q5 _e5
+  clear cap bit _q2 _q3 _q4 _q5 _e2 _e3 _e4 _e5
   rcases hH with h5 | h7
   · have v5 : a 5 = 12 := by omega
-    have v4 : a 4 = 5 := by omega
-    have v3 : a 3 = 2 := by omega
-    have v2 : a 2 = 11 := by omega
-    refine ⟨v2,v3,?_,?_,Or.inl ?_⟩ <;> omega
+    have v4 : a 4 = 5 := by
+      rcases n4 with exceptional | ordinary <;> omega
+    have v3 : a 3 = 2 := by
+      rcases n3 with exceptional | ordinary <;> omega
+    have v2 : a 2 = 11 := by
+      rcases n2 with exceptional | ordinary <;> omega
+    exact ⟨v2,v3,by omega,by omega,
+      Or.inl ⟨v4,v5,by omega,by omega⟩⟩
   · have v5 : a 5 = 13 := by omega
-    have v4 : a 4 = 6 := by omega
-    have v3 : a 3 = 2 := by omega
-    have v2 : a 2 = 11 := by omega
-    refine ⟨v2,v3,?_,?_,Or.inr ?_⟩ <;> omega
+    have v4 : a 4 = 6 := by
+      rcases n4 with exceptional | ordinary <;> omega
+    have v3 : a 3 = 2 := by
+      rcases n3 with exceptional | ordinary <;> omega
+    have v2 : a 2 = 11 := by
+      rcases n2 with exceptional | ordinary <;> omega
+    exact ⟨v2,v3,by omega,by omega,
+      Or.inr ⟨v4,v5,by omega,by omega⟩⟩
 
 private theorem long_P_input (x b p lo d : Nat)
     (_hx : x ≤ 18) (_hb : b ≤ 1)
