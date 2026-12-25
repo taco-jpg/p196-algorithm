@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.Certificate009Row2147
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.Certificate009Rows.Row2147.row_at_2147
