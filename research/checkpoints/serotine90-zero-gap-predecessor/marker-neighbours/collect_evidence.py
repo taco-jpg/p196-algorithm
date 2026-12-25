@@ -43,6 +43,17 @@ for tag,path in donors.items():
  for source in sorted((path/"original").rglob("*")):
   if source.is_file(): copy(source,"original/"+tag+"/"+str(source.relative_to(path)))
 copy(donors["collar"]/"research/checkpoints/serotine90-zero-gap-predecessor/product/original-basic-report.json","original/original-basic-report.json")
+# Retain the exact additional Arithmetic transport without duplicating its ancestor tree.
+arithmetic_donor=tmp/"serotine90-marker-neighbours-arithmetic-compiled-donor"
+arithmetic="P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourArithmetic"
+arithmetic_rel=arithmetic.replace(".","/")
+arithmetic_original_names=["artifact-bindings.json","lean/.lake/kernel-replay-ok.json",
+ "serotine90-marker-neighbours-verification.json","serotine90-marker-neighbours-intake.json",
+ "lean/"+arithmetic_rel+".lean"]
+arithmetic_original_names += ["lean/.lake/build/lib/lean/"+arithmetic_rel+s for s in [".olean",".olean.hash",".ilean",".ilean.hash",".trace"]]
+arithmetic_original_names += ["lean/.lake/build/ir/"+arithmetic_rel+s for s in [".c",".c.hash"]]
+for name in arithmetic_original_names:
+ copy(arithmetic_donor/name,"original/arithmetic_compiled/"+name)
 binding={"source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
  "run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],"files":copied,"missing":missing,
  "scope":"Actual copies only. Acceptance requires original reports, current objects/traces, ledger and imported audits. All physical hypotheses are retained; no actual196 reachability or all-time conclusion."}

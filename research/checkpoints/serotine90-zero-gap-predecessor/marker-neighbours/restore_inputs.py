@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Restore 26 accepted imports plus one unaccepted original target cache.
+"""PENDING: restore 26 accepted imports plus two unaccepted original target caches.
 
 Usage from repository root:
-  python3 -B restore_inputs.py PRODUCT_DONOR OWN_DONOR COLLAR_DONOR CLASSIFICATION_DONOR NONEMPTY_DONOR COMPILED_DONOR RECEIPT
+  python3 -B restore_inputs.py PRODUCT_DONOR OWN_DONOR COLLAR_DONOR CLASSIFICATION_DONOR NONEMPTY_DONOR COMPILED_DONOR ARITHMETIC_COMPILED_DONOR RECEIPT
 
 182 accepted Lake products and the unchanged accepted Nonempty ledger are installed
 in the existing accepted-input map. Seven original OneInverse products are restored
 separately as unaccepted material awaiting first official replay and imported audit.
+Seven original Arithmetic products have a distinct pending map. Only Physical has
+absent products. Its exact proof-only repair source is bound below before installation.
 The other four accepted original ledgers are preserved as provenance.
 The full two-module/three-audit Nonempty producer receipt is validated; its
 Controls module is provenance only and is never installed as an import.
@@ -54,7 +56,7 @@ ONE_INVERSE = "P196.Actual196NongrowthAdjacency.ZeroGapNonemptyControlsOneInvers
 TARGET_MODULES = [ARITHMETIC, PHYSICAL, ONE_INVERSE]
 TARGET_BLOBS = {
     ARITHMETIC: "689bfeda04b761e5f755aa13f869c80d7e8db888",
-    PHYSICAL: "366031983250997c46c23b040af3ae364b2e8e24",
+    PHYSICAL: "18df72bbc008004b433b6c36250a613d4e5b7021",  # Exact proof-only repair; acceptance remains pending.
     ONE_INVERSE: "e5e0b5e6feeaf444e3a1381efe4fa5b43afe89f0",
 }
 TARGET_IMPORTS = {
@@ -345,6 +347,30 @@ DONOR_METADATA["nonempty"] = {
     "expected_zip_sha256": NONEMPTY_ZIP_SHA256,
     "expected_bound_files": NONEMPTY_BINDING_COUNT,
     "expected_missing": [],
+}
+
+
+ARITHMETIC_COMPILED_REPORT = "serotine90-marker-neighbours-verification.json"
+ARITHMETIC_COMPILED_COMMIT = "be373a554e902a762526daf86c0d5011c676be87"
+ARITHMETIC_COMPILED_BINDING_PIN = (
+    120624,
+    "d5a0650e61ed44906b99676aae415015871734fbf0cd55c69ffd0aa2a89a5796",
+)
+ARITHMETIC_COMPILED_REPORT_PIN = (
+    805465,
+    "f74498fd80430681b45b0368f5e2b8c6170d353c0aba718b5250cbc9b7955fd2",
+)
+ARITHMETIC_COMPILED_METADATA = {
+    "artifact_id": 17808918326,
+    "artifact_name": "serotine90-marker-neighbours-evidence-51687687576-1",
+    "run_id": 51687687576,
+    "run_attempt": 1,
+    "source_commit": ARITHMETIC_COMPILED_COMMIT,
+    "source_git_blob": "689bfeda04b761e5f755aa13f869c80d7e8db888",
+    "expected_zip_bytes": 49327152,
+    "expected_zip_sha256":
+        "21c8918e2e74073830224e471e9e4050576553403278945d7a2f960f6b3c6ca2",
+    "official_acceptance": False,
 }
 
 
@@ -817,11 +843,96 @@ def installed_file_fingerprint(root, name):
     }
 
 
+def require_pending_physical_source_pin():
+    pin = TARGET_BLOBS[PHYSICAL]
+    require(isinstance(pin, str) and re.fullmatch(r"[0-9a-f]{40}", pin),
+            "Pending Physical source repair has no reviewed exact source pin")
+
+
+def read_unaccepted_arithmetic(directory, root, payloads, parser):
+    raw = regular_bytes(directory, "artifact-bindings.json")
+    check_pin(raw, ARITHMETIC_COMPILED_BINDING_PIN,
+              "Original timed-out Arithmetic packet bindings")
+    binding = parse_json(raw, "Original timed-out Arithmetic bindings")
+    require(binding["source_commit"] == ARITHMETIC_COMPILED_COMMIT
+            and str(binding["run_id"]) == "51687687576"
+            and str(binding["run_attempt"]) == "1"
+            and isinstance(binding["files"], dict)
+            and len(binding["files"]) == 604
+            and all(name in binding["missing"] for name in build_paths(PHYSICAL)),
+            "Wrong original timed-out Arithmetic artifact")
+    names = CONTROLS + [LEDGER, ARITHMETIC_COMPILED_REPORT]
+    for module in (FOUNDATION, ARITHMETIC):
+        names += [source_path(module)] + build_paths(module)
+    payload = {}
+    for name in sorted(set(names)):
+        require(name not in binding["missing"], "Missing original Arithmetic input: " + name)
+        data = regular_bytes(directory, name)
+        check_record(data, binding["files"][name], name)
+        payload[name] = data
+    check_pin(payload[ARITHMETIC_COMPILED_REPORT], ARITHMETIC_COMPILED_REPORT_PIN,
+              "Original timed-out Arithmetic canonical report")
+    report = parse_json(payload[ARITHMETIC_COMPILED_REPORT], "Original timed-out report")
+    require(report["schema"] == 1
+            and report["source_commit"] == ARITHMETIC_COMPILED_COMMIT
+            and report["toolchain"] == TOOLCHAIN
+            and report["status"] == "incomplete"
+            and not report.get("endpoint_audits"),
+            "Timed-out Arithmetic packet must not be treated as accepted")
+    replayed = report.get("phases", {}).get("kernel_replay", {}).get("accepted_module_keys", {})
+    require(all(module not in replayed for module in TARGET_MODULES),
+            "Original timed-out packet already records a target acceptance")
+    if "requested_build_modules" in report:
+        require(report["requested_build_modules"] == sorted(TARGET_MODULES),
+                "Timed-out producer target scope mismatch")
+    require(report["verification_script_sha256"] == CONTROL_PINS["tools/verify.py"]
+            and report["verification_support_sha256"]["lean_source.py"]
+            == CONTROL_PINS["tools/lean_source.py"]
+            and set(report["allowed_axioms"]) == AXIOMS,
+            "Timed-out producer canonical control mismatch")
+    for name in CONTROLS:
+        require(payload[name] == payloads["product"][name],
+                "Arithmetic compiled-target control mismatch: " + name)
+    for name in [source_path(FOUNDATION)] + build_paths(FOUNDATION):
+        require(payload[name] == payloads["own"][name],
+                "Arithmetic compiled-target Foundation mismatch: " + name)
+    source = payload[source_path(ARITHMETIC)]
+    require(git_blob(source) == ARITHMETIC_COMPILED_METADATA["source_git_blob"]
+            and TARGET_BLOBS[ARITHMETIC] == ARITHMETIC_COMPILED_METADATA["source_git_blob"]
+            and regular_bytes(root, source_path(ARITHMETIC)) == source
+            and parser.imports(source.decode()) == [FOUNDATION]
+            and report["source_modules_sha256"][ARITHMETIC] == sha(source)
+            and report["source_modules_sha256"][FOUNDATION]
+            == sha(payload[source_path(FOUNDATION)]),
+            "Original Arithmetic source or import identity mismatch")
+    require(payload[LEDGER] == payloads["nonempty"][LEDGER],
+            "Timed-out Arithmetic packet changed the original accepted ledger")
+    ledger = parse_json(payload[LEDGER], "Original timed-out Arithmetic ledger")
+    require(all(module not in ledger for module in TARGET_MODULES),
+            "A target already has an original Arithmetic-packet ledger entry")
+    products = {name: payload[name] for name in build_paths(ARITHMETIC)}
+    require(len(products) == 7, "Wrong original Arithmetic product count")
+    evidence = {
+        **ARITHMETIC_COMPILED_METADATA,
+        "module": ARITHMETIC,
+        "original_report_status": report["status"],
+        "kernel_replay_pending": True,
+        "imported_endpoint_audit_pending": True,
+        "ledger_installed_from_failed_packet": False,
+        "expected_first_replay_key": replay_key(
+            products[object_stem(ARITHMETIC) + ".olean"],
+            products[object_stem(ARITHMETIC) + ".trace"]),
+        "bindings": record(raw),
+        "used_files": {name: record(data) for name, data in payload.items()},
+    }
+    return products, evidence
+
+
 def main():
-    require(len(sys.argv) == 8,
-            "Usage: restore_inputs.py PRODUCT_DONOR OWN_DONOR COLLAR_DONOR CLASSIFICATION_DONOR NONEMPTY_DONOR COMPILED_DONOR RECEIPT")
+    require(len(sys.argv) == 9,
+            "Usage: restore_inputs.py PRODUCT_DONOR OWN_DONOR COLLAR_DONOR CLASSIFICATION_DONOR NONEMPTY_DONOR COMPILED_DONOR ARITHMETIC_COMPILED_DONOR RECEIPT")
     (product_arg, own_arg, collar_arg, classification_arg, nonempty_arg,
-     compiled_arg, receipt) = map(Path, sys.argv[1:])
+     compiled_arg, arithmetic_compiled_arg, receipt) = map(Path, sys.argv[1:])
     donor_args = {"product": product_arg, "own": own_arg, "collar": collar_arg,
                   "classification": classification_arg, "nonempty": nonempty_arg}
     require(all(not path.is_symlink() for path in donor_args.values()),
@@ -835,6 +946,13 @@ def main():
     require(compiled_directory.is_dir()
             and compiled_directory not in directories.values(),
             "Separate original compiled-target artifact directory required")
+    require(not arithmetic_compiled_arg.is_symlink(),
+            "Arithmetic compiled-target directory is a symlink")
+    arithmetic_compiled_directory = arithmetic_compiled_arg.resolve(strict=True)
+    require(arithmetic_compiled_directory.is_dir()
+            and arithmetic_compiled_directory not in directories.values()
+            and arithmetic_compiled_directory != compiled_directory,
+            "Separate original Arithmetic compiled-target directory required")
     root = Path.cwd().resolve(strict=True)
     packet = Path(__file__).resolve(strict=True).parent
     packet_relative = packet.relative_to(root).as_posix()
@@ -854,12 +972,14 @@ def main():
         "kernel_replay_invocations": 0, "new_mathematical_results": 0,
         "donors": {kind: dict(value) for kind, value in DONOR_METADATA.items()},
         "compiled_target_donor": dict(COMPILED_METADATA),
+        "arithmetic_compiled_target_donor": dict(ARITHMETIC_COMPILED_METADATA),
         "download_integrity_scope":
             "ZIP expectations are provenance; this script validates extracted bytes. "
             "The workflow must download the specified immutable artifacts.",
     }
     write_receipt(receipt, state)
     try:
+        require_pending_physical_source_pin()
         require_classification_acceptance_pins()
         require_nonempty_acceptance_pins()
         require(len(MODULES) == 26 and len(set(MODULES)) == 26
@@ -1270,10 +1390,11 @@ def main():
 
         compiled_products, compiled_evidence = read_unaccepted_one_inverse(
             compiled_directory, root, payloads, parser)
-        target_outputs = [name for module in (ARITHMETIC, PHYSICAL)
-                          for name in build_paths(module)]
-        require(len(target_outputs) == 14 and len(set(target_outputs)) == 14,
-                "Unexpected uncached new-target product count")
+        arithmetic_compiled_products, arithmetic_compiled_evidence = read_unaccepted_arithmetic(
+            arithmetic_compiled_directory, root, payloads, parser)
+        target_outputs = build_paths(PHYSICAL)
+        require(len(target_outputs) == 7 and len(set(target_outputs)) == 7,
+                "Unexpected uncached Physical product count")
         for name in target_outputs:
             require(not safe_path(root, name).exists(), "New target product already exists: " + name)
         install = {}
@@ -1295,6 +1416,14 @@ def main():
             if dest.exists():
                 require(dest.is_file() and dest.read_bytes() == data,
                         "Different preexisting pending target product: " + name)
+        for name, data in arithmetic_compiled_products.items():
+            dest = safe_path(root, name)
+            if dest.exists():
+                require(dest.is_file() and dest.read_bytes() == data,
+                        "Different preexisting pending Arithmetic product: " + name)
+        require(len(set(install) | set(compiled_products)
+                    | set(arithmetic_compiled_products)) == 197,
+                "Accepted and pending input scopes overlap or have the wrong size")
         provenance_paths = {}
         for kind, name in provenance_names.items():
             path = safe_path(receipt.parent, name)
@@ -1326,6 +1455,10 @@ def main():
         state["unaccepted_target_install_plan"] = {
             name: record(data) for name, data in compiled_products.items()
         }
+        state["unaccepted_arithmetic_target"] = arithmetic_compiled_evidence
+        state["unaccepted_arithmetic_install_plan"] = {
+            name: record(data) for name, data in arithmetic_compiled_products.items()
+        }
         state["preserved_original_ledgers"] = {
             kind: {"path": str(provenance_paths[kind]), **record(payloads[kind][LEDGER]),
                    "installed_as_live_ledger": False}
@@ -1335,6 +1468,7 @@ def main():
             "donor": "nonempty", "path": LEDGER, **record(nonempty[LEDGER]),
             "entries_synthesized": 0,
         }
+        state["original_input_file_count"] = 197
         state["target_products_absent"] = target_outputs
         state["target_ledger_entry_absent"] = True
         state["status"] = "ALL_INPUTS_VALIDATED_BEFORE_INSTALLATION"
@@ -1345,6 +1479,8 @@ def main():
         for name, data in install.items():
             install_exact(root, name, data)
         for name, data in compiled_products.items():
+            install_exact(root, name, data)
+        for name, data in arithmetic_compiled_products.items():
             install_exact(root, name, data)
         for name, data in install.items():
             require(regular_bytes(root, name) == data, "Restored bytes changed: " + name)
@@ -1368,6 +1504,15 @@ def main():
             name: installed_file_fingerprint(root, name)
             for name in compiled_products
         }
+        for name, data in arithmetic_compiled_products.items():
+            require(regular_bytes(root, name) == data,
+                    "Restored pending Arithmetic bytes changed: " + name)
+        state["installed_unaccepted_arithmetic_files"] = dict(
+            state["unaccepted_arithmetic_install_plan"])
+        state["unaccepted_arithmetic_stat_fingerprints"] = {
+            name: installed_file_fingerprint(root, name)
+            for name in arithmetic_compiled_products
+        }
         state["installed_original_files"] = dict(state["validated_install_plan"])
         state["status"] = "EXACT_ACCEPTED_NEIGHBOUR_IMPORTS_READY"
         write_receipt(receipt, state)
@@ -1378,6 +1523,9 @@ def main():
             "installed_unaccepted_target_products": len(compiled_products),
             "unaccepted_compiled_target": ONE_INVERSE,
             "compiled_target_official_acceptance": False,
+            "installed_unaccepted_arithmetic_products": len(arithmetic_compiled_products),
+            "unaccepted_arithmetic_target": ARITHMETIC,
+            "arithmetic_target_official_acceptance": False,
             "live_ledger_donor": "nonempty",
             "preserved_original_ledgers": {k: str(v) for k, v in provenance_paths.items()},
             "compiler_invocations": 0, "lake_build_invocations": 0,

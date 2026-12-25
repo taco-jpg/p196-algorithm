@@ -51,6 +51,43 @@ assert r["accepted_module_keys"][one_inverse]==pending["expected_first_replay_ke
 assert len(intake["installed_original_files"])==183
 assert intake["target_ledger_entry_absent"] is True
 
+# Preserve the original compiled Arithmetic object for its first official replay.
+arithmetic="P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourArithmetic"
+arithmetic_pending=intake["unaccepted_arithmetic_target"]
+assert arithmetic_pending["module"]==arithmetic and arithmetic_pending["official_acceptance"] is False
+assert arithmetic_pending["kernel_replay_pending"] is True and arithmetic_pending["imported_endpoint_audit_pending"] is True
+assert arithmetic_pending["source_commit"]=="be373a554e902a762526daf86c0d5011c676be87"
+assert arithmetic_pending["artifact_id"]==17808918326 and arithmetic_pending["run_id"]==51687687576
+assert arithmetic_pending["source_git_blob"]=="689bfeda04b761e5f755aa13f869c80d7e8db888"
+assert arithmetic_pending["original_report_status"]=="incomplete"
+assert arithmetic_pending["ledger_installed_from_failed_packet"] is False
+arithmetic_plan=intake["unaccepted_arithmetic_install_plan"]
+assert arithmetic_plan==intake["installed_unaccepted_arithmetic_files"] and len(arithmetic_plan)==7
+arithmetic_rel=arithmetic.replace(".","/")
+expected_arithmetic={"lean/.lake/build/lib/lean/"+arithmetic_rel+s for s in [".olean",".olean.hash",".ilean",".ilean.hash",".trace"]}
+expected_arithmetic|={"lean/.lake/build/ir/"+arithmetic_rel+s for s in [".c",".c.hash"]}
+assert set(arithmetic_plan)==expected_arithmetic==set(intake["unaccepted_arithmetic_stat_fingerprints"])
+for name,identity in arithmetic_plan.items():
+ path=root/name
+ assert path.is_file() and not path.is_symlink()
+ data=path.read_bytes()
+ assert len(data)==identity["bytes"] and hashlib.sha256(data).hexdigest()==identity["sha256"]
+ stat=path.stat()
+ assert {"inode":stat.st_ino,"mtime_ns":stat.st_mtime_ns,"ctime_ns":stat.st_ctime_ns}==intake["unaccepted_arithmetic_stat_fingerprints"][name],("Pending Arithmetic cache was rewritten",name)
+assert r["accepted_module_keys"][arithmetic]==arithmetic_pending["expected_first_replay_key"]
+assert intake["original_input_file_count"]==197
+assert len(set(intake["installed_original_files"])|set(plan)|set(arithmetic_plan))==197
+for module,pending_record in [(one_inverse,pending),(arithmetic,arithmetic_pending)]:
+ name="lean/"+module.replace(".","/")+".lean"
+ data=(root/name).read_bytes()
+ source_record=pending_record["used_files"][name]
+ assert len(data)==source_record["bytes"] and hashlib.sha256(data).hexdigest()==source_record["sha256"]
+physical="P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourRestrictions"
+physical_rel=physical.replace(".","/")
+expected_absent={"lean/.lake/build/lib/lean/"+physical_rel+s for s in [".olean",".olean.hash",".ilean",".ilean.hash",".trace"]}
+expected_absent|={"lean/.lake/build/ir/"+physical_rel+s for s in [".c",".c.hash"]}
+assert set(intake["target_products_absent"])==expected_absent and len(intake["target_products_absent"])==7
+
 audit=report["endpoint_audits"]["Actual196ZeroGapMarkerNeighbourRestrictions"]
 assert audit["requested"]==manifest["endpoints"]
 assert set(audit["observed_axioms"])==set(manifest["endpoints"])
@@ -88,12 +125,16 @@ for target in targets:
 log=(tmp/"serotine90-marker-neighbours-verification.log").read_text()
 unexpected=[line for line in log.splitlines() if any(dep in line for dep in manifest["accepted_dependencies"]) and any(word in line for word in ["Built ","Rebuilt ","Building ","Compiling "])]
 assert not unexpected,unexpected
+unexpected_cached=[line for line in log.splitlines() if any(module in line for module in [one_inverse,arithmetic]) and any(word in line for word in ["Built ","Rebuilt ","Building ","Compiling "])]
+assert not unexpected_cached,unexpected_cached
 result={"source_commit":os.environ["GITHUB_SHA"],"status":"EXACT_NEW_MODULES_ACCEPTED",
  "fresh_modules":targets,"fresh_replay_keys":new_keys,"audited_endpoints":manifest["endpoints"],
  "observed_axioms":audit["observed_axioms"],"dependency_identities_unchanged":records,
  "unexpected_dependency_build_log_lines":unexpected,
+ "unexpected_cached_target_build_log_lines":unexpected_cached,
  "original_one_inverse_pending_compile":{"source_commit":pending["source_commit"],"artifact_id":pending["artifact_id"],"first_replay_key":pending["expected_first_replay_key"],"seven_products_and_stat_fingerprints_unchanged":True},
- "evidence_limit":"26 accepted imports and original pending OneInverse object restored exactly; all three fresh official replays and five audits required. Seven original pending product hashes and stat fingerprints remain unchanged.",
+ "original_arithmetic_pending_compile":{"source_commit":arithmetic_pending["source_commit"],"artifact_id":arithmetic_pending["artifact_id"],"first_replay_key":arithmetic_pending["expected_first_replay_key"],"seven_products_and_stat_fingerprints_unchanged":True},
+ "evidence_limit":"26 accepted imports and both original pending target objects restored exactly; all three first official replays and five audits required. Both seven-product hashes and stat fingerprints remain unchanged; cached-target build messages are rejected.",
  "scope_limit":"SAME complete source and its literal five-step history refine the surviving4/7 cases to exact source-neighbour and second-growth-neighbour sets, retaining actual high and low carry boundaries. Scalar and full physical endpoints, and complete fixed-word one-predecessor controls with first palindrome7, are audited. No orbit196 membership or all-time verdict."}
 (tmp/"serotine90-marker-neighbours-acceptance.json").write_text(json.dumps(result,indent=2)+"\n")
 print(json.dumps(result,sort_keys=True))
