@@ -1,0 +1,9 @@
+# Original remaining2 partial-run archival preparation
+
+Fixed original run `51734955269`, job `159932349200`, head `3f83a7bfd1edda754b9a285a18675e99c40c7fef`; whole run FAILED. Actual saved log/API at `8cb7f8cff7b262c27daad2a852bd982ca06e750e` records first max18 module compile, same-object replay, full imported audit PASS. The second Small4/5 compile failed with three omega diagnostics at 67:2 and 93:32 twice, produced no object, and never reached replay/audit. Failed elaboration sorryAx is not acceptance.
+
+This packet fixes original artifact `17828199745`, 7462645 bytes, SHA256 `dca0bbe047464fb89d546dfdd92c8cd2a1af51e0385d00f51ecc7f6049823875`. All original ZIP/member bytes, successful first-module receipts, failed second-stage evidence, sources, audits, and integrity records must be retained. No original TAR is reconstructed.
+
+The successful original archival protocol is reused with six binding replacements and three workflow substitutions. All 33 unaffected function/class spans are identical; only runtime-output and commit labels alter the remaining two. The expected-head hook is exact. There are 49 static preparation checks, all PASS. Root review and expected activation parent remain null; REQUEST is UNFROZEN. No active workflow/ref change, payload download, provider, Lean, checker, or native process occurred.
+
+The companion intake preparation fixes the original two-module/six-stage scope and actual four stages. Original archive/member/native-receipt fields and reusable descriptor remain null until the exact carrier is supplied and the once-only validator completes. The actual log copy is explicitly an observation record, not a raw receipt. Genuine standalone trace/replay keys remain null. Reuse the accepted max18 object; no accepted proof rerun. P196 remains unresolved.
