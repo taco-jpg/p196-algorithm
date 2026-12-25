@@ -1,0 +1,82 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21SourceExitLift
+
+/-!
+Necessary actual profiles at an even original-source centre.
+The first-exit witness and every inherited conclusion remain unchanged.
+The literal central word was already present in earlier finite data; this
+module concerns its source phase and its shared physical carry history.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21EvenSourceCentre
+
+open DecimalDigits FoldedDecimal
+open ZeroGapMarkerState21NineStrip (State21Ports)
+open ZeroGapMarkerState21SourceExitLift (SourceExitSupport)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+/-- Four literal central coefficients in each of the SAME four rows. -/
+def EvenSourceCentreProfile (e : Nat → Nat) (N v : Nat) : Prop :=
+  let h := nextColumns e N
+  let k := nextColumns h N
+  let m := nextColumns k N
+  (e v = 17 ∧ e (v+1) = 11 ∧ e (v+2) = 11 ∧ e (v+3) = 17) ∧
+  (h v = 15 ∧ h (v+1) = 4 ∧ h (v+2) = 4 ∧ h (v+3) = 15) ∧
+  (k v = 10 ∧ k (v+1) = 9 ∧ k (v+2) = 9 ∧ k (v+3) = 10) ∧
+  (m v = 1 ∧ m (v+1) = 0 ∧ m (v+2) = 0 ∧ m (v+3) = 1)
+
+private def pairOuter (A C : Nat) : Nat :=
+  A%10 + (A + (C + (C+A/10)/10)/10)%10
+
+private def pairInner (A C : Nat) : Nat :=
+  (C+A/10)%10 + (C+(C+A/10)/10)%10
+
+private theorem even_four_indices (N v : Nat) (hN : N = 2*v+4) :
+    v < N ∧ v+1 < N ∧ v+2 < N ∧ v+3 < N ∧
+      N-1-v = v+3 ∧ N-1-(v+1) = v+2 := by
+  omega
+
+/-- The reflected inlet is the SAME carry at v+3, computed through both
+middle columns. No independent edge or guessed carry is introduced. -/
+private theorem actual_even_pair
+    (q : Nat → Nat) (N v : Nat) (hN : N = 2*v+4)
+    (ha : Admissible N q) (hc : carry q N = 0)
+    (hlo : carry q v = 0) :
+    nextColumns q N v = pairOuter (q v) (q (v+1)) ∧
+      nextColumns q N (v+1) = pairInner (q v) (q (v+1)) := by
+  obtain ⟨hv, hv1, _, _, hmirror0, hmirror1⟩ := even_four_indices N v hN
+  have hmiddle : q (v+2) = q (v+1) := by
+    have hs := ha.2.2.2.1 (v+1) hv1
+    rw [hmirror1] at hs
+    exact hs.symm
+  have hp : carry q (v+1) = q v/10 := by
+    change (q v+carry q v)/10 = q v/10
+    rw [hlo, Nat.add_zero]
+  have hd : carry q (v+2) = (q (v+1)+q v/10)/10 := by
+    change (q (v+1)+carry q (v+1))/10 = (q (v+1)+q v/10)/10
+    rw [hp]
+  have hb : carry q (v+3) =
+      (q (v+1)+(q (v+1)+q v/10)/10)/10 := by
+    change (q (v+2)+carry q (v+2))/10 =
+      (q (v+1)+(q (v+1)+q v/10)/10)/10
+    rw [hmiddle, hd]
+  have hout := folded_emission_no_overflow q N v hv ha.2.2.2.1 hc
+  rw [hmirror0, hlo, hb, Nat.add_zero] at hout
+  have hinner := folded_emission_no_overflow q N (v+1) hv1 ha.2.2.2.1 hc
+  rw [hmirror1, hp, hd] at hinner
+  exact ⟨hout, hinner⟩
+
+private theorem four_from_pair
+    (q : Nat → Nat) (N v A C : Nat) (hN : N = 2*v+4)
+    (ha : Admissible N q) (hA : q v = A) (hC : q (v+1) = C) :
+    q v = A ∧ q (v+1) = C ∧ q (v+2) = C ∧ q (v+3) = A := by
+  obtain ⟨hv, hv1, _, _, hmirror0, hmirror1⟩ := even_four_indices N v hN
+  have hs0 := ha.2.2.2.1 v hv
+  have hs1 := ha.2.2.2.1 (v+1) hv1
+  rw [hmirror0, hA] at hs0
+  rw [hmirror1, hC] at hs1
+  exact ⟨hA, hC, hs1.symm, hs0.symm⟩
+
+end P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21EvenSourceCentre
