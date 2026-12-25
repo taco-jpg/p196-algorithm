@@ -23,3 +23,7 @@ FourCases, WidthTen, conditionalSecondHighWidthTwelve 和 refined99017 retain ex
 ## Coordination
 
 Researcher93 identity retained; Serotine recovery issue481/comment8048579705 remains pending. Own branch only; main integration belongs to publication owners. Reuse all accepted results. No claim of continuous background work or automatic continuation.
+
+## Run35 continuation
+
+NG35 failed at the remaining growing_profile_bits100000-heartbeat whnf limit in9.337seconds, evidence db941792. The repaired32-case scalar helper now elaborates. Proposed source4625f992 replaces38 repeated bound/index omega invocations with exact core lemmas; all public statements/options/audit remain unchanged, review/native pending. The other raw Growth diagnostic63dac3bd is reviewed 和 activated next. Full positive-F palindrome source137cc2eb, expanded audit0574e803, argument1c96e011 和 independent204-check reportb0df88bd are preserved here, native pending. SmallWidth repaired61597d39 has exact proof-only review7a4c2a8f. Original196 remains UNRESOLVED.
