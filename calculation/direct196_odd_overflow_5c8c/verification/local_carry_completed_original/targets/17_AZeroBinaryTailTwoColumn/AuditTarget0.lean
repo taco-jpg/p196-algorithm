@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroBinaryTailTwoColumn
+#print axioms Direct196Overflow.AZeroBinaryTailTwoColumn.fifteen_first_output_eleven
+#print axioms Direct196Overflow.AZeroBinaryTailTwoColumn.fifteen_two_column_outputs
+#print axioms Direct196Overflow.AZeroBinaryTailTwoColumn.fifteen_fixed_two_column_continuations
