@@ -1,0 +1,129 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21OriginalCentre
+import P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21EvenCentre
+
+/-!
+The shortest remaining four/four source-centre profile has nonzero residue
+modulo eleven. The physical bound reuses the accepted same-witness centre
+theorems; this source does not prove a new absorption or orbit statement.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapFourFourShortCentre
+
+open DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+private theorem even_power_mod_eleven
+    (n : Nat) (hn : n%2 = 0) : 10^n%11 = 1 := by
+  have hp := AstraModular.ten_pow_mod99 n
+  rw [if_pos hn] at hp
+  have hh := congrArg (fun x => x%11) hp
+  change (10^n%99)%11 = 1%11 at hh
+  rw [Nat.mod_mod_of_dvd _ (by decide : 11 ∣ 99)] at hh
+  exact hh
+
+private theorem value_outer_pair (q : Nat → Nat) (L : Nat) :
+    value q (L+2) =
+      q 0+10*value (fun i => q (i+1)) L+q (L+1)*10^(L+1) := by
+  change value q (L+1)+q (L+1)*10^(L+1) = _
+  rw [value_shift]
+
+/-- Peel the actual equal outer coefficients of an odd finite word. -/
+private theorem outer_pair_mod_eleven
+    (q : Nat → Nat) (L : Nat) (he : (L+1)%2 = 0)
+    (houter : q (L+1) = q 0) :
+    value q (L+2)%11 =
+      (2*q 0+10*(value (fun i => q (i+1)) L%11))%11 := by
+  rw [value_outer_pair]
+  have hp := even_power_mod_eleven (L+1) he
+  simp only [Nat.add_mod, Nat.mul_mod, houter, hp, Nat.mod_mod, Nat.mul_one] <;>
+    omega
+
+private theorem peel_indices (L i : Nat) (hi : i < L) :
+    i+1 < L+2 ∧ (L+2)-1-(i+1) = (L-1-i)+1 := by
+  omega
+
+private theorem outer_end_indices (L : Nat) :
+    L+1 < L+2 ∧ (L+2)-1-(L+1) = 0 := by
+  omega
+
+private theorem symmetric_after_peel
+    (q : Nat → Nat) (L : Nat)
+    (hs : ∀ i, i < L+2 → q i = q (L+2-1-i)) :
+    ∀ i, i < L →
+      (fun k => q (k+1)) i = (fun k => q (k+1)) (L-1-i) := by
+  intro i hi
+  obtain ⟨hnext, hreflect⟩ := peel_indices L i hi
+  simpa only [hreflect] using hs (i+1) hnext
+
+private theorem symmetric_outer_ends
+    (q : Nat → Nat) (L : Nat)
+    (hs : ∀ i, i < L+2 → q i = q (L+2-1-i)) :
+    q (L+1) = q 0 := by
+  obtain ⟨hi, hreflect⟩ := outer_end_indices L
+  simpa only [hreflect] using hs (L+1) hi
+
+private theorem neutral_shell_width (k : Nat) :
+    2*(k+1)+5 = (2*k+5)+2 ∧ ((2*k+5)+1)%2 = 0 := by
+  omega
+
+private theorem nine_shell_step
+    (r : Nat) (hr : r = 0 ∨ r = 3 ∨ r = 4 ∨ r = 7) :
+    (18+10*r)%11 = 0 ∨ (18+10*r)%11 = 3 ∨
+      (18+10*r)%11 = 4 ∨ (18+10*r)%11 = 7 := by
+  rcases hr with rfl | rfl | rfl | rfl <;> decide
+
+private theorem five_centre_residue
+    (q : Nat → Nat) (A : Nat) (hA : A = 5 ∨ A = 14)
+    (h0 : q 0 = 4) (h1 : q 1 = A) (h2 : q 2 = 2)
+    (h3 : q 3 = A) (h4 : q 4 = 4) :
+    value q 5%11 = 0 ∨ value q 5%11 = 3 ∨
+      value q 5%11 = 4 ∨ value q 5%11 = 7 := by
+  rcases hA with rfl | rfl <;>
+    simp only [value, h0, h1, h2, h3, h4] <;> decide
+
+/-- Arbitrarily many actual symmetric nine-pairs preserve this small
+residue invariant around the complete five-column centre. -/
+private theorem neutral_shell_residue (k : Nat) :
+    ∀ (q : Nat → Nat) (A : Nat),
+    (A = 5 ∨ A = 14) →
+    (∀ i, i < 2*k+5 → q i = q (2*k+5-1-i)) →
+    (∀ i, i < k → q i = 9) →
+    q k = 4 → q (k+1) = A → q (k+2) = 2 →
+    value q (2*k+5)%11 = 0 ∨ value q (2*k+5)%11 = 3 ∨
+      value q (2*k+5)%11 = 4 ∨ value q (2*k+5)%11 = 7 := by
+  induction k with
+  | zero =>
+    intro q A hA hs hpre hfour hnext hmiddle
+    have hright : q 3 = A :=
+      (hs 3 (by decide : (3 : Nat) < 5)).trans hnext
+    have hlast : q 4 = 4 :=
+      (hs 4 (by decide : (4 : Nat) < 5)).trans hfour
+    exact five_centre_residue q A hA hfour hnext hmiddle hright hlast
+  | succ k ih =>
+    intro q A hA hs hpre hfour hnext hmiddle
+    obtain ⟨hwidth, heven⟩ := neutral_shell_width k
+    have hs0 : ∀ i, i < (2*k+5)+2 →
+        q i = q ((2*k+5)+2-1-i) := by
+      simpa only [hwidth] using hs
+    have hsInner := symmetric_after_peel q (2*k+5) hs0
+    have hpreInner : ∀ i, i < k → (fun a => q (a+1)) i = 9 := by
+      intro i hi
+      exact hpre (i+1) (Nat.succ_lt_succ hi)
+    have hinner := ih (fun i => q (i+1)) A hA hsInner
+      hpreInner hfour hnext hmiddle
+    have hzero : q 0 = 9 := hpre 0 (Nat.zero_lt_succ k)
+    have htop := symmetric_outer_ends q (2*k+5) hs0
+    have hp := outer_pair_mod_eleven q (2*k+5) heven htop
+    have hpeel : value q (2*(k+1)+5)%11 =
+        (18+10*(value (fun i => q (i+1)) (2*k+5)%11))%11 := by
+      simpa only [hwidth, hzero] using hp
+    rw [hpeel]
+    exact nine_shell_step (value (fun i => q (i+1)) (2*k+5)%11) hinner
+
+
+/- Source-only checkpoint: fixed outer peels and the public physical composition follow. -/
+
+end P196.Actual196NongrowthAdjacency.ZeroGapFourFourShortCentre
