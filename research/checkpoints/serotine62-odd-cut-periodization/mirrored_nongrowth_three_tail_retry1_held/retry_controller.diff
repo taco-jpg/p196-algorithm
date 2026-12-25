@@ -1,0 +1,136 @@
+--- original_failed_controller_42273073
++++ positive_selective_retry_controller
+@@ -2,6 +2,7 @@
+ """Held original nongrowth relation; exact88 accepted inputs; no old proof actions."""
+ import argparse, base64, gzip, hashlib, io, json, os, re, shutil, signal, sys, tarfile, time
+ from pathlib import Path
++import zipfile
+ import urllib.request
+ import reviewed_runner as reviewed
+ from runtime_reuse import SafeRedirect, digest, file_sha, require, save_json
+@@ -24,6 +25,8 @@
+ SUPPORT_EVIDENCE_PINS = {"support_evidence/ImportedAudit.lean.txt":"79f9aca573661196231d6c04ceb445240d69650013be2fdd9099ab17f0447ba4","support_evidence/SHA256SUMS.json":"60a11122a9501e4ad8a7dcb140b22571459a5a16143f2df1b8c761bf5b06c4dd","support_evidence/acceptance.json":"f9663e02fbb5faccaa930a6144fb36be4300d88eb4bd41441a216c9490e5ab17","support_evidence/accepted_carrier_handoff.json":"5af9a41f87bc5f73f08e5f9d27532585000c767e3065244348155ee55d0c7453","support_evidence/archive_selection.json":"43e4190ac946c6bdce7b0f4d5495821c74123b0d700194549687543947ab4422","support_evidence/dependency-acceptance.json":"0a1fc50f1110f901b99440817f3a845f1ac7154668100ce66dde0ff56f510aad","support_evidence/four_pair_delta.json":"2e20f75eaa0e7854ec956b086126c8ef6d146521894801c03da7eb5daf9f603d","support_evidence/import-intake.json":"b065b82664799f8299272a4bb8c719f5732e7e52f1ba39d3959a211418cdc77b","support_evidence/incoming-acceptance.json":"cfc0e597a13413d718897de4652330d61aaa734f36808ca5b48c87a0a9f833e9","support_evidence/official-checker-identity.json":"9f0dffdd8cecd078af1e276a6c65b762d85e9715b9be7ca996847e9983407dcf","support_evidence/prebuilt-progress.json":"6d38c7fa73fee500afc615d66dae2d168e43e1bd14e9b9a9e65044ba83b3adce","support_evidence/verification.json":"0877455831ab1b4665bee71b770a8cda46c10f282ed747e2bceb8bbd342f16a3","support_evidence/original_verify.py.txt":"825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"}
+ 
+ FOUNDATION_EVIDENCE_PINS = {'foundation_evidence/independent_review.json': '46a33894b36cd1358310440aac36117157820d70407d5c6d1c5e353b0eccfbf0', 'foundation_evidence/kernel-replay-ok.json': '5bfeef6ca0a1637578a6caf939224301fd450e5e626313f63ac3121ccde78d09', 'foundation_evidence/lean/P196/Foundations/LychrelDigitSums.lean': 'ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57', 'foundation_evidence/lean/P196/Foundations/LychrelDigitSums.trace': '9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea', 'foundation_evidence/lean/lean-toolchain': '55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea', 'foundation_evidence/manifest.json': '15bf3c147a4502a6e533c18ecfb3e73bf8c775b5ba72e84f059cc15e1bcc3bf1', 'foundation_evidence/native_replay_ledger_binding.json': '2282659c4ea2c7ca21fb07786578bb902efb135052998daccf70fa40b873e758', 'foundation_evidence/original_92af_verification.json': '8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d', 'foundation_evidence/original_incoming_only_ledger.json': 'b2f3bf6a3a48d9f00bc5d783cc8b966ac3ccad65f7a384a9d81942cea8c67a00', 'foundation_evidence/original_recovery_receipt.json': '8a52a2fa64973206f43828c9ffae7ab92604f022b3a58b04e5a42234aa424bcd', 'foundation_evidence/verification.json': 'b0d7eb17c7a4ec0ab2b81cf290c934ccad78d5034703c3799f5c6962500c7b81'}
++
++PRIOR_FAILURE_PINS = {"retry_evidence/original_artifact.zip":"5c1ce198cf7af41abbb73d15bbcab3bbf3928b5ee878f539d508ce5ffc21b6cd","retry_evidence/provider_run.json":"38301c165fa42e41b0470ab05238f711f0d2dd6ad01cd0add9bac94cf609a0f3","retry_evidence/provider_jobs.json":"5e23737be5f65f5fa417ffc6a4c211d3d1ff194aa38537411375cf074c041ae6","retry_evidence/provider_artifacts.json":"5a5324f33504fda7871e7c7e51279ab397c5f9328c226805f9835b8f3ccf006b","retry_evidence/receipt.json":"26b004d4e10af6cf3ca1a65f136c5f3a16089299d5c0b7f294a73a487ecb63ce","retry_evidence/pins.json":"0a8c8c6ee330eca708727f4d22138f1cbf3290f7dba318e04b4f1432ec5d005a"}
+ 
+ class MirroredNongrowthThreeTailGate(reviewed.Gate):
+     def frozen_json(self, name):
+@@ -56,6 +59,7 @@
+         self.validate_accepted_context()
+         self.validate_support_acceptance()
+         self.validate_foundation_original_acceptance()
++        self.validate_reviewed_prior_failure()
+         self.sources={}
+         audit_spec=self.frozen_json('intended_types.json')
+         require(list(audit_spec['modules'])==MODULES, 'ordered full intended-type audit specifications')
+@@ -482,20 +486,104 @@
+             actual_original_keys=original_keys,selected_pair_count=1,old_proof_compilations=0,old_proof_replays=0)
+         self.save()
+ 
++    def validate_reviewed_prior_failure(self):
++        for name,h in PRIOR_FAILURE_PINS.items():
++            require(file_sha(self.packet_file(name))==h, 'unchanged original failed-attempt evidence')
++        run=self.frozen_json('retry_evidence/provider_run.json')
++        jobs=self.frozen_json('retry_evidence/provider_jobs.json')
++        artifacts=self.frozen_json('retry_evidence/provider_artifacts.json')
++        failure=self.frozen_json('retry_evidence/receipt.json')
++        released=self.frozen_json('retry_evidence/pins.json')
++        require(run['id']==51699814297 and run['head_sha']=='8013ae58ed2e1a0ca112a7d089ecbfef935c4229' and
++                run['head_branch']==self.p['publisher_branch'] and run['run_attempt']==1 and
++                run['status']=='completed' and run['conclusion']=='failure' and
++                run['workflow_id']==467502371 and
++                run['path']=='.github/workflows/'+self.p['workflow_file'], 'exact original terminal failed run')
++        require(len(jobs['jobs'])==1 and jobs['jobs'][0]['id']==159818252794 and
++                jobs['jobs'][0]['run_id']==run['id'] and jobs['jobs'][0]['status']=='completed' and
++                jobs['jobs'][0]['conclusion']=='failure', 'original failed job identity')
++        require(len(artifacts['artifacts'])==1, 'exact original failed artifact inventory')
++        artifact=artifacts['artifacts'][0]
++        require(artifact['id']==17814996321 and artifact['size_in_bytes']==1189 and
++                artifact['digest']=='sha256:5c1ce198cf7af41abbb73d15bbcab3bbf3928b5ee878f539d508ce5ffc21b6cd' and
++                artifact['workflow_run']['id']==run['id'] and
++                artifact['workflow_run']['head_sha']==run['head_sha'], 'original failed artifact identity')
++        raw=self.packet_file('retry_evidence/original_artifact.zip').read_bytes()
++        require(len(raw)==1189 and digest(raw)=='5c1ce198cf7af41abbb73d15bbcab3bbf3928b5ee878f539d508ce5ffc21b6cd',
++                'whole genuine original failure ZIP')
++        with zipfile.ZipFile(io.BytesIO(raw)) as z:
++            entries=z.infolist()
++            require(len(entries)==1 and entries[0].filename=='receipt.json' and
++                    not entries[0].is_dir() and entries[0].file_size==2105 and
++                    z.read(entries[0])==self.packet_file('retry_evidence/receipt.json').read_bytes(),
++                    'original one-member ZIP contains the exact failed receipt')
++        require(failure['status']=='FAILED' and
++                failure['error']=='ValueError: regular frozen file: history/first_packet/PUBLICATION_MANIFEST.json' and
++                failure['workflow_run']=='51699814297' and failure['workflow_attempt']=='1' and
++                failure['workflow_commit']==run['head_sha'] and
++                failure['runner_sha256']=='4227307336703c59d0e3d54bfbbca78708af4d9ac69da5a10ed27a490b486d3e' and
++                failure['pins_sha256']=='0a8c8c6ee330eca708727f4d22138f1cbf3290f7dba318e04b4f1432ec5d005a' and
++                failure['reviewed_native_controller_sha256']==REVIEWED_RUNNER_SHA256,
++                'actual failure was the missing published historical manifest before native stages')
++        require(file_sha(self.packet_file('retry_evidence/pins.json'))==failure['pins_sha256'] and
++                released['modules']==self.p['modules'] and released['runtime']==self.p['runtime'] and
++                released['resource_limits']==self.p['resource_limits'] and
++                released['scope']==self.p['scope'] and released['module_count']==released['endpoint_count']==1 and
++                released['accepted_dependency_pairs']==88 and not released['preparation_hold'] and
++                released['workflow_file']==self.p['workflow_file'] and
++                released['publisher_branch']==self.p['publisher_branch'],
++                'original released pins preserve the same mathematical scope and native controls')
++        require(failure['target_modules']==MODULES and failure['scope']==self.p['scope'] and
++                failure['target_source_sha256']=={m:SOURCE_PINS[m][1] for m in MODULES} and
++                failure['phase']=='local_source_preflight' and
++                all(k not in failure for k in ['source_preflight_passed',
++                    'local_source_and_acceptance_metadata_passed',
++                    'restored_dependency_pairs','runtime_reuse']) and
++                failure['steps']==failure['modules']==failure['completed_modules']==[] and
++                failure['artifacts']=={} and not failure['all_target_endpoints_verified'] and
++                all(failure[k]==0 for k in ['native_processes_started','target_compilations',
++                    'target_replays','imported_audits','dependency_compilations','dependency_replays','accepted_endpoint_count']),
++                'only the original zero-native failure qualifies; no partial target acceptance')
++        require(self.p['prior_run_scope']=={
++                'workflow_file':self.p['workflow_file'],'target_modules':MODULES,
++                'allowed_original_failed_run':51699814297,
++                'allowed_original_failed_head':'8013ae58ed2e1a0ca112a7d089ecbfef935c4229',
++                'allowed_original_attempt':1,'allowed_original_workflow_id':467502371},
++                'exact same-workflow one-prior-failure policy')
++        self.prior_failure_validated=True
++        self.report['reviewed_prior_failure']={
++            'run':51699814297,'job':159818252794,'artifact':17814996321,
++            'head':'8013ae58ed2e1a0ca112a7d089ecbfef935c4229','attempt':1,
++            'original_status':'FAILED','original_native_calls':0,'original_acceptance':False,
++            'failure_zip_sha256':digest(raw),'raw_receipt_sha256':file_sha(self.packet_file('retry_evidence/receipt.json')),
++            'original_records_rewritten':False,'live_prior_run_check_required':True}
++        self.save()
++
+     def release_and_dedup(self):
+         if self.p['preparation_hold']:
+             raise Hold('Source/control packet held before dependency retrieval or native execution')
+         require(isinstance(self.p['release_reference'],str) and
+                 self.p['release_reference'].startswith('https://github.com/taco-jpg/p196-algorithm/issues/'), 'recorded exact1/1 release')
+         require(os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1', 'one isolated hosted attempt')
+-        require(self.p['prior_run_policy']=='HOLD_ON_ANY_PRIOR_RUN_PENDING_EXPLICIT_EVIDENCE_REVIEW', 'no duplicate automatic runs')
++        require(self.p['prior_run_policy']=='ALLOW_ONLY_EXACT_REVIEWED_ZERO_NATIVE_FAILURE_51699814297' and
++                self.prior_failure_validated, 'only the reviewed zero-native prior failure may be reused')
+         current=int(os.environ['GITHUB_RUN_ID'])
+         runs=self.api('/actions/workflows/'+self.p['workflow_file']+'/runs?per_page=100')
+         prior=[x for x in runs['workflow_runs'] if x['id']!=current]
+-        if prior or runs.get('total_count',0)>100:
+-            self.report['prior_workflow_runs']=[{'id':x['id'],'status':x['status'],'conclusion':x['conclusion']} for x in prior]
++        permitted=(runs.get('total_count',0)==len(runs['workflow_runs'])==2 and
++            sum(x.get('id')==current for x in runs['workflow_runs'])==1 and len(prior)==1 and
++            prior[0].get('id')==51699814297 and
++            prior[0].get('head_sha')=='8013ae58ed2e1a0ca112a7d089ecbfef935c4229' and
++            prior[0].get('head_branch')==self.p['publisher_branch'] and
++            prior[0].get('status')=='completed' and prior[0].get('conclusion')=='failure' and
++            prior[0].get('run_attempt')==1 and prior[0].get('workflow_id')==467502371)
++        if not permitted:
++            self.report['prior_workflow_runs']=[{'id':x.get('id'),'head_sha':x.get('head_sha'),
++                'status':x.get('status'),'conclusion':x.get('conclusion'),'run_attempt':x.get('run_attempt')} for x in prior]
+             self.save()
+-            raise Hold('Review actual prior workflow evidence before another attempt')
++            raise Hold('Any additional, changed, successful, pending, repeated, or missing prior run requires explicit review')
++        self.report['reviewed_prior_failure']['live_prior_run_guard_passed']=True
++        self.save()
+ 
+     def fetch_blob(self,spec,label):
+         require(re.fullmatch('[0-9a-f]{40}',spec['git_blob']) is not None, 'immutable Git identity')

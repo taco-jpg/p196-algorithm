@@ -1,0 +1,177 @@
+--- reviewed_mirror2/controller.py
++++ held_positive1/controller.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Held scalar and original-word mirror consumers; exact91 accepted inputs; no old proof actions."""
++"""Held original nongrowth relation; exact88 accepted inputs; no old proof actions."""
+ import argparse, base64, gzip, hashlib, io, json, os, re, shutil, signal, sys, tarfile, time
+ from pathlib import Path
+ import urllib.request
+@@ -9,11 +9,11 @@
+ Hold, utc_now, parse_axioms = reviewed.Hold, reviewed.utc_now, reviewed.parse_axioms
+ LIMITS, ALLOWED_AXIOMS = reviewed.LIMITS, reviewed.ALLOWED_AXIOMS
+ GATE_WALL_BUDGET_SECONDS = reviewed.GATE_WALL_BUDGET_SECONDS
+-MODULES = ["P196.UniformSixRelaxationProbe.MirroredOuterThreeIncompatibility","P196.UniformSixRelaxationProbe.MirroredOuterThreeWordIncompatibility"]
+-SOURCE_PINS = {"P196.UniformSixRelaxationProbe.MirroredOuterThreeIncompatibility":(3250,"8e29d154726c583fa56f112b0e9656bd87bb68f1b72cefa1124a520c29f40386"),"P196.UniformSixRelaxationProbe.MirroredOuterThreeWordIncompatibility":(4518,"19f29f6d6ba5e70ea9ff528b98ba9ab6777dba9ada219d3249de805ed0c3343e")}
+-ENDPOINTS = {"P196.UniformSixRelaxationProbe.MirroredOuterThreeIncompatibility":["UniformSixRelaxationProbe.MirroredOuterThreeIncompatibility.no_two_consecutive_mirrored_outer_edges"],"P196.UniformSixRelaxationProbe.MirroredOuterThreeWordIncompatibility":["UniformSixRelaxationProbe.MirroredOuterThreeWordIncompatibility.no_original_word_mirrored_edges"]}
+-AUDIT_PINS = {"P196.UniformSixRelaxationProbe.MirroredOuterThreeIncompatibility":"e50a9533930c3ae9bdeed23bf9fa4b15b1822669f8c171f49f7704b736b61b05","P196.UniformSixRelaxationProbe.MirroredOuterThreeWordIncompatibility":"d78d13a35a821aac5037e7a1e4a8078368137246507c9953d57e78d0b4b827e5"}
+-TYPE_REVIEW_PINS = {"P196.UniformSixRelaxationProbe.MirroredOuterThreeIncompatibility":["source_reviews/MirroredOuterThreeIncompatibility.root_source_review.json","9ee20d58e17cc18eda350c6c7098b766f071bb96ffff40858886346986c533eb"],"P196.UniformSixRelaxationProbe.MirroredOuterThreeWordIncompatibility":["source_reviews/MirroredOuterThreeWordIncompatibility.root_source_review.json","b3fba918bb3b626929a2dc62f3dd45581c49833599b6168362fb320eb8d3ad38"]}
++MODULES = ['P196.UniformSixRelaxationProbe.MirroredNongrowthThreeTail']
++SOURCE_PINS = {'P196.UniformSixRelaxationProbe.MirroredNongrowthThreeTail': (4492, '76fac9b9e24f38407da5f7df342e99ad86633d5d1d1a00096a6b1a5411615980')}
++ENDPOINTS = {'P196.UniformSixRelaxationProbe.MirroredNongrowthThreeTail': ['UniformSixRelaxationProbe.MirroredNongrowthThreeTail.actual_nongrowth_three_tail']}
++AUDIT_PINS = {'P196.UniformSixRelaxationProbe.MirroredNongrowthThreeTail': '3c4804a84b46fa46ab39b7a90503b4edcfdb1a6d90b3f7f761e0e53a111502df'}
++TYPE_REVIEW_PINS = {'P196.UniformSixRelaxationProbe.MirroredNongrowthThreeTail': ['source_reviews/MirroredNongrowthThreeTail.independent_review.json', '9d095091b73389f1e0c574ff10b81eb568373ce2f6e8685a84de7fd3375313ff']}
+ REVIEWED_RUNNER_SHA256 = 'd97e51a84a2e9cb800ee76281fe7e3ffd109fb9b7bc9e75b935f9c67f7aea38b'
+ CONTEXT_SHA256 = '43b397f070e77701a5fdfaaf63c17df37c9baca31ddf2dcf1a5a3f222a856ae2'
+ ACCEPTED_RECEIPT_SHA256 = '2d2ad9c90697de99d067b8707ce960e20e19736a2d3018d34dd63b645182db11'
+@@ -23,7 +23,7 @@
+ SUPPORT_KEYS = {"P196.Actual196NongrowthAdjacency.OuterElevenSupport":"438c4ad9dd302e09a05ea9dab08ab6c6a4dd080f44643535e9dd3cd669e87449","P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix":"ca4741a42e6b873391298588f88a3cf6fcbb4bc64081b2326509496b0daa4da3","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction":"f6bfa0ed8501ca1a0ae8cf7c14e50037993b3546423deef0e2d52b317625b0a9","P196.Foundations.LychrelDigitSums":"24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"}
+ SUPPORT_EVIDENCE_PINS = {"support_evidence/ImportedAudit.lean.txt":"79f9aca573661196231d6c04ceb445240d69650013be2fdd9099ab17f0447ba4","support_evidence/SHA256SUMS.json":"60a11122a9501e4ad8a7dcb140b22571459a5a16143f2df1b8c761bf5b06c4dd","support_evidence/acceptance.json":"f9663e02fbb5faccaa930a6144fb36be4300d88eb4bd41441a216c9490e5ab17","support_evidence/accepted_carrier_handoff.json":"5af9a41f87bc5f73f08e5f9d27532585000c767e3065244348155ee55d0c7453","support_evidence/archive_selection.json":"43e4190ac946c6bdce7b0f4d5495821c74123b0d700194549687543947ab4422","support_evidence/dependency-acceptance.json":"0a1fc50f1110f901b99440817f3a845f1ac7154668100ce66dde0ff56f510aad","support_evidence/four_pair_delta.json":"2e20f75eaa0e7854ec956b086126c8ef6d146521894801c03da7eb5daf9f603d","support_evidence/import-intake.json":"b065b82664799f8299272a4bb8c719f5732e7e52f1ba39d3959a211418cdc77b","support_evidence/incoming-acceptance.json":"cfc0e597a13413d718897de4652330d61aaa734f36808ca5b48c87a0a9f833e9","support_evidence/official-checker-identity.json":"9f0dffdd8cecd078af1e276a6c65b762d85e9715b9be7ca996847e9983407dcf","support_evidence/prebuilt-progress.json":"6d38c7fa73fee500afc615d66dae2d168e43e1bd14e9b9a9e65044ba83b3adce","support_evidence/verification.json":"0877455831ab1b4665bee71b770a8cda46c10f282ed747e2bceb8bbd342f16a3","support_evidence/original_verify.py.txt":"825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"}
+ 
+-class MirroredOuterThreeWordGate(reviewed.Gate):
++class MirroredNongrowthThreeTailGate(reviewed.Gate):
+     def frozen_json(self, name):
+         data = self.packet_file(name).read_bytes()
+         return json.loads(gzip.decompress(data) if name.endswith('.gz') else data)
+@@ -34,12 +34,12 @@
+                 'checker_commit':self.p['runtime']['checker_source_commit'],'toolchain':self.p['toolchain']}
+ 
+     def preflight(self):
+-        require(self.p['schema']=='p196-r62-mirrored-outer-three-two-gate-v1' and
+-                self.p['repository']=='taco-jpg/p196-algorithm', 'fixed mirrored outer-three scope')
++        require(self.p['schema']=='p196-r62-mirrored-nongrowth-one-gate-v1' and
++                self.p['repository']=='taco-jpg/p196-algorithm', 'fixed original nongrowth one-endpoint scope')
+         if self.p.get('source_freeze_status')!='FROZEN_REVIEWED_SOURCE_INPUTS':
+             raise Hold('Final author source and full intended-type audit inputs are not frozen')
+-        require(self.p['module_count']==2 and self.p['endpoint_count']==2 and
+-                [r['module'] for r in self.p['modules']]==MODULES, 'two ordered frozen targets and two endpoints')
++        require(self.p['module_count']==1 and self.p['endpoint_count']==1 and
++                [r['module'] for r in self.p['modules']]==MODULES, 'one frozen target and one endpoint')
+         require(self.p['resource_limits']==LIMITS and self.p['allowed_axioms']==ALLOWED_AXIOMS and
+                 self.p['whole_gate_wall_budget_seconds']==GATE_WALL_BUDGET_SECONDS and
+                 self.p['workflow_timeout_minutes']==360, 'unchanged native caps and axiom policy')
+@@ -96,14 +96,14 @@
+         for row in self.p['modules']:
+             for child in row['imports']:
+                 if child not in MODULES:visit(child)
+-        require(selection['accepted_context_sha256']==CONTEXT_SHA256 and selection['dependency_count']==91 and
+-                len(seen)==91 and order==selection['dependency_order'] and not set(MODULES)&seen,
+-                'exact91 reachable accepted inputs; no earlier consumer imported')
++        require(selection['accepted_context_sha256']==CONTEXT_SHA256 and selection['dependency_count']==88 and
++                len(seen)==88 and order==selection['dependency_order'] and not set(MODULES)&seen,
++                'exact88 reachable accepted inputs; no earlier consumer imported')
+         self.rows={m:self.context_rows[m] for m in order}
+         self.dependency_order=order
+         self.dependencies=self.rows
+         require({group:sum(r['group']==group for r in self.rows.values()) for group in
+-                 ['COHERENT128','ORIGINAL_SUPPORT_FOUR']}=={'COHERENT128':87,'ORIGINAL_SUPPORT_FOUR':4}, 'exact source-bound selected groups')
++                 ['COHERENT128','ORIGINAL_SUPPORT_FOUR']}=={'COHERENT128':87,'ORIGINAL_SUPPORT_FOUR':1}, 'exact source-bound selected groups')
+         require(all(r['group'] in {'COHERENT128','ORIGINAL_SUPPORT_FOUR'} for r in self.rows.values()), 'only the two original accepted input groups')
+         for m,row in self.rows.items():
+             require(re.fullmatch(r'P196(?:\.[A-Za-z0-9_]+)+',m) is not None, 'canonical module')
+@@ -112,10 +112,10 @@
+                 require(e['member']==prefix+m.replace('.','/')+'.'+kind and isinstance(e['bytes'],int) and e['bytes']>0 and
+                         re.fullmatch('[0-9a-f]{64}',e['sha256']) is not None, 'canonical exact input member')
+         self.report.update(local_source_and_acceptance_metadata_passed=True,recorded_accepted_context_pairs=395,recorded_prior_context_pairs=391,
+-            recorded_accepted_dependency_pairs=91,unused_context_pairs_not_materialized=304,
+-            accepted_dependency_tree_materialized=False,requested_endpoint_count=2,
++            recorded_accepted_dependency_pairs=88,unused_context_pairs_not_materialized=307,
++            accepted_dependency_tree_materialized=False,requested_endpoint_count=1,
+             imported_audit_scope='Explicit complete intended-type assertions and exact named-endpoint axiom inventories',
+-            imported_full_type_assertions_requested=2)
++            imported_full_type_assertions_requested=1)
+         self.save()
+ 
+     def validate_accepted_context(self):
+@@ -277,7 +277,7 @@
+         self.support_transport,self.support_sums,self.support_selection=transport,sums,selection
+         self.report['support_input_reuse']={
+             'original_commit':SUPPORT_ARCHIVE['ref'],'original_run':51668700440,'original_mode':'changed',
+-            'new_pairs':4,'source_object_archive_materialized':False,'old_proof_compilations':0,'old_proof_replays':0,
++            'new_pairs':1,'retained_original_support_pairs':4,'selected_original_modules':['P196.Foundations.LychrelDigitSums'],'source_object_archive_materialized':False,'old_proof_compilations':0,'old_proof_replays':0,
+             'earlier_prebuilt_status':'compiled-pending-replay','earlier_prebuilt_native_acceptance':False,
+             'later_original_target_acceptance':'passed','original_receipts_rewritten':False,
+             'foundation_original_key_and_ledger_reference_only':True,
+@@ -340,6 +340,7 @@
+             self.save_dependency_file(row['olean'],obj)
+             self.source_map[module]=source.decode()
+             self.report['restored_dependency_pairs']+=1
++        require(set(original_keys)=={foundation}, 'only the original Foundation pair is materialized')
+         evidence_root=self.output/'reused_support_original_evidence'
+         for member,b in captured.items():
+             if member.startswith('actual-files/'):continue
+@@ -349,14 +350,14 @@
+         self.report['support_input_reuse'].update(
+             source_object_archive_materialized=True,archive_sha256=digest(archive),
+             original_archive_file_count=len(seen),selected_original_member_count=len(captured),
+-            actual_original_keys=original_keys,old_proof_compilations=0,old_proof_replays=0)
++            actual_original_keys=original_keys,selected_pair_count=1,old_proof_compilations=0,old_proof_replays=0)
+         self.save()
+ 
+     def release_and_dedup(self):
+         if self.p['preparation_hold']:
+             raise Hold('Source/control packet held before dependency retrieval or native execution')
+         require(isinstance(self.p['release_reference'],str) and
+-                self.p['release_reference'].startswith('https://github.com/taco-jpg/p196-algorithm/issues/'), 'recorded exact2/2 release')
++                self.p['release_reference'].startswith('https://github.com/taco-jpg/p196-algorithm/issues/'), 'recorded exact1/1 release')
+         require(os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1', 'one isolated hosted attempt')
+         require(self.p['prior_run_policy']=='HOLD_ON_ANY_PRIOR_RUN_PENDING_EXPLICIT_EVIDENCE_REVIEW', 'no duplicate automatic runs')
+         current=int(os.environ['GITHUB_RUN_ID'])
+@@ -425,13 +426,13 @@
+         self.report['restored_dependency_pairs']=87
+         self.save()
+         self.restore_support_inputs()
+-        require(self.report['restored_dependency_pairs']==len(self.source_map)==91 and len(self.archive_members)==182, 'all91 exact selected pairs')
++        require(self.report['restored_dependency_pairs']==len(self.source_map)==88 and len(self.archive_members)==176, 'all88 exact selected pairs')
+         for module,source in self.source_map.items():
+             require(imports(source)==self.rows[module]['imports'], 'every actual source matches selected accepted closure')
+         self.object_root=self.dependency_root/'objects';self.check_dependency_bytes()
+         require(set(self.object_root.rglob('*.olean'))=={self.dependency_root/row['olean']['member'] for row in self.rows.values()}, 'no unaccepted or unused objects')
+-        self.report.update(verified_dependency_pairs=91,accepted_dependency_tree_materialized=True,
+-            source_preflight_passed=True,complete_source_closure_count=93)
++        self.report.update(verified_dependency_pairs=88,accepted_dependency_tree_materialized=True,
++            source_preflight_passed=True,complete_source_closure_count=89)
+         shutil.copyfile(self.pins_path,self.output/'pins.json')
+         for name in self.p['prepared_files']:
+             dest=self.output/'frozen_packet'/name;dest.parent.mkdir(parents=True,exist_ok=True)
+@@ -473,12 +474,12 @@
+ 
+     def verify_targets(self):
+         # Lean and the official checker need one real namespace tree. New
+-        # sources and objects share this root with91 accepted objects.
++        # sources and objects share this root with88 accepted objects.
+         candidate = self.object_root
+         accepted_objects = {candidate / member.removeprefix('objects/')
+                             for member in self.archive_members if member.startswith('objects/')}
+-        require(len(accepted_objects) == 91 and set(candidate.rglob('*.olean')) == accepted_objects,
+-                'exactly91 accepted objects before new compilation')
++        require(len(accepted_objects) == 88 and set(candidate.rglob('*.olean')) == accepted_objects,
++                'exactly88 accepted objects before new compilation')
+         require(all(not path.is_symlink() for path in candidate.rglob('*')),
+                 'one real directory tree without object or directory symlinks')
+         require(all(a != b and not a.startswith(b) and not b.startswith(a)
+@@ -604,11 +605,11 @@
+                 finally:
+                     record['saved_at_utc'] = utc_now()
+                     self.save_module(record)
+-        require(self.report['completed_modules'] == MODULES, 'both frozen mirrored outer-three targets independently completed')
+-        self.report.update(status='MIRRORED_OUTER_THREE_TWO_ENDPOINTS_PASSED',
++        require(self.report['completed_modules'] == MODULES, 'the frozen original nongrowth target independently completed')
++        self.report.update(status='MIRRORED_NONGROWTH_THREE_TAIL_ONE_ENDPOINT_PASSED',
+                            phase='complete', all_target_endpoints_verified=True,
+-                           accepted_endpoint_count=2, dependency_bytes_unchanged=True,
+-                           imported_full_type_assertions_verified=2)
++                           accepted_endpoint_count=1, dependency_bytes_unchanged=True,
++                           imported_full_type_assertions_verified=1)
+         self.save()
+ 
+ def main():
+@@ -618,7 +619,7 @@
+     parser.add_argument('--output',required=True)
+     parser.add_argument('--validate-only',action='store_true')
+     args=parser.parse_args()
+-    gate=MirroredOuterThreeWordGate(args)
++    gate=MirroredNongrowthThreeTailGate(args)
+     try:
+         if not args.validate_only:
+             for signum in reviewed.NATIVE_STOP_SIGNALS:
