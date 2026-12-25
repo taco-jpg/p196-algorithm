@@ -1,0 +1,106 @@
+name: P196 accepted417 metadata preflight
+'on':
+  push:
+    branches:
+      - research/ffba-accepted417-metadata-20261224
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ffba-accepted417-metadata
+  cancel-in-progress: false
+jobs:
+  metadata-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      P196_PACKET: research/checkpoints/ffba-left-tail-verified52/accepted417-hosted-metadata-20261224
+      P196_INTAKE: research/checkpoints/ffba-left-tail-verified52/accepted417-intake-controls-20261224
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            research/checkpoints/ffba-left-tail-verified52/accepted417-hosted-metadata-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted417-intake-controls-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted222-artifact-inventory-preparation-20261224
+      - name: Validate frozen metadata inputs
+        run: |
+          python3 - <<'PY'
+          import ast,hashlib,json,os,pathlib
+          controls=pathlib.Path(os.environ["P196_INTAKE"])
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          raw=(controls/"control_manifest.json").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="9e67ac9f40547e71d2e7bdbf761f0ea82f13a23a8edad5f9cb337fdcb4b4a1f9"
+          manifest=json.loads(raw)
+          assert manifest["frozen_file_count_including_manifest"]==595 and len(manifest["files"])==594
+          for relative,binding in manifest["files"].items():
+              path=controls/relative
+              assert not path.is_symlink(),str(path)
+              raw=path.read_bytes()
+              assert hashlib.sha256(raw).hexdigest()==binding["sha256"],str(path)
+              assert len(raw)==binding["bytes"],str(path)
+              if path.suffix==".py": ast.parse(raw,filename=str(path))
+          assert hashlib.sha256((packet/"root_source_review.json").read_bytes()).hexdigest()=="96a305e59637a3a0903e469bb3798d616eec4ccd4f728bd0d427bce63b4bb8b6"
+          assert hashlib.sha256((controls/"preparation/validate_metadata_only.py").read_bytes()).hexdigest()=="f5275249c54a15506b2bcd07f3167bf39e63c76e8aedd2ea6df65e1f405b9d44"
+          print("EXACT417_FROZEN_METADATA_INPUTS_PASS")
+          PY
+      - name: Obtain the same original27 artifact for metadata recovery
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,importlib.util,os,pathlib
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          helper=packet.parent/"accepted222-artifact-inventory-preparation-20261224/inventory.py"
+          assert hashlib.sha256(helper.read_bytes()).hexdigest()=="904ed9a93afd0451d2ce4c894a4738cce52cabbc2d9759cbac70f492dd384fbb"
+          spec=importlib.util.spec_from_file_location("pinned_downloader",helper)
+          module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+          directory=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_accepted417_metadata_inputs"
+          directory.mkdir()
+          items=[{"id":17825720970,"size_in_bytes":302139741,"sha256":"23eb5cb6243161729e3d0948132e9657baa770ecaf88a3bf86c30c589acdd3c4"}]
+          for item in items:
+              status=module.download_artifact("taco-jpg/p196-algorithm",item,directory/(str(item["id"])+".zip"),os.environ["P196_GITHUB_TOKEN"])
+              print(item["id"],status,flush=True)
+          PY
+      - name: Execute one guarded metadata-only validation
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/p196_accepted417_metadata_results"
+          python3 "$P196_INTAKE/preparation/validate_metadata_only.py" --controls "$P196_INTAKE" --artifact "$RUNNER_TEMP/p196_accepted417_metadata_inputs/17825720970.zip" --fixture "$RUNNER_TEMP/p196_accepted417_metadata_fixture" --output "$RUNNER_TEMP/p196_accepted417_metadata_results/report.json" 2>&1 | tee "$RUNNER_TEMP/p196_accepted417_metadata_results/execution.log"
+      - name: Preserve actual metadata outcomes
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,shutil
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          work=temp/"p196_accepted417_metadata_results"
+          work.mkdir(exist_ok=True)
+          for env,name in [("P196_PACKET","published_launch"),("P196_INTAKE","published_intake")]:
+              shutil.copytree(pathlib.Path(os.environ[env]),work/name,dirs_exist_ok=True)
+          fixture=temp/"p196_accepted417_metadata_fixture"
+          if fixture.is_dir(): shutil.copytree(fixture,work/"recovered_metadata",dirs_exist_ok=True)
+          workflow=pathlib.Path(".github/workflows/ffba-accepted417-metadata.yml")
+          if workflow.is_file(): shutil.copyfile(workflow,work/"workflow.yml.txt")
+          for name in ["report.json"]:
+              path=work/name
+              if not path.is_file(): continue
+              raw=path.read_bytes()
+              print("RECEIPT_SHA256 "+hashlib.sha256(raw).hexdigest()+" "+name)
+              print("BEGIN_FULL_RECEIPT "+name)
+              print(raw.decode(),end="" if raw.endswith(b"\n") else "\n")
+              print("END_FULL_RECEIPT "+name)
+          print("METADATA_ONLY;NO_PROOF_ACCEPTANCE;P196_UNDECIDED")
+          PY
+      - name: Save the complete metadata validation record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-accepted417-metadata-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_accepted417_metadata_results
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
