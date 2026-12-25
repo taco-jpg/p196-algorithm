@@ -1,0 +1,335 @@
+import P196.NeutralNineCap.FixedCarrySecond
+import P196.NeutralNineRightWidthSevenConstruction.PrefixScope
+import Lean
+
+/-! Necessary first-defect options after an arbitrary leading run of nines.
+Only the first four nonmoving edges are peeled. Every carry remains the
+actual carry of its same row. Peeled rows are never asserted to return. -/
+namespace NeutralNineCap.FixedCarryFirstDefect
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76UniformCapGluing N76LiteralBridge
+open NeutralNineRightWidthSevenConstruction
+open FixedCarrySecond
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 20000
+
+/-- A local five-row certificate, strictly weaker than a returning cap. -/
+structure OpeningSegment (C : Nat → Nat) (Q : Nat → List Nat) : Prop where
+  width : ∀ t, t<5 → (Q t).length=(Q 0).length
+  bound : ∀ t, t<5 → bounded (Q t)
+  carry : ∀ t, t<5 → C t≤1
+  opposition : ∀ t, t<5 →
+    C t+exitCarry (Q t).reverse (tableFrame t).highIn=1
+  edges : ∀ t, t<4 →
+    Accept (rightFrame (tableFrame t) (C t) (9*C t) 9)
+      ([9,9]++Q t) ([9,9]++Q (t+1))
+
+private theorem segment_of_returning (C : Nat → Nat) (Q : Nat → List Nat)
+    (h : ReturningNeutralRightCap C Q) : OpeningSegment C Q := by
+  refine ⟨?_,?_,?_,?_,?_⟩
+  · intro t ht
+    exact returning_neutral_constant_width C Q h t (by omega)
+  · intro t ht x hx
+    exact (h t (by omega)).2.1 x (by simp [hx])
+  · intro t ht
+    exact (h t (by omega)).1
+  · intro t ht
+    have he := returning_neutral_actual_opposition C Q h t (by omega)
+    simpa only [Nat.mod_eq_of_lt (by omega : t<76)] using he
+  · intro t ht
+    have he := (h t (by omega)).2
+    simpa only [Nat.mod_eq_of_lt (by omega : t<76),
+      Nat.mod_eq_of_lt (by omega : t+1<228)] using he
+
+
+private theorem segment_row_cons (C : Nat → Nat) (Q : Nat → List Nat)
+    (h : OpeningSegment C Q) (hpos : 0<(Q 0).length)
+    (t : Nat) (ht : t<5) : ∃ x T, Q t=x::T := by
+  have hw := h.width t ht
+  cases he : Q t with
+  | nil => simp [he] at hw; omega
+  | cons x T => exact ⟨x,T,rfl⟩
+
+private theorem segment_bounds (C : Nat → Nat) (Q : Nat → List Nat)
+    (h : OpeningSegment C Q) (t : Nat) (ht : t<5)
+    (x : Nat) (T : List Nat) (he : Q t=x::T) :
+    x≤18 ∧ exitCarry T.reverse (tableFrame t).highIn≤1 := by
+  have hx : x≤18 := h.bound t ht x (by simp [he])
+  have hT : bounded T.reverse := by
+    intro a ham
+    exact h.bound t ht a (by simp [he,List.mem_reverse.mp ham])
+  exact ⟨hx,exit_bound T.reverse (tableFrame t).highIn
+    (original_high_in_le t (by omega)) hT⟩
+
+private theorem segment_opening_data (C : Nat → Nat) (Q : Nat → List Nat)
+    (h : OpeningSegment C Q) (x : Nat) (T : List Nat)
+    (hroot : Q 0=x::T) : OpeningFour C x := by
+  have hpos : 0<(Q 0).length := by simp [hroot]
+  obtain ⟨x1,T1,e1⟩ := segment_row_cons C Q h hpos 1 (by decide)
+  obtain ⟨x2,T2,e2⟩ := segment_row_cons C Q h hpos 2 (by decide)
+  obtain ⟨x3,T3,e3⟩ := segment_row_cons C Q h hpos 3 (by decide)
+  obtain ⟨x4,T4,e4⟩ := segment_row_cons C Q h hpos 4 (by decide)
+  let b0 := exitCarry T.reverse (tableFrame 0).highIn
+  let b1 := exitCarry T1.reverse (tableFrame 1).highIn
+  let b2 := exitCarry T2.reverse (tableFrame 2).highIn
+  let b3 := exitCarry T3.reverse (tableFrame 3).highIn
+  let b4 := exitCarry T4.reverse (tableFrame 4).highIn
+  have hb0 := segment_bounds C Q h 0 (by decide) x T hroot
+  have hb1 := segment_bounds C Q h 1 (by decide) x1 T1 e1
+  have hb2 := segment_bounds C Q h 2 (by decide) x2 T2 e2
+  have hb3 := segment_bounds C Q h 3 (by decide) x3 T3 e3
+  have hb4 := segment_bounds C Q h 4 (by decide) x4 T4 e4
+  have ha0 : Accept (rightFrame (tableFrame 0) (C 0) (9*C 0) 9)
+      (9::9::x::T) (9::9::x1::T1) := by
+    simpa [hroot,e1] using (h.edges 0 (by decide))
+  have ha1 : Accept (rightFrame (tableFrame 1) (C 1) (9*C 1) 9)
+      (9::9::x1::T1) (9::9::x2::T2) := by
+    simpa [e1,e2] using (h.edges 1 (by decide))
+  have ha2 : Accept (rightFrame (tableFrame 2) (C 2) (9*C 2) 9)
+      (9::9::x2::T2) (9::9::x3::T3) := by
+    simpa [e2,e3] using (h.edges 2 (by decide))
+  have ha3 : Accept (rightFrame (tableFrame 3) (C 3) (9*C 3) 9)
+      (9::9::x3::T3) (9::9::x4::T4) := by
+    simpa [e3,e4] using (h.edges 3 (by decide))
+  have he0 := accepted_head_equations (tableFrame 0) true false
+    (C 0) x x1 T T1 (h.carry 0 (by decide))
+    (original_high_in_le 0 (by decide)) (by decide) (by decide) ha0
+  have he1 := accepted_head_equations (tableFrame 1) false false
+    (C 1) x1 x2 T1 T2 (h.carry 1 (by decide))
+    (original_high_in_le 1 (by decide)) (by decide) (by decide) ha1
+  have he2 := accepted_head_equations (tableFrame 2) true false
+    (C 2) x2 x3 T2 T3 (h.carry 2 (by decide))
+    (original_high_in_le 2 (by decide)) (by decide) (by decide) ha2
+  have he3 := accepted_head_equations (tableFrame 3) false false
+    (C 3) x3 x4 T3 T4 (h.carry 3 (by decide))
+    (original_high_in_le 3 (by decide)) (by decide) (by decide) ha3
+  have hop4 := h.opposition 4 (by decide)
+  rw [e4] at hop4
+  have he4 : C 4+(x4+b4)/10=1 := by
+    simpa only [List.reverse_cons,exit_append,exitCarry,b4] using hop4
+  exact ⟨x1,x2,x3,x4,b0,b1,b2,b3,b4,
+    ⟨hb0.1,hb1.1,hb2.1,hb3.1,hb4.1⟩,
+    ⟨hb0.2,hb1.2,hb2.2,hb3.2,hb4.2⟩,
+    he0.1,he1.1,he2.1,he3.1,he4,
+    he0.2,he1.2,he2.2,he3.2⟩
+
+
+
+private theorem neutral_prefix_window (f : CapFrame) (H : Bool)
+    (c : Nat) (Q : List Nat) (hc : c≤1)
+    (hH : f.highLeft0.length=if H then 1 else 0)
+    (hopp : c+exitCarry Q.reverse f.highIn=1) :
+    frameWindow (rightFrame f c (9*c) 9) (9::Q)=
+      9::frameWindow (rightFrame f c (9*c) 9) Q := by
+  cases H with
+  | false =>
+    exact NeutralNineRightPrefixScope.unshifted_neutral_prefix_window
+      f c Q hc hH hopp
+  | true =>
+    run_tac
+      let name := Lean.mkPrivateNameCore `P196.NeutralNineCap.Dynamics
+        `NeutralNineCap.neutral_prefix_window
+      Lean.Elab.Tactic.evalTactic
+        (← `(tactic| exact $(Lean.mkIdent name) f c Q hc hH hopp))
+
+private theorem peel_neutral_edge (f : CapFrame) (H : Bool)
+    (c : Nat) (Q Z : List Nat) (hc : c≤1)
+    (hH : f.highLeft0.length=if H then 1 else 0)
+    (hm : f.targetLeft.length=0)
+    (hopp : c+exitCarry Q.reverse f.highIn=1)
+    (ha : Accept (rightFrame f c (9*c) 9) (9::Q) (9::Z)) :
+    Accept (rightFrame f c (9*c) 9) Q Z := by
+  refine ⟨?_,?_,?_,?_⟩
+  · intro a ham
+    exact ha.1 a (List.mem_cons_of_mem 9 ham)
+  · simp only [rightFrame,ite_self]
+  · have hw := ha.2.2.1
+    rw [neutral_prefix_window f H c Q hc hH hopp] at hw
+    simp only [rightFrame,hm,List.replicate_zero,List.nil_append,List.cons_append] at hw ⊢
+    exact (List.cons.inj hw).2
+  · simpa only [rightFrame,exitCarry,nine_carry c hc] using ha.2.2.2
+
+private theorem opening_frame (t : Nat) (ht : t<4) :
+    ∃ H : Bool, (tableFrame t).highLeft0.length=(if H then 1 else 0) ∧
+      (tableFrame t).targetLeft.length=0 := by
+  have hs : t=0 ∨ t=1 ∨ t=2 ∨ t=3 := by omega
+  rcases hs with rfl|rfl|rfl|rfl
+  · exact ⟨true,by decide,by decide⟩
+  · exact ⟨false,by decide,by decide⟩
+  · exact ⟨true,by decide,by decide⟩
+  · exact ⟨false,by decide,by decide⟩
+
+
+private theorem segment_nine_rows (C : Nat → Nat) (Q : Nat → List Nat)
+    (h : OpeningSegment C Q) (T : List Nat) (hroot : Q 0=9::T) :
+    ∀ t, t<5 → Q t=9::(Q t).tail := by
+  intro t
+  induction t with
+  | zero =>
+    intro ht
+    simp only [hroot,List.tail_cons]
+  | succ t ih =>
+    intro ht
+    have ht4 : t<4 := by omega
+    let U := (Q t).tail
+    have hp : Q t=9::U := ih (by omega)
+    obtain ⟨y,Z,hz⟩ := segment_row_cons C Q h
+      (by simp [hroot]) (t+1) ht
+    obtain ⟨H,hH,hm⟩ := opening_frame t ht4
+    have ha : Accept (rightFrame (tableFrame t) (C t) (9*C t) 9)
+        (9::9::9::U) (9::9::y::Z) := by
+      have he := h.edges t ht4
+      rw [hp,hz] at he
+      exact he
+    have hy : y=9 := by
+      run_tac
+        let name := Lean.mkPrivateNameCore `P196.NeutralNineCap.FixedCarrySecond
+          `NeutralNineCap.FixedCarrySecond.accepted_nine_head
+        Lean.Elab.Tactic.evalTactic (← `(tactic|
+          exact $(Lean.mkIdent name) (tableFrame t) H (C t) y U Z
+            (h.carry t (by omega)) (original_high_in_le t (by omega))
+            hH hm ha))
+    simpa only [hz,hy,List.tail_cons]
+
+
+private theorem segment_peel_nine (C : Nat → Nat) (Q : Nat → List Nat)
+    (h : OpeningSegment C Q) (T : List Nat) (hroot : Q 0=9::T) :
+    OpeningSegment C (fun t => (Q t).tail) := by
+  let P := fun t => (Q t).tail
+  have hr : ∀ t, t<5 → Q t=9::P t :=
+    segment_nine_rows C Q h T hroot
+  have hb : ∀ t, t<5 → bounded (P t) := by
+    intro t ht x hx
+    apply h.bound t ht x
+    rw [hr t ht]
+    exact List.mem_cons_of_mem 9 hx
+  have he : ∀ t, t<5 →
+      exitCarry (P t).reverse (tableFrame t).highIn≤1 := by
+    intro t ht
+    apply exit_bound
+    · exact original_high_in_le t (by omega)
+    · intro x hx
+      exact hb t ht x (List.mem_reverse.mp hx)
+  have hop : ∀ t, t<5 →
+      C t+exitCarry (P t).reverse (tableFrame t).highIn=1 := by
+    intro t ht
+    have hp := h.opposition t ht
+    rw [hr t ht] at hp
+    simpa only [List.reverse_cons,exit_append,exitCarry,nine_carry _ (he t ht)] using hp
+  change OpeningSegment C P
+  refine ⟨?_,hb,h.carry,hop,?_⟩
+  · intro t ht
+    have hw := h.width t ht
+    rw [hr t ht,hr 0 (by decide)] at hw
+    exact Nat.succ.inj hw
+  · intro t ht
+    obtain ⟨H,hH,hm⟩ := opening_frame t ht
+    have ht5 : t<5 := by omega
+    have hs5 : t+1<5 := by omega
+    have ha := h.edges t ht
+    rw [hr t ht5,hr (t+1) hs5] at ha
+    have hp : C t+exitCarry (9::9::P t).reverse (tableFrame t).highIn=1 := by
+      simpa only [List.reverse_cons,exit_append,exitCarry,
+        nine_carry _ (he t ht5)] using hop t ht5
+    exact peel_neutral_edge (tableFrame t) H (C t)
+      (9::9::P t) (9::9::P (t+1)) (h.carry t ht5) hH hm hp ha
+
+
+private theorem segment_leading_nines (n : Nat) (C : Nat → Nat)
+    (Q : Nat → List Nat) (h : OpeningSegment C Q)
+    (x : Nat) (T : List Nat)
+    (hroot : Q 0=List.replicate n 9++x::T) : OpeningFour C x := by
+  induction n generalizing Q with
+  | zero =>
+    exact segment_opening_data C Q h x T hroot
+  | succ n ih =>
+    have hr : Q 0=9::(List.replicate n 9++x::T) := by
+      simpa only [List.replicate_succ,List.cons_append] using hroot
+    have hs := segment_peel_nine C Q h (List.replicate n 9++x::T) hr
+    have hp : (fun t => (Q t).tail) 0=List.replicate n 9++x::T := by
+      simp only [hr,List.tail_cons]
+    exact ih (fun t => (Q t).tail) hs hp
+
+/-- Arbitrary root prefix length; no persistent defect index is assumed. -/
+theorem fixed_zero_leading_nines (n : Nat) (Q : Nat → List Nat)
+    (h : ReturningNeutralRightCap (fixedCarry 0) Q)
+    (x : Nat) (T : List Nat)
+    (hroot : Q 0=List.replicate n 9++x::T) :
+    x∈[4,5,6,7,9] := by
+  have d := segment_leading_nines n (fixedCarry 0) Q
+    (segment_of_returning (fixedCarry 0) Q h) x T hroot
+  run_tac
+    let name := Lean.mkPrivateNameCore `P196.NeutralNineCap.FixedCarrySecond
+      `NeutralNineCap.FixedCarrySecond.local_zero_options
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent name) x d))
+
+theorem fixed_two_leading_nines (n : Nat) (Q : Nat → List Nat)
+    (h : ReturningNeutralRightCap (fixedCarry 2) Q)
+    (x : Nat) (T : List Nat)
+    (hroot : Q 0=List.replicate n 9++x::T) :
+    x∈[9,11,12,13,14] := by
+  have d := segment_leading_nines n (fixedCarry 2) Q
+    (segment_of_returning (fixedCarry 2) Q h) x T hroot
+  run_tac
+    let name := Lean.mkPrivateNameCore `P196.NeutralNineCap.FixedCarrySecond
+      `NeutralNineCap.FixedCarrySecond.local_two_options
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent name) x d))
+
+
+private theorem first_nonnine (A : List Nat)
+    (h : A≠List.replicate A.length 9) :
+    ∃ n x T, A=List.replicate n 9++x::T ∧ x≠9 := by
+  revert h
+  induction A with
+  | nil =>
+    intro h
+    exact False.elim (h rfl)
+  | cons a T ih =>
+    intro h
+    by_cases ha : a=9
+    · subst a
+      have ht : T≠List.replicate T.length 9 := by
+        intro ht
+        apply h
+        simpa only [List.length_cons,List.replicate_succ] using congrArg (List.cons 9) ht
+      obtain ⟨n,x,U,he,hx⟩ := ih ht
+      refine ⟨n+1,x,U,?_,hx⟩
+      simpa only [List.replicate_succ,List.cons_append] using congrArg (List.cons 9) he
+    · exact ⟨0,a,T,rfl,ha⟩
+
+/-- Every actual offset0 return has a first nonnine, in this four-element set. -/
+theorem fixed_zero_first_defect (Q : Nat → List Nat)
+    (h : ReturningNeutralRightCap (fixedCarry 0) Q) :
+    ∃ n x T, Q 0=List.replicate n 9++x::T ∧ x∈[4,5,6,7] := by
+  have hn := returning_neutral_never_pure_nine (fixedCarry 0) Q
+    (returning_neutral_constant_width (fixedCarry 0) Q h)
+    (returning_neutral_positive_width (fixedCarry 0) Q h) h ⟨0,by decide⟩
+  obtain ⟨n,x,T,he,hx⟩ := first_nonnine (Q 0) hn
+  have hs := fixed_zero_leading_nines n Q h x T he
+  refine ⟨n,x,T,he,?_⟩
+  simp only [List.mem_cons,List.mem_singleton] at hs ⊢
+  omega
+
+/-- Every actual offset2 return has a first nonnine, in this four-element set. -/
+theorem fixed_two_first_defect (Q : Nat → List Nat)
+    (h : ReturningNeutralRightCap (fixedCarry 2) Q) :
+    ∃ n x T, Q 0=List.replicate n 9++x::T ∧ x∈[11,12,13,14] := by
+  have hn := returning_neutral_never_pure_nine (fixedCarry 2) Q
+    (returning_neutral_constant_width (fixedCarry 2) Q h)
+    (returning_neutral_positive_width (fixedCarry 2) Q h) h ⟨0,by decide⟩
+  obtain ⟨n,x,T,he,hx⟩ := first_nonnine (Q 0) hn
+  have hs := fixed_two_leading_nines n Q h x T he
+  refine ⟨n,x,T,he,?_⟩
+  simp only [List.mem_cons,List.mem_singleton] at hs ⊢
+  omega
+
+#print axioms fixed_zero_leading_nines
+#print axioms fixed_two_leading_nines
+#print axioms fixed_zero_first_defect
+#print axioms fixed_two_first_defect
+end NeutralNineCap.FixedCarryFirstDefect
