@@ -1,0 +1,39 @@
+function(U,git,C,F,oldtop,newtop,methods,controllerDelta,workflowDelta,closure,baselineClosure,scope,intake,rootReview,attestation,expected){
+ const checks=[];const ck=(id,ok,evidence)=>{checks.push({id,pass:!!ok,...(evidence===undefined?{}:{evidence})});};
+ const pin=t=>({bytes:U.utf8encode(t).length,sha256:U.sha256(U.utf8encode(t)),git_blob:git(U.utf8encode(t))});
+ function transform(s,es,inverse){for(const e of inverse?[...es].reverse():es){const a=inverse?e.after:e.before,b=inverse?e.before:e.after;ck((inverse?"inverse:":"forward:")+e.label+":"+e.offset_in_current,s.slice(e.offset_in_current,e.offset_in_current+a.length)===a);s=s.slice(0,e.offset_in_current)+b+s.slice(e.offset_in_current+a.length);}return s;}
+ ck("complete_controller_forward",transform(F["baseline-controller.py.txt"],controllerDelta,false)===F[C.controller]);ck("complete_controller_inverse",transform(F[C.controller],controllerDelta,true)===F["baseline-controller.py.txt"]);
+ ck("complete_workflow_forward",transform(F["baseline-workflow.yml.txt"],workflowDelta,false)===F[C.template]);ck("complete_workflow_inverse",transform(F[C.template],workflowDelta,true)===F["baseline-workflow.yml.txt"]);
+ for(const k of Object.keys(oldtop).filter(k=>oldtop[k]===newtop[k]))ck("unchanged_function:"+k,oldtop[k]===newtop[k],pin(newtop[k]));
+ for(const k of Object.keys(methods.old).filter(k=>k!=="__init__"))ck("unchanged_native_method:"+k,methods.old[k]===methods.current[k],pin(methods.current[k]));
+ ck("native_init_only_fixed_count",methods.old.__init__.replace('self.bound["old_module_count"]==4 and len(self.bound["dependencies"])==4','self.bound["old_module_count"]==5 and len(self.bound["dependencies"])==5')===methods.current.__init__);
+ const typeData=[];
+ rootReview.endpoints.forEach((e,i)=>{let start=F["sources/HPrefixFourteenRoom.lean.txt"].indexOf("theorem "+e.name)+"theorem ".length+e.name.length,end=F["sources/HPrefixFourteenRoom.lean.txt"].indexOf(" := by",start);const type=F["sources/HPrefixFourteenRoom.lean.txt"].slice(start,end);
+ ck("full_public_type:"+e.name,type===e.full_public_type);ck("full_audit_type:"+e.name,F["sources/ImportedAudit.lean.txt"].includes("example"+e.full_public_type+" := by"));ck("audit_argument_order:"+e.name,F["sources/ImportedAudit.lean.txt"].includes("exact "+e.qualified_name+" "+e.audit_argument_order.join(" ")));typeData.push({...e,actual_bytes:pin(type).bytes,actual_sha256:pin(type).sha256});});
+ for(const role of ["source","audit"]){const name=role==="source"?"sources/HPrefixFourteenRoom.lean.txt":"sources/ImportedAudit.lean.txt";const p=pin(F[name]);for(const k of ["bytes","sha256"])ck(role+"_"+k,p[k]===rootReview[role][k]);ck(role+"_git_blob",p.git_blob===rootReview[role].git_blob);}
+ ck("same_root48_complete_review",JSON.stringify(attestation.original_review.findings)===JSON.stringify(rootReview));
+ ck("same_root48_raw_endpoints",JSON.stringify(attestation.original_endpoint_records)===JSON.stringify(rootReview.endpoints));
+ ck("actual_source_review_alias",attestation.reviewed_commit===C.source_origin&&attestation.reviewed_commit===rootReview.source_snapshot);
+ ck("old_four_module_records_byte_equivalent",JSON.stringify(closure.modules.slice(0,4))===JSON.stringify(baselineClosure.modules));
+ for(const field of ["runtime","providers","standard_imports","toolchain"])ck("unchanged_closure_"+field,JSON.stringify(closure[field])===JSON.stringify(baselineClosure[field]));
+ ck("five_exact_old_modules",closure.project_module_count===5&&closure.modules.length===5&&JSON.stringify(scope.selected_old_modules)===JSON.stringify(closure.project_order));
+ ck("defs_expected_binding",JSON.stringify(closure.modules[4])===JSON.stringify(expected.module_binding));
+ ck("one_two_three_scope",scope.new_module_count===1&&scope.new_endpoint_count===2&&scope.native_stage_count===3&&scope.targets.length===1);
+ ck("scope_inactive",scope.status==="UNFROZEN"&&scope.activation_base===null&&scope.root_control_review===null&&scope.defs_original_custody_ready===false);
+ ck("intake_genuinely_pending",intake.defs.status==="PENDING_ORIGINAL_BYTE_CUSTODY"&&["carrier_commit","archive","custody_binding","member_map","transport_receipt","independent_intake"].every(k=>intake.defs[k]===null));
+ ck("zero_old_native",scope.old_builds===0&&scope.old_replays===0&&scope.new_tool_builds===0);
+ ck("no_new_trace_ledger",scope.new_trace_files===0&&scope.new_ledger_entries===0);
+ ck("two_actual_dependencies",JSON.stringify(scope.actual_project_dependency_closure)===JSON.stringify([closure.project_order[0],C.defs]));
+ ck("three_unused_retained_modules",JSON.stringify(scope.unused_retained_context)===JSON.stringify(closure.project_order.slice(1,4)));
+ ck("actual_full92_verifier_field",F[C.controller].includes('assert full["verification_script_sha256"]==VERIFIER_SHA')&&!F[C.controller].includes('full["script_sha256"]'));
+ ck("helper_exactly_integrated",F[C.controller].includes(F["restoration/restore_original_defs.py.txt"].trimEnd()));
+ ck("closure_pin",F[C.controller].includes('CLOSURE_SHA="'+pin(F["minimal-dependency-closure.json"]).sha256+'"'));
+ ck("intake_pin",scope.intake_sha256===pin(F["INTAKE.json"]).sha256);
+ ck("retained_strict_flags",F[C.controller].includes('FLAGS=["-j1","-DautoImplicit=false","-DElab.async=false","-DwarningAsError=true"]'));
+ ck("retained_limits",F[C.controller].includes("CAP=8*1024**3")&&F[C.controller].includes("BUDGET=1200")&&F[C.template].includes("ulimit -v 8388608")&&F[C.template].includes("ulimit -t 1200"));
+ ck("dedicated_branch",F[C.controller].includes('BRANCH="'+C.activation_branch+'"')&&F[C.template].includes("branches: ["+C.activation_branch+"]"));
+ ck("historical_branch_unchanged",F[C.controller].includes('run["head_branch"]=="research/serotine95-mixed-prefix-20261224"')||F[C.controller].includes("run['head_branch']==\"research/serotine95-mixed-prefix-20261224\""));
+ ck("five_context_source_object_receipt",F[C.controller].includes('"old_module_count":5')&&F[C.controller].includes('"source_object_files":10'));
+ ck("global2_never_fresh_acceptance",F[C.controller].includes('assert reviewed["global2_fresh_acceptance_claimed"] is False')&&F[C.controller].includes('assert DEFS not in report["phases"]["kernel_replay"]["accepted_module_keys"]'));
+ return {checks,checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,typeData};
+}
