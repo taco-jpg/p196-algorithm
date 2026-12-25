@@ -1,0 +1,7 @@
+# Backward zero cumulative window3
+
+All windows use unchanged reviewed driver09101ed0 and released pinsef864. Window1 original836 component queries remain reused; all later reports record zero original nexts calls. Every window is bounded by20s/512MiB/250000nodes/1000000edges with a fresh100MiB disk launch guard. No native Lean process or ordinary orbit evaluation ran.
+
+Current counts: {"cache_complete": 17168, "cache_empty": 13116, "cache_queries": 17169, "cache_records": 26662, "completed": 4249, "components": 836, "edges": 6473, "max_min_distance": 1, "nodes": 131741, "roots": 125268, "seed_offset": 125268}. Pending cursor: {"child_cursor": 0, "source": 4249, "unfinished_suffix_queries": 1}. The independent saved-data replay passed against the exact current database and all prior journal state transitions. Every intermediate closed database since window2 is preserved as a SHA-bound gzip; the last database is inside the archive unmodified. Every actual command/stdout/stderr/report is retained.
+
+This remains an open partial graph. The recorded maximum minimum distance is not an all-walk bound. Inherited terminal centre is existential and carries no residue claim. The saved16-entry intersection is only data about this partial graph, not an original196 exclusion. Pending Lean semantics and exact actual-history connection remain in parent10a5a643. No mathematical source was changed by these continuations.
