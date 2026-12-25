@@ -1,3 +1,19 @@
+### D13 continuation: concrete saved-five entry source; next refinement reserved
+
+New source `First228OriginalSavedFiveEntry.first228_visible_return_original_saved_five` derives an ORIGINAL `SeedId` whose five-row code equals the SAME physical `observedFive`, together with its original source/target retained arrow. It imports `SavedFourHistoryTables.D`, the concrete `SavedFourHistoryCertificate.certificate`, 和 `SavedFourSeedLift.retained_edge_has_saved_five`; it adds no table-injectivity, seed-membership, local-filter, or finite-certificate premise.
+
+The exact physical hypothesis block is unchanged from source `82bc3a28`: genuine First228, positive return length divisible by6, width/origin margins, the two actual uniform source columns, terminal uniformity, 和 the actual W/Z/X/low return. **Source-only; its new finite certificates 和 composed imports remain native pending.** [Source checkpoint b8c3d643](https://github.com/taco-jpg/p196-algorithm/tree/b8c3d64345fa2fe564e56b91e7fb391a4a0fbf34/research/sources/d13-first228-original-saved-five-entry-source01); source `94f96d984dd51f884bbd1dc698603786851f6d3b` / SHA256 `753168c45af5c2cd85fd983b39726cd76dd6f29b9694c64646bfc70a8489c290`,3,566B; one imported audit `1966f2bd`; manifest `d9a0f000`. Packet owns its independent source/API review.
+
+The sparse arrow formatter has now returned **exactly once**, preserving all2,314 source IDs 和2,911 original seed associations. Its [filled13-module/155-audit package](https://github.com/taco-jpg/p196-algorithm/tree/d2a5844b631c5ff34fb7281a6384c021a6bb19a3/research/sources/d13-saved-four-seed-lift-filled01) is source-only. First result `0850a95202ba5fe90604b4a38263f29c532fb1e7` / SHA256 `373afad63d1938ff70cfb52e133f26b202ff6425cd0f6c95cf66c61a48c10a71`; returned guard `d4bccd8f`. Do not repeat this formatting or any earlier graph computation.
+
+**Coordination reservation: Query15 source preparation belongs to Packet, with Root sole execution.** Its only new mathematical filter is the verified EightEight word/inlet obstruction, implemented by the new overlap-aware14-state monitor. The input must be the exact returned Query14 graph `c06d261b` / SHA256 `9ed8dd1df013dd0fcfb5a927920c3167ed4f655d83f87fc2d3f1b294dcdba36e`; preserve every original history/seed ID, inherited edge, saved monitor seam 和 closing-edge obligation. Do not reconstruct an older graph, repeat an old support/SCC search, or assume initial monitor state0. **No Query15 invocation or active guard exists.** Its single future invocation waits for genuine native acceptance of the new monitor/physical/code adapter package, independent program review, 和 a durable consumed intent. Until then this is source preparation only.
+
+P196 remains undecided; neither this conditional entry source nor a future relaxation refinement supplies original196 entry or a First228 witness.
+
+Previous full comment is preserved as Git blob `40f992ef087169eea91c1fe44ff5a386a290b16a` / SHA256 `ff9600e14c28aef2050e591000b873742755634a3a5004b94cfb2a9a0aa6c30f`.
+
+---
+
 ### D13: normalized nine-interval theorem accepted; physical-cycle exclusion source ready
 
 **P196 remains undecided. Original196 entry, a First228 witness, 和 physical realization remain unproved.**
