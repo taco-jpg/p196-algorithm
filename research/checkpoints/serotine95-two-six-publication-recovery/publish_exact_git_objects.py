@@ -196,9 +196,11 @@ def main():
             == Path(SCRIPT_PATH).read_bytes(), "publisher script changed during activation")
     require(git("diff", "--exit-code").returncode == 0, "dirty checkout")
     remote = git("remote", "get-url", "origin").stdout.decode().strip()
-    parsed = urllib.parse.urlsplit(remote)
-    require(parsed.scheme == "https" and parsed.hostname == "github.com" and parsed.username is None
-            and parsed.path.rstrip("/") in ("/" + REPO, "/" + REPO + ".git"), "unexpected Git remote")
+    allowed_urls = ("https://github.com/" + REPO, "https://github.com/" + REPO + ".git")
+    require(remote.rstrip("/") in allowed_urls, "unexpected Git fetch remote")
+    push_urls = git("remote", "get-url", "--push", "--all", "origin").stdout.decode().splitlines()
+    require(len(push_urls) == 1 and push_urls[0].rstrip("/") in allowed_urls,
+            "unexpected or multiple Git push remotes")
     require(ref(OWNED_BRANCH) == EXPECTED_OWNED, "owned branch changed; no publication allowed")
     require(ref(ARCHIVE_BRANCH, True) is None, "archive already exists; do not repeat publication")
     candidate_metadata = api("/git/commits/" + CANDIDATE)
@@ -235,7 +237,29 @@ def main():
         require(len(data) == size and hashlib.sha256(data).hexdigest() == digest, "reviewed file mismatch")
     require(ref(OWNED_BRANCH) == EXPECTED_OWNED, "owned branch changed before archive publication")
     require(ref(ARCHIVE_BRANCH, True) is None, "archive ref appeared; stop")
-    result = git("push", "--porcelain", "origin", CANDIDATE + ":refs/heads/" + ARCHIVE_BRANCH)
+    hook_dir = Path(os.environ["RUNNER_TEMP"]) / "r95-exact-git-create-only-hooks"
+    require(not hook_dir.exists() and not hook_dir.is_symlink(), "hook directory already exists")
+    hook_dir.mkdir(mode=0o700)
+    hook = hook_dir / "pre-push"
+    hook_source = (
+        "#!/usr/bin/env python3\n"
+        "import sys\n"
+        "expected = " + repr(CANDIDATE) + "\n"
+        "target = " + repr("refs/heads/" + ARCHIVE_BRANCH) + "\n"
+        "urls = " + repr(allowed_urls) + "\n"
+        "lines = sys.stdin.read().splitlines()\n"
+        "ok = len(sys.argv) == 3 and sys.argv[1] == 'origin' and sys.argv[2].rstrip('/') in urls\n"
+        "ok = ok and len(lines) == 1\n"
+        "fields = lines[0].split() if len(lines) == 1 else []\n"
+        "ok = ok and len(fields) == 4 and fields[1] == expected and fields[2] == target and fields[3] == '0' * 40\n"
+        "if not ok:\n"
+        "    print('Refusing push: exact single new archival ref required', file=sys.stderr)\n"
+        "    sys.exit(1)\n"
+    )
+    hook.write_text(hook_source, encoding="utf-8")
+    hook.chmod(0o700)
+    result = git("-c", "core.hooksPath=" + str(hook_dir), "push", "--porcelain", "origin",
+                 CANDIDATE + ":refs/heads/" + ARCHIVE_BRANCH)
     require(ref(ARCHIVE_BRANCH) == CANDIDATE, "archive publication readback mismatch")
     require(ref(OWNED_BRANCH) == EXPECTED_OWNED, "owned branch changed independently")
     receipt = {"schema": "p196-r95-exact-git-archive-publication-v1", "status": "PASS",
