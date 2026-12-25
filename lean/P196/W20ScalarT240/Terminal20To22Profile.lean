@@ -120,8 +120,7 @@ private theorem phase20_five_third_inverse (q c : Nat)
   rcases bits with bit | bit
   · simp [bit] at e1
     exact ⟨by omega,by omega⟩
-  · simp [bit] at e1
-    omega
+  · simp [bit] at e1 <;> omega
 
 /-- Exact same20/21/22 coefficients and carries from original caps. -/
 theorem caps_phase20_to22_profile
