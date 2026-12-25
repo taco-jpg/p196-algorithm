@@ -1,32 +1,32 @@
-# Read-only acquisition of the exact original failed native artifact.
-# Root composes this workflow and its one helper in a fresh two-file control tree.
-name: Inspect original native timeout artifact
+# One ordinary cancellation request at most, for one precisely bound queued retry.
+# Compose with its helper in a fresh two-file tree; no inherited workflows.
+name: Cancel owned stalled native retry
 on:
   push:
-    branches: [maintenance/subject-migration-native-failure-inspection-20261225]
+    branches: [maintenance/subject-migration-native-queue-cleanup-20261225]
     paths:
       - .github/workflows/subject-migration.yml
-      - docs/audit/migrations/native-failure-inspection/inspect_original_artifact.py
+      - docs/audit/migrations/native-queue-cleanup/cancel_stalled_retry.py
 permissions:
   contents: read
-  actions: read
+  actions: write
 concurrency:
-  group: p196-native-failure-inspection-51707347346-1
+  group: p196-native-queue-cleanup-51707347346
   cancel-in-progress: false
 defaults:
   run:
     shell: bash --noprofile --norc -e -o pipefail {0}
 jobs:
-  inspect_original:
-    if: ${{ github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.ref == 'refs/heads/maintenance/subject-migration-native-failure-inspection-20261225' }}
+  queue_cleanup:
+    if: ${{ github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.ref == 'refs/heads/maintenance/subject-migration-native-queue-cleanup-20261225' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
-      - name: Initialize isolated evidence before checkout
+      - name: Initialize cleanup evidence before checkout
         id: initialize
         timeout-minutes: 1
         env:
-          P196_EVIDENCE: ${{ runner.temp }}/native-failure-inspection-51707347346-1
+          P196_EVIDENCE: ${{ runner.temp }}/native-queue-cleanup-51707347346
         run: |
           umask 077
           printf 'P196_EVIDENCE=%s\n' "$P196_EVIDENCE" >> "$GITHUB_ENV"
@@ -36,24 +36,25 @@ jobs:
           import os
           from pathlib import Path
           root = Path(os.environ["P196_EVIDENCE"])
-          expected = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True) / "native-failure-inspection-51707347346-1"
+          expected = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True) / "native-queue-cleanup-51707347346"
           if root != expected:
               raise SystemExit("Evidence root differs")
           root.mkdir(mode=0o700)
           receipt = {
-              "schema": "p196.original-native-artifact-inspection-job.v1",
+              "schema": "p196.owned-queue-cleanup-job.v1",
               "status": "STARTED_BEFORE_CHECKOUT",
               "started_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "inspection_control_commit": os.environ["GITHUB_SHA"],
-              "inspection_run_id": os.environ["GITHUB_RUN_ID"],
-              "inspection_run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
-              "original_run_id": 51707347346,
-              "original_run_attempt": 1,
-              "original_job_id": 159842882098,
-              "original_artifact_id": 17834845333,
-              "original_conclusion": "failure",
-              "native_executed": False,
-              "cache_modified": False,
+              "cleanup_control_commit": os.environ["GITHUB_SHA"],
+              "cleanup_run_id": os.environ["GITHUB_RUN_ID"],
+              "cleanup_run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "target_run_id": 51707347346,
+              "expected_queue_timestamp": "2026-12-25T08:03:38Z",
+              "minimum_queue_age_seconds": 1800,
+              "original_failed_job_id": 159842882098,
+              "original_failed_job_conclusion": "failure",
+              "cancel_post_attempts": 0,
+              "force_cancel": False,
+              "native_retry_requested": False,
               "main_updated": False,
           }
           with (root / "job-started.json").open("x", encoding="utf-8") as stream:
@@ -63,21 +64,21 @@ jobs:
               os.fsync(stream.fileno())
           print(json.dumps(receipt, sort_keys=True))
           PYINIT
-      - name: Check out the exact inspection controller
+      - name: Check out the exact cleanup controller
         id: control_checkout
         uses: actions/checkout@v4
         timeout-minutes: 1
         with:
           ref: ${{ github.sha }}
-          path: .inspection-control
-          sparse-checkout: docs/audit/migrations/native-failure-inspection
+          path: .cleanup-control
+          sparse-checkout: docs/audit/migrations/native-queue-cleanup
           fetch-depth: 1
           persist-credentials: false
           submodules: false
           lfs: false
-      - name: Preserve and inspect the original artifact
-        id: inspect
-        timeout-minutes: 5
+      - name: Check the exact stalled queue and request cancellation at most once
+        id: cleanup
+        timeout-minutes: 7
         env:
           GH_TOKEN: ${{ github.token }}
           PYTHONDONTWRITEBYTECODE: "1"
@@ -89,60 +90,61 @@ jobs:
           import json
           import os
           from pathlib import Path
-          source = Path(".inspection-control/docs/audit/migrations/native-failure-inspection/inspect_original_artifact.py")
+          source = Path(".cleanup-control/docs/audit/migrations/native-queue-cleanup/cancel_stalled_retry.py")
           fd = os.open(source, os.O_RDONLY | os.O_NOFOLLOW)
           with os.fdopen(fd, "rb") as stream:
-              raw = stream.read(26097)
+              raw = stream.read(23162)
           observed = {
               "bytes": len(raw),
               "sha256": hashlib.sha256(raw).hexdigest(),
               "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest(),
           }
           expected = {
-              "bytes": 26096,
-              "sha256": "7184e25bf14e8ba43508228e30ab9c004e824a9bce4fa65ad29174f96ce0ea6c",
-              "git_blob": "5504012c2768418b3aade45a68c78feb8b51d2a4",
+              "bytes": 23161,
+              "sha256": "ae8b7ee82356345036f8388f723cdd41d12522a4efcbcd90f098ded3192d15cd",
+              "git_blob": "d44837f67b4e1e514ec64f19427e4e70288de71c",
           }
           root = Path(os.environ["P196_EVIDENCE"])
           if root.is_symlink() or not root.is_dir():
               raise SystemExit("Evidence root is not a regular directory")
-          with (root / "inspector-source-guard.json").open("x", encoding="utf-8") as stream:
+          with (root / "cleanup-source-guard.json").open("x", encoding="utf-8") as stream:
               json.dump({"expected": expected, "observed": observed, "equal": observed == expected}, stream, indent=2, sort_keys=True)
               stream.write("\n")
           if observed != expected:
-              raise SystemExit("Inspection source pin differs; helper was not executed")
-          with (root / "inspect_original_artifact.py").open("xb") as stream:
+              raise SystemExit("Cleanup source pin differs; helper was not executed")
+          with (root / "cancel_stalled_retry.py").open("xb") as stream:
               stream.write(raw)
               stream.flush()
               os.fsync(stream.fileno())
           PYPIN
           code=0
-          python3 -I .inspection-control/docs/audit/migrations/native-failure-inspection/inspect_original_artifact.py \
-            > "$P196_EVIDENCE/inspector-stdio.log" 2>&1 || code=$?
-          P196_INSPECTOR_EXIT="$code" python3 -I - <<'PYEXIT'
+          python3 -I .cleanup-control/docs/audit/migrations/native-queue-cleanup/cancel_stalled_retry.py \
+            > "$P196_EVIDENCE/cleanup-stdio.log" 2>&1 || code=$?
+          P196_CLEANUP_EXIT="$code" python3 -I - <<'PYEXIT'
           import json
           import os
           from pathlib import Path
           receipt = {
-              "schema": "p196.original-native-artifact-inspector-process.v1",
-              "exit_code": int(os.environ["P196_INSPECTOR_EXIT"]),
-              "original_run_conclusion": "failure",
+              "schema": "p196.owned-queue-cleanup-process.v1",
+              "exit_code": int(os.environ["P196_CLEANUP_EXIT"]),
+              "target_run_id": 51707347346,
+              "original_failed_job_conclusion": "failure",
               "native_acceptance": "NOT_CLAIMED",
           }
-          with (Path(os.environ["P196_EVIDENCE"]) / "inspector-process.json").open("x", encoding="utf-8") as stream:
+          with (Path(os.environ["P196_EVIDENCE"]) / "cleanup-process.json").open("x", encoding="utf-8") as stream:
               json.dump(receipt, stream, indent=2, sort_keys=True)
               stream.write("\n")
               stream.flush()
               os.fsync(stream.fileno())
           PYEXIT
-          cat "$P196_EVIDENCE/inspector-stdio.log" || { if [ "$code" -eq 0 ]; then code=74; fi; }
+          cat "$P196_EVIDENCE/cleanup-stdio.log" || { if [ "$code" -eq 0 ]; then code=74; fi; }
           exit "$code"
-      - name: Retain original inspection step outcomes
+      - name: Retain cleanup outcomes after every result
         id: outcomes
         if: always()
         timeout-minutes: 1
         env:
-          P196_EVIDENCE: ${{ runner.temp }}/native-failure-inspection-51707347346-1
+          P196_EVIDENCE: ${{ runner.temp }}/native-queue-cleanup-51707347346
           P196_STEP_RESULTS: ${{ toJSON(steps) }}
         run: |
           python3 -I - <<'PYOUTCOMES'
@@ -156,36 +158,35 @@ jobs:
           root.mkdir(mode=0o700, exist_ok=True)
           steps = json.loads(os.environ["P196_STEP_RESULTS"])
           receipt = {
-              "schema": "p196.original-native-artifact-inspection-outcomes.v1",
+              "schema": "p196.owned-queue-cleanup-outcomes.v1",
               "recorded_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "inspection_control_commit": os.environ["GITHUB_SHA"],
-              "inspection_run_id": os.environ["GITHUB_RUN_ID"],
-              "inspection_run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "cleanup_control_commit": os.environ["GITHUB_SHA"],
+              "cleanup_run_id": os.environ["GITHUB_RUN_ID"],
+              "cleanup_run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
               "steps": {name: {key: value.get(key) for key in ("outcome", "conclusion")} for name, value in steps.items()},
-              "original_run_id": 51707347346,
-              "original_run_attempt": 1,
-              "original_job_id": 159842882098,
-              "original_conclusion": "failure",
-              "native_executed": False,
-              "cache_modified": False,
+              "target_run_id": 51707347346,
+              "original_failed_job_id": 159842882098,
+              "original_failed_job_conclusion": "failure",
+              "native_retry_requested": False,
+              "force_cancel": False,
               "main_updated": False,
-              "scope": "Artifact custody and inspection only; no native retry or proof acceptance.",
+              "scope": "Owned stalled-queue cleanup only; later cancelled observations do not establish POST causation.",
           }
           with (root / "job-outcomes.json").open("x", encoding="utf-8") as stream:
               json.dump(receipt, stream, indent=2, sort_keys=True)
               stream.write("\n")
               stream.flush()
               os.fsync(stream.fileno())
-          print("P196_INSPECTION_JOB_OUTCOMES " + json.dumps(receipt, sort_keys=True))
+          print("P196_QUEUE_CLEANUP_JOB_OUTCOMES " + json.dumps(receipt, sort_keys=True))
           PYOUTCOMES
-      - name: Upload all original bytes and inspection custody
+      - name: Upload complete cleanup intent and provider custody
         id: evidence_upload
         if: always()
         uses: actions/upload-artifact@v4
         timeout-minutes: 1
         with:
-          name: native-failure-inspection-51707347346-1-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/native-failure-inspection-51707347346-1/
+          name: native-queue-cleanup-51707347346-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/native-queue-cleanup-51707347346/
           if-no-files-found: error
           retention-days: 7
           compression-level: 1
