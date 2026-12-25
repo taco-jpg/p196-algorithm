@@ -865,6 +865,7 @@ theorem right228_phase12_prefix204_fourth_between_ten_and_fifteen
     bad bk12 bk13 bk14 bk15 e12 e13 e14c e14d e15
   rcases obstruction with eight|nine|ten
   · have small := right228_phase16_prefix68_third_zero_or_one R h hw3 a16 eight.1
+    have c16lo : 2≤coeff (R 16) 2 := eight.2
     omega
   · exact right228_phase16_prefix699_impossible R h hw3 a16 nine.1 nine.2
   · have hp17 := right228_high_pair_projection R 0 h (16 : Fin 228) 0
