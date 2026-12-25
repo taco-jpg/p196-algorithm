@@ -1,0 +1,433 @@
+import P196.Foundations.LychrelDigitSums
+
+namespace P196.Actual196NongrowthAdjacency.NineTailFirstHighExtensionObstruction
+
+open DecimalDigits FoldedDecimal
+open OverflowCarryNormalization CarryHistory
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-!
+The exact saved ten-column local certificate cannot extend to the next actual column.
+The shared port signature, rather than the condition s 9 = 16 alone, is excluded.
+The previous local certificate and all original mathematical sources are unchanged.
+The argument is symbolic; no finite search or native proof execution is used here.
+-/
+
+/-- A symbolic contradiction forced by one additional column of the saved signature. -/
+theorem one_column_signature_impossible
+    (x2 x3 x4 x5 x6 x7 x8 e2 e3 e4 e5 e7 e8 : Nat)
+    (hx2 : 2 ≤ x2)
+    (he5 : e5 ≤ 1) (he7 : e7 ≤ 1) (he8 : e8 ≤ 1)
+    (hc2 : (x2 + e2) / 10 = 0)
+    (hc3 : (x3 + e3) / 10 = 0)
+    (hc4 : (x4 + e4) / 10 = 0)
+    (hc5 : (x5 + e5) / 10 = 1)
+    (hc8 : (x8 + e8) / 10 = 1)
+    (h23 : x3 = x2 % 10 + (x2 + e2) % 10)
+    (h34 : x4 = x3 % 10 + 5)
+    (h45 : x5 = (x4 + 1) % 10 + (x4 + e4) % 10)
+    (h56 : x6 = (x5 + 1) % 10 + (x5 + e5) % 10)
+    (h67 : x7 = x6 % 10)
+    (h78 : x8 = (x7 + 1) % 10 + (x7 + e7) % 10) :
+    False := by
+  have h2 : x2 + e2 < 10 := by omega
+  have hx2small : x2 < 10 := by omega
+  have h3 : x3 + e3 < 10 := by omega
+  have hx3small : x3 < 10 := by omega
+  have h4 : x4 + e4 < 10 := by omega
+  rw [Nat.mod_eq_of_lt hx2small, Nat.mod_eq_of_lt h2] at h23
+  rw [Nat.mod_eq_of_lt hx3small] at h34
+  have hx4 : x4 = 9 := by omega
+  have he4 : e4 = 0 := by omega
+  rw [hx4, he4] at h45
+  have hx5 : x5 = 9 := h45
+  have he5one : e5 = 1 := by omega
+  rw [hx5, he5one] at h56
+  have hx6 : x6 = 0 := h56
+  rw [hx6] at h67
+  have hx7 : x7 = 0 := h67
+  rw [hx7] at h78
+  have he7small : e7 < 10 := by omega
+  change x8 = 1 + (0 + e7) % 10 at h78
+  rw [Nat.zero_add, Nat.mod_eq_of_lt he7small] at h78
+  omega
+
+private theorem following_column_laws
+    (q : Nat → Nat) (W k : Nat) (ha : Admissible W q)
+    (hk : k + 1 < W) :
+    (q (k + 1) + carry q (W - (k + 2))) / 10 =
+        carry q (W - (k + 1)) ∧
+    (carry q W = 0 →
+      nextColumns q W (k + 1) =
+        (q (k + 1) + carry q (k + 1)) % 10 +
+          (q (k + 1) + carry q (W - (k + 2))) % 10) ∧
+    (carry q W = 1 →
+      nextColumns q W (k + 1) =
+        (q (k + 1) + carry q (k + 1)) % 10 +
+          (q k + carry q (W - (k + 1))) % 10) := by
+  have hi : k < W := by omega
+  have hs : W - 1 - (k + 1) = W - (k + 2) := by omega
+  have ht : W - 1 - k = W - (k + 1) := by omega
+  refine ⟨?_, ?_, ?_⟩
+  · have h := (folded_carry_transition q W (k + 1) hk ha.2.2.2.1).2
+    simpa only [hs] using h.symm
+  · intro hg
+    simpa only [hs] using
+      folded_emission_no_overflow q W (k + 1) hk ha.2.2.2.1 hg
+  · intro hg
+    have hd := folded_delay_update q W k hi ha.2.2.2.1
+    rw [ht] at hd
+    have h := folded_emission_overflow q W (k + 1) hk hg
+    rw [hd] at h
+    exact h
+
+
+private theorem next_width_ge (q : Nat → Nat) (W : Nat) :
+    W ≤ nextWidth q W := by
+  unfold nextWidth
+  split
+  · exact Nat.le_refl W
+  · exact Nat.le_succ W
+
+
+private theorem history_width_ge (s : Nat → Nat) (L k : Nat) :
+    L ≤ (iterPairs s L k).1 := by
+  induction k with
+  | zero => exact Nat.le_refl L
+  | succ k ih =>
+      exact Nat.le_trans ih
+        (next_width_ge (iterPairs s L k).2 (iterPairs s L k).1)
+
+
+private theorem fixed_signature_rows_impossible
+    (R : Nat → Nat → Nat) (W : Nat → Nat)
+    (ha : ∀ k, Admissible (W k) (R k))
+    (hwidth : ∀ k, 11 ≤ W k)
+    (hnext : ∀ k, R (k + 1) = nextColumns (R k) (W k))
+    (hclock : ∀ k : Fin 9,
+      carry (R k.val) (W k.val) =
+        ([0, 1, 0, 1, 0, 0, 1, 0, 0] : List Nat).getD k.val 0)
+    (hsignature :
+      R 1 9 = 12 ∧ R 3 9 = 5 ∧ R 6 9 = 0 ∧
+      (∀ k : Fin 9,
+        carry (R k.val) 10 =
+          ([1, 1, 0, 0, 1, 1, 0, 1, 0] : List Nat).getD k.val 0) ∧
+      (∀ k : Fin 9,
+        carry (R k.val) (W k.val - 10) =
+          ([0, 0, 0, 0, 0, 1, 0, 0, 1] : List Nat).getD k.val 0)) :
+    False := by
+  obtain ⟨hp1, hp3, hp6, hlo, hhi⟩ := hsignature
+  have hlaws (k : Nat) :=
+    following_column_laws (R k) (W k) 9 (ha k) (by
+      have hw := hwidth k
+      omega)
+  have hbit (k : Nat) : carry (R k) (W k - 11) ≤ 1 :=
+    carry_bounded (R k) (W k) (ha k).2.2.1
+      (W k - 11) (Nat.sub_le _ _)
+  have hclock1 : carry (R 1) (W 1) = 1 := hclock ⟨1, by decide⟩
+  have hclock2 : carry (R 2) (W 2) = 0 := hclock ⟨2, by decide⟩
+  have hclock3 : carry (R 3) (W 3) = 1 := hclock ⟨3, by decide⟩
+  have hclock4 : carry (R 4) (W 4) = 0 := hclock ⟨4, by decide⟩
+  have hclock5 : carry (R 5) (W 5) = 0 := hclock ⟨5, by decide⟩
+  have hclock6 : carry (R 6) (W 6) = 1 := hclock ⟨6, by decide⟩
+  have hclock7 : carry (R 7) (W 7) = 0 := hclock ⟨7, by decide⟩
+  have hlo1 : carry (R 1) 10 = 1 := hlo ⟨1, by decide⟩
+  have hlo2 : carry (R 2) 10 = 0 := hlo ⟨2, by decide⟩
+  have hlo3 : carry (R 3) 10 = 0 := hlo ⟨3, by decide⟩
+  have hlo4 : carry (R 4) 10 = 1 := hlo ⟨4, by decide⟩
+  have hlo5 : carry (R 5) 10 = 1 := hlo ⟨5, by decide⟩
+  have hlo6 : carry (R 6) 10 = 0 := hlo ⟨6, by decide⟩
+  have hlo7 : carry (R 7) 10 = 1 := hlo ⟨7, by decide⟩
+  have hhi1 : carry (R 1) (W 1 - 10) = 0 := hhi ⟨1, by decide⟩
+  have hhi2 : carry (R 2) (W 2 - 10) = 0 := hhi ⟨2, by decide⟩
+  have hhi3 : carry (R 3) (W 3 - 10) = 0 := hhi ⟨3, by decide⟩
+  have hhi4 : carry (R 4) (W 4 - 10) = 0 := hhi ⟨4, by decide⟩
+  have hhi5 : carry (R 5) (W 5 - 10) = 1 := hhi ⟨5, by decide⟩
+  have hhi6 : carry (R 6) (W 6 - 10) = 0 := hhi ⟨6, by decide⟩
+  have hhi8 : carry (R 8) (W 8 - 10) = 1 := hhi ⟨8, by decide⟩
+  have hc2 : (R 2 10 + carry (R 2) (W 2 - 11)) / 10 = 0 := by
+    have h := (hlaws 2).1
+    rw [hhi2] at h
+    exact h
+  have hc3 : (R 3 10 + carry (R 3) (W 3 - 11)) / 10 = 0 := by
+    have h := (hlaws 3).1
+    rw [hhi3] at h
+    exact h
+  have hc4 : (R 4 10 + carry (R 4) (W 4 - 11)) / 10 = 0 := by
+    have h := (hlaws 4).1
+    rw [hhi4] at h
+    exact h
+  have hc5 : (R 5 10 + carry (R 5) (W 5 - 11)) / 10 = 1 := by
+    have h := (hlaws 5).1
+    rw [hhi5] at h
+    exact h
+  have hc8 : (R 8 10 + carry (R 8) (W 8 - 11)) / 10 = 1 := by
+    have h := (hlaws 8).1
+    rw [hhi8] at h
+    exact h
+  have h12 : R 2 10 = (R 1 10 + 1) % 10 + 2 := by
+    have h := (hlaws 1).2.2 hclock1
+    rw [← hnext 1, hlo1, hhi1, hp1] at h
+    exact h
+  have hx2 : 2 ≤ R 2 10 := by omega
+  have h23 : R 3 10 =
+      R 2 10 % 10 + (R 2 10 + carry (R 2) (W 2 - 11)) % 10 := by
+    have h := (hlaws 2).2.1 hclock2
+    rw [← hnext 2, hlo2] at h
+    exact h
+  have h34 : R 4 10 = R 3 10 % 10 + 5 := by
+    have h := (hlaws 3).2.2 hclock3
+    rw [← hnext 3, hlo3, hhi3, hp3] at h
+    exact h
+  have h45 : R 5 10 =
+      (R 4 10 + 1) % 10 + (R 4 10 + carry (R 4) (W 4 - 11)) % 10 := by
+    have h := (hlaws 4).2.1 hclock4
+    rw [← hnext 4, hlo4] at h
+    exact h
+  have h56 : R 6 10 =
+      (R 5 10 + 1) % 10 + (R 5 10 + carry (R 5) (W 5 - 11)) % 10 := by
+    have h := (hlaws 5).2.1 hclock5
+    rw [← hnext 5, hlo5] at h
+    exact h
+  have h67 : R 7 10 = R 6 10 % 10 := by
+    have h := (hlaws 6).2.2 hclock6
+    rw [← hnext 6, hlo6, hhi6, hp6] at h
+    exact h
+  have h78 : R 8 10 =
+      (R 7 10 + 1) % 10 + (R 7 10 + carry (R 7) (W 7 - 11)) % 10 := by
+    have h := (hlaws 7).2.1 hclock7
+    rw [← hnext 7, hlo7] at h
+    exact h
+  exact one_column_signature_impossible
+    (R 2 10) (R 3 10) (R 4 10) (R 5 10) (R 6 10) (R 7 10) (R 8 10)
+    (carry (R 2) (W 2 - 11)) (carry (R 3) (W 3 - 11))
+    (carry (R 4) (W 4 - 11)) (carry (R 5) (W 5 - 11))
+    (carry (R 7) (W 7 - 11)) (carry (R 8) (W 8 - 11))
+    hx2 (hbit 5) (hbit 7) (hbit 8) hc2 hc3 hc4 hc5 hc8
+    h23 h34 h45 h56 h67 h78
+
+/-- The fixed ten-column boundary signature has no complete admissible realization. -/
+theorem saved_ten_column_signature_has_no_actual_extension
+    (s : Nat → Nat) (L : Nat)
+    (ha : Admissible L s) (hL : 11 ≤ L)
+    (hclock : ∀ k : Fin 9,
+      carry (iterPairs s L k.val).2 (iterPairs s L k.val).1 =
+        ([0, 1, 0, 1, 0, 0, 1, 0, 0] : List Nat).getD k.val 0)
+    (hsignature :
+      (iterPairs s L 1).2 9 = 12 ∧
+      (iterPairs s L 3).2 9 = 5 ∧
+      (iterPairs s L 6).2 9 = 0 ∧
+      (∀ k : Fin 9,
+        carry (iterPairs s L k.val).2 10 =
+          ([1, 1, 0, 0, 1, 1, 0, 1, 0] : List Nat).getD k.val 0) ∧
+      (∀ k : Fin 9,
+        carry (iterPairs s L k.val).2 ((iterPairs s L k.val).1 - 10) =
+          ([0, 0, 0, 0, 0, 1, 0, 0, 1] : List Nat).getD k.val 0)) :
+    False := by
+  let R : Nat → Nat → Nat := fun k => (iterPairs s L k).2
+  let W : Nat → Nat := fun k => (iterPairs s L k).1
+  have hr (k : Nat) : Admissible (W k) (R k) :=
+    CarryHistory.iterPairs_admissible s L k ha
+  have hw (k : Nat) : 11 ≤ W k :=
+    Nat.le_trans hL (history_width_ge s L k)
+  have hn (k : Nat) : R (k + 1) = nextColumns (R k) (W k) := rfl
+  exact fixed_signature_rows_impossible R W hr hw hn hclock hsignature
+
+#print axioms one_column_signature_impossible
+#print axioms saved_ten_column_signature_has_no_actual_extension
+
+/- The next endpoint leaves the row1 and row6 upper cuts free. -/
+private theorem weak_signature_impossible
+    (x2 x3 x4 x5 x6 x7 x8 e2 e3 e4 e5 e7 e8 b6 : Nat)
+    (hx2 : 2 ≤ x2)
+    (he5 : e5 ≤ 1) (he7 : e7 ≤ 1) (he8 : e8 ≤ 1) (hb6 : b6 ≤ 1)
+    (hc2 : (x2 + e2) / 10 = 0)
+    (hc3 : (x3 + e3) / 10 = 0)
+    (hc4 : (x4 + e4) / 10 = 0)
+    (hc5 : (x5 + e5) / 10 = 1)
+    (hc8 : (x8 + e8) / 10 = 1)
+    (h23 : x3 = x2 % 10 + (x2 + e2) % 10)
+    (h34 : x4 = x3 % 10 + 5)
+    (h45 : x5 = (x4 + 1) % 10 + (x4 + e4) % 10)
+    (h56 : x6 = (x5 + 1) % 10 + (x5 + e5) % 10)
+    (h67 : x7 = x6 % 10 + b6)
+    (h78 : x8 = (x7 + 1) % 10 + (x7 + e7) % 10) :
+    False := by
+  have h2 : x2 + e2 < 10 := by omega
+  have hx2small : x2 < 10 := by omega
+  have h3 : x3 + e3 < 10 := by omega
+  have hx3small : x3 < 10 := by omega
+  have h4 : x4 + e4 < 10 := by omega
+  rw [Nat.mod_eq_of_lt hx2small, Nat.mod_eq_of_lt h2] at h23
+  rw [Nat.mod_eq_of_lt hx3small] at h34
+  have hx4 : x4 = 9 := by omega
+  have he4 : e4 = 0 := by omega
+  rw [hx4, he4] at h45
+  have hx5 : x5 = 9 := h45
+  have he5one : e5 = 1 := by omega
+  rw [hx5, he5one] at h56
+  have hx6 : x6 = 0 := h56
+  rw [hx6] at h67
+  have hx7 : x7 ≤ 1 := by omega
+  have hx7small : x7 + 1 < 10 := by omega
+  have hx7e7small : x7 + e7 < 10 := by omega
+  rw [Nat.mod_eq_of_lt hx7small, Nat.mod_eq_of_lt hx7e7small] at h78
+  omega
+
+private theorem selected_signature_rows_force_upper_three
+    (R : Nat → Nat → Nat) (W : Nat → Nat)
+    (ha : ∀ k, Admissible (W k) (R k))
+    (hwidth : ∀ k, 11 ≤ W k)
+    (hnext : ∀ k, R (k + 1) = nextColumns (R k) (W k))
+    (hclock : ∀ k : Fin 9,
+      carry (R k.val) (W k.val) =
+        ([0, 1, 0, 1, 0, 0, 1, 0, 0] : List Nat).getD k.val 0)
+    (hneighbors : R 1 9 = 12 ∧ R 3 9 = 5 ∧ R 6 9 = 0)
+    (hlo : ∀ k : Fin 9,
+      carry (R k.val) 10 =
+        ([1, 1, 0, 0, 1, 1, 0, 1, 0] : List Nat).getD k.val 0)
+    (hupper :
+      carry (R 2) (W 2 - 10) = 0 ∧
+      carry (R 4) (W 4 - 10) = 0 ∧
+      carry (R 5) (W 5 - 10) = 1 ∧
+      carry (R 8) (W 8 - 10) = 1) :
+    carry (R 3) (W 3 - 10) = 1 := by
+  obtain ⟨hp1, hp3, hp6⟩ := hneighbors
+  obtain ⟨hhi2, hhi4, hhi5, hhi8⟩ := hupper
+  have upper_bit (k j : Nat) : carry (R k) (W k - j) ≤ 1 :=
+    carry_bounded (R k) (W k) (ha k).2.2.1
+      (W k - j) (Nat.sub_le _ _)
+  by_cases hhi3one : carry (R 3) (W 3 - 10) = 1
+  · exact hhi3one
+  have hhi3 : carry (R 3) (W 3 - 10) = 0 := by
+    have hb := upper_bit 3 10
+    omega
+  have hlaws (k : Nat) :=
+    following_column_laws (R k) (W k) 9 (ha k) (by
+      have hw := hwidth k
+      omega)
+  have hbit (k : Nat) : carry (R k) (W k - 11) ≤ 1 :=
+    carry_bounded (R k) (W k) (ha k).2.2.1
+      (W k - 11) (Nat.sub_le _ _)
+  have hclock1 : carry (R 1) (W 1) = 1 := hclock ⟨1, by decide⟩
+  have hclock2 : carry (R 2) (W 2) = 0 := hclock ⟨2, by decide⟩
+  have hclock3 : carry (R 3) (W 3) = 1 := hclock ⟨3, by decide⟩
+  have hclock4 : carry (R 4) (W 4) = 0 := hclock ⟨4, by decide⟩
+  have hclock5 : carry (R 5) (W 5) = 0 := hclock ⟨5, by decide⟩
+  have hclock6 : carry (R 6) (W 6) = 1 := hclock ⟨6, by decide⟩
+  have hclock7 : carry (R 7) (W 7) = 0 := hclock ⟨7, by decide⟩
+  have hlo1 : carry (R 1) 10 = 1 := hlo ⟨1, by decide⟩
+  have hlo2 : carry (R 2) 10 = 0 := hlo ⟨2, by decide⟩
+  have hlo3 : carry (R 3) 10 = 0 := hlo ⟨3, by decide⟩
+  have hlo4 : carry (R 4) 10 = 1 := hlo ⟨4, by decide⟩
+  have hlo5 : carry (R 5) 10 = 1 := hlo ⟨5, by decide⟩
+  have hlo6 : carry (R 6) 10 = 0 := hlo ⟨6, by decide⟩
+  have hlo7 : carry (R 7) 10 = 1 := hlo ⟨7, by decide⟩
+  have hc2 : (R 2 10 + carry (R 2) (W 2 - 11)) / 10 = 0 := by
+    have h := (hlaws 2).1
+    rw [hhi2] at h
+    exact h
+  have hc3 : (R 3 10 + carry (R 3) (W 3 - 11)) / 10 = 0 := by
+    have h := (hlaws 3).1
+    rw [hhi3] at h
+    exact h
+  have hc4 : (R 4 10 + carry (R 4) (W 4 - 11)) / 10 = 0 := by
+    have h := (hlaws 4).1
+    rw [hhi4] at h
+    exact h
+  have hc5 : (R 5 10 + carry (R 5) (W 5 - 11)) / 10 = 1 := by
+    have h := (hlaws 5).1
+    rw [hhi5] at h
+    exact h
+  have hc8 : (R 8 10 + carry (R 8) (W 8 - 11)) / 10 = 1 := by
+    have h := (hlaws 8).1
+    rw [hhi8] at h
+    exact h
+  have h12 := (hlaws 1).2.2 hclock1
+  rw [← hnext 1, hlo1, hp1] at h12
+  have hright1 : (12 + carry (R 1) (W 1 - 10)) % 10 =
+      2 + carry (R 1) (W 1 - 10) := by
+    have hb := upper_bit 1 10
+    omega
+  rw [hright1] at h12
+  change R 2 10 = (R 1 10 + 1) % 10 +
+    (2 + carry (R 1) (W 1 - 10)) at h12
+  have hx2 : 2 ≤ R 2 10 := by omega
+  have h23 : R 3 10 =
+      R 2 10 % 10 + (R 2 10 + carry (R 2) (W 2 - 11)) % 10 := by
+    have h := (hlaws 2).2.1 hclock2
+    rw [← hnext 2, hlo2] at h
+    exact h
+  have h34 : R 4 10 = R 3 10 % 10 + 5 := by
+    have h := (hlaws 3).2.2 hclock3
+    rw [← hnext 3, hlo3, hhi3, hp3] at h
+    exact h
+  have h45 : R 5 10 =
+      (R 4 10 + 1) % 10 + (R 4 10 + carry (R 4) (W 4 - 11)) % 10 := by
+    have h := (hlaws 4).2.1 hclock4
+    rw [← hnext 4, hlo4] at h
+    exact h
+  have h56 : R 6 10 =
+      (R 5 10 + 1) % 10 + (R 5 10 + carry (R 5) (W 5 - 11)) % 10 := by
+    have h := (hlaws 5).2.1 hclock5
+    rw [← hnext 5, hlo5] at h
+    exact h
+  have h67 : R 7 10 = R 6 10 % 10 + carry (R 6) (W 6 - 10) := by
+    have h := (hlaws 6).2.2 hclock6
+    rw [← hnext 6, hlo6, hp6] at h
+    have hb : carry (R 6) (W 6 - 10) < 10 :=
+      Nat.lt_of_le_of_lt (upper_bit 6 10) (by decide : 1 < 10)
+    rw [Nat.zero_add, Nat.mod_eq_of_lt hb] at h
+    exact h
+  have h78 : R 8 10 =
+      (R 7 10 + 1) % 10 + (R 7 10 + carry (R 7) (W 7 - 11)) % 10 := by
+    have h := (hlaws 7).2.1 hclock7
+    rw [← hnext 7, hlo7] at h
+    exact h
+  exact False.elim (weak_signature_impossible
+    (R 2 10) (R 3 10) (R 4 10) (R 5 10) (R 6 10) (R 7 10) (R 8 10)
+    (carry (R 2) (W 2 - 11)) (carry (R 3) (W 3 - 11))
+    (carry (R 4) (W 4 - 11)) (carry (R 5) (W 5 - 11))
+    (carry (R 7) (W 7 - 11)) (carry (R 8) (W 8 - 11))
+    (carry (R 6) (W 6 - 10))
+    hx2 (hbit 5) (hbit 7) (hbit 8) (upper_bit 6 10) hc2 hc3 hc4 hc5 hc8
+    h23 h34 h45 h56 h67 h78)
+
+
+/-- The remaining exact strip requires the third growing-row upper cut to be one. -/
+theorem selected_ten_column_signature_forces_third_upper_one
+    (s : Nat → Nat) (L : Nat)
+    (ha : Admissible L s) (hL : 11 ≤ L)
+    (hclock : ∀ k : Fin 9,
+      carry (iterPairs s L k.val).2 (iterPairs s L k.val).1 =
+        ([0, 1, 0, 1, 0, 0, 1, 0, 0] : List Nat).getD k.val 0)
+    (hneighbors :
+      (iterPairs s L 1).2 9 = 12 ∧
+      (iterPairs s L 3).2 9 = 5 ∧
+      (iterPairs s L 6).2 9 = 0)
+    (hlow : ∀ k : Fin 9,
+      carry (iterPairs s L k.val).2 10 =
+        ([1, 1, 0, 0, 1, 1, 0, 1, 0] : List Nat).getD k.val 0)
+    (hupper :
+      carry (iterPairs s L 2).2 ((iterPairs s L 2).1 - 10) = 0 ∧
+      carry (iterPairs s L 4).2 ((iterPairs s L 4).1 - 10) = 0 ∧
+      carry (iterPairs s L 5).2 ((iterPairs s L 5).1 - 10) = 1 ∧
+      carry (iterPairs s L 8).2 ((iterPairs s L 8).1 - 10) = 1) :
+    carry (iterPairs s L 3).2 ((iterPairs s L 3).1 - 10) = 1 := by
+  let R : Nat → Nat → Nat := fun k => (iterPairs s L k).2
+  let W : Nat → Nat := fun k => (iterPairs s L k).1
+  have hr (k : Nat) : Admissible (W k) (R k) :=
+    CarryHistory.iterPairs_admissible s L k ha
+  have hw (k : Nat) : 11 ≤ W k :=
+    Nat.le_trans hL (history_width_ge s L k)
+  have hn (k : Nat) : R (k + 1) = nextColumns (R k) (W k) := rfl
+  exact selected_signature_rows_force_upper_three
+    R W hr hw hn hclock hneighbors hlow hupper
+
+#print axioms selected_ten_column_signature_forces_third_upper_one
+
+end P196.Actual196NongrowthAdjacency.NineTailFirstHighExtensionObstruction
