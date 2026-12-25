@@ -216,9 +216,13 @@ private theorem root_rejected (a b c : Nat) (ha : a<19) (hb : b<19)
           List.mem_ofFn.mpr ⟨bf,rfl⟩))
   rcases hc with hc | hc
   · subst c
-    simpa [rootRejectedB,hcharge] using hboth.1
+    have hr := hboth.1
+    rw [rootRejectedB,if_pos hcharge] at hr
+    simpa only [Bool.not_eq_true'] using hr
   · subst c
-    simpa [rootRejectedB,hcharge] using hboth.2
+    have hr := hboth.2
+    rw [rootRejectedB,if_pos hcharge] at hr
+    simpa only [Bool.not_eq_true'] using hr
 
 /-- No original rotation-zero Right228 cap has root width4. The constant
 width fact, charge and terminal classifications remain imported results. -/
