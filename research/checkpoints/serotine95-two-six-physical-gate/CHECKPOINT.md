@@ -1,15 +1,9 @@
-# Inactive TwoSix physical1/1 gate
+# Corrected TwoSix physical gate
 
-The corrected source at `b0f5ec936007d9c0be72cd6ee6b57c08f98c9bd3` 和 its unchanged full imported audit are copied byte for byte. The authentic source/API root review is `1f83ee827bae296a1c9d70b86185cce30d58e07e`.
+Status: UNFROZEN. One new physical module, one endpoint 和 three strict stages reuse the same six accepted original providers. The first attempt failed solely at the fy4 omega goal; no target object or acceptance exists.
 
-The fixed cohort contains one new physical module, one endpoint, 和 three native stages: strict compile, official same-object replay, expanded type/axiom audit. Its exact closure restores six accepted source/object pairs: Foundation, PrefixObstruction, ThirdAlignment, FifthPhysical, SixSupport, 和 TwoSixArithmetic. The ready one-target cohort avoids waiting on the separate NineNine original-byte intake; NineNine 和 FifthArithmetic are absent from the executable dependency graph.
+The exact repaired source is now genuinely Contents-published at3be2fa9933aa2d8fd12a050a9afc6fc3d36ccb30. Its authentic independent31-check review is published at2f36fd28fd7afeec1edaa1af4ed471e07a6394ee. Author12f74 is separately retained as provenance only, without a mandatory runtime fetch. Source/audit hashes 和 full public type are unchanged from the independently reviewed repair.
 
-The complete reviewed b8d controller is preserved as baseline-controller.py.txt. CONTROL_DELTA.json records every literal replacement, full forward/inverse reconstruction, function hashes, unchanged restoration predicates, identical resources, 和 the sole marker-only change in NativeGate.stage. The 11786-byte additional-module restorer is byte-identical to the original reviewed function. It reuses authentic accepted-module receipts inside failed cohorts without manufacturing cohort success.
+The controller retains all32 function/class bodies byte-for-byte, including every native stage, original restorer 和 review predicate. Its only change from actual332359 is resetting SOURCE_PACKET_COMMIT to None until root binds the complete reachable snapshot. The workflow 和 all packet/controller/target paths remain unchanged. No preflight adapter is introduced.
 
-All original archives 和 intake reviews are grafted as their existing immutable Git blobs. Their bytes are never downloaded, repacked, or regenerated during this preparation. Only the exact selected source/object pairs are restored during an eventual gate. Historical failed attempts remain in the original archives; standalone trace/key fields remain null. No old proof is scheduled for compilation or replay.
-
-The scope is UNFROZEN. The source snapshot, activation BASE/head, 和 independent root control review remain null. There is no active workflow, ref update, or native process in this checkpoint. Root owns freeze 和 activation after reviewing these complete files.
-
-## Required Git ancestry
-
-ANCESTRY_BINDINGS.json records the ten actual source/review/provider origins dereferenced by this controller. API comparisons show six are already ancestors of09b4; the three additional preparation parents1f83,7b8f,9da cover the other four through their immediate original-source/intake-review parents. The final activation BASE must retain this preparation checkpoint 和 the final independent root review as ancestors. The existing fetch_commit checks are unchanged. This is a Git reachability binding, with zero Git-fetch/native execution in this preparation.
+The complete source/audit copies 和 actual review are bound now. SOURCE_PACKET_COMMIT, scope source snapshot, activation BASE/head 和 new root control review remain genuinely null. CONTROL_DELTA.json preserves the exact forward/inverse controller edit 和 complete scope binding delta. REPAIR_GATE_BINDINGS.json distinguishes current bindings from the preserved historical metadata. Root alone owns final Contents publication, independent control review, freeze 和 activation. No native/ref/payload action was performed during this preparation.
