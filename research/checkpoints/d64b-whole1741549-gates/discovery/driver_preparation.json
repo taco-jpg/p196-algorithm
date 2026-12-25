@@ -1,0 +1,63 @@
+{
+  "status": "SOURCE_PREPARED_REVIEW_REQUIRED_NOT_EXECUTED",
+  "source_sha256": "fd3adae0a4f55a12ecc173f8c24829bb88359d76fd8001a0685b3dc7b541aa00",
+  "source_bytes": 13026,
+  "template_sha256": "18af83c2625abe8a9e74ef732f1d37633d9429b5e77e993033f6b6ca344a379f",
+  "exact_replacements": [
+    {
+      "old": "One journaled discovery pass for six new length-six prefixes; not a proof.",
+      "new": "One journaled discovery pass for ten new length-six prefixes using the complete prior cache; not a proof."
+    },
+    {
+      "old": "SEEDS = [\n    [17,4,15,4,18,16], [17,4,15,4,18,17], [17,4,15,4,18,18],\n    [17,4,15,18,15,0], [17,4,15,18,15,1], [17,4,15,18,15,9],\n]",
+      "new": "SEEDS = [[17,4,15,4,9,s] for s in range(10)]"
+    },
+    {
+      "old": "closure_current/reviews/root_six17415_seed_dedup.json",
+      "new": "closure_current/reviews/ten1741549_seed_dedup.json"
+    },
+    {
+      "old": "1280091b2008f0f117c4943de7cbc3a3660eb13129582e30f2df1e6dccadb846",
+      "new": "42d2ad26776eb33398b3438d2ae8146aa7dfc4b96d2ca37ff14ccf6eb27a6d97"
+    },
+    {
+      "old": "len(SEEDS) == len({tuple(s) for s in SEEDS}) == 6",
+      "new": "len(SEEDS) == len({tuple(s) for s in SEEDS}) == 10"
+    },
+    {
+      "old": "'schema': 'p196-six-new-prefixes-once-v1'",
+      "new": "'schema': 'p196-ten1741549-new-prefixes-once-v1'"
+    },
+    {
+      "old": "    frames = load_frames((PAYLOAD / 'N76WidthFourExclusion/WidthFourFrames.lean').read_text())",
+      "new": "    prior_cache, prior_bindings = load_prior_cache()\n    frames = load_frames((PAYLOAD / 'N76WidthFourExclusion/WidthFourFrames.lean').read_text())"
+    },
+    {
+      "old": "        'checked_input_sources': identities, 'seeds': SEEDS, 'depth': DEPTH,",
+      "new": "        'checked_input_sources': identities, 'seeds': SEEDS, 'depth': DEPTH,\n        'imported_completed_cache': prior_bindings,\n        'imported_cache_entries': len(prior_cache),"
+    },
+    {
+      "old": "    cache = {}\n    transition_count = 0",
+      "new": "    cache = dict(prior_cache)\n    imported_keys = frozenset(prior_cache)\n    imported_cache_hits = 0\n    transition_count = 0"
+    },
+    {
+      "old": "                        cache_hits += 1",
+      "new": "                        cache_hits += 1\n                        if key in imported_keys:\n                            imported_cache_hits += 1"
+    },
+    {
+      "old": "            'journal_last_sha256': chain,\n        })",
+      "new": "            'journal_last_sha256': chain,\n            'imported_cache_entries': len(prior_cache),\n            'imported_cache_hits': imported_cache_hits,\n        })"
+    },
+    {
+      "old": "            'complete_seed_count': len(results), 'Lean_invocations': 0, 'original_queries': 0,",
+      "new": "            'complete_seed_count': len(results), 'Lean_invocations': 0, 'original_queries': 0,\n            'imported_cache_entries': len(prior_cache),\n            'imported_cache_hits': imported_cache_hits,"
+    }
+  ],
+  "added_function": "def load_prior_cache():\n    prior = RECOVERY / 'remote_progress/six_prefix_opening_once'\n    pins = {\n        'journal.jsonl': 'f9d3c6d8d5baa4b17a7a3b2ef6acae753df105007f8e0721671149aeb595cf0c',\n        'execution.json': '6894fd4e6f37437e3176d69415daca1fa846a332fac5e3515c18896103e9057d',\n        'results.json': '1fd5c35d96c62ea4521397381d38ee4cc073fc9f650d5978e46b6c497651ea5f',\n    }\n    bound = {}\n    for name, expected in pins.items():\n        bound[name] = binding(prior / name)\n        assert bound[name]['sha256'] == expected, name\n    execution = json.loads((prior / 'execution.json').read_text())\n    assert execution['status'] == 'COMPLETED_DISCOVERY_NOT_A_PROOF'\n    assert execution['complete_seed_count'] == 6\n    completed = {}\n    pending = set()\n    chain = '0' * 64\n    count = 0\n    for raw in (prior / 'journal.jsonl').read_bytes().splitlines(keepends=True):\n        item = json.loads(raw)\n        assert item['sequence'] == count and item['previous_sha256'] == chain\n        kind, data = item['kind'], item['data']\n        if kind in ('TRANSITION_START', 'TRANSITION_RESULT'):\n            key = (data['phase'], tuple(data['prefix']))\n            assert 0 <= key[0] < DEPTH\n            if kind == 'TRANSITION_START':\n                assert key not in completed and key not in pending\n                pending.add(key)\n            else:\n                assert key in pending and key not in completed\n                completed[key] = [tuple(p) for p in data['choices']]\n                pending.remove(key)\n        else:\n            assert kind in ('SEED_START','SEED_COMPLETE','LAYER_COMPLETE')\n            assert not pending\n        chain = digest(raw)\n        count += 1\n    assert not pending\n    assert len(completed) == execution['fresh_transition_computations'] == 2832\n    assert count == execution['journal_events'] == 5946\n    assert chain == execution['journal_last_sha256']\n    assert all((phase,tuple(seed)) not in completed for seed in SEEDS for phase in range(DEPTH))\n    return completed, bound\n\n",
+  "all_candidate_and_normalization_code_unchanged": true,
+  "resource_limits_unchanged": true,
+  "reserved_result_files_absent": true,
+  "original_queries": 0,
+  "Lean_invocations": 0,
+  "transition_evaluations": 0
+}
