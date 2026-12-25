@@ -37,7 +37,7 @@ example : ∀
     (_hcols : ∀ r, r < 10 → ∀ i, i < W (r+1) →
       q (r+1) i = nextColumns (q r) (W r) i)
     (_hfit : ∀ r, r < 11 → j < W r)
-    (_hr : carry (q 0) (W 0) = 1)
+    (_hr : DecimalDigits.carry (q 0) (W 0) = 1)
     (_hd : 7 ≤ (actualState (W 0) (q 0) j).delay.toNat)
     (_hp : Port (actualState (W 1) (q 1) j) 1 1 0 1)
     (_hTail : TailFamily (fun r => actualState (W r) (q r) j))

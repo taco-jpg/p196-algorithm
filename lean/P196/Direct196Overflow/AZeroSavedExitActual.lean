@@ -79,7 +79,7 @@ theorem physical_root_delay_one_column_impossible
     (hcols : ∀ r, r < 10 → ∀ i, i < W (r+1) →
       q (r+1) i = nextColumns (q r) (W r) i)
     (hfit : ∀ r, r < 11 → j < W r)
-    (hr : carry (q 0) (W 0) = 1)
+    (hr : DecimalDigits.carry (q 0) (W 0) = 1)
     (hd : 7 ≤ (actualState (W 0) (q 0) j).delay.toNat)
     (hp : Port (actualState (W 1) (q 1) j) 1 1 0 1)
     (hTail : TailFamily (fun r => actualState (W r) (q r) j))
