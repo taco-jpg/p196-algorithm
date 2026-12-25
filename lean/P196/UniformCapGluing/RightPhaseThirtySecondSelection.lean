@@ -359,7 +359,10 @@ theorem right228_phase30_prefix26_third_options
       (R 31).tail.headD 0=14 ∨ (R 31).tail.headD 0=16 at selected
     simpa only [coeff_one] using selected
   have selectedC : c30=5 ∨ c30=6 ∨ c30=8 ∨ c30=9 ∨ c30=14 := by
-    rcases selectedB with hb|hb|hb|hb <;> omega
+    have carry_cases : (c30+k30)/10=0 ∨ (c30+k30)/10=1 := by omega
+    have digit_cases : c30/10=0 ∨ c30/10=1 := by omega
+    rcases carry_cases with hc|hc <;> rcases digit_cases with hd|hd
+    all_goals rcases selectedB with hb|hb|hb|hb <;> omega
   have nineCarry : c30=9 → k30=1 := by
     intro nine
     rcases selectedB with hb|hb|hb|hb <;> omega
