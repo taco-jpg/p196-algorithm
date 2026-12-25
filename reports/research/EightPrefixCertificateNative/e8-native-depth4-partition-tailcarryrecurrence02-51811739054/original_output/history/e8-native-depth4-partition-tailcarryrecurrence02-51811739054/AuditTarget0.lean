@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkTailCarryRecurrence
+#print axioms NeutralNineCap.EightBulkTailCarryRecurrence.response_window_eq_iff_cap_row_eq
+#print axioms NeutralNineCap.EightBulkTailCarryRecurrence.response_window_laps_divisible9
+#print axioms NeutralNineCap.EightBulkTailCarryRecurrence.nine_lap_response_windows_injective
+#print axioms NeutralNineCap.EightBulkTailCarryRecurrence.nine_lap_tail_windows_injective
