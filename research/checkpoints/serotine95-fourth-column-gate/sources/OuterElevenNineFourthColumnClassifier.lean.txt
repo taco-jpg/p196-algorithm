@@ -1,0 +1,112 @@
+import Std
+
+/-!
+A four-column scalar relaxation of nine literal folded transitions.
+The candidate uses only the initial fourth coefficient and nine high-cut bits.
+It does not assume a precomputed accepted-input table or a whole physical word.
+All nine clock guards, the first seven triples, and all four terminal bounds
+are checked before the fourth coefficient of row six is returned.
+-/
+namespace P196.Actual196NongrowthAdjacency.OuterElevenNineFourthColumnClassifier
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+structure Quad where
+  a : Nat
+  b : Nat
+  c : Nat
+  d : Nat
+  deriving DecidableEq, Repr
+
+/-- The low bit at time i; the candidate only uses i=0,...,8. -/
+def cut (code i : Nat) : Nat := (code / 2 ^ i) % 2
+
+/-- Four literal coefficients, with a high incoming carry at the cut
+four positions inside the current physical width. The total high carry
+must equal the prescribed clock before the emitted row is accepted. -/
+def step (q : Quad) (g highBoundary : Nat) : Option Quad :=
+  let h3 := (q.d + highBoundary) / 10
+  let h2 := (q.c + h3) / 10
+  let h1 := (q.b + h2) / 10
+  let h0 := (q.a + h1) / 10
+  let l1 := q.a / 10
+  let l2 := (q.b + l1) / 10
+  let l3 := (q.c + l2) / 10
+  if h0 = g then
+    if g = 0 then
+      some {
+        a := q.a % 10 + (q.a + h1) % 10
+        b := (q.b + l1) % 10 + (q.b + h2) % 10
+        c := (q.c + l2) % 10 + (q.c + h3) % 10
+        d := (q.d + l3) % 10 + (q.d + highBoundary) % 10
+      }
+    else
+      some {
+        a := 1 + q.a % 10
+        b := (q.b + l1) % 10 + (q.a + h1) % 10
+        c := (q.c + l2) % 10 + (q.b + h2) % 10
+        d := (q.d + l3) % 10 + (q.c + h3) % 10
+      }
+  else none
+
+/-- Preserve the supplied row while checking its complete required triple. -/
+def withPrefix (q : Quad) (a b c : Nat) : Option Quad :=
+  if q.a = a ∧ q.b = b ∧ q.c = c then some q else none
+
+/-- Clock 010100100, with triples
+749,14818,51317,11716,2914,599,1199 at rows zero through six.
+The return value is row six's fourth coefficient, after all nine edges
+and every fourth-coordinate terminal bound have succeeded. -/
+def candidate (x code : Nat) : Option Nat := do
+  let q0 : Quad := ⟨7, 4, 9, x⟩
+  let q1 ← step q0 0 (cut code 0)
+  let q1 ← withPrefix q1 14 8 18
+  let q2 ← step q1 1 (cut code 1)
+  let q2 ← withPrefix q2 5 13 17
+  let q3 ← step q2 0 (cut code 2)
+  let q3 ← withPrefix q3 11 7 16
+  let q4 ← step q3 1 (cut code 3)
+  let q4 ← withPrefix q4 2 9 14
+  let q5 ← step q4 0 (cut code 4)
+  let q5 ← withPrefix q5 5 9 9
+  let q6 ← step q5 0 (cut code 5)
+  let q6 ← withPrefix q6 11 9 9
+  let q7 ← step q6 1 (cut code 6)
+  let q8 ← step q7 0 (cut code 7)
+  let q9 ← step q8 0 (cut code 8)
+  if q9.a ≤ 9 ∧ q9.b ≤ 9 ∧ q9.c ≤ 9 ∧ q9.d ≤ 9 then
+    some q6.d
+  else none
+
+private def Classified (x code : Nat) : Prop :=
+  match candidate x code with
+  | none => True
+  | some u =>
+      (x = 2 ∨ x = 4 ∨ x = 6 ∨ x = 8 ∨ x = 9) ∧
+      (u = 4 ∨ u = 5 ∨ u = 6 ∨ u = 7 ∨ u = 9)
+
+private instance (x code : Nat) : Decidable (Classified x code) := by
+  unfold Classified
+  split <;> infer_instance
+
+/-- The closed finite check uses kernel reduction. -/
+private theorem classified_all :
+    ∀ x : Fin 19, ∀ code : Fin 512, Classified x.val code.val := by
+  decide +kernel
+
+/-- Necessary support for every accepted direct scalar candidate.
+This has no converse assertion about a complete word or the orbit of196. -/
+theorem candidate_support
+    (x : Fin 19) (code : Fin 512) (u : Nat)
+    (h : candidate x.val code.val = some u) :
+    (x.val = 2 ∨ x.val = 4 ∨ x.val = 6 ∨ x.val = 8 ∨ x.val = 9) ∧
+    (u = 4 ∨ u = 5 ∨ u = 6 ∨ u = 7 ∨ u = 9) := by
+  have hc := classified_all x code
+  simpa only [Classified, h] using hc
+
+#print axioms candidate_support
+
+end P196.Actual196NongrowthAdjacency.OuterElevenNineFourthColumnClassifier
