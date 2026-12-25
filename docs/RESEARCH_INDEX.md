@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-628 registered groups; 7,150 distinct active Lean modules; 12,946 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+634 registered groups; 7,157 distinct active Lean modules; 12,973 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -2492,6 +2492,48 @@ LeftCaps228 P and ReturningNeutralRightCap for the same actual leftCarry(P t,t),
 
 **Root modules:** [P196.NeutralNineCap.CompatibleRightRootThird](<../lean/P196/NeutralNineCap/CompatibleRightRootThird.lean>).
 
+## NeutralNineFourSpacerOpening
+
+**registered-result** — Same-row opening obstruction for the head-four spacer family
+
+One new module with two endpoints. Under the exact original ReturningNeutralRightCap with fixedCarry 0, a root 4 :: 9 :: T forces the actual reverse-rest exit to equal one. For every positive spacer length, the four-spacer charge alternatives then reduce to (d,u)=(12,10) or (14,1). All actual rows, the same reverse-rest carry, all 228 edges and genuine closure remain premises. No return witness, root enumeration, width bound, exact196 entry or P196 verdict is asserted. The module and its new FourSpacerReturn dependency require successful compilation and fresh replay before acceptance.
+
+**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerOpening.json](<../lean/registry.d/NeutralNineFourSpacerOpening.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.NeutralNineCap.FixedCarryFourSpacerOpening](<../lean/P196/NeutralNineCap/FixedCarryFourSpacerOpening.lean>).
+
+## NeutralNineFourSpacerReturn
+
+**registered-result** — Necessary charge and suffix choices for a four-spacer returning RIGHT root
+
+One new module at arbitrary spacer length. The exact alternating charge of 4 :: replicate m 9 ++ [d,u,4], the existing modulo-eleven charge table and explicit suffix alternatives force odd m and four necessary (d,u) pairs. The returning endpoint applies independently at roots 0, 76 and 152. The compatible endpoint retains all actual LEFT rows and their same transmitted carry, the complete 228 RIGHT edges and genuine 227-to-0 closure. No return witness, finite root census, exact196 entry or P196 verdict is asserted.
+
+**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerReturn.json](<../lean/registry.d/NeutralNineFourSpacerReturn.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.NeutralNineCap.FourSpacerReturn](<../lean/P196/NeutralNineCap/FourSpacerReturn.lean>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+
+## NeutralNineFourSpacerStepTwo
+
+**registered-result** — Exact symbolic first-two-edge reduction of the four-spacer suffix family
+
+One new module with two endpoints. The unchanged original fixedCarry 0 return forces d=14,u=1 for every positive spacer length in the explicit six-d/two-u family, and forces actual row two to be replicate (m+2) 9 ++ [12,10]. Complete phase-zero/one windows retain their original target borders and phase-two opposition; no finite root set is evaluated and no returned peeled tail is assumed. All actual 228 edges and closure remain in the return premise.
+
+**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerStepTwo.json](<../lean/registry.d/NeutralNineFourSpacerStepTwo.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.NeutralNineCap.FixedCarryFourSpacerStepTwo](<../lean/P196/NeutralNineCap/FixedCarryFourSpacerStepTwo.lean>).
+
+## NeutralNineFourSpacerTerminal
+
+**registered-result** — Original phase-four exterior exclusion of the complete four-spacer family
+
+One new module with two endpoints. Under the exact fixedCarry 0 stream, no root 4 :: replicate m 9 ++ [d,u,4] returns, for arbitrary m and the explicit six d/two u alternatives. Existing charge handles zero/even lengths. Symbolic full phase-two/three windows propagate the surviving suffix, and the exact original phase-four exterior emits12 against required5. Both collars and both normalization carries are retained; no finite root census, complement symmetry, returned peeled tail, arbitrary-carry exclusion, seed196 entry or P196 verdict is asserted.
+
+**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerTerminal.json](<../lean/registry.d/NeutralNineFourSpacerTerminal.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.NeutralNineCap.FixedCarryFourSpacerTerminal](<../lean/P196/NeutralNineCap/FixedCarryFourSpacerTerminal.lean>).
+
 ## NeutralNineRightAutomaticWidth
 
 **registered-result** — Actual neutral RIGHT automatic width and nonemptiness
@@ -2522,6 +2564,16 @@ One new arbitrary-width module. A returning neutral RIGHT cap for fixedCarry 0 o
 
 **Root modules:** [P196.NeutralNineCap.FixedCarryHead](<../lean/P196/NeutralNineCap/FixedCarryHead.lean>).
 
+## NeutralRightFixedCarryOpening
+
+**registered-result** — Necessary second cells and first eight actual RIGHT heads for two prescribed carry streams
+
+The second-cell theorem uses actual rows0 through4 under Q0=9::x::T. The opening trace retains heads0 through7 and the full moving phase7. Both retain ReturningNeutralRightCap, all228 independent rows, SAME prescribed carry and227-to0 closure. No peeled full return, persistent first-defect position, root census, compatible witness or exact196 entry is claimed.
+
+**Endpoint registry:** [lean/registry.d/NeutralRightFixedCarryOpening.json](<../lean/registry.d/NeutralRightFixedCarryOpening.json>). **Modules:** 2. **Endpoint registrations:** 10.
+
+**Root modules:** [P196.NeutralNineCap.FixedCarrySecond](<../lean/P196/NeutralNineCap/FixedCarrySecond.lean>), [P196.NeutralNineCap.FixedCarryOpeningTrace](<../lean/P196/NeutralNineCap/FixedCarryOpeningTrace.lean>).
+
 ## NeutralRightWidthSevenBlocks01
 
 **registered-result** — Exact RIGHT7 blocks 9,9 and 9,8 with shared certificate and prefix interfaces
@@ -2531,6 +2583,16 @@ Four new modules only. Two exact completed leading-pair blocks receive separate 
 **Endpoint registry:** [lean/registry.d/NeutralRightWidthSevenBlocks01.json](<../lean/registry.d/NeutralRightWidthSevenBlocks01.json>). **Modules:** 4. **Endpoint registrations:** 16.
 
 **Root modules:** [P196.NeutralNineRightWidthSevenConstruction.BlockCheck](<../lean/P196/NeutralNineRightWidthSevenConstruction/BlockCheck.lean>), [P196.NeutralNineRightWidthSevenConstruction.PrefixScope](<../lean/P196/NeutralNineRightWidthSevenConstruction/PrefixScope.lean>), [P196.NeutralNineRightWidthSevenConstruction.Block99](<../lean/P196/NeutralNineRightWidthSevenConstruction/Block99.lean>), [P196.NeutralNineRightWidthSevenConstruction.Block98](<../lean/P196/NeutralNineRightWidthSevenConstruction/Block98.lean>).
+
+## NeutralRightWidthSevenHeadFour
+
+**registered-result** — Four exact width-seven head-four construction checks
+
+Only the four literal roots [4,9,9,9,1,10,4], [4,9,9,9,3,1,4], [4,9,9,9,12,10,4], and [4,9,9,9,14,1,4], under fixedCarry 0, are queried. Each original RootCertificate includes all 228 physical edges, exact final root equality, and every prescribed inlet. No other width or carry stream, and no First228 witness or resolution of P196, is asserted.
+
+**Endpoint registry:** [lean/registry.d/NeutralRightWidthSevenHeadFour.json](<../lean/registry.d/NeutralRightWidthSevenHeadFour.json>). **Modules:** 1. **Endpoint registrations:** 7.
+
+**Root modules:** [P196.NeutralNineRightWidthSevenConstruction.HeadFour](<../lean/P196/NeutralNineRightWidthSevenConstruction/HeadFour.lean>).
 
 ## OddPredecessorTargetCensus
 
