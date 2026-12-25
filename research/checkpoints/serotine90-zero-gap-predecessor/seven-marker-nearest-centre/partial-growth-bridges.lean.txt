@@ -1,0 +1,356 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapMarkerCentre
+import P196.Actual196NongrowthAdjacency.ZeroGapNonemptyMarkerFourSeven
+
+/-!
+The nearest original-source centres for a nonempty seven marker.
+All central carries belong to the same actual two-growth / three-nongrowth
+history. Complete-source divisibility by11 is an explicit hypothesis.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapSevenMarkerNearestCentre
+
+open DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+private def fourOuter (A C a : Nat) : Nat :=
+  let p := (A+a)/10
+  let d := (C+p)/10
+  let b := (C+d)/10
+  (A+a)%10 + (A+b)%10
+
+private def fourInner (A C a : Nat) : Nat :=
+  let p := (A+a)/10
+  let d := (C+p)/10
+  (C+p)%10 + (C+d)%10
+
+private def fiveOuter (A C D a : Nat) : Nat :=
+  let p := (A+a)/10
+  let d := (C+p)/10
+  let f := (D+d)/10
+  let b := (C+f)/10
+  (A+a)%10 + (A+b)%10
+
+private def fiveInner (A C D a : Nat) : Nat :=
+  let p := (A+a)/10
+  let d := (C+p)/10
+  let f := (D+d)/10
+  (C+p)%10 + (C+f)%10
+
+private def fiveCentre (A C D a : Nat) : Nat :=
+  let p := (A+a)/10
+  let d := (C+p)/10
+  2*((D+d)%10)
+
+private theorem four_indices (N j : Nat) (hN : N = 2*j+4) :
+    j < N ∧ j+1 < N ∧ N-1-j = j+3 ∧ N-1-(j+1) = j+2 := by
+  omega
+
+/-- The actual reflected inlet at j+3 is obtained by continuing the SAME
+forward carry through the two equal source-middle columns. -/
+private theorem actual_four_step
+    (x : Nat → Nat) (N j a : Nat)
+    (hN : N = 2*j+4) (ha : Admissible N x)
+    (hc : carry x N = 0) (hlo : carry x j = a) :
+    nextColumns x N j = fourOuter (x j) (x (j+1)) a ∧
+      nextColumns x N (j+1) = fourInner (x j) (x (j+1)) a := by
+  obtain ⟨hj, hj1, hm0, hm1⟩ := four_indices N j hN
+  have hpair : x (j+2) = x (j+1) := by
+    have hs := ha.2.2.2.1 (j+1) hj1
+    rw [hm1] at hs
+    exact hs.symm
+  have hp : carry x (j+1) = (x j+a)/10 := by
+    change (x j+carry x j)/10 = (x j+a)/10
+    rw [hlo]
+  have hd : carry x (j+2) = (x (j+1)+(x j+a)/10)/10 := by
+    change (x (j+1)+carry x (j+1))/10 = (x (j+1)+(x j+a)/10)/10
+    rw [hp]
+  have hb : carry x (j+3) =
+      (x (j+1)+(x (j+1)+(x j+a)/10)/10)/10 := by
+    change (x (j+2)+carry x (j+2))/10 =
+      (x (j+1)+(x (j+1)+(x j+a)/10)/10)/10
+    rw [hpair, hd]
+  have ho := folded_emission_no_overflow x N j hj ha.2.2.2.1 hc
+  rw [hm0, hlo, hb] at ho
+  have hi := folded_emission_no_overflow x N (j+1) hj1 ha.2.2.2.1 hc
+  rw [hm1, hp, hd] at hi
+  exact ⟨ho, hi⟩
+
+private theorem five_indices (N j : Nat) (hN : N = 2*j+5) :
+    j < N ∧ j+1 < N ∧ j+2 < N ∧
+      N-1-j = j+4 ∧ N-1-(j+1) = j+3 ∧ N = 2*(j+2)+1 := by
+  omega
+
+/-- The centre quotient is carried through the actual reflected inner
+column; all three outputs belong to the same finite nongrowth row. -/
+private theorem actual_five_step
+    (x : Nat → Nat) (N j a : Nat)
+    (hN : N = 2*j+5) (ha : Admissible N x)
+    (hc : carry x N = 0) (hlo : carry x j = a) :
+    nextColumns x N j = fiveOuter (x j) (x (j+1)) (x (j+2)) a ∧
+      nextColumns x N (j+1) = fiveInner (x j) (x (j+1)) (x (j+2)) a ∧
+      nextColumns x N (j+2) = fiveCentre (x j) (x (j+1)) (x (j+2)) a := by
+  obtain ⟨hj, hj1, _, hm0, hm1, hNodd⟩ := five_indices N j hN
+  have hpair : x (j+3) = x (j+1) := by
+    have hs := ha.2.2.2.1 (j+1) hj1
+    rw [hm1] at hs
+    exact hs.symm
+  have hp : carry x (j+1) = (x j+a)/10 := by
+    change (x j+carry x j)/10 = (x j+a)/10
+    rw [hlo]
+  have hd : carry x (j+2) = (x (j+1)+(x j+a)/10)/10 := by
+    change (x (j+1)+carry x (j+1))/10 = (x (j+1)+(x j+a)/10)/10
+    rw [hp]
+  have hf : carry x (j+3) =
+      (x (j+2)+(x (j+1)+(x j+a)/10)/10)/10 := by
+    change (x (j+2)+carry x (j+2))/10 =
+      (x (j+2)+(x (j+1)+(x j+a)/10)/10)/10
+    rw [hd]
+  have hb : carry x (j+4) =
+      (x (j+1)+(x (j+2)+(x (j+1)+(x j+a)/10)/10)/10)/10 := by
+    change (x (j+3)+carry x (j+3))/10 =
+      (x (j+1)+(x (j+2)+(x (j+1)+(x j+a)/10)/10)/10)/10
+    rw [hpair, hf]
+  have ho := folded_emission_no_overflow x N j hj ha.2.2.2.1 hc
+  rw [hm0, hlo, hb] at ho
+  have hi := folded_emission_no_overflow x N (j+1) hj1 ha.2.2.2.1 hc
+  rw [hm1, hp, hf] at hi
+  have hcOdd : carry x (2*(j+2)+1) = 0 := by
+    simpa only [hNodd] using hc
+  have hm := odd_center_no_overflow x (j+2) hcOdd
+  have hm' : nextColumns x N (j+2) =
+      2*((x (j+2)+(x (j+1)+(x j+a)/10)/10)%10) := by
+    simpa only [← hNodd, hd] using hm
+  exact ⟨ho, hi, hm'⟩
+
+private theorem admissible_ng (x : Nat → Nat) (N : Nat)
+    (ha : Admissible N x) (hc : carry x N = 0) :
+    Admissible N (nextColumns x N) := by
+  simpa only [nextWidth, hc, if_true] using
+    NormalizationBridge.admissible_next x N ha
+
+private theorem small_contradiction (x y : Nat)
+    (hs : x ≤ 9) (he : x = y) (hy : 9 < y) : False := by
+  omega
+
+private theorem four_centre_contradiction
+    (e : Nat → Nat) (N j : Nat)
+    (ha : Admissible N e) (hN : N = 2*j+4)
+    (hc0 : carry e N = 0)
+    (hc1 : carry (nextColumns e N) N = 0)
+    (hc2 : carry (nextColumns (nextColumns e N) N) N = 0)
+    (hsmall : ∀ i, i < N →
+      nextColumns (nextColumns (nextColumns e N) N) N i ≤ 9)
+    (hloE : carry e j = 1)
+    (hloH : carry (nextColumns e N) j = 0)
+    (hloK : carry (nextColumns (nextColumns e N) N) j = 0)
+    (h7 : e j = 7) (h13 : e (j+1) = 13) : False := by
+  let h := nextColumns e N
+  let k := nextColumns h N
+  let m := nextColumns k N
+  have hcH : carry h N = 0 := hc1
+  have hcK : carry k N = 0 := hc2
+  have haH : Admissible N h := admissible_ng e N ha hc0
+  have haK : Admissible N k := admissible_ng h N haH hcH
+  have eh := actual_four_step e N j 1 hN ha hc0 hloE
+  change h j = fourOuter (e j) (e (j+1)) 1 ∧
+    h (j+1) = fourInner (e j) (e (j+1)) 1 at eh
+  rw [h7, h13] at eh
+  change h j = 16 ∧ h (j+1) = 7 at eh
+  have hk := actual_four_step h N j 0 hN haH hcH hloH
+  change k j = fourOuter (h j) (h (j+1)) 0 ∧
+    k (j+1) = fourInner (h j) (h (j+1)) 0 at hk
+  rw [eh.1, eh.2] at hk
+  change k j = 12 ∧ k (j+1) = 15 at hk
+  have km := actual_four_step k N j 0 hN haK hcK hloK
+  change m j = fourOuter (k j) (k (j+1)) 0 ∧
+    m (j+1) = fourInner (k j) (k (j+1)) 0 at km
+  rw [hk.1, hk.2] at km
+  change m j = 5 ∧ m (j+1) = 12 at km
+  have hj1 : j+1 < N := (four_indices N j hN).2.1
+  exact small_contradiction (m (j+1)) 12 (hsmall (j+1) hj1) km.2 (by decide)
+
+private theorem five_centre_contradiction
+    (e : Nat → Nat) (N j : Nat)
+    (ha : Admissible N e) (hN : N = 2*j+5)
+    (hc0 : carry e N = 0)
+    (hc1 : carry (nextColumns e N) N = 0)
+    (hc2 : carry (nextColumns (nextColumns e N) N) N = 0)
+    (hsmall : ∀ i, i < N →
+      nextColumns (nextColumns (nextColumns e N) N) N i ≤ 9)
+    (hloE : carry e j = 1)
+    (hloH : carry (nextColumns e N) j = 0)
+    (hloK : carry (nextColumns (nextColumns e N) N) j = 0)
+    (h7 : e j = 7) (h13 : e (j+1) = 13)
+    (h10 : e (j+2) = 10) : False := by
+  let h := nextColumns e N
+  let k := nextColumns h N
+  let m := nextColumns k N
+  have hcH : carry h N = 0 := hc1
+  have hcK : carry k N = 0 := hc2
+  have haH : Admissible N h := admissible_ng e N ha hc0
+  have haK : Admissible N k := admissible_ng h N haH hcH
+  have eh := actual_five_step e N j 1 hN ha hc0 hloE
+  change h j = fiveOuter (e j) (e (j+1)) (e (j+2)) 1 ∧
+    h (j+1) = fiveInner (e j) (e (j+1)) (e (j+2)) 1 ∧
+    h (j+2) = fiveCentre (e j) (e (j+1)) (e (j+2)) 1 at eh
+  rw [h7, h13, h10] at eh
+  change h j = 16 ∧ h (j+1) = 7 ∧ h (j+2) = 2 at eh
+  have hk := actual_five_step h N j 0 hN haH hcH hloH
+  change k j = fiveOuter (h j) (h (j+1)) (h (j+2)) 0 ∧
+    k (j+1) = fiveInner (h j) (h (j+1)) (h (j+2)) 0 ∧
+    k (j+2) = fiveCentre (h j) (h (j+1)) (h (j+2)) 0 at hk
+  rw [eh.1, eh.2.1, eh.2.2] at hk
+  change k j = 12 ∧ k (j+1) = 15 ∧ k (j+2) = 4 at hk
+  have km := actual_five_step k N j 0 hN haK hcK hloK
+  change m j = fiveOuter (k j) (k (j+1)) (k (j+2)) 0 ∧
+    m (j+1) = fiveInner (k j) (k (j+1)) (k (j+2)) 0 ∧
+    m (j+2) = fiveCentre (k j) (k (j+1)) (k (j+2)) 0 at km
+  rw [hk.1, hk.2.1, hk.2.2] at km
+  change m j = 5 ∧ m (j+1) = 11 ∧ m (j+2) = 10 at km
+  have hj1 : j+1 < N := (five_indices N j hN).2.1
+  exact small_contradiction (m (j+1)) 11 (hsmall (j+1) hj1) km.2.1 (by decide)
+
+private theorem even_source_indices (L j : Nat) (hL : L = 2*j+2) :
+    j < L ∧ j+1 < L ∧ L-1-j = j+1 ∧ L = 2*(j+1) := by
+  omega
+
+private theorem odd_source_indices (L j : Nat) (hL : L = 2*j+3) :
+    j < L ∧ j+1 < L ∧ j+2 < L ∧ L-1-j = j+2 ∧
+      L-(j+1) = j+2 ∧ j+1 = L-1-(j+1) := by
+  omega
+
+private theorem seven_source_reset (q : Nat → Nat) (j : Nat)
+    (h7 : q j = 7) (hlo : carry q j = 1) :
+    carry q (j+1) = 0 := by
+  change (q j+carry q j)/10 = 0
+  rw [h7, hlo]
+
+private theorem even_source_middle_fourteen
+    (q : Nat → Nat) (L j : Nat) (ha : Admissible L q)
+    (hL : L = 2*j+2) (hc : carry q L = 1)
+    (h7 : q j = 7) (hlo : carry q j = 1) :
+    nextColumns q L (j+1) = 14 := by
+  obtain ⟨hj, hj1, hmirror, hLeven⟩ := even_source_indices L j hL
+  have hpair : q (j+1) = 7 := by
+    have hs := ha.2.2.2.1 j hj
+    rw [hmirror, h7] at hs
+    exact hs.symm
+  have hc1 := seven_source_reset q j h7 hlo
+  have hout : DecimalDigits.output q (j+1) = 7 := by
+    change (q (j+1)+carry q (j+1))%10 = 7
+    rw [hpair, hc1]
+  have hext : extended q L (j+1) = 7 := by
+    simpa only [extended, if_pos hj1] using hout
+  have hcEven : carry q (2*(j+1)) = 1 := by
+    simpa only [hLeven] using hc
+  have he := even_center_overflow q (j+1) hcEven
+  simpa only [← hLeven, hext] using he
+
+private theorem odd_source_middle_fourteen
+    (q : Nat → Nat) (L j : Nat) (ha : Admissible L q)
+    (hL : L = 2*j+3) (hc : carry q L = 1)
+    (h7 : q j = 7) (h16 : q (j+1) = 16)
+    (hlo : carry q j = 1) :
+    nextColumns q L (j+1) = 14 := by
+  obtain ⟨hj, hj1, hj2, hmirror, hback, _⟩ := odd_source_indices L j hL
+  have hpair : q (j+2) = 7 := by
+    have hs := ha.2.2.2.1 j hj
+    rw [hmirror, h7] at hs
+    exact hs.symm
+  have hc1 := seven_source_reset q j h7 hlo
+  have hc2 : carry q (j+2) = 1 := by
+    change (q (j+1)+carry q (j+1))/10 = 1
+    rw [h16, hc1]
+  have hout : DecimalDigits.output q (j+2) = 8 := by
+    change (q (j+2)+carry q (j+2))%10 = 8
+    rw [hpair, hc2]
+  have hext : extended q L (j+2) = 8 := by
+    simpa only [extended, if_pos hj2] using hout
+  have he := folded_emission_overflow q L (j+1) hj1 hc
+  simpa only [hback, h16, hc1, hext] using he
+
+private theorem grown_marker_carries (g : Nat → Nat) (j : Nat)
+    (h17 : g j = 17) (h14 : g (j+1) = 14)
+    (hlo : carry g j = 0) :
+    carry g (j+1) = 1 ∧ carry g (j+2) = 1 := by
+  have hc1 : carry g (j+1) = 1 := by
+    change (g j+carry g j)/10 = 1
+    rw [h17, hlo]
+  have hc2 : carry g (j+2) = 1 := by
+    change (g (j+1)+carry g (j+1))/10 = 1
+    rw [h14, hc1]
+  exact ⟨hc1, hc2⟩
+
+private theorem grown_odd_indices (W j : Nat) (hW : W = 2*j+3) :
+    j+1 < W ∧ j+2 < W ∧ W-1-(j+2) = j ∧ W-(j+1) = j+2 := by
+  omega
+
+private theorem grown_odd_middle_thirteen
+    (g : Nat → Nat) (W j : Nat) (ha : Admissible W g)
+    (hW : W = 2*j+3) (hc : carry g W = 1)
+    (h17 : g j = 17) (h14 : g (j+1) = 14)
+    (hlo : carry g j = 0) :
+    nextColumns g W (j+1) = 13 := by
+  obtain ⟨hj1, hj2, hmirror, hback⟩ := grown_odd_indices W j hW
+  have hpair : g (j+2) = 17 := by
+    have hs := ha.2.2.2.1 (j+2) hj2
+    simpa only [hmirror, h17] using hs
+  obtain ⟨hc1, hc2⟩ := grown_marker_carries g j h17 h14 hlo
+  have hout : DecimalDigits.output g (j+2) = 8 := by
+    change (g (j+2)+carry g (j+2))%10 = 8
+    rw [hpair, hc2]
+  have hext : extended g W (j+2) = 8 := by
+    simpa only [extended, if_pos hj2] using hout
+  have he := folded_emission_overflow g W (j+1) hj1 hc
+  simpa only [hback, h14, hc1, hext] using he
+
+private theorem grown_even_indices (W j : Nat) (hW : W = 2*j+4) :
+    j < W ∧ j+1 < W ∧ j+2 < W ∧ j+3 < W ∧
+      W-1-j = j+3 ∧ W-1-(j+1) = j+2 ∧
+      W-(j+1) = j+3 ∧ W = 2*(j+2) := by
+  omega
+
+private theorem grown_even_middle_thirteen_ten
+    (g : Nat → Nat) (W j : Nat) (ha : Admissible W g)
+    (hW : W = 2*j+4) (hc : carry g W = 1)
+    (h17 : g j = 17) (h14 : g (j+1) = 14)
+    (hlo : carry g j = 0) :
+    nextColumns g W (j+1) = 13 ∧ nextColumns g W (j+2) = 10 := by
+  obtain ⟨hj, hj1, hj2, hj3, hm0, hm1, hback, hWeven⟩ :=
+    grown_even_indices W j hW
+  have hpair0 : g (j+3) = 17 := by
+    have hs := ha.2.2.2.1 j hj
+    rw [hm0, h17] at hs
+    exact hs.symm
+  have hpair1 : g (j+2) = 14 := by
+    have hs := ha.2.2.2.1 (j+1) hj1
+    rw [hm1, h14] at hs
+    exact hs.symm
+  obtain ⟨hc1, hc2⟩ := grown_marker_carries g j h17 h14 hlo
+  have hc3 : carry g (j+3) = 1 := by
+    change (g (j+2)+carry g (j+2))/10 = 1
+    rw [hpair1, hc2]
+  have hout3 : DecimalDigits.output g (j+3) = 8 := by
+    change (g (j+3)+carry g (j+3))%10 = 8
+    rw [hpair0, hc3]
+  have hext3 : extended g W (j+3) = 8 := by
+    simpa only [extended, if_pos hj3] using hout3
+  have he1 := folded_emission_overflow g W (j+1) hj1 hc
+  have h13 : nextColumns g W (j+1) = 13 := by
+    simpa only [hback, h14, hc1, hext3] using he1
+  have hout2 : DecimalDigits.output g (j+2) = 5 := by
+    change (g (j+2)+carry g (j+2))%10 = 5
+    rw [hpair1, hc2]
+  have hext2 : extended g W (j+2) = 5 := by
+    simpa only [extended, if_pos hj2] using hout2
+  have hcEven : carry g (2*(j+2)) = 1 := by
+    simpa only [hWeven] using hc
+  have he2 := even_center_overflow g (j+2) hcEven
+  have h10 : nextColumns g W (j+2) = 10 := by
+    simpa only [← hWeven, hext2] using he2
+  exact ⟨h13, h10⟩
+
+end P196.Actual196NongrowthAdjacency.ZeroGapSevenMarkerNearestCentre

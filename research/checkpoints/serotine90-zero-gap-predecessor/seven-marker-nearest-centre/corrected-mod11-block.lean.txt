@@ -1,0 +1,152 @@
+private theorem seven_mod11_single_value (k a n : Nat) :
+    value (fun i => if i = k then a else 0) n =
+      if k < n then a * 10 ^ k else 0 := by
+  induction n with
+  | zero => simp [value]
+  | succ n ih =>
+    rw [value, ih]
+    by_cases h : k < n
+    · have hne : n ≠ k := by omega
+      have hlt : k < n + 1 := by omega
+      simp [h, hne, hlt]
+    · by_cases he : n = k
+      · subst n
+        simp
+      · have hnot : ¬ k < n + 1 := by omega
+        simp [h, he, hnot]
+
+private theorem seven_mod11_nines_value (n : Nat) :
+    value (fun _ => 9) n + 1 = 10 ^ n := by
+  induction n with
+  | zero => simp [value]
+  | succ n ih =>
+    simp only [value, Nat.pow_succ]
+    omega
+
+private theorem seven_mod11_ten_pow (n : Nat) :
+    10 ^ n % 11 = if n % 2 = 0 then 1 else 10 := by
+  have h := congrArg (fun x => x % 11) (AstraModular.ten_pow_mod99 n)
+  change (10 ^ n % 99) % 11 =
+    (if n % 2 = 0 then 1 else 10) % 11 at h
+  rw [Nat.mod_mod_of_dvd _ (by decide : 11 ∣ 99)] at h
+  by_cases hn : n % 2 = 0 <;> simpa [hn] using h
+
+/-- The complete symmetric source forces its odd middle coefficient to be5 modulo11. -/
+theorem seven_centre_middle_mod11
+    (q : Nat → Nat) (L j : Nat) (ha : Admissible L q)
+    (hj0 : 6 ≤ j) (hL : L = 2*j+3)
+    (h0 : q 0 = 9) (h1 : q 1 = 9) (h2 : q 2 = 10) (h3 : q 3 = 9)
+    (hpre : ∀ i, 4 ≤ i → i < j → q i = 9)
+    (hseven : q j = 7) (hdiv : 11 ∣ DecimalDigits.value q L) :
+    q (j+1) = 5 ∨ q (j+1) = 16 := by
+  subst L
+  have hleft : ∀ i, i < j → q i = if i = 2 then 10 else 9 := by
+    intro i hi
+    by_cases hi4 : i < 4
+    · have hc : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+      rcases hc with rfl | rfl | rfl | rfl <;> simp [h0, h1, h2, h3]
+    · have hi2 : i ≠ 2 := by omega
+      simp [if_neg hi2, hpre i (by omega) hi]
+  have hright : q (j+2) = 7 := by
+    have hs := ha.2.2.2.1 (j+2) (by omega : j+2 < 2*j+3)
+    have hi : 2*j+3-1-(j+2) = j := by omega
+    simpa only [hi, hseven] using hs
+  have hshape : ∀ i, i < 2*j+3 →
+      ((q i + (if i = j then 2 else 0)) +
+        (if i = j+2 then 2 else 0)) + (if i = j+1 then 9 else 0) =
+      ((9 + (if i = 2 then 1 else 0)) +
+        (if i = 2*j then 1 else 0)) + (if i = j+1 then q (j+1) else 0) := by
+    intro i hi
+    by_cases hij : i = j
+    · subst i
+      have h2 : j ≠ 2 := by omega
+      have hr : j ≠ 2*j := by omega
+      have ha1 : j ≠ j+1 := by omega
+      have ha2 : j ≠ j+2 := by omega
+      simp [hseven, h2, hr, ha1, ha2]
+    · by_cases hic : i = j+1
+      · subst i
+        have h2 : j+1 ≠ 2 := by omega
+        have hr : j+1 ≠ 2*j := by omega
+        have ha0 : j+1 ≠ j := by omega
+        have ha2 : j+1 ≠ j+2 := by omega
+        simp [h2, hr, ha0, ha2, Nat.add_comm]
+      · by_cases hir : i = j+2
+        · subst i
+          have h2 : j+2 ≠ 2 := by omega
+          have hr : j+2 ≠ 2*j := by omega
+          have ha0 : j+2 ≠ j := by omega
+          have ha1 : j+2 ≠ j+1 := by omega
+          simp [hright, h2, hr, ha0, ha1]
+        · simp only [if_neg hij, if_neg hic, if_neg hir, Nat.add_zero]
+          by_cases hil : i < j
+          · have hhigh : i ≠ 2*j := by omega
+            rw [hleft i hil]
+            by_cases hi2 : i = 2 <;> simp [hi2, hhigh]
+          · let k := 2*j+2-i
+            have hkj : k < j := by dsimp [k]; omega
+            have hrev : 2*j+3-1-i = k := by dsimp [k] <;> omega
+            have hsym := ha.2.2.2.1 i hi
+            rw [hrev] at hsym
+            have hi2 : i ≠ 2 := by omega
+            have hk2 : k = 2 ↔ i = 2*j := by dsimp [k]; omega
+            rw [hsym, hleft k hkj]
+            by_cases hk : k = 2
+            · have hhigh := hk2.mp hk
+              simp [hk, hhigh, hi2]
+            · have hhigh : i ≠ 2*j := fun h => hk (hk2.mpr h)
+              simp [hk, hhigh, hi2]
+  have hv := DecimalDigits.value_congr
+    (fun i => ((q i + (if i = j then 2 else 0)) +
+      (if i = j+2 then 2 else 0)) + (if i = j+1 then 9 else 0))
+    (fun i => ((9 + (if i = 2 then 1 else 0)) +
+      (if i = 2*j then 1 else 0)) + (if i = j+1 then q (j+1) else 0))
+    (2*j+3) hshape
+  simp only [DecimalDigits.value_add, seven_mod11_single_value] at hv
+  have hjlt : j < 2*j+3 := by omega
+  have hj1lt : j+1 < 2*j+3 := by omega
+  have hj2lt : j+2 < 2*j+3 := by omega
+  have h2lt : 2 < 2*j+3 := by omega
+  have hrlt : 2*j < 2*j+3 := by omega
+  simp only [if_pos hjlt, if_pos hj1lt, if_pos hj2lt, if_pos h2lt,
+    if_pos hrlt, Nat.one_mul] at hv
+  have hb : DecimalDigits.value (fun _ => 9) (2*j+3)%11 = 9 := by
+    have h := congrArg (fun x => x%11) (seven_mod11_nines_value (2*j+3))
+    have hp := seven_mod11_ten_pow (2*j+3)
+    have ho : (2*j+3)%2 ≠ 0 := by omega
+    simp only [if_neg ho] at hp
+    change (DecimalDigits.value (fun _ => 9) (2*j+3)+1)%11 =
+      10^(2*j+3)%11 at h
+    rw [hp] at h
+    omega
+  have hrp : 10^(2*j)%11 = 1 := by
+    have h := seven_mod11_ten_pow (2*j)
+    have he : (2*j)%2 = 0 := by omega
+    simpa only [if_pos he] using h
+  have hzero : DecimalDigits.value q (2*j+3)%11 = 0 :=
+    Nat.mod_eq_zero_of_dvd hdiv
+  have hA : q (j+1) ≤ 18 := ha.2.2.1 (j+1) hj1lt
+  have hm := congrArg (fun x => x%11) hv
+  have hpj := seven_mod11_ten_pow j
+  have hpj1 := seven_mod11_ten_pow (j+1)
+  have hpj2 := seven_mod11_ten_pow (j+2)
+  by_cases he : j%2 = 0
+  · have he1 : (j+1)%2 ≠ 0 := by omega
+    have he2 : (j+2)%2 = 0 := by omega
+    rw [if_pos he] at hpj
+    rw [if_neg he1] at hpj1
+    rw [if_pos he2] at hpj2
+    simp only [Nat.add_mod, Nat.mul_mod, Nat.mod_mod, hzero, hb, hrp,
+      hpj, hpj1, hpj2, Nat.zero_add, Nat.reducePow, Nat.reduceMod,
+      Nat.mul_one, Nat.one_mul] at hm
+    omega
+  · have he1 : (j+1)%2 = 0 := by omega
+    have he2 : (j+2)%2 ≠ 0 := by omega
+    rw [if_neg he] at hpj
+    rw [if_pos he1] at hpj1
+    rw [if_neg he2] at hpj2
+    simp only [Nat.add_mod, Nat.mul_mod, Nat.mod_mod, hzero, hb, hrp,
+      hpj, hpj1, hpj2, Nat.zero_add, Nat.reducePow, Nat.reduceMod,
+      Nat.mul_one, Nat.one_mul] at hm
+    omega
+
