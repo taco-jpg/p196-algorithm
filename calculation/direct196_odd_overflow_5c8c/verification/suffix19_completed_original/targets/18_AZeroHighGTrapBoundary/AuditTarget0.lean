@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroHighGTrapBoundary
+#print axioms Direct196Overflow.AZeroHighGTrapBoundary.physical_delay_two_binary_tail_impossible_at_centre
