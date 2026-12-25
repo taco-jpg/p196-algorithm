@@ -36,6 +36,7 @@ COMPILER = "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94,
 RECEIPT_BLOB = "fe957dc781a172e73ced728f21e2f10a62d5a337"
 RECEIPT_SHA = "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
 RECEIPT_BYTES = 4009636
+ORIGINAL_LOG_SHA = "9fd1b488e91c8068bff3150104b594df3f6bb189a47dd97e29d122ea493c6515"
 VERIFY_SHA = "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
 SUPPORT_SHA = "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 MIB = 1024 * 1024
@@ -232,6 +233,7 @@ def environment():
     require(os.environ["GITHUB_EVENT_NAME"] == "push", "Wrong event")
     require(os.environ["GITHUB_REF"] == "refs/heads/" + BRANCH, "Wrong activation branch")
     require(os.environ["GITHUB_RUN_ATTEMPT"] == "1", "Unexpected retry attempt")
+    require(os.environ["ORIGINAL_CACHE_KEY"] == CACHE_KEY, "Workflow cache key mismatch")
     require(re.fullmatch(r"[0-9a-f]{40}", os.environ["GITHUB_SHA"]) is not None,
             "Invalid activation commit")
 
@@ -292,6 +294,12 @@ def preflight(out):
     require(not os.path.lexists("lean/.lake"), "Activation checkout already contains a cache")
     require(shutil.disk_usage(Path.cwd()).free >= 16 * 1024 * MIB,
             "Insufficient free disk for the original cache restore")
+    original_log = regular(PREFIX + "/ORIGINAL_JOB.log", 128 * 1024)
+    require(len(original_log) == 25827 and digest(original_log) == ORIGINAL_LOG_SHA,
+            "Original cache-save log bytes mismatch")
+    require(("Cache saved with key: " + CACHE_KEY).encode("utf-8") in original_log,
+            "The pinned log does not record the exact cache save")
+    write_new(out, "ORIGINAL_JOB.log", original_log)
     write_new(out, "REQUEST.json", request_raw)
     write_new(out, "ROOT_CONTROL_REVIEW.json", review_raw)
     write_new(out, "controller.py", controller_raw)
@@ -303,6 +311,7 @@ def preflight(out):
         "activation_base": request["activation_base"],
         "source_snapshot": request["source_snapshot"],
         "request_sha256": digest(request_raw),
+        "original_cache_save_log_sha256": ORIGINAL_LOG_SHA,
         "controller_sha256": digest(controller_raw),
         "workflow_sha256": digest(template_raw),
         "root_control_review": pin(review_raw),
@@ -547,6 +556,7 @@ def export_selected(out):
     write_new(out, "PROVIDER_RECORDS.json", records_raw)
     evidence = {
         "evidence/original-verification.json": receipt_raw,
+        "evidence/original-cache-save-job.log": regular(out / "ORIGINAL_JOB.log", 128 * 1024),
         "evidence/original-run.json": regular(out / "original-run.json", MIB),
         "evidence/original-job.json": regular(out / "original-job.json", MIB),
         "evidence/binding.json": binding_raw,
