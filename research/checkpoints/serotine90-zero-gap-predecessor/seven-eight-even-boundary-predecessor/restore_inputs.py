@@ -2,7 +2,7 @@
 """Restore fourteen original Foundation/Control products plus one genuine ledger.
 
 This inactive packet requires a completed successful Control1/1/1 producer.
-All future Control source/object/key/raw-receipt identities are unresolved.
+All Control identities are bound only to the original successful producer.
 The original Growth/Neighbour/Foundation readers are preserved unchanged.
 Usage: python3 -B restore_inputs.py CONTROL_DONOR RECEIPT
 """
@@ -216,36 +216,36 @@ CONTROL_PROVENANCE_ONLY_MODULES = ["P196.Foundations.IncomingCarry", *GROWTH_MOD
 # No Control acceptance, object, replay key, or original receipt is inferred.
 CONTROL_PRODUCER_METADATA = json.loads(r'''{
   "tag": "control",
-  "id": null,
-  "run_id": null,
-  "run_attempt": null,
-  "name": null,
-  "source_commit": null,
-  "base_commit": null,
-  "zip_bytes": null,
-  "sha256": null,
-  "binding_count": null,
+  "id": 17830995439,
+  "run_id": 51739353897,
+  "run_attempt": 1,
+  "name": "serotine90-seven-eight-even-boundary-control-evidence-51739353897-1",
+  "source_commit": "5eb63d8c6bcff48872f2e3c8e9b6e59866dc8b20",
+  "base_commit": "33909cc64c64dd6ecaa661c98ae454b3411ba04d",
+  "zip_bytes": 57114546,
+  "sha256": "ac794909fa7b40eec973c1e003d52f84fbbe42648a10eaa0096a30fa4b4955ae",
+  "binding_count": 588,
   "binding_pin": {
-    "bytes": null,
-    "sha256": null
+    "bytes": 137322,
+    "sha256": "d6d5c69692edf878b726226a028335cb7f6b10b9336fad74d764b461b411a633"
   },
   "report_pin": {
-    "bytes": null,
-    "sha256": null
+    "bytes": 810746,
+    "sha256": "d795450f8c5d33d15fe0404c42860cbdce00413880543d456234eadf4044a155"
   },
   "acceptance_pin": {
-    "bytes": null,
-    "sha256": null
+    "bytes": 11648,
+    "sha256": "51d38d28b74b66a862505a121f4755a98825d919710f96c7fc9a38a96fc416a0"
   },
   "ledger_pin": {
-    "bytes": null,
-    "sha256": null
+    "bytes": 3166,
+    "sha256": "42918d461a28082ac46db2bce2a84d15d59d83da40d51d91124ada75b2ba1497"
   },
   "source_git_blobs": {
-    "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenBoundaryControl": null
+    "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenBoundaryControl": "c8d49502c88190a2303c140be6ecf1bf260d715d"
   },
   "accepted_replay_keys": {
-    "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenBoundaryControl": null
+    "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenBoundaryControl": "d135a3960f7e1d8f828ac7c04f750d395b3fac3691de9722e9a7183e6d7fdf6c"
   },
   "expected_fresh_modules": 1,
   "expected_fresh_replays": 1,
@@ -268,10 +268,39 @@ CONTROL_PRODUCER_FIXED_FILES = json.loads(r'''{
   "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-boundary-control/collect_evidence.py": "8966b886b3414af8e3a717181302a994b44525b9",
   ".github/workflows/research-serotine90-seven-eight-even-boundary-control.yml": "256a4567ba72a04479d032de7822f4f736de0cbe",
   "lean/registry.d/Actual196ZeroGapSevenEightEvenBoundaryControl.json": "6d3e33767879b82f668d8a289e7421e581564119",
-  "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-boundary-control/candidate-inputs.json": null
+  "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-boundary-control/candidate-inputs.json": "2df129ecb5d7dbfffb0a41db1390a1572f8dd679"
 }''')
-CONTROL_PRODUCER_SOURCE_PIN = (None, None)
-CONTROL_PRODUCER_PRODUCT_PINS = [(None, None) for _ in range(7)]
+CONTROL_PRODUCER_SOURCE_PIN = (10514, "b87c34b4d2ce367abe0c8bfcd37cb56b2721a55befa13f72c82abbdde30ecc66")
+CONTROL_PRODUCER_PRODUCT_PINS = [
+  [
+    404664,
+    "206a38f6a69705969db51cf2331777bf4785288a4e8b1704e7b02f854f0da4b1"
+  ],
+  [
+    19,
+    "339850848efc7f309152bfb1a38d910b5ba661f7e8157b5a9ff163a4acbcdae5"
+  ],
+  [
+    54320,
+    "6cab98b10e64a0688824360811914bb4edc9a34e268ef8c1470e7f76d8881ee8"
+  ],
+  [
+    19,
+    "49226eeeda068ceaa132f59110a7c082ffaebdf30a7394f92281af1770b4ef66"
+  ],
+  [
+    868,
+    "84ea912f86d118fb8c65d54a7c653697c656670668807aad337a4a92df258845"
+  ],
+  [
+    195635,
+    "e907d92a976035f94f78cac725ad7c782c3c4ea83aa45bcb129cf1b677e884c1"
+  ],
+  [
+    20,
+    "40c6eecbf3484a0da9740c59e34af17dbfbd13a87395d87d2ac6bb2e445385fe"
+  ]
+]
 CONTROL_PRODUCER_GROWTH_PREFIX = "original/growth/"
 
 PREDECESSOR_MODULE = "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenBoundaryPredecessor"

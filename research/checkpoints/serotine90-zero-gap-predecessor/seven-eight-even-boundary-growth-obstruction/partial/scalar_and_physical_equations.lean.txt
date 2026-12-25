@@ -1,0 +1,114 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenBoundaryControl
+
+/-!
+A direct obstruction to an odd-width growth predecessor with the inner
+successor suffix 7,5,9,13,2. All inlet quantities in the physical theorem
+are actual carries of one admissible source. No inverse-search completeness
+or independent transducer path is assumed.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenBoundaryGrowthObstruction
+
+open DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+private theorem centre_delay_cases (C b z : Nat)
+    (hC : C%2 = 0) (hb : b ≤ 1)
+    (h : (C+b)%10+z = 2) :
+    z+b = 0 ∨ z+b = 2 := by
+  have hbCases : b = 0 ∨ b = 1 := by omega
+  rcases hbCases with hb0 | hb1 <;> omega
+
+private theorem thirteen_to_centre (x a b c z : Nat)
+    (hx : x ≤ 18) (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1)
+    (hz : z ≤ 9)
+    (hlo : b = (x+a)/10)
+    (he : (x+a)%10+z = 13)
+    (hend : (x+c)%10+b = 0 ∨ (x+c)%10+b = 2) :
+    x = 9 ∧ a = 0 ∧ b = 0 ∧ c = 1 ∧ z = 4 := by
+  have haCases : a = 0 ∨ a = 1 := by omega
+  have hbCases : b = 0 ∨ b = 1 := by omega
+  have hcCases : c = 0 ∨ c = 1 := by omega
+  rcases haCases with ha0 | ha1 <;>
+    rcases hbCases with hb0 | hb1 <;>
+    rcases hcCases with hc0 | hc1 <;>
+    rcases hend with hend0 | hend2 <;> omega
+
+private theorem nine_to_previous (x a z : Nat)
+    (hx : x ≤ 18) (ha : a ≤ 1)
+    (hlo : (x+a)/10 = 0)
+    (hhigh : (x+1)%10 = 4)
+    (he : (x+a)%10+z = 9) :
+    x = 3 ∧ z+a = 6 := by
+  have haCases : a = 0 ∨ a = 1 := by omega
+  rcases haCases with ha0 | ha1 <;> omega
+
+private theorem five_to_previous (x a b z : Nat)
+    (hx : x ≤ 18) (ha : a ≤ 1) (hb : b ≤ 1)
+    (hlo : b = (x+a)/10)
+    (hhigh : x%10+b = 6)
+    (he : (x+a)%10+z = 5) :
+    x = 15 ∧ a = 0 ∧ b = 1 ∧ z = 0 := by
+  have haCases : a = 0 ∨ a = 1 := by omega
+  have hbCases : b = 0 ∨ b = 1 := by omega
+  rcases haCases with ha0 | ha1 <;>
+    rcases hbCases with hb0 | hb1 <;> omega
+
+private theorem seven_contradiction (x a z : Nat)
+    (hx : x ≤ 18) (ha : a ≤ 1)
+    (hlo : (x+a)/10 = 0)
+    (hhigh : (x+1)%10 = 0)
+    (he : (x+a)%10+z = 7) : False := by
+  have haCases : a = 0 ∨ a = 1 := by omega
+  rcases haCases with ha0 | ha1 <;> omega
+
+private theorem window_bound (s i : Nat) (hi : i ≤ 8) :
+    s+i < 2*s+9 := by
+  omega
+
+private theorem window_high_indices (s i : Nat) (hi : i ≤ 8) :
+    2*s+9-(s+i) = s+(9-i) ∧
+      2*s+9-1-(s+i) = s+(8-i) := by
+  omega
+
+private theorem window_emission_indices (s i : Nat)
+    (hi0 : 1 ≤ i) (hi : i ≤ 4) :
+    s+i < 2*s+9 ∧ s+(9-i) < 2*s+9 ∧
+      2*s+9-(s+i) = s+(9-i) ∧
+      2*s+9-1-(s+(9-i)) = s+(i-1) := by
+  omega
+
+private theorem window_middle (s : Nat) :
+    s+4 = 2*s+9-1-(s+4) := by
+  omega
+
+private theorem window_emission
+    (p : Nat → Nat) (s i : Nat)
+    (hi0 : 1 ≤ i) (hi : i ≤ 4)
+    (hs : ∀ n, n < 2*s+9 → p n = p (2*s+9-1-n))
+    (hc : carry p (2*s+9) = 1) :
+    nextColumns p (2*s+9) (s+i) =
+      (p (s+i)+carry p (s+i))%10+
+        (p (s+(i-1))+carry p (s+(9-i)))%10 := by
+  obtain ⟨hlo, hhi, hdelay, hreflect⟩ :=
+    window_emission_indices s i hi0 hi
+  have hsym := hs (s+(9-i)) hhi
+  rw [hreflect] at hsym
+  have h := folded_emission_overflow p (2*s+9) (s+i) hlo hc
+  rw [hdelay] at h
+  simpa only [extended, hhi, if_pos, DecimalDigits.output, hsym] using h
+
+private theorem window_backward_carry
+    (p : Nat → Nat) (s i : Nat) (hi : i ≤ 8)
+    (hs : ∀ n, n < 2*s+9 → p n = p (2*s+9-1-n)) :
+    carry p (s+(9-i)) =
+      (p (s+i)+carry p (s+(8-i)))/10 := by
+  obtain ⟨houter, hinner⟩ := window_high_indices s i hi
+  have h := (folded_carry_transition p (2*s+9) (s+i)
+    (window_bound s i hi) hs).2
+  simpa only [houter, hinner] using h
+
+end P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenBoundaryGrowthObstruction
