@@ -1,0 +1,49 @@
+--- control.source0002.py
++++ control.py
+@@ -74,14 +74,23 @@
+         need(stat.S_IMODE(p.stat().st_mode)==row["mode"],"Packet mode mismatch: "+relative)
+     workflow=checked(bootstrap,ready["workflow"])
+     need(workflow.relative_to(bootstrap).as_posix()==ready["workflow_path"],"Workflow binding mismatch.")
++    reviews={}
++    permitted=set(manifest["files"])|{"source_manifest.json","READINESS.json"}
+     for field in ("independent_source_review","root_activation_review"):
+         evidence=checked(bootstrap,ready[field])
+         parsed=json.loads(evidence.read_bytes())
+         need(parsed.get("status")==ready[field]["required_status"],"Missing positive "+field+".")
++        reviews[field]=dict(pin(evidence),path=ready[field]["path"])
++        if evidence.is_relative_to(PACKET):permitted.add(evidence.relative_to(PACKET).as_posix())
++    observed=set()
++    for path in PACKET.rglob("*"):
++        need(not path.is_symlink(),"Symlink in bootstrap packet.")
++        if path.is_file():observed.add(path.relative_to(PACKET).as_posix())
++    need(observed==permitted,"Unexpected or missing bootstrap packet file.")
+     exact_environment()
+     return {"bootstrap":head,"bootstrap_tree":git(bootstrap,"rev-parse","HEAD^{tree}"),
+             "readiness":pin(PACKET/"READINESS.json"),"source_manifest":pin(manifest_path),
+-            "workflow":dict(pin(workflow),path=ready["workflow_path"]),
++            "workflow":dict(pin(workflow),path=ready["workflow_path"]),"reviews":reviews,
+             "run_id":os.environ.get("GITHUB_RUN_ID"),"run_attempt":1,
+             "repository":PROFILE["repository"],"ref":os.environ["GITHUB_REF"],
+             "event":"push","genuine_acceptance":False}
+@@ -287,6 +296,9 @@
+                 "OBJECTS_AFTER_TYPE_AUDIT.json"]:
+         dst=dest/"evidence"/rel
+         copied.append(dict(copy_exact(member(out,rel),dst),path=dst.relative_to(dest).as_posix()))
++    for src in sorted((out/"bootstrap_evidence").iterdir()):
++        dst=dest/"evidence/bootstrap_evidence"/src.name
++        copied.append(dict(copy_exact(src,dst),path=dst.relative_to(dest).as_posix()))
+     for rel in ["PROFILE.json","source_manifest.json","READINESS.json","control.py","process_capture.py",
+                 "cache_import.py",PROFILE["closure_packet_path"],"selector/TYPE_CONTRACTS.json",
+                 "provenance/HISTORICAL_AUTHORITY.json"]:
+@@ -391,6 +403,11 @@
+             need(not repo.exists() and not repo.is_symlink(),"Historical checkout must not preexist the cold materialization.")
+             out.mkdir(parents=True,exist_ok=False)
+             write_json(out/"BOOTSTRAP_BINDINGS.json",boot)
++            copy_exact(checked(bootstrap,dict(boot["workflow"])),out/"bootstrap_evidence/workflow.yml.txt")
++            for field,row in boot["reviews"].items():
++                copy_exact(checked(bootstrap,row),out/"bootstrap_evidence"/(field+".json"))
++            copy_exact(PACKET/"READINESS.json",out/"bootstrap_evidence/READINESS.json")
++            copy_exact(PACKET/"source_manifest.json",out/"bootstrap_evidence/source_manifest.json")
+         else:
+             need(out.is_dir(),"Initial readiness output missing.")
+             run(repo,out,boot)
