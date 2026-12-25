@@ -404,19 +404,22 @@ def main():
     old = (G / 'history/accepted_rank_exactness_wrapper.py.template').read_text()
     template = (G / 'run_first_replay.py.template').read_text()
     derivation = load(G / 'wrapper_derivation.json')
-    need(derivation['parent_sha256'] == PARENT_TEMPLATE and derivation['output_sha256'] == TEMPLATE
-         and derivation['exact_inverse'] is True and len(derivation['edits']) == 11,
+    need(derivation['schema'] == 'p196-compact-clause-characterization-official-template-exact-derivation-v1' and
+         derivation['parent_sha256'] == PARENT_TEMPLATE and derivation['template_sha256'] == TEMPLATE and
+         derivation['template_bytes'] == len(template.encode()) and
+         derivation['forward_exact'] is True and derivation['inverse_exact'] is True and
+         len(derivation['operations']) == 11,
          'Exact reviewed RankExactness-to-CompactClauseCharacterization template derivation')
     inverse = template
-    for edit in reversed(derivation['edits']):
+    for edit in reversed(derivation['operations']):
         need(hashlib.sha256(inverse.encode()).hexdigest() == edit['after_sha256'],
              'Exact inverse intermediate template identity')
-        positions = edit['result_positions']
-        need(len(positions) == edit['occurrences'] and positions == sorted(set(positions)),
+        positions = edit['new_positions']
+        need(len(positions) == edit['count'] and positions == sorted(set(positions)),
              'Exact inverse occurrence positions')
         for position in reversed(positions):
-            need(inverse[position:position + len(edit['after'])] == edit['after'], 'Exact inverse offset')
-            inverse = inverse[:position] + edit['before'] + inverse[position + len(edit['after']):]
+            need(inverse[position:position + len(edit['new'])] == edit['new'], 'Exact inverse offset')
+            inverse = inverse[:position] + edit['old'] + inverse[position + len(edit['new']):]
         need(hashlib.sha256(inverse.encode()).hexdigest() == edit['before_sha256'],
              'Exact inverse parent intermediate identity')
     need(inverse == old, 'Controller must exactly invert to the accepted RankExactness template')
