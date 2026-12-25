@@ -34,10 +34,10 @@ elab "bind_original_depth_impossible" : command => do
     | throwError "required arithmetic module data is absent"
   if moduleData.constants.size > 4096 then
     throwError "arithmetic module exceeds the 4096-constant metadata bound"
-  let matches := moduleData.constants.filter fun ci =>
+  let candidates := moduleData.constants.filter fun ci =>
     privateToUserName? ci.name == some sourceUserName
-  let [info] := matches.toList
-    | throwError "expected one imported depth_impossible theorem; found {matches.size}"
+  let [info] := candidates.toList
+    | throwError "expected one imported depth_impossible theorem; found {candidates.size}"
   unless env.getModuleIdxFor? info.name == some moduleIdx do
     throwError "matched declaration has the wrong original module"
   let .thmInfo original := info

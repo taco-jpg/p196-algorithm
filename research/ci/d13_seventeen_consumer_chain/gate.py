@@ -13,7 +13,7 @@ CHECKER_COMMIT = 'e11f65c651edd58d68ba260015d2bfde5102cd7f'
 PUBLICATION_HELPER_SHA = 'bbc69e609a9b98519cda5af1b029ab442c354934fc5405326d55a2ffef72c7f2'
 ALLOWED_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 TARGET_SOURCE_PINS = {
-  "P196.UniformSixRelaxationProbe.EvenEightTwelveComplementTurn": "9209a0aaabddb0bfef4d891f8667ee13c7979f412b1ad5ac379419309e2392ef",
+  "P196.UniformSixRelaxationProbe.EvenEightTwelveComplementTurn": "889055cdf9852a9f97e1179e150d12e84ee39fc1cbb5012238bac3e3ce332830",
   "P196.UniformSixRelaxationProbe.EvenSeventeenTwelveLowZeroTurn": "38f732ca992273513731a3490b7057cb65d30beef1669f02cff6aff561a0c738",
   "P196.UniformSixRelaxationProbe.FiniteSeventeenTenRowGapMonitor": "074cc89053ea6850ccdfcdd66a1afdba2546bf6f98ab5d2e454ae2ba5da951b6",
   "P196.UniformSixRelaxationProbe.FinitePhysicalSeventeenTenRowGapMonitor": "69a043544cd2fa2c864370cc8c5ad19a0e54da3aa021f69d5881ed1e8aebe814",
