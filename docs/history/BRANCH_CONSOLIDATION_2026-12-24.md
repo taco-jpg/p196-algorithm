@@ -4,7 +4,7 @@ The receipt retains **746 observed branch names**, including `main`, and **10 li
 
 All recorded branch tips remain reachable through Git history. The active source tree comes from main; historical candidate acceptance is not inferred.
 
-Snapshot main: `8001280ba403a104d987ba14dd2ca96f60888e0f`.
+Snapshot main: `f3cd041f5ef0bbc11110a4e496b017a19d22c0b4`.
 
 The exact receipt is [branch-consolidation-2026-12-24.json](branch-consolidation-2026-12-24.json). It retains earlier observed tips, including retired and moved refs. Reviewed workflow exceptions are unchanged.
 
@@ -736,7 +736,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/serotine92-trace2714-fifth-verify-20261224` | [e2795d9594c0](https://github.com/taco-jpg/p196-algorithm/tree/e2795d9594c0ca6ff1058a044e4bd1b212ebad51) | no |
 | branch `research/serotine92-zero-seven-fourth-verify-20261224` | [1ffa35479737](https://github.com/taco-jpg/p196-algorithm/tree/1ffa354797371d1801d2a37cb6f1c2e74d533f7c) | no |
 | branch `research/serotine92-zero-third-eleven-verify-20261224` | [3ec336917348](https://github.com/taco-jpg/p196-algorithm/tree/3ec336917348789b3352290b01fb479b236b3476) | no |
-| branch `research/serotine93-ten-eight-ten-archive-verify-20261224` | [d126831ccba1](https://github.com/taco-jpg/p196-algorithm/tree/d126831ccba1433899794147bbef3ed7350a9f03) | yes |
+| branch `research/serotine93-ten-eight-ten-archive-verify-20261224` | [0d0526e308c8](https://github.com/taco-jpg/p196-algorithm/tree/0d0526e308c89a954f555cf95c8307ce52455fd9) | yes |
 | branch `research/serotine94-ten-seventeen-one-verify-20261224` | [3f10f73b0b8b](https://github.com/taco-jpg/p196-algorithm/tree/3f10f73b0b8bf37f8e6c6ef21d7554171b14a81f) | no |
 | branch `research/serotine95-metadata-20261224` | [722f09882931](https://github.com/taco-jpg/p196-algorithm/tree/722f09882931d4e848dd9c2fcf0c19e4e08f3a98) | no |
 | branch `research/serotine95-mixed-prefix-20261224` | [7bab2c9ef0bf](https://github.com/taco-jpg/p196-algorithm/tree/7bab2c9ef0bfc6a8f68ebfa49e4453e716930582) | no |
