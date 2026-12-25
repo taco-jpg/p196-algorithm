@@ -45,7 +45,7 @@ NONEMPTY_CONTROLS_ACCEPTED_KEY = "355e107f37aa4ec93db7d82107c55d68e2420ce865a2d6
 MARKER_CENTRE = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerCentre"
 SEVEN_CENTRE = "P196.Actual196NongrowthAdjacency.ZeroGapSevenMarkerNearestCentre"
 TARGET_MODULES = [SEVEN_CENTRE]
-TARGET_BLOBS = {SEVEN_CENTRE: "104395815bdcad96007a27c03b308a7acdd13b57"}
+TARGET_BLOBS = {SEVEN_CENTRE: "ef60336a7c15b9a0c76c79b4c9ce76f288d68aa7"}
 TARGET_IMPORTS = {SEVEN_CENTRE: [MARKER_CENTRE, FOURSEVEN]}
 TARGET_ENDPOINTS = {SEVEN_CENTRE: [
     SEVEN_CENTRE + ".seven_centre_middle_mod11",
@@ -824,7 +824,7 @@ def load_centre_authority():
 def require_seven_target_pins():
     require(TARGET_MODULES == [SEVEN_CENTRE]
             and TARGET_BLOBS == {
-                SEVEN_CENTRE: "104395815bdcad96007a27c03b308a7acdd13b57"}
+                SEVEN_CENTRE: "ef60336a7c15b9a0c76c79b4c9ce76f288d68aa7"}
             and TARGET_IMPORTS == {SEVEN_CENTRE: [MARKER_CENTRE, FOURSEVEN]}
             and TARGET_ENDPOINTS == {SEVEN_CENTRE: [
                 SEVEN_CENTRE + ".seven_centre_middle_mod11",
