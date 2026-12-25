@@ -1,9 +1,5 @@
-# Exact metadata retry reconstruction
+# Exact fence2 successor
 
-Start at original evidence d0d5d73cb057e38398c350529ee4f0f5b3c256ac, whose parent is actual bootstrap9ed1f01ed1f2db974e727da0063e95dd2e980cee. Retain all seven original failure records 和 the complete actual source/control packet. The exact original bootstrap log 和 its two recovery receipts are copied unchanged from cc32d0ac67d7bde5b93f07eaa32fc3aee0d8a1a5.
+Start at disabled retry1 candidate5d930f5f4a83fe44caca875092460880e1e70c4c. Apply only the two recorded preflight fence comparisons1→2 和 the exact root-supplied successful claim fields. Preserve every replaced fence1 body under prior/retry1_fence1. The full source, audit, native main, helpers, old35 authority, runtime, limits, closure correction 和 seven-member workflow projection remain unchanged.
 
-Set gate_pins.closure.sha256 to the unchanged accepted_imports.json SHA256 already present in pins.files. Apply the one controller route replacement 和 five workflow replacement records. Those records change the fresh route identifiers 和 add one sealed bootstrap-log member to the existing bounded projection. The complete native functions, original35 inputs, proof source, audit, helpers, runtime 和 limits remain byte-identical.
-
-Complete original modified bodies are retained under prior/bootstrap_failure. Refresh only dependent current metadata, manifests 和 file pins. Verify both operative descriptors against the actual full-body file hashes. All supplied recovery bodies must match their original byte counts, SHA256 和 Git blob identities. The exact observed bootstrap failure is retained separately from the earlier static finding.
-
-The independent control review remains pending. Root alone binds that genuine review, enables the packet 和 adds the exact proposed workflow after fresh lease/ref/run/default-branch checks. Preparation performs no provider transfer, runtime restoration, compiler/checker execution, ledger update or ref action.
+Refresh current claim/requirements/scope/config/code-reuse metadata 和 dependent full-body maps. Verify the complete two-span forward/inverse against the retained controller. Both operative closure 和 independent-review descriptors must equal their exact current body/file pins. Root independently reviews the actual fence2 delta, freshly renews/checks its lease, then owns finalization 和 activation. No source execution, provider acquisition or ref action occurs in preparation.
