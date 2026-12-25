@@ -24,7 +24,7 @@ def rowWidth (n r : Nat) : Nat :=
 private theorem actual_even_terminal_pair
     (k : Nat) (q Q : Nat → Nat)
     (ha : Admissible (2*k) q) (hA : Admissible (2*k+1) Q)
-    (hg : carry q (2*k) = 1)
+    (hg : DecimalDigits.carry q (2*k) = 1)
     (hcols : ∀ j, j < 2*k+1 → Q j = nextColumns q (2*k) j) :
     Terminal (actualState (2*k) q k) none ∧
     Terminal (actualState (2*k+1) Q k)
@@ -83,9 +83,9 @@ theorem actual_fifteen_R_center_impossible
       simpa only [w0] using ha 0 (by decide)
     have hq1 : Admissible (2*k+1) (q 1) := by
       simpa only [w1] using ha 1 (by decide)
-    have hg0 : carry (q 0) (2*k) = 1 := by
+    have hg0 : DecimalDigits.carry (q 0) (2*k) = 1 := by
       have hx := hs.1.1
-      change carry (q 0) (rowWidth n 0) = 1 at hx
+      change DecimalDigits.carry (q 0) (rowWidth n 0) = 1 at hx
       simpa only [w0] using hx
     have hmap : ∀ j, j < 2*k+1 → q 1 j = nextColumns (q 0) (2*k) j := by
       simpa only [w0,w1] using h01
@@ -146,9 +146,9 @@ theorem actual_fifteen_R_center_impossible
       simpa only [w1] using ha 1 (by decide)
     have hq2 : Admissible (2*(k+1)+1) (q 2) := by
       simpa only [w2] using ha 2 (by decide)
-    have hg1 : carry (q 1) (2*(k+1)) = 1 := by
+    have hg1 : DecimalDigits.carry (q 1) (2*(k+1)) = 1 := by
       have hx := hs.2.1.1
-      change carry (q 1) (rowWidth n 1) = 1 at hx
+      change DecimalDigits.carry (q 1) (rowWidth n 1) = 1 at hx
       simpa only [w1] using hx
     have hmap : ∀ j, j < 2*(k+1)+1 →
         q 2 j = nextColumns (q 1) (2*(k+1)) j := by

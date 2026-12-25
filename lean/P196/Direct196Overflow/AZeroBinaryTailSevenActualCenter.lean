@@ -72,11 +72,11 @@ theorem actual_seven_R_center_impossible
       (ha r (by omega)) k (by omega)
     have hmap := hcols r hr10 k (by omega)
     exact hemit.trans hmap.symm
-  have hg0 : carry (q 0) (rowWidth n 0) = 1 := hs.1.1
-  have hg1 : carry (q 1) (rowWidth n 1) = 1 := hs.2.1.1
-  have hg2 : carry (q 2) (rowWidth n 2) = 0 := hs.2.2.1.1
-  have hg3 : carry (q 3) (rowWidth n 3) = 0 := hs.2.2.2.1.1
-  have hg4 : carry (q 4) (rowWidth n 4) = 0 := hs.2.2.2.2.1.1
+  have hg0 : DecimalDigits.carry (q 0) (rowWidth n 0) = 1 := hs.1.1
+  have hg1 : DecimalDigits.carry (q 1) (rowWidth n 1) = 1 := hs.2.1.1
+  have hg2 : DecimalDigits.carry (q 2) (rowWidth n 2) = 0 := hs.2.2.1.1
+  have hg3 : DecimalDigits.carry (q 3) (rowWidth n 3) = 0 := hs.2.2.2.1.1
+  have hg4 : DecimalDigits.carry (q 4) (rowWidth n 4) = 0 := hs.2.2.2.2.1.1
   have wn0 : nextWidth (q 0) (rowWidth n 0) = rowWidth n 1 := by
     simpa only [nextWidth,hg0,Nat.one_ne_zero,if_false] using
       (show rowWidth n 0 + 1 = rowWidth n 1 from rfl)
