@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare three low-fourth fork history endpoints with eight copied accepted imports."""
+"""Prepare one corrected low-fourth fork audit with two copied completed target stages."""
 from __future__ import annotations
 import argparse
 import base64
@@ -1090,7 +1090,21 @@ def prepare(args):
     dependencies.update(restore_low_fourth_acceptance(args.repo, spec, packet, directory, dependencies))
     require(set(dependencies) == {FOUNDATION, PREFIX, GROWTH, EARLIER_FIVE, LOW_FOURTH} | set(GENERIC),
             "Exact eight copied old modules differ")
+    terminal_stage_reuse = spec["terminal_stage_reuse"]
+    require(terminal_stage_reuse["module"] == MODULES[0]
+            and terminal_stage_reuse["reused_stages"] == ["compile", "replay"],
+            "Only exact completed terminal stages may be restored")
+    history = packet / "provenance/terminal-stage-reuse"
+    history.mkdir(parents=True)
+    for name, pin in terminal_stage_reuse["files"].items():
+        require(len(safe_path(name).parts) == 1, "Historical member must have one safe component")
+        with (history / name).open("xb") as handle:
+            handle.write(descriptor(args.repo, pin))
+    terminal_object = packet / "work" / (MODULES[0].replace(".", "/") + ".olean")
+    require(not terminal_object.exists(), "Do not replace a target object")
+    shutil.copyfile(history / "object.olean", terminal_object)
     control = {"schema": "p196-r91-eleven-low-fourth-fork-history-control-v1", "modules": modules,
+               "terminal_stage_reuse": terminal_stage_reuse,
                "dependencies": dependencies, "toolchain": spec["toolchain"],
                "checker_commit": spec["checker_commit"], "runtime": spec["runtime"],
                "dependency_compilations": 0, "dependency_replays": 0, "files": {}}
