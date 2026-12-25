@@ -1,0 +1,75 @@
+private theorem caps_thirteen_prefix_carry_impossible
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (h13 : (rows.getD (b+13) []).take 5=[8,8,7,4,10])
+    (hc13 : highCarry (b+13) (rows.getD (b+13) []) 5=1) : False := by
+  let Q := rows.getD (b+12) []
+  let Z := rows.getD (b+13) []
+  let a (j : Nat) := Q.getD j 0
+  let c := highCarry (b+12) Q 6
+  change Z.take 5=[8,8,7,4,10] at h13
+  change highCarry (b+13) Z 5=1 at hc13
+  have hw6 := caps_width_six width rows hc
+  have hlen : Q.length=width :=
+    (caps_head_data width rows hc (b+12) (by omega)).source_length
+  have append (j : Nat) (hj : j<6) : Q.take (j+1)=Q.take j++[a j] := by
+    exact take_succ_getD Q j (by omega)
+  have bulk : (leftRow (b+12)).getD (cut (b+12)%20) 0=3 := by
+    rcases hb with rfl | rfl | rfl <;> decide +kernel
+  have head : a 0=3 :=
+    (caps_head_bulk_except45 width rows hc (b+12) (by omega) (by omega)).trans bulk
+  have hprefix : Q.take 6=[3,a 1,a 2,a 3,a 4,a 5] := by
+    rw [append 5 (by decide),append 4 (by decide),append 3 (by decide),
+      append 2 (by decide),append 1 (by decide),append 0 (by decide)]
+    change [a 0,a 1,a 2,a 3,a 4,a 5]=[3,a 1,a 2,a 3,a 4,a 5]
+    rw [head]
+  have he := caps_window_partial_edge width rows hc b hb
+    12 (by decide) 6 (by decide) hw6
+  change partialEdgeB 12 (Q.take 6) (Z.take 5) c=true at he
+  rw [hprefix,h13] at he
+  have g := partial_bounds _ _ _ _ he
+  have b1 : a 1≤18 := g.1 _ (by simp)
+  have b2 : a 2≤18 := g.1 _ (by simp)
+  have b3 : a 3≤18 := g.1 _ (by simp)
+  have b4 : a 4≤18 := g.1 _ (by simp)
+  have b5 : a 5≤18 := g.1 _ (by simp)
+  have bc : c≤1 := g.2
+  have bh5 : (a 5+c)/10≤1 := by omega
+  have bh4 : (a 4+(a 5+c)/10)/10≤1 := by omega
+  have bh3 : (a 3+(a 4+(a 5+c)/10)/10)/10≤1 := by omega
+  have bh2 : (a 2+(a 3+(a 4+(a 5+c)/10)/10)/10)/10≤1 := by omega
+  have bl2 : (a 1)/10≤1 := by omega
+  have bl3 : (a 2+(a 1)/10)/10≤1 := by omega
+  have bl4 : (a 3+(a 2+(a 1)/10)/10)/10≤1 := by omega
+  have out := moving_output 12 _ _ _ (by decide) he
+  have e1 := congrArg (fun P : List Nat => P.getD 0 0) out
+  have e2 := congrArg (fun P : List Nat => P.getD 1 0) out
+  have e3 := congrArg (fun P : List Nat => P.getD 2 0) out
+  have e4 := congrArg (fun P : List Nat => P.getD 3 0) out
+  have e5 := congrArg (fun P : List Nat => P.getD 4 0) out
+  change (a 1)%10+(3+(a 1+(a 2+(a 3+(a 4+(a 5+c)/10)/10)/10)/10)/10)%10=8 at e1
+  change (a 2+(a 1)/10)%10+(a 1+(a 2+(a 3+(a 4+(a 5+c)/10)/10)/10)/10)%10=8 at e2
+  change (a 3+(a 2+(a 1)/10)/10)%10+(a 2+(a 3+(a 4+(a 5+c)/10)/10)/10)%10=7 at e3
+  change (a 4+(a 3+(a 2+(a 1)/10)/10)/10)%10+(a 3+(a 4+(a 5+c)/10)/10)%10=4 at e4
+  change (a 5+(a 4+(a 3+(a 2+(a 1)/10)/10)/10)/10)%10+(a 4+(a 5+c)/10)%10=10 at e5
+  have d2 := phase12_five_fourteen _ _ b1 bh2 e1
+  have d3 := phase12_eight_domain _ _ _ d2 b2 bh3 e2
+  have d4 := phase12_seven_domain _ _ _ _ d3 b3 bl2 bh4 e3
+  have d5 := phase12_four_domain _ _ _ _ d4 b4 bl3 bh5 e4
+  have last := phase12_ten_corner _ _ _ _ d5 b5 bl4 bc e5
+  have actual12 : edgeB width (b+12) Q Z=true := by
+    have h := caps_edge width rows hc (b+12) (by omega)
+    have next : (b+12+1)%240=b+13 := by omega
+    rw [next] at h
+    exact h
+  have ports : leftLow (b+12) (cut (b+12))=0 ∧
+      clock (b+12)=1 ∧ advance (b+12)=1 := by
+    rcases hb with rfl | rfl | rfl <;> decide +kernel
+  have source_low : lowCarry (b+12) Q 6=0 := by
+    unfold lowCarry
+    rw [hprefix,ports.1,last.1,last.2.1]
+    change (9+(0+(a 3+(a 2+(a 1)/10)/10)/10)/10)/10=0
+    omega
+  exact MovingNineTail.moving_nine_tail_dual_impossible
+    width (b+12) (b+13) Q Z 6 actual12
+    ports.2.1 ports.2.2 (by decide) hw6 last.2.1 source_low last.2.2 hc13
