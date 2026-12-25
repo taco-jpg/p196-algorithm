@@ -1,0 +1,444 @@
+import P196.W20ScalarT240.PrefixWindowCaps
+import P196.W20ScalarT240.ExceptionalHead
+import P196.W20ScalarT240.JointPhysical
+import P196.W20ScalarT240.MovingNineTail
+import P196.W20ScalarT240.Terminal31AThirdBackwardHistory
+import P196.W20ScalarT240.Terminal31AThirdRemaining
+import P196.W20ScalarT240.Terminal31AThirdFiveEighthRefinement
+import P196.W20ScalarT240.Terminal31AThirdFiveTwoPriorEighth
+
+/-!
+The original R5 history restricts the SAME phase21 ninth coefficient and carry.
+Complete source draft; independent source review and native verification pending.
+-/
+namespace W20ScalarT240.Terminal31AThirdFiveTwoEarlierNinth
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+private theorem stationary_output (t : Nat) (Q Z : List Nat) (c : Nat)
+    (ha : advance t≠1) (he : partialEdgeB t Q Z c=true) :
+    partialRaw t Q c=Z := by
+  simp only [partialEdgeB,if_neg ha,Bool.and_eq_true,decide_eq_true_eq] at he
+  exact he.2
+
+private theorem moving_output (t : Nat) (Q Z : List Nat) (c : Nat)
+    (ha : advance t=1) (he : partialEdgeB t Q Z c=true) :
+    (partialRaw t Q c).drop 1=Z := by
+  simp only [partialEdgeB,ha,if_pos,Bool.and_eq_true,decide_eq_true_eq] at he
+  exact he.2.2
+
+private theorem partial_bounds (t : Nat) (Q Z : List Nat) (c : Nat)
+    (he : partialEdgeB t Q Z c = true) :
+    (∀ x∈Q,x≤18) ∧ c≤1 := by
+  simp only [partialEdgeB,Bool.and_eq_true,decide_eq_true_eq] at he
+  refine ⟨?_,he.1.1.2⟩
+  intro x hx
+  exact of_decide_eq_true (List.all_eq_true.mp he.1.1.1.1.2 x hx)
+
+private theorem take_succ_getD (Q : List Nat) (n : Nat) (hn : n<Q.length) :
+    Q.take (n+1) = Q.take n ++ [Q.getD n 0] := by
+  have hg : Q.getD n 0 = Q[n]'hn := by
+    simp only [List.getD_eq_getElem?_getD,List.getD_getElem?,dif_pos hn]
+  simpa only [hg] using List.take_succ_eq_append_getElem hn
+
+private theorem getD_at (Q : List Nat) (j : Nat) (hj : j < Q.length) :
+    Q.getD j 0 = Q[j]'hj := by
+  simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dif_pos hj]
+
+private theorem high_carry_step (t : Nat) (Q : List Nat) (j : Nat)
+    (hj : j < Q.length) :
+    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j + 1)) / 10 := by
+  unfold highCarry
+  rw [List.drop_eq_getElem_cons hj, List.reverse_cons, norm_append_eq,
+    getD_at Q j hj]
+  rfl
+
+private theorem room (width len n bound : Nat)
+    (hw : bound≤width) (hlen : len=width) (hn : n<bound) : n<len := by
+  rw [hlen]
+  exact Nat.lt_of_lt_of_le hn hw
+
+private theorem block_phase_lt (b s : Nat)
+    (hb : b=0 ∨ b=80 ∨ b=160) (hs : s≤29) : b+s<240 := by
+  rcases hb with rfl | rfl | rfl <;> omega
+
+private theorem select_five_middle (R cR A cA F cF G : Nat)
+    (hR : R=5)
+    (profiles : (R,cR,A,cA,F,cF,G) ∈
+      [(5,1,12,1,10,1,2),(6,0,13,1,11,1,4)]) : A=12 ∧ F=10 := by
+  simp only [List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at profiles
+  rcases profiles with first | second <;> omega
+
+private theorem phase20_three_carry_bound (q r s : Nat)
+    (hq : q≤18) (hr : r≤18) (hs : s≤18) :
+    (s+(r+q/10)/10)/10≤1 := by
+  have qbound : q/10≤1 := by omega
+  have rbound : (r+q/10)/10≤1 := by omega
+  omega
+
+private theorem phase20_R5_ninth (v n c l P : Nat)
+    (hv : v=7 ∨ v=16) (hn : n≤18) (hc : c≤1) (hl : l≤1)
+    (hP : P=11 ∨ P=12 ∨ P=13 ∨ P=14)
+    (he : (n+(v+l)/10)%10+(v+(n+c)/10)%10=P) :
+    n+7=P ∨ n=P+2 := by
+  have bits : l=0 ∨ l=1 := by omega
+  have inward : (n+c)/10=0 ∨ (n+c)/10=1 := by omega
+  rcases hv with rfl | rfl <;> rcases bits with rfl | rfl <;>
+    rcases hP with rfl | rfl | rfl | rfl <;>
+    rcases inward with bit | bit <;> simp [bit] at he <;> omega
+
+private theorem caps_edge (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (t : Nat) (ht : t < 240) :
+    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) []) = true := by
+  have hh := hc
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hh
+  exact List.all_eq_true.mp hh.2 t (List.mem_range.mpr ht)
+
+private theorem select_two_prior_full (P e S U f V Y h Z W : Nat)
+    (htwo : W=2)
+    (profiles : (P,e,S,U,f,V,Y,h,Z,W) ∈
+      [(11,1,3,13,0,6,9,1,0,2),
+       (11,1,3,13,1,7,10,0,1,3),
+       (11,1,3,13,1,7,10,1,2,4),
+       (12,0,4,14,0,8,11,1,4,6),
+       (13,1,7,17,1,15,9,1,0,2),
+       (14,0,8,18,1,17,11,0,3,5),
+       (14,0,8,18,1,17,11,1,4,6)]) :
+    Y=9 ∧ ((P=11 ∧ e=1 ∧ S=3 ∧ U=13 ∧ f=0 ∧ V=6) ∨
+      (P=13 ∧ e=1 ∧ S=7 ∧ U=17 ∧ f=1 ∧ V=15)) := by
+  simp only [List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at profiles
+  rcases profiles with h1 | h2 | h3 | h4 | h5 | h6 | h7 <;> omega
+
+private theorem select_earlier_five (R A e B f C D : Nat)
+    (hR : R=5)
+    (profiles :
+      ((R=5 ∧ A=9 ∧ e=1 ∧ B=9 ∧ f=0 ∧ (C=7 ∨ C=16) ∧ 6≤D ∧ D≤17) ∨
+       (R=6 ∧ A=9 ∧ e=1 ∧ B=9 ∧ f=1 ∧ (C=7 ∨ C=16) ∧ 6≤D ∧ D≤17) ∨
+       (R=6 ∧ A=10 ∧ e=0 ∧ B=0 ∧ (C=8 ∨ C=17) ∧ 7≤D ∧ D≤18))) :
+    A=9 ∧ B=9 ∧ (C=7 ∨ C=16) := by
+  rcases profiles with first | second | third <;> omega
+
+private theorem prior_ninth_first (N P : Nat)
+    (hP : P=11) (hN : N+7=P ∨ N=P+2) : N=4 ∨ N=13 := by
+  omega
+
+private theorem prior_ninth_second (N P : Nat)
+    (hP : P=13) (hN : N+7=P ∨ N=P+2) : N=6 ∨ N=15 := by
+  omega
+
+private theorem next_carry_bound (v l : Nat)
+    (hv : v≤18) (hl : l≤1) : (v+l)/10≤1 := by
+  omega
+
+private theorem bit_one (e : Nat) (he : e≤1) (hn : e≠0) : e=1 := by
+  omega
+
+private theorem phase20_next_upper (B N z e L T : Nat)
+    (hB : B=4 ∨ B=6) (hN : N=B ∨ N=B+9)
+    (hz : z≤18) (he : e≤1) (hL : L≤1)
+    (edge : (z+(N+L)/10)%10+(N+(z+e)/10)%10=T) :
+    T≤B+10 ∧
+      (T=B+10 → z=9 ∧ e=1 ∧ (z+(N+L)/10)/10=0) := by
+  have bitsE : e=0 ∨ e=1 := by omega
+  have bitsL : L=0 ∨ L=1 := by omega
+  rcases hB with rfl | rfl <;>
+    rcases hN with rfl | rfl <;>
+    rcases bitsE with rfl | rfl <;>
+    rcases bitsL with rfl | rfl <;> omega
+
+private theorem phase21_first_pairs (X f Y g Z h D k U : Nat)
+    (hX : X≤14) (hf : f≤1) (hg : g≤1) (hh : h≤1) (hk : k≤1)
+    (outer : (X+f)/10=1) (top : X=14 → f=0)
+    (e21 : (X+1)%10+(X+f)%10=Y)
+    (e22 : Y%10+(3+(Y+g)/10)%10=Z)
+    (h23 : (Z+h)/10=0)
+    (e23 : (Z+1)%10+(Z+h)%10=D)
+    (e24 : D%10+(6+(D+k)/10)%10=U)
+    (lower : 11≤U) (not12 : U≠12) :
+    (X,f) ∈ [(9,1),(10,0),(11,0),(11,1),(12,0),(12,1)] := by
+  have casesX : X=9 ∨ X=10 ∨ X=11 ∨ X=12 ∨ X=13 ∨ X=14 := by omega
+  have casesF : f=0 ∨ f=1 := by omega
+  have casesG : g=0 ∨ g=1 := by omega
+  have casesH : h=0 ∨ h=1 := by omega
+  have casesK : k=0 ∨ k=1 := by omega
+  simp only [List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq]
+  rcases casesX with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases casesF with rfl | rfl <;>
+    rcases casesG with rfl | rfl <;>
+    rcases casesH with rfl | rfl <;>
+    rcases casesK with rfl | rfl <;> omega
+
+private theorem phase21_second_pairs (X f Y g Z h D k U : Nat)
+    (hX : X≤16) (hf : f≤1) (hg : g≤1) (hh : h≤1) (hk : k≤1)
+    (outer : (X+f)/10=1) (top : X=16 → f=0)
+    (e21 : (X+1)%10+(X+f)%10=Y)
+    (e22 : Y%10+(7+(Y+g)/10)%10=Z)
+    (h23 : (Z+h)/10=1)
+    (e23 : (Z+1)%10+(Z+h)%10=D)
+    (e24 : (D+1)%10+(15+(D+k)/10)%10=U)
+    (lower : 11≤U) (not12 : U≠12) :
+    (X,f) ∈ [(12,0),(12,1),(14,0)] := by
+  have casesX : X=9 ∨ X=10 ∨ X=11 ∨ X=12 ∨ X=13 ∨ X=14 ∨ X=15 ∨ X=16 := by omega
+  have casesF : f=0 ∨ f=1 := by omega
+  have casesG : g=0 ∨ g=1 := by omega
+  have casesH : h=0 ∨ h=1 := by omega
+  have casesK : k=0 ∨ k=1 := by omega
+  simp only [List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq]
+  rcases casesX with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases casesF with rfl | rfl <;>
+    rcases casesG with rfl | rfl <;>
+    rcases casesH with rfl | rfl <;>
+    rcases casesK with rfl | rfl <;> omega
+
+theorem caps_phase31_ten_nine_thirteen_A_third_five_two_earlier_ninth
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (h31 : (rows.getD (b+31) []).take 5=[8,10,10,9,13])
+    (h27 : (rows.getD (b+27) []).take 5=[14,13,6,4,6])
+    (h25 : (rows.getD (b+25) []).take 5=[8,12,10,5,11])
+    (hR : (rows.getD (b+23) []).getD 6 0=5)
+    (h365 : (rows.getD (b+36) []).getD 4 0=15)
+    (htwo : (rows.getD (b+27) []).getD 6 0=2) :
+    let Q (s : Nat) := rows.getD (b+s) []
+    let a (s i : Nat) := (Q s).getD i 0
+    let c (s j : Nat) := highCarry (b+s) (Q s) j
+    ((a 21 7=11 ∧ (a 20 8=4 ∨ a 20 8=13) ∧
+        (a 21 8,c 21 9) ∈ [(9,1),(10,0),(11,0),(11,1),(12,0),(12,1)]) ∨
+     (a 21 7=13 ∧ (a 20 8=6 ∨ a 20 8=15) ∧
+        (a 21 8,c 21 9) ∈ [(12,0),(12,1),(14,0)])) := by
+  let Q (s : Nat) := rows.getD (b+s) []
+  let a (s i : Nat) := (Q s).getD i 0
+  let c (s j : Nat) := highCarry (b+s) (Q s) j
+  change ((a 21 7=11 ∧ (a 20 8=4 ∨ a 20 8=13) ∧
+      (a 21 8,c 21 9) ∈ [(9,1),(10,0),(11,0),(11,1),(12,0),(12,1)]) ∨
+    (a 21 7=13 ∧ (a 20 8=6 ∨ a 20 8=15) ∧
+      (a 21 8,c 21 9) ∈ [(12,0),(12,1),(14,0)]))
+  have lower :=
+    Terminal31AThirdFiveTwoPriorEighth.caps_phase31_ten_nine_thirteen_A_third_five_two_prior_eighth
+      width rows hc b hb h31 h27 h25 hR h365 htwo
+  have refined :=
+    Terminal31AThirdFiveEighthRefinement.caps_phase31_ten_nine_thirteen_A_third_five_eighth_refinement
+      width rows hc b hb h31 h27 h25 hR
+  have hw10 : 10≤width := refined.1
+  change a 23 6=5 at hR
+  change a 27 6=2 at htwo
+  have selected := select_two_prior_full (a 21 7) (c 21 8) (a 22 7)
+    (a 23 7) (c 23 8) (a 24 7) (a 25 6) (c 25 7) (a 26 6) (a 27 6)
+    htwo refined.2.2
+  have seven25 : a 25 6=9 := selected.1
+  have domainP : a 21 7=11 ∨ a 21 7=12 ∨ a 21 7=13 ∨ a 21 7=14 := by
+    rcases selected.2 with first | second
+    · exact Or.inl first.1
+    · exact Or.inr (Or.inr (Or.inl second.1))
+  have remaining :=
+    Terminal31AThirdRemaining.caps_phase31_ten_nine_thirteen_A_third_two_profiles
+      width rows hc b hb h31 h27 h25
+  have p23six : (Q 23).take 6=[16,11,8,10,11,13] := remaining.2.1
+  have p24six : (Q 24).take 6=[14,3,18,1,4,7] := remaining.2.2.1
+  have middle := select_five_middle (a 23 6) (c 23 7) (a 24 6) (c 24 6)
+    (a 25 5) (c 25 6) (a 26 5) hR remaining.2.2.2
+  have seven24 : a 24 6=12 := middle.1
+  have six25 : a 25 5=10 := middle.2
+  have earlier :=
+    Terminal31AThirdRemaining.caps_phase31_ten_nine_thirteen_A_third_earlier_history
+      width rows hc b hb h31 h27 h25
+  have earlierSelected := select_earlier_five (a 23 6) (a 21 6) (c 21 7)
+    (a 22 6) (c 22 7) (a 20 7) (a 21 7) hR earlier.2
+  rcases earlierSelected with ⟨seven21,seven22,eighth20⟩
+  have backward :=
+    Terminal31AThirdBackwardHistory.caps_phase31_ten_nine_thirteen_A_third_backward_history
+      width rows hc b hb h31 h27 h25
+  have p21six : (Q 21).take 6=[9,5,13,6,8,7] := backward.2.1
+  have p22six : (Q 22).take 6=[18,11,6,13,16,15] := backward.2.2.2.2.1
+  have p20four : (Q 20).take 4=[12,15,9,3] := backward.2.2.2.2.2.1
+  have hlen (s : Nat) (hs : s≤29) : (Q s).length=width :=
+    (caps_head_data width rows hc (b+s) (block_phase_lt b s hb hs)).source_length
+  have hroom (s n : Nat) (hs : s≤29) (hn : n<10) : n<(Q s).length :=
+    room width (Q s).length n 10 hw10 (hlen s hs) hn
+  have hdepth (n : Nat) (hn : n≤10) : n≤width := Nat.le_trans hn hw10
+  have p20five : (Q 20).take 5=[12,15,9,3,a 20 4] := by
+    rw [take_succ_getD (Q 20) 4 (hroom 20 4 (by decide) (by decide)),p20four] <;> rfl
+  have p20six : (Q 20).take 6=[12,15,9,3,a 20 4,a 20 5] := by
+    rw [take_succ_getD (Q 20) 5 (hroom 20 5 (by decide) (by decide)),p20five] <;> rfl
+  have p20seven : (Q 20).take 7=[12,15,9,3,a 20 4,a 20 5,a 20 6] := by
+    rw [take_succ_getD (Q 20) 6 (hroom 20 6 (by decide) (by decide)),p20six] <;> rfl
+  have p20eight : (Q 20).take 8=[12,15,9,3,a 20 4,a 20 5,a 20 6,a 20 7] := by
+    rw [take_succ_getD (Q 20) 7 (hroom 20 7 (by decide) (by decide)),p20seven] <;> rfl
+  have p20nine : (Q 20).take 9=[12,15,9,3,a 20 4,a 20 5,a 20 6,a 20 7,a 20 8] := by
+    rw [take_succ_getD (Q 20) 8 (hroom 20 8 (by decide) (by decide)),p20eight] <;> rfl
+  have p20ten : (Q 20).take 10=[12,15,9,3,a 20 4,a 20 5,a 20 6,a 20 7,a 20 8,a 20 9] := by
+    rw [take_succ_getD (Q 20) 9 (hroom 20 9 (by decide) (by decide)),p20nine] <;> rfl
+  have p21seven : (Q 21).take 7=[9,5,13,6,8,7,a 21 6] := by
+    rw [take_succ_getD (Q 21) 6 (hroom 21 6 (by decide) (by decide)),p21six] <;> rfl
+  rw [seven21] at p21seven
+  have p21eight : (Q 21).take 8=[9,5,13,6,8,7,9,a 21 7] := by
+    rw [take_succ_getD (Q 21) 7 (hroom 21 7 (by decide) (by decide)),p21seven] <;> rfl
+  have p21nine : (Q 21).take 9=[9,5,13,6,8,7,9,a 21 7,a 21 8] := by
+    rw [take_succ_getD (Q 21) 8 (hroom 21 8 (by decide) (by decide)),p21eight] <;> rfl
+  have p22seven : (Q 22).take 7=[18,11,6,13,16,15,a 22 6] := by
+    rw [take_succ_getD (Q 22) 6 (hroom 22 6 (by decide) (by decide)),p22six] <;> rfl
+  rw [seven22] at p22seven
+  have p22eight : (Q 22).take 8=[18,11,6,13,16,15,9,a 22 7] := by
+    rw [take_succ_getD (Q 22) 7 (hroom 22 7 (by decide) (by decide)),p22seven] <;> rfl
+  have p22nine : (Q 22).take 9=[18,11,6,13,16,15,9,a 22 7,a 22 8] := by
+    rw [take_succ_getD (Q 22) 8 (hroom 22 8 (by decide) (by decide)),p22eight] <;> rfl
+  have p23seven : (Q 23).take 7=[16,11,8,10,11,13,a 23 6] := by
+    rw [take_succ_getD (Q 23) 6 (hroom 23 6 (by decide) (by decide)),p23six] <;> rfl
+  rw [hR] at p23seven
+  have p23eight : (Q 23).take 8=[16,11,8,10,11,13,5,a 23 7] := by
+    rw [take_succ_getD (Q 23) 7 (hroom 23 7 (by decide) (by decide)),p23seven] <;> rfl
+  have p23nine : (Q 23).take 9=[16,11,8,10,11,13,5,a 23 7,a 23 8] := by
+    rw [take_succ_getD (Q 23) 8 (hroom 23 8 (by decide) (by decide)),p23eight] <;> rfl
+  have p24seven : (Q 24).take 7=[14,3,18,1,4,7,a 24 6] := by
+    rw [take_succ_getD (Q 24) 6 (hroom 24 6 (by decide) (by decide)),p24six] <;> rfl
+  rw [seven24] at p24seven
+  have p24eight : (Q 24).take 8=[14,3,18,1,4,7,12,a 24 7] := by
+    rw [take_succ_getD (Q 24) 7 (hroom 24 7 (by decide) (by decide)),p24seven] <;> rfl
+  have p24nine : (Q 24).take 9=[14,3,18,1,4,7,12,a 24 7,a 24 8] := by
+    rw [take_succ_getD (Q 24) 8 (hroom 24 8 (by decide) (by decide)),p24eight] <;> rfl
+  change (Q 25).take 5=[8,12,10,5,11] at h25
+  have p25six : (Q 25).take 6=[8,12,10,5,11,a 25 5] := by
+    rw [take_succ_getD (Q 25) 5 (hroom 25 5 (by decide) (by decide)),h25] <;> rfl
+  rw [six25] at p25six
+  have p25seven : (Q 25).take 7=[8,12,10,5,11,10,a 25 6] := by
+    rw [take_succ_getD (Q 25) 6 (hroom 25 6 (by decide) (by decide)),p25six] <;> rfl
+  rw [seven25] at p25seven
+  have p25eight : (Q 25).take 8=[8,12,10,5,11,10,9,a 25 7] := by
+    rw [take_succ_getD (Q 25) 7 (hroom 25 7 (by decide) (by decide)),p25seven] <;> rfl
+  have e20nine := caps_window_partial_edge width rows hc b hb
+    20 (by decide) 9 (by decide) (hdepth 9 (by decide))
+  change partialEdgeB 20 ((Q 20).take 9) ((Q 21).take 8) (c 20 9)=true at e20nine
+  rw [p20nine,p21eight] at e20nine
+  have g20nine := partial_bounds _ _ _ _ e20nine
+  have out20nine := moving_output 20 _ _ _ (by decide) e20nine
+  have eq20nine := congrArg (fun P : List Nat => P.getD 7 0) out20nine
+  change (a 20 8+(a 20 7+(a 20 6+(a 20 5+(a 20 4)/10)/10)/10)/10)%10+
+    (a 20 7+(a 20 8+c 20 9)/10)%10=a 21 7 at eq20nine
+  have e20ten := caps_window_partial_edge width rows hc b hb
+    20 (by decide) 10 (by decide) (hdepth 10 (by decide))
+  change partialEdgeB 20 ((Q 20).take 10) ((Q 21).take 9) (c 20 10)=true at e20ten
+  rw [p20ten,p21nine] at e20ten
+  have g20ten := partial_bounds _ _ _ _ e20ten
+  have out20ten := moving_output 20 _ _ _ (by decide) e20ten
+  have eq20ten := congrArg (fun P : List Nat => P.getD 8 0) out20ten
+  change (a 20 9+(a 20 8+(a 20 7+(a 20 6+(a 20 5+(a 20 4)/10)/10)/10)/10)/10)%10+
+    (a 20 8+(a 20 9+c 20 10)/10)%10=a 21 8 at eq20ten
+  have e21nine := caps_window_partial_edge width rows hc b hb
+    21 (by decide) 9 (by decide) (hdepth 9 (by decide))
+  change partialEdgeB 21 ((Q 21).take 9) ((Q 22).take 9) (c 21 9)=true at e21nine
+  rw [p21nine,p22nine] at e21nine
+  have g21nine := partial_bounds _ _ _ _ e21nine
+  have out21nine := stationary_output 21 _ _ _ (by decide) e21nine
+  have eq21nine := congrArg (fun P : List Nat => P.getD 8 0) out21nine
+  change (a 21 8+(a 21 7)/10)%10+(a 21 8+c 21 9)%10=a 22 8 at eq21nine
+  have e22nine := caps_window_partial_edge width rows hc b hb
+    22 (by decide) 9 (by decide) (hdepth 9 (by decide))
+  change partialEdgeB 22 ((Q 22).take 9) ((Q 23).take 9) (c 22 9)=true at e22nine
+  rw [p22nine,p23nine] at e22nine
+  have g22nine := partial_bounds _ _ _ _ e22nine
+  have out22nine := stationary_output 22 _ _ _ (by decide) e22nine
+  have eq22nine := congrArg (fun P : List Nat => P.getD 8 0) out22nine
+  change (a 22 8+(a 22 7+1)/10)%10+
+    (a 22 7+(a 22 8+c 22 9)/10)%10=a 23 8 at eq22nine
+  have e23nine := caps_window_partial_edge width rows hc b hb
+    23 (by decide) 9 (by decide) (hdepth 9 (by decide))
+  change partialEdgeB 23 ((Q 23).take 9) ((Q 24).take 9) (c 23 9)=true at e23nine
+  rw [p23nine,p24nine] at e23nine
+  have g23nine := partial_bounds _ _ _ _ e23nine
+  have out23nine := stationary_output 23 _ _ _ (by decide) e23nine
+  have eq23nine := congrArg (fun P : List Nat => P.getD 8 0) out23nine
+  change (a 23 8+(a 23 7)/10)%10+(a 23 8+c 23 9)%10=a 24 8 at eq23nine
+  have e24nine := caps_window_partial_edge width rows hc b hb
+    24 (by decide) 9 (by decide) (hdepth 9 (by decide))
+  change partialEdgeB 24 ((Q 24).take 9) ((Q 25).take 8) (c 24 9)=true at e24nine
+  rw [p24nine,p25eight] at e24nine
+  have g24nine := partial_bounds _ _ _ _ e24nine
+  have out24nine := moving_output 24 _ _ _ (by decide) e24nine
+  have eq24nine := congrArg (fun P : List Nat => P.getD 7 0) out24nine
+  change (a 24 8+(a 24 7+1)/10)%10+
+    (a 24 7+(a 24 8+c 24 9)/10)%10=a 25 7 at eq24nine
+
+  let l : Nat := (a 20 6+(a 20 5+(a 20 4)/10)/10)/10
+  let L : Nat := (a 20 7+l)/10
+  have hl : l≤1 := phase20_three_carry_bound (a 20 4) (a 20 5) (a 20 6)
+    (g20ten.1 _ (by simp)) (g20ten.1 _ (by simp)) (g20ten.1 _ (by simp))
+  have hL : L≤1 := next_carry_bound (a 20 7) l (g20ten.1 _ (by simp)) hl
+  have ninth20 := phase20_R5_ninth (a 20 7) (a 20 8) (c 20 9) l (a 21 7)
+    eighth20 (g20nine.1 _ (by simp)) g20nine.2 hl domainP eq20nine
+  change (a 20 9+(a 20 8+L)/10)%10+
+    (a 20 8+(a 20 9+c 20 10)/10)%10=a 21 8 at eq20ten
+  have ports20 : clock (b+20)=1 ∧ advance (b+20)=1 ∧
+      leftLow (b+20) (cut (b+20))=0 := by
+    rcases hb with rfl | rfl | rfl <;> decide +kernel
+  have next20 : (b+20+1)%240=b+21 := by
+    rcases hb with rfl | rfl | rfl <;> decide
+  have full20 := caps_edge width rows hc (b+20) (block_phase_lt b 20 hb (by decide))
+  rw [next20] at full20
+  change edgeB width (b+20) (Q 20) (Q 21)=true at full20
+  have maxcarry (B : Nat) (hB : B=4 ∨ B=6)
+      (hN : a 20 8=B ∨ a 20 8=B+9) :
+      a 21 8≤B+10 ∧ (a 21 8=B+10 → c 21 9=0) := by
+    have numeric := phase20_next_upper B (a 20 8) (a 20 9) (c 20 10) L (a 21 8)
+      hB hN (g20ten.1 _ (by simp)) g20ten.2 hL eq20ten
+    refine ⟨numeric.1,?_⟩
+    intro maximal
+    rcases numeric.2 maximal with ⟨nine,one,low⟩
+    have actualLow : lowCarry (b+20) (Q 20) 10=0 := by
+      unfold lowCarry
+      rw [p20ten,ports20.2.2]
+      change (a 20 9+(a 20 8+L)/10)/10=0
+      exact low
+    by_cases zero : c 21 9=0
+    · exact zero
+    · have targetOne : c 21 9=1 := bit_one (c 21 9) g21nine.2 zero
+      exact False.elim (MovingNineTail.moving_nine_tail_dual_impossible
+        width (b+20) (b+21) (Q 20) (Q 21) 10 full20
+        ports20.1 ports20.2.1 (by decide) hw10 nine actualLow one targetOne)
+  have step218 := high_carry_step (b+21) (Q 21) 8
+    (hroom 21 8 (by decide) (by decide))
+  have step238 := high_carry_step (b+23) (Q 23) 8
+    (hroom 23 8 (by decide) (by decide))
+  change c 21 8=(a 21 8+c 21 9)/10 at step218
+  change c 23 8=(a 23 8+c 23 9)/10 at step238
+  rcases selected.2 with first | second
+  · rcases first with ⟨P,e,S,U,f,V⟩
+    have N := prior_ninth_first (a 20 8) (a 21 7) P ninth20
+    have upper := maxcarry 4 (Or.inl rfl) N
+    rw [P] at eq21nine
+    change (a 21 8+1)%10+(a 21 8+c 21 9)%10=a 22 8 at eq21nine
+    rw [S] at eq22nine
+    change (a 22 8)%10+(3+(a 22 8+c 22 9)/10)%10=a 23 8 at eq22nine
+    rw [U] at eq23nine
+    change (a 23 8+1)%10+(a 23 8+c 23 9)%10=a 24 8 at eq23nine
+    rw [V] at eq24nine
+    change (a 24 8)%10+(6+(a 24 8+c 24 9)/10)%10=a 25 7 at eq24nine
+    rw [e] at step218
+    rw [f] at step238
+    have pairs := phase21_first_pairs (a 21 8) (c 21 9) (a 22 8) (c 22 9)
+      (a 23 8) (c 23 9) (a 24 8) (c 24 9) (a 25 7)
+      upper.1 g21nine.2 g22nine.2 g23nine.2 g24nine.2 step218.symm upper.2
+      eq21nine eq22nine step238.symm eq23nine eq24nine lower.1 lower.2
+    exact Or.inl ⟨P,N,pairs⟩
+  · rcases second with ⟨P,e,S,U,f,V⟩
+    have N := prior_ninth_second (a 20 8) (a 21 7) P ninth20
+    have upper := maxcarry 6 (Or.inr rfl) N
+    rw [P] at eq21nine
+    change (a 21 8+1)%10+(a 21 8+c 21 9)%10=a 22 8 at eq21nine
+    rw [S] at eq22nine
+    change (a 22 8)%10+(7+(a 22 8+c 22 9)/10)%10=a 23 8 at eq22nine
+    rw [U] at eq23nine
+    change (a 23 8+1)%10+(a 23 8+c 23 9)%10=a 24 8 at eq23nine
+    rw [V] at eq24nine
+    change (a 24 8+1)%10+(15+(a 24 8+c 24 9)/10)%10=a 25 7 at eq24nine
+    rw [e] at step218
+    rw [f] at step238
+    have pairs := phase21_second_pairs (a 21 8) (c 21 9) (a 22 8) (c 22 9)
+      (a 23 8) (c 23 9) (a 24 8) (c 24 9) (a 25 7)
+      upper.1 g21nine.2 g22nine.2 g23nine.2 g24nine.2 step218.symm upper.2
+      eq21nine eq22nine step238.symm eq23nine eq24nine lower.1 lower.2
+    exact Or.inr ⟨P,N,pairs⟩
+
+end W20ScalarT240.Terminal31AThirdFiveTwoEarlierNinth
