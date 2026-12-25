@@ -1,0 +1,240 @@
+{
+  "schema": "R94_RAW_J4_ELEVEN_B_OBSTRUCTION_ARGUMENT_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "artifacts": {
+    "source": {
+      "blob": "9fabdd36b6adddc05582b022536e668b6ce37c4a",
+      "bytes": 7512,
+      "sha256": "cb0f1e3148fed6ad67069adc3cbc6fff543c942fdea308552e1a645b8bb37c20",
+      "status": "SOURCE_ONLY_UNCOMPILED",
+      "full_readback_exact": true
+    },
+    "audit": {
+      "blob": "01a26b59e45cb3ad856ef5aa9938474aa2e67270",
+      "bytes": 1245,
+      "sha256": "d9a8e3dde4982e53408605b28377478d134daed0b6a1c4c629c5e3e92a134a33",
+      "status": "SOURCE_ONLY_UNCOMPILED",
+      "full_readback_exact": true
+    },
+    "contract": {
+      "blob": "be5cf5f9257e63b5f0c7750b09640fb46cdc5891",
+      "bytes": 24153,
+      "sha256": "91b2ae1e42626c85dedc082e6eb86c1fc56bec394f634f691e510779bc0c3a95",
+      "status": "SOURCE_ONLY_UNCOMPILED"
+    }
+  },
+  "complete_source": "import P196.Direct196Overflow.AZeroFullColumns\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nThe current ElevenB J4 successor profile cannot admit another ordinary\ncolumn. Its P/I upper strip alone suffices; no new terminal condition\nor lower-row restriction is used. The physical theorem derives the P\nemission lower bound from the actual growing delay at any index, so it\ndoes not assume P fits its source width.\n-/\nnamespace Direct196Overflow.AZeroJ4ElevenBObstruction\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroFullColumns\nset_option autoImplicit false\nset_option Elab.async false\n\ndef J4Balance (s : State) (B : Nat) : Prop :=\n  s.overflow=1 ∧ s.low≤1 ∧ s.high≤1 ∧ s.delay.toNat+s.low=B+s.high\n\ndef J4NongrowthCut (s : State) (lo hi : Nat) : Prop :=\n  s.overflow=0 ∧ s.low=lo ∧ s.high=hi\n\ndef J4ElevenBProfile (s : Nat → State) : Prop :=\n  J4Balance (s 1) 5 ∧\n  J4NongrowthCut (s 2) 1 0 ∧\n  J4NongrowthCut (s 3) 1 0 ∧\n  J4NongrowthCut (s 4) 0 0 ∧\n  J4NongrowthCut (s 5) 1 0 ∧\n  (J4Balance (s 6) 7 ∧ (s 6).low=1) ∧\n  J4NongrowthCut (s 7) 0 0 ∧\n  (J4Balance (s 8) 5 ∧ (s 8).low=1) ∧\n  J4NongrowthCut (s 9) 0 1\n\nprivate theorem right_summand_le (u v : Nat) : v≤u+v := by omega\n\n\nprivate theorem actual_growing_delay_le_next_column\n    (q : Nat → Nat) (L i : Nat) (hg : carry q L=1) :\n    (actualState L q i).delay.toNat≤nextColumns q L i := by\n  simpa only [actualState,nextColumns,hg,Nat.one_ne_zero,if_false,\n    columnSum,reflected,Nat.add_sub_cancel,Int.toNat] using\n    (right_summand_le (extended q L i) (extended q L (L-i)))\n\n\nprivate theorem emit_nongrowth\n    (s t : State) (q z lo : Nat) (_he : emit s q t.high = z)\n    (_hg : s.overflow = 0) (_hl : s.low = lo) :\n    (q+lo)%10+(q+t.high)%10 = z := by\n  simpa only [emit,_hg,if_true,_hl] using _he\n\n\nprivate theorem ng00 (q b z : Nat) (_hc : (q+b)/10=0)\n    (he : q%10+(q+b)%10=z) : 2*q+b=z := by\n  have hq : q<10 := by omega\n  have hqb : q+b<10 := by omega\n  rw [Nat.mod_eq_of_lt hq,Nat.mod_eq_of_lt hqb] at he\n  omega\n\n\nprivate theorem five_delay_lower\n    (d lo hi : Nat) (_hlo : lo≤1) (_hbal : d+lo=5+hi) : 4≤d := by\n  omega\n\nprivate theorem five_emit_lower\n    (s : State) (q b z : Nat) (hbal : J4Balance s 5)\n    (he : emit s q b=z) : 4≤z := by\n  have hd := five_delay_lower s.delay.toNat s.low s.high hbal.2.1 hbal.2.2.2\n  have hem : (q+s.low)%10+s.delay.toNat=z := by\n    simpa only [emit,hbal.1,Nat.one_ne_zero,if_false] using he\n  rw [←hem]\n  exact Nat.le_trans hd (right_summand_le ((q+s.low)%10) s.delay.toNat)\n\nprivate theorem high_zero_input_le_nine\n    (q b : Nat) (_hq : (q+b)/10=0) : q≤9 := by omega\n\nprivate theorem n10_large_to_small\n    (q b z : Nat) (_hb : b≤1) (hq : (q+b)/10=0)\n    (he : (q+1)%10+(q+b)%10=z) (hlo : 4≤q) (hsmall : z≤9) :\n    z=9 := by\n  have hq9 : q≤9 := high_zero_input_le_nine q b hq\n  by_cases hn : q=9\n  · have hb0 : b=0 := by omega\n    simpa only [hn,hb0,Nat.reduceAdd,\n      (show (10 : Nat)%10=0 by decide),\n      (show (9 : Nat)%10=9 by decide),Nat.zero_add] using he.symm\n  · have hq1 : q+1<10 := by omega\n    have hqb : q+b<10 := by omega\n    rw [Nat.mod_eq_of_lt hq1,Nat.mod_eq_of_lt hqb] at he\n    omega\n\nprivate theorem n10_nine_emits\n    (b z : Nat) (hq : (9+b)/10=0)\n    (he : (9+1)%10+(9+b)%10=z) : z=9 := by\n  have hb0 : b=0 := by omega\n  simpa only [hb0,Nat.reduceAdd,\n    (show (10 : Nat)%10=0 by decide),\n    (show (9 : Nat)%10=9 by decide),Nat.zero_add] using he.symm\n\nprivate theorem twice_nine_not_small\n    (j b i : Nat) (_hj : j=9) (_he : 2*j+b=i) (_hi : i≤9) : False := by\n  omega\n\nprivate theorem upper_chain_impossible\n    (s t : Nat → State) (a : Nat → Nat)\n    (hl : J4NongrowthCut (s 2) 1 0)\n    (hk : J4NongrowthCut (s 3) 1 0)\n    (hj : J4NongrowthCut (s 4) 0 0)\n    (hi : (s 5).high=0)\n    (ht : ∀ r, 2≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 2≤r → r<5 → emit (s r) (a r) (t r).high=a (r+1))\n    (hL : 4≤a 2) : False := by\n  have tl := ht 2 (by decide) (by decide)\n  have tk := ht 3 (by decide) (by decide)\n  have tj := ht 4 (by decide) (by decide)\n  have ti := ht 5 (by decide) (by decide)\n  have hKsmall := high_zero_input_le_nine (a 3) (t 3).high\n    (tk.2.2.2.1.trans hk.2.2)\n  have hIsmall := high_zero_input_le_nine (a 5) (t 5).high\n    (ti.2.2.2.1.trans hi)\n  have el := emit_nongrowth (s 2) (t 2) (a 2) (a 3) 1\n    (he 2 (by decide) (by decide)) hl.1 hl.2.1\n  have hK := n10_large_to_small (a 2) (t 2).high (a 3)\n    tl.2.2.1 (tl.2.2.2.1.trans hl.2.2) el hL hKsmall\n  have ek : (9+1)%10+(9+(t 3).high)%10=a 4 := by\n    simpa only [hK] using\n      emit_nongrowth (s 3) (t 3) (a 3) (a 4) 1\n        (he 3 (by decide) (by decide)) hk.1 hk.2.1\n  have hJ := n10_nine_emits (t 3).high (a 4)\n    (by simpa only [hK] using tk.2.2.2.1.trans hk.2.2) ek\n  have ej : (a 4)%10+(a 4+(t 4).high)%10=a 5 := by\n    simpa only [Nat.add_zero] using\n      emit_nongrowth (s 4) (t 4) (a 4) (a 5) 0\n        (he 4 (by decide) (by decide)) hj.1 hj.2.1\n  have hJI := ng00 (a 4) (t 4).high (a 5)\n    (tj.2.2.2.1.trans hj.2.2) ej\n  exact twice_nine_not_small (a 4) (t 4).high (a 5) hJ hJI hIsmall\n\ntheorem j4_eleven_b_no_step\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : J4ElevenBProfile s)\n    (ht : ∀ r, 2≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<5 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False := by\n  rcases hprofile with ⟨hp,hl,hk,hj,hi,_,_,_,_⟩\n  have hL := five_emit_lower (s 1) (a 1) (t 1).high (a 2) hp\n    (he 1 (by decide) (by decide))\n  exact upper_chain_impossible s t a hl hk hj hi.2.2 ht\n    (fun r hr h5 => he r (Nat.le_trans (by decide : (1 : Nat)≤2) hr) h5) hL\n\nprivate theorem next_row_lower (r : Nat) (_hr : 2≤r) : 2≤r+1 := by omega\nprivate theorem next_row_upper (r : Nat) (_hr : r<5) : r+1<6 := by omega\n\ntheorem physical_avoids_j4_eleven_b\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<6 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<5 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i)\n    (hfit : ∀ r, 2≤r → r<6 → j<W r) :\n    ¬ J4ElevenBProfile (fun r => actualState (W r) (q r) j) := by\n  intro hprofile\n  rcases hprofile with ⟨hp,hl,hk,hj,hi,_,_,_,_⟩\n  have hd := five_delay_lower (actualState (W 1) (q 1) j).delay.toNat\n    (actualState (W 1) (q 1) j).low (actualState (W 1) (q 1) j).high\n    hp.2.1 hp.2.2.2\n  have hg : carry (q 1) (W 1)=1 := hp.1\n  have hL : 4≤q 2 j := by\n    calc\n      4 ≤ (actualState (W 1) (q 1) j).delay.toNat := hd\n      _ ≤ nextColumns (q 1) (W 1) j :=\n        actual_growing_delay_le_next_column (q 1) (W 1) j hg\n      _ = q 2 j := (hcols 1 (by decide) j (hfit 2 (by decide) (by decide))).symm\n  let s := fun r => actualState (W r) (q r) j\n  let t := fun r => actualState (W r) (q r) (j+1)\n  let a := fun r => q r j\n  have ht : ∀ r, 2≤r → r<6 → Transition (s r) (a r) (t r) := by\n    intro r hr h6\n    exact actual_transition_full (W r) (q r) (ha r h6) j (hfit r hr h6)\n  have he : ∀ r, 2≤r → r<5 →\n      emit (s r) (a r) (t r).high=a (r+1) := by\n    intro r hr h5\n    have h6 : r<6 := Nat.lt_trans h5 (by decide)\n    exact (actual_emit_full (W r) (q r) (ha r h6) j (hfit r hr h6)).trans\n      (hcols r h5 j (hfit (r+1) (next_row_lower r hr) (next_row_upper r h5))).symm\n  exact upper_chain_impossible s t a hl hk hj hi.2.2 ht he hL\n\n#print axioms j4_eleven_b_no_step\n#print axioms physical_avoids_j4_eleven_b\nend Direct196Overflow.AZeroJ4ElevenBObstruction\n",
+  "complete_audit": "import P196.Direct196Overflow.AZeroJ4ElevenBObstruction\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroFullColumns\nopen Direct196Overflow.AZeroJ4ElevenBObstruction\nset_option autoImplicit false\nset_option Elab.async false\n\n/-! SOURCE_ONLY_UNCOMPILED. Two endpoints, twelve explicit positional arguments. -/\n\nexample (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : J4ElevenBProfile s)\n    (ht : ∀ r, 2≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<5 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False :=\n  Direct196Overflow.AZeroJ4ElevenBObstruction.j4_eleven_b_no_step s t a hprofile ht he\n\n#print axioms Direct196Overflow.AZeroJ4ElevenBObstruction.j4_eleven_b_no_step\n\nexample (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<6 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<5 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i)\n    (hfit : ∀ r, 2≤r → r<6 → j<W r) :\n    ¬ J4ElevenBProfile (fun r => actualState (W r) (q r) j) :=\n  Direct196Overflow.AZeroJ4ElevenBObstruction.physical_avoids_j4_eleven_b W q j ha hcols hfit\n\n#print axioms Direct196Overflow.AZeroJ4ElevenBObstruction.physical_avoids_j4_eleven_b\n",
+  "full_types": [
+    {
+      "name": "j4_eleven_b_no_step",
+      "qualified_name": "Direct196Overflow.AZeroJ4ElevenBObstruction.j4_eleven_b_no_step",
+      "header": "theorem j4_eleven_b_no_step\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : J4ElevenBProfile s)\n    (ht : ∀ r, 2≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<5 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False",
+      "full_type": "(s t : Nat → State) (a : Nat → Nat)\n    (hprofile : J4ElevenBProfile s)\n    (ht : ∀ r, 2≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<5 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False",
+      "input_block": "(s t : Nat → State) (a : Nat → Nat)\n    (hprofile : J4ElevenBProfile s)\n    (ht : ∀ r, 2≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<5 → emit (s r) (a r) (t r).high=a (r+1)) ",
+      "conclusion": "\n    False",
+      "arguments": [
+        "s",
+        "t",
+        "a",
+        "hprofile",
+        "ht",
+        "he"
+      ],
+      "declaration": "theorem j4_eleven_b_no_step\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : J4ElevenBProfile s)\n    (ht : ∀ r, 2≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<5 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False := by\n  rcases hprofile with ⟨hp,hl,hk,hj,hi,_,_,_,_⟩\n  have hL := five_emit_lower (s 1) (a 1) (t 1).high (a 2) hp\n    (he 1 (by decide) (by decide))\n  exact upper_chain_impossible s t a hl hk hj hi.2.2 ht\n    (fun r hr h5 => he r (Nat.le_trans (by decide : (1 : Nat)≤2) hr) h5) hL"
+    },
+    {
+      "name": "physical_avoids_j4_eleven_b",
+      "qualified_name": "Direct196Overflow.AZeroJ4ElevenBObstruction.physical_avoids_j4_eleven_b",
+      "header": "theorem physical_avoids_j4_eleven_b\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<6 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<5 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i)\n    (hfit : ∀ r, 2≤r → r<6 → j<W r) :\n    ¬ J4ElevenBProfile (fun r => actualState (W r) (q r) j)",
+      "full_type": "(W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<6 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<5 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i)\n    (hfit : ∀ r, 2≤r → r<6 → j<W r) :\n    ¬ J4ElevenBProfile (fun r => actualState (W r) (q r) j)",
+      "input_block": "(W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<6 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<5 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i)\n    (hfit : ∀ r, 2≤r → r<6 → j<W r) ",
+      "conclusion": "\n    ¬ J4ElevenBProfile (fun r => actualState (W r) (q r) j)",
+      "arguments": [
+        "W",
+        "q",
+        "j",
+        "ha",
+        "hcols",
+        "hfit"
+      ],
+      "declaration": "theorem physical_avoids_j4_eleven_b\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<6 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<5 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i)\n    (hfit : ∀ r, 2≤r → r<6 → j<W r) :\n    ¬ J4ElevenBProfile (fun r => actualState (W r) (q r) j) := by\n  intro hprofile\n  rcases hprofile with ⟨hp,hl,hk,hj,hi,_,_,_,_⟩\n  have hd := five_delay_lower (actualState (W 1) (q 1) j).delay.toNat\n    (actualState (W 1) (q 1) j).low (actualState (W 1) (q 1) j).high\n    hp.2.1 hp.2.2.2\n  have hg : carry (q 1) (W 1)=1 := hp.1\n  have hL : 4≤q 2 j := by\n    calc\n      4 ≤ (actualState (W 1) (q 1) j).delay.toNat := hd\n      _ ≤ nextColumns (q 1) (W 1) j :=\n        actual_growing_delay_le_next_column (q 1) (W 1) j hg\n      _ = q 2 j := (hcols 1 (by decide) j (hfit 2 (by decide) (by decide))).symm\n  let s := fun r => actualState (W r) (q r) j\n  let t := fun r => actualState (W r) (q r) (j+1)\n  let a := fun r => q r j\n  have ht : ∀ r, 2≤r → r<6 → Transition (s r) (a r) (t r) := by\n    intro r hr h6\n    exact actual_transition_full (W r) (q r) (ha r h6) j (hfit r hr h6)\n  have he : ∀ r, 2≤r → r<5 →\n      emit (s r) (a r) (t r).high=a (r+1) := by\n    intro r hr h5\n    have h6 : r<6 := Nat.lt_trans h5 (by decide)\n    exact (actual_emit_full (W r) (q r) (ha r h6) j (hfit r hr h6)).trans\n      (hcols r h5 j (hfit (r+1) (next_row_lower r hr) (next_row_upper r h5))).symm\n  exact upper_chain_impossible s t a hl hk hj hi.2.2 ht he hL"
+    }
+  ],
+  "exact_parent_profile": {
+    "source": "7a88b679cc6d09cbad51e2a2ca20814bd25a38bb",
+    "contract": "1d8f035d81ed8d0ecfea9da7cb788b2c8f9b6b01",
+    "profile": "def G4H9J4ZeroEleven_ElevenB (s t : Nat → State) (a : Nat → Nat) : Prop :=\n  CThirdColumn a (5+9*(s 1).high) 14 9 9 18 16 7 14 5 11 ∧\n  CThirdBalanced (t 1) 5 (s 1).high ∧\n  CThirdNongrowingCuts t (1,0) (1,0) (0,0) (1,0) (0,0) (0,1) ∧\n  CThirdBalanced (t 6) 7 1 ∧ CThirdBalanced (t 8) 5 1\n\n",
+    "source_unchanged": true,
+    "not_a_native_import": true
+  },
+  "proof": [
+    "The P balance is delay+low=5+high with low<=1, so delay>=4. Its generic emission therefore gives L>=4.",
+    "Current K.high=0 forces its actual input K<=9. Current L10 with L>=4 emitting K<=9 forces K9. The proof retains L9 during its explicit neutral branch; the nonneutral branch can force L4.",
+    "Current K10 at input9 has actual next high0 and emits J9.",
+    "Current J00 emits I=2*J+nextJ.high, hence I>=18.",
+    "Current I.high=0 gives actual I<=9, a contradiction."
+  ],
+  "physical_boundary": [
+    "For every index i, growing nextColumns equals extended(q,L,i)+extended(q,L,L-i), while actual growing delay is extended(q,L,L-i).",
+    "The exact identity (L+1)-1-i=L-i follows from Nat.add_sub_cancel. No source fit, half-width bound, or outside-support assumption is used.",
+    "The supplied map into fitted L yields L>=delay>=4 even when P does not fit its source width.",
+    "Only rows2..5 require current strict fits. Actual ht uses rows2..5, he uses rows2..4, and the same upper contradiction applies.",
+    "Original physical hfit7 rows2..10 supplies this smaller fit block by restriction; no new history premise is introduced."
+  ],
+  "free_bit_preservation": "The full raw profile retains bounded actual P.low and P.high, current H/F balances, and every unchosen successor high carry. The contradiction uses only the P/I upper strip. No terminal0/11 or other future binary premise is added.",
+  "scope_limits": [
+    "This module excludes only the ElevenB current profile.",
+    "Zero and ElevenA are not excluded or altered.",
+    "The observation that Zero has two next families is a separate pending continuation task, not a conclusion of this module."
+  ],
+  "reuse": [
+    {
+      "name": "right_summand_le",
+      "text": "private theorem right_summand_le (u v : Nat) : v≤u+v := by omega\n\n",
+      "blob": "999bae8d8e9855a309c9bde2824451c8af286b85",
+      "selected": "private theorem right_summand_le (u v : Nat) : v≤u+v := by omega\n\n\n",
+      "delta": {
+        "kind": "literal"
+      }
+    },
+    {
+      "name": "actual_growing_delay_le_next_column",
+      "text": "theorem actual_growing_delay_le_next_column\n    (q : Nat → Nat) (L i : Nat) (hg : carry q L=1) :\n    (actualState L q i).delay.toNat≤nextColumns q L i := by\n  simpa only [actualState,nextColumns,hg,Nat.one_ne_zero,if_false,\n    columnSum,reflected,Nat.add_sub_cancel,Int.toNat] using\n    (right_summand_le (extended q L i) (extended q L (L-i)))\n\n",
+      "blob": "999bae8d8e9855a309c9bde2824451c8af286b85",
+      "selected": "private theorem actual_growing_delay_le_next_column\n    (q : Nat → Nat) (L i : Nat) (hg : carry q L=1) :\n    (actualState L q i).delay.toNat≤nextColumns q L i := by\n  simpa only [actualState,nextColumns,hg,Nat.one_ne_zero,if_false,\n    columnSum,reflected,Nat.add_sub_cancel,Int.toNat] using\n    (right_summand_le (extended q L i) (extended q L (L-i)))\n\n\n",
+      "delta": {
+        "kind": "prepend_private",
+        "forward_exact": true,
+        "inverse_exact": true
+      }
+    },
+    {
+      "name": "emit_nongrowth",
+      "text": "private theorem emit_nongrowth\n    (s t : State) (q z lo : Nat) (_he : emit s q t.high = z)\n    (_hg : s.overflow = 0) (_hl : s.low = lo) :\n    (q+lo)%10+(q+t.high)%10 = z := by\n  simpa only [emit,_hg,if_true,_hl] using _he\n\n",
+      "blob": "15765d86945319c9284f36b2a64e0bc143167fa5",
+      "selected": "private theorem emit_nongrowth\n    (s t : State) (q z lo : Nat) (_he : emit s q t.high = z)\n    (_hg : s.overflow = 0) (_hl : s.low = lo) :\n    (q+lo)%10+(q+t.high)%10 = z := by\n  simpa only [emit,_hg,if_true,_hl] using _he\n\n\n",
+      "delta": {
+        "kind": "literal"
+      }
+    },
+    {
+      "name": "ng00",
+      "text": "private theorem ng00 (q b z : Nat) (_hc : (q+b)/10=0)\n    (he : q%10+(q+b)%10=z) : 2*q+b=z := by\n  have hq : q<10 := by omega\n  have hqb : q+b<10 := by omega\n  rw [Nat.mod_eq_of_lt hq,Nat.mod_eq_of_lt hqb] at he\n  omega\n\n",
+      "blob": "1ebd768b8c012f712384bad86c711123e4df175f",
+      "selected": "private theorem ng00 (q b z : Nat) (_hc : (q+b)/10=0)\n    (he : q%10+(q+b)%10=z) : 2*q+b=z := by\n  have hq : q<10 := by omega\n  have hqb : q+b<10 := by omega\n  rw [Nat.mod_eq_of_lt hq,Nat.mod_eq_of_lt hqb] at he\n  omega\n\n\n",
+      "delta": {
+        "kind": "literal"
+      }
+    }
+  ],
+  "complete_boundary_donor": "import P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4NoNext\n\n/-! SOURCE_ONLY_UNCOMPILED. The growing actual delay is a summand of\nnextColumns even at the source-width boundary. The separate abstract\nno-next variant needs only rows2..9 transitions/emissions and a supplied\nlower bound9 on row2. No row1 Transition or next binary D is assumed.\nThe frozen sixth-row and original no-next modules remain unchanged. -/\nnamespace Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4Boundary\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4\nset_option autoImplicit false\nset_option Elab.async false\n\n\nprivate theorem right_summand_le (u v : Nat) : v≤u+v := by omega\n\ntheorem actual_growing_delay_le_next_column\n    (q : Nat → Nat) (L i : Nat) (hg : carry q L=1) :\n    (actualState L q i).delay.toNat≤nextColumns q L i := by\n  simpa only [actualState,nextColumns,hg,Nat.one_ne_zero,if_false,\n    columnSum,reflected,Nat.add_sub_cancel,Int.toNat] using\n    (right_summand_le (extended q L i) (extended q L (L-i)))\n\nprivate theorem ng00 (q b z : Nat) (_hc : (q+b)/10=0)\n    (he : q%10+(q+b)%10=z) : 2*q+b=z := by\n  have hq : q<10 := by omega\n  have hqb : q+b<10 := by omega\n  rw [Nat.mod_eq_of_lt hq,Nat.mod_eq_of_lt hqb] at he\n  omega\n\nprivate theorem ng11 (q b z : Nat) (_hq : q≤18) (_hb : b≤1)\n    (hc : (q+b)/10=1) (he : (q+1)%10+(q+b)%10=z) :\n    (q=9 ∧ b=1 ∧ z=0) ∨ 2*q+1+b=z+20 := by\n  by_cases h9 : q=9\n  · have b1 : b=1 := by omega\n    have z0 : z=0 := by\n      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm\n    exact Or.inl ⟨h9,b1,z0⟩\n  · have hd : (q+1)/10=1 := by omega\n    have hm0 := Nat.mod_add_div (q+1) 10\n    have hm1 := Nat.mod_add_div (q+b) 10\n    rw [hd] at hm0\n    rw [hc] at hm1\n    exact Or.inr (by omega)\n\nprivate theorem ng01 (q b z : Nat) (_hq : q≤18) (_hb : b≤1)\n    (hc : (q+b)/10=1) (he : q%10+(q+b)%10=z) :\n    (q=9 ∧ b=1 ∧ z=9) ∨ 2*q+b=z+20 := by\n  by_cases h9 : q=9\n  · have b1 : b=1 := by omega\n    have z9 : z=9 := by\n      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm\n    exact Or.inl ⟨h9,b1,z9⟩\n  · have hd : q/10=1 := by omega\n    have hm0 := Nat.mod_add_div q 10\n    have hm1 := Nat.mod_add_div (q+b) 10\n    rw [hd] at hm0\n    rw [hc] at hm1\n    exact Or.inr (by omega)\n\nprivate theorem emit_nongrowth\n    (s t : State) (q z lo : Nat) (_he : emit s q t.high = z)\n    (_hg : s.overflow = 0) (_hl : s.low = lo) :\n    (q+lo)%10+(q+t.high)%10 = z := by\n  simpa only [emit,_hg,if_true,_hl] using _he\n\nprivate theorem emit_growing\n    (s t : State) (q z lo d : Nat) (_he : emit s q t.high = z)\n    (_hg : s.overflow = 1) (_hl : s.low = lo) (_hd : s.delay.toNat = d) :\n    (q+lo)%10+d = z := by\n  simpa only [emit,_hg,Nat.one_ne_zero,if_false,_hl,_hd] using _he\n\nprivate theorem quotient_zero_upper\n    (q b : Nat) (_hquot : (q+b)/10=0) : q≤9 := by\n  omega\n\nprivate theorem growth_five_small_input\n    (q b hi d y : Nat) (_hq : q≤18) (_hb : b≤1)\n    (_hquot : (q+b)/10=hi) (_bal : d+1=5+hi)\n    (_em : (q+1)%10+d=y) (_hy : y≤9) : q≤13 := by\n  by_cases h13 : q≤13\n  · exact h13\n  · have hqdiv : (q+b)/10=1 := by omega\n    have hdiv : (q+1)/10=1 := by omega\n    have hm := Nat.mod_add_div (q+1) 10\n    rw [hdiv] at hm\n    omega\n\nprivate theorem ng00_upper\n    (q b y k : Nat) (hquot : (q+b)/10=0)\n    (hem : q%10+(q+b)%10=y) (_hy : y<2*(k+1)) : q≤k := by\n  have linear := ng00 q b y hquot hem\n  clear hquot hem\n  omega\n\nprivate theorem ng11_small_upper\n    (q b y : Nat) (hq : q≤18) (hb : b≤1)\n    (hquot : (q+b)/10=1) (hem : (q+1)%10+(q+b)%10=y)\n    (_hy : y≤3) : q≤11 := by\n  have rows := ng11 q b y hq hb hquot hem\n  clear hquot hem\n  rcases rows with neutral | ordinary <;> omega\n\nprivate theorem growth_two_output_upper\n    (q hi d y : Nat) (_hhi : hi≤1) (_bal : d+1=2+hi)\n    (_hem : (q+1)%10+d=y) : y≤11 := by\n  have hr := Nat.mod_lt (q+1) (by decide : 0<10)\n  omega\n\nprivate theorem ng01_small_output\n    (q b y : Nat) (hq : q≤18) (hb : b≤1)\n    (hquot : (q+b)/10=1) (hem : q%10+(q+b)%10=y)\n    (_hsmall : q≤11) : y=9 ∨ y≤3 := by\n  have rows := ng01 q b y hq hb hquot hem\n  clear hquot hem\n  rcases rows with neutral | ordinary\n  · exact Or.inl neutral.2.2\n  · exact Or.inr (by omega)\n\nprivate theorem growth_five_small_output\n    (q b hi d y : Nat) (_hb : b≤1) (_hquot : (q+b)/10=hi)\n    (_bal : d+1=5+hi) (hem : (q+1)%10+d=y)\n    (hq : q=9 ∨ q≤3) : y≤8 := by\n  rcases hq with h9 | h3\n  · have hhi : hi≤1 := by omega\n    have hy : d=y := by\n      simpa only [h9,Nat.reduceAdd,Nat.reduceMod,Nat.zero_add] using hem\n    omega\n  · have hhi : hi=0 := by omega\n    have hsmall : q+1<10 := by omega\n    rw [Nat.mod_eq_of_lt hsmall] at hem\n    omega\n\nprivate theorem quotient_one_lower\n    (q b : Nat) (_hb : b≤1) (_hquot : (q+b)/10=1) : 9≤q := by\n  omega\n\ntheorem fork_pb3_seven_fifth_fourteen_c_sixth_one_c_g9_h4_no_next_from_lower\n    (v s t : Nat → State) (b a : Nat → Nat)\n    (ht7 : ∀ r, 2≤r → r<10 → Transition (s r) (a r) (t r))\n    (he7 : ∀ r, 2≤r → r<10 → emit (s r) (a r) (t r).high=a (r+1))\n    (hprior : SixthOneCG9H4Continuation v s b)\n    (hP : 9≤a 2) : False := by\n  rcases hprior with ⟨_,rows⟩\n  rcases rows with rowA | rowB\n  · rcases rowA with ⟨_,cuts,hc,_⟩\n    rcases cuts with ⟨lc,kc,jc,ic,gc,_⟩\n    have tl := ht7 2 (by decide) (by decide)\n    have tk := ht7 3 (by decide) (by decide)\n    have tj := ht7 4 (by decide) (by decide)\n    have ti := ht7 5 (by decide) (by decide)\n    have th := ht7 6 (by decide) (by decide)\n    have tg := ht7 7 (by decide) (by decide)\n    have gmax := quotient_zero_upper (a 7) (t 7).high\n      (tg.2.2.2.1.trans gc.2.2)\n    have eh := emit_growing (s 6) (t 6) (a 6) (a 7) 1 (s 6).delay.toNat\n      (he7 6 (by decide) (by decide)) hc.1.1 hc.2 rfl\n    have hmax := growth_five_small_input (a 6) (t 6).high (s 6).high\n      (s 6).delay.toNat (a 7) th.1 th.2.2.1 th.2.2.2.1\n      (by simpa only [hc.2] using hc.1.2.2.2) eh gmax\n    have ei : a 5%10+(a 5+(t 5).high)%10=a 6 := by\n      simpa only [Nat.add_zero] using\n        emit_nongrowth (s 5) (t 5) (a 5) (a 6) 0\n          (he7 5 (by decide) (by decide)) ic.1 ic.2.1\n    have imax := ng00_upper (a 5) (t 5).high (a 6) 6\n      (ti.2.2.2.1.trans ic.2.2) ei\n      (Nat.lt_of_le_of_lt hmax (by decide))\n    have ej : a 4%10+(a 4+(t 4).high)%10=a 5 := by\n      simpa only [Nat.add_zero] using\n        emit_nongrowth (s 4) (t 4) (a 4) (a 5) 0\n          (he7 4 (by decide) (by decide)) jc.1 jc.2.1\n    have jmax := ng00_upper (a 4) (t 4).high (a 5) 3\n      (tj.2.2.2.1.trans jc.2.2) ej\n      (Nat.lt_of_le_of_lt imax (by decide))\n    have ek := emit_nongrowth (s 3) (t 3) (a 3) (a 4) 1\n      (he7 3 (by decide) (by decide)) kc.1 kc.2.1\n    have kmax := ng11_small_upper (a 3) (t 3).high (a 4)\n      tk.1 tk.2.2.1 (tk.2.2.2.1.trans kc.2.2) ek jmax\n    have el : a 2%10+(a 2+(t 2).high)%10=a 3 := by\n      simpa only [Nat.add_zero] using\n        emit_nongrowth (s 2) (t 2) (a 2) (a 3) 0\n          (he7 2 (by decide) (by decide)) lc.1 lc.2.1\n    have lmax := ng00_upper (a 2) (t 2).high (a 3) 5\n      (tl.2.2.2.1.trans lc.2.2) el\n      (Nat.lt_of_le_of_lt kmax (by decide))\n    exact (by decide : ¬ (9 : Nat)≤5) (Nat.le_trans hP lmax)\n  · rcases rowB with ⟨_,cuts,hc,fc⟩\n    rcases cuts with ⟨_,_,_,_,gc,ec⟩\n    have tg := ht7 7 (by decide) (by decide)\n    have tf := ht7 8 (by decide) (by decide)\n    have te := ht7 9 (by decide) (by decide)\n    have eh := emit_growing (s 6) (t 6) (a 6) (a 7) 1 (s 6).delay.toNat\n      (he7 6 (by decide) (by decide)) hc.1.1 hc.2 rfl\n    have gmax := growth_two_output_upper (a 6) (s 6).high\n      (s 6).delay.toNat (a 7) hc.1.2.2.1\n      (by simpa only [hc.2] using hc.1.2.2.2) eh\n    have eg : a 7%10+(a 7+(t 7).high)%10=a 8 := by\n      simpa only [Nat.add_zero] using\n        emit_nongrowth (s 7) (t 7) (a 7) (a 8) 0\n          (he7 7 (by decide) (by decide)) gc.1 gc.2.1\n    have fsmall := ng01_small_output (a 7) (t 7).high (a 8)\n      tg.1 tg.2.2.1 (tg.2.2.2.1.trans gc.2.2) eg gmax\n    have ef := emit_growing (s 8) (t 8) (a 8) (a 9) 1 (s 8).delay.toNat\n      (he7 8 (by decide) (by decide)) fc.1.1 fc.2 rfl\n    have emax := growth_five_small_output (a 8) (t 8).high (s 8).high\n      (s 8).delay.toNat (a 9) tf.2.2.1 tf.2.2.2.1\n      (by simpa only [fc.2] using fc.1.2.2.2) ef fsmall\n    have emin := quotient_one_lower (a 9) (t 9).high te.2.2.1\n      (te.2.2.2.1.trans ec.2.2)\n    exact (by decide : ¬ (9 : Nat)≤8) (Nat.le_trans emin emax)\n\n#print axioms actual_growing_delay_le_next_column\n#print axioms fork_pb3_seven_fifth_fourteen_c_sixth_one_c_g9_h4_no_next_from_lower\nend Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4Boundary\n",
+  "accepted_transport_source": "import P196.Agent107FoldedTransducer.Agent107TransducerOutput\n\n/-!\nFull-column compatibility for the ten-row A obstruction. The finite search\nmay cross the centre of its shortest row. Its original literal states still\nsatisfy the local transition and emission identities at every i < L.\nThis does not extend the definition of a complete accepting folded path.\n-/\nnamespace Direct196Overflow.AZeroFullColumns\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nset_option autoImplicit false\nset_option Elab.async false\n\nprivate theorem actual_next_full (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L) :\n    actualState L q (i + 1) =\n      nextState (actualState L q i) (q i) (actualState L q (i + 1)).high := by\n  have hd := folded_delay_update q L i hi ha.2.2.2.1\n  have hs : L - 1 - i = L - (i + 1) := by omega\n  rw [hs] at hd\n  simp only [actualState,nextState]\n  rw [hd]\n  simp [carry]\n\n/-- The original local transition remains valid through every physical\ncolumn, including columns beyond the folded half. -/\ntheorem actual_transition_full (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L) :\n    Transition (actualState L q i) (q i) (actualState L q (i + 1)) := by\n  refine ⟨ha.2.2.1 i hi,?_,?_,?_,actual_next_full L q ha i hi⟩\n  · intro hfalse\n    have hi0 : i = 0 := by\n      by_cases hz : i = 0\n      · exact hz\n      · have hp : 0 < i := by omega\n        simp [actualState,hp] at hfalse\n    simpa [hi0] using ha.2.1\n  · exact carry_bounded q L ha.2.2.1 (L-(i+1)) (by omega)\n  · have hh := (folded_carry_transition q L i hi ha.2.2.2.1).2\n    have hs : L-1-i = L-(i+1) := by omega\n    simpa only [actualState,hs] using hh.symm\n\n/-- Reuse the accepted full-width emission identities in both carry cases. -/\ntheorem actual_emit_full (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L) :\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high =\n      nextColumns q L i := by\n  have hb := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  by_cases hc : carry q L = 0\n  · exact actual_emit_no_overflow L q i hi ha.2.2.2.1 hc\n  · exact actual_emit_overflow L q i hi (by omega)\n\n#print axioms actual_transition_full\n#print axioms actual_emit_full\nend Direct196Overflow.AZeroFullColumns\n",
+  "author_checks": [
+    {
+      "name": "Only accepted FullColumns is directly imported",
+      "pass": true
+    },
+    {
+      "name": "Exactly two public endpoints",
+      "pass": true
+    },
+    {
+      "name": "Two full6 argument lists give twelve explicit arguments",
+      "pass": true
+    },
+    {
+      "name": "Audit repeats both exact full types",
+      "pass": true
+    },
+    {
+      "name": "Audit applications are complete and positional",
+      "pass": true
+    },
+    {
+      "name": "No holes or axioms in Lean code",
+      "pass": true
+    },
+    {
+      "name": "Only standard source options",
+      "pass": true
+    },
+    {
+      "name": "Public proofs contain zero omega",
+      "pass": true
+    },
+    {
+      "name": "State upper-chain proof contains zero omega",
+      "pass": true
+    },
+    {
+      "name": "P low remains a bounded actual field",
+      "pass": true
+    },
+    {
+      "name": "P high remains a bounded actual field",
+      "pass": true
+    },
+    {
+      "name": "Full current H and F balances are retained",
+      "pass": true
+    },
+    {
+      "name": "No terminal premise exists",
+      "pass": true
+    },
+    {
+      "name": "No P transition or source fit is assumed",
+      "pass": true
+    },
+    {
+      "name": "Physical fit is restricted to actual rows2..5",
+      "pass": true
+    },
+    {
+      "name": "Any-index growing-delay identity uses exact reflected subtraction",
+      "pass": true
+    },
+    {
+      "name": "Boundary proof retains the general original pending body",
+      "pass": true
+    },
+    {
+      "name": "Three remaining copied declarations are literal",
+      "pass": true
+    },
+    {
+      "name": "L neutral9 branch is handled explicitly",
+      "pass": true
+    },
+    {
+      "name": "K neutral9 uses its true high quotient",
+      "pass": true
+    },
+    {
+      "name": "I bound comes from its actual transition",
+      "pass": true
+    },
+    {
+      "name": "J emission retains actual next J high",
+      "pass": true
+    },
+    {
+      "name": "Physical P lower bound uses only fitted target L",
+      "pass": true
+    },
+    {
+      "name": "No pending PB7 import is introduced",
+      "pass": true
+    },
+    {
+      "name": "Source and audit full readbacks are exact",
+      "pass": true
+    }
+  ],
+  "check_count": 25,
+  "native": "Not invoked; no acceptance claim.",
+  "independent_review": "Pending.",
+  "refs_controllers_workflows": "Unchanged.",
+  "original_problem_status": "No resolution claim."
+}
