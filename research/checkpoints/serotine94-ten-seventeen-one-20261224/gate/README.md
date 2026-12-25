@@ -1,25 +1,36 @@
-# R94 surviving fourth-four: required native target-name repair
+# R94 selective six-module checkpoint verification
 
-This packet preserves the exact seven fresh modules, nine complete endpoint types, ninety-four explicit audit arguments, and seven genuine original imports of the reviewed seven/nine packet.
+Status: CORE root 27 checks PASS; independent 79 checks PASS. FINAL binding review 和 native acceptance remain pending.
 
-## Actual original failure and narrow repair
+## Exact scope
 
-Original push run 51777357607, source f5953103152eaae4d21384862eac293b8dcf2973, stopped during accepted-input restoration with KeyError 'name'. The unchanged controller accesses target['name'] when locating per-target acceptance files and assigning native stages. The prior manifest omitted that required field from all seven native target records. Toolchain installation, checker build, and every fresh compile/replay/audit were skipped. No fresh module was accepted; import-postcheck.json remains failed.
+Six fresh modules; eight full intended-type audits; 86 explicit audit arguments. Eight original accepted imports (three canonical-report rows 和 five raw official-checker receipt rows) complete the 14-module project graph. Std comes from the pinned official runtime.
 
-The correction adds name=module.split('.').pop() to the seven native target records. Removing only those fields recovers the previous native target records exactly. Frozen DATA human labels, all source/audit bytes, nine full types, ninety-four audit arguments, source options, and existing original input identities remain unchanged. The resolved source inventory and its dependency-descriptor pointer are rebound to this same correction.
+| Fresh module | Endpoints | Audit arguments |
+|---|---:|---:|
+| P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoSevenSevenTenIncoming | 2 | 17 |
+| P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoFourSeventeenFifteenIncoming | 1 | 8 |
+| P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineNineElevenFourthFourHistory | 1 | 9 |
+| P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineElevenGrowthIncoming | 1 | 11 |
+| P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineElevenHeadPastClock | 2 | 32 |
+| P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineNineElevenFourthFourAfterSeven | 1 | 9 |
 
-Actual failed evidence base: 2e543de67118739f53c5d6b1db8087ea95311dd8. Tree: a49954979fcb300de6615b2f85e2434fba4a75e0. The complete original failure intake is 7b83cdb97fbc6125a9dfa4c54eb8b24a3a9f35fe; exact restore receipt 469e2c5b434f12bb0d8752a57683eff229738497 and original full job log adb8cbc7c2846af47f22bd8616f572531cff7a06 remain preserved. The failure archive is retained byte-for-byte by its published descriptor; this preparer did not download it.
+## Original evidence 和 selective continuation
 
-## Original custody and unchanged native contract
+Comparison base: `afbec95467e717f1fce62798755bac5b2f38cded`; tree: `e80a79f862bff8916d7a5fa213ad296757f83d7c`.
+The original run 51779359924 completed EightSeventeen compile, same-object official replay 和 its full audit before the next module failed. Its original object is restored from intake `1ad57670e2a6bc9d46f849433995acba3499fb73`. The original overall failure 和 null global acceptance remain preserved.
+TwoSevenSevenTen uses repaired source `da34c9402a1a5904a1a2f1ba5b2c23e0300c31ef`; only three private Nat proof bodies changed. All public declarations, six audits 和 the other five sources remain exact. The original failed source, three diagnostics, complete archive 和 prior target-name failure are retained.
+All six native target names equal their module basenames. No accepted dependency compilation, replay or audit is scheduled.
 
-The seven original inputs remain three genuine canonical-report modules and four original same-object direct-checker modules. Original f9 uses its existing prefix-foundation carrier, source/object/trace identities and canonical key. Incoming9911, FourNineFifteen and Small reuse genuine products from run 51772936476. Their current failed consumer attempt does not alter or recreate those original acceptances.
+## Execution 和 publication
 
-The runner changes only its comparison-base literal. The workflow changes only BASE_COMMIT and the expected manifest digest. All helpers, strict warnings, import guards, source triggers, runtime/checker pins, parser, policy and same finite publisher remain unchanged. Caps remain one CPU/thread, 8 GiB address space, 64 MiB stack, 1200 seconds per native process, 355 minutes per job and 305 minutes for the native stage. Accepted inputs receive zero rebuilds, replays or audit reruns.
+Unchanged pinned Lean 4.19 / official checker; strict warning policy; one CPU; 8 GiB address-space limit; 64 MiB stack; 1200 seconds per native stage. The workflow keeps the 355-minute job limit 和 305-minute native-step limit.
+All fresh work uses the isolated direct-object root. Same-object official replay 和 full imported-type/axiom audits follow each successful compilation. Per-module acceptance is preserved before the next target begins.
+Publisher `56a7a6f0bf78024c5631e3cc29e629c888c52428` is unchanged. Actual evidence remains on the same finite branch with nonforce publication 和 exact-tip checks. Complete bytes, partial successes 和 failures are retained.
+Root owns candidate creation, ref changes 和 activation; this packet creates only immutable metadata blobs.
 
-## Reviewable prepared controls
+## Excluded checkpoint context
 
-Minimal CORE: 3f1eb6706491a7b88842d984cc40d73d618521d0. Root exact metadata repair: b355dad6486f17815607e024201e07502e0be377. Independent 18-check repair review: d6b0623ca267420a730ce6b712954097c42fb515. The full reversible source-inventory/dependency/runner delta and prior completed CORE/FINAL reviews are bound by this packet.
-
-All 559 previous manifest pins are retained except the two active runner/dependency replacements. The new manifest has 590 pins. The complete 502-entry checkpoint57 overlay remains excluded research context. Candidate/ref/launch authority stays with root; no launch or new proof process occurred during preparation.
-
-Fresh target objects, receipts and acceptances remain null. Only TARGET_ONLY acceptance may follow a genuine successful run; canonical active integration remains a separate blocked gate. P196 remains unresolved.
+Complete checkpoint59 overlay: 578 entries from `9c6ce51b8dc936d109380c68f92f4c52aa1b88a2`, manifest `568719421f55b55ee55bf83b32fe792a800c18d5`. The overlay adds no native targets or accepted dependencies. Its commit is not the comparison base.
+Prospective DATA4 must bind the actual repaired TwoSeven source only after genuine acceptance; its historical pending source remains preserved. No prospective acceptance is supplied.
+Verification scope remains TARGET_ONLY. Canonical active integration requires its separate gate. P196 remains unresolved.
