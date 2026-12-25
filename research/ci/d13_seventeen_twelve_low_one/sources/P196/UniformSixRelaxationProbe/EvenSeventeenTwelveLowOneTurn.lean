@@ -362,8 +362,8 @@ private theorem five_to_fifteen (p r j : Nat)
     (hl : j=(p+r)/10)
     (he : 15=(5+j)%10+p%10) : j=1 ∧ p=9 ∧ r=1 := by
   rw [small_port_mod 5 j (by decide) hj] at he
-  have hm := Nat.mod_lt p (show 0<10 by decide)
-  omega
+  have hc : j=0 ∨ j=1 := by omega
+  rcases hc with hc | hc <;> rw [hc] at hl he <;> omega
 
 private theorem low_one_ceiling (p r : Nat) (hp : p≤9) (hr : r≤1)
     (hl : (p+r)/10=1) : p=9 ∧ r=1 := by omega
@@ -376,14 +376,18 @@ private theorem n_zero_to_two (n j p r : Nat)
     (hl : j=(p+r)/10)
     (he : 2=(n+j)%10+(p+(n+1)/10)%10) :
     p=0 ∨ (p=9 ∧ r=1) := by
-  rcases hn with hn | hn <;> rw [hn] at he <;> omega
+  have hjc : j=0 ∨ j=1 := by omega
+  rcases hn with hn | hn <;> rcases hjc with hjc | hjc <;>
+    rw [hn,hjc] at he <;> rw [hjc] at hl <;> omega
 
 private theorem n_zero_to_seven (n j p r : Nat)
     (hn : n=2 ∨ n=11) (hj : j≤1) (hp : p≤18) (hr : r≤1)
     (hl : j=(p+r)/10)
     (he : 7=(n+j)%10+(p+(n+1)/10)%10) :
     p=5 ∨ p=14 := by
-  rcases hn with hn | hn <;> rw [hn] at he <;> omega
+  have hjc : j=0 ∨ j=1 := by omega
+  rcases hn with hn | hn <;> rcases hjc with hjc | hjc <;>
+    rw [hn,hjc] at he <;> rw [hjc] at hl <;> omega
 
 private theorem p_zero_upper (p r n h out : Nat)
     (hp : p=0 ∨ (p=9 ∧ r=1)) (hr : r≤1)
@@ -409,7 +413,11 @@ private theorem q_zero_cases (p r h q s : Nat)
     (hl : r=(q+s)/10)
     (he : 7=(p+r)%10+(q+(p+h)/10)%10) :
     q=2 ∨ q=11 := by
-  rcases hp with hp | hp <;> rw [hp] at he <;> omega
+  have hrc : r=0 ∨ r=1 := by omega
+  have hhc : h=0 ∨ h=1 := by omega
+  rcases hp with hp | hp <;> rcases hrc with hrc | hrc <;>
+    rcases hhc with hhc | hhc <;> rw [hp,hrc,hhc] at he <;>
+    rw [hrc] at hl <;> omega
 
 private theorem q_zero_upper (q s n h out : Nat)
     (hq : q=2 ∨ q=11) (hs : s≤1)
@@ -450,7 +458,7 @@ private theorem nine_one_upper (n h out : Nat)
 
 private theorem p_three_lower (p r target k n j x : Nat)
     (hp0 : 5≤p) (hp1 : p≤9) (hr : r≤1)
-    (hk : k≤1) (hj : j≤1) (hx : x≤1)
+    (_hk : k≤1) (hj : j≤1) (hx : x≤1)
     (hl : (p+r)/10=0)
     (ho : target=(p+r)%10+(p+1)%10)
     (hkq : k=(target+j)/10)
@@ -521,7 +529,9 @@ private theorem tail_eleven (p r target k j : Nat)
     (he : 11=(3+k)%10+target%10) :
     p=8 ∧ r=0 ∧ target=17 ∧ k=1 := by
   have hc : p=7 ∨ p=8 ∨ p=9 := by omega
-  rcases hc with hc | hc | hc <;> rw [hc] at hl ho <;> omega
+  have hkc : k=0 ∨ k=1 := by omega
+  rcases hc with hc | hc | hc <;> rcases hkc with hkc | hkc <;>
+    rw [hc] at hl ho <;> rw [hkc] at hkq he <;> omega
 
 private theorem tail_thirteen (p r target k j : Nat)
     (hp0 : 7≤p) (hp1 : p≤9) (hr : r≤1)
@@ -532,14 +542,18 @@ private theorem tail_thirteen (p r target k j : Nat)
     (he : 13=(3+k)%10+target%10) :
     p=9 ∧ r=0 ∧ target=9 ∧ k=1 ∧ j=1 := by
   have hc : p=7 ∨ p=8 ∨ p=9 := by omega
-  rcases hc with hc | hc | hc <;> rw [hc] at hl ho <;> omega
+  have hkc : k=0 ∨ k=1 := by omega
+  rcases hc with hc | hc | hc <;> rcases hkc with hkc | hkc <;>
+    rw [hc] at hl ho <;> rw [hkc] at hkq he <;> omega
 
 private theorem depth_zero (q s n u : Nat)
     (hq : q=2 ∨ q=11) (hs : s≤1) (hn : n≤18) (hu : u≤1)
     (hl : s=(n+u)/10)
     (he : 11=(q+s)%10+(n+q/10)%10) :
     (n=9 ∧ u=0) ∨ n=18 := by
-  rcases hq with hq | hq <;> rw [hq] at he <;> omega
+  have hsc : s=0 ∨ s=1 := by omega
+  rcases hq with hq | hq <;> rcases hsc with hsc | hsc <;>
+    rw [hq,hsc] at he <;> rw [hsc] at hl <;> omega
 
 private theorem depth_one_lower (n u z h out : Nat)
     (hn : (n=9 ∧ u=0) ∨ n=18) (hu : u≤1)

@@ -6,7 +6,7 @@ def git(*args, check=True):
     return subprocess.run(['git', *args], check=check, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 def output(*args): return git(*args).stdout.strip()
 source = os.environ['GITHUB_SHA']; branch = os.environ['EXPECTED_BRANCH']
-assert branch == os.environ['GITHUB_REF_NAME'] == 'research/d13-seventeen-twelve-low-one-ci'
+assert branch == os.environ['GITHUB_REF_NAME'] == 'research/d13-seventeen-twelve-low-one-source02-ci'
 lane = os.environ['P196_LANE']; assert lane in ('word',)
 key = os.environ['GITHUB_RUN_ID'] + '_' + os.environ['GITHUB_RUN_ATTEMPT']
 prefix = 'reports/research/SeventeenTwelveLowOne/'
