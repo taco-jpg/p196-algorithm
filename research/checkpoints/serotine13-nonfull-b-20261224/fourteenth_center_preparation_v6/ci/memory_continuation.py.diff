@@ -1,0 +1,87 @@
+--- actual_v5/memory_continuation.py
++++ center_v6/memory_continuation.py
+@@ -17,8 +17,9 @@
+ 
+ class MemoryContinuation:
+     def check_prior_memory_failure(self):
+-        prior = self.p['prior_memory_failure']
+-        pin = self.p['accepted_research_artifacts']['accepted_fourteenth_completed']
++        reference = self.center_original_pins
++        prior = reference['prior_memory_failure']
++        pin = reference['accepted_research_artifacts']['accepted_fourteenth_completed']
+         require(pin['run_id'] == 51696656971 and pin['artifact_id'] == 17813333648 and
+                 pin['source_commit'] == 'ea9dd1b9815c350adf361067cbbb084b3aa4b789' and
+                 pin['run_attempt'] == 1 and pin['aggregate_status'] == 'FAILED' and
+@@ -66,7 +67,7 @@
+         log, step = raw['logs/' + failed + '.log'], report['steps'][-1]
+         require(log == b'INTERNAL PANIC: out of memory\n' and
+                 digest(log) == step['log_sha256'] and step['status'] == 'FAILED' and
+-                step['wall_timeout'] is False and step['limits'] == self.p['resource_limits'],
++                step['wall_timeout'] is False and step['limits'] == reference['resource_limits'],
+                 'actual memory diagnostic with unchanged resource caps')
+         for key in ['dependencies', 'dependency_count', 'accepted_phase_modules',
+             'accepted_phase_artifact', 'accepted_phase_temporal_carrier',
+@@ -76,15 +77,15 @@
+             'resource_limits', 'allowed_axioms', 'claims', 'prior_restoration_failure',
+             'object_helper_repair', 'prior_compile_replay', 'prior_control_failure',
+             'original_job_provenance_only_dependencies', 'original_job_provenance_compatibility']:
+-            require(self.p[key] == original[key], 'unchanged original prerequisites/safeguards: ' + key)
+-        selected = [row for row in self.p['accepted_research_modules']
++            require(reference[key] == original[key], 'unchanged original prerequisites/safeguards: ' + key)
++        selected = [row for row in reference['accepted_research_modules']
+                     if row['artifact_label'] == 'accepted_fourteenth_completed']
+-        retained = [row for row in self.p['accepted_research_modules']
++        retained = [row for row in reference['accepted_research_modules']
+                     if row['artifact_label'] != 'accepted_fourteenth_completed']
+         require(retained == original['accepted_research_modules'] and len(retained) == 68 and
+                 [row['module'] for row in selected] == ACCEPTED_MEMORY_MODULES,
+                 'exact old68 plus seven required newly completed interfaces')
+-        require({key: value for key, value in self.p['accepted_research_artifacts'].items()
++        require({key: value for key, value in reference['accepted_research_artifacts'].items()
+                  if key != 'accepted_fourteenth_completed'} == original['accepted_research_artifacts'],
+                 'all original accepted artifact identities retained')
+         for row, target, state in zip(selected, original['modules'][1:8], report['modules'][1:8]):
+@@ -103,13 +104,13 @@
+                     binding['sha256'] == target['audit_sha256'] and
+                     binding['typed_examples'] == target['typed_examples'],
+                     'exact original complete imported type audit')
+-        require(len(self.p['modules']) == self.p['module_count'] == 10 and
+-                sum(len(row['audited_endpoints']) for row in self.p['modules']) == 21,
++        require(len(reference['modules']) == reference['module_count'] == 10 and
++                sum(len(row['audited_endpoints']) for row in reference['modules']) == 21,
+                 'only ten remaining modules and21 complete-type audits')
+         repair = prior['source_repair']
+         old_target = original['modules'][8]
+         before = raw['frozen_packet/' + old_target['source_file']]
+-        after = self.source_file(old_target['source_file']).read_bytes()
++        after = self.center_reference_source(old_target['source_file'])
+         require(digest(before) == old_target['source_sha256'] == repair['original_source_sha256'] and
+                 len(before) == old_target['source_bytes'] and
+                 digest(after) == repair['repaired_source_sha256'] and len(after) == repair['repaired_source_bytes'],
+@@ -118,7 +119,7 @@
+         require(public_types(before.decode()) == public_types(after.decode()) and
+                 len(public_types(before.decode())) == 4,
+                 'all four public theorem statements byte-identical')
+-        for row, old in zip(self.p['modules'], original['modules'][8:]):
++        for row, old in zip(reference['modules'], original['modules'][8:]):
+             expected = dict(old)
+             if old['module'] == FAILED_MODULE:
+                 expected.update(source_sha256=digest(after), source_bytes=len(after))
+@@ -127,7 +128,7 @@
+                    old_target['source_file']}
+         for name, identity in original['prepared_files'].items():
+             if name not in changed:
+-                require(self.p['prepared_files'].get(name) == identity,
++                require(reference['prepared_files'].get(name) == identity,
+                         'unchanged original frozen input: ' + name)
+         self.memory_original_pins = original
+         self.memory_failure_raw = raw
+@@ -141,7 +142,7 @@
+         if relative == self.memory_original_source_file:
+             raw = self.memory_failure_raw['frozen_packet/' + relative]
+         else:
+-            raw = self.source_file(relative).read_bytes()
++            raw = self.center_reference_source(relative)
+         require(digest(raw) == self.memory_original_pins['prepared_files'][relative],
+                 'exact historical v4 source context for earlier failure validation')
+         return raw

@@ -1,0 +1,53 @@
+import P196Research13.BTwelfthOddCenterDefs
+
+/-! An explicit modulo11 input for an odd-source centre test.
+The accumulator records the signed alternating sum of source paired
+coefficients. The canonical-number bridge is a separate obligation.
+No reachable-state invariant or family exclusion is asserted here. -/
+namespace P196Research13.BTwelfthResidueSignature
+
+open Agent107.FoldedTransducer
+open Direct196Overflow.DeltaOneTripleOverflow
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def residueStep (r a : Nat) : Nat := (22 - r % 11 - a % 11) % 11
+
+def halfResidue (xs : List Nat) : Nat := xs.foldl residueStep 0
+
+theorem residueStep_small (r a : Nat) : residueStep r a < 11 := by
+  exact Nat.mod_lt _ (by decide)
+
+theorem residueStep_cancel (r a : Nat) :
+    (residueStep r a + r + a) % 11 = 0 := by
+  unfold residueStep
+  omega
+
+theorem halfResidue_append (xs : List Nat) (a : Nat) :
+    halfResidue (xs ++ [a]) = residueStep (halfResidue xs) a := by
+  simp [halfResidue,List.foldl_append]
+
+def canCloseOddResidue12 (s : Node) (r : Nat) : Bool :=
+  (List.range 10).any fun d =>
+    decide ((r + d) % 11 = 0) &&
+      (flush s.ports [] (some (2 * d))).any fun v =>
+        decide (v.1 = [11,11] ∧ v.2 = some 0)
+
+theorem canCloseOddResidue12_complete (s : Node) (r d : Nat)
+    (hd : d < 10) (hr : (r + d) % 11 = 0)
+    (hf : PhysicalFlush s.ports [] (some (2 * d)) [11,11] (some 0)) :
+    canCloseOddResidue12 (normalize s) r = true := by
+  apply List.any_eq_true.mpr
+  refine ⟨d,List.mem_range.mpr hd,?_⟩
+  rw [decide_eq_true hr]
+  apply List.any_eq_true.mpr
+  refine ⟨([11,11],some 0),flush_complete _ _ _ _ _ hf,?_⟩
+  exact decide_eq_true ⟨rfl,rfl⟩
+
+#print axioms residueStep_small
+#print axioms residueStep_cancel
+#print axioms halfResidue_append
+#print axioms canCloseOddResidue12_complete
+
+end P196Research13.BTwelfthResidueSignature
