@@ -1,0 +1,78 @@
+name: Bind original c326 proof evidence
+on:
+  push:
+    branches: [maintenance/organization-final-20261223]
+    paths:
+      - .github/workflows/organization-c326-evidence.yml
+      - tools/maintenance/install_retained_c326_evidence.py
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: organization-c326-evidence
+  cancel-in-progress: false
+jobs:
+  bind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate immutable installer and compose original accepted receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          raw = Path('tools/maintenance/install_retained_c326_evidence.py').read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == '781625da46700a018dd4fbd686da0cc2769b469fb729a69b196e5d78d983fd3d'
+          compile(raw, 'install_retained_c326_evidence.py', 'exec')
+          (Path(os.environ['RUNNER_TEMP']) / 'install_retained_c326_evidence.py').write_bytes(raw)
+          PY
+          python3 -B "$RUNNER_TEMP/install_retained_c326_evidence.py"
+      - name: Commit only the validated evidence outputs to this integration branch
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          out = Path(os.environ['RUNNER_TEMP']) / 'p196-active-c326-finalize'
+          result = json.loads((out / 'finalization-result.json').read_text())
+          assert result['status'] == 'passed' and result['no_new_lean_execution'] is True
+          assert result['single_full_ci_run_claimed'] is False
+          for name, item in result['written_files'].items():
+              p = Path(name)
+              assert not p.is_absolute() and '..' not in p.parts
+              raw = p.read_bytes()
+              assert len(raw) == item['bytes'] and hashlib.sha256(raw).hexdigest() == item['sha256']
+          subprocess.run(['git', 'add', '--', *sorted(result['written_files'])], check=True)
+          subprocess.run(['git', 'config', 'user.name', 'github-actions[bot]'], check=True)
+          subprocess.run(['git', 'config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com'], check=True)
+          body = out / 'commit-message.txt'
+          body.write_text('Bind exact c326 original proof gates and preserve accepted ebec history\n\n'
+                          'No Lean compilation or kernel replay was performed by this evidence integration.\n'
+                          'Current source-bound composition, focused guards and input identities passed.\n'
+                          'Final organizational audit and main publication remain separate.\n')
+          subprocess.run(['git', 'commit', '--file', str(body)], check=True)
+          head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          tree = subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip()
+          subprocess.run(['git', 'push', 'origin', 'HEAD:refs/heads/' + os.environ['GITHUB_REF_NAME']], check=True)
+          (out / 'publication.json').write_text(json.dumps({'commit':head,'tree':tree,'branch':os.environ['GITHUB_REF_NAME'],'counts':result['counts'],'workflow_head':os.environ['GITHUB_SHA']}, indent=2) + '\n')
+          print('ACCEPTED_EVIDENCE_COMMIT', head)
+          PY
+      - name: Retain attempt diagnostics
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/p196-active-c326-finalize"
+          git diff --binary > "$RUNNER_TEMP/p196-active-c326-finalize/uncommitted.patch"
+      - name: Retain original-evidence integration results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: organization-c326-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-active-c326-finalize
+          if-no-files-found: error
+          retention-days: 90
