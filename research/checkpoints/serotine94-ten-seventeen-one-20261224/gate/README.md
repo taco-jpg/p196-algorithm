@@ -1,21 +1,23 @@
-# Incoming5410 and actual growth: three modules, five endpoints
+# Serotine94 direct after-four checkpoint gate
 
-Comparison base: a3b362c07785d4d50d35d1b766837e8785a30cf4; tree 561879ba80b1eb298fe46ed69c87be1db38bcbf7. This is the actual completed corrective generic10 evidence. Its FirstGrowthSixth individual acceptance and subsequent FirstGrowthSeventhBound failure remain intact, with null global acceptance. The new FirstGrowthSixth object is unreachable here and is not imported or rerun.
+Status: final controls prepared; all five new native acceptances remain pending.
 
-## Exact fresh targets
+## Exact mathematical scope
 
-1. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTenNineOneIncoming`: 1 endpoints and 8 complete audit arguments.
-2. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineFiveFourTenObstruction`: 3 endpoints and 29 complete audit arguments.
-3. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTenNineOneActualGrowth`: 1 endpoints and 9 complete audit arguments.
+This packet selects five excluded Lean modules in dependency order: NineNineElevenIncoming, FourNineFifteenIncoming, SmallIncomingObstructions, TwoFourSeventeenIncoming, then NineNineElevenAfterFour. Their twelve complete intended-type audits apply all ninety-one arguments. The last endpoint proves `columnSum d L 3 ≠ 13` when `d` gives canonical digits of `orbit n t`, `0 < n`, `4 ≤ t`, 和 the column-sum word has prefix `(9,9,11)`. P196 remains unresolved.
 
-The exact five audit types have 46 arguments (8; 19, 3, 7; 9). All source/audit bytes are unchanged from DATA36208 and corrected CORE2e907. Root76 and independent42 CORE reviews, the original Growth9 source review, and root17/independent72 original partial-acceptance reviews are bound. The old held raw-count defect is preserved as history; the selected runner requires two canonical imports and one raw import.
+Only three genuine original modules are restored: LychrelDigitSums, PrefixObstruction, 和 Branch1279.PhysicalTransport. The complete project closure has eight modules. The two canonical inputs retain their original object/trace/report keys; PhysicalTransport retains its original official-checker receipts with no invented trace or key. Accepted proofs are never rebuilt, replayed, or re-audited by this gate.
 
-## Original custody and native scope
+## Original evidence base
 
-Only Foundation.LychrelDigitSums, PrefixObstruction, and PhysicalTransport are restored from their original accepted source/object evidence. Original archive/member bytes and canonical or raw receipts are checked before any new proof process. The project graph has six nodes. Std is supplied by the pinned Lean4.19 runtime. No accepted dependency compilation, replay, or repeated audit is scheduled.
+The comparison base is `4ee21e6c091d1fe72981fba75faacf965e454e06`, tree `ca0e78f4ec3b36b407b533606c02f42a42750a6f`. The preceding original incoming5410-growth run `51766648766` failed its first strict compile on unused private binder `hx`. Its zero-acceptance/global-null outcome, exact diagnostic, all twenty-eight original readable records, full source/audit texts, 和 complete original carrier remain preserved. None of those three unaccepted target modules is imported by this independent packet.
 
-Each fresh target requires strict official Lean compilation, same-object official lean4checker replay, and an imported full-type/allowed-axiom audit. Resource limits remain one CPU, -j1, 8GiB address space, 64MiB stack, and 1200 seconds per stage. Job/native-step caps remain 355/305 minutes. The publisher is byte-identical and preserves all source/object/log/receipt evidence, including failures and completed per-module acceptances, on the same finite branch with expected-head/nonforce checks.
+## Verification contract
 
-All previous 346 manifest paths remain. Only the active runner, dependency descriptor, and isolated registry are replaced. Additional source/review and original-evidence paths are checkpoint context; they do not expand the fresh target list. The exact eight workflow substitutions are preserved in FINAL. The active Lean source tree and canonical verifier are unchanged. Canonical integration requires a separate gate.
+Every fresh module must pass strict official Lean compilation, official same-object checker replay, then imported exact-type/allowed-axiom audit. The next target starts only after the current target's individual acceptance is saved. All original input identities are checked before 和 after the new stages. Actual failures 和 partial successes are retained without inferring whole-batch acceptance.
 
-No new candidate, native run, or mathematical acceptance is claimed. Root owns final review and activation. P196 remains unresolved.
+The pinned Lean4.19/compiler/checker, source parser, publisher, strict warnings, one-CPU affinity, one Lean thread,8GiB address-space cap,64MiB stack,1200-second per-stage cap,355-minute job, 和305-minute native-stage limit are unchanged. The runner differs from its actual predecessor by eight scope/base/count lines; its twenty-two helper bodies are byte-identical.
+
+## Publication and review boundary
+
+Only the parent may create the concrete candidate 和 activate the same finite publisher branch. This preparation creates immutable blobs only. The publisher checks the exact source head, uses no force update, preserves actual evidence on that branch, 和 prevents recursive triggering. Root29 和 independent63 CORE reviews are bound; the final packet still requires its own binding review. Checkpoint54 is a separate excluded research overlay handled by the parent, without extending this native scope. Canonical active-source integration remains a separate gate.
