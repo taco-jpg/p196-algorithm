@@ -1,0 +1,159 @@
+"""Prepare the held TEN repair03 metadata; no Lean, catalog, transition, or query execution."""
+from pathlib import Path
+import ast,copy,hashlib,json
+
+D=Path('/workspace/library-files/.scratch-d64b-ten1741549-layer-repair')
+OLD=D/'ci/payload'
+OUT=D/'repair03/payload'
+C='research/checkpoints/d64b-whole1741549-gates'
+PARENT='6a9c30dc70a7cec2663f0a54fd4ed599a62d21e7'
+PARENT_TREE='cb2edb40cb16f819fe2394ffbdce50db4ed3da39'
+BASE='36dd4d9e6a3f86e8c6a70e183d1131b9b0e3edc2'
+HELPER='P196.N228RootPrefix17415.LayerCertificate'
+HP='lean/P196/N228RootPrefix17415/LayerCertificate.lean'
+sha=lambda b:hashlib.sha256(b).hexdigest()
+gb=lambda b:hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+def pin(b):return {'bytes':len(b),'sha256':sha(b),'git_blob':gb(b)}
+def rawjson(v):return (json.dumps(v,indent=2,ensure_ascii=False)+'\n').encode()
+def write(path,b):
+    p=OUT/path;p.parent.mkdir(parents=True,exist_ok=True)
+    if p.exists():assert p.read_bytes()==b,('unexpected existing output',path)
+    else:
+        with p.open('xb') as f:assert f.write(b)==len(b)
+    return pin(b)
+def check(b,r):assert pin(b)=={k:r[k] for k in ('bytes','sha256','git_blob')},r
+
+old_manifest_raw=(OLD/C/'manifest.json').read_bytes()
+old_closure_raw=(OLD/C/'source_closure.json').read_bytes()
+old_preflight=(OLD/C/'preflight.py').read_bytes()
+old_helper=(OLD/HP).read_bytes()
+assert sha(old_manifest_raw)=='19edbdca768ce1c6fe5c3f94348ece3d9eb9f10ae802dc5c922f255f0b4bad12'
+assert sha(old_closure_raw)=='0dfd3dde8b2a23a809a3eebbd7441409bb7c93482cffe73c0db5337c9f0a5ba2'
+assert sha(old_helper)=='0c456c2d26fffb37525fc699b96a5c13c16c5e36c52946c85c9937ae9ea10b30'
+old=json.loads(old_manifest_raw);m=copy.deepcopy(old)
+closure=json.loads(old_closure_raw);old_closure=copy.deepcopy(closure)
+assert m['base_commit']==BASE and len(m['modules'])==169
+assert m['required_fresh_replays']==16 and m['accepted_unchanged_replays']==0 and m['endpoint_audits']==27
+assert m['selected_modules']==16 and len(m['baseline_modules'])==153
+
+external=json.loads((D/'repair03/exact_external_inputs.json').read_bytes())
+for r in external.values():check(r['raw'].encode(),r)
+helper=external['helper']['raw'].encode()
+assert pin(helper)=={'bytes':2909,'sha256':'41748e80bb5698392919ef86c26a6ca8a72b5a1a2238dd2b0177c3139ec9446a','git_blob':'9380654dca251cb6a5b9e74d7f11ab3fb60a6f85'}
+a=b'  exact Bool.and_eq_true.mpr \xe2\x9f\xa8ha,hb\xe2\x9f\xa9\n'
+z=b'  rw [ha,hb]\n'
+assert old_helper.count(a)==1 and old_helper.replace(a,z,1)==helper
+review=json.loads(external['helper_review']['raw'])
+assert review['status']=='PASS'
+assert '41748e80bb5698392919ef86c26a6ca8a72b5a1a2238dd2b0177c3139ec9446a' in external['helper_review']['raw']
+assert 'unknown constant' in external['diagnostic_target_log']['raw']
+assert 'Bool.and_eq_true.mpr' in external['diagnostic_target_log']['raw']
+
+overlay=json.loads((D/'repair03/catalog_scope_preparation.json').read_bytes())
+assert overlay['expected_sole_parent']==PARENT
+new_evidence={}
+deletions=[]
+for r in overlay['renames']:
+    b=(OLD/r['old_path']).read_bytes();check(b,r)
+    assert r['new_path']==r['old_path']+'.txt'
+    assert m['retained_evidence'].pop(r['old_path'])==pin(b)
+    m['retained_evidence'][r['new_path']]=write(r['new_path'],b)
+    deletions.append(r['old_path'])
+for path,r in overlay['added_failure_and_review_evidence'].items():
+    b=(OUT/path).read_bytes();check(b,r)
+    new_evidence[path]=pin(b)
+new_evidence[C+'/history/attempt02/source_closure.json']=write(C+'/history/attempt02/source_closure.json',old_closure_raw)
+new_evidence[C+'/history/attempt02/LayerCertificate.lean.txt']=write(C+'/history/attempt02/LayerCertificate.lean.txt',old_helper)
+for k,name in [('diagnostic_job_log','actual_job.log'),('diagnostic_receipt','diagnostic_receipt.json'),('diagnostic_target_log','failed_target.log')]:
+    path=C+'/history/shared_helper_diagnostic/'+name
+    new_evidence[path]=write(path,external[k]['raw'].encode())
+for k,name in [('helper_packet','shared_helper_source_packet.json'),('helper_review','shared_helper_source_review.json')]:
+    path=C+'/repair03/'+name
+    new_evidence[path]=write(path,external[k]['raw'].encode())
+scope_raw=(D/'repair03/catalog_tracked_path_scope_audit.json').read_bytes()
+scope=json.loads(scope_raw)
+assert scope['failed_commit']==PARENT and scope['post_rename_active_count']==16
+new_evidence[C+'/repair03/catalog_tracked_path_scope_audit.json']=write(C+'/repair03/catalog_tracked_path_scope_audit.json',scope_raw)
+
+for dest in [m['modules'],closure['modules']]:
+    row=copy.deepcopy(dest[HELPER]);row.update(pin(helper))
+    row['origin']['exact_term_repair']={'source_packet':pin(external['helper_packet']['raw'].encode()),'independent_source_review':pin(external['helper_review']['raw'].encode()),'old_source':pin(old_helper),'change':'Only the final check_append proof term changes to rw [ha,hb].'}
+    dest[HELPER]=row
+write(HP,helper)
+assert all(m['modules'][n]==old['modules'][n] for n in old['modules'] if n!=HELPER)
+assert all(closure['modules'][n]==old_closure['modules'][n] for n in old_closure['modules'] if n!=HELPER)
+closure_raw=rawjson(closure)
+m['source_closure_bundle_sha256']=sha(closure_raw)
+m['retained_evidence'][C+'/source_closure.json']=write(C+'/source_closure.json',closure_raw)
+m['status']='REPAIR03_PREPARED_CANONICAL_CONTROLS_REVIEW_REQUIRED'
+m['expected_branch_parent']=PARENT
+m['source_reviews'].append(pin(external['helper_review']['raw'].encode()))
+m['catalog_and_helper_repair']={
+    'failed_source_commit':PARENT,'failed_source_tree':PARENT_TREE,
+    'catalog_failure_run':51702464717,'catalog_failure_job':159826905467,
+    'catalog_failure_artifact':overlay['failed_artifact'],
+    'catalog_failure_reached_Lean':False,
+    'catalog_fix':'Rename exactly five retained historical .lean copies to .lean.txt with all bytes unchanged.',
+    'renames':overlay['renames'],
+    'shared_helper_old':pin(old_helper),'shared_helper_new':pin(helper),
+    'shared_helper_repair_packet':pin(external['helper_packet']['raw'].encode()),
+    'shared_helper_independent_source_review':pin(external['helper_review']['raw'].encode()),
+    'separate_helper_diagnostic':{'commit':'b69ef75a5568efe4f91f291a762ebccebf2d6ebd','run':51704352297,'job':159833081076,'actual_target_exit':1,'cause':"unknown constant Bool.and_eq_true.mpr",'timeout':False,'out_of_memory':False,'receipt':pin(external['diagnostic_receipt']['raw'].encode())},
+    'historical_failed_receipts_remain_unchanged':True,
+    'old_verifier_only_review_missed_catalog_scan':True,
+    'all_other_168_source_rows_unchanged':True,
+    'rendered_leaf_sources_unchanged':True,
+    'new_original_queries':0,'new_transition_evaluations':0,'local_compiler_invocations':0
+}
+producer=Path(__file__).read_bytes()
+new_evidence[C+'/repair03/prepare_repair03.py.txt']=write(C+'/repair03/prepare_repair03.py.txt',producer)
+preparation={
+    'schema':'p196-ten-repair03-exact-preparation-v1','status':'INERT_FINAL_CONTROLS_REVIEW_REQUIRED',
+    'sole_parent':PARENT,'parent_tree':PARENT_TREE,'canonical_base':BASE,'branch':m['branch'],
+    'old_manifest':pin(old_manifest_raw),'old_source_closure':pin(old_closure_raw),
+    'new_source_closure':pin(closure_raw),'old_helper':pin(old_helper),'new_helper':pin(helper),
+    'exact_one_term_replacement':{'old':a.decode(),'new':z.decode(),'occurrences':1},
+    'rename_deletions':deletions,'renames':overlay['renames'],
+    'shared_helper_source_review':pin(external['helper_review']['raw'].encode()),
+    'failed_artifact':overlay['failed_artifact'],'failed_archive_members':98,
+    'pre_Lean_catalog_failure_preserved':True,'no_verification_report_in_failed_attempt':True,
+    'unchanged':{'other_source_rows':168,'selected_modules':16,'required_fresh_replays':16,'accepted_unchanged_replays':0,'endpoint_audits':27,'closure_modules':169,'baseline_modules':153,'workflow':pin((OLD/'.github/workflows/research-d64b-whole1741549.yml').read_bytes()),'collector':pin((OLD/C/'collect.py').read_bytes()),'registry':old['registry_fragments'],'verifier':old['canonical_verifier_sha256'],'toolchain':old['toolchain'],'allowed_axioms':old['allowed_axioms']},
+    'producer':pin(producer),'evidence':new_evidence,
+    'compiler_invocations':0,'transition_evaluations':0,'original_queries':0,'ref_mutations':0
+}
+prep_raw=rawjson(preparation)
+new_evidence[C+'/repair03/preparation.json']=write(C+'/repair03/preparation.json',prep_raw)
+m['retained_evidence'].update(new_evidence)
+manifest_raw=rawjson(m);write(C+'/manifest.json',manifest_raw)
+old_pin=sha(old_manifest_raw).encode();new_pin=sha(manifest_raw).encode()
+assert old_preflight.count(old_pin)==1
+preflight=old_preflight.replace(old_pin,new_pin,1)
+assert preflight.replace(new_pin,old_pin,1)==old_preflight
+ast.parse(preflight.decode())
+write(C+'/preflight.py',preflight)
+
+for path,r in m['retained_evidence'].items():
+    q=OUT/path if (OUT/path).exists() else OLD/path
+    check(q.read_bytes(),r)
+for n,r in m['modules'].items():
+    q=OUT/r['path'] if (OUT/r['path']).exists() else OLD/r['path']
+    check(q.read_bytes(),r)
+for path,r in m['registry_fragments'].items():check((OLD/path).read_bytes(),r)
+assert all(not path.endswith('.lean') for path in m['retained_evidence'])
+assert [n for n in m['modules'] if m['modules'][n]!=old['modules'][n]]==[HELPER]
+rows=[]
+for q in sorted(OUT.rglob('*')):
+    if q.is_file():
+        path=q.relative_to(OUT).as_posix()
+        if (OLD/path).exists() and (OLD/path).read_bytes()==q.read_bytes():continue
+        rows.append({'path':path,**pin(q.read_bytes()),'status':'M' if (OLD/path).exists() else 'A'})
+rows += [{'path':p,'status':'D','old_git_blob':gb((OLD/p).read_bytes())} for p in deletions]
+assert len([r for r in rows if r['status']=='M'])==4
+assert len([r for r in rows if r['status']=='D'])==5
+active=[r['path'] for r in rows if r['status']!='D' and r['path'].endswith('.lean')]
+assert active==[HP],active
+prepared={'schema':'p196-ten-repair03-canonical-payload-v1','status':'INERT_AWAIT_INDEPENDENT_CONTROLS_REVIEW','parent':PARENT,'parent_tree':PARENT_TREE,'canonical_base':BASE,'branch':m['branch'],'manifest':pin(manifest_raw),'source_closure':pin(closure_raw),'preparation':pin(prep_raw),'preflight':pin(preflight),'payload':rows,'qualification':'The shared helper repair has independent source review, but this successor has not been compiled. No historical proof receipt is promoted to success.','required_fresh':16,'accepted_unchanged':0,'audits':27,'closure':169,'baseline':153,'original_queries':0,'compiler_invocations':0,'transition_evaluations':0,'ref_mutations':0}
+p=D/'repair03/prepared_payload.json';raw=rawjson(prepared)
+if p.exists():assert p.read_bytes()==raw
+else:p.write_bytes(raw)
+print(json.dumps({'status':'PREPARED_INERT','payload':len(rows),'counts':{s:sum(r['status']==s for r in rows) for s in 'AMD'},'manifest':pin(manifest_raw),'preparation':pin(prep_raw),'prepared_payload':pin(raw),'all169_physical_sources_verified':True,'all_retained_evidence_verified':True}))
