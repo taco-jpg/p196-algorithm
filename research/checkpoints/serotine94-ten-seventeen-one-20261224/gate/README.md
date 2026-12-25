@@ -1,39 +1,42 @@
-# P196 R94 selective five-module / six-endpoint checkpoint gate
+# R94 selective three-module / three-endpoint verification packet
 
-This packet continues the original eight-module gate after its first three modules completed all original native stages and LowSixth failed compilation. It selects exactly five still-unaccepted modules and six complete imported theorem types. Its registry and sources remain excluded checkpoint files. Canonical active-tree integration is a separate gate, and P196 remains unresolved.
+This packet prepares exactly three excluded checkpoint modules. It does not activate Lean project sources or claim a canonical project-wide verification. P196 remains unresolved.
 
-## Exact source and original evidence
+## Exact native scope
 
-Comparison base: `26730137d9efeccc09312a25f570f1f5b5970afa`; tree: `1eacc07abc327e3eadf2e8aa73bb6008968ca32e`.
+| Module suffix | New endpoints | Source Git blob | Unchanged audit Git blob |
+| --- | ---: | --- | --- |
+| TenSeventeenSixSevenOneNineNineSevenLowSeventh | 1 | 9b314c58ed13dd79278986bcb334095307eceb93 | 5b251f0043f0351430fc43bff114d96a3dbfaa44 |
+| TenSeventeenSixSevenOneNineNineSevenLowSeventhRows | 1 | 2122809987f8a7c3c7c40a39a41e69ea27221d07 | 30b15e48be4366372762a08d4a57c8ed3dd13e40 |
+| TenSeventeenSixSevenOneNineFirstLowSeventhPast | 1 | 2170f5d9cb48979e710e841b467b5758a7117ca0 | e46dbbd503ab1cfe7af68c55ad4cd8fd624e32ff |
 
-Original source `757fde93b20cfcb0330f77d92176b14f52a8861c`, run `51709862263`, job `159851187677` completed LastFamily4, NineSevenSixth1, and LowAncestors3. Their original overall publication is failed with a null global acceptance. The complete individually accepted prefix, all original logs, source/object identities, and carrier parts are preserved in intake `64ebb1460c303dfa05683e312d91691d575af9da`.
+All modules use the P196.Direct196Nongrowth prefix. The three complete audit types retain 45, 45 and 46 ordered explicit arguments. Source files remain under the serotine94-ten-seventeen-six-20261224 checkpoint as .lean.txt files. The runner creates a separate isolated source and object tree.
 
-The current graph uses the original accepted NineSevenSixth and LowAncestors objects. Accepted LastFamily and the now-unreachable 3442Inverse, Past121129, and StartSixLeftAncestors remain preserved in original evidence and are excluded from this selected closure.
+## Original accepted inputs
 
-## Frozen native scope
+The exact closed graph contains 31 accepted imports and three fresh modules. Fourteen imports have genuine original canonical report keys; seventeen have original strict compilation, same-object official replay and imported-audit receipts. No compiled-cache-only import is selected.
 
-1. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineSevenLowSixth` — 1 endpoint.
-2. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineFirstLowPastCuts` — 2 endpoints.
-3. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineSevenLowSeventh` — 1 endpoint.
-4. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineSevenLowSeventhRows` — 1 endpoint.
-5. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineFirstLowSeventhPast` — 1 endpoint.
+The previous 29 dependency rows are unchanged. The only additions are the two original completed modules from source 94d3169835eadfee9b356ee4781896a3f45cd0bd, run 51712880747, job 159860960931:
 
-LowSixth source `46238208603716f5ada71d7cbb89c80145a5f97c` makes only the two reviewed proof-body corrections for the actual original errors. Its complete audit and public statement are unchanged. Independent exact-delta review `6483b838a985ef1b5c03e10a0abdee859c616193` and root source review `9742b01c0eb2c06e16628bc1f339628571e304bf` bind the correction. The other four source/audit pairs remain byte-identical to the original candidate.
+- LowSixth: object 1574704 bytes, SHA256 e8e9926f031208fb7f08f2342fd86554edd4934ea4e9624140a4d81842c618f3.
+- FirstLowPastCuts: object 3160632 bytes, SHA256 4d4c3bf14eca48dacead0bce55e37484165ca1997499104fcaccd791efd6de68.
 
-The five audit files retain all six intended types and 249 ordered named arguments. A source-level review is not native acceptance.
+Their original producer later failed at LowSeventh, so the original global acceptance remains null. The intake d14255471ef055db78b5f8649f5da22b8f713c75 retains the completed two-module/three-endpoint prefix, all six successful stage receipts, complete failure diagnostics, all original sources and audits, runtime identities and the actual archive descriptor. Each accepted object is restored from those original bytes without rebuilding or replaying it. Raw accepted target trace and canonical-key fields remain null.
 
-## Original input contract
+The four historical unreachable imports remain excluded: Incoming3442, Past121129, StartSixLeftAncestors and LastFamily. Their acceptance records remain preserved in original evidence and checkpoint ancestry. No additional previous 29 import is excluded.
 
-Exactly 29 reachable original imports are restored:14 with genuine original canonical reports, and 15 with original raw official-checker receipts. The complete directed graph has 34 project modules. Each selected source/object/receipt identity is checked before new proof processes; source and object bytes are checked again afterward. Existing traces and keys are retained only when originally present. Raw targets keep null Lake traces and canonical keys.
+## Actual repair and verification
 
-No accepted source is rebuilt or replayed. The native environment imports only the isolated restored objects and the pinned official runtime/checker library. No new Lake trace, accepted key, or synthetic success record is created.
+The new LowSeventh source changes only four proof-body change commands, comprising eight inserted lines. They normalize existing hypotheses and goals to definitionally equal carry expressions under W:=V+1 and L:=(V+1)+1. Reversing those insertions recovers the complete failed original source. The full public type, unchanged audit, imports and options are retained. Original failure/repair record 07204e602ad6d7f771b5ac99a53cbe52feae3d27 and independent root review a82c3026611951c3cebca72f0d8d16ea125bd1f4 are bound. No repaired-source native success is inferred from source review.
 
-## Execution and evidence
+The runner differs from the prior five / six controller in exactly ten description/base/target/count lines. The other 699 lines and 22 helper bodies are unchanged. The original dependency validators, official runtime, checker, isolated import path, evidence collector and finite-branch publisher are unchanged.
 
-Each fresh target must pass strict official Lean 4.19 compilation, official checker replay of the same generated object, and an imported audit with its complete intended type plus allowed-axiom checks. The unchanged limits are one CPU, one Lean thread, 8 GiB address space, 64 MiB stack, and 1200 seconds per native stage.
+For each fresh module the gate performs strict Lean4.19.0 compilation, official lean4checker replay of that exact object, then compilation of the complete imported-type examples and axiom audit. Allowed axioms are propext, Classical.choice and Quot.sound. The resource profile remains one CPU, one Lean thread, 8 GiB address space, 64 MiB stack and 1200 seconds per stage. Source and audit roots are explicit. Dependencies are checked before proof processes and rechecked after them.
 
-The controller differs from the original eight-module controller in exactly ten description/base/target/count lines. All 699 other lines and 22 helper bodies remain unchanged. The original publisher, policy, source parser, pinned toolchain, official checker, and terminal failure handling are reused exactly.
+## Evidence and scope preservation
 
-Each completed target receives its own durable acceptance before the next target runs. Failure collection retains actual source, object, audit, stage receipts, diagnostics, and original import identities. Only the duplicate official-checker executable is omitted with an explicit record. The complete mathematical evidence archive and readable records are published on the same finite branch under its exact attempted HEAD, without force or main-branch writes.
+Comparison base: f12bbc006cadcce41712cbef46c500bd295463ae, tree 0c91f108652981185373d6998b622ba2af081947. The actual original failure is a direct ancestor. The unchanged publisher writes only to the same finite research branch at its exact expected head, with no force push or main mutation. Original accepted inputs, new sources, objects, receipts and failure logs are preserved; the duplicate official-checker executable is the only explicitly recorded omission.
 
-SecondLowPast, ThirdLowPastClock, LastLowPastClock, SecondLowEarliest, UniformFullHistoryClock, Generic683, and all other unselected work remain outside this native scope. This preparation performs no native command, accepted-proof rerun, workflow launch, or ref mutation.
+Every completed fresh target receives its own original acceptance record before the next target runs. An overall later failure does not erase a genuinely completed prefix. Publication creates no proof, replay or imported audit. The workflow trigger excludes evidence publication and preserves the original terminal failure status.
+
+All later family and clock drafts remain outside this three / three gate. No active canonical registry, verifier, toolchain or Lake configuration is changed. Canonical active integration requires its separate approved gate.
