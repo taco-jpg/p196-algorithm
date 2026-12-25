@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroBoundedGap
+#print axioms Direct196Overflow.AZeroBoundedGap.earlier_history_gap_bound
+#print axioms Direct196Overflow.AZeroBoundedGap.actual_zero_gap_bound

@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroFiveLayerStrip
+#print axioms Direct196Overflow.AZeroFiveLayerStrip.reachable_eleven_empty
+#print axioms Direct196Overflow.AZeroFiveLayerStrip.eleven_columns_impossible
