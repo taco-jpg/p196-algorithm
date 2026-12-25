@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.FirstHitBoundedGap
+#print axioms Direct196Overflow.FirstHitBoundedGap.earlier_frontier_bounded
+#print axioms Direct196Overflow.FirstHitBoundedGap.actual_first_hit_overflow_bounded_frontier

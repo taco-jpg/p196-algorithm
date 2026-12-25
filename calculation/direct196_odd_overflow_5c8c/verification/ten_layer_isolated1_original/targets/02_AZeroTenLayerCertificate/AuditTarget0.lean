@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroTenLayerCertificate
+#print axioms Direct196Overflow.AZeroTenLayerStrip.finite_table_closed
+#print axioms Direct196Overflow.AZeroTenLayerStrip.frontier_eleven_empty
