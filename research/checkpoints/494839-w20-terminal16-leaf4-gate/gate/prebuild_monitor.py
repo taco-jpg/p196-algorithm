@@ -16,7 +16,7 @@ import runpy
 import sys
 
 ORIGINAL_MONITOR_SHA256 = "69cf9bc589657b925b7bc67b4f7c07aef7c128bf857cbda365f6f69638018f04"
-DRIVER_SHA256 = "2f37581a87aef34a1afd72244cd93ff8f551f54258f327020b2f394901d21452"
+DRIVER_SHA256 = "0dc3dfbfd568b622ddf33be59c6da852f5f70ab1b2e161d5885e9b075b9db6cd"
 
 
 def require(value, message):

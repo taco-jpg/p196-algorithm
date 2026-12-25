@@ -1,6 +1,6 @@
 # Original16 two-five proof repair
 
-Full source review PASS; complete repaired module remains uncompiled/unreplayed. Extracted repaired scalar passed a separately scoped Lean4.19 diagnostic; distribution provenance was not authenticated. No full-module acceptance is claimed.
+Status: Full source review PASS; complete repaired module remains uncompiled/unreplayed. Extracted repaired scalar passed a separately scoped Lean4.19 diagnostic; distribution provenance was not authenticated. No full-module acceptance is claimed.
 
 The unchanged endpoint `W20ScalarT240.Terminal16TwoFiveCut.caps_phase16_two_five_impossible` excludes original16[17,2,5] using actual14/15 and the stationary-nine obstruction. No width or carry premise changed.
 

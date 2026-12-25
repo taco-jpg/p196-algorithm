@@ -265,8 +265,8 @@ def source_guard():
     repair_pin = cfg["repair_map"]
     require(repair_pin["path"] == str(root/"REPAIR1_TWOFIVE_MAP.json")
             and {k:repair_pin[k] for k in ("git_blob","bytes","sha256")} ==
-                {"git_blob":"823f37077f0b579dab3009270f2aecd8934604a2","bytes":50956,
-                 "sha256":"48114350bfc7b294f36114c995be15fc081fc9f906fd05243c8c312eb602384e"},
+                {"git_blob":"c544c62080a0bd02fca5bea0ee0ca67c9db38b1f","bytes":50956,
+                 "sha256":"68f604bf3f39a91355b38eae6ee01009975845933ed75f309edd270e7aa69470"},
             "Exact reviewed one-source repair map differs")
     repair_raw = check_file(root/"REPAIR1_TWOFIVE_MAP.json",repair_pin)
     require(repair_raw == git_file(os.environ["GITHUB_SHA"],root/"REPAIR1_TWOFIVE_MAP.json"),
