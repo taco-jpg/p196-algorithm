@@ -1333,7 +1333,7 @@ OBSTRUCTION_CONTROL_PREFIX = "original/control/"
 
 STRUCTURE_MODULE = "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthPredecessorStructure"
 STRUCTURE_MODULES = [STRUCTURE_MODULE]
-STRUCTURE_BLOBS = {STRUCTURE_MODULE: "4cba851af47ea82567d074609074f0504035416d"}
+STRUCTURE_BLOBS = {STRUCTURE_MODULE: "dd5e29f4d1990b5d8ab8db8555d1c719c19dd2a6"}
 STRUCTURE_IMPORTS = {STRUCTURE_MODULE: [OBSTRUCTION_MODULE]}
 STRUCTURE_AUDITS = [
     STRUCTURE_MODULE + ".odd_growth_correlated_suffix_predecessor_structure",
@@ -1430,7 +1430,7 @@ def require_structure_target_pins():
             and STRUCTURE_ENDPOINTS == {STRUCTURE_MODULE: STRUCTURE_AUDITS},
             "Precursor structure must have three accepted inputs and one target/two audits")
     require(STRUCTURE_BLOBS == {
-        STRUCTURE_MODULE: "4cba851af47ea82567d074609074f0504035416d"},
+        STRUCTURE_MODULE: "dd5e29f4d1990b5d8ab8db8555d1c719c19dd2a6"},
         "Reviewed precursor-structure source identity differs")
 
 
