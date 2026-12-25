@@ -4,7 +4,7 @@ Original decimal196 remains **UNRESOLVED**. Canonical-main integration is pendin
 
 ## Accepted mathematics
 
-**69 endpoints in 29 modules: 53 ancestry endpoints 和 16 controls.** Each accepted endpoint passed strict Lean compilation, official replay of the same object, 和 a full annotated imported type/axiom audit. Accepted dependency objects were neither rebuilt nor replayed. Peer59's work is credited separately.
+**70 endpoints in 30 modules: 54 ancestry endpoints 和 16 controls.** Each accepted endpoint passed strict Lean compilation, official replay of the same object, 和 a full annotated imported type/axiom audit. Accepted dependency objects were neither rebuilt nor replayed. Peer59's work is credited separately.
 
 The latest theorem `GrowingThirteenSecondHighWidthTwelve.numeric_after_six_growing_thirteen_second_high_width_twelve` preserves the same canonical ordinary-history row at time $t-2$: positive seed, $t\ge6$, $c\le1$, paired prefix `[13,5,14,3+9c]` imply $W\ge12$. Source `36b06cd5b612d000ec204741e77288a13af18657`; run `51706200342`; evidence `245152e01f5e1edd846b58370134aa6e99de6aef`. Exact source/object/report pins and all three stage receipts are in `acceptance/growing-thirteen-second-high-width-twelve.json`.
 
@@ -22,13 +22,13 @@ The restricted sixth-column continuation uses all saved ports of precisely that 
 
 The SAME-history Clock01 consumer preserves the complete earlier F/G/H tuple and all joins, then attaches the accepted F-profile only when that same G row grows. Source `cb6aa49072eb4d986a7be7e90c479ea5bfde7ecc` and audit `c352447431a013acea53ab80d905855875c76c45` are unchanged. Gate `0bbe32d8ea84f15e21e36a12fb68ce29d4f8e8bf`, independent control review `cebb73ceb6023f3f051162fc150dfc095422873b`. Native verification is pending.
 
-The refined99017 consumer retains the full nongrowing24153 alternative 和 all original history joins while strengthening its growing branch to width10, or width12 when the second bit is high. Source `87afecf8e5251bcfb116c09415c5cd0640c53d10`; audit `d8045280483fb71c9c86b233ca405f143b58a9e2`. The 22-import gate is now bound to actual accepted WidthTwelve48 evidence; independent controls review04e35b87 passed; native verification is next.
+The ACCEPTED refined99017 consumer retains the full nongrowing24153 alternative 和 all original history joins while strengthening its growing branch to width10, or width12 when the second bit is high. Source `87afecf8e5251bcfb116c09415c5cd0640c53d10`; audit `d8045280483fb71c9c86b233ca405f143b58a9e2`. The 22-import gate is now bound to actual accepted WidthTwelve48 evidence; independent controls review04e35b87 passed. Strict compilation0.628833311s, SAME-object replay0.276932004s 和 full imported audit0.477413604s passed at run51708168689/evidence1d0ba11a; exact receipt is `acceptance/refined99017-ancestry.json`.
 
 ## Actual196 caller and remaining obligations
 
 `OneNinePriorElevenRefinement.first_hit_same_tuple_prior_eleven_refinement` retains the complete original first-hit alternatives, the SAME selected history, the explicit $g_2\ne10$ residual, 和 all four fourth-ancestry cases. On the 99017 case, it attaches the exact refined ancestry to the SAME row at $T-6$. Source `05cd8db2410a426a955195913ca613eaf062f43d`, audit `7899dbe41355596fa7095694d118cfb124e184b3`, detailed argument `notes/direct196-caller-contract.json`, independent source/type review `8f0dca7de4f3ec47148a6cb8355298af7b06de07`.
 
-Its pending requirements are the Refined producer's native receipt and an original accepted Global3_9 dependency transport/context binding. No unconditional $g_2=10$, actual196 exclusion, global certificate, or P196 verdict has been established.
+The Refined producer is accepted. The caller still requires an original accepted Global3_9 dependency transport/context binding 和 its own native verification. No unconditional $g_2=10$, actual196 exclusion, global certificate, or P196 verdict has been established.
 
 ## Failure preservation and continuation
 

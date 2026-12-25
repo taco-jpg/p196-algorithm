@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.NineNineZeroSeventeenRefinedAncestry","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/NineNineZeroSeventeenRefinedAncestry.lean.txt","bytes":6779,"sha256":"65516ee71af9c366af1b860c422565d4cf5cef74b7da16a5532a162962f86e33","audit":{"path":"audits/NineNineZeroSeventeenRefinedAncestry.lean","bytes":2792,"sha256":"f221338fbf057fbd678a5241f83c7b736cded1d26e6374b8d65e72b8d27d5eff"},"endpoints":["P196.Actual196NongrowthAdjacency.NineNineZeroSeventeenRefinedAncestry.numeric_after_six_nine_nine_zero_seventeen_refined"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingThirteenClockZeroOneProfile","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/GrowingThirteenClockZeroOneProfile.lean.txt","bytes":8248,"sha256":"7101584db85006420e0fc3a06f33ba458080353a036edb833c26ff99328957c1","audit":{"path":"audits/GrowingThirteenClockZeroOneProfile.lean","bytes":3931,"sha256":"98b53cdd4379a0f9e4859ca93df45eb09c32077415226e5cc56051ea2de3e81e"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingThirteenClockZeroOneProfile.numeric_after_six_growing_thirteen_clock_zero_one_profile"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -96,7 +96,7 @@ def main():
     result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":1,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module refined99017 consumer: 22 accepted imports, one endpoint, three new native stages; P196 unresolved."}
+            "scope":"Archival one-module Clock01 same-history consumer: ten accepted imports, one endpoint, three new native stages; P196 unresolved."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
@@ -184,8 +184,8 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        expected_imports={"P196.Actual196NongrowthAdjacency.GrowingThirteenEarlierHistory","P196.Actual196NongrowthAdjacency.GrowingThirteenFourCases","P196.Actual196NongrowthAdjacency.GrowingThirteenNongrowingEarlierProfile","P196.Actual196NongrowthAdjacency.GrowingThirteenPredecessor","P196.Actual196NongrowthAdjacency.GrowingThirteenSecondHighWidthTwelve","P196.Actual196NongrowthAdjacency.GrowingThirteenWidthTen","P196.Actual196NongrowthAdjacency.IncomingFourNineTenEight","P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeen","P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeenReachable","P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth","P196.Actual196NongrowthAdjacency.NineNineZeroSeventeenThreeStepAncestry","P196.Actual196NongrowthAdjacency.SixTwelveSeventeenAncestryClock","P196.Agent104P620Witness.PrefixInverse","P196.Agent105NumericDecoder.Agent105DecoderLocal9df76b","P196.Agent1PeriodicEighteenReturn.RunAncestry","P196.Direct196Nongrowth.IncomingNineNine","P196.Direct196Nongrowth.OuterOneSupport","P196.Direct196Nongrowth.OuterOneSupportScalar","P196.Direct196Nongrowth.OuterOneSupportWitness","P196.Drafts.Agent19Session8ff2acAgent19Session8ff2ac.ResidualFivePredecessorFilter","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Foundations.LychrelDigitSums"}
-        need(set(imported)==expected_imports,"Exactly 22 accepted refined99017 imports required")
+        expected_imports={"P196.Foundations.LychrelDigitSums","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Direct196Nongrowth.OuterOneSupportScalar","P196.Direct196Nongrowth.OuterOneSupportWitness","P196.Direct196Nongrowth.OuterOneSupport","P196.Actual196NongrowthAdjacency.GrowingThirteenPredecessor","P196.Actual196NongrowthAdjacency.SixTwelveSeventeenAncestryClock","P196.Actual196NongrowthAdjacency.GrowingThirteenEarlierHistory","P196.Actual196NongrowthAdjacency.IncomingFifteenSixFifteenNine","P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth"}
+        need(set(imported)==expected_imports,"Exactly ten accepted Clock01 imports required")
         prefix="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
         need(imported[prefix]["identity"][0]=="16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
              "Frozen PrefixObstruction source changed")
@@ -202,6 +202,13 @@ def main():
             need(imported[module]["identity"]==(source_sha,object_sha,None) and
                  imported[module]["accepted_key"] is None,
                  "Original accepted producer source/object/receipt identity changed")
+        for module,source_sha,object_sha in (
+            ("P196.Actual196NongrowthAdjacency.GrowingThirteenEarlierHistory","db0cf757b8c2b2fe532099f3dde2c2ef11e8d68239e221725cdf5bf8ca23a03e","5e5c3165632e8aa51abf716b46332dcc57c4bfd24af7443aa317173a74b117dc"),
+            ("P196.Actual196NongrowthAdjacency.IncomingFifteenSixFifteenNine","9c61fd38f974f5aa16b986d1070518e53f6d2a6c06c88080ebece80ad11719e5","027578c60329110f2d0b348e0f9d5d200b33078c2b318111321d2965aba30b41"),
+            ("P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth","14483d4f7e368fbacfc203bd9b32d57dacc1a3e43898d60552aa43553b4795d0","ca846f5a131124b2e20068a93284ce597fcbabb13105609aa742bef2debf26df")):
+            need(imported[module]["identity"]==(source_sha,object_sha,None) and
+                 imported[module]["accepted_key"] is None,
+                 "Original Clock01 producer identity changed or still pending")
         new={}
         for row in CANDIDATES:
             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")
