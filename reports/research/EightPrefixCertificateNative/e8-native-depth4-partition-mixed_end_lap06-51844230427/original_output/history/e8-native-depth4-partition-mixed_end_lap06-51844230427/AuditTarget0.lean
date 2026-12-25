@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkMixedColumnBoundary
+#print axioms NeutralNineCap.EightBulkMixedColumnBoundary.double_second_eight_forces_head_and_low
+#print axioms NeutralNineCap.EightBulkMixedColumnBoundary.no_double_second_eight_two_zero_lows

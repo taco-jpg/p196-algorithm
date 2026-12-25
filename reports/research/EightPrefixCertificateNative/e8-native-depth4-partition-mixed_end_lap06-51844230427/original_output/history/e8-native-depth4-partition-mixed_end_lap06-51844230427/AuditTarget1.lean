@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkMixedColumnEndBoundary
+#print axioms NeutralNineCap.EightBulkMixedColumnEndBoundary.phase_eight_head_response
+#print axioms NeutralNineCap.EightBulkMixedColumnEndBoundary.phase_eight_small_head_fixed
+#print axioms NeutralNineCap.EightBulkMixedColumnEndBoundary.mixed_last_pair_fixed
