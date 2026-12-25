@@ -1,0 +1,7 @@
+# Finite oldest-width consequences of the saved incoming histories
+
+Preliminary computation, not accepted actual196 bounds. All57 width8 initial-support sets are reused from07120; no inverse enumeration or ordinary196 query is repeated. Symmetry plus even middle pair-sum reconstructs the full column vector when9<=H<=16. Its weighted sum is the candidate actual successor. The saved data filters that same value by mod11=0 and mod3!=0, then evaluates only those1550 finite successor candidates against every remaining six-prefix row. Complete candidate values, rejection row, and surviving paths are preserved.
+
+No Eleven history survives oldest width<=12; H13 survives only history56. At H14 only Eleven64..68/74..78 and Ten16/17 survive. Ten35..40 still survive H12. Eleven49/51/53 have no complete candidate throughH16. These are necessary-condition computations, not P196 exclusions. Initial support completeness, actual same-successor binding, modular transport and original315 binary custody remain explicit proof obligations.
+
+The included Lean draft checks the weaker reflection/residue lower profile directly on the declared support tables. It is uncompiled and excluded from the verified tree. It makes no actual-orbit or support-completeness claim. Direct owns the new physical formalization; root owns these saved computations. Native/source review of the earlier width8 terminal module continues separately.
