@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 import re
 import stat
 import sys
+import time
 import urllib.error
 import urllib.request
 import zipfile
@@ -121,6 +122,7 @@ progress = {
         "completed_original_members_skipped_without_reading": 0,
         "remaining_original_members_read": 0, "existing_remaining_blobs_reused": 0,
         "new_original_member_blobs_posted": 0,
+        "unknown_prior_post_members_kept_zip_backed": 0,
         "original_zip_git_reads": 0, "known_pending_post_outcome_before": "UNKNOWN"
     },
     "proof_acceptance": False,
@@ -136,6 +138,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, fp, code, msg, headers, newurl):
         return None
 opener = urllib.request.build_opener(NoRedirect)
+last_mutation_dispatch = [None]
 def api(path, data=None, missing_ok=False):
     if data is None:
         assert re.fullmatch(r"/git/blobs/[0-9a-f]{40}", path)
@@ -149,6 +152,10 @@ def api(path, data=None, missing_ok=False):
         data=None if data is None else json.dumps(data).encode(),
         headers={"Authorization": "Bearer " + TOKEN, "Accept": "application/vnd.github+json",
                  "Content-Type": "application/json", "X-GitHub-Api-Version": "2022-11-28"})
+    if data is not None:
+        if last_mutation_dispatch[0] is not None:
+            time.sleep(max(0.0, 1.05 - (time.monotonic() - last_mutation_dispatch[0])))
+        last_mutation_dispatch[0] = time.monotonic()
     try:
         with opener.open(request, timeout=120) as response:
             raw = response.read(C["max_api_response_bytes"] + 1)
@@ -178,7 +185,7 @@ def decode_blob(value, expected_sha1, expected_sha256=None, expected_bytes=None)
     if expected_sha256 is not None:
         assert sha(raw) == expected_sha256
     return raw
-def preserve_unpublished(name, raw, kind):
+def preserve_unpublished(name, raw, kind, prior_post_unknown=False):
     expected = {"name": name, "git_blob_sha1": blob_id(raw), "sha256": sha(raw), "bytes": len(raw)}
     local = OUT / "member_bytes" / expected["git_blob_sha1"]
     if not local.exists():
@@ -194,6 +201,14 @@ def preserve_unpublished(name, raw, kind):
         disposition = "EXACT_EXISTING_BLOB_REUSED_AFTER_IDENTITY_LOOKUP"
         if kind == "original_member":
             progress["accounting"]["existing_remaining_blobs_reused"] += 1
+    elif prior_post_unknown:
+        progress["pending"]["state"] = "CURRENT_LOOKUP404_PRIOR_POST_OUTCOME_REMAINS_UNKNOWN_NO_REPOST"
+        preserve_progress()
+        disposition = "SAVED_ZIP_AND_LOCAL_BYTES_ONLY_PRIOR_POST_OUTCOME_UNKNOWN"
+        expected["git_blob_existence"] = "UNRESOLVED_CURRENT_GET404"
+        expected["byte_storage"] = {"saved_zip_git_blob_sha1": C["saved_zip"]["git_blob_sha1"],
+                                    "member_name": name, "local_failure_artifact_member": str(local.relative_to(OUT))}
+        progress["accounting"]["unknown_prior_post_members_kept_zip_backed"] += 1
     else:
         progress["pending"]["state"] = "CONFIRMED_ABSENT_ONE_POST_ALLOWED"
         preserve_progress()
@@ -242,7 +257,7 @@ try:
             data = archive.read(info)
             assert len(data) == info.file_size
             progress["accounting"]["remaining_original_members_read"] += 1
-            members.append(preserve_unpublished(info.filename, data, "original_member"))
+            members.append(preserve_unpublished(info.filename, data, "original_member", prior_post_unknown=(index == 178)))
     matches = {}
     for label, pin in C["expected_members"].items():
         matches[label] = [record for record in members if record["sha256"] == pin["sha256"]]
@@ -251,7 +266,9 @@ try:
             assert all(record["bytes"] == pin["bytes"] for record in matches[label])
     manifest = {
         "schema": "p196-original-artifact-remainder-byte-intake-v1",
-        "status": "COMPLETE_ORIGINAL_IDENTITY_MAP_RECONCILED_FINAL_PROOF_INTAKE_PENDING",
+        "status": ("COMPLETE_ORIGINAL_IDENTITY_MAP_WITH_ZIP_BACKED_UNKNOWN_MEMBER_REVIEW_REQUIRED"
+                   if progress["accounting"]["unknown_prior_post_members_kept_zip_backed"]
+                   else "COMPLETE_ORIGINAL_IDENTITY_MAP_RECONCILED_FINAL_PROOF_INTAKE_PENDING"),
         "collector_commit": os.environ["GITHUB_SHA"],
         "collector_run_id": int(os.environ["GITHUB_RUN_ID"]),
         "original": partial["original"],
@@ -266,7 +283,7 @@ try:
             this_job_remainder_only_passes=1,
             complete_identity_map_after_continuation=True),
         "execution": progress["execution"], "proof_acceptance": False,
-        "qualification": "The 178 completed member bytes are reused from the pinned original partial manifest; only the unfinished remainder is read. The interrupted member is looked up by deterministic Git identity before any write. Original evidence is never executed."
+        "qualification": "The 178 completed member bytes are reused from the pinned original partial manifest; only the unfinished remainder is read. The interrupted member is looked up by deterministic Git identity and is NEVER posted again: a404 preserves its exact saved-ZIP/local bytes and unresolved prior mutation. Every later first POST is separated by at least1 second. Original evidence is never executed."
     }
     manifest_raw = dump(manifest)
     atomic_write(OUT / "MANIFEST.json", manifest_raw)
