@@ -1,0 +1,78 @@
+--- a/RootEightPhaseTenTwoEightExclusion.lean
++++ b/RootEightPhaseTenTwoEightExclusion.lean
+@@ -72,7 +72,7 @@
+       4::0::(digits A.reverse ((z+1)/10)).reverse := by
+     simp only [List.reverse_cons,digits_append,digits,List.reverse_append,
+       List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append,
++      exit_append,exitCarry,hq,hc,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
+-      hq,hc,Nat.reduceAdd,Nat.reduceMod]
+   have hfront : phase10Prefix (3::9::A) z=9::13::F := by
+     simp only [phase10Prefix,hhi,hzero,digits,exitCarry,
+       Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.add_zero,
+@@ -117,7 +117,19 @@
+         (fun x hx => hB x (List.mem_reverse.mp hx))
+     have hfirst := hh
+     rw [first10] at hfirst
++    have hrCases : r=3 ∨ r=12 := by
++      by_cases hrlt : r<10
++      · have hm : r%10=r := Nat.mod_eq_of_lt hrlt
++        rw [hm] at hfirst
++        have hr3 : r≤3 := by omega
++        have hq0 : (r+exitCarry B.reverse ((z+1)/10))/10=0 :=
++          Nat.div_eq_of_lt (by omega)
++        rw [hq0] at hfirst
++        exact Or.inl (by omega)
++      · have hm : r%10=r-10 := by omega
++        have hq1 : (r+exitCarry B.reverse ((z+1)/10))/10=1 := by omega
++        rw [hm,hq1] at hfirst
++        exact Or.inr (by omega)
+-    have hrCases : r=3 ∨ r=12 := by omega
+     cases B with
+     | nil =>
+       rcases hrCases with rfl|rfl <;> rcases hz with rfl|rfl <;>
+@@ -143,8 +155,18 @@
+         have hrem := Nat.mod_lt a (by decide : 0<10)
+         refine ⟨by omega,?_⟩
+         intro h13
++        rw [hs] at h13
++        have ha9 : a=9 := by
++          have hmod9 : a%10=9 := by omega
++          by_cases halt : a<10
++          · simpa only [Nat.mod_eq_of_lt halt] using hmod9
++          · have ham : a%10=a-10 := by omega
++            rw [ham] at hmod9
++            omega
++        have hc1 : c=1 := by
++          rw [ha9] at h13
++          simp only [Nat.reduceMod,Nat.reduceAdd] at h13
++          omega
+-        have ha9 : a=9 := by omega
+-        have hc1 : c=1 := by omega
+         subst a
+         exact three_nine_tail A z hc1
+       · have hm : (12+(a+c)/10)%10=2+(a+c)/10 := by omega
+@@ -193,7 +215,11 @@
+     (hrform : r=(a+1)%10+(a+c)%10)
+     (hqform : q=(r+e)/10) (hout : r%10+q=8) :
+     a=13 ∧ c=1 := by
++  have has : a=9 ∨ a=10 ∨ a=11 ∨ a=12 ∨ a=13 := by omega
++  have hcs : c=0 ∨ c=1 := by omega
++  rcases has with rfl|rfl|rfl|rfl|rfl <;>
++    rcases hcs with rfl|rfl <;>
++    simp_all only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] <;> omega
+-  omega
+ 
+ /-- The SAME phase10/11/12 words cannot have the head2/second8 output
+ and its actual reverse-drop2 inlet0 outlet1 at once. -/
+@@ -243,8 +269,9 @@
+       have hr : r≤18 := hU r (by rw [hUword]; simp)
+       have hD : bounded D := by
+         intro x hx
++        apply hU x
++        rw [hUword]
++        exact List.mem_cons_of_mem 0 (List.mem_cons_of_mem r hx)
+-        exact hU x (by rw [hUword];
+-          exact List.mem_cons_of_mem 0 (List.mem_cons_of_mem r hx))
+       let e := exitCarry D.reverse 0
+       have he : e≤1 := exit_bound D.reverse 0 (by decide)
+         (fun x hx => hD x (List.mem_reverse.mp hx))

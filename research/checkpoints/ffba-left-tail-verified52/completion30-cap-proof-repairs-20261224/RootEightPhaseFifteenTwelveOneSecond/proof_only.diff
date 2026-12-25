@@ -1,0 +1,58 @@
+--- a/RootEightPhaseFifteenTwelveOneSecond.lean
++++ b/RootEightPhaseFifteenTwelveOneSecond.lean
+@@ -107,6 +107,27 @@
+   rcases carry_bit_cases g hg with rfl|rfl <;>
+   simp_all [TwelveOneSourceSecondState]
+ 
++private theorem phase22_fifteen_second
++    (v : Nat) (L : List Nat) (d : Nat)
++    (hv : v≤18) (hd : d≤1) (hdform : exitCarry L.reverse 1=d) :
++    (phase22Prefix (15::v::L)).tail.headD 0=
++      (v+1)%10+5+(v+d)/10 := by
++  have hq : (v+d)/10≤1 := by omega
++  have hm : (15+(v+d)/10)%10=5+(v+d)/10 := by omega
++  have htail : exitCarry (v::L).reverse 1=(v+d)/10 := by
++    simp only [List.reverse_cons,exit_append,exitCarry,hdform]
++  have hhi : (digits (15::v::L).reverse 1).reverse=
++      (15+exitCarry (v::L).reverse 1)%10::
++        (digits (v::L).reverse 1).reverse :=
++    reverse_digits_cons 15 (v::L) 1
++  have he : (phase22Prefix (15::v::L)).tail.headD 0=
++      (v+1)%10+(15+(v+d)/10)%10 := by
++    simp only [phase22Prefix,hhi,digits,List.cons_append,
++      List.zipWith_cons_cons,List.tail_cons,List.headD_cons,
++      Nat.add_zero,Nat.reduceAdd,Nat.reduceDiv,htail]
++  rw [hm] at he
++  simpa only [Nat.add_assoc] using he
++
+ /-- The complete shifted images, their terminal4/16 and the consumed10
+ are retained. All displayed carries belong to these same word tails. -/
+ theorem phase16_twelve_one_second_states
+@@ -347,23 +368,14 @@
+             let dZ := exitCarry L.reverse 1
+             have hdZ : dZ≤1 := exit_bound L.reverse 1 (by decide)
+               (fun y hy => hL y (List.mem_reverse.mp hy))
+-            have hZtail : exitCarry (v::L).reverse 1=(v+dZ)/10 := by
+-              simp only [List.reverse_cons,exit_append,exitCarry,dZ]
+-            have hqZ : (v+dZ)/10≤1 := by omega
+-            have hzm : (15+(v+dZ)/10)%10=5+(v+dZ)/10 := by omega
+-            have hhiZ : (digits (15::v::L).reverse 1).reverse=
+-                (15+exitCarry (v::L).reverse 1)%10::
+-                  (digits (v::L).reverse 1).reverse :=
+-              reverse_digits_cons 15 (v::L) 1
+             have hpform : P.headD 0=(v+1)%10+5+(v+dZ)/10 := by
+               have he := congrArg (fun A : List Nat => A.tail.headD 0) hmap22
+               dsimp only at he
+               rw [hZword] at he
++              have he' : (phase22Prefix (15::v::L)).tail.headD 0=P.headD 0 := by
++                simpa only [List.tail_cons] using he
++              exact he'.symm.trans
++                (phase22_fifteen_second v L dZ hv hdZ rfl)
+-              have he' : (v+1)%10+(15+(v+dZ)/10)%10=P.headD 0 := by
+-                simpa only [phase22Prefix,hhiZ,digits,List.cons_append,
+-                  List.zipWith_cons_cons,List.tail_cons,List.headD_cons,
+-                  Nat.add_zero,Nat.reduceDiv,hZtail] using he
+-              simpa only [hzm,Nat.add_assoc] using he'.symm
+             have hlate := later_second_scalar a cA w k s hYrev v dZ
+               (P.headD 0) ha3 ha9 hcA haCarry rfl hw hk hsecond20.symm
+               hs hh hv hdZ hsCarry rfl hpform hPhead
