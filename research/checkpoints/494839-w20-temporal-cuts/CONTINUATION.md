@@ -1,17 +1,15 @@
-# Checkpoint56 continuation
+# Checkpoint57 continuation
 
-P196 undecided; ordinary196 entry unproved.
+P196 undecided; ordinary196 entrance unproved.
 
-Native8 exact6fe260/922087 actual51743278806 completed workflow SUCCESS; raw canonical/object/ledger receipt intake pending. Light6 actual51741908784 succeeded; raw47checksb55b8088 bind6replays/11audits and original costs. Retain3 original ZIPs once; compact6 objects/42 outputs and saved6597ledger require sole byte intake, full149inner remains opaque. No old proof replay or inferred cross-cohort ledger merge.
+Native8 actual8 first replays/11 audits and Light6 actual6/11 passed in separate original workflows; raw15a6/b55 intakes complete. Light6 compact retention51746085372 is active. Native8 initial retentionc922 is blocked on two metadata aliases/branch corrections before activation; exact202adb script stays unchanged. Retain both authentic saved ledgers independently; no inferred union. Then prepare minimal new topological cohort from current complete reviewed source closures.
 
-Aggregate91/126/273 adds reviewed C4576,11e038 gate,B0ec41 threeprofiles and22bound6f3ed9. Root owns Bfirsttwo actual25fourth3/fifth2or6; semantic owns Bthird fourth7/fifth12; frontier owns Cthird25[8,12,14,13,8] contradiction. Same fullrows/carries and independent0/80/160 preserved.
+Reviewedff4a exact ten3 earlier history supersedes an invalid attempted whole-prefix contradiction.02dd first-B width7/sixth history andd163 third-B ten7 history are complete sources under independent review. Root firsttwoB,semantic thirdB,frontier Cthird remain disjoint. No full B/C exclusion or ordinary196 entrance.
 
 Issue481/comment8036312209 central. Recent d13 normalized17/boundary sources and accepted relaxation-cycle read; no originalT240caps embedding assumed. Exact accepted terminal40→53beta bridge question remains open. B/C tasks are disjoint.
 
-All four new source packets have independent source/math/API review, actual Lean bytes, exact sibling pins, original descriptors and proof arguments. Aggregate91 modules/126 endpoints/273 canonical previews is source progress, not a combined native acceptance claim. Native8 frozen143/6591 baseline and Light6 frozen143/6591 baseline remain separate until an exact actual ledger union is constructed from genuine receipts; do not infer one from success counts.
+Aggregate94/130/282 contains actual source bytes.02dd andd163 are complete but awaiting independent review in this checkpoint. Both prior frozen native cohorts passed their canonical gates with exact old objects/costs; saved compact byte custody and combined foundation construction remain separate obligations.
 
-Source0ec41 B consumer retains three pairs. Root follows25[8,12,10,3,2] with H254=H255=0 and25[8,12,10,3,6] with H254=0,H255=1. Semantic follows25[8,12,10,7,12]/H254=1,H255=0. Frontier has a complete paper/scalar C-fifth8 exclusion toward29fifth conflict; actual Lean adapter remains to finish. No additional width or inlet may be inserted.
+Root first-B suffix has an exploratory five-case scalar profile. A candidate with26sixth9/L2660/H2661 and27H2761 should be removed by the existing stationary moving-dual counterpart at actual26 depth6; no new tail premise may be assumed. Original27/28/29 constraints and width>=7 must be bound to the same rows. No complete Lean consumer exists for that exploration yet.
 
-The exact seven-path Light6 archive-classification repair is included here; unchanged original inventory, descriptor and retention record remain separately preserved. Native8 active ready/hash-only record and closed review are included; the original failure176files remain inherited fromCP55. Root source-progress verified Lean/tools/registry tree is unchanged.
-
-No repeat original inner audits or accepted proof invocations. Limits1200seconds per invocation and same-object compile+replay,6GiB,one worker; canonical command remains unchanged. Resume mathematics immediately after checkpoint.
+Do not repeat accepted native proofs or original full inner archives. Continue actual research after checkpoint.
