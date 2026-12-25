@@ -1,0 +1,6 @@
+import P196.NeutralNineCap.RetainedTreeRecovered.Depth4
+#print axioms NeutralNineCap.RetainedTreeRecovered.Depth4.inverse
+#print axioms NeutralNineCap.RetainedTreeRecovered.Depth4.rank_zero_cover
+#print axioms NeutralNineCap.RetainedTreeRecovered.Depth4.inverseFor
+#print axioms NeutralNineCap.RetainedTreeRecovered.Depth4.rank_zero_coverFor
+#print axioms NeutralNineCap.RetainedTreeRecovered.Depth4.canonical_inverseFor

@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.RangeAssemblies.DepthThreeSource
+#print axioms NeutralNineCap.RangeAssemblies.DepthThreeSource.full_range
+#print axioms NeutralNineCap.RangeAssemblies.DepthThreeSource.full_fin
