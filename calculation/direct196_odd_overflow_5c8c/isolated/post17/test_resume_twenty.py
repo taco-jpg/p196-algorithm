@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+"""Rejection fixtures for twenty original contracts from five preserved attempts."""
+import copy, hashlib, importlib.util, json, unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[4]
+CONTROL = ROOT / "calculation/direct196_odd_overflow_5c8c/isolated/post17"
+ORIGINAL = ROOT / "calculation/direct196_odd_overflow_5c8c/verification/post17_36_62_gate8_completed_original"
+PRIOR = ROOT / "calculation/direct196_odd_overflow_5c8c/verification/post17_36_62_gate6_completed_original"
+EARLIER = ROOT / "calculation/direct196_odd_overflow_5c8c/verification/post17_36_62_gate5_completed_original"
+OLDER = ROOT / "calculation/direct196_odd_overflow_5c8c/verification/post17_36_62_gate4_completed_original"
+EARLIEST = ROOT / "calculation/direct196_odd_overflow_5c8c/verification/post17_36_62_gate3_completed_original"
+spec = importlib.util.spec_from_file_location("reviewed_complete_resume", CONTROL / "resume_twenty.py")
+resume = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(resume)
+
+class CompleteContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.policy = json.loads((CONTROL / "policy.json").read_bytes())
+        cls.records = {}
+        for name, pin in cls.policy["resume_twenty"]["files"].items():
+            if name.endswith(".json"):
+                path = ORIGINAL / name
+                data = path.read_bytes()
+                assert len(data) == pin["bytes"]
+                assert hashlib.sha256(data).hexdigest() == pin["sha256"]
+                cls.records[name] = json.loads(data)
+        cls.old_policy = cls.records["policy.json"]
+        cls.runtime = cls.records["runtime.json"]
+        cls.prior_records = {}
+        for name, pin in cls.policy["resume_eighteen"]["files"].items():
+            if name.endswith(".json"):
+                data = (PRIOR / name).read_bytes()
+                assert len(data) == pin["bytes"]
+                assert hashlib.sha256(data).hexdigest() == pin["sha256"]
+                cls.prior_records[name] = json.loads(data)
+        cls.earlier_records = {}
+        for name, pin in cls.policy["resume_fourteen"]["files"].items():
+            if name.endswith(".json"):
+                data = (EARLIER / name).read_bytes()
+                assert len(data) == pin["bytes"]
+                assert hashlib.sha256(data).hexdigest() == pin["sha256"]
+                cls.earlier_records[name] = json.loads(data)
+        cls.older_records = {}
+        for name, pin in cls.policy["resume_five"]["files"].items():
+            if name.endswith(".json"):
+                data = (OLDER / name).read_bytes()
+                assert len(data) == pin["bytes"]
+                assert hashlib.sha256(data).hexdigest() == pin["sha256"]
+                cls.older_records[name] = json.loads(data)
+        cls.earliest_records = {}
+        for name, pin in cls.policy["resume_completed"]["files"].items():
+            if name.endswith(".json"):
+                data = (EARLIEST / name).read_bytes()
+                assert len(data) == pin["bytes"]
+                assert hashlib.sha256(data).hexdigest() == pin["sha256"]
+                cls.earliest_records[name] = json.loads(data)
+        cls.previous = resume.load_previous(ROOT, cls.policy)
+        cls.earlier = cls.previous.load_previous(ROOT, cls.policy)
+        cls.older = cls.earlier.load_previous(ROOT, cls.policy)
+        cls.earliest = cls.older.load_previous(ROOT, cls.policy)
+
+    def check(self, mutate=None):
+        records = copy.deepcopy(self.records)
+        old_policy = copy.deepcopy(self.old_policy)
+        runtime = copy.deepcopy(self.runtime)
+        policy = copy.deepcopy(self.policy)
+        prior_records = copy.deepcopy(self.prior_records)
+        earlier_records = copy.deepcopy(self.earlier_records)
+        older_records = copy.deepcopy(self.older_records)
+        earliest_records = copy.deepcopy(self.earliest_records)
+        if mutate:
+            mutate(records, old_policy, runtime, policy, prior_records,
+                   earlier_records, older_records, earliest_records)
+        return resume.validate_contracts(records, old_policy, runtime, policy,
+            prior_records, self.previous, earlier_records, self.earlier,
+            older_records, self.older, earliest_records, self.earliest)
+
+    def test_original_twenty_contracts_pass(self):
+        result = self.check()
+        self.assertEqual(list(result), list(resume.MODULES))
+        self.assertEqual(sum(len(x["endpoints"]) for x in result.values()), 32)
+
+    def test_exact_fixed_member_scope(self):
+        text, binary = resume.fixed_members()
+        self.assertEqual((len(text), len(binary)), (31, 3))
+        self.assertEqual(text | binary, set(self.policy["resume_twenty"]["files"]))
+
+    def test_exact_original_api_identity(self):
+        e = self.policy["resume_twenty"]["original"]
+        a = {"id": e["artifact_id"], "name": e["artifact_name"],
+             "size_in_bytes": e["artifact_bytes"], "digest": "sha256:" + e["artifact_sha256"],
+             "expired": False, "workflow_run": {"id": e["run_id"], "head_sha": e["source_commit"]}}
+        r = {"id": e["run_id"], "head_sha": e["source_commit"], "run_attempt": 1,
+             "status": "completed", "conclusion": "failure"}
+        j = {"id": e["job_id"], "run_id": e["run_id"], "status": "completed", "conclusion": "failure"}
+        resume.check_api(a, r, j, e)
+        for obj, key, value in ((a,"expired",True),(a,"digest","sha256:"+"0"*64),
+                                (r,"run_attempt",2),(r,"conclusion","success"),
+                                (j,"id",e["job_id"]+1)):
+            changed = copy.deepcopy((a,r,j))
+            index = 0 if obj is a else 1 if obj is r else 2
+            changed[index][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                resume.check_api(*changed,e)
+
+    def test_exact_transport_size_and_digest(self):
+        spec = self.policy["resume_twenty"]["transport"]
+        resume.check_transport_spec(spec)
+        self.assertEqual(spec["artifact_bytes"], resume.TRANSPORT_BYTES)
+        self.assertGreater(spec["artifact_bytes"], 0)
+        for key, value in (("artifact_bytes", 0),
+                           ("artifact_bytes", resume.TRANSPORT_BYTES + 1),
+                           ("artifact_sha256", "0"*64)):
+            changed = copy.deepcopy(spec)
+            changed[key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                resume.check_transport_spec(changed)
+
+    def test_unchanged_prior_eighteen_validator(self):
+        leaves = self.previous.validate_contracts(self.prior_records,
+            self.prior_records["policy.json"], self.prior_records["runtime.json"],
+            self.old_policy, self.earlier_records, self.earlier,
+            self.older_records, self.older, self.earliest_records, self.earliest)
+        self.assertEqual(list(leaves), list(resume.PRIOR_MODULES))
+        self.assertEqual(sum(len(x["endpoints"]) for x in leaves.values()), 28)
+
+    def test_unchanged_earlier_fourteen_validator(self):
+        leaves = self.earlier.validate_contracts(self.earlier_records,
+            self.earlier_records["policy.json"], self.earlier_records["runtime.json"],
+            self.prior_records["policy.json"], self.older_records, self.older,
+            self.earliest_records, self.earliest)
+        self.assertEqual(list(leaves), list(self.earlier.MODULES))
+        self.assertEqual(sum(len(x["endpoints"]) for x in leaves.values()), 22)
+
+    def test_unchanged_older_five_validator(self):
+        leaves = self.older.validate_contracts(self.older_records,
+            self.older_records["policy.json"], self.older_records["runtime.json"],
+            self.earlier_records["policy.json"], self.earliest_records, self.earliest)
+        self.assertEqual(list(leaves), list(self.older.MODULES))
+        self.assertEqual(sum(len(x["endpoints"]) for x in leaves.values()), 11)
+
+    def test_unchanged_earliest_one_validator(self):
+        leaves = self.earliest.validate_contracts(self.earliest_records,
+            self.earliest_records["policy.json"], self.earliest_records["runtime.json"],
+            self.older_records["policy.json"])
+        self.assertEqual(list(leaves), list(self.earliest.MODULES))
+        self.assertEqual(sum(len(x["endpoints"]) for x in leaves.values()), 5)
+
+    def test_original_native_origins_retained(self):
+        leaves = self.check()
+        first_run = self.policy["resume_completed"]["original"]["run_id"]
+        second_run = self.policy["resume_five"]["original"]["run_id"]
+        third_run = self.policy["resume_fourteen"]["original"]["run_id"]
+        fourth_run = self.policy["resume_eighteen"]["original"]["run_id"]
+        fifth_run = self.policy["resume_twenty"]["original"]["run_id"]
+        self.assertEqual(len({first_run, second_run, third_run, fourth_run, fifth_run}), 5)
+        for name in self.earliest.MODULES:
+            self.assertEqual(leaves[name]["original_run"], first_run)
+            self.assertTrue(leaves[name]["receipt"].startswith(
+                "complete_resume/original/" * 4))
+        for name in self.older.FRESH_ORIGINAL_MODULES:
+            self.assertEqual(leaves[name]["original_run"], second_run)
+            self.assertTrue(leaves[name]["receipt"].startswith(
+                "complete_resume/original/" * 3))
+        for name in self.earlier.FRESH_ORIGINAL_MODULES:
+            self.assertEqual(leaves[name]["original_run"], third_run)
+            self.assertTrue(leaves[name]["receipt"].startswith(
+                "complete_resume/original/" * 2))
+        for name in self.previous.FRESH_ORIGINAL_MODULES:
+            self.assertEqual(leaves[name]["original_run"], fourth_run)
+            self.assertTrue(leaves[name]["receipt"].startswith("complete_resume/original/"))
+        for name in resume.FRESH_ORIGINAL_MODULES:
+            self.assertNotIn("original_run", leaves[name])
+            self.assertTrue(leaves[name]["receipt"].startswith("targets/"))
+
+def set_value(container, path, value):
+    for key in path[:-1]:
+        container = container[key]
+    container[path[-1]] = value
+
+T = "targets/18_AZeroLowHUpperNine/target-0.json"
+L = "targets/18_AZeroLowHUpperNine/execution.json"
+N = "P196.Direct196Overflow.AZeroLowHUpperNine"
+P = "P196.Direct196Overflow.AZeroLowHUpperFour"
+PT = "targets/00_AZeroLowGThirdNine/target-0.json"
+PL = "targets/00_AZeroLowGThirdNine/execution.json"
+PN = "P196.Direct196Overflow.AZeroLowGThirdNine"
+T2 = "targets/19_AZeroLowHDoubleNine/target-0.json"
+L2 = "targets/19_AZeroLowHDoubleNine/execution.json"
+N2 = "P196.Direct196Overflow.AZeroLowHDoubleNine"
+T7 = "targets/13_AZeroElevenFourTailActual/target-0.json"
+L7 = "targets/13_AZeroElevenFourTailActual/execution.json"
+N7 = "P196.Direct196Overflow.AZeroElevenFourTailActual"
+MT = "targets/01_AZeroLowGThirdNineRoot/target-0.json"
+ML = "targets/01_AZeroLowGThirdNineRoot/execution.json"
+MN = "P196.Direct196Overflow.AZeroLowGThirdNineRoot"
+MT2 = "targets/04_AZeroLowGUpperSevenActual/target-0.json"
+ML2 = "targets/04_AZeroLowGUpperSevenActual/execution.json"
+MN2 = "P196.Direct196Overflow.AZeroLowGUpperSevenActual"
+MT3 = "targets/02_AZeroLowGThirdNineRootActual/target-0.json"
+ML3 = "targets/02_AZeroLowGThirdNineRootActual/execution.json"
+MN3 = "P196.Direct196Overflow.AZeroLowGThirdNineRootActual"
+MT4 = "targets/03_AZeroLowGUpperSeven/target-0.json"
+ML4 = "targets/03_AZeroLowGUpperSeven/execution.json"
+MN4 = "P196.Direct196Overflow.AZeroLowGUpperSeven"
+
+CASES = {
+    "wrong_original_source": (0,["execution.json","source_commit"],"0"*40),
+    "wrong_original_run": (0,["execution.json","run_id"],"1"),
+    "concealed_whole_failure": (0,["execution.json","status"],"ISOLATED_ACCEPTANCE"),
+    "wrong_failed_leaf": (0,["execution.json","active_target"],N),
+    "missing_completed_contract": (0,["execution.json","completed_targets"],[N]),
+    "wrong_dependency_count": (0,["execution.json","accepted_inputs"],5),
+    "wrong_history_count": (0,["execution.json","accepted_provenance_counts","original_history_native_ledger"],3),
+    "dependency_replay_claim": (0,["execution.json","accepted_dependency_replay"],True),
+    "canonical_claim": (0,["execution.json","canonical_full_gate_pass"],True),
+    "wrong_compiler": (2,["compiler_sha256"],"0"*64),
+    "wrong_checker": (2,["checker_sha256"],"0"*64),
+    "changed_old_environment": (1,["runtime","toolchain"],"different"),
+    "undeclared_other_source": (3,["targets",N,"source_sha256"],"0"*64),
+    "wrong_remaining_source_origin": (1,["targets",P,"source_sha256"],"0"*64),
+    "wrong_original_object": (0,[T,"object_sha256"],"0"*64),
+    "changed_original_source": (0,[T,"source_unchanged"],False),
+    "changed_replayed_object": (0,[T,"strict_object_and_replayed_object_identical"],False),
+    "extra_endpoint": (0,[T,"endpoints"],["unreviewed"]),
+    "failed_native_build": (0,[T,"build","status"],"failed"),
+    "replay_wrong_command": (0,[T,"replay","command"],["false"]),
+    "replay_wrong_log": (0,[T,"replay","log_sha256"],"0"*64),
+    "wrong_cpu_cap": (0,[T,"replay","cpu_limit_seconds"],1201),
+    "wrong_memory_cap": (0,[T,"build","address_space_limit_bytes"],17179869184),
+    "wrong_thread_count": (0,[T,"build","LEAN_NUM_THREADS"],"2"),
+    "full_audit_timeout": (0,[L,"full_type_audit","wall_timeout"],True),
+    "full_audit_missing_strict_flag": (0,[L,"full_type_audit","command"],["lean","Audit.lean"]),
+    "wrong_credit": (0,["execution.json","targets",N,"new_mathematical_credit"],False),
+    "wrong_original_policy": (0,["execution.json","policy_sha256"],"0"*64),
+    "unexpected_provenance_source": (0,["execution.json","accepted_provenance_counts","original_Global2_official_report"],1),
+    "wrong_follower_count": (0,["execution.json","accepted_provenance_counts","original_Follower11_isolated_contract"],1),
+    "changed_package_context": (1,["isolated_packages","Follower11","original","source_commit"],"0"*40),
+    "wrong_local_carry_count": (0,["execution.json","accepted_provenance_counts","original_Local18_isolated_contract"],2),
+    "wrong_suffix_count": (0,["execution.json","accepted_provenance_counts","original_Suffix19_isolated_contract"],4),
+    "changed_suffix_package": (1,["suffix_package","validation_policy_sha256"],"0"*64),
+}
+CASES.update({
+    "wrong_reused_prefix": (0,["execution.json","reused_native_modules"],[]),
+    "wrong_fresh_originals": (0,["execution.json","fresh_native_modules"],[]),
+    "wrong_reused_native_origin": (0,["execution.json","targets",PN,"original_run"],1),
+    "concealed_prior_failure": (5,["execution.json","status"],"ISOLATED_ACCEPTANCE"),
+    "prior_full_audit_failed": (7,[PL,"full_type_audit","status"],"failed"),
+    "prior_replayed_object_changed": (7,[PT,"strict_object_and_replayed_object_identical"],False),
+    "wrong_prior_run": (5,["execution.json","run_id"],"1"),
+    "wrong_prior_native_object": (7,[PT,"object_sha256"],"0"*64),
+    "wrong_prior_input_count": (5,["execution.json","accepted_inputs"],5),
+    "wrong_prior_compiler": (5,["runtime.json","compiler_sha256"],"0"*64),
+    "wrong_fresh_pin_origin": (3,["resume_twenty","targets",N,"origin"],"prior_two"),
+    "wrong_prior_pin_origin": (3,["resume_twenty","targets",PN,"origin"],"current_two"),
+    "changed_prior_descriptor": (3,["resume_eighteen","modules"],[]),
+    "wrong_fresh_object_pin": (3,["resume_twenty","targets",N,"object_sha256"],"0"*64),
+    "wrong_prior_object_pin": (3,["resume_twenty","targets",PN,"object_sha256"],"0"*64),
+    "prior_full_audit_missing_strict_flag": (7,[PL,"full_type_audit","command"],["lean","Audit.lean"]),
+    "wrong_centre_count": (0,["execution.json","accepted_provenance_counts","original_CentreLoop_isolated_contract"],0),
+    "changed_centre_package": (1,["centre_loop_package","validation_policy_sha256"],"0"*64),
+    "wrong_second_new_source": (0,[T2,"source_sha256"],"0"*64),
+    "wrong_second_new_object": (0,[T2,"object_sha256"],"0"*64),
+    "second_new_replay_failed": (0,[T2,"replay","status"],"failed"),
+    "second_new_full_audit_failed": (0,[L2,"full_type_audit","status"],"failed"),
+    "wrong_second_new_pin": (3,["resume_twenty","targets",N2,"object_sha256"],"0"*64),
+})
+CASES.update({
+    "wrong_second_prior_fresh_source": (5,[T7,"source_sha256"],"0"*64),
+    "wrong_second_prior_fresh_object": (5,[T7,"object_sha256"],"0"*64),
+    "second_prior_fresh_replay_failed": (5,[T7,"replay","status"],"failed"),
+    "second_prior_fresh_full_audit_failed": (5,[L7,"full_type_audit","status"],"failed"),
+    "wrong_second_prior_fresh_pin": (3,["resume_twenty","targets",N7,"object_sha256"],"0"*64),
+    "wrong_middle_first_source": (6,[MT,"source_sha256"],"0"*64),
+    "wrong_middle_first_object": (6,[MT,"object_sha256"],"0"*64),
+    "middle_first_replay_failed": (6,[MT,"replay","status"],"failed"),
+    "middle_first_full_audit_failed": (6,[ML,"full_type_audit","status"],"failed"),
+    "wrong_middle_second_object": (6,[MT2,"object_sha256"],"0"*64),
+    "wrong_middle_third_object": (6,[MT3,"object_sha256"],"0"*64),
+    "middle_third_full_audit_failed": (6,[ML3,"full_type_audit","status"],"failed"),
+    "wrong_middle_fourth_object": (6,[MT4,"object_sha256"],"0"*64),
+    "middle_fourth_full_audit_failed": (6,[ML4,"full_type_audit","status"],"failed"),
+    "middle_second_replay_failed": (6,[MT2,"replay","status"],"failed"),
+    "middle_second_full_audit_failed": (6,[ML2,"full_type_audit","status"],"failed"),
+    "wrong_middle_object_pin": (3,["resume_twenty","targets",MN2,"object_sha256"],"0"*64),
+    "wrong_middle_origin_pin": (3,["resume_twenty","targets",MN,"origin"],"prior_two"),
+    "wrong_older_run": (7,["execution.json","run_id"],"1"),
+    "wrong_older_compiler": (7,["runtime.json","compiler_sha256"],"0"*64),
+    "concealed_older_failure": (7,["execution.json","status"],"ISOLATED_ACCEPTANCE"),
+    "changed_older_descriptor": (3,["resume_five","modules"],[]),
+})
+AT = "targets/05_AZeroLowGUpperSix/target-0.json"
+AL = "targets/05_AZeroLowGUpperSix/execution.json"
+AN = "P196.Direct196Overflow.AZeroLowGUpperSix"
+CASES.update({
+    "wrong_fourteen_origin_source": (5,["execution.json","source_commit"],"0"*40),
+    "wrong_fourteen_original_policy": (5,["execution.json","policy_sha256"],"0"*64),
+    "wrong_prior_first_source": (5,[AT,"source_sha256"],"0"*64),
+    "wrong_prior_first_object": (5,[AT,"object_sha256"],"0"*64),
+    "prior_first_replay_failed": (5,[AT,"replay","status"],"failed"),
+    "prior_first_full_audit_failed": (5,[AL,"full_type_audit","status"],"failed"),
+    "wrong_earlier_run": (6,["execution.json","run_id"],"1"),
+    "concealed_earlier_failure": (6,["execution.json","status"],"ISOLATED_ACCEPTANCE"),
+    "changed_earlier_descriptor": (3,["resume_fourteen","modules"],[]),
+})
+BT = "targets/14_AZeroLowGUpperSixCorrelated/target-0.json"
+BL = "targets/14_AZeroLowGUpperSixCorrelated/execution.json"
+BN = "P196.Direct196Overflow.AZeroLowGUpperSixCorrelated"
+BT2 = "targets/15_AZeroLowGUpperSixCorrelatedActual/target-0.json"
+BL2 = "targets/15_AZeroLowGUpperSixCorrelatedActual/execution.json"
+BN2 = "P196.Direct196Overflow.AZeroLowGUpperSixCorrelatedActual"
+CASES.update({
+    "wrong_eighteen_origin_source": (4,["execution.json","source_commit"],"0"*40),
+    "wrong_eighteen_original_policy": (4,["execution.json","policy_sha256"],"0"*64),
+    "wrong_prior_eighteen_first_source": (4,[BT,"source_sha256"],"0"*64),
+    "wrong_prior_eighteen_first_object": (4,[BT,"object_sha256"],"0"*64),
+    "prior_eighteen_first_replay_failed": (4,[BT,"replay","status"],"failed"),
+    "prior_eighteen_first_full_audit_failed": (4,[BL,"full_type_audit","status"],"failed"),
+    "wrong_prior_eighteen_second_object": (4,[BT2,"object_sha256"],"0"*64),
+    "changed_earliest_descriptor": (3,["resume_completed","modules"],[]),
+})
+CASES.update({
+    "wrong_gate12_count": (0,["execution.json","accepted_provenance_counts","original_Gate12_official_report"],68),
+    "wrong_nine_runs_count": (0,["execution.json","accepted_provenance_counts","original_NineRuns17_isolated_contract"],9),
+    "changed_cumulative_accounting": (0,["execution.json","cumulative_source_successors"],[]),
+    "changed_new_endpoint_credit": (0,["execution.json","targets",N,"new_endpoints"],[]),
+    "false_retained_credit": (0,["execution.json","targets",N,"retained_endpoints"],["unreviewed"]),
+    "changed_repaired_imports": (3,["targets",P,"imports"],[]),
+})
+EXTRA_PRIOR = {}
+for index, module in enumerate(resume.PRIOR_MODULES[16:18], start=16):
+    short = module.rsplit(".",1)[1]
+    prefix = "targets/" + str(index).zfill(2) + "_" + short + "/"
+    target, local = prefix+"target-0.json", prefix+"execution.json"
+    EXTRA_PRIOR[target] = (local,module)
+    CASES.update({
+        "prior_"+short+"_source": (4,[target,"source_sha256"],"0"*64),
+        "prior_"+short+"_object": (4,[target,"object_sha256"],"0"*64),
+        "prior_"+short+"_replay": (4,[target,"replay","status"],"failed"),
+        "prior_"+short+"_full_type": (4,[local,"full_type_audit","status"],"failed"),
+        "prior_"+short+"_object_pin": (3,["resume_twenty","targets",module,"object_sha256"],"0"*64),
+    })
+EXTRA_EARLIER = {}
+for index, module in enumerate(resume.PRIOR_MODULES[6:13], start=6):
+    short = module.rsplit(".",1)[1]
+    prefix = "targets/" + str(index).zfill(2) + "_" + short + "/"
+    target, local = prefix+"target-0.json", prefix+"execution.json"
+    EXTRA_EARLIER[target] = (local,module)
+    CASES.update({
+        "earlier_"+short+"_source": (5,[target,"source_sha256"],"0"*64),
+        "earlier_"+short+"_object": (5,[target,"object_sha256"],"0"*64),
+        "earlier_"+short+"_replay": (5,[target,"replay","status"],"failed"),
+        "earlier_"+short+"_full_type": (5,[local,"full_type_audit","status"],"failed"),
+        "earlier_"+short+"_object_pin": (3,["resume_twenty","targets",module,"object_sha256"],"0"*64),
+    })
+def make_test(which, path, value):
+    def test(self):
+        def mutate(records, old_policy, runtime, policy, prior_records,
+                   earlier_records, older_records, earliest_records):
+            set_value((records, old_policy, runtime, policy, prior_records,
+                       earlier_records, older_records, earliest_records)[which],path,value)
+            current = {T:(L,N), T2:(L2,N2)}
+            prior = {BT:(BL,BN), BT2:(BL2,BN2), **EXTRA_PRIOR}
+            earlier = {AT:(AL,AN), T7:(L7,N7), **EXTRA_EARLIER}
+            older = {MT:(ML,MN), MT2:(ML2,MN2), MT3:(ML3,MN3), MT4:(ML4,MN4)}
+            earliest = {PT:(PL,PN)}
+            for index, selected, table in ((0,records,current),(4,prior_records,prior),
+                                           (5,earlier_records,earlier),(6,older_records,older),
+                                           (7,earliest_records,earliest)):
+                if which == index and path[0] in table:
+                    local, module = table[path[0]]
+                    native = selected[path[0]]
+                    selected[local]["targets"][module] = copy.deepcopy(native)
+                    selected[local]["actions"] = [
+                        copy.deepcopy(native[k]) for k in ("build","replay","endpoint_audit")]
+        with self.assertRaises(ValueError):
+            self.check(mutate)
+    return test
+for label, case in CASES.items():
+    setattr(CompleteContractTests,"test_reject_"+label,make_test(*case))
+
+if __name__ == "__main__":
+    unittest.main()

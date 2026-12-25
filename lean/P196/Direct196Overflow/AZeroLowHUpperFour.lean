@@ -101,8 +101,8 @@ theorem upper_one_four_reset_cases
     FourResetCases s t a := by
   rcases hp with ⟨pg,pl,ph,pb,l,k,j,i,h,g,f,e⟩
   have hbal : (s 6).delay.toNat+(s 6).low = 4+(s 6).high := by
-    have hl := h.2.1
-    have hd := h.2.2.2
+    have hl : (s 6).low = 1 := h.2.1
+    have hd : (s 6).delay.toNat = 3+(s 6).high := h.2.2.2
     omega
   have reset := balance_four_four_resets_suffix
     (fun r => s (r+6)) (fun r => t (r+6)) (fun r => a (r+6))
@@ -159,6 +159,7 @@ theorem upper_one_four_reset_cases
   have pinput : a 1 = 6+9*(s 1).high := by
     have hm := Nat.mod_add_div (a 1+(s 1).low) 10
     rw [pnum.1] at hm
+    have hpbal : (s 1).delay.toNat+(s 1).low = 9+(s 1).high := pb
     omega
   have pnextlow : (t 1).low = (s 1).high :=
     (nl 1 (by decide) (by decide)).trans pnum.1
@@ -172,7 +173,7 @@ theorem upper_one_four_reset_cases
     omega
   have pnext : (t 1).overflow = 1 ∧ (t 1).low ≤ 1 ∧ (t 1).high ≤ 1 ∧
       (t 1).delay.toNat+(t 1).low = 6+(t 1).high :=
-    ⟨(no 1 (by decide) (by decide)).trans pg,by omega,
+    ⟨(no 1 (by decide) (by decide)).trans pg,by rw [pnextlow]; exact ph,
       (ht 1 (by decide) (by decide)).2.2.1,pnextbal⟩
   have ppositive : 0 < (t 1).delay.toNat := by
     have hl := pnext.2.1
@@ -183,8 +184,8 @@ theorem upper_one_four_reset_cases
   have hz := reset.2.1
   have hnext : (t 6).overflow = 1 ∧ (t 6).low = 1 ∧
       (t 6).high = 1 ∧ (t 6).delay.toNat = 0 := by
-    have hh := hz.2.2.1
-    have hb0 := hz.2.2.2
+    have hh : (t 6).high ≤ 1 := hz.2.2.1
+    have hb0 : (t 6).delay.toNat+(t 6).low = (t 6).high := hz.2.2.2
     exact ⟨hz.1,hnextlow,by omega,by omega⟩
   have gnext := reset.2.2.1
   have fnext := reset.2.2.2.1
