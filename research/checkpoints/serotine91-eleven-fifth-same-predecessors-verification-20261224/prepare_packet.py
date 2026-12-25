@@ -564,8 +564,8 @@ def prepare(args):
             "Original per-module endpoint counts differ")
     require("PENDING" not in repr(spec), "Frozen source, full-type audit and independent review are required")
     require([(row["source"]["original_commit"], row["source"]["sha256"]) for row in spec["modules"]] ==
-            [("ab454e772d9c6a0a5fc7b4616208f72ae047cf2f",
-              "53d4ed1a5acee3fc136e8137d2a27b806038784fd34b05c17950e5ff29de60b5")],
+            [("3302ae84733859da72af4c132952549596c7a27e",
+              "601ecafa80ed36ee4b27ae08f82941fafea1a1b761dd17ebbb4f168344c9f2dc")],
             "The independently frozen incoming fifth-coordinate source must remain unchanged")
     require(set(spec["dependencies"]) == {PREFIX, FOUNDATION}, "Exactly two old imports required")
     require(spec["dependency_compilations"] == spec["dependency_replays"] == 0, "No old import execution")
