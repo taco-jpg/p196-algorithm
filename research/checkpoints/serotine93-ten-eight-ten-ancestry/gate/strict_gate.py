@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/IncomingSixTwelveProfileGrowth.lean.txt","bytes":10199,"sha256":"4e8cdd7520d299572dfc4ad48cda551e312e5ed5f82e791f8e3b0d85bb4cd6d3","audit":{"path":"audits/IncomingSixTwelveProfileGrowth.lean","bytes":1244,"sha256":"eb9e241639e9e0089490b7342c6124bb37e7bb33cfff2800ecb2fb4b59040e35"},"endpoints":["P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth.growth_into_predecessor_profile"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingThirteenPositiveFPalindromeControl","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/GrowingThirteenPositiveFPalindromeControl.lean.txt","bytes":46787,"sha256":"8f3e94b8d09d786b5c689fa5875e27b8b4390f3b9578d20978b6b4ac1d180117","audit":{"path":"audits/GrowingThirteenPositiveFPalindromeControl.lean","bytes":19289,"sha256":"7b6b1617e9d5dc549b41581ae50a61c7d3d51d948d96b8b7e267eb27b4b50613"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingThirteenPositiveFPalindromeControl.full_positive_time_terminal_controls"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -96,7 +96,7 @@ def main():
     result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":1,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module Foundation-only exact growth into the six-twelve predecessor profile, one endpoint; P196 unresolved."}
+            "scope":"Archival one-module Foundation-only full positive-F terminal-palindrome controls, one endpoint; P196 unresolved."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
