@@ -1,0 +1,501 @@
+import P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighthProfile
+
+namespace P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineNinthProfile
+
+open DecimalDigits FoldedDecimal
+open OverflowCarryNormalization CarryHistory
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-!
+A necessary initial ninth-column support theorem for the SAME nine-step history.
+The original eleven callers and four conclusion-side guards remain explicit.
+Every upper cut belongs to the very row whose coefficient it controls.
+The abstract-row core uses the established eighth-column terminal profile;
+it assumes neither an initial ninth coefficient nor an actual-orbit selector.
+This new module has not undergone native compile, replay, or audit.
+-/
+
+private theorem following_column_laws
+    (q : Nat → Nat) (W k : Nat) (ha : Admissible W q)
+    (hk : k + 1 < W) :
+    (q (k + 1) + carry q (W - (k + 2))) / 10 =
+        carry q (W - (k + 1)) ∧
+    (carry q W = 0 →
+      nextColumns q W (k + 1) =
+        (q (k + 1) + carry q (k + 1)) % 10 +
+          (q (k + 1) + carry q (W - (k + 2))) % 10) ∧
+    (carry q W = 1 →
+      nextColumns q W (k + 1) =
+        (q (k + 1) + carry q (k + 1)) % 10 +
+          (q k + carry q (W - (k + 1))) % 10) := by
+  have hi : k < W := by omega
+  have hs : W - 1 - (k + 1) = W - (k + 2) := by omega
+  have ht : W - 1 - k = W - (k + 1) := by omega
+  refine ⟨?_, ?_, ?_⟩
+  · have h := (folded_carry_transition q W (k + 1) hk ha.2.2.2.1).2
+    simpa only [hs] using h.symm
+  · intro hg
+    simpa only [hs] using
+      folded_emission_no_overflow q W (k + 1) hk ha.2.2.2.1 hg
+  · intro hg
+    have hd := folded_delay_update q W k hi ha.2.2.2.1
+    rw [ht] at hd
+    have h := folded_emission_overflow q W (k + 1) hk hg
+    rw [hd] at h
+    exact h
+
+private theorem small_with_bit_quotient
+    (x b : Nat) (hx : x ≤ 8) (hb : b ≤ 1) :
+    (x + b) / 10 = 0 := by
+  omega
+
+private theorem high_digit_cut (x c : Nat)
+    (hlo : 10 ≤ x) (hhi : x ≤ 18) (hc : c ≤ 1) :
+    (x + c) / 10 = 1 := by
+  omega
+
+private theorem index_lt_six_cases (k : Nat) (hk : k < 6) :
+    k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 := by
+  omega
+
+private theorem next_width_ge (q : Nat → Nat) (W : Nat) :
+    W ≤ nextWidth q W := by
+  unfold nextWidth
+  split
+  · exact Nat.le_refl W
+  · exact Nat.le_succ W
+
+private theorem history_width_ge (s : Nat → Nat) (L k : Nat) :
+    L ≤ (iterPairs s L k).1 := by
+  induction k with
+  | zero => exact Nat.le_refl L
+  | succ k ih =>
+      exact Nat.le_trans ih
+        (next_width_ge (iterPairs s L k).2 (iterPairs s L k).1)
+
+private theorem initial_two_upper_cuts_support
+    (x a b y : Nat) (hx : x ≤ 18) (ha : a ≤ 1) (hb : b ≤ 1)
+    (hc0 : (x + a) / 10 = 1)
+    (hy : y = x % 10 + (x + a) % 10)
+    (hc1 : (y + b) / 10 = 1) : x = 9 ∨ 14 ≤ x := by
+  by_cases hx9 : x ≤ 9
+  · left
+    omega
+  · have hxq : x / 10 = 1 := by omega
+    have hm1 := Nat.mod_add_div x 10
+    have hm2 := Nat.mod_add_div (x + a) 10
+    right
+    omega
+
+private theorem ninth_after_fifteen
+    (a y z : Nat) (ha : a ≤ 1)
+    (hy : y = 15 % 10 + (15 + a) % 10) (hz : z = y % 10) :
+    z ≤ 1 := by
+  have hq : (15 + a) / 10 = 1 := by omega
+  have hm := Nat.mod_add_div (15 + a) 10
+  have hylo : 10 ≤ y := by omega
+  have hyhi : y ≤ 11 := by omega
+  have hyq : y / 10 = 1 := by omega
+  have hym := Nat.mod_add_div y 10
+  omega
+
+private theorem ninth_after_sixteen_zero
+    (y z : Nat) (hy : y = 16 % 10 + (16 + 0) % 10)
+    (hz : z = y % 10) : z = 2 := by
+  have hy12 : y = 12 := hy
+  rw [hy12] at hz
+  exact hz
+
+private theorem ninth_small_double
+    (x b y : Nat) (hx : x ≤ 1) (hb : b ≤ 1)
+    (hy : y = (x + 1) % 10 + (x + b) % 10) :
+    1 ≤ y ∧ y ≤ 4 := by
+  have hm1 : (x + 1) % 10 = x + 1 := Nat.mod_eq_of_lt (by omega)
+  have hm2 : (x + b) % 10 = x + b := Nat.mod_eq_of_lt (by omega)
+  rw [hm1, hm2] at hy
+  omega
+
+private theorem ninth_two_double
+    (b y : Nat) (hb : b ≤ 1)
+    (hy : y = (2 + 1) % 10 + (2 + b) % 10) :
+    5 ≤ y ∧ y ≤ 6 := by
+  have hm : (2 + b) % 10 = 2 + b := Nat.mod_eq_of_lt (by omega)
+  rw [hm] at hy
+  omega
+
+private theorem ninth_growth_bounds
+    (x b u y : Nat) (hxhi : x ≤ 8) (hb : b ≤ 1)
+    (hcut : (x + b) / 10 = u)
+    (hy : y = x % 10 + (9 + u) % 10) :
+    u = 0 ∧ y = x + 9 := by
+  have hu : u = 0 := by omega
+  have hm : x % 10 = x := Nat.mod_eq_of_lt (by omega)
+  rw [hu, hm] at hy
+  exact ⟨hu, hy⟩
+
+private theorem ninth_from_ten_to_thirteen
+    (x b y : Nat) (hxlo : 10 ≤ x) (hxhi : x ≤ 13) (hb : b ≤ 1)
+    (hy : y = (x + 1) % 10 + (x + b) % 10) : y ≤ 8 := by
+  have hq1 : (x + 1) / 10 = 1 := by omega
+  have hq2 : (x + b) / 10 = 1 := by omega
+  have hm1 := Nat.mod_add_div (x + 1) 10
+  have hm2 := Nat.mod_add_div (x + b) 10
+  omega
+
+private theorem ninth_from_fourteen_to_fifteen
+    (x b y : Nat) (hxlo : 14 ≤ x) (hxhi : x ≤ 15) (hb : b ≤ 1)
+    (hy : y = (x + 1) % 10 + (x + b) % 10) :
+    9 ≤ y ∧ y ≤ 12 := by
+  have hq1 : (x + 1) / 10 = 1 := by omega
+  have hq2 : (x + b) / 10 = 1 := by omega
+  have hm1 := Nat.mod_add_div (x + 1) 10
+  have hm2 := Nat.mod_add_div (x + b) 10
+  omega
+
+private theorem ninth_high_twelve_small_successor
+    (x b y : Nat) (hx : x ≤ 12) (hb : b ≤ 1)
+    (hc : (x + b) / 10 = 1)
+    (hy : y = (x + 1) % 10 + (x + b) % 10) : y ≤ 6 := by
+  by_cases hx9 : x ≤ 9
+  · have hxval : x = 9 := by omega
+    have hbval : b = 1 := by omega
+    rw [hxval, hbval] at hy
+    omega
+  · have hq1 : (x + 1) / 10 = 1 := by omega
+    have hm1 := Nat.mod_add_div (x + 1) 10
+    have hm2 := Nat.mod_add_div (x + b) 10
+    omega
+
+private theorem nine_emission_low_one
+    (b : Nat) (hb : b ≤ 1)
+    (h : 9 = (9 + b) % 10 + (9 + 0) % 10) : b = 1 := by
+  have hm := Nat.mod_add_div (9 + b) 10
+  omega
+
+private theorem bit_one_of_nonzero (b : Nat) (hb : b ≤ 1)
+    (hn : b ≠ 0) : b = 1 := by
+  omega
+
+private theorem ninth_support_join
+    (x : Nat) (hx : x ≤ 18) (hbase : x = 9 ∨ 14 ≤ x) (h15 : x ≠ 15) :
+    x = 9 ∨ x = 14 ∨ x = 16 ∨ x = 17 ∨ x = 18 := by
+  omega
+
+private theorem ninth_selection_below_eleven
+    (x : Nat) (h : x = 9 ∨ x = 14 ∨ x = 16 ∨ x = 17 ∨ x = 18)
+    (hx : x ≤ 11) : x = 9 := by
+  omega
+
+private theorem sixteen_plus_bit_bounds (g v : Nat) (hg : g ≤ 1)
+    (hv : v = 16 + g) : 10 ≤ v ∧ v ≤ 18 := by
+  omega
+
+private theorem thirteen_two_bits_bounds (a b v : Nat)
+    (ha : a ≤ 1) (hb : b ≤ 1) (hv : v = 13 + 2 * a + b) :
+    10 ≤ v ∧ v ≤ 18 := by
+  omega
+
+private theorem high_output_nine_low_zero (b c y : Nat) (hb : b ≤ 1)
+    (hylo : 10 ≤ y) (hy : y = (9 + b) % 10 + c % 10) : b = 0 := by
+  have hcm := Nat.mod_lt c (by decide : 0 < 10)
+  have hbm := Nat.mod_add_div (9 + b) 10
+  omega
+
+private theorem initial_ninth_support_of_rows
+    (R : Nat → Nat → Nat) (W : Nat → Nat)
+    (hr : ∀ k : Nat, Admissible (W k) (R k))
+    (hwidth : ∀ k : Nat, 9 ≤ W k)
+    (hnext : ∀ k : Nat, R (k + 1) = nextColumns (R k) (W k))
+    (hclock : ∀ k : Fin 9,
+      carry (R k.val) (W k.val) =
+        ([0, 1, 0, 1, 0, 0, 1, 0, 0] : List Nat).getD k.val 0)
+    (hstart : R 0 0 = 7 ∧ R 0 1 = 4 ∧ R 0 2 = 9 ∧
+      R 0 3 = 9 ∧ R 0 4 = 9 ∧ R 0 5 = 1 ∧ R 0 6 = 9 ∧ R 0 7 = 9)
+    (hG0 : carry (R 0) (W 0 - 8) = 1)
+    (hG1 : carry (R 1) (W 1 - 8) = 1)
+    (hG2 : carry (R 2) (W 2 - 8) = 0)
+    (hV1 : R 1 7 = 9) (hV2 : R 2 7 = 9) (hV3 : R 3 7 = 9)
+    (hV4 : R 4 7 = 16 + carry (R 3) (W 3 - 8))
+    (hV5 : R 5 7 = 13 + 2 * carry (R 3) (W 3 - 8) +
+      carry (R 4) (W 4 - 8))
+    (hG4one : carry (R 4) (W 4 - 8) = 1 →
+      carry (R 5) (W 5 - 8) = 1 ∧ carry (R 6) (W 6 - 8) = 1) :
+    (R 0 8 = 9 ∨ R 0 8 = 14 ∨ R 0 8 = 16 ∨ R 0 8 = 17 ∨ R 0 8 = 18) ∧
+    (R 0 8 = 16 → carry (R 0) (W 0 - 9) = 1) ∧
+    (R 0 8 ≤ 11 → R 0 8 = 9) := by
+  let V : Nat → Nat := fun k => R k 7
+  let X : Nat → Nat := fun k => R k 8
+  let G : Nat → Nat := fun k => carry (R k) (W k - 8)
+  let H : Nat → Nat := fun k => carry (R k) (W k - 9)
+  change G 0 = 1 at hG0
+  change G 1 = 1 at hG1
+  change G 2 = 0 at hG2
+  change V 1 = 9 at hV1
+  change V 2 = 9 at hV2
+  change V 3 = 9 at hV3
+  change V 4 = 16 + G 3 at hV4
+  change V 5 = 13 + 2 * G 3 + G 4 at hV5
+  change G 4 = 1 → G 5 = 1 ∧ G 6 = 1 at hG4one
+  obtain ⟨p0, p1, p2, p3, p4, p5, p6, p7⟩ := hstart
+  have hV0 : V 0 = 9 := p7
+  have low_bit (k i : Nat) (hi : i ≤ 9) : carry (R k) i ≤ 1 :=
+    carry_bounded (R k) (W k) (hr k).2.2.1 i
+      (Nat.le_trans hi (hwidth k))
+  have hG (k : Nat) : G k ≤ 1 :=
+    carry_bounded (R k) (W k) (hr k).2.2.1 (W k - 8) (Nat.sub_le (W k) 8)
+  have hH (k : Nat) : H k ≤ 1 :=
+    carry_bounded (R k) (W k) (hr k).2.2.1 (W k - 9) (Nat.sub_le (W k) 9)
+  have laws (k i : Nat) (hi : i + 1 < W k) :
+      (R k (i + 1) + carry (R k) (W k - (i + 2))) / 10 =
+          carry (R k) (W k - (i + 1)) ∧
+      (carry (R k) (W k) = 0 →
+        R (k + 1) (i + 1) =
+          (R k (i + 1) + carry (R k) (i + 1)) % 10 +
+            (R k (i + 1) + carry (R k) (W k - (i + 2))) % 10) ∧
+      (carry (R k) (W k) = 1 →
+        R (k + 1) (i + 1) =
+          (R k (i + 1) + carry (R k) (i + 1)) % 10 +
+            (R k i + carry (R k) (W k - (i + 1))) % 10) := by
+    have h := following_column_laws (R k) (W k) i (hr k) hi
+    rw [← hnext k] at h
+    exact h
+  have hx (k : Nat) :
+      (X k + H k) / 10 = G k ∧
+      (carry (R k) (W k) = 0 →
+        X (k + 1) = (X k + carry (R k) 8) % 10 + (X k + H k) % 10) ∧
+      (carry (R k) (W k) = 1 →
+        X (k + 1) = (X k + carry (R k) 8) % 10 + (V k + G k) % 10) :=
+    laws k 7 (Nat.lt_of_lt_of_le (by decide : 8 < 9) (hwidth k))
+  have hv (k : Nat) :
+      (V k + G k) / 10 = carry (R k) (W k - 7) ∧
+      (carry (R k) (W k) = 0 →
+        V (k + 1) = (V k + carry (R k) 7) % 10 + (V k + G k) % 10) ∧
+      (carry (R k) (W k) = 1 →
+        V (k + 1) = (V k + carry (R k) 7) % 10 +
+          (R k 6 + carry (R k) (W k - 7)) % 10) :=
+    laws k 6 (Nat.lt_of_lt_of_le (by decide : 7 < 9) (hwidth k))
+  have hg0 : carry (R 0) (W 0) = 0 := hclock ⟨0, by decide⟩
+  have hg1 : carry (R 1) (W 1) = 1 := hclock ⟨1, by decide⟩
+  have hg2 : carry (R 2) (W 2) = 0 := hclock ⟨2, by decide⟩
+  have hg3 : carry (R 3) (W 3) = 1 := hclock ⟨3, by decide⟩
+  have hg4 : carry (R 4) (W 4) = 0 := hclock ⟨4, by decide⟩
+  have hg5 : carry (R 5) (W 5) = 0 := hclock ⟨5, by decide⟩
+
+  have hl05 : carry (R 0) 5 = 0 := by
+    simp [carry, p0, p1, p2, p3, p4]
+  have hl06 : carry (R 0) 6 = 0 := by
+    change (R 0 5 + carry (R 0) 5) / 10 = 0
+    rw [p5]
+    exact small_with_bit_quotient 1 (carry (R 0) 5)
+      (by decide) (low_bit 0 5 (by decide))
+  have hl07 : carry (R 0) 7 = 0 := by
+    change (R 0 6 + carry (R 0) 6) / 10 = 0
+    rw [p6, hl06]
+  have hl08 : carry (R 0) 8 = 0 := by
+    change (V 0 + carry (R 0) 7) / 10 = 0
+    rw [hV0, hl07]
+  have hF0 : carry (R 0) (W 0 - 7) = 1 := by
+    have h := (hv 0).1
+    rw [hV0, hG0] at h
+    exact h.symm
+  have hE0 : carry (R 0) (W 0 - 6) = 1 := by
+    have h := (laws 0 5
+      (Nat.lt_of_lt_of_le (by decide : 6 < 9) (hwidth 0))).1
+    rw [p6, hF0] at h
+    exact h.symm
+  have hZ1 : R 1 5 = 3 := by
+    have h := (laws 0 4
+      (Nat.lt_of_lt_of_le (by decide : 5 < 9) (hwidth 0))).2.1 hg0
+    rw [p5, hl05, hE0] at h
+    exact h
+  have hU1 : R 1 6 = 9 := by
+    have h := (laws 0 5
+      (Nat.lt_of_lt_of_le (by decide : 6 < 9) (hwidth 0))).2.1 hg0
+    rw [p6, hl06, hF0] at h
+    exact h
+  have hl16 : carry (R 1) 6 = 0 := by
+    change (R 1 5 + carry (R 1) 5) / 10 = 0
+    rw [hZ1]
+    exact small_with_bit_quotient 3 (carry (R 1) 5)
+      (by decide) (low_bit 1 5 (by decide))
+  have hl17 : carry (R 1) 7 = 0 := by
+    change (R 1 6 + carry (R 1) 6) / 10 = 0
+    rw [hU1, hl16]
+  have hl18 : carry (R 1) 8 = 0 := by
+    change (V 1 + carry (R 1) 7) / 10 = 0
+    rw [hV1, hl17]
+  have hl27 : carry (R 2) 7 = 1 := by
+    have h := (hv 2).2.1 hg2
+    rw [hV2, hV3, hG2] at h
+    exact nine_emission_low_one (carry (R 2) 7)
+      (low_bit 2 7 (by decide)) h
+  have hl28 : carry (R 2) 8 = 1 := by
+    change (V 2 + carry (R 2) 7) / 10 = 1
+    rw [hV2, hl27]
+  have hV4bounds : 10 ≤ V 4 ∧ V 4 ≤ 18 :=
+    sixteen_plus_bit_bounds (G 3) (V 4) (hG 3) hV4
+  have hl37 : carry (R 3) 7 = 0 := by
+    have h := (hv 3).2.2 hg3
+    rw [hV3] at h
+    exact high_output_nine_low_zero (carry (R 3) 7)
+      (R 3 6 + carry (R 3) (W 3 - 7)) (V 4)
+      (low_bit 3 7 (by decide)) hV4bounds.1 h
+  have hl38 : carry (R 3) 8 = 0 := by
+    change (V 3 + carry (R 3) 7) / 10 = 0
+    rw [hV3, hl37]
+  have hl48 : carry (R 4) 8 = 1 := by
+    change (V 4 + carry (R 4) 7) / 10 = 1
+    exact high_digit_cut (V 4) (carry (R 4) 7)
+      hV4bounds.1 hV4bounds.2 (low_bit 4 7 (by decide))
+  have hV5bounds : 10 ≤ V 5 ∧ V 5 ≤ 18 :=
+    thirteen_two_bits_bounds (G 3) (G 4) (V 5) (hG 3) (hG 4) hV5
+  have hl58 : carry (R 5) 8 = 1 := by
+    change (V 5 + carry (R 5) 7) / 10 = 1
+    exact high_digit_cut (V 5) (carry (R 5) 7)
+      hV5bounds.1 hV5bounds.2 (low_bit 5 7 (by decide))
+
+  have hX1 : X 1 = X 0 % 10 + (X 0 + H 0) % 10 := by
+    have h := (hx 0).2.1 hg0
+    rw [hl08] at h
+    exact h
+  have hX2 : X 2 = X 1 % 10 := by
+    have h := (hx 1).2.2 hg1
+    rw [hl18, hV1, hG1] at h
+    exact h
+  have hX3 : X 3 = (X 2 + 1) % 10 + (X 2 + H 2) % 10 := by
+    have h := (hx 2).2.1 hg2
+    rw [hl28] at h
+    exact h
+  have hX4 : X 4 = X 3 % 10 + (9 + G 3) % 10 := by
+    have h := (hx 3).2.2 hg3
+    rw [hl38, hV3] at h
+    exact h
+  have hX5 : X 5 = (X 4 + 1) % 10 + (X 4 + H 4) % 10 := by
+    have h := (hx 4).2.1 hg4
+    rw [hl48] at h
+    exact h
+  have hX6 : X 6 = (X 5 + 1) % 10 + (X 5 + H 5) % 10 := by
+    have h := (hx 5).2.1 hg5
+    rw [hl58] at h
+    exact h
+
+  have hnot_small2 : ¬ X 2 ≤ 1 := by
+    intro hsmall
+    have h3 := ninth_small_double (X 2) (H 2) (X 3) hsmall (hH 2) hX3
+    have h4 := ninth_growth_bounds (X 3) (H 3) (G 3) (X 4)
+      (Nat.le_trans h3.2 (by decide : 4 ≤ 8)) (hH 3) (hx 3).1 hX4
+    have h4bounds : 10 ≤ X 4 ∧ X 4 ≤ 13 := by
+      rw [h4.2]
+      exact ⟨Nat.add_le_add_right h3.1 9, Nat.add_le_add_right h3.2 9⟩
+    have hG41 : G 4 = 1 :=
+      (hx 4).1.symm.trans (high_digit_cut (X 4) (H 4)
+        h4bounds.1 (Nat.le_trans h4bounds.2 (by decide : 13 ≤ 18)) (hH 4))
+    have hG51 := (hG4one hG41).1
+    have h5 := ninth_from_ten_to_thirteen (X 4) (H 4) (X 5)
+      h4bounds.1 h4bounds.2 (hH 4) hX5
+    have hG50 : G 5 = 0 :=
+      (hx 5).1.symm.trans (small_with_bit_quotient (X 5) (H 5) h5 (hH 5))
+    exact Nat.zero_ne_one (hG50.symm.trans hG51)
+  have hnot_two : X 2 ≠ 2 := by
+    intro htwo
+    have h := hX3
+    rw [htwo] at h
+    have h3 := ninth_two_double (H 2) (X 3) (hH 2) h
+    have h4 := ninth_growth_bounds (X 3) (H 3) (G 3) (X 4)
+      (Nat.le_trans h3.2 (by decide : 6 ≤ 8)) (hH 3) (hx 3).1 hX4
+    have h4bounds : 14 ≤ X 4 ∧ X 4 ≤ 15 := by
+      rw [h4.2]
+      exact ⟨Nat.add_le_add_right h3.1 9, Nat.add_le_add_right h3.2 9⟩
+    have hG41 : G 4 = 1 :=
+      (hx 4).1.symm.trans (high_digit_cut (X 4) (H 4)
+        (Nat.le_trans (by decide : 10 ≤ 14) h4bounds.1)
+        (Nat.le_trans h4bounds.2 (by decide : 15 ≤ 18)) (hH 4))
+    obtain ⟨hG51, hG61⟩ := hG4one hG41
+    have h5 := ninth_from_fourteen_to_fifteen (X 4) (H 4) (X 5)
+      h4bounds.1 h4bounds.2 (hH 4) hX5
+    have h6 := ninth_high_twelve_small_successor (X 5) (H 5) (X 6)
+      h5.2 (hH 5) ((hx 5).1.trans hG51) hX6
+    have hG60 : G 6 = 0 :=
+      (hx 6).1.symm.trans (small_with_bit_quotient (X 6) (H 6)
+        (Nat.le_trans h6 (by decide : 6 ≤ 8)) (hH 6))
+    exact Nat.zero_ne_one (hG60.symm.trans hG61)
+  have hx0bound : X 0 ≤ 18 :=
+    (hr 0).2.2.1 8 (Nat.lt_of_lt_of_le (by decide : 8 < 9) (hwidth 0))
+  have hbase : X 0 = 9 ∨ 14 ≤ X 0 :=
+    initial_two_upper_cuts_support (X 0) (H 0) (H 1) (X 1)
+      hx0bound (hH 0) (hH 1) ((hx 0).1.trans hG0)
+      hX1 ((hx 1).1.trans hG1)
+  have h15 : X 0 ≠ 15 := by
+    intro hx15
+    have h := hX1
+    rw [hx15] at h
+    exact hnot_small2 (ninth_after_fifteen (H 0) (X 1) (X 2) (hH 0) h hX2)
+  have h16 : X 0 = 16 → H 0 = 1 := by
+    intro hx16
+    by_cases hzero : H 0 = 0
+    · have h := hX1
+      rw [hx16, hzero] at h
+      exact False.elim (hnot_two (ninth_after_sixteen_zero (X 1) (X 2) h hX2))
+    · exact bit_one_of_nonzero (H 0) (hH 0) hzero
+  have hsupp := ninth_support_join (X 0) hx0bound hbase h15
+  exact ⟨hsupp, h16, ninth_selection_below_eleven (X 0) hsupp⟩
+
+/-- Necessary initial ninth-column support on the SAME nine-step history.
+No ninth coefficient or independent upper cut is a caller premise.
+The final implication is an interface for an independently supplied SAME-row bound. -/
+theorem nine_step_nine_nine_eighteen_initial_ninth_support
+    (s : Nat → Nat) (L : Nat) (ha : Admissible L s) (hL : 3 ≤ L)
+    (hclock : ∀ k : Fin 9,
+      carry (iterPairs s L k.val).2 (iterPairs s L k.val).1 =
+        ([0, 1, 0, 1, 0, 0, 1, 0, 0] : List Nat).getD k.val 0)
+    (hheads : ∀ k : Fin 7,
+      (iterPairs s L k.val).2 0 =
+        ([7, 14, 5, 11, 2, 5, 11] : List Nat).getD k.val 0 ∧
+      (iterPairs s L k.val).2 1 =
+        ([4, 8, 13, 7, 9, 9, 9] : List Nat).getD k.val 0)
+    (hthird : s 2 = 9 ∨ s 2 = 17 ∨ s 2 = 18)
+    (_hterminal : ∀ i, i < (iterPairs s L 9).1 →
+      (iterPairs s L 9).2 i ≤ 9)
+    (hs3 : s 3 = 9) (hs4 : s 4 = 9) (hq3 : (iterPairs s L 6).2 3 = 9) :
+    s 5 = 1 → (iterPairs s L 6).2 4 = 18 → s 6 = 9 → s 7 = 9 →
+    (s 8 = 9 ∨ s 8 = 14 ∨ s 8 = 16 ∨ s 8 = 17 ∨ s 8 = 18) ∧
+    (s 8 = 16 → carry s (L - 9) = 1) ∧
+    (s 8 ≤ 11 → s 8 = 9) := by
+  intro hs5 hq4 hs6 hs7
+  have hclock6 : ∀ k : Fin 6,
+      carry (iterPairs s L k.val).2 (iterPairs s L k.val).1 =
+        ([0, 1, 0, 1, 0, 0] : List Nat).getD k.val 0 := by
+    rintro ⟨k, hk⟩
+    rcases index_lt_six_cases k hk with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact hclock ⟨0, by decide⟩
+    · exact hclock ⟨1, by decide⟩
+    · exact hclock ⟨2, by decide⟩
+    · exact hclock ⟨3, by decide⟩
+    · exact hclock ⟨4, by decide⟩
+    · exact hclock ⟨5, by decide⟩
+  have hs2 : s 2 = 9 :=
+    (P196.Actual196NongrowthAdjacency.OuterElevenNine010aThirdAlignment.six_step_third_alignment
+      s L ha hL hclock6 hheads hthird).1
+  have hs0 : s 0 = 7 := (hheads ⟨0, by decide⟩).1
+  have hs1 : s 1 = 4 := (hheads ⟨0, by decide⟩).2
+  have hprofile :=
+    P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighthProfile.nine_step_nine_nine_eighteen_eighth_tail_profile
+      s L ha hL hclock hheads hthird _hterminal hs3 hs4 hq3 hs5 hq4 hs6 hs7
+  obtain ⟨hL9, hG0, hG1, hG2, hV1, hV2, hV3, _hport, hV4, hV5,
+    _hV6, _hV7, _hV8, _hV8small, _hsupport, _hnine, hG4one⟩ := hprofile
+  let R : Nat → Nat → Nat := fun k => (iterPairs s L k).2
+  let W : Nat → Nat := fun k => (iterPairs s L k).1
+  have hr (k : Nat) : Admissible (W k) (R k) :=
+    CarryHistory.iterPairs_admissible s L k ha
+  have hwidth (k : Nat) : 9 ≤ W k :=
+    Nat.le_trans hL9 (history_width_ge s L k)
+  have hnext (k : Nat) : R (k + 1) = nextColumns (R k) (W k) := rfl
+  exact initial_ninth_support_of_rows R W hr hwidth hnext hclock
+    ⟨hs0, hs1, hs2, hs3, hs4, hs5, hs6, hs7⟩
+    hG0 hG1 hG2 hV1 hV2 hV3 hV4 hV5 hG4one
+
+end P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineNinthProfile
