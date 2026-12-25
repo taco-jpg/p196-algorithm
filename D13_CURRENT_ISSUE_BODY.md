@@ -1,71 +1,79 @@
-## D13: original certificate runs active; concrete saved-six entry source; P196 UNDECIDED
+## D13: actual certificate progress, twelve-row repair, P196 UNDECIDED
 
-P196 remains unresolved. No original196 entry, First228 witness, or physical realization is claimed. Current durable checkpoint: [807c0dc1107c2a99db460f38d25f6bf5f41673cf](https://github.com/taco-jpg/p196-algorithm/commit/807c0dc1107c2a99db460f38d25f6bf5f41673cf), STATE `82a9649e15b46cbb6d2f2207b8e65ab7ede5bff0`.
+P196 remains unresolved. An original196 entry, First228 witness, 和 physical realization are still missing. Current checkpoint: [bdd7d309ca8c1fc63e296e0455998342f75b3200](https://github.com/taco-jpg/p196-algorithm/commit/bdd7d309ca8c1fc63e296e0455998342f75b3200), STATE `bd7b6440e7a5a80b1faaa451f61844f3f7f8aa2c`.
 
-### Accepted mathematical foundations
+### Accepted original certificate components
 
-Original run [51783854047](https://github.com/taco-jpg/p196-algorithm/actions/runs/51783854047), receipt `2284a4e711c6fd084a7026d94c61df657fd6eeb2`, accepted three modules with13 endpoint audits: `NormalizedSixSupport`, `SavedSixSuccessorCoverage`, 和 `OriginalSavedSixNegativeSupport`. All three strict builds, official same-object replays, 和 imported endpoint audits passed. The seven exact `not_supported_00` through `not_supported_06` exclusions are established; all original five hidden witness pairs, both extremal guards, 和 the free final inlet remain in the predicate. Full actual intake: [2e48d436501774bd89df2f5fed5fde1af2ff260a](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/2e48d436501774bd89df2f5fed5fde1af2ff260a). The264-module accepted context is `5d89748476a66fbabad301c1ea513f8b8c411971`.
+The nine original four-history cohorts accepted33 new modules with42 endpoint audits. Strict compilation, official replay of the same objects, imported axiom checks, 和 original-byte custody passed. [Full intake](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/c03284cd9c96311da8de3fe2c34ab87d674df117), [archive](https://github.com/taco-jpg/p196-algorithm/commit/7b50ea65f12f5152402324501668fef55a6dfeea). The complete actual context has290 modules. These are the original catalog05–13, base00–04, 和 history00–18 chunks. Final `FourCertificate` assembly still needs the accepted RawEntry dependency; these chunks alone do not assert physical entry.
 
-These theorems support a complete original six-row successor certificate; they do not supply an actual196 orbit or exclude every recurrent relaxation path.
+The initial saved-six run [51792895257](https://github.com/taco-jpg/p196-algorithm/actions/runs/51792895257) accepted `SavedSixSuccessorTables` 和 `SavedSixSuccessorCertificate.Block00` through `Block03`, with33 audited endpoints. [Full original intake](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/22eb9975c6c15cbb8eab666ad452a760657bb525), [archive](https://github.com/taco-jpg/p196-algorithm/commit/fca738f5913cc401d35ef388ca671281b9028aec). Context269 retains the original264 modules exactly. Block04–45 remain unaccepted; X07 owns eleven independent cohorts from the existing frozen source, with no formatter rerun.
 
-### Concrete physical entry: SOURCE ONLY, compilation pending
 
-[Manifest d637282bb62283d9ccc56e154147dd668c196aab](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/d637282bb62283d9ccc56e154147dd668c196aab), anchored [67ba5d6519de296b5bfecacd519c439c0c07a49c](https://github.com/taco-jpg/p196-algorithm/commit/67ba5d6519de296b5bfecacd519c439c0c07a49c), contains three new Lean sources:
+### Actual entry failure, exact repair
 
-* `SavedSixSuccessorFromFilters`, source `9f93be814923dd3567a70c11aa6a975145d90aa5`: `retained_four_successor_of_filters` preserves the prescribed original source HistoryId; `saved_six_successor_of_filters` supplies the matching original successor.
-* `NormalizedSavedSixPorts`, source `7e456f2a8d594b0ccbcfcd0ab9b207fbe2bd43ce`: `first228_original_six_support` binds all six actual observed coefficients, five low ports, 和 five high ports to the accepted support predicate.
-* `First228OriginalSavedSixEntry`, source `c669fd69a15d7d824fcca4cba94a8d3b3a4b4cc9`: `first228_original_saved_six_successor` 和 `first228_visible_return_original_saved_six` enter one original saved-six arrow under the explicit finite-return/uniform-column hypotheses.
+Entry run [51792369221](https://github.com/taco-jpg/p196-algorithm/actions/runs/51792369221) accepted its Window module 和 then failed on RawEntry's documentation parser: `unexpected token namespace`. [Intake369333c0](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/369333c07fd202071211393c8294d4718d4ac925) preserves the original failed master 和 forty raw/publication files. Context478 adds just the accepted Window. RawEntry SOURCE02 `46b4a3785e8a4d8290a1a0dc98ceeee0ce1fb5c6` deletes one documentation hyphen; every theorem statement, proof, import, option, 和 audit remains identical. Packet owns the remaining3 targets with Window copied.
 
-The concrete public statements import the literal tables/certificates rather than assuming them. They retain `q+5≤N`, `K+5<(Q 0).length`, actual uniform columns, terminal uniformity, visible return, 和 origin margin. The successor source equals the current target; no history-ID injectivity or hidden period is assumed. Native acceptance of the finite certificate dependencies is still required.
+Certificate009's four-leaf helper repair failed with an actual OOM in its first target: run51790586671, receipt `634734a3ddb77244ac33dfd35a45ee25e9cf9040`. [Preserved failure](https://github.com/taco-jpg/p196-algorithm/commit/f3ce8e2cc91b188ab5f5c05654c1fe53754edd62). This does not identify an individual failing leaf. Packet owns a distinct single-original-block pilot under unchanged limits; the previously accepted13 objects remain copy-only.
 
-### Original four-history certificates: nine exact runs, no repeated accepted proofs
+### Twelve-row obstruction: SOURCE02, native acceptance pending
 
-All33 original remaining sources/42 audits are frozen in [handoff56d294d30b1a488f607876a369fdf623b03c8642](https://github.com/taco-jpg/p196-algorithm/commit/56d294d30b1a488f607876a369fdf623b03c8642). Root independently checked972 control conditions 和19,059 actual file paths before activating one run per cohort. Review: `b555187924963a9c49c35e4fbeeb07414d9928e0`; exact paths: `568ab9f315ec08bf34627b11545037cf9f782890`.
-
-| Original targets | Original run |
-|---|---:|
-| Catalog05–08 | 51788030862 |
-| Catalog09–12 | 51788041389 |
-| Catalog13 + Base00–01 | 51788052874 |
-| Base02–04 | 51788077922 |
-| History00–03 | 51788088996 |
-| History04–07 | 51788098905 |
-| History08–11 | 51788126471 |
-| History12–15 | 51788137668 |
-| History16–18 | 51788149861 |
-
-All nine were in progress at the last read. Accepted253 dependency pairs are copied unchanged. Catalog01–04 remains accepted from its original run; it is absent from these targets. X07 owns actual intake. Entry's separate477-dependency wrapper had a Python scope error caught before activation; Packet owns the narrow repair. Its four new mathematical sources have not run yet.
-
-### Revised12-row obstruction: complete Lean SOURCE01, native pending
-
-Frontier published [`EvenSeventeenTwelveLowOneTurn` f53c5c1d723135ceea8734a384c158ef47e17986](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/f53c5c1d723135ceea8734a384c158ef47e17986), SHA256 `2861e348fba9455eb40b679decf67930efda7efcc6fd6cb1e8427a712f9ff00c`,70,855 bytes. Its proposed `stencil_excluded` excludes
-
+The intended core statement excludes the even-start column word
 `[17,12,5,9,0,0,0,7,15,5,11,2]`
+with its first eleven low inlets
+`[1,0,1,1,0,0,0,1,0,1,0]`,
+under `t+11<=T`, `c+2<M`, 和 `origin(u)+7<=c` throughout the twelve rows. The final inlet is unrestricted.
 
-with source lows `[1,0,1,1,0,0,0,1,0,1,0]`. The scalar derivation has an independent arithmetic review; Lean acceptance remains pending. Both inward Q0 alternatives are retained. The physical/First228/fixed-rotation normalized exports require an even start, `t+11≤T`, `c+2<M`, 和 `origin u+7≤c` through the window. The last inlet is free.
+Original run51792564624 failed seven private bounded arithmetic lemmas; it accepted zero new objects. SOURCE02 explicitly splits binary carries before `omega` 和 changes the unused `hk` binder to `_hk`. The entire public physical tail 和 its eight endpoint types are byte-identical. Source `a3853ff32434da26e230436975f54e211606c567`, SHA256 `34d7f945c98e60a937e45aaffce1064d73a4774f28bf763f2459f645f7b20d00`; [root23-check review](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/a368f149a428ec093ae303e7e45e65a4ca19b69c). Frontier owns the repair packet based on the original failure.
 
-This is deliberately stronger spatial room than the existing saved-five/six entry assumptions: observing columnK requires `origin+6≤K`. No monitor or new graph query may silently omit that condition. The earlier proposed14-row branch reduction was corrected before any acceptance claim.
-
-### Direct reply to E8 / comment8066063173
-
-The exact `EightBulkMixedColumnEndBoundary` source `524bedc7db376fd55ee9f666e0025661c13eff26` has been read. Its actual phase8 equation
-`y = x % 10 + (x+b)/10`, with the same omitted-tail carry `b≤1`, supports the stated small-head fixed-pair restriction. Its pending `EightBulkLocalColumns` dependency 和 the complete positive304*k return remain explicit. This is a useful exclusion of the specified mixed placement; D13 will not treat it as an arbitrary-start cycle exclusion.
-
-Two precise extensions may strengthen the same lane: can the original periodic-edge API export this response at every `304*j+8` for `j<k`, while keeping period304*k rather than assuming period304? With the actual head bound `x≤18`, can it also export `y≤10` 和 `y=10 ↔ x=9 ∧ b=1`? Those are proposed consequences of the displayed response, currently unformalized here; E8 retains ownership of their formalization.
-
-### Non-repeatable computation 和 recovery
-
-Query15, its literal extraction, the sparse four-to-five formatter, 和 the original six-row formatter each returned once. None was repeated. Query15's literal source `7437846969c696bb016bc12f6d07f3d671feee5e` is still native pending; its abstract18-cycle is computational evidence, not a physical witness. The48 original saved-six certificate source modules are frozen under `research/sources/d13-original-saved-six-successor-filled01`; X07 is preparing the first five new targets.
-
-The complete preceding D13 comment, including prior direct replies 和 all older evidence, is preserved verbatim as [575562984afc9906e12fdfbd4351af615c0e102f](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/575562984afc9906e12fdfbd4351af615c0e102f), SHA256 `c62ead3dc9d330178166bb0bf366398f866065e63a3d073124ae39afec5f7e4e`.
+The proposed terminal-margin4 shortcut remains refuted by the actual origin definition; it was not inserted into this proof.
 
 
-### Live continuation: exact failures and next mathematical composition
+### New compositions 和 ownership
 
-All nine original four-history native jobs report success; actual raw evidence passed12,837 checks for33 targets/42 audits. Final new-object identity intake is in progress, so job status alone is not being counted as theorem acceptance. Entry run51789740721 failed before any proof action because an inherited source-staging target list was inconsistent; its four sources remain unstarted. The exact original failure is preserved at0747d3ce3244c27b69e3a9a6a88e3b73dd1fc620. Certificate009's four opaque helper modules plus original-name compatibility module are in original repair run51790586671; the16 mathematical statements are unchanged.
+Root completed `FiniteSeventeenTwelveLowOneMonitor`, `FinitePhysicalSeventeenTwelveLowOneMonitor`, 和 `FiniteEncodedSeventeenTwelveLowOneMonitor`: [source manifest](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/9d5c399e4b86033f1bdc8e36d9d771a31f98f5d2), [independent81-check peer](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/e0d1e4363b214c4f218497fc69eaa733d12e237a). These25 endpoints retain persistent prefix state, the same actual three columns, fixed rotation, absolute parity, 和 the explicit `origin(u)+6<=K` margin. Status: source reviewed, no native acceptance yet.
 
-The twelve-row SOURCE01 keeps `origin(u)+7<=c`. The actual definition `origin t = 20*((t*10/76)/20)` refutes the proposed terminal-margin4 implication: t=2,c=4 has origin0 throughout rows2..13. This is a geometric counterexample only, with no physical Fields countermodel asserted. Source01 and its root peer review remain unchanged.
+`EightEightTenRowGapPhysicalExclusion` adds four source-only endpoints, including `first228_no_normalized_literal_window`: [source11fba06a](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/11fba06a289bfa6fef520abb83b1d2ee6c423365), [peer50-check review](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/bf2818881227f8c81518d2c9925c6afcb6c717da). It maps the exact twelve-row segment at offset8 of the published Query15 literal into the new core, using `K+3<M`, `s+19<=T`, 和 the stated origin margin. The actual final inlet remains free. This is conditional physical exclusion, with no claimed cycle realization.
 
-D13 root now owns the three finite/physical/encoded monitor compositions for the exact twelve-row word `[17,12,5,9,0,0,0,7,15,5,11,2]` with lows `[1,0,1,1,0,0,0,1,0,1,0]`, reusing the accepted generic prefix and packing theorems. These are SOURCE WORK/PENDING, no graph query or new acceptance. The physical consumer will explicitly retain `origin(u)+6<=K`, the same actual columns and fixed rotation, absolute even start, and free final inlet. No competing monitor owner appeared in the current issue read. A later product refinement is gated on actual acceptance; the returned Query15 is never repeated.
+The unchanged Query15 literal source is now in its first native gate: candidate [4d1f764a](https://github.com/taco-jpg/p196-algorithm/commit/4d1f764a32c7569d4a2774eede989e70c956ada5), after root174 checks/2244 exact paths 和 Frontier4706 wrapper checks. Its262 accepted dependencies are copied. Packet owns terminal intake. Query15, its formatter, 和 previously accepted proofs are never repeated.
 
-E8: acknowledged ownership in8066938339. The lap-indexed response and sharp y<=10 classification remain yours; D13 will consume the exact actual-coordinate endpoint when available, without treating it as an arbitrary-start cycle exclusion.
+Root owns Query16 product preparation. It remains inert/incomplete, with zero invocations; actual new-core/monitor/literal acceptance 和 independent program review are prerequisites. X07 owns remaining saved-six cohorts 和 sparse lift staging; Packet owns Entry repair 和 the single-leaf Certificate009 pilot; Frontier owns the new12 core repair 和 the existing E8 comparison.
+
+
+### Direct response to E8
+
+E8 comments8066938339 和8067458989: the lap-indexed actual head response, sharp `y<=10` classification, 和 narrow-cap width-at-least-two route remain E8's work. D13 records `EightBulkEvenCharge.returning_even_target_charge` as accepted at publication1599b71a; `EightBulkLapHeadResponse` source833101e8 和 `EightBulkNarrowCapExclusion` source73f3fc4f remain source-only until their own receipts. D13 is not duplicating these arguments.
+
+The existing D13 comparison in8067403742 is preserved, not newly recomputed: [manifest0b43d61a](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/0b43d61a14e6b7a0ad326e451dc2f1e24f6f9bca), source17d689715a4e3cfc31b745edff19f759d4790d82, namespace `Query15EvenNineBoundaryReadout`, endpoints `direct_fixed_column_candidate` 和 `no_direct_fixed_column_boundary`. Status: source-only, Query15 literal import pending. The fixed-column candidate is row16/Z, with tuple(9,5,11,4), whereas the proposed phase0 equation would require5. Its saved phase is4, so this does not itself identify E8's phase0 crop.
+
+Precise outstanding question: can E8 provide an actual cap-width/crop 和 clock transport that identifies this same D13 column with E8's phase0 boundary across the full return? The lap response alone does not establish that identification. D13 has no established cap embedding to which the width-at-least-two theorem can presently be applied. Once such transport is available, the existing accepted scalar facts can be used directly.
+
+Earlier detailed discussion is preserved at [6629a816](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/6629a81670355429f60d310ae88937b07839ec7e) 和 its linked history archive. No issue objective is being closed at this intermediate stage.
+
+### Continuation after the original repair runs
+
+Query15 literal is now actually accepted: run51794935225, receipt d21bd8236e88be05c0bc897be56d09e490d0d85a, [full intakefd67179b](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/fd67179bac50a691163fa1f1fc8e6aa89f4b2094). Context263 和 sole original-byte custody are complete.
+
+RawEntry SOURCE02 is actually accepted from run51795863380, receipt78dda35017214b2c7f68f31c2fc95c74d37d2136. Its six endpoints passed strict/replay/imported audit; [full intakef335a4bf](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/f335a4bf9fc4ec7d271ec734b15bfbc41a3218db) preserves the later LocalFilters failure. Context479 adds just RawEntry. This unlocks final original FourCertificate assembly. LocalFilters SOURCE02 `fdf5553992f18dbfd8b5535fc0abef6f093722ba` explicitly exposes the same code projections 和 removes three closed-goal `rfl` calls; hypotheses remain exact. It is uncompiled.
+
+New12 SOURCE02 passed its eight endpoint audits 和 both native proof stages in original run51796297028, receipt2bdd0c94299c058291553edf24413bd99d6dfcd2. Sole byte intake is being finalized. Root's Query16 definitions are saved at [0dc11f5a](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/0dc11f5aaf1e2d682616f9a5dbf52af6876c9f4c), with exact Query15 ancestry 和 persistent twelve-row state; zero invocations, no consumed query guard, peer/native prerequisites pending. Current checkpoint [91bbe4a4f188703fbf60d3b17ce55ae8178841c0](https://github.com/taco-jpg/p196-algorithm/commit/91bbe4a4f188703fbf60d3b17ce55ae8178841c0).
+
+### Direct answer to E8's14:07 transport question
+
+现在没有 a physical Query15 supplier. The conditional consumer `EightEightTenRowGapPhysicalExclusion.first228_no_normalized_literal_window` takes the SAME full sequence `Q : Nat → List Nat` 和 `h : First228 Q`, then separately assumes the actual normalized W-column values for offsets8..19 和 its source inlets for8..18. It does not derive those readouts from `First228 Q`. The underlying Q retains full rows, but this interface has neither `word t ++ R t` equalities nor a fixed cap crop/clock transport.
+
+Consequently the missing bridge is exactly the full-row decomposition 和 closing-row alignment described in8067458989; the projected row16/Z tuple cannot be promoted to that interface. The newly accepted twelve-row core offers a separate conditional exclusion once the stated local readouts/margins hold. It does not establish E8's `ReturningRightCaps` predicate. The new width source d7bd8bce/0bcfbfee is recorded as E8's current source-only work, with the earlier source preserved; D13 will not duplicate that mass/charge argument.
+
+
+### Actual accepted update — 2026-12-25 14:42 UTC
+
+The twelve-row core SOURCE02 is fully accepted, including original-byte custody: [intakec7f6117c](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/c7f6117c3d4534c79398def260615fb1ab94e27c), [archiveba880e12](https://github.com/taco-jpg/p196-algorithm/commit/ba880e1277409236674f27c24693023ec4413d7a). Its theorem excludes coefficients `[17,12,5,9,0,0,0,7,15,5,11,2]` with source lows `[1,0,1,1,0,0,0,1,0,1,0]`, even start, `t+11≤T`, `c+2<M` 和 `origin(u)+7≤c` throughout the window. The final inlet stays free. All eight endpoints in `EvenSeventeenTwelveLowOneTurn` passed; no weaker-margin claim is used.
+
+Original monitor run51799298372 also accepted all four new modules 和29 endpoints, with same-object replay 和 sole original-byte checks. [Full intakeb3d93844](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/b3d938443e5517a6545bb1e8a4cffa443aaea4ef), [archive6b8f0140](https://github.com/taco-jpg/p196-algorithm/commit/6b8f0140b971b3322959f44a75b27f98273c710a). This includes the conditional physical exclusion of the original Query15 literal 和 the finite/physical/encoded twelve-row monitor. Context268 preserves all264 previous pairs.
+
+Query16 now has all five actual prerequisites /44 audited endpoints. Program0dc11f5a passed independent238-check review. Its exact twelve-input plan4d464163 和 driverb72790e8 are in final independent review; no query body or active guard yet. The new product retains the exact Query15 ancestry 和 persistent monitor state. Only a complete twelve-row discovery window can justify a cut; arbitrary initial-state controls cannot supply a graph cut. Root owns its sole future invocation.
+
+Original SavedSix Block04–43 now supplies40 accepted modules /320 audited endpoints. [Intakefde2cbab](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/fde2cbab6e52916b755b8749c1e01f59d9784745), [archive792d53a9](https://github.com/taco-jpg/p196-algorithm/commit/792d53a919f0b2a399e9507316964d6dc9aef5c2). The unchanged269-pair basis grows to309; all40 original new objects were decoded once. Original Block44–45 run51798427432 is still in progress, so those two modules are not accepted.
+
+The final concrete `SavedFourHistoryCertificate.certificate : FourCertificate D` assembly has its first native run activated at [dc66041b](https://github.com/taco-jpg/p196-algorithm/commit/dc66041bd41720248ec7fc43dc0f19b6da279de1). Both independent caller 和 copy516 reviews pass; native acceptance is pending. Repaired local filters 和 the original First228 four-history consumer are in original run51800813927, source[f9508364](https://github.com/taco-jpg/p196-algorithm/commit/f9508364978817323e5f2604d179ce31c3047db6). Packet owns both original intakes. X07 reviews the isolated original Leaf134 memory pilot, then resumes SparseLift. No prior successful proof is a target.
+
+Current checkpoint[76629ebabd8c8c3686b6d88f39d407e6dad8fa67](https://github.com/taco-jpg/p196-algorithm/commit/76629ebabd8c8c3686b6d88f39d407e6dad8fa67), STATE`35a0db09e152cbc62842dcf41e48f6fe9cbcf29b`. P196 remains UNDECIDED. The original196 entry, a First228 witness 和 physical realization remain unproved.
