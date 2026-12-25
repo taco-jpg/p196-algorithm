@@ -1,0 +1,130 @@
+--- history/hosted_prefix_intake.5057.py
++++ source/hosted_prefix_intake.py
+@@ -6,9 +6,9 @@
+ sys.dont_write_bytecode = True
+ 
+ REPO = "taco-jpg/p196-algorithm"
+-BRANCH = "research/e8-native11-prefix-intake"
+-WORKFLOW = ".github/workflows/research-e8-native11-prefix-intake.yml"
+-SCHEMA = "e8-native11-hosted-partitioned-prefix-intake-plan-v1"
++BRANCH = "research/e8-native11-prefix-intake-direct01"
++WORKFLOW = ".github/workflows/research-e8-native11-prefix-intake-direct01.yml"
++SCHEMA = "e8-native11-hosted-partitioned-prefix-intake-direct-original-zip-plan-v1"
+ BASE = "d788998ed6ac44d7ec5c3549ab48990e47ec417d"
+ BASE_TREE = "920207a90fd9c0209ec66ab9059bd149e27a532f"
+ SOURCE = "741334e977cc7304bdbd665e2e018a301e0b8d82"
+@@ -30,6 +30,7 @@
+ INTAKE_STATUS = "EXACT_PARTITIONED_DEPTH4_PASSED_TARGETS_RESTORED_NO_PROOF_EXECUTION"
+ CONTROL_PREFIX = "research/ci/e8_native11_prefix_intake_v1"
+ RESULT_PREFIX = CONTROL_PREFIX + "/actual_result"
++ORIGINAL_RESULT_FILE = {"path":"reports/research/EightPrefixCertificateNative/e8-native-depth4-partition-foundation11-51731625925/original_output/result_packet/native_result.zip","sha256":"3b910dd72375b4b99498217086f7c5d7a911e1692dc152b4fc769b6466a3aa38","bytes":39657894,"git_blob":"197c7440c506712eb0b06ff422a4602660accfb3"}
+ MIB = 1048576
+ LIMITS = {"address_space_bytes": 8589934592, "cpu_affinity_count": 1, "cpu_seconds": 1200, "wall_seconds": 1260}
+ PARENT = {"intake_receipt_sha256": "a5429fb6976d464acd6d594f43f53a466dbb45988b36e272b10069d09992d48e", "modules_sha256": "5924819c47e00376677b0a242f183a72d2ab2a03f645a00d88ba8cbaf2b8f6ae", "pairs": 615, "source_plan_sha256": "becd910aacde9e42e8d50095a0ea4f68c898116790cd6d4de2e0d62292279a70"}
+@@ -281,14 +282,16 @@
+     for key in ("base", "delta"):
+         need(plan["artifacts"][key] == ARTIFACTS[key], "Original615 transport changed")
+     result = plan["artifacts"]["original_result"]
+-    need(set(result) == {"archive", "parts_manifest"}, "Result artifact schema changed")
++    need(set(result) == {"archive", "file"}, "Direct result artifact schema changed")
+     archive = result["archive"]
+     need(set(archive) == {"bytes", "sha256"} and type(archive["bytes"]) is int and
+          0 < archive["bytes"] <= 2 * 1024**3, "Unbound or oversized original result")
+     digest(archive["sha256"])
+-    need(result["parts_manifest"]["path"] == RESULT_PREFIX + "/result_packet/PARTS.json",
+-         "Original result parts path changed")
+-    pinned(controls, result["parts_manifest"])
++    need(result["file"] == ORIGINAL_RESULT_FILE and
++         archive == {k: ORIGINAL_RESULT_FILE[k] for k in ("bytes", "sha256")},
++         "Original published result identity changed")
++    digest(result["file"]["git_blob"], 40)
++    pinned(controls, {k: result["file"][k] for k in ("path", "sha256", "bytes")})
+     intake = plan["result_intake"]
+     need(set(intake) == set(RESULT_CONTROL) | {"plan"} and
+          all(intake[k] == v for k, v in RESULT_CONTROL.items()), "Result validator changed")
+@@ -506,52 +509,40 @@
+ 
+ 
+ def result_archive(c):
+-    result_zip = c["plan"]["artifacts"]["original_result"]["archive"]
+-    binding = c["plan"]["artifacts"]["original_result"]["parts_manifest"]
+-    m = read_json(pinned(c["controls"], binding))
+-    need(set(m) == {"schema", "original_name", "original_bytes", "original_sha256",
+-                    "original_zip_repacked", "parts"}, "Unexpected result parts schema")
+-    need(m["schema"] == "e8-exact-original-native-result-byte-parts-v1" and
+-         m["original_name"] == "native_result.zip" and m["original_bytes"] == result_zip["bytes"] and
+-         m["original_sha256"] == result_zip["sha256"] and m["original_zip_repacked"] is False and
+-         len(m["parts"]) == (result_zip["bytes"] + 4 * MIB - 1) // (4 * MIB), "Original result manifest identity mismatch")
+-    out = c["root"] / "inputs/native_result.zip"
+-    partial = out.with_name(out.name + ".partial")
+-    need(not os.path.lexists(out) and not os.path.lexists(partial), "Preserve previous reconstruction")
+-    write_json(c["evidence"] / "RESULT_RECONSTRUCTION_STARTED.json",
+-               {"manifest_sha256": binding["sha256"], "original_archive": result_zip})
+-    total = 0
++    """Read the fixed original published ZIP; no slicing, copying or recompression."""
++    item = c["plan"]["artifacts"]["original_result"]
++    binding = item["file"]
++    result_zip = item["archive"]
++    need(binding == ORIGINAL_RESULT_FILE and
++         result_zip == {k: binding[k] for k in ("bytes", "sha256")},
++         "Original published archive binding changed")
++    path = regular(c["controls"], binding["path"])
++    before = path.stat()
++    need(before.st_size == binding["bytes"], "Original archive size mismatch")
++    write_json(c["evidence"] / "DIRECT_ORIGINAL_RESULT_STARTED.json",
++        {"original_file": binding, "original_archive": result_zip,
++         "source": str(path), "recompression": False, "new_parts_created": False})
+     whole = hashlib.sha256()
+-    with partial.open("xb") as target:
+-        for index, item in enumerate(m["parts"]):
+-            need(set(item) == {"relative", "offset", "bytes", "sha256", "git_blob"}, "Part keys changed")
+-            need(item["relative"] == "result_packet/native_result.parts/native_result.zip.part" + f"{index:03d}",
+-                 "Part order/path changed")
+-            need(item["offset"] == total and item["bytes"] == min(4 * MIB, result_zip["bytes"] - total),
+-                 "Part extent mismatch")
+-            digest(item["sha256"]); digest(item["git_blob"], 40)
+-            source = regular(c["controls"], RESULT_PREFIX + "/" + item["relative"])
+-            need(source.stat().st_size == item["bytes"], "Part size mismatch")
+-            part = hashlib.sha256()
+-            git_blob = hashlib.sha1(("blob " + str(item["bytes"]) + "\0").encode())
+-            count = 0
+-            with source.open("rb") as stream:
+-                for block in iter(lambda: stream.read(MIB), b""):
+-                    count += len(block); need(count <= item["bytes"], "Part overrun")
+-                    part.update(block); whole.update(block); git_blob.update(block); target.write(block)
+-            need(count == item["bytes"] and part.hexdigest() == item["sha256"] and
+-                 git_blob.hexdigest() == item["git_blob"], "Original part content mismatch")
+-            total += count
+-        target.flush(); os.fsync(target.fileno())
+-    need(total == result_zip["bytes"] and whole.hexdigest() == result_zip["sha256"],
+-         "Original result concatenation mismatch")
+-    pinned(c["controls"], binding)
+-    os.replace(partial, out)
+-    exact_archive(out, result_zip)
+-    write_json(c["evidence"] / "RESULT_RECONSTRUCTION.json",
+-        {"status": "EXACT_ORIGINAL_RESULT_RECONSTRUCTED", **result_zip,
+-         "manifest_sha256": binding["sha256"], "recompression": False})
+-    return out
++    git_blob = hashlib.sha1(("blob " + str(binding["bytes"]) + "\0").encode())
++    count = 0
++    with path.open("rb") as stream:
++        for block in iter(lambda: stream.read(MIB), b""):
++            count += len(block)
++            need(count <= binding["bytes"], "Original archive overrun")
++            whole.update(block); git_blob.update(block)
++    after = path.stat()
++    need((before.st_dev, before.st_ino, before.st_mode, before.st_size,
++          before.st_mtime_ns, before.st_ctime_ns) ==
++         (after.st_dev, after.st_ino, after.st_mode, after.st_size,
++          after.st_mtime_ns, after.st_ctime_ns), "Original archive changed while reading")
++    need(count == binding["bytes"] and whole.hexdigest() == binding["sha256"] and
++         git_blob.hexdigest() == binding["git_blob"], "Original published archive bytes differ")
++    exact_archive(path, result_zip)
++    write_json(c["evidence"] / "DIRECT_ORIGINAL_RESULT_VERIFIED.json",
++        {"status": "EXACT_ORIGINAL_PUBLISHED_RESULT_VERIFIED", "original_file": binding,
++         "original_archive": result_zip, "recompression": False, "new_parts_created": False,
++         "copied_or_rewritten": False})
++    return path
+ 
+ 
+ def actual_intake(c):
