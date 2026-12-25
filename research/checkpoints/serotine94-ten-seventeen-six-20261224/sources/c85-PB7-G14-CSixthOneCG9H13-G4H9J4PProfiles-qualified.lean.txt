@@ -1,0 +1,130 @@
+import P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H9J4Rows
+
+/-! SOURCE_ONLY_UNCOMPILED.
+The full frozen J4 next-lower result is retained. The supplied next
+transition/emission strip now includes P at row1. Its current balance9
+and actual L11/L14 output give the next P balance2/balance5 with the true
+low/high relation. The private shift-helper closure is copied literally
+from G4H0Rows bf92cfd93f9b8f02573b96ccee9f80c81e74338b.
+-/
+namespace Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H9J4PProfiles
+open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroForkPB3SevenFifthFourteen
+open Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird
+open Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifth
+open Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13
+open Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H9J4Rows
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem next_low (s t : State) (q : Nat) (ht : Transition s q t) :
+    t.low = (q+s.low)/10 := by
+  have hx := congrArg State.low ht.2.2.2.2
+  simpa only [nextState] using hx
+
+private theorem next_growth (s t : State) (q : Nat) (ht : Transition s q t) :
+    t.overflow = s.overflow := by
+  have hx := congrArg State.overflow ht.2.2.2.2
+  simpa only [nextState] using hx
+
+private theorem next_delay (s t : State) (q : Nat)
+    (ht : Transition s q t) (hg : s.overflow = 1) :
+    t.delay.toNat = (q+t.high)%10 := by
+  have hx := congrArg (fun v : State => v.delay.toNat) ht.2.2.2.2
+  change t.delay.toNat =
+    (if s.overflow = 0 then (-1 : Int) else Int.ofNat ((q+t.high)%10)).toNat at hx
+  rw [hg] at hx
+  change t.delay.toNat = (q+t.high)%10 at hx
+  exact hx
+
+private theorem balance_input_identity
+    (q lo d B hi y : Nat) (_hlow : (q+lo)/10 = hi)
+    (_hbalance : d+lo = B+hi) (_hem : (q+lo)%10+d = y) :
+    q+B = y+9*hi := by
+  have hm := Nat.mod_add_div (q+lo) 10
+  rw [_hlow] at hm
+  omega
+
+private theorem balance_step
+    (s t : State) (q B y : Nat) (_ht : Transition s q t)
+    (_hs : FifthGrowthBalance s B) (_he : emit s q t.high = y)
+    (_hBy : B ≤ y) (_hyB : y ≤ B+9) :
+    q+B = y+9*s.high ∧ t.low = s.high ∧
+    t.overflow = 1 ∧ t.low ≤ 1 ∧ t.high ≤ 1 ∧
+    t.delay.toNat+t.low+B = y+t.high := by
+  have em : (q+s.low)%10+s.delay.toNat = y := by
+    simpa only [emit,_hs.1,Nat.one_ne_zero,if_false] using _he
+  obtain ⟨hlow,hbal⟩ := Direct196Overflow.AZeroNineBalance.bounded_output_balance
+    q t.high s.low s.high s.delay.toNat B y _ht.1 _ht.2.2.1 _hs.2.1
+    _ht.2.2.2.1 _hs.2.2.2 em _hBy _hyB
+  have hnextlow := (next_low s t q _ht).trans hlow
+  have hnextdelay := next_delay s t q _ht _hs.1
+  exact ⟨balance_input_identity q s.low s.delay.toNat B s.high y
+      hlow _hs.2.2.2 em,
+    hnextlow,(next_growth s t q _ht).trans _hs.1,
+    by simpa only [hnextlow] using _hs.2.2.1,_ht.2.2.1,
+    by simpa only [hnextdelay,next_low s t q _ht] using hbal⟩
+
+private theorem shift_bounds (B y off : Nat) (_hy : y=B+off) (_ho : off≤9) :
+    B≤y ∧ y≤B+9 := by omega
+
+private theorem shift_input (p B y off phi : Nat)
+    (_hy : y=B+off) (_he : p+B=y+9*phi) : p=off+9*phi := by omega
+
+private theorem shift_balance (delay lo hi B y off : Nat)
+    (_hy : y=B+off) (_he : delay+lo+B=y+hi) : delay+lo=off+hi := by omega
+
+private theorem next_shift_balance (s t : State) (p B y off : Nat)
+    (ht : Transition s p t) (hs : FifthGrowthBalance s B)
+    (he : emit s p t.high=y) (hy : y=B+off) (ho : off≤9) :
+    p=off+9*s.high ∧ CThirdBalanced t off s.high := by
+  have bd := shift_bounds B y off hy ho
+  have bs := balance_step s t p B y ht hs he bd.1 bd.2
+  exact ⟨shift_input p B y off s.high hy bs.1,
+    ⟨⟨bs.2.2.1,bs.2.2.2.1,bs.2.2.2.2.1,
+      shift_balance t.delay.toNat t.low t.high B y off hy bs.2.2.2.2.2⟩,bs.2.1⟩⟩
+
+theorem fork_pb3_seven_fifth_fourteen_c_sixth_one_c_g9_h13_g4_h9_j4_p_profiles
+    (v s t : Nat → State) (b a : Nat → Nat)
+    (ht7 : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r))
+    (he7 : ∀ r, 1≤r → r<10 → emit (s r) (a r) (t r).high=a (r+1))
+    (hprior : SixthOneCG9H13_G4H9J4 v s b) :
+    (
+    SixthOneCG9H13_G4H9J4 v s b ∧ G4H9J4NextLowerRows t a) ∧
+    ((a 2=11 ∧ a 1=2+9*(s 1).high ∧
+       CThirdBalanced (t 1) 2 (s 1).high) ∨
+     (a 2=14 ∧ a 1=5+9*(s 1).high ∧
+       CThirdBalanced (t 1) 5 (s 1).high)) := by
+  have htLower : ∀ r, 2≤r → r<10 → Transition (s r) (a r) (t r) := by
+    intro r hr hrl
+    exact ht7 r (Nat.le_trans (by decide : (1 : Nat)≤2) hr) hrl
+  have heLower : ∀ r, 2≤r → r<10 →
+      emit (s r) (a r) (t r).high=a (r+1) := by
+    intro r hr hrl
+    exact he7 r (Nat.le_trans (by decide : (1 : Nat)≤2) hr) hrl
+  have retained :=
+    fork_pb3_seven_fifth_fourteen_c_sixth_one_c_g9_h13_g4_h9_j4_next_rows v s t b a htLower heLower hprior
+  refine ⟨retained, ?_⟩
+  have upper := retained.2.1
+  have hL : a 2=11 ∨ a 2=14 := by
+    rcases upper with h1 | h2 | h3 | h4 | h5 | h6 | h7
+    · exact Or.inl h1.1
+    · exact Or.inl h2.1
+    · exact Or.inl h3.1
+    · exact Or.inl h4.1
+    · exact Or.inl h5.1
+    · exact Or.inr h6.1
+    · exact Or.inr h7.1
+  have pc : FifthGrowthBalance (s 1) 9 := hprior.2.2.1.1.1
+  have tp := ht7 1 (by decide) (by decide)
+  have ep := he7 1 (by decide) (by decide)
+  rcases hL with h11 | h14
+  · have hp := next_shift_balance (s 1) (t 1) (a 1) 9 (a 2) 2
+      tp pc ep h11 (by decide)
+    exact Or.inl ⟨h11,hp.1,hp.2⟩
+  · have hp := next_shift_balance (s 1) (t 1) (a 1) 9 (a 2) 5
+      tp pc ep h14 (by decide)
+    exact Or.inr ⟨h14,hp.1,hp.2⟩
+
+#print axioms fork_pb3_seven_fifth_fourteen_c_sixth_one_c_g9_h13_g4_h9_j4_p_profiles
+end Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H9J4PProfiles
