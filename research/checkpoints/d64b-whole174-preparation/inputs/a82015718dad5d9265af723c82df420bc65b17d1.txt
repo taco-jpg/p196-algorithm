@@ -1,0 +1,303 @@
+"""Prepare the one new whole174 composition against exact accepted components.
+
+No compiler, kernel checker, transition evaluation, network, or ref mutation.
+The final payload is inert until independently reviewed.
+"""
+from pathlib import Path
+import ast
+import copy
+import fnmatch
+import hashlib
+import json
+import re
+
+D = Path(__file__).resolve().parent
+T = Path('/workspace/library-files/.scratch-d64b-whole17415-exclusion/ci/final/payload')
+OLD = 'whole17415-forced16'
+LANE = 'whole174-exclusion'
+BRANCH = 'research/d64b-' + LANE
+CONTROL = 'research/checkpoints/d64b-' + LANE + '-gates'
+OLD_CONTROL = 'research/checkpoints/d64b-' + OLD + '-gates'
+WORKFLOW = '.github/workflows/research-d64b-' + LANE + '.yml'
+ROOTS = ['P196.N228RootPrefix174.WholeExclusion']
+ENDPOINTS = {'N228RootPrefix174.first228_no_prefix174': ROOTS[0]}
+
+
+def encode(value):
+    return (json.dumps(value, indent=2, ensure_ascii=False) + '\n').encode()
+
+
+def read(path):
+    return json.loads(Path(path).read_text())
+
+
+def identity(body):
+    return {'bytes': len(body), 'sha256': hashlib.sha256(body).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(body)).encode() + b'\0' + body).hexdigest()}
+
+
+def check(body, expected):
+    actual = identity(body)
+    for key in actual:
+        if key in expected:
+            assert actual[key] == expected[key], (key, actual[key], expected[key])
+    return actual
+
+
+binding = read(D / 'component_acceptance_binding.json')
+assert binding['status'] == 'PASS_EXACT_COMPONENT_ACCEPTANCE_BINDING'
+assert set(binding['components']) == {'whole15', 'whole17416', 'minimal_composition_source_review'}
+assert all(row['status'] == 'PASS' for row in binding['components'].values())
+BASE = binding['base_commit']
+TREE = binding['base_tree']
+assert re.fullmatch('[0-9a-f]{40}', BASE) and re.fullmatch('[0-9a-f]{40}', TREE)
+assert binding['components']['whole15']['source_commit'] == BASE
+assert binding['components']['whole15']['source_tree'] == TREE
+assert binding['components']['whole17416']['source_commit'] == 'f44d7fe90b4d4bbad8d75c9c75e1eca1b4993b33'
+union_path = D / 'accepted_source_union.json'
+assert binding['source_union_sha256'] == identity(union_path.read_bytes())['sha256']
+union = read(union_path)
+assert union['status'] == 'PASS_EXACT_ACCEPTED_COMPONENT_SOURCE_UNION'
+assert union['base_commit'] == BASE and union['base_tree'] == TREE
+source_parent = read(D / 'parent_source_readback.json')
+controls_parent = read(D / 'parent_control_readback.json')
+assert source_parent['base_commit'] == controls_parent['base_commit'] == BASE
+assert source_parent['base_tree'] == controls_parent['base_tree'] == TREE
+parents = {row['module']: row for row in source_parent['rows']}
+assert set(parents) == set(union['modules'])
+modules, raw_sources, imports = {}, {}, {}
+for module, old in union['modules'].items():
+    body = Path(old['physical_source']).read_bytes()
+    check(body, old)
+    row = copy.deepcopy(old)
+    row.pop('physical_source')
+    actual_imports = []
+    for line in body.decode().splitlines():
+        if line.startswith('import '):
+            actual_imports.extend(line[7:].split('--', 1)[0].split())
+    assert actual_imports == row['imports'], module
+    parent = parents[module]
+    if parent['present_exactly']:
+        assert parent['actual_parent_entry']['sha'] == row['git_blob']
+    else:
+        assert parent['actual_parent_entry'] is None
+    row['present_in_pinned_base'] = parent['present_exactly']
+    modules[module] = row
+    raw_sources[row['path']] = body
+    imports[module] = actual_imports
+selected = sorted(module for module, row in modules.items() if not row['present_in_pinned_base'])
+baseline = sorted(set(modules) - set(selected))
+assert (len(modules), len(baseline), len(selected)) == (326, 312, 14)
+assert ROOTS[0] in selected
+assert modules[ROOTS[0]]['git_blob'] == '3da405c328d036e21a9908b23657f55c86048a58'
+assert modules['P196.N228RootPrefix17416.WholeAfterFifths']['git_blob'] == '945b6120092a68b8e5c9b9a4e159a44bf393ff6a'
+assert modules['P196.N228RootPrefix174.SixteenForced']['git_blob'] == '4e310116fd4cab15bbbde1b96bdd1e00586e6ca8'
+assert modules['P196.N228RootPrefix17415.FourEighteenExclusion']['git_blob'] == '4c25d16bcab5e196d66e435714230e1e647ea462'
+visiting, done, order, external = set(), set(), [], set()
+
+
+def visit(module):
+    if module in done:
+        return
+    assert module not in visiting and module in modules, module
+    visiting.add(module)
+    for dependency in imports[module]:
+        if dependency.startswith('P196.'):
+            visit(dependency)
+        else:
+            external.add(dependency)
+    visiting.remove(module)
+    done.add(module)
+    order.append(module)
+
+
+for root in ROOTS:
+    visit(root)
+assert set(order) == set(modules)
+template_manifest_path = T / OLD_CONTROL / 'manifest.json'
+template_manifest = read(template_manifest_path)
+check(template_manifest_path.read_bytes(), binding['components']['whole15']['manifest'])
+assert template_manifest['branch'] == 'research/d64b-' + OLD
+assert template_manifest['selected_modules'] == 118
+assert template_manifest['endpoint_audits'] == 4
+assert template_manifest['minimum_fresh_replays'] == 3
+assert set(template_manifest['modules']) == set(baseline)
+for module in baseline:
+    assert template_manifest['modules'][module]['git_blob'] == modules[module]['git_blob'], module
+template_paths = {
+    'workflow': '.github/workflows/research-d64b-' + OLD + '.yml',
+    'collector': OLD_CONTROL + '/collect.py',
+    'preflight': OLD_CONTROL + '/preflight.py',
+}
+template_bodies = {}
+for name, path in template_paths.items():
+    body = (T / path).read_bytes()
+    parent_entry = controls_parent['actual_path_identities'][path]
+    assert parent_entry['sha'] == identity(body)['git_blob'], ('accepted template byte binding', path)
+    template_bodies[name] = body.decode()
+assert identity(template_bodies['workflow'].encode())['sha256'] == template_manifest['workflow_sha256']
+assert identity(template_bodies['collector'].encode())['sha256'] == template_manifest['collector_sha256']
+OUT = D / 'ci/final'
+PAY = OUT / 'payload'
+assert not OUT.exists(), OUT
+PAY.mkdir(parents=True)
+added, payload, retained = {}, {}, {}
+
+
+def put(path, body, add=True):
+    pin = identity(body)
+    if path in payload:
+        assert payload[path] == pin
+    target = PAY / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(body)
+    payload[path] = pin
+    if add:
+        added[path] = pin
+    return pin
+
+
+def evidence(relative, path, expected=None):
+    body = Path(path).read_bytes()
+    if expected is not None:
+        check(body, expected)
+    target = CONTROL + '/' + relative
+    retained[target] = put(target, body)
+    return retained[target]
+
+
+for module in order:
+    put(modules[module]['path'], raw_sources[modules[module]['path']], module in selected)
+scope = ('For every original First228 Q, each independent k:Fin3 and every finite tail T, '
+         'Q(76*k.val) cannot equal[17,4]++T. The accepted forced16 theorem and whole17416 '
+         'exclusion apply to the same physical root, the same Q, the same First228 hypothesis '
+         'and the forced tail. This removes one entire leading-pair family. '
+         'It does not assert global First228 nonexistence or original196 entry.')
+project = 'N228RootPrefix174WholeExclusion'
+entry = {'id': project, 'title': 'Exclude whole leading pair17,4 at each independent lap root',
+         'scope': scope, 'modules': selected, 'roots': ROOTS,
+         'endpoints': list(ENDPOINTS), 'endpoint_modules': ENDPOINTS}
+registry_path = 'lean/registry.d/' + project + '.json'
+registries = {registry_path: {'project': project, 'entry': entry,
+              **put(registry_path, encode({project: entry}))}}
+for group, prefix in [('unchanged_tools_git_blobs', 'tools/'),
+                      ('unchanged_lean_inputs_git_blobs', 'lean/')]:
+    for name, blob in template_manifest[group].items():
+        path = prefix + name
+        body = (T / path).read_bytes()
+        assert controls_parent['actual_path_identities'][path]['sha'] == identity(body)['git_blob'] == blob
+        put(path, body, False)
+assert payload['tools/verify.py']['sha256'] == template_manifest['canonical_verifier_sha256']
+isolation = []
+for path, row in controls_parent['workflows'].items():
+    assert identity(row['body'].encode())['git_blob'] == row['sha']
+    match = re.search(r'(?m)^  push:\s*\n    branches: \[([^\]]+)\]', row['body'])
+    assert match, path
+    patterns = [pattern.strip().strip('\"\'') for pattern in match.group(1).split(',')]
+    assert not any(fnmatch.fnmatchcase(BRANCH, pattern) for pattern in patterns), path
+    isolation.append({'path': path, 'git_blob': row['sha'],
+                      'push_branches': patterns, 'triggers_new_branch': False})
+assert len(isolation) == 30
+for name in ['accepted_source_union.json', 'parent_source_readback.json',
+             'parent_control_readback.json', 'independent_source_review.json',
+             'accepted_whole17416_binding.json', 'source_preparation.json']:
+    evidence('preparation/' + name, D / name)
+evidence('preparation/prepare_canonical.py.txt', Path(__file__))
+evidence('preparation/prepare_accepted_source_union.py.txt', D / 'prepare_accepted_source_union.py')
+for relative, row in binding['retained_files'].items():
+    evidence('prior/' + relative, row['path'], row)
+key = CONTROL + '/component_acceptance_binding.json'
+retained[key] = put(key, encode(binding))
+key = CONTROL + '/base_workflow_isolation.json'
+retained[key] = put(key, encode({'base_commit': BASE, 'base_tree': TREE, 'branch': BRANCH,
+                               'workflows': isolation, 'all_existing_workflows_exclude_branch': True}))
+closure = {'schema': 'p196-whole174-exact-source-closure-v1', 'roots': ROOTS,
+           'modules': modules, 'topological_order': order, 'external_imports': sorted(external),
+           'new_modules': selected, 'baseline_modules': baseline, 'base_commit': BASE,
+           'base_tree': TREE, 'shared_source_conflicts': 0}
+key = CONTROL + '/source_closure.json'
+retained[key] = put(key, encode(closure))
+closure_id = retained[key]
+key = CONTROL + '/README.md'
+retained[key] = put(key, ('# Whole174 exclusion\n\n' + scope + '\n\n'
+                        '14 selected modules include one new composition and13 accepted component modules. '
+                        'One new endpoint audit. All326 source identities and both accepted components are bound. '
+                        'P196 remains unresolved.\n').encode())
+transforms, templates = {}, {}
+
+
+def transform(name, raw, edits):
+    original, steps = raw, []
+    for old, new in edits:
+        count = raw.count(old)
+        assert count > 0, (name, old)
+        raw = raw.replace(old, new)
+        steps.append({'old': old, 'new': new, 'count': count})
+    restored = raw
+    for step in reversed(steps):
+        assert restored.count(step['new']) == step['count'], (name, step['new'])
+        restored = restored.replace(step['new'], step['old'])
+    assert restored == original
+    transforms[name] = steps
+    templates[name] = {'source_commit': BASE, **identity(original.encode())}
+    return raw
+
+
+workflow_old = template_bodies['workflow']
+old_cache = '\n'.join(workflow_old.split('          restore-keys: |\n', 1)[1].split('      - name:', 1)[0].splitlines()) + '\n'
+cache_lanes = [LANE, OLD, 'whole17416-opening', 'whole1741518', 'whole1741514',
+               'whole1741550', 'whole1741549', 'root174-fifteen-or-sixteen', 'third17415-kernel']
+new_cache = ''.join('            d64b-' + lane + "-${{ hashFiles('lean/lean-toolchain') }}-\n" for lane in cache_lanes)
+workflow = transform('workflow', workflow_old, [(OLD, LANE),
+                     (template_manifest['base_commit'], BASE),
+                     (old_cache.replace(OLD, LANE), new_cache)])
+collector_old = template_bodies['collector']
+collector = transform('collector', collector_old, [(OLD, LANE),
+    ("assert replay['module_count']==118", "assert replay['module_count']==14"),
+    ("replay['requested_replay_count']+replay['accepted_unchanged_count']==118",
+     "replay['requested_replay_count']+replay['accepted_unchanged_count']==14"),
+    ("assert replay['requested_replay_count']>=3", "assert replay['requested_replay_count']>=1"),
+    ("r['phases']['build']['selected_module_count']==118", "r['phases']['build']['selected_module_count']==14"),
+    ("r['phases']['axioms']['endpoint_entries_checked']==4", "r['phases']['axioms']['endpoint_entries_checked']==1")])
+put(WORKFLOW, workflow.encode())
+put(CONTROL + '/collect.py', collector.encode())
+manifest = {key: copy.deepcopy(template_manifest[key]) for key in
+            ['repository', 'toolchain', 'allowed_axioms', 'unchanged_tools_git_blobs',
+             'unchanged_lean_inputs_git_blobs', 'canonical_verifier_sha256']}
+manifest.update(schema='p196-whole174-canonical-manifest-v1',
+    status='PREPARED_INDEPENDENT_CONTROLS_AND_CANONICAL_ACCEPTANCE_REQUIRED', P196_status='UNRESOLVED',
+    base_commit=BASE, base_tree_sha=TREE, expected_branch_parent=BASE, branch=BRANCH,
+    control_path=CONTROL, requested_lane_roots=ROOTS, modules=modules, topological_order=order,
+    new_modules=selected, baseline_modules=baseline, mathematically_new_modules=ROOTS,
+    external_imports=sorted(external), registry_fragments=registries,
+    required_final_endpoints=list(ENDPOINTS), retained_evidence=retained, scope=scope,
+    selected_modules=14, minimum_fresh_replays=1, required_fresh_modules=ROOTS,
+    replay_partition_policy='All14 selected modules must receive canonical acceptance; record actual fresh and unchanged partitions. The new WholeExclusion composition requires fresh replay.',
+    endpoint_audits=1, source_closure_bundle_sha256=closure_id['sha256'],
+    collector_sha256=identity(collector.encode())['sha256'],
+    workflow_sha256=identity(workflow.encode())['sha256'], cache_key_count_including_primary=10,
+    existing_parent_workflow_count=30, existing_parent_workflows_trigger_new_branch=0,
+    original_queries=0, local_Lean_launches=0, main_branch_mutations=0,
+    generator_transition_evaluations=0, prerequisite_binding=binding, controls_templates=templates)
+manifest_id = put(CONTROL + '/manifest.json', encode(manifest))
+preflight_old = template_bodies['preflight']
+preflight = transform('preflight', preflight_old, [(OLD, LANE),
+                      (identity(template_manifest_path.read_bytes())['sha256'], manifest_id['sha256'])])
+put(CONTROL + '/preflight.py', preflight.encode())
+ast.parse(preflight)
+ast.parse(collector)
+assert len([path for path in added if path.endswith('.lean')]) == 14
+prepared = {'schema': 'p196-whole174-prepared-canonical-payload-v1',
+    'status': 'INERT_INDEPENDENT_CONTROLS_REVIEW_REQUIRED', 'stage': 'final',
+    'base_commit': BASE, 'base_tree': TREE, 'expected_parent': BASE, 'branch': BRANCH,
+    'manifest': manifest_id, 'manifest_path': CONTROL + '/manifest.json',
+    'source_closure': closure_id, 'added_paths': added, 'physical_payload_paths': payload,
+    'controls_templates': templates, 'exact_control_transformations': transforms,
+    'expected_counts': {'closure': 326, 'baseline': 312, 'selected': 14, 'minimum_fresh': 1, 'audits': 1},
+    'proof_source_bytes_unchanged_from_union': True, 'new_math_modules': 1,
+    'ported_component_modules': 13, 'no_existing_base_file_modifications': True,
+    'compiler_invocations': 0, 'original_queries': 0, 'generator_transition_evaluations': 0,
+    'ref_mutations': 0}
+(OUT / 'prepared_payload.json').write_bytes(encode(prepared))
+print(json.dumps({'output': str(OUT), 'manifest': manifest_id,
+                  'counts': prepared['expected_counts'], 'activation_held': True}))

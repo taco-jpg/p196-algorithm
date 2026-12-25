@@ -1,0 +1,166 @@
+"""Join exact accepted whole15 and whole17416 sources for one new composition.
+
+This only inventories source bytes. It does not execute Lean or any discovery.
+The previous prospective inventory remains immutable history.
+"""
+from pathlib import Path
+import hashlib
+import json
+import re
+
+D = Path(__file__).resolve().parent
+P15 = Path('/workspace/library-files/.scratch-d64b-whole17415-exclusion/ci/final/payload')
+P16 = Path('/workspace/library-files/.scratch-d64b-three174169-fifths-opening-once/ci/final/payload')
+ROOT = 'P196.N228RootPrefix174.WholeExclusion'
+
+
+def read(path):
+    return json.loads(Path(path).read_text())
+
+
+def identity(body):
+    return {'bytes': len(body), 'sha256': hashlib.sha256(body).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(body)).encode() + b'\0' + body).hexdigest()}
+
+
+def checked(path, expected):
+    body = Path(path).read_bytes()
+    actual = identity(body)
+    for key in actual:
+        if key in expected:
+            assert actual[key] == expected[key], (str(path), key, actual[key], expected[key])
+    return body
+
+
+parent = read(D / 'accepted_parent.json')
+assert parent['status'] == 'PASS_EXACT_ACCEPTED_WHOLE15_PARENT'
+BASE, TREE = parent['source_commit'], parent['source_tree']
+assert re.fullmatch('[0-9a-f]{40}', BASE) and re.fullmatch('[0-9a-f]{40}', TREE)
+fifteen_path = P15 / 'research/checkpoints/d64b-whole17415-forced16-gates/manifest.json'
+fifteen = json.loads(checked(fifteen_path, parent['manifest']))
+gate = json.loads(checked(parent['gate']['path'], parent['gate']))
+execution = json.loads(checked(parent['execution']['path'], parent['execution']))
+peer = json.loads(checked(parent['peer']['path'], parent['peer']))
+frozen = json.loads(checked(parent['frozen']['path'], parent['frozen']))
+publication = json.loads(checked(parent['publication']['path'], parent['publication']))
+assert gate['source_commit'] == execution['source_commit'] == peer['source_commit'] == BASE
+assert gate['status'].startswith('PASS') and peer['status'].startswith('PASS')
+assert execution['status'] == 'PASS' and execution['validator_runs'] == 1
+assert execution['validator_returncode'] == 0 and execution['failure'] is None
+assert execution['gate']['sha256'] == parent['gate']['sha256']
+peer_gate_sha = peer.get('validated_gate_sha256', peer.get('gate', {}).get('sha256'))
+assert peer_gate_sha == parent['gate']['sha256']
+peer_execution_sha = peer.get('validation_execution_sha256', peer.get('execution', {}).get('sha256'))
+assert peer_execution_sha == parent['execution']['sha256']
+for execution_key, gate_key in [('canonical_run_id', 'run_id'),
+                                ('canonical_job_id', 'job_id'),
+                                ('canonical_artifact_id', 'artifact_id')]:
+    assert execution[execution_key] == gate[gate_key], execution_key
+for key in ['run_id', 'job_id', 'artifact_id']:
+    assert peer[key] == gate[key], ('peer canonical identity', key)
+assert publication['canonical_commit'] == BASE
+assert publication['status'] == 'PUBLISHED_EXACT_READBACK'
+assert publication['all_comment_readbacks_exact'] is True
+assert publication['full_source_reconstruction_exact'] is True
+assert publication['gate']['sha256'] == parent['gate']['sha256']
+assert publication['canonical_run_id'] == gate['run_id']
+assert publication['canonical_job_id'] == gate['job_id']
+assert publication['independent_actual_artifact_review']['sha256'] == parent['peer']['sha256']
+assert publication['frozen_manifest']['sha256'] == parent['frozen']['sha256']
+assert frozen['status'].startswith('PASS')
+assert frozen['canonical']['commit'] == BASE and frozen['canonical']['tree'] == TREE
+for key in ['run_id', 'job_id', 'artifact_id']:
+    assert frozen['canonical'][key] == gate[key], ('frozen canonical identity', key)
+assert frozen['canonical_gate']['sha256'] == parent['gate']['sha256']
+assert frozen['validator_execution']['sha256'] == parent['execution']['sha256']
+assert frozen['independent_actual_artifact_review']['sha256'] == parent['peer']['sha256']
+assert gate['source_closure_manifest']['sha256'] == parent['manifest']['sha256']
+assert len(fifteen['modules']) == 312
+assert fifteen['requested_lane_roots'] == ['P196.N228RootPrefix17415.FifteenExclusion', 'P196.N228RootPrefix174.SixteenForced']
+accepted16 = read(D / 'accepted_whole17416_binding.json')
+assert accepted16['status'].startswith('PASS')
+component16 = accepted16['accepted_component']
+assert component16['source_commit'] == 'f44d7fe90b4d4bbad8d75c9c75e1eca1b4993b33'
+assert component16['manifest']['git_blob'] == '60f9ab6915973bed575edaff8a755857ac573bde'
+sixteen_path = P16 / component16['manifest']['path']
+sixteen = json.loads(checked(sixteen_path, component16['manifest']))
+assert len(sixteen['modules']) == 180
+catalog = {}
+
+
+def add(module, path, expected, origin):
+    body = checked(path, expected)
+    actual = identity(body)
+    imports = []
+    for line in body.decode().splitlines():
+        if line.startswith('import '):
+            imports.extend(line[7:].split('--', 1)[0].split())
+    if module in catalog:
+        assert catalog[module]['git_blob'] == actual['git_blob'], ('shared source conflict', module)
+        assert catalog[module]['imports'] == imports
+        catalog[module]['origins'].append(origin)
+        return
+    catalog[module] = {'module': module, 'path': 'lean/' + module.replace('.', '/') + '.lean',
+                       'physical_source': str(path), **actual, 'imports': imports, 'origins': [origin]}
+
+
+for module, row in fifteen['modules'].items():
+    add(module, P15 / row['path'], row, 'accepted_whole15_parent_' + BASE)
+for module, row in sixteen['modules'].items():
+    add(module, P16 / row['path'], row, 'accepted_whole17416_f44d7fe90b4d4bbad8d75c9c75e1eca1b4993b33')
+add(ROOT, D / 'source/lean/P196/N228RootPrefix174/WholeExclusion.lean',
+    {'git_blob': '3da405c328d036e21a9908b23657f55c86048a58',
+     'sha256': 'dfa961f57bb657a00a17bc766f1603228c169e7607f977e25a99ab64bddb9933', 'bytes': 937},
+    'new_composition_source_review_d63d91f398434d5daf6d36d266916aa6fe189ae3')
+visiting, done, order, external = set(), set(), [], set()
+
+
+def visit(module):
+    if module in done:
+        return
+    assert module not in visiting and module in catalog, module
+    visiting.add(module)
+    for dependency in catalog[module]['imports']:
+        if dependency.startswith('P196.'):
+            visit(dependency)
+        else:
+            external.add(dependency)
+    visiting.remove(module)
+    done.add(module)
+    order.append(module)
+
+
+visit(ROOT)
+assert set(order) == set(catalog)
+modules = {module: catalog[module] for module in order}
+baseline = sorted(set(modules) & set(fifteen['modules']))
+selected = sorted(set(modules) - set(fifteen['modules']))
+assert (len(modules), len(baseline), len(selected)) == (326, 312, 14)
+assert set(sixteen['modules']) <= set(modules)
+assert modules['P196.N228RootPrefix17415.FourEighteenExclusion']['git_blob'] == '4c25d16bcab5e196d66e435714230e1e647ea462'
+assert modules['P196.N228ClosingPrefix17415.FourteenSuffix']['git_blob'] == '1bdf6f72f03935add42eb2cbefb3cf6deb75a741'
+old_path = D / 'prospective_source_union.json'
+old = read(old_path)
+assert set(old['modules']) == set(modules)
+rebindings = [{'module': module, 'old': old['modules'][module]['git_blob'], 'accepted': row['git_blob']}
+              for module, row in modules.items() if old['modules'][module]['git_blob'] != row['git_blob']]
+result = {'schema': 'p196-whole174-accepted-source-union-v1',
+    'status': 'PASS_EXACT_ACCEPTED_COMPONENT_SOURCE_UNION', 'root': ROOT,
+    'endpoint': 'N228RootPrefix174.first228_no_prefix174', 'base_commit': BASE, 'base_tree': TREE,
+    'parent_acceptance': identity((D / 'accepted_parent.json').read_bytes()),
+    'whole15_manifest': identity(fifteen_path.read_bytes()),
+    'whole17416_manifest': identity(sixteen_path.read_bytes()),
+    'whole17416_acceptance_binding': identity((D / 'accepted_whole17416_binding.json').read_bytes()),
+    'prior_prospective_union': identity(old_path.read_bytes()), 'accepted_source_rebindings': rebindings,
+    'modules': modules, 'topological_order': order, 'external_imports': sorted(external),
+    'prospective_baseline': baseline, 'prospective_selected': selected,
+    'counts': {'closure': 326, 'accepted_parent_sources': 312, 'additional_sources': 14,
+               'new_math': 1, 'new_endpoints': 1, 'shared_source_conflicts': 0},
+    'remaining_gate': 'Fresh actual parent-tree identities and independent canonical controls review are required before activation.',
+    'producer': identity(Path(__file__).read_bytes()), 'compiler_invocations': 0,
+    'predicate_evaluations': 0, 'original_queries': 0, 'ref_mutations': 0, 'P196_status': 'UNRESOLVED'}
+out = D / 'accepted_source_union.json'
+with out.open('x') as stream:
+    stream.write(json.dumps(result, indent=2) + '\n')
+print(json.dumps({'status': result['status'], 'source_union': identity(out.read_bytes()),
+                  'counts': result['counts'], 'accepted_source_rebindings': rebindings}))
