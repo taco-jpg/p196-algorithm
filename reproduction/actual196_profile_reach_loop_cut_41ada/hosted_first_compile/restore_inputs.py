@@ -12,6 +12,9 @@ import stat
 import subprocess
 import sys
 import urllib.request
+import urllib.error
+import http.client
+import time
 import zipfile
 import gzip
 
@@ -70,6 +73,69 @@ class Restorer:
         self.opener = urllib.request.build_opener(NoRedirect)
         self.zip_handles = {}
         self.runtime_paths = {}
+        self.last_git_blob_transport = None
+        self.blob_transport_trace = STATE / 'git_blob_transport_attempts.log'
+        with self.blob_transport_trace.open('x'):
+            pass
+
+    def blob_response(self, request, bound, row):
+        context = {
+            'role': 'PINNED_GIT_BLOB_GET',
+            'repository': REPOSITORY,
+            'git_blob': row['blob'],
+            'expected_sha256': row['sha256'],
+            'expected_bytes': row['bytes'],
+            'maximum_attempts': 3,
+            'request_timeout_seconds': 60,
+            'attempts': [],
+        }
+        self.last_git_blob_transport = context
+
+        def record(attempt, outcome, error=None, cause=None, http_status=None, retry=False):
+            need(type(http_status) is int and 100 <= http_status <= 599 or http_status is None,
+                 'Nonsecret numeric HTTP status only')
+            event = {
+                'attempt': attempt,
+                'outcome': outcome,
+                'error_class': type(error).__name__ if error is not None else None,
+                'connection_error_class': type(cause).__name__ if cause is not None else None,
+                'http_status': http_status,
+                'will_retry': retry,
+                'backoff_seconds': attempt if retry else 0,
+            }
+            context['attempts'].append(event)
+            need(len(context['attempts']) <= 3, 'At most three transport attempts per Git blob')
+            need(self.blob_transport_trace.is_file() and not self.blob_transport_trace.is_symlink(),
+                 'Regular owned transport trace')
+            entry = {key: value for key, value in context.items() if key != 'attempts'}
+            entry['event'] = event
+            with self.blob_transport_trace.open('a') as stream:
+                json.dump(entry, stream, separators=(',', ':'))
+                stream.write('\n')
+                stream.flush()
+                os.fsync(stream.fileno())
+
+        for attempt in range(1, 4):
+            try:
+                with self.opener.open(request, timeout=60) as response:
+                    raw = response.read(bound + 1)
+            except urllib.error.HTTPError as error:
+                record(attempt, 'HTTP_ERROR_NOT_RETRIED', error=error, http_status=error.code)
+                raise
+            except Exception as error:
+                cause = error.reason if isinstance(error, urllib.error.URLError) else error
+                connection_failure = isinstance(
+                    cause, (http.client.RemoteDisconnected, ConnectionError, TimeoutError))
+                retry = connection_failure and attempt < 3
+                record(attempt, 'CONNECTION_FAILURE' if connection_failure else 'NONRETRYABLE_ERROR',
+                       error=error, cause=cause, retry=retry)
+                if not retry:
+                    raise
+                time.sleep(attempt)
+            else:
+                record(attempt, 'BOUNDED_RESPONSE_READ')
+                return raw
+        raise RuntimeError('Exhausted bounded Git-blob transport attempts')
 
     def blob(self, row):
         need(row.get('repository') == REPOSITORY, 'Exact repository')
@@ -84,8 +150,7 @@ class Restorer:
                      'Accept': 'application/vnd.github+json',
                      'X-GitHub-Api-Version': '2022-11-28'})
         bound = 4 * ((row['bytes'] + 2) // 3) + (1 << 20)
-        with self.opener.open(request, timeout=60) as response:
-            raw = response.read(bound + 1)
+        raw = self.blob_response(request, bound, row)
         need(len(raw) <= bound, 'Bounded Git response')
         data = json.loads(raw)
         need(data['sha'] == row['blob'] and data['size'] == row['bytes'] and data['encoding'] == 'base64',
@@ -287,6 +352,10 @@ class Restorer:
             'status': 'EXACT_ALL_ACCEPTED_PRIOR_PATHS_RESTORED',
             'requirements_sha256': REQUIREMENTS_SHA, 'source_object_import_pairs': 80,
             'restored_files': observed, 'original_bytes_reconstructed_or_recompiled': False,
+            'git_blob_transport_maximum_attempts': 3,
+            'git_blob_transport_http_retries': 0,
+            'git_blob_transport_log_sha256': digest(self.blob_transport_trace),
+            'git_blob_transport_log_bytes': self.blob_transport_trace.stat().st_size,
             'p196_compilations': 0, 'p196_replays': 0})
 
 def main():
@@ -313,7 +382,12 @@ def main():
         restorer.restore_inputs()
     except BaseException as error:
         dump(STATE / 'restoration_failure.json', {'status': 'RESTORATION_INCOMPLETE',
-             'error_class': type(error).__name__, 'p196_compilations': 0, 'p196_replays': 0})
+             'error_class': type(error).__name__,
+             'last_git_blob_transport': restorer.last_git_blob_transport,
+             'git_blob_transport_log': 'git_blob_transport_attempts.log',
+             'git_blob_transport_maximum_attempts': 3,
+             'git_blob_transport_http_retries': 0,
+             'p196_compilations': 0, 'p196_replays': 0})
         raise RuntimeError('Restoration incomplete; retained receipts identify the completed boundary') from None
     finally:
         for handle in restorer.zip_handles.values():
