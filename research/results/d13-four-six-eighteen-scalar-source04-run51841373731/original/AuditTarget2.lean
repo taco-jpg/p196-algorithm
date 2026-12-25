@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.EvenFourSixEighteenPhysical
+#print axioms UniformSixRelaxationProbe.EvenFourSixEighteenTurn.rules_of_twelve_windows
+#print axioms UniformSixRelaxationProbe.EvenFourSixEighteenTurn.fields_rules
+#print axioms UniformSixRelaxationProbe.EvenFourSixEighteenTurn.fields_normalized_rules
