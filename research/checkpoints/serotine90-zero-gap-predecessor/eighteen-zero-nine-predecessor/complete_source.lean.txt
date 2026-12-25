@@ -1,0 +1,246 @@
+import P196.Foundations.LychrelDigitSums
+import P196.N152CarrySeparation.NeutralRunInverse
+
+/-! SAME-source entry into the existing nongrowth nine inverse grammar.
+Every carry is an actual carry of one admissible finite source.
+Excluded research draft: native verification pending. -/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNinePredecessor
+open DecimalDigits FoldedDecimal
+open N152CarrySeparation.NeutralRunInverse
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+def EighteenZeroNineEntry (a : Nat → Nat) (L : Nat) : Prop :=
+  carry a L = 0 ∧
+  a 0 = 9 ∧ a 1 = 0 ∧ a 2 = 4 ∧
+  carry a 1 = 0 ∧ carry a 2 = 0 ∧ carry a 3 = 0 ∧
+  carry a (L-1) = 0 ∧ carry a (L-2) = 0 ∧ carry a (L-3) = 1
+
+private theorem growth_outer_eighteen_impossible (A c : Nat)
+    (hA : A ≤ 18) (hc : c = A/10)
+    (he : 18+10*c = A+1) : False := by omega
+
+private theorem outer_eighteen (A h : Nat)
+    (hA : A ≤ 18) (hh : h ≤ 1)
+    (hc : (A+h)/10 = 0)
+    (he : A%10+(A+h)%10 = 18) :
+    A = 9 ∧ h = 0 := by omega
+
+private theorem inner_zero (A h : Nat)
+    (hA : A ≤ 18) (hh : h ≤ 1)
+    (hc : (A+h)/10 = 0)
+    (he : A%10+(A+h)%10 = 0) :
+    A = 0 ∧ h = 0 := by omega
+
+private theorem inner_nine_from_zero (A h : Nat)
+    (hA : A ≤ 18) (hh : h ≤ 1)
+    (hc : (A+h)/10 = 0)
+    (he : A%10+(A+h)%10 = 9) :
+    A = 4 ∧ h = 1 := by omega
+
+/-- Target prefix18,0,9 forces source entry9,0,4 with actual carry ports.
+The source is supplied; no predecessor is selected. -/
+theorem eighteen_zero_nine_predecessor_entry
+    (a : Nat → Nat) (L : Nat) (ha : Admissible L a) (hL : 3 ≤ L)
+    (h0 : nextColumns a L 0 = 18)
+    (h1 : nextColumns a L 1 = 0)
+    (h2 : nextColumns a L 2 = 9) :
+    EighteenZeroNineEntry a L := by
+  have cb := carry_bounded a L ha.2.2.1
+  have hcBound := cb L (Nat.le_refl L)
+  have hcCases : carry a L = 0 ∨ carry a L = 1 := by omega
+  have hc : carry a L = 0 := by
+    rcases hcCases with hz | ho
+    · exact hz
+    · have he := next_column_overflow_outer a L ha.1 ho
+      rw [h0] at he
+      have hlo : carry a 1 = a 0/10 := by
+        change (a 0+carry a 0)/10 = a 0/10
+        rfl
+      exact False.elim (growth_outer_eighteen_impossible
+        (a 0) (carry a 1) (ha.2.2.1 0 ha.1) hlo he)
+  have hi1 : 1 < L := by omega
+  have hi2 : 2 < L := by omega
+  have ix0 : L-1-0 = L-1 := by omega
+  have ix1 : L-1-1 = L-2 := by omega
+  have ix2 : L-1-2 = L-3 := by omega
+  have ht0 : (a 0+carry a (L-1))/10 = 0 := by
+    have h := (folded_carry_transition a L 0 ha.1 ha.2.2.2.1).2
+    simpa only [Nat.sub_zero, ix0, hc] using h.symm
+  have he0 : a 0%10+(a 0+carry a (L-1))%10 = 18 := by
+    have h := (folded_emission_no_overflow a L 0 ha.1 ha.2.2.2.1 hc).symm.trans h0
+    simpa only [ix0, show carry a 0 = 0 from rfl, Nat.add_zero] using h
+  obtain ⟨ha0, hh1⟩ := outer_eighteen (a 0) (carry a (L-1))
+    (ha.2.2.1 0 ha.1) (cb _ (Nat.sub_le _ _)) ht0 he0
+  have hl1 : carry a 1 = 0 := by
+    change (a 0+0)/10 = 0
+    rw [ha0]
+  have ht1 : (a 1+carry a (L-2))/10 = 0 := by
+    have h := (folded_carry_transition a L 1 hi1 ha.2.2.2.1).2
+    simpa only [ix1, hh1] using h.symm
+  have he1 : a 1%10+(a 1+carry a (L-2))%10 = 0 := by
+    have h := (folded_emission_no_overflow a L 1 hi1 ha.2.2.2.1 hc).symm.trans h1
+    simpa only [ix1, hl1, Nat.add_zero] using h
+  obtain ⟨ha1, hh2⟩ := inner_zero (a 1) (carry a (L-2))
+    (ha.2.2.1 1 hi1) (cb _ (Nat.sub_le _ _)) ht1 he1
+  have hl2 : carry a 2 = 0 := by
+    change (a 1+carry a 1)/10 = 0
+    rw [ha1, hl1]
+  have ht2 : (a 2+carry a (L-3))/10 = 0 := by
+    have h := (folded_carry_transition a L 2 hi2 ha.2.2.2.1).2
+    simpa only [ix2, hh2] using h.symm
+  have he2 : a 2%10+(a 2+carry a (L-3))%10 = 9 := by
+    have h := (folded_emission_no_overflow a L 2 hi2 ha.2.2.2.1 hc).symm.trans h2
+    simpa only [ix2, hl2, Nat.add_zero] using h
+  obtain ⟨ha2, hh3⟩ := inner_nine_from_zero (a 2) (carry a (L-3))
+    (ha.2.2.1 2 hi2) (cb _ (Nat.sub_le _ _)) ht2 he2
+  have hl3 : carry a 3 = 0 := by
+    change (a 2+carry a 2)/10 = 0
+    rw [ha2, hl2]
+  exact ⟨hc, ha0, ha1, ha2, hl1, hl2, hl3, hh1, hh2, hh3⟩
+
+def sourceSegment (a : Nat → Nat) : Nat → Nat → List Nat
+  | _, 0 => []
+  | s, n+1 => a s :: sourceSegment a (s+1) n
+
+def inverseCarryState (a : Nat → Nat) (L i : Nat) : Nat :=
+  state (carry a i) (carry a (L-i))
+
+private theorem actual_nine_cell
+    (a : Nat → Nat) (L i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0)
+    (hi : i < L) (he : nextColumns a L i = 9) :
+    (a i = 9 ∧ canHold (inverseCarryState a L i) ∧
+      inverseCarryState a L (i+1) = inverseCarryState a L i) ∨
+    (a i = tile (inverseCarryState a L i) ∧
+      inverseCarryState a L (i+1) = tick (inverseCarryState a L i)) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have hl := (folded_carry_transition a L i hi ha.2.2.2.1).1
+  have hh := (folded_carry_transition a L i hi ha.2.2.2.1).2
+  have hm : L-1-i = L-(i+1) := by omega
+  have hem := (folded_emission_no_overflow a L i hi ha.2.2.2.1 hc).symm.trans he
+  have hcell := (neutral_cell (a i) (carry a i) (carry a (L-1-i))
+    (ha.2.2.1 i hi) (cb i (Nat.le_of_lt hi))
+    (cb _ (Nat.le_trans (Nat.sub_le (L-1) i) (Nat.sub_le L 1)))).mp hem
+  simpa only [inverseCarryState, ← hl, ← hh, hm] using hcell
+
+private theorem actual_nine_route
+    (a : Nat → Nat) (L start n : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0)
+    (hroom : start+n ≤ L)
+    (hn : ∀ i, start ≤ i → i < start+n → nextColumns a L i = 9) :
+    Route (inverseCarryState a L start) (sourceSegment a start n)
+      (inverseCarryState a L (start+n)) := by
+  induction n generalizing start with
+  | zero =>
+      simpa only [sourceSegment, Nat.add_zero] using
+        (Route.nil (inverseCarryState a L start))
+  | succ n ih =>
+      have hi : start < L := by omega
+      have hcell := actual_nine_cell a L start ha hc hi
+        (hn start (Nat.le_refl _) (by omega))
+      have hr := ih (start+1) (by omega)
+        (fun i hlo hhi => hn i (by omega) (by omega))
+      have hend : start+1+n = start+(n+1) := by omega
+      rw [hend] at hr
+      change Route (inverseCarryState a L start)
+        (a start :: sourceSegment a (start+1) n)
+        (inverseCarryState a L (start+(n+1)))
+      rcases hcell with ⟨hx, hs, ht⟩ | ⟨hx, ht⟩
+      · have hrest : Route (inverseCarryState a L start)
+            (sourceSegment a (start+1) n)
+            (inverseCarryState a L (start+(n+1))) := by
+          simpa only [ht] using hr
+        simpa only [hx] using (Route.hold hs hrest)
+      · have hrest : Route (tick (inverseCarryState a L start))
+            (sourceSegment a (start+1) n)
+            (inverseCarryState a L (start+(n+1))) := by
+          simpa only [ht] using hr
+        simpa only [hx] using (Route.move hrest)
+
+def FourteenSourceExit (a : Nat → Nat) (L j : Nat) : Prop :=
+  (a j = 7 ∧ inverseCarryState a L j = 0 ∧ inverseCarryState a L (j+1) = 0) ∨
+  (a j = 17 ∧ inverseCarryState a L j = 1 ∧ inverseCarryState a L (j+1) = 3) ∨
+  (a j = 16 ∧ inverseCarryState a L j = 2 ∧ inverseCarryState a L (j+1) = 2) ∨
+  (a j = 6 ∧ inverseCarryState a L j = 3 ∧ inverseCarryState a L (j+1) = 1)
+
+private theorem fourteen_cell (x l h u z : Nat)
+    (hx : x ≤ 18) (hl : l ≤ 1) (hh : h ≤ 1)
+    (hu : u ≤ 1) (hz : z ≤ 1)
+    (hlo : u = (x+l)/10) (hhi : h = (x+z)/10)
+    (he : (x+l)%10+(x+z)%10 = 14) :
+    (x=7 ∧ l=0 ∧ h=0 ∧ u=0 ∧ z=0) ∨
+    (x=17 ∧ l=0 ∧ h=1 ∧ u=1 ∧ z=0) ∨
+    (x=16 ∧ l=1 ∧ h=1 ∧ u=1 ∧ z=1) ∨
+    (x=6 ∧ l=1 ∧ h=0 ∧ u=0 ∧ z=1) := by
+  have hlcases : l=0 ∨ l=1 := by omega
+  have hzcases : z=0 ∨ z=1 := by omega
+  rcases hlcases with hl0 | hl1 <;>
+    rcases hzcases with hz0 | hz1 <;> omega
+
+private theorem actual_fourteen_exit
+    (a : Nat → Nat) (L j : Nat) (ha : Admissible L a)
+    (hc : carry a L = 0) (hj : j < L)
+    (he : nextColumns a L j = 14) :
+    FourteenSourceExit a L j := by
+  have cb := carry_bounded a L ha.2.2.1
+  have hl := (folded_carry_transition a L j hj ha.2.2.2.1).1
+  have hh := (folded_carry_transition a L j hj ha.2.2.2.1).2
+  have hm : L-1-j = L-(j+1) := by omega
+  have hem := (folded_emission_no_overflow a L j hj ha.2.2.2.1 hc).symm.trans he
+  have hcases := fourteen_cell (a j) (carry a j) (carry a (L-j))
+    (carry a (j+1)) (carry a (L-1-j))
+    (ha.2.2.1 j hj) (cb j (Nat.le_of_lt hj))
+    (cb _ (Nat.sub_le _ _)) (cb (j+1) (by omega))
+    (cb _ (Nat.le_trans (Nat.sub_le (L-1) j) (Nat.sub_le L 1)))
+    hl hh hem
+  rcases hcases with h7 | h17 | h16 | h6
+  · rcases h7 with ⟨hx, hlo, hhi, hout, hback⟩
+    exact Or.inl ⟨hx, by simpa only [inverseCarryState, hlo, hhi, state],
+      by simpa only [inverseCarryState, ← hm, hout, hback, state]⟩
+  · rcases h17 with ⟨hx, hlo, hhi, hout, hback⟩
+    exact Or.inr (Or.inl ⟨hx, by simpa only [inverseCarryState, hlo, hhi, state],
+      by simpa only [inverseCarryState, ← hm, hout, hback, state]⟩)
+  · rcases h16 with ⟨hx, hlo, hhi, hout, hback⟩
+    exact Or.inr (Or.inr (Or.inl ⟨hx, by simpa only [inverseCarryState, hlo, hhi, state],
+      by simpa only [inverseCarryState, ← hm, hout, hback, state]⟩))
+  · rcases h6 with ⟨hx, hlo, hhi, hout, hback⟩
+    exact Or.inr (Or.inr (Or.inr ⟨hx, by simpa only [inverseCarryState, hlo, hhi, state],
+      by simpa only [inverseCarryState, ← hm, hout, hback, state]⟩))
+
+/-- The SAME predecessor enters the already verified neutral inverse grammar
+at state0. All non-nine source symbols and the exit phase are supplied by
+that grammar; the final target14 retains its actual correlated source ports. -/
+theorem eighteen_zero_nine_predecessor_route
+    (a : Nat → Nat) (L j : Nat) (ha : Admissible L a)
+    (hj0 : 3 ≤ j) (hj : j < L)
+    (h0 : nextColumns a L 0 = 18)
+    (h1 : nextColumns a L 1 = 0)
+    (hnine : ∀ i, 2 ≤ i → i < j → nextColumns a L i = 9)
+    (hfourteen : nextColumns a L j = 14) :
+    EighteenZeroNineEntry a L ∧
+    Route 0 (sourceSegment a 2 (j-2)) (inverseCarryState a L j) ∧
+    (sourceSegment a 2 (j-2)).filter (· != 9) =
+      cycleWord 0 (nonneutralCount (sourceSegment a 2 (j-2))) ∧
+    inverseCarryState a L j =
+      nonneutralCount (sourceSegment a 2 (j-2)) % 4 ∧
+    FourteenSourceExit a L j := by
+  have he := eighteen_zero_nine_predecessor_entry a L ha (by omega)
+    h0 h1 (hnine 2 (by decide) (by omega))
+  have hkeep := he
+  obtain ⟨hc, _, _, _, _, hl2, _, _, hh2, _⟩ := he
+  have hstart : inverseCarryState a L 2 = 0 := by
+    simp only [inverseCarryState, hl2, hh2, state]
+  have hend : 2+(j-2) = j := by omega
+  have hr := actual_nine_route a L 2 (j-2) ha hc (by omega)
+    (fun i hlo hhi => hnine i hlo (by omega))
+  rw [hstart, hend] at hr
+  have hf := actual_fourteen_exit a L j ha hc hj hfourteen
+  refine ⟨hkeep, hr, route_strip hr, ?_, hf⟩
+  simpa only [Nat.zero_add] using (route_phase hr (by decide))
+
+#print axioms eighteen_zero_nine_predecessor_entry
+#print axioms eighteen_zero_nine_predecessor_route
+end P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNinePredecessor

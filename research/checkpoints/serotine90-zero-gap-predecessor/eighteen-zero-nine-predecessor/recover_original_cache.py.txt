@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Inactive data-only inventory of three original N152 dependency product sets.
+
+Usage: python3 -B inventory_original_neutral_cache.py ORIGINAL_CHECKOUT RESTORED_CACHE RESTORE_RECEIPT EXCLUDED_OUTPUT
+
+No compiler, Lake, official checker, network, shell, Git, cache save, or active-tree
+installation is invoked. All observed products remain original bytes. This
+inventory cannot establish a new theorem acceptance or invent a replay-ledger key.
+The external restore controller must independently bind the exact cache match.
+"""
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True
+EXPECTED_CACHE_KEY = "lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-bda1a0c169131c1970327fdbf53c553123af75a8-51654400414-1"
+ORIGINAL_CONTEXT = {
+    "run_id": 51654400414,
+    "job_id": 159668072712,
+    "source_commit": "bda1a0c169131c1970327fdbf53c553123af75a8",
+    "source_ref": "refs/heads/research/aaec-canonical-pair-constraints-20261224",
+    "cache_path": "lean/.lake",
+    "observed_saved_cache_bytes": 58213161,
+    "original_job_log_git_blob": "3018f2beb57853d05812bc58667d58100b67cc18",
+    "original_workflow_git_blob": "7b619f52a597679f045c5282d7b4c51fbbc82254",
+}
+INPUTS = [
+    {
+        "module": "P196.N152CarrySeparation.CarrySeparation",
+        "source_blob": "f575da48661c99f11cfbee5e451e1c65b8afb9e5",
+        "source_sha256": "082505ab8fd7e4448f4b6a89ea794b0f2b70c3897146b5b451d8eed0d3c06876",
+        "object_sha256": "93f6897eed222392bd4f9b824ba452d835fd6fff8b21187c2407a3e7f766ab8c"
+    },
+    {
+        "module": "P196.N152CarrySeparation.TraceExit",
+        "source_blob": "59bff92fbd41545875811495f210beed7c947815",
+        "source_sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2",
+        "object_sha256": "a51aaaff19533a32368450de6f3bd8c824ef6a038abed5c6dcbd8dad2ea48749"
+    },
+    {
+        "module": "P196.N152CarrySeparation.NeutralRunInverse",
+        "source_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+        "source_sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c",
+        "object_sha256": "2bbbc9fa30fbfc78b2aa08f50b8c638066d806619754ed18e5a5ef5f3bf255ce"
+    }
+]
+PRODUCT_SUFFIXES = (".olean", ".olean.hash", ".ilean", ".ilean.hash", ".trace")
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def record(raw):
+    return {"bytes": len(raw), "sha256": digest(raw)}
+
+
+def safe_regular(base, relative):
+    rel = Path(relative)
+    require(not rel.is_absolute() and rel.parts and ".." not in rel.parts,
+            "Invalid relative path: " + relative)
+    p = base
+    for part in rel.parts:
+        p = p / part
+        require(not p.is_symlink(), "Symlink rejected: " + str(p))
+    require(p.is_file(), "Missing regular original file: " + str(p))
+    return p
+
+
+def read_original(base, relative):
+    p = safe_regular(base, relative)
+    st = p.stat()
+    raw = p.read_bytes()
+    st_after = p.stat()
+    before = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+    after = (st_after.st_dev, st_after.st_ino, st_after.st_size,
+             st_after.st_mtime_ns, st_after.st_ctime_ns)
+    require(before == after, "Original changed during read: " + relative)
+    return raw, before
+
+
+def product_paths(module):
+    stem = module.replace(".", "/")
+    return ["build/lib/lean/" + stem + suffix for suffix in PRODUCT_SUFFIXES] + [
+        "build/ir/" + stem + ".c",
+        "build/ir/" + stem + ".c.hash",
+    ]
+
+
+def within(child, parent):
+    return child == parent or parent in child.parents
+
+
+def main(argv):
+    require(len(argv) == 5, "Expected ORIGINAL_CHECKOUT RESTORED_CACHE RESTORE_RECEIPT EXCLUDED_OUTPUT")
+    checkout_arg, cache_arg, receipt_arg, output_arg = map(Path, argv[1:])
+    require(checkout_arg.is_dir() and not checkout_arg.is_symlink(), "Invalid original checkout")
+    require(cache_arg.is_dir() and not cache_arg.is_symlink(), "Invalid restored cache")
+    require(receipt_arg.is_file() and not receipt_arg.is_symlink(), "Invalid restore receipt")
+    require(not output_arg.exists() and not output_arg.is_symlink(), "Output must be new")
+    checkout, cache, receipt, output = (
+        checkout_arg.resolve(), cache_arg.resolve(), receipt_arg.resolve(), output_arg.resolve())
+    require(not within(output, checkout) and not within(output, cache),
+            "Excluded output must be outside both original inputs")
+    require(not within(checkout, output) and not within(cache, output),
+            "Excluded output cannot contain an original input")
+    raw_receipt = receipt.read_bytes()
+    context = json.loads(raw_receipt)
+    require(context.get("cache_matched_key") == EXPECTED_CACHE_KEY, "Exact original cache key required")
+    require(context.get("cache_hit") is True, "Successful exact cache match required")
+
+    report = {
+        "schema": "p196-r90-neutral-original-cache-inventory-v1",
+        "status": "INCOMPLETE_NOT_ACCEPTANCE",
+        "original_context": ORIGINAL_CONTEXT,
+        "expected_cache_key": EXPECTED_CACHE_KEY,
+        "restore_receipt": record(raw_receipt),
+        "cache_context_independently_authenticated_by_this_script": False,
+        "qualification": [
+            "The caller must bind the genuine original cache transport; this script checks its recorded exact match.",
+            "Known source and olean identities are checked against existing accepted dependency evidence.",
+            "Other product identities are observed from the restored cache; no previous binding is invented.",
+            "No original dependency is compiled or replayed, and no ledger entry is synthesized.",
+            "No product is installed into an active workspace by this script.",
+        ],
+        "modules": {},
+        "missing_products": [],
+        "active_installations": 0,
+        "compiler_invocations": 0,
+        "official_replays": 0,
+        "ledger_entries_synthesized": 0,
+    }
+    pending = {}
+    snapshots = []
+    for item in INPUTS:
+        module = item["module"]
+        source_rel = "lean/" + module.replace(".", "/") + ".lean"
+        source, source_stat = read_original(checkout, source_rel)
+        require(digest(source) == item["source_sha256"], "Exact source mismatch: " + module)
+        pending["original/source/" + source_rel] = source
+        snapshots.append((checkout, source_rel, source_stat, digest(source)))
+        products = {}
+        for relative in product_paths(module):
+            try:
+                raw, stat = read_original(cache, relative)
+            except ValueError as exc:
+                report["missing_products"].append({"module": module, "path": relative,
+                                                   "reason": str(exc)})
+                continue
+            if relative.endswith(".olean"):
+                require(digest(raw) == item["object_sha256"], "Exact accepted olean mismatch: " + module)
+            products[relative] = record(raw)
+            pending["original/cache/" + relative] = raw
+            snapshots.append((cache, relative, stat, digest(raw)))
+        report["modules"][module] = {
+            **item, "source": record(source), "products": products,
+            "complete_seven_original_products": len(products) == 7,
+        }
+
+    ledger_path = cache / "kernel-replay-ok.json"
+    if ledger_path.is_file():
+        raw, stat = read_original(cache, "kernel-replay-ok.json")
+        ledger = json.loads(raw)
+        require(isinstance(ledger, dict), "Original ledger must be a JSON object")
+        pending["original/cache/kernel-replay-ok.json"] = raw
+        snapshots.append((cache, "kernel-replay-ok.json", stat, digest(raw)))
+        report["original_ledger"] = {
+            **record(raw),
+            "selected_entries": {x["module"]: ledger.get(x["module"]) for x in INPUTS},
+            "unchanged_bytes_preserved": True,
+        }
+    else:
+        report["original_ledger"] = None
+
+    for base, relative, before, expected_sha in snapshots:
+        raw, after = read_original(base, relative)
+        require(after == before and digest(raw) == expected_sha,
+                "Protected original changed: " + relative)
+    report["original_inputs_unchanged"] = True
+    if not report["missing_products"]:
+        report["status"] = "INVENTORY_COMPLETE_NOT_CANONICAL_ACCEPTANCE"
+        require(sum(len(v["products"]) for v in report["modules"].values()) == 21,
+                "Wrong selected product count")
+
+    output.mkdir(parents=True, exist_ok=False)
+    for relative, raw in pending.items():
+        target = output / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(raw)
+    (output / "original-restore-receipt.json").write_bytes(raw_receipt)
+    report_raw = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode()
+    (output / "inventory.json").write_bytes(report_raw)
+    print(json.dumps({"status": report["status"], "selected_modules": 3,
+                      "observed_products": sum(len(v["products"]) for v in report["modules"].values()),
+                      "missing_products": len(report["missing_products"]),
+                      "inventory": record(report_raw)}, sort_keys=True))
+    return 0 if not report["missing_products"] else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))
