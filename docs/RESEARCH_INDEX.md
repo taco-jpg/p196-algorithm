@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-639 registered groups; 7,162 distinct active Lean modules; 12,983 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+647 registered groups; 7,202 distinct active Lean modules; 13,105 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -1807,6 +1807,86 @@ For each actual First228 root856, the same twelve incoming edges64..75 force pha
 **Endpoint registry:** [lean/registry.d/N228ClosingPrefix856TwelveEdges.json](<../lean/registry.d/N228ClosingPrefix856TwelveEdges.json>). **Modules:** 3. **Endpoint registrations:** 13.
 
 **Root modules:** [P196.N228ClosingPrefix856TwelveEdges.Scalars](<../lean/P196/N228ClosingPrefix856TwelveEdges/Scalars.lean>), [P196.N228ClosingPrefix856TwelveEdges.Core](<../lean/P196/N228ClosingPrefix856TwelveEdges/Core.lean>), [P196.N228ClosingPrefix856TwelveEdges.First228](<../lean/P196/N228ClosingPrefix856TwelveEdges/First228.lean>).
+
+## N228ClosingPrefix85And86Post107
+
+**registered-result** — Correlated phase60 through phase74 necessary constraints for leading85 and86
+
+Necessary same-Q actual-lap constraints and local exclusions for leading85/86, retaining complete finite tails, actual shared words and correlated carries. Twenty-five source-reviewed new symbolic modules; no whole85/86 exclusion, global First228 nonexistence, original196 entry, Python-language semantics, candidate existence or solver result is claimed.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix85And86Post107.json](<../lean/registry.d/N228ClosingPrefix85And86Post107.json>). **Modules:** 25. **Endpoint registrations:** 68.
+
+**Root modules:** [P196.N228ClosingPrefix85.Phase60Bounds](<../lean/P196/N228ClosingPrefix85/Phase60Bounds.lean>), [P196.N228ClosingPrefix85.Phase60SeventeenBounds](<../lean/P196/N228ClosingPrefix85/Phase60SeventeenBounds.lean>), [P196.N228ClosingPrefix85.Phase61Sources](<../lean/P196/N228ClosingPrefix85/Phase61Sources.lean>), [P196.N228ClosingPrefix85.Phase61Exclusions](<../lean/P196/N228ClosingPrefix85/Phase61Exclusions.lean>), [P196.N228ClosingPrefix85.Phase61Triples](<../lean/P196/N228ClosingPrefix85/Phase61Triples.lean>), [P196.N228ClosingPrefix85.Phase61FiveExclusions](<../lean/P196/N228ClosingPrefix85/Phase61FiveExclusions.lean>), [P196.N228ClosingPrefix85.Phase63Source](<../lean/P196/N228ClosingPrefix85/Phase63Source.lean>), [P196.N228ClosingPrefix85.Phase62Exclusions](<../lean/P196/N228ClosingPrefix85/Phase62Exclusions.lean>), [P196.N228ClosingPrefix85.Phase62Preimages](<../lean/P196/N228ClosingPrefix85/Phase62Preimages.lean>), [P196.N228ClosingPrefix85.Phase67Source](<../lean/P196/N228ClosingPrefix85/Phase67Source.lean>), [P196.N228ClosingPrefix85.Phase65Sources](<../lean/P196/N228ClosingPrefix85/Phase65Sources.lean>), [P196.N228ClosingPrefix85.Phase64Exclusion](<../lean/P196/N228ClosingPrefix85/Phase64Exclusion.lean>), [P196.N228ClosingPrefix85.Phase65ThreeCases](<../lean/P196/N228ClosingPrefix85/Phase65ThreeCases.lean>), [P196.N228ClosingPrefix85.Phase64Preimages](<../lean/P196/N228ClosingPrefix85/Phase64Preimages.lean>), [P196.N228ClosingPrefix85.Phase62ThirdBounds](<../lean/P196/N228ClosingPrefix85/Phase62ThirdBounds.lean>), [P196.N228ClosingPrefix85.Phase64EighteenBounds](<../lean/P196/N228ClosingPrefix85/Phase64EighteenBounds.lean>), [P196.N228ClosingPrefix85.Phase64TenSources](<../lean/P196/N228ClosingPrefix85/Phase64TenSources.lean>), [P196.N228ClosingPrefix85.Phase64MiddleRefinement](<../lean/P196/N228ClosingPrefix85/Phase64MiddleRefinement.lean>), [P196.N228ClosingPrefix85.Phase63Triples](<../lean/P196/N228ClosingPrefix85/Phase63Triples.lean>), [P196.N228ClosingPrefix85.Phase64Survivors](<../lean/P196/N228ClosingPrefix85/Phase64Survivors.lean>), [P196.N228ClosingPrefix85.Phase62Survivors](<../lean/P196/N228ClosingPrefix85/Phase62Survivors.lean>), [P196.N228ClosingPrefix85.Phase62SharpSurvivors](<../lean/P196/N228ClosingPrefix85/Phase62SharpSurvivors.lean>), [P196.N228ClosingPrefix86.LowBranchPhase71](<../lean/P196/N228ClosingPrefix86/LowBranchPhase71.lean>), [P196.N228ClosingPrefix86.MiddleBranchPhase71](<../lean/P196/N228ClosingPrefix86/MiddleBranchPhase71.lean>), [P196.N228ClosingPrefix86.Phase72SixCases](<../lean/P196/N228ClosingPrefix86/Phase72SixCases.lean>).
+
+## N228ClosingPrefix85Phase55HighBranch
+
+**registered-result** — Complete phase54/55 exclusions for the general85 high-branch predecessors
+
+Complete phase54/55 arithmetic bounds and actual-source preimages exclude phase56 prefixes12,18 and3,18,16 at every independent original lap. Arbitrary finite tails and full borders2/4 are retained. No whole85 or whole-high-branch exclusion.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix85Phase55HighBranch.json](<../lean/registry.d/N228ClosingPrefix85Phase55HighBranch.json>). **Modules:** 1. **Endpoint registrations:** 8.
+
+**Root modules:** [P196.N228ClosingPrefix85.Phase55HighBranchExclusions](<../lean/P196/N228ClosingPrefix85/Phase55HighBranchExclusions.lean>).
+
+## N228ClosingPrefix86
+
+**registered-result** — Actual incoming words and carries for the leading86 family
+
+Necessary actual incoming-word and carry constraints for Q(76*k.val)=[8,6]++T, for the same Q and arbitrary finite T at each k:Fin 3. No whole-prefix exclusion or existence result. The phase75 remainder may be empty; this gate claims only the three reviewed necessary endpoints, including a physical third coefficient.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86.json](<../lean/registry.d/N228ClosingPrefix86.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.N228ClosingPrefix86.Core](<../lean/P196/N228ClosingPrefix86/Core.lean>).
+
+## N228ClosingPrefix86EarlierStructure
+
+**registered-result** — Four necessary earlier prefixes for each actual leading86 root
+
+For the same actual First228 Q and each independent k:Fin 3, Q(76*k.val)=8::6::T implies that Q((76*k.val+226)%228) has one of the four necessary prefixes [1,3,0], [1,12,0], [10,12,0], [1,12,9]. In the last case the same physical suffix A satisfies exitCarry A.reverse 1=1. The complete phase73 edge cannot produce prefix [10,3,0]. All four actual incoming words and arbitrary finite tails are retained; no width, mass or equality-between-roots premise. Necessary structure only; no whole Prefix86 exclusion or global First228 existence/nonexistence claim.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86EarlierStructure.json](<../lean/registry.d/N228ClosingPrefix86EarlierStructure.json>). **Modules:** 6. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.N228ClosingPrefix86.EarlierStructure](<../lean/P196/N228ClosingPrefix86/EarlierStructure.lean>).
+
+## N228ClosingPrefix86General85Extended
+
+**registered-result** — Actual Prefix86 low-third structure and extended Prefix85 closing chain
+
+Necessary same-Q actual-lap closing constraints for leading86 and general85, with complete finite tails, actual suffix carries and original boundary words retained. Five new symbolic sources, seven byte-identical previously checked dependencies. No whole85/86 exclusion or global First228 conclusion.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86General85Extended.json](<../lean/registry.d/N228ClosingPrefix86General85Extended.json>). **Modules:** 12. **Endpoint registrations:** 16.
+
+**Root modules:** [P196.N228ClosingPrefix86.Phase72LowThird](<../lean/P196/N228ClosingPrefix86/Phase72LowThird.lean>), [P196.N228ClosingPrefix85.Phase73Tail](<../lean/P196/N228ClosingPrefix85/Phase73Tail.lean>), [P196.N228ClosingPrefix85.SixEdges](<../lean/P196/N228ClosingPrefix85/SixEdges.lean>), [P196.N228ClosingPrefix85.Phase71Source](<../lean/P196/N228ClosingPrefix85/Phase71Source.lean>), [P196.N228ClosingPrefix85.ExtendedChain](<../lean/P196/N228ClosingPrefix85/ExtendedChain.lean>), [P196.N228ClosingPrefix856SixEdges.Core](<../lean/P196/N228ClosingPrefix856SixEdges/Core.lean>), [P196.N228ClosingPrefix856EightEdges.Core](<../lean/P196/N228ClosingPrefix856EightEdges/Core.lean>), [P196.N228ClosingPrefix856EightEdges.Scalars](<../lean/P196/N228ClosingPrefix856EightEdges/Scalars.lean>), [P196.N228ClosingPrefix856TenEdges.Core](<../lean/P196/N228ClosingPrefix856TenEdges/Core.lean>), [P196.N228ClosingPrefix856TenEdges.Scalars](<../lean/P196/N228ClosingPrefix856TenEdges/Scalars.lean>), [P196.N228ClosingPrefix856TwelveEdges.Core](<../lean/P196/N228ClosingPrefix856TwelveEdges/Core.lean>), [P196.N228ClosingPrefix856TwelveEdges.Scalars](<../lean/P196/N228ClosingPrefix856TwelveEdges/Scalars.lean>).
+
+## N228ClosingPrefix86Phases7273
+
+**registered-result** — Three necessary phase74 prefixes for each actual leading86 root
+
+For the same actual First228 Q and each independent k:Fin 3, Q(76*k.val)=8::6::T forces Q((76*k.val+226)%228) to begin [1,3,0], [1,12,0], or [1,12,9]. The last case retains exitCarry A.reverse 1=1 for its same physical suffix A. Exact phase73 predecessor APIs retain the actual source words and suffix carries. The phase72 high-tail exclusion applies only to target [14,15,9] with its actual suffix reverse-input0 carry equal to1, removing the former phase74 [10,12,0] case. All four incoming words and arbitrary finite tails are shared across the proof. No width, mass, equal-root, existence, whole Prefix86 exclusion or global First228 conclusion.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86Phases7273.json](<../lean/registry.d/N228ClosingPrefix86Phases7273.json>). **Modules:** 9. **Endpoint registrations:** 11.
+
+**Root modules:** [P196.N228ClosingPrefix86.Phase74HeadOne](<../lean/P196/N228ClosingPrefix86/Phase74HeadOne.lean>).
+
+## N228ClosingPrefix86Sharp85
+
+**registered-result** — Actual Prefix86 phase73 refinement and general Prefix85 closing structure
+
+Two necessary constraints for original First228 on the same actual Q and each independent k:Fin 3. A leading86 lap root forces its phase73 word to begin [10,1,0] or [10,5,10] with actual reverse-input0 suffix carry0, or [10,5,9] with actual suffix carry1. The new phase72 high-tail lemma removes the prior [10,5,14] alternative. Separately, a leading85 lap root has phase74 source [1,12,9] with actual reverse-input1 suffix carry0 and phase75 source [6,4,2] with actual reverse-input0 suffix carry1, retaining the exact physical root-tail expression. All middle words, terminal borders and arbitrary finite tails remain shared; no width, mass or equal-root premise and no whole85/86 exclusion, existence, global First228 or original196 conclusion.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86Sharp85.json](<../lean/registry.d/N228ClosingPrefix86Sharp85.json>). **Modules:** 2. **Endpoint registrations:** 8.
+
+**Root modules:** [P196.N228ClosingPrefix86.Phase73Sharp](<../lean/P196/N228ClosingPrefix86/Phase73Sharp.lean>), [P196.N228ClosingPrefix85.Core](<../lean/P196/N228ClosingPrefix85/Core.lean>).
+
+## N228ClosingPrefix87
+
+**registered-result** — Isolated verification of N228ClosingPrefix87
+
+Exact original First228 necessary conditions; P196 unresolved. CI outcome pending.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix87.json](<../lean/registry.d/N228ClosingPrefix87.json>). **Modules:** 2. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.N228ClosingPrefix87.Scalars](<../lean/P196/N228ClosingPrefix87/Scalars.lean>), [P196.N228ClosingPrefix87.Core](<../lean/P196/N228ClosingPrefix87/Core.lean>).
 
 ## N228CycleLift
 
