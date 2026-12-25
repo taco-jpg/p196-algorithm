@@ -1,36 +1,34 @@
-# Serotine94 selective four-module / ten-endpoint checkpoint gate
+# Serotine94 six-module / nineteen-endpoint checkpoint gate
 
-This packet is a TARGET_ONLY continuation of the actual failed run 51696254632. Its fixed comparison base is a7616d9a3a3f7ae84a72a2ec051c5cee1f19debf (tree 5fa882f79a4ea281dd3523a466cd74d710d56f01). The active Lean source tree and canonical registry remain unchanged.
+The fixed comparison base is bc221fbb90a92b6c325ba24e61cf2433231a5374, tree 7b53349244058bb19cda1b30a915b5f3386e12b3. It preserves the actual successful four-module/ten-endpoint run 51697556618. This packet uses the already frozen six-source/nineteen-endpoint scope from inventory 6c296f3b8247405a875cb69d64b2abf50612f1af.
 
-## Fresh scope
+## Fresh native targets
 
-The only fresh modules run in this topological order:
+- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineShortRows (5 exact imported type examples)
+- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineEightZero688Obstruction (6 exact imported type examples)
+- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineFifteenTwoOneObstruction (4 exact imported type examples)
+- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineEightZeroRefinement (1 exact imported type examples)
+- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineSixEightThreeElevenRefinement (2 exact imported type examples)
+- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineEightCommonRefinement (1 exact imported type examples)
 
-- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNinePast121129 (3 exact imported type examples)
-- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineStartSixLeftAncestors (3 exact imported type examples)
-- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineStartSixExclusion (2 exact imported type examples)
-- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineFutureFifth (2 exact imported type examples)
+These six source/audit pairs are unchanged from that reviewed source-only inventory. The audit order is the actual order of the nineteen imported examples 和 printed-axiom commands. The full source declarations 和 intended types are retained in the checkpoint.
 
-The repaired Past121129 source is 54d5e978c13b4f2ab7121c1dd4268c601c0508d9; only its failed private-helper arithmetic proof changes. Its three public theorem statements, imports and full audit are unchanged. The other three source/audit pairs are unchanged from the preceding packet. FutureFifth retains the reviewed three-list simplification repair and runs last.
+## Exact accepted input closure
 
-## Genuine reused inputs
+Only twelve original project modules are restored: three with original canonical reports 和 nine with original raw strict-compile, same-object official-checker 和 imported-audit receipts. The complete project graph contains eighteen reachable nodes: these twelve imports 和 six new targets. There are no missing dependencies or compiled-cache-only rows.
 
-The gate restores exactly 23 original accepted imports: 14 with original canonical reports and nine with original raw compile, same-object official-checker and imported-audit receipts. All 22 prior complete rows, archives, reports and raw-intake bindings remain unchanged. The only added import is the actual completed 3442 module from run 51696254632:
+Nine selected old rows are byte-identical to their previous accepted descriptors. The other three are the actual newly accepted Past121129, StartSixLeftAncestors 和 StartSixExclusion products from run 51697556618, preserved by original intake 32cd1f34d290eef1b4d9ee539cbffeda91ee9252. Their original successful global acceptance is 29192e5b1c13fd76fd2d1bdf903aa52d8ac22ec6.
 
-- Original individual acceptance: 411e76c4eae7eae2c83086e6a7dbf694374b67ba.
-- Original object: 1040840 bytes, SHA256 2181b0cdb055af364a0d0f6ee44e75a1cb11ea43847f0404a234a53dd63b8aff.
-- Complete normalized original intake: 70df90abf73fa1d68cd263573c05974863a7c2d7.
-- Original producer publication: fcd65df18cbe7b8bcfb33c1dfd99799690bf568f. Its overall failure and null global mathematical acceptance remain unchanged.
-- The original archive, failed Past source, diagnostics and every actual partial receipt remain in the comparison-base ancestry.
+The historical pending-source inventory remains unchanged. Separate explicit bindings record StartSix bd04d8fb to its actually accepted repaired 4684d4f9 source, 和 Past121129 9daf9a0c to its actually accepted repaired 54d5e978 source. Old failed variants receive no acceptance credit. Original No6318, StartSix 和 3442 failed-global publications retain their individual completed-module receipts 和 null global acceptances.
 
-The accepted 3442, StartSix and No6318 modules are imports only. No accepted proof is rebuilt or replayed. No target trace or canonical replay key is invented.
+FutureFifth is actually accepted but unreachable from this scope. Its Q9 forward closure, RemainingFifth, regular Fourth 和 SixAncestralInverse are excluded. The later six/ten, C9, C40 sixth, C47, TailCuts 和 other nonselected drafts remain outside the fresh gate.
 
-## Native checks and evidence
+## Verification 和 publication
 
-The unchanged direct-object route uses official Lean 4.19.0 and official lean4checker source e11f65c651edd58d68ba260015d2bfde5102cd7f. Each fresh module must pass strict compilation, official replay of that exact object, then imported full intended-type examples and an allowed-axiom audit. Objects and accepted inputs are checked before and after use.
+The unchanged native route uses official Lean 4.19.0 和 official lean4checker source e11f65c651edd58d68ba260015d2bfde5102cd7f. Each new module must pass strict compilation, official replay of that exact object, then imported full intended-type examples 和 an allowed-axiom audit. Every accepted source/object input is checked before 和 after use. No accepted dependency is rebuilt or replayed; no trace or canonical key is invented.
 
-The runner differs from the preceding aebd92ac controller by ten description, base, target and count lines; all 22 helper bodies and resource controls are unchanged. Limits remain one CPU, one Lean thread, 8 GiB address space, 64 MiB stack and 1200 seconds per native stage. Compile/replay/audit success counters must be 4/4/10.
+The controller differs from the passed 58efb589 controller in ten description/base/target/count lines only. All 22 helper bodies 和 resource limits are unchanged: one CPU, one Lean thread, 8 GiB address space, 64 MiB stack 和 1200 seconds per native stage. Required final counters are 6 fresh compiles, 6 fresh official replays 和 19 exact imported type audits.
 
-The unchanged finite-branch publisher preserves actual sources, objects, original receipts, diagnostics and complete evidence on success or failure. It rejects a changed branch head, never force-pushes, never writes main and does not rerun proof stages. Large archives use the existing bounded chunked transport.
+The unchanged finite-branch publisher preserves actual sources, objects, logs, receipts 和 complete evidence on success or failure. It rejects a changed branch head, never force-pushes or writes main, 和 performs no proof execution. The existing bounded archive transport 和 evidence-path trigger exclusion remain in force.
 
-The held future six/nineteen, separate later six/ten, TailCuts, C9, C40 sixth and all other excluded drafts are outside this gate. Canonical active integration requires its separate gate. P196 remains unresolved.
+This is TARGET_ONLY checkpoint verification. Canonical active integration requires its separate gate. Fresh acceptance remains pending actual execution; P196 remains unresolved.
