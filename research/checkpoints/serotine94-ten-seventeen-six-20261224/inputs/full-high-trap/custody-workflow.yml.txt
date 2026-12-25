@@ -1,0 +1,73 @@
+name: P196 R94 original FullHighTrap provider custody
+'on':
+  push:
+    branches: [research/serotine94-full-high-trap-custody-20261224]
+    paths:
+      - '.github/workflows/p196-r94-full-high-trap-custody.yml'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/full-high-trap/custody_stage.py'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/full-high-trap/custody-bundle.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-r94-original-full-high-trap-custody
+  cancel-in-progress: false
+jobs:
+  original-provider-custody:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    permissions:
+      contents: write
+      actions: read
+    env:
+      CUSTODY_STAGE: research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/full-high-trap/custody_stage.py
+      CUSTODY_BUNDLE: research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/full-high-trap/custody-bundle.json
+      LEAN_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - name: Read exact custody source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check immutable source and bundle
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          pins = {
+              "CUSTODY_STAGE": "40a6090769f64ca897bba742bb946c0879c34cbaa143d3538734a37325e0112d",
+              "CUSTODY_BUNDLE": "9f9bb3094a2dd6afff337999515f205c0f5777e1ed586c1597f96597c9100856",
+          }
+          for key, expected in pins.items():
+              p = Path(os.environ[key])
+              assert p.is_file() and not p.is_symlink(), key
+              assert hashlib.sha256(p.read_bytes()).hexdigest() == expected, key
+          PY
+      - name: Authenticate and publish original providers without proof execution
+        timeout-minutes: 305
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=15s 1200s \
+            python3 "$CUSTODY_STAGE" \
+            --bundle "$CUSTODY_BUNDLE" \
+            --work "$RUNNER_TEMP/r94-full-high-trap-custody" \
+            --publication "$RUNNER_TEMP/r94-full-high-trap-custody-publication.json"
+      - name: Preserve custody output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r94-full-high-trap-original-provider-custody-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 90
+          path: |
+            ${{ runner.temp }}/r94-full-high-trap-custody-publication.json
+            ${{ runner.temp }}/r94-full-high-trap-custody/custody-report.json
+            ${{ runner.temp }}/r94-full-high-trap-custody/original-readables.json
+            ${{ runner.temp }}/r94-full-high-trap-custody/original-provider-carrier.tar.gz
