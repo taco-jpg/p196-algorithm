@@ -1,0 +1,66 @@
+import P196.Direct196Overflow.AZeroJ4ElevenAFourthContinuation
+import P196.Direct196Overflow.AZeroFullHighTrap
+
+/-!
+Physical exclusion of the raw fourth J4 ElevenA profile.
+Current-column fits and the original P/L width relation are explicit.
+The accepted all-natural-index trap obstruction is applied at j+1;
+no fit at j+1 or any later column is assumed.
+-/
+namespace Direct196Overflow.AZeroJ4ElevenAFourthPhysical
+
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroAbsorbingHigh
+open Direct196Overflow.AZeroFullHighTrap
+open Direct196Overflow.AZeroJ4ElevenAFourthContinuation
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem next_row_lower (r : Nat) (hr : 1≤r) : 1≤r+1 :=
+  Nat.le_trans hr (Nat.le_succ r)
+
+private theorem next_row_upper (r : Nat) (hr : r<10) : r+1<11 :=
+  Nat.succ_lt_succ hr
+
+private theorem continuation_high_trapped
+    (s t : Nat → State) (a : Nat → Nat)
+    (h : J4ElevenAFourthContinuation s t a) :
+    HighTrapped (t 1) (t 2) := by
+  rcases h with ⟨_,_,_,_,_,_,_,_,_,_,_,_,hp,hl,_⟩
+  exact ⟨hp.1,hp.2.1,hp.2.2.1,hp.2.2.2,hl.2.2⟩
+
+theorem physical_avoids_j4_eleven_a_fourth
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ i, i<W (r+1) →
+      q (r+1) i=nextColumns (q r) (W r) i)
+    (hfit : ∀ r, 1≤r → r<11 → j<W r)
+    (hwidthPL : W 1≤W 2) :
+    ¬ J4ElevenAFourthProfile (fun r => actualState (W r) (q r) j) := by
+  intro hprofile
+  let s := fun r => actualState (W r) (q r) j
+  let t := fun r => actualState (W r) (q r) (j+1)
+  let a := fun r => q r j
+  have ht : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r) := by
+    intro r hr h10
+    have h11 : r<11 := Nat.lt_trans h10 (by decide)
+    exact actual_transition_full (W r) (q r) (ha r h11) j (hfit r hr h11)
+  have he : ∀ r, 1≤r → r<10 →
+      emit (s r) (a r) (t r).high=a (r+1) := by
+    intro r hr h10
+    have h11 : r<11 := Nat.lt_trans h10 (by decide)
+    exact (actual_emit_full (W r) (q r) (ha r h11) j (hfit r hr h11)).trans
+      (hcols r h10 j
+        (hfit (r+1) (next_row_lower r hr) (next_row_upper r h10))).symm
+  have rows := j4_eleven_a_fourth_next_rows s t a hprofile ht he
+  have htrap : HighTrapped (t 1) (t 2) :=
+    continuation_high_trapped s t a rows.2
+  have hmap : ∀ i, i<W 1 → nextColumns (q 1) (W 1) i=q 2 i := by
+    intro i hi
+    exact (hcols 1 (by decide) i (Nat.lt_of_lt_of_le hi hwidthPL)).symm
+  exact physical_successor_avoids_high_trap_full (q 1) (q 2) (W 1) (W 2) (j+1)
+    (ha 1 (by decide)) (ha 2 (by decide)) hwidthPL hmap htrap
+
+end Direct196Overflow.AZeroJ4ElevenAFourthPhysical
