@@ -111,7 +111,7 @@ def main():
             raise ValueError("Unsafe packet path")
         if f.stat().st_size != pin["bytes"] or digest(f) != pin["sha256"]:
             raise ValueError("Packet identity mismatch: " + rel)
-    if digest(__file__) != control["files"]["ten_seven_gate.py"]["sha256"]:
+    if digest(__file__) != control["files"]["terminal_histories_gate.py"]["sha256"]:
         raise ValueError("Driver identity mismatch")
     h = load("r91_ancestry_existing_stage_helper", packet / "successor_gate.py")
     policy = load("r91_ancestry_canonical_policy", packet / "lean_source.py")
