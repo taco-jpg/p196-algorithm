@@ -628,10 +628,27 @@ jobs:
         /usr/bin/python3 -I -B - <<'PY_CONTROL'
         import json, os, re, time
         from pathlib import Path
-        root = Path(os.environ['RUNNER_TEMP']) / 'p196-original-checkpoint-transport' / 'evidence'
-        root.mkdir(parents=True, exist_ok=True, mode=0o700)
-        if root.resolve(strict=True) != root or root.is_symlink():
-            raise SystemExit('Outcome destination is redirected')
+        import stat
+        temporary = Path(os.environ['RUNNER_TEMP'])
+        checkout = Path(os.environ['GITHUB_WORKSPACE'])
+        if (not temporary.is_absolute() or temporary.resolve(strict=True) != temporary
+                or temporary.is_symlink() or not temporary.is_dir()
+                or checkout.resolve(strict=True) != checkout or checkout.is_symlink()):
+            raise SystemExit('Outcome parent is redirected')
+        output = temporary / 'p196-original-checkpoint-transport'
+        if output.is_relative_to(checkout) or checkout.is_relative_to(output):
+            raise SystemExit('Outcome overlaps the controller checkout')
+        for directory in (output, output / 'evidence'):
+            if directory.exists() or directory.is_symlink():
+                info = directory.lstat()
+                if (not stat.S_ISDIR(info.st_mode) or directory.is_symlink()
+                        or directory.resolve(strict=True) != directory or info.st_uid != os.geteuid()):
+                    raise SystemExit('Existing outcome ancestry is redirected or has another owner')
+            else:
+                if directory.parent.resolve(strict=True) != directory.parent:
+                    raise SystemExit('New outcome parent is redirected')
+                directory.mkdir(mode=0o700)
+        root = output / 'evidence'
         rows = json.loads(os.environ['P196_PIECE_UPLOADS'])
         if [r['index'] for r in rows] != list(range(53)):
             raise SystemExit('Exact piece outcome universe differs')
