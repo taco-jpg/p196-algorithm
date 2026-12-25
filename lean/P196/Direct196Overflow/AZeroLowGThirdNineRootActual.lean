@@ -62,3 +62,48 @@ theorem physical_third_ports_low_H_nine_root_survivor
 
 #print axioms physical_third_ports_low_H_nine_root_survivor
 end Direct196Overflow.AZeroLowGThirdNineRootActual
+
+/- Additive one-column physical transport of the same coupled survivor. -/
+namespace Direct196Overflow.AZeroLowGThirdNineRootActual
+open Lychrel196 DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroLowGThirdNine
+open Direct196Overflow.AZeroLowGThirdNineRoot
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem physical_nine_survivor_root_synchronized_balances
+    (q : Nat → Nat → Nat) (W : Nat → Nat) (j : Nat)
+    (ha : ∀ r, r < 11 → Admissible (W r) (q r))
+    (hj : ∀ r, r < 11 → j < W r)
+    (hm : ∀ r, r < 10 → ∀ x, x < W r →
+      nextColumns (q r) (W r) x = q (r+1) x)
+    (hp : NineSurvivor (fun r => actualState (W r) (q r) j))
+    (hr : RootCoupled (fun r => actualState (W r) (q r) j))
+    (hb : q 10 j = 0 ∨ q 10 j = 11) :
+    (actualState (W 1) (q 1) j).high =
+        (actualState (W 1) (q 1) j).low ∧
+    (actualState (W 1) (q 1) (j+1)).low =
+        (actualState (W 1) (q 1) j).low ∧
+    q 1 j = 6+(actualState (W 6) (q 6) j).high+
+        9*(actualState (W 1) (q 1) j).low ∧
+    SynchronizedUpper (6+(actualState (W 6) (q 6) j).high)
+      (fun r => actualState (W r) (q r) (j+1)) ∧
+    (actualState (W 6) (q 6) (j+1)).delay.toNat+
+      (actualState (W 6) (q 6) (j+1)).low =
+        4+(actualState (W 6) (q 6) (j+1)).high := by
+  let s : Nat → State := fun r => actualState (W r) (q r) j
+  let t : Nat → State := fun r => actualState (W r) (q r) (j+1)
+  let a : Nat → Nat := fun r => q r j
+  have ht : ∀ r, r < 10 → Transition (s r) (a r) (t r) := by
+    intro r hrow
+    exact AZeroFullColumns.actual_transition_full (W r) (q r)
+      (ha r (by omega)) j (hj r (by omega))
+  have he : ∀ r, r < 10 → emit (s r) (a r) (t r).high = a (r+1) := by
+    intro r hrow
+    exact (AZeroFullColumns.actual_emit_full (W r) (q r)
+      (ha r (by omega)) j (hj r (by omega))).trans
+        (hm r hrow j (hj r (by omega)))
+  exact nine_survivor_root_synchronized_balances s t a ht he hp hr hb
+
+#print axioms physical_nine_survivor_root_synchronized_balances
+end Direct196Overflow.AZeroLowGThirdNineRootActual

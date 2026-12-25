@@ -198,3 +198,92 @@ theorem third_ports_low_H_nine_root_cases
 
 #print axioms third_ports_low_H_nine_root_cases
 end Direct196Overflow.AZeroLowGThirdNineRoot
+
+/- Additive same-column transport of the coupled R/P survivor. -/
+namespace Direct196Overflow.AZeroLowGThirdNineRoot
+open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroLowGThirdNine
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Both original growing rows have this balance at the same cut.
+The low and high bounds are retained for a later literal transition. -/
+def SynchronizedUpper (B : Nat) (s : Nat → State) : Prop :=
+  (s 0).overflow = 1 ∧ (s 1).overflow = 1 ∧
+  (s 0).low ≤ 1 ∧ (s 0).high ≤ 1 ∧
+  (s 1).low ≤ 1 ∧ (s 1).high ≤ 1 ∧
+  (s 0).delay.toNat+(s 0).low = B+(s 0).high ∧
+  (s 1).delay.toNat+(s 1).low = B+(s 1).high
+
+/-- One further binary column forces the same P low/high choice and
+transports both R and P to balance6 or balance7. H reaches balance4.
+No existence of another column or eventual exclusion is asserted. -/
+theorem nine_survivor_root_synchronized_balances
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, r < 10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, r < 10 → emit (s r) (a r) (t r).high = a (r+1))
+    (hp : NineSurvivor s) (hr : RootCoupled s)
+    (hb : a 10 = 0 ∨ a 10 = 11) :
+    (s 1).high = (s 1).low ∧ (t 1).low = (s 1).low ∧
+    a 1 = 6+(s 6).high+9*(s 1).low ∧
+    SynchronizedUpper (6+(s 6).high) t ∧
+    (t 6).delay.toNat+(t 6).low = 4+(t 6).high := by
+  obtain ⟨vL,_vK,_vJ,_vI,_vH,vG,_vF,_vE,_vD,_bL,_bK,_bJ,_bI,
+    _bG,_bF,_bE⟩ := nine_survivor_next_inputs s t a ht he hp hb
+  rcases hp with ⟨phi,plo,hhi,pg,pb,_l,_k,_j,_i,h,_g,_f,_e⟩
+  rcases hr with ⟨rg,rl,rhi,rc⟩
+  have tr := ht 0 (by decide)
+  have tp := ht 1 (by decide)
+  have th := ht 6 (by decide)
+  obtain ⟨plow,pbalance⟩ :=
+    growing_balance (s 1) (t 1) (a 1) 2 (a 2) tp
+      (he 1 (by decide)) pg plo pb (by omega) (by omega)
+  have ploweq := next_low (s 1) (t 1) (a 1) tp
+  have pq : (a 1+(s 1).low)/10 = (s 1).high := ploweq.symm.trans plow
+  have pem : (a 1+(s 1).low)%10+(s 1).delay.toNat = a 2 := by
+    simpa only [emit,pg,Nat.one_ne_zero,if_false] using he 1 (by decide)
+  have inputP : a 1 = 6+(s 6).high+9*(s 1).high := by
+    have hm := Nat.mod_add_div (a 1+(s 1).low) 10
+    rw [pq] at hm
+    omega
+  have rem : (a 0+(s 0).low)%10 < 10 :=
+    Nat.mod_lt _ (by decide : 0 < 10)
+  have re : (a 0+(s 0).low)%10+(s 0).delay.toNat = a 1 := by
+    simpa only [emit,rg,Nat.one_ne_zero,if_false] using he 0 (by decide)
+  have coupled :
+      (s 1).high = (s 1).low ∧
+      (t 0).delay.toNat+(t 0).low = 6+(s 6).high+(t 0).high := by
+    rcases rc with rc | rc
+    · rcases rc with ⟨pzero,rb⟩
+      have rbound : (s 0).delay.toNat ≤ 1 := by omega
+      have phzero : (s 1).high = 0 := by omega
+      have rb0 : (s 0).delay.toNat+(s 0).low = 0+(s 0).high := by
+        simpa only [Nat.zero_add] using rb
+      obtain ⟨_rnextlow,rnextbalance⟩ :=
+        growing_balance (s 0) (t 0) (a 0) 0 (a 1) tr
+          (he 0 (by decide)) rg rl rb0 (by omega) (by omega)
+      exact ⟨by omega,by omega⟩
+    · rcases rc with ⟨pone,rb⟩
+      have rbound : 8 ≤ (s 0).delay.toNat := by omega
+      have phone : (s 1).high = 1 := by omega
+      obtain ⟨_rnextlow,rnextbalance⟩ :=
+        growing_balance (s 0) (t 0) (a 0) 9 (a 1) tr
+          (he 0 (by decide)) rg rl rb (by omega) (by omega)
+      exact ⟨by omega,by omega⟩
+  have hlo : (s 6).low ≤ 1 := h.2.1.le
+  have hbal : (s 6).delay.toNat+(s 6).low = 5+(s 6).high := by
+    have hl := h.2.1
+    have hd := h.2.2.2
+    omega
+  obtain ⟨_hnextlow,hnextbalance⟩ :=
+    growing_balance (s 6) (t 6) (a 6) 5 9 th
+      ((he 6 (by decide)).trans vG) h.1 hlo hbal (by decide) (by decide)
+  refine ⟨coupled.1,plow.trans coupled.1,?_,?_,by omega⟩
+  · simpa only [coupled.1] using inputP
+  · exact ⟨(next_overflow (s 0) (t 0) (a 0) tr).trans rg,
+      (next_overflow (s 1) (t 1) (a 1) tp).trans pg,
+      next_low_bounded (s 0) (t 0) (a 0) tr rl,tr.2.2.1,
+      by omega,tp.2.2.1,coupled.2,by omega⟩
+
+#print axioms nine_survivor_root_synchronized_balances
+end Direct196Overflow.AZeroLowGThirdNineRoot

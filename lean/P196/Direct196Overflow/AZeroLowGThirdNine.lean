@@ -698,3 +698,187 @@ theorem third_ports_low_H_nine_first_ports
 #print axioms third_ports_low_H_nine_first_ports
 end Direct196Overflow.AZeroLowGThirdNine
 
+
+/- Additive same-column interface for the unresolved NineSurvivor.
+The earlier sources and their public proofs are unchanged above. -/
+namespace Direct196Overflow.AZeroLowGThirdNine
+open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroLowGSuccessorControl
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem survivor_H_nine (q b eta g : Nat)
+    (_hq : q ≤ 17) (_hb : b ≤ 1) (heta : eta ≤ 1)
+    (_hdiv : (q+b)/10 = eta)
+    (he : (q+1)%10+(4+eta) = g) (hg : g = 9 ∨ g = 14) :
+    g = 9 ∧ q = 4+9*eta := by
+  have ec : eta = 0 ∨ eta = 1 := by omega
+  rcases ec with e0 | e1
+  · have hq9 : q ≤ 9 := by omega
+    by_cases h9 : q = 9
+    · have hz : (q+1)%10 = 0 := by
+        simp only [h9,Nat.reduceAdd,Nat.reduceMod]
+      rcases hg with hg | hg <;> omega
+    · have hlt : q+1 < 10 := by omega
+      rw [Nat.mod_eq_of_lt hlt] at he
+      rcases hg with hg | hg <;> omega
+  · have hq9 : 9 ≤ q := by omega
+    have hdiv : (q+1)/10 = 1 := by omega
+    have hr := Nat.mod_add_div (q+1) 10
+    rw [hdiv] at hr
+    rcases hg with hg | hg <;> omega
+
+private theorem survivor_suffix_inputs (a b : Nat → Nat) (eta : Nat)
+    (heta : eta ≤ 1)
+    (cap : ∀ r, 2 ≤ r → r < 10 → a r ≤ 18)
+    (bit : ∀ r, 2 ≤ r → r < 10 → b r ≤ 1)
+    (q2 : (a 2+b 2)/10 = 0)
+    (q3 : (a 3+b 3)/10 = 1)
+    (q4 : (a 4+b 4)/10 = 1)
+    (q5 : (a 5+b 5)/10 = 1)
+    (q6 : (a 6+b 6)/10 = eta)
+    (q7 : (a 7+b 7)/10 = 1)
+    (q8 : (a 8+b 8)/10 = 1)
+    (q9 : (a 9+b 9)/10 = 0)
+    (e2 : a 2%10+(a 2+b 2)%10 = a 3)
+    (e3 : (a 3+1)%10+(a 3+b 3)%10 = a 4)
+    (e4 : a 4%10+(a 4+b 4)%10 = a 5)
+    (e5 : a 5%10+(a 5+b 5)%10 = a 6)
+    (e6 : (a 6+1)%10+(4+eta) = a 7)
+    (e7 : a 7%10+(a 7+b 7)%10 = a 8)
+    (e8 : (a 8+1)%10 = a 9)
+    (e9 : a 9%10+(a 9+b 9)%10 = a 10)
+    (hb : a 10 = 0 ∨ a 10 = 11) :
+    a 2 = 8+eta ∧ a 3 = 17+eta ∧ a 4 = 16+2*eta ∧
+    a 5 = 12+4*eta ∧ a 6 = 4+9*eta ∧ a 7 = 9 ∧
+    a 8 = 9 ∧ a 9 = 0 ∧ a 10 = 0 ∧
+    b 2+eta = 1 ∧ b 3 = 1 ∧ b 4 = 0 ∧ b 5 = eta ∧
+    b 7 = 1 ∧ b 8 = 1 ∧ b 9 = 0 := by
+  have ac3 := cap 3 (by decide) (by decide)
+  have ac4 := cap 4 (by decide) (by decide)
+  have ac5 := cap 5 (by decide) (by decide)
+  have ac8 := cap 8 (by decide) (by decide)
+  have bc2 := bit 2 (by decide) (by decide)
+  have bc3 := bit 3 (by decide) (by decide)
+  have bc4 := bit 4 (by decide) (by decide)
+  have bc5 := bit 5 (by decide) (by decide)
+  have bc6 := bit 6 (by decide) (by decide)
+  have bc7 := bit 7 (by decide) (by decide)
+  have bc8 := bit 8 (by decide) (by decide)
+  have bc9 := bit 9 (by decide) (by decide)
+  have hrem := Nat.mod_lt (a 6+1) (by decide : 0 < 10)
+  have hgmax : a 7 ≤ 14 := by omega
+  obtain ⟨gc,v8,v9,b7,b8,b9⟩ :=
+    bounded_tail (a 7) (a 8) (a 9) (a 10) (b 7) (b 8) (b 9)
+      ac8 bc7 bc8 bc9 hgmax q7 q8 q9 e7 e8 e9 hb
+  have ri := zero_one_cases (a 5) (b 5) (a 6) ac5 bc5 q5 e5
+  have hHcap : a 6 ≤ 17 := by
+    rcases ri with ri | ri <;> omega
+  obtain ⟨v7,v6⟩ :=
+    survivor_H_nine (a 6) (b 6) eta (a 7) hHcap bc6 heta q6 e6 gc
+  have ec : eta = 0 ∨ eta = 1 := by omega
+  have vi : a 5 = 12+4*eta ∧ b 5 = eta := by
+    rcases ri with ri | ri <;> rcases ec with ec | ec <;> omega
+  have rj := zero_one_cases (a 4) (b 4) (a 5) ac4 bc4 q4 e4
+  have vj : a 4 = 16+2*eta ∧ b 4 = 0 := by
+    rcases rj with rj | rj <;> rcases ec with ec | ec <;> omega
+  have rk := one_one_linear (a 3) (b 3) (a 4) ac3 bc3 q3 e3
+  have vk : a 3 = 17+eta ∧ b 3 = 1 := by omega
+  have rl := zero_zero_linear (a 2) (b 2) (a 3) bc2 q2 e2
+  have vl : a 2 = 8+eta ∧ b 2+eta = 1 := by
+    rcases ec with ec | ec <;> omega
+  have v10 : a 10 = 0 := by
+    simpa only [v9,b9,Nat.reduceAdd,Nat.reduceMod] using e9.symm
+  exact ⟨vl.1,vk.1,vj.1,vi.1,v6,v7,v8,v9,v10,
+    vl.2,vk.2,vj.2,vi.2,b7,b8,b9⟩
+
+/-- The next binary column of NineSurvivor forces these coefficients
+and inward ports on the same ten-row path. No independent upper-row
+selection or eventual exclusion is supplied. -/
+theorem nine_survivor_next_inputs
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, r < 10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, r < 10 → emit (s r) (a r) (t r).high = a (r+1))
+    (hp : NineSurvivor s) (hb : a 10 = 0 ∨ a 10 = 11) :
+    a 2 = 8+(s 6).high ∧ a 3 = 17+(s 6).high ∧
+    a 4 = 16+2*(s 6).high ∧ a 5 = 12+4*(s 6).high ∧
+    a 6 = 4+9*(s 6).high ∧ a 7 = 9 ∧ a 8 = 9 ∧
+    a 9 = 0 ∧ a 10 = 0 ∧
+    (t 2).high+(s 6).high = 1 ∧ (t 3).high = 1 ∧
+    (t 4).high = 0 ∧ (t 5).high = (s 6).high ∧
+    (t 7).high = 1 ∧ (t 8).high = 1 ∧ (t 9).high = 0 := by
+  rcases hp with ⟨_phi,_plo,hhi,_pg,_pb,l,k,j,i,h,g,f,e⟩
+  have cap : ∀ r, 2 ≤ r → r < 10 → a r ≤ 18 :=
+    fun r _hrlo hr => (ht r hr).1
+  have bit : ∀ r, 2 ≤ r → r < 10 → (t r).high ≤ 1 :=
+    fun r _hrlo hr => (ht r hr).2.2.1
+  have q2 := (ht 2 (by decide)).2.2.2.1.trans l.2.2.1
+  have q3 := (ht 3 (by decide)).2.2.2.1.trans k.2.2.1
+  have q4 := (ht 4 (by decide)).2.2.2.1.trans j.2.2.1
+  have q5 := (ht 5 (by decide)).2.2.2.1.trans i.2.2.1
+  have q6 := (ht 6 (by decide)).2.2.2.1
+  have q7 := (ht 7 (by decide)).2.2.2.1.trans g.2.2.1
+  have q8 := (ht 8 (by decide)).2.2.2.1.trans f.2.2.1
+  have q9 := (ht 9 (by decide)).2.2.2.1.trans e.2.2.1
+  have e2 := emit_n (s 2) (t 2) (a 2) (a 3) 0
+    (he 2 (by decide)) l.1 l.2.1
+  have e3 := emit_n (s 3) (t 3) (a 3) (a 4) 1
+    (he 3 (by decide)) k.1 k.2.1
+  have e4 := emit_n (s 4) (t 4) (a 4) (a 5) 0
+    (he 4 (by decide)) j.1 j.2.1
+  have e5 := emit_n (s 5) (t 5) (a 5) (a 6) 0
+    (he 5 (by decide)) i.1 i.2.1
+  have e6 := emit_o (s 6) (t 6) (a 6) (a 7) 1 (4+(s 6).high)
+    (he 6 (by decide)) h.1 h.2.1 h.2.2.2
+  have e7 := emit_n (s 7) (t 7) (a 7) (a 8) 0
+    (he 7 (by decide)) g.1 g.2.1
+  have e8 := emit_o (s 8) (t 8) (a 8) (a 9) 1 0
+    (he 8 (by decide)) f.1 f.2.1 f.2.2.2
+  have e9 := emit_n (s 9) (t 9) (a 9) (a 10) 0
+    (he 9 (by decide)) e.1 e.2.1
+  exact survivor_suffix_inputs a (fun r => (t r).high) (s 6).high hhi
+    cap bit q2 q3 q4 q5 q6 q7 q8 q9
+    (by simpa only [Nat.add_zero] using e2) e3
+    (by simpa only [Nat.add_zero] using e4)
+    (by simpa only [Nat.add_zero] using e5) e6
+    (by simpa only [Nat.add_zero] using e7)
+    (by simpa only [Nat.add_zero] using e8)
+    (by simpa only [Nat.add_zero] using e9) hb
+
+#print axioms nine_survivor_next_inputs
+end Direct196Overflow.AZeroLowGThirdNine
+
+/- Additive public delegation for the existing bounded G01/F110/E00 tail. -/
+namespace Direct196Overflow.AZeroLowGThirdNine
+open Agent107.FoldedTransducer
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem bounded_zero_one_tail
+    (g f e d bg bf be : Nat)
+    (hf : f ≤ 18) (hbg : bg ≤ 1) (hbf : bf ≤ 1) (hbe : be ≤ 1)
+    (hgmax : g ≤ 14)
+    (qg : (g+bg)/10 = 1) (qf : (f+bf)/10 = 1)
+    (qe : (e+be)/10 = 0)
+    (eg : g%10+(g+bg)%10 = f) (ef : (f+1)%10 = e)
+    (ee : e%10+(e+be)%10 = d) (hd : d = 0 ∨ d = 11) :
+    (g = 9 ∨ g = 14) ∧ f = 9 ∧ e = 0 ∧ bg = 1 ∧ bf = 1 ∧ be = 0 := by
+  exact bounded_tail g f e d bg bf be hf hbg hbf hbe hgmax qg qf qe eg ef ee hd
+
+#print axioms bounded_zero_one_tail
+end Direct196Overflow.AZeroLowGThirdNine
+
+/- Additive public delegation for the existing bounded H-low1 balance5 step. -/
+namespace Direct196Overflow.AZeroLowGThirdNine
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem bounded_low_one_H_nine (q b eta g : Nat)
+    (hq : q ≤ 17) (hb : b ≤ 1) (heta : eta ≤ 1)
+    (hdiv : (q+b)/10 = eta)
+    (he : (q+1)%10+(4+eta) = g) (hg : g = 9 ∨ g = 14) :
+    g = 9 ∧ q = 4+9*eta := by
+  exact survivor_H_nine q b eta g hq hb heta hdiv he hg
+
+#print axioms bounded_low_one_H_nine
+end Direct196Overflow.AZeroLowGThirdNine
