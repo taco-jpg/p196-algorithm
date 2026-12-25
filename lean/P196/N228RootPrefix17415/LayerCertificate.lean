@@ -50,7 +50,8 @@ theorem check_append (t : Nat) (A B T : List (List Nat))
     check t (A ++ B) T = true := by
   unfold check at *
   rw [List.all_append]
-  exact Bool.and_eq_true.mpr ⟨ha,hb⟩
+  rw [ha,hb]
+  rfl
 
 /-- The original advance cannot leave a checked target cover. -/
 theorem transfer (t : Nat) (S A B : List (List Nat))
