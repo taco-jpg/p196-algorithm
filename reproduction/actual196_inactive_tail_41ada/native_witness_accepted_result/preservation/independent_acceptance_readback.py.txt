@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Read original evidence only; no compiler, checker, guard or controls."""
+from pathlib import Path
+import base64,gzip,hashlib,json,re,io,zipfile
+
+ROOT=Path('/workspace/scratch/41adaf5a294f')
+BASE=ROOT/'inactive_tail_canonicalization/native_witness/accepted_result'
+def need(x,m):
+    if not x:raise ValueError(m)
+def sha(b):return hashlib.sha256(b).hexdigest()
+def read(p):return json.loads((BASE/p).read_text())
+def digest(p):return sha((BASE/p).read_bytes())
+def main():
+    need(digest('verification.json')=='177d67d95525e0fdd38e277a21019f57ee9b965e0d55fc333c56878478516a38','Primary pin')
+    need(digest('accepted_result_manifest.json')=='7249cd3acfbddedde959109dd693e270d9f50aff8be7aeca930ed3bcb60b70ad','Manifest pin')
+    v=read('verification.json');m=read('accepted_result_manifest.json')
+    need(len(m['files'])==36 and len({x['path'] for x in m['files']})==36,'36 unique payloads')
+    for row in m['files']:
+        p=Path(row['path']);need(not p.is_absolute() and '..' not in p.parts,'Safe path')
+        f=BASE/p;need(f.is_file() and not f.is_symlink(),'Regular payload')
+        b=f.read_bytes();need(len(b)==row['bytes'] and sha(b)==row['sha256'],'Payload '+str(p))
+    need(v['status']=='PASS' and v['module_count']==v['fresh_kernel_replays']==1 and
+         v['fresh_endpoint_audits']==5 and v['incomplete_modules']==0,'Gate counts')
+    need(v['accepted_dependency_modules']==66 and v['logical_module_count']==67 and
+         v['protected_file_count']==627,'Import scope')
+    need(v['accepted_dependency_compiles']==v['accepted_dependency_replays']==
+         v['source_recompiles_during_official_gate']==0,'No repeated imports')
+    row=v['modules'][0];name=row['module'];e='evidence/InactiveTailNativeWitness/'
+    official=read(e+'official/receipt.json');inv=read(e+'invocation.json')
+    compiled=read(e+'compile_receipt.json');plan=read('execution/plan.json')
+    need(digest(e+'official/receipt.json')==row['official_receipt_sha256']==inv['official_receipt_sha256'],'Replay receipt')
+    need(digest(e+'compile_receipt.json')==row['compile_receipt_sha256'],'Compile receipt')
+    need(digest(e+'invocation.json')==row['invocation_receipt_sha256'],'Invocation receipt')
+    need(official['status']==inv['status']=='PASS' and official['module']==inv['module']==name,'Same target')
+    need(official['before']==official['after']==inv['expected_closure']==plan['closures']['InactiveTailNativeWitness'],'Full replay closure')
+    need(len(official['before'])==67 and len(plan['accepted_module_pins'])==66,'Exact closure counts')
+    need(inv['protected_before']==inv['protected_after']==v['protected_inputs'] and len(v['protected_inputs'])==627,'Original627 protected pins')
+    need(inv['official_replays']==1 and inv['fresh_endpoint_audits']==5 and inv['accepted_import_replays']==0,'Invocation partition')
+    need(official['source_recompile'] is False and official['address_space_limit_bytes']==8589934592 and official['timeout_per_step']==1200,'Original bounds')
+    need(official['checker_sha256']==v['checker_sha256']==plan['checker_sha256'] and
+         official['compiler_sha256']==v['compiler_sha256']==plan['compiler_sha256'],'Tool pins')
+    for key,path in [('plan_sha256','execution/plan.json'),('wrapper_sha256','execution/run_first_replay.py'),('helper_sha256','execution/replay_owned_module.py')]:
+        need(v[key]==inv[key]==digest(path),'Execution pin '+key)
+    need([s['stage'] for s in official['steps']]==['official_kernel_replay','imported_axiom_audit'],'Two ordered stages')
+    for step in official['steps']:
+        need(step['returncode']==0 and digest(e+'official/'+step['stage']+'.log')==step['log_sha256'],'Stage/log')
+    need((BASE/(e+'official/official_kernel_replay.log')).read_text().strip()=='replaying '+name,'Actual replay target')
+    audit=(BASE/(e+'official/imported_axiom_audit.log')).read_text()
+    regex=re.compile(r"\s*'([^']+)' depends on axioms: \[([^\]]*)\]\s*",re.S)
+    records=[];pos=0
+    while pos<len(audit):
+        match=regex.match(audit,pos);need(match is not None,'Unparsed audit bytes')
+        records.append((match[1],[x.strip() for x in match[2].split(',') if x.strip()]));pos=match.end()
+    need([x[0] for x in records]==row['endpoints']==official['endpoints'],'5 ordered endpoint names')
+    need(dict(records)==row['ordered_axiom_audit']==inv['ordered_axiom_audit'],'Actual axiom records')
+    need(all(set(a)<=set(v['allowed_axioms']) for _,a in records),'Allowed axioms')
+    need(compiled['status']=='COMPILER_SUCCESS' and compiled['returncode']==0 and compiled['module']==name,'Actual successful compile')
+    need(compiled['source_sha256']==row['source_sha256']==digest(e+'source.lean.snapshot') and
+         compiled['object_sha256']==row['object_sha256'] and compiled['object_bytes']==row['object_bytes'],'Source/object identity')
+    need(digest(e+'compiler.log')==compiled['compiler_log_sha256'],'Compile log')
+    need(compiled['protected_inputs_before']==compiled['protected_inputs_after'] and compiled['protected_inputs_unchanged'] is True,'Compile imports unchanged')
+    before={str(Path(k) if Path(k).is_absolute() else ROOT/k):val for k,val in compiled['protected_inputs_before'].items()}
+    native=ROOT/'anchored_successor_normalization/native/lean'
+    for module,pins in plan['accepted_module_pins'].items():
+        for suffix,key in [('.lean','source'),('.olean','object')]:
+            need(before[str(native.joinpath(*module.split('.')).with_suffix(suffix))]==pins[key],'Compile-time import '+module)
+    transport=row['object_transport'];gz=base64.b64decode((BASE/transport['path']).read_text(),validate=False)
+    need(len(gz)==transport['gzip_bytes'] and sha(gz)==transport['gzip_sha256'],'Object transport gzip')
+    obj=gzip.decompress(gz)
+    need(len(obj)==row['object_bytes']==transport['decoded_bytes'] and sha(obj)==row['object_sha256']==transport['decoded_sha256'],'Decoded exact object')
+    history=read('history/compile_histories_manifest.json')
+    need(history['attempts']==v['compile_histories'] and [r['status'] for r in history['attempts']]==
+         ['COMPILER_ERROR','COMPILER_SUCCESS'],'Preserved failure statuses')
+    need(digest('history/compile_histories_manifest.json')==v['compile_history_manifest_sha256'] and
+         sha(base64.b64decode((BASE/'history/compile_histories.zip.b64').read_text()))==v['compile_history_zip_sha256'],'Exact history archive')
+    need(row['source_sha256']=='3d2447bb95fd316db1e4bdd01a02512e18b99da4c666b709842a73d104b65dde' and row['object_sha256']=='fe848767afc6bf93ae7baefa74ab73c9c8ed2e0ab828a4938802c64a5810c3a2' and row['object_bytes']==433608,'Frozen source and object')
+    need(digest('sources/P196/FoldedDFAMonitor/AnchoredReachableOrder/InactiveTailNativeWitness.lean.txt')==row['source_sha256'],'Published source bytes')
+    need(not plan['concrete_dimacs_map_claimed'] and not plan['full_native_cnf_equivalence_claimed'],'Explicit native semantic scope')
+    for path,key in [('reachable_3_7_verification.json','prior_reachable_verification_sha256'),('anchored_successor_4_16_verification.json','prior_anchored_verification_sha256'),('bridge_1_3_verification.json','prior_bridge_verification_sha256'),('inactive_tail_1_14_verification.json','prior_inactive_tail_verification_sha256'),('additional_15_imports_restoration.json','restored_imports_receipt_sha256')]:
+        need(digest('inherited/'+path)==plan[key],'Unchanged inherited evidence '+key)
+    hb=base64.b64decode((BASE/'history/compile_histories.zip.b64').read_text())
+    with zipfile.ZipFile(io.BytesIO(hb)) as z:
+        need(z.testzip() is None,'Original history CRC')
+        need(len(z.namelist())==len(set(z.namelist()))==len(history['files']),'Unique exact history inventory')
+        need(set(z.namelist())=={x['path'] for x in history['files']},'Exact original history members')
+        for r in history['files']:
+            b=z.read(r['path']);need(len(b)==r['bytes'] and sha(b)==r['sha256'],'History member '+r['path'])
+    deriv=read('assembly/derivation.json')
+    parent=(BASE/'assembly/accepted_inactive_tail_assembler.py.txt').read_text()
+    child=(BASE/'assembly/assembler.py').read_text()
+    need(sha(parent.encode())==deriv['parent_sha256'] and sha(child.encode())==deriv['source_sha256'],'Assembler byte pins')
+    need(len(deriv['edits'])==46,'Exact 46 recorded assembler edits')
+    forward=parent
+    for edit in deriv['edits']:
+        o=edit['offset'];need(forward[o:o+len(edit['old'])]==edit['old'],'Original edit offset')
+        forward=forward[:o]+edit['new']+forward[o+len(edit['old']):]
+    need(forward==child,'Exact assembler forward reconstruction; assembler not executed')
+    reverse=child
+    for edit in reversed(deriv['edits']):
+        o=edit['offset'];need(reverse[o:o+len(edit['new'])]==edit['new'],'Child edit offset')
+        reverse=reverse[:o]+edit['old']+reverse[o+len(edit['new']):]
+    need(reverse==parent,'Exact assembler inverse; assembler not executed')
+    report={'schema':'p196-inactive-tail-native-witness-evidence-independent-readback-v1','status':'PASS_ORIGINAL_NATIVE_WITNESS_ONE_MODULE_FIVE_ENDPOINT_ACCEPTANCE',
+      'reviewer':'/root/defect_research','verification_sha256':digest('verification.json'),
+      'accepted_result_manifest_sha256':digest('accepted_result_manifest.json'),'payloads':36,
+      'module':name,'source_sha256':row['source_sha256'],'object_sha256':row['object_sha256'],
+      'official_receipt_sha256':row['official_receipt_sha256'],'compile_receipt_sha256':row['compile_receipt_sha256'],
+      'fresh_kernel_replays_in_original_evidence':1,'ordered_endpoint_audits':5,
+      'classical_choice_endpoints':[n for n,a in records if 'Classical.choice' in a],
+      'accepted_imports':66,'logical_closure':67,'original_protected_before_after_pins':627,
+      'history_statuses':[r['status'] for r in history['attempts']],
+      'review_execution':{'compiler_calls':0,'checker_calls':0,'guard_calls':0,'controls':0,'solver_calls':0},
+      'scope':'Actual existing Rc/X and safety-witness transport under the original reachable cutoff; no concrete DIMACS-map or full native-CNF equivalence claim, and no P196 conclusion.',
+      'readback_program_sha256':sha(Path(__file__).read_bytes())}
+    out=ROOT/'post_v13_defect_delta/native_witness_acceptance_readback.json'
+    with out.open('x') as f:json.dump(report,f,indent=2);f.write('\n')
+    print(json.dumps({'receipt':str(out),'sha256':sha(out.read_bytes()),'report':report}))
+
+if __name__=='__main__':main()
