@@ -22,6 +22,6 @@ This is a proof-organization correction at the actual diagnosed row-conversion s
 
 ## Evidence boundary
 
-The original collector reported a4000000-heartbeat WHNF failure at line559:6 和 the enclosing theorem, with both target objects absent; Small45 was not attempted. The complete original record remains root-owned. The source is preserved before waiting for its documentary binding. No source compilation, official replay, imported audit, accepted arithmetic rerun or artifact download has occurred in this repair.
+The original collector reported a4000000-heartbeat WHNF failure at line559:6 和 the enclosing theorem, with both target objects absent; Small45 was not attempted. The complete original record is bound at commit31dc4a6856f3c4c4a433927947eb6443c842b093, with its exact202845-byte identity. Eleven additional metadata checks verify the actual first-stage failure, unchanged failed source, both absent objects 和 unattempted Small45. The three original rendered errors comprise two WHNF limits 和 the consequent absent endpoint. No internal normalization subphase is claimed to have been profiled. No source compilation, official replay, imported audit, accepted arithmetic rerun or artifact download has occurred in this repair.
 
 There are four exact reversible source patches. The complete750-byte binder/conclusion block matches its original digest 和 the unchanged1292-byte expanded audit. The25 executed author checks are stored separately; they are not a Lean acceptance receipt. Resources remain unchanged. P196 remains unresolved.
