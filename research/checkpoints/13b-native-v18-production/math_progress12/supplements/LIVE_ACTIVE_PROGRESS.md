@@ -10,7 +10,7 @@ The exact original12 archive is anchored at74ade5bbdc209f5efd9f6ea994bef0f7b7697
 
 Both permanent unknown/no-repost IDs4fe300d499801f4154146c8e0cccf7ec20e57ec5 和2fe22bc651962989a8061f919841aeea8764714f remain protected. Current ZIP_SUCCESSOR_FAILURE.json is explicitly backed by the exact ZIP/index only; no ordinary Git copy or repost is claimed. All permanent original ordinal/frontier claims remain. The original HTTP422 response body was not saved, so its precise server cause is unknown.
 
-Complete CP13:c5cbd90abe914513bb4319e7a297a96456f70092 / research/checkpoints/13b-native-v18-production/math_progress13/COMPLETE_CHECKPOINT.json,1048725 bytes, SHA256 a9a34e5e3cfe2e25316765eefd7ae6243bdeb36c95e90832d34114eacb9b0be2. Every178 pre-existing non-input CP12 field remains byte-equivalent under canonical JSON; both inputs are the exact original12 values. Physical input SHA cbfd9707c65eed9f673d0f8f6199025679d3270275678f513e39cd259d6da4f4. Three additive13 fields retain current original acceptance, publication state 和 continuation status. The embedded historical CP12 metadata remains history. The wrapper below restores this complete immutable base with identity patches.
+Complete CP13:93eeca53c58f776c82c07754bc19c99e72b29a39 / research/checkpoints/13b-native-v18-production/math_progress13/COMPLETE_CHECKPOINT.json,1049603 bytes, SHA256 78d1f37032099c4ec07bf5c7f88b80398a8a3b68b32e396efdd02346e5e4cd89. Every178 pre-existing non-input CP12 field remains byte-equivalent under canonical JSON; both inputs are the exact original12 values. Physical input SHA cbfd9707c65eed9f673d0f8f6199025679d3270275678f513e39cd259d6da4f4. Three additive13 fields retain current original acceptance, publication state 和 continuation status. The embedded historical CP12 metadata remains history. The wrapper below restores this complete immutable base with identity patches.
 
 Converse/RootCheck is accepted 和 canonically published. Original PROOF8469e8b5ae95b5988a53d17ff8379e90e8d85402 / research/checkpoints/13b-neutral-right-constructive-converse-recovery/acceptance/PROOF.json, SHA81248c1a367dd2863ac633cc6360f0398a6cc972c1841f1e12731501e02a9b2d, remains unchanged:195 pinned parent sources, seven original object/replay pairs 和28 axiom inventories. Main was updated once by expected-SHA/non-force to2e2c3125be9db7d813c7f10d55c2db8d5907b38f. Root independently read the main ref 和 publication receipt atd2c11e76965f93f1fc4050bbea4f8c6b1b24df4e / research/checkpoints/13b-converse-rootcheck-canonical-publication01/publication/MAIN_PUBLICATION_RECEIPT.json, SHAd5f1d6c3b5d144bcd24aa3ccf107330ae0bd1bb70e39164e4297dbd5fd4e70f1. This proves the exact certificate/return equivalence 和 compatible same-carry bridge; no concrete certificate or196 entry is asserted.
 
@@ -50,7 +50,7 @@ Current authoritative supplemental state: research/checkpoints/13b-native-v18-pr
       "cursor_wire_patch"
     ],
     "strings": [
-      "a9a34e5e3cfe2e25316765eefd7ae6243bdeb36c95e90832d34114eacb9b0be2"
+      "78d1f37032099c4ec07bf5c7f88b80398a8a3b68b32e396efdd02346e5e4cd89"
     ],
     "tree": [
       1,
@@ -64,7 +64,7 @@ Current authoritative supplemental state: research/checkpoints/13b-native-v18-pr
         0
       ],
       3,
-      1048725,
+      1049603,
       4,
       "immutable-base-delta",
       5,
@@ -73,7 +73,7 @@ Current authoritative supplemental state: research/checkpoints/13b-native-v18-pr
         6,
         "taco-jpg/p196-algorithm",
         7,
-        "c5cbd90abe914513bb4319e7a297a96456f70092",
+        "93eeca53c58f776c82c07754bc19c99e72b29a39",
         8,
         "research/checkpoints/13b-native-v18-production/math_progress13/COMPLETE_CHECKPOINT.json",
         9,
@@ -93,7 +93,7 @@ Current authoritative supplemental state: research/checkpoints/13b-native-v18-pr
         "="
       ]
     ],
-    "source_json_sha256": "2b6890300aa53032d3012e014d0abfcf50a52798f5abb23315e78010623e128c"
+    "source_json_sha256": "7dba0d39b2e386e6bb21ea4460c8029b327d5f66164da224c7d8a9f65402d6ae"
   },
   "restoration": "Recover the exact installed v18 runtime, then decode the entire payload with key/string codec8dcb. For immutable-base-delta mode fetch the stated commit/path and verify source_sha256 before applying the canonical metadata patch. If cursor_wire_patch is present, encode both complete immutable-base cursors with the accepted v18 wire and apply the canonical patch to reconstruct cursor_wire. Otherwise use the complete cursor_wire directly. Decode the reconstructed wire with the accepted v18 wire. Reinsert both cursors and verify checkpoint_sha256 and checkpoint_json_chars. No result, event, counter, hold, accepted application record or typed cursor field is omitted. Never rerun a completed exploratory query to recover metadata."
 }
