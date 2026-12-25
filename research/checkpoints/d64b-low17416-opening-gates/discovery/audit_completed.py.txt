@@ -1,0 +1,94 @@
+"""Audit saved records and layer composition without reevaluating transitions."""
+from pathlib import Path
+import hashlib,json
+D=Path(__file__).resolve().parent
+sha=lambda b:hashlib.sha256(b).hexdigest()
+read=lambda p:json.loads(Path(p).read_text())
+def binding(p):
+    p=Path(p);b=p.read_bytes()
+    return {'path':str(p),'bytes':len(b),'sha256':sha(b),
+      'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+e=read(D/'execution.json');r=read(D/'results.json');intent=read(D/'intent.json')
+assert e['status']==r['status']=='COMPLETED_DISCOVERY_NOT_A_PROOF' and e['failure'] is None
+assert (e['complete_seed_count'],e['fresh_transition_computations'],e['cache_hits'],e['imported_cache_entries'],e['imported_cache_hits'])==(5,306,111,16324,0)
+assert e['Lean_invocations']==e['original_queries']==0 and e['replay_permitted'] is False
+assert intent['producer']['sha256']==binding(D/'driver.py')['sha256']=='29593142f4586f54b7ea8b5c54ec4892fb85397653533a1f4049ce2e1498196b'
+for field,name in [('intent','intent.json'),('journal','journal.jsonl'),('results','results.json')]:
+    b=binding(D/name);assert all(b[k]==e[field][k]for k in ['bytes','sha256'])
+cache={}
+for prior in read(D/'dedup.json')['journals']:
+    p=Path(prior['journal']['path']);raw=p.read_bytes();assert sha(raw)==prior['journal']['sha256']
+    for line in raw.splitlines():
+        item=json.loads(line)
+        if item['kind']=='TRANSITION_RESULT':
+            data=item['data'];key=(data['phase'],tuple(data['prefix']))
+            assert key not in cache;cache[key]=[tuple(x)for x in data['choices']]
+assert len(cache)==16324
+imported=frozenset(cache)
+chain='0'*64;pending=set();fresh=0;layers={};completed=[]
+lines=(D/'journal.jsonl').read_bytes().splitlines(keepends=True)
+for index,line in enumerate(lines):
+    item=json.loads(line);assert item['sequence']==index and item['previous_sha256']==chain
+    kind,data=item['kind'],item['data']
+    if kind in ['TRANSITION_START','TRANSITION_RESULT']:
+        key=(data['phase'],tuple(data['prefix']));assert 0<=key[0]<45
+        if kind=='TRANSITION_START':
+            assert key not in cache and key not in pending;pending.add(key)
+        else:
+            assert key in pending and key not in cache
+            pending.remove(key);cache[key]=[tuple(x)for x in data['choices']];fresh+=1
+    elif kind=='LAYER_COMPLETE':
+        assert not pending
+        key=(data['seed_index'],data['depth']);assert key not in layers;layers[key]=data['states']
+    elif kind=='SEED_START':
+        assert not pending and data['seed']==[17,4,16,data['seed_index']]
+    elif kind=='SEED_COMPLETE':
+        assert not pending;completed.append(data['seed_index'])
+        b=binding(D/('seed_'+str(data['seed_index'])+'.json'))
+        assert all(b[k]==data['outcome'][k]for k in ['bytes','sha256'])
+    else:raise AssertionError(kind)
+    chain=sha(line)
+assert not pending and fresh==306 and len(cache)==16630
+assert len(lines)==e['journal_events']==847 and chain==e['journal_last_sha256']
+assert completed==list(range(5))
+observed=[]
+for i,outcome in enumerate(r['outcomes']):
+    assert outcome==read(D/('seed_'+str(i)+'.json'))
+    assert outcome['seed_index']==i and outcome['seed']==[17,4,16,i]
+    current=[tuple(outcome['seed'])];assert outcome['layers'][0]=={'depth':0,'states':[outcome['seed']]}
+    for phase in range(45):
+        target=[];seen=set()
+        for prefix in current:
+            for choice in cache[(phase,prefix)]:
+                if choice not in seen:seen.add(choice);target.append(choice)
+        current=target;as_lists=[list(x)for x in current]
+        assert layers[(i,phase+1)]==as_lists
+        assert outcome['layers'][phase+1]=={'depth':phase+1,'states':as_lists}
+    assert current==[] and outcome['exhausted'] is True and outcome['final_states']==[]
+    first=next(x['depth']for x in outcome['layers']if x['states']==[])
+    assert first==outcome['first_empty_depth']==(12 if i==0 else 10)
+    observed.append({'seed':outcome['seed'],'first_empty_depth':first})
+out={'schema':'p196-low17416-recorded-outcome-audit-v1','status':'PASS_RECORDED_DATA_NOT_YET_A_LEAN_PROOF',
+ 'actual_driver_execution':'b00102 submitted once; fd142f exit0','driver':binding(D/'driver.py'),
+ 'execution':binding(D/'execution.json'),'journal':binding(D/'journal.jsonl'),'results':binding(D/'results.json'),
+ 'input_review':binding(D/'independent_driver_review.json'),'dedup':binding(D/'dedup.json'),
+ 'prior_keys':16324,'new_keys':306,'combined_distinct_keys':16630,'journal_events':847,'pending':0,
+ 'all_saved_layers_composed_from_recorded_choices_only':True,'outcomes':observed,
+ 'candidate_reevaluations':0,'Lean_invocations':0,'original_queries':0,'driver_replays':0,
+ 'mandatory_freeze':'This completed driver and all16630 keys must never be reevaluated as discovery. Lean kernel verification remains required.',
+ 'P196_status':'UNRESOLVED'}
+p=D/'recorded_outcome_audit.json'
+with p.open('x')as f:f.write(json.dumps(out,indent=2)+'\n')
+sources={}
+for p in (D/'source').rglob('*.lean'):sources[p.relative_to(D/'source').as_posix()]=binding(p)
+prepared={'schema':'p196-low17416-lean-source-preparation-v1','status':'SOURCE_ONLY_PENDING_INDEPENDENT_REVIEW_AND_CANONICAL_GATE',
+ 'sources':sources,'discovery_audit':binding(D/'recorded_outcome_audit.json'),
+ 'scope':'The five low fourth coefficients exhaust in10 or12 original opening-prefix steps. Soundness transfers each exclusion to the same actual First228 lap root and arbitrary suffix. The accepted physical closing bound then forces the fourth coefficient to9.',
+ 'endpoints':{'N228RootPrefix17416.low_fourth_exhausted':'P196.N228RootPrefix17416.LowFourthChecks',
+ 'N228RootPrefix17416.first228_no_low_fourth':'P196.N228RootPrefix17416.LowFourthExclusion',
+ 'N228RootPrefix17416.first228_prefix17416_fourth_nine':'P196.N228RootPrefix17416.LowFourthExclusion'},
+ 'existing_checked_dependencies':['P196.N228RootPrefix17415.Engine','P196.N228RootPrefix17415.First228','P196.N228ClosingPrefix17416.FourthStrict'],
+ 'original_queries':0,'Lean_invocations':0,'P196_status':'UNRESOLVED'}
+p=D/'lean_source_preparation.json'
+with p.open('x')as f:f.write(json.dumps(prepared,indent=2)+'\n')
+print(json.dumps({'status':'PASS_RECORDED_DATA_SOURCE_PENDING','audit':binding(D/'recorded_outcome_audit.json'),'source_preparation':binding(p),'sources':sources}))

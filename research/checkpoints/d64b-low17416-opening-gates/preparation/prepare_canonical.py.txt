@@ -1,0 +1,159 @@
+"""Prepare one source-bound canonical gate from saved discovery and checked imports."""
+from pathlib import Path
+import ast,copy,fnmatch,hashlib,json,re
+D=Path(__file__).resolve().parent;L=Path('/workspace/library-files')
+T=L/'.scratch-d64b-whole1741518-composition/ci/final/payload'
+OLD='whole1741518';LANE='low17416-opening'
+BASE='a50c5578d71842486a329eb7fda0bd1f6ff93907';TREE='b97eab952d7e588556a621f23b7c23aa0927ae84'
+BRANCH='research/d64b-'+LANE;CONTROL='research/checkpoints/d64b-'+LANE+'-gates'
+OLD_CONTROL='research/checkpoints/d64b-'+OLD+'-gates'
+WORKFLOW='.github/workflows/research-d64b-'+LANE+'.yml'
+ROOT='P196.N228RootPrefix17416.LowFourthExclusion'
+NEW_MATH=['P196.N228RootPrefix17416.LowFourthChecks',ROOT]
+encode=lambda x:(json.dumps(x,indent=2)+'\n').encode()
+read=lambda p:json.loads(Path(p).read_text())
+def identity(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def check(b,row):
+    z=identity(b)
+    for k in z:
+        if k in row:assert z[k]==row[k],(k,z[k],row[k])
+    return z
+closure=read(D/'prospective_source_closure.json');assert closure['base_commit']==BASE and closure['base_tree']==TREE
+parent_path=L/'.scratch-d64b-whole17415-exclusion/prospective_parent_control_readback.json'
+parent=read(parent_path);assert parent['base_commit']==BASE and parent['base_tree']==TREE
+source_review_paths=[D/n for n in ['independent_lean_source_review.json','independent_source_semantic_review.json','source_semantic_review.json','lean_source_semantic_review.json']if (D/n).exists()]
+assert len(source_review_paths)==1,source_review_paths
+source_review=source_review_paths[0];assert read(source_review)['status'].startswith('PASS')
+modules={};sources={}
+for module,old in closure['modules'].items():
+    b=Path(old['physical_source']).read_bytes();check(b,old)
+    row=copy.deepcopy(old);row.pop('physical_source');modules[module]=row;sources[row['path']]=b
+selected=closure['new_modules'];baseline=closure['baseline_modules'];order=closure['topological_order']
+assert (len(modules),len(selected),len(baseline))==(162,6,156)
+assert set(NEW_MATH)<=set(selected)
+assert set(selected)-set(NEW_MATH)=={'P196.N228ClosingPrefix174.OddNext','P196.N228ClosingPrefix174.OddStrict','P196.N228ClosingPrefix17416.FourthAlphabet','P196.N228ClosingPrefix17416.FourthStrict'}
+OUT=D/'ci';PAY=OUT/'payload';assert not OUT.exists();PAY.mkdir(parents=True)
+added={};payload={};retained={}
+def put(path,b,add=True):
+    row=identity(b)
+    if path in payload:assert payload[path]==row,path
+    p=PAY/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);payload[path]=row
+    if add:added[path]=row
+    return row
+def evidence(relative,src):
+    p=CONTROL+'/'+relative;retained[p]=put(p,Path(src).read_bytes());return retained[p]
+for module in order:put(modules[module]['path'],sources[modules[module]['path']],module in selected)
+prepared_sources=read(D/'lean_source_preparation.json');endpoints=prepared_sources['endpoints']
+scope=prepared_sources['scope']+' The five seeds were evaluated once with all16630 completed transition keys preserved. The mathematical claim uses only the unchanged sound Lean engine and actual First228 edges; saved Python results are not proof premises.'
+project='N228RootPrefix17416LowFourthExclusion'
+entry={'id':project,'title':'Exclude low fourth coefficients and force174169','scope':scope,
+ 'modules':selected,'roots':[ROOT],'endpoints':list(endpoints),'endpoint_modules':endpoints}
+registry='lean/registry.d/'+project+'.json'
+registries={registry:{'project':project,'entry':entry,**put(registry,encode({project:entry}))}}
+template_manifest=read(T/OLD_CONTROL/'manifest.json')
+for name,expected in template_manifest['unchanged_tools_git_blobs'].items():
+    p='tools/'+name;b=(T/p).read_bytes();assert identity(b)['git_blob']==parent['actual_path_identities'][p]['sha']==expected;put(p,b,False)
+for name,expected in template_manifest['unchanged_lean_inputs_git_blobs'].items():
+    p='lean/'+name;b=(T/p).read_bytes();assert identity(b)['git_blob']==parent['actual_path_identities'][p]['sha']==expected;put(p,b,False)
+assert payload['tools/verify.py']['sha256']==template_manifest['canonical_verifier_sha256']
+isolation=[]
+for p,row in parent['workflows'].items():
+    assert identity(row['body'].encode())['git_blob']==row['sha']
+    z=re.search(r'(?m)^  push:\s*\n    branches: \[([^\]]+)\]',row['body']);assert z,p
+    branches=[x.strip().strip('\"\'')for x in z.group(1).split(',')]
+    assert not any(fnmatch.fnmatchcase(BRANCH,x)for x in branches),p
+    isolation.append({'path':p,'git_blob':row['sha'],'push_branches':branches,'triggers_new_branch':False})
+assert len(isolation)==29
+prior_rows={}
+for label,root,commit in [
+ ('whole18',L/'.scratch-d64b-whole1741518-composition/completed',BASE),
+ ('fourth_strict',L/'.scratch-d64b-closing17416-fourth-strict/repair02/completed','34040cf720a4d96b446b55dfb2ea292470909576'),
+ ('fourth_alphabet',L/'.scratch-d64b-closing17416-repair02/completed','e45b0cd4e613df73083c416aa75c1aa6de6e3e2c')]:
+    gate=read(root/'validated_gate.json');peer=read(root/'independent_actual_artifact_review.json');execution=read(root/'validation_execution.json');publication=read(root/'publication_receipt.json')
+    assert gate['source_commit']==execution['source_commit']==commit
+    assert gate['status']=='PASS_EXACT_REMOTE_CANONICAL_BUILD_REPLAY_AND_AXIOMS'
+    assert peer['status']==execution['status']=='PASS' and execution['validator_returncode']==0
+    assert publication['status']=='PUBLISHED_EXACT_READBACK'
+    for module,row in gate['modules'].items():
+        if module in modules:assert modules[module]['sha256']==row['source_sha256'],module
+    files={}
+    for name in ['validated_gate.json','independent_actual_artifact_review.json','validation_execution.json','frozen_manifest.json','publication_receipt.json']:
+        files[name]=evidence('prior/'+label+'/'+name,root/name)
+    prior_rows[label]={'status':'PASS','source_commit':commit,'files':files}
+for name in ['driver.py','driver_preparation.json','dedup.json','historical_vector_search.json','independent_driver_review.json',
+ 'external_execution_reservation.json','intent.json','journal.jsonl','results.json','execution.json',
+ 'recorded_outcome_audit.json','audit_completed.py','lean_source_preparation.json','prospective_source_closure.json','four_source_parent_absence.json']:
+    suffix='.txt' if name.endswith('.py')else ''
+    evidence('discovery/'+name+suffix,D/name)
+evidence('reviews/lean_source_semantics.json',source_review)
+evidence('preparation/prepare_canonical.py.txt',Path(__file__))
+evidence('parent_control_readback.json',parent_path)
+evidence('parent_source_readback.json',L/'.scratch-d64b-whole17415-exclusion/prospective_parent_source_readback.json')
+binding={'schema':'p196-low17416-component-acceptance-v1','status':'PASS_EXACT_COMPONENT_ACCEPTANCE_BINDING','base_commit':BASE,'components':prior_rows,'source_review':identity(source_review.read_bytes()),'all_mathematical_sources_require_this_new_canonical_gate':True}
+key=CONTROL+'/component_acceptance_binding.json';retained[key]=put(key,encode(binding))
+key=CONTROL+'/base_workflow_isolation.json';retained[key]=put(key,encode({'base_commit':BASE,'base_tree':TREE,'branch':BRANCH,'workflows':isolation,'all_existing_workflows_exclude_branch':True}))
+closure_out={k:v for k,v in closure.items()if k!='modules'};closure_out['modules']=modules
+key=CONTROL+'/source_closure.json';retained[key]=put(key,encode(closure_out));closure_id=retained[key]
+key=CONTROL+'/README.md';retained[key]=put(key,('# Low fourth17416 exclusion\n\n'+scope+'\n\nTwo new mathematical modules; four exact already-checked dependencies; six selected sources and three endpoint audits. No repeated discovery. P196 remains unresolved.\n').encode())
+
+transforms={};templates={}
+def transform(name,raw,edits):
+    original=raw;records=[]
+    for old,new in edits:
+        count=raw.count(old);assert count>0,(name,old)
+        raw=raw.replace(old,new);records.append({'old':old,'new':new,'count':count})
+    inverse=raw
+    for item in reversed(records):
+        assert inverse.count(item['new'])==item['count'],(name,item['new'])
+        inverse=inverse.replace(item['new'],item['old'])
+    assert inverse==original,name
+    templates[name]={'source_commit':BASE,**identity(original.encode())};transforms[name]=records
+    return raw
+workflow_old=(T/('.github/workflows/research-d64b-'+OLD+'.yml')).read_text()
+cache_old='\n'.join(workflow_old.split('          restore-keys: |\n',1)[1].split('      - name:',1)[0].splitlines())+'\n'
+renamed=cache_old.replace(OLD,LANE)
+lines=renamed.splitlines(keepends=True)
+cache_new=lines[0]+''.join('            d64b-'+key+"-${{ hashFiles('lean/lean-toolchain') }}-\n"for key in [OLD,'closing17416-fourth-strict'])+''.join(lines[1:])
+workflow=transform('workflow',workflow_old,[(OLD,LANE),
+ ('57a7eed70d55b0abfce9128261210f56eee117ad',BASE),(renamed,cache_new)])
+collector_old=(T/OLD_CONTROL/'collect.py').read_text()
+collector=transform('collector',collector_old,[(OLD,LANE),
+ ("assert replay['module_count']==replay['requested_replay_count']==12\n        assert replay['accepted_unchanged_count']==replay['incomplete_count']==0",
+  "assert replay['module_count']==6\n        assert replay['requested_replay_count']+replay['accepted_unchanged_count']==6\n        assert replay['requested_replay_count']>=2\n        assert replay['incomplete_count']==0"),
+ ("r['phases']['build']['selected_module_count']==12","r['phases']['build']['selected_module_count']==6"),
+ ("r['phases']['axioms']['endpoint_entries_checked']==43","r['phases']['axioms']['endpoint_entries_checked']==3")])
+put(WORKFLOW,workflow.encode());put(CONTROL+'/collect.py',collector.encode())
+m={k:copy.deepcopy(template_manifest[k])for k in ['repository','toolchain','allowed_axioms',
+ 'unchanged_tools_git_blobs','unchanged_lean_inputs_git_blobs','canonical_verifier_sha256']}
+m.update(schema='p196-low17416-canonical-manifest-v1',status='PREPARED_CANONICAL_ACCEPTANCE_REQUIRED',
+ P196_status='UNRESOLVED',base_commit=BASE,base_tree_sha=TREE,expected_branch_parent=BASE,
+ branch=BRANCH,control_path=CONTROL,requested_lane_roots=[ROOT],modules=modules,
+ topological_order=order,new_modules=selected,baseline_modules=baseline,mathematically_new_modules=NEW_MATH,
+ external_imports=closure['external_imports'],registry_fragments=registries,required_final_endpoints=list(endpoints),
+ retained_evidence=retained,scope=scope,selected_modules=6,minimum_fresh_replays=2,
+ replay_partition_policy='All6 selected modules must be accepted by the unchanged canonical verifier. Record its actual fresh/unchanged partition; at least2 fresh replays are required for the never-compiled new sources.',
+ endpoint_audits=3,source_closure_bundle_sha256=closure_id['sha256'],
+ collector_sha256=identity(collector.encode())['sha256'],workflow_sha256=identity(workflow.encode())['sha256'],
+ cache_key_count_including_primary=12,existing_parent_workflow_count=29,existing_parent_workflows_trigger_new_branch=0,
+ completed_discovery_new_transition_evaluations=306,imported_completed_transition_keys=16324,total_frozen_transition_keys=16630,
+ new_generator_transition_evaluations=0,old_finite_probe_reruns=0,original_queries=0,local_Lean_launches=0,
+ main_branch_mutations=0,prerequisite_binding=binding,controls_templates=templates)
+manifest_id=put(CONTROL+'/manifest.json',encode(m))
+preflight_old=(T/OLD_CONTROL/'preflight.py').read_text()
+preflight=transform('preflight',preflight_old,[(OLD,LANE),
+ (identity((T/OLD_CONTROL/'manifest.json').read_bytes())['sha256'],manifest_id['sha256'])])
+put(CONTROL+'/preflight.py',preflight.encode());ast.parse(preflight);ast.parse(collector)
+assert len([p for p in added if p.endswith('.lean')])==6
+assert not any(p.startswith('tools/')or p in ['lean/registry.json','lean/lakefile.toml','lean/lean-toolchain','lean/lake-manifest.json']for p in added)
+prepared={'schema':'p196-low17416-prepared-canonical-payload-v1','status':'INERT_INDEPENDENT_CONTROLS_REVIEW_REQUIRED',
+ 'base_commit':BASE,'base_tree':TREE,'expected_parent':BASE,'branch':BRANCH,
+ 'manifest':manifest_id,'manifest_path':CONTROL+'/manifest.json','source_closure':closure_id,
+ 'source_semantic_review':identity(source_review.read_bytes()),'added_paths':added,'physical_payload_paths':payload,
+ 'controls_templates':templates,'exact_control_transformations':transforms,
+ 'expected_counts':{'closure':162,'baseline':156,'selected':6,'minimum_fresh':2,'audits':3},
+ 'proof_source_bytes_unchanged_from_closure':True,'new_math_modules':2,'ported_component_modules':4,
+ 'no_existing_base_file_modifications':True,'compiler_invocations':0,'original_queries':0,
+ 'discovery_driver_replays':0,'ref_mutations':0}
+(OUT/'prepared_payload.json').write_bytes(encode(prepared))
+print(json.dumps({'status':prepared['status'],'output':str(OUT),'additions':len(added),'manifest':manifest_id,
+ 'closure':162,'baseline':156,'selected':6,'audits':3}))
