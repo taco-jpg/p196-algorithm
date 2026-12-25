@@ -10,6 +10,7 @@ def oddCell (lo hi x r y : Nat) : Prop :=
 
 private theorem odd_head_ten_checked : ∀ x : Fin 19, ∀ r : Fin 2,
     oddCell 1 1 x.val r.val 10 → x.val=14 ∧ r.val=1 := by
+  unfold oddCell
   decide +kernel
 
 theorem odd_head_ten (x r : Nat) (hx : x≤18) (hr : r≤1)
@@ -20,6 +21,7 @@ private theorem odd_second_restricted_checked :
     ∀ j : Fin 2, ∀ x : Fin 19, ∀ r : Fin 2,
       oddCell 1 1 x.val r.val (if j.val=0 then 7 else 16) →
         (x.val=13 ∧ r.val=0) ∨ (x.val=17 ∧ r.val=1) := by
+  unfold oddCell
   decide +kernel
 
 theorem odd_second_restricted (x r y : Nat) (hx : x≤18) (hr : r≤1)
@@ -33,6 +35,7 @@ private theorem odd_third_small_checked :
     ∀ j : Fin 2, ∀ x : Fin 19, ∀ r : Fin 2,
       oddCell 1 0 x.val r.val (if j.val=0 then 5 else 14) →
         x.val=2 ∨ x.val=6 := by
+  unfold oddCell
   decide +kernel
 
 theorem odd_third_small (x r y : Nat) (hx : x≤18) (hr : r≤1)
@@ -48,7 +51,7 @@ private theorem even_head_fourteen_checked : ∀ x : Fin 19, ∀ r : Fin 2,
 theorem even_head_fourteen (x r : Nat) (hx : x≤18) (hr : r≤1)
     (h : (x+1)%10+(8+(x+r)/10)=14) : x=5 ∨ x=14 := by
   apply even_head_fourteen_checked ⟨x,by omega⟩ ⟨r,by omega⟩
-  omega
+  simpa only [Nat.add_assoc] using h
 
 private theorem even_second_thirteen_checked :
     ∀ j : Fin 2, ∀ b : Fin 19, ∀ r : Fin 2,
@@ -69,7 +72,8 @@ theorem even_second_upper (a b r : Nat)
     (b+(a+1)/10)%10+(a+(b+r)/10)%10≤15 := by
   have hbr : (b+r)/10≤1 := by omega
   have hm : (b+(a+1)/10)%10<10 := Nat.mod_lt _ (by decide)
-  rcases ha with rfl|rfl <;> omega
+  have hcases : (b+r)/10=0 ∨ (b+r)/10=1 := by omega
+  rcases ha with rfl|rfl <;> rcases hcases with hq|hq <;> simp [hq] <;> omega
 
 theorem even_third_lower (a b c k : Nat)
     (hb : b=8 ∨ b=17) (hc : c≤18) (hk : k≤1) :
