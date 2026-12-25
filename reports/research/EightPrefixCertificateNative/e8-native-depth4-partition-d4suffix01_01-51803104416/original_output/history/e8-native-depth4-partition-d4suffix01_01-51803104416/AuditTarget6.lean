@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.DepthChainProduction.Depth4.Source009280Count001024
+#print axioms NeutralNineCap.DepthChainProduction.Depth4.Source009280Count001024.valid
