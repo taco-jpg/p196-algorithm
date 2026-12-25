@@ -285,7 +285,7 @@ def main():
     root, out, inventory, packet, consumer, snap, execution, guards, imports = capture(args)
     if args.action == "preflight":
         need(out.is_dir(), "Outside evidence directory is missing")
-        put(out / "input-preflight.json", {
+        put(out / "candidate-input-snapshot.json", {
             "schema": "p196.isolated-changed-native.inputs.v1",
             "status": "EXACT_INPUTS_BOUND_NOT_NATIVE_ACCEPTANCE",
             "execution": execution, "guards": guards,
@@ -295,7 +295,7 @@ def main():
         print(json.dumps({"input_preflight": "passed", "native_acceptance": False,
                           "candidate_commit": args.candidate_commit, "native_inputs": 7771}, sort_keys=True))
         return 0
-    before_raw, _ = read(out / "input-preflight.json", 8 << 20)
+    before_raw, _ = read(out / "candidate-input-snapshot.json", 8 << 20)
     before = parse(before_raw)
     need(before["status"] == "EXACT_INPUTS_BOUND_NOT_NATIVE_ACCEPTANCE"
          and before["execution"] == execution and before["guards"] == guards,
