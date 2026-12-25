@@ -1,6 +1,6 @@
 # W20Terminal25TenSevenEarlier
 
-Source review: pending. Native compilation, canonical replay and endpoint audit: not run.
+Source review: PASS_SOURCE_ONLY_UNCOMPILED_UNREPLAYED. Native compilation, canonical replay and endpoint audit: not run.
 
 The complete source is proposed at lean/P196/W20ScalarT240/Terminal25TenSevenEarlier.lean; its exact retained bytes are Terminal25TenSevenEarlier.lean.txt in this packet.
 

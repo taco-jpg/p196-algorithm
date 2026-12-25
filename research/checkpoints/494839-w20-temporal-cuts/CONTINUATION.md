@@ -1,15 +1,17 @@
-# Checkpoint57 continuation
+# Checkpoint58 continuation
 
-P196 undecided; ordinary196 entrance unproved.
+P196 undecided; ordinary196 entry unproved.
 
-Native8 actual8 first replays/11 audits and Light6 actual6/11 passed in separate original workflows; raw15a6/b55 intakes complete. Light6 compact retention51746085372 is active. Native8 initial retentionc922 is blocked on two metadata aliases/branch corrections before activation; exact202adb script stays unchanged. Retain both authentic saved ledgers independently; no inferred union. Then prepare minimal new topological cohort from current complete reviewed source closures.
+Light6 actual six first replays/11 audits and original43compact files/6597ledger custody are complete at59aaa, review994e; original422 and read-only recovery are preserved. Native8 actual8/11 passed and sole custody51748941543 is active; if tree422 recover from printed original Git manifest, no archive retry. Prepare full34new/44endpoint proof cohort from CP56 after explicit authenticated disjoint157 foundation union; do not synthesize acceptance.
 
-Reviewedff4a exact ten3 earlier history supersedes an invalid attempted whole-prefix contradiction.02dd first-B width7/sixth history andd163 third-B ten7 history are complete sources under independent review. Root firsttwoB,semantic thirdB,frontier Cthird remain disjoint. No full B/C exclusion or ordinary196 entrance.
+Source-reviewed ff4a/02dd/d163 and new Cthird2480 preserve exact original rows. Root Bsecond1a29 complete pending review gives sixth25<=14. Shared Bsupport e8fa corrects concrete leftLow API defect; root finishes review then first-B adapter, semantic third-B, frontier remaining C14/fifth9. No whole B/C or ordinary196 resolution.
 
-Issue481/comment8036312209 central. Recent d13 normalized17/boundary sources and accepted relaxation-cycle read; no originalT240caps embedding assumed. Exact accepted terminal40→53beta bridge question remains open. B/C tasks are disjoint.
+Aggregate96/133/288 preserves complete source packets. Cthird cut2480 removes only actual25[8,12,14,13,8] under the original C history; other three C histories survive. The first-B width7/sixth history02dd and third-B historyd163 are fully source reviewed, not natively accepted. Bsecond1a29 uses the SAME24/23 rows and derives its width7 internally before the actual moving depth7 upper bound.
 
-Aggregate94/130/282 contains actual source bytes.02dd andd163 are complete but awaiting independent review in this checkpoint. Both prior frozen native cohorts passed their canonical gates with exact old objects/costs; saved compact byte custody and combined foundation construction remain separate obligations.
+The shared Bsupport e8fa is a concrete13-byte correction to bcf0: leftLow needs its actual cut argument. Original source, pending descriptor and repair are preserved. Root has read the full scalar and actual-row proof; independent helper/dependency metadata checks remain. Do not treat this source review as compilation. The public support is designed for both root firstB and semantic thirdB, so do not duplicate its26–29 proof.
 
-Root first-B suffix has an exploratory five-case scalar profile. A candidate with26sixth9/L2660/H2661 and27H2761 should be removed by the existing stationary moving-dual counterpart at actual26 depth6; no new tail premise may be assumed. Original27/28/29 constraints and width>=7 must be bound to the same rows. No complete Lean consumer exists for that exploration yet.
+The retained exploratory firstB and secondB sixth profiles are necessary scalar projections only. FirstB has one source26nine/H2661/targetH2761 case removed by the shared stationary-dual support. Bsecond's proposed future17/18 cases conflict with its new upper14 bound; the composed forward consumer is not yet written. All rows, inlets, and original offsets must remain correlated.
 
-Do not repeat accepted native proofs or original full inner archives. Continue actual research after checkpoint.
+Root owns first/second B; semantic owns third B; frontier owns remaining C14/fifth9; runtime owns sole custody and next34 gate. Issue481/comment8036312209 remains central; the exact prior comment is archived here before shortening. No accepted SAME-terminal40→53beta transport or ordinary196 entrance is assumed.
+
+Keep existing native object/cost histories. No repeated accepted proofs, old source reparsing, original compact pass, or full inner archive audit. Continue research immediately after this checkpoint.
