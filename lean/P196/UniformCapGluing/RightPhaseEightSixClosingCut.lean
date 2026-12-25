@@ -35,6 +35,15 @@ set_option Elab.async false
 set_option maxRecDepth 30000
 set_option maxHeartbeats 8000000
 
+/-- A bounded carry is split before using it in a nested quotient. -/
+private theorem carry_cases (c : Nat) (hc : c≤1) : c=0 ∨ c=1 := by
+  cases c with
+  | zero => exact Or.inl rfl
+  | succ c =>
+      have hz : c=0 := Nat.eq_zero_of_le_zero (Nat.le_of_succ_le_succ hc)
+      subst c
+      exact Or.inr rfl
+
 /- EXACT REUSED SUPPORT: six_common_physical_adapters -/
 private theorem reverse_exit (a : Nat) (T : List Nat) (h : Nat) :
     exitCarry (a::T).reverse h=(a+exitCarry T.reverse h)/10 := by
@@ -142,9 +151,14 @@ private theorem low10_to_six (x : Nat) (hx : x≤18)
 
 private theorem high14_to_twelve (x : Nat) (hx : x≤18)
     (h : HighPairAllowed 14 x 12) : x=7 ∨ x=16 := by
-  simp only [HighPairAllowed,highPairOutputs,List.mem_cons,List.not_mem_nil,or_false,
-    highPairValue] at h
-  rcases h with h|h|h|h <;> omega
+  have b0 : x/10≤1 := by omega
+  have b1 : (x+1)/10≤1 := by omega
+  rcases carry_cases (x/10) b0 with c0|c0 <;>
+    rcases carry_cases ((x+1)/10) b1 with c1|c1
+  all_goals
+    simp only [HighPairAllowed,highPairOutputs,List.mem_cons,List.not_mem_nil,or_false,
+      highPairValue,Nat.reduceAdd,Nat.reduceDiv,Nat.add_zero,c0,c1,Nat.reduceMod] at h
+    rcases h with h|h|h|h <;> omega
 
 private theorem low16_late (x y : Nat) (hx : x≤18)
     (hy : y=7 ∨ y=16) (h : LowJointAllowed 16 x 14 y) :
@@ -221,7 +235,8 @@ private theorem right228_root22_head17_opening
   have bounds : ∀ i, i<8 → coeff (R i) 1≤18 := by
     intro i hi
     have hh := coeff_lt R h ⟨i,by omega⟩ 1
-    omega
+    change coeff (R i) 1<19 at hh
+    exact Nat.le_of_lt_succ hh
   have b0 : coeff (R 0) 1=2 := by simp [coeff,hroot]
   have first0 := first 0 (by decide)
   change coeff (R 0) 0=2 at first0
@@ -323,7 +338,8 @@ private theorem high16_twelve (q k : Nat) (hq : q≤18) (hk : k≤1)
   have hc : (q+k)/10≤1 := by omega
   have hm : (16+(q+k)/10)%10=6+(q+k)/10 := by omega
   rw [hm] at h
-  omega
+  rcases carry_cases ((q+k)/10) hc with hcarry|hcarry <;>
+    rw [hcarry] at h <;> omega
 
 private theorem low17_six_branches (q y k : Nat)
     (hq : q≤18) (hk : k≤1) (hy : y=5 ∨ y=14)
@@ -360,7 +376,8 @@ private theorem high2_eleven (q k : Nat) (hq : q≤18) (hk : k≤1)
   have hc : (q+k)/10≤1 := by omega
   have hm : (2+(q+k)/10)%10=2+(q+k)/10 := by omega
   rw [hm] at h
-  omega
+  rcases carry_cases ((q+k)/10) hc with hcarry|hcarry <;>
+    rw [hcarry] at h <;> omega
 
 /-- Necessary third-column history, with each phase kept distinct. -/
 private def SixThirdTrace (Q : Nat → Nat) : Prop :=
@@ -609,7 +626,7 @@ private theorem low_collar (r : Nat) (hr : r≤1)
 
 private theorem high_carries (a q y : Nat) (h : HighPairAllowed a q y) :
     ∃ lo hi : Nat, lo≤1 ∧ hi≤1 ∧ highPairValue a q lo hi=y := by
-  simp only [HighPairAllowed,highPairOutputs,List.mem_cons,List.mem_singleton] at h
+  simp only [HighPairAllowed,highPairOutputs,List.mem_cons,List.not_mem_nil,or_false] at h
   rcases h with h|h|h|h
   · exact ⟨0,0,by decide,by decide,h.symm⟩
   · exact ⟨0,1,by decide,by decide,h.symm⟩
@@ -625,12 +642,14 @@ private theorem high_to_ten_scalar (a q lo hi : Nat)
     have dh : (5+(q+hi)/10)%10=5+(q+hi)/10 :=
       Nat.mod_eq_of_lt (by omega)
     simp only [highPairValue,zl,Nat.add_zero,dh] at he
-    omega
+    rcases carry_cases ((q+hi)/10) bh with hcarry|hcarry <;>
+      rw [hcarry] at he <;> omega
   · have zl : (14+lo)/10=1 := by omega
     have bh : (q+hi)/10≤1 := by omega
     have dh : (14+(q+hi)/10)%10=4+(q+hi)/10 := by omega
     simp only [highPairValue,zl,dh] at he
-    omega
+    rcases carry_cases ((q+hi)/10) bh with hcarry|hcarry <;>
+      rw [hcarry] at he <;> omega
 
 private theorem high_to_ten (a q : Nat) (ha : a=5 ∨ a=14)
     (hq : q≤18) (h : HighPairAllowed a q 10) : q=5 ∨ q=14 := by
@@ -830,6 +849,7 @@ private theorem right228_root22_head17_six_root_third_and_carry
       (table_shape 0 (by decide)).highIn hb
   have hz : 4<([4,4]++R 1).length := by
     have bl := hw (1 : Fin 228)
+    change 4≤(R 1).length at bl
     simp only [List.length_append,List.length_cons,List.length_nil]
     omega
   have he := accepted_shifted_coefficient (tableFrame 0) [2,2,2] U
@@ -861,7 +881,9 @@ private theorem high_after_fourteen_lower
     have hmod : (5+(q+(r+k)/10)/10)%10=5+(q+(r+k)/10)/10 :=
       Nat.mod_eq_of_lt (by omega)
     simp only [highPairValue,hlow,Nat.add_zero,hmod] at hfirst
-    have hqcases : (q=9 ∧ (r+k)/10=0) ∨ q=18 := by omega
+    have hqcases : (q=9 ∧ (r+k)/10=0) ∨ q=18 := by
+      rcases carry_cases ((q+(r+k)/10)/10) hqcarry with hcarry|hcarry <;>
+        rw [hcarry] at hfirst <;> omega
     rcases hqcases with ⟨rfl,hzero⟩|rfl
     · rw [hlow]
       change 8≤r%10+(9+(r+k)/10)%10
@@ -875,7 +897,9 @@ private theorem high_after_fourteen_lower
   · have hlow : (14+lo)/10=1 := by omega
     have hmod : (14+(q+(r+k)/10)/10)%10=4+(q+(r+k)/10)/10 := by omega
     simp only [highPairValue,hlow,hmod] at hfirst
-    have hq18 : q=18 := by omega
+    have hq18 : q=18 := by
+      rcases carry_cases ((q+(r+k)/10)/10) hqcarry with hcarry|hcarry <;>
+        rw [hcarry] at hfirst <;> omega
     subst q
     have hmod18 : (18+(r+k)/10)%10=8+(r+k)/10 := by omega
     rw [hlow]
