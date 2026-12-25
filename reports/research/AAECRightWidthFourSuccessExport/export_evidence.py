@@ -302,7 +302,8 @@ def main():
             and re.fullmatch(r"[0-9a-f]{64}", artifact["sha256"]) is not None
             and artifact["name"] == "aaec-right-width-four-51752323501-1", "FROZEN_ARTIFACT_SCOPE")
     require(len(config["selected_members"]) == len(set(config["selected_members"]))
-            and len(config["selected_members"]) <= 128, "SELECTION_INVENTORY")
+            and len(config["selected_members"]) + len(config["external_members"]) <= 128,
+            "SELECTION_INVENTORY")
     TOKEN = os.environ.pop("GH_TOKEN", None)
     require(isinstance(TOKEN, str) and len(TOKEN) > 0, "READ_TOKEN_ABSENT")
     run_before = api_json("/actions/runs/" + str(SOURCE_RUN))
@@ -323,6 +324,25 @@ def main():
                 and len(index.get("files", {})) == config["observed_artifact_index_file_count"],
                 "ORIGINAL_CONSOLE_INDEX_BINDING")
         selected, missing, total = read_selected(zf, inventory, prefix, index, config)
+        external = config["external_members"]
+        require(set(external) == {"aaec-right-width-four-setup/CHECKER_SETUP.json"},
+                "EXTERNAL_SELECTION_SCOPE")
+        for name, expected in external.items():
+            safe_relative(name)
+            require(name in inventory and name not in selected, "EXTERNAL_MEMBER_ABSENT")
+            row = inventory[name]
+            require(not row.is_dir() and stat.S_ISREG(row.external_attr >> 16),
+                    "EXTERNAL_MEMBER_NOT_REGULAR")
+            require(type(expected["bytes"]) is int and 0 <= expected["bytes"] <= MAX_FILE
+                    and re.fullmatch(r"[0-9a-f]{64}", expected["sha256"]) is not None,
+                    "EXTERNAL_PIN_SHAPE")
+            require(row.file_size == expected["bytes"], "EXTERNAL_MEMBER_SIZE")
+            raw = zf.read(row)
+            require(len(raw) == expected["bytes"] and digest(raw) == expected["sha256"],
+                    "EXTERNAL_MEMBER_IDENTITY")
+            total += len(raw)
+            require(total <= MAX_SELECTED, "SELECTED_BYTES_BOUND")
+            selected[name] = raw
         for name, expected in config["observed_evidence_pins"].items():
             require(name in selected and digest(selected[name]) == expected["sha256"],
                     "OBSERVED_EVIDENCE_PIN")
@@ -346,6 +366,7 @@ def main():
         "source_artifact": artifact,
         "downloaded_zip": archive_identity,
         "artifact_member_prefix": prefix,
+        "external_zip_members": sorted(config["external_members"]),
         "artifact_index_sha256": digest(index_raw),
         "exporter_sha256": own_sha,
         "export_config_sha256": digest(config_raw),

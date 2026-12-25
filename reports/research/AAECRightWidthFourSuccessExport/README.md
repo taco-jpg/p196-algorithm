@@ -8,9 +8,9 @@ The original job reported canonical verification success, one newly selected mod
 
 The selected artifact is 17835162880, 6,637,558 bytes, SHA256 `80c3fd5c21b84fe1afd2ebf3c6dcae0dfb3782996e165801dde551b99fb7bf57`. Its original artifact index has SHA256 `72f7d91321a08e86226f02ae1bef27c86bcb81050aa25935479770e50bac654f` and records 96 files.
 
-The configuration selects 74 names. All 67 non-conditional members are required, including all 22 original source/control copies, raw verification report, native receipt, acceptance binding, object, trace, runtime identities, replay ledgers, and metadata evidence. Only seven named conditional controller/parse failure diagnostics may be absent. No declared-absence exception is used.
+The configuration selects 73 indexed names plus the setup receipt in the separate setup directory. All 66 non-conditional indexed members and that one external member are required, including all 22 original source/control copies, raw verification report, native receipt, acceptance binding, object, trace, runtime identities, replay ledgers, and metadata evidence. The external setup receipt must be a regular file with the exact original console hash and 3,325-byte size. Its index membership is not invented. Only seven named conditional controller/parse failure diagnostics may be absent. No declared-absence exception is used.
 
-The helper retains the strict parent transport checks and changes only seven fixed scope literals. It verifies the source run and artifact before and after the bounded download, hashes the complete ZIP, checks the original index and every selected member, checks 29 previously observed evidence pins, and emits raw base64 frames with exact lengths and hashes. The original proof statuses remain data for independent review.
+The helper retains the strict parent transport checks, seven fixed scope substitutions, and explicit mandatory handling for the external setup receipt. It verifies the source run and artifact before and after the bounded download, hashes the complete ZIP, checks the original index and every selected member, checks 29 previously observed evidence pins, and emits raw base64 frames with exact lengths and hashes. The original proof statuses remain data for independent review.
 
 ## Resource and access contract
 
