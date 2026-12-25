@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 3
           persist-credentials: false
       - name: Bind exact branch, sources, registry, and unchanged verifier
         id: preflight
@@ -64,6 +64,18 @@ jobs:
           receipt_dir="$RUNNER_TEMP/d64b-closing-prefix86-gates"
           mkdir -p "$receipt_dir"
           set +e
+          git -C "$GITHUB_WORKSPACE" diff --name-only --no-renames -z 418beba7d6af26b01bfede370b0e23f263bb4a7a -- > "$receipt_dir/changed_diff.paths0" 2> "$receipt_dir/changed_diff.stderr"
+          changed_diff_status=$?
+          printf '%s\n' "$changed_diff_status" > "$receipt_dir/changed_diff.returncode"
+          git -C "$GITHUB_WORKSPACE" ls-files --others --exclude-standard -z > "$receipt_dir/changed_untracked.paths0" 2> "$receipt_dir/changed_untracked.stderr"
+          changed_untracked_status=$?
+          printf '%s\n' "$changed_untracked_status" > "$receipt_dir/changed_untracked.returncode"
+          printf 'D64B_CHANGED_SCOPE_RETURN_CODES diff=%s untracked=%s\n' "$changed_diff_status" "$changed_untracked_status"
+          if test "$changed_diff_status" -ne 0 || test "$changed_untracked_status" -ne 0; then
+            cat "$receipt_dir/changed_diff.stderr" "$receipt_dir/changed_untracked.stderr"
+            printf '%s\n' 1 > "$receipt_dir/verification_exit_code.txt"
+            exit 1
+          fi
           python3 tools/verify.py --changed 418beba7d6af26b01bfede370b0e23f263bb4a7a --report-json "$receipt_dir/verification.json" 2>&1 | tee "$receipt_dir/verification.log"
           verify_status=${PIPESTATUS[0]}
           printf '%s\n' "$verify_status" > "$receipt_dir/verification_exit_code.txt"
