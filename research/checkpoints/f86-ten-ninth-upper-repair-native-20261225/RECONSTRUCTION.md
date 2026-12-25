@@ -1,11 +1,10 @@
-# Lossless post-sealing evidence frames
+# Exact reconstruction
 
-Read only completed job-log lines containing the exact `P196_EVIDENCE_JSON ` marker. Provider timestamp prefixes may contain U+FEFF; remove only that transport prefix, never any byte inside a base64 field. Do not evaluate any projected source, audit, object, or JSON member.
+1. Start from original failure 05ac4573d45fabc96dd5bb159975386130d89ecd, tree 475ec4b412a9ba7f0c5efd6da92db11a4f6c8c7e.
+2. Reuse the complete cached 217-body retry2 packet. The actual activation comparison changes only its control review and readiness pins; bind both complete original bodies from the actual bootstrap. Retain the ten new original failure bodies already present in the parent.
+3. Apply CONTROLLER_DELTA.json and WORKFLOW_DELTA.json exactly. Each has an exact inverse to the retained actual retry2 body under prior/retry2_explicit_goal.
+4. Apply explicit_goal_repair_source/EXACT_SOURCE_DELTA.json to the retained 57fa source. The resulting source is d216; the unchanged audit is 2c465. Bind the genuine 2642 root review.
+5. Refresh only the declared operative metadata and derived inventories. All38 accepted records/providers/roots, graph and runtime/helper bytes remain exact. No accepted object is manufactured from a failed target.
+6. Root replaces only the pending independent control review and reviewed readiness bindings after fresh final checks. The archived WORKFLOW.yml is added at the unique proposed workflow path only by root activation.
 
-Require one whole-file record per present expected path. Validate chunk indices, offsets, sizes and SHA256, join chunks in numeric order, then validate the complete byte count and SHA256 from the file record. Preserve CRC32 and original_zip_mode as original ZIP metadata. A repeated, missing, conflicting, or out-of-order chunk is a reconstruction failure, not permission to infer bytes.
-
-The complete record binds the sealed original inner ZIP SHA256/size, all14 expected paths, present files and explicit missing files. A missing object on compile failure stays missing. A present partial object has no acceptance without the original successful stage receipts. The original export manifest is separately hashed before sealing, avoiding a self-hash cycle.
-
-Maximum projected bytes are16MiB total; chunk size is24,576 bytes. Binary .olean files are base64 bytes and must never pass through UTF-8 decoding. No runtime restoration or proof execution is required to reconstruct these frames.
-
-The original completed artifact remains the evidence authority. A projection_error, absent complete record, malformed frame, failed checksum, or exceeded bound is recorded explicitly; it does not rewrite the original native result. Root owns any later accepted-object publication or new gate.
+No source predicate, Lean process, provider transfer or original artifact acquisition runs during these reconstruction checks.

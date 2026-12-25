@@ -1,13 +1,11 @@
-# Disabled TenNinth equality repair / TenUpper retry2
+# Disabled TenNinth / TenUpper retry3
 
-Scope: 38 original accepted inputs, two new modules, two complete public endpoints, six target stages. Repaired TenNinth is first; unchanged bounded-case repaired TenUpper is second.
+This frozen proposal preserves 38 original accepted inputs, two selected new modules, two full public endpoints and six ordered strict native stages. TenNinth is first; unchanged TenUpper is second and has not yet executed.
 
-The actual original retry1 run 51800370696 failed its first Ninth compile on missing Eq.le. It produced no new object; no replay, imported audit, or Upper stage followed. The exact original502-byte diagnostic, full run, export manifest 和 outcome are retained. Failed sorryAx output is rejected.
+The preceding actual attempt at bootstrap 46384e0940334b9249dd150cc28975474e7926d9 failed the first Ninth compile. Its exact 629-byte invalid-cast diagnostic and all ten original evidence files remain under actual_51804701992_1. No new object, replay or imported audit was accepted.
 
-Ninth changes exactly one expression to symmetric equality substitution. Public type, full literal audit, imports, options 和 every other source byte are exact. Source review65ec7389 approves this uncompiled repair. Original broader review 和 failed source remain preserved.
+The only mathematical source change is the independently reviewed explicit goal conversion and equality rewriting in one proof component. Source 2e33166e79f9e8a9e47ffeb0b90abd8c27b3994f and genuine root review 2642fa37a4b89e923ce0c11d55952c4bcf105093 are copied unchanged. Full types, audits, predicates, import graph and all other proof bytes remain exact.
 
-All38 import records, accepted source/object/trace/key/mode identities, provider locations 和 exact7154 runtime stay unchanged. The historical Ninth graph keeps its original b78 source hash. The repaired57fa target is separately pinned to the genuine new review 和 unchanged import graph. Full native main, limits, commands 和 old-object/runtime postchecks remain byte-identical.
+Four controller literals and three workflow substitution records rebind the source/review and fresh retry3 route. All stage implementation, original38 restoration, runtime identities, null semantics and resource limits remain unchanged. The raw evidence projection still has fourteen bounded members.
 
-The new proposed route is research/f86-ten-ninth-upper-repair-retry2-20261225. Original84 workflow blobs remain unchanged. Current-main administrative completion hooks require root live preflight; no isolation claim is made.
-
-The packet stays disabled. Root owns final review insertion, current same-owner fence2 authorization, route/run checks 和 activation. No executor, provider transfer, compiler, checker, replay, ref, or dispatch action occurred in this preparation.
+The candidate is disabled. Root owns independent control approval, live fence2 lease and current-main checks, fresh route/run absence and activation. This source preparation performs no provider acquisition, compiler/checker execution, old replay, ref update or main publication.
