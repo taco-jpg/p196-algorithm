@@ -1,0 +1,9 @@
+# New12 monitor and Query15 physical exclusion chain
+
+Preparation only. The four sources are unchanged from their independent source/API reviews. Target order is the Query15 literal physical exclusion, finite twelve-token monitor, physical/normalized monitor, and encoded monitor. They request 4+11+6+8=29 imported endpoint audits.
+
+The accepted264 context contains 708 exact retained files. It merges the already accepted Literal15 context263 with the sole new12 SOURCE02 pair from original run51796297028. Both original receipts, byte intakes, failed predecessor histories and all shared metadata are preserved. The new wrapper extends the accepted262 copy wrapper with two actual groups and fourteen total additions after the exact250 basis; the complete 8,534-byte original receipt validator is unchanged. The250 delegate changes only its single staged new-source name. No accepted theorem is a proof target. Four new source files give712 initial inputs;184 accepted project imports are reachable.
+
+Strict compilation, same-object official replay, imported endpoint audits, one-thread CPU1200/wall1210/8GiB limits, complete input hashing, exact output-root guards and failure-prefix publication remain unchanged. The installer retains its existing bounded download retries. Native invocation and branch activation belong to the root coordinator only.
+
+The mathematical scope remains finite: origin+7<=c in the core and origin+6<=K for observed columns, unchanged finite horizons, final inlet free, and one fixed rotation. No global complemented Fields stream, hidden period, table coverage, initial Entry or physical realization is asserted. Historical manifests retain coreSOURCE01; acceptedSOURCE02 has identical public types and repairs only private finite-port tactics. Query15 and its literal formatting are not repeated by this package.
