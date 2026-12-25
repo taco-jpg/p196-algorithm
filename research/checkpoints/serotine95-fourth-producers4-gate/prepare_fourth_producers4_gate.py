@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Q9 physical, Forward17, and Finite1: three modules, three endpoints, nine strict stages; eight genuine original imports including accepted Q9 arithmetic."""
+"""Growing boundary, Forward17, and Finite1: three pending modules, three endpoints, nine strict stages; unchanged eight-original-object context."""
 from pathlib import Path, PurePosixPath
 import hashlib, importlib.util, io, json, os, re, resource, shutil
 import signal, stat, subprocess, sys, tarfile, time, traceback, zipfile
@@ -17,7 +17,7 @@ ALIGNMENT_INTAKE=HERE/"ALIGNMENT_INTAKE.json"
 ADDITIONAL_INTAKES=HERE/"ADDITIONAL_INTAKES.json"
 FULL_CLOSURE=HERE/"DEPENDENCY_CLOSURE.json"
 SOURCE_PACKET="research/checkpoints/serotine95-fourth-producers4-gate"
-SOURCE_PACKET_COMMIT="9f8f0fb998bb0d494711a2be37e5e4d3685efa81"  # Root-bound exact prepared source/review snapshot.
+SOURCE_PACKET_COMMIT="f1d70899e9c84f1278b941a1920195cda12ad38e"  # Root-bound exact prepared source/review snapshot.
 BRANCH="research/serotine95-mixed-prefix-20261224"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
@@ -32,8 +32,8 @@ Q9="P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic"
 FINITE1="P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor1"
 ADDITIONAL_MODULES=[SIX_SUPPORT,PAIR_ARITHMETIC,FIFTH_ARITHMETIC,FIFTH_PHYSICAL,Q9]
 EXPECTED_OLD_MODULES=[FOUNDATION,PREFIX,ALIGNMENT,*ADDITIONAL_MODULES]
-EXPECTED_MODULES=["P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNinePhysical","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineForwardSeventeenBound","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor1"]
-EXPECTED_ENDPOINTS=["P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNinePhysical.nine_step_fourth_nine_joint_support","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineForwardSeventeenBound.nine_step_nine_nine_sixth_one_fifth_ge_seventeen","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor1.candidate4_filter1"]
+EXPECTED_MODULES=["P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineForwardSeventeenBound","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor1"]
+EXPECTED_ENDPOINTS=["P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary.growing_nine_zero_low_upper_one_forces_next_upper_zero","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineForwardSeventeenBound.nine_step_nine_nine_sixth_one_fifth_ge_seventeen","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor1.candidate4_filter1"]
 ALIGNMENT_ENDPOINTS=[ALIGNMENT+".six_step_third_alignment",ALIGNMENT+".canonical_six_step_third_alignment"]
 CLASSIFIER_DESCRIPTOR_BINDING=json.loads(r"""{"commit":"f35c1a00d15ee8fd85dc5e654e5d077039ef3d00","path":"research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/independent_intake/CLASSIFIER_INTAKE_BOUND.json","local_file":"original_intake_descriptors/CLASSIFIER_INTAKE_BOUND.json","bytes":16301,"sha256":"af95e4966b40a71b79b242287a282250f2943b9e922b5877170869b383940aa5","git_blob":"e962760a0e1125d8ec845ad98358ef7ba793f454"}""")
 CLASSIFIER_EXPECTED=json.loads(r"""{"module":"P196.Actual196NongrowthAdjacency.OuterElevenNineFourthColumnClassifier","run_id":51800149642,"run_attempt":1,"source_commit":"738ac8f704dc5c5f45a91f923ffa65089fc9e73d","original_source_packet_commit":"2a109f92de6b861ea19cf0088536d4d0affd924d","target_index":1,"source":{"bytes":111100,"sha256":"b10a7bd1b2bcbb263f1f870afaa63ef17652705fc75b191d9024c10bf9814918","git_blob":"3161e64e215eddd67feac7f784a953690a58a91f"},"audit":{"bytes":639,"sha256":"a1ca9af6a946741cb2235cbd8b2e799fdfbdc48c1c4c1be8a6a5a108e91cb0cc","git_blob":"67fc343c43cbe7a074062fa330e27af5f0d950eb"},"imports":["P196.Actual196NongrowthAdjacency.OuterElevenNineSixRecurrenceSupport"],"source_imports":["Std","P196.Actual196NongrowthAdjacency.OuterElevenNineSixRecurrenceSupport"],"endpoints":["P196.Actual196NongrowthAdjacency.OuterElevenNineFourthColumnClassifier.candidate_support"]}""")
@@ -108,6 +108,9 @@ Q9_DESCRIPTOR_BINDING=json.loads(r"""{"commit":"8a903f9783f38cc880a2e268112fedfe
 Q9_EXPECTED=json.loads(r"""{"module":"P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic","run_id":51785343977,"run_attempt":1,"job_id":160094092615,"source_commit":"b46cca6756f55d4925c26d7aa4efa9bd9419a906","original_source_packet_commit":"13191d6e78329053e67606473991c8906b217e94","target_index":1,"source":{"bytes":29132,"sha256":"5a660a2b43108da489eda6b8ae4e533f1ddf11b2a4a33e4499a6b685444ac52e","git_blob":"8a06bdae7b882cfab785458011204c5a9d414d95"},"audit":{"bytes":8386,"sha256":"2c172ca7b5d0ce3d9b0282a5114830d9e3330a45f4c03e05a6a0bb4af3b5f221","git_blob":"958f71789305f6178834ca1b0e2116f1b9f77289"},"imports":["P196.Foundations.LychrelDigitSums"],"source_imports":["P196.Foundations.LychrelDigitSums"],"endpoints":["P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.future_fifth_support","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_two_fifth_tuple_cover","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_six_fifth_tuple_cover","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_four_fifth_tuple_cover","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_eight_fifth_tuple_cover","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_nine_fifth_tuple_cover"]}""")
 Q9_OBJECT=json.loads(r"""{"bytes":24831688,"sha256":"6e28c972dbed060aa05680c27d8030adf089df8fd5a0ca9737f8227e7dd9cb47","git_blob":"42a863e99d30bde412a6b9f59ce6971d5e73df59"}""")
 CONTROL_FILES=(
+ "reviews/GrowingBoundary.COMBINED_REVIEW.json",
+ "BOUNDARY_FRONTIER_CONTROL_DELTA.json",
+ "BOUNDARY_FRONTIER_PREPARATION.json",
  "original_intake_descriptors/Q9_INTAKE_BOUND.json",
  "original-q9-intake-review.json",
  "READY_FIFTH3_CONTROL_DELTA.json",
