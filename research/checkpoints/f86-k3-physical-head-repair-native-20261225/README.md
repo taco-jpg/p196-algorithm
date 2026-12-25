@@ -1,12 +1,11 @@
-# Disabled physical Head retry
+# Disabled physical Head preflight repair
 
-The selected scope remains 213 accepted inputs, two new modules, two endpoints and six strict native stages.
-Only the Head source changes to the exact reviewed abd99a75 physical-helper factorization; Forward184 and both full-type audits are unchanged.
-The original207, additional5 and accepted Scalar1 authorities remain separate. No failed Head object is reused.
-All six runtime/controller files are byte-identical to original Head213. The six workflow substitutions change only route, name, group and packet locations.
-All native output paths, artifact-member suffixes, flags, 8GiB/1200s/64MiB limits, replay and axiom checks remain unchanged.
-Original run51747380220 timed out in the first Head compile after1200.0106308759998s. No internal hotspot or memory cause is established.
-Its original artifact17834672692 was acquired once; complete original ZIP/member/Library custody remains pending offline.
-Every overwritten current metadata body is preserved under prior/head213. The full source packet, exact source review and failure records are included.
-This packet is disabled and has no active workflow. Root owns independent final control review, fresh lease/route/main preflight and activation.
-No compilation, replay, audit, query, provider acquisition or ref action occurred during preparation.
+The scope remains 213 accepted inputs, two new modules, two endpoints and six strict native stages.
+Original run51755515374 stopped at run_gate.py:149 before native-target setup because EXACT_TARGETS still expected the earlier e03 Head source.
+This preparation changes only that one source-hash literal to the already reviewed abd99 Head source. The strict equality guard and every other executable byte remain unchanged.
+Head, Forward and both full-type audits are byte-identical to the failed bootstrap. The five other runtime helpers, original207/additional5/Scalar1 authorities, output suffixes and 8GiB/1200s/64MiB limits are unchanged.
+The active workflow and its owned branch route are inherited without modification. No ref is updated during preparation.
+The previous controller and every overwritten metadata body are retained under prior/preflight_guard_5f1164. Original failure metadata, full log, exception, pins and custody receipts are retained under actual_51755515374_1.
+The original artifact was acquired once; local byte validation and Library custody remain pending while the executor is offline. No failed object is reused.
+This candidate is disabled. Root must independently review the exact repair and final bindings, confirm current branch/task/admin state, and authorize the separate nonforce continuation.
+No compilation, replay, imported audit, query, provider acquisition or ref action occurred while preparing this repair. No performance or native acceptance is claimed.
