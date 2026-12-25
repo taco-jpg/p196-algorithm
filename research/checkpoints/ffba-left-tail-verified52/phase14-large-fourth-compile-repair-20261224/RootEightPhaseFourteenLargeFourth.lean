@@ -116,12 +116,10 @@ theorem aligned_two_four_eight_large_fourth
   have h8r : exitCarry (8::f::H).reverse 0=0 := by
     have hq : (8+exitCarry (f::H).reverse 0)/10=0 := by
       rw [hr]
-      decide
     simpa only [List.reverse_cons,exit_append,exitCarry] using hq
   have h4r : exitCarry (4::8::f::H).reverse 0=0 := by
     have hq : (4+exitCarry (8::f::H).reverse 0)/10=0 := by
       rw [h8r]
-      decide
     simpa only [List.reverse_cons,exit_append,exitCarry] using hq
   have hshape : U=4::8::16::j::
       N152CarrySeparation.NeutralRunInverse.aligned H 0 0 := by
