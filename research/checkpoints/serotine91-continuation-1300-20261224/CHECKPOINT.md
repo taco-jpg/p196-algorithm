@@ -1,0 +1,9 @@
+# P196 continuation checkpoint
+
+P196 remains UNRESOLVED. Complete state94 includes the genuine original217-row full2 acceptance912e01fda0915a0b726c8c0f85618c684c75073f and87-row full3 acceptance0e2bd7a4abb9c8f66819600079743f3e66472f97. Both have independent full16 intakes, exact full ledgers, and root13 source/type/audit/object/cap checks. The217 theorem retains positive seed and age>=12; the87 theorem also has an actual196 all-time endpoint under width>=5. Their scopes are distinct.
+
+Parent2b24 preserves complete new32-row/fifth-fork sourcec67, thirteen-row complementary-carry source0b5c, and actual thirteen-bit source2b24 with complete imported audits. These remain SOURCE_ONLY pending individual reviews and genuine original compilation. The32-row source imports twelve previously checked87-row transitions; only32 new inverse rows are checked. The thirteen-row source retains22 exact pairs and proves complementary carries plus the SAME width identity. The actual source preserves the entire twelve-bit parent and gives totalL=M+7, M>=8, with both clocks1001010100111 and0101010100111; it does not close P196.
+
+Root activated seven-row9ecd after a fresh absent-ref/zero-run/exact-workflow preflight. Root advanced the eight-bit branchc057 to reviewed trigger-onlyfb273 using fresh expected-SHA nonforce FF; originalc057 had no observed native run. Missing-run causes are not asserted. Third-growth6181 is bound to genuine217 but remains review/native pending. Ten-bit6b4 remains explicit about its two pending originals. Only root activates; no accepted dependency receives repeated native compilation or replay.
+
+The local executor remains user-set offline. No new inverse census or ordinary-orbit census occurred. Earlier saved-graph diagnostics and all source/review/original histories remain reachable through the complete checkpoint ancestry.
