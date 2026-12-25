@@ -262,7 +262,7 @@ private theorem terminal_v_zero (v k : Nat)
     (he : 0=(0+0)%10+(v+0)%10) : v=0 := by
   have hs := low_sum_lt v k hl
   have hv : v<10 := by omega
-  change 0=v%10 at he
+  simp only [Nat.zero_add, Nat.add_zero, Nat.zero_mod] at he
   rw [Nat.mod_eq_of_lt hv] at he
   exact he.symm
 
