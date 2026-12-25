@@ -23,3 +23,7 @@ ActualF8minimumgap0e53 permits tail[4,8/17,7/16,5,9,13,2/11]; uniform actual13 n
 ## Recovery constraints
 
 All four failed generic canonical paths, their registry and finished workflow are removed here; actual failed/repaired sources are physically saved as.lean.txt. Every full accepted/source/evidence record from prior checkpoints is retained. Host exec remains offline: use source-preserving GitHub/Actions and existing session, no duplicate originals. Root is sole branch writer. Preserve original collector exclusivity, complete unspecialized types, genuine ledgers, untouched canonical verifier and serial resource ceilings. Continue after this checkpoint.
+
+## Prepared original activation
+
+Base6f292336176da622d2b7e4b657d67ef06de174ff; bound manifest2bcff9a0abe2651c5aebd2e24e95150f0d579564; root16 activation61c6154cf8217198ddcabec4f25c64ef26e992d5. Only the two canonical consumers and one registry are new Lean inputs. Original native not yet started. Root179 is sole original job-log collector. Generic repair02 follows this exact original.
