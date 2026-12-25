@@ -1,0 +1,125 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenDoubleGrowthGeometry
+
+/-! SOURCE_ONLY_NATIVE_PENDING. Exact finite certificates for the five-row
+G/G/NG/NG/NG residual branch. The other clock pattern is not excluded. -/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenDoubleGrowthCertificates
+
+open P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenDoubleGrowthGeometry
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 64000000
+
+inductive StateTree where
+  | empty : StateTree
+  | node : DoubleGrowthState → StateTree → StateTree → StateTree
+
+def stateKey (s : DoubleGrowthState) : Nat :=
+  let k0 := s.rPrevious*19+s.qPrevious
+  let k1 := k0*2+s.rLow
+  let k2 := k1*2+s.rHigh
+  let k3 := k2*2+s.qLow
+  let k4 := k3*2+s.qHigh
+  let k5 := k4*2+s.aLow
+  let k6 := k5*2+s.aHigh
+  let k7 := k6*2+s.bLow
+  let k8 := k7*2+s.bHigh
+  let k9 := k8*2+s.pLow
+  k9*2+s.pHigh
+
+def contains : StateTree → DoubleGrowthState → Bool
+  | .empty, _ => false
+  | .node pivot left right, s =>
+      if s = pivot then true
+      else if stateKey s < stateKey pivot then contains left s else contains right s
+
+def allStates (f : DoubleGrowthState → Bool) : StateTree → Bool
+  | .empty => true
+  | .node pivot left right => f pivot && (allStates f left && allStates f right)
+
+theorem allStates_of_contains
+    (t : StateTree) (f : DoubleGrowthState → Bool) (s : DoubleGrowthState)
+    (ht : allStates f t = true) (hs : contains t s = true) : f s = true := by
+  revert ht hs
+  induction t with
+  | empty =>
+      intro ht hs
+      change false = true at hs
+      cases hs
+  | node pivot left right ihL ihR =>
+      intro ht hs
+      have hp : f pivot = true ∧ allStates f left = true ∧
+          allStates f right = true := by
+        simpa only [allStates, Bool.and_eq_true] using ht
+      by_cases he : s = pivot
+      · simpa only [he] using hp.1
+      · by_cases hk : stateKey s < stateKey pivot
+        · have hl : contains left s = true := by
+            simpa only [contains, if_neg he, if_pos hk] using hs
+          exact ihL hp.2.1 hl
+        · have hr : contains right s = true := by
+            simpa only [contains, if_neg he, if_neg hk] using hs
+          exact ihR hp.2.2 hr
+
+abbrev CellFilter := DoubleGrowthState → Nat → Nat → Nat → Nat → Nat → Nat → Bool
+
+def cellCheck (target : StateTree) (out : Nat) (need : CellFilter)
+    (s : DoubleGrowthState) : Bool :=
+  (List.range 19).all fun x => (List.range 2).all fun rn =>
+    if s.rHigh = (x+rn)/10 then
+      (List.range 2).all fun qn =>
+      if s.qHigh = (doubleQ s x+qn)/10 then
+        (List.range 2).all fun an =>
+        if s.aHigh = (doubleA s x+an)/10 then
+          (List.range 2).all fun bn =>
+          if s.bHigh = (doubleB s x an+bn)/10 then
+            (List.range 2).all fun pn =>
+            if s.pHigh = (doubleP s x an bn+pn)/10 then
+              if (doubleP s x an bn+s.pLow)%10+(doubleP s x an bn+pn)%10 = out then
+                if need s x rn qn an bn pn = true then
+                  contains target (nextDouble s x rn qn an bn pn)
+                else true
+              else true
+            else true
+          else true
+        else true
+      else true
+    else true
+
+def stepCheck (source target : StateTree) (out : Nat) (need : CellFilter) : Bool :=
+  allStates (cellCheck target out need) source
+
+theorem checked_transfer
+    (source target : StateTree) (out : Nat) (need : CellFilter)
+    (hcheck : stepCheck source target out need = true)
+    (s : DoubleGrowthState) (x rn qn an bn pn : Nat)
+    (hs : contains source s = true)
+    (hv : ValidDoubleCell out s x rn qn an bn pn)
+    (hn : need s x rn qn an bn pn = true) :
+    contains target (nextDouble s x rn qn an bn pn) = true := by
+  rcases hv with ⟨hx, hrn, hqn, han, hbn, hpn, hR, hQ, hA, hB, hP, hOut⟩
+  have h0 := allStates_of_contains source (cellCheck target out need) s hcheck hs
+  have h1 := (List.all_eq_true.mp h0) x (List.mem_range.mpr (by omega))
+  have h2 := (List.all_eq_true.mp h1) rn (List.mem_range.mpr (by omega))
+  rw [if_pos hR] at h2
+  have h3 := (List.all_eq_true.mp h2) qn (List.mem_range.mpr (by omega))
+  rw [if_pos hQ] at h3
+  have h4 := (List.all_eq_true.mp h3) an (List.mem_range.mpr (by omega))
+  rw [if_pos hA] at h4
+  have h5 := (List.all_eq_true.mp h4) bn (List.mem_range.mpr (by omega))
+  rw [if_pos hB] at h5
+  have h6 := (List.all_eq_true.mp h5) pn (List.mem_range.mpr (by omega))
+  simpa only [if_pos hP, if_pos hOut, if_pos hn] using h6
+
+def keepAll : CellFilter := fun _ _ _ _ _ _ _ => true
+def prefixOne : CellFilter := fun s x _ _ an bn _ =>
+  decide (doubleP s x an bn = 9)
+
+theorem allStates_node_intro
+    (f : DoubleGrowthState → Bool) (pivot : DoubleGrowthState) (left right : StateTree)
+    (hp : f pivot = true) (hl : allStates f left = true)
+    (hr : allStates f right = true) :
+    allStates f (.node pivot left right) = true := by
+  exact Bool.and_eq_true.mpr ⟨hp, Bool.and_eq_true.mpr ⟨hl, hr⟩⟩
+
+end P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenDoubleGrowthCertificates

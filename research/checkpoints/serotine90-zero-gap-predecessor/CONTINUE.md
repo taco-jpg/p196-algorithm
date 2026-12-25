@@ -1,62 +1,19 @@
-# R179 repaired central-one candidate
+# R179 checkpoint179
 
-{
-  "activation_review": "633ff2abeb76a7338601bafe5050b8683a0dc70d",
-  "base": "b7c16bdaa5d61f1746c55fa49ecc54d82e63b5c8",
-  "bound_manifest": "4c4dc8f2bf43265cc61ad9b0ffd00ec6a43cde81",
-  "index": "a59bd64cc5125ec06ac0b607e4019aea15f04a78",
-  "scope": [
-    4,
-    4,
-    4
-  ],
-  "native_task": "p196-r179-nine-fifteen-central-one-four-module-first-native",
-  "fence": 3,
-  "original_log_acquisition": "NOT_YET",
-  "original196": "UNRESOLVED",
-  "historical_timestamp_correction": "clean177 STATE checkpoint_utc used an estimated23:10:00Z; actual commit metadata is authoritative. This activation uses the tool clock."
-}
-
-# R179 checkpoint177
-
-Original196 UNRESOLVED. No acceptance inferred from source peer records.
+Original196 UNRESOLVED. This checkpoint preserves complete mathematical sources and the exact native timeout evidence. All new five-row, DoubleGrowth and bounded-incoming claims remain native pending.
 
 {
   "central_one": {
-    "complete_index": "a59bd64cc5125ec06ac0b607e4019aea15f04a78",
-    "source_pins": {
-      "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenOtherCentralOneSuffixCertificates": "ef336c593b8838b6b6f2c1cd1254eaa4f1c3961c",
-      "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingCentralOne": "8b8f7aab65188f2d2f9f4bc5cba802f94c1ce1a7",
-      "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenUniformAncestryCentralOne": "5eb75bbe2670f295cb76794dee91ab509b3e4e88",
-      "P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenUniformAncestryCentralOne": "3da920a74627dddd9c48a0da5df4b247200c4ca3"
-    },
-    "source_reviews": {
-      "full23": {
-        "selected_index": "dffd5b6c874fd90d07b0780c1f12fc7990fef0b7",
-        "reviewed_index": "793e8b1ee192e863fdd88b2da1a94f762b795d5a",
-        "independent_review": "95609ab31cf4bfe721d12132b1c6cf51d6f7ebde",
-        "checks": 40
-      },
-      "full17": {
-        "selected_index": "85a6d510fcc8082af874ba499680ccc986bb5596",
-        "root_review": "59638e8e1ace216bdc1a0a148c40d32fb6c2fd75",
-        "checks": 25
-      },
-      "full26": {
-        "reviewed_index": "580390f12690c8470a542508a19dcba4b9ffb934",
-        "independent_review": "b4d8f4e08d4195765c7fa00b95034610290a0458",
-        "checks": 29
-      },
-      "actual13": {
-        "source_unchanged": true,
-        "root_review": "11d6f3dc7f7c096fdd84c4caeceb503434c78615",
-        "checks": 24
-      }
-    },
-    "core": "1ea819387b2f0ce9a8c72dd1e5c1d94251488e35",
-    "null_manifest": "d83750fbeaef73f3c4af70b65e69fd8f8f1764b9",
-    "contract": "ec5d5466561f5461194aa9cfc1e8714c936d4588",
-    "pin_inverse": "d33d3ee671f19ac1083f8ceaf6ae4561d9e3232c",
+    "status": "COMPILED4_FIRST_REPLAY_PARTIAL1_OF4_AUDITS0_NOT_ACCEPTED",
+    "result": "cb5560ec9d7044d2158f26913bc1b95ccc672dc3",
+    "original_run": 51862043464,
+    "original_job": 160339051856,
+    "original_log": "673f87bbcecf2397a76c967051d2750b4328f2e2",
+    "metadata": "42893414e6211ecc4c374104f9a676d2d384ea24",
+    "receipt_pins": "3133ef761122c5ecc8098eb1c99ca7a37f0ec41e",
+    "four_sources_unchanged": true,
+    "canonical_sources_registry_workflow_removed": true,
+    "repair": "Continue exact original verification or a bounded source-identical gate with sufficient replay/audit time; preserve partial original receipt rather than fabricate acceptance.",
     "scope": [
       4,
       4,
@@ -68,81 +25,67 @@ Original196 UNRESOLVED. No acceptance inferred from source peer records.
       26,
       13
     ],
-    "first_failure_index": "78ea8f97ed98d1839b96aa2988526e02a25149b2",
-    "native": "PENDING",
-    "task_fence": 3
+    "historical_wording_correction": "Byte-identical checker/collector retain an obsolete narrative sentence about imported private constants. Actual repaired sources contain exact fresh ordinary proof closures and ordinary public aliases, recorded by dffd/85a6/5803 and retry index. Accepted source/object files remain unchanged; copied helpers receive current new-module checks. This clarification changes no executed validation rule."
   },
   "central_zero": {
-    "full23_index": "9300248aad3e2d416d37896caa2ce18322df78b6",
-    "full17_26_actual_api_index": "ca37678f9dec6ff20b5b971f3b35be66ef35bd5d",
-    "source_peer": "zero_gap_review_ACTIVE",
-    "native": "PENDING"
+    "status": "INDEPENDENT38_SOURCE_PASS_NATIVE_PENDING",
+    "index": "0f77927263487d862d303f08d9009016c88a909a",
+    "review": "28ac6745a43f935116a9575a5378a62cd3a3f667"
   },
-  "control": {
-    "source": "633b1cb66ab47603dcf415a8481e11daf47103f4",
-    "peer38_index": "8545cc3f46433d8ceafb05ea1dd46c78d50fcfb4",
-    "native": "PENDING",
-    "limitation": "Not actual196: a3=4 conflicts accepted necessary actual a3=9"
+  "first_five": {
+    "status": "COMPLETE_SOURCE_CHAIN_NATIVE_PENDING",
+    "geometry": "ea4012b96675e27403b6cdb61553cc9f2f7bcc42",
+    "finite": "fbab588fe1d51a0a031b9406424f400729d6a82c",
+    "finite_source": "d1e1080391f20019a0775a395f358e123d3f0d9c",
+    "independent40": "2fabb4b8f1e88be9bda06f171fa02e490bb2ff74",
+    "physical_actual": "c04d68f96d657489023d577782c319baba6d9871",
+    "physical": "5fc6a8e23113124a1c72613eb2de425809ddd84a",
+    "actual": "521cec310521fd25951414e4ad04fcdb59e76d53",
+    "actual_support_peer40": "fa94a94fcaa825040c1b33c9be76efbb93c31a25",
+    "scope": "G/NG/NG/G/NG, stable3044, last1176 cells all fail derived centre. Growing-b attachment only; second NG/G/NG/G/NG branch remains."
   },
-  "five_row": {
-    "uniform_data": "a2fece659481030d9e89f69a8aaa090bddcdb649",
-    "geometry_contract": "8a9ae287c1931688ec5aa5f00d71d181fe1e198c",
-    "actual_support_index": "d54e54a81f083c50b3d366230b3039beb8a2a735",
-    "actual_support_source": "cdc48d052b4be0e6fb5536ba6f4be95ac78b4889",
-    "actual_support_peer": "strip_states_review_ACTIVE",
-    "geometry_proof": "current_gaps_ACTIVE",
-    "finite_certificate": "root179_ACTIVE",
-    "patterns": [
-      {
-        "clocks": [
-          "G",
-          "NG",
-          "NG",
-          "G",
-          "NG"
-        ],
-        "invariant_states": 3044,
-        "tail_counts": [
-          2506,
-          846,
-          756,
-          631,
-          483,
-          494,
-          0
-        ]
-      },
-      {
-        "clocks": [
-          "NG",
-          "G",
-          "NG",
-          "G",
-          "NG"
-        ],
-        "invariant_states": 3752,
-        "tail_counts": [
-          3086,
-          962,
-          1188,
-          1123,
-          844,
-          646,
-          4
-        ]
-      }
+  "double_growth": {
+    "status": "COMPLETE_FINITE_SOURCE_PHYSICAL_PROOFS_BEING_SEALED_NATIVE_PENDING",
+    "index": "ed043a172416fcb3d447dc79acb133e26705a8db",
+    "source": "b45151f75c59cdb8b591e70616d9cb2ed7b6f3f5",
+    "model": "45c159a8ba589cd33cc190df31feac3c5fb4277d",
+    "stable_states": 2600,
+    "tail_counts": [
+      1544,
+      775,
+      328,
+      118,
+      68,
+      24,
+      0
     ],
-    "status": "COMPUTATIONAL_AND_SOURCE_ONLY_NATIVE_PENDING",
-    "scope_limit": "Second pattern retains four finite states. Actual support is explicitly conditional on growing b. No bNG exclusion."
+    "centre_filter": false,
+    "scope": "G/G/NG/NG/NG; j>=5 and j+6<L; no minimum-gap equality needed."
+  },
+  "bounded_incoming": {
+    "status": "COMPLETE_ORDINARY_SOURCE_NATIVE_PENDING_INDEPENDENT_PEER_ACTIVE",
+    "index": "2cc275a345286b43663aeb16f78447bdd094ee66",
+    "source": "8aafbc38a4a868405e240fc26405f51f18c2a120",
+    "full_arguments": [
+      19,
+      12
+    ],
+    "source_rows": "u→t→s→r internally from k>=77; guarded bG/qG; exact growth placements head16,12,10",
+    "control_scope": "Six-row arbitrary j20 sNG history survives actual-compatible a3=9 and divisibility11/nondivisibility3; NOT actual196. sG j20 zero is only bounded."
+  },
+  "tasks": {
+    "root": "Exact original timeout custody; bounded verification continuation; DoubleGrowth certificate peer and actual attachment",
+    "strip_states_review": "Bounded incoming source independent peer",
+    "current_gaps": "DoubleGrowth geometry and physical source completion",
+    "zero_gap_review": "Uniform six-row sG exclusion or full counterexample"
   },
   "original196": "UNRESOLVED",
   "main_owners": [
     189,
     234
   ],
-  "route8403": "owner94 first native remains reserved"
+  "original_custody_owner": 104,
+  "route8403": "owner94 retains first native"
 }
 
-The entire previous failed original run is already acquired exactly once and physically archived. Do not reacquire its log. Canonical four central-one sources, registry, and workflow remain absent in this clean checkpoint. Bind only NULL base in the reviewed manifest to this checkpoint, create a direct child, verify full exact tree bindings, and nonforce CAS publish. Root179 fence3 is sole native collector. Actual five-row support and all central-zero sources remain outside the four-module native scope.
-
-Full actual research, proof sources, inverses, full APIs, finite state sets, failed approaches, and reviews are physically preserved beneath this checkpoint directory. Main189/234 and owner94 route8403 remain unchanged.
+The original518620 log was acquired exactly once by179/f3. Do not reacquire it. The exact source-identical four modules built successfully and the first replay stage records1/4 completed; global900seconds then expired. No full audit or acceptance was executed. Canonical pending files and workflow are removed here so no duplicate push runs occur. Complete actual source files, APIs, audit programs, finite state sets, generators, inverses and independent peers are stored under their mathematical subject directories in this checkpoint. Never infer original196 reachability from arbitrary finite histories.
