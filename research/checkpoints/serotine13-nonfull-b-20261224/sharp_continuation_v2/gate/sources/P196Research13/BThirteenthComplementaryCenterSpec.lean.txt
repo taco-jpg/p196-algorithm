@@ -1,0 +1,99 @@
+import DeltaOneTripleOverflowDefs
+import P196Research13.BDeltaOneThirteenthNongrowthProfiles
+import P196Research13.BTwelfthResidueSignature
+
+/-! Exact scope of the complementary thirteen-clock bounded discovery.
+The second and third source coefficients stay coupled by the original
+eighteen-source classification. No graph closure or impossibility is asserted.
+All new source is pending native verification. -/
+namespace P196Research13.BThirteenthComplementaryCenter
+
+open Agent107.FoldedTransducer
+open Direct196Overflow.DeltaOneTripleOverflow
+open P196Research13.BTwelfthResidueSignature
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+def clock13 : List Nat := [1,0,0,0,1,0,0,0,1,1,0,0,0]
+def initial13 : Node := ⟨clock13.map initial,0⟩
+
+def secondInputs : List Nat := [4,5,13,14]
+def thirdInputs (b : Nat) : List Nat :=
+  if b = 4 ∨ b = 13 then [3,12,4,13]
+  else if b = 5 then [7,16,4,13,9]
+  else if b = 14 then [7,16,4,13,18]
+  else []
+
+/-- The two input choices encode exactly the original coupled triples. -/
+theorem coupled_prefix_exact : ∀ b c : Fin 19,
+    ([10,b.val,c.val] ∈ BDeltaOneThirteenthNongrowthProfiles.growthSources ↔
+      b.val ∈ secondInputs ∧ c.val ∈ thirdInputs b.val) := by
+  decide +kernel
+
+def inputs13 (g b : Nat) : List Nat :=
+  if g = 0 then [10] else if g = 1 then secondInputs
+  else if g = 2 then thirdInputs b else List.range 19
+
+def rememberSecond (g b a : Nat) : Nat :=
+  if g = 1 then a else if g = 2 then 0 else b
+
+structure SearchState where
+  node : Node
+  second : Nat
+  residue : Nat
+  depthCap : Nat
+  deriving DecidableEq
+
+def initialSearch : SearchState := ⟨normalize initial13,0,0,0⟩
+
+def searchSuccessors (s : SearchState) : List SearchState :=
+  (inputs13 s.node.grammar s.second).flatMap fun a =>
+    (feed s.node.ports a).filterMap fun v =>
+      (nextG s.node.grammar v.1).bind fun g =>
+        if g ≤ 6 then some
+          ⟨⟨v.2,g⟩,rememberSecond s.node.grammar s.second a,
+            residueStep s.residue a,min 14 (s.depthCap + 1)⟩
+        else none
+
+/-- No original physical step satisfying the exact input and target grammar
+is omitted by the normalized, residue-carrying finite successor list. -/
+theorem searchSuccessors_complete (s : SearchState) (t : Node) (a y : Nat)
+    (ha : a ∈ inputs13 s.node.grammar s.second)
+    (hs : PhysicalStep s.node.ports a t.ports y)
+    (hg : nextG s.node.grammar y = some t.grammar) (ht : t.grammar ≤ 6) :
+    (⟨normalize t,rememberSecond s.node.grammar s.second a,
+       residueStep s.residue a,min 14 (s.depthCap + 1)⟩ : SearchState) ∈
+      searchSuccessors ⟨normalize s.node,s.second,s.residue,s.depthCap⟩ := by
+  apply List.mem_flatMap.mpr
+  refine ⟨a,ha,?_⟩
+  apply List.mem_filterMap.mpr
+  refine ⟨(y,t.ports.map norm),feed_complete _ _ _ _ hs,?_⟩
+  change (nextG s.node.grammar y).bind _ = some _
+  simp only [hg,Option.bind,if_pos ht,normalize]
+
+def qualifies (s : SearchState) : Bool :=
+  decide (s.node.grammar = 6 ∧ s.depthCap = 14) &&
+    canCloseOddResidue12 s.node s.residue
+
+/-- The original odd centre and source residue condition are retained.
+The source half has m+2 coefficients, so the depth cap14 enforces m≥12. -/
+theorem qualifies_original_center_complete
+    (s : SearchState) (d : Nat)
+    (hg : s.node.grammar = 6) (hlen : s.depthCap = 14)
+    (hd : d < 10) (hr : (s.residue + d) % 11 = 0)
+    (hf : PhysicalFlush s.node.ports [] (some (2*d)) [11,11] (some 0)) :
+    qualifies ⟨normalize s.node,s.second,s.residue,s.depthCap⟩ = true := by
+  change (decide (s.node.grammar = 6 ∧ s.depthCap = 14) &&
+    canCloseOddResidue12 (normalize s.node) s.residue) = true
+  rw [decide_eq_true (show s.node.grammar = 6 ∧ s.depthCap = 14 from ⟨hg,hlen⟩)]
+  change canCloseOddResidue12 (normalize s.node) s.residue = true
+  exact canCloseOddResidue12_complete s.node s.residue d hd hr hf
+
+#print axioms coupled_prefix_exact
+#print axioms searchSuccessors_complete
+#print axioms qualifies_original_center_complete
+
+end P196Research13.BThirteenthComplementaryCenter

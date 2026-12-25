@@ -1,0 +1,81 @@
+import DeltaOneTripleOverflowDefs
+
+/-! Four paired columns exclude the original fourteen-transition clock
+00100100011000 with original source prefix [2,17,0] and target
+prefix [11,11,0,0]. The accepted original physical feed is reused.
+The finite calculation is a new kernel-checkable certificate.
+Source pending strict compilation, official replay and imported audits. -/
+namespace P196Research13.BFourteenthZeroPrefix
+
+open Agent107.FoldedTransducer
+open Direct196Overflow.DeltaOneTripleOverflow
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+def clock14 : List Nat := [0,0,1,0,0,1,0,0,0,1,1,0,0,0]
+
+def overflow14 (j : Nat) : Nat :=
+  if j = 2 ∨ j = 5 ∨ j = 9 ∨ j = 10 then 1 else 0
+
+def initial14 : Node := ⟨clock14.map initial,0⟩
+
+def source14Prefixes : List (List Nat) :=
+  [[2,17,0]]
+
+def inputs14 (g : Nat) : List Nat :=
+  if g = 0 then [2] else if g = 1 then [17]
+  else if g = 2 then [0] else List.range 19
+
+def next14 (s : Node) : List Node :=
+  (inputs14 s.grammar).flatMap fun a => (feed s.ports a).filterMap fun v =>
+    (nextG s.grammar v.1).bind fun g =>
+      if g = 8 then none else some ⟨v.2,g⟩
+
+theorem next14_complete (s t : Node) (a y : Nat)
+    (hi : a ∈ inputs14 s.grammar)
+    (hs : PhysicalStep s.ports a t.ports y)
+    (hg : nextG s.grammar y = some t.grammar) (ht : t.grammar ≠ 8) :
+    normalize t ∈ next14 (normalize s) := by
+  apply List.mem_flatMap.mpr
+  refine ⟨a,hi,?_⟩
+  apply List.mem_filterMap.mpr
+  refine ⟨(y,t.ports.map norm),feed_complete _ _ _ _ hs,?_⟩
+  change (nextG s.grammar y).bind _ = some (normalize t)
+  simp only [hg,Option.bind,if_neg ht,normalize]
+
+inductive Reach14 : Nat → Node → Prop where
+  | start : Reach14 0 initial14
+  | step {n : Nat} {s t : Node} {a y : Nat} :
+      Reach14 n s → a ∈ inputs14 s.grammar →
+      PhysicalStep s.ports a t.ports y →
+      nextG s.grammar y = some t.grammar → t.grammar ≠ 8 →
+      Reach14 (n + 1) t
+
+def layers14 : Nat → List Node
+  | 0 => [normalize initial14]
+  | n + 1 => (layers14 n).flatMap next14
+
+theorem reach14_mem (n : Nat) (s : Node) (hr : Reach14 n s) :
+    normalize s ∈ layers14 n := by
+  induction hr with
+  | start => simp only [layers14,List.mem_singleton]
+  | @step n s t a y hr hi hs hg ht ih =>
+      change normalize t ∈ (layers14 n).flatMap next14
+      exact List.mem_flatMap.mpr
+        ⟨normalize s,ih,next14_complete s t a y hi hs hg ht⟩
+
+theorem layer_four_empty : layers14 4 = [] := by
+  decide +kernel
+
+theorem no_four_steps (s : Node) (hr : Reach14 4 s) : False := by
+  simpa [layer_four_empty] using (reach14_mem 4 s hr)
+
+#print axioms next14_complete
+#print axioms reach14_mem
+#print axioms layer_four_empty
+#print axioms no_four_steps
+
+end P196Research13.BFourteenthZeroPrefix
