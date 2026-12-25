@@ -1,0 +1,169 @@
+--- original37/launch.py
++++ direct36/launch.py
+@@ -1,4 +1,4 @@
+-"""Launch the single reviewed37-state incoming-profile query after exact proof/preparation checks."""
++"""Launch the single reviewed36-state incoming-profile query after exact proof/preparation checks."""
+ import argparse
+ import datetime
+ import hashlib
+@@ -12,6 +12,8 @@
+ import urllib.error
+ import urllib.request
+ import zipfile
++
++REACHABLE_IDENTITY_SHA = '642cc71b8334578abbe436e42c42c48bed1885d73718237d54e24293f4debab1'
+ 
+ def sha(raw):
+     return hashlib.sha256(raw).hexdigest()
+@@ -59,12 +61,12 @@
+          "Exact preparation ZIP differs")
+     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+         files = [name for name in archive.namelist()
+-                 if name.endswith("/direct37_preparation_receipt.json") or
+-                 name == "direct37_preparation_receipt.json"]
++                 if name.endswith("/direct36_preparation_receipt.json") or
++                 name == "direct36_preparation_receipt.json"]
+         need(len(files) == 1, "Preparation receipt is ambiguous")
+         actual = archive.read(files[0])
+         need(actual == expected_raw, "Original preparation receipt differs from reviewed copy")
+-    with (root / "direct37_preparation_original.zip").open("xb") as handle:
++    with (root / "direct36_preparation_original.zip").open("xb") as handle:
+         handle.write(raw)
+         handle.flush()
+         os.fsync(handle.fileno())
+@@ -84,12 +86,12 @@
+          "An existing attempt cannot be repeated")
+     dispatch_raw = (package / "dispatch.json").read_bytes()
+     dispatch = json.loads(dispatch_raw)
+-    need(dispatch["schema"] == "p196-reviewed-anchored-successor-direct37-dispatch-v1" and
++    need(dispatch["schema"] == "p196-reviewed-reachable-cutoff-direct36-dispatch-v1" and
+          dispatch["status"] == "READY_AFTER_ACCEPTED_LEAN_AND_RUNTIME_PREPARATION" and
+-         dispatch["dispatch_number"] == 1 and dispatch["states"] == 37 and
++         dispatch["dispatch_number"] == 1 and dispatch["states"] == 36 and
+          dispatch["native_query_repeated"] is False,
+-         "Not the reviewed first37 query")
+-    need(os.environ.get("GITHUB_REF_NAME") == "research/41ada-actual196-direct37",
++         "Not the reviewed first36 query")
++    need(os.environ.get("GITHUB_REF_NAME") == "research/41ada-actual196-direct36-reachable",
+          "Wrong branch")
+     parents = subprocess.check_output(
+         ["git", "show", "-s", "--format=%P", "HEAD"], text=True).strip().split()
+@@ -100,36 +102,46 @@
+     need(str(args.root) == manifest["required_workspace_root"] == "/workspace/scratch/41adaf5a294f",
+          "Different workspace")
+     need(manifest["status"] == "SOURCE_READY_FOR_RUNTIME_PREPARATION" and
+-         manifest["states"] == 37 and manifest["four_case_constraints"] is False and
++         manifest["states"] == 36 and manifest["four_case_constraints"] is False and
+          manifest["full_original_closure_condition"] is True and
+          manifest["native_proof_capture_changed"] is False and
+          manifest["closure_representation"] == "shared-native-incoming-profile-source-sets-before-output" and
+-         manifest["closure_clauses"] == 16530676 and manifest["global_safety_clauses"] == 103120 and
++         manifest["closure_clauses"] == 15247441 and manifest["global_safety_clauses"] == 97633 and
+          manifest["anchored_successor_order"] is True and
+          manifest["anchored_order_lean_status"] == "FULL_PASS_4_SOURCE_16_ENDPOINTS" and
+-         manifest["anchored_clauses"] == 25477 and manifest["anchored_new_variables"] == 6477,
++         manifest["anchored_clauses"] == 23956 and manifest["anchored_new_variables"] == 6096 and
++         manifest["reachable_cutoff_order"] is True and
++         manifest["reachable_cutoff_lean_status"] == "FULL_PASS_4_SOURCE_10_ENDPOINTS" and
++         manifest["reachable_clauses"] == 12951 and manifest["reachable_new_variables"] == 16 and
++         manifest["reachable_literals"] == 2460166 and manifest["reachable_maximum_clause_length"] == 685,
+          "Construction scope differs")
+     gate_raw = bound(package / "preparation_pass.json", dispatch["preparation_receipt_sha256"])
+     gate = json.loads(gate_raw)
+-    need(gate["status"] == "PASS_DIRECT37_ANCHORED_SUCCESSOR_RUNTIME_PREPARATION" and
++    need(gate["status"] == "PASS_DIRECT36_REACHABLE_CUTOFF_RUNTIME_PREPARATION" and
+          gate["source_commit"] == dispatch["preparation_source_commit"] and
+          gate["manifest_sha256"] == sha(manifest_raw) and gate["source_sha256"] == manifest["files"] and
+-         gate["states"] == 37 and gate["parent_states"] == 38 and
++         gate["states"] == 36 and gate["parent_states"] == 37 and
+          gate["p196_native_queries"] == gate["solver_calls"] == 0 and
+          gate["controls_repeated"] is False and gate["lean_started"] is False and
+          gate["inherited_inputs_unchanged"] is True and gate["inherited_refinements"] == 6805 and
+-         gate["four_case_constraints"] is False and gate["source_groups"] == 30 and
+-         gate["closure_clauses"] == 16530676 and gate["global_safety_clauses"] == 103120 and
++         gate["four_case_constraints"] is False and gate["source_groups"] == 33 and
++         gate["closure_clauses"] == 15247441 and gate["global_safety_clauses"] == 97633 and
+          gate["incoming_profile_gate"]["modules"] == 9 and gate["incoming_profile_gate"]["endpoints"] == 62 and
+          gate["anchored_successor_gate"]["status"] == "PASS_BOUND_ANCHORED_SUCCESSOR_NORMALIZATION" and
+          gate["anchored_successor_gate"]["modules"] == 4 and gate["anchored_successor_gate"]["endpoints"] == 16 and
+          gate["anchored_successor_order"] == "anchor20-symbol19-source-major-first-occurrence" and
+          gate["anchored_order_lean_status"] == "FULL_PASS_4_SOURCE_16_ENDPOINTS" and
+-         gate["anchored_clauses"] == 25477 and gate["anchored_new_variables"] == 6477,
++         gate["anchored_clauses"] == 23956 and gate["anchored_new_variables"] == 6096 and
++         gate["reachable_cutoff_gate"]["modules"] == 4 and gate["reachable_cutoff_gate"]["endpoints"] == 10 and
++         sha(json.dumps(gate["reachable_cutoff_gate"], sort_keys=True, separators=(",", ":"), allow_nan=False).encode()) == REACHABLE_IDENTITY_SHA and
++         gate["reachable_cutoff_order"] == 'anchor20-symbol19-reachable-prefix-first-occurrence' and
++         gate["reachable_cutoff_lean_status"] == "FULL_PASS_4_SOURCE_10_ENDPOINTS" and
++         gate["reachable_clauses"] == 12951 and gate["reachable_new_variables"] == 16 and
++         gate["reachable_literals"] == 2460166 and gate["reachable_maximum_clause_length"] == 685,
+          "Preparation did not accept this exact packet")
+     review_raw = bound(package / "source_review.json", dispatch["source_review_sha256"])
+     review = json.loads(review_raw)
+-    need(review["status"] == "PASS_DIRECT37_CONSTRUCTION_SOURCE_REVIEW" and
++    need(review["status"] == "PASS_DIRECT36_CONSTRUCTION_SOURCE_REVIEW" and
+          review["source_sha256"] == {row["path"]: row["sha256"] for row in manifest["files"]} and
+          review["manifest_sha256"] == sha(manifest_raw) and
+          review["prepare_source_sha256"] == manifest["prepare_source_sha256"] and
+@@ -138,14 +150,14 @@
+          "Independent source review differs")
+     need(dispatch["launch_source_sha256"] == sha(Path(__file__).read_bytes()),
+          "Launch wrapper differs")
+-    workflow = package.parent.parent / ".github/workflows/research-41ada-direct37-construct.yml"
++    workflow = package.parent.parent / ".github/workflows/research-41ada-direct36-construct.yml"
+     need(dispatch["workflow_source_sha256"] == sha(workflow.read_bytes()),
+          "Workflow differs")
+     original_preparation = preparation_artifact(
+         args.root, gate_raw, dispatch["preparation_artifact"])
+     bound(package / "prepare.py", manifest["prepare_source_sha256"])
+     spec = importlib.util.spec_from_file_location(
+-        "direct37_accepted_preparation", package / "prepare.py")
++        "direct36_accepted_preparation", package / "prepare.py")
+     prep = importlib.util.module_from_spec(spec)
+     spec.loader.exec_module(prep)
+     materialization = prep.materialize(package, args.root)
+@@ -154,24 +166,26 @@
+          same_json(materialization["incoming_profile_gate"], gate["incoming_profile_gate"]) and
+          same_json(materialization["anchored_successor_gate"], gate["anchored_successor_gate"]) and
+          materialization["anchored_successor_order"] == gate["anchored_successor_order"] and
++         same_json(materialization["reachable_cutoff_gate"], gate["reachable_cutoff_gate"]) and
++         materialization["reachable_cutoff_order"] == gate["reachable_cutoff_order"] and
+          materialization["p196_native_queries"] == materialization["solver_calls"] == 0,
+          "Prepared overlay differs")
+-    import prefix_exclusion_direct37 as prefix
++    import prefix_exclusion_direct36 as prefix
+     resources = {"memory_mib": 6144, "total_seconds": 1800,
+                  "solve_seconds": 1500, "storage_reserve_mib": 512}
+     need(dispatch["resources"] == manifest["resources_proposed"] == resources,
+          "Reviewed resources differ")
+     binding = prefix.BINDING
+     run_dir = args.root / "dfa196_search/runs" / (
+-        "direct37_actions_" + args.run_id + "_" + args.run_attempt)
+-    command = [sys.executable, str(args.root / "dfa196_search/run_actual196_direct37.py"),
+-        "--run-dir", str(run_dir), "--states", "37", "--memory-mib", "6144",
++        "direct36_actions_" + args.run_id + "_" + args.run_attempt)
++    command = [sys.executable, str(args.root / "dfa196_search/run_actual196_direct36.py"),
++        "--run-dir", str(run_dir), "--states", "36", "--memory-mib", "6144",
+         "--total-seconds", "1800", "--solve-seconds", "1500", "--storage-reserve-mib", "512",
+         "--samples", str(args.root / binding["samples"]["path"]),
+         "--samples-sha256", binding["samples"]["sha256"],
+         "--probe-cache", str(args.root / binding["cache"]["path"]),
+         "--probe-cache-sha256", binding["cache"]["sha256"]]
+-    receipt = {"status": "LAUNCHING_ONE_REVIEWED37_ANCHORED_SUCCESSOR_QUERY",
++    receipt = {"status": "LAUNCHING_ONE_REVIEWED36_REACHABLE_CUTOFF_QUERY",
+         "utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+         "run_id": args.run_id, "run_attempt": args.run_attempt,
+         "source_commit": os.environ["GITHUB_SHA"],
+@@ -181,10 +195,12 @@
+         "incoming_profile_gate": materialization["incoming_profile_gate"],
+         "anchored_successor_gate": materialization["anchored_successor_gate"],
+         "anchored_successor_order": materialization["anchored_successor_order"],
++        "reachable_cutoff_gate": materialization["reachable_cutoff_gate"],
++        "reachable_cutoff_order": materialization["reachable_cutoff_order"],
+         "dispatch_sha256": sha(dispatch_raw), "command": command, "resources": resources,
+         "native_state_reused": False, "previous_queries_repeated": False,
+         "controls_repeated": False, "p196_status": "UNRESOLVED"}
+-    with (args.root / "direct37_dispatch_receipt.json").open("x") as handle:
++    with (args.root / "direct36_dispatch_receipt.json").open("x") as handle:
+         json.dump(receipt, handle, indent=2)
+         handle.write("\n")
+         handle.flush()
