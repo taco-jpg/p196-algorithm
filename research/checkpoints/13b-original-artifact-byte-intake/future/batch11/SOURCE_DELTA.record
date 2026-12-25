@@ -1,0 +1,446 @@
+{
+  "schema": "p196-original-intake11-reviewed-template-delta-v1",
+  "status": "STATIC_EXACT_INVERSES_NO_SOURCE_EXECUTION",
+  "template": {
+    "commit": "59a9152a9f3b04bb3d1501e0c4662460a5598004",
+    "source_path": "research/checkpoints/13b-original-artifact-byte-intake/future/batch10/fixedcarry_head01/intake.py",
+    "source_sha256": "4277bbdc21afc6353d7a72096474cd16f8a78e67a84f95d1f7c73a7993afedf4",
+    "workflow_sha256": "b803b90c6ec44f5c404b303c575e6b86e8148a06efd8ec45fbeb5009306541fe",
+    "intent_sha256": "e7750d3caea9b34a14c6b162e2caa135ba49fc8bd04782aebf7b3c97aed0ec21",
+    "source_peer_sha256": "b2ca7cd3f305a2d1343ba695330d4054bcb22c876ba849c368c69fa70f9d0cfa"
+  },
+  "source_inverse_groups": [
+    {
+      "label": "imports",
+      "from": "import os\nfrom pathlib",
+      "to": "import os\nimport re\nimport time\nfrom pathlib"
+    },
+    {
+      "label": "exact_input_source_and_owner_receipt",
+      "from": "C = json.loads((HERE / \"INTENT.json\").read_bytes())\nREPO = os.environ[\"GITHUB_REPOSITORY\"]\n",
+      "to": "intent_raw = (HERE / \"INTENT.json\").read_bytes()\nassert hashlib.sha256(intent_raw).hexdigest() == os.environ[\"EXPECTED_INTENT_SHA256\"]\nC = json.loads(intent_raw)\nassert hashlib.sha256(Path(__file__).read_bytes()).hexdigest() == C[\"source_sha256\"]\naccess_pin = C[\"authorized_new_write_receipt\"]\nassert isinstance(access_pin, dict), \"Actual same-profile new-write evidence and final owner disposition required\"\nassert access_pin[\"path\"] == \"AUTHORIZED_ACCESS.json\"\naccess_raw = (HERE / access_pin[\"path\"]).read_bytes()\nassert len(access_raw) == access_pin[\"bytes\"] and hashlib.sha256(access_raw).hexdigest() == access_pin[\"sha256\"]\naccess = json.loads(access_raw)\nassert access[\"schema\"] == \"p196-paced-first-artifact-owner-disposition-v1\"\nassert access[\"same_profile_confirmed_new_write\"] is True\nassert access[\"transport_or_credentials_changed\"] is False\nassert access[\"repository\"] == C[\"repository\"]\nassert access[\"branch\"] == C[\"branch\"]\nassert access[\"source_sha256\"] == C[\"source_sha256\"]\nassert access[\"artifact_id\"] == C[\"artifact_id\"]\nassert access[\"artifact_sha256\"] == C[\"artifact_sha256\"]\nassert access[\"first_original_transfer_only\"] is True\nassert access[\"owner\"] == \"/root/publication_audit\"\nassert C[\"previous_connector_transfers\"] == 0 and C[\"member_intake_before_this_job\"] == 0\nassert C[\"additional_hosted_transfers_authorized\"] == 1\nassert C[\"automatic_retry_allowed\"] is False\nassert all(C[key] is False for key in (\"compile\", \"kernel_replay\", \"query\", \"production_control\", \"proof_acceptance\"))\nREPO = os.environ[\"GITHUB_REPOSITORY\"]\n"
+    },
+    {
+      "label": "fixed_output_tag",
+      "from": "assert C[\"output_tag\"] in (\"fixedcarry_head01\",)",
+      "to": "assert C[\"output_tag\"] in (\"right7_blocks02\",)"
+    },
+    {
+      "label": "paced_API_and_error_headers",
+      "from": "def api(path, data=None):\n    assert (data is None and path in ALLOWED) or (data is not None and path == \"/git/blobs\")\n    req = urllib.request.Request(API + path,\n        data=None if data is None else json.dumps(data).encode(),\n        headers={\"Authorization\": \"Bearer \" + TOKEN, \"Accept\": \"application/vnd.github+json\",\n                 \"Content-Type\": \"application/json\", \"X-GitHub-Api-Version\": \"2022-11-28\"})\n    with urllib.request.urlopen(req, timeout=120) as response:\n        return json.load(response)\n",
+      "to": "last_mutation_dispatch = [None]\ndef safe_headers(headers):\n    names = (\"date\", \"x-ratelimit-limit\", \"x-ratelimit-remaining\", \"x-ratelimit-reset\",\n             \"x-ratelimit-used\", \"x-ratelimit-resource\", \"retry-after\", \"x-github-request-id\")\n    return {name: headers[name] for name in names if headers.get(name) is not None}\ndef api(path, data=None, missing_ok=False):\n    assert ((data is None and (path in ALLOWED or re.fullmatch(r\"/git/blobs/[0-9a-f]{40}\", path)))\n            or (data is not None and path == \"/git/blobs\" and not missing_ok))\n    row = {\"method\": \"GET\" if data is None else \"POST\", \"path\": path, \"state\": \"DISPATCH_INTENT_SAVED\"}\n    progress[\"requests\"].append(row)\n    preserve_progress()\n    req = urllib.request.Request(API + path,\n        data=None if data is None else json.dumps(data).encode(),\n        headers={\"Authorization\": \"Bearer \" + TOKEN, \"Accept\": \"application/vnd.github+json\",\n                 \"Content-Type\": \"application/json\", \"X-GitHub-Api-Version\": \"2022-11-28\"})\n    if data is not None:\n        if last_mutation_dispatch[0] is not None:\n            time.sleep(max(0.0, 1.05 - (time.monotonic() - last_mutation_dispatch[0])))\n        last_mutation_dispatch[0] = time.monotonic()\n    try:\n        with urllib.request.build_opener(NoRedirect).open(req, timeout=120) as response:\n            raw_response = response.read(C[\"max_api_response_bytes\"] + 1)\n            assert len(raw_response) <= C[\"max_api_response_bytes\"]\n            value = json.loads(raw_response)\n            row[\"http_status\"] = response.status\n            row[\"response_headers\"] = safe_headers(response.headers)\n    except urllib.error.HTTPError as error:\n        row[\"state\"] = \"HTTP_ERROR_STOP_NO_RETRY\"\n        row[\"http_status\"] = error.code\n        row[\"response_headers\"] = safe_headers(error.headers)\n        preserve_progress()\n        if data is None and missing_ok and error.code == 404:\n            return None\n        raise\n    except BaseException:\n        row[\"state\"] = \"OUTCOME_UNKNOWN_STOP_NO_RETRY\"\n        preserve_progress()\n        raise\n    row[\"state\"] = \"RESPONSE_RECEIVED\"\n    row[\"response_sha256\"] = sha(raw_response)\n    preserve_progress()\n    return value\n"
+    },
+    {
+      "label": "one_original_dispatch",
+      "from": "def download_original_once():\n    endpoint",
+      "to": "def download_original_once():\n    assert progress[\"original_artifact_download_dispatches\"] == 0\n    progress[\"original_artifact_download_dispatches\"] = 1\n    preserve_progress()\n    endpoint"
+    },
+    {
+      "label": "fsync_and_exact_existing_reuse",
+      "from": "progress = {\"schema\": \"p196-original-artifact-byte-intake-progress-v1\",\n            \"status\": \"STARTED\", \"intent\": C, \"records\": []}\ndef preserve_progress():\n    (OUT / \"PROGRESS.json\").write_bytes(dump(progress))\ndef put(name, raw):\n    value = api(\"/git/blobs\", {\"encoding\": \"base64\", \"content\": base64.b64encode(raw).decode()})\n    assert value[\"sha\"] == blob_id(raw), \"Exact original bytes in Git blob\"\n    record = {\"name\": name, \"git_blob_sha1\": value[\"sha\"], \"sha256\": sha(raw), \"bytes\": len(raw)}\n    progress[\"records\"].append(record)\n    preserve_progress()\n    print(\"P196_ORIGINAL_BYTE_BLOB \" + json.dumps(record, sort_keys=True), flush=True)\n    return record\n",
+      "to": "(OUT / \"blob_bytes\").mkdir()\ndef atomic_write(path, raw):\n    pending = path.with_name(path.name + \".pending\")\n    with open(pending, \"xb\") as handle:\n        handle.write(raw)\n        handle.flush()\n        os.fsync(handle.fileno())\n    os.replace(pending, path)\n    fd = os.open(path.parent, os.O_RDONLY)\n    try:\n        os.fsync(fd)\n    finally:\n        os.close(fd)\nprogress = {\"schema\": \"p196-original-artifact-byte-intake-progress-v2\",\n            \"status\": \"VALIDATED_BEFORE_ANY_API_REQUEST\", \"intent\": C, \"records\": [],\n            \"requests\": [], \"pending\": None, \"attempted_post_ids\": [],\n            \"confirmed_blob_ids\": {}, \"original_artifact_download_dispatches\": 0,\n            \"existing_blobs_reused\": 0, \"same_job_identities_reused\": 0,\n            \"new_blob_posts_confirmed\": 0, \"member_read_intents\": []}\ndef preserve_progress():\n    atomic_write(OUT / \"PROGRESS.json\", dump(progress))\ndef put(name, raw):\n    oid = blob_id(raw)\n    record = {\"name\": name, \"git_blob_sha1\": oid, \"sha256\": sha(raw), \"bytes\": len(raw)}\n    local = OUT / \"blob_bytes\" / oid\n    if local.exists():\n        assert local.read_bytes() == raw\n    else:\n        atomic_write(local, raw)\n    progress[\"pending\"] = {\"record\": record, \"state\": \"LOCAL_BYTES_FSYNCED_BEFORE_IDENTITY_LOOKUP\"}\n    preserve_progress()\n    if oid in progress[\"confirmed_blob_ids\"]:\n        known = progress[\"confirmed_blob_ids\"][oid]\n        assert known[\"sha256\"] == record[\"sha256\"] and known[\"bytes\"] == record[\"bytes\"]\n        disposition = \"SAME_JOB_CONFIRMED_IDENTITY_REUSED\"\n        progress[\"same_job_identities_reused\"] += 1\n    else:\n        found = api(\"/git/blobs/\" + oid, missing_ok=True)\n        if found is not None:\n            assert found[\"sha\"] == oid and found[\"encoding\"] == \"base64\"\n            existing = base64.b64decode(\"\".join(found[\"content\"].split()), validate=True)\n            assert found[\"size\"] == len(existing) == len(raw)\n            assert blob_id(existing) == oid and sha(existing) == record[\"sha256\"] and existing == raw\n            disposition = \"EXACT_EXISTING_BLOB_REUSED\"\n            progress[\"existing_blobs_reused\"] += 1\n        else:\n            assert oid not in progress[\"attempted_post_ids\"], \"Never repeat an uncertain or prior POST for this OID\"\n            progress[\"attempted_post_ids\"].append(oid)\n            progress[\"pending\"][\"state\"] = \"ONE_FIRST_POST_INTENT_SAVED\"\n            preserve_progress()\n            value = api(\"/git/blobs\", {\"encoding\": \"base64\", \"content\": base64.b64encode(raw).decode()})\n            assert value[\"sha\"] == oid, \"Exact original bytes in Git blob\"\n            disposition = \"ONE_FIRST_POST_CONFIRMED\"\n            progress[\"new_blob_posts_confirmed\"] += 1\n        progress[\"confirmed_blob_ids\"][oid] = {\"sha256\": record[\"sha256\"], \"bytes\": record[\"bytes\"]}\n    progress[\"records\"].append(record)\n    progress[\"pending\"] = None\n    preserve_progress()\n    print(\"P196_ORIGINAL_BYTE_BLOB \" + json.dumps(record, sort_keys=True), flush=True)\n    print(\"P196_ORIGINAL_BYTE_DISPOSITION \" + json.dumps({\"name\": name, \"git_blob_sha1\": oid, \"disposition\": disposition}, sort_keys=True), flush=True)\n    return record\n"
+    },
+    {
+      "label": "saved_ZIP_fsync",
+      "from": "(OUT / \"ORIGINAL_ARTIFACT.zip\").write_bytes(raw)",
+      "to": "atomic_write(OUT / \"ORIGINAL_ARTIFACT.zip\", raw)"
+    },
+    {
+      "label": "member_read_intent",
+      "from": "        data = archive.read(info)\n",
+      "to": "        progress[\"member_read_intents\"].append({\"name\": name, \"bytes\": info.file_size})\n        preserve_progress()\n        data = archive.read(info)\n"
+    },
+    {
+      "label": "accounting",
+      "from": "                             \"same_immutable_artifact_id_and_sha256\": True},",
+      "to": "                             \"same_immutable_artifact_id_and_sha256\": True,\n                             \"existing_blobs_reused\": progress[\"existing_blobs_reused\"],\n                             \"same_job_identities_reused\": progress[\"same_job_identities_reused\"],\n                             \"new_blob_posts_confirmed\": progress[\"new_blob_posts_confirmed\"],\n                             \"first_POST_minimum_seconds\": 1.05,\n                             \"original_artifact_download_dispatches\": progress[\"original_artifact_download_dispatches\"]},"
+    },
+    {
+      "label": "manifest_fsync",
+      "from": "(OUT / \"MANIFEST.json\").write_bytes(manifest_bytes)",
+      "to": "atomic_write(OUT / \"MANIFEST.json\", manifest_bytes)"
+    },
+    {
+      "label": "preserve_unknown_outcome",
+      "from": "run = api(\"/actions/runs/\" + str(C[\"run_id\"]))\njob = api(\"/actions/jobs/\" + str(C[\"job_id\"]))\nartifact = api(\"/actions/artifacts/\" + str(C[\"artifact_id\"]))\nassert run[\"id\"] == C[\"run_id\"] and run[\"head_sha\"] == C[\"head_sha\"]\nassert run[\"run_attempt\"] == 1 and run[\"status\"] == \"completed\" and run[\"conclusion\"] == \"failure\"\nassert job[\"id\"] == C[\"job_id\"] and job[\"run_id\"] == C[\"run_id\"]\nassert job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"failure\"\nsteps = {s[\"name\"]: s for s in job[\"steps\"]}\nassert steps[C[\"official_step\"]][\"conclusion\"] == C[\"expected_step_conclusions\"][\"official\"]\nassert steps[C[\"tooling_step\"]][\"conclusion\"] == C[\"expected_step_conclusions\"][\"tooling\"]\nassert steps[C[\"maintenance_step\"]][\"conclusion\"] == C[\"expected_step_conclusions\"][\"maintenance\"]\nassert [s[\"name\"] for s in job[\"steps\"] if s[\"conclusion\"] == \"failure\"] == C[\"expected_failed_steps\"]\nassert artifact[\"id\"] == C[\"artifact_id\"] and artifact[\"name\"] == C[\"artifact_name\"]\nassert artifact[\"workflow_run\"][\"id\"] == C[\"run_id\"]\nassert artifact[\"workflow_run\"][\"head_sha\"] == C[\"head_sha\"]\nassert artifact[\"digest\"] == \"sha256:\" + C[\"artifact_sha256\"]\nassert artifact[\"size_in_bytes\"] == C[\"artifact_bytes\"] and not artifact[\"expired\"]\nmetadata = put(\"ORIGINAL_API_METADATA.json\", dump({\"run\": run, \"job\": job, \"artifact\": artifact}))\n# This is the first original ZIP transfer; no prior connector download occurred.\nraw = download_original_once()\nassert len(raw) == C[\"artifact_bytes\"] and sha(raw) == C[\"artifact_sha256\"]\natomic_write(OUT / \"ORIGINAL_ARTIFACT.zip\", raw)\narchive_record = put(\"ORIGINAL_ARTIFACT.zip\", raw)\nprogress[\"status\"] = \"PINNED_ORIGINAL_ZIP_SAVED_BEFORE_MEMBER_INTAKE\"\npreserve_progress()\nmembers = []\nwith zipfile.ZipFile(io.BytesIO(raw)) as archive:\n    infos = archive.infolist()\n    assert 0 < len(infos) <= C[\"max_members\"]\n    assert len({info.filename for info in infos}) == len(infos), \"Duplicate archive members\"\n    assert sum(info.file_size for info in infos) <= C[\"max_total_member_bytes\"]\n    for info in sorted(infos, key=lambda x: x.filename):\n        name = info.filename\n        parts = PurePosixPath(name).parts\n        assert name and not name.startswith(\"/\") and \"\\\\\" not in name and \"..\" not in parts\n        assert not info.is_dir() and not stat.S_ISLNK(info.external_attr >> 16)\n        assert not (info.flag_bits & 1) and 0 <= info.file_size <= C[\"max_member_bytes\"]\n        progress[\"member_read_intents\"].append({\"name\": name, \"bytes\": info.file_size})\n        preserve_progress()\n        data = archive.read(info)\n        assert len(data) == info.file_size\n        members.append(put(name, data))\nmatches = {}\nassert C[\"expected_members\"], \"Exact source and report pins required\"\nfor label, expected in C[\"expected_members\"].items():\n    matches[label] = [m for m in members if m[\"sha256\"] == expected[\"sha256\"]]\n    assert matches[label], \"Original expected \" + label + \" bytes missing\"\n    if \"bytes\" in expected:\n        assert all(m[\"bytes\"] == expected[\"bytes\"] for m in matches[label])\nmanifest = {\n    \"schema\": \"p196-original-artifact-hosted-byte-intake-v1\",\n    \"status\": \"EXACT_ORIGINAL_BYTES_PRESERVED_PROOF_INTAKE_PENDING\",\n    \"collector_commit\": os.environ[\"GITHUB_SHA\"],\n    \"collector_run_id\": int(os.environ[\"GITHUB_RUN_ID\"]),\n    \"collector_run_attempt\": int(os.environ[\"GITHUB_RUN_ATTEMPT\"]),\n    \"intent\": C,\n    \"original_metadata\": metadata,\n    \"archive\": archive_record,\n    \"members\": members,\n    \"member_count\": len(members),\n    \"expected_pinned_member_matches\": matches,\n    \"transport_accounting\": {\"previous_connector_transfers\": 0, \"this_hosted_transfer\": 1,\n                             \"total_known_original_zip_transfers\": 1,\n                             \"same_immutable_artifact_id_and_sha256\": True,\n                             \"existing_blobs_reused\": progress[\"existing_blobs_reused\"],\n                             \"same_job_identities_reused\": progress[\"same_job_identities_reused\"],\n                             \"new_blob_posts_confirmed\": progress[\"new_blob_posts_confirmed\"],\n                             \"first_POST_minimum_seconds\": 1.05,\n                             \"original_artifact_download_dispatches\": progress[\"original_artifact_download_dispatches\"]},\n    \"execution\": {\"lean_compilations\": 0, \"kernel_replays\": 0, \"mathematical_queries\": 0,\n                  \"production_controls\": 0, \"artifact_contents_executed\": 0},\n    \"proof_acceptance\": False,\n    \"remaining_byte_binding\": \"Independent consumer verifies original report, source closure, actual object/replay presence or absence, and reached axiom inventories. This collector never accepts a proof.\"\n}\nmanifest_bytes = dump(manifest)\natomic_write(OUT / \"MANIFEST.json\", manifest_bytes)\nrecord = put(\"MANIFEST.json\", manifest_bytes)\nprogress[\"status\"] = \"COMPLETED_ORIGINAL_BYTE_EXTRACTION_ONLY\"\nprogress[\"manifest\"] = record\npreserve_progress()\nprint(\"P196_ORIGINAL_BYTE_INTAKE_MANIFEST \" + json.dumps(record, sort_keys=True), flush=True)\n",
+      "to": "try:\n    run = api(\"/actions/runs/\" + str(C[\"run_id\"]))\n    job = api(\"/actions/jobs/\" + str(C[\"job_id\"]))\n    artifact = api(\"/actions/artifacts/\" + str(C[\"artifact_id\"]))\n    assert run[\"id\"] == C[\"run_id\"] and run[\"head_sha\"] == C[\"head_sha\"]\n    assert run[\"run_attempt\"] == 1 and run[\"status\"] == \"completed\" and run[\"conclusion\"] == \"failure\"\n    assert job[\"id\"] == C[\"job_id\"] and job[\"run_id\"] == C[\"run_id\"]\n    assert job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"failure\"\n    steps = {s[\"name\"]: s for s in job[\"steps\"]}\n    assert steps[C[\"official_step\"]][\"conclusion\"] == C[\"expected_step_conclusions\"][\"official\"]\n    assert steps[C[\"tooling_step\"]][\"conclusion\"] == C[\"expected_step_conclusions\"][\"tooling\"]\n    assert steps[C[\"maintenance_step\"]][\"conclusion\"] == C[\"expected_step_conclusions\"][\"maintenance\"]\n    assert [s[\"name\"] for s in job[\"steps\"] if s[\"conclusion\"] == \"failure\"] == C[\"expected_failed_steps\"]\n    assert artifact[\"id\"] == C[\"artifact_id\"] and artifact[\"name\"] == C[\"artifact_name\"]\n    assert artifact[\"workflow_run\"][\"id\"] == C[\"run_id\"]\n    assert artifact[\"workflow_run\"][\"head_sha\"] == C[\"head_sha\"]\n    assert artifact[\"digest\"] == \"sha256:\" + C[\"artifact_sha256\"]\n    assert artifact[\"size_in_bytes\"] == C[\"artifact_bytes\"] and not artifact[\"expired\"]\n    metadata = put(\"ORIGINAL_API_METADATA.json\", dump({\"run\": run, \"job\": job, \"artifact\": artifact}))\n    # This is the first original ZIP transfer; no prior connector download occurred.\n    raw = download_original_once()\n    assert len(raw) == C[\"artifact_bytes\"] and sha(raw) == C[\"artifact_sha256\"]\n    atomic_write(OUT / \"ORIGINAL_ARTIFACT.zip\", raw)\n    archive_record = put(\"ORIGINAL_ARTIFACT.zip\", raw)\n    progress[\"status\"] = \"PINNED_ORIGINAL_ZIP_SAVED_BEFORE_MEMBER_INTAKE\"\n    preserve_progress()\n    members = []\n    with zipfile.ZipFile(io.BytesIO(raw)) as archive:\n        infos = archive.infolist()\n        assert 0 < len(infos) <= C[\"max_members\"]\n        assert len({info.filename for info in infos}) == len(infos), \"Duplicate archive members\"\n        assert sum(info.file_size for info in infos) <= C[\"max_total_member_bytes\"]\n        for info in sorted(infos, key=lambda x: x.filename):\n            name = info.filename\n            parts = PurePosixPath(name).parts\n            assert name and not name.startswith(\"/\") and \"\\\\\" not in name and \"..\" not in parts\n            assert not info.is_dir() and not stat.S_ISLNK(info.external_attr >> 16)\n            assert not (info.flag_bits & 1) and 0 <= info.file_size <= C[\"max_member_bytes\"]\n            progress[\"member_read_intents\"].append({\"name\": name, \"bytes\": info.file_size})\n            preserve_progress()\n            data = archive.read(info)\n            assert len(data) == info.file_size\n            members.append(put(name, data))\n    matches = {}\n    assert C[\"expected_members\"], \"Exact source and report pins required\"\n    for label, expected in C[\"expected_members\"].items():\n        matches[label] = [m for m in members if m[\"sha256\"] == expected[\"sha256\"]]\n        assert matches[label], \"Original expected \" + label + \" bytes missing\"\n        if \"bytes\" in expected:\n            assert all(m[\"bytes\"] == expected[\"bytes\"] for m in matches[label])\n    manifest = {\n        \"schema\": \"p196-original-artifact-hosted-byte-intake-v1\",\n        \"status\": \"EXACT_ORIGINAL_BYTES_PRESERVED_PROOF_INTAKE_PENDING\",\n        \"collector_commit\": os.environ[\"GITHUB_SHA\"],\n        \"collector_run_id\": int(os.environ[\"GITHUB_RUN_ID\"]),\n        \"collector_run_attempt\": int(os.environ[\"GITHUB_RUN_ATTEMPT\"]),\n        \"intent\": C,\n        \"original_metadata\": metadata,\n        \"archive\": archive_record,\n        \"members\": members,\n        \"member_count\": len(members),\n        \"expected_pinned_member_matches\": matches,\n        \"transport_accounting\": {\"previous_connector_transfers\": 0, \"this_hosted_transfer\": 1,\n                                 \"total_known_original_zip_transfers\": 1,\n                                 \"same_immutable_artifact_id_and_sha256\": True,\n                                 \"existing_blobs_reused\": progress[\"existing_blobs_reused\"],\n                                 \"same_job_identities_reused\": progress[\"same_job_identities_reused\"],\n                                 \"new_blob_posts_confirmed\": progress[\"new_blob_posts_confirmed\"],\n                                 \"first_POST_minimum_seconds\": 1.05,\n                                 \"original_artifact_download_dispatches\": progress[\"original_artifact_download_dispatches\"]},\n        \"execution\": {\"lean_compilations\": 0, \"kernel_replays\": 0, \"mathematical_queries\": 0,\n                      \"production_controls\": 0, \"artifact_contents_executed\": 0},\n        \"proof_acceptance\": False,\n        \"remaining_byte_binding\": \"Independent consumer verifies original report, source closure, actual object/replay presence or absence, and reached axiom inventories. This collector never accepts a proof.\"\n    }\n    manifest_bytes = dump(manifest)\n    atomic_write(OUT / \"MANIFEST.json\", manifest_bytes)\n    record = put(\"MANIFEST.json\", manifest_bytes)\n    progress[\"status\"] = \"COMPLETED_ORIGINAL_BYTE_EXTRACTION_ONLY\"\n    progress[\"manifest\"] = record\n    preserve_progress()\n    print(\"P196_ORIGINAL_BYTE_INTAKE_MANIFEST \" + json.dumps(record, sort_keys=True), flush=True)\n\nexcept BaseException as error:\n    progress[\"status\"] = \"FAILED_STOPPED_NO_RETRY\"\n    progress[\"error\"] = {\"type\": type(error).__name__, \"message\": str(error).replace(TOKEN, \"[REDACTED]\")}\n    preserve_progress()\n    raise\n"
+    }
+  ],
+  "workflow_inverse_groups": [
+    {
+      "label": "display",
+      "from": "name: 13b preserve one pinned FixedCarryHead original artifact",
+      "to": "name: 13b preserve one pinned Blocks01 repair02 original artifact"
+    },
+    {
+      "label": "branch",
+      "from": "maintenance/13b-original-artifact-intake-20261223-10",
+      "to": "maintenance/13b-original-artifact-intake-20261223-11"
+    },
+    {
+      "label": "group",
+      "from": "group: 13b-original-artifact-intake-batch10",
+      "to": "group: 13b-original-artifact-intake-batch11"
+    },
+    {
+      "label": "package",
+      "from": "base = Path(\"research/checkpoints/13b-original-artifact-byte-intake/future/batch10/\")",
+      "to": "base = Path(\"research/checkpoints/13b-original-artifact-byte-intake/future/batch11/\")"
+    },
+    {
+      "label": "input_tuple",
+      "from": "pins = [[\"fixedcarry_head01\",\"e7750d3caea9b34a14c6b162e2caa135ba49fc8bd04782aebf7b3c97aed0ec21\"]]",
+      "to": "pins = [[\"right7_blocks02\",\"edb3620bdc4633580038b563d591c7237740e7dd86cb7b48d2beb96e84a9dfa1\"]]"
+    },
+    {
+      "label": "source_hash",
+      "from": "4277bbdc21afc6353d7a72096474cd16f8a78e67a84f95d1f7c73a7993afedf4",
+      "to": "4527f82618c0895393b67bb7b736680fe3a99316ad3a7e203a1d9410b37fe27f"
+    },
+    {
+      "label": "step_label",
+      "from": "Preserve exact original bytes fixedcarry_head01",
+      "to": "Preserve exact original bytes right7_blocks02"
+    },
+    {
+      "label": "runtime_source",
+      "from": "research/checkpoints/13b-original-artifact-byte-intake/future/batch10/fixedcarry_head01/intake.py",
+      "to": "research/checkpoints/13b-original-artifact-byte-intake/future/batch11/right7_blocks02/intake.py"
+    },
+    {
+      "label": "runtime_input",
+      "from": "          GH_TOKEN: ${{ github.token }}\n",
+      "to": "          GH_TOKEN: ${{ github.token }}\n          EXPECTED_INTENT_SHA256: edb3620bdc4633580038b563d591c7237740e7dd86cb7b48d2beb96e84a9dfa1\n"
+    },
+    {
+      "label": "artifact_label",
+      "from": "name: 13b-original-byte-intake10-",
+      "to": "name: 13b-original-byte-intake11-"
+    }
+  ],
+  "input_inverse_fields": [
+    {
+      "key": "status",
+      "before": "DATA_ONLY_ORIGINAL_BYTE_INTAKE_NO_RECOMPILE",
+      "after": "INERT_SOURCE_ONLY_ACTUAL_NEW_WRITE_EVIDENCE_AND_FINAL_PEER_REQUIRED",
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "branch",
+      "before": "maintenance/13b-original-artifact-intake-20261223-10",
+      "after": "maintenance/13b-original-artifact-intake-20261223-11",
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "run_id",
+      "before": 51807015485,
+      "after": 51807315743,
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "job_id",
+      "before": 160163071954,
+      "after": 160164061023,
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "head_sha",
+      "before": "c7b2cba8a044d13e8d58aff1ac4131ae3813261d",
+      "after": "934b13dac2371cf5b34591f492fabbb75bfbe6e1",
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "artifact_id",
+      "before": 17856657329,
+      "after": 17857341162,
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "artifact_name",
+      "before": "13b-neutral-right-fixed-carry-head-51807015485-1",
+      "after": "13b-neutral-right-width7-blocks01-51807315743-1",
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "artifact_sha256",
+      "before": "ede8ba668b740ff423490de557dcd8e617d9dab8be5f8075d05ab2928d106d1e",
+      "after": "49d422eaa947098697dda1b5b60d11c5aa547923b3f6282ebdb17edfd175f08b",
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "artifact_bytes",
+      "before": 1364623,
+      "after": 878333,
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "prior_cloud_receipt_commit",
+      "before": "eeeac2a5209d07c27d670d5bb7b93e276e605b27",
+      "after": "edbe9a8e347a8205e804d0d707d3b9a2178e6801",
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "max_zip_bytes",
+      "before": 1364623,
+      "after": 878333,
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "output_tag",
+      "before": "fixedcarry_head01",
+      "after": "right7_blocks02",
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "expected_members",
+      "before": {
+        "source_P196.NeutralNineCap.FixedCarryHead": {
+          "sha256": "0df0c51383289c4e0182adc10f000c7deed8e7fb91c326be579579154973b943",
+          "bytes": 8992
+        },
+        "object_P196.NeutralNineCap.FixedCarryHead": {
+          "sha256": "082a76c7ec21f15509c208849f8b7f21fb5fc513468073435c7ecc27bcea7278",
+          "bytes": 1817328
+        },
+        "report": {
+          "sha256": "8471b1112037d567795708edc4c323fedfd4bbb4324e7cdf85b93671ff9f50a0"
+        },
+        "verification_log": {
+          "sha256": "126cd7158235a1b49332205d0476a9ebc166b55b3eace32808d11857eff7118f"
+        },
+        "inputs": {
+          "sha256": "a3f4f47fca323970f41ca44253c5f09ea47e25b9f8e40e4b793524c37c8a38db",
+          "bytes": 71218
+        }
+      },
+      "after": {
+        "source_P196.NeutralNineRightWidthSevenConstruction.BlockCheck": {
+          "sha256": "0c8f8603b954feb83552d29e57a6c800aa7d3844e1822e92f12725e016b2a10c",
+          "bytes": 5191
+        },
+        "object_P196.NeutralNineRightWidthSevenConstruction.BlockCheck": {
+          "sha256": "0341e7bf0ed5bc109e7ebb3959aee90cb245e17fa1e479e97192d08946021682",
+          "bytes": 147504
+        },
+        "source_P196.NeutralNineRightWidthSevenConstruction.PrefixScope": {
+          "sha256": "d24bad1a98939acda3d1fc43f2a46b24b24f482b83e21b02d9640a0c0b1845d2",
+          "bytes": 4632
+        },
+        "object_P196.NeutralNineRightWidthSevenConstruction.PrefixScope": {
+          "sha256": "36fbec6418dc0954d35433a74468a1e5c0a141a9c6265f4eacdf9e8d3208788f",
+          "bytes": 171856
+        },
+        "source_P196.NeutralNineRightWidthSevenConstruction.Block99": {
+          "sha256": "d97b9adf45d5b72d4206f364d896ecb95f6f943cc6ee11f7f676915dfacb575d",
+          "bytes": 2382
+        },
+        "object_P196.NeutralNineRightWidthSevenConstruction.Block99": {
+          "sha256": "a49aea425028a462f1aa59a254a2e95488b4054be26683c62c20510c3c5422b4",
+          "bytes": 34136
+        },
+        "source_P196.NeutralNineRightWidthSevenConstruction.Block98": {
+          "sha256": "2c27bdefaab629eb3cfc7f5490d1609c98a1dae5115e10a75d6f5f3bb9c421a7",
+          "bytes": 2384
+        },
+        "object_P196.NeutralNineRightWidthSevenConstruction.Block98": {
+          "sha256": "2e480832623af3a3b5ce6dfcbc475a10484ca62ecdd73c1365c48a283895ebd6",
+          "bytes": 34304
+        },
+        "report": {
+          "sha256": "86eb1250840cbfb23aaee412b8c42eab5560a47c4c2f52969251b213a4a52a57"
+        },
+        "verification_log": {
+          "sha256": "ed013b0ec52d5f5b478fcf34b771fdfe8a24e536ca24c19c6517d975e2a4740c"
+        },
+        "inputs": {
+          "sha256": "dfa511f56d17c8fa9faa6cd73a3804709000eecfcd8f1e1106f9896a0baaa66c",
+          "bytes": 83801
+        }
+      },
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "original_gate_status",
+      "before": "OFFICIAL_GATE_PASS_LATER_FIVE_METADATA_PATH_FAILURES_ORIGINAL_MEMBER_BINDING_PENDING",
+      "after": "OFFICIAL_GATE_PASS_LATER_KEYERROR_PATH_ORIGINAL_MEMBER_BINDING_PENDING",
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "scope",
+      "before": "First original ZIP transfer of the fixed completed FixedCarryHead workflow. Preserve the whole ZIP and every original member without execution. Bind the one unchanged source and its actual reported object, full report, gate log and inputs. The official gate passed; exactly five later metadata-reference errors remain separately recorded. Full source/object/replay and five-inventory acceptance requires the independent original-byte consumer. No query, Lean build, kernel replay, maintenance or production control is repeated.",
+      "after": "First original ZIP transfer for the completed Blocks01 repair02 gate. Preserve every original member without execution; use deterministic existing-blob lookups and paced first-only writes, saving exact pending bytes and request outcomes before dispatch. Four reported objects/replays and sixteen inventories require independent byte binding. Preserve the later KeyError:path separately. No mathematical query, build, replay, or maintenance repeats.",
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "console_wrapper_projection",
+      "before": {
+        "repository": "taco-jpg/p196-algorithm",
+        "commit": "eeeac2a5209d07c27d670d5bb7b93e276e605b27",
+        "path": "research/checkpoints/13b-neutral-right-fixed-carry-head-recovery/acceptance/cloud_pending/Hosted01/CONSOLE_WRAPPER.json",
+        "sha256": "d80a4686d5cdb2e7be61332edf7e03ecd6d810fee6462a70ca556bb095e442d8",
+        "bytes": 1239,
+        "git_blob": "99d0b57200bb77b06391d23c0d1a510ecb6218ac"
+      },
+      "after": {
+        "commit": "edbe9a8e347a8205e804d0d707d3b9a2178e6801",
+        "path": "research/checkpoints/13b-neutral-right-width7-blocks01-recovery/acceptance/cloud_original02/OFFICIAL_WRAPPER_PROJECTION.json",
+        "sha256": "32c4724b9c167bb2207ec0a91a0531d373d062ce8da62a73d530a5cf5d9627cf",
+        "bytes": 2192
+      },
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "reported_upload_file_count",
+      "before": 218,
+      "after": 223,
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "collector_handoff",
+      "before": {
+        "repository": "taco-jpg/p196-algorithm",
+        "commit": "eeeac2a5209d07c27d670d5bb7b93e276e605b27",
+        "path": "research/checkpoints/13b-neutral-right-fixed-carry-head-recovery/acceptance/cloud_pending/Hosted01/COLLECTOR_HANDOFF.json",
+        "sha256": "4a098975fb18a080e978a2000e85b4459a0127dfbc2d39eceed6505481dcff72",
+        "bytes": 4670,
+        "git_blob": "45d50fa196b228d1148f72d5f6cdfeded0c860a7"
+      },
+      "after": null,
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "original_boundary_manifest",
+      "before": {
+        "repository": "taco-jpg/p196-algorithm",
+        "commit": "eeeac2a5209d07c27d670d5bb7b93e276e605b27",
+        "path": "research/checkpoints/13b-neutral-right-fixed-carry-head-recovery/acceptance/cloud_pending/Hosted01/MANIFEST.json",
+        "sha256": "0c0d90671e7c64eebce5892b3a7e353de8a951c89138906f672a782e914ddb40",
+        "bytes": 1763,
+        "git_blob": "cd70282853fcc9c40ef4ec327e8a288e691816be"
+      },
+      "after": {
+        "commit": "edbe9a8e347a8205e804d0d707d3b9a2178e6801",
+        "path": "research/checkpoints/13b-neutral-right-width7-blocks01-recovery/acceptance/cloud_original02/CLOUD_INTAKE.json",
+        "sha256": "46e4711f5ab0daa7bba9962ee5463fdaec605c50f69bd40294d498529632116d",
+        "bytes": 6835
+      },
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "maintenance_failure",
+      "before": {
+        "repository": "taco-jpg/p196-algorithm",
+        "commit": "eeeac2a5209d07c27d670d5bb7b93e276e605b27",
+        "path": "research/checkpoints/13b-neutral-right-fixed-carry-head-recovery/acceptance/cloud_pending/Hosted01/MAINTENANCE_FAILURE.json",
+        "sha256": "9435ae01b05b625ae81dbc88735b3a528d66c53242af84c9d7edf5f55ab708b2",
+        "bytes": 1825,
+        "git_blob": "b4e7be07b07921cc9edac857cde53c8578209cf0"
+      },
+      "after": {
+        "commit": "edbe9a8e347a8205e804d0d707d3b9a2178e6801",
+        "path": "research/checkpoints/13b-neutral-right-width7-blocks01-recovery/acceptance/cloud_original02/MAINTENANCE_DIAGNOSTIC.txt",
+        "sha256": "638cbd372f882b6a24a76e91d233e4a915d6f88904aa1e672bbc011c0df0ecd6",
+        "bytes": 1066
+      },
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "expected_selected_source_count",
+      "before": 196,
+      "after": 199,
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "expected_fresh_replays",
+      "before": 1,
+      "after": 4,
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "expected_axiom_inventories",
+      "before": 5,
+      "after": 16,
+      "old_present": true,
+      "new_present": true
+    },
+    {
+      "key": "source_sha256",
+      "before": null,
+      "after": "4527f82618c0895393b67bb7b736680fe3a99316ad3a7e203a1d9410b37fe27f",
+      "old_present": false,
+      "new_present": true
+    },
+    {
+      "key": "authorized_new_write_receipt",
+      "before": null,
+      "after": null,
+      "old_present": false,
+      "new_present": true
+    },
+    {
+      "key": "max_api_response_bytes",
+      "before": null,
+      "after": 50331648,
+      "old_present": false,
+      "new_present": true
+    },
+    {
+      "key": "mutation_minimum_interval_seconds",
+      "before": null,
+      "after": 1.05,
+      "old_present": false,
+      "new_present": true
+    }
+  ],
+  "final_access_delta": {
+    "input_fields": [
+      "status",
+      "authorized_new_write_receipt"
+    ],
+    "workflow_digest_occurrences": 2,
+    "before_input_sha256": "edb3620bdc4633580038b563d591c7237740e7dd86cb7b48d2beb96e84a9dfa1",
+    "after_input_sha256": "cbba62cbecce34a977bab63cb87bff2b11aa741a452cf06f5f8d76c9e95b58d8",
+    "before_workflow_sha256": "e47f0fbca952b38e0c72cc16d251b22fb074dc0ba7937b202192b1b624fbbba5",
+    "after_workflow_sha256": "8bfc014e739b4c96205271c797a27fcd6fb82a30b90c3a21861d29d18ed4b81a"
+  },
+  "source_hash": "4527f82618c0895393b67bb7b736680fe3a99316ad3a7e203a1d9410b37fe27f",
+  "original_remainder_controls_reused": [
+    "fsync local pending bytes before API dispatch",
+    "deterministic existing-blob verification",
+    "same normal token",
+    "paced first-only writes",
+    "stop on403 or uncertain outcome"
+  ],
+  "new_safety_controls": [
+    "exact self/input/access receipt checks before any API request",
+    "never POST any attempted OID twice in this job",
+    "reuse confirmed same-job aliases",
+    "preserve quota/retry headers on ordinary API error"
+  ],
+  "mathematical_sources_changed": 0,
+  "official_gate_or_policy_changed": 0,
+  "source_execution": 0,
+  "original_transfer": 0
+}
