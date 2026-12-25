@@ -37,7 +37,7 @@ PHASE_LOGS = {
 SOURCE_REPAIR = {
     "module": "P196.Direct196Overflow.AZeroBinaryTailTwoColumn",
     "old_sha256": "7d5a3ea8f1c450d3a0f64a385e5a285b32cd0c48aa68d69483f2a49d6c2c2ebe",
-    "new_sha256": "3cbae37cab8948ad337e41a3298292d11e32cc24a5c7c61336a93ee64852e277",
+    "new_sha256": "78bc530bfb88def0d767c3c9387d39d3f8566898635649897e3413fe880c72cb",
 }
 PREVIOUS = CONTROL + "/resume_completed.py"
 PREVIOUS_SHA = "6248ad45fb0ff557f680565365a691aec13d412644239931a283fe4ded6dd109"

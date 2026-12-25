@@ -139,7 +139,15 @@ private theorem first_profile
     have hacc := no_growth_account (s 9) (t 9) (a 9) (a 10)
       (ht 9 (by decide)) (he 9 (by decide)) eg
     simp only [el,eh,Nat.add_zero] at hhq hlq hacc
-    omega
+    have hsmall : a 9 < 10 := by omega
+    have hzero : (t 9).low = 0 := by
+      simpa only [Nat.div_eq_of_lt hsmall] using hlq
+    rw [hzero] at hacc
+    rcases (show z = 0 ∨ z = 1 by omega) with hz0 | hz1
+    · subst z
+      constructor <;> omega
+    · subst z
+      constructor <;> omega
   rcases heq with ⟨ha9,hb9⟩
   have ha8 : a 8 = 9+5*z := by
     have hb := (ht 8 (by decide)).2.2.1
@@ -157,7 +165,15 @@ private theorem first_profile
     have hacc := no_growth_account (s 7) (t 7) (a 7) (a 8)
       (ht 7 (by decide)) (he 7 (by decide)) gg
     simp only [gl,gh] at hhq hlq hacc
-    omega
+    have hlarge : 9 ≤ a 7 := by omega
+    have hdiv : (a 7+1)/10 = 1 := by omega
+    have hlow : (t 7).low = 1 := hlq.trans hdiv
+    rw [hlow] at hacc
+    rcases (show z = 0 ∨ z = 1 by omega) with hz0 | hz1
+    · subst z
+      constructor <;> omega
+    · subst z
+      constructor <;> omega
   rcases hgq with ⟨ha7,hb7⟩
   have ha6 : a 6 = 5+2*z := by
     have hb := (ht 6 (by decide)).2.2.1
@@ -227,7 +243,7 @@ private theorem one_zero_large_small (s t : State) (q c : Nat)
 
 private theorem no_growth_nine_image (s t : State) (q c : Nat)
     (ht : Transition s q t) (he : emit s q t.high = c)
-    (hg : s.overflow = 0) (hl : s.low ≤ 1) (hh : s.high ≤ 1)
+    (hg : s.overflow = 0) (_hl : s.low ≤ 1) (hh : s.high ≤ 1)
     (hs : s.low + s.high = 1) (hq : q = 9) : c = 9 := by
   have hb := ht.2.2.1
   have hquot := ht.2.2.2.1
