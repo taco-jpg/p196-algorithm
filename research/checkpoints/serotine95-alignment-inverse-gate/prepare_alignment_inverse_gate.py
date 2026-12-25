@@ -89,6 +89,16 @@ def contains_node(value,wanted):
 
 CONTROL_FILES=(
  "scope.json",
+ "SOURCE_REPAIR_DELTA.json",
+ "SOURCE_REPAIR_AUTHOR_REVIEW.json",
+ "SOURCE_REPAIR_REVIEW.json",
+ "ORIGINAL_NATIVE_FAILURE_RESULT.json",
+ "ORIGINAL_NATIVE_FAILURE_STAGE.json",
+ "ORIGINAL_NATIVE_FAILURE_LOG.txt",
+ "ORIGINAL_NATIVE_FAILURE_REVIEW.json",
+ "RETRY_CONTROL_DELTA.json",
+ "RETRY_TRANSPORT_DELTA.json",
+ "RETRY_READINESS.json",
  "INTAKE.json",
  "minimal-dependency-closure.json",
  "original92_SHA256SUMS.json",
@@ -121,6 +131,122 @@ CONTROL_FILES=(
  "original117-evidence/members/artifact-bindings.json",
 )
 
+ORIGINAL_INSTRUMENTED_COMMIT="aacdab9da3e8e056221f3319e374218ec8b41be9"
+REPAIRED_SOURCE_COMMIT="c4042e38f25b945cc4b9e263ea78a35154aa6ef1"
+ORIGINAL_ALIGNMENT_SOURCE={
+ "path":"research/checkpoints/serotine95-alignment-inverse-instrumentation/sources/OuterElevenNine010aThirdAlignment.lean.txt",
+ "bytes":15197,"git_blob":"72e1bd6c4d4815bcfa53a8a648be55a1281bb829",
+ "sha256":"638c058b3e97d0e7afefd9e25f63bb652e618cee26967ed65856bb57579f65d9"}
+REPAIRED_ALIGNMENT_SOURCE={
+ "path":"research/checkpoints/serotine126-alignment-original-error-repair-20261224/sources/OuterElevenNine010aThirdAlignment.lean.txt",
+ "bytes":15750,"git_blob":"b7fcf481f2688ccf9e943c21740903b9dc7cc2bb",
+ "sha256":"9835eb35d033088129c7b0aee2a9352149a744573b21f6427b4fca40462b980a"}
+REPAIR_RECORD_PINS={
+ "delta":"7f396cc19149c019211163004b0bfbe86de749a367dbfdbf974100690210e978",
+ "author_review":"24763f9fc19055208bf19899267e8eb63122b29f3c75c9a7d2d81553cedd65b3",
+ "failure_result":"7b7d43a42048a73ea0501aee8cfb6c39913a2db4bdcff0408b7d88d1371b87d4",
+ "failure_stage":"53939f50a99d50653842769415d37b1519cf66a5ab11584b3d59a49869e664a7",
+ "failure_log":"d481051ea17efab5f7436f0542f28591f3910ccfafc2c488948d47db1cd5abfd",
+ "failure_review":"031818cbed35d1e8b14ea0baa0ac9d73c511eb8547eb0747e52f68a8e15a11d9"}
+
+def repair_record(binding):
+    assert isinstance(binding,dict)
+    assert is_hex(binding["commit"],40) and is_hex(binding["git_blob"],40)
+    assert is_hex(binding["sha256"],64) and type(binding["bytes"]) is int
+    path=HERE/relative(binding["local_file"])
+    check(path,binding["sha256"],binding["bytes"])
+    origin=binding["commit"]+":"+str(relative(binding["path"]))
+    data=git("show",origin)
+    assert data==path.read_bytes()
+    assert git("rev-parse",origin).decode().strip()==binding["git_blob"]
+    return data
+
+def apply_alignment_source_repair(original,target,scope):
+    config=scope["alignment_source_repair"]
+    assert scope["source_commit"]==REPAIRED_SOURCE_COMMIT
+    assert config["module"]==EXPECTED_MODULES[0]
+    assert config["original_instrumentation_commit"]==ORIGINAL_INSTRUMENTED_COMMIT
+    assert config["repair_source_commit"]==REPAIRED_SOURCE_COMMIT
+    assert len(original)==ORIGINAL_ALIGNMENT_SOURCE["bytes"]
+    assert sha(original)==ORIGINAL_ALIGNMENT_SOURCE["sha256"]
+    for field in ("bytes","sha256","git_blob"):
+        assert target["source_"+field]==REPAIRED_ALIGNMENT_SOURCE[field]
+    assert target["source_origin_path"]==REPAIRED_ALIGNMENT_SOURCE["path"]
+    records={}
+    for role,pin in REPAIR_RECORD_PINS.items():
+        assert config[role]["sha256"]==pin
+        records[role]=repair_record(config[role])
+    delta=json.loads(records["delta"])
+    assert delta["scope"]=="EIGHT_EXPLICIT_EXPECTED_LOCAL_TYPES_ONLY"
+    assert delta["old_source_commit"]==ORIGINAL_INSTRUMENTED_COMMIT
+    assert delta["original_active_source_commit"]=="c474c3db34688dae86d83b78a96b214fc32f196b"
+    assert delta["all_other_source_characters_identical"] is True
+    edits=delta["changes"]
+    assert len(edits)==8
+    assert [e["old_line"] for e in edits]==[60,63,76,88,98,110,126,128]
+    before=original.decode("utf-8")
+    cursor=0
+    parts=[]
+    for edit in edits:
+        offset=edit["offset"]
+        old,new=edit["old"],edit["new"]
+        assert type(offset) is int and cursor<=offset
+        assert before[offset:offset+len(old)]==old
+        assert before[:offset].count("\n")+1==edit["old_line"]
+        parts.extend((before[cursor:offset],new))
+        cursor=offset+len(old)
+    parts.append(before[cursor:])
+    after="".join(parts)
+    # All eight edits are inside private proof bodies. Preserve every declaration type,
+    # the original generic API prefix, and the complete public/canonical proof suffix.
+    headers=r"(?ms)^(private theorem\b.*?)(?=:= by)"
+    assert re.findall(headers,before)==re.findall(headers,after)
+    first="\nprivate theorem nongrowth74_third "
+    tail="\nprivate theorem iter_width_ge "
+    assert before[:before.index(first)]==after[:after.index(first)]
+    assert before[before.index(tail):]==after[after.index(tail):]
+    assert re.findall(r"(?m)^#print axioms (.+)$",before)==target["endpoints"]
+    assert re.findall(r"(?m)^#print axioms (.+)$",after)==target["endpoints"]
+    result=after.encode("utf-8")
+    assert len(result)==REPAIRED_ALIGNMENT_SOURCE["bytes"]
+    assert sha(result)==REPAIRED_ALIGNMENT_SOURCE["sha256"]
+    assert git("show",REPAIRED_SOURCE_COMMIT+":"+REPAIRED_ALIGNMENT_SOURCE["path"])==result
+    assert git("rev-parse",REPAIRED_SOURCE_COMMIT+":"+REPAIRED_ALIGNMENT_SOURCE["path"]).decode().strip()==REPAIRED_ALIGNMENT_SOURCE["git_blob"]
+    author=json.loads(records["author_review"])
+    assert author["status"]=="COMPLETE_ERROR_DIRECTED_SOURCE_REPAIR_NATIVE_PENDING"
+    assert author["original_source"]["sha256"]==ORIGINAL_ALIGNMENT_SOURCE["sha256"]
+    assert author["repaired_source"]["sha256"]==REPAIRED_ALIGNMENT_SOURCE["sha256"]
+    assert author["change_scope"]["local_expected_type_annotations"]==8
+    assert author["change_scope"]["public_headers_changed"]==0
+    assert author["change_scope"]["public_proof_bodies_changed"]==0
+    assert author["change_scope"]["private_helper_contracts_changed"]==0
+    assert author["change_scope"]["audit_bytes_changed"]==0
+    assert author["change_scope"]["axiom_queries_changed"]==0
+    assert author["change_scope"]["imports_changed"]==0
+    assert author["change_scope"]["inverse_source_changed"]==0
+    review=json.loads(repair_record(config["independent_review"]))
+    assert review["status"]=="SOURCE_API_PASS_NATIVE_PENDING"
+    for identity in (REPAIRED_SOURCE_COMMIT,ORIGINAL_ALIGNMENT_SOURCE["sha256"],
+                     REPAIRED_ALIGNMENT_SOURCE["sha256"],EXPECTED_MODULES[0]):
+        assert contains_node(review,identity)
+    for endpoint in target["endpoints"]: assert contains_node(review,endpoint)
+    failure=json.loads(records["failure_result"])
+    stage=json.loads(records["failure_stage"])
+    intake=json.loads(records["failure_review"])
+    assert failure["status"]=="FAILED" and failure["native_stage_count"]==1
+    assert failure["completed_modules"]==[] and failure["produced_objects"]=={}
+    assert stage["status"]=="FAILED" and stage["kind"]=="compile" and stage["returncode"]==1
+    assert stage["module"]==EXPECTED_MODULES[0]
+    assert all(v is None for v in stage["object_hashes_before"].values())
+    assert all(v is None for v in stage["object_hashes_after"].values())
+    assert stage["log_sha256"]==sha(records["failure_log"])
+    assert intake["status"]=="ORIGINAL_NATIVE_FAILURE_COMPLETE_EVIDENCE_BOUND"
+    assert intake["original"]["run_id"]==51693926457
+    assert intake["original"]["head_sha"]=="c474c3db34688dae86d83b78a96b214fc32f196b"
+    assert intake["actual_native"]["passed_stages"]==0
+    assert intake["actual_native"]["compiled_objects"]==0
+    return result
+
 def load_scope(armed=True):
     scope=json.loads(SCOPE.read_text())
     assert [t["module"] for t in scope["targets"]]==EXPECTED_MODULES
@@ -147,9 +273,12 @@ def preflight():
     assert os.environ.get("GITHUB_SHA")==git("rev-parse","HEAD").decode().strip()
     assert "LEAN4CHECKER" not in os.environ
     review=scope["original_source_review"]
+    repair=scope["alignment_source_repair"]
+    assert isinstance(repair["independent_review"],dict), "BLOCKED: independent repair review is pending"
     old_reviews=scope["original_full_source_reviews"]
     assert len(old_reviews)==2
-    commits={scope["source_commit"],scope["activation_base"],review["commit"]}
+    commits={scope["source_commit"],scope["activation_base"],review["commit"],ORIGINAL_INSTRUMENTED_COMMIT}
+    commits.update(repair[role]["commit"] for role in (*REPAIR_RECORD_PINS,"independent_review"))
     commits.update(item["commit"] for item in old_reviews)
     commits.update(t["original_mathematical_source"]["commit"] for t in scope["targets"])
     commits.update(t["original_audit"]["commit"] for t in scope["targets"])
@@ -182,7 +311,7 @@ def preflight():
     assert git("rev-parse",review["commit"]+":"+review["path"]).decode().strip()==review["git_blob"]
     reviewed=json.loads(original_review)
     assert reviewed["status"]=="SOURCE_API_PASS_NATIVE_PENDING"
-    assert reviewed["reviewed_commit"]==scope["source_commit"]
+    assert reviewed["reviewed_commit"]==ORIGINAL_INSTRUMENTED_COMMIT
     assert reviewed["new_module_count"]==2 and reviewed["public_endpoint_count"]==3
     assert reviewed["source_api_blockers"]==[]
     assert reviewed["all_other_source_bytes_exact"] is True
@@ -199,13 +328,18 @@ def preflight():
         for role in ("source","audit"):
             path=ROOT/relative(target[role+"_path"])
             check(path,target[role+"_sha256"],target[role+"_bytes"])
-            origin=scope["source_commit"]+":"+target[role+"_origin_path"]
+            origin_commit=target.get(role+"_origin_commit",scope["source_commit"])
+            assert origin_commit in (scope["source_commit"],ORIGINAL_INSTRUMENTED_COMMIT)
+            origin=origin_commit+":"+target[role+"_origin_path"]
             assert git("rev-parse",origin).decode().strip()==target[role+"_git_blob"]
             assert git("show",origin)==path.read_bytes()
-            assert rt[role]["path"]==target[role+"_origin_path"]
+            reviewed_input=(ORIGINAL_ALIGNMENT_SOURCE if index==0 and role=="source" else
+                {"path":target[role+"_origin_path"],**{field:target[role+"_"+field]
+                    for field in ("bytes","sha256","git_blob")}})
+            assert rt[role]["path"]==reviewed_input["path"]
             for field in ("bytes","sha256","git_blob"):
-                assert rt[role][field]==target[role+"_"+field]
-        assert rt["source"]["commit"]==scope["source_commit"]
+                assert rt[role][field]==reviewed_input[field]
+        assert rt["source"]["commit"]==ORIGINAL_INSTRUMENTED_COMMIT
         original=target["original_mathematical_source"]
         assert rt["original"]==original
         old_source=git("show",original["commit"]+":"+original["path"])
@@ -222,6 +356,8 @@ def preflight():
         assert old_source.endswith(marker) and old_source.count(marker)==1
         insertion="".join("#print axioms "+e+"\n" for e in target["endpoints"]).encode()
         expected=old_source[:-len(marker)]+insertion+marker
+        if index==0:
+            expected=apply_alignment_source_repair(expected,target,scope)
         assert (ROOT/target["source_path"]).read_bytes()==expected
         assert rt["verification"]["only_exact_endpoint_axiom_queries_inserted"] is True
         assert rt["verification"]["inserted_bytes"]==len(insertion)
@@ -262,7 +398,7 @@ def preflight():
         "closure_sha256":digest(CLOSURE),"canonical_verifier_sha256":digest(ROOT/"tools/verify.py"),
         "mode":"standalone","canonical_verifier_invoked":False,"changed_paths":paths,
         "source_review_commit":review["commit"],"source_review_sha256":review["sha256"],
-        "original_full_source_reviews":old_reviews,
+        "original_full_source_reviews":old_reviews,"alignment_source_repair":repair,
         "new_modules":EXPECTED_MODULES,"new_endpoints":EXPECTED_ENDPOINTS})
     return scope
 
@@ -704,9 +840,6 @@ def collect():
             if path.is_file(): tar.add(path,arcname=str(path.relative_to(EVIDENCE)),recursive=False)
     raw=bundle.read_bytes()
     print("R95_HEAD117_BUNDLE "+json.dumps({"bytes":len(raw),"sha256":sha(raw),"mode":"standalone"}),flush=True)
-    encoded=base64.b64encode(raw).decode()
-    for i in range(0,len(encoded),6000):
-        print("R95_HEAD117_B64 "+encoded[i:i+6000],flush=True)
 
 def main():
     assert len(sys.argv)==2
