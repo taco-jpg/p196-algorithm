@@ -1,0 +1,55 @@
+name: AAEC uniform-head-guards successful artifact evidence export
+
+on:
+  push:
+    branches: ['research/aaec-right-uniform-head-guards-success-export-01']
+    paths:
+      - '.github/workflows/research-aaec-right-uniform-head-guards-success-export.yml'
+      - 'reports/research/AAECRightUniformHeadGuardsSuccessExport/**'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: aaec-uniform-head-guards-success-export-51757257582-1
+  cancel-in-progress: false
+
+jobs:
+  export-immutable-evidence:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      EXPECTED_EXPORTER_SHA256: '22b702d81fe7663a45ecdd6f7c8bf948cff796717b5b85c2b2321c20f941b8c0'
+      EXPECTED_EXPORT_MANIFEST_SHA256: 'd3214975a346f875f62c15c4647c9d131c7fb9cf349f317e6fd41baa55f2054e'
+    steps:
+      - name: Checkout only the reviewed export controls
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            /.github/workflows/research-aaec-right-uniform-head-guards-success-export.yml
+            /reports/research/AAECRightUniformHeadGuardsSuccessExport/export_manifest.json
+            /reports/research/AAECRightUniformHeadGuardsSuccessExport/export_evidence.py
+            /reports/research/AAECRightUniformHeadGuardsSuccessExport/README.md
+          sparse-checkout-cone-mode: false
+
+      - name: Validate and export immutable original artifact bytes
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B reports/research/AAECRightUniformHeadGuardsSuccessExport/export_evidence.py reports/research/AAECRightUniformHeadGuardsSuccessExport/export_manifest.json
+
+      - name: Retain the transport manifest without copying the proof artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aaec-uniform-head-guards-export-record-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/aaec-uniform-head-guards-evidence-export/EXPORT_MANIFEST.json
+            ${{ runner.temp }}/aaec-uniform-head-guards-evidence-export/EXPORT_CONFIG.json
+          if-no-files-found: warn
+          retention-days: 30
