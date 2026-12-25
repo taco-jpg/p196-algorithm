@@ -61,7 +61,12 @@ theorem balance_four_six_next_cases
     (by intro r hr; exact he (r+1) (by omega))
     hG hF hE hbinary
   have tv : a 2 = 14 ∧ a 3 = 5 ∧ (t 1).high = 1 ∧ (t 3).high = 1 := by
-    rcases htail with h4 | h6 | h9 <;> omega
+    rcases htail with h4 | h6 | h9
+    · have hx : a 1 = 4 := h4.1
+      omega
+    · exact h6.2
+    · have hx : a 1 = 9 := h9.1
+      omega
   rcases tv with ⟨f14,e5,bg1,be1⟩
   have oh : (t 0).overflow = 1 :=
     (next_overflow _ _ _ (ht 0 (by decide))).trans hH
@@ -253,7 +258,12 @@ theorem balance_four_four_resets_suffix
     hG hF hE hbinary
   have tv : a 2 = 9 ∧ a 3 = 0 ∧ (t 1).high = 0 ∧
       (t 2).high = 1 ∧ (t 3).high = 0 := by
-    rcases htail with h4 | h6 | h9 <;> omega
+    rcases htail with h4 | h6 | h9
+    · exact h4.2
+    · have hx : a 1 = 6 := h6.1
+      omega
+    · have hx : a 1 = 9 := h9.1
+      omega
   rcases tv with ⟨f9,e0,bg0,bf1,be0⟩
   have ha := (ht 0 (by decide)).1
   have hb := (ht 0 (by decide)).2.2.1
