@@ -2,7 +2,7 @@
 
 Status: source-only helpers, independently reviewed; no helper was imported or invoked. P196 remains UNDECIDED.
 
-The complete original source history, contracts, exact inverse deltas, independent reviews, shared schema, closed handoffs 和 concrete HeadRigid7 consumer reuse records are preserved in `native_d4_cohort_reviewed_sources.zip`: 105 members / 2,644,441 original bytes; ZIP 599,790 bytes / SHA256 `fe300fb8b212181a119975733d8267e4b3491770eb18c39d6f310e520a9e7a2d`. All archive member bytes 和 all 43 fan-in, 35 stager 和 6 wrapper declared packet bindings were checked exactly. Selected original texts are also directly readable under `packets/`.
+The complete original source history, contracts, exact inverse deltas, independent reviews, shared schema, closed handoffs 和 concrete HeadRigid7 consumer reuse records are preserved in `native_d4_cohort_reviewed_sources.zip`: 105 members / 2,644,441 original bytes; ZIP 599,790 bytes / SHA256 `fe300fb8b212181a119975733d8267e4b3491770eb18c39d6f310e520a9e7a2d`. All archive member bytes 和 all 43 fan-in, 35 stager 和 6 wrapper declared packet bindings were checked exactly. The archive retains its original `packets/` prefix. Selected original texts are directly readable under `tooling/`, with cloud custody receipts under `preservation/`.
 
 ## Reviewed sources
 
