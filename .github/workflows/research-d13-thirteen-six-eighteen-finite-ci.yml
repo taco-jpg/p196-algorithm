@@ -1,0 +1,107 @@
+name: research-d13-thirteen-six-eighteen-finite-ci
+on:
+  push:
+    branches: [research/d13-thirteen-six-eighteen-finite-ci]
+    paths:
+      - 'research/ci/d13_thirteen_six_eighteen_finite/**'
+      - 'research/checkpoints/d13-thirteen-six-eighteen-finite/**'
+      - '.github/workflows/research-d13-thirteen-six-eighteen-finite-ci.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-d13-thirteen-six-eighteen-finite-ci
+  cancel-in-progress: false
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: chain
+            pins: '6d7a7ceb6a08988af807c1a23686110c47dd2a06b9f0f83547d64abd41deb6d8'
+    runs-on: ubuntu-latest
+    timeout-minutes: 165
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/d13-thirteen-six-eighteen-finite-ci
+      P196_LANE: ${{ matrix.lane }}
+      PINS_SHA256: ${{ matrix.pins }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify all frozen inputs before restoration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          mkdir -p "$RUNNER_TEMP/d13-thirteen-six-eighteen-finite-$P196_LANE"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path("research/ci/d13_thirteen_six_eighteen_finite")
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pinfile=root/("source_pins_"+os.environ["P196_LANE"]+".json")
+          assert digest(pinfile)==os.environ["PINS_SHA256"]
+          c=json.loads(pinfile.read_text())
+          assert c["branch"]==os.environ["GITHUB_REF_NAME"] and c["lane"]==os.environ["P196_LANE"]
+          assert digest(root/"gate.py")==c["controller_sha256"]
+          for name,pin in c["public_files"].items():
+              p=Path(name)
+              assert p.is_file() and not p.is_symlink()
+              assert p.stat().st_size==pin["bytes"] and digest(p)==pin["sha256"]
+          assert digest(root/"make_report.py")=="c21f80dfb19303131c5e112d72b1ef51117a1ea81bd7702f5cfca0a8be04606a"
+          assert digest(root/"publish_lane.py")=="c8043ff2eb490d9b2943d3fdf39c8beed4c32151c97b9cc7b20b3f00129a3551"
+          assert digest(root/"CONTROLLER_DELTA.json")=="170a4056215788b10f800ab60c978d063a71a925cacbb0f60cc21efb4e429570"
+          PY
+      - name: Install the exact Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-delay 2 --retry-max-time 30 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker runtime cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d13-thirteen-six-eighteen-finite-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            d13-left-main-
+            d13-local-replay-
+            d13-phase45-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify only the new finite thirteen monitor
+        timeout-minutes: 155
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/d13_thirteen_six_eighteen_finite/gate.py \
+            "$P196_LANE" "$RUNNER_TEMP/d13-thirteen-six-eighteen-finite-$P196_LANE" "$PINS_SHA256" \
+            2>&1 | tee "$RUNNER_TEMP/d13-thirteen-six-eighteen-finite-$P196_LANE/driver.log"
+      - name: Preserve completed and failed target records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci research/checkpoints
+          python3 research/ci/d13_thirteen_six_eighteen_finite/make_report.py
+      - name: Publish actual completed and failed target outcomes
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ci/d13_thirteen_six_eighteen_finite/publish_lane.py
+      - name: Preserve exact sources objects logs and every intermediate outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-thirteen-six-eighteen-finite-${{ matrix.lane }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d13-thirteen-six-eighteen-finite-${{ matrix.lane }}/
+          if-no-files-found: warn
+          retention-days: 30

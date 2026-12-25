@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.ThirteenSixEighteenExclusion
+#print axioms UniformSixRelaxationProbe.ThirteenSixEighteenTurn.stencil_excluded_with_highs
+#print axioms UniformSixRelaxationProbe.ThirteenSixEighteenTurn.stencil_excluded
+#print axioms UniformSixRelaxationProbe.ThirteenSixEighteenTurn.fields_excluded
+#print axioms UniformSixRelaxationProbe.ThirteenSixEighteenTurn.fields_normalized_excluded
