@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.SavedFourSeedLiftChunks.C009
+
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block144

@@ -1,0 +1,18 @@
+import P196.UniformSixRelaxationProbe.SavedFourSeedLiftChunks.C000
+
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block000
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block001
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block002
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block003
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block004
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block005
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block006
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block007
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block008
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block009
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block010
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block011
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block012
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block013
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block014
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.block015

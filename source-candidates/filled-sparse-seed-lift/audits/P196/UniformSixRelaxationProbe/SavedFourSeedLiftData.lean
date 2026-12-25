@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.SavedFourSeedLiftData
+
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLiftData.rawRows
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLiftData.raw_shape
