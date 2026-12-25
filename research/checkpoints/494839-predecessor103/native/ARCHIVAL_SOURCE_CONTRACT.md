@@ -1,0 +1,11 @@
+# Archived Lean text placement contract
+
+The unchanged research catalog treats every current repository path ending in `.lean` as an active Lean module. Its active path set must equal the canonical module paths declared by the existing registries. A historical source copy, working proof, failed attempt, diagnostic source, or retained predecessor does not become an additional registered module by being archived.
+
+Store such retained bytes under a `.lean.txt` filename. This changes only the repository filename: the source bytes, Git blob identity, SHA256, length, theorem statements, options, and historical execution meaning remain unchanged. The catalog classifies the resulting path as a plain text record. Any future compilation must use an explicitly authorized staging action that copies the exact retained bytes into its selected temporary or canonical module path; archival placement itself performs no compilation.
+
+A current descriptor must name the current `.lean.txt` location. Preserve the preceding descriptor verbatim as a clearly named `.json.txt` historical record, and bind that record from the current descriptor. Preserve all preceding historical descriptor versions and their coherent sibling locations. Do not leave an active `.json` manifest naming a removed `.lean` sibling, weaken the catalog or metadata auditor, invent a registry entry for a historical copy, or rewrite a historical result as a current acceptance claim.
+
+For CP98–CP102 and later working-source integration, retain the already reviewed source, diagnostic, and failed-attempt bytes under `.lean.txt` unless the specific source is being introduced as a selected canonical registered module by its separately reviewed source-stage plan. Registry scope, dependency closure, resource limits, accepted object custody, and proof replay are independent of this archival naming rule.
+
+This Fresh4 repair moves exactly five archived paths, updates two current descriptors, and retains their two original byte sequences. Its fourteen tree entries leave all four canonical sources, registries, reports, gate code, configuration, workflow, object costs, and ledger untouched. It supports catalog-only completion after runtime preserves the already successful build, replays, and endpoint audits; it does not authorize another proof run.

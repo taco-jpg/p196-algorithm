@@ -1,45 +1,36 @@
-# P196 W20 — checkpoint102
+# CP103 — original N14 zero carry propagated once
 
-P196 和 original decimal196 remain **UNRESOLVED**.
+P196 和 original196 remain UNRESOLVED.
 
-## New original-row exclusion
+Eight new modules, sixteen public declarations: three finite zero-axiom helpers 和 thirteen actual-row theorems, plus one private actual helper. All original successful local compilation records 和 original binary objects are retained. No accepted old proof was recompiled or replayed.
 
-The complete original R5/LOW premises, Q20[8]=15, Q21[8]=14, width≥12 和 Q18[9]=6 imply Q19[10]≠14. The public endpoint is `W20ScalarT240.Terminal20FourteenSixNextCut.caps_phase20_low_fourteen_six_next_not_fourteen`, source `d45dec1ca61f9ccef2488f0681f4cc21cdac9237`.
+## Main original-hypothesis theorem
 
-The proof uses actual18 source pairs, actual17 affine equations 和 the new actual16 depth12 bound. The existing CP97 equality13 witness 和 moving-nine dual are imported directly. The endpoint does not assume H21(9)=0. Its second attempt passed in6.470553747s; the first failed wrapper source/log remain under history/diagnostics.
+`Terminal20FourteenUniformZeroCarry.caps_phase20_low_fourteen_next_zero_carry`
 
-Frontier's separate actual19/20 theorem, with explicit H21(9)=0, gives triples (Q20[10],Q19[10],H19(11))=(0,9,1),(1,10,0),(10,14,1). Source `2b5afa40854cb904d75f4c6e1ce050082331d0cd` is included with its original successful object 和 two failed preparations. Composition with the original exclusion is the immediate continuing mathematical task.
+Under original R5/LOW cap premises, Q20[8]=15, Q21[8]=14, width≥12, 和 H21(9)=0:
 
-## Other completed mathematics
+- H21(10)=0.
+- If Q20[10]=0, then Q19[11]≤13, Q20[11]≤8, 和 Q21[10]≤8.
 
-- Full original Q21[8]=12 composition includes every actual Q16 eleventh domain, preserving the forward source/carry alternatives.
-- Actual neutral-nine balance proves B=C+9,C≤9,L16(11)=0. It rules out the particular R91 scalar substitution v=C,a=B,c=L16(11), because its hg equation would require C+9=C+10. A different explicitly established substitution is still open.
-- New actual18 sources 和 actual17 affine balances keep every SAME-row carry. The depth12 upper bound is Z≤13 with Z=13⇒H17(11)=0.
+The extra Q18[9]=6 premise is removed. The proof composes the E6 branch, the E15/Z9 lower7 source restriction, 和 the E15/Z14 zero-source restriction against the SAME actual cap rows. Source 59479b87f97017ea00e2f7cc22c3394c6c992b8b compiled unchanged on its first attempt in4.928756769004394s; object52c058ddf99a1b9bb892035ec9717087c25c71ac.
 
-All9 new modules compiled in the qualified local Lean4.19 environment. The17 public declarations comprise7 finite zero-axiom helpers 和10 actual-row theorems using only propext, Classical.choice, Quot.sound. One additional private actual adapter is present. No sorry, admit, unjustified axiom, or native_decide is used in successful sources. All9 original objects,2,669,808B, are included. No accepted proof was rebuilt or replayed.
+The result is one carry step, not an arbitrary-tail induction or a cap exclusion. No seed196 entry theorem is asserted.
 
-The local compiler binary matches the official hosted binary, but its full shared-library distribution is not authenticated. These local results remain distinct from canonical hosted acceptance. Existing accepted foundations191/outputs1337/ledger6639 和 frozen180/241/540 inventory remain unchanged.
+## Verification boundary
 
-## Exact continuation
+Local compiler binary matches the separately hosted official Lean4.19.0 binary, but the complete local shared-library distribution is not authenticated; these eight modules retain QUALIFIED_LOCAL_PASS status, without official project acceptance. Finite helpers use no axioms; actual-row declarations use only propext, Classical.choice, Quot.sound. No sorry, admit, unjustified axioms, or native_decide occur in accepted sources.
 
-Root uses the source/object files already in cp99_root. Derive original Q19/Q20 ten-prefixes from CP101, apply the new explicit-zero-high triples, discard the next14 case with the new exclusion, then compose actual18/17 balances on the two survivors. Keep width≥12 和 H21(9)=0 explicit; the older A3 supplier b4a20 remains source-only/uncompiled.
+Original source bytes, failed attempts, harnesses, logs, full theorem types, 和 eight original objects totaling3,282,944B are stored in this checkpoint. Excluded source archives use .lean.txt exact bytes; compile under .lean locally. Current catalogs 和 accepted counts are unchanged.
 
-Frontier owns independent review of the exclusion chain. Semantic closes coherentCP101 source review; CP100 is now closed at d17165be/9ff4c77a. The CP1029-module coherent review remains pending.
+CP101 coherent peer 和 CP102 coherent peer are closed. CP103 coherent peer is in progress. The frontier E15 packet is preserved verbatim at research/checkpoints/494839-w20-predecessor103/fourteen-fifteen-zero-high-profile, with manifest37f67bb0abbee174f61689034095707860dec590.
 
-Do not repeat the original15..9 census815904fd, existing equality13 witness52c43, accepted moving-nine theorem, prior original artifacts, or successful local proof executions.
+## Active continuation
 
-## Native verification
+Root derives the actual Q21 tenth prefix 和 subsequent actual phase21 edge from the uniform result. Frontier investigates the E6 depth13 source constraint using the original phase16 twelfth8-or17 result 和 its moving lower7 lemma. Do not duplicate accepted source censuses or rerun old proofs. The earlier A3 source supplying H21(9)=0 remains uncompiled; no implication from that source is assumed.
 
-- Std3 isolated official run51857480655 passed compile 和 SAME-object full-type/zero-axiom audit. The original object is byte-identical to the retained local object. Project adoption remains separate.
-- Fresh4 original51858529037 passed97 fixtures 和147 maintenance tests, then failed the unchanged auditor on the retained historical incomplete JSONL. Original bytes were preserved. The reviewed exact-byte rename plus2 metadata files is active at98e0cc37/run51861046382; outcome pending. No auditor, source, helper, INPUTS, or workflow was changed.
-- Fresh4 failure custody is published at research/494839-fresh4-evidence-51858529037, commitbdb9c422.
-- Next8 retains5 original successful objects; its five-reuse/three-build component 和 complete core source peers closed. Native continuation is not yet accepted.
-- Native26 six-reuse component peer closed; selective producer work continues.
+## Native evidence
 
-Runtime is the sole original log/artifact custodian. Root acquired none.
+Fresh4 run51861046382 has one successful new build, four successful first replays, 和 four endpoint audits, but final catalog regeneration failed because five historical .lean copies were unregistered. Runtime owns the original evidence acquisition 和 catalog-only repair; no repeated proof run is authorized by this checkpoint. Next8 retains five original successes 和 three failures; its archive-only overlay is under source review. Native26 source review continues. Accepted191foundations/1337outputs/ledger6639 remain unchanged.
 
-## Recovery files
-
-MATH_RESULTS.json contains full public types, module/source/object pins, exact successful runs 和 failed histories. RUNTIME.json contains current native refs, receipts 和 unchanged acceptance counts. working/, diagnostics/, history/, diagnostic-objects/, 和 frontier/ contain actual work. The previous checkpoint is b7592fce. CURRENT_STATE.json 和 POST43_CONTINUATION180.json preserve the earlier complete inventory.
-
-This checkpoint is an intermediate research save. It is not a P196 proof, disproof, cap realization, or complete cap exclusion.
+Meaningful work continues after this checkpoint.
