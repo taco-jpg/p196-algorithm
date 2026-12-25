@@ -1,36 +1,57 @@
-# R179 checkpoint182
+# R179 candidate183 — dynamic exact-original continuation
 
-Original196 UNRESOLVED. Actual Lean research source packets, complete failed continuation evidence, and reviewed dynamic-ledger correction are preserved. Source-only reviews remain uncompiled unless their separate original acceptance is explicitly recorded.
-
-## Exact original continuation
-
-Original518620 compiled all four unchanged modules but timed out before the complete replay/audit pipeline. Original518661 failed before any new proof process because the helper wrongly inferred one completed replay from a throttled progress message. The canonical verifier saves every successful chunk immediately. Use the exact pinned6231-byte partial ledger and genuine5937-byte baseline to derive the prior set; match every key to its original object/trace and run only the complement. No accepted replay duplication or synthetic ledger is allowed.
+Original196 UNRESOLVED. This is the direct child of clean182 a0b9631757278a69ee15a14eb1bd081e24ab68bb. The SAME4 source files compiled in original518620 are reused; zero recompilation is allowed. Only the exact pending complement of the authenticated original6231−5937 ledger delta is replayed. All4 full23/17/26/13 audits are mandatory.
 
 {
-  "dynamic_index": "098342a2e65916d0371cbe1105369317b187b8b5",
+  "schema": "serotine90-central-one-dynamic-original-activation-v1",
+  "status": "REVIEWED_EXACT_SOURCE_READY",
+  "base_commit": "a0b9631757278a69ee15a14eb1bd081e24ab68bb",
+  "complete_source_index": "098342a2e65916d0371cbe1105369317b187b8b5",
+  "bound_manifest": "7a0b36a9e6694a161897c215abff0e9fcc8200a5",
+  "base_binding": "8d77940d724a5250a7f6b7b2227cede9ae616937",
   "helper": "a37962563977fd5e1a569722df7c98579a9253ca",
-  "root39": "e156601c55a99115b535696261f2bd4684396b95",
-  "companion25": "ec95a13e5f1ee292e138af018e39cfc7478631da",
+  "checker": "6c0b5b0c4e89a99462b51d9dd9c7ed8358ea2a73",
+  "collector": {
+    "agent": 179,
+    "fence": 3
+  },
   "workflow": "ef266651cc7e0f0cd0ec097f5e78db067ccf5132",
-  "sources": "SAME exact4 compiled in original518620",
-  "prior_replays": "Derive from authenticated original6231 minus unchanged5937; do not infer from throttled logs.",
-  "pending_replays": "Exact complement of the original4 object/trace keys",
-  "audits": [
+  "helper_root39": "e156601c55a99115b535696261f2bd4684396b95",
+  "companions_peer25": "ec95a13e5f1ee292e138af018e39cfc7478631da",
+  "source_pins": {
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenOtherCentralOneSuffixCertificates": "ef336c593b8838b6b6f2c1cd1254eaa4f1c3961c",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingCentralOne": "8b8f7aab65188f2d2f9f4bc5cba802f94c1ce1a7",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenUniformAncestryCentralOne": "5eb75bbe2670f295cb76794dee91ab509b3e4e88",
+    "P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenUniformAncestryCentralOne": "3da920a74627dddd9c48a0da5df4b247200c4ca3"
+  },
+  "full_audit_arguments": [
     23,
     17,
     26,
     13
   ],
-  "new_compiles": 0,
-  "old_products": 210,
-  "original_pending_products": 28,
-  "source_activation": false,
-  "native_run": null
+  "original_producer": {
+    "source_commit": "7ef5f7adc24a01c662c888706502c2c16d0aa065",
+    "run_id": 51862043464,
+    "job_id": 160339051856,
+    "attempt": 1,
+    "artifact_id": 17878208472
+  },
+  "failed_prepare": {
+    "source_commit": "f53e5d1cbb16d4d695d26966cb82a047e6e07011",
+    "run_id": 51866123270,
+    "failure_result": "cb354120a53cde3b6e0e1844524e4243bcb61ba2"
+  },
+  "source_recompilations_expected": 0,
+  "prior_replay_partition": "Derived only from authenticated original ledger and matching original objects",
+  "proof_scope": "Only pending complement of first kernel replays; all4 full expanded audits",
+  "products_preserved": 238,
+  "ledger_synthesis": 0,
+  "canonical_verifier_unchanged": true,
+  "original196": "UNRESOLVED"
 }
 
-Bind only base_commit in the null manifest, add exact4 canonical files and registry, activate the reviewed workflow. Restorer/core1ea819, preflight0c36db and canonical verifier10fbd are unchanged. All238 original product byte/stat identities must survive; all4 full23/17/26/13 audits must pass. Root179/f3 is sole native collector. Original job logs518620 and518661 must not be reacquired.
-
-## Actual research preserved
+## Current actual research and claims
 
 {
   "six_growing_control": {
@@ -75,19 +96,4 @@ Bind only base_commit in the null manifest, add exact4 canonical files and regis
   }
 }
 
-The strong six-row control is an explicit arbitrary canonical history, not an actual196 occurrence. It defeats a proposed uniform local exclusion even after a3=b3=p3nine, modular and full F8 conditions. Earlier actual orbit constraints remain necessary.
-
-First-five3044 finite/geometry/physical/actual, DoubleGrowth2600 finite/geometry/physical, full peer reviews, central-zero ordinary preparation, accepted actual1359/original uniform/history evidence remain physically inherited. Reuse established results. STATE history retains exact source/receipt references.
-
-## Ownership and recovery
-
-{
-  "root179": "native/controller/branch sole writer and original collector",
-  "current_gaps": "nongrowing-b/p1nine outer5 lane; immediate-sG14 extra join",
-  "zero_gap_review": "growing-b/qG immediate-sG16 lane; derive tNG8 then uNG4 or uG17",
-  "strip_states_review": "outer5 source independent review; subsequent disjoint assignment",
-  "main": "actual244/234; no root mutation",
-  "owner94": "route8403 unchanged"
-}
-
-No reachable host execution environment; use V8/GitHub/Actions. Stable Serotine joinrequest r90-continuity-recovery-1798196569801-q7oaom0kkd resumes identity179. Never publish its private session. Renew current leases before work. Preserve actual source/data. Prior one/three claims are historical and superseded by authenticated ledger membership.
+Root179/f3 is the sole native collector and branch writer. Do not reacquire original logs518620 or518661. Fresh metadata and terminal original job log for this candidate only; persist exact receipts before interpreting success. The last original1/4 progress line did not determine the prior ledger cardinality. The fixed control refutes a uniform local exclusion; actual orbit196 remains separate. Full source packets and data are physically inherited from clean182.
