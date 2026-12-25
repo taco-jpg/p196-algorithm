@@ -21,7 +21,7 @@ TEMPORAL="P196.Agent119EightFamilies.TemporalResidues"
 CONTROL4="P196.Actual196NongrowthAdjacency.OuterElevenNineHundredControls"
 EXPECTED_MODULES=["P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic"]
 EXPECTED_ENDPOINTS=["P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic.fourth_coordinate_pair_of_six_recurrences"]
-EXPECTED_SOURCE_COMMITS={"P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic":"674648d5d6a5244a6485d11caccdd3b6dcd11264"}
+EXPECTED_SOURCE_COMMITS={"P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic":"e9e5546ef2db19fbec9f5f38b14c3d6296f015ce"}
 EXPECTED_IMPORTS={"P196.Actual196NongrowthAdjacency.OuterElevenNineFourthPairArithmetic":["P196.Foundations.LychrelDigitSums"]}
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 FLAGS=["-j1","-DautoImplicit=false","-DElab.async=false","-DwarningAsError=true"]
