@@ -1,0 +1,88 @@
+name: manager85 isolated DATA-ONLY recovery
+on:
+  push:
+    branches:
+      - research/manager85-isolated-data-recovery
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: manager85-isolated-data-only-recovery
+  cancel-in-progress: false
+jobs:
+  recover-data:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Read the exact isolated two-file source tree
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Preserve source and validate DATA-ONLY preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK_ROOT="$RUNNER_TEMP/manager85-data-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -B research/checkpoints/manager85-isolated-data-recovery/runner.py \
+            --preflight --work-root "$WORK_ROOT"
+      - name: Create a new owned workspace without changing existing paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -o noclobber
+          WORK_ROOT="$RUNNER_TEMP/manager85-data-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          RECOVERY_UID="$(id -u)"
+          RECOVERY_GID="$(id -g)"
+          sudo python3 -I -B - "$RECOVERY_UID" "$RECOVERY_GID" \
+            > "$WORK_ROOT/output/workspace-bootstrap.json" <<'PY'
+          import json, os, stat, sys
+          result = {"status": "FAILED_NO_EXISTING_WORKSPACE_MUTATION",
+                    "historical_host_survival_claimed": False}
+          try:
+              uid, gid = int(sys.argv[1]), int(sys.argv[2])
+              if uid <= 0 or gid <= 0 or int(os.environ["SUDO_UID"]) != uid:
+                  raise ValueError("Unexpected recovery owner")
+              os.mkdir("/workspace", 0o700)
+              os.chown("/workspace", uid, gid)
+              os.mkdir("/workspace/scratch", 0o700)
+              os.chown("/workspace/scratch", uid, gid)
+              info = os.stat("/workspace", follow_symlinks=False)
+              if not stat.S_ISDIR(info.st_mode) or info.st_uid != uid:
+                  raise ValueError("Fresh workspace identity mismatch")
+              result.update(status="CREATED_FRESH_OWNED_WORKSPACE",
+                            uid=uid, gid=gid, device=info.st_dev, inode=info.st_ino,
+                            status_label="NEWLY_RESTORED_ISOLATED_HOST")
+              code = 0
+          except BaseException as error:
+              result["error_type"] = type(error).__name__
+              result["error"] = str(error)
+              code = 1
+          print(json.dumps(result, sort_keys=True, indent=2))
+          raise SystemExit(code)
+          PY
+      - name: Recover only pinned public bytes and run Python data checks
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          WORK_ROOT="$RUNNER_TEMP/manager85-data-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -B research/checkpoints/manager85-isolated-data-recovery/runner.py \
+            --execute-data-only --work-root "$WORK_ROOT"
+      - name: Preserve validated subsets and genuine failure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: manager85-data-only-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/manager85-data-recovery-${{ github.run_id }}-${{ github.run_attempt }}/output
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 3
+          retention-days: 14
