@@ -1,0 +1,746 @@
+import P196Research82.BWideCThreeNewTerminalAncestry
+
+/-!
+SOURCE_ONLY_UNCOMPILED. Supplied terminal branch [9,17,10,8,6,12].
+This additive module reuses the existing first-four actual-row selection.
+No finite inverse, graph, orbit, successor, or native query is used.
+The generic folded_step/Growth/growth_at bodies are exact copies from2be384;
+the new outer helper explicitly retains the reflected terminal quotient.
+-/
+namespace P196Research82.BWideCThreeTenEightTerminalExclusion
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem folded_step
+    (a : Nat → Nat) (K j lo hi T : Nat) (ha : Admissible K a)
+    (hc : carry a K=0) (hj : j<K)
+    (hlo : carry a j=lo) (hhi : carry a (K-j)=hi)
+    (ht : nextColumns a K j=T) :
+    a j≤18 ∧ carry a (j+1)≤1 ∧ carry a (K-(j+1))≤1 ∧
+    carry a (j+1)=(a j+lo)/10 ∧
+    hi=(a j+carry a (K-(j+1)))/10 ∧
+    T+10*(carry a (j+1)+hi)=2*a j+lo+carry a (K-(j+1)) := by
+  have hs := ha.2.2.2.1
+  have hb := carry_bounded a K ha.2.2.1
+  have hlow : carry a (j+1)=(a j+lo)/10 := by
+    change (a j+carry a j)/10=(a j+lo)/10
+    rw [hlo]
+  have hback := (folded_carry_transition a K j hj hs).2
+  have hback' : hi=(a j+carry a (K-(j+1)))/10 := by
+    simpa only [hhi,show K-1-j=K-(j+1) by omega] using hback
+  have he := next_column_no_overflow a K j hj hs hc
+  have he' : T+10*(carry a (j+1)+hi)=2*a j+lo+carry a (K-(j+1)) := by
+    simpa only [ht,hlo,hhi,show K-1-j=K-(j+1) by omega] using he
+  exact ⟨ha.2.2.1 j hj,hb (j+1) (by omega),
+    hb (K-(j+1)) (Nat.sub_le K (j+1)),hlow,hback',he'⟩
+
+private structure Growth (T e l h x l' h' : Nat) : Prop where
+  prior_bound : e≤18
+  source_bound : x≤18
+  low_bound : l≤1
+  high_bound : h≤1
+  next_low_bound : l'≤1
+  next_high_bound : h'≤1
+  low : l'=(x+l)/10
+  high : h=(x+h')/10
+  label : T+10*(l'+(e+h)/10)=x+e+l+h
+
+private theorem growth_at
+    (a : Nat → Nat) (K j : Nat) (ha : Admissible K a)
+    (hc : carry a K=1) (hj0 : 0<j) (hj : j<K) :
+    Growth (nextColumns a K j) (a (j-1))
+      (carry a j) (carry a (K-j)) (a j)
+      (carry a (j+1)) (carry a (K-(j+1))) := by
+  have hs := ha.2.2.2.1
+  have hb := carry_bounded a K ha.2.2.1
+  have low : carry a (j+1)=(a j+carry a j)/10 := rfl
+  have back := (folded_carry_transition a K j hj hs).2
+  have back' : carry a (K-j)=(a j+carry a (K-(j+1)))/10 := by
+    simpa only [show K-1-j=K-(j+1) by omega] using back
+  have prior := (folded_carry_transition a K (j-1) (by omega) hs).2
+  have prior' : carry a (K-j+1)=(a (j-1)+carry a (K-j))/10 := by
+    simpa only [show K-(j-1)=K-j+1 by omega,
+      show K-1-(j-1)=K-j by omega] using prior
+  have label := next_column_overflow_interior a K j hj0 hj hs hc
+  rw [prior'] at label
+  exact {
+    prior_bound := ha.2.2.1 (j-1) (by omega)
+    source_bound := ha.2.2.1 j hj
+    low_bound := hb j (by omega)
+    high_bound := hb (K-j) (Nat.sub_le K j)
+    next_low_bound := hb (j+1) (by omega)
+    next_high_bound := hb (K-(j+1)) (Nat.sub_le K (j+1))
+    low := low
+    high := back'
+    label := label
+  }
+
+
+
+private theorem overflow_head_complete
+    (a : Nat → Nat) (K q : Nat) (ha : Admissible K a)
+    (hc : carry a K=1) (hq : nextColumns a K 0=q) :
+    a 0≤18 ∧ carry a 1=a 0/10 ∧ q+10*carry a 1=a 0+1 ∧
+    carry a (K-1)≤1 ∧ 1=(a 0+carry a (K-1))/10 := by
+  have hlow : carry a 1=a 0/10 := by simp only [carry,Nat.add_zero]
+  have hlabel := next_column_overflow_outer a K ha.1 hc
+  rw [hq] at hlabel
+  have hb := carry_bounded a K ha.2.2.1
+  have hback := (folded_carry_transition a K 0 ha.1 ha.2.2.2.1).2
+  have hback' : 1=(a 0+carry a (K-1))/10 := by
+    simpa only [Nat.sub_zero,hc] using hback
+  exact ⟨ha.2.2.1 0 ha.1,hlow,hlabel,
+    hb (K-1) (Nat.sub_le K 1),hback'⟩
+
+private theorem grow_13_after_14
+    (h x l h' : Nat) (hg : Growth 13 14 1 h x l h') :
+    (x=8 ∧ l=0 ∧ h=0) ∨ (x=17 ∧ l=1 ∧ h=1) := by
+  have hquot (n q : Nat) (heq : q=n/10) :
+      10*q≤n ∧ n<10*(q+1) := by
+    have hrem := Nat.mod_lt n (by decide : 0<10)
+    have hsum := Nat.mod_add_div n 10
+    rw [←heq] at hsum
+    clear heq
+    omega
+  rcases hg with ⟨he,hx,hlo,hh,hl,hh',el,eh,eq⟩
+  have hLowRange := hquot _ _ el
+  have hHighRange := hquot _ _ eh
+  clear el eh
+  have hprior : (14+h)/10=1 := by omega
+  rw [hprior] at eq
+  have hCases : h=0 ∨ h=1 := by omega
+  rcases hCases with rfl | rfl <;> omega
+
+private theorem grow_9_after_8_17
+    (e lo h x l h' : Nat)
+    (he : (e=8 ∧ lo=0) ∨ (e=17 ∧ lo=1))
+    (hg : Growth 9 e lo h x l h') :
+    (x=1 ∧ l=0 ∧ h=0) ∨ (x=10 ∧ l=1 ∧ h=1) := by
+  have hquot (n q : Nat) (heq : q=n/10) :
+      10*q≤n ∧ n<10*(q+1) := by
+    have hrem := Nat.mod_lt n (by decide : 0<10)
+    have hsum := Nat.mod_add_div n 10
+    rw [←heq] at hsum
+    clear heq
+    omega
+  rcases he with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+  · rcases hg with ⟨he,hx,hlo,hh,hl,hh',el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    have hprior : (8+h)/10=0 := by omega
+    rw [hprior] at eq
+    have hCases : h=0 ∨ h=1 := by omega
+    rcases hCases with rfl | rfl <;> omega
+  · rcases hg with ⟨he,hx,hlo,hh,hl,hh',el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    have hprior : (17+h)/10=1 := by omega
+    rw [hprior] at eq
+    have hCases : h=0 ∨ h=1 := by omega
+    rcases hCases with rfl | rfl <;> omega
+
+private theorem grow_12_after_1_10
+    (e lo h x l h' : Nat)
+    (he : (e=1 ∧ lo=0) ∨ (e=10 ∧ lo=1))
+    (hg : Growth 12 e lo h x l h') : False := by
+  have hquot (n q : Nat) (heq : q=n/10) :
+      10*q≤n ∧ n<10*(q+1) := by
+    have hrem := Nat.mod_lt n (by decide : 0<10)
+    have hsum := Nat.mod_add_div n 10
+    rw [←heq] at hsum
+    clear heq
+    omega
+  rcases he with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+  · rcases hg with ⟨he,hx,hlo,hh,hl,hh',el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    have hprior : (1+h)/10=0 := by omega
+    rw [hprior] at eq
+    have hCases : h=0 ∨ h=1 := by omega
+    rcases hCases with rfl | rfl <;> omega
+  · rcases hg with ⟨he,hx,hlo,hh,hl,hh',el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    have hprior : (10+h)/10=1 := by omega
+    rw [hprior] at eq
+    have hCases : h=0 ∨ h=1 := by omega
+    rcases hCases with rfl | rfl <;> omega
+
+private theorem grow_16_after_11
+    (h x l h' : Nat) (hg : Growth 16 11 1 h x l h') : False := by
+  have hquot (n q : Nat) (heq : q=n/10) :
+      10*q≤n ∧ n<10*(q+1) := by
+    have hrem := Nat.mod_lt n (by decide : 0<10)
+    have hsum := Nat.mod_add_div n 10
+    rw [←heq] at hsum
+    clear heq
+    omega
+  rcases hg with ⟨he,hx,hlo,hh,hl,hh',el,eh,eq⟩
+  have hLowRange := hquot _ _ el
+  have hHighRange := hquot _ _ eh
+  clear el eh
+  have hprior : (11+h)/10=1 := by omega
+  rw [hprior] at eq
+  have hCases : h=0 ∨ h=1 := by omega
+  rcases hCases with rfl | rfl <;> omega
+
+private theorem grow_8_after_10
+    (h x l h' : Nat) (hg : Growth 8 10 1 h x l h') :
+    (x=7 ∧ l=0 ∧ h=0) ∨ (x=16 ∧ l=1 ∧ h=1) := by
+  have hquot (n q : Nat) (heq : q=n/10) :
+      10*q≤n ∧ n<10*(q+1) := by
+    have hrem := Nat.mod_lt n (by decide : 0<10)
+    have hsum := Nat.mod_add_div n 10
+    rw [←heq] at hsum
+    clear heq
+    omega
+  rcases hg with ⟨he,hx,hlo,hh,hl,hh',el,eh,eq⟩
+  have hLowRange := hquot _ _ el
+  have hHighRange := hquot _ _ eh
+  clear el eh
+  have hprior : (10+h)/10=1 := by omega
+  rw [hprior] at eq
+  have hCases : h=0 ∨ h=1 := by omega
+  rcases hCases with rfl | rfl <;> omega
+
+private theorem grow_7_after_7_16
+    (e lo h x l h' : Nat)
+    (he : (e=7 ∧ lo=0) ∨ (e=16 ∧ lo=1))
+    (hg : Growth 7 e lo h x l h') :
+    (x=0 ∧ l=0 ∧ h=0) ∨ (x=9 ∧ l=1 ∧ h=1 ∧ h'=1) := by
+  have hquot (n q : Nat) (heq : q=n/10) :
+      10*q≤n ∧ n<10*(q+1) := by
+    have hrem := Nat.mod_lt n (by decide : 0<10)
+    have hsum := Nat.mod_add_div n 10
+    rw [←heq] at hsum
+    clear heq
+    omega
+  rcases he with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+  · rcases hg with ⟨he,hx,hlo,hh,hl,hh',el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    have hprior : (7+h)/10=0 := by omega
+    rw [hprior] at eq
+    have hCases : h=0 ∨ h=1 := by omega
+    rcases hCases with rfl | rfl <;> omega
+  · rcases hg with ⟨he,hx,hlo,hh,hl,hh',el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    have hprior : (16+h)/10=1 := by omega
+    rw [hprior] at eq
+    have hCases : h=0 ∨ h=1 := by omega
+    rcases hCases with rfl | rfl <;> omega
+
+private theorem grow_2_after_0_9
+    (e lo h x l h' : Nat)
+    (he : (e=0 ∧ lo=0) ∨ (e=9 ∧ lo=1 ∧ h=1))
+    (hg : Growth 2 e lo h x l h') :
+    (x=2 ∧ l=0 ∧ h=0) ∨ (x=11 ∧ l=1 ∧ h=1) := by
+  have hquot (n q : Nat) (heq : q=n/10) :
+      10*q≤n ∧ n<10*(q+1) := by
+    have hrem := Nat.mod_lt n (by decide : 0<10)
+    have hsum := Nat.mod_add_div n 10
+    rw [←heq] at hsum
+    clear heq
+    omega
+  rcases he with ⟨rfl,rfl⟩ | ⟨rfl,rfl,rfl⟩
+  · rcases hg with ⟨he,hx,hlo,hh,hl,hh',el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    have hprior : (0+h)/10=0 := by omega
+    rw [hprior] at eq
+    have hCases : h=0 ∨ h=1 := by omega
+    rcases hCases with rfl | rfl <;> omega
+  · rcases hg with ⟨he,hx,hlo,hh,hl,hh',el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    have hprior : (9+1)/10=1 := by omega
+    rw [hprior] at eq
+    omega
+
+private theorem grow_18_after_2_11
+    (e lo h x l h' : Nat)
+    (he : (e=2 ∧ lo=0) ∨ (e=11 ∧ lo=1))
+    (hg : Growth 18 e lo h x l h') : False := by
+  rcases he with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;>
+    rcases hg with ⟨he,hx,hlo,hh,hl,hh',el,eh,eq⟩ <;> omega
+
+private theorem ordinary_five_thirteen_profile
+    (a : Nat → Nat) (K : Nat) (ha : Admissible K a)
+    (hc : carry a K=0) (hK : 6≤K)
+    (hp : wordPrefix (nextColumns a K) 6=[5,13,9,12,14,8]) :
+    wordPrefix a 6=[2,16,14,5,17,3] ∧
+    wordPrefix (carry a) 7=[0,0,1,1,0,1,0] ∧
+    wordPrefix (fun i => carry a (K-i)) 7=[0,1,1,0,1,0,1] := by
+  have hquot (n q : Nat) (heq : q=n/10) :
+      10*q≤n ∧ n<10*(q+1) := by
+    have hrem := Nat.mod_lt n (by decide : 0<10)
+    have hsum := Nat.mod_add_div n 10
+    rw [←heq] at hsum
+    clear heq
+    omega
+  have hl0 : carry a 0=0 := rfl
+  have hh0 : carry a (K-0)=0 := by simpa only [Nat.sub_zero] using hc
+  have hp0 : nextColumns a K 0=5 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [5,13,9,12,14,8] hp 0 (by decide)
+  have cell0 := folded_step a K 0 0 0 5
+    ha hc (by omega) hl0 hh0 hp0
+  have out0 : a 0=2 ∧ carry a 1=0 ∧
+      carry a (K-1)=1 := by
+    simp only [Nat.reduceAdd,Nat.reduceSub] at cell0
+    rcases cell0 with ⟨hq,hlb,hhb,el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    omega
+  obtain ⟨ha0,hl1,hh1⟩ := out0
+  have hp1 : nextColumns a K 1=13 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [5,13,9,12,14,8] hp 1 (by decide)
+  have cell1 := folded_step a K 1 0 1 13
+    ha hc (by omega) hl1 hh1 hp1
+  have out1 : a 1=16 ∧ carry a 2=1 ∧
+      carry a (K-2)=1 := by
+    simp only [Nat.reduceAdd,Nat.reduceSub] at cell1
+    rcases cell1 with ⟨hq,hlb,hhb,el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    omega
+  obtain ⟨ha1,hl2,hh2⟩ := out1
+  have hp2 : nextColumns a K 2=9 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [5,13,9,12,14,8] hp 2 (by decide)
+  have cell2 := folded_step a K 2 1 1 9
+    ha hc (by omega) hl2 hh2 hp2
+  have out2 : a 2=14 ∧ carry a 3=1 ∧
+      carry a (K-3)=0 := by
+    simp only [Nat.reduceAdd,Nat.reduceSub] at cell2
+    rcases cell2 with ⟨hq,hlb,hhb,el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    omega
+  obtain ⟨ha2,hl3,hh3⟩ := out2
+  have hp3 : nextColumns a K 3=12 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [5,13,9,12,14,8] hp 3 (by decide)
+  have cell3 := folded_step a K 3 1 0 12
+    ha hc (by omega) hl3 hh3 hp3
+  have out3 : a 3=5 ∧ carry a 4=0 ∧
+      carry a (K-4)=1 := by
+    simp only [Nat.reduceAdd,Nat.reduceSub] at cell3
+    rcases cell3 with ⟨hq,hlb,hhb,el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    omega
+  obtain ⟨ha3,hl4,hh4⟩ := out3
+  have hp4 : nextColumns a K 4=14 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [5,13,9,12,14,8] hp 4 (by decide)
+  have cell4 := folded_step a K 4 0 1 14
+    ha hc (by omega) hl4 hh4 hp4
+  have out4 : a 4=17 ∧ carry a 5=1 ∧
+      carry a (K-5)=0 := by
+    simp only [Nat.reduceAdd,Nat.reduceSub] at cell4
+    rcases cell4 with ⟨hq,hlb,hhb,el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    omega
+  obtain ⟨ha4,hl5,hh5⟩ := out4
+  have hp5 : nextColumns a K 5=8 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [5,13,9,12,14,8] hp 5 (by decide)
+  have cell5 := folded_step a K 5 1 0 8
+    ha hc (by omega) hl5 hh5 hp5
+  have out5 : a 5=3 ∧ carry a 6=0 ∧
+      carry a (K-6)=1 := by
+    simp only [Nat.reduceAdd,Nat.reduceSub] at cell5
+    rcases cell5 with ⟨hq,hlb,hhb,el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    omega
+  obtain ⟨ha5,hl6,hh6⟩ := out5
+  refine ⟨?_,?_,?_⟩
+  · change [a 0,a 1,a 2,a 3,a 4,a 5]=[2,16,14,5,17,3]
+    rw [ha0,ha1,ha2,ha3,ha4,ha5]
+  · change [carry a 0,carry a 1,carry a 2,carry a 3,carry a 4,carry a 5,carry a 6]=[0,0,1,1,0,1,0]
+    rw [hl0,hl1,hl2,hl3,hl4,hl5,hl6]
+  · change [carry a (K-0),carry a (K-1),carry a (K-2),carry a (K-3),
+      carry a (K-4),carry a (K-5),carry a (K-6)]=[0,1,1,0,1,0,1]
+    rw [hh0,hh1,hh2,hh3,hh4,hh5,hh6]
+
+private theorem ordinary_two_sixteen_profile
+    (a : Nat → Nat) (K : Nat) (ha : Admissible K a)
+    (hc : carry a K=0) (hK : 6≤K)
+    (hp : wordPrefix (nextColumns a K) 6=[2,16,14,5,17,3]) :
+    wordPrefix a 6=[1,8,7,2,18,11] ∧
+    wordPrefix (carry a) 7=[0,0,0,0,0,1,1] ∧
+    wordPrefix (fun i => carry a (K-i)) 7=[0,0,0,0,1,1,0] := by
+  have hquot (n q : Nat) (heq : q=n/10) :
+      10*q≤n ∧ n<10*(q+1) := by
+    have hrem := Nat.mod_lt n (by decide : 0<10)
+    have hsum := Nat.mod_add_div n 10
+    rw [←heq] at hsum
+    clear heq
+    omega
+  have hl0 : carry a 0=0 := rfl
+  have hh0 : carry a (K-0)=0 := by simpa only [Nat.sub_zero] using hc
+  have hp0 : nextColumns a K 0=2 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [2,16,14,5,17,3] hp 0 (by decide)
+  have cell0 := folded_step a K 0 0 0 2
+    ha hc (by omega) hl0 hh0 hp0
+  have out0 : a 0=1 ∧ carry a 1=0 ∧
+      carry a (K-1)=0 := by
+    simp only [Nat.reduceAdd,Nat.reduceSub] at cell0
+    rcases cell0 with ⟨hq,hlb,hhb,el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    omega
+  obtain ⟨ha0,hl1,hh1⟩ := out0
+  have hp1 : nextColumns a K 1=16 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [2,16,14,5,17,3] hp 1 (by decide)
+  have cell1 := folded_step a K 1 0 0 16
+    ha hc (by omega) hl1 hh1 hp1
+  have out1 : a 1=8 ∧ carry a 2=0 ∧
+      carry a (K-2)=0 := by
+    simp only [Nat.reduceAdd,Nat.reduceSub] at cell1
+    rcases cell1 with ⟨hq,hlb,hhb,el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    omega
+  obtain ⟨ha1,hl2,hh2⟩ := out1
+  have hp2 : nextColumns a K 2=14 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [2,16,14,5,17,3] hp 2 (by decide)
+  have cell2 := folded_step a K 2 0 0 14
+    ha hc (by omega) hl2 hh2 hp2
+  have out2 : a 2=7 ∧ carry a 3=0 ∧
+      carry a (K-3)=0 := by
+    simp only [Nat.reduceAdd,Nat.reduceSub] at cell2
+    rcases cell2 with ⟨hq,hlb,hhb,el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    omega
+  obtain ⟨ha2,hl3,hh3⟩ := out2
+  have hp3 : nextColumns a K 3=5 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [2,16,14,5,17,3] hp 3 (by decide)
+  have cell3 := folded_step a K 3 0 0 5
+    ha hc (by omega) hl3 hh3 hp3
+  have out3 : a 3=2 ∧ carry a 4=0 ∧
+      carry a (K-4)=1 := by
+    simp only [Nat.reduceAdd,Nat.reduceSub] at cell3
+    rcases cell3 with ⟨hq,hlb,hhb,el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    omega
+  obtain ⟨ha3,hl4,hh4⟩ := out3
+  have hp4 : nextColumns a K 4=17 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [2,16,14,5,17,3] hp 4 (by decide)
+  have cell4 := folded_step a K 4 0 1 17
+    ha hc (by omega) hl4 hh4 hp4
+  have out4 : a 4=18 ∧ carry a 5=1 ∧
+      carry a (K-5)=1 := by
+    simp only [Nat.reduceAdd,Nat.reduceSub] at cell4
+    rcases cell4 with ⟨hq,hlb,hhb,el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    omega
+  obtain ⟨ha4,hl5,hh5⟩ := out4
+  have hp5 : nextColumns a K 5=3 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [2,16,14,5,17,3] hp 5 (by decide)
+  have cell5 := folded_step a K 5 1 1 3
+    ha hc (by omega) hl5 hh5 hp5
+  have out5 : a 5=11 ∧ carry a 6=1 ∧
+      carry a (K-6)=0 := by
+    simp only [Nat.reduceAdd,Nat.reduceSub] at cell5
+    rcases cell5 with ⟨hq,hlb,hhb,el,eh,eq⟩
+    have hLowRange := hquot _ _ el
+    have hHighRange := hquot _ _ eh
+    clear el eh
+    omega
+  obtain ⟨ha5,hl6,hh6⟩ := out5
+  refine ⟨?_,?_,?_⟩
+  · change [a 0,a 1,a 2,a 3,a 4,a 5]=[1,8,7,2,18,11]
+    rw [ha0,ha1,ha2,ha3,ha4,ha5]
+  · change [carry a 0,carry a 1,carry a 2,carry a 3,carry a 4,carry a 5,carry a 6]=[0,0,0,0,0,1,1]
+    rw [hl0,hl1,hl2,hl3,hl4,hl5,hl6]
+  · change [carry a (K-0),carry a (K-1),carry a (K-2),carry a (K-3),
+      carry a (K-4),carry a (K-5),carry a (K-6)]=[0,0,0,0,1,1,0]
+    rw [hh0,hh1,hh2,hh3,hh4,hh5,hh6]
+
+theorem incoming_five_thirteen_profile
+    (a : Nat → Nat) (K : Nat) (ha : Admissible K a) (hK : 6≤K)
+    (hp : wordPrefix (nextColumns a K) 6=[5,13,9,12,14,8]) :
+    carry a K=0 ∧ wordPrefix a 6=[2,16,14,5,17,3] ∧
+    wordPrefix (carry a) 7=[0,0,1,1,0,1,0] ∧
+    wordPrefix (fun i => carry a (K-i)) 7=[0,1,1,0,1,0,1] := by
+  have hc : carry a K=0 := by
+    by_cases hc : carry a K=0
+    · exact hc
+    have hbound := carry_bounded a K ha.2.2.1 K (Nat.le_refl K)
+    have hg : carry a K=1 := by omega
+    have h0 : nextColumns a K 0=5 := by
+      simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+        (nextColumns a K) 6 [5,13,9,12,14,8] hp 0 (by decide)
+    obtain ⟨ha0b,hl1e,eq0,hh1b,eh0⟩ :=
+      overflow_head_complete a K 5 ha hg h0
+    have ha0 : a 0=14 := by omega
+    have hl1 : carry a 1=1 := by omega
+    have h1 : nextColumns a K 1=13 := by
+      simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+        (nextColumns a K) 6 [5,13,9,12,14,8] hp 1 (by decide)
+    have g1 := growth_at a K 1 ha hg (by decide) (by omega)
+    simp only [h1,ha0,hl1] at g1
+    have c1 := grow_13_after_14 _ _ _ _ g1
+    have p1 : (a 1=8 ∧ carry a 2=0) ∨ (a 1=17 ∧ carry a 2=1) := by
+      rcases c1 with ⟨hx,hl,_⟩ | ⟨hx,hl,_⟩
+      · exact Or.inl ⟨hx,hl⟩
+      · exact Or.inr ⟨hx,hl⟩
+    have h2 : nextColumns a K 2=9 := by
+      simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+        (nextColumns a K) 6 [5,13,9,12,14,8] hp 2 (by decide)
+    have g2 := growth_at a K 2 ha hg (by decide) (by omega)
+    rw [h2] at g2
+    have c2 := grow_9_after_8_17 _ _ _ _ _ _ p1 g2
+    have p2 : (a 2=1 ∧ carry a 3=0) ∨ (a 2=10 ∧ carry a 3=1) := by
+      rcases c2 with ⟨hx,hl,_⟩ | ⟨hx,hl,_⟩
+      · exact Or.inl ⟨hx,hl⟩
+      · exact Or.inr ⟨hx,hl⟩
+    have h3 : nextColumns a K 3=12 := by
+      simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+        (nextColumns a K) 6 [5,13,9,12,14,8] hp 3 (by decide)
+    have g3 := growth_at a K 3 ha hg (by decide) (by omega)
+    rw [h3] at g3
+    exact False.elim (grow_12_after_1_10 _ _ _ _ _ _ p2 g3)
+  exact ⟨hc,ordinary_five_thirteen_profile a K ha hc hK hp⟩
+
+#print axioms incoming_five_thirteen_profile
+
+theorem incoming_two_sixteen_profile
+    (a : Nat → Nat) (K : Nat) (ha : Admissible K a) (hK : 6≤K)
+    (hp : wordPrefix (nextColumns a K) 6=[2,16,14,5,17,3]) :
+    carry a K=0 ∧ wordPrefix a 6=[1,8,7,2,18,11] ∧
+    wordPrefix (carry a) 7=[0,0,0,0,0,1,1] ∧
+    wordPrefix (fun i => carry a (K-i)) 7=[0,0,0,0,1,1,0] := by
+  have hc : carry a K=0 := by
+    by_cases hc : carry a K=0
+    · exact hc
+    have hbound := carry_bounded a K ha.2.2.1 K (Nat.le_refl K)
+    have hg : carry a K=1 := by omega
+    have h0 : nextColumns a K 0=2 := by
+      simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+        (nextColumns a K) 6 [2,16,14,5,17,3] hp 0 (by decide)
+    obtain ⟨ha0b,hl1e,eq0,hh1b,eh0⟩ :=
+      overflow_head_complete a K 2 ha hg h0
+    have ha0 : a 0=11 := by omega
+    have hl1 : carry a 1=1 := by omega
+    have h1 : nextColumns a K 1=16 := by
+      simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+        (nextColumns a K) 6 [2,16,14,5,17,3] hp 1 (by decide)
+    have g1 := growth_at a K 1 ha hg (by decide) (by omega)
+    simp only [h1,ha0,hl1] at g1
+    exact False.elim (grow_16_after_11 _ _ _ _ g1)
+  exact ⟨hc,ordinary_two_sixteen_profile a K ha hc hK hp⟩
+
+#print axioms incoming_two_sixteen_profile
+
+theorem incoming_one_eight_seven_two_eighteen_false
+    (a : Nat → Nat) (K : Nat) (ha : Admissible K a) (hK : 6≤K)
+    (hp : wordPrefix (nextColumns a K) 6=[1,8,7,2,18,11]) : False := by
+  have h0 : nextColumns a K 0=1 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [1,8,7,2,18,11] hp 0 (by decide)
+  by_cases hc : carry a K=0
+  · have hhigh : carry a (K-0)=0 := by simpa only [Nat.sub_zero] using hc
+    obtain ⟨hq,hlb,hhb,el,eh,eq⟩ :=
+      folded_step a K 0 0 0 1 ha hc ha.1 rfl hhigh h0
+    have hpositive := ha.2.1
+    omega
+  have hbound := carry_bounded a K ha.2.2.1 K (Nat.le_refl K)
+  have hg : carry a K=1 := by omega
+  obtain ⟨ha0b,hl1e,eq0,hh1b,eh0⟩ :=
+    overflow_head_complete a K 1 ha hg h0
+  have ha0 : a 0=10 := by omega
+  have hl1 : carry a 1=1 := by omega
+  have h1 : nextColumns a K 1=8 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [1,8,7,2,18,11] hp 1 (by decide)
+  have g1 := growth_at a K 1 ha hg (by decide) (by omega)
+  simp only [h1,ha0,hl1] at g1
+  have c1 := grow_8_after_10 _ _ _ _ g1
+  have p1 : (a 1=7 ∧ carry a 2=0) ∨
+      (a 1=16 ∧ carry a 2=1) := by
+    rcases c1 with ⟨hx,hl,_⟩ | ⟨hx,hl,_⟩
+    · exact Or.inl ⟨hx,hl⟩
+    · exact Or.inr ⟨hx,hl⟩
+  have h2 : nextColumns a K 2=7 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [1,8,7,2,18,11] hp 2 (by decide)
+  have g2 := growth_at a K 2 ha hg (by decide) (by omega)
+  rw [h2] at g2
+  have c2 := grow_7_after_7_16 _ _ _ _ _ _ p1 g2
+  have p2 : (a 2=0 ∧ carry a 3=0) ∨
+      (a 2=9 ∧ carry a 3=1 ∧ carry a (K-3)=1) := by
+    rcases c2 with ⟨hx,hl,_⟩ | ⟨hx,hl,_,hh⟩
+    · exact Or.inl ⟨hx,hl⟩
+    · exact Or.inr ⟨hx,hl,hh⟩
+  have h3 : nextColumns a K 3=2 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [1,8,7,2,18,11] hp 3 (by decide)
+  have g3 := growth_at a K 3 ha hg (by decide) (by omega)
+  rw [h3] at g3
+  have c3 := grow_2_after_0_9 _ _ _ _ _ _ p2 g3
+  have p3 : (a 3=2 ∧ carry a 4=0) ∨
+      (a 3=11 ∧ carry a 4=1) := by
+    rcases c3 with ⟨hx,hl,_⟩ | ⟨hx,hl,_⟩
+    · exact Or.inl ⟨hx,hl⟩
+    · exact Or.inr ⟨hx,hl⟩
+  have h4 : nextColumns a K 4=18 := by
+    simpa using Direct196Overflow.ZeroGapBWhole.prefix_value
+      (nextColumns a K) 6 [1,8,7,2,18,11] hp 4 (by decide)
+  have g4 := growth_at a K 4 ha hg (by decide) (by omega)
+  rw [h4] at g4
+  exact grow_18_after_2_11 _ _ _ _ _ _ p3 g4
+
+#print axioms incoming_one_eight_seven_two_eighteen_false
+
+private theorem six_prefix_congr
+    (q r : Nat → Nat) (W : Nat) (hW : 6≤W)
+    (h : ∀ i, i<W → q i=r i) : wordPrefix q 6=wordPrefix r 6 := by
+  change [q 0,q 1,q 2,q 3,q 4,q 5]=[r 0,r 1,r 2,r 3,r 4,r 5]
+  rw [h 0 (by omega),h 1 (by omega),h 2 (by omega),
+    h 3 (by omega),h 4 (by omega),h 5 (by omega)]
+
+private theorem previous_zero_profile
+    (s W : Nat) (v : Nat → Nat) (p q lo hi : List Nat)
+    (hs : 0<s) (hW : 7≤W) (hv : Canonical (orbit 196 s) v W)
+    (hp : wordPrefix (columnSum v W) 6=p)
+    (hclass : ∀ (a : Nat → Nat) (K : Nat),
+      Admissible K a → 6≤K → wordPrefix (nextColumns a K) 6=p →
+      carry a K=0 ∧ wordPrefix a 6=q ∧
+        wordPrefix (carry a) 7=lo ∧ wordPrefix (fun i => carry a (K-i)) 7=hi) :
+    ∃ z : Nat → Nat, Canonical (orbit 196 (s-1)) z W ∧
+      carry (columnSum z W) W=0 ∧ nextWidth (columnSum z W) W=W ∧
+      wordPrefix (columnSum z W) 6=q ∧
+      wordPrefix (carry (columnSum z W)) 7=lo ∧
+      wordPrefix (fun i => carry (columnSum z W) (W-i)) 7=hi ∧
+      (∀ i, i<W → output (columnSum z W) i=v i) ∧
+      (∀ i, i<W → nextColumns (columnSum z W) W i=columnSum v W i) := by
+  obtain ⟨z,K,hz,hwidth,hcols⟩ :=
+    Direct196Overflow.ZeroGapASecondActual.previous_columns s W v hs hv
+  have ha : Admissible K (columnSum z K) :=
+    NormalizationBridge.canonical_admissible _ _ _ hz
+  have hmax : nextWidth (columnSum z K) K≤K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have hK : 6≤K := by omega
+  have hpnext : wordPrefix (nextColumns (columnSum z K) K) 6=p :=
+    (six_prefix_congr _ _ W (by omega) hcols).trans hp
+  obtain ⟨hc,hq,hlo,hhi⟩ := hclass (columnSum z K) K ha hK hpnext
+  have hKW : K=W := by simpa only [nextWidth,hc,ite_true] using hwidth
+  have hzW : Canonical (orbit 196 (s-1)) z W := by simpa only [hKW] using hz
+  have hcW : carry (columnSum z W) W=0 := by simpa only [hKW] using hc
+  have hwW : nextWidth (columnSum z W) W=W := by simpa only [hKW] using hwidth
+  have hqW : wordPrefix (columnSum z W) 6=q := by simpa only [hKW] using hq
+  have hloW : wordPrefix (carry (columnSum z W)) 7=lo := by simpa only [hKW] using hlo
+  have hhiW : wordPrefix (fun i => carry (columnSum z W) (W-i)) 7=hi := by
+    simpa only [hKW] using hhi
+  have hcolsW : ∀ i, i<W → nextColumns (columnSum z W) W i=columnSum v W i := by
+    simpa only [hKW] using hcols
+  have hnext := canonical_next_no_overflow (orbit 196 (s-1)) z W hzW hcW
+  change Canonical (orbit 196 ((s-1)+1)) (output (columnSum z W)) W at hnext
+  rw [show (s-1)+1=s by omega] at hnext
+  obtain ⟨_,hdigits⟩ :=
+    SevenColumnKernel.PalindromeBridge.canonical_unique hnext hv
+  exact ⟨z,hzW,hcW,hwW,hqW,hloW,hhiW,hdigits,hcolsW⟩
+
+private theorem actual_prefix_impossible
+    (s W : Nat) (v : Nat → Nat) (p : List Nat)
+    (hs : 0<s) (hW : 7≤W) (hv : Canonical (orbit 196 s) v W)
+    (hp : wordPrefix (columnSum v W) 6=p)
+    (hbad : ∀ (a : Nat → Nat) (K : Nat),
+      Admissible K a → 6≤K → wordPrefix (nextColumns a K) 6=p → False) : False := by
+  obtain ⟨z,K,hz,hwidth,hcols⟩ :=
+    Direct196Overflow.ZeroGapASecondActual.previous_columns s W v hs hv
+  have ha : Admissible K (columnSum z K) :=
+    NormalizationBridge.canonical_admissible _ _ _ hz
+  have hmax : nextWidth (columnSum z K) K≤K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have hK : 6≤K := by omega
+  have hpnext : wordPrefix (nextColumns (columnSum z K) K) 6=p :=
+    (six_prefix_congr _ _ W (by omega) hcols).trans hp
+  exact hbad (columnSum z K) K ha hK hpnext
+
+
+private theorem three_more_rows_impossible
+    (s W : Nat) (v : Nat → Nat) (hs : 3≤s) (hW : 7≤W)
+    (hv : Canonical (orbit 196 s) v W)
+    (hp : wordPrefix (columnSum v W) 6=[5,13,9,12,14,8]) : False := by
+  obtain ⟨z,hz,_hcz,_hwz,hpz,_hlz,_hhz,_hoz,_hjz⟩ :=
+    previous_zero_profile s W v [5,13,9,12,14,8] [2,16,14,5,17,3]
+      [0,0,1,1,0,1,0] [0,1,1,0,1,0,1]
+      (by omega) hW hv hp incoming_five_thirteen_profile
+  obtain ⟨y,hy,_hcy,_hwy,hpy,_hly,_hhy,_hoy,_hjy⟩ :=
+    previous_zero_profile (s-1) W z [2,16,14,5,17,3] [1,8,7,2,18,11]
+      [0,0,0,0,0,1,1] [0,0,0,0,1,1,0]
+      (by omega) hW hz hpz incoming_two_sixteen_profile
+  rw [show (s-1)-1=s-2 by omega] at hy
+  exact actual_prefix_impossible (s-2) W y [1,8,7,2,18,11]
+    (by omega) hW hy hpy incoming_one_eight_seven_two_eighteen_false
+
+theorem actual_ten_eight_terminal_false
+    (s W : Nat) (v : Nat → Nat) (hs : 7≤s) (hW : 8≤W)
+    (hv : Canonical (orbit 196 s) v W)
+    (hp : wordPrefix (columnSum v W) 6=[9,17,10,8,6,12]) : False := by
+  obtain ⟨_z,_y,_x,r,
+      _hz,_hcz,_hwz,_hpz,_hlz,_hhz,_hoz,_hjz,
+      _hy,_hcy,_hwy,_hpy,_hly,_hhy,_hoy,_hjy,
+      _hx,_hcx,_hwx,_hpx,_hlx,_hhx,_hox,_hjx,
+      hr,_hcr,_hwr,hpr,_hlr,_hhr,_hor,_hjr⟩ :=
+    P196Research82.BWideCThreeNewTerminalAncestry.actual_ten_eight_terminal_ancestry
+      s W v (by omega) hW hv hp
+  exact three_more_rows_impossible (s-4) (W-1) r
+    (by omega) (by omega) hr hpr
+
+#print axioms actual_ten_eight_terminal_false
+
+theorem late_ten_eight_terminal_false
+    (t W : Nat) (v : Nat → Nat) (ht : 110≤t)
+    (hv : Canonical (orbit 196 (t-5)) v W)
+    (hp : wordPrefix (columnSum v W) 6=[9,17,10,8,6,12]) : False := by
+  obtain ⟨e,U,hcanonical,hlower,_hupper⟩ :=
+    DecimalWidthGrowth.numeric196_width_bounds (t-5)
+  have hwidth : U=W :=
+    (SevenColumnKernel.PalindromeBridge.canonical_unique hcanonical hv).1
+  have hs : 7≤t-5 := by omega
+  have hW : 8≤W := by omega
+  exact actual_ten_eight_terminal_false (t-5) W v hs hW hv hp
+
+#print axioms late_ten_eight_terminal_false
+
+end P196Research82.BWideCThreeTenEightTerminalExclusion
