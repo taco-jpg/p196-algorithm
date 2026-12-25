@@ -160,11 +160,19 @@ private theorem high_after_thirteen_lower
       have hmod : (5+(q+(r+k)/10)/10)%10=5+(q+(r+k)/10)/10 :=
         Nat.mod_eq_of_lt (by omega)
       simp only [highPairValue,hlow,Nat.add_zero,hmod] at hfirst
-      omega
+      rcases carry_cases ((r+k)/10) hc with hcarry|hcarry
+      all_goals
+        rw [hcarry] at hfirst
+        simp only [Nat.add_zero] at hfirst
+        omega
     · have hlow : (14+lo)/10=1 := by omega
       have hmod : (14+(q+(r+k)/10)/10)%10=4+(q+(r+k)/10)/10 := by omega
       simp only [highPairValue,hlow,hmod] at hfirst
-      omega
+      rcases carry_cases ((r+k)/10) hc with hcarry|hcarry
+      all_goals
+        rw [hcarry] at hfirst
+        simp only [Nat.add_zero] at hfirst
+        omega
   have hlo : (a+lo)/10≤1 := by rcases ha with hh|hh <;> omega
   rcases hqcases with rfl|rfl
   · have zero : (8+(a+lo)/10)/10=0 := by omega
