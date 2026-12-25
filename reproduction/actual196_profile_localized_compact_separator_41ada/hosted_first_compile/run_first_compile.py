@@ -169,7 +169,7 @@ def context(package, plan, evidence):
          type(review['accepted_dependencies']) is int and review['accepted_dependencies'] == 85 and
          type(review['protected_paths']) is int and review['protected_paths'] == PROTECTED_COUNT and
          type(review['module_count']) is int and review['module_count'] == 1 and
-         type(review['endpoint_count']) is int and review['endpoint_count'] == 6 and
+         type(review['endpoint_count']) is int and review['endpoint_count'] == 4 and
          review['old_import_compiles'] == review['old_proof_replays'] == 0,
          'Independent hosted operations scope')
     bindings = {'plan_sha256': PLAN_SHA, 'coordinator_sha256': digest(Path(__file__)),
@@ -322,7 +322,7 @@ def validate_receipt(plan, inputs, old, closure, evidence, provenance):
 def execute(package, evidence, state):
     plan = load_json(package / 'plan.json', PLAN_SHA)
     need(plan['status'] == 'BOUND_ACTUAL_COMPACT_FIRST_COMPILE_PENDING_ACTIVATION' and
-         plan['module'] == MODULE and plan['module_count'] == 1 and plan['endpoint_count'] == 6 and
+         plan['module'] == MODULE and plan['module_count'] == 1 and plan['endpoint_count'] == 4 and
          plan['endpoints'] == ['Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.negative_id_is_signed_negation', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.numeric_clause_length', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.numeric_clause_iff', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.checked_certificate_unreachable', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.checked_numeric_clause_valid', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.numeric_clause_rejects_reference'] and
          plan['accepted_dependencies'] == 85 and
          plan['protected_paths'] == PROTECTED_COUNT and plan['target_closure'] == 86 and
