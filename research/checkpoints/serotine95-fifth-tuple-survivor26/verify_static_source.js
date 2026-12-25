@@ -1,0 +1,40 @@
+// Static source/list/type checks only. No Lean, native, artifact, or ref operations.
+function checkSurvivor26(input, hashText) {
+  const checks=[],check=(name,pass,evidence={})=>checks.push({name,pass:!!pass,evidence});
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const tuples=t=>[...t.matchAll(/\((\d+), (\d+), (\d+), (\d+)\)/g)].map(x=>x.slice(1).map(Number));
+  const old=tuples(input.oldLiteral),next=tuples(input.newLiteral),src=input.source,audit=input.audit,full=input.fullType;
+  const predicate=([a,b])=>(a!==2||b===9)&&(a!==4||b===0||b===1||b===9);
+  const oldPin=hashText(input.oldSource),oldAuditPin=hashText(input.oldAudit);
+  check("authentic frozen34 source identity",oldPin.bytes===8208&&oldPin.sha256==="c068fe18ad23e960ff253eae101f1700fce530ec2d57394f748626e00ec3e6b7"&&oldPin.git_blob_sha1==="d4ef046b5a00acc79969c4663a4d72e2f095b44f");
+  check("authentic frozen34 audit identity",oldAuditPin.bytes===3657&&oldAuditPin.sha256==="2a994d8726ccd285e4fda313c4c06693e693ce30a2b1e70ce8cfe54d152df47c"&&oldAuditPin.git_blob_sha1==="11b16170fbffc3a7df0c246935caa792c757b446");
+  check("complete old34 literal copied verbatim",input.oldSource.split(input.oldLiteral).length===3&&input.oldAudit.split(input.oldLiteral).length===2);
+  check("exact34 distinct input tuples",old.length===34&&new Set(old.map(JSON.stringify)).size===34);
+  check("exact26 distinct output tuples",next.length===26&&new Set(next.map(JSON.stringify)).size===26);
+  check("ordered output equals exact combined predicate",eq(next,old.filter(predicate)));
+  const removed=old.filter(q=>!predicate(q));
+  check("only two a2b0 plus six a4b3 tuples removed",eq(removed,[[2,0,9,9],[2,0,9,14],[4,3,9,9],[4,3,9,10],[4,3,9,11],[4,3,9,14],[4,3,9,15],[4,3,9,16]]));
+  check("entire list-text change is exactly eight deleted lines",input.deletionLines.length===8&&input.deletionLines.reduce((s,line)=>s.replace(line,""),input.oldLiteral)===input.newLiteral);
+  check("all four coordinates retained without permutation",eq(next,old.filter(q=>!removed.some(r=>eq(q,r)))));
+  check("output groups3 plus6 plus17",eq([2,4,9].map(a=>next.filter(q=>q[0]===a).length),[3,6,17]));
+  check("frozen32 source retained exactly",hashText(input.source32).sha256==="e28158a522c6ce5e4b2df73cb5cdced15b747ab1de35d7821d7e39b38aeb469c");
+  check("frozen32 audit retained exactly",hashText(input.audit32).sha256==="a328dae09a6abea71b7a74edaa26c71315029c96476d825ada1a041f3aabb163");
+  check("Std-only source",eq([...src.matchAll(/^import (.+)$/gm)].map(x=>x[1]),["Std"]));
+  check("audit imports exactly this module",eq([...audit.matchAll(/^import (.+)$/gm)].map(x=>x[1]),[input.cfg.module]));
+  check("exact namespace and endpoint",src.includes("namespace "+input.cfg.module+"\n")&&src.endsWith("end "+input.cfg.module+"\n")&&eq([...src.matchAll(/^theorem ([A-Za-z0-9_]+)/gm)].map(x=>x[1]),["candidate34_filter26"]));
+  check("private definitions contain exactly the bound lists",src.includes("private def candidates34 : List (Nat × Nat × Nat × Nat) :=\n    "+input.oldLiteral)&&src.includes("private def survivors26 : List (Nat × Nat × Nat × Nat) :=\n    "+input.newLiteral));
+  check("private filter is precisely the agreed conjunction",src.includes("((q.1 = 2 → q.2.1 = 9) ∧\n          (q.1 = 4 → q.2.1 = 0 ∨ q.2.1 = 1 ∨ q.2.1 = 9))) = survivors26"));
+  check("one closed kernel-decide certificate",src.split("decide +kernel").length===2&&src.includes("private theorem filtered_candidates26 :\n    candidates34.filter"));
+  check("no admitted or native proof mechanisms",!/\b(?:sorry|admit|native_decide|axiom|unsafe|implemented_by)\b/.test(src));
+  check("no external evaluator or classical proof override",!/#eval|extern|Lean\.ofReduceBool|Lean\.reduceBool|\bclassical\b|^opaque\b/m.test(src));
+  check("exact six ordered arguments with combined premise",full.startsWith("    (a b c d : Nat)\n    (h34 : ")&&full.includes("    (hf : (a = 2 → b = 9) ∧ (a = 4 → b = 0 ∨ b = 1 ∨ b = 9)) :")&&[...full.matchAll(/\((?:a b c d|h34|hf) :/g)].length===3);
+  check("complete34 and26 lists exposed in public type",full.split(input.oldLiteral).length===2&&full.split(input.newLiteral).length===2);
+  check("entire source and expanded audit type byte-identical",src.split("theorem candidate34_filter26\n")[1].split(" := by")[0]===full&&audit.split("example\n")[1].split(" := by")[0]===full);
+  check("audit applies all six positional arguments",audit.includes("exact "+input.cfg.endpoint+" a b c d h34 hf"));
+  check("exactly one complete imported example",audit.match(/^example\b/gm)?.length===1);
+  check("source and audit qualified axiom queries exact",eq([...src.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]),[input.cfg.endpoint])&&eq([...audit.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]),[input.cfg.endpoint]));
+  check("public proof uses closed equality and exact decision iff",src.includes("change (a, b, c, d) ∈ survivors26\n  rw [← filtered_candidates26]\n  exact List.mem_filter.mpr\n    ⟨h34, decide_eq_true_iff.mpr hf⟩"));
+  check("options retained from separate32 template",eq([...src.matchAll(/^set_option (.+)$/gm)].map(x=>x[1]),[...input.source32.matchAll(/^set_option (.+)$/gm)].map(x=>x[1])));
+  check("no physical or actual-orbit supplier assumption imported",!full.includes("Admissible")&&!full.includes("iterPairs")&&!full.includes("Canonical")&&!src.match(/^import P196\./m));
+  return {checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks,old_count:old.length,new_count:next.length,removed,full_type_pin:hashText(full),native_calls:0,physical_enumerations:0};
+}
