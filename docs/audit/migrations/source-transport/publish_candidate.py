@@ -26,8 +26,8 @@ def validate(root, manifest_path, manifest_sha256, transport_path, commit, tree)
         raise ValueError("Source transport was not bound to the workflow candidate")
     if transport.get("main_updated") is not False or transport.get("native_verification") != "not-run":
         raise ValueError("Source transport receipt contains an unsupported acceptance claim")
-    kind = subprocess.check_output(["git", "cat-file", "-t", commit], cwd=root).decode().strip()
-    actual_tree = subprocess.check_output(["git", "rev-parse", commit + "^{tree}"], cwd=root).decode().strip()
+    kind = subprocess.check_output(["git", "cat-file", "-t", commit], cwd=root, timeout=15).decode().strip()
+    actual_tree = subprocess.check_output(["git", "rev-parse", commit + "^{tree}"], cwd=root, timeout=15).decode().strip()
     if kind != "commit" or actual_tree != tree:
         raise ValueError("Actual candidate object identity mismatch")
 
@@ -47,10 +47,38 @@ def main():
     try:
         validate(Path.cwd(), args.manifest, args.manifest_sha256, args.transport_receipt,
                  args.expected_commit, args.expected_tree)
-        subprocess.run(["git", "push", "--no-follow-tags", "origin", args.expected_commit + ":" + REVIEW_REF], check=True, timeout=180)
-        output = subprocess.check_output(["git", "ls-remote", "--heads", "origin", REVIEW_REF], timeout=120).decode().strip()
-        if output != args.expected_commit + "\t" + REVIEW_REF:
+        expected_line = args.expected_commit + "\t" + REVIEW_REF
+        preflight = subprocess.check_output(
+            ["git", "ls-remote", "--heads", "origin", REVIEW_REF],
+            timeout=60).decode("ascii")
+        receipt["preflight_readback"] = preflight
+        if preflight not in ("", expected_line, expected_line + "\n"):
+            raise ValueError("Review ref already has a different or malformed identity")
+        receipt["publication_action"] = (
+            "create-absent-review-ref" if preflight == "" else "validate-already-exact-review-ref")
+        write_receipt(args.receipt, receipt)
+        if preflight == "":
+            try:
+                subprocess.run(
+                    ["git", "push", "--no-follow-tags", "--progress", "origin",
+                     args.expected_commit + ":" + REVIEW_REF],
+                    check=True, timeout=600)
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                # Reconcile remote state for evidence; the failed push stays failed.
+                try:
+                    receipt["after_failed_push_readback"] = subprocess.check_output(
+                        ["git", "ls-remote", "--heads", "origin", REVIEW_REF],
+                        timeout=120).decode("ascii")
+                except Exception as readback_error:
+                    receipt["after_failed_push_readback_error"] = {
+                        "type": type(readback_error).__name__, "error": str(readback_error)}
+                raise
+        output = subprocess.check_output(
+            ["git", "ls-remote", "--heads", "origin", REVIEW_REF],
+            timeout=120).decode("ascii")
+        if output not in (expected_line, expected_line + "\n"):
             raise ValueError("Published review ref does not match exact candidate")
+        output = expected_line
         receipt.update(status="review-ref-published", readback=output)
         if os.environ.get("GITHUB_OUTPUT"):
             with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
