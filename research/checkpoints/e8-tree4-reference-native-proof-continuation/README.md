@@ -1,0 +1,9 @@
+# Exact original638 Tree4/reference proof continuation — source-only template
+
+This checkpoint contains a reviewable, unactivated wrapper plan and workflow template for nine pending sources and eighteen endpoints. It reuses the unchanged 3c28 serial wrapper, 12a strict gate, ded888 recovery/intake control, 1692 packer and b875 transport. The actual638 metadata and original21 opaque archive parts are fixed. The new reassembler concatenates the exact original archive bytes under unchanged resource bounds.
+
+The actual source-preparation run51746220730 succeeded and reported source abdb2152727f447b3f36be29de915a659eee79e6, tree ffb5b38bd61af51bec409b7f27e055f375c871d5 and bundle SHA2561dc5f661d6901b275ccb693bccd3d7703d796a2425c8c60affbc0e1f7010e48e. Its original source-publication path, bundle blob and receipt are still required. The wrapper-plan status intentionally blocks execution, and the workflow plan-hash field is an invalid placeholder. This template is not a deployed workflow.
+
+The order is the reference-prefix theorem source, five D3 group summaries, the full D3 summary, repaired Tree4, and unchanged Production4. All nine targets remain unverified. The original native11 failure and its23 accepted definition-only modules remain preserved; those literal modules add no mathematical endpoints.
+
+CONTRACT.json defines all interfaces and remaining obligations. STATIC_COMPARISON.json records source-text and metadata checks only. The complete original baseline texts, nine reassembler substitutions, twelve workflow substitutions, exact plan delta, original PARTS.json and original PACK_RECEIPT.json are included. The source-plan copy is exact e35. No native workspace, helper import, archive-body download, transport reconstruction, intake, compiler, checker, predicate, proof or ref activation was used to prepare this checkpoint. Python AST and YAML parsing remain actual deployment preflight requirements.
