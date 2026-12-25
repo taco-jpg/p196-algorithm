@@ -1,21 +1,27 @@
 # Conditional composition assessment
 
-ForwardEighth is a necessary profile for the SAME supplied nine-step history. Its eleven original callers remain intact; four result-side guards must be discharged before the profile is available.
+The reviewed ForwardEighth theorem is a necessary profile for the SAME supplied nine-step history. Its eleven callers stay intact. The four result-side guards can be discharged conditionally by combining the existing actual1 interface with the exact incoming eighth-nine public interfaces.
 
-## Source dependency order
+## Exact source order
 
-The qualified GrowingBoundary source `76077e94` is originally accepted. ForwardSeventh `14963f9d` remains native pending, followed by ForwardEighth `f3786cde`. The new module directly imports ForwardSeventh. Original Boundary custody/intake remains a separate integration requirement. No accepted provider needs another proof run for this source assessment.
+Qualified GrowingBoundary `76077e94` is originally accepted. ForwardSeventh `14963f9d` remains native pending, followed by ForwardEighth `f3786cde`. The latter directly imports ForwardSeventh. Original Boundary custody/intake remains separate. The incoming module is exact pair `3b25e598`, with genuine root review `0d6b0d30`; its mathematical proof was not re-reviewed here. Seven independent source/type/status interface checks pass.
 
-## Actual196 interface
+## SAME canonical row
 
-The actual1 source `c55c84b5` was read for its public interface 和 existing canonical transport. Under its original eight arguments, it supplies the singleton tuple `(9,9,9,18)`, initial coefficient2=9, initial coefficient5=1, 和 the initial reflected sixth cut1. Thus it supplies the ForwardEighth guards concerning initial coefficient5 和 row6 coefficient4. It does **not** supply initial coefficient6=9 or coefficient7=9.
+Under the unchanged eight actual1 callers at `c55c84b5`, set `t := T-9`, `s := columnSum (D 0) (W 0)`, 和 `L := W 0`. The actual1 endpoint supplies width at least5, the singleton tuple `(9,9,9,18)`, initial coefficient2=9, initial coefficient5=1, 和 the reflected sixth cut1. Its `T>=12` gives `t>=3`, while the zeroth canonical/head premises supply the exact canonical row 和 heads7/4.
 
-Use `s := columnSum (D 0) (W 0)`, `L := W 0`, 和 initial numeric state `orbit 196 (T-9)`. The existing public Foundation representation/uniqueness APIs provide pair-width agreement 和 column agreement only below each actual width. The private `canonical_iter_agreement` helper in actual1 is not an importable public API. A later separate consumer must compose the public providers or use a separately reviewed exposed transport interface.
+The incoming endpoint `actual196_head749_nine_nine_seventh_is_nine` applied to that same t, D0, W0, head749, fourth/fifth9, 和 sixth cut1 gives `s 6=9`. The sibling `actual196_head749_nine_nine_eighth_is_nine` uses the identical arguments 和 gives `s 7=9`. Neither requires another caller premise. These are initial-row coordinates; neither is the forward row6 eighth coefficient.
 
-The original `T>=12`, ten canonical rows, exact clock, supplied heads, 和 terminal-low row remain caller obligations. ForwardEighth derives `L>=9` after its guards; width monotonicity then validates coefficient7 everywhere. Carry equality at each reflected cut follows from finite-prefix agreement via `carry_congr_upto`, using `W k-8 <= W k`.
+The singleton tuple supplies the forward row6 fourth9 和 fifth18 after canonical pair transport. Actual1 supplies `s 5=1`. Thus all four ForwardEighth guards are discharged on this same supplied history, with the original eight actual1 caller obligations retained.
 
-## Joining an incoming profile
+## Canonical transport boundary
 
-Root owns the separate incoming Q7=9 review. A valid join must identify its input Q with this exact initial s, using the same width. Initial `s 7=9` must not be confused with forward `V 6=9`, which refers to coefficient7 six steps later. Any predecessor cuts also require the exact time offset 和 dynamic predecessor width.
+The existing actual1 source uses `iterPairs_representation`, canonical-column uniqueness, 和 `carry_congr_upto` to identify actual pair widths 和 coefficients below each width. `orbit_add` identifies the time-shifted orbit. Its `canonical_iter_agreement` helper is private; a separate imported consumer cannot call that name as an existing public API. An extension in the same source scope can reuse it, while a separate module needs the public providers or a reviewed exposed transport interface. No additional transport theorem is published by this assessment.
 
-The reviewed forward endpoint restricts row6 coefficient7 to `{6,7,9,10,11}`, retains `V6=9 -> G6=1`, 和 retains `G4=1 -> G5=1 ∧ G6=1`. These conditional restrictions do not prove that an arbitrary actual196 first hit selects the clock, heads, or the two missing initial-coefficient guards. No lane-realization or global-selector claim follows.
+Only finite-prefix equality is required. After the guarded forward theorem gives L>=9, width monotonicity validates coefficient7 at every row. The actual carry at each reflected `W k-8` transfers through prefix agreement because `W k-8 <= W k`; no arbitrary out-of-range function equality is assumed.
+
+## Conditional consequence 和 remaining boundary
+
+The composition yields the necessary row6 eighth support `{6,7,9,10,11}`, `V6=9 -> G6=1`, `G4=1 -> G5=1 ∧ G6=1`, 和 `V8<=14`. It needs no additional caller hypothesis beyond the original actual1 eight-argument interface, provided all source dependencies are eventually verified.
+
+The existing `T>=12`, ten canonical rows, exact nine-clock, seven specified head pairs, 和 terminal-low row remain explicit. Their global selection for an arbitrary actual196 first hit is not supplied by this composition. No realizing history, contradiction for the entire lane, global selector, new native result, or accepted-proof replay is asserted.
