@@ -102,7 +102,7 @@ def check_nested(archive, spec, files):
 
 def export_config(spec):
     return {"original":spec["original"],"files":spec["files"],
-        "prefix":"nine-runs17-isolated/","export_status":"EXACT_PARTIAL_RUN_OUTPUTS_EXTRACTED"}
+        "prefix":"nine-runs17-isolated/","export_status":"EXACT_FAILED_RUN_OUTPUTS_EXTRACTED"}
 
 def validate_stage(stage, validator, original_policy, leaves, source, policy_sha):
     expected = validator.stage_record(original_policy, leaves)
