@@ -1,29 +1,37 @@
-# ActualFirstHit2 exact-archive publisher: inactive preparation
+# ActualFirstHit2 exact-archive publisher: final inactive candidate binding
 
-Status: UNFROZEN / UNBOUND. No publisher, payload transfer, Python, Lean, or native proof process has executed during preparation.
+Status: ACTUAL CANDIDATE BOUND; PUBLICATION INACTIVE.
 
-The complete helper 和 inactive workflow are actual Contents snapshot c279ad74ae3af77cd3523bf81269052b70453156, under research/checkpoints/serotine95-first-hit-start-publication on research/serotine126-first-hit-start-gate-20261224. Unchanged baseline copies preserve helper3d9f427abcdc0e811802a3d0f30765241dd2e58c 和 actual activation workflow593ec68a25b9f1bfde1adf374a2d11af0b816255.
+## Exact source 和 candidate
 
-CONTROL_DELTA.json gives all13 helper substitutions 和7 workflow substitutions with exact forward/inverse reconstruction. All13 non-main callable bodies, the whole7031-byte object/identity region, graph/API/byte caps, 和 the whole2601-byte create-only hook/push/receipt/error tail remain byte-identical. STATIC_BINDING_CHECKS.json records100 executed author V8 checks; these are not an independent publisher review or native execution.
+Bound helper/workflow snapshot: 647194e208109cab4da15178086d2adfa6c8e11b.
+Helper:17543 bytes, SHA256 5084575516d6d9124df3a494491b558d50398005be3e55d79c4b47735cfb449a.
+Inactive workflow:2444 bytes, SHA256 7b12fc9836893ec4bed9f12cc81dc38525ad1214bce037236dc7f06aecf0bcb5.
+Preparation branch: research/serotine126-first-hit-start-gate-20261224.
 
-## Fixed native inputs
+Final candidate:eb01207b08b00412bbbe1cf272d5582d972b1876
+Candidate tree:edb363acda5a9e6079bd8d674e654f9affaf43b4
+Sole reviewed parent:6b4af9eebf796c65cb8aabf8ecd88288436ed5c5
+Archive branch:research/serotine95-firsthit2-published-eb01207b
 
-The native case remains1 module/2 endpoints/3 stages,4 accepted context inputs,0 old native. Its source_snapshot_commit remains actual f3878005c0b8aecf86444cb88395847c5516e361. Scope status is UNFROZEN, activation_base=null, root_control_review=null.
+The candidate adds exactly the three original archive blobs. Original identities, sizes, exact3-path diff, one-parent graph, unchanged owned ref, 和 absent archive ref were checked against fresh API metadata. The candidate's actual unsigned commit serialization reproduces its SHA using the unchanged publisher encoding. Git-service publication remains unasserted; no archive push occurred.
 
-All7 native source/audit/controller/template/source-review/scope/manifest pins are fixed to complete actual readbacks. Genuine source/API reviewf562 和 native control independent review473ccf01f2794bdab3239f53d0c4980e319c1167 are recorded. The latter has118 passed checks 和 is copied unchanged as native-control-independent-review.json. It is not a replacement for the pending native ROOT_CONTROL_REVIEW or publisher review.
+## Genuine review bindings
 
-## Final identities remain unbound
+Native ROOT_CONTROL_REVIEW is the exact20623-byte report at6b4af9, SHA256 e6e96b9deafe6af1dd39419648e3b4fdb0423f7d16401ceed98e70f595783618. Its PASS/zero-failure/empty-blocker fields 和 actualf387/994 ancestor records were read; no review outcome or ancestor was fabricated. The report is copied unchanged for documentary custody.
 
-Root will create a fully reviewed actual owned preparation base after copying genuine independent controls 和 ROOT_CONTROL_REVIEW. Expected-owned, candidate, tree, archival ref, root-review size/digest, publisher-review digest, 和 immediate workflow parent remain explicitly UNBOUND. Workflow helper length/digest also remain UNBOUND because final genuine bindings will change the helper bytes.
+The actual native source/API review remainsf562. Independent native-control review473ccf01 has118 passed checks. These reports are distinct from the independent publisher review, which is still pending.
 
-Candidate0c0851c5e1329a1744be2b1692b0d4130034e774 is only the exact-three-original-path precedent, never the final candidate. No review result or ancestry has been invented. The request requires only actual checked ancestors from the future genuine root report.
+Native scope staysUNFROZEN, activation_base=null, root_control_review=null; its real source_snapshot_commit remainsf3878005c0b8aecf86444cb88395847c5516e361. A copied root review does not itself freeze the native scope.
 
-## Exact publication contract
+## Exact inherited executable boundaries
 
-The eventual candidate has one parent equal to the actual expected-owned head, adding only the three original archive paths below the first-hit native prefix. The helper checks addition-only paths, original Git blob identities, sizes, 和 SHA256 values. Existing sources, tools, workflows, reviews, receipts, 和 all other paths remain unchanged.
+All13 non-main callables, the complete7031-byte graph/identity region, all API/object/byte caps, 和 the entire2601-byte create-only hook/push/receipt/error tail are unchanged from the successful finite publisher. CONTROL_DELTA records exact13 helper 和7 workflow substitutions versus the actual baselines. BINDING_DELTA separately records the7 helper identity/review bindings 和2 workflow helper-size/digest bindings from the original unboundc279 draft.
 
-No payload was downloaded or repacked during preparation. Existing archive pins come from the authentic inventory 和 original directory metadata. A later authorized publisher may restore missing exact Git objects through the unchanged bounded Git API engine; no artifact retry or proof rerun is requested.
+STATIC_BINDING_CHECKS records109 executed final mechanical checks. The earlier100-check unbound validation remains intact at3426dd358a212d76a9e7ca8dc4b48975cb4f9eb1. No Python, publisher, Lean, or native proof process was run here.
 
-REQUEST.json contains the complete final-binding contract. Only root may bind future actual records, copy a genuine independent publisher review, review the exact final delta, 和 activate the existing publication branch research/serotine95-publication-recovery-20261224. The owned native branch research/serotine95-first-hit-start-reviewed-20261224 is read-only to the publisher.
+## Remaining two workflow bindings
 
-The workflow is only a .yml.txt checkpoint. Runtime remains1 CPU/8 GiB/900 aggregate seconds/20-minute job. The native theorem gate remains separate 和 inactive.
+Only UNBOUND_EXPECTED_ACTIVATION_PARENT 和 UNBOUND_PUBLISHER_REVIEW_SHA256 remain. Root binds the actual immediate publisher parent 和 genuine independent publisher report after review. The helper, candidate identities, source/audit/control pins, original archives, native null activation fields, 和 runtime limits remain unchanged.
+
+The workflow is only a .yml.txt checkpoint. Same publisher branch,1CPU/8GiB/900-second process cap/20-minute job, single absent archival ref, normal nonforce push, 和 read-only owned native branch are preserved. No active workflow, payload download, repacking, main mutation, owned-ref write, or native launch occurred.
