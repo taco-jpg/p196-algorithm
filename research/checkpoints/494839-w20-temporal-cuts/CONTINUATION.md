@@ -1,28 +1,33 @@
-# P196 continuation — checkpoint74
+# P196 continuation — checkpoint75
 
-P196 UNDECIDED. Original196 entry remains open. Preserve original W20/scalarT240, independent0/80/160, SAME rows/carries and239→0 closure.
+P196 UNDECIDED. Original196 entry remains unproved. Preserve original W20/scalarT240, independent0/80/160, SAME original rows/carries 和 actual239→0.
 
-## Actual native failure and repair
-Run51787931614/job160102310899/source576eb99ee028459eeb21fe38e5268fd9391ec326 failed after all81 hosted fixtures passed. Both phase36 modules compiled. Only phase31ea4d failed at local2,000,000-heartbeat limit642/645; no canonical replay ran. Full original log235676bfcf0972b243122b3aebc7904c2b5ee562 and observationcc79180878d2a539b172bcc19bfacccbb6793e9d are saved. Runtime owns the single original intake; do not retrieve that original log again.
+## Actual native boundary
+Frozen34 modules/44 endpoints remains unchanged. Run51787931614/source576eb failed at the single UpstreamFourteen heartbeat bound after81 fixture cases passed 和 two additional modules compiled. Full original log235676 和 observationcc791 remain preserved; no canonical replay ran. Exact ef10 repair/fullreviewa863/finalmap83e044/fullpacket5e803 preserves31 old statements/30 private bodies 和 unchanged2m heartbeats/6GiB/1200s. Native performance remains unknown.
 
-Repair ef10e0f331e8f7b53bd4af9f37e6533e5e8f0519 preserves31 original statements/30 private bodies. Direct carry equality composition, transported row-length bounds and one isolated scalar helper replace the costly arithmetic contexts. Same2m heartbeats/10000 depth/6GiB/1200s. Full independent reviewa863694c89f2dc466d05271f71e847c801d7187a passed. Final map83e0443a822be0b0eb0596667076eb1dffcdc88f, report9263b74939e29894240b36f9a5b2c20b29bcba93 and full packet5e803f5bfdcb305573c012fc4862bd44ee328f26 are saved/read back. The aggregate now points to this exact source and current nine-import binding, including Sixth54c0. Compilation remains pending.
+Root activated corrected sole original2 retention d02a78d085d70b7d833d1e187b3a54117422ee95/treec5f123db1435fc9bc9f8f0ddf98b8b6f26580bec at13:26:42UTC, exact branch readback passed. Current run51792193510/job160115902609 is owned by runtime_setup. Closed review71aa5a17cbd8015ac58e599244dc4d40c1710432 covers script67fdf, workflow33fd, binding326ab, handoff3f9c 和 the corrected signed-storage error handler. Root activation receipt9ca414402e5d919326b3c8b36abdeb034a557120. No outside original acquisition occurred. Outcome/custody not yet claimed at this checkpoint.
 
-## Original2 retention
-Candidate da776c30cbc9737001d0261b987f321475aba2f0, handoffd495588ed3808c0d03539d0eaa143ffd2ed23661 remains INERT. Frontier found one error-evidence gap: signed-storage HTTPError loses body/headers. Runtime is correcting only that boundary with a sanitized artifact-role path. NO activation verdict yet. All original archive acquisitions remain zero.
-Planned sole pass reads14 new payloads plus actual ledger, preserves188 prior object records/1316 output identities/31 costs, authenticates2 objects. Root alone activates after exact closed review; runtime owns archive/outcome/custody. No acceptance or fresh native budget is granted.
-After custody, keep the SAME34/44 cohort: reuse33 successful objects, prebuild only ef10, then34 first SAME-object canonical replays/44 audits. Accepted foundations remain157; ledger remains6605 until actual full success. Expected190 preserved objects are not accepted count.
+After actual custody, SAME34/44 successor reuses33 successful objects, compiles only ef10, then requires34 first SAME-object canonical replays/44 audits. Runtime owns producer/config/outcome; frontier 和 semantic review components; root alone activates. Expected190 preserved objects is not an accepted count. Existing accepted foundations157/ledger6605 remain unchanged until genuine success.
 
-## New mathematical source
-A1 EighthHistory ed63d6d0226b3e37896784e1058628f0126247bd/packet3c4c244d07a822a969fc6809eb35290a8472aef7 derives width9, seven paired23–25 histories and six earlier21–23 eighth histories, preserving unspecified H26(6). Full review3c83a0f73ddc46a6aec581e9155b1bf6ea578b7a passed; final descriptor2476d58b8bb781bcb933f49f6f9a519c87e82935 is included. Semantic's all-one crossing is now complete source1f79eb9e638f03c29a1e336de9c5c3060fcd21d2/packetb7904d7b24798b1174b5a623b2f3f741c3445799; root full review is requested. It is not yet added to the aggregate.
+## Reviewed original-row mathematics
+A1 actual21 eighth9 excluded by source1f79eb9e638f03c29a1e336de9c5c3060fcd21d2, final36367376e92865cc8bc9f4be356b8ff397e74f8d, root review43787b70842fdb4f108f4e3796e1f5e354cc99d2. It preserves the all-one actual crossing, including the n9/c1 wrap corner, derives a later ninth coefficient<=8 against actual high carry1, retains five earlier paired cases 和 derives H22(7)=0. H26(6) remains unspecified. Source review only.
 
-A3 R5 source5a8eb1a93eeb43c262eca8586dcabfc6bea2dd8c/final438a15b8955dfde8c3230ca784ca4abdd25d89eb/fullreview8e1eb1a1a9e3b2f92a67ca0d397822d6033a48e5 derives width10, H26(6)=0 and seven correlated21–27 tuples for actual23 seventh5. Source reviewed, native pending.
+R6 actual21 eighth9 excluded by source43ba9bbb2159994a926e2ef87cf818a86969c3df; final8f5dfa470d1a92f014f9e87328ff1adaa84d5eba; independent review176f53cc4bb7fa9942733af4874342ed0ffa1d88. Generic actual21/22 all-zero crossing forces its intermediate coefficient positive 和 zero. Width9 is derived internally. Original three actual reverse carries remain attached; the thin A3 consumer retains all original hypotheses. Source review only.
 
-A3 R6 LowNinth d5a502f9755da776f13badc63ab1d5f88278b0ee/finalb60eee373dcb644f68860db7f8abe7e96bfc09a2/fullreview979c2d379f90acd03c6a900664bacfc915f22dea gives three paired21/22 eighth histories and internally derived width10 for ALL R6. Source reviewed, native pending.
+R5 full refinement5a8/final438a/review8e1 和 R6LowNinthd5a/finalb60/review979c remain as anchoredCP74. Both R5/R6 derive width10 in source. No wholeA3 exclusion is claimed.
 
-PriorNineCut43ba9bbb2159994a926e2ef87cf818a86969c3df/packet5482600773bb573f37acd0821df8eb8cdf568bce excludes actual21 eighth9 in R6. Generic endpoint derives width9 internally; same actual ninth coefficient w is positive from actual21 but zero from actual22 plus three zero-carry recurrences. Thin A3 consumer derives all prefixes/carries from the existing exhaustive histories. Seven complete declarations/two endpoints/five exact file readbacks; semantic owns full review, no native claim.
+## Active R6 actual23 eighth9 cut
+Actual saved work is in phase31-a-third-six-nine-working: SCALARS.lean.txt fc4fb0da0d49feaa7b38a9f2dd096a0519dc163f, ARGUMENT.md ea6b72375bda6d3d0af4c48ce75a8990cbdc0774, updated WORKING.lean.txt5de4e971af5655c23dd299090119e25015165eda. The latter contains two complete scalar proofs 和 the complete actual25--29 prefix/carry adapter. This is uncompiled working source, excluded from the aggregate. The earlier argument's statement that this adapter is unwritten is superseded by WORKING.lean.txt.
 
-The R6 all-zero and A1 all-one crossings are complementary two-edge patterns with distinct actual prefixes/low ports. Semantic owns A1; root owns R6. Earlier R6/eighth4 depth10/11 observed-prefix controls remain nonempty relaxations, not exclusions.
+Forward: supplied actual25 seventh13, H25(6)=1 和 actual27 sixth7/H27(6)=1 imply H25(7)=0, using the existing actual H29(5)=0. If H25(7)=1, actual26 seventh8→actual27 seventh12→actual28 seventh4/5→actual29 sixth10/11, contradicting <=9.
 
-## Resume
-Finish corrected original2 retention closed review/activation and sole custody, then the exact33-reuse/1-build successor. Keep the later A1/A3 dependency closure separate from frozen34. Continue branch restrictions and issue481 coordination; do not duplicate accepted proofs or original artifact work. Root alone mutates refs.
-Source inventory141 modules/groups,195 endpoints,423 previews is not an accepted-proof count. All actual work and incomplete arguments are preserved outside the verified tree. Prior full history is checkpoint73.
+Backward: R6 actual23 eighth9, after prior-nine exclusion, implies actual22 eighth18, actual23 H23(8)=0, actual24 eighth18. Original22 ninth equation gives z>=8; actual H23(8)=0 bounds z+e<=9; original23 gives16<=v<=18; original24 gives F=v>=16. Forward H25(7)=0 bounds that SAME F by9. Two scalar proofs cover this without an unnecessary actual21 ninth equation.
+
+Unfinished: extract the exact original A3 branch from Eighth/LowNinth/PriorNineCut/Remaining/Backward/AForward; build actual22--24 depth9 edges; apply the saved scalar; add public exclusion 和 two surviving paired eighth alternatives; independent full review; eventual native gate. Do not restart the scalar derivation or actual25--29 adapter.
+
+## Coordination 和 duplication controls
+Semantic owns A1 actual21 eighth12 continuation. Frontier owns33/1 component/config review. Runtime alone owns original run/custody/config. Root owns R6 current cut, publication 和 refs. Fourth53 direct finite restrictions remain a separate source-only lane; no actual196-to-W20 bridge follows from manager82's ordinary-orbit result.
+No original archive/log reacquisition, successful source recompile, accepted replay, payload/key recomputation, or repeated finite prefix query without a concrete unresolved risk.
+
+## Inventory
+142 modules/groups,197 endpoint entries,426 canonical previews. These are source inventory counts, not native acceptance counts. All prior source variants, exact failure evidence, arguments 和 pending obligations remain in checkpoint history.

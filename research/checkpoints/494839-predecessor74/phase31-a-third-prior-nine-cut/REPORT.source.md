@@ -1,7 +1,9 @@
-# Original A3 R6 prior-nine cut
+# Original A3 R6 prior-eighth9 exclusion
 
-Status: SOURCE_COMPLETE_INDEPENDENT_REVIEW_PENDING_UNCOMPILED_UNREPLAYED.
+Status: PASS_SOURCE_ONLY_UNCOMPILED_UNREPLAYED.
 
-The generic original21/22 crossing endpoint derives width9 internally and excludes the specified eight-prefix pair with three actual zero carries. Its two actual depth9 edges force the same original22 ninth coefficient both positive and zero. The original A3 R6 consumer removes exactly the third paired arm of reviewed LowNinth: actual21 eighth9. Other R6 arms remain unresolved.
+The generic actual21/22 crossing derives its own width9 requirement from the actual prefix 和 original scalar tail. Three actual zero carry recurrences force the intermediate ninth coefficient both positive 和 zero. The A3 R6 consumer removes actual21 eighth9 while retaining the SAME original cap rows, offsets0/80/160 和 clock boundary.
 
-Four exact helpers, one new scalar proof and two new actual endpoints; no extra width or carry premise in the A3 consumer. All source, native, ordinary196 entry and whole-A3/P196 claims remain explicitly separate. No frozen cohort, accepted object or resource limit changed.
+Source43ba9bbb2159994a926e2ef87cf818a86969c3df is unchanged. Full independent source/API review176f53cc4bb7fa9942733af4874342ed0ffa1d88 passes all7 declarations,4 exact helper copies,5 file bindings, the internal width argument, actual carry recurrences 和 all imported projection types.
+
+Native compilation, SAME-object kernel replay 和 axiom audit remain pending. No whole R6/A3 exclusion or original196 entry is claimed. Frozen34/44 is unchanged.
