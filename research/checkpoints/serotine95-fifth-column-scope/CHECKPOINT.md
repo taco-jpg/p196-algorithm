@@ -1,3 +1,3 @@
-# Fifth-column input checkpoint
+# Fifth-column actual result checkpoint
 
-Exact original268 input projection 和 new recurrence/Lean specification are preserved before the authorized Serotine6086 evaluation. No original path was regenerated. New evaluation count0; no native/ref/active gate changes. The next result checkpoint must preserve the actual outputs of the one authorized evaluation 和 distinguish computation from Lean acceptance. Original010a2 receipt intake remains pending its existing carrier.
+The one authorized Serotine6086 evaluation is complete:2,607,104 assignments,3,072 survivors,83 original paths,28 original fourth histories,11 original fourth pairs,154 exact joint five-prefix pairs. Original pairs(9,4) 和(9,7) disappear in this relaxation. Every surviving assignment 和 all fifth coordinates are preserved in the exact binary artifact. Deterministic source, original input/proof provenance, full correlated projections, witness IDs, 和 separate saved-output replay are preserved. No original generation or native run was repeated. Lean specification remains complete but uncompiled; no new theorem is accepted. Original010a2 actual carrier remains pending.
