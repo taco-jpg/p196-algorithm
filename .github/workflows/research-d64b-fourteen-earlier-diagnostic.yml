@@ -1,0 +1,37 @@
+name: research-d64b-fourteen-earlier-diagnostic
+on:
+  push:
+    branches: [research/d64b-fourteen-earlier-diagnostic]
+permissions:
+  contents: read
+concurrency:
+  group: d64b-fourteen-earlier-diagnostic
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LEAN_NUM_THREADS: "1"
+      PYTHONUNBUFFERED: "1"
+      EXPECTED_MANIFEST_SHA256: "e2dfc343bdbeb22a7b1b1316dbf8d507f576b8c1ac00975324b759654bec51d1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Install exact official Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Capture one exact-source diagnostic
+        run: python3 research/checkpoints/d64b-fourteen-earlier-diagnostic/diagnose.py
+      - name: Preserve full diagnostic without truncation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-fourteen-earlier-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d64b-fourteen-earlier-diagnostic
+          if-no-files-found: error
+          retention-days: 30
