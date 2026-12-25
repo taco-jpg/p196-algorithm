@@ -397,8 +397,9 @@ theorem caps_phase33_five_eleven_eleven_predecessors_five
   have exact32 : (Q 32).take 5=[18,1,4,7,13] := by
     simpa only [h13] using p32five
   have exact31 : (Q 31).take 5=[8,10,11,13,6] := by
+    change (Q 31).getD 4 0=6 at h31six
     rw [take_succ_getD (Q 31) 4 (by have := hlen 31 (by decide); omega),
-      p31four] <;> simpa only [h31six]
+      p31four,h31six]
   exact ⟨exact32,exact31,h315⟩
 
 #print axioms caps_phase32_one_four_seven_fifth_domain

@@ -13,3 +13,9 @@ Independent review: Git blob `3572edb436f4b129dc709b8608041ce9b74e2257`.
 ## Exact proof-only source revision
 
 Current canonical source: `d2c58dba3071cb1271f29bdc11f82de4bc59a472`, SHA256 `a9747679cec060e3c97165a52f2e04fcde8d4fbef2ba325db01f48d8f22513d4`. The original reviewed source `2ba36a9709943cd82c24a3f7430fe74e6b230a35` remains preserved. Revision map `bcbaa13d799826430aa2e69684ec1d182d04ddff` and independent delta review `826a88d9f48a171cec1c82ad737594f53bec0a37` bind the targeted alias, unsupported-tactic and nested-take repairs. All mathematical statements, imports and options are unchanged. Actual compilation, official replay and endpoint audits remain pending.
+
+## Reviewed repair after original run 51729066262
+
+The original FifthBound source failed at line401:19 before canonical verification. Current source `f813f04d5b19a2c97440158da5bf18488e9dbe22` changes one proof span: it makes the existing row-coordinate equality explicit before rewriting the same five-entry prefix. The 18 theorem signatures, 2 registered endpoints, imports 和 options remain unchanged.
+
+Independent source review: `c1868cd544eb8910929388633550af6138b33a9e`. Reviewed revision map: `7ad3d9401c7ad09d21a0544c9c3cf3065dbb2b65`. Complete retained evidence packet: `fc6ba5dd25ca815fd1f23663a4b3cd2b34a0d65b`. Original native failure cost remains separate from successful-object costs. 这 repaired source is not yet compiled or replayed.
