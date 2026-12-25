@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Growing boundary, Forward17, and Finite1: three pending modules, three endpoints, nine strict stages; unchanged eight-original-object context."""
+"""Incoming upper cuts, ForwardSeventh, and repaired Q9: three modules, six endpoints, nine strict stages; nine original-object inputs, with boundary custody required."""
 from pathlib import Path, PurePosixPath
 import hashlib, importlib.util, io, json, os, re, resource, shutil
 import signal, stat, subprocess, sys, tarfile, time, traceback, zipfile
@@ -17,7 +17,7 @@ ALIGNMENT_INTAKE=HERE/"ALIGNMENT_INTAKE.json"
 ADDITIONAL_INTAKES=HERE/"ADDITIONAL_INTAKES.json"
 FULL_CLOSURE=HERE/"DEPENDENCY_CLOSURE.json"
 SOURCE_PACKET="research/checkpoints/serotine95-fourth-producers4-gate"
-SOURCE_PACKET_COMMIT="e063862d06b39ab034613551bd0da27f7a95c120"  # Root-bound exact prepared source/review snapshot.
+SOURCE_PACKET_COMMIT="1c45505d82ff9c01745a5aaf6b387ab2dd11abac"  # Root-bound exact prepared source/review snapshot.
 BRANCH="research/serotine95-mixed-prefix-20261224"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
@@ -30,10 +30,14 @@ FIFTH_PHYSICAL="P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysi
 SIX_SUPPORT="P196.Actual196NongrowthAdjacency.OuterElevenNineSixRecurrenceSupport"
 Q9="P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic"
 FINITE1="P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor1"
-ADDITIONAL_MODULES=[SIX_SUPPORT,PAIR_ARITHMETIC,FIFTH_ARITHMETIC,FIFTH_PHYSICAL,Q9]
+BOUNDARY="P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary"
+BOUNDARY_INTAKE=HERE/"BOUNDARY_INTAKE.json"
+BOUNDARY_EXPECTED_SOURCE=json.loads(r"""{"module":"P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary","source":{"bytes":4946,"sha256":"4e06c9a4c124b9d02cd229740cb0ada4c3b9f8f57548b5004754e4ecbe5724b1","git_blob":"709a3b192773596e9d3c37dd8e95374de5b31ffa"},"audit":{"bytes":779,"sha256":"b5423dd6290e1e73d3a676fafe33d1c02b4e5dac9697328e0f669611db7503fa","git_blob":"fd5ff83ae4778a46b6dae8a0e0b25a70b6e673e8"},"imports":["P196.Foundations.LychrelDigitSums"],"source_imports":["P196.Foundations.LychrelDigitSums"],"endpoints":["P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary.growing_nine_zero_low_upper_one_forces_next_upper_zero"]}""")
+BOUNDARY_OBJECT={"bytes":364648,"sha256":"402d712d3aad4bda63c12d561de637c77b34454b4a38b80392608b2d4b3d9853"}
+ADDITIONAL_MODULES=[SIX_SUPPORT,PAIR_ARITHMETIC,FIFTH_ARITHMETIC,FIFTH_PHYSICAL,Q9,BOUNDARY]
 EXPECTED_OLD_MODULES=[FOUNDATION,PREFIX,ALIGNMENT,*ADDITIONAL_MODULES]
-EXPECTED_MODULES=["P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineForwardSeventeenBound","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor1"]
-EXPECTED_ENDPOINTS=["P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary.growing_nine_zero_low_upper_one_forces_next_upper_zero","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineForwardSeventeenBound.nine_step_nine_nine_sixth_one_fifth_ge_seventeen","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor1.candidate4_filter1"]
+EXPECTED_MODULES=["P196.Actual196NongrowthAdjacency.OuterSevenFourNineHead34SeventhUpperCuts","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNinePhysical"]
+EXPECTED_ENDPOINTS=["P196.Actual196NongrowthAdjacency.OuterSevenFourNineHead34SeventhUpperCuts.two_step_head34_nine_one_nine_eighteen_eighth_le_nine","P196.Actual196NongrowthAdjacency.OuterSevenFourNineHead34SeventhUpperCuts.two_step_head34_nine_one_nine_eighteen_upper_seventh_zero","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure.nine_step_nine_nine_one_sixth_eighteen_forces_initial_upper_sixth","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure.nine_step_nine_nine_eighteen_sixth_tail_cases","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure.nine_step_nine_nine_eighteen_seventh_tail_profile","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNinePhysical.nine_step_fourth_nine_joint_support"]
 ALIGNMENT_ENDPOINTS=[ALIGNMENT+".six_step_third_alignment",ALIGNMENT+".canonical_six_step_third_alignment"]
 CLASSIFIER_DESCRIPTOR_BINDING=json.loads(r"""{"commit":"f35c1a00d15ee8fd85dc5e654e5d077039ef3d00","path":"research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/independent_intake/CLASSIFIER_INTAKE_BOUND.json","local_file":"original_intake_descriptors/CLASSIFIER_INTAKE_BOUND.json","bytes":16301,"sha256":"af95e4966b40a71b79b242287a282250f2943b9e922b5877170869b383940aa5","git_blob":"e962760a0e1125d8ec845ad98358ef7ba793f454"}""")
 CLASSIFIER_EXPECTED=json.loads(r"""{"module":"P196.Actual196NongrowthAdjacency.OuterElevenNineFourthColumnClassifier","run_id":51800149642,"run_attempt":1,"source_commit":"738ac8f704dc5c5f45a91f923ffa65089fc9e73d","original_source_packet_commit":"2a109f92de6b861ea19cf0088536d4d0affd924d","target_index":1,"source":{"bytes":111100,"sha256":"b10a7bd1b2bcbb263f1f870afaa63ef17652705fc75b191d9024c10bf9814918","git_blob":"3161e64e215eddd67feac7f784a953690a58a91f"},"audit":{"bytes":639,"sha256":"a1ca9af6a946741cb2235cbd8b2e799fdfbdc48c1c4c1be8a6a5a108e91cb0cc","git_blob":"67fc343c43cbe7a074062fa330e27af5f0d950eb"},"imports":["P196.Actual196NongrowthAdjacency.OuterElevenNineSixRecurrenceSupport"],"source_imports":["Std","P196.Actual196NongrowthAdjacency.OuterElevenNineSixRecurrenceSupport"],"endpoints":["P196.Actual196NongrowthAdjacency.OuterElevenNineFourthColumnClassifier.candidate_support"]}""")
@@ -108,6 +112,13 @@ Q9_DESCRIPTOR_BINDING=json.loads(r"""{"commit":"8a903f9783f38cc880a2e268112fedfe
 Q9_EXPECTED=json.loads(r"""{"module":"P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic","run_id":51785343977,"run_attempt":1,"job_id":160094092615,"source_commit":"b46cca6756f55d4925c26d7aa4efa9bd9419a906","original_source_packet_commit":"13191d6e78329053e67606473991c8906b217e94","target_index":1,"source":{"bytes":29132,"sha256":"5a660a2b43108da489eda6b8ae4e533f1ddf11b2a4a33e4499a6b685444ac52e","git_blob":"8a06bdae7b882cfab785458011204c5a9d414d95"},"audit":{"bytes":8386,"sha256":"2c172ca7b5d0ce3d9b0282a5114830d9e3330a45f4c03e05a6a0bb4af3b5f221","git_blob":"958f71789305f6178834ca1b0e2116f1b9f77289"},"imports":["P196.Foundations.LychrelDigitSums"],"source_imports":["P196.Foundations.LychrelDigitSums"],"endpoints":["P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.future_fifth_support","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_two_fifth_tuple_cover","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_six_fifth_tuple_cover","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_four_fifth_tuple_cover","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_eight_fifth_tuple_cover","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_nine_fifth_tuple_cover"]}""")
 Q9_OBJECT=json.loads(r"""{"bytes":24831688,"sha256":"6e28c972dbed060aa05680c27d8030adf089df8fd5a0ca9737f8227e7dd9cb47","git_blob":"42a863e99d30bde412a6b9f59ce6971d5e73df59"}""")
 CONTROL_FILES=(
+ "BOUNDARY_INTAKE.json",
+ "BOUND_SEVENTH_Q9_SOURCE_API_BINDINGS.json",
+ "BOUND_SEVENTH_Q9_CONTROL_DELTA.json",
+ "BOUND_SEVENTH_Q9_PREPARATION_MANIFEST.json",
+ "BOUND_SEVENTH_Q9_STATIC_CHECKS.json",
+ "reviews/UpperCuts.COMBINED_REVIEW.json",
+ "reviews/ForwardSeventh.COMBINED_REVIEW.json",
  "reviews/GrowingBoundary.COMBINED_REVIEW.json",
  "BOUNDARY_FRONTIER_CONTROL_DELTA.json",
  "BOUNDARY_FRONTIER_PREPARATION.json",
@@ -193,8 +204,8 @@ def load_scope(armed=True):
     scope=json.loads(SCOPE.read_text())
     assert [t["module"] for t in scope["targets"]]==EXPECTED_MODULES
     assert [e for t in scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
-    assert scope["new_module_count"]==3 and scope["new_endpoint_count"]==3
-    assert scope["old_module_count"]==8
+    assert scope["new_module_count"]==3 and scope["new_endpoint_count"]==6
+    assert scope["old_module_count"]==9
     assert scope["selected_old_modules"]==EXPECTED_OLD_MODULES
     assert scope["source_commit"]==SOURCE_PACKET_COMMIT
     assert scope["activation_branch"]==BRANCH
@@ -202,13 +213,14 @@ def load_scope(armed=True):
     for key in ("old_builds","old_replays","new_tool_builds","new_trace_files","new_ledger_entries"):
         assert scope[key]==0
     if armed:
-        assert scope["status"]=="FROZEN", "BLOCKED: ready-fifth-three scope is not frozen"
+        assert scope["status"]=="FROZEN", "BLOCKED: bound-seventh-Q9 scope is not frozen"
         assert scope["source_api_review"]=="SOURCE_API_PASS_NATIVE_PENDING"
         assert is_hex(SOURCE_PACKET_COMMIT,40), "BLOCKED: source snapshot not bound"
         assert is_hex(scope["activation_base"],40)
         assert isinstance(scope["root_control_review"],dict)
         assert scope["raw_original_alignment_acceptance_ready"] is True
         assert scope["raw_additional_acceptance_ready"] is True
+        assert scope["raw_boundary_acceptance_ready"] is True, "BLOCKED: original boundary custody and intake pending"
         assert scope["source_api_reviews_complete"] is True
     return scope
 
@@ -363,32 +375,43 @@ def preflight():
             assert [m for m in imports if m!="Std"]==target["imports"]
         assert re.findall(r"(?m)^#print axioms (.+)$",source)==target["source_axiom_commands"]
         audit=(ROOT/target["audit_path"]).read_text()
-        assert len(re.findall(r"(?m)^example\b",audit))==1
+        examples=list(re.finditer(r"(?m)^example(?=\s|\()",audit))
+        assert len(examples)==len(target["endpoints"])
         assert re.findall(r"(?m)^#print axioms (.+)$",audit)==target["endpoints"]
-        declaration="theorem "+target["endpoints"][0].split(".")[-1]+"\n"
-        begin=source.index(declaration)+len(declaration)
-        public_type_raw=source[begin:source.index(" := by",begin)]
-        public_type=public_type_raw.strip()
-        example_header=re.search(r"(?m)^example(?=\s|\()",audit)
-        assert example_header is not None
-        example_begin=example_header.end()
-        expanded_type=audit[example_begin:audit.index(" :=",example_begin)].strip()
-        assert expanded_type==public_type
-        if target["review"]["format"]=="expanded-normalized-reviewed-commit":
-            reviewed_type=review["full_public_type"]
-            assert reviewed_type.strip()==public_type
-            assert review["full_type"]["bytes"]==len(reviewed_type.encode())
-            assert review["full_type"]["sha256"]==sha(reviewed_type.encode())
-            assert review["full_type"]["normalized_sha256"]==sha(" ".join(public_type.split()).encode())
-        elif target["review"]["format"]=="expanded-reviewed-commit":
-            assert review["full_public_type"].strip()==public_type
-        elif target["review"]["format"]=="expanded-map-reviewed-commit":
-            endpoint=target["endpoints"][0]
-            assert review["full_public_types"][endpoint].strip()==public_type
-            assert review["full_expanded_types"][endpoint].strip()==expanded_type
-        elif target["review"]["format"]=="expanded-type-digest-reviewed-commit":
-            assert review["public_type"]["bytes"]==len(public_type_raw.encode())
-            assert review["public_type"]["sha256"]==sha(public_type_raw.encode())
+        if target["review"]["format"]=="expanded-map-reviewed-commit":
+            assert set(review["full_public_types"])==set(target["endpoints"])
+            assert set(review["full_expanded_types"])==set(target["endpoints"])
+        else:
+            assert len(target["endpoints"])==1
+        for endpoint_index,endpoint in enumerate(target["endpoints"]):
+            declaration="theorem "+endpoint.split(".")[-1]+"\n"
+            assert source.count(declaration)==1
+            begin=source.index(declaration)+len(declaration)
+            public_type_raw=source[begin:source.index(" := by",begin)]
+            public_type=public_type_raw.strip()
+            example_begin=examples[endpoint_index].end()
+            example_end=examples[endpoint_index+1].start() if endpoint_index+1<len(examples) else len(audit)
+            example_text=audit[example_begin:example_end]
+            body=re.search(r" :=[ \t]*(?:by[ \t]*\n|\n)",example_text)
+            assert body is not None
+            expanded_type=example_text[:body.start()].strip()
+            assert expanded_type==public_type
+            assert target["public_source_types"][endpoint]==declaration+public_type_raw
+            assert target["expanded_audit_types"][endpoint]==expanded_type
+            if target["review"]["format"]=="expanded-normalized-reviewed-commit":
+                reviewed_type=review["full_public_type"]
+                assert reviewed_type.strip()==public_type
+                assert review["full_type"]["bytes"]==len(reviewed_type.encode())
+                assert review["full_type"]["sha256"]==sha(reviewed_type.encode())
+                assert review["full_type"]["normalized_sha256"]==sha(" ".join(public_type.split()).encode())
+            elif target["review"]["format"]=="expanded-reviewed-commit":
+                assert review["full_public_type"].strip()==public_type
+            elif target["review"]["format"]=="expanded-map-reviewed-commit":
+                assert review["full_public_types"][endpoint].strip()==public_type
+                assert review["full_expanded_types"][endpoint].strip()==expanded_type
+            elif target["review"]["format"]=="expanded-type-digest-reviewed-commit":
+                assert review["public_type"]["bytes"]==len(public_type_raw.encode())
+                assert review["public_type"]["sha256"]==sha(public_type_raw.encode())
     for name in CONTROL_FILES:
         put(EVIDENCE/"controls"/name,(HERE/name).read_bytes())
     record("preflight.json",{"status":"PASS","head":git("rev-parse","HEAD").decode().strip(),
@@ -815,13 +838,52 @@ def q9_spec(scope):
     bound_origin(archive)
     return spec
 
+def boundary_spec(scope):
+    assert scope["raw_boundary_acceptance_ready"] is True, "BLOCKED: original boundary intake pending"
+    check(BOUNDARY_INTAKE,scope["boundary_intake_sha256"])
+    slot=json.loads(BOUNDARY_INTAKE.read_text())
+    assert slot["schema"]=="p196-r140-boundary-original-intake-slot-v1"
+    assert slot["status"]=="BOUND_ORIGINAL_STANDALONE_MODULE_INTAKE"
+    assert slot["module"]==BOUNDARY and slot["expected_source"]==BOUNDARY_EXPECTED_SOURCE
+    assert isinstance(slot["descriptor_binding"],dict)
+    spec=json.loads(bound_origin(slot["descriptor_binding"]))
+    assert spec["schema"]=="p196-r95-original-standalone-module-intake-v1"
+    assert spec["status"]=="ORIGINAL_STANDALONE_MODULE_INTAKE_VERIFIED"
+    expected=spec["expected"]
+    for field,value in BOUNDARY_EXPECTED_SOURCE.items():
+        assert expected[field]==value
+    assert expected["run_id"]==51844442989 and expected["run_attempt"]==1
+    assert expected["target_index"]==1
+    assert is_hex(slot["expected_native_head"],40)
+    assert is_hex(slot["expected_original_source_packet_commit"],40)
+    assert expected["source_commit"]==slot["expected_native_head"]
+    assert expected["original_source_packet_commit"]==slot["expected_original_source_packet_commit"]
+    assert spec["original_artifact_metadata"]["job_id"]==160282493031
+    assert spec["original_cohort_status"]=="STANDALONE_ACCEPTED_ALL_TARGETS"
+    assert {"bytes":spec["object"]["bytes"],"sha256":spec["object"]["sha256"]}==BOUNDARY_OBJECT
+    assert isinstance(spec["cohort_receipt"],dict)
+    assert spec["trace"] is None and spec["canonical_replay_key"] is None
+    assert slot["archive"]==spec["archive"] and slot["intake_review"]==spec["intake_review"]
+    assert is_hex(slot["carrier_commit"],40) and slot["carrier_commit"]==spec["archive"]["commit"]
+    review=json.loads(bound_origin(spec["intake_review"]))
+    assert isinstance(slot["intake_review_schema"],str) and slot["intake_review_schema"]
+    assert isinstance(slot["intake_review_status"],str) and slot["intake_review_status"]
+    assert review["schema"]==slot["intake_review_schema"] and review["status"]==slot["intake_review_status"]
+    assert review["checks_failed"]==0 and review["blockers"]==[]
+    assert contains_node(review,BOUNDARY) and contains_node(review,51844442989)
+    assert contains_node(review,BOUNDARY_OBJECT["sha256"])
+    assert contains_node(review,BOUNDARY_EXPECTED_SOURCE["source"]["sha256"])
+    return spec
+
 def additional_specs(scope):
     check(ADDITIONAL_INTAKES,scope["additional_intakes_sha256"])
     data=json.loads(ADDITIONAL_INTAKES.read_text())
     assert data["schema"]=="p196-r95-five-additional-original-standalone-inputs-v1"
-    assert [s["expected"]["module"] for s in data["modules"]]==ADDITIONAL_MODULES
+    assert [s["expected"]["module"] for s in data["modules"]]==ADDITIONAL_MODULES[:-1]
+    modules=data["modules"]+[boundary_spec(scope)]
+    assert [s["expected"]["module"] for s in modules]==ADDITIONAL_MODULES
     assert scope["raw_additional_acceptance_ready"] is True
-    for spec in data["modules"]:
+    for spec in modules:
         if spec["expected"]["module"]==Q9:
             assert spec==q9_spec(scope)
             continue
@@ -863,7 +925,7 @@ def additional_specs(scope):
         assert spec["unused_historical_modules_not_restored"] is True
         bound_origin(spec["intake_review"])
         bound_origin(spec["archive"])
-    return data["modules"]
+    return modules
 
 ORIGINAL_STANDALONE_CACHE={}
 
@@ -1131,7 +1193,7 @@ def prepare():
                 "object_relative_path":str(obj.relative_to(CONTEXT))}
             assert dependencies[module]["source"]["sha256"]==item["source_sha256"]
             assert dependencies[module]["object"]["sha256"]==item["object_sha256"]
-        assert len(dependencies)==8
+        assert len(dependencies)==9
         for index,target in enumerate(scope["targets"],1):
             source=CONTEXT/module_path(target["module"],".lean")
             put(source,(ROOT/target["source_path"]).read_bytes());source.chmod(0o444)
@@ -1148,10 +1210,11 @@ def prepare():
             "closure_sha256":digest(CLOSURE),"intake_sha256":digest(INTAKE),
             "dependencies":dependencies,"toolchain":toolchain,"standard_imports":standard,
             "checker_source_commit":closure["runtime"]["checker_commit"],
-            "old_module_count":8,"old_builds":0,"old_replays":0,"new_tool_builds":0,
-            "source_object_files":16,
+            "old_module_count":9,"old_builds":0,"old_replays":0,"new_tool_builds":0,
+            "source_object_files":18,
             "alignment_intake_sha256":digest(ALIGNMENT_INTAKE),
             "additional_intakes_sha256":digest(ADDITIONAL_INTAKES),
+            "boundary_intake_sha256":digest(BOUNDARY_INTAKE),
             "full_closure_sha256":digest(FULL_CLOSURE),"lake_trace_synthesized":False,"ledger_written":False})
         complete=True
     finally:
@@ -1190,7 +1253,7 @@ class NativeGate:
         assert self.bound["head"]==git("rev-parse","HEAD").decode().strip()
         assert self.bound["scope_sha256"]==digest(SCOPE)
         assert self.bound["closure_sha256"]==digest(CLOSURE) and self.bound["intake_sha256"]==digest(INTAKE)
-        assert self.bound["old_module_count"]==8 and len(self.bound["dependencies"])==8
+        assert self.bound["old_module_count"]==9 and len(self.bound["dependencies"])==9
         self.lean=self.bound["toolchain"]["lean"]["path"]
         self.checker=self.bound["toolchain"]["checker"]["path"]
         self.env={"LEAN_PATH":str(CONTEXT),"LEAN_SYSROOT":str(Path(self.lean).parent.parent),
@@ -1382,9 +1445,9 @@ class NativeGate:
             "mode":"standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit",
             "source_commit":git("rev-parse","HEAD").decode().strip(),
             "original_source_packet_commit":self.scope["source_commit"],
-            "modules":self.accepted,"endpoint_count":3,"explicit_imported_types":3,
+            "modules":self.accepted,"endpoint_count":6,"explicit_imported_types":6,
             "strict_compilations":3,"official_same_object_replays":3,"native_processes":9,
-            "old_source_object_files_unchanged":16,"old_module_builds":0,"old_module_replays":0,
+            "old_source_object_files_unchanged":18,"old_module_builds":0,"old_module_replays":0,
             "old_mathematical_credit":0,"new_tool_builds":0,"canonical_verifier_invoked":False,
             "canonical_replay_ledger_used":False,"new_trace_files":0,"new_ledger_entries":0,
             "scope_sha256":digest(SCOPE),"dependency_context_sha256":digest(EVIDENCE/"dependency-context.json"),
