@@ -1,6 +1,6 @@
 # Fixed seventh-coordinate terminal interface
 
-This inactive packet contains one new module, `P196.Direct196Nongrowth.FixedIncomingSevenTerminal`, two full intended-type examples, and three new native stages. Source and audit bytes are frozen at `fcc9ca06d2e96d5fdcd8ce04a51e7bf2f5978a15`. The independent source/API/full-type review passed; native acceptance is not inferred.
+This inactive packet contains one new module, `P196.Direct196Nongrowth.FixedIncomingSevenTerminal`, two full intended-type examples, and three new native stages. Corrected source and audit bytes are frozen at `cdaee411ab86a28b2ab298169312f0f49fad5d61`. The independent source/API/full-type review passed; native acceptance is not inferred.
 
 ## Exact mathematical scope
 
@@ -23,3 +23,9 @@ The same source policy and elaboration guards apply without exceptions. Every ac
 ## Isolation
 
 The only new workflow is `.github/workflows/serotine91-fixed-seven-terminal.yml`, matching `research/serotine91-fixed-seven-terminal-verify-20261224`. Root alone may activate it. No ref or job is created by this packet. Existing workflow files in the source checkpoint are unchanged; no blanket trigger audit is claimed. Reachable project closure: one new target plus five old modules, six total. The standard `Lean` import comes from the same pinned toolchain.
+
+## Actual-error retry R1
+
+Original run51716381225 failed strict compilation on an unused `SevenColumn.Certificate` opening, followed by unresolved `wordPrefix` identifiers. It has one native attempt, zero accepted endpoints, and no accepted object, replay or audit. Complete original log/receipt/source/audit are retained in `prior_failure/`, and carrier `c2b95331457abbfdc4e4a00996ec49f333866d2d` remains an ancestor. The printed sorryAx lines are failed evidence, not acceptance.
+
+The source and audit header each remove exactly one unused namespace. Both public types, proof bodies, aliases, imports, full examples, source policy, dependency identities and native stage code remain unchanged. `controller_delta.json` records the historical original gate; `retry1.json` adds the exact two preparation-guard substitutions and this minimal source/audit repair. This candidate is inactive and uncompiled; root alone may retry on the same designated branch.

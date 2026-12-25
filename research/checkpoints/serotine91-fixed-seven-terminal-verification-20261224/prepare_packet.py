@@ -532,8 +532,8 @@ def prepare(args):
             "Original per-module endpoint counts differ")
     require("PENDING" not in repr(spec), "Frozen source, full-type audit and independent review are required")
     require([(row["source"]["original_commit"], row["source"]["sha256"]) for row in spec["modules"]] ==
-            [("fcc9ca06d2e96d5fdcd8ce04a51e7bf2f5978a15",
-              "65a271726478ee10bfa9108b085725738f37e3c1e79987ea40ade50506603df9")],
+            [("cdaee411ab86a28b2ab298169312f0f49fad5d61",
+              "e6d9fee1b870eee17ed0f9d5b76d98adb9748bd69c0eb234983d80bf88861d6c")],
             "The independently reviewed frozen terminal-interface source must remain unchanged")
     require(set(spec["dependencies"]) == {FOUNDATION}, "Exactly the original Foundation provenance module required")
     require(spec["dependency_compilations"] == spec["dependency_replays"] == 0, "No old import execution")
