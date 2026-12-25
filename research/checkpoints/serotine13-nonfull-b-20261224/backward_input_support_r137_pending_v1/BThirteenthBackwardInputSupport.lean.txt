@@ -1,0 +1,127 @@
+import P196Research13.BThirteenthBackwardZeroSpec
+import Init.Data.List.Pairwise
+import Init.Data.List.Nat.Range
+
+/-! Exact incoming-letter support of a single original inverseFeed column.
+Filtering the fixed range19 removes multiplicity without forgetting existence
+of any complete predecessor-port vector. This does not bound multi-column paths.
+Pending strict compilation, same-object replay, and full imported audits. -/
+namespace P196Research13.BThirteenthBackwardInputSupport
+open Agent107.FoldedTransducer
+open P196Research13.BThirteenthBackwardZero
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 2000000
+
+def inputSupport : List State → Nat → List Nat
+  | [], y => [y]
+  | t :: ts, y => (List.range 19).filter fun a =>
+      (inputSupport ts y).any fun b =>
+        (inverseNext t b).any fun w => decide (w.2 = a)
+
+private theorem inverseNext_letter_lt {t : State} {b : Nat} {w : State × Nat}
+    (hmem : w ∈ inverseNext t b) : w.2 < 19 := by
+  unfold inverseNext at hmem
+  rcases List.mem_flatMap.mp hmem with ⟨s, _, hs⟩
+  rcases List.mem_filterMap.mp hs with ⟨a, ha, he⟩
+  split at he
+  · have hpair : (s, a) = w := Option.some.inj he
+    subst w
+    exact List.mem_range.mp ha
+  · cases he
+
+/-- Membership retains existence of the entire SAME predecessor-port vector. -/
+theorem mem_inputSupport_iff (ts : List State) (y a : Nat) :
+    a ∈ inputSupport ts y ↔ ∃ ss, (a, ss) ∈ inverseFeed ts y := by
+  induction ts generalizing a with
+  | nil =>
+      constructor
+      · intro ha
+        have h : a = y := List.mem_singleton.mp ha
+        subst a
+        exact ⟨[], List.mem_singleton.mpr rfl⟩
+      · rintro ⟨ss, hs⟩
+        have h : (a, ss) = (y, []) := List.mem_singleton.mp hs
+        exact List.mem_singleton.mpr (congrArg Prod.fst h)
+  | cons t ts ih =>
+      constructor
+      · intro ha
+        rcases List.mem_filter.mp ha with ⟨_, hsome⟩
+        rcases List.any_eq_true.mp hsome with ⟨b, hb, hhead⟩
+        rcases List.any_eq_true.mp hhead with ⟨w, hw, hwa⟩
+        have hwa' : w.2 = a := of_decide_eq_true hwa
+        rcases (ih b).mp hb with ⟨ss, hss⟩
+        refine ⟨w.1 :: ss, ?_⟩
+        apply List.mem_flatMap.mpr
+        refine ⟨(b, ss), hss, ?_⟩
+        apply List.mem_map.mpr
+        exact ⟨w, hw, Prod.ext hwa' rfl⟩
+      · rintro ⟨ss, hs⟩
+        rcases List.mem_flatMap.mp hs with ⟨v, hv, hmap⟩
+        rcases List.mem_map.mp hmap with ⟨w, hw, heq⟩
+        have hwa : w.2 = a := congrArg Prod.fst heq
+        apply List.mem_filter.mpr
+        refine ⟨List.mem_range.mpr ?_, ?_⟩
+        · have hlt := inverseNext_letter_lt hw
+          simpa only [hwa] using hlt
+        · apply List.any_eq_true.mpr
+          refine ⟨v.1, (ih v.1).mpr ⟨v.2, hv⟩, ?_⟩
+          exact List.any_eq_true.mpr ⟨w, hw, decide_eq_true hwa⟩
+
+/-- Empty support is equivalent to an empty full inverse, in both directions. -/
+theorem inputSupport_eq_nil_iff (ts : List State) (y : Nat) :
+    inputSupport ts y = [] ↔ inverseFeed ts y = [] := by
+  constructor
+  · intro hempty
+    cases hh : inverseFeed ts y with
+    | nil => rfl
+    | cons v vs =>
+        have hv : v ∈ inverseFeed ts y := by
+          rw [hh]
+          exact List.mem_cons_self
+        have hs := (mem_inputSupport_iff ts y v.1).mpr ⟨v.2, hv⟩
+        rw [hempty] at hs
+        exact False.elim (List.not_mem_nil hs)
+  · intro hempty
+    cases hh : inputSupport ts y with
+    | nil => rfl
+    | cons a as =>
+        have ha : a ∈ inputSupport ts y := by
+          rw [hh]
+          exact List.mem_cons_self
+        rcases (mem_inputSupport_iff ts y a).mp ha with ⟨ss, hs⟩
+        rw [hempty] at hs
+        exact False.elim (List.not_mem_nil hs)
+
+/-- The support representation contains no duplicate incoming letters. -/
+theorem inputSupport_nodup (ts : List State) (y : Nat) :
+    (inputSupport ts y).Nodup := by
+  cases ts with
+  | nil =>
+      exact List.Pairwise.cons
+        (fun _ h => False.elim (List.not_mem_nil h)) List.Pairwise.nil
+  | cons t ts =>
+      exact List.Pairwise.filter
+        (fun a => (inputSupport ts y).any fun b =>
+          (inverseNext t b).any fun w => decide (w.2 = a))
+        (List.nodup_range (n := 19))
+
+/-- A single inverse column needs at most19 support letters. -/
+theorem inputSupport_length_le_nineteen (ts : List State) (y : Nat) :
+    (inputSupport ts y).length ≤ 19 := by
+  cases ts with
+  | nil => decide
+  | cons t ts =>
+      simpa only [inputSupport, List.length_range] using
+        (List.length_filter_le
+          (fun a => (inputSupport ts y).any fun b =>
+            (inverseNext t b).any fun w => decide (w.2 = a))
+          (List.range 19))
+
+#print axioms mem_inputSupport_iff
+#print axioms inputSupport_eq_nil_iff
+#print axioms inputSupport_nodup
+#print axioms inputSupport_length_le_nineteen
+end P196Research13.BThirteenthBackwardInputSupport

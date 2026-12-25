@@ -1,0 +1,308 @@
+import P196Research13.BThirteenthBackwardBoundarySpec
+import P196Research13.BThirteenthActualSearch
+
+/-! SAME-row finite-domain strengthening of the original thirteen-row centre
+adapter. The explicit twelve-row prefix fixes the penultimate tail, so a
+conditional backward census may use its actual [15,5]/0 value without losing
+history correlation. No new physical query, graph closure or196 membership is
+asserted. New source remains pending native verification. -/
+namespace P196Research13.BThirteenthActualBackwardBoundary
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Direct196Overflow.DeltaOneTripleOverflow
+open P196Research13.BThirteenthActualSearch
+open P196Research13.BThirteenthBackwardBoundary
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+private theorem width13_lower (k j : Nat) : 2 * k + 1 ≤ width13 k j := by
+  unfold width13
+  split
+  · omega
+  · split
+    · omega
+    · split
+      · omega
+      · split <;> omega
+
+private theorem actual_port_domain (L : Nat) (q : Nat → Nat) (i : Nat)
+    (ha : Admissible L q) (hi : i ≤ L) :
+    norm (actualState L q i) ∈ portStates (carry q L) := by
+  apply bounded_port_mem (actualState L q i) (carry q L) rfl
+  · exact carry_bounded q L ha.2.2.1 i hi
+  · exact carry_bounded q L ha.2.2.1 (L - i) (by omega)
+  · by_cases hz : carry q L = 0
+    · simp [actualState,hz]
+    · have he : extended q L (L - i) ≤ 9 := by
+        unfold extended
+        split
+        · exact output_bounded q (L - i)
+        · have := carry_bounded q L ha.2.2.1 L (by omega)
+          omega
+      simp only [actualState,if_neg hz]
+      omega
+
+private theorem odd_actual_tail_domain (a : Nat) (q : Nat → Nat) (xs : List Nat)
+    (ha : Admissible (2 * a + 1) q) (hx : ∀ b, b ∈ xs → b ≤ 18) :
+    (xs,some (q a)) ∈ tailInputs xs.length true := by
+  have hb : q a ≤ 18 := ha.2.2.1 a (by omega)
+  have he : q a % 2 = 0 := ha.2.2.2.2 a (by omega) (by omega)
+  have hdouble : q a = 2 * (q a / 2) := by omega
+  rw [hdouble]
+  exact odd_tail_mem xs (q a / 2) hx (by omega)
+
+private theorem even_nongrowth_tail (k : Nat) (q : Nat → Nat)
+    (ha : Admissible (2 * k) q) (hc : carry q (2 * k) = 0) :
+    PhysicalTail (actualState (2 * k) q k) [] none [] none := by
+  have ht : Terminal (actualState (2 * k) q k) none := by
+    simpa only [inputCenter,show (2 * k) / 2 = k by omega,
+      show (2 * k) % 2 = 0 by omega,if_true] using actual_terminal (2 * k) q ha
+  exact ⟨ht,by simp [terminalExtra,actualState,hc],
+    by simp [terminalCenter,actualState,hc]⟩
+
+theorem actual_typed_thirteen_boundary (k : Nat) (q : Nat → Nat → Nat) (hk : 1 ≤ k)
+    (ha : ∀ j, j < 13 → Admissible (width13 k j) (q j))
+    (hc : ∀ j, j < 13 → carry (q j) (width13 k j) = overflow13 j)
+    (hn : ∀ j, j < 13 → ∀ i, i < width13 k (j + 1) →
+      nextColumns (q j) (width13 k j) i = q (j + 1) i) :
+    TypedFlush rowTypes13 (ports13 k q k) ([],some (q 0 k))
+      ([q 13 k,q 13 (k + 1)],some (q 13 (k + 2))) ∧
+    TypedFlush (rowTypes13.take 12) ((ports13 k q k).take 12)
+      ([],some (q 0 k)) ([q 12 k,q 12 (k + 1)],some (q 12 (k + 2))) ∧
+    PhysicalTail (state13 k q 12 k) [q 12 k,q 12 (k + 1)] (some (q 12 (k + 2)))
+      [q 13 k,q 13 (k + 1)] (some (q 13 (k + 2))) := by
+  have prepend (j i : Nat) (hj : j < 13) (hi : i < width13 k j / 2)
+      (hi' : i ≤ k + 1) (xs ys : List Nat) (c d : Option Nat)
+      (hf : PhysicalTail (state13 k q j (i + 1)) xs c ys d) :
+      PhysicalTail (state13 k q j i) (q j i :: xs) c (q (j + 1) i :: ys) d := by
+    have ht := actual_transition (width13 k j) (q j) (ha j hj) i hi
+    have he := (actual_emit (width13 k j) (q j) (ha j hj) i hi).trans
+      (hn j hj i (by have := width13_lower k (j + 1); omega))
+    exact ⟨state13 k q j (i + 1),ys,ht,by rw [he],hf⟩
+  have hw0 : width13 k 0 = 2 * k + 1 := by simp [width13] <;> omega
+  have end0 : PhysicalTail (state13 k q 0 k) [] (some (q 0 k)) [] (some (q 1 k)) := by
+    have h := exported_odd_nongrowth_tail k (q 0) (q 1)
+      (by rw [← hw0]; exact ha 0 (by decide))
+      (by rw [← hw0]; simpa [overflow13] using hc 0 (by decide))
+      (by rw [← hw0]; exact hn 0 (by decide) k (by simp [width13] <;> omega))
+    simpa only [state13,hw0] using h
+  have h0 := end0
+  have hw1 : width13 k 1 = 2 * k + 1 := by simp [width13] <;> omega
+  have end1 : PhysicalTail (state13 k q 1 k) [] (some (q 1 k)) [q 2 k] none := by
+    have h := exported_odd_overflow_tail k (q 1) (q 2)
+      (by rw [← hw1]; exact ha 1 (by decide))
+      (by rw [← hw1]; simpa [overflow13] using hc 1 (by decide))
+      (by rw [← hw1]; exact hn 1 (by decide) k (by simp [width13] <;> omega))
+    simpa only [state13,hw1] using h
+  have h1 := end1
+  have hw2 : width13 k 2 = 2 * (k + 1) := by simp [width13] <;> omega
+  have end2 : PhysicalTail (state13 k q 2 (k + 1)) [] none [] none := by
+    have h := even_nongrowth_tail (k + 1) (q 2)
+      (by rw [← hw2]; exact ha 2 (by decide))
+      (by rw [← hw2]; simpa [overflow13] using hc 2 (by decide))
+    simpa only [state13,hw2] using h
+  have h2 := prepend 2 k (by decide) (by rw [hw2]; omega) (by omega)
+    [] [] none none end2
+  have hw3 : width13 k 3 = 2 * (k + 1) := by simp [width13] <;> omega
+  have end3 : PhysicalTail (state13 k q 3 (k + 1)) [] none [] none := by
+    have h := even_nongrowth_tail (k + 1) (q 3)
+      (by rw [← hw3]; exact ha 3 (by decide))
+      (by rw [← hw3]; simpa [overflow13] using hc 3 (by decide))
+    simpa only [state13,hw3] using h
+  have h3 := prepend 3 k (by decide) (by rw [hw3]; omega) (by omega)
+    [] [] none none end3
+  have hw4 : width13 k 4 = 2 * (k + 1) := by simp [width13] <;> omega
+  have end4 : PhysicalTail (state13 k q 4 (k + 1)) [] none [] (some (q 5 (k + 1))) := by
+    have h := exported_even_overflow_tail (k + 1) (q 4) (q 5)
+      (by rw [← hw4]; exact ha 4 (by decide))
+      (by rw [← hw4]; simpa [overflow13] using hc 4 (by decide))
+      (by rw [← hw4]; exact hn 4 (by decide) (k + 1) (by simp [width13] <;> omega))
+    simpa only [state13,hw4] using h
+  have h4 := prepend 4 k (by decide) (by rw [hw4]; omega) (by omega)
+    [] [] none (some (q 5 (k + 1))) end4
+  have hw5 : width13 k 5 = 2 * (k + 1) + 1 := by simp [width13] <;> omega
+  have end5 : PhysicalTail (state13 k q 5 (k + 1)) [] (some (q 5 (k + 1))) [] (some (q 6 (k + 1))) := by
+    have h := exported_odd_nongrowth_tail (k + 1) (q 5) (q 6)
+      (by rw [← hw5]; exact ha 5 (by decide))
+      (by rw [← hw5]; simpa [overflow13] using hc 5 (by decide))
+      (by rw [← hw5]; exact hn 5 (by decide) (k + 1) (by simp [width13] <;> omega))
+    simpa only [state13,hw5] using h
+  have h5 := prepend 5 k (by decide) (by rw [hw5]; omega) (by omega)
+    [] [] (some (q 5 (k + 1))) (some (q 6 (k + 1))) end5
+  have hw6 : width13 k 6 = 2 * (k + 1) + 1 := by simp [width13] <;> omega
+  have end6 : PhysicalTail (state13 k q 6 (k + 1)) [] (some (q 6 (k + 1))) [] (some (q 7 (k + 1))) := by
+    have h := exported_odd_nongrowth_tail (k + 1) (q 6) (q 7)
+      (by rw [← hw6]; exact ha 6 (by decide))
+      (by rw [← hw6]; simpa [overflow13] using hc 6 (by decide))
+      (by rw [← hw6]; exact hn 6 (by decide) (k + 1) (by simp [width13] <;> omega))
+    simpa only [state13,hw6] using h
+  have h6 := prepend 6 k (by decide) (by rw [hw6]; omega) (by omega)
+    [] [] (some (q 6 (k + 1))) (some (q 7 (k + 1))) end6
+  have hw7 : width13 k 7 = 2 * (k + 1) + 1 := by simp [width13] <;> omega
+  have end7 : PhysicalTail (state13 k q 7 (k + 1)) [] (some (q 7 (k + 1))) [] (some (q 8 (k + 1))) := by
+    have h := exported_odd_nongrowth_tail (k + 1) (q 7) (q 8)
+      (by rw [← hw7]; exact ha 7 (by decide))
+      (by rw [← hw7]; simpa [overflow13] using hc 7 (by decide))
+      (by rw [← hw7]; exact hn 7 (by decide) (k + 1) (by simp [width13] <;> omega))
+    simpa only [state13,hw7] using h
+  have h7 := prepend 7 k (by decide) (by rw [hw7]; omega) (by omega)
+    [] [] (some (q 7 (k + 1))) (some (q 8 (k + 1))) end7
+  have hw8 : width13 k 8 = 2 * (k + 1) + 1 := by simp [width13] <;> omega
+  have end8 : PhysicalTail (state13 k q 8 (k + 1)) [] (some (q 8 (k + 1))) [q 9 (k + 1)] none := by
+    have h := exported_odd_overflow_tail (k + 1) (q 8) (q 9)
+      (by rw [← hw8]; exact ha 8 (by decide))
+      (by rw [← hw8]; simpa [overflow13] using hc 8 (by decide))
+      (by rw [← hw8]; exact hn 8 (by decide) (k + 1) (by simp [width13] <;> omega))
+    simpa only [state13,hw8] using h
+  have h8 := prepend 8 k (by decide) (by rw [hw8]; omega) (by omega)
+    [] [q 9 (k + 1)] (some (q 8 (k + 1))) none end8
+  have hw9 : width13 k 9 = 2 * (k + 2) := by simp [width13] <;> omega
+  have end9 : PhysicalTail (state13 k q 9 (k + 2)) [] none [] (some (q 10 (k + 2))) := by
+    have h := exported_even_overflow_tail (k + 2) (q 9) (q 10)
+      (by rw [← hw9]; exact ha 9 (by decide))
+      (by rw [← hw9]; simpa [overflow13] using hc 9 (by decide))
+      (by rw [← hw9]; exact hn 9 (by decide) (k + 2) (by simp [width13] <;> omega))
+    simpa only [state13,hw9] using h
+  have mid9 := prepend 9 (k + 1) (by decide) (by rw [hw9]; omega) (by omega)
+    [] [] none (some (q 10 (k + 2))) (by simpa only [Nat.add_assoc] using end9)
+  have h9 := prepend 9 k (by decide) (by rw [hw9]; omega) (by omega)
+    [q 9 (k + 1)] [q 10 (k + 1)] none (some (q 10 (k + 2))) mid9
+  have hw10 : width13 k 10 = 2 * (k + 2) + 1 := by simp [width13] <;> omega
+  have end10 : PhysicalTail (state13 k q 10 (k + 2)) [] (some (q 10 (k + 2))) [] (some (q 11 (k + 2))) := by
+    have h := exported_odd_nongrowth_tail (k + 2) (q 10) (q 11)
+      (by rw [← hw10]; exact ha 10 (by decide))
+      (by rw [← hw10]; simpa [overflow13] using hc 10 (by decide))
+      (by rw [← hw10]; exact hn 10 (by decide) (k + 2) (by simp [width13] <;> omega))
+    simpa only [state13,hw10] using h
+  have mid10 := prepend 10 (k + 1) (by decide) (by rw [hw10]; omega) (by omega)
+    [] [] (some (q 10 (k + 2))) (some (q 11 (k + 2))) (by simpa only [Nat.add_assoc] using end10)
+  have h10 := prepend 10 k (by decide) (by rw [hw10]; omega) (by omega)
+    [q 10 (k + 1)] [q 11 (k + 1)] (some (q 10 (k + 2))) (some (q 11 (k + 2))) mid10
+  have hw11 : width13 k 11 = 2 * (k + 2) + 1 := by simp [width13] <;> omega
+  have end11 : PhysicalTail (state13 k q 11 (k + 2)) [] (some (q 11 (k + 2))) [] (some (q 12 (k + 2))) := by
+    have h := exported_odd_nongrowth_tail (k + 2) (q 11) (q 12)
+      (by rw [← hw11]; exact ha 11 (by decide))
+      (by rw [← hw11]; simpa [overflow13] using hc 11 (by decide))
+      (by rw [← hw11]; exact hn 11 (by decide) (k + 2) (by simp [width13] <;> omega))
+    simpa only [state13,hw11] using h
+  have mid11 := prepend 11 (k + 1) (by decide) (by rw [hw11]; omega) (by omega)
+    [] [] (some (q 11 (k + 2))) (some (q 12 (k + 2))) (by simpa only [Nat.add_assoc] using end11)
+  have h11 := prepend 11 k (by decide) (by rw [hw11]; omega) (by omega)
+    [q 11 (k + 1)] [q 12 (k + 1)] (some (q 11 (k + 2))) (some (q 12 (k + 2))) mid11
+  have hw12 : width13 k 12 = 2 * (k + 2) + 1 := by simp [width13] <;> omega
+  have end12 : PhysicalTail (state13 k q 12 (k + 2)) [] (some (q 12 (k + 2))) [] (some (q 13 (k + 2))) := by
+    have h := exported_odd_nongrowth_tail (k + 2) (q 12) (q 13)
+      (by rw [← hw12]; exact ha 12 (by decide))
+      (by rw [← hw12]; simpa [overflow13] using hc 12 (by decide))
+      (by rw [← hw12]; exact hn 12 (by decide) (k + 2) (by simp [width13] <;> omega))
+    simpa only [state13,hw12] using h
+  have mid12 := prepend 12 (k + 1) (by decide) (by rw [hw12]; omega) (by omega)
+    [] [] (some (q 12 (k + 2))) (some (q 13 (k + 2))) (by simpa only [Nat.add_assoc] using end12)
+  have h12 := prepend 12 k (by decide) (by rw [hw12]; omega) (by omega)
+    [q 12 (k + 1)] [q 13 (k + 1)] (some (q 12 (k + 2))) (some (q 13 (k + 2))) mid12
+  have hp (j : Nat) (hj : j < 13) :
+      norm (state13 k q j k) ∈ portStates (overflow13 j) := by
+    have h := actual_port_domain (width13 k j) (q j) k (ha j hj)
+      (by have := width13_lower k j; omega)
+    simpa only [state13,hc j hj] using h
+  have hnone : ∀ a, a ∈ ([] : List Nat) → a ≤ 18 := by simp
+  have hone (j : Nat) (hj : j < 13) : ∀ a, a ∈ [q j k] → a ≤ 18 := by
+    intro a he
+    have heq : a = q j k := List.mem_singleton.mp he
+    rw [heq]
+    exact (ha j hj).2.2.1 k (by have := width13_lower k j; omega)
+  have htwo (j : Nat) (hj : j < 13) :
+      ∀ a, a ∈ [q j k,q j (k + 1)] → a ≤ 18 := by
+    intro a he
+    simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at he
+    rcases he with rfl | rfl
+    · exact (ha j hj).2.2.1 k (by have := width13_lower k j; omega)
+    · exact (ha j hj).2.2.1 (k + 1) (by have := width13_lower k j; omega)
+  have hp0 : norm (state13 k q 0 k) ∈ portStates 0 := by
+    simpa [overflow13] using hp 0 (by decide)
+  have hi0 : ([],some (q 0 k)) ∈ tailInputs 0 true := by
+    exact odd_actual_tail_domain k (q 0) []
+      (by rw [← hw0]; exact ha 0 (by decide)) (hnone)
+  have hp1 : norm (state13 k q 1 k) ∈ portStates 1 := by
+    simpa [overflow13] using hp 1 (by decide)
+  have hi1 : ([],some (q 1 k)) ∈ tailInputs 0 true := by
+    exact odd_actual_tail_domain k (q 1) []
+      (by rw [← hw1]; exact ha 1 (by decide)) (hnone)
+  have hp2 : norm (state13 k q 2 k) ∈ portStates 0 := by
+    simpa [overflow13] using hp 2 (by decide)
+  have hi2 : ([q 2 k],none) ∈ tailInputs 1 false := by
+    exact even_tail_mem [q 2 k] (hone 2 (by decide))
+  have hp3 : norm (state13 k q 3 k) ∈ portStates 0 := by
+    simpa [overflow13] using hp 3 (by decide)
+  have hi3 : ([q 3 k],none) ∈ tailInputs 1 false := by
+    exact even_tail_mem [q 3 k] (hone 3 (by decide))
+  have hp4 : norm (state13 k q 4 k) ∈ portStates 1 := by
+    simpa [overflow13] using hp 4 (by decide)
+  have hi4 : ([q 4 k],none) ∈ tailInputs 1 false := by
+    exact even_tail_mem [q 4 k] (hone 4 (by decide))
+  have hp5 : norm (state13 k q 5 k) ∈ portStates 0 := by
+    simpa [overflow13] using hp 5 (by decide)
+  have hi5 : ([q 5 k],some (q 5 (k + 1))) ∈ tailInputs 1 true := by
+    exact odd_actual_tail_domain (k + 1) (q 5) [q 5 k]
+      (by rw [← hw5]; exact ha 5 (by decide)) (hone 5 (by decide))
+  have hp6 : norm (state13 k q 6 k) ∈ portStates 0 := by
+    simpa [overflow13] using hp 6 (by decide)
+  have hi6 : ([q 6 k],some (q 6 (k + 1))) ∈ tailInputs 1 true := by
+    exact odd_actual_tail_domain (k + 1) (q 6) [q 6 k]
+      (by rw [← hw6]; exact ha 6 (by decide)) (hone 6 (by decide))
+  have hp7 : norm (state13 k q 7 k) ∈ portStates 0 := by
+    simpa [overflow13] using hp 7 (by decide)
+  have hi7 : ([q 7 k],some (q 7 (k + 1))) ∈ tailInputs 1 true := by
+    exact odd_actual_tail_domain (k + 1) (q 7) [q 7 k]
+      (by rw [← hw7]; exact ha 7 (by decide)) (hone 7 (by decide))
+  have hp8 : norm (state13 k q 8 k) ∈ portStates 1 := by
+    simpa [overflow13] using hp 8 (by decide)
+  have hi8 : ([q 8 k],some (q 8 (k + 1))) ∈ tailInputs 1 true := by
+    exact odd_actual_tail_domain (k + 1) (q 8) [q 8 k]
+      (by rw [← hw8]; exact ha 8 (by decide)) (hone 8 (by decide))
+  have hp9 : norm (state13 k q 9 k) ∈ portStates 1 := by
+    simpa [overflow13] using hp 9 (by decide)
+  have hi9 : ([q 9 k,q 9 (k + 1)],none) ∈ tailInputs 2 false := by
+    exact even_tail_mem [q 9 k,q 9 (k + 1)] (htwo 9 (by decide))
+  have hp10 : norm (state13 k q 10 k) ∈ portStates 0 := by
+    simpa [overflow13] using hp 10 (by decide)
+  have hi10 : ([q 10 k,q 10 (k + 1)],some (q 10 (k + 2))) ∈ tailInputs 2 true := by
+    exact odd_actual_tail_domain (k + 2) (q 10) [q 10 k,q 10 (k + 1)]
+      (by rw [← hw10]; exact ha 10 (by decide)) (htwo 10 (by decide))
+  have hp11 : norm (state13 k q 11 k) ∈ portStates 0 := by
+    simpa [overflow13] using hp 11 (by decide)
+  have hi11 : ([q 11 k,q 11 (k + 1)],some (q 11 (k + 2))) ∈ tailInputs 2 true := by
+    exact odd_actual_tail_domain (k + 2) (q 11) [q 11 k,q 11 (k + 1)]
+      (by rw [← hw11]; exact ha 11 (by decide)) (htwo 11 (by decide))
+  have hp12 : norm (state13 k q 12 k) ∈ portStates 0 := by
+    simpa [overflow13] using hp 12 (by decide)
+  have hi12 : ([q 12 k,q 12 (k + 1)],some (q 12 (k + 2))) ∈ tailInputs 2 true := by
+    exact odd_actual_tail_domain (k + 2) (q 12) [q 12 k,q 12 (k + 1)]
+      (by rw [← hw12]; exact ha 12 (by decide)) (htwo 12 (by decide))
+  refine ⟨?_,?_,h12⟩
+  · change TypedFlush [⟨0,0,true⟩,⟨1,0,true⟩,⟨0,1,false⟩,⟨0,1,false⟩,⟨1,1,false⟩,⟨0,1,true⟩,⟨0,1,true⟩,⟨0,1,true⟩,⟨1,1,true⟩,⟨1,2,false⟩,⟨0,2,true⟩,⟨0,2,true⟩,⟨0,2,true⟩]
+      [state13 k q 0 k,state13 k q 1 k,state13 k q 2 k,state13 k q 3 k,state13 k q 4 k,state13 k q 5 k,state13 k q 6 k,state13 k q 7 k,state13 k q 8 k,state13 k q 9 k,state13 k q 10 k,state13 k q 11 k,state13 k q 12 k] ([],some (q 0 k)) ([q 13 k,q 13 (k + 1)],some (q 13 (k + 2)))
+    exact TypedFlush.cons hp0 hi0 h0 (TypedFlush.cons hp1 hi1 h1 (TypedFlush.cons hp2 hi2 h2 (TypedFlush.cons hp3 hi3 h3 (TypedFlush.cons hp4 hi4 h4 (TypedFlush.cons hp5 hi5 h5 (TypedFlush.cons hp6 hi6 h6 (TypedFlush.cons hp7 hi7 h7 (TypedFlush.cons hp8 hi8 h8 (TypedFlush.cons hp9 hi9 h9 (TypedFlush.cons hp10 hi10 h10 (TypedFlush.cons hp11 hi11 h11 (TypedFlush.cons hp12 hi12 h12 (TypedFlush.nil _)))))))))))))
+  · change TypedFlush [⟨0,0,true⟩,⟨1,0,true⟩,⟨0,1,false⟩,⟨0,1,false⟩,⟨1,1,false⟩,⟨0,1,true⟩,⟨0,1,true⟩,⟨0,1,true⟩,⟨1,1,true⟩,⟨1,2,false⟩,⟨0,2,true⟩,⟨0,2,true⟩]
+      [state13 k q 0 k,state13 k q 1 k,state13 k q 2 k,state13 k q 3 k,state13 k q 4 k,state13 k q 5 k,state13 k q 6 k,state13 k q 7 k,state13 k q 8 k,state13 k q 9 k,state13 k q 10 k,state13 k q 11 k] ([],some (q 0 k)) ([q 12 k,q 12 (k + 1)],some (q 12 (k + 2)))
+    exact TypedFlush.cons hp0 hi0 h0 (TypedFlush.cons hp1 hi1 h1 (TypedFlush.cons hp2 hi2 h2 (TypedFlush.cons hp3 hi3 h3 (TypedFlush.cons hp4 hi4 h4 (TypedFlush.cons hp5 hi5 h5 (TypedFlush.cons hp6 hi6 h6 (TypedFlush.cons hp7 hi7 h7 (TypedFlush.cons hp8 hi8 h8 (TypedFlush.cons hp9 hi9 h9 (TypedFlush.cons hp10 hi10 h10 (TypedFlush.cons hp11 hi11 h11 (TypedFlush.nil _))))))))))))
+
+/-- The actual normalized boundary ports occur in the exact complete backward
+path list. The final two pairs and centre are the supplied SAME final row. -/
+theorem actual_backward_boundary_membership (k : Nat) (q : Nat → Nat → Nat) (hk : 1 ≤ k)
+    (ha : ∀ j, j < 13 → Admissible (width13 k j) (q j))
+    (hc : ∀ j, j < 13 → carry (q j) (width13 k j) = overflow13 j)
+    (hn : ∀ j, j < 13 → ∀ i, i < width13 k (j + 1) →
+      nextColumns (q j) (width13 k j) i = q (j + 1) i)
+    (hleft : q 13 k = 11) (hright : q 13 (k + 1) = 11)
+    (hcentre : q 13 (k + 2) = 0) :
+    ((ports13 k q k).map norm,([],some (q 0 k))) ∈
+      backwardPaths rowTypes13 ([11,11],some 0) := by
+  have h := typed_flush_backward_complete (actual_typed_thirteen_boundary k q hk ha hc hn).1
+  simpa only [hleft,hright,hcentre] using h
+
+#print axioms actual_typed_thirteen_boundary
+#print axioms actual_backward_boundary_membership
+end P196Research13.BThirteenthActualBackwardBoundary
