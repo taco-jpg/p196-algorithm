@@ -1,0 +1,61 @@
+{
+  "schema": "p196-strengthened-gate-driver-binding-cycle-source-repair-v1",
+  "status": "SOURCE_ONLY_NOT_EXECUTED",
+  "finding": "The prospective driver pins the guard and full binding; requiring its unchanged final hash inside the guard would create a circular or impossible binding.",
+  "before_sha256": "e47b5c0f433408ee3882e4c05398ea2951679650c7c9a0ea32094c11ca601326",
+  "before_bytes": 63535,
+  "after_sha256": "55d32c6c760b6ca9f07d931239a3fa8b471996323fb0f6ffc43181b8f231da02",
+  "after_bytes": 68772,
+  "edits": [
+    {
+      "before": "BINDING_PATH = \"dfa196_search/direct36_strengthened_profile_binding.json\"\n",
+      "after": "BINDING_PATH = \"dfa196_search/direct36_strengthened_profile_binding.json\"\nDRIVER_PATH = \"dfa196_search/run_actual196_direct36_strengthened_profile.py\"\nDRIVER_COPY = PROOF_DIRECTORY + \"/bound_constructor_driver.py.txt\"\nBINDING_COPY = PROOF_DIRECTORY + \"/bound_constructor_binding.json\"\nORIGINAL_UNCONDITIONAL_GUARD_SHA = \"b2574665749b31ec02996c939cf4f27957a778f359d28385f42d403b16b9dff6\"\nORIGINAL_BINDING_RAW_SHA = \"7b0722f03eb47895cd8aea0bcf82a5bb8a4658a8795fac25414669e4840fb3a9\"\nBINDING_WITHOUT_NEW_PIN_CANONICAL_SHA256 = \"1834fd90fa4d391bd9ba3a83db6a3734dff305bf8ddaac991d1d6671e04f3d44\"\n",
+      "occurrences": 1
+    },
+    {
+      "before": "def _context(root, pin, inherited, *, run):",
+      "after": "def _bound_constructor(root, pin, guard_sha, *, run, outer):\n    \"\"\"Verify the exact permitted guard/binding literals without a hash cycle.\"\"\"\n    driver_entry = next(row for row in CONSTRUCTOR_FILES if row[\"path\"] == DRIVER_PATH)\n    driver_path = DRIVER_COPY if run else DRIVER_PATH\n    binding_path = BINDING_COPY if run else BINDING_PATH\n    driver_file, binding_file = _path(root, driver_path), _path(root, binding_path)\n    need(driver_file.is_file() and binding_file.is_file(),\n         \"The exact bound driver and original constructor binding must be retained\")\n    need(driver_file.stat().st_size <= driver_entry[\"bytes\"] + 4096 and\n         binding_file.stat().st_size <= 4 * 1024 * 1024,\n         \"Bound constructor evidence exceeds its fixed size envelope\")\n    driver_raw, binding_raw = driver_file.read_bytes(), binding_file.read_bytes()\n    binding = json.loads(binding_raw)\n    need(type(binding) is dict and \"profile_strengthened_gate\" in binding,\n         \"The bound original constructor context is absent\")\n    _same(binding[\"profile_strengthened_gate\"], pin, \"Bound source pin differs\")\n    remainder = dict(binding)\n    del remainder[\"profile_strengthened_gate\"]\n    need(digest(_canonical(remainder)) == BINDING_WITHOUT_NEW_PIN_CANONICAL_SHA256,\n         \"Any original sample/cache/history, existing gate, or constructor binding changed\")\n    if run:\n        need(outer[\"direct_closure_binding_sha256\"] == digest(binding_raw),\n             \"Run configuration does not bind the exact retained source binding\")\n    else:\n        _same(outer, binding, \"Source context changed between metadata reads\")\n    guard_before = \"    'profile_strengthened_gate_guard': ('dfa196_search/profile_strengthened_gate.py', '\" + ORIGINAL_UNCONDITIONAL_GUARD_SHA + \"'),\\n\"\n    guard_after = \"    'profile_strengthened_gate_guard': ('dfa196_search/profile_strengthened_gate.py', '\" + guard_sha + \"'),\\n\"\n    binding_before = \"    'direct_bound_5': ('dfa196_search/direct36_strengthened_profile_binding.json', '\" + ORIGINAL_BINDING_RAW_SHA + \"'),\\n\"\n    binding_after = \"    'direct_bound_5': ('dfa196_search/direct36_strengthened_profile_binding.json', '\" + digest(binding_raw) + \"'),\\n\"\n    comment_before = (\"    # Prospective calls only: the source-only guard above always refuses.\\n\"\n                      \"    # Actual proof/control binding must be replaced and reviewed before entry.\\n\")\n    comment_after = (\"    # Genuine proof/control binding is independently reviewed before entry.\\n\"\n                     \"    # Check the complete evidence gate before emitting any new family.\\n\")\n    need(guard_sha != ORIGINAL_UNCONDITIONAL_GUARD_SHA and\n         digest(binding_raw) != ORIGINAL_BINDING_RAW_SHA,\n         \"An unchanged unbound guard or binding cannot be installed\")\n    recovered = driver_raw\n    for before, after in ((guard_before, guard_after), (binding_before, binding_after),\n                          (comment_before, comment_after)):\n        old, new = before.encode(\"utf-8\"), after.encode(\"utf-8\")\n        need(recovered.count(new) == 1 and recovered.count(old) == 0,\n             \"Only the exact three reviewed constructor-enablement substitutions are allowed\")\n        recovered = recovered.replace(new, old, 1)\n    need(len(recovered) == driver_entry[\"bytes\"] and\n         digest(recovered) == driver_entry[\"sha256\"],\n         \"The bound driver does not recover the exact reviewed prospective driver\")\n    return driver_raw, binding_raw\n\ndef _context(root, pin, inherited, *, run):",
+      "occurrences": 1
+    },
+    {
+      "before": "        for entry in CONSTRUCTOR_FILES:\n            _raw(root, entry, entry[\"sha256\"])\n",
+      "after": "        for entry in CONSTRUCTOR_FILES:\n            if entry[\"path\"] != DRIVER_PATH:\n                _raw(root, entry, entry[\"sha256\"])\n",
+      "occurrences": 1
+    },
+    {
+      "before": "    _same(data[\"constructor_sources\"], CONSTRUCTOR_FILES, \"Integration source identities differ\")\n",
+      "after": "    _same(data[\"canonical_constructor_sources\"], CONSTRUCTOR_FILES,\n          \"Canonical prospective constructor snapshots differ\")\n    need(data[\"constructor_enablement_policy\"] == \"EXACT_GUARD_HASH_BINDING_HASH_AND_COMMENT_INVERSE\" and\n         data[\"binding_without_new_pin_canonical_sha256\"] == BINDING_WITHOUT_NEW_PIN_CANONICAL_SHA256 and\n         data[\"actual_guard_and_driver_hashes_bound_externally\"] is True,\n         \"The source-bound integration review must avoid a guard/driver hash cycle\")\n",
+      "occurrences": 1
+    },
+    {
+      "before": "    _context(root, pin, inherited, run=run)\n    constructors = manifest[\"constructor_snapshots\"]\n",
+      "after": "    outer = _context(root, pin, inherited, run=run)\n    driver_raw, binding_raw = _bound_constructor(root, pin, digest(guard_raw), run=run, outer=outer)\n    constructors = manifest[\"constructor_snapshots\"]\n",
+      "occurrences": 1
+    },
+    {
+      "before": "        \"guard_sha256\":digest(guard_raw), \"source_payload_count\":len(payloads),\n",
+      "after": "        \"guard_sha256\":digest(guard_raw), \"source_payload_count\":len(payloads),\n        \"bound_constructor_driver_sha256\":digest(driver_raw),\n        \"bound_constructor_binding_sha256\":digest(binding_raw),\n        \"binding_without_new_pin_canonical_sha256\":BINDING_WITHOUT_NEW_PIN_CANONICAL_SHA256,\n        \"constructor_enablement_policy\":\"EXACT_GUARD_HASH_BINDING_HASH_AND_COMMENT_INVERSE\",\n        \"copied_file_count\":len(payloads) + 6,\n",
+      "occurrences": 1
+    },
+    {
+      "before": "    cache[pin[\"guard\"][\"path\"]] = guard_raw\n",
+      "after": "    # The two self-dependent constructor files are verified by exact inverse above;\n    # their actual hashes are recorded in identity and pinned by the outer launch packet.\n    # They stay outside the source-bound manifest, exactly like the guard and manifest.\n    cache[DRIVER_COPY] = driver_raw\n    cache[BINDING_COPY] = binding_raw\n    cache[pin[\"guard\"][\"path\"]] = guard_raw\n",
+      "occurrences": 1
+    }
+  ],
+  "inverse_recovery": "EXACT",
+  "permitted_constructor_delta": "Exactly guard hash, binding hash, and two comment lines; every other driver byte recovers the original reviewed source.",
+  "source_binding_remainder_sha256": "1834fd90fa4d391bd9ba3a83db6a3734dff305bf8ddaac991d1d6671e04f3d44",
+  "manifest_exclusions": [
+    "guard",
+    "manifest",
+    "actual enabled driver",
+    "actual bound constructor JSON"
+  ],
+  "excluded_files_independently_validated_and_copied": true,
+  "external_final_launch_binding_required": true,
+  "constructor_source_changed": false,
+  "gate_invocations": 0,
+  "proof_calls": 0,
+  "control_calls": 0
+}
