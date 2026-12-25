@@ -1,12 +1,12 @@
 # Original uniform-six right caps: width four
 
-Status: uncompiled source proposal; no result is accepted by this note.
+Status: source repair pending verification; no result is accepted by this note. The first hosted attempt failed compilation before official replay. Its exact diagnostics and artifact locator remain in the hosted package history.
 
 The proposed root and all-phase endpoints exclude length4 for the original `N76UniformCapGluing.Right228 R 0`. Constant width follows from actual edges. Imported root charge and terminal suffix restrict the roots. Nineteen guarded Boolean rows test complete physical `Accept` windows and the literal227-to0 return. No prefix graph, global rank assumption, half-period equality, cap witness or actual196 entry is claimed.
 
 Source: `lean/P196/UniformCapGluing/RightWidthFour.lean`.
-SHA-256: `5d000f2db06f5c3cc7f14c743ab18b41591928395e26819d72285f98a4a854b6`.
-Git blob: `13bff866314463db5e9776e00fd85c7f9ea5e7ef`.
+SHA-256: `357317adb4948343976ceeef8e9053bbfbb6d9cfc45cdd985ec2089bf1a80000`.
+Git blob: `b8551d40d83925116674fb207cd1f1d981a5b2bb`.
 
 Endpoints:
 

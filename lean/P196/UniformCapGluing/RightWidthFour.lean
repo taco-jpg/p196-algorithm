@@ -124,8 +124,8 @@ private theorem loop4B_actual (R : Nat → List Nat) (h : Right228 R 0)
     have hm : t%228=t := Nat.mod_eq_of_lt ht
     have hp := point4B_actual R h hw t ht
     have hq := projected4_actual R h hw t ht
-    change point4B t (R (t%228)) &&
-      loop4B n (t+1) (projected4 t (R (t%228))) (R 0)=true
+    change (point4B t (R (t%228)) &&
+      loop4B n (t+1) (projected4 t (R (t%228))) (R 0))=true
     rw [hm,hp,hq]
     simpa only [Bool.true_and] using ih (t+1) (by omega)
 
@@ -209,7 +209,7 @@ private theorem root_rejected (a b c : Nat) (ha : a<19) (hb : b<19)
   let bf : Fin 19 := ⟨b,hb⟩
   have hrow := all_rows_rejected af
   unfold rowRejectedB at hrow
-  have hboth := Bool.and_eq_true.mp
+  have hboth := Bool.and_eq_true_iff.mp
     ((List.all_eq_true.mp hrow) bf (by simp [List.finRange]))
   rcases hc with hc | hc
   · subst c

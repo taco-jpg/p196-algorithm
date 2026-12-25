@@ -1,6 +1,6 @@
 # Width-four exclusion: selective hosted verification proposal
 
-Status: unexecuted proposal. No native acceptance or finite-obligation result is asserted here.
+Status: distinct unexecuted source-repair input. The original hosted run failed compilation; no native acceptance or finite-obligation result is asserted here.
 
 The selected source has the two exact original rotation-zero Right228 root and phase endpoints in its registry fragment. The existing source-only review leaves elaboration, the nineteen guarded Boolean obligations, and their cost unobserved.
 
@@ -20,4 +20,8 @@ The package preserves the earlier unexecuted helper, its exact reversible deriva
 
 Before activation, review the complete helper, YAML, manifest and input tree. Recheck the repository's existing open-pull-request lifecycle guard and preserve its actual state. The proposal grants no ref-write capability to the proof job; any later publication and branch retirement use the existing repository policy.
 
-All metadata and proof outcomes remain pending until their actual receipts exist.
+The original run passed the canonical metadata gates, then failed the selected source build with native exit 1 before official replay. The source repair adds parentheses around the complete Boolean conjunction and uses the actual SDK iff lemma. Both edits invert exactly; statements, definitions, finite obligations, endpoints and runtime controls are unchanged.
+
+The original input commit, complete raw job log, rejection receipt and artifact locator are preserved. The failed target ilean is diagnostic output, not an accepted object. The new input requires its own actual metadata and proof receipts.
+
+Checkout depth is four for this input only: the candidate has the failed input as its sole parent, followed by the first unexecuted candidate and the exact canonical baseline. The existing preflight still checks baseline ancestry, and the unchanged canonical history-fetch and metadata commands still run. This setup-only optimization changes no proof limit or verifier policy.
