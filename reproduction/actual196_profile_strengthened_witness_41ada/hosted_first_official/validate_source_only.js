@@ -1,54 +1,46 @@
-function validateJointRuntimeRepair(input, hash) {
-  const checks = [];
-  function need(ok, label) { if (!ok) throw new Error(label); checks.push(label); }
-  function inverse(parent, child, derivation) {
-    let forward=parent;
-    for(const e of derivation.edits) {
-      need(forward.slice(e.offset,e.offset+e.old.length)===e.old, 'Forward span '+e.label);
-      forward=forward.slice(0,e.offset)+e.replacement+forward.slice(e.offset+e.old.length);
-    }
-    need(forward===child, 'Exact forward source');
-    let backward=child;
-    for(const e of [...derivation.edits].reverse()) {
-      need(backward.slice(e.offset,e.offset+e.replacement.length)===e.replacement, 'Inverse span '+e.label);
-      backward=backward.slice(0,e.offset)+e.old+backward.slice(e.offset+e.replacement.length);
-    }
-    need(backward===parent, 'Exact inverse source');
-  }
-  for(const key of ['restorer','coordinator','workflow','diagnostic']) inverse(input.parents[key],input.sources[key],input.derivations[key]);
-  need(input.derivations.restorer.edits.length===1 && input.derivations.coordinator.edits.length===2 && input.derivations.workflow.edits.length===7 && input.derivations.diagnostic.edits.length===7, 'Exact bounded edits');
-  function blocks(text) {
-    const matches=[...text.matchAll(/^(?:def|class) ([A-Za-z_][A-Za-z_0-9]*)\b/gm)];
-    return Object.fromEntries(matches.map((m,i)=>[m[1],text.slice(m.index,i+1<matches.length?matches[i+1].index:text.length)]));
-  }
-  const parentBlocks=blocks(input.parents.coordinator),newBlocks=blocks(input.sources.coordinator);
-  const unchanged=[];
-  for(const [name,body] of Object.entries(parentBlocks)) if(name!=='context') {
-    need(newBlocks[name]===body, 'Unchanged coordinator block '+name);unchanged.push(name);
-  }
-  const diagOld=blocks(input.parents.diagnostic),diagNew=blocks(input.sources.diagnostic);
-  for(const name of ['emit','exact_regular_bytes']) need(diagOld[name]===diagNew[name], 'Unchanged safe diagnostic helper '+name);
-  need(input.sources.diagnostic.includes('MAX_FILE_BYTES = 2 * 1024 * 1024') && input.sources.diagnostic.includes('MAX_TOTAL_BYTES = 8 * 1024 * 1024') && input.sources.diagnostic.includes('CHUNK_BYTES = 3072'), 'Original diagnostic bounds');
-  const selection=input.sources.diagnostic.split('    selections = [\n')[1].split('    ]\n')[0];
-  need(selection.split('\n').filter(x=>x.trim().startsWith("('")).length===20, 'Exactly20 fixed diagnostic files');
-  need(!/import (subprocess|urllib|zipfile)|os\.system|Popen\(/.test(input.sources.diagnostic), 'No diagnostic execution or network imports');
-  const originalPlan=JSON.parse(input.originalHostedPlan),plan=JSON.parse(input.newHostedPlan);
-  for(const key of Object.keys(originalPlan)) if(!['branch','workflow_path','workflow_sha256','restorer_sha256'].includes(key)) need(JSON.stringify(originalPlan[key])===JSON.stringify(plan[key]), 'Unchanged hosted plan field '+key);
-  need(hash(input.requirements).sha256===originalPlan.requirements_sha256 && plan.requirements_sha256===originalPlan.requirements_sha256, 'All original requirement bytes unchanged');
-  const req=JSON.parse(input.requirements),strict=JSON.parse(input.strictPlan);
-  const runtime=plan.repair.new_runtime_directory;
-  need(runtime==='/workspace/scratch/41adaf5a294f/profile_strengthened_witness/first_compile/hosted_official_runtime', 'Exact fresh runtime path');
-  need(req.destinations.length===1556 && Object.keys(req.contents).length===848 && req.destinations.every(row=>row.path!==runtime&&!row.path.startsWith(runtime+'/')), 'New runtime disjoint from all original1556 destinations');
-  const relative=runtime.slice('/workspace/scratch/41adaf5a294f/'.length);
-  need(Object.keys(strict.files).length===1537 && Object.keys(strict.files).every(path=>path!==relative&&!path.startsWith(relative+'/')), 'New runtime disjoint from all1537 strict plan inputs');
-  need(hash(input.strictPlan).sha256===plan.official_plan_sha256 && hash(input.freezer).sha256===plan.freezer_sha256 && hash(input.wrapper).sha256===plan.wrapper_sha256, 'Original strict plan freezer and wrapper unchanged');
-  need(plan.helper_sha256==='6060ede25bca29038521a3c6756fde10aaae89b5d9232bb217670ac51d047b1c', 'Original same-object helper');
-  const directories=["compile_preparation_history","compile_history","source_packet","harness/history","prepared_source","hosted_first_compile"];
-  for(const dir of directories) need(runtime!=='/workspace/scratch/41adaf5a294f/profile_strengthened_witness/first_compile/'+dir&&!runtime.startsWith('/workspace/scratch/41adaf5a294f/profile_strengthened_witness/first_compile/'+dir+'/'), 'New runtime outside freezer scan '+dir);
-  need(!runtime.startsWith('/workspace/scratch/41adaf5a294f/profile_strengthened_witness/first_compile/official_gate/'), 'New runtime outside gate history scan');
-  need(plan.branch.endsWith('-repair1') && plan.workflow_path.endsWith('-repair1.yml'), 'Separate owned first-proof continuation');
-  need(input.sources.workflow.includes('if: always()') && input.sources.workflow.includes('hosted_official_runtime/NATIVE_RUNTIME_READY.json') && input.sources.workflow.includes('hosted_official_runtime/NATIVE_RUNTIME_FAILED.json'), 'Fresh runtime records retained and printed in original job');
-  need(plan.per_stage_timeout_seconds===1200 && plan.official_wrapper_outer_timeout_seconds===2460 && plan.address_space_limit_bytes===8589934592 && plan.accepted_dependencies===82 && plan.target_closure===83 && plan.actual_official_expected_protection_entries===1701, 'Original proof resource and protection scope');
-  need(plan.repair.original_freezer_invocations===0&&plan.repair.original_official_wrapper_invocations===0&&plan.repair.original_target_source_compilations===0, 'No completed original proof stage to repeat');
-  return {schema:'p196-joint-runtime-isolation-repair-static-readback-v1',status:'PASS_SOURCE_ONLY_EXACT_RUNTIME_ISOLATION_REPAIR',checks:checks.length,check_labels:checks,unchanged_coordinator_blocks:unchanged,restorer_edits:1,coordinator_edits:2,workflow_edits:7,diagnostic_edits:7,original_destinations:1556,distinct_payloads:848,accepted_dependencies:82,target_closure:83,strict_plan_files:1537,complete_official_protection_entries:1701,source_execution:0,compiler_calls:0,checker_calls:0,restorations:0,freezer_calls:0,wrapper_calls:0,archive_reads:0,controls:0,native_queries:0,activation:'PENDING_INDEPENDENT_REVIEW'};
+function validateJointRepair2Source(data, hash) {
+ const checks=[];function need(ok,label){if(!ok)throw Error(label);checks.push(label);}
+ const old=data.parent,now=data.files,d=data.derived,plan=JSON.parse(now['plan.json'].raw),priorPlan=JSON.parse(old['plan.json'].raw);
+ function exact(raw,pin,label){const h=hash(raw);need(h.sha256===pin.sha256&&h.bytes===pin.bytes,label);}
+ for(const[name,pair]of Object.entries({coordinator:d.coordinator,plan:d.plan,workflow:d.workflow})){let back=pair.raw;for(const e of pair.derivation.edits.slice().reverse()){need(hash(back).sha256===e.after.sha256,name+' inverse output');for(const p of e.positions.slice().reverse()){need(back.slice(p,p+e.new.length)===e.new,name+' exact inserted range '+p);back=back.slice(0,p)+e.old+back.slice(p+e.new.length);}need(hash(back).sha256===e.before.sha256,name+' inverse parent');}need(hash(back).sha256===pair.derivation.parent_sha256,name+' complete inverse');}
+ need(d.coordinator.derivation.edits.length===11&&d.plan.derivation.edits.length===3&&d.workflow.derivation.edits.length===2,'exact 11/3/2 operation deltas');
+ for(const row of data.preservation.files){const p=now[row.preserved_path];need(!!p&&p.git_blob===row.git_blob&&p.sha256===row.sha256&&p.bytes===row.bytes,'all prior source bytes preserved '+row.original_path);}
+ need(data.preservation.files.length===86,'all 86 original source rows retained');
+ function blocks(src){const starts=[...src.matchAll(/^(?:def|class) ([A-Za-z_][A-Za-z0-9_]*)[^\n]*\n/gm)],out={};for(let i=0;i<starts.length;i++)out[starts[i][1]]=src.slice(starts[i].index,i+1<starts.length?starts[i+1].index:src.indexOf("\nif __name__ ==",starts[i].index)>0?src.indexOf("\nif __name__ ==",starts[i].index):src.length);return out;}
+ const before=blocks(old['run_first_official.py'].raw),after=blocks(now['run_first_official.py'].raw),changed=['context','execute','main'],same=[];
+ for(const[name,body]of Object.entries(before)){if(changed.includes(name))continue;need(after[name]===body,'unchanged complete coordinator block '+name);same.push(name);}
+ need(same.length===15&&same.includes('api')&&same.includes('NoRedirect')&&same.includes('validate_official_result'),'15 original function/class blocks unchanged');
+ need(after.execute.replace('context(package, plan, evidence, state)','context(package, plan, evidence)')===before.execute,'entire executable stage pipeline differs only by state forwarding');
+ need(after.main.replace("        http_metadata = safe_metadata_http_failure(error, state)\n        if http_metadata is not None:\n            state['metadata_http_failure'] = http_metadata\n",'')===before.main,'entire failure handler differs only by bounded HTTP metadata');
+ const safe=after.safe_metadata_http_failure;
+ need(safe===data.safeHelper,'exact new pure error-metadata helper');
+ need(safe.includes("isinstance(error, urllib.error.HTTPError)")&&safe.includes("type(status) is not int")&&safe.includes("100 <= status <= 599"),'only actual integer HTTP status');
+ need(safe.includes("role not in ('source_commit', 'current_run', 'source_run_listing')")&&safe.includes("len(values) == 1 and type(values[0]) is str")&&safe.includes("re.fullmatch(r'[0-9]{1,20}', values[0])"),'fixed role and bounded single decimal headers');
+ for(const bad of ['str(error)','repr(error)','error.url','error.filename','error.read','error.fp','urlopen','Request(','.open(','subprocess','json.loads','headers.items'])need(!safe.includes(bad),'no unsafe HTTP diagnostic access '+bad);
+ need(safe.includes('except BaseException:\n        return None'),'diagnostic errors cannot replace the original failure');
+ const calls=[...after.context.matchAll(/^    (commit|run|listing) = api\((.*)\)$/gm)].map(m=>[m[1],m[2]]);
+ need(JSON.stringify(calls)===JSON.stringify([['commit',"'git/commits/' + head, token"],['run',"'actions/runs/' + run_text, token"],['listing',"'actions/runs?head_sha=' + head + '&per_page=100', token"]]),'the same three metadata calls in original order');
+ for(const[role,line]of [['source_commit',"    commit = api('git/commits/' + head, token)"],['current_run',"    run = api('actions/runs/' + run_text, token)"],['source_run_listing',"    listing = api('actions/runs?head_sha=' + head + '&per_page=100', token)"]])need(after.context.includes("    state['metadata_request_role'] = '"+role+"'\n"+line),'fixed role immediately precedes original call '+role);
+ need(after.context.includes("    state.pop('metadata_request_role', None)\n    observed = "),'role cleared only after validated metadata success');
+ for(const path of ['restore_inputs.py','requirements.json','expected/plan.json','expected/run_first_replay.py','helpers/download_bootstrap_artifacts.py','helpers/restore_runtime_portable.py','print_retained_diagnostics.py','freezer_input_coverage.json'])need(now[path].git_blob===old[path].git_blob&&now[path].sha256===old[path].sha256&&now[path].bytes===old[path].bytes,'unchanged operational input '+path);
+ for(const[k,v]of Object.entries(priorPlan)){if(['branch','workflow_path','workflow_sha256'].includes(k))continue;need(JSON.stringify(plan[k])===JSON.stringify(v),'unchanged plan field '+k);}
+ need(plan.branch==='research/41ada-profile-strengthened-witness-first-official-repair2'&&plan.workflow_path==='.github/workflows/research-41ada-profile-strengthened-witness-first-official-repair2.yml','fresh repair2 branch only');
+ need(plan.workflow_sha256===hash(now['workflow.yml.draft'].raw).sha256&&now['run_first_official.py'].raw.includes("PLAN_SHA = '"+hash(now['plan.json'].raw).sha256+"'"),'exact workflow/plan/coordinator bindings');
+ need(plan.protected_paths===1556&&plan.distinct_payloads===848&&plan.accepted_dependencies===82&&plan.target_closure===83&&plan.original_compile_protection_entries===1254&&plan.official_plan_files===1537&&plan.actual_official_expected_protection_entries===1701,'all original maps and scopes unchanged');
+ need(plan.per_stage_timeout_seconds===1200&&plan.address_space_limit_bytes===8589934592&&plan.lean_threads===1&&plan.official_wrapper_invocation_limit===1,'original resource and first-invocation limits');
+ need(now['workflow.yml.draft'].raw.includes('contents: read\n  actions: read')&&now['workflow.yml.draft'].raw.includes('cancel-in-progress: false')&&now['workflow.yml.draft'].raw.includes('python3 -B -E "$PACKAGE/run_first_official.py"')&&now['workflow.yml.draft'].raw.includes('retention-days: 30'),'workflow permissions, Python flags and retention unchanged');
+ const failure=JSON.parse(now['history/metadata_preflight_0001/original_stage/failure.json'].raw);
+ need(failure.phase==='SOURCE_AND_DISPATCH_PREFLIGHT'&&failure.error_class==='HTTPError'&&failure.target_source_compilations===0&&failure.metadata_freezer_invocations===0&&failure.official_wrapper_invocations===0&&failure.no_automatic_retry===true,'actual previous zero-proof metadata failure');
+ exact(now['history/metadata_preflight_0001/original_stage/failure.json'].raw,{sha256:plan.continuation.original_failure_sha256,bytes:403},'exact raw failure bytes');
+ const obs=JSON.parse(now['history/metadata_preflight_0001/http_observation/observation.json'].raw);
+ need(obs.diagnostic_run_id===51783606651&&obs.diagnostic_job_id===160088511396&&obs.diagnostic_source_commit==='e527d78338e9dcebaa225d53568b195d05c98c0c','original later diagnostic identities');
+ need(obs.historical_http_status===null&&obs.historical_failed_role===null&&obs.historical_failure_cause==='UNDETERMINED','historical cause remains unknown');
+ need(JSON.stringify(obs.observations.map(r=>r.role))===JSON.stringify(['original_source_commit','original_run','original_source_run_listing'])&&obs.observations.every(r=>r.http_status===200&&r.get_attempts===1&&r.response_body_read_calls===0&&r.redirects_followed===0&&r.automatic_retries===0),'actual three later HTTP200 observations only');
+ need(obs.proof_calls===0&&obs.compiler_calls===0&&obs.checker_calls===0&&obs.artifact_calls===0,'diagnostic dispatched no target or artifact operation');
+ exact(now['history/metadata_preflight_0001/http_observation/observation.json'].raw,{sha256:plan.continuation.observation_sha256,bytes:4082},'exact Root observation bytes');
+ exact(now['history/metadata_preflight_0001/http_observation/original_job.log'].raw,{sha256:plan.continuation.diagnostic_log_sha256,bytes:16270},'exact original diagnostic log bytes');
+ exact(now['history/metadata_preflight_0001/http_observation/original_records.jsonl'].raw,{sha256:plan.continuation.diagnostic_records_sha256,bytes:3508},'exact original five-record JSONL');
+ for(const[p,v]of Object.entries(data.originalResult))need(now['history/metadata_preflight_0001/'+p].git_blob===v.git_blob,'retained entire original failure evidence '+p);
+ for(const[p,v]of Object.entries(data.observationFiles))need(now['history/metadata_preflight_0001/http_observation/'+p].git_blob===v.git_blob,'retained complete later observation '+p);
+ return {schema:'p196-joint-repair2-static-source-readback-v1',status:'PASS_SOURCE_ONLY_EXACT_PREFLIGHT_REPORTING_CONTINUATION',checks:checks.length,check_labels:checks,unchanged_coordinator_blocks:same,coordinator_edits:11,plan_edits:3,workflow_edits:2,prior_source_files_preserved:86,prior_failure_evidence_files_preserved:12,later_observation_files_preserved:5,all1556_inputs848_payloads_unchanged:true,all1537_strict_paths1701_protection_keys_unchanged:true,metadata_api_body_unchanged:true,additional_metadata_requests:0,source_execution:0,compiler_calls:0,checker_calls:0,restorations:0,freezer_calls:0,wrapper_calls:0,archive_reads:0,controls:0,native_queries:0,historical_http_failure_cause:'UNDETERMINED',activation:'PENDING_INDEPENDENT_REVIEW'};
 }

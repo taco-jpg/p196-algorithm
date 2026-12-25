@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 
 sys.dont_write_bytecode = True
@@ -18,7 +19,7 @@ STATE = D / 'hosted_first_official'
 BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
-PLAN_SHA = '8ede6677b2b90da3607ab64ef285791d3db26b67d9247df3b74ce1f351d1c5f5'
+PLAN_SHA = '2d72208f852208394533526a14093e333cb3454f27b720e6ccd22117f99eff3a'
 MODULE = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileStrengthenedWitness'
 GROUP = 'ProfileStrengthenedWitness'
 TARGET = BASE.joinpath(*MODULE.split('.')).with_suffix('.lean')
@@ -71,6 +72,32 @@ def api(relative, token):
         raw = response.read((8 << 20) + 1)
     need(len(raw) <= (8 << 20), 'Bounded metadata response')
     return json.loads(raw)
+
+def safe_metadata_http_failure(error, state):
+    try:
+        role = state.get('metadata_request_role')
+        if (not isinstance(error, urllib.error.HTTPError) or
+                role not in ('source_commit', 'current_run', 'source_run_listing')):
+            return None
+        status = error.code
+        if type(status) is not int or not 100 <= status <= 599:
+            return None
+        selected, omitted = {}, []
+        for name in ('x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-used',
+                     'x-ratelimit-reset', 'retry-after'):
+            values = error.headers.get_all(name, []) if error.headers is not None else []
+            if (len(values) == 1 and type(values[0]) is str and
+                    re.fullmatch(r'[0-9]{1,20}', values[0]) is not None):
+                selected[name] = {'raw_decimal': values[0]}
+            else:
+                omitted.append(name)
+        return {'schema': 'p196-joint-safe-metadata-http-failure-v1',
+                'role': role, 'http_status': status,
+                'numeric_headers': selected, 'headers_absent_or_rejected': omitted,
+                'additional_requests': 0, 'automatic_retries': 0,
+                'diagnostic_response_body_reads': 0}
+    except BaseException:
+        return None
 
 def imported(text):
     result = []
@@ -140,7 +167,7 @@ def copy_exact(source, target, pin, size):
         os.fsync(outgoing.fileno())
     checked(target, pin, size)
 
-def context(package, plan, evidence):
+def context(package, plan, evidence, state):
     env = os.environ
     need(__debug__ and sys.flags.optimize == 0, 'Optimization forbidden')
     need(env.get('GITHUB_ACTIONS') == 'true' and env.get('GITHUB_REPOSITORY') == REPOSITORY and
@@ -208,6 +235,58 @@ def context(package, plan, evidence):
     checked(package / 'history/restoration_collision_0001/original_compile_runtime_ready.json',
             plan['repair']['original_protected_runtime_ready_sha256'], 3983)
     checked(package / 'print_retained_diagnostics.py', plan['repair']['diagnostics_sha256'])
+    continuation = plan['continuation']
+    prior_preflight = load_json(package / 'history/metadata_preflight_0001/original_stage/failure.json',
+                                continuation['original_failure_sha256'])
+    need(prior_preflight['phase'] == 'SOURCE_AND_DISPATCH_PREFLIGHT' and
+         prior_preflight['status'] == 'INCOMPLETE_REQUIRES_EXPLICIT_REVIEW' and
+         prior_preflight['error_class'] == 'HTTPError' and
+         all(type(prior_preflight[key]) is int and prior_preflight[key] == 0 for key in
+             ('target_source_compilations', 'metadata_freezer_invocations', 'official_wrapper_invocations',
+              'old_import_compiles', 'old_proof_replays')) and prior_preflight['no_automatic_retry'] is True,
+         'Original metadata failure dispatched no restoration or proof stage')
+    prior_listing = load_json(package / 'history/metadata_preflight_0001/provider/discovery.json',
+                              continuation['original_run_listing_sha256'])
+    prior_jobs = load_json(package / 'history/metadata_preflight_0001/provider/jobs.json',
+                           continuation['original_jobs_sha256'])
+    need(prior_listing['total_count'] == 1 and len(prior_listing['workflow_runs']) == 1 and
+         prior_listing['workflow_runs'][0]['id'] == continuation['original_preflight_run'] and
+         prior_listing['workflow_runs'][0]['head_sha'] == continuation['original_preflight_source'] and
+         prior_listing['workflow_runs'][0]['run_attempt'] == 1 and
+         prior_jobs['total_count'] == 1 and len(prior_jobs['jobs']) == 1 and
+         prior_jobs['jobs'][0]['id'] == continuation['original_preflight_job'] and
+         prior_jobs['jobs'][0]['run_id'] == continuation['original_preflight_run'] and
+         prior_jobs['jobs'][0]['conclusion'] == 'failure',
+         'Original metadata failure provider identity is preserved')
+    observation = load_json(package / 'history/metadata_preflight_0001/http_observation/observation.json',
+                            continuation['observation_sha256'])
+    need(observation['status'] == 'THREE_ORIGINAL_METADATA_ROLES_RETURNED_200' and
+         observation['diagnostic_source_commit'] == continuation['diagnostic_source'] and
+         observation['diagnostic_run_id'] == continuation['diagnostic_run'] and
+         observation['diagnostic_job_id'] == continuation['diagnostic_job'] and
+         observation['original_failed_run_id'] == continuation['original_preflight_run'] and
+         observation['original_failure_sha256'] == continuation['original_failure_sha256'] and
+         observation['historical_http_status'] is None and observation['historical_failed_role'] is None and
+         observation['historical_failure_cause'] == 'UNDETERMINED' and
+         observation['original_workflow_rerun'] is False,
+         'New HTTP observations do not infer the historical failure cause')
+    need([row['role'] for row in observation['observations']] ==
+         ['original_source_commit', 'original_run', 'original_source_run_listing'] and
+         all(type(row['http_status']) is int and row['http_status'] == 200 and
+             type(row['get_attempts']) is int and row['get_attempts'] == 1 and
+             all(type(row[key]) is int and row[key] == 0 for key in
+                 ('automatic_retries', 'response_body_read_calls', 'redirects_followed'))
+             for row in observation['observations']) and
+         type(observation['actual_get_attempts']) is int and observation['actual_get_attempts'] == 3 and
+         all(type(observation[key]) is int and observation[key] == 0 for key in
+             ('response_body_read_calls', 'automatic_retries', 'proof_calls', 'compiler_calls',
+              'checker_calls', 'artifact_calls', 'target_source_compilations',
+              'metadata_freezer_invocations', 'official_wrapper_invocations')),
+         'Exactly three separate metadata-only observations')
+    checked(package / 'history/metadata_preflight_0001/http_observation/original_job.log',
+            continuation['diagnostic_log_sha256'])
+    checked(package / 'history/metadata_preflight_0001/http_observation/original_records.jsonl',
+            continuation['diagnostic_records_sha256'])
     current_runtime = D / 'hosted_official_runtime'
     need(plan['repair']['new_runtime_directory'] == str(current_runtime),
          'Exact separate fresh runtime directory')
@@ -223,20 +302,24 @@ def context(package, plan, evidence):
         checked(workspace / plan['parent_source_prefix'] / safe_relative(row['path']),
                 row['sha256'], row['bytes'])
     checked(workspace / plan['workflow_path'], plan['workflow_sha256'])
+    state['metadata_request_role'] = 'source_commit'
     commit = api('git/commits/' + head, token)
     need(commit['sha'] == head and [row['sha'] for row in commit['parents']] == [dispatch['expected_parent']],
          'Actual source has exactly the reviewed parent')
+    state['metadata_request_role'] = 'current_run'
     run = api('actions/runs/' + run_text, token)
     need(run['id'] == int(run_text) and run['run_attempt'] == 1 and run['head_sha'] == head and
          run['head_branch'] == plan['branch'] and run['path'] == plan['workflow_path'] and
          run['event'] == 'push' and run['repository']['full_name'] == REPOSITORY,
          'Actual original run identity')
+    state['metadata_request_role'] = 'source_run_listing'
     listing = api('actions/runs?head_sha=' + head + '&per_page=100', token)
     need(listing['total_count'] < 100, 'Complete bounded source-run listing')
     matching = [row for row in listing['workflow_runs']
                 if row['head_sha'] == head and row['path'] == plan['workflow_path']]
     need(len(matching) <= 1 and all(row['id'] == int(run_text) for row in matching),
          'No other original run for the same source and workflow')
+    state.pop('metadata_request_role', None)
     observed = {'status': 'EXACT_REVIEWED_FIRST_HOSTED_CONTEXT', 'source_commit': commit,
                 'original_run': run, 'source_run_listing': listing, 'dispatch': dispatch,
                 'independent_review_sha256': digest(review_path), 'bindings': bindings,
@@ -351,7 +434,7 @@ def validate_official_result(plan, inputs, old, closure, evidence, provenance):
 
 def execute(package, evidence, state):
     plan = load_json(package / 'plan.json', PLAN_SHA)
-    workspace, parent_inventory, provenance = context(package, plan, evidence)
+    workspace, parent_inventory, provenance = context(package, plan, evidence, state)
     need(not ROOT.exists(), 'A fresh isolated workspace is required')
     ROOT.mkdir()
     STATE.mkdir(parents=True)
@@ -441,6 +524,9 @@ def main():
     try:
         execute(package, evidence, state)
     except BaseException as error:
+        http_metadata = safe_metadata_http_failure(error, state)
+        if http_metadata is not None:
+            state['metadata_http_failure'] = http_metadata
         dump(evidence / 'failure.json', {
             'status': 'INCOMPLETE_REQUIRES_EXPLICIT_REVIEW', **state,
             'error_class': type(error).__name__, 'old_import_compiles': 0,

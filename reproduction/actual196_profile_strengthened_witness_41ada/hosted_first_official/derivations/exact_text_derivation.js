@@ -1,16 +1,54 @@
-function deriveText(parent, edits, hash) {
-  let current=parent; const applied=[];
-  for(const e of edits) {
-    const at=current.indexOf(e.old);
-    if(at<0 || current.indexOf(e.old,at+e.old.length)!==-1) throw new Error('Unique exact edit required: '+e.label);
-    current=current.slice(0,at)+e.replacement+current.slice(at+e.old.length);
-    applied.push({label:e.label,offset:at,old:e.old,replacement:e.replacement});
-  }
-  let inverse=current;
-  for(const e of [...applied].reverse()) {
-    if(inverse.slice(e.offset,e.offset+e.replacement.length)!==e.replacement) throw new Error('Inverse span: '+e.label);
-    inverse=inverse.slice(0,e.offset)+e.old+inverse.slice(e.offset+e.replacement.length);
-  }
-  if(inverse!==parent) throw new Error('Exact inverse mismatch');
-  return {text:current,derivation:{schema:'p196-exact-sequential-source-derivation-v1',parent:hash(parent),source:hash(current),edits:applied,forward_inverse_exact:true,source_execution:0,proof_calls:0}};
+function deriveJointRepair2(parent, pins, sha256Text) {
+ function derivative(name,old){return {name,old,text:old,edits:[]};}
+ function change(d,oldText,newText,expected=1){const positions=[];let start=0;while(true){const p=d.text.indexOf(oldText,start);if(p<0)break;positions.push(p);start=p+oldText.length;}if(positions.length!==expected)throw Error(d.name+' exact occurrence '+oldText.slice(0,70)+' count '+positions.length);const before=sha256Text(d.text);for(const p of positions.slice().reverse())d.text=d.text.slice(0,p)+newText+d.text.slice(p+oldText.length);d.edits.push({old:oldText,new:newText,positions,before,after:sha256Text(d.text)});}
+ function finish(d){let back=d.text;for(const e of d.edits.slice().reverse()){for(const p of e.positions.slice().reverse()){if(back.slice(p,p+e.new.length)!==e.new)throw Error(d.name+' inverse occurrence');back=back.slice(0,p)+e.old+back.slice(p+e.new.length);}if(sha256Text(back).sha256!==e.before.sha256)throw Error(d.name+' inverse digest');}if(back!==d.old)throw Error(d.name+' complete inverse');return {raw:d.text,derivation:{schema:'p196-joint-repair2-exact-text-derivative-v1',name:d.name,parent_sha256:sha256Text(d.old).sha256,result_sha256:sha256Text(d.text).sha256,edits:d.edits,exact_inverse:true}};}
+ const workflow=derivative('workflow',parent.workflow);
+ change(workflow,'name: First ProfileStrengthenedWitness official replay after isolated runtime restoration','name: First ProfileStrengthenedWitness official replay with role-specific metadata diagnostics');
+ change(workflow,'profile-strengthened-witness-first-official-repair1','profile-strengthened-witness-first-official-repair2',4);
+ const wf=finish(workflow);
+ const plan=derivative('plan',parent.plan);
+ change(plan,'profile-strengthened-witness-first-official-repair1','profile-strengthened-witness-first-official-repair2',2);
+ change(plan,JSON.parse(parent.plan).workflow_sha256,sha256Text(wf.raw).sha256);
+ const continuation={
+   schema:'p196-joint-metadata-preflight-continuation-v1',
+   status:'SOURCE_ONLY_FRESH_CONTINUATION_PENDING_INDEPENDENT_REVIEW',
+   original_preflight_source:'c6f710f8bd79d618e8d5a0665f108fba114cfe8c',
+   original_preflight_run:51780042933,original_preflight_job:160077127714,
+   original_failure_sha256:pins.failure.sha256,
+   original_run_listing_sha256:pins.listing.sha256,
+   original_jobs_sha256:pins.jobs.sha256,
+   observation_commit:'34e2630dfa0b4d2d4da2f19da84623ea9e6e1fcd',
+   observation_sha256:pins.observation.sha256,
+   diagnostic_source:'e527d78338e9dcebaa225d53568b195d05c98c0c',
+   diagnostic_run:51783606651,diagnostic_job:160088511396,
+   diagnostic_log_sha256:pins.diagnostic_log.sha256,
+   diagnostic_records_sha256:pins.diagnostic_records.sha256,
+   original_metadata_freezer_invocations:0,original_official_wrapper_invocations:0,
+   original_target_source_compilations:0,
+   historical_http_status:null,historical_failed_role:null,historical_failure_cause:'UNDETERMINED',
+   metadata_roles:['source_commit','current_run','source_run_listing'],
+   numeric_header_allowlist:['x-ratelimit-limit','x-ratelimit-remaining','x-ratelimit-used','x-ratelimit-reset','retry-after'],
+   raw_numeric_header_digits_max:20,
+   unchanged_api_body:true,additional_metadata_requests:0,automatic_retries:0,
+   original_workflow_rerun:false,requirements_and_same_object_guards_unchanged:true
+ };
+ const planObject=JSON.parse(plan.text);planObject.continuation=continuation;
+ const continuationText=JSON.stringify({continuation},null,2).slice(2,-2);
+ change(plan,'\n}\n',',\n'+continuationText+'\n}\n');
+ const p=finish(plan);if(JSON.stringify(JSON.parse(p.raw))!==JSON.stringify(planObject))throw Error('Exact additive continuation plan');
+ const code=derivative('coordinator',parent.coordinator);
+ change(code,'import urllib.request\n','import urllib.error\nimport urllib.request\n');
+ change(code,"PLAN_SHA = '"+sha256Text(parent.plan).sha256+"'","PLAN_SHA = '"+sha256Text(p.raw).sha256+"'");
+ const helper="def safe_metadata_http_failure(error, state):\n    try:\n        role = state.get('metadata_request_role')\n        if (not isinstance(error, urllib.error.HTTPError) or\n                role not in ('source_commit', 'current_run', 'source_run_listing')):\n            return None\n        status = error.code\n        if type(status) is not int or not 100 <= status <= 599:\n            return None\n        selected, omitted = {}, []\n        for name in ('x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-used',\n                     'x-ratelimit-reset', 'retry-after'):\n            values = error.headers.get_all(name, []) if error.headers is not None else []\n            if (len(values) == 1 and type(values[0]) is str and\n                    re.fullmatch(r'[0-9]{1,20}', values[0]) is not None):\n                selected[name] = {'raw_decimal': values[0]}\n            else:\n                omitted.append(name)\n        return {'schema': 'p196-joint-safe-metadata-http-failure-v1',\n                'role': role, 'http_status': status,\n                'numeric_headers': selected, 'headers_absent_or_rejected': omitted,\n                'additional_requests': 0, 'automatic_retries': 0,\n                'diagnostic_response_body_reads': 0}\n    except BaseException:\n        return None\n\n", historical="    continuation = plan['continuation']\n    prior_preflight = load_json(package / 'history/metadata_preflight_0001/original_stage/failure.json',\n                                continuation['original_failure_sha256'])\n    need(prior_preflight['phase'] == 'SOURCE_AND_DISPATCH_PREFLIGHT' and\n         prior_preflight['status'] == 'INCOMPLETE_REQUIRES_EXPLICIT_REVIEW' and\n         prior_preflight['error_class'] == 'HTTPError' and\n         all(type(prior_preflight[key]) is int and prior_preflight[key] == 0 for key in\n             ('target_source_compilations', 'metadata_freezer_invocations', 'official_wrapper_invocations',\n              'old_import_compiles', 'old_proof_replays')) and prior_preflight['no_automatic_retry'] is True,\n         'Original metadata failure dispatched no restoration or proof stage')\n    prior_listing = load_json(package / 'history/metadata_preflight_0001/provider/discovery.json',\n                              continuation['original_run_listing_sha256'])\n    prior_jobs = load_json(package / 'history/metadata_preflight_0001/provider/jobs.json',\n                           continuation['original_jobs_sha256'])\n    need(prior_listing['total_count'] == 1 and len(prior_listing['workflow_runs']) == 1 and\n         prior_listing['workflow_runs'][0]['id'] == continuation['original_preflight_run'] and\n         prior_listing['workflow_runs'][0]['head_sha'] == continuation['original_preflight_source'] and\n         prior_listing['workflow_runs'][0]['run_attempt'] == 1 and\n         prior_jobs['total_count'] == 1 and len(prior_jobs['jobs']) == 1 and\n         prior_jobs['jobs'][0]['id'] == continuation['original_preflight_job'] and\n         prior_jobs['jobs'][0]['run_id'] == continuation['original_preflight_run'] and\n         prior_jobs['jobs'][0]['conclusion'] == 'failure',\n         'Original metadata failure provider identity is preserved')\n    observation = load_json(package / 'history/metadata_preflight_0001/http_observation/observation.json',\n                            continuation['observation_sha256'])\n    need(observation['status'] == 'THREE_ORIGINAL_METADATA_ROLES_RETURNED_200' and\n         observation['diagnostic_source_commit'] == continuation['diagnostic_source'] and\n         observation['diagnostic_run_id'] == continuation['diagnostic_run'] and\n         observation['diagnostic_job_id'] == continuation['diagnostic_job'] and\n         observation['original_failed_run_id'] == continuation['original_preflight_run'] and\n         observation['original_failure_sha256'] == continuation['original_failure_sha256'] and\n         observation['historical_http_status'] is None and observation['historical_failed_role'] is None and\n         observation['historical_failure_cause'] == 'UNDETERMINED' and\n         observation['original_workflow_rerun'] is False,\n         'New HTTP observations do not infer the historical failure cause')\n    need([row['role'] for row in observation['observations']] ==\n         ['original_source_commit', 'original_run', 'original_source_run_listing'] and\n         all(type(row['http_status']) is int and row['http_status'] == 200 and\n             type(row['get_attempts']) is int and row['get_attempts'] == 1 and\n             all(type(row[key]) is int and row[key] == 0 for key in\n                 ('automatic_retries', 'response_body_read_calls', 'redirects_followed'))\n             for row in observation['observations']) and\n         type(observation['actual_get_attempts']) is int and observation['actual_get_attempts'] == 3 and\n         all(type(observation[key]) is int and observation[key] == 0 for key in\n             ('response_body_read_calls', 'automatic_retries', 'proof_calls', 'compiler_calls',\n              'checker_calls', 'artifact_calls', 'target_source_compilations',\n              'metadata_freezer_invocations', 'official_wrapper_invocations')),\n         'Exactly three separate metadata-only observations')\n    checked(package / 'history/metadata_preflight_0001/http_observation/original_job.log',\n            continuation['diagnostic_log_sha256'])\n    checked(package / 'history/metadata_preflight_0001/http_observation/original_records.jsonl',\n            continuation['diagnostic_records_sha256'])\n";
+ change(code,'def imported(text):\n',helper+'def imported(text):\n');
+ change(code,'def context(package, plan, evidence):','def context(package, plan, evidence, state):');
+ change(code,"    current_runtime = D / 'hosted_official_runtime'\n",historical+"    current_runtime = D / 'hosted_official_runtime'\n");
+ change(code,"    commit = api('git/commits/' + head, token)","    state['metadata_request_role'] = 'source_commit'\n    commit = api('git/commits/' + head, token)");
+ change(code,"    run = api('actions/runs/' + run_text, token)","    state['metadata_request_role'] = 'current_run'\n    run = api('actions/runs/' + run_text, token)");
+ change(code,"    listing = api('actions/runs?head_sha=' + head + '&per_page=100', token)","    state['metadata_request_role'] = 'source_run_listing'\n    listing = api('actions/runs?head_sha=' + head + '&per_page=100', token)");
+ change(code,"    observed = {'status': 'EXACT_REVIEWED_FIRST_HOSTED_CONTEXT', 'source_commit': commit,","    state.pop('metadata_request_role', None)\n    observed = {'status': 'EXACT_REVIEWED_FIRST_HOSTED_CONTEXT', 'source_commit': commit,");
+ change(code,'context(package, plan, evidence)\n','context(package, plan, evidence, state)\n');
+ change(code,"    except BaseException as error:\n        dump(evidence / 'failure.json', {","    except BaseException as error:\n        http_metadata = safe_metadata_http_failure(error, state)\n        if http_metadata is not None:\n            state['metadata_http_failure'] = http_metadata\n        dump(evidence / 'failure.json', {");
+ return {workflow:wf,plan:p,coordinator:finish(code),continuation};
+
 }
