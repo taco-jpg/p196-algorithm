@@ -1,0 +1,58 @@
+"""Run the reviewed exact-artifact validator once; no compiler or search."""
+from pathlib import Path
+import hashlib, json, os, subprocess, sys, time
+
+ROOT = Path(__file__).resolve().parent
+VALIDATOR = ROOT / 'payload/research/checkpoints/d64b-closing-prefix85-86-post107-artifact-validation/validate_artifact.py'
+INPUTS = {"original_artifact.zip":"__UNBOUND_SUCCESSFUL_ARCHIVE_SHA256__","delivery.json":"__UNBOUND_SUCCESSFUL_DELIVERY_SHA256__","payload/research/checkpoints/d64b-closing-prefix85-86-post107-artifact-validation/validate_artifact.py":"ac52c7eed7472f48e320cc3d7aeec433b8253fc57f4155cbb33cb144b5bff662","payload/research/checkpoints/d64b-closing-prefix85-86-post107-gates/manifest.json":"3e8f289e1b09a835ef39fefff699efa155cc5e3e196b5fe8255759b023a7e0f0","exact_artifact/verification.json":"__UNBOUND_SUCCESSFUL_CANONICAL_REPORT_SHA256__","exact_artifact/source_bound_receipt.json":"__UNBOUND_SUCCESSFUL_SOURCE_RECEIPT_SHA256__"}
+sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+binding = lambda p: {'path': str(p), 'sha256': sha(p), 'bytes': Path(p).stat().st_size}
+for path, expected in INPUTS.items():
+    assert sha(ROOT / path) == expected, path
+assert (ROOT / 'original_artifact.zip').stat().st_size == '__UNBOUND_SUCCESSFUL_ARCHIVE_BYTES__'
+intent = ROOT / 'local_validation_intent.json'
+output = ROOT / 'validated_gate.json'
+log = ROOT / 'local_validation.log'
+execution = ROOT / 'validation_execution.json'
+assert not any(p.exists() for p in [intent, output, log, execution]), 'Existing attempt must be inspected, never restarted.'
+cmd = [sys.executable, str(VALIDATOR), '--artifact-dir', str(ROOT / 'exact_artifact'),
+       '--archive', str(ROOT / 'original_artifact.zip'), '--delivery', str(ROOT / 'delivery.json'),
+       '--output', str(output), '--commit', 'ccbf11948d283fe456857204899ce53782a0b3b2',
+       '--run-id', '__UNBOUND_SUCCESSFUL_RUN_ID__', '--run-attempt', '1', '--job-id', '__UNBOUND_SUCCESSFUL_JOB_ID__',
+       '--artifact-id', '__UNBOUND_SUCCESSFUL_ARTIFACT_ID__']
+record = {'schema': 'p196-remote-exact-artifact-validation-execution-v1',
+          'status': 'STARTED', 'execution_kind': 'remote_python_artifact_validation',
+          'source_commit': 'ccbf11948d283fe456857204899ce53782a0b3b2',
+          'canonical_run_id': '__UNBOUND_SUCCESSFUL_RUN_ID__', 'canonical_job_id': '__UNBOUND_SUCCESSFUL_JOB_ID__',
+          'canonical_artifact_id': '__UNBOUND_SUCCESSFUL_ARTIFACT_ID__',
+          'validation_run_id': int(os.environ['GITHUB_RUN_ID']),
+          'validation_run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
+          'validation_commit': os.environ['GITHUB_SHA'], 'producer': binding(Path(__file__)),
+          'validator': binding(VALIDATOR), 'archive': binding(ROOT / 'original_artifact.zip'),
+          'delivery': binding(ROOT / 'delivery.json'), 'input_pins': INPUTS, 'command': cmd,
+          'Lean_launches': 0, 'original_queries': 0, 'validator_runs': 1,
+          'P196_status': 'UNRESOLVED', 'main_branch_mutations': 0}
+with intent.open('x') as f:
+    f.write(json.dumps(record, indent=2) + '\n'); f.flush(); os.fsync(f.fileno())
+started = time.monotonic()
+returncode = None
+failure = None
+try:
+    with log.open('xb') as stream:
+        process = subprocess.run(cmd, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, timeout=300)
+    returncode = process.returncode
+except BaseException as error:
+    failure = repr(error)
+record.update(status='PASS' if returncode == 0 and failure is None else 'FAILED',
+              validator_returncode=returncode, elapsed_seconds=time.monotonic()-started,
+              failure=failure)
+if log.exists():
+    record['validator_log'] = binding(log)
+if output.exists():
+    record['gate'] = binding(output)
+with execution.open('x') as f:
+    f.write(json.dumps(record, indent=2, sort_keys=True) + '\n'); f.flush(); os.fsync(f.fileno())
+print(json.dumps({'status': record['status'], 'execution': binding(execution),
+                  'gate': record.get('gate'), 'validator_runs': 1, 'Lean_launches': 0,
+                  'original_queries': 0}), flush=True)
+assert returncode == 0 and failure is None, failure

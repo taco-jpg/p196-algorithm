@@ -1,0 +1,40 @@
+name: research-d64b-closing-prefix86-general85-extended-intake
+on:
+  push:
+    branches: [research/d64b-closing-prefix86-general85-extended-intake]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d64b-closing-prefix86-general85-extended-intake
+  cancel-in-progress: false
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Bound Git pack mapping windows before proof preflight
+        run: |
+          set -euo pipefail
+          git config --local core.packedGitWindowSize 16m
+          git config --local core.packedGitLimit 128m
+          test "$(git config --type=int --get core.packedGitWindowSize)" = "16777216"
+          test "$(git config --type=int --get core.packedGitLimit)" = "134217728"
+      - name: Run the reviewed exact-artifact Python intake once
+        run: python3 research/checkpoints/d64b-closing-prefix86-general85-extended-artifact-validation/run_intake.py bf9a34d8c177342e91abd378e0d664a6e1d1b73155650522d5775ec347af2a0c
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONUNBUFFERED: 1
+      - name: Preserve the original archive and exact intake evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-closing-prefix86-general85-extended-intake-${{ github.run_id }}
+          path: ${{ runner.temp }}/d64b-closing-prefix86-general85-extended-intake
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
