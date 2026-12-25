@@ -1,13 +1,13 @@
-# Actual Ten8 width eighteen — inactive verification packet
+# Actual Ten8 width eighteen — inactive R1 verification packet
 
-Status: READY_FOR_ISOLATED_GATE. Root owns activation; this checkpoint launches no workflow or proof process.
+Status: READY_FOR_ISOLATED_GATE. Root owns activation. This checkpoint launches no workflow or proof process.
 
-The unchanged source at 4c4491349076495df2c53765dbdb7cd75501272d proves that the original actual196 canonical current row with width at least six, prefix [1,7,15,10,9,8] 和 seventh coefficient3 has width at least18. Its full public type adds no age, clock, palindrome or first-hit premise. The source preserves all nine selected canonical rows 和 L=H+4. Source/API/full1 review is c9c08d2f1ff0e3b315be20e0c57dc9e44181682b.
+The original c562 controller failed strict compilation in run51744409165 at two private-helper list-membership substitutions. Its permanent carrier f3203f89ad97b7fa1211c575067d5a607f9c5d89 records native1, accepted0, compile exit1, no replay or audit. All five selected original failure files are retained byte-for-byte under original_failure/51744409165_1/; the failed source remains in ancestry.
 
-Scope is exactly one new module, one endpoint, three new native stages, 42 copied accepted modules, zero old native stages, closure43. EightHistory9d8a original38 和 Oldest e348 original6 remain unchanged. Accepted FutureSixLowSeventh35b adds its target after checking its complete original5 context; accepted H13 4fa219 then adds its target after checking its distinct original6 context. The five common identities are byte-equal. Neither Width17 nor the generic Necessities target is imported.
+Reviewed source repair 8881615b6ac81939440a4c82c31ee21efed7093a changes exactly those two helper sites. Each branch exposes its existing allowed-list equality, rewrites the SAME seventh-coordinate membership, then applies the original list simplification. The complete public theorem body, public type, imported audit, imports, other helpers 和 options are byte-identical. The corrected source remains uncompiled.
 
-All original compile/replay/audit/source/object descriptors remain explicit. Mixed-stage SevenTerminal history stays in the inherited validator. The new target remains uncompiled; READY describes prerequisite custody 和 a reviewable controller only. The author ran no Lean, checker, original-object intake or new inverse query.
+Scope stays one new module, one endpoint, three new stages, 42 copied accepted modules, zero old native stages, closure43. The original EightHistory38, Oldest6, FutureSix5 和 H13 six-import contexts are unchanged. All original source/object/stage descriptors 和 mixed-stage SevenTerminal provenance remain explicit; no old proof or object intake is repeated.
 
-The three controllers reconstruct from9de9 through controller_delta.json. All22 inherited preparer helpers,26 original input sections, native1015-byte block, runtime helper 和 8GiB/1200s/one-thread limits are unchanged. The copied Future adapter is byte-identical to the reviewed H13 controller; the H13 adapter uses eight recorded substitutions from the original6-context Oldest validator. The driver's own filename 和 all single-endpoint guards match this packet.
+The preparer changes only its two target source identity guards. Driver, publisher, 23 inherited functions outside prepare, all copy validators, native1015 block, shared helpers 和 8GiB/1200s/one-thread limits are unchanged. controller_delta.json reconstructs the reviewed baseline plus this narrow retry. The workflow changes only its manifest pin. Earlier independent review remains preserved as prior history.
 
-The unconditional width18 statement is retained independently of the hypothetical-palindrome branch. Existing accepted premises in that branch already imply L>=29; this packet does not claim an additional large-width exclusion.
+The unconditional width18 statement retains the SAME nine canonical rows 和 L=H+4, with no added public age, clock, palindrome or first-hit premise. The hypothetical-palindrome branch already has the stronger accepted L>=29 bound; no additional large-width exclusion is claimed.
