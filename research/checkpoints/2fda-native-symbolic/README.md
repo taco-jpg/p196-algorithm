@@ -1,11 +1,13 @@
-# P196 continuation — checkpoint26
+# P196 continuation — checkpoint27
 
-The NineTenZero 和 NineTenPredecessors modules are accepted after strict Lean4.19 compilation, official replay of the same objects, 和 imported endpoint axiom checks. For an original positive304*k return with full-root suffix [9,10,1,4], the actual incoming prefix carry is0. Coefficients18,9,8 immediately before that suffix are excluded. The free-cap corollary retains the full bulk collar.
+Four further modules are accepted after their original strict Lean4.19 compilations, official replay of the same compiled objects, 和 imported endpoint axiom checks. Every new source/object/receipt triple has independent terminal bindings 和 root data checks.
 
-Accepted inventory:122 post-v13 mathematical modules,298 audited endpoint symbols,286 immutable source/object pairs. These are inventory counts, including corollaries. P196 remains unresolved.
+For an original positive304*k return, a complete root ending[a,17,9,0,1,1,4] forcesa=2 or11. With one more preceding coefficientz, z lies in[2,6,7,11,15,16]. The same returned family reaches the actual phase5 suffix[D,11,11,11,6], where the coefficient/carry pair is(5,0) or(7,1).
 
-Hosted19 completed three additional modules before a later source error. Closing17 completed the repaired TenClosingProfile before a later source error. Those four completed modules are awaiting terminal binding 和 root acceptance in this snapshot; they are excluded from the accepted inventory above. Original receipts 和 full Library archives are preserved.
+The repaired TenClosingProfile supplies the original final two rows for roots ending[13+e,10,1,4], e<=1: the penultimate row ends[a,5,9,10], a=1 or10; the final row ends[6,15,0], with actual prefix carrye. No auxiliary returned family is substituted.
 
-The original Outside01 corridor 和 splice groups failed at their first targets. Separate reviewed repairs are being prepared for fresh groups; completed proofs will be reused. Closing16 had zero proof stages after a missing temporary evidence file; the exact archived inputs were restored. Closing17’s initial launcher argument error was preserved, 和 the corrected invocation entered the frozen proof gate once.
+Accepted inventory:126 post-v13 mathematical modules,310 audited endpoint symbols,290 immutable source/object pairs. These counts include corollaries 和 consumers. P196 remains unresolved.
 
-CURRENT_CHECKPOINT.json records actual outcomes. PENDING_SYMBOLIC_SOURCES.json records the remaining sources. No fixed-period result supplies a bound independent of the return multiplier.
+The failed SevenObstruction 和 FourteenTenPredecessors invocations remain preserved. Their reviewed source repairs await a fresh invocation. Continuation02 is being frozen with four independent groups containing40 pending targets 和114 endpoint symbols. Its inputs will be the exact accepted290-pair registry.
+
+NineZero is an additional source-only candidate, currently under independent review; it is excluded from continuation02 和 from accepted counts. All older research 和 actual failures remain accessible through checkpoint26.
