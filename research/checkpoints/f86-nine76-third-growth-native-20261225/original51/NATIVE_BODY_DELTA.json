@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "stage_function_unchanged": true,
+  "stage_function_bytes": 2324,
+  "stage_function_sha256": "c1c0eae8fe5aac20b2192a41e5ce9205e636235f2a03ee57d75ed58916b887fd",
+  "old_native_main_sha256": "0b5bdd95f4e915ec7bca5214d49037b488d75d49df098a80edac44ad9422db4e",
+  "new_native_main_sha256": "b5b52d164612da427c9faa1a625ba891b91d0366e0018b611d3968c274a310ae",
+  "native_main_changes": [
+    {
+      "old": "helper, restore, targets, handoff, manifest, modules, graph, frozen = preflight(packet, pins)",
+      "new": "helper, restore, legacy, targets, handoff, manifest, modules, graph, frozen = preflight(packet, pins)"
+    },
+    {
+      "old": "result = helper.check_state(object_root, plan, objects, frozen, partial)",
+      "new": "result = reported_state(helper.check_state(object_root, plan, objects, frozen, partial))"
+    },
+    {
+      "old": "        snapshot = restore.restore_accepted_imports(packet, cache_root, import_root, evidence_root)",
+      "new": "        preseed = legacy.preseed_legacy(packet, cache_root, modules, restore)\n        record[\"legacy_cache_preseed\"] = preseed\n        save()\n        snapshot = restore.restore_accepted_imports(packet, cache_root, import_root, evidence_root)"
+    },
+    {
+      "old": "                                   snapshot, handoff, manifest, modules, helper, frozen)\n        record.update",
+      "new": "                                   snapshot, handoff, manifest, modules, helper, frozen)\n        record[\"legacy_trace_key_checks\"] = legacy.bind_legacy_traces(\n            packet, evidence_root, import_root, modules, helper, frozen)\n        record.update"
+    },
+    {
+      "old": "accepted_import_count=len(plan), original35_count=35, accepted91_count=3,\n                      accepted_prior_ten_count=2, accepted_boundary_count=1,",
+      "new": "accepted_import_count=len(plan), original35_count=35, accepted_current91_count=2,\n                      accepted_legacy_additions=14, finite_original_compile_repeated=False,"
+    },
+    {
+      "old": "            source = source_root / helper.module_path(target[\"module\"], \".lean\")",
+      "new": "            source = source_root / module_path(target[\"module\"], \".lean\")"
+    },
+    {
+      "old": "        sysroot = Path(os.environ[\"LEAN_SYSROOT\"]).resolve(strict=True)",
+      "new": "        finite_spec = targets[0][\"retained_object\"]\n        finite_object = object_root / module_path(FINITE, \".olean\")\n        need(not finite_object.exists() and not finite_object.is_symlink(),\n             \"Retained finite object destination must be fresh\")\n        restore.copy_exact(packet / finite_spec[\"file\"], finite_object,\n                           finite_spec[\"sha256\"], finite_spec[\"bytes\"])\n        need(legacy.git_blob(finite_object) == finite_spec[\"git_blob\"]\n             and stat.S_IMODE(finite_object.stat().st_mode) == 0o444,\n             \"Original root-relative finite object copy differs\")\n        objects[FINITE + \".olean\"] = finite_spec[\"sha256\"]\n        frozen[str(finite_object)] = finite_spec[\"sha256\"]\n        for old_name, name in (\n            (\"LOCAL_DIAGNOSTIC_RECEIPT.json\", \"finite_original_compile_receipt.json\"),\n            (\"ThirdGrowthZeroSupport.compile.log\", \"finite_original_compile.log\")):\n            old = packet / \"intake/original/finite\" / old_name\n            destination = output / name\n            restore.copy_exact(old, destination, digest(old), old.stat().st_size)\n            frozen[str(destination)] = digest(old)\n        retained = {\"schema\": 1, \"status\": \"RESTORED_ORIGINAL_OBJECT_PENDING_FIRST_OFFICIAL_REPLAY\",\n                    \"module\": FINITE, \"source_commit\": \"65a115ad2c98bd6daa4977e443af59da71b8582b\",\n                    \"original_evidence_commit\": \"147fbf7748c4ee3b286e33ffe3bd7139fed25088\",\n                    \"original_compile\": read_json(output / \"finite_original_compile_receipt.json\"),\n                    \"original_runtime_subset\": handoff[\"finite_runtime\"],\n                    \"object\": finite_spec, \"actual_path\": str(finite_object),\n                    \"actual_mode\": 0o444, \"recompiled\": False, \"trace\": None, \"new_key\": None}\n        retained_path = output / \"retained_object_restoration.json\"\n        retained_path.write_text(json.dumps(retained, indent=2) + \"\\n\")\n        frozen[str(retained_path)] = digest(retained_path)\n        record[\"retained_original_object\"] = retained\n        record[\"new_object_compilations\"] = 0\n        sysroot = Path(os.environ[\"LEAN_SYSROOT\"]).resolve(strict=True)"
+    },
+    {
+      "old": "            relative_object = helper.module_path(name, \".olean\").as_posix()",
+      "new": "            relative_object = module_path(name, \".olean\").as_posix()"
+    },
+    {
+      "old": "            need(not obj.exists() and not obj.is_symlink(), \"Refusing an existing new target object\")\n            stage(target, \"compile\", [str(compiler), *flags, \"-o\", str(obj),\n                                     helper.module_path(name, \".lean\").as_posix()], relative_object)",
+      "new": "            if target[\"compile\"]:\n                need(name == BRIDGE and not obj.exists() and not obj.is_symlink(),\n                     \"Refusing an existing new bridge object\")\n                stage(target, \"compile\", [str(compiler), *flags, \"-o\", str(obj),\n                                         module_path(name, \".lean\").as_posix()], relative_object)\n                record[\"new_object_compilations\"] += 1\n            else:\n                need(name == FINITE and regular(obj)\n                     and digest(obj) == finite_spec[\"sha256\"]\n                     and objects[relative_object] == finite_spec[\"sha256\"],\n                     \"Retained finite object was replaced before its first replay\")"
+    },
+    {
+      "old": "            need(len(axioms) == 1, \"Exact one-endpoint target audit differs\")",
+      "new": "            need(len(axioms) == len(target[\"endpoints\"]), \"Exact full endpoint audit count differs\")"
+    },
+    {
+      "old": "                                      \"endpoint_axioms\": axioms})",
+      "new": "                                      \"endpoint_axioms\": axioms, \"compiled_this_run\": target[\"compile\"],\n                                      \"original_compile_receipt\": \"finite_original_compile_receipt.json\" if name == FINITE else None})"
+    },
+    {
+      "old": "        need(len(record[\"targets\"]) == 1 and len(record[\"stages\"]) == 3\n             and record[\"native_processes_started\"] == 3 and record[\"native_launch_attempts\"] == 3\n             and len(objects) == 1 and sum(len(t[\"endpoint_axioms\"]) for t in record[\"targets\"]) == 1\n             and [(r[\"module\"], r[\"stage\"]) for r in record[\"stages\"]] ==\n             [(t[\"module\"], stage_name) for t in targets for stage_name in (\"compile\", \"official_replay\", \"imported_audit\")],\n             \"Exact one-module/one-endpoint/three-stage scope differs\")\n        record[\"status\"] = \"passed\"\n        record[\"acceptance_scope\"] = \"Only one repaired full-type same-history Eight continuation; forty-one accepted inputs unchanged, no canonical ledger/key or main publication.\"\n",
+      "new": "        need(len(record[\"targets\"]) == 2 and len(record[\"stages\"]) == 5\n             and record[\"native_processes_started\"] == record[\"native_launch_attempts\"] == 5\n             and record[\"new_object_compilations\"] == 1\n             and len(objects) == 2 and sum(len(t[\"endpoint_axioms\"]) for t in record[\"targets\"]) == 3\n             and [[r[\"module\"], r[\"stage\"]] for r in record[\"stages\"]] == STAGE_ORDER\n             and objects[FINITE + \".olean\"] == finite_spec[\"sha256\"]\n             and record[\"targets\"][0][\"compiled_this_run\"] is False,\n             \"Exact retained-object admission plus bridge five-stage scope differs\")\n        record[\"status\"] = \"passed\"\n        record[\"acceptance_scope\"] = \"Original finite compile plus its first same-object replay and both literal audits; then one bridge compile/replay/full audit. Fifty-one accepted imports unchanged, no ledger or canonical key.\"\n"
+    },
+    {
+      "old": "record[\"failure_postcheck\"] = helper.check_state(object_root, plan, objects, frozen)",
+      "new": "record[\"failure_postcheck\"] = reported_state(helper.check_state(object_root, plan, objects, frozen))"
+    },
+    {
+      "old": "            if result[\"runtime\"][\"status\"] != \"passed\":\n                result[\"status\"] = \"failed\"",
+      "new": "            if result[\"runtime\"][\"status\"] != \"passed\":\n                result[\"status\"] = \"failed\"\n            observed = legacy.observe_runtime_symlinks(\n                runtime_root, handoff[\"finite_runtime\"][\"unknown_historical_symlink_modes\"])\n            same_modes = observed == record[\"current_runtime_symlink_observations\"]\n            result[\"current_runtime_symlink_observations\"] = {\n                \"status\": \"passed\" if same_modes else \"failed\", \"count\": 12,\n                \"historical_mode_claim\": False}\n            if not same_modes:\n                result[\"status\"] = \"failed\""
+    },
+    {
+      "old": "        record[\"runtime_inventory_before_native\"] = helper.verify_runtime_inventory(*runtime_context)",
+      "new": "        record[\"current_runtime_symlink_observations\"] = legacy.observe_runtime_symlinks(\n            runtime_root, handoff[\"finite_runtime\"][\"unknown_historical_symlink_modes\"])\n        record[\"runtime_inventory_before_native\"] = helper.verify_runtime_inventory(*runtime_context)"
+    },
+    {
+      "old": "                    record[\"failure_runtime_postcheck\"] = helper.verify_runtime_inventory(*runtime_context)",
+      "new": "                    record[\"failure_runtime_postcheck\"] = helper.verify_runtime_inventory(*runtime_context)\n                    record[\"failure_current_symlink_observations\"] = {\n                        \"unchanged\": legacy.observe_runtime_symlinks(\n                            runtime_root, handoff[\"finite_runtime\"][\"unknown_historical_symlink_modes\"])\n                            == record[\"current_runtime_symlink_observations\"],\n                        \"historical_mode_claim\": False}"
+    },
+    {
+      "old": "        result[\"restored_objects\"] = {\"status\": \"passed\" if restore.verify_unchanged(import_root, snapshot) else \"failed\", \"count\": len(snapshot)}",
+      "new": "        result[\"restored_objects\"] = {\"status\": \"passed\" if restore.verify_unchanged(import_root, snapshot) else \"failed\", \"count\": len(snapshot)}\n        if result[\"restored_objects\"][\"status\"] != \"passed\":\n            result[\"status\"] = \"failed\"\n        finite_boundary = object_root / module_path(FINITE, \".olean\")\n        finite_ok = (regular(finite_boundary)\n                     and finite_boundary.stat().st_size == EXACT_TARGETS[0][\"retained_object\"][\"bytes\"]\n                     and digest(finite_boundary) == EXACT_TARGETS[0][\"retained_object\"][\"sha256\"]\n                     and stat.S_IMODE(finite_boundary.stat().st_mode) == 0o444)\n        result[\"retained_original_object_boundary\"] = {\n            \"status\": \"passed\" if finite_ok else \"failed\",\n            \"original_sha256\": EXACT_TARGETS[0][\"retained_object\"][\"sha256\"],\n            \"recompiled\": False}\n        if result[\"retained_original_object_boundary\"][\"status\"] != \"passed\":\n            result[\"status\"] = \"failed\""
+    }
+  ],
+  "sequence_change": "The retained finite object skips compile, gets its first replay and both-type audit, then the bridge gets compile/replay/audit.",
+  "guard_change": "Restored input status and retained finite-object boundary failure propagate into overall postcheck failure before save/need. Current symlink observations are separate from absent historical modes.",
+  "accepted_old_native_processes": 0,
+  "finite_recompilation": false
+}

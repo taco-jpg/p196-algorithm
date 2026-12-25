@@ -1,0 +1,165 @@
+private theorem canonical_growing_readNine
+    (n : Nat) (a b : Nat → Nat) (A B : Nat)
+    (ha : Canonical n a A) (hb : Canonical (step n) b B)
+    (hA : 9 ≤ A) (hg : carry (columnSum a A) A = 1) :
+    readNine (columnSum b B) =
+      gNine (readNine (columnSum a A)) (carry (columnSum a A) (A - 9)) := by
+  have haAd : Admissible A (columnSum a A) :=
+    NormalizationBridge.canonical_admissible n a A ha
+  have hnext : Canonical (step n) (extended (columnSum a A) A) (A + 1) :=
+    canonical_next_overflow n a A ha hg
+  have hnextRow : nextColumns (columnSum a A) A =
+      columnSum (extended (columnSum a A) A) (A + 1) := by
+    funext i
+    simp only [nextColumns, hg, Nat.one_ne_zero, if_false]
+  obtain ⟨_hwidth, hcolumns⟩ :=
+    DecimalPrefixObstruction.canonical_columns_agree
+      (step n) (extended (columnSum a A) A) b (A + 1) B hnext hb
+  have hedge : ∀ i, i < A + 1 →
+      nextColumns (columnSum a A) A i = columnSum b B i := by
+    intro i hi
+    rw [hnextRow]
+    exact hcolumns i hi
+  have hread := readNine_congr (nextColumns (columnSum a A) A)
+    (columnSum b B) (A + 1) (Nat.le_trans hA (Nat.le_succ A)) hedge
+  exact hread.symm.trans
+    (gNine_actual (columnSum a A) A hA haAd.2.2.2.1 hg)
+
+private theorem actual_next_time (a b : Nat) (hab : a + 1 = b) :
+    step (orbit 196 a) = orbit 196 b := by
+  have h := LychrelCertificates.orbit_add 196 a 1
+  rw [hab] at h
+  change orbit (orbit 196 a) 1 = orbit 196 b
+  exact h.symm
+
+private theorem actual_palindrome_width
+    (t : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hpal : Palindrome (orbit 196 (t + 7))) : 27 ≤ L := by
+  have hlate : ¬ t + 7 ≤ 100 := by
+    intro hearly
+    exact (no_palindrome_through_100 (t + 7) hearly) hpal
+  obtain ⟨e, W, he, hlower, _hupper⟩ :=
+    DecimalWidthGrowth.numeric196_width_bounds t
+  obtain ⟨hWL, _hcolumns⟩ :=
+    DecimalPrefixObstruction.canonical_columns_agree
+      (orbit 196 t) e d W L he hcan
+  omega
+
+private theorem three_growth_widths
+    (F J K L : Nat) (hL : 27 ≤ L)
+    (hJF : J = F + 1) (hKF : K = F + 2) (hLF : L = F + 3) :
+    9 ≤ F ∧ 9 ≤ J ∧ 9 ≤ K := by
+  omega
+
+private theorem three_predecessor_times (t : Nat) (ht : 21 ≤ t) :
+    (t - 3) + 1 = t - 2 ∧
+    (t - 2) + 1 = t - 1 ∧
+    (t - 1) + 1 = t := by
+  omega
+
+private def thirdPrefixes : List (List Nat) :=
+  [[18,7,4,5,11,10],
+   [18,16,13,5,2,1],
+   [18,16,13,5,2,10],
+   [18,16,13,5,11,10],
+   [18,16,13,5,2,9]]
+
+/-- Projection of the four already accepted literal history records.
+This small membership check introduces no inverse census or orbit search. -/
+private theorem focused_predecessor_prefix
+    (z : List Nat) (options : List (List Nat)) (w : List Nat)
+    (hcase : ([1,7,15,10,9,9], [10,6,9,1,17,10], z, options) ∈
+      P196.Direct196Nongrowth.FocusedTenIncomingDeepCases.focusedCases)
+    (hw : w ∈ options) : w ∈ thirdPrefixes := by
+  have checked :
+      P196.Direct196Nongrowth.FocusedTenIncomingDeepCases.focusedCases.all
+        (fun item => decide
+          (item.1 = [1,7,15,10,9,9] →
+            item.2.2.2.all (fun v => decide (v ∈ thirdPrefixes)) = true)) = true := by
+    decide
+  have hrow := of_decide_eq_true ((List.all_eq_true.mp checked)
+    ([1,7,15,10,9,9], [10,6,9,1,17,10], z, options) hcase)
+  exact of_decide_eq_true ((List.all_eq_true.mp (hrow rfl)) w hw)
+
+private theorem prefix_read
+    (q : Nat → Nat) (a0 a1 a2 a3 a4 a5 : Nat)
+    (hp : wordPrefix q 6 = [a0,a1,a2,a3,a4,a5]) :
+    readEight q = ⟨a0,a1,a2,a3,a4,a5,q 6,q 7⟩ := by
+  change [q 0,q 1,q 2,q 3,q 4,q 5] = [a0,a1,a2,a3,a4,a5] at hp
+  have h0 := List.cons.inj hp
+  have h1 := List.cons.inj h0.2
+  have h2 := List.cons.inj h1.2
+  have h3 := List.cons.inj h2.2
+  have h4 := List.cons.inj h3.2
+  have h5 := List.cons.inj h4.2
+  apply eight_ext
+  · exact h0.1
+  · exact h1.1
+  · exact h2.1
+  · exact h3.1
+  · exact h4.1
+  · exact h5.1
+  · rfl
+  · rfl
+
+private theorem third_seed_read
+    (q : Nat → Nat) (hp : wordPrefix q 6 ∈ thirdPrefixes) :
+    ∃ i : Fin 5, readEight q = predecessor i.val (q 6) (q 7) := by
+  simp only [thirdPrefixes, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with h0 | h1 | h2 | h3 | h4
+  · refine ⟨⟨0, by decide⟩, ?_⟩
+    exact prefix_read q 18 7 4 5 11 10 h0
+  · refine ⟨⟨1, by decide⟩, ?_⟩
+    exact prefix_read q 18 16 13 5 2 1 h1
+  · refine ⟨⟨2, by decide⟩, ?_⟩
+    exact prefix_read q 18 16 13 5 2 10 h2
+  · refine ⟨⟨3, by decide⟩, ?_⟩
+    exact prefix_read q 18 16 13 5 11 10 h3
+  · refine ⟨⟨4, by decide⟩, ?_⟩
+    exact prefix_read q 18 16 13 5 2 9 h4
+
+
+private def grandPrefixes : List (List Nat) :=
+  [[9,16,11,9,7,3],[9,16,11,9,7,12]]
+
+private theorem focused_grand_prefix
+    (z : List Nat) (options : List (List Nat))
+    (hcase : ([1,7,15,10,9,9], [10,6,9,1,17,10], z, options) ∈
+      P196.Direct196Nongrowth.FocusedTenIncomingDeepCases.focusedCases) :
+    z ∈ grandPrefixes := by
+  have checked :
+      P196.Direct196Nongrowth.FocusedTenIncomingDeepCases.focusedCases.all
+        (fun item => decide (item.1 = [1,7,15,10,9,9] →
+          item.2.2.1 ∈ grandPrefixes)) = true := by
+    decide
+  have hrow := of_decide_eq_true ((List.all_eq_true.mp checked)
+    ([1,7,15,10,9,9], [10,6,9,1,17,10], z, options) hcase)
+  exact hrow rfl
+
+private theorem prefix_readNine
+    (q : Nat → Nat) (a0 a1 a2 a3 a4 a5 : Nat)
+    (hp : wordPrefix q 6 = [a0,a1,a2,a3,a4,a5]) :
+    readNine q = ⟨⟨a0,a1,a2,a3,a4,a5,q 6,q 7⟩,q 8⟩ := by
+  apply nine_ext
+  · exact prefix_read q a0 a1 a2 a3 a4 a5 hp
+  · rfl
+
+private theorem third_seed_readNine
+    (q : Nat → Nat) (hp : wordPrefix q 6 ∈ thirdPrefixes) :
+    ∃ i : Fin 5, readNine q = thirdSeed i.val (q 6) (q 7) (q 8) := by
+  obtain ⟨i, hh⟩ := third_seed_read q hp
+  refine ⟨i, ?_⟩
+  apply nine_ext
+  · exact hh
+  · rfl
+
+private theorem grand_seed_readNine
+    (q : Nat → Nat) (hp : wordPrefix q 6 ∈ grandPrefixes) :
+    ∃ j : Fin 2, readNine q = grandSeed j.val (q 6) (q 7) (q 8) := by
+  simp only [grandPrefixes, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with h0 | h1
+  · refine ⟨⟨0, by decide⟩, ?_⟩
+    exact prefix_readNine q 9 16 11 9 7 3 h0
+  · refine ⟨⟨1, by decide⟩, ?_⟩
+    exact prefix_readNine q 9 16 11 9 7 12 h1
