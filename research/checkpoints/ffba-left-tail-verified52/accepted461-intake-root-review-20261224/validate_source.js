@@ -1,0 +1,42 @@
+function rootReview461(c,sha){
+ const ck=[],ok=(n,p)=>ck.push({name:n,passed:!!p}),can=x=>Array.isArray(x)?x.map(can):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,can(x[k])])):x,eq=(a,b)=>JSON.stringify(can(a))===JSON.stringify(can(b));
+ const C=c.cfg,P=c.pins,G=c.gate,M=c.oldManifest,I=c.inventory;
+ ok("Adapter exact",sha(c.adapter)==="20f66906167c3b88934e74b577f8cff2b345698f5b1606d195db3490215b1ffc");
+ ok("Config exact",sha(c.cfgRaw)==="4e877069be7d10bfe6f6c53383a181805c24d245a7a549a5b6722093390fafd0");
+ ok("Core exact",C.core461_sha256===sha(c.coreRaw)&&C.core444_sha256===sha(c.oldCoreRaw));
+ ok("Ordered444 prefix unchanged",c.core.pairs.length===461&&eq(c.core.pairs.slice(0,444),c.oldCore.pairs));
+ ok("Original artifact and execution",eq(C.artifact,c.report.original_artifact)&&C.run===51765564354&&C.job===160030557938&&C.source_commit==="d3c742cb6c50ffeeef4e63277ffe66cbcfbc6687");
+ ok("Actual4360 prior pins",Object.keys(C.prior_history_members).length===4360&&eq(C.prior_history_members,c.prior));
+ ok("All756 prior controls",Object.keys(C.prior444_files).length===756&&c.previous.files.length===756);
+ for(const r of c.previous.files){const p={bytes:r.bytes,sha256:r.sha256};ok("Prior "+r.relative_path,eq(C.prior444_files[r.relative_path],p)&&eq(P["published_intake/"+r.relative_path],p)&&eq(I.files["prior444/"+r.relative_path],p));}
+ ok("151 actual original aliases",Object.keys(C.cohort.files).length===151);
+ for(const [n,p] of Object.entries(C.cohort.files))ok("Alias "+n,eq(P[p.member],{bytes:p.bytes,sha256:p.sha256}));
+ const src=Object.values(C.cohort.files).filter(x=>x.member.startsWith("published_sources/")),ctl=new Set(Object.values(C.cohort.files).filter(x=>x.member.startsWith("published_controls/")).map(x=>x.member));
+ ok("101 complete sources",Object.keys(C.cohort.files).filter(x=>x.startsWith("source_publication/")).length===101&&new Set(src.map(x=>x.member)).size===101);
+ ok("32 controls8 activation0 peer",ctl.size===32&&[...ctl].filter(x=>x.startsWith("published_controls/activation/")).length===8&&![...ctl].some(x=>x.startsWith("published_controls/peer_review/")));
+ ok("Actual tree and embedded peer contracts",eq(C.source_tree_contract,c.sourceTree)&&eq(C.peer_review_contract,c.peer));
+ ok("Actual full source scope/context",eq(C.source_scope,M.scope)&&eq(C.accepted_context,M.accepted_context));
+ ok("Six original roots",C.new_registry_roots.length===6&&eq(C.new_registry_roots,c.sourceTree.new_registry_roots));
+ const passed=G.targets.filter(x=>x.status==="PASSED");
+ ok("Original17/28/6/22 partition",passed.length===17&&C.cohort.passed_endpoints===28&&eq(C.cohort.passed,passed.map(x=>x.module))&&eq(C.cohort.failed,G.failed_modules)&&eq(C.cohort.blocked,G.blocked_modules)&&G.failed_modules.length===6&&G.blocked_modules.length===22);
+ ok("Original45/80 scope",C.cohort.new_modules===45&&C.cohort.new_endpoints===80&&C.cohort.files["gate_receipt.json"].sha256===sha(c.gateRaw));
+ C.new_original_tuple_receipts.forEach((r,i)=>{const g=passed[i],t=M.targets.find(x=>x.module===g.module);ok("New tuple "+r.module,eq(Object.fromEntries(["module","source_sha256","object_sha256","imports"].map(k=>[k,r[k]])),c.core.pairs[444+i])&&r.module===g.module&&r.object_sha256===g.object_sha256&&r.receipt_sha256===g.builder_receipt_sha256&&r.imported_audit_log_sha256===g.imported_endpoint_audit.log_sha256&&eq(r.endpoints,t.endpoints)&&r.source_utf8_bytes===t.source_utf8_bytes);});
+ ok("17 tuple records",C.new_original_tuple_receipts.length===17);
+ ok("Actual plan706042 and manifest604139",C.cohort.files["plan.json"].bytes===706042&&C.cohort.files["accepted444.json"].bytes===604139);
+ ok("Recovered report and pin hashes",C.metadata_recovery.report_sha256===sha(c.reportRaw)&&C.metadata_recovery.prior_history_pins_sha256===sha(c.priorRaw)&&C.metadata_recovery.current_metadata_pins_sha256===sha(c.pinsRaw));
+ ok("Independent actual output review adopted",c.metadataPeer.status==="PASS_EXACT_ORIGINAL_METADATA_TERMINAL_AND_PINS"&&c.metadataPeer.validation.checks===6456&&c.metadataPeer.checked_outputs.report_sha256===sha(c.reportRaw));
+ ok("Original bindings exact",C.preserved_original_bindings_sha256===sha(c.bindingsRaw));
+ ok("Later3 Git records explicitly separate",C.supplemental_origin_contract.archive_members===false&&Object.keys(C.supplemental_origin_contract.files).length===3&&Object.keys(C.supplemental_git_files).length===4);
+ for(const[n,p]of Object.entries(C.supplemental_git_files))ok("Later evidence "+n,eq(I.files[n],p));
+ const funcs=s=>{const a=s.split("\n"),o={};for(let i=0;i<a.length;i++){const m=a[i].match(/^def (\w+)\(/);if(m){let j=i+1;while(j<a.length&&(a[j]===""||/^\s/.test(a[j])))j++;o[m[1]]=a.slice(i,j).join("\n").trim();}}return o;};
+ const f=funcs(c.adapter),b=funcs(c.oldAdapter),sw={"444":"461","439":"444","completion30":"completion31","original30":"original31","Original30":"Original31","ORIGINAL30":"ORIGINAL31"};
+ for(const n of ["bootstrap_pin","json_pin","history","file_pin","copy_prior_history","verify_prior_history","verify_prior444_intake","check_context","evidence_pins","prepare","read_intake","main"])ok("Same mechanism "+n,b[n.replace("444","439")]?.replace(/444|439|completion30|original30|Original30|ORIGINAL30/g,k=>sw[k])===f[n]);
+ ok("Original exact444 baseline",C.prior444_adapter_sha256===sha(c.oldAdapter));
+ ok("No added subprocess mechanism",!/\bsubprocess\b|\bos\.system\b|native_decide/.test(c.adapter));
+ ok("Full original digest before zip",f.prepare.indexOf("sha(archive_path) == ARTIFACT_SHA")<f.prepare.indexOf("with zipfile.ZipFile"));
+ ok("Every accepted source/object hashed",f.prepare.includes('exact_zip_bytes(archive, "lean/"+row["source_relative"], row["source_sha256"])')&&f.prepare.includes('exact_zip_bytes(archive, "lean/"+row["object_relative"], row["object_sha256"])'));
+ ok("Exact core projection enforced",f.accepted_rows.includes('core["pairs"] == [{k:r[k] for k in FIELDS} for r in rows]'));
+ ok("Original failures preserved",f.accepted_rows.includes('raw["passed"] is False'));
+ ok("794 frozen files",I.file_count_including_self===794&&Object.keys(I.files).length===793&&Object.keys(I.files).filter(x=>x.startsWith("prior444/")).length===756);
+ return{schema:"p196-accepted461-root-source-validation/v1",status:ck.every(x=>x.passed)?"PASS":"REJECT",checks:ck,check_count:ck.length,adapter_runtime_validated:false,python_ast_executed:false,compiler_calls:0,checker_calls:0,intake_calls:0,accepted_proof_reruns:0};
+}
