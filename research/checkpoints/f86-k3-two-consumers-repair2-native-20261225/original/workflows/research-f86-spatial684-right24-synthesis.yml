@@ -1,0 +1,97 @@
+name: f86 original684 RIGHT24 checker and first construction
+on:
+  push:
+    branches: [research/f86-spatial684-right24-synthesis-20261224]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: f86-spatial684-right24-synthesis-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install the pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore authentic build and replay caches
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-b59d76dc4e513b17d46d46e3a5e78904b60c8e34-51606293223-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-9d3a12caec9eacc3d1dc7ab1a2e8d1edff3edce8-51594031307-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Check existing repository tooling
+        run: |
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 calculation/new_structures/U44/test_alert_check.py
+      - name: Reconcile and verify exact source before publishing
+        shell: bash
+        timeout-minutes: 330
+        env:
+          LEAN_NUM_THREADS: "1"
+          KERNEL_REPLAY_JOBS: "1"
+          KERNEL_REPLAY_BATCH_SIZE: "1"
+          KERNEL_REPLAY_BUDGET_MIN: "270"
+        run: |
+          set -euo pipefail
+          for round in $(seq 1 12); do
+            python3 research/checkpoints/f86-spatial684-right24-synthesis-20261224/control.py prepare "$round"
+            round_dir=$(printf '%s/f86-spatial684-right24-synthesis/round_%04d' "$RUNNER_TEMP" "$round")
+            python3 research/checkpoints/f86-spatial684-right24-synthesis-20261224/build_capture.py "$round_dir"
+            python3 tools/verify.py --changed 0917dc08877b51075682104beba7dcd12ceeb643 --report-json "$round_dir/verification.json" 2>&1 | tee "$round_dir/verification.log"
+            result=0
+            python3 research/checkpoints/f86-spatial684-right24-synthesis-20261224/control.py publish "$round" || result=$?
+            if [ "$result" -eq 0 ]; then exit 0; fi
+            if [ "$result" -ne 75 ]; then exit "$result"; fi
+          done
+          echo 'Twelve verified reconciliation rounds completed without a stable publication boundary.'
+          exit 1
+      - name: Execute the first complete original684 RIGHT24 query
+        timeout-minutes: 15
+        run: |
+          python3 -B research/checkpoints/f86-spatial684-right24-synthesis-20261224/hosted_query.py "$RUNNER_TEMP/f86-spatial684-right24-synthesis"
+      - name: Retain candidate rows in the remotely readable job log
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "f86-spatial684-right24-synthesis" / "query"
+          for name in ("candidate_rows_unverified.json", "candidate_rows.json"):
+              path = root / name
+              if not path.is_file():
+                  continue
+              raw = path.read_bytes()
+              assert len(raw) < 2000000
+              rows = json.loads(raw)
+              assert len(rows) == 684 and all(len(row) == 24 for row in rows)
+              assert all(type(x) is int and 0 <= x <= 18 for row in rows for x in row)
+              receipt = {"file": "query/" + name, "sha256": hashlib.sha256(raw).hexdigest(),
+                  "bytes": len(raw), "original_edges_independently_checked": name == "candidate_rows.json",
+                  "Lean_status": "UNCOMPILED_NO_ACCEPTED_CAP_WITNESS",
+                  "serialization": "json.dumps(rows, indent=2, sort_keys=True) plus newline",
+                  "rows": rows}
+              print("P196_ROWS_ARTIFACT " + json.dumps(receipt, separators=(",", ":")), flush=True)
+          PY
+      - name: Preserve exact source and verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-spatial684-right24-synthesis-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86-spatial684-right24-synthesis/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve authentic build and replay progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

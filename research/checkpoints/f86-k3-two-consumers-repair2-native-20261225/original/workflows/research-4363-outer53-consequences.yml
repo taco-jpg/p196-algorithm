@@ -1,0 +1,151 @@
+name: research-4363-outer53-consequences-maintenance-recovery
+on:
+  push:
+    branches: [research/4363-outer53-consequences]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-4363-outer53-consequences
+  cancel-in-progress: false
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "20"
+      ACCEPTED: 3942050c3b0b72efa78a8a9223b3295b51be48cf
+      ORIGINAL_BASE: 1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86
+      BRANCH: research/4363-outer53-consequences
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Graft accepted changes onto fresh main without overwriting concurrent paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          base=$(git rev-parse origin/main)
+          test "$base" = "3552e7c06c849305909e17ac0a299226905c7dc5"
+          echo "INTEGRATION_BASE=$base" >> "$GITHUB_ENV"
+          export INTEGRATION_BASE="$base"
+          python3 - <<'PY'
+          import os, subprocess, pathlib, hashlib, json
+          def git(*a): return subprocess.check_output(["git",*a])
+          accepted=os.environ["ACCEPTED"]
+          original=os.environ["ORIGINAL_BASE"]
+          base=os.environ["INTEGRATION_BASE"]
+          activation=os.environ["GITHUB_SHA"]
+          changes=git("diff","--name-status","--no-renames",original,accepted).decode().splitlines()
+          subprocess.run(["git","checkout","--detach",base],check=True)
+          paths=[]
+          retained=[]
+          for line in changes:
+              status,path=line.split("\t",1)
+              if path.startswith(".github/workflows/"): continue
+              assert status in ("A","M"),line
+              if subprocess.run(["git","cat-file","-e",base+":"+path],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+                  current=git("show",base+":"+path)
+                  incoming=git("show",accepted+":"+path)
+                  if current==incoming: continue
+                  if status=="A": raise ValueError("Concurrent added path differs: "+path)
+                  previous=git("show",original+":"+path)
+                  if current!=previous:
+                      retained.append(path)
+                      continue
+              subprocess.run(["git","restore","--source="+accepted,"--staged","--worktree","--",path],check=True)
+              paths.append(path)
+          # Preserve exact accepted sources and receipts, not the old workflow's active trigger.
+          for path in (".github/workflows/research-4363-outer53-consequences.yml",
+              "research/checkpoints/4363-outer53-consequences/integration-support.py",
+              "research/checkpoints/4363-outer53-consequences/job159528101356.log",
+              "research/checkpoints/4363-outer53-consequences/job159569192583.log",
+              "research/checkpoints/4363-outer53-consequences/maintenance-recovery.py"):
+              subprocess.run(["git","restore","--source="+activation,"--staged","--worktree","--",path],check=True)
+          # Historical duplicate is not a registered Lean input. Relocate it without changing its bytes.
+          packet=pathlib.Path("research/checkpoints/4363-joint53-bits")
+          old=packet/"OuterJoint53Bits.lean"
+          new=packet/"OuterJoint53Bits.lean.txt"
+          assert not new.exists()
+          assert hashlib.sha256(old.read_bytes()).hexdigest()=="9dea2ea8bd62cecaebfdb1e65311a2a02b41a6aa961d8ce2abd9b9c45a5c7423"
+          old.rename(new)
+          edits={}
+          for name,archive in [("emit_joint53_bits.py","emit_joint53_bits.original.py.txt"),("CONTROL_WORKFLOW.yml.txt","CONTROL_WORKFLOW.original.yml.txt")]:
+              path=packet/name
+              before=path.read_bytes()
+              after=before.replace(b"OuterJoint53Bits.lean",b"OuterJoint53Bits.lean.txt")
+              assert before!=after and after.replace(b"OuterJoint53Bits.lean.txt",b"OuterJoint53Bits.lean")==before
+              (packet/archive).write_bytes(before)
+              path.write_bytes(after)
+              edits[name]={"original_sha256":hashlib.sha256(before).hexdigest(),"relocated_sha256":hashlib.sha256(after).hexdigest(),"original_copy":archive}
+          rec={"accepted_commit":accepted,"base":base,"activation":activation,"grafted_paths":paths,"retained_concurrent_paths":retained,"draft_relocation":{"from":str(old),"to":str(new),"sha256":hashlib.sha256(new.read_bytes()).hexdigest(),"reference_edits":edits},"original_receipt_unchanged":True,"producer_calls":0,"solver_calls":0,"mathematical_acceptance":"ORIGINAL PASS; integration pending"}
+          p=pathlib.Path("research/checkpoints/4363-outer53-consequences/INTEGRATION_GRAFT.json")
+          p.write_text(json.dumps(rec,indent=2)+"\n")
+          subprocess.run(["git","add","--",str(packet),str(p)],check=True)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          commit=$(printf '%s\n' 'Graft original accepted Outer53 objects onto fresh main; exclude historical draft [skip ci]' | git commit-tree "$tree" -p "$base" -p "$GITHUB_SHA")
+          git checkout --detach "$commit"
+          echo "GRAFT_COMMIT=$commit" >> "$GITHUB_ENV"
+      - name: Download exact previous passed integration evidence
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 17783214571
+          run-id: 51624764093
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous-integration
+      - name: Authenticate full original source map and ledger; resolve four historical references
+        shell: bash
+        run: |
+          python3 research/checkpoints/4363-outer53-consequences/maintenance-recovery.py
+      - name: Preserve exact integration evidence remotely before maintenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin "refs/heads/$BRANCH" | cut -f1)" = "$GITHUB_SHA"
+          git add -- docs/REFERENCE_DISPOSITIONS.json reports/research/W20ScalarT240Outer53Consequences/integration-verification.json reports/research/W20ScalarT240Outer53Consequences/integration-kernel-replay-ledger.json research/checkpoints/4363-outer53-consequences/INTEGRATION_GRAFT.previous.json research/checkpoints/4363-outer53-consequences/INTEGRATION_RECOVERY.json
+          git commit -m 'Preserve original passed Outer53 integration and exact source-map binding before maintenance [skip ci]'
+          git push origin HEAD:refs/heads/$BRANCH
+          echo "EVIDENCE_HEAD=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Regenerate canonical catalogs and pass maintenance checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+      - name: Publish isolated checked result without force
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin "refs/heads/$BRANCH" | cut -f1)" = "$EVIDENCE_HEAD"
+          git diff --exit-code -- lean tools .github
+          git add -- docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/W20ScalarT240Outer53Consequences/integration-verification.json
+          git commit -m 'Record exact accepted Outer53 integration and passed catalogs [skip ci]'
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+          git push origin HEAD:refs/heads/$BRANCH
+          git rev-parse HEAD
+      - name: Retain maintenance recovery evidence on any outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: outer53-maintenance-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/research/W20ScalarT240Outer53Consequences/integration-verification.json
+            reports/research/W20ScalarT240Outer53Consequences/integration-kernel-replay-ledger.json
+            research/checkpoints/4363-outer53-consequences/INTEGRATION_GRAFT.json
+            research/checkpoints/4363-outer53-consequences/INTEGRATION_RECOVERY.json
+            docs/REFERENCE_DISPOSITIONS.json
+          if-no-files-found: warn
+          retention-days: 90
