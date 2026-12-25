@@ -1,0 +1,21 @@
+import hashlib,json,os,subprocess,time
+from pathlib import Path
+root=Path("/workspace/scratch/41adaf5a294f/strengthened_operations_binding_51796773147")
+script=root/"bind_operations.py"
+assert hashlib.sha256(script.read_bytes()).hexdigest()=="b2d8d6f7f8e4a7d845f94ef074c0a133b6ca6ac6d7c3a22d9b86c3e9f2bcbb03"
+assert not (root/"bound_operations").exists()
+argv=["python3",str(script),"--templates",str(root/"templates"),"--package",str(root/"package"),"--context",str(root/"operations_context.json"),"--context-review",str(root/"operations_context_review.json"),"--output",str(root/"bound_operations")]
+with (root/"binder_invocation_started.json").open("x") as f: json.dump({"status":"STARTED_EXISTING_METADATA_BINDER_ONCE","argv":argv,"target_calls":0},f,indent=2)
+start=time.monotonic()
+try:
+ result=subprocess.run(argv,cwd=root,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60,check=False)
+ stdout,stderr,returncode=result.stdout,result.stderr,result.returncode
+ timed_out=False
+except subprocess.TimeoutExpired as e:
+ stdout=e.stdout or b"";stderr=e.stderr or b"";returncode=None;timed_out=True
+for name,body in [("binder.stdout",stdout),("binder.stderr",stderr)]:
+ with (root/name).open("xb") as f:f.write(body)
+receipt={"schema":"p196-existing-operations-binder-invocation-v1","status":"PASS_EXISTING_BINDER_SOURCE_ONLY" if returncode==0 else "BINDER_INCOMPLETE","argv":argv,"seconds":time.monotonic()-start,"returncode":returncode,"timed_out":timed_out,"timeout_seconds":60,"source_commit":"4a8a286ed27a6c772d091298621f49a50d364036","source_sha256":"b2d8d6f7f8e4a7d845f94ef074c0a133b6ca6ac6d7c3a22d9b86c3e9f2bcbb03","context_sha256":"1e25cad12e01964d508f978bf7e99212e86c80645ab45161f87a7e33c57d4103","context_review_sha256":"0cd4e20c466f44e754077a5e4d3957825ce143053b6597fe8c0249dc26b5072b","stdout_sha256":hashlib.sha256(stdout).hexdigest(),"stderr_sha256":hashlib.sha256(stderr).hexdigest(),"binder_invocations":1,"assembler_calls":0,"guard_copy_calls":0,"compiler_calls":0,"checker_calls":0,"control_calls":0,"solver_calls":0,"native_queries":0}
+raw=(json.dumps(receipt,indent=2,sort_keys=True)+"\n").encode()
+with (root/"binder_invocation.json").open("xb") as f:f.write(raw)
+print(json.dumps({"status":receipt["status"],"returncode":returncode,"seconds":receipt["seconds"],"receipt_sha256":hashlib.sha256(raw).hexdigest(),"stdout":stdout.decode("utf-8"),"stderr":stderr.decode("utf-8")}))

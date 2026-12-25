@@ -1,0 +1,49 @@
+import base64,hashlib,json,os,sys,tty,termios
+from pathlib import Path
+root=Path("/workspace/scratch/41adaf5a294f/strengthened_operations_binding_51796773147")
+if root.exists() or root.is_symlink(): raise RuntimeError("Fresh task-owned directory required")
+root.mkdir(parents=False)
+saved=termios.tcgetattr(sys.stdin.fileno())
+tty.setraw(sys.stdin.fileno())
+seen=set(); written=[]; expected={}
+try:
+ print("READY_NATIVE_METADATA_TRANSFER",flush=True)
+ first=json.loads(sys.stdin.readline())
+ if first.get("kind")!="inventory" or len(first.get("rows",[]))!=395: raise RuntimeError("Wrong materialization inventory")
+ rows=first["rows"]
+ if len({r["path"] for r in rows})!=395: raise RuntimeError("Duplicate materialization path")
+ for r in rows:
+  p=Path(r["path"])
+  if p.is_absolute() or p.as_posix()!=r["path"] or ".." in p.parts or "\\" in r["path"]: raise RuntimeError("Unsafe owned path")
+  if type(r["bytes"]) is not int or r["bytes"]<0: raise RuntimeError("Wrong literal size")
+  expected.setdefault(r["git_blob"],[]).append(r)
+ if len(expected)!=324: raise RuntimeError("Wrong unique content count")
+ print("INVENTORY_ACCEPTED_395_324",flush=True)
+ while True:
+  request=json.loads(sys.stdin.readline())
+  if request.get("kind")=="finish": break
+  blob=request.get("git_blob")
+  if request.get("kind")!="payload" or blob not in expected or blob in seen: raise RuntimeError("Unexpected or duplicate content")
+  data=base64.b64decode(request["base64"],validate=True)
+  digest=hashlib.sha256(data).hexdigest()
+  git=hashlib.sha1(("blob "+str(len(data))+"\0").encode()+data).hexdigest()
+  if git!=blob: raise RuntimeError("Git content identity mismatch")
+  for r in expected[blob]:
+   if len(data)!=r["bytes"] or r.get("sha256",digest)!=digest: raise RuntimeError("Original content pin mismatch")
+   p=root/r["path"];p.parent.mkdir(parents=True,exist_ok=True)
+   with p.open("xb") as f: f.write(data);f.flush();os.fsync(f.fileno())
+   written.append({"path":r["path"],"git_blob":blob,"bytes":len(data),"sha256":digest})
+  seen.add(blob)
+  if len(seen)%16==0: print(json.dumps({"payloads":len(seen),"files":len(written)}),flush=True)
+ if len(seen)!=324 or len(written)!=395: raise RuntimeError("Incomplete materialization")
+ receipt={"schema":"p196-exact-existing-operations-input-materialization-v1","status":"PASS_EXACT_IMMUTABLE_INPUT_BYTES","source_commit":"4a8a286ed27a6c772d091298621f49a50d364036","files":sorted(written,key=lambda r:r["path"]),"file_count":395,"unique_payloads":324,"constructor_source_files":374,"binder_invocations":0,"assembler_calls":0,"guard_copy_calls":0,"compiler_calls":0,"checker_calls":0,"control_calls":0,"solver_calls":0,"native_queries":0,"input_transfer_only":True}
+ out=(json.dumps(receipt,indent=2,sort_keys=True)+"\n").encode()
+ with (root/"input_materialization_receipt.json").open("xb") as f:f.write(out)
+ print(json.dumps({"status":receipt["status"],"files":395,"payloads":324,"receipt_sha256":hashlib.sha256(out).hexdigest(),"receipt_bytes":len(out)}),flush=True)
+except Exception as e:
+ failure={"status":"MATERIALIZATION_INCOMPLETE","payloads":len(seen),"files":len(written),"error_type":type(e).__name__,"safe_message":str(e)}
+ with (root/"input_materialization_failure.json").open("x") as f:json.dump(failure,f,sort_keys=True)
+ print(json.dumps(failure),flush=True)
+ raise
+finally:
+ termios.tcsetattr(sys.stdin.fileno(),termios.TCSANOW,saved)
