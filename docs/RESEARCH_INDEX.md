@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-571 registered groups; 6,908 distinct active Lean modules; 12,306 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+603 registered groups; 7,097 distinct active Lean modules; 12,477 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -1446,6 +1446,176 @@ For shorter source widths 2*k+2 and 2*k+3, finite tuples of k+1 and k+2 states r
 
 **Root modules:** [P196.FoldedCollisionPrefixes.Targets](<../lean/P196/FoldedCollisionPrefixes/Targets.lean>).
 
+## Full684QuadAllPeriodCheckedCaps
+
+**registered-result** — Conditional exclusion of every compatible physical right-cap period
+
+Uncompiled. Three complete original checkB equations remain explicit; no actual196 trajectory claim.
+
+**Endpoint registry:** [lean/registry.d/Full684QuadAllPeriodCheckedCaps.json](<../lean/registry.d/Full684QuadAllPeriodCheckedCaps.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684QuadCertificate.AllPeriodCheckedCaps](<../lean/P196/PeriodicCapReturn/Full684QuadCertificate/AllPeriodCheckedCaps.lean>).
+
+**Result documentation:** [research/checkpoints/f86-period-cap-incremental-profiles-20261224/notes/Full684QuadAllPeriodCheckedCaps.md](<../research/checkpoints/f86-period-cap-incremental-profiles-20261224/notes/Full684QuadAllPeriodCheckedCaps.md>), [research/checkpoints/f86-physical-namespace-repair-activation-20261225/notes/Full684QuadAllPeriodCheckedCaps.md](<../research/checkpoints/f86-physical-namespace-repair-activation-20261225/notes/Full684QuadAllPeriodCheckedCaps.md>), [results/Full684QuadAllPeriodCheckedCaps.md](<../results/Full684QuadAllPeriodCheckedCaps.md>).
+
+## Full684QuadCertificate
+
+**registered-result** — Complete successor and rank-color checker for original684 retained cycles
+
+Uncompiled framework; numerical certificate data/checkB proofs absent. No unconditional head-forcing, cap exclusion or P196 result.
+
+**Endpoint registry:** [lean/registry.d/Full684QuadCertificate.json](<../lean/registry.d/Full684QuadCertificate.json>). **Modules:** 5. **Endpoint registrations:** 14.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684QuadCertificate.Caps](<../lean/P196/PeriodicCapReturn/Full684QuadCertificate/Caps.lean>).
+
+**Result documentation:** [results/Full684QuadCertificate.md](<../results/Full684QuadCertificate.md>).
+
+## Full684QuadCountercycle
+
+**registered-result** — Literal684-row countermodel to three-cell forcing by the four-prefix graph
+
+Uncompiled source certificate. An original necessary Cycle684 of four retained cells at cut2 satisfies the accepted root-pair filter and has a nonbulk three-cell prefix at row0. This refutes only three-cell forcing for the relaxed graph; leading-cell forcing remains possible. Not a physical cap or a P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/Full684QuadCountercycle.json](<../lean/registry.d/Full684QuadCountercycle.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684QuadCountercycle](<../lean/P196/PeriodicCapReturn/Full684QuadCountercycle.lean>).
+
+**Result documentation:** [results/Full684QuadCountercycle.md](<../results/Full684QuadCountercycle.md>).
+
+## Full684QuadCut2Pilot129
+
+**registered-result** — First exact sparse certificate row129 kernel pilot
+
+Inactive seven-module source intake. All three original data modules and all four read-normal-form/proof modules require new strict compilation and same-object official replay. Only the original row129_checked endpoint is registered; no accepted equation, complete checkB, head forcing or cap exclusion is claimed.
+
+**Endpoint registry:** [lean/registry.d/Full684QuadCut2Pilot129.json](<../lean/registry.d/Full684QuadCut2Pilot129.json>). **Modules:** 7. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684QuadCertificate.Cut2.Pilot129](<../lean/P196/PeriodicCapReturn/Full684QuadCertificate/Cut2/Pilot129.lean>).
+
+**Result documentation:** [research/checkpoints/f86-row129-predicate-conversion-native-20261225/Full684QuadCut2Pilot129.md](<../research/checkpoints/f86-row129-predicate-conversion-native-20261225/Full684QuadCut2Pilot129.md>), [research/checkpoints/f86-row129-read-normal-form-native-20261225/Full684QuadCut2Pilot129.md](<../research/checkpoints/f86-row129-read-normal-form-native-20261225/Full684QuadCut2Pilot129.md>), [research/checkpoints/f86-row129-shared-data-native-20261225/Full684QuadCut2Pilot129.md](<../research/checkpoints/f86-row129-shared-data-native-20261225/Full684QuadCut2Pilot129.md>), [research/checkpoints/f86-sparse-incremental-gate-draft-20261224/notes/Full684QuadCut2Pilot129.md](<../research/checkpoints/f86-sparse-incremental-gate-draft-20261224/notes/Full684QuadCut2Pilot129.md>), [results/Full684QuadCut2Pilot129.md](<../results/Full684QuadCut2Pilot129.md>).
+
+## Full684QuadNecessity
+
+**registered-result** — Four retained coefficients are necessary for every original cut-two right cap
+
+UNCOMPILED wrapper. The derived six-cell lower bound removes the proposed four-prefix projection's separate width premise. The original684 cap and actual hidden source coefficient/suffix carry remain. Abstract graph cycles are not asserted to reconstruct caps.
+
+**Endpoint registry:** [lean/registry.d/Full684QuadNecessity.json](<../lean/registry.d/Full684QuadNecessity.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684QuadNecessity](<../lean/P196/PeriodicCapReturn/Full684QuadNecessity.lean>).
+
+**Result documentation:** [results/Full684QuadNecessity.md](<../results/Full684QuadNecessity.md>).
+
+## Full684QuadPhysicalPeriod
+
+**registered-result** — Conditional physical head forcing at arbitrary positive228-compatible periods
+
+UNCOMPILED source adapter. Exact original cap period and width>=5, checkB and zero colors remain explicit. No cap exclusion.
+
+**Endpoint registry:** [lean/registry.d/Full684QuadPhysicalPeriod.json](<../lean/registry.d/Full684QuadPhysicalPeriod.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684QuadCertificate.PhysicalPeriod](<../lean/P196/PeriodicCapReturn/Full684QuadCertificate/PhysicalPeriod.lean>).
+
+**Result documentation:** [research/checkpoints/f86-sparse-incremental-gate-draft-20261224/notes/Full684QuadPhysicalPeriod.md](<../research/checkpoints/f86-sparse-incremental-gate-draft-20261224/notes/Full684QuadPhysicalPeriod.md>), [results/Full684QuadPhysicalPeriod.md](<../results/Full684QuadPhysicalPeriod.md>).
+
+## Full684QuadSparseCoverage
+
+**registered-result** — Generic sparse-entry coverage for the unchanged full quad checker
+
+Uncompiled generic source. Lookup-origin and bounded base19 inversion derive original rowB from checks of stored entries; original rootB and every original physical witness remain mandatory. No numerical certificate or cap exclusion.
+
+**Endpoint registry:** [lean/registry.d/Full684QuadSparseCoverage.json](<../lean/registry.d/Full684QuadSparseCoverage.json>). **Modules:** 1. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684QuadCertificate.SparseCoverage](<../lean/P196/PeriodicCapReturn/Full684QuadCertificate/SparseCoverage.lean>).
+
+**Result documentation:** [research/checkpoints/f86-period-cap-incremental-profiles-20261224/notes/Full684QuadSparseCoverage.md](<../research/checkpoints/f86-period-cap-incremental-profiles-20261224/notes/Full684QuadSparseCoverage.md>), [research/checkpoints/f86-physical-namespace-repair-activation-20261225/notes/Full684QuadSparseCoverage.md](<../research/checkpoints/f86-physical-namespace-repair-activation-20261225/notes/Full684QuadSparseCoverage.md>), [results/Full684QuadSparseCoverage.md](<../results/Full684QuadSparseCoverage.md>).
+
+## Full684QuadSparseLookup
+
+**registered-result** — Shared sparse certificate lookup and exact row transport
+
+Source-only first compilation. Structural zero colors and extensional row transport; no numerical check or cap exclusion.
+
+**Endpoint registry:** [lean/registry.d/Full684QuadSparseLookup.json](<../lean/registry.d/Full684QuadSparseLookup.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684QuadCertificate.Cut2.Lookup](<../lean/P196/PeriodicCapReturn/Full684QuadCertificate/Cut2/Lookup.lean>).
+
+**Result documentation:** [research/checkpoints/f86-sparse-incremental-gate-draft-20261224/notes/Full684QuadSparseLookup.md](<../research/checkpoints/f86-sparse-incremental-gate-draft-20261224/notes/Full684QuadSparseLookup.md>), [results/Full684QuadSparseLookup.md](<../results/Full684QuadSparseLookup.md>).
+
+## Full684QuadSparsePhysicalPeriod
+
+**registered-result** — Conditional sparse physical head forcing at compatible periods
+
+Uncompiled source: numerical checkB and width-five premises remain explicit.
+
+**Endpoint registry:** [lean/registry.d/Full684QuadSparsePhysicalPeriod.json](<../lean/registry.d/Full684QuadSparsePhysicalPeriod.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684QuadCertificate.SparsePhysicalPeriod](<../lean/P196/PeriodicCapReturn/Full684QuadCertificate/SparsePhysicalPeriod.lean>).
+
+**Result documentation:** [research/checkpoints/f86-sparse-incremental-gate-draft-20261224/notes/Full684QuadSparsePhysicalPeriod.md](<../research/checkpoints/f86-sparse-incremental-gate-draft-20261224/notes/Full684QuadSparsePhysicalPeriod.md>), [results/Full684QuadSparsePhysicalPeriod.md](<../results/Full684QuadSparsePhysicalPeriod.md>).
+
+## Full684QuadZeroColorPeriod
+
+**registered-result** — Conditional arbitrary-period head forcing for zero-color certificates
+
+Source-only conditional arbitrary-period head forcing for zero-color certificates. Certificate checks remain explicit; no numerical certificate or cap exclusion is asserted.
+
+**Endpoint registry:** [lean/registry.d/Full684QuadZeroColorPeriod.json](<../lean/registry.d/Full684QuadZeroColorPeriod.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684QuadCertificate.ZeroColor](<../lean/P196/PeriodicCapReturn/Full684QuadCertificate/ZeroColor.lean>).
+
+**Result documentation:** [research/checkpoints/f86-sparse-incremental-gate-draft-20261224/notes/Full684QuadZeroColorPeriod.md](<../research/checkpoints/f86-sparse-incremental-gate-draft-20261224/notes/Full684QuadZeroColorPeriod.md>), [results/Full684QuadZeroColorPeriod.md](<../results/Full684QuadZeroColorPeriod.md>).
+
+## Full684RetainedClock
+
+**registered-result** — Exact228 table-clock reduction for original retained-prefix edges
+
+Uncompiled source. The original Edge relation is unchanged when only its time lookup is reduced modulo228, and actual684 successor indices match this table clock. Source and target cap-row lists remain arbitrary; no228 cap-return equality or P196 conclusion.
+
+**Endpoint registry:** [lean/registry.d/Full684RetainedClock.json](<../lean/registry.d/Full684RetainedClock.json>). **Modules:** 1. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684RetainedClock](<../lean/P196/PeriodicCapReturn/Full684RetainedClock.lean>).
+
+**Result documentation:** [results/Full684RetainedClock.md](<../results/Full684RetainedClock.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+
+## Full684RetainedPrefix
+
+**registered-result** — Necessary retained-prefix cycles for original spatial-three right caps
+
+UNCOMPILED source draft. An original full 684-row right cap of root width at least n+1 implies the n-retained-cell cycle, using its actual next source coefficient and actual remaining-suffix carry. The four-cell specialization inspects eight source cells including three bulk cells. No graph query, accepted cap or P196 verdict is supplied.
+
+**Endpoint registry:** [lean/registry.d/Full684RetainedPrefix.json](<../lean/registry.d/Full684RetainedPrefix.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684RetainedPrefix](<../lean/P196/PeriodicCapReturn/Full684RetainedPrefix.lean>).
+
+**Result documentation:** [results/Full684RetainedPrefix.md](<../results/Full684RetainedPrefix.md>).
+
+## Full684TripleCountercycle
+
+**registered-result** — Explicit684-row countermodel to triple-prefix bulk-head forcing
+
+Source certificate pending compilation. A literal abstract Cycle684 at spatial cut2 has nonbulk head15 at actual row16. Each row carries its fourth-source coefficient and suffix-carry witnesses. This refutes only bulk-head forcing from the necessary triple-prefix relation; it is not an original physical cap, decimal orbit, all-width exclusion, or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/Full684TripleCountercycle.json](<../lean/registry.d/Full684TripleCountercycle.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684TripleCountercycle](<../lean/P196/PeriodicCapReturn/Full684TripleCountercycle.lean>).
+
+**Result documentation:** [results/Full684TripleCountercycle.md](<../results/Full684TripleCountercycle.md>).
+
+## Full684TriplePrefix
+
+**registered-result** — Necessary closed triple-prefix graph for original spatial-three right caps
+
+UNCOMPILED source draft. The proposed original-cap projection retains all 684 independent rows and 683-to-0, with explicit root width at least four. Each edge keeps all three target free coefficients, an actual fourth source coefficient, and the actual remaining-suffix reverse carry. The only imported module is accepted RightRootDomain. No graph enumeration, accepted cap, all-time orbit, seed-196 result, or P196 verdict is supplied.
+
+**Endpoint registry:** [lean/registry.d/Full684TriplePrefix.json](<../lean/registry.d/Full684TriplePrefix.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684TriplePrefix](<../lean/P196/PeriodicCapReturn/Full684TriplePrefix.lean>).
+
+**Result documentation:** [results/Full684TriplePrefix.md](<../results/Full684TriplePrefix.md>).
+
 ## GeneralHeadSixBarrier
 
 **registered-result** — General original phase10 head6 obstruction
@@ -1521,6 +1691,42 @@ Specialization of existing certified rotation-zero rows and all-odd-width scalar
 **Root modules:** [P196.Left17CapSearch.Rows](<../lean/P196/Left17CapSearch/Rows.lean>).
 
 **Result documentation:** [results/Left17CapSearch.md](<../results/Left17CapSearch.md>).
+
+## LeftRetainedClock
+
+**registered-result** — Original LEFT retained-prefix cycles on the common physical table clock
+
+UNCOMPILED source draft. Definitionally removes resetting-bulk data from the necessary guarded LEFT prefix relation while retaining all original rows and full temporal closure. No cap existence or graph exclusion is asserted.
+
+**Endpoint registry:** [lean/registry.d/LeftRetainedClock.json](<../lean/registry.d/LeftRetainedClock.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.PeriodicCapReturn.LeftRetainedClock](<../lean/P196/PeriodicCapReturn/LeftRetainedClock.lean>).
+
+**Result documentation:** [results/LeftRetainedClock.md](<../results/LeftRetainedClock.md>).
+
+## LeftRetainedFive
+
+**registered-result** — Unconditional five-coefficient necessary cycle for original spatial-three LEFT caps
+
+UNCOMPILED source draft using the pending guarded LEFT prefix bridge and pending width-six theorem. Three endpoints supply the necessary common table-clock domain and its explicit conditional exclusion implication. No graph computation, cap existence or exclusion result is claimed.
+
+**Endpoint registry:** [lean/registry.d/LeftRetainedFive.json](<../lean/registry.d/LeftRetainedFive.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.PeriodicCapReturn.LeftRetainedFive](<../lean/P196/PeriodicCapReturn/LeftRetainedFive.lean>).
+
+**Result documentation:** [results/LeftRetainedFive.md](<../results/LeftRetainedFive.md>).
+
+## LeftRetainedPrefix
+
+**registered-result** — Original LEFT cap retained-prefix cycles with the selected high-exit guard
+
+UNCOMPILED source draft. Original complete LEFT caps with constant prescribed bulk-word length and root free width at least n+1 imply the n-retained-prefix cycle. Each edge keeps the actual next free source coefficient, actual reverse carry of the omitted suffix including bulk, and original selected prefix guard. All original rows and the full final-to-first edge remain independent. No finite graph query, cap existence, exclusion or P196 verdict is supplied.
+
+**Endpoint registry:** [lean/registry.d/LeftRetainedPrefix.json](<../lean/registry.d/LeftRetainedPrefix.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.PeriodicCapReturn.LeftRetainedPrefix](<../lean/P196/PeriodicCapReturn/LeftRetainedPrefix.lean>).
+
+**Result documentation:** [results/LeftRetainedPrefix.md](<../results/LeftRetainedPrefix.md>).
 
 ## LowDigitSumTermination
 
@@ -1801,6 +2007,16 @@ Unchanged established generic path module by d64b, issue481/8022504958. Complete
 **Root modules:** [P196.N228OddRowSupport.Paths](<../lean/P196/N228OddRowSupport/Paths.lean>).
 
 **Result documentation:** [reports/N228OddRowSupportPaths.md](<../reports/N228OddRowSupportPaths.md>).
+
+## N228RootPrefix818
+
+**registered-result** — Original First228 all-width prefix818 obstruction with actual same-word refresh
+
+Excludes [8,18] at all three independently indexed original First228 roots, with arbitrary remaining tail. The existing refresh lemma is reused as a checked dependency. P196 remains unresolved.
+
+**Endpoint registry:** [lean/registry.d/N228RootPrefix818.json](<../lean/registry.d/N228RootPrefix818.json>). **Modules:** 128. **Endpoint registrations:** 11.
+
+**Root modules:** [P196.N228RootPrefix818.AllWidths](<../lean/P196/N228RootPrefix818/AllWidths.lean>).
 
 ## N228SpatialEightB
 
@@ -3614,6 +3830,18 @@ LEAN-VERIFIED executable cap step equals the complete original Accept predicate.
 
 **Result documentation:** [results/PeriodicCapDynamics.md](<../results/PeriodicCapDynamics.md>).
 
+## PeriodicCapFull684PairCountercycle
+
+**registered-result** — Explicit original684 two-coefficient abstraction countercycle
+
+Every original684 spatial-three RIGHT cap of root width at least3 projects to a necessary two-coefficient cyclic prefix relation with the actual third coefficient and suffix carry. A literal684-row cut2 cycle of that abstract relation has root pair[13,6], so that relation alone cannot force bulk heads. The per-edge existential suffix witnesses are independent: this is not a complete cap or decimal witness. No shorter row period, full cap exclusion or P196 conclusion is asserted.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapFull684PairCountercycle.json](<../lean/registry.d/PeriodicCapFull684PairCountercycle.json>). **Modules:** 2. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.PeriodicCapReturn.Full684PairCountercycle](<../lean/P196/PeriodicCapReturn/Full684PairCountercycle.lean>).
+
+**Result documentation:** [results/PeriodicCapFull684PairCountercycle.md](<../results/PeriodicCapFull684PairCountercycle.md>).
+
 ## PeriodicCapGluing
 
 **registered-result** — Reused canonical prerequisite subset: Exact nonconstant cap separation and spatial-cut alignment
@@ -3636,6 +3864,18 @@ Four supplied physical-head equations with binary inlets imply initial head8,17,
 
 **Result documentation:** [results/PeriodicCapLeftFiveHeadArithmetic.md](<../results/PeriodicCapLeftFiveHeadArithmetic.md>).
 
+## PeriodicCapLeftHeadNine
+
+**registered-result** — Original-cap LEFT phase9–19 head and actual carry restrictions
+
+Necessary shared-head and actual omitted-tail carry restrictions for original independently indexed left-cap rows. Five coupled traces cover phases9–15, with actual phase10 carry forced when head9=14. Actual post-cut heads16–19 and the second coefficient at phase15 are further restricted. Generic statements require period>16 or period>19 as stated; spatial specializations retain complete LeftCaps684 including683-to0, with no cap-width bound, no shorter row identity and no freely chosen carries. These are necessary possibilities, not realizability, a cap witness, an all-width exclusion, a constructed Lychrel seed or a seed196 theorem.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapLeftHeadNine.json](<../lean/registry.d/PeriodicCapLeftHeadNine.json>). **Modules:** 4. **Endpoint registrations:** 11.
+
+**Root modules:** [P196.PeriodicCapReturn.LeftHeadNineCaps](<../lean/P196/PeriodicCapReturn/LeftHeadNineCaps.lean>).
+
+**Result documentation:** [results/PeriodicCapLeftHeadNine.md](<../results/PeriodicCapLeftHeadNine.md>).
+
 ## PeriodicCapReturn
 
 **registered-result** — Longer physical cap returns and spatial-three lap constraints
@@ -3647,6 +3887,18 @@ LEAN-VERIFIED open 456-step fixture blocks transport their actual final seams. E
 **Root modules:** [P196.PeriodicCapReturn.SpatialThree](<../lean/P196/PeriodicCapReturn/SpatialThree.lean>).
 
 **Result documentation:** [results/PeriodicCapReturn.md](<../results/PeriodicCapReturn.md>).
+
+## PeriodicCapRightClosing
+
+**registered-result** — Original684 spatial-three RIGHT closing heads and coupled cut2 tuples
+
+Necessary implications for original independently indexed684-row RIGHT caps and the genuine683-to0 edge. At cut1 a nonempty root forces row681 head8, row682 head16 and root head<=14; the accepted Eight alphabet reduces to[4,6,8,9,13]. The Scalar module states an explicit conditional same-edge root-triple/predecessor-prefix relation, without importing or asserting the pending TwentyThree theorem. At cut2 accepted Sixteen, Exterior and one-edge bulk extension yield four coupled root-pair/predecessor-triple/actual-carry tuples, with no extra width or nonempty premise. No cap witness, arbitrary-width exclusion, unchanged-query rerun or P196 conclusion is supplied.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapRightClosing.json](<../lean/registry.d/PeriodicCapRightClosing.json>). **Modules:** 3. **Endpoint registrations:** 8.
+
+**Root modules:** [P196.PeriodicCapReturn.RightClosingHeads](<../lean/P196/PeriodicCapReturn/RightClosingHeads.lean>), [P196.PeriodicCapReturn.RightClosingCutTwo](<../lean/P196/PeriodicCapReturn/RightClosingCutTwo.lean>).
+
+**Result documentation:** [results/PeriodicCapRightClosing.md](<../results/PeriodicCapRightClosing.md>).
 
 ## PeriodicCapRightExterior
 
@@ -3684,6 +3936,18 @@ Necessary first-two-cell constraints for original684 independently indexed RIGHT
 
 **Result documentation:** [results/PeriodicCapRightRootSixteen.md](<../results/PeriodicCapRightRootSixteen.md>).
 
+## PeriodicCapRightRootTwentyThree
+
+**registered-result** — Original684 spatial-three RIGHT cap twenty-three-edge root triples
+
+Necessary first-three-cell restrictions for original684 independently indexed RIGHT cap rows with root x::y::z::T. Actual edges0–22 retain the actual omitted suffix and its physical reverse carry; the old two-cell suffix carry and new three-cell suffix carry remain distinct. Constant width follows from accepted preservation. Cut counts230,16,54; cut1 is exactly two Cartesian families. All original684 premises including683-to0 remain. No shorter temporal period, complete cap witness, arbitrary-width exclusion or P196 conclusion.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapRightRootTwentyThree.json](<../lean/registry.d/PeriodicCapRightRootTwentyThree.json>). **Modules:** 5. **Endpoint registrations:** 7.
+
+**Root modules:** [P196.PeriodicCapReturn.RightRootTwentyThree.Core](<../lean/P196/PeriodicCapReturn/RightRootTwentyThree/Core.lean>).
+
+**Result documentation:** [results/PeriodicCapRightRootTwentyThree.md](<../results/PeriodicCapRightRootTwentyThree.md>).
+
 ## PeriodicCapRootRestrictions
 
 **registered-result** — Physical cap root domains and equivalent finite evaluation
@@ -3705,6 +3969,18 @@ A modulo-11 alternating-charge recurrence for each complete physical spatial-thr
 **Root modules:** [P196.PeriodicCapReturn.SpatialThreeCharge](<../lean/P196/PeriodicCapReturn/SpatialThreeCharge.lean>).
 
 **Result documentation:** [results/PeriodicCapSpatialThreeCharge.md](<../results/PeriodicCapSpatialThreeCharge.md>).
+
+## PeriodicCapSpatialThreeChargePeriods
+
+**registered-result** — Original RIGHT charge draft for every positive 228-compatible return period
+
+Original researcher30 source, uncompiled in the recovered archive and original Git checkpoint. Complete original cap edges and independent rows are retained. This derived registration projection preserves all six original endpoint names and supplies no acceptance.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapSpatialThreeChargePeriods.json](<../lean/registry.d/PeriodicCapSpatialThreeChargePeriods.json>). **Modules:** 1. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.PeriodicCapReturn.SpatialThreeChargePeriods](<../lean/P196/PeriodicCapReturn/SpatialThreeChargePeriods.lean>).
+
+**Result documentation:** [research/checkpoints/f86-period-cap-incremental-profiles-20261224/notes/PeriodicCapSpatialThreeChargePeriods.md](<../research/checkpoints/f86-period-cap-incremental-profiles-20261224/notes/PeriodicCapSpatialThreeChargePeriods.md>), [research/checkpoints/f86-physical-namespace-repair-activation-20261225/notes/PeriodicCapSpatialThreeChargePeriods.md](<../research/checkpoints/f86-physical-namespace-repair-activation-20261225/notes/PeriodicCapSpatialThreeChargePeriods.md>), [results/PeriodicCapSpatialThreeChargePeriods.md](<../results/PeriodicCapSpatialThreeChargePeriods.md>).
 
 ## PeriodicCapSpatialThreeLeftCharge
 
@@ -3754,6 +4030,42 @@ Candidate original-predicate width-five exclusion awaiting the complete canonica
 
 **Result documentation:** [results/PeriodicLeftFiveExclusion.md](<../results/PeriodicLeftFiveExclusion.md>).
 
+## PeriodicLeftPrefix818Reuse
+
+**registered-result** — Original resetting-tile LEFT roots inherit the checked818 obstruction
+
+Consumer of the existing original23-edge prefix818 checks. Every resetting-tile LEFT return avoids free-root prefix [8,18] at lap76*r when76*r+23<period. In particular all nine independent roots of the original684 spatial-three LEFT return avoid818. No new finite check, cap witness or P196 exclusion is claimed.
+
+**Endpoint registry:** [lean/registry.d/PeriodicLeftPrefix818Reuse.json](<../lean/registry.d/PeriodicLeftPrefix818Reuse.json>). **Modules:** 4. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.PeriodicCapReturn.LeftPrefix818](<../lean/P196/PeriodicCapReturn/LeftPrefix818.lean>).
+
+**Result documentation:** [results/PeriodicLeftPrefix818Reuse.md](<../results/PeriodicLeftPrefix818Reuse.md>).
+
+## PeriodicLeftRootSixteen
+
+**registered-result** — Sixteen original LEFT edges restrict the leading pair at all nine spatial-three lap roots
+
+For full original684 LEFT caps of root width at least two, every row at 76*r for r<9 has its first two coefficients in the literal38-pair necessary domain. Actual prefix guards, omitted-tail reverse carries, target-left crops and all independent returning rows are retained. No complete cap or P196 witness/exclusion is claimed.
+
+**Endpoint registry:** [lean/registry.d/PeriodicLeftRootSixteen.json](<../lean/registry.d/PeriodicLeftRootSixteen.json>). **Modules:** 4. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.PeriodicCapReturn.LeftRootSixteen.Spatial](<../lean/P196/PeriodicCapReturn/LeftRootSixteen/Spatial.lean>).
+
+**Result documentation:** [results/PeriodicLeftRootSixteen.md](<../results/PeriodicLeftRootSixteen.md>).
+
+## PeriodicLeftWidthLowerBound
+
+**registered-result** — Original spatial-three period684 LEFT caps require width at least six
+
+Reuse the accepted physical cut extension and the accepted complete width-five exclusion to exclude every root width at most five, for every spatial cut. Constant free width is derived, so every one of the684 independent rows has width at least six. No existence at width six or P196 conclusion is asserted.
+
+**Endpoint registry:** [lean/registry.d/PeriodicLeftWidthLowerBound.json](<../lean/registry.d/PeriodicLeftWidthLowerBound.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.PeriodicCapReturn.LeftWidthSix](<../lean/P196/PeriodicCapReturn/LeftWidthSix.lean>).
+
+**Result documentation:** [results/PeriodicLeftWidthLowerBound.md](<../results/PeriodicLeftWidthLowerBound.md>).
+
 ## PeriodicResetTiles
 
 **registered-result** — Finite reset-tile cap assembly
@@ -3763,6 +4075,18 @@ LEAN-VERIFIED collar interface reusing periodic gluing 和 original decimal asse
 **Endpoint registry:** [lean/registry.d/PeriodicResetTiles.json](<../lean/registry.d/PeriodicResetTiles.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
 **Root modules:** [P196.PeriodicCapGluing.ResetTiles](<../lean/P196/PeriodicCapGluing/ResetTiles.lean>).
+
+## PeriodicRightSuffixWidthPeriods
+
+**registered-result** — Original positive-period spatial-three right suffix and minimum-width adapters
+
+UNCOMPILED; period positive and divisible by228. Existing RootTwo/RootTen/RootOne and R30 charge proofs reused. Numerical checkB and zero colors remain explicit in the head wrapper; no cap exclusion.
+
+**Endpoint registry:** [lean/registry.d/PeriodicRightSuffixWidthPeriods.json](<../lean/registry.d/PeriodicRightSuffixWidthPeriods.json>). **Modules:** 2. **Endpoint registrations:** 11.
+
+**Root modules:** [P196.PeriodicCapReturn.RightExteriorPeriods](<../lean/P196/PeriodicCapReturn/RightExteriorPeriods.lean>), [P196.PeriodicCapReturn.RightWidthPeriods](<../lean/P196/PeriodicCapReturn/RightWidthPeriods.lean>).
+
+**Result documentation:** [research/checkpoints/f86-period-cap-incremental-profiles-20261224/notes/PeriodicRightSuffixWidthPeriods.md](<../research/checkpoints/f86-period-cap-incremental-profiles-20261224/notes/PeriodicRightSuffixWidthPeriods.md>), [research/checkpoints/f86-physical-namespace-repair-activation-20261225/notes/PeriodicRightSuffixWidthPeriods.md](<../research/checkpoints/f86-physical-namespace-repair-activation-20261225/notes/PeriodicRightSuffixWidthPeriods.md>), [results/PeriodicRightSuffixWidthPeriods.md](<../results/PeriodicRightSuffixWidthPeriods.md>).
 
 ## PhaseEighteenIsolation
 
@@ -3874,6 +4198,42 @@ An executable duplicate-free list of precisely the positive ordinary decimal int
 
 **Root modules:** [P196.ResidualFivePredecessorMass.Basic](<../lean/P196/ResidualFivePredecessorMass/Basic.lean>).
 
+## RightBulkWordPeel
+
+**registered-result** — Exact physical three-cell bulk peeling and conditional descent for original684 caps
+
+UNCOMPILED source draft. Reuses the accepted physical one-cell inverse three times, preserving actual reverse carries, every original Accept guard, independent actual rows and the true closing edge. Complete free bulk prefixes imply a three-cell shorter cap at the same spatial cut. Conditional descent uses the separately proposed six-cell lower bound. The sufficient four-prefix forcing hypothesis is explicit and retains the accepted root pair filter. No forcing certificate, cap exclusion or P196 verdict is asserted.
+
+**Endpoint registry:** [lean/registry.d/RightBulkWordPeel.json](<../lean/registry.d/RightBulkWordPeel.json>). **Modules:** 2. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.PeriodicCapReturn.RightBulkDescent](<../lean/P196/PeriodicCapReturn/RightBulkDescent.lean>).
+
+**Result documentation:** [results/RightBulkWordPeel.md](<../results/RightBulkWordPeel.md>).
+
+## RightPeriodHeadDescent
+
+**registered-result** — Conditional physical one-cell descent for every positive228-compatible return period
+
+Uncompiled source. Exact same-period cap peeling changes only the spatial cut and decreases free width by one. Nonexistence is conditional on all-cut physical head forcing; a second interface retains an explicit five-cell minimum-width premise. No numerical certificate, unconditional head-forcing, cap exclusion or P196 conclusion.
+
+**Endpoint registry:** [lean/registry.d/RightPeriodHeadDescent.json](<../lean/registry.d/RightPeriodHeadDescent.json>). **Modules:** 1. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.PeriodicCapReturn.RightPeriodHeadDescent](<../lean/P196/PeriodicCapReturn/RightPeriodHeadDescent.lean>).
+
+**Result documentation:** [research/checkpoints/f86-period-cap-incremental-profiles-20261224/notes/RightPeriodHeadDescent.md](<../research/checkpoints/f86-period-cap-incremental-profiles-20261224/notes/RightPeriodHeadDescent.md>), [research/checkpoints/f86-physical-namespace-repair-activation-20261225/notes/RightPeriodHeadDescent.md](<../research/checkpoints/f86-physical-namespace-repair-activation-20261225/notes/RightPeriodHeadDescent.md>), [results/RightPeriodHeadDescent.md](<../results/RightPeriodHeadDescent.md>).
+
+## RightWidthSix
+
+**registered-result** — Original spatial-three cut-two right caps require at least six cells
+
+UNCOMPILED source draft. Complete original684 RightCaps at cut2 imply root width at least six, with no added width or suffix premise. Existing accepted root-pair, exterior-tail and mod11 theorems are combined; all prior finite certificates remain unchanged. The bound propagates to every actual row and the complete paired checker. No all-width exclusion, witness or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/RightWidthSix.json](<../lean/registry.d/RightWidthSix.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.PeriodicCapReturn.RightWidthSix](<../lean/P196/PeriodicCapReturn/RightWidthSix.lean>).
+
+**Result documentation:** [results/RightWidthSix.md](<../results/RightWidthSix.md>).
+
 ## RootedAllPhaseMod11
 
 **registered-result** — All-phase mod-11 filters for the exact width64 R6 and V3 lattice targets
@@ -3929,6 +4289,30 @@ For every valid finite nonsymmetric decimal half-line profile, each positive nex
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 12. **Endpoint registrations:** 5.
 
 **Root modules:** [P196.SparseProfileGrowth.NumericGrowth](<../lean/P196/SparseProfileGrowth/NumericGrowth.lean>).
+
+## SpatialThreeAllCutsHeadDescent
+
+**registered-result** — Original cap cut transport, five-cell lower bounds and conditional leading-cell descent
+
+Uncompiled source candidate. Original complete 684-row caps at every spatial cut retain their actual closing edge under cut congruence and one-cell physical peeling. The free width is at least five at every row. All-cut necessary quad cycles plus an explicit all-row leading-cell forcing premise imply nonexistence by strong width descent. No head-forcing certificate, cap exclusion or P196 verdict is supplied by this project.
+
+**Endpoint registry:** [lean/registry.d/SpatialThreeAllCutsHeadDescent.json](<../lean/registry.d/SpatialThreeAllCutsHeadDescent.json>). **Modules:** 3. **Endpoint registrations:** 14.
+
+**Root modules:** [P196.PeriodicCapReturn.RightAllCutsHeadDescent](<../lean/P196/PeriodicCapReturn/RightAllCutsHeadDescent.lean>).
+
+**Result documentation:** [results/SpatialThreeAllCutsHeadDescent.md](<../results/SpatialThreeAllCutsHeadDescent.md>).
+
+## SpatialThreeLapRoots
+
+**registered-result** — Physical root restrictions at all three independent lap roots
+
+UNCOMPILED source draft. The same complete 684-row right cap is reindexed by 228*j modulo 684 with its original actual edge and frame. Existing accepted RightRootSixteen domains therefore apply to each actual lap root, under its displayed two-cell decomposition. No equality between different cap rows, finite certificate regeneration, graph execution, cap witness or P196 verdict is supplied.
+
+**Endpoint registry:** [lean/registry.d/SpatialThreeLapRoots.json](<../lean/registry.d/SpatialThreeLapRoots.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.PeriodicCapReturn.SpatialThreeLapRoots](<../lean/P196/PeriodicCapReturn/SpatialThreeLapRoots.lean>).
+
+**Result documentation:** [results/SpatialThreeLapRoots.md](<../results/SpatialThreeLapRoots.md>).
 
 ## Sprint.Agent05
 
