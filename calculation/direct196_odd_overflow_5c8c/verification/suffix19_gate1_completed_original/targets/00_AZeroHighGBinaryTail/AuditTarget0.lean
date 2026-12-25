@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroHighGBinaryTail
+#print axioms Direct196Overflow.AZeroHighGBinaryTail.small_delay_binary_tail_impossible

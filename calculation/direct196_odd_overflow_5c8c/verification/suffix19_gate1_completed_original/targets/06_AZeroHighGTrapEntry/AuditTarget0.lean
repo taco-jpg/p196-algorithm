@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroHighGTrapEntry
+#print axioms Direct196Overflow.AZeroHighGTrapEntry.delay_two_column_forces_high_trap
