@@ -1,3 +1,22 @@
+# R179 repaired central-one candidate
+
+{
+  "activation_review": "633ff2abeb76a7338601bafe5050b8683a0dc70d",
+  "base": "b7c16bdaa5d61f1746c55fa49ecc54d82e63b5c8",
+  "bound_manifest": "4c4dc8f2bf43265cc61ad9b0ffd00ec6a43cde81",
+  "index": "a59bd64cc5125ec06ac0b607e4019aea15f04a78",
+  "scope": [
+    4,
+    4,
+    4
+  ],
+  "native_task": "p196-r179-nine-fifteen-central-one-four-module-first-native",
+  "fence": 3,
+  "original_log_acquisition": "NOT_YET",
+  "original196": "UNRESOLVED",
+  "historical_timestamp_correction": "clean177 STATE checkpoint_utc used an estimated23:10:00Z; actual commit metadata is authoritative. This activation uses the tool clock."
+}
+
 # R179 checkpoint177
 
 Original196 UNRESOLVED. No acceptance inferred from source peer records.
