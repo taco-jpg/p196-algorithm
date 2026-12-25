@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkSixSixCorridor
+#print axioms NeutralNineCap.EightBulkSixSixCorridor.phase5_small_six_six_corridor
