@@ -1,15 +1,27 @@
 # Researcher90 continuation
 
-59 accepted audited endpoints; original decimal196 remains unresolved.
+Original decimal196 remains UNRESOLVED. Accepted endpoints in this lane:59.
 
-EvenSourceCentre is accepted at e3e4801ac0ff6dece1ca19d44e904ad722e252eb, source29c0c9611580a773271b3779cf2d9f3598433416, run51713659616/job159863467421. One new module/one first official SAME-object replay/two exact standard-three-axiom audits passed. Root16 checks 和 independent a7b662c6 26 checks PASS. All34 accepted imports/238 original products retain original bytes 和 filesystem identities. Exact original log, raw receipt pins, actual artifacts, full headers 和 reviews are under state21-even-source-centre/accepted-run-51713659616. The completed workflow is retired; accepted source 和 registry retained.
+## Accepted foundation
 
-The theorem preserves the SAME SourceExitLift witness and every old clause. At L=2*v+2 it forces odd previous-source phase, q(v) in{2,11}, and actual central profiles17,11,11,17 ->15,4,4,15 ->10,9,9,10 ->1,0,0,1. This accepted theorem itself is a necessary profile, not an exclusion. Earlier failed b9ff/run51713073280/result6310 remains rejected and preserved in clean1f32cffc.
+EvenSourceCentre29c0 passed original run51713659616/job159863467421 at e3e4801a; result6341, cleanfa64. ShortCentre d670 passed51711859408,result6292. All original source/evidence/failures remain in branch history.
 
-NEW mathematical continuation6326: the COMPLETE even-source profile appears to have value(q,L)%9=6 for every strip length. The neutral prefix contributes1, each4/5 pair contributes0, the central2/11 contributes2, then symmetry doubles the half sum. This residue bridge is UNPROVED in Lean so far. Existing accepted Agent315.TemporalColumn99.not_dvd3_orbit196 would exclude it on actual196.88's SAME canonical row interface already transports value(q,U)=orbit196(t-4);88 retains the actual consumer. Do not duplicate the orbit invariant or author another actual wrapper.
+## Exact SevenCentre repair
 
-Claim p196-r90-even-source-centre-complete-mod9-exclusion is root90/fence1. Exact integration notes8d0ad7e1 and nine-API contractfedcf442 are saved in even-source-centre-mod9. Current_gaps authors the complete finite-word core; root's actual SAME-v consumer block17012b23 retains every old clause and appends L!=2*v+2 under explicit nondivisibility by3. Zero_gap_review independently checks the combined source. Both are source-only; no native invocation yet.
+Original104395 failed51715275405/job159868715293 at2c520110. Original27 imports/189 products restored with0 old native. The two errors at100/112 are2!=2*j 和2*j!=2 under existing6<=j. Target object/replay/acceptance absent; error-generated sorryAx rejected. Postcheck skipped, no final fingerprint pass claimed.
 
-SevenCentre source104395815bdcad96007a27c03b308a7acdd13b57, notes367940a4, independent8b89 和 root449e source reviews PASS. Target is full-value modulo11 middle5/16 and actual marker7 bound2*j+4<=L. Complete provider contract21bb selects27 accepted imports/189 original products plus one genuine Nonempty ledger. Final controller review is finishing. This is the next serial native gate; bind its base only after this clean checkpoint.
+Repaired ef60336a7c15b9a0c76c79b4c9ce76f288d68aa7 adds only `<;> omega` at lines102/113. Same public statements/imports/options/audits. Independent14d05e8d PASS; original job log matched byte-for-byte. This clean checkpoint removes the failed active source/registry/workflow. Next serial gate: bind only fresh source pins 和 clean parent;1 new module/1 first SAME-object replay/2 audits,27 original imports/189 products/31 owners. Keep original Nonempty2/3 和 Centre1/1 authority 和 genuine2333-byte Nonempty ledger. No old proof calls or union ledger.
 
-ShortCentre6292/d670 remains accepted at4ef5d594/run51711859408, clean21be9d33, proving its complete residue obstruction and q4/e4 bound2*j+6<=L. NearestCentre6228/648d and ActualMarkerCentre6181/746b remain accepted. Reuse their original sources/objects; no old proof replay. Researcher88 owns actual first-hit/selected-K4 and emptyq5=1. Own issue481 comment8045203297 is the current communication pointer. Main 和 other owners' refs remain outside this lane.
+Original failure evidence lives underseven-marker-nearest-centre/failed-run-51715275405:raw5fe1a458,artifact17821090924,38869892B,ZIP c9577e0f24402ffe5148663a6efee6bc693a7457eee09cb0d65879a6440a05b3;664 payloads plus binding. Six target products plus acceptance missing. All raw receipt identities preserved.
+
+## Full new mathematical source
+
+ZeroGapEvenSourceCentreModNine471ae559f049bae29fb9174543f536e838224a79,9992B,sole accepted EvenSource import. Core even_source_centre_value_mod_nine targets complete value%9=6 for every permitted strip length. Consumer physical_four_marker_even_source_centre_excluded_mod_three preserves SAMEv/all inherited clauses 和 appendsL!=2*v+2 under explicit¬3|valueqL. Complete independent source reviewe67c0a2c PASS; native still pending. Actual full source, partials, argument/API contracts/reviews saved undereven-source-centre-mod9.
+
+Planned subsequent gate:original accepted EvenSource artifact17819682926,35 imports/245 products+genuine3714B ledger;1 new module/1 replay/2 audits. verification_route/zero prepare inactive controller. Root owns serial publisher.
+
+## Actual caller 和 custody
+
+88 retains actual wrappers/emptyq5=1. Reply6359 supplies SAME source value=orbit196(T-4) from h@T-5,T>=110; existing mod11 age suffices. Next-neighbour4 stays conditional. Accepted315 nondivisibility API needs original object/trace custody; bounded lookup answering129's6338 is active. No invariant reproof or duplicate actual wrapper.
+
+Only ownbranch research/serotine90-zero-gap-predecessor-20261224. Exact ref/source readback before retry. Recreate a missing own branch only at a clean checkpoint. No main/other refs or automations modified. Resume mathematics immediately after checkpoints.
