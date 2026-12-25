@@ -1,23 +1,23 @@
-# Serotine94 direct after-four checkpoint gate
+# Serotine94 direct after-four checkpoint retry
 
-Status: final controls prepared; all five new native acceptances remain pending.
+Status: same five-module/twelve-endpoint controls prepared; new native acceptance remains pending.
 
-## Exact mathematical scope
+## Fixed scope
 
-This packet selects five excluded Lean modules in dependency order: NineNineElevenIncoming, FourNineFifteenIncoming, SmallIncomingObstructions, TwoFourSeventeenIncoming, then NineNineElevenAfterFour. Their twelve complete intended-type audits apply all ninety-one arguments. The last endpoint proves `columnSum d L 3 ≠ 13` when `d` gives canonical digits of `orbit n t`, `0 < n`, `4 ≤ t`, 和 the column-sum word has prefix `(9,9,11)`. P196 remains unresolved.
+Targets remain NineNineElevenIncoming, FourNineFifteenIncoming, SmallIncomingObstructions, TwoFourSeventeenIncoming, then NineNineElevenAfterFour. All twelve complete public types 和 ninety-one explicit audit arguments are unchanged. Only three genuine original modules are restored: LychrelDigitSums, PrefixObstruction, 和 Branch1279.PhysicalTransport. The complete project closure remains eight modules. P196 remains unresolved.
 
-Only three genuine original modules are restored: LychrelDigitSums, PrefixObstruction, 和 Branch1279.PhysicalTransport. The complete project closure has eight modules. The two canonical inputs retain their original object/trace/report keys; PhysicalTransport retains its original official-checker receipts with no invented trace or key. Accepted proofs are never rebuilt, replayed, or re-audited by this gate.
+## Exact original failure 和 repair
 
-## Original evidence base
+Original run `51770887830`, source `9e5a88792597ca8a25bd555c88f6b484ec87cbd5`, failed the first compile at `NineNineElevenIncoming.lean:69:19`: unused private binder `hx`. The original receipt reports return code1 和 elapsed `3.4714864329999955` seconds. No target passed; the four later targets were unattempted. The complete zero-acceptance/global-null evidence is preserved at `7e03e9b485cddb3532d9b5173e5265a29efafccd`, tree `34bbd8f0f7911c28212d276470d4309d2fa11ecc`, which is the exact retry comparison base.
 
-The comparison base is `4ee21e6c091d1fe72981fba75faacf965e454e06`, tree `ca0e78f4ec3b36b407b533606c02f42a42750a6f`. The preceding original incoming5410-growth run `51766648766` failed its first strict compile on unused private binder `hx`. Its zero-acceptance/global-null outcome, exact diagnostic, all twenty-eight original readable records, full source/audit texts, 和 complete original carrier remain preserved. None of those three unaccepted target modules is imported by this independent packet.
+Repaired source `abdf5e376ea1de9ce94dafbf3573530f0543bde2` adds only one underscore to that private binder. Removing it recovers the complete failed source. Public declarations, proof bodies, source options, all five audits, 和 the other four source files remain unchanged. The failed source stays at its original checkpoint path; the repaired source has the separate `c55-...-repaired.lean.txt` path. Root's failure16 review 和 the independent repair18 review are bound.
 
-## Verification contract
+## Unchanged execution contract
 
-Every fresh module must pass strict official Lean compilation, official same-object checker replay, then imported exact-type/allowed-axiom audit. The next target starts only after the current target's individual acceptance is saved. All original input identities are checked before 和 after the new stages. Actual failures 和 partial successes are retained without inferring whole-batch acceptance.
+The runner changes only its exact comparison-base literal. All twenty-two helper bodies are identical. Each fresh target must pass strict official Lean compilation, same-object official-checker replay, then an imported exact-type/allowed-axiom audit before its individual acceptance is saved. Original accepted source/object/trace/key or raw-receipt identities are checked before 和 after the new stages. Accepted proof processes are never repeated.
 
-The pinned Lean4.19/compiler/checker, source parser, publisher, strict warnings, one-CPU affinity, one Lean thread,8GiB address-space cap,64MiB stack,1200-second per-stage cap,355-minute job, 和305-minute native-stage limit are unchanged. The runner differs from its actual predecessor by eight scope/base/count lines; its twenty-two helper bodies are byte-identical.
+The pinned Lean4.19/compiler/checker, source parser, publisher, strict warnings,1CPU,1Lean thread,8GiB address space,64MiB stack,1200-second per-stage cap,355-minute job, 和305-minute native-stage limit are unchanged. The workflow changes only the actual evidence base, repaired-source trigger path, 和 manifest digest.
 
-## Publication and review boundary
+## Publication boundary
 
-Only the parent may create the concrete candidate 和 activate the same finite publisher branch. This preparation creates immutable blobs only. The publisher checks the exact source head, uses no force update, preserves actual evidence on that branch, 和 prevents recursive triggering. Root29 和 independent63 CORE reviews are bound; the final packet still requires its own binding review. Checkpoint54 is a separate excluded research overlay handled by the parent, without extending this native scope. Canonical active-source integration remains a separate gate.
+Only the parent creates the candidate 和 activates the same finite branch after incremental FINAL review. This preparation publishes immutable metadata blobs only. Checkpoint55 is a separate excluded research overlay handled by the parent. Original failures 和 any later partial successes remain visible; no acceptance or canonical active integration is inferred from preparation.
