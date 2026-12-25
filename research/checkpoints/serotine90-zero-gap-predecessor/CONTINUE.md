@@ -41,3 +41,7 @@ Source0e53 full25arg attachment remains pending85036→527f. F8 adapter168f alre
 ## Arbitrary late marker four-ancestor central11 work
 
 Root claimp196-r179-uniform-nine-four-ancestor-central-eleven/f1. Incomplete actual Lean fragment43539b2e7398452cf3a2eee0c3bb2b84305c03dc, notes749f03a3e23abe10a0e241a5fd848810a5c87ee2, partial parameterization742387526849babf43f1ef8d36a1434122fc0fa1 are anchored under nine-fifteen-uniform-four-ancestor-eleven. Scope j>=14, W=2*j+14, SAME G/NG/NG/NG history, suffix4,8,7,5,9,13,11. Finite tables preserved; reflected-cut helpers and central odd-output contradiction generalized. Public prefix/stable-loop/suffix assembly remains in progress. No native acceptance. Continue from the actual fragment; do not redo the finite census.
+
+## Corrected activation
+
+Bootstrap-only corrected pair activated from clean159e2a5b1d5a1386c6bfa1de9d239f2f501326c6f8d. Boundmanifest04a06f3f78beb40c6bd46398b90952b79b6ef6fa; activationreview3c1d9a8b592c00fee092a028a32d6d7bbda2776c; active workflowe996d0c41877972901ac7ae63000403d9ecdfad9. Sourcesaf76/477, CORE297099 and native2/2/2 limits exact. Both sources still await their first actual compilation. Zero is sole original collector. No result or mathematical acceptance is inferred from activation.
