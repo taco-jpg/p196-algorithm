@@ -160,7 +160,16 @@ private theorem phase30_eleven_fourth_bound (a z w c T : Nat)
     have low : w%10<10 := Nat.mod_lt _ (by decide)
     refine ⟨by omega,?_⟩
     intro h17
-    exact ⟨hz7,by omega,by omega⟩
+    have bits : (w+c)/10=0 ∨ (w+c)/10=1 := by omega
+    rcases bits with bit | bit
+    · simp [bit,h17] at e3
+      omega
+    · simp [bit,h17] at e3
+      have hw9 : w=9 := by omega
+      have hc1 : c=1 := by
+        rw [hw9] at bit
+        omega
+      exact ⟨hz7,hw9,hc1⟩
   · have lowz : (z+(a+1)/10)/10=1 := by omega
     rw [lowz,hz16] at e3
     change (w+1)%10+(16+(w+c)/10)%10=T at e3
@@ -344,6 +353,7 @@ theorem caps_phase33_five_eleven_predecessor_four
     (caps_head_data width rows hc (b+32) (by omega)).source_length
   have hsecond : a 33 1=5 := by
     have hh := congrArg (fun P : List Nat => P.getD 1 0) h33
+    change ((Q 33).take 3).getD 1 0=5 at hh
     rw [List.getD_eq_getElem?_getD,
       List.getElem?_take_of_lt (by decide : 1<3)] at hh
     exact hh
@@ -353,6 +363,7 @@ theorem caps_phase33_five_eleven_predecessor_four
   change (Q 32).take 3=[18,1,4] at p32three
   have hthird : a 32 2=4 := by
     have hh := congrArg (fun P : List Nat => P.getD 2 0) p32three
+    change ((Q 32).take 3).getD 2 0=4 at hh
     rw [List.getD_eq_getElem?_getD,
       List.getElem?_take_of_lt (by decide : 2<3)] at hh
     exact hh
