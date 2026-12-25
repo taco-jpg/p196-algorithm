@@ -1,0 +1,117 @@
+import P196.Foundations.LychrelDigitSums
+
+namespace P196.Research.FifthColumnScope
+
+open DecimalDigits FoldedDecimal OverflowCarryNormalization
+
+set_option autoImplicit false
+
+/-!
+Specification only. No theorem in this file asserts the proposed physical
+transport or the completeness of the saved computational input list.
+No fifth-coordinate candidate has been evaluated for this checkpoint.
+-/
+
+def clock (k : Nat) : Nat :=
+  ([0, 1, 0, 1, 0, 0, 1, 0, 0] : List Nat).getD k 0
+
+def widthOffset (k : Nat) : Nat :=
+  ([0, 0, 1, 1, 2, 2, 2, 3, 3, 3] : List Nat).getD k 0
+
+/-- One saved four-column history. The dataset binding is a separate obligation. -/
+structure SavedFourthInput where
+  fourth : Fin 10 → Nat
+  low3 : Fin 9 → Nat
+  high4 : Fin 9 → Nat
+
+def currentIndex (k : Fin 9) : Fin 10 :=
+  ⟨k.val, Nat.lt_trans k.isLt (by decide)⟩
+
+def nextIndex (k : Fin 9) : Fin 10 :=
+  ⟨k.val + 1, by have hk := k.isLt; omega⟩
+
+/-- Add only the fifth coefficient and its new high boundary.
+The old high4 carry is retained by the mandatory equality guard. -/
+def fifthStep (d low3 high4 growth y boundary : Nat) : Option Nat :=
+  let low4 := (d + low3) / 10
+  if (y + boundary) / 10 = high4 then
+    if growth = 0 then
+      some ((y + low4) % 10 + (y + boundary) % 10)
+    else
+      some ((y + low4) % 10 + (d + high4) % 10)
+  else none
+
+/-- The new high-cut code uses exactly nine least-significant bits. -/
+def fifthCut (code t : Nat) : Nat := (code / 2 ^ t) % 2
+
+/-- Deterministic new-column trace; old four-column transitions are not rerun. -/
+def fifthTrace (p : SavedFourthInput) (code : Nat) :
+    Nat → Nat → Nat → List Nat → Option (List Nat)
+  | 0, _, y, rev =>
+      if y ≤ 9 then some ((y :: rev).reverse) else none
+  | fuel + 1, t, y, rev =>
+      if ht : t < 9 then
+        let k : Fin 9 := ⟨t, ht⟩
+        match fifthStep (p.fourth (currentIndex k)) (p.low3 k) (p.high4 k)
+            (clock t) y (fifthCut code t) with
+        | none => none
+        | some z => fifthTrace p code fuel (t + 1) z (y :: rev)
+      else none
+
+/-- One proposed assignment over one immutable saved input. -/
+def fifthCandidate (p : SavedFourthInput) (initial : Fin 19) (code : Fin 512) :
+    Option (List Nat) :=
+  fifthTrace p code.val 9 0 initial.val []
+
+/-- All nine new-column equations over one unchanged saved path. -/
+def FifthExtension (p : SavedFourthInput)
+    (y : Fin 10 → Nat) (boundary : Fin 9 → Nat) : Prop :=
+  (∀ k, y k ≤ 18) ∧
+  (∀ k, boundary k ≤ 1) ∧
+  (∀ k : Fin 9,
+    fifthStep (p.fourth (currentIndex k)) (p.low3 k) (p.high4 k)
+      (clock k.val) (y (currentIndex k)) (boundary k) =
+      some (y (nextIndex k))) ∧
+  y ⟨9, by decide⟩ ≤ 9
+
+/-- A proposed physical identity, recorded as a proposition rather than an axiom. -/
+def PhysicalFifthStepClaim : Prop :=
+  ∀ (q : Nat → Nat) (L : Nat),
+    Admissible L q → 5 ≤ L →
+    carry q 4 = (q 3 + carry q 3) / 10 ∧
+    carry q (L - 4) = (q 4 + carry q (L - 5)) / 10 ∧
+    (carry q L = 0 →
+      nextColumns q L 4 =
+        (q 4 + carry q 4) % 10 + (q 4 + carry q (L - 5)) % 10) ∧
+    (carry q L = 1 →
+      nextColumns q L 4 =
+        (q 4 + carry q 4) % 10 + (q 3 + carry q (L - 4)) % 10)
+
+/-- Widths three, four, and five are incompatible with admissible prefix749. -/
+def InitialWidthClaim : Prop :=
+  ∀ (q : Nat → Nat) (L : Nat),
+    Admissible L q → 3 ≤ L →
+    q 0 = 7 → q 1 = 4 → q 2 = 9 → 6 ≤ L
+
+/-- Existing width_lower_potential supplies this proposed transported bound. -/
+def AllRowsWidthClaim : Prop :=
+  ∀ (q : Nat → Nat) (L : Nat),
+    Admissible L q → 6 ≤ L → q 0 = 7 →
+    ∀ k : Nat, 6 ≤ (iterPairs q L k).1
+
+/-- The literal nine-bit clock fixes all ten physical widths. -/
+def WidthScheduleClaim : Prop :=
+  ∀ (q : Nat → Nat) (L : Nat),
+    (∀ k : Fin 9,
+      carry (iterPairs q L k.val).2 (iterPairs q L k.val).1 = clock k.val) →
+    ∀ k : Fin 10, (iterPairs q L k.val).1 = L + widthOffset k.val
+
+#check fifthStep
+#check fifthCandidate
+#check FifthExtension
+#check PhysicalFifthStepClaim
+#check InitialWidthClaim
+#check AllRowsWidthClaim
+#check WidthScheduleClaim
+
+end P196.Research.FifthColumnScope
