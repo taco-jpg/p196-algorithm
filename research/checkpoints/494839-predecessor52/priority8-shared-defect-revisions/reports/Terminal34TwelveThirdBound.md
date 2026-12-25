@@ -1,8 +1,10 @@
 # Original34 second12 bound
 
-[Source](Terminal34TwelveThirdBound.lean.txt) gives one endpoint: original34 second12 implies third at most9. It uses the same original32/33 history and includes the coefficient9 wrap. There is no C5 or D-family premise.
+Status: SOURCE-REVIEWED; canonical compilation, official replay and endpoint audits remain pending.
 
-[Independent source review](REVIEW.json) passed. Compilation, official replay 和 endpoint audits remain pending. See [ARGUMENT.md](ARGUMENT.md) and [MANIFEST.json](MANIFEST.json) for exact scope and pins. Frozen43 remains unchanged.
+[Source](../lean/P196/W20ScalarT240/Terminal34TwelveThirdBound.lean) gives one endpoint: original34 second12 implies third at most9. It uses the same original32/33 history and includes the coefficient9 wrap. There is no C5 or D-family premise.
+
+[Independent source review](https://github.com/taco-jpg/p196-algorithm/blob/ece64d40df3ab8bb7310d44be5fc82a8c9fd7804/research/checkpoints/494839-predecessor52/phase34-twelve-third-bound/REVIEW.json) passed. Compilation, official replay 和 endpoint audits remain pending. See [ARGUMENT.md](https://github.com/taco-jpg/p196-algorithm/blob/ece64d40df3ab8bb7310d44be5fc82a8c9fd7804/research/checkpoints/494839-predecessor52/phase34-twelve-third-bound/ARGUMENT.md) and [MANIFEST.json](https://github.com/taco-jpg/p196-algorithm/blob/ece64d40df3ab8bb7310d44be5fc82a8c9fd7804/research/checkpoints/494839-predecessor52/phase34-twelve-third-bound/MANIFEST.json) for exact scope and pins. Frozen43 remains unchanged.
 
 ## Exact proof-only source revision
 
