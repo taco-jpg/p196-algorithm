@@ -1,32 +1,35 @@
-# P196 W20 checkpoint50
+# P196 W20 checkpoint51
 
-P196 remains unresolved. Original caps, SAME physical rows/carries, independent offsets0/80/160, closure239→0 and the separate ordinary196 entry gap remain unchanged.
+P196 unresolved. Original caps, SAME actual rows/carries, independent0/80/160, closure239→0 and the separate ordinary196 entry gap remain unchanged.
 
-## Active native continuation
+## Authenticated native outcome
 
-Root activated source9fc612c113f17f421d408a29be00e3cb49c49330 at05:04:51UTC on ci/494839-w22-priority8-a36. Its sole parent is independently reviewed inert5aa7353ae5f08317e77a450490f0aabbd92fbb4c. The exact two-file delta changes ready:false to true and matching workflow INPUTS hash. Source-stageeae477 changes only FourFifteen proof245bcc, report5780 and source mapc4de. Final review69fd8f6e965af89798750d693215ee32f6313145 found no blocking defects. Root activation843aa8d762c3763573fe72acb5e8abd17c2911a9 records actual29+2 immutable path comparisons and exact ref readback.
+Native9fc612/run51729066262/job159913569884 passed all64 fixtures and143+5 object restoration, then compiled FourFifteen245bcc in7.980638925999983s. FifthBoundd2c58 failed at401:19 after10.676871145999996s; AImpossible was blocked. No canonical execution or official replay.
 
-The gate preserves143 accepted foundations plus5 genuine compiled-unreplayed objects:148 objects/1036 outputs. It freshly builds FourFifteen, FifthBound and AImpossible, then requires8 first official replays/11 endpoint audits. Authentic ledger6591 changes only after genuine canonical success. All actual historical object costs remain cumulative. Mandatory31+16+17 hosted fixtures precede native/cache installation. Limits1200s per invocation AND same-object compile+replay,6GiB,one worker, unchanged canonical command. No runtime outcome is inferred. Discover run by9fc612; runtime_setup owns intake. Do not reextract originals.
+Retained original summary6013f018a794b3a8ba8c76056d71df6f5358952d, prebuildef5fd1370f15bc573e28cf8bc9fa726614374452 and resourcefa2afefbbb1fea79b6a6ab281696d196a4d86ebe authenticate149 objects:143 foundations plus6 unreplayed selected objects. All earlier outputs/costs and ledger6591 are unchanged; zero selected keys, zero resource violations.
 
-## New mathematical sources
+Retention-only run51731391797/job159921019047 succeeded. Immutable commitc391b74f66e7af70f02886e7199150144695b9da, treed7a10b06618b97857fbe3847b0918982169c7684, directly parents9fc. All171 excluded files are copied into this checkpoint with exact immutable-tree comparison. RETENTIONc6fef1945b4eab2bb5b7e73b475aa628e4801607; RESTORE471119c23558eb8033c37fe4fabf222271ee6335. Host recovered after retention activation; no duplicate local archive pass.
 
-Aggregate72 611b50e943bd80b76e9fcb44a5f79439fa390ab9 contains72 modules/groups,103 endpoints,216 canonical preview paths. All four new packets below are source-only; independent source reviews do not establish Lean acceptance.
+FifthBound repairf813f04d5b19a2c97440158da5bf18488e9dbe22 changes only the failed alias/getD rewrite. All18 signatures/two endpoints/imports/options/other bytes unchanged. Final3849504f1ac64b1a37dc20798ac20c2cf24e573c; map7ad3d9401c7ad09d21a0544c9c3cf3065dbb2b65; reviewc1868cd544eb8910929388633550af6138b33a9e. Next same8 continuation needs6 reuse/2 fresh,8 first official replays/11 endpoint audits. Not activated yet.
 
-- Constant14 gate: sourcea651d7d14a50655b41decc7022223dcf70efe134, finaleedbd658dd6a5d87c1fe7dcc517485e7f22cbce3, reviewb38b67b106cf48be07158d2f5fce810ea626b060. Originalcaps+actual25third14 imply fourthT<=15; equality forces actualH25(4)=0 using full SAME24 depth5 moving-nine dual.
-- Generalized25 gate: source2a28589d46b71b9cfed5b78ac4caa6019c34c500, pending462e2a0738fdffe1e11f5beebbbc3885b9803635. For10<=R=actual25third<=17, fourthT<=R+1 and equality⇒actualH25(4)=0. No H26 bit inference. Frontier review pending at snapshot.
-- Residual36 fourth histories: source410dbb8cf32d5eec052530872b227924293b6afd, final57f1bc2abe7e71f406de8e1bef5717a1ed699fe1, review98eae02d120828f1954b0ff539c818dc7bb2f503. Actual36[13,17,3,1,15] forces four paired31/32/33 fourth histories:31fourth9/9/12/17 with H31(4)1/1/1/0. NoH32(4) fixed.
-- Whole fourth17 cut: sourcec8c1bc77988bd8b09b129bb6b6007e4a7f6313b5, pending9e9a440cc34ed74102817096aa3ddba8408f2fc9. Original31[8,10,12,17]/actualH31(4)=0/33[10,7,12,7] imply SAME31fifth<=4 from forward32/33 and>=8 from existing30 history. Generic contradiction plus residual36 wrapper remove whole17 arm. Valid wrap9 retained, no extra width/H32 premise. Review3c1f7a581638f4bcc49e0fa8f0b0ef3004f6a440 arrived after this aggregate snapshot; final reviewed descriptor follows separately.
+## Mathematical sources
 
-Complete actual sources, arguments, registry previews, helper maps and available reviews are retained. Preserve pending descriptors as historical evidence.
+Aggregate76 d9c42ed5a3bd903268f5a9607ba1e8b72cc6f56b contains76 modules/groups,108 endpoints and228 canonical preview paths. These remain research sources, not accepted proof results.
 
-## Light6 official lexical parser
+Generalized25 source2a285/final43182/reviewfd686:10<=R=25third<=17 ⇒25fourth<=R+1; equality⇒H25(4)=0. Whole fourth17 sourcec8c1/finald97ca/review3c1f removes that entire arm.
 
-Sourceplan0c426 remains ready=false. Root actually executed exact official source_rules on onlycc2d/3b705: exit0,0.010851719998754561s,2sources/2endpoints. With original486cf four-source receipt, covers6/11 without old reparse. Receipt af8f464a83be0bc1d9ca2bc07d7bd7ca1bdfb127; complete script/input/execution manifest bed5238ab9200e87880e8a5097fe2f63f4314658; join129a355657b1d16969e0d52c039e2f6f62116337.
+New fourth9 sourcecdacd/finalcca4737ffb729012d4e4cf7b2f3af8c70bcc711e/reviewf65ef: paired33fourth3/7 force31fifth11/13 andH31(5)=0; two endpoints.
 
-Initial attempt stopped before parsing on exact hash guard. A local-file creation extra newline was corrected only after exact conditional one-newline identity checks. Initial failure/correction/success preserved. This is lexical validation, not Lean/kernel acceptance. Host is now offline; GitHub/V8 remain available.
+New root fifth sourceb73971bf566ed73efadb32a2e72c55adff63afad/finalc74a2c73d111ee9c39db8a5574cd27d8273bfcc8/review5e32:31[8,10,12,12]/H31(4)=1+33[10,7,12,7] ⇒31fifth10/H31(5)=0 by full SAME30 stationary-nine dual. Original253e and exact tactic repair are preserved.
 
-## Continuation ownership
+New root sixth source5a31fece6893c2043868de1699cc39f0363a7194/finalc4696642956b261cb3fddf68fce0c9b587d4008e/reviewa655: adding actualH33(4)=0 and34fifth1or10 gives31sixth6/H31(6)=0 and33fifth5/H33(5)=0. Actual32 positivity removes33fifth0; actual30 lower bound5 removes31sixth1.
 
-Runtime monitors9fc612 and authentic intake. Semantic reviewed fourth17 and finalizes generalized25 after review. Frontier reviews generalized25 and investigates residual31fourth9 fifth/carry restriction. Root investigates surviving31third12/fourth12 arm. Do not identify unknown rows/carries across laps or infer H26 bit from its quotient. No duplicate accepted replays/builds.
+New upstream e6617b1bf47b5f7ea68c73f189cb3e9327948dc1/pending0520f3b62e6e34a19297ba23ec20ef8c4d1115e2 reuses bad7 for corrected27[14,13,6,9]/H3=H4=0 under31third12. Three paired25/26 prefixes: [8,12,10,3]/[17,5,1,8], [8,12,10,8]/[17,5,1,17], [8,12,14,13]/[17,5,10,8]. BothH26(4) bits remain; independent review pending.
 
-Checkpoint49 and active9fc612 are parents retaining actual research and exact executable continuation. Issue481/comment8036312209 central coordination.
+All actual Lean sources, arguments, helper maps, registry previews and available reviews are saved. No new packet above has native acceptance. Root next composes the residual36 three-arm profile by these APIs; no repeated inverse proofs.
+
+## Light6 and continuation
+
+Light6 source stage693535ba27d600b969a38a961f42026a5b8c7124/tree652be5151f639f402ef362a065607e75dc2cf0d3 directly follows genuine143 accepted31 publicationa434. Sourcepacket1cf52ca65cf6ff74425482d1ab07b010d00d9194:6/11,54imports,149preserved source union, actual lexical4+2 receipts. No native8 acceptance assumed. Fresh6 component/source integration and actual17 fixtures passed; final consumer/workflow review is pending with runtime/frontier. Activation remains root-owned and scoped to its own branch.
+
+Limits1200s per invocation AND same-object compilation/replay,6GiB,one worker, unchanged canonical verifier. No archive re-extraction or recompilation of authenticated objects. Central coordination: issue481/comment8036312209.
