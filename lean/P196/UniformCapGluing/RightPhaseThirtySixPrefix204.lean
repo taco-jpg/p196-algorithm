@@ -173,6 +173,7 @@ private theorem prefix_orbit_phase38_four_middle_impossible
   change LocalEdge false false 16 (A 39) (B 39) (A 40) (B 40) at e39
   rw [step38.1] at e39
   obtain ⟨k39,hk39,h39a,_h39b⟩ := low_arithmetic 16 12 _ _ _ e39
+  clear _h39b
   have q39 : ((B 39 : Nat)+k39)/10=1 := by omega
   rw [q39] at h39a
   have a40 : (A 40 : Nat)=6 := by
@@ -181,6 +182,7 @@ private theorem prefix_orbit_phase38_four_middle_impossible
   change LocalEdge true false 14 (A 40) (B 40) (A 41) (B 41) at e40
   rw [a40] at e40
   obtain ⟨k40,hk40,h40a,_h40b⟩ := high_arithmetic 14 6 _ _ _ e40
+  clear _h40b
   have q40 : ((B 40 : Nat)+k40)/10≤1 := by have hb := boundB 40; omega
   have middle40 : (6+((B 40 : Nat)+k40)/10)/10=0 := by omega
   rw [middle40] at h40a
@@ -190,12 +192,14 @@ private theorem prefix_orbit_phase38_four_middle_impossible
   change LocalEdge false false 10 (A 41) (B 41) (A 42) (B 42) at e41
   rw [a41] at e41
   obtain ⟨k41,hk41,h41a,_h41b⟩ := low_arithmetic 10 11 _ _ _ e41
+  clear _h41b
   have q41 : ((B 41 : Nat)+k41)/10≤1 := by have hb := boundB 41; omega
   change (A 42 : Nat)=2+(11+((B 41 : Nat)+k41)/10)%10 at h41a
   have a42 : 3≤(A 42 : Nat) ∧ (A 42 : Nat)≤4 := by omega
   have e42 := h (42 : Fin 228)
   change LocalEdge true false 2 (A 42) (B 42) (A 43) (B 43) at e42
   obtain ⟨k42,hk42,h42a,_h42b⟩ := high_arithmetic 2 _ _ _ _ e42
+  clear _h42b
   have q42 : ((B 42 : Nat)+k42)/10≤1 := by have hb := boundB 42; omega
   have middle42 : ((A 42 : Nat)+((B 42 : Nat)+k42)/10)/10=0 := by omega
   rw [middle42] at h42a
@@ -204,6 +208,7 @@ private theorem prefix_orbit_phase38_four_middle_impossible
   have e43 := h (43 : Fin 228)
   change LocalEdge false false 4 (A 43) (B 43) (A 44) (B 44) at e43
   obtain ⟨k43,hk43,h43a,_h43b⟩ := low_arithmetic 4 _ _ _ _ e43
+  clear _h43b
   have q43 : ((B 43 : Nat)+k43)/10≤1 := by have hb := boundB 43; omega
   change (A 44 : Nat)=(A 43 : Nat)%10+
     ((A 43 : Nat)+((B 43 : Nat)+k43)/10)%10 at h43a
@@ -211,6 +216,7 @@ private theorem prefix_orbit_phase38_four_middle_impossible
   have e44 := h (44 : Fin 228)
   change LocalEdge true false 8 (A 44) (B 44) (A 45) (B 45) at e44
   obtain ⟨k44,hk44,h44a,_h44b⟩ := high_arithmetic 8 _ _ _ _ e44
+  clear _h44b
   have q44 : ((B 44 : Nat)+k44)/10≤1 := by have hb := boundB 44; omega
   have middle44 : ((A 44 : Nat)+((B 44 : Nat)+k44)/10)/10=1 := by omega
   rw [middle44] at h44a
