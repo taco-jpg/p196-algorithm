@@ -93,7 +93,9 @@ def git(*args):
         "returncode": None, "classification": "started"}
     GIT_DIAGNOSTICS.append(diagnostic)
     print("READ_ONLY_GIT_DIAGNOSTIC " + json.dumps(diagnostic, sort_keys=True), flush=True)
-    result = subprocess.run(["git", "-c", "safe.directory=" + str(ROOT), "-C", str(ROOT), *args], env=env,
+    result = subprocess.run(["git", "-c", "safe.directory=" + str(ROOT),
+        "-c", "core.packedGitWindowSize=8m", "-c", "core.packedGitLimit=32m",
+        "-c", "core.deltaBaseCacheLimit=8m", "-C", str(ROOT), *args], env=env,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=remaining(), check=False)
     diagnostic.update({"returncode": result.returncode, "classification": "ok" if result.returncode == 0
         else "other_nonzero", "stderr_bytes": len(result.stderr)})
