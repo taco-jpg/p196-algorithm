@@ -1,0 +1,118 @@
+import P196.UniformCapGluing.RightPrefixWindow
+
+/-! A finite forward-path certificate interface for the accepted physical
+prefix relation. No table, rank, or cap-existence assertion occurs here. -/
+namespace N76RightPrefixFiveForward
+open N76RightPrefixWindow
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+def firstThreeCode (A : List Nat) : Nat :=
+  A.getD 0 0 + 19 * A.getD 1 0 + 361 * A.getD 2 0
+
+def prefixCollar (m : Bool) (u : Nat) : List Nat :=
+  let d := (u+u/10)%10
+  List.replicate (if m then 1 else 0) (d+d) ++ [d+d,d+d]
+
+def rawHead (H m : Bool) (u : Nat) (A : List Nat) (e beta : Nat) : List Nat :=
+  (rawPrefix H m u A e beta).take (prefixCollar m u).length
+
+def rawNext (H m : Bool) (u : Nat) (A : List Nat) (e beta : Nat) : List Nat :=
+  (rawPrefix H m u A e beta).drop (prefixCollar m u).length
+
+def portCount (m : Bool) : Nat := if m then 19 else 1
+
+/-- Every target with the actual collar and the assumed next triple envelope
+is retained. The two carries are computed together by the same rawPrefix. -/
+def ForwardPort (H m : Bool) (u : Nat) (envelope : List Nat)
+    (target : List (List Nat)) (A : List Nat) (e beta : Nat) : Prop :=
+  rawHead H m u A e beta = prefixCollar m u →
+  firstThreeCode (rawNext H m u A e beta) ∈ envelope →
+  rawNext H m u A e beta ∈ target
+
+instance (H m : Bool) (u : Nat) (envelope : List Nat)
+    (target : List (List Nat)) (A : List Nat) (e beta : Nat) :
+    Decidable (ForwardPort H m u envelope target A e beta) := by
+  unfold ForwardPort
+  infer_instance
+
+def forwardCheck (H m : Bool) (u : Nat) (envelope : List Nat)
+    (source target : List (List Nat)) : Bool :=
+  source.all fun A => (List.range (portCount m)).all fun e =>
+    (List.range 2).all fun beta =>
+      decide (ForwardPort H m u envelope target A e beta)
+
+theorem forwardCheck_sound (H m : Bool) (u : Nat) (envelope : List Nat)
+    (source target : List (List Nat)) (A B : List Nat)
+    (hc : forwardCheck H m u envelope source target = true)
+    (ha : A ∈ source) (he : PrefixEdge H m u A B)
+    (hb : firstThreeCode B ∈ envelope) : B ∈ target := by
+  obtain ⟨_,e,beta,he,hbeta,hm,hraw⟩ := he
+  have he' : e < portCount m := by
+    cases m with
+    | false =>
+      have hz : e=0 := hm rfl
+      simp [portCount,hz]
+    | true =>
+      change e<19
+      omega
+  have hbeta' : beta<2 := by omega
+  have hraw' : rawPrefix H m u A e beta = prefixCollar m u ++ B := by
+    simpa [prefixCollar,List.append_assoc] using hraw
+  have hhead : rawHead H m u A e beta = prefixCollar m u := by
+    simp [rawHead,hraw']
+  have hnext : rawNext H m u A e beta = B := by
+    simp [rawNext,hraw']
+  have hA := (List.all_eq_true.mp hc) A ha
+  have hE := (List.all_eq_true.mp hA) e (List.mem_range.mpr he')
+  have hB := (List.all_eq_true.mp hE) beta (List.mem_range.mpr hbeta')
+  have hport := of_decide_eq_true hB
+  have htarget := hport hhead (by simpa [hnext] using hb)
+  simpa [hnext] using htarget
+
+def initialRows (qs : List Nat) : List (List Nat) :=
+  qs.flatMap fun q => (List.range 19).flatMap fun r =>
+    (List.range 19).map fun s => [4,5,q,r,s]
+
+theorem initialRows_mem (qs : List Nat) (q r s : Nat)
+    (hq : q ∈ qs) (hr : r<19) (hs : s<19) :
+    [4,5,q,r,s] ∈ initialRows qs := by
+  apply List.mem_flatMap.mpr
+  refine ⟨q,hq,?_⟩
+  apply List.mem_flatMap.mpr
+  refine ⟨r,List.mem_range.mpr hr,?_⟩
+  exact List.mem_map.mpr ⟨s,List.mem_range.mpr hs,rfl⟩
+
+/-- This theorem consumes only explicit finite checks and actual PrefixEdge
+premises. An empty terminal layer rejects that stated finite path. -/
+theorem finite_forward_path_impossible
+    (n : Nat) (H m : Nat → Bool) (u : Nat → Nat)
+    (envelopes : Nat → List Nat) (sources : Nat → List (List Nat))
+    (rows : Nat → List Nat)
+    (hc : ∀ t, t<n → forwardCheck (H t) (m t) (u t)
+      (envelopes (t+1)) (sources t) (sources (t+1)) = true)
+    (hstart : rows 0 ∈ sources 0)
+    (hedges : ∀ t, t<n → PrefixEdge (H t) (m t) (u t) (rows t) (rows (t+1)))
+    (henvelopes : ∀ t, t<n → firstThreeCode (rows (t+1)) ∈ envelopes (t+1))
+    (hempty : sources n = []) : False := by
+  have hreach : ∀ t, t≤n → rows t ∈ sources t := by
+    intro t
+    induction t with
+    | zero =>
+      intro _
+      exact hstart
+    | succ t ih =>
+      intro ht
+      have ht' : t<n := by omega
+      exact forwardCheck_sound (H t) (m t) (u t) (envelopes (t+1))
+        (sources t) (sources (t+1)) (rows t) (rows (t+1))
+        (hc t ht') (ih (by omega)) (hedges t ht') (henvelopes t ht')
+  have hfinal := hreach n (by omega)
+  rw [hempty] at hfinal
+  simp at hfinal
+
+#print axioms forwardCheck_sound
+#print axioms initialRows_mem
+#print axioms finite_forward_path_impossible
+end N76RightPrefixFiveForward

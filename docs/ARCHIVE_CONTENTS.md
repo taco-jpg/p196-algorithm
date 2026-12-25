@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **211 compressed files** with **47,665 entries**, of which **47,551 are regular file members**, including **36,016 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **222 compressed files** with **48,535 entries**, of which **48,421 are regular file members**, including **36,222 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -145,6 +145,17 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [reports/research/AAECLocalThreeAccepted65/evidence/singleq53_part01.zip](<../reports/research/AAECLocalThreeAccepted65/evidence/singleq53_part01.zip>) | 128 | 53 | 6,829,937 |
 | [reports/research/AAECLocalThreeAccepted65/evidence/singleq53_part02.zip](<../reports/research/AAECLocalThreeAccepted65/evidence/singleq53_part02.zip>) | 128 | 0 | 101,115 |
 | [reports/research/AAECLocalThreeAccepted65/evidence/singleq53_part03.zip](<../reports/research/AAECLocalThreeAccepted65/evidence/singleq53_part03.zip>) | 23 | 0 | 15,946 |
+| [reports/research/AAECPair45Finite149ReportIntake01/ASSEMBLY_RECORDS.zip](<../reports/research/AAECPair45Finite149ReportIntake01/ASSEMBLY_RECORDS.zip>) | 25 | 0 | 1,317,327 |
+| [reports/research/AAECPair45FiniteAccepted149/evidence/final1_part01.zip](<../reports/research/AAECPair45FiniteAccepted149/evidence/final1_part01.zip>) | 20 | 2 | 725,033 |
+| [reports/research/AAECPair45FiniteAccepted149/evidence/first94_common_part01.zip](<../reports/research/AAECPair45FiniteAccepted149/evidence/first94_common_part01.zip>) | 120 | 111 | 1,007,567 |
+| [reports/research/AAECPair45FiniteAccepted149/evidence/first94_common_part02.zip](<../reports/research/AAECPair45FiniteAccepted149/evidence/first94_common_part02.zip>) | 120 | 38 | 131,905 |
+| [reports/research/AAECPair45FiniteAccepted149/evidence/first94_common_part03.zip](<../reports/research/AAECPair45FiniteAccepted149/evidence/first94_common_part03.zip>) | 120 | 0 | 83,708 |
+| [reports/research/AAECPair45FiniteAccepted149/evidence/first94_common_part04.zip](<../reports/research/AAECPair45FiniteAccepted149/evidence/first94_common_part04.zip>) | 83 | 0 | 58,496 |
+| [reports/research/AAECPair45FiniteAccepted149/evidence/first94a_part01.zip](<../reports/research/AAECPair45FiniteAccepted149/evidence/first94a_part01.zip>) | 48 | 0 | 6,905,586 |
+| [reports/research/AAECPair45FiniteAccepted149/evidence/first94b_part01.zip](<../reports/research/AAECPair45FiniteAccepted149/evidence/first94b_part01.zip>) | 48 | 0 | 1,271,118 |
+| [reports/research/AAECPair45FiniteAccepted149/evidence/second54_part01.zip](<../reports/research/AAECPair45FiniteAccepted149/evidence/second54_part01.zip>) | 120 | 54 | 4,704,809 |
+| [reports/research/AAECPair45FiniteAccepted149/evidence/second54_part02.zip](<../reports/research/AAECPair45FiniteAccepted149/evidence/second54_part02.zip>) | 120 | 1 | 120,547 |
+| [reports/research/AAECPair45FiniteAccepted149/evidence/second54_part03.zip](<../reports/research/AAECPair45FiniteAccepted149/evidence/second54_part03.zip>) | 46 | 0 | 31,401 |
 | [reports/research/AAECPrefixThreeAcceptedLeaves/evidence/gate10_snapshot01_part01.zip](<../reports/research/AAECPrefixThreeAcceptedLeaves/evidence/gate10_snapshot01_part01.zip>) | 25 | 3 | 5,735,525 |
 | [reports/research/AAECPrefixThreeAcceptedLeaves/evidence/gate11_snapshot02_part01.zip](<../reports/research/AAECPrefixThreeAcceptedLeaves/evidence/gate11_snapshot02_part01.zip>) | 16 | 2 | 357,003 |
 | [reports/research/AAECPrefixThreeAcceptedLeaves/evidence/gate12_snapshot03_part01.zip](<../reports/research/AAECPrefixThreeAcceptedLeaves/evidence/gate12_snapshot03_part01.zip>) | 13 | 1 | 270,731 |
