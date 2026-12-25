@@ -37,7 +37,7 @@ def FourteenNineSurvivor (s : Nat → State) : Prop :=
 
 private theorem nine_numbers
     (l k j i h bl bk bj bi bh eta d : Nat)
-    (ak : k ≤ 18) (aj : j ≤ 18) (ai : i ≤ 18)
+    (_ak : k ≤ 18) (_aj : j ≤ 18) (_ai : i ≤ 18)
     (blb : bl ≤ 1) (bkb : bk ≤ 1) (bjb : bj ≤ 1)
     (bib : bi ≤ 1) (bhb : bh ≤ 1) (eb : eta ≤ 1)
     (ql : (l+bl)/10 = 0) (qk : (k+bk)/10 = 1)
@@ -124,8 +124,10 @@ theorem fourteen_survivor_nine_two_columns :
   have ninetail : a 8 = 9 ∧ a 9 = 0 ∧
       (t 7).high = 0 ∧ (t 8).high = 1 ∧ (t 9).high = 0 := by
     rcases tail with four | six | nine
-    · omega
-    · omega
+    · have ag4 : a 7 = 4 := four.1
+      omega
+    · have ag6 : a 7 = 6 := six.1
+      omega
     · exact nine.2
   rcases ninetail with ⟨f9,e0,bg0,bf1,be0⟩
   have el : a 2%10+(a 2+(t 2).high)%10 = a 3 := by

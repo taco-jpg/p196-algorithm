@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroZeroDelayFourteen
+#print axioms Direct196Overflow.AZeroZeroDelayFourteen.zero_delay_fourteen_three_columns
+#print axioms Direct196Overflow.AZeroZeroDelayFourteen.physical_zero_delay_fourteen_three_columns
+#print axioms Direct196Overflow.AZeroZeroDelayFourteen.local_three_binary_columns_with_fourteen
