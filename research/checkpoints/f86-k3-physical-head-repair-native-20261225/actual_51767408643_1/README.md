@@ -1,0 +1,3 @@
+# Original Head compile failure
+
+Run51767408643/attempt1 returned exit1 at its first Head compile after0.7700999310000043 seconds. No timeout was reported. All213 accepted input/link checks and the complete runtime postcheck passed; no new object is recorded. Replay, audit and Forward were not reached. Exact error and marker bytes remain in the original compile-log ZIP member pending offline byte intake. No cause or performance improvement is inferred from timing. Original artifact acquisition count1; local transfer, binary/member audit and Library custody remain pending. No native retry or source/ref mutation occurred.
