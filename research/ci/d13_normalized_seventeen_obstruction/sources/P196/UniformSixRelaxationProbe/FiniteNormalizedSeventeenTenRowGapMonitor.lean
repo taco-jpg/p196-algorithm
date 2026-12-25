@@ -38,11 +38,29 @@ theorem normalized_deep_rules (rotation : Nat)
     DeepRules (normalizedCoefficientArray rotation A)
       (normalizedPortArray rotation L) (normalizedPortArray rotation H) := by
   by_cases hr : rotation%2=0
-  · simpa only [normalizedCoefficientArray,normalizedPortArray,
-      normalizeCoefficient,normalizeInlet,if_pos hr] using r
-  · simpa only [normalizedCoefficientArray,normalizedPortArray,
-      normalizeCoefficient,normalizeInlet,if_neg hr,
-      complementCoefficient,complementPort] using complement_rules A L H r
+  · have hA : normalizedCoefficientArray rotation A = A := by
+      funext i d
+      simp only [normalizedCoefficientArray, normalizeCoefficient, if_pos hr]
+    have hL : normalizedPortArray rotation L = L := by
+      funext i d
+      simp only [normalizedPortArray, normalizeInlet, if_pos hr]
+    have hH : normalizedPortArray rotation H = H := by
+      funext i d
+      simp only [normalizedPortArray, normalizeInlet, if_pos hr]
+    rw [hA, hL, hH]
+    exact r
+  · have hA : normalizedCoefficientArray rotation A = complementCoefficient A := by
+      funext i d
+      simp only [normalizedCoefficientArray, normalizeCoefficient,
+        complementCoefficient, if_neg hr]
+    have hL : normalizedPortArray rotation L = complementPort L := by
+      funext i d
+      simp only [normalizedPortArray, normalizeInlet, complementPort, if_neg hr]
+    have hH : normalizedPortArray rotation H = complementPort H := by
+      funext i d
+      simp only [normalizedPortArray, normalizeInlet, complementPort, if_neg hr]
+    rw [hA, hL, hH]
+    exact complement_rules A L H r
 
 /-- The original eight-start contradiction on raw normalized coefficients. -/
 theorem normalized_eight_stencil_excluded (rotation : Nat)
