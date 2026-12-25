@@ -409,6 +409,15 @@ def FourteenNextColumn (s : Nat → State) (a : Nat → Nat) : Prop :=
   a 1 = 5+9*(s 1).high ∧ a 2 = 9 ∧ a 3 = 18 ∧ a 4 = 17 ∧
   a 5 = 16 ∧ a 6 = 13 ∧ a 7 = 9 ∧ a 8 = 9 ∧ a 9 = 0 ∧ a 10 = 0
 
+private theorem fourteen_add_one_eq_one (n : Nat)
+    (h : n+1 = 1) : n = 0 := by
+  omega
+
+private theorem fourteen_thirteen_delay (d b : Nat)
+    (hb : b ≤ 1) (hd : d = (13+b)%10) :
+    d+1 = 4+b := by
+  omega
+
 private theorem follower_two_columns
     (s t u : Nat → State) (a b : Nat → Nat)
     (ht : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
@@ -584,10 +593,27 @@ private theorem follower_two_columns
           using next_low (s 9) (t 9) (a 9) (ht 9 (by decide) (by decide))
       have fd := next_delay (s 8) (t 8) (a 8) (ht 8 (by decide) (by decide)) f.1
       have fzero : (t 8).delay.toNat = 0 := by simpa [f9,bf1] using fd
-      refine ⟨etaOne,⟨ap,by omega,by omega,by omega,by omega,ah13,g9,f9,e0,d0⟩,?_⟩
-      exact ⟨⟨pg,pp,bp,by omega⟩,⟨lg,ll,by omega⟩,⟨kg,kl,bk⟩,
-        ⟨jg,jl,by omega⟩,⟨ig,il,by omega⟩,⟨hg,hl,bhi,by omega⟩,
-        ⟨gg,gl,bg0⟩,⟨fg,fl,bf1,fzero⟩,⟨eg,el,be0⟩⟩
+      have al9 : a 2 = 9 := by
+        simpa only [etaOne,Nat.reduceAdd] using al
+      have ak18 : a 3 = 18 := by
+        simpa only [etaOne,Nat.reduceAdd] using ak
+      have aj17 : a 4 = 17 := by
+        simpa only [etaOne,Nat.reduceMul,Nat.reduceAdd] using aj
+      have ai16 : a 5 = 16 := by
+        simpa only [etaOne,Nat.reduceMul,Nat.reduceAdd] using ai
+      have pbal : (t 1).delay.toNat+(t 1).low = 5+(t 1).high := by
+        simpa only [etaOne,Nat.reduceAdd] using pnext
+      have lhigh : (t 2).high = 0 :=
+        fourteen_add_one_eq_one (t 2).high (by simpa only [etaOne] using bl)
+      have jhigh : (t 4).high = 1 := bj.trans etaOne
+      have ihigh : (t 5).high = 0 :=
+        fourteen_add_one_eq_one (t 5).high (by simpa only [etaOne] using bi)
+      have hbal : (t 6).delay.toNat+1 = 4+(t 6).high :=
+        fourteen_thirteen_delay (t 6).delay.toNat (t 6).high bhi hd
+      exact ⟨etaOne,⟨ap,al9,ak18,aj17,ai16,ah13,g9,f9,e0,d0⟩,
+        ⟨⟨pg,pp,bp,pbal⟩,⟨lg,ll,lhigh⟩,⟨kg,kl,bk⟩,
+          ⟨jg,jl,jhigh⟩,⟨ig,il,ihigh⟩,⟨hg,hl,bhi,hbal⟩,
+          ⟨gg,gl,bg0⟩,⟨fg,fl,bf1,fzero⟩,⟨eg,el,be0⟩⟩⟩
 
 
 theorem zero_delay_fourteen_three_columns :
