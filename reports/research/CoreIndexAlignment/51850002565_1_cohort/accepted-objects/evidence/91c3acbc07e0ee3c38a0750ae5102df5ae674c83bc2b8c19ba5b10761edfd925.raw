@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.FiniteSavedCoreIndexAlignment
+#print axioms UniformSixRelaxationProbe.FiniteSavedCoreIndexAlignment.coreId_injective
+#print axioms UniformSixRelaxationProbe.FiniteSavedCoreIndexAlignment.codeFour_injective
+#print axioms UniformSixRelaxationProbe.FiniteSavedCoreIndexAlignment.codeFive_injective
+#print axioms UniformSixRelaxationProbe.FiniteSavedCoreIndexAlignment.five_eq_of_window_codes
