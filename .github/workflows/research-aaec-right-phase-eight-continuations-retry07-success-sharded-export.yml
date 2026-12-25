@@ -1,0 +1,62 @@
+name: AAEC phase-eight-continuations-retry07-success original success evidence cohort delivery
+
+on:
+  push:
+    branches: ['research/aaec-right-phase-eight-continuations-retry07-success-sharded-export-01']
+    paths:
+      - '.github/workflows/research-aaec-right-phase-eight-continuations-retry07-success-sharded-export.yml'
+      - 'reports/research/AAECRightPhaseEightContinuationsRetry07SuccessShardedExport/**'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: aaec-phase-eight-continuations-retry07-success-sharded-export-51829888569-1
+  cancel-in-progress: false
+
+jobs:
+  export-immutable-evidence:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        cohort: [0, 1]
+        shard: [0, 1, 2, 3]
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      EXPECTED_EXPORTER_SHA256: 'cb5ce0c1df6ce84b39eea79ffb3f72faf318af261be0ffe193c964c30995e0b2'
+      EXPECTED_EXPORT_MANIFEST_SHA256: 'edbc8d6fee67f0a8f064c71e2b337c8a69b9c47ba62ab9a6b069af2ea003df15'
+    steps:
+      - name: Checkout only the reviewed export controls
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            /.github/workflows/research-aaec-right-phase-eight-continuations-retry07-success-sharded-export.yml
+            /reports/research/AAECRightPhaseEightContinuationsRetry07SuccessShardedExport/export_manifest.json
+            /reports/research/AAECRightPhaseEightContinuationsRetry07SuccessShardedExport/export_evidence.py
+            /reports/research/AAECRightPhaseEightContinuationsRetry07SuccessShardedExport/README.md
+          sparse-checkout-cone-mode: false
+
+      - name: Validate and export immutable original artifact bytes
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B reports/research/AAECRightPhaseEightContinuationsRetry07SuccessShardedExport/export_evidence.py reports/research/AAECRightPhaseEightContinuationsRetry07SuccessShardedExport/export_manifest.json ${{ matrix.cohort }} ${{ matrix.shard }}
+
+      - name: Retain the transport manifest without copying the proof artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aaec-phase-eight-continuations-retry07-success-shard-record-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.cohort }}-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/aaec-phase-eight-continuations-retry07-success-evidence-export-${{ matrix.cohort }}/EXPORT_MANIFEST.json
+            ${{ runner.temp }}/aaec-phase-eight-continuations-retry07-success-evidence-export-${{ matrix.cohort }}/EXPORT_CONFIG.json
+            ${{ runner.temp }}/aaec-phase-eight-continuations-retry07-success-evidence-export-${{ matrix.cohort }}/SHARD_RECEIPT.json
+          if-no-files-found: warn
+          retention-days: 30
