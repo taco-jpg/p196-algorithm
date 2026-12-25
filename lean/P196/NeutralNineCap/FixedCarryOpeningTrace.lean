@@ -326,8 +326,7 @@ theorem fixed_two_opening_heads (Q : Nat → List Nat)
   rcases hd.bounds 5 (by decide) with ⟨hx5,hb5⟩
   rcases hd.bounds 6 (by decide) with ⟨hx6,hb6⟩
   rcases hd.bounds 7 (by decide) with ⟨hx7,hb7⟩
-  simp [ZeroTrace,mirrorHeads,X,openingHeads,twoTrajectories,headAt] at
-    hs hx0 hx1 hx2 hx3 hx4 hx5 hx6 hx7 ⊢
+  simp [ZeroTrace,mirrorHeads,X,openingHeads,twoTrajectories,headAt] at hs hx0 hx1 hx2 hx3 hx4 hx5 hx6 hx7 ⊢
   omega
 
 /-- The only nonneutral phase-seven head in offset zero comes from root6. -/
