@@ -1,7 +1,7 @@
 # Actual strict even-fourth protected successor — unlaunched
 
-One new module gives2*v<w+4 from actual LeftCaps228 at independent roots0/76/152,2<=v<=9 and prefix[17,4,13,2*v,w]. The arbitrary tail/width and both actual forward carry equations remain explicit.
+One new module proposes2*v<w+4 from actual LeftCaps228 at independent roots0/76/152,2<=v<=9 and prefix[17,4,13,2*v,w]. The arbitrary tail/width and both actual forward exits remain explicit.
 
-The unchanged EvenNext12e parent has an observed successful official step; original object/report/replay/inventory intake is still pending. This candidate is blocked on that exact upstream receipt plus the new semantic/prelaunch reviews. One target and three audits are prepared; no previously accepted target is requested again.
+Exact EvenNext12e original145-member artifact,127 sources, object, fresh replay, two inventories and final3458 proof are now bound. Its target is not requested again. This candidate requests one new module/three audits and still requires its independent semantic/prelaunch reviews and actual kernel gate.
 
-Only helper output labels and workflow labels change. The runner, verifier, six protected policy files and resources are unchanged. No compiler, query, graph, physical model, gate helper or completed control was executed by this preparation.
+The one explicit EvenNext import repairs the source-only preflight omission; every proof body and public statement equals preserved84c8. Direct imports are now parsed from the actual header. Helper/runner/workflow, six policies and resources remain unchanged from the held candidate. No compiler, query, graph, physical model or completed control was executed.
