@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preserve the two ancestry roots and all three original producer chains."""
+"""Preserve the ancestry roots, three original producer chains, and consumed pending classifier custody."""
 import hashlib
 import importlib.util
 import json
@@ -41,7 +41,8 @@ for module in [*[row["module"] for row in manifest["targets"]], *manifest["accep
 paths += [path.as_posix() for path in packet.rglob("*") if path.is_file()]
 for name in sorted(set(paths)):
     copy(root / name, name)
-for suffix in ("-verification.json", "-verification.log", "-intake.json", "-acceptance.json"):
+for suffix in ("-verification.json", "-verification.log", "-fresh-build.log", "-intake.json",
+               "-acceptance.json", "-pending-classifier.json", "-pending-classifier-postcheck.json"):
     copy(tmp / (runtime + suffix), runtime + suffix)
 
 consumed = {tag: {} for tag in tags}
@@ -79,13 +80,35 @@ for tag in tags:
         assert copied.get(prefix + name) == identity, (
             "A consumed original producer member was not preserved exactly", tag, name)
 
+pending_donor = tmp / "serotine90-eighteen-zero-nine-nine-ancestry-exclusion-pending-classifier-donor"
+pending_consumed = {}
+for suffix, mode in (("pending-classifier.json", "restore"),
+                     ("pending-classifier-postcheck.json", "check")):
+    pending_receipt_path = tmp / ("serotine90-eighteen-zero-nine-nine-ancestry-exclusion-" + suffix)
+    if pending_receipt_path.is_file() and not pending_receipt_path.is_symlink():
+        pending_receipt = json.loads(pending_receipt_path.read_text())
+        assert pending_receipt["schema"] == "serotine90-original-pending-classifier-seven-v1"
+        assert pending_receipt["mode"] == mode
+        assert pending_receipt["carrier_commit"] == os.environ["GITHUB_SHA"]
+        used = pending_receipt["used_original_files"]
+        assert isinstance(used, dict)
+        for name, identity in used.items():
+            assert name not in pending_consumed or pending_consumed[name] == identity, (
+                "Pending classifier helper receipts disagree on an original input", name)
+            pending_consumed[name] = identity
+for name in sorted(pending_consumed):
+    copy(intake_tools.safe_path(pending_donor, name), "original/compiled-classifier/" + name)
+for name, identity in pending_consumed.items():
+    assert copied.get("original/compiled-classifier/" + name) == identity, (
+        "Consumed original pending classifier input was not retained exactly", name)
+
 binding = {
     "source_commit": os.environ["GITHUB_SHA"],
     "run_id": os.environ["GITHUB_RUN_ID"],
     "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
     "files": copied,
     "missing": sorted(set(missing)),
-    "scope": "Actual copies only. Acceptance requires six unchanged original imports, two first official SAME-object replays and two imported endpoint audits. Every consumed physical member is preserved under original/entry, original/ten or original/odd_even. Full original Entry3/3/8, Ten1/1/1 and Odd/Even2/2/2 scopes and their complete earlier packet trees remain separate. The live ledger is the genuine unchanged Entry ledger plus only the two fresh ancestry keys; four separately authenticated import keys are deliberately not inserted.",
+    "scope": "Actual copies only. The classifier uses its seven original compiled products from failed run51786868393; only the repaired consumer is freshly compiled. Every helper-authenticated original pending classifier member, including the existing failed canonical report, is retained under original/compiled-classifier. Both actual helper receipts and complete fresh compiler output are retained at the artifact root. Acceptance requires six unchanged original imports, two first official SAME-object replays and two imported endpoint audits. Every consumed physical member is preserved under original/entry, original/ten or original/odd_even. Full original Entry3/3/8, Ten1/1/1 and Odd/Even2/2/2 scopes and their complete earlier packet trees remain separate. The live ledger is the genuine unchanged Entry ledger plus only the two fresh ancestry keys; four separately authenticated import keys are deliberately not inserted.",
 }
 (out / "artifact-bindings.json").write_text(json.dumps(binding, indent=2) + "\n")
 print(json.dumps({"copied_files": len(copied), "missing": binding["missing"]}))
