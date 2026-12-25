@@ -2,7 +2,7 @@
 """Capture complete fixed31 prebuild output, then run the unchanged verifier.
 
 This driver never writes the replay ledger or infers mathematical acceptance.
-Its only compiler targets are the reviewed five repairs and twelve blocked
+Its only compiler targets are the reviewed two repairs and five blocked
 modules. The separate continuous monitor covers this process and every child.
 """
 from __future__ import annotations
@@ -20,9 +20,9 @@ import subprocess
 import sys
 import time
 
-REPAIR_MAP_BLOB = "c35c1a8b84dea71363aed1d2123258d5bc4929d5"
-REPAIR_MAP_SHA256 = "109e35ae0e8ae86d20fd8b4ae7ae74b2e12220388dfda027a72d402900d0fbc5"
-REPAIR_MAP_BYTES = 10663
+REPAIR_MAP_BLOB = "2d7bb992b57627e3e3783b596d45124aedf70393"
+REPAIR_MAP_SHA256 = "aaa777397b90d8d321dc49f4847fdd5135142ddfe186e45d8f9d02c9fd8f9c7e"
+REPAIR_MAP_BYTES = 8303
 ORIGINAL_MONITOR_SHA256 = "69cf9bc589657b925b7bc67b4f7c07aef7c128bf857cbda365f6f69638018f04"
 WORKERS = {"LEAN_NUM_THREADS": "1", "KERNEL_REPLAY_JOBS": "1",
            "KERNEL_REPLAY_BATCH_SIZE": "1", "KERNEL_REPLAY_CHUNK_SIZE": "1"}
@@ -129,37 +129,37 @@ def load_configuration():
 def unreplayed_modules(repair):
     cohorts = repair["unchanged_successful_objects"]
     require(isinstance(cohorts, dict), "The two preserved-object cohorts must be explicit")
-    prior, additional = cohorts["prior_seven"], cohorts["additional_seven"]
+    prior, additional = cohorts["prior_fourteen"], cohorts["additional_ten"]
     require(isinstance(prior, list) and isinstance(additional, list)
             and all(isinstance(m, str) and MODULE.fullmatch(m) for m in prior + additional),
             "Invalid preserved-object cohort")
-    require(len(prior) == len(set(prior)) == 7
-            and len(additional) == len(set(additional)) == 7
+    require(len(prior) == len(set(prior)) == 14
+            and len(additional) == len(set(additional)) == 10
             and not set(prior) & set(additional),
-            "The original and additional seven-object cohorts must be disjoint")
-    require(cohorts["total"] == 14 and cohorts["accepted_foundations"] == 112
-            and cohorts["full_preserved_objects"] == 126,
-            "The preserved14/foundation112 scope differs")
+            "The prior fourteen and additional ten-object cohorts must be disjoint")
+    require(cohorts["total"] == 24 and cohorts["accepted_foundations"] == 112
+            and cohorts["full_preserved_objects"] == 136,
+            "The preserved24/foundation112 scope differs")
     return set(prior) | set(additional)
 
 
 def load_inputs(cfg, repo, root, temp, api):
     selected = {api["module_name"](p) for p in cfg["source_files"]}
     repair_pin = cfg["repair_map"]
-    require(repair_pin == {"path": str(root / "REPAIR5_MAP.json"),
+    require(repair_pin == {"path": str(root / "REPAIR2_MAP.json"),
             "git_blob": REPAIR_MAP_BLOB, "sha256": REPAIR_MAP_SHA256,
             "bytes": REPAIR_MAP_BYTES}, "Root's single repair map differs")
     repair_raw = check_raw_file(repo / repair_pin["path"], repair_pin)
     repair = json.loads(repair_raw)
-    require(repair["schema"] == "p196-frozen31-second-proof-repair-map-v1"
+    require(repair["schema"] == "p196-frozen31-third-proof-repair-map-v1"
             and repair["frozen_selected_modules"] == 31
             and repair["frozen_groups"] == 21 and repair["frozen_endpoints"] == 63,
             "Repair-map scope differs")
     revisions = {r["module"]: r for r in repair["revisions"]}
-    require(len(revisions) == len(repair["revisions"]) == 5, "Repair-map duplicate or count differs")
+    require(len(revisions) == len(repair["revisions"]) == 2, "Repair-map duplicate or count differs")
     reused = unreplayed_modules(repair)
     require(reused <= selected and not reused & set(revisions),
-            "Fourteen genuine unreplayed modules differ")
+            "Twenty-four genuine unreplayed modules differ")
     for module, revision in revisions.items():
         require(module in selected and cfg["source_files"][revision["path"]] == revision["replacement"],
                 "Current repaired source differs from the single reviewed map")
@@ -169,13 +169,13 @@ def load_inputs(cfg, repo, root, temp, api):
     require(bound["source_commit"] == intake["source_commit"] == os.environ["GITHUB_SHA"]
             and intake["inputs_sha256"] == os.environ["INPUTS_SHA256"],
             "Current intake source/configuration differs")
-    require(intake["schema"] == "p196-fixed31-fourteen-unreplayed-intake-receipt-v1"
-            and intake["status"] == "UNACCEPTED_FOURTEEN_OBJECTS_RESTORED"
+    require(intake["schema"] == "p196-fixed31-twentyfour-unreplayed-intake-receipt-v1"
+            and intake["status"] == "UNACCEPTED_TWENTYFOUR_OBJECTS_RESTORED"
             and intake["original_source_commit"] == repair["frozen_original_source"]
             and intake["original_canonical_status"] == "not-invoked"
             and intake["acceptance_inferred"] is False
             and intake["all_foundation_outputs_unchanged"] is True,
-            "Fourteen-object intake contract differs")
+            "Twenty-four-object intake contract differs")
     require(file_pin(intake_path)["sha256"] == bound["partial_retry_intake_sha256"],
             "Cache binding does not authenticate the actual selective intake")
     require(set(bound["modules"]) == selected
@@ -186,9 +186,9 @@ def load_inputs(cfg, repo, root, temp, api):
     require(set(intake["objects"]) == reused
             and intake["objects"] == bound["unreplayed_reused_objects"]
             and intake["prior_object_resources"] == bound["prior_unreplayed_object_resources"],
-            "Genuine fourteen objects or their original costs differ")
-    require(set(intake["prior_object_resources"]) == reused and len(intake["output_files"]) == 98,
-            "Fourteen-object files/resources are incomplete")
+            "Genuine twenty-four objects or their original costs differ")
+    require(set(intake["prior_object_resources"]) == reused and len(intake["output_files"]) == 168,
+            "Twenty-four-object files/resources are incomplete")
     for module, obj in intake["objects"].items():
         cost = intake["prior_object_resources"][module]
         seconds = cost["known_same_object_compile_replay_seconds"]
@@ -210,7 +210,7 @@ def load_inputs(cfg, repo, root, temp, api):
         path = p if p.startswith("lean/") else str(Path("lean") / p)
         require(path not in preserved, "Selective output overlaps a foundation")
         preserved[path] = pin
-    require(len(preserved) == 882, "112 plus fourteen complete output files differ")
+    require(len(preserved) == 952, "112 plus twenty-four complete output files differ")
     for path in preserved:
         require(".." not in Path(path).parts and path.startswith("lean/.lake/"),
                 "Unsafe preserved output path")
@@ -253,8 +253,8 @@ def prebuild_plan(layers, selected, reused, repaired, dependencies):
             require((set(dependencies[module]) & selected) <= reused,
                     "A saved successful object depends on a changed or blocked object")
     todo = [m for m in ordered if m not in reused]
-    require(len(todo) == 17 and len(repaired) == 5 and repaired <= set(todo)
-            and len(set(todo) - repaired) == 12, "Exact5 plus12 prebuild scope differs")
+    require(len(todo) == 7 and len(repaired) == 2 and repaired <= set(todo)
+            and len(set(todo) - repaired) == 5, "Exact2 plus5 prebuild scope differs")
     return ordered, [{"module": m, "layer": level[m],
                       "reason": "reviewed-source-repair" if m in repaired else "previously-blocked",
                       "selected_dependencies": sorted(set(dependencies[m]) & selected)}
@@ -391,8 +391,8 @@ def execute(context, receipt_path, log_directory):
               "driver_sha256": file_pin(Path(__file__))["sha256"],
               "canonical_verifier_sha256": file_pin(repo / "tools/verify.py")["sha256"],
               "canonical_command": command, "canonical_started": False, "canonical_returncode": None,
-              "repair_map": context["repair_pin"], "prebuild_target_count": 17,
-              "preserved_foundation_count": 112, "preserved_unreplayed_count": 14,
+              "repair_map": context["repair_pin"], "prebuild_target_count": 7,
+              "preserved_foundation_count": 112, "preserved_unreplayed_count": 24,
               "preserved_unreplayed_modules": sorted(context["reused"]),
               "prior_unreplayed_object_resources": context["intake"]["prior_object_resources"],
               "old_failed_source_diagnostic_history": {

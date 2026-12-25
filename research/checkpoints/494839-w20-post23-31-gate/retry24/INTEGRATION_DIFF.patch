@@ -1,0 +1,1057 @@
+--- f711/gate/bundle.py
++++ retry24/gate/bundle.py
+@@ -201,6 +201,9 @@
+             "w20-partial31-diagnostic-resource.json", "w20-partial31-failed-source-history.json",
+             "w20-partial31-original-resource.json", "w20-partial31-prior-prebuild.json",
+             "w20-partial31-prebuild-failed-history.json",
++            "w20-partial31-earlier-prebuild-resource.json",
++            "w20-partial31-earlier-prebuild-verification.json",
++            "w20-partial31-earlier-prebuild-failed-history.json",
+             "w20-partial31-fixtures.json", "w20-partial31-fixtures.log",
+             "w20-prebuild-fixtures.json", "w20-prebuild-fixtures.log",
+             "w20-retry-fixtures.json", "w20-prebuild-verification.json")
+@@ -214,7 +217,7 @@
+         for path in sorted(log_root.iterdir()):
+             need(path.is_file() and not path.is_symlink(), "nonregular compiler output")
+             evidence.append((path, temp, "evidence/w20-prebuild-logs/" + path.name))
+-    for name in ("REPAIR9_MAP.json", "REPAIR5_MAP.json", "gate/prebuild_verify.py", "gate/prebuild_monitor.py", "gate/partial31.py"):
++    for name in ("REPAIR9_MAP.json", "REPAIR5_MAP.json", "REPAIR2_MAP.json", "gate/prebuild_verify.py", "gate/prebuild_monitor.py", "gate/partial31.py"):
+         evidence.append((repo / gate_root / name, repo, "evidence/retry-support/" + name))
+     for path, scope, name in evidence:
+         if path.exists() or path.is_symlink():
+--- f711/gate/gate.py
++++ retry24/gate/gate.py
+@@ -133,15 +133,15 @@
+     require(len(cfg["expected_existing23_source_files"]) == 23
+             and len(cfg["expected_existing23_projects"]) == 13,
+             "Actual accepted23 source scope differs")
+-    require(cfg["repair_map"]["git_blob"] == "c35c1a8b84dea71363aed1d2123258d5bc4929d5"
+-            and cfg["repair_map"]["sha256"] == "109e35ae0e8ae86d20fd8b4ae7ae74b2e12220388dfda027a72d402900d0fbc5"
+-            and cfg["repair_map"]["bytes"] == 10663
+-            and cfg["repair_map"]["path"] == str(root / "REPAIR5_MAP.json"),
+-            "The single independently reviewed five-repair map differs")
+-    require(cfg["partial_retry"]["schema"] == "p196-fixed31-fourteen-unreplayed-intake-v1"
+-            and len(cfg["partial_retry"]["objects"]) == 14
+-            and len(cfg["partial_retry"]["output_files"]) == 98,
+-            "Selective fourteen-object retry scope differs")
++    require(cfg["repair_map"]["git_blob"] == "2d7bb992b57627e3e3783b596d45124aedf70393"
++            and cfg["repair_map"]["sha256"] == "aaa777397b90d8d321dc49f4847fdd5135142ddfe186e45d8f9d02c9fd8f9c7e"
++            and cfg["repair_map"]["bytes"] == 8303
++            and cfg["repair_map"]["path"] == str(root / "REPAIR2_MAP.json"),
++            "The single independently reviewed two-repair map differs")
++    require(cfg["partial_retry"]["schema"] == "p196-fixed31-twentyfour-unreplayed-intake-v1"
++            and len(cfg["partial_retry"]["objects"]) == 24
++            and len(cfg["partial_retry"]["output_files"]) == 168,
++            "Selective twenty-four-object retry scope differs")
+     require(isinstance(cfg["source_stage_tree"], str) and re.fullmatch(r"[0-9a-f]{40}", cfg["source_stage_tree"]), "Missing source-stage tree")
+     return cfg, root
+ 
+@@ -159,7 +159,9 @@
+             cfg["accepted23"]["receipt_commit"], cfg["accepted23_retained"]["commit"],
+             cfg["fourth2"]["retention_commit"], cfg["fourth2"]["source_commit"]}
+     refs.update({cfg["partial_retry"]["retention_commit"], cfg["partial_retry"]["source_commit"],
+-                 cfg["partial_retry"]["diagnostic"]["retention_commit"]})
++                 cfg["partial_retry"]["diagnostic"]["retention_commit"],
++                 cfg["partial_retry"]["historical_partial_retry"]["source_commit"],
++                 cfg["partial_retry"]["historical_partial_retry"]["historical_partial_retry"]["source_commit"]})
+     refs.update(p["source_commit"] for p in cfg["unselected_peer_receipts"])
+     # Match unchanged normal CI historical source discovery.
+     for relative in git("ls-files", "-z").stdout.decode().split("\0"):
+@@ -219,14 +221,14 @@
+     cfg, root = settings()
+     baseline_guard(cfg)
+     check_file(root / "SOURCE_REVISION_MAP.json", cfg["source_revision_map"])
+-    check_file(root / "REPAIR5_MAP.json", cfg["repair_map"])
+-    repair = read_json(root / "REPAIR5_MAP.json")
++    check_file(root / "REPAIR2_MAP.json", cfg["repair_map"])
++    repair = read_json(root / "REPAIR2_MAP.json")
+     cohorts = repair["unchanged_successful_objects"]
+-    prior, added = set(cohorts["prior_seven"]), set(cohorts["additional_seven"])
+-    require(repair["source_changes_ready"] is True and len(repair["revisions"]) == 5
+-            and len(prior) == len(cohorts["prior_seven"]) == 7
+-            and len(added) == len(cohorts["additional_seven"]) == 7
+-            and not prior & added and cohorts["total"] == 14
++    prior, added = set(cohorts["prior_fourteen"]), set(cohorts["additional_ten"])
++    require(repair["source_changes_ready"] is True and len(repair["revisions"]) == 2
++            and len(prior) == len(cohorts["prior_fourteen"]) == 14
++            and len(added) == len(cohorts["additional_ten"]) == 10
++            and not prior & added and cohorts["total"] == 24
+             and prior | added == set(cfg["partial_retry"]["objects"]),
+             "Reviewed repair/reuse partition differs")
+     for revision in repair["revisions"]:
+@@ -316,7 +318,7 @@
+                 and receipt["failures"] == receipt["errors"] == 0,
+                 "A required exact retry fixture did not pass")
+         if name == "partial31":
+-            require(receipt["schema"] == "p196-fixed31-selective14-fixtures-v1"
++            require(receipt["schema"] == "p196-fixed31-selective24-fixtures-v1"
+                     and receipt["inputs_sha256"] == os.environ["INPUTS_SHA256"]
+                     and receipt["source_commit"] == os.environ["GITHUB_SHA"]
+                     and receipt["tests_sha256"] == sha(root / "gate/test_partial31.py")
+@@ -324,7 +326,7 @@
+                     and receipt["original_zip_sha256"] == cfg["partial_retry"]["zip"]["sha256"]
+                     and receipt["skipped"] == 0 and receipt["compiler_or_checker_executed"] is False
+                     and receipt["live_cache_or_ledger_modified"] is False,
+-                    "Actual fourteen-object fixture identity differs")
++                    "Actual twenty-four-object fixture identity differs")
+         else:
+             require(receipt["schema"] == "p196-fixed31-prebuild-python-fixtures-v1"
+                     and receipt["memory_limit_bytes"] == 2147483648
+@@ -343,8 +345,8 @@
+     path = temp / "w20-partial31-intake.json"
+     value = read_json(path)
+     pins = cfg["partial_retry"]
+-    require(value["schema"] == "p196-fixed31-fourteen-unreplayed-intake-receipt-v1"
+-            and value["status"] == "UNACCEPTED_FOURTEEN_OBJECTS_RESTORED"
++    require(value["schema"] == "p196-fixed31-twentyfour-unreplayed-intake-receipt-v1"
++            and value["status"] == "UNACCEPTED_TWENTYFOUR_OBJECTS_RESTORED"
+             and value["source_commit"] == os.environ["GITHUB_SHA"]
+             and value["inputs_sha256"] == os.environ["INPUTS_SHA256"]
+             and value["helper_sha256"] == sha(root / "gate/partial31.py")
+@@ -357,24 +359,24 @@
+             and value["original_prebuild_status"] == "PREBUILD_FAILED_CANONICAL_NOT_RUN"
+             and value["retention_commit"] == pins["retention_commit"]
+             and value["raw_evidence"] == pins["raw_pins"],
+-            "Fourteen-object intake provenance differs")
++            "Twenty-four-object intake provenance differs")
+     require(value["ledger_before_sha256"] == value["ledger_after_sha256"] == digest(raw_ledger)
+             and value["ledger_entries"] == 6560 and value["new_replay_entries"] == 0
+             and value["ledger_modified"] is False and value["archived_ledger_installed"] is False
+             and value["acceptance_inferred"] is False and value["compiler_or_checker_executed"] is False
+             and value["all_foundation_outputs_unchanged"] is True,
+             "Unreplayed restore may not modify or infer acceptance")
+-    require(value["objects"] == pins["objects"] and len(value["objects"]) == 14
++    require(value["objects"] == pins["objects"] and len(value["objects"]) == 24
+             and value["output_files"] == pins["output_files"]
+-            and value["restored_module_count"] == 14 and value["restored_output_count"] == 98
++            and value["restored_module_count"] == 24 and value["restored_output_count"] == 168
+             and set(value["outputs"]) == set(pins["output_files"])
+             and set(value["outputs"].values()) == {"created"},
+-            "Selective fourteen-object output union differs")
++            "Selective twenty-four-object output union differs")
+     for name, pin in pins["output_files"].items():
+         check_file(Path("lean") / name, pin)
+     require(value["prior_object_resources"] == pins["prior_object_resources"]
+             and set(value["prior_object_resources"]) == set(value["objects"]),
+-            "Fourteen actual object costs are incomplete or changed")
++            "Twenty-four actual object costs are incomplete or changed")
+     for module, obj in value["objects"].items():
+         base = Path("lean/.lake/build/lib/lean", *module.split("."))
+         previous = value["prior_object_resources"][module]
+@@ -392,7 +394,10 @@
+     require(value["diagnostic_evidence"] == diagnostic == pins["diagnostic"],
+             "Original nine-target diagnostic provenance differs")
+     for name, pin in (("w20-partial31-prior-resource.json", raw["evidence/w20-resource-monitor.json"]),
+-                      ("w20-partial31-original-resource.json", raw["evidence/w20-partial31-prior-resource.json"]),
++                      ("w20-partial31-original-resource.json", raw["evidence/w20-partial31-original-resource.json"]),
++                      ("w20-partial31-earlier-prebuild-resource.json", raw["evidence/w20-partial31-prior-resource.json"]),
++                      ("w20-partial31-earlier-prebuild-verification.json", raw["evidence/w20-partial31-prior-prebuild.json"]),
++                      ("w20-partial31-earlier-prebuild-failed-history.json", raw["evidence/w20-partial31-prebuild-failed-history.json"]),
+                       ("w20-partial31-prior-prebuild.json", raw["evidence/w20-prebuild-verification.json"]),
+                       ("w20-partial31-prior-verification.json", raw["evidence/w20-partial31-prior-verification.json"]),
+                       ("w20-partial31-diagnostic-resource.json", diagnostic["files"]["resource-monitor.json"]),
+@@ -404,17 +409,25 @@
+     history = read_json(temp / "w20-partial31-failed-source-history.json")
+     require(value["failed_source_history"] == history["modules"], "Failed-source cost history differs")
+     historical = pins["historical_partial_retry"]
++    earlier = read_json(temp / "w20-partial31-earlier-prebuild-resource.json")
++    first = historical["historical_partial_retry"]
+     origins = {pins["source_commit"]: (prior, temp / "w20-partial31-prior-resource.json"),
+-               historical["source_commit"]: (original, temp / "w20-partial31-original-resource.json")}
+-    require(len(origins) == 2 and prior["source_commit"] == pins["source_commit"]
+-            and original["source_commit"] == historical["source_commit"], "Two actual compile origins differ")
++               historical["source_commit"]: (earlier, temp / "w20-partial31-earlier-prebuild-resource.json"),
++               first["source_commit"]: (original, temp / "w20-partial31-original-resource.json")}
++    require(len(origins) == 3 and prior["source_commit"] == pins["source_commit"]
++            and earlier["source_commit"] == historical["source_commit"]
++            and original["source_commit"] == first["source_commit"], "Three actual compile origins differ")
++    require({source: sum(row["original_source_commit"] == source
++                        for row in value["prior_object_resources"].values()) for source in origins}
++            == {pins["source_commit"]: 10, historical["source_commit"]: 7, first["source_commit"]: 7},
++            "The 7+7+10 original object cost partition differs")
+     for module, previous in value["prior_object_resources"].items():
+         require(previous["original_source_commit"] in origins, "Unknown original compile source")
+         source_resource, source_path = origins[previous["original_source_commit"]]
+         require(previous["known_same_object_compile_replay_seconds"] == source_resource["module_totals_seconds"][module]
+                 and previous["original_resource_sha256"] == sha(source_path), "Original compile cost differs")
+     failed_history = read_json(temp / "w20-partial31-prebuild-failed-history.json")
+-    repair = read_json(root / "REPAIR5_MAP.json")
++    repair = read_json(root / "REPAIR2_MAP.json")
+     expected_failed = {row["module"]: {
+         "source_pin": row["original"],
+         "observed_failed_compile_seconds": row["diagnostic"]["actual_source_cost_seconds"],
+@@ -432,9 +445,35 @@
+             and prior_prebuild["canonical_started"] is False
+             and prior_prebuild["canonical_returncode"] is None
+             and prior_prebuild["source_commit"] == pins["source_commit"],
+-            "Actual five failed sources must remain separate nonaccepted history")
++            "Actual two failed sources must remain separate nonaccepted history")
+     require(all(row["observed_failed_compile_seconds"] == prior["module_totals_seconds"][module]
+                 for module, row in expected_failed.items()), "Actual failed compilation costs differ")
++    check_file(root / "REPAIR5_MAP.json", raw["evidence/retry-support/REPAIR5_MAP.json"])
++    earlier_map = read_json(root / "REPAIR5_MAP.json")
++    earlier_history = read_json(temp / "w20-partial31-earlier-prebuild-failed-history.json")
++    earlier_prebuild = read_json(temp / "w20-partial31-earlier-prebuild-verification.json")
++    expected_earlier_failed = {row["module"]: {
++        "source_pin": row["original"],
++        "observed_failed_compile_seconds": row["diagnostic"]["actual_source_cost_seconds"],
++        "stdout": row["diagnostic"]["stdout"], "stderr": row["diagnostic"]["stderr"],
++        "canonical_started": False, "accepted_object_cost_claimed": False}
++        for row in earlier_map["revisions"]}
++    require(len(expected_earlier_failed) == len(earlier_map["revisions"]) == 5
++            and value["earlier_failed_prebuild_source_history"] == expected_earlier_failed == earlier_history["modules"]
++            and earlier_history["schema"] == "p196-fixed31-failed-prebuild-source-history-v1"
++            and earlier_history["source_commit"] == historical["source_commit"]
++            and earlier_history["run_id"] == historical["run_id"]
++            and earlier_history["canonical_started"] is False
++            and earlier_history["acceptance_inferred"] is False
++            and earlier_history["resource_sha256"] == sha(temp / "w20-partial31-earlier-prebuild-resource.json")
++            and earlier_prebuild["source_commit"] == historical["source_commit"]
++            and earlier_prebuild["status"] == "PREBUILD_FAILED_CANONICAL_NOT_RUN"
++            and earlier_prebuild["canonical_started"] is False
++            and earlier_prebuild["canonical_returncode"] is None
++            and earlier_prebuild["prebuild_ledger_modified"] is False,
++            "Earlier five failed sources must remain separate nonaccepted history")
++    require(all(row["observed_failed_compile_seconds"] == earlier["module_totals_seconds"][module]
++                for module, row in expected_earlier_failed.items()), "Earlier failed compilation costs differ")
+     return value, sha(path)
+ 
+ 
+@@ -556,6 +595,7 @@
+         unreplayed_output_files=partial["output_files"],
+         failed_original_source_history=partial["failed_source_history"],
+         failed_prebuild_source_history=partial["failed_prebuild_source_history"],
++        earlier_failed_prebuild_source_history=partial["earlier_failed_prebuild_source_history"],
+         repair_map=cfg["repair_map"],
+         authenticated_foundation_objects=objects,foundation_ledger_entries=ledger_entries,
+         accepted_prior_module_keys=accepted,receipt_authenticated_unselected_keys=peers,
+@@ -564,7 +604,7 @@
+         no_ledger_keys_synthesized=True,ledger_modified_by_guard=False)
+     (temp/"w20-foundation31-prebuild-ledger.json").write_bytes(raw_ledger)
+     write_json(temp/"w20-downstream-cache-binding.json",bound)
+-    print("All112 foundations and fourteen unreplayed objects bound;6560 actual keys unchanged.")
++    print("All112 foundations and twenty-four unreplayed objects bound;6560 actual keys unchanged.")
+ 
+ 
+ def prebuild_report_guard(cfg, root, temp, bound, resource):
+@@ -576,7 +616,7 @@
+             and resource["canonical_command"] == command
+             and resource["scope_adapter_sha256"] == sha(root / "gate/prebuild_monitor.py")
+             and resource["scope_driver_sha256"] == sha(root / "gate/prebuild_verify.py")
+-            and resource["monitored_command_kind"] == "prebuild17-then-unchanged-canonical"
++            and resource["monitored_command_kind"] == "prebuild7-then-unchanged-canonical"
+             and resource["monitor_sha256"] == resource["original_monitor_sha256"]
+                 == sha(root / "gate/resource_monitor.py")
+             and resource["driver_returncode"] == resource["actual_canonical_returncode"] == 0
+@@ -595,8 +635,8 @@
+             and value["canonical_returncode"] == 0 and value["errors"] == []
+             and value["repair_map"] == cfg["repair_map"]
+             and value["intake_sha256"] == bound["partial_retry_intake_sha256"]
+-            and value["prebuild_target_count"] == 17
+-            and value["preserved_foundation_count"] == 112 and value["preserved_unreplayed_count"] == 14
++            and value["prebuild_target_count"] == 7
++            and value["preserved_foundation_count"] == 112 and value["preserved_unreplayed_count"] == 24
+             and value["prebuild_ledger_modified"] is False
+             and value["replay_keys_written_by_driver"] is False
+             and value["prior_failed_costs_applied_to_new_objects"] is False
+@@ -606,11 +646,11 @@
+     reused = set(bound["unreplayed_reused_objects"])
+     selected = set(bound["modules"])
+     expected_order = [m for layer in cfg["topological_layers"] for m in layer if m not in reused]
+-    require([x["module"] for x in value["rows"]] == expected_order and len(value["rows"]) == 17
++    require([x["module"] for x in value["rows"]] == expected_order and len(value["rows"]) == 7
+             and value["preserved_unreplayed_modules"] == sorted(reused)
+             and value["prior_unreplayed_object_resources"] == bound["prior_unreplayed_object_resources"]
+             and value["ledger_before_sha256"] == value["precanonical_ledger_sha256"] == bound["prebuild_ledger_sha256"],
+-            "Exact17-prebuild/fourteen-reuse order or prior resource identity differs")
++            "Exact7-prebuild/twenty-four-reuse order or prior resource identity differs")
+     helper = runpy.run_path(str(root / "gate/partial31.py"))
+     expected_files = {"lean/" + p for m in selected for p in helper["outputs"](m)}
+     require(set(value["precanonical_selected_output_files"]) == expected_files
+@@ -757,9 +797,10 @@
+         prebuild_receipt_sha256=prebuild_sha,
+         prebuild_driver_sha256=sha(root/"gate/prebuild_verify.py"),
+         resource_scope_adapter_sha256=sha(root/"gate/prebuild_monitor.py"),
+-        fourteen_original_unreplayed_objects_preserved=True,
++        twentyfour_original_unreplayed_objects_preserved=True,
+         original_failed_source_history=bound["failed_original_source_history"],
+         original_failed_prebuild_source_history=bound["failed_prebuild_source_history"],
++        earlier_failed_prebuild_source_history=bound["earlier_failed_prebuild_source_history"],
+         resource_monitor_sha256=sha(root/"gate/resource_monitor.py"),
+         resource_receipt_sha256=sha(resource_path),known_prior_plus_current_resource_bound_seconds=1200,
+         all75_prior_selected_keys_preserved=True,all112_foundation_objects_preserved=True,
+@@ -774,7 +815,7 @@
+     write_json(out/"cohorts.json",{"accepted23":cfg["accepted23"],"fourth2":cfg["fourth2"],
+         "selected_projects":cfg["projects"],"counts":cfg["counts"],
+         "original_frozen31_packet":cfg["source_packet"],"proof_only_revision":cfg["source_revision_map"],
+-        "reviewed_repair5_map":cfg["repair_map"]})
++        "reviewed_repair2_map":cfg["repair_map"]})
+     start,end="<!-- w20-post23-31:start -->","<!-- w20-post23-31:end -->"
+     report_prefix=out.relative_to("reports").as_posix()
+     for name in cfg["projects"]:
+@@ -791,9 +832,9 @@
+             +" passed the unchanged verifier for31 new modules,21 groups and63 endpoints. "
+             "All31 received first official replay. All112 authentic foundation objects and75 prior selected keys "
+             "remained unchanged, with zero new foundation compiler/checker invocations. "
+-            "Fourteen genuine unreplayed objects were retained without recompilation; the other17 modules "
++            "Twenty-four genuine unreplayed objects were retained without recompilation; the other7 modules "
+             "were prebuilt in dependency order with complete compiler output retained before canonical verification. "
+-            "Both original seven-object compilation cost histories were added to their first official replay costs. "
++            "All three original compilation cost histories (7+7+10 objects) were added to their first official replay costs. "
+             "Failed original-source, diagnostic and later prebuild costs remain separately preserved history. "
+             "The seven peer ledger absences retain their original receipt-authenticated object provenance. "
+             "Only the two Fourth53 entries read from the genuine original saved ledger were merged before this gate. "
+--- f711/gate/partial31.py
++++ retry24/gate/partial31.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Restore fourteen actual, still-unreplayed outputs; never write the replay ledger."""
++"""Restore twenty-four actual, still-unreplayed outputs; never write the replay ledger."""
+ import importlib.util
+ import math
+ import os
+@@ -7,15 +7,24 @@
+ import sys
+ from pathlib import Path
+ 
+-ORIGINAL = "f2a638d144d56461ba2560e07eda7134eb601baf"
++ORIGINAL = "f7116d7c7f766c17a8cb2c17b2ae3c9c198814a9"
++PREVIOUS_ORIGINAL = "f2a638d144d56461ba2560e07eda7134eb601baf"
+ FIRST_ORIGINAL = "c1358f81037671b62473cb23d9722cb4cc7863ca"
+ STATUS = "UNACCEPTED_PARTIAL_CANONICAL_OUTPUTS"
+ REPORT = "w20-partial31-intake.json"
+ LEDGER = ".lake/kernel-replay-ok.json"
+ REUSED = {
++    'P196.W20ScalarT240.Head45EarlierSeconds',
++    'P196.W20ScalarT240.Head9Third43Cut',
+     'P196.W20ScalarT240.Terminal42FifthBounds',
++    'P196.W20ScalarT240.Terminal43B14Control',
+     'P196.W20ScalarT240.Terminal43FifthFinite',
+     'P196.W20ScalarT240.Terminal43NineCut',
++    'P196.W20ScalarT240.Terminal44B14Boundary',
++    'P196.W20ScalarT240.Terminal48B14Back',
++    'P196.W20ScalarT240.Terminal48B14BackFinite',
++    'P196.W20ScalarT240.Terminal48C14Back',
++    'P196.W20ScalarT240.Terminal48C14BackFinite',
+     'P196.W20ScalarT240.Terminal48C5Back',
+     'P196.W20ScalarT240.Terminal48C5BackFinite',
+     'P196.W20ScalarT240.Terminal48D14Back',
+@@ -25,8 +34,10 @@
+     'P196.W20ScalarT240.Terminal53B13FifthChain',
+     'P196.W20ScalarT240.Terminal53B13FifthChainFinite',
+     'P196.W20ScalarT240.Terminal53B13NineControl',
++    'P196.W20ScalarT240.Terminal53B13Profile',
+     'P196.W20ScalarT240.Terminal53B13Target',
+     'P196.W20ScalarT240.Terminal53B13WindowControl',
++    'P196.W20ScalarT240.Terminal53SixProfile',
+ }
+ 
+ 
+@@ -73,12 +84,12 @@
+          and (value["frozen_selected_modules"], value["frozen_groups"],
+               value["frozen_endpoints"]) == (31, 21, 63), "Repair scope differs")
+     revisions = {row["module"]: row for row in value["revisions"]}
+-    need(len(revisions) == len(value["revisions"]) == 5 and not set(revisions) & REUSED,
++    need(len(revisions) == len(value["revisions"]) == 2 and not set(revisions) & REUSED,
+          "Repair or reuse union differs")
+     for module, row in revisions.items():
+         need(row["path"] == "lean/" + module.replace(".", "/") + ".lean"
+              and row["verification_status"] ==
+-                 "INDEPENDENT_SOURCE_REVIEW_PASS_UNCOMPILED_UNREPLAYED"
++                 "PASS_SOURCE_ONLY_UNCOMPILED_UNREPLAYED"
+              and row["all_public_statements_imports_options_and_endpoint_audits_unchanged"] is True,
+              "Unreviewed source replacement")
+     return value, revisions
+@@ -87,10 +98,10 @@
+ def authenticate(raw, pins, cfg, revisions, foundation, safe, temp):
+     need((pins['schema'], pins['status'], pins['source_commit'], pins['run_id'],
+           pins['job_id'], pins['run_attempt'], pins['artifact_id']) ==
+-         ('p196-fixed31-fourteen-unreplayed-intake-v1', STATUS, ORIGINAL,
+-          51682979957, 159762663840, 1, 17808255690), 'Previous failed prebuild identity differs')
+-    need(set(pins['reuse_modules']) == REUSED and len(pins['reuse_modules']) == 14,
+-         'Selective fourteen-object scope differs')
++         ('p196-fixed31-twentyfour-unreplayed-intake-v1', STATUS, ORIGINAL,
++          51688092432, 159779531934, 1, 17809808543), 'Previous failed prebuild identity differs')
++    need(set(pins['reuse_modules']) == REUSED and len(pins['reuse_modules']) == 24,
++         'Selective twenty-four-object scope differs')
+     files = foundation.zip_members(raw, pins['zip'], safe)
+     for name, pin in pins['raw_pins'].items():
+         safe['check_pin'](files[name], pin, name)
+@@ -100,9 +111,9 @@
+          'Original partial label differs')
+     env = meta['environment']
+     need((env['GITHUB_RUN_ID'], env['GITHUB_RUN_ATTEMPT'], env['GITHUB_SHA'],
+-          env['CANONICAL_OUTCOME']) == ('51682979957', '1', ORIGINAL, 'failure'),
++          env['CANONICAL_OUTCOME']) == ('51688092432', '1', ORIGINAL, 'failure'),
+          'Actual previous run binding differs')
+-    need(len(files) == 204 and len(meta['preserved_files']) == 202
++    need(len(files) == 208 and len(meta['preserved_files']) == 206
+          and set(files) == set(meta['preserved_files']) | {'artifact-source.json','lake.tar.zst'},
+          'Exact previous ZIP inventory differs')
+     for name, pin in meta['preserved_files'].items():
+@@ -113,32 +124,65 @@
+     cache = safe['json_data'](files['cache-files.json'])
+     need(cache['schema'] == 1 and cache['status'] == STATUS
+          and cache['archive_kind'] == 'partial-import-closure-builds-and-actual-ledger'
+-         and cache['ledger'] == LEDGER and len(cache['files']) == 888, 'Exact888 cache inventory differs')
++         and cache['ledger'] == LEDGER and len(cache['files']) == 955, 'Exact955 cache inventory differs')
+     temporary = 'w20-partial31-original.tar.zst'
+     safe['atomic_write'](temp, temporary, files['lake.tar.zst'],
+                          safe['read_regular'](temp, temporary, missing=True))
+     members = foundation.scan_archive(temp / temporary, cache, safe)
+-    need(sum(map(len,members.values())) == 92908643, 'Expanded archive size differs')
++    need(sum(map(len,members.values())) == 104144468, 'Expanded archive size differs')
+     old = safe['json_data'](files['evidence/INPUTS.json'])
+     binding = safe['json_data'](files['evidence/w20-downstream-input-binding.json'])
+     bound = safe['json_data'](files['evidence/w20-downstream-cache-binding.json'])
+     receipt = safe['json_data'](files['evidence/w20-prebuild-verification.json'])
+     resource = safe['json_data'](files['evidence/w20-resource-monitor.json'])
+     old_intake = safe['json_data'](files['evidence/w20-partial31-intake.json'])
+-    original_resource = safe['json_data'](files['evidence/w20-partial31-prior-resource.json'])
++    prior_resource = safe['json_data'](files['evidence/w20-partial31-prior-resource.json'])
++    original_resource = safe['json_data'](files['evidence/w20-partial31-original-resource.json'])
+     historical = pins['historical_partial_retry']
+-    need(historical == old['partial_retry'] and historical['source_commit'] == FIRST_ORIGINAL
+-         and historical['run_id'] == 51673925052, 'Original seven-object intake provenance differs')
+-    for current_name, old_name in [
+-        ('evidence/w20-partial31-prior-resource.json','evidence/w20-resource-monitor.json'),
+-        ('evidence/w20-partial31-prior-verification.json','evidence/w20-downstream-verification.json')]:
+-        safe['check_pin'](files[current_name], historical['raw_pins'][old_name], current_name)
++    first_historical = historical['historical_partial_retry']
++    need(historical == old['partial_retry'] and historical['source_commit'] == PREVIOUS_ORIGINAL
++         and historical['run_id'] == 51682979957
++         and first_historical['source_commit'] == FIRST_ORIGINAL
++         and first_historical['run_id'] == 51673925052
++         and pins['diagnostic'] == first_historical['diagnostic'],
++         'Original fourteen-object and first seven-object provenance differs')
++    for current_name, old_name, original_pins in [
++        ('evidence/w20-partial31-prior-resource.json','evidence/w20-resource-monitor.json',historical),
++        ('evidence/w20-partial31-prior-prebuild.json','evidence/w20-prebuild-verification.json',historical),
++        ('evidence/w20-partial31-original-resource.json','evidence/w20-resource-monitor.json',first_historical),
++        ('evidence/w20-partial31-prior-verification.json','evidence/w20-downstream-verification.json',first_historical)]:
++        safe['check_pin'](files[current_name], original_pins['raw_pins'][old_name], current_name)
+     old_map_raw = files['evidence/retry-support/REPAIR9_MAP.json']
+-    safe['check_pin'](old_map_raw, old['repair_map'], 'Unchanged original nine-repair map')
++    safe['check_pin'](old_map_raw, historical['raw_pins']['evidence/retry-support/REPAIR9_MAP.json'],
++                      'Unchanged original nine-repair map')
+     old_map = safe['json_data'](old_map_raw)
+     old_revisions = {x['module']:x for x in old_map['revisions']}
+     need(len(old_revisions) == 9 and old_map['source_changes_ready'] is True,
+          'Historical original repair scope differs')
++    prior_map_raw = files['evidence/retry-support/REPAIR5_MAP.json']
++    safe['check_pin'](prior_map_raw, old['repair_map'], 'Unchanged five-repair map')
++    prior_map = safe['json_data'](prior_map_raw)
++    prior_revisions = {x['module']:x for x in prior_map['revisions']}
++    earlier_failed = safe['json_data'](files['evidence/w20-partial31-prebuild-failed-history.json'])
++    prior_prebuild = safe['json_data'](files['evidence/w20-partial31-prior-prebuild.json'])
++    need(len(prior_revisions) == 5 and prior_map['source_changes_ready'] is True
++         and earlier_failed['source_commit'] == prior_resource['source_commit'] == PREVIOUS_ORIGINAL
++         and earlier_failed['run_id'] == 51682979957
++         and earlier_failed['canonical_started'] is False and earlier_failed['acceptance_inferred'] is False
++         and earlier_failed['resource_sha256'] == safe['digest'](files['evidence/w20-partial31-prior-resource.json'])
++         and earlier_failed['modules'] == old_intake['failed_prebuild_source_history']
++         and set(earlier_failed['modules']) == set(prior_revisions)
++         and prior_prebuild['source_commit'] == PREVIOUS_ORIGINAL
++         and prior_prebuild['canonical_started'] is False and prior_prebuild['prebuild_ledger_modified'] is False,
++         'Earlier five failed-source history differs')
++    for module, row in prior_revisions.items():
++        seconds = cost(prior_resource['module_totals_seconds'][module])
++        expected_history = dict(source_pin=row['original'], observed_failed_compile_seconds=seconds,
++            stdout=row['diagnostic']['stdout'], stderr=row['diagnostic']['stderr'],
++            canonical_started=False, accepted_object_cost_claimed=False)
++        need(earlier_failed['modules'][module] == expected_history
++             and seconds == row['diagnostic']['actual_source_cost_seconds'],
++             'Earlier failed-source cost or complete-log identity differs')
+     closure = meta['current_import_closure_sha256']
+     need(len(closure) == 143 and closure == old['preservation_import_closure_sha256']
+          == binding['current_import_closure_sha256'] == bound['current_import_closure_sha256']
+@@ -148,7 +192,7 @@
+          and old['projects'] == cfg['projects'] and old['registry_files'] == cfg['registry_files'],
+          'Frozen31 registration differs')
+     prior = set(historical['reuse_modules']); added = REUSED - prior
+-    need(len(prior) == len(added) == 7 and prior <= REUSED, 'Actual seven-plus-seven origin split differs')
++    need(len(prior) == 14 and len(added) == 10 and prior <= REUSED, 'Actual fourteen-plus-ten origin split differs')
+     need(receipt['source_commit'] == ORIGINAL
+          and receipt['status'] == 'PREBUILD_FAILED_CANONICAL_NOT_RUN'
+          and receipt['canonical_started'] is False and receipt['canonical_returncode'] is None
+@@ -157,12 +201,12 @@
+          and 'evidence/w20-downstream-verification.json' not in files,
+          'Unexpected canonical acceptance or invocation')
+     rows = {x['module']:x for x in receipt['rows']}
+-    need(len(rows) == len(receipt['rows']) == 24
++    need(len(rows) == len(receipt['rows']) == 17
+          and {m for m,x in rows.items() if x['status']=='built-unreplayed'} == added
+          and {m for m,x in rows.items() if x['status']=='prebuild-failed'} == set(revisions)
+          and {m for m,x in rows.items() if x['status']=='blocked-not-invoked'} == selected-REUSED-set(revisions)
+          and set(receipt['preserved_unreplayed_modules']) == prior,
+-         'Exact actual7 success/5 failure/12 blocked scope differs')
++         'Exact actual10 success/2 failure/5 blocked scope differs')
+     need(all(rows[m]['returncode']==0 for m in added)
+          and all(rows[m]['returncode']==1 for m in revisions)
+          and all(rows[m]['returncode'] is None for m in selected-REUSED-set(revisions)),
+@@ -197,7 +241,7 @@
+          and safe['digest'](ledger_raw) == receipt['ledger_before_sha256']
+              == bound['prebuild_ledger_sha256'], 'Actual saved ledger differs')
+     available = set(cfg['expected_existing112_sha256']) | REUSED
+-    need(len(available) == 126, 'Previous126-object union differs')
++    need(len(available) == 136, 'Previous136-object union differs')
+     exact_members = {LEDGER}
+     for module, expected_hash in closure.items():
+         source_name = 'sources/lean/'+module.replace('.','/')+'.lean'
+@@ -224,10 +268,17 @@
+         objects[module] = obj
+         if module in prior:
+             need(obj == historical['objects'][module] == old_intake['objects'][module]
+-                 == bound['unreplayed_reused_objects'][module], 'Original seven object identity differs')
++                 == bound['unreplayed_reused_objects'][module], 'Original fourteen object identities differ')
+             prior_row = old_intake['prior_object_resources'][module]
+-            seconds = cost(original_resource['module_totals_seconds'][module])
+-            origin, resource_pin = FIRST_ORIGINAL, historical['raw_pins']['evidence/w20-resource-monitor.json']['sha256']
++            origin = prior_row['original_source_commit']
++            if module in first_historical['reuse_modules']:
++                need(origin == FIRST_ORIGINAL, 'First seven-object origin differs')
++                seconds = cost(original_resource['module_totals_seconds'][module])
++                resource_pin = first_historical['raw_pins']['evidence/w20-resource-monitor.json']['sha256']
++            else:
++                need(origin == PREVIOUS_ORIGINAL, 'Second seven-object origin differs')
++                seconds = cost(prior_resource['module_totals_seconds'][module])
++                resource_pin = historical['raw_pins']['evidence/w20-resource-monitor.json']['sha256']
+         else:
+             prior_row = None
+             seconds = cost(resource['module_totals_seconds'][module])
+@@ -236,20 +287,21 @@
+             original_source_commit=origin,original_resource_sha256=resource_pin,
+             cost_kind='ACTUAL_UNREPLAYED_OBJECT_COMPILATION',acceptance_inferred=False)
+         if prior_row is not None:
+-            need(costs[module] == prior_row == bound['prior_unreplayed_object_resources'][module],
+-                 'Original seven actual cost lineage differs')
++            need(costs[module] == prior_row == bound['prior_unreplayed_object_resources'][module]
++                 == historical['prior_object_resources'][module],
++                 'Original fourteen actual cost lineage differs')
+         need(seconds == resource['known_prior_plus_current_module_seconds'][module],
+              'Original same-object cost was reset')
+     for name,pin in bound['foundation_output_files'].items():
+         safe['check_pin'](members[name],pin,'Preserved foundation output')
+     for name,pin in bound['unreplayed_output_files'].items():
+-        safe['check_pin'](members[name],pin,'Preserved original seven output')
+-    need(len(bound['foundation_output_files']) == 784 and len(bound['unreplayed_output_files']) == 49,
+-         'Prior833 output scope differs')
++        safe['check_pin'](members[name],pin,'Preserved original fourteen output')
++    need(len(bound['foundation_output_files']) == 784 and len(bound['unreplayed_output_files']) == 98,
++         'Prior882 output scope differs')
+     expected_outputs = set().union(*(outputs(m) for m in REUSED))
+     need(objects == pins['objects'] and costs == pins['prior_object_resources']
+-         and len(expected_outputs) == 98 and set(pins['output_files']) == expected_outputs,
+-         'Fourteen actual object/cost/output pins differ')
++         and len(expected_outputs) == 168 and set(pins['output_files']) == expected_outputs,
++         'Twenty-four actual object/cost/output pins differ')
+     for name,pin in pins['output_files'].items():
+         need(pin == cache['files'][name], 'Pinned output record differs')
+         safe['check_pin'](members[name],pin,name)
+@@ -268,6 +320,7 @@
+         receipt=receipt,resource=resource,ledger_raw=ledger_raw,toolchain=toolchain,
+         objects=objects,costs=costs,selected=selected,original_resource=original_resource,
+         old_revisions=old_revisions,failed_prebuild_history=failed_history,
++        earlier_failed_prebuild_history=earlier_failed['modules'],
+         protected_files_sha256=binding['preserved_files_sha256'])
+ 
+ 
+@@ -433,13 +486,16 @@
+     _, revisions = repair_map(cfg, gate, safe)
+     raw = safe["read_regular"](temp, "w20-partial31-original/closure.zip")
+     bundle = authenticate(raw, pins, cfg, revisions, foundation, safe, temp)
+-    diagnostic = diagnostics(cfg, pins["historical_partial_retry"], bundle["old_revisions"],
++    diagnostic = diagnostics(cfg, pins["historical_partial_retry"]["historical_partial_retry"], bundle["old_revisions"],
+                              gate, safe, {"resource": bundle["original_resource"]})
+     plan = bind_current(cfg, root, gate, safe, temp, bundle, revisions)
+     for name, data in [
+         ("w20-partial31-prior-resource.json", bundle["files"]["evidence/w20-resource-monitor.json"]),
+         ("w20-partial31-prior-verification.json", bundle["files"]["evidence/w20-partial31-prior-verification.json"]),
+-        ("w20-partial31-original-resource.json", bundle["files"]["evidence/w20-partial31-prior-resource.json"]),
++        ("w20-partial31-original-resource.json", bundle["files"]["evidence/w20-partial31-original-resource.json"]),
++        ("w20-partial31-earlier-prebuild-resource.json", bundle["files"]["evidence/w20-partial31-prior-resource.json"]),
++        ("w20-partial31-earlier-prebuild-verification.json", bundle["files"]["evidence/w20-partial31-prior-prebuild.json"]),
++        ("w20-partial31-earlier-prebuild-failed-history.json", bundle["files"]["evidence/w20-partial31-prebuild-failed-history.json"]),
+         ("w20-partial31-prior-prebuild.json", bundle["files"]["evidence/w20-prebuild-verification.json"]),
+         ("w20-partial31-diagnostic-resource.json", diagnostic["raw"]["resource-monitor.json"]),
+         ("w20-partial31-failed-source-history.json", diagnostic["raw"]["failed-source-cost-history.json"])]:
+@@ -458,8 +514,8 @@
+     ledger_after = safe["read_regular"](repo / "lean", LEDGER)
+     need(ledger_after == plan["ledger_raw"], "Ledger changed after selective restore")
+     receipt = dict(
+-        schema="p196-fixed31-fourteen-unreplayed-intake-receipt-v1",
+-        status="UNACCEPTED_FOURTEEN_OBJECTS_RESTORED",
++        schema="p196-fixed31-twentyfour-unreplayed-intake-receipt-v1",
++        status="UNACCEPTED_TWENTYFOUR_OBJECTS_RESTORED",
+         source_commit=os.environ["GITHUB_SHA"], inputs_sha256=os.environ["INPUTS_SHA256"],
+         helper_sha256=gate["sha"](root / "gate/partial31.py"),
+         original_source_commit=ORIGINAL, original_run_id=pins["run_id"],
+@@ -468,10 +524,11 @@
+         retention_commit=pins["retention_commit"], raw_evidence=pins["raw_pins"],
+         repair_map=cfg["repair_map"],
+         objects=installed_objects(repo, bundle, safe), output_files=pins["output_files"],
+-        outputs=actions, restored_module_count=14, restored_output_count=98,
++        outputs=actions, restored_module_count=24, restored_output_count=168,
+         prior_object_resources=bundle["costs"], failed_source_history=diagnostic["history"],
+-        diagnostic_evidence=pins["historical_partial_retry"]["diagnostic"],
++        diagnostic_evidence=pins["diagnostic"],
+         failed_prebuild_source_history=bundle["failed_prebuild_history"],
++        earlier_failed_prebuild_source_history=bundle["earlier_failed_prebuild_history"],
+         ledger_before_sha256=safe["digest"](plan["ledger_raw"]),
+         ledger_after_sha256=safe["digest"](ledger_after), ledger_entries=6560,
+         fourth_intake_sha256=plan["fourth_intake_sha256"],
+@@ -479,9 +536,9 @@
+         all_foundation_outputs_unchanged=True, archived_ledger_installed=False,
+         acceptance_inferred=False, ledger_modified=False, new_replay_entries=0,
+         compiler_or_checker_executed=False,
+-        cost_policy="Carry actual fourteen-object compilation costs from their two original runs into first official replay; retain all failed-source and diagnostic histories separately.")
++        cost_policy="Carry actual twenty-four-object compilation costs from their three original runs into first official replay; retain all failed-source and diagnostic histories separately.")
+     safe["atomic_write"](temp, REPORT, safe["json_bytes"](receipt), None)
+-    print("Fourteen actual unreplayed objects restored;98 outputs exact;112 foundations and saved ledger unchanged.")
++    print("Twenty-four actual unreplayed objects restored;168 outputs exact;112 foundations and saved ledger unchanged.")
+ 
+ 
+ if __name__ == "__main__":
+--- f711/gate/prebuild_monitor.py
++++ retry24/gate/prebuild_monitor.py
+@@ -16,7 +16,7 @@
+ import sys
+ 
+ ORIGINAL_MONITOR_SHA256 = "69cf9bc589657b925b7bc67b4f7c07aef7c128bf857cbda365f6f69638018f04"
+-DRIVER_SHA256 = "fe85c0c53ac55111e3a61f63ffcb22d655cc5d5c7514949e7daa85785204916b"
++DRIVER_SHA256 = "15e63784ec4df8d57d1e4cef56a760201af1b933fc0ecf8caf824d61f05242ae"
+ 
+ 
+ def require(value, message):
+@@ -55,7 +55,7 @@
+         if kind == "replay":
+             return {"kind": "official_replay_before_all_prebuilds", "module": module, "pid": row["pid"]}
+         if kind == "compile" and module is not None and module not in selected - reused:
+-            return {"kind": "prebuild_compiler_outside_fixed17", "module": module, "pid": row["pid"]}
++            return {"kind": "prebuild_compiler_outside_fixed7", "module": module, "pid": row["pid"]}
+     elif (kind == "compile" and module in selected and
+           row["start_boot_seconds"] >= canonical_start):
+         return {"kind": "selected_object_recompiled_during_canonical", "module": module, "pid": row["pid"]}
+@@ -112,7 +112,7 @@
+             self.scope_driver_final = None
+             self.record.update(
+                 scope_schema="p196-fixed31-prebuild-continuous-monitor-v1",
+-                monitored_command_kind="prebuild17-then-unchanged-canonical",
++                monitored_command_kind="prebuild7-then-unchanged-canonical",
+                 scope_adapter_sha256=adapter_sha, scope_driver_sha256=DRIVER_SHA256,
+                 scope_monitor_pid=os.getpid(), canonical_command=canonical,
+                 original_monitor_sha256=ORIGINAL_MONITOR_SHA256,
+--- f711/gate/prebuild_verify.py
++++ retry24/gate/prebuild_verify.py
+@@ -2,7 +2,7 @@
+ """Capture complete fixed31 prebuild output, then run the unchanged verifier.
+ 
+ This driver never writes the replay ledger or infers mathematical acceptance.
+-Its only compiler targets are the reviewed five repairs and twelve blocked
++Its only compiler targets are the reviewed two repairs and five blocked
+ modules. The separate continuous monitor covers this process and every child.
+ """
+ from __future__ import annotations
+@@ -20,9 +20,9 @@
+ import sys
+ import time
+ 
+-REPAIR_MAP_BLOB = "c35c1a8b84dea71363aed1d2123258d5bc4929d5"
+-REPAIR_MAP_SHA256 = "109e35ae0e8ae86d20fd8b4ae7ae74b2e12220388dfda027a72d402900d0fbc5"
+-REPAIR_MAP_BYTES = 10663
++REPAIR_MAP_BLOB = "2d7bb992b57627e3e3783b596d45124aedf70393"
++REPAIR_MAP_SHA256 = "aaa777397b90d8d321dc49f4847fdd5135142ddfe186e45d8f9d02c9fd8f9c7e"
++REPAIR_MAP_BYTES = 8303
+ ORIGINAL_MONITOR_SHA256 = "69cf9bc589657b925b7bc67b4f7c07aef7c128bf857cbda365f6f69638018f04"
+ WORKERS = {"LEAN_NUM_THREADS": "1", "KERNEL_REPLAY_JOBS": "1",
+            "KERNEL_REPLAY_BATCH_SIZE": "1", "KERNEL_REPLAY_CHUNK_SIZE": "1"}
+@@ -129,37 +129,37 @@
+ def unreplayed_modules(repair):
+     cohorts = repair["unchanged_successful_objects"]
+     require(isinstance(cohorts, dict), "The two preserved-object cohorts must be explicit")
+-    prior, additional = cohorts["prior_seven"], cohorts["additional_seven"]
++    prior, additional = cohorts["prior_fourteen"], cohorts["additional_ten"]
+     require(isinstance(prior, list) and isinstance(additional, list)
+             and all(isinstance(m, str) and MODULE.fullmatch(m) for m in prior + additional),
+             "Invalid preserved-object cohort")
+-    require(len(prior) == len(set(prior)) == 7
+-            and len(additional) == len(set(additional)) == 7
++    require(len(prior) == len(set(prior)) == 14
++            and len(additional) == len(set(additional)) == 10
+             and not set(prior) & set(additional),
+-            "The original and additional seven-object cohorts must be disjoint")
+-    require(cohorts["total"] == 14 and cohorts["accepted_foundations"] == 112
+-            and cohorts["full_preserved_objects"] == 126,
+-            "The preserved14/foundation112 scope differs")
++            "The prior fourteen and additional ten-object cohorts must be disjoint")
++    require(cohorts["total"] == 24 and cohorts["accepted_foundations"] == 112
++            and cohorts["full_preserved_objects"] == 136,
++            "The preserved24/foundation112 scope differs")
+     return set(prior) | set(additional)
+ 
+ 
+ def load_inputs(cfg, repo, root, temp, api):
+     selected = {api["module_name"](p) for p in cfg["source_files"]}
+     repair_pin = cfg["repair_map"]
+-    require(repair_pin == {"path": str(root / "REPAIR5_MAP.json"),
++    require(repair_pin == {"path": str(root / "REPAIR2_MAP.json"),
+             "git_blob": REPAIR_MAP_BLOB, "sha256": REPAIR_MAP_SHA256,
+             "bytes": REPAIR_MAP_BYTES}, "Root's single repair map differs")
+     repair_raw = check_raw_file(repo / repair_pin["path"], repair_pin)
+     repair = json.loads(repair_raw)
+-    require(repair["schema"] == "p196-frozen31-second-proof-repair-map-v1"
++    require(repair["schema"] == "p196-frozen31-third-proof-repair-map-v1"
+             and repair["frozen_selected_modules"] == 31
+             and repair["frozen_groups"] == 21 and repair["frozen_endpoints"] == 63,
+             "Repair-map scope differs")
+     revisions = {r["module"]: r for r in repair["revisions"]}
+-    require(len(revisions) == len(repair["revisions"]) == 5, "Repair-map duplicate or count differs")
++    require(len(revisions) == len(repair["revisions"]) == 2, "Repair-map duplicate or count differs")
+     reused = unreplayed_modules(repair)
+     require(reused <= selected and not reused & set(revisions),
+-            "Fourteen genuine unreplayed modules differ")
++            "Twenty-four genuine unreplayed modules differ")
+     for module, revision in revisions.items():
+         require(module in selected and cfg["source_files"][revision["path"]] == revision["replacement"],
+                 "Current repaired source differs from the single reviewed map")
+@@ -169,13 +169,13 @@
+     require(bound["source_commit"] == intake["source_commit"] == os.environ["GITHUB_SHA"]
+             and intake["inputs_sha256"] == os.environ["INPUTS_SHA256"],
+             "Current intake source/configuration differs")
+-    require(intake["schema"] == "p196-fixed31-fourteen-unreplayed-intake-receipt-v1"
+-            and intake["status"] == "UNACCEPTED_FOURTEEN_OBJECTS_RESTORED"
++    require(intake["schema"] == "p196-fixed31-twentyfour-unreplayed-intake-receipt-v1"
++            and intake["status"] == "UNACCEPTED_TWENTYFOUR_OBJECTS_RESTORED"
+             and intake["original_source_commit"] == repair["frozen_original_source"]
+             and intake["original_canonical_status"] == "not-invoked"
+             and intake["acceptance_inferred"] is False
+             and intake["all_foundation_outputs_unchanged"] is True,
+-            "Fourteen-object intake contract differs")
++            "Twenty-four-object intake contract differs")
+     require(file_pin(intake_path)["sha256"] == bound["partial_retry_intake_sha256"],
+             "Cache binding does not authenticate the actual selective intake")
+     require(set(bound["modules"]) == selected
+@@ -186,9 +186,9 @@
+     require(set(intake["objects"]) == reused
+             and intake["objects"] == bound["unreplayed_reused_objects"]
+             and intake["prior_object_resources"] == bound["prior_unreplayed_object_resources"],
+-            "Genuine fourteen objects or their original costs differ")
+-    require(set(intake["prior_object_resources"]) == reused and len(intake["output_files"]) == 98,
+-            "Fourteen-object files/resources are incomplete")
++            "Genuine twenty-four objects or their original costs differ")
++    require(set(intake["prior_object_resources"]) == reused and len(intake["output_files"]) == 168,
++            "Twenty-four-object files/resources are incomplete")
+     for module, obj in intake["objects"].items():
+         cost = intake["prior_object_resources"][module]
+         seconds = cost["known_same_object_compile_replay_seconds"]
+@@ -210,7 +210,7 @@
+         path = p if p.startswith("lean/") else str(Path("lean") / p)
+         require(path not in preserved, "Selective output overlaps a foundation")
+         preserved[path] = pin
+-    require(len(preserved) == 882, "112 plus fourteen complete output files differ")
++    require(len(preserved) == 952, "112 plus twenty-four complete output files differ")
+     for path in preserved:
+         require(".." not in Path(path).parts and path.startswith("lean/.lake/"),
+                 "Unsafe preserved output path")
+@@ -253,8 +253,8 @@
+             require((set(dependencies[module]) & selected) <= reused,
+                     "A saved successful object depends on a changed or blocked object")
+     todo = [m for m in ordered if m not in reused]
+-    require(len(todo) == 17 and len(repaired) == 5 and repaired <= set(todo)
+-            and len(set(todo) - repaired) == 12, "Exact5 plus12 prebuild scope differs")
++    require(len(todo) == 7 and len(repaired) == 2 and repaired <= set(todo)
++            and len(set(todo) - repaired) == 5, "Exact2 plus5 prebuild scope differs")
+     return ordered, [{"module": m, "layer": level[m],
+                       "reason": "reviewed-source-repair" if m in repaired else "previously-blocked",
+                       "selected_dependencies": sorted(set(dependencies[m]) & selected)}
+@@ -391,8 +391,8 @@
+               "driver_sha256": file_pin(Path(__file__))["sha256"],
+               "canonical_verifier_sha256": file_pin(repo / "tools/verify.py")["sha256"],
+               "canonical_command": command, "canonical_started": False, "canonical_returncode": None,
+-              "repair_map": context["repair_pin"], "prebuild_target_count": 17,
+-              "preserved_foundation_count": 112, "preserved_unreplayed_count": 14,
++              "repair_map": context["repair_pin"], "prebuild_target_count": 7,
++              "preserved_foundation_count": 112, "preserved_unreplayed_count": 24,
+               "preserved_unreplayed_modules": sorted(context["reused"]),
+               "prior_unreplayed_object_resources": context["intake"]["prior_object_resources"],
+               "old_failed_source_diagnostic_history": {
+--- f711/gate/test_partial31.py
++++ retry24/gate/test_partial31.py
+@@ -11,7 +11,7 @@
+     path.parent.mkdir(parents=True, exist_ok=True)
+     path.write_bytes(raw)
+ 
+-class FourteenObjectIntake(unittest.TestCase):
++class TwentyFourObjectIntake(unittest.TestCase):
+     @classmethod
+     def setUpClass(cls):
+         cls.source = Path(os.environ.get('PARTIAL31_SOURCE_ROOT', '.')).resolve()
+@@ -94,15 +94,16 @@
+                                       cached, self.safe, self.temp)
+ 
+     def test_actual_archive_objects_and_absent_keys(self):
+-        self.assertEqual(len(self.bundle['members']), 888)
+-        self.assertEqual(len(self.bundle['objects']), 14)
++        self.assertEqual(len(self.bundle['members']), 955)
++        self.assertEqual(len(self.bundle['objects']), 24)
+         ledger = self.safe['ledger_data'](self.bundle['ledger_raw'])
+         self.assertEqual(len(ledger), 6560)
+         self.assertTrue(self.bundle['selected'].isdisjoint(ledger))
+         self.assertTrue(set(self.bind()['reused_import_closure']).isdisjoint(self.revisions))
+         self.assertEqual({x['original_source_commit'] for x in self.bundle['costs'].values()},
+-                         {self.h['FIRST_ORIGINAL'],self.h['ORIGINAL']})
+-        self.assertEqual(len(self.bundle['failed_prebuild_history']),5)
++                         {self.h['FIRST_ORIGINAL'],self.h['PREVIOUS_ORIGINAL'],self.h['ORIGINAL']})
++        self.assertEqual(len(self.bundle['failed_prebuild_history']),2)
++        self.assertEqual(len(self.bundle['earlier_failed_prebuild_history']),5)
+ 
+     def test_corrupt_zip_rejected(self):
+         with self.assertRaises(Exception):
+@@ -117,7 +118,7 @@
+         pins = copy.deepcopy(self.pins)
+         pins['objects'][sorted(self.h['REUSED'])[0]]['actual_object_key'] = '0' * 64
+         with self.assertRaises(RuntimeError): self.negative_auth(pins)
+-        for source in (self.h['FIRST_ORIGINAL'], self.h['ORIGINAL']):
++        for source in (self.h['FIRST_ORIGINAL'], self.h['PREVIOUS_ORIGINAL'], self.h['ORIGINAL']):
+             pins = copy.deepcopy(self.pins)
+             module = next(m for m,p in pins['prior_object_resources'].items() if p['original_source_commit']==source)
+             pins['prior_object_resources'][module]['known_same_object_compile_replay_seconds'] += 1
+@@ -151,7 +152,7 @@
+             with self.assertRaises(RuntimeError): self.bind()
+ 
+     def test_actual_diagnostic_cost_lineage(self):
+-        value = self.h['diagnostics'](self.cfg, self.pins['historical_partial_retry'], self.bundle['old_revisions'],
++        value = self.h['diagnostics'](self.cfg, self.pins['historical_partial_retry']['historical_partial_retry'], self.bundle['old_revisions'],
+                                       self.gate, self.safe, {'resource': self.bundle['original_resource']})
+         self.assertEqual(len(value['history']), 9)
+         for module, row in value['history'].items():
+@@ -164,14 +165,14 @@
+         revisions = copy.deepcopy(self.bundle['old_revisions'])
+         revisions[sorted(revisions)[0]]['diagnostic']['diagnostic_compile_seconds'] += 1
+         with self.assertRaises(RuntimeError):
+-            self.h['diagnostics'](self.cfg, self.pins['historical_partial_retry'], revisions, self.gate, self.safe,
++            self.h['diagnostics'](self.cfg, self.pins['historical_partial_retry']['historical_partial_retry'], revisions, self.gate, self.safe,
+                                   {'resource': self.bundle['original_resource']})
+ 
+     def test_exact_selective_install_preserves_foundations_and_ledger(self):
+         plan = self.bind()
+         try:
+             actions = self.h['install_outputs'](self.repo, self.pins, self.bundle, plan, self.safe)
+-            self.assertEqual(len(actions), 98)
++            self.assertEqual(len(actions), 168)
+             self.assertEqual(set(actions.values()), {'created'})
+             for name in self.pins['output_files']:
+                 self.assertEqual((self.repo / 'lean' / name).read_bytes(), self.bundle['members'][name])
+@@ -215,15 +216,15 @@
+ 
+ if __name__ == '__main__':
+     started = time.monotonic()
+-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(FourteenObjectIntake)
++    suite = unittest.defaultTestLoader.loadTestsFromTestCase(TwentyFourObjectIntake)
+     result = unittest.TextTestRunner(verbosity=2).run(suite)
+-    receipt = dict(schema='p196-fixed31-selective14-fixtures-v1',
++    receipt = dict(schema='p196-fixed31-selective24-fixtures-v1',
+         status='passed' if result.wasSuccessful() else 'failed', tests_run=result.testsRun,
+         failures=len(result.failures), errors=len(result.errors), skipped=len(result.skipped),
+         elapsed_seconds=time.monotonic()-started, tests_sha256=sha(Path(__file__).read_bytes()),
+         helper_sha256=sha((Path(__file__).parent / 'partial31.py').read_bytes()),
+-        inputs_sha256=sha(FourteenObjectIntake.cfg_raw), source_commit=os.environ.get('GITHUB_SHA'),
+-        original_zip_sha256=FourteenObjectIntake.pins['zip']['sha256'],
++        inputs_sha256=sha(TwentyFourObjectIntake.cfg_raw), source_commit=os.environ.get('GITHUB_SHA'),
++        original_zip_sha256=TwentyFourObjectIntake.pins['zip']['sha256'],
+         original_raw_archive_authenticated=True, compiler_or_checker_executed=False,
+         live_cache_or_ledger_modified=False, synthetic_git_boundary=True)
+     path = Path(os.environ['RUNNER_TEMP']) / 'w20-partial31-fixtures.json'
+--- f711/gate/test_prebuild_verify.py
++++ retry24/gate/test_prebuild_verify.py
+@@ -45,14 +45,14 @@
+         self.runtime = self.temp / "runtime"
+         self.runtime.mkdir()
+         self.selected = {"P196.Fixture.M" + str(i) for i in range(31)}
+-        self.reused = {"P196.Fixture.M" + str(i) for i in range(14)}
+-        self.repaired = {"P196.Fixture.M" + str(i) for i in range(14, 19)}
++        self.reused = {"P196.Fixture.M" + str(i) for i in range(24)}
++        self.repaired = {"P196.Fixture.M" + str(i) for i in range(24, 26)}
+         self.dependencies = {m: [] for m in self.selected}
+-        self.dependencies["P196.Fixture.M19"] = ["P196.Fixture.M14"]
+-        self.dependencies["P196.Fixture.M20"] = ["P196.Fixture.M19"]
++        self.dependencies["P196.Fixture.M26"] = ["P196.Fixture.M24"]
++        self.dependencies["P196.Fixture.M27"] = ["P196.Fixture.M26"]
+         self.layers = [[m for m in sorted(self.selected)
+-                        if m not in {"P196.Fixture.M19", "P196.Fixture.M20"}],
+-                       ["P196.Fixture.M19"], ["P196.Fixture.M20"]]
++                        if m not in {"P196.Fixture.M26", "P196.Fixture.M27"}],
++                       ["P196.Fixture.M26"], ["P196.Fixture.M27"]]
+ 
+     def tearDown(self):
+         self.owner.cleanup()
+@@ -63,11 +63,11 @@
+ 
+     def test_exact_partition_and_dependency_order(self):
+         plan = self.plan()
+-        self.assertEqual(len(plan), 17)
+-        self.assertEqual(sum(x["reason"] == "reviewed-source-repair" for x in plan), 5)
+-        self.assertEqual(sum(x["reason"] == "previously-blocked" for x in plan), 12)
++        self.assertEqual(len(plan), 7)
++        self.assertEqual(sum(x["reason"] == "reviewed-source-repair" for x in plan), 2)
++        self.assertEqual(sum(x["reason"] == "previously-blocked" for x in plan), 5)
+         self.assertEqual([x["module"] for x in plan[-2:]],
+-                         ["P196.Fixture.M19", "P196.Fixture.M20"])
++                         ["P196.Fixture.M26", "P196.Fixture.M27"])
+ 
+     def test_duplicate_or_missing_layer_module_rejected(self):
+         for layers in (self.layers + [[next(iter(self.reused))]], self.layers[:-1]):
+@@ -76,11 +76,11 @@
+                                 self.repaired, self.dependencies)
+ 
+     def test_same_layer_import_and_reused_changed_import_rejected(self):
+-        self.dependencies["P196.Fixture.M15"] = ["P196.Fixture.M14"]
++        self.dependencies["P196.Fixture.M25"] = ["P196.Fixture.M24"]
+         with self.assertRaises(AssertionError):
+             self.plan()
+-        self.dependencies["P196.Fixture.M15"] = []
+-        self.dependencies["P196.Fixture.M0"] = ["P196.Fixture.M14"]
++        self.dependencies["P196.Fixture.M25"] = []
++        self.dependencies["P196.Fixture.M0"] = ["P196.Fixture.M24"]
+         with self.assertRaises(AssertionError):
+             self.plan()
+ 
+@@ -89,15 +89,15 @@
+         def run(entry):
+             called.append(entry["module"])
+             return dict(entry, status="prebuild-failed" if entry["module"] ==
+-                        "P196.Fixture.M14" else "built-unreplayed")
++                        "P196.Fixture.M24" else "built-unreplayed")
+         rows, states = D.run_schedule(self.plan(), self.reused, run, lambda *_: None)
+-        self.assertEqual(states["P196.Fixture.M14"], "prebuild-failed")
+-        self.assertEqual(states["P196.Fixture.M19"], "blocked-not-invoked")
+-        self.assertEqual(states["P196.Fixture.M20"], "blocked-not-invoked")
+-        self.assertNotIn("P196.Fixture.M19", called)
+-        self.assertNotIn("P196.Fixture.M20", called)
++        self.assertEqual(states["P196.Fixture.M24"], "prebuild-failed")
++        self.assertEqual(states["P196.Fixture.M26"], "blocked-not-invoked")
++        self.assertEqual(states["P196.Fixture.M27"], "blocked-not-invoked")
++        self.assertNotIn("P196.Fixture.M26", called)
++        self.assertNotIn("P196.Fixture.M27", called)
+         self.assertIn("P196.Fixture.M30", called)
+-        self.assertEqual(len(called), 15)
++        self.assertEqual(len(called), 5)
+ 
+     def test_capture_preserves_long_stdout_stderr_and_actual_nonzero_exit(self):
+         command = [sys.executable, "-c",
+@@ -198,20 +198,20 @@
+         return code, json.loads(receipt.read_bytes()), calls, ledger
+ 
+     def test_execute_never_launches_canonical_after_prebuild_failure(self):
+-        code, record, calls, ledger = self.execute_fixture(failed="P196.Fixture.M14")
++        code, record, calls, ledger = self.execute_fixture(failed="P196.Fixture.M24")
+         self.assertEqual(code, 1)
+         self.assertFalse(record["canonical_started"])
+         self.assertIsNone(record["canonical_returncode"])
+         self.assertEqual(record["status"], "PREBUILD_FAILED_CANONICAL_NOT_RUN")
+         self.assertTrue(all(command[0] == "lake" for command in calls))
+-        self.assertEqual(len(calls), 15)
++        self.assertEqual(len(calls), 5)
+         self.assertEqual(ledger.read_bytes(), b'{"old.foundation":"actual-old-key"}\n')
+ 
+     def test_execute_runs_canonical_last_on_same_outputs_and_keeps_returncode(self):
+         code, record, calls, ledger = self.execute_fixture(canonical_exit=7)
+         self.assertEqual(code, 7)
+-        self.assertEqual(len(calls), 18)
+-        self.assertEqual(sum(command[0] == "lake" for command in calls), 17)
++        self.assertEqual(len(calls), 8)
++        self.assertEqual(sum(command[0] == "lake" for command in calls), 7)
+         self.assertEqual(calls[-1], record["canonical_command"])
+         self.assertTrue(record["canonical_selected_outputs_unchanged"])
+         self.assertFalse(record["mathematical_acceptance_inferred"])
+@@ -219,7 +219,7 @@
+         self.assertEqual(record["canonical_returncode"], 7)
+         self.assertEqual(ledger.read_bytes(), b'{"old.foundation":"actual-old-key"}\n')
+ 
+-    def test_preserved_scope_forbids126_compiles_and112_replays(self):
++    def test_preserved_scope_forbids136_compiles_and112_replays(self):
+         foundation = {"P196.Foundation"}
+         reused = {"P196.Preserved"}
+         selected = reused | {"P196.New"}
+@@ -267,7 +267,7 @@
+         if not baseline.is_file():
+             baseline = PACKAGE / "INPUTS.json"
+         cfg = json.loads(baseline.read_bytes())
+-        raw = (PACKAGE / "REPAIR5_MAP.json").read_bytes()
++        raw = (PACKAGE / "REPAIR2_MAP.json").read_bytes()
+         repair = json.loads(raw)
+         self.assertEqual(D.digest(raw), D.REPAIR_MAP_SHA256)
+         self.assertEqual(D.blob_id(raw), D.REPAIR_MAP_BLOB)
+@@ -278,26 +278,26 @@
+         self.assertEqual(len(flattened), 31)
+         reused = D.unreplayed_modules(repair)
+         repaired = {r["module"] for r in repair["revisions"]}
+-        self.assertEqual((len(reused), len(repaired), len(selected - reused - repaired)), (14, 5, 12))
++        self.assertEqual((len(reused), len(repaired), len(selected - reused - repaired)), (24, 2, 5))
+         self.assertFalse(reused & repaired)
+         cohorts = repair["unchanged_successful_objects"]
+-        self.assertEqual(reused, set(cohorts["prior_seven"]) | set(cohorts["additional_seven"]))
+-        self.assertEqual((len(cohorts["prior_seven"]), len(cohorts["additional_seven"])), (7, 7))
++        self.assertEqual(reused, set(cohorts["prior_fourteen"]) | set(cohorts["additional_ten"]))
++        self.assertEqual((len(cohorts["prior_fourteen"]), len(cohorts["additional_ten"])), (14, 10))
+         malformed = []
+         overlap = json.loads(json.dumps(repair))
+-        overlap["unchanged_successful_objects"]["additional_seven"][0] = cohorts["prior_seven"][0]
++        overlap["unchanged_successful_objects"]["additional_ten"][0] = cohorts["prior_fourteen"][0]
+         malformed.append(overlap)
+         duplicate = json.loads(json.dumps(repair))
+-        duplicate["unchanged_successful_objects"]["prior_seven"][0] = cohorts["prior_seven"][1]
++        duplicate["unchanged_successful_objects"]["prior_fourteen"][0] = cohorts["prior_fourteen"][1]
+         malformed.append(duplicate)
+         missing = json.loads(json.dumps(repair))
+-        missing["unchanged_successful_objects"]["additional_seven"].pop()
++        missing["unchanged_successful_objects"]["additional_ten"].pop()
+         malformed.append(missing)
+         wrong_total = json.loads(json.dumps(repair))
+-        wrong_total["unchanged_successful_objects"]["total"] = 13
++        wrong_total["unchanged_successful_objects"]["total"] = 23
+         malformed.append(wrong_total)
+         stale_shape = json.loads(json.dumps(repair))
+-        stale_shape["unchanged_successful_objects"] = cohorts["prior_seven"]
++        stale_shape["unchanged_successful_objects"] = cohorts["prior_fourteen"]
+         malformed.append(stale_shape)
+         for damaged in malformed:
+             with self.assertRaises(AssertionError):
+--- f711/workflow
++++ retry24/workflow
+@@ -17,7 +17,7 @@
+   cancel-in-progress: false
+ env:
+   GATE_ROOT: research/checkpoints/494839-w20-post23-31-gate
+-  INPUTS_SHA256: c0a4f44188ac4ba751c6dc61761e2e8f0c673d98ff3352bec6fd930be04595d5
++  INPUTS_SHA256: 839674f2a458c71cb8e0aef2fc4843cd73e2bc4dc597b6e3750085842073346c
+ jobs:
+   canonical:
+     runs-on: ubuntu-latest
+@@ -173,14 +173,14 @@
+     - name: Merge two genuine Fourth53 original-cache entries and fourteen original outputs
+       run: |
+         python3 "$GATE_ROOT/gate/fourth2_cache.py" install
+-    - name: Restore only fourteen genuine unreplayed objects with both original cost histories
++    - name: Restore only twenty-four genuine unreplayed objects with all three original cost histories
+       run: |
+         python3 "$GATE_ROOT/gate/partial31.py" install
+-    - name: Bind112 accepted foundations and fourteen unreplayed objects with unchanged ledger
++    - name: Bind112 accepted foundations and twenty-four unreplayed objects with unchanged ledger
+       id: foundation_ready
+       run: |
+         python3 "$GATE_ROOT/gate/gate.py" cache
+-    - name: Prebuild17 targets with full logs then run unchanged canonical verification under one monitor
++    - name: Prebuild7 targets with full logs then run unchanged canonical verification under one monitor
+       id: canonical
+       timeout-minutes: 100
+       env:
+@@ -307,5 +307,8 @@
+           ${{ runner.temp }}/w20-partial31-original-resource.json
+           ${{ runner.temp }}/w20-partial31-prior-prebuild.json
+           ${{ runner.temp }}/w20-partial31-prebuild-failed-history.json
++          ${{ runner.temp }}/w20-partial31-earlier-prebuild-resource.json
++          ${{ runner.temp }}/w20-partial31-earlier-prebuild-verification.json
++          ${{ runner.temp }}/w20-partial31-earlier-prebuild-failed-history.json
+         if-no-files-found: warn
+         retention-days: 30
