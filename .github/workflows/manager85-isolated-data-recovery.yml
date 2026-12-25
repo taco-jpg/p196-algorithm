@@ -90,7 +90,7 @@ jobs:
           include-hidden-files: true
           compression-level: 3
           retention-days: 14
-      - name: Acquire the exact bridge and historical independent review
+      - name: Acquire exact companion controls, preflight and independent review
         id: acquire_bridge
         if: success()
         shell: bash
@@ -102,12 +102,14 @@ jobs:
           import ast, base64, hashlib, json, os, pathlib, re, time
           import urllib.request
           SOURCES = [
-              {"path": "hosted_g1_grant_bridge.py", "git_blob": "5e3b17ac7a8d839eed5f8ec87f2b8201898586ba",
-               "bytes": 42835, "sha256": "a43505632cc6a49ae7940f9a12cd5bd88511782c5ef005d4c71823bd06b38661"},
-              {"path": "independent_control_review.json",
-               "git_blob": "767d8bbfc1f63385e2e4049a96c19408875d2ac9",
-               "bytes": 29660,
-               "sha256": "aff17f9eb416aef6104aa4cf6e8032a536d1d8a580bc34e39ca431009a35e96b"}]
+              {"path": "hosted_g1_grant_bridge.py", "git_blob": "332ca1fbc66f3aabf7f72cf67d6d22aa2fe36a4f",
+               "bytes": 51047, "sha256": "001d514df35d3688ab8036a841cbe4d6969b25293ce9b3061ce36002ad84365c"},
+              {"path": "independent_control_review.json", "git_blob": "fd20eeb9ba29bc65be1d7abdf55d578557035152",
+               "bytes": 35664, "sha256": "52d578262b34cfa715e831c33aee6ad8c1e1a381173529544094aa868f8e9c00"},
+              {"path": "successor_bundle.json", "git_blob": "c79c49aebb6191cbb1a3fea43dc522037436f576",
+               "bytes": 2055156, "sha256": "faa09b3922d274f4e0b55aa549836f11113ae0b1a13ccb49729165c64dce2dc2"},
+              {"path": "hosted_g1_companion_preflight.py", "git_blob": "54aa09fba83d895b12e5e1206894e63b37c3008c",
+               "bytes": 12604, "sha256": "9b36e842670a310a89901f4782efef153e654fb0ea984977f6c370589dea0ec2"}]
           REPO = "taco-jpg/p196-algorithm"
           BRANCH = "research/manager85-isolated-data-recovery"
           def need(ok, message):
@@ -191,6 +193,16 @@ jobs:
           print(json.dumps(receipt, sort_keys=True))
           raise SystemExit(code)
           PY
+      - name: Materialize the inactive successor and execute all21 no-native guards
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset GITHUB_TOKEN GH_TOKEN ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          BRIDGE_ROOT="$RUNNER_TEMP/manager85-hosted-g1-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -B "$BRIDGE_ROOT/hosted_g1_companion_preflight.py" \
+            --root "$BRIDGE_ROOT" --bundle "$BRIDGE_ROOT/successor_bundle.json" \
+            --expected-self "9b36e842670a310a89901f4782efef153e654fb0ea984977f6c370589dea0ec2"
       - name: Stage the sole Boolean-only active copy without credentials
         if: success()
         shell: bash
@@ -199,9 +211,9 @@ jobs:
           unset GITHUB_TOKEN GH_TOKEN
           python3 -I -B - <<'PY'
           import hashlib, json, os, pathlib, stat, time
-          INACTIVE_SHA = "3f43f0bfdc397a3c3bfe9b5f33e270dc5c04d18f2c867f8d0ceedcc0fadbfdaa"
-          ACTIVE_SHA = "2e302787446beed22173b914ecfbecb11c8f64c3f31d5f02053e2d82f1b95883"
-          SOURCE = pathlib.Path("/workspace/scratch/efe76f9f3d86/manager85/g1_audit_only_continuation_preparation/packet")
+          INACTIVE_SHA = "9657b5f1270db0ebdc45726f308f9060add565c41c199e67ed920e2cf381d8b3"
+          ACTIVE_SHA = "c3edb43c12b77c7695f5d50e756a57e2fd006dcd3e39fa541677f9d031d539e3"
+          SOURCE = pathlib.Path(os.environ["RUNNER_TEMP"]) / ("manager85-hosted-g1-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]) / "inactive_successor" / "packet"
           root = pathlib.Path(os.environ["RUNNER_TEMP"]) / (
               "manager85-hosted-g1-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"])
           destination = root / "execution" / "packet"
@@ -234,10 +246,27 @@ jobs:
           try:
               need(not os.environ.get("GITHUB_TOKEN") and not os.environ.get("GH_TOKEN"),
                    "Credentials leaked into packet staging")
-              raw = read_regular(SOURCE / "input-manifest.json", 263409)
+              preflight_path = root / "workflow" / "successor-preflight-result.json"
+              preflight_size = preflight_path.stat(follow_symlinks=False).st_size
+              need(0 < preflight_size <= 1048576, "Preflight receipt exceeds fixed bound")
+              preflight_raw = read_regular(preflight_path, preflight_size)
+              preflight = json.loads(preflight_raw)
+              need(preflight["schema"] == "manager85-hosted-g1-companion-preflight-v1"
+                   and preflight["status"] == "PASS_INACTIVE_PACKET_AND_DATA_GUARDS_NO_NATIVE"
+                   and preflight["inactive_manifest_sha256"] == INACTIVE_SHA
+                   and preflight["controller_sha256"] == "7460304b301d3327f89961b5ad36a855d38a0dfb050c2b1e7e059d25692c2e43"
+                   and preflight["completed_guard_count"] == 21 and preflight["native_calls"] == 0
+                   and preflight["actual_hosted_run"] == {
+                       "repository": "taco-jpg/p196-algorithm",
+                       "run_id": os.environ["GITHUB_RUN_ID"],
+                       "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+                       "head_sha": os.environ["GITHUB_SHA"], "ref": os.environ["GITHUB_REF"]},
+                   "Actual current successor preflight is required before active staging")
+              receipt["successor_preflight_sha256"] = sha(preflight_raw)
+              raw = read_regular(SOURCE / "input-manifest.json", 269765)
               need(sha(raw) == INACTIVE_SHA, "Inactive manifest differs")
               manifest = json.loads(raw.decode("utf-8"))
-              need(manifest["activation_enabled"] is False and len(manifest["files"]) == 86,
+              need(manifest["activation_enabled"] is False and len(manifest["files"]) == 95,
                    "Unexpected inactive packet")
               expected = {}
               for row in manifest["files"]:
@@ -256,7 +285,7 @@ jobs:
                       actual.add(path.relative_to(SOURCE).as_posix())
                   else:
                       need(path.is_dir(), "Nonregular packet entry")
-              need(actual == set(expected) | {"input-manifest.json"}, "Original packet is not closed87")
+              need(actual == set(expected) | {"input-manifest.json"}, "Successor packet is not closed96")
               active = dict(manifest)
               active["activation_enabled"] = True
               active_raw = encoded(active)
@@ -271,10 +300,10 @@ jobs:
                   write(target, body)
                   receipt["copied_files"].append({"path": name, "bytes": len(body), "sha256": sha(body)})
               write(destination / "input-manifest.json", active_raw)
-              need(sha(read_regular(SOURCE / "input-manifest.json", 263409)) == INACTIVE_SHA,
+              need(sha(read_regular(SOURCE / "input-manifest.json", 269765)) == INACTIVE_SHA,
                    "Original inactive manifest changed")
               receipt.update(status="PASS_EXACT_ACTIVE_COPY_NO_NATIVE_AUTHORIZATION",
-                             active_manifest_bytes=len(active_raw), unchanged_file_count=86,
+                             active_manifest_bytes=len(active_raw), unchanged_file_count=95,
                              original_packet_preserved=True)
               code = 0
           except BaseException as error:
@@ -301,7 +330,7 @@ jobs:
             --state-dir "$BRIDGE_ROOT/state" \
             --review "$BRIDGE_ROOT/independent_control_review.json" \
             --data-output "$DATA_OUTPUT" \
-            --expected-self "a43505632cc6a49ae7940f9a12cd5bd88511782c5ef005d4c71823bd06b38661" \
+            --expected-self "001d514df35d3688ab8036a841cbe4d6969b25293ce9b3061ce36002ad84365c" \
             2>&1 | tee "$BRIDGE_ROOT/workflow/prepare.full.log"
           PIPE_CODES=("${PIPESTATUS[@]}")
           set -e
@@ -353,7 +382,7 @@ jobs:
           python3 -I -B "$BRIDGE_ROOT/hosted_g1_grant_bridge.py" wait \
             --state-dir "$BRIDGE_ROOT/state" \
             --expected-readiness "$READINESS_SHA" \
-            --expected-self "a43505632cc6a49ae7940f9a12cd5bd88511782c5ef005d4c71823bd06b38661" \
+            --expected-self "001d514df35d3688ab8036a841cbe4d6969b25293ce9b3061ce36002ad84365c" \
             2>&1 | tee "$BRIDGE_ROOT/workflow/wait.full.log"
           PIPE_CODES=("${PIPESTATUS[@]}")
           set -e
@@ -468,15 +497,15 @@ jobs:
                   ("checker", str(runtime / "checker/.lake/build/bin/lean4checker")),
                   ("runtime-receipt", str(packet / "evidence/runtime_fresh_intake.json")),
                   ("output", str(attempt / "evidence")), ("authorization", str(auth_path)),
-                  ("expected-manifest", "2e302787446beed22173b914ecfbecb11c8f64c3f31d5f02053e2d82f1b95883"),
+                  ("expected-manifest", "c3edb43c12b77c7695f5d50e756a57e2fd006dcd3e39fa541677f9d031d539e3"),
                   ("expected-runtime-receipt", "0412d1f1c6cd840a44ffbef95d466d5385baea48f5b59197b7451b32ecb83d1f"),
                   ("expected-authorization", auth_sha)]
               expected = [sys.executable, "-I", "-B", str(packet / "gate.py")]
               for key, value in pairs:
                   expected.extend(["--" + key, value])
               need(result["controller_argv"] == expected, "Entire validated original argv differs")
-              need(body(packet / "gate.py", 62748)[1] == "dddc64451bfcc90a9ba8ba94802b47206518c17a2c868444cb09d10efb782f4b"
-                   and body(packet / "input-manifest.json", 263409)[1] == pairs[7][1],
+              need(body(packet / "gate.py", 76589)[1] == "7460304b301d3327f89961b5ad36a855d38a0dfb050c2b1e7e059d25692c2e43"
+                   and body(packet / "input-manifest.json", 269765)[1] == pairs[7][1],
                    "Native control bytes changed")
               record.update(controller_argv=expected, attempt_id=label, attempt_directory=str(attempt),
                             grant_result_sha256=identity, authorization_sha256=auth_sha,
@@ -625,7 +654,10 @@ jobs:
                            "runtime_evidence/materialization-journal.jsonl", "workspace-bootstrap.json",
                            "all_acquisitions.json"):
                   expose("DATA/" + name, data / name, True)
-              for name in ("workflow/source-acquisition-result.json", "workflow/active-copy-result.json",
+              for name in ("workflow/successor-preflight-result.json",
+                           "workflow/successor-materialization.json", "workflow/successor-guards.json",
+                           "workflow/successor-materialization.log", "workflow/successor-guards.log",
+                           "workflow/source-acquisition-result.json", "workflow/active-copy-result.json",
                            "workflow/prepare.outer.json", "workflow/wait.outer.json",
                            "state/readiness-publication.json", "state/grant-bridge-result.json",
                            "workflow/native_outer_prelaunch.json", "workflow/native_outer_started.json",
@@ -639,10 +671,10 @@ jobs:
                       raise ValueError("Unsafe actual attempt label")
                   native = root / "execution/attempts" / label / "evidence"
                   manifest_raw = load(root / "execution/packet/input-manifest.json")
-                  if hashlib.sha256(manifest_raw).hexdigest() != "2e302787446beed22173b914ecfbecb11c8f64c3f31d5f02053e2d82f1b95883":
+                  if hashlib.sha256(manifest_raw).hexdigest() != "c3edb43c12b77c7695f5d50e756a57e2fd006dcd3e39fa541677f9d031d539e3":
                       raise ValueError("Export scope manifest differs")
                   modules = [row["module"] for row in json.loads(manifest_raw)["targets"]]
-                  if len(modules) != 2 or len(set(modules)) != 2:
+                  if len(modules) != 1 or len(set(modules)) != 1:
                       raise ValueError("Export module scope changed")
                   expose("NATIVE/receipt.json", native / "receipt.json", True)
                   aggregate = json.loads(load(native / "receipt.json")) if (native / "receipt.json").exists() else {}
