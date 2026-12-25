@@ -1,0 +1,125 @@
+name: P196 causal602 fingerprint-bound cache20 data export03
+on:
+  push:
+    branches: [research/2fda-causal602-cache-export03]
+    paths:
+      - .github/workflows/research-2fda-causal602-cache-export03.yml
+      - research/ci/2fda_causal602_cache_export03/**
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-causal602-cache-export03
+  cancel-in-progress: false
+jobs:
+  export-data:
+    if: >-
+      github.repository == 'taco-jpg/p196-algorithm' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/research/2fda-causal602-cache-export03' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PINS_SHA256: "0591108206d90fef3fea75190eed8281b11d1a5851cbe6cbf68d27545a644dbd"
+      EXPORTER_SHA256: "09bbabc80f859ffadd090237d1e5bf4fcba7fa2f58e5b45587a2b57fe0572420"
+    steps:
+      - name: Check out the new data-only source
+        id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Bind original sources and cache identity
+        id: preflight
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' "$EXPORTER_SHA256" research/ci/2fda_causal602_cache_export03/export_cache.py | sha256sum --check --strict -
+          printf '%s  %s\n' "$PINS_SHA256" research/ci/2fda_causal602_cache_export03/pins.json | sha256sum --check --strict -
+          python3 -B research/ci/2fda_causal602_cache_export03/export_cache.py preflight 2>&1 | tee "$RUNNER_TEMP/p196-causal602-cache-export03-preflight.log"
+      - name: Restore only the separately pinned later main cache
+        id: restore
+        if: steps.preflight.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: "5"
+        with:
+          path: lean/.lake
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-956673006f6631300d7d53b51decefbb4aa0258f-51727637628-1
+          fail-on-cache-miss: true
+          lookup-only: false
+          enableCrossOsArchive: false
+      - name: Validate and export exact original bytes
+        id: collect
+        if: always() && steps.checkout.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        env:
+          CACHE_OUTCOME: ${{ steps.restore.outcome }}
+          CACHE_CONCLUSION: ${{ steps.restore.conclusion }}
+          CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+          CACHE_PRIMARY_KEY: ${{ steps.restore.outputs.cache-primary-key }}
+          CACHE_MATCHED_KEY: ${{ steps.restore.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' "$EXPORTER_SHA256" research/ci/2fda_causal602_cache_export03/export_cache.py | sha256sum --check --strict -
+          printf '%s  %s\n' "$PINS_SHA256" research/ci/2fda_causal602_cache_export03/pins.json | sha256sum --check --strict -
+          python3 -B research/ci/2fda_causal602_cache_export03/export_cache.py collect 2>&1 | tee "$RUNNER_TEMP/p196-causal602-cache-export03-collect.log"
+      - name: Preserve original data-only observations
+        id: artifact
+        if: always() && steps.checkout.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: P196_Causal602_ExactCache20_03_${{ github.run_id }}_${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-causal602-cache-export03/
+            ${{ runner.temp }}/p196-causal602-cache-export03-preflight.log
+            ${{ runner.temp }}/p196-causal602-cache-export03-collect.log
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 90
+          overwrite: false
+      - name: Publish bounded data records on this new branch
+        id: publication
+        if: always() && steps.checkout.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/research/2fda-causal602-cache-export03
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ ]]
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          report="reports/research/TwoFdaCausal602Cache03/$GITHUB_RUN_ID"_"$GITHUB_RUN_ATTEMPT"
+          test -d "$RUNNER_TEMP/p196-causal602-cache-export03/public"
+          test ! -e "$report"
+          mkdir -p "$report"
+          cp -a "$RUNNER_TEMP/p196-causal602-cache-export03/public/." "$report/"
+          git add -- "$report"
+          while IFS= read -r -d '' staged; do
+            [[ "$staged" == "$report/"* ]] || exit 1
+          done < <(git diff --cached --name-only -z)
+          if git diff --cached --quiet; then exit 1; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "data: preserve causal602 cache export03 $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+          git push origin HEAD:refs/heads/research/2fda-causal602-cache-export03
+      - name: Preserve failure as failure
+        if: always()
+        env:
+          PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}
+          RESTORE_OUTCOME: ${{ steps.restore.outcome }}
+          COLLECT_OUTCOME: ${{ steps.collect.outcome }}
+          ARTIFACT_OUTCOME: ${{ steps.artifact.outcome }}
+          PUBLICATION_OUTCOME: ${{ steps.publication.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$PREFLIGHT_OUTCOME" = success
+          test "$RESTORE_OUTCOME" = success
+          test "$COLLECT_OUTCOME" = success
+          test "$ARTIFACT_OUTCOME" = success
+          test "$PUBLICATION_OUTCOME" = success
