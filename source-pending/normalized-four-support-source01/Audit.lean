@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.NormalizedFourSupport
+
+#print axioms UniformSixRelaxationProbe.NormalizedFourSupport.supported_normalized
+#print axioms UniformSixRelaxationProbe.NormalizedFourSupport.fields_normalized_supported
+#print axioms UniformSixRelaxationProbe.NormalizedFourSupport.first228_normalized_supported
