@@ -1,0 +1,71 @@
+"""Prepare a shared predecessor-shape refinement and a new phase74 source theorem."""
+from pathlib import Path
+import hashlib,json,os,re
+D=Path(__file__).resolve().parent
+B=Path('/workspace/library-files/.scratch-d64b-closing174151814-exclusion/source/lean/P196/N228ClosingPrefix17415')
+S=D/'source/lean/P196/N228ClosingPrefix17415'
+def save(p,b):
+ if p.exists():assert p.read_bytes()==b,str(p);return
+ p.parent.mkdir(parents=True,exist_ok=True)
+ with p.open('xb') as f:f.write(b);f.flush();os.fsync(f.fileno())
+odd=(B/'EighteenSevenOdd.lean').read_text()
+save(D/'history/EighteenSevenOdd.before_shared_shape.lean.txt',odd.encode())
+start=odd.index('/-- The correlated six-cell source')
+end=odd.index('\n#print axioms literal_72_73_no_eighteen_seven_source')
+head=odd[:start];proof=odd[start:end]
+proof=proof.replace('/-- The correlated six-cell source of6812797 contradicts its actual two earlier edges. -/','/-- Necessary six-cell predecessor shape from the same two actual earlier edges. -/')
+proof=proof.replace('theorem literal_72_73_no_eighteen_seven_source','theorem literal_72_73_eighteen_source_shape',1)
+proof=proof.replace('    (hq : q=7 ∨ q=16) (hw : w=0 ∨ q=16)','    (hq : q=7 ∨ q=16)',1)
+a='    (h73 : Accept f1 V (1::x::y::z::q::w::T)) : False := by'
+b='    (h73 : Accept f1 V (1::x::y::z::q::w::T)) :\n    ∃ f F, V=10::7::12::10::13::f::F ∧ q=7 ∧\n      EarlierFinite.oddCell 1 0 f (exitCarry F.reverse 0) w := by'
+assert proof.count(a)==1;proof=proof.replace(a,b)
+old='''          have hw0 : w=0 := by omega
+          have cell5 : EarlierFinite.oddCell 1 0 f k 0 := by
+            refine ⟨hr0,?_⟩
+            simpa only [Nat.reduceAdd,Nat.reduceDiv,hw0] using h5
+          exact odd_one_zero_impossible_checked ⟨f,by omega⟩ ⟨k,by omega⟩ cell5'''
+new='''          have cell5 : EarlierFinite.oddCell 1 0 f k w := by
+            refine ⟨hr0,?_⟩
+            simpa only [Nat.reduceAdd,Nat.reduceDiv] using h5
+          exact ⟨f,F,rfl,hq7,cell5⟩'''
+assert proof.count(old)==1;proof=proof.replace(old,new)
+proof,n=re.subn(r'^( +)exact (\(by decide :[^\n]+)$',r'\1exact False.elim (\2)',proof,flags=re.M)
+assert n==10,n
+wrapper='''
+/-- The prior whole-prefix exclusion is retained through the shared shape lemma. -/
+theorem literal_72_73_no_eighteen_seven_source
+    (U V T : List Nat) (x y z q w : Nat)
+    (hx : x=7 ∨ x=16) (hy : y=5 ∨ y=14) (hz : z=2 ∨ z=11)
+    (hq : q=7 ∨ q=16) (hw : w=0 ∨ q=16)
+    (h72 : Accept fourteenClosing72 U V)
+    (h73 : Accept f1 V (1::x::y::z::q::w::T)) : False := by
+  obtain ⟨f,F,hV,hq7,hcell⟩ :=
+    literal_72_73_eighteen_source_shape U V T x y z q w hx hy hz hq h72 h73
+  have hf : f≤18 := h73.1 f (by rw [hV]; simp)
+  have hk : exitCarry F.reverse 0≤1 := exit_bound F.reverse 0 (by decide)
+    (fun p hp => h73.1 p (by rw [hV]; simp [List.mem_reverse.mp hp]))
+  have hw0 : w=0 := by omega
+  exact odd_one_zero_impossible_checked ⟨f,by omega⟩ ⟨exitCarry F.reverse 0,by omega⟩
+    (by simpa only [hw0] using hcell)
+
+#print axioms literal_72_73_eighteen_source_shape
+#print axioms literal_72_73_no_eighteen_seven_source
+end N228ClosingPrefix17415
+'''
+save(S/'EighteenSevenOdd.lean',(head+proof+'\n'+wrapper).encode())
+even=(B/'EighteenSevenSource.lean').read_text()
+save(D/'history/EighteenSevenSource.reused_proof_template.lean.txt',even.encode())
+even=even.replace('source_after_seven_nine_seven_joint','source_after_seven_nine_eight_joint')
+even=even.replace('phase74_prefix6812797_source','phase74_prefix6812798_source')
+even=even.replace('(f=0 ∨ e=16)','(f=1 ∨ f=10)')
+assert even.count('(e+(f+k)/10)%10=7)')==1
+even=even.replace('(e+(f+k)/10)%10=7)','(e+(f+k)/10)%10=8)')
+even=even.replace('6::8::12::7::9::7::T','6::8::12::7::9::8::T')
+even=even.replace('(7::9::7::T)','(7::9::8::T)')
+even=even.replace('[6,8,12,7,9,7]','[6,8,12,7,9,8]')
+even=even.replace('change [7,9,7] =','change [7,9,8] =')
+save(S/'EighteenEightSource.lean',even.encode())
+rows={}
+for p in S.glob('*.lean'):
+ b=p.read_bytes();rows[p.name]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+print(json.dumps({'status':'SOURCE_ONLY_NOT_COMPILED','sources':rows,'original_queries':0,'transition_evaluations':0,'finite_evaluations':0}))

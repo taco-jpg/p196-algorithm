@@ -75,13 +75,15 @@ private theorem formula73_six (a b c d e f k : Nat) :
 private theorem odd_carry_bound (x r : Nat) (hx : x≤18) (hr : r≤1) :
     (x+r)/10≤1 := by omega
 
-/-- The correlated six-cell source of6812797 contradicts its actual two earlier edges. -/
-theorem literal_72_73_no_eighteen_seven_source
+/-- Necessary six-cell predecessor shape from the same two actual earlier edges. -/
+theorem literal_72_73_eighteen_source_shape
     (U V T : List Nat) (x y z q w : Nat)
     (hx : x=7 ∨ x=16) (hy : y=5 ∨ y=14) (hz : z=2 ∨ z=11)
-    (hq : q=7 ∨ q=16) (hw : w=0 ∨ q=16)
+    (hq : q=7 ∨ q=16)
     (h72 : Accept fourteenClosing72 U V)
-    (h73 : Accept f1 V (1::x::y::z::q::w::T)) : False := by
+    (h73 : Accept f1 V (1::x::y::z::q::w::T)) :
+    ∃ f F, V=10::7::12::10::13::f::F ∧ q=7 ∧
+      EarlierFinite.oddCell 1 0 f (exitCarry F.reverse 0) w := by
   obtain ⟨a,b,c,d,e,f,F,rfl⟩ :=
     odd_source_six f1 V T 1 x y z q w (by decide) h73
   have ha := h73.1 a (by simp)
@@ -143,9 +145,9 @@ theorem literal_72_73_no_eighteen_seven_source
         simpa only [Nat.reduceAdd,Nat.reduceDiv] using h3
       rcases FourteenNineFinite.odd_fourth_after_two d s z hd hs hz cell3 with hd11|hd15
       · subst d
-        exact (by decide : ¬(11≤10)) (B2 rfl rfl)
+        exact False.elim ((by decide : ¬(11≤10)) (B2 rfl rfl))
       · subst d
-        exact (by decide : ¬(15≤10)) (B2 rfl rfl)
+        exact False.elim ((by decide : ¬(15≤10)) (B2 rfl rfl))
     · subst c
       have cell3 : EarlierFinite.oddCell 0 0 d s z := by
         refine ⟨ht0,?_⟩
@@ -153,7 +155,7 @@ theorem literal_72_73_no_eighteen_seven_source
       rcases FourteenNineFinite.odd_fourth_after_seven d s z hd hs hz cell3 with
         ⟨hd1,_⟩ | ⟨hd5,hs1⟩
       · subst d
-        exact (by decide : ¬(4≤1)) (B3 rfl rfl)
+        exact False.elim ((by decide : ¬(4≤1)) (B3 rfl rfl))
       · subst d
         have cell4 : EarlierFinite.oddCell 0 1 e r q := by
           refine ⟨hs1,?_⟩
@@ -161,16 +163,16 @@ theorem literal_72_73_no_eighteen_seven_source
         have hlarge := odd_low_one_large e r q he hr hq cell4
         have hsmall := B4 rfl rfl rfl
         omega
-    · exact (by decide : (0:Nat)≠1) (hu0.symm.trans hu1)
-    · exact (by decide : (0:Nat)≠1) (hu0.symm.trans hu1)
+    · exact False.elim ((by decide : (0:Nat)≠1) (hu0.symm.trans hu1))
+    · exact False.elim ((by decide : (0:Nat)≠1) (hu0.symm.trans hu1))
   · subst b
     have cell2 : EarlierFinite.oddCell 0 u c t y := by
       refine ⟨rfl,?_⟩
       simpa only [Nat.reduceAdd,Nat.reduceDiv] using h2
     rcases FourteenNineFinite.odd_third_one u c t y hu hc ht hy cell2 with
       ⟨hu0,_,_⟩ | ⟨hu0,_,_⟩ | ⟨_,hc12,ht1⟩ | ⟨_,hc17,_⟩
-    · exact (by decide : (1:Nat)≠0) (hu1.symm.trans hu0)
-    · exact (by decide : (1:Nat)≠0) (hu1.symm.trans hu0)
+    · exact False.elim ((by decide : (1:Nat)≠0) (hu1.symm.trans hu0))
+    · exact False.elim ((by decide : (1:Nat)≠0) (hu1.symm.trans hu0))
     · subst c
       have cell3 : EarlierFinite.oddCell 1 1 d s z := by
         refine ⟨ht1,?_⟩
@@ -186,13 +188,12 @@ theorem literal_72_73_no_eighteen_seven_source
         · subst e
           have hq7 : q=7 := by
             simpa only [hr0,Nat.reduceAdd,Nat.reduceMod] using cell4.2.symm
-          have hw0 : w=0 := by omega
-          have cell5 : EarlierFinite.oddCell 1 0 f k 0 := by
+          have cell5 : EarlierFinite.oddCell 1 0 f k w := by
             refine ⟨hr0,?_⟩
-            simpa only [Nat.reduceAdd,Nat.reduceDiv,hw0] using h5
-          exact odd_one_zero_impossible_checked ⟨f,by omega⟩ ⟨k,by omega⟩ cell5
+            simpa only [Nat.reduceAdd,Nat.reduceDiv] using h5
+          exact ⟨f,F,rfl,hq7,cell5⟩
         · subst e
-          exact (by decide : ¬(17≤14)) (B5 rfl rfl rfl)
+          exact False.elim ((by decide : ¬(17≤14)) (B5 rfl rfl rfl))
       · subst d
         have cell4 : EarlierFinite.oddCell 1 0 e r q := by
           refine ⟨hs0,?_⟩
@@ -201,7 +202,25 @@ theorem literal_72_73_no_eighteen_seven_source
         have hlarge := B6 rfl rfl rfl
         omega
     · subst c
-      exact (by decide : ¬(17≤16)) (B1 rfl)
+      exact False.elim ((by decide : ¬(17≤16)) (B1 rfl))
 
+
+/-- The prior whole-prefix exclusion is retained through the shared shape lemma. -/
+theorem literal_72_73_no_eighteen_seven_source
+    (U V T : List Nat) (x y z q w : Nat)
+    (hx : x=7 ∨ x=16) (hy : y=5 ∨ y=14) (hz : z=2 ∨ z=11)
+    (hq : q=7 ∨ q=16) (hw : w=0 ∨ q=16)
+    (h72 : Accept fourteenClosing72 U V)
+    (h73 : Accept f1 V (1::x::y::z::q::w::T)) : False := by
+  obtain ⟨f,F,hV,hq7,hcell⟩ :=
+    literal_72_73_eighteen_source_shape U V T x y z q w hx hy hz hq h72 h73
+  have hf : f≤18 := h73.1 f (by rw [hV]; simp)
+  have hk : exitCarry F.reverse 0≤1 := exit_bound F.reverse 0 (by decide)
+    (fun p hp => h73.1 p (by rw [hV]; simp [List.mem_reverse.mp hp]))
+  have hw0 : w=0 := by omega
+  exact odd_one_zero_impossible_checked ⟨f,by omega⟩ ⟨exitCarry F.reverse 0,by omega⟩
+    (by simpa only [hw0] using hcell)
+
+#print axioms literal_72_73_eighteen_source_shape
 #print axioms literal_72_73_no_eighteen_seven_source
 end N228ClosingPrefix17415
