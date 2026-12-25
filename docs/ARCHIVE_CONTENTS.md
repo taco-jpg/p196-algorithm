@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **144 compressed files** with **44,631 entries**, of which **44,517 are regular file members**, including **34,943 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **159 compressed files** with **44,832 entries**, of which **44,718 are regular file members**, including **34,961 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -122,6 +122,21 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [reports/research/AAECCanonicalRightRestoration/history/restoration_attempt01/artifact.zip](<../reports/research/AAECCanonicalRightRestoration/history/restoration_attempt01/artifact.zip>) | 9 | 0 | 33,872 |
 | [reports/research/AAECCanonicalRightRestoration/history/restoration_attempt02/artifact.zip](<../reports/research/AAECCanonicalRightRestoration/history/restoration_attempt02/artifact.zip>) | 8 | 0 | 33,639 |
 | [reports/research/AAECCombinedLowNineTerminal/model02/model.cnf.gz](<../reports/research/AAECCombinedLowNineTerminal/model02/model.cnf.gz>) | 1 | 0 | 50,061,596 |
+| [reports/research/AAECPrefixThreePartialCertificate/evidence/certificate_gate01.zip](<../reports/research/AAECPrefixThreePartialCertificate/evidence/certificate_gate01.zip>) | 17 | 3 | 1,544,330 |
+| [reports/research/AAECPrefixThreePartialCertificate/evidence/certificate_gate02.zip](<../reports/research/AAECPrefixThreePartialCertificate/evidence/certificate_gate02.zip>) | 16 | 2 | 2,863,801 |
+| [reports/research/AAECPrefixThreePartialCertificate/evidence/certificate_gate05.zip](<../reports/research/AAECPrefixThreePartialCertificate/evidence/certificate_gate05.zip>) | 19 | 2 | 396,391 |
+| [reports/research/AAECPrefixThreePartialCertificate/evidence/certificate_gate06.zip](<../reports/research/AAECPrefixThreePartialCertificate/evidence/certificate_gate06.zip>) | 13 | 1 | 272,535 |
+| [reports/research/AAECPrefixThreePartialCertificate/evidence/certificate_gate08.zip](<../reports/research/AAECPrefixThreePartialCertificate/evidence/certificate_gate08.zip>) | 19 | 2 | 366,731 |
+| [reports/research/AAECPrefixThreePartialCertificate/evidence/chunk_arithmetic_gate02.zip](<../reports/research/AAECPrefixThreePartialCertificate/evidence/chunk_arithmetic_gate02.zip>) | 13 | 1 | 141,897 |
+| [reports/research/AAECPrefixThreePartialCertificate/evidence/rank_gate.zip](<../reports/research/AAECPrefixThreePartialCertificate/evidence/rank_gate.zip>) | 13 | 1 | 341,860 |
+| [reports/research/AAECPrefixThreePartialCertificate/history/certificate_gate03.zip](<../reports/research/AAECPrefixThreePartialCertificate/history/certificate_gate03.zip>) | 9 | 1 | 122,758 |
+| [reports/research/AAECPrefixThreePartialCertificate/history/certificate_gate04.zip](<../reports/research/AAECPrefixThreePartialCertificate/history/certificate_gate04.zip>) | 10 | 2 | 126,116 |
+| [reports/research/AAECPrefixThreePartialCertificate/history/certificate_gate07.zip](<../reports/research/AAECPrefixThreePartialCertificate/history/certificate_gate07.zip>) | 10 | 2 | 131,835 |
+| [reports/research/AAECPrefixThreePartialCertificate/history/chunk_arithmetic_gate01.zip](<../reports/research/AAECPrefixThreePartialCertificate/history/chunk_arithmetic_gate01.zip>) | 9 | 1 | 26,942 |
+| [reports/research/AAECPrefixThreeReportIntake01/historical_snapshot_input_repair.zip](<../reports/research/AAECPrefixThreeReportIntake01/historical_snapshot_input_repair.zip>) | 9 | 0 | 78,152 |
+| [reports/research/AAECPrefixThreeReportIntake01/metadata_gate02_failure.zip](<../reports/research/AAECPrefixThreeReportIntake01/metadata_gate02_failure.zip>) | 16 | 0 | 122,664 |
+| [reports/research/AAECPrefixThreeReportIntake01/metadata_gate03_failure.zip](<../reports/research/AAECPrefixThreeReportIntake01/metadata_gate03_failure.zip>) | 19 | 0 | 332,676 |
+| [reports/research/AAECPrefixThreeReportIntake01/metadata_gate05_failure.zip](<../reports/research/AAECPrefixThreeReportIntake01/metadata_gate05_failure.zip>) | 9 | 0 | 86,491 |
 | [reports/research/AAECRightPrefix205Successor/text_evidence.zip](<../reports/research/AAECRightPrefix205Successor/text_evidence.zip>) | 55 | 9 | 667,518 |
 | [reports/research/AAECRightPrefix20Bound/text_evidence.zip](<../reports/research/AAECRightPrefix20Bound/text_evidence.zip>) | 27 | 3 | 305,974 |
 | [reports/research/AAECRightPrefix20Encoding/text_evidence.zip](<../reports/research/AAECRightPrefix20Encoding/text_evidence.zip>) | 34 | 1 | 460,866 |

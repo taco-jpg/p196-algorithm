@@ -8,9 +8,9 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 2,079 research/guide documents and 1,394 plain-text records; 3,098 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 2,081 research/guide documents and 1,403 plain-text records; 3,109 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
-Frozen packages contain 34,943 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
+Frozen packages contain 34,961 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
 All non-Lean files, including programs and raw computational artifacts, have an evidence role and nearby context in [files.csv](catalog/files.csv); archive members have their own complete ledger. Artifact review means that statement ownership still needs mapping, not that the data assert a theorem or that the result is unproved. Maintenance receipts are explicitly distinguished from mathematical artifacts.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **3,098 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **3,109 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -34,11 +34,11 @@ Each of the **3,098 source records** appears in exactly one section below. These
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 134 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 92 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 94 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 1,342 |
-| **[Total](#source-queue)** | **3,098** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 1,351 |
+| **[Total](#source-queue)** | **3,109** |
 
 ## Status meanings
 
@@ -1794,7 +1794,7 @@ Each of the **3,098 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 92.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 94.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1805,6 +1805,8 @@ Each of the **3,098 source records** appears in exactly one section below. These
 | [reports/research/AAECCanonicalRightRestoration/README.md](<../reports/research/AAECCanonicalRightRestoration/README.md>) | Failure/correction mentions at source lines 25, 27, 29, 37. | No candidate located |
 | [reports/research/AAECCombinedLowNineTerminal/README.md](<../reports/research/AAECCombinedLowNineTerminal/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 14. | No candidate located |
 | [reports/research/AAECLowPairCompleteEncoding/README.md](<../reports/research/AAECLowPairCompleteEncoding/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [reports/research/AAECPrefixThreePartialCertificate/README.md](<../reports/research/AAECPrefixThreePartialCertificate/README.md>) | Scope/open passages at source lines 14. Failure/correction mentions at source lines 25. | No candidate located |
+| [reports/research/AAECPrefixThreeReportIntake01/README.md](<../reports/research/AAECPrefixThreeReportIntake01/README.md>) | Failure/correction mentions at source lines 3, 7. | No candidate located |
 | [reports/research/AAECRightPrefix205Successor/README.md](<../reports/research/AAECRightPrefix205Successor/README.md>) | Failure/correction mentions at source lines 29. | No candidate located |
 | [reports/research/AAECRightPrefix20Bound/README.md](<../reports/research/AAECRightPrefix20Bound/README.md>) | Failure/correction mentions at source lines 16. | No candidate located |
 | [reports/research/AAECRightPrefixThree/README.md](<../reports/research/AAECRightPrefixThree/README.md>) | Failure/correction mentions at source lines 25. | No candidate located |
@@ -1967,7 +1969,7 @@ Each of the **3,098 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 1,342.
+**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 1,351.
 
 | Source | Coverage status | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -2688,6 +2690,15 @@ Each of the **3,098 source records** appears in exactly one section below. These
 | [reports/research/AAECLowPairEncoding/INPUT_MANIFEST.json.txt](<../reports/research/AAECLowPairEncoding/INPUT_MANIFEST.json.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [Agent2SaturatedProfile](RESEARCH_INDEX.md#agent2saturatedprofile), [Core](RESEARCH_INDEX.md#core), [Drafts.Agent120NeutralBandCalibration](DRAFT_INDEX.md#draftsagent120neutralbandcalibration), [Drafts.D20261015Agent2ComplementarySearchAlternatingCharge](DRAFT_INDEX.md#draftsd20261015agent2complementarysearchalternatingcharge), [LatticeBand](RESEARCH_INDEX.md#latticeband), [MovingWall](RESEARCH_INDEX.md#movingwall), [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N152CycleLift](RESEARCH_INDEX.md#n152cyclelift), [N228CycleLift](RESEARCH_INDEX.md#n228cyclelift), [N76AssemblyMod11](RESEARCH_INDEX.md#n76assemblymod11), [N76CycleLift](RESEARCH_INDEX.md#n76cyclelift), [N76DeterministicSuccessor](RESEARCH_INDEX.md#n76deterministicsuccessor), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [N76WidthFourExclusion](RESEARCH_INDEX.md#n76widthfourexclusion), [P8UniversalPump](RESEARCH_INDEX.md#p8universalpump), [PaperMod11](RESEARCH_INDEX.md#papermod11), [RootedAllPhaseMod11](RESEARCH_INDEX.md#rootedallphasemod11), [UniformCapAccounting](RESEARCH_INDEX.md#uniformcapaccounting), [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing), [UniformCapPrefixGraph](RESEARCH_INDEX.md#uniformcapprefixgraph), [V3JunctionClosure](RESEARCH_INDEX.md#v3junctionclosure) |
 | [reports/research/AAECLowPairEncoding/RightLowPairEncoding.lean.txt](<../reports/research/AAECLowPairEncoding/RightLowPairEncoding.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing) |
 | [reports/research/AAECLowPairProjection/RightLowPairProjection.lean.txt](<../reports/research/AAECLowPairProjection/RightLowPairProjection.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing) |
+| [reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeArithmetic.lean.txt](<../reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeArithmetic.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing) |
+| [reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeBoolReflection.lean.txt](<../reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeBoolReflection.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing) |
+| [reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeCheck000.lean.txt](<../reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeCheck000.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing) |
+| [reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeCheck000Q00.lean.txt](<../reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeCheck000Q00.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing) |
+| [reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeCheck001.lean.txt](<../reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeCheck001.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing) |
+| [reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeChunkArithmetic.lean.txt](<../reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeChunkArithmetic.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeData.lean.txt](<../reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeData.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing) |
+| [reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeDivision.lean.txt](<../reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeDivision.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing) |
+| [reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeRank.lean.txt](<../reports/research/AAECPrefixThreePartialCertificate/sources/RightPrefixThreeRank.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing) |
 | [reports/research/AAECRightPrefix205Successor/RightPrefix205Successor.lean.txt](<../reports/research/AAECRightPrefix205Successor/RightPrefix205Successor.lean.txt>) | linked-lean-coverage-needs-review | Failure/correction mentions at source lines 3. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing) |
 | [reports/research/AAECRightPrefix20Bound/RightPrefix205Successor.lean.txt](<../reports/research/AAECRightPrefix20Bound/RightPrefix205Successor.lean.txt>) | linked-lean-coverage-needs-review | Failure/correction mentions at source lines 3. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing) |
 | [reports/research/AAECRightPrefix20Encoding/RightPrefix20Encoding.lean.txt](<../reports/research/AAECRightPrefix20Encoding/RightPrefix20Encoding.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing) |
