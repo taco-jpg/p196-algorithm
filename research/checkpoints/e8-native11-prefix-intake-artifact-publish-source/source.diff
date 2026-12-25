@@ -1,0 +1,211 @@
+--- history/e382/publish_original_artifacts.py
++++ source/publish_original_artifacts.py
+@@ -1,23 +1,28 @@
+ #!/usr/bin/env python3
++"""Preserve the exact successful native11 prefix intake artifacts as immutable Git objects only."""
+-"""Preserve the exact failed native11 proof result as immutable Git objects only."""
+ from pathlib import PurePosixPath, Path
+ import base64, hashlib, io, json, os, resource, signal, stat, time
+ import urllib.request, urllib.error, urllib.parse, zipfile
+ 
+ REPO = "taco-jpg/p196-algorithm"
++BRANCH = "research/e8-native11-prefix-intake-artifact-publish"
++WORKFLOW = ".github/workflows/research-e8-native11-prefix-intake-artifact-publish.yml"
++ORIGINAL_RUN = 51739934295
++ORIGINAL_JOB = 159948250676
++ORIGINAL_HEAD = "04509399454452fa1018f8a76dfd6957e4f1c851"
+-BRANCH = "research/e8-native11-proof-artifact-publish"
+-WORKFLOW = ".github/workflows/research-e8-native11-proof-artifact-publish.yml"
+-ORIGINAL_RUN = 51731625925
+-ORIGINAL_JOB = 159921774842
+-ORIGINAL_HEAD = "a2c324f64a7a102144dad4df6f57875853845ba3"
+ EXPECTED = {
++    17830053224: (87421203, "b80152a910bde45a6bba55af3a648598fc79df8d7180061244a3424a6fbe3275", "original_output"),
++    17830227723: (432, "21866eca7332f939981595c57a35b2ac8af1975ecabc018c685335f54491fc9a", "original_upload_receipt"),
+-    17827653710: (134489392, "50bf6da156fa54dc3aeee5a2f644d63d1d665a25a075850b9bf38792fb185ff3", "original_output"),
+-    17829015059: (378, "656004b2317ff1bf4bf41f3bbff8bd78e2b4f2df38a35a041f9353912ff7980a", "original_upload_receipt"),
+ }
++PREFIX = "reports/research/EightPrefixIntake/51739934295"
+-PREFIX = "reports/research/EightPrefixCertificateNative/e8-native-depth4-partition-foundation11-51731625925"
+ PART = 4 * 1024**2
+ MAX_EXPANDED = 512 * 1024**2
+ MAX_MEMBER = 64 * 1024**2
++PACKED_ARTIFACT = 17830053224
++PACKED_MEMBER = "packed/intake_delta_content.zip"
++PACK_RECEIPT_MEMBER = "packed/PACK_RECEIPT.json"
++PACKER_SHA = "b87588c8dc9da1d56bc6bc8ad24331c9c8f3a3b2cd6b5620aa7fdd8c68679458"
++INTAKE_PLAN_SHA = "88dda873ab77c02ea16e1a67bdccf552210dcabfd867cf64d40a48e7580f285a"
+ TOKEN = None
+ RECEIPT = None
+ STATE = {"status": "STARTED", "original_run": ORIGINAL_RUN, "original_job": ORIGINAL_JOB,
+@@ -109,6 +114,50 @@
+     record["status"] = "DOWNLOADED_ORIGINAL_BYTES"; save()
+     return bytes(data)
+ 
++def inspect_packed_member(z, aid, infos):
++    if aid != PACKED_ARTIFACT:
++        return None
++    by_name = {info.filename: info for info in infos}
++    assert len(by_name) == len(infos)
++    receipt_info = by_name[PACK_RECEIPT_MEMBER]
++    member = by_name[PACKED_MEMBER]
++    for info in (receipt_info, member):
++        assert not info.is_dir() and not info.flag_bits & 1
++        assert stat.S_IFMT(info.external_attr >> 16) in (0, stat.S_IFREG)
++    assert 0 < receipt_info.file_size <= 64 * 1024
++    raw = z.read(receipt_info)
++    assert len(raw) == receipt_info.file_size
++    receipt = json.loads(raw)
++    assert receipt["status"] == "EXACT_DELTA_CONTENT_TRANSPORT_PACK_PASS"
++    assert receipt["producer_sha256"] == PACKER_SHA
++    assert receipt["delta_archive"] == "intake_delta_content.zip"
++    assert receipt["original_source_unchanged"] is True
++    assert receipt["original_receipts_rewritten"] is False
++    assert receipt["base_archive_modified"] is False
++    assert receipt["proof_or_intake_invocations"] == 0
++    accepted = receipt["accepted_input"]
++    assert type(accepted["pairs"]) is int and accepted["pairs"] == 638
++    assert accepted["source_plan_sha256"] == INTAKE_PLAN_SHA
++    for key in ("source_plan_sha256", "intake_receipt_sha256", "modules_sha256"):
++        digest = accepted[key]
++        assert isinstance(digest, str) and len(digest) == 64
++        assert all(char in "0123456789abcdef" for char in digest)
++    size = receipt["delta_archive_bytes"]
++    digest = receipt["delta_archive_sha256"]
++    assert type(size) is int and 0 < size == member.file_size <= MAX_EXPANDED
++    assert isinstance(digest, str) and len(digest) == 64
++    assert all(char in "0123456789abcdef" for char in digest)
++    return {"artifact_id": aid, "member": PACKED_MEMBER, "bytes": size,
++        "sha256": digest, "compressed_bytes": member.compress_size,
++        "original_zip_mode": oct(member.external_attr >> 16),
++        "original_crc32": member.CRC,
++        "pack_receipt": {"member": PACK_RECEIPT_MEMBER, "bytes": len(raw), "sha256": sha(raw)},
++        "original_accepted_input_observed": accepted,
++        "representation": "opaque_member_parts" if size > MAX_MEMBER else "original_member_file",
++        "ordinary_member_cap": MAX_MEMBER, "unchanged_total_expanded_cap": MAX_EXPANDED,
++        "inner_archive_expanded": False, "recompression": False,
++        "acceptance_revalidation_performed": False}
++
+ def main():
+     global TOKEN, RECEIPT
+     if not __debug__: raise RuntimeError("Python optimization is forbidden")
+@@ -119,7 +168,7 @@
+     assert os.environ["GITHUB_JOB"] == "preserve"
+     TOKEN = os.environ.pop("GH_TOKEN")
+     assert TOKEN
++    out = Path(os.environ["RUNNER_TEMP"]) / "e8-native11-prefix-intake-artifact-publication"
+-    out = Path(os.environ["RUNNER_TEMP"]) / "e8-native11-proof-artifact-publication"
+     assert not out.exists()
+     out.mkdir(mode=0o700)
+     RECEIPT = out / "PUBLICATION_RECEIPT.json"
+@@ -146,12 +195,12 @@
+         assert prior["workflow_runs"][0]["id"] == STATE["publisher_run"]
+         original = request("/actions/runs/" + str(ORIGINAL_RUN))
+         assert original["head_sha"] == ORIGINAL_HEAD and original["run_attempt"] == 1
++        assert original["status"] == "completed" and original["conclusion"] == "success"
++        assert original["head_branch"] == "research/e8-native11-prefix-intake-direct01"
++        assert original["path"] == ".github/workflows/research-e8-native11-prefix-intake-direct01.yml"
+-        assert original["status"] == "completed" and original["conclusion"] == "failure"
+-        assert original["head_branch"] == "research/e8-hosted-native11-foundation"
+-        assert original["path"] == ".github/workflows/research-e8-hosted-native11-foundation.yml"
+         jobs = request("/actions/runs/" + str(ORIGINAL_RUN) + "/jobs")
+         assert len(jobs["jobs"]) == 1 and jobs["jobs"][0]["id"] == ORIGINAL_JOB
++        assert jobs["jobs"][0]["conclusion"] == "success"
+-        assert jobs["jobs"][0]["conclusion"] == "failure"
+         source = request("/git/commits/" + STATE["publisher_commit"])
+         tree = source["tree"]["sha"]
+         STATE["base_tree"] = tree
+@@ -188,6 +237,45 @@
+                 entry["sha"] = blob_cache[oid]
+             pending.append(entry); STATE["files"].append(row)
+             if pending_bytes >= 1000000 or len(pending) >= 150: flush()
++        def add_large_packed_member(z, info, aid, binding):
++            assert aid == PACKED_ARTIFACT and info.filename == PACKED_MEMBER
++            assert binding["member"] == info.filename and binding["bytes"] == info.file_size
++            assert MAX_MEMBER < info.file_size <= MAX_EXPANDED
++            digest = hashlib.sha256()
++            object_digest = hashlib.sha1(b"blob " + str(info.file_size).encode() + b"\0")
++            offset = 0
++            pieces = []
++            prefix = PREFIX + "/original_member_parts/" + str(aid) + "/" + PACKED_MEMBER
++            with z.open(info) as stream:
++                while True:
++                    piece = stream.read(PART)
++                    if not piece:
++                        break
++                    assert 0 < len(piece) <= PART and offset + len(piece) <= info.file_size
++                    digest.update(piece); object_digest.update(piece)
++                    path = prefix + "/part-" + str(len(pieces)).zfill(3) + ".bin"
++                    add(path, piece, {"artifact_id": aid, "zip_member": info.filename,
++                        "offset": offset, "opaque_original_zip": True, "original_member_part": True})
++                    pieces.append({"path": path, "offset": offset, "bytes": len(piece),
++                        "sha256": sha(piece), "git_blob_sha": git_blob(piece)})
++                    offset += len(piece)
++                assert stream.read(1) == b""
++            assert offset == info.file_size and digest.hexdigest() == binding["sha256"]
++            manifest = {"schema": "e8-exact-original-large-zip-member-parts-v1",
++                "artifact_id": aid, "original_member": info.filename,
++                "original_member_path": PREFIX + "/" + EXPECTED[aid][2] + "/" + info.filename,
++                "original_member_bytes": offset, "original_member_sha256": digest.hexdigest(),
++                "original_member_git_blob_sha": object_digest.hexdigest(),
++                "original_member_git_blob_created": False,
++                "original_zip_mode": oct(info.external_attr >> 16), "original_crc32": info.CRC,
++                "parts": pieces, "pack_receipt_binding": binding,
++                "all_original_member_bytes_preserved": True,
++                "inner_archive_expanded": False, "recompression": False}
++            add(prefix + "/PARTS.json",
++                (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode(),
++                {"generated_exact_original_member_slice_manifest": True})
++            STATE.setdefault("large_original_members", []).append(manifest)
++            save()
+         for aid in sorted(EXPECTED):
+             data = download(aid)
+             archive_parts = []
+@@ -202,10 +290,28 @@
+             add(PREFIX + "/original_archives/" + str(aid) + "/PARTS.json",
+                 (json.dumps(parts_manifest, indent=2, sort_keys=True) + "\n").encode(),
+                 {"generated_exact_byte_slice_manifest": True})
++            flush()
++            STATE["artifacts"][-1]["status"] = "OPAQUE_ORIGINAL_ARCHIVE_PRESERVED"
++            save()
+             with zipfile.ZipFile(io.BytesIO(data)) as z:
+                 infos = z.infolist()
+                 assert 0 < len(infos) <= 10000
+                 assert sum(i.file_size for i in infos) <= MAX_EXPANDED
++                packed = inspect_packed_member(z, aid, infos)
++                inspection = {"artifact_id": aid, "archive_bytes": len(data),
++                    "archive_sha256": sha(data), "member_count": len(infos),
++                    "expanded_bytes": sum(i.file_size for i in infos),
++                    "packed_member": packed,
++                    "members": [{"name": i.filename, "bytes": i.file_size,
++                        "compressed_bytes": i.compress_size, "crc32": i.CRC,
++                        "original_zip_mode": oct(i.external_attr >> 16),
++                        "directory": i.is_dir()} for i in infos],
++                    "no_inner_archive_expansion": True, "no_recompression": True}
++                STATE.setdefault("archive_inspections", []).append(inspection); save()
++                add(PREFIX + "/archive_inspections/" + str(aid) + ".json",
++                    (json.dumps(inspection, indent=2, sort_keys=True) + "\n").encode(),
++                    {"generated_original_archive_directory_observation": True})
++                flush()
+                 names = set()
+                 for info in infos:
+                     name = info.filename; rel = PurePosixPath(name)
+@@ -216,9 +322,17 @@
+                     kind = stat.S_IFMT(info.external_attr >> 16)
+                     assert kind in (0, stat.S_IFREG, stat.S_IFDIR) and not info.flag_bits & 1
+                     if info.is_dir(): continue
++                    assert kind != stat.S_IFDIR and 0 <= info.file_size
++                    if aid == PACKED_ARTIFACT and name == PACKED_MEMBER:
++                        assert packed is not None and info.file_size == packed["bytes"]
++                        if info.file_size > MAX_MEMBER:
++                            add_large_packed_member(z, info, aid, packed)
++                            continue
++                    assert info.file_size <= MAX_MEMBER
+-                    assert kind != stat.S_IFDIR and 0 <= info.file_size <= MAX_MEMBER
+                     raw = z.read(info)
+                     assert len(raw) == info.file_size
++                    if aid == PACKED_ARTIFACT and name == PACKED_MEMBER:
++                        assert sha(raw) == packed["sha256"]
+                     add(PREFIX + "/" + EXPECTED[aid][2] + "/" + rel.as_posix(), raw,
+                         {"artifact_id": aid, "zip_member": name, "original_zip_mode": oct(info.external_attr >> 16)})
+             STATE["artifacts"][-1]["status"] = "EXACT_ARCHIVE_AND_MEMBERS_PREPARED"; save()
