@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroLowHSmallStrip
+#print axioms Direct196Overflow.AZeroLowHSmallStrip.small_delay_upper_strip_impossible

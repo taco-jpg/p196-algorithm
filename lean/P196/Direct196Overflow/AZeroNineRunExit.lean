@@ -34,8 +34,8 @@ theorem actual_first_non_nine_exit
       (actualState L q start).high = 0 →
       HasFirstExit q L start := by
     intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
+    induction n using Nat.strongRecOn with
+    | ind n ih =>
       intro start hmeasure hroom' hl' hh'
       by_cases hn : q start = 9
       · have hstart : start < L := by omega

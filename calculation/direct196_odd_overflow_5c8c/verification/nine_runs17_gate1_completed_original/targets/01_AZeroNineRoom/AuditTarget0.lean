@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroNineRoom
+#print axioms Direct196Overflow.AZeroNineRoom.nine_next_ports
+#print axioms Direct196Overflow.AZeroNineRoom.actual_nine_advances_room
+#print axioms Direct196Overflow.AZeroNineRoom.width_one_less_nine_advances_room
