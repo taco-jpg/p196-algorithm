@@ -1,0 +1,165 @@
+name: P196 exact439 completion30
+'on':
+  push:
+    branches:
+      - research/ffba-completion30-20261224
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ffba-completion30
+  cancel-in-progress: false
+jobs:
+  reuse-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+      P196_PACKET: research/checkpoints/ffba-left-tail-verified52/completion30-hosted-20261224
+      P196_SOURCE: research/checkpoints/ffba-left-tail-verified52/completion30-source-20261224
+      P196_INTAKE: research/checkpoints/ffba-left-tail-verified52/accepted439-intake-controls-20261224
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            research/checkpoints/ffba-left-tail-verified52/completion30-hosted-20261224
+            research/checkpoints/ffba-left-tail-verified52/completion30-source-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted439-intake-controls-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted222-artifact-inventory-preparation-20261224
+      - name: Validate all actual checkout inputs and the exact36 source cohort
+        run: |
+          python3 - <<'PY'
+          import ast,hashlib,json,os,pathlib
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          raw=(packet/"control_manifest.json").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="08d1f0c47e725f06549faef499e7f372633a0dbe07cf5ed3acaa6d756ee45436"
+          control=json.loads(raw)
+          for item in control["files"]:
+              path=pathlib.Path(item["path"])
+              raw=path.read_bytes()
+              assert hashlib.sha256(raw).hexdigest()==item["sha256"],str(path)
+              assert len(raw)==item["bytes"],str(path)
+              if path.suffix==".py": ast.parse(raw)
+          assert control["accepted_pairs"]==439
+          assert control["new_modules"]==36 and control["new_endpoint_audits"]==68
+          assert control["accepted_source_compilations"]==control["accepted_object_replays"]==0
+          assert control["new_queries"]==0 and not control["p196_decided"]
+          print("EXACT439_AND_COMPLETION30_ACTUAL_CHECKOUT_INPUTS_PASS")
+          PY
+      - name: Validate the exact source and controller interfaces before intake
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$P196_PACKET/validate_static.py" --checkout "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/p196_completion30_static_validation.json" 2>&1 | tee "$RUNNER_TEMP/p196_completion30_static_validation.log"
+      - name: Download the original partially successful completion29 artifact
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,importlib.util,os,pathlib
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          helper=packet.parent/"accepted222-artifact-inventory-preparation-20261224/inventory.py"
+          assert hashlib.sha256(helper.read_bytes()).hexdigest()=="904ed9a93afd0451d2ce4c894a4738cce52cabbc2d9759cbac70f492dd384fbb"
+          spec=importlib.util.spec_from_file_location("pinned_downloader",helper)
+          module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+          directory=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_completion30_inputs"
+          directory.mkdir()
+          items=[{"id":17834065800,"size_in_bytes":339026645,"sha256":"9152040f8583876775740dffea72b4efeddf49765eb44f34ee34023b1df8231d"}]
+          for item in items:
+              status=module.download_artifact("taco-jpg/p196-algorithm",item,directory/(str(item["id"])+".zip"),os.environ["P196_GITHUB_TOKEN"])
+              print(item["id"],status,flush=True)
+          PY
+      - name: Install the pinned Lean toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --silent --location --retry 4 --retry-delay 2 --retry-max-time 90 --connect-timeout 15 --max-time 60 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh --output "$RUNNER_TEMP/ffba_elan_init.sh"
+          sh "$RUNNER_TEMP/ffba_elan_init.sh" -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build only the official pinned checker tool
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          git init "$RUNNER_TEMP/ffba-completion30-official-checker"
+          git -C "$RUNNER_TEMP/ffba-completion30-official-checker" remote add origin https://github.com/leanprover/lean4checker
+          git -C "$RUNNER_TEMP/ffba-completion30-official-checker" fetch --depth=1 origin e11f65c651edd58d68ba260015d2bfde5102cd7f
+          git -C "$RUNNER_TEMP/ffba-completion30-official-checker" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ffba-completion30-official-checker" rev-parse HEAD)" = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
+          cd "$RUNNER_TEMP/ffba-completion30-official-checker"
+          lake build Lean4Checker lean4checker 2>&1 | tee "$RUNNER_TEMP/p196_completion30_inputs/checker-build.log"
+      - name: Reuse439 original accepted pairs without proof execution
+        run: |
+          python3 - <<'PY'
+          import os,pathlib,subprocess,sys
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          source=pathlib.Path(os.environ["P196_SOURCE"])
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          checker=temp/"ffba-completion30-official-checker"
+          lean=subprocess.check_output([str(pathlib.Path.home()/".elan/bin/elan"),"which","lean"],cwd=checker,text=True).strip()
+          subprocess.run([sys.executable,str(packet/"completion30_runner.py"),"prepare",
+              "--prior-artifact",str(temp/"p196_completion30_inputs/17834065800.zip"),
+              "--target-package",str(source),"--work",str(temp/"p196_exact439_completion30"),
+              "--lean",lean,"--checker",str(checker/".lake/build/bin/lean4checker")],check=True)
+          PY
+      - name: Verify36 new modules and68 endpoints preserving individual results
+        timeout-minutes: 330
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,pathlib,subprocess,sys
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          work=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_exact439_completion30"
+          plan_sha=hashlib.sha256((work/"plan.json").read_bytes()).hexdigest()
+          subprocess.run([sys.executable,str(packet/"completion30_runner.py"),"targets",
+              "--work",str(work),"--plan-sha256",plan_sha],check=True)
+          PY
+      - name: Preserve every original and new individual outcome
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,pathlib,shutil
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          work=temp/"p196_exact439_completion30"
+          work.mkdir(exist_ok=True)
+          for env,name in [("P196_PACKET","published_controls"),
+                           ("P196_SOURCE","published_sources"),
+                           ("P196_INTAKE","published_intake")]:
+              shutil.copytree(pathlib.Path(os.environ[env]),work/name,dirs_exist_ok=True)
+          workflow=pathlib.Path(".github/workflows/ffba-completion30.yml")
+          if workflow.is_file(): shutil.copyfile(workflow,work/"published_controls/workflow.yml.txt")
+          log=temp/"p196_completion30_inputs/checker-build.log"
+          if log.is_file(): shutil.copyfile(log,work/"checker-build.log")
+          for name,destination in [("p196_completion30_static_validation.json","static_review_validation.json"),
+                                   ("p196_completion30_static_validation.log","static_review_validation.log")]:
+              source=temp/name
+              if source.is_file(): shutil.copyfile(source,work/destination)
+          paths=[work/"static_review_validation.json",work/"reuse_prepare_status.json",work/"prepare_status.json",
+                 work/"intake.json",work/"new_target_gate/receipt.json"]
+          paths+=sorted((work/"lean/verification").glob("*/*/receipt.json"))
+          for path in paths:
+              if not path.is_file(): continue
+              raw=path.read_bytes();relative=str(path.relative_to(work))
+              print("RECEIPT_SHA256 "+hashlib.sha256(raw).hexdigest()+" "+relative)
+              print("BEGIN_FULL_RECEIPT "+relative)
+              print(raw.decode(),end="" if raw.endswith(b"\n") else "\n")
+              print("END_FULL_RECEIPT "+relative)
+          print("INDIVIDUAL_PASSES_ONLY;FAILED_AND_BLOCKED_NOT_ACCEPTED;P196_UNDECIDED")
+          PY
+      - name: Save original closure and all proof and failure records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-exact439-completion30-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_exact439_completion30
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+

@@ -1,0 +1,61 @@
+from pathlib import Path
+import hashlib,json,zipfile,shutil
+R=Path('/tmp/p196_accepted426_preparation');F=R/'frozen';fixture=R/'metadata_fixture';fixture.mkdir(exist_ok=False)
+sha=lambda b:hashlib.sha256(b).hexdigest()
+def emit(p,b):
+ p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
+def pin(b,member=None):
+ r={'sha256':sha(b),'bytes':len(b)}
+ if member is not None:r['member']=member
+ return r
+prior=json.loads((R/'prior417_files.json').read_text())
+peer=Path('/tmp/p196_completion28_peer_review_cf685837')
+pm=json.loads((peer/'manifest.json').read_text())
+assert sha((peer/'manifest.json').read_bytes())=='57d90f303cf773a5c7415a90684751d10255d3890a7e854c2d8a57fef0740f6e'
+supp={}
+for entry in pm['files']+[{'path':'manifest.json','sha256':sha((peer/'manifest.json').read_bytes()),'utf8_bytes':(peer/'manifest.json').stat().st_size}]:
+ b=(peer/entry['path']).read_bytes();assert sha(b)==entry['sha256'] and len(b)==entry['utf8_bytes']
+ rel='supplemental_git_evidence/completion28-peer-review-20261224/'+entry['path']
+ emit(F/rel,b);supp[rel]=pin(b)
+origin={'schema':'p196-completion28-supplemental-peer-origin/v1','source_commit':'2b61236f7dc1644c8d22490e6b817c657a11b04d','source_prefix':'research/checkpoints/ffba-left-tail-verified52/completion28-peer-review-20261224','review_sha256':'66c48558ece4db8967a9a365bbdbb6374101daf8f0c9d0b3145d5aa35be863ba','manifest_sha256':'57d90f303cf773a5c7415a90684751d10255d3890a7e854c2d8a57fef0740f6e','provenance':'Fresh immutable review/manifest readbacks; all27 manifest records matched local original bytes','files':supp,'archive_members':False}
+ob=(json.dumps(origin,indent=2,sort_keys=True)+'\n').encode();orel='supplemental_git_evidence/origin.json';emit(F/orel,ob);supp[orel]=pin(ob)
+aliases={'accepted417.json':'accepted417.json','plan.json':'plan.json','intake.json':'intake.json','prepare_status.json':'prepare_status.json','reuse_prepare_status.json':'reuse_prepare_status.json','gate_receipt.json':'new_target_gate/receipt.json','actual_hosted_static_validation.json':'static_review_validation.json','actual_hosted_static_validation.log':'static_review_validation.log','target_manifest.json':'published_sources/manifest.json','registry.json':'published_sources/registry.json','source_interface_review.json':'published_controls/source_interface_review.json','source_tree_binding.json':'published_controls/source_tree_binding.json','intake_independent_review.json':'published_controls/intake_independent_review.json','original_controller.py':'published_controls/completion28_runner.py','original_control_manifest.json':'published_controls/control_manifest.json','original_hosted_validator.py':'published_controls/validate_static.py','original_workflow.yml':'published_controls/workflow.yml.txt','transport_workflow.yml':'transport_successor/workflow.yml.txt'}
+with zipfile.ZipFile('/tmp/p196_completion28_transport1_terminal_51735367690/P196_Completion28_Transport1_Original_51735367690.zip') as z:
+ names=z.namelist();g=json.loads(z.read('new_target_gate/receipt.json'));p=json.loads(z.read('plan.json'));m=json.loads(z.read('published_sources/manifest.json'))
+ tree=json.loads(z.read('published_controls/source_tree_binding.json'))
+ for n in names:
+  for prefix,out in [('published_sources/','source_publication/'),('published_controls/','control_publication/'),('transport_successor/','transport_successor/')]:
+   if n.startswith(prefix):aliases[out+n[len(prefix):]]=n
+ history={}
+ for n in names:
+  if n.startswith('prior_'):
+   assert not n.endswith(('.olean','.pyc'))
+   b=z.read(n);history[n]=pin(b);emit(fixture/n,b)
+ files={}
+ base=fixture/'prior_completion28_transport1'
+ for rel,member in sorted(aliases.items()):
+  b=z.read(member);files[rel]=pin(b,member);emit(base/rel,b)
+ def member(pth):
+  marker='/p196_exact417_completion28/';assert marker in pth;return pth.split(marker,1)[1]
+ for row,rec in zip(p['new_targets'],g['targets']):
+  q=base/'records'/row['module'].replace('.','_')
+  source=z.read('lean/'+row['target_source_path']);assert sha(source)==row['source_sha256'];emit(q/'source.lean',source)
+  if 'builder_receipt' not in rec:continue
+  rb=z.read(member(rec['builder_receipt']));assert sha(rb)==rec['builder_receipt_sha256'];emit(q/'receipt.json',rb);br=json.loads(rb)
+  assert z.read(member(br['source_snapshot']))==source
+  for step in br['steps']:
+   b=z.read(member(step['log']));assert sha(b)==step['log_sha256'];emit(q/(step['name']+'.log'),b)
+  if rec['status']=='PASSED':
+   a=rec['imported_endpoint_audit'];emit(q/'imported_audit.lean',z.read(member(a['command'][-1])));emit(q/'imported_audit.log',z.read(member(a['log'])))
+  assert not rec.get('quarantined_object')
+ cfg={'schema':'p196-exact426-original-cohort-bindings/v1','artifact':{'id':17829385052,'bytes':318175091,'sha256':'224badd4a773be611bf7d0df5fcad23995c3bfc94427053f8ea0077ca59a2458'},'run':51735367690,'job':159933661420,'source_commit':'9685b274ed0f89ba038b8ce7b751492f820a526e','core417_sha256':sha((F/'prior417/accepted417_core.json').read_bytes()),'core426_sha256':sha((F/'accepted426_core.json').read_bytes()),'prior417_adapter_sha256':prior['intake_reuse417.py']['sha256'],'prior417_files':prior,'prior_history_members':history,'preserved_original_bindings_sha256':sha((F/'completion28_original_bindings.json').read_bytes()),'cohort':{'label':'completion28_transport1','files':files,'new_modules':23,'new_endpoints':45,'passed_endpoints':18,'passed':[r['module'] for r in g['targets'] if r['status']=='PASSED'],'failed':g['failed_modules'],'blocked':g['blocked_modules'],'registry_key':'Completion28'},'new_registry_roots':sorted(set(r['module'] for r in p['new_targets'])-{d for r in p['new_targets'] for d in r['imports']}),'source_scope':m['scope'],'accepted_context':m['accepted_context'],'source_tree_contract':{k:v for k,v in tree.items() if not isinstance(v,(dict,list))},'supplemental_git_files':supp,'supplemental_origin':orel,'supplemental_wrapper_review':'supplemental_git_evidence/completion28-peer-review-20261224/review.json'}
+ cb=(json.dumps(cfg,indent=2,sort_keys=True)+'\n').encode();emit(F/'cohort_binding.json',cb)
+root_review=Path('/tmp/p196_completion28_transport1_root_terminal')
+for p in root_review.iterdir():
+ if p.is_file():emit(F/'preservation/root_original_review'/p.name,p.read_bytes())
+custody=Path('/tmp/p196_completion28_transport1_terminal_51735367690')
+for n in ['library_preservation_receipt.json','custody.json','failure_extraction.json','failure_pin_check.json']:
+ emit(F/'preservation'/n,(custody/n).read_bytes())
+for p in (custody/'initial_selector_failure').iterdir():emit(F/'preservation/initial_selector_failure'/p.name,p.read_bytes())
+emit(F/'preparation/generate_context.py.txt',Path(__file__).read_bytes())
+print(json.dumps({'config_sha256':sha(cb),'config_bytes':len(cb),'prior_files':len(prior),'prior_history':len(history),'cohort_files':len(files),'source_files':122,'current_controls':19,'transport_files':17,'supplemental_files':len(supp),'fixture_files':sum(p.is_file() for p in fixture.rglob('*'))},indent=2))
