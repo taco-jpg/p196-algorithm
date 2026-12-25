@@ -1,225 +1,228 @@
-# Native-only verification of the frozen physical-migration candidate.
-# Final organization checks remain required on the completed descendant.
-name: Verify physical migration native inputs
+name: Recover pinned migration source only
+
 on:
   push:
-    branches: [maintenance/subject-migration-runtime-20261224]
-    paths:
-      - .github/workflows/subject-migration.yml
-      - docs/audit/migrations/source-transport/**
+    branches:
+      - maintenance/subject-migration-source-recovery-20261225
+
 permissions:
   contents: read
+
 concurrency:
-  group: p196-physical-subject-migration
+  group: p196-isolated-source-recovery-20261225
   cancel-in-progress: false
+
 defaults:
   run:
     shell: bash --noprofile --norc -e -o pipefail {0}
-env:
-  P196_CANDIDATE_COMMIT: f1456b7c541ac609c61e2124121ae82f9aeb8712
-  P196_CANDIDATE_TREE: 442a418d6d6c27117a04800db6d00dfcf32f2279
-  P196_TRANSPORT_MANIFEST_SHA256: 45d2212608233d9f3727c1b23632dfcd28d06984c152f86dd668855fae8f3e18
-  P196_CONTROL: ${{ github.workspace }}/.migration-control/docs/audit/migrations/source-transport
+
 jobs:
-  native:
-    runs-on: ubuntu-latest
-    timeout-minutes: 360
-    env:
-      LEAN_NUM_THREADS: "1"
-      KERNEL_REPLAY_JOBS: "1"
-      KERNEL_REPLAY_BATCH_SIZE: "1"
-      KERNEL_REPLAY_CHUNK_SIZE: "1"
-      KERNEL_REPLAY_BUDGET_MIN: "270"
+  source_recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
-      - name: Initialize evidence before checkout
+      - name: Initialize isolated recovery custody
         id: initialize
         timeout-minutes: 1
         env:
-          P196_EVIDENCE: ${{ runner.temp }}/physical-migration-native
-          ELAN_HOME: ${{ runner.temp }}/p196-elan
+          P196_ROOT: ${{ runner.temp }}/p196-source-recovery
         run: |
-          printf 'P196_EVIDENCE=%s\n' "$P196_EVIDENCE" >> "$GITHUB_ENV"
-          printf 'ELAN_HOME=%s\n' "$ELAN_HOME" >> "$GITHUB_ENV"
-          mkdir -p "$P196_EVIDENCE"
-          python3 - <<'PYINIT' > "$P196_EVIDENCE/job-initialization.log" 2>&1
-          import datetime
-          import json
-          import os
+          python3 -I -B - <<'PYINIT'
+          import json, os
+          from datetime import datetime, timezone
           from pathlib import Path
-          receipt = {
-              "schema_version": 1,
-              "status": "started-before-checkout",
-              "started_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "job": os.environ["GITHUB_JOB"],
-              "control_commit": os.environ["GITHUB_SHA"],
-              "candidate_commit": os.environ["P196_CANDIDATE_COMMIT"],
-              "candidate_tree": os.environ["P196_CANDIDATE_TREE"],
-              "manifest_sha256": os.environ["P196_TRANSPORT_MANIFEST_SHA256"],
-              "run_id": os.environ["GITHUB_RUN_ID"],
-              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+          root = Path(os.environ["P196_ROOT"])
+          expected = Path(os.environ["RUNNER_TEMP"]) / "p196-source-recovery"
+          if root != expected or root.exists() or root.is_symlink():
+              raise SystemExit("Fresh dedicated recovery custody directory required")
+          root.mkdir(mode=0o700)
+          context = {
+              "schema": "p196.source-recovery-workflow-bootstrap.v1",
+              "started_at": datetime.now(timezone.utc).isoformat(),
+              "repository": os.environ.get("GITHUB_REPOSITORY"),
+              "ref": os.environ.get("GITHUB_REF"),
+              "controller_commit": os.environ.get("GITHUB_SHA"),
+              "run_id": os.environ.get("GITHUB_RUN_ID"),
+              "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+              "event": os.environ.get("GITHUB_EVENT_NAME"),
+              "source_only": True,
               "native_verification": "not-run",
-              "main_updated": False,
+              "main_updated": False
           }
-          path = Path(os.environ["P196_EVIDENCE"]) / "job-started.json"
-          with path.open("x", encoding="utf-8") as stream:
-              json.dump(receipt, stream, indent=2, sort_keys=True)
-              stream.write("\n")
-              stream.flush()
-              os.fsync(stream.fileno())
-          print(json.dumps(receipt, sort_keys=True))
+          (root / "bootstrap.json").write_text(json.dumps(context, indent=2) + "\n")
+          if (context["repository"] != "taco-jpg/p196-algorithm"
+                  or context["event"] != "push"
+                  or context["ref"] != "refs/heads/maintenance/subject-migration-source-recovery-20261225"):
+              raise SystemExit("Unexpected recovery execution context")
           PYINIT
-          cat "$P196_EVIDENCE/job-initialization.log"
-      - name: Check out immutable control scripts
+
+      - name: Check out the exact inactive-reviewed control source
         id: control_checkout
+        timeout-minutes: 1
         uses: actions/checkout@v4
-        timeout-minutes: 2
         with:
           ref: ${{ github.sha }}
-          path: .migration-control
-          sparse-checkout: docs/audit/migrations/source-transport
+          path: .source-recovery-control
+          sparse-checkout: docs/audit/migrations/source-recovery
+          sparse-checkout-cone-mode: true
           fetch-depth: 1
           persist-credentials: false
-      - name: Check out the exact imported candidate
-        id: candidate_checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 2
-        with:
-          ref: ${{ env.P196_CANDIDATE_COMMIT }}
-          path: repository
-          fetch-depth: 1
-          persist-credentials: false
-      - name: Check candidate commit and tree identities
-        id: candidate_identity
-        working-directory: repository
+          show-progress: false
+
+      - name: Verify the complete recovery runner before execution
+        id: source_pin
         timeout-minutes: 1
+        env:
+          P196_ROOT: ${{ runner.temp }}/p196-source-recovery
+          P196_RUNNER: ${{ github.workspace }}/.source-recovery-control/docs/audit/migrations/source-recovery/restore_pinned_source.py
         run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 30 candidate-identity -- \
-            bash --noprofile --norc -e -o pipefail -c '
-              test "$(git rev-parse HEAD)" = "$P196_CANDIDATE_COMMIT"
-              test "$(git rev-parse HEAD^{tree})" = "$P196_CANDIDATE_TREE"
-              test -z "$(git status --porcelain=v1 --untracked-files=all)"
-            '
-      - name: Restore only this candidate's migrated-identity build progress
-        id: cache_restore
-        uses: actions/cache/restore@v4
-        timeout-minutes: 3
-        with:
-          path: repository/lean/.lake
-          key: lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ env.P196_CANDIDATE_COMMIT }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ env.P196_CANDIDATE_COMMIT }}-
-      - name: Install the unpinned elan manager for exact toolchain preparation
-        id: elan_install
-        working-directory: repository
-        timeout-minutes: 2
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 90 elan-install -- \
-            bash --noprofile --norc -e -o pipefail -c '
-              curl --fail --silent --show-error --location --connect-timeout 30 --max-time 60 \
-                https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-                | bash -s -- -y --default-toolchain none
-              printf "%s\n" "$ELAN_HOME/bin" >> "$GITHUB_PATH"
-            '
-      - name: Prepare exact Lean 4.19.0 and the official pinned checker
-        id: runtime_prepare
-        working-directory: repository
-        timeout-minutes: 10
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 540 runtime-setup -- \
-            python3 "$P196_CONTROL/prepare_runtime.py" \
-              --repo "$GITHUB_WORKSPACE/repository" \
-              --evidence-dir "$P196_EVIDENCE/runtime" \
-              --github-env "$GITHUB_ENV"
-      - name: Run the relocated alert-checker reproduction regressions
-        id: reproduction_tests
-        working-directory: repository
-        timeout-minutes: 1
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 45 reproduction-regressions -- \
-            python3 calculation/certificates/trace-checking/two-epoch-alert-regressions/test_alert_check.py
-      - name: Run the full canonical compilation, kernel replay and axiom gate
-        id: canonical_gate
-        working-directory: repository
-        timeout-minutes: 330
-        run: |
-          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 30 compiler-selector-check -- \
-            python3 -c '
-          import json, os
+          python3 -I -B - <<'PYPIN'
+          import hashlib, json, os
           from pathlib import Path
-          selectors = ("LAKE_OVERRIDE_LEAN", "LEAN_SYSROOT", "LEAN")
-          present = [name for name in selectors if name in os.environ]
-          expected = Path("lean/lean-toolchain").read_text().strip()
-          observed = os.environ.get("ELAN_TOOLCHAIN")
-          print(json.dumps({"alternate_selectors_present": present, "elan_toolchain": observed, "expected_toolchain": expected}))
-          if present or observed != expected:
-              raise SystemExit("Compiler selection differs from the prepared runtime")
-          '
-          ulimit -v 8388608
-          ulimit -s 65536
-          ulimit -t 1200
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            canonical-verification -- \
-            python3 tools/verify.py --report-json "$P196_EVIDENCE/native-verification.json"
-      - name: Save candidate-bound progress after success or failure
-        id: cache_save
-        if: ${{ always() && steps.candidate_identity.outcome == 'success' }}
-        uses: actions/cache/save@v4
-        timeout-minutes: 2
-        with:
-          path: repository/lean/.lake
-          key: lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ env.P196_CANDIDATE_COMMIT }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Preserve step outcomes including setup failures
+          root = Path(os.environ["P196_ROOT"])
+          source = Path(os.environ["P196_RUNNER"])
+          if source.is_symlink() or not source.is_file():
+              raise SystemExit("Regular pinned recovery source required")
+          raw = source.read_bytes()
+          actual = {
+              "bytes": len(raw),
+              "sha256": hashlib.sha256(raw).hexdigest(),
+              "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+          }
+          expected = {"bytes": 62812,
+              "sha256": "0c77b6fe64eca676b2a33a7a3531f83de411b774af4144558487a7003ea35d74",
+              "git_blob": "3cab03513cc9c6114cec45fb7d00b6dffefe2e16"}
+          if actual != expected:
+              raise SystemExit("Recovery runner source identity differs")
+          controls = root / "controls"
+          controls.mkdir(mode=0o700)
+          with (controls / "restore_pinned_source.py").open("xb") as stream:
+              stream.write(raw)
+          with (controls / "source-pin.json").open("x") as stream:
+              json.dump({"path": str(source), "actual": actual, "exact_match": True,
+                         "spec_git_blob": "545491cca0e610832abaaa4bcad48d043540bbf3",
+                         "inventory_manifest_git_blob": "b783f02c8863a14dbb22a9ef13139ebf1d8895c5",
+                         "pure_formatter_git_blob": "384b395b2caf209ca6c2a5644fb77fec52712db5",
+                         "original_importer_git_blob": "4f875a37348bba443506a2ec85028bff4d5d2a33"},
+                        stream, indent=2)
+              stream.write("\n")
+          PYPIN
+
+      - name: Restore the exact source tree and bounded object delta
+        id: recovery
+        timeout-minutes: 23
+        env:
+          P196_ROOT: ${{ runner.temp }}/p196-source-recovery
+          P196_WORK: ${{ runner.temp }}/p196-source-recovery-work
+          P196_RUNNER: ${{ github.workspace }}/.source-recovery-control/docs/audit/migrations/source-recovery/restore_pinned_source.py
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONOPTIMIZE: "0"
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python3 -I -B - <<'PYSTART'
+          import json, os, time
+          from datetime import datetime, timezone
+          from pathlib import Path
+          root = Path(os.environ["P196_ROOT"])
+          record = {
+              "schema": "p196.source-recovery-original-child-phase.v1",
+              "argv": ["python3", "-I", "-B", os.environ["P196_RUNNER"],
+                       "--evidence-root", str(root / "evidence"), "--work-root", os.environ["P196_WORK"]],
+              "started_at": datetime.now(timezone.utc).isoformat(),
+              "started_monotonic": time.monotonic(),
+              "runner_deadline_seconds": 1320,
+              "workflow_step_timeout_minutes": 23,
+              "native_verification": "not-run",
+              "main_updated": False
+          }
+          with (root / "runner-phase-start.json").open("x") as stream:
+              json.dump(record, stream, indent=2)
+              stream.write("\n")
+          PYSTART
+          set -o noclobber
+          set +e
+          python3 -I -B "$P196_RUNNER" --evidence-root "$P196_ROOT/evidence" --work-root "$P196_WORK" > "$P196_ROOT/runner.stdout" 2> "$P196_ROOT/runner.stderr"
+          code=$?
+          set -e
+          export P196_CHILD_EXIT="$code"
+          python3 -I -B - <<'PYEND'
+          import hashlib, json, os, time
+          from datetime import datetime, timezone
+          from pathlib import Path
+          root = Path(os.environ["P196_ROOT"])
+          record = json.loads((root / "runner-phase-start.json").read_bytes())
+          record.update(exit_code=int(os.environ["P196_CHILD_EXIT"]),
+                        finished_at=datetime.now(timezone.utc).isoformat(),
+                        seconds=time.monotonic() - record["started_monotonic"])
+          for name in ("stdout", "stderr"):
+              path = root / ("runner." + name)
+              raw = path.read_bytes()
+              record[name] = {
+                  "path": path.name, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                  "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+              }
+          raw = Path(os.environ["P196_RUNNER"]).read_bytes()
+          record["runner_source_after"] = {
+              "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+              "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+          }
+          expected = json.loads((root / "controls/source-pin.json").read_bytes())["actual"]
+          record["runner_source_unchanged"] = record["runner_source_after"] == expected
+          with (root / "runner-phase.json").open("x") as stream:
+              json.dump(record, stream, indent=2)
+              stream.write("\n")
+          if not record["runner_source_unchanged"]:
+              raise SystemExit("Recovery runner source changed")
+          PYEND
+          cat "$P196_ROOT/runner.stdout"
+          cat "$P196_ROOT/runner.stderr" >&2
+          exit "$code"
+
+      - name: Preserve actual workflow outcomes
         id: outcomes
         if: always()
         timeout-minutes: 1
         env:
-          P196_EVIDENCE: ${{ runner.temp }}/physical-migration-native
-          P196_STEP_RESULTS: ${{ toJSON(steps) }}
+          P196_ROOT: ${{ runner.temp }}/p196-source-recovery
+          INITIALIZE_OUTCOME: ${{ steps.initialize.outcome }}
+          CHECKOUT_OUTCOME: ${{ steps.control_checkout.outcome }}
+          PIN_OUTCOME: ${{ steps.source_pin.outcome }}
+          RECOVERY_OUTCOME: ${{ steps.recovery.outcome }}
         run: |
-          mkdir -p "$P196_EVIDENCE"
-          python3 - <<'PYOUTCOMES' > "$P196_EVIDENCE/job-outcomes.log" 2>&1
-          import datetime
-          import json
-          import os
+          python3 -I -B - <<'PYOUT'
+          import json, os
+          from datetime import datetime, timezone
           from pathlib import Path
-          steps = json.loads(os.environ["P196_STEP_RESULTS"])
-          receipt = {
-              "schema_version": 1,
-              "status": "step-outcomes-recorded",
-              "recorded_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "job": os.environ["GITHUB_JOB"],
-              "control_commit": os.environ["GITHUB_SHA"],
-              "candidate_commit": os.environ["P196_CANDIDATE_COMMIT"],
-              "candidate_tree": os.environ["P196_CANDIDATE_TREE"],
-              "manifest_sha256": os.environ["P196_TRANSPORT_MANIFEST_SHA256"],
-              "steps": {name: {field: value.get(field) for field in ("outcome", "conclusion")}
-                        for name, value in steps.items()},
-              "native_verification": "see-canonical-report-and-phase-status",
-              "main_updated": False,
-              "scope": "Observed workflow step outcomes only; setup or transport success is not proof acceptance.",
+          root = Path(os.environ["P196_ROOT"])
+          root.mkdir(mode=0o700, exist_ok=True)
+          record = {
+              "schema": "p196.source-recovery-workflow-outcomes.v1",
+              "observed_at": datetime.now(timezone.utc).isoformat(),
+              "run_id": os.environ.get("GITHUB_RUN_ID"),
+              "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+              "controller_commit": os.environ.get("GITHUB_SHA"),
+              "steps": {key: os.environ.get(key) for key in
+                        ("INITIALIZE_OUTCOME", "CHECKOUT_OUTCOME", "PIN_OUTCOME", "RECOVERY_OUTCOME")},
+              "recovery_receipt_present": (root / "evidence/recovery-receipt.json").is_file(),
+              "source_only": True, "native_verification": "not-run", "main_updated": False,
+              "original_historical_receipts_recreated": False
           }
-          path = Path(os.environ["P196_EVIDENCE"]) / "job-outcomes.json"
-          with path.open("x", encoding="utf-8") as stream:
-              json.dump(receipt, stream, indent=2, sort_keys=True)
+          with (root / "workflow-outcomes.json").open("x") as stream:
+              json.dump(record, stream, indent=2)
               stream.write("\n")
-              stream.flush()
-              os.fsync(stream.fileno())
-          print(json.dumps(receipt, sort_keys=True))
-          PYOUTCOMES
-          cat "$P196_EVIDENCE/job-outcomes.log"
-      - name: Preserve all phase receipts and raw logs
-        id: evidence_upload
+          print("P196_SOURCE_RECOVERY_WORKFLOW_OUTCOMES_BEGIN")
+          print(json.dumps(record, indent=2))
+          print("P196_SOURCE_RECOVERY_WORKFLOW_OUTCOMES_END")
+          PYOUT
+
+      - name: Retain all original source recovery evidence
         if: always()
+        timeout-minutes: 2
         uses: actions/upload-artifact@v4
-        timeout-minutes: 3
         with:
-          name: physical-migration-native-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/physical-migration-native/
+          name: p196-isolated-source-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-source-recovery/
           if-no-files-found: error
-          retention-days: 30
+          include-hidden-files: true
+          compression-level: 1
+          retention-days: 14
