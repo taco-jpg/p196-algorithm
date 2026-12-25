@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkTwelveOneArithmetic
+#print axioms NeutralNineCap.EightBulkTwelveOneArithmetic.closing_twelve_fourth_ge_nine
+#print axioms NeutralNineCap.EightBulkTwelveOneArithmetic.opening_twelve_scalar_min
+#print axioms NeutralNineCap.EightBulkTwelveOneArithmetic.closing_opening_twelve_options
