@@ -1,0 +1,62 @@
+name: Serotine91 focused six-prefix grandparent consumer
+on:
+  push:
+    branches: [research/serotine91-focused-six-grandparents-verify-20261224]
+    paths:
+      - 'research/checkpoints/serotine91-focused-six-grandparents-verification-20261224/**'
+      - '.github/workflows/serotine91-focused-six-grandparents.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: serotine91-focused-six-grandparents
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            research/checkpoints/serotine91-focused-six-grandparents-verification-20261224
+      - name: Fetch exact original accepted A6 dependency archive
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17788453198/zip --output "$RUNNER_TEMP/r91-focused-six-grandparents-a6.zip"
+      - name: Prepare one frozen source with nineteen copied accepted imports
+        id: prepare
+        run: |
+          python3 research/checkpoints/serotine91-focused-six-grandparents-verification-20261224/prepare_packet.py --repo "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/r91-focused-six-grandparents-prepare" --a6-archive "$RUNNER_TEMP/r91-focused-six-grandparents-a6.zip" --expected-manifest 6724abb1d3b3ec154dd3b3735f56807fd13a8f5fcb3c9efdb62c598d728862b3
+          python3 "$RUNNER_TEMP/r91-focused-six-grandparents-prepare/packet/grandparents_gate.py" --packet "$RUNNER_TEMP/r91-focused-six-grandparents-prepare/packet" --expected-control "$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"]+"/r91-focused-six-grandparents-prepare/preparation.json"))["control_sha256"])')" --output "$RUNNER_TEMP/r91-focused-six-grandparents-preflight" --prepare-only
+      - name: Fetch unchanged original accepted runtime
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip --output "$RUNNER_TEMP/r91-focused-six-grandparents-runtime.zip"
+          sudo mkdir -p /workspace/scratch/ffba608bf883
+          sudo chown "$USER" /workspace/scratch/ffba608bf883
+          python3 "$RUNNER_TEMP/r91-focused-six-grandparents-prepare/packet/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/r91-focused-six-grandparents-runtime.zip" --receipt "$RUNNER_TEMP/r91-focused-six-grandparents-runtime-receipt.json"
+      - name: Strict compilation same-object replay and three explicit type audits
+        run: |
+          python3 "$RUNNER_TEMP/r91-focused-six-grandparents-prepare/packet/grandparents_gate.py" --packet "$RUNNER_TEMP/r91-focused-six-grandparents-prepare/packet" --expected-control "${{ steps.prepare.outputs.control_sha256 }}" --output "$RUNNER_TEMP/r91-focused-six-grandparents-run"
+      - name: Publish every actual outcome on the isolated branch
+        if: always()
+        run: |
+          python3 research/checkpoints/serotine91-focused-six-grandparents-verification-20261224/publish_evidence.py --repo "$GITHUB_WORKSPACE" --runner-temp "$RUNNER_TEMP"
+      - name: Preserve actual sources objects receipts and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine91-focused-six-grandparents-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/r91-focused-six-grandparents-prepare/preparation.json
+            ${{ runner.temp }}/r91-focused-six-grandparents-prepare/packet
+            ${{ runner.temp }}/r91-focused-six-grandparents-preflight/result.json
+            ${{ runner.temp }}/r91-focused-six-grandparents-runtime-receipt.json
+            ${{ runner.temp }}/r91-focused-six-grandparents-run
+          if-no-files-found: warn
+          retention-days: 30
