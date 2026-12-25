@@ -28,3 +28,7 @@ Its source has age at least7 because t≥12. For the intended focused current ro
 All six public statements have fully expanded imported audits, including all24 history conjuncts and every correlated case list. The rank tree is frozen source data; every new row is checked separately against the complete executable prefix inverse, with a final balanced proof assembly. Native compilation, official replay and imported audits remain unperformed.
 
 The data checkpoint51b538febb88bd9dbe521bbe15eee939ffebb4ff preserves273 complete chain/closure nodes,414 ports, the exact decoder, and the saved-only inspection producer. boundary_paths.json preserves explicit open paths to the first missing cache keys [1,5,11,0,9,17], [9,14,0,14,9,14], [5,17,16,3,15,1]. These are bounded-cache obstructions, not proof of infinite ancestry. No old accepted proof is replayed.
+
+## Qualified API correction R1
+
+Before any native run of this module, the sibling Fork2 original compilation exposed a wrong namespace. R1 changes only `NormalizationBridge.outer_large_overflow` to the actual accepted `OverflowNormalizationNine.outer_large_overflow`. All6 public types, case lists, rank rows 和 expanded audit remain unchanged. Independent root data/source/type review is preserved in root_source_review.json. The source is still UNCOMPILED; original Fork2 failure is retained separately.
