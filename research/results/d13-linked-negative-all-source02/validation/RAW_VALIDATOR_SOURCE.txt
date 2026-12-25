@@ -1,0 +1,73 @@
+function validateNegativeAggregateSource02(id,load,H){
+ const k="negative_intake"+id+":",pre="negative_all_repair:";
+ const pins=load(pre+"pins"),prepared=JSON.parse(load(pre+"PREPARED_raw")),context=load("negative_aggregate:CONTEXT199");
+ const m=load(k+"json:strict-object-verification.json"),pub=load(k+"json:accepted-objects/manifest.json"),receipt=load(k+"json:receipt_manifest.json"),guard=load(k+"json:EXECUTION_GUARD.json"),pf=load(k+"json:preflight.json"),a=load(k+"assignment"),run=load(k+"run");
+ const checks=[];function check(name,ok){checks.push({name,status:ok?"PASS":"FAIL"});}
+ const canon=x=>JSON.stringify(x&&typeof x==="object"?Array.isArray(x)?x.map(y=>JSON.parse(canon(y))):Object.fromEntries(Object.keys(x).sort().map(y=>[y,JSON.parse(canon(x[y]))])):x);
+ const eq=(x,y)=>canon(x)===canon(y),raw=n=>load(k+"raw:"+n),row=n=>load(k+"file:"+n),json=n=>load(k+"json:"+n),order=Object.values(pins.target_order);
+ check("original_run_identity",run.head_sha===a.source&&run.run_attempt===1&&run.event==="push"&&run.id===a.run_id);
+ check("master_source_lane",m.source_commit===a.source&&m.branch===a.branch&&m.lane==="chain");
+ check("original_manifest_bytes",raw("source_pins.json")===load(pre+"pins_raw")&&m.manifest_sha256===H(raw("source_pins.json")).sha256);
+ check("exact199_dependency_records",eq(m.modules,pins.modules)&&eq(m.modules,context.modules)&&Object.keys(m.modules).length===199);
+ check("no_old_proof_calls",m.dependency_compilation===false&&m.dependency_replays_repeated===false&&m.old_receipts_rebound===false&&m.graph_query_invocations===0);
+ check("runtime_hashes",m.compiler_sha256===pins.expected_compiler_sha256&&m.checker_sha256===pins.expected_checker_sha256&&m.checker_commit===pins.checker_source_commit);
+ check("lean419_version",typeof m.compiler_version==="string"&&m.compiler_version.includes("4.19.0"));
+ check("one_import_root_threads",m.single_complete_import_root===true&&m.LEAN_NUM_THREADS==="1"&&m.LEAN_PATH.endsWith("/payload/lib"));
+ check("target_order",eq(m.target_order,order));
+ check("completed_prefix",eq(m.completed_targets,order.slice(0,Object.values(m.completed_targets).length)));
+ check("preflight",pf.status==="passed"&&pf.verified_dependency_count===199&&pf.input_files===578+order.length&&pf.initial_reachable===149&&pf.source_commit===a.source&&eq(pf.target_order,order));
+ check("guard_one",guard.invocations===1&&guard.source_commit===a.source&&String(guard.run_id)===String(a.run_id)&&String(guard.run_attempt)==="1"&&guard.manifest_sha256===m.manifest_sha256&&guard.controller_sha256===pins.controller_sha256);
+ check("guard_original_master",guard.receipt_sha256===row("strict-object-verification.json").sha256);
+ check("receipt_identity",receipt.status===m.status&&receipt.source_commit===a.source&&String(receipt.run_id)===String(a.run_id)&&String(receipt.run_attempt)==="1"&&eq(receipt.completed_targets,m.completed_targets));
+ for(const [name,hash] of Object.entries(receipt.sha256)){check("raw_record:"+name,!!row(name)&&row(name).sha256===hash&&H(raw(name)).sha256===hash);}
+ for(const f of load(k+"directory").filter(x=>x.type==="file"))check("git_directory:"+f.name,!!row(f.name)&&row(f.name).blob===f.sha&&row(f.name).bytes===f.size);
+ check("publication_identity",pub.source_commit===a.source&&pub.original_gate_status===m.status&&pub.original_master_sha256===row("strict-object-verification.json").sha256&&pub.source_pins_sha256===m.manifest_sha256&&pub.gate_completed_utc===m.completed_utc);
+ check("publication_copy_only",pub.compiler_or_replay_invoked===false&&pub.new_mathematical_credit===false&&pub.raw_receipts_preserved===true&&pub.publication_helper_sha256==="bbc69e609a9b98519cda5af1b029ab442c354934fc5405326d55a2ffef72c7f2");
+ check("publication_selected_exact",eq(pub.selected,order));
+ check("publication_manifest_sha",raw("accepted-objects/manifest.sha256").trim()===row("accepted-objects/manifest.json").sha256+"  manifest.json");
+ const portableIndex=Object.fromEntries(load(k+"portable_tree").tree.filter(x=>x.type==="blob").map(x=>[x.path,x]));
+ const rawIndex=Object.fromEntries(load(k+"directory").filter(x=>x.type==="file").map(x=>[x.name,x]));
+ for(const ev of Object.values(pub.raw_evidence)){
+  const name=ev.original_path.split("/").pop(),r=row(name),t=portableIndex[ev.file];
+  check("portable_evidence:"+ev.file,!!r&&!!t&&ev.sha256===r.sha256&&ev.bytes===r.bytes&&t.sha===r.blob&&t.size===r.bytes&&pub.files[ev.file].sha256===r.sha256&&pub.files[ev.file].bytes===r.bytes);
+ }
+ for(const [path,spec] of Object.entries(pub.files).filter(([p])=>p.startsWith("objects/"))){
+  const r=row("accepted-objects/"+path),t=portableIndex[path];check("portable_file:"+path,!!r&&!!t&&r.sha256===spec.sha256&&r.bytes===spec.bytes&&r.blob===t.sha&&r.bytes===t.size);
+ }
+ const auditParse=s=>{const o={};for(const match of s.matchAll(/'([^']+)' depends on axioms:\s*\[([\s\S]*?)\]/g)){if(match[1] in o)throw Error("duplicate axiom inventory");o[match[1]]=match[2].split(",").map(x=>x.trim()).filter(Boolean);}return o;};
+ const successful=[],outcomes=[];
+ for(let i=0;i<order.length;i++){
+  const name=order[i],t=m.targets[name],p=pins.targets[name],original=json("target-"+i+".json");
+  if(!t){outcomes.push({module:name,status:"NOT_STARTED"});check("unstarted_not_published:"+name,!pub.published[name]);continue;}
+  check("original_target:"+name,eq(t,original)&&t.module===name);
+  check("target_source_endpoints:"+name,t.source_sha256===p.source_sha256&&eq(t.endpoints,p.endpoints)&&t.source.endsWith("/"+p.source)&&t.object.endsWith("/"+p.object));
+  check("target_predecessors:"+name,eq(t.completed_predecessors,order.slice(0,i))&&eq(t.predecessor_objects,Object.fromEntries(order.slice(0,i).map(n=>[n,m.targets[n].object_sha256]))));
+  outcomes.push({module:name,status:t.status,stage:t.stage,source_sha256:t.source_sha256,object_sha256:t.object_sha256,exits:[t.build?.exit_code,t.replay?.exit_code,t.endpoint_audit?.exit_code]});
+  if(t.status!=="passed"){check("failed_not_published:"+name,!pub.published[name]);continue;}
+  const pp=pub.published[name],audit="AuditTarget"+i+".lean",output=m.LEAN_PATH.slice(0,-"/payload/lib".length);
+  check("complete_same_object:"+name,t.stage==="complete"&&t.source_unchanged===true&&t.object_unchanged===true&&t.object_unchanged_after_replay===true&&t.strict_object_and_replayed_object_identical===true);
+  check("audit_source:"+name,raw(audit)==="import "+name+"\n"+Object.values(p.endpoints).map(e=>"#print axioms "+e+"\n").join("")&&row(audit).sha256===t.audit_source_sha256);
+  const commands={build:[m.compiler,"-j1","-DwarningAsError=true","-o",t.object,t.source],replay:[m.checker,name],endpoint_audit:[m.compiler,"-j1","-DwarningAsError=true",output+"/"+audit]};
+  for(const key of ["build","replay","endpoint_audit"]){
+   const act=t[key];check("zero_exit:"+name+":"+key,act.status==="passed"&&act.exit_code===0&&act.wall_timeout===false);
+   check("command:"+name+":"+key,eq(act.command,commands[key])&&act.cwd===output+"/payload/sources");
+   check("resource_limits:"+name+":"+key,act.cpu_limit_seconds===1200&&act.wall_limit_seconds===1210&&act.address_space_limit_bytes===8589934592&&act.LEAN_NUM_THREADS==="1"&&act.LEAN_PATH===m.LEAN_PATH&&Object.values(act.cpu_affinity).length===1);
+   check("raw_action:"+name+":"+key,eq(json(act.name+".json"),act)&&Object.values(m.actions).some(x=>eq(x,act)));
+   check("raw_log:"+name+":"+key,row(act.name+".log").sha256===act.log_sha256&&act.log===output+"/"+act.name+".log");
+  }
+  check("exact_both_audits:"+name,eq(auditParse(raw(t.build.name+".log")),t.build_axioms)&&eq(auditParse(raw(t.endpoint_audit.name+".log")),t.axioms)&&eq(t.build_axioms,t.axioms)&&eq(Object.keys(t.axioms).sort(),Object.values(p.endpoints).sort()));
+  check("permitted_axioms:"+name,Object.values(t.axioms).every(xs=>Object.values(xs).every(x=>["propext","Classical.choice","Quot.sound"].includes(x))));
+  check("portable_pair:"+name,!!pp&&pp.module===name&&pp.kind==="new_target_already_verified"&&eq(pp.selector,["targets",name])&&pp.source_sha256===t.source_sha256&&pp.source_bytes===p.source_bytes&&pp.object_sha256===t.object_sha256&&pp.roundtrip_sha256===t.object_sha256&&pp.object_bytes===pp.roundtrip_bytes&&pp.original_source_path===t.source&&pp.original_object_path===t.object&&eq(pp.axioms,t.axioms));
+  check("portable_source:"+name,H(raw("accepted-objects/"+pp.source_file)).sha256===p.source_sha256&&H(raw("accepted-objects/"+pp.source_file)).bytes===p.source_bytes);
+  check("portable_sidecar:"+name,eq(json("accepted-objects/objects/"+name+".json"),pp));
+  successful.push(name);
+ }
+ check("published_exact_passed_targets",eq(Object.keys(pub.published).sort(),successful.slice().sort())&&eq(successful,m.completed_targets));
+ if(m.status==="passed")check("master_full_pass_flags",successful.length===order.length&&m.all_input_bytes_unchanged===true&&m.strict_objects_and_replayed_objects_identical===true&&guard.status==="RETURNED_PASS");
+ const recovery=json("accepted199-recovery.json");
+ check("recovery_context_identity",recovery.accepted_context_sha256===H(load("negative_aggregate:CONTEXT199_raw")).sha256&&recovery.old_module_records_preserved===true&&recovery.original_receipts_not_rebound===true&&recovery.dependency_compilations===0&&recovery.dependency_replays===0);
+ check("native_unknowns_preserved",eq(m.interrupted_native_attempts,pins.interrupted_native_attempts)&&eq(guard.native_unknown_attempts_preserved,pins.interrupted_native_attempts));
+ const ps=json("publication-helper-status.json");
+ check("publisher_exit",ps.exit_code===0&&ps.proof_execution===false&&ps.helper_sha256===pub.publication_helper_sha256&&ps.log_sha256===row("publication-helper.log").sha256);
+ return {schema:"p196.negative-aggregate-raw-intake.v1",status:checks.every(x=>x.status==="PASS")?"PASS_ORIGINAL_RAW_ACCEPTANCE_BYTES_PENDING":"FAILED_INTAKE_CHECK",cohort:id,source_commit:a.source,run_id:a.run_id,run_attempt:1,receipt_commit:load(k+"receipt_commit"),report_prefix:load(k+"report_prefix"),master_status:m.status,accepted:successful,outcomes,checks,check_count:checks.length,failures:checks.filter(x=>x.status!=="PASS"),new_compiler_calls:0,new_replay_calls:0,query_invocations:0};
+}
