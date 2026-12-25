@@ -1,0 +1,193 @@
+--- completed36_tail/launch.py
++++ distinct36_profile/launch.py
+@@ -1,4 +1,4 @@
+-"""Launch the single reviewed36-state incoming-profile query after exact proof/preparation checks."""
++"""Launch one distinct36-profile query after all five exact proof/preparation groups."""
+ import argparse
+ import datetime
+ import hashlib
+@@ -16,6 +16,20 @@
+ REACHABLE_IDENTITY_SHA = '642cc71b8334578abbe436e42c42c48bed1885d73718237d54e24293f4debab1'
+ 
+ INACTIVE_IDENTITY_SHA = '5ba2e4111effad84affab727dbdc6eb828910243f1a9d5fb1802e006305aca01'
++
++
++PROFILE_ORDER = 'anchor20-profile27-rc-both-coordinates-raw4-active-support'
++COLLECTOR_ORDER = 'existing-pool-collector-support-left-before-right-diagonal-once'
++PROFILE_GUARD = '73c079b8d6648aa03a7a221ba8aef9beadfff3ccb9769656fdd25726245c6583'
++PROFILE_ADAPTER = 'b5f2aaec8b9c406f403ab863b169e6f5bf7c69c7227d932c0b0f6a7acf77e74a'
++COLLECTOR_ADAPTER = '4cb7a1c22a3e1acda364b92447dd6dd2e58f7828e1a0804005f365d802b4c948'
++PROFILE_PIN = '63245a3e353e15f3d577d5f31e0f7326ff1c5ee85df45f90ede9104b144491ee'
++PROFILE_PIN_CANONICAL_SHA = 'a8e1635d07413bcccddf06299b6c17c9bd4d08e4644156f2db9d44f1ade0a51e'
++PROFILE_IDENTITY_SHA = 'e4227f4465c318cff481f4eb67a004d9c5e6c400e2a4da27c6fb02314c0db192'
++PROFILE_READBACK = '7179d9bd8abea5549a389a1ebc59aa288182cbc7234a4f91c1da6b79318d85b1'
++PROFILE_CONTROLS = '756d1424cd702907c983ec66b670498c33d006efeab2cef6f08ae0b046dd29bd'
++SOURCE_FILES = 233
++PROFILE_FILES = 27
+ 
+ def sha(raw):
+     return hashlib.sha256(raw).hexdigest()
+@@ -63,12 +77,12 @@
+          "Exact preparation ZIP differs")
+     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+         files = [name for name in archive.namelist()
+-                 if name.endswith("/direct36_tail_preparation_receipt.json") or
+-                 name == "direct36_tail_preparation_receipt.json"]
++                 if name.endswith("/direct36_profile_preparation_receipt.json") or
++                 name == "direct36_profile_preparation_receipt.json"]
+         need(len(files) == 1, "Preparation receipt is ambiguous")
+         actual = archive.read(files[0])
+         need(actual == expected_raw, "Original preparation receipt differs from reviewed copy")
+-    with (root / "direct36_tail_preparation_original.zip").open("xb") as handle:
++    with (root / "direct36_profile_preparation_original.zip").open("xb") as handle:
+         handle.write(raw)
+         handle.flush()
+         os.fsync(handle.fileno())
+@@ -88,12 +102,12 @@
+          "An existing attempt cannot be repeated")
+     dispatch_raw = (package / "dispatch.json").read_bytes()
+     dispatch = json.loads(dispatch_raw)
+-    need(dispatch["schema"] == "p196-reviewed-inactive-tail-direct36-dispatch-v1" and
++    need(dispatch["schema"] == "p196-reviewed-inactive-profile-direct36-dispatch-v1" and
+          dispatch["status"] == "READY_AFTER_ACCEPTED_LEAN_AND_RUNTIME_PREPARATION" and
+          dispatch["dispatch_number"] == 1 and dispatch["states"] == 36 and
+          dispatch["native_query_repeated"] is False,
+          "Not the reviewed distinct36-tail query")
+-    need(os.environ.get("GITHUB_REF_NAME") == "research/41ada-actual196-direct36-tail",
++    need(os.environ.get("GITHUB_REF_NAME") == "research/41ada-actual196-direct36-profile",
+          "Wrong branch")
+     parents = subprocess.check_output(
+         ["git", "show", "-s", "--format=%P", "HEAD"], text=True).strip().split()
+@@ -120,18 +134,34 @@
+          manifest["inactive_tail_lean_status"] == "FULL_PASS_2_SOURCE_19_ENDPOINTS" and
+          manifest["inactive_tail_clauses"] == 480 and manifest["inactive_tail_new_variables"] == 0 and
+          manifest["inactive_tail_literals"] == 960 and manifest["inactive_tail_maximum_clause_length"] == 2 and
++         manifest['inactive_profile_order'] == True and
++         manifest['inactive_collector_order'] == True and
++         manifest['inactive_profile_lean_status'] == 'FULL_PASS_1_SOURCE_9_ENDPOINTS' and
++         manifest['inactive_profile_clauses'] == 30736 and
++         manifest['inactive_profile_new_variables'] == 0 and
++         manifest['inactive_profile_literals'] == 61472 and
++         manifest['inactive_profile_maximum_clause_length'] == 2 and
++         manifest['inactive_collector_clauses'] == 361552 and
++         manifest['inactive_collector_new_variables'] == 0 and
++         manifest['inactive_collector_literals'] == 723104 and
++         manifest['inactive_collector_maximum_clause_length'] == 2 and
++         manifest['profile_support_added_clauses'] == 392288 and
++         manifest['profile_support_added_variables'] == 0 and
++         manifest["inactive_profile_proof_pin_sha256"] == PROFILE_PIN and
++         manifest["inactive_profile_proof_readback_sha256"] == PROFILE_READBACK and
++         manifest["inactive_profile_controls_sha256"] == PROFILE_CONTROLS and
+          manifest["cutoff_fixed_in_advance"] is False,
+          "Construction scope differs")
+     gate_raw = bound(package / "preparation_pass.json", dispatch["preparation_receipt_sha256"])
+     gate = json.loads(gate_raw)
+-    need(gate["status"] == "PASS_DIRECT36_TAIL_RUNTIME_PREPARATION" and
++    need(gate["status"] == "PASS_DIRECT36_PROFILE_RUNTIME_PREPARATION" and
+          gate["source_commit"] == dispatch["preparation_source_commit"] and
+          gate["manifest_sha256"] == sha(manifest_raw) and gate["source_sha256"] == manifest["files"] and
+          gate["states"] == 36 and gate["parent_states"] == 36 and
+          gate["p196_native_queries"] == gate["solver_calls"] == 0 and
+          gate["controls_repeated"] is False and gate["lean_started"] is False and
+          gate["inherited_inputs_unchanged"] is True and gate["inherited_refinements"] == 6805 and
+-         gate["four_case_constraints"] is False and gate["source_groups"] == 36 and
++         gate["four_case_constraints"] is False and gate["source_groups"] == 40 and
+          gate["closure_clauses"] == 15247441 and gate["global_safety_clauses"] == 97633 and
+          gate["incoming_profile_gate"]["modules"] == 9 and gate["incoming_profile_gate"]["endpoints"] == 62 and
+          gate["anchored_successor_gate"]["status"] == "PASS_BOUND_ANCHORED_SUCCESSOR_NORMALIZATION" and
+@@ -151,11 +181,28 @@
+          gate["inactive_tail_lean_status"] == "FULL_PASS_2_SOURCE_19_ENDPOINTS" and
+          gate["inactive_tail_clauses"] == 480 and gate["inactive_tail_new_variables"] == 0 and
+          gate["inactive_tail_literals"] == 960 and gate["inactive_tail_maximum_clause_length"] == 2 and
++         gate['inactive_profile_order'] == 'anchor20-profile27-rc-both-coordinates-raw4-active-support' and
++         gate['inactive_collector_order'] == 'existing-pool-collector-support-left-before-right-diagonal-once' and
++         gate['inactive_profile_lean_status'] == 'FULL_PASS_1_SOURCE_9_ENDPOINTS' and
++         gate['inactive_profile_clauses'] == 30736 and
++         gate['inactive_profile_new_variables'] == 0 and
++         gate['inactive_profile_literals'] == 61472 and
++         gate['inactive_profile_maximum_clause_length'] == 2 and
++         gate['inactive_collector_clauses'] == 361552 and
++         gate['inactive_collector_new_variables'] == 0 and
++         gate['inactive_collector_literals'] == 723104 and
++         gate['inactive_collector_maximum_clause_length'] == 2 and
++         gate['profile_support_added_clauses'] == 392288 and
++         gate['profile_support_added_variables'] == 0 and
++         type(gate["inactive_profile_gate"]["modules"]) is int and gate["inactive_profile_gate"]["modules"] == 1 and
++         type(gate["inactive_profile_gate"]["endpoints"]) is int and gate["inactive_profile_gate"]["endpoints"] == 9 and
++         sha(json.dumps(gate["inactive_profile_gate"],sort_keys=True,separators=(",",":"),allow_nan=False).encode()) == PROFILE_IDENTITY_SHA and
++         gate["inactive_profile_controls_sha256"] == PROFILE_CONTROLS and
+          gate["cutoff_fixed_in_advance"] is False,
+          "Preparation did not accept this exact packet")
+     review_raw = bound(package / "source_review.json", dispatch["source_review_sha256"])
+     review = json.loads(review_raw)
+-    need(review["status"] == "PASS_DIRECT36_TAIL_CONSTRUCTION_SOURCE_REVIEW" and
++    need(review["status"] == "PASS_DIRECT36_PROFILE_CONSTRUCTION_SOURCE_REVIEW" and
+          review["source_sha256"] == {row["path"]: row["sha256"] for row in manifest["files"]} and
+          review["manifest_sha256"] == sha(manifest_raw) and
+          review["prepare_source_sha256"] == manifest["prepare_source_sha256"] and
+@@ -164,14 +211,14 @@
+          "Independent source review differs")
+     need(dispatch["launch_source_sha256"] == sha(Path(__file__).read_bytes()),
+          "Launch wrapper differs")
+-    workflow = package.parent.parent / ".github/workflows/research-41ada-direct36-tail-construct.yml"
++    workflow = package.parent.parent / ".github/workflows/research-41ada-direct36-profile-construct.yml"
+     need(dispatch["workflow_source_sha256"] == sha(workflow.read_bytes()),
+          "Workflow differs")
+     original_preparation = preparation_artifact(
+         args.root, gate_raw, dispatch["preparation_artifact"])
+     bound(package / "prepare.py", manifest["prepare_source_sha256"])
+     spec = importlib.util.spec_from_file_location(
+-        "direct36_tail_accepted_preparation", package / "prepare.py")
++        "direct36_profile_accepted_preparation", package / "prepare.py")
+     prep = importlib.util.module_from_spec(spec)
+     spec.loader.exec_module(prep)
+     materialization = prep.materialize(package, args.root)
+@@ -184,24 +231,28 @@
+          materialization["reachable_cutoff_order"] == gate["reachable_cutoff_order"] and
+          same_json(materialization["inactive_tail_gate"], gate["inactive_tail_gate"]) and
+          materialization["inactive_tail_order"] == gate["inactive_tail_order"] and
++         same_json(materialization["inactive_profile_gate"], gate["inactive_profile_gate"]) and
++         materialization["inactive_profile_order"] == gate["inactive_profile_order"] and
++         materialization["inactive_collector_order"] == gate["inactive_collector_order"] and
++         materialization["inactive_profile_controls_sha256"] == gate["inactive_profile_controls_sha256"] and
+          materialization["p196_native_queries"] == materialization["solver_calls"] == 0,
+          "Prepared overlay differs")
+-    import prefix_exclusion_direct36_tail as prefix
++    import prefix_exclusion_direct36_profile as prefix
+     resources = {"memory_mib": 6144, "total_seconds": 1800,
+                  "solve_seconds": 1500, "storage_reserve_mib": 512}
+     need(dispatch["resources"] == manifest["resources_proposed"] == resources,
+          "Reviewed resources differ")
+     binding = prefix.BINDING
+     run_dir = args.root / "dfa196_search/runs" / (
+-        "direct36_tail_actions_" + args.run_id + "_" + args.run_attempt)
+-    command = [sys.executable, str(args.root / "dfa196_search/run_actual196_direct36_tail.py"),
++        "direct36_profile_actions_" + args.run_id + "_" + args.run_attempt)
++    command = [sys.executable, str(args.root / "dfa196_search/run_actual196_direct36_profile.py"),
+         "--run-dir", str(run_dir), "--states", "36", "--memory-mib", "6144",
+         "--total-seconds", "1800", "--solve-seconds", "1500", "--storage-reserve-mib", "512",
+         "--samples", str(args.root / binding["samples"]["path"]),
+         "--samples-sha256", binding["samples"]["sha256"],
+         "--probe-cache", str(args.root / binding["cache"]["path"]),
+         "--probe-cache-sha256", binding["cache"]["sha256"]]
+-    receipt = {"status": "LAUNCHING_ONE_REVIEWED36_INACTIVE_TAIL_QUERY",
++    receipt = {"status": "LAUNCHING_ONE_REVIEWED36_INACTIVE_PROFILE_QUERY",
+         "utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+         "run_id": args.run_id, "run_attempt": args.run_attempt,
+         "source_commit": os.environ["GITHUB_SHA"],
+@@ -215,10 +266,14 @@
+         "reachable_cutoff_order": materialization["reachable_cutoff_order"],
+         "inactive_tail_gate": materialization["inactive_tail_gate"],
+         "inactive_tail_order": materialization["inactive_tail_order"],
++        "inactive_profile_gate": materialization["inactive_profile_gate"],
++        "inactive_profile_order": materialization["inactive_profile_order"],
++        "inactive_collector_order": materialization["inactive_collector_order"],
++        "inactive_profile_controls_sha256": materialization["inactive_profile_controls_sha256"],
+         "dispatch_sha256": sha(dispatch_raw), "command": command, "resources": resources,
+         "native_state_reused": False, "previous_queries_repeated": False,
+         "controls_repeated": False, "p196_status": "UNRESOLVED"}
+-    with (args.root / "direct36_tail_dispatch_receipt.json").open("x") as handle:
++    with (args.root / "direct36_profile_dispatch_receipt.json").open("x") as handle:
+         json.dump(receipt, handle, indent=2)
+         handle.write("\n")
+         handle.flush()
