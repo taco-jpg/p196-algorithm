@@ -19,7 +19,8 @@ set_option Elab.async false
 set_option maxRecDepth 20000
 set_option maxHeartbeats 8000000
 
-instance (f : Frame) (Q Z : List Nat) : Decidable (Accept f Q Z) := by
+instance (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
+    (Q Z : List Nat) : Decidable (Accept f Q Z) := by
   unfold Accept bounded
   infer_instance
 
