@@ -209,8 +209,11 @@ private theorem root_rejected (a b c : Nat) (ha : a<19) (hb : b<19)
   let bf : Fin 19 := ⟨b,hb⟩
   have hrow := all_rows_rejected af
   unfold rowRejectedB at hrow
-  have hboth := Bool.and_eq_true_iff.mp
-    ((List.all_eq_true.mp hrow) bf (by simp [List.finRange]))
+  have hboth : rootRejectedB a b 1=true ∧ rootRejectedB a b 10=true :=
+    Bool.and_eq_true_iff.mp
+      ((List.all_eq_true.mp hrow) bf
+        (show bf ∈ List.ofFn (fun i : Fin 19 => i) from
+          List.mem_ofFn.mpr ⟨bf,rfl⟩))
   rcases hc with hc | hc
   · subst c
     simpa [rootRejectedB,hcharge] using hboth.1
