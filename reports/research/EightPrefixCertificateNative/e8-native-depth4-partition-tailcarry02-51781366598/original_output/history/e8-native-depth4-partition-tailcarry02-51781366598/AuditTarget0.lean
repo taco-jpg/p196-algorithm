@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkTailCarrySeparation
+#print axioms NeutralNineCap.EightBulkTailCarrySeparation.carry_response_eq_iff
+#print axioms NeutralNineCap.EightBulkTailCarrySeparation.returning_response_window_separates
+#print axioms NeutralNineCap.EightBulkTailCarrySeparation.reference_tail_response_window_separates
