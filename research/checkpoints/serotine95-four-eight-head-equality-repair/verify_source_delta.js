@@ -1,0 +1,56 @@
+function verifySourceDelta(I,U,G){
+ const checks=[];const check=(name,pass,detail)=>checks.push({name,pass:Boolean(pass),detail});
+ const pin=s=>({bytes:U.utf8encode(s).length,sha256:U.sha256(U.utf8encode(s)),git_blob:G(U.utf8encode(s))});
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ check("original_source_full_pin",eq(pin(I.before),I.original_pin));
+ check("repaired_source_full_pin",eq(pin(I.after),I.repaired_pin));
+ check("original_audit_full_pin",eq(pin(I.audit),I.audit_pin));
+ check("original_failure_full_pin",eq(pin(I.failure_raw),I.failure_pin));
+ check("exactly_six_replacements",I.patches.length===6);
+ let work=I.before;
+ for(const [i,p]of I.patches.entries()){
+  check("patch_"+i+"_unique_original",work.split(p.before).length===2);
+  check("patch_"+i+"_sequential_offset",work.indexOf(p.before)===p.current_offset);
+  check("patch_"+i+"_actual_failed_line",I.before.slice(0,I.before.indexOf(p.before)).split("\n").length===I.failure.diagnosis.errors[i].line);
+  check("patch_"+i+"_old_failed_tactic_only",/have hp7[123]' : R 7 [123] = [0129] := by omega$/.test(p.before.trim()));
+  check("patch_"+i+"_direct_equation_no_omega",!/\bomega\b/.test(p.after)&&p.after.includes("Nat.reduceAdd")&&p.after.includes("using hp7"));
+  work=work.replace(p.before,p.after);
+ }
+ check("whole_forward_exact",work===I.after);
+ for(const p of [...I.patches].reverse())work=work.replace(p.after,p.before);
+ check("whole_inverse_exact",work===I.before);
+ const name="nine_step_four_eight_nine_fifth_exclusion",mark="theorem "+name;
+ const decl=s=>s.slice(s.indexOf(mark),s.indexOf(" := by",s.indexOf(mark)));
+ check("complete_public_declaration_byte_identical",decl(I.before)===decl(I.after));
+ check("public_declaration_matches_actual_scope",decl(I.before)===I.old_target.public_source_type);
+ const rawType=decl(I.before).slice(mark.length);
+ check("raw_binder_type_750_bytes",U.utf8encode(rawType).length===750);
+ const auditType=I.audit.slice(I.audit.indexOf("example\n")+8,I.audit.indexOf(" :=",I.audit.indexOf("example\n"))).trim();
+ check("full_expanded_audit_type_equal",rawType.trim()===auditType);
+ check("audit_call_preserves_all_ten_arguments",I.audit.includes("\n    s L ha hL hclock hheads hthird hterminal hs3 hq3\n"));
+ check("seven_private_declarations_preserved",I.before.slice(0,I.before.indexOf(mark))===I.after.slice(0,I.after.indexOf(mark))&&[...I.before.matchAll(/^private (?:theorem|def) /gm)].length===7);
+ check("imports_identical",eq(I.before.match(/^import .+$/gm),I.after.match(/^import .+$/gm)));
+ check("options_identical",eq(I.before.match(/^set_option .+$/gm),I.after.match(/^set_option .+$/gm)));
+ check("all_axiom_queries_identical",eq(I.before.match(/^#print axioms .+$/gm),I.after.match(/^#print axioms .+$/gm)));
+ check("no_explicit_sorry_admit_axiom_added",!/\b(?:sorry|admit)\b|^\s*axiom\b/m.test(I.after));
+ check("exactly_six_omega_calls_removed",(I.before.match(/\bomega\b/g)||[]).length-(I.after.match(/\bomega\b/g)||[]).length===6);
+ const anchor="    have hrow7 := growth_1199",end="    have hfuture :";
+ check("growth_and_symbolic_transport_preserved",I.before.slice(I.before.indexOf(anchor),I.before.indexOf(end))===I.after.slice(I.after.indexOf(anchor),I.after.indexOf(end)));
+ check("all_other_bytes_identical_by_inverse",work===I.before);
+ check("same_actual_carry_guards_retained",["have hb6zero : B 6 = 0 := by omega","have hb6one : B 6 = 1 := by omega"].every(s=>I.before.includes(s)&&I.after.includes(s)));
+ check("standard_add_right_cancel_signature",I.lean_basic.includes("protected theorem add_right_cancel {n m k : Nat} (h : n + m = k + m) : n = k"));
+ check("exactly_two_standard_cancellations_added",(I.after.match(/exact Nat\.add_right_cancel/g)||[]).length-(I.before.match(/exact Nat\.add_right_cancel/g)||[]).length===2);
+ const stage=I.failure.original_records.find(x=>x.marker==="R95_TWO_SIX_PHYSICAL_STAGE").value;
+ check("original_compile_only_failed",stage.kind==="compile"&&stage.status==="FAILED"&&I.failure.new_native_stages===1);
+ check("original_returncode_one",stage.returncode===1);
+ check("original_no_timeout_warning_interrupt",stage.timed_out===false&&stage.warning_seen===false&&stage.interrupted===false);
+ check("original_exact_source_hash_before_after",stage.source_hashes_before[I.old_target.module]===I.original_pin.sha256&&stage.source_hashes_after[I.old_target.module]===I.original_pin.sha256);
+ check("original_no_target_object",Object.values(stage.object_hashes_before).every(x=>x===null)&&Object.values(stage.object_hashes_after).every(x=>x===null));
+ check("original_six_omega_lines",eq(I.failure.diagnosis.errors.map(x=>x.line),[569,570,571,591,592,593])&&I.failure.diagnosis.errors.every(x=>x.message==="omega could not prove the goal:"));
+ check("original_seven_imports_zero_old_replays",I.failure.original_imports_reused===7&&I.failure.old_proof_reruns===0);
+ check("original_no_acceptance",Array.isArray(I.failure.accepted_targets)&&I.failure.accepted_targets.length===0);
+ check("original_second_target_unattempted",I.failure.diagnosis.second_compile_replay_audit_unattempted===true);
+ check("original_no_heartbeat_failure",I.failure.diagnosis.previous_heartbeat_diagnostic_recurred===false);
+ check("repaired_source_only_not_executed",I.native_execution===false);
+ return {schema:"p196-four-eight-six-head-equality-source-static-checks-v1",status:checks.every(x=>x.pass)?"STATIC_CHECKS_PASS_NATIVE_PENDING":"STATIC_CHECKS_FAILED",checks_total:checks.length,checks_failed:checks.filter(x=>!x.pass).length,checks,native_execution:false};
+}
