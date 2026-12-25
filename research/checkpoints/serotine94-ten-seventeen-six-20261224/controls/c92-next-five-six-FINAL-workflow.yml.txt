@@ -1,0 +1,187 @@
+name: P196 R94 five continuation modules and six endpoints
+'on':
+  push:
+    branches: [research/serotine94-ten-seventeen-one-verify-20261224]
+    paths:
+      - 'research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/**'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c89-AZeroJ4ElevenBWeakFit.lean.txt'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroJ4ElevenBWeakFit-full7.lean.txt'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c90-AZeroJ4ZeroContinuation-simp.lean.txt'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c88-AZeroJ4ZeroContinuation-full6.lean.txt'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c90-AZeroJ4ElevenAContinuation-simp.lean.txt'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroJ4ElevenAContinuation-full6.lean.txt'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c90-AZeroG9H5DZeroContinuation-R2.lean.txt'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroG9H5DZeroContinuation-R1-full15.lean.txt'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c89-AZeroG9H5DZeroPhysical.lean.txt'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroG9H5DZeroPhysical-full8.lean.txt'
+      - '.github/workflows/serotine94-ten-seventeen-one.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-r94-core-inverse-canonical
+  cancel-in-progress: false
+jobs:
+  verify:
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      BASE_COMMIT: 5c9bc4c3398379fdb3766ad28ca486cbf52a3e2d
+      P196_PACKET: research/checkpoints/serotine94-ten-seventeen-one-20261224/gate
+      P196_EXPECTED_MANIFEST_SHA256: 0da8eb56fc0e19b0a497872b62ac68e91ec7bcc5789ecc5d8273e3b182b1391a
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "19"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out the exact finite candidate
+        id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Bind controller inputs before executing them
+        id: binding
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/r94-evidence"
+          python3 -B - <<'PY'
+          import ast,hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          packet=root/os.environ["P196_PACKET"]
+          raw=(packet/"gate_manifest.json").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()==os.environ["P196_EXPECTED_MANIFEST_SHA256"]
+          manifest=json.loads(raw)
+          for row in manifest["files"]:
+              rel=pathlib.PurePosixPath(row["path"])
+              assert not rel.is_absolute() and all(x not in ("",".","..") for x in row["path"].split("/"))
+              path=root/rel
+              assert path.is_file() and not path.is_symlink()
+              data=path.read_bytes()
+              assert len(data)==row["bytes"] and hashlib.sha256(data).hexdigest()==row["sha256"],row["path"]
+          for name in ("run_gate.py","persist.py"):
+              ast.parse((packet/name).read_text(),filename=name)
+          PY
+      - name: Fetch the exact checkpoint comparison base
+        id: base
+        shell: bash
+        run: git fetch --no-tags --depth=1 origin "$BASE_COMMIT"
+      - name: Validate five continuation targets and unchanged active source tree
+        id: preflight
+        run: python3 -B "$P196_PACKET/run_gate.py" preflight
+      - name: Validate and restore the exact accepted import closure without proof processes
+        id: intake
+        run: python3 -B "$P196_PACKET/run_gate.py" restore
+      - name: Install the pinned official Lean 4.19 release
+        id: toolchain
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          P196_RUNTIME="$RUNNER_TEMP/r94-runtime"
+          mkdir -p "$P196_RUNTIME"
+          curl --fail --show-error --location --retry 3 --max-time 600 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst --output "$P196_RUNTIME/lean.tar.zst" 2>&1 | tee "$RUNNER_TEMP/r94-evidence/runtime-download.log"
+          python3 -B - "$P196_RUNTIME/lean.tar.zst" <<'PY'
+          import hashlib,json,os,pathlib,sys
+          p=pathlib.Path(sys.argv[1]);digest=hashlib.file_digest(p.open("rb"),"sha256").hexdigest()
+          record={"archive_bytes":p.stat().st_size,"archive_sha256":digest}
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"r94-evidence"
+          (out/"runtime-download.json").write_text(json.dumps(record,indent=2)+"\n")
+          assert record["archive_bytes"]==343842845
+          assert digest=="6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe"
+          PY
+          tar --zstd -xf "$P196_RUNTIME/lean.tar.zst" -C "$P196_RUNTIME"
+          python3 -B - "$P196_RUNTIME/lean-4.19.0-linux" <<'PY'
+          import hashlib,json,os,pathlib,subprocess,sys
+          root=pathlib.Path(sys.argv[1]);out=pathlib.Path(os.environ["RUNNER_TEMP"])/"r94-evidence"
+          pins={"bin/lean":"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+                "lib/lean/libleanshared.so":"2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d"}
+          actual={name:hashlib.file_digest((root/name).open("rb"),"sha256").hexdigest() for name in pins}
+          assert actual==pins
+          version=subprocess.check_output([str(root/"bin/lean"),"--version"],text=True).strip()
+          assert version=="Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)"
+          (out/"runtime-identity.json").write_text(json.dumps({"files":actual,"version":version},indent=2)+"\n")
+          PY
+          printf 'LEAN_SYSROOT=%s/lean-4.19.0-linux\n' "$P196_RUNTIME" >> "$GITHUB_ENV"
+          printf '%s/lean-4.19.0-linux/bin\n' "$P196_RUNTIME" >> "$GITHUB_PATH"
+          printf 'LD_LIBRARY_PATH=%s/lean-4.19.0-linux/lib/lean:%s/lean-4.19.0-linux/lib\n' "$P196_RUNTIME" "$P196_RUNTIME" >> "$GITHUB_ENV"
+      - name: Build the official checker at the pinned commit
+        id: checker
+        timeout-minutes: 21
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_PACKET/run_gate.py" official_checker
+          printf 'LEAN4CHECKER=%s/lean/.lake/lean4checker/.lake/build/bin/lean4checker\n' "$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+      - name: Compile replay and audit six endpoints from five continuation modules
+        id: gate
+        timeout-minutes: 305
+        run: python3 -B "$P196_PACKET/run_gate.py" verify
+      - name: Preserve actual sources objects receipts and diagnostics
+        id: collect
+        if: always() && steps.binding.outcome == 'success'
+        run: python3 -B "$P196_PACKET/run_gate.py" collect
+      - name: Record actual job outcomes
+        if: always()
+        shell: bash
+        env:
+          BINDING_OUTCOME: ${{ steps.binding.outcome }}
+          PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}
+          INTAKE_OUTCOME: ${{ steps.intake.outcome }}
+          TOOLCHAIN_OUTCOME: ${{ steps.toolchain.outcome }}
+          CHECKER_OUTCOME: ${{ steps.checker.outcome }}
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+          COLLECT_OUTCOME: ${{ steps.collect.outcome }}
+        run: |
+          python3 -B - <<'PY'
+          import json,os,pathlib
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"r94-evidence";out.mkdir(exist_ok=True)
+          fields=["BINDING_OUTCOME","PREFLIGHT_OUTCOME","INTAKE_OUTCOME","TOOLCHAIN_OUTCOME","CHECKER_OUTCOME","GATE_OUTCOME","COLLECT_OUTCOME"]
+          record={"status":"ACTUAL_JOB_OUTCOMES_ONLY","run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],
+                  "source_commit":os.environ["GITHUB_SHA"],"outcomes":{k:os.environ[k] for k in fields},
+                  "mathematical_acceptance_present":(out/"acceptance.json").is_file(),
+                  "verification_scope":"TARGET_ONLY","module_acceptances":[p.name for p in out.glob("acceptance-*.json") if "invalidated" not in p.name],"p196":"UNRESOLVED"}
+          (out/"job-outcomes.json").write_text(json.dumps(record,indent=2)+"\n")
+          PY
+      - name: Publish actual evidence on the same finite branch
+        id: persist
+        if: always() && steps.binding.outcome == 'success'
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B "$P196_PACKET/persist.py"
+      - name: Upload evidence after every outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-serotine94-c92-next-five-six-targets-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r94-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
+      - name: Preserve failure in the workflow conclusion
+        if: always()
+        shell: bash
+        env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+          COLLECT_OUTCOME: ${{ steps.collect.outcome }}
+          PERSIST_OUTCOME: ${{ steps.persist.outcome }}
+        run: |
+          test "$GATE_OUTCOME" = success
+          test "$COLLECT_OUTCOME" = success
+          test "$PERSIST_OUTCOME" = success
+          python3 -B - <<'PY'
+          import json,os,pathlib
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"r94-evidence"
+          acceptance=json.loads((out/"acceptance.json").read_text())
+          assert acceptance["status"]=="passed" and acceptance["verification_scope"]=="TARGET_ONLY"
+          assert acceptance["endpoint_count"]==6 and acceptance["canonical_verifier_invoked"] is False
+          assert json.loads((out/"import-postcheck.json").read_text())["status"]=="passed"
+          PY
