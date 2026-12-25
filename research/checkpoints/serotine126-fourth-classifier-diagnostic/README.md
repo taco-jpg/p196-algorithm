@@ -20,6 +20,8 @@ Official profiler=true 和 profiler.threshold=10 add completed-component timing 
 
 A15-second IO-only calibration must first return both flushed marker records. Then one fresh classifier invocation has a300-second wall ceiling, one CPU,8GiB address-space cap, unchanged strict flags 和 original proof options. The combined wrapper has a360-second ceiling for calibration, diagnostics 和 evidence capture. There is no -o output argument, official replay, imported audit, accepted-module record, ledger entry, or old-proof execution.
 
+The invocation intentionally omits -o. It therefore does not measure the original .olean serialization or export cost. Even if all334 original declarations return within300 seconds, that observation neither resolves the original20-minute failure nor identifies its cause. A complete instrumented source pass is not proof acceptance; any later export investigation requires a separate bounded scope.
+
 The seven accepted original inputs are restored using the actual original controller's unchanged restoration functions from a separately pinned checkout. Foundation 和 SixSupport are the minimal project closure; the other five inputs remain unchanged unused context. RESTORATION_CONTRACT.json distinguishes historical restoration from this new diagnostic event. Original runtime/provider hashes are retained. No original payload was fetched during this preparation.
 
 ## Current validation
