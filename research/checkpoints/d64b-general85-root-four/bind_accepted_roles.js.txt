@@ -1,0 +1,17 @@
+function bindAcceptedRoles(label,h,raws,I){
+ const ck=(v,n)=>{if(!v)throw Error(label+": "+n);};
+ const r=Object.fromEntries(Object.entries(raws).map(([k,v])=>[k,JSON.parse(v)]));
+ for(const role of ["gate","execution","peer","frozen_manifest","publication"]){const p=I(raws[role]),want=h.accepted_roles[role];ck(p.git_blob===want.git_blob&&p.sha256===want.sha256&&p.bytes===want.bytes,"raw "+role);}
+ ck(h.status==="PASS"&&r.gate.status==="PASS_EXACT_REMOTE_CANONICAL_BUILD_REPLAY_AND_AXIOMS"&&r.execution.status==="PASS"&&r.peer.status==="PASS"&&r.frozen_manifest.status==="PASS","accepted statuses");
+ for(const rec of [r.gate,r.execution,r.peer])ck(rec.source_commit===h.source_commit,"source role");
+ ck(r.gate.run_id===h.run_id&&r.gate.job_id===h.job_id&&r.gate.artifact_id===h.artifact_id,"canonical IDs");
+ ck(r.execution.validator_runs===1&&r.execution.validator_returncode===0&&r.execution.failure===null&&r.execution.gate.sha256===h.accepted_roles.gate.sha256,"actual execution");
+ ck(r.peer.gate.sha256===h.accepted_roles.gate.sha256&&r.peer.execution.sha256===h.accepted_roles.execution.sha256,"peer active role links");
+ const f=r.frozen_manifest,p=r.publication;
+ const head=label==="Phase53HeadLowerBound";
+ ck((head?f.canonical_gate:f.gate).sha256===h.accepted_roles.gate.sha256&&(head?f.validator_execution:f.execution).sha256===h.accepted_roles.execution.sha256&&(head?f.independent_actual_artifact_review:f.independent_actual_review).sha256===h.accepted_roles.peer.sha256,"frozen active roles");
+ ck((head?p.canonical_commit:p.source_commit)===h.source_commit&&p.gate.sha256===h.accepted_roles.gate.sha256&&p.execution.sha256===h.accepted_roles.execution.sha256&&(head?p.independent_actual_artifact_review:p.independent_actual_review).sha256===h.accepted_roles.peer.sha256&&p.frozen_manifest.sha256===h.accepted_roles.frozen_manifest.sha256,"publication active roles");
+ ck((head?p.status==="PUBLISHED_EXACT_READBACK":p.status==="PASS")&&p.all_comment_readbacks_exact===true&&p.full_source_reconstruction_exact===true&&p.registry_reconstruction_exact===true&&p.selected_source_count===1,"actual publication flags");
+ ck(f.canonical_manifest.sha256===h.canonical_manifest.sha256&&p.canonical_manifest.sha256===h.canonical_manifest.sha256,"active canonical manifest");
+ return{component:label,status:"PASS_EXACT_ACCEPTED_ROLE_BINDING",handoff:I(raws.handoff),source_commit:h.source_commit,source_tree:h.source_tree,canonical_manifest:h.canonical_manifest,source_closure_manifest:h.source_closure_manifest,...h.accepted_roles,selected_source_identities:h.selected_source_identities,qualification:h.remote_object_qualification};
+}

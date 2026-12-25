@@ -1,0 +1,282 @@
+{
+  "collector": "\"\"\"Preserve exact receipts and source identities after every CI outcome.\"\"\"\nfrom pathlib import Path\nimport hashlib, json, os, shutil, subprocess\n\nROOT=Path.cwd()\nHERE=Path(__file__).resolve().parent\nm=json.loads((HERE/'manifest.json').read_text())\nout=Path(os.environ['RUNNER_TEMP'])/'d64b-general85-root-four'\nout.mkdir(parents=True,exist_ok=True)\nsha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()\ndef copy(path,relative):\n    source=Path(path)\n    if source.exists():\n        target=out/relative;target.parent.mkdir(parents=True,exist_ok=True)\n        shutil.copyfile(source,target)\n        return {'path':relative,'sha256':sha(target),'bytes':target.stat().st_size}\n\nidentity={'status':'INCOMPLETE_OR_FAILED','repository':m['repository'],\n          'source_commit':os.environ.get('GITHUB_SHA'),'base_commit':m['base_commit'],\n          'branch':os.environ.get('GITHUB_REF_NAME'),'run_id':os.environ.get('GITHUB_RUN_ID'),\n          'run_attempt':os.environ.get('GITHUB_RUN_ATTEMPT'),\n          'run_url':os.environ.get('GITHUB_SERVER_URL','https://github.com')+'/'+\n             os.environ.get('GITHUB_REPOSITORY',m['repository'])+'/actions/runs/'+os.environ.get('GITHUB_RUN_ID',''),\n          'P196_status':'UNRESOLVED','main_branch_integration_claimed':False,\n          'catalog_outcome':os.environ.get('CATALOG_OUTCOME'),\n          'preflight_outcome':os.environ.get('PREFLIGHT_OUTCOME'),\n          'verification_outcome':os.environ.get('VERIFICATION_OUTCOME'),\n          'files':[],'module_objects':{},'errors':[]}\nfor path in sorted(HERE.rglob('*')):\n    if path.is_file() and '__pycache__' not in path.parts:\n        identity['files'].append(copy(path,'control/'+str(path.relative_to(HERE))))\nfor module in m['new_modules']:\n    row=m['modules'][module]\n    identity['files'].append(copy(ROOT/row['path'],'source/'+row['path']))\n    prefix=ROOT/'lean/.lake/build/lib/lean'/Path(*module.split('.'))\n    item={}\n    for suffix in ['.olean','.trace']:\n        p=prefix.with_suffix(suffix)\n        if p.exists():item[suffix]={'sha256':sha(p),'bytes':p.stat().st_size}\n    trace=prefix.with_suffix('.trace')\n    if trace.exists():identity['files'].append(copy(trace,'lake_traces/'+module+'.trace'))\n    identity['module_objects'][module]=item\nfor path in m['registry_fragments']:\n    identity['files'].append(copy(ROOT/path,'source/'+path))\nledger=ROOT/'lean/.lake/kernel-replay-ok.json'\nif ledger.exists():identity['files'].append(copy(ledger,'kernel-replay-ok.json'))\nfor name in m['unchanged_tools_git_blobs']:\n    identity['files'].append(copy(ROOT/'tools'/name,'canonical_tools/'+name))\nreport=out/'verification.json';exitfile=out/'verification_exit_code.txt'\nif report.exists() and exitfile.exists():\n    try:\n        r=json.loads(report.read_text())\n        assert int(exitfile.read_text().strip())==0,'canonical verifier exit was not0'\n        assert os.environ.get('VERIFICATION_OUTCOME')=='success'\n        assert os.environ.get('CATALOG_OUTCOME')=='success'\n        assert os.environ.get('PREFLIGHT_OUTCOME')=='success'\n        assert r['status']=='passed' and r['mode']=='changed'\n        assert r['source_commit']==os.environ['GITHUB_SHA'] and r['base']==m['base_commit']\n        assert r['verification_script_sha256']==m['canonical_verifier_sha256']\n        assert r['toolchain']==m['toolchain']\n        assert set(r['allowed_axioms'])==set(m['allowed_axioms'])\n        assert all(r['phases'][phase]['status']=='passed' for phase in ['rules','build','kernel_replay','axioms'])\n        assert set(m['new_modules'])==set(r['requested_build_modules'])\n        replay=r['phases']['kernel_replay']\n        assert replay['module_count']==5\n        assert replay['requested_replay_count']+replay['accepted_unchanged_count']==5\n        assert replay['requested_replay_count']>=4\n        assert replay['accepted_unchanged_count']<=1\n        assert replay['incomplete_count']==0\n        assert set(replay['accepted_module_keys'])==set(m['new_modules'])\n        prior_ledger=out/'kernel-replay-before.json'\n        assert prior_ledger.is_file(),'pre-verifier replay ledger is absent'\n        prior_keys=json.loads(prior_ledger.read_text())\n        assert isinstance(prior_keys,dict)\n        for module in m['required_fresh_modules']:\n            assert prior_keys.get(module)!=replay['accepted_module_keys'][module],module\n        identity['files'].append({'path':'kernel-replay-before.json','sha256':sha(prior_ledger),'bytes':prior_ledger.stat().st_size})\n        assert r['phases']['build']['returncode']==0\n        assert r['phases']['build']['selected_module_count']==5\n        assert r['phases']['axioms']['endpoint_entries_checked']==23\n        for module,row in m['modules'].items():\n            assert r['source_modules_sha256'][module]==row['sha256'],module\n        for row in m['registry_fragments'].values():\n            project=row['project'];entry=row['entry'];audit=r['endpoint_audits'][project]\n            assert set(audit['requested'])==set(entry['endpoints'])\n            for endpoint in entry['endpoints']:\n                assert endpoint in audit['observed_axioms'],endpoint\n                assert set(audit['observed_axioms'][endpoint])<=set(m['allowed_axioms'])\n        identity.update(status='VERIFIED_CHANGED_ONLY',verification_sha256=sha(report),\n            requested_build_modules=r['requested_build_modules'],\n            endpoint_audits=r['endpoint_audits'],phases=r['phases'])\n    except Exception as error:\n        identity['errors'].append(repr(error))\nelse:\n    identity['errors'].append('Canonical receipt or process exit record is absent; no completed verification claim.')\nidentity['files']=[x for x in identity['files'] if x is not None]\n(out/'source_bound_receipt.json').write_text(json.dumps(identity,indent=2)+'\\n')\nprint(json.dumps({k:identity[k] for k in ['status','source_commit','run_url','errors']}),flush=True)\nif os.environ.get('VERIFICATION_OUTCOME')=='success' and identity['status']!='VERIFIED_CHANGED_ONLY':\n    raise SystemExit(1)\n\n# Emit the actual reports so an executor outage does not hide their contents.\nfor label,path in [('SOURCE_BOUND_RECEIPT',out/'source_bound_receipt.json'),\n                   ('CANONICAL_REPORT',report)]:\n    if path.exists():\n        print('D64B_'+label+'_BEGIN',flush=True)\n        print(path.read_text(),end='',flush=True)\n        print('D64B_'+label+'_END',flush=True)\n        print('D64B_'+label+'_SHA256='+sha(path),flush=True)\n",
+  "workflow": "name: research-d64b-general85-root-four\non:\n  push:\n    branches: [research/d64b-general85-phase53-head-lower]\npermissions:\n  contents: read\nconcurrency:\n  group: research-d64b-general85-root-four-eba6fdc0\n  cancel-in-progress: false\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    timeout-minutes: 180\n    env:\n      LEAN_NUM_THREADS: \"1\"\n      KERNEL_REPLAY_JOBS: \"1\"\n      KERNEL_REPLAY_BATCH_SIZE: \"1\"\n      KERNEL_REPLAY_BUDGET_MIN: \"90\"\n      PYTHONUNBUFFERED: \"1\"\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 4\n          persist-credentials: false\n      - name: Bind exact branch, sources, registry, and unchanged verifier\n        id: preflight\n        run: python3 research/checkpoints/d64b-general85-root-four/preflight.py\n      - name: Install pinned Lean\n        run: |\n          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none\n          echo \"$HOME/.elan/bin\" >> \"$GITHUB_PATH\"\n      - name: Restore canonical build and replay progress\n        uses: actions/cache/restore@v4\n        with:\n          path: lean/.lake\n          key: d64b-general85-phase53-head-lower-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}\n          restore-keys: |\n            d64b-general85-phase53-head-lower-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-closing-prefix86-earlier-structure-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-closing-prefix86-shorttail-widthfive-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-closing-prefix86-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-head18-width-five-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-head18-width-four-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-head18-pair-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-carry-${{ hashFiles('lean/lean-toolchain') }}-\n            lake-${{ hashFiles('lean/lean-toolchain') }}-\n      - name: Generate and check catalog and local references\n        id: catalog\n        timeout-minutes: 20\n        run: |\n          set -euo pipefail\n          receipt_dir=\"$RUNNER_TEMP/d64b-general85-root-four\"\n          mkdir -p \"$receipt_dir\"\n          python3 tools/research_catalog.py --write 2>&1 | tee \"$receipt_dir/catalog-write.log\"\n          python3 tools/research_catalog.py --check 2>&1 | tee \"$receipt_dir/catalog-check.log\"\n          python3 tools/check_references.py --check 2>&1 | tee \"$receipt_dir/references-check.log\"\n      - name: Canonical changed-source compilation, official replay, and endpoint audit\n        id: verification\n        timeout-minutes: 140\n        run: |\n          set -uo pipefail\n          ulimit -v 8388608\n          ulimit -t 1200\n          receipt_dir=\"$RUNNER_TEMP/d64b-general85-root-four\"\n          mkdir -p \"$receipt_dir\"\n          set +e\n          git -C \"$GITHUB_WORKSPACE\" diff --name-only --no-renames -z 7adbac8898c9cfdf4c927b0a8388d69e51bd629f -- > \"$receipt_dir/changed_diff.paths0\" 2> \"$receipt_dir/changed_diff.stderr\"\n          changed_diff_status=$?\n          printf '%s\\n' \"$changed_diff_status\" > \"$receipt_dir/changed_diff.returncode\"\n          git -C \"$GITHUB_WORKSPACE\" ls-files --others --exclude-standard -z > \"$receipt_dir/changed_untracked.paths0\" 2> \"$receipt_dir/changed_untracked.stderr\"\n          changed_untracked_status=$?\n          printf '%s\\n' \"$changed_untracked_status\" > \"$receipt_dir/changed_untracked.returncode\"\n          printf 'D64B_CHANGED_SCOPE_RETURN_CODES diff=%s untracked=%s\\n' \"$changed_diff_status\" \"$changed_untracked_status\"\n          if test \"$changed_diff_status\" -ne 0 || test \"$changed_untracked_status\" -ne 0; then\n            cat \"$receipt_dir/changed_diff.stderr\" \"$receipt_dir/changed_untracked.stderr\"\n            printf '%s\\n' 1 > \"$receipt_dir/verification_exit_code.txt\"\n            exit 1\n          fi\n          if test -f lean/.lake/kernel-replay-ok.json; then\n            cp lean/.lake/kernel-replay-ok.json \"$receipt_dir/kernel-replay-before.json\"\n          else\n            printf '%s\\n' '{}' > \"$receipt_dir/kernel-replay-before.json\"\n          fi\n          python3 tools/verify.py --changed 7adbac8898c9cfdf4c927b0a8388d69e51bd629f --report-json \"$receipt_dir/verification.json\" 2>&1 | tee \"$receipt_dir/verification.log\"\n          verify_status=${PIPESTATUS[0]}\n          printf '%s\\n' \"$verify_status\" > \"$receipt_dir/verification_exit_code.txt\"\n          exit \"$verify_status\"\n      - name: Bind and preserve completed or partial outcomes\n        if: always()\n        env:\n          PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}\n          CATALOG_OUTCOME: ${{ steps.catalog.outcome }}\n          VERIFICATION_OUTCOME: ${{ steps.verification.outcome }}\n        run: python3 research/checkpoints/d64b-general85-root-four/collect.py\n      - name: Preserve generated catalog without a repository write\n        if: always()\n        run: |\n          receipt_dir=\"$RUNNER_TEMP/d64b-general85-root-four\"\n          mkdir -p \"$receipt_dir\"\n          git diff --binary -- docs > \"$receipt_dir/catalog.patch\"\n          if test -d docs/catalog; then\n            tar -czf \"$receipt_dir/generated-catalog.tar.gz\" docs/catalog docs/RESEARCH_INDEX.md docs/FILE_INDEX.md\n          fi\n      - name: Upload exact sources, receipts, traces, and diagnostics\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: d64b-general85-root-four-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/d64b-general85-root-four\n          if-no-files-found: error\n          retention-days: 30\n      - name: Save reusable canonical build and replay progress\n        if: always()\n        uses: actions/cache/save@v4\n        with:\n          path: lean/.lake\n          key: d64b-general85-phase53-head-lower-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}\n",
+  "preflight_before_manifest_pin": "\"\"\"Check the exact isolated source scope before any Lean invocation.\"\"\"\nfrom pathlib import Path\nimport hashlib, json, os, subprocess, traceback\n\nROOT=Path.cwd()\nHERE=Path(__file__).resolve().parent\nMANIFEST=HERE/'manifest.json'\nEXPECTED_MANIFEST='f55c0837e855f58eef90b7c906a1d167f817943963bf0684373de5dec3a7d664'\nsha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()\ndef git(*args):\n    return subprocess.run(['git',*args],cwd=ROOT,check=True,capture_output=True,text=True).stdout.strip()\nout=Path(os.environ['RUNNER_TEMP'])/'d64b-general85-root-four'\nout.mkdir(parents=True,exist_ok=True)\nrecord={'status':'PREFLIGHT_INCOMPLETE','Lean_launches':0,'original_queries':0}\ntry:\n    assert sha(MANIFEST)==EXPECTED_MANIFEST\n    m=json.loads(MANIFEST.read_text())\n    assert m['accepted_components_bound'] is True,'Exact accepted Phase53 and Phase55 prerequisite acceptance remains pending'\n    assert os.environ['GITHUB_REF_NAME']==m['branch']\n    assert os.environ['GITHUB_EVENT_NAME']=='push'\n    assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA']\n    assert git('rev-parse','HEAD^')==m['expected_branch_parent']\n    assert git('merge-base',m['base_commit'],'HEAD')==m['base_commit']\n    for path,row in m['retained_evidence'].items():\n        assert sha(ROOT/path)==row['sha256'],path\n        assert git('hash-object',path)==row['git_blob'],path\n    for row in m['modules'].values():\n        assert sha(ROOT/row['path'])==row['sha256'],row['path']\n        assert git('hash-object',row['path'])==row['git_blob'],row['path']\n    for path,row in m['registry_fragments'].items():\n        assert sha(ROOT/path)==row['sha256'],path\n    for name,expected in m['unchanged_tools_git_blobs'].items():\n        assert git('hash-object','tools/'+name)==expected,name\n    for name,expected in m['unchanged_lean_inputs_git_blobs'].items():\n        assert git('hash-object','lean/'+name)==expected,name\n    assert sha(ROOT/'tools/verify.py')==m['canonical_verifier_sha256']\n    assert (ROOT/'lean/lean-toolchain').read_text().strip()==m['toolchain']\n    expected_sources={m['modules'][x]['path'] for x in m['new_modules']}\n    expected_registry=set(m['registry_fragments'])\n    workflow='.github/workflows/research-d64b-general85-phase53-head-lower.yml'\n    changed=git('diff','--name-only',m['base_commit'],'HEAD').splitlines()\n    assert expected_sources<=set(changed)\n    assert expected_registry<=set(changed)\n    assert workflow in changed\n    for path in changed:\n        assert path in expected_sources|expected_registry|{workflow} or path.startswith(m['control_path']+'/'),path\n    record.update(status='PASS_EXACT_SOURCE_AND_BRANCH_BINDING',\n        source_commit=os.environ['GITHUB_SHA'],base_commit=m['base_commit'],\n        branch=m['branch'],manifest_sha256=sha(MANIFEST),\n        closure_modules=len(m['modules']),new_modules=m['new_modules'],\n        existing_baseline_modules=len(m['baseline_modules']),changed_paths=changed,\n        canonical_verifier_sha256=m['canonical_verifier_sha256'])\nexcept BaseException:\n    record.update(status='FAILED_PREFLIGHT_NO_LEAN_STARTED',error=traceback.format_exc())\n    raise\nfinally:\n    (out/'preflight.json').write_text(json.dumps(record,indent=2)+'\\n')\n    print(json.dumps(record),flush=True)\n",
+  "edits": {
+    "collector": [
+      {
+        "label": "receipt directory",
+        "before": "d64b-general85-phase53-head-lower",
+        "after": "d64b-general85-root-four",
+        "count": 1,
+        "input": {
+          "git_blob": "3fddb967558c568014b81ebb894d2fd810f2af4a",
+          "sha256": "27d4f7f237c80b89b6a9450dd8001f96e298f5f8ff55d33bd05e4b490d99b5dc",
+          "bytes": 6391
+        },
+        "output": {
+          "git_blob": "d7e41eed4c0facc26cac61f0cf11562dd45204b1",
+          "sha256": "15a5cd5acf14e98873bd4b59c84ae0b8a4a19e010ff86374d532ee0322d7ebee",
+          "bytes": 6382
+        }
+      },
+      {
+        "label": "selected replay total",
+        "before": "replay['module_count']==1",
+        "after": "replay['module_count']==5",
+        "count": 1,
+        "input": {
+          "git_blob": "d7e41eed4c0facc26cac61f0cf11562dd45204b1",
+          "sha256": "15a5cd5acf14e98873bd4b59c84ae0b8a4a19e010ff86374d532ee0322d7ebee",
+          "bytes": 6382
+        },
+        "output": {
+          "git_blob": "d8a54e49f0ae8eaefd2c45023a9a4869060e3ce3",
+          "sha256": "7310cf490579ac683af7d119eae2dcc82df10c43a318234d0983eefadc611676",
+          "bytes": 6382
+        }
+      },
+      {
+        "label": "fresh plus exact reuse total",
+        "before": "replay['requested_replay_count']+replay['accepted_unchanged_count']==1",
+        "after": "replay['requested_replay_count']+replay['accepted_unchanged_count']==5",
+        "count": 1,
+        "input": {
+          "git_blob": "d8a54e49f0ae8eaefd2c45023a9a4869060e3ce3",
+          "sha256": "7310cf490579ac683af7d119eae2dcc82df10c43a318234d0983eefadc611676",
+          "bytes": 6382
+        },
+        "output": {
+          "git_blob": "33ef548534090fedf0a68ecf9b2582cee7068b1d",
+          "sha256": "c0f157fb6244d691f59fe4feda54f04c7a0ecea02ffc6f126bea38ac67449d0d",
+          "bytes": 6382
+        }
+      },
+      {
+        "label": "four fresh minimum and one accepted-port reuse maximum",
+        "before": "assert replay['requested_replay_count']==1",
+        "after": "assert replay['requested_replay_count']>=4\n        assert replay['accepted_unchanged_count']<=1",
+        "count": 1,
+        "input": {
+          "git_blob": "33ef548534090fedf0a68ecf9b2582cee7068b1d",
+          "sha256": "c0f157fb6244d691f59fe4feda54f04c7a0ecea02ffc6f126bea38ac67449d0d",
+          "bytes": 6382
+        },
+        "output": {
+          "git_blob": "ce91999d7b91ebf183260499a80b0fc9cce0e7a3",
+          "sha256": "2d9f6dca7caca14bd44e8df06feaebbf3109a67fecb55873b83de8d1ffef53f1",
+          "bytes": 6435
+        }
+      },
+      {
+        "label": "selected build total",
+        "before": "r['phases']['build']['selected_module_count']==1",
+        "after": "r['phases']['build']['selected_module_count']==5",
+        "count": 1,
+        "input": {
+          "git_blob": "ce91999d7b91ebf183260499a80b0fc9cce0e7a3",
+          "sha256": "2d9f6dca7caca14bd44e8df06feaebbf3109a67fecb55873b83de8d1ffef53f1",
+          "bytes": 6435
+        },
+        "output": {
+          "git_blob": "f7616d5d6b8eb618e6394a01123c56a2ee791fc7",
+          "sha256": "b39ccf985fb9d0160d16e4b988778057191931f2059a276937be252589809105",
+          "bytes": 6435
+        }
+      },
+      {
+        "label": "exact endpoint total",
+        "before": "r['phases']['axioms']['endpoint_entries_checked']==3",
+        "after": "r['phases']['axioms']['endpoint_entries_checked']==23",
+        "count": 1,
+        "input": {
+          "git_blob": "f7616d5d6b8eb618e6394a01123c56a2ee791fc7",
+          "sha256": "b39ccf985fb9d0160d16e4b988778057191931f2059a276937be252589809105",
+          "bytes": 6435
+        },
+        "output": {
+          "git_blob": "86a6d9c466e3e28323a811902c9b463e01af2e4c",
+          "sha256": "fa4d456b8538054a1c8dca26dc5b97dcd03108492727895334b1ae43380136f6",
+          "bytes": 6436
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "label": "owned workflow label",
+        "before": "name: research-d64b-general85-phase53-head-lower\n",
+        "after": "name: research-d64b-general85-root-four\n",
+        "count": 1,
+        "input": {
+          "git_blob": "c7e30bfb632c0d410beb35894c812db9996403e0",
+          "sha256": "de4048fecdaebd4c23c58c72b6dcbbc3ab3d1705817c0f123d6408258f1141b0",
+          "bytes": 6054
+        },
+        "output": {
+          "git_blob": "84778f3e0289198b8cf0af3aba1848c78ac03a02",
+          "sha256": "44bdd4a5d673831e382e47140b7f09fc6bccb97b74c1511c006aa9f7e7e4784e",
+          "bytes": 6045
+        }
+      },
+      {
+        "label": "owned concurrency",
+        "before": "group: research-d64b-general85-phase53-head-lower-e7d17eb9",
+        "after": "group: research-d64b-general85-root-four-eba6fdc0",
+        "count": 1,
+        "input": {
+          "git_blob": "84778f3e0289198b8cf0af3aba1848c78ac03a02",
+          "sha256": "44bdd4a5d673831e382e47140b7f09fc6bccb97b74c1511c006aa9f7e7e4784e",
+          "bytes": 6045
+        },
+        "output": {
+          "git_blob": "eceda2247743e179366349c932cca00c0181c555",
+          "sha256": "0c2bcddb2d3055a7673aea8d7915151ee092248791936bd1c50f1e6af1f673fa",
+          "bytes": 6036
+        }
+      },
+      {
+        "label": "new control directory",
+        "before": "research/checkpoints/d64b-general85-phase53-head-lower/",
+        "after": "research/checkpoints/d64b-general85-root-four/",
+        "count": 2,
+        "input": {
+          "git_blob": "eceda2247743e179366349c932cca00c0181c555",
+          "sha256": "0c2bcddb2d3055a7673aea8d7915151ee092248791936bd1c50f1e6af1f673fa",
+          "bytes": 6036
+        },
+        "output": {
+          "git_blob": "86bf64c9f38520de780e500126a89cdb832869b5",
+          "sha256": "94b4f075efbc5a4fdda178ccb67864d0d947a30e254d76cf68da507df9843c73",
+          "bytes": 6018
+        }
+      },
+      {
+        "label": "new receipt directories",
+        "before": "\"$RUNNER_TEMP/d64b-general85-phase53-head-lower\"",
+        "after": "\"$RUNNER_TEMP/d64b-general85-root-four\"",
+        "count": 3,
+        "input": {
+          "git_blob": "86bf64c9f38520de780e500126a89cdb832869b5",
+          "sha256": "94b4f075efbc5a4fdda178ccb67864d0d947a30e254d76cf68da507df9843c73",
+          "bytes": 6018
+        },
+        "output": {
+          "git_blob": "ca421593a0b43dc3ef5dcd56ad4033987c40c246",
+          "sha256": "833cadad70349372677e8eea180c256b15c82d8351793cb18005fd38ddc10a12",
+          "bytes": 5991
+        }
+      },
+      {
+        "label": "new artifact label",
+        "before": "name: d64b-general85-phase53-head-lower-${{ github.run_id }}",
+        "after": "name: d64b-general85-root-four-${{ github.run_id }}",
+        "count": 1,
+        "input": {
+          "git_blob": "ca421593a0b43dc3ef5dcd56ad4033987c40c246",
+          "sha256": "833cadad70349372677e8eea180c256b15c82d8351793cb18005fd38ddc10a12",
+          "bytes": 5991
+        },
+        "output": {
+          "git_blob": "e1231c12739ae2af68286a511efcbb3cae246aa7",
+          "sha256": "d254abf04e1367518708482aa972de3cc7443759eaf42c3030007fabbd5b0faa",
+          "bytes": 5982
+        }
+      },
+      {
+        "label": "new artifact directory",
+        "before": "${{ runner.temp }}/d64b-general85-phase53-head-lower",
+        "after": "${{ runner.temp }}/d64b-general85-root-four",
+        "count": 1,
+        "input": {
+          "git_blob": "e1231c12739ae2af68286a511efcbb3cae246aa7",
+          "sha256": "d254abf04e1367518708482aa972de3cc7443759eaf42c3030007fabbd5b0faa",
+          "bytes": 5982
+        },
+        "output": {
+          "git_blob": "303f4566f61b7fd6fa7f27cc88f3316c4daa5bdc",
+          "sha256": "278352ed0b964c9f3389b3eeac290c363fc7e12d451a1214643620e682016211",
+          "bytes": 5973
+        }
+      },
+      {
+        "label": "actual accepted immediate base",
+        "before": "3eee301b33595e894c9ebb76736f4eae4fd0ded2",
+        "after": "7adbac8898c9cfdf4c927b0a8388d69e51bd629f",
+        "count": 2,
+        "input": {
+          "git_blob": "303f4566f61b7fd6fa7f27cc88f3316c4daa5bdc",
+          "sha256": "278352ed0b964c9f3389b3eeac290c363fc7e12d451a1214643620e682016211",
+          "bytes": 5973
+        },
+        "output": {
+          "git_blob": "f0496506d9b6145e1fe3141c7e485368c01277c1",
+          "sha256": "4e059eb443936f298bea294cf3f535c2fa9f69e6edcb8f483ade18f18be9e2db",
+          "bytes": 5973
+        }
+      }
+    ],
+    "preflight": [
+      {
+        "label": "new receipt directory",
+        "before": "d64b-general85-phase53-head-lower'",
+        "after": "d64b-general85-root-four'",
+        "count": 1,
+        "input": {
+          "git_blob": "7a34bafb38fbb3bd5fcdc9861daee6467d5258eb",
+          "sha256": "409eb58d80219206ca0086e97e4a0e8c56b130e866915c65e682a80fac2ef699",
+          "bytes": 3242
+        },
+        "output": {
+          "git_blob": "ad98f6698e5293900ec7daff65af75ebe791b45f",
+          "sha256": "cf4eafa2713dfd316c4d3e22334a7f3350fba095e5d9ee0e37b367339c1c4c53",
+          "bytes": 3233
+        }
+      },
+      {
+        "label": "accepted prerequisite message",
+        "before": "Exact accepted Frozen107 parent acceptance remains pending",
+        "after": "Exact accepted Phase53 and Phase55 prerequisite acceptance remains pending",
+        "count": 1,
+        "input": {
+          "git_blob": "ad98f6698e5293900ec7daff65af75ebe791b45f",
+          "sha256": "cf4eafa2713dfd316c4d3e22334a7f3350fba095e5d9ee0e37b367339c1c4c53",
+          "bytes": 3233
+        },
+        "output": {
+          "git_blob": "ccb921cc3458dd50571fd17ae0976aecbbe9a212",
+          "sha256": "0ff5752256d16f7b0757066c824d8b4de6a1a6c61c8797804e9ef0ff7d11e734",
+          "bytes": 3249
+        }
+      }
+    ]
+  },
+  "pins": {
+    "collector": {
+      "git_blob": "86a6d9c466e3e28323a811902c9b463e01af2e4c",
+      "sha256": "fa4d456b8538054a1c8dca26dc5b97dcd03108492727895334b1ae43380136f6",
+      "bytes": 6436
+    },
+    "workflow": {
+      "git_blob": "f0496506d9b6145e1fe3141c7e485368c01277c1",
+      "sha256": "4e059eb443936f298bea294cf3f535c2fa9f69e6edcb8f483ade18f18be9e2db",
+      "bytes": 5973
+    },
+    "preflight_before_manifest_pin": {
+      "git_blob": "ccb921cc3458dd50571fd17ae0976aecbbe9a212",
+      "sha256": "0ff5752256d16f7b0757066c824d8b4de6a1a6c61c8797804e9ef0ff7d11e734",
+      "bytes": 3249
+    }
+  },
+  "unchanged_resources": {
+    "address_space_KiB": 8388608,
+    "CPU_seconds": 1200,
+    "workflow_minutes": 180,
+    "verification_minutes": 140,
+    "kernel_replay_minutes": 90,
+    "threads": 1,
+    "fetch_depth": 4
+  },
+  "cache_key_names_unchanged": true,
+  "cache_key_count_including_primary": 10,
+  "accepted_port_partition_not_assumed": true
+}

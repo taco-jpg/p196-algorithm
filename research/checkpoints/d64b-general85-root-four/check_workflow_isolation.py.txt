@@ -1,0 +1,44 @@
+import fnmatch,hashlib,json
+from pathlib import Path
+import yaml
+D=Path("/workspace/library-files/.scratch-d64b-phase53-root-four-canonical")
+x=json.loads((D/"preparation/workflow_isolation_inputs.json").read_bytes())
+rows=x["parent_workflows"]["workflows"]
+assert len(rows)==35
+def identity(b):
+ return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+def triggers(y):
+ on=y.get("on")
+ if isinstance(on,str):return on=="push"
+ if isinstance(on,list):return "push" in on
+ if not isinstance(on,dict) or "push" not in on:return False
+ p=on["push"]
+ if not isinstance(p,dict):return True
+ branches=p.get("branches")
+ ignores=p.get("branches-ignore",[])
+ return (branches is None or any(fnmatch.fnmatchcase(x["branch"],v) for v in branches)) and not any(fnmatch.fnmatchcase(x["branch"],v) for v in ignores)
+records=[]
+for path,row in sorted(rows.items()):
+ b=row["raw"].encode()
+ assert identity(b)==row["identity"]
+ y=yaml.load(row["raw"],Loader=yaml.BaseLoader)
+ hit=triggers(y)
+ assert hit==(path==x["owned_path"]),path
+ records.append({"path":path,**row["identity"],"matches_owned_branch":hit,"unchanged":path!=x["owned_path"]})
+new=yaml.load(x["new_workflow"],Loader=yaml.BaseLoader)
+assert identity(x["new_workflow"].encode())==x["new_workflow_pin"]
+assert new["on"]=={"push":{"branches":[x["branch"]]}}
+assert new["permissions"]=={"contents":"read"}
+assert new["concurrency"]["cancel-in-progress"]=="false"
+job=new["jobs"]["verify"]
+assert job["runs-on"]=="ubuntu-latest" and job["timeout-minutes"]=="180"
+assert job["env"]=={"LEAN_NUM_THREADS":"1","KERNEL_REPLAY_JOBS":"1","KERNEL_REPLAY_BATCH_SIZE":"1","KERNEL_REPLAY_BUDGET_MIN":"90","PYTHONUNBUFFERED":"1"}
+old=yaml.load(rows[x["owned_path"]]["raw"],Loader=yaml.BaseLoader)
+old_cache=[s for s in old["jobs"]["verify"]["steps"] if str(s.get("uses","")).startswith("actions/cache/")]
+new_cache=[s for s in job["steps"] if str(s.get("uses","")).startswith("actions/cache/")]
+assert old_cache==new_cache
+restore=next(s for s in new_cache if s["uses"]=="actions/cache/restore@v4")
+assert 1+len(restore["with"]["restore-keys"].splitlines())==10
+out={"schema":"P196.root-four.workflow-isolation-v1","status":"PASS_EXACT_LITERAL_BRANCH_ISOLATION","parent_workflows":35,"unchanged_exclusions":34,"owned_replacements":1,"new_workflow":x["new_workflow_pin"],"branch":x["branch"],"rows":records,"cache_controls_byte_equivalent_yaml":True,"cache_key_count_including_primary":10,"resources_unchanged":True,"compiler_or_ref_invocations":0}
+(D/"preparation/workflow_isolation.json").write_text(json.dumps(out,indent=2)+"\n")
+print(json.dumps({"status":out["status"],"unchanged_exclusions":34,"owned_replacements":1,"cache_keys":10}))
