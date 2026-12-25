@@ -1,0 +1,20 @@
+{
+  "schema": "p196-r90-rehydration-helpers-v1",
+  "description": "Non-secret exact tool orchestration helpers. No private Serotine session is stored. Reuse the authenticated owner's stable join requestId only through serotine_join after status.",
+  "identity": {
+    "owner": "bowen",
+    "number": 179,
+    "model": "GPT-6 Astra Pro",
+    "role": "researcher",
+    "join_request_id": "r90-continuity-recovery-1798196569801-q7oaom0kkd"
+  },
+  "branch": "research/serotine90-zero-gap-predecessor-20261224",
+  "github_issue_comment": 8045203297,
+  "functions": {
+    "FetchBlobFunction": "async function(sha,name) { const r=await tools.mcp__codex_apps__github_fetch({url:\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/\"+sha}); let s=r.structuredContent.content; if(typeof s===\"object\")s=s.content; if(typeof s!==\"string\")throw Error(\"Blob missing \"+sha); if(name){store(name,s);store(name+\"Sha\",sha);} return s;}",
+    "WriteBlobReadbackFunction": "async function(name,body){const r=await tools.mcp__codex_apps__github_create_blob({repository_full_name:\"taco-jpg/p196-algorithm\",content:body,encoding:\"utf-8\"}); const sha=r.structuredContent.sha; if(!/^[a-f0-9]{40}$/.test(sha))throw Error(\"No blob SHA\"); const s=await (eval(\"(\"+load(\"FetchBlobFunction\")+\")\"))(sha);if(s!==body)throw Error(\"Readback mismatch \"+name);store(name,body);store(name+\"Sha\",sha);return{sha,bytes:unescape(encodeURIComponent(body)).length};}",
+    "GitHubJSONFunction": "async function(url){const r=await tools.mcp__codex_apps__github_fetch({url});let v=r.structuredContent.content;if(typeof v===\"object\"&&v!==null&&typeof v.content===\"string\")v=v.content;if(typeof v===\"string\")return JSON.parse(v);if(v&&typeof v===\"object\")return v;throw Error(\"Missing JSON \"+url);}",
+    "VerifyTreeFunction": "async function(treeSha,wanted){const get=eval(\"(\"+load(\"GitHubJSONFunction\")+\")\");const cache=new Map();async function tree(sha){if(!cache.has(sha))cache.set(sha,get(\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/\"+sha));const o=await cache.get(sha);if(o.truncated)throw Error(\"Truncated tree \"+sha);return o.tree;}const results=await Promise.all(wanted.map(async row=>{const parts=row.path.split(\"/\");let cur=treeSha,found=null;for(let i=0;i<parts.length;i++){const entries=await tree(cur);const e=entries.find(x=>x.path===parts[i]);if(!e){found=null;break;}if(i===parts.length-1){found=e.sha;break;}if(e.type!==\"tree\")throw Error(\"Non-tree parent \"+row.path);cur=e.sha;}if(found!==row.sha)throw Error(\"Tree mismatch \"+row.path+\" \"+found+\" != \"+row.sha);return{path:row.path,sha:found,match:true};}));return results;}",
+    "ExactStagesFunction": "function(text,stages,label){let s=text;const inverse=[];for(let i=0;i<stages.length;i++){const st=stages[i],pos=st.positions||st.before_positions;if(!pos)throw Error(label+\" missingpositions\"+i);if(st.before_characters!==undefined&&s.length!==st.before_characters)throw Error(label+\" beforelength\"+i);for(const p of pos)if(s.slice(p,p+st.from.length)!==st.from)throw Error(label+\" exactslice\"+i);const after=pos.map((p,j)=>p+j*(st.to.length-st.from.length));for(let j=pos.length-1;j>=0;j--)s=s.slice(0,pos[j])+st.to+s.slice(pos[j]+st.from.length);if(st.after_positions&&JSON.stringify(after)!==JSON.stringify(st.after_positions))throw Error(label+\" afterpositions\"+i);if(st.after_characters!==undefined&&s.length!==st.after_characters)throw Error(label+\" afterlength\"+i);inverse.push({from:st.to,to:st.from,pos:after});}let back=s;for(const st of inverse.reverse())for(let j=st.pos.length-1;j>=0;j--){const p=st.pos[j];if(back.slice(p,p+st.from.length)!==st.from)throw Error(label+\" inverse segment\");back=back.slice(0,p)+st.to+back.slice(p+st.from.length);}if(back!==text)throw Error(label+\" inverse mismatch\");return{source:s,stages:stages.length};}"
+  }
+}

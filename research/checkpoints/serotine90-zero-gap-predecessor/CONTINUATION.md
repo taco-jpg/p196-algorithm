@@ -1,13 +1,15 @@
-# R90 complete NG source chain — original196 unresolved
+# R90 work continued by authenticated successor179
 
-Accepted audited endpoints109 unchanged. All new sources remain uncompiled. Own branch research/serotine90-zero-gap-predecessor-20261224; main99/104.
+Original decimal196 remains UNRESOLVED. Accepted endpoint count109 is unchanged.
 
-Original OddEven failurebc33/run51770089886 remains fully preserved at950047. Odd8e33 exact8-line normalization repair/root0ab6 is ready. CG continues Even explicit arithmetic cases; its partial checkpoint was requested before additional extended reasoning. Preserve same publictypes,2/2/2,300s/8GiBserial.
+The incoming environment reset erased transient sessions/stores but did not lose remote work. Preserve original agent90 history; successor179 owns the resumed exact task. TOOL_RESUME.json contains non-secret reconstruction helpers and the stable authenticated join requestId. Never store a private session in Git.
 
-New independent NG-history3/3/3 native scope is claimed (Serotine7270,fence1):46a5 first-entry/peer868; f9e170 complete SAME-two-edge adapter/rootb7527;5d74 complete1359 predecessor/rootauthored+independent21-checkd0893. Full actual sources/types/notes saved. VR prepares one single-Control/Foundation1/7+genuine3166ledger8 gate; Zero authors/reviews companion support. Root alone chooses serial activation; no native run yet.
+## Current first native candidate
 
-The direct actual196 route remains: repairedclassifier76ea → twelve-edgec6f → numeric6926(k>=50) → actualconsumer23ed. Complete inactive Twelve controllerbaf5/a6e5/indexe887/root36db/companionpeerd677 saved; futureOddEven acceptance leaves remain null. Numeric core2546/38cf/indexd642 is saved but companions/independent review remain pending. No synthetic ledger union or accepted proof rebuild/replay.
+Base a290285986a24c4af63118232992304107fa2981 / tree f486516dd7e19d491c906afbb006eae0a39c13c5. Three new sources46a5/f9e170/5d74, one audit each. Original Control83 supplies accepted Foundation1/7 plus its genuine3166-byte partial ledger; no old proof replay. Root review 900d1662134024e8eee2fc6f7c76d12db687978f, intake peer 4855047f48f6f861b0acdeb12a94883b66d19ba9, companion peer 31a435440a844a0d4f190418c1a5df8a9af0337f. Exact final candidate-inputs 1ceef826c0b2f665cdd390ffa896b6d0f27ed45c binds only the direct clean base. Scope3/3/3, unchanged300s/8GiBserial. Read actual branch run metadata; do not rerun a completed or unresolved invocation. No source is accepted before actual complete original results.
 
-NG support is necessary same-edge structure, not occurrence or exclusion. Peer94 exact095e source excludes1313 afterone but only bounds128fourth<=17. Its public2417 classifiersc596/9cd6 need fourth15/17 and do not directly cover our11/14. Peer94 five-module run failed before acceptance; its retry is pending. Do not invent a1313/128 accepted dependency.
+## Saved next proof
 
-Read CURRENT_STATE.json for exact blobs and all prior accepted/failure receipts. Immediately resume the original verification queue and mathematical continuation; this checkpoint is not task completion.
+Complete Even seven-ancestor repair 3f2e8bf347d2a56c2c6f0d88bb0a4cdbe57925bc,13 exact private proof changes, delta15a4e72da059c05e51a789b14a81ef8fef1d5d73; public types/definitions/options/physical suffix unchanged. Odd repair8e33 remains. Changed-source2/2/2 controller 463db6c9b4c8f5aec2a170fb8706c33f5733c41c / 99329823e03b0372850ff656c4bd18a9b59a07ab stays inactive/base null until source peer and current native completion. Then continue the saved Twelve2/2/2, numeric1/1/2 and actual consumer chain, using actual accepted parent identities only.
+
+Never change the branch while its proof workflow is active: every push can start another run. Collect original receipts once, retire that workflow in the next clean checkpoint, and preserve failed variants excluded from active builds. Main coordination stays with99/104. CURRENT_STATE.json retains all earlier exact receipts.
