@@ -121,7 +121,7 @@ def main():
          dispatch["dispatch_number"] == 1 and dispatch["states"] == 36 and
          dispatch["native_query_repeated"] is False,
          "Not the reviewed distinct36-tail query")
-    need(os.environ.get("GITHUB_REF_NAME") == "research/41ada-actual196-direct36-reverse-profile",
+    need(os.environ.get("GITHUB_REF_NAME") == "research/41ada-actual196-direct36-reverse-profile-repair1",
          "Wrong branch")
     parents = subprocess.check_output(
         ["git", "show", "-s", "--format=%P", "HEAD"], text=True).strip().split()

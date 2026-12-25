@@ -16,7 +16,7 @@ import stat
 import zipfile
 
 REPOSITORY = "taco-jpg/p196-algorithm"
-BRANCH = "research/41ada-actual196-direct36-reverse-profile"
+BRANCH = "research/41ada-actual196-direct36-reverse-profile-repair1"
 WORKFLOW = ".github/workflows/research-41ada-direct36-reverse-profile-prepare.yml"
 WORKSPACE = "/workspace/scratch/41adaf5a294f"
 MAX_BYTES = 16 * 1024 * 1024
