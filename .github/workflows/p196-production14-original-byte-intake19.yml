@@ -1,0 +1,44 @@
+name: 13b preserve exact ordinal14 failed-publication bytes
+on:
+  push:
+    branches: [maintenance/13b-production14-original-byte-intake19]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: 13b-production14-original-byte-intake19
+  cancel-in-progress: false
+jobs:
+  original-byte-intake:
+    if: github.event_name == 'push' && github.event.created == true && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact reviewed data-only source and input
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          base = Path("research/checkpoints/13b-hosted-v18-production/recovery/ordinal14_publication_failure01/future/collector19")
+          assert hashlib.sha256((base / "intake.py").read_bytes()).hexdigest() == "d3fe66cbffc8930574252151ac0386e573e6e38a178cc4779b32747696fdad83"
+          assert hashlib.sha256((base / "INTENT.json").read_bytes()).hexdigest() == "2a6ca24a75585e7c4050dc047a3dd844b83cf4299dd46a5d9c9b85de21292f86"
+          assert hashlib.sha256((base / "references/ROOT_FAILURE_MANIFEST.json").read_bytes()).hexdigest() == "e0c77426fd14b5091e733257fe7dbc8bd33c7f334bfc2127a2bf7f54c58ef68f"
+          ast.parse((base / "intake.py").read_text())
+          PY
+      - name: Preserve one exact original archive without executing its contents
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/13b-hosted-v18-production/recovery/ordinal14_publication_failure01/future/collector19/intake.py
+      - name: Preserve the original ZIP and complete partial intake evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: P196_Ordinal14_OriginalByteIntake_${{ github.run_id }}_${{ github.run_attempt }}
+          path: ${{ runner.temp }}/13b-production14-byte-intake
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 30
