@@ -29,3 +29,7 @@ Root owns independent source review of both growing controls. CG prepares an ina
 Source0e53 has25 explicit arguments and is source reviewed, native pending85036→527f. F8 adapter168f is already accepted. Explicit85036 handoff is still required by its recorded ownership; Current94 routing7991/8011/8067 asks for the exact active run or transfer. Do not duplicate that first native. Actual old39 input pins are already present; no old proof rerun.
 
 Continue mathematical research immediately after this checkpoint. Pending sources stay outside the verified canonical tree until their authorized gates.
+
+## Corrected source activated
+
+This candidate binds only manifest base_commit to clean157 2c80319a6b3925c7d1cf29dc41931626e4730042 和 activates corrected source1e03ee21a779074500e8306462c797a8c8b69c81 with the unchanged registry/workflow. Actual original result is pending. Accepted count remains146. Activation review 2e82795f5b64d4e75421948a8cfbf1a2bd038c72. Zero alone collects original terminal evidence; no unchanged-source retry or accepted proof reexecution.
