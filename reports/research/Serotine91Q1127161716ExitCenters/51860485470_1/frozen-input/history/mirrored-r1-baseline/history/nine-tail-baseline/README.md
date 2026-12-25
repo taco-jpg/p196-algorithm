@@ -1,0 +1,11 @@
+# Generic nine-tail step: isolated full1 controller
+
+The new module is `P196.Direct196Nongrowth.Q1127161716NineTailStep`. It has 1 complete physical endpoint at an arbitrary index satisfying `1 ≤ i < L`. The SAME admissible supplied row, its actual G/NG/NG transitions, all 7 stated low/reflected cuts, the previous coefficient9, plus the third successor coefficient bound at that index remain explicit premises. The full result preserves the cover `{0,1,2,4,9}`, the correlated next cuts for2/4, plus the complete next-state and successor-coefficient profile for9.
+
+The only project dependency is the already accepted Foundation identity. Its original source/object/trace/accepted-key transport is copied unchanged. Target scope: 1 new module, 1 expanded endpoint, 3 new native stages; 1 old module, 0 old native stages; project closure2. The controller model is the genuinely accepted Q17 gate. Q17 itself is not a target dependency.
+
+The recorded exact transformations cover target names, scope text, the 2→1 endpoint guards/status, frozen source-owner/hash literals, plus the workflow identity/title. All17 inherited utility functions, the complete runtime helpers, original source-report guards, process limits, allowed axioms, SAME-object checks and old-dependency guards remain unchanged. The actual `run_stage` function is2118 bytes with its terminal LF, SHA256 `a2473362d6099c0639a54fb064897496d54adc9ef6213648df9156270751dcb2`.
+
+The root's independent mathematical source review is retained verbatim. The canonical full1 audit has exactly1 extra formatting LF before its axiom command compared with the original source review's audit. Owner metadata adds exactly1 terminal LF to its sole example; every source byte and mathematical type body is unchanged. Both the inherited native renderer and canonical renderer produce the exact1729-byte audit. Prior audit/metadata bytes and the precise format-revision record are retained as history.
+
+The packet is assembled entirely in functions memory. Static verification uses exact strings, JSON, SHA256 and recorded reversible transformations. No Python, Lean, native gate, old proof replay, ref update or workflow activation is performed by the controller author. Root exclusively owns activation after independent controller review and fresh guards.
