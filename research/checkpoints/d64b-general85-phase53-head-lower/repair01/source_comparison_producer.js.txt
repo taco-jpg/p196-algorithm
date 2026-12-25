@@ -1,0 +1,49 @@
+function reviewRepair(packet, oldSource, newSource, causal, log, identity) {
+  const checks=[];
+  const ck=(label,value,detail=null)=>{checks.push({label,pass:Boolean(value),detail});if(!value)throw Error(label)};
+  const pin=(label,raw,p)=>{const got=identity(raw);for(const k of ["git_blob","sha256","bytes"])ck(label+" "+k,got[k]===p[k],{expected:p[k],actual:got[k]});return got};
+  pin("new source",newSource,packet.source); pin("old source",oldSource,packet.previous_source);
+  pin("causal excerpt",causal,packet.exact_failure_excerpt);pin("original saved log",log,packet.original_log);
+  ck("new packet source exact",packet.source_text===newSource);ck("old packet source exact",packet.previous_source_text===oldSource);
+  ck("causal packet exact",packet.exact_failure_excerpt_body===causal);
+  ck("only two declared edits",packet.exact_edits.length===2);
+  const count=(s,t)=>s.split(t).length-1;
+  let f=oldSource;
+  for(const [j,e] of packet.exact_edits.entries()){ck("unique forward "+j,count(f,e.before)===1);f=f.replace(e.before,e.after);}
+  ck("exact forward result",f===newSource);
+  let r=newSource;
+  for(const [j,e] of [...packet.exact_edits].reverse().entries()){ck("unique inverse "+j,count(r,e.after)===1);r=r.replace(e.after,e.before);}
+  ck("exact inverse result",r===oldSource);
+  const publicTypes=s=>[...s.matchAll(/^theorem\s+[\s\S]*?:=/gm)].map(x=>x[0]);
+  const oldTypes=publicTypes(oldSource),newTypes=publicTypes(newSource);
+  ck("five public statements",newTypes.length===5);
+  for(let j=0;j<oldTypes.length;j++){ck("unchanged public type "+j,oldTypes[j]===newTypes[j]);ck("declared public type "+j,packet.public_statements[j]===newTypes[j]);}
+  const audit=s=>[...s.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]);
+  ck("three unchanged audits",JSON.stringify(audit(oldSource))===JSON.stringify(audit(newSource))&&audit(newSource).length===3);
+  ck("audited endpoint packet",JSON.stringify(audit(newSource))===JSON.stringify(packet.audited_endpoints));
+  const prefixEnd="  have hhi : exitCarry (a::F).reverse 0=0 := by";
+  ck("entire preceding source unchanged",oldSource.split(prefixEnd)[0]===newSource.split(prefixEnd)[0]);
+  const suffix="theorem first228_phase54_head_ge_ten";
+  ck("entire original-root proof and audits unchanged",oldSource.slice(oldSource.indexOf(suffix))===newSource.slice(newSource.indexOf(suffix)));
+  ck("exact Boolean discrimination",newSource.includes("      rw [if_neg hz] at hg\n      cases hg\n"));
+  ck("obsolete simplifying tactic absent",!newSource.includes("      simp [hz] at hg\n"));
+  ck("exact fully-qualified empty-tail definition",newSource.includes("simpa [N152CarrySeparation.NeutralRunInverse.aligned,digits,exitCarry]"));
+  ck("ambiguous empty-tail simplifier removed",!newSource.includes("simpa [aligned,digits,exitCarry]"));
+  ck("unchanged sole import",newSource.match(/^import .*$/gm).join("\n")==="import P196.N228ClosingPrefix856TwelveEdges.Core");
+  ck("no admitted or native source terms",!/\bsorry\b|\badmit\b|\baxiom\b|\bnative_decide\b/.test(newSource));
+  ck("actual failed commit",packet.failed_commit==="0030893af92bd2cf907de12f90ad71cdcb5adae9");
+  ck("actual failed run",packet.failed_run===51834719901);
+  ck("actual failed job",packet.failed_job===160251419697);
+  ck("actual first compiler site",causal.includes("Phase53HeadLowerBound.lean:88:4: unsolved goals"));
+  ck("actual second compiler site",causal.includes("Phase53HeadLowerBound.lean:116:13: ambiguous"));
+  ck("actual residual reverse goal",causal.includes("hg : exitCarry (F.reverse ++ [a]) 0 = 0")&&causal.includes("⊢ exitCarry (a :: F).reverse 0 = 0"));
+  ck("actual two ambiguous namespaces",causal.includes("NeutralRunInverse.aligned")&&causal.includes("N152CarrySeparation.aligned"));
+  ck("exact causal excerpt within full original log",log.includes(causal));
+  for(const d of packet.exact_dependencies)pin("packed exact dependency "+d.name,d.content,d.pin);
+  ck("nine exact dependencies",packet.exact_dependencies.length===9);
+  const deps=Object.fromEntries(packet.exact_dependencies.map(d=>[d.name,d]));
+  ck("qualified definition actual namespace",deps.ExitBound.content.includes("namespace N152CarrySeparation.NeutralRunInverse"));
+  ck("qualified definition actual type",deps.ExitBound.content.includes("def aligned (A : List Nat) (l h : Nat) : List Nat :="));
+  ck("competing Frame predicate actual definition",deps.CarryDefinitions.content.includes("def aligned (f : Frame) : Prop :="));
+  return {schema:"d64b-phase53-head-lower-repair01-source-comparison-v1",status:"PASS",checks_passed:checks.length,checks,scope:"Static exact-source, API and actual-diagnostic comparison only; no compiler or predicate execution."};
+}

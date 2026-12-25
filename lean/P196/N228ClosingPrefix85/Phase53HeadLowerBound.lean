@@ -87,7 +87,8 @@ theorem phases52_53_head_ge_ten (A P T : List Nat) (x : Nat)
     · exact hz
     · have hg := h53.2.1
       change (if exitCarry (a::F).reverse 0=0 then true else false)=true at hg
-      simp [hz] at hg
+      rw [if_neg hz] at hg
+      cases hg
   have hq : (a+exitCarry F.reverse 0)/10=0 := by
     simpa only [high_cons] using hhi
   have he : exitCarry (a::F) 0≤1 := exit_bound _ 0 (by decide) h53.1
@@ -113,7 +114,7 @@ theorem phases52_53_head_ge_ten (A P T : List Nat) (x : Nat)
   cases F with
   | nil =>
     have hx : 10=x := by
-      simpa [aligned,digits,exitCarry] using
+      simpa [N152CarrySeparation.NeutralRunInverse.aligned,digits,exitCarry] using
         congrArg (fun L : List Nat => L.headD 0) htail
     omega
   | cons c G =>

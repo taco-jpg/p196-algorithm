@@ -1,0 +1,21 @@
+function extractFailure(log, identity) {
+  const lines=log.split("\n");
+  const strip=s=>s.replace(/^\uFEFF?\d{4}-\d{2}-\d{2}T[\d:.]+Z /,"");
+  const clean=lines.map(strip);
+  const records={};
+  for(const [name,label] of [["receipt","D64B_SOURCE_BOUND_RECEIPT"],["report","D64B_CANONICAL_REPORT"]]) {
+    const b=clean.reduce((a,s,i)=>s===label+"_BEGIN"?a.concat(i):a,[]);
+    const e=clean.reduce((a,s,i)=>s===label+"_END"?a.concat(i):a,[]);
+    if(b.length!==1||e.length!==1||e[0]<=b[0])throw Error("Nonunique footer "+label);
+    const raw=clean.slice(b[0]+1,e[0]).join("\n")+"\n";
+    records[name]={raw,pin:identity(raw),value:JSON.parse(raw),start_line_1:b[0]+2,end_line_1:e[0]};
+  }
+  const start=clean.findIndex(s=>s==="✖ [90/90] Building P196.N228ClosingPrefix85.Phase53HeadLowerBound");
+  const end=clean.findIndex((s,i)=>i>start&&s==="lake build failed");
+  if(start<0||end<start)throw Error("Missing exact failed build excerpt");
+  const causalRaw=lines.slice(start,end+1).join("\n")+"\n";
+  const errors=clean.slice(start,end+1).filter(s=>/^error: .*Phase53HeadLowerBound\.lean:/.test(s));
+  if(errors.length!==2||!errors[0].includes(":88:4: unsolved goals")||!errors[1].includes(":116:13: ambiguous"))throw Error("Unexpected causal diagnostics");
+  if(records.receipt.value.source_commit!=="0030893af92bd2cf907de12f90ad71cdcb5adae9")throw Error("Receipt source mismatch");
+  return {records,causal:{raw:causalRaw,pin:identity(causalRaw),start_line_1:start+1,end_line_1:end+1,errors}};
+}
