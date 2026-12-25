@@ -1,9 +1,11 @@
-# Disabled Ten41 continuation gate
+# Disabled amended Ten41 retry2
 
-This packet selects EightContinuation, NineSeventh 和 NineNotSix in that order. Each source imports only the genuinely accepted Boundary module. All three original audits retain the full17-binder/14-premise types; EightNextCases is expanded exactly in its imported audit.
+The selected order is diagnostic EightContinuation, unchanged NineSeventh, 和 TenNineNumericalControl. The numerical endpoint has 17 closed conjuncts 和 no actual196 membership claim. NineNotSix is retained only as historical source after the existing accepted exclusion was identified.
 
-The immutable original Ten40 controller validates its original40 context under prior/original40. The new bounded wrapper checks the genuine Boundary compile/replay/full-audit evidence before the unchanged restorer consumes41 accepted objects. Original null trace/key values, modes 和 unknown historical runtime fields remain intact.
+The scope stays 41 accepted imports, three new modules, three endpoints, 和 nine compile/replay/imported-audit stages. The two actual-history endpoints retain their original 17 binders 和 14 premises. Their correlations remain distinct from the existing partial support/width implications recorded in retry2/LEGACY_EIGHT_SCOPE_COMPARISON.json 和 retry2/FOUNDATION_WIDTH_ATTRIBUTION.json.
 
-Only the three new modules may compile, replay 和 undergo imported audits: nine sequential stages. The3921-byte stage body, three runtime helpers, complete runtime inventory 和 per-process limits are unchanged. Root authorized the outer job cap150→210 minutes: nine unchanged20-minute stage limits plus30 minutes setup/export. Every per-process limit remains exact; no duration or success is promised.
+Original run 51830506437 failed its first compile with stack overflow. No private declaration was localized, no new object was accepted, 和 the later targets were unreached. Exact original evidence is retained under actual_51830506437_1. The first selected source adds only reviewed diagnostic insertions; stripping them recovers all 42,550 original mathematical bytes.
 
-The candidate is disabled. CONTROL_REVIEW_REQUIREMENTS.json defines the genuine independent approval required before root finalization. No branch, workflow, provider, artifact or native action occurred during preparation. The accepted original artifact's pending local/Library custody limitations remain recorded verbatim in authority/boundary/OUTCOME.json.
+All accepted41 source/object/trace/key/mode records, runtime helpers, compiler/checker identities, per-process limits, restoration guards, nine-stage engine, 和 sealed-byte projection bounds are preserved. The outer job remains 210 minutes. The sole native-main text change accurately describes the numerical control; no stage command or guard changes.
+
+The candidate is disabled. Genuine source reviews are bound; a new independent control review 和 root's live task/route preflight are required before activation. The review descriptor remains exactly {file, sha256}. This packet author performed no native, provider, artifact, or ref action. Root remains the sole finalizer 和 original collector.

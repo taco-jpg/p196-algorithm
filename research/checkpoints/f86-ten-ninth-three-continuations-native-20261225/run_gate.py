@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Three same-history continuations; forty-one accepted imports are restored without execution."""
+"""Two same-history continuations and one numerical control; forty-one accepted imports are restored without execution."""
 import hashlib
 import importlib.util
 import json
@@ -27,27 +27,27 @@ ORIGINAL38_TARGETS = (
 ORIGINAL38_SCOPE = {"accepted_inputs": 38, "new_modules": 2, "new_endpoints": 2, "native_stages": 6}
 EXACT_TARGETS = (
     ("P196.Actual196NongrowthAdjacency.OuterElevenTenNinthEightContinuation",
-     "78fd7db2afe511fda632eb8ba0070ccb7f87568aff370becda5fed286d779e2f",
+     "21b5b27c04b739f1bca5e68b73889c1dc728a1c50030f869bcf37cc4c1843531",
      "33504f5a75d16089e0fdf05679934c1ceadc1baade2c26c74040fdb633e378b1"),
     ("P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineSeventh",
      "a9f6a86dd3a8bc98ca1d26da2e99b37c8a23ac4ad13b1929939c6d6e1cb6cf22",
      "b91ab0107173f30855b90349178cf2b972a0bd511a09e27263abf842d4dd6017"),
-    ("P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineNotSix",
-     "ffd52bcb085d4cb97ff529a191e9230da6de7b9602573c5813cd91f68d422723",
-     "f6a16ca5b54cca30ccd6a5bf164eda95b9da7c6cdd93b7a9d09002f4682205ee"),
+    ("P196.Actual196NongrowthAdjacency.TenNineNumericalControl",
+     "9c3b2be2b00f78a053df63ac09b5a3c0e1eb52255aa8e682da246683c3c36446",
+     "95fa00880c80050762689a10c31da08054199cc1cbbdd83c7fde2889bcc88b2a"),
 )
 EXACT_ENDPOINTS = {
     "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthEightContinuation": "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthEightContinuation.actual196_0001000_ten_ninth_eight_continuation",
     "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineSeventh": "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineSeventh.actual196_0001000_ten_ninth_nine_seventh",
-    "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineNotSix": "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineNotSix.actual196_0001000_ten_ninth_nine_not_six"
+    "P196.Actual196NongrowthAdjacency.TenNineNumericalControl": "P196.Actual196NongrowthAdjacency.TenNineNumericalControl.full_numeric_control"
 }
 EXACT_SOURCE_AUTHORITIES = {
     "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthEightContinuation": {
         "file": "source_reviews/OuterElevenTenNinthEightContinuation.json",
-        "bytes": 17045,
-        "sha256": "c6800cfc7093257c592b08908017a442a9d8c56a50b86e76932541368bef1371",
-        "review_commit": "a2315af9d9acbbd79ffe345a462dbe58fe1ecc57",
-        "candidate_commit": "1b71ffd4eb8702a0d7f8c5049c1ea5468f9ce8f6"
+        "bytes": 13061,
+        "sha256": "2ef7fb4affd33a8b64c893b1c1129dbcf52931f4685399c2b21b0414449d8e42",
+        "review_commit": "31e363c8e36a508a7ac10452f7dc028eaa4a0a9a",
+        "candidate_commit": "937df35576cf8b83d9cc3a4817a867429204520e"
     },
     "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineSeventh": {
         "file": "source_reviews/OuterElevenTenNinthNineSeventh.json",
@@ -56,12 +56,12 @@ EXACT_SOURCE_AUTHORITIES = {
         "review_commit": "8ebef1a963739bca4a3530a526546f2d0705547c",
         "candidate_commit": "7ee7d2085eda5139b1464edb7eb8f0f07bd6b5f8"
     },
-    "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineNotSix": {
-        "file": "source_reviews/OuterElevenTenNinthNineNotSix.json",
-        "bytes": 14629,
-        "sha256": "5a94f98eaff4aa2e1091eb4de5832def596e29a52e69a23f2082b21d1a3920b1",
-        "review_commit": "8094a47123b73e91c55ad8308c22d3aad43626de",
-        "candidate_commit": "71f31eaa85c0512f7115fa0e88db4daea0bfc830"
+    "P196.Actual196NongrowthAdjacency.TenNineNumericalControl": {
+        "file": "source_reviews/TenNineNumericalControl.json",
+        "bytes": 9984,
+        "sha256": "8e488325598dc0d9939fd41be89fcf2a0bbb74d7d751a2f372f492344fcec51f",
+        "review_commit": "7c4f080934e2f85a68b2fa50528fa6b4e7388eeb",
+        "candidate_commit": "da7895cde8d7b2cdc18e5e99c835c66e074d29e3"
     }
 }
 
@@ -71,7 +71,7 @@ EXACT_ADDITIONAL2 = (
     "P196.Direct196Nongrowth.Prefix1715SamePredecessor",
 )
 TASK = "p196-r64-ten-ninth-three-continuations-native-41-3-3"
-BRANCH = "research/f86-ten-ninth-three-continuations-native-20261225"
+BRANCH = "research/f86-ten-ninth-three-continuations-retry2-20261225"
 SCOPE = {"accepted_inputs":41,"new_modules":3,"new_endpoints":3,"native_stages":9}
 LIMITS = {"memory_bytes": 8589934592, "cpu_seconds": 1200,
           "wall_seconds": 1200, "cpus": 1, "stack_bytes": 67108864}
@@ -898,9 +898,13 @@ def validate_original_authority(packet, pins, helper, restore):
          and closure["total_nodes"] == 44 and closure["total_project_edges"] == 80
          and sum(helper.project(d) for ds in full_graph.values() for d in ds) == 80
          and closure["graph"] == full_graph and closure["target_graph"] == target_graph
-         and closure["scope"] == SCOPE and closure["direct_imports"] == [name]
-         and all(ds == [name] for ds in target_graph.values()),
-         "Exact forty-one plus three graph or Boundary-only imports differ")
+         and closure["scope"] == SCOPE
+         and closure["direct_imports"] == [name, "P196.Foundations.LychrelDigitSums"]
+         and target_graph == {
+             EXACT_TARGETS[0][0]: [name],
+             EXACT_TARGETS[1][0]: [name],
+             EXACT_TARGETS[2][0]: ["P196.Foundations.LychrelDigitSums"]},
+         "Exact forty-one plus three graph or selected Boundary/Foundation imports differ")
     reached, active = set(), set()
     def visit(n):
         if not helper.project(n):
@@ -1032,7 +1036,9 @@ def preflight(packet, pins):
         source_text = (packet / target["source_file"]).read_text()
         audit_text = (packet / target["audit_file"]).read_text()
         marker = "theorem " + target["endpoints"][0].rsplit(".", 1)[1]
-        need(source_text.count(marker) == 1 and audit_text.count("\nexample\n") == 1,
+        numeric_control = target["module"] == "P196.Actual196NongrowthAdjacency.TenNineNumericalControl"
+        example_marker = "\nexample :" if numeric_control else "\nexample\n"
+        need(source_text.count(marker) == 1 and audit_text.count(example_marker) == 1,
              "Full literal endpoint/audit is ambiguous")
         literal = source_text.split(marker, 1)[1].split(" := by", 1)[0]
         audit_literal = audit_text.split("\nexample", 1)[1].split(" :=", 1)[0]
@@ -1040,8 +1046,18 @@ def preflight(packet, pins):
              and endpoint["literal_type_sha256"] == hashlib.sha256(literal.encode()).hexdigest()
              and endpoint["audit_literal_type"] == audit_literal
              and endpoint["audit_literal_type_sha256"] == hashlib.sha256(audit_literal.encode()).hexdigest()
-             and endpoint["original_binders"] == 17 and endpoint["original_premises"] == 14,
+             and endpoint["original_binders"] == (0 if numeric_control else 17)
+             and endpoint["original_premises"] == (0 if numeric_control else 14),
              "Exact literal source or expanded audit type differs")
+        if numeric_control:
+            need(endpoint["type_kind"] == "closed_numerical_control"
+                 and endpoint["top_level_conjuncts"] == 17
+                 and endpoint["actual196_claim"] is False
+                 and endpoint["literal_type_sha256"] ==
+                     "27223eabc9c29921fcec81b53932d500c3134021a3aea6f0b39fba703d06831d"
+                 and literal == audit_literal
+                 and target["source_imports"] == ["P196.Foundations.LychrelDigitSums"],
+                 "Exact closed seventeen-conjunct numerical control differs")
         if target["module"] == EXACT_TARGETS[0][0]:
             expansion = endpoint["predicate_expansion"]
             header = "def EightNextCases (x k : Nat) : Prop :=\n"
@@ -1305,7 +1321,7 @@ def main():
              [(t["module"], stage_name) for t in targets for stage_name in ("compile", "official_replay", "imported_audit")],
              "Exact three-module/three-endpoint/nine-stage scope differs")
         record["status"] = "passed"
-        record["acceptance_scope"] = "Only three new full-type same-history continuations; forty-one accepted inputs unchanged, no canonical ledger/key or main publication."
+        record["acceptance_scope"] = "Only two new full-type same-history continuations and one closed numerical control; no actual196 claim for the numerical control; forty-one accepted inputs unchanged, no canonical ledger/key or main publication."
         save()
         return 0
     except Exception as exc:
