@@ -145,11 +145,13 @@ private theorem phase14_eleven_six_domain (p q c : Nat)
   · change q%10+(3+(q+c)/10)%10=6 at hout
     have hmod : (3+(q+c)/10)%10=3+(q+c)/10 := by omega
     rw [hmod] at hout
-    omega
+    have bits : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases bits with bit | bit <;> rw [bit] at hout <;> omega
   · change (q+1)%10+(12+(q+c)/10)%10=6 at hout
     have hmod : (12+(q+c)/10)%10=2+(q+c)/10 := by omega
     rw [hmod] at hout
-    omega
+    have bits : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases bits with bit | bit <;> rw [bit] at hout <;> omega
 
 private theorem phase14_ten_domain (p q l c : Nat)
     (hp : p=3 ∨ p=12) (hq : q≤18) (hl : l≤1) (hc : c≤1)
@@ -160,11 +162,13 @@ private theorem phase14_ten_domain (p q l c : Nat)
   · have hlow : (3+l)/10=0 := by omega
     have hmod : (3+(q+c)/10)%10=3+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    omega
+    have bits : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases bits with bit | bit <;> rw [bit] at hout <;> omega
   · have hlow : (12+l)/10=1 := by omega
     have hmod : (12+(q+c)/10)%10=2+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    omega
+    have bits : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases bits with bit | bit <;> rw [bit] at hout <;> omega
 
 private theorem phase14_eleven_domain (p q l c : Nat)
     (hp : p=7 ∨ p=16) (hq : q≤18) (hl : l≤1) (hc : c≤1)
@@ -175,11 +179,13 @@ private theorem phase14_eleven_domain (p q l c : Nat)
   · have hlow : (7+l)/10=0 := by omega
     have hmod : (7+(q+c)/10)%10=7+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    omega
+    have bits : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases bits with bit | bit <;> rw [bit] at hout <;> omega
   · have hlow : (16+l)/10=1 := by omega
     have hmod : (16+(q+c)/10)%10=6+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    omega
+    have bits : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases bits with bit | bit <;> rw [bit] at hout <;> omega
 
 private theorem phase14_small_target_domain (p q l c z : Nat)
     (hp : p=4 ∨ p=13) (hq : q≤18) (hl : l≤1) (hc : c≤1)
@@ -191,11 +197,13 @@ private theorem phase14_small_target_domain (p q l c z : Nat)
   · have hlow : (4+l)/10=0 := by omega
     have hmod : (4+(q+c)/10)%10=4+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    rcases hz with rfl | rfl <;> omega
+    have bits : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases hz with rfl | rfl <;> rcases bits with bit | bit <;> rw [bit] at hout <;> omega
   · have hlow : (13+l)/10=1 := by omega
     have hmod : (13+(q+c)/10)%10=3+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    rcases hz with rfl | rfl <;> omega
+    have bits : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases hz with rfl | rfl <;> rcases bits with bit | bit <;> rw [bit] at hout <;> omega
 
 private theorem phase14_last_nine (p q l c z : Nat)
     (hp : p=1 ∨ p=10) (hq : q≤18) (hl : l≤1) (hc : c≤1)
@@ -207,12 +215,22 @@ private theorem phase14_last_nine (p q l c z : Nat)
   · have hlow : (1+l)/10=0 := by omega
     have hmod : (1+(q+c)/10)%10=1+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    rcases hz with rfl | rfl <;> omega
+    have bits : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases hz with rfl | rfl <;> rcases bits with bit | bit <;> rw [bit] at hout <;> omega
   · have hlow : (10+l)/10=1 := by omega
     have hmod : (10+(q+c)/10)%10=(q+c)/10 := by omega
     rw [hlow,hmod] at hout
     have hsmall : (q+1)%10<10 := Nat.mod_lt _ (by decide)
     rcases hz with rfl | rfl <;> omega
+
+private theorem scalar_carry_bound (p c : Nat) (hp : p≤18) (hc : c≤1) :
+    (p+c)/10≤1 := by omega
+
+private theorem block_before240 (b s : Nat)
+    (hb : b=0 ∨ b=80 ∨ b=160) (hs : s≤16) : b+s<240 := by omega
+
+private theorem nine_after_one_low_zero (l : Nat) (hl : l≤1) :
+    (9+(1+l)/10)/10=0 := by omega
 
 /-- The original16 tail forces a complementary nine on the SAME actual14 edge. -/
 theorem caps_phase16_two_fourteen_three_tail_impossible
@@ -225,24 +243,31 @@ theorem caps_phase16_two_fourteen_three_tail_impossible
   let c (s k : Nat) := highCarry (b+s) (Q s) k
   change (Q 16).take 7=[17,2,14,1,3,u,v] at h16
   have hlen (s : Nat) (hs : s≤16) : (Q s).length=width :=
-    (caps_head_data width rows hc (b+s) (by omega)).source_length
+    (caps_head_data width rows hc (b+s) (block_before240 b s hb hs)).source_length
   have hw7 : 7≤width := by
     have h := congrArg List.length h16
     simp only [List.length_take,hlen 16 (by decide),List.length_cons,List.length_nil] at h
-    omega
+    change min 7 width=7 at h
+    have bound : min 7 width≤width := Nat.min_le_right 7 width
+    rw [h] at bound
+    exact bound
   have append (s : Nat) (hs : s≤16) (k : Nat) (hk : k<7) :
       (Q s).take (k+1)=(Q s).take k++[a s k] := by
-    exact take_succ_getD (Q s) k (by have := hlen s hs; omega)
+    exact take_succ_getD (Q s) k (by rw [hlen s hs]; exact Nat.lt_of_lt_of_le hk hw7)
   have step (s : Nat) (hs : s≤16) (j : Nat) (hj : j<7) :
       c s j=(a s j+c s (j+1))/10 := by
-    exact high_carry_step (b+s) (Q s) j (by have := hlen s hs; omega)
+    exact high_carry_step (b+s) (Q s) j (by rw [hlen s hs]; exact Nat.lt_of_lt_of_le hj hw7)
   have bulk : (leftRow (b+14)).getD (cut (b+14)%20) 0=17 ∧
       (leftRow (b+15)).getD (cut (b+15)%20) 0=8 := by
     rcases hb with rfl | rfl | rfl <;> decide +kernel
   have head14 : a 14 0=17 :=
-    (caps_head_bulk_except45 width rows hc (b+14) (by omega) (by omega)).trans bulk.1
+    (caps_head_bulk_except45 width rows hc (b+14)
+      (block_before240 b 14 hb (by decide))
+      (by rcases hb with rfl | rfl | rfl <;> decide)).trans bulk.1
   have head15 : a 15 0=8 :=
-    (caps_head_bulk_except45 width rows hc (b+15) (by omega) (by omega)).trans bulk.2
+    (caps_head_bulk_except45 width rows hc (b+15)
+      (block_before240 b 15 hb (by decide))
+      (by rcases hb with rfl | rfl | rfl <;> decide)).trans bulk.2
   have p16_4 : (Q 16).take 4=[17,2,14,1] := by
     have h := congrArg (fun P : List Nat => P.take 4) h16
     simpa only [List.take_take] using h
@@ -258,7 +283,7 @@ theorem caps_phase16_two_fourteen_three_tail_impossible
     change [a 15 0,a 15 1,a 15 2,a 15 3]=[8,a 15 1,a 15 2,a 15 3]
     rw [head15]
   have e15_4 := caps_window_partial_edge width rows hc b hb
-    15 (by decide) 4 (by decide) (by omega)
+    15 (by decide) 4 (by decide) (Nat.le_trans (by decide : 4≤7) hw7)
   change partialEdgeB 15 ((Q 15).take 4) ((Q 16).take 4) (c 15 4)=true at e15_4
   rw [p15_4,p16_4] at e15_4
   have g15_4 := partial_bounds _ _ _ _ e15_4
@@ -272,13 +297,15 @@ theorem caps_phase16_two_fourteen_three_tail_impossible
   change (a 15 2+(a 15 1)/10)%10+(a 15 2+(a 15 3+c 15 4)/10)%10=14 at e3
   change (a 15 3+(a 15 2+(a 15 1)/10)/10)%10+(a 15 3+c 15 4)%10=1 at e4
   have pair4 := phase15_two_fourteen_one_inverse _ _ _ _
-    (g15_4.1 _ (by simp)) (g15_4.1 _ (by simp)) (g15_4.1 _ (by simp)) g15_4.2 e1 e2 e3 e4
+    (g15_4.1 (a 15 1) (by simp)) (g15_4.1 (a 15 2) (by simp))
+    (g15_4.1 (a 15 3) (by simp)) g15_4.2 e1 e2 e3 e4
   have known15_4 : (Q 15).take 4=[8,11,6,10] := by
     rw [p15_4,pair4.1,pair4.2.1,pair4.2.2.1]
   have p15_5 : (Q 15).take 5=[8,11,6,10,a 15 4] := by
     rw [append 15 (by decide) 4 (by decide),known15_4]
+    rfl
   have e15_5 := caps_window_partial_edge width rows hc b hb
-    15 (by decide) 5 (by decide) (by omega)
+    15 (by decide) 5 (by decide) (Nat.le_trans (by decide : 5≤7) hw7)
   change partialEdgeB 15 ((Q 15).take 5) ((Q 16).take 5) (c 15 5)=true at e15_5
   rw [p15_5,p16_5] at e15_5
   have g15_5 := partial_bounds _ _ _ _ e15_5
@@ -289,13 +316,14 @@ theorem caps_phase16_two_fourteen_three_tail_impossible
     have h := step 15 (by decide) 4 (by decide)
     rw [pair4.2.2.2] at h
     exact h.symm
-  have pair5 := phase15_one_one_three _ _ (g15_5.1 _ (by simp)) g15_5.2 in5 e5
+  have pair5 := phase15_one_one_three _ _ (g15_5.1 (a 15 4) (by simp)) g15_5.2 in5 e5
   have known15_5 : (Q 15).take 5=[8,11,6,10,11] := by
     rw [p15_5,pair5.1]
   have p15_6 : (Q 15).take 6=[8,11,6,10,11,a 15 5] := by
     rw [append 15 (by decide) 5 (by decide),known15_5]
+    rfl
   have e15_6 := caps_window_partial_edge width rows hc b hb
-    15 (by decide) 6 (by decide) (by omega)
+    15 (by decide) 6 (by decide) (Nat.le_trans (by decide : 6≤7) hw7)
   change partialEdgeB 15 ((Q 15).take 6) ((Q 16).take 6) (c 15 6)=true at e15_6
   rw [p15_6,p16_6] at e15_6
   have g15_6 := partial_bounds _ _ _ _ e15_6
@@ -307,7 +335,7 @@ theorem caps_phase16_two_fourteen_three_tail_impossible
     rw [pair5.2] at h
     exact h.symm
   have pair6 := phase15_one_zero_three_twelve _ _ _
-    (g15_6.1 _ (by simp)) g15_6.2 hu in6 e6
+    (g15_6.1 (a 15 5) (by simp)) g15_6.2 hu in6 e6
   have domain15_6 : a 15 5=1 ∨ a 15 5=5 := by
     rcases pair6 with ⟨_,h,_⟩ | ⟨_,h,_⟩
     · exact Or.inl h
@@ -320,24 +348,24 @@ theorem caps_phase16_two_fourteen_three_tail_impossible
       [17,a 14 1,a 14 2,a 14 3,a 14 4,a 14 5]
     rw [head14]
   have e14_6 := caps_window_partial_edge width rows hc b hb
-    14 (by decide) 6 (by decide) (by omega)
+    14 (by decide) 6 (by decide) (Nat.le_trans (by decide : 6≤7) hw7)
   change partialEdgeB 14 ((Q 14).take 6) ((Q 15).take 6) (c 14 6)=true at e14_6
   rw [p14_6,p15_6] at e14_6
   have g14_6 := partial_bounds _ _ _ _ e14_6
-  have b1 : a 14 1≤18 := g14_6.1 _ (by simp)
-  have b2 : a 14 2≤18 := g14_6.1 _ (by simp)
-  have b3 : a 14 3≤18 := g14_6.1 _ (by simp)
-  have b4 : a 14 4≤18 := g14_6.1 _ (by simp)
-  have b5 : a 14 5≤18 := g14_6.1 _ (by simp)
+  have b1 : a 14 1≤18 := g14_6.1 (a 14 1) (by simp)
+  have b2 : a 14 2≤18 := g14_6.1 (a 14 2) (by simp)
+  have b3 : a 14 3≤18 := g14_6.1 (a 14 3) (by simp)
+  have b4 : a 14 4≤18 := g14_6.1 (a 14 4) (by simp)
+  have b5 : a 14 5≤18 := g14_6.1 (a 14 5) (by simp)
   have bh6 : c 14 6≤1 := g14_6.2
-  have bh5 : (a 14 5+c 14 6)/10≤1 := by omega
-  have bh4 : (a 14 4+(a 14 5+c 14 6)/10)/10≤1 := by omega
-  have bh3 : (a 14 3+(a 14 4+(a 14 5+c 14 6)/10)/10)/10≤1 := by omega
-  have bh2 : (a 14 2+(a 14 3+(a 14 4+(a 14 5+c 14 6)/10)/10)/10)/10≤1 := by omega
-  have bl2 : (a 14 1+1)/10≤1 := by omega
-  have bl3 : (a 14 2+(a 14 1+1)/10)/10≤1 := by omega
-  have bl4 : (a 14 3+(a 14 2+(a 14 1+1)/10)/10)/10≤1 := by omega
-  have bl5 : (a 14 4+(a 14 3+(a 14 2+(a 14 1+1)/10)/10)/10)/10≤1 := by omega
+  have bh5 : (a 14 5+c 14 6)/10≤1 := scalar_carry_bound _ _ b5 bh6
+  have bh4 : (a 14 4+(a 14 5+c 14 6)/10)/10≤1 := scalar_carry_bound _ _ b4 bh5
+  have bh3 : (a 14 3+(a 14 4+(a 14 5+c 14 6)/10)/10)/10≤1 := scalar_carry_bound _ _ b3 bh4
+  have bh2 : (a 14 2+(a 14 3+(a 14 4+(a 14 5+c 14 6)/10)/10)/10)/10≤1 := scalar_carry_bound _ _ b2 bh3
+  have bl2 : (a 14 1+1)/10≤1 := scalar_carry_bound _ _ b1 (by decide)
+  have bl3 : (a 14 2+(a 14 1+1)/10)/10≤1 := scalar_carry_bound _ _ b2 bl2
+  have bl4 : (a 14 3+(a 14 2+(a 14 1+1)/10)/10)/10≤1 := scalar_carry_bound _ _ b3 bl3
+  have bl5 : (a 14 4+(a 14 3+(a 14 2+(a 14 1+1)/10)/10)/10)/10≤1 := scalar_carry_bound _ _ b4 bl4
   have out14_6 := stationary_output 14 _ _ _ (by decide) e14_6
   have f2 := congrArg (fun P : List Nat => P.getD 1 0) out14_6
   have f3 := congrArg (fun P : List Nat => P.getD 2 0) out14_6
@@ -362,13 +390,13 @@ theorem caps_phase16_two_fourteen_three_tail_impossible
     dom14_5 b5 bl4 bh6 domain15_6 f6
   have high15_6 : c 15 6=1 := by
     rcases pair6 with ⟨_,h,_⟩ | ⟨_,_,h⟩
-    · have := pair14_6.1
-      omega
+    · exact False.elim ((by decide : (1 : Nat)≠5) (h.symm.trans pair14_6.1))
     · exact h
   have known15_6 : (Q 15).take 6=[8,11,6,10,11,5] := by
     rw [p15_6,pair14_6.1]
   have p15_7 : (Q 15).take 7=[8,11,6,10,11,5,a 15 6] := by
     rw [append 15 (by decide) 6 (by decide),known15_6]
+    rfl
   have e15_7 := caps_window_partial_edge width rows hc b hb
     15 (by decide) 7 (by decide) hw7
   change partialEdgeB 15 ((Q 15).take 7) ((Q 16).take 7) (c 15 7)=true at e15_7
@@ -382,13 +410,14 @@ theorem caps_phase16_two_fourteen_three_tail_impossible
     rw [high15_6] at h
     exact h.symm
   have pair7 := phase15_zero_one_three_twelve _ _ _
-    (g15_7.1 _ (by simp)) g15_7.2 hv in7 e7
+    (g15_7.1 (a 15 6) (by simp)) g15_7.2 hv in7 e7
   have domain15_7 : a 15 6=11 ∨ a 15 6=16 := by
     rcases pair7 with ⟨h,_⟩ | ⟨h,_⟩
     · exact Or.inl h
     · exact Or.inr h
   have p14_7 : (Q 14).take 7=[17,a 14 1,a 14 2,a 14 3,a 14 4,a 14 5,a 14 6] := by
     rw [append 14 (by decide) 6 (by decide),p14_6]
+    rfl
   have e14_7 := caps_window_partial_edge width rows hc b hb
     14 (by decide) 7 (by decide) hw7
   change partialEdgeB 14 ((Q 14).take 7) ((Q 15).take 7) (c 14 7)=true at e14_7
@@ -399,15 +428,15 @@ theorem caps_phase16_two_fourteen_three_tail_impossible
   change (a 14 6+(a 14 5+(a 14 4+(a 14 3+(a 14 2+(a 14 1+1)/10)/10)/10)/10)/10)%10+
     (a 14 5+(a 14 6+c 14 7)/10)%10=a 15 6 at f7
   have last14 := phase14_last_nine _ _ _ _ _ pair14_6.2
-    (g14_7.1 _ (by simp)) bl5 g14_7.2 domain15_7 f7
+    (g14_7.1 (a 14 6) (by simp)) bl5 g14_7.2 domain15_7 f7
   have high15_7 : c 15 7=1 := by
     rcases pair7 with ⟨_,h⟩ | ⟨h,_⟩
     · exact h
-    · have := last14.2.2.2
-      omega
+    · exact False.elim ((by decide : (16 : Nat)≠11) (h.symm.trans last14.2.2.2))
   have actual14 : edgeB width (b+14) (Q 14) (Q 15)=true := by
-    have he := caps_edge width rows hc (b+14) (by omega)
-    have hn : (b+14+1)%240=b+15 := by omega
+    have he := caps_edge width rows hc (b+14) (block_before240 b 14 hb (by decide))
+    have hn : (b+14+1)%240=b+15 := by
+      rcases hb with rfl | rfl | rfl <;> decide
     rw [hn] at he
     exact he
   have ports : leftLow (b+14) (cut (b+14))=0 ∧
@@ -417,7 +446,7 @@ theorem caps_phase16_two_fourteen_three_tail_impossible
     unfold lowCarry
     rw [p14_7,ports.1,last14.1,last14.2.1]
     change (9+(1+(a 14 4+(a 14 3+(a 14 2+(a 14 1+1)/10)/10)/10)/10)/10)/10=0
-    omega
+    exact nine_after_one_low_zero _ bl5
   exact StationaryNineTail.stationary_nine_tail_dual_impossible
     width (b+14) (b+15) (Q 14) (Q 15) 7 actual14
     ports.2.1 ports.2.2 (by decide) hw7 last14.2.1 source_low last14.2.2.1 high15_7

@@ -119,11 +119,13 @@ private theorem phase14_sixteen_domain (p q c : Nat)
   · change q%10+(7+(q+c)/10)%10=16 at hout
     have hmod : (7+(q+c)/10)%10=7+(q+c)/10 := by omega
     rw [hmod] at hout
-    omega
+    have bits : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases bits with bit | bit <;> rw [bit] at hout <;> omega
   · change (q+1)%10+(16+(q+c)/10)%10=16 at hout
     have hmod : (16+(q+c)/10)%10=6+(q+c)/10 := by omega
     rw [hmod] at hout
-    omega
+    have bits : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases bits with bit | bit <;> rw [bit] at hout <;> omega
 
 private theorem phase14_fourteen_domain (p q l c : Nat)
     (hp : p=9 ∨ p=18) (hq : q≤18) (hl : l≤1) (hc : c≤1)
@@ -139,7 +141,8 @@ private theorem phase14_fourteen_domain (p q l c : Nat)
   · have hlow : (18+l)/10=1 := by omega
     have hmod : (18+(q+c)/10)%10=8+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    omega
+    have bits : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases bits with bit | bit <;> rw [bit] at hout <;> omega
 
 private theorem phase14_fifteen_last_nine (p q l c : Nat)
     (hp : p=4 ∨ p=5 ∨ p=14) (hq : q≤18) (hl : l≤1) (hc : c≤1)
@@ -155,7 +158,8 @@ private theorem phase14_fifteen_last_nine (p q l c : Nat)
   · have hlow : (5+l)/10=0 := by omega
     have hmod : (5+(q+c)/10)%10=5+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
-    omega
+    have bits : (q+c)/10=0 ∨ (q+c)/10=1 := by omega
+    rcases bits with bit | bit <;> rw [bit] at hout <;> omega
   · have hlow : (14+l)/10=1 := by omega
     have hmod : (14+(q+c)/10)%10=4+(q+c)/10 := by omega
     rw [hlow,hmod] at hout
@@ -218,6 +222,7 @@ theorem caps_phase16_eleven_fourteen_twelve_impossible
     rw [p15_4,pair4.1,pair4.2.1,pair4.2.2.1]
   have p15_5 : (Q 15).take 5=[8,15,16,14,a 15 4] := by
     rw [append 15 (by decide) 4 (by decide),known15_4]
+    rfl
   have e15_5 := caps_window_partial_edge width rows hc b hb
     15 (by decide) 5 (by decide) hw5
   change partialEdgeB 15 ((Q 15).take 5) ((Q 16).take 5) (c 15 5)=true at e15_5

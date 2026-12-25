@@ -129,11 +129,13 @@ private theorem phase14_eleven_six_fifteen_impossible (p q r c : Nat)
     · change q%10+(3+(q+(r+c)/10)/10)%10=6 at hthird
       have hmod : (3+(q+(r+c)/10)/10)%10=3+(q+(r+c)/10)/10 := by omega
       rw [hmod] at hthird
-      omega
+      have bits : (q+(r+c)/10)/10=0 ∨ (q+(r+c)/10)/10=1 := by omega
+      rcases bits with bit | bit <;> rw [bit] at hthird <;> omega
     · change (q+1)%10+(12+(q+(r+c)/10)/10)%10=6 at hthird
       have hmod : (12+(q+(r+c)/10)/10)%10=2+(q+(r+c)/10)/10 := by omega
       rw [hmod] at hthird
-      omega
+      have bits : (q+(r+c)/10)/10=0 ∨ (q+(r+c)/10)/10=1 := by omega
+      rcases bits with bit | bit <;> rw [bit] at hthird <;> omega
   have high_le : (q+(r+c)/10)%10≤4 := by
     rcases qdom with rfl | rfl <;> omega
   have low_lt : (r+(q+(p+1)/10)/10)%10<10 :=
@@ -165,11 +167,13 @@ private theorem phase14_fifteen_twelve_zero_impossible (p q r c : Nat)
     · change q%10+(7+(q+(r+c)/10)/10)%10=12 at hthird
       have hmod : (7+(q+(r+c)/10)/10)%10=7+(q+(r+c)/10)/10 := by omega
       rw [hmod] at hthird
-      omega
+      have bits : (q+(r+c)/10)/10=0 ∨ (q+(r+c)/10)/10=1 := by omega
+      rcases bits with bit | bit <;> rw [bit] at hthird <;> omega
     · change (q+1)%10+(16+(q+(r+c)/10)/10)%10=12 at hthird
       have hmod : (16+(q+(r+c)/10)/10)%10=6+(q+(r+c)/10)/10 := by omega
       rw [hmod] at hthird
-      omega
+      have bits : (q+(r+c)/10)/10=0 ∨ (q+(r+c)/10)/10=1 := by omega
+      rcases bits with bit | bit <;> rw [bit] at hthird <;> omega
   have high_ge : 4≤(q+(r+c)/10)%10 := by
     rcases qdom with rfl | rfl <;> omega
   omega

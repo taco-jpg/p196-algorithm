@@ -42,7 +42,22 @@ private theorem phase12_five_fourteen (p c : Nat)
   have hbit : (p+c)/10≤1 := by omega
   have hmod : (3+(p+c)/10)%10=3+(p+c)/10 := by omega
   rw [hmod] at hout
-  omega
+  have bits : (p+c)/10=0 ∨ (p+c)/10=1 := by omega
+  rcases bits with bit | bit
+  · rw [bit] at hout
+    exact Or.inl (by omega)
+  · rw [bit] at hout
+    exact Or.inr (by omega)
+
+private theorem phase12_high_digit_lower (p k : Nat)
+    (hp : p=5 ∨ p=14) (hk : k≤1) : 4≤(p+k)%10 := by
+  rcases hp with rfl | rfl
+  · have hmod : (5+k)%10=5+k := by omega
+    rw [hmod]
+    omega
+  · have hmod : (14+k)%10=4+k := by omega
+    rw [hmod]
+    omega
 
 private theorem phase13_eight_lower (p c z : Nat)
     (hp0 : 4≤p) (hp : p≤18) (hc : c≤1)
@@ -108,12 +123,8 @@ theorem caps_phase14_second_ge_eight
   have boundc12 : c 12 3≤1 := g12.2
   have high12 : (a 12 2+c 12 3)/10≤1 := by omega
   have dom12 := phase12_five_fourteen _ _ (g12.1 _ (by simp)) high12 first12
-  have high_digit_lower : 4≤(a 12 1+(a 12 2+c 12 3)/10)%10 := by
-    rcases dom12 with h | h
-    · rw [h]
-      omega
-    · rw [h]
-      omega
+  have high_digit_lower := phase12_high_digit_lower (a 12 1)
+    ((a 12 2+c 12 3)/10) dom12 high12
   have lower13 : 4≤a 13 1 := by omega
   have e13 := caps_window_partial_edge width rows hc b hb
     13 (by decide) 2 (by decide) (by omega)
