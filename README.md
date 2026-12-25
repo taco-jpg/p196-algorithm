@@ -1,27 +1,25 @@
-# D13 P196 research archive
+# D13 verified research archive
 
-**P196 remains UNDECIDED. No original196 Entry, First228 witness, or physical realization is established.**
+P196 remains **UNDECIDED**. No original196 entry or First228 witness has been constructed.
 
-[STATE.json](STATE.json) is current. [Immutable checkpoint](checkpoints/222f10f93f830bfcce52ab763754cb2033cebbf1/D13_CURRENT_STATE.json). Prior files remain preserved; organizer main is unchanged.
+This archive preserves 614 files. Every path from the prior 502-file archive remains. The five updated overview and coordination files have exact historical copies under `history/e6d33740598860920fedaf45ae75eb5e3d52b863/`.
 
-| Result | Status |
-| --- | --- |
-| Concrete FourCertificate D | Accepted: original51801432448,strict compile/same-object replay/9 audits |
-| First228 local filters and four-history entry | Accepted: original51800813927,2 targets |
-| Original saved-six Block04–43 |40 accepted modules/320 audits; original44–45 intake pending |
-| SavedFourSeedLift13 | First native push active:a84d614daa0365fe5a769e613dd042585bf6ea00,13 targets/155 audits |
-| New17,16,14 twelve-row exclusion | Complete source02 and independent source review; native pending |
-| Query16 literal and new monitor trio | Complete source; native pending |
-| Query16 computational result |2975 nodes/4788 arrows,1 cut,another18-cycle,no rank |
-| Query17 | Source-only; no guard/invocation;42 prerequisite audits need actual acceptance |
-| Isolated RowBlock134 | Original OUT OF MEMORY;zero acceptance;structural repair pending |
+## Current checkpoint
 
-The finite certificate closes an abstract premise of the conditional First228 entry theorem. Original saved-five entry additionally needs SparseLift. Same-history return,uniform-tail,width and origin-room hypotheses remain explicit.
+Exact checkpoint: `4454c9426c4810b156ae3489ba7c3e6644549be1`; STATE: `ea79696edc38d48c3be840f5578404beee938b7b`. [STATE.json](STATE.json), [CURRENT_CHECKPOINT.json](CURRENT_CHECKPOINT.json), and the [complete checkpoint directory](checkpoints/4454c9426c4810b156ae3489ba7c3e6644549be1/) retain all current sources, original receipts, unresolved obligations and consumed execution guards.
 
-## Exact records
+## Mathematical progress and verification
 
-[Issue481](coordination/current-issue481.md),[Entry2 intake](original-results/entry-remaining2/ACTUAL_FULL.json),[Four intake](original-results/four-certificate/ACTUAL_FULL.json),[Leaf134 failure](original-results/leaf134/ACTUAL_FAILURE.json),[saved-six40 intake](original-results/saved-six-block04-43/ACTUAL_FULL.json).
+All46 original SavedSix block sources are accepted. The final two passed original run51798427432, strict compilation, official replay of the same objects and12 imported audits: [complete original intake](original-results/saved-six-block44-45/ACTUAL_FULL.json). The final SavedSix certificate assembly is in its first native attempt, candidate `b70ae9d6c6f3ac7b31dc878e49127d4edb1ed0e3`.
 
-[Query16 result](checkpoints/222f10f93f830bfcce52ab763754cb2033cebbf1/D13_QUERY16_FIRST_RETURNED_RESULT.json),[literal source](checkpoints/222f10f93f830bfcce52ab763754cb2033cebbf1/D13_QUERY16_LITERAL_SOURCE.lean),[new core](checkpoints/222f10f93f830bfcce52ab763754cb2033cebbf1/D13_QUERY17_NEW_CORE_SOURCE02.lean),[Query17 source](checkpoints/222f10f93f830bfcce52ab763754cb2033cebbf1/D13_QUERY17_SOURCE01.js).
+SparseLift13 passed all13 strict builds, same-object replays and155 imported audits in original run51806283200. The original13-object custody intake remains pending in this checkpoint. Its final `retained_edge_has_saved_five` endpoint supplies the concrete bridge from retained four-history arrows to original five-row seed identifiers.
 
-Reuse accepted source/object pairs. Never repeat consumed native,query,formatter or intake attempts. Historical status labels are superseded by STATE. This reports-only branch has no root executable workflow.
+The [coherent finite-path source](source-packages/original-saved-six-path/Source02.lean) extends one matching original seed throughout a supplied physical interval q+n+4≤N. It retains every actual observed five-row window, original outgoing arrow and shared HistoryId. Its36-check independent source/API review passed; native verification remains pending. The [manifest](source-packages/original-saved-six-path/MANIFEST.json) identifies both endpoints and exact dependencies. No closing seed identity, hidden periodicity or original196 entry is asserted.
+
+The original new-core+Literal16 run51807750672 failed before any target was accepted. Literal16 never started. [Complete original failure](original-results/core-literal16-source02/ACTUAL_FAILURE.json) remains preserved. Core SOURCE03 fixes only the seven exact compiler diagnostics; its46-check source peer passed. A distinct fresh native attempt is being prepared, retaining the strict settings and original theorem statements.
+
+Query17 SOURCE02, its guarded driver and plan are saved but uninvoked. Independent algorithm/driver reviews and the identity-only source rebind review passed. Five actual source receipts and42 audited endpoints remain required before the single future query.
+
+## Research history
+
+Earlier checkpoints, accepted and failed original outcomes, source packages, independent reviews, Query16's sole returned result and earlier source attempts remain available. Accepted proof objects are reused without reproof. Computational output, source-reviewed arguments and Lean-verified theorems remain distinguished. This archive does not modify organizer main or add root executable workflows.

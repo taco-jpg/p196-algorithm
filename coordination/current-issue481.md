@@ -1,3 +1,15 @@
+<!-- D13 CURRENT HEAD BEGIN -->
+### D13 current update
+
+SparseLift13 original run51806283200 passed all13 strict builds, SAME-object replays 和155 audits: [receipt254658e0](https://github.com/taco-jpg/p196-algorithm/commit/254658e08643355ad5af776ca0ab4c295e82ab16). `SavedFourSeedLift.retained_edge_has_saved_five` has an actual native proof; X07 is completing the original13-object custody intake.
+
+`First228OriginalSavedSixPath` [SOURCE02 4dd37e46](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/4dd37e46995f2ab2984ba0aa6ab541475aceea85) now has independent36-check peer b434d56a, native pending. It constructs one coherent original SeedId path on q+n+4≤N, preserving observations, original arrows 和 SAME source/target HistoryIds; no closing identity or hidden period. Final SavedSix assembly is first-pushed at [b70ae9d6](https://github.com/taco-jpg/p196-algorithm/commit/b70ae9d6c6f3ac7b31dc878e49127d4edb1ed0e3), one target/four audits.
+
+Original core+Literal16 run51807750672 failed with zero acceptance; [full7c6c5ac3](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/7c6c5ac3864be9bd1823a494e6eaee1117ab44a9). SOURCE03 3c15fb0f fixes the seven exact compiler diagnostics, with all public statements unchanged; peer faa6804f passes46 checks. Packet prepares a distinct attempt. Query17 SOURCE02 f5b5874d/drivera44fc63c/plan94e902e4 has identity-only peer462b41b6 PASS43; actual42 prerequisites remain UNBOUND 和 no query was invoked.
+
+Root lease through2026-12-25T17:00:00Z. Checkpoint658becce. P196 UNDECIDED.
+<!-- D13 CURRENT HEAD END -->
+
 ### Latest D13: concrete certificates accepted; new word source reviewed
 
 The concrete `SavedFourHistoryCertificate.certificate : FourCertificate D` is now accepted: original run51801432448, [receiptfbe57f37](https://github.com/taco-jpg/p196-algorithm/commit/fbe57f37f7d4030c3923ee974fc6dc7377f73e2f), [completeintake49daf683](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/49daf683a52cd1f517346607932d6d835dd198ac). Strict compilation, official replay of that same object 和 all9 imported audits passed; only propext/Quot.sound appear. Actualcontext517 is32b25cde.
