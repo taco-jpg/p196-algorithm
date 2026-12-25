@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bounded Python-only fixtures for selected34 with six reused objects.
+"""Bounded Python-only fixtures for selected34 with nineteen reused objects.
 
 The subprocess capture fixture invokes only this Python interpreter to print
 bytes. All lake/canonical calls in orchestration fixtures are explicit mocks.
@@ -45,7 +45,7 @@ class Fixtures(unittest.TestCase):
         self.runtime = self.temp / "runtime"
         self.runtime.mkdir()
         self.selected = {"P196.Fixture.M" + str(i) for i in range(34)}
-        self.reused = {"P196.Fixture.M" + str(i) for i in range(6)}
+        self.reused = {"P196.Fixture.M" + str(i) for i in range(19)}
         self.prior_resources = {m: {"actual_object_key": "fixture-key-" + m,
                                    "compile_replay_seconds": float(i + 1)}
                                 for i, m in enumerate(sorted(self.reused))}
@@ -59,14 +59,14 @@ class Fixtures(unittest.TestCase):
         return D.prebuild_plan(self.layers, self.selected, self.reused, self.dependencies)[1]
 
     def test_exact_fresh_scope_and_dependency_order(self):
-        self.dependencies["P196.Fixture.M7"] = ["P196.Fixture.M6"]
-        self.layers = [sorted(self.selected - {"P196.Fixture.M7"}), ["P196.Fixture.M7"]]
+        self.dependencies["P196.Fixture.M20"] = ["P196.Fixture.M19"]
+        self.layers = [sorted(self.selected - {"P196.Fixture.M20"}), ["P196.Fixture.M20"]]
         plan = self.plan()
-        self.assertEqual(len(plan), 28)
+        self.assertEqual(len(plan), 15)
         self.assertEqual({row["module"] for row in plan}, self.selected - self.reused)
         self.assertTrue(all(row["reason"] == "fresh-selected-source" for row in plan))
-        self.assertEqual(plan[-1]["module"], "P196.Fixture.M7")
-        self.assertEqual(plan[-1]["selected_dependencies"], ["P196.Fixture.M6"])
+        self.assertEqual(plan[-1]["module"], "P196.Fixture.M20")
+        self.assertEqual(plan[-1]["selected_dependencies"], ["P196.Fixture.M19"])
 
     def test_duplicate_or_missing_layer_module_rejected(self):
         for layers in (self.layers + [[next(iter(self.selected))]], self.layers[:-1]):
@@ -74,16 +74,16 @@ class Fixtures(unittest.TestCase):
                 D.prebuild_plan(layers, self.selected, self.reused, self.dependencies)
 
     def test_same_layer_and_forward_import_rejected(self):
-        self.dependencies["P196.Fixture.M7"] = ["P196.Fixture.M6"]
+        self.dependencies["P196.Fixture.M20"] = ["P196.Fixture.M19"]
         with self.assertRaises(AssertionError):
             self.plan()
-        self.dependencies["P196.Fixture.M7"] = []
-        self.dependencies["P196.Fixture.M0"] = ["P196.Fixture.M7"]
-        self.layers = [sorted(self.selected - {"P196.Fixture.M7"}), ["P196.Fixture.M7"]]
+        self.dependencies["P196.Fixture.M20"] = []
+        self.dependencies["P196.Fixture.M0"] = ["P196.Fixture.M20"]
+        self.layers = [sorted(self.selected - {"P196.Fixture.M20"}), ["P196.Fixture.M20"]]
         with self.assertRaises(AssertionError):
             self.plan()
         self.dependencies = {m: [] for m in self.selected}
-        self.dependencies["P196.Fixture.M0"] = ["P196.Fixture.M6"]
+        self.dependencies["P196.Fixture.M0"] = ["P196.Fixture.M19"]
         self.layers = [sorted(self.selected - {"P196.Fixture.M0"}), ["P196.Fixture.M0"]]
         with self.assertRaises(AssertionError):
             self.plan()
@@ -245,22 +245,22 @@ class Fixtures(unittest.TestCase):
         return code, json.loads(receipt.read_bytes()), calls, ledger
 
     def test_execute_never_launches_canonical_after_prebuild_failure(self):
-        code, record, calls, ledger = self.execute_fixture(failed="P196.Fixture.M7")
+        code, record, calls, ledger = self.execute_fixture(failed="P196.Fixture.M20")
         self.assertEqual(code, 1)
         self.assertFalse(record["canonical_started"])
         self.assertIsNone(record["canonical_returncode"])
         self.assertEqual(record["status"], "PREBUILD_FAILED_CANONICAL_NOT_RUN")
         self.assertTrue(all(command[0] == "lake" for command in calls))
-        self.assertEqual(len(calls), 28)
-        self.assertEqual(record["preserved_unreplayed_count"], 6)
+        self.assertEqual(len(calls), 15)
+        self.assertEqual(record["preserved_unreplayed_count"], 19)
         self.assertEqual(record["prior_unreplayed_object_resources"], self.prior_resources)
         self.assertEqual(ledger.read_bytes(), b'{"old.foundation":"actual-old-key"}\n')
 
     def test_execute_runs_canonical_last_on_same_outputs_and_keeps_returncode(self):
         code, record, calls, ledger = self.execute_fixture(canonical_exit=7)
         self.assertEqual(code, 7)
-        self.assertEqual(len(calls), 29)
-        self.assertEqual(sum(command[0] == "lake" for command in calls), 28)
+        self.assertEqual(len(calls), 16)
+        self.assertEqual(sum(command[0] == "lake" for command in calls), 15)
         self.assertEqual(calls[-1], record["canonical_command"])
         self.assertTrue(record["canonical_selected_outputs_unchanged"])
         self.assertFalse(record["all_selected_modules_fresh"])
@@ -356,24 +356,24 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(set(flattened), selected)
         self.assertEqual(len(cfg["projects"]), 34)
         self.assertEqual(sum(len(p["endpoints"]) for p in cfg["projects"].values()), 44)
-        repair_path = PACKAGE / "REPAIR1_MAP.json"
+        repair_path = PACKAGE / "REPAIR5_MAP.json"
         if not repair_path.is_file():
-            repair_path = PACKAGE / "original/REPAIR1_MAP.json"
+            repair_path = PACKAGE / "original/REPAIR5_MAP.json"
         repair_raw = repair_path.read_bytes()
         self.assertEqual(len(repair_raw), D.REPAIR_MAP_BYTES)
         self.assertEqual(hashlib.sha256(repair_raw).hexdigest(), D.REPAIR_MAP_SHA256)
         self.assertEqual(D.blob_id(repair_raw), D.REPAIR_MAP_GIT_BLOB)
         repair = json.loads(repair_raw)
-        self.assertEqual(repair["schema"], "p196-post14-34-one-source-repair-map-v1")
+        self.assertEqual(repair["schema"], "p196-post14-34-five-source-repair-map-v1")
         self.assertEqual(repair["original_source_commit"], D.ORIGINAL_SOURCE_COMMIT)
         self.assertEqual(repair["original_ledger_entries"], 6605)
         reused = set(repair["reused_unreplayed_modules"])
         targets = set(repair["prebuild_modules"])
-        self.assertEqual((len(reused), len(targets)), (6, 28))
+        self.assertEqual((len(reused), len(targets)), (19, 15))
         self.assertFalse(reused & targets)
         self.assertEqual(reused | targets, selected)
         self.assertEqual([m for m in flattened if m not in reused], repair["prebuild_modules"])
-        self.assertEqual(len(repair["replacements"]), 1)
+        self.assertEqual(len(repair["replacements"]), 5)
         self.assertTrue({r["module"] for r in repair["replacements"]} <= targets)
         for row in repair["replacements"]:
             self.assertEqual(api["module_name"](row["path"]), row["module"])

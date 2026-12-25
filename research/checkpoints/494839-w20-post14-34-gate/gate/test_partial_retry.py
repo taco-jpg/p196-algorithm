@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Six-object retained-byte fixtures before cache installation; no archive or Lean."""
+"""Nineteen-object retained-byte fixtures before cache installation; no archive or Lean."""
 import copy
 import hashlib
 import json
@@ -12,8 +12,8 @@ import traceback
 import unittest
 from pathlib import Path
 
-EXPECTED_HELPER_SHA256 = "0e0d2d0caf322a02287a31405aae8d56440b8d1711bd40eb1831d076a943c20d"
-EXPECTED_MAP_SHA256 = "99d0b938d39be5e93010f56c7f370ff8276309bed787132d9ed7b24f98d2d262"
+EXPECTED_HELPER_SHA256 = "4ca385987c2d5d04147686c4e315727f245b3146ca8f9a0628c9d1d4e4210d77"
+EXPECTED_MAP_SHA256 = "a5992d3cded480b749fc04a46163935b35e33d36f5ed6822b464f63457c83136"
 MEMORY_LIMIT = 2147483648
 WALL_LIMIT = 120
 TEST_COUNT = 16
@@ -26,7 +26,7 @@ def write_isolated(root, name, raw):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(raw)
 
-class SixRetainedObjects(unittest.TestCase):
+class NineteenRetainedObjects(unittest.TestCase):
     original_retained_bytes_authenticated = False
     cfg_raw = b""
 
@@ -55,7 +55,7 @@ class SixRetainedObjects(unittest.TestCase):
         cls.original_retained_bytes_authenticated = True
         cls.marker = cls.safe["json_data"](cls.safe["read_regular"](
             cls.runner, cls.h["STAGING"] + "/MATERIALIZED.json"))
-        cls.isolated = tempfile.TemporaryDirectory(prefix="w20-selective6-fixtures-",
+        cls.isolated = tempfile.TemporaryDirectory(prefix="w20-selective19-fixtures-",
                                                     dir=cls.runner)
         cls.addClassCleanup(cls.isolated.cleanup)
         cls.base = Path(cls.isolated.name)
@@ -69,8 +69,8 @@ class SixRetainedObjects(unittest.TestCase):
             self.foundation, self.safe, self.runner)
 
     def raw_copy(self):
-        return dict(files=dict(self.raw["files"]), members=dict(self.raw["members"]),
-                    records=dict(self.raw["records"]), manifest=self.raw["manifest"])
+        return dict(self.raw, files=dict(self.raw["files"]),
+                    members=dict(self.raw["members"]), records=dict(self.raw["records"]))
 
     def reject_auth(self, *, raw=None, pins=None, cfg=None, revisions=None, message=None):
         if message is None:
@@ -80,13 +80,27 @@ class SixRetainedObjects(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, message):
                 self.auth(raw, pins, cfg, revisions)
 
-    def test_actual_six_objects_and_all_42_outputs(self):
+    def test_actual_nineteen_objects_and_all_133_outputs(self):
         self.assertEqual(set(self.bundle["objects"]), self.h["REUSED"])
-        self.assertEqual(len(self.bundle["objects"]), 6)
-        expected = set().union(*(self.h["outputs"](m) for m in self.h["REUSED"]))
-        self.assertEqual(len(expected), 42)
+        self.assertEqual(len(self.bundle["objects"]), 19)
+        self.assertEqual(len(self.h["PRIOR_REUSED"]), 6)
+        self.assertEqual(len(self.h["NEW_REUSED"]), 13)
+        self.assertTrue(self.h["PRIOR_REUSED"].isdisjoint(self.h["NEW_REUSED"]))
+        prior = set().union(*(self.h["outputs"](m) for m in self.h["PRIOR_REUSED"]))
+        current = set().union(*(self.h["outputs"](m) for m in self.h["NEW_REUSED"]))
+        expected = prior | current
+        self.assertEqual((len(prior), len(current), len(expected)), (42, 91, 133))
+        self.assertTrue(prior.isdisjoint(current))
         self.assertEqual(set(self.raw["members"]), expected | {self.h["LEDGER"]})
         self.assertEqual(set(self.pins["output_files"]), expected)
+        plan = self.h["retained_plan"](self.pins)
+        self.assertEqual({n for n, p in plan.items() if p.get("origin", "current") == "prior"},
+                         {"members/" + n for n in prior})
+        self.assertTrue(all(plan["members/" + n].get("origin", "current") == "current"
+                            for n in current))
+        self.assertEqual(self.raw["manifest"]["original_source_commit"], self.h["ORIGINAL"])
+        self.assertEqual(self.raw["prior_manifest"]["original_source_commit"],
+                         self.h["PRIOR_ORIGINAL"])
         for module, obj in self.bundle["objects"].items():
             with self.subTest(module=module):
                 original = self.pins["authenticated_original_objects"][module]
@@ -111,32 +125,38 @@ class SixRetainedObjects(unittest.TestCase):
         self.assertTrue(self.bundle["selected"].isdisjoint(ledger))
         self.assertTrue(set(union["objects"]).isdisjoint(self.bundle["selected"]))
         self.assertEqual(len(self.bundle["selected"]), 34)
-        self.assertEqual(len(self.bundle["selected"] - self.h["REUSED"]), 28)
+        self.assertEqual(len(self.bundle["selected"] - self.h["REUSED"]), 15)
         self.assertEqual(len(self.bundle["closure"]), 191)
         self.assertTrue(set(union["outputs"]).isdisjoint(self.pins["output_files"]))
         inventory = self.safe["json_data"](self.raw["records"]["OBJECT_INVENTORY.json"])
-        self.assertEqual(len(inventory), 163)
+        prior = self.safe["json_data"](self.raw["records"]["prior163/OBJECT_INVENTORY.json"])
+        self.assertEqual((len(prior), len(inventory)), (163, 176))
         self.assertEqual({m: inventory[m] for m in union["objects"]}, union["objects"])
+        self.assertEqual({m: inventory[m] for m in prior}, prior)
 
     def test_repair_map_rejects_changed_current_source_or_scope(self):
-        module = next(iter(self.h["FAILED"]))
-        path = "lean/" + module.replace(".", "/") + ".lean"
-        cfg = copy.deepcopy(self.cfg)
-        cfg["source_files"][path]["sha256"] = "0" * 64
-        with self.assertRaisesRegex(RuntimeError, "selected current source"):
-            self.h["repair_map"](cfg, self.gate, self.safe)
-        cfg = copy.deepcopy(self.cfg)
-        del cfg["source_files"][path]
-        with self.assertRaisesRegex(RuntimeError, "repair/reuse scope"):
-            self.h["repair_map"](cfg, self.gate, self.safe)
+        for module in sorted(self.h["FAILED"]):
+            with self.subTest(module=module):
+                path = "lean/" + module.replace(".", "/") + ".lean"
+                cfg = copy.deepcopy(self.cfg)
+                cfg["source_files"][path]["sha256"] = "0" * 64
+                with self.assertRaisesRegex(RuntimeError, "selected current source"):
+                    self.h["repair_map"](cfg, self.gate, self.safe)
+                cfg = copy.deepcopy(self.cfg)
+                del cfg["source_files"][path]
+                with self.assertRaisesRegex(RuntimeError, "repair/reuse scope"):
+                    self.h["repair_map"](cfg, self.gate, self.safe)
         self.assertEqual(set(self.revisions), self.h["FAILED"])
+        self.assertEqual(len(self.revisions), 5)
         self.assertTrue(set(self.revisions).isdisjoint(self.h["REUSED"]))
 
     def test_materialized_marker_rejects_stale_or_installing_claims(self):
         changes = (
             ("source_commit", "0" * 40), ("inputs_sha256", "0" * 64),
             ("helper_sha256", "0" * 64), ("retention_commit", "0" * 40),
-            ("selected_output_count", 41), ("materialized_file_count", 315),
+            ("prior_retention_commit", "0" * 40), ("selected_output_count", 132),
+            ("prior_selected_output_count", 41), ("new_selected_output_count", 90),
+            ("materialized_file_count", self.marker["materialized_file_count"] - 1),
             ("original_zip_read", True), ("original_inner_archive_read", True),
             ("cache_installed", True))
         for index, (field, value) in enumerate(changes):
@@ -144,6 +164,16 @@ class SixRetainedObjects(unittest.TestCase):
                 marker = copy.deepcopy(self.marker)
                 marker[field] = value
                 directory = self.base / ("marker-" + str(index))
+                directory.mkdir()
+                write_isolated(directory, self.h["STAGING"] + "/MATERIALIZED.json",
+                               self.safe["json_bytes"](marker))
+                with self.assertRaisesRegex(RuntimeError, "materialized-byte binding"):
+                    self.h["read_materialized"](self.cfg, self.safe, directory)
+        for field in ("retention_manifest", "prior_retention_manifest"):
+            with self.subTest(field=field):
+                marker = copy.deepcopy(self.marker)
+                marker[field]["sha256"] = "0" * 64
+                directory = self.base / ("marker-" + field)
                 directory.mkdir()
                 write_isolated(directory, self.h["STAGING"] + "/MATERIALIZED.json",
                                self.safe["json_bytes"](marker))
@@ -160,15 +190,30 @@ class SixRetainedObjects(unittest.TestCase):
                 pins = copy.deepcopy(self.pins)
                 pins[field] = value
                 self.reject_auth(pins=pins)
-        pins = copy.deepcopy(self.pins)
-        pins["reuse_modules"] = pins["reuse_modules"][:-1]
-        self.reject_auth(pins=pins, message="six-object route")
+        for cohort in (self.h["PRIOR_REUSED"], self.h["NEW_REUSED"]):
+            module = sorted(cohort)[0]
+            with self.subTest(missing_reused_module=module):
+                pins = copy.deepcopy(self.pins)
+                pins["reuse_modules"].remove(module)
+                self.reject_auth(pins=pins, message="nineteen-object route")
 
     def test_missing_raw_record_or_selected_member_rejected(self):
         for group in ("files", "records", "members"):
             with self.subTest(group=group):
                 raw = self.raw_copy()
                 del raw[group][sorted(raw[group])[0]]
+                self.reject_auth(raw=raw, message="retained-byte inventory")
+        for name in ("NEW_OBJECTS.json", "prior163/NEW_OBJECTS.json"):
+            with self.subTest(record=name):
+                raw = self.raw_copy()
+                del raw["records"][name]
+                self.reject_auth(raw=raw, message="retained-byte inventory")
+        for cohort in (self.h["PRIOR_REUSED"], self.h["NEW_REUSED"]):
+            module = sorted(cohort)[0]
+            name = next(n for n in self.h["outputs"](module) if n.endswith(".olean"))
+            with self.subTest(output=name):
+                raw = self.raw_copy()
+                del raw["members"][name]
                 self.reject_auth(raw=raw, message="retained-byte inventory")
         raw = self.raw_copy()
         raw["members"][".lake/unbound-output"] = b"unexpected"
@@ -177,64 +222,119 @@ class SixRetainedObjects(unittest.TestCase):
     def test_corrupt_retained_source_stream_record_and_output_rejected(self):
         source = next(n for n in self.raw["files"] if n.startswith("sources/"))
         stream = next(n for n in self.raw["files"] if n.endswith(".stderr.log"))
-        output = next(n for n in self.raw["members"] if n.endswith(".c"))
-        for group, name in (("files", source), ("files", stream),
-                            ("records", "AUTHENTICATION.json"), ("members", output)):
+        prior_output = next(n for n in self.h["outputs"](sorted(self.h["PRIOR_REUSED"])[0])
+                            if n.endswith(".c"))
+        new_output = next(n for n in self.h["outputs"](sorted(self.h["NEW_REUSED"])[0])
+                          if n.endswith(".c"))
+        checks = (("files", source), ("files", stream),
+                  ("files", "evidence/w20-partial-retry-prior-resource.json"),
+                  ("records", "AUTHENTICATION.json"),
+                  ("records", "prior163/NEW_OBJECTS.json"),
+                  ("members", prior_output), ("members", new_output))
+        for group, name in checks:
             with self.subTest(group=group, name=name):
                 raw = self.raw_copy()
                 raw[group][name] += b"\nfixture-corruption"
                 self.reject_auth(raw=raw)
 
     def test_actual_object_key_or_source_identity_change_rejected(self):
-        module = sorted(self.h["REUSED"])[0]
-        for field in ("actual_object_key", "source_sha256", "olean_sha256", "trace_sha256"):
-            with self.subTest(field=field):
-                pins = copy.deepcopy(self.pins)
-                pins["objects"][module][field] = "0" * 64
-                self.reject_auth(pins=pins, message="Selective object scope")
-        raw = self.raw_copy()
-        name = next(n for n in raw["members"] if n.endswith(".olean"))
-        raw["members"][name] += b"\nfixture-object-change"
-        self.reject_auth(raw=raw, message="actual retained object identities")
+        for cohort in (self.h["PRIOR_REUSED"], self.h["NEW_REUSED"]):
+            module = sorted(cohort)[0]
+            for field in ("actual_object_key", "source_sha256", "olean_sha256", "trace_sha256"):
+                with self.subTest(module=module, field=field):
+                    pins = copy.deepcopy(self.pins)
+                    pins["objects"][module][field] = "0" * 64
+                    self.reject_auth(pins=pins, message="Selective object scope")
+            raw = self.raw_copy()
+            name = next(n for n in self.h["outputs"](module) if n.endswith(".olean"))
+            raw["members"][name] += b"\nfixture-object-change"
+            self.reject_auth(raw=raw, message="actual retained object identities")
 
-    def test_all_six_actual_native_costs_are_bound_and_changes_rejected(self):
+    def test_all_nineteen_actual_native_costs_bind_their_two_origins(self):
         for module in sorted(self.h["REUSED"]):
             with self.subTest(module=module):
                 row = self.bundle["costs"][module]
-                actual = self.bundle["resource"]["module_totals_seconds"][module]
+                prior = module in self.h["PRIOR_REUSED"]
+                origin = self.bundle["earlier_resource"] if prior else self.bundle["resource"]
+                actual = origin["module_totals_seconds"][module]
+                name = ("evidence/w20-partial-retry-prior-resource.json" if prior
+                        else "evidence/w20-resource-monitor.json")
+                resource_pin = {k: self.pins["raw_pins"][name][k]
+                                for k in ("bytes", "sha256", "git_blob")}
                 self.assertEqual(row["compile_replay_seconds"], actual)
                 self.assertEqual(row["known_same_object_compile_replay_seconds"], actual)
-                self.assertEqual(row["original_source_commit"], self.h["ORIGINAL"])
+                self.assertEqual(self.bundle["resource"]["known_prior_plus_current_module_seconds"][module],
+                                 actual)
+                self.assertEqual(row["raw_resource"], resource_pin)
+                self.assertEqual(row["original_source_commit"],
+                                 self.h["PRIOR_ORIGINAL"] if prior else self.h["ORIGINAL"])
+                self.assertEqual(row["original_run_id"], 51757534685 if prior else 51769738906)
+                self.assertEqual(row["original_job_id"], 160004742143 if prior else 160043974554)
+                self.assertEqual(row["original_invocation"],
+                                 next(x for x in origin["invocations"] if x["module"] == module))
                 self.assertFalse(row["prior_costs_replaced"])
                 self.assertFalse(row["failed_source_costs_applied"])
                 pins = copy.deepcopy(self.pins)
                 pins["prior_object_resources"][module]["compile_replay_seconds"] += 1
-                self.reject_auth(pins=pins, message="original six-object records")
+                self.reject_auth(pins=pins, message="nineteen-object records")
 
-    def test_interrupted_timeout_history_is_preserved_and_not_reset(self):
+    def test_completed_current_failures_and_prior_timeout_remain_separate(self):
         receipt = self.bundle["receipt"]
-        failed_module = next(iter(self.h["FAILED"]))
-        failed = self.bundle["failed_source_history"][failed_module]
-        self.assertEqual(receipt["status"], "prebuilding")
+        history = self.bundle["failed_source_history"]
+        failures = history["current_failures"]
+        prior = self.bundle["prior_failed_source_history"]
+        earlier = self.bundle["earlier_prebuild"]
+        self.assertEqual(receipt["status"], "PREBUILD_FAILED_CANONICAL_NOT_RUN")
+        self.assertEqual(receipt["phase"], "complete")
         self.assertEqual(receipt["errors"], [])
-        self.assertEqual(receipt["active_target"]["module"], failed_module)
-        self.assertEqual(receipt["active_target"]["status"], "running")
-        self.assertFalse(receipt["active_target"]["capture"]["full_capture"])
-        self.assertIsNone(receipt["active_target"]["capture"]["returncode"])
+        self.assertIsNone(receipt["active_target"])
         self.assertFalse(receipt["canonical_started"])
         self.assertIsNone(receipt["canonical_returncode"])
-        self.assertEqual(failed["observed_compile_seconds"], 1200.234251417)
-        self.assertFalse(failed["failed_module_object_adopted"])
-        self.assertFalse(failed["budget_reset"])
-        self.assertEqual(len(self.bundle["resource"]["invocations"]), 7)
+        self.assertEqual(len(receipt["rows"]), 28)
+        self.assertEqual(set(failures), self.h["FAILED"])
+        self.assertEqual(len(self.bundle["resource"]["invocations"]), 18)
         self.assertTrue(all(x["kind"] == "compile" for x in self.bundle["resource"]["invocations"]))
+        for module, failed in failures.items():
+            with self.subTest(failed_module=module):
+                self.assertEqual(failed["source"], self.revisions[module]["original"])
+                self.assertEqual(failed["status"], "COMPILER_FAILED_NOT_ACCEPTED")
+                self.assertEqual(failed["observed_compile_seconds"],
+                                 self.bundle["resource"]["module_totals_seconds"][module])
+                self.assertTrue(failed["stream_completeness_claimed"])
+                self.assertFalse(failed["failed_module_object_adopted"])
+                self.assertFalse(failed["canonical_started"])
+                self.assertFalse(failed["budget_reset"])
+        self.assertEqual(earlier["status"], "prebuilding")
+        self.assertEqual(earlier["errors"], [])
+        self.assertEqual(earlier["active_target"], prior["raw_active_target"])
+        self.assertEqual(earlier["active_target"]["status"], "running")
+        self.assertFalse(earlier["active_target"]["capture"]["full_capture"])
+        self.assertIsNone(earlier["active_target"]["capture"]["returncode"])
+        self.assertFalse(earlier["canonical_started"])
+        self.assertEqual(prior["status"], "TIMED_OUT_INTERRUPTED_NO_ACCEPTANCE")
+        self.assertEqual(prior["observed_compile_seconds"], 1200.234251417)
+        self.assertFalse(prior["failed_module_object_adopted"])
+        self.assertFalse(prior["budget_reset"])
+        self.assertTrue(history["prior_failed_history_preserved_exactly"])
+        self.assertFalse(history["failed_costs_applied_to_successful_objects"])
+        self.assertFalse(history["budget_reset"])
         self.assertNotIn("evidence/w20-downstream-verification.json", self.raw["files"])
+        for field in ("budget_reset", "failed_costs_applied_to_successful_objects"):
+            with self.subTest(history_field=field):
+                pins = copy.deepcopy(self.pins)
+                pins["failed_source_cost_history"][field] = True
+                self.reject_auth(pins=pins, message="two-attempt failed-source history")
+        for module in sorted(self.h["FAILED"]):
+            with self.subTest(changed_failed_cost=module):
+                pins = copy.deepcopy(self.pins)
+                pins["failed_source_cost_history"]["current_failures"][module]["observed_compile_seconds"] = 0
+                self.reject_auth(pins=pins, message="two-attempt failed-source history")
         for field, value in (("observed_compile_seconds", 0), ("budget_reset", True),
                              ("failed_module_object_adopted", True)):
-            with self.subTest(field=field):
+            with self.subTest(prior_history_field=field):
                 pins = copy.deepcopy(self.pins)
-                pins["failed_source_cost_history"][failed_module][field] = value
-                self.reject_auth(pins=pins, message="failed-source history")
+                pins["prior_failed_source_cost_history"][field] = value
+                self.reject_auth(pins=pins, message="Earlier interrupted timeout")
 
     def test_output_scope_cannot_add_ledger_or_drop_selected_output(self):
         pins = copy.deepcopy(self.pins)
@@ -254,16 +354,19 @@ class SixRetainedObjects(unittest.TestCase):
         self.reject_auth(cfg=cfg, message="Byte identity differs")
         self.assertEqual(self.bundle["receipt"]["prior_foundation_object_resources"],
                          self.bundle["resource"]["prior_foundation_object_resources"])
-        self.assertEqual(self.bundle["receipt"]["prior_unreplayed_object_resources"], {})
+        prior_costs = self.safe["json_data"](self.raw["records"]["prior163/NEW_OBJECT_RESOURCES.json"])
+        self.assertEqual(set(prior_costs), self.h["PRIOR_REUSED"])
+        self.assertEqual(self.bundle["receipt"]["prior_unreplayed_object_resources"], prior_costs)
+        self.assertEqual(self.bundle["resource"]["prior_unreplayed_object_resources"], prior_costs)
 
     def test_ledger_rewrite_or_selected_key_insertion_rejected(self):
-        for insert in (False, True):
-            with self.subTest(selected_key_inserted=insert):
+        choices = (None, sorted(self.h["PRIOR_REUSED"])[0], sorted(self.h["NEW_REUSED"])[0])
+        for module in choices:
+            with self.subTest(selected_key_inserted=module):
                 raw = self.raw_copy()
                 pins = copy.deepcopy(self.pins)
-                if insert:
+                if module is not None:
                     ledger = dict(self.safe["ledger_data"](raw["members"][self.h["LEDGER"]]))
-                    module = sorted(self.h["REUSED"])[0]
                     ledger[module] = self.bundle["objects"][module]["actual_object_key"]
                     changed = self.safe["json_bytes"](ledger)
                 else:
@@ -333,7 +436,7 @@ def main():
                 raise RuntimeError("Fixture address-space ceiling is below the fixed contract")
             resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT, MEMORY_LIMIT))
             effective_limit = resource.getrlimit(resource.RLIMIT_AS)[0]
-            suite = unittest.defaultTestLoader.loadTestsFromTestCase(SixRetainedObjects)
+            suite = unittest.defaultTestLoader.loadTestsFromTestCase(NineteenRetainedObjects)
             if suite.countTestCases() != TEST_COUNT:
                 raise RuntimeError("Frozen fixture method count differs")
             result = unittest.TextTestRunner(stream=log, verbosity=2).run(suite)
@@ -347,20 +450,20 @@ def main():
     skipped = len(result.skipped) if result is not None else 0
     passed = (result is not None and result.wasSuccessful() and tests_run == TEST_COUNT
               and errors == 0 and skipped == 0 and elapsed <= WALL_LIMIT
-              and SixRetainedObjects.original_retained_bytes_authenticated)
+              and NineteenRetainedObjects.original_retained_bytes_authenticated)
     returncode = 0 if passed else 1
     directory = Path(__file__).resolve().parent
     receipt = dict(
-        schema="p196-post14-34-six-unreplayed-python-fixtures-v1",
+        schema="p196-post14-34-nineteen-unreplayed-python-fixtures-v1",
         status="passed" if passed else "failed", passed=passed,
         tests_run=tests_run, failures=failures, errors=errors, skipped=skipped,
         returncode=returncode, elapsed_seconds=elapsed,
         source_commit=os.environ.get("GITHUB_SHA"),
-        inputs_sha256=sha(SixRetainedObjects.cfg_raw) if SixRetainedObjects.cfg_raw else None,
+        inputs_sha256=sha(NineteenRetainedObjects.cfg_raw) if NineteenRetainedObjects.cfg_raw else None,
         helper_sha256=sha((directory / "partial_retry.py").read_bytes()),
         test_source_sha256=sha(Path(__file__).read_bytes()),
         log_sha256=sha(log_path.read_bytes()),
-        original_retained_bytes_authenticated=SixRetainedObjects.original_retained_bytes_authenticated,
+        original_retained_bytes_authenticated=NineteenRetainedObjects.original_retained_bytes_authenticated,
         original_zip_read=False, original_inner_archive_read=False,
         process_virtual_memory_limit_bytes=effective_limit,
         command_wall_limit_seconds=WALL_LIMIT,
