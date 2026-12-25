@@ -1,0 +1,33 @@
+const H=new Function(load("metadataSha256FunctionSource")+";return sha256Text;")();
+const P=load("TransitionImage:freezerPacketState"),F=P.files,A=P.aliases,phase=load("TransitionImage:phaseDraft"),req=phase.requirements,{R,D,G,B}=load("TransitionImage:freezerRoots"),draft=load("TransitionImage:freezerStructureDraft");
+const checks=[];function need(v,label){checks.push({check:label,pass:v===true});if(v!==true)throw Error(label);}
+const canonical=v=>JSON.stringify(Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))));
+const baseline=new Map(req.destinations.map(x=>[x.path,x]));
+need(baseline.size===1566&&req.destinations.length===1566&&Object.keys(req.contents).length===855,"original1566paths855payloads");
+let map={};for(const x of phase.inputs.protected_files){need(!map[x.path],"unique input "+x.path);map[x.path]=x.sha256;need(baseline.get(x.path)?.sha256===x.sha256,"baseline input "+x.path);}
+for(const [p,v]of Object.entries(A)){need(F[v.source_package_path]?.sha256===v.sha256&&F[v.source_package_path]?.bytes===v.bytes,"package alias "+p);if(baseline.has(p))need(baseline.get(p).sha256===v.sha256&&baseline.get(p).bytes===v.bytes,"unchanged alias "+p);}
+const originals=load("TransitionImage:compileOriginalDecoded").files,cr=JSON.parse(originals.compiler_stage_receipt.utf8),report=JSON.parse(originals.compiled_only_report.utf8),review=JSON.parse(load("TransitionImage:rootCompiledAcceptanceRaw"));
+const targetPath=B+"/"+load("TransitionImage:officialSourceContract").target.module.replaceAll(".","/")+".lean";map[targetPath]=F["compile_preparation/ProfileTransitionImage.lean.txt"].sha256;
+need(Object.keys(map).length===1567&&canonical(map)===canonical(cr.protected_inputs_before)&&canonical(map)===canonical(cr.protected_inputs_after),"complete original1567 before-after");
+const joint=load("TransitionImage:jointPrimary");need(Object.keys(joint.protected_inputs).length===1701,"original Joint1701 keys");
+for(const[p,sha]of Object.entries(joint.protected_inputs)){const abs=p.startsWith("/")?p:R+"/"+p;need(baseline.get(abs)?.sha256===sha,"original Joint key "+p);}
+for(const row of phase.inventory.modules){need(cr.protected_inputs_before[R+"/"+row.source]===row.source_sha256&&cr.protected_inputs_before[R+"/"+row.object]===row.object_sha256,"accepted pair "+row.module);need(baseline.get(R+"/"+row.source)?.bytes===row.source_bytes&&baseline.get(R+"/"+row.object)?.bytes===row.object_bytes,"accepted pair size "+row.module);}
+need(phase.inventory.modules.length===83&&Object.keys(report.complete_closure).length===84,"83imports84closure");
+need(review.status==="PASS_PROFILE_TRANSITION_IMAGE_ORIGINAL_COMPILE_ACCEPTANCE"&&review.check_count===29&&Object.values(review.checks).every(x=>x===true)&&review.official_replay===false,"actual Root29 compile-only review");
+const constants={};for(const m of draft.source.matchAll(/^([A-Z_]+) = '([^']*)'$/gm))constants[m[1]]=m[2];
+const vars={ROOT:R,D,G,RC:R+"/profile_rc_least_witness",INTAKE:D+"/original_compile_evidence",REVERSE:R+"/collector_reverse_correspondence",PROFILE:R+"/inactive_tail_concrete_witness",NATIVE:R+"/inactive_tail_canonicalization/native_witness",OLD:R+"/inactive_tail_canonicalization",BRIDGE_ROOT:R+"/anchored_reachable_constructor",REACH:R+"/anchored_reachable_normalization",A:R+"/anchored_successor_normalization",B};
+const pinBlock=draft.source.slice(draft.source.indexOf("    for path, pin in ["),draft.source.indexOf("        need(sha(path) == pin,"));
+const literalPins=[];for(const m of pinBlock.matchAll(/\(([A-Z_]+) \/ '([^']+)', ([A-Z_]+)\)/g)){const p=vars[m[1]]+"/"+m[2],pin=constants[m[3]],row=A[p]||baseline.get(p);need(typeof pin==="string"&&row?.sha256===pin,"literal freezer read "+p);literalPins.push({path:p,sha256:pin,bytes:row.bytes});}
+need(literalPins.length===36,"all36 actual literal inputs");
+let inverse=draft.source;for(const e of [...draft.edits].reverse()){need(H(inverse).sha256===e.after_sha256,"inverse after "+e.after_sha256);for(const pos of [...e.result_positions].reverse()){need(inverse.slice(pos,pos+e.new.length)===e.new,"inverse occurrence "+pos);inverse=inverse.slice(0,pos)+e.old+inverse.slice(pos+e.new.length);}need(H(inverse).sha256===e.before_sha256,"inverse before "+e.before_sha256);}
+need(inverse===load("TransitionImage:acceptedLoopCutFreezerRaw"),"complete exact parent inverse");
+function block(s,name){const a=s.indexOf("def "+name+"("),e=s.indexOf("\ndef ",a+1);return s.slice(a,e<0?s.length:e);}
+for(const name of["need","sha","load","dumped","write","imports"])need(block(draft.source,name)===block(inverse,name),"unchanged helper "+name);
+for(const[p,v]of Object.entries(F)){if(v.raw!==undefined)need(H(v.raw).sha256===v.sha256&&H(v.raw).bytes===v.bytes,"raw file "+p);}
+const manifests=[["history/accepted_scope_preparation/manifest.json","history/accepted_scope_preparation/",24],["compile_preparation/source_manifest.json","compile_preparation/",47],["original_compile_evidence/compiled_result_manifest.json","original_compile_evidence/",63]];
+for(const[p,prefix,n]of manifests){const manifest=JSON.parse(F[p].raw);need(manifest.files.length===n,"exact manifest count "+p);for(const r of manifest.files)need(F[prefix+r.path]?.sha256===r.sha256&&F[prefix+r.path]?.bytes===r.bytes,"retained "+prefix+r.path);}
+need(!req.destinations.some(r=>r.path===D+"/hosted_official_runtime"||r.path.startsWith(D+"/hosted_official_runtime/")),"fresh runtime disjoint");
+need(A[D+"/hosted_runtime/NATIVE_RUNTIME_READY.json"].sha256===originals.native_runtime_ready.sha256,"original READY exact");
+need(JSON.parse(F["independent_scope_template_review.json"].raw).status==="PASS_PROFILE_TRANSITION_IMAGE_FIRST_OFFICIAL_SCOPE_TEMPLATE_SOURCE","actual scope review status");
+const result={schema:"p196-profile-transition-image-freezer-static-source-validation-v1",status:"PASS_SOURCE_AND_PIN_METADATA_ONLY",source_sha256:F["freeze_actual_plan.py"].sha256,operation_count:draft.edits.length,replacement_count:draft.edits.reduce((n,e)=>n+e.count,0),six_helpers_unchanged:true,complete_inverse:true,literal_inputs:literalPins,source_files:Object.keys(F).length,alias_count:Object.keys(A).length,original_protected_paths:1566,actual_compile_protected_paths:1567,inherited_joint_protection_keys:1701,accepted_imports:83,closure:84,check_count:checks.length,checks,source_program_calls:0,freezer_calls:0,Python_AST_calls:0,restoration_calls:0,compiler_calls:0,checker_calls:0,original_log_decodes:0,archive_reads:0};
+store("TransitionImage:freezerStaticValidation",result);text({status:result.status,check_count:checks.length,literalPins:literalPins.length,files:Object.keys(F).length,inverse:result.complete_inverse});
