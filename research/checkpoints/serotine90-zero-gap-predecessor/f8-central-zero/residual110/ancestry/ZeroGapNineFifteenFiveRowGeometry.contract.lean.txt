@@ -1,0 +1,76 @@
+import P196.Foundations.LychrelDigitSums
+
+/-! SOURCE_ONLY_NATIVE_PENDING. Ordinary five-row G/NG/NG/G/NG cell contract. -/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenFiveRowGeometry
+open DecimalDigits FoldedDecimal
+set_option autoImplicit false
+set_option Elab.async false
+
+structure FiveState where
+  rPrevious : Nat
+  rPreviousLow : Nat
+  bPrevious : Nat
+  rLow : Nat
+  rHigh : Nat
+  qLow : Nat
+  qHigh : Nat
+  aLow : Nat
+  aHigh : Nat
+  bLow : Nat
+  bHigh : Nat
+  pLow : Nat
+  pHigh : Nat
+  deriving DecidableEq, Repr
+
+def actualFive (r q a b p : Nat → Nat) (L i : Nat) : FiveState :=
+  ⟨r (i-1), carry r (i-1), b (i-1),
+   carry r i, carry r (L-i),
+   carry q i, carry q ((L+1)-i),
+   carry a i, carry a ((L+1)-i),
+   carry b i, carry b ((L+1)-i),
+   carry p i, carry p ((L+2)-i)⟩
+
+def fiveQ (s : FiveState) (x : Nat) : Nat :=
+  (x+s.rLow)%10+(s.rPrevious+s.rHigh)%10
+def fiveA (s : FiveState) (x qn : Nat) : Nat :=
+  (fiveQ s x+s.qLow)%10+(fiveQ s x+qn)%10
+def fiveB (s : FiveState) (x qn an : Nat) : Nat :=
+  (fiveA s x qn+s.aLow)%10+(fiveA s x qn+an)%10
+def fiveP (s : FiveState) (x qn an : Nat) : Nat :=
+  (fiveB s x qn an+s.bLow)%10+(s.bPrevious+s.bHigh)%10
+
+def nextFive (s : FiveState) (x rn qn an bn pn : Nat) : FiveState :=
+  ⟨x, s.rLow, fiveB s x qn an,
+   (x+s.rLow)/10, rn,
+   (fiveQ s x+s.qLow)/10, qn,
+   (fiveA s x qn+s.aLow)/10, an,
+   (fiveB s x qn an+s.bLow)/10, bn,
+   (fiveP s x qn an+s.pLow)/10, pn⟩
+
+def ValidFiveCell (out : Nat) (s : FiveState)
+    (x rn qn an bn pn : Nat) : Prop :=
+  x ≤ 18 ∧ rn ≤ 1 ∧ qn ≤ 1 ∧ an ≤ 1 ∧ bn ≤ 1 ∧ pn ≤ 1 ∧
+  s.rHigh = (x+rn)/10 ∧ s.qHigh = (fiveQ s x+qn)/10 ∧
+  s.aHigh = (fiveA s x qn+an)/10 ∧
+  s.bHigh = (fiveB s x qn an+bn)/10 ∧
+  s.pHigh = (fiveP s x qn an+pn)/10 ∧
+  (fiveP s x qn an+s.pLow)%10+(fiveP s x qn an+pn)%10 = out
+
+instance validFiveCellDecidable (out : Nat) (s : FiveState)
+    (x rn qn an bn pn : Nat) :
+    Decidable (ValidFiveCell out s x rn qn an bn pn) := by
+  unfold ValidFiveCell
+  infer_instance
+
+def CenterCompatible (s : FiveState) (x rn qn an bn pn : Nat) : Prop :=
+  x = s.rPrevious ∧ s.rLow = s.rHigh ∧ rn = s.rPreviousLow ∧
+  fiveQ s x % 2 = 0 ∧ fiveA s x qn % 2 = 0 ∧
+  fiveB s x qn an % 2 = 0 ∧ qn = s.qLow ∧ an = s.aLow ∧ bn = s.bLow ∧
+  (nextFive s x rn qn an bn pn).pLow = pn
+
+instance centerCompatibleDecidable (s : FiveState) (x rn qn an bn pn : Nat) :
+    Decidable (CenterCompatible s x rn qn an bn pn) := by
+  unfold CenterCompatible
+  infer_instance
+
+end P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenFiveRowGeometry

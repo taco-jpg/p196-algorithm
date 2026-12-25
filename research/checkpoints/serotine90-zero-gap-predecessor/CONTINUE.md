@@ -1,58 +1,129 @@
-# R179 checkpoint176
+# R179 checkpoint177
 
-Original196 UNRESOLVED; accepted169 unchanged.
+Original196 UNRESOLVED. No acceptance inferred from source peer records.
 
 {
-  "first_central_one_failure": {
-    "run": 51858616284,
-    "job": 160328076843,
-    "candidate": "f79a90b1c9d126e402501844d71c6d6c7eefaabb",
-    "index": "78ea8f97ed98d1839b96aa2988526e02a25149b2",
-    "log": "e463fd3625029055ffba25d944af258ff59a7016",
-    "metadata": "51f3be243d49d5bbacc71efabcd79ce1c7653f07",
-    "fresh": [
-      0,
-      0,
-      0
+  "central_one": {
+    "complete_index": "a59bd64cc5125ec06ac0b607e4019aea15f04a78",
+    "source_pins": {
+      "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenOtherCentralOneSuffixCertificates": "ef336c593b8838b6b6f2c1cd1254eaa4f1c3961c",
+      "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingCentralOne": "8b8f7aab65188f2d2f9f4bc5cba802f94c1ce1a7",
+      "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenUniformAncestryCentralOne": "5eb75bbe2670f295cb76794dee91ab509b3e4e88",
+      "P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenUniformAncestryCentralOne": "3da920a74627dddd9c48a0da5df4b247200c4ca3"
+    },
+    "source_reviews": {
+      "full23": {
+        "selected_index": "dffd5b6c874fd90d07b0780c1f12fc7990fef0b7",
+        "reviewed_index": "793e8b1ee192e863fdd88b2da1a94f762b795d5a",
+        "independent_review": "95609ab31cf4bfe721d12132b1c6cf51d6f7ebde",
+        "checks": 40
+      },
+      "full17": {
+        "selected_index": "85a6d510fcc8082af874ba499680ccc986bb5596",
+        "root_review": "59638e8e1ace216bdc1a0a148c40d32fb6c2fd75",
+        "checks": 25
+      },
+      "full26": {
+        "reviewed_index": "580390f12690c8470a542508a19dcba4b9ffb934",
+        "independent_review": "b4d8f4e08d4195765c7fa00b95034610290a0458",
+        "checks": 29
+      },
+      "actual13": {
+        "source_unchanged": true,
+        "root_review": "11d6f3dc7f7c096fdd84c4caeceb503434c78615",
+        "checks": 24
+      }
+    },
+    "core": "1ea819387b2f0ce9a8c72dd1e5c1d94251488e35",
+    "null_manifest": "d83750fbeaef73f3c4af70b65e69fd8f8f1764b9",
+    "contract": "ec5d5466561f5461194aa9cfc1e8714c936d4588",
+    "pin_inverse": "d33d3ee671f19ac1083f8ceaf6ae4561d9e3232c",
+    "scope": [
+      4,
+      4,
+      4
     ],
-    "error": "three forbiddenelab definitions beforeLean",
-    "event": 8434,
-    "task_fence2": "FINISHED_FAILED",
-    "canonical_sources_registry_workflow_removed": true
+    "full_arguments": [
+      23,
+      17,
+      26,
+      13
+    ],
+    "first_failure_index": "78ea8f97ed98d1839b96aa2988526e02a25149b2",
+    "native": "PENDING",
+    "task_fence": 3
   },
-  "ordinary_repair": {
-    "full23": "STRIP_ACTIVE",
-    "full17": "8b8f7aab65188f2d2f9f4bc5cba802f94c1ce1a7",
-    "full17_index": "85a6d510fcc8082af874ba499680ccc986bb5596",
-    "full26": "5eb75bbe2670f295cb76794dee91ab509b3e4e88",
-    "full26_peer29": "580390f12690c8470a542508a19dcba4b9ffb934",
-    "actual13_unchanged": "3da920a74627dddd9c48a0da5df4b247200c4ca3",
-    "reason": "Necessary ordinaryhelperrevalidation afterdemonstratedprivateAPIgap; noacceptedproducer/validatorchanges."
+  "central_zero": {
+    "full23_index": "9300248aad3e2d416d37896caa2ce18322df78b6",
+    "full17_26_actual_api_index": "ca37678f9dec6ff20b5b971f3b35be66ef35bd5d",
+    "source_peer": "zero_gap_review_ACTIVE",
+    "native": "PENDING"
   },
   "control": {
-    "index": "4104dadc4f68f2d77d91c8f7bf1ddc5a95d35902",
     "source": "633b1cb66ab47603dcf415a8481e11daf47103f4",
-    "status": "FULL0_SOURCE_PENDING_NATIVE",
-    "numeric_peer23": "dc958ad1b8063999638c58026346c8060ca3e48f",
-    "limitation": "Earliera3=4 conflictsacceptedactuala3=9; finitecontrol notactual196 and notallacceptedancestry."
+    "peer38_index": "8545cc3f46433d8ceafb05ea1dd46c78d50fcfb4",
+    "native": "PENDING",
+    "limitation": "Not actual196: a3=4 conflicts accepted necessary actual a3=9"
   },
   "five_row": {
-    "program": "fb58086d350760c4e22503ff4a23b750a4d9c66f",
-    "data": "e5fd62be12e0a48a5b872e4f0e604d7554245fc0",
-    "general_program": "bbd5282fca8108ebbaadd2ce6396660944d3aa16",
-    "general_data": "7b3a0d232ae56068d432926453e7041ad63ded7d",
-    "status": "COMPUTATIONAL_ONLY",
-    "finding": "G/NG/NG/G/NG noendsj14..75, stable3044; NG/G/NG/G/NG noendsj17; NG/NG/NG/G/NG12survivors butrequiresoneearlierincomingedgeforclockexclusion.",
-    "next": "Derive fullactualpriorclocks viaacceptedactual1359 andgenericnongrowthancestry; verifyuniformfiniteinvariantsandphysicalcentres inLean."
+    "uniform_data": "a2fece659481030d9e89f69a8aaa090bddcdb649",
+    "geometry_contract": "8a9ae287c1931688ec5aa5f00d71d181fe1e198c",
+    "actual_support_index": "d54e54a81f083c50b3d366230b3039beb8a2a735",
+    "actual_support_source": "cdc48d052b4be0e6fb5536ba6f4be95ac78b4889",
+    "actual_support_peer": "strip_states_review_ACTIVE",
+    "geometry_proof": "current_gaps_ACTIVE",
+    "finite_certificate": "root179_ACTIVE",
+    "patterns": [
+      {
+        "clocks": [
+          "G",
+          "NG",
+          "NG",
+          "G",
+          "NG"
+        ],
+        "invariant_states": 3044,
+        "tail_counts": [
+          2506,
+          846,
+          756,
+          631,
+          483,
+          494,
+          0
+        ]
+      },
+      {
+        "clocks": [
+          "NG",
+          "G",
+          "NG",
+          "G",
+          "NG"
+        ],
+        "invariant_states": 3752,
+        "tail_counts": [
+          3086,
+          962,
+          1188,
+          1123,
+          844,
+          646,
+          4
+        ]
+      }
+    ],
+    "status": "COMPUTATIONAL_AND_SOURCE_ONLY_NATIVE_PENDING",
+    "scope_limit": "Second pattern retains four finite states. Actual support is explicitly conditional on growing b. No bNG exclusion."
   },
-  "leases_fences": [
-    2,
-    7,
-    8,
-    7,
-    7
+  "original196": "UNRESOLVED",
+  "main_owners": [
+    189,
+    234
   ],
-  "original196": "UNRESOLVED"
+  "route8403": "owner94 first native remains reserved"
 }
 
-Fullwork is physically preserved in nine-fifteen-central-one-ancestry/original-run-51858616284 and ordinary-repair; f8-central-zero/residual110 holds complete finitecontrol Lean/source/API/88fields and allnumericdata, plusnewfive-row code/data. No log reacquisition; noacceptedproofbinaryreplay. Continue ordinaryinterface repairs and firstsuccessful4/4/4, then centralzero6-modulebatch. No prematureglobalclaim. Main189/234; owner94routing8403 remainspending.
+The entire previous failed original run is already acquired exactly once and physically archived. Do not reacquire its log. Canonical four central-one sources, registry, and workflow remain absent in this clean checkpoint. Bind only NULL base in the reviewed manifest to this checkpoint, create a direct child, verify full exact tree bindings, and nonforce CAS publish. Root179 fence3 is sole native collector. Actual five-row support and all central-zero sources remain outside the four-module native scope.
+
+Full actual research, proof sources, inverses, full APIs, finite state sets, failed approaches, and reviews are physically preserved beneath this checkpoint directory. Main189/234 and owner94 route8403 remain unchanged.
