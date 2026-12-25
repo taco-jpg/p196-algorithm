@@ -1,0 +1,87 @@
+{
+  "status": "OFFICIAL_LEAN419_SOURCE_API_BINDINGS",
+  "source_version": "v4.19.0",
+  "sources": [
+    {
+      "repository": "leanprover/lean4",
+      "ref": "v4.19.0",
+      "path": "src/Init/Data/Fin/Basic.lean",
+      "bytes": 11793,
+      "sha256": "d90f20709f156e0cf226b8527e6043f1bd1ce27e737550f2d781fd13d19989ef",
+      "git_blob_sha1": "e0c478a50835fb24783021ec833fce3b0def4dff",
+      "exact_declarations": [
+        "def elim0.{u} {α : Sort u} : Fin 0 → α\n  | ⟨_, h⟩ => absurd h (not_lt_zero _)"
+      ]
+    },
+    {
+      "repository": "leanprover/lean4",
+      "ref": "v4.19.0",
+      "path": "src/Init/Data/Fin/Lemmas.lean",
+      "bytes": 41933,
+      "sha256": "32e4a085f66d5fbfcfcf0b16543ae11cf71e7158ae1bcd7438e2a17686e740a6",
+      "git_blob_sha1": "f63b58cd232f6bd088fd055565568fc6b966d1e6",
+      "exact_declarations": [
+        "def cases {motive : Fin (n + 1) → Sort _}\n    (zero : motive 0) (succ : ∀ i : Fin n, motive i.succ) :\n    ∀ i : Fin (n + 1), motive i := induction zero fun i _ => succ i"
+      ]
+    },
+    {
+      "repository": "leanprover/lean4",
+      "ref": "v4.19.0",
+      "path": "src/Init/SimpLemmas.lean",
+      "bytes": 17555,
+      "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+      "git_blob_sha1": "089559d63bbe32abd5a6c279df539557ab39cbc1",
+      "exact_declarations": [
+        "theorem Bool.and_eq_true (a b : Bool) : ((a && b) = true) = (a = true ∧ b = true) := by\n  cases a <;> cases b <;> decide"
+      ]
+    },
+    {
+      "repository": "leanprover/lean4",
+      "ref": "v4.19.0",
+      "path": "src/Init/Data/Nat/Div/Basic.lean",
+      "bytes": 21294,
+      "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f",
+      "git_blob_sha1": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+      "exact_declarations": [
+        "theorem mod_lt (x : Nat) {y : Nat} : y > 0 → x % y < y := by\n  induction x, y using mod.inductionOn with\n  | base x y h₁ =>\n    intro h₂\n    have h₁ : ¬ 0 < y ∨ ¬ y ≤ x := Decidable.not_and_iff_or_not.mp h₁\n    match h₁ with\n    | Or.inl h₁ => exact absurd h₂ h₁\n    | Or.inr h₁ =>\n      have hgt : y > x := gt_of_not_le h₁\n      have heq : x % y = x := mod_eq_of_lt hgt\n      rw [← heq] at hgt\n      exact hgt\n  | ind x y h h₂ =>\n    intro h₃\n    have ⟨_, h₁⟩ := h\n    rw [mod_eq_sub_mod h₁]\n    exact h₂ h₃",
+        "theorem mod_add_div (m k : Nat) : m % k + k * (m / k) = m := by\n  induction m, k using mod.inductionOn with rw [div_eq, mod_eq]\n  | base x y h => simp [h]\n  | ind x y h IH => simp [h]; rw [Nat.mul_succ, ← Nat.add_assoc, IH, Nat.sub_add_cancel h.2]"
+      ]
+    },
+    {
+      "repository": "leanprover/lean4",
+      "ref": "v4.19.0",
+      "path": "src/Init/Prelude.lean",
+      "bytes": 206229,
+      "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+      "git_blob_sha1": "1ec8c437524df1895fb9df8b53964409934d987a",
+      "exact_declarations": [
+        "theorem of_decide_eq_true [inst : Decidable p] : Eq (decide p) true → p := fun h =>\n  match (generalizing := false) inst with\n  | isTrue  h₁ => h₁\n  | isFalse h₁ => absurd h (ne_true_of_eq_false (decide_eq_false h₁))"
+      ]
+    },
+    {
+      "repository": "leanprover/lean4",
+      "ref": "v4.19.0",
+      "path": "src/Lean/Elab/Tactic/ElabTerm.lean",
+      "bytes": 26654,
+      "sha256": "2666434f7afc6ce686672a36f7c1068882d7f6a0978854a41d5e4c82d2a5d436",
+      "git_blob_sha1": "a599dfc05b00e42c63ecd7398eb9a39140a891c0",
+      "exact_declarations": [
+        "def evalDecideCore (tacticName : Name) (cfg : Parser.Tactic.DecideConfig) : TacticM Unit := do\n  if cfg.revert then\n    -- In revert mode: clean up the local context and then revert everything that is left.\n    liftMetaTactic1 fun g => do\n      let g ← g.cleanup\n      let (_, g) ← g.revert (clearAuxDeclsInsteadOfRevert := true) (← g.getDecl).lctx.getFVarIds\n      return g\n  closeMainGoalUsing tacticName fun expectedType _ => do\n    if cfg.kernel && cfg.native then\n      throwError \"tactic '{tacticName}' failed, cannot simultaneously set both '+kernel' and '+native'\"\n    let expectedType ← preprocessPropToDecide expectedType\n    if cfg.native then\n      elabNativeDecideCore tacticName expectedType\n    else if cfg.kernel then\n      doKernel expectedType\n    else\n      doElab expectedType\nwhere\n  doElab (expectedType : Expr) : TacticM Expr := do\n    let pf ← mkDecideProof expectedType\n    -- Get instance from `pf`\n    let s := pf.appFn!.appArg!\n    let r ← withAtLeastTransparency .default <| whnf s\n    if r.isAppOf ``isTrue then\n      -- Success!\n      -- While we have a proof from reduction, we do not embed it in the proof term,\n      -- and instead we let the kernel recompute it during type checking from the following more\n      -- efficient term. The kernel handles the unification `e =?= true` specially.\n      return pf\n    else\n      diagnose expectedType s r\n  doKernel (expectedType : Expr) : TacticM Expr := do\n    let pf ← mkDecideProof expectedType\n    -- Get instance from `pf`\n    let s := pf.appFn!.appArg!\n    -- Reduce the decidable instance to (hopefully!) `isTrue` by passing `pf` to the kernel.\n    -- The `mkAuxLemma` function caches the result in two ways:\n    -- 1. First, the function makes use of a `type`-indexed cache per module.\n    -- 2. Second, once the proof is added to the environment, the kernel doesn't need to check the proof again.\n    let levelsInType := (collectLevelParams {} expectedType).params\n    -- Level variables occurring in `expectedType`, in ambient order\n    let lemmaLevels := (← Term.getLevelNames).reverse.filter levelsInType.contains\n    try\n      let lemmaName ← withOptions (Elab.async.set · false) do\n        mkAuxLemma lemmaLevels expectedType pf\n      return mkConst lemmaName (lemmaLevels.map .param)\n    catch _ =>\n      diagnose expectedType s none\n  diagnose {α : Type} (expectedType s : Expr) (r? : Option Expr) : TacticM α :=\n    -- Diagnose the failure, lazily so that there is no performance impact if `decide` isn't being used interactively."
+      ]
+    },
+    {
+      "repository": "leanprover/lean4",
+      "ref": "v4.19.0",
+      "path": "src/Init/Tactics.lean",
+      "bytes": 79679,
+      "sha256": "ff9ce5f23f02a99bd4296cccee7829cd8194e779741100be3baffb701649a8d0",
+      "git_blob_sha1": "9e6cd0481e279cbe64487714c4302317c99cc463",
+      "exact_declarations": [
+        "\n/--\nConfiguration for the `decide` tactic family.\n-/\nstructure DecideConfig where\n  /-- If true (default: false), then use only kernel reduction when reducing the `Decidable` instance.\n  This is more efficient, since the default mode reduces twice (once in the elaborator and again in the kernel),\n  however kernel reduction ignores transparency settings. -/\n  kernel : Bool := false\n  /-- If true (default: false), then uses the native code compiler to evaluate the `Decidable` instance,\n  admitting the result via the axiom `Lean.ofReduceBool`.  This can be significantly more efficient,\n  but it is at the cost of increasing the trusted code base, namely the Lean compiler\n  and all definitions with an `@[implemented_by]` attribute.\n  The instance is only evaluated once. The `native_decide` tactic is a synonym for `decide +native`. -/\n  native : Bool := false\n  /-- If true (default: true), then when preprocessing the goal, do zeta reduction to attempt to eliminate free variables. -/\n  zetaReduce : Bool := true\n  /-- If true (default: false), then when preprocessing, removes irrelevant variables and reverts the local context.\n  A variable is *relevant* if it appears in the target, if it appears in a relevant variable,\n  or if it is a proposition that refers to a relevant variable. -/\n  revert : Bool := false\n",
+        "Options:\n- `decide +revert` begins by reverting local variables that the target depends on,\n  after cleaning up the local context of irrelevant variables.\n  A variable is *relevant* if it appears in the target, if it appears in a relevant variable,\n  or if it is a proposition that refers to a relevant variable.\n- `decide +kernel` uses kernel for reduction instead of the elaborator.\n  It has two key properties: (1) since it uses the kernel, it ignores transparency and can unfold everything,\n  and (2) it reduces the `Decidable` instance only once instead of twice.\n- `decide +native` uses the native code compiler (`#eval`) to evaluate the `Decidable` instance,\n  admitting the result via the `Lean.ofReduceBool` axiom.\n  This can be significantly more efficient than using reduction, but it is at the cost of increasing the size\n  of the trusted code base.\n  Namely, it depends on the correctness of the Lean compiler and all definitions with an `@[implemented_by]` attribute.\n  Like with `+kernel`, the `Decidable` instance is evaluated only once.\n\nLimitation: In the default mode or `+kernel` mode, since `decide` uses reduction to evaluate the term,\n`Decidable` instances defined by well-founded recursion might not work because evaluating them requires reducing proofs."
+      ]
+    }
+  ],
+  "source_search_note": "An initial guessed Lean/Elab/Tactic/Decide.lean path returned404. Actual implementation 和 syntax were located in Lean/Elab/Tactic/ElabTerm.lean 和 Init/Tactics.lean.",
+  "native_invocations": 0
+}
