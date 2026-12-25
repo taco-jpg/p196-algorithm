@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroHighGTrapEntryActual
+#print axioms Direct196Overflow.AZeroHighGTrapEntryActual.physical_delay_two_binary_tail_impossible
