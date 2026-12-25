@@ -1,0 +1,587 @@
+import Std
+import P196.Actual196NongrowthAdjacency.OuterElevenNineSixRecurrenceSupport
+
+/-!
+A four-column scalar relaxation of nine literal folded transitions.
+The candidate uses only the initial fourth coefficient and nine high-cut bits.
+It does not assume a precomputed accepted-input table or a whole physical word.
+All nine clock guards, the first seven triples, and all four terminal bounds
+are checked before the fourth coefficient of row six is returned.
+-/
+namespace P196.Actual196NongrowthAdjacency.OuterElevenNineFourthColumnClassifier
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+structure Quad where
+  a : Nat
+  b : Nat
+  c : Nat
+  d : Nat
+  deriving DecidableEq, Repr
+
+/-- The low bit at time i; the candidate only uses i=0,...,8. -/
+def cut (code i : Nat) : Nat := (code / 2 ^ i) % 2
+
+/-- Four literal coefficients, with a high incoming carry at the cut
+four positions inside the current physical width. The total high carry
+must equal the prescribed clock before the emitted row is accepted. -/
+def step (q : Quad) (g highBoundary : Nat) : Option Quad :=
+  let h3 := (q.d + highBoundary) / 10
+  let h2 := (q.c + h3) / 10
+  let h1 := (q.b + h2) / 10
+  let h0 := (q.a + h1) / 10
+  let l1 := q.a / 10
+  let l2 := (q.b + l1) / 10
+  let l3 := (q.c + l2) / 10
+  if h0 = g then
+    if g = 0 then
+      some {
+        a := q.a % 10 + (q.a + h1) % 10
+        b := (q.b + l1) % 10 + (q.b + h2) % 10
+        c := (q.c + l2) % 10 + (q.c + h3) % 10
+        d := (q.d + l3) % 10 + (q.d + highBoundary) % 10
+      }
+    else
+      some {
+        a := 1 + q.a % 10
+        b := (q.b + l1) % 10 + (q.a + h1) % 10
+        c := (q.c + l2) % 10 + (q.b + h2) % 10
+        d := (q.d + l3) % 10 + (q.c + h3) % 10
+      }
+  else none
+
+/-- Preserve the supplied row while checking its complete required triple. -/
+def withPrefix (q : Quad) (a b c : Nat) : Option Quad :=
+  if q.a = a ∧ q.b = b ∧ q.c = c then some q else none
+
+/-- Clock 010100100, with triples
+749,14818,51317,11716,2914,599,1199 at rows zero through six.
+The return value is row six's fourth coefficient, after all nine edges
+and every fourth-coordinate terminal bound have succeeded. -/
+def candidate (x code : Nat) : Option Nat := do
+  let q0 : Quad := ⟨7, 4, 9, x⟩
+  let q1 ← step q0 0 (cut code 0)
+  let q1 ← withPrefix q1 14 8 18
+  let q2 ← step q1 1 (cut code 1)
+  let q2 ← withPrefix q2 5 13 17
+  let q3 ← step q2 0 (cut code 2)
+  let q3 ← withPrefix q3 11 7 16
+  let q4 ← step q3 1 (cut code 3)
+  let q4 ← withPrefix q4 2 9 14
+  let q5 ← step q4 0 (cut code 4)
+  let q5 ← withPrefix q5 5 9 9
+  let q6 ← step q5 0 (cut code 5)
+  let q6 ← withPrefix q6 11 9 9
+  let q7 ← step q6 1 (cut code 6)
+  let q8 ← step q7 0 (cut code 7)
+  let q9 ← step q8 0 (cut code 8)
+  if q9.a ≤ 9 ∧ q9.b ≤ 9 ∧ q9.c ≤ 9 ∧ q9.d ≤ 9 then
+    some q6.d
+  else none
+
+/-!
+Symbolic proof repair.  Each arithmetic lemma has only its necessary scalar
+variables.  The original Quad/cut/step/withPrefix/candidate definitions are
+unchanged; the accepted candidate is decomposed into its SAME nine rows.
+-/
+
+private def ng (q : Quad) (b : Nat) : Quad :=
+  let h3 := (q.d + b) / 10
+  let h2 := (q.c + h3) / 10
+  let h1 := (q.b + h2) / 10
+  let l1 := q.a / 10
+  let l2 := (q.b + l1) / 10
+  let l3 := (q.c + l2) / 10
+  ⟨q.a % 10 + (q.a + h1) % 10,
+    (q.b + l1) % 10 + (q.b + h2) % 10,
+    (q.c + l2) % 10 + (q.c + h3) % 10,
+    (q.d + l3) % 10 + (q.d + b) % 10⟩
+
+private def gr (q : Quad) (b : Nat) : Quad :=
+  let h3 := (q.d + b) / 10
+  let h2 := (q.c + h3) / 10
+  let h1 := (q.b + h2) / 10
+  let l1 := q.a / 10
+  let l2 := (q.b + l1) / 10
+  let l3 := (q.c + l2) / 10
+  ⟨1 + q.a % 10,
+    (q.b + l1) % 10 + (q.a + h1) % 10,
+    (q.c + l2) % 10 + (q.b + h2) % 10,
+    (q.d + l3) % 10 + (q.c + h3) % 10⟩
+
+private theorem step_some_row {q r : Quad} {g b : Nat}
+    (h : step q g b = some r) :
+    r = if g = 0 then ng q b else gr q b := by
+  change (if (q.a + (q.b + (q.c + (q.d + b) / 10) / 10) / 10) / 10 = g
+      then (if g = 0 then some (ng q b) else some (gr q b))
+      else none) = some r at h
+  split at h
+  · by_cases hg : g = 0
+    · rw [if_pos hg] at h ⊢
+      exact (Option.some.inj h).symm
+    · rw [if_neg hg] at h ⊢
+      exact (Option.some.inj h).symm
+  · cases h
+
+private theorem ng_row {q r : Quad} {b : Nat}
+    (h : step q 0 b = some r) : r = ng q b :=
+  step_some_row h
+
+private theorem gr_row {q r : Quad} {b : Nat}
+    (h : step q 1 b = some r) : r = gr q b :=
+  step_some_row h
+
+private theorem mod_sum_le_eighteen (x y : Nat) :
+    x % 10 + y % 10 ≤ 18 := by
+  omega
+
+private theorem step_fourth_le {q r : Quad} {g b : Nat}
+    (h : step q g b = some r) : r.d ≤ 18 := by
+  rw [step_some_row h]
+  by_cases hg : g = 0
+  · rw [if_pos hg]
+    exact mod_sum_le_eighteen _ _
+  · rw [if_neg hg]
+    exact mod_sum_le_eighteen _ _
+
+private theorem div_bit (x b : Nat) (hx : x ≤ 18) (hb : b ≤ 1) :
+    (x + b) / 10 ≤ 1 := by
+  omega
+
+private theorem shifted_mod (z r : Nat) (hz : z ≤ 1) (hr : r ≤ 8) :
+    (10 + r + z) % 10 = r + z := by
+  omega
+
+private theorem low_guard (x b : Nat) (hx : x ≤ 18) (hb : b ≤ 1)
+    (h : 18 = 9 + (9 + (x + b) / 10) % 10) :
+    x + b < 10 := by
+  have hd := div_bit x b hx hb
+  by_cases hz : (x + b) / 10 = 0
+  · omega
+  · have ho : (x + b) / 10 = 1 := by omega
+    simp [ho] at h
+
+private theorem no_carry_emission (x b y : Nat) (hc : x + b < 10)
+    (hy : y = x % 10 + (x + b) % 10) : y = 2 * x + b := by
+  have hx : x < 10 := by omega
+  rw [Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hc] at hy
+  omega
+
+private theorem nonzero_div_lower (n : Nat) (h : n / 10 ≠ 0) :
+    10 ≤ n := by
+  omega
+
+private theorem from_749 (x b y : Nat) (hx : x ≤ 18) (hb : b ≤ 1)
+    (h : step ⟨7, 4, 9, x⟩ 0 b = some ⟨14, 8, 18, y⟩) :
+    x + b < 10 ∧ y = 2 * x + b := by
+  have hc := congrArg Quad.c (ng_row h)
+  change 18 = 9 + (9 + (x + b) / 10) % 10 at hc
+  have hd := congrArg Quad.d (ng_row h)
+  change y = x % 10 + (x + b) % 10 at hd
+  have hlow := low_guard x b hx hb hc
+  exact ⟨hlow, no_carry_emission x b y hlow hd⟩
+
+private theorem from_14818 (x b y : Nat) (hx : x ≤ 18) (hb : b ≤ 1)
+    (h : step ⟨14, 8, 18, x⟩ 1 b = some ⟨5, 13, 17, y⟩) :
+    y = (x + 1) % 10 + 8 + (x + b) / 10 := by
+  have hd := congrArg Quad.d (gr_row h)
+  change y = (x + 1) % 10 + (18 + (x + b) / 10) % 10 at hd
+  have hm := shifted_mod ((x + b) / 10) 8 (div_bit x b hx hb) (by decide)
+  rw [hm] at hd
+  simpa only [Nat.add_assoc] using hd
+
+private theorem from_51317 (x b y : Nat)
+    (h : step ⟨5, 13, 17, x⟩ 0 b = some ⟨11, 7, 16, y⟩) :
+    10 ≤ x + b ∧ y = (x + 1) % 10 + (x + b) % 10 := by
+  have hc := congrArg Quad.c (ng_row h)
+  change 16 = 8 + (17 + (x + b) / 10) % 10 at hc
+  have hd := congrArg Quad.d (ng_row h)
+  change y = (x + 1) % 10 + (x + b) % 10 at hd
+  have hn : (x + b) / 10 ≠ 0 := by
+    intro hz
+    simp [hz] at hc
+  exact ⟨nonzero_div_lower (x + b) hn, hd⟩
+
+private theorem from_11716 (x b y : Nat) (hx : x ≤ 18) (hb : b ≤ 1)
+    (h : step ⟨11, 7, 16, x⟩ 1 b = some ⟨2, 9, 14, y⟩) :
+    y = (x + 1) % 10 + 6 + (x + b) / 10 := by
+  have hd := congrArg Quad.d (gr_row h)
+  change y = (x + 1) % 10 + (16 + (x + b) / 10) % 10 at hd
+  have hm := shifted_mod ((x + b) / 10) 6 (div_bit x b hx hb) (by decide)
+  rw [hm] at hd
+  simpa only [Nat.add_assoc] using hd
+
+private theorem from_2914 (x b y : Nat)
+    (h : step ⟨2, 9, 14, x⟩ 0 b = some ⟨5, 9, 9, y⟩) :
+    10 ≤ x + b ∧ y = (x + 1) % 10 + (x + b) % 10 := by
+  have hc := congrArg Quad.c (ng_row h)
+  change 9 = 4 + (14 + (x + b) / 10) % 10 at hc
+  have hd := congrArg Quad.d (ng_row h)
+  change y = (x + 1) % 10 + (x + b) % 10 at hd
+  have hn : (x + b) / 10 ≠ 0 := by
+    intro hz
+    simp [hz] at hc
+  exact ⟨nonzero_div_lower (x + b) hn, hd⟩
+
+private theorem from_599 (x b y : Nat)
+    (h : step ⟨5, 9, 9, x⟩ 0 b = some ⟨11, 9, 9, y⟩) :
+    10 ≤ x + b ∧ y = x % 10 + (x + b) % 10 := by
+  have hc := congrArg Quad.c (ng_row h)
+  change 9 = 9 + (9 + (x + b) / 10) % 10 at hc
+  have hd := congrArg Quad.d (ng_row h)
+  change y = x % 10 + (x + b) % 10 at hd
+  have hn : (x + b) / 10 ≠ 0 := by
+    intro hz
+    simp [hz] at hc
+  exact ⟨nonzero_div_lower (x + b) hn, hd⟩
+
+private theorem small_tail_arithmetic (u b : Nat) (hu : u ≤ 8) (hb : b ≤ 1) :
+    (u + b) / 10 = 0 ∧ (u + 1) % 10 = u + 1 := by
+  omega
+
+private theorem middle_tail_arithmetic (u b : Nat) (hu : u ≤ 8) (hb : b ≤ 1) :
+    (u + 10 + b) / 10 = 1 ∧
+    (u + 10) % 10 = u ∧ (u + 10 + b) % 10 = u + b := by
+  omega
+
+private theorem ten_window (n : Nat) (hlo : 10 ≤ n) (hhi : n < 20) :
+    n % 10 + 10 = n := by
+  have hd : n / 10 = 1 := by omega
+  have hm := Nat.mod_add_div n 10
+  omega
+
+private theorem terminal_tail_support (u b c : Nat)
+    (hu : u ≤ 8) (hb : b ≤ 1) (hc : c ≤ 1)
+    (ht : 9 + (9 + (2 * u + b + c) / 10) % 10 ≤ 9)
+    (hd : (2 * u + b) % 10 + (2 * u + b + c) % 10 ≤ 9) :
+    u = 4 ∨ u = 5 ∨ u = 6 ∨ u = 7 := by
+  have hn : (2 * u + b + c) / 10 ≠ 0 := by
+    intro hz
+    simp [hz] at ht
+  have hlo := nonzero_div_lower (2 * u + b + c) hn
+  have hu4 : 4 ≤ u := by omega
+  by_cases h9 : 2 * u + b = 9
+  · have he : u = 4 := by omega
+    exact Or.inl he
+  · have hwlo : 10 ≤ 2 * u + b := by omega
+    have hm1 := ten_window (2 * u + b) hwlo (by omega)
+    have hm2 := ten_window (2 * u + b + c) hlo (by omega)
+    omega
+
+private theorem twice_add (u b : Nat) : u + (u + b) = 2 * u + b := by
+  omega
+
+private theorem below_nine (u : Nat) (hu : u ≤ 9) (hn : u ≠ 9) : u ≤ 8 := by
+  omega
+
+private theorem tail_support
+    (u b6 b7 b8 : Nat) (q7 q8 q9 : Quad)
+    (hu : u ≤ 9) (hb6 : b6 ≤ 1) (hb7 : b7 ≤ 1) (hb8 : b8 ≤ 1)
+    (he6 : step ⟨11, 9, 9, u⟩ 1 b6 = some q7)
+    (he7 : step q7 0 b7 = some q8)
+    (he8 : step q8 0 b8 = some q9)
+    (htc : q9.c ≤ 9) (htd : q9.d ≤ 9) :
+    u = 4 ∨ u = 5 ∨ u = 6 ∨ u = 7 ∨ u = 9 := by
+  by_cases h9 : u = 9
+  · exact Or.inr (Or.inr (Or.inr (Or.inr h9)))
+  · have hu8 : u ≤ 8 := below_nine u hu h9
+    obtain ⟨hdiv6, hmod6⟩ := small_tail_arithmetic u b6 hu8 hb6
+    have hq7 : q7 = ⟨2, 1, 9, u + 10⟩ := by
+      have hr := gr_row he6
+      simp [gr, hdiv6, hmod6] at hr
+      simpa only [Nat.add_assoc] using hr
+    rw [hq7] at he7
+    obtain ⟨hdiv7, hmod7, hmod7b⟩ := middle_tail_arithmetic u b7 hu8 hb7
+    have hq8 : q8 = ⟨4, 3, 9, 2 * u + b7⟩ := by
+      have hr := ng_row he7
+      simp [ng, hdiv7, hmod7, hmod7b] at hr
+      rw [← twice_add u b7]
+      simpa only [Nat.add_assoc] using hr
+    rw [hq8] at he8
+    have ec := congrArg Quad.c (ng_row he8)
+    change q9.c = 9 + (9 + (2 * u + b7 + b8) / 10) % 10 at ec
+    have ed := congrArg Quad.d (ng_row he8)
+    change q9.d = (2 * u + b7) % 10 + (2 * u + b7 + b8) % 10 at ed
+    rw [ec] at htc
+    rw [ed] at htd
+    have hs := terminal_tail_support u b7 b8 hu8 hb7 hb8 htc htd
+    rcases hs with h4 | h5 | h6 | h7
+    · exact Or.inl h4
+    · exact Or.inr (Or.inl h5)
+    · exact Or.inr (Or.inr (Or.inl h6))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl h7)))
+
+private theorem bind_some {α β : Type} {x : Option α} {f : α → Option β} {z : β}
+    (h : x.bind f = some z) :
+    ∃ y, x = some y ∧ f y = some z := by
+  cases x with
+  | none => cases h
+  | some y => exact ⟨y, rfl, h⟩
+
+private theorem prefix_some {q r : Quad} {a b c : Nat}
+    (h : withPrefix q a b c = some r) :
+    q = r ∧ q.a = a ∧ q.b = b ∧ q.c = c := by
+  unfold withPrefix at h
+  split at h
+  next hp => exact ⟨Option.some.inj h, hp⟩
+  next hp => cases h
+
+private theorem checked_bind_some {α : Type} {q : Quad} {g boundary a b c : Nat}
+    {f : Quad → Option α} {z : α}
+    (h : (step q g boundary >>= fun r => withPrefix r a b c >>= f) = some z) :
+    ∃ r, step q g boundary = some r ∧
+      (r.a = a ∧ r.b = b ∧ r.c = c) ∧ f r = some z := by
+  obtain ⟨r, hr, hrest⟩ := bind_some h
+  obtain ⟨v, hv, hf⟩ := bind_some hrest
+  obtain ⟨hrv, ha, hb, hc⟩ := prefix_some hv
+  refine ⟨r, hr, ⟨ha, hb, hc⟩, ?_⟩
+  rw [hrv]
+  exact hf
+
+private theorem cut_le_one (code i : Nat) : cut code i ≤ 1 := by
+  unfold cut
+  have h := Nat.mod_lt (code / 2 ^ i) (by decide : 0 < 2)
+  omega
+
+/-!
+The candidate's original program is retained verbatim above.  These private
+continuations expose one bind at a time, so later rows stay named during
+extraction.  No decimal transition or finite candidate is evaluated here.
+-/
+
+private def runAfterEight (code ret : Nat) (q8 : Quad) : Option Nat := do
+  let q9 ← step q8 0 (cut code 8)
+  if q9.a ≤ 9 ∧ q9.b ≤ 9 ∧ q9.c ≤ 9 ∧ q9.d ≤ 9 then
+    some ret
+  else none
+
+private def runAfterSeven (code ret : Nat) (q7 : Quad) : Option Nat := do
+  let q8 ← step q7 0 (cut code 7)
+  runAfterEight code ret q8
+
+private def runAfterSix (code : Nat) (q6 : Quad) : Option Nat := do
+  let q7 ← step q6 1 (cut code 6)
+  runAfterSeven code q6.d q7
+
+private def runAfterFive (code : Nat) (q5 : Quad) : Option Nat := do
+  let q6 ← step q5 0 (cut code 5)
+  let q6 ← withPrefix q6 11 9 9
+  runAfterSix code q6
+
+private def runAfterFour (code : Nat) (q4 : Quad) : Option Nat := do
+  let q5 ← step q4 0 (cut code 4)
+  let q5 ← withPrefix q5 5 9 9
+  runAfterFive code q5
+
+private def runAfterThree (code : Nat) (q3 : Quad) : Option Nat := do
+  let q4 ← step q3 1 (cut code 3)
+  let q4 ← withPrefix q4 2 9 14
+  runAfterFour code q4
+
+private def runAfterTwo (code : Nat) (q2 : Quad) : Option Nat := do
+  let q3 ← step q2 0 (cut code 2)
+  let q3 ← withPrefix q3 11 7 16
+  runAfterThree code q3
+
+private def runAfterOne (code : Nat) (q1 : Quad) : Option Nat := do
+  let q2 ← step q1 1 (cut code 1)
+  let q2 ← withPrefix q2 5 13 17
+  runAfterTwo code q2
+
+private def runAfterZero (code : Nat) (q0 : Quad) : Option Nat := do
+  let q1 ← step q0 0 (cut code 0)
+  let q1 ← withPrefix q1 14 8 18
+  runAfterOne code q1
+
+private theorem candidate_run (x code : Nat) :
+    candidate x code = runAfterZero code ⟨7, 4, 9, x⟩ := rfl
+
+private def RowsFromEight (code ret u : Nat) (q8 : Quad) : Prop :=
+  ∃ q9 : Quad, step q8 0 (cut code 8) = some q9 ∧
+    q9.c ≤ 9 ∧ q9.d ≤ 9 ∧ ret = u
+
+private def RowsFromSeven (code ret u : Nat) (q7 : Quad) : Prop :=
+  ∃ q8 : Quad, step q7 0 (cut code 7) = some q8 ∧
+    RowsFromEight code ret u q8
+
+private def RowsFromSix (code x6 u : Nat) : Prop :=
+  ∃ q7 : Quad, step ⟨11, 9, 9, x6⟩ 1 (cut code 6) = some q7 ∧
+    RowsFromSeven code x6 u q7
+
+private def RowsFromFive (code x5 u : Nat) : Prop :=
+  ∃ x6 : Nat, step ⟨5, 9, 9, x5⟩ 0 (cut code 5) =
+    some ⟨11, 9, 9, x6⟩ ∧ RowsFromSix code x6 u
+
+private def RowsFromFour (code x4 u : Nat) : Prop :=
+  ∃ x5 : Nat, step ⟨2, 9, 14, x4⟩ 0 (cut code 4) =
+    some ⟨5, 9, 9, x5⟩ ∧ RowsFromFive code x5 u
+
+private def RowsFromThree (code x3 u : Nat) : Prop :=
+  ∃ x4 : Nat, step ⟨11, 7, 16, x3⟩ 1 (cut code 3) =
+    some ⟨2, 9, 14, x4⟩ ∧ RowsFromFour code x4 u
+
+private def RowsFromTwo (code x2 u : Nat) : Prop :=
+  ∃ x3 : Nat, step ⟨5, 13, 17, x2⟩ 0 (cut code 2) =
+    some ⟨11, 7, 16, x3⟩ ∧ RowsFromThree code x3 u
+
+private def RowsFromOne (code x1 u : Nat) : Prop :=
+  ∃ x2 : Nat, step ⟨14, 8, 18, x1⟩ 1 (cut code 1) =
+    some ⟨5, 13, 17, x2⟩ ∧ RowsFromTwo code x2 u
+
+private def RowsFromZero (code x0 u : Nat) : Prop :=
+  ∃ x1 : Nat, step ⟨7, 4, 9, x0⟩ 0 (cut code 0) =
+    some ⟨14, 8, 18, x1⟩ ∧ RowsFromOne code x1 u
+
+private theorem checked_bind_scalar {α : Type} {q : Quad}
+    {g boundary a b c : Nat} {f : Quad → Option α} {z : α}
+    (h : (step q g boundary >>= fun r => withPrefix r a b c >>= f) = some z) :
+    ∃ d : Nat, step q g boundary = some ⟨a, b, c, d⟩ ∧
+      f ⟨a, b, c, d⟩ = some z := by
+  obtain ⟨r, he, hp, hf⟩ := checked_bind_some h
+  cases r with
+  | mk r0 r1 r2 d =>
+    rcases hp with ⟨ha, hb, hc⟩
+    change r0 = a at ha
+    change r1 = b at hb
+    change r2 = c at hc
+    subst r0
+    subst r1
+    subst r2
+    exact ⟨d, he, hf⟩
+
+private theorem runAfterEight_rows (code ret u : Nat) (q8 : Quad)
+    (h : runAfterEight code ret q8 = some u) :
+    RowsFromEight code ret u q8 := by
+  change (step q8 0 (cut code 8) >>= fun q9 =>
+    if q9.a ≤ 9 ∧ q9.b ≤ 9 ∧ q9.c ≤ 9 ∧ q9.d ≤ 9
+    then some ret else none) = some u at h
+  obtain ⟨q9, he8, hend⟩ := bind_some h
+  split at hend
+  · rename_i ht
+    exact ⟨q9, he8, ht.2.2.1, ht.2.2.2, Option.some.inj hend⟩
+  · cases hend
+
+private theorem runAfterSeven_rows (code ret u : Nat) (q7 : Quad)
+    (h : runAfterSeven code ret q7 = some u) :
+    RowsFromSeven code ret u q7 := by
+  change (step q7 0 (cut code 7) >>= runAfterEight code ret) = some u at h
+  obtain ⟨q8, he7, hnext⟩ := bind_some h
+  exact ⟨q8, he7, runAfterEight_rows code ret u q8 hnext⟩
+
+private theorem runAfterSix_rows (code x6 u : Nat)
+    (h : runAfterSix code ⟨11, 9, 9, x6⟩ = some u) :
+    RowsFromSix code x6 u := by
+  change (step ⟨11, 9, 9, x6⟩ 1 (cut code 6) >>=
+    runAfterSeven code x6) = some u at h
+  obtain ⟨q7, he6, hnext⟩ := bind_some h
+  exact ⟨q7, he6, runAfterSeven_rows code x6 u q7 hnext⟩
+
+private theorem runAfterFive_rows (code x5 u : Nat)
+    (h : runAfterFive code ⟨5, 9, 9, x5⟩ = some u) :
+    RowsFromFive code x5 u := by
+  change (step ⟨5, 9, 9, x5⟩ 0 (cut code 5) >>= fun r =>
+    withPrefix r 11 9 9 >>= runAfterSix code) = some u at h
+  obtain ⟨x6, he5, hnext⟩ := checked_bind_scalar h
+  exact ⟨x6, he5, runAfterSix_rows code x6 u hnext⟩
+
+private theorem runAfterFour_rows (code x4 u : Nat)
+    (h : runAfterFour code ⟨2, 9, 14, x4⟩ = some u) :
+    RowsFromFour code x4 u := by
+  change (step ⟨2, 9, 14, x4⟩ 0 (cut code 4) >>= fun r =>
+    withPrefix r 5 9 9 >>= runAfterFive code) = some u at h
+  obtain ⟨x5, he4, hnext⟩ := checked_bind_scalar h
+  exact ⟨x5, he4, runAfterFive_rows code x5 u hnext⟩
+
+private theorem runAfterThree_rows (code x3 u : Nat)
+    (h : runAfterThree code ⟨11, 7, 16, x3⟩ = some u) :
+    RowsFromThree code x3 u := by
+  change (step ⟨11, 7, 16, x3⟩ 1 (cut code 3) >>= fun r =>
+    withPrefix r 2 9 14 >>= runAfterFour code) = some u at h
+  obtain ⟨x4, he3, hnext⟩ := checked_bind_scalar h
+  exact ⟨x4, he3, runAfterFour_rows code x4 u hnext⟩
+
+private theorem runAfterTwo_rows (code x2 u : Nat)
+    (h : runAfterTwo code ⟨5, 13, 17, x2⟩ = some u) :
+    RowsFromTwo code x2 u := by
+  change (step ⟨5, 13, 17, x2⟩ 0 (cut code 2) >>= fun r =>
+    withPrefix r 11 7 16 >>= runAfterThree code) = some u at h
+  obtain ⟨x3, he2, hnext⟩ := checked_bind_scalar h
+  exact ⟨x3, he2, runAfterThree_rows code x3 u hnext⟩
+
+private theorem runAfterOne_rows (code x1 u : Nat)
+    (h : runAfterOne code ⟨14, 8, 18, x1⟩ = some u) :
+    RowsFromOne code x1 u := by
+  change (step ⟨14, 8, 18, x1⟩ 1 (cut code 1) >>= fun r =>
+    withPrefix r 5 13 17 >>= runAfterTwo code) = some u at h
+  obtain ⟨x2, he1, hnext⟩ := checked_bind_scalar h
+  exact ⟨x2, he1, runAfterTwo_rows code x2 u hnext⟩
+
+private theorem runAfterZero_rows (code x0 u : Nat)
+    (h : runAfterZero code ⟨7, 4, 9, x0⟩ = some u) :
+    RowsFromZero code x0 u := by
+  change (step ⟨7, 4, 9, x0⟩ 0 (cut code 0) >>= fun r =>
+    withPrefix r 14 8 18 >>= runAfterOne code) = some u at h
+  obtain ⟨x1, he0, hnext⟩ := checked_bind_scalar h
+  exact ⟨x1, he0, runAfterOne_rows code x1 u hnext⟩
+
+private theorem candidate_rows (x code u : Nat)
+    (h : candidate x code = some u) : RowsFromZero code x u := by
+  rw [candidate_run] at h
+  exact runAfterZero_rows code x u h
+
+private theorem candidate_support_nat
+    (x code u : Nat) (hx : x ≤ 18)
+    (h : candidate x code = some u) :
+    (x = 2 ∨ x = 4 ∨ x = 6 ∨ x = 8 ∨ x = 9) ∧
+    (u = 4 ∨ u = 5 ∨ u = 6 ∨ u = 7 ∨ u = 9) := by
+  obtain ⟨x1, he0, hr1⟩ := candidate_rows x code u h
+  obtain ⟨x2, he1, hr2⟩ := hr1
+  obtain ⟨x3, he2, hr3⟩ := hr2
+  obtain ⟨x4, he3, hr4⟩ := hr3
+  obtain ⟨x5, he4, hr5⟩ := hr4
+  obtain ⟨x6, he5, hr6⟩ := hr5
+  obtain ⟨q7, he6, hr7⟩ := hr6
+  obtain ⟨q8, he7, hr8⟩ := hr7
+  obtain ⟨q9, he8, h9c, h9d, hret⟩ := hr8
+  have h0 := from_749 x (cut code 0) x1 hx (cut_le_one code 0) he0
+  have h1 := from_14818 x1 (cut code 1) x2
+    (step_fourth_le he0) (cut_le_one code 1) he1
+  have h2 := from_51317 x2 (cut code 2) x3 he2
+  have h3 := from_11716 x3 (cut code 3) x4
+    (step_fourth_le he2) (cut_le_one code 3) he3
+  have h4 := from_2914 x4 (cut code 4) x5 he4
+  have h5 := from_599 x5 (cut code 5) x6 he5
+  have hs :=
+    P196.Actual196NongrowthAdjacency.OuterElevenNineSixRecurrenceSupport.six_recurrence_support
+      x x1 x2 x3 x4 x5 x6
+      (cut code 0) (cut code 1) (cut code 2)
+      (cut code 3) (cut code 4) (cut code 5)
+      (cut_le_one code 0) (cut_le_one code 1) (cut_le_one code 2)
+      (cut_le_one code 3) (cut_le_one code 4) (cut_le_one code 5)
+      hx (step_fourth_le he0) (step_fourth_le he1)
+      (step_fourth_le he2) (step_fourth_le he3)
+      (step_fourth_le he4) (step_fourth_le he5)
+      h0.1 h0.2 h1 h2.1 h2.2 h3 h4.1 h4.2 h5.1 h5.2
+  have ht := tail_support x6 (cut code 6) (cut code 7) (cut code 8) q7 q8 q9
+    hs.2.2.2 (cut_le_one code 6) (cut_le_one code 7) (cut_le_one code 8)
+    he6 he7 he8 h9c h9d
+  refine ⟨hs.1, ?_⟩
+  rw [← hret]
+  exact ht
+
+/-- Necessary support for every accepted direct scalar candidate.
+This has no converse assertion about a complete word or the orbit of196. -/
+theorem candidate_support
+    (x : Fin 19) (code : Fin 512) (u : Nat)
+    (h : candidate x.val code.val = some u) :
+    (x.val = 2 ∨ x.val = 4 ∨ x.val = 6 ∨ x.val = 8 ∨ x.val = 9) ∧
+    (u = 4 ∨ u = 5 ∨ u = 6 ∨ u = 7 ∨ u = 9) := by
+  exact candidate_support_nat x.val code.val u
+    (Nat.le_of_lt_succ x.isLt) h
+
+#print axioms candidate_support
+
+end P196.Actual196NongrowthAdjacency.OuterElevenNineFourthColumnClassifier
