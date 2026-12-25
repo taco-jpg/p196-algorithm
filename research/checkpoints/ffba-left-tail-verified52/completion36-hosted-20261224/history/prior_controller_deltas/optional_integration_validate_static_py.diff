@@ -1,0 +1,43 @@
+--- before/validate_static.py
++++ current/validate_static.py
+@@ -21,6 +21,18 @@
+  raise AssertionError("Static validation forbids subprocess, proof and full intake")
+ for key in ["Popen","run","call","check_call","check_output"]:
+  setattr(subprocess,key,prohibited)
++def original_workflow_from_exact_optional(candidate):
++ suffix="      - name: Export existing pinned runtime after original proof artifact\n        id: optional_runtime_export\n        if: always() && !cancelled() && steps.original_proof_artifact.outcome == 'success'\n        continue-on-error: true\n        timeout-minutes: 6\n        env:\n          EXPECTED_RUNTIME_EXPORTER_SHA256: \"145d6c4577377b953ba733b0f64c4ec275156b47b439e08ae73d0bdc1be5feeb\"\n          ORIGINAL_PROOF_ARTIFACT_ID: ${{ steps.original_proof_artifact.outputs.artifact-id }}\n        run: |\n          set -euo pipefail\n          exporter=\"$P196_PACKET/optional_toolkit/export_existing_runtime.py\"\n          printf '%s  %s\\n' \"$EXPECTED_RUNTIME_EXPORTER_SHA256\" \"$exporter\" | sha256sum --check --strict\n          python3 \"$exporter\" \\\n            --work \"$RUNNER_TEMP/p196_exact501_completion36\" \\\n            --checker-root \"$RUNNER_TEMP/ffba-completion36-official-checker\" \\\n            --output \"$RUNNER_TEMP/p196_completion36_optional_runtime\" \\\n            --proof-artifact-id \"$ORIGINAL_PROOF_ARTIFACT_ID\"\n      - name: Save optional runtime separately after original proof evidence\n        if: always() && !cancelled() && steps.optional_runtime_export.outcome != 'skipped'\n        continue-on-error: true\n        timeout-minutes: 10\n        uses: actions/upload-artifact@v4\n        with:\n          name: p196-optional-pinned-runtime-completion36-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/p196_completion36_optional_runtime\n          if-no-files-found: warn\n          compression-level: 0\n          retention-days: 90\n"
++ marker="      - name: Save original closure and all proof and failure records\n"
++ identifier="        id: original_proof_artifact\n"
++ assert sha(suffix.encode())=="388da1daa621b26c8cd0f95e42a56df6670f6e61adaa9178a948991e3d406cff"
++ assert len(re.findall(r"^      - name:",suffix,re.M))==2
++ assert candidate.endswith(suffix),"Optional output steps differ from the exact reviewed suffix"
++ prefix=candidate[:-len(suffix)]
++ assert prefix.count(marker+identifier)==1,"Original evidence upload identifier differs"
++ assert prefix.count(identifier)==1,"Unexpected original evidence upload identifier"
++ return prefix.replace(marker+identifier,marker)
++
+ def main():
+  control=json.loads((PACKET/"control_manifest.json").read_bytes())
+  rows=control["files"]
+@@ -74,7 +86,11 @@
+  intake_rows=[r for r in rows if r["path"].startswith(str(PREFIX/"accepted501-intake-controls-20261224")+"/")]
+  assert len(intake_rows)==0
+  workflow=(ROOT/".github/workflows/ffba-completion36.yml").read_bytes()
+- wf=workflow.decode("utf-8")
++ candidate_wf=workflow.decode("utf-8")
++ wf=original_workflow_from_exact_optional(candidate_wf)
++ optional_exporter_relative="research/checkpoints/ffba-left-tail-verified52/completion36-hosted-20261224/optional_toolkit/export_existing_runtime.py"
++ optional_exporter=frozen(ROOT/optional_exporter_relative,"145d6c4577377b953ba733b0f64c4ec275156b47b439e08ae73d0bdc1be5feeb")
++ assert any(r["path"]==optional_exporter_relative and r["sha256"]=="145d6c4577377b953ba733b0f64c4ec275156b47b439e08ae73d0bdc1be5feeb" and r["bytes"]==len(optional_exporter) for r in rows)
+  for snippet in [
+   "'on':\n  push:\n    branches:\n      - research/ffba-completion36-20261224\n",
+   "permissions:\n  contents: read\n  actions: read\n",
+@@ -123,7 +139,7 @@
+  "single_prior_artifact":17855232578,"subprocess_calls":0,"subprocess_calls_blocked":True,"full_reviewed_rows_and_aggregate_projection_match":True,"proof_execution":False,
+  "artifact_downloads":0,"prepare_calls":0,"read_intake_calls":0,
+  "controller_sha256":sha(controller),"control_manifest_sha256":sha((PACKET/"control_manifest.json").read_bytes()),
+- "workflow_sha256":sha(workflow),"validator_sha256":sha(pathlib.Path(__file__).read_bytes()),
++ "workflow_sha256":sha(workflow),"original_workflow_after_optional_inverse_sha256":sha(wf.encode()),"exact_optional_output_steps":2,"optional_exporter_sha256":"145d6c4577377b953ba733b0f64c4ec275156b47b439e08ae73d0bdc1be5feeb","validator_sha256":sha(pathlib.Path(__file__).read_bytes()),
+  "p196_decided":False}
+  return report
+ 
