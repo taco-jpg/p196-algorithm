@@ -1,0 +1,143 @@
+import P196.Actual196NongrowthAdjacency.FiniteSeparatedCopy
+import P196.Actual196NongrowthAdjacency.OuterElevenNineDeep010aControl
+
+namespace P196.Actual196NongrowthAdjacency.Deep010aSeparatedCopy
+open DecimalDigits Lychrel196
+open P196.Actual196NongrowthAdjacency.FiniteSeparatedCopy
+open P196.Actual196NongrowthAdjacency.OuterElevenNineDeep010aControl
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-! Arbitrarily wide finite controls obtained from the accepted Deep010a
+history. Only its published orbit, canonical, clock, and first-hit facts
+are used. The copied integers are not asserted to occur on orbit196. -/
+
+private theorem factor_mod_three (M : Nat) : (10 ^ M + 1) % 3 = 2 := by
+  have hp := congrArg (fun x : Nat => x % 3) (AstraModular.ten_pow_mod99 M)
+  rw [Nat.mod_mod_of_dvd _ (by decide : 3 ∣ 99)] at hp
+  have ht : 10 ^ M % 3 = 1 := by
+    split at hp <;> simpa only [Nat.reduceMod] using hp
+  simp only [Nat.add_mod, ht, Nat.reduceMod]
+
+/-- Every spacing M>=14 gives a genuine, arbitrarily wide, SAME-history
+control with all accepted prefixes, actual clocks, and first palindrome10. -/
+theorem deep010a_copied_control (M : Nat) (hM : 14 ≤ M) :
+    ∃ (D : Nat → Nat → Nat) (K : Nat → Nat),
+      0 < (10 ^ M + 1) * 10000749946 ∧
+      (10 ^ M + 1) * 10000749946 ≠ 196 ∧
+      (∀ t : Fin 11, orbit ((10 ^ M + 1) * 10000749946) t.val =
+        (10 ^ M + 1) *
+          ([10000749946, 74995449947, 149989909894, 648899899835, 1187898898681, 3056887886492, 6003775772995, 11996551546001, 22061067115912, 44012243131934, 87925377352978] : List Nat).getD t.val 0) ∧
+      (∀ t : Nat, t < 11 →
+        Canonical (orbit ((10 ^ M + 1) * 10000749946) t) (D t) (K t)) ∧
+      (∀ t : Fin 11, K t.val =
+        M + ([11, 11, 12, 12, 13, 13, 13, 14, 14, 14, 14] : List Nat).getD t.val 0) ∧
+      (∀ t : Fin 10,
+        carry (columnSum (D t.val) (K t.val)) (K t.val) =
+          ([0, 1, 0, 1, 0, 0, 1, 0, 0, 0] : List Nat).getD t.val 0) ∧
+      (∀ t : Nat, t < 11 →
+        11 ∣ orbit ((10 ^ M + 1) * 10000749946) t ∧
+          orbit ((10 ^ M + 1) * 10000749946) t % 3 ≠ 0) ∧
+      (∀ t : Fin 7,
+        4 ≤ K t.val ∧
+        columnSum (D t.val) (K t.val) 0 =
+          ([7, 14, 5, 11, 2, 5, 11] : List Nat).getD t.val 0 ∧
+        columnSum (D t.val) (K t.val) 1 =
+          ([4, 8, 13, 7, 9, 9, 9] : List Nat).getD t.val 0 ∧
+        columnSum (D t.val) (K t.val) 2 =
+          ([9, 18, 17, 16, 14, 9, 9] : List Nat).getD t.val 0 ∧
+        columnSum (D t.val) (K t.val) 3 =
+          ([9, 18, 18, 17, 15, 12, 5] : List Nat).getD t.val 0) ∧
+      (∀ i : Nat, i < K 9 → columnSum (D 9) (K 9) i ≤ 9) ∧
+      orbit ((10 ^ M + 1) * 10000749946) 10 =
+        (10 ^ M + 1) * 87925377352978 ∧
+      Palindrome (orbit ((10 ^ M + 1) * 10000749946) 10) ∧
+      (∀ t : Nat, t < 10 →
+        ¬ Palindrome (orbit ((10 ^ M + 1) * 10000749946) t)) := by
+  obtain ⟨d, W, hn, _hne, hvalues, hcan, hwidths, hclocks, harith,
+    hheads, hlow, hlast, hpal, hfirst⟩ := deep010a_first_palindrome_ten
+  have hwidth : ∀ t : Nat, t ≤ 10 → W t ≤ M := by
+    have htable : ∀ t : Fin 11,
+        ([11, 11, 12, 12, 13, 13, 13, 14, 14, 14, 14] : List Nat).getD t.val 0 ≤ 14 := by
+      decide
+    intro t ht
+    rw [hwidths ⟨t, by omega⟩]
+    exact Nat.le_trans (htable ⟨t, by omega⟩) hM
+  obtain ⟨hcopyOrbit, hcopyCan, hcopyColumns, hcopyCarry, hcopyPal, hcopyLow⟩ :=
+    finite_history_copy 10000749946 M 10 d W
+      (fun t ht => hcan t (by omega)) hwidth
+  let D : Nat → Nat → Nat := fun t => copiedDigits (d t) (W t) M
+  let K : Nat → Nat := fun t => M + W t
+  have hpositive : 0 < (10 ^ M + 1) * 10000749946 :=
+    Nat.mul_pos (by omega) hn
+  have hne : (10 ^ M + 1) * 10000749946 ≠ 196 := by
+    have hf : 1 ≤ 10 ^ M + 1 := by omega
+    omega
+  refine ⟨D, K, hpositive, hne, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro t
+    rw [hcopyOrbit t.val (by omega), hvalues t]
+  · intro t ht
+    exact hcopyCan t (by omega)
+  · intro t
+    change M + W t.val = _
+    rw [hwidths t]
+  · intro t
+    exact (hcopyCarry t.val t.isLt).trans (hclocks t)
+  · intro t ht
+    have ho := harith t ht
+    rw [hcopyOrbit t (by omega)]
+    refine ⟨Nat.dvd_mul_left_of_dvd ho.1 (10 ^ M + 1), ?_⟩
+    have hb := Nat.mod_lt (orbit 10000749946 t) (by decide : 0 < 3)
+    have hnezero : orbit 10000749946 t % 3 ≠ 0 := ho.2
+    rw [Nat.mul_mod, factor_mod_three M]
+    omega
+  · intro t
+    have hh := hheads t
+    have hmin : 4 ≤ W t.val := hh.1
+    have hc := hcopyColumns t.val (by omega)
+    refine ⟨by change 4 ≤ M + W t.val; omega, ?_, ?_, ?_, ?_⟩
+    · exact (hc 0 (by omega)).trans hh.2.1
+    · exact (hc 1 (by omega)).trans hh.2.2.1
+    · exact (hc 2 (by omega)).trans hh.2.2.2.1
+    · exact (hc 3 (by omega)).trans hh.2.2.2.2
+  · exact hcopyLow 9 (by decide) hlow
+  · rw [hcopyOrbit 10 (by decide), hlast]
+  · exact (hcopyPal 10 (by decide)).mpr hpal
+  · intro t ht h
+    exact hfirst t ht ((hcopyPal t (by omega)).mp h)
+
+/-- The all-time modular statement is independent of packet separation.
+Two copies change the accepted phase4 shadow to phase5. -/
+theorem deep010a_copy_mod99_shadow (M t : Nat) :
+    orbit ((10 ^ M + 1) * 10000749946) t % 99 = orbit 196 (t + 5) % 99 := by
+  have hseed : 11 ∣ 10000749946 := by
+    obtain ⟨d, W, _hn, _hne, _hv, _hc, _hw, _hb, harith,
+      _hh, _hl, _hv10, _hp, _hf⟩ := deep010a_first_palindrome_ten
+    exact (harith 0 (by decide)).1
+  have hcopy : 11 ∣ (10 ^ M + 1) * 10000749946 :=
+    Nat.dvd_mul_left_of_dvd hseed (10 ^ M + 1)
+  have hres : ((10 ^ M + 1) * 10000749946) % 99 = (2 * 10000749946) % 99 := by
+    have hp := AstraModular.ten_pow_mod99 M
+    by_cases he : M % 2 = 0
+    · simp only [Nat.mul_mod, Nat.add_mod, hp, if_pos he, Nat.reduceMod]
+    · simp only [Nat.mul_mod, Nat.add_mod, hp, if_neg he, Nat.reduceMod]
+  calc
+    orbit ((10 ^ M + 1) * 10000749946) t % 99 =
+        (2 ^ t * ((10 ^ M + 1) * 10000749946)) % 99 :=
+      Agent423.TemporalResidues.orbit_mod99_pow_of_dvd11 _ t hcopy
+    _ = ((2 ^ t) % 99 * (((10 ^ M + 1) * 10000749946) % 99)) % 99 :=
+      Nat.mul_mod _ _ _
+    _ = ((2 ^ t) % 99 * ((2 * 10000749946) % 99)) % 99 := by rw [hres]
+    _ = (2 ^ t * (2 * 10000749946)) % 99 := (Nat.mul_mod _ _ _).symm
+    _ = (2 ^ (t + 1) * 10000749946) % 99 := by
+      rw [Nat.pow_succ, Nat.mul_assoc]
+    _ = orbit 10000749946 (t + 1) % 99 :=
+      (Agent423.TemporalResidues.orbit_mod99_pow_of_dvd11 _ (t + 1) hseed).symm
+    _ = orbit 196 (t + 5) % 99 := by
+      simpa only [Nat.add_assoc] using deep010a_all_time_mod99_shadow (t + 1)
+
+#print axioms P196.Actual196NongrowthAdjacency.Deep010aSeparatedCopy.deep010a_copied_control
+#print axioms P196.Actual196NongrowthAdjacency.Deep010aSeparatedCopy.deep010a_copy_mod99_shadow
+end P196.Actual196NongrowthAdjacency.Deep010aSeparatedCopy
