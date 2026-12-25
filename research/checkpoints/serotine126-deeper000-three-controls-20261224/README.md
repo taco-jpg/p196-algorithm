@@ -2,11 +2,18 @@
 
 Module: P196.Actual196NongrowthAdjacency.OuterTenSevenSixteenControls
 
-Complete proof source: OuterTenSevenSixteenControls.lean.txt
-Full imported type/axiom audit: ImportedAudit.lean.txt
+- Complete source: OuterTenSevenSixteenControls.lean.txt
+- Full imported audit: ImportedAudit.lean.txt
+- Exact mathematical argument: ARGUMENT.md
+- Original source and data pins: DEPENDENCIES.json
+- Complete consumed API types: IMPORTED_API.json
+- Author source/API review: AUTHOR_SOURCE_API_REVIEW.json
+- Actual241-check output: STATIC_CHECKS.json
+- Actual five negative-control outcomes: NEGATIVE_CONTROLS.json
+- Standalone checker function: review_source.js
 
-Status: COMPLETE_SOURCE_UNCOMPILED; source/API validation is in progress. No Lean acceptance is claimed. This is a source checkpoint, excluded from the active Lean tree and every active native cohort.
+Status: AUTHOR_SOURCE_API_PASS_NATIVE_PENDING. The exact source and audit bytes are unchanged from80f3bccf154ce4c15e3977afec023da9a7ebefef. All original five checkpoint bodies were read back exactly. No Lean acceptance is claimed; independent review and native compilation/replay/full-type audit remain pending. Original8038 control4 receipt/object acceptance must be completed first.
 
-Actual arithmetic input and standalone producer are preserved in parent4bd9ca7. Only new boundary rows and their merge are evaluated; all old-tail mathematical facts are consumed through the existing two public000 endpoints. Source has all proof bodies and fully qualified axiom queries. ARGUMENT.md gives exact index transport, retained fields, dependency status and remaining native obligations. DEPENDENCIES.json pins original sources and data.
+Only new boundary rows and their merge are evaluated. The original tail's canonical rows, widths, carries, heads, residues and first-hit facts are consumed through the existing two public000 endpoints. Complete source includes fully qualified axiom queries. ARGUMENT.md retains exact index transport, full fields and remaining verification obligations.
 
-Source/API and exact-type validation will be added in an immutable descendant. No source-specific Lean error has yet been observed because no native process has run.
+review_source.js exports one pure JavaScript function with input keys source,audit,rows,oldSource,foundation,module. It was executed in V8 against the exact pinned full source bodies and original selected-controls JSON; STATIC_CHECKS.json preserves every actual result. The two imported full-source hashes are independently recorded in the author review. No native process or seed search ran, and no current gate, ref, active Lean file, registry or workflow changed. P196 remains unresolved.

@@ -1,15 +1,15 @@
 # Three deeper000 ordinary controls
 
-Status: complete Lean source and fully expanded imported audit; not compiled. Source/API validation is still in progress. No new native result or P196 resolution is asserted.
+Status: complete Lean source and fully expanded imported audit; author source/API and static arithmetic checks passed. Not compiled. No new native result or P196 resolution is asserted.
 
 ## Exact statement
 
 For each w : Fin 3, select the literal seed43970201,9936080,53598050 in that order. The first public endpoint gives one pair of functions d,W for the SAME thirteen ordinary states at times0 through12. It retains all thirteen literal integers and widths, canonical representations, all twelve actual recursive terminal carries, all nine head pairs at times0 through8, divisibility by11 and nonzero residue modulo3 through12, the unbounded shared-tail identity, final integer87508680578, its palindrome property and exclusion of every earlier time. The second endpoint gives the all-time residue equality orbit(seed w,t)%99=orbit(196,t+5)%99. Neither endpoint asserts integer membership in the196 orbit.
 
 The three new arms are:
--43970201: head(5,3), then(10,7), then(1,8); clocks010001001000.
--9936080: head(9,17), then(10,7), then(1,8); clocks110001001000.
--53598050: head(5,8), then(10,16), then(1,8); clocks010001001000.
+- 43970201: head(5,3), then(10,7), then(1,8); clocks010001001000.
+- 9936080: head(9,17), then(10,7), then(1,8); clocks110001001000.
+- 53598050: head(5,8), then(10,16), then(1,8); clocks010001001000.
 
 ## Boundary proof and exact shared tail
 
