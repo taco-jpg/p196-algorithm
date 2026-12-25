@@ -39,7 +39,7 @@ MIB = 1048576
 LIMITS = {"cpu_affinity_count":1,"address_space_bytes":8*1024**3,
           "cpu_seconds":1200,"wall_seconds":1260}
 MODULE = "P196.NeutralNineCap.EightBulkFirst23CanonicalObstruction"
-TARGET_MODULES = [MODULE,"P196.NeutralNineCap.EightBulkFirst23RetainedObstruction"]
+TARGET_MODULES = ["P196.NeutralNineCap.EightBulkSpliceExtensionObstruction",MODULE,"P196.NeutralNineCap.EightBulkFirst23RetainedObstruction"]
 SOURCE_PREFIX = "research/checkpoints/e8-prefix-certificate-recovery/sources/"
 NEW_PLAN = "research/ci/e8_prefix_certificate_recovery/first23_canonical01_source_pins.json"
 LOCAL_BRANCH = "e8-native-source/e8-first23-canonical01"
@@ -355,7 +355,7 @@ def prepare_source(c):
     need(all(old.get(k)==new.get(k) for k in set(old)|set(new) if k not in allowed),"Unsupported proof-plan change")
     need(new["branch"]==LOCAL_BRANCH and new["proposal_parent_commit"]==SOURCE,"New source branch or parent differs")
     order = new["target_order"]
-    need(1<=len(order)<=2 and order==TARGET_MODULES[:len(order)],"Only the fixed ordered symbolic targets are allowed")
+    need(1<=len(order)<=3 and order==TARGET_MODULES[:len(order)],"Only the fixed ordered symbolic targets are allowed")
     need(set(new["modules"])==set(source_paths)==set(review_paths)==set(order),"Source/review target set differs")
     need(not set(order).intersection(accepted),"Accepted source repetition is forbidden")
     need(new["first23_obstruction_staging"]["mathematical_source_reviews"]==p["source_reviews"],
@@ -479,7 +479,7 @@ def freeze_source(c,plan,changed,validation):
         "proof_plan_sha256":sha(out/"first23_source_pins.json"),"new_acceptance":False})
     git(c,"commit",["-c","user.name=E8 source preparation","-c","user.email=e8-source@invalid.example",
         "-c","commit.gpgsign=false","commit","--no-gpg-sign","-m",
-        "Preserve pending first23 canonical and retained obstruction sources"])
+        "Preserve pending splice and first23 obstruction sources"])
     commit = digest(git(c,"actual-commit",["rev-parse","HEAD"]).strip(),40)
     need(git(c,"actual-parent",["rev-parse","HEAD^"]).strip()==SOURCE,"Unexpected source parent")
     check_source(c,"frozen-source",commit,tree)
@@ -539,7 +539,7 @@ def main():
     for key in ("proof_plan","source_bundle","accepted_map"):
         pinned(controls,plan[key])
     for key in ("sources","source_reviews"):
-        need(isinstance(plan[key],dict) and 1<=len(plan[key])<=2,"Bounded source/review mapping required")
+        need(isinstance(plan[key],dict) and 1<=len(plan[key])<=3,"Bounded source/review mapping required")
         for binding in plan[key].values():
             pinned(controls,binding)
     need(os.environ.get("GITHUB_REPOSITORY")==REPO and os.environ.get("GITHUB_REF_NAME")==BRANCH and
