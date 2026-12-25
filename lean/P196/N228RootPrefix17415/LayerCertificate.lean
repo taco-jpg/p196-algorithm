@@ -51,6 +51,7 @@ theorem check_append (t : Nat) (A B T : List (List Nat))
   unfold check at *
   rw [List.all_append]
   rw [ha,hb]
+  rfl
 
 /-- The original advance cannot leave a checked target cover. -/
 theorem transfer (t : Nat) (S A B : List (List Nat))
