@@ -1,13 +1,9 @@
-# Normalized FourStep single-target gate
+# NormalizedFourStep SOURCE02 native preparation
 
-Status: prepared; native execution has not started.
+The original run51751334285 failed strict compilation at source01. Its failed master, log, consumed guard and empty publication remain immutable in receipt a49bf8e1c1ce3add57351c532f6be814ba53f664 and SOURCE01_FAILURE_INTAKE.json.
 
-The sole new target is `P196.UniformSixRelaxationProbe.NormalizedFourStepTurn`, source SHA256 `e5161b0980db8bd0701ffb0e903d8fd50e44831127f9e63f4f29da0c66aa7bf8`. Its three imported endpoint audits retain the reviewed finite physical hypotheses.
+SOURCE02 changes four unused private parameter names and adds one explicit quotient equality in the sole failed arithmetic helper. All public statements and proof bodies, margins, imports, options and three audits are unchanged. SOURCE02_DELTA.json records the exact reversible repair.
 
-The exact accepted basis has 246 modules / 672 files. The unchanged 245-pair restoration is wrapped by one bounded copy-only addition of original FourStep. The original FourStep master truthfully records `dependency_compilation=true` for two historical exact cache reconstructions. Those old records remain intact. This preparation performs no old-object download or decode; a future authorized gate restores the existing object, without any old theorem compilation or replay.
+The gate changes only the target source hash. The workflow changes only the pins and controller-delta hash comparisons. All246 previously accepted modules,672 accepted files,144 reachable imports, runtime hashes, strict/same-object replay/imported-audit actions and limits remain unchanged. No dependency is rebuilt or replayed. The old hosted FourStep dependency reconstruction remains explicitly historical in the copy-only restoration evidence.
 
-The new gate has 673 inputs, 144 reachable accepted imports, one new target, three audits. The ten existing proof-action functions, strict flags, SAME-object replay, endpoint audit checks, final compiler/checker identity checks, 1,200-second CPU / 1,210-second wall / 8-GiB per-action limits remain unchanged.
-
-The original Coverage32 run is separate. Its inherited publication-selection cap16 defect has a separate copy-only repair; this one-target gate uses the unchanged publication helper within its existing bound.
-
-Parent: `a919c1085719b655c1b278215e2ed07478cefb3f`. Proposed branch: `research/d13-normalized-four-step-ci`. Root owns all activation. No main-branch mutation, query, formatter, graph reconstruction or physical coverage claim is authorized here.
+This package has not been activated. Root owns a distinct durable intent and one expected-head forward update from the original failure receipt after final review. No active guard is reset. Source01 and its complete package metadata are retained under history/source01; original raw reports remain at their original paths.

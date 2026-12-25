@@ -19,13 +19,13 @@ set_option maxRecDepth 10000
 set_option maxHeartbeats 4000000
 
 private theorem minimal_high_inlet_zero (q a b y : Nat)
-    (hqlo : 10<=q) (hqhi : q<=18) (ha : a<=1) (hb : b<=1)
+    (_hqlo : 10<=q) (_hqhi : q<=18) (ha : a<=1) (hb : b<=1)
     (hy : y+20=2*q)
     (he : y=(q+a)%10+(q+b)%10) : a=0 := by
   omega
 
 private theorem maximum_high_inlet_one (q a b y : Nat)
-    (hqlo : 10<=q) (hqhi : q<=18) (ha : a<=1) (hb : b<=1)
+    (_hqlo : 10<=q) (_hqhi : q<=18) (ha : a<=1) (hb : b<=1)
     (hy : y+18=2*q)
     (he : y=(q+a)%10+(q+b)%10) : a=1 := by
   omega
@@ -35,6 +35,7 @@ private theorem plateau_predecessor_eighteen (w k a q : Nat)
     (hqlo : 10<=q) (hqhi : q<=16)
     (hin : a=(w+k)/10)
     (he : q=(q+a)%10+(w+1)%10) : w=18 := by
+  have hquot : (q+a)/10=1 := by omega
   omega
 
 private theorem odd_eighteen_from_low_zero_forces_eight (w k : Nat)
