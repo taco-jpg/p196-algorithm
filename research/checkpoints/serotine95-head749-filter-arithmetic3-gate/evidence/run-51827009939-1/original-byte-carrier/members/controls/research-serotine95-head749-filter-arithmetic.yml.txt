@@ -1,0 +1,68 @@
+name: Verify Serotine95 necessary profile and survivor16 standalone
+on:
+  push:
+    branches: [research/serotine95-mixed-prefix-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine95-head749-filter-arithmetic
+  cancel-in-progress: false
+jobs:
+  standalone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check two unchanged modules, two endpoints, original reviews and exact old receipts
+        run: |
+          set -o pipefail
+          python3 -u research/checkpoints/serotine95-head749-filter-arithmetic3-gate/prepare_head749_filter_arithmetic_gate.py preflight 2>&1 | tee "$RUNNER_TEMP/r95-head749-filter-arithmetic-preflight.log"
+      - name: Restore seven original imports with unchanged source, object and receipt provenance
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          python3 -u research/checkpoints/serotine95-head749-filter-arithmetic3-gate/prepare_head749_filter_arithmetic_gate.py prepare 2>&1 | tee "$RUNNER_TEMP/r95-head749-filter-arithmetic-preparation.log"
+      - name: Two strict compiles, two official same-object replays, and two expanded type audits
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -s 65536
+          ulimit -t 1200
+          R95_CPU="$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')"
+          taskset -c "$R95_CPU" timeout --signal=TERM --kill-after=10s 1200 python3 -u research/checkpoints/serotine95-head749-filter-arithmetic3-gate/prepare_head749_filter_arithmetic_gate.py execute 2>&1 | tee "$RUNNER_TEMP/r95-head749-filter-arithmetic-native.log"
+      - name: Preserve actual receipts, sources, objects, and failures
+        if: always()
+        run: python3 -u research/checkpoints/serotine95-head749-filter-arithmetic3-gate/prepare_head749_filter_arithmetic_gate.py collect
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: serotine95-head749-filter-arithmetic-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r95-head749-filter-arithmetic-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: serotine95-head749-filter-arithmetic-context-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r95-head749-filter-arithmetic-work/context
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 90
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: serotine95-head749-filter-arithmetic-bundle-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r95-head749-filter-arithmetic-evidence.tar.gz
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
