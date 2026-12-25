@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Four even-shifted and ten-row monitor targets; all187 accepted dependencies are restored by exact copy only."""
+"""Three unaccepted arithmetic and consumer targets; all188 accepted dependencies are restored by exact copy only."""
 from pathlib import Path, PurePosixPath
 import datetime, hashlib, json, os, re, resource, signal, stat, subprocess, sys, time, traceback, zipfile
 import urllib.request, urllib.error, urllib.parse
 import runpy
 REPO = Path.cwd().resolve()
 DIR = REPO / 'research/ci/d13_even_shifted_ten_row_chain'
-CONTEXT_SHA = 'c38775b5a9d9d8977b043751187349ca38088b0aec1224660ff9fe29896b4a6a'
+CONTEXT_SHA = 'ed63cfb7131144b7257a8b79f6dc488b2318de2159e7a0fb43d5ecdb9ba32db0'
 COMPILER_SHA = '92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'
 CHECKER_SHA = '4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9'
 CHECKER_COMMIT = 'e11f65c651edd58d68ba260015d2bfde5102cd7f'
@@ -14,8 +14,7 @@ PUBLICATION_HELPER_SHA = 'bbc69e609a9b98519cda5af1b029ab442c354934fc5405326d55a2
 ALLOWED_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 TARGET_SOURCE_PINS = {
   "P196.UniformSixRelaxationProbe.FiniteEvenShiftedEightWordMonitors": "ffa8d45d4ac2c68dc8d43781103c52ff8628610af0cc7c4f549e2477c3808808",
-  "P196.UniformSixRelaxationProbe.FiniteTenRowGapMonitor": "586c7bdb6ed696f2f3f3fff29a08f38646bf3eec4da21c03378c63777048d66c",
-  "P196.UniformSixRelaxationProbe.EvenEightTwelveLowZeroTurn": "1a24647c91eb9cdab3a57ee103db3859f5f423a0a3efe62415de1a68a7dd3ddd",
+  "P196.UniformSixRelaxationProbe.EvenEightTwelveLowZeroTurn": "f220bd7ed3313d7cd5690203599e3e6bea489bc0cd7d05161e7cb429e1b20f85",
   "P196.UniformSixRelaxationProbe.FinitePhysicalTenRowGapMonitor": "e7481d00aaabc63e000dbe2d79666ccc06f581225b85c9b2402c4fe096b28cd4"
 }
 TARGET_ENDPOINTS = {
@@ -26,19 +25,6 @@ TARGET_ENDPOINTS = {
     "UniformSixRelaxationProbe.FiniteEvenShiftedEightWordMonitors.rephase_code_monitorOK",
     "UniformSixRelaxationProbe.FiniteEvenShiftedEightWordMonitors.fields_rephased_code_packed_monitorOK",
     "UniformSixRelaxationProbe.FiniteEvenShiftedEightWordMonitors.first228_rephased_code_packed_monitorOK"
-  ],
-  "P196.UniformSixRelaxationProbe.FiniteTenRowGapMonitor": [
-    "UniformSixRelaxationProbe.FiniteTenRowGapMonitor.decode_reset",
-    "UniformSixRelaxationProbe.FiniteTenRowGapMonitor.decode_step",
-    "UniformSixRelaxationProbe.FiniteTenRowGapMonitor.monitorOK_iff",
-    "UniformSixRelaxationProbe.FiniteTenRowGapMonitor.delta_live",
-    "UniformSixRelaxationProbe.FiniteTenRowGapMonitor.unused_decode_empty",
-    "UniformSixRelaxationProbe.FiniteTenRowGapMonitor.scan_decode_active",
-    "UniformSixRelaxationProbe.FiniteTenRowGapMonitor.packed_decode_reset",
-    "UniformSixRelaxationProbe.FiniteTenRowGapMonitor.packed_decode_step",
-    "UniformSixRelaxationProbe.FiniteTenRowGapMonitor.packed_monitorOK_iff",
-    "UniformSixRelaxationProbe.FiniteTenRowGapMonitor.packed_scan_noWord_admissible",
-    "UniformSixRelaxationProbe.FiniteTenRowGapMonitor.packed_path_excludes_word"
   ],
   "P196.UniformSixRelaxationProbe.EvenEightTwelveLowZeroTurn": [
     "UniformSixRelaxationProbe.EvenEightTwelveLowZeroTurn.no_even_eight_twelve_five_nine_zero_zero_zero_seven_fifteen_five",
@@ -52,7 +38,6 @@ TARGET_ENDPOINTS = {
 }
 LANE_TARGETS = {
   "chain": [
-    "P196.UniformSixRelaxationProbe.FiniteTenRowGapMonitor",
     "P196.UniformSixRelaxationProbe.EvenEightTwelveLowZeroTurn",
     "P196.UniformSixRelaxationProbe.FinitePhysicalTenRowGapMonitor",
     "P196.UniformSixRelaxationProbe.FiniteEvenShiftedEightWordMonitors"
@@ -223,7 +208,7 @@ def validate_plan(c, repo):
     context_file = repo / c['accepted_context']['path']
     assert sha(context_file) == c['accepted_context']['sha256'] == CONTEXT_SHA
     context = json.loads(context_file.read_text())
-    assert c['modules'] == context['modules'] and len(c['modules']) == c['verified_dependency_count'] == 187
+    assert c['modules'] == context['modules'] and len(c['modules']) == c['verified_dependency_count'] == 188
     assert c['artifact']['artifact_id'] == 17797994107
     for member, pin in c['public_files'].items():
         rel = PurePosixPath(member)
@@ -276,7 +261,7 @@ def main():
     lane, out_arg, expected_manifest = sys.argv[1:4]
     assert lane in LANE_TARGETS
     out = Path(out_arg).resolve()
-    assert out == (Path(os.environ['RUNNER_TEMP']) / ('d13-even-shifted-ten-row-chain-' + lane)).resolve()
+    assert out == (Path(os.environ['RUNNER_TEMP']) / ('d13-ten-row-arithmetic-repair-' + lane)).resolve()
     out.mkdir(parents=True, exist_ok=True)
     manifest = DIR / ('source_pins_' + lane + '.json')
     receipt = out / 'strict-object-verification.json'
@@ -306,7 +291,7 @@ def main():
         with (out / 'EXECUTION_GUARD.json').open('x') as f:
             f.write(json.dumps(intent, indent=2) + '\n'); f.flush(); os.fsync(f.fileno())
         atomic(out / 'RUNNING_INTENT.json', intent)
-        helper = runpy.run_path(str(REPO / c['restoration_helper']['path']), run_name='copy_only_accepted187')
+        helper = runpy.run_path(str(REPO / c['restoration_helper']['path']), run_name='copy_only_accepted188')
         payload, archive_path, recovery, original_unchanged = helper['restore'](
             c, REPO, out, download_pinned_artifact, sha)
         generated = {}
@@ -319,11 +304,11 @@ def main():
             original_unchanged()
         check_inputs()
         record.update(manifest_sha256=expected_manifest, modules=c['modules'], target_order=c['target_order'],
-                      target_source_bindings=c['targets'], accepted187_recovery=recovery,
+                      target_source_bindings=c['targets'], accepted188_recovery=recovery,
                       interrupted_native_attempts=c['interrupted_native_attempts'],
                       target_reachable_project_dependency_count=c['target_reachable_project_dependency_count'])
         atomic(out / 'preflight.json', {'status': 'passed', 'manifest_sha256': expected_manifest,
-               'verified_dependency_count': 187, 'input_files': len(c['files']),
+               'verified_dependency_count': 188, 'input_files': len(c['files']),
                'target_order': c['target_order'], 'initial_reachable': c['target_reachable_project_dependency_count'],
                'source_commit': os.environ['GITHUB_SHA'], 'lane': lane,
                'original_partial_master_preserved': True, 'future_imports_rejected': True})

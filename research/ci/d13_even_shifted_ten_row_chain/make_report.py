@@ -5,7 +5,7 @@ import hashlib, json, os, shutil, subprocess, sys
 def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 repo = Path.cwd().resolve(); lane = os.environ['P196_LANE']
 assert lane in ('chain',)
-out = Path(os.environ['RUNNER_TEMP']) / ('d13-even-shifted-ten-row-chain-' + lane)
+out = Path(os.environ['RUNNER_TEMP']) / ('d13-ten-row-arithmetic-repair-' + lane)
 key = os.environ['GITHUB_RUN_ID'] + '_' + os.environ['GITHUB_RUN_ATTEMPT'] + '_' + lane
 relative = 'reports/research/EvenShiftedTenRowChain/' + key
 report = repo / relative; assert not report.exists(); report.mkdir(parents=True)
@@ -18,7 +18,7 @@ assert completed == pins['target_order'][:len(completed)]
 assert all(master['targets'][n]['status'] == 'passed' for n in completed)
 if master['status'] == 'passed':
     assert completed == pins['target_order'] and master['strict_objects_and_replayed_objects_identical']
-names = ['strict-object-verification.json', 'preflight.json', 'source_pins.json', 'accepted148-recovery.json', 'accepted187-recovery.json', 'legacy-five-recovery.json', 'EXECUTION_GUARD.json', 'RUNNING_INTENT.json', 'driver.log']
+names = ['strict-object-verification.json', 'preflight.json', 'source_pins.json', 'accepted148-recovery.json', 'accepted188-recovery.json', 'legacy-five-recovery.json', 'EXECUTION_GUARD.json', 'RUNNING_INTENT.json', 'driver.log']
 for i in range(len(pins['target_order'])):
     names += ['target-' + str(i) + '.json', 'AuditTarget' + str(i) + '.lean']
     for stem in ('strict-build-', 'official-same-object-replay-', 'audit-imported-endpoints-'):

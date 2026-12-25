@@ -227,7 +227,7 @@ private structure Prefix (A L H : Nat → Nat → Nat) : Prop where
   h5 : H 5 2=0
   h6 : H 6 2=0
 
-private theorem prefix
+private theorem actual_prefix
     (A L H : Nat → Nat → Nat) (r : Rules A L H)
     (values : A 0 1=8 ∧ A 1 1=12 ∧ A 2 1=5 ∧ A 3 1=9 ∧
       A 4 1=0 ∧ A 5 1=0 ∧ A 6 1=0 ∧ A 7 1=7 ∧ A 8 1=15 ∧ A 9 1=5)
@@ -247,20 +247,20 @@ private theorem prefix
   have h3 : H 3 1=1 := by
     have he : A 4 1=(A 3 1+L 3 1)%10+(A 3 1+H 3 0)%10 :=
       r.odd 3 (by decide) (by decide) 1 (by decide) (by decide)
-    have hh := r.high 3 (by decide) 1 (by decide) (by decide)
+    have hh : H 3 1=(A 3 1+H 3 0)/10 := r.high 3 (by decide) 1 (by decide) (by decide)
     have hb := (r.bounds 3 (by decide) 0).2.2
     rw [w4,w3,b3] at he
     rw [w3] at hh
     omega
   have v0 : A 0 2=4 := by
-    have hl := r.low 0 (by decide) 1 (by decide) (by decide)
+    have hl : L 0 1=(A 0 2+L 0 2)/10 := r.low 0 (by decide) 1 (by decide) (by decide)
     have he : A 1 1=(A 0 1+L 0 1)%10+(A 0 2+H 0 1)%10 :=
       r.even 0 (by decide) (by decide) 1 (by decide) (by decide)
     rw [b0] at hl
     simp only [w0,w1,b0,h0,Nat.add_zero] at he
     exact low_residue _ _ 4 hl (by omega)
   have v2 : A 2 2=13 := by
-    have hl := r.low 2 (by decide) 1 (by decide) (by decide)
+    have hl : L 2 1=(A 2 2+L 2 2)/10 := r.low 2 (by decide) 1 (by decide) (by decide)
     have he : A 3 1=(A 2 1+L 2 1)%10+(A 2 2+H 2 1)%10 :=
       r.even 2 (by decide) (by decide) 1 (by decide) (by decide)
     have hb := r.bounds 2 (by decide) 2
@@ -268,21 +268,21 @@ private theorem prefix
     simp only [w2,w3,b2,h2,Nat.add_zero] at he
     exact high_residue _ _ 3 hb.1 hb.2.1 (by decide) hl (by omega)
   have v4 : A 4 2=0 := by
-    have hl := r.low 4 (by decide) 1 (by decide) (by decide)
+    have hl : L 4 1=(A 4 2+L 4 2)/10 := r.low 4 (by decide) 1 (by decide) (by decide)
     have he : A 5 1=(A 4 1+L 4 1)%10+(A 4 2+H 4 1)%10 :=
       r.even 4 (by decide) (by decide) 1 (by decide) (by decide)
     rw [b4] at hl
     simp only [w4,w5,b4,h4,Nat.add_zero,Nat.zero_add,Nat.zero_mod] at he
     exact low_residue _ _ 0 hl he.symm
   have v6 : A 6 2=7 := by
-    have hl := r.low 6 (by decide) 1 (by decide) (by decide)
+    have hl : L 6 1=(A 6 2+L 6 2)/10 := r.low 6 (by decide) 1 (by decide) (by decide)
     have he : A 7 1=(A 6 1+L 6 1)%10+(A 6 2+H 6 1)%10 :=
       r.even 6 (by decide) (by decide) 1 (by decide) (by decide)
     rw [b6] at hl
     simp only [w6,w7,b6,h6,Nat.add_zero,Nat.zero_add,Nat.zero_mod] at he
     exact low_residue _ _ 7 hl he.symm
   have vk8 : A 8 2=9 ∧ L 8 2=0 := by
-    have hl := r.low 8 (by decide) 1 (by decide) (by decide)
+    have hl : L 8 1=(A 8 2+L 8 2)/10 := r.low 8 (by decide) 1 (by decide) (by decide)
     have he : A 9 1=(A 8 1+L 8 1)%10+(A 8 2+H 8 1)%10 :=
       r.even 8 (by decide) (by decide) 1 (by decide) (by decide)
     rw [b8] at hl
@@ -290,7 +290,7 @@ private theorem prefix
     have hk := (r.bounds 8 (by decide) 2).2.1
     omega
   have vk1 : A 1 2=6 ∧ L 1 2=0 := by
-    have hl := r.low 1 (by decide) 1 (by decide) (by decide)
+    have hl : L 1 1=(A 1 2+L 1 2)/10 := r.low 1 (by decide) 1 (by decide) (by decide)
     have he : A 2 2=(A 1 2+L 1 2)%10+(A 1 2+H 1 1)%10 :=
       r.odd 1 (by decide) (by decide) 2 (by decide) (by decide)
     rw [b1] at hl
@@ -298,7 +298,7 @@ private theorem prefix
     have hs := low_odd_high _ _ _ (r.bounds 1 (by decide) 2).2.1 hl he
     omega
   have vk3 : A 3 2=9 ∧ L 3 2=1 := by
-    have hl := r.low 3 (by decide) 1 (by decide) (by decide)
+    have hl : L 3 1=(A 3 2+L 3 2)/10 := r.low 3 (by decide) 1 (by decide) (by decide)
     have he : A 4 2=(A 3 2+L 3 2)%10+(A 3 2+H 3 1)%10 :=
       r.odd 3 (by decide) (by decide) 2 (by decide) (by decide)
     have hb := r.bounds 3 (by decide) 2
@@ -307,7 +307,7 @@ private theorem prefix
     have hs := high_odd_high _ _ _ hb.1 hb.2.1 hl he
     omega
   have vk5 : A 5 2=3 ∧ L 5 2=1 := by
-    have hl := r.low 5 (by decide) 1 (by decide) (by decide)
+    have hl : L 5 1=(A 5 2+L 5 2)/10 := r.low 5 (by decide) 1 (by decide) (by decide)
     have he : A 6 2=(A 5 2+L 5 2)%10+(A 5 2+H 5 1)%10 :=
       r.odd 5 (by decide) (by decide) 2 (by decide) (by decide)
     rw [b5] at hl
@@ -316,7 +316,7 @@ private theorem prefix
     have hk := (r.bounds 5 (by decide) 2).2.1
     omega
   have vk7 : (A 7 2=9 ∨ A 7 2=14) ∧ L 7 2=1 := by
-    have hl := r.low 7 (by decide) 1 (by decide) (by decide)
+    have hl : L 7 1=(A 7 2+L 7 2)/10 := r.low 7 (by decide) 1 (by decide) (by decide)
     have he : A 8 2=(A 7 2+L 7 2)%10+(A 7 2+H 7 1)%10 :=
       r.odd 7 (by decide) (by decide) 2 (by decide) (by decide)
     have hb := r.bounds 7 (by decide) 2
@@ -328,7 +328,7 @@ private theorem prefix
   have hv1 : H 1 2=0 := Rules.small A L H r 1 2 (by decide) (by decide) (by decide) (by rw [vk1.1]; decide)
   have hv2 : H 2 2=1 := Rules.large A L H r 2 2 (by decide) (by decide) (by decide) (by rw [v2]; decide)
   have hv3 : H 3 2=1 := by
-    have hh := r.high 3 (by decide) 2 (by decide) (by decide)
+    have hh : H 3 2=(A 3 2+H 3 1)/10 := r.high 3 (by decide) 2 (by decide) (by decide)
     rw [vk3.1,h3] at hh
     exact hh
   have hv4 : H 4 2=0 := Rules.small A L H r 4 2 (by decide) (by decide) (by decide) (by rw [v4]; decide)
@@ -354,7 +354,7 @@ private theorem second
     (A L H : Nat → Nat → Nat) (r : Rules A L H) (p : Prefix A L H) :
     Second A L := by
   have n0 : A 0 3=2 ∨ A 0 3=11 := by
-    have hl := r.low 0 (by decide) 2 (by decide) (by decide)
+    have hl : L 0 2=(A 0 3+L 0 3)/10 := r.low 0 (by decide) 2 (by decide) (by decide)
     have he : A 1 2=(A 0 2+L 0 2)%10+(A 0 3+H 0 2)%10 :=
       r.even 0 (by decide) (by decide) 2 (by decide) (by decide)
     have hb := r.bounds 0 (by decide) 3
@@ -364,7 +364,7 @@ private theorem second
     have hp := port_low _ _ _ 2 hb.1 hb.2.1 (by decide) (by decide) hl (by omega)
     omega
   have n2 : A 2 3=5 ∨ A 2 3=14 := by
-    have hl := r.low 2 (by decide) 2 (by decide) (by decide)
+    have hl : L 2 2=(A 2 3+L 2 3)/10 := r.low 2 (by decide) 2 (by decide) (by decide)
     have he : A 3 2=(A 2 2+L 2 2)%10+(A 2 3+H 2 2)%10 :=
       r.even 2 (by decide) (by decide) 2 (by decide) (by decide)
     have hb := r.bounds 2 (by decide) 3
@@ -375,7 +375,7 @@ private theorem second
     omega
   have n12 : (A 1 3=2 ∧ L 1 3=1 ∧ A 2 3=5) ∨
       (A 1 3=7 ∧ L 1 3=0 ∧ A 2 3=14) := by
-    have hl := r.low 1 (by decide) 2 (by decide) (by decide)
+    have hl : L 1 2=(A 1 3+L 1 3)/10 := r.low 1 (by decide) 2 (by decide) (by decide)
     have he : A 2 3=(A 1 3+L 1 3)%10+(A 1 3+H 1 2)%10 :=
       r.odd 1 (by decide) (by decide) 3 (by decide) (by decide)
     rw [p.k1] at hl
@@ -384,7 +384,7 @@ private theorem second
     have hj := (r.bounds 1 (by decide) 3).2.1
     omega
   have n4 : A 4 3=3 ∨ A 4 3=12 := by
-    have hl := r.low 4 (by decide) 2 (by decide) (by decide)
+    have hl : L 4 2=(A 4 3+L 4 3)/10 := r.low 4 (by decide) 2 (by decide) (by decide)
     have he : A 5 2=(A 4 2+L 4 2)%10+(A 4 3+H 4 2)%10 :=
       r.even 4 (by decide) (by decide) 2 (by decide) (by decide)
     have hb := r.bounds 4 (by decide) 3
@@ -395,7 +395,7 @@ private theorem second
     omega
   have n34 : (A 3 3=11 ∧ L 3 3=0 ∧ A 4 3=3) ∨
       (A 3 3=15 ∧ L 3 3=1 ∧ A 4 3=12) := by
-    have hl := r.low 3 (by decide) 2 (by decide) (by decide)
+    have hl : L 3 2=(A 3 3+L 3 3)/10 := r.low 3 (by decide) 2 (by decide) (by decide)
     have he : A 4 3=(A 3 3+L 3 3)%10+(A 3 3+H 3 2)%10 :=
       r.odd 3 (by decide) (by decide) 3 (by decide) (by decide)
     have hb := r.bounds 3 (by decide) 3
@@ -404,7 +404,7 @@ private theorem second
     have hs := high_odd_high _ _ _ hb.1 hb.2.1 hl he
     omega
   have n6 : A 6 3=2 ∨ A 6 3=11 ∨ A 6 3=7 ∨ A 6 3=16 := by
-    have hl := r.low 6 (by decide) 2 (by decide) (by decide)
+    have hl : L 6 2=(A 6 3+L 6 3)/10 := r.low 6 (by decide) 2 (by decide) (by decide)
     have he : A 7 2=(A 6 2+L 6 2)%10+(A 6 3+H 6 2)%10 :=
       r.even 6 (by decide) (by decide) 2 (by decide) (by decide)
     have hb := r.bounds 6 (by decide) 3
@@ -422,7 +422,7 @@ private theorem second
       (A 5 3=15 ∧ L 5 3=1 ∧ A 6 3=11) ∨
       (A 5 3=13 ∧ L 5 3=1 ∧ A 6 3=7) ∨
       (A 5 3=18 ∧ L 5 3=0 ∧ A 6 3=16) := by
-    have hl := r.low 5 (by decide) 2 (by decide) (by decide)
+    have hl : L 5 2=(A 5 3+L 5 3)/10 := r.low 5 (by decide) 2 (by decide) (by decide)
     have he : A 6 3=(A 5 3+L 5 3)%10+(A 5 3+H 5 2)%10 :=
       r.odd 5 (by decide) (by decide) 3 (by decide) (by decide)
     have hb := r.bounds 5 (by decide) 3
@@ -431,12 +431,12 @@ private theorem second
     have hs := high_odd_low _ _ _ hb.1 hb.2.1 hl he
     omega
   have n5lower : 9≤A 5 3 := by
-    have hl := r.low 5 (by decide) 2 (by decide) (by decide)
+    have hl : L 5 2=(A 5 3+L 5 3)/10 := r.low 5 (by decide) 2 (by decide) (by decide)
     have hj := (r.bounds 5 (by decide) 3).2.1
     rw [p.k5] at hl
     omega
   have n7lower : 9≤A 7 3 := by
-    have hl := r.low 7 (by decide) 2 (by decide) (by decide)
+    have hl : L 7 2=(A 7 3+L 7 3)/10 := r.low 7 (by decide) 2 (by decide) (by decide)
     have hj := (r.bounds 7 (by decide) 3).2.1
     rw [p.k7] at hl
     omega
@@ -449,14 +449,16 @@ private theorem minimal_predecessor (a n j k : Nat)
     n=0 ∨ (n=9 ∧ j=1) := by
   rcases ha with ha | ha
   · have hm : (a+k)%10=2+k := by rw [ha]; exact Nat.mod_eq_of_lt (by omega)
-    simp only [ha,hm] at he
+    rw [hm,ha] at he
+    change 2=2+k+n%10 at he
     have hk0 : k=0 := by omega
     have hnl : n<10 := by omega
     rw [Nat.mod_eq_of_lt hnl] at he
     left
     omega
   · have hm : (a+k)%10=1+k := by rw [ha]; omega
-    simp only [ha,hm] at he
+    rw [hm,ha] at he
+    change 2=1+k+(n+1)%10 at he
     by_cases hk0 : k=0
     · left
       have hnl : n≤9 := by omega
@@ -485,12 +487,12 @@ private theorem branch_two_impossible
     (s : Second A L) (n1 : A 1 3=2) (j1 : L 1 3=1) (n2 : A 2 3=5) :
     False := by
   have hn0 : H 0 3=A 0 3/10 := by
-    have hs := r.high 0 (by decide) 3 (by decide) (by decide)
+    have hs : H 0 3=(A 0 3+H 0 2)/10 := r.high 0 (by decide) 3 (by decide) (by decide)
     simpa only [p.h0,Nat.add_zero] using hs
   have pp0 : A 0 4=0 ∨ (A 0 4=9 ∧ L 0 4=1) := by
     have he : A 1 3=(A 0 3+L 0 3)%10+(A 0 4+H 0 3)%10 :=
       r.even 0 (by decide) (by decide) 3 (by decide) (by decide)
-    have hl := r.low 0 (by decide) 3 (by decide) (by decide)
+    have hl : L 0 3=(A 0 4+L 0 4)/10 := r.low 0 (by decide) 3 (by decide) (by decide)
     have hb := r.bounds 0 (by decide) 4
     rw [n1,hn0] at he
     exact minimal_predecessor _ _ _ _ s.n0 hb.1 hb.2.1
@@ -501,7 +503,7 @@ private theorem branch_two_impossible
   have hn1 : H 1 3=0 :=
     Rules.small A L H r 1 3 (by decide) (by decide) (by decide) (by rw [n1]; decide)
   have pp2 : A 2 4=0 ∨ A 2 4=1 ∨ A 2 4=9 := by
-    have hl := r.low 1 (by decide) 3 (by decide) (by decide)
+    have hl : L 1 3=(A 1 4+L 1 4)/10 := r.low 1 (by decide) 3 (by decide) (by decide)
     have he : A 2 4=(A 1 4+L 1 4)%10+(A 1 4+H 1 3)%10 :=
       r.odd 1 (by decide) (by decide) 4 (by decide) (by decide)
     have hb := r.bounds 1 (by decide) 4
@@ -521,7 +523,7 @@ private theorem branch_two_impossible
         · exact Or.inl hs.1
         · exact Or.inr hs.1) he
   have e2 : L 2 4=1 := by
-    have hl := r.low 2 (by decide) 3 (by decide) (by decide)
+    have hl : L 2 3=(A 2 4+L 2 4)/10 := r.low 2 (by decide) 3 (by decide) (by decide)
     have hb := (r.bounds 2 (by decide) 4).2.1
     rw [pn3.1,pn3.2.1] at hl
     omega
@@ -529,7 +531,7 @@ private theorem branch_two_impossible
     have hs := s.n34
     omega
   have hp2 : H 2 4=0 := by
-    have hs := r.high 2 (by decide) 4 (by decide) (by decide)
+    have hs : H 2 4=(A 2 4+H 2 3)/10 := r.high 2 (by decide) 4 (by decide) (by decide)
     rw [pn3.1,hn2] at hs
     exact hs
   have p3upper : A 3 4≤9 := by
@@ -539,7 +541,7 @@ private theorem branch_two_impossible
     have hb := Nat.mod_lt (A 2 5) (by decide : 0<10)
     omega
   have pe3 : A 3 4=9 ∧ L 3 4=1 := by
-    have hl := r.low 3 (by decide) 3 (by decide) (by decide)
+    have hl : L 3 3=(A 3 4+L 3 4)/10 := r.low 3 (by decide) 3 (by decide) (by decide)
     have hb := (r.bounds 3 (by decide) 4).2.1
     rw [jp3.1] at hl
     omega
@@ -551,7 +553,7 @@ private theorem branch_two_impossible
     rw [pe3.1,pe3.2,hn3] at he
     exact he
   have j4 : L 4 3=0 := by
-    have hl := r.low 4 (by decide) 3 (by decide) (by decide)
+    have hl : L 4 3=(A 4 4+L 4 4)/10 := r.low 4 (by decide) 3 (by decide) (by decide)
     have hb := (r.bounds 4 (by decide) 4).2.1
     rw [p4] at hl
     omega
@@ -631,7 +633,7 @@ private theorem branch_seven
   have pp2 : A 2 4=6 ∨ A 2 4=15 := by
     have he : A 3 3=(A 2 3+L 2 3)%10+(A 2 4+H 2 3)%10 :=
       r.even 2 (by decide) (by decide) 3 (by decide) (by decide)
-    have hl := r.low 2 (by decide) 3 (by decide) (by decide)
+    have hl : L 2 3=(A 2 4+L 2 4)/10 := r.low 2 (by decide) 3 (by decide) (by decide)
     have hb := r.bounds 2 (by decide) 4
     have hj := (r.bounds 2 (by decide) 3).2.1
     have hm : (14+L 2 3)%10=4+L 2 3 := by omega
@@ -640,7 +642,7 @@ private theorem branch_seven
     omega
   have pe12 : (A 1 4=3 ∧ L 1 4=0 ∧ A 2 4=6) ∨
       (A 1 4=7 ∧ L 1 4=1 ∧ A 2 4=15) := by
-    have hl := r.low 1 (by decide) 3 (by decide) (by decide)
+    have hl : L 1 3=(A 1 4+L 1 4)/10 := r.low 1 (by decide) 3 (by decide) (by decide)
     have he : A 2 4=(A 1 4+L 1 4)%10+(A 1 4+H 1 3)%10 :=
       r.odd 1 (by decide) (by decide) 4 (by decide) (by decide)
     rw [j1] at hl
@@ -649,12 +651,12 @@ private theorem branch_seven
     have hb := (r.bounds 1 (by decide) 4).2.1
     omega
   have hn0 : H 0 3=A 0 3/10 := by
-    have hs := r.high 0 (by decide) 3 (by decide) (by decide)
+    have hs : H 0 3=(A 0 3+H 0 2)/10 := r.high 0 (by decide) 3 (by decide) (by decide)
     simpa only [p.h0,Nat.add_zero] using hs
   have pp0 : A 0 4=5 ∨ A 0 4=14 := by
     have he : A 1 3=(A 0 3+L 0 3)%10+(A 0 4+H 0 3)%10 :=
       r.even 0 (by decide) (by decide) 3 (by decide) (by decide)
-    have hl := r.low 0 (by decide) 3 (by decide) (by decide)
+    have hl : L 0 3=(A 0 4+L 0 4)/10 := r.low 0 (by decide) 3 (by decide) (by decide)
     have hb := r.bounds 0 (by decide) 4
     rw [n1,hn0] at he
     exact seven_predecessor _ _ _ _ s.n0 hb.1 hb.2.1
@@ -673,7 +675,7 @@ private theorem branch_seven
   have hn3 : H 3 3=1 :=
     Rules.large A L H r 3 3 (by decide) (by decide) (by decide) (by rw [nj34.1]; decide)
   have pp4 : A 4 4=9 ∨ (11≤A 4 4 ∧ A 4 4≤18) := by
-    have hl := r.low 3 (by decide) 3 (by decide) (by decide)
+    have hl : L 3 3=(A 3 4+L 3 4)/10 := r.low 3 (by decide) 3 (by decide) (by decide)
     have he : A 4 4=(A 3 4+L 3 4)%10+(A 3 4+H 3 3)%10 :=
       r.odd 3 (by decide) (by decide) 4 (by decide) (by decide)
     rw [nj34.2.1] at hl
@@ -715,13 +717,13 @@ private theorem branch_thirteen_impossible
   have pe4 : A 4 4=9 ∧ L 4 4=1 := by
     have he : A 5 3=(A 4 3+L 4 3)%10+(A 4 4+H 4 3)%10 :=
       r.even 4 (by decide) (by decide) 3 (by decide) (by decide)
-    have hl := r.low 4 (by decide) 3 (by decide) (by decide)
+    have hl : L 4 3=(A 4 4+L 4 4)/10 := r.low 4 (by decide) 3 (by decide) (by decide)
     have hb := r.bounds 4 (by decide) 4
     simp only [n5,q.n4,q.hn4,Nat.add_zero] at he
     exact maximal_thirteen _ _ _ hb.1 hb.2.1
       (r.bounds 4 (by decide) 3).2.1 hl he
   have hp4 : H 4 4=0 := by
-    have hh := r.high 4 (by decide) 4 (by decide) (by decide)
+    have hh : H 4 4=(A 4 4+H 4 3)/10 := r.high 4 (by decide) 4 (by decide) (by decide)
     rw [pe4.1,q.hn4] at hh
     exact hh
   have p5upper : A 5 4≤9 := by
@@ -731,7 +733,7 @@ private theorem branch_thirteen_impossible
     have hb := Nat.mod_lt (A 4 5) (by decide : 0<10)
     omega
   have pe5 : A 5 4=9 ∧ L 5 4=1 := by
-    have hl := r.low 5 (by decide) 3 (by decide) (by decide)
+    have hl : L 5 3=(A 5 4+L 5 4)/10 := r.low 5 (by decide) 3 (by decide) (by decide)
     have hb := (r.bounds 5 (by decide) 4).2.1
     rw [jn56.1] at hl
     omega
@@ -743,7 +745,7 @@ private theorem branch_thirteen_impossible
     rw [pe5.1,pe5.2,hn5] at he
     exact he
   have j6 : L 6 3=0 := by
-    have hl := r.low 6 (by decide) 3 (by decide) (by decide)
+    have hl : L 6 3=(A 6 4+L 6 4)/10 := r.low 6 (by decide) 3 (by decide) (by decide)
     have hb := (r.bounds 6 (by decide) 4).2.1
     rw [p6] at hl
     omega
@@ -765,7 +767,7 @@ private theorem branch_eleven_impossible
   have p4 : A 4 4=17 := by
     have he : A 5 3=(A 4 3+L 4 3)%10+(A 4 4+H 4 3)%10 :=
       r.even 4 (by decide) (by decide) 3 (by decide) (by decide)
-    have hl := r.low 4 (by decide) 3 (by decide) (by decide)
+    have hl : L 4 3=(A 4 4+L 4 4)/10 := r.low 4 (by decide) 3 (by decide) (by decide)
     have hb := r.bounds 4 (by decide) 4
     have hj := (r.bounds 4 (by decide) 3).2.1
     have hm : (3+L 4 3)%10=3+L 4 3 := Nat.mod_eq_of_lt (by omega)
@@ -774,7 +776,7 @@ private theorem branch_eleven_impossible
     have hcases := q.p4
     omega
   have pe3 : A 3 4=8 ∧ L 3 4=0 := by
-    have hl := r.low 3 (by decide) 3 (by decide) (by decide)
+    have hl : L 3 3=(A 3 4+L 3 4)/10 := r.low 3 (by decide) 3 (by decide) (by decide)
     have he : A 4 4=(A 3 4+L 3 4)%10+(A 3 4+H 3 3)%10 :=
       r.odd 3 (by decide) (by decide) 4 (by decide) (by decide)
     rw [q.j3] at hl
@@ -787,7 +789,7 @@ private theorem branch_eleven_impossible
   have qq2 : A 2 5=2 ∨ A 2 5=11 := by
     have he : A 3 4=(A 2 4+L 2 4)%10+(A 2 5+H 2 4)%10 :=
       r.even 2 (by decide) (by decide) 4 (by decide) (by decide)
-    have hl := r.low 2 (by decide) 4 (by decide) (by decide)
+    have hl : L 2 4=(A 2 5+L 2 5)/10 := r.low 2 (by decide) 4 (by decide) (by decide)
     have hb := r.bounds 2 (by decide) 5
     have hk := (r.bounds 2 (by decide) 4).2.1
     have hm : (15+L 2 4)%10=5+L 2 4 := by omega
@@ -798,7 +800,7 @@ private theorem branch_eleven_impossible
     Rules.small A L H r 1 4 (by decide) (by decide) (by decide) (by rw [q.p1]; decide)
   have qf12 : (A 1 5=11 ∧ L 1 5=0 ∧ A 2 5=2) ∨
       (A 1 5=15 ∧ L 1 5=1 ∧ A 2 5=11) := by
-    have hl := r.low 1 (by decide) 4 (by decide) (by decide)
+    have hl : L 1 4=(A 1 5+L 1 5)/10 := r.low 1 (by decide) 4 (by decide) (by decide)
     have he : A 2 5=(A 1 5+L 1 5)%10+(A 1 5+H 1 4)%10 :=
       r.odd 1 (by decide) (by decide) 5 (by decide) (by decide)
     have hb := r.bounds 1 (by decide) 5
@@ -807,7 +809,7 @@ private theorem branch_eleven_impossible
     have hs := high_odd_low _ _ _ hb.1 hb.2.1 hl he
     omega
   have hp0 : H 0 4=A 0 4/10 := by
-    have hh := r.high 0 (by decide) 4 (by decide) (by decide)
+    have hh : H 0 4=(A 0 4+H 0 3)/10 := r.high 0 (by decide) 4 (by decide) (by decide)
     have hb := (r.bounds 0 (by decide) 3).2.2
     rcases q.p0 with h5 | h14
     · rw [h5] at hh ⊢
@@ -817,7 +819,7 @@ private theorem branch_eleven_impossible
   have qq0 : A 0 5=2 ∨ A 0 5=11 := by
     have he : A 1 4=(A 0 4+L 0 4)%10+(A 0 5+H 0 4)%10 :=
       r.even 0 (by decide) (by decide) 4 (by decide) (by decide)
-    have hl := r.low 0 (by decide) 4 (by decide) (by decide)
+    have hl : L 0 4=(A 0 5+L 0 5)/10 := r.low 0 (by decide) 4 (by decide) (by decide)
     have hb := r.bounds 0 (by decide) 5
     rw [q.p1,hp0] at he
     exact shallow_seven_predecessor _ _ _ _ q.p0 hb.1 hb.2.1
@@ -828,7 +830,7 @@ private theorem branch_eleven_impossible
   have qf : A 1 5=11 ∧ L 1 5=0 ∧ A 2 5=2 := by omega
   have lower := gap qq0 qf.1 qf.2.1
   have upper : A 3 5≤9 := by
-    have hl := r.low 3 (by decide) 4 (by decide) (by decide)
+    have hl : L 3 4=(A 3 5+L 3 5)/10 := r.low 3 (by decide) 4 (by decide) (by decide)
     rw [pe3.2] at hl
     omega
   rw [qf.2.2] at lower
@@ -842,7 +844,7 @@ private theorem depth_impossible
       L 4 1=0 ∧ L 5 1=0 ∧ L 6 1=0 ∧ L 7 1=1 ∧ L 8 1=0)
     (gap : (A 0 5=2 ∨ A 0 5=11) → A 1 5=11 → L 1 5=0 →
       A 2 5+8≤A 3 5) : False := by
-  have p := prefix A L H r values inlets
+  have p := actual_prefix A L H r values inlets
   have s := second A L H r p
   rcases s.n12 with ⟨n1,j1,n2⟩ | ⟨n1,j1,n2⟩
   · exact branch_two_impossible A L H r p s n1 j1 n2
