@@ -1780,7 +1780,7 @@ PRECURSOR_OBSTRUCTION_PREFIX = "original/obstruction/"
 
 PREFIX_MODULE = "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthPrefixStructure"
 PREFIX_MODULES = [PREFIX_MODULE]
-PREFIX_BLOBS = {PREFIX_MODULE: "b1e887a939900a4ee48fcacd0ae27f9b15fc68eb"}
+PREFIX_BLOBS = {PREFIX_MODULE: "f5227207442af11eecd6af5382d06e75acb740b6"}
 PREFIX_IMPORTS = {PREFIX_MODULE: [PRECURSOR_MODULE]}
 PREFIX_AUDITS = [
     PREFIX_MODULE + ".growth_predecessor_nine_prefix_four_entry",
@@ -1880,7 +1880,7 @@ def require_prefix_target_pins():
             and PREFIX_ENDPOINTS == {PREFIX_MODULE: PREFIX_AUDITS},
             "Prefix structure must have four accepted inputs and one target/two audits")
     require(PREFIX_BLOBS == {
-        PREFIX_MODULE: "b1e887a939900a4ee48fcacd0ae27f9b15fc68eb"},
+        PREFIX_MODULE: "f5227207442af11eecd6af5382d06e75acb740b6"},
         "Reviewed growth-prefix source identity differs")
 
 
