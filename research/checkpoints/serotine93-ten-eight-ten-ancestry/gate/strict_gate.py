@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingThirteenFourCases","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/GrowingThirteenFourCases.lean.txt","bytes":6639,"sha256":"4bac02fe74cf259c7ce171b7170aa957a3a34fa591288a79ab329e851b1eb2af","audit":{"path":"audits/GrowingThirteenFourCases.lean","bytes":907,"sha256":"09724a71fc351462a4f9dbfb9e62c2360978d2350c78ce81e9fe2def4f88f551"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingThirteenFourCases.numeric_after_six_growing_thirteen_four_cases"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingThirteenWidthTen","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/GrowingThirteenWidthTen.lean.txt","bytes":8602,"sha256":"2b72560b865c1ebe4015c8a0aa190ee125bdc14a2d4ed57b875e7fe94c86e94c","audit":{"path":"audits/GrowingThirteenWidthTen.lean","bytes":849,"sha256":"7bcfbea774b083faaf4ca4c2249fe560c1e91f979c5c3d1e560692c690a98126"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingThirteenWidthTen.numeric_after_six_growing_thirteen_width_ten"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -96,7 +96,7 @@ def main():
     result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":1,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module FourCases consumer: ten accepted imports, one endpoint, three new native stages; P196 unresolved."}
+            "scope":"Archival one-module WidthTen consumer: eleven accepted imports, one endpoint, three new native stages; P196 unresolved."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
@@ -184,8 +184,8 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        expected_imports={"P196.Foundations.LychrelDigitSums","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Direct196Nongrowth.OuterOneSupportScalar","P196.Direct196Nongrowth.OuterOneSupportWitness","P196.Direct196Nongrowth.OuterOneSupport","P196.Actual196NongrowthAdjacency.GrowingThirteenPredecessor","P196.Actual196NongrowthAdjacency.SixTwelveSeventeenAncestryClock","P196.Actual196NongrowthAdjacency.GrowingThirteenEarlierHistory","P196.Actual196NongrowthAdjacency.GrowingThirteenNongrowingEarlierProfile","P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth"}
-        need(set(imported)==expected_imports,"Exactly ten accepted FourCases imports required")
+        expected_imports={"P196.Foundations.LychrelDigitSums","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Direct196Nongrowth.OuterOneSupportScalar","P196.Direct196Nongrowth.OuterOneSupportWitness","P196.Direct196Nongrowth.OuterOneSupport","P196.Actual196NongrowthAdjacency.GrowingThirteenPredecessor","P196.Actual196NongrowthAdjacency.SixTwelveSeventeenAncestryClock","P196.Actual196NongrowthAdjacency.GrowingThirteenEarlierHistory","P196.Actual196NongrowthAdjacency.GrowingThirteenNongrowingEarlierProfile","P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth","P196.Actual196NongrowthAdjacency.GrowingThirteenFourCases"}
+        need(set(imported)==expected_imports,"Exactly eleven accepted WidthTen imports required")
         prefix="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
         need(imported[prefix]["identity"][0]=="16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
              "Frozen PrefixObstruction source changed")
@@ -205,7 +205,8 @@ def main():
         for module,source_sha,object_sha in (
             ("P196.Actual196NongrowthAdjacency.GrowingThirteenEarlierHistory","db0cf757b8c2b2fe532099f3dde2c2ef11e8d68239e221725cdf5bf8ca23a03e","5e5c3165632e8aa51abf716b46332dcc57c4bfd24af7443aa317173a74b117dc"),
             ("P196.Actual196NongrowthAdjacency.GrowingThirteenNongrowingEarlierProfile","1af0e727317b6ca5b94c5e8553fa3de6544cf5885b7a64b29488ee0de2f12d0a","88d6f4b5dded883069da363037fd96d58ab21f8c45b5ec5c6f7aab5153ae6d9f"),
-            ("P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth","14483d4f7e368fbacfc203bd9b32d57dacc1a3e43898d60552aa43553b4795d0","ca846f5a131124b2e20068a93284ce597fcbabb13105609aa742bef2debf26df")):
+            ("P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth","14483d4f7e368fbacfc203bd9b32d57dacc1a3e43898d60552aa43553b4795d0","ca846f5a131124b2e20068a93284ce597fcbabb13105609aa742bef2debf26df"),
+            ("P196.Actual196NongrowthAdjacency.GrowingThirteenFourCases","4bac02fe74cf259c7ce171b7170aa957a3a34fa591288a79ab329e851b1eb2af","50874024b49b0f4741644336a68c515897224729d0c020a08b555a9333cdc111")):
             need(imported[module]["identity"]==(source_sha,object_sha,None) and
                  imported[module]["accepted_key"] is None,
                  "Original FourCases producer identity changed or still pending")
