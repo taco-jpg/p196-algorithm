@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 2,091 research/guide documents and 1,834 plain-text records; 3,550 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 2,092 research/guide documents and 1,834 plain-text records; 3,551 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 36,222 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **3,550 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **3,551 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -34,11 +34,11 @@ Each of the **3,550 source records** appears in exactly one section below. These
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 134 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 104 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 105 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 1,782 |
-| **[Total](#source-queue)** | **3,550** |
+| **[Total](#source-queue)** | **3,551** |
 
 ## Status meanings
 
@@ -1794,7 +1794,7 @@ Each of the **3,550 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 104.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 105.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1820,6 +1820,7 @@ Each of the **3,550 source records** appears in exactly one section below. These
 | [reports/research/AAECRightPrefix205Successor/README.md](<../reports/research/AAECRightPrefix205Successor/README.md>) | Failure/correction mentions at source lines 29. | No candidate located |
 | [reports/research/AAECRightPrefix20Bound/README.md](<../reports/research/AAECRightPrefix20Bound/README.md>) | Failure/correction mentions at source lines 16. | No candidate located |
 | [reports/research/AAECRightPrefixThree/README.md](<../reports/research/AAECRightPrefixThree/README.md>) | Failure/correction mentions at source lines 25. | No candidate located |
+| [research/checkpoints/13b-canonical-main-integration01/README.md](<../research/checkpoints/13b-canonical-main-integration01/README.md>) | Scope/open passages at source lines 15. Failure/correction mentions at source lines 3, 5, 11. | No candidate located |
 | [research/checkpoints/4363-constructive-reviews/outer-third53-ports-82f900d3/SYMBOLIC_REVIEW.md](<../research/checkpoints/4363-constructive-reviews/outer-third53-ports-82f900d3/SYMBOLIC_REVIEW.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [research/checkpoints/4363-outer-third53-ports/ARGUMENT.md](<../research/checkpoints/4363-outer-third53-ports/ARGUMENT.md>) | Scope/open passages at source lines 61. | No candidate located |
 | [research/checkpoints/494839-fourth53-original-cache/README.md](<../research/checkpoints/494839-fourth53-original-cache/README.md>) | Failure/correction mentions at source lines 5, 11. | No candidate located |

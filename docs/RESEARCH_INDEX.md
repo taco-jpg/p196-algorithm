@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-609 registered groups; 7,048 distinct active Lean modules; 12,709 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+624 registered groups; 7,136 distinct active Lean modules; 12,884 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -1180,6 +1180,16 @@ At every natural width, symmetric coefficient words bounded by eighteen agree at
 
 **Root modules:** [P196.CommonOverflowRigidity.Main](<../lean/P196/CommonOverflowRigidity/Main.lean>).
 
+## CompatibleRightFourDefects
+
+**registered-result** — Compatible returning RIGHT four non-nine coefficients
+
+LeftCaps228 P with ReturningNeutralRightCap for the SAME actual leftCarry(P t,t), all original 228 rows including 227->0. Each independent root 0/76/152 has at least four non-nine coefficients; every RIGHT row t<228 has free width at least four. No separately assumed width, nonemptiness or fixed carry; no isolated cap exclusion, witness or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/CompatibleRightFourDefects.json](<../lean/registry.d/CompatibleRightFourDefects.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.NeutralNineCap.CompatibleRightFourDefects](<../lean/P196/NeutralNineCap/CompatibleRightFourDefects.lean>).
+
 ## CompleteExteriorFibers
 
 **registered-result** — Complete exterior stream fibers have at most two valid states
@@ -1884,6 +1894,26 @@ Unchanged established generic path module by d64b, issue481/8022504958. Complete
 
 **Result documentation:** [reports/N228OddRowSupportPaths.md](<../reports/N228OddRowSupportPaths.md>).
 
+## N228OpeningHeads
+
+**registered-result** — Actual root-head domain from four original opening edges
+
+For arbitrary nonempty root a::T, four actual original opening edges force a in{8,17,18}. The First228 endpoint holds at all3 independently indexed lap roots with arbitrary tail and width. Necessary condition only; no P196 resolution.
+
+**Endpoint registry:** [lean/registry.d/N228OpeningHeads.json](<../lean/registry.d/N228OpeningHeads.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.N228ReturningRootPairs.OpeningHeads](<../lean/P196/N228ReturningRootPairs/OpeningHeads.lean>).
+
+## N228RootPrefix17413
+
+**registered-result** — Original arbitrary-tail root prefix17413 is impossible
+
+At each independent original First228 root0,76,152, [17,4,13] is impossible with any finite tail. All nineteen fourth coefficients use exact predecessor theorems; the exact three-cell case is excluded directly by original frame windows. No width, equal-root, or mass premise is added.
+
+**Endpoint registry:** [lean/registry.d/N228RootPrefix17413.json](<../lean/registry.d/N228RootPrefix17413.json>). **Modules:** 37. **Endpoint registrations:** 116.
+
+**Root modules:** [P196.N228RootPrefix17413.Basic](<../lean/P196/N228RootPrefix17413/Basic.lean>).
+
 ## N228RootPrefix1741314
 
 **registered-result** — Original whole fourth14 root prefix exclusion
@@ -1923,6 +1953,16 @@ Exact original First228 necessary conditions; P196 unresolved. CI outcome pendin
 **Endpoint registry:** [lean/registry.d/N228RootPrefix174133.json](<../lean/registry.d/N228RootPrefix174133.json>). **Modules:** 2. **Endpoint registrations:** 4.
 
 **Root modules:** [P196.N228RootPrefix174133.Data](<../lean/P196/N228RootPrefix174133/Data.lean>), [P196.N228RootPrefix174133.Basic](<../lean/P196/N228RootPrefix174133/Basic.lean>).
+
+## N228RootPrefix174134
+
+**registered-result** — Original First228 prefix174134 exclusion
+
+Prepared actual arbitrary-tail four-cell exclusion. Compilation and official replay pending; no17413 triple claim. P196 unresolved.
+
+**Endpoint registry:** [lean/registry.d/N228RootPrefix174134.json](<../lean/registry.d/N228RootPrefix174134.json>). **Modules:** 2. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.N228RootPrefix174134.Data](<../lean/P196/N228RootPrefix174134/Data.lean>), [P196.N228RootPrefix174134.Basic](<../lean/P196/N228RootPrefix174134/Basic.lean>).
 
 ## N228RootPrefix174135
 
@@ -2422,6 +2462,46 @@ Proves general soundness (any base b >= 2) of the two-level absorbing-band forma
 
 **Result documentation:** [reports/NestedBand.md](<../reports/NestedBand.md>), [results/NestedBand.md](<../results/NestedBand.md>).
 
+## NeutralNineCompatibleHead18Pairs
+
+**registered-result** — Compatible neutral caps inherit original head18 second16 or18
+
+At each independent root0,76,152, LeftCaps228 P with a nonempty ReturningNeutralRightCap under the SAME actual leftCarry implies that a LEFT prefix[18,b] has b=16 or18. Exact archived First228 restrictions are restored as dependencies; only these two typed compatibility endpoints are new.
+
+**Endpoint registry:** [lean/registry.d/NeutralNineCompatibleHead18Pairs.json](<../lean/registry.d/NeutralNineCompatibleHead18Pairs.json>). **Modules:** 31. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.NeutralNineCap.CompatibleHead18Pairs](<../lean/P196/NeutralNineCap/CompatibleHead18Pairs.lean>).
+
+## NeutralNineCompatiblePair17413
+
+**registered-result** — Compatible neutral pair and original whole17413 exclusion
+
+One new thin consumer of accepted same-carry neutral gluing and original First228 exclusion. Nine exact accepted prerequisite modules are recovered without source changes. RIGHT rows are explicitly nonempty. No isolated LEFT-cap or global head17 exclusion, no cap construction, no new finite enumeration.
+
+**Endpoint registry:** [lean/registry.d/NeutralNineCompatiblePair17413.json](<../lean/registry.d/NeutralNineCompatiblePair17413.json>). **Modules:** 10. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.NeutralNineCap.CompatiblePair17413](<../lean/P196/NeutralNineCap/CompatiblePair17413.lean>).
+
+## NeutralNineCompatibleRightRootThird
+
+**registered-result** — Compatible returning RIGHT three-cell root suffix
+
+LeftCaps228 P and ReturningNeutralRightCap for the same actual leftCarry(P t,t), with all original228 rows and227->0. At each independent0/76/152 root, RIGHT=A++[d,u,4], u1/10 and d1/3/5/10/12/14; arbitrary preceding RIGHT cells. Constant width gives free RIGHT width>=3 at every t<228. No explicit width/nonempty/fixed-carry premise, isolated RIGHT claim, converse or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/NeutralNineCompatibleRightRootThird.json](<../lean/registry.d/NeutralNineCompatibleRightRootThird.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.NeutralNineCap.CompatibleRightRootThird](<../lean/P196/NeutralNineCap/CompatibleRightRootThird.lean>).
+
+## NeutralNineRightAutomaticWidth
+
+**registered-result** — Actual neutral RIGHT automatic width and nonemptiness
+
+ReturningNeutralRightCap with arbitrary actual C forces constant positive free width, all nonempty rows, actual reverse-carry opposition and the existing charge law. No cap existence or width-six exclusion.
+
+**Endpoint registry:** [lean/registry.d/NeutralNineRightAutomaticWidth.json](<../lean/registry.d/NeutralNineRightAutomaticWidth.json>). **Modules:** 1. **Endpoint registrations:** 7.
+
+**Root modules:** [P196.NeutralNineCap.AutomaticWidth](<../lean/P196/NeutralNineCap/AutomaticWidth.lean>).
+
 ## OddPredecessorTargetCensus
 
 **registered-result** — Exact census of targets with odd complete predecessor cardinality
@@ -2514,6 +2594,56 @@ The executable list allBelow N contains exactly once every target Y below the ex
 
 **Root modules:** [P196.OrdinaryImageSparsity.Integration](<../lean/P196/OrdinaryImageSparsity/Integration.lean>).
 
+## OriginalHead17Complementary
+
+**registered-result** — Original no-prefix1715 and even-second third-cell necessities
+
+Original First228 only: exclude [17,15] and derive w=9 or2*v+5<=w for root[17,2*v,w],3<=v<=6. Arbitrary finite tails, original closing pair and independent roots retained.
+
+**Endpoint registry:** [lean/registry.d/OriginalHead17Complementary.json](<../lean/registry.d/OriginalHead17Complementary.json>). **Modules:** 2. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.N228ClosingHead17.NoPrefix1715](<../lean/P196/N228ClosingHead17/NoPrefix1715.lean>), [P196.N228ClosingHead17.EvenSecondThird](<../lean/P196/N228ClosingHead17/EvenSecondThird.lean>).
+
+## OriginalHead17Necessities
+
+**registered-result** — Original First228 head17 second and third coefficient necessities
+
+Same original incoming74/75 pair at independent roots0/76/152; root17 has second<=15; second3/5/7 has third<=10/12/14. Arbitrary finite tails/width and actual carries; no isolated LEFT-cap exclusion.
+
+**Endpoint registry:** [lean/registry.d/OriginalHead17Necessities.json](<../lean/registry.d/OriginalHead17Necessities.json>). **Modules:** 2. **Endpoint registrations:** 7.
+
+**Root modules:** [P196.N228ClosingHead17.Second](<../lean/P196/N228ClosingHead17/Second.lean>), [P196.N228ClosingHead17.OddSecondThird](<../lean/P196/N228ClosingHead17/OddSecondThird.lean>).
+
+## OriginalRootFourthLast
+
+**registered-result** — Original First228 coupled fourth-last root necessity
+
+Original First228 at each independent k:Fin3, with explicit root length at least four and arbitrary finite earlier A. Root=A++[e,d,u,4], u in {1,10}, FourthLastAllowed e d. SAME closing75 and outgoing0..4, actual coupled carries. Fourth-last9 permits only third-last3/5/10. No existence, converse, isolated LEFT or arbitrary-width collar exclusion is claimed.
+
+**Endpoint registry:** [lean/registry.d/OriginalRootFourthLast.json](<../lean/registry.d/OriginalRootFourthLast.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.N228ClosingTail.RootSuffixFourth](<../lean/P196/N228ClosingTail/RootSuffixFourth.lean>).
+
+## OriginalRootSuffix
+
+**registered-result** — Original First228 root suffix necessity
+
+Original First228: each independent root of length at least two ends in [1,4] or [10,4]. SAME original closing phase75 and outgoing phases0,1,2; arbitrary remaining coefficients and actual carries. Prefix[17,14] supplies the length premise. No isolated LEFT converse or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/OriginalRootSuffix.json](<../lean/registry.d/OriginalRootSuffix.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.N228ClosingTail.RootSuffix](<../lean/P196/N228ClosingTail/RootSuffix.lean>).
+
+## OriginalRootThirdLast
+
+**registered-result** — Original First228 third-last root coefficient necessity
+
+Original First228, arbitrary independent k : Fin 3 and explicit root length at least three: root = A ++ [d,u,4], u in {1,10}, d in {1,3,5,10,12,14}. SAME closing phase75 and outgoing phases0..4, actual correlated carries and arbitrary finite earlier A. No cap sufficiency, isolated LEFT claim, width census or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/OriginalRootThirdLast.json](<../lean/registry.d/OriginalRootThirdLast.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.N228ClosingTail.RootSuffixThird](<../lean/P196/N228ClosingTail/RootSuffixThird.lean>).
+
 ## OriginalStreamSuccessor
 
 **registered-result** — Exact exterior successor decoding and future coalescence from original streams
@@ -2523,6 +2653,26 @@ An explicit total executable function of a cutoff and two finite lists reconstru
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 54. **Endpoint registrations:** 8.
 
 **Root modules:** [P196.OriginalStreamSuccessor.Controls](<../lean/P196/OriginalStreamSuccessor/Controls.lean>).
+
+## OriginalThreeLapCarryHistory
+
+**registered-result** — Original First228 full-history window coalescence and three-lap separation
+
+Actual arbitrary-width First228; SAME two full carry histories, arbitrary10-edge windows and true228return. Conditional whole-lap collapse or every-window separation; no terminal-carry periodicity substitution, construction, impossibility or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/OriginalThreeLapCarryHistory.json](<../lean/registry.d/OriginalThreeLapCarryHistory.json>). **Modules:** 1. **Endpoint registrations:** 9.
+
+**Root modules:** [P196.N228CarryHistory.ThreeLap](<../lean/P196/N228CarryHistory/ThreeLap.lean>).
+
+## OriginalWidthFiveSuffix
+
+**registered-result** — Original First228 width-five root exclusion by complete literal steps
+
+Original First228 at all three independent roots. Accepted head and suffix necessities cover all684 five-cell words; the new finite certificate checks complete original literal Accept with both borders. No isolated cap exclusion, witness or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/OriginalWidthFiveSuffix.json](<../lean/registry.d/OriginalWidthFiveSuffix.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.N228WidthFiveSuffix.WidthFive](<../lean/P196/N228WidthFiveSuffix/WidthFive.lean>).
 
 ## P8ReturnReachability
 
