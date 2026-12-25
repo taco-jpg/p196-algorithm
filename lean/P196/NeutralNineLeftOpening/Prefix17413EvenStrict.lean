@@ -262,7 +262,9 @@ theorem neutral_closing17413_even_strict (P Z T : List Nat)
     (h75 : Accept (leftFrameAt 75 C1) Z (17::4::13::(2*v)::w::u::T)) :
     2*v<w+4 := by
   have hweak := neutral_closing17413_even_next P Z T C0 C1 v w u hC1 hv hv9 h74 h75
-  by_contra hnot
+  by_cases hnot : 2*v<w+4
+  · exact hnot
+  apply False.elim
   have heq : w+4=2*v := by omega
   obtain ⟨D,rfl,bD,gD,wD⟩ := even_strict_odd_cut Z ((2*v)::w::u::T) C1 hC1 h75
   cases D with

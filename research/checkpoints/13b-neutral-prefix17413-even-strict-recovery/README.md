@@ -1,7 +1,7 @@
-# Actual strict even-fourth protected successor — unlaunched
+# Strict even-fourth bound: tactic transport repair02
 
-One new module proposes2*v<w+4 from actual LeftCaps228 at independent roots0/76/152,2<=v<=9 and prefix[17,4,13,2*v,w]. The arbitrary tail/width and both actual forward exits remain explicit.
+UNLAUNCHED. The actual first gate failed only at the unavailable `by_contra` tactic. The complete original seven-record history remains in `attempts/Hosted01/`; no target object or replay was accepted.
 
-Exact EvenNext12e original145-member artifact,127 sources, object, fresh replay, two inventories and final3458 proof are now bound. Its target is not requested again. This candidate requests one new module/three audits and has its independent semantic peer bound and still requires the protected prelaunch review and actual kernel gate.
+Repair02 replaces that one line by a decidable case split, direct success, and `False.elim`. Exact reversal restores source531bf. Every import, public statement, carry equation and remaining proof line is unchanged. Source d386 retains the actual zero-latch and strict even-fourth bound with arbitrary finite width/tail and the genuine226→227→0 edge.
 
-The one explicit EvenNext import repairs the source-only preflight omission; every proof body and public statement equals preserved84c8. Direct imports are now parsed from the actual header. Helper/runner/workflow, six policies and resources remain unchanged from the held candidate. No compiler, query, graph, physical model or completed control was executed.
+The same128 import closure,127 accepted EvenNext parents, one new module/three audits, canonical runner, helper, installed and pending workflow, six protected files and resource limits are retained. This preparation performs only source text/hash checks. Publication_audit owns the sole future protected retry; new kernel acceptance remains pending.
