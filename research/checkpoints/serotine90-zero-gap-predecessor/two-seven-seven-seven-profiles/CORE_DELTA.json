@@ -1,0 +1,751 @@
+{
+  "schema": "serotine90-profile-five-root-core-reversible-delta-v1",
+  "status": "SOURCE_ONLY_GUARDED_NO_EXECUTION",
+  "baseline_intake": "ba8c5d624d236d89ac3b590009836f40329a5b83",
+  "baseline_manifest": "23f79fa27508d27c00837eacf639ffbf35cd5365",
+  "validator_reuse_source": "91e2f3ef8fa7318763756d1bf635a916c861d58a",
+  "files": {
+    "intake": {
+      "before_git_blob": "ba8c5d624d236d89ac3b590009836f40329a5b83",
+      "after_git_blob": "0ccd4dac076e45e89474f75b7345fc6651e704bf",
+      "before_characters": 89113,
+      "after_characters": 130572,
+      "before_bytes": 89113,
+      "after_bytes": 130572,
+      "common_prefix_characters": 74394,
+      "common_suffix_characters": 595,
+      "before_middle": "def main():\n    require(len(sys.argv) == 3, \"Usage: restore_inputs.py CONTROL_DONOR RECEIPT\")\n    donor_arg, receipt = map(Path, sys.argv[1:])\n    require(not donor_arg.is_symlink(), \"Donor directory is a symlink\")\n    donor = donor_arg.resolve(strict=True)\n    require(donor.is_dir(), \"Extracted original successful Control artifact required\")\n    root = Path.cwd().resolve(strict=True)\n    packet = Path(__file__).resolve(strict=True).parent\n    require(packet.relative_to(root).as_posix() == NG_HISTORY_PACKET, \"Wrong NG-history packet\")\n    receipt = receipt.absolute()\n    require(not receipt.exists() and not receipt.is_symlink(), \"Receipt already exists\")\n    state = {\n        \"schema\": \"serotine90-nongrowth-predecessor-history-intake-v1\",\n        \"status\": \"VALIDATING_ORIGINAL_INPUTS\",\n        \"carrier_commit\": os.environ.get(\"GITHUB_SHA\"),\n        \"source_overwrites\": 0, \"ledger_entries_synthesized\": 0,\n        \"compiler_invocations\": 0, \"lake_build_invocations\": 0,\n        \"kernel_replay_invocations\": 0, \"new_mathematical_results\": 0,\n    }\n    write_receipt(receipt, state)\n    try:\n        require_control_producer_acceptance_pins()\n        require_ng_history_target_pins()\n        manifest_raw = regular_bytes(packet, \"candidate-inputs.json\")\n        manifest = parse_json(manifest_raw, \"NG-history manifest\")\n        require(isinstance(manifest[\"base_commit\"], str)\n                and re.fullmatch(r\"[0-9a-f]{40}\", manifest[\"base_commit\"]) is not None,\n                \"Unresolved candidate base commit\")\n        require(manifest[\"restorer_source_git_blob\"] == git_blob(Path(__file__).read_bytes()),\n                \"Candidate restorer identity differs\")\n        require(manifest[\"registry_key\"] == NG_HISTORY_PROJECT\n                and manifest[\"registry_path\"] == \"lean/registry.d/\" + NG_HISTORY_PROJECT + \".json\"\n                and manifest[\"workflow_path\"] == NG_HISTORY_WORKFLOW\n                and manifest[\"accepted_dependencies\"] == NG_HISTORY_ACCEPTED_KEYS\n                and manifest[\"dependency_donors\"] == {\n                    module: \"control\" for module in NG_HISTORY_ACCEPTED_MODULES}\n                and manifest[\"donors\"] == [control_producer_metadata()]\n                and manifest[\"provenance_only_modules\"] == NG_HISTORY_PROVENANCE_ONLY_MODULES\n                and manifest[\"endpoints\"] == NG_HISTORY_AUDITS,\n                \"Candidate scope or original successful producer metadata differs\")\n        for name, expected in (\n                (\"expected_fresh_modules\", 3), (\"expected_fresh_replays\", 3),\n                (\"expected_audited_endpoints\", NG_HISTORY_AUDIT_COUNT),\n                (\"expected_imported_project_modules\", 1)):\n            require(manifest[name] == expected, \"Candidate scope mismatch: \" + name)\n        targets = manifest[\"targets\"]\n        require(isinstance(targets, list) and len(targets) == 3\n                and [row[\"module\"] for row in targets] == NG_HISTORY_MODULES,\n                \"Exactly three ordered fresh NG-history targets are required\")\n        for target in targets:\n            module = target[\"module\"]\n            require(target == {\n                \"module\": module,\n                \"source_path\": source_path(module),\n                \"source_git_blob\": NG_HISTORY_BLOBS[module],\n                \"source_checkpoint_path\":\n                    NG_HISTORY_PACKET + \"/\" + module.rsplit(\".\", 1)[1] + \".lean.txt\",\n                \"imports\": NG_HISTORY_IMPORTS[module],\n                \"endpoints\": NG_HISTORY_ENDPOINTS[module],\n            }, \"Target source, import or endpoint metadata differs: \" + module)\n        state[\"target_modules\"] = list(NG_HISTORY_MODULES)\n        state[\"requested_new_audits\"] = list(NG_HISTORY_AUDITS)\n        state[\"candidate_manifest\"] = record(manifest_raw)\n        state[\"candidate_base_commit\"] = manifest[\"base_commit\"]\n\n        payload, binding, growth, growth_binding, neighbour, neighbour_binding = (\n            read_control_producer_packet(donor))\n        for name in CONTROLS:\n            require(regular_bytes(root, name) == payload[name],\n                    \"Checkout differs from an original canonical control: \" + name)\n            if name in CONTROL_PINS:\n                require(sha(payload[name]) == CONTROL_PINS[name],\n                        \"Canonical control pin differs: \" + name)\n        require(payload[\"lean/lean-toolchain\"].decode().strip() == TOOLCHAIN,\n                \"Pinned toolchain differs\")\n        spec = importlib.util.spec_from_file_location(\n            \"serotine90_ng_history_pinned_parser\", safe_path(root, \"tools/lean_source.py\"))\n        require(spec is not None and spec.loader is not None, \"Pinned parser unavailable\")\n        parser = importlib.util.module_from_spec(spec)\n        spec.loader.exec_module(parser)\n        report, acceptance, producer_intake, original_ledger = validate_control_producer(\n            payload, growth, neighbour, parser)\n\n        protected = {name: payload[name] for name in CONTROLS}\n        for path in packet.rglob(\"*\"):\n            if path.is_file():\n                name = path.relative_to(root).as_posix()\n                protected[name] = regular_bytes(root, name)\n        imports_of_imports = {FOUNDATION: [\"Std\"]}\n        for module in NG_HISTORY_ACCEPTED_MODULES:\n            name = source_path(module)\n            data = regular_bytes(root, name)\n            require(data == payload[name]\n                    and git_blob(data) == NG_HISTORY_ACCEPTED_SOURCE_BLOBS[module]\n                    and parser.imports(data.decode()) == imports_of_imports[module],\n                    \"Checkout differs from the exact accepted source closure: \" + module)\n            protected[name] = data\n        for target in targets:\n            module = target[\"module\"]\n            source = regular_bytes(root, target[\"source_path\"])\n            require(git_blob(source) == NG_HISTORY_BLOBS[module]\n                    and parser.imports(source.decode()) == NG_HISTORY_IMPORTS[module],\n                    \"Fresh source or exact direct imports differ: \" + module)\n            audits = re.findall(r\"^\\s*#print\\s+axioms\\s+([A-Za-z0-9_.]+)\\s*$\",\n                                source.decode(), re.MULTILINE)\n            qualified = [name if name.startswith(module + \".\")\n                         else module + \".\" + name for name in audits]\n            require(qualified == NG_HISTORY_ENDPOINTS[module],\n                    \"Fresh source audit declaration differs: \" + module)\n            require(regular_bytes(root, target[\"source_checkpoint_path\"]) == source,\n                    \"Fresh source/checkpoint mismatch: \" + module)\n            protected[target[\"source_path\"]] = source\n            protected[target[\"source_checkpoint_path\"]] = source\n        registry_raw = regular_bytes(root, manifest[\"registry_path\"])\n        registry = parse_json(registry_raw, \"Fresh NG-history registry\")\n        require(list(registry) == [NG_HISTORY_PROJECT], \"Unexpected registry owner\")\n        entry = registry[NG_HISTORY_PROJECT]\n        require(entry[\"roots\"] == entry[\"modules\"] == NG_HISTORY_MODULES\n                and entry[\"endpoints\"] == NG_HISTORY_AUDITS\n                and entry[\"endpoint_modules\"] == {\n                    name: module for module in NG_HISTORY_MODULES\n                    for name in NG_HISTORY_ENDPOINTS[module]},\n                \"Registry must contain exactly three fresh roots and three ordered audits\")\n        protected[manifest[\"registry_path\"]] = registry_raw\n        protected[NG_HISTORY_WORKFLOW] = regular_bytes(root, NG_HISTORY_WORKFLOW)\n        require(manifest[\"ownership_file_blobs\"] == NG_HISTORY_OWNER_PINS\n                and set(manifest[\"ownership_files\"]) == set(NG_HISTORY_OWNER_PINS),\n                \"Original ownership pin coverage differs\")\n        for name, blob in NG_HISTORY_OWNER_PINS.items():\n            data = regular_bytes(root, name)\n            require(git_blob(data) == blob, \"Original ownership file changed: \" + name)\n            protected[name] = data\n\n        target_products = [name for module in NG_HISTORY_MODULES for name in build_paths(module)]\n        require(len(target_products) == 21 and len(set(target_products)) == 21,\n                \"Fresh target product coverage differs\")\n        for name in target_products:\n            require(not safe_path(root, name).exists(), \"Fresh target output exists: \" + name)\n        require(all(module not in original_ledger for module in NG_HISTORY_MODULES),\n                \"Fresh key exists in original ledger\")\n        if safe_path(root, LEDGER).exists():\n            current_ledger = parse_json(regular_bytes(root, LEDGER), \"Preexisting ledger\")\n            require(all(module not in current_ledger for module in NG_HISTORY_MODULES),\n                    \"Fresh target already has a live key\")\n        install = {name: payload[name] for module in NG_HISTORY_ACCEPTED_MODULES\n                   for name in build_paths(module)}\n        require(len(install) == 7, \"Only Foundation's seven original products may be installed\")\n        install[LEDGER] = payload[LEDGER]\n        require(len(install) == 8, \"Exactly seven products plus one genuine ledger required\")\n        for name, data in install.items():\n            dest = safe_path(root, name)\n            if dest.exists():\n                require(dest.is_file() and dest.read_bytes() == data,\n                        \"Different preexisting installation destination: \" + name)\n        agents, absent_agents = agent_snapshots(\n            root, list(protected) + list(install) + target_products)\n        protected.update(agents)\n        state[\"accepted_module_keys\"] = dict(NG_HISTORY_ACCEPTED_KEYS)\n        state[\"dependency_donors\"] = {\n            module: \"control\" for module in NG_HISTORY_ACCEPTED_MODULES}\n        state[\"acceptance_authorities\"] = {\n            FOUNDATION: CONTROL_PRODUCER_GROWTH_PREFIX + NEIGHBOUR_PREFIX + FULL_REPORT,\n        }\n        state[\"producer\"] = {\n            **control_producer_metadata(),\n            \"validated_fresh_modules\": list(CONTROL_PRODUCER_MODULES),\n            \"validated_fresh_keys\": dict(CONTROL_PRODUCER_KEYS),\n            \"validated_audited_endpoints\": list(CONTROL_PRODUCER_ENDPOINTS),\n            \"official_acceptance\": True,\n        }\n        state[\"original_growth_producer\"] = producer_intake[\"producer\"]\n        state[\"original_neighbour_producer\"] = producer_intake[\"original_neighbour_producer\"]\n        state[\"original_early_acceptance_authorities\"] = (\n            producer_intake[\"original_early_acceptance_authorities\"])\n        state[\"original_foundation_authority\"] = producer_intake[\"foundation_authority\"]\n        state[\"used_original_files\"] = {name: record(data) for name, data in payload.items()}\n        state[\"original_bindings\"] = {\n            \"control\": record(payload[\"artifact-bindings.json\"]),\n            \"growth\": record(growth[\"artifact-bindings.json\"]),\n            \"neighbour\": record(neighbour[\"artifact-bindings.json\"]),\n        }\n        state[\"dependency_original_files\"] = {\n            module: {name: ng_history_input_path(module, name)\n                     for name in [source_path(module), *build_paths(module)]}\n            for module in NG_HISTORY_ACCEPTED_MODULES\n        }\n        state[\"protected_checkout_files\"] = {name: record(data) for name, data in protected.items()}\n        state[\"protected_absent_agents_files\"] = absent_agents\n        state[\"validated_install_plan\"] = {name: record(data) for name, data in install.items()}\n        state[\"live_ledger\"] = {\n            \"donor\": \"control\", \"path\": LEDGER,\n            **record(payload[LEDGER]), \"entries_synthesized\": 0,\n        }\n        state[\"foundation_entry_present_in_original_ledger\"] = FOUNDATION in original_ledger\n        state[\"target_products_absent\"] = target_products\n        state[\"target_ledger_entry_absent\"] = True\n        state[\"provenance_only_modules\"] = list(NG_HISTORY_PROVENANCE_ONLY_MODULES)\n        state[\"download_integrity_scope\"] = (\n            \"The original successful Control artifact ID/run/name and recorded ZIP digest are pinned. \"\n            \"This directory reader authenticates its original binding and every bound file, \"\n            \"including the complete retained Growth/Neighbour/Foundation authority chain. \"\n            \"It does not claim to rehash an unavailable ZIP.\")\n        state[\"status\"] = \"ALL_INPUTS_VALIDATED_BEFORE_INSTALLATION\"\n        write_receipt(receipt, state)\n\n        for name, data in install.items():\n            install_exact(root, name, data)\n        for name, data in install.items():\n            require(regular_bytes(root, name) == data, \"Installed original bytes changed: \" + name)\n        for name, data in protected.items():\n            require(regular_bytes(root, name) == data, \"Protected checkout bytes changed: \" + name)\n        for name in absent_agents:\n            require(not safe_path(root, name).exists(), \"Intake created an instruction file: \" + name)\n        require(parse_json(regular_bytes(root, LEDGER), \"Preserved original ledger\") == original_ledger,\n                \"Original Control partial ledger changed\")\n        for name in target_products:\n            require(not safe_path(root, name).exists(), \"Intake created a fresh target product: \" + name)\n        state[\"installed_original_files\"] = dict(state[\"validated_install_plan\"])\n        state[\"installed_dependency_fingerprints\"] = {\n            name: installed_file_fingerprint(root, name)\n            for module in NG_HISTORY_ACCEPTED_MODULES for name in build_paths(module)\n        }\n        require(len(state[\"installed_dependency_fingerprints\"]) == 7,\n                \"Original Foundation fingerprint coverage differs\")\n        state[\"status\"] = NG_HISTORY_SUCCESS\n        write_receipt(receipt, state)\n        print(json.dumps({\n            \"status\": NG_HISTORY_SUCCESS, \"receipt\": str(receipt),\n            \"target_modules\": NG_HISTORY_MODULES, \"accepted_dependency_modules\": 1,\n            \"installed_build_products\": 7, \"installed_original_files\": 8,\n            \"live_ledger_donor\": \"control\",\n            \"validated_producer_modules\": 1, \"validated_producer_audits\": 1",
+      "after_middle": "\n# Five fresh roots over three original NG-history inputs; no historical helper changes.\nPROFILE_PACKET = \"research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-profiles\"\n\nPROFILE_RUNTIME = \"serotine90-two-seven-seven-seven-profiles\"\n\nPROFILE_PROJECT = \"Actual196ZeroGapTwoSevenSevenSevenProfiles\"\n\nPROFILE_WORKFLOW = \".github/workflows/research-serotine90-two-seven-seven-seven-profiles.yml\"\n\nPROFILE_SUCCESS = \"EXACT_ACCEPTED_TWO_SEVEN_SEVEN_SEVEN_PROFILE_INPUTS_READY\"\n\nPROFILE_MODULES = [\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenPredecessor\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenGrowthPredecessor\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourthPhysical\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSecondFourteenControl\"\n]\n\nPROFILE_BLOBS = {\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenPredecessor\": \"09d0e18f70409665b785a93f207a719415849616\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenGrowthPredecessor\": \"634177db8203ee8a4c7de510bac45a0fd01c1997\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth\": \"a86f79d4e85c89f8a25bddd596549ba0df740cc0\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourthPhysical\": \"5b01f47ef064b512d81d55d26cb0eff29bd5b8d4\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSecondFourteenControl\": \"9edc5a1a82576d795245f45dd58c701c52ddf4cf\"\n}\n\nPROFILE_IMPORTS = {\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenPredecessor\": [\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenGrowthPredecessor\": [\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth\": [\n        \"Std\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourthPhysical\": [\n        \"P196.Foundations.LychrelDigitSums\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSecondFourteenControl\": [\n        \"P196.Foundations.LychrelDigitSums\"\n    ]\n}\n\nPROFILE_ENDPOINTS = {\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenPredecessor\": [\n        \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenPredecessor.two_seven_seven_seven_nongrowth_predecessor_entry\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenGrowthPredecessor\": [\n        \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenGrowthPredecessor.two_seven_seven_seven_growth_predecessor_entry\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth\": [\n        \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth.nongrowth_fourth_five_affine\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourthPhysical\": [\n        \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourthPhysical.nongrowth_fourth_five_affine_actual_cuts\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSecondFourteenControl\": [\n        \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSecondFourteenControl.growing_two_seven_seven_seven_second_fourteen_control\"\n    ]\n}\n\nPROFILE_AUDITS = [\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenPredecessor.two_seven_seven_seven_nongrowth_predecessor_entry\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenGrowthPredecessor.two_seven_seven_seven_growth_predecessor_entry\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth.nongrowth_fourth_five_affine\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourthPhysical.nongrowth_fourth_five_affine_actual_cuts\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSecondFourteenControl.growing_two_seven_seven_seven_second_fourteen_control\"\n]\n\nPROFILE_ACCEPTED_MODULES = [\n    \"P196.Foundations.LychrelDigitSums\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\"\n]\n\nPROFILE_ACCEPTED_KEYS = {\n    \"P196.Foundations.LychrelDigitSums\": \"24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"f46bc7844ebd15fefab49150c8fd8c263b1eb6ecee05ab26940945d9f0ff6978\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"5df27b15e4e6d6edf93742c87c511c711f3c72086026200cdc401c29940ae6f0\"\n}\n\nPROFILE_ACCEPTED_SOURCE_BLOBS = {\n    \"P196.Foundations.LychrelDigitSums\": \"8a865176625283648a8a20dd2411ed77670eb0a2\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"46a5c0031ed8f6c0552054487d911f1ffabfc1ae\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"f9e170b0bcc16581c003ccb2c2dc11eb4a3c6729\"\n}\n\nPROFILE_ACCEPTED_IMPORTS = {\n    \"P196.Foundations.LychrelDigitSums\": [\n        \"Std\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": [\n        \"P196.Foundations.LychrelDigitSums\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": [\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\"\n    ]\n}\n\nPROFILE_OWNER_PINS = {\n    \"lean/registry.d/Actual196ZeroGapMarkerNeighbourRestrictions.json\": \"d83e7e2e414ff2a1965910ff92f02e1599dd1ab7\",\n    \"lean/registry.d/Actual196ZeroGapNongrowthPredecessorHistory.json\": \"ce98b54636c1c7a8fe56344697aba5be484e4174\"\n}\n\nPROFILE_PROVENANCE_ONLY_MODULES = [\n    \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenBoundaryControl\",\n    \"P196.Foundations.IncomingCarry\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthNineStrip\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthCentreModNine\"\n]\n\nPROFILE_ABSENT_IMPORTS = [\n    \"P196.Foundations.LychrelDigitSums\"\n]\n\nPROFILE_PRODUCT_PINS = {\n    \"lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.olean\": {\n        \"bytes\": 13922984,\n        \"sha256\": \"a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4\"\n    },\n    \"lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.olean.hash\": {\n        \"bytes\": 19,\n        \"sha256\": \"685055c8ebd2028fff2c61684866d8d9cf49292e1ccb36a14e591ffa5c003323\"\n    },\n    \"lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.ilean\": {\n        \"bytes\": 197148,\n        \"sha256\": \"115a7e1d0aebc045f0851b2442b12c1aa57c85486340a6f461e516e7a02bb758\"\n    },\n    \"lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.ilean.hash\": {\n        \"bytes\": 19,\n        \"sha256\": \"206174dbe6c764b73aa5e876a53115820637531e2c410a93af886b23313c1daf\"\n    },\n    \"lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.trace\": {\n        \"bytes\": 24198,\n        \"sha256\": \"9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea\"\n    },\n    \"lean/.lake/build/ir/P196/Foundations/LychrelDigitSums.c\": {\n        \"bytes\": 531975,\n        \"sha256\": \"a5ad3516b4bb7c824849a4afce160364bfd29167a1bdf29f2ac1d6de9502412e\"\n    },\n    \"lean/.lake/build/ir/P196/Foundations/LychrelDigitSums.c.hash\": {\n        \"bytes\": 20,\n        \"sha256\": \"e129d282f01f0d4470895071d9dafb329ad1d8576a47c5acc01400e4eba21aa1\"\n    },\n    \"lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.olean\": {\n        \"bytes\": 593600,\n        \"sha256\": \"c727db22fd0e0aca4e227bc3c20b4eff13af86eb629a285c3c70a7f4371462d3\"\n    },\n    \"lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.olean.hash\": {\n        \"bytes\": 19,\n        \"sha256\": \"ae004631c9a5782615d5c6bb20390d760f03a666182da6c17816e1bc73db943c\"\n    },\n    \"lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.ilean\": {\n        \"bytes\": 27884,\n        \"sha256\": \"f3be6acc8abc7b8ef2989505667dbd1dacfc2a3b06ecf3187a54f1f00a800354\"\n    },\n    \"lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.ilean.hash\": {\n        \"bytes\": 20,\n        \"sha256\": \"8b923ad81fe544f5e5d63fb8ce7a67ee3fb322b55ebdb395e46d28bbf7021433\"\n    },\n    \"lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.trace\": {\n        \"bytes\": 943,\n        \"sha256\": \"18f36f50d362ede1af1687091d413553190a2831b01656bbb212a077b09f7292\"\n    },\n    \"lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.c\": {\n        \"bytes\": 1337,\n        \"sha256\": \"03d0b59865721af36bdafb2b714d38528eb3c3748ec0988ec18d5146e2b5d905\"\n    },\n    \"lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.c.hash\": {\n        \"bytes\": 20,\n        \"sha256\": \"8485282c2c03ba7faea6a96af03ed3b6b6d70327ab1bf055139159eacffd1f30\"\n    },\n    \"lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.olean\": {\n        \"bytes\": 1384760,\n        \"sha256\": \"ae8be9f3349d8d1740e1a094e0190a42300707181483c0f326edcb9de9d89f99\"\n    },\n    \"lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.olean.hash\": {\n        \"bytes\": 20,\n        \"sha256\": \"3eaacae3eeb177f77825db85512f3eb91b3a8ddf792238fa8dc9e503cc869dd9\"\n    },\n    \"lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.ilean\": {\n        \"bytes\": 80253,\n        \"sha256\": \"d0f3d4f216fd60af8ff41d2aad1401dedb1f4d6d2ef1148aa9932efbd6210e98\"\n    },\n    \"lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.ilean.hash\": {\n        \"bytes\": 19,\n        \"sha256\": \"65a2b7a4326ad8eabbcdb940fc60a39a65bf3d06f4e08f272da5abccd6c1ef9a\"\n    },\n    \"lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.trace\": {\n        \"bytes\": 922,\n        \"sha256\": \"cc484a67007e7de82c9fb5ed26bec73fd57d29d17a2fe3d629eb429bf98d76cb\"\n    },\n    \"lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.c\": {\n        \"bytes\": 1457,\n        \"sha256\": \"e4cb45fce2d5fcbf5c5927632f89d935dbcc90e827bc9abe2401ebb14b9d8ee7\"\n    },\n    \"lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.c.hash\": {\n        \"bytes\": 19,\n        \"sha256\": \"92fc3b56e75b2b60852a45a9bfbf950b4942fd313694d04013c95bc3b90f64be\"\n    }\n}\n\nNG_PRODUCER = {\n    \"metadata\": {\n        \"tag\": \"ng_history\",\n        \"id\": 17844940323,\n        \"run_id\": 51775428889,\n        \"run_attempt\": 1,\n        \"name\": \"serotine90-nongrowth-predecessor-history-evidence-51775428889-1\",\n        \"source_commit\": \"fb47878abb19d971c2d75ea063bda790594bad90\",\n        \"base_commit\": \"a290285986a24c4af63118232992304107fa2981\",\n        \"zip_bytes\": 63252982,\n        \"sha256\": \"77f15ac74575c5e47300ac1374368da0374ec8537d3ae0f0c321e0dc819a7d71\",\n        \"binding_count\": 653,\n        \"binding_pin\": {\n            \"bytes\": 160836,\n            \"sha256\": \"a3ec24e64438ce08afd79bced1b0b5fdd92757f67b0f9e4c7058bee2817aa772\"\n        },\n        \"report_pin\": {\n            \"bytes\": 814553,\n            \"sha256\": \"b668995e31bc3526fb137243338bb0b0ec96864e8b3bdecc641f703f8828f9ae\"\n        },\n        \"acceptance_pin\": {\n            \"bytes\": 18259,\n            \"sha256\": \"8e8371dd3f81d2acc22e51daab6bef8f60415845757dcff82e67b63d82127660\"\n        },\n        \"ledger_pin\": {\n            \"bytes\": 3596,\n            \"sha256\": \"cd3939f726b059fbe786b6982141b79221d5b4dab97cfa53be841195f6efa3fa\"\n        },\n        \"source_git_blobs\": {\n            \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"46a5c0031ed8f6c0552054487d911f1ffabfc1ae\",\n            \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"f9e170b0bcc16581c003ccb2c2dc11eb4a3c6729\",\n            \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\": \"5d74f76355ca5113a91bd49bfcc6f14de0c0db7d\"\n        },\n        \"accepted_replay_keys\": {\n            \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"f46bc7844ebd15fefab49150c8fd8c263b1eb6ecee05ab26940945d9f0ff6978\",\n            \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"5df27b15e4e6d6edf93742c87c511c711f3c72086026200cdc401c29940ae6f0\",\n            \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\": \"a8279f7f1b1c2ff751426f729ad1d76bc8f5318847fafa52ff3d360130edd237\"\n        },\n        \"expected_fresh_modules\": 3,\n        \"expected_fresh_replays\": 3,\n        \"expected_audited_endpoints\": 3\n    },\n    \"modules\": [\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\"\n    ],\n    \"blobs\": {\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"46a5c0031ed8f6c0552054487d911f1ffabfc1ae\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"f9e170b0bcc16581c003ccb2c2dc11eb4a3c6729\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\": \"5d74f76355ca5113a91bd49bfcc6f14de0c0db7d\"\n    },\n    \"keys\": {\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"f46bc7844ebd15fefab49150c8fd8c263b1eb6ecee05ab26940945d9f0ff6978\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"5df27b15e4e6d6edf93742c87c511c711f3c72086026200cdc401c29940ae6f0\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\": \"a8279f7f1b1c2ff751426f729ad1d76bc8f5318847fafa52ff3d360130edd237\"\n    },\n    \"imports\": {\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": [\n            \"P196.Foundations.LychrelDigitSums\"\n        ],\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": [\n            \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\"\n        ],\n        \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\": [\n            \"P196.Foundations.LychrelDigitSums\"\n        ]\n    },\n    \"endpoints\": {\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": [\n            \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor.nine_nine_ten_nine_nongrowth_predecessor_entry\"\n        ],\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": [\n            \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor.nine_nine_ten_nine_two_predecessor_structure\"\n        ],\n        \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\": [\n            \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor.thirteen_five_nine_predecessor_entry\"\n        ]\n    },\n    \"audits\": [\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor.nine_nine_ten_nine_nongrowth_predecessor_entry\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor.nine_nine_ten_nine_two_predecessor_structure\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor.thirteen_five_nine_predecessor_entry\"\n    ],\n    \"project\": \"Actual196ZeroGapNongrowthPredecessorHistory\",\n    \"packet\": \"research/checkpoints/serotine90-zero-gap-predecessor/nongrowth-predecessor-history\",\n    \"runtime\": \"serotine90-nongrowth-predecessor-history\",\n    \"workflow\": \".github/workflows/research-serotine90-nongrowth-predecessor-history.yml\",\n    \"report\": \"serotine90-nongrowth-predecessor-history-verification.json\",\n    \"acceptance\": \"serotine90-nongrowth-predecessor-history-acceptance.json\",\n    \"intake\": \"serotine90-nongrowth-predecessor-history-intake.json\",\n    \"log\": \"serotine90-nongrowth-predecessor-history-verification.log\",\n    \"success\": \"EXACT_ACCEPTED_NONGROWTH_PREDECESSOR_HISTORY_IMPORT_READY\",\n    \"fixed_files\": {\n        \"research/checkpoints/serotine90-zero-gap-predecessor/nongrowth-predecessor-history/restore_inputs.py\": \"ba8c5d624d236d89ac3b590009836f40329a5b83\",\n        \"research/checkpoints/serotine90-zero-gap-predecessor/nongrowth-predecessor-history/candidate-inputs.json\": \"1ceef826c0b2f665cdd390ffa896b6d0f27ed45c\",\n        \"research/checkpoints/serotine90-zero-gap-predecessor/nongrowth-predecessor-history/preflight.py\": \"9ecc64d19c08f0d13f60e438cabe9235306b953e\",\n        \"research/checkpoints/serotine90-zero-gap-predecessor/nongrowth-predecessor-history/check_result.py\": \"faea1c48156ed3e7e614d00a0b6209d217f99f46\",\n        \"research/checkpoints/serotine90-zero-gap-predecessor/nongrowth-predecessor-history/collect_evidence.py\": \"0783980c43fc258cf609dbc88f4f285cc58ef58d\",\n        \".github/workflows/research-serotine90-nongrowth-predecessor-history.yml\": \"e62dbd9c6b006958e9d1a88be769f47444c6d605\",\n        \"lean/registry.d/Actual196ZeroGapNongrowthPredecessorHistory.json\": \"ce98b54636c1c7a8fe56344697aba5be484e4174\"\n    },\n    \"source_checkpoints\": {\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"research/checkpoints/serotine90-zero-gap-predecessor/nongrowth-predecessor-history/ZeroGapNineNineTenNineNongrowthPredecessor.lean.txt\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"research/checkpoints/serotine90-zero-gap-predecessor/nongrowth-predecessor-history/ZeroGapNineNineTenNineSecondPredecessor.lean.txt\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\": \"research/checkpoints/serotine90-zero-gap-predecessor/nongrowth-predecessor-history/ZeroGapThirteenFiveNinePredecessor.lean.txt\"\n    }\n}\n\ndef ng_producer_metadata():\n    return dict(NG_PRODUCER[\"metadata\"])\n\n\ndef ng_producer_receipt():\n    return {\n        **ng_producer_metadata(),\n        \"validated_fresh_modules\": list(NG_PRODUCER[\"modules\"]),\n        \"validated_fresh_keys\": dict(NG_PRODUCER[\"keys\"]),\n        \"validated_audited_endpoints\": list(NG_PRODUCER[\"audits\"]),\n        \"official_acceptance\": True,\n    }\n\n\ndef require_ng_producer_pins():\n    require_control_producer_acceptance_pins()\n    require_ng_history_target_pins()\n    spec = NG_PRODUCER\n    metadata = ng_producer_metadata()\n    require(spec[\"modules\"] == NG_HISTORY_MODULES\n            and spec[\"blobs\"] == NG_HISTORY_BLOBS == metadata[\"source_git_blobs\"]\n            and spec[\"keys\"] == metadata[\"accepted_replay_keys\"]\n            and spec[\"imports\"] == NG_HISTORY_IMPORTS\n            and spec[\"endpoints\"] == NG_HISTORY_ENDPOINTS\n            and spec[\"audits\"] == NG_HISTORY_AUDITS\n            and spec[\"project\"] == NG_HISTORY_PROJECT\n            and spec[\"packet\"] == NG_HISTORY_PACKET\n            and spec[\"runtime\"] == NG_HISTORY_RUNTIME\n            and spec[\"workflow\"] == NG_HISTORY_WORKFLOW\n            and spec[\"success\"] == NG_HISTORY_SUCCESS,\n            \"Original accepted NG-history source or scope differs\")\n    require(metadata[\"tag\"] == \"ng_history\"\n            and metadata[\"expected_fresh_modules\"] == metadata[\"expected_fresh_replays\"] == 3\n            and metadata[\"expected_audited_endpoints\"] == 3\n            and set(spec[\"keys\"]) == set(spec[\"modules\"]),\n            \"Exactly the complete original NG3/3/3 producer is required\")\n    for field in (\"source_commit\", \"base_commit\"):\n        require(isinstance(metadata[field], str)\n                and re.fullmatch(r\"[0-9a-f]{40}\", metadata[field]) is not None,\n                \"Unresolved original NG commit: \" + field)\n    for field in (\"id\", \"run_id\", \"run_attempt\", \"zip_bytes\", \"binding_count\"):\n        require(type(metadata[field]) is int and metadata[field] > 0,\n                \"Unresolved original NG identity: \" + field)\n    require(metadata[\"name\"] ==\n            f\"{spec['runtime']}-evidence-{metadata['run_id']}-{metadata['run_attempt']}\"\n            and isinstance(metadata[\"sha256\"], str)\n            and re.fullmatch(r\"[0-9a-f]{64}\", metadata[\"sha256\"]) is not None,\n            \"Original NG artifact identity differs\")\n    for field in (\"binding_pin\", \"report_pin\", \"acceptance_pin\", \"ledger_pin\"):\n        pin = metadata[field]\n        require(isinstance(pin, dict) and set(pin) == {\"bytes\", \"sha256\"}\n                and type(pin[\"bytes\"]) is int and pin[\"bytes\"] > 0\n                and isinstance(pin[\"sha256\"], str)\n                and re.fullmatch(r\"[0-9a-f]{64}\", pin[\"sha256\"]) is not None,\n                \"Unresolved original NG raw receipt: \" + field)\n    fixed = {spec[\"packet\"] + \"/\" + name for name in\n             (\"restore_inputs.py\", \"candidate-inputs.json\", \"preflight.py\",\n              \"check_result.py\", \"collect_evidence.py\")}\n    fixed.update([spec[\"workflow\"], \"lean/registry.d/\" + spec[\"project\"] + \".json\"])\n    require(set(spec[\"fixed_files\"]) == fixed and len(fixed) == 7,\n            \"Original NG wrapper coverage differs\")\n    for name, blob in spec[\"fixed_files\"].items():\n        require(isinstance(blob, str) and re.fullmatch(r\"[0-9a-f]{40}\", blob) is not None,\n                \"Unresolved original NG wrapper: \" + name)\n    for module in spec[\"modules\"]:\n        require(isinstance(spec[\"keys\"][module], str)\n                and re.fullmatch(r\"[0-9a-f]{64}\", spec[\"keys\"][module]) is not None\n                and spec[\"source_checkpoints\"][module]\n                    == spec[\"packet\"] + \"/\" + module.rsplit(\".\", 1)[1] + \".lean.txt\",\n                \"Original NG key or checkpoint path differs: \" + module)\n\n\ndef require_profile_target_pins():\n    require(len(PROFILE_MODULES) == len(set(PROFILE_MODULES)) == 5\n            and set(PROFILE_BLOBS) == set(PROFILE_IMPORTS) == set(PROFILE_ENDPOINTS)\n                == set(PROFILE_MODULES)\n            and len(PROFILE_AUDITS) == len(set(PROFILE_AUDITS)) == 5\n            and PROFILE_AUDITS == [\n                name for module in PROFILE_MODULES for name in PROFILE_ENDPOINTS[module]]\n            and all(len(PROFILE_ENDPOINTS[module]) == 1 for module in PROFILE_MODULES),\n            \"Exactly five profile/fourth/control roots and five ordered audits are required\")\n    for blob in PROFILE_BLOBS.values():\n        require(isinstance(blob, str) and re.fullmatch(r\"[0-9a-f]{40}\", blob) is not None,\n                \"Unresolved fresh profile source\")\n    require(PROFILE_ACCEPTED_MODULES == [FOUNDATION, NG_FIRST_MODULE, NG_SECOND_MODULE]\n            and PROFILE_ACCEPTED_KEYS == {\n                FOUNDATION: FOUNDATION_KEY,\n                **{module: NG_PRODUCER[\"keys\"][module]\n                   for module in (NG_FIRST_MODULE, NG_SECOND_MODULE)}}\n            and PROFILE_ACCEPTED_SOURCE_BLOBS == {\n                FOUNDATION: FOUNDATION_SOURCE_BLOB,\n                **{module: NG_PRODUCER[\"blobs\"][module]\n                   for module in (NG_FIRST_MODULE, NG_SECOND_MODULE)}}\n            and PROFILE_ACCEPTED_IMPORTS == {\n                FOUNDATION: [\"Std\"], NG_FIRST_MODULE: [FOUNDATION],\n                NG_SECOND_MODULE: [NG_FIRST_MODULE]}\n            and PROFILE_OWNER_PINS == {\n                **OWNER_PINS,\n                \"lean/registry.d/\" + NG_PRODUCER[\"project\"] + \".json\":\n                    NG_PRODUCER[\"fixed_files\"][\"lean/registry.d/\" + NG_PRODUCER[\"project\"] + \".json\"]}\n            and len(PROFILE_OWNER_PINS) == 2\n            and PROFILE_ABSENT_IMPORTS == [FOUNDATION]\n            and PROFILE_PROVENANCE_ONLY_MODULES\n                == [NG_THIRD_MODULE, CONTROL_MODULE, *CONTROL_PROVENANCE_ONLY_MODULES],\n            \"Exact three-input/two-owner original scope differs\")\n    require(set(PROFILE_PRODUCT_PINS) == {\n                name for module in PROFILE_ACCEPTED_MODULES for name in build_paths(module)}\n            and len(PROFILE_PRODUCT_PINS) == 21,\n            \"Exactly21 original product identities are required\")\n    for name, pin in PROFILE_PRODUCT_PINS.items():\n        require(set(pin) == {\"bytes\", \"sha256\"}\n                and type(pin[\"bytes\"]) is int and pin[\"bytes\"] > 0\n                and isinstance(pin[\"sha256\"], str)\n                and re.fullmatch(r\"[0-9a-f]{64}\", pin[\"sha256\"]) is not None,\n                \"Invalid original product pin: \" + name)\n    seen = set()\n    todo = list(PROFILE_MODULES)\n    while todo:\n        module = todo.pop()\n        if module in seen:\n            continue\n        seen.add(module)\n        if module in PROFILE_IMPORTS:\n            imports = PROFILE_IMPORTS[module]\n        else:\n            require(module in PROFILE_ACCEPTED_IMPORTS,\n                    \"Unexpected project dependency: \" + module)\n            imports = PROFILE_ACCEPTED_IMPORTS[module]\n        todo.extend(name for name in imports if name.startswith(\"P196.\"))\n    require(seen == set(PROFILE_MODULES) | set(PROFILE_ACCEPTED_MODULES),\n            \"Fresh five/original three dependency closure differs\")\n\n\ndef profile_input_path(module, relative):\n    require(module in PROFILE_ACCEPTED_MODULES\n            and relative in [source_path(module), *build_paths(module)],\n            \"Unexpected selected original input path\")\n    return relative\n\n\ndef read_ng_producer_packet(directory):\n    require_ng_producer_pins()\n    spec = NG_PRODUCER\n    metadata = ng_producer_metadata()\n    raw_binding = regular_bytes(directory, \"artifact-bindings.json\")\n    check_record(raw_binding, metadata[\"binding_pin\"], \"Original successful NG binding\")\n    binding = parse_json(raw_binding, \"Original successful NG binding\")\n    require(binding[\"source_commit\"] == metadata[\"source_commit\"]\n            and str(binding[\"run_id\"]) == str(metadata[\"run_id\"])\n            and str(binding[\"run_attempt\"]) == str(metadata[\"run_attempt\"])\n            and binding[\"missing\"] == [] and isinstance(binding[\"files\"], dict)\n            and len(binding[\"files\"]) == metadata[\"binding_count\"],\n            \"Wrong or incomplete original NG producer\")\n    payload = {\"artifact-bindings.json\": raw_binding}\n    for name, identity in binding[\"files\"].items():\n        require(name != \"artifact-bindings.json\", \"Self-referential NG binding\")\n        data = regular_bytes(directory, name)\n        check_record(data, identity, \"Bound original NG member: \" + name)\n        payload[name] = data\n    for name, field in ((spec[\"report\"], \"report_pin\"),\n                        (spec[\"acceptance\"], \"acceptance_pin\"), (LEDGER, \"ledger_pin\")):\n        check_record(payload[name], metadata[field], \"Original NG raw receipt: \" + name)\n    for name, blob in spec[\"fixed_files\"].items():\n        require(git_blob(payload[name]) == blob, \"Original NG wrapper differs: \" + name)\n    prefix = \"original/control/\"\n    control, control_binding, growth, growth_binding, neighbour, neighbour_binding = (\n        read_control_producer_packet(safe_path(directory, prefix)))\n    for name, data in control.items():\n        require(prefix + name in payload and payload[prefix + name] == data,\n                \"Outer NG binding lost nested original authority: \" + prefix + name)\n    return {\n        \"payload\": payload, \"binding\": binding,\n        \"nested\": {\n            \"payload\": control, \"binding\": control_binding,\n            \"growth\": growth, \"growth_binding\": growth_binding,\n            \"neighbour\": neighbour, \"neighbour_binding\": neighbour_binding,\n        },\n    }\n\ndef validate_ng_producer(bundle, parser):\n    tag = \"ng_history\"\n    spec = NG_PRODUCER\n    metadata = ng_producer_metadata()\n    payload = bundle[\"payload\"]\n    control = bundle[\"nested\"][\"payload\"]\n    growth = bundle[\"nested\"][\"growth\"]\n    neighbour = bundle[\"nested\"][\"neighbour\"]\n    control_report, control_acceptance, control_intake, control_ledger = (\n        validate_control_producer(control, growth, neighbour, parser))\n    for name in [*CONTROLS, source_path(FOUNDATION), *build_paths(FOUNDATION), *OWNER_PINS]:\n        require(payload[name] == control[name],\n                \"Producer changed an original Foundation/canonical input: \" + tag + \"/\" + name)\n    report = parse_json(payload[spec[\"report\"]], \"Original successful canonical report: \" + tag)\n    validate_report(report, metadata[\"source_commit\"])\n    count = len(spec[\"modules\"])\n    audit_count = len(spec[\"audits\"])\n    require(report[\"mode\"] == \"changed\" and report[\"base\"] == metadata[\"base_commit\"]\n            and report[\"requested_build_modules\"] == sorted(spec[\"modules\"])\n            and report[\"requested_audit_projects\"] == [spec[\"project\"]]\n            and report[\"phases\"][\"build\"][\"selected_module_count\"] == count\n            and report[\"phases\"][\"axioms\"][\"endpoint_entries_checked\"] == audit_count,\n            \"Original producer canonical scope differs: \" + tag)\n    replay = report[\"phases\"][\"kernel_replay\"]\n    require(replay[\"module_count\"] == replay[\"requested_replay_count\"] == count\n            and replay[\"accepted_unchanged_count\"] == replay[\"incomplete_count\"] == 0\n            and replay[\"accepted_module_keys\"] == spec[\"keys\"],\n            \"Original producer first SAME-object replay scope differs: \" + tag)\n    audit = report[\"endpoint_audits\"][spec[\"project\"]]\n    require(audit[\"requested\"] == spec[\"audits\"]\n            and set(audit[\"observed_axioms\"]) == set(spec[\"audits\"]),\n            \"Original producer audit coverage differs: \" + tag)\n    for axioms in audit[\"observed_axioms\"].values():\n        require(isinstance(axioms, list) and set(axioms) <= AXIOMS,\n                \"Original producer used a nonstandard axiom: \" + tag)\n    acceptance = parse_json(payload[spec[\"acceptance\"]], \"Original successful acceptance: \" + tag)\n    intake = parse_json(payload[spec[\"intake\"]], \"Original successful intake: \" + tag)\n    require(acceptance[\"status\"] == \"EXACT_NEW_MODULES_ACCEPTED\"\n            and acceptance[\"source_commit\"] == metadata[\"source_commit\"]\n            and acceptance[\"fresh_modules\"] == spec[\"modules\"]\n            and acceptance[\"fresh_replay_keys\"] == spec[\"keys\"]\n            and acceptance[\"audited_endpoints\"] == spec[\"audits\"]\n            and acceptance[\"observed_axioms\"] == audit[\"observed_axioms\"]\n            and acceptance[\"original_dependency_product_count\"] == 7\n            and acceptance[\"original_dependency_products_and_stat_fingerprints_unchanged\"] is True\n            and acceptance[\"unexpected_dependency_build_log_lines\"] == [],\n            \"Original producer acceptance is incomplete: \" + tag)\n    expected_control = {\n        **control_producer_metadata(),\n        \"validated_fresh_modules\": list(CONTROL_PRODUCER_MODULES),\n        \"validated_fresh_keys\": dict(CONTROL_PRODUCER_KEYS),\n        \"validated_audited_endpoints\": list(CONTROL_PRODUCER_ENDPOINTS),\n        \"official_acceptance\": True,\n    }\n    expected_bindings = {\n        \"control\": record(control[\"artifact-bindings.json\"]),\n        \"growth\": record(growth[\"artifact-bindings.json\"]),\n        \"neighbour\": record(neighbour[\"artifact-bindings.json\"]),\n    }\n    product_names = set(build_paths(FOUNDATION))\n    fresh_names = {name for module in spec[\"modules\"] for name in build_paths(module)}\n    provenance = [CONTROL_MODULE, *CONTROL_PROVENANCE_ONLY_MODULES]\n    require(intake[\"status\"] == spec[\"success\"]\n            and intake[\"carrier_commit\"] == metadata[\"source_commit\"]\n            and intake[\"candidate_base_commit\"] == metadata[\"base_commit\"]\n            and intake[\"candidate_manifest\"]\n                == record(payload[spec[\"packet\"] + \"/candidate-inputs.json\"])\n            and intake[\"target_modules\"] == spec[\"modules\"]\n            and intake[\"requested_new_audits\"] == spec[\"audits\"]\n            and intake[\"accepted_module_keys\"] == {FOUNDATION: FOUNDATION_KEY}\n            and intake[\"dependency_donors\"] == {FOUNDATION: \"control\"}\n            and intake[\"producer\"] == acceptance[\"original_control_producer\"] == expected_control\n            and intake[\"original_growth_producer\"] == acceptance[\"original_growth_producer\"]\n                == control_intake[\"producer\"]\n            and intake[\"original_neighbour_producer\"] == acceptance[\"original_neighbour_producer\"]\n                == control_intake[\"original_neighbour_producer\"]\n            and intake[\"original_early_acceptance_authorities\"]\n                == acceptance[\"original_early_acceptance_authorities\"]\n                == control_intake[\"original_early_acceptance_authorities\"]\n            and intake[\"original_foundation_authority\"]\n                == acceptance[\"original_foundation_authority\"]\n                == control_intake[\"foundation_authority\"]\n            and intake[\"original_bindings\"] == expected_bindings\n            and intake[\"acceptance_authorities\"] == {\n                FOUNDATION: CONTROL_PRODUCER_GROWTH_PREFIX + NEIGHBOUR_PREFIX + FULL_REPORT}\n            and intake[\"provenance_only_modules\"] == acceptance[\"provenance_only_modules\"]\n                == provenance\n            and intake[\"target_ledger_entry_absent\"] is True\n            and set(intake[\"target_products_absent\"]) == fresh_names\n            and len(intake[\"target_products_absent\"]) == 7 * count,\n            \"Original producer intake/authority history differs: \" + tag)\n    for counter in (\"source_overwrites\", \"ledger_entries_synthesized\", \"compiler_invocations\",\n                    \"lake_build_invocations\", \"kernel_replay_invocations\", \"new_mathematical_results\"):\n        require(intake[counter] == 0, \"Original producer intake performed an unauthorized action\")\n    require(set(intake[\"used_original_files\"]) == set(control),\n            \"Original producer consumed-file coverage differs: \" + tag)\n    for name, identity in intake[\"used_original_files\"].items():\n        check_record(control[name], identity, \"Original consumed Control file: \" + tag + \"/\" + name)\n    require(set(intake[\"installed_original_files\"]) == product_names | {LEDGER}\n            and len(intake[\"installed_original_files\"]) == 8\n            and intake[\"installed_original_files\"] == intake[\"validated_install_plan\"]\n            and set(intake[\"installed_dependency_fingerprints\"]) == product_names\n            and intake[\"dependency_original_files\"] == {\n                FOUNDATION: {name: name\n                             for name in [source_path(FOUNDATION), *build_paths(FOUNDATION)]}},\n            \"Original producer one-Foundation custody scope differs: \" + tag)\n    for name in product_names:\n        check_record(payload[name], intake[\"installed_original_files\"][name],\n                     \"Original Foundation product: \" + tag + \"/\" + name)\n        check_record(payload[name], intake[\"installed_dependency_fingerprints\"][name],\n                     \"Original Foundation fingerprint byte identity: \" + tag + \"/\" + name)\n    check_record(control[LEDGER], intake[\"installed_original_files\"][LEDGER],\n                 \"Original producer copied the genuine Control ledger: \" + tag)\n    expected_live = {\"donor\": \"control\", \"path\": LEDGER,\n                     **record(control[LEDGER]), \"entries_synthesized\": 0}\n    require(intake[\"live_ledger\"] == acceptance[\"original_live_ledger\"] == expected_live\n            and FOUNDATION not in control_ledger\n            and intake[\"foundation_entry_present_in_original_ledger\"] is False\n            and acceptance[\"foundation_entry_present_in_original_ledger\"] is False,\n            \"Original producer partial-ledger preservation differs: \" + tag)\n    source = payload[source_path(FOUNDATION)]\n    require(git_blob(source) == FOUNDATION_SOURCE_BLOB\n            and parser.imports(source.decode()) == [\"Std\"]\n            and report[\"source_modules_sha256\"][FOUNDATION] == sha(source)\n            and replay_key(payload[object_stem(FOUNDATION) + \".olean\"],\n                           payload[object_stem(FOUNDATION) + \".trace\"]) == FOUNDATION_KEY\n            and acceptance[\"dependency_identities_unchanged\"] == {FOUNDATION: {\n                \"source_sha256\": sha(source), \"accepted_key\": FOUNDATION_KEY,\n                \"unchanged_file_count\": 8}},\n            \"Original producer lost the accepted Foundation identity: \" + tag)\n    ledger = parse_json(payload[LEDGER], \"Original successful producer ledger: \" + tag)\n    require(all(module not in control_ledger for module in spec[\"modules\"])\n            and ledger == {**control_ledger, **spec[\"keys\"]}\n            and FOUNDATION not in ledger,\n            \"Original producer ledger is not the genuine Control ledger plus its fresh keys: \" + tag)\n    require(acceptance[\"fresh_build_products\"] == {\n        name: record(payload[name]) for module in spec[\"modules\"] for name in build_paths(module)},\n        \"Original accepted fresh-product records differ: \" + tag)\n    for module in spec[\"modules\"]:\n        data = payload[source_path(module)]\n        require(git_blob(data) == spec[\"blobs\"][module]\n                and parser.imports(data.decode()) == spec[\"imports\"][module]\n                and report[\"source_modules_sha256\"][module] == sha(data)\n                and payload[spec[\"source_checkpoints\"][module]] == data,\n                \"Original accepted source/import/checkpoint differs: \" + module)\n        names = re.findall(r\"^\\s*#print\\s+axioms\\s+([A-Za-z0-9_.]+)\\s*$\",\n                           data.decode(), re.MULTILINE)\n        require([name if name.startswith(module + \".\") else module + \".\" + name\n                 for name in names] == spec[\"endpoints\"][module],\n                \"Original source audit declaration differs: \" + module)\n        stem = object_stem(module)\n        require(replay_key(payload[stem + \".olean\"], payload[stem + \".trace\"])\n                == spec[\"keys\"][module] == ledger[module],\n                \"Original accepted SAME-object/trace key differs: \" + module)\n    original_manifest = parse_json(payload[spec[\"packet\"] + \"/candidate-inputs.json\"],\n                                   \"Original successful manifest: \" + tag)\n    require(original_manifest[\"base_commit\"] == metadata[\"base_commit\"]\n            and original_manifest[\"restorer_source_git_blob\"]\n                == spec[\"fixed_files\"][spec[\"packet\"] + \"/restore_inputs.py\"]\n            and original_manifest[\"registry_key\"] == spec[\"project\"]\n            and original_manifest[\"registry_path\"] == \"lean/registry.d/\" + spec[\"project\"] + \".json\"\n            and original_manifest[\"workflow_path\"] == spec[\"workflow\"]\n            and original_manifest[\"endpoints\"] == spec[\"audits\"]\n            and original_manifest[\"expected_fresh_modules\"]\n                == original_manifest[\"expected_fresh_replays\"] == count\n            and original_manifest[\"expected_audited_endpoints\"] == audit_count\n            and original_manifest[\"expected_imported_project_modules\"] == 1\n            and original_manifest[\"accepted_dependencies\"] == {FOUNDATION: FOUNDATION_KEY}\n            and original_manifest[\"dependency_donors\"] == {FOUNDATION: \"control\"}\n            and original_manifest[\"donors\"] == [control_producer_metadata()]\n            and original_manifest[\"ownership_file_blobs\"] == OWNER_PINS\n            and set(original_manifest[\"ownership_files\"]) == set(OWNER_PINS)\n            and original_manifest[\"provenance_only_modules\"] == provenance,\n            \"Original producer manifest authority/scope differs: \" + tag)\n    require(original_manifest[\"targets\"] == [{\n        \"module\": module, \"source_path\": source_path(module),\n        \"source_git_blob\": spec[\"blobs\"][module],\n        \"source_checkpoint_path\": spec[\"source_checkpoints\"][module],\n        \"imports\": spec[\"imports\"][module], \"endpoints\": spec[\"endpoints\"][module],\n    } for module in spec[\"modules\"]], \"Original complete target metadata differs: \" + tag)\n    registry = parse_json(payload[original_manifest[\"registry_path\"]],\n                          \"Original producer registry: \" + tag)\n    require(list(registry) == [spec[\"project\"]], \"Original registry owner differs: \" + tag)\n    entry = registry[spec[\"project\"]]\n    require(entry[\"roots\"] == entry[\"modules\"] == spec[\"modules\"]\n            and entry[\"endpoints\"] == spec[\"audits\"]\n            and entry[\"endpoint_modules\"] == {\n                name: module for module in spec[\"modules\"] for name in spec[\"endpoints\"][module]},\n            \"Original producer registry scope differs: \" + tag)\n    return report, acceptance, intake, ledger\n\n\n\ndef main():\n    require(len(sys.argv) == 3, \"Usage: restore_inputs.py NG_HISTORY_DONOR RECEIPT\")\n    donor_arg, receipt = map(Path, sys.argv[1:])\n    require(not donor_arg.is_symlink(), \"Donor directory is a symlink\")\n    donor = donor_arg.resolve(strict=True)\n    require(donor.is_dir(), \"Extracted original successful NG-history artifact required\")\n    root = Path.cwd().resolve(strict=True)\n    packet = Path(__file__).resolve(strict=True).parent\n    require(packet.relative_to(root).as_posix() == PROFILE_PACKET, \"Wrong2777 profile/fourth/control packet\")\n    receipt = receipt.absolute()\n    require(not receipt.exists() and not receipt.is_symlink(), \"Receipt already exists\")\n    state = {\n        \"schema\": \"serotine90-two-seven-seven-seven-profiles-intake-v1\",\n        \"status\": \"VALIDATING_ORIGINAL_INPUTS\",\n        \"carrier_commit\": os.environ.get(\"GITHUB_SHA\"),\n        \"source_overwrites\": 0, \"ledger_entries_synthesized\": 0,\n        \"compiler_invocations\": 0, \"lake_build_invocations\": 0,\n        \"kernel_replay_invocations\": 0, \"new_mathematical_results\": 0,\n    }\n    write_receipt(receipt, state)\n    try:\n        require_ng_producer_pins()\n        require_profile_target_pins()\n        manifest_raw = regular_bytes(packet, \"candidate-inputs.json\")\n        manifest = parse_json(manifest_raw, \"2777 profile/fourth/control manifest\")\n        require(isinstance(manifest[\"base_commit\"], str)\n                and re.fullmatch(r\"[0-9a-f]{40}\", manifest[\"base_commit\"]) is not None,\n                \"Unresolved candidate base commit\")\n        require(manifest[\"restorer_source_git_blob\"] == git_blob(Path(__file__).read_bytes()),\n                \"Candidate restorer identity differs\")\n        require(manifest[\"registry_key\"] == PROFILE_PROJECT\n                and manifest[\"registry_path\"] == \"lean/registry.d/\" + PROFILE_PROJECT + \".json\"\n                and manifest[\"workflow_path\"] == PROFILE_WORKFLOW\n                and manifest[\"accepted_dependencies\"] == PROFILE_ACCEPTED_KEYS\n                and manifest[\"dependency_donors\"] == {\n                    module: \"ng_history\" for module in PROFILE_ACCEPTED_MODULES}\n                and manifest[\"donors\"] == [ng_producer_metadata()]\n                and manifest[\"provenance_only_modules\"] == PROFILE_PROVENANCE_ONLY_MODULES\n                and manifest[\"endpoints\"] == PROFILE_AUDITS\n                and manifest[\"live_ledger_donor\"] == \"ng_history\"\n                and manifest[\"absent_accepted_ledger_keys\"] == PROFILE_ABSENT_IMPORTS,\n                \"Candidate scope or original successful producer metadata differs\")\n        for name, expected in (\n                (\"expected_fresh_modules\", 5), (\"expected_fresh_replays\", 5),\n                (\"expected_audited_endpoints\", 5),\n                (\"expected_imported_project_modules\", 3)):\n            require(manifest[name] == expected, \"Candidate scope mismatch: \" + name)\n        targets = manifest[\"targets\"]\n        require(isinstance(targets, list) and len(targets) == 5\n                and [row[\"module\"] for row in targets] == PROFILE_MODULES,\n                \"Exactly five ordered fresh profile/fourth/control targets are required\")\n        for target in targets:\n            module = target[\"module\"]\n            require(target == {\n                \"module\": module,\n                \"source_path\": source_path(module),\n                \"source_git_blob\": PROFILE_BLOBS[module],\n                \"source_checkpoint_path\":\n                    PROFILE_PACKET + \"/\" + module.rsplit(\".\", 1)[1] + \".lean.txt\",\n                \"imports\": PROFILE_IMPORTS[module],\n                \"endpoints\": PROFILE_ENDPOINTS[module],\n            }, \"Target source, import or endpoint metadata differs: \" + module)\n        state[\"target_modules\"] = list(PROFILE_MODULES)\n        state[\"requested_new_audits\"] = list(PROFILE_AUDITS)\n        state[\"candidate_manifest\"] = record(manifest_raw)\n        state[\"candidate_base_commit\"] = manifest[\"base_commit\"]\n\n        bundle = read_ng_producer_packet(donor)\n        payload, binding = bundle[\"payload\"], bundle[\"binding\"]\n        control = bundle[\"nested\"][\"payload\"]\n        growth = bundle[\"nested\"][\"growth\"]\n        neighbour = bundle[\"nested\"][\"neighbour\"]\n        for name in CONTROLS:\n            require(regular_bytes(root, name) == payload[name],\n                    \"Checkout differs from an original canonical control: \" + name)\n            if name in CONTROL_PINS:\n                require(sha(payload[name]) == CONTROL_PINS[name],\n                        \"Canonical control pin differs: \" + name)\n        require(payload[\"lean/lean-toolchain\"].decode().strip() == TOOLCHAIN,\n                \"Pinned toolchain differs\")\n        spec = importlib.util.spec_from_file_location(\n            \"serotine90_profiles_pinned_parser\", safe_path(root, \"tools/lean_source.py\"))\n        require(spec is not None and spec.loader is not None, \"Pinned parser unavailable\")\n        parser = importlib.util.module_from_spec(spec)\n        spec.loader.exec_module(parser)\n        report, acceptance, producer_intake, original_ledger = validate_ng_producer(bundle, parser)\n        for name, pin in PROFILE_PRODUCT_PINS.items():\n            check_record(payload[name], pin, \"Fixed original selected product: \" + name)\n        require(FOUNDATION not in original_ledger,\n                \"Original NG ledger unexpectedly contains the Foundation key\")\n        for module, key in PROFILE_ACCEPTED_KEYS.items():\n            if module != FOUNDATION:\n                require(original_ledger.get(module) == key,\n                        \"Selected original NG key is absent or changed: \" + module)\n\n        protected = {name: payload[name] for name in CONTROLS}\n        for path in packet.rglob(\"*\"):\n            if path.is_file():\n                name = path.relative_to(root).as_posix()\n                protected[name] = regular_bytes(root, name)\n        imports_of_imports = PROFILE_ACCEPTED_IMPORTS\n        for module in PROFILE_ACCEPTED_MODULES:\n            name = source_path(module)\n            data = regular_bytes(root, name)\n            require(data == payload[name]\n                    and git_blob(data) == PROFILE_ACCEPTED_SOURCE_BLOBS[module]\n                    and parser.imports(data.decode()) == imports_of_imports[module],\n                    \"Checkout differs from the exact accepted source closure: \" + module)\n            protected[name] = data\n        for target in targets:\n            module = target[\"module\"]\n            source = regular_bytes(root, target[\"source_path\"])\n            require(git_blob(source) == PROFILE_BLOBS[module]\n                    and parser.imports(source.decode()) == PROFILE_IMPORTS[module],\n                    \"Fresh source or exact direct imports differ: \" + module)\n            audits = re.findall(r\"^\\s*#print\\s+axioms\\s+([A-Za-z0-9_.]+)\\s*$\",\n                                source.decode(), re.MULTILINE)\n            qualified = [name if name.startswith(module + \".\")\n                         else module + \".\" + name for name in audits]\n            require(qualified == PROFILE_ENDPOINTS[module],\n                    \"Fresh source audit declaration differs: \" + module)\n            require(regular_bytes(root, target[\"source_checkpoint_path\"]) == source,\n                    \"Fresh source/checkpoint mismatch: \" + module)\n            protected[target[\"source_path\"]] = source\n            protected[target[\"source_checkpoint_path\"]] = source\n        registry_raw = regular_bytes(root, manifest[\"registry_path\"])\n        registry = parse_json(registry_raw, \"Fresh2777 profile/fourth/control registry\")\n        require(list(registry) == [PROFILE_PROJECT], \"Unexpected registry owner\")\n        entry = registry[PROFILE_PROJECT]\n        require(entry[\"roots\"] == entry[\"modules\"] == PROFILE_MODULES\n                and entry[\"endpoints\"] == PROFILE_AUDITS\n                and entry[\"endpoint_modules\"] == {\n                    name: module for module in PROFILE_MODULES\n                    for name in PROFILE_ENDPOINTS[module]},\n                \"Registry must contain exactly five fresh roots and five ordered audits\")\n        protected[manifest[\"registry_path\"]] = registry_raw\n        protected[PROFILE_WORKFLOW] = regular_bytes(root, PROFILE_WORKFLOW)\n        require(manifest[\"ownership_file_blobs\"] == PROFILE_OWNER_PINS\n                and set(manifest[\"ownership_files\"]) == set(PROFILE_OWNER_PINS),\n                \"Original ownership pin coverage differs\")\n        for name, blob in PROFILE_OWNER_PINS.items():\n            data = regular_bytes(root, name)\n            require(git_blob(data) == blob, \"Original ownership file changed: \" + name)\n            protected[name] = data\n\n        target_products = [name for module in PROFILE_MODULES for name in build_paths(module)]\n        require(len(target_products) == 35 and len(set(target_products)) == 35,\n                \"Fresh target product coverage differs\")\n        for name in target_products:\n            require(not safe_path(root, name).exists(), \"Fresh target output exists: \" + name)\n        require(all(module not in original_ledger for module in PROFILE_MODULES),\n                \"Fresh key exists in original ledger\")\n        if safe_path(root, LEDGER).exists():\n            current_ledger = parse_json(regular_bytes(root, LEDGER), \"Preexisting ledger\")\n            require(all(module not in current_ledger for module in PROFILE_MODULES),\n                    \"Fresh target already has a live key\")\n        install = {name: payload[name] for module in PROFILE_ACCEPTED_MODULES\n                   for name in build_paths(module)}\n        require(len(install) == 21, \"Exactly21 selected original products may be installed\")\n        install[LEDGER] = payload[LEDGER]\n        require(len(install) == 22, \"Exactly21 products plus one genuine original NG ledger required\")\n        for name, data in install.items():\n            dest = safe_path(root, name)\n            if dest.exists():\n                require(dest.is_file() and dest.read_bytes() == data,\n                        \"Different preexisting installation destination: \" + name)\n        agents, absent_agents = agent_snapshots(\n            root, list(protected) + list(install) + target_products)\n        protected.update(agents)\n        state[\"accepted_module_keys\"] = dict(PROFILE_ACCEPTED_KEYS)\n        state[\"dependency_donors\"] = {\n            module: \"ng_history\" for module in PROFILE_ACCEPTED_MODULES}\n        state[\"acceptance_authorities\"] = {\n            FOUNDATION: \"original/control/\" + CONTROL_PRODUCER_GROWTH_PREFIX + NEIGHBOUR_PREFIX + FULL_REPORT,\n            NG_FIRST_MODULE: NG_PRODUCER[\"report\"],\n            NG_SECOND_MODULE: NG_PRODUCER[\"report\"],\n        }\n        state[\"producer\"] = ng_producer_receipt()\n        state[\"original_control_producer\"] = producer_intake[\"producer\"]\n        state[\"original_growth_producer\"] = producer_intake[\"original_growth_producer\"]\n        state[\"original_neighbour_producer\"] = producer_intake[\"original_neighbour_producer\"]\n        state[\"original_early_acceptance_authorities\"] = (\n            producer_intake[\"original_early_acceptance_authorities\"])\n        state[\"original_foundation_authority\"] = producer_intake[\"original_foundation_authority\"]\n        state[\"used_original_files\"] = {name: record(data) for name, data in payload.items()}\n        state[\"original_bindings\"] = {\n            \"ng_history\": record(payload[\"artifact-bindings.json\"]),\n            \"control\": record(control[\"artifact-bindings.json\"]),\n            \"growth\": record(growth[\"artifact-bindings.json\"]),\n            \"neighbour\": record(neighbour[\"artifact-bindings.json\"]),\n        }\n        state[\"dependency_original_files\"] = {\n            module: {name: profile_input_path(module, name)\n                     for name in [source_path(module), *build_paths(module)]}\n            for module in PROFILE_ACCEPTED_MODULES\n        }\n        state[\"protected_checkout_files\"] = {name: record(data) for name, data in protected.items()}\n        state[\"protected_absent_agents_files\"] = absent_agents\n        state[\"validated_install_plan\"] = {name: record(data) for name, data in install.items()}\n        state[\"live_ledger\"] = {\n            \"donor\": \"ng_history\", \"path\": LEDGER,\n            **record(payload[LEDGER]), \"entries_synthesized\": 0,\n        }\n        state[\"foundation_entry_present_in_original_ledger\"] = FOUNDATION in original_ledger\n        state[\"absent_accepted_ledger_keys\"] = list(PROFILE_ABSENT_IMPORTS)\n        state[\"target_products_absent\"] = target_products\n        state[\"target_ledger_entry_absent\"] = True\n        state[\"provenance_only_modules\"] = list(PROFILE_PROVENANCE_ONLY_MODULES)\n        state[\"download_integrity_scope\"] = (\n            \"The original successful NG-history artifact ID/run/name and recorded ZIP digest are pinned. \"\n            \"This directory reader authenticates its original binding and every bound file, \"\n            \"including the complete original NG3/3/3 acceptance and retained Control/Growth/Neighbour/Foundation chain. \"\n            \"It does not claim to rehash an unavailable ZIP.\")\n        state[\"status\"] = \"ALL_INPUTS_VALIDATED_BEFORE_INSTALLATION\"\n        write_receipt(receipt, state)\n\n        for name, data in install.items():\n            install_exact(root, name, data)\n        for name, data in install.items():\n            require(regular_bytes(root, name) == data, \"Installed original bytes changed: \" + name)\n        for name, data in protected.items():\n            require(regular_bytes(root, name) == data, \"Protected checkout bytes changed: \" + name)\n        for name in absent_agents:\n            require(not safe_path(root, name).exists(), \"Intake created an instruction file: \" + name)\n        require(regular_bytes(root, LEDGER) == payload[LEDGER]\n                and parse_json(regular_bytes(root, LEDGER), \"Preserved original NG ledger\")\n                    == original_ledger,\n                \"Original NG partial ledger bytes changed\")\n        for name in target_products:\n            require(not safe_path(root, name).exists(), \"Intake created a fresh target product: \" + name)\n        state[\"installed_original_files\"] = dict(state[\"validated_install_plan\"])\n        state[\"installed_dependency_fingerprints\"] = {\n            name: installed_file_fingerprint(root, name)\n            for module in PROFILE_ACCEPTED_MODULES for name in build_paths(module)\n        }\n        require(len(state[\"installed_dependency_fingerprints\"]) == 21,\n                \"Original selected product fingerprint coverage differs\")\n        state[\"status\"] = PROFILE_SUCCESS\n        write_receipt(receipt, state)\n        print(json.dumps({\n            \"status\": PROFILE_SUCCESS, \"receipt\": str(receipt),\n            \"target_modules\": PROFILE_MODULES, \"accepted_dependency_modules\": 3,\n            \"installed_build_products\": 21, \"installed_original_files\": 22,\n            \"live_ledger_donor\": \"ng_history\",\n            \"validated_producer_modules\": 3, \"validated_producer_audits\": 3",
+      "full_forward_exact": true,
+      "full_inverse_exact": true
+    },
+    "manifest": {
+      "before_git_blob": "23f79fa27508d27c00837eacf639ffbf35cd5365",
+      "after_git_blob": "2101af9b97eabc19f4ab176269e34709b4d291cf",
+      "before_characters": 5786,
+      "after_characters": 8446,
+      "before_bytes": 5786,
+      "after_bytes": 8446,
+      "common_prefix_characters": 1479,
+      "common_suffix_characters": 7,
+      "before_middle": "\n  ],\n  \"registry_path\": \"lean/registry.d/Actual196ZeroGapTwoSevenSevenSevenProfiles.json\",\n  \"registry_key\": \"Actual196ZeroGapTwoSevenSevenSevenProfiles\",\n  \"workflow_path\": \".github/workflows/research-serotine90-two-seven-seven-seven-profiles.yml\",\n  \"endpoints\": [\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenPredecessor.two_seven_seven_seven_nongrowth_predecessor_entry\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenGrowthPredecessor.two_seven_seven_seven_growth_predecessor_entry\"\n  ],\n  \"expected_fresh_modules\": 2,\n  \"expected_fresh_replays\": 2,\n  \"expected_audited_endpoints\": 2,\n  \"expected_imported_project_modules\": 3,\n  \"accepted_dependencies\": {\n    \"P196.Foundations.LychrelDigitSums\": \"24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"f46bc7844ebd15fefab49150c8fd8c263b1eb6ecee05ab26940945d9f0ff6978\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"5df27b15e4e6d6edf93742c87c511c711f3c72086026200cdc401c29940ae6f0\"\n  },\n  \"dependency_donors\": {\n    \"P196.Foundations.LychrelDigitSums\": \"ng_history\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"ng_history\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"ng_history\"\n  },\n  \"provenance_only_modules\": [\n    \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenBoundaryControl\",\n    \"P196.Foundations.IncomingCarry\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthNineStrip\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthCentreModNine\"\n  ],\n  \"ownership_files\": [\n    \"lean/registry.d/Actual196ZeroGapMarkerNeighbourRestrictions.json\",\n    \"lean/registry.d/Actual196ZeroGapNongrowthPredecessorHistory.json\"\n  ],\n  \"ownership_file_blobs\": {\n    \"lean/registry.d/Actual196ZeroGapMarkerNeighbourRestrictions.json\": \"d83e7e2e414ff2a1965910ff92f02e1599dd1ab7\",\n    \"lean/registry.d/Actual196ZeroGapNongrowthPredecessorHistory.json\": \"ce98b54636c1c7a8fe56344697aba5be484e4174\"\n  },\n  \"restorer_source_git_blob\": null,\n  \"donors\": [\n    {\n      \"tag\": \"ng_history\",\n      \"id\": 17844940323,\n      \"run_id\": 51775428889,\n      \"run_attempt\": 1,\n      \"name\": \"serotine90-nongrowth-predecessor-history-evidence-51775428889-1\",\n      \"source_commit\": \"fb47878abb19d971c2d75ea063bda790594bad90\",\n      \"base_commit\": \"a290285986a24c4af63118232992304107fa2981\",\n      \"zip_bytes\": 63252982,\n      \"sha256\": \"77f15ac74575c5e47300ac1374368da0374ec8537d3ae0f0c321e0dc819a7d71\",\n      \"binding_count\": 653,\n      \"binding_pin\": {\n        \"bytes\": 160836,\n        \"sha256\": \"a3ec24e64438ce08afd79bced1b0b5fdd92757f67b0f9e4c7058bee2817aa772\"\n      },\n      \"report_pin\": {\n        \"bytes\": 814553,\n        \"sha256\": \"b668995e31bc3526fb137243338bb0b0ec96864e8b3bdecc641f703f8828f9ae\"\n      },\n      \"acceptance_pin\": {\n        \"bytes\": 18259,\n        \"sha256\": \"8e8371dd3f81d2acc22e51daab6bef8f60415845757dcff82e67b63d82127660\"\n      },\n      \"ledger_pin\": {\n        \"bytes\": 3596,\n        \"sha256\": \"cd3939f726b059fbe786b6982141b79221d5b4dab97cfa53be841195f6efa3fa\"\n      },\n      \"source_git_blobs\": {\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"46a5c0031ed8f6c0552054487d911f1ffabfc1ae\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"f9e170b0bcc16581c003ccb2c2dc11eb4a3c6729\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\": \"5d74f76355ca5113a91bd49bfcc6f14de0c0db7d\"\n      },\n      \"accepted_replay_keys\": {\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"f46bc7844ebd15fefab49150c8fd8c263b1eb6ecee05ab26940945d9f0ff6978\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"5df27b15e4e6d6edf93742c87c511c711f3c72086026200cdc401c29940ae6f0\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\": \"a8279f7f1b1c2ff751426f729ad1d76bc8f5318847fafa52ff3d360130edd237\"\n      },\n      \"expected_fresh_modules\": 3,\n      \"expected_fresh_replays\": 3,\n      \"expected_audited_endpoints\": 3\n    }",
+      "after_middle": ",\n    {\n      \"module\": \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth\",\n      \"source_git_blob\": \"a86f79d4e85c89f8a25bddd596549ba0df740cc0\",\n      \"imports\": [\n        \"Std\"\n      ],\n      \"endpoints\": [\n        \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth.nongrowth_fourth_five_affine\"\n      ],\n      \"source_path\": \"lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenEarlierFourth.lean\",\n      \"source_checkpoint_path\": \"research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-profiles/ZeroGapTwoSevenSevenSevenEarlierFourth.lean.txt\"\n    },\n    {\n      \"module\": \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourthPhysical\",\n      \"source_git_blob\": \"5b01f47ef064b512d81d55d26cb0eff29bd5b8d4\",\n      \"imports\": [\n        \"P196.Foundations.LychrelDigitSums\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth\"\n      ],\n      \"endpoints\": [\n        \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourthPhysical.nongrowth_fourth_five_affine_actual_cuts\"\n      ],\n      \"source_path\": \"lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenEarlierFourthPhysical.lean\",\n      \"source_checkpoint_path\": \"research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-profiles/ZeroGapTwoSevenSevenSevenEarlierFourthPhysical.lean.txt\"\n    },\n    {\n      \"module\": \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSecondFourteenControl\",\n      \"source_git_blob\": \"9edc5a1a82576d795245f45dd58c701c52ddf4cf\",\n      \"imports\": [\n        \"P196.Foundations.LychrelDigitSums\"\n      ],\n      \"endpoints\": [\n        \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSecondFourteenControl.growing_two_seven_seven_seven_second_fourteen_control\"\n      ],\n      \"source_path\": \"lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSecondFourteenControl.lean\",\n      \"source_checkpoint_path\": \"research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-profiles/ZeroGapTwoSevenSevenSevenSecondFourteenControl.lean.txt\"\n    }\n  ],\n  \"registry_path\": \"lean/registry.d/Actual196ZeroGapTwoSevenSevenSevenProfiles.json\",\n  \"registry_key\": \"Actual196ZeroGapTwoSevenSevenSevenProfiles\",\n  \"workflow_path\": \".github/workflows/research-serotine90-two-seven-seven-seven-profiles.yml\",\n  \"endpoints\": [\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenPredecessor.two_seven_seven_seven_nongrowth_predecessor_entry\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenGrowthPredecessor.two_seven_seven_seven_growth_predecessor_entry\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth.nongrowth_fourth_five_affine\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourthPhysical.nongrowth_fourth_five_affine_actual_cuts\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSecondFourteenControl.growing_two_seven_seven_seven_second_fourteen_control\"\n  ],\n  \"expected_fresh_modules\": 5,\n  \"expected_fresh_replays\": 5,\n  \"expected_audited_endpoints\": 5,\n  \"expected_imported_project_modules\": 3,\n  \"accepted_dependencies\": {\n    \"P196.Foundations.LychrelDigitSums\": \"24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"f46bc7844ebd15fefab49150c8fd8c263b1eb6ecee05ab26940945d9f0ff6978\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"5df27b15e4e6d6edf93742c87c511c711f3c72086026200cdc401c29940ae6f0\"\n  },\n  \"dependency_donors\": {\n    \"P196.Foundations.LychrelDigitSums\": \"ng_history\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"ng_history\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"ng_history\"\n  },\n  \"provenance_only_modules\": [\n    \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenBoundaryControl\",\n    \"P196.Foundations.IncomingCarry\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthNineStrip\",\n    \"P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthCentreModNine\"\n  ],\n  \"ownership_files\": [\n    \"lean/registry.d/Actual196ZeroGapMarkerNeighbourRestrictions.json\",\n    \"lean/registry.d/Actual196ZeroGapNongrowthPredecessorHistory.json\"\n  ],\n  \"ownership_file_blobs\": {\n    \"lean/registry.d/Actual196ZeroGapMarkerNeighbourRestrictions.json\": \"d83e7e2e414ff2a1965910ff92f02e1599dd1ab7\",\n    \"lean/registry.d/Actual196ZeroGapNongrowthPredecessorHistory.json\": \"ce98b54636c1c7a8fe56344697aba5be484e4174\"\n  },\n  \"restorer_source_git_blob\": \"0ccd4dac076e45e89474f75b7345fc6651e704bf\",\n  \"donors\": [\n    {\n      \"tag\": \"ng_history\",\n      \"id\": 17844940323,\n      \"run_id\": 51775428889,\n      \"run_attempt\": 1,\n      \"name\": \"serotine90-nongrowth-predecessor-history-evidence-51775428889-1\",\n      \"source_commit\": \"fb47878abb19d971c2d75ea063bda790594bad90\",\n      \"base_commit\": \"a290285986a24c4af63118232992304107fa2981\",\n      \"zip_bytes\": 63252982,\n      \"sha256\": \"77f15ac74575c5e47300ac1374368da0374ec8537d3ae0f0c321e0dc819a7d71\",\n      \"binding_count\": 653,\n      \"binding_pin\": {\n        \"bytes\": 160836,\n        \"sha256\": \"a3ec24e64438ce08afd79bced1b0b5fdd92757f67b0f9e4c7058bee2817aa772\"\n      },\n      \"report_pin\": {\n        \"bytes\": 814553,\n        \"sha256\": \"b668995e31bc3526fb137243338bb0b0ec96864e8b3bdecc641f703f8828f9ae\"\n      },\n      \"acceptance_pin\": {\n        \"bytes\": 18259,\n        \"sha256\": \"8e8371dd3f81d2acc22e51daab6bef8f60415845757dcff82e67b63d82127660\"\n      },\n      \"ledger_pin\": {\n        \"bytes\": 3596,\n        \"sha256\": \"cd3939f726b059fbe786b6982141b79221d5b4dab97cfa53be841195f6efa3fa\"\n      },\n      \"source_git_blobs\": {\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"46a5c0031ed8f6c0552054487d911f1ffabfc1ae\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"f9e170b0bcc16581c003ccb2c2dc11eb4a3c6729\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\": \"5d74f76355ca5113a91bd49bfcc6f14de0c0db7d\"\n      },\n      \"accepted_replay_keys\": {\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor\": \"f46bc7844ebd15fefab49150c8fd8c263b1eb6ecee05ab26940945d9f0ff6978\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor\": \"5df27b15e4e6d6edf93742c87c511c711f3c72086026200cdc401c29940ae6f0\",\n        \"P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor\": \"a8279f7f1b1c2ff751426f729ad1d76bc8f5318847fafa52ff3d360130edd237\"\n      },\n      \"expected_fresh_modules\": 3,\n      \"expected_fresh_replays\": 3,\n      \"expected_audited_endpoints\": 3\n    }\n  ],\n  \"live_ledger_donor\": \"ng_history\",\n  \"absent_accepted_ledger_keys\": [\n    \"P196.Foundations.LychrelDigitSums\"",
+      "full_forward_exact": true,
+      "full_inverse_exact": true
+    }
+  },
+  "preserved_authority": {
+    "prefix_characters": 74393,
+    "non_main_functions": 36,
+    "whole_prefix_exact": true,
+    "no_redefined_historical_constants": true
+  },
+  "added_helpers": 7,
+  "total_functions_including_main": 44,
+  "main_positional_stages": [
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 496,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 1720,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 1806,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 1881,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 1955,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 2084,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 2241,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 2318,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 2575,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 2901,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 3219,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 3304,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 3394,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 3448,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 3594,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 3656,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 5193,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 5387,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 5808,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 5889,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 6300,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 6849,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 6921,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 6992,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 7050,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 7163,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 7211,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 7409,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 7449,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 7519,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 7598,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 7704,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 7947,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 8329,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 8605,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 8735,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 9508,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 9614,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 11061,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 11763,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 13343,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 13574,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 13677,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "fresh constant namespace",
+      "offset_chars": 13749,
+      "from": "NG_HISTORY_",
+      "to": "PROFILE_"
+    },
+    {
+      "label": "original donor CLI",
+      "offset_chars": 71,
+      "from": "CONTROL_DONOR RECEIPT",
+      "to": "NG_HISTORY_DONOR RECEIPT"
+    },
+    {
+      "label": "original donor description",
+      "offset_chars": 291,
+      "from": "Extracted original successful Control artifact required",
+      "to": "Extracted original successful NG-history artifact required"
+    },
+    {
+      "label": "current packet description",
+      "offset_chars": 519,
+      "from": "Wrong NG-history packet",
+      "to": "Wrong2777 profile/fourth/control packet"
+    },
+    {
+      "label": "current receipt schema",
+      "offset_chars": 716,
+      "from": "serotine90-nongrowth-predecessor-history-intake-v1",
+      "to": "serotine90-two-seven-seven-seven-profiles-intake-v1"
+    },
+    {
+      "label": "original producer guard",
+      "offset_chars": 1131,
+      "from": "require_control_producer_acceptance_pins()",
+      "to": "require_ng_producer_pins()"
+    },
+    {
+      "label": "fresh target guard",
+      "offset_chars": 1166,
+      "from": "require_ng_history_target_pins()",
+      "to": "require_profile_target_pins()"
+    },
+    {
+      "label": "current manifest description",
+      "offset_chars": 1310,
+      "from": "\"NG-history manifest\"",
+      "to": "\"2777 profile/fourth/control manifest\""
+    },
+    {
+      "label": "original donor tag",
+      "offset_chars": 2081,
+      "from": "\"control\"",
+      "to": "\"ng_history\""
+    },
+    {
+      "label": "original donor tag",
+      "offset_chars": 9614,
+      "from": "\"control\"",
+      "to": "\"ng_history\""
+    },
+    {
+      "label": "original donor tag",
+      "offset_chars": 10676,
+      "from": "\"control\"",
+      "to": "\"ng_history\""
+    },
+    {
+      "label": "original donor tag",
+      "offset_chars": 11441,
+      "from": "\"control\"",
+      "to": "\"ng_history\""
+    },
+    {
+      "label": "original donor tag",
+      "offset_chars": 13940,
+      "from": "\"control\"",
+      "to": "\"ng_history\""
+    },
+    {
+      "label": "original metadata getter",
+      "offset_chars": 2177,
+      "from": "control_producer_metadata()",
+      "to": "ng_producer_metadata()"
+    },
+    {
+      "label": "original metadata getter",
+      "offset_chars": 9849,
+      "from": "control_producer_metadata()",
+      "to": "ng_producer_metadata()"
+    },
+    {
+      "label": "fresh module count",
+      "offset_chars": 2485,
+      "from": "(\"expected_fresh_modules\", 3)",
+      "to": "(\"expected_fresh_modules\", 5)"
+    },
+    {
+      "label": "fresh replay count",
+      "offset_chars": 2516,
+      "from": "(\"expected_fresh_replays\", 3)",
+      "to": "(\"expected_fresh_replays\", 5)"
+    },
+    {
+      "label": "fresh audit count",
+      "offset_chars": 2594,
+      "from": "PROFILE_AUDIT_COUNT",
+      "to": "5"
+    },
+    {
+      "label": "original imported count",
+      "offset_chars": 2614,
+      "from": "(\"expected_imported_project_modules\", 1)",
+      "to": "(\"expected_imported_project_modules\", 3)"
+    },
+    {
+      "label": "target list length",
+      "offset_chars": 2826,
+      "from": "len(targets) == 3",
+      "to": "len(targets) == 5"
+    },
+    {
+      "label": "target description",
+      "offset_chars": 2936,
+      "from": "Exactly three ordered fresh NG-history targets are required",
+      "to": "Exactly five ordered fresh profile/fourth/control targets are required"
+    },
+    {
+      "label": "reader bundle",
+      "offset_chars": 3809,
+      "from": "        payload, binding, growth, growth_binding, neighbour, neighbour_binding = (\n            read_control_producer_packet(donor))",
+      "to": "        bundle = read_ng_producer_packet(donor)\n        payload, binding = bundle[\"payload\"], bundle[\"binding\"]\n        control = bundle[\"nested\"][\"payload\"]\n        growth = bundle[\"nested\"][\"growth\"]\n        neighbour = bundle[\"nested\"][\"neighbour\"]"
+    },
+    {
+      "label": "parser namespace",
+      "offset_chars": 4598,
+      "from": "serotine90_ng_history_pinned_parser",
+      "to": "serotine90_profiles_pinned_parser"
+    },
+    {
+      "label": "full original NG validation",
+      "offset_chars": 4861,
+      "from": "        report, acceptance, producer_intake, original_ledger = validate_control_producer(\n            payload, growth, neighbour, parser)",
+      "to": "        report, acceptance, producer_intake, original_ledger = validate_ng_producer(bundle, parser)\n        for name, pin in PROFILE_PRODUCT_PINS.items():\n            check_record(payload[name], pin, \"Fixed original selected product: \" + name)\n        require(FOUNDATION not in original_ledger,\n                \"Original NG ledger unexpectedly contains the Foundation key\")\n        for module, key in PROFILE_ACCEPTED_KEYS.items():\n            if module != FOUNDATION:\n                require(original_ledger.get(module) == key,\n                        \"Selected original NG key is absent or changed: \" + module)"
+    },
+    {
+      "label": "complete selected import map",
+      "offset_chars": 5733,
+      "from": "imports_of_imports = {FOUNDATION: [\"Std\"]}",
+      "to": "imports_of_imports = PROFILE_ACCEPTED_IMPORTS"
+    },
+    {
+      "label": "fresh registry description",
+      "offset_chars": 7394,
+      "from": "Fresh NG-history registry",
+      "to": "Fresh2777 profile/fourth/control registry"
+    },
+    {
+      "label": "fresh registry count",
+      "offset_chars": 7880,
+      "from": "Registry must contain exactly three fresh roots and three ordered audits",
+      "to": "Registry must contain exactly five fresh roots and five ordered audits"
+    },
+    {
+      "label": "fresh product absence count",
+      "offset_chars": 8634,
+      "from": "len(target_products) == 21 and len(set(target_products)) == 21",
+      "to": "len(target_products) == 35 and len(set(target_products)) == 35"
+    },
+    {
+      "label": "selected installation count",
+      "offset_chars": 9442,
+      "from": "require(len(install) == 7, \"Only Foundation's seven original products may be installed\")",
+      "to": "require(len(install) == 21, \"Exactly21 selected original products may be installed\")"
+    },
+    {
+      "label": "products plus ledger count",
+      "offset_chars": 9577,
+      "from": "require(len(install) == 8, \"Exactly seven products plus one genuine ledger required\")",
+      "to": "require(len(install) == 22, \"Exactly21 products plus one genuine original NG ledger required\")"
+    },
+    {
+      "label": "manifest live ledger and absence guards",
+      "offset_chars": 2292,
+      "from": "                and manifest[\"endpoints\"] == PROFILE_AUDITS,",
+      "to": "                and manifest[\"endpoints\"] == PROFILE_AUDITS\n                and manifest[\"live_ledger_donor\"] == \"ng_history\"\n                and manifest[\"absent_accepted_ledger_keys\"] == PROFILE_ABSENT_IMPORTS,"
+    },
+    {
+      "label": "selected historical acceptance paths",
+      "offset_chars": 10422,
+      "from": "        state[\"acceptance_authorities\"] = {\n            FOUNDATION: CONTROL_PRODUCER_GROWTH_PREFIX + NEIGHBOUR_PREFIX + FULL_REPORT,\n        }",
+      "to": "        state[\"acceptance_authorities\"] = {\n            FOUNDATION: \"original/control/\" + CONTROL_PRODUCER_GROWTH_PREFIX + NEIGHBOUR_PREFIX + FULL_REPORT,\n            NG_FIRST_MODULE: NG_PRODUCER[\"report\"],\n            NG_SECOND_MODULE: NG_PRODUCER[\"report\"],\n        }"
+    },
+    {
+      "label": "original producer and preserved history",
+      "offset_chars": 10692,
+      "from": "        state[\"producer\"] = {\n            **ng_producer_metadata(),\n            \"validated_fresh_modules\": list(CONTROL_PRODUCER_MODULES),\n            \"validated_fresh_keys\": dict(CONTROL_PRODUCER_KEYS),\n            \"validated_audited_endpoints\": list(CONTROL_PRODUCER_ENDPOINTS),\n            \"official_acceptance\": True,\n        }\n        state[\"original_growth_producer\"] = producer_intake[\"producer\"]\n        state[\"original_neighbour_producer\"] = producer_intake[\"original_neighbour_producer\"]\n        state[\"original_early_acceptance_authorities\"] = (\n            producer_intake[\"original_early_acceptance_authorities\"])\n        state[\"original_foundation_authority\"] = producer_intake[\"foundation_authority\"]\n",
+      "to": "        state[\"producer\"] = ng_producer_receipt()\n        state[\"original_control_producer\"] = producer_intake[\"producer\"]\n        state[\"original_growth_producer\"] = producer_intake[\"original_growth_producer\"]\n        state[\"original_neighbour_producer\"] = producer_intake[\"original_neighbour_producer\"]\n        state[\"original_early_acceptance_authorities\"] = (\n            producer_intake[\"original_early_acceptance_authorities\"])\n        state[\"original_foundation_authority\"] = producer_intake[\"original_foundation_authority\"]\n"
+    },
+    {
+      "label": "all four original bindings",
+      "offset_chars": 11318,
+      "from": "        state[\"original_bindings\"] = {\n            \"ng_history\": record(payload[\"artifact-bindings.json\"]),\n            \"growth\": record(growth[\"artifact-bindings.json\"]),\n            \"neighbour\": record(neighbour[\"artifact-bindings.json\"]),\n        }",
+      "to": "        state[\"original_bindings\"] = {\n            \"ng_history\": record(payload[\"artifact-bindings.json\"]),\n            \"control\": record(control[\"artifact-bindings.json\"]),\n            \"growth\": record(growth[\"artifact-bindings.json\"]),\n            \"neighbour\": record(neighbour[\"artifact-bindings.json\"]),\n        }"
+    },
+    {
+      "label": "selected input path function",
+      "offset_chars": 11710,
+      "from": "ng_history_input_path(module, name)",
+      "to": "profile_input_path(module, name)"
+    },
+    {
+      "label": "explicit absent old key receipt",
+      "offset_chars": 12302,
+      "from": "        state[\"foundation_entry_present_in_original_ledger\"] = FOUNDATION in original_ledger",
+      "to": "        state[\"foundation_entry_present_in_original_ledger\"] = FOUNDATION in original_ledger\n        state[\"absent_accepted_ledger_keys\"] = list(PROFILE_ABSENT_IMPORTS)"
+    },
+    {
+      "label": "complete original NG download description",
+      "offset_chars": 12707,
+      "from": "            \"The original successful Control artifact ID/run/name and recorded ZIP digest are pinned. \"\n            \"This directory reader authenticates its original binding and every bound file, \"\n            \"including the complete retained Growth/Neighbour/Foundation authority chain. \"\n            \"It does not claim to rehash an unavailable ZIP.\"",
+      "to": "            \"The original successful NG-history artifact ID/run/name and recorded ZIP digest are pinned. \"\n            \"This directory reader authenticates its original binding and every bound file, \"\n            \"including the complete original NG3/3/3 acceptance and retained Control/Growth/Neighbour/Foundation chain. \"\n            \"It does not claim to rehash an unavailable ZIP.\""
+    },
+    {
+      "label": "raw genuine NG ledger preservation",
+      "offset_chars": 13714,
+      "from": "        require(parse_json(regular_bytes(root, LEDGER), \"Preserved original ledger\") == original_ledger,\n                \"Original Control partial ledger changed\")",
+      "to": "        require(regular_bytes(root, LEDGER) == payload[LEDGER]\n                and parse_json(regular_bytes(root, LEDGER), \"Preserved original NG ledger\")\n                    == original_ledger,\n                \"Original NG partial ledger bytes changed\")"
+    },
+    {
+      "label": "selected original fingerprints",
+      "offset_chars": 14415,
+      "from": "len(state[\"installed_dependency_fingerprints\"]) == 7",
+      "to": "len(state[\"installed_dependency_fingerprints\"]) == 21"
+    },
+    {
+      "label": "selected fingerprint description",
+      "offset_chars": 14487,
+      "from": "Original Foundation fingerprint coverage differs",
+      "to": "Original selected product fingerprint coverage differs"
+    },
+    {
+      "label": "output dependency count",
+      "offset_chars": 14762,
+      "from": "\"accepted_dependency_modules\": 1",
+      "to": "\"accepted_dependency_modules\": 3"
+    },
+    {
+      "label": "output products and ledger",
+      "offset_chars": 14808,
+      "from": "\"installed_build_products\": 7, \"installed_original_files\": 8",
+      "to": "\"installed_build_products\": 21, \"installed_original_files\": 22"
+    },
+    {
+      "label": "output producer full scope",
+      "offset_chars": 14931,
+      "from": "\"validated_producer_modules\": 1, \"validated_producer_audits\": 1",
+      "to": "\"validated_producer_modules\": 3, \"validated_producer_audits\": 3"
+    }
+  ],
+  "validator_literal_substitutions": [
+    [
+      "def validate_actual_ng_producer(bundle, parser):",
+      "def validate_ng_producer(bundle, parser):"
+    ],
+    [
+      "tag = \"ng333\"",
+      "tag = \"ng_history\""
+    ],
+    [
+      "spec = ACTUAL_PRODUCERS[tag]",
+      "spec = NG_PRODUCER"
+    ],
+    [
+      "metadata = actual_donor_metadata(tag)",
+      "metadata = ng_producer_metadata()"
+    ]
+  ],
+  "validator_original": "def validate_actual_ng_producer(bundle, parser):\n    tag = \"ng333\"\n    spec = ACTUAL_PRODUCERS[tag]\n    metadata = actual_donor_metadata(tag)\n    payload = bundle[\"payload\"]\n    control = bundle[\"nested\"][\"payload\"]\n    growth = bundle[\"nested\"][\"growth\"]\n    neighbour = bundle[\"nested\"][\"neighbour\"]\n    control_report, control_acceptance, control_intake, control_ledger = (\n        validate_control_producer(control, growth, neighbour, parser))\n    for name in [*CONTROLS, source_path(FOUNDATION), *build_paths(FOUNDATION), *OWNER_PINS]:\n        require(payload[name] == control[name],\n                \"Producer changed an original Foundation/canonical input: \" + tag + \"/\" + name)\n    report = parse_json(payload[spec[\"report\"]], \"Original successful canonical report: \" + tag)\n    validate_report(report, metadata[\"source_commit\"])\n    count = len(spec[\"modules\"])\n    audit_count = len(spec[\"audits\"])\n    require(report[\"mode\"] == \"changed\" and report[\"base\"] == metadata[\"base_commit\"]\n            and report[\"requested_build_modules\"] == sorted(spec[\"modules\"])\n            and report[\"requested_audit_projects\"] == [spec[\"project\"]]\n            and report[\"phases\"][\"build\"][\"selected_module_count\"] == count\n            and report[\"phases\"][\"axioms\"][\"endpoint_entries_checked\"] == audit_count,\n            \"Original producer canonical scope differs: \" + tag)\n    replay = report[\"phases\"][\"kernel_replay\"]\n    require(replay[\"module_count\"] == replay[\"requested_replay_count\"] == count\n            and replay[\"accepted_unchanged_count\"] == replay[\"incomplete_count\"] == 0\n            and replay[\"accepted_module_keys\"] == spec[\"keys\"],\n            \"Original producer first SAME-object replay scope differs: \" + tag)\n    audit = report[\"endpoint_audits\"][spec[\"project\"]]\n    require(audit[\"requested\"] == spec[\"audits\"]\n            and set(audit[\"observed_axioms\"]) == set(spec[\"audits\"]),\n            \"Original producer audit coverage differs: \" + tag)\n    for axioms in audit[\"observed_axioms\"].values():\n        require(isinstance(axioms, list) and set(axioms) <= AXIOMS,\n                \"Original producer used a nonstandard axiom: \" + tag)\n    acceptance = parse_json(payload[spec[\"acceptance\"]], \"Original successful acceptance: \" + tag)\n    intake = parse_json(payload[spec[\"intake\"]], \"Original successful intake: \" + tag)\n    require(acceptance[\"status\"] == \"EXACT_NEW_MODULES_ACCEPTED\"\n            and acceptance[\"source_commit\"] == metadata[\"source_commit\"]\n            and acceptance[\"fresh_modules\"] == spec[\"modules\"]\n            and acceptance[\"fresh_replay_keys\"] == spec[\"keys\"]\n            and acceptance[\"audited_endpoints\"] == spec[\"audits\"]\n            and acceptance[\"observed_axioms\"] == audit[\"observed_axioms\"]\n            and acceptance[\"original_dependency_product_count\"] == 7\n            and acceptance[\"original_dependency_products_and_stat_fingerprints_unchanged\"] is True\n            and acceptance[\"unexpected_dependency_build_log_lines\"] == [],\n            \"Original producer acceptance is incomplete: \" + tag)\n    expected_control = {\n        **control_producer_metadata(),\n        \"validated_fresh_modules\": list(CONTROL_PRODUCER_MODULES),\n        \"validated_fresh_keys\": dict(CONTROL_PRODUCER_KEYS),\n        \"validated_audited_endpoints\": list(CONTROL_PRODUCER_ENDPOINTS),\n        \"official_acceptance\": True,\n    }\n    expected_bindings = {\n        \"control\": record(control[\"artifact-bindings.json\"]),\n        \"growth\": record(growth[\"artifact-bindings.json\"]),\n        \"neighbour\": record(neighbour[\"artifact-bindings.json\"]),\n    }\n    product_names = set(build_paths(FOUNDATION))\n    fresh_names = {name for module in spec[\"modules\"] for name in build_paths(module)}\n    provenance = [CONTROL_MODULE, *CONTROL_PROVENANCE_ONLY_MODULES]\n    require(intake[\"status\"] == spec[\"success\"]\n            and intake[\"carrier_commit\"] == metadata[\"source_commit\"]\n            and intake[\"candidate_base_commit\"] == metadata[\"base_commit\"]\n            and intake[\"candidate_manifest\"]\n                == record(payload[spec[\"packet\"] + \"/candidate-inputs.json\"])\n            and intake[\"target_modules\"] == spec[\"modules\"]\n            and intake[\"requested_new_audits\"] == spec[\"audits\"]\n            and intake[\"accepted_module_keys\"] == {FOUNDATION: FOUNDATION_KEY}\n            and intake[\"dependency_donors\"] == {FOUNDATION: \"control\"}\n            and intake[\"producer\"] == acceptance[\"original_control_producer\"] == expected_control\n            and intake[\"original_growth_producer\"] == acceptance[\"original_growth_producer\"]\n                == control_intake[\"producer\"]\n            and intake[\"original_neighbour_producer\"] == acceptance[\"original_neighbour_producer\"]\n                == control_intake[\"original_neighbour_producer\"]\n            and intake[\"original_early_acceptance_authorities\"]\n                == acceptance[\"original_early_acceptance_authorities\"]\n                == control_intake[\"original_early_acceptance_authorities\"]\n            and intake[\"original_foundation_authority\"]\n                == acceptance[\"original_foundation_authority\"]\n                == control_intake[\"foundation_authority\"]\n            and intake[\"original_bindings\"] == expected_bindings\n            and intake[\"acceptance_authorities\"] == {\n                FOUNDATION: CONTROL_PRODUCER_GROWTH_PREFIX + NEIGHBOUR_PREFIX + FULL_REPORT}\n            and intake[\"provenance_only_modules\"] == acceptance[\"provenance_only_modules\"]\n                == provenance\n            and intake[\"target_ledger_entry_absent\"] is True\n            and set(intake[\"target_products_absent\"]) == fresh_names\n            and len(intake[\"target_products_absent\"]) == 7 * count,\n            \"Original producer intake/authority history differs: \" + tag)\n    for counter in (\"source_overwrites\", \"ledger_entries_synthesized\", \"compiler_invocations\",\n                    \"lake_build_invocations\", \"kernel_replay_invocations\", \"new_mathematical_results\"):\n        require(intake[counter] == 0, \"Original producer intake performed an unauthorized action\")\n    require(set(intake[\"used_original_files\"]) == set(control),\n            \"Original producer consumed-file coverage differs: \" + tag)\n    for name, identity in intake[\"used_original_files\"].items():\n        check_record(control[name], identity, \"Original consumed Control file: \" + tag + \"/\" + name)\n    require(set(intake[\"installed_original_files\"]) == product_names | {LEDGER}\n            and len(intake[\"installed_original_files\"]) == 8\n            and intake[\"installed_original_files\"] == intake[\"validated_install_plan\"]\n            and set(intake[\"installed_dependency_fingerprints\"]) == product_names\n            and intake[\"dependency_original_files\"] == {\n                FOUNDATION: {name: name\n                             for name in [source_path(FOUNDATION), *build_paths(FOUNDATION)]}},\n            \"Original producer one-Foundation custody scope differs: \" + tag)\n    for name in product_names:\n        check_record(payload[name], intake[\"installed_original_files\"][name],\n                     \"Original Foundation product: \" + tag + \"/\" + name)\n        check_record(payload[name], intake[\"installed_dependency_fingerprints\"][name],\n                     \"Original Foundation fingerprint byte identity: \" + tag + \"/\" + name)\n    check_record(control[LEDGER], intake[\"installed_original_files\"][LEDGER],\n                 \"Original producer copied the genuine Control ledger: \" + tag)\n    expected_live = {\"donor\": \"control\", \"path\": LEDGER,\n                     **record(control[LEDGER]), \"entries_synthesized\": 0}\n    require(intake[\"live_ledger\"] == acceptance[\"original_live_ledger\"] == expected_live\n            and FOUNDATION not in control_ledger\n            and intake[\"foundation_entry_present_in_original_ledger\"] is False\n            and acceptance[\"foundation_entry_present_in_original_ledger\"] is False,\n            \"Original producer partial-ledger preservation differs: \" + tag)\n    source = payload[source_path(FOUNDATION)]\n    require(git_blob(source) == FOUNDATION_SOURCE_BLOB\n            and parser.imports(source.decode()) == [\"Std\"]\n            and report[\"source_modules_sha256\"][FOUNDATION] == sha(source)\n            and replay_key(payload[object_stem(FOUNDATION) + \".olean\"],\n                           payload[object_stem(FOUNDATION) + \".trace\"]) == FOUNDATION_KEY\n            and acceptance[\"dependency_identities_unchanged\"] == {FOUNDATION: {\n                \"source_sha256\": sha(source), \"accepted_key\": FOUNDATION_KEY,\n                \"unchanged_file_count\": 8}},\n            \"Original producer lost the accepted Foundation identity: \" + tag)\n    ledger = parse_json(payload[LEDGER], \"Original successful producer ledger: \" + tag)\n    require(all(module not in control_ledger for module in spec[\"modules\"])\n            and ledger == {**control_ledger, **spec[\"keys\"]}\n            and FOUNDATION not in ledger,\n            \"Original producer ledger is not the genuine Control ledger plus its fresh keys: \" + tag)\n    require(acceptance[\"fresh_build_products\"] == {\n        name: record(payload[name]) for module in spec[\"modules\"] for name in build_paths(module)},\n        \"Original accepted fresh-product records differ: \" + tag)\n    for module in spec[\"modules\"]:\n        data = payload[source_path(module)]\n        require(git_blob(data) == spec[\"blobs\"][module]\n                and parser.imports(data.decode()) == spec[\"imports\"][module]\n                and report[\"source_modules_sha256\"][module] == sha(data)\n                and payload[spec[\"source_checkpoints\"][module]] == data,\n                \"Original accepted source/import/checkpoint differs: \" + module)\n        names = re.findall(r\"^\\s*#print\\s+axioms\\s+([A-Za-z0-9_.]+)\\s*$\",\n                           data.decode(), re.MULTILINE)\n        require([name if name.startswith(module + \".\") else module + \".\" + name\n                 for name in names] == spec[\"endpoints\"][module],\n                \"Original source audit declaration differs: \" + module)\n        stem = object_stem(module)\n        require(replay_key(payload[stem + \".olean\"], payload[stem + \".trace\"])\n                == spec[\"keys\"][module] == ledger[module],\n                \"Original accepted SAME-object/trace key differs: \" + module)\n    original_manifest = parse_json(payload[spec[\"packet\"] + \"/candidate-inputs.json\"],\n                                   \"Original successful manifest: \" + tag)\n    require(original_manifest[\"base_commit\"] == metadata[\"base_commit\"]\n            and original_manifest[\"restorer_source_git_blob\"]\n                == spec[\"fixed_files\"][spec[\"packet\"] + \"/restore_inputs.py\"]\n            and original_manifest[\"registry_key\"] == spec[\"project\"]\n            and original_manifest[\"registry_path\"] == \"lean/registry.d/\" + spec[\"project\"] + \".json\"\n            and original_manifest[\"workflow_path\"] == spec[\"workflow\"]\n            and original_manifest[\"endpoints\"] == spec[\"audits\"]\n            and original_manifest[\"expected_fresh_modules\"]\n                == original_manifest[\"expected_fresh_replays\"] == count\n            and original_manifest[\"expected_audited_endpoints\"] == audit_count\n            and original_manifest[\"expected_imported_project_modules\"] == 1\n            and original_manifest[\"accepted_dependencies\"] == {FOUNDATION: FOUNDATION_KEY}\n            and original_manifest[\"dependency_donors\"] == {FOUNDATION: \"control\"}\n            and original_manifest[\"donors\"] == [control_producer_metadata()]\n            and original_manifest[\"ownership_file_blobs\"] == OWNER_PINS\n            and set(original_manifest[\"ownership_files\"]) == set(OWNER_PINS)\n            and original_manifest[\"provenance_only_modules\"] == provenance,\n            \"Original producer manifest authority/scope differs: \" + tag)\n    require(original_manifest[\"targets\"] == [{\n        \"module\": module, \"source_path\": source_path(module),\n        \"source_git_blob\": spec[\"blobs\"][module],\n        \"source_checkpoint_path\": spec[\"source_checkpoints\"][module],\n        \"imports\": spec[\"imports\"][module], \"endpoints\": spec[\"endpoints\"][module],\n    } for module in spec[\"modules\"]], \"Original complete target metadata differs: \" + tag)\n    registry = parse_json(payload[original_manifest[\"registry_path\"]],\n                          \"Original producer registry: \" + tag)\n    require(list(registry) == [spec[\"project\"]], \"Original registry owner differs: \" + tag)\n    entry = registry[spec[\"project\"]]\n    require(entry[\"roots\"] == entry[\"modules\"] == spec[\"modules\"]\n            and entry[\"endpoints\"] == spec[\"audits\"]\n            and entry[\"endpoint_modules\"] == {\n                name: module for module in spec[\"modules\"] for name in spec[\"endpoints\"][module]},\n            \"Original producer registry scope differs: \" + tag)\n    return report, acceptance, intake, ledger\n\n",
+  "validator_current": "def validate_ng_producer(bundle, parser):\n    tag = \"ng_history\"\n    spec = NG_PRODUCER\n    metadata = ng_producer_metadata()\n    payload = bundle[\"payload\"]\n    control = bundle[\"nested\"][\"payload\"]\n    growth = bundle[\"nested\"][\"growth\"]\n    neighbour = bundle[\"nested\"][\"neighbour\"]\n    control_report, control_acceptance, control_intake, control_ledger = (\n        validate_control_producer(control, growth, neighbour, parser))\n    for name in [*CONTROLS, source_path(FOUNDATION), *build_paths(FOUNDATION), *OWNER_PINS]:\n        require(payload[name] == control[name],\n                \"Producer changed an original Foundation/canonical input: \" + tag + \"/\" + name)\n    report = parse_json(payload[spec[\"report\"]], \"Original successful canonical report: \" + tag)\n    validate_report(report, metadata[\"source_commit\"])\n    count = len(spec[\"modules\"])\n    audit_count = len(spec[\"audits\"])\n    require(report[\"mode\"] == \"changed\" and report[\"base\"] == metadata[\"base_commit\"]\n            and report[\"requested_build_modules\"] == sorted(spec[\"modules\"])\n            and report[\"requested_audit_projects\"] == [spec[\"project\"]]\n            and report[\"phases\"][\"build\"][\"selected_module_count\"] == count\n            and report[\"phases\"][\"axioms\"][\"endpoint_entries_checked\"] == audit_count,\n            \"Original producer canonical scope differs: \" + tag)\n    replay = report[\"phases\"][\"kernel_replay\"]\n    require(replay[\"module_count\"] == replay[\"requested_replay_count\"] == count\n            and replay[\"accepted_unchanged_count\"] == replay[\"incomplete_count\"] == 0\n            and replay[\"accepted_module_keys\"] == spec[\"keys\"],\n            \"Original producer first SAME-object replay scope differs: \" + tag)\n    audit = report[\"endpoint_audits\"][spec[\"project\"]]\n    require(audit[\"requested\"] == spec[\"audits\"]\n            and set(audit[\"observed_axioms\"]) == set(spec[\"audits\"]),\n            \"Original producer audit coverage differs: \" + tag)\n    for axioms in audit[\"observed_axioms\"].values():\n        require(isinstance(axioms, list) and set(axioms) <= AXIOMS,\n                \"Original producer used a nonstandard axiom: \" + tag)\n    acceptance = parse_json(payload[spec[\"acceptance\"]], \"Original successful acceptance: \" + tag)\n    intake = parse_json(payload[spec[\"intake\"]], \"Original successful intake: \" + tag)\n    require(acceptance[\"status\"] == \"EXACT_NEW_MODULES_ACCEPTED\"\n            and acceptance[\"source_commit\"] == metadata[\"source_commit\"]\n            and acceptance[\"fresh_modules\"] == spec[\"modules\"]\n            and acceptance[\"fresh_replay_keys\"] == spec[\"keys\"]\n            and acceptance[\"audited_endpoints\"] == spec[\"audits\"]\n            and acceptance[\"observed_axioms\"] == audit[\"observed_axioms\"]\n            and acceptance[\"original_dependency_product_count\"] == 7\n            and acceptance[\"original_dependency_products_and_stat_fingerprints_unchanged\"] is True\n            and acceptance[\"unexpected_dependency_build_log_lines\"] == [],\n            \"Original producer acceptance is incomplete: \" + tag)\n    expected_control = {\n        **control_producer_metadata(),\n        \"validated_fresh_modules\": list(CONTROL_PRODUCER_MODULES),\n        \"validated_fresh_keys\": dict(CONTROL_PRODUCER_KEYS),\n        \"validated_audited_endpoints\": list(CONTROL_PRODUCER_ENDPOINTS),\n        \"official_acceptance\": True,\n    }\n    expected_bindings = {\n        \"control\": record(control[\"artifact-bindings.json\"]),\n        \"growth\": record(growth[\"artifact-bindings.json\"]),\n        \"neighbour\": record(neighbour[\"artifact-bindings.json\"]),\n    }\n    product_names = set(build_paths(FOUNDATION))\n    fresh_names = {name for module in spec[\"modules\"] for name in build_paths(module)}\n    provenance = [CONTROL_MODULE, *CONTROL_PROVENANCE_ONLY_MODULES]\n    require(intake[\"status\"] == spec[\"success\"]\n            and intake[\"carrier_commit\"] == metadata[\"source_commit\"]\n            and intake[\"candidate_base_commit\"] == metadata[\"base_commit\"]\n            and intake[\"candidate_manifest\"]\n                == record(payload[spec[\"packet\"] + \"/candidate-inputs.json\"])\n            and intake[\"target_modules\"] == spec[\"modules\"]\n            and intake[\"requested_new_audits\"] == spec[\"audits\"]\n            and intake[\"accepted_module_keys\"] == {FOUNDATION: FOUNDATION_KEY}\n            and intake[\"dependency_donors\"] == {FOUNDATION: \"control\"}\n            and intake[\"producer\"] == acceptance[\"original_control_producer\"] == expected_control\n            and intake[\"original_growth_producer\"] == acceptance[\"original_growth_producer\"]\n                == control_intake[\"producer\"]\n            and intake[\"original_neighbour_producer\"] == acceptance[\"original_neighbour_producer\"]\n                == control_intake[\"original_neighbour_producer\"]\n            and intake[\"original_early_acceptance_authorities\"]\n                == acceptance[\"original_early_acceptance_authorities\"]\n                == control_intake[\"original_early_acceptance_authorities\"]\n            and intake[\"original_foundation_authority\"]\n                == acceptance[\"original_foundation_authority\"]\n                == control_intake[\"foundation_authority\"]\n            and intake[\"original_bindings\"] == expected_bindings\n            and intake[\"acceptance_authorities\"] == {\n                FOUNDATION: CONTROL_PRODUCER_GROWTH_PREFIX + NEIGHBOUR_PREFIX + FULL_REPORT}\n            and intake[\"provenance_only_modules\"] == acceptance[\"provenance_only_modules\"]\n                == provenance\n            and intake[\"target_ledger_entry_absent\"] is True\n            and set(intake[\"target_products_absent\"]) == fresh_names\n            and len(intake[\"target_products_absent\"]) == 7 * count,\n            \"Original producer intake/authority history differs: \" + tag)\n    for counter in (\"source_overwrites\", \"ledger_entries_synthesized\", \"compiler_invocations\",\n                    \"lake_build_invocations\", \"kernel_replay_invocations\", \"new_mathematical_results\"):\n        require(intake[counter] == 0, \"Original producer intake performed an unauthorized action\")\n    require(set(intake[\"used_original_files\"]) == set(control),\n            \"Original producer consumed-file coverage differs: \" + tag)\n    for name, identity in intake[\"used_original_files\"].items():\n        check_record(control[name], identity, \"Original consumed Control file: \" + tag + \"/\" + name)\n    require(set(intake[\"installed_original_files\"]) == product_names | {LEDGER}\n            and len(intake[\"installed_original_files\"]) == 8\n            and intake[\"installed_original_files\"] == intake[\"validated_install_plan\"]\n            and set(intake[\"installed_dependency_fingerprints\"]) == product_names\n            and intake[\"dependency_original_files\"] == {\n                FOUNDATION: {name: name\n                             for name in [source_path(FOUNDATION), *build_paths(FOUNDATION)]}},\n            \"Original producer one-Foundation custody scope differs: \" + tag)\n    for name in product_names:\n        check_record(payload[name], intake[\"installed_original_files\"][name],\n                     \"Original Foundation product: \" + tag + \"/\" + name)\n        check_record(payload[name], intake[\"installed_dependency_fingerprints\"][name],\n                     \"Original Foundation fingerprint byte identity: \" + tag + \"/\" + name)\n    check_record(control[LEDGER], intake[\"installed_original_files\"][LEDGER],\n                 \"Original producer copied the genuine Control ledger: \" + tag)\n    expected_live = {\"donor\": \"control\", \"path\": LEDGER,\n                     **record(control[LEDGER]), \"entries_synthesized\": 0}\n    require(intake[\"live_ledger\"] == acceptance[\"original_live_ledger\"] == expected_live\n            and FOUNDATION not in control_ledger\n            and intake[\"foundation_entry_present_in_original_ledger\"] is False\n            and acceptance[\"foundation_entry_present_in_original_ledger\"] is False,\n            \"Original producer partial-ledger preservation differs: \" + tag)\n    source = payload[source_path(FOUNDATION)]\n    require(git_blob(source) == FOUNDATION_SOURCE_BLOB\n            and parser.imports(source.decode()) == [\"Std\"]\n            and report[\"source_modules_sha256\"][FOUNDATION] == sha(source)\n            and replay_key(payload[object_stem(FOUNDATION) + \".olean\"],\n                           payload[object_stem(FOUNDATION) + \".trace\"]) == FOUNDATION_KEY\n            and acceptance[\"dependency_identities_unchanged\"] == {FOUNDATION: {\n                \"source_sha256\": sha(source), \"accepted_key\": FOUNDATION_KEY,\n                \"unchanged_file_count\": 8}},\n            \"Original producer lost the accepted Foundation identity: \" + tag)\n    ledger = parse_json(payload[LEDGER], \"Original successful producer ledger: \" + tag)\n    require(all(module not in control_ledger for module in spec[\"modules\"])\n            and ledger == {**control_ledger, **spec[\"keys\"]}\n            and FOUNDATION not in ledger,\n            \"Original producer ledger is not the genuine Control ledger plus its fresh keys: \" + tag)\n    require(acceptance[\"fresh_build_products\"] == {\n        name: record(payload[name]) for module in spec[\"modules\"] for name in build_paths(module)},\n        \"Original accepted fresh-product records differ: \" + tag)\n    for module in spec[\"modules\"]:\n        data = payload[source_path(module)]\n        require(git_blob(data) == spec[\"blobs\"][module]\n                and parser.imports(data.decode()) == spec[\"imports\"][module]\n                and report[\"source_modules_sha256\"][module] == sha(data)\n                and payload[spec[\"source_checkpoints\"][module]] == data,\n                \"Original accepted source/import/checkpoint differs: \" + module)\n        names = re.findall(r\"^\\s*#print\\s+axioms\\s+([A-Za-z0-9_.]+)\\s*$\",\n                           data.decode(), re.MULTILINE)\n        require([name if name.startswith(module + \".\") else module + \".\" + name\n                 for name in names] == spec[\"endpoints\"][module],\n                \"Original source audit declaration differs: \" + module)\n        stem = object_stem(module)\n        require(replay_key(payload[stem + \".olean\"], payload[stem + \".trace\"])\n                == spec[\"keys\"][module] == ledger[module],\n                \"Original accepted SAME-object/trace key differs: \" + module)\n    original_manifest = parse_json(payload[spec[\"packet\"] + \"/candidate-inputs.json\"],\n                                   \"Original successful manifest: \" + tag)\n    require(original_manifest[\"base_commit\"] == metadata[\"base_commit\"]\n            and original_manifest[\"restorer_source_git_blob\"]\n                == spec[\"fixed_files\"][spec[\"packet\"] + \"/restore_inputs.py\"]\n            and original_manifest[\"registry_key\"] == spec[\"project\"]\n            and original_manifest[\"registry_path\"] == \"lean/registry.d/\" + spec[\"project\"] + \".json\"\n            and original_manifest[\"workflow_path\"] == spec[\"workflow\"]\n            and original_manifest[\"endpoints\"] == spec[\"audits\"]\n            and original_manifest[\"expected_fresh_modules\"]\n                == original_manifest[\"expected_fresh_replays\"] == count\n            and original_manifest[\"expected_audited_endpoints\"] == audit_count\n            and original_manifest[\"expected_imported_project_modules\"] == 1\n            and original_manifest[\"accepted_dependencies\"] == {FOUNDATION: FOUNDATION_KEY}\n            and original_manifest[\"dependency_donors\"] == {FOUNDATION: \"control\"}\n            and original_manifest[\"donors\"] == [control_producer_metadata()]\n            and original_manifest[\"ownership_file_blobs\"] == OWNER_PINS\n            and set(original_manifest[\"ownership_files\"]) == set(OWNER_PINS)\n            and original_manifest[\"provenance_only_modules\"] == provenance,\n            \"Original producer manifest authority/scope differs: \" + tag)\n    require(original_manifest[\"targets\"] == [{\n        \"module\": module, \"source_path\": source_path(module),\n        \"source_git_blob\": spec[\"blobs\"][module],\n        \"source_checkpoint_path\": spec[\"source_checkpoints\"][module],\n        \"imports\": spec[\"imports\"][module], \"endpoints\": spec[\"endpoints\"][module],\n    } for module in spec[\"modules\"]], \"Original complete target metadata differs: \" + tag)\n    registry = parse_json(payload[original_manifest[\"registry_path\"]],\n                          \"Original producer registry: \" + tag)\n    require(list(registry) == [spec[\"project\"]], \"Original registry owner differs: \" + tag)\n    entry = registry[spec[\"project\"]]\n    require(entry[\"roots\"] == entry[\"modules\"] == spec[\"modules\"]\n            and entry[\"endpoints\"] == spec[\"audits\"]\n            and entry[\"endpoint_modules\"] == {\n                name: module for module in spec[\"modules\"] for name in spec[\"endpoints\"][module]},\n            \"Original producer registry scope differs: \" + tag)\n    return report, acceptance, intake, ledger\n\n\n",
+  "manifest_semantic_changes": [
+    {
+      "path": "/targets/2",
+      "after": {
+        "module": "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth",
+        "source_git_blob": "a86f79d4e85c89f8a25bddd596549ba0df740cc0",
+        "imports": [
+          "Std"
+        ],
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth.nongrowth_fourth_five_affine"
+        ],
+        "source_path": "lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenEarlierFourth.lean",
+        "source_checkpoint_path": "research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-profiles/ZeroGapTwoSevenSevenSevenEarlierFourth.lean.txt"
+      }
+    },
+    {
+      "path": "/targets/3",
+      "after": {
+        "module": "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourthPhysical",
+        "source_git_blob": "5b01f47ef064b512d81d55d26cb0eff29bd5b8d4",
+        "imports": [
+          "P196.Foundations.LychrelDigitSums",
+          "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth"
+        ],
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourthPhysical.nongrowth_fourth_five_affine_actual_cuts"
+        ],
+        "source_path": "lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenEarlierFourthPhysical.lean",
+        "source_checkpoint_path": "research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-profiles/ZeroGapTwoSevenSevenSevenEarlierFourthPhysical.lean.txt"
+      }
+    },
+    {
+      "path": "/targets/4",
+      "after": {
+        "module": "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSecondFourteenControl",
+        "source_git_blob": "9edc5a1a82576d795245f45dd58c701c52ddf4cf",
+        "imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ],
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSecondFourteenControl.growing_two_seven_seven_seven_second_fourteen_control"
+        ],
+        "source_path": "lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSecondFourteenControl.lean",
+        "source_checkpoint_path": "research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-profiles/ZeroGapTwoSevenSevenSevenSecondFourteenControl.lean.txt"
+      }
+    },
+    {
+      "path": "/endpoints/2",
+      "after": "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth.nongrowth_fourth_five_affine"
+    },
+    {
+      "path": "/endpoints/3",
+      "after": "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourthPhysical.nongrowth_fourth_five_affine_actual_cuts"
+    },
+    {
+      "path": "/endpoints/4",
+      "after": "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSecondFourteenControl.growing_two_seven_seven_seven_second_fourteen_control"
+    },
+    {
+      "path": "/expected_fresh_modules",
+      "before": 2,
+      "after": 5
+    },
+    {
+      "path": "/expected_fresh_replays",
+      "before": 2,
+      "after": 5
+    },
+    {
+      "path": "/expected_audited_endpoints",
+      "before": 2,
+      "after": 5
+    },
+    {
+      "path": "/restorer_source_git_blob",
+      "before": null,
+      "after": "0ccd4dac076e45e89474f75b7345fc6651e704bf"
+    },
+    {
+      "path": "/live_ledger_donor",
+      "after": "ng_history"
+    },
+    {
+      "path": "/absent_accepted_ledger_keys",
+      "after": [
+        "P196.Foundations.LychrelDigitSums"
+      ]
+    }
+  ],
+  "verification": {
+    "main_forward_inverse": {
+      "stages": 86,
+      "forward": true,
+      "inverse": true
+    },
+    "source_interfaces": [
+      {
+        "module": "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenPredecessor",
+        "imports": [
+          "P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor"
+        ],
+        "audits": [
+          "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenPredecessor.two_seven_seven_seven_nongrowth_predecessor_entry"
+        ],
+        "bytes": 3973,
+        "pass": true
+      },
+      {
+        "module": "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenGrowthPredecessor",
+        "imports": [
+          "P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor"
+        ],
+        "audits": [
+          "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenGrowthPredecessor.two_seven_seven_seven_growth_predecessor_entry"
+        ],
+        "bytes": 5301,
+        "pass": true
+      },
+      {
+        "module": "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth",
+        "imports": [
+          "Std"
+        ],
+        "audits": [
+          "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth.nongrowth_fourth_five_affine"
+        ],
+        "bytes": 1344,
+        "pass": true
+      },
+      {
+        "module": "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourthPhysical",
+        "imports": [
+          "P196.Foundations.LychrelDigitSums",
+          "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourth"
+        ],
+        "audits": [
+          "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenEarlierFourthPhysical.nongrowth_fourth_five_affine_actual_cuts"
+        ],
+        "bytes": 2223,
+        "pass": true
+      },
+      {
+        "module": "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSecondFourteenControl",
+        "imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ],
+        "audits": [
+          "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSecondFourteenControl.growing_two_seven_seven_seven_second_fourteen_control"
+        ],
+        "bytes": 5729,
+        "pass": true
+      }
+    ],
+    "original_custody": {
+      "all21ProductPinsMatch": true,
+      "fullProducerMetadataExact": true,
+      "sevenOriginalWrappersExact": true,
+      "threeSelectedSourceImportKeyRowsExact": true
+    }
+  },
+  "actions": {
+    "native": 0,
+    "proof_replay": 0,
+    "payload_acquisition": 0,
+    "refs": 0,
+    "source_overwrites": 0
+  }
+}

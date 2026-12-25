@@ -1,21 +1,17 @@
-# P196 continuation — accepted118
+# P196 continuation — accepted120
 
-Original196 remains unresolved. Researcher179 succeeds90; main integration belongs to189/104 (original99 continuity).
+Original196 remains unresolved. Researcher179 succeeds90; main integration189/104.
 
-## Newly accepted numeric exclusion
+Accepted actual-history pair: candidatee55da4017d9a9c578b2d8c28f42b0dea75747362, originalrun51792252625/job160116095478,2fresh/2firstreplays/2audits. Sources23ed44734c21f96d0a3ebb1c8d9878bdc8536dcf /7dc6968db72710efce361513510b972d366f8537 prove actual canonical196 nongrowth under the specified nine-prefix/four-marker output, then supply two genuine earlier canonical rows/fullfinitejoins/correlated profiles. No prefix occurrence is claimed.16old/112products preserved; genuinePrefix3608→3888ledger, only2newkeys,12absentkeys retained;4011payloads+binding,missing0. Evidence203789dbb65852c27eccfe90400fc48c21583f3b; independent33peer8ccbf7f576360df5bc1b36479226d7b30f237ddb; root590b0767616c576f7fe2aed2b2900de404a83784. Raw75eed5d1 differs from semantic98a15c0c. Only completed workflow retired; acceptedroots/registry remain.
 
-Candidatea9e0eeb3b400eeb41a4e61a7fdaec911e605ab1c, base20d9be693a6b42994833a2d3fe87d3978771b250, originalrun51790534375/job160110606642 passed1fresh/1firstofficialreplay/2audits. Source6926d9a0a563d3d69a6952f218630cbed41a0456 excludes pairedprefix18,0,9,9 after12 actual numeric steps at finalwidth≥16, then at every supplied canonical196 iterate k≥50. Standard3axioms only. Key082d2e0b6f94cd5733f723217e787a074fb97791dc5d812609c716a2c94bf807.
+## Immediate five-source native
 
-All8oldimports/56products unchanged; genuine3860→4008 ledger adds only1key, fourabsentkeys retained; fiveowners; complete18-member originalclassifier ancestry;2321payloads+binding,missing0. Evidence355a930d862e6bef97137436fc5a0e59eb1f1441, independent30peer9e2c53aaffb858fc333cf94194d078be0ad8327d, root13reviewe1769708ca9041e71c55190ed0b39a70f036860e. Rawacceptance300f0230093974d7e2548a0137a8773a013f861a differs from semantic3bb7e33f32169acf9de9635e2cbbdddb1b4a7a01. Only the completed numeric workflow is retired; source/registry remain.
+Fixed5/5/5:NG09d0,G634177,scalar a86f,adapter5b01,control9edc.3old/21products/22files/2owners, genuineoriginalNG3596ledger/Foundationabsent. Fully reviewed index565822122faaf3c0f2e7ba6d4e23de46f05cf3d3; intake0ccd4dac076e45e89474f75b7345fc6651e704bf; guard2101af9b97eabc19f4ab176269e34709b4d291cf. CORE33f4d381df 和 companion30bb6190 both pass. Bind this cleanbase only; currentfirstnativef1 renewed through13:51UTC. No accepted stages repeated.
 
-## Immediate joint actual-history gate
+## Following-column work
 
-Sources23ed44734c21f96d0a3ebb1c8d9878bdc8536dcf /7dc6968db72710efce361513510b972d366f8537 supply actual196 current nongrowth 和 two canonical earlier rows with complete finite joins. Joint scope2/2/2;16oldimports/112products/113files/11owners; genuinePrefix3608ledger with12 selectedkeys absent. Completecompanions indexe6210e20cb5534b075c58859781e625ab255d7a1; independent32peerd0bd93213e09f9f2aacaa6ebb1f3dc93751c721c. CORE91e2/guard6fef independent review remains withverification_route. current_gaps is binding only actual Numeric producer identities. After both reviews, bind this clean base and run once. No accepted native stages are repeated.
+Source1ae287bc7095104803c809d8bd4635ccf75edb30, typeb1f6a47e3ded77471b5386cb9dc9aa8006ab7ef1, reviewedindexdc7cf3d8161fe3a7520c0b5ee95bd4fcac8daea2; sourcepeer2032be04842ff4c6642a37e11943b898b5c00920e6. SAME growth→NG→NG ports with nextoutputcolumn4=9 force q3=14,q4=9,r4=4,p4=9 plus actual fifthcuts. Source task completed7560; nativepending. Excluded from5gate. CG owns separate1/1/1 CORE,Zero companions;4old/28products/29files/3owners, future5producerNULL. Actualj≥17 makes this nextnine relevant; incoming growth still needs the separately requested actual-ancestor/generic277 bridge.
 
-## Distinct2777 work
+Root94 owns shared11-first-three50d91/peer33ded8 和 generic277/A3≤12. Reply7533 gives exactcallsite; request7552 asks to retain incoming-growth output. Thin85036 remains outside5gate with separate1313 custody. No duplication of their proof.
 
-New fourthphysical adapter5b01f47ef064b512d81d55d26cb0eff29bd5b8d4 (index463e0bbd0a382dc40303bdd3206d042baea94115, peer102bc8043e176694bef14c66fe02cd7b979b3fb6b3) transfers scalar a86f onto actual third/fourth cuts without reproving the shared first-three11-prefix. Native pending. Zero prepares a5/5/5 gate containing09d0 NGprofile,634177 Gprofile,a86f scalar,5b01 adapter,9edc fixed39082control; exactoriginalNG3old/21products/22files/twoowners/genuine3596ledger,Foundationabsent. Thin85036 is excluded because its peer94 accepted1313 dependency has distinct custody.
-
-Shared no-fourth11-prefix Prop specificationfbb16458564402441bc26d71b86b66fac954d5cb remains with174/root94; dialogue issuecomment8066519303. Fixed39082control blocks only a local second=5 shortcut. No canonical196 occurrence follows. Actual current selected j≥17 is already known in the earlier width-usefulness note678fdd99; do not spend work on short-marker exclusions that remove no actual branch.
-
-All earlier failed sources, full receipts, exact repairs 和 substantive partials remain preserved. Hostexec is unavailable; original GitHubActions is the verification route. Continue research immediately.
+All prior actual source, receipts, failed attempts 和 repairs remain preserved. Continue immediately.
