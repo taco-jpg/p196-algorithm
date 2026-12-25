@@ -146,6 +146,36 @@ private theorem phase17_high_three_twelve_lowzero (z c U : Nat)
   have bits : c=0 ∨ c=1 := by omega
   rcases hU with rfl | rfl <;> rcases bits with rfl | rfl <;> omega
 
+private theorem phase16_offset_window_lt (b s : Nat)
+    (hb : b=0 ∨ b=80 ∨ b=160) (hs : s≤18) : b+s<240 := by
+  rcases hb with rfl | rfl | rfl <;> omega
+
+private theorem phase16_profile_low_five (P X R S : Nat)
+    (hP : P=2 ∨ P=11) (hX : X=5 ∨ X=14)
+    (hR : R=1 ∨ R=10) (hS : S=7 ∨ S=16) :
+    (S+(R+(X+(P+1)/10)/10)/10)/10=S/10 := by
+  rcases hP with rfl | rfl <;> rcases hX with rfl | rfl <;>
+    rcases hR with rfl | rfl <;> rcases hS with rfl | rfl <;> decide
+
+private theorem phase16_eleven_zero_of_upper (z c : Nat)
+    (hd : (z=11 ∧ c=0) ∨ (z=15 ∧ c=1)) (hu : z≤14) :
+    z=11 ∧ c=0 := by
+  rcases hd with h | h
+  · exact h
+  · omega
+
+private theorem phase16_seven_sixteen_div_bound (s : Nat)
+    (hs : s=7 ∨ s=16) : s/10≤1 := by
+  rcases hs with rfl | rfl <;> decide
+
+private theorem phase16_four_thirteen_mod_bound (x : Nat)
+    (hx : x=4 ∨ x=13) : x%10≤8 := by
+  rcases hx with rfl | rfl <;> decide
+
+private theorem phase16_one_five_below_six (z : Nat)
+    (hz : z=1 ∨ z=5) (lower : 6≤z) : False := by
+  rcases hz with h | h <;> omega
+
 theorem caps_phase16_high_tail_impossible
     (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
     (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw8 : 8≤width)
@@ -165,31 +195,37 @@ theorem caps_phase16_high_tail_impossible
   change c 17 4=1 at h174
   change (Q 18).take 7=[1,15,12,17,A,B,C] at h18
   have hlen (s : Nat) (hs : s≤18) : (Q s).length=width :=
-    (caps_head_data width rows hc (b+s) (by omega)).source_length
+    (caps_head_data width rows hc (b+s) (phase16_offset_window_lt b s hb hs)).source_length
+  have hindex (s : Nat) (hs : s≤18) (k : Nat) (hk : k<8) :
+      k<(Q s).length := by
+    rw [hlen s hs]
+    exact Nat.lt_of_lt_of_le hk hw8
+  have hdepth (k : Nat) (hk : k≤8) : k≤width :=
+    Nat.le_trans hk hw8
   have p16_6 : (Q 16).take 6=[17,P,X,R,S,a 16 5] := by
     rw [take_succ_getD (Q 16) 5
-      (by have := hlen 16 (by decide); omega),h16] <;> rfl
+      (hindex 16 (by decide) 5 (by decide)),h16] <;> rfl
   have p16_7 : (Q 16).take 7=[17,P,X,R,S,a 16 5,a 16 6] := by
     rw [take_succ_getD (Q 16) 6
-      (by have := hlen 16 (by decide); omega),p16_6] <;> rfl
+      (hindex 16 (by decide) 6 (by decide)),p16_6] <;> rfl
   have p16_8 : (Q 16).take 8=[17,P,X,R,S,a 16 5,a 16 6,a 16 7] := by
     rw [take_succ_getD (Q 16) 7
-      (by have := hlen 16 (by decide); omega),p16_7] <;> rfl
+      (hindex 16 (by decide) 7 (by decide)),p16_7] <;> rfl
   have p17_5 : (Q 17).take 5=[10,7,6,8,a 17 4] := by
     rw [take_succ_getD (Q 17) 4
-      (by have := hlen 17 (by decide); omega),h17] <;> rfl
+      (hindex 17 (by decide) 4 (by decide)),h17] <;> rfl
   have p17_6 : (Q 17).take 6=[10,7,6,8,a 17 4,a 17 5] := by
     rw [take_succ_getD (Q 17) 5
-      (by have := hlen 17 (by decide); omega),p17_5] <;> rfl
+      (hindex 17 (by decide) 5 (by decide)),p17_5] <;> rfl
   have p17_7 : (Q 17).take 7=[10,7,6,8,a 17 4,a 17 5,a 17 6] := by
     rw [take_succ_getD (Q 17) 6
-      (by have := hlen 17 (by decide); omega),p17_6] <;> rfl
+      (hindex 17 (by decide) 6 (by decide)),p17_6] <;> rfl
   have p18_5 : (Q 18).take 5=[1,15,12,17,A] := by
     simpa [List.take_take] using congrArg (fun T : List Nat => T.take 5) h18
   have p18_6 : (Q 18).take 6=[1,15,12,17,A,B] := by
     simpa [List.take_take] using congrArg (fun T : List Nat => T.take 6) h18
   have e17_5 := caps_window_partial_edge width rows hc b hb
-    17 (by decide) 5 (by decide) (by omega)
+    17 (by decide) 5 (by decide) (hdepth 5 (by decide))
   change partialEdgeB 17 ((Q 17).take 5) ((Q 18).take 5) (c 17 5)=true at e17_5
   rw [p17_5,p18_5] at e17_5
   have g17_5 := partial_bounds _ _ _ _ e17_5
@@ -197,10 +233,10 @@ theorem caps_phase16_high_tail_impossible
   have eq17_5 := congrArg (fun T : List Nat => T.getD 4 0) out17_5
   change (a 17 4)%10+(a 17 4+c 17 5)%10=A at eq17_5
   have step17_4 := high_carry_step (b+17) (Q 17) 4
-    (by have := hlen 17 (by decide); omega)
+    (hindex 17 (by decide) 4 (by decide))
   change c 17 4=(a 17 4+c 17 5)/10 at step17_4
   have e17_6 := caps_window_partial_edge width rows hc b hb
-    17 (by decide) 6 (by decide) (by omega)
+    17 (by decide) 6 (by decide) (hdepth 6 (by decide))
   change partialEdgeB 17 ((Q 17).take 6) ((Q 18).take 6) (c 17 6)=true at e17_6
   rw [p17_6,p18_6] at e17_6
   have g17_6 := partial_bounds _ _ _ _ e17_6
@@ -208,10 +244,10 @@ theorem caps_phase16_high_tail_impossible
   have eq17_6 := congrArg (fun T : List Nat => T.getD 5 0) out17_6
   change (a 17 5+(a 17 4)/10)%10+(a 17 5+c 17 6)%10=B at eq17_6
   have step17_5 := high_carry_step (b+17) (Q 17) 5
-    (by have := hlen 17 (by decide); omega)
+    (hindex 17 (by decide) 5 (by decide))
   change c 17 5=(a 17 5+c 17 6)/10 at step17_5
   have e17_7 := caps_window_partial_edge width rows hc b hb
-    17 (by decide) 7 (by decide) (by omega)
+    17 (by decide) 7 (by decide) (hdepth 7 (by decide))
   change partialEdgeB 17 ((Q 17).take 7) ((Q 18).take 7) (c 17 7)=true at e17_7
   rw [p17_7,h18] at e17_7
   have g17_7 := partial_bounds _ _ _ _ e17_7
@@ -219,13 +255,13 @@ theorem caps_phase16_high_tail_impossible
   have eq17_7 := congrArg (fun T : List Nat => T.getD 6 0) out17_7
   change (a 17 6+(a 17 5+(a 17 4)/10)/10)%10+(a 17 6+c 17 7)%10=C at eq17_7
   have step17_6 := high_carry_step (b+17) (Q 17) 6
-    (by have := hlen 17 (by decide); omega)
+    (hindex 17 (by decide) 6 (by decide))
   change c 17 6=(a 17 6+c 17 7)/10 at step17_6
   have fifth17 := phase17_high_three_twelve_lowzero (a 17 4) (c 17 5) A
     (g17_5.1 _ (by simp)) g17_5.2 hA
     (step17_4.symm.trans h174) eq17_5
   have e16_6 := caps_window_partial_edge width rows hc b hb
-    16 (by decide) 6 (by decide) (by omega)
+    16 (by decide) 6 (by decide) (hdepth 6 (by decide))
   change partialEdgeB 16 ((Q 16).take 6) ((Q 17).take 5) (c 16 6)=true at e16_6
   rw [p16_6,p17_5] at e16_6
   have g16_6 := partial_bounds _ _ _ _ e16_6
@@ -233,7 +269,7 @@ theorem caps_phase16_high_tail_impossible
   have eq16_6 := congrArg (fun T : List Nat => T.getD 4 0) out16_6
   change (a 16 5+(S+(R+(X+(P+1)/10)/10)/10)/10)%10+(S+(a 16 5+c 16 6)/10)%10=a 17 4 at eq16_6
   have e16_7 := caps_window_partial_edge width rows hc b hb
-    16 (by decide) 7 (by decide) (by omega)
+    16 (by decide) 7 (by decide) (hdepth 7 (by decide))
   change partialEdgeB 16 ((Q 16).take 7) ((Q 17).take 6) (c 16 7)=true at e16_7
   rw [p16_7,p17_6] at e16_7
   have g16_7 := partial_bounds _ _ _ _ e16_7
@@ -241,19 +277,17 @@ theorem caps_phase16_high_tail_impossible
   have eq16_7 := congrArg (fun T : List Nat => T.getD 5 0) out16_7
   change (a 16 6+(a 16 5+(S+(R+(X+(P+1)/10)/10)/10)/10)/10)%10+(a 16 5+(a 16 6+c 16 7)/10)%10=a 17 5 at eq16_7
   have e16_8 := caps_window_partial_edge width rows hc b hb
-    16 (by decide) 8 (by decide) (by omega)
+    16 (by decide) 8 (by decide) (hdepth 8 (by decide))
   change partialEdgeB 16 ((Q 16).take 8) ((Q 17).take 7) (c 16 8)=true at e16_8
   rw [p16_8,p17_7] at e16_8
   have g16_8 := partial_bounds _ _ _ _ e16_8
   have out16_8 := moving_output 16 _ _ _ (by decide) e16_8
   have eq16_8 := congrArg (fun T : List Nat => T.getD 6 0) out16_8
   change (a 16 7+(a 16 6+(a 16 5+(S+(R+(X+(P+1)/10)/10)/10)/10)/10)/10)%10+(a 16 6+(a 16 7+c 16 8)/10)%10=a 17 6 at eq16_8
-  have low5 : (S+(R+(X+(P+1)/10)/10)/10)/10=S/10 := by
-    rcases hP with hp | hp <;> rcases hX with hx | hx <;>
-      rcases hR with hr | hr <;> rcases hS with hs | hs <;> omega
+  have low5 := phase16_profile_low_five P X R S hP hX hR hS
   rw [low5] at eq16_6 eq16_7 eq16_8
   have step16_6 := high_carry_step (b+16) (Q 16) 6
-    (by have := hlen 16 (by decide); omega)
+    (hindex 16 (by decide) 6 (by decide))
   change c 16 6=(a 16 6+c 16 7)/10 at step16_6
   rcases fifth17 with eleven | sixteen
   · have sixth16 := phase18_seven_sixteen_to_eleven
@@ -268,11 +302,11 @@ theorem caps_phase16_high_tail_impossible
       (g17_6.1 _ (by simp)) g17_6.2 hB
       (step17_5.symm.trans eleven.2.1)
       (by simpa only [eleven.1] using eq17_6)
-    have sixth17 : a 17 5=11 ∧ c 17 6=0 := by
-      rcases sixth17domain with h | h <;> omega
-    have carryfive : S/10≤1 := by rcases hS with h | h <;> omega
+    have sixth17 := phase16_eleven_zero_of_upper
+      (a 17 5) (c 17 6) sixth17domain upper17
+    have carryfive := phase16_seven_sixteen_div_bound S hS
     have stablesix := carry_stable_below_nine (a 16 5) (S/10)
-      (by rcases sixth16 with h | h <;> omega) carryfive
+      (phase16_four_thirteen_mod_bound (a 16 5) sixth16) carryfive
     have eq := eq16_7
     rw [stablesix,sixth17.1] at eq
     have seventh16 := phase18_four_thirteen_to_eleven
@@ -286,7 +320,7 @@ theorem caps_phase16_high_tail_impossible
       (g17_7.1 _ (by simp)) g17_7.2 hC
       (step17_6.symm.trans sixth17.2)
       (by simpa only [eleven.1,sixth17.1] using eq17_7)
-    omega
+    exact phase16_one_five_below_six (a 17 6) seventh17 lower17
   · have sixth16 := phase18_seven_sixteen_to_sixteen
       S (a 16 5) (c 16 6) hS
       (g16_6.1 _ (by simp)) g16_6.2
@@ -299,7 +333,8 @@ theorem caps_phase16_high_tail_impossible
       (g17_6.1 _ (by simp)) g17_6.2 hB
       (step17_5.symm.trans sixteen.2.1)
       (by simpa only [sixteen.1] using eq17_6)
-    omega
+    exact phase16_one_five_below_six (a 17 5) sixth17
+      (Nat.le_trans (by decide : 6≤8) lower17)
 
 #print axioms caps_phase16_high_tail_impossible
 end W20ScalarT240.Terminal16HighTailCut

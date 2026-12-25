@@ -14,7 +14,7 @@ import sys
 import time
 import types
 
-INVENTORY = {"bytes":100485,"sha256":"bfeab6932f3017cae621f8a17720a19eecb219aa6e5343349017bceb0de700c2","git_blob":"422614ccdef867ae388c14c6d431cbb027e09d0d"}
+INVENTORY = {"git_blob":"7b0a7815579b7a0f620c7549f3e17a1059f7e5d8","bytes":100680,"sha256":"6376bc315b9dce636fd159bdb0ac964537644ea8316728bd293907cf8977fd3f"}
 IDENTITY191 = {"bytes":60474,"sha256":"578bbfe601ab4c4e8e06505931e75f28bccbd1b7eb0fc297620ffd570b59a83d","git_blob":"b81550e3d6dd0db18961fc6c8a26fe9f8bd5d7a0"}
 OFFICIAL_PARSER = {"git_blob": "e5be91155c1263d12742047dee17bfc1a831b411", "sha256": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764", "bytes": 2359}
 ACTUAL191_INTAKE = {"bytes":9129,"sha256":"a36b97acfdebb2447f909bf739e7681b2312379b5cafa60a9b9cfca9a5110dae","git_blob":"fd762b605006b8fcd19eeaac4139ebdc5ec978df"}
