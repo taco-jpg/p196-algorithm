@@ -26,6 +26,14 @@ set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 8000000
 
+private theorem finite_zero_second_outer :
+    ∀ (a : Fin 19) (u v : Fin 2),
+      1 = (a.val + u.val) / 10 →
+      (a.val + u.val) % 10 = 0 →
+      (3 + 10 * v.val = a.val + 1 ∨
+       6 + 10 * v.val = a.val + 1) → False := by
+  decide
+
 /-- A zero second output cannot follow a growing outer output 3 or 6.
 The delayed high digit and the top carry belong to the same actual row. -/
 private theorem zero_second_forces_nongrowth
@@ -53,7 +61,17 @@ private theorem zero_second_forces_nongrowth
     have hh := carry_bounded q L ha.2.2.1 (L - 1) (by omega)
     have hq := ha.2.2.1 0 ha.1
     have hl := carry_bounded q L ha.2.2.1 1 (by omega)
-    rcases h0 with h03 | h06 <;> omega
+    have hd0 : extended q L (L - 1) = 0 := by omega
+    have htable := finite_zero_second_outer
+      ⟨q 0, Nat.lt_succ_of_le hq⟩
+      ⟨carry q (L - 1), Nat.lt_succ_of_le hh⟩
+      ⟨carry q 1, Nat.lt_succ_of_le hl⟩
+    dsimp only at htable
+    exfalso
+    apply htable ht (hd.symm.trans hd0)
+    rcases h0 with h03 | h06
+    · exact Or.inl (by simpa only [h03] using ho)
+    · exact Or.inr (by simpa only [h06] using ho)
 
 /-- The actual predecessor of the physical prefix (12,1,12,9) is
 nongrowing, begins (6,0,16), and has fourth coefficient 4 or 9.

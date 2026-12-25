@@ -1,33 +1,36 @@
-# P196 R94: selective five modules / twelve endpoints
+# Serotine94 selective four-module / ten-endpoint checkpoint gate
 
-Scope: `TARGET_ONLY`. P196 remains unresolved.
+This packet is a TARGET_ONLY continuation of the actual failed run 51696254632. Its fixed comparison base is a7616d9a3a3f7ae84a72a2ec051c5cee1f19debf (tree 5fa882f79a4ea281dd3523a466cd74d710d56f01). The active Lean source tree and canonical registry remain unchanged.
 
-Comparison base: `14f0453f92212ddf2349e32cb0741b95c08d51b7`, tree `d117712daefd5ea5e84148b8bf606d5f8d7f294f`. The original run `51694352838` completed StartSix's strict compile, same-object official replay, full three-type imported audit. FutureFifth then failed; the other four targets were unattempted. The original global acceptance remains null.
+## Fresh scope
 
-## Fresh target order
+The only fresh modules run in this topological order:
 
-1. `P196.Direct196Nongrowth.TenSeventeenSixThreeFourFourTwoInverse`: 2 exact imported-type examples.
-2. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNinePast121129`: 3 exact imported-type examples.
-3. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineStartSixLeftAncestors`: 3 exact imported-type examples.
-4. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineStartSixExclusion`: 2 exact imported-type examples.
-5. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineFutureFifth`: 2 exact imported-type examples.
+- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNinePast121129 (3 exact imported type examples)
+- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineStartSixLeftAncestors (3 exact imported type examples)
+- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineStartSixExclusion (2 exact imported type examples)
+- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineFutureFifth (2 exact imported type examples)
 
-The four ancestry producers precede the independent FutureFifth target. All prerequisite modules are already accepted or earlier in this order.
+The repaired Past121129 source is 54d5e978c13b4f2ab7121c1dd4268c601c0508d9; only its failed private-helper arithmetic proof changes. Its three public theorem statements, imports and full audit are unchanged. The other three source/audit pairs are unchanged from the preceding packet. FutureFifth retains the reviewed three-list simplification repair and runs last.
 
-FutureFifth source `3ad1ad7b0e9023eb3bffb8687797643cde9f014e` changes only three simp-lemma lists to discharge their remaining empty-list disjuncts. Both public statements, imports, full audit remain unchanged. Root plus independent source review passed; native acceptance remains pending. The other four source/audit pairs remain exact.
+## Genuine reused inputs
 
-## Original accepted inputs
+The gate restores exactly 23 original accepted imports: 14 with original canonical reports and nine with original raw compile, same-object official-checker and imported-audit receipts. All 22 prior complete rows, archives, reports and raw-intake bindings remain unchanged. The only added import is the actual completed 3442 module from run 51696254632:
 
-The closed import set contains twenty-two original accepted modules: fourteen canonical records plus eight raw official-checker records. All previous twenty-one rows remain unchanged. Only the actual completed StartSix row is appended, from intake `4fe394d8e0a3931862fa42d4fcb175cc777e4c72`.
+- Original individual acceptance: 411e76c4eae7eae2c83086e6a7dbf694374b67ba.
+- Original object: 1040840 bytes, SHA256 2181b0cdb055af364a0d0f6ee44e75a1cb11ea43847f0404a234a53dd63b8aff.
+- Complete normalized original intake: 70df90abf73fa1d68cd263573c05974863a7c2d7.
+- Original producer publication: fcd65df18cbe7b8bcfb33c1dfd99799690bf568f. Its overall failure and null global mathematical acceptance remain unchanged.
+- The original archive, failed Past source, diagnostics and every actual partial receipt remain in the comparison-base ancestry.
 
-The exact original StartSix object is 615568 bytes, SHA256 `9bf49ccf31e32821274832e999b56f9971c55fc8bf36bdfe8fc9eaa91d00a320`. Its source `4684d4f93f60639071b552c41759f9bcb8417b70`, original three stage receipts/logs, intended-type audit, standard axioms, twenty-one-import postcheck remain bound to the original failed producer publication. Earlier No6318 acceptance remains independently bound to its original run. Neither module receives another compile or replay.
+The accepted 3442, StartSix and No6318 modules are imports only. No accepted proof is rebuilt or replayed. No target trace or canonical replay key is invented.
 
-## Unchanged execution controls
+## Native checks and evidence
 
-The prior reviewed `40619301` runner differs by ten scope/base/count lines. All twenty-two helper bodies, official Lean 4.19/checker pins, one-CPU execution, 8 GiB address-space cap, 64 MiB stack, 1200-second per-stage limits remain unchanged.
+The unchanged direct-object route uses official Lean 4.19.0 and official lean4checker source e11f65c651edd58d68ba260015d2bfde5102cd7f. Each fresh module must pass strict compilation, official replay of that exact object, then imported full intended-type examples and an allowed-axiom audit. Objects and accepted inputs are checked before and after use.
 
-Every fresh module must pass strict compilation, replay of that exact object by official checker `e11f65c651edd58d68ba260015d2bfde5102cd7f`, then exact intended-type/allowed-axiom import audit. No target Lake trace or canonical accepted key is invented. Canonical active integration remains a separate gate.
+The runner differs from the preceding aebd92ac controller by ten description, base, target and count lines; all 22 helper bodies and resource controls are unchanged. Limits remain one CPU, one Lean thread, 8 GiB address space, 64 MiB stack and 1200 seconds per native stage. Compile/replay/audit success counters must be 4/4/10.
 
-Actual proof products, partial success, diagnostics survive every outcome. The unchanged finite-branch publisher requires its current tip to equal `GITHUB_SHA` before a nonforce update. Evidence paths do not retrigger native work.
+The unchanged finite-branch publisher preserves actual sources, objects, original receipts, diagnostics and complete evidence on success or failure. It rejects a changed branch head, never force-pushes, never writes main and does not rerun proof stages. Large archives use the existing bounded chunked transport.
 
-Held future six/nineteen, C9, C40 sixth, TailCuts, every other nonselected draft remain excluded. No native proof, tree/ref mutation or activation occurred during preparation.
+The held future six/nineteen, separate later six/ten, TailCuts, C9, C40 sixth and all other excluded drafts are outside this gate. Canonical active integration requires its separate gate. P196 remains unresolved.
