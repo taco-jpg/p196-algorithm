@@ -1,9 +1,9 @@
-# Inactive review template. Replace all three pending identities only after exact
-# candidate and transport review; this file is not an activated workflow.
-name: Verify physical subject migration
+# Native-only verification of the frozen physical-migration candidate.
+# Final organization checks remain required on the completed descendant.
+name: Verify physical migration native inputs
 on:
   push:
-    branches: [maintenance/subject-migration-publication-20261224]
+    branches: [maintenance/subject-migration-native-20261224]
     paths:
       - .github/workflows/subject-migration.yml
       - docs/audit/migrations/source-transport/**
@@ -21,332 +21,7 @@ env:
   P196_TRANSPORT_MANIFEST_SHA256: 45d2212608233d9f3727c1b23632dfcd28d06984c152f86dd668855fae8f3e18
   P196_CONTROL: ${{ github.workspace }}/.migration-control/docs/audit/migrations/source-transport
 jobs:
-  source:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    permissions:
-      contents: write
-    outputs:
-      candidate: ${{ steps.publish.outputs.candidate }}
-    steps:
-      - name: Initialize evidence before checkout
-        id: initialize
-        timeout-minutes: 1
-        env:
-          P196_EVIDENCE: ${{ runner.temp }}/physical-migration-source
-        run: |
-          printf 'P196_EVIDENCE=%s\n' "$P196_EVIDENCE" >> "$GITHUB_ENV"
-          mkdir -p "$P196_EVIDENCE"
-          python3 - <<'PYINIT' > "$P196_EVIDENCE/job-initialization.log" 2>&1
-          import datetime
-          import json
-          import os
-          from pathlib import Path
-          receipt = {
-              "schema_version": 1,
-              "status": "started-before-checkout",
-              "started_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "job": os.environ["GITHUB_JOB"],
-              "control_commit": os.environ["GITHUB_SHA"],
-              "candidate_commit": os.environ["P196_CANDIDATE_COMMIT"],
-              "candidate_tree": os.environ["P196_CANDIDATE_TREE"],
-              "manifest_sha256": os.environ["P196_TRANSPORT_MANIFEST_SHA256"],
-              "run_id": os.environ["GITHUB_RUN_ID"],
-              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
-              "native_verification": "not-run",
-              "main_updated": False,
-          }
-          path = Path(os.environ["P196_EVIDENCE"]) / "job-started.json"
-          with path.open("x", encoding="utf-8") as stream:
-              json.dump(receipt, stream, indent=2, sort_keys=True)
-              stream.write("\n")
-              stream.flush()
-              os.fsync(stream.fileno())
-          print(json.dumps(receipt, sort_keys=True))
-          PYINIT
-          cat "$P196_EVIDENCE/job-initialization.log"
-      - name: Check out immutable control scripts
-        id: control_checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 2
-        with:
-          ref: ${{ github.sha }}
-          path: .migration-control
-          sparse-checkout: docs/audit/migrations/source-transport
-          fetch-depth: 1
-          persist-credentials: true
-      - name: Validate and import the pinned source bundles
-        id: source_import
-        working-directory: .migration-control
-        timeout-minutes: 13
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 720 source-import -- \
-            python3 "$P196_CONTROL/import_source_bundle.py" \
-              "$P196_CONTROL/manifest.json" \
-              --sha256 "$P196_TRANSPORT_MANIFEST_SHA256" \
-              --expected-commit "$P196_CANDIDATE_COMMIT" \
-              --expected-tree "$P196_CANDIDATE_TREE" \
-              --receipt "$P196_EVIDENCE/source-transport.json"
-      - name: Publish and read back only the exact review candidate
-        id: publish
-        working-directory: .migration-control
-        timeout-minutes: 16
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 900 review-ref-publication -- \
-            python3 "$P196_CONTROL/publish_candidate.py" \
-              --manifest "$P196_CONTROL/manifest.json" \
-              --manifest-sha256 "$P196_TRANSPORT_MANIFEST_SHA256" \
-              --transport-receipt "$P196_EVIDENCE/source-transport.json" \
-              --expected-commit "$P196_CANDIDATE_COMMIT" \
-              --expected-tree "$P196_CANDIDATE_TREE" \
-              --receipt "$P196_EVIDENCE/review-ref-publication-receipt.json"
-      - name: Preserve step outcomes including setup failures
-        id: outcomes
-        if: always()
-        timeout-minutes: 1
-        env:
-          P196_EVIDENCE: ${{ runner.temp }}/physical-migration-source
-          P196_STEP_RESULTS: ${{ toJSON(steps) }}
-        run: |
-          mkdir -p "$P196_EVIDENCE"
-          python3 - <<'PYOUTCOMES' > "$P196_EVIDENCE/job-outcomes.log" 2>&1
-          import datetime
-          import json
-          import os
-          from pathlib import Path
-          steps = json.loads(os.environ["P196_STEP_RESULTS"])
-          receipt = {
-              "schema_version": 1,
-              "status": "step-outcomes-recorded",
-              "recorded_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "job": os.environ["GITHUB_JOB"],
-              "control_commit": os.environ["GITHUB_SHA"],
-              "candidate_commit": os.environ["P196_CANDIDATE_COMMIT"],
-              "candidate_tree": os.environ["P196_CANDIDATE_TREE"],
-              "manifest_sha256": os.environ["P196_TRANSPORT_MANIFEST_SHA256"],
-              "steps": {name: {field: value.get(field) for field in ("outcome", "conclusion")}
-                        for name, value in steps.items()},
-              "native_verification": "see-canonical-report-and-phase-status",
-              "main_updated": False,
-              "scope": "Observed workflow step outcomes only; setup or transport success is not proof acceptance.",
-          }
-          path = Path(os.environ["P196_EVIDENCE"]) / "job-outcomes.json"
-          with path.open("x", encoding="utf-8") as stream:
-              json.dump(receipt, stream, indent=2, sort_keys=True)
-              stream.write("\n")
-              stream.flush()
-              os.fsync(stream.fileno())
-          print(json.dumps(receipt, sort_keys=True))
-          PYOUTCOMES
-          cat "$P196_EVIDENCE/job-outcomes.log"
-      - name: Preserve all phase receipts and raw logs
-        id: evidence_upload
-        if: always()
-        uses: actions/upload-artifact@v4
-        timeout-minutes: 3
-        with:
-          name: physical-migration-source-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/physical-migration-source/
-          if-no-files-found: error
-          retention-days: 30
-  organization:
-    needs: source
-    runs-on: ubuntu-latest
-    # Bounded setup and gate steps total at most 49 minutes; reserve upload time.
-    timeout-minutes: 60
-    steps:
-      - name: Initialize evidence before checkout
-        id: initialize
-        timeout-minutes: 1
-        env:
-          P196_EVIDENCE: ${{ runner.temp }}/physical-migration-organization
-        run: |
-          printf 'P196_EVIDENCE=%s\n' "$P196_EVIDENCE" >> "$GITHUB_ENV"
-          mkdir -p "$P196_EVIDENCE"
-          python3 - <<'PYINIT' > "$P196_EVIDENCE/job-initialization.log" 2>&1
-          import datetime
-          import json
-          import os
-          from pathlib import Path
-          receipt = {
-              "schema_version": 1,
-              "status": "started-before-checkout",
-              "started_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "job": os.environ["GITHUB_JOB"],
-              "control_commit": os.environ["GITHUB_SHA"],
-              "candidate_commit": os.environ["P196_CANDIDATE_COMMIT"],
-              "candidate_tree": os.environ["P196_CANDIDATE_TREE"],
-              "manifest_sha256": os.environ["P196_TRANSPORT_MANIFEST_SHA256"],
-              "run_id": os.environ["GITHUB_RUN_ID"],
-              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
-              "native_verification": "not-run",
-              "main_updated": False,
-          }
-          path = Path(os.environ["P196_EVIDENCE"]) / "job-started.json"
-          with path.open("x", encoding="utf-8") as stream:
-              json.dump(receipt, stream, indent=2, sort_keys=True)
-              stream.write("\n")
-              stream.flush()
-              os.fsync(stream.fileno())
-          print(json.dumps(receipt, sort_keys=True))
-          PYINIT
-          cat "$P196_EVIDENCE/job-initialization.log"
-      - name: Check out immutable control scripts
-        id: control_checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 2
-        with:
-          ref: ${{ github.sha }}
-          path: .migration-control
-          sparse-checkout: docs/audit/migrations/source-transport
-          fetch-depth: 1
-          persist-credentials: false
-      - name: Check out the exact imported candidate
-        id: candidate_checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 2
-        with:
-          ref: ${{ needs.source.outputs.candidate }}
-          path: repository
-          fetch-depth: 1
-          persist-credentials: true
-      - name: Check candidate commit and tree identities
-        id: candidate_identity
-        working-directory: repository
-        timeout-minutes: 1
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 30 candidate-identity -- \
-            bash --noprofile --norc -e -o pipefail -c '
-              test "$(git rev-parse HEAD)" = "$P196_CANDIDATE_COMMIT"
-              test "$(git rev-parse HEAD^{tree})" = "$P196_CANDIDATE_TREE"
-              test -z "$(git status --porcelain=v1 --untracked-files=all)"
-            '
-      - name: Fetch all declared historical input contexts
-        id: historical_inputs
-        working-directory: repository
-        timeout-minutes: 8
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 420 historical-inputs -- \
-            python3 tools/checkpoint_history.py --receipt "$P196_EVIDENCE/history-inputs.json"
-      - name: Run repository maintenance regression tests
-        id: maintenance_tests
-        working-directory: repository
-        timeout-minutes: 5
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 240 maintenance-tests -- \
-            python3 -B -m unittest discover -s tools -p 'test_*.py'
-      - name: Validate the physical repository layout
-        id: repository_layout
-        working-directory: repository
-        timeout-minutes: 2
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 90 repository-layout -- \
-            python3 tools/check_repository_layout.py --check
-      - name: Validate every migration identity and preservation binding
-        id: physical_migration
-        working-directory: repository
-        timeout-minutes: 3
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 120 physical-migration -- \
-            python3 tools/physical_migration.py --check
-      - name: Check the regenerated authoritative research catalog
-        id: research_catalog
-        working-directory: repository
-        timeout-minutes: 7
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 360 research-catalog -- \
-            python3 tools/research_catalog.py --check
-      - name: Independently compare catalog and archived payload identities
-        id: catalog_payloads
-        working-directory: repository
-        timeout-minutes: 4
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 180 catalog-payloads -- \
-            python3 tools/audit_catalog_payloads.py --root . --output "$P196_EVIDENCE/catalog-payload-audit.json"
-      - name: Validate current and declared historical references
-        id: references
-        working-directory: repository
-        timeout-minutes: 4
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 180 references -- \
-            python3 tools/check_references.py --check
-      - name: Audit current and explicitly historical checkpoint scopes
-        id: checkpoints
-        working-directory: repository
-        timeout-minutes: 7
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 360 checkpoints -- \
-            python3 tools/audit_checkpoints.py --check
-      - name: Validate original research preservation accounting
-        id: preservation
-        working-directory: repository
-        timeout-minutes: 3
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 120 preservation -- \
-            python3 tools/audit_preservation.py --check
-      - name: Preserve step outcomes including setup failures
-        id: outcomes
-        if: always()
-        timeout-minutes: 1
-        env:
-          P196_EVIDENCE: ${{ runner.temp }}/physical-migration-organization
-          P196_STEP_RESULTS: ${{ toJSON(steps) }}
-        run: |
-          mkdir -p "$P196_EVIDENCE"
-          python3 - <<'PYOUTCOMES' > "$P196_EVIDENCE/job-outcomes.log" 2>&1
-          import datetime
-          import json
-          import os
-          from pathlib import Path
-          steps = json.loads(os.environ["P196_STEP_RESULTS"])
-          receipt = {
-              "schema_version": 1,
-              "status": "step-outcomes-recorded",
-              "recorded_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "job": os.environ["GITHUB_JOB"],
-              "control_commit": os.environ["GITHUB_SHA"],
-              "candidate_commit": os.environ["P196_CANDIDATE_COMMIT"],
-              "candidate_tree": os.environ["P196_CANDIDATE_TREE"],
-              "manifest_sha256": os.environ["P196_TRANSPORT_MANIFEST_SHA256"],
-              "steps": {name: {field: value.get(field) for field in ("outcome", "conclusion")}
-                        for name, value in steps.items()},
-              "native_verification": "see-canonical-report-and-phase-status",
-              "main_updated": False,
-              "scope": "Observed workflow step outcomes only; setup or transport success is not proof acceptance.",
-          }
-          path = Path(os.environ["P196_EVIDENCE"]) / "job-outcomes.json"
-          with path.open("x", encoding="utf-8") as stream:
-              json.dump(receipt, stream, indent=2, sort_keys=True)
-              stream.write("\n")
-              stream.flush()
-              os.fsync(stream.fileno())
-          print(json.dumps(receipt, sort_keys=True))
-          PYOUTCOMES
-          cat "$P196_EVIDENCE/job-outcomes.log"
-      - name: Preserve all phase receipts and raw logs
-        id: evidence_upload
-        if: always()
-        uses: actions/upload-artifact@v4
-        timeout-minutes: 3
-        with:
-          name: physical-migration-organization-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/physical-migration-organization/
-          if-no-files-found: error
-          retention-days: 30
   native:
-    needs: source
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
@@ -409,7 +84,7 @@ jobs:
         uses: actions/checkout@v4
         timeout-minutes: 2
         with:
-          ref: ${{ needs.source.outputs.candidate }}
+          ref: ${{ env.P196_CANDIDATE_COMMIT }}
           path: repository
           fetch-depth: 1
           persist-credentials: false
@@ -431,9 +106,9 @@ jobs:
         timeout-minutes: 3
         with:
           path: repository/lean/.lake
-          key: lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ needs.source.outputs.candidate }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ env.P196_CANDIDATE_COMMIT }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ needs.source.outputs.candidate }}-
+            lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ env.P196_CANDIDATE_COMMIT }}-
       - name: Install the unpinned elan manager for exact toolchain preparation
         id: elan_install
         working-directory: repository
@@ -498,7 +173,7 @@ jobs:
         timeout-minutes: 2
         with:
           path: repository/lean/.lake
-          key: lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ needs.source.outputs.candidate }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ env.P196_CANDIDATE_COMMIT }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Preserve step outcomes including setup failures
         id: outcomes
         if: always()
