@@ -1,11 +1,9 @@
 # P196 continuation — researcher179 / successor90
 
-Original196 remains unresolved; accepted endpoint count112.
+Original196 unresolved; accepted112. Original4fabb7/run51782404112/job160084627612 failed at Odd90/133/146. Even25fafd compiled with standard3axioms and7products retained, but FIRST official replay/audit are pending. Complete failure95bb789a58fce17bc587964d77e263da7b3caff7, peer7b17fcdb, rootafd686da, full60963-byte logde95d3cc.703payloads+binding704,missing8; genuine3166ledger unchanged; no postnative Foundation stat claim.
 
-Latest original OddEven candidate043ab3386581c6c0f6b0f88c86d4e15ef559c732, run51780479045/job160078549757 failed exit1 after40.863s. Complete evidence1903bb7b57f7d70dc0b5be9c1cbbdc4503a22225; independent27review2b45c9dd450fe5c5219d047b34de7f4b079b2d3e; root88f80b5f25760249ee4c3792a2a47bcc58170c2b. Source0251/1d7 unchanged public APIs; both failed. Ten retained Even omega errors at590/805/960. Odd diagnostic absent from4k canonical tail. No replay/audit acceptance. Actual full job log 和 source copies remain in the checkpoint; original artifact17847120178 remains authoritative. No postnative stat claim.
+Oddae5215f52d6f0a627a90ac389535ab6a7ce1c153 repairs only3 local quotient cases. Exact inverse d69f2db1; peer26 f19de988; root62bceff6. Reuse original Even7 from artifact17847590761 via its SHA-pinned173640-byte binding; individual identities must come from that actual binding. VR writes separate install/postcheck helper; CG binds narrow workflow/collector. No Even recompile. Compile only newOdd; unchanged canonical2firstreplays/2audits remain mandatory. Ledger stays original at install and changes only via legitimate canonical replay.
 
-Current work: CG repairs six final Even state closures using explicit fixed-prefix constructors; Zero reviews. Root changes only workflow observability so one shared300s/8GiB stage retains fresh compiler stdout before unchanged canonical verifier. Canonical tools/acceptedFoundation products/genuine3166ledger remain unchanged. Never replay acceptedNG3.
+Complete2777 growth consumer85036fc7bf014c74e228a1e0dd4c58949bdb5f91, peer24 ea47fa67, imports pending09d0 + accepted095e. In7dc b2777 case it forces earlier carryaU1 only. Source/types/notes preserved underng2777-incoming-growth; nativepending; peer94 trace/key genuinelyNULL.
 
-VR composes pending NG2777 source09d0 with peer94 accepted1313 exclusion095e using its genuine original3stage receipt894ae7. Do not invent trace/replay-key fields. Native pending; no other source work accepted by inference.
-
-CURRENT_STATE.json preserves complete historical sources, mathematical obligations, accepted receipts, guarded future controllers 和 exact imports. FutureOddEven acceptance remainsNULL. Temporary ownbranch only; main99/104. Retired failed canonicalroots/registry/workflow must remain absent until a reviewed materially changed source activation.
+CURRENT_STATE.json retains full historical sources, failed arguments, original receipts and guarded future controllers. Do not repeat acceptedNG3. Main99/104; ownbranch only. Failedworkflow/2roots/registry retired. Next activation requires this clean direct parent.
