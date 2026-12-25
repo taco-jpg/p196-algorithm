@@ -1,0 +1,152 @@
+import DeltaOneTripleOverflowDefs
+import P196Research13.BDeltaOneFourteenthGrowthProfiles
+
+/-! Exact coupled four-column control for the complementary fourteen-row
+clock11000100011000. This is a physical prefix control only; no centre,
+complete word, actual196 membership or global closure is asserted.
+All new statements remain pending native compilation, replay and audits. -/
+namespace P196Research13.BFourteenthComplementaryGrowthPrefix
+open Agent107.FoldedTransducer
+open Direct196Overflow.DeltaOneTripleOverflow
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+def clock14 : List Nat := [1,1,0,0,0,1,0,0,0,1,1,0,0,0]
+def initial14 : Node := ⟨clock14.map initial,0⟩
+
+def secondInputs : List Nat := [14,15]
+def thirdInputs (b : Nat) : List Nat :=
+  if b = 14 then [7,16,9,8,17]
+  else if b = 15 then [1,10,7,16,3,12]
+  else []
+
+theorem coupled_prefix_exact : ∀ b c : Fin 19,
+    ([9,b.val,c.val] ∈ BDeltaOneFourteenthGrowthProfiles.growthSources ↔
+      b.val ∈ secondInputs ∧ c.val ∈ thirdInputs b.val) := by
+  decide +kernel
+
+def inputs14 (g b : Nat) : List Nat :=
+  if g = 0 then [9] else if g = 1 then secondInputs
+  else if g = 2 then thirdInputs b else List.range 19
+
+def rememberSecond (g b a : Nat) : Nat :=
+  if g = 1 then a else if g = 2 then 0 else b
+
+structure SearchState where
+  node : Node
+  second : Nat
+  deriving DecidableEq
+
+def initialSearch : SearchState := ⟨normalize initial14,0⟩
+
+def next14 (s : SearchState) : List SearchState :=
+  (inputs14 s.node.grammar s.second).flatMap fun a =>
+    (feed s.node.ports a).filterMap fun v =>
+      (nextG s.node.grammar v.1).bind fun g =>
+        if g = 8 then none else some
+          ⟨⟨v.2,g⟩,rememberSecond s.node.grammar s.second a⟩
+
+theorem next14_complete (s : SearchState) (t : Node) (a y : Nat)
+    (ha : a ∈ inputs14 s.node.grammar s.second)
+    (hs : PhysicalStep s.node.ports a t.ports y)
+    (hg : nextG s.node.grammar y = some t.grammar) (ht : t.grammar ≠ 8) :
+    (⟨normalize t,rememberSecond s.node.grammar s.second a⟩ : SearchState) ∈
+      next14 ⟨normalize s.node,s.second⟩ := by
+  apply List.mem_flatMap.mpr
+  refine ⟨a,ha,?_⟩
+  apply List.mem_filterMap.mpr
+  refine ⟨(y,t.ports.map norm),feed_complete _ _ _ _ hs,?_⟩
+  change (nextG s.node.grammar y).bind _ = some _
+  simp only [hg,Option.bind,if_neg ht,normalize]
+
+def layers14 : Nat → List SearchState
+  | 0 => [initialSearch]
+  | n + 1 => (layers14 n).flatMap next14
+
+def controlPorts1 : List FState :=
+  [⟨1,0,1,0,true⟩,
+   ⟨1,1,0,0,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨1,1,0,0,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨1,0,1,0,true⟩,
+   ⟨1,1,0,0,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨0,0,1,-1,true⟩]
+
+def controlPorts2 : List FState :=
+  [⟨1,1,0,4,true⟩,
+   ⟨1,0,0,4,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,1,1,-1,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨1,0,0,3,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,1,1,-1,true⟩,
+   ⟨1,1,0,7,true⟩,
+   ⟨1,0,1,8,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨0,1,1,-1,true⟩,
+   ⟨0,1,1,-1,true⟩]
+
+def controlPorts3 : List FState :=
+  [⟨1,1,0,9,true⟩,
+   ⟨1,0,1,5,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,1,1,-1,true⟩,
+   ⟨0,1,1,-1,true⟩,
+   ⟨1,0,0,9,true⟩,
+   ⟨0,1,1,-1,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,1,0,-1,true⟩,
+   ⟨1,0,0,1,true⟩,
+   ⟨1,0,1,0,true⟩,
+   ⟨0,1,0,-1,true⟩,
+   ⟨0,1,0,-1,true⟩,
+   ⟨0,1,1,-1,true⟩]
+
+def controlPorts4 : List FState :=
+  [⟨1,0,0,2,true⟩,
+   ⟨1,1,0,2,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,1,1,-1,true⟩,
+   ⟨0,1,0,-1,true⟩,
+   ⟨1,0,0,1,true⟩,
+   ⟨0,1,0,-1,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨1,0,0,8,true⟩,
+   ⟨1,0,1,0,true⟩,
+   ⟨0,1,0,-1,true⟩,
+   ⟨0,1,0,-1,true⟩,
+   ⟨0,1,1,-1,true⟩]
+
+/-- Four exact original physical transitions retain all fourteen ports. -/
+theorem four_column_physical_control :
+    PhysicalStep initial14.ports 9 controlPorts1 11 ∧
+    PhysicalStep controlPorts1 14 controlPorts2 11 ∧
+    PhysicalStep controlPorts2 9 controlPorts3 0 ∧
+    PhysicalStep controlPorts3 2 controlPorts4 0 := by
+  simp only [initial14,clock14,List.map_cons,List.map_nil,
+    controlPorts1,controlPorts2,controlPorts3,controlPorts4,
+    PhysicalStep,Transition] <;> decide +kernel
+
+/-- Exact finite diagnostic with the coupled source choices preserved. -/
+theorem four_layer_counts_and_control :
+    (List.range 5).map (fun k => (layers14 k).length) = [1,8,64,152,912] ∧
+      (⟨⟨controlPorts4,4⟩,0⟩ : SearchState) ∈ layers14 4 := by
+  decide +kernel
+
+#print axioms coupled_prefix_exact
+#print axioms next14_complete
+#print axioms four_column_physical_control
+#print axioms four_layer_counts_and_control
+end P196Research13.BFourteenthComplementaryGrowthPrefix

@@ -1,0 +1,52 @@
+import P196Research13.BThirteenthPrefixDefs
+import P196Research13.BTwelfthResidueSignature
+
+/-! Exact executable scope of the bounded thirteen-clock discovery.
+The original thirteen-port transition and odd-centre flush are retained.
+This source defines the model; it does not assert finite-graph closure. -/
+namespace P196Research13.BThirteenthCenterSearch
+
+open Direct196Overflow.DeltaOneTripleOverflow
+open P196Research13.BThirteenthPrefix
+open P196Research13.BTwelfthResidueSignature
+
+set_option autoImplicit false
+set_option Elab.async false
+
+structure SearchState where
+  node : Node
+  residue : Nat
+  depthCap : Nat
+  deriving DecidableEq
+
+def initialSearch : SearchState := ⟨normalize initial13,0,0⟩
+
+def successors (s : SearchState) : List SearchState :=
+  (inputs13 s.node.grammar).flatMap fun a =>
+    (feed s.node.ports a).filterMap fun v =>
+      (nextG s.node.grammar v.1).bind fun g =>
+        if g ≤ 6 then some
+          ⟨⟨v.2,g⟩,residueStep s.residue a,min 14 (s.depthCap + 1)⟩
+        else none
+
+def qualifies (s : SearchState) : Bool :=
+  decide (s.node.grammar = 6 ∧ s.depthCap = 14) &&
+    canCloseOddResidue12 s.node s.residue
+
+/-- Completeness of the original odd-centre flush test, without graph closure. -/
+theorem qualifies_original_center_complete
+    (s : SearchState) (d : Nat)
+    (hg : s.node.grammar = 6) (hlen : s.depthCap = 14)
+    (hd : d < 10) (hr : (s.residue + d) % 11 = 0)
+    (hf : PhysicalFlush s.node.ports [] (some (2*d)) [11,11] (some 0)) :
+    qualifies ⟨normalize s.node,s.residue,s.depthCap⟩ = true := by
+  unfold qualifies
+  have hh : decide (s.node.grammar = 6 ∧ s.depthCap = 14) = true :=
+    decide_eq_true ⟨hg,hlen⟩
+  change (decide (s.node.grammar = 6 ∧ s.depthCap = 14) &&
+    canCloseOddResidue12 (normalize s.node) s.residue) = true
+  rw [hh]
+  exact canCloseOddResidue12_complete s.node s.residue d hd hr hf
+
+end P196Research13.BThirteenthCenterSearch
+
