@@ -1,7 +1,0 @@
-import P196.UniformSixRelaxationProbe.LinkedSixProductCycle
-#print axioms UniformSixRelaxationProbe.LinkedSixProductCycle.literal_certificate
-#print axioms UniformSixRelaxationProbe.LinkedSixProductCycle.infinite_certificate
-#print axioms UniformSixRelaxationProbe.LinkedSixProductCycle.infinite_recorded_inlets
-#print axioms UniformSixRelaxationProbe.LinkedSixProductCycle.cycle_periodic
-#print axioms UniformSixRelaxationProbe.LinkedSixProductCycle.recurrent_nonreference
-#print axioms UniformSixRelaxationProbe.LinkedSixProductCycle.recurrent_relaxation_witness

@@ -1,9 +1,0 @@
-import P196.UniformSixRelaxationProbe.FinitePrefixMonitor
-#print axioms UniformSixRelaxationProbe.FinitePrefixMonitor.step_active
-#print axioms UniformSixRelaxationProbe.FinitePrefixMonitor.scan_active
-#print axioms UniformSixRelaxationProbe.FinitePrefixMonitor.hit_scan_iff
-#print axioms UniformSixRelaxationProbe.FinitePrefixMonitor.hit_scan_iff_occurrence
-#print axioms UniformSixRelaxationProbe.FinitePrefixMonitor.encoded_scan_active
-#print axioms UniformSixRelaxationProbe.FinitePrefixMonitor.encoded_hit_iff
-#print axioms UniformSixRelaxationProbe.FinitePrefixMonitor.encoded_monitorOK
-#print axioms UniformSixRelaxationProbe.FinitePrefixMonitor.encoded_family_monitorOK

@@ -1,7 +1,0 @@
-import P196.UniformSixRelaxationProbe.GapBinaryProductCycle
-#print axioms UniformSixRelaxationProbe.GapBinaryProductCycle.literal_certificate
-#print axioms UniformSixRelaxationProbe.GapBinaryProductCycle.infinite_certificate
-#print axioms UniformSixRelaxationProbe.GapBinaryProductCycle.infinite_recorded_inlets
-#print axioms UniformSixRelaxationProbe.GapBinaryProductCycle.cycle_periodic
-#print axioms UniformSixRelaxationProbe.GapBinaryProductCycle.recurrent_nonreference
-#print axioms UniformSixRelaxationProbe.GapBinaryProductCycle.recurrent_relaxation_witness
