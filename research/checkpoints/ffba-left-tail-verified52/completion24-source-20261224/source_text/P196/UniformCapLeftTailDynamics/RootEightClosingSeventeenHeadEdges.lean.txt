@@ -1,0 +1,208 @@
+import P196.UniformCapLeftTailDynamics.RootEightClosingOneArithmetic
+import P196.UniformCapLeftTailDynamics.RootEightClosingSeventeenOpeningEdges
+import P196.UniformCapLeftTailDynamics.ShiftedZeroPrefix
+
+/-! Head pullback through the same complete opening prefixes. -/
+namespace UniformCapLeftTailDynamics.ClosingSeventeenHeads
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open ClosingSixSeventeenOpening
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private theorem phase2_head_bound (B : List Nat) (hB : bounded B) :
+    (phase2Prefix B).headD 0≤14 := by
+  have hb := exit_bound B.reverse 1 (by decide)
+    (by simpa [bounded] using hB)
+  cases B with
+  | nil => decide
+  | cons b T =>
+      have hm : b%10≤9 := Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
+      change (b+0)%10+(4+exitCarry (b::T).reverse 1)≤14
+      simp only [Nat.add_zero]
+      omega
+
+/-- The shifted pad may use either genuine reverse inlet. The same
+reverse-zero tail carry of C is retained in both head alternatives. -/
+theorem aligned_zero_shifted_head_chain
+    (C D E : List Nat) (q : Nat) (hq : q≤1)
+    (hC : bounded C) (hD : bounded D) (hChe : C.headD 0≤14)
+    (hDform : D=N152CarrySeparation.NeutralRunInverse.aligned C 1 0)
+    (hCrev : exitCarry C.reverse 0=1)
+    (hEform : E=ShiftedZeroPrefix.word D (1+exitCarry D.reverse q))
+    (hEheads : E.headD 0=3 ∨ E.headD 0=7) :
+    exitCarry C.tail.reverse 0=1 ∧
+      ((C.headD 0=10 ∧ D.headD 0=2 ∧ E.headD 0=3) ∨
+       (C.headD 0=12 ∧ D.headD 0=6 ∧ E.headD 0=7)) := by
+  cases C with
+  | nil =>
+      change (0 : Nat)=1 at hCrev
+      omega
+  | cons c A =>
+      let j := exitCarry A.reverse 0
+      let d := (c+1)%10+(c+j)%10
+      let F := N152CarrySeparation.NeutralRunInverse.aligned A ((c+1)/10) 0
+      have hc14 : c≤14 := hChe
+      have hc : c≤18 := by omega
+      have hA : bounded A := by
+        intro x hx
+        exact hC x (by simp [hx])
+      have hj : j≤1 :=
+        exit_bound A.reverse 0 (by decide) (by simpa [bounded] using hA)
+      have hout : (c+j)/10=1 := by
+        simpa [List.reverse_cons,exit_append,exitCarry,j] using hCrev
+      have hcons : D=d::F := by
+        rw [hDform,aligned_cons]
+      have hd : d≤18 := by
+        apply hD d
+        rw [hcons]
+        simp
+      have hF : bounded F := by
+        intro x hx
+        apply hD x
+        rw [hcons]
+        simp [hx]
+      have hf : exitCarry F.reverse q≤1 :=
+        exit_bound F.reverse q hq (by simpa [bounded] using hF)
+      have hrev : exitCarry (d::F).reverse q=
+          (d+exitCarry F.reverse q)/10 := by
+        simp [List.reverse_cons,exit_append,exitCarry]
+      have hhead : E.headD 0=(d+0)%10+
+          (1+exitCarry (d::F).reverse q) := by
+        simpa only [hEform,hcons,ShiftedZeroPrefix.word,digits,
+          List.cons_append,List.zipWith_cons_cons,List.headD_cons]
+      rw [hrev,Nat.add_zero] at hhead
+      have hDhead : D.headD 0=d := by
+        simpa only [List.headD_cons] using
+          congrArg (fun L : List Nat => L.headD 0) hcons
+      rcases hEheads with he3|he7
+      · have hpre : (d+exitCarry F.reverse q)/10+d%10=2 := by omega
+        have hdcase : d=2 ∨ d=11 :=
+          existingRootEightClosingDigitPreimage d (exitCarry F.reverse q) 2
+            hd hf (by decide) (Or.inl hpre)
+        rcases hdcase with hd2|hd11
+        · have hcell : (c+1)%10+(c+j)%10=2 := hd2
+          obtain ⟨hc10,hj1⟩ := nonnine_cell_unique c 10 1 j 1
+            hc (by decide) (by decide) hj (by decide)
+            (by simpa using hout) (by simpa using hcell)
+            (by rw [hcell]; decide)
+          exact ⟨hj1,Or.inl ⟨hc10,hDhead.trans hd2,he3⟩⟩
+        · have hcell : (c+1)%10+(c+j)%10=11 := hd11
+          have hc15 := (nonnine_cell_unique c 15 1 j 0
+            hc (by decide) (by decide) hj (by decide)
+            (by simpa using hout) (by simpa using hcell)
+            (by rw [hcell]; decide)).1
+          omega
+      · have hpre : (d+exitCarry F.reverse q)/10+d%10=6 := by omega
+        have hdcase : d=6 ∨ d=15 :=
+          existingRootEightClosingDigitPreimage d (exitCarry F.reverse q) 6
+            hd hf (by decide) (Or.inl hpre)
+        rcases hdcase with hd6|hd15
+        · have hcell : (c+1)%10+(c+j)%10=6 := hd6
+          obtain ⟨hc12,hj1⟩ := nonnine_cell_unique c 12 1 j 1
+            hc (by decide) (by decide) hj (by decide)
+            (by simpa using hout) (by simpa using hcell)
+            (by rw [hcell]; decide)
+          exact ⟨hj1,Or.inr ⟨hc12,hDhead.trans hd6,he7⟩⟩
+        · have hcell : (c+1)%10+(c+j)%10=15 := hd15
+          have hc17 := (nonnine_cell_unique c 17 1 j 0
+            hc (by decide) (by decide) hj (by decide)
+            (by simpa using hout) (by simpa using hcell)
+            (by rw [hcell]; decide)).1
+          omega
+
+/-- Both head alternatives force the SAME reverse-zero tail carry of C. -/
+theorem phase2_aligned_zero_head_chain
+    (B C D E : List Nat)
+    (hB : bounded B) (hC : bounded C) (hD : bounded D)
+    (hCform : C=phase2Prefix B)
+    (hDform : D=N152CarrySeparation.NeutralRunInverse.aligned C 1 0)
+    (hCrev : exitCarry C.reverse 0=1)
+    (hEform : E=ShiftedZeroPrefix.word D (1+exitCarry D.reverse 0))
+    (hEheads : E.headD 0=3 ∨ E.headD 0=7) :
+    exitCarry C.tail.reverse 0=1 ∧
+      ((C.headD 0=10 ∧ D.headD 0=2 ∧ E.headD 0=3) ∨
+       (C.headD 0=12 ∧ D.headD 0=6 ∧ E.headD 0=7)) := by
+
+  apply aligned_zero_shifted_head_chain C D E 0 (by decide)
+    hC hD _ hDform hCrev hEform hEheads
+  rw [hCform]
+  exact phase2_head_bound B hB
+
+/-- The actual opening head12/13 and the same next two prefixes fix
+the reverse-inlet-one carry of R.tail. R is the prefix of Q1, not Q0. -/
+theorem aligned_phase2_head_chain
+    (R B C : List Nat) (hR : bounded R) (hB : bounded B)
+    (hBform : B=N152CarrySeparation.NeutralRunInverse.aligned R 1 1)
+    (hCform : C=phase2Prefix B)
+    (hRheads : R.headD 0=12 ∨ R.headD 0=13)
+    (hCheads : C.headD 0=10 ∨ C.headD 0=12) :
+    exitCarry R.tail.reverse 1=1 ∧
+      ((R.headD 0=12 ∧ B.headD 0=6 ∧ C.headD 0=10) ∨
+       (R.headD 0=13 ∧ B.headD 0=8 ∧ C.headD 0=12)) := by
+  cases R with
+  | nil =>
+      change (0=12 ∨ 0=13) at hRheads
+      omega
+  | cons r T =>
+      let j := exitCarry T.reverse 1
+      let b := (r+1)%10+(r+j)%10
+      let W := N152CarrySeparation.NeutralRunInverse.aligned T ((r+1)/10) 1
+      have hT : bounded T := by
+        intro x hx
+        exact hR x (by simp [hx])
+      have hj : j≤1 :=
+        exit_bound T.reverse 1 (by decide) (by simpa [bounded] using hT)
+      have hcons : B=b::W := by
+        rw [hBform,aligned_cons]
+      have hW : bounded W := by
+        intro x hx
+        apply hB x
+        rw [hcons]
+        simp [hx]
+      have hw : exitCarry W.reverse 1≤1 :=
+        exit_bound W.reverse 1 (by decide) (by simpa [bounded] using hW)
+      have hrev : exitCarry (b::W).reverse 1=
+          (b+exitCarry W.reverse 1)/10 := by
+        simp [List.reverse_cons,exit_append,exitCarry]
+      have hChead : C.headD 0=(b+0)%10+
+          (4+exitCarry (b::W).reverse 1) := by
+        simpa only [hCform,hcons,phase2Prefix,digits,List.cons_append,
+          List.zipWith_cons_cons,List.headD_cons]
+      rw [hrev,Nat.add_zero] at hChead
+      have hBhead : B.headD 0=b := by
+        simpa only [List.headD_cons] using
+          congrArg (fun L : List Nat => L.headD 0) hcons
+      change r=12 ∨ r=13 at hRheads
+      rcases hRheads with hr12|hr13
+      · have hb : b=5+j := by
+          dsimp only [b]
+          subst r
+          omega
+        have hbsmall : b<10 := by omega
+        have hq : (b+exitCarry W.reverse 1)/10=0 :=
+          Nat.div_eq_of_lt (by omega)
+        rw [Nat.mod_eq_of_lt hbsmall,hq] at hChead
+        have hj1 : j=1 := by omega
+        have hc10 : C.headD 0=10 := by omega
+        have hb6 : B.headD 0=6 := by omega
+        exact ⟨hj1,Or.inl ⟨hr12,hb6,hc10⟩⟩
+      · have hb : b=7+j := by
+          dsimp only [b]
+          subst r
+          omega
+        have hbsmall : b<10 := by omega
+        have hq : (b+exitCarry W.reverse 1)/10=0 :=
+          Nat.div_eq_of_lt (by omega)
+        rw [Nat.mod_eq_of_lt hbsmall,hq] at hChead
+        have hj1 : j=1 := by omega
+        have hc12 : C.headD 0=12 := by omega
+        have hb8 : B.headD 0=8 := by omega
+        exact ⟨hj1,Or.inr ⟨hr13,hb8,hc12⟩⟩
+
+#print axioms aligned_zero_shifted_head_chain
+#print axioms phase2_aligned_zero_head_chain
+#print axioms aligned_phase2_head_chain
+end UniformCapLeftTailDynamics.ClosingSeventeenHeads
