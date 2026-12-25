@@ -1,0 +1,9 @@
+# Generic Q15 seventh restriction: separate recovery controller
+
+This inactive packet verifies one source module 和 two complete intended types through three new hosted stages. Its sole project import is the exact accepted Foundation; old native stages remain zero 和 the closure is two.
+
+Two complete physical and canonical endpoints for the SAME supplied folded row with width at least7 and exact prefix [11,2,7,16,17,15], under one growth followed by two nongrowth transitions. The third represented row has outer coefficient9. If all its coefficients are at most9, the supplied width is at least13, its coefficient6 is in{0,3,4,5,8,9,12,13,14,17,18}, the first successor coefficient6 is in{5,6,9,10,11,14,15}, and the second successor coefficient6 is at most4, equal9 or in[10,14]. The canonical fourth-palindrome endpoint derives all-small from the complete accepted palindrome criterion. Every supplied-row and transition premise is retained, with no extra age, first-hit or final nongrowth premise.
+
+The controls are byte-recovered from the genuinely accepted Q17 model by reversing previously reviewed literal transformations, then applying the recorded Q15 substitutions. The exact 2118-byte run_stage helper, runtime receipts, caps, source guards 和 original Foundation transport remain unchanged. Q17 is a controller model, not an imported theorem module.
+
+The unavailable host's cb82 packet is preserved as freeze metadata only. This is a separately constructed packet with new pins; no claim of recovering those original packet bytes is made. Source R1, its full audit 和 both independent source reviews bind the immutable08bacaa4 publication. Independent review of this recovery controller 和 root activation are required. No compiler, gate, inverse query, ref mutation or old dependency execution occurred during construction.
