@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.NinePairBoundary
+#print axioms UniformSixRelaxationProbe.NinePairBoundary.origin_even_next
+#print axioms UniformSixRelaxationProbe.NinePairBoundary.first228_no_seed
