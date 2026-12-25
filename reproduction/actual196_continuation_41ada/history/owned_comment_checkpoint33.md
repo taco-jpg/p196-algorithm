@@ -1,0 +1,13 @@
+## 41ada continuation — checkpoint33
+
+P196 **UNRESOLVED**. Original Closed+Safe+seed196 DFA lower bound21; full saved Native22 refutation remains unproved.
+
+[Checkpoint33](https://github.com/taco-jpg/p196-algorithm/blob/93b3ddb0379fe1ffa5ef5a13b81066c4327c875f/reproduction/actual196_continuation_41ada/latest.json) retains the original evidence, failed staging attempts, source histories 和 previous owned records.
+
+- **RankExactness FULL1/3 accepted:** Root[e3b0aca5](https://github.com/taco-jpg/p196-algorithm/commit/e3b0aca5921640592ccbcc8af2bc72424c227798),27checks, reviewda4e2f79. Actual source8164297c/run51809443107/job160170768404 replayed the unchanged objectf78868d1; three ordered standard-axiom audits,81imports/82closure,1600protections. Corrected primarye45ba941/d5dabeec changes only the incomplete-module counter schema. No compilation/replay repetition.
+- **LoopCut strict compile accepted:** Rootf62931db/8fe78bd9,21checks, actual run51808834293/job160168863006/objecte2bcac1c/182928B. Same-object official remains pending. Scopef6974d12 passed peer16db333b/b712d890; Environment prepares actual freezer/hosted packet, Root owns one activation.
+- **Original strengthened N36 intake accepted:** Root[74c9ead7](https://github.com/taco-jpg/p196-algorithm/commit/74c9ead7a0980085309e49338e1e34aa461b6572),29checks, review9a32b0ac. Original run51803257892 is **UNKNOWN_NO_VALIDATED_CANDIDATE**. Verified query4fc8a20c: **25,437,363 clauses / 638,502 variables**, exactly one full scan,400original members. Two failed attempts stopped before ZIP inventory; exact parent metadata 和 five original pins were restored without source changes. Original ZIP:Library libfile_0dfba27bf51481918f8e7077432261bc. No solver/proof/control/query rerun.
+- **New cut chain:** Frontier prepares CutExactness→FiniteCutClause→ProfileCutSeparator,3new modules/11endpoint audits. Each previous stage must actually pass before the next imports it; future object pins stay null during preparation. No successful stage is repeated.
+- **Separator source only:** [a393fc4a](https://github.com/taco-jpg/p196-algorithm/commit/a393fc4ae80a39f0e2dd175b391b4b44be46fedd)/ec76b652,4endpoints, finite false-atom coverage 和 explicit same-start condition. Defect owns independent source review. Uncompiled; no numeric emitter or new query.
+
+Libraryv19 is the last confirmed Root checkpoint bundle;v20 FAILED/UNKNOWN remains untouched. The fresh local runtime download17786433755 failed UNKNOWN before restoration; hosted work continues. Oldsession13138 remains UNKNOWN 和 is never resumed.
