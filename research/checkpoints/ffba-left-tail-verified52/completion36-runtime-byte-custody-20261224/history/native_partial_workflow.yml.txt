@@ -1,0 +1,161 @@
+name: P196 Completion36 optional runtime byte custody
+'on':
+  push:
+    branches:
+      - research/ffba-completion36-runtime-byte-custody-20261224
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ffba-completion36-runtime-byte-custody
+  cancel-in-progress: false
+jobs:
+  preserve-runtime-bytes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      P196_PACKET: research/checkpoints/ffba-left-tail-verified52/completion36-runtime-byte-custody-20261224
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            research/checkpoints/ffba-left-tail-verified52/completion36-runtime-byte-custody-20261224
+      - name: Validate exact byte-custody controls before any runtime transfer
+        id: controls
+        run: |
+          python3 - <<'PY'
+          import ast,hashlib,json,os,pathlib
+          packet=pathlib.Path(os.environ['P196_PACKET'])
+          pins={
+            'inputs.json':('e72c66b52b157866b4fed49c2a30e5c98b733cd0c01cdf2e28f5957905cad3c3',1877),
+            'byte_parts.py':('cbc18f675d7d785412e049f7a751ea8d97934cab4bb02706a38897595f7f1163',11148),
+            'restore_runtime_zip.py':('bb89408c86d6ab18bb8e833ff64919c49bc1b516d782790530d0a061eb9fd371',4120),
+            'pinned_downloader.py':('904ed9a93afd0451d2ce4c894a4738cce52cabbc2d9759cbac70f492dd384fbb',19237)}
+          for name,(sha,size) in pins.items():
+              path=packet/name
+              assert not path.is_symlink()
+              raw=path.read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==sha,name
+              if name.endswith('.py'):ast.parse(raw,filename=name)
+          allowed={'argparse','datetime','hashlib','importlib.util','json','os','pathlib','re','time','urllib.error','urllib.request'}
+          for name in ['byte_parts.py','restore_runtime_zip.py']:
+              tree=ast.parse((packet/name).read_bytes())
+              for node in ast.walk(tree):
+                  if isinstance(node,ast.Import):assert all(x.name in allowed for x in node.names)
+                  if isinstance(node,ast.ImportFrom):assert node.module in allowed
+                  if isinstance(node,ast.Call) and isinstance(node.func,ast.Name):
+                      assert node.func.id not in {'eval','exec','compile','__import__'}
+                  if isinstance(node,ast.Call) and isinstance(node.func,ast.Attribute):
+                      assert node.func.attr not in {'extract','extractall','scan_zip','verify_sources','run','Popen','system'}
+          data=json.loads((packet/'inputs.json').read_bytes())
+          assert data['original']['artifact']['id']==17860608186
+          assert data['original']['artifact']['bytes']==560416578
+          assert data['original']['artifact']['sha256']=='52623f15a4f977229e2ee7c4fedd8725fa497917a99cd3ec2ba3a066f51b2d38'
+          assert data['original']['run_id']==51818078399 and data['original']['job_id']==160198367334
+          assert data['original']['head']=='e93ebf8f64f29fc8703b26f482e685a881cb9adc'
+          assert data['activation_branch']=='research/ffba-completion36-runtime-byte-custody-20261224'
+          assert data['part_bytes']==100663296 and data['expected_parts']==6
+          assert data['runtime_zip_member_reads']==data['runtime_unpack_calls']==data['proof_or_intake_calls']==0
+          receipt={'schema':'p196-runtime36-byte-parts-checkout/v1','status':'PASS_EXACT_OPAQUE_BYTE_CUSTODY_SOURCE',
+              'files':pins,'head':os.environ['GITHUB_SHA'],'run':os.environ['GITHUB_RUN_ID'],
+              'runtime_transfer_calls':0,'runtime_zip_member_reads':0,'proof_or_intake_calls':0}
+          (pathlib.Path(os.environ['RUNNER_TEMP'])/'p196_runtime36_parts_checkout.json').write_text(json.dumps(receipt,indent=2,sort_keys=True)+'\n')
+          print('EXACT_RUNTIME36_BYTE_PARTS_CONTROLS_PASS')
+          PY
+      - name: Read the exact original runtime ZIP once and split its complete byte stream
+        id: custody
+        timeout-minutes: 15
+        shell: bash
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          ulimit -t 900
+          python3 "$P196_PACKET/byte_parts.py" --inputs "$P196_PACKET/inputs.json" --downloader "$P196_PACKET/pinned_downloader.py" --work "$RUNNER_TEMP/p196_runtime36_parts_inputs" --output "$RUNNER_TEMP/p196_runtime36_parts_metadata" --parts "$RUNNER_TEMP/p196_runtime36_parts" 2>&1 | tee "$RUNNER_TEMP/p196_runtime36_parts_execution.log"
+      - name: Preserve verified opaque runtime part 000
+        id: part000
+        if: ${{ always() && steps.custody.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-runtime36-byte-part-000-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_runtime36_parts/part000/P196_Completion36_Optional_Runtime_51818078399.zip.part000
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve verified opaque runtime part 001
+        id: part001
+        if: ${{ always() && steps.custody.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-runtime36-byte-part-001-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_runtime36_parts/part001/P196_Completion36_Optional_Runtime_51818078399.zip.part001
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve verified opaque runtime part 002
+        id: part002
+        if: ${{ always() && steps.custody.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-runtime36-byte-part-002-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_runtime36_parts/part002/P196_Completion36_Optional_Runtime_51818078399.zip.part002
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve verified opaque runtime part 003
+        id: part003
+        if: ${{ always() && steps.custody.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-runtime36-byte-part-003-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_runtime36_parts/part003/P196_Completion36_Optional_Runtime_51818078399.zip.part003
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve verified opaque runtime part 004
+        id: part004
+        if: ${{ always() && steps.custody.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-runtime36-byte-part-004-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_runtime36_parts/part004/P196_Completion36_Optional_Runtime_51818078399.zip.part004
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve verified opaque runtime part 005
+        id: part005
+        if: ${{ always() && steps.custody.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-runtime36-byte-part-005-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_runtime36_parts/part005/P196_Completion36_Optional_Runtime_51818078399.zip.part005
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve actual transport outcomes and complete custody controls
+        if: always()
+        env:
+          P196_CHECKOUT_OUTCOME: ${{ steps.controls.outcome }}
+          P196_CUSTODY_OUTCOME: ${{ steps.custody.outcome }}
+          P196_PART_000_OUTCOME: ${{ steps.part000.outcome }}
+          P196_PART_000_ID: ${{ steps.part000.outputs.artifact-id }}
+          P196_PART_000_DIGEST: ${{ steps.part000.outputs.artifact-digest }}
+          P196_PART_001_OUTCOME: ${{ steps.part001.outcome }}
+          P196_PART_001_ID: ${{ steps.part001.outputs.artifact-id }}
+          P196_PART_001_DIGEST: ${{ steps.part001.outputs.artifact-digest }}
+          P196_PART_002_OUTCOME: ${{ steps.part002.outcome }}
+          P196_PART_002_ID: ${{ steps.part002.outputs.artifact-id }}
+          P196_PART_002_DIGEST: ${{ steps.part002.outputs.artifact-digest }}
+          P196_PART_003_OUTCOME: ${{ steps.part003.outcome }}
+          P196_PART_003_ID: ${{ steps.part003.outputs.artifact-id }}
+          P196_PART_003_DIGEST: ${{ steps.part003.outputs.artifact-digest }}
+          P196_PART_004_OUTCOME: ${{ steps.part004.outcome }}
+          P196_PART_004_ID: ${{ steps.part004.outputs.artifact-id }}
+          P196_PART_004_DIGEST: ${{ steps.part004.outputs.artifact-digest }}
+          P196_PART_005_OUTCOME: ${{ steps.part005.outcome }}
+          P196_PART_005_ID: ${{ steps.part005.outputs.artifact-id }}
+          P196_PART_005_DIGEST: ${{ steps.part005.outputs.artifact-digest }}
