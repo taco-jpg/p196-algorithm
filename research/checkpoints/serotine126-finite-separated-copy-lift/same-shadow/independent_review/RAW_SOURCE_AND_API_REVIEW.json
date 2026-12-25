@@ -1,0 +1,233 @@
+{
+  "schema": "p196-source-api-review-actual-source-and-findings-v1",
+  "reviewed_commit": "5081b50b65cb8cea0be08dccbc488ed27a8fed8a",
+  "source": {
+    "commit": "5081b50b65cb8cea0be08dccbc488ed27a8fed8a",
+    "path": "research/checkpoints/serotine126-finite-separated-copy-lift/same-shadow/sources/Deep010aSameShadowCopy.lean.txt",
+    "bytes": 11119,
+    "sha256": "b6527e0c7b0880714f8b689417f21678e69c188356428ace4820533d5c698f15",
+    "git_blob_sha1": "8ef8ae8965a9ff926796467ecb446ca28cbcf311"
+  },
+  "audit": {
+    "commit": "5081b50b65cb8cea0be08dccbc488ed27a8fed8a",
+    "path": "research/checkpoints/serotine126-finite-separated-copy-lift/same-shadow/sources/ImportedAudit.lean.txt",
+    "bytes": 2318,
+    "sha256": "74df41cc2c395b124c0ad030900e64f1caeb6876801521cf975beaed125aee3c",
+    "git_blob_sha1": "0d4da819688aaaefe7ecf4f4a23566f37ac73f79"
+  },
+  "source_text": "import P196.Actual196NongrowthAdjacency.FiniteSeparatedCopy\nimport P196.Actual196NongrowthAdjacency.OuterElevenNineDeep010aControl\n\nnamespace P196.Actual196NongrowthAdjacency.Deep010aSameShadowCopy\nopen DecimalDigits Lychrel196\nopen P196.Actual196NongrowthAdjacency.FiniteSeparatedCopy\nopen P196.Actual196NongrowthAdjacency.OuterElevenNineDeep010aControl\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n/-! A separate optional composition of six finite separated-copy lifts.\nIt adds no new orbit computation and leaves the earlier two-copy modules\nunchanged. Even spacings preserve the original phase4 modulo99 shadow. -/\n\ndef copyOffset (M : Nat) : Nat → Nat\n  | 0 => 0\n  | k + 1 => (copyOffset M k + M) + copyOffset M k\n\ndef copyFactor (M : Nat) : Nat → Nat\n  | 0 => 1\n  | k + 1 => (10 ^ (copyOffset M k + M) + 1) * copyFactor M k\n\nprivate theorem offset_six (M : Nat) : copyOffset M 6 = 63 * M := by\n  simp only [copyOffset]\n  omega\n\nprivate theorem factor_positive (M k : Nat) : 0 < copyFactor M k := by\n  induction k with\n  | zero => exact Nat.zero_lt_succ 0\n  | succ k ih =>\n    exact Nat.mul_pos (by omega : 0 < 10 ^ (copyOffset M k + M) + 1) ih\n\nprivate theorem offset_even (M k : Nat) (hM : M % 2 = 0) :\n    copyOffset M k % 2 = 0 := by\n  induction k with\n  | zero => rfl\n  | succ k ih =>\n    simp only [copyOffset, Nat.add_mod, ih, hM, Nat.reduceMod]\n\nprivate theorem factor_residue (M k : Nat) (hM : M % 2 = 0) :\n    copyFactor M k % 99 = 2 ^ k % 99 := by\n  induction k with\n  | zero => rfl\n  | succ k ih =>\n    have hs : (copyOffset M k + M) % 2 = 0 := by\n      simp only [Nat.add_mod, offset_even M k hM, hM, Nat.reduceMod]\n    have hp : (10 ^ (copyOffset M k + M) + 1) % 99 = 2 := by\n      simp only [Nat.add_mod, AstraModular.ten_pow_mod99, if_pos hs, Nat.reduceMod]\n    calc\n      copyFactor M (k + 1) % 99 =\n          ((10 ^ (copyOffset M k + M) + 1) % 99 * (copyFactor M k % 99)) % 99 :=\n        Nat.mul_mod _ _ _\n      _ = (2 * (2 ^ k % 99)) % 99 := by rw [hp, ih]\n      _ = (2 * 2 ^ k) % 99 := (Nat.mul_mod 2 (2 ^ k) 99).symm\n      _ = 2 ^ (k + 1) % 99 := by rw [Nat.pow_succ, Nat.mul_comm]\n\nprivate theorem factor_six_residue (M : Nat) (hM : M % 2 = 0) :\n    copyFactor M 6 % 99 = 64 := by\n  simpa only [show (2 : Nat) ^ 6 = 64 from rfl, Nat.reduceMod] using\n    factor_residue M 6 hM\n\nprivate theorem iterated_copy_history\n    (n M T : Nat) (d : Nat → Nat → Nat) (W : Nat → Nat)\n    (hcan : ∀ t : Nat, t ≤ T → Canonical (orbit n t) (d t) (W t))\n    (hwidth : ∀ t : Nat, t ≤ T → W t ≤ M) (k : Nat) :\n    ∃ D : Nat → Nat → Nat,\n      (∀ t : Nat, t ≤ T →\n        orbit (copyFactor M k * n) t = copyFactor M k * orbit n t) ∧\n      (∀ t : Nat, t ≤ T →\n        Canonical (orbit (copyFactor M k * n) t) (D t) (copyOffset M k + W t)) ∧\n      (∀ t : Nat, t ≤ T → ∀ i : Nat, i < W t →\n        columnSum (D t) (copyOffset M k + W t) i = columnSum (d t) (W t) i) ∧\n      (∀ t : Nat, t < T →\n        carry (columnSum (D t) (copyOffset M k + W t)) (copyOffset M k + W t) =\n          carry (columnSum (d t) (W t)) (W t)) ∧\n      (∀ t : Nat, t ≤ T →\n        (Palindrome (orbit (copyFactor M k * n) t) ↔ Palindrome (orbit n t))) ∧\n      (∀ t : Nat, t ≤ T →\n        (∀ i : Nat, i < W t → columnSum (d t) (W t) i ≤ 9) →\n        ∀ i : Nat, i < copyOffset M k + W t →\n          columnSum (D t) (copyOffset M k + W t) i ≤ 9) := by\n  induction k with\n  | zero =>\n    refine ⟨d, ?_, ?_, ?_, ?_, ?_, ?_⟩\n    · intro t _\n      simp only [copyFactor, Nat.one_mul]\n    · intro t ht\n      simpa only [copyFactor, copyOffset, Nat.one_mul, Nat.zero_add] using hcan t ht\n    · intro t _ i _\n      simp only [copyOffset, Nat.zero_add]\n    · intro t _\n      simp only [copyOffset, Nat.zero_add]\n    · intro t _\n      simp only [copyFactor, Nat.one_mul]\n    · intro t _ hl\n      simpa only [copyOffset, Nat.zero_add] using hl\n  | succ k ih =>\n    obtain ⟨D, ho, hc, hcol, hclock, hpal, hlow⟩ := ih\n    have hb : ∀ t : Nat, t ≤ T → copyOffset M k + W t ≤ copyOffset M k + M := by\n      intro t ht\n      exact Nat.add_le_add_left (hwidth t ht) (copyOffset M k)\n    obtain ⟨hsOrbit, hsCan, hsColumns, hsCarry, hsPal, hsLow⟩ :=\n      finite_history_copy (copyFactor M k * n) (copyOffset M k + M) T D\n        (fun t => copyOffset M k + W t) hc hb\n    let E : Nat → Nat → Nat := fun t =>\n      copiedDigits (D t) (copyOffset M k + W t) (copyOffset M k + M)\n    refine ⟨E, ?_, ?_, ?_, ?_, ?_, ?_⟩\n    · intro t ht\n      have hh := hsOrbit t ht\n      rw [ho t ht] at hh\n      simpa only [copyFactor, Nat.mul_assoc] using hh\n    · intro t ht\n      simpa only [copyFactor, copyOffset, Nat.mul_assoc, Nat.add_assoc, E] using\n        hsCan t ht\n    · intro t ht i hi\n      have hh := (hsColumns t ht i (by omega)).trans (hcol t ht i hi)\n      simpa only [copyOffset, Nat.add_assoc, E] using hh\n    · intro t ht\n      have hh := (hsCarry t ht).trans (hclock t ht)\n      simpa only [copyOffset, Nat.add_assoc, E] using hh\n    · intro t ht\n      have hh := (hsPal t ht).trans (hpal t ht)\n      simpa only [copyFactor, Nat.mul_assoc] using hh\n    · intro t ht hl\n      have hh := hsLow t ht (hlow t ht hl)\n      simpa only [copyOffset, Nat.add_assoc, E] using hh\n\nprivate theorem same_shadow (M : Nat) (heven : M % 2 = 0)\n    (hseed : 11 ∣ 10000749946) (t : Nat) :\n    orbit (copyFactor M 6 * 10000749946) t % 99 = orbit 196 (t + 4) % 99 := by\n  have hcopy : 11 ∣ copyFactor M 6 * 10000749946 :=\n    Nat.dvd_mul_left_of_dvd hseed (copyFactor M 6)\n  have hres : (copyFactor M 6 * 10000749946) % 99 = 10000749946 % 99 := by\n    simp only [Nat.mul_mod, factor_six_residue M heven, Nat.reduceMod]\n  calc\n    orbit (copyFactor M 6 * 10000749946) t % 99 =\n        (2 ^ t * (copyFactor M 6 * 10000749946)) % 99 :=\n      Agent423.TemporalResidues.orbit_mod99_pow_of_dvd11 _ t hcopy\n    _ = ((2 ^ t) % 99 * ((copyFactor M 6 * 10000749946) % 99)) % 99 :=\n      Nat.mul_mod _ _ _\n    _ = ((2 ^ t) % 99 * (10000749946 % 99)) % 99 := by rw [hres]\n    _ = (2 ^ t * 10000749946) % 99 := (Nat.mul_mod _ _ _).symm\n    _ = orbit 10000749946 t % 99 :=\n      (Agent423.TemporalResidues.orbit_mod99_pow_of_dvd11 _ t hseed).symm\n    _ = orbit 196 (t + 4) % 99 := deep010a_all_time_mod99_shadow t\n\n/-- Sixty-four separated copies preserve the full accepted finite history\nand its original all-time phase4 shadow. Even M>=14 is an unbounded parameter. -/\ntheorem deep010a_same_shadow_control (M : Nat) (hM : 14 ≤ M) (heven : M % 2 = 0) :\n    ∃ (D : Nat → Nat → Nat) (K : Nat → Nat),\n      K 0 = 63 * M + 11 ∧\n      0 < copyFactor M 6 * 10000749946 ∧\n      copyFactor M 6 * 10000749946 ≠ 196 ∧\n      (∀ t : Fin 11, orbit (copyFactor M 6 * 10000749946) t.val =\n        copyFactor M 6 *\n          ([10000749946, 74995449947, 149989909894, 648899899835, 1187898898681, 3056887886492, 6003775772995, 11996551546001, 22061067115912, 44012243131934, 87925377352978] : List Nat).getD t.val 0) ∧\n      (∀ t : Nat, t < 11 →\n        Canonical (orbit (copyFactor M 6 * 10000749946) t) (D t) (K t)) ∧\n      (∀ t : Fin 11, K t.val =\n        63 * M + ([11, 11, 12, 12, 13, 13, 13, 14, 14, 14, 14] : List Nat).getD t.val 0) ∧\n      (∀ t : Fin 10,\n        carry (columnSum (D t.val) (K t.val)) (K t.val) =\n          ([0, 1, 0, 1, 0, 0, 1, 0, 0, 0] : List Nat).getD t.val 0) ∧\n      (∀ t : Nat, t < 11 →\n        11 ∣ orbit (copyFactor M 6 * 10000749946) t ∧\n          orbit (copyFactor M 6 * 10000749946) t % 3 ≠ 0) ∧\n      (∀ t : Fin 7,\n        4 ≤ K t.val ∧\n        columnSum (D t.val) (K t.val) 0 =\n          ([7, 14, 5, 11, 2, 5, 11] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 1 =\n          ([4, 8, 13, 7, 9, 9, 9] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 2 =\n          ([9, 18, 17, 16, 14, 9, 9] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 3 =\n          ([9, 18, 18, 17, 15, 12, 5] : List Nat).getD t.val 0) ∧\n      (∀ i : Nat, i < K 9 → columnSum (D 9) (K 9) i ≤ 9) ∧\n      orbit (copyFactor M 6 * 10000749946) 10 =\n        copyFactor M 6 * 87925377352978 ∧\n      Palindrome (orbit (copyFactor M 6 * 10000749946) 10) ∧\n      (∀ t : Nat, t < 10 →\n        ¬ Palindrome (orbit (copyFactor M 6 * 10000749946) t)) ∧\n      (∀ t : Nat, orbit (copyFactor M 6 * 10000749946) t % 99 = orbit 196 (t + 4) % 99) := by\n  obtain ⟨d, W, hn, _hne, hvalues, hcan, hwidths, hclocks, harith,\n    hheads, hlow, hlast, hpal, hfirst⟩ := deep010a_first_palindrome_ten\n  have hwidth : ∀ t : Nat, t ≤ 10 → W t ≤ M := by\n    have htable : ∀ t : Fin 11,\n        ([11, 11, 12, 12, 13, 13, 13, 14, 14, 14, 14] : List Nat).getD t.val 0 ≤ 14 := by\n      decide\n    intro t ht\n    rw [hwidths ⟨t, by omega⟩]\n    exact Nat.le_trans (htable ⟨t, by omega⟩) hM\n  obtain ⟨D, hcopyOrbit, hcopyCan, hcopyColumns, hcopyCarry, hcopyPal, hcopyLow⟩ :=\n    iterated_copy_history 10000749946 M 10 d W\n      (fun t ht => hcan t (by omega)) hwidth 6\n  let K : Nat → Nat := fun t => copyOffset M 6 + W t\n  have hp : 0 < copyFactor M 6 := factor_positive M 6\n  have hpositive : 0 < copyFactor M 6 * 10000749946 := Nat.mul_pos hp hn\n  have hne : copyFactor M 6 * 10000749946 ≠ 196 := by omega\n  have hzero : K 0 = 63 * M + 11 := by\n    have hw := hwidths ⟨0, by decide⟩\n    change W 0 = 11 at hw\n    change copyOffset M 6 + W 0 = 63 * M + 11\n    rw [offset_six M, hw]\n  have hf3 : copyFactor M 6 % 3 = 1 := by\n    have hh := congrArg (fun x : Nat => x % 3) (factor_six_residue M heven)\n    rw [Nat.mod_mod_of_dvd _ (by decide : 3 ∣ 99)] at hh\n    exact hh\n  refine ⟨D, K, hzero, hpositive, hne, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩\n  · intro t\n    rw [hcopyOrbit t.val (by omega), hvalues t]\n  · intro t ht\n    exact hcopyCan t (by omega)\n  · intro t\n    change copyOffset M 6 + W t.val = _\n    rw [offset_six M, hwidths t]\n  · intro t\n    exact (hcopyCarry t.val t.isLt).trans (hclocks t)\n  · intro t ht\n    have ho := harith t ht\n    rw [hcopyOrbit t (by omega)]\n    refine ⟨Nat.dvd_mul_left_of_dvd ho.1 (copyFactor M 6), ?_⟩\n    simpa only [Nat.mul_mod, hf3, Nat.one_mul, Nat.mod_mod] using ho.2\n  · intro t\n    have hh := hheads t\n    have hmin : 4 ≤ W t.val := hh.1\n    have hc := hcopyColumns t.val (by omega)\n    refine ⟨by change 4 ≤ copyOffset M 6 + W t.val; omega, ?_, ?_, ?_, ?_⟩\n    · exact (hc 0 (by omega)).trans hh.2.1\n    · exact (hc 1 (by omega)).trans hh.2.2.1\n    · exact (hc 2 (by omega)).trans hh.2.2.2.1\n    · exact (hc 3 (by omega)).trans hh.2.2.2.2\n  · exact hcopyLow 9 (by decide) hlow\n  · rw [hcopyOrbit 10 (by decide), hlast]\n  · exact (hcopyPal 10 (by decide)).mpr hpal\n  · intro t ht h\n    exact hfirst t ht ((hcopyPal t (by omega)).mp h)\n  · intro t\n    exact same_shadow M heven (harith 0 (by decide)).1 t\n\n#print axioms P196.Actual196NongrowthAdjacency.Deep010aSameShadowCopy.deep010a_same_shadow_control\nend P196.Actual196NongrowthAdjacency.Deep010aSameShadowCopy\n",
+  "audit_text": "import P196.Actual196NongrowthAdjacency.Deep010aSameShadowCopy\nopen DecimalDigits Lychrel196\nopen P196.Actual196NongrowthAdjacency.Deep010aSameShadowCopy\n\nexample (M : Nat) (hM : 14 ≤ M) (heven : M % 2 = 0) :\n    ∃ (D : Nat → Nat → Nat) (K : Nat → Nat),\n      K 0 = 63 * M + 11 ∧\n      0 < copyFactor M 6 * 10000749946 ∧\n      copyFactor M 6 * 10000749946 ≠ 196 ∧\n      (∀ t : Fin 11, orbit (copyFactor M 6 * 10000749946) t.val =\n        copyFactor M 6 *\n          ([10000749946, 74995449947, 149989909894, 648899899835, 1187898898681, 3056887886492, 6003775772995, 11996551546001, 22061067115912, 44012243131934, 87925377352978] : List Nat).getD t.val 0) ∧\n      (∀ t : Nat, t < 11 →\n        Canonical (orbit (copyFactor M 6 * 10000749946) t) (D t) (K t)) ∧\n      (∀ t : Fin 11, K t.val =\n        63 * M + ([11, 11, 12, 12, 13, 13, 13, 14, 14, 14, 14] : List Nat).getD t.val 0) ∧\n      (∀ t : Fin 10,\n        carry (columnSum (D t.val) (K t.val)) (K t.val) =\n          ([0, 1, 0, 1, 0, 0, 1, 0, 0, 0] : List Nat).getD t.val 0) ∧\n      (∀ t : Nat, t < 11 →\n        11 ∣ orbit (copyFactor M 6 * 10000749946) t ∧\n          orbit (copyFactor M 6 * 10000749946) t % 3 ≠ 0) ∧\n      (∀ t : Fin 7,\n        4 ≤ K t.val ∧\n        columnSum (D t.val) (K t.val) 0 =\n          ([7, 14, 5, 11, 2, 5, 11] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 1 =\n          ([4, 8, 13, 7, 9, 9, 9] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 2 =\n          ([9, 18, 17, 16, 14, 9, 9] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 3 =\n          ([9, 18, 18, 17, 15, 12, 5] : List Nat).getD t.val 0) ∧\n      (∀ i : Nat, i < K 9 → columnSum (D 9) (K 9) i ≤ 9) ∧\n      orbit (copyFactor M 6 * 10000749946) 10 =\n        copyFactor M 6 * 87925377352978 ∧\n      Palindrome (orbit (copyFactor M 6 * 10000749946) 10) ∧\n      (∀ t : Nat, t < 10 →\n        ¬ Palindrome (orbit (copyFactor M 6 * 10000749946) t)) ∧\n      (∀ t : Nat, orbit (copyFactor M 6 * 10000749946) t % 99 = orbit 196 (t + 4) % 99) := by\n  exact P196.Actual196NongrowthAdjacency.Deep010aSameShadowCopy.deep010a_same_shadow_control M hM heven\n\n#print axioms P196.Actual196NongrowthAdjacency.Deep010aSameShadowCopy.deep010a_same_shadow_control\n",
+  "full_public_type": " (M : Nat) (hM : 14 ≤ M) (heven : M % 2 = 0) :\n    ∃ (D : Nat → Nat → Nat) (K : Nat → Nat),\n      K 0 = 63 * M + 11 ∧\n      0 < copyFactor M 6 * 10000749946 ∧\n      copyFactor M 6 * 10000749946 ≠ 196 ∧\n      (∀ t : Fin 11, orbit (copyFactor M 6 * 10000749946) t.val =\n        copyFactor M 6 *\n          ([10000749946, 74995449947, 149989909894, 648899899835, 1187898898681, 3056887886492, 6003775772995, 11996551546001, 22061067115912, 44012243131934, 87925377352978] : List Nat).getD t.val 0) ∧\n      (∀ t : Nat, t < 11 →\n        Canonical (orbit (copyFactor M 6 * 10000749946) t) (D t) (K t)) ∧\n      (∀ t : Fin 11, K t.val =\n        63 * M + ([11, 11, 12, 12, 13, 13, 13, 14, 14, 14, 14] : List Nat).getD t.val 0) ∧\n      (∀ t : Fin 10,\n        carry (columnSum (D t.val) (K t.val)) (K t.val) =\n          ([0, 1, 0, 1, 0, 0, 1, 0, 0, 0] : List Nat).getD t.val 0) ∧\n      (∀ t : Nat, t < 11 →\n        11 ∣ orbit (copyFactor M 6 * 10000749946) t ∧\n          orbit (copyFactor M 6 * 10000749946) t % 3 ≠ 0) ∧\n      (∀ t : Fin 7,\n        4 ≤ K t.val ∧\n        columnSum (D t.val) (K t.val) 0 =\n          ([7, 14, 5, 11, 2, 5, 11] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 1 =\n          ([4, 8, 13, 7, 9, 9, 9] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 2 =\n          ([9, 18, 17, 16, 14, 9, 9] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 3 =\n          ([9, 18, 18, 17, 15, 12, 5] : List Nat).getD t.val 0) ∧\n      (∀ i : Nat, i < K 9 → columnSum (D 9) (K 9) i ≤ 9) ∧\n      orbit (copyFactor M 6 * 10000749946) 10 =\n        copyFactor M 6 * 87925377352978 ∧\n      Palindrome (orbit (copyFactor M 6 * 10000749946) 10) ∧\n      (∀ t : Nat, t < 10 →\n        ¬ Palindrome (orbit (copyFactor M 6 * 10000749946) t)) ∧\n      (∀ t : Nat, orbit (copyFactor M 6 * 10000749946) t % 99 = orbit 196 (t + 4) % 99)",
+  "component_mapping": [
+    {
+      "original_component": 1,
+      "new_component": 2,
+      "expected_transformed_type": "0 < copyFactor M 6 * 10000749946",
+      "actual_type": "0 < copyFactor M 6 * 10000749946",
+      "exact_mod_whitespace": true
+    },
+    {
+      "original_component": 2,
+      "new_component": 3,
+      "expected_transformed_type": "copyFactor M 6 * 10000749946 ≠ 196",
+      "actual_type": "copyFactor M 6 * 10000749946 ≠ 196",
+      "exact_mod_whitespace": true
+    },
+    {
+      "original_component": 3,
+      "new_component": 4,
+      "expected_transformed_type": "(∀ t : Fin 11, orbit (copyFactor M 6 * 10000749946) t.val = copyFactor M 6 * ([10000749946, 74995449947, 149989909894, 648899899835, 1187898898681, 3056887886492, 6003775772995, 11996551546001, 22061067115912, 44012243131934, 87925377352978] : List Nat).getD t.val 0)",
+      "actual_type": "(∀ t : Fin 11, orbit (copyFactor M 6 * 10000749946) t.val =\n        copyFactor M 6 *\n          ([10000749946, 74995449947, 149989909894, 648899899835, 1187898898681, 3056887886492, 6003775772995, 11996551546001, 22061067115912, 44012243131934, 87925377352978] : List Nat).getD t.val 0)",
+      "exact_mod_whitespace": true
+    },
+    {
+      "original_component": 4,
+      "new_component": 5,
+      "expected_transformed_type": "(∀ t : Nat, t < 11 →\n        Canonical (orbit (copyFactor M 6 * 10000749946) t) (D t) (K t))",
+      "actual_type": "(∀ t : Nat, t < 11 →\n        Canonical (orbit (copyFactor M 6 * 10000749946) t) (D t) (K t))",
+      "exact_mod_whitespace": true
+    },
+    {
+      "original_component": 5,
+      "new_component": 6,
+      "expected_transformed_type": "(∀ t : Fin 11, K t.val = 63 * M + ([11, 11, 12, 12, 13, 13, 13, 14, 14, 14, 14] : List Nat).getD t.val 0)",
+      "actual_type": "(∀ t : Fin 11, K t.val =\n        63 * M + ([11, 11, 12, 12, 13, 13, 13, 14, 14, 14, 14] : List Nat).getD t.val 0)",
+      "exact_mod_whitespace": true
+    },
+    {
+      "original_component": 6,
+      "new_component": 7,
+      "expected_transformed_type": "(∀ t : Fin 10,\n        carry (columnSum (D t.val) (K t.val)) (K t.val) =\n          ([0, 1, 0, 1, 0, 0, 1, 0, 0, 0] : List Nat).getD t.val 0)",
+      "actual_type": "(∀ t : Fin 10,\n        carry (columnSum (D t.val) (K t.val)) (K t.val) =\n          ([0, 1, 0, 1, 0, 0, 1, 0, 0, 0] : List Nat).getD t.val 0)",
+      "exact_mod_whitespace": true
+    },
+    {
+      "original_component": 7,
+      "new_component": 8,
+      "expected_transformed_type": "(∀ t : Nat, t < 11 →\n        11 ∣ orbit (copyFactor M 6 * 10000749946) t ∧ orbit (copyFactor M 6 * 10000749946) t % 3 ≠ 0)",
+      "actual_type": "(∀ t : Nat, t < 11 →\n        11 ∣ orbit (copyFactor M 6 * 10000749946) t ∧\n          orbit (copyFactor M 6 * 10000749946) t % 3 ≠ 0)",
+      "exact_mod_whitespace": true
+    },
+    {
+      "original_component": 8,
+      "new_component": 9,
+      "expected_transformed_type": "(∀ t : Fin 7,\n        4 ≤ K t.val ∧\n        columnSum (D t.val) (K t.val) 0 =\n          ([7, 14, 5, 11, 2, 5, 11] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 1 =\n          ([4, 8, 13, 7, 9, 9, 9] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 2 =\n          ([9, 18, 17, 16, 14, 9, 9] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 3 =\n          ([9, 18, 18, 17, 15, 12, 5] : List Nat).getD t.val 0)",
+      "actual_type": "(∀ t : Fin 7,\n        4 ≤ K t.val ∧\n        columnSum (D t.val) (K t.val) 0 =\n          ([7, 14, 5, 11, 2, 5, 11] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 1 =\n          ([4, 8, 13, 7, 9, 9, 9] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 2 =\n          ([9, 18, 17, 16, 14, 9, 9] : List Nat).getD t.val 0 ∧\n        columnSum (D t.val) (K t.val) 3 =\n          ([9, 18, 18, 17, 15, 12, 5] : List Nat).getD t.val 0)",
+      "exact_mod_whitespace": true
+    },
+    {
+      "original_component": 9,
+      "new_component": 10,
+      "expected_transformed_type": "(∀ i : Nat, i < K 9 → columnSum (D 9) (K 9) i ≤ 9)",
+      "actual_type": "(∀ i : Nat, i < K 9 → columnSum (D 9) (K 9) i ≤ 9)",
+      "exact_mod_whitespace": true
+    },
+    {
+      "original_component": 10,
+      "new_component": 11,
+      "expected_transformed_type": "orbit (copyFactor M 6 * 10000749946) 10 = copyFactor M 6 * 87925377352978",
+      "actual_type": "orbit (copyFactor M 6 * 10000749946) 10 =\n        copyFactor M 6 * 87925377352978",
+      "exact_mod_whitespace": true
+    },
+    {
+      "original_component": 11,
+      "new_component": 12,
+      "expected_transformed_type": "Palindrome (orbit (copyFactor M 6 * 10000749946) 10)",
+      "actual_type": "Palindrome (orbit (copyFactor M 6 * 10000749946) 10)",
+      "exact_mod_whitespace": true
+    },
+    {
+      "original_component": 12,
+      "new_component": 13,
+      "expected_transformed_type": "(∀ t : Nat, t < 10 → ¬ Palindrome (orbit (copyFactor M 6 * 10000749946) t))",
+      "actual_type": "(∀ t : Nat, t < 10 →\n        ¬ Palindrome (orbit (copyFactor M 6 * 10000749946) t))",
+      "exact_mod_whitespace": true
+    }
+  ],
+  "api_headers": {
+    "finite_history_copy": "theorem finite_history_copy\n    (n M T : Nat) (d : Nat → Nat → Nat) (W : Nat → Nat)\n    (hcan : ∀ t : Nat, t ≤ T → Canonical (orbit n t) (d t) (W t))\n    (hwidth : ∀ t : Nat, t ≤ T → W t ≤ M) :\n    (∀ t : Nat, t ≤ T →\n      orbit ((10 ^ M + 1) * n) t = (10 ^ M + 1) * orbit n t) ∧\n    (∀ t : Nat, t ≤ T →\n      Canonical (orbit ((10 ^ M + 1) * n) t)\n        (copiedDigits (d t) (W t) M) (M + W t)) ∧\n    (∀ t : Nat, t ≤ T → ∀ i : Nat, i < W t →\n      columnSum (copiedDigits (d t) (W t) M) (M + W t) i =\n        columnSum (d t) (W t) i) ∧\n    (∀ t : Nat, t < T →\n      carry (columnSum (copiedDigits (d t) (W t) M) (M + W t)) (M + W t) =\n        carry (columnSum (d t) (W t)) (W t)) ∧\n    (∀ t : Nat, t ≤ T →\n      (Palindrome (orbit ((10 ^ M + 1) * n) t) ↔ Palindrome (orbit n t))) ∧\n    (∀ t : Nat, t ≤ T →\n      (∀ i : Nat, i < W t → columnSum (d t) (W t) i ≤ 9) →\n      ∀ i : Nat, i < M + W t →\n        columnSum (copiedDigits (d t) (W t) M) (M + W t) i ≤ 9)",
+    "deep_control": "theorem deep010a_first_palindrome_ten :\n    ∃ (d : Nat → Nat → Nat) (W : Nat → Nat),\n      0 < 10000749946 ∧ 10000749946 ≠ 196 ∧\n      (∀ t : Fin 11, orbit 10000749946 t.val =\n        ([10000749946, 74995449947, 149989909894, 648899899835, 1187898898681, 3056887886492, 6003775772995, 11996551546001, 22061067115912, 44012243131934, 87925377352978] : List Nat).getD t.val 0) ∧\n      (∀ t : Nat, t < 11 →\n        Canonical (orbit 10000749946 t) (d t) (W t)) ∧\n      (∀ t : Fin 11, W t.val =\n        ([11, 11, 12, 12, 13, 13, 13, 14, 14, 14, 14] : List Nat).getD t.val 0) ∧\n      (∀ t : Fin 10,\n        carry (columnSum (d t.val) (W t.val)) (W t.val) =\n          ([0, 1, 0, 1, 0, 0, 1, 0, 0, 0] : List Nat).getD t.val 0) ∧\n      (∀ t : Nat, t < 11 →\n        11 ∣ orbit 10000749946 t ∧ orbit 10000749946 t % 3 ≠ 0) ∧\n      (∀ t : Fin 7,\n        4 ≤ W t.val ∧\n        columnSum (d t.val) (W t.val) 0 =\n          ([7, 14, 5, 11, 2, 5, 11] : List Nat).getD t.val 0 ∧\n        columnSum (d t.val) (W t.val) 1 =\n          ([4, 8, 13, 7, 9, 9, 9] : List Nat).getD t.val 0 ∧\n        columnSum (d t.val) (W t.val) 2 =\n          ([9, 18, 17, 16, 14, 9, 9] : List Nat).getD t.val 0 ∧\n        columnSum (d t.val) (W t.val) 3 =\n          ([9, 18, 18, 17, 15, 12, 5] : List Nat).getD t.val 0) ∧\n      (∀ i : Nat, i < W 9 → columnSum (d 9) (W 9) i ≤ 9) ∧\n      orbit 10000749946 10 = 87925377352978 ∧\n      Palindrome (orbit 10000749946 10) ∧\n      (∀ t : Nat, t < 10 → ¬ Palindrome (orbit 10000749946 t))",
+    "deep_shadow": "theorem deep010a_all_time_mod99_shadow (t : Nat) :\n    orbit 10000749946 t % 99 = orbit 196 (t + 4) % 99",
+    "ten_pow_mod99": "theorem ten_pow_mod99 (L : Nat) :\n    10 ^ L % 99 = if L % 2 = 0 then 1 else 10",
+    "orbit_mod99_pow_of_dvd11": "theorem orbit_mod99_pow_of_dvd11 (n k : Nat) (hn : 11 ∣ n) :\n    orbit n k % 99 = (2 ^ k * n) % 99"
+  },
+  "official_api": {
+    "repository": "leanprover/lean4",
+    "ref": "v4.19.0",
+    "path": "src/Init/Data/Nat/Dvd.lean",
+    "bytes": 6627,
+    "sha256": "436ba5ba295ece1375745bce8add064015f11b6cacd4c2708c10ec7109d99155",
+    "git_blob_sha1": "60b6e666180c2735e9d9e27eee7fd98bcfd135a0",
+    "exact_signature": "theorem dvd_mul_left_of_dvd {a b : Nat} (h : a ∣ b) (c : Nat) : a ∣ c * b"
+  },
+  "semantic_findings": [
+    {
+      "id": "M01",
+      "topic": "Exact copied width",
+      "result": "PASS",
+      "statement": "The recurrence A(0)=0 and A(k+1)=(A(k)+M)+A(k) gives A(6)=63*M. offset_six unfolds only the six affine recurrences and uses omega; it does not evaluate an orbit."
+    },
+    {
+      "id": "M02",
+      "topic": "Positive copied seed",
+      "result": "PASS",
+      "statement": "Every factor 10^(A(k)+M)+1 is positive, so factor_positive proves F(k)>0 by Nat.mul_pos. With the accepted positive original seed, F(6)*10000749946 is positive and exceeds196; the latter uses only a constant-coefficient inequality."
+    },
+    {
+      "id": "M03",
+      "topic": "Even exponent invariant",
+      "result": "PASS",
+      "statement": "The explicit premise M%2=0 is sufficient for A(k)%2=0 and (A(k)+M)%2=0. The induction uses Nat.add_mod with the same M and k; no parity of a different width is assumed."
+    },
+    {
+      "id": "M04",
+      "topic": "Factor residue",
+      "result": "PASS",
+      "statement": "The exact accepted AstraModular.ten_pow_mod99 API then makes each multiplicative factor congruent2 modulo99. Nat.mul_mod and Nat.pow_succ yield F(k)%99=2^k%99; at k=6 the residue is64."
+    },
+    {
+      "id": "M05",
+      "topic": "Seed residue and div11",
+      "result": "PASS",
+      "statement": "The literal original seed has residue22 modulo99, and64*22 has residue22. The source uses Nat.reduceMod only for these closed numeral expressions. Nat.dvd_mul_left_of_dvd has the required argument order hseed then F(6), giving11 | F(6)*seed."
+    },
+    {
+      "id": "M06",
+      "topic": "History induction base",
+      "result": "PASS",
+      "statement": "At k=0, F=1 and A=0. Choosing the original d establishes all six history components by the original hcan and definitional simplification; no canonicality or low-row assertion is introduced."
+    },
+    {
+      "id": "M07",
+      "topic": "History induction step premises",
+      "result": "PASS",
+      "statement": "The generic finite_history_copy is applied to the previously copied actual seed F(k)*n, digits D, width A(k)+W(t), and spacing A(k)+M. Its width premise follows directly from W(t)<=M. Its canonical premise is the induction hypothesis for that same seed and same D."
+    },
+    {
+      "id": "M08",
+      "topic": "Same integer orbit",
+      "result": "PASS",
+      "statement": "The next seed is (10^(A(k)+M)+1)*(F(k)*n), definitionally the recursively specified F(k+1)*n after associativity. Orbit equalities compose through the single original orbit n; D is not chosen independently at different proof obligations."
+    },
+    {
+      "id": "M09",
+      "topic": "Outer-column transport",
+      "result": "PASS",
+      "statement": "Every original index i<W(t) also lies below A(k)+W(t). The generic column equality composes with the prior column equality at that identical index. Width reassociation agrees with A(k+1)+W(t), and E is exactly copiedDigits of the previous D."
+    },
+    {
+      "id": "M10",
+      "topic": "Carry range",
+      "result": "PASS",
+      "statement": "Carry transport is requested only for t<T, exactly matching the generic API. With T=10, the final public clock has Fin10 indices0..9. No carry assertion is inferred at the unbounded successor of the finite horizon."
+    },
+    {
+      "id": "M11",
+      "topic": "Palindrome equivalence and firstness",
+      "result": "PASS",
+      "statement": "At each duplication, the generic palindrome equivalence at the same t<=T composes with the previous equivalence. This transfers the accepted palindrome at10 and every nonpalindrome t<10, not merely a listed subset of earlier times."
+    },
+    {
+      "id": "M12",
+      "topic": "Whole low row",
+      "result": "PASS",
+      "statement": "The generic all-low conclusion ranges over every coefficient below the complete new width. Composing it in the induction preserves all-low row9 across all copies and gaps; the proof does not infer whole-row low status from four outer coefficients."
+    },
+    {
+      "id": "M13",
+      "topic": "Finite width bound",
+      "result": "PASS",
+      "statement": "The accepted width table supplies W(t)<=14 for all0<=t<=10; hM gives W(t)<=M. The small decide checks only the literal11-entry width upper bound already supplied by that table, not any trajectory or transition."
+    },
+    {
+      "id": "M14",
+      "topic": "One canonical history",
+      "result": "PASS",
+      "statement": "The public witnesses are the single D produced by the sixfold induction and K(t)=A(6)+W(t). Canonicality is retained for all t<11, exact widths for Fin11, and the first four columns for each of the same seven canonical rows."
+    },
+    {
+      "id": "M15",
+      "topic": "Full output contract",
+      "result": "PASS",
+      "statement": "A mechanical component comparison retains all12 original control fields in order, with the specified multiplication/width shift and renamed witnesses. The two added fields are K(0)=63*M+11 and the accepted phase4 all-time residue shadow, giving14 total fields. The source and expanded audit types match in all1945 UTF-8 bytes."
+    },
+    {
+      "id": "M16",
+      "topic": "Finite arithmetic invariants",
+      "result": "PASS",
+      "statement": "Divisibility by11 is preserved under multiplication. From F(6)%99=64 and3 |99, Nat.mod_mod_of_dvd yields F(6)%3=1. Multiplicative modular reduction then preserves the original nonzero modulo3 condition at every t<11."
+    },
+    {
+      "id": "M17",
+      "topic": "All-time shadow without finite scaling overclaim",
+      "result": "PASS",
+      "statement": "For arbitrary t, the source applies the exact accepted repaired TemporalResidues.orbit_mod99_pow_of_dvd11 separately to the copied and original seeds. Equal initial residues identify their residues at t, and the accepted original Deep010a shadow supplies orbit196(t+4). It does not extend the finite integer-orbit scaling equation past t=10."
+    },
+    {
+      "id": "M18",
+      "topic": "Relevance and logical limits",
+      "result": "PASS",
+      "statement": "Even M>=14 is an unbounded parameter: M=2*B+14 gives initial width126*B+893. Thus, conditional on pending native verification of this module and its generic dependency, this supplies arbitrarily wide ordinary first-palindrome controls with the same phase4 residue shadow. It supplies neither integer196-orbit reachability nor exclusion of the NineZeroSix row6-fourth6 case; this family's initial/row6 fourth pair remains9/5."
+    }
+  ]
+}
