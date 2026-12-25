@@ -387,7 +387,7 @@ theorem right228_root_two_opening_guards
       omega
     | cons a B => rfl
   exact opening_guards_of_words R h (fun i => (R i).headD 0)
-    (fun i => (R i).tail) words (by rw [hroot]; rfl)
+    (fun i => (R i).tail) words (by change (R 0).headD 0=2; rw [hroot]; rfl)
 
 #print axioms accepted_stationary_uniform_pair_head
 #print axioms accepted_high_moving_uniform_pair_head
