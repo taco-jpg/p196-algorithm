@@ -1,0 +1,28 @@
+--- initial39758370
++++ corrected
+@@ -51,9 +51,13 @@
+         for p in sorted((OUT/'cache').glob('*.json')):
+             key,answer=self.validate_cache(json.loads(p.read_text()))
+             assert key not in self.graph.component_cache
++            assert p.name==key.hex()+'.json'
+             if key not in self.cache_files:
+                 self.orphan_cache.append({'file':str(p.relative_to(OUT)),'sha256':sha(p)})
+-            self.cache_files[key]=p
++                self.event({'op':'cache','key':key.hex(),
++                            'file':str(p.relative_to(OUT)),'sha256':sha(p)})
++            else:
++                assert self.cache_files[key]==p
+         self.started=None;self.deadline=None;self.helper=None;self.prefix=None
+ 
+     def validate_cache(self,data):
+@@ -344,7 +348,9 @@
+     assert args.execute,'No physical work without explicit --execute'
+     memory_limit()
+     engine=Engine(args.resume)
+-    atomic_json(OUT/'process.json',{'requested_at_utc':datetime.now(timezone.utc).isoformat(),
++    process_path=OUT/f'process_after_sequence{engine.seq:08d}_pid{os.getpid()}.json'
++    assert not process_path.exists(), 'Preserve previous process provenance'
++    atomic_json(process_path,{'requested_at_utc':datetime.now(timezone.utc).isoformat(),
+         'pid':os.getpid(),'cwd':os.getcwd(),'driver_sha256':sha(Path(__file__)),
+         'identity_receipt_sha256':sha(ROOT/'identity_receipt.json'),'resume':args.resume})
+     try:
