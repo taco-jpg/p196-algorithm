@@ -184,6 +184,8 @@ theorem caps_phase31_eleven_thirty_three_three_excluded
     change ((Q 34).take 5).getD 4 0=(Q 34).getD 4 0
     simp only [List.getD_eq_getElem?_getD,
       List.getElem?_take_of_lt (by decide : 4<5)]
+  change (a 33 4)%10+(a 33 4+c 33 5)%10=
+    ((Q 34).take 5).getD 4 0 at last33
   rw [get34] at last33
   change (a 33 4)%10+(a 33 4+c 33 5)%10=a 34 4 at last33
   have step33 := high_carry_step (b+33) (Q 33) 4
@@ -307,18 +309,22 @@ theorem caps_phase36_residual_thirty_three_three_excluded
       change ((rows.getD (b+34) []).take 5).getD 4 0=10 at value
       simpa only [List.getD_eq_getElem?_getD,
         List.getElem?_take_of_lt (by decide : 4<5)] using value
-    · have prefixFour := congrArg (List.take 4) hB
-      have impossible : False := by
-        simpa [List.take_take,p34four] using prefixFour
-      exact False.elim impossible
+    · have prefixFour : (rows.getD (b+34) []).take 4=[1,7,4,15] := by
+        simpa only [List.take_take] using congrArg (List.take 4) hB
+      have impossible := congrArg (fun P : List Nat => P.getD 3 0)
+        (p34four.symm.trans prefixFour)
+      change (6 : Nat)=15 at impossible
+      omega
     · have value := congrArg (fun P : List Nat => P.getD 4 0) hC
       change ((rows.getD (b+34) []).take 5).getD 4 0=10 at value
       simpa only [List.getD_eq_getElem?_getD,
         List.getElem?_take_of_lt (by decide : 4<5)] using value
-    · have prefixFour := congrArg (List.take 4) hD
-      have impossible : False := by
-        simpa [List.take_take,p34four] using prefixFour
-      exact False.elim impossible
+    · have prefixFour : (rows.getD (b+34) []).take 4=[1,16,4,15] := by
+        simpa only [List.take_take] using congrArg (List.take 4) hD
+      have impossible := congrArg (fun P : List Nat => P.getD 3 0)
+        (p34four.symm.trans prefixFour)
+      change (6 : Nat)=15 at impossible
+      omega
     · have value := congrArg (fun P : List Nat => P.getD 4 0) hE
       change ((rows.getD (b+34) []).take 5).getD 4 0=10 at value
       simpa only [List.getD_eq_getElem?_getD,

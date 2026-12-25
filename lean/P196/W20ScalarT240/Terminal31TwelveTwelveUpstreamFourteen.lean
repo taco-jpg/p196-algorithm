@@ -622,7 +622,8 @@ theorem caps_phase31_twelve_twelve_upstream_fourteen
     have g26six := partial_bounds _ _ _ _ e26six
     have out26six := stationary_output 26 _ _ _ (by decide) e26six
     have last26six := congrArg (fun P : List Nat => P.getD 5 0) out26six
-    change (a 26 5)%10+((a 26 5+c 26 6)/10)%10=a 27 5 at last26six
+    change (a 26 5)%10+(0+(a 26 5+c 26 6)/10)%10=a 27 5 at last26six
+    simp only [Nat.zero_add] at last26six
     have Zdomain := phase26_zero_sixth_domain _ _ _
       (g26six.1 _ (by simp)) g26six.2 Udomain last26six
     have e25six := caps_window_partial_edge width rows hc b hb
