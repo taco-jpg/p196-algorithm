@@ -1,14 +1,14 @@
 {
   "schema": "p196-prefix86-general85-extended-workflow-isolation-v1",
   "status": "PASS_EXACT_OWNED_WORKFLOW_REPLACEMENT",
-  "source_commit": "4b779566c5a046b3fef404575b0ef4d80cf79dd1",
-  "source_tree": "ea2fab45f76bd949a56c58ff38fb219b7aff561c",
+  "source_commit": "fca6920553f609df72a7cd7c2816506325dbd6f2",
+  "source_tree": "35e14b8002c717ea8a9d39cf1da843e3490973ba",
   "branch": "research/d64b-closing-prefix86-phases7273",
   "owned_workflow_path": ".github/workflows/research-d64b-closing-prefix86-phases7273.yml",
   "owned_workflow_old": {
-    "git_blob": "f2fc7dc8bf6e48cb3d486f693fda3632da654649",
-    "sha256": "a5c0e61884c74f4685b9ddc8d39300de9fa2ae017f0ace8458f2c1a4126ca99e",
-    "bytes": 6131
+    "bytes": 6167,
+    "sha256": "44bf4b0bb2ef1a7d5193cbf5132564960fbc276b98b695f0202d0fe12a1dc2f5",
+    "git_blob": "f10807d53ba19bffdfcc77769ffb4bc57a9f3047"
   },
   "existing_workflow_count": 34,
   "other_workflow_count": 33,
@@ -377,5 +377,6 @@
       "new_branch_triggered": false,
       "body": "name: verify\n# On every push: check affected proofs; verification-input changes force the full gate.\n# Every night and on demand: check the whole repository (python3 tools/verify.py).\n# Built Lean modules are cached between runs, so only new or changed files are compiled.\n# The cache key is unique per run: a run that times out still saves its progress (a key that\n# another run already used for the same commit cannot be saved again).\non:\n  push:\n    branches: [main]\n  schedule:\n    - cron: \"17 10 * * *\"\n  workflow_dispatch:\npermissions:\n  contents: read\nconcurrency:\n  group: verify-${{ github.event_name == 'push' && 'push' || 'full' }}\n  cancel-in-progress: false\njobs:\n  organization:\n    runs-on: ubuntu-latest\n    timeout-minutes: 20\n    steps:\n      - uses: actions/checkout@v4\n      - name: Run repository tooling regression tests\n        run: python3 -B -m unittest discover -s tools -p 'test_*.py'\n      - name: Check complete research catalog and local references\n        run: |\n          python3 tools/research_catalog.py --check\n          python3 tools/check_references.py --check\n  verify:\n    runs-on: ubuntu-latest\n    timeout-minutes: 360\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 100\n      - name: Install elan\n        run: |\n          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none\n          echo \"$HOME/.elan/bin\" >> \"$GITHUB_PATH\"\n      - name: Restore built modules\n        uses: actions/cache/restore@v4\n        with:\n          path: lean/.lake\n          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}\n          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-\n      - name: Run U44 alert-checker regression tests\n        run: python3 calculation/new_structures/U44/test_alert_check.py\n      - name: Verify\n        timeout-minutes: 330\n        env:\n          BEFORE: ${{ github.event.before }}\n          # stop starting new lean4checker chunks after 270 min, so the axiom audit runs and the\n          # replay ledger in lean/.lake is cached before the 330-min step timeout; the next run resumes\n          KERNEL_REPLAY_BUDGET_MIN: \"270\"\n        run: |\n          if [ \"${{ github.event_name }}\" = \"push\" ] && [ -n \"$BEFORE\" ] && git cat-file -e \"$BEFORE^{commit}\" 2>/dev/null; then\n            python3 tools/verify.py --changed \"$BEFORE\" --report-json \"$RUNNER_TEMP/p196-active-verification.json\"\n          else\n            python3 tools/verify.py --report-json \"$RUNNER_TEMP/p196-active-verification.json\"\n          fi\n      - name: Save active verification evidence\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: active-verification-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/p196-active-verification.json\n          if-no-files-found: warn\n          retention-days: 30\n      - name: Save built modules (also after a failure or timeout, so progress is kept)\n        if: always()\n        uses: actions/cache/save@v4\n        with:\n          path: lean/.lake\n          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}\n"
     }
-  ]
+  ],
+  "proof_repair_workflow_behavior_unchanged": true
 }

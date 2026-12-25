@@ -19,7 +19,8 @@ private theorem phase73_prefix1059_exact_tail (B A : List Nat)
   rw [odd_window] at hw
   have ht : NeutralRunInverse.aligned B 0 0++[5+exitCarry B 0+5] =
       A++[10] := by
-    simpa [aligned_cons,high_cons,hB,exitCarry] using hw
+    simp [aligned_cons,high_cons,hB,exitCarry] at hw
+    exact hw.2.2
   have hr := congrArg List.reverse ht
   simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,
     List.nil_append,List.cons_append,List.cons.injEq] at hr
