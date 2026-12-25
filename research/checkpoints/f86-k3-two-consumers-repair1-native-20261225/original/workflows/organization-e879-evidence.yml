@@ -1,0 +1,111 @@
+name: Bind original e879 proof evidence
+on:
+  push:
+    branches: [maintenance/organization-final-20261223]
+    paths:
+      - .github/workflows/organization-e879-evidence.yml
+      - tools/maintenance/install_retained_e879_evidence.py
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: organization-e879-evidence
+  cancel-in-progress: false
+jobs:
+  bind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate immutable installer and compose original accepted receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          raw = Path('tools/maintenance/install_retained_e879_evidence.py').read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == '40e7b1de8ff09d7a5c8041b5ffb7cbf46922f675c056b09586b19e59aff79c2d'
+          compile(raw, 'install_retained_e879_evidence.py', 'exec')
+          (Path(os.environ['RUNNER_TEMP']) / 'install_retained_e879_evidence.py').write_bytes(raw)
+          PY
+          python3 -B "$RUNNER_TEMP/install_retained_e879_evidence.py"
+          python3 - <<'PY'
+          import json, os, runpy
+          from pathlib import Path
+          ns = runpy.run_path(str(Path(os.environ['RUNNER_TEMP']) / 'install_retained_e879_evidence.py'))
+          artifact = ns['api']('/actions/artifacts/17780665242')
+          assert artifact['id'] == 17780665242 and artifact['size_in_bytes'] == 3838239
+          assert artifact['digest'] == 'sha256:4bbf2b027f7d7354635f0fbb2835bf89d9c1d5904875930cdd0d9b00b3e6a3d5'
+          assert artifact['workflow_run']['id'] == 51614590307
+          assert artifact['workflow_run']['head_sha'] == '1b9c96d4cc48bfda1f1eb8ecea72de7d667dff9a'
+          pending = {}
+          target = 'docs/audit/history/organization_f53_complete_audit.zip'
+          members = ns['bound_archive'](ns['ROOT'], artifact, target, pending)
+          publications = [body for name, body in members.items() if name.endswith('/publication.json')]
+          pipelines = [body for name, body in members.items() if name.endswith('/pipeline.json')]
+          assert len(publications) == len(pipelines) == 1
+          publication = json.loads(publications[0])
+          assert publication['commit'] == '63de91c79867a1fec1ccf21fda8f037137cff512'
+          assert publication['checked_tree'] == '4c52bfd426b07f4640231ee4ccd3080160930855'
+          assert publication['all_final_gates_passed'] is True
+          gates = json.loads(pipelines[0])
+          assert all(row['exit_code'] == 0 for row in gates)
+          required = {'scope-first', 'payload-first', 'scope-final', 'payload-final', 'references-final', 'checkpoints-final', 'preservation-final', 'catalog-check-final', 'identity-final', 'composition-final', 'reference-inventory-current'}
+          assert required <= {row['name'] for row in gates}
+          ns['store_pending'](ns['ROOT'], pending)
+          result_path = ns['BASE'] / 'finalization-result.json'
+          result = json.loads(result_path.read_bytes())
+          assert result['status'] == 'passed'
+          raw = pending[target]
+          result['written_files'][target] = {'bytes':len(raw), 'sha256':ns['sha256'](raw), 'git_blob_sha1':ns['git_blob'](raw)}
+          result['retained_completed_organization_audit'] = {'commit':publication['commit'], 'run':51614590307, 'artifact':17780665242, 'path':target, 'all_final_gates_passed':True}
+          result_path.write_bytes(ns['encode'](result))
+          print('COMPLETE_F53_AUDIT_RETAINED', target, ns['sha256'](raw))
+          PY
+      - name: Commit only the validated evidence outputs to this integration branch
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          out = Path(os.environ['RUNNER_TEMP']) / 'p196-active-e879-finalize'
+          result = json.loads((out / 'finalization-result.json').read_text())
+          assert result['status'] == 'passed' and result['no_new_lean_execution'] is True
+          assert result['single_full_ci_run_claimed'] is False
+          for name, item in result['written_files'].items():
+              p = Path(name)
+              assert not p.is_absolute() and '..' not in p.parts
+              raw = p.read_bytes()
+              assert len(raw) == item['bytes'] and hashlib.sha256(raw).hexdigest() == item['sha256']
+          subprocess.run(['git', 'add', '--', *sorted(result['written_files'])], check=True)
+          subprocess.run(['git', 'config', 'user.name', 'github-actions[bot]'], check=True)
+          subprocess.run(['git', 'config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com'], check=True)
+          body = out / 'commit-message.txt'
+          body.write_text('Bind exact e879 original LEFT5 gate and preserve accepted f53 history\n\n'
+                          'No Lean compilation or kernel replay was performed by this evidence integration.\n'
+                          'Current source-bound composition, focused guards and input identities passed.\n'
+                          'Final organizational audit and main publication remain separate.\n')
+          subprocess.run(['git', 'commit', '--file', str(body)], check=True)
+          head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          tree = subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip()
+          subprocess.run(['git', 'push', 'origin', 'HEAD:refs/heads/' + os.environ['GITHUB_REF_NAME']], check=True)
+          (out / 'publication.json').write_text(json.dumps({'commit':head,'tree':tree,'branch':os.environ['GITHUB_REF_NAME'],'counts':result['counts'],'workflow_head':os.environ['GITHUB_SHA']}, indent=2) + '\n')
+          print('ACCEPTED_EVIDENCE_COMMIT', head)
+          PY
+      - name: Retain attempt diagnostics
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/p196-active-e879-finalize"
+          git diff --binary > "$RUNNER_TEMP/p196-active-e879-finalize/uncommitted.patch"
+      - name: Retain original-evidence integration results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: organization-e879-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-active-e879-finalize
+          if-no-files-found: error
+          retention-days: 90

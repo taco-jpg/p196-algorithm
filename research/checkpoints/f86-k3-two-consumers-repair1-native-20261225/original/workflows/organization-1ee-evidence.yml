@@ -1,0 +1,101 @@
+name: Bind original 1ee proof evidence
+on:
+  push:
+    branches: [maintenance/organization-final-20261223]
+    paths:
+      - .github/workflows/organization-1ee-evidence.yml
+      - tools/maintenance/install_retained_1ee_evidence.py
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: organization-1ee-evidence
+  cancel-in-progress: false
+jobs:
+  bind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Recover the previous complete audit diagnostics
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess, zipfile
+          from pathlib import Path
+          out = Path(os.environ['RUNNER_TEMP']) / 'p196-active-1ee-finalize' / 'previous-organization-audit'
+          out.mkdir(parents=True, exist_ok=True)
+          target = out / 'organization-final-audit-51585993666.zip'
+          with target.open('wb') as stream:
+              subprocess.run(['gh','api','repos/taco-jpg/p196-algorithm/actions/artifacts/17768295959/zip'],stdout=stream,check=True)
+          raw = target.read_bytes()
+          assert len(raw) == 6947771
+          assert hashlib.sha256(raw).hexdigest() == '80c64d52bf4219ea956d15cea590b1bfe17b4eae5188dbe04695ebdd353541f4'
+          with zipfile.ZipFile(target) as archive:
+              names = [n for n in archive.namelist() if n.endswith('/scope-first/physical_source_audit.json')]
+              assert len(names) == 1
+              body = archive.read(names[0])
+              (out/'physical_source_audit.json').write_bytes(body)
+              report = json.loads(body)
+              print('PREVIOUS_ORGANIZATION_SCOPE_DIAGNOSTIC', json.dumps({k:report.get(k) for k in ['status','errors','endpoint_package_mapping_warnings','counts']},sort_keys=True))
+          PY
+      - name: Validate immutable installer and compose original accepted receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          raw = Path('tools/maintenance/install_retained_1ee_evidence.py').read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == 'ab4c3aa0918960b2d1082c10801a4a3f4352e4665c6161ba4a8f49ab5f9fa3d9'
+          compile(raw, 'install_retained_1ee_evidence.py', 'exec')
+          (Path(os.environ['RUNNER_TEMP']) / 'install_retained_1ee_evidence.py').write_bytes(raw)
+          PY
+          python3 -B "$RUNNER_TEMP/install_retained_1ee_evidence.py"
+      - name: Commit only the validated evidence outputs to this integration branch
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          out = Path(os.environ['RUNNER_TEMP']) / 'p196-active-1ee-finalize'
+          result = json.loads((out / 'finalization-result.json').read_text())
+          assert result['status'] == 'passed' and result['no_new_lean_execution'] is True
+          assert result['single_full_ci_run_claimed'] is False
+          for name, item in result['written_files'].items():
+              p = Path(name)
+              assert not p.is_absolute() and '..' not in p.parts
+              raw = p.read_bytes()
+              assert len(raw) == item['bytes'] and hashlib.sha256(raw).hexdigest() == item['sha256']
+          subprocess.run(['git', 'add', '--', *sorted(result['written_files'])], check=True)
+          subprocess.run(['git', 'config', 'user.name', 'github-actions[bot]'], check=True)
+          subprocess.run(['git', 'config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com'], check=True)
+          body = out / 'commit-message.txt'
+          body.write_text('Bind exact 1ee original proof gates and preserve accepted c326 history\n\n'
+                          'No Lean compilation or kernel replay was performed by this evidence integration.\n'
+                          'Current source-bound composition, focused guards and input identities passed.\n'
+                          'Final organizational audit and main publication remain separate.\n')
+          subprocess.run(['git', 'commit', '--file', str(body)], check=True)
+          head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          tree = subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip()
+          subprocess.run(['git', 'push', 'origin', 'HEAD:refs/heads/' + os.environ['GITHUB_REF_NAME']], check=True)
+          (out / 'publication.json').write_text(json.dumps({'commit':head,'tree':tree,'branch':os.environ['GITHUB_REF_NAME'],'counts':result['counts'],'workflow_head':os.environ['GITHUB_SHA']}, indent=2) + '\n')
+          print('ACCEPTED_EVIDENCE_COMMIT', head)
+          PY
+      - name: Retain attempt diagnostics
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/p196-active-1ee-finalize"
+          git diff --binary > "$RUNNER_TEMP/p196-active-1ee-finalize/uncommitted.patch"
+      - name: Retain original-evidence integration results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: organization-1ee-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-active-1ee-finalize
+          if-no-files-found: error
+          retention-days: 90
