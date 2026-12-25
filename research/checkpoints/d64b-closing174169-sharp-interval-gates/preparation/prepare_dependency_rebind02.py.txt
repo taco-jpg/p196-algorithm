@@ -1,0 +1,66 @@
+"""Rebind reviewed sources to accepted 1816 and copy its narrow carry helper proofs."""
+from pathlib import Path
+import hashlib,json,re
+D=Path('/workspace/library-files/.scratch-d64b-closing174169-sharp-fifth')
+E=Path('/workspace/library-files/.scratch-d64b-closing174151816-exclusion/repair02')
+def ident(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def dump(p,x):p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(x,indent=2,ensure_ascii=False)+'\n')
+oldpath=D/'source/lean/P196/N228ClosingPrefix17416/FifthAfterNineLowerTwelve.lean'
+old=oldpath.read_text();assert ident(old.encode())['sha256']=='d6060e7352c8b6e3df97a8158f17f7145d959fe14f2c1d2d4ffb13f95da1258f'
+ep=E/'payload/lean/P196/N228ClosingPrefix17415/EighteenSixteenEven.lean'
+even=ep.read_text();assert ident(even.encode())['sha256']=='d4409b55a18af4225b9c4d764abc050588a81ea3673917304dee9d4b1d9b01b0'
+gate=json.loads((E/'completed/validated_gate.json').read_text())
+review=json.loads((E/'completed/independent_actual_artifact_review.json').read_text())
+assert gate['source_commit']==review['source_commit']=='4de30bfd9db65288eef66981f32eacbfb1408b23'
+assert gate['canonical_verifier_conclusion']=='passed' and review['status']=='PASS'
+assert gate['fresh_official_replays']==8 and gate['accepted_unchanged_official_replays']==0
+def block(name):
+ p=even.index('private theorem '+name+' ');q=even.find('\nprivate theorem ',p+1)
+ assert q>p
+ return even[p:q]
+names=['carry_cases','stable_six_fifteen','stable_four_thirteen']
+helpers='\n'.join(block(name).replace('private theorem '+name,'private theorem lower_'+name,1) for name in names)+'\n'
+marker='private theorem lower_formula72_six '
+edits=[(marker,helpers+'\n'+marker),
+ ('      (a+(b+(c+(d+(e+(f+k)/10)/10)/10)/10)/10)/10=1 := by omega\n',
+  '      (a+(b+(c+(d+(e+(f+k)/10)/10)/10)/10)/10)/10=1 := lower_carry_cases _ h0\n'),
+ ("  have hlc' : lc=c/10 := by\n    dsimp [lc]\n    rcases hc' with hc'|hc' <;> omega\n",
+  "  have hlc' : lc=c/10 := lower_stable_six_fifteen c lb hc' hlb\n"),
+ ("  have hld' : ld=d/10 := by\n    dsimp [ld]\n    rcases hd' with hd'|hd' <;> omega\n",
+  "  have hld' : ld=d/10 := lower_stable_four_thirteen d lc hd' hlc\n")]
+new=old
+for a,b in edits:assert new.count(a)==1;new=new.replace(a,b,1)
+inverse=new
+for a,b in reversed(edits):assert inverse.count(b)==1;inverse=inverse.replace(b,a,1)
+assert inverse==old
+def statements(s):return re.findall(r'(?m)^theorem [\s\S]*?:= by',s)
+assert statements(new)==statements(old)
+assert re.findall(r'(?m)^#print axioms .*$',new)==re.findall(r'(?m)^#print axioms .*$',old)
+assert new.count('decide +kernel')==old.count('decide +kernel')
+O=D/'dependency_rebind02';assert not O.exists();O.mkdir()
+target=O/'source/lean/P196/N228ClosingPrefix17416/FifthAfterNineLowerTwelve.lean';target.parent.mkdir(parents=True);target.write_text(new)
+history=O/'history';history.mkdir();(history/'FifthAfterNineLowerTwelve.previous.lean.txt').write_text(old)
+for name in ['lower_twelve_source_preparation.json','independent_lower_twelve_source_review.json','source_preparation.json','strict_source_preparation.json']:
+ (history/name).write_bytes((D/name).read_bytes())
+source_ids={};sources={}
+for name in ['FifthAfterNineSharp','FifthAfterNineStrict','FifthAfterNineLowerTwelve']:
+ path='lean/P196/N228ClosingPrefix17416/'+name+'.lean'
+ p=target if name.endswith('LowerTwelve') else D/'source'/path
+ sources[path]=p.read_text();source_ids[path]=ident(p.read_bytes())
+prep={'schema':'p196-174169-accepted-dependency-and-proof-isolation-rebind-v1',
+ 'status':'SOURCE_REBIND_PREPARED_INDEPENDENT_REVIEW_AND_OWN_CANONICAL_GATES_PENDING',
+ 'old_lower_twelve':ident(old.encode()),'new_lower_twelve':ident(new.encode()),
+ 'exact_edits':[{'old':a,'new':b,'count':1} for a,b in edits],'exact_inverse':True,
+ 'copied_helpers':[{'old_name':name,'new_name':'lower_'+name,'source_text':block(name),**ident(block(name).encode())} for name in names],
+ 'helper_source':{'path':str(ep),**ident(ep.read_bytes())},
+ 'dependency_gate':ident((E/'completed/validated_gate.json').read_bytes()),
+ 'dependency_actual_review':ident((E/'completed/independent_actual_artifact_review.json').read_bytes()),
+ 'dependency_source_commit':gate['source_commit'],'dependency_acceptance_profile':gate['status'],
+ 'qualification':'The failed1816 workflow and original collector5/3 assumption remain retained; exact canonical evidence is8fresh0reuse29audits. No dependency or new module is recompiled by this preparation.',
+ 'reason':'Two copied carry-normalization proofs and the six-cell carry case split retained broad contexts that the accepted1816 repair isolated. Copy its exact private helper proofs, retaining every public statement and all actual-word transport bytes. No precise cause of the old1816 memory failure is inferred.',
+ 'sharp_and_strict_bodies_unchanged':True,'lower_twelve_public_statements_unchanged':True,
+ 'seven_lower_twelve_audits_unchanged':True,'new_finite_predicates':0,
+ 'compiler_invocations':0,'predicate_evaluations':0,'original_queries':0,'P196_status':'UNRESOLVED',
+ 'source_identities':source_ids,'sources':sources}
+dump(O/'source_rebind_packet.json',prep)
+print(json.dumps({'directory':str(O),'new_lower_twelve':prep['new_lower_twelve'],'packet':ident((O/'source_rebind_packet.json').read_bytes()),'edits':len(edits),'copied_helpers':len(names)}))

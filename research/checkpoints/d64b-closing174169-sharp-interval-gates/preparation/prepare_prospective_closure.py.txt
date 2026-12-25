@@ -1,0 +1,50 @@
+"""Read exact accepted source suppliers and construct a dependency inventory only."""
+from pathlib import Path
+import hashlib,json
+D=Path('/workspace/library-files/.scratch-d64b-closing174169-sharp-fifth')
+L=Path('/workspace/library-files')
+E=L/'.scratch-d64b-closing174151816-exclusion/repair02'
+U=L/'.scratch-d64b-closing174169-fifth'
+S=L/'.scratch-d64b-closing17416-fourth-strict/repair02'
+supplier_specs=[
+ (E/'payload','research/checkpoints/d64b-closing174151816-exclusion-gates/manifest.json','4de30bfd9db65288eef66981f32eacbfb1408b23'),
+ (U/'completed/payload','research/checkpoints/d64b-closing174169-fifth-gates/manifest.json','08f7ea517495313203af4e470c612d66142a5c6a'),
+ (S/'completed/payload','research/checkpoints/d64b-closing17416-fourth-strict-gates/manifest.json',None),
+ (Path('/workspace/scratch/p196_d64b_recovery_20261223/remote_progress/closing17415_constraints/ci/payload'),
+  'research/checkpoints/d64b-closing17415-constraints-gates/manifest.json','02783871c2121933179b42aa443fe6b331f754df')]
+def identity(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def rd(p):return json.loads(p.read_text())
+def imports(b):return [word for line in b.decode().splitlines() if line.startswith('import ') for word in line[7:].split('--',1)[0].split()]
+pool={};supplier_meta=[]
+roots=[p for p,_,_ in supplier_specs]+[E/'completed/payload',E.parent/'ci/payload',U/'ci/payload',S/'ci/payload',S.parent/'ci/payload']
+for root,manifest,commit in supplier_specs:
+ m=rd(root/manifest);supplier_meta.append({'manifest_path':str(root/manifest),**identity((root/manifest).read_bytes()),'source_commit':commit})
+ for mod,old in m['modules'].items():
+  row={k:old[k] for k in ['module','path','bytes','sha256','git_blob','imports']}
+  if mod in pool:
+   assert pool[mod]['sha256']==row['sha256'],('source conflict',mod,pool[mod]['sha256'],row['sha256'])
+   continue
+  matches=[p/row['path'] for p in roots if (p/row['path']).is_file() and identity((p/row['path']).read_bytes())['sha256']==row['sha256']]
+  assert matches,('missing exact physical source',mod)
+  src=matches[0];assert identity(src.read_bytes())=={k:row[k] for k in ['bytes','sha256','git_blob']}
+  assert imports(src.read_bytes())==row['imports']
+  row['physical_source']=str(src);row['supplier_manifest']=str(root/manifest);pool[mod]=row
+for name in ['FifthAfterNineSharp','FifthAfterNineStrict','FifthAfterNineLowerTwelve']:
+ mod='P196.N228ClosingPrefix17416.'+name;path='lean/'+mod.replace('.','/')+'.lean'
+ root=D/'dependency_rebind02/source' if name.endswith('LowerTwelve') else D/'source'
+ p=root/path;b=p.read_bytes();assert mod not in pool
+ pool[mod]={'module':mod,'path':path,**identity(b),'imports':imports(b),'physical_source':str(p),'origin':'new_reviewed_math_source'}
+target='P196.N228ClosingPrefix17416.FifthAfterNineLowerTwelve'
+done=set();active=set();order=[];external=set()
+def visit(mod):
+ if mod in done:return
+ assert mod not in active;active.add(mod)
+ for dep in pool[mod]['imports']:
+  if dep.startswith('P196.'):
+   assert dep in pool,(mod,dep);visit(dep)
+  else:external.add(dep)
+ active.remove(mod);done.add(mod);order.append(mod)
+visit(target)
+out={'schema':'p196-174169-three-source-prospective-closure-v1','status':'SOURCE_REBIND_REVIEW_AND_ACTUAL_BASE_IDENTITY_AUDIT_PENDING','prospective_base':'4de30bfd9db65288eef66981f32eacbfb1408b23','prospective_base_tree':'8862f12b6acc8fca1f22322eb07eb12ee9287bff','root':target,'modules':{m:pool[m] for m in order},'topological_order':order,'external_imports':sorted(external),'suppliers':supplier_meta,'physical_sources_checked':len(order),'source_conflicts':0,'new_math_modules':['P196.N228ClosingPrefix17416.'+x for x in ['FifthAfterNineSharp','FifthAfterNineStrict','FifthAfterNineLowerTwelve']],'compiler_invocations':0,'predicate_evaluations':0,'original_queries':0}
+O=D/'ci';O.mkdir(exist_ok=True);p=O/'prospective_source_closure.json';assert not p.exists();p.write_text(json.dumps(out,indent=2)+'\n')
+print(json.dumps({'output':str(p),**identity(p.read_bytes()),'closure':len(order),'new_math':3,'module_paths':{m:pool[m]['git_blob'] for m in order if m.startswith('P196.N228ClosingPrefix174.')} }))
