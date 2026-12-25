@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read only the fixed profile16 transport-failure artifact. No original proof archive access."""
+"""Read only the fixed Boundary transport-failure artifact. No original proof archive access."""
 from pathlib import Path, PurePosixPath
 import base64, hashlib, io, json, os, re, stat, subprocess, sys, time
 import urllib.error, urllib.parse, urllib.request, zipfile
@@ -13,25 +13,25 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 API = "https://api.github.com/repos/" + REPO
 FAILURE_ARTIFACT = {
-    "id": 17867809036,
-    "bytes": 7115,
-    "sha256": "be029088b94b71b54ffc30dc64fb0efd13b469863726a7fab7a4fa3e66cb944b",
-    "run_id": 51835215851,
-    "job_id": 160253008603,
-    "head": "763d8af6b98f14360a98f49e93f403b96e17a708"
+    "id": 17871972356,
+    "bytes": 1440,
+    "sha256": "68d17dc496c997f86307561a5bd859606290e98b4f2a24925ecb3763168f21de",
+    "run_id": 51846648827,
+    "job_id": 160289627001,
+    "head": "9d121df94cd02e0aa612547df6b5cca6a836813d"
 }
 ORIGINAL_IDENTITY = {
-    "run_id": 51827009939,
+    "run_id": 51844442989,
     "run_attempt": 1,
-    "job_id": 160226851312,
-    "head_sha": "c7f6f99dcbcc709996ceb3a4f9ad3c8a95a182c1",
+    "job_id": 160282493031,
+    "head_sha": "043c5f4ed16ac4cdb6ff27e296ab05565c4f4b73",
     "conclusion": "success",
-    "artifact_id": 17864633535,
-    "artifact_bytes": 8321618,
-    "artifact_sha256": "207e1c0823fe968e027dd5af2e4f220264f9fa3d6edf25d757b2149b2c920579",
-    "metadata_checkpoint": "8dd08178726fa26f5df8d3dbccc1167e31d7b064"
+    "artifact_id": 17871995210,
+    "artifact_bytes": 54681896,
+    "artifact_sha256": "3dbf76a7b9157f057285e9c486e01f1d5e3929faff9472699343da69306394fa",
+    "metadata_checkpoint": "6bfc033f58508ddbeb6271802a73f79f1d451e2b"
 }
-CARRIER_PREFIX = "research/checkpoints/serotine95-head749-filter-arithmetic3-gate/evidence/run-51827009939-1/original-byte-carrier"
+CARRIER_PREFIX = "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51844442989-1/original-byte-carrier"
 STAGES = {
     "preflight", "original-metadata", "download-original-once", "preserve-original-archive",
     "verify-and-preserve-original-members", "preserve-transport-provenance",
@@ -282,7 +282,7 @@ def inspect_zip(raw, out, state):
     receipt = parse_json(members["RECEIPT.json"])
     partial = parse_json(members["PARTIAL_BLOBS.json"])
     need(receipt["schema"] == "p196-original-byte-carrier-receipt-v1"
-        and receipt["status"] == "ARCHIVAL_FAILED" and receipt["error"] == "RemoteDisconnected", "ORIGINAL_FAILURE_RECEIPT")
+        and receipt["status"] == "ARCHIVAL_FAILED" and receipt["error"] == "API_HTTP_422", "ORIGINAL_FAILURE_RECEIPT")
     need(receipt["original"] == partial["original"] == ORIGINAL_IDENTITY, "ORIGINAL_IDENTITY_COMPARISON")
     need(receipt["carrier_prefix"] == CARRIER_PREFIX and receipt["carrier_commit"] is None, "ORIGINAL_NULL_CARRIER")
     need(receipt["proof_native_commands"] == 0 and receipt["mathematical_acceptance"] is None, "NO_NEW_PROOF_CREDIT")
