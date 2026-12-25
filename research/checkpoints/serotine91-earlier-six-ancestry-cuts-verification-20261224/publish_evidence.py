@@ -63,7 +63,7 @@ def validate_module(actual, prep, directory, spec, index, result, source_commit,
             and result["source_commit"] == source_commit and str(result["workflow_run"]) == workflow_run,
             "Accepted module source/run differs")
     require(result["endpoints"] == row["endpoints"]
-            and len(result["endpoints"]) == [7][index]
+            and len(result["endpoints"]) == [6][index]
             and result["explicit_type_examples"] == row["type_examples"]
             and result["full_type_examples"] == len(row["endpoints"]),
             "Exact intended endpoint types differ")
