@@ -1,0 +1,131 @@
+name: research-2fda-native-symbolic-hosted17
+on:
+  push:
+    branches: [research/2fda-native-symbolic-hosted17]
+    paths:
+      - 'research/ci/2fda_native_symbolic_hosted17/**'
+      - '.github/workflows/research-2fda-native-symbolic-hosted17.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-2fda-native-symbolic-hosted17
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/2fda-native-symbolic-hosted17
+      HOSTED_PINS_SHA256: 5aee5cfbcbdc2d1493de4a0a7f2e519c969c1392c9eeaf1436d622f34e6a8cd3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact wrapper source and frozen native control identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          python3 - <<'PY'
+          from pathlib import Path
+          import ast, hashlib, json, os
+          root=Path("research/ci/2fda_native_symbolic_hosted17")
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pins=root/"hosted_pins.json"
+          assert sha(pins)==os.environ["HOSTED_PINS_SHA256"]
+          plan=json.loads(pins.read_text())
+          assert plan["branch"]==os.environ["GITHUB_REF_NAME"]
+          assert plan["accepted_input_pairs"]==258
+          assert plan["new_target_count"]==27 and plan["new_endpoint_count"]==71
+          assert plan["native_controller_sha256"]=="f79ae7cde4dcb675a47041e2ca0105e85308c31fbeb97ddd916e1a8db8e0b1a1"
+          assert plan["native_helper_sha256"]=="a510c46c13eb735945988a8156006be3706a24396c08bb92c45e39814d341501"
+          assert plan["native_plan_sha256"]=="7a421c260c9054e1a7aba92c55c9a6872b23e617a7300c8146f4e61da8bb1acd"
+          assert plan["width7_supplement_helper_sha256"]=="f13aa6fe72597df94411708503ee4d451397fe2eefa26a4d873007d6311363c1"
+          assert plan["audit_completion_helper_sha256"]=="78cd7679be6d7f0cd9170d7b5d99fa6a2fdf72c44f63f3c126b80b564523d532"
+          assert plan["historical_moving_helper_sha256"]=="6a10041453936ef9da54d7f953732975a1ec643f87c3f716336d8f687557bf3f"
+          assert plan["hosted14_supplement_helper_sha256"]=="10eef6aa32188d06f102e1275de18c44ae83ce3aab5748ebf3165b960d353384"
+          assert plan["hosted15_supplement_helper_sha256"]=="4f55ef0e594284969ccdc4dde32bbe3d1eb7a276e989e15a1fc1e23e071fba9a"
+          assert plan["hosted16_supplement_helper_sha256"]=="afbd2c890323ec50f829bc3d1a7e89a7edb73a7b702c67577bf4b016b8f206dd"
+          assert plan["hosted16_predecessor_plan_sha256"]=="2c48099edb7330e38192e5c6a5a6f238a4b6e35bb7dab347ed886c1adb6698c9"
+          assert plan["hosted15_predecessor_plan_sha256"]=="d8d62e6073a103f34a3d67e3fa9deb771b724f001d1526f249df9dfd39196a5e"
+          assert plan["hosted14_predecessor_plan_sha256"]=="1a65f0097d9c4536665576e6fcfc60572bd17fae8e5c1c4782d6b91803246ba2"
+          assert plan["accepted_foundation_plan_sha256"]=="e020bf3d28752a568d966e0d457bc9eefe008098402e69874f4b34db56e8bbeb"
+          assert sha(root/"bootstrap.py")==plan["bootstrap_sha256"]
+          assert sha(root/"collect.py")==plan["collector_sha256"]
+          assert sha(Path(plan["unchanged_utility_path"]))==plan["unchanged_utility_sha256"]
+          ast.parse((root/"bootstrap.py").read_text())
+          ast.parse((root/"collect.py").read_text())
+          PY
+      - name: Install pinned Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore optional official checker runtime cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: 2fda-native-symbolic-hosted17-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            2fda-native-symbolic-hosted17-
+            2fda-native-symbolic-hosted16-
+            2fda-native-symbolic-hosted15-
+            2fda-native-symbolic-hosted14-
+            2fda-closing-hosted03-
+            2fda-closing-hosted02-
+            2fda-native-symbolic-hosted10-
+            2fda-native-symbolic-hosted09-
+            2fda-native-symbolic-hosted08-
+      - name: Require all258 exact pairs and invoke frozen hosted17 once
+        timeout-minutes: 150
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/2fda_native_symbolic_hosted17/bootstrap.py "$RUNNER_TEMP/2fda-native-symbolic-hosted17" 2>&1 | tee "$RUNNER_TEMP/2fda-native-symbolic-hosted17-driver.log"
+      - name: Collect exact terminal or partial evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          python3 research/ci/2fda_native_symbolic_hosted17/collect.py "$RUNNER_TEMP/2fda-native-symbolic-hosted17"
+      - name: Preserve exact sources objects logs and actual outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 2fda-native-symbolic-hosted17-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/2fda-native-symbolic-hosted17/
+            /workspace/scratch/2fda1e9ac317/recovery_after_hosted10/hosted17_attempt01/
+            ${{ runner.temp }}/2fda-native-symbolic-hosted17-driver.log
+            reports/research/TwoFdaNativeSymbolicHosted17/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Publish actual receipts on this isolated branch
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code HEAD -- lean tools .github research/ci/2fda_native_symbolic_hosted17
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/research/TwoFdaNativeSymbolicHosted17
+          if ! git diff --cached --quiet; then
+            git commit -m 'Preserve actual isolated hosted17 strict receipts'
+            git push origin HEAD:refs/heads/research/2fda-native-symbolic-hosted17
+          fi
+      - name: Save official checker runtime cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: 2fda-native-symbolic-hosted17-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
