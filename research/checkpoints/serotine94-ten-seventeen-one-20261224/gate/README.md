@@ -1,19 +1,21 @@
-# Generic ancestry ten-module corrective retry
+# Incoming5410 and actual growth: three modules, five endpoints
 
-This TARGET_ONLY preparation keeps exactly ten modules, ten endpoints, 222 explicit audit arguments, seven genuine original imports, and the same seventeen-node closed graph.
+Comparison base: a3b362c07785d4d50d35d1b766837e8785a30cf4; tree 561879ba80b1eb298fe46ed69c87be1db38bcbf7. This is the actual completed corrective generic10 evidence. Its FirstGrowthSixth individual acceptance and subsequent FirstGrowthSeventhBound failure remain intact, with null global acceptance. The new FirstGrowthSixth object is unreachable here and is not imported or rerun.
 
-## Actual original failure
+## Exact fresh targets
 
-Candidate 450f9811cc68b71d1f913f5d66e08a18c78497fe ran once as 51761031214 / job 160016047915. The first FirstGrowthSixth compilation returned 1 after 7.134870375999981 seconds: line 40:17 unused variable `hq`, with warningAsError still enabled. No new module passed, no target replay or imported audit ran, and the other nine modules were unattempted. Actual evidence 263698320073d32abf33cc9faee8dbdffdfbeb68 is the comparison base and required first parent. Intake 1421390e10a4a86978c639c375ace1f9b908c267 retains all 28 noncontrol readable records, 144 archive-member identities, the full original log, and the intact 9819545-byte archive's three original Git parts.
+1. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTenNineOneIncoming`: 1 endpoints and 8 complete audit arguments.
+2. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineFiveFourTenObstruction`: 3 endpoints and 29 complete audit arguments.
+3. `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTenNineOneActualGrowth`: 1 endpoints and 9 complete audit arguments.
 
-## Exact source and controller correction
+The exact five audit types have 46 arguments (8; 19, 3, 7; 9). All source/audit bytes are unchanged from DATA36208 and corrected CORE2e907. Root76 and independent42 CORE reviews, the original Growth9 source review, and root17/independent72 original partial-acceptance reviews are bound. The old held raw-count defect is preserved as history; the selected runner requires two canonical imports and one raw import.
 
-Repaired source b34514da09407cc01ec905f449a144f1c9b37272 inserts one underscore in the private binder of eighteen_high_zero: `hq` becomes `_hq`. Every other source byte, every proof body, all ten public types, all 222 audit inputs, and all ten audit files remain unchanged. Repair d21533bcb5bea0c793511e7068d6c2bc00693dc9 and independent 15-check review e35d6a4e29ed595458177f25cbff1bd8d3ace6e2 bind the exact reversible edit. No native acceptance is inferred from source review.
+## Original custody and native scope
 
-The runner changes only its exact comparison-base literal. The workflow changes only BASE_COMMIT and the expected manifest digest. The original CORE, source inventory, source-review index, and completed reviews remain historical artifacts; the correction-binding supplement supplies the effective sole source override. The original checkpoint 50 overlay is already in the actual base and must not be reapplied with the obsolete failed source hash.
+Only Foundation.LychrelDigitSums, PrefixObstruction, and PhysicalTransport are restored from their original accepted source/object evidence. Original archive/member bytes and canonical or raw receipts are checked before any new proof process. The project graph has six nodes. Std is supplied by the pinned Lean4.19 runtime. No accepted dependency compilation, replay, or repeated audit is scheduled.
 
-## Unchanged native and custody boundary
+Each fresh target requires strict official Lean compilation, same-object official lean4checker replay, and an imported full-type/allowed-axiom audit. Resource limits remain one CPU, -j1, 8GiB address space, 64MiB stack, and 1200 seconds per stage. Job/native-step caps remain 355/305 minutes. The publisher is byte-identical and preserves all source/object/log/receipt evidence, including failures and completed per-module acceptances, on the same finite branch with expected-head/nonforce checks.
 
-Strict official Lean 4.19 compilation, official same-object lean4checker replay, complete imported expected-type examples, and allowed-axiom checks remain mandatory for each fresh module. All seven original imports are restored unchanged; no accepted proof is compiled, replayed, or audited again. The registry, dependency descriptor, parser, AGENTS policy, official runtime/checker, publisher, and 22 native helper bodies are unchanged.
+All previous 346 manifest paths remain. Only the active runner, dependency descriptor, and isolated registry are replaced. Additional source/review and original-evidence paths are checkpoint context; they do not expand the fresh target list. The exact eight workflow substitutions are preserved in FINAL. The active Lean source tree and canonical verifier are unchanged. Canonical integration requires a separate gate.
 
-Limits remain 1 CPU, 8 GiB address space, 64 MiB stack, 1200 seconds per stage, 355-minute job and 305-minute native step. Same finite branch, expected-head checks, nonforce updates, and complete failure preservation remain intact. Fresh candidate/run/acceptance fields remain null; root alone reviews and activates. No tree/ref/native action was performed by preparation. P196 is unresolved.
+No new candidate, native run, or mathematical acceptance is claimed. Root owns final review and activation. P196 remains unresolved.
