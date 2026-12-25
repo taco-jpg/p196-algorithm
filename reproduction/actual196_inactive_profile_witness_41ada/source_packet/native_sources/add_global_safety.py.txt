@@ -1,0 +1,23 @@
+def add_global_safety(learner, monitor):
+    """Literal CNF of existing checkSafetyRows, with fresh raw-relation bits.
+
+    The original DFA transition/final variables and pair/center conventions
+    are unchanged. The full original independent safety checker still runs.
+    """
+    n = learner.k
+    before_clauses, before_variables = len(learner.cnf), learner.ids.top
+    raw = lambda a, m: learner.v('canonical_safety_raw', a, m)
+    learner.clause([raw(0, 0)])
+    for a in range(n):
+        for m in range(4):
+            for letter in range(1 if m == 0 else 0, 19):
+                target = monitor.monitor_step(m, letter)
+                for b in range(n):
+                    learner.clause([-raw(a, m), -learner.d(a, letter, b), raw(b, target)])
+            for slot in range(11):
+                if monitor.bad_terminal(m, slot):
+                    learner.clause([-raw(a, m), -learner.e(a, slot)])
+    return dict(clauses=len(learner.cnf)-before_clauses,
+                variables=learner.ids.top-before_variables,
+                raw_relation_states=4*n, pair_states=n,
+                original_check='Agent104.DFASafety.checkSafetyRows')
