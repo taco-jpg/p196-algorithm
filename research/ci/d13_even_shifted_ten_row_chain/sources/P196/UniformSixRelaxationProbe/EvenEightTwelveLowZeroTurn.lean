@@ -295,7 +295,8 @@ private theorem actual_prefix
       r.odd 1 (by decide) (by decide) 2 (by decide) (by decide)
     rw [b1] at hl
     rw [v2,h1] at he
-    have hs := low_odd_high _ _ _ (r.bounds 1 (by decide) 2).2.1 hl he
+    have hk : L 1 2≤1 := (r.bounds 1 (by decide) 2).2.1
+    have hs := low_odd_high _ _ _ hk hl he
     omega
   have vk3 : A 3 2=9 ∧ L 3 2=1 := by
     have hl : L 3 1=(A 3 2+L 3 2)/10 := r.low 3 (by decide) 1 (by decide) (by decide)

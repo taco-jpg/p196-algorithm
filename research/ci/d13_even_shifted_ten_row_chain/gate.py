@@ -14,7 +14,7 @@ PUBLICATION_HELPER_SHA = 'bbc69e609a9b98519cda5af1b029ab442c354934fc5405326d55a2
 ALLOWED_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 TARGET_SOURCE_PINS = {
   "P196.UniformSixRelaxationProbe.FiniteEvenShiftedEightWordMonitors": "ffa8d45d4ac2c68dc8d43781103c52ff8628610af0cc7c4f549e2477c3808808",
-  "P196.UniformSixRelaxationProbe.EvenEightTwelveLowZeroTurn": "f220bd7ed3313d7cd5690203599e3e6bea489bc0cd7d05161e7cb429e1b20f85",
+  "P196.UniformSixRelaxationProbe.EvenEightTwelveLowZeroTurn": "85dc659d5e264bc633ed8beedd397f3d19814c97801027a784bb69699ea798ed",
   "P196.UniformSixRelaxationProbe.FinitePhysicalTenRowGapMonitor": "e7481d00aaabc63e000dbe2d79666ccc06f581225b85c9b2402c4fe096b28cd4"
 }
 TARGET_ENDPOINTS = {
