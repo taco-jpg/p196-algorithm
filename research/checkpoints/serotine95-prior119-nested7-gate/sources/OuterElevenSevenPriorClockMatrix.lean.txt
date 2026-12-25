@@ -1,0 +1,285 @@
+import P196.Actual196NongrowthAdjacency.OuterElevenSevenPriorNongrowth
+
+namespace P196.Actual196NongrowthAdjacency.OuterElevenSevenPriorClockMatrix
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory
+open DecimalPrefixObstruction
+open P196.Actual196NongrowthAdjacency.OuterElevenSevenPriorNongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-- A necessary SAME four-row physical matrix; widths are independent inputs. -/
+def Head117ClockMatrix
+    (s u r q : Nat → Nat) (A B C W : Nat) : Prop :=
+  3 ≤ A ∧ 4 ≤ W ∧ B = A ∧ C = W ∧
+  carry s A = 0 ∧ carry r C = 0 ∧
+  r 0 = 5 ∧ r 1 = 13 ∧ q 0 = 11 ∧ q 1 = 7 ∧
+  ((carry u B = 0 ∧ s 0 = 1 ∧ s 1 = 8 ∧
+      u 0 = 2 ∧ u 1 = 16 ∧ W = A) ∨
+   (carry u B = 1 ∧ s 0 = 7 ∧ s 1 = 4 ∧
+      u 0 = 14 ∧ u 1 = 8 ∧ W = A + 1) ∨
+   (carry u B = 1 ∧ s 0 = 7 ∧ s 1 = 8 ∧
+      u 0 = 14 ∧ u 1 = 17 ∧ W = A + 1))
+
+
+private theorem head117_width_ge_four (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (h0 : q 0 = 11) (h1 : q 1 = 7) : 4 ≤ L := by
+  by_cases h : 4 ≤ L
+  · exact h
+  · have hp := ha.1
+    have hsmall : L = 1 ∨ L = 2 ∨ L = 3 := by omega
+    rcases hsmall with hL | hL | hL
+    · have hc := ha.2.2.2.2 0 (by omega) (by omega)
+      rw [h0] at hc
+      omega
+    · have hs := ha.2.2.2.1 0 (by omega)
+      have he : q 0 = q 1 := by simpa only [hL] using hs
+      omega
+    · have hc := ha.2.2.2.2 1 (by omega) (by omega)
+      rw [h1] at hc
+      omega
+
+/-- The complete necessary four-row matrix for one physical three-step
+history ending in head (11,7). Each predecessor and width is the actual
+iterated row; the three surviving arms retain every carry and head value. -/
+theorem three_step_head117_clock_matrix (s : Nat → Nat) (A : Nat)
+    (ha : Admissible A s)
+    (h0 : (iterPairs s A 3).2 0 = 11)
+    (h1 : (iterPairs s A 3).2 1 = 7) :
+    Head117ClockMatrix s (iterPairs s A 1).2 (iterPairs s A 2).2
+      (iterPairs s A 3).2 A (iterPairs s A 1).1 (iterPairs s A 2).1
+      (iterPairs s A 3).1 := by
+  let U := iterPairs s A 1
+  let R := iterPairs s A 2
+  let Q := iterPairs s A 3
+  have haU : Admissible U.1 U.2 := iterPairs_admissible s A 1 ha
+  have haR : Admissible R.1 R.2 := iterPairs_admissible s A 2 ha
+  have haQ : Admissible Q.1 Q.2 := iterPairs_admissible s A 3 ha
+  have hQw : 4 ≤ Q.1 := head117_width_ge_four Q.2 Q.1 haQ h0 h1
+  have cs : carry s A = 0 := three_step_head117_initial_nongrowth s A ha h0 h1
+  have hBA : U.1 = A := by
+    change nextWidth s A = A
+    simp only [nextWidth, cs, if_true]
+  have hlast0 : nextColumns R.2 R.1 0 = 11 := h0
+  have hlast1 : nextColumns R.2 R.1 1 = 7 := h1
+  have cr : carry R.2 R.1 = 0 := by
+    have hb := carry_bounded R.2 R.1 haR.2.2.1 R.1 (Nat.le_refl R.1)
+    by_cases hz : carry R.2 R.1 = 0
+    · exact hz
+    · have hg : carry R.2 R.1 = 1 := by omega
+      have ho := next_column_overflow_outer R.2 R.1 haR.1 hg
+      have hl : carry R.2 1 = R.2 0 / 10 := by simp [carry]
+      rw [hlast0] at ho
+      omega
+  have hCW : R.1 = Q.1 := by
+    change R.1 = nextWidth R.2 R.1
+    simp only [nextWidth, cr, if_true]
+  have hRw : 4 ≤ R.1 := by omega
+  have hstep_width : R.1 ≤ U.1 + 1 := by
+    change nextWidth U.2 U.1 ≤ U.1 + 1
+    unfold nextWidth
+    split <;> omega
+  have hAw : 3 ≤ A := by omega
+  have hUw : 3 ≤ U.1 := by omega
+  have hr0bound := haR.2.2.1 0 haR.1
+  have hrback1 := carry_bounded R.2 R.1 haR.2.2.1 (R.1 - 1) (by omega)
+  have hrt0 := folded_carry_transition R.2 R.1 0 haR.1 haR.2.2.2.1
+  have hre0 := folded_emission_no_overflow R.2 R.1 0 haR.1 haR.2.2.2.1 cr
+  have hrzero : carry R.2 0 = 0 := rfl
+  simp only [Nat.sub_zero, Nat.zero_add, hrzero] at hrt0 hre0
+  rw [cr] at hrt0
+  rw [hlast0] at hre0
+  have hrhead : R.2 0 = 5 ∧ carry R.2 1 = 0 ∧ carry R.2 (R.1 - 1) = 1 := by
+    omega
+  have hr1bound := haR.2.2.1 1 (by omega)
+  have hrback2 := carry_bounded R.2 R.1 haR.2.2.1 (R.1 - 2) (by omega)
+  have hrt1 := (folded_carry_transition R.2 R.1 1 (by omega) haR.2.2.2.1).2
+  have hre1 := folded_emission_no_overflow R.2 R.1 1 (by omega) haR.2.2.2.1 cr
+  rw [show R.1 - 1 - 1 = R.1 - 2 by omega] at hrt1 hre1
+  rw [hrhead.2.2] at hrt1
+  rw [hrhead.2.1, hlast1] at hre1
+  have hr1 : R.2 1 = 13 := by omega
+  have hmiddle0 : nextColumns U.2 U.1 0 = 5 := hrhead.1
+  have hmiddle1 : nextColumns U.2 U.1 1 = 13 := hr1
+  change Head117ClockMatrix s U.2 R.2 Q.2 A U.1 R.1 Q.1
+  refine ⟨hAw, hQw, hBA, hCW, cs, cr, hrhead.1, hr1, h0, h1, ?_⟩
+  by_cases cu : carry U.2 U.1 = 0
+  · have hCB : R.1 = U.1 := by
+      change nextWidth U.2 U.1 = U.1
+      simp only [nextWidth, cu, if_true]
+    have hWA : Q.1 = A := by omega
+    have hu0bound := haU.2.2.1 0 haU.1
+    have huback1 := carry_bounded U.2 U.1 haU.2.2.1 (U.1 - 1) (by omega)
+    have hut0 := folded_carry_transition U.2 U.1 0 haU.1 haU.2.2.2.1
+    have hue0 := folded_emission_no_overflow U.2 U.1 0 haU.1 haU.2.2.2.1 cu
+    have huzero : carry U.2 0 = 0 := rfl
+    simp only [Nat.sub_zero, Nat.zero_add, huzero] at hut0 hue0
+    rw [cu] at hut0
+    rw [hmiddle0] at hue0
+    have huhead : U.2 0 = 2 ∧ carry U.2 1 = 0 ∧ carry U.2 (U.1 - 1) = 1 := by
+      omega
+    have hu1bound := haU.2.2.1 1 (by omega)
+    have huback2 := carry_bounded U.2 U.1 haU.2.2.1 (U.1 - 2) (by omega)
+    have hut1 := (folded_carry_transition U.2 U.1 1 (by omega) haU.2.2.2.1).2
+    have hue1 := folded_emission_no_overflow U.2 U.1 1 (by omega) haU.2.2.2.1 cu
+    rw [show U.1 - 1 - 1 = U.1 - 2 by omega] at hut1 hue1
+    rw [huhead.2.2] at hut1
+    rw [huhead.2.1, hmiddle1] at hue1
+    have hu1 : U.2 1 = 16 := by omega
+    have hs0 := even_no_overflow_inverse s A 0 1 ha ha.1 cs rfl
+      (by simpa only [Nat.sub_zero] using cs) huhead.1
+    have hsback : carry s (A - 1) = 0 := by
+      simpa only [Nat.sub_zero] using hs0.2.2
+    have hs1 := even_no_overflow_inverse s A 1 8 ha (by omega) cs
+      hs0.2.1 hsback hu1
+    exact Or.inl ⟨cu, hs0.1, hs1.1, huhead.1, hu1, hWA⟩
+  · have hub := carry_bounded U.2 U.1 haU.2.2.1 U.1 (Nat.le_refl U.1)
+    have cu1 : carry U.2 U.1 = 1 := by omega
+    have hCB : R.1 = U.1 + 1 := by
+      change nextWidth U.2 U.1 = U.1 + 1
+      simp only [nextWidth, cu, if_false]
+    have hWA : Q.1 = A + 1 := by omega
+    have hu0bound := haU.2.2.1 0 haU.1
+    have huback1 := carry_bounded U.2 U.1 haU.2.2.1 (U.1 - 1) (by omega)
+    have hut0 := (folded_carry_transition U.2 U.1 0 haU.1 haU.2.2.2.1).2
+    simp only [Nat.sub_zero] at hut0
+    rw [cu1] at hut0
+    have huouter := next_column_overflow_outer U.2 U.1 haU.1 cu1
+    rw [hmiddle0] at huouter
+    have hulow : carry U.2 1 = U.2 0 / 10 := by simp [carry]
+    have hu0 : U.2 0 = 14 := by omega
+    have huLowOne : carry U.2 1 = 1 := by omega
+    have hu1bound := haU.2.2.1 1 (by omega)
+    have huback2 := carry_bounded U.2 U.1 haU.2.2.1 (U.1 - 2) (by omega)
+    have hut1 := (folded_carry_transition U.2 U.1 1 (by omega) haU.2.2.2.1).2
+    rw [show U.1 - 1 - 1 = U.1 - 2 by omega] at hut1
+    have hudelay := folded_delay_update U.2 U.1 0 haU.1 haU.2.2.2.1
+    simp only [Nat.zero_add, Nat.sub_zero, hu0] at hudelay
+    have hue1 := folded_emission_overflow U.2 U.1 1 (by omega) cu1
+    rw [hmiddle1, huLowOne, hudelay] at hue1
+    have hu1cases : U.2 1 = 8 ∨ U.2 1 = 17 := by
+      by_cases hh : carry U.2 (U.1 - 1) = 0
+      · left
+        omega
+      · right
+        omega
+    have hs0 := even_no_overflow_inverse s A 0 7 ha ha.1 cs rfl
+      (by simpa only [Nat.sub_zero] using cs) hu0
+    have hsback : carry s (A - 1) = 0 := by
+      simpa only [Nat.sub_zero] using hs0.2.2
+    rcases hu1cases with hu1 | hu1
+    · have hs1 := even_no_overflow_inverse s A 1 4 ha (by omega) cs
+        hs0.2.1 hsback hu1
+      exact Or.inr (Or.inl ⟨cu1, hs0.1, hs1.1, hu0, hu1, hWA⟩)
+    · have hs1bound := ha.2.2.1 1 (by omega)
+      have hsback2 := carry_bounded s A ha.2.2.1 (A - 2) (by omega)
+      have hst1 := (folded_carry_transition s A 1 (by omega) ha.2.2.2.1).2
+      have hse1 := folded_emission_no_overflow s A 1 (by omega) ha.2.2.2.1 cs
+      rw [show A - 1 - 1 = A - 2 by omega] at hst1 hse1
+      rw [hsback] at hst1
+      have hsout1 : nextColumns s A 1 = 17 := hu1
+      rw [hs0.2.1, hsout1] at hse1
+      have hs1 : s 1 = 8 := by omega
+      exact Or.inr (Or.inr ⟨cu1, hs0.1, hs1, hu0, hu1, hWA⟩)
+
+/-- Compare an iterate with an independently supplied canonical row only
+on its physical columns, retaining the canonical width equality. -/
+private theorem head117_matrix_iter_agree
+    (n : Nat) (s e : Nat → Nat) (A k N : Nat)
+    (hs : Canonical n s A) (he : Canonical (orbit n k) e N) :
+    (iterPairs (columnSum s A) A k).1 = N ∧
+      ∀ i, i < N →
+        (iterPairs (columnSum s A) A k).2 i = columnSum e N i := by
+  obtain ⟨f, hf, hrep⟩ :=
+    iterPairs_representation n s (columnSum s A) A k hs (fun _ _ => rfl)
+  obtain ⟨hw, hcols⟩ := canonical_columns_agree
+    (orbit n k) f e (iterPairs (columnSum s A) A k).1 N hf he
+  refine ⟨hw, ?_⟩
+  intro i hi
+  have hip : i < (iterPairs (columnSum s A) A k).1 := by omega
+  exact (hrep i hip).symm.trans (hcols i hip)
+
+/-- Transport the raw matrix to the SAME four independently supplied
+canonical rows and widths. Only physical columns and finite carries are used. -/
+theorem canonical_head117_clock_matrix
+    (n : Nat) (s u r q : Nat → Nat) (A B C W : Nat)
+    (hs : Canonical n s A)
+    (hu : Canonical (orbit n 1) u B)
+    (hr : Canonical (orbit n 2) r C)
+    (hq : Canonical (orbit n 3) q W)
+    (h0 : columnSum q W 0 = 11) (h1 : columnSum q W 1 = 7) :
+    Head117ClockMatrix
+      (columnSum s A) (columnSum u B) (columnSum r C) (columnSum q W)
+      A B C W := by
+  have ha : Admissible A (columnSum s A) :=
+    NormalizationBridge.canonical_admissible n s A hs
+  have haq : Admissible W (columnSum q W) :=
+    NormalizationBridge.canonical_admissible (orbit n 3) q W hq
+  have hW2 : 2 ≤ W := by
+    by_cases h : 2 ≤ W
+    · exact h
+    · have hpos := haq.1
+      have hWone : W = 1 := by omega
+      have heven := haq.2.2.2.2 0 (by omega) (by omega)
+      rw [h0] at heven
+      omega
+  obtain ⟨hwU, hcolsU⟩ := head117_matrix_iter_agree n s u A 1 B hs hu
+  obtain ⟨hwR, hcolsR⟩ := head117_matrix_iter_agree n s r A 2 C hs hr
+  obtain ⟨hwQ, hcolsQ⟩ := head117_matrix_iter_agree n s q A 3 W hs hq
+  have hQ0 := hcolsQ 0 (by omega)
+  have hQ1 := hcolsQ 1 (by omega)
+  have hmatrix := three_step_head117_clock_matrix
+    (columnSum s A) A ha (hQ0.trans h0) (hQ1.trans h1)
+  rw [hwU, hwR, hwQ] at hmatrix
+  have hA3 : 3 ≤ A := hmatrix.1
+  have hW4 : 4 ≤ W := hmatrix.2.1
+  have hBA : B = A := hmatrix.2.2.1
+  have hCW : C = W := hmatrix.2.2.2.1
+  have hU0 := hcolsU 0 (by omega)
+  have hU1 := hcolsU 1 (by omega)
+  have hR0 := hcolsR 0 (by omega)
+  have hR1 := hcolsR 1 (by omega)
+  have hcU :
+      carry (iterPairs (columnSum s A) A 1).2 B =
+        carry (columnSum u B) B :=
+    carry_congr_upto _ _ B hcolsU B (Nat.le_refl B)
+  have hcR :
+      carry (iterPairs (columnSum s A) A 2).2 C =
+        carry (columnSum r C) C :=
+    carry_congr_upto _ _ C hcolsR C (Nat.le_refl C)
+  simpa only [Head117ClockMatrix, hcU, hcR, hU0, hU1, hR0, hR1, hQ0, hQ1]
+    using hmatrix
+
+/-- Every independently supplied canonical row at the three preceding
+original196 times satisfies the SAME matrix with the current canonical row. -/
+theorem actual196_head117_prior_clock_matrix
+    (t : Nat) (q : Nat → Nat) (W : Nat) (ht : 3 ≤ t)
+    (hq : Canonical (orbit 196 t) q W)
+    (h0 : columnSum q W 0 = 11) (h1 : columnSum q W 1 = 7) :
+    ∀ (s : Nat → Nat) (A : Nat), Canonical (orbit 196 (t-3)) s A →
+      ∀ (u : Nat → Nat) (B : Nat), Canonical (orbit 196 (t-2)) u B →
+        ∀ (r : Nat → Nat) (C : Nat), Canonical (orbit 196 (t-1)) r C →
+          Head117ClockMatrix
+            (columnSum s A) (columnSum u B) (columnSum r C) (columnSum q W)
+            A B C W := by
+  intro s A hs u B hu r C hr
+  have hu' : Canonical (orbit (orbit 196 (t-3)) 1) u B := by
+    rw [← LychrelCertificates.orbit_add 196 (t-3) 1,
+      show t-3+1 = t-2 by omega]
+    exact hu
+  have hr' : Canonical (orbit (orbit 196 (t-3)) 2) r C := by
+    rw [← LychrelCertificates.orbit_add 196 (t-3) 2,
+      show t-3+2 = t-1 by omega]
+    exact hr
+  have hq' : Canonical (orbit (orbit 196 (t-3)) 3) q W := by
+    rw [← LychrelCertificates.orbit_add 196 (t-3) 3,
+      show t-3+3 = t by omega]
+    exact hq
+  exact canonical_head117_clock_matrix
+    (orbit 196 (t-3)) s u r q A B C W hs hu' hr' hq' h0 h1
+
+#print axioms three_step_head117_clock_matrix
+#print axioms canonical_head117_clock_matrix
+#print axioms actual196_head117_prior_clock_matrix
+end P196.Actual196NongrowthAdjacency.OuterElevenSevenPriorClockMatrix
