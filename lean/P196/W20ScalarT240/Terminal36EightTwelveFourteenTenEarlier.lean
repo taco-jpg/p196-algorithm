@@ -489,31 +489,127 @@ private theorem phase32_five_eleven_first_three (p q r c : Nat)
       rcases bits with bit | bit <;> simp [bit] at e2 <;> omega
   exact ⟨pchoices,qchoices,rchoices⟩
 
+private theorem small_decimal_carry (x k : Nat)
+    (hx : x≤18) (hk : k≤1) : (x+k)/10≤1 := by
+  omega
+
+private theorem bit_cases (k : Nat) (hk : k≤1) : k=0 ∨ k=1 := by
+  omega
+
+private theorem sum_upper (x y t m n : Nat)
+    (he : x+y=t) (hx : x≤m) (hy : y≤n) : t≤m+n := by
+  omega
+
+private theorem sum_lower (x y t n : Nat)
+    (he : x+y=t) (hy : n≤y) : n≤t := by
+  omega
+
+private theorem decimal_tail_maximum (g c W : Nat)
+    (hg : g≤18) (hc : c≤1)
+    (he : g%10+(g+c)/10=W) :
+    W≤10 ∧ (W=10 → g=9 ∧ c=1) := by
+  have hk := small_decimal_carry g c hg hc
+  have digit : g%10<10 := Nat.mod_lt _ (by decide)
+  have bits := bit_cases ((g+c)/10) hk
+  rcases bits with h0 | h1
+  · rw [h0] at he
+    constructor
+    · omega
+    · intro h10
+      omega
+  · rw [h1] at he
+    constructor
+    · omega
+    · intro h10
+      have hg9 : g=9 := by omega
+      have carry : (9+c)/10=1 := by simpa only [hg9] using h1
+      exact ⟨hg9,by omega⟩
+
+private theorem one_third_fourth_scalar (r k x T V : Nat)
+    (hk : k≤1) (hx : x<10)
+    (hr : (T=1 ∧ (r=1 ∨ r=10)) ∨ (T=6 ∧ (r=6 ∨ r=15)))
+    (he : x+(r+k)%10=V) :
+    (T=1 → V≤11) ∧ (T=6 → 5≤V) := by
+  have bits := bit_cases k hk
+  constructor
+  · intro h1
+    have choices : r=1 ∨ r=10 := by omega
+    have high : (r+k)%10≤2 := by
+      rcases choices with rfl | rfl <;>
+        rcases bits with rfl | rfl <;> decide
+    exact sum_upper x ((r+k)%10) V 9 2 he (by omega) high
+  · intro h6
+    have choices : r=6 ∨ r=15 := by omega
+    have high : 5≤(r+k)%10 := by
+      rcases choices with rfl | rfl <;>
+        rcases bits with rfl | rfl <;> decide
+    exact sum_lower x ((r+k)%10) V 5 he high
+
+private theorem six_tail_domains (r s k l : Nat)
+    (hr : r=6 ∨ r=15) (hs : s≤18) (hk : k≤1) (hl : l≤1)
+    (he : (s+(r+l)/10)%10+(r+(s+k)/10)%10=6) :
+    s=0 ∨ (s=9 ∧ k=1 ∧ r=15) := by
+  have carry := small_decimal_carry s k hs hk
+  have bits := bit_cases ((s+k)/10) carry
+  rcases hr with hr6 | hr15
+  · have low : (r+l)/10=0 := by omega
+    rw [low,hr6] at he
+    rcases bits with bit | bit <;> simp [bit] at he <;> omega
+  · have low : (r+l)/10=1 := by omega
+    rw [low,hr15] at he
+    rcases bits with bit | bit <;> simp [bit] at he <;> omega
+
+private theorem sixteen_tail_domains (r s k l : Nat)
+    (hr : r=7 ∨ r=16) (hs : s≤18) (hk : k≤1) (hl : l≤1)
+    (he : (s+(r+l)/10)%10+(r+(s+k)/10)%10=16) :
+    (s=9 ∧ k=0) ∨ s=18 := by
+  have carry := small_decimal_carry s k hs hk
+  have bits := bit_cases ((s+k)/10) carry
+  rcases hr with hr7 | hr16
+  · have low : (r+l)/10=0 := by omega
+    rw [low,hr7] at he
+    rcases bits with bit | bit <;> simp [bit] at he <;> omega
+  · have low : (r+l)/10=1 := by omega
+    rw [low,hr16] at he
+    rcases bits with bit | bit <;> simp [bit] at he <;> omega
+
+private theorem eleven_tail_domains (r s k l : Nat)
+    (hr : r=7 ∨ r=16) (hs : s≤18) (hk : k≤1) (hl : l≤1)
+    (he : (s+(r+l)/10)%10+(r+(s+k)/10)%10=11) :
+    s=4 ∨ s=13 := by
+  have carry := small_decimal_carry s k hs hk
+  have bits := bit_cases ((s+k)/10) carry
+  rcases hr with hr7 | hr16
+  · have low : (r+l)/10=0 := by omega
+    rw [low,hr7] at he
+    rcases bits with bit | bit <;> simp [bit] at he <;> omega
+  · have low : (r+l)/10=1 := by omega
+    rw [low,hr16] at he
+    rcases bits with bit | bit <;> simp [bit] at he <;> omega
+
+private theorem fifteen_carry_one (l : Nat) (hl : l≤1) :
+    (15+l)/10=1 := by
+  omega
+
+private theorem decimal_tail_fourteen (g c : Nat)
+    (hg : g≤18) (hc : c≤1)
+    (he : g%10+(4+(g+c)/10)=14) : g=9 ∧ c=1 := by
+  have shifted : g%10+(g+c)/10=10 := by omega
+  exact (decimal_tail_maximum g c 10 hg hc shifted).2 rfl
+
 private theorem phase32_one_third_fourth_bounds (p q r s g c T V W : Nat)
     (hp : p≤18) (hq : q≤18) (hr : r≤18)
     (hs : s≤18) (hg : g≤18) (hc : c≤1) (hT : T=1 ∨ T=6)
     (he : partialEdgeB 32 [18,p,q,r,s,g] [10,1,T,V,W] c=true) :
     (T=1 → V≤11) ∧ (T=6 → 5≤V) := by
   obtain ⟨e0,e1,e2,e3,e4⟩ := phase32_six_coordinates p q r s g c 1 T V W he
-  have hk : (g+c)/10≤1 := by omega
-  have hm : (s+(g+c)/10)/10≤1 := by omega
+  have hk := small_decimal_carry g c hg hc
+  have hm := small_decimal_carry s ((g+c)/10) hs hk
   have domain := phase32_one_first_three p q r ((s+(g+c)/10)/10) T
     hp hq hr hm hT e0 e1 e2
-  have low : (s+(r+(q+(p+1)/10)/10)/10)%10<10 := Nat.mod_lt _ (by decide)
-  have bits : (s+(g+c)/10)/10=0 ∨ (s+(g+c)/10)/10=1 := by omega
-  constructor
-  · intro h1
-    have rchoices : r=1 ∨ r=10 := by omega
-    have high : (r+(s+(g+c)/10)/10)%10≤2 := by
-      rcases rchoices with rfl | rfl <;>
-        rcases bits with bit | bit <;> simp [bit]
-    omega
-  · intro h6
-    have rchoices : r=6 ∨ r=15 := by omega
-    have high : 5≤(r+(s+(g+c)/10)/10)%10 := by
-      rcases rchoices with rfl | rfl <;>
-        rcases bits with bit | bit <;> simp [bit]
-    omega
+  exact one_third_fourth_scalar r ((s+(g+c)/10)/10)
+    ((s+(r+(q+(p+1)/10)/10)/10)%10) T V hm
+    (Nat.mod_lt _ (by decide)) domain.2.2 e3
 
 private theorem phase32_one_six_six_fifth (p q r s g c W : Nat)
     (hp : p≤18) (hq : q≤18) (hr : r≤18)
@@ -521,52 +617,37 @@ private theorem phase32_one_six_six_fifth (p q r s g c W : Nat)
     (he : partialEdgeB 32 [18,p,q,r,s,g] [10,1,6,6,W] c=true) :
     W≤10 ∧ (W=10 → s=0 ∧ g=9 ∧ c=1) := by
   obtain ⟨e0,e1,e2,e3,e4⟩ := phase32_six_coordinates p q r s g c 1 6 6 W he
-  have hk : (g+c)/10≤1 := by omega
-  have hm : (s+(g+c)/10)/10≤1 := by omega
+  have hk := small_decimal_carry g c hg hc
+  have hm := small_decimal_carry s ((g+c)/10) hs hk
   have domain := phase32_one_first_three p q r ((s+(g+c)/10)/10) 6
-    hp hq hr hm (by omega) e0 e1 e2
-  have rchoices : r=6 ∨ r=15 := by omega
-  have hpbit : (p+1)/10≤1 := by omega
-  have hqbit : (q+(p+1)/10)/10≤1 := by omega
-  have kbits : (g+c)/10=0 ∨ (g+c)/10=1 := by omega
-  have mbits : (s+(g+c)/10)/10=0 ∨ (s+(g+c)/10)/10=1 := by omega
-  rcases rchoices with hr6 | hr15
-  · have lowr : (r+(q+(p+1)/10)/10)/10=0 := by omega
-    rw [lowr,hr6] at e3
-    rw [lowr] at e4
-    have hs0 : s=0 := by
-      rcases mbits with bit | bit <;> simp [bit] at e3 <;> omega
+    hp hq hr hm (Or.inr rfl) e0 e1 e2
+  have rchoices : r=6 ∨ r=15 := by
+    rcases domain.2.2 with h | h
+    · exact False.elim ((by decide : (6 : Nat)≠1) h.1)
+    · exact h.2
+  have hpbit := small_decimal_carry p 1 hp (by decide)
+  have hqbit := small_decimal_carry q ((p+1)/10) hq hpbit
+  have hrbit := small_decimal_carry r ((q+(p+1)/10)/10) hr hqbit
+  have schoices := six_tail_domains r s ((g+c)/10)
+    ((q+(p+1)/10)/10) rchoices hs hk hqbit e3
+  rcases schoices with hs0 | ⟨hs9,hk1,hr15⟩
+  · have reset : ((r+(q+(p+1)/10)/10)/10)/10=0 :=
+      Nat.div_eq_of_lt (Nat.lt_of_le_of_lt hrbit (by decide))
     rw [hs0] at e4
-    simp only [Nat.zero_add,Nat.add_zero] at e4
-    change g%10+((g+c)/10)%10=W at e4
-    have carrysmall : (g+c)/10<10 := by omega
-    rw [Nat.mod_eq_of_lt carrysmall] at e4
-    have gdigit : g%10<10 := Nat.mod_lt _ (by decide)
-    refine ⟨by omega,?_⟩
-    intro h10
-    exact ⟨hs0,by omega,by omega⟩
-  · have lowr : (r+(q+(p+1)/10)/10)/10=1 := by omega
-    rw [lowr,hr15] at e3
-    rw [lowr] at e4
-    have choices : s=0 ∨ (s=9 ∧ (g+c)/10=1) := by
-      rcases mbits with bit | bit <;> simp [bit] at e3 <;> omega
-    rcases choices with hs0 | ⟨hs9,hk1⟩
-    · rw [hs0] at e4
-      simp only [Nat.zero_add,Nat.add_zero] at e4
-      change g%10+((g+c)/10)%10=W at e4
-      have carrysmall : (g+c)/10<10 := by omega
-      rw [Nat.mod_eq_of_lt carrysmall] at e4
-      have gdigit : g%10<10 := Nat.mod_lt _ (by decide)
-      refine ⟨by omega,?_⟩
-      intro h10
-      exact ⟨hs0,by omega,by omega⟩
-    · rw [hs9,hk1] at e4
-      change (g+1)%10=W at e4
-      have gdigit : (g+1)%10<10 := Nat.mod_lt _ (by decide)
-      constructor
-      · omega
-      · intro h10
-        omega
+    simp only [Nat.zero_add,Nat.add_zero,reset] at e4
+    rw [Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt hk (by decide))] at e4
+    have bound := decimal_tail_maximum g c W hg hc e4
+    exact ⟨bound.1,fun h10 => ⟨hs0,(bound.2 h10).1,(bound.2 h10).2⟩⟩
+  · have lowr := fifteen_carry_one ((q+(p+1)/10)/10) hqbit
+    rw [hr15,lowr,hs9,hk1] at e4
+    change (g+1)%10=W at e4
+    have below : W<10 := by
+      rw [← e4]
+      exact Nat.mod_lt _ (by decide)
+    constructor
+    · exact Nat.le_of_lt below
+    · intro h10
+      exact False.elim ((Nat.ne_of_lt below) h10)
 
 private theorem phase32_five_eleven_sixteen_fifth (p q r s g c W : Nat)
     (hp : p≤18) (hq : q≤18) (hr : r≤18)
@@ -574,27 +655,21 @@ private theorem phase32_five_eleven_sixteen_fifth (p q r s g c W : Nat)
     (he : partialEdgeB 32 [18,p,q,r,s,g] [10,5,11,16,W] c=true) :
     8≤W := by
   obtain ⟨e0,e1,e2,e3,e4⟩ := phase32_six_coordinates p q r s g c 5 11 16 W he
-  have hk : (g+c)/10≤1 := by omega
-  have hm : (s+(g+c)/10)/10≤1 := by omega
+  have hk := small_decimal_carry g c hg hc
+  have hm := small_decimal_carry s ((g+c)/10) hs hk
   have domain := phase32_five_eleven_first_three p q r ((s+(g+c)/10)/10)
     hp hq hr hm e0 e1 e2
-  have hpbit : (p+1)/10≤1 := by omega
-  have hqbit : (q+(p+1)/10)/10≤1 := by omega
-  have mbits : (s+(g+c)/10)/10=0 ∨ (s+(g+c)/10)/10=1 := by omega
-  have schoices : (s=9 ∧ (g+c)/10=0) ∨ s=18 := by
-    rcases domain.2.2 with hr7 | hr16
-    · have lowr : (r+(q+(p+1)/10)/10)/10=0 := by omega
-      rw [lowr,hr7] at e3
-      rcases mbits with bit | bit <;> simp [bit] at e3 <;> omega
-    · have lowr : (r+(q+(p+1)/10)/10)/10=1 := by omega
-      rw [lowr,hr16] at e3
-      rcases mbits with bit | bit <;> simp [bit] at e3 <;> omega
+  have hpbit := small_decimal_carry p 1 hp (by decide)
+  have hqbit := small_decimal_carry q ((p+1)/10) hq hpbit
+  have schoices := sixteen_tail_domains r s ((g+c)/10)
+    ((q+(p+1)/10)/10) domain.2.2 hs hk hqbit e3
   have high : 8≤(s+(g+c)/10)%10 := by
     rcases schoices with ⟨hs9,hk0⟩ | hs18
     · simp [hs9,hk0]
-    · have bits : (g+c)/10=0 ∨ (g+c)/10=1 := by omega
+    · have bits := bit_cases ((g+c)/10) hk
       rcases bits with bit | bit <;> simp [hs18,bit]
-  omega
+  exact sum_lower ((g+(s+(r+(q+(p+1)/10)/10)/10)/10)%10)
+    ((s+(g+c)/10)%10) W 8 e4 high
 
 private theorem phase32_five_eleven_eleven_fourteen (p q r s g c : Nat)
     (hp : p≤18) (hq : q≤18) (hr : r≤18)
@@ -602,37 +677,36 @@ private theorem phase32_five_eleven_eleven_fourteen (p q r s g c : Nat)
     (he : partialEdgeB 32 [18,p,q,r,s,g] [10,5,11,11,14] c=true) :
     s=4 ∧ g=9 ∧ c=1 := by
   obtain ⟨e0,e1,e2,e3,e4⟩ := phase32_six_coordinates p q r s g c 5 11 11 14 he
-  have hk : (g+c)/10≤1 := by omega
-  have hm : (s+(g+c)/10)/10≤1 := by omega
+  have hk := small_decimal_carry g c hg hc
+  have hm := small_decimal_carry s ((g+c)/10) hs hk
   have domain := phase32_five_eleven_first_three p q r ((s+(g+c)/10)/10)
     hp hq hr hm e0 e1 e2
-  have hpbit : (p+1)/10≤1 := by omega
-  have hqbit : (q+(p+1)/10)/10≤1 := by omega
-  have mbits : (s+(g+c)/10)/10=0 ∨ (s+(g+c)/10)/10=1 := by omega
-  have schoices : s=4 ∨ s=13 := by
-    rcases domain.2.2 with hr7 | hr16
-    · have lowr : (r+(q+(p+1)/10)/10)/10=0 := by omega
-      rw [lowr,hr7] at e3
-      rcases mbits with bit | bit <;> simp [bit] at e3 <;> omega
-    · have lowr : (r+(q+(p+1)/10)/10)/10=1 := by omega
-      rw [lowr,hr16] at e3
-      rcases mbits with bit | bit <;> simp [bit] at e3 <;> omega
+  have hpbit := small_decimal_carry p 1 hp (by decide)
+  have hqbit := small_decimal_carry q ((p+1)/10) hq hpbit
+  have hrbit := small_decimal_carry r ((q+(p+1)/10)/10) hr hqbit
+  have schoices := eleven_tail_domains r s ((g+c)/10)
+    ((q+(p+1)/10)/10) domain.2.2 hs hk hqbit e3
   have hs4 : s=4 := by
     rcases schoices with hs4 | hs13
     · exact hs4
     · have high : (s+(g+c)/10)%10≤4 := by
-        have bits : (g+c)/10=0 ∨ (g+c)/10=1 := by omega
+        have bits := bit_cases ((g+c)/10) hk
         rcases bits with bit | bit <;> simp [hs13,bit]
-      have low : (g+(s+(r+(q+(p+1)/10)/10)/10)/10)%10<10 :=
-        Nat.mod_lt _ (by decide)
-      omega
-  have hrbit : (r+(q+(p+1)/10)/10)/10≤1 := by omega
-  have lowreset : (s+(r+(q+(p+1)/10)/10)/10)/10=0 := by omega
-  rw [lowreset,hs4] at e4
-  have gdigit : g%10<10 := Nat.mod_lt _ (by decide)
-  have highsmall : 4+(g+c)/10<10 := by omega
-  rw [Nat.mod_eq_of_lt highsmall] at e4
-  exact ⟨hs4,by omega,by omega⟩
+      have low : (g+(s+(r+(q+(p+1)/10)/10)/10)/10)%10≤9 :=
+        Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
+      have impossible := sum_upper
+        ((g+(s+(r+(q+(p+1)/10)/10)/10)/10)%10)
+        ((s+(g+c)/10)%10) 14 9 4 e4 low high
+      exact False.elim ((by decide : ¬ (14 : Nat)≤9+4) impossible)
+  have reset : (4+(r+(q+(p+1)/10)/10)/10)/10=0 :=
+    Nat.div_eq_of_lt
+      (Nat.lt_of_le_of_lt (Nat.add_le_add_left hrbit 4) (by decide))
+  have highsmall : 4+(g+c)/10<10 :=
+    Nat.lt_of_le_of_lt (Nat.add_le_add_left hk 4) (by decide)
+  rw [hs4,reset,Nat.mod_eq_of_lt highsmall] at e4
+  simp only [Nat.add_zero] at e4
+  have pair := decimal_tail_fourteen g c hg hc e4
+  exact ⟨hs4,pair.1,pair.2⟩
 
 private theorem low_six_nine_zero (p q r s : Nat)
     (hp : p≤18) (hq : q≤18) (hr : r≤18) (hs : s≤8) :

@@ -110,7 +110,16 @@ private theorem phase30_ten_third_bound (a z c T : Nat)
     have low : z%10<10 := Nat.mod_lt _ (by decide)
     refine ⟨by omega,?_⟩
     intro h14
-    exact ⟨ha4,by omega,by omega⟩
+    have bits : (z+c)/10=0 ∨ (z+c)/10=1 := by omega
+    rcases bits with bit | bit
+    · simp [bit,h14] at e2
+      omega
+    · simp [bit,h14] at e2
+      have hz9 : z=9 := by omega
+      have hc1 : c=1 := by
+        rw [hz9] at bit
+        omega
+      exact ⟨ha4,hz9,hc1⟩
   · rw [ha13] at e2
     change (z+1)%10+(13+(z+c)/10)%10=T at e2
     have high : (13+(z+c)/10)%10≤4 := by
