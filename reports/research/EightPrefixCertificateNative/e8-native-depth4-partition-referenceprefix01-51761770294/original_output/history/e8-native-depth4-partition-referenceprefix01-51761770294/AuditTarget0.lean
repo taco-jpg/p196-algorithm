@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkReferencePrefixWalk
+#print axioms NeutralNineCap.EightBulkReferencePrefixWalk.reference_periodic_walk
+#print axioms NeutralNineCap.EightBulkReferencePrefixWalk.phase_one
+#print axioms NeutralNineCap.EightBulkReferencePrefixWalk.reference_fourth_first23_counterexample
+#print axioms NeutralNineCap.EightBulkReferencePrefixWalk.reference_third_first23_counterexample
