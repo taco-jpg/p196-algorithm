@@ -1,0 +1,11 @@
+# Complete long-strip control
+
+Status: complete Lean source, native pending. Selected source32ed386168aab7dff3e6ef83125b60d881bb85f1.
+
+The source constructs four canonical decimal integers with widths47,48,48,48, linked by three exact reverse-add steps. It retains every full finite column alias, every full digit/output join, every nextColumns join, three growth bits1/0/0, all12 incoming2777 profile fields, the13 fifth-entry facts, output columns9,9,10 followed by nine at3..16, then four at17. All four integers are divisible11; residues modulo9 are8,7,5,1. The seed residue modulo99 is44; subsequent residues are88,77,55. These satisfy the known modular necessary conditions for196 at a compatible step residue; occurrence itself is neither assumed nor proved.
+
+The source uses only accepted Foundation8a. Kernel decide checks finite List.range certificates. Numeric step equalities use existing FoldedDecimal.step_eq_word_value; no original accepted proof is rebuilt, no raw fuel proportional to the47-digit number is evaluated. Canonical representations and physical joins are asserted for the SAME literal rows. There is one public42-field endpoint and one complete axiom audit. No sorry, admit, native_decide, or new axiom is present.
+
+The earlier complete11-divisible example source25ab35 was computationally valid for its narrower claim but divisible3. The selected stronger example changes only the suffix/central coefficients and literal resulting numbers; every required long-strip prefix condition remains. Actual original search/data are retained for recovery, unselected and uncompiled. The modulo99 refinement preserves the complete physical transition equations, leaves the six post-marker outputs unconstrained, and enforces the exact odd/even center joins. It does not treat necessary state membership as sufficient for physical realization: all four actual decimal numbers are separately recomputed.
+
+Significance: the full47/48-width local strip, center conditions, and modular9/11 constraints alone admit a canonical numeric control. A proposed whole-branch exclusion must use additional ancestry or actual-orbit information. The strengthened zero-marker exclusion being researched separately remains consistent with this control: its first4/14/9 exit occurs at column5.
