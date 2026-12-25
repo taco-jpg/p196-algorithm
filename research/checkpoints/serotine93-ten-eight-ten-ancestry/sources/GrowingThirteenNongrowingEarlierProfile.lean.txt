@@ -10,6 +10,7 @@ set_option autoImplicit false
 set_option Elab.async false
 set_option maxRecDepth 1000
 set_option maxHeartbeats 100000
+set_option diagnostics true
 
 private theorem nongrowth_second :
     ∀ (a : Fin 2) (x : Fin 19) (h : Fin 2),
@@ -185,23 +186,13 @@ private theorem growth_fourth_bits :
       g.val = (x.val+h.val)/10 →
       (x.val+f.val)%10+(3+3*a.val+2*b.val+9*f.val+g.val)%10 = 5*b.val+2*c.val →
       1 ≤ b.val+c.val ∧ (a.val = 1 → b.val = 1 ∧ c.val = 1) := by
-  intro a b c f g x h hback hemit
-  have bound_a := a.isLt
-  have bound_b := b.isLt
-  have bound_c := c.isLt
-  have bound_f := f.isLt
-  have bound_g := g.isLt
-  have bound_x := x.isLt
-  have bound_h := h.isLt
-  have ha : a.val = 0 ∨ a.val = 1 := by omega
-  have hb : b.val = 0 ∨ b.val = 1 := by omega
-  have hc : c.val = 0 ∨ c.val = 1 := by omega
-  have hf : f.val = 0 ∨ f.val = 1 := by omega
-  have hg : g.val = 0 ∨ g.val = 1 := by omega
-  rcases ha with ha | ha <;> rcases hb with hb | hb <;> rcases hc with hc | hc <;> rcases hf with hf | hf <;> rcases hg with hg | hg
-  all_goals simp only [ha, hb, hc, hf, hg, Nat.reduceMul, Nat.reduceAdd,
-    Nat.zero_add, Nat.add_zero, Nat.mul_zero, Nat.zero_mul, Nat.mul_one, Nat.one_mul] at *
-  all_goals omega
+  intro a b c f g x h _hback hemit
+  have table : ∀ (a b c f g : Fin 2),
+      (3+3*a.val+2*b.val+9*f.val+g.val)%10 ≤ 5*b.val+2*c.val →
+      1 ≤ b.val+c.val ∧ (a.val = 1 → b.val = 1 ∧ c.val = 1) := by decide
+  apply table a b c f g
+  rw [← hemit]
+  exact Nat.le_add_left _ _
 
 #check growth_fourth_bits
 
@@ -246,7 +237,6 @@ private theorem growing_profile_bits
   have back2 := (folded_carry_transition q L 2 (by omega) hq.2.2.2.1).2
   rw [show L-1-2 = L-3 by omega] at back2
   have delay1 := folded_delay_update q L 1 (by omega) hq.2.2.2.1
-  change extended q L (L-1-1) = (q 1+carry q (L-1-1))%10 at delay1
   rw [show L-1-1 = L-2 by omega] at delay1
   have emit2 := folded_emission_overflow q L 2 (by omega) hg
   rw [delay1] at emit2
@@ -266,7 +256,6 @@ private theorem growing_profile_bits
   have back3 := (folded_carry_transition q L 3 (by omega) hq.2.2.2.1).2
   rw [show L-1-3 = L-4 by omega] at back3
   have delay2 := folded_delay_update q L 2 (by omega) hq.2.2.2.1
-  change extended q L (L-1-2) = (q 2+carry q (L-1-2))%10 at delay2
   rw [show L-1-2 = L-3 by omega] at delay2
   have emit3 := folded_emission_overflow q L 3 (by omega) hg
   rw [delay2] at emit3

@@ -26,7 +26,7 @@ output.mkdir(parents=True,exist_ok=True)
 root=pathlib.Path(subprocess.check_output(["git","rev-parse","--show-toplevel"],text=True).strip())
 inputs=json.loads((packet/"inputs.json").read_text())
 need(set(inputs["carriers"])=={"r93"},"Exact original Foundation carrier scope required")
-locations=json.loads(r'''{"r93":{"commit":"bd03026980c49efc2207cf46920760c0ecc22ffa","path":"research/checkpoints/serotine93-ten-eight-ten-ancestry/evidence/run-51674673377-1/actual-evidence.tar.gz"}}''')
+locations=json.loads(r'''{"r93":{"commit":"957028ac1713106d6300bcc89da95cad467df59d","path":"research/checkpoints/serotine93-ten-eight-ten-ancestry/evidence/run-51667098495-1/actual-evidence.tar.gz"}}''')
 receipt={"schema":"r93-exact-carrier-restoration-v1","restored":[],"native_proof_runs":0,
          "accepted_dependency_builds":0,"accepted_dependency_replays":0}
 for name,origin in locations.items():

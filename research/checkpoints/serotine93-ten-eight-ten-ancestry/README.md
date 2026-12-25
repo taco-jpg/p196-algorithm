@@ -1,23 +1,25 @@
 # R93 — ordinary-history 99017 research
 
-Original decimal196 remains UNRESOLVED; canonical-main integration is pending. Current status.json is the authoritative live checkpoint.
+Original decimal196 remains UNRESOLVED; canonical-main integration is pending. status.json is the authoritative checkpoint.
 
 ## Accepted mathematics
 
-58 endpoints in20 modules:45 ancestry 和13 controls, with peer59 credited separately. Latest accepted EarlierHistory1 is sourceb5a28ae2/run51691842709/evidencec676e14b. It retains the same F/G/H/P, all actual edges/cuts/widths 和 the10/01 clock. All accepted statements retain original source/object/log/type-audit receipts; zero accepted dependency reproofs.
+58 endpoints in20 modules:45 ancestry 和13 controls; peer59 credited separately. Latest accepted EarlierHistory1: sourceb5a28ae2/run51691842709/evidencec676e14b. All original source/object/log/type receipts remain intact; zero accepted dependency reproofs.
 
-## Raw producer failure isolation
+## Active finite verification
 
-NG28 和 Growth30 original finite proofs, then NG31 和 Growth32 symbolic rewrites, failed with actual OOM logs. No new producer object or endpoint is accepted. Exact sources, commands, limits, logs 和 archives remain in their parent evidence commits.
+Reviewed NG source59289b35 replaces the failed final scalar proof with a stronger32-case summand inequality, adds diagnostics, 和 removes two redundant conversions. Public types/full audit are unchanged. Source review2853deba 和 controller reviewcc154691 pass. Only this one module is activated next. The source memory cause remains unlocalized.
 
-NG33 used stricter source limits1000/100000 and returned a caught7.086-second failure, evidenceb945e2eb: the final finite helper's omega proof failed, followed by a growing_profile_bits whnf timeout. The current proposed source59289b35 replaces that helper body with a stronger32-case summand inequality, adds diagnostics, 和 removes two redundant index conversions. All statements/full audits remain unchanged. The actual memory cause remains unlocalized. Generated sorryAx in failed diagnostic output is not an accepted dependency.
+NG28/Growth30/NG31/Growth32 were whole OOM failures. NG33 returned caught arithmetic/whnf errors in7.086seconds. SmallWidthControls34 failed Decidable synthesis at two giant conjunctions in7.600seconds; evidence5786b2ff. No new endpoint/object is accepted from any of these runs. Exact failures remain in parent evidence commits; minimal repair is being reviewed.
 
-## Reviewed 和 pending mathematical continuation
+## New substantive obstruction, Lean pending
 
-FourCasesb8fbe037, refined99017 source66801595, 和 WidthTenbbc48941 have complete independent source/type reviews but await producer objects. WidthTen derives W>=10 by a same-middle-coefficient contradiction at W9.
+The saved exact preimage calculation supplies seeds3991926047000000039919260470 和6789911000000000067899110000. Both reach their first palindrome799968833886999707999688338869997 at13, satisfy zero11/nonzero3/9 throughout, have positive F at1/S99017 at6/Q108108 at9, 和 clocks0010100111000/0100100111000. This computationally defeats the generic age-six exclusion. It does not decide the orbit of196. Complete arithmetic engine, all28canonical rows/26edges/full words/carries, copy multiplier 和 exact history checks are preserved in research/positive-f-terminal-palindrome-controls-calculation.json (f7d05ced). Lean source is being authored.
 
-SmallWidthControls source3926676a/auditc7b8f9aa has641 independent source/type/arithmetic checks and finite gate reviewe024b2d5. Its exact14-row ordinary histories realize W10/case111 和 W11/case001 at t6. Both terminal13 rows are nonpalindromes; no actual196 membership is claimed. Its Foundation-only native gate is prepared separately.
+## Pending symbolic consumers
 
-Conditional source9faa4334/audit12ccfb5f is complete/uncompiled: same positive history,t>=6,prefix13,5,14,3+9c implies W>=12. Full argumentf555575a and scalar calculationse3626d1a are preserved. The next mathematical obligation keeps the actual terminal-palindrome condition attached to the same earlier F→G edge and arbitrary core. R5 retains the distinct width12 G→H word lane.
+FourCases, WidthTen, conditionalSecondHighWidthTwelve 和 refined99017 retain exact same-history premises. All are source-reviewed, uncompiled, blocked on actual successful raw producer receipts. No failed object is imported. Conditional010/011 width>=12 has review33f2e5c4. Width10/11 controls concern111/001; their terminal13 rows are nonpalindromic. Full new controls supersede any generic six-step exclusion claim.
 
-The frozen54 integration handoff preserves its original179 checks/44-module closure. FullCopies3 still awaits original R5 transport. Researcher93 identity is retained; private-session recovery8048579705 remains pending. Every source candidate, calculation, review 和 original failed run is remotely preserved here.
+## Coordination
+
+Researcher93 identity retained; Serotine recovery issue481/comment8048579705 remains pending. Own branch only; main integration belongs to publication owners. Reuse all accepted results. No claim of continuous background work or automatic continuation.
