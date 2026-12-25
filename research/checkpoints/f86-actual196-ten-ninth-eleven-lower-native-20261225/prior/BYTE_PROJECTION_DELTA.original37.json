@@ -1,0 +1,190 @@
+{
+  "schema": 1,
+  "status": "SOURCE_ONLY_EXACT_RAW_BYTE_PROJECTION_DELTA",
+  "original": {
+    "path": "prior/WORKFLOW.pre-byte-projection.yml",
+    "bytes": 14515,
+    "sha256": "03493b976ff62cf6f38fca8e6646c36e35c4de9163fecdba5ce8e601266c66dc",
+    "git_blob_sha1": "305d67348b197bd59635274501c90cee9da7d057"
+  },
+  "candidate": {
+    "path": "WORKFLOW.yml",
+    "bytes": 16310,
+    "sha256": "0463624781d26ba74d254a757f07a2031bf24c111d0724d35e7901a2d28b5201",
+    "git_blob_sha1": "c00bc373a361bd19791b493cf77838efa63f0e5e"
+  },
+  "replacement_spans": [
+    {
+      "label": "bind original export manifest before ZIP sealing",
+      "before": "          export_manifest.write_text(json.dumps(manifest,indent=2)+'\\n')\n          paths[export_manifest.name]=export_manifest",
+      "after": "          export_manifest.write_text(json.dumps(manifest,indent=2)+'\\n')\n          with export_manifest.open('rb') as stream:\n              export_manifest_sha=hashlib.file_digest(stream,'sha256').hexdigest()\n          export_manifest_spec={'bytes':export_manifest.stat().st_size,'sha256':export_manifest_sha}\n          paths[export_manifest.name]=export_manifest"
+    },
+    {
+      "label": "binary-only projection imports",
+      "before": "          # Read-only console projection after the original archive has been sealed.\n          import base64",
+      "after": "          # Read-only byte projection after the original archive has been sealed.\n          import base64,stat,zlib"
+    },
+    {
+      "label": "exact 14 raw byte members",
+      "before": "          text_targets={\n              \"r64-ten-eleven-native/evidence/OuterElevenTenFifthUpper.compile.log\":None,\n              \"r64-ten-eleven-native/evidence/OuterElevenTenFifthUpper.official_replay.log\":None,\n              \"r64-ten-eleven-native/evidence/OuterElevenTenFifthUpper.imported_audit.log\":None,\n              \"r64-ten-eleven-native/evidence/OuterElevenFifthUpper.compile.log\":None,\n              \"r64-ten-eleven-native/evidence/OuterElevenFifthUpper.official_replay.log\":None,\n              \"r64-ten-eleven-native/evidence/OuterElevenFifthUpper.imported_audit.log\":None,\n              \"r64-ten-eleven-native/evidence/run.json\":None,\n          }",
+      "after": "          text_targets={\n              \"r64-ten-eleven-native/objects/P196/Actual196NongrowthAdjacency/OuterElevenTenFifthUpper.olean\":None,\n              \"r64-ten-eleven-native/lean/P196/Actual196NongrowthAdjacency/OuterElevenTenFifthUpper.lean\":{\"bytes\":25376,\"sha256\":\"474d251822d1e7878686db6346b4745510768ecb960de4b51bc2836a97e6d13c\"},\n              \"r64-ten-eleven-native/lean/Audits/OuterElevenTenFifthUpper.lean\":{\"bytes\":1266,\"sha256\":\"213b1bacedcb3ab8e0efcb01d1e5d595e160ccfb0114591784eb8f91bd4282db\"},\n              \"r64-ten-eleven-native/evidence/OuterElevenTenFifthUpper.compile.log\":None,\n              \"r64-ten-eleven-native/evidence/OuterElevenTenFifthUpper.official_replay.log\":None,\n              \"r64-ten-eleven-native/evidence/OuterElevenTenFifthUpper.imported_audit.log\":None,\n              \"r64-ten-eleven-native/objects/P196/Actual196NongrowthAdjacency/OuterElevenFifthUpper.olean\":None,\n              \"r64-ten-eleven-native/lean/P196/Actual196NongrowthAdjacency/OuterElevenFifthUpper.lean\":{\"bytes\":10243,\"sha256\":\"790e140e89fc8f010a567fc21a7b5f0a21eee9da279b4c8509b45e0c729cb153\"},\n              \"r64-ten-eleven-native/lean/Audits/OuterElevenFifthUpper.lean\":{\"bytes\":1264,\"sha256\":\"2980c50159728e42bb93717c98ef81036ae53891d3f09220e73e76963c26905e\"},\n              \"r64-ten-eleven-native/evidence/OuterElevenFifthUpper.compile.log\":None,\n              \"r64-ten-eleven-native/evidence/OuterElevenFifthUpper.official_replay.log\":None,\n              \"r64-ten-eleven-native/evidence/OuterElevenFifthUpper.imported_audit.log\":None,\n              \"r64-ten-eleven-native/evidence/run.json\":None,\n              \"r64-ten-eleven-native-export-manifest.json\":None,\n          }"
+    },
+    {
+      "label": "retain original CRC and ZIP mode",
+      "before": "              texts={}\n              missing=[]",
+      "after": "              texts={}\n              member_info={}\n              missing=[]"
+    },
+    {
+      "label": "authenticate self-manifest without self-hash cycle",
+      "before": "                      meta=manifest['members'].get(name)",
+      "after": "                      meta=export_manifest_spec if name==export_manifest.name else manifest['members'].get(name)"
+    },
+    {
+      "label": "bounded member bytes",
+      "before": "if type(meta['bytes']) is not int or not 0<=meta['bytes']<=4*1024*1024:",
+      "after": "if type(meta['bytes']) is not int or not 0<=meta['bytes']<=16*1024*1024:"
+    },
+    {
+      "label": "byte bound diagnostic",
+      "before": "Per-file text projection bound: ",
+      "after": "Per-file byte projection bound: "
+    },
+    {
+      "label": "strict 16 MiB aggregate",
+      "before": "if total>28*1024*1024:",
+      "after": "if total>16*1024*1024:"
+    },
+    {
+      "label": "aggregate diagnostic",
+      "before": "Total text projection bound",
+      "after": "Total byte projection bound"
+    },
+    {
+      "label": "regular selected members and explicit CRC",
+      "before": "                      if info.is_dir() or info.file_size!=meta['bytes']:\n                          raise RuntimeError('Preserved member metadata mismatch: '+name)\n                      raw=saved.read(info)",
+      "after": "                      if (info.is_dir() or info.file_size!=meta['bytes']\n                              or stat.S_IFMT(info.external_attr>>16) not in (0,stat.S_IFREG)):\n                          raise RuntimeError('Preserved member metadata mismatch: '+name)\n                      raw=saved.read(info)\n                      if zlib.crc32(raw)&0xffffffff!=info.CRC:\n                          raise RuntimeError('Preserved member CRC mismatch: '+name)"
+    },
+    {
+      "label": "arbitrary bytes without UTF-8 decoding",
+      "before": "                      raw.decode('utf-8')\n                      texts[name]=raw",
+      "after": "                      texts[name]=raw\n                      member_info[name]={'crc32':format(info.CRC,'08x'),'original_zip_mode':stat.S_IMODE(info.external_attr>>16)}"
+    },
+    {
+      "label": "retain CRC and mode in each whole-file pin",
+      "before": "rec={'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'chunks':count}",
+      "after": "rec={'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'chunks':count,**member_info[name]}"
+    },
+    {
+      "label": "complete byte scope",
+      "before": "'kind':'complete','scope':'POST_PRESERVATION_TEXT_PROJECTION'",
+      "after": "'kind':'complete','scope':'POST_PRESERVATION_BYTE_PROJECTION'"
+    },
+    {
+      "label": "error byte scope",
+      "before": "'kind':'projection_error','scope':'POST_PRESERVATION_TEXT_PROJECTION'",
+      "after": "'kind':'projection_error','scope':'POST_PRESERVATION_BYTE_PROJECTION'"
+    },
+    {
+      "label": "no promotion of projected partial objects",
+      "before": "'recorded_job_status':os.environ['P196_R71_JOB_STATUS'],'native_proof_processes':0",
+      "after": "'recorded_job_status':os.environ['P196_R71_JOB_STATUS'],'native_acceptance_claimed':False,'projected_partial_objects_are_not_accepted':True,'native_proof_processes':0"
+    }
+  ],
+  "exact_inverse": true,
+  "members": [
+    {
+      "path": "r64-ten-eleven-native/objects/P196/Actual196NongrowthAdjacency/OuterElevenTenFifthUpper.olean",
+      "expected": null,
+      "role": "new_object"
+    },
+    {
+      "path": "r64-ten-eleven-native/lean/P196/Actual196NongrowthAdjacency/OuterElevenTenFifthUpper.lean",
+      "expected": {
+        "bytes": 25376,
+        "sha256": "474d251822d1e7878686db6346b4745510768ecb960de4b51bc2836a97e6d13c"
+      },
+      "role": "source"
+    },
+    {
+      "path": "r64-ten-eleven-native/lean/Audits/OuterElevenTenFifthUpper.lean",
+      "expected": {
+        "bytes": 1266,
+        "sha256": "213b1bacedcb3ab8e0efcb01d1e5d595e160ccfb0114591784eb8f91bd4282db"
+      },
+      "role": "full_type_audit"
+    },
+    {
+      "path": "r64-ten-eleven-native/evidence/OuterElevenTenFifthUpper.compile.log",
+      "expected": null,
+      "role": "stage_log"
+    },
+    {
+      "path": "r64-ten-eleven-native/evidence/OuterElevenTenFifthUpper.official_replay.log",
+      "expected": null,
+      "role": "stage_log"
+    },
+    {
+      "path": "r64-ten-eleven-native/evidence/OuterElevenTenFifthUpper.imported_audit.log",
+      "expected": null,
+      "role": "stage_log"
+    },
+    {
+      "path": "r64-ten-eleven-native/objects/P196/Actual196NongrowthAdjacency/OuterElevenFifthUpper.olean",
+      "expected": null,
+      "role": "new_object"
+    },
+    {
+      "path": "r64-ten-eleven-native/lean/P196/Actual196NongrowthAdjacency/OuterElevenFifthUpper.lean",
+      "expected": {
+        "bytes": 10243,
+        "sha256": "790e140e89fc8f010a567fc21a7b5f0a21eee9da279b4c8509b45e0c729cb153"
+      },
+      "role": "source"
+    },
+    {
+      "path": "r64-ten-eleven-native/lean/Audits/OuterElevenFifthUpper.lean",
+      "expected": {
+        "bytes": 1264,
+        "sha256": "2980c50159728e42bb93717c98ef81036ae53891d3f09220e73e76963c26905e"
+      },
+      "role": "full_type_audit"
+    },
+    {
+      "path": "r64-ten-eleven-native/evidence/OuterElevenFifthUpper.compile.log",
+      "expected": null,
+      "role": "stage_log"
+    },
+    {
+      "path": "r64-ten-eleven-native/evidence/OuterElevenFifthUpper.official_replay.log",
+      "expected": null,
+      "role": "stage_log"
+    },
+    {
+      "path": "r64-ten-eleven-native/evidence/OuterElevenFifthUpper.imported_audit.log",
+      "expected": null,
+      "role": "stage_log"
+    },
+    {
+      "path": "r64-ten-eleven-native/evidence/run.json",
+      "expected": null,
+      "role": "run_receipt"
+    },
+    {
+      "path": "r64-ten-eleven-native-export-manifest.json",
+      "expected": null,
+      "role": "original_export_manifest"
+    }
+  ],
+  "member_count": 14,
+  "total_bytes_limit": 16777216,
+  "chunk_bytes": 24576,
+  "utf8_decode_required": false,
+  "executes_imports_or_evaluates_members": false,
+  "starts_after_original_zip_is_sealed": true,
+  "selected_size_sha256_crc_and_regular_mode_checked": true,
+  "export_self_hash": "Computed before ZIP sealing and separately pinned; no self-entry is added to the manifest's own members dictionary.",
+  "missing_object_semantics": "An original absent member is reported as missing. Any present partial object remains unaccepted unless the original run receipt records all required stages.",
+  "projection_failure_changes_original_archive": false,
+  "projection_failure_changes_native_acceptance": false,
+  "new_provider_transfer": false
+}
