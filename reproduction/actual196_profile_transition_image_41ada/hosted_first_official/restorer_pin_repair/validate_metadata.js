@@ -1,0 +1,26 @@
+function validatePinCorrection(x,H){
+ const checks=[],bindings=[];function need(v,n){if(!v)throw Error(n);checks.push({check:n,pass:true});}
+ function edit(src,e){need(H(src).sha256===e.before_sha256,"Parent edit hash");const at=[];let pos=0,j;while((j=src.indexOf(e.old,pos))!==-1){at.push(j);pos=j+e.old.length;}need(JSON.stringify(at)===JSON.stringify(e.positions)&&at.length===e.count,"Exact occurrences");const out=src.split(e.old).join(e.new);need(H(out).sha256===e.after_sha256,"Edited hash");let inv=out;for(const k of [...e.result_positions].reverse()){need(inv.slice(k,k+e.new.length)===e.new,"Inverse segment");inv=inv.slice(0,k)+e.old+inv.slice(k+e.new.length);}need(inv===src,"Exact whole inverse");return out;}
+ for(const row of x.delta.files){let src=x.parent[row.path].raw;for(const e of row.edits)src=edit(src,e);need(src===x.files[row.path].raw,"Full derivative "+row.path);}
+ const named=[["restore_inputs.py","REQUIREMENTS_SHA","requirements.json"],["restore_inputs.py","DOWNLOADER_SHA","helpers/download_bootstrap_artifacts.py"],["restore_inputs.py","RUNTIME_RESTORER_SHA","helpers/restore_runtime_portable.py"],["run_first_official.py","PLAN_SHA","plan.json"]];
+ for(const [file,key,target]of named){const a=[...x.files[file].raw.matchAll(new RegExp("^"+key+" = '([0-9a-f]{64})'$","gm"))];need(a.length===1&&a[0][1]===H(x.files[target].raw).sha256,"Named digest "+file+" "+key+" -> "+target);bindings.push({source:file,constant:key,target,sha256:a[0][1],bytes:H(x.files[target].raw).bytes});}
+ const ready=H(x.ready);need(ready.sha256==="d797eee0f93d2876068777c0bf9b17033a6596e07553de0e76eb75b5a730b3ca"&&ready.bytes===3943,"Original READY raw hash");
+ for(const [file,namedCount,totalCount,readyCount]of [["restore_inputs.py",3,4,1],["run_first_official.py",1,3,2]]){
+  need([...x.files[file].raw.matchAll(/^[A-Z][A-Z0-9_]* = '[0-9a-f]{64}'$/gm)].length===namedCount,"Exhaustive named constants "+file);
+  const all=[...x.files[file].raw.matchAll(/['"]([0-9a-f]{64})['"]/g)],allowed=named.filter(r=>r[0]===file).map(r=>H(x.files[r[2]].raw).sha256).concat(ready.sha256);
+  need(all.length===totalCount&&all.filter(m=>m[1]===ready.sha256).length===readyCount,"Exhaustive literal occurrence count "+file);
+  for(const m of all)need(allowed.includes(m[1]),"Literal raw-file identity "+file+" "+m.index);
+  bindings.push({source:file,constant:"inline original READY",target:"profile_transition_image/first_compile/hosted_runtime/NATIVE_RUNTIME_READY.json",sha256:ready.sha256,bytes:ready.bytes,occurrences:readyCount});
+ }
+ const plan=JSON.parse(x.files["plan.json"].raw),oldPlan=JSON.parse(x.parent["plan.json"].raw);
+ need(JSON.stringify(Object.keys(plan))===JSON.stringify(Object.keys(oldPlan))&&Object.keys(plan).filter(k=>JSON.stringify(plan[k])!==JSON.stringify(oldPlan[k])).join(",")==="restorer_sha256","Only hosted restorer pin changes");
+ need(plan.restorer_sha256===H(x.files["restore_inputs.py"].raw).sha256,"Current plan restorer");
+ for(const key of ["requirements.json","expected/plan.json","expected/run_first_replay.py","workflow.yml.draft","print_retained_diagnostics.py","helpers/download_bootstrap_artifacts.py","helpers/restore_runtime_portable.py"])need(x.files[key].sha256===x.parent[key].sha256&&x.files[key].git_blob===x.parent[key].git_blob,"Exact unchanged file identity "+key);
+ need(plan.freezer_sha256==="e12dc2ebe1212fed9fc026361f445e0cb9fec6bb37286c874ed65c53cc4cfe18"&&plan.official_plan_sha256===x.files["expected/plan.json"].sha256&&plan.wrapper_sha256===x.files["expected/run_first_replay.py"].sha256,"Unchanged freezer strict plan and wrapper");
+ const req=JSON.parse(x.files["requirements.json"].raw);need(req.destinations.length===1823&&Object.keys(req.contents).length===974&&req.accepted_dependencies===83&&req.target_closure===84,"Exact original requirements counts");
+ need(plan.actual_official_expected_protection_entries===1988&&plan.official_plan_files===1822&&plan.original_protected_paths===1566&&plan.original_compile_protection_entries===1567,"Original protection boundaries");
+ const cumulative=JSON.parse(x.files["derivations/restorer.json"].raw);let src=x.files["history/accepted_loop_cut_hosted/restore_inputs.py"].raw;for(const e of cumulative.edits)src=edit(src,e);
+ need(src===x.files["restore_inputs.py"].raw&&cumulative.operation_count===13&&cumulative.replacement_count===17,"Full original inverse plus one repair");
+ need(x.failure.phase==="EXACT_ACCEPTED_AND_COMPILED_BYTE_RESTORATION"&&["target_source_compilations","metadata_freezer_invocations","official_wrapper_invocations","old_import_compiles","old_proof_replays"].every(k=>x.failure[k]===0),"Original failure has zero proof dispatch");
+ return {schema:"p196-transition-image-restorer-pin-static-validation-v1",status:"PASS_SOURCE_ONLY_RESTORER_PIN_REPAIR",metadata_checks:checks.length,checks,digest_bindings:bindings,named_digest_constants:4,total_literal_digest_occurrences:7,narrow_operations:3,narrow_replacements:3,restorer_literal_operations:1,coordinator_literal_operations:1,workflow_changes:0,strict_plan_changes:0,wrapper_changes:0,freezer_changes:0,requirements_changes:0,subject_invocations:0,restorations:0,freezer_calls:0,compiler_calls:0,checker_calls:0,proof_calls:0};
+}
