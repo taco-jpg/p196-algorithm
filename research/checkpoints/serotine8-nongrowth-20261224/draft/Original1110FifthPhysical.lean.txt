@@ -1,0 +1,145 @@
+import P196.Direct196Nongrowth.Original1110FifthScalar
+import P196.Direct196Nongrowth.Actual196TwoIncomingPrefix
+
+/-!
+# Fifth-coordinate support in the complete original1110 language
+
+INACTIVE SOURCE DRAFT: strict compilation, official same-object replay,
+and the complete imported type/axiom audit remain pending. Both directly
+imported new modules also require their own native acceptance.
+
+The three finite-prefix ports are the actual inner carries of the same
+successive complete words. Physical widths follow the actual overflowing
+additions. The accepted complete grammar gives the low third output;
+no separate digit recurrence or prefix transition is introduced.
+
+The actual196 specialization intersects this forward support with the
+two-actual-incoming-edge lower bound. Its clock margin is supplied by
+that imported theorem, with no extra time or carry premise here.
+-/
+
+namespace Direct196Nongrowth
+
+open DecimalDigits FoldedDecimal Lychrel196 SevenColumnProjection
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+
+/-- A canonical source in the complete original1110 language with
+prefix18,1,1,1 has its fifth coordinate in the exact finite forward support.
+Every prefix input is bound to its actual complete source and width. -/
+theorem canonical_original1110_fifth_support
+    (n L : Nat) (d r : Nat → Nat)
+    (hcan : Canonical n d L)
+    (hrep : ∀ i, i < L → columnSum d L i = r i)
+    (hgrammar : Original1110Grammar r L)
+    (hL : 5 ≤ L)
+    (h0 : r 0 = 18) (h1 : r 1 = 1)
+    (h2 : r 2 = 1) (h3 : r 3 = 1) :
+    r 4 ∈ [0,1,2,7,8,9,10,11,16,17,18] := by
+  have ha : Admissible L r :=
+    NormalizationBridge.admissible_congr L (columnSum d L) r
+      (NormalizationBridge.canonical_admissible n d L hcan) hrep
+
+  let q1 : Nat → Nat := nextColumns r L
+  let q2 : Nat → Nat := nextColumns q1 (L + 1)
+  let q3 : Nat → Nat := nextColumns q2 ((L + 1) + 1)
+
+  obtain ⟨hover0, hover1, hover2, _hpal⟩ :=
+    (canonical_three_overflows_fourth_palindrome_iff_original
+      n d r L hcan hrep).mpr hgrammar
+  change carry q1 (L + 1) = 1 at hover1
+  change carry q2 ((L + 1) + 1) = 1 at hover2
+
+  have ha1 : Admissible (L + 1) q1 := by
+    simpa only [nextWidth, hover0, Nat.one_ne_zero, if_false] using
+      NormalizationBridge.admissible_next r L ha
+  have ha2 : Admissible ((L + 1) + 1) q2 := by
+    simpa only [nextWidth, hover1, Nat.one_ne_zero, if_false] using
+      NormalizationBridge.admissible_next q1 (L + 1) ha1
+
+  have hgrammar1 : Original110Grammar q1 (L + 1) :=
+    ((overflow_then_original110_iff_original1110 r L ha).mpr hgrammar).2
+  have hlocal2 : LocalSmallGrammar q2 ((L + 1) + 1) :=
+    ((overflow_successor_local_iff_original q1 (L + 1) ha1).mpr hgrammar1).2
+  have hlow3 : ∀ i, i < ((L + 1) + 1) + 1 → q3 i ≤ 9 :=
+    (overflow_small_iff_local q2 ((L + 1) + 1) ha2 hover2).mpr hlocal2
+
+  let e0 : Nat := carry r (L - 5)
+  let e1 : Nat := carry q1 ((L + 1) - 5)
+  let e2 : Nat := carry q2 (((L + 1) + 1) - 5)
+
+  have he0 : e0 < 2 := by
+    have hb := carry_bounded r L ha.2.2.1 (L - 5) (by omega)
+    change carry r (L - 5) < 2
+    omega
+  have he1 : e1 < 2 := by
+    have hb := carry_bounded q1 (L + 1) ha1.2.2.1
+      ((L + 1) - 5) (by omega)
+    change carry q1 ((L + 1) - 5) < 2
+    omega
+  have he2 : e2 < 2 := by
+    have hb := carry_bounded q2 ((L + 1) + 1) ha2.2.2.1
+      (((L + 1) + 1) - 5) (by omega)
+    change carry q2 (((L + 1) + 1) - 5) < 2
+    omega
+  have hfifth : r 4 < 19 := by
+    have hb := ha.2.2.1 4 (by omega)
+    omega
+
+  have hpref0 : wordPrefix r 5 = [18,1,1,1,r 4] := by
+    change [r 0,r 1,r 2,r 3,r 4] = [18,1,1,1,r 4]
+    rw [h0, h1, h2, h3]
+  have hf0 :
+      forwardPrefix (wordPrefix r 5) e0 = wordPrefix q1 5 :=
+    actual_forwardPrefix r L 5 ha (by omega)
+  have hf1 :
+      forwardPrefix (wordPrefix q1 5) e1 = wordPrefix q2 5 :=
+    actual_forwardPrefix q1 (L + 1) 5 ha1 (by omega)
+  have hf2 :
+      forwardPrefix (wordPrefix q2 5) e2 = wordPrefix q3 5 :=
+    actual_forwardPrefix q2 ((L + 1) + 1) 5 ha2 (by omega)
+
+  have hforward :
+      Original1110FifthSupport.threeForwardPrefix (r 4) e0 e1 e2 =
+        wordPrefix q3 5 := by
+    unfold Original1110FifthSupport.threeForwardPrefix
+    rw [← hpref0, hf0, hf1, hf2]
+  have hlow :
+      (Original1110FifthSupport.threeForwardPrefix (r 4) e0 e1 e2).getD 4 0 ≤ 9 := by
+    rw [hforward]
+    change q3 4 ≤ 9
+    exact hlow3 4 (by omega)
+
+  exact Original1110FifthSupport.forward_fifth_support
+    (r 4) e0 e1 e2 hfifth he0 he1 he2 hlow
+
+/-- On the same actual196 row, two genuine incoming edges remove the
+three low alternatives. No time, extra clock, or first-hit premise is added. -/
+theorem actual196_original1110_18111_fifth_support
+    (t L : Nat) (d r : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hrep : ∀ i, i < L → columnSum d L i = r i)
+    (hgrammar : Original1110Grammar r L)
+    (hL : 5 ≤ L)
+    (h0 : r 0 = 18) (h1 : r 1 = 1)
+    (h2 : r 2 = 1) (h3 : r 3 = 1) :
+    r 4 ∈ [7,8,9,10,11,16,17,18] := by
+  have hsupport := canonical_original1110_fifth_support
+    (orbit 196 t) L d r hcan hrep hgrammar hL h0 h1 h2 h3
+  have hincoming : 3 ≤ r 4 :=
+    actual196_18_1_1_1_fifth_ge_three
+      t L d r hcan hrep hL h0 h1 h2 h3
+  rcases List.mem_cons.mp hsupport with hzero | hsupport
+  · omega
+  rcases List.mem_cons.mp hsupport with hone | hsupport
+  · omega
+  rcases List.mem_cons.mp hsupport with htwo | hsupport
+  · omega
+  exact hsupport
+
+#print axioms Direct196Nongrowth.canonical_original1110_fifth_support
+#print axioms Direct196Nongrowth.actual196_original1110_18111_fifth_support
+
+end Direct196Nongrowth
