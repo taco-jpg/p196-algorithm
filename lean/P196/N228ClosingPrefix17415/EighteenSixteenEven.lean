@@ -49,6 +49,27 @@ private theorem source_six (U T : List Nat) (g : Nat)
 private theorem carry_bound (x r : Nat) (hx : x≤18) (hr : r≤1) :
     (x+r)/10≤1 := by omega
 
+private theorem carry_cases (n : Nat) (hn : n≤1) : n=0 ∨ n=1 := by
+  omega
+
+private theorem stable_six_fifteen (x r : Nat) (hx : x=6 ∨ x=15)
+    (hr : r≤1) : (x+r)/10=x/10 := by
+  rcases hx with rfl|rfl <;> omega
+
+private theorem stable_four_thirteen (x r : Nat) (hx : x=4 ∨ x=13)
+    (hr : r≤1) : (x+r)/10=x/10 := by
+  rcases hx with rfl|rfl <;> omega
+
+private theorem fifth_remainder_lower (e r : Nat) (hr : r≤1)
+    (he : (e=9 ∧ r=0) ∨ e=18) : 8≤(e+r)%10 := by
+  rcases he with ⟨rfl,rfl⟩|rfl
+  · decide
+  · omega
+
+private theorem lower_from_sum (x y g : Nat) (hy : 8≤y)
+    (hsum : x+y=g) : 8≤g := by
+  omega
+
 private theorem formula72_six (a b c d e f k : Nat)
     (ha : a≤18) (hb : b≤18) (hc : c≤18) (hd : d≤18)
     (he : e≤18) (hf : f≤18) (hk : k≤1) :
@@ -66,7 +87,7 @@ private theorem formula72_six (a b c d e f k : Nat)
   have h1 := carry_bound b ((c+(d+(e+(f+k)/10)/10)/10)/10) hb h2
   have h0 := carry_bound a ((b+(c+(d+(e+(f+k)/10)/10)/10)/10)/10) ha h1
   have hh : (a+(b+(c+(d+(e+(f+k)/10)/10)/10)/10)/10)/10=0 ∨
-      (a+(b+(c+(d+(e+(f+k)/10)/10)/10)/10)/10)/10=1 := by omega
+      (a+(b+(c+(d+(e+(f+k)/10)/10)/10)/10)/10)/10=1 := carry_cases _ h0
   rcases hh with hh|hh <;> simp [prefixFrame,fourteenClosing72,digits,exitCarry,hh]
 
 /-- An actual phase72 image beginning10,7,12,10,13 has next coefficient at least8. -/
@@ -117,24 +138,17 @@ theorem phase72_prefix107121013_next_lower (U T : List Nat) (g : Nat)
   have h5 : (f+le)%10+(e+r)%10=g := hp'.2.2.2.2.2.1
   have ha' := FourteenNineFinite.even_head_ten a v ha hv h0
   have hb' := FourteenNineFinite.even_second_seven a b u ha' hb hu h1
-  have hlb' : lb=b/10 := by
-    dsimp [lb,la]
-    rcases ha' with rfl|rfl <;> rcases hb' with rfl|rfl <;> rfl
+  have hlb' : lb=b/10 := stable_six_fifteen b la hb' hla
   have hc' := FourteenNineFinite.even_third_twelve b c t hb' hc ht
     (by simpa only [hlb'] using h2)
-  have hlc' : lc=c/10 := by
-    dsimp [lc]
-    rcases hc' with hc'|hc' <;> omega
+  have hlc' : lc=c/10 := stable_six_fifteen c lb hc' hlb
   have hd' := FourteenNineFinite.even_after_six_ten c d s hc' hd hs
     (by simpa only [hlc'] using h3)
-  have hld' : ld=d/10 := by
-    dsimp [ld]
-    rcases hd' with hd'|hd' <;> omega
+  have hld' : ld=d/10 := stable_four_thirteen d lc hd' hlc
   have he' := fifth_thirteen d e r hd' he hr
     (by simpa only [hld'] using h4)
-  have lower : 8≤(e+r)%10 := by
-    rcases he' with ⟨he9,hr0⟩|he18 <;> omega
-  omega
+  have lower : 8≤(e+r)%10 := fifth_remainder_lower e r hr he'
+  exact lower_from_sum ((f+le)%10) ((e+r)%10) g lower h5
 
 #print axioms phase72_prefix107121013_next_lower
 end N228ClosingPrefix17415
