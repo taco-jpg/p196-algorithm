@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkThreeNinesFiveFive
+#print axioms NeutralNineCap.EightBulkThreeNinesFiveFive.returning_full_not_three_nines_five_five_tail
+#print axioms NeutralNineCap.EightBulkThreeNinesFiveFive.returning_cap_not_three_nines_five_five_tail
