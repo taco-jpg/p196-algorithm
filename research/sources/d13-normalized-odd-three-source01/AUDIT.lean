@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.NormalizedOddThree
+
+#print axioms UniformSixRelaxationProbe.NormalizedOddThree.turns_normalized
+#print axioms UniformSixRelaxationProbe.NormalizedOddThree.fields_normalized_odd_three
+#print axioms UniformSixRelaxationProbe.NormalizedOddThree.first228_normalized_odd_three
