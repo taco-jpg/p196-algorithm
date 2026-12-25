@@ -1,0 +1,362 @@
+import P196.Direct196Overflow.AZeroFullColumns
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The two upper carry profiles arising after the I14 exact0/11 column
+cannot support one more ordinary column. No terminal condition on that
+additional column is assumed. The predicates use the original State
+fields directly. Physical strict fits are derived internally; the Zero
+endpoint retains only the two weak middle-row width bounds.
+-/
+namespace Direct196Overflow.AZeroI14UpperObstruction
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+set_option autoImplicit false
+set_option Elab.async false
+
+def FourOneBalance (s : State) : Prop :=
+  s.overflow=1 ∧ s.low=1 ∧ s.high≤1 ∧ s.delay.toNat+1=4+s.high
+
+def UpperNongrowthCut (s : State) (lo hi : Nat) : Prop :=
+  s.overflow=0 ∧ s.low=lo ∧ s.high=hi
+
+def I14ZeroUpperProfile (s : Nat → State) : Prop :=
+  FourOneBalance (s 1) ∧
+  UpperNongrowthCut (s 2) 0 1 ∧
+  UpperNongrowthCut (s 3) 0 1 ∧
+  UpperNongrowthCut (s 4) 1 0 ∧
+  UpperNongrowthCut (s 5) 1 0 ∧
+  FourOneBalance (s 6) ∧ (s 7).high=1
+
+def I14ElevenUpperProfile (s : Nat → State) : Prop :=
+  FourOneBalance (s 1) ∧
+  UpperNongrowthCut (s 2) 0 1 ∧
+  UpperNongrowthCut (s 3) 0 1 ∧
+  UpperNongrowthCut (s 4) 1 1 ∧ (s 5).high=1
+
+private theorem high_one_input_lower
+    (q b : Nat) (_hb : b≤1) (_hc : (q+b)/10=1) : 9≤q := by
+  omega
+
+private theorem four_one_emit_bounds
+    (s : State) (q b y : Nat) (hs : FourOneBalance s)
+    (he : emit s q b=y) : y≤13 ∧ (q=9 → y≤4) := by
+  rcases hs with ⟨hg,hl,hh,hd⟩
+  have hd4 : s.delay.toNat≤4 := by omega
+  have hem : (q+1)%10+s.delay.toNat=y := by
+    simpa only [emit,hg,Nat.one_ne_zero,if_false,hl] using he
+  have hmod : (q+1)%10<10 := Nat.mod_lt _ (by decide)
+  refine ⟨by omega,?_⟩
+  intro hq
+  rw [hq] at hem
+  have hzero : ((9 : Nat)+1)%10=0 := by decide
+  simp only [hzero,Nat.zero_add] at hem
+  omega
+
+private theorem emit_nongrowth_cut
+    (s t : State) (q z lo hi : Nat) (hs : UpperNongrowthCut s lo hi)
+    (he : emit s q t.high=z) :
+    (q+lo)%10+(q+t.high)%10=z := by
+  simpa only [emit,hs.1,if_true,hs.2.1] using he
+
+private theorem n01_small_forces_nine
+    (q b z : Nat) (_hq : q≤13) (_hb : b≤1)
+    (_hc : (q+b)/10=1) (he : q%10+(q+b)%10=z) (_hz : 9≤z) :
+    q=9 ∧ b=1 ∧ z=9 := by
+  have hq9 : 9≤q := by omega
+  by_cases h9 : q=9
+  · have b1 : b=1 := by omega
+    have z9 : z=9 := by
+      simpa only [h9,b1,Nat.reduceAdd,
+        (show (9 : Nat)%10=9 by decide),
+        (show (10 : Nat)%10=0 by decide),Nat.add_zero] using he.symm
+    exact ⟨h9,b1,z9⟩
+  · have hd : q/10=1 := by omega
+    have hm0 := Nat.mod_add_div q 10
+    have hm1 := Nat.mod_add_div (q+b) 10
+    rw [hd] at hm0
+    rw [_hc] at hm1
+    have hf : False := by omega
+    exact False.elim hf
+
+private theorem n01_at_nine
+    (b z : Nat) (_hb : b≤1) (_hc : (9+b)/10=1)
+    (he : 9%10+(9+b)%10=z) : z=9 := by
+  have b1 : b=1 := by omega
+  simpa only [b1,Nat.reduceAdd,
+    (show (9 : Nat)%10=9 by decide),
+    (show (10 : Nat)%10=0 by decide),Nat.add_zero] using he.symm
+
+private theorem n10_at_nine
+    (b z : Nat) (_hb : b≤1) (_hc : (9+b)/10=0)
+    (he : (9+1)%10+(9+b)%10=z) : z=9 := by
+  have b0 : b=0 := by omega
+  simpa only [b0,Nat.reduceAdd,
+    (show (9 : Nat)%10=9 by decide),
+    (show (10 : Nat)%10=0 by decide),Nat.zero_add] using he.symm
+
+private theorem n11_at_nine
+    (b z : Nat) (_hb : b≤1) (_hc : (9+b)/10=1)
+    (he : (9+1)%10+(9+b)%10=z) : z=0 := by
+  have b1 : b=1 := by omega
+  simpa only [b1,Nat.reduceAdd,
+    (show (10 : Nat)%10=0 by decide)] using he.symm
+
+private theorem upper_forces_j_nine
+    (s t : Nat → State) (a : Nat → Nat)
+    (hp : FourOneBalance (s 1))
+    (hl : UpperNongrowthCut (s 2) 0 1)
+    (hk : UpperNongrowthCut (s 3) 0 1)
+    (tl : Transition (s 2) (a 2) (t 2))
+    (tk : Transition (s 3) (a 3) (t 3))
+    (ep : emit (s 1) (a 1) (t 1).high=a 2)
+    (el : emit (s 2) (a 2) (t 2).high=a 3)
+    (ek : emit (s 3) (a 3) (t 3).high=a 4) :
+    a 2=9 ∧ a 3=9 ∧ a 4=9 := by
+  have hL : a 2≤13 := (four_one_emit_bounds (s 1) (a 1) (t 1).high (a 2) hp ep).1
+  have hK : 9≤a 3 :=
+    high_one_input_lower (a 3) (t 3).high tk.2.2.1
+      (tk.2.2.2.1.trans hk.2.2)
+  have eL : (a 2)%10+(a 2+(t 2).high)%10=a 3 := by
+    simpa only [Nat.add_zero] using
+      emit_nongrowth_cut (s 2) (t 2) (a 2) (a 3) 0 1 hl el
+  obtain ⟨l9,_bl,k9⟩ := n01_small_forces_nine
+    (a 2) (t 2).high (a 3) hL tl.2.2.1
+    (tl.2.2.2.1.trans hl.2.2) eL hK
+  have eK : (a 3)%10+(a 3+(t 3).high)%10=a 4 := by
+    simpa only [Nat.add_zero] using
+      emit_nongrowth_cut (s 3) (t 3) (a 3) (a 4) 0 1 hk ek
+  have j9 : a 4=9 :=
+    n01_at_nine (t 3).high (a 4) tk.2.2.1
+      (by simpa only [k9] using tk.2.2.2.1.trans hk.2.2)
+      (by simpa only [k9] using eK)
+  exact ⟨l9,k9,j9⟩
+
+private theorem incompatible_four_nine
+    (q : Nat) (_hsmall : q≤4) (_hlarge : 9≤q) : False := by omega
+
+private theorem zero_not_at_least_nine
+    (q : Nat) (_hz : q=0) (_hlarge : 9≤q) : False := by omega
+
+theorem i14_zero_upper_no_step
+    (s t : Nat → State) (a : Nat → Nat)
+    (hprofile : I14ZeroUpperProfile s)
+    (ht : ∀ r, 1≤r → r<8 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<7 → emit (s r) (a r) (t r).high=a (r+1)) :
+    False := by
+  rcases hprofile with ⟨hp,hl,hk,hj,hi,hh,hg⟩
+  have tl := ht 2 (by decide) (by decide)
+  have tk := ht 3 (by decide) (by decide)
+  have tj := ht 4 (by decide) (by decide)
+  have ti := ht 5 (by decide) (by decide)
+  have tg := ht 7 (by decide) (by decide)
+  have upper := upper_forces_j_nine s t a hp hl hk tl tk
+    (he 1 (by decide) (by decide))
+    (he 2 (by decide) (by decide))
+    (he 3 (by decide) (by decide))
+  have j9 := upper.2.2
+  have eJ := emit_nongrowth_cut (s 4) (t 4) (a 4) (a 5) 1 0 hj
+    (he 4 (by decide) (by decide))
+  have i9 : a 5=9 :=
+    n10_at_nine (t 4).high (a 5) tj.2.2.1
+      (by simpa only [j9] using tj.2.2.2.1.trans hj.2.2)
+      (by simpa only [j9] using eJ)
+  have eI := emit_nongrowth_cut (s 5) (t 5) (a 5) (a 6) 1 0 hi
+    (he 5 (by decide) (by decide))
+  have h9 : a 6=9 :=
+    n10_at_nine (t 5).high (a 6) ti.2.2.1
+      (by simpa only [i9] using ti.2.2.2.1.trans hi.2.2)
+      (by simpa only [i9] using eI)
+  have gsmall : a 7≤4 :=
+    (four_one_emit_bounds (s 6) (a 6) (t 6).high (a 7) hh
+      (he 6 (by decide) (by decide))).2 h9
+  have glarge : 9≤a 7 :=
+    high_one_input_lower (a 7) (t 7).high tg.2.2.1
+      (tg.2.2.2.1.trans hg)
+  exact incompatible_four_nine (a 7) gsmall glarge
+
+theorem i14_eleven_upper_no_step
+    (s t : Nat → State) (a : Nat → Nat)
+    (hprofile : I14ElevenUpperProfile s)
+    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<5 → emit (s r) (a r) (t r).high=a (r+1)) :
+    False := by
+  rcases hprofile with ⟨hp,hl,hk,hj,hi⟩
+  have tl := ht 2 (by decide) (by decide)
+  have tk := ht 3 (by decide) (by decide)
+  have tj := ht 4 (by decide) (by decide)
+  have ti := ht 5 (by decide) (by decide)
+  have upper := upper_forces_j_nine s t a hp hl hk tl tk
+    (he 1 (by decide) (by decide))
+    (he 2 (by decide) (by decide))
+    (he 3 (by decide) (by decide))
+  have j9 := upper.2.2
+  have eJ := emit_nongrowth_cut (s 4) (t 4) (a 4) (a 5) 1 1 hj
+    (he 4 (by decide) (by decide))
+  have izero : a 5=0 :=
+    n11_at_nine (t 4).high (a 5) tj.2.2.1
+      (by simpa only [j9] using tj.2.2.2.1.trans hj.2.2)
+      (by simpa only [j9] using eJ)
+  have ilarge : 9≤a 5 :=
+    high_one_input_lower (a 5) (t 5).high ti.2.2.1
+      (ti.2.2.2.1.trans hi)
+  exact zero_not_at_least_nine (a 5) izero ilarge
+
+private theorem actual_high_one_fits
+    (L : Nat) (q : Nat → Nat) (i : Nat)
+    (hh : (actualState L q i).high=1) : i<L := by
+  by_cases hfit : i<L
+  · exact hfit
+  · have hsub : L-i=0 := Nat.sub_eq_zero_of_le (Nat.le_of_not_gt hfit)
+    change carry q (L-i)=1 at hh
+    rw [hsub] at hh
+    change (0 : Nat)=1 at hh
+    omega
+
+private theorem nongrowing_low_one_fits
+    (L : Nat) (q : Nat → Nat) (i : Nat) (hle : i≤L)
+    (hg : (actualState L q i).overflow=0)
+    (hl : (actualState L q i).low=1) : i<L := by
+  by_cases hfit : i<L
+  · exact hfit
+  · have hi : i=L := by omega
+    have hg0 : carry q L=0 := hg
+    have hl1 : carry q i=1 := hl
+    rw [hi] at hl1
+    omega
+
+private theorem outside_four_one_emit_le_five
+    (L : Nat) (q : Nat → Nat) (i : Nat) (hL : 0<L)
+    (hs : FourOneBalance (actualState L q i)) (hout : L≤i) :
+    nextColumns q L i≤5 := by
+  have hg : carry q L=1 := hs.1
+  have hsub : L-i=0 := Nat.sub_eq_zero_of_le hout
+  have hfit : ¬ i<L := Nat.not_lt_of_ge hout
+  have heq : nextColumns q L i=1+output q 0 := by
+    simp only [nextColumns,hg,Nat.one_ne_zero,if_false,
+      columnSum,reflected,Nat.add_sub_cancel,hsub,
+      extended,hfit,hL,if_true]
+  have hdelay : (actualState L q i).delay.toNat=output q 0 := by
+    change (if carry q L=0 then (-1 : Int)
+      else Int.ofNat (extended q L (L-i))).toNat=output q 0
+    rw [hg]
+    change extended q L (L-i)=output q 0
+    simp only [hsub,extended,hL,if_true]
+  have hb := hs.2.2.1
+  have he := hs.2.2.2
+  rw [hdelay] at he
+  have hsmall : output q 0≤4 := by omega
+  rw [heq]
+  omega
+
+private theorem four_one_fits_from_target_high
+    (LF LE : Nat) (f e : Nat → Nat) (i : Nat)
+    (hf : Admissible LF f) (he : Admissible LE e)
+    (hs : FourOneBalance (actualState LF f i))
+    (hh : (actualState LE e i).high=1)
+    (hmap : nextColumns f LF i=e i) : i<LF := by
+  have hefit := actual_high_one_fits LE e i hh
+  have te := actual_transition_full LE e he i hefit
+  have hlarge : 9≤e i :=
+    high_one_input_lower (e i) (actualState LE e (i+1)).high
+      te.2.2.1 (te.2.2.2.1.trans hh)
+  by_cases hfit : i<LF
+  · exact hfit
+  · have hsmall := outside_four_one_emit_le_five LF f i hf.1 hs
+      (Nat.le_of_not_gt hfit)
+    rw [hmap] at hsmall
+    have hfalse : False := by omega
+    exact False.elim hfalse
+
+theorem physical_avoids_i14_zero_upper
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)
+    (ha : ∀ r, r<8 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<7 → ∀ i, i<W (r+1) →
+      q (r+1) i=nextColumns (q r) (W r) i)
+    (hle : j≤W 4 ∧ j≤W 5) :
+    ¬ I14ZeroUpperProfile (fun r => actualState (W r) (q r) j) := by
+  intro hprofile
+  rcases hprofile with ⟨hp,hl,hk,hj,hi,hh,hg⟩
+  have fitL := actual_high_one_fits (W 2) (q 2) j hl.2.2
+  have fitK := actual_high_one_fits (W 3) (q 3) j hk.2.2
+  have fitJ := nongrowing_low_one_fits (W 4) (q 4) j hle.1 hj.1 hj.2.1
+  have fitI := nongrowing_low_one_fits (W 5) (q 5) j hle.2 hi.1 hi.2.1
+  have fitG := actual_high_one_fits (W 7) (q 7) j hg
+  have fitP := four_one_fits_from_target_high (W 1) (W 2) (q 1) (q 2) j
+    (ha 1 (by decide)) (ha 2 (by decide)) hp hl.2.2
+    (hcols 1 (by decide) j fitL).symm
+  have fitH := four_one_fits_from_target_high (W 6) (W 7) (q 6) (q 7) j
+    (ha 6 (by decide)) (ha 7 (by decide)) hh hg
+    (hcols 6 (by decide) j fitG).symm
+  have hfit : ∀ r, 1≤r → r<8 → j<W r := by
+    intro r hr h8
+    have hcases : r=1 ∨ r=2 ∨ r=3 ∨ r=4 ∨ r=5 ∨ r=6 ∨ r=7 := by omega
+    rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact fitP
+    · exact fitL
+    · exact fitK
+    · exact fitJ
+    · exact fitI
+    · exact fitH
+    · exact fitG
+  let s := fun r => actualState (W r) (q r) j
+  let t := fun r => actualState (W r) (q r) (j+1)
+  let a := fun r => q r j
+  have ht : ∀ r, 1≤r → r<8 → Transition (s r) (a r) (t r) := by
+    intro r hr h8
+    exact actual_transition_full (W r) (q r) (ha r h8) j (hfit r hr h8)
+  have hem : ∀ r, 1≤r → r<7 →
+      emit (s r) (a r) (t r).high=a (r+1) := by
+    intro r hr h7
+    have h8 : r<8 := by omega
+    have hn1 : 1≤r+1 := by omega
+    have hn8 : r+1<8 := by omega
+    exact (actual_emit_full (W r) (q r) (ha r h8) j (hfit r hr h8)).trans
+      (hcols r h7 j (hfit (r+1) hn1 hn8)).symm
+  exact i14_zero_upper_no_step s t a ⟨hp,hl,hk,hj,hi,hh,hg⟩ ht hem
+
+theorem physical_avoids_i14_eleven_upper
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)
+    (ha : ∀ r, r<6 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<5 → ∀ i, i<W (r+1) →
+      q (r+1) i=nextColumns (q r) (W r) i) :
+    ¬ I14ElevenUpperProfile (fun r => actualState (W r) (q r) j) := by
+  intro hprofile
+  rcases hprofile with ⟨hp,hl,hk,hj,hi⟩
+  have fitL := actual_high_one_fits (W 2) (q 2) j hl.2.2
+  have fitK := actual_high_one_fits (W 3) (q 3) j hk.2.2
+  have fitJ := actual_high_one_fits (W 4) (q 4) j hj.2.2
+  have fitI := actual_high_one_fits (W 5) (q 5) j hi
+  have fitP := four_one_fits_from_target_high (W 1) (W 2) (q 1) (q 2) j
+    (ha 1 (by decide)) (ha 2 (by decide)) hp hl.2.2
+    (hcols 1 (by decide) j fitL).symm
+  have hfit : ∀ r, 1≤r → r<6 → j<W r := by
+    intro r hr h6
+    have hcases : r=1 ∨ r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega
+    rcases hcases with rfl | rfl | rfl | rfl | rfl
+    · exact fitP
+    · exact fitL
+    · exact fitK
+    · exact fitJ
+    · exact fitI
+  let s := fun r => actualState (W r) (q r) j
+  let t := fun r => actualState (W r) (q r) (j+1)
+  let a := fun r => q r j
+  have ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r) := by
+    intro r hr h6
+    exact actual_transition_full (W r) (q r) (ha r h6) j (hfit r hr h6)
+  have hem : ∀ r, 1≤r → r<5 →
+      emit (s r) (a r) (t r).high=a (r+1) := by
+    intro r hr h5
+    have h6 : r<6 := by omega
+    have hn1 : 1≤r+1 := by omega
+    have hn6 : r+1<6 := by omega
+    exact (actual_emit_full (W r) (q r) (ha r h6) j (hfit r hr h6)).trans
+      (hcols r h5 j (hfit (r+1) hn1 hn6)).symm
+  exact i14_eleven_upper_no_step s t a ⟨hp,hl,hk,hj,hi⟩ ht hem
+
+#print axioms i14_zero_upper_no_step
+#print axioms i14_eleven_upper_no_step
+#print axioms physical_avoids_i14_zero_upper
+#print axioms physical_avoids_i14_eleven_upper
+end Direct196Overflow.AZeroI14UpperObstruction
