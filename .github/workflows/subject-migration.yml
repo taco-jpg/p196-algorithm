@@ -1,225 +1,356 @@
-# Native-only verification of the frozen physical-migration candidate.
-# Final organization checks remain required on the completed descendant.
-name: Verify physical migration native inputs
+# Exact original documentation/catalog/history blob custody.
+# One separately verified original c77 commit body is retained outside the unchanged 35-blob pack.
+# No collector, auditor, Lean, native gate, candidate publication, or ref write.
+name: Export exact original history blobs
 on:
   push:
-    branches: [maintenance/subject-migration-runtime-20261224]
+    branches: [maintenance/subject-migration-history-blobs-20261224]
     paths:
       - .github/workflows/subject-migration.yml
-      - docs/audit/migrations/source-transport/**
+      - docs/audit/migrations/source-transport/history-blob-export/**
 permissions:
   contents: read
 concurrency:
-  group: p196-physical-subject-migration
+  group: p196-subject-migration-history-blobs-20261224
   cancel-in-progress: false
 defaults:
   run:
     shell: bash --noprofile --norc -e -o pipefail {0}
-env:
-  P196_CANDIDATE_COMMIT: f1456b7c541ac609c61e2124121ae82f9aeb8712
-  P196_CANDIDATE_TREE: 442a418d6d6c27117a04800db6d00dfcf32f2279
-  P196_TRANSPORT_MANIFEST_SHA256: 45d2212608233d9f3727c1b23632dfcd28d06984c152f86dd668855fae8f3e18
-  P196_CONTROL: ${{ github.workspace }}/.migration-control/docs/audit/migrations/source-transport
 jobs:
-  native:
+  export-original-blobs:
+    if: ${{ github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/maintenance/subject-migration-history-blobs-20261224' && github.event_name == 'push' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 360
-    env:
-      LEAN_NUM_THREADS: "1"
-      KERNEL_REPLAY_JOBS: "1"
-      KERNEL_REPLAY_BATCH_SIZE: "1"
-      KERNEL_REPLAY_CHUNK_SIZE: "1"
-      KERNEL_REPLAY_BUDGET_MIN: "270"
+    timeout-minutes: 30
     steps:
-      - name: Initialize evidence before checkout
+      - name: Initialize original export evidence before checkout
         id: initialize
         timeout-minutes: 1
         env:
-          P196_EVIDENCE: ${{ runner.temp }}/physical-migration-native
-          ELAN_HOME: ${{ runner.temp }}/p196-elan
+          P196_EVIDENCE: ${{ runner.temp }}/p196-history35-evidence-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
-          printf 'P196_EVIDENCE=%s\n' "$P196_EVIDENCE" >> "$GITHUB_ENV"
-          printf 'ELAN_HOME=%s\n' "$ELAN_HOME" >> "$GITHUB_ENV"
-          mkdir -p "$P196_EVIDENCE"
-          python3 - <<'PYINIT' > "$P196_EVIDENCE/job-initialization.log" 2>&1
-          import datetime
+          python3 -I -B - <<'PY'
+          import datetime as dt
           import json
           import os
           from pathlib import Path
+          import platform
+          import sys
+          
+          evidence = Path(os.environ["P196_EVIDENCE"])
+          evidence.mkdir(parents=True, exist_ok=True)
           receipt = {
-              "schema_version": 1,
-              "status": "started-before-checkout",
-              "started_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "job": os.environ["GITHUB_JOB"],
-              "control_commit": os.environ["GITHUB_SHA"],
-              "candidate_commit": os.environ["P196_CANDIDATE_COMMIT"],
-              "candidate_tree": os.environ["P196_CANDIDATE_TREE"],
-              "manifest_sha256": os.environ["P196_TRANSPORT_MANIFEST_SHA256"],
-              "run_id": os.environ["GITHUB_RUN_ID"],
-              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
-              "native_verification": "not-run",
-              "main_updated": False,
+              "schema": "p196.history35-export.initialization.v1",
+              "status": "initialized", "at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "controller_commit": os.environ["GITHUB_SHA"], "controller_ref": os.environ["GITHUB_REF"],
+              "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "request_git_blob": "43eb7fc9ed1774c59c3e3bfaeb9d6b0a68dfea5d",
+              "request_sha256": "32fa14eee36e8ac589c14af83a987794a3a96282685eb74d699bbccb0ddc454f",
+              "requested_object_count": 35, "requested_raw_bytes": 80496355,
+              "additional_original_commit_expected": "c77d7a56b92eaf1f47e05308f72dcb49aff22016",
+              "additional_original_commit_outside_blob_pack": True,
+              "python": {"executable": sys.executable, "version": sys.version},
+              "platform": platform.platform(),
+              "export": "not-run", "native_acceptance": "not-assessed",
           }
-          path = Path(os.environ["P196_EVIDENCE"]) / "job-started.json"
-          with path.open("x", encoding="utf-8") as stream:
-              json.dump(receipt, stream, indent=2, sort_keys=True)
-              stream.write("\n")
-              stream.flush()
-              os.fsync(stream.fileno())
+          (evidence / "initialization.json").write_text(
+              json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           print(json.dumps(receipt, sort_keys=True))
-          PYINIT
-          cat "$P196_EVIDENCE/job-initialization.log"
-      - name: Check out immutable control scripts
+          PY
+      - name: Check out the exact controller inputs
         id: control_checkout
         uses: actions/checkout@v4
         timeout-minutes: 2
         with:
           ref: ${{ github.sha }}
-          path: .migration-control
-          sparse-checkout: docs/audit/migrations/source-transport
-          fetch-depth: 1
+          path: .history35-control
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/subject-migration.yml
+            /docs/audit/migrations/source-transport/history-blob-export/export_original_blobs.py
+            /docs/audit/migrations/source-transport/history-blob-export/request.json
+          fetch-depth: 2
+          fetch-tags: false
           persist-credentials: false
-      - name: Check out the exact imported candidate
-        id: candidate_checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 2
-        with:
-          ref: ${{ env.P196_CANDIDATE_COMMIT }}
-          path: repository
-          fetch-depth: 1
-          persist-credentials: false
-      - name: Check candidate commit and tree identities
-        id: candidate_identity
-        working-directory: repository
+          submodules: false
+          lfs: false
+      - name: Verify the exact helper and unchanged request before execution
+        id: controller_identity
         timeout-minutes: 1
+        env:
+          P196_CONTROL: ${{ github.workspace }}/.history35-control
+          P196_EVIDENCE: ${{ runner.temp }}/p196-history35-evidence-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 30 candidate-identity -- \
-            bash --noprofile --norc -e -o pipefail -c '
-              test "$(git rev-parse HEAD)" = "$P196_CANDIDATE_COMMIT"
-              test "$(git rev-parse HEAD^{tree})" = "$P196_CANDIDATE_TREE"
-              test -z "$(git status --porcelain=v1 --untracked-files=all)"
-            '
-      - name: Restore only this candidate's migrated-identity build progress
-        id: cache_restore
-        uses: actions/cache/restore@v4
-        timeout-minutes: 3
-        with:
-          path: repository/lean/.lake
-          key: lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ env.P196_CANDIDATE_COMMIT }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ env.P196_CANDIDATE_COMMIT }}-
-      - name: Install the unpinned elan manager for exact toolchain preparation
-        id: elan_install
-        working-directory: repository
-        timeout-minutes: 2
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 90 elan-install -- \
-            bash --noprofile --norc -e -o pipefail -c '
-              curl --fail --silent --show-error --location --connect-timeout 30 --max-time 60 \
-                https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-                | bash -s -- -y --default-toolchain none
-              printf "%s\n" "$ELAN_HOME/bin" >> "$GITHUB_PATH"
-            '
-      - name: Prepare exact Lean 4.19.0 and the official pinned checker
-        id: runtime_prepare
-        working-directory: repository
-        timeout-minutes: 10
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 540 runtime-setup -- \
-            python3 "$P196_CONTROL/prepare_runtime.py" \
-              --repo "$GITHUB_WORKSPACE/repository" \
-              --evidence-dir "$P196_EVIDENCE/runtime" \
-              --github-env "$GITHUB_ENV"
-      - name: Run the relocated alert-checker reproduction regressions
-        id: reproduction_tests
-        working-directory: repository
-        timeout-minutes: 1
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 45 reproduction-regressions -- \
-            python3 calculation/certificates/trace-checking/two-epoch-alert-regressions/test_alert_check.py
-      - name: Run the full canonical compilation, kernel replay and axiom gate
-        id: canonical_gate
-        working-directory: repository
-        timeout-minutes: 330
-        run: |
-          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 30 compiler-selector-check -- \
-            python3 -c '
-          import json, os
+          python3 -I -B - <<'PY'
+          import hashlib
+          import json
+          import os
           from pathlib import Path
-          selectors = ("LAKE_OVERRIDE_LEAN", "LEAN_SYSROOT", "LEAN")
-          present = [name for name in selectors if name in os.environ]
-          expected = Path("lean/lean-toolchain").read_text().strip()
-          observed = os.environ.get("ELAN_TOOLCHAIN")
-          print(json.dumps({"alternate_selectors_present": present, "elan_toolchain": observed, "expected_toolchain": expected}))
-          if present or observed != expected:
-              raise SystemExit("Compiler selection differs from the prepared runtime")
-          '
-          ulimit -v 8388608
-          ulimit -s 65536
-          ulimit -t 1200
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            canonical-verification -- \
-            python3 tools/verify.py --report-json "$P196_EVIDENCE/native-verification.json"
-      - name: Save candidate-bound progress after success or failure
-        id: cache_save
-        if: ${{ always() && steps.candidate_identity.outcome == 'success' }}
-        uses: actions/cache/save@v4
-        timeout-minutes: 2
+          import stat
+          
+          root = Path(os.environ["P196_CONTROL"])
+          evidence = Path(os.environ["P196_EVIDENCE"])
+          expected = {
+              "docs/audit/migrations/source-transport/history-blob-export/export_original_blobs.py": {
+                  "git_blob": "8eaff0e66b1cdbc1aae3fc8ca4eb06dd100fb101",
+                  "bytes": 30232,
+                  "sha256": "b2e21f7515fe21260f71bc854e575cadfa47b986ca879f4a8040daa8573fef55",
+                  "mode": "100644"
+              },
+              "docs/audit/migrations/source-transport/history-blob-export/request.json": {
+                  "git_blob": "43eb7fc9ed1774c59c3e3bfaeb9d6b0a68dfea5d",
+                  "bytes": 17838,
+                  "sha256": "32fa14eee36e8ac589c14af83a987794a3a96282685eb74d699bbccb0ddc454f",
+                  "mode": "100644"
+              }
+          }
+          observed, errors = {}, []
+          def identity(path):
+              if path.resolve(strict=True) != path.absolute() or not stat.S_ISREG(path.stat().st_mode):
+                  raise RuntimeError("Controller leaf is not a direct regular file")
+              raw = path.read_bytes()
+              return {
+                  "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+                  "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                  "mode": "100755" if path.stat().st_mode & 0o111 else "100644",
+              }
+          for path, wanted in expected.items():
+              try:
+                  observed[path] = identity(root / path)
+                  if observed[path] != wanted:
+                      raise RuntimeError("Pinned controller leaf identity differs")
+              except Exception as error:
+                  errors.append(path + ": " + type(error).__name__ + ": " + str(error))
+          try:
+              workflow = identity(root / ".github/workflows/subject-migration.yml")
+          except Exception as error:
+              workflow = {"error": type(error).__name__ + ": " + str(error)}
+              errors.append("Workflow body identity could not be read")
+          receipt = {
+              "schema": "p196.history35-export.controller-inputs.v1",
+              "status": "passed" if not errors else "failed",
+              "controller_commit": os.environ["GITHUB_SHA"],
+              "expected": expected, "observed": observed, "workflow_observed": workflow,
+              "errors": errors, "native_acceptance": "not-assessed",
+          }
+          (evidence / "controller-inputs.json").write_text(
+              json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          if not errors:
+              (evidence / "request.json").write_bytes(
+                  (root / "docs/audit/migrations/source-transport/history-blob-export/request.json").read_bytes())
+          print(json.dumps(receipt, sort_keys=True))
+          raise SystemExit(1 if errors else 0)
+          PY
+      - name: Hydrate exact selected original paths 8567
+        id: source8567
+        uses: actions/checkout@v4
+        timeout-minutes: 4
         with:
-          path: repository/lean/.lake
-          key: lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ env.P196_CANDIDATE_COMMIT }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Preserve step outcomes including setup failures
+          ref: 8567cf203b7dc603f8004065b63774e34b76388c
+          path: .history35-sources/8567
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /docs/ARCHIVE_CONTENTS.md
+            /docs/FILE_INDEX.md
+            /docs/FORMALIZATION_BACKLOG.md
+            /docs/RESEARCH_INDEX.md
+            /docs/catalog/archives.csv.gz
+            /docs/catalog/duplicates.json
+            /docs/catalog/endpoints.csv
+            /docs/catalog/files.csv
+            /docs/catalog/projects.json
+            /docs/catalog/sources.json
+            /docs/catalog/summary.json
+            /docs/history/BRANCH_CONSOLIDATION_2026-12-24.md
+            /docs/history/branch-consolidation-2026-12-24.json
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Hydrate exact selected original paths 8a17
+        id: source8a17
+        uses: actions/checkout@v4
+        timeout-minutes: 4
+        with:
+          ref: 8a17c5b481aa8e5d06f07f19143caad9594c6506
+          path: .history35-sources/8a17
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /docs/ARCHIVE_CONTENTS.md
+            /docs/FILE_INDEX.md
+            /docs/FORMALIZATION_BACKLOG.md
+            /docs/catalog/archives.csv.gz
+            /docs/catalog/duplicates.json
+            /docs/catalog/files.csv
+            /docs/catalog/projects.json
+            /docs/catalog/sources.json
+            /docs/catalog/summary.json
+            /docs/history/BRANCH_CONSOLIDATION_2026-12-24.md
+            /docs/history/branch-consolidation-2026-12-24.json
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Hydrate exact selected original paths f9cb
+        id: sourcef9cb
+        uses: actions/checkout@v4
+        timeout-minutes: 4
+        with:
+          ref: f9cbfe341d87397c2d486840eae0f3d1d044b398
+          path: .history35-sources/f9cb
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /docs/ARCHIVE_CONTENTS.md
+            /docs/FILE_INDEX.md
+            /docs/FORMALIZATION_BACKLOG.md
+            /docs/catalog/archives.csv.gz
+            /docs/catalog/duplicates.json
+            /docs/catalog/files.csv
+            /docs/catalog/projects.json
+            /docs/catalog/sources.json
+            /docs/catalog/summary.json
+            /docs/history/BRANCH_CONSOLIDATION_2026-12-24.md
+            /docs/history/branch-consolidation-2026-12-24.json
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Export and independently reimport the exact 35 original blobs
+        id: export
+        timeout-minutes: 8
+        env:
+          P196_CONTROL: ${{ github.workspace }}/.history35-control
+          P196_SOURCES: ${{ github.workspace }}/.history35-sources
+          P196_EVIDENCE: ${{ runner.temp }}/p196-history35-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          P196_WORK: ${{ runner.temp }}/p196-history35-work-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set +e
+          python3 -I -B "$P196_CONTROL/docs/audit/migrations/source-transport/history-blob-export/export_original_blobs.py" \
+            --control-root "$P196_CONTROL" \
+            --sources-root "$P196_SOURCES" \
+            --request "$P196_CONTROL/docs/audit/migrations/source-transport/history-blob-export/request.json" \
+            --evidence-dir "$P196_EVIDENCE" \
+            --work-dir "$P196_WORK" \
+            --controller-commit "$GITHUB_SHA" \
+            --helper-sha256 "b2e21f7515fe21260f71bc854e575cadfa47b986ca879f4a8040daa8573fef55" > "$P196_EVIDENCE/helper.log" 2>&1
+          p196_export_exit=$?
+          set -e
+          printf '%s\n' "$p196_export_exit" > "$P196_EVIDENCE/helper-exit-code.txt"
+          cat "$P196_EVIDENCE/helper.log"
+          exit "$p196_export_exit"
+      - name: Preserve original outcomes and bounded work cleanup
         id: outcomes
         if: always()
         timeout-minutes: 1
         env:
-          P196_EVIDENCE: ${{ runner.temp }}/physical-migration-native
-          P196_STEP_RESULTS: ${{ toJSON(steps) }}
+          P196_EVIDENCE: ${{ runner.temp }}/p196-history35-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          P196_WORK: ${{ runner.temp }}/p196-history35-work-${{ github.run_id }}-${{ github.run_attempt }}
+          P196_OUTCOME_INITIALIZE: ${{ steps.initialize.outcome }}
+          P196_OUTCOME_CONTROL_CHECKOUT: ${{ steps.control_checkout.outcome }}
+          P196_OUTCOME_CONTROLLER_IDENTITY: ${{ steps.controller_identity.outcome }}
+          P196_OUTCOME_SOURCE8567: ${{ steps.source8567.outcome }}
+          P196_OUTCOME_SOURCE8A17: ${{ steps.source8a17.outcome }}
+          P196_OUTCOME_SOURCEF9CB: ${{ steps.sourcef9cb.outcome }}
+          P196_OUTCOME_EXPORT: ${{ steps.export.outcome }}
         run: |
-          mkdir -p "$P196_EVIDENCE"
-          python3 - <<'PYOUTCOMES' > "$P196_EVIDENCE/job-outcomes.log" 2>&1
-          import datetime
+          python3 -I -B - <<'PY'
+          import datetime as dt
+          import hashlib
           import json
           import os
           from pathlib import Path
-          steps = json.loads(os.environ["P196_STEP_RESULTS"])
-          receipt = {
-              "schema_version": 1,
-              "status": "step-outcomes-recorded",
-              "recorded_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "job": os.environ["GITHUB_JOB"],
-              "control_commit": os.environ["GITHUB_SHA"],
-              "candidate_commit": os.environ["P196_CANDIDATE_COMMIT"],
-              "candidate_tree": os.environ["P196_CANDIDATE_TREE"],
-              "manifest_sha256": os.environ["P196_TRANSPORT_MANIFEST_SHA256"],
-              "steps": {name: {field: value.get(field) for field in ("outcome", "conclusion")}
-                        for name, value in steps.items()},
-              "native_verification": "see-canonical-report-and-phase-status",
-              "main_updated": False,
-              "scope": "Observed workflow step outcomes only; setup or transport success is not proof acceptance.",
+          import shutil
+          import stat
+          import sys
+          
+          evidence = Path(os.environ["P196_EVIDENCE"])
+          evidence.mkdir(parents=True, exist_ok=True)
+          work = Path(os.environ["P196_WORK"])
+          errors = []
+          expected_marker = "p196-history35-work-v1\n" + os.environ["GITHUB_SHA"] + "\n" + (
+              os.environ["GITHUB_RUN_ID"]) + "\n" + os.environ["GITHUB_RUN_ATTEMPT"] + "\n"
+          try:
+              if work.is_symlink():
+                  raise RuntimeError("Work directory became a symlink")
+              if work.exists():
+                  marker = work / "ownership.txt"
+                  if marker.resolve(strict=True) != marker.absolute() or not stat.S_ISREG(marker.stat().st_mode):
+                      raise RuntimeError("Work ownership marker is not a direct regular file")
+                  if marker.read_text(encoding="utf-8") != expected_marker:
+                      raise RuntimeError("Work ownership marker differs; directory retained")
+                  shutil.rmtree(work)
+          except Exception as error:
+              errors.append("work cleanup: " + type(error).__name__ + ": " + str(error))
+          manifest = None
+          path = evidence / "export-manifest.json"
+          if path.is_file():
+              try:
+                  manifest = json.loads(path.read_bytes())
+              except Exception as error:
+                  errors.append("manifest readback: " + type(error).__name__ + ": " + str(error))
+          exit_path = evidence / "helper-exit-code.txt"
+          helper_exit = None
+          if exit_path.is_file():
+              try:
+                  helper_exit = int(exit_path.read_text(encoding="ascii").strip())
+              except Exception as error:
+                  errors.append("exit readback: " + type(error).__name__ + ": " + str(error))
+          steps = {
+              name: os.environ.get("P196_OUTCOME_" + name.upper(), "")
+              for name in ("initialize", "control_checkout", "controller_identity",
+                           "source8567", "source8a17", "sourcef9cb", "export")
           }
-          path = Path(os.environ["P196_EVIDENCE"]) / "job-outcomes.json"
-          with path.open("x", encoding="utf-8") as stream:
-              json.dump(receipt, stream, indent=2, sort_keys=True)
-              stream.write("\n")
-              stream.flush()
-              os.fsync(stream.fileno())
-          print(json.dumps(receipt, sort_keys=True))
-          PYOUTCOMES
-          cat "$P196_EVIDENCE/job-outcomes.log"
-      - name: Preserve all phase receipts and raw logs
+          extra_commit = manifest.get("additional_original_commit") if isinstance(manifest, dict) else None
+          if steps["export"] == "success":
+              if (helper_exit != 0 or not isinstance(manifest, dict)
+                      or manifest.get("status") != "passed"
+                      or manifest.get("observed_original_object_count") != 35
+                      or manifest.get("fresh_store_verified_object_count") != 35
+                      or not isinstance(extra_commit, dict)
+                      or extra_commit.get("git_object") != "c77d7a56b92eaf1f47e05308f72dcb49aff22016"
+                      or extra_commit.get("tree") != "cdc15f9d15fe1eae2fdadc3d8f5b0e348af7f20d"
+                      or extra_commit.get("included_in_blob_pack") is not False):
+                  errors.append("Successful helper step lacks complete 35-blob and separate c77 receipts")
+          log_path = evidence / "helper.log"
+          raw = log_path.read_bytes() if log_path.is_file() else None
+          receipt = {
+              "schema": "p196.history35-export.outcomes.v1",
+              "at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+              "controller_commit": os.environ["GITHUB_SHA"], "controller_ref": os.environ["GITHUB_REF"],
+              "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "steps": steps, "helper_returncode": helper_exit, "errors": errors,
+              "export_status": manifest.get("status") if isinstance(manifest, dict) else "not-run-or-receipt-missing",
+              "pack": manifest.get("pack") if isinstance(manifest, dict) else None,
+              "additional_original_commit": extra_commit,
+              "work_removed": not work.exists(),
+              "helper_log": {"missing": raw is None, "bytes": len(raw) if raw is not None else None,
+                             "sha256": hashlib.sha256(raw).hexdigest() if raw is not None else None},
+              "native_acceptance": "not-assessed",
+              "provider_job_acceptance": "requires-completed-provider-receipt",
+          }
+          (evidence / "job-outcomes.json").write_text(
+              json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          print(json.dumps(receipt, sort_keys=True), flush=True)
+          if raw is not None:
+              sys.stdout.buffer.write(raw)
+              sys.stdout.buffer.flush()
+          raise SystemExit(1 if errors else 0)
+          PY
+      - name: Retain exact source custody and original failure evidence
         id: evidence_upload
         if: always()
         uses: actions/upload-artifact@v4
         timeout-minutes: 3
         with:
-          name: physical-migration-native-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/physical-migration-native/
+          name: history35-original-blobs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-history35-evidence-${{ github.run_id }}-${{ github.run_attempt }}/
           if-no-files-found: error
+          compression-level: 0
           retention-days: 30
