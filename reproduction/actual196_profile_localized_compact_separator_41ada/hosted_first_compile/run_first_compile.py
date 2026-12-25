@@ -271,8 +271,8 @@ def validate_receipt(plan, inputs, old, closure, evidence, provenance):
          all(cr['protected_inputs_before'].get(name) == pin for name, pin in old.items()),
          'Original full protected map and new source preserved in actual compile')
     need(old_snapshot(inputs) == old, 'Original protections after compile')
-    source_snapshot = checked(stage / 'source.lean.snapshot', plan['source_sha256'], 12766)
-    checked(TARGET, plan['source_sha256'], 12766)
+    source_snapshot = checked(stage / 'source.lean.snapshot', plan['source_sha256'], 6302)
+    checked(TARGET, plan['source_sha256'], 6302)
     obj = checked(stage / 'module.olean', cr['object_sha256'], cr['object_bytes'])
     need(type(cr['object_bytes']) is int and cr['object_bytes'] >= 64, 'Genuine new object size')
     with obj.open('rb') as stream:
@@ -323,14 +323,14 @@ def execute(package, evidence, state):
     plan = load_json(package / 'plan.json', PLAN_SHA)
     need(plan['status'] == 'BOUND_ACTUAL_COMPACT_FIRST_COMPILE_PENDING_ACTIVATION' and
          plan['module'] == MODULE and plan['module_count'] == 1 and plan['endpoint_count'] == 4 and
-         plan['endpoints'] == ['Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.negative_id_is_signed_negation', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.numeric_clause_length', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.numeric_clause_iff', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.checked_certificate_unreachable', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.checked_numeric_clause_valid', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.numeric_clause_rejects_reference'] and
+         plan['endpoints'] == ['Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Localized.agreement_preserves_closed_set', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Localized.valid_for_supported_witness', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Localized.local_implies_compact', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Localized.falsified_by_reference'] and
          plan['accepted_dependencies'] == 85 and
          plan['protected_paths'] == PROTECTED_COUNT and plan['target_closure'] == 86 and
          plan['hosted_target_compile_limit'] == 1 and plan['official_replays'] == 0 and
          plan['first_timeout_seconds'] == 60 and plan['address_space_limit_bytes'] == 8589934592,
          'Frozen first-compile-only scope')
     workspace, parent_inventory, provenance = context(package, plan, evidence)
-    checked(package / 'history/root_source_api_review.json', plan['source_preparation_review_sha256'])
+    checked(package / 'compile_source/independent_source_API_review.json', plan['source_preparation_review_sha256'])
     guard_source = checked(package / 'require_actual_dependencies.py', plan['dependency_guard_sha256'])
     spec = importlib.util.spec_from_file_location('p196_compact_numeric_clause_original_dependency_guard', guard_source)
     guard = importlib.util.module_from_spec(spec)
