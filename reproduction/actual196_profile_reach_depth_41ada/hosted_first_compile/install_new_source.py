@@ -3,7 +3,7 @@ import hashlib,json,os
 R=Path('/workspace/scratch/41adaf5a294f');D=R/'profile_reach_depth/first_compile';P=D/'prepared_source';B=R/'anchored_successor_normalization/native/lean';target=B/'P196/FoldedDFAMonitor/AnchoredReachableOrder/ProfileReachDepth.lean'
 def sha(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-REVIEW_SHA = None
+REVIEW_SHA = '441074fe56b9c007e562417e63d62343a3f294432fbf52d6235cd85f76ed7f9c'
 if not isinstance(REVIEW_SHA, str) or len(REVIEW_SHA) != 64 or any(c not in '0123456789abcdef' for c in REVIEW_SHA):
  raise RuntimeError('Independent depth compile operations review is unbound')
 review_path=Path('/tmp/p196_depth_compile_operations_independent_review/final_independent_review.json');review_raw=review_path.read_bytes();assert hashlib.sha256(review_raw).hexdigest()==REVIEW_SHA;review=json.loads(review_raw)
