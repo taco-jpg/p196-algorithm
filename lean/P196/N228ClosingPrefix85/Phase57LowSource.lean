@@ -66,8 +66,10 @@ theorem phase57_prefix3_source (P T : List Nat)
   have hgate : exitCarry (a::F).reverse 0=0 := by
     have hg := h57.2.1
     change (if exitCarry (a::F).reverse 0=0 then true else false)=true at hg
-    by_contra hn
-    simp [hn] at hg
+    by_cases hz : exitCarry (a::F).reverse 0=0
+    · exact hz
+    · rw [if_neg hz] at hg
+      cases hg
   rw [high_cons] at hgate
   have ha10 : a<10 := by omega
   have hak10 : a+exitCarry F.reverse 0<10 := by omega

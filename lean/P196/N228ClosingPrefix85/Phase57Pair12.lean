@@ -77,8 +77,10 @@ theorem phase57_prefix12_pair_source (P T : List Nat) (b : Nat)
   have hgate : exitCarry (a::c::G).reverse 0=0 := by
     have hg := h57.2.1
     change (if exitCarry (a::c::G).reverse 0=0 then true else false)=true at hg
-    by_contra hn
-    simp [hn] at hg
+    by_cases hz : exitCarry (a::c::G).reverse 0=0
+    · exact hz
+    · rw [if_neg hz] at hg
+      cases hg
   have hgate' : (a+(c+exitCarry G.reverse 0)/10)/10=0 := by
     simpa only [high_cons] using hgate
   have hp := take_window_prefix closing57 [a,c] G
