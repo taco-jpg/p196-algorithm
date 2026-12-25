@@ -1,2 +1,0 @@
-# Y30 idea log
-- Dead subcase only: with unchanged/charge-neutral finite collar, (dq,dk,r)=(1,2,1) violates mod 9; a fixed insertion remains possible iff Δχ = Δ(sum J + sum C/2) ≡ 3 (mod 9). The narrow family J=∅, C=(a,b,b,a) -> J'=(e), C'=(b,b), e−a≡3 had 0/1,860 exact returns at q=14,k=100 after the necessary target-mod-11 filter; this is not a global obstruction and longer active seams remain open.
