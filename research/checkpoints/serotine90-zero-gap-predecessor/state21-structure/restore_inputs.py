@@ -31,7 +31,7 @@ TARGET_MODULES = [
     "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21CentreExit"
 ]
 TARGET_BLOBS = {
-    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NineStrip": "0cc7a036dda6ec49aaf2334f5046138446a44c71",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NineStrip": "292603a7227de020e7034a8bfc683f8b91bd63c1",
     "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21CentreExit": "01ce71e70cd09dab227668c3253b01eb58025773"
 }
 TARGET_IMPORTS = {
