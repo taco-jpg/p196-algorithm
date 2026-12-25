@@ -1,62 +1,19 @@
-# R94 generic ancestry: ten modules, ten endpoints
+# Generic ancestry ten-module corrective retry
 
-This packet prepares ten new checkpoint modules for original strict compilation, same-object official Lean checker replay, 和 complete imported intended-type/allowed-axiom audits. It is a TARGET_ONLY packet. New native acceptance, candidate identity, 和 run identity remain null until root publishes 和 activates the reviewed candidate.
+This TARGET_ONLY preparation keeps exactly ten modules, ten endpoints, 222 explicit audit arguments, seven genuine original imports, and the same seventeen-node closed graph.
 
-## Exact scope
+## Actual original failure
 
-| Module | Endpoint | Explicit audit arguments |
-|---|---|---:|
-| `TenSeventeenSixSevenOneNineFirstGrowthSixth` | `physical_five_step_first_growth_sixth_rows` | 26 |
-| `TenSeventeenSixSevenOneNineFirstGrowthSeventhBound` | `physical_six_step_first_growth_seventh_bounds` | 31 |
-| `TenSeventeenSixSevenOneNineFirstGrowthSeventhRows` | `physical_six_step_first_growth_seventh_rows` | 32 |
-| `TenSeventeenSixSevenOneNineSecondNongrowthIncoming` | `physical_two_step_second_nongrowth_incoming` | 12 |
-| `TenSeventeenSixSevenOneNineSecondNongrowthFifth` | `physical_six_step_second_nongrowth_fifth_rows` | 33 |
-| `TenSeventeenSixSevenOneNineSecondNongrowthSixth` | `physical_six_step_second_nongrowth_sixth_rows` | 35 |
-| `TenSeventeenSixSevenOneNineSixteenNineTwoPast` | `physical_five_step_incoming_sixteen_nine_two` | 20 |
-| `TenSeventeenSixSevenOneNineThirdFamilyFifthRows` | `physical_two_step_third_family_fifth_rows` | 16 |
-| `TenSeventeenSixSevenOneNineThirdFamilySixthRows` | `physical_two_step_third_family_sixth_rows` | 17 |
-| `TenSeventeenSixSevenOneNineThirdPastParityControl` | `actual_three_step_counterexample_to_a_exclusion` | 0 |
+Candidate 450f9811cc68b71d1f913f5d66e08a18c78497fe ran once as 51761031214 / job 160016047915. The first FirstGrowthSixth compilation returned 1 after 7.134870375999981 seconds: line 40:17 unused variable `hq`, with warningAsError still enabled. No new module passed, no target replay or imported audit ran, and the other nine modules were unattempted. Actual evidence 263698320073d32abf33cc9faee8dbdffdfbeb68 is the comparison base and required first parent. Intake 1421390e10a4a86978c639c375ace1f9b908c267 retains all 28 noncontrol readable records, 144 archive-member identities, the full original log, and the intact 9819545-byte archive's three original Git parts.
 
-The ten audits apply all222 ordered inputs. The final literal control has zero parameters; its entire closed proposition is checked. Nine existing source-level review records remain bound. Frozen DATA supplies no separate source-peer-review locator for that literal control, so none is invented.
+## Exact source and controller correction
 
-## Original accepted imports
+Repaired source b34514da09407cc01ec905f449a144f1c9b37272 inserts one underscore in the private binder of eighteen_high_zero: `hq` becomes `_hq`. Every other source byte, every proof body, all ten public types, all 222 audit inputs, and all ten audit files remain unchanged. Repair d21533bcb5bea0c793511e7068d6c2bc00693dc9 and independent 15-check review e35d6a4e29ed595458177f25cbff1bd8d3ace6e2 bind the exact reversible edit. No native acceptance is inferred from source review.
 
-The closed project graph contains17 modules: ten fresh targets 和 exactly seven original accepted imports, with two canonical-report records 和 five original raw same-object receipt records. Exact source/object bytes, genuine old trace/key fields, original report/runtime/stage/audit provenance, 和 four archive descriptors remain those reviewed in CORE.
+The runner changes only its exact comparison-base literal. The workflow changes only BASE_COMMIT and the expected manifest digest. The original CORE, source inventory, source-review index, and completed reviews remain historical artifacts; the correction-binding supplement supplies the effective sole source override. The original checkpoint 50 overlay is already in the actual base and must not be reapplied with the obsolete failed source hash.
 
-The original seven imports are:
-- `P196.Foundations.LychrelDigitSums`
-- `P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction`
-- `P196.Prefix10171.Branch1279.PhysicalTransport`
-- `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineFiveSevenIncoming`
-- `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineFirstGrowthFifth`
-- `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineFirstGrowthFiveStepFifth`
-- `P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineFiveThirteenSeventeenIncoming`
+## Unchanged native and custody boundary
 
-Only Std is an external runtime module. The original import objects are restored unchanged before native work. Accepted dependency source builds, checker replays, audit processes, Lake build commands, 和 canonical verifier commands remain zero. No trace or replay key is synthesized.
+Strict official Lean 4.19 compilation, official same-object lean4checker replay, complete imported expected-type examples, and allowed-axiom checks remain mandatory for each fresh module. All seven original imports are restored unchanged; no accepted proof is compiled, replayed, or audited again. The registry, dependency descriptor, parser, AGENTS policy, official runtime/checker, publisher, and 22 native helper bodies are unchanged.
 
-## Actual comparison base 和 retained evidence
-
-The candidate comparison base is `b34179f4105cad9633e11e2319dcf8ecc857e0c9`, tree `b89507fce1e8c57f7ffefdb87877323a84964af7`, containing original FirstPast run51755146700's evidence. That original source `c109eccac91f591e7825e7b2f1b3290967c172d4` passed strict compile, official replay, 和 its complete46-input audit. Its acceptance is preserved through intake `d9e7e96db65ae7caf297ecb50b859cff671f9833`, original readable receipts, exact archive parts, 和 independent review `0865504796dd216125da112b1486a6d0a6a26e2a`. FirstPast is unreachable in this fresh scope.
-
-All247 prior manifest paths survive. Only the reviewed runner, dependency descriptor, 和 registry are replaced; all other244 file pins remain identical. The preceding FirstPast failure 和 Rows timeout records stay intact in the original intake, inherited files, 和 Git ancestry.
-
-Checkpoint50 `5188053c8de64da3219c5e8b26ce8f4fecbcb12b` contributes exactly216 excluded context entries, including its manifest `e9353e9983cff4fb72409f208654c5b659deb7f0`. These research files do not expand the ten native targets or seven restored imports.
-
-## Reviewed controls
-
-- Frozen CORE: `73db8f38933a9b8bf7819bbd843269316727311e`.
-- Root CORE61 review: `fb053ce92446adf20a69d20a71664afccdd8de7a`.
-- Independent CORE44 plus150 binding checks: `ca1b15dc035623245e299d53da1a73a15b2b53f8`.
-- Runner: `74becd9a01091b33615f59e01a9b4f070ac80cda`.
-- Dependency descriptor: `cd137286285b163391ecb6d0bd2b03ff62cf5596`.
-- Registry: `2b457d0eccaf870e7cb4263d762633d70f36a9bd`.
-
-The runner retains the reviewed native engine 和 all22 unchanged helper bodies. Its eleven baseline changes are scope/count/base substitutions. The workflow has eight exactly reversible substitutions: title, fresh trigger paths, comparison base, manifest digest, two scope captions, artifact namespace, 和 ten-endpoint success guard.
-
-## Runtime, limits, 和 publication
-
-Official Lean4.19.0, its release/compiler/shared-library hashes, 和 official lean4checker source `e11f65c651edd58d68ba260015d2bfde5102cd7f` remain pinned. Every proof stage retains one CPU, `-j1`, `Elab.async=false`, warnings as errors, `autoImplicit=false`,8GiB address space,64MiB stack, 和1200seconds. The job/native-step limits remain355/305minutes.
-
-The unchanged publisher `56a7a6f0bf78024c5631e3cc29e629c888c52428` preserves actual successes, failures, sources, objects, diagnostics, 和 receipts on the same finite branch. It requires the branch tip to equal the actual candidate SHA, uses nonforce publication, retains4MiB archive parts, 和 prevents evidence commits from retriggering proof work. Only duplicate official-checker executable bytes are omitted; mathematical files remain preserved.
-
-Root owns final review, actual candidate publication, 和 activation. This preparation performs no native process, tree/ref mutation, or workflow launch. Canonical active integration remains a separate gate. P196 remains unresolved.
+Limits remain 1 CPU, 8 GiB address space, 64 MiB stack, 1200 seconds per stage, 355-minute job and 305-minute native step. Same finite branch, expected-head checks, nonforce updates, and complete failure preservation remain intact. Fresh candidate/run/acceptance fields remain null; root alone reviews and activates. No tree/ref/native action was performed by preparation. P196 is unresolved.
