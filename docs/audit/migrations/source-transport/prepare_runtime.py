@@ -244,7 +244,8 @@ def prepare(repo: Path, evidence_dir: Path, github_env=None, *, runner=None, env
         if not os.access("/usr/bin/timeout", os.X_OK):
             raise PreparationFailure("GNU timeout is required")
         command(["elan", "toolchain", "install", TOOLCHAIN], repo / "lean", 600)
-        selected = command(["elan", "which", "--toolchain", TOOLCHAIN, "lean"], repo / "lean", 60).decode().strip()
+        environ["ELAN_TOOLCHAIN"] = TOOLCHAIN
+        selected = command(["elan", "which", "lean"], repo / "lean", 60).decode().strip()
         executable = Path(selected)
         if not executable.is_absolute() or executable.is_symlink():
             raise PreparationFailure("Elan must select an absolute regular native executable")
