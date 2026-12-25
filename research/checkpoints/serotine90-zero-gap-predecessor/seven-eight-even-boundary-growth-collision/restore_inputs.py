@@ -305,7 +305,7 @@ CONTROL_PRODUCER_GROWTH_PREFIX = "original/growth/"
 
 GROWTH_COLLISION_MODULE = "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenBoundaryGrowthCollision"
 GROWTH_COLLISION_MODULES = [GROWTH_COLLISION_MODULE]
-GROWTH_COLLISION_BLOBS = {GROWTH_COLLISION_MODULE: "ae322ac6facf0d4157caf788e949417123605d7c"}
+GROWTH_COLLISION_BLOBS = {GROWTH_COLLISION_MODULE: "2ccb33c159943e92643c159f2462545d18337cd7"}
 GROWTH_COLLISION_IMPORTS = {GROWTH_COLLISION_MODULE: [CONTROL_MODULE]}
 GROWTH_COLLISION_ENDPOINTS = {GROWTH_COLLISION_MODULE: ["P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenBoundaryGrowthCollision.central_eleven_growth_collision_control"]}
 GROWTH_COLLISION_AUDITS = GROWTH_COLLISION_ENDPOINTS[GROWTH_COLLISION_MODULE]
@@ -1003,7 +1003,7 @@ def require_growth_collision_target_pins():
             "Growth-collision scope must be two imports, one new module, one audit")
     require(set(GROWTH_COLLISION_BLOBS) == {GROWTH_COLLISION_MODULE}
             and GROWTH_COLLISION_BLOBS[GROWTH_COLLISION_MODULE]
-                == "ae322ac6facf0d4157caf788e949417123605d7c",
+                == "2ccb33c159943e92643c159f2462545d18337cd7",
             "Reviewed growth-collision source identity differs")
 
 

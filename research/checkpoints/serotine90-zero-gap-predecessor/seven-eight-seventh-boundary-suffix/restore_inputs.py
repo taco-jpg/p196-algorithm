@@ -4277,7 +4277,7 @@ PULLBACK_MODULES = [
     "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback"
 ]
 PULLBACK_BLOBS = {
-    "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback": "6b0dd5991e890947ad9fa19cb0c1b86af07b55d3"
+    "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback": "a09bc28361e546b631dd8fd51a59c1c588920f37"
 }
 PULLBACK_IMPORTS = {
     "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback": [
@@ -4784,36 +4784,36 @@ SUFFIX_AUDITS = [endpoint for module in SUFFIX_MODULES for endpoint in SUFFIX_EN
 SUFFIX_PRODUCER = {
     "metadata": {
         "tag": "pullback",
-        "id": None,
-        "run_id": None,
-        "run_attempt": None,
-        "name": None,
-        "source_commit": None,
-        "base_commit": None,
-        "zip_bytes": None,
-        "sha256": None,
-        "binding_count": None,
+        "id": 17832854003,
+        "run_id": 51747376223,
+        "run_attempt": 1,
+        "name": "serotine90-seven-eight-even-source-pullback-evidence-51747376223-1",
+        "source_commit": "99cdafacee4e0fc37f3539ad0d98f084244aa200",
+        "base_commit": "04e7c2ff3e03e38a14a06123fd10dcfbb2afb95a",
+        "zip_bytes": 478572590,
+        "sha256": "30c2e765c73c9a33bfe08151ad409dabcae946847246e0bbbea0bc10cc9e865d",
+        "binding_count": 7759,
         "binding_pin": {
-            "bytes": None,
-            "sha256": None
+            "bytes": 2388035,
+            "sha256": "759edf4317ed61af841b594cb03b3e15cf4a137d068bf277384ae099329b6074"
         },
         "report_pin": {
-            "bytes": None,
-            "sha256": None
+            "bytes": 812010,
+            "sha256": "cec95ec7e39a1d256503c7565d3359143774b24f41c3f7d00c97fd7b085f8751"
         },
         "acceptance_pin": {
-            "bytes": None,
-            "sha256": None
+            "bytes": 55089,
+            "sha256": "5be7477524149347529cb8731cd28bb3ca3317795e3eadbf315ca3713d6a36d3"
         },
         "ledger_pin": {
-            "bytes": None,
-            "sha256": None
+            "bytes": 4528,
+            "sha256": "495ee399fb4d9a9d1a32f79e1ccd0a2ef79e361c7b6dad837bd837ee4b3759db"
         },
         "source_git_blobs": {
-            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback": None
+            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback": "a09bc28361e546b631dd8fd51a59c1c588920f37"
         },
         "accepted_replay_keys": {
-            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback": None
+            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback": "21cb5e97a9740b613a3f9db0516bd3e559e68adc888d060f6ba8123857d4e38f"
         },
         "expected_fresh_modules": 1,
         "expected_fresh_replays": 1,
@@ -4824,10 +4824,10 @@ SUFFIX_PRODUCER = {
         "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback"
     ],
     "blobs": {
-        "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback": None
+        "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback": "a09bc28361e546b631dd8fd51a59c1c588920f37"
     },
     "keys": {
-        "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback": None
+        "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback": "21cb5e97a9740b613a3f9db0516bd3e559e68adc888d060f6ba8123857d4e38f"
     },
     "imports": {
         "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback": [
@@ -4851,13 +4851,13 @@ SUFFIX_PRODUCER = {
     "intake": "serotine90-seven-eight-even-source-pullback-intake.json",
     "log": "serotine90-seven-eight-even-source-pullback-verification.log",
     "fixed_files": {
-        "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-pullback/restore_inputs.py": None,
-        "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-pullback/preflight.py": None,
-        "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-pullback/check_result.py": None,
-        "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-pullback/collect_evidence.py": None,
-        "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-pullback/candidate-inputs.json": None,
-        ".github/workflows/research-serotine90-seven-eight-even-source-pullback.yml": None,
-        "lean/registry.d/Actual196ZeroGapSevenEightEvenSourcePullback.json": None
+        "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-pullback/restore_inputs.py": "27a2536df9700b6ae5b4733657589f4db1bc1946",
+        "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-pullback/preflight.py": "2ea63af4487af6425c7e78c424b48573db64bc4e",
+        "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-pullback/check_result.py": "47e21a2eb93e13378db6b02c92a3a83f38dea1f6",
+        "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-pullback/collect_evidence.py": "fb5768b7d6d73e0d134559a4306f3ee3ffc48589",
+        "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-pullback/candidate-inputs.json": "a6014dd060bbcdb1afa2e377f31e397ccd576da1",
+        ".github/workflows/research-serotine90-seven-eight-even-source-pullback.yml": "8aea2ecaf8bb1e4490d074e47dde512fd9faf52f",
+        "lean/registry.d/Actual196ZeroGapSevenEightEvenSourcePullback.json": "85c8a0c53e0b457773eabbedb2a2a0e67028cb9c"
     },
     "source_checkpoints": {
         "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightEvenSourcePullback": "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-even-source-pullback/ZeroGapSevenEightEvenSourcePullback.lean.txt"
