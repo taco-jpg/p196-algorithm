@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroBinaryTailSevenCenter
+#print axioms Direct196Overflow.AZeroBinaryTailSevenCenter.seven_even_R_terminal_impossible
+#print axioms Direct196Overflow.AZeroBinaryTailSevenCenter.seven_even_P_terminal_impossible

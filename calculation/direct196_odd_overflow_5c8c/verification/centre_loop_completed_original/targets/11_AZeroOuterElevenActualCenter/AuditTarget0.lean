@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroOuterElevenActualCenter
+#print axioms Direct196Overflow.AZeroOuterElevenActualCenter.actual_outer_eleven_R_center_impossible
+#print axioms Direct196Overflow.AZeroOuterElevenActualCenter.actual_outer_eleven_before_R_center

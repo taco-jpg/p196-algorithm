@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroComplementaryCenter
+#print axioms Direct196Overflow.AZeroComplementaryCenter.complementary_even_R_terminal_impossible
+#print axioms Direct196Overflow.AZeroComplementaryCenter.complementary_even_P_terminal_impossible

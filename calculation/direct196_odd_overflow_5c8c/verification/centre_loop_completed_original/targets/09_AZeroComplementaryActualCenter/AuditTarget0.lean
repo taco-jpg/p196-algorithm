@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroComplementaryActualCenter
+#print axioms Direct196Overflow.AZeroComplementaryActualCenter.actual_complementary_R_center_impossible
+#print axioms Direct196Overflow.AZeroComplementaryActualCenter.actual_complementary_before_R_center

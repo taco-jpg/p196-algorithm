@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroOuterElevenCenter
+#print axioms Direct196Overflow.AZeroOuterElevenCenter.outer_eleven_even_R_terminal_impossible
+#print axioms Direct196Overflow.AZeroOuterElevenCenter.outer_eleven_even_P_terminal_impossible
