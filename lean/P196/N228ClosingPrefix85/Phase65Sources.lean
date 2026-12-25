@@ -19,14 +19,32 @@ private theorem phase66_next_two_scalar (b c k : Nat)
     (b=1 ∨ b=10) ∧ (c=8 ∨ c=17) := by
   have hq : (c+k)/10≤1 := by omega
   have hr : (b+(c+k)/10)/10≤1 := by omega
+  have hqCases : (c+k)/10=0 ∨ (c+k)/10=1 := by omega
+  have hrCases : (b+(c+k)/10)/10=0 ∨ (b+(c+k)/10)/10=1 := by omega
+  have hbCases : b/10=0 ∨ b/10=1 := by omega
   have hd := Nat.mod_add_div b 10
-  have hb' : b=1 ∨ b=10 := by omega
+  have hb' : b=1 ∨ b=10 := by
+    rcases hrCases with hr0|hr0 <;> rcases hbCases with hb0|hb0
+    all_goals
+      rw [hb0] at hd
+      rw [hr0] at h1
+      omega
   refine ⟨hb',?_⟩
-  rcases hb' with rfl | rfl
-  · simp at h2
-    omega
-  · simp at h2
-    omega
+  rcases hb' with rfl|rfl
+  · have hcdec := Nat.mod_add_div c 10
+    have hcCases : c/10=0 ∨ c/10=1 := by omega
+    rcases hqCases with hq0|hq0 <;> rcases hcCases with hc0|hc0
+    all_goals
+      rw [hc0] at hcdec
+      simp only [hq0,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] at h2
+      omega
+  · have hcdec := Nat.mod_add_div (c+1) 10
+    have hcCases : (c+1)/10=0 ∨ (c+1)/10=1 := by omega
+    rcases hqCases with hq0|hq0 <;> rcases hcCases with hc0|hc0
+    all_goals
+      rw [hc0] at hcdec
+      simp only [hq0,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] at h2
+      omega
 
 private theorem phase66_prefix5_formula (b c k : Nat)
     (hb : b≤18) (hc : c≤18) (hk : k≤1) :

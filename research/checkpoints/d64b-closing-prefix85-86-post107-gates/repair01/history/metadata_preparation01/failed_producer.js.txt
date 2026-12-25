@@ -1,0 +1,176 @@
+function preparePost107Repair01(input,u){
+  const copy=x=>JSON.parse(JSON.stringify(x));
+  const json=x=>JSON.stringify(x,null,2)+'\n';
+  const pin=body=>({git_blob:u.gitBlob(body),...u.hash(body)});
+  const flat=x=>{const body=typeof x==='string'?x:x.body; if(typeof body!=='string')throw Error('Missing exact body'); const q=pin(body); const expected=typeof x==='string'?null:(x.pin||x); if(expected?.git_blob&&expected.git_blob!==q.git_blob)throw Error('Git body mismatch'); if(expected?.sha256&&expected.sha256!==q.sha256)throw Error('SHA body mismatch'); return {body,...q};};
+  const assert=(x,s)=>{if(!x)throw Error(s);};
+  const p=copy(input.original),d=copy(input.diagnostic),m=copy(p.manifest),cl=copy(p.source_closure);
+  const D=m.control_path, H=D+'/history/attempt01', J=D+'/history/diagnostic01', C=D+'/repair01';
+  const W='.github/workflows/research-d64b-closing-prefix86-phases7273.yml';
+  const DW='.github/workflows/research-d64b-post107-sixcases-diagnostic01.yml';
+  const DIAG='research/checkpoints/d64b-post107-sixcases-diagnostic01';
+  const parent='0899d5e6e6631238eccbca3d54cdb67c034c8609';
+  const parentTree='0dc4122ac226e2839c3db312da14318a6ea92d7e';
+  const failed='10c959db6680b1d5d92f38b01e248c7ffd3e245f';
+  assert(m.base_commit==='3eee301b33595e894c9ebb76736f4eae4fd0ded2','Accepted baseline');
+  assert(input.diagnostic_actual.candidate_commit===parent&&input.diagnostic_actual.candidate_tree===parentTree&&input.diagnostic_actual.sole_parent===failed,'Exact diagnostic ancestry');
+  assert(JSON.parse(input.diagnostic_outcome.body).accepted_mathematical_result!==true,'No diagnostic acceptance');
+  const files={},history={};
+  const add=(path,x,retain=true)=>{const f=flat(x);if(files[path])throw Error('Duplicate output '+path);files[path]=f;if(retain)m.retained_evidence[path]=pin(f.body);return f;};
+  const hist=(name,x)=>{const f=add(name,x);history[name]=pin(f.body);return f;};
+  for(const key of ['manifest.json','source_closure.json','preflight.py','collect.py'])
+    hist(H+'/'+key,p.files[D+'/'+key]);
+  hist(H+'/canonical_workflow.yml.txt',p.files[W]);
+  hist(H+'/independent_final_controls_review.json',input.original_peer);
+  hist(H+'/activation_intent.json',input.original_intent);
+  hist(H+'/activation_receipt.json',input.original_activation);
+  hist(H+'/original_job.log',input.original_log);
+  hist(H+'/verification.json',input.original_report);
+  hist(H+'/source_bound_receipt.json',input.original_receipt);
+  hist(H+'/failure_record.json',input.original_failure);
+  hist(H+'/artifact_inventory.json',input.original_inventory);
+  hist(J+'/control_packet.json',input.diagnostic_packet);
+  hist(J+'/independent_final_controls_review.json',input.diagnostic_peer);
+  hist(J+'/activation_intent.json',input.diagnostic_intent);
+  hist(J+'/activation_receipt.json',input.diagnostic_activation);
+  hist(J+'/original_job.log',input.diagnostic_log);
+  hist(J+'/target.log',input.diagnostic_target);
+  hist(J+'/execution_receipt.json',input.diagnostic_receipt);
+  hist(J+'/outcome.json',input.diagnostic_outcome);
+  hist(J+'/artifact_inventory.json',input.diagnostic_inventory);
+  hist(J+'/intent.json',input.diagnostic_execution_intent);
+  hist(J+'/preflight.json',input.diagnostic_preflight);
+  hist(J+'/original_active_diagnostic_workflow.yml.txt',d.files[DW]);
+  hist(J+'/paused_canonical_workflow.yml.txt',d.files[W]);
+  const workflowOld=d.files[DW].body;
+  const workflowNeedle='branches: ['+m.branch+']';
+  assert(workflowOld.split(workflowNeedle).length-1===1,'Single diagnostic trigger');
+  const held='branches: [research/d64b-held-post107-sixcases-diagnostic01]';
+  const diagnosticPaused=workflowOld.replace(workflowNeedle,held);
+  assert(diagnosticPaused.replace(held,workflowNeedle)===workflowOld,'Diagnostic inverse');
+  add(DW,diagnosticPaused);
+  add(W,p.files[W],false);
+  assert(d.files[W].body.replace('branches: [research/d64b-held-post107-canonical-diagnostic01]',workflowNeedle)===p.files[W].body,'Canonical exact restoration');
+  const externalDiagnostics=Object.keys(d.files).filter(x=>x!==W).sort();
+  assert(externalDiagnostics.length===9,'Nine exact retained diagnostic paths');
+  const mirrors={};
+  for(const path of externalDiagnostics){
+    const f=path===DW?files[DW]:flat(d.files[path]);
+    m.retained_evidence[path]=pin(f.body);
+    if(path!==DW){
+      const rel=path.slice(DIAG.length+1);
+      mirrors[path]=J+'/retained_controls/'+rel;
+      hist(mirrors[path],f);
+    }else{
+      mirrors[path]=J+'/held_diagnostic_workflow.yml.txt';
+      hist(mirrors[path],f);
+    }
+  }
+  const repairs=[];
+  for(const r of input.repairs){
+    const module=r.module,old=m.modules[module],next=flat(r.source),peer=flat(r.peer);
+    assert(old&&!old.present_in_pinned_base&&m.new_modules.includes(module),'Selected repair');
+    assert(JSON.stringify(old)===JSON.stringify(cl.modules[module]),'Original closure row exact');
+    const pr=JSON.parse(peer.body);
+    assert(pr.source.git_blob===next.git_blob&&pr.source.sha256===next.sha256&&pr.canonical_required===true&&pr.accepted_mathematical_result===false,'Source peer binds pending source');
+    const oldSource=flat(p.files[old.path]);
+    assert(oldSource.git_blob===old.git_blob,'Old source identity');
+    const reviewPath=D+'/source_reviews/'+module.replaceAll('.','_')+'.json';
+    hist(H+'/'+module.split('.').at(-1)+'.lean.txt',oldSource);
+    hist(H+'/'+module.split('.').at(-1)+'_source_review.json',p.files[reviewPath]);
+    add(old.path,next,false);
+    add(reviewPath,peer);
+    const packetPath=C+'/'+module.split('.').at(-1)+'_source_preparation.json';
+    add(packetPath,r.packet);
+    const row={...copy(old),git_blob:next.git_blob,sha256:next.sha256,bytes:next.bytes,
+      origin:{kind:'same_frozen_module_private_proof_repair_independently_reviewed_canonical_pending',
+        source_review:pin(peer.body),previous_source:pin(oldSource.body),previous_origin:copy(old.origin)}};
+    m.modules[module]=row;cl.modules[module]=copy(row);
+    repairs.push({module,path:old.path,previous_source:pin(oldSource.body),repaired_source:pin(next.body),
+      source_peer:pin(peer.body),source_packet:pin(flat(r.packet).body),active_source_review_path:reviewPath,
+      imports_unchanged:JSON.stringify(old.imports)===JSON.stringify(row.imports)});
+  }
+  assert(repairs.length===2,'Exactly two proof repairs');
+  const overlay={
+    schema:'p196-post107-frozen25-proof-repair-overlay-v1',status:'TWO_PRIVATE_PROOF_REPAIRS_SOURCE_REVIEWED_CANONICAL_REQUIRED',
+    mathematical_scope_frozen:true,original_frozen_scope:copy(p.source_scope),
+    original_frozen_summary:pin(p.files[D+'/frozen_source_scope25_summary.json'].body),
+    accepted_base:m.base_commit,accepted_base_tree:m.base_tree_sha,immediate_parent:parent,immediate_parent_tree:parentTree,
+    original_failed_canonical:{commit:failed,run_id:51825727832,job_id:160222774555,failure:pin(flat(input.original_failure).body)},
+    completed_diagnostic:{commit:parent,run_id:51827953096,job_id:160229845950,outcome:pin(flat(input.diagnostic_outcome).body),
+      artifact_inventory:pin(flat(input.diagnostic_inventory).body),target_returncode:1,compiler_invocations:1,
+      dependency_builds:0,kernel_replays:0,validator_runs:0,queries:0,cache_save:false,accepted_mathematical_result:false},
+    repairs,unchanged_source_count:129,closure_count:131,baseline_count:106,selected_count:25,
+    required_fresh_count:25,accepted_reuse:0,audit_count:68,final_count:23,
+    original_source_scope_bytes_unchanged:true,original_scope_source_pins_are_historical:true,
+    current_authoritative_source_bindings:'manifest.json and source_closure.json with this exact two-row overlay',
+    retained_diagnostic_paths:externalDiagnostics,retained_diagnostic_mirrors:mirrors,
+    source_scope_expansion:false,new_finite_predicates:0,new_queries:0,repaired_compiler_invocations:0,P196_status:'UNRESOLVED'
+  };
+  const ov=add(C+'/source_repair_overlay.json',json(overlay));
+  cl.canonical_parent=parent;cl.canonical_parent_tree=parentTree;
+  cl.canonical_parent_is_accepted=false;
+  cl.accepted_baseline_commit=m.base_commit;cl.accepted_baseline_tree=m.base_tree_sha;
+  cl.proof_repair_overlay=pin(ov.body);
+  const clf=add(D+'/source_closure.json',json(cl),false);
+  m.expected_branch_parent=parent;
+  m.status='ACCEPTED_BASE_BOUND_TWO_PROOF_REPAIRS_CANONICAL_PENDING';
+  m.immediate_parent_is_diagnostic_not_accepted_base=true;
+  m.proof_repair_overlay=pin(ov.body);
+  m.retained_diagnostic_paths=externalDiagnostics;
+  m.retained_diagnostic_mirrors=mirrors;
+  m.source_closure_bundle_sha256=clf.sha256;
+  m.workflow_sha256=files[W].sha256;
+  m.existing_parent_workflow_count=35;m.other_parent_workflow_count=34;
+  m.other_parent_workflows_trigger_new_branch=1;
+  m.parent_active_owned_workflow=DW;
+  m.parent_canonical_workflow_was_held=true;
+  m.candidate_workflow_count=35;m.candidate_workflows_trigger_owned_branch=1;m.other_candidate_workflows_trigger_owned_branch=0;
+  m.paused_owned_diagnostic_workflow={path:DW,previous:pin(d.files[DW].body),current:pin(diagnosticPaused),
+    trigger_replacement:{from:workflowNeedle,to:held},candidate_triggers_owned_branch:false};
+  const oldPF=p.files[D+'/preflight.py'].body;
+  const oldMP=p.files[D+'/manifest.json'].sha256;
+  assert(oldPF.split(oldMP).length-1===1,'Single old manifest pin');
+  let norm=oldPF.replace(oldMP,'__MANIFEST_SHA256__');
+  const guardOld="    for path in changed:\n        assert path in expected_sources|expected_registry|{workflow} or path.startswith(m['control_path']+'/'),path\n";
+  const guardNew="    retained_diagnostic_paths=set(m['retained_diagnostic_paths'])\n    assert len(retained_diagnostic_paths)==9\n    assert retained_diagnostic_paths<=set(m['retained_evidence'])\n    assert set(m['retained_diagnostic_mirrors'])==retained_diagnostic_paths\n    for path,mirror in m['retained_diagnostic_mirrors'].items():\n        assert mirror in m['retained_evidence']\n        assert m['retained_evidence'][path]==m['retained_evidence'][mirror],path\n    for path in changed:\n        assert path in expected_sources|expected_registry|{workflow}|retained_diagnostic_paths or path.startswith(m['control_path']+'/'),path\n";
+  assert(norm.split(guardOld).length-1===1,'Single exact changed-scope guard');
+  norm=norm.replace(guardOld,guardNew);
+  assert(norm.replace(guardNew,guardOld).replace('__MANIFEST_SHA256__',oldMP)===oldPF,'Preflight exact inverse');
+  const controls={
+    schema:'p196-post107-two-repair-exact-control-delta-v1',status:'INERT_SOURCE_AND_CONTROL_DELTA',
+    original_canonical_commit:failed,immediate_parent:parent,accepted_base:m.base_commit,
+    canonical_workflow:{original:pin(p.files[W].body),restored:pin(files[W].body),byte_identical:true,fetch_depth:4,
+      ancestry:[null,parent,failed,m.base_commit]},
+    paused_diagnostic_workflow:{original:pin(workflowOld),updated:pin(diagnosticPaused),edits:[{from:workflowNeedle,to:held,count:1}],inverse_exact:true},
+    preflight:{original:pin(oldPF),normalized_updated:pin(norm),manifest_pin_token:'__MANIFEST_SHA256__',
+      edits:[{from:oldMP,to:'__MANIFEST_SHA256__',count:1},{from:guardOld,to:guardNew,count:1}],inverse_exact:true,
+      exact_external_paths:externalDiagnostics,no_prefix_waiver:true,each_path_raw_hash_bound:true},
+    collector:{pin:pin(p.files[D+'/collect.py'].body),unchanged:true},
+    registry:{pin:pin(p.files[Object.keys(m.registry_fragments)[0]].body),unchanged:true},
+    canonical_tools:copy(m.unchanged_tools_git_blobs),canonical_inputs:copy(m.unchanged_lean_inputs_git_blobs),
+    canonical_counts_unchanged:true,resources_unchanged:true,selected_modules_unchanged:true,
+    new_compiler_invocations:0,new_validator_invocations:0,new_queries:0,ref_mutations:0
+  };
+  add(C+'/exact_control_delta.json',json(controls));
+  const mf=add(D+'/manifest.json',json(m),false);
+  add(D+'/preflight.py',norm.replace('__MANIFEST_SHA256__',mf.sha256),false);
+  for(const k of ['new_modules','selected_modules','required_fresh_modules','endpoint_audits','required_final_endpoints','registry_fragments','accepted_components','unchanged_tools_git_blobs','unchanged_lean_inputs_git_blobs'])
+    assert(JSON.stringify(m[k])===JSON.stringify(p.manifest[k]),'Unchanged contract '+k);
+  const changedModules=Object.keys(m.modules).filter(k=>JSON.stringify(m.modules[k])!==JSON.stringify(p.manifest.modules[k]));
+  assert(changedModules.length===2&&changedModules.every(k=>repairs.some(r=>r.module===k)),'Only two source rows');
+  assert(m.modules&&Object.keys(m.modules).length===131&&m.baseline_modules.length===106&&m.new_modules.length===25&&m.endpoint_audits.length===68&&m.required_final_endpoints.length===23,'Exact counts');
+  assert(Object.keys(files).filter(x=>x.endsWith('.lean')).length===2,'Exactly two Lean deltas; histories text-only');
+  const parentFiles={...copy(p.files),...copy(d.files)};
+  const proposedDelta=Object.entries(files).map(([path,f])=>({path,old:parentFiles[path]?.git_blob||null,new:f.git_blob,status:parentFiles[path]?'modified':'added'})).filter(x=>x.old!==x.new);
+  assert(proposedDelta.length===Object.keys(files).length,'Every overlay file actually changes parent');
+  return {schema:'p196-post107-frozen25-repair01-preparation-v1',status:'INERT_CANONICAL_CANDIDATE_NOT_CREATED',
+    candidate_commit:null,candidate_tree:null,candidate_parent:parent,candidate_parent_tree:parentTree,
+    canonical_base:m.base_commit,canonical_base_tree:m.base_tree_sha,branch:m.branch,files,manifest:m,source_closure:cl,
+    source_repair_overlay:overlay,control_delta:controls,retained_history:history,expected_delta:proposedDelta,
+    counts:{changed_files:Object.keys(files).length,added:proposedDelta.filter(x=>x.status==='added').length,modified:proposedDelta.filter(x=>x.status==='modified').length,
+      closure:131,baseline:106,selected:25,required_fresh:25,reuse:0,audits:68,finals:23,changed_Lean:2,unchanged_Lean:129,
+      exact_retained_diagnostic_paths:9,retained_evidence:Object.keys(m.retained_evidence).length},
+    mathematical_scope_frozen:true,source_scope_expansion:false,final_remote_context_approved:false,
+    new_compiler_invocations:0,new_validator_invocations:0,new_queries:0,ref_mutations:0,P196_status:'UNRESOLVED'};
+}

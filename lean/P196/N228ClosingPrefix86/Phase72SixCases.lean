@@ -42,7 +42,39 @@ private theorem phase72_one_four_ten (A B : List Nat)
     have hcell := congrArg (fun L : List Nat => (L.drop 2).headD 0) hp'
     have hthird : c%10+(4+(c+exitCarry E.reverse 1)/10)=10 := by
       simpa using hcell
-    have choices : c=6 ∨ c=15 := by omega
+    have choices : c=6 ∨ c=15 := by
+      have arithmetic : ∀ (c k : Nat), c≤18 → k≤1 →
+          c%10+(4+(c+k)/10)=10 → c=6 ∨ c=15 := by
+        intro c k hc hk h
+        have hd := Nat.mod_add_div c 10
+        have hcq : c/10=0 ∨ c/10=1 := by omega
+        have hq : (c+k)/10=0 ∨ (c+k)/10=1 := by omega
+        rcases hcq with hcq | hcq
+        · rcases hq with hq | hq
+          · left
+            rw [hcq] at hd
+            rw [hq] at h
+            omega
+          · have hc5 : c=5 := by
+              rw [hcq] at hd
+              rw [hq] at h
+              omega
+            subst c
+            have hz : (5+k)/10=0 := Nat.div_eq_of_lt (by omega)
+            omega
+        · rcases hq with hq | hq
+          · have hc16 : c=16 := by
+              rw [hcq] at hd
+              rw [hq] at h
+              omega
+            subst c
+            have hp : (16+k)/10=1 := by omega
+            omega
+          · right
+            rw [hcq] at hd
+            rw [hq] at h
+            omega
+      exact arithmetic c (exitCarry E.reverse 1) hc hk hthird
     exact ⟨c,E,rfl,bE,choices⟩
 
 /-- The same three actual incoming edges for a10,5,10 target restrict
