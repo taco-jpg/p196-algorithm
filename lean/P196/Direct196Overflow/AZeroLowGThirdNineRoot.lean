@@ -69,12 +69,25 @@ private theorem growing_balance
 private theorem balance_three_input (q b : Nat)
     (_hq : q ≤ 11) (_hb : b ≤ 1)
     (_he : (q+b)%10+q/10 = 3+b) : q = 3 := by
-  omega
+  have qsplit := Nat.mod_add_div q 10
+  have sumsplit := Nat.mod_add_div (q+b) 10
+  have quotient : q/10 = 0 ∨ q/10 = 1 := by omega
+  rcases quotient with zero | one
+  · omega
+  · omega
 
 private theorem balance_two_inputs (q b : Nat)
     (_hq : q ≤ 18) (_hb : b ≤ 1)
     (_he : (q+b)%10+q/10 = 2+b) : q = 2 ∨ q = 11 := by
-  omega
+  have qsplit := Nat.mod_add_div q 10
+  have qrem : q%10 < 10 := Nat.mod_lt q (by decide : 0 < 10)
+  have sumsplit := Nat.mod_add_div (q+b) 10
+  have quotient : q/10 = 0 ∨ q/10 = 1 := by omega
+  rcases quotient with zero | one
+  · apply Or.inl
+    omega
+  · apply Or.inr
+    omega
 
 private theorem first_root_correlation
     (s t : Nat → State) (a : Nat → Nat)
