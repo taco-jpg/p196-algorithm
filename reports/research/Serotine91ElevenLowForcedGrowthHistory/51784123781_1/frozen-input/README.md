@@ -1,0 +1,11 @@
+# Eleven low forced-growth history: original-parent binding
+
+This inactive packet verifies one new module, three complete public type examples, 和 three new native stages. Eight genuinely accepted old modules are copied with zero historical native execution, giving project closure9. The original Growth5/Earlier6 contexts 和 complete LowSecond14 original7 context are all preserved.
+
+Two complete saved predecessor rows determine the SAME supplied predecessor of [13,7,8,2,9] as [6,13,13,10,14] with no growth at age at least one, and the SAME supplied predecessor of [6,13,13,10,14] as [15,7,6,4,9] with one growth for a positive-seed orbit at age at least five. All four alternative sources use the fourteen-row rank certificate; its genuine original acceptance must be bound before execution. The two physical theorems preserve supplied canonical rows, exact widths and carries; no additional inverse or orbit query and zero old native execution.
+
+The original null-slot draft remains immutable at `eae413fd078d1a8a9d86d6a51f61de9743f24b7c`. LowSecond14 is now genuinely accepted at `7fb51e2f67777c24ceea3e818774a3c4a560eb2b`, original run51782248071. Its full15 descriptor is copied unchanged from `9f845afc10ef98f7f9ae389695fe235309881ec4`; all seven original identities match the already prepared accepted context. No old proof or object intake was repeated.
+
+The source owner is `6697e9d23a06e31b55464eeb46ff76e58235e855`, source7820/5c3d7ec4 和 full3audit1817/444998bc. The complete independent source/API/full3 review is copied byte-exact from `6e0b6c2676cc481a79c16583ffbbf1126d66b23e`, retaining its historical parent contingency. Current documentary review records the genuine acceptance separately. All three executable controllers, target source, full audit, native1015, runtime, sourceguard 和8GiB/1200s caps are byte-identical to the draft.
+
+The draft code has independent PASS. Root owns activation after independent final binding review. The final workflow is `.github/workflows/serotine91-eleven-low-forced-growth-history.yml`, restricted to `research/serotine91-eleven-low-forced-growth-history-verify-20261224`. This publication itself executes no native process 和 changes no ref. Latest complete ancestry 4a7d866679b9eab63781c74a61942a1f52b4b725 is retained.
