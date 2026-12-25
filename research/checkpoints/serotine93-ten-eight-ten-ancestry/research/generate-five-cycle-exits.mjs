@@ -158,6 +158,7 @@ private def phaseChecked (i : Fin 9) : Prop :=
 `;
   for(let i=0;i<9;i++)s+=`private theorem checked_phase_${pad(i)} :
     phaseChecked (⟨${i}, by decide⟩ : Fin 9) := by
+  unfold phaseChecked
   decide
 
 `;
@@ -188,7 +189,15 @@ private theorem checked_partition :
     closedExitWords.length = 20 ∧ frontierWords.length = 32 ∧
     (closedExitWords ++ frontierWords).Nodup ∧
     ((closedExitWords ++ frontierWords).all
-      (fun q => decide (∃ i : Fin 9, q ∈ phaseExits i)) = true) := by
+      (fun q => decide (q ∈ phaseExits (⟨0, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨1, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨2, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨3, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨4, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨5, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨6, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨7, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨8, by decide⟩ : Fin 9))) = true) := by
   decide
 
 private theorem closed_root_bounds (p : List Nat) (r : Nat)
@@ -237,7 +246,26 @@ ${cycleExitProposition(data)} := by
   · intro i q hq
     exact of_decide_eq_true ((List.all_eq_true.mp (checked_phases i).2.2) q hq)
   · intro q hq
-    exact of_decide_eq_true ((List.all_eq_true.mp checked_partition.2.2.2) q hq)
+    have hm : q ∈ phaseExits (⟨0, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨1, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨2, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨3, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨4, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨5, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨6, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨7, by decide⟩ : Fin 9) ∨
+        q ∈ phaseExits (⟨8, by decide⟩ : Fin 9) :=
+      of_decide_eq_true ((List.all_eq_true.mp checked_partition.2.2.2) q hq)
+    rcases hm with h0 | h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8
+    · exact ⟨(⟨0, by decide⟩ : Fin 9), h0⟩
+    · exact ⟨(⟨1, by decide⟩ : Fin 9), h1⟩
+    · exact ⟨(⟨2, by decide⟩ : Fin 9), h2⟩
+    · exact ⟨(⟨3, by decide⟩ : Fin 9), h3⟩
+    · exact ⟨(⟨4, by decide⟩ : Fin 9), h4⟩
+    · exact ⟨(⟨5, by decide⟩ : Fin 9), h5⟩
+    · exact ⟨(⟨6, by decide⟩ : Fin 9), h6⟩
+    · exact ⟨(⟨7, by decide⟩ : Fin 9), h7⟩
+    · exact ⟨(⟨8, by decide⟩ : Fin 9), h8⟩
 #print axioms P196.Actual196NongrowthAdjacency.TenEightTenFiveCycleExits.saved_cycle_exit_certificate
 
 end P196.Actual196NongrowthAdjacency.TenEightTenFiveCycleExits
