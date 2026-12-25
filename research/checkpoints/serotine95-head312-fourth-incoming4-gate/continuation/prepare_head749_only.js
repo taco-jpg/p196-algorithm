@@ -9,7 +9,7 @@ function buildHead749OnlyController(x,pin,utf8){
  replace(section("EXPECTED_OLD_MODULES=[","ALLOWED="),"EXPECTED_OLD_MODULES="+JSON.stringify(x.oldModules,null,1)+"\n","accepted Head74 is tenth old input");
  replace(out.match(/TARGET_DESCRIPTOR_SHA="[a-f0-9]{64}"/)[0],'TARGET_DESCRIPTOR_SHA="'+x.targetDescriptor+'"',"exact current target descriptor");
  replace(section("INPUT_PINS={","\nCONTROL_PATHS="),"INPUT_PINS="+JSON.stringify(x.inputPins,null,1),"exact metadata and appended composite adapter pins");
- replace(' "continuation/PREPARATION_MANIFEST.json"\n]', ' "continuation/PREPARATION_MANIFEST.json",\n "continuation/HEAD74_COMPOSITE_INTAKE.json"\n]',"collect genuine composite binding");
+ replace(' "continuation/PREPARATION_MANIFEST.json"\n]', ' "continuation/PREPARATION_MANIFEST.json",\n "continuation/HEAD74_COMPOSITE_INTAKE.json",\n "continuation/HEAD749_ONLY_CONTROL_DELTA.json",\n "continuation/HEAD749_ONLY_FUNCTION_BINDINGS.json",\n "continuation/HEAD749_ONLY_AUTHOR_CHECKS.json",\n "continuation/HEAD749_ONLY_PREPARATION_MANIFEST.json"\n]',"collect genuine composite binding and current controls");
  replace(' "reviews/Head74AuditRepair.COMBINED_REVIEW.json")',' "reviews/Head74AuditRepair.COMBINED_REVIEW.json",\n "continuation/HEAD74_COMPOSITE_INTAKE.json")',"source snapshot binds genuine composite intake");
  const oldScope=section("\ndef load_scope(","\ndef review_bytes(");
  let s=oldScope.replace("p196-r95-head74-audit-head749-continuation-scope-v1","p196-r95-head749-only-composite-context-scope-v1")
