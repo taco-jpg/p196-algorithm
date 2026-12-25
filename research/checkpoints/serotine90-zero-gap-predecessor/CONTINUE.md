@@ -1,6 +1,6 @@
-# R179 continuation — checkpoint158
+# R179 continuation — checkpoint159
 
-Original decimal196 UNRESOLVED. Accepted audited endpoints147. Parent accepted candidatea99d08e5bfa7e811e3ca769a5d9b8f4932e0f227/tree4cb38fbae2e6d54c5b1b2c577cf871e765087261; previous clean1572c80319a6b3925c7d1cf29dc41931626e4730042. Completed9/15 workflow is retired; accepted source1e03 和 registry397aa5 stay exact.
+Original decimal196 UNRESOLVED. Accepted audited endpoints147. Parent failed candidate4bcd8e3d24708a44a668823f2b5a798acecff89f/tree9efddb19cb52e353a55a8ba180b6d838c1300720; previous clean15894b866f9dc36dbe511f340e9f059f4ff6882c91a. Failed growing workflow, uncompiled canonical pair and registry retired; accepted1e03 stays exact.
 
 ## Accepted9/15 positive history
 
@@ -20,7 +20,13 @@ Strip authors CORE using actual accepted1e03 original custody; Zero authors disj
 
 Sourcesaf76c8d26c7fc83289d9e814be72d48e9054f2e7/477325901dde0104a680c059868b5c34894a2935: complete49/69 fields,0args. Root source review11fc4c950f12891b7702a5b2ddea2842748d3816,75 literal checks e137347a9a955c3f99c3cc1af110bee83c139b05 plus12 source findings. Pairindexd29a593688c16b6203d60d50697da61a022e7052. All numeral/pair moduli are checked separately. Extra NG107 reaches the SAME oldest pair row through a different numeral, then merges exactly at controlNumber1. No further ancestor or actual196 claim.
 
-Inactive CORE2970993b3b884f7267d048da9a60b6c67ab07dbe/manifestf3a5a68242a0620a10c388692b41dd66e49f758d; root46review5b5787e58b03afa04454396d0629c79d35c56654. All25stages/80occurrences invert,260900 old prefix/77helpers exact, originalZeroControl authority intact, baseNULL. Scope2/2/2, actualimport1/restored11/77/78/7/genuine5350 ledger. Zero's five companions now complete at449fccc01c76263b3b87dc8ae730996cb3829af5; CG independent peer pending. Both required source_checkpoint_path files are anchored at the packet root. Complete peer then bind/activate; no incomplete gate.
+Inactive CORE2970993b3b884f7267d048da9a60b6c67ab07dbe/manifestf3a5a68242a0620a10c388692b41dd66e49f758d; root46review5b5787e58b03afa04454396d0629c79d35c56654. All25stages/80occurrences invert,260900 old prefix/77helpers exact, originalZeroControl authority intact, baseNULL. Scope2/2/2, actualimport1/restored11/77/78/7/genuine5350 ledger. Zero's five companions passed independent38 reviewa561931395567cf699a2c79680c3b91236af2aea; complete reviewed indexcc4a39ade773f9b505a308641bc5b8d8c3c9b2ea. Both required source_checkpoint_path files are anchored at the packet root. The original activation and its bootstrap failure are recorded next; corrected workflow reviewed below.
+
+## Original growing bootstrap failure and repair
+
+Original51829002807/job160233193831 at4bcd stopped before any Lean compilation/replay/audit: Elan curl503 was hidden by old pipeline; lake absent. Complete failure index6ea57d2a10722474979366d642ffeb008cdaaabf, independent30 review6bfe413eb9ef9ac50b3e924d7cf5a6d239bb2496, sole logd062acaeaa52cc103715e445f2d6559fb0cc4cdb are anchored under original-run-51829002807. Both sources remain uncompiled; accepted147 unchanged.
+
+Corrected workflowe996d0c41877972901ac7ae63000403d9ecdfad9, exact one-block deltac8d0b9790f1fcc3e8b3365d8c69b17ade3d7a675, independent14 PASS44b8628b3055fd08eeb2a9913f23483368ee5a72, complete reviewed native indexd3d3cf8d0af7cee5c08f214d360e74011c1cb061. Download is separate from installer, bounded retries propagate failure and both lake/lean proxies are checked. All source/CORE/manifest/donor/native limits unchanged. BaseNULL restored here; bind only to this clean159 commit then activate unchanged2/2/2. Zero remains sole original collector. No promise of future bootstrap or Lean success.
 
 ## Uniform arbitrary-width9/15 exclusion
 
@@ -32,6 +38,6 @@ CG peer34 PASS5a3584fb002c277daaeb0cf1c183bbe4f40f6468; mechanical8dd196ffbe0c6d
 
 Source0e53 full25arg attachment remains pending85036→527f. F8 adapter168f already accepted146. Exact owner94 requests7991/8011/8067 and GitHub505/8070453484 remain unanswered.39 immutable input pins match; explicit native handoff is still required by recorded ownership. Do not duplicate85036 first native. Continue substantive research after checkpointing.
 
-## Growing pair activated
+## Arbitrary late marker four-ancestor central11 work
 
-This candidate binds onlybase_commit to clean158 94b866f9dc36dbe511f340e9f059f4ff6882c91a 和 activates exactaf76/477 modules, registry61e86 andworkflow6d96. Source75+12 review, CORE46 和 companion38 PASS. Exact2/2/2 with complete closed49/69 audits. Original result pending, accepted147 unchanged. Zero sole original collector. Root owns activation; CG prepares separate uniform1/1/2, Strip/Zero prepare fixed234f1/1/2. No accepted proof rerun.
+Root claimp196-r179-uniform-nine-four-ancestor-central-eleven/f1. Incomplete actual Lean fragment43539b2e7398452cf3a2eee0c3bb2b84305c03dc, notes749f03a3e23abe10a0e241a5fd848810a5c87ee2, partial parameterization742387526849babf43f1ef8d36a1434122fc0fa1 are anchored under nine-fifteen-uniform-four-ancestor-eleven. Scope j>=14, W=2*j+14, SAME G/NG/NG/NG history, suffix4,8,7,5,9,13,11. Finite tables preserved; reflected-cut helpers and central odd-output contradiction generalized. Public prefix/stable-loop/suffix assembly remains in progress. No native acceptance. Continue from the actual fragment; do not redo the finite census.
