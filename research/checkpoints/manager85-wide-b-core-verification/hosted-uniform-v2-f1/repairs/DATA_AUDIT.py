@@ -218,9 +218,13 @@ def audit(options, report):
               all(new_map[name][key] == source_rows[name][key]
                   for key in ("path", "bytes", "sha256", "git_blob")))
     workflow = sources["workflow.disabled.yml"]
-    check("disabled exact workflow uses current writer pin",
+    writer_body = sources["source_acquisition_writer.py"]
+    writer_block = ("          python3 -I -B - <<'PY'\n"
+                    + "".join("          " + line + "\n" for line in writer_body.splitlines())
+                    + "          PY\n")
+    check("disabled exact workflow embeds the complete current writer body",
           "if: $" + "{{ false }}" in workflow
-          and source_rows["source_acquisition_writer.py"]["sha256"] in workflow
+          and workflow.count(writer_block) == 1
           and new_map["uniform_grant_bridge.py"]["sha256"] in workflow)
     check("current sparse checkout and no old input rebuild",
           "/.github/workflows/manager85-isolated-data-recovery.yml" in workflow
