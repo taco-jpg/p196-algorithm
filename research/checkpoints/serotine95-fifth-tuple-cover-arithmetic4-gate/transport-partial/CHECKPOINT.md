@@ -1,0 +1,11 @@
+# Original raw4 partial-acceptance custody: inactive preparation
+
+Original run51778166002/job160071124546 at0578db3144b3f2e985ebad0a0054e2cff1067f94 is FAILED. FiveFuture, FiveIncoming 和 Six completed nine original strict compile/replay/imported-audit stages, establishing three modules/four endpoints. Original Q9 then failed its first compile; its object is absent 和 replay/audit never started. No full-cohort success is claimed.
+
+Direct evidenceZIP17845268232 is9241811 bytes/SHA25662e1338124f25f57df5a9732adbb9c12fe93f79a6c4e02afaf45c4bf5dd18167. It will be preserved unchanged, including all original Q9 failure evidence, plus five bounded consecutive ZIP parts. The three accepted objects are1069880,3518440 和855312 bytes. Their genuine recorded SHA identities 和 three original module receipts are bound in EXPECTED_MODULE_BINDINGS.json. Whole-cohort receipt remains null; carrier/member/object Git identities remain pending actual custody.
+
+The successful Final2 archival route is adapted through exact9 controller/1 hook/11 workflow substitutions. The only case guard change inside original_metadata is original job conclusion success to failure; the run guard already compares the exact fixed ORIGINAL.conclusion, now failure. All other native run/head/branch/job/artifact assertions remain strict. All12 protected top-level definitions,15 Export methods, parsing/member/file/API/time limits, one-download credential isolation 和 expected-head nonforce publication remain unchanged. No new transport algorithm is added.
+
+110 author checks pass. All eight original source/audit files were read 和 hash-bound; the failed Q9 copy is its original d450 source, never the later repair. Original collector, frozen scope, full329633-byte partial report 和 actual failure receipt are preserved. Python fixtures remain unexecuted here 和 unchanged from the successful baseline.
+
+Fresh coordination read:88 latest Issue481 comments plus both root-owned comments. No competing raw4 original-custody claim appeared; peer140 retains no carrier/request. The known original evidence directory contains only the original partial report. This is a bounded observation. Scope is UNFROZEN; root review 和 activation parent are null. No artifact payload, original validator, native proof, active workflow or root-owned ref operation occurred.
