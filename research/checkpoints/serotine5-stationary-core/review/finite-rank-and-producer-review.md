@@ -24,20 +24,20 @@
       "P196.DeletionRank.rank_zero_of_finite_bidirectional_decrease",
       "P196.DeletionRank.rank_zero_in_finite_interior"
     ],
-    "statement": "For a path indexed 0..T satisfying the two displayed positive-rank edge implications, an index t with rank(t)<=t 和 t+rank(t)<=T has rank(t)=0. A uniform bound supplies the second endpoint.",
-    "assessment": "Strong induction on the actual rank handles both directions. Each chosen neighbor has positive smaller rank, 和 the supplied two-sided margins imply the required neighbor margins. Forward use has t<T; backward use has t>0 和 uses the actual edge at t-1. Boundary subtraction is justified explicitly. The uniform theorem uses the bound at the actual selected t.",
+    "statement": "For a path indexed 0..T satisfying the two displayed positive-rank edge implications, an index t with rank(t)<=t and t+rank(t)<=T has rank(t)=0. A uniform bound supplies the second endpoint.",
+    "assessment": "Strong induction on the actual rank handles both directions. Each chosen neighbor has positive smaller rank, and the supplied two-sided margins imply the required neighbor margins. Forward use has t<T; backward use has t>0 and uses the actual edge at t-1. Boundary subtraction is justified explicitly. The uniform theorem uses the bound at the actual selected t.",
     "limitations": "No periodicity, bi-infinite extension, physical column margin, graph enumeration, or P196 premise is introduced. This review does not certify compiler or replay completion.",
     "source_scan": "The displayed source contains no sorry, admit, custom axiom, native_decide, or kernel-bypassing declaration."
   },
   "numeric_producer_review": {
-    "input_scope": "Exactly the pinned saved graph 和 saved159 files. The dimensions/counts 24909, 65540, 159 和 421 are source assertions, not independently regenerated observations in this review.",
+    "input_scope": "Exactly the pinned saved graph and saved159 files. The dimensions/counts 24909, 65540, 159 and 421 are source assertions, not independently regenerated observations in this review.",
     "peeling": "The simultaneous layer procedure assigns direction using degrees before removing the complete batch. Degree updates affect remaining active vertices, with explicit underflow checks. Zero-indegree or zero-outdegree vertices affected by removals are reconsidered through the touched set.",
-    "certificate_postchecks": "The later traversal checks the two actual deletion-rank implications on every saved arrow, independently of the peeling implementation. It also checks rank zero iff the vertex has the selected core component ID, 和 exact surviving-ID equality with the saved159 list.",
-    "exact_core_binding": "The producer compares selected IDs, decoded rows 和 the induced saved adjacency with saved159. These checks bind the retained literal subgraph; they do not establish correspondence with StationaryTripleCycle.Step.",
-    "arithmetic": "The fixed graph sizes keep degree, layer 和 path-length counters within Uint32 range. Encoding 2*rank+removed_out is checked below 255; 255 is reserved for invalid dense IDs.",
-    "secondary_diagnostics": "The DAG dynamic programming uses checked nondecreasing component labels, absence of equal-label noncore edges, 和 distinct noncore labels. Prefix/suffix lengths exclude core vertices; fromCore/toCore flags are separate. The reported asymmetric margins 和 tightness candidate remain computational diagnostics until separately formalized.",
-    "no_new_scc_claim": "The code uses the supplied component order. It does not perform a new SCC search. Its deletion certificate conclusion depends on the checked arrow implications 和 retained-ID equality, not on treating arbitrary supplied SCC labels as a proof.",
-    "output_boundary": "A numerical Lean consumer still needs exact literal coverage, rank bounds, the two finite edge implications, rank-zero/core membership, 和 correct dense-ID decoding. Imported generic theorems do not discharge these data obligations."
+    "certificate_postchecks": "The later traversal checks the two actual deletion-rank implications on every saved arrow, independently of the peeling implementation. It also checks rank zero iff the vertex has the selected core component ID, and exact surviving-ID equality with the saved159 list.",
+    "exact_core_binding": "The producer compares selected IDs, decoded rows and the induced saved adjacency with saved159. These checks bind the retained literal subgraph; they do not establish correspondence with StationaryTripleCycle.Step.",
+    "arithmetic": "The fixed graph sizes keep degree, layer and path-length counters within Uint32 range. Encoding 2*rank+removed_out is checked below 255; 255 is reserved for invalid dense IDs.",
+    "secondary_diagnostics": "The DAG dynamic programming uses checked nondecreasing component labels, absence of equal-label noncore edges, and distinct noncore labels. Prefix/suffix lengths exclude core vertices; fromCore/toCore flags are separate. The reported asymmetric margins and tightness candidate remain computational diagnostics until separately formalized.",
+    "no_new_scc_claim": "The code uses the supplied component order. It does not perform a new SCC search. Its deletion certificate conclusion depends on the checked arrow implications and retained-ID equality, not on treating arbitrary supplied SCC labels as a proof.",
+    "output_boundary": "A numerical Lean consumer still needs exact literal coverage, rank bounds, the two finite edge implications, rank-zero/core membership, and correct dense-ID decoding. Imported generic theorems do not discharge these data obligations."
   },
   "operational_scope": {
     "rank_recomputations": 0,

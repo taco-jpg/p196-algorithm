@@ -11,11 +11,11 @@ Branch: `gpt/208-certificate-audit`.
 
 ## Answer in one paragraph
 
-**LEAN-VERIFIED / THEOREM.** Decimal Lychrel existence remains unresolved. The audit gives an exact reduction of the existing checker: with the states 和 four trimming counts fixed, some choice of lower bounds passes the original checker **iff** the exact structural return equations hold 和 both total band gains are nonnegative. The palindrome guard follows from an existing theorem, whose authorship is retained. A new finite interface obstruction excludes every accepted certificate whose interface blocks remain of length at most 2; therefore an accepted certificate must contain an interface of length at least 3. Complete mathematical proofs below 也 give componentwise minimal lower bounds bounded by `2P`, establish that signed transfers between the same blocks 和 bands do not enlarge existential satisfiability, 和 describe a sound extension with independent band phases. An explicit added state family passes the one-step safety test 可是 its tested representative reaches a palindrome at step 2, within a completed 1000-step run. No accepted return certificate or infinite decimal construction is supplied.
+**LEAN-VERIFIED / THEOREM.** Decimal Lychrel existence remains unresolved. The audit gives an exact reduction of the existing checker: with the states and four trimming counts fixed, some choice of lower bounds passes the original checker **iff** the exact structural return equations hold and both total band gains are nonnegative. The palindrome guard follows from an existing theorem, whose authorship is retained. A new finite interface obstruction excludes every accepted certificate whose interface blocks remain of length at most 2; therefore an accepted certificate must contain an interface of length at least 3. Complete mathematical proofs below also give componentwise minimal lower bounds bounded by `2P`, establish that signed transfers between the same blocks and bands do not enlarge existential satisfiability, and describe a sound extension with independent band phases. An explicit added state family passes the one-step safety test but its tested representative reaches a palindrome at step 2, within a completed 1000-step run. No accepted return certificate or infinite decimal construction is supplied.
 
 ## 1. Scope, labels, source ownership
 
-**LEAN-VERIFIED** denotes statements compiled in Lean 4.19.0 with only `propext`, `Classical.choice`, 和 `Quot.sound` permitted. **THEOREM** denotes a complete mathematical proof supplied here; it does not imply a new Lean formalization. **IDEA** denotes a proposed next research target. Numerical controls support implementation checks; they do not establish infinite avoidance.
+**LEAN-VERIFIED** denotes statements compiled in Lean 4.19.0 with only `propext`, `Classical.choice`, and `Quot.sound` permitted. **THEOREM** denotes a complete mathematical proof supplied here; it does not imply a new Lean formalization. **IDEA** denotes a proposed next research target. Numerical controls support implementation checks; they do not establish infinite avoidance.
 
 | Status | Result | Ownership |
 |---|---|---|
@@ -53,7 +53,7 @@ Q_s(G,H)=B\,c^G\,A\,d^H\,C\,d^H\,A^R\,c^G\,B^R,
 \quad s=(c,B,A,C).
 \]
 
-Here `x^m` means a word of `m` repeated coefficients, not exponentiation of an integer. Every coefficient in the finite blocks lies between 0 和 18. The parameters satisfy `G,H >= 2`.
+Here `x^m` means a word of `m` repeated coefficients, not exponentiation of an integer. Every coefficient in the finite blocks lies between 0 and 18. The parameters satisfy `G,H >= 2`.
 
 Set
 
@@ -62,7 +62,7 @@ Set
 \quad t=c-9\kappa,\quad v=d-9\lambda=9-t.
 \]
 
-Normalization of a word with an incoming carry returns its same-length digit word 和 terminal carry. The complete finite data are
+Normalization of a word with an incoming carry returns its same-length digit word and terminal carry. The complete finite data are
 
 \[
 \begin{array}{lll}
@@ -128,7 +128,7 @@ with indices modulo the positive period `P`.
 
 ## 3. LEAN-VERIFIED — safety is already automatic
 
-**Statement, existing theorem.** For legal `c` 和 bounded `B,A`,
+**Statement, existing theorem.** For legal `c` and bounded `B,A`,
 
 \[
 \neg\operatorname{StepPal}(c,B,A,C)
@@ -136,7 +136,7 @@ with indices modulo the positive period `P`.
 
 for arbitrary `C`. The new audit imports `Agent109.NoPal.not_stepPal`; the following proof explains its carry mechanism.
 
-Let `S(W)` be the coefficient sum. A column with value `x` 和 incoming carry `e` has output digit `r` 和 outgoing carry `f`, where `x+e=r+10f`. Modulo 9, `r+f = x+e`. Summing across a block cancels the internal carries, giving
+Let `S(W)` be the coefficient sum. A column with value `x` and incoming carry `e` has output digit `r` and outgoing carry `f`, where `x+e=r+10f`. Modulo 9, `r+f = x+e`. Summing across a block cancels the internal carries, giving
 
 \[
 S(N(W,e)_{\rm digits})+N(W,e)_{\rm carry}
@@ -183,7 +183,7 @@ Both terminal-carry cases fail. The central equality was unnecessary. Thus searc
 
 ### 4.1 LEAN-VERIFIED — equivalence for the unchanged checker
 
-Define `StructuralValid` to retain exactly the original phase, boundedness, successor-phase, 和 block-trimming clauses, with a nonempty cycle. Define `withBounds` to preserve the states 和 all four trimming counts while replacing only `lo,lo'`.
+Define `StructuralValid` to retain exactly the original phase, boundedness, successor-phase, and block-trimming clauses, with a nonempty cycle. Define `withBounds` to preserve the states and all four trimming counts while replacing only `lo,lo'`.
 
 The new endpoint is:
 
@@ -213,7 +213,7 @@ At the closing edge,
 \ell_{P-1}+\delta_{P-1}-\ell_0=D\ge0.
 \]
 
-Conversely, summing any feasible cyclic inequalities cancels every bound 和 yields `D>=0`. Apply the same proof independently to `epsilon`. The safety clause follows from §3. All remaining clauses are precisely `StructuralValid`, proving the equivalence.
+Conversely, summing any feasible cyclic inequalities cancels every bound and yields `D>=0`. Apply the same proof independently to `epsilon`. The safety clause follows from §3. All remaining clauses are precisely `StructuralValid`, proving the equivalence.
 
 The implementation computes the prefix minimum recursively. Its `Int.toNat` conversion is justified by a nonnegativity proof. It neither changes decimal semantics nor weakens the original Boolean checker.
 
@@ -284,7 +284,7 @@ Every path respecting the exact interface formula leaves the class `|A|<=1` with
 \end{cases}
 \]
 
-In the first case neither endpoint equals its permitted trim symbol, 因为 `lambda-kappa` is either 1 or -1. The resulting length is 2. In the second case the resulting singleton is 9; the permitted trim symbols are even, so it remains `[9]`.
+In the first case neither endpoint equals its permitted trim symbol, because `lambda-kappa` is either 1 or -1. The resulting length is 2. In the second case the resulting singleton is 9; the permitted trim symbols are even, so it remains `[9]`.
 
 **Singleton interface.** Let `A=[a]`, `0<=a<=18`, with
 
@@ -299,7 +299,7 @@ For `gamma=0`, the raw word is
 [c'+f-\kappa,\ 2a+1-10(e+f),\ d'+e-\lambda].
 \]
 
-The middle coefficient is odd, whereas both trim symbols are even. Thus a trim cannot pass the middle from either end. A residual length at most 1 would require removal of both endpoint letters, hence `f=kappa` 和 `e=lambda`. For `kappa=0`, these require `a<=8` 和 `a>=10`; for `kappa=1`, they require `a>=10` 和 `a<=8`. Both possibilities are contradictory.
+The middle coefficient is odd, whereas both trim symbols are even. Thus a trim cannot pass the middle from either end. A residual length at most 1 would require removal of both endpoint letters, hence `f=kappa` and `e=lambda`. For `kappa=0`, these require `a<=8` and `a>=10`; for `kappa=1`, they require `a>=10` and `a<=8`. Both possibilities are contradictory.
 
 For `gamma=1`, the raw word is
 
@@ -316,7 +316,7 @@ The complete coefficient cases are:
 | `a=9`, `kappa=1` | `(1,0)` | `[t-1,v+10]` | Neither permitted endpoint matches |
 | `a>=10` | `(1,1)` | `[a+t-9,a+v-9]` | Left trim requires `a=t+9`; right trim requires `a=v+9`; residual `[9]` |
 
-Since `t+v=9`, simultaneous left 和 right matching would force `t=v`, impossible for integers. Every transition staying within the cap therefore lands at `[9]`. The `a=9` rows exclude a further capped transition for `gamma=1`; the preceding no-overflow calculation excludes it for `gamma=0`. This proves the obstruction with every carry case accounted for.
+Since `t+v=9`, simultaneous left and right matching would force `t=v`, impossible for integers. Every transition staying within the cap therefore lands at `[9]`. The `a=9` rows exclude a further capped transition for `gamma=1`; the preceding no-overflow calculation excludes it for `gamma=0`. This proves the obstruction with every carry case accounted for.
 
 ### 5.2 LEAN-VERIFIED — every accepted certificate needs an interface of length at least 3
 
@@ -331,13 +331,13 @@ The stronger cap-2 obstruction uses a finite rank certificate for the exact inte
 
 containing `8(1+19+19^2)=3048` states.
 
-**Exact edge definition.** From `(c,A)`, choose `gamma in {0,1}`, compute `Ar` from the case table in §2, 和 allow every literal decomposition
+**Exact edge definition.** From `(c,A)`, choose `gamma in {0,1}`, compute `Ar` from the case table in §2, and allow every literal decomposition
 
 \[
 A_r=(c')^{j_1}A'(d')^{j_2},\qquad |A'|\le2.
 \]
 
-Since `|A_r|<=4`, each trim count lies between 0 和 4. This covers maximal trims, nonmaximal trims, empty words, 和 every bounded interface of length at most 2. It adds possible carry choices; therefore an obstruction in this graph applies to actual certificates.
+Since `|A_r|<=4`, each trim count lies between 0 and 4. This covers maximal trims, nonmaximal trims, empty words, and every bounded interface of length at most 2. It adds possible carry choices; therefore an obstruction in this graph applies to actual certificates.
 
 The supplied finite rank `r(c,A)` satisfies
 
@@ -359,9 +359,9 @@ The local conjecture control gives survivor counts
 3048, 1248, 666, 350, 214, 112, 78, 52, 14, 0
 ```
 
-for paths admitting at least `0,1,...,9` further edges. This is a small finite interface calculation, followed by verification of a decreasing rank; it is not a numerical search through integer seeds. Exterior widths, center widths, cycle period, band lengths, 和 choices of lower bounds remain unrestricted.
+for paths admitting at least `0,1,...,9` further edges. This is a small finite interface calculation, followed by verification of a decreasing rank; it is not a numerical search through integer seeds. Exterior widths, center widths, cycle period, band lengths, and choices of lower bounds remain unrestricted.
 
-## 6. THEOREM — signed transfers between the same blocks 和 bands do not help
+## 6. THEOREM — signed transfers between the same blocks and bands do not help
 
 Define padding by
 
@@ -378,11 +378,11 @@ For every nonnegative padding vector `z`,
 F(P_z(s))=P_z(F(s)),
 \]
 
-where the right side uses the successor letters `c',d'`. The terminal carry 和 `StepPal` remain unchanged.
+where the right side uses the successor letters `c',d'`. The terminal carry and `StepPal` remain unchanged.
 
-**Carry proof.** For any legal coefficient `x`, put `k_x=1_(x>=10)`, `t_x=x-9k_x`, 和 `a_x(e)=x+e-10k_x`.
+**Carry proof.** For any legal coefficient `x`, put `k_x=1_(x>=10)`, `t_x=x-9k_x`, and `a_x(e)=x+e-10k_x`.
 
-- If `x<=8`, an incoming bit `e` produces first digit `x+e` 和 outgoing carry 0; every remaining run digit is `x` with carry 0.
+- If `x<=8`, an incoming bit `e` produces first digit `x+e` and outgoing carry 0; every remaining run digit is `x` with carry 0.
 - If `x>=10`, the first digit is `x+e-10` with outgoing carry 1; every remaining run digit is `x-9` with carry 1.
 
 If `N(W,e)=(D,h)`, the augmented suffix identity is
@@ -392,7 +392,7 @@ D_{Wx^m,e}\,[a_x(h_{Wx^m,e})]
 =D\,[a_x(h)]\,t_x^m.\tag{A}
 \]
 
-For `m=0`, both expressions coincide. For `m>=1`, the appended run contributes `a_x(h)` followed by `m-1` copies of `t_x`, ends with carry `k_x`, 和 contributes final augmented digit `a_x(k_x)=t_x`. Stable prefixing gives
+For `m=0`, both expressions coincide. For `m>=1`, the appended run contributes `a_x(h)` followed by `m-1` copies of `t_x`, ends with carry `k_x`, and contributes final augmented digit `a_x(k_x)=t_x`. Stable prefixing gives
 
 \[
 N(x^mW,k_x)=(t_x^mD_{W,k_x},h_{W,k_x}).\tag{B}
@@ -400,7 +400,7 @@ N(x^mW,k_x)=(t_x^mD_{W,k_x},h_{W,k_x}).\tag{B}
 
 For the exterior, (A) gives `L_B -> L_B t^b`; (B) gives `DRB -> t^b DRB`, preserving `gamma`. When `gamma=0`, `R_B` becomes `reverse(DRB)t^b t=R_B t^b`. When `gamma=1`, it becomes `1 reverse(DRB)t^b=R_B t^b`. Adding the arms gives `Br -> Br (2t)^b` in both cases.
 
-For the interface, (A) 和 (B) give
+For the interface, (A) and (B) give
 
 \[
 \begin{aligned}
@@ -415,7 +415,7 @@ When `gamma=0`, the additional initial `t` in `L_A` commutes with `t^a`; the add
 
 For the center, `DC_pad u2_pad=v^k DC u2 v^k`. When `gamma=0`, its preceding `v` commutes with the initial `v^k`, giving `W_C -> v^k W_C v^k`. When `gamma=1`, the augmented identity already gives the same transformation. Pairing therefore gives `Cr -> (2v)^k Cr (2v)^k`.
 
-In each carry case, `StepPal` means `L_B=R_B`, `L_A=R_A`, 和 `W_C^R=W_C`. Equal prefix/suffix cancellation proves equivalence before 和 after padding. No ordinary realization or center symmetry was assumed.
+In each carry case, `StepPal` means `L_B=R_B`, `L_A=R_A`, and `W_C^R=W_C`. Equal prefix/suffix cancellation proves equivalence before and after padding. No ordinary realization or center symmetry was assumed.
 
 ### 6.2 Exact equivalence with signed padding links
 
@@ -432,9 +432,9 @@ Their signed outer increment is
 (q_{i,B}+q_{i,A_L})-(p_{i,B}+p_{i,A_L}),
 \]
 
-with inner increment obtained by replacing `B,A_L` by `A_R,C`. Suppose the exact phase/boundedness conditions hold around a nonempty cycle 和 both total gains are nonnegative. Then an accepted original certificate exists with the same period.
+with inner increment obtained by replacing `B,A_L` by `A_R,C`. Suppose the exact phase/boundedness conditions hold around a nonempty cycle and both total gains are nonnegative. Then an accepted original certificate exists with the same period.
 
-**Proof.** Strip the maximal suffix `c^b` from `B`, maximal prefix `c^a` 和 suffix `d^r` from `A`, 和 maximal equal `d`-layers from both ends of `C`. The interface removals do not interfere 因为 `c!=d`. Center stripping stops at an empty word, a singleton, or at least one endpoint different from `d`. This gives a unique canonical decomposition `s_i=P_(r_i)(u_i)`.
+**Proof.** Strip the maximal suffix `c^b` from `B`, maximal prefix `c^a` and suffix `d^r` from `A`, and maximal equal `d`-layers from both ends of `C`. The interface removals do not interfere because `c!=d`. Center stripping stops at an empty word, a singleton, or at least one endpoint different from `d`. This gives a unique canonical decomposition `s_i=P_(r_i)(u_i)`.
 
 Padding covariance gives `F(s_i)=P_(r_i)(F(u_i))`. Taking canonical cores of the signed-link equality forces the core of `F(u_i)` to equal `u_(i+1)`. Hence
 
@@ -448,16 +448,16 @@ for a nonnegative vector `w_i`, precisely an original trimming link. Uniqueness 
 r_i+w_i+p_i=r_{i+1}+q_i.
 \]
 
-Write `b_i=r_(i,B)+r_(i,A_L)` 和 `h_i=r_(i,A_R)+r_(i,C)`. If `Delta_i,E_i` are the original gains of the core link, then
+Write `b_i=r_(i,B)+r_(i,A_L)` and `h_i=r_(i,A_R)+r_(i,C)`. If `Delta_i,E_i` are the original gains of the core link, then
 
 \[
 \delta_i=\Delta_i+b_i-b_{i+1},\qquad
 \epsilon_i=E_i+h_i-h_{i+1}.
 \]
 
-The extra differences telescope, preserving both total gains. Theorem §4 supplies the original lower bounds. Phases 和 boundedness survive stripping; safety follows from §3, or independently from padding invariance. Thus every original `LocalOK` clause holds. The reverse implication uses `p_i=0` 和 `q_i` equal to the original trimming vector.
+The extra differences telescope, preserving both total gains. Theorem §4 supplies the original lower bounds. Phases and boundedness survive stripping; safety follows from §3, or independently from padding invariance. Thus every original `LocalOK` clause holds. The reverse implication uses `p_i=0` and `q_i` equal to the original trimming vector.
 
-This equivalence covers fixed complementary phase order 和 the displayed padding relation. Band swaps, disappearance of protected bands, phase-9 carry relays, 和 replacement by periodic bulk words lie outside its scope. The theorem identifies a specific ineffective relaxation; it does not exclude broader template frameworks.
+This equivalence covers fixed complementary phase order and the displayed padding relation. Band swaps, disappearance of protected bands, phase-9 carry relays, and replacement by periodic bulk words lie outside its scope. The theorem identifies a specific ineffective relaxation; it does not exclude broader template frameworks.
 
 **THEOREM — the interface obstruction survives canonicalization.** Normalize any accepted original certificate by the maximal removals above. The proof constructs another accepted original certificate on its canonical cores. Applying §5.2 to that certificate shows that some canonical interface still has length at least 3. Thus merely padding a shorter interface with its neighboring band letters cannot evade the obstruction.
 
@@ -503,30 +503,30 @@ DB (u0 t^(G-1)) DA (u1 v^(H-1)) DC
    (u2 v^(H-1)) DRA (u3 t^(G-1)) DRB
 ```
 
-followed by `[1]` exactly when `gamma=1`. For `gamma=0`, regroup using the first row of the case table; the intervening run lengths are `G-2,H-2,H-2,G-2`. For `gamma=1`, regroup using its second row; the lengths are `G-1,H-1,H-1,G-1`, with the leading overflow digit incorporated into the right exterior block. In each case, the five finite blocks have mirrored lengths. Pairing them gives the raw blocks 和 doubles each bulk digit, proving the identity. The same equal-length decomposition shows that the normalized digit word is symmetric iff `StepPal_2` holds. Complementarity was unnecessary for these steps. The maps `x -> 2x` for `x<=8` 和 `x -> 2x-18` for `x>=10` preserve the legal phase set.
+followed by `[1]` exactly when `gamma=1`. For `gamma=0`, regroup using the first row of the case table; the intervening run lengths are `G-2,H-2,H-2,G-2`. For `gamma=1`, regroup using its second row; the lengths are `G-1,H-1,H-1,G-1`, with the leading overflow digit incorporated into the right exterior block. In each case, the five finite blocks have mirrored lengths. Pairing them gives the raw blocks and doubles each bulk digit, proving the identity. The same equal-length decomposition shows that the normalized digit word is symmetric iff `StepPal_2` holds. Complementarity was unnecessary for these steps. The maps `x -> 2x` for `x<=8` and `x -> 2x-18` for `x>=10` preserve the legal phase set.
 
-**Conditional soundness.** Require a cyclic list with both phase updates, exact trims, `not StepPal_2` at every row, 和 the original lower-bound inequalities. 也 require an explicit first-state ordinary realization
+**Conditional soundness.** Require a cyclic list with both phase updates, exact trims, `not StepPal_2` at every row, and the original lower-bound inequalities. Also require an explicit first-state ordinary realization
 
 \[
 \operatorname{pairWord}(n)=Q_{s_0}(G,H),\qquad
 G\ge\ell_0,\quad H\ge\eta_0.
 \]
 
-The exact step identity 和 trimming equations propagate the representation 和 its bounds. The initial realization starts the induction; every successor supplies the next actual realization. The local safety test excludes every successor palindrome. Therefore every ordinary iterate of `step(n)`, including time 0, is nonpalindromic.
+The exact step identity and trimming equations propagate the representation and its bounds. The initial realization starts the induction; every successor supplies the next actual realization. The local safety test excludes every successor palindrome. Therefore every ordinary iterate of `step(n)`, including time 0, is nonpalindromic.
 
 Automatic admissibility from the complementary checker is not assumed for this extension. The explicit realization hypothesis remains essential to the stated proof. The repository already contains broader affine-run results; this is a concrete extension of the audited checker, not a claim of novelty for the general affine framework.
 
 ### Strict added family; counterexample to indefinite safety
 
-**THEOREM.** Take `a=2,b=4,B=[10],A=C=[]`, with `G,H>=2`. The pair word is symmetric, bounded, positive at both ends, 和 of even length, so it has an ordinary realization. The next output has units digit 0 和 a new leading digit 1, hence is nonpalindromic. Its alphabet `{2,4,10}` contains no legal complementary pair `{c,18-c}`; therefore it cannot be represented by an original complementary template with both protected band lengths at least 2.
+**THEOREM.** Take `a=2,b=4,B=[10],A=C=[]`, with `G,H>=2`. The pair word is symmetric, bounded, positive at both ends, and of even length, so it has an ordinary realization. The next output has units digit 0 and a new leading digit 1, hence is nonpalindromic. Its alphabet `{2,4,10}` contains no legal complementary pair `{c,18-c}`; therefore it cannot be represented by an original complementary template with both protected band lengths at least 2.
 
-**THEOREM — the entire family fails on the next step.** The first raw successor has phases `(4,8)` 和 finite blocks
+**THEOREM — the entire family fails on the next step.** The first raw successor has phases `(4,8)` and finite blocks
 
 \[
 B_r=[1,3],\qquad A_r=[6],\qquad C_r=[8],
 \]
 
-with residual band lengths `G-1,H-1`. Every coefficient of this symmetric pair word is at most 8. Normalization with incoming carry 0 therefore has carry 0 in every column 和 returns the symmetric word itself. The second ordinary output is a palindrome. This rules out the whole displayed family as an infinite construction.
+with residual band lengths `G-1,H-1`. Every coefficient of this symmetric pair word is at most 8. Normalization with incoming carry 0 therefore has carry 0 in every column and returns the symmetric word itself. The second ordinary output is a palindrome. This rules out the whole displayed family as an infinite construction.
 
 For `G=H=2`, a completed 1000-step control gave:
 
@@ -545,7 +545,7 @@ The counterexample invalidates any indefinite-safety claim for this family. It l
 
 ## 8. Verification, reproducible controls, limits
 
-Verification records 和 executable control code follow below. The exact structural cycle remains missing. The reported controls do not supply one.
+Verification records and executable control code follow below. The exact structural cycle remains missing. The reported controls do not supply one.
 
 ### 8.1 New formal endpoints
 
@@ -556,7 +556,7 @@ The proof sources are:
 - `lean/P196/CertificateInterface208/RankLifting.lean`
 - `lean/P196/CertificateInterface208/CertificateInterface.lean`
 
-The first file supplies `cyclic_bounds_iff`, `synthesize_valid`, `bounds_exist_iff`, 和 `structural_cycle_existence`. The interface files contain the exact rank data, local coverage proof, 和 original-checker obstruction. The verification gate is `python3 tools/verify.py --changed`; its actual output is recorded after the control code.
+The first file supplies `cyclic_bounds_iff`, `synthesize_valid`, `bounds_exist_iff`, and `structural_cycle_existence`. The interface files contain the exact rank data, local coverage proof, and original-checker obstruction. The verification gate is `python3 tools/verify.py --changed`; its actual output is recorded after the control code.
 
 ### 8.2 Finite-horizon control of the original carry model
 
@@ -570,7 +570,7 @@ C=[3,18,3]
 G=H=2002
 ```
 
-The digit split used below realizes its symmetric pair word as an ordinary positive integer. Each of 1000 steps compares the finite raw carry formulas with an independently computed ordinary integer addition, verifies the exact pair word, 和 checks nonpalindromicity. The large initial bands provide a finite reserve; no cyclic return is claimed.
+The digit split used below realizes its symmetric pair word as an ordinary positive integer. Each of 1000 steps compares the finite raw carry formulas with an independently computed ordinary integer addition, verifies the exact pair word, and checks nonpalindromicity. The large initial bands provide a finite reserve; no cyclic return is claimed.
 
 Actual output:
 
@@ -877,7 +877,7 @@ padding identities: 25600 exact local checks; all passed
 
 ### 8.7 Formal verification record
 
-**LEAN-VERIFIED — final repository gate.** With Lean 4.19.0, one Lean worker, 和 the unchanged repository verifier:
+**LEAN-VERIFIED — final repository gate.** With Lean 4.19.0, one Lean worker, and the unchanged repository verifier:
 
 ```text
 $ LEAN_NUM_THREADS=1 python3 tools/verify.py --changed
@@ -890,11 +890,11 @@ Build completed successfully.
 ALL CHECKS PASSED (changed files only, against origin/main)
 ```
 
-The four new modules are registered under `CertificateBounds208` 和 `CertificateInterface208`. All nine registered endpoints use only the permitted standard axioms `propext`, `Classical.choice`, 和 `Quot.sound`; there are no `sorry`, `admit`, custom axioms, or `native_decide` in the new proofs. This was the required changed-files gate, including the repository-wide rules scan, not a fresh rebuild of every existing module.
+The four new modules are registered under `CertificateBounds208` and `CertificateInterface208`. All nine registered endpoints use only the permitted standard axioms `propext`, `Classical.choice`, and `Quot.sound`; there are no `sorry`, `admit`, custom axioms, or `native_decide` in the new proofs. This was the required changed-files gate, including the repository-wide rules scan, not a fresh rebuild of every existing module.
 
-The largest individual new-module build was the finite interface-rank verification: 211.327 seconds, peak resident memory 5,013,136 KiB, with one Lean worker. This is below the repository limits of 20 minutes 和 8 GiB per module. The finite graph calculation supplies an exact decreasing-rank witness; the bounds, carry, padding, 和 counterexample arguments above are independent mathematical arguments. No finite orbit experiment is used to infer an infinite orbit.
+The largest individual new-module build was the finite interface-rank verification: 211.327 seconds, peak resident memory 5,013,136 KiB, with one Lean worker. This is below the repository limits of 20 minutes and 8 GiB per module. The finite graph calculation supplies an exact decreasing-rank witness; the bounds, carry, padding, and counterexample arguments above are independent mathematical arguments. No finite orbit experiment is used to infer an infinite orbit.
 
-## 9. Audit conclusion 和 sharpest open question
+## 9. Audit conclusion and sharpest open question
 
 **THEOREM — exact remaining obligation.** The original acceptance problem reduces to a nonempty cycle satisfying the unchanged exact block equations with
 
@@ -904,8 +904,8 @@ The largest individual new-module build was the finite interface-rank verificati
 \sum_i(\gamma_i+j_{2i}+k_i-2)\ge0.
 \]
 
-The lower-bound search 和 local palindrome test can be removed from that search without changing acceptance feasibility. Interfaces uniformly bounded by 2 are excluded. Signed changes of the same block boundaries cannot alter existential feasibility.
+The lower-bound search and local palindrome test can be removed from that search without changing acceptance feasibility. Interfaces uniformly bounded by 2 are excluded. Signed changes of the same block boundaries cannot alter existential feasibility.
 
-**IDEA — sharp next question.** Does a canonical structural cycle with an interface of length at least 3 satisfy both gain inequalities, or does an invariant of the exact interface/core dynamics exclude every such cycle? The finite cap-2 rank does not answer the unbounded question. A sound independent-phase or periodic-band extension changes the represented mathematical class, 可是 its structural return 和 all-step safety obligations still require an actual witness.
+**IDEA — sharp next question.** Does a canonical structural cycle with an interface of length at least 3 satisfy both gain inequalities, or does an invariant of the exact interface/core dynamics exclude every such cycle? The finite cap-2 rank does not answer the unbounded question. A sound independent-phase or periodic-band extension changes the represented mathematical class, but its structural return and all-step safety obligations still require an actual witness.
 
 No global satisfiability or global impossibility conclusion is asserted.

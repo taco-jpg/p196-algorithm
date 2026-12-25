@@ -1,4 +1,4 @@
-# REPORT_212 — base arithmetic 和 a decimal template obstruction
+# REPORT_212 — base arithmetic and a decimal template obstruction
 
 <!-- organization:coverage start -->
 > **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../lean/registry.json), [PaperBulkArithmetic](../lean/registry.d/PaperBulkArithmetic.json), [PaperRegularFamily](../lean/registry.d/PaperRegularFamily.json), [PaperRegularNoReturn](../lean/registry.d/PaperRegularNoReturn.json). See the [statement-level coverage evidence](PaperProofLegacyAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
@@ -10,9 +10,9 @@
 
 ## Answer in one paragraph
 
-**THEOREM / IDEA —** Decimal Lychrel existence remains unresolved. A precise obstruction is established for the direct decimal version of the regular power-of-2 family: write \(W_b(r)=10(b-1)^r(b-2)(b-1)0^r\), with concatenation of base-\(b\) digits. For every fixed \(m\ge1\), every \(r\ge\max(20,2m-22)\), 和 every \(s\ge2\), \(T_{10}^m(W_{10}(r))\ne W_{10}(s)\). The decisive exact identity is \(T_{10}^{16}(W_{10}(r))=18186663\,0^{r-7}\,585455585\,0^{r-7}\,2566927\): the original critical bands become zero bands whose interiors persist for any fixed further horizon. The power-of-2 construction is reconstructed with complete carry tables; its clean reset requires \(2a=b\) with \(a\) obtained by doubling from \(1\), hence exactly \(b=2^\ell\). Separately, noncritical complementary bulk symbols obey doubling modulo \(2(b-1)\); their periodicity criterion admits decimal cycles, so it leaves general decimal impossibility unresolved. The explicit historical constructions in bases \(11,17,26\) exploit critical \(q=b-1\) bands; the opened source leaves the base-\(20\) seed untranscribed. Numerical checks cover 1000 steps for each explicitly tested family, with code 和 output below. **IDEA:** the remaining task is to construct different bounded interfaces that preserve a growing global template, rather than transplant 这 particular family.
+**THEOREM / IDEA —** Decimal Lychrel existence remains unresolved. A precise obstruction is established for the direct decimal version of the regular power-of-2 family: write \(W_b(r)=10(b-1)^r(b-2)(b-1)0^r\), with concatenation of base-\(b\) digits. For every fixed \(m\ge1\), every \(r\ge\max(20,2m-22)\), and every \(s\ge2\), \(T_{10}^m(W_{10}(r))\ne W_{10}(s)\). The decisive exact identity is \(T_{10}^{16}(W_{10}(r))=18186663\,0^{r-7}\,585455585\,0^{r-7}\,2566927\): the original critical bands become zero bands whose interiors persist for any fixed further horizon. The power-of-2 construction is reconstructed with complete carry tables; its clean reset requires \(2a=b\) with \(a\) obtained by doubling from \(1\), hence exactly \(b=2^\ell\). Separately, noncritical complementary bulk symbols obey doubling modulo \(2(b-1)\); their periodicity criterion admits decimal cycles, so it leaves general decimal impossibility unresolved. The explicit historical constructions in bases \(11,17,26\) exploit critical \(q=b-1\) bands; the opened source leaves the base-\(20\) seed untranscribed. Numerical checks cover 1000 steps for each explicitly tested family, with code and output below. **IDEA:** the remaining task is to construct different bounded interfaces that preserve a growing global template, rather than transplant this particular family.
 
-## 1. Definitions 和 exact scope
+## 1. Definitions and exact scope
 
 For a positive integer written canonically in base \(b\), let
 \[
@@ -24,7 +24,7 @@ For carry calculations, use units-first digits \(d_0,\ldots,d_{L-1}\), the symme
 \[
 q_i=d_i+d_{L-1-i},\qquad c_0=0,
 \]
-和 the exact recurrence
+and the exact recurrence
 \[
 c_{i+1}=\left\lfloor\frac{q_i+c_i}{b}\right\rfloor,
 \qquad e_i=q_i+c_i-bc_{i+1}.
@@ -32,7 +32,7 @@ c_{i+1}=\left\lfloor\frac{q_i+c_i}{b}\right\rfloor,
 \]
 The bounds \(0\le q_i\le2b-2\) imply \(c_i\in\{0,1\}\). The final carry \(\gamma=c_L\) determines whether a leading digit \(1\) is appended. The resulting digit word is canonical: the most significant input digit is positive, so either its output digit is positive or it produces an overflow.
 
-The distinction between digit bands 和 column-sum bands matters. The repository's template uses complementary column sums \(c,2(b-1)-c\) with \(c\ne b-1\). The regular family considered here 有 opposite long **digit** runs \(b-1,0\), whose reflected interiors yield the **column sum** \(q=b-1\). 那 critical column propagates its incoming carry. The template classes are different.
+The distinction between digit bands and column-sum bands matters. The repository's template uses complementary column sums \(c,2(b-1)-c\) with \(c\ne b-1\). The regular family considered here has opposite long **digit** runs \(b-1,0\), whose reflected interiors yield the **column sum** \(q=b-1\). That critical column propagates its incoming carry. The template classes are different.
 
 ## 2. THEOREM — the decimal regular family excludes uniform fixed-time returns
 
@@ -41,7 +41,7 @@ Define
 W_r:=W_{10}(r)=10\,9^r\,89\,0^r,
 \qquad r\ge2.
 \]
-Its ordinary integer value 和 width are
+Its ordinary integer value and width are
 \[
 W_r=11\cdot10^r(10^{r+2}-1),\qquad |W_r|=2r+4.
 \]
@@ -58,9 +58,9 @@ In particular, fixed integers \(m\ge1,g\ge0\) cannot yield
 \[
 T_{10}^m(W_r)=W_{r+g}
 \]
-on an unbounded set of parameters \(r\). Thus 这 entire family fails as a uniform finite-return construction, including returns that pass through additional intermediate shapes.
+on an unbounded set of parameters \(r\). Thus this entire family fails as a uniform finite-return construction, including returns that pass through additional intermediate shapes.
 
-The quantifiers matter. The theorem leaves open the behavior of any particular finite seed after a time depending on its initial run length. It 也 leaves other decimal templates open. Infinite palindrome avoidance for a decimal seed lies outside the conclusion of (2).
+The quantifiers matter. The theorem leaves open the behavior of any particular finite seed after a time depending on its initial run length. It also leaves other decimal templates open. Infinite palindrome avoidance for a decimal seed lies outside the conclusion of (2).
 
 ### 2.1. Exact sixteen-step digit identities
 
@@ -97,9 +97,9 @@ For a constant column sum \(q\) repeated \(n\ge1\) times, with incoming carry \(
 | \(q=9,c=1\) | \(0\) | \(0\) | \(1\) |
 | \(10\le q\le18\) | \(q+c-10\) | \(q-9\) | \(1\) |
 
-For the first case, \(q+c\le9\), forcing carry zero immediately. For the second 和 third cases, adding the incoming bit either yields \(9\) or \(10\), preserving 那 bit. For the last case, \(10\le q+c\le19\), forcing carry one immediately; subsequent columns therefore output \(q+1-10=q-9\). The four cases exhaust every column; none assumes an overflow bit in advance.
+For the first case, \(q+c\le9\), forcing carry zero immediately. For the second and third cases, adding the incoming bit either yields \(9\) or \(10\), preserving that bit. For the last case, \(10\le q+c\le19\), forcing carry one immediately; subsequent columns therefore output \(q+1-10=q-9\). The four cases exhaust every column; none assumes an overflow bit in advance.
 
-The next listing gives every outgoing carry \(c_1,\ldots,c_L\) in units-first order. Its last bit is the actual overflow. Each line was checked against its input 和 output digit words by the symbolic verifier in Section 6.
+The next listing gives every outgoing carry \(c_1,\ldots,c_L\) in units-first order. Its last bit is the actual overflow. Each line was checked against its input and output digit words by the symbolic verifier in Section 6.
 
 ```text
 step  0 ->  1: exact; carries 0^(r) 1^(r+2) 0^(2)
@@ -121,7 +121,7 @@ step 15 -> 16: exact; carries 1^(2) 0^(4) 1^(r-2) 0^(1) 1^(r-2) 0^(4) 1^(2)
 ALL 16 SYMBOLIC IDENTITIES VERIFIED FOR EVERY INTEGER r >= 20
 ```
 
-The verifier represents each run length as an affine integer \(ar+b\). An affine expression is nonnegative for every \(r\ge20\) precisely when its slope is nonnegative 和 its value at \(20\) is nonnegative. Therefore its interval alignment checks are universal inequalities, rather than evaluations at a selected run length. Reversing a run word reverses its run order; aligning it with the original gives the exact symmetric column sums. The four carry cases above normalize each aligned interval, including the incoming bit of its first column. Splitting finite blocks into one-column intervals accounts for every boundary. Finally, equality is checked by aligning the entire computed output with the proposed next word. 这 establishes every displayed identity for every integer \(r\ge20\).
+The verifier represents each run length as an affine integer \(ar+b\). An affine expression is nonnegative for every \(r\ge20\) precisely when its slope is nonnegative and its value at \(20\) is nonnegative. Therefore its interval alignment checks are universal inequalities, rather than evaluations at a selected run length. Reversing a run word reverses its run order; aligning it with the original gives the exact symmetric column sums. The four carry cases above normalize each aligned interval, including the incoming bit of its first column. Splitting finite blocks into one-column intervals accounts for every boundary. Finally, equality is checked by aligning the entire computed output with the proposed next word. This establishes every displayed identity for every integer \(r\ge20\).
 
 In ordinary algebra, the last row is equivalently
 \[
@@ -143,25 +143,25 @@ q'_i=0\qquad(a+1\le i\le z-1),
 \]
 whenever that interval is nonempty.
 
-**Proof with each overflow case.** A zero column always sends out carry zero, since \(\lfloor c_i/10\rfloor=0\) for \(c_i\in\{0,1\}\). Thus \(q_{i-1}=q_i=0\) forces \(c_i=0\) 和 \(e_i=0\).
+**Proof with each overflow case.** A zero column always sends out carry zero, since \(\lfloor c_i/10\rfloor=0\) for \(c_i\in\{0,1\}\). Thus \(q_{i-1}=q_i=0\) forces \(c_i=0\) and \(e_i=0\).
 
-If \(\gamma=0\), the next width is \(L\), 和
+If \(\gamma=0\), the next width is \(L\), and
 \[
 q'_i=e_i+e_{L-1-i}.
 \]
-For \(i\in[a+1,z-1]\), the equalities \(q_{i-1}=q_i=0\) give \(e_i=0\). Setting \(j=L-1-i\), symmetry gives \(q_j=q_i=0\) 和 \(q_{j-1}=q_{i+1}=0\), so \(e_j=0\). Hence \(q'_i=0\).
+For \(i\in[a+1,z-1]\), the equalities \(q_{i-1}=q_i=0\) give \(e_i=0\). Setting \(j=L-1-i\), symmetry gives \(q_j=q_i=0\) and \(q_{j-1}=q_{i+1}=0\), so \(e_j=0\). Hence \(q'_i=0\).
 
-If \(\gamma=1\), the next width is \(L+1\), 和 for the interior positions
+If \(\gamma=1\), the next width is \(L+1\), and for the interior positions
 \[
 q'_i=e_i+e_{L-i}.
 \]
-For \(i\in[a+1,z]\), the equalities \(q_{i-1}=q_i=0\) again give \(e_i=0\). Setting \(j=L-i\), symmetry gives \(q_j=q_{i-1}=0\) 和 \(q_{j-1}=q_i=0\), so \(e_j=0\). Thus 这 overflow case preserves the larger interval \([a+1,z]\), in particular the interval in (4). The appended leading digit is outside the interior positions.
+For \(i\in[a+1,z]\), the equalities \(q_{i-1}=q_i=0\) again give \(e_i=0\). Setting \(j=L-i\), symmetry gives \(q_j=q_{i-1}=0\) and \(q_{j-1}=q_i=0\), so \(e_j=0\). Thus this overflow case preserves the larger interval \([a+1,z]\), in particular the interval in (4). The appended leading digit is outside the interior positions.
 
-Induction gives a protected zero interval \([a+h,z-h]\) after \(h\) further steps, whenever nonempty. 这 deduction uses actual carries 和 allows an arbitrary sequence of overflows.
+Induction gives a protected zero interval \([a+h,z-h]\) after \(h\) further steps, whenever nonempty. This deduction uses actual carries and allows an arbitrary sequence of overflows.
 
 ### 2.4. Completion of the obstruction proof
 
-At time \(16\), the units-side fixed block in (3) 有 length \(7\), 和 the most significant fixed block 有 length \(8\). The low zero-digit run occupies positions \([7,r-1]\). Reflection of the high zero-digit run occupies \([8,r]\) in the low indexing. Their intersection yields
+At time \(16\), the units-side fixed block in (3) has length \(7\), and the most significant fixed block has length \(8\). The low zero-digit run occupies positions \([7,r-1]\). Reflection of the high zero-digit run occupies \([8,r]\) in the low indexing. Their intersection yields
 \[
 q_i^{(16)}=0\qquad(8\le i\le r-1).
 \]
@@ -183,11 +183,11 @@ For \(1\le m\le15\), the exact table gives units digits
 \[
 1,2,4,8,6,7,5,6,3,4,8,7,8,7,8,
 \]
-each positive, whereas \(W_s\) ends in zero. The cases complete (2). A slightly sharper bound \(\max(20,2m-23)\) follows by retaining one zero, using width monotonicity to obtain \(s\ge r\), 和 comparing its index with the interval \([2,s-1]\) of nines in (5). The stated bound avoids that extra alignment argument.
+each positive, whereas \(W_s\) ends in zero. The cases complete (2). A slightly sharper bound \(\max(20,2m-23)\) follows by retaining one zero, using width monotonicity to obtain \(s\ge r\), and comparing its index with the interval \([2,s-1]\) of nines in (5). The stated bound avoids that extra alignment argument.
 
 ## 3. THEOREM — arithmetic of noncritical complementary bulk symbols
 
-Put \(N=b-1\), \(M=2N\), 和 let \(s\in\{1,\ldots,2N-1\}\setminus\{N\}\). A constant run with incoming carry \(\alpha\in\{0,1\}\) 有 the following complete normalization:
+Put \(N=b-1\), \(M=2N\), and let \(s\in\{1,\ldots,2N-1\}\setminus\{N\}\). A constant run with incoming carry \(\alpha\in\{0,1\}\) has the following complete normalization:
 
 | Symbol | First output digit | Subsequent output digits | Outgoing carry |
 |---|---:|---:|---:|
@@ -196,7 +196,7 @@ Put \(N=b-1\), \(M=2N\), 和 let \(s\in\{1,\ldots,2N-1\}\setminus\{N\}\). A cons
 | \(s=N,\alpha=1\) | \(0\) | \(0\) | \(1\) |
 | \(s>N\) | \(s+\alpha-b\) | \(s-N\) | \(1\) |
 
-The first 和 last rows reset their carry in one column. Away from a run boundary, re-folding therefore yields
+The first and last rows reset their carry in one column. Away from a run boundary, re-folding therefore yields
 \[
 F_b(s)=
 \begin{cases}
@@ -206,14 +206,14 @@ F_b(s)=
 \qquad F_b(s)\equiv2s\pmod{2N}.
 \tag{6}
 \]
-Without overflow, the three equal neighboring column sums \(q_{i-1}=q_i=q_{i+1}=s\) guarantee saturation at the paired output positions \(i,L-1-i\). With overflow, the \(2\) equal column sums \(q_{i-1}=q_i=s\) guarantee saturation at positions \(i,L-i\): symmetry identifies their predecessors with the same \(2\) columns. Hence the interior interval trimmed by one position at each end obeys (6) in each case. 这 is a bulk statement with an explicit boundary reserve.
+Without overflow, the three equal neighboring column sums \(q_{i-1}=q_i=q_{i+1}=s\) guarantee saturation at the paired output positions \(i,L-1-i\). With overflow, the \(2\) equal column sums \(q_{i-1}=q_i=s\) guarantee saturation at positions \(i,L-i\): symmetry identifies their predecessors with the same \(2\) columns. Hence the interior interval trimmed by one position at each end obeys (6) in each case. This is a bulk statement with an explicit boundary reserve.
 
 Write \(M=2^a u\), with \(u\) odd. A noncritical symbol lies on a periodic bulk cycle exactly when \(2^a\mid s\). Indeed, an \(m\)-step labeled return requires
 \[
 M\mid(2^m-1)s.
 \tag{7}
 \]
-因为 \(2^m-1\) is odd, necessity follows. Conversely, if \(2^a\mid s\), multiplication by \(2\) permutes the nonzero residues after division by \(2^a\) modulo \(u\). The resulting orbit avoids \(N\), since \(v_2(N)=a-1\), 和 avoids zero. Its least labeled period is
+Because \(2^m-1\) is odd, necessity follows. Conversely, if \(2^a\mid s\), multiplication by \(2\) permutes the nonzero residues after division by \(2^a\) modulo \(u\). The resulting orbit avoids \(N\), since \(v_2(N)=a-1\), and avoids zero. Its least labeled period is
 \[
 \operatorname{ord}_{M/\gcd(M,s)}(2).
 \]
@@ -230,16 +230,16 @@ For an unordered complementary pair, replace the congruence \(2^m\equiv1\) by \(
 | Base | Periodic noncritical bulk | Implication for the requested comparison |
 |---|---|---|
 | \(2\) | Empty interior alphabet | The binary construction uses the critical symbol |
-| \(2^k,\ k\ge2\) | Exists, since \(b-1\) is odd 和 exceeds \(1\) | Bulk compatibility alone is weaker than a return construction |
-| \(10\) | \(2\to4\to8\to16\to14\to10\to2\), 和 \(6\leftrightarrow12\) | Decimal passes the bulk criterion |
+| \(2^k,\ k\ge2\) | Exists, since \(b-1\) is odd and exceeds \(1\) | Bulk compatibility alone is weaker than a return construction |
+| \(10\) | \(2\to4\to8\to16\to14\to10\to2\), and \(6\leftrightarrow12\) | Decimal passes the bulk criterion |
 | \(11\) | \(4\to8\to16\to12\to4\) | Labeled period \(4\) |
 | \(17\) | Absent, since \(b-1=16\) | The known critical-band example uses a different mechanism |
 | \(20\) | Labeled period \(18\) | Bulk arithmetic is compatible |
 | \(26\) | Labeled periods \(4,20\) | Bulk arithmetic is compatible |
 
-The decimal cycles in 这 table already appear in the repository. The base-general derivation clarifies the scope; it supplies neither returning interfaces nor an accepted decimal return certificate.
+The decimal cycles in this table already appear in the repository. The base-general derivation clarifies the scope; it supplies neither returning interfaces nor an accepted decimal return certificate.
 
-## 4. THEOREM / source comparison — the regular reset condition 和 the sporadic bases
+## 4. THEOREM / source comparison — the regular reset condition and the sporadic bases
 
 Appendix A reconstructs the regular family with complete carry tables. Its result is
 \[
@@ -249,14 +249,14 @@ T_b^{2\ell+2}(W_b(r))=W_b(r+1)\quad(r\ge2).
 }
 \tag{9}
 \]
-Every intermediate phase is nonpalindromic. The exact regular doubling/reset scheme reaches its clean reset iff \(b=2^\ell\): its parameter starts at \(a=1\), doubles while \(2a<b\), 和 resets at \(2a=b\). Base \(10\) instead takes \(a=1,2,4,8\), yielding
+Every intermediate phase is nonpalindromic. The exact regular doubling/reset scheme reaches its clean reset iff \(b=2^\ell\): its parameter starts at \(a=1\), doubles while \(2a<b\), and resets at \(2a=b\). Base \(10\) instead takes \(a=1,2,4,8\), yielding
 \[
 T_{10}^5(W_{10}(r))=175\,9^{r-2}\,3224\,0^{r-2}\,66.
 \tag{10}
 \]
-The stronger theorem in Section 2 follows 这 overshoot through subsequent phases 和 excludes every uniform fixed-time return of 这 family.
+The stronger theorem in Section 2 follows this overshoot through subsequent phases and excludes every uniform fixed-time return of this family.
 
-The opened primary-source reproductions of David Seal's January 1996 post give the regular family 和 explicit sporadic templates for bases \(11,17,26\). The base-\(20\) entry reports a seed exceeding 200 digits without displaying it. The source 也 flags possible transcription errors; Section 7 therefore checks the displayed words directly. [S1, S2]
+The opened primary-source reproductions of David Seal's January 1996 post give the regular family and explicit sporadic templates for bases \(11,17,26\). The base-\(20\) entry reports a seed exceeding 200 digits without displaying it. The source also flags possible transcription errors; Section 7 therefore checks the displayed words directly. [S1, S2]
 
 | Bases | Regular dyadic reset | Explicit source template used in the checks |
 |---|---|---|
@@ -266,9 +266,9 @@ The opened primary-source reproductions of David Seal's January 1996 post give t
 | \(20\) | Fails | Seed omitted from the opened source |
 | \(26\) | Fails | Sporadic period \(4\) |
 
-**THEOREM, from the explicit source words.** The displayed growing opposite digit runs for \(2^\ell,11,17,26\) are \(b-1\) 和 \(0\); reflected interior positions therefore 有 \(q=b-1\). At 这 column sum, incoming carry \(0\) produces digit \(b-1\) 和 outgoing carry \(0\), while incoming carry \(1\) produces digit \(0\) 和 outgoing carry \(1\). Base \(10\) 有 这 same carry transfer. Thus a blanket obstruction based on the noncritical bulk map lacks support from the sporadic examples. The base-\(20\) mechanism remains unaudited here 因为 its seed was omitted. [S1, S2]
+**THEOREM, from the explicit source words.** The displayed growing opposite digit runs for \(2^\ell,11,17,26\) are \(b-1\) and \(0\); reflected interior positions therefore have \(q=b-1\). At this column sum, incoming carry \(0\) produces digit \(b-1\) and outgoing carry \(0\), while incoming carry \(1\) produces digit \(0\) and outgoing carry \(1\). Base \(10\) has this same carry transfer. Thus a blanket obstruction based on the noncritical bulk map lacks support from the sporadic examples. The base-\(20\) mechanism remains unaudited here because its seed was omitted. [S1, S2]
 
-## 5. IDEA — relation to the repository 和 the sharp remaining question
+## 5. IDEA — relation to the repository and the sharp remaining question
 
 At the inspected commit, `lean/P196/Agent2SaturatedProfile/TemplateStep.lean` defines
 \[
@@ -276,20 +276,20 @@ B\,c^g\,A\,(18-c)^h\,C\,(18-c)^h\,
 A^{\mathrm{rev}}\,c^g\,B^{\mathrm{rev}},
 \qquad1\le c\le17,\quad c\ne9.
 \]
-The exact-return checker 也 requires finite-block identities, valid length updates, 和 failure of its palindrome predicate. The present report leaves the checker conditions unresolved. The new obstruction concerns the separate critical-band family \(W_{10}(r)\), rather than the full checker domain.
+The exact-return checker also requires finite-block identities, valid length updates, and failure of its palindrome predicate. The present report leaves the checker conditions unresolved. The new obstruction concerns the separate critical-band family \(W_{10}(r)\), rather than the full checker domain.
 
-Existing source results were checked for overlap before writing 这 report: decimal phase cycles appear in the saturated-profile modules; charge 和 period restrictions occur in `CertificateCharge.lean`, `CertificateConsequences.lean`, the `Agent412Agent412` draft modules, 和 `Agent112SmallPeriodObstruction/SmallPeriodObstruction.lean`. The restrictions are prior work. The report contains written proofs; Lean formalization remains open. [R1–R4]
+Existing source results were checked for overlap before writing this report: decimal phase cycles appear in the saturated-profile modules; charge and period restrictions occur in `CertificateCharge.lean`, `CertificateConsequences.lean`, the `Agent412Agent412` draft modules, and `Agent112SmallPeriodObstruction/SmallPeriodObstruction.lean`. The restrictions are prior work. The report contains written proofs; Lean formalization remains open. [R1–R4]
 
-**IDEA — sharp open question.** Do there exist bounded digit words \(A,M,C\), a positive integer \(g\), 和 a finite period \(p\), such that
+**IDEA — sharp open question.** Do there exist bounded digit words \(A,M,C\), a positive integer \(g\), and a finite period \(p\), such that
 \[
 V(r)=A\,9^r\,M\,0^r\,C,
 \qquad T_{10}^p(V(r))=V(r+g)
 \]
-for every sufficiently large \(r\), with every intermediate phase asymmetric? For 这 restricted question, the new obstruction identifies a concrete failure to avoid: protected zero column-sum bands that persist inside the would-be returning critical bands. A successful construction must control the entire interface 和 center evolution through its return, including 那 possible change of bulk symbol.
+for every sufficiently large \(r\), with every intermediate phase asymmetric? For this restricted question, the new obstruction identifies a concrete failure to avoid: protected zero column-sum bands that persist inside the would-be returning critical bands. A successful construction must control the entire interface and center evolution through its return, including that possible change of bulk symbol.
 
-## 6. Exact symbolic verification code 和 output
+## 6. Exact symbolic verification code and output
 
-Save 这 first code block as `symbolic_certificate.py` 和 run `python3 symbolic_certificate.py`. It establishes the sixteen universal identities by affine arithmetic, rather than scanning seed integers. Its complete output is printed in Section 2.2. 这 is a written finite symbolic certificate with an executable checker; Lean formalization remains open.
+Save this first code block as `symbolic_certificate.py` and run `python3 symbolic_certificate.py`. It establishes the sixteen universal identities by affine arithmetic, rather than scanning seed integers. Its complete output is printed in Section 2.2. This is a written finite symbolic certificate with an executable checker; Lean formalization remains open.
 
 ```python
 """Exact affine-run verification for all integer r >= 20; no sampling."""
@@ -403,9 +403,9 @@ if __name__ == "__main__":
 
 ## 7. Numerical checks: explicit families for 1000 steps
 
-The following code checks the general carry identities on 3162 small parameter cases, then runs each explicit construction for 1000 ordinary reverse-add steps. The small checks test the symbolic formulas; they are supplementary to the proofs. At each completed period, the exact proposed template equality is tested. The palindrome test covers every positive iterate through step 1000. Additional decimal checks use \(W_{10}(8)\), \(W_{10}(20)\), 和 \(W_{10}(40)\); the observations are finite with infinite-orbit behavior left open.
+The following code checks the general carry identities on 3162 small parameter cases, then runs each explicit construction for 1000 ordinary reverse-add steps. The small checks test the symbolic formulas; they are supplementary to the proofs. At each completed period, the exact proposed template equality is tested. The palindrome test covers every positive iterate through step 1000. Additional decimal checks use \(W_{10}(8)\), \(W_{10}(20)\), and \(W_{10}(40)\); the observations are finite with infinite-orbit behavior left open.
 
-Save as `verify_known.py` 和 run `python3 verify_known.py`.
+Save as `verify_known.py` and run `python3 verify_known.py`.
 
 ```python
 #!/usr/bin/env python3
@@ -591,12 +591,12 @@ decimal W(10,20): steps=1000 final_len=459 palindromes=[] exact_W_returns=[]
 decimal W(10,40): steps=1000 final_len=507 palindromes=[] exact_W_returns=[]
 ```
 
-For the sporadic bases \(11,17,26\), 这 section supplies source-transcription checks, rather than new universal parameter proofs of their historical constructions. The power-of-2 result 有 the complete proof in Appendix A. The decimal obstruction 有 the complete proof in Section 2. The finite decimal trajectories yield neither a Lychrel witness nor a counterexample to eventual palindrome formation.
+For the sporadic bases \(11,17,26\), this section supplies source-transcription checks, rather than new universal parameter proofs of their historical constructions. The power-of-2 result has the complete proof in Appendix A. The decimal obstruction has the complete proof in Section 2. The finite decimal trajectories yield neither a Lychrel witness nor a counterexample to eventual palindrome formation.
 
 ## Appendix A. Complete general-base carry proof for the regular family
 
 
-Write digits most-significant first. A superscript on a digit denotes repetition, including an empty word when its exponent is 0. Let \(b\ge2\), \(B=b-1\), 和 define
+Write digits most-significant first. A superscript on a digit denotes repetition, including an empty word when its exponent is 0. Let \(b\ge2\), \(B=b-1\), and define
 
 \[
 W_b(k)=10B^k(b-2)B0^k,\qquad
@@ -609,13 +609,13 @@ For \(1\le a<b\), \(r\ge0\), define
 P_a(r)=aa0^r(b-a)(b-a-1)^3B^r(a-1)a.
 \]
 
-Let \(h_a=0\) when \(2a<b\), 和 \(h_a=1\) when \(2a\ge b\). Define
+Let \(h_a=0\) when \(2a<b\), and \(h_a=1\) when \(2a\ge b\). Define
 
 \[
 Q_a(r)=aa0^r(b-a-h_a)(b-2a-1+bh_a)(b-a-1)B^r(a-1)a.
 \]
 
-Every parenthesized expression is one digit. The displayed expressions 都 lie in \([0,b-1]\). The following identities hold:
+Every parenthesized expression is one digit. The displayed expressions all lie in \([0,b-1]\). The following identities hold:
 
 \[
 T(W_b(k))=P_1(k-2)\quad(k\ge2),
@@ -636,7 +636,7 @@ T(P_a(r))=\widetilde W_b(r+2),\qquad
 T(Q_a(r))=W_b(r+2).
 \]
 
-When \(2a>b\), put \(z=2a-b\), \(u=2b-2a\), \(K=u-2\), \(M=2u-2\), 和 \(\mu=\lfloor M/b\rfloor\in\{0,1\}\). Then
+When \(2a>b\), put \(z=2a-b\), \(u=2b-2a\), \(K=u-2\), \(M=2u-2\), and \(\mu=\lfloor M/b\rfloor\in\{0,1\}\). Then
 
 \[
 T(P_a(r))=1(z+1)(z-1)B^r(u-1)(u-2)^2u0^rzz,
@@ -654,11 +654,11 @@ T^{2\ell+2}(W_b(k))=W_b(k+1)\qquad(k\ge2).
 
 Every intermediate word is nonpalindromic. The exact regular \(2\)-stage doubling/reset mechanism reaches its reset branch from \(a=1\) iff \(b\) is a power of 2.
 
-The last statement concerns the specified phase mechanism. Later returns of a non-power-of-2 seed through other phases remain open at 这 stage of the argument.
+The last statement concerns the specified phase mechanism. Later returns of a non-power-of-2 seed through other phases remain open at this stage of the argument.
 
 ### A.1. Complete carry verification
 
-Carries run from the units end. Every table below is therefore read top to bottom from units toward the most-significant end. A row labelled \(B^r\) means \(r\) consecutive copies of the stated transition. If \(r=0\), omit 那 row; its incoming 和 outgoing carries coincide, so subsequent rows 都 remain valid. When the last carry is 1, append leading digit 1.
+Carries run from the units end. Every table below is therefore read top to bottom from units toward the most-significant end. A row labelled \(B^r\) means \(r\) consecutive copies of the stated transition. If \(r=0\), omit that row; its incoming and outgoing carries coincide, so subsequent rows all remain valid. When the last carry is 1, append leading digit 1.
 
 ### Starting \(W_b(k)\), \(k=r+2\)
 
@@ -691,7 +691,7 @@ The symmetric column sums are
 [1,0,B^r,2B,2B-2,2B,B^r,0,1].
 \]
 
-The first rows \(1,0,B^r\) output \(1,0,B^r\), with carry 0. The near \(2B\) column outputs \(b-2\) with carry 1. The remaining central columns 有 the following complete split:
+The first rows \(1,0,B^r\) output \(1,0,B^r\), with carry 0. The near \(2B\) column outputs \(b-2\) with carry 1. The remaining central columns have the following complete split:
 
 | Base | Column sum | Incoming carry | Output digit | Outgoing carry |
 |---|---|---:|---:|---:|
@@ -763,7 +763,7 @@ Here \(H=u-1\), \(G=u-2\), \(z\ge1\).
 | \(2a-1\) | 0 | \(z-1\) | 1 |
 | \(2a\) | 1 | \(z+1\) | 1 |
 
-Append leading 1. 这 yields the overshoot formula. In particular, its final digit \(z\) is positive, whereas \(\widetilde W\) ends in 0.
+Append leading 1. This yields the overshoot formula. In particular, its final digit \(z\) is positive, whereas \(\widetilde W\) ends in 0.
 
 ### \(Q_a(r)\), case \(2a<b\)
 
@@ -828,7 +828,7 @@ Here the column sums are
 
 Each value of \(\mu\) is covered by the exact quotient/remainder definition; \(0\le K+\mu<b\). Append leading 1.
 
-### A.2. THEOREM: iteration 和 nonpalindromicity
+### A.2. THEOREM: iteration and nonpalindromicity
 
 If \(b=2^\ell\), the phases are
 
@@ -838,9 +838,9 @@ W_b(k)\to P_1(k-2)\to P_2(k-2)\to\cdots\to P_{b/2}(k-2)
 \to Q_1(k-1)\to\cdots\to Q_{b/2}(k-1)\to W_b(k+1).
 \]
 
-The first stage takes \(\ell+1\) steps 和 the second stage takes \(\ell+1\) steps. Words \(W\) 和 \(\widetilde W\) begin with 1 和 end with 0. Words \(P_a\) 和 \(Q_a\) 有 second digit \(a\) 和 penultimate digit \(a-1\). Hence every displayed word fails the palindrome test. Iterating the identities establishes an infinite nonpalindromic orbit.
+The first stage takes \(\ell+1\) steps and the second stage takes \(\ell+1\) steps. Words \(W\) and \(\widetilde W\) begin with 1 and end with 0. Words \(P_a\) and \(Q_a\) have second digit \(a\) and penultimate digit \(a-1\). Hence every displayed word fails the palindrome test. Iterating the identities establishes an infinite nonpalindromic orbit.
 
-Conversely, starting at \(P_1\), the parameter is doubled until the first \(2a\ge b\). Equality occurs exactly when \(b\) is a power of 2. For every other base, \(2a>b\), 和 the overshoot formula 有 positive units digit. Thus it differs from the prescribed \(\widetilde W\) reset. The same arithmetic condition governs the \(Q\) stage. Later orbits after leaving the displayed phases remain open in 这 argument.
+Conversely, starting at \(P_1\), the parameter is doubled until the first \(2a\ge b\). Equality occurs exactly when \(b\) is a power of 2. For every other base, \(2a>b\), and the overshoot formula has positive units digit. Thus it differs from the prescribed \(\widetilde W\) reset. The same arithmetic condition governs the \(Q\) stage. Later orbits after leaving the displayed phases remain open in this argument.
 
 ### A.3. THEOREM: the first decimal overshoot
 
@@ -850,13 +850,13 @@ For \(b=10\), the successive parameters are \(a=1,2,4,8\). The first reset attem
 T^5(W_{10}(k))=175\,9^{k-2}\,3224\,0^{k-2}\,66.
 \]
 
-这 differs from \(\widetilde W_{10}(k)\), whose units digit is 0. For \(k=8\), the exact fifth iterate is `175999999322400000066`.
+This differs from \(\widetilde W_{10}(k)\), whose units digit is 0. For \(k=8\), the exact fifth iterate is `175999999322400000066`.
 
-## Sources opened 和 repository provenance
+## Sources opened and repository provenance
 
-- **S1.** David Seal, January 1996 `rec.puzzles` post, reproduced at [p196.org](https://www.p196.org/html/papers1.html). Regular family 和 sporadic starting words; base-20 transcription omitted.
+- **S1.** David Seal, January 1996 `rec.puzzles` post, reproduced at [p196.org](https://www.p196.org/html/papers1.html). Regular family and sporadic starting words; base-20 transcription omitted.
 - **S2.** [MathPages reproduction with representative cycles](https://www.mathpages.com/home/dseal.htm).
 - **R1.** [Exact template transition](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/TemplateStep.lean).
 - **R2.** [Return checker](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/ReturnCertificate.lean).
-- **R3.** [Existing charge identities](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateCharge.lean) 和 [existing certificate consequences](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateConsequences.lean).
+- **R3.** [Existing charge identities](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateCharge.lean) and [existing certificate consequences](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateConsequences.lean).
 - **R4.** [Existing unrestricted small-period obstructions](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Drafts/Agent112SmallPeriodObstruction/SmallPeriodObstruction.lean).

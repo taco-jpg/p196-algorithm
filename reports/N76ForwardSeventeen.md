@@ -1,6 +1,6 @@
 # Complete forward coefficient families through original phase17
 
-**LEAN-VERIFIED:** 13 new modules /37 audited endpoints. Compilation, official kernel replay, independent semantic review, 和 the unchanged repository gate passed.
+**LEAN-VERIFIED:** 13 new modules /37 audited endpoints. Compilation, official kernel replay, independent semantic review, and the unchanged repository gate passed.
 
 ## Three certified families
 
@@ -78,4 +78,4 @@ The candidate relocates imports only. Proof bodies, theorem names, namespaces, s
 
 ## Original repository gate
 
-`python3 tools/verify.py --changed f7b797903ad537df67e2853a3f2a79e3e93c6eb3` passed: 13 builds/13 fresh official kernel replays/37 audits;77.515936seconds wall,76.375327seconds CPU,508752KiB peak RSS,one CPU/8GiB. Source 和 registry bytes match the frozen reviewed candidate.
+`python3 tools/verify.py --changed f7b797903ad537df67e2853a3f2a79e3e93c6eb3` passed: 13 builds/13 fresh official kernel replays/37 audits;77.515936seconds wall,76.375327seconds CPU,508752KiB peak RSS,one CPU/8GiB. Source and registry bytes match the frozen reviewed candidate.

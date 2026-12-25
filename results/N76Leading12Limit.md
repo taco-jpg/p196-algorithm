@@ -8,7 +8,7 @@ The first five checker premises supply all intermediate coefficient bounds insid
 Actual carry coupling forces Q15 head10,12,or13; the existing original phase15 table requires11.
 The positive third coefficient in the[5,9,q] branch is derived from the same nonempty normalized remainder.
 No width or right-tail premise is imposed; no particular earlier edge is asserted to fail unconditionally.
-All eight endpoints use propext 和 Quot.sound; three failed drafts remain separately pinned.
+All eight endpoints use propext and Quot.sound; three failed drafts remain separately pinned.
 Only imports change; canonical external dependency N76TenEdgeLimit is recorded without copying its modules.
 No predecessor, closed seam, ordinary196 entry, or P196 decision is claimed.
 Original changed gate passed:4 builds/4 fresh official replays/8 audits,54.822034seconds,491608KiB.

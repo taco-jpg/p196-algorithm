@@ -1,12 +1,12 @@
-# Original44 boundary 和 a surviving head9 history
+# Original44 boundary and a surviving head9 history
 
-Status: SOURCE REVIEWED; compilation, official replay, 和 axiom audit pending.
+Status: SOURCE REVIEWED; compilation, official replay, and axiom audit pending.
 
 Canonical candidate: `P196.W20ScalarT240.Terminal44B14Boundary`.
 Source blob `ecde053029a15d5fecae2924f46e3af09f9451cc`, SHA256 `020f64e523385a7214665833fbd204e14afceca570715dd768eb2d62566769ab`,7354B.
 Independent root review: `f5c12c1dac3335c4c441b09bf4c20cf7c35298cd`.
 
-## Reuse 和 novelty audit
+## Reuse and novelty audit
 
 The inspected accepted `PrefixWindow45Data` explicitly contains `[4,7,13,1]` in `domain45`; `PrefixWindowForward.forwardDomain 45` retains that same domain. Their backward/forward application concerns the45–53 window, so membership is a necessary condition, with no claim of extension through44. Existing `ExceptionalPrefix` exclusion endpoints concern the saved47–53 path. None of these inspected statements supplies the new44 boundary inequality.
 
@@ -23,7 +23,7 @@ The window sources were read at frozen mathematical sourcea7842ebf; the foundati
 
 ## Symbolic obstruction for the old head4 prefix
 
-Use the genuine moving44 prefix equation on source `[3,a,b,c,d]`, target `[4,7,13,z]`, with coefficients≤18 和 inward carry k≤1. Define the same source's reverse carry bits
+Use the genuine moving44 prefix equation on source `[3,a,b,c,d]`, target `[4,7,13,z]`, with coefficients≤18 and inward carry k≤1. Define the same source's reverse carry bits
 
 ```text
 R4=(d+k)/10
@@ -65,27 +65,27 @@ The head9 alternative admits a different coherent complete local history. Here r
 |132|[13,17,2,13,8,15,2,18,9,0,11,6] ++ r(11,8)|
 |133|[12,10,6,12,14,8,11,8,10,2,8,14] ++ r(11,16)|
 
-For the124 source, the genuine low inlet is1, the high exit is0, 和 the scalar carry is0. Its high digits are the source coefficients. Its low digits differ only at the head3→4. The genuine preceding exterior digit7 gives the consumed marker11. The remaining original moving output is exactly the displayed125 word; the appended scalar cell is4.
+For the124 source, the genuine low inlet is1, the high exit is0, and the scalar carry is0. Its high digits are the source coefficients. Its low digits differ only at the head3→4. The genuine preceding exterior digit7 gives the consumed marker11. The remaining original moving output is exactly the displayed125 word; the appended scalar cell is4.
 
-At125, the full low digits are `[0,8,3,2,1,3,9,0,6] ++ r(14,4)`; the high digits in source order are `[9,7,3,2,1,4,0,0,5] ++ r(14,4)`. Both required exits are0, 和 their sum is the displayed126 word. The later words follow the same original physical normalization, stationary crop/append, or moving drop rule.
+At125, the full low digits are `[0,8,3,2,1,3,9,0,6] ++ r(14,4)`; the high digits in source order are `[9,7,3,2,1,4,0,0,5] ++ r(14,4)`. Both required exits are0, and their sum is the displayed126 word. The later words follow the same original physical normalization, stationary crop/append, or moving drop rule.
 
 The closed endpoint `head_nine_nine_edge_control` checks all nine full `edgeB 23 t` predicates for t124..132, with each intermediate word shared literally. It also checks:
 - actual125 take4=[9,7,3,2];
 - actual126 take6=[9,15,6,4,2,7];
 - actual127 depth6 low/high=0/1;
-- actual128 take6=[7,12,5,1,14,9] 和 depth6 low/high=1/1;
-- actual129 fifth5 和 H129(5)=0;
+- actual128 take6=[7,12,5,1,14,9] and depth6 low/high=1/1;
+- actual129 fifth5 and H129(5)=0;
 - actual130 fifth10;
-- actual131 fifth4 和 H131(5)=0;
-- actual132 take5=[13,17,2,13,8] 和 H132(5)=1;
-- actual133 take4=[12,10,6,12] 和 H133(4)=1.
+- actual131 fifth4 and H131(5)=0;
+- actual132 take5=[13,17,2,13,8] and H132(5)=1;
+- actual133 take4=[12,10,6,12] and H133(4)=1.
 
 Actual H132(5) remains distinct from actual H129(5). The complementary nine-tail premise is still absent at128 because its actual low/high carries are1/1.
 
 ## Exact limits
 
-The new original-caps exclusion applies to the old specific phase45 prefix[4,7,13,1], independently at45/125/205. It does not exclude the B14 branch. The new literal history uses head9 和 different deeper coefficients; neither frozen849 nor eb662 is changed or asserted extendible.
+The new original-caps exclusion applies to the old specific phase45 prefix[4,7,13,1], independently at45/125/205. It does not exclude the B14 branch. The new literal history uses head9 and different deeper coefficients; neither frozen849 nor eb662 is changed or asserted extendible.
 
-The candidate contains three public endpoints, three matching axiom-print targets, no sorry/admit/new axiom, 和 no native evaluation shortcut. No compiler, checker, native constructor, solver, full census, or ref mutation occurred in this investigation.
+The candidate contains three public endpoints, three matching axiom-print targets, no sorry/admit/new axiom, and no native evaluation shortcut. No compiler, checker, native constructor, solver, full census, or ref mutation occurred in this investigation.
 
 No predecessor before124, successor after133,240-row `capsB` witness, original196 orbit capture, or P196 decision is asserted. The full original predicate is retained for every claimed local transition; global closure remains a separate obligation.

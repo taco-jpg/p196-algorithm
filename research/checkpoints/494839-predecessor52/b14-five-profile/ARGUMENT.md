@@ -12,10 +12,10 @@ Let Q=rows[b+43], R=rows[b+44], S=rows[b+45], hj=highCarry(b+43,Q,j). Original c
 
 The imported six-case theorem also allowed Q.take4=[11,12,10,2], R.take4=[3,6,1,6], S.take3=[9,7,7], h3=0,h4=1. In that disjunct, the imported three-way45 profile cannot have first four[9,7,3,2] or[9,7,3,6], because taking three preserves the different third coefficient. Therefore S.take4=[9,7,7,12]. The imported Head9Third43Cut directly contradicts that same Q.take4.
 
-The five retained cases are passed through unchanged. The only new proof steps are list-prefix projection, equality contradiction, disjunction elimination, 和 application of the existing three-edge cut. No arithmetic statement is reproved.
+The five retained cases are passed through unchanged. The only new proof steps are list-prefix projection, equality contradiction, disjunction elimination, and application of the existing three-edge cut. No arithmetic statement is reproved.
 
 Exact direct source dependencies:
 - Terminal48B14EarlierProfile:26b5dc69e31e0d9c549de90578137d11c7585b2c.
 - Head9Third43Cut:928d38ff9812b37a20a62eb4737a5db34765bf49.
 
-Both dependencies retain their source-only status. This additional module remains outside frozen18/23. Compilation, official replay, 和 axiom audit remain required.
+Both dependencies retain their source-only status. This additional module remains outside frozen18/23. Compilation, official replay, and axiom audit remain required.

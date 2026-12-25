@@ -5,13 +5,13 @@ Label: LEAN-VERIFIED.
 The exact retained T72/J24 finite target is sufficient for an ordinary decimal
 all-time certificate. The proof supplies the complete intermediate MovingWall
 factorization, all original local junction splices, literal junction closure,
-original cycle acceptance, 和 the positive-seed consequence. No junction
+original cycle acceptance, and the positive-seed consequence. No junction
 satisfying the finite target is supplied.
 
-## Exact premise 和 conclusion
+## Exact premise and conclusion
 
 All coefficient lists are least-significant first. Let `B0 = P8UniversalPump.cap 0`,
-`U0 = P8UniversalPump.tile 0`, `V0 = [10,10,4]`, 和 `C0 = [10,10]`.
+`U0 = P8UniversalPump.tile 0`, `V0 = [10,10,4]`, and `C0 = [10,10]`.
 For a finite list `J`, define the complete symmetric coefficient word
 
 ```text
@@ -32,7 +32,7 @@ wordStep P = pairs (digits 10 (val 10 P))
 2. Every coefficient of `J` is at most18; coefficients are natural numbers.
 3. `wordIter 72 (F(J,32)) = F(J,38)` as equality of complete coefficient lists.
 
-`source_exact` 和 `target_exact` identify the definitions in the proof with these
+`source_exact` and `target_exact` identify the definitions in the proof with these
 precise original `MovingWall.mwtm` words. The exterior count stays8; the inner
 count changes32→38; the same entire J24 occurs on both sides. No checkpoint at an
 intermediate time, periodic narrow-seam ansatz, presumed carry sequence, or
@@ -49,7 +49,7 @@ Every ordinary reverse-and-add step is covered by the original MovingWall
 soundness theorem. These original endpoints use the literal-list premise3.
 The later [V3NumericalReturn](../results/V3NumericalReturn.md) specialization
 proves that the exact ordinary numerical endpoint equality implies premise3
-for this protected J24 family: it derives equal raw lengths 和 symmetry before
+for this protected J24 family: it derives equal raw lengths and symmetry before
 applying the existing bounded symmetric valuation injectivity theorem.
 
 ## Exact central protection
@@ -58,12 +58,12 @@ The outer shield is imported from `P8SharpShield`. The new central argument
 retains the actual binary carry entering an unknown bounded centre. Suppose a
 complete current word is `frame A Q = A ++ Q ++ reverse(A)`, with canonical
 digits `X ++ D ++ H` plus the final overflow digit when present. Here `D` is the
-normalization of Q at that actual inlet; X 和 H each have length `A.length`.
+normalization of Q at that actual inlet; X and H each have length `A.length`.
 
 Both exterior digit blocks can be enlarged by one position. With overflow1,
 the surviving central digit block is `D.tail`; with overflow0, it is
 `D.tail.dropLast`. The existing `P8SharpShield.pairs_frame` then gives a complete
-raw daughter frame. Equality of the normalized tails at inlets0 和1 makes the
+raw daughter frame. Equality of the normalized tails at inlets0 and 1 makes the
 central daughter independent of the actual binary inlet. This is the theorem
 `central_frame_step`; canonical digits are an explicit premise at this layer.
 
@@ -78,13 +78,13 @@ innerBuffer(t)= take(90-t, drop(t mod3, V(t)^31))
 Q(t)          = frame(innerBuffer(t), innerCore(t)).
 ```
 
-Division 和 subtraction are the natural-number operations used in the Lean
+Division and subtraction are the natural-number operations used in the Lean
 definitions. `FiniteChecks` kernel-checks the following exact facts:
 
 - `Q(0) = V0^32 ++ C0 ++ reverse(V0)^32`.
 - For each of the73 rows, the coefficients are bounded, the row has length at
   least2, its head is not9, the two normalized tails agree, its buffer length is
-  `90-t`, 和 its complete length is `194-2*t+(t+1)/2`.
+  `90-t`, and its complete length is `194-2*t+(t+1)/2`.
 - For each of the72 transitions, `coreStep (g(t)) (Q(t)) = Q(t+1)`.
 - At each of the73 phases, `B(t) ++ U(t)^2` is an exact79-coefficient prefix of
   the imported sharp-shield row, whose two possible outward carries give the
@@ -97,7 +97,7 @@ from a count of buffer coefficients or from the absence of9.
 by `P8SharpShield.branch_factorization`. The actual high carry is retained.
 `core_frames` composes the new central step. For every bounded J24, without any
 return hypothesis, the actual row at t≤72 is a frame with exterior length223+t
-和 centre Q(t). At t72 the protected centre has length86; the desired inner core
+and centre Q(t). At t72 the protected centre has length86; the desired inner core
 has length50, with18 protected coefficients remaining on each side.
 
 ## Complete fixed-gauge factorization
@@ -135,8 +135,8 @@ The finite U/V phase checks supply absorption for both band orientations at both
 binary inlets. `nested_hyp` combines these facts with the already-proved original
 MovingWall hypotheses.
 
-The `NestedBand.Braw` 和 `NestedBand.Jraw` aliases are identified with the original
-`mwNextB` 和 `mwNextJ`. The existing reverse-take/drop lemmas handle the rotation
+The `NestedBand.Braw` and `NestedBand.Jraw` aliases are identified with the original
+`mwNextB` and `mwNextJ`. The existing reverse-take/drop lemmas handle the rotation
 alignment. The published V3 non-junction checks identify the raw cap as
 `B_next ++ U_next`, of length59. The raw junction has length257.
 
@@ -155,7 +155,7 @@ The theorem `orbit_splices` obtains all72 equations before a return is assumed.
 No inference from `val` equality, truncated interior-only comparison, or
 alternative MovingWall checker is used.
 
-## Literal closure 和 all-time soundness
+## Literal closure and all-time soundness
 
 The initial extracted junction is exactly
 
@@ -170,17 +170,17 @@ the same literal slice, with no presumed equality of numeric coefficients.
 
 `finite_return_cycle` now applies the existing
 `V3JunctionClosure.cycle_checked` to the bounded extracted junctions, the proved
-72 splices, 和 literal closure. Its conclusion is the original `mwcycleOK 10`
-predicate. The previously verified ledger has72 edges, sumA144, sumK150, 和 both
+72 splices, and literal closure. Its conclusion is the original `mwcycleOK 10`
+predicate. The previously verified ledger has72 edges, sumA144, sumK150, and both
 minimum counters2: outer gain0, inner gain6.
 
 `finite_return_all_counters` reuses
-`V3JunctionClosure.positive_lychrel_of_junctions`. It proves positivity 和 ordinary
+`V3JunctionClosure.positive_lychrel_of_junctions`. It proves positivity and ordinary
 decimal `Lychrel` for the family with `expandedJunction J`, for every original
 counter pair a,k≥2. `finite_return_lychrel` specializes to(2,2), precisely the
 integer represented by the frozen source word.
 
-## Attribution 和 remaining obligation
+## Attribution and remaining obligation
 
 The mathematical contribution is the concrete finite-return-to-original-cycle
 bridge for this T72/J24 predicate. The following established ingredients are
@@ -195,7 +195,7 @@ imported:
 | `V3JunctionClosure` | All non-junction checks;72-edge assembly, counter minima, gains, positivity |
 
 The normalization fact exposed by `canonical_of_frame` is not claimed as new.
-The source phase lists, generic raw transition, original checker, 和 original
+The source phase lists, generic raw transition, original checker, and original
 Lychrel soundness are unchanged.
 
 This result supplies the finite-return-to-splice implication that
@@ -210,7 +210,7 @@ unknown solver attempts gain no new coverage merely from this proof.
 All eight private source modules compiled with pinned Lean4.19.0, then replayed
 independently with version-matched `lean4checker`. All32 printed endpoint audits
 passed; dependencies lie within `{propext, Classical.choice, Quot.sound}`.
-`core_initial`, `core_rows`, 和 `core_steps` have no axioms.
+`core_initial`, `core_rows`, and `core_steps` have no axioms.
 
 | Module | Compile seconds | Kernel-replay seconds |
 |---|---:|---:|
@@ -223,19 +223,19 @@ passed; dependencies lie within `{propext, Classical.choice, Quot.sound}`.
 | `Splice` | 1.272 | 0.519 |
 | `Bridge` | 3.886 | 0.980 |
 
-Each process used one CPU/thread, an8 GiB address-space cap, 和 a combined20-minute
+Each process used one CPU/thread, an8 GiB address-space cap, and a combined20-minute
 compile/replay budget per module. The largest recorded child RSS was2135916 KiB.
 No `sorry`, `admit`, custom axiom, `native_decide`, or kernel bypass is introduced.
 
 The publication package adapts only local import paths to
 `P196.V3FiniteReturnBridge.*`; namespaces, definitions, statements, proof bodies,
-和 printed axiom audits are unchanged. The exact import-only correspondence has
+and printed axiom audits are unchanged. The exact import-only correspondence has
 been checked. The unmodified official repository gate
 `python3 tools/verify.py --changed 405c4e6d3eca580f235841d3b1e8235ac95c09c3`
-passed: all eight public modules built 和 independently replayed, 和 all32
+passed: all eight public modules built and independently replayed, and all32
 registered endpoint audits passed. Total gate time was229.480 seconds on one
 CPU with an8 GiB address-space cap; peak child RSS was2155292 KiB. Independent
-semantic review checked the exact frozen source/target, complete frame 和
-splice alignment, literal closure, original checker, 和 all-time conclusion.
+semantic review checked the exact frozen source/target, complete frame and
+splice alignment, literal closure, original checker, and all-time conclusion.
 
 No solver, additional query, or replacement checker is introduced by this result.

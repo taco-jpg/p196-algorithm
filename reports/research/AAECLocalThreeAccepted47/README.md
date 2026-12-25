@@ -1,10 +1,10 @@
 # 47 retained local-three targets
 
-This archive selects 47 previously completed standalone Lean targets: 46 original Gate34 targets plus the later completed `RightPrefixThreeCheck104Q07To12` target. The selected evidence contains 94 successful native compile/replay steps 和 237 printed axiom inventories. This publication executes no Lean compiler, kernel checker, graph, or search.
+This archive selects 47 previously completed standalone Lean targets: 46 original Gate34 targets plus the later completed `RightPrefixThreeCheck104Q07To12` target. The selected evidence contains 94 successful native compile/replay steps and 237 printed axiom inventories. This publication executes no Lean compiler, kernel checker, graph, or search.
 
 ## Selected mathematical scope
 
-The selection contains the generic conditional local-rank transport module, 35 finite q-block modules, 和 11 complete kind assemblies: kinds 092–097 和 099–103. Each target is bound to its exact source, compiled object, original native receipt, compile/replay logs, input manifest, 和 independent actual review.
+The selection contains the generic conditional local-rank transport module, 35 finite q-block modules, and 11 complete kind assemblies: kinds 092–097 and 099–103. Each target is bound to its exact source, compiled object, original native receipt, compile/replay logs, input manifest, and independent actual review.
 
 The local-rank transport retains its edge hypotheses. This frozen selection does not certify all 105 kinds, kind098, full kind104, the five local bounds, a cap witness, or a decision of P196. Later accepted targets remain outside this historical batch. The source snapshots are archival `.lean.txt` files; this publication adds no active Lean module or registry entry.
 
@@ -12,25 +12,25 @@ The local-rank transport retains its edge hypotheses. This frozen selection does
 
 The original full Gate34 report was truncated. Its exact 126,976 bytes remain inside the original-history ZIP members, SHA-256 `3168dac4205678e5dbea0965c67173d50b43c519a8eab4fa677a723de8c886f7`. No successful replacement global report is constructed.
 
-The retained context snapshot `70327bf81db4aad43225e17eced21083b38db87ff338b41473c825ef93b7ddb3` contains 45 passed target records 和 a compile-only record for target46. Original complete target46 receipt `fbe6735931699a7e795afe20af84286955b6be025afc7fc207eef447bd8bc60f` supplies its actual successful replay. All46 completed receipts remain distinct from that unchanged context snapshot.
+The retained context snapshot `70327bf81db4aad43225e17eced21083b38db87ff338b41473c825ef93b7ddb3` contains 45 passed target records and a compile-only record for target46. Original complete target46 receipt `fbe6735931699a7e795afe20af84286955b6be025afc7fc207eef447bd8bc60f` supplies its actual successful replay. All46 completed receipts remain distinct from that unchanged context snapshot.
 
-The next target's original empty object, empty receipt, empty compile log, source snapshot, 和 interruption record are preserved as history. That interrupted attempt receives no retrospective acceptance credit.
+The next target's original empty object, empty receipt, empty compile log, source snapshot, and interruption record are preserved as history. That interrupted attempt receives no retrospective acceptance credit.
 
 ## Later one-target acceptance inside a failed container
 
 Exact later report `1419d79232f985eab44ebdca4edf58cafbac6ff7e012bcf3478181162fab7eb2` records successful compile/replay for `RightPrefixThreeCheck104Q07To12`: source `2e4ab967600ae530558306c6afef1df6d483b0abe882b25a1a339176d2bd4a5d`, object `cf753d41e5096370e550938eedb8e661c8a5a44c3dc975b6c53a9946b17c4ade`, receipt `b5d0b03d38091b0fd7d8c7c47fb7c737524d90e5ead165a1598b2a2b5b3a6f38`.
 
-The same container subsequently failed during official replay of `RightPrefixThreeCheck104Q13To18`, native code −9. That historical failed attempt is not selected; its cause is unobserved. Its source, object, logs, receipt, 和 failed container remain in the archive. Exact independent actual review `9a87e3cbcf8feff1d4f5e148e637718e928a3d9b12962ccc102ee0160bdffb92` is copied unchanged from its retained Library archive.
+The same container subsequently failed during official replay of `RightPrefixThreeCheck104Q13To18`, native code −9. That historical failed attempt is not selected; its cause is unobserved. Its source, object, logs, receipt, and failed container remain in the archive. Exact independent actual review `9a87e3cbcf8feff1d4f5e148e637718e928a3d9b12962ccc102ee0160bdffb92` is copied unchanged from its retained Library archive.
 
-## Evidence structure 和 recovery
+## Evidence structure and recovery
 
-The original completed-receipt snapshot uses three ZIP parts; the later failed-container snapshot uses one ZIP. Every member has an exact byte count 和 SHA-256 pin in the intake manifest. Each part contains at most128 regular-file members; each evidence snapshot retains the unchanged8MiB expanded limit.
+The original completed-receipt snapshot uses three ZIP parts; the later failed-container snapshot uses one ZIP. Every member has an exact byte count and SHA-256 pin in the intake manifest. Each part contains at most128 regular-file members; each evidence snapshot retains the unchanged8MiB expanded limit.
 
 The exact157-pair carrier `8e08fa17e1438549dec74adbb2a6178156aaed9fd9cae385321dfa74681d066d` was read-only rehashed across all314 members. It contains the byte-identical111-pair original dependency subset. The original111-pair compressed archive digest remains historical: its compressed byte stream was not newly recovered or rehashed for this publication. Both inventories state that distinction explicitly.
 
-The original95 pending source files 和 later49 pending source files are included as frozen input evidence. Only the47 rows below are selected as accepted. The prior133-target local-four publication remains unchanged.
+The original95 pending source files and later49 pending source files are included as frozen input evidence. Only the47 rows below are selected as accepted. The prior133-target local-four publication remains unchanged.
 
-Publication checks the existing evidence without repeating mathematical builds. It uses the existing eight metadata commands, unchanged policies, current-owner source/tool preservation checks, 和 an unreferenced local candidate pack. Actual metadata execution is recorded separately; this archival description does not itself claim a metadata-gate result.
+Publication checks the existing evidence without repeating mathematical builds. It uses the existing eight metadata commands, unchanged policies, current-owner source/tool preservation checks, and an unreferenced local candidate pack. Actual metadata execution is recorded separately; this archival description does not itself claim a metadata-gate result.
 
 ## Exact selected pairs
 

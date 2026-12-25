@@ -15,8 +15,8 @@ From either attempt directory, use the byte-identical existing restorer:
 python3 reassemble.py --output /tmp/p196-publication-artifact --only evidence
 ```
 
-[First restoration](51641492440/RESTORE_CHECK.json) 和 [second restoration](51643424902/RESTORE_CHECK.json) actually passed byte equality, ZIP CRC verification 和 the exact 34-member count. Neither invocation installed a cache, changed a ledger, or ran Lean.
+[First restoration](51641492440/RESTORE_CHECK.json) and [second restoration](51643424902/RESTORE_CHECK.json) actually passed byte equality, ZIP CRC verification and the exact 34-member count. Neither invocation installed a cache, changed a ledger, or ran Lean.
 
-[SOURCE_LINKS.json](51641492440/SOURCE_LINKS.json) binds all 15 reported source links to existing immutable targets at original accepted-source commit `a7842ebfc74bd383b390c66d07fd2092c1526cfc`. All 14 file targets were fetched with exact Git-blob, byte-count 和 SHA-256 checks; the directory target has its exact Git-tree identity. This records the real repository provenance without claiming that the targets were inside the partial upload.
+[SOURCE_LINKS.json](51641492440/SOURCE_LINKS.json) binds all 15 reported source links to existing immutable targets at original accepted-source commit `a7842ebfc74bd383b390c66d07fd2092c1526cfc`. All 14 file targets were fetched with exact Git-blob, byte-count and SHA-256 checks; the directory target has its exact Git-tree identity. This records the real repository provenance without claiming that the targets were inside the partial upload.
 
-The archived report bytes, checker, accepted proof receipts 和 resource history remain unchanged. Both original publication runs remain failures. A successful maintenance retry is still required before a separate recovery receipt can be published.
+The archived report bytes, checker, accepted proof receipts and resource history remain unchanged. Both original publication runs remain failures. A successful maintenance retry is still required before a separate recovery receipt can be published.

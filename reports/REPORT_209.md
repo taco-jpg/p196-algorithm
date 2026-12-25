@@ -2,23 +2,23 @@
 
 Agent: **209**. Direction: **9 (wildcard)**. Date: **2026-10-22**.
 
-**Answer (one paragraph).** Decimal Lychrel witness: **没有**. **THEOREM:** a literal digit substitution of the binary expanding family cannot return with longer runs after any fixed number of decimal steps, once the runs exceed an explicit bound; the result 也 covers constant-digit codeblocks of unequal fixed widths. **THEOREM:** arbitrary uniform decimal codeblocks, of every positive width, cannot reproduce the binary four-phase mechanism one step at a time: four particular transitions at parameter \(n=5\) already give a contradiction, including encodings with leading zeros. The first result uses exact transport of paired constant bands; the second uses a finite modular telescope of reversed leading digits, inspired by a 10-adic endpoint calculation. The report includes complete carry proofs 和 executable 1,000-step controls. **IDEA:** bounded correction blocks, nonconstant codeblocks with changed intermediate phases, 和 altered time scales remain possible; obtaining a compatible expanding return in 那个 larger class remains unresolved.
+**Answer (one paragraph).** Decimal Lychrel witness: **None**. **THEOREM:** a literal digit substitution of the binary expanding family cannot return with longer runs after any fixed number of decimal steps, once the runs exceed an explicit bound; the result also covers constant-digit codeblocks of unequal fixed widths. **THEOREM:** arbitrary uniform decimal codeblocks, of every positive width, cannot reproduce the binary four-phase mechanism one step at a time: four particular transitions at parameter \(n=5\) already give a contradiction, including encodings with leading zeros. The first result uses exact transport of paired constant bands; the second uses a finite modular telescope of reversed leading digits, inspired by a 10-adic endpoint calculation. The report includes complete carry proofs and executable 1,000-step controls. **IDEA:** bounded correction blocks, nonconstant codeblocks with changed intermediate phases, and altered time scales remain possible; obtaining a compatible expanding return in that larger class remains unresolved.
 
-## 1. Status, scope, 和 provenance
+## 1. Status, scope, and provenance
 
-**THEOREM** labels below mean complete written proofs. New **LEAN-VERIFIED** results: **没有**. The numerical controls check formulas 和 expose failed constructions; a finite palindrome-free observation leaves infinite avoidance unresolved.
+**THEOREM** labels below mean complete written proofs. New **LEAN-VERIFIED** results: **None**. The numerical controls check formulas and expose failed constructions; a finite palindrome-free observation leaves infinite avoidance unresolved.
 
-The mathematical objects in 这个 report concern arbitrary positive integers 和 explicit binary-template images. The repository name identifies the source project only.
+The mathematical objects in this report concern arbitrary positive integers and explicit binary-template images. The repository name identifies the source project only.
 
 Repository audit used commit `c6902ac6c366ce018e68a810f58b400dda07145a`. Existing sources consulted:
 
 - [ReturnCertificate.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/ReturnCertificate.lean): the existing conditional return-certificate framework.
-- [CoordinateDynamics.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent6CoordinateDynamics/CoordinateDynamics.lean) 和 [CoordinateCycle.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent6CoordinateDynamics/CoordinateCycle.lean): the existing signed exterior-coordinate update 和 closed-cycle cancellation.
+- [CoordinateDynamics.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent6CoordinateDynamics/CoordinateDynamics.lean) and [CoordinateCycle.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent6CoordinateDynamics/CoordinateCycle.lean): the existing signed exterior-coordinate update and closed-cycle cancellation.
 - [CylinderNoContinuity.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Drafts/Agent112TenadicCylinderImage/CylinderNoContinuity.lean): an existing arithmetic obstruction to ordinary 10-adic continuity.
 
-**IDEA — relationship to earlier results.** The basic telescoping mechanism already occurs in the cited exterior-coordinate results. 这个 report 的 contribution applies the mechanism to literal digit-code embeddings, obtains a uniform finite obstruction independent of the unknown block width, 和 combines it with a separate arbitrary-time obstruction for constant-digit codeblocks. The nowhere-continuity observation belongs to the cited earlier results. The supplied outer-prefix SCC measurement is unnecessary for the proofs.
+**IDEA — relationship to earlier results.** The basic telescoping mechanism already occurs in the cited exterior-coordinate results. This report's contribution applies the mechanism to literal digit-code embeddings, obtains a uniform finite obstruction independent of the unknown block width, and combines it with a separate arbitrary-time obstruction for constant-digit codeblocks. The nowhere-continuity observation belongs to the cited earlier results. The supplied outer-prefix SCC measurement is unnecessary for the proofs.
 
-## 2. Conventions 和 complete decimal carry accounting
+## 2. Conventions and complete decimal carry accounting
 
 Words use most significant digit first unless explicitly described as low-first. Concatenation denotes concatenation of words; \(a^n\) denotes a run of \(n\) copies of digit \(a\). Ordinary powers of integers occur in numeric formulas such as \(10^k\). Define
 
@@ -26,7 +26,7 @@ Words use most significant digit first unless explicitly described as low-first.
 T_b(N)=N+\operatorname{rev}_b(N).
 \]
 
-Reversal uses the canonical representation of the positive integer. Encoding a word as an integer removes its leading zeros. Binary words, decimal words, 和 integer values will be distinguished explicitly.
+Reversal uses the canonical representation of the positive integer. Encoding a word as an integer removes its leading zeros. Binary words, decimal words, and integer values will be distinguished explicitly.
 
 **THEOREM 1 — carry identity, including overflow.** Take \(N>0\) of decimal width \(L\), with digits \(d_0,\ldots,d_{L-1}\) in low-first order. Set
 
@@ -38,14 +38,14 @@ c_{i+1}=\left\lfloor\frac{q_i+c_i}{10}\right\rfloor,
 \qquad e_i=q_i+c_i-10c_{i+1}.
 \]
 
-Then \(c_i\in\{0,1\}\), \(e_i\in\{0,\ldots,9\}\), 和
+Then \(c_i\in\{0,1\}\), \(e_i\in\{0,\ldots,9\}\), and
 
 \[
 T_{10}(N)=\sum_{i=0}^{L-1}e_i10^i+c_L10^L.
 \tag{1}
 \]
 
-The output width 是 \(L+c_L\). For every \(1\le r\le L\), define
+The output width is \(L+c_L\). For every \(1\le r\le L\), define
 
 \[
 H_r(N)=\sum_{i=0}^{r-1}d_{L-1-i}10^i.
@@ -58,20 +58,20 @@ T_{10}(N)-N\equiv H_r(N)\pmod{10^r}.
 \tag{2}
 \]
 
-**Proof.** Since \(0\le q_i\le18\), induction from \(c_0=0\) gives \(0\le q_i+c_i\le19\), hence precisely the stated carry 和 digit ranges. Multiplying
+**Proof.** Since \(0\le q_i\le18\), induction from \(c_0=0\) gives \(0\le q_i+c_i\le19\), hence precisely the stated carry and digit ranges. Multiplying
 
 \[
 q_i+c_i=e_i+10c_{i+1}
 \]
 
-by \(10^i\), then summing through column \(r-1\), cancels every internal carry 和 leaves
+by \(10^i\), then summing through column \(r-1\), cancels every internal carry and leaves
 
 \[
 \sum_{i<r}e_i10^i=\sum_{i<r}q_i10^i-c_r10^r.
 \tag{3}
 \]
 
-At \(r=L\), restoring the terminal carry gives (1). If \(c_L=0\), the top digit remains positive 因为 \(q_{L-1}\ge d_{L-1}\ge1\). If \(c_L=1\), appending that carry supplies a new leading digit \(1\). 这 accounts for the \(2\) possible widths. Reducing (3) modulo \(10^r\) 和 substituting the definition of \(q_i\) proves (2). The carry across the cut contributes exactly \(c_r10^r\), fully accounting for 那个 boundary. \(\square\)
+At \(r=L\), restoring the terminal carry gives (1). If \(c_L=0\), the top digit remains positive because \(q_{L-1}\ge d_{L-1}\ge1\). If \(c_L=1\), appending that carry supplies a new leading digit \(1\). This accounts for the \(2\) possible widths. Reducing (3) modulo \(10^r\) and substituting the definition of \(q_i\) proves (2). The carry across the cut contributes exactly \(c_r10^r\), fully accounting for that boundary. \(\square\)
 
 ## 3. Constant bands: an arbitrary-time obstruction
 
@@ -81,13 +81,13 @@ At \(r=L\), restoring the terminal carry gives (1). If \(c_L=0\), the top digit 
 d_i=x,\qquad d_{L-1-i}=y\qquad(A\le i\le B),
 \]
 
-where \(0\le A\le B<L\) 和 \(0\le x,y\le9\). Write \(s=x+y\). After one step, on the smaller paired interval
+where \(0\le A\le B<L\) and \(0\le x,y\le9\). Write \(s=x+y\). After one step, on the smaller paired interval
 
 \[
 A+1\le i\le B-1,
 \]
 
-the output low band 和 output high band are constant, with the following exhaustive possibilities:
+the output low band and output high band are constant, with the following exhaustive possibilities:
 
 | Input sum | Output low band | Output high band |
 | --- | ---: | ---: |
@@ -97,7 +97,7 @@ the output low band 和 output high band are constant, with the following exhaus
 
 In the middle row, the constants can differ.
 
-**Proof, with the shifted reflection axis.** On each original physical band, \(q_j=s\). The three carry cases 是:
+**Proof, with the shifted reflection axis.** On each original physical band, \(q_j=s\). The three carry cases are:
 
 \[
 \begin{array}{c|cc}
@@ -110,7 +110,7 @@ s\ge10 &(s-10,1)&(s-9,1)
 
 Thus \(s\le8\) resets the carry to zero; \(s\ge10\) resets it to one; \(s=9\) preserves it. A digit following a reset inside the same band consequently equals \(s\) in the first case, or \(s-9\) in the last case. In the middle case the carry is constant throughout each physical band, giving a constant output \(9\) or \(0\).
 
-Let the actual output width be \(L+\varepsilon\), with \(\varepsilon=c_L\in\{0,1\}\). For a surviving low index \(i\), its predecessor \(i-1\) lies in the original low band. The new reflected position 和 its predecessor 是
+Let the actual output width be \(L+\varepsilon\), with \(\varepsilon=c_L\in\{0,1\}\). For a surviving low index \(i\), its predecessor \(i-1\) lies in the original low band. The new reflected position and its predecessor are
 
 \[
 j'=L+\varepsilon-1-i=(L-1)-(i-\varepsilon),
@@ -119,9 +119,9 @@ j'=L+\varepsilon-1-i=(L-1)-(i-\varepsilon),
 j'-1=(L-1)-(i-\varepsilon+1).
 \]
 
-If \(\varepsilon=0\), their old reflected indices 是 \(i,i+1\), which lie in \([A,B]\). If \(\varepsilon=1\), they 是 \(i-1,i\), which 也 lie in \([A,B]\). Therefore the incoming-carry calculation applies to the new reflected band in each overflow case. The table follows. \(\square\)
+If \(\varepsilon=0\), their old reflected indices are \(i,i+1\), which lie in \([A,B]\). If \(\varepsilon=1\), they are \(i-1,i\), which also lie in \([A,B]\). Therefore the incoming-carry calculation applies to the new reflected band in each overflow case. The table follows. \(\square\)
 
-**THEOREM 2a — persistent equality.** Once the surviving paired bands agree, equality persists under later contractions while the interval remains nonempty. Indeed, the sum of an equal pair \((u,u)\) equals the even integer \(2u\ne9\), so THEOREM 2 forces another equal pair. If the first paired sum equals \(9\), subsequent bands remain within \(\{0,9\}\): the possible sums \(0,9,18\) produce only the digits. 这个 proof treats the exceptional sum explicitly 和 permits different incoming carries at opposite ends.
+**THEOREM 2a — persistent equality.** Once the surviving paired bands agree, equality persists under later contractions while the interval remains nonempty. Indeed, the sum of an equal pair \((u,u)\) equals the even integer \(2u\ne9\), so THEOREM 2 forces another equal pair. If the first paired sum equals \(9\), subsequent bands remain within \(\{0,9\}\): the possible sums \(0,9,18\) produce only the digits. This proof treats the exceptional sum explicitly and permits different incoming carries at opposite ends.
 
 **THEOREM 3 — literal binary digit relabeling cannot yield a return.** Define the canonical decimal word
 
@@ -141,17 +141,17 @@ m\ge1,\qquad n\ge2m+3,\qquad g\ge0,
 \tag{4}
 \]
 
-**Proof.** Initially, on the paired interval \(I_0=[2,n-1]\), the low digit equals \(a\) 和 the high digit equals \(b\). After \(m\) applications of THEOREM 2, the surviving interval 是
+**Proof.** Initially, on the paired interval \(I_0=[2,n-1]\), the low digit equals \(a\) and the high digit equals \(b\). After \(m\) applications of THEOREM 2, the surviving interval is
 
 \[
 I_m=[2+m,n-1-m].
 \]
 
-The bound \(n\ge2m+3\) makes 这个 interval nonempty. In any proposed target \(S_{n+g}(a,b)\), the paired positions 还 contain the distinct digits \(a,b\).
+The bound \(n\ge2m+3\) makes this interval nonempty. In any proposed target \(S_{n+g}(a,b)\), the paired positions still contain the distinct digits \(a,b\).
 
-If \(a+b\ne9\), the first step makes the paired bands equal. THEOREM 2a preserves equality through step \(m\), contradicting 那个 target. If \(a+b=9\), the bands after the first step contain only \(0,9\). A distinct return therefore requires \(\{a,b\}=\{0,9\}\). Since \(b\ne0\), the only remaining possibility 是 \(a=0,b=9\).
+If \(a+b\ne9\), the first step makes the paired bands equal. THEOREM 2a preserves equality through step \(m\), contradicting that target. If \(a+b=9\), the bands after the first step contain only \(0,9\). A distinct return therefore requires \(\{a,b\}=\{0,9\}\). Since \(b\ne0\), the only remaining possibility is \(a=0,b=9\).
 
-Every positive decimal reverse-add output ending in \(0\) begins in \(1\). To verify 这个 endpoint fact, its units output satisfies \(e_0=q_0\bmod10=0\). Canonical positivity gives \(1\le q_0\le18\), hence \(q_0=10\). Symmetry gives \(q_{L-1}=10\). At the highest column, incoming carry \(0\) yields \((e_{L-1},c_L)=(0,1)\); incoming carry \(1\) yields \((1,1)\). Either case appends leading digit \(1\). 可是 \(S_{n+g}(0,9)\) begins in \(9\) 和 ends in \(0\). 这 excludes the last possibility 和 proves (4). \(\square\)
+Every positive decimal reverse-add output ending in \(0\) begins in \(1\). To verify this endpoint fact, its units output satisfies \(e_0=q_0\bmod10=0\). Canonical positivity gives \(1\le q_0\le18\), hence \(q_0=10\). Symmetry gives \(q_{L-1}=10\). At the highest column, incoming carry \(0\) yields \((e_{L-1},c_L)=(0,1)\); incoming carry \(1\) yields \((1,1)\). Either case appends leading digit \(1\). but \(S_{n+g}(0,9)\) begins in \(9\) and ends in \(0\). This excludes the last possibility and proves (4). \(\square\)
 
 **THEOREM 3a — unequal constant-digit codeblocks.** The same conclusion holds asymptotically for substitutions
 
@@ -172,7 +172,7 @@ The initial paired interval becomes
 \left[r+s,\ \min(rn-1,r+s+sn-1)\right].
 \]
 
-The displayed bounds keep it nonempty after \(m\) contractions. It remains inside the designated target bands when the parameter increases by any \(g\ge0\). The paired-band cases 和 endpoint calculation from THEOREM 3 apply without changing any digit or carry. 这 includes unequal codeblock widths, 可是 requires each codeblock to be a constant-digit run. \(\square\)
+The displayed bounds keep it nonempty after \(m\) contractions. It remains inside the designated target bands when the parameter increases by any \(g\ge0\). The paired-band cases and endpoint calculation from THEOREM 3 apply without changing any digit or carry. This includes unequal codeblock widths, but requires each codeblock to be a constant-digit run. \(\square\)
 
 ## 4. Binary reference mechanism, with every carry
 
@@ -195,7 +195,7 @@ X_n\xrightarrow{T_2}Y_n\xrightarrow{T_2}Z_n
 \tag{5}
 \]
 
-**Proof.** A tuple \((q,c,c',e)\) records column sum, incoming carry, outgoing carry, 和 output digit. The lists below run from units to highest original column. A superscript means repetition; exponent zero gives an empty list. Every listed tuple satisfies \(q+c=e+2c'\). Each list starts with incoming carry zero, 和 consecutive carry values agree.
+**Proof.** A tuple \((q,c,c',e)\) records column sum, incoming carry, outgoing carry, and output digit. The lists below run from units to highest original column. A superscript means repetition; exponent zero gives an empty list. Every listed tuple satisfies \(q+c=e+2c'\). Each list starts with incoming carry zero, and consecutive carry values agree.
 
 For \(X_n\), terminal carry \(0\):
 
@@ -235,9 +235,9 @@ For \(W_n\), terminal carry \(1\):
 \end{aligned}
 \]
 
-Pairing each displayed word with its reversal gives the listed column sums. The lists contain respectively \(2n+4,2n+4,2n+5,2n+5\) columns, exactly the input widths. Reading the output digits from the highest end, 和 appending a final carry precisely in the \(Y_n,W_n\) rows, gives the four successors in (5). Thus every differing carry case appears explicitly.
+Pairing each displayed word with its reversal gives the listed column sums. The lists contain respectively \(2n+4,2n+4,2n+5,2n+5\) columns, exactly the input widths. Reading the output digits from the highest end, and appending a final carry precisely in the \(Y_n,W_n\) rows, gives the four successors in (5). Thus every differing carry case appears explicitly.
 
-The words \(X_n,Z_n\) begin with \(1\) 和 end with \(0\). The words \(Y_n,W_n\) begin with \(11\) 和 end with \(01\), so their second digits from opposite ends differ. Every phase therefore avoids palindromes. Induction using (5) supplies an expanding binary orbit, used here as the control mechanism. \(\square\)
+The words \(X_n,Z_n\) begin with \(1\) and end with \(0\). The words \(Y_n,W_n\) begin with \(11\) and end with \(01\), so their second digits from opposite ends differ. Every phase therefore avoids palindromes. Induction using (5) supplies an expanding binary orbit, used here as the control mechanism. \(\square\)
 
 ## 5. Arbitrary uniform blocks: a finite obstruction
 
@@ -255,9 +255,9 @@ T_{10}(E(W_5))&=E(X_6).
 
 An injectivity assumption on \(E\) is unnecessary. The excluded block pair \(A=B=0^k\) would encode every word as zero.
 
-### Proof: finite telescope 和 reversed block values
+### Proof: finite telescope and reversed block values
 
-Put \(D=10^k\), \(r=2k+1\), 和 \(M=10^r=10D^2\). The final \(5k\) digits of \(E(X_5)\) 和 \(E(X_6)\) agree: the matching digits come from \(A^5\) at the right end. Since \(r\le5k\), the endpoints agree modulo \(M\). Assuming the four arrows (6), summing (2) gives
+Put \(D=10^k\), \(r=2k+1\), and \(M=10^r=10D^2\). The final \(5k\) digits of \(E(X_5)\) and \(E(X_6)\) agree: the matching digits come from \(A^5\) at the right end. Since \(r\le5k\), the endpoints agree modulo \(M\). Assuming the four arrows (6), summing (2) gives
 
 \[
 H_r(E(X_5))+H_r(E(Y_5))+H_r(E(Z_5))+H_r(E(W_5))
@@ -280,13 +280,13 @@ v(P)+\frac{10^{|P|}v(R)}{1-10^{|R|}}.
 \tag{8}
 \]
 
-Its denominator is coprime to \(10\). Reduction modulo \(10^r\), using the denominator's modular inverse, equals the low-first value of its first \(r\) digits. To verify 这, take enough full periods to cover the \(r\) digits, sum the finite geometric series, 和 observe that the omitted tail is divisible by \(10^r\). 这是 finite modular arithmetic; a continuity assumption about reversal is unnecessary.
+Its denominator is coprime to \(10\). Reduction modulo \(10^r\), using the denominator's modular inverse, equals the low-first value of its first \(r\) digits. To verify this, take enough full periods to cover the \(r\) digits, sum the finite geometric series, and observe that the omitted tail is divisible by \(10^r\). This is finite modular arithmetic; a continuity assumption about reversal is unnecessary.
 
 ### Case 1: \(b>0\)
 
-Let \(z\) be the number of leading zero digits in \(B\). Then \(0\le z<k\) 和 \(10^z\mid b\). Every encoded phase starts with \(B\), so canonicalization removes exactly \(z\) leading zeros in each phase.
+Let \(z\) be the number of leading zero digits in \(B\). Then \(0\le z<k\) and \(10^z\mid b\). Every encoded phase starts with \(B\), so canonicalization removes exactly \(z\) leading zeros in each phase.
 
-Before removal, the stabilized leading rays are \(BAB^\infty\) for \(X,Z\), 和 \(BBA^\infty\) for \(Y,W\). Their values 是
+Before removal, the stabilized leading rays are \(BAB^\infty\) for \(X,Z\), and \(BBA^\infty\) for \(Y,W\). Their values are
 
 \[
 p=b+Da-\frac{D^2b}{D-1},\qquad
@@ -300,7 +300,7 @@ p+q=\frac{(D-2)b-Da}{D-1}.
 \tag{9}
 \]
 
-Removing \(z\) initial zeros divides the low-first values by \(10^z\). 这个 division is exact in their integer numerators. The finite words \(X_5,Z_5\) match the relevant rays through \(7k-z\) digits after trimming; \(Y_5\) matches through \(5k-z\); \(W_5\) through \(7k-z\). Each bound is at least \(r=2k+1\). Therefore the left side of (7) equals, modulo \(M\), the rational number
+Removing \(z\) initial zeros divides the low-first values by \(10^z\). This division is exact in their integer numerators. The finite words \(X_5,Z_5\) match the relevant rays through \(7k-z\) digits after trimming; \(Y_5\) matches through \(5k-z\); \(W_5\) through \(7k-z\). Each bound is at least \(r=2k+1\). Therefore the left side of (7) equals, modulo \(M\), the rational number
 
 \[
 C=\frac{N}{D-1},\qquad
@@ -320,7 +320,7 @@ Since \(D-1\) is invertible modulo \(M\), equation (7) implies \(M\mid N\), henc
 Da=(D-2)b.
 \]
 
-Since \(\gcd(D,D-2)=2\) 和 \(0<b<D\), the only solution 是
+Since \(\gcd(D,D-2)=2\) and \(0<b<D\), the only solution is
 
 \[
 b=D/2,\qquad a=D/2-1.
@@ -333,13 +333,13 @@ A=9^{k-1}4,\qquad B=0^{k-1}5.
 \tag{11}
 \]
 
-The canonical number \(E(X_5)\) consequently begins in \(5\) 和 ends in \(4\). At its units column, \(q_0=9,c_0=0\), giving \(e_0=9,c_1=0\). 可是 \(E(Y_5)\) ends in \(B\), hence in digit \(5\). The first equality in (6) fails, contradicting the assumption.
+The canonical number \(E(X_5)\) consequently begins in \(5\) and ends in \(4\). At its units column, \(q_0=9,c_0=0\), giving \(e_0=9,c_1=0\). but \(E(Y_5)\) ends in \(B\), hence in digit \(5\). The first equality in (6) fails, contradicting the assumption.
 
 ### Case 2: \(b=0<a\)
 
-Here \(B=0^k\). Let \(z\) count the leading zeros of \(A\), 和 put \(a_*=a/10^z>0\). The \(X,Z\) encodings start with \(BA\), lose \(k+z\) zeros, 和 follow leading ray \(A0^\infty\) after 这个 common adjustment. Its value equals \(a_*\).
+Here \(B=0^k\). Let \(z\) count the leading zeros of \(A\), and put \(a_*=a/10^z>0\). The \(X,Z\) encodings start with \(BA\), lose \(k+z\) zeros, and follow leading ray \(A0^\infty\) after this common adjustment. Its value equals \(a_*\).
 
-The \(Y,W\) encodings start with \(BBA\), lose \(2k+z\) zeros, 和 follow periodic leading ray \(A^\infty\). Its value equals \(-a_* /(D-1)\). The shortest required matching prefix occurs in \(Y_5\): its first three copies of \(A\) give
+The \(Y,W\) encodings start with \(BBA\), lose \(2k+z\) zeros, and follow periodic leading ray \(A^\infty\). Its value equals \(-a_* /(D-1)\). The shortest required matching prefix occurs in \(Y_5\): its first three copies of \(A\) give
 
 \[
 3k-z\ge2k+1=r.
@@ -351,19 +351,19 @@ The other phases give longer matching prefixes. Equation (7) therefore forces
 C=\frac{2a_*(D-2)}{D-1}\equiv0\pmod M.
 \]
 
-可是 the integer numerator satisfies
+but the integer numerator satisfies
 
 \[
 0<2a_*(D-2)<2D^2<M,
 \]
 
-so the congruence is impossible. Cases 1 和 2 exhaust the nonzero block pairs. 这 completes the proof of THEOREM 5. \(\square\)
+so the congruence is impossible. Cases 1 and 2 exhaust the nonzero block pairs. This completes the proof of THEOREM 5. \(\square\)
 
-**Scope of THEOREM 5.** The four specified intermediate words matter. A bare endpoint identity \(T_{10}^4(E(X_5))=E(X_6)\) with different intermediate words is outside its conclusion. Phase-dependent codes, inserted separator blocks, 和 multiple decimal steps per encoded binary step are 也 outside its conclusion. THEOREM 3 supplies the stronger arbitrary-time result only for its constant-digit class.
+**Scope of THEOREM 5.** The four specified intermediate words matter. A bare endpoint identity \(T_{10}^4(E(X_5))=E(X_6)\) with different intermediate words is outside its conclusion. Phase-dependent codes, inserted separator blocks, and multiple decimal steps per encoded binary step are also outside its conclusion. THEOREM 3 supplies the stronger arbitrary-time result only for its constant-digit class.
 
-## 6. General charge condition 和 exact stopping point
+## 6. General charge condition and exact stopping point
 
-**THEOREM 6 — necessary rational endpoint charge condition.** Consider a family of actual decimal orbit segments of fixed positive length \(m\). Assume that, for each precision \(r\), the first \(r\) high digits at each phase stabilize across sufficiently long family members, 和 the first \(r\) low digits agree at their input 和 returned endpoint. If the phase-high rays are ultimately periodic,
+**THEOREM 6 — necessary rational endpoint charge condition.** Consider a family of actual decimal orbit segments of fixed positive length \(m\). Assume that, for each precision \(r\), the first \(r\) high digits at each phase stabilize across sufficiently long family members, and the first \(r\) low digits agree at their input and returned endpoint. If the phase-high rays are ultimately periodic,
 
 \[
 h_t=P_tR_t^\infty\qquad(0\le t<m),
@@ -377,7 +377,7 @@ then
 \tag{12}
 \]
 
-**Proof.** Sum (2) along each finite orbit segment. Endpoint agreement forces the sum of high-prefix values to vanish modulo \(10^r\). Formula (8) expresses the values as rational numbers with denominator coprime to \(10\). A common denominator leaves an integer numerator divisible by every \(10^r\), so the numerator equals zero. 这 proves (12). \(\square\)
+**Proof.** Sum (2) along each finite orbit segment. Endpoint agreement forces the sum of high-prefix values to vanish modulo \(10^r\). Formula (8) expresses the values as rational numbers with denominator coprime to \(10\). A common denominator leaves an integer numerator divisible by every \(10^r\), so the numerator equals zero. This proves (12). \(\square\)
 
 **THEOREM 6a — finite detection.** If the sum in (12), reduced to lowest terms, equals \(u/v\ne0\), then its first nonzero decimal-adic residue occurs at
 
@@ -385,19 +385,19 @@ then
 r=1+\min\{v_2(|u|),v_5(|u|)\}.
 \]
 
-The denominator is coprime to \(10\), 和 \(10^j\mid u\) exactly when \(j\le\min(v_2(|u|),v_5(|u|))\). Any candidate with the required prefix stabilization through 这个 detecting precision fails. THEOREM 5 adds a uniform numerator bound that makes the fixed parameter \(n=5\) sufficient for every block width.
+The denominator is coprime to \(10\), and \(10^j\mid u\) exactly when \(j\le\min(v_2(|u|),v_5(|u|))\). Any candidate with the required prefix stabilization through this detecting precision fails. THEOREM 5 adds a uniform numerator bound that makes the fixed parameter \(n=5\) sufficient for every block width.
 
-**IDEA — where the approach stops.** Equation (12) is only necessary. The charge-zero blocks (11) illustrate the gap: they pass the rational cancellation test yet fail the first actual addition. A new construction must satisfy every interface carry 和 the center matching, in addition to charge cancellation. Correcting the endpoints of a \(0/9\) bulk template could evade THEOREM 3's final endpoint contradiction; nonconstant blocks or different intermediate phases could evade THEOREM 5. The observations supply directions for a new certificate.
+**IDEA — where the approach stops.** Equation (12) is only necessary. The charge-zero blocks (11) illustrate the gap: they pass the rational cancellation test yet fail the first actual addition. A new construction must satisfy every interface carry and the center matching, in addition to charge cancellation. Correcting the endpoints of a \(0/9\) bulk template could evade THEOREM 3's final endpoint contradiction; nonconstant blocks or different intermediate phases could evade THEOREM 5. The observations supply directions for a new certificate.
 
-**IDEA — sharpest open question.** Does there exist a finite family of decimal words built from fixed interface blocks 和 growing periodic runs, with different intermediate phases permitted, such that some fixed \(m\)-step return increases the run-length vector, the high-ray charges sum to zero, 和 every actual phase fails the palindrome test? Within the binary-embedding approach, the first unresolved class uses bounded endpoint/interface corrections or nonconstant codeblocks with a changed time scale. A positive answer requires one explicit finite seed 和 a complete carry-checked return identity; charge balance alone supplies neither.
+**IDEA — sharpest open question.** Does there exist a finite family of decimal words built from fixed interface blocks and growing periodic runs, with different intermediate phases permitted, such that some fixed \(m\)-step return increases the run-length vector, the high-ray charges sum to zero, and every actual phase fails the palindrome test? Within the binary-embedding approach, the first unresolved class uses bounded endpoint/interface corrections or nonconstant codeblocks with a changed time scale. A positive answer requires one explicit finite seed and a complete carry-checked return identity; charge balance alone supplies neither.
 
-## 7. Numerical controls: code 和 exact output
+## 7. Numerical controls: code and exact output
 
-**THEOREM 4 control.** The following run executes 1,000 consecutive binary transitions beginning at \(X_2\). It checks every phase word 和 every displayed carry tuple, including the boundary case \(n=2\). The final word 是 \(X_{252}\), of width \(508\); none of the 1,001 observed states is palindromic. The complete proof remains THEOREM 4.
+**THEOREM 4 control.** The following run executes 1,000 consecutive binary transitions beginning at \(X_2\). It checks every phase word and every displayed carry tuple, including the boundary case \(n=2\). The final word is \(X_{252}\), of width \(508\); none of the 1,001 observed states is palindromic. The complete proof remains THEOREM 4.
 
-**IDEA (rejected constructions).** The decimal runs test literal reinterpretation, the \(0/9\) substitution, 和 the forced charge-zero blocks of widths \(1,2,3\). Each run continues for 1,000 transitions even after its first palindrome. The \(0/9\) image of \(X_2\) reaches a palindrome at step \(8\), killing that proposed construction. The width-2 和 width-3 charge-zero images remain palindrome-free in this finite run, 可是 their prescribed binary phase transitions already fail; infinite avoidance 和 a return certificate remain unestablished.
+**IDEA (rejected constructions).** The decimal runs test literal reinterpretation, the \(0/9\) substitution, and the forced charge-zero blocks of widths \(1,2,3\). Each run continues for 1,000 transitions even after its first palindrome. The \(0/9\) image of \(X_2\) reaches a palindrome at step \(8\), killing that proposed construction. The width-2 and width-3 charge-zero images remain palindrome-free in this finite run, but their prescribed binary phase transitions already fail; infinite avoidance and a return certificate remain unestablished.
 
-The code uses Python 3 和 its standard library. The six prefix checks test the exact rational formulas, including a zero \(B\) block. The samples directly test the stated formulas.
+The code uses Python 3 and its standard library. The six prefix checks test the exact rational formulas, including a zero \(B\) block. The samples directly test the stated formulas.
 
 ```python
 """Targeted controls for REPORT_209.md; Python 3, standard library only."""
@@ -555,8 +555,8 @@ Targeted controls complete; finite observations do not assert infinite avoidance
 
 ## 8. Verification boundary
 
-**THEOREM status.** The proofs above include carry propagation, terminal overflow, shifted reflection, leading-zero canonicalization, 和 each nonzero block case. The independent mathematical audits checked the interval bounds 和 the finite \(n=5\) argument. Formalization of the new statements remains outstanding.
+**THEOREM status.** The proofs above include carry propagation, terminal overflow, shifted reflection, leading-zero canonicalization, and each nonzero block case. The independent mathematical audits checked the interval bounds and the finite \(n=5\) argument. Formalization of the new statements remains outstanding.
 
-**IDEA status.** Decimal Lychrel existence remains unresolved by 这个 report. The exclusions concern precisely the embedding classes stated in THEOREMS 3 和 5. General decimal templates, periodic bands, 和 satisfiability of the existing return checker remain outside the conclusions.
+**IDEA status.** Decimal Lychrel existence remains unresolved by this report. The exclusions concern precisely the embedding classes stated in THEOREMS 3 and 5. General decimal templates, periodic bands, and satisfiability of the existing return checker remain outside the conclusions.
 
-Repository validation: `python3 tools/verify.py --changed c6902ac6c366ce018e68a810f58b400dda07145a` returned `ALL CHECKS PASSED`. The run scanned 4,823 Lean files 和 287 registered projects; changed Lean modules: `0`, audited endpoints: `0`. Thus 这个 gate checks repository consistency for the report-only change. The new mathematical statements retain written-proof status.
+Repository validation: `python3 tools/verify.py --changed c6902ac6c366ce018e68a810f58b400dda07145a` returned `ALL CHECKS PASSED`. The run scanned 4,823 Lean files and 287 registered projects; changed Lean modules: `0`, audited endpoints: `0`. Thus this gate checks repository consistency for the report-only change. The new mathematical statements retain written-proof status.

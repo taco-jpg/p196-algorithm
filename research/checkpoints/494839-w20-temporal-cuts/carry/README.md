@@ -1,8 +1,8 @@
 # Actual phase49 low-carry consequence
 
-Status: COMPLETE SOURCE DRAFT; compilation 和 official replay pending.
+Status: COMPLETE SOURCE DRAFT; compilation and official replay pending.
 
-For original capsB width rows=true 和 each independent b in{0,80,160}, the proposed conclusion is lowCarry(b+49, rows[b+49], 3)=0.
+For original capsB width rows=true and each independent b in{0,80,160}, the proposed conclusion is lowCarry(b+49, rows[b+49], 3)=0.
 
 Forward49 contains13 triples[10,y,z], y in{3,6,8}; its only z>=10 tuple is[10,3,10], excluded by SavedFiveCuts. For either binary original inlet c, the three low exits are floor((10+c)/10)=1, floor((y+1)/10)=0, then floor(z/10)=0. The new source checks exactly26 existing-row/inlet cases. Actual lowCarry remains norm(Q.take3,leftLow t(cut t)).2.
 

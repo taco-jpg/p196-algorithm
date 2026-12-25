@@ -2,9 +2,9 @@
 
 ## Current follow-through
 
-Historical detached23-source/nine-endpoint bootstrap. Its source-only/pending statements describe the preserved original stage; the active two adapters 和21 unchanged dependencies are now covered by the subsequent source 8f gate. This historical build_capture.py copy lacks sibling intake.json; the actual runnable RIGHT checkpoint is f86-right-exterior-repair3-20261224.
+Historical detached23-source/nine-endpoint bootstrap. Its source-only/pending statements describe the preserved original stage; the active two adapters and 21 unchanged dependencies are now covered by the subsequent source 8f gate. This historical build_capture.py copy lacks sibling intake.json; the actual runnable RIGHT checkpoint is f86-right-exterior-repair3-20261224.
 
-See [the current scoped result](../../../results/PeriodicCapRightExterior.md) 和 [exact active ownership](../../../lean/registry.d/PeriodicCapRightExterior.json). The [original source 8f receipt](../../../reports/research/PeriodicCapRightExterior/verification.json) records successful verification of all 25 added active modules, three registry groups 和 17 endpoint audits with 25 fresh official replays. The [current source-bound receipt](../../../docs/audit/lean_ci_verification.json) records the exact accepted union separately. Earlier failed, blocked 和 source-only stages remain historical; importing these necessary restrictions supplies no cap witness or P196 verdict.
+See [the current scoped result](../../../results/PeriodicCapRightExterior.md) and [exact active ownership](../../../lean/registry.d/PeriodicCapRightExterior.json). The [original source 8f receipt](../../../reports/research/PeriodicCapRightExterior/verification.json) records successful verification of all 25 added active modules, three registry groups and 17 endpoint audits with 25 fresh official replays. The [current source-bound receipt](../../../docs/audit/lean_ci_verification.json) records the exact accepted union separately. Earlier failed, blocked and source-only stages remain historical; importing these necessary restrictions supplies no cap witness or P196 verdict.
 
 ## Original preparation record
 

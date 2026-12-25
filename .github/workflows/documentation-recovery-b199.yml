@@ -1,0 +1,322 @@
+name: Recover English documentation
+
+on:
+  push:
+    branches:
+      - maintenance/english-documentation-recovery-b199d8010606
+
+permissions: {}
+
+concurrency:
+  group: documentation-recovery-b199d8010606
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/maintenance/english-documentation-recovery-b199d8010606' && github.event.deleted == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      commit: ${{ steps.publish.outputs.commit }}
+      tree: ${{ steps.publish.outputs.tree }}
+    permissions:
+      contents: write
+    env:
+      RECOVERY_BRANCH: maintenance/english-documentation-recovery-b199d8010606
+      RECOVERY_WORKFLOW: .github/workflows/documentation-recovery-b199.yml
+      RECOVERY_SOURCE_TREE: d6c06288aa1389fb4983741766a0c1487d5fecb8
+      RECOVERY_BASE: 2e2c3125be9db7d813c7f10d55c2db8d5907b38f
+      RECOVERY_EXPECTED_HEAD: ${{ github.sha }}
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: true
+
+      - name: Remove the temporary workflow and verify the recovered source tree
+        run: |
+          set -euo pipefail
+          git rm -- "$RECOVERY_WORKFLOW"
+          [[ "$RECOVERY_SOURCE_TREE" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git write-tree)" = "$RECOVERY_SOURCE_TREE"
+          test "$(git rev-parse HEAD)" = "$RECOVERY_EXPECTED_HEAD"
+          test "$GITHUB_REPOSITORY" = taco-jpg/p196-algorithm
+          test "$GITHUB_REF" = "refs/heads/$RECOVERY_BRANCH"
+          git diff --quiet
+          test -z "$(git ls-files --others --exclude-standard)"
+
+      - name: Fetch pinned checkpoint source snapshots
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          # Preserve the PhaseMass archive and pre-repair compact21 source identities.
+          commits = {'4d4dd7f7a6b7310187c28fd19a79ecd81b584b27', 'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476'}
+          # Exact historical snapshots required by the retained checkpoint manifests.
+          commits.update({
+              '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+              '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+              '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+              '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+              'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+              'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+              'ea713112f7766907e748751b1c599da42edd0c15',
+              'f53d96cfc8711d27bf2c3088667bcd0af26a66ed',
+          })
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is None:
+                  continue
+              if not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
+                  raise SystemExit(f'Invalid pinned source commit in {path}')
+              commits.add(source)
+          commits.add(os.environ['RECOVERY_BASE'])
+          for source in sorted(commits):
+              subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', source], check=True)
+          PY
+
+      - name: Regenerate the canonical documentation catalog
+        timeout-minutes: 20
+        run: python3 -B tools/research_catalog.py --write
+
+      - name: Run the full repository tooling regression suite
+        timeout-minutes: 20
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+
+      - name: Check the English documentation guard
+        run: python3 -B tools/check_documentation_language.py --check
+
+      - name: Check the canonical catalog
+        timeout-minutes: 20
+        run: python3 -B tools/research_catalog.py --check
+
+      - name: Check documentation references
+        run: python3 -B tools/check_references.py --check
+
+      - name: Check retained checkpoint evidence
+        run: python3 -B tools/audit_checkpoints.py --check
+
+      - name: Check preservation records
+        run: python3 -B tools/audit_preservation.py --check
+
+      - name: Stage only canonical outputs and verify the final change boundary
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import os
+          from pathlib import Path, PurePosixPath
+          import subprocess
+          import sys
+
+          sys.path.insert(0, "tools")
+          from research_catalog import OUTPUTS
+
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True)
+
+          def paths(*args):
+              return set(filter(None, git(*args).split("\0")))
+
+          workflow = os.environ["RECOVERY_WORKFLOW"]
+          base = os.environ["RECOVERY_BASE"]
+          allowed = set(OUTPUTS) | {workflow}
+          changed = paths("diff", "--name-only", "--no-renames", "-z", "HEAD")
+          untracked = paths("ls-files", "--others", "--exclude-standard", "-z")
+          unexpected = (changed | untracked) - allowed
+          if unexpected:
+              raise SystemExit("Unexpected changes outside canonical outputs: " + repr(sorted(unexpected)))
+          if workflow not in changed or Path(workflow).exists():
+              raise SystemExit("The temporary workflow must remain deleted.")
+          if any(not Path(path).is_file() or Path(path).is_symlink() for path in OUTPUTS):
+              raise SystemExit("A canonical output is missing or is a symlink.")
+
+          subprocess.run(["git", "add", "--", *OUTPUTS], check=True)
+          subprocess.run(["git", "diff", "--quiet"], check=True)
+          if paths("ls-files", "--others", "--exclude-standard", "-z"):
+              raise SystemExit("Untracked files remain after staging canonical outputs.")
+          staged = paths("diff", "--cached", "--name-only", "--no-renames", "-z", "HEAD")
+          if staged - allowed or workflow not in staged:
+              raise SystemExit("The staged changes exceed the canonical output boundary.")
+          if workflow in paths("ls-files", "-z"):
+              raise SystemExit("The temporary workflow is still present in the final index.")
+
+          def protected(path):
+              p = PurePosixPath(path)
+              return (
+                  path.endswith((".lean", ".lean.in", ".lean.txt"))
+                  or path in {"tools/verify.py", "tools/lean_source.py"}
+                  or (path.startswith("lean/") and (
+                      p.suffix in {".json", ".toml"} or p.name == "lean-toolchain"))
+              )
+
+          protected_changes = sorted(
+              path for path in paths("diff", "--cached", "--name-only", "--no-renames", "-z", base)
+              if protected(path)
+          )
+          if protected_changes:
+              raise SystemExit("Raw proof inputs differ from the original baseline: " + repr(protected_changes))
+          print("Raw Lean sources, registries, toolchain inputs and verifier bytes match the baseline.")
+          print("Staged canonical output changes:", len(staged - {workflow}))
+          PY
+          git diff --cached --check "$RECOVERY_BASE"
+          git diff --check
+
+      - name: Run the canonical changed-only verifier with unchanged proof inputs
+        timeout-minutes: 15
+        run: python3 -B tools/verify.py --changed "$RECOVERY_BASE"
+
+      - name: Commit and push generated outputs to the same temporary branch
+        id: publish
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Regenerate English documentation catalogs'
+          python3 -B - <<'PY'
+          import json
+          import os
+          from pathlib import PurePosixPath
+          import subprocess
+
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True).strip()
+
+          branch = os.environ["RECOVERY_BRANCH"]
+          expected = os.environ["RECOVERY_EXPECTED_HEAD"]
+          base = os.environ["RECOVERY_BASE"]
+          workflow = os.environ["RECOVERY_WORKFLOW"]
+          if branch != "maintenance/english-documentation-recovery-b199d8010606":
+              raise SystemExit("Refusing to push to any other branch.")
+          ref = "refs/heads/" + branch
+          commit = git("rev-parse", "HEAD")
+          tree = git("rev-parse", "HEAD^{tree}")
+          if git("rev-parse", "HEAD^") != expected:
+              raise SystemExit("The output commit is not a direct child of the checked workflow head.")
+          if git("ls-tree", "-r", "--name-only", "HEAD", "--", workflow):
+              raise SystemExit("The output tree still contains the temporary workflow.")
+          if git("status", "--porcelain", "--untracked-files=all"):
+              raise SystemExit("The working tree changed after the final gates.")
+          if git("ls-remote", "--refs", "origin", ref) != expected + "\t" + ref:
+              raise SystemExit("The recovery branch advanced; refusing to publish over another head.")
+          # This is an ordinary fast-forward push; it cannot rewrite remote history.
+          subprocess.run(["git", "push", "origin", commit + ":" + ref], check=True)
+          if git("ls-remote", "--refs", "origin", ref) != commit + "\t" + ref:
+              raise SystemExit("The published branch no longer points to the checked output commit.")
+
+          changed = list(filter(None, git(
+              "diff", "--no-renames", "--name-only", "-z", base, commit).split("\0")))
+          markdown = [path for path in changed if PurePosixPath(path).suffix.lower() in {
+              ".md", ".markdown", ".mdx"}]
+          result = {
+              "base": base,
+              "commit": commit,
+              "tree": tree,
+              "changed_files": len(changed),
+              "changed_markdown": len(markdown),
+              "temporary_workflow_present": False,
+          }
+          print("DOCUMENTATION_RECOVERY_RESULT=" + json.dumps(result, sort_keys=True), flush=True)
+          print("FINAL_COMMIT=" + commit, flush=True)
+          print("FINAL_TREE=" + tree, flush=True)
+          print("CHANGED_FILES=" + str(len(changed)), flush=True)
+          print("CHANGED_MARKDOWN=" + str(len(markdown)), flush=True)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+              stream.write("commit=" + commit + "\n")
+              stream.write("tree=" + tree + "\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
+              stream.write("## English documentation recovery\n\n")
+              stream.write("- Output commit: " + commit + "\n")
+              stream.write("- Output tree: " + tree + "\n")
+              stream.write("- Comparison baseline: " + base + "\n")
+              stream.write("- Changed files: " + str(len(changed)) + "\n")
+              stream.write("- Changed Markdown files: " + str(len(markdown)) + "\n")
+              stream.write("- The output tree omits the temporary workflow.\n")
+          PY
+
+
+  cleanup:
+    needs: regenerate
+    if: needs.regenerate.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      RECOVERY_BRANCH: maintenance/english-documentation-recovery-b199d8010606
+      RECOVERY_OUTPUT_COMMIT: ${{ needs.regenerate.outputs.commit }}
+      RECOVERY_OUTPUT_TREE: ${{ needs.regenerate.outputs.tree }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.regenerate.outputs.commit }}
+          fetch-depth: 1
+          persist-credentials: true
+
+      - name: Wait for main to retain the output before retiring the temporary branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import os
+          import re
+          import subprocess
+          import time
+
+          branch = os.environ["RECOVERY_BRANCH"]
+          commit = os.environ["RECOVERY_OUTPUT_COMMIT"]
+          tree = os.environ["RECOVERY_OUTPUT_TREE"]
+          if branch != "maintenance/english-documentation-recovery-b199d8010606":
+              raise SystemExit("Refusing to delete any other branch.")
+          if not all(re.fullmatch(r"[0-9a-f]{40}", value) for value in (commit, tree)):
+              raise SystemExit("The output commit and tree were not recorded.")
+          ref = "refs/heads/" + branch
+          actual_tree = subprocess.check_output(
+              ["git", "rev-parse", commit + "^{tree}"], text=True).strip()
+          if actual_tree != tree:
+              raise SystemExit("The output tree does not match the completed regeneration job.")
+          deadline = time.monotonic() + 25 * 60
+          while time.monotonic() < deadline:
+              subprocess.run([
+                  "git", "fetch", "--no-tags", "--depth=64", "origin",
+                  "main:refs/remotes/origin/main",
+              ], check=True, timeout=120)
+              main = subprocess.check_output(
+                  ["git", "rev-parse", "refs/remotes/origin/main"], text=True).strip()
+              ancestry = subprocess.run([
+                  "git", "merge-base", "--is-ancestor", commit, main,
+              ])
+              if ancestry.returncode not in (0, 1):
+                  raise SystemExit("Cannot verify output ancestry in fetched main.")
+              if ancestry.returncode == 0:
+                  remote = subprocess.check_output(
+                      ["git", "ls-remote", "--refs", "origin", ref], text=True).strip()
+                  if remote != commit + "\t" + ref:
+                      raise SystemExit("The temporary branch changed; leaving it intact for review.")
+                  # Reachability is established first; the exact lease protects concurrent work.
+                  subprocess.run([
+                      "git", "push", "--force-with-lease=" + ref + ":" + commit,
+                      "origin", ":" + ref,
+                  ], check=True, timeout=120)
+                  remaining = subprocess.check_output(
+                      ["git", "ls-remote", "--refs", "origin", ref], text=True).strip()
+                  if remaining:
+                      raise SystemExit("The temporary branch still exists after cleanup.")
+                  print("RETAINING_MAIN_COMMIT=" + main, flush=True)
+                  print("IMMUTABLE_OUTPUT_COMMIT=" + commit, flush=True)
+                  print("IMMUTABLE_OUTPUT_TREE=" + tree, flush=True)
+                  print("Deleted temporary branch after main retained its exact output: " + branch, flush=True)
+                  break
+              print("Waiting for main to retain output commit " + commit + "; temporary branch remains intact.", flush=True)
+              time.sleep(min(20, max(0, deadline - time.monotonic())))
+          else:
+              raise SystemExit("Main did not retain the output before the deadline; temporary branch remains intact.")
+          PY

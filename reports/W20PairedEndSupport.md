@@ -94,7 +94,7 @@ There are 24884 raw pairs per snapshot, with maximum 3286 at actual phase 205.
 These counts are list-length arithmetic on existing literal tables, not a new
 census, graph computation, support run, or measured pruning result.
 
-A naive scan over 23 columns 和 76 physical tuples times 11 residues for each
+A naive scan over 23 columns and 76 physical tuples times 11 residues for each
 pair visits 478469552 candidate entries per snapshot. Tuple rejection against
 the supplied old masks and reuse of unchanged middle layers can reduce this
 cost. Any optimized application must retain the exact specified full-branch

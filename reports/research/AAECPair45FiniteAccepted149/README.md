@@ -1,6 +1,6 @@
-# Pair (4,5): accepted finite path certificate 和 conditional application
+# Pair (4,5): accepted finite path certificate and conditional application
 
-This archival package records **149 previously accepted standalone Lean targets**, with **153 endpoint axiom inventories** 和 **298 observed zero-exit compile/replay steps**. The disjoint accepted selections are94 from the original149-target attempt,54 from its remaining55-target attempt, 和1 from a separate final Application recovery invocation. The original failed containers retain their exact statuses.
+This archival package records **149 previously accepted standalone Lean targets**, with **153 endpoint axiom inventories** and **298 observed zero-exit compile/replay steps**. The disjoint accepted selections are94 from the original149-target attempt,54 from its remaining55-target attempt, and 1 from a separate final Application recovery invocation. The original failed containers retain their exact statuses.
 
 ## Mathematical scope
 
@@ -12,22 +12,22 @@ The statement keeps `he : ∀ t : Fin 9, firstThreeCode ((R t.val).take 5) ∈ e
 
 | Container | Selected accepted targets | Whole-container result | Preserved distinction |
 | --- | ---: | --- | --- |
-| Original149 |94 | Failed |94 targets passed compilation 和 official same-object replay; the next assembly target failed. |
+| Original149 |94 | Failed |94 targets passed compilation and official same-object replay; the next assembly target failed. |
 | Remaining55 |54 | Failed |54 targets passed; Application failed. The prior94 were reused. |
 | Original final1, session21475 |0 | UNKNOWN after transport/reset loss |The observed launch is retained. No terminal outcome, success report, or accepted object is attributed to this invocation. |
-| Separate recovery04, session6048 |1 | Passed |The final conditional Application compiled 和 replayed successfully with249 unchanged prior pairs. |
+| Separate recovery04, session6048 |1 | Passed |The final conditional Application compiled and replayed successfully with249 unchanged prior pairs. |
 
-Five selected source revisions relative to the first manifest are retained through exact original sources, repaired sources, raw failures, derivations, 和 independent reviews: four assembly repairs plus the final Application proof repair. No accepted dependency is rebuilt for publication.
+Five selected source revisions relative to the first manifest are retained through exact original sources, repaired sources, raw failures, derivations, and independent reviews: four assembly repairs plus the final Application proof repair. No accepted dependency is rebuilt for publication.
 
-## Verification 和 representation
+## Verification and representation
 
-The historical native gates used pinned Lean4.19.0, the official same-object checker, warnings as errors, one worker,8GiB address space, 和1200-second CPU/wall command limits. Each selected target retains its exact source, object, native receipt, compile/replay logs, direct-import hashes, 和 independent actual review. Endpoint inventories use only the repository-permitted axioms.
+The historical native gates used pinned Lean4.19.0, the official same-object checker, warnings as errors, one worker,8GiB address space, and 1200-second CPU/wall command limits. Each selected target retains its exact source, object, native receipt, compile/replay logs, direct-import hashes, and independent actual review. Endpoint inventories use only the repository-permitted axioms.
 
-The evidence ZIPs retain exact raw report bytes 和 raw accepted objects. The first94 selection is partitioned into disjoint groups of47 objects, sharing the complete original review, source, log, receipt, 和 manifest bytes. Each complete group remains within the original8MiB aggregate uncompressed snapshot limit, with at most6 ZIP parts 和128 members per part. `SOURCE_ALIASES.json` identifies exact shared source bytes used for the original overlay/source-snapshot names. There is no additional object codec or historical-container reconstruction.
+The evidence ZIPs retain exact raw report bytes and raw accepted objects. The first94 selection is partitioned into disjoint groups of47 objects, sharing the complete original review, source, log, receipt, and manifest bytes. Each complete group remains within the original8MiB aggregate uncompressed snapshot limit, with at most6 ZIP parts and 128 members per part. `SOURCE_ALIASES.json` identifies exact shared source bytes used for the original overlay/source-snapshot names. There is no additional object codec or historical-container reconstruction.
 
 Prior-pair inventories were checked against exact corresponding members of the retained249-pair carrier. They preserve the original manifest archive identities while explicitly identifying the current retained container used for byte recovery. Original compressed-parent archive bytes are not reconstructed.
 
-The [intake manifest](../AAECPair45Finite149ReportIntake01/manifest.json) binds every selected target, original container status, source/object hash, endpoint inventory, ZIP member, 和 current publication control. [RETENTION.json](RETENTION.json) records the immutable Library locators. The current-main inventory found no matching active module or existing report source snapshot among these149 selected sources.
+The [intake manifest](../AAECPair45Finite149ReportIntake01/manifest.json) binds every selected target, original container status, source/object hash, endpoint inventory, ZIP member, and current publication control. [RETENTION.json](RETENTION.json) records the immutable Library locators. The current-main inventory found no matching active module or existing report source snapshot among these149 selected sources.
 
 ## Source classifications
 
@@ -41,7 +41,7 @@ The [intake manifest](../AAECPair45Finite149ReportIntake01/manifest.json) binds 
 | `initial_state_coverage` |1 |
 | `original_Right228_conditional_pair_exclusion` |1 |
 
-## Selected sources 和 accepted objects
+## Selected sources and accepted objects
 
 | Source snapshot | Selection | Source SHA-256 | Object SHA-256 | Endpoints |
 | --- | --- | --- | --- | ---: |

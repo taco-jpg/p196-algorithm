@@ -1,14 +1,14 @@
-# Original-cap phase53 branch16 exclusion 和 the eleven-pair domain
+# Original-cap phase53 branch16 exclusion and the eleven-pair domain
 
 Status: PENDING CANONICAL VERIFICATION.
 
 ## Formal statements
 
-`P196.W20ScalarT240.Terminal53Branch16` contains two composition endpoints. Their hypotheses are the original `capsB width rows = true` 和 one independent offset `b = 0 ∨ b = 80 ∨ b = 160`.
+`P196.W20ScalarT240.Terminal53Branch16` contains two composition endpoints. Their hypotheses are the original `capsB width rows = true` and one independent offset `b = 0 ∨ b = 80 ∨ b = 160`.
 
 `caps_phase53_third_ne_sixteen` concludes that the actual third coefficient at row `b+53`, index2, differs from16. Its statement contains no remaining peer-domain, boundary-bit, frozen-mask, or extra width premise.
 
-`caps_phase53_pair_domain` places the same row's actual second/third pair, indices1 和2, in the explicit eleven-element `pairDomain`:
+`caps_phase53_pair_domain` places the same row's actual second/third pair, indices1 and 2, in the explicit eleven-element `pairDomain`:
 
 | Actual second | Necessary actual third values |
 | --- | --- |
@@ -25,10 +25,10 @@ For an assumed actual third16, the peer theorem `OuterFourth53.caps_six_fourth_d
 
 This actual lower bound discharges the ordinary premise of `Terminal53PredecessorFive.caps_phase53_third_ne_sixteen_of_lower_bound`. That theorem already contains the shared-source five-cell argument proving fourth≤9 whenever third=16. The new source repeats neither the normalization argument nor the peer's53→55 arithmetic.
 
-For the second endpoint, the accepted `OuterJoint53To61.caps_pair_domain` gives the original fourteen second/third pairs. The existing actual third bounds1..16 remove0 和17; the new exclusion removes16. Unfolding those lists 和 applying propositional arithmetic yields exactly the eleven displayed pairs. No finite transition checker, prefix enumeration, solver, or propagation run is added.
+For the second endpoint, the accepted `OuterJoint53To61.caps_pair_domain` gives the original fourteen second/third pairs. The existing actual third bounds1..16 remove0 and 17; the new exclusion removes16. Unfolding those lists and applying propositional arithmetic yields exactly the eleven displayed pairs. No finite transition checker, prefix enumeration, solver, or propagation run is added.
 
-## Source identities 和 scope
+## Source identities and scope
 
-The composition pins `Terminal53PredecessorFive` blob `91be3c40860ec9d44269314ffc76103827bc0a3b` 和 the peer `OuterFourth53` blob `e590da25338f2229b47672628ac4614bff89fb11`. The dependency manifest also pins the peer's finite source 和 its `OuterThird53Ports` dependency chain. Verification status is recorded above; constructing this candidate supplies no substitute for either dependency's canonical receipt.
+The composition pins `Terminal53PredecessorFive` blob `91be3c40860ec9d44269314ffc76103827bc0a3b` and the peer `OuterFourth53` blob `e590da25338f2229b47672628ac4614bff89fb11`. The dependency manifest also pins the peer's finite source and its `OuterThird53Ports` dependency chain. Verification status is recorded above; constructing this candidate supplies no substitute for either dependency's canonical receipt.
 
 All conclusions preserve original row IDs53,133,213. The package does not change constructor inputs, native queries, or the active41-module gate. It provides no cap witness or decision of P196.

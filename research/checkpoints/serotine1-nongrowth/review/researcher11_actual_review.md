@@ -8,11 +8,11 @@
 - Source SHA256: `2beb5e41c1cad12aeeb2b430c6db7c41b186a68c5d15960b22f22d79c2857d69`.
 - Object SHA256: `a1910825f66dd5d64283ec9669558c8e909d8d091992982689a953d78eb7cdf3`, 90104 bytes.
 - Published main reference reported by coordinator: `a2f3ffb9b`.
-- Exact local paths 和 verification receipt hashes: `researcher11_actual_review.json`.
+- Exact local paths and verification receipt hashes: `researcher11_actual_review.json`.
 
-## Canonical history 和 width
+## Canonical history and width
 
-The source is `Lychrel196.orbit 196 t`, represented by canonical digits `d` at positive width `L`. Canonicality includes bounded decimal digits, a nonzero leading digit, 和 numeric equality with the ordinary orbit. Define
+The source is `Lychrel196.orbit 196 t`, represented by canonical digits `d` at positive width `L`. Canonicality includes bounded decimal digits, a nonzero leading digit, and numeric equality with the ordinary orbit. Define
 
 ```lean
 q0 := columnSum d L
@@ -20,9 +20,9 @@ q1 := nextColumns q0 L
 q2 := nextColumns q1 L
 ```
 
-The hypotheses are the three actual terminal carries `carry q0 L = 0`, `carry q1 L = 0`, 和 `carry q2 L = 0`. The first two give canonical digits for the actual states at `t + 1` 和 `t + 2` through `canonical_next_no_overflow`, retaining exactly `L`. The third permits `step_palindrome_iff_no_overflow` on the actual state at `t + 2`. The proof identifies both successors with the paired columns of their literal output digits. No independently chosen comparison word enters the argument.
+The hypotheses are the three actual terminal carries `carry q0 L = 0`, `carry q1 L = 0`, and `carry q2 L = 0`. The first two give canonical digits for the actual states at `t + 1` and `t + 2` through `canonical_next_no_overflow`, retaining exactly `L`. The third permits `step_palindrome_iff_no_overflow` on the actual state at `t + 2`. The proof identifies both successors with the paired columns of their literal output digits. No independently chosen comparison word enters the argument.
 
-Every local guard retains the original index `i` 和 reflected index `L - 1 - i`, for every `i < L`. The reflected carry comes from the same profile as its unreflected partner. Neither the true terminal carry nor a carry from a different time replaces an incoming carry.
+Every local guard retains the original index `i` and reflected index `L - 1 - i`, for every `i < L`. The reflected carry comes from the same profile as its unreflected partner. Neither the true terminal carry nor a carry from a different time replaces an incoming carry.
 
 ## Both implications
 
@@ -32,13 +32,13 @@ Every local guard retains the original index `i` 和 reflected index `L - 1 - i`
 Palindrome (orbit 196 (t + 3)) ↔ ∀ i, i < L → q2 i ≤ 9
 ```
 
-by applying the existing natural-number palindrome criterion to the canonical state at `t + 2`. Its rewrites use the canonical value equality 和 the literal `q2` identity. The public `three_nongrowth_palindrome_iff` composes that equivalence with `two_nongrowth_small_iff` by `Iff.trans`. Consequently both implication directions are retained, with `DoubleLowGuard` evaluated at `q0 i` 和 the actual mirrored carry sums of `q0` 和 `q1`.
+by applying the existing natural-number palindrome criterion to the canonical state at `t + 2`. Its rewrites use the canonical value equality and the literal `q2` identity. The public `three_nongrowth_palindrome_iff` composes that equivalence with `two_nongrowth_small_iff` by `Iff.trans`. Consequently both implication directions are retained, with `DoubleLowGuard` evaluated at `q0 i` and the actual mirrored carry sums of `q0` and `q1`.
 
 The derived forbidden-coefficient theorem correctly requires a witness in `{3, 8, 13, 18}` at a physical source position. It contradicts the accepted profile theorem; it does not manufacture the witness.
 
 ## Existing verification evidence
 
-The inspected source SHA256 和 object SHA256 match all three existing receipts: `actual-compile.json`, `actual-replay-corrected.json`, 和 `actual-import-audit.json`. Each records exit code 0. The corrected replay invokes `lean4checker P196.Direct196Nongrowth.Actual`. The import audit covers all four public endpoints 和 reports only `propext`, `Classical.choice`, 和 `Quot.sound`. The review source scan identified no `sorry`, `admit`, custom `axiom`, `native_decide`, or `unsafe` token.
+The inspected source SHA256 and object SHA256 match all three existing receipts: `actual-compile.json`, `actual-replay-corrected.json`, and `actual-import-audit.json`. Each records exit code 0. The corrected replay invokes `lean4checker P196.Direct196Nongrowth.Actual`. The import audit covers all four public endpoints and reports only `propext`, `Classical.choice`, and `Quot.sound`. The review source scan identified no `sorry`, `admit`, custom `axiom`, `native_decide`, or `unsafe` token.
 
 ## Remaining mathematical scope
 

@@ -1,6 +1,6 @@
 # Twelve-back source checkpoint
 
-Status: SOURCE ONLY; canonical compilation, official replay, 和 axiom audit pending.
+Status: SOURCE ONLY; canonical compilation, official replay, and axiom audit pending.
 
 Two complete Lean candidates are preserved as .lean.txt outside the active build. No sorry, admit, new axiom, compiler, replay, or search is used in producing this package. The source registry has2modules/9endpoints.
 
@@ -9,9 +9,9 @@ Two complete Lean candidates are preserved as .lean.txt outside the active build
 - Terminal53SixFourthRefinement: blob3c76f800b63e7682f946b98d638773cb8dc9ae7c; existing explicit-min12 arithmetic.
 - Terminal53SixPredecessor: blob56d068845980a095fb1f6179eadf767f1efcdc75; actual original source/target binding.
 - StationaryNineTail: blob0364ed03dc367c9e412d96e45dea5b706295d650; pending generic nonadvancing clock-one result, target highCarry at the SAME depth d.
-- Existing terminal-profile, actual-prefix, width5, 和 normalization modules retain their established sources.
+- Existing terminal-profile, actual-prefix, width5, and normalization modules retain their established sources.
 
-No owner Fourth53 classification is imported. Frozen50 bytes remain unchanged. Root owns checkpoint integration 和 canonical activation.
+No owner Fourth53 classification is imported. Frozen50 bytes remain unchanged. Root owns checkpoint integration and canonical activation.
 
 ## Recovery argument
 
@@ -19,4 +19,4 @@ REPORT.md records the entire shared50→51→52 chain. Every suffix bit is the a
 
 Private coordinate/list helper copies are credited in source headers. They are implementation reuse, not new mathematical credit. No previous finite certificate is modified or replayed.
 
-The remaining obligations are canonical compilation, repair of any actual elaboration failures without changing statements, official same-object kernel replay, 和 all nine endpoint audits. Source review alone is not acceptance. Remaining exact-twelve 和 exact-thirteen candidates still need mathematical analysis.
+The remaining obligations are canonical compilation, repair of any actual elaboration failures without changing statements, official same-object kernel replay, and all nine endpoint audits. Source review alone is not acceptance. Remaining exact-twelve and exact-thirteen candidates still need mathematical analysis.

@@ -1,6 +1,6 @@
 # An actual terminal-four entry into the forward phase17 family
 
-**LEAN-VERIFIED:** 7 new modules /15 audited endpoints. Compilation, official kernel replay, independent semantic review, 和 the unchanged repository gate passed.
+**LEAN-VERIFIED:** 7 new modules /15 audited endpoints. Compilation, official kernel replay, independent semantic review, and the unchanged repository gate passed.
 
 ## Connected paths
 
@@ -103,4 +103,4 @@ The publication candidate changes imports only. Every other source byte, namespa
 
 ## Original repository gate
 
-`python3 tools/verify.py --changed 4a63c0a26f590bd758ae3723c6c93d9f44184cb1` passed: 7 builds/7 fresh official kernel replays/15 audits;51.887261seconds wall,51.302148seconds CPU,489688KiB peak RSS,one CPU/8GiB. Source 和 registry bytes match the frozen reviewed candidate.
+`python3 tools/verify.py --changed 4a63c0a26f590bd758ae3723c6c93d9f44184cb1` passed: 7 builds/7 fresh official kernel replays/15 audits;51.887261seconds wall,51.302148seconds CPU,489688KiB peak RSS,one CPU/8GiB. Source and registry bytes match the frozen reviewed candidate.

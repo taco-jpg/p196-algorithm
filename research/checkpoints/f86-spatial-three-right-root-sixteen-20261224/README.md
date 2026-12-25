@@ -1,20 +1,20 @@
 # Current correspondence for the original RIGHT sixteen-edge packet
 
-The original preparation below 和 [MANIFEST.json](MANIFEST.json) remain exact history. The five saved Lean files are byte-identical to the active registered modules; their original uncompiled labels do not describe the later successful source-bound gate. The [result guide](../../../results/PeriodicCapRightRootSixteen.md) records the seven endpoint scopes 和 [original canonical receipt](../../../reports/research/PeriodicCapRightRootSixteen/verification.json). Whole current acceptance remains a separate exact-composition record.
+The original preparation below and [MANIFEST.json](MANIFEST.json) remain exact history. The five saved Lean files are byte-identical to the active registered modules; their original uncompiled labels do not describe the later successful source-bound gate. The [result guide](../../../results/PeriodicCapRightRootSixteen.md) records the seven endpoint scopes and [original canonical receipt](../../../reports/research/PeriodicCapRightRootSixteen/verification.json). Whole current acceptance remains a separate exact-composition record.
 
 | Saved source | Canonical ownership |
 | --- | --- |
-| [Data.lean.txt](Data.lean.txt) | [Data.lean](../../../lean/P196/PeriodicCapReturn/RightRootSixteen/Data.lean): literal admissible prefix domains 和 finite `Backward` definitions; no separately registered endpoint. |
+| [Data.lean.txt](Data.lean.txt) | [Data.lean](../../../lean/P196/PeriodicCapReturn/RightRootSixteen/Data.lean): literal admissible prefix domains and finite `Backward` definitions; no separately registered endpoint. |
 | [Cut0.lean.txt](Cut0.lean.txt) | [Cut0.lean](../../../lean/P196/PeriodicCapReturn/RightRootSixteen/Cut0.lean): `cut0_checked`. |
 | [Cut1.lean.txt](Cut1.lean.txt) | [Cut1.lean](../../../lean/P196/PeriodicCapReturn/RightRootSixteen/Cut1.lean): `cut1_checked`. |
 | [Cut2.lean.txt](Cut2.lean.txt) | [Cut2.lean](../../../lean/P196/PeriodicCapReturn/RightRootSixteen/Cut2.lean): `cut2_checked`. |
-| [Core.lean.txt](Core.lean.txt) | [Core.lean](../../../lean/P196/PeriodicCapReturn/RightRootSixteen/Core.lean): actual16-edge, full684, cut2 和 complete paired-checker consumers. |
+| [Core.lean.txt](Core.lean.txt) | [Core.lean](../../../lean/P196/PeriodicCapReturn/RightRootSixteen/Core.lean): actual16-edge, full684, cut2 and complete paired-checker consumers. |
 
-The full-return result requires `s : Fin 3` 和 `R 0 = x :: y :: T`, with no upper width limit. Original accepted width preservation supplies every later prefix length. All original684 rows 和 the closing edge remain in the premise; a selected suffix carry is always the actual carry of that same row.
+The full-return result requires `s : Fin 3` and `R 0 = x :: y :: T`, with no upper width limit. Original accepted width preservation supplies every later prefix length. All original684 rows and the closing edge remain in the premise; a selected suffix carry is always the actual carry of that same row.
 
-[The JavaScript diagnostic](diagnostic.js) 和 [saved output](diagnostic.json) record a local prefix overapproximation. Its literal domain arrays agree with Data.lean, including 27/62/4 phase-zero pairs, but program/data equivalence 和 exact physical realizability remain separate obligations. No diagnostic or native query was rerun by this organization.
+[The JavaScript diagnostic](diagnostic.js) and [saved output](diagnostic.json) record a local prefix overapproximation. Its literal domain arrays agree with Data.lean, including 27/62/4 phase-zero pairs, but program/data equivalence and exact physical realizability remain separate obligations. No diagnostic or native query was rerun by this organization.
 
-The [source-only independent review](INDEPENDENT_SOURCE_REVIEW.json) retains its original pending labels 和 finite-obligation count. [The eight-edge result](../../../results/PeriodicCapRightRootEight.md) is now accepted independently, but is not imported by this five-module packet. The current [intake](intake.json) 和 sibling capture helper preserve the original source-bound workflow preparation.
+The [source-only independent review](INDEPENDENT_SOURCE_REVIEW.json) retains its original pending labels and finite-obligation count. [The eight-edge result](../../../results/PeriodicCapRightRootEight.md) is now accepted independently, but is not imported by this five-module packet. The current [intake](intake.json) and sibling capture helper preserve the original source-bound workflow preparation.
 
 ## Original uncompiled preparation
 

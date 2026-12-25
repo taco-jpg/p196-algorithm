@@ -1,31 +1,31 @@
 # Actual N152 carry coordinates
 
-## Status 和 scope
+## Status and scope
 
-This package connects the existing physical moving-cut restrictions to the original numerical column convention. The carry values are actual original-junction normalization outputs. Source seams retain modulo152 indices; background pieces 和 trims retain their original absolute phase.
+This package connects the existing physical moving-cut restrictions to the original numerical column convention. The carry values are actual original-junction normalization outputs. Source seams retain modulo152 indices; background pieces and trims retain their original absolute phase.
 
-The intended hypotheses are `N152Audit.Width18 Q` 和 acceptance of every original `edge152 Q t` for `t < 152`. No seam existence, independent carry choice, numerical solver premise, equality between `Q 76` 和 `Q 0`, or decision about196 is asserted.
+The intended hypotheses are `N152Audit.Width18 Q` and acceptance of every original `edge152 Q t` for `t < 152`. No seam existence, independent carry choice, numerical solver premise, equality between `Q 76` and `Q 0`, or decision about196 is asserted.
 
-All six modules 和39 registered endpoints have passed bounded Lean compilation 和 fresh official kernel replay. The package contains62 fixed readings 和20 high triple domains. The four-module54-row prefix remains unchanged; two new modules add the eight separately proved even successor carries. Public import-only relocation passed the repository gate recorded below.
+All six modules and 39 registered endpoints have passed bounded Lean compilation and fresh official kernel replay. The package contains62 fixed readings and 20 high triple domains. The four-module54-row prefix remains unchanged; two new modules add the eight separately proved even successor carries. Public import-only relocation passed the repository gate recorded below.
 
 ## Exact coordinate bridge
 
-Write `L(t) = 22 + floor(20t/152)` 和 `R(t) = L(t) + 18`. For `0 <= t < 152`, the physical readings use the genuine `edge152 Q t` source:
+Write `L(t) = 22 + floor(20t/152)` and `R(t) = L(t) + 18`. For `0 <= t < 152`, the physical readings use the genuine `edge152 Q t` source:
 
 ```lean
 lowAt Q t c := N76PhysicalBridge.lowCarry (edge152 Q t) (c - 22)
 highAt Q t c := N76PhysicalBridge.highCarry (edge152 Q t) (c - 22)
 ```
 
-`low_at_right` proves `lowAt Q t (R t) = (seamLow t (Q t)).2` from the actual width. `high_at_offset` proves the high reading at `L(t)+k` is the reverse normalization of `(Q t).drop k`, entered through the already-proved actual high inlet. Thus `k=0` is the whole seam high exit, 和 `k=1` is the carry entering the first coefficient from the reversed remainder. `coefficient_at_left` identifies the coefficient at `L(t)` with the actual source head.
+`low_at_right` proves `lowAt Q t (R t) = (seamLow t (Q t)).2` from the actual width. `high_at_offset` proves the high reading at `L(t)+k` is the reverse normalization of `(Q t).drop k`, entered through the already-proved actual high inlet. Thus `k=0` is the whole seam high exit, and `k=1` is the carry entering the first coefficient from the reversed remainder. `coefficient_at_left` identifies the coefficient at `L(t)` with the actual source head.
 
 The low identity cuts the original source at the full left-padding-plus-seam length. The high identity uses `actual_high_port` with the bound extracted from original checker acceptance; it never substitutes a free carry. The finite-window physical bridge definitions are reused as published.
 
-## Second lap 和 true return
+## Second lap and true return
 
-`columns_shift76` proves both numerical cuts move by10 under a76-phase shift. A second-lap row uses its actual phase 和 the shifted column, while checker transport preserves the same source 和 target words.
+`columns_shift76` proves both numerical cuts move by10 under a76-phase shift. A second-lap row uses its actual phase and the shifted column, while checker transport preserves the same source and target words.
 
-At the final odd moving cut, the real edges are151: `Q151 -> Q0` 和152: `Q0 -> Q1`. The latter is supplied by the previously proved first152-to-all456 lift. The subsequent normalization is transported to phase0 before assigning a model name. Consequently the two final low rows are `a_151_59 = 0` 和 `a_0_40 = 0`; no variable for numerical phase152 is invented.
+At the final odd moving cut, the real edges are151: `Q151 -> Q0` and 152: `Q0 -> Q1`. The latter is supplied by the previously proved first152-to-all456 lift. The subsequent normalization is transported to phase0 before assigning a model name. Consequently the two final low rows are `a_151_59 = 0` and `a_0_40 = 0`; no variable for numerical phase152 is invented.
 
 ## Fixed high carries
 
@@ -64,11 +64,11 @@ The existing exact physical triple theorem constrains `(coefficientAt L, highAt 
 | `b_151_41` | 0 | 22491 |
 | `b_151_42` | 0 | 22492 |
 
-The non-singleton phase22/30 domains 和 their second-lap translates remain as full triple domains; they are not replaced by guessed carry pins. Phase68 has a fixed whole-source high exit but a free binary inward coordinate in its allowed table.
+The non-singleton phase22/30 domains and their second-lap translates remain as full triple domains; they are not replaced by guessed carry pins. Phase68 has a fixed whole-source high exit but a free binary inward coordinate in its allowed table.
 
 ## Odd-window low carries
 
-The existing physical two-window theorem gives these24 readings. Values follow from both genuine consecutive original edges 和 are then expressed at their actual right cuts.
+The existing physical two-window theorem gives these24 readings. Values follow from both genuine consecutive original edges and are then expressed at their actual right cuts.
 
 | Name | Value | Original variable index |
 |---|---:|---:|
@@ -99,7 +99,7 @@ The existing physical two-window theorem gives these24 readings. Values follow f
 
 ## Even-window successor low carries
 
-The parent result `N152EvenTails.first152_even_low_exits` already proves the actual normalized exit at both genuine laps. `EvenLowCarries` only composes that result with `low_at_right` 和 proves the eight literal coordinate rows. The parent terminal/transport proof is not repeated.
+The parent result `N152EvenTails.first152_even_low_exits` already proves the actual normalized exit at both genuine laps. `EvenLowCarries` only composes that result with `low_at_right` and proves the eight literal coordinate rows. The parent terminal/transport proof is not repeated.
 
 | Name | Value | Original variable index |
 |---|---:|---:|
@@ -112,30 +112,30 @@ The parent result `N152EvenTails.first152_even_low_exits` already proves the act
 | `a_137_58` | 0 | 20621 |
 | `a_145_59` | 0 | 21663 |
 
-`ExtendedNamedCarries` appends these eight names to the frozen54-name prefix. It reuses the prefix name 和 physical-reading theorems, then proves the combined62 names are distinct 和 their coordinates/value ranges valid.
+`ExtendedNamedCarries` appends these eight names to the frozen54-name prefix. It reuses the prefix name and physical-reading theorems, then proves the combined62 names are distinct and their coordinates/value ranges valid.
 
-## Attribution 和 numerical scope
+## Attribution and numerical scope
 
-The moving-cut scalar arithmetic belongs to the recovered private three-module artifact, whose actual-checker integration is published as `N76MovingCutPorts`. This package adds the actual coordinate bridge 和 its two-lap named export. It reuses original normalization, `localEdge_shift76_variable`, the N152456-edge lift, 和 existing `N76PhysicalBridge` carry definitions. It does not rederive the scalar projection tables or the width4 census.
+The moving-cut scalar arithmetic belongs to the recovered private three-module artifact, whose actual-checker integration is published as `N76MovingCutPorts`. This package adds the actual coordinate bridge and its two-lap named export. It reuses original normalization, `localEdge_shift76_variable`, the N152456-edge lift, and existing `N76PhysicalBridge` carry definitions. It does not rederive the scalar projection tables or the width4 census.
 
-The literal numerical names 和 indices are checked read-only against the frozen original names 和 their unchanged enriched prefix. The name-generation expression is also tied to a literal table in Lean. This supplies exact coordinates for physical carry readings; it does not prove that every arbitrary numerical solver valuation equals those readings, nor does it claim a general numerical-model equivalence.
+The literal numerical names and indices are checked read-only against the frozen original names and their unchanged enriched prefix. The name-generation expression is also tied to a literal table in Lean. This supplies exact coordinates for physical carry readings; it does not prove that every arbitrary numerical solver valuation equals those readings, nor does it claim a general numerical-model equivalence.
 
-No numerical input is changed 和 no query is launched by this package. The previously frozen64-row instance remains separate.
+No numerical input is changed and no query is launched by this package. The previously frozen64-row instance remains separate.
 
 ## Verification
 
-Compiler: Lean4.19.0. Replay: official `lean4checker` at commit `e11f65c651edd58d68ba260015d2bfde5102cd7f`. Each invocation uses one pinned CPU,8GiB address-space, 和1200-second CPU/wall limits. Source-matched receipts 和 all failed attempts are retained. Public import-only relocation preserves every non-import source byte.
+Compiler: Lean4.19.0. Replay: official `lean4checker` at commit `e11f65c651edd58d68ba260015d2bfde5102cd7f`. Each invocation uses one pinned CPU,8GiB address-space, and 1200-second CPU/wall limits. Source-matched receipts and all failed attempts are retained. Public import-only relocation preserves every non-import source byte.
 
-The six frozen source modules are `CarryCoordinates`, `HighCarries`, `OddLowCarries`, `NamedCarries`, `EvenLowCarries`, 和 `ExtendedNamedCarries`. Their39 printed endpoints use only the standard `propext`, `Classical.choice`, 和 `Quot.sound` axioms; the direct `decide +kernel` table/name checks are axiom-free, while the combined62-name export equality uses `propext`.
+The six frozen source modules are `CarryCoordinates`, `HighCarries`, `OddLowCarries`, `NamedCarries`, `EvenLowCarries`, and `ExtendedNamedCarries`. Their39 printed endpoints use only the standard `propext`, `Classical.choice`, and `Quot.sound` axioms; the direct `decide +kernel` table/name checks are axiom-free, while the combined62-name export equality uses `propext`.
 
-Successful private compilation 和 replay of the six new modules consumed17.454281 CPU-seconds in total; maximum observed peak RSS was667748KiB. Every invocation kept the stated resource bounds.
+Successful private compilation and replay of the six new modules consumed17.454281 CPU-seconds in total; maximum observed peak RSS was667748KiB. Every invocation kept the stated resource bounds.
 
-Four failed compile attempts are retained: one list-association rewrite in the high-coordinate bridge, one Boolean theorem spelling in the fixed-high projection, 和 two list-membership simplifier spellings in the odd-row export. The substantive coordinate, triple, 和 two-window statements were not weakened. The final name certificate compiled on its first attempt.
+Four failed compile attempts are retained: one list-association rewrite in the high-coordinate bridge, one Boolean theorem spelling in the fixed-high projection, and two list-membership simplifier spellings in the odd-row export. The substantive coordinate, triple, and two-window statements were not weakened. The final name certificate compiled on its first attempt.
 
-The exact proof 和 mapping receipts are `verification_62.json` 和 `carry_rows_62.json` in the private archive. These bind every source, successful compiler/replay log, original model metadata, original names, 和 unchanged enriched name prefix.
+The exact proof and mapping receipts are `verification_62.json` and `carry_rows_62.json` in the private archive. These bind every source, successful compiler/replay log, original model metadata, original names, and unchanged enriched name prefix.
 
-For private import coherence, the already verified parent source `N152EvenTailsActual.lean` was copied as `N152EvenTailsForCarry.lean` with only its `PhysicalEven` import redirected to the private dependency. Its proof bodies 和 namespace are byte-identical outside imports. That compatibility copy was compiled 和 officially replayed, is fully attributed, 和 is excluded from the six new public modules. Public `EvenLowCarries` imports `P196.N152EvenTails.N152EvenTails` directly. The original source hash, import-only diff, 和 receipts are pinned separately.
+For private import coherence, the already verified parent source `N152EvenTailsActual.lean` was copied as `N152EvenTailsForCarry.lean` with only its `PhysicalEven` import redirected to the private dependency. Its proof bodies and namespace are byte-identical outside imports. That compatibility copy was compiled and officially replayed, is fully attributed, and is excluded from the six new public modules. Public `EvenLowCarries` imports `P196.N152EvenTails.N152EvenTails` directly. The original source hash, import-only diff, and receipts are pinned separately.
 
 ## Public repository gate
 
-Independent source, export, scope 和 final-candidate reviews passed. The unchanged gate `python3 tools/verify.py --changed 3075daa960ed56be498d38568d96437a41b9d8d3` completed **ALL CHECKS PASSED**: six builds, six fresh official independent kernel replays, 和39 permitted-axiom audits. It used61.287s wall,59.102s CPU, 和669852KiB peak child RSS on one CPU with an8GiB limit. The separately published EvenTails parent is commit3075daa960ed56be498d38568d96437a41b9d8d3.
+Independent source, export, scope and final-candidate reviews passed. The unchanged gate `python3 tools/verify.py --changed 3075daa960ed56be498d38568d96437a41b9d8d3` completed **ALL CHECKS PASSED**: six builds, six fresh official independent kernel replays, and 39 permitted-axiom audits. It used61.287s wall,59.102s CPU, and 669852KiB peak child RSS on one CPU with an8GiB limit. The separately published EvenTails parent is commit3075daa960ed56be498d38568d96437a41b9d8d3.
