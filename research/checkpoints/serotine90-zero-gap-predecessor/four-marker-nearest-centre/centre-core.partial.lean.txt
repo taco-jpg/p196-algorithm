@@ -1,0 +1,181 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapFourMarkerNextSevenEight
+import P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21SourceAlternation
+
+/-!
+A first marker four cannot occupy the nearest remaining source-centre positions.
+All three later nongrowth rows share their actual width and carry histories.
+The E=4 branch reuses the accepted source-alternation centre witness.
+No new finite table, orbit search, or actual196 membership assertion is used.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapFourMarkerNearestCentre
+
+open DecimalDigits FoldedDecimal
+open ZeroGapFourMarkerNextSevenEight (NextSevenEightSupport)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+private theorem middle_carry_stable (G : Nat) (hG : G ≤ 18) :
+    (G+(G+1)/10)/10 = (G+1)/10 := by
+  by_cases hsmall : G < 9
+  · omega
+  · omega
+
+private theorem growth_middle_coupling
+    (G E C c d o : Nat) (hG : G ≤ 18)
+    (hc : c = (G+1)/10) (hd : d = (G+c)/10)
+    (hem : E+10*(c+1) = G+14+1+d)
+    (hcol : o+10*d = G+c) (hC : C = 2*o) :
+    C+10 = 2*E := by
+  have hdc : d = c := by
+    calc
+      d = (G+c)/10 := hd
+      _ = (G+(G+1)/10)/10 := by rw [hc]
+      _ = (G+1)/10 := middle_carry_stable G hG
+      _ = c := hc.symm
+  clear hG hc hd
+  omega
+
+private theorem nearest_growth_indices (W j : Nat) (hW : W = 2*j+4) :
+    j+1 < W ∧ j+2 < W ∧ W-1-(j+2) = j+1 ∧
+    W-(j+1) = j+3 ∧ W-(j+1)+1 = W-j ∧ W = 2*(j+2) := by
+  omega
+
+/-- The same even middle pair of g supplies the coupling at the actual
+odd middle of its growth successor. -/
+private theorem actual_nearest_growth_coupling
+    (g : Nat → Nat) (W j : Nat) (ha : Admissible W g)
+    (hW : W = 2*j+4) (hc : carry g W = 1)
+    (hmarker : g j = 14)
+    (hlo0 : carry g j = 0) (hhi : carry g (W-j) = 1) :
+    nextColumns g W (j+2)+10 = 2*nextColumns g W (j+1) := by
+  obtain ⟨hprev, hmid, hreflect, hback, hbackPrev, hWeven⟩ :=
+    nearest_growth_indices W j hW
+  have hpair : g (j+2) = g (j+1) := by
+    simpa only [hreflect] using ha.2.2.2.1 (j+2) hmid
+  have hlo : carry g (j+1) = 1 := by
+    change (g j+carry g j)/10 = 1
+    rw [hmarker, hlo0]
+    decide
+  have hcMid : carry g (j+2) = (g (j+1)+1)/10 := by
+    change (g (j+1)+carry g (j+1))/10 = (g (j+1)+1)/10
+    rw [hlo]
+  have hdMid : carry g (j+3) = (g (j+1)+carry g (j+2))/10 := by
+    change (g (j+2)+carry g (j+2))/10 =
+      (g (j+1)+carry g (j+2))/10
+    rw [hpair]
+  have hraw := next_column_overflow_interior g W (j+1)
+    (Nat.succ_pos j) hprev ha.2.2.2.1 hc
+  rw [hbackPrev, hhi] at hraw
+  have hem : nextColumns g W (j+1)+10*(carry g (j+2)+1) =
+      g (j+1)+14+1+carry g (j+3) := by
+    simpa only [Nat.add_sub_cancel, hback, hmarker, hlo] using hraw
+  have hcol := column_equation g (j+2)
+  change DecimalDigits.output g (j+2)+10*carry g (j+3) =
+    g (j+2)+carry g (j+2) at hcol
+  rw [hpair] at hcol
+  have hcEven : carry g (2*(j+2)) = 1 := by
+    simpa only [hWeven] using hc
+  have hcentre : nextColumns g W (j+2) =
+      2*DecimalDigits.output g (j+2) := by
+    have hh := even_center_overflow g (j+2) hcEven
+    simpa only [← hWeven, extended, if_pos hmid] using hh
+  exact growth_middle_coupling (g (j+1))
+    (nextColumns g W (j+1)) (nextColumns g W (j+2))
+    (carry g (j+2)) (carry g (j+3)) (DecimalDigits.output g (j+2))
+    (ha.2.2.1 (j+1) hprev) hcMid hdMid hem hcol hcentre
+
+private theorem nearest_odd_indices (N j : Nat) (hN : N = 2*j+5) :
+    j+2 < N ∧ N-(j+2) = j+3 ∧ N = 2*(j+2)+1 := by
+  omega
+
+private theorem centre_seven (C : Nat) (h : C+10 = 2*7) : C = 4 := by
+  omega
+
+private theorem centre_eight (C : Nat) (h : C+10 = 2*8) : C = 6 := by
+  omega
+
+/-- Only the correlated support of the same actual cut is consumed.
+The global final bound is used at the literal middle column. -/
+private theorem nearest_joint_support_impossible
+    (e : Nat → Nat) (N j : Nat) (hN : N = 2*j+5)
+    (hc0 : carry e N = 0)
+    (hc1 : carry (nextColumns e N) N = 0)
+    (hc2 : carry (nextColumns (nextColumns e N) N) N = 0)
+    (hsmall : ∀ i, i < N →
+      nextColumns (nextColumns (nextColumns e N) N) N i ≤ 9)
+    (hs : NextSevenEightSupport (e (j+1))
+      (carry e (j+2))
+      (carry (nextColumns e N) (j+2))
+      (carry (nextColumns (nextColumns e N) N) (j+2))
+      (carry e (N-(j+2)))
+      (carry (nextColumns e N) (N-(j+2)))
+      (carry (nextColumns (nextColumns e N) N) (N-(j+2)))
+      (nextColumns e N (j+1))
+      (nextColumns (nextColumns e N) N (j+1))
+      (nextColumns (nextColumns (nextColumns e N) N) N (j+1)))
+    (hcoupled : e (j+2)+10 = 2*e (j+1)) : False := by
+  let h := nextColumns e N
+  let k := nextColumns h N
+  let m := nextColumns k N
+  have hcH : carry h N = 0 := hc1
+  have hcK : carry k N = 0 := hc2
+  change (∀ i, i < N → m i ≤ 9) at hsmall
+  change NextSevenEightSupport (e (j+1))
+    (carry e (j+2)) (carry h (j+2)) (carry k (j+2))
+    (carry e (N-(j+2))) (carry h (N-(j+2))) (carry k (N-(j+2)))
+    (h (j+1)) (k (j+1)) (m (j+1)) at hs
+  obtain ⟨hmid, hcut, hNodd⟩ := nearest_odd_indices N j hN
+  rw [hcut] at hs
+  have hmidE : h (j+2) = 2*((e (j+2)+carry e (j+2))%10) := by
+    have hh := odd_center_no_overflow e (j+2)
+      (show carry e (2*(j+2)+1) = 0 by simpa only [hNodd] using hc0)
+    change nextColumns e N (j+2) = _
+    simpa only [hNodd] using hh
+  have hmidH : k (j+2) = 2*((h (j+2)+carry h (j+2))%10) := by
+    have hh := odd_center_no_overflow h (j+2)
+      (show carry h (2*(j+2)+1) = 0 by simpa only [hNodd] using hcH)
+    change nextColumns h N (j+2) = _
+    simpa only [hNodd] using hh
+  have hmidK : m (j+2) = 2*((k (j+2)+carry k (j+2))%10) := by
+    have hh := odd_center_no_overflow k (j+2)
+      (show carry k (2*(j+2)+1) = 0 by simpa only [hNodd] using hcK)
+    change nextColumns k N (j+2) = _
+    simpa only [hNodd] using hh
+  obtain ⟨helo, hhlo, _, _, _, hcases⟩ := hs
+  rcases hcases with hseven | height
+  · obtain ⟨hE7, hbranches⟩ := hseven
+    have hC4 : e (j+2) = 4 :=
+      centre_seven (e (j+2)) (by simpa only [hE7] using hcoupled)
+    have hecut0 : carry e (j+3) = 0 := by
+      change (e (j+2)+carry e (j+2))/10 = 0
+      rw [hC4, helo]
+      decide
+    rcases hbranches with hzero | hone
+    · obtain ⟨_, _, hhcut1, _, _, _, _⟩ := hzero
+      have hh8 : h (j+2) = 8 := by
+        simpa only [hC4, helo] using hmidE
+      have hhcut0 : carry h (j+3) = 0 := by
+        change (h (j+2)+carry h (j+2))/10 = 0
+        rw [hh8, hhlo]
+        decide
+      exact Nat.zero_ne_one (hhcut0.symm.trans hhcut1)
+    · exact Nat.zero_ne_one (hecut0.symm.trans hone.1)
+  · obtain ⟨hE8, hklo, _⟩ := height
+    have hC6 : e (j+2) = 6 :=
+      centre_eight (e (j+2)) (by simpa only [hE8] using hcoupled)
+    have hh12 : h (j+2) = 12 := by
+      simpa only [hC6, helo] using hmidE
+    have hk6 : k (j+2) = 6 := by
+      simpa only [hh12, hhlo] using hmidH
+    have hm14 : m (j+2) = 14 := by
+      simpa only [hk6, hklo] using hmidK
+    have hbad : (14 : Nat) ≤ 9 := by
+      simpa only [hm14] using hsmall (j+2) hmid
+    exact (by decide : ¬ (14 : Nat) ≤ 9) hbad
+
+/- Source-only checkpoint: the single public full-source adapter is being assembled. -/
+
+end P196.Actual196NongrowthAdjacency.ZeroGapFourMarkerNearestCentre
