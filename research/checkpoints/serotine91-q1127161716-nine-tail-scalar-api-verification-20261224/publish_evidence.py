@@ -218,7 +218,7 @@ def main():
         "accepted_endpoint_groups": {
             "q1127161716_nine_tail_scalar": [name for row in accepted for name in row["endpoints"]],
         },
-        "scope": "One full scalar endpoint is a direct application of the accepted imported private NineTailStep.tail_scalar theorem. Retain all original Nat bounds, balance equations and correlated conclusions. Copy only the genuine Foundation and NineTailStep source/object dependencies, with no old native execution. No arithmetic reproof, capsB-to-Admissible bridge, actual-word realization, orbit-age or new census is asserted.",
+        "scope": "One full scalar endpoint exposes the accepted NineTailStep.tail_scalar statement using its verbatim accepted proof body. Retain every original Nat bound, balance equation and correlated conclusion. Copy only the genuine Foundation and NineTailStep source/object dependencies, with no old native execution. This repaired target adds no arithmetic claim, capsB-to-Admissible bridge, actual-word realization, orbit-age or new census.",
         "files": {str(path.relative_to(target)): {"bytes": path.stat().st_size, "sha256": sha(path)}
                   for path in sorted(target.rglob("*")) if path.is_file()},
     }

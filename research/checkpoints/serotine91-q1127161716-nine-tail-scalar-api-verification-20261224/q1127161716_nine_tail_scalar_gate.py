@@ -224,7 +224,7 @@ def main():
                 "full_type_examples": len(row["type_examples"]), "object_bytes": obj.stat().st_size,
                 "native_processes": h.NATIVE_PROCESSES - before,
                 "dependency_compilations": 0, "dependency_replays": 0,
-                "scope": "One full scalar endpoint is a direct application of the accepted imported private NineTailStep.tail_scalar theorem. Retain all original Nat bounds, balance equations and correlated conclusions. Copy only the genuine Foundation and NineTailStep source/object dependencies, with no old native execution. No arithmetic reproof, capsB-to-Admissible bridge, actual-word realization, orbit-age or new census is asserted.",
+                "scope": "One full scalar endpoint exposes the accepted NineTailStep.tail_scalar statement using its verbatim accepted proof body. Retain every original Nat bound, balance equation and correlated conclusion. Copy only the genuine Foundation and NineTailStep source/object dependencies, with no old native execution. This repaired target adds no arithmetic claim, capsB-to-Admissible bridge, actual-word realization, orbit-age or new census.",
             }
             h.require(result["native_processes"] == 3, "Exactly three stages for this target required")
             h.save(module_output / "result.json", result)
@@ -247,7 +247,7 @@ def main():
             "accepted_modules": accepted, "endpoints": endpoints,
             "native_processes": h.NATIVE_PROCESSES, "dependency_compilations": 0, "dependency_replays": 0,
             "endpoint_groups": {"q1127161716_nine_tail_scalar": endpoints},
-            "scope": "One full scalar endpoint is a direct application of the accepted imported private NineTailStep.tail_scalar theorem. Retain all original Nat bounds, balance equations and correlated conclusions. Copy only the genuine Foundation and NineTailStep source/object dependencies, with no old native execution. No arithmetic reproof, capsB-to-Admissible bridge, actual-word realization, orbit-age or new census is asserted.",
+            "scope": "One full scalar endpoint exposes the accepted NineTailStep.tail_scalar statement using its verbatim accepted proof body. Retain every original Nat bound, balance equation and correlated conclusion. Copy only the genuine Foundation and NineTailStep source/object dependencies, with no old native execution. This repaired target adds no arithmetic claim, capsB-to-Admissible bridge, actual-word realization, orbit-age or new census.",
         })
         print(json.dumps({"status": "ONE_MODULE_ONE_ENDPOINT_PASS", "native_processes": 3}))
         return 0
