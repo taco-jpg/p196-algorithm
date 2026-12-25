@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroSavedExitTwoColumn
+#print axioms Direct196Overflow.AZeroSavedExitTwoColumn.exit_next_port_cases
+#print axioms Direct196Overflow.AZeroSavedExitTwoColumn.exit_two_columns_impossible
+#print axioms Direct196Overflow.AZeroSavedExitTwoColumn.root_delay_one_column_impossible
