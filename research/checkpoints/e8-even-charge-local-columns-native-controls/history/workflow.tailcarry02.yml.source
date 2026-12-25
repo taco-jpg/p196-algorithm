@@ -1,0 +1,235 @@
+name: E8 TailCarry02 strict verification
+
+on:
+  push:
+    branches: [research/e8-hosted-tail-carry02]
+    paths:
+      - .github/workflows/research-e8-hosted-tail-carry02.yml
+      - research/ci/e8_hosted_tail_carry02_v1/**
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e8-hosted-tail-carry02-exclusive
+  cancel-in-progress: false
+
+jobs:
+  exact-continuation:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/research/e8-hosted-tail-carry02'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONHASHSEED: '0'
+      PYTHONOPTIMIZE: '0'
+      LEAN_NUM_THREADS: '1'
+      CONTROL_REL: research/ci/e8_hosted_tail_carry02_v1
+      WRAPPER_PLAN_SHA256: '4bf4609a8f24783be495f9f84c24a6e228e51a3b4dbd0b1996fc2ef792f4b4f3'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 3
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Preserve actual job metadata and frozen controls
+        id: preflight
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JOB_ROOT="$RUNNER_TEMP/e8-hosted-tail-carry02"
+          test ! -e "$JOB_ROOT"
+          mkdir -m 700 "$JOB_ROOT"
+          mkdir "$JOB_ROOT/evidence"
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,shutil,zipfile
+          root=pathlib.Path(os.environ['JOB_ROOT'])
+          controls=pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          plan_path=controls/os.environ['CONTROL_REL']/'wrapper_plan.json'
+          raw=plan_path.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()==os.environ['WRAPPER_PLAN_SHA256']
+          plan=json.loads(raw)
+          assert plan['binding_status']=='FROZEN_READY'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1'
+          saved=root/'evidence/controls';saved.mkdir()
+          archive=controls/'research/checkpoints/e8-native11-foundation-source/SOURCE_HISTORY_PACKET.zip'
+          assert archive.is_file() and not archive.is_symlink()
+          assert archive.stat().st_size==3792273
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()=='7666c26d71ee519aa755e244fb15affa7153b6c01ef69995d81012979b258b30'
+          frozen=[
+              ('packets/native11_depth4_partition_hosted_wrapper_v1/source/hosted_native_depth4_partition_wrapper.py',plan['wrapper'],20310,'0e9a420acd08d49047dc203511cec300750b373e74bb8250f9952acd7c14e4ed'),
+              ('packets/native11_depth4_literal_packer_source_v1/source/pack_native_depth4_partition_v1.py',plan['helpers']['packer'],35735,'1692b8829c2d97613dd166ed6b2535b60b2e14eff68863d93b6cd6939813f7ca')]
+          with zipfile.ZipFile(archive) as z:
+              assert len(z.namelist())==len(set(z.namelist()))==312
+              for member,b,size,digest in frozen:
+                  data=z.read(member)
+                  assert len(data)==size==b['bytes'] and hashlib.sha256(data).hexdigest()==digest==b['sha256']
+                  target=controls/b['path']
+                  assert target.resolve().is_relative_to(controls.resolve()) and not target.exists() and not target.is_symlink()
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  with target.open('xb') as stream:stream.write(data)
+          entries=[plan['wrapper'],*plan['helpers'].values()]
+          for b in entries:
+              p=controls/b['path'];assert p.is_file() and not p.is_symlink()
+              assert p.stat().st_size==b['bytes'] and hashlib.sha256(p.read_bytes()).hexdigest()==b['sha256']
+              q=saved/b['path'];q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,q)
+          shutil.copyfile(plan_path,saved/'wrapper_plan.json')
+          job={k:os.environ[k] for k in ['GITHUB_REPOSITORY','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF_NAME']}
+          job['proof_gate_invoked']=False
+          (root/'evidence/JOB_STARTED.json').write_text(json.dumps(job,indent=2,sort_keys=True)+'\n')
+          PY
+
+      - name: Reconstruct exact base and delta ZIPs from opaque repository parts
+        id: reconstruct
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 90s python3 "research/ci/e8_hosted_native6_wrapper_v1/reassemble_intake_parts.py" --manifest "$GITHUB_WORKSPACE/research/ci/e8_hosted_native6_wrapper_v1/assets/intake243_parts/PARTS.json" --manifest-sha256 "6339a5832ef8eca343800c57ed0ee634876e08ed010c262e3d1f84de7b263a22" --output "$GITHUB_WORKSPACE/research/ci/e8_hosted_native6_wrapper_v1/assets/intake243_content.zip" --receipt "$RUNNER_TEMP/e8-hosted-tail-carry02/evidence/intake_parts_reconstruction.json"
+          timeout --signal=TERM --kill-after=10s 90s python3 "research/ci/e8_native11_foundation_prepare_v1/reassemble_delta_parts.py" --manifest "$GITHUB_WORKSPACE/research/ci/e8_native11_foundation_prepare_v1/assets/intake615_delta_parts/PARTS.json" --manifest-sha256 "f11934cb070a9f18dda992dd332fabaf2270f4962e720aba70d25d591c333c28" --output "$GITHUB_WORKSPACE/research/ci/e8_native11_foundation_prepare_v1/assets/intake615_delta_content.zip" --receipt "$RUNNER_TEMP/e8-hosted-tail-carry02/evidence/intake_delta_parts_reconstruction.json"
+
+      - name: Restore pinned decompressor package
+        id: decompressor
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --no-input --no-deps --target "$RUNNER_TEMP/e8-zstd" 'zstandard==0.25.0'
+
+      - name: First-attempt guard and exact original runtime transport
+        id: transport
+        timeout-minutes: 11
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$CONTROL_REL/hosted_native_wrapper.py" transport --controls "$GITHUB_WORKSPACE" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-tail-carry02"
+
+      - name: Restore exact runtime, source bundle and original615 ancestry
+        id: restore
+        timeout-minutes: 22
+        env:
+          PYTHONPATH: ${{ runner.temp }}/e8-zstd
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 1260s python3 "$CONTROL_REL/hosted_native_wrapper.py" restore --controls "$GITHUB_WORKSPACE" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-tail-carry02"
+
+      - name: One corrected TailCarry target through the unchanged strict gate
+        id: gate
+        timeout-minutes: 301
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$CONTROL_REL/hosted_native_wrapper.py" gate --controls "$GITHUB_WORKSPACE" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-tail-carry02"
+
+      - name: Preserve original successful or failed native result
+        id: package
+        if: always() && steps.restore.outcome == 'success' && steps.gate.outcome != 'skipped'
+        timeout-minutes: 11
+        env:
+          ORIGINAL_GATE_OUTCOME: ${{ steps.gate.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$ORIGINAL_GATE_OUTCOME" = failure ]; then
+            (
+              set +e
+              diagnostic_source="$GITHUB_WORKSPACE/research/ci/e8_native_failure_log_display_v1/display_original_failed_target_logs.py"
+              if [ -f "$diagnostic_source" ] && [ ! -L "$diagnostic_source" ] && [ "$(stat -c '%s' "$diagnostic_source")" = '10492' ] && printf '%s  %s\n' '9c4aa9b30a8e87252671eb08b851b915f4109f3eaee87dc27065fadd3074d963' "$diagnostic_source" | sha256sum --check --status; then
+                if diagnostic_token="$(python3 -I -B -c 'import secrets; print("e8-diagnostic-"+secrets.token_hex(24))')"; then
+                  diagnostic_status=0
+                  timeout --signal=TERM --kill-after=2s 12s python3 -I -B "$diagnostic_source" --root "$RUNNER_TEMP/e8-hosted-tail-carry02" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --command-token "$diagnostic_token" || diagnostic_status=$?
+                  printf '\n::%s::\n' "$diagnostic_token"
+                  if [ "$diagnostic_status" -ne 0 ]; then
+                    printf '%s\n' '{"diagnostic":"DISPLAY_UNAVAILABLE_OR_REFUSED_OR_TIMED_OUT","original_package_still_required":true}'
+                  fi
+                else
+                  printf '%s\n' '{"diagnostic":"COMMAND_TOKEN_UNAVAILABLE","original_package_still_required":true}'
+                fi
+              else
+                printf '%s\n' '{"diagnostic":"DISPLAY_HELPER_ABSENT_OR_PIN_MISMATCH","original_package_still_required":true}'
+              fi
+              exit 0
+            ) || true
+          fi
+          python3 "$CONTROL_REL/hosted_native_wrapper.py" package --controls "$GITHUB_WORKSPACE" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-tail-carry02"
+
+      - name: Upload complete new gate and preservation evidence
+        id: archive
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-hosted-tail-carry02-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 1
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/e8-hosted-tail-carry02/evidence/**
+            ${{ runner.temp }}/e8-hosted-tail-carry02/receipts/**
+            ${{ runner.temp }}/e8-hosted-tail-carry02/native_context.json
+            ${{ runner.temp }}/e8-hosted-tail-carry02/accepted_parent/RESTORATION_ACTION.json
+            ${{ runner.temp }}/e8-hosted-tail-carry02/accepted_parent/RESTORATION_FAILURE.json
+            ${{ runner.temp }}/e8-hosted-tail-carry02/history/**
+            ${{ runner.temp }}/e8-hosted-tail-carry02/result_packet/**
+
+      - name: Record actual archive identity and terminal outcome
+        id: terminal
+        if: always()
+        timeout-minutes: 1
+        env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+          PACKAGE_OUTCOME: ${{ steps.package.outcome }}
+          ARCHIVE_OUTCOME: ${{ steps.archive.outcome }}
+          ACTUAL_ARTIFACT_ID: ${{ steps.archive.outputs.artifact-id }}
+          ACTUAL_ARTIFACT_DIGEST: ${{ steps.archive.outputs.artifact-digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,pathlib,re
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-hosted-tail-carry02';(root/'evidence').mkdir(parents=True,exist_ok=True)
+          d={k:os.environ[k] for k in ['GATE_OUTCOME','PACKAGE_OUTCOME','ARCHIVE_OUTCOME','ACTUAL_ARTIFACT_ID','ACTUAL_ARTIFACT_DIGEST']}
+          retained=d['ARCHIVE_OUTCOME']=='success' and d['ACTUAL_ARTIFACT_ID'].isdigit() and bool(re.fullmatch(r'(sha256:)?[0-9a-f]{64}',d['ACTUAL_ARTIFACT_DIGEST']))
+          d.update(status='VERIFIED_NEW_GATE_RETAINED' if retained and d['GATE_OUTCOME']==d['PACKAGE_OUTCOME']=='success' else 'FAILED_OR_INCOMPLETE_PRESERVED_AS_AVAILABLE',original615_recompiled=False,original615_replayed=False)
+          (root/'evidence/ACTUAL_UPLOAD.json').write_text(json.dumps(d,indent=2,sort_keys=True)+'\n')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as s:s.write('```json\n'+json.dumps(d,indent=2,sort_keys=True)+'\n```\n')
+          PY
+
+      - name: Preserve small actual upload receipt
+        id: receipt_archive
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 1
+        with:
+          name: e8-hosted-tail-carry02-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 90
+          path: ${{ runner.temp }}/e8-hosted-tail-carry02/evidence/ACTUAL_UPLOAD.json
+
+      - name: Require gate, preservation and both archive actions
+        if: always()
+        timeout-minutes: 1
+        env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+          PACKAGE_OUTCOME: ${{ steps.package.outcome }}
+          ARCHIVE_OUTCOME: ${{ steps.archive.outcome }}
+          RECEIPT_OUTCOME: ${{ steps.receipt_archive.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GATE_OUTCOME" = success
+          test "$PACKAGE_OUTCOME" = success
+          test "$ARCHIVE_OUTCOME" = success
+          test "$RECEIPT_OUTCOME" = success
+          python3 - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-hosted-tail-carry02/evidence/ACTUAL_UPLOAD.json'
+          assert json.loads(p.read_text())['status']=='VERIFIED_NEW_GATE_RETAINED'
+          PY
