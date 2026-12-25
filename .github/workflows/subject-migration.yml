@@ -1,0 +1,191 @@
+# Read-only acquisition of the exact original source-preparation failure artifact.
+# Root composes this workflow and its one helper in a fresh two-file control tree.
+name: Inspect original source-preparation failure artifact
+on:
+  push:
+    branches: [maintenance/subject-migration-source-failure-inspection-20261225]
+    paths:
+      - .github/workflows/subject-migration.yml
+      - docs/audit/migrations/source-failure-inspection/inspect_source_failure.py
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-source-failure-inspection-51763542113-1
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash --noprofile --norc -e -o pipefail {0}
+jobs:
+  inspect_original:
+    if: ${{ github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.ref == 'refs/heads/maintenance/subject-migration-source-failure-inspection-20261225' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Initialize isolated evidence before checkout
+        id: initialize
+        timeout-minutes: 1
+        env:
+          P196_EVIDENCE: ${{ runner.temp }}/source-failure-inspection-51763542113-1
+        run: |
+          umask 077
+          printf 'P196_EVIDENCE=%s\n' "$P196_EVIDENCE" >> "$GITHUB_ENV"
+          python3 -I - <<'PYINIT'
+          import datetime
+          import json
+          import os
+          from pathlib import Path
+          root = Path(os.environ["P196_EVIDENCE"])
+          expected = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True) / "source-failure-inspection-51763542113-1"
+          if root != expected:
+              raise SystemExit("Evidence root differs")
+          root.mkdir(mode=0o700)
+          receipt = {
+              "schema": "p196.original-source-failure-artifact-inspection-job.v1",
+              "status": "STARTED_BEFORE_CHECKOUT",
+              "started_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "inspection_control_commit": os.environ["GITHUB_SHA"],
+              "inspection_run_id": os.environ["GITHUB_RUN_ID"],
+              "inspection_run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "original_run_id": 51763542113,
+              "original_run_attempt": 1,
+              "original_job_id": 160024074325,
+              "original_artifact_id": 17839787523,
+              "original_conclusion": "failure",
+              "native_executed": False,
+              "cache_modified": False,
+              "main_updated": False,
+          }
+          with (root / "job-started.json").open("x", encoding="utf-8") as stream:
+              json.dump(receipt, stream, indent=2, sort_keys=True)
+              stream.write("\n")
+              stream.flush()
+              os.fsync(stream.fileno())
+          print(json.dumps(receipt, sort_keys=True))
+          PYINIT
+      - name: Check out the exact inspection controller
+        id: control_checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 1
+        with:
+          ref: ${{ github.sha }}
+          path: .inspection-control
+          sparse-checkout: docs/audit/migrations/source-failure-inspection
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Preserve and inspect the original artifact
+        id: inspect
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONNOUSERSITE: "1"
+        run: |
+          umask 077
+          python3 -I - <<'PYPIN'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          source = Path(".inspection-control/docs/audit/migrations/source-failure-inspection/inspect_source_failure.py")
+          fd = os.open(source, os.O_RDONLY | os.O_NOFOLLOW)
+          with os.fdopen(fd, "rb") as stream:
+              raw = stream.read(30594)
+          observed = {
+              "bytes": len(raw),
+              "sha256": hashlib.sha256(raw).hexdigest(),
+              "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest(),
+          }
+          expected = {
+              "bytes": 30593,
+              "sha256": "bc3235a414a9e0467a7b425cddc6d01ad7995e12d2d6d548ff54d115339b4921",
+              "git_blob": "9b6e39e8b49e1f0651737faaf8922c572f32cfaa",
+          }
+          root = Path(os.environ["P196_EVIDENCE"])
+          if root.is_symlink() or not root.is_dir():
+              raise SystemExit("Evidence root is not a regular directory")
+          with (root / "inspector-source-guard.json").open("x", encoding="utf-8") as stream:
+              json.dump({"expected": expected, "observed": observed, "equal": observed == expected}, stream, indent=2, sort_keys=True)
+              stream.write("\n")
+          if observed != expected:
+              raise SystemExit("Inspection source pin differs; helper was not executed")
+          with (root / "inspect_source_failure.py").open("xb") as stream:
+              stream.write(raw)
+              stream.flush()
+              os.fsync(stream.fileno())
+          PYPIN
+          code=0
+          python3 -I .inspection-control/docs/audit/migrations/source-failure-inspection/inspect_source_failure.py \
+            > "$P196_EVIDENCE/inspector-stdio.log" 2>&1 || code=$?
+          P196_INSPECTOR_EXIT="$code" python3 -I - <<'PYEXIT'
+          import json
+          import os
+          from pathlib import Path
+          receipt = {
+              "schema": "p196.original-source-failure-artifact-inspector-process.v1",
+              "exit_code": int(os.environ["P196_INSPECTOR_EXIT"]),
+              "original_run_conclusion": "failure",
+              "native_acceptance": "NOT_CLAIMED",
+          }
+          with (Path(os.environ["P196_EVIDENCE"]) / "inspector-process.json").open("x", encoding="utf-8") as stream:
+              json.dump(receipt, stream, indent=2, sort_keys=True)
+              stream.write("\n")
+              stream.flush()
+              os.fsync(stream.fileno())
+          PYEXIT
+          cat "$P196_EVIDENCE/inspector-stdio.log" || { if [ "$code" -eq 0 ]; then code=74; fi; }
+          exit "$code"
+      - name: Retain original inspection step outcomes
+        id: outcomes
+        if: always()
+        timeout-minutes: 1
+        env:
+          P196_EVIDENCE: ${{ runner.temp }}/source-failure-inspection-51763542113-1
+          P196_STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          python3 -I - <<'PYOUTCOMES'
+          import datetime
+          import json
+          import os
+          from pathlib import Path
+          root = Path(os.environ["P196_EVIDENCE"])
+          if root.is_symlink():
+              raise SystemExit("Evidence root is a symlink")
+          root.mkdir(mode=0o700, exist_ok=True)
+          steps = json.loads(os.environ["P196_STEP_RESULTS"])
+          receipt = {
+              "schema": "p196.original-source-failure-artifact-inspection-outcomes.v1",
+              "recorded_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "inspection_control_commit": os.environ["GITHUB_SHA"],
+              "inspection_run_id": os.environ["GITHUB_RUN_ID"],
+              "inspection_run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "steps": {name: {key: value.get(key) for key in ("outcome", "conclusion")} for name, value in steps.items()},
+              "original_run_id": 51763542113,
+              "original_run_attempt": 1,
+              "original_job_id": 160024074325,
+              "original_conclusion": "failure",
+              "native_executed": False,
+              "cache_modified": False,
+              "main_updated": False,
+              "scope": "Original failed source-preparation artifact custody only; no workspace restoration, writer-guard change, native retry or acceptance.",
+          }
+          with (root / "job-outcomes.json").open("x", encoding="utf-8") as stream:
+              json.dump(receipt, stream, indent=2, sort_keys=True)
+              stream.write("\n")
+              stream.flush()
+              os.fsync(stream.fileno())
+          print("P196_INSPECTION_JOB_OUTCOMES " + json.dumps(receipt, sort_keys=True))
+          PYOUTCOMES
+      - name: Upload all original bytes and inspection custody
+        id: evidence_upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        timeout-minutes: 1
+        with:
+          name: source-failure-inspection-51763542113-1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/source-failure-inspection-51763542113-1/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 1
