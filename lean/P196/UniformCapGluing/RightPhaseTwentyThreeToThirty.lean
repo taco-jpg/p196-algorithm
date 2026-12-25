@@ -79,6 +79,7 @@ private theorem moving30_heads (a b y z : Nat)
           (2+2/10)%10+(2+2/10)%10
     · exact hfirst
     · simp [localStep,hfirst] at hs
+      simpa only [Nat.reduceDiv,Nat.reduceMod,Nat.reduceAdd,Nat.add_zero] using hs.1
   have hh : (a+(b+(e+k)/10)/10)/10≤1 := by omega
   rcases carry_cases ((a+(b+(e+k)/10)/10)/10) hh with h0|h1
   · rw [h0] at hf
