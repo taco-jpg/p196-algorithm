@@ -1,0 +1,103 @@
+name: research-d13-query13-coverage32-object-publication
+on:
+  push:
+    branches: [research/d13-query13-coverage32-object-publication]
+    paths:
+      - 'research/ci/d13_query13_coverage32_object_publication/**'
+      - '.github/workflows/research-d13-query13-coverage32-object-publication.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-d13-query13-coverage32-object-publication
+  cancel-in-progress: false
+jobs:
+  preserve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECTED_BRANCH: research/d13-query13-coverage32-object-publication
+      PINS_SHA256: 9cab9734925382cdd6002a776101688087728426394100ff5f82d8f355fdaf74
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check exact publication sources and original receipt ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          git merge-base --is-ancestor 40754b75054ededbf3bc423a632cd7a8d7794852 "$GITHUB_SHA"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os
+          root = Path("research/ci/d13_query13_coverage32_object_publication")
+          digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+          pins = root / "source_pins.json"
+          assert digest(pins) == os.environ["PINS_SHA256"]
+          c = json.loads(pins.read_text())
+          assert c["branch"] == os.environ["GITHUB_REF_NAME"]
+          assert digest(root / "publish_completed.py") == c["controller_sha256"]
+          assert digest(Path(c["helper"]["path"])) == c["helper"]["sha256"]
+          assert c["compiler_invocations"] == c["checker_invocations"] == c["recovery_recompilations"] == 0
+          assert not Path(c["report_dir"]).exists(), "Never overwrite accepted objects"
+          PY
+      - name: Recover the exact completed artifact and copy accepted bytes only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          python3 research/ci/d13_query13_coverage32_object_publication/publish_completed.py "$RUNNER_TEMP/d13-query13-coverage32-object-publication-${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" "$PINS_SHA256"
+      - name: Preserve the actual publication outcome without changing proof inputs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code HEAD -- .
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil
+          c = json.loads(Path("research/ci/d13_query13_coverage32_object_publication/source_pins.json").read_text())
+          suffix = os.environ["GITHUB_RUN_ID"] + "_" + os.environ["GITHUB_RUN_ATTEMPT"]
+          source = Path(os.environ["RUNNER_TEMP"]) / ("d13-query13-coverage32-object-publication-" + suffix)
+          target = Path(c["report_receipt_parent"]) / suffix
+          assert not target.exists(), "Never overwrite a publication attempt"
+          target.mkdir(parents=True)
+          names = ["extraction-receipt.json", "helper.stdout", "helper.stderr"]
+          for name in names:
+              if (source / name).is_file(): shutil.copyfile(source / name, target / name)
+          receipt = target / "extraction-receipt.json"
+          if not receipt.exists():
+              receipt.write_text(json.dumps({"status": "publication_not_started", "compiler_invocations": 0, "checker_invocations": 0}, indent=2) + "\n")
+          r = json.loads(receipt.read_text())
+          hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in target.iterdir() if p.is_file()}
+          (target / "receipt_manifest.json").write_text(json.dumps({
+              "status": r["status"], "publication_execution_commit": os.environ["GITHUB_SHA"],
+              "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "original_gate": c["source_gate"], "original_artifact": c["artifact"],
+              "sha256": hashes, "compiler_invocations": 0, "checker_invocations": 0,
+              "scope": "Reports-only exact accepted-object preservation; no new theorem or P196 verdict."}, indent=2) + "\n")
+          PY
+          git diff --exit-code HEAD -- .
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/research/Query13ProductCoverageSplit/51747204202_1_coverage
+          if ! git diff --cached --quiet; then
+            git commit -m 'Preserve original Coverage32 completed target object bytes'
+            git push origin HEAD:refs/heads/research/d13-query13-coverage32-object-publication
+          fi
+      - name: Preserve the original artifact and actual copy receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-query13-coverage32-object-publication-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/d13-query13-coverage32-object-publication-${{ github.run_id }}_${{ github.run_attempt }}/
+            reports/research/Query13ProductCoverageSplit/51747204202_1_coverage/accepted-objects/
+            reports/research/Query13ProductCoverageSplit/51747204202_1_coverage/accepted-object-publications/${{ github.run_id }}_${{ github.run_attempt }}/
+          if-no-files-found: warn
+          retention-days: 30
