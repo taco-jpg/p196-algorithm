@@ -1,0 +1,40 @@
+      - name: Admit original83 and the exact checked NG9 six pairs
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset GITHUB_TOKEN GH_TOKEN ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          BRIDGE_ROOT="$RUNNER_TEMP/manager181-hosted-prefix83-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          DATA_OUTPUT="$RUNNER_TEMP/manager85-data-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/output"
+          python3 -I -B "$BRIDGE_ROOT/prepare_host_inputs.py" \
+            --packet "$BRIDGE_ROOT/materialization/original83-packet" \
+            --expected-manifest 85975fd3c774999b2484d78794ab0a11756bc31ad57644a4597972a09732cbea \
+            --expected-controller e7a5e33a88dd3f47c0a9f017291b2ecad1a5c4d6bd2920f742a396456ceaacc1 \
+            --data-output "$DATA_OUTPUT" --delta6-zip "$BRIDGE_ROOT/materialization/original_delta6.zip" \
+            --destination "$BRIDGE_ROOT/original83-host-admission"
+          python3 -I -B "$BRIDGE_ROOT/reassemble_carrier_from_parts.py" \
+            --index "$BRIDGE_ROOT/six_pair_index.json" \
+            --expected-index-sha256 b357a70ec3400b56e64f39999d8d06e95648f5e9d293aff9e0b5cc5770d075d5 \
+            --parts-directory "$BRIDGE_ROOT" --output "$BRIDGE_ROOT/original_ng9_six_pairs.json"
+          python3 -I -B "$BRIDGE_ROOT/materialize_original_pairs.py" \
+            --carrier "$BRIDGE_ROOT/original_ng9_six_pairs.json" --expected-bytes 6951335 \
+            --expected-sha256 689e61a44e7b3065dd84071c07c6f2bc19d82d2d3d3b1078f27b2a4e3a3f41df \
+            --destination "$BRIDGE_ROOT/ng9-prefix6"
+          python3 -I -B - "$BRIDGE_ROOT" <<'PY'
+          import hashlib, pathlib, subprocess, sys
+          root = pathlib.Path(sys.argv[1])
+          original83 = root / "original83-host-admission/host-admission.json"
+          materialized6 = root / "ng9-prefix6/BYTE_RESTORATION_RECEIPT.json"
+          command = [sys.executable, "-I", "-B", str(root / "prepare_remaining3_host_inputs.py"),
+              "--packet", str(root / "materialization/packet"),
+              "--original83-host-admission", str(original83),
+              "--ng9-prefix6-directory", str(root / "ng9-prefix6"),
+              "--ng9-prefix6-materialization", str(materialized6),
+              "--destination", str(root / "host-admission/inputs"),
+              "--receipt", str(root / "host-admission/host-admission.json"),
+              "--expected-manifest", "REMAINING_MANIFEST_SHA",
+              "--expected-controller", "REMAINING_GATE_SHA",
+              "--expected-original83-host-admission", hashlib.sha256(original83.read_bytes()).hexdigest(),
+              "--expected-ng9-prefix6-materialization", hashlib.sha256(materialized6.read_bytes()).hexdigest()]
+          subprocess.run(command, check=True)
+          PY
