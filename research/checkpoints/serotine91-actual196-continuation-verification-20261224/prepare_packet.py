@@ -269,7 +269,7 @@ def prepare(args):
     require(spec["state"] == "READY_FOR_ISOLATED_GATE" and spec["new_native_stages"] == 6,
             "Exact finite packet readiness required")
     require([(row["source"]["original_commit"], row["source"]["sha256"]) for row in spec["modules"]] ==
-            [("c4468df5a3ef46a5f440c76d70322785460bc944", "98a6abd41c17bb579c26269f27af8ec118c7cba8820ae8ca0a77b4d693cd3d14"),
+            [("3db1129917cfde761e6bd8dd88de7b30e6d34c2e", "3f12781214c650a94128da7c6939422e7788ee22902bcb0a10de7db6ddde6a4f"),
              (SOURCE_COMMIT, "f1758b42280e805ff24c8a9b6e31184d38ffe7a1099df27fcfece3bd0334c8b2")],
             "Both reviewed finite mathematical sources must remain unchanged")
     require(set(spec["dependencies"]) == {FOUNDATION, ANCHOR_IMPORT}
