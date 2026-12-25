@@ -1331,7 +1331,7 @@ TWELVE_MODULES = [
 
 TWELVE_BLOBS = {
     "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNinePredecessorCases": "76ea90f39386625e12bb06852308315df4fed6c1",
-    "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNineAncestryExclusion": "c6f59129c6b9654facb6aa9c4fe46a690a60f27f",
+    "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNineAncestryExclusion": "b72e51b71daeb40f7cb6c7ef919a6f31a1f04c99",
 }
 
 TWELVE_IMPORTS = {
@@ -2189,38 +2189,38 @@ NUMERIC_AUDITS = [
 NUMERIC_PRODUCER = {
     "metadata": {
         "tag": "twelve",
-        "id": None,
-        "run_id": None,
-        "run_attempt": None,
-        "name": None,
-        "source_commit": None,
-        "base_commit": None,
-        "zip_bytes": None,
-        "sha256": None,
-        "binding_count": None,
+        "id": 17849817454,
+        "run_id": 51788332817,
+        "run_attempt": 1,
+        "name": "serotine90-eighteen-zero-nine-nine-ancestry-exclusion-evidence-51788332817-1",
+        "source_commit": "806cdcd4c5770146980718908c1d4a45ec636172",
+        "base_commit": "a09f1ab9732597d8aefe1df0fd83e705f14cdb40",
+        "zip_bytes": 202788965,
+        "sha256": "059d2e1740dc07c298cd2a19ef55b8b83d99bf726de1dc963c5aae18f056fda8",
+        "binding_count": 2198,
         "binding_pin": {
-            "bytes": None,
-            "sha256": None
+            "bytes": 567092,
+            "sha256": "c72da0829ab1d6d33825839ccb207b7369c1e70529c160c8822f622a6ba22946"
         },
         "report_pin": {
-            "bytes": None,
-            "sha256": None
+            "bytes": 814671,
+            "sha256": "8cdbf6909973f0d673e513b499512b1ce9f1fabd14502daf7b1d2684f90c93e0"
         },
         "acceptance_pin": {
-            "bytes": None,
-            "sha256": None
+            "bytes": 53372,
+            "sha256": "9c68fb0d876eabe6e06910826da66ec70123ff89d50e88502bad4bc56975a8a3"
         },
         "ledger_pin": {
-            "bytes": None,
-            "sha256": None
+            "bytes": 3860,
+            "sha256": "f5037fb86e8c7ed1da2ce1096a0b72652d9e0934525395f9d9b744ed4bb3aeef"
         },
         "source_git_blobs": {
-            "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNinePredecessorCases": None,
-            "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNineAncestryExclusion": None
+            "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNinePredecessorCases": "76ea90f39386625e12bb06852308315df4fed6c1",
+            "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNineAncestryExclusion": "b72e51b71daeb40f7cb6c7ef919a6f31a1f04c99"
         },
         "accepted_replay_keys": {
-            "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNinePredecessorCases": None,
-            "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNineAncestryExclusion": None
+            "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNinePredecessorCases": "b185f009948a29984fdec0ca3832a9b8ab74a814bb9274e250dd4cfc0dc16de9",
+            "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNineAncestryExclusion": "efd2cfd85986f25107a381ffb0a2aa086bc6167758690b21d55a8fd03a470f76"
         },
         "expected_fresh_modules": 2,
         "expected_fresh_replays": 2,
@@ -2231,12 +2231,12 @@ NUMERIC_PRODUCER = {
         "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNineAncestryExclusion"
     ],
     "blobs": {
-        "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNinePredecessorCases": None,
-        "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNineAncestryExclusion": None
+        "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNinePredecessorCases": "76ea90f39386625e12bb06852308315df4fed6c1",
+        "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNineAncestryExclusion": "b72e51b71daeb40f7cb6c7ef919a6f31a1f04c99"
     },
     "keys": {
-        "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNinePredecessorCases": None,
-        "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNineAncestryExclusion": None
+        "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNinePredecessorCases": "b185f009948a29984fdec0ca3832a9b8ab74a814bb9274e250dd4cfc0dc16de9",
+        "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNineAncestryExclusion": "efd2cfd85986f25107a381ffb0a2aa086bc6167758690b21d55a8fd03a470f76"
     },
     "imports": {
         "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNinePredecessorCases": [
@@ -2271,13 +2271,13 @@ NUMERIC_PRODUCER = {
     "log": "serotine90-eighteen-zero-nine-nine-ancestry-exclusion-verification.log",
     "success": "EXACT_ACCEPTED_TWELVE_EDGE_CLASSIFIER_EXCLUSION_IMPORT_READY",
     "fixed_files": {
-        "research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/restore_inputs.py": None,
-        "research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/candidate-inputs.json": None,
-        "research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/preflight.py": None,
-        "research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/check_result.py": None,
-        "research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/collect_evidence.py": None,
-        ".github/workflows/research-serotine90-eighteen-zero-nine-nine-ancestry-exclusion.yml": None,
-        "lean/registry.d/Actual196ZeroGapEighteenZeroNineNineAncestryExclusion.json": None
+        "research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/restore_inputs.py": "0f1069594947bd0e96c7bfdb9b691df7e25981b6",
+        "research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/candidate-inputs.json": "e5d21122395885da42f78819120a64dd59ca907e",
+        "research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/preflight.py": "72563b1962d37d8bcf1bc387cf703673c866b505",
+        "research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/check_result.py": "3170cfb186faa4a632b77b06c671950641725291",
+        "research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/collect_evidence.py": "ee76da99c2d360b18f256310963280be1e8deb52",
+        ".github/workflows/research-serotine90-eighteen-zero-nine-nine-ancestry-exclusion.yml": "b26d301829ee639b53a2c21d69b92e7791e7bfd4",
+        "lean/registry.d/Actual196ZeroGapEighteenZeroNineNineAncestryExclusion.json": "70407cd7a0d5756357865864e9912554d150bf39"
     },
     "source_checkpoints": {
         "P196.Actual196NongrowthAdjacency.ZeroGapEighteenZeroNineNinePredecessorCases": "research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/ZeroGapEighteenZeroNineNinePredecessorCases.lean.txt",
