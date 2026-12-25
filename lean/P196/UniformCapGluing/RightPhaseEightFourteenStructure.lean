@@ -383,7 +383,9 @@ private theorem high7_nine_or_fourteen (q y k : Nat)
   have hc : (q+k)/10≤1 := by omega
   have hm : (7+(q+k)/10)%10=7+(q+k)/10 := by omega
   rw [hm] at h
-  rcases hy with hy|hy <;> omega
+  rcases carry_cases ((q+k)/10) hc with hcarry|hcarry <;>
+    rw [hcarry] at h <;>
+    rcases hy with hy|hy <;> omega
 
 def FourteenFourthTrace (A K : Nat → Nat) : Prop :=
   A 0=16 ∧ A 1=14 ∧ A 2=9 ∧ A 3=18 ∧
@@ -477,8 +479,8 @@ theorem right228_root22_head17_fourteen_fourth_trace
       (coeff (R 7) 2) at hp
     rw [head6,fourteen] at hp
     simpa only [HighPairAllowed,highPairOutputs,highPairValue,
-      List.mem_cons,List.mem_singleton,Nat.reduceAdd,Nat.reduceDiv,
-      Nat.reduceMod,Nat.add_zero,or_self] using hp
+      List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false,
+      Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.add_zero,or_self] using hp
   let A := fun t => coeff (R t) 3
   let T := fun t => (R t).drop 4
   let K := fun t => exitCarry (T t).reverse (tableFrame (t%76)).highIn
@@ -632,7 +634,8 @@ theorem right228_root22_head17_fourteen_root_prefix
   have h0 : coeff (R 0) 0=2 := by simp [coeff,hroot]
   have h1 : coeff (R 0) 1=2 := by simp [coeff,hroot]
   have row := split_four (R 0) (hw (0 : Fin 228))
-  rw [h0,h1,hthird.1,hfourth] at row
+  have hthird0 : coeff (R 0) 2=7 := hthird.1
+  rw [h0,h1,hthird0,hfourth] at row
   let T := (R 0).drop 4
   have hT : R 0=[2,2,7,16]++T := row
   have len : 2≤T.length := by

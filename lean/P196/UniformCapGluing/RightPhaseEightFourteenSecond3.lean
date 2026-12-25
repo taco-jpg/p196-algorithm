@@ -156,6 +156,9 @@ theorem right228_root22_head17_fourteen_forces_second_three
     congrArg (fun L : List Nat => L.drop 3) row7
   have exit7 := congrArg
     (fun L : List Nat => exitCarry L.reverse (tableFrame 7).highIn) drop7
+  change exitCarry ((R 7).drop 3).reverse (tableFrame 7).highIn =
+    exitCarry (coeff (R 7) 3::(R 7).drop 4).reverse
+      (tableFrame 7).highIn at exit7
   rw [reverse_exit] at exit7
   rw [←exit7] at out
   have k7 := actual_suffix_bound R h (7 : Fin 228) 3

@@ -410,7 +410,6 @@ private theorem eight_tail_next_nine
   have a7b : 11≤a7 ∧ a7≤14 := by omega
   have lastcarry : (a7+k7)/10=1 := by omega
   rw [lastcarry]
-  decide
 
 private theorem eight_root_prefix_and_next_second
     (R : Nat → List Nat) (h : Right228 R 0)
@@ -428,9 +427,11 @@ private theorem eight_root_prefix_and_next_second
       coeff (R 2) 2=3 ∧ coeff (R 3) 2=12 ∧
       coeff (R 4) 2=6 ∧ coeff (R 5) 2=13 := by
     rcases hist with h5|h8|h14
-    · have impossible := h5.1; omega
+    · have impossible : (8 : Nat)=5 := eight.symm.trans h5.1
+      omega
     · exact h8.2
-    · have impossible := h14.1; omega
+    · have impossible : (8 : Nat)=14 := eight.symm.trans h14.1
+      omega
   have opening := right228_root22_head17_opening_pairs R h hw W hroot head8
   let A := fun t => coeff (R t) 3
   let T := fun t => (R t).drop 4
@@ -571,7 +572,7 @@ private theorem eight_root_prefix_and_next_second
   rw [reverse_exit] at guard0
   change highPairValue 2 9 0 ((A 0+K 0)/10)=11 at guard0
   have cb0 : (A 0+K 0)/10≤1 := by
-    have b := bounds (0 : Fin 8)
+    have b : A 0≤18 ∧ K 0≤1 := bounds (0 : Fin 8)
     omega
   have exit0 := opening_nine_carry _ cb0 guard0
   have lower := right228_root229_fourth_ge_nine R h hw5 p0.1 p0.2 q0
@@ -587,7 +588,7 @@ private theorem eight_root_prefix_and_next_second
     · exact one
     · exfalso
       have k1zero : K 1=0 := by
-        have carryBound := (bounds (1 : Fin 8)).2
+        have carryBound : K 1≤1 := (bounds (1 : Fin 8)).2
         omega
       let x := coeff (R 0) 4
       let z := coeff (R 1) 4
