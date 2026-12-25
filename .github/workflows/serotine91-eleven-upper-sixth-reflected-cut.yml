@@ -1,0 +1,57 @@
+name: Serotine91 upper sixth reflected cut
+on:
+  push:
+    branches: [research/serotine91-eleven-upper-sixth-reflected-cut-verify-20261224]
+    paths:
+      - 'research/checkpoints/serotine91-eleven-upper-sixth-reflected-cut-verification-20261224/**'
+      - '.github/workflows/serotine91-eleven-upper-sixth-reflected-cut.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: serotine91-eleven-upper-sixth-reflected-cut
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            research/checkpoints/serotine91-eleven-upper-sixth-reflected-cut-verification-20261224
+      - name: Prepare frozen upper sixth reflected cut source with thirteen accepted copied imports
+        id: prepare
+        run: |
+          python3 research/checkpoints/serotine91-eleven-upper-sixth-reflected-cut-verification-20261224/prepare_packet.py --repo "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/r91-eleven-upper-sixth-reflected-cut-prepare" --expected-manifest 1f815c2e747f54bd7d8c06f77c290faea82787450fa06cff1bc4c59c723e4176
+          python3 "$RUNNER_TEMP/r91-eleven-upper-sixth-reflected-cut-prepare/packet/eleven_upper_sixth_gate.py" --packet "$RUNNER_TEMP/r91-eleven-upper-sixth-reflected-cut-prepare/packet" --expected-control "$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"]+"/r91-eleven-upper-sixth-reflected-cut-prepare/preparation.json"))["control_sha256"])')" --output "$RUNNER_TEMP/r91-eleven-upper-sixth-reflected-cut-preflight" --prepare-only
+      - name: Fetch unchanged original accepted runtime
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip --output "$RUNNER_TEMP/r91-eleven-upper-sixth-reflected-cut-runtime.zip"
+          sudo mkdir -p /workspace/scratch/ffba608bf883
+          sudo chown "$USER" /workspace/scratch/ffba608bf883
+          python3 "$RUNNER_TEMP/r91-eleven-upper-sixth-reflected-cut-prepare/packet/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/r91-eleven-upper-sixth-reflected-cut-runtime.zip" --receipt "$RUNNER_TEMP/r91-eleven-upper-sixth-reflected-cut-runtime-receipt.json"
+      - name: Strict compilation same-object replay and two explicit type audits
+        run: |
+          python3 "$RUNNER_TEMP/r91-eleven-upper-sixth-reflected-cut-prepare/packet/eleven_upper_sixth_gate.py" --packet "$RUNNER_TEMP/r91-eleven-upper-sixth-reflected-cut-prepare/packet" --expected-control "${{ steps.prepare.outputs.control_sha256 }}" --output "$RUNNER_TEMP/r91-eleven-upper-sixth-reflected-cut-run"
+      - name: Publish every actual outcome on the isolated branch
+        if: always()
+        run: |
+          python3 research/checkpoints/serotine91-eleven-upper-sixth-reflected-cut-verification-20261224/publish_evidence.py --repo "$GITHUB_WORKSPACE" --runner-temp "$RUNNER_TEMP"
+      - name: Preserve actual sources objects receipts and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine91-eleven-upper-sixth-reflected-cut-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/r91-eleven-upper-sixth-reflected-cut-prepare/preparation.json
+            ${{ runner.temp }}/r91-eleven-upper-sixth-reflected-cut-prepare/packet
+            ${{ runner.temp }}/r91-eleven-upper-sixth-reflected-cut-preflight/result.json
+            ${{ runner.temp }}/r91-eleven-upper-sixth-reflected-cut-runtime-receipt.json
+            ${{ runner.temp }}/r91-eleven-upper-sixth-reflected-cut-run
+          if-no-files-found: warn
+          retention-days: 30
