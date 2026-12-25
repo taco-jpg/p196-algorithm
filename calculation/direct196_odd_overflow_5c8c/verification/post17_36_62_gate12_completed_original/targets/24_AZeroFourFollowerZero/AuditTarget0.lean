@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroFourFollowerZero
+#print axioms Direct196Overflow.AZeroFourFollowerZero.four_follower_zero_two_columns
+#print axioms Direct196Overflow.AZeroFourFollowerZero.physical_four_follower_zero_two_columns

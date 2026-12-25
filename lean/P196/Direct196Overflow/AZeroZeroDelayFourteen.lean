@@ -123,6 +123,80 @@ private theorem next_delay (s t : State) (q : Nat)
   simpa [nextState,hg] using hx
 
 
+private theorem fourteen_low_zero_emit (q b z : Nat)
+    (_cap : q ≤ 18) (_bit : b ≤ 1)
+    (hq : (q+b)/10 = 0) (he : q%10+(q+b)%10 = z) :
+    2*q+b = z := by
+  have small : q < 10 := by omega
+  have sumSmall : q+b < 10 := by omega
+  rw [Nat.mod_eq_of_lt small, Nat.mod_eq_of_lt sumSmall] at he
+  omega
+
+private theorem fourteen_low_one_emit (q b z : Nat)
+    (_hb : b ≤ 1) (hq : (q+b)/10 = 0)
+    (he : (q+1)%10+(q+b)%10 = z) :
+    (q = 9 ∧ b = 0 ∧ z = 9) ∨ 2*q+1+b = z := by
+  have sumSmall : q+b < 10 := by omega
+  by_cases h9 : q = 9
+  · have b0 : b = 0 := by omega
+    exact Or.inl ⟨h9,b0,by simpa only [h9,b0,Nat.add_zero,
+      (show 9+1 = 10 by decide),(show 10%10 = 0 by decide),
+      (show 9%10 = 9 by decide),Nat.zero_add] using he.symm⟩
+  · have small : q+1 < 10 := by omega
+    rw [Nat.mod_eq_of_lt small, Nat.mod_eq_of_lt sumSmall] at he
+    exact Or.inr (by omega)
+
+private theorem fourteen_first_H_input (q b : Nat) (_hb : b ≤ 1)
+    (hq : (q+b)/10 = 0) (he : q%10+9 = 14) : q = 5 := by
+  have small : q < 10 := by omega
+  rw [Nat.mod_eq_of_lt small] at he
+  omega
+
+private theorem fourteen_first_upper_linear
+    (l k j i h bl bk bj bi : Nat)
+    (blb : bl ≤ 1) (bkb : bk ≤ 1) (bjb : bj ≤ 1) (bib : bi ≤ 1)
+    (h5 : h = 5)
+    (ir : (i = 9 ∧ bi = 1 ∧ h = 9) ∨
+      (10 ≤ i ∧ 2*i+bi = h+20))
+    (jr : (j = 9 ∧ bj = 1 ∧ i = 0) ∨
+      (10 ≤ j ∧ 2*j+1+bj = i+20))
+    (kr : 2*k+bk = j)
+    (lr : (l = 9 ∧ bl = 0 ∧ k = 9) ∨ 2*l+1+bl = k) :
+    l = 3 ∧ k = 7 ∧ j = 15 ∧ i = 12 ∧ h = 5 ∧
+    bl = 0 ∧ bk = 1 ∧ bj = 1 ∧ bi = 1 := by
+  have ii : i = 12 ∧ bi = 1 := by rcases ir with corner | linear <;> omega
+  have jj : j = 15 ∧ bj = 1 := by rcases jr with corner | linear <;> omega
+  have kk : k = 7 ∧ bk = 1 := by omega
+  have ll : l = 3 ∧ bl = 0 := by rcases lr with corner | linear <;> omega
+  exact ⟨ll.1,kk.1,jj.1,ii.1,h5,ll.2,kk.2,jj.2,ii.2⟩
+
+private theorem fourteen_follower_root_step
+    (s t : State) (q y eta : Nat)
+    (ht : Transition s q t) (he : emit s q t.high = y)
+    (hp : s.overflow = 1 ∧ s.low = 1 ∧ s.high ≤ 1 ∧
+      s.delay.toNat+1 = 4+s.high)
+    (heta : eta ≤ 1) (hy : y = 8+eta) :
+    q = 4+eta+9*s.high ∧ t.low = s.high ∧
+      t.delay.toNat+t.low = 4+eta+t.high := by
+  have ep : (q+1)%10+s.delay.toNat = y := by
+    simpa only [emit,hp.1,Nat.one_ne_zero,if_false,hp.2.1] using he
+  have balance := bounded_output_balance q t.high 1 s.high
+    s.delay.toNat 4 y ht.1 ht.2.2.1 (by decide)
+    ht.2.2.2.1 hp.2.2.2 ep (by omega) (by omega)
+  have low : t.low = s.high := by
+    have nl := next_low s t q ht
+    rw [hp.2.1,balance.1] at nl
+    exact nl
+  have total : t.delay.toNat+t.low+4 = y+t.high := by
+    rw [next_delay s t q ht hp.1,low]
+    simpa only [balance.1] using balance.2
+  have decomposition := Nat.mod_add_div (q+1) 10
+  rw [balance.1] at decomposition
+  have oldBalance := hp.2.2.2
+  have input : q = 4+eta+9*s.high := by omega
+  exact ⟨input,low,by omega⟩
+
+
 private theorem first_upper_numbers
     (l k j i h bl bk bj bi bh : Nat)
     (ak : k ≤ 18) (aj : j ≤ 18) (ai : i ≤ 18)
@@ -138,20 +212,13 @@ private theorem first_upper_numbers
     (eh : h%10+9 = 14) :
     l = 3 ∧ k = 7 ∧ j = 15 ∧ i = 12 ∧ h = 5 ∧
     bl = 0 ∧ bk = 1 ∧ bj = 1 ∧ bi = 1 := by
-  have h5 : h = 5 := by omega
-  have ic := high_zero_emit i bi h ai bib qi ei
-  have ii : i = 12 ∧ bi = 1 := by rcases ic with c | c <;> omega
-  have jc := high_one_emit j bj i aj bjb qj ej
-  have jj : j = 15 ∧ bj = 1 := by rcases jc with c | c <;> omega
-  have kk : k = 7 ∧ bk = 1 := by omega
-  have lc : l = 9 ∨ l ≤ 8 := by omega
-  have ll : l = 3 ∧ bl = 0 := by
-    rcases lc with l9 | l8
-    · have b0 : bl = 0 := by omega
-      simp only [l9,b0,Nat.reduceAdd,(show (10 : Nat) % 10 = 0 by decide),(show (9 : Nat) % 10 = 9 by decide)] at el
-      omega
-    · omega
-  exact ⟨ll.1,kk.1,jj.1,ii.1,h5,ll.2,kk.2,jj.2,ii.2⟩
+  have h5 := fourteen_first_H_input h bh bhb qh eh
+  have ir := high_zero_emit i bi h ai bib qi ei
+  have jr := high_one_emit j bj i aj bjb qj ej
+  have kr := fourteen_low_zero_emit k bk j ak bkb qk ek
+  have lr := fourteen_low_one_emit l bl k blb ql el
+  exact fourteen_first_upper_linear l k j i h bl bk bj bi
+    blb bkb bjb bib h5 ir jr kr lr
 
 
 private theorem first_fourteen_successor
@@ -370,6 +437,11 @@ private theorem follower_two_columns
     omega
 
   · obtain ⟨g6,f14,e5,bg1,be1⟩ := six
+    change a 7 = 6 at g6
+    change a 8 = 14 at f14
+    change a 9 = 5 at e5
+    change (t 7).high = 1 at bg1
+    change (t 9).high = 1 at be1
     have etaBound : (s 6).high ≤ 1 := h.2.2.1
     have inputH : a 6 = 1+9*(s 6).high := by omega
     have hd := next_delay (s 6) (t 6) (a 6) (ht 6 (by decide) (by decide)) h.1
@@ -408,6 +480,12 @@ private theorem follower_two_columns
           using hen (r+6) (by omega) (by omega))
       hg delayBound ⟨gg,gl,bg1⟩ ⟨fg,fl,fdelay⟩ ⟨eg,el,be1⟩ hbn).elim
   · obtain ⟨g9,f9,e0,bg0,bf1,be0⟩ := nine
+    change a 7 = 9 at g9
+    change a 8 = 9 at f9
+    change a 9 = 0 at e0
+    change (t 7).high = 0 at bg0
+    change (t 8).high = 1 at bf1
+    change (t 9).high = 0 at be0
     have el : a 2%10+(a 2+(t 2).high)%10 = a 3 := by
       simpa only [emit,l.1,if_true,l.2.1,Nat.add_zero]
         using he 2 (by decide) (by decide)
@@ -436,23 +514,13 @@ private theorem follower_two_columns
       ((ht 4 (by decide) (by decide)).2.2.2.1.trans j.2.2)
       ((ht 5 (by decide) (by decide)).2.2.2.1.trans i.2.2)
       qh el ek ej ei (by simpa only [g9] using eh)
-    have ep : (a 1+1)%10+(s 1).delay.toNat = a 2 := by
-      simpa only [emit,p.1,Nat.one_ne_zero,if_false,p.2.1]
-        using he 1 (by decide) (by decide)
+    clear el ek ej ei eh qh
     have bp := (ht 1 (by decide) (by decide)).2.2.1
-    have cap := (ht 1 (by decide) (by decide)).1
-    have qp := (ht 1 (by decide) (by decide)).2.2.2.1
-    have hpB := p.2.2.2
     have etaBound : (s 6).high ≤ 1 := h.2.2.1
-    have balance := bounded_output_balance (a 1) (t 1).high 1 (s 1).high
-      (s 1).delay.toNat 4 (a 2) cap bp (by decide) qp hpB ep (by omega) (by omega)
-
-    have pl := next_low (s 1) (t 1) (a 1) (ht 1 (by decide) (by decide))
-    have pd := next_delay (s 1) (t 1) (a 1) (ht 1 (by decide) (by decide)) p.1
-    rw [p.2.1] at pl
-    have pnext : (t 1).delay.toNat+(t 1).low = 4+(s 6).high+(t 1).high := by
-      have hh := balance.2
-      omega
+    obtain ⟨apFormula,plFormula,pnext⟩ := fourteen_follower_root_step
+      (s 1) (t 1) (a 1) (a 2) (s 6).high
+      (ht 1 (by decide) (by decide)) (he 1 (by decide) (by decide))
+      p etaBound al
     have pg := (next_growth (s 1) (t 1) (a 1)
       (ht 1 (by decide) (by decide))).trans p.1
     have lg := (next_growth (s 2) (t 2) (a 2)
@@ -701,7 +769,8 @@ theorem local_three_binary_columns_with_fourteen :
     a 7 = 14 ∧ a 10 = 0 ∧ b 10 = 0 ∧ c 10 = 11 := by
   refine ⟨witnessS,witnessT,witnessU,witnessV,witnessA,witnessB,witnessC,
     ?_,?_,?_,?_,rfl,rfl,rfl,rfl⟩
-  · decide
+  · unfold ZeroDelayFollower
+    decide
   · intro r hr hr'
     have hc : r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 ∨ r = 5 ∨
         r = 6 ∨ r = 7 ∨ r = 8 ∨ r = 9 := by omega
