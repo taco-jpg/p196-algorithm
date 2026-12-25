@@ -1,0 +1,264 @@
+{
+  "schema": "p196-depth-hosted-source-derivation-v1",
+  "parent_commit": "64ae016c96f88e506d967b24ea8df4067166bc89",
+  "parent_path": "run_first_compile.py",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "source": "#!/usr/bin/env python3\n\"\"\"One reviewed hosted first compile; official verification remains a separate task.\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport shutil\nimport subprocess\nimport sys\nimport urllib.request\n\nsys.dont_write_bytecode = True\nROOT = Path('/workspace/scratch/41adaf5a294f')\nD = ROOT / 'profile_reach_depth/first_compile'\nSTATE = D / 'hosted_first_compile'\nBASE = ROOT / 'anchored_successor_normalization/native/lean'\nLEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'\nCHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'\nSTAGING = Path('/tmp/p196_profile_reach_depth_compile_staging')\nPLAN_SHA = 'b56b4dd6b83db0ad2729aeaa3f979a2ee6b037cef7f35869e9a9f382387908ca'\nMODULE = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileReachDepth'\nGROUP = 'ProfileReachDepth'\nTARGET = BASE.joinpath(*MODULE.split('.')).with_suffix('.lean')\nREPOSITORY = 'taco-jpg/p196-algorithm'\n\ndef need(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\ndef digest(path):\n    with path.open('rb') as stream:\n        return hashlib.file_digest(stream, 'sha256').hexdigest()\n\ndef checked(path, pin, size=None):\n    need(path.is_file() and not path.is_symlink(), 'Regular pinned file required')\n    need(size is None or path.stat().st_size == size, 'Pinned size differs')\n    need(digest(path) == pin, 'Pinned digest differs')\n    return path\n\ndef dump(path, value):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open('x') as stream:\n        json.dump(value, stream, indent=2)\n        stream.write('\\n')\n        stream.flush()\n        os.fsync(stream.fileno())\n\ndef load_json(path, pin=None):\n    if pin is not None:\n        checked(path, pin)\n    return json.loads(path.read_bytes())\n\ndef safe_relative(name):\n    path = Path(name)\n    need(not path.is_absolute() and path.parts and '..' not in path.parts and\n         '\\\\' not in name and path.as_posix() == name, 'Canonical relative path')\n    return path\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        return None\n\ndef api(relative, token):\n    need(relative.startswith(('git/commits/', 'actions/runs')), 'Only dispatch metadata API')\n    request = urllib.request.Request(\n        'https://api.github.com/repos/' + REPOSITORY + '/' + relative,\n        headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json',\n                 'X-GitHub-Api-Version': '2022-11-28'})\n    with urllib.request.build_opener(NoRedirect).open(request, timeout=60) as response:\n        raw = response.read((8 << 20) + 1)\n    need(len(raw) <= (8 << 20), 'Bounded metadata response')\n    return json.loads(raw)\n\ndef imported(text):\n    result = []\n    for line in text.splitlines():\n        if line.startswith('import '):\n            result.extend(x for x in line.split('--', 1)[0].split()[1:] if x.startswith('P196.'))\n    return result\n\ndef old_snapshot(inputs):\n    rows = inputs['protected_files']\n    need(len(rows) == len({row['path'] for row in rows}) == 819, 'Original 819 entries')\n    result = {}\n    for row in rows:\n        path = Path(row['path'])\n        need(path.is_absolute() and path.is_relative_to(ROOT), 'Protected original absolute path')\n        checked(path, row['sha256'])\n        result[str(path)] = row['sha256']\n    return result\n\ndef installed_closure(inventory, source, old):\n    rows = inventory['modules']\n    by_name = {row['module']: row for row in rows}\n    need(len(rows) == len(by_name) == inventory['accepted_dependency_modules'] == 79 and\n         inventory['prospective_total_module_closure'] == 80 and inventory['module'] == MODULE,\n         'Actual 79-import inventory')\n    direct = imported(source.read_text())\n    need(direct == inventory['direct_imports'] ==\n         ['P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileRcLeastWitness'], 'Exact new direct import')\n    observed = {}\n    for name, row in by_name.items():\n        sp = ROOT / safe_relative(row['source'])\n        op = ROOT / safe_relative(row['object'])\n        checked(sp, row['source_sha256'], row['source_bytes'])\n        checked(op, row['object_sha256'], row['object_bytes'])\n        with op.open('rb') as stream:\n            need(stream.read(5) == b'olean', 'Genuine imported object magic')\n        need(old[str(sp)] == row['source_sha256'] and old[str(op)] == row['object_sha256'],\n             'Every imported pair is in the unchanged original protection map')\n        need(imported(sp.read_text()) == row['direct_p196_imports'], 'Actual direct import graph')\n        observed[name] = {'source': row['source_sha256'], 'object': row['object_sha256']}\n    reached, todo = set(), list(direct)\n    while todo:\n        name = todo.pop()\n        if name in reached:\n            continue\n        need(name in by_name, 'No missing imported dependency')\n        reached.add(name)\n        todo.extend(by_name[name]['direct_p196_imports'])\n    need(reached == set(by_name) and MODULE not in reached, 'Exact transitive closure, no count inference')\n    return observed\n\ndef copy_exact(source, target, pin, size):\n    checked(source, pin, size)\n    target.parent.mkdir(parents=True, exist_ok=True)\n    need(target.parent.resolve().is_relative_to(ROOT) or\n         target.parent == Path('/tmp/p196_depth_compile_operations_independent_review'),\n         'Owned materialization destination')\n    if target.exists():\n        checked(target, pin, size)\n        return\n    need(not target.is_symlink(), 'No dangling destination link')\n    with source.open('rb') as incoming, target.open('xb') as outgoing:\n        shutil.copyfileobj(incoming, outgoing, length=1 << 20)\n        outgoing.flush()\n        os.fsync(outgoing.fileno())\n    checked(target, pin, size)\n\ndef context(package, plan, evidence):\n    env = os.environ\n    need(__debug__ and sys.flags.optimize == 0, 'Optimization forbidden')\n    need(env.get('GITHUB_ACTIONS') == 'true' and env.get('GITHUB_REPOSITORY') == REPOSITORY and\n         env.get('GITHUB_EVENT_NAME') == 'push' and env.get('GITHUB_RUN_ATTEMPT') == '1',\n         'Only the first original hosted push attempt')\n    need(env.get('GITHUB_REF') == 'refs/heads/' + plan['branch'], 'Owned temporary branch')\n    need(env.get('GITHUB_WORKFLOW_REF') == REPOSITORY + '/' + plan['workflow_path'] +\n         '@refs/heads/' + plan['branch'], 'Exact owned workflow')\n    head = env.get('GITHUB_SHA', '')\n    need(re.fullmatch('[0-9a-f]{40}', head) is not None, 'Actual full source commit')\n    run_text = env.get('GITHUB_RUN_ID', '')\n    need(run_text.isdigit(), 'Actual provider run identifier')\n    token = env.get('GH_TOKEN', '')\n    need(token, 'Read-only owning repository token')\n    workspace = Path(env['GITHUB_WORKSPACE']).resolve()\n    need(package == workspace / plan['package'] and not package.is_relative_to(ROOT),\n         'Separate immutable checkout and restoration roots')\n    dispatch = load_json(package / 'dispatch.json')\n    review_path = package / 'independent_hosted_review.json'\n    checked(review_path, dispatch['independent_review_sha256'])\n    review = load_json(review_path)\n    need(dispatch['schema'] == plan['dispatch_schema'] and dispatch['mode'] == 'FIRST_NEW_TARGET_COMPILE_ONLY' and\n         dispatch['expected_parent'] == review['reviewed_commit'] and\n         re.fullmatch('[0-9a-f]{40}', dispatch['expected_parent']) is not None, 'Exact reviewed single-parent dispatch')\n    need(review['status'] == plan['required_review_status'] and review['module'] == MODULE and\n         type(review['accepted_dependencies']) is int and review['accepted_dependencies'] == 79 and\n         type(review['protected_paths']) is int and review['protected_paths'] == 819 and\n         review['old_import_compiles'] == review['old_proof_replays'] == 0,\n         'Independent hosted operations scope')\n    bindings = {'plan_sha256': PLAN_SHA, 'coordinator_sha256': digest(Path(__file__)),\n                'source_manifest_sha256': digest(package / 'source_manifest.json'),\n                'restorer_sha256': plan['restorer_sha256'], 'installer_sha256': plan['installer_sha256'],\n                'requirements_sha256': plan['requirements_sha256'], 'harness_sha256': plan['harness_sha256'],\n                'execution_inputs_sha256': plan['execution_inputs_sha256'],\n                'workflow_sha256': plan['workflow_sha256']}\n    for key, value in bindings.items():\n        need(review[key] == value and dispatch[key] == value, 'Exact reviewed dispatch field: ' + key)\n    manifest = load_json(package / 'source_manifest.json')\n    need(manifest['schema'] == 'p196-hosted-depth-source-manifest-v1' and\n         len(manifest['files']) == len({row['path'] for row in manifest['files']}), 'Exact source manifest')\n    for row in manifest['files']:\n        checked(package / safe_relative(row['path']), row['sha256'], row['bytes'])\n    parent_inventory = load_json(package / 'history/parent_source_inventory.json',\n                                 plan['parent_source_inventory_sha256'])\n    need(parent_inventory['commit'] == plan['compile_preparation_commit'] and\n         parent_inventory['prefix'] == plan['parent_source_prefix'] and len(parent_inventory['files']) == 77,\n         'Original 77 prepared depth source files')\n    for row in parent_inventory['files']:\n        checked(workspace / plan['parent_source_prefix'] / safe_relative(row['path']),\n                row['sha256'], row['bytes'])\n    checked(workspace / plan['workflow_path'], plan['workflow_sha256'])\n    commit = api('git/commits/' + head, token)\n    need(commit['sha'] == head and [row['sha'] for row in commit['parents']] == [dispatch['expected_parent']],\n         'Actual source has exactly the reviewed parent')\n    run = api('actions/runs/' + run_text, token)\n    need(run['id'] == int(run_text) and run['run_attempt'] == 1 and run['head_sha'] == head and\n         run['head_branch'] == plan['branch'] and run['path'] == plan['workflow_path'] and\n         run['event'] == 'push' and run['repository']['full_name'] == REPOSITORY,\n         'Actual original run identity')\n    listing = api('actions/runs?head_sha=' + head + '&per_page=100', token)\n    need(listing['total_count'] < 100, 'Complete bounded source-run listing')\n    matching = [row for row in listing['workflow_runs']\n                if row['head_sha'] == head and row['path'] == plan['workflow_path']]\n    need(len(matching) <= 1 and all(row['id'] == int(run_text) for row in matching),\n         'No other original run for the same source and workflow')\n    observed = {'status': 'EXACT_REVIEWED_FIRST_HOSTED_CONTEXT', 'source_commit': commit,\n                'original_run': run, 'source_run_listing': listing, 'dispatch': dispatch,\n                'independent_review_sha256': digest(review_path), 'bindings': bindings,\n                'compiler_helper_invocations': 0, 'official_replays': 0}\n    dump(evidence / 'context.json', observed)\n    return workspace, parent_inventory, observed\n\ndef sanitized_environment():\n    return {key: value for key, value in os.environ.items()\n            if key not in {'GH_TOKEN', 'GITHUB_TOKEN', 'PYTHONOPTIMIZE'}}\n\ndef child(command, log_path, timeout, env):\n    with log_path.open('xb') as log:\n        result = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT,\n                                cwd=ROOT, env=env, timeout=timeout)\n        log.flush()\n        os.fsync(log.fileno())\n    need(result.returncode == 0, 'Owned child returned nonzero; original log retained')\n\ndef validate_receipt(plan, inputs, old, closure, evidence, provenance):\n    stage = STAGING / GROUP / 'attempt_0001'\n    attempt = D / 'compile_history' / GROUP / 'attempt_0001'\n    need(sorted(x.name for x in (STAGING / GROUP).glob('attempt_*')) == ['attempt_0001'] and\n         sorted(x.name for x in (D / 'compile_history' / GROUP).glob('attempt_*')) == ['attempt_0001'],\n         'Exactly the first new compiler attempt')\n    cr = load_json(stage / 'receipt.json')\n    started = load_json(stage / 'started.json')\n    exact_command = [str(LEAN), '-j1', '-s262144', '-DwarningAsError=true', '-o',\n                     str(stage / 'module.olean'), str(TARGET)]\n    need(cr['status'] == 'COMPILER_SUCCESS' and type(cr['returncode']) is int and cr['returncode'] == 0 and\n         cr['module'] == MODULE and cr['source_sha256'] == plan['source_sha256'] and\n         cr['harness_sha256'] == plan['harness_sha256'] and cr['compiler_sha256'] == plan['runtime']['compiler_sha256'] and\n         cr['command'] == exact_command and cr['timeout_seconds'] == 60 and\n         cr['virtual_memory_limit_bytes'] == 8589934592 and cr['official_replay'] is False and\n         cr['old_import_build'] is False, 'Genuine strict successful compile receipt')\n    need(cr['stage_path'] == str(stage) and cr['workspace_attempt'] == str(attempt) and\n         cr['LEAN_PATH'] == str(BASE) and cr['LEAN_SYSROOT'] == str(LEAN.parent.parent),\n         'Exact compiler inputs and isolated paths')\n    need(started['status'] == 'RUNNING' and started['module'] == MODULE and\n         started['source_sha256'] == cr['source_sha256'] and started['command'] == exact_command and\n         started['protected_inputs_before'] == cr['protected_inputs_before'],\n         'Original started record retained')\n    need(cr['protected_inputs_unchanged'] is True and\n         cr['protected_inputs_before'] == cr['protected_inputs_after'], 'All compile-time protections unchanged')\n    expected = dict(old)\n    expected[str(TARGET)] = plan['source_sha256']\n    expected_normal = {str(Path(name).resolve(strict=True)): pin for name, pin in expected.items()}\n    normalized = {}\n    for name, pin in cr['protected_inputs_before'].items():\n        path = Path(name)\n        checked(path, pin)\n        resolved = str(path.resolve(strict=True))\n        need(resolved in expected_normal and expected_normal[resolved] == pin, 'No unrelated recorded input')\n        need(resolved not in normalized or normalized[resolved] == pin, 'Consistent original path aliases')\n        normalized[resolved] = pin\n    need(normalized == expected_normal and\n         all(cr['protected_inputs_before'].get(name) == pin for name, pin in old.items()),\n         'Original full 819 map and new source preserved in actual compile')\n    need(old_snapshot(inputs) == old, 'Original protections after compile')\n    source_snapshot = checked(stage / 'source.lean.snapshot', plan['source_sha256'], 16330)\n    checked(TARGET, plan['source_sha256'], 16330)\n    obj = checked(stage / 'module.olean', cr['object_sha256'], cr['object_bytes'])\n    need(type(cr['object_bytes']) is int and cr['object_bytes'] >= 64, 'Genuine new object size')\n    with obj.open('rb') as stream:\n        need(stream.read(5) == b'olean', 'New object magic')\n    checked(stage / 'compiler.log', cr['compiler_log_sha256'])\n    mirrors = load_json(stage / 'mirrors.json')\n    need(mirrors['receipt_sha256'] == digest(stage / 'receipt.json') and\n         all(row['status'] == 'MATCH' for row in mirrors['mirrors'].values()), 'All original compile mirrors completed')\n    need(set(mirrors['mirrors']) ==\n         {'source.lean.snapshot', 'compiler.log', 'receipt.json', 'attempt_object', 'installed_object'},\n         'Exact original mirror set')\n    for name in ['started.json', 'source.lean.snapshot', 'compiler.log', 'receipt.json', 'mirrors.json']:\n        checked(attempt / name, digest(stage / name), (stage / name).stat().st_size)\n    for path in [attempt / 'module.olean', TARGET.with_suffix('.olean')]:\n        checked(path, cr['object_sha256'], cr['object_bytes'])\n    new_closure = dict(closure)\n    new_closure[MODULE] = {'source': plan['source_sha256'], 'object': cr['object_sha256']}\n    need(len(new_closure) == 80, 'Genuine additive target closure')\n    report = {\n        'schema': 'p196-profile-reach-depth-hosted-compiled-only-v1',\n        'status': 'COMPILED_ONLY_OFFICIAL_PENDING',\n        'source_commit': provenance['original_run']['head_sha'],\n        'run_id': provenance['original_run']['id'], 'run_attempt': 1,\n        'module': MODULE, 'source_sha256': plan['source_sha256'],\n        'object_sha256': cr['object_sha256'], 'object_bytes': cr['object_bytes'],\n        'compile_receipt_sha256': digest(stage / 'receipt.json'),\n        'compile_started_sha256': digest(stage / 'started.json'),\n        'compiler_log_sha256': cr['compiler_log_sha256'], 'source_snapshot_sha256': digest(source_snapshot),\n        'harness_sha256': plan['harness_sha256'], 'hosted_plan_sha256': PLAN_SHA,\n        'compile_helper_invocations': 1, 'new_target_compilations': 1,\n        'accepted_dependencies': 79, 'complete_closure': new_closure,\n        'original_protected_paths': 819, 'actual_compile_protection_entries': len(cr['protected_inputs_before']),\n        'old_inputs_unchanged': True, 'old_import_compiles': 0, 'old_proof_replays': 0,\n        'official_replays': 0, 'fresh_imported_axiom_audits': 0, 'full_kernel_acceptance': False,\n        'planned_official_endpoints': plan['endpoints'],\n        'original_source_boundary': 'SOURCE_ONLY_UNCOMPILED_DEPTH_HISTORY_PRESERVED',\n        'required_next_stage': 'Independent review of a same-object official replay and eight fresh imported endpoint audits.',\n        'P196': 'UNRESOLVED'}\n    dump(STATE / 'compiled_only_report.json', report)\n    dump(evidence / 'completion.json', {\n        'status': report['status'], 'report_sha256': digest(STATE / 'compiled_only_report.json'),\n        'actual_compile_receipt_sha256': report['compile_receipt_sha256'],\n        'official_replays': 0, 'old_import_compiles': 0, 'old_proof_replays': 0})\n    print(json.dumps({'status': report['status'], 'module': MODULE,\n                      'object_sha256': cr['object_sha256'], 'report_sha256': digest(STATE / 'compiled_only_report.json')}))\n\ndef execute(package, evidence, state):\n    plan = load_json(package / 'plan.json', PLAN_SHA)\n    need(plan['module'] == MODULE and plan['accepted_dependencies'] == 79 and\n         plan['protected_paths'] == 819 and plan['target_closure'] == 80 and\n         plan['hosted_target_compile_limit'] == 1 and plan['official_replays'] == 0 and\n         plan['first_timeout_seconds'] == 60 and plan['address_space_limit_bytes'] == 8589934592,\n         'Frozen first-compile-only scope')\n    operations_pin = plan['compile_operations_review_sha256']\n    need(type(operations_pin) is str and re.fullmatch('[0-9a-f]{64}', operations_pin) is not None,\n         'Independent depth compile operations review is unbound')\n    workspace, parent_inventory, provenance = context(package, plan, evidence)\n    observation = load_json(package / 'history/prior_source_observation.json',\n                            plan['prior_source_observation_sha256'])\n    need(observation['status'] == 'SOURCE_PREPARATION_ONLY_NO_TARGET_CALL_REPORTED' and\n         observation['source_preparation_commit'] == 'bae340a7d7c4e8e19c73edfa99aca6afcbefd89c' and\n         observation['new_compiler_command_dispatched'] is False and\n         observation['compiler_calls'] == observation['checker_calls'] == 0,\n         'Original depth source-only boundary; no new target attempt has occurred')\n    checked(package / 'history/actual_count_derivation.json',\n            plan['actual_count_derivation_sha256'])\n    checked(package / 'history/hosted_scope_authorization.json', plan['scope_authorization_sha256'])\n    need(not ROOT.exists() and not ROOT.is_symlink() and not STAGING.exists() and\n         not Path('/tmp/p196_depth_compile_operations_independent_review').exists(), 'Fresh hosted roots; no second attempt')\n    need(shutil.disk_usage(ROOT.parent).free >= 8 * 1024**3, 'Eight GiB reserved for exact hosted restoration')\n    ROOT.mkdir()\n    STATE.mkdir(parents=True)\n    dump(STATE / 'started.json', {\n        'status': 'FIRST_HOSTED_EXECUTION_RUNNING', 'hosted_plan_sha256': PLAN_SHA,\n        'source_commit': provenance['original_run']['head_sha'], 'run_id': provenance['original_run']['id'],\n        'original_local_installation_status': 'NOT_REQUESTED', 'original_local_compiler_commands_dispatched': 0,\n        'compile_helper_invocations': 0, 'official_replays': 0})\n    checked(package / 'restore_inputs.py', plan['restorer_sha256'])\n    state['phase'] = 'EXACT_INPUT_RESTORATION'\n    child([sys.executable, '-B', '-E', str(package / 'restore_inputs.py'), '--package', str(package)],\n          STATE / 'restoration_driver.log', 1800, dict(os.environ))\n    restored = load_json(STATE / 'restored_inputs.json')\n    need(restored['status'] == 'EXACT_819_PRIOR_PATHS_RESTORED' and\n         restored['requirements_sha256'] == plan['requirements_sha256'] and\n         restored['p196_compilations'] == restored['p196_replays'] == 0,\n         'Actual byte restoration completed without P196 proof')\n    state['phase'] = 'NEW_SOURCE_MATERIALIZATION'\n    for row in parent_inventory['files']:\n        copy_exact(workspace / plan['parent_source_prefix'] / row['path'], D / 'prepared_source' / row['path'],\n                   row['sha256'], row['bytes'])\n    review_path = Path('/tmp/p196_depth_compile_operations_independent_review/final_independent_review.json')\n    operations = checked(package / 'independent_compile_operations_review.json', plan['compile_operations_review_sha256'])\n    copy_exact(operations, review_path, plan['compile_operations_review_sha256'], operations.stat().st_size)\n    inputs = load_json(D / 'prepared_source/harness/execution_inputs.json', plan['execution_inputs_sha256'])\n    old = old_snapshot(inputs)\n    need(restored['restored_files'] == old, 'Restoration equals the original protected map exactly')\n    inventory = load_json(D / 'prepared_source/harness/import_inventory.json', plan['inventory_sha256'])\n    closure = installed_closure(inventory, D / 'prepared_source/ProfileReachDepth.lean.txt', old)\n    checked(package / 'install_new_source.py', plan['installer_sha256'])\n    state['phase'] = 'NEW_SOURCE_INSTALLATION'\n    child([sys.executable, '-B', '-E', str(package / 'install_new_source.py')],\n          STATE / 'new_source_installation.log', 180, sanitized_environment())\n    installation = load_json(D / 'first_compile_installation.json')\n    need(installation['status'] == 'EXACT_NEW_SOURCE_INSTALLED_NO_COMPILER_CALL' and\n         installation['compiler_calls'] == installation['checker_calls'] == 0 and\n         installation['old_protected_inputs_unchanged'] is True and installation['old_protected_rows'] == 819 and\n         installation['source_sha256'] == plan['source_sha256'] and installation['harness_sha256'] == plan['harness_sha256'],\n         'Actual new installation without compiler')\n    checked(D / 'harness/compile_new_module.py', plan['harness_sha256'])\n    checked(D / 'harness/execution_inputs.json', plan['execution_inputs_sha256'])\n    need(old_snapshot(inputs) == old and not TARGET.with_suffix('.olean').exists() and\n         not (D / 'compile_history').exists() and not STAGING.exists(), 'First compile remains fresh')\n    need(plan['compiler_command'] == [\n        'python3', '-B', 'profile_reach_depth/first_compile/harness/compile_new_module.py', MODULE,\n        '--group', GROUP, '--seconds', '60', '--stack-kib', '262144'], 'Unchanged reviewed compiler-helper command')\n    state['phase'] = 'FIRST_NEW_TARGET_COMPILE'\n    dump(STATE / 'compile_invocation.json', {\n        'status': 'NEW_COMPILER_HELPER_STARTING', 'command': plan['compiler_command'],\n        'source_commit': provenance['original_run']['head_sha'],\n        'source_sha256': plan['source_sha256'], 'harness_sha256': plan['harness_sha256'],\n        'installation_receipt_sha256': digest(D / 'first_compile_installation.json'),\n        'prior_protected_files': old, 'compile_helper_invocations': 1,\n        'old_import_compiles': 0, 'old_proof_replays': 0, 'official_replays': 0})\n    state['compile_helper_invocations'] = 1\n    child(plan['compiler_command'], STATE / 'compile_helper.log', 180, sanitized_environment())\n    state['phase'] = 'GENUINE_RECEIPT_READBACK'\n    validate_receipt(plan, inputs, old, closure, evidence, provenance)\n    state['phase'] = 'COMPILED_ONLY_OFFICIAL_PENDING'\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument('--package', type=Path, required=True)\n    args = parser.parse_args()\n    package = args.package.resolve()\n    evidence = package / 'execution_evidence'\n    need(not evidence.exists(), 'Never repeat the original hosted execution')\n    evidence.mkdir()\n    state = {'phase': 'SOURCE_AND_DISPATCH_PREFLIGHT', 'compile_helper_invocations': 0}\n    try:\n        execute(package, evidence, state)\n    except BaseException as error:\n        dump(evidence / 'failure.json', {\n            'status': 'INCOMPLETE_REQUIRES_EXPLICIT_REVIEW', **state,\n            'error_class': type(error).__name__, 'official_replays': 0,\n            'old_import_compiles': 0, 'old_proof_replays': 0,\n            'no_automatic_retry': True,\n            'actual_compile_status_must_be_read_from_retained_original_stage': True})\n        raise RuntimeError('Hosted first compile incomplete; original evidence is retained without retry') from None\n\nif __name__ == '__main__':\n    main()\n",
+  "edits": [
+    {
+      "old": "profile_rc_least_witness/route_projection_first_compile",
+      "new": "profile_reach_depth/first_compile",
+      "count": 2,
+      "positions": [
+        355,
+        22923
+      ],
+      "result_positions": [
+        355,
+        22901
+      ],
+      "before_sha256": "6a5496c6496682292a79a01e5348e4b23566274317574f04a3190be535578f25",
+      "after_sha256": "ebf1d040bda5d29a135bac7b0658c673c22ba2e1d1aeb096cdbaac0150e9924c",
+      "before_bytes": 25054,
+      "after_bytes": 25010
+    },
+    {
+      "old": "p196_profile_rc_route_projection_compile_staging",
+      "new": "p196_profile_reach_depth_compile_staging",
+      "count": 1,
+      "positions": [
+        690
+      ],
+      "result_positions": [
+        690
+      ],
+      "before_sha256": "ebf1d040bda5d29a135bac7b0658c673c22ba2e1d1aeb096cdbaac0150e9924c",
+      "after_sha256": "bd00b846eec4be416fb6081f25c759705e8eefa61efe6e51b30750f4e0dd5503",
+      "before_bytes": 25010,
+      "after_bytes": 25002
+    },
+    {
+      "old": "d0942fac6ae28541ffe0229aa871bf529f2051324c61ad6cb2413ba116606097",
+      "new": "b56b4dd6b83db0ad2729aeaa3f979a2ee6b037cef7f35869e9a9f382387908ca",
+      "count": 1,
+      "positions": [
+        745
+      ],
+      "result_positions": [
+        745
+      ],
+      "before_sha256": "bd00b846eec4be416fb6081f25c759705e8eefa61efe6e51b30750f4e0dd5503",
+      "after_sha256": "5fa844dec1d9d187a111539fc419c06ac49bd7f07c3901322b9d28edb5b4ecca",
+      "before_bytes": 25002,
+      "after_bytes": 25002
+    },
+    {
+      "old": "ProfileRcRouteProjection",
+      "new": "ProfileReachDepth",
+      "count": 3,
+      "positions": [
+        866,
+        901,
+        21635
+      ],
+      "result_positions": [
+        866,
+        894,
+        21621
+      ],
+      "before_sha256": "5fa844dec1d9d187a111539fc419c06ac49bd7f07c3901322b9d28edb5b4ecca",
+      "after_sha256": "fdd2597f70cb8f1c7157a03912d13a6686a0288558611f8080b86b801997822f",
+      "before_bytes": 25002,
+      "after_bytes": 24981
+    },
+    {
+      "old": "p196_route_compile_operations_independent_review",
+      "new": "p196_depth_compile_operations_independent_review",
+      "count": 3,
+      "positions": [
+        5393,
+        19325,
+        20898
+      ],
+      "result_positions": [
+        5393,
+        19325,
+        20898
+      ],
+      "before_sha256": "fdd2597f70cb8f1c7157a03912d13a6686a0288558611f8080b86b801997822f",
+      "after_sha256": "163bcb0b5c1ce34dc6d652d93ea258e3894e67bf7b52bea23f9f653e51dea39f",
+      "before_bytes": 24981,
+      "after_bytes": 24981
+    },
+    {
+      "old": "p196-hosted-route-source-manifest-v1",
+      "new": "p196-hosted-depth-source-manifest-v1",
+      "count": 1,
+      "positions": [
+        8684
+      ],
+      "result_positions": [
+        8684
+      ],
+      "before_sha256": "163bcb0b5c1ce34dc6d652d93ea258e3894e67bf7b52bea23f9f653e51dea39f",
+      "after_sha256": "08206e5142d6d6c39f17135fe3cbe43f5b7c9633928df2d2b181749b77f670db",
+      "before_bytes": 24981,
+      "after_bytes": 24981
+    },
+    {
+      "old": "len(parent_inventory['files']) == 14",
+      "new": "len(parent_inventory['files']) == 77",
+      "count": 1,
+      "positions": [
+        9258
+      ],
+      "result_positions": [
+        9258
+      ],
+      "before_sha256": "08206e5142d6d6c39f17135fe3cbe43f5b7c9633928df2d2b181749b77f670db",
+      "after_sha256": "92bb0ff7acf15af0ba89a97d7facb61e977006ad91936ad0212b58c1335605ec",
+      "before_bytes": 24981,
+      "after_bytes": 24981
+    },
+    {
+      "old": "'Original 14 prepared source files'",
+      "new": "'Original 77 prepared depth source files'",
+      "count": 1,
+      "positions": [
+        9305
+      ],
+      "result_positions": [
+        9305
+      ],
+      "before_sha256": "92bb0ff7acf15af0ba89a97d7facb61e977006ad91936ad0212b58c1335605ec",
+      "after_sha256": "acad2619eb346ad3d076d6c1dc52aa8ed6e894a1362d8824a9f1b01f91f995f8",
+      "before_bytes": 24981,
+      "after_bytes": 24987
+    },
+    {
+      "old": "plan['source_sha256'], 3955",
+      "new": "plan['source_sha256'], 16330",
+      "count": 2,
+      "positions": [
+        14480,
+        14529
+      ],
+      "result_positions": [
+        14480,
+        14530
+      ],
+      "before_sha256": "acad2619eb346ad3d076d6c1dc52aa8ed6e894a1362d8824a9f1b01f91f995f8",
+      "after_sha256": "556bde80a0c012f7784eeeb77990951f38590a3feb08b2b11d02925d6e5aaff9",
+      "before_bytes": 24987,
+      "after_bytes": 24989
+    },
+    {
+      "old": "p196-profile-rc-route-projection-hosted-compiled-only-v1",
+      "new": "p196-profile-reach-depth-hosted-compiled-only-v1",
+      "count": 1,
+      "positions": [
+        15874
+      ],
+      "result_positions": [
+        15874
+      ],
+      "before_sha256": "556bde80a0c012f7784eeeb77990951f38590a3feb08b2b11d02925d6e5aaff9",
+      "after_sha256": "14707cac94f29891394de75f3616c36e817536fa0e9868950fc6e3a6db0916bf",
+      "before_bytes": 24989,
+      "after_bytes": 24981
+    },
+    {
+      "old": "'original_metadata_preparation': 'EXIT_137_RETAINED_NO_TARGET_CALL'",
+      "new": "'original_source_boundary': 'SOURCE_ONLY_UNCOMPILED_DEPTH_HISTORY_PRESERVED'",
+      "count": 1,
+      "positions": [
+        17089
+      ],
+      "result_positions": [
+        17089
+      ],
+      "before_sha256": "14707cac94f29891394de75f3616c36e817536fa0e9868950fc6e3a6db0916bf",
+      "after_sha256": "53d8b1a526b962c11c46b054d1a708b379db4921d2f342a1ef656543c498c9c9",
+      "before_bytes": 24981,
+      "after_bytes": 24990
+    },
+    {
+      "old": "same-object official replay and four fresh imported endpoint audits.",
+      "new": "same-object official replay and eight fresh imported endpoint audits.",
+      "count": 1,
+      "positions": [
+        17223
+      ],
+      "result_positions": [
+        17223
+      ],
+      "before_sha256": "53d8b1a526b962c11c46b054d1a708b379db4921d2f342a1ef656543c498c9c9",
+      "after_sha256": "59cb5e60edb94a4987dc29ded72a4d526902a4bd13f861e42d81aded246b9f93",
+      "before_bytes": 24990,
+      "after_bytes": 24991
+    },
+    {
+      "old": "    workspace, parent_inventory, provenance = context(package, plan, evidence)",
+      "new": "    operations_pin = plan['compile_operations_review_sha256']\n    need(type(operations_pin) is str and re.fullmatch('[0-9a-f]{64}', operations_pin) is not None,\n         'Independent depth compile operations review is unbound')\n    workspace, parent_inventory, provenance = context(package, plan, evidence)",
+      "count": 1,
+      "positions": [
+        18346
+      ],
+      "result_positions": [
+        18346
+      ],
+      "before_sha256": "59cb5e60edb94a4987dc29ded72a4d526902a4bd13f861e42d81aded246b9f93",
+      "after_sha256": "cf086bf3fe7c2559eef441e018be60a1089eb5ce73b55892506d1e7240de9c78",
+      "before_bytes": 24991,
+      "after_bytes": 25219
+    },
+    {
+      "old": "observation['source_preparation_commit'] == '22c09cff39e6e5db6835daf0e67c91e31da9a734'",
+      "new": "observation['source_preparation_commit'] == 'bae340a7d7c4e8e19c73edfa99aca6afcbefd89c'",
+      "count": 1,
+      "positions": [
+        18898
+      ],
+      "result_positions": [
+        18898
+      ],
+      "before_sha256": "cf086bf3fe7c2559eef441e018be60a1089eb5ce73b55892506d1e7240de9c78",
+      "after_sha256": "7fb7a4dcea57c3d007ca0a39c9f50e8f2208235e0c12b9eee8dae82613348154",
+      "before_bytes": 25219,
+      "after_bytes": 25219
+    },
+    {
+      "old": "'Original Route source-only boundary; metadata exit 137 is not a proof attempt'",
+      "new": "'Original depth source-only boundary; no new target attempt has occurred'",
+      "count": 1,
+      "positions": [
+        19144
+      ],
+      "result_positions": [
+        19144
+      ],
+      "before_sha256": "7fb7a4dcea57c3d007ca0a39c9f50e8f2208235e0c12b9eee8dae82613348154",
+      "after_sha256": "eb7e7f21ca8d6560df5dd7e4afd9cc14f547468fde82ad9a478b8469d27aa63e",
+      "before_bytes": 25219,
+      "after_bytes": 25213
+    },
+    {
+      "old": "    checked(package / 'history/original_metadata_preparation_0001.json',\n            plan['original_metadata_preparation_sha256'])",
+      "new": "    checked(package / 'history/actual_count_derivation.json',\n            plan['actual_count_derivation_sha256'])",
+      "count": 1,
+      "positions": [
+        19219
+      ],
+      "result_positions": [
+        19219
+      ],
+      "before_sha256": "eb7e7f21ca8d6560df5dd7e4afd9cc14f547468fde82ad9a478b8469d27aa63e",
+      "after_sha256": "9dc0714cedbe95e86a22bc9d8824715292da84ff6453947e7cf51547a1f83bd0",
+      "before_bytes": 25213,
+      "after_bytes": 25196
+    }
+  ],
+  "parent_sha256": "6a5496c6496682292a79a01e5348e4b23566274317574f04a3190be535578f25",
+  "sha256": "9dc0714cedbe95e86a22bc9d8824715292da84ff6453947e7cf51547a1f83bd0",
+  "inverse_exact": true
+}
