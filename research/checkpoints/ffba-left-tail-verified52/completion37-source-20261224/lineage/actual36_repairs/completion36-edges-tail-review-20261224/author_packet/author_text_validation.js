@@ -1,0 +1,38 @@
+function validate(files,H) {
+  const checks=[],add=(name,ok)=>checks.push({name,passed:Boolean(ok)});
+  const before=files["history/source.lean"],after=files["RootEightPhaseSevenTwelveOneEdges.lean"];
+  const receipt=JSON.parse(files["history/receipt.json"]),delta=JSON.parse(files["inverse_delta.json"]);
+  const b=H.inspectLeanSource(before),a=H.inspectLeanSource(after);
+  add("exact_original_source",H.sha256(before)==="c58ec224887f39c1bc7f1a641137d7fccbc9d760a0d38722876c8e6be093e307");
+  add("exact_successor_source",H.sha256(after)==="189df94e7dfe4899d3eac8220b48822637dbd0d9539c744fa38c6019e82541e6");
+  add("receipt_source",receipt.source_sha256===H.sha256(before));
+  add("actual_failure",receipt.passed===false&&receipt.source_unchanged===true&&receipt.steps[0].exit_code===1);
+  add("receipt_exact",H.sha256(files["history/receipt.json"])==="df67cbd35756c6796e60f0f1b4eb28b83d876f6247b7b1fec0d1aaf6c9e843e6");
+  add("complete_compile_log_exact",H.sha256(files["history/compile.log"])===receipt.steps[0].log_sha256);
+  add("actual_diagnostic_count",(files["history/compile.log"].match(/: error:/g)||[]).length===11);
+  add("actual_sites",[65,72,79].every(n=>files["history/compile.log"].includes(".lean:"+n+":58: error:")));
+  add("three_original_sites",before.split(delta.original_site).length===4);
+  let reconstructed=before;
+  for(const site of delta.replacement_sites)reconstructed=reconstructed.replace(delta.original_site,site);
+  add("forward_exact_delta",reconstructed===after);
+  let inverse=after;
+  for(const site of delta.replacement_sites)inverse=inverse.replace(site,delta.original_site);
+  add("inverse_exact_delta",inverse===before);
+  add("same_imports",JSON.stringify(a.imports)===JSON.stringify(b.imports));
+  add("same_audits",JSON.stringify(a.audits)===JSON.stringify(b.audits)&&a.audits.length===2);
+  add("same_declaration_keys",JSON.stringify(Object.keys(a.declarations))===JSON.stringify(Object.keys(b.declarations)));
+  add("five_headers",Object.keys(a.declarations).length===5);
+  for(const name of Object.keys(b.declarations))add("header:"+name,a.declarations[name].header===b.declarations[name].header);
+  add("same_options",JSON.stringify(after.match(/^set_option.*$/gm))===JSON.stringify(before.match(/^set_option.*$/gm)));
+  add("fixed_heartbeats",after.includes("set_option maxHeartbeats 4000000"));
+  const start="private theorem phase8_second_front",marker="/-- The true phase8 low inlet is explicit, including the12,9 wrap. -/";
+  add("same_prefix",after.slice(0,after.indexOf(start))===before.slice(0,before.indexOf(start)));
+  add("same_all_public_suffix",after.slice(after.indexOf(marker))===before.slice(before.indexOf(marker)));
+  add("eleven_scalar_equalities",(delta.replacement_sites.join("\n").match(/have hx(?:0|5|6|9|14|15) : x=/g)||[]).length===11);
+  add("eleven_closed_ground_conclusions",delta.replacement_sites.join("\n").split("      subst x\n      decide").length===12);
+  add("no_new_declaration",Object.keys(a.declarations).length===Object.keys(b.declarations).length);
+  add("no_added_admitted_proof",!/\bsorry\b|\badmit\b|\baxiom\b|\bunsafe\b|\bpartial\b/.test(after));
+  add("no_simplifier_procedure_in_rw",!/rw\s*\[[^\]]*Nat\.reduce/.test(after));
+  add("exact_status",JSON.parse(files["repair.json"]).own_native_status==="PENDING");
+  return {schema:"p196-text-only-source-validation/v1",status:checks.every(x=>x.passed)?"PASS_TEXT_ONLY":"FAIL_TEXT_ONLY",check_count:checks.length,checks,proof_executions:0,native_compilation_claim:false};
+}
