@@ -1,0 +1,55 @@
+name: AAEC focused-nine failed native artifact evidence export
+
+on:
+  push:
+    branches: ['research/aaec-right-phase-eight-continuations-failure-export-01']
+    paths:
+      - '.github/workflows/research-aaec-right-phase-eight-continuations-failure-export.yml'
+      - 'reports/research/AAECRightPhaseEightContinuationsFailureExport/**'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: aaec-phase-eight-continuations-failure-export-51803033321-1
+  cancel-in-progress: false
+
+jobs:
+  export-immutable-evidence:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      EXPECTED_EXPORTER_SHA256: '3c8ff4648a890c53f4cb13c2fe1a350eb6e613095e568f655b983ab5b3be8017'
+      EXPECTED_EXPORT_MANIFEST_SHA256: 'c8e64ba6b6e27630b196b4751bcfdc5b0b0a765f5a0caba1674d67c2593d851b'
+    steps:
+      - name: Checkout only the reviewed export controls
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            /.github/workflows/research-aaec-right-phase-eight-continuations-failure-export.yml
+            /reports/research/AAECRightPhaseEightContinuationsFailureExport/export_manifest.json
+            /reports/research/AAECRightPhaseEightContinuationsFailureExport/export_evidence.py
+            /reports/research/AAECRightPhaseEightContinuationsFailureExport/README.md
+          sparse-checkout-cone-mode: false
+
+      - name: Validate and export immutable original artifact bytes
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B reports/research/AAECRightPhaseEightContinuationsFailureExport/export_evidence.py reports/research/AAECRightPhaseEightContinuationsFailureExport/export_manifest.json
+
+      - name: Retain the transport manifest without copying the proof artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aaec-phase-eight-continuations-failure-export-record-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/aaec-phase-eight-continuations-failure-export/EXPORT_MANIFEST.json
+            ${{ runner.temp }}/aaec-phase-eight-continuations-failure-export/EXPORT_CONFIG.json
+          if-no-files-found: warn
+          retention-days: 30
