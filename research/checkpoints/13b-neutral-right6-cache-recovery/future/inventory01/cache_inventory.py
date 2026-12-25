@@ -19,6 +19,9 @@ if os.environ.get("GITHUB_REF") != "refs/heads/" + intent["branch"]:
     raise SystemExit("branch mismatch")
 if os.environ.get("GITHUB_EVENT_NAME") != "push" or os.environ.get("GITHUB_RUN_ATTEMPT") != "1":
     raise SystemExit("only the first push attempt is allowed")
+event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+if event.get("created") is not True:
+    raise SystemExit("only the branch-creation push is allowed")
 raw_dependencies = (HERE / "DEPENDENCIES.json").read_bytes()
 if digest(raw_dependencies) != intent["dependencies_sha256"]:
     raise SystemExit("dependency receipt hash mismatch")
