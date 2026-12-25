@@ -93,17 +93,38 @@ private theorem four_upper_numbers
   exact ⟨lv.1,kv.1,jv.1,iv.1,lv.2,kv.2,jv.2,iv.2⟩
 
 
-private theorem four_successor_next
+
+private theorem four_balance_cancel_six (d l eta b : Nat)
+    (_h : d+l+6 = 9+eta+b) : d+l = 3+eta+b := by omega
+
+private theorem four_balance_cancel_four (d l b : Nat)
+    (_h : d+l+4 = 9+b) : d+l = 5+b := by omega
+
+private theorem four_successor_low_quotients (eta : Nat) (_heta : eta ≤ 1) :
+    (9+eta+1)/10 = 1 ∧ (eta+0)/10 = 0 ∧
+    (3*eta+1)/10 = 0 ∧ (2+5*eta+0)/10 = 0 := by omega
+
+
+private theorem four_successor_numbers
     (s t : Nat → State) (a : Nat → Nat)
     (ht : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
     (he : ∀ r, 1 ≤ r → r < 10 →
       emit (s r) (a r) (t r).high = a (r+1))
     (hp : FourSuccessor s) (hb : a 10 = 0 ∨ a 10 = 11) :
+    (s 1).high ≤ 1 ∧ (s 6).high ≤ 1 ∧
     a 1 = 3+(s 6).high+9*(s 1).high ∧
     a 2 = 9+(s 6).high ∧ a 3 = (s 6).high ∧
     a 4 = 3*(s 6).high ∧ a 5 = 2+5*(s 6).high ∧
     a 6 = 5+9*(s 6).high ∧ a 7 = 9 ∧ a 8 = 9 ∧
-    a 9 = 0 ∧ a 10 = 0 ∧ FourFollower t (s 6).high := by
+    a 9 = 0 ∧ a 10 = 0 ∧
+    (t 2).high+(s 6).high = 1 ∧ (t 3).high = (s 6).high ∧
+    (t 4).high+(s 6).high = 1 ∧ (t 5).high+(s 6).high = 1 ∧
+    (t 7).high = 1 ∧ (t 8).high = 1 ∧ (t 9).high = 0 ∧
+    ((a 1+(s 1).low)/10 = (s 1).high ∧
+      (a 1+(t 1).high)%10+(a 1+(s 1).low)/10+6 =
+        9+(s 6).high+(t 1).high) ∧
+    ((a 6+1)/10 = (s 6).high ∧
+      (a 6+(t 6).high)%10+(a 6+1)/10+4 = 9+(t 6).high) := by
   rcases hp with ⟨pg,pl,ph,pb,l,k,j,i,h,g,f,e⟩
   have cap : ∀ r, 1 ≤ r → r < 10 → a r ≤ 18 :=
     fun r hr hrl => (ht r hr hrl).1
@@ -188,6 +209,29 @@ private theorem four_successor_next
     have hm := Nat.mod_add_div (a 1+(s 1).low) 10
     rw [pnum.1] at hm
     omega
+  exact ⟨ph,heta,pinput,lv,kv,jv,iv,hinput,g9,f9,e0,d0,
+    bl,bk,bj,bi,bg1,bf1,be0,pnum,hnum⟩
+
+
+private theorem four_successor_ports
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
+    (hp : FourSuccessor s) (heta : (s 6).high ≤ 1)
+    (lv : a 2 = 9+(s 6).high) (kv : a 3 = (s 6).high)
+    (jv : a 4 = 3*(s 6).high) (iv : a 5 = 2+5*(s 6).high)
+    (g9 : a 7 = 9) (f9 : a 8 = 9) (e0 : a 9 = 0)
+    (bl : (t 2).high+(s 6).high = 1) (bk : (t 3).high = (s 6).high)
+    (bj : (t 4).high+(s 6).high = 1) (bi : (t 5).high+(s 6).high = 1)
+    (bg1 : (t 7).high = 1) (bf1 : (t 8).high = 1) (be0 : (t 9).high = 0)
+    (pnum : (a 1+(s 1).low)/10 = (s 1).high ∧
+      (a 1+(t 1).high)%10+(a 1+(s 1).low)/10+6 =
+        9+(s 6).high+(t 1).high)
+    (hnum : (a 6+1)/10 = (s 6).high ∧
+      (a 6+(t 6).high)%10+(a 6+1)/10+4 = 9+(t 6).high) :
+    FourFollower t (s 6).high := by
+  rcases hp with ⟨pg,_pl,ph,_pb,l,k,j,i,h,g,f,e⟩
+  have bit : ∀ r, 1 ≤ r → r < 10 → (t r).high ≤ 1 :=
+    fun r hr hrl => (ht r hr hrl).2.2.1
   have no : ∀ r, 1 ≤ r → r < 10 → (t r).overflow = (s r).overflow := by
     intro r hr hrl
     have hx := congrArg State.overflow (ht r hr hrl).2.2.2.2
@@ -204,35 +248,38 @@ private theorem four_successor_next
 
   have plow : (t 1).low = (s 1).high :=
     (nl 1 (by decide) (by decide)).trans pnum.1
+  have ptransport : (t 1).delay.toNat+(t 1).low+6 =
+      9+(s 6).high+(t 1).high := by
+    rw [nd 1 (by decide) (by decide) pg,nl 1 (by decide) (by decide)]
+    exact pnum.2
   have pbal : (t 1).delay.toNat+(t 1).low =
-      3+(s 6).high+(t 1).high := by
-    have hn := pnum.2
-    have hl := nl 1 (by decide) (by decide)
-    have hd := nd 1 (by decide) (by decide) pg
-    omega
+      3+(s 6).high+(t 1).high :=
+    four_balance_cancel_six _ _ _ _ ptransport
   have hlowq : (t 6).low = (a 6+1)/10 := by
     simpa only [h.2.1] using nl 6 (by decide) (by decide)
   have hlow : (t 6).low = (s 6).high := hlowq.trans hnum.1
-  have hbal : (t 6).delay.toNat+(t 6).low = 5+(t 6).high := by
-    have hn := hnum.2
-    have hd := nd 6 (by decide) (by decide) h.1
-    omega
+  have htransport : (t 6).delay.toNat+(t 6).low+4 = 9+(t 6).high := by
+    rw [nd 6 (by decide) (by decide) h.1,hlowq]
+    exact hnum.2
+  have hbal : (t 6).delay.toNat+(t 6).low = 5+(t 6).high :=
+    four_balance_cancel_four _ _ _ htransport
+  obtain ⟨lq,kq,jq,iq⟩ := four_successor_low_quotients (s 6).high heta
   have llo : (t 2).low = 1 := by
     have hx := nl 2 (by decide) (by decide)
     rw [l.2.1,lv] at hx
-    omega
+    exact hx.trans lq
   have klo : (t 3).low = 0 := by
     have hx := nl 3 (by decide) (by decide)
     rw [k.2.1,kv] at hx
-    omega
+    exact hx.trans kq
   have jlo : (t 4).low = 0 := by
     have hx := nl 4 (by decide) (by decide)
     rw [j.2.1,jv] at hx
-    omega
+    exact hx.trans jq
   have ilo : (t 5).low = 0 := by
     have hx := nl 5 (by decide) (by decide)
     rw [i.2.1,iv] at hx
-    omega
+    exact hx.trans iq
   have glo : (t 7).low = 0 := by
     simpa only [g9,g.2.1,Nat.reduceAdd,Nat.reduceDiv]
       using nl 7 (by decide) (by decide)
@@ -244,9 +291,8 @@ private theorem four_successor_next
   have elo : (t 9).low = 0 := by
     simpa only [e0,e.2.1,Nat.reduceAdd,Nat.reduceDiv]
       using nl 9 (by decide) (by decide)
-  refine ⟨pinput,lv,kv,jv,iv,hinput,g9,f9,e0,d0,?_⟩
   exact ⟨heta,
-    ⟨(no 1 (by decide) (by decide)).trans pg,by omega,
+    ⟨(no 1 (by decide) (by decide)).trans pg,by rw [plow]; exact ph,
       bit 1 (by decide) (by decide),pbal⟩,
     ⟨(no 2 (by decide) (by decide)).trans l.1,llo,bl⟩,
     ⟨(no 3 (by decide) (by decide)).trans k.1,klo,bk⟩,
@@ -257,6 +303,24 @@ private theorem four_successor_next
     ⟨(no 7 (by decide) (by decide)).trans g.1,glo,bg1⟩,
     ⟨(no 8 (by decide) (by decide)).trans f.1,flo,bf1,fd⟩,
     ⟨(no 9 (by decide) (by decide)).trans e.1,elo,be0⟩⟩
+
+private theorem four_successor_next
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1 ≤ r → r < 10 →
+      emit (s r) (a r) (t r).high = a (r+1))
+    (hp : FourSuccessor s) (hb : a 10 = 0 ∨ a 10 = 11) :
+    a 1 = 3+(s 6).high+9*(s 1).high ∧
+    a 2 = 9+(s 6).high ∧ a 3 = (s 6).high ∧
+    a 4 = 3*(s 6).high ∧ a 5 = 2+5*(s 6).high ∧
+    a 6 = 5+9*(s 6).high ∧ a 7 = 9 ∧ a 8 = 9 ∧
+    a 9 = 0 ∧ a 10 = 0 ∧ FourFollower t (s 6).high := by
+  obtain ⟨_ph,heta,pinput,lv,kv,jv,iv,hinput,g9,f9,e0,d0,
+    bl,bk,bj,bi,bg1,bf1,be0,pnum,hnum⟩ :=
+      four_successor_numbers s t a ht he hp hb
+  refine ⟨pinput,lv,kv,jv,iv,hinput,g9,f9,e0,d0,?_⟩
+  exact four_successor_ports s t a ht hp heta lv kv jv iv g9 f9 e0
+    bl bk bj bi bg1 bf1 be0 pnum hnum
 
 
 theorem high_I_reset_four_two_column_continuation :

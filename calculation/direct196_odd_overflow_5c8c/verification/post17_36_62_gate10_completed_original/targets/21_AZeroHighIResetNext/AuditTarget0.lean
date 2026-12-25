@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroHighIResetNext
+#print axioms Direct196Overflow.AZeroHighIResetNext.high_I_reset_binary_next_cases
+#print axioms Direct196Overflow.AZeroHighIResetNext.physical_high_I_reset_binary_next_cases
