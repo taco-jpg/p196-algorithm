@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preserve actual two-endpoint terminal-membership outcomes on one isolated branch."""
+"""Preserve the terminal audit continuation and both immutable completed original stages."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -67,7 +67,8 @@ def validate_module(actual, prep, directory, spec, index, result, source_commit,
             and result["explicit_type_examples"] == row["type_examples"]
             and result["full_type_examples"] == len(row["endpoints"]),
             "Exact intended endpoint types differ")
-    require(result["native_processes"] == 3
+    require(result["native_processes"] == 1
+            and result["reused_stage_count"] == 2 and result["logical_stage_count"] == 3
             and result["dependency_compilations"] == result["dependency_replays"] == 0,
             "Unexpected proof processes")
     control_path = prep / "packet/control.json"
@@ -101,18 +102,39 @@ def validate_module(actual, prep, directory, spec, index, result, source_commit,
     commands = [[compiler, "-DwarningAsError=true", "-j1", "-o", str(obj), str(lean)],
                 [checker, "-v", name],
                 [compiler, "-DwarningAsError=true", "-j1", str(audit)]]
-    require(len(result["records"]) == 3, "Three actual target stages required")
-    for stage, command, record in zip(["compile", "replay", "audit"], commands, result["records"]):
+    require(len(result["records"]) == 3, "Three logical target stages required")
+    require(control["terminal_stage_reuse"] == spec["terminal_stage_reuse"],
+            "Completed-stage reuse configuration differs")
+    historical_records = controller.validate_terminal_reuse(prep / "packet", control, helper)
+    require(result["stage_origins"] == controller.stage_origins(
+                name, control, source_commit, workflow_run, result["audit_sha256"]),
+            "Logical stage source/run/audit provenance differs")
+    for stage_index, (stage, command, record) in enumerate(zip(
+            ["compile", "replay", "audit"], commands, result["records"])):
+        expected_audit_hash = result["audit_sha256"]
+        expected_dependency_hash = sha(module_output / "evidence/dependency-reuse.json")
+        expected_cwd = str(actual / "work")
+        if stage_index < 2:
+            require(record == historical_records[stage_index],
+                    "Original completed receipt was rewritten")
+            command = historical_records[stage_index]["command"]
+            expected_cwd = historical_records[stage_index]["cwd"]
+            expected_audit_hash = spec["terminal_stage_reuse"]["original_audit_sha256"]
+            expected_dependency_hash = spec["terminal_stage_reuse"]["files"]["dependency-reuse.json"]["sha256"]
+            for suffix in [".json", ".log"]:
+                require(sha(module_output / "evidence" / (stage + suffix)) ==
+                        spec["terminal_stage_reuse"]["files"][stage + suffix]["sha256"],
+                        "Copied historical receipt/log bytes differ")
         saved = json.loads((module_output / "evidence" / (stage + ".json")).read_text())
         require(saved == record and record["stage"] == stage and record["status"] == "PASS"
                 and record["exit_code"] == 0 and record["command"] == command
-                and record["cwd"] == record["LEAN_PATH"] == str(actual / "work")
+                and record["cwd"] == record["LEAN_PATH"] == expected_cwd
                 and record["LEAN_NUM_THREADS"] == "1" and record["limits"] == helper.LIMITS,
                 "Actual strict/replay/type-audit command differs")
         require(record["source_sha256"] == result["source_sha256"]
                 and record["object_sha256"] == result["object_sha256"]
-                and record["audit_source_sha256"] == result["audit_sha256"]
-                and record["dependency_reuse_sha256"] == sha(module_output / "evidence/dependency-reuse.json")
+                and record["audit_source_sha256"] == expected_audit_hash
+                and record["dependency_reuse_sha256"] == expected_dependency_hash
                 and record["log_sha256"] == sha(module_output / "evidence" / (stage + ".log")),
                 "Actual receipt source/object/audit/log differs")
         if stage in {"replay", "audit"}:
@@ -142,6 +164,8 @@ def validate_module(actual, prep, directory, spec, index, result, source_commit,
         "object_sha256": result["object_sha256"], "result_sha256": sha(result_path),
         "result_path": result_path.relative_to(actual).as_posix(),
         "endpoints": row["endpoints"], "explicit_type_examples": row["type_examples"],
+        "new_native_processes": result["native_processes"],
+        "reused_stage_count": result["reused_stage_count"], "stage_origins": result["stage_origins"],
     }
 
 
@@ -202,7 +226,8 @@ def main():
     if status == "ONE_MODULE_TWO_ENDPOINTS_PASS":
         try:
             require(len(accepted) == 1 and sum(len(row["endpoints"]) for row in accepted) == 2
-                    and result["native_processes"] == 3
+                    and result["native_processes"] == 1
+                    and result["reused_stage_count"] == 2 and result["logical_stage_count"] == 3
                     and result["dependency_compilations"] == result["dependency_replays"] == 0,
                     "Complete acceptance count differs")
         except Exception as error:
@@ -215,6 +240,9 @@ def main():
         "source_commit": source, "workflow_run": int(run), "workflow_attempt": int(attempt),
         "branch": BRANCH, "module_statuses": statuses, "accepted_modules": accepted,
         "accepted_endpoints": [name for row in accepted for name in row["endpoints"]],
+        "new_native_processes": result.get("native_processes", 0),
+        "accepted_reused_stage_count": sum(row["reused_stage_count"] for row in accepted),
+        "accepted_logical_stage_count": 3 * len(accepted),
         "accepted_endpoint_groups": {
             "fixed_seven_terminal_interface": [name for row in accepted if row["module"] == MODULES[0]
                                               for name in row["endpoints"]],
@@ -227,7 +255,7 @@ def main():
     git(repo, "config", "user.name", "github-actions[bot]")
     git(repo, "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
     git(repo, "add", "--sparse", "--", str(target.relative_to(repo)))
-    git(repo, "commit", "-m", "Preserve actual fixed seventh-coordinate terminal two-endpoint verification evidence")
+    git(repo, "commit", "-m", "Preserve terminal audit continuation with original compile and replay provenance")
     published = git(repo, "rev-parse", "HEAD")
     git(repo, "push", "origin", "HEAD:refs/heads/" + BRANCH)
     print(json.dumps({"status": status, "commit": published, "path": str(target.relative_to(repo)),

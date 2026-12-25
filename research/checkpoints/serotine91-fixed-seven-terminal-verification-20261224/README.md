@@ -1,31 +1,27 @@
-# Fixed seventh-coordinate terminal interface
+# Terminal helper: one-audit continuation
 
-This inactive packet contains one new module, `P196.Direct196Nongrowth.FixedIncomingSevenTerminal`, two full intended-type examples, and three new native stages. Corrected source and audit bytes are frozen at `cdaee411ab86a28b2ab298169312f0f49fad5d61`. The independent source/API/full-type review passed; native acceptance is not inferred.
+This inactive continuation performs exactly one new native process: the corrected imported full-type and axiom audit for both public endpoints. It restores the original target object and reuses the original strict compilation and official replay receipts without rewriting either receipt or rerunning either successful stage. Five old dependency modules remain copy-only.
 
-## Exact mathematical scope
+## Original partial result
 
-A public full-type alias of the accepted same-canonical-row walk theorem, plus terminal membership in the existing seven-coordinate dynamic program. The supplied nonempty ordinary-orbit history retains the same row functions and widths at least seven. No new inverse enumeration, positivity, age, first-hit or future-clock premise, occurrence claim, or P196 verdict.
+Original candidate `22775508b02391200dbd2a149a0f78463e0bfe04`, run `51717497834`, produced genuine strict compile and SAME-object replay PASS. Its imported audit failed because two Core7 names were relative. Permanent carrier `b9e46d0cdc71e16e0850e94bd27b3a59251e5557` and its publication remain FAILED with zero accepted endpoints.
 
-The public walk endpoint aliases an already accepted proof term. Local syntax macros use Lean4.19's official private-name constructor to form exact identifiers. They do not inspect or mutate the environment and do not perform proof computation. The second endpoint derives terminal membership for a supplied nonempty canonical history. No old theorem is recompiled or replayed.
+The original 156536-byte object has SHA256 `dd87e796fced315211a40c8dfc03715f031a87d2db034fe35aa8cd86f1516699`. Both successful original receipts retain the old audit hash `b1b5e38c26d0aad284a1013ba746a43c172d008a9cd084cdbe0c5c86178befab`. The failed audit, module result, run result, original control, source/object, runtime receipt and publication are preserved as sixteen exact descriptor-bound files.
 
-## Copied original material
+## Exact repair
 
-The work directory contains five old modules: Foundation, PrefixObstruction, PrefixInverse, ActualPrefix and FixedIncomingSevenLiftCuts. Their identities match the accepted core7 closure. The core's complete original four-import context, source/object, publication, control, runtime, all three stage records/logs and imported full-type audit are retained unchanged and validated by the same copy-only adapter. The original A6 metadata and canonical keys are preserved; unused PrefixCertificate material is not installed. No trace companion is invented for the directly compiled core object.
+The mathematical source is unchanged at 3856 bytes, SHA256 `e6d9fee1b870eee17ed0f9d5b76d98adb9748bd69c0eb234983d80bf88861d6c`. Audit owner `6d929a3ab84920dc2e837a0bc153a5ca0d16ff75` qualifies only FixedIncomingSevenLiftCuts.walk and FixedIncomingSevenLiftCuts.lifted. The new audit is 2567 bytes, SHA256 `3e67ad31460f81ec2849293046871cf6c9b00a5e3750115d557b959c23e16994`. Public statements, proof bodies, imports, all full-type arguments and audit header are otherwise unchanged. Independent repair review passed.
 
-The controller baseline is genuinely accepted HigherLift4 candidate `03d38543c10c2b62d68d4ae9397fc07d772b8653`, with original acceptance at `be63eb25439769a85c83e661575dde54cf2edf5f`. Its mathematical target is not imported or required. Its twelve inherited preparer functions, selected-core receipt validator, original A6 transport, three shared helpers and the 1015-byte native stage block remain unchanged. The native-stage lineage is genuinely accepted core7 `cd66887d229277cbb93eec7e089219a32f68f3cd`.
+## Verification and provenance
 
-## Native verification and retention
+The read-only historical validator follows the already accepted Scalar audit-continuation pattern at f9bc4cbacf00d914de463f587a694b9957377b4a. Its exact adaptations are recorded in continuation_delta.json. It checks the original FAILED publication, all historical bytes, complete original five-import/runtime context, source and SAME object, exact two-name audit repair, both original successful command/log bindings and the actual failed audit. It also binds the original module control separately.
 
-The sole new target receives strict warning-as-error compilation, official replay of that exact emitted object, and compilation of both explicit intended-type examples with axiom reports. The original runtime, checker, one-thread setting, 8 GiB memory bound and 1200-second per-stage bound remain unchanged.
+The driver copies both original successful receipts and logs verbatim. Logical stage origins explicitly distinguish their original source/run/control/old-audit identity from the new audit event. The publisher repeats that validation and checks that the new audit consumes the exact original object. Original failures remain failures. Only a successful new audit can complete this helper's acceptance.
 
-The same source policy and elaboration guards apply without exceptions. Every actual source, imported object, new object, receipt, log and error is retained. Stage records reset before target setup; prior accepted evidence survives any later failure. Static review and this packet preparation launch zero native proof processes.
+There are three logical target stages, two reused original stages, one new native audit, and zero old dependency executions. One thread, 8 GiB, 1200 seconds, the official compiler/checker/runtime and all source-policy guards remain unchanged. No target trace companion is invented.
 
-## Isolation
+## Isolation and retained history
 
-The only new workflow is `.github/workflows/serotine91-fixed-seven-terminal.yml`, matching `research/serotine91-fixed-seven-terminal-verify-20261224`. Root alone may activate it. No ref or job is created by this packet. Existing workflow files in the source checkpoint are unchanged; no blanket trigger audit is claimed. Reachable project closure: one new target plus five old modules, six total. The standard `Lean` import comes from the same pinned toolchain.
+The existing designated terminal-helper branch and workflow are retained. Root alone activates a later retry. No ref or native job is changed by creation of this packet.
 
-## Actual-error retry R1
-
-Original run51716381225 failed strict compilation on an unused `SevenColumn.Certificate` opening, followed by unresolved `wordPrefix` identifiers. It has one native attempt, zero accepted endpoints, and no accepted object, replay or audit. Complete original log/receipt/source/audit are retained in `prior_failure/`, and carrier `c2b95331457abbfdc4e4a00996ec49f333866d2d` remains an ancestor. The printed sorryAx lines are failed evidence, not acceptance.
-
-The source and audit header each remove exactly one unused namespace. Both public types, proof bodies, aliases, imports, full examples, source policy, dependency identities and native stage code remain unchanged. `controller_delta.json` records the historical original gate; `retry1.json` adds the exact two preparation-guard substitutions and this minimal source/audit repair. This candidate is inactive and uncompiled; root alone may retry on the same designated branch.
+Original controller_delta.json and retry1.json are historical records, not descriptions of the current continuation. Their original failure files remain unchanged. continuation_delta.json records this audit-only adapter, exact executable changes and stage counts. The corrected mathematical source has already compiled and replayed, but neither historical failed publication is converted into acceptance.
