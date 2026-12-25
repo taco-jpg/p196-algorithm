@@ -1,0 +1,116 @@
+function validateOriginalRankExactnessEvidence(I, hash, bytes) {
+  const checks = [];
+  const yes = (name, ok, detail = undefined) => { checks.push({name, pass:ok === true, ...(detail === undefined ? {} : {detail})}); if(ok !== true) throw new Error(name); };
+  const canonical = v => v === null || typeof v !== "object" ? JSON.stringify(v) : Array.isArray(v) ? "["+v.map(canonical).join(",")+"]" : "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";
+  const eq = (name,a,b) => yes(name,canonical(a)===canonical(b));
+  const own = (v,k) => Object.prototype.hasOwnProperty.call(v,k);
+  const raw = role => { yes("retained raw role "+role, own(I.decoded.files,role)); return I.decoded.files[role].utf8; };
+  const J = role => JSON.parse(raw(role));
+  const BASE="/workspace/scratch/41adaf5a294f/", LEANBASE=BASE+"anchored_successor_normalization/native/lean/";
+  const MOD="P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileRankExactness";
+  const NS="Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.RankExactness";
+  const EP=["exact_has_bounded_rank","direct_rows_exact_iff_bounded_rank","quotient_rows_exact_iff_bounded_rank"].map(s=>NS+"."+s);
+  const AX=["propext","Classical.choice","Quot.sound"];
+  const SOURCE="b3917a97974300643a88f77ea9aa584e4aaf8ed115c5a47ab4b6d9d973181dcd";
+  const OBJECT="f78868d18be528e286fb688f6cd36fe081d34478d47882ca6a7d9ea58535e8e6";
+  const RUN=51809443107, JOB=160170768404, HEAD="8164297cbc50aa35ab2fca78466c94c11d9ad3ff";
+  const run=JSON.parse(I.provider_run), jobs=JSON.parse(I.provider_jobs).jobs, artifacts=JSON.parse(I.provider_artifacts).artifacts;
+  eq("original run identity",[run.id,run.head_sha,run.run_attempt,run.status,run.conclusion,run.event],[RUN,HEAD,1,"completed","success","push"]);
+  yes("one original job",jobs.length===1);
+  const job=jobs[0];
+  eq("original job identity",[job.id,job.run_id,job.head_sha,job.run_attempt,job.status,job.conclusion],[JOB,RUN,HEAD,1,"completed","success"]);
+  yes("all original job steps successful",job.steps.length>0&&job.steps.every(s=>s.status==="completed"&&s.conclusion==="success"));
+  yes("one original artifact",artifacts.length===1);
+  const artifact=artifacts[0];
+  eq("original untouched artifact",[artifact.id,artifact.size_in_bytes,artifact.digest,artifact.expired],[17856834344,8173408,"sha256:99316ea8e427bc2cc450d35733e124bff87c862c5fdade775775b8f9d0ee2aa3",false]);
+  eq("original stdout digest",[hash(I.original_log),bytes(I.original_log)],["3b1ba0a18c0f4e8ab5871285676f06859816ae9be7d9dedc96b9978426db7195",1990567]);
+  eq("sole intake counters",[I.intake.original_log_requests,I.intake.decode_ordinal,I.intake.archive_downloads,I.intake.archive_scans,I.intake.proof_calls],[1,1,0,0,0]);
+  eq("decoder output",[I.decoded.status,I.decoded.frames,I.decoded.records.length,Object.keys(I.decoded.files).length],["PASS_EXACT_RAW_DIAGNOSTIC_BYTES_ONLY",526,25,22]);
+  eq("decoder exact reviewed source",[hash(I.decoder_source),bytes(I.decoder_source)],["84d5089efa2d25809bac7ee0da2b3bd52ce83c1dd713645c002e34fc65633316",11399]);
+  eq("decoder independent review hash",hash(I.decoder_review),"e73edcce926a12590c4ba82d0e4314a388689ecf8ee9729fedca031e9ac4b572");
+  eq("predecode actual binding",[I.binding.run_id,I.binding.job_id,I.binding.source_commit,I.binding.run_attempt],[RUN,JOB,HEAD,1]);
+  for(const [role,f] of Object.entries(I.decoded.files)) {
+    eq("raw bytes "+role,[hash(f.utf8),bytes(f.utf8)],[f.sha256,f.bytes]);
+    const rec=I.decoded.records.filter(x=>x.role===role);
+    yes("unique raw record "+role,rec.length===1);
+    eq("raw record identity "+role,[rec[0].path,rec[0].sha256,rec[0].bytes,rec[0].status],[f.path,f.sha256,f.bytes,"EXACT_RAW_BYTES"]);
+  }
+  eq("only absent roles",I.decoded.records.filter(x=>x.status==="ABSENT_FROM_THIS_EXECUTION").map(x=>x.role),["coordinator_failure","restoration_failure","new_runtime_failed"]);
+  const P=J("actual_official_plan"), Q=JSON.parse(I.requirements), HP=JSON.parse(I.hosted_plan);
+  eq("actual plan equals frozen expected bytes",raw("actual_official_plan"),I.expected_plan);
+  eq("actual plan hash",hash(raw("actual_official_plan")),"0cfab570dc341b74f142846401cf3a59e74eec7a58fed22d6840a9d1be2046c7");
+  eq("requirements hash",hash(I.requirements),"bc43849096345fb3228fd9732ba80b027a2627648abdf9e6e0f911f55f0003ad");
+  eq("hosted plan hash",hash(I.hosted_plan),"ead6006d4502312906ae5217b4d615de12252dafa760d37e7236dcb50ffa2685");
+  eq("wrapper hash",hash(I.wrapper),"acd48951feff41fa591ee9447e2708a48ef8ddbecf1767387712572816652d7d");
+  eq("source exact",[hash(I.source),bytes(I.source)],[SOURCE,3987]);
+  eq("bounded original plan",[P.modules.length,P.module_count,P.endpoint_count,P.accepted_import_module_count,P.per_step_seconds,P.address_space_limit_bytes],[1,1,3,81,1200,8589934592]);
+  eq("allowed standard axioms",P.allowed_axioms,AX);
+  const m=P.modules[0], closure=P.closures.ProfileRankExactness;
+  eq("target source object endpoint plan",[m.module,m.source_sha256,m.object_sha256,m.object_bytes,m.endpoints.map(e=>m.namespace+"."+e)],[MOD,SOURCE,OBJECT,124656,EP]);
+  eq("expected import closure counts",[Object.keys(P.accepted_module_pins).length,Object.keys(closure).length],[81,82]);
+  eq("closure is exact accepted imports plus target",closure,{...P.accepted_module_pins,[MOD]:{source:SOURCE,object:OBJECT}});
+  const expectedProtected={}; for(const [k,v] of Object.entries(P.files)){yes("plan file descriptor "+k,typeof v.sha256==="string"&&Number.isInteger(v.bytes));expectedProtected[k]=v.sha256;}
+  for(const [mod,v] of Object.entries(P.accepted_module_pins)){expectedProtected[LEANBASE+mod.replaceAll(".","/")+".lean"]=v.source;expectedProtected[LEANBASE+mod.replaceAll(".","/")+".olean"]=v.object;}
+  eq("actual protected map dimensions",[Object.keys(P.files).length,Object.keys(expectedProtected).length],[1438,1600]);
+  const iv=J("official_invocation"), official=J("official_stage_receipt"), report=J("official_execution_report"), complete=J("coordinator_completion"), context=J("coordinator_context"), freeze=J("actual_freeze_receipt");
+  eq("exact genuine original receipt hashes",[hash(raw("official_stage_receipt")),hash(raw("official_invocation")),hash(raw("official_execution_report"))],["cfee3f6829806b5ee60e21390e58bf93e700f7dd7ed8214fa522762791aa90d4","16dc8bf6ed3d1ad8279c7f53e879acf8c3901c6d9a394181e5d28a5f2f5824a5","fa9fe3d7bcee5aaec7093393fd6eac1149c3d54ce557bdaae9bfd5aa4a40d713"]);
+  eq("official status and no source compile",[official.status,iv.status,iv.official_replays,iv.fresh_endpoint_audits,iv.source_recompile,iv.accepted_import_replays],["PASS","PASS",1,3,false,0]);
+  eq("official helper before closure",official.before,closure); eq("official helper after closure",official.after,closure);eq("invocation expected closure",iv.expected_closure,closure);eq("report complete closure",report.complete_closure,closure);
+  for(const [k,v] of Object.entries(expectedProtected)){eq("protected before "+k,iv.protected_before[k],v);eq("protected after "+k,iv.protected_after[k],v);}
+  eq("no protection omission or additions",Object.keys(iv.protected_before).sort(),Object.keys(expectedProtected).sort());
+  eq("same protected key set after",Object.keys(iv.protected_after).sort(),Object.keys(expectedProtected).sort());
+  eq("all current execution hashes",[iv.plan_sha256,iv.wrapper_sha256,iv.helper_sha256],[hash(I.expected_plan),hash(I.wrapper),"6060ede25bca29038521a3c6756fde10aaae89b5d9232bb217670ac51d047b1c"]);
+  eq("helper toolchain bounds",[official.compiler_sha256,official.checker_sha256,official.address_space_limit_bytes,official.timeout_per_step,official.source_recompile],[P.compiler_sha256,P.checker_sha256,8589934592,1200,false]);
+  eq("single replay and audit stages",official.steps.map(s=>s.stage),["official_kernel_replay","imported_axiom_audit"]);
+  const checker=BASE+"anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker",lean=BASE+"anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean";
+  eq("same-object checker command",official.steps[0].command,[checker,"--verbose",MOD]);
+  eq("fresh imported axiom command",official.steps[1].command,[lean,"-j1","-s65536","-DwarningAsError=true",I.decoded.files.imported_axiom_source.path]);
+  for(const s of official.steps)yes("successful bounded step "+s.stage,s.returncode===0&&typeof s.seconds==="number"&&s.seconds>=0&&s.seconds<1200);
+  eq("kernel log identity",official.steps[0].log_sha256,hash(raw("official_kernel_log")));
+  eq("audit log identity",official.steps[1].log_sha256,hash(raw("imported_axiom_log")));
+  eq("kernel log module",raw("official_kernel_log"),"replaying "+MOD+"\n");
+  const query="import "+MOD+"\n"+EP.map(e=>"#print axioms "+e+"\n").join("");
+  eq("actual imported audit query exact",raw("imported_axiom_source"),query);
+  const log=raw("imported_axiom_log"), re=/'([^']+)' depends on axioms: \[([^\]]*)\]\n/g, matches=[...log.matchAll(re)];
+  eq("entire log parsed without omissions",matches.map(x=>x[0]).join(""),log);
+  eq("three ordered original endpoint prints",matches.map(x=>x[1]),EP);
+  const audits={};for(const x of matches){audits[x[1]]=x[2].split(",").map(t=>t.trim());eq("standard original axioms "+x[1],audits[x[1]],AX);}
+  eq("receipt exact endpoint list",official.endpoints,EP);eq("invocation ordered original audits",iv.ordered_axiom_audit,audits);eq("report ordered original audits",report.fresh_ordered_audits,audits);
+  const compile=JSON.parse(I.compile_receipt),creport=JSON.parse(I.compile_report),inputs=JSON.parse(I.compile_inputs);
+  eq("original compile raw identity",hash(I.compile_receipt),m.compile_receipt_sha256);
+  eq("original compile exact result",[compile.status,compile.source_sha256,compile.object_sha256,compile.object_bytes,compile.returncode,compile.official_replay,compile.old_import_build],["COMPILER_SUCCESS",SOURCE,OBJECT,124656,0,false,false]);
+  eq("original compile protected count",Object.keys(compile.protected_inputs_before).length,1181);
+  eq("original compile immutable inputs",compile.protected_inputs_after,compile.protected_inputs_before);
+  eq("original compiler log",hash(I.compiler_log),compile.compiler_log_sha256);
+  eq("original successful compile source snapshot",I.source,I.source_snapshot);
+  eq("original accepted compiled report hash",hash(I.compile_report),P.compiled_only_report_sha256);
+  eq("original compile source endpoint plan",hash(I.endpoint_plan),P.source_endpoint_plan_sha256);
+  eq("original import inventory",hash(I.import_inventory),P.import_inventory_sha256);
+  const restored=J("restored_inputs"), reqMap=Object.fromEntries(Q.destinations.map(x=>[x.path,x.sha256]));
+  eq("restoration source requirements",restored.requirements_sha256,hash(I.requirements));
+  eq("exact restoration dimensions",[Q.destinations.length,Object.keys(Q.contents).length,Object.keys(reqMap).length,Object.keys(restored.restored_files).length],[1454,924,1454,1454]);
+  for(const row of Q.destinations){eq("original restored path "+row.path,restored.restored_files[row.path],row.sha256);yes("original payload descriptor "+row.path,own(Q.contents,row.content_key)&&Q.contents[row.content_key].sha256===row.sha256&&Q.contents[row.content_key].bytes===row.bytes);}
+  eq("exact restored destination set",Object.keys(restored.restored_files).sort(),Object.keys(reqMap).sort());
+  for(const [path,sha] of Object.entries(compile.protected_inputs_before))eq("unchanged original compile protection restored "+path,reqMap[path],sha);
+  eq("restoration no old proof calls",[restored.source_object_import_pairs,restored.original_protected_paths,restored.actual_compile_protected_paths,restored.p196_compilations,restored.p196_replays,restored.compiled_target_restored_without_recompile],[81,1180,1181,0,0,true]);
+  eq("original READY unchanged",hash(raw("original_runtime_ready")),P.original_runtime_ready_sha256);
+  const ready=J("new_runtime_ready");
+  eq("fresh runtime exact checker/compiler",[ready.lean_sha256,ready.checker_sha256,ready.p196_compilations,ready.p196_replays,ready.status],[P.compiler_sha256,P.checker_sha256,0,0,"READY_PINNED_TOOLS_ONLY"]);
+  yes("new and original runtime disjoint",I.decoded.files.new_runtime_ready.path!==I.decoded.files.original_runtime_ready.path&&I.decoded.files.new_runtime_ready.path.startsWith(P.fresh_official_runtime_destination+"/"));
+  const dispatch=JSON.parse(I.dispatch),review=JSON.parse(I.execution_review);
+  eq("Root actual final review",hash(I.execution_review),"d07694a9518f581ed07b84e470a05299ac2bdaacc1450d0ade3bdf691a085869");
+  eq("Root review exact source boundary",[review.reviewed_commit,review.protected_paths,review.official_protection_entries,review.endpoint_count],["61e496d67b10700805e31a8d573a198b01912ab6",1454,1600,3]);
+  eq("original dispatch context",context.dispatch,dispatch);
+  eq("original context source",[context.source_commit.sha,context.source_commit.tree.sha,context.source_commit.parents.map(x=>x.sha)],[HEAD,"c8ad7ab3a215b2551b606dd8c0e2c668d9ca4b0b",["61e496d67b10700805e31a8d573a198b01912ab6"]]);
+  eq("original context run",[context.original_run.id,context.original_run.head_sha,context.original_run.run_attempt],[RUN,HEAD,1]);
+  eq("context original review binding",context.independent_review_sha256,hash(I.execution_review));
+  for(const [k,v] of Object.entries(context.bindings)){eq("actual dispatch literal "+k,dispatch[k],v);eq("actual review literal "+k,review[k],v);}
+  eq("freeze source-only plan status",freeze.status,"SOURCE_BOUND_PLAN_PREPARED_NOT_A_PROOF");
+  eq("freeze raw metadata linkage",[freeze.plan_sha256,freeze.wrapper_sha256,freeze.source_sha256,freeze.object_sha256],[hash(I.expected_plan),hash(I.wrapper),SOURCE,OBJECT]);
+  eq("completion exact original statuses",[complete.status,report.status,report.source_commit,report.run_id,report.run_attempt],["FULL_KERNEL_PASS_ONE_MODULE_THREE_ENDPOINTS","FULL_KERNEL_PASS_ONE_MODULE_THREE_ENDPOINTS",HEAD,RUN,1]);
+  eq("completion raw receipt linkage",[complete.official_execution_report_sha256,complete.official_receipt_sha256,complete.invocation_sha256],[hash(raw("official_execution_report")),hash(raw("official_stage_receipt")),hash(raw("official_invocation"))]);
+  eq("report original scope",[report.module,report.source_sha256,report.object_sha256,report.object_bytes,report.module_count,report.endpoint_count,report.accepted_dependencies,report.target_closure,report.actual_official_protection_entries],[MOD,SOURCE,OBJECT,124656,1,3,81,82,1600]);
+  eq("report original-only proof calls",[report.same_object_replays,report.source_recompiles,report.old_import_compiles,report.old_proof_replays,report.all_restored_bytes_unchanged],[1,0,0,0,true]);
+  eq("original problem unresolved",report.P196,"UNRESOLVED");
+  return {schema:"p196-profile-rank-exactness-original-evidence-validation-v1",status:"PASS_ORIGINAL_ONE_MODULE_THREE_ENDPOINTS",run_id:RUN,job_id:JOB,source_commit:HEAD,run_attempt:1,check_count:checks.length,checks,accepted_imports:81,closure:82,protected_keys:1600,restored_paths:1454,original_compile_protections:1181,original_body_count:22,original_frame_count:526,ordered_axiom_audit:audits,original_receipt_sha256:hash(raw("official_stage_receipt")),original_invocation_sha256:hash(raw("official_invocation")),original_hosted_report_sha256:hash(raw("official_execution_report")),source_recompiles:0,accepted_proof_replays_here:0,archive_downloads:0,archive_scans:0,raw_receipts_reserialized:false,independent_root_acceptance:"PENDING_SEPARATE_ROOT_REVIEW",P196:"UNRESOLVED"};
+}
