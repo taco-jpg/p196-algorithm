@@ -1,0 +1,113 @@
+name: Verify Serotine90 two-seven-seven-seven F8 minimum-gap exclusion
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-two-seven-seven-seven-f8-minimum-gap-exclusion-exact-source
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Require the complete40-argument F8 audit and both original authorities
+        id: input_pins
+        run: |
+          python3 -B - <<'PY'
+          import importlib.util, json, os, re
+          from pathlib import Path
+          packet=Path('research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-f8-minimum-gap-exclusion')
+          m=json.loads((packet/'candidate-inputs.json').read_text())
+          spec=importlib.util.spec_from_file_location('f8_minimum_gap_intake',packet/'restore_inputs.py')
+          assert spec is not None and spec.loader is not None
+          t=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(t)
+          t.require_f8_target_pins()
+          assert isinstance(m['base_commit'],str) and re.fullmatch('[0-9a-f]{40}',m['base_commit'])
+          assert m['restorer_source_git_blob']==t.git_blob((packet/'restore_inputs.py').read_bytes())
+          assert m==t.expected_manifest(m['restorer_source_git_blob'],m['base_commit'])
+          assert len(m['targets'])==len(m['endpoints'])==1
+          assert m['expected_fresh_modules']==m['expected_fresh_replays']==1
+          assert m['expected_audited_endpoints']==len(t.F8_AUDITS)==1
+          assert m['audit_explicit_argument_counts']==t.F8_EXPLICIT_ARGUMENT_COUNTS
+          assert list(t.F8_EXPLICIT_ARGUMENT_COUNTS.values())==[40]
+          assert m['expected_imported_project_modules']==m['expected_restored_project_modules']==54
+          assert m['expected_original_product_count']==378 and m['expected_installed_file_count']==379
+          assert m['accepted_dependencies']==m['imported_dependencies']==t.F8_ACCEPTED_KEYS
+          assert m['dependency_donors']==t.F8_MODULE_DONORS
+          assert len(t.F8_OWNER_PINS)==39
+          assert m['live_ledger_donor']=='suffix'
+          assert m['known_absent_accepted_ledger_keys']==t.F8_KNOWN_ABSENT_KEYS
+          assert t.PRODUCER_TAGS==['suffix','central']
+          assert m['donors']==[t.producer_metadata(tag) for tag in t.PRODUCER_TAGS]
+          expected={'suffix':(17839936057,51762767228,1,2),'central':(17860098247,51816391507,2,3)}
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('BASE_COMMIT='+m['base_commit']+'\nEXPECTED_PARENT='+m['base_commit']+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              for tag in t.PRODUCER_TAGS:
+                  d=t.producer_metadata(tag)
+                  assert (d['id'],d['run_id'],d['expected_fresh_modules'],d['expected_audited_endpoints'])==expected[tag]
+                  assert d['expected_fresh_modules']==d['expected_fresh_replays']
+                  assert d['run_attempt']==1
+                  f.write(tag+'_id='+str(d['id'])+'\n'+tag+'_run='+str(d['run_id'])+'\n'+tag+'_name='+d['name']+'\n')
+          print('F8 minimum-gap1/1/1; complete40-argument audit;54 imports/378 products; genuineSuffix ledger membership observed; original Suffix1/1/2 and Central2/2/3 required.')
+          PY
+      - name: Check exact source additions and unchanged canonical controls
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-f8-minimum-gap-exclusion/preflight.py
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download the exact original successful Suffix artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.input_pins.outputs.suffix_id }}
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: ${{ steps.input_pins.outputs.suffix_run }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/serotine90-two-seven-seven-seven-f8-minimum-gap-exclusion-suffix-donor
+      - name: Download the exact original successful Central artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.input_pins.outputs.central_id }}
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: ${{ steps.input_pins.outputs.central_run }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/serotine90-two-seven-seven-seven-f8-minimum-gap-exclusion-central-donor
+      - name: Restore378 original products and the genuine Suffix partial ledger
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-f8-minimum-gap-exclusion/restore_inputs.py "$RUNNER_TEMP/serotine90-two-seven-seven-seven-f8-minimum-gap-exclusion-suffix-donor" "$RUNNER_TEMP/serotine90-two-seven-seven-seven-f8-minimum-gap-exclusion-central-donor" "$RUNNER_TEMP/serotine90-two-seven-seven-seven-f8-minimum-gap-exclusion-intake.json"
+      - name: Run unchanged canonical verifier on the single fresh F8 adapter
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/serotine90-two-seven-seven-seven-f8-minimum-gap-exclusion-verification.json" 2>&1 | tee "$RUNNER_TEMP/serotine90-two-seven-seven-seven-f8-minimum-gap-exclusion-verification.log"
+      - name: Bind one first replay the complete40-argument audit and378 unchanged products
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-f8-minimum-gap-exclusion/check_result.py
+      - name: Preserve actual results and both complete original authorities
+        if: always()
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-f8-minimum-gap-exclusion/collect_evidence.py
+      - name: Upload actual F8 minimum-gap evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-two-seven-seven-seven-f8-minimum-gap-exclusion-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-two-seven-seven-seven-f8-minimum-gap-exclusion-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30

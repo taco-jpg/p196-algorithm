@@ -1,3 +1,7 @@
+# First F8 native candidate from clean155
+
+Base67d2a5f80da203f80b8606b949cb49f039fb1d61. Exact source168f4 和 reviewed controller685d are activated with manifest base binding only. First1compile/1officialSAMEobjectreplay/1full40argumentaudit remains pending. Zero is sole original terminal collector; no duplicate log/payload acquisition or accepted-proof replay.
+
 # R179 continuation — checkpoint155
 
 Original decimal196 UNRESOLVED. Accepted audited endpoints145. Parent clean154 bbabc2c202e0720cd5660fb0437b489cbfff2298/treec2fdb6f7afb3c7e15ab29a9d45fbaf08044a1221. Completed gap8 cohort remains accepted without any rerun; original evidence 和 qualified custody remain in checkpoint154.
