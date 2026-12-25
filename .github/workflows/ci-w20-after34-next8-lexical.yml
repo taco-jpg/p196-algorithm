@@ -1,0 +1,163 @@
+name: "P196 after34 Next8 lexical preflight"
+"on":
+  push:
+    branches:
+      - "ci/494839-w23-after34-next8-lexical"
+permissions:
+  contents: "read"
+concurrency:
+  group: "p196-after34-next8-lexical"
+  cancel-in-progress: false
+env:
+  GATE_ROOT: "research/checkpoints/494839-w20-after34-next8-gate"
+  PYTHONUNBUFFERED: "1"
+jobs:
+  lexical:
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 10
+    steps:
+      - name: "Checkout exact preflight commit"
+        uses: "actions/checkout@v4"
+        with:
+          ref: "${{ github.sha }}"
+          fetch-depth: 1
+          persist-credentials: false
+      - name: "Verify exact four frozen input files"
+        shell: bash
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          
+          expected = [
+            {
+              "path": "research/checkpoints/494839-w20-after34-next8-gate/official_new_source_parser.py",
+              "git_blob": "35ff1b291cee73d2e364c0718d21cb4aa81b352e",
+              "bytes": 10350,
+              "sha256": "a75e005aa9ad6256cef2c017104d905957f6fe0514dfd407fda89ce1c1eb3e41"
+            },
+            {
+              "path": "research/checkpoints/494839-w20-after34-next8-gate/SOURCE_INVENTORY.json",
+              "git_blob": "994a03547bd9d8405c3b3df0a64664928c350292",
+              "bytes": 111529,
+              "sha256": "64de87ef68299d95dfd81796ed55563437d9c78e03ef8d41ed4af54efd22abc0"
+            },
+            {
+              "path": "research/checkpoints/494839-w20-after34-next8-gate/FOUNDATION191_IDENTITY.json",
+              "git_blob": "b81550e3d6dd0db18961fc6c8a26fe9f8bd5d7a0",
+              "bytes": 60474,
+              "sha256": "578bbfe601ab4c4e8e06505931e75f28bccbd1b7eb0fc297620ffd570b59a83d"
+            },
+            {
+              "path": "tools/lean_source.py",
+              "git_blob": "e5be91155c1263d12742047dee17bfc1a831b411",
+              "bytes": 2359,
+              "sha256": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
+            }
+          ]
+          repo = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          checked = []
+          for row in expected:
+              path = repo
+              for part in Path(row["path"]).parts:
+                  path = path / part
+                  if path.is_symlink():
+                      raise RuntimeError("Hash-guard path contains a symlink: " + row["path"])
+              mode = path.stat(follow_symlinks=False)
+              if not stat.S_ISREG(mode.st_mode) or mode.st_size != row["bytes"]:
+                  raise RuntimeError("Hash-guard file shape differs: " + row["path"])
+              raw = path.read_bytes()
+              actual = {
+                  "bytes": len(raw),
+                  "sha256": hashlib.sha256(raw).hexdigest(),
+                  "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + bytes([0]) + raw).hexdigest(),
+              }
+              if actual != {key: row[key] for key in ("bytes", "sha256", "git_blob")}:
+                  raise RuntimeError("Exact frozen input bytes differ: " + row["path"])
+              checked.append({"path": row["path"], **actual})
+          print(json.dumps({"schema": "p196-after34-next8-lexical-input-guard-v1",
+                            "source_commit": os.environ["GITHUB_SHA"],
+                            "status": "passed", "files": checked}, sort_keys=True), flush=True)
+          PY
+      - name: "Run sole bounded Next8 lexical parser"
+        shell: bash
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          test ! -e "$RUNNER_TEMP/w20-after34-next8-parser.json"
+          test ! -L "$RUNNER_TEMP/w20-after34-next8-parser.json"
+          test ! -e "$RUNNER_TEMP/w20-after34-next8-parser.log"
+          test ! -L "$RUNNER_TEMP/w20-after34-next8-parser.log"
+          set +e
+          (
+            set -e
+            ulimit -v 2097152
+            exec timeout --signal=TERM --kill-after=5s 120s python3 "$GATE_ROOT/official_new_source_parser.py" --repo-root "$GITHUB_WORKSPACE" --record "$RUNNER_TEMP/w20-after34-next8-parser.json"
+          ) > "$RUNNER_TEMP/w20-after34-next8-parser.log" 2>&1
+          parser_status=$?
+          set -e
+          cat "$RUNNER_TEMP/w20-after34-next8-parser.log"
+          printf 'P196_NEXT8_LEXICAL_PROCESS_EXIT=%s\n' "$parser_status"
+          exit "$parser_status"
+      - name: "Record exact original receipt bytes in job log"
+        if: "${{ always() }}"
+        shell: bash
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          
+          name = "w20-after34-next8-parser.json"
+          temp = Path(os.environ["RUNNER_TEMP"])
+          if not temp.is_absolute() or temp.is_symlink() or temp.resolve() != temp:
+              raise RuntimeError("Receipt directory is not the original absolute RUNNER_TEMP")
+          path = temp / name
+          if path.name != name or path.parent != temp or path.is_symlink():
+              raise RuntimeError("Receipt path differs from the fixed owned filename")
+          if not path.exists():
+              print(json.dumps({"schema": "p196-after34-next8-parser-log-envelope-v1",
+                                "source_commit": os.environ["GITHUB_SHA"], "file_name": name,
+                                "status": "original-receipt-absent", "raw_receipt_present": False},
+                               sort_keys=True), flush=True)
+              raise SystemExit(1)
+          metadata = path.stat(follow_symlinks=False)
+          if not stat.S_ISREG(metadata.st_mode) or not 0 < metadata.st_size <= 262144:
+              raise RuntimeError("Original receipt is not a bounded regular file")
+          raw = path.read_bytes()
+          if len(raw) != metadata.st_size:
+              raise RuntimeError("Original receipt changed while reading")
+          envelope = {
+              "schema": "p196-after34-next8-parser-log-envelope-v1",
+              "source_commit": os.environ["GITHUB_SHA"],
+              "file_name": name,
+              "raw_receipt_present": True,
+              "bytes": len(raw),
+              "sha256": hashlib.sha256(raw).hexdigest(),
+              "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + bytes([0]) + raw).hexdigest(),
+              "encoding": "base64",
+              "content": base64.b64encode(raw).decode("ascii"),
+          }
+          print("P196_NEXT8_LEXICAL_RECEIPT_BASE64=" + json.dumps(envelope, sort_keys=True), flush=True)
+          PY
+      - name: "Retain original parser receipt and complete log"
+        if: "${{ always() }}"
+        uses: "actions/upload-artifact@v4"
+        with:
+          name: "p196-after34-next8-lexical-${{ github.run_id }}-${{ github.run_attempt }}"
+          if-no-files-found: "warn"
+          include-hidden-files: true
+          retention-days: 30
+          path: |
+            ${{ runner.temp }}/w20-after34-next8-parser.json
+            ${{ runner.temp }}/w20-after34-next8-parser.log
