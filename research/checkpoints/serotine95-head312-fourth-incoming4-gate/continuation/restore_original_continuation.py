@@ -443,3 +443,216 @@ def restore(here,context,evidence,closure,old,contract,expected_targets,progress
         old[item["module"]]=item;additions[item["module"]]=item
     resumed=validate_partial(partial,closure,old,progress)
     return additions,resumed
+
+
+
+def validate_composite(spec,closure,old,resumed):
+    assert spec["schema"]=="p196-head74-composite-intake-bound-v1"
+    assert spec["status"]=="ORIGINAL_COMPOSITE_MODULE_BYTES_INDEPENDENTLY_VERIFIED"
+    assert spec["original_cohort_status"]==spec["prior_original_cohort_status"]=="FAILED"
+    assert spec["trace"] is None and spec["canonical_replay_key"] is None
+    assert spec["original_progress"]==resumed
+    expected=spec["expected"];module=expected["module"]
+    assert module=="P196.Actual196NongrowthAdjacency.OuterSevenFourThirdSupport"
+    assert module not in old and expected["imports"]==[
+        "P196.Actual196NongrowthAdjacency.OuterThreeTwelvePriorClockMatrix",
+        "P196.Actual196NongrowthAdjacency.Head117FourthIncoming"]
+    assert all(name in old for name in expected["imports"])
+    assert expected["run_id"]==51821057275 and expected["job_id"]==160207867282
+    assert expected["source_commit"]=="04136fe07f83ae13b013f92237f71671a257a3fa"
+    assert expected["original_source_packet_commit"]=="b2945215c340cf9c49e3ad267a17842efc4e789f"
+    assert expected["target_index"]==expected["current_target_index"]==1
+    assert expected["original_target_index"]==3 and expected["attempt"]==1
+    assert expected["prior_run_id"]==resumed["original_run_id"]==51812133932
+    assert expected["prior_head"]==resumed["original_head"]
+    assert expected["acceptance_status"]=="STANDALONE_ACCEPTED_MODULE_WITH_ORIGINAL_COMPILE_REPLAY"
+    assert expected["acceptance_kind"]=="CROSS_RUN_ORIGINAL_COMPILE_REPLAY_PLUS_CORRECTED_AUDIT"
+    raw,bodies=original_standalone_zip(spec)
+    assert spec["source_member"]["member"]=="actual-target-files/"+str(module_path(module,".lean"))
+    assert spec["object"]["member"]=="actual-target-files/"+str(module_path(module,".olean"))
+    assert spec["audit_member"]["member"]=="actual-imported-audits/ImportedAudit1.lean.txt"
+    assert spec["accepted_module"]["member"]=="accepted-modules/"+module+".json"
+    for key,name in (("dependency_context","dependency-context.json"),
+                     ("run_identity","actual-run-identity.json"),("native_result","native-attempt-result.json")):
+        assert spec[key]["member"]==name
+    source=checked_member(bodies,spec["source_member"])
+    audit=checked_member(bodies,spec["audit_member"])
+    obj=checked_member(bodies,spec["object"])
+    for role,data in (("source",source),("audit",audit)):
+        assert len(data)==expected[role]["bytes"] and sha(data)==expected[role]["sha256"]
+        assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==expected[role]["git_blob"]
+    assert source==(CONTEXT/module_path(module,".lean")).read_bytes()
+    assert obj==(CONTEXT/module_path(module,".olean")).read_bytes()
+    object_pin={"bytes":len(obj),"sha256":sha(obj)}
+    assert object_pin==spec["expected_object"]==resumed["object"]
+    assert [line.strip()[7:] for line in source.decode().splitlines() if line.strip().startswith("import ")]==expected["imports"]
+    assert re.findall(r"(?m)^#print axioms (.+)$",audit.decode())==expected["endpoints"]
+    examples=list(re.finditer(r"(?m)^example\b",audit.decode()))
+    assert len(examples)==len(expected["endpoints"])==2
+    public={}
+    for match in re.finditer(r"(?m)^theorem ([A-Za-z0-9_]+)\b",source.decode()):
+        name=module+"."+match.group(1)
+        assert name not in public
+        public[name]=source.decode()[match.end():source.decode().index(":=",match.end())].strip()
+    expanded={name:audit.decode()[match.end():audit.decode().index(":=",match.end())].strip()
+        for name,match in zip(expected["endpoints"],examples)}
+    assert public==expanded==expected["full_types"]
+    accepted=json.loads(checked_member(bodies,spec["accepted_module"]))
+    dep=json.loads(checked_member(bodies,spec["dependency_context"]))
+    identity=json.loads(checked_member(bodies,spec["run_identity"]))
+    outcome=json.loads(checked_member(bodies,spec["native_result"]))
+    assert identity["source_commit"]==expected["source_commit"]
+    assert identity["github_run_id"]==str(expected["run_id"]) and identity["github_run_attempt"]=="1"
+    assert identity["mode"]=="standalone" and identity["canonical_verifier_invoked"] is False
+    assert identity["canonical_ledger_written"] is False and identity["full_cohort_acceptance_present"] is False
+    assert dep["status"]=="RESTORED_ORIGINAL_ACCEPTED_CONTEXT" and dep["head"]==expected["source_commit"]
+    assert dep["old_module_count"]==len(dep["dependencies"])==len(old)==9
+    assert set(dep["dependencies"])==set(old)
+    assert dep["old_builds"]==dep["old_replays"]==dep["new_tool_builds"]==0
+    assert dep["checker_source_commit"]==closure["runtime"]["checker_commit"]
+    for role,item in closure["toolchain"].items():
+        assert dep["toolchain"][role]["sha256"]==item["sha256"]
+    assert {x["module"]:x["sha256"] for x in dep["standard_imports"]}=={
+        x["module"]:x["sha256"] for x in closure["standard_imports"]}
+    for name,item in dep["dependencies"].items():
+        for role in ("source","object"):
+            assert item[role]=={"bytes":old[name][role+"_bytes"],"sha256":old[name][role+"_sha256"]}
+    assert dep["partial_progress"]==resumed and dep["partial_object_count"]==1
+    assert dep["source_object_files"]==18 and dep["partial_source_object_files"]==2
+    assert dep["lake_trace_synthesized"] is False and dep["ledger_written"] is False
+    assert accepted["status"]=="STANDALONE_ACCEPTED_MODULE_WITH_ORIGINAL_COMPILE_REPLAY"
+    assert accepted["module"]==module and accepted["source_commit"]==expected["source_commit"]
+    assert accepted["original_source_packet_commit"]==expected["original_source_packet_commit"]
+    assert accepted["source_bytes"]==len(source) and accepted["source_sha256"]==sha(source)
+    assert accepted["object"]==object_pin and accepted["trace"] is None and accepted["canonical_replay_key"] is None
+    assert accepted["endpoints"]==expected["endpoints"] and accepted["explicit_imported_types"]==2
+    assert accepted["original_progress"]==resumed
+    assert accepted["prior_full_acceptance"] is False
+    assert accepted["current_strict_compilations"]==accepted["current_official_replays"]==0
+    assert accepted["current_imported_audits"]==1
+    assert accepted["old_module_builds"]==accepted["old_module_replays"]==accepted["old_mathematical_credit"]==0
+    assert accepted["canonical_verifier_invoked"] is False and accepted["ledger_written"] is False
+    assert accepted["checker"]==dep["toolchain"]["checker"]
+    assert accepted["dependency_context_sha256"]==sha(checked_member(bodies,spec["dependency_context"]))
+    audit_pins=spec["corrected_audit"]
+    assert audit_pins["receipt"]["member"]=="stages/01-audit.json"
+    assert audit_pins["log"]["member"]=="logs/01-audit.log"
+    assert audit_pins["started"]["member"]=="stages/01-audit.started.json"
+    stage_raw=checked_member(bodies,audit_pins["receipt"])
+    stage=json.loads(stage_raw);log=checked_member(bodies,audit_pins["log"])
+    started=json.loads(checked_member(bodies,audit_pins["started"]))
+    receipt={"name":"01-audit","sha256":sha(stage_raw),"status":"PASS"}
+    assert receipt["sha256"]=="5262ab9444ff6cbf46ae63f05b11eea654687857831b30d91b521270a569819e"
+    assert stage["status"]=="PASS" and stage["returncode"]==0 and stage["failure"] is None
+    assert stage["warning_seen"] is False and stage["timed_out"] is False and stage["interrupted"] is False
+    assert stage["module"]==module and stage["kind"]=="audit"
+    assert stage["dependency_context_sha256"]==sha(checked_member(bodies,spec["dependency_context"]))
+    assert stage["command"]==[dep["toolchain"]["lean"]["path"],*FLAGS,"ImportedAudit1.lean"]
+    assert stage["direct_dependency_bindings"]=={
+        name:{"bytes":old[name]["object_bytes"],"sha256":old[name]["object_sha256"]} for name in expected["imports"]}
+    assert stage["address_space_limit_bytes"]==CAP and len(stage["cpu_affinity"])==1
+    assert 0<=stage["elapsed_seconds"]<=BUDGET and 0<=stage["aggregate_wall_seconds"]<=BUDGET
+    assert stage["source_hashes_before"]==stage["source_hashes_after"]
+    assert stage["object_hashes_before"]==stage["object_hashes_after"]
+    assert stage["source_hashes_before"][module]==sha(source)
+    assert stage["object_hashes_before"][module]==object_pin
+    pending="P196.Actual196NongrowthAdjacency.OuterSevenFourNinePredecessorThirds"
+    assert set(stage["source_hashes_before"])==set(stage["object_hashes_before"])=={module,pending}
+    assert stage["object_hashes_before"][pending] is None
+    assert stage["source_hashes_before"][pending]=="d9acb58331f5ed992e80675955808dc8e30c7f6dcf5fbb6431e7433f2b63bedc"
+    for key in ("command","cwd","environment","module","kind","source_hashes_before","object_hashes_before","direct_dependency_bindings"):
+        assert started[key]==stage[key]
+    assert started["source_sha256"]==sha(source) and 0<started["timeout_seconds"]<=BUDGET
+    assert stage["environment"]["LEAN_PATH"]==stage["cwd"]
+    for key in ("LEAN_NUM_THREADS","KERNEL_REPLAY_JOBS","KERNEL_REPLAY_BATCH_SIZE"):
+        assert stage["environment"][key]=="1"
+    assert stage["log_sha256"]==sha(log)
+    assert not re.search(r"(?im)\bwarning\s*:|declaration uses ['\"]sorry",log.decode("utf-8"))
+    axioms=observed_axioms(log.decode("utf-8"))
+    assert set(axioms)==set(expected["endpoints"])
+    assert axioms==resumed["compile_axioms"]==accepted["observed_axioms"]
+    assert accepted["stage_receipts"]==resumed["original_stage_receipts"][:2]+[receipt]
+    assert accepted["original_failed_audit"]==resumed["original_stage_receipts"][2]
+    provenance=[]
+    for index,kind in enumerate(("compile","replay")):
+        entry=resumed["original_stage_receipt_files"][index]
+        member=entry["local_evidence_path"]
+        assert member in bodies
+        assert len(bodies[member])==entry["bytes"] and sha(bodies[member])==entry["sha256"]
+        assert bodies[member]==(EVIDENCE/relative(member)).read_bytes()
+        provenance.append({"kind":kind,"execution":"ORIGINAL_COMPLETED_STAGE",
+            "run_id":resumed["original_run_id"],"head":resumed["original_head"],
+            "receipt":resumed["original_stage_receipts"][index],"receipt_file":entry,
+            "dependency_context_sha256":resumed["original_dependency_context_sha256"]})
+    failed=resumed["original_stage_receipt_files"][2]
+    assert bodies[failed["local_evidence_path"]]==(EVIDENCE/relative(failed["local_evidence_path"])).read_bytes()
+    provenance.append({"kind":"audit","execution":"CURRENT_CORRECTED_AUDIT",
+        "run_id":expected["run_id"],"head":expected["source_commit"],"receipt":receipt,
+        "receipt_file":"stages/01-audit.json","dependency_context_sha256":sha(checked_member(bodies,spec["dependency_context"]))})
+    assert accepted["stage_receipt_provenance"]==provenance==spec["original_receipt_provenance"]
+    assert accepted["stage_receipts"]==spec["stage_receipts"]
+    assert json.loads(checked_member(bodies,spec["original_progress_member"]))==resumed
+    assert audit_pins["run_id"]==expected["run_id"] and audit_pins["head"]==expected["source_commit"]
+    assert audit_pins["source_origin_commit"]==expected["audit_origin_commit"]
+    assert outcome["status"]=="FAILED" and outcome["mode"]=="standalone"
+    assert outcome["completed_modules"]==[module]
+    assert outcome["native_stage_count"]==len(outcome["receipts"])==2
+    assert outcome["receipts"][0]==receipt and outcome["receipts"][1]["name"]=="02-compile"
+    assert outcome["receipts"][1]["status"]=="FAILED"
+    assert outcome["produced_objects"]=={module:object_pin}
+    assert "actual-target-files/"+str(module_path(pending,".olean")) not in bodies
+    assert spec["cohort_receipt"] is None and "accepted-targets.json" not in bodies
+    review_raw=bound_origin(spec["intake_review"])
+    actual_review=json.loads(review_raw)
+    assert isinstance(actual_review,dict)
+    assert actual_review["schema"]==spec["intake_review"]["schema"]=="p196-head74-composite-original-intake-review-v1"
+    assert actual_review["status"]==spec["intake_review"]["status"]=="ORIGINAL_COMPOSITE_MODULE_BYTES_INDEPENDENTLY_VERIFIED"
+    assert actual_review["checks_failed"]==spec["intake_review"]["checks_failed"]==0 and actual_review["blockers"]==[]
+    assert actual_review["original_run_id"]==expected["run_id"] and actual_review["original_job_id"]==expected["job_id"]
+    assert actual_review["original_attempt"]==expected["attempt"] and actual_review["original_head"]==expected["source_commit"]
+    assert actual_review["original_source_packet_commit"]==expected["original_source_packet_commit"]
+    assert actual_review["accepted_module"]==module and actual_review["accepted_module_status"]==accepted["status"]
+    assert actual_review["accepted_endpoint_count"]==2 and actual_review["endpoints"]==expected["endpoints"]
+    assert actual_review["original_cohort_status"]==actual_review["prior_original_cohort_status"]=="FAILED"
+    assert actual_review["whole_cohort_acceptance"] is None
+    assert actual_review["original_compile_replay_run_id"]==expected["prior_run_id"]
+    assert actual_review["corrected_imported_audit_run_id"]==expected["run_id"]
+    assert actual_review["current_Head74_compile_count"]==actual_review["current_Head74_replay_count"]==0
+    assert actual_review["current_Head74_audit_count"]==1 and actual_review["current_native_stage_count"]==2
+    assert actual_review["original_progress"]==resumed
+    assert actual_review["original_receipt_provenance"]==provenance
+    assert actual_review["accepted_record"]==spec["accepted_module"]
+    for key in ("source_member","audit_member","object","dependency_context","run_identity","native_result"):
+        assert actual_review[key]==spec[key]
+    assert {item["endpoint"]:item["full_public_type"] for item in actual_review["full_type_inventory"]}==public
+    assert {item["endpoint"]:item["full_expanded_audit"] for item in actual_review["full_type_inventory"]}==expanded
+    assert actual_review["trace"] is None and actual_review["canonical_replay_key"] is None
+    record_name="original-composite/"+module
+    for pin in [spec[n] for n in ("manifest","source_member","audit_member","accepted_module","dependency_context","run_identity","native_result")]+[audit_pins[name] for name in ("receipt","log","started")]:
+        put(EVIDENCE/record_name/relative(pin["member"]),checked_member(bodies,pin))
+    put(EVIDENCE/record_name/"intake-review.json",review_raw)
+    put(EVIDENCE/"original-inputs"/Path(spec["archive"]["local_file"]).name,raw)
+    result={"status":"RESTORED_ORIGINAL_COMPOSITE_ACCEPTED_MODULE","module":module,
+        "source":{"bytes":len(source),"sha256":sha(source)},"object":object_pin,
+        "original_checker_sha256":dep["toolchain"]["checker"]["sha256"],
+        "original_compile_replay_run":resumed["original_run_id"],"original_compile_replay_head":resumed["original_head"],
+        "corrected_audit_run":expected["run_id"],"corrected_audit_head":expected["source_commit"],
+        "accepted_module_sha256":spec["accepted_module"]["sha256"],
+        "original_stage_receipts":accepted["stage_receipts"],"stage_receipt_provenance":provenance,
+        "original_failed_audit":accepted["original_failed_audit"],"original_cohort_status":"FAILED",
+        "trace":None,"canonical_replay_key":None,"observed_axioms":axioms,
+        "new_compilations":0,"new_replays":0,"new_audits":0,"new_mathematical_credit":0,
+        "archive_sha256":sha(raw),"original_intake_review":spec["intake_review"]}
+    record("original-composite-restoration.json",result)
+    item={"module":module,"source_bytes":len(source),"source_sha256":sha(source),
+        "object_bytes":len(obj),"object_sha256":sha(obj)}
+    return item,result
+
+
+def restore_composite(here,context,evidence,closure,old,contract,expected_targets,progress,composite_spec,helpers):
+    assert composite_spec["original_partial_descriptor"]==contract["partial_module"]
+    additions,resumed=restore(here,context,evidence,closure,old,contract,expected_targets,progress,helpers)
+    item,composite=validate_composite(composite_spec,closure,old,resumed)
+    assert item["module"] not in old and item["module"] not in additions
+    old[item["module"]]=item;additions[item["module"]]=item
+    return additions,composite

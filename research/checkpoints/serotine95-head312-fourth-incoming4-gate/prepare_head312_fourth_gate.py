@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inactive continuation: Head74 audit only, then Head749 compile/replay/audit; four new stages."""
+"""Inactive Head749-only verification with ten restored originals and three new stages."""
 from pathlib import Path, PurePosixPath
 import base64, hashlib, importlib.util, io, json, os, re, resource, shutil
 import signal, subprocess, sys, tarfile, time, traceback, zipfile
@@ -21,12 +21,9 @@ WORKFLOW=".github/workflows/research-serotine95-head312-fourth.yml"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
 EXPECTED_MODULES=[
- "P196.Actual196NongrowthAdjacency.OuterSevenFourThirdSupport",
  "P196.Actual196NongrowthAdjacency.OuterSevenFourNinePredecessorThirds"
 ]
 EXPECTED_ENDPOINTS=[
- "P196.Actual196NongrowthAdjacency.OuterSevenFourThirdSupport.three_step_head74_third_support",
- "P196.Actual196NongrowthAdjacency.OuterSevenFourThirdSupport.actual196_head74_third_support",
  "P196.Actual196NongrowthAdjacency.OuterSevenFourNinePredecessorThirds.three_step_head749_predecessor_thirds"
 ]
 EXPECTED_OLD_MODULES=[
@@ -38,7 +35,8 @@ EXPECTED_OLD_MODULES=[
  "P196.Direct196Nongrowth.OuterOneSupport",
  "P196.Actual196NongrowthAdjacency.OuterThreeBound",
  "P196.Actual196NongrowthAdjacency.OuterThreeTwelvePriorClockMatrix",
- "P196.Actual196NongrowthAdjacency.Head117FourthIncoming"
+ "P196.Actual196NongrowthAdjacency.Head117FourthIncoming",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourThirdSupport"
 ]
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 FLAGS=["-j1","-DautoImplicit=false","-DElab.async=false","-DwarningAsError=true"]
@@ -49,19 +47,19 @@ PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
 ADAPTER_SHA="728ba3a199d6aa506a8d4cb83e15c3902930156197f1cac152dfc05f0e00d1dd"
 ADAPTER_BYTES=17907
-TARGET_DESCRIPTOR_SHA="bc81b04b1899b491e704fcfb15b2d7f5f45ef67700401f4a840d2523f757a559"
+TARGET_DESCRIPTOR_SHA="f433c1f82fc4574ed24a1f2d35683396363cb6cfa48079d44136beffe160ab16"
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
-  "bytes": 12764,
-  "sha256": "43358b52783b30c9d3afa49d441bdc1685b7a309a54d351406d01aa034debe1a"
+  "bytes": 19540,
+  "sha256": "f7cc93f480d841e81f48908352d5c38a1a5946f506dfc7326ceae1d76a40b6c6"
  },
  "LEGACY_IMPORTS.json": {
   "bytes": 68229,
   "sha256": "1786cc7359b8320e16486e4d11d2afd5456e2fcadbaa16645ad654c4dc8c91c8"
  },
  "FULL_TYPE_INVENTORY.json": {
-  "bytes": 2632,
-  "sha256": "e761b89f28bee5e355d2f090454267df7b22d232484589ca21f7747fbbdd0b2c"
+  "bytes": 1447,
+  "sha256": "2d72c60151dfd60b9a8dc5aeff0cb04c2129cbbeae4066f1a638ef9b27555e73"
  },
  "ORIGINAL_GIT_BINDINGS.json": {
   "bytes": 26189,
@@ -88,8 +86,12 @@ INPUT_PINS={
   "sha256": "a62f86f815fa3a9020b61451b25e7db42dfb53433e07800f2fa27986488edfe9"
  },
  "continuation/restore_original_continuation.py": {
-  "bytes": 28393,
-  "sha256": "d9b9b140247b1f4326f0a9955055cb2f26c0cf2c5a19df2fe32158ba193f86ba"
+  "bytes": 44673,
+  "sha256": "bdbf72b6927e821a9c2d6858053d426c83e71f9cd4b30586163bd0a60c7dba37"
+ },
+ "continuation/HEAD74_COMPOSITE_INTAKE.json": {
+  "bytes": 39919,
+  "sha256": "3af4533907fb68198d7ba2062261fa1dbd5f3c5b2f777f0e436a073f915c0922"
  }
 }
 CONTROL_PATHS=("tools/verify.py","tools/lean_source.py","lean/lean-toolchain",
@@ -137,7 +139,12 @@ CONTROL_FILES=[
  "continuation/CONTROL_DELTA.json",
  "continuation/FUNCTION_BINDINGS.json",
  "continuation/AUTHOR_CHECKS.json",
- "continuation/PREPARATION_MANIFEST.json"
+ "continuation/PREPARATION_MANIFEST.json",
+ "continuation/HEAD74_COMPOSITE_INTAKE.json",
+ "continuation/HEAD749_ONLY_CONTROL_DELTA.json",
+ "continuation/HEAD749_ONLY_FUNCTION_BINDINGS.json",
+ "continuation/HEAD749_ONLY_AUTHOR_CHECKS.json",
+ "continuation/HEAD749_ONLY_PREPARATION_MANIFEST.json"
 ]
 EXECUTABLE_INPUT_FILES=(
  "prepare_head312_fourth_gate.py","restore_existing_head312_imports.py",
@@ -153,7 +160,8 @@ EXECUTABLE_INPUT_FILES=(
  "continuation/ORIGINAL_TARGETS.json",
  "continuation/ORIGINAL_CONTINUATION.json",
  "continuation/restore_original_continuation.py",
- "reviews/Head74AuditRepair.COMBINED_REVIEW.json")
+ "reviews/Head74AuditRepair.COMBINED_REVIEW.json",
+ "continuation/HEAD74_COMPOSITE_INTAKE.json")
 FREEZE_FIELDS={"status","source_commit","activation_base","root_control_review","independent_control_review"}
 
 def sha(data):
@@ -213,28 +221,30 @@ def canonical_json(value):
 
 def load_scope(armed=True):
     scope=json.loads(SCOPE.read_text())
-    assert scope["schema"]=="p196-r95-head74-audit-head749-continuation-scope-v1"
+    assert scope["schema"]=="p196-r95-head749-only-composite-context-scope-v1"
     assert [t["module"] for t in scope["targets"]]==EXPECTED_MODULES
     assert [e for t in scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
     assert sha(canonical_json(scope["targets"]))==TARGET_DESCRIPTOR_SHA
-    assert scope["new_module_count"]==2 and scope["new_endpoint_count"]==3
-    assert scope["old_module_count"]==9 and scope["new_native_stages"]==4
+    assert scope["new_module_count"]==1 and scope["new_endpoint_count"]==1
+    assert scope["old_module_count"]==10 and scope["new_native_stages"]==3
     assert scope["pending119_dependencies"]==[] and scope["activation_branch"]==BRANCH
     assert scope["canonical_verifier_invoked"] is False
     assert scope["target_sources_unchanged"] is True and scope["authentic_original_receipt_binding"] is True
-    assert scope["mode"]=="standalone-original-compile-replay-resumption-plus-new-module"
-    assert scope["partial_object_count"]==1
+    assert scope["mode"]=="standalone-original-composite-context-plus-new-module"
+    assert scope["partial_object_count"]==0 and scope["old_composite_module_count"]==1
     assert scope["strict_compilations"]==scope["official_same_object_replays"]==1
-    assert scope["imported_audit_processes"]==2
+    assert scope["imported_audit_processes"]==1
     assert scope["phase_schedule"]==[
-        {"module":EXPECTED_MODULES[0],"stages":["audit"]},
-        {"module":EXPECTED_MODULES[1],"stages":["compile","replay","audit"]}]
+        {"module":EXPECTED_MODULES[0],"stages":["compile","replay","audit"]}]
     assert scope["original_run_id"]==51812133932
     assert scope["original_head"]=="0bdecf294837b0a0b832667d4cd336b687209385"
+    assert scope["composite_audit_run_id"]==51821057275
+    assert scope["composite_audit_head"]=="04136fe07f83ae13b013f92237f71671a257a3fa"
     for key in ("old_builds","old_replays","new_tool_builds","new_trace_files","new_ledger_entries"):
         assert scope[key]==0
     if armed:
         assert scope["status"]=="FROZEN", "BLOCKED: continuation is not frozen"
+        assert scope["head74_composite_ready"] is True, "BLOCKED: composite Head74 custody is pending"
         assert scope["original_progress_ready"] is True, "BLOCKED: original byte custody is pending"
         assert json.loads((HERE/"continuation/ORIGINAL_CONTINUATION.json").read_text())["ready"] is True
         assert scope["source_api_review"]=="SOURCE_API_PASS_NATIVE_PENDING"
@@ -259,15 +269,16 @@ def review_bytes(pin):
 def bind_control_review(pin,scope,label):
     raw=review_bytes(pin)
     review=json.loads(raw)
-    assert review["schema"]=="p196-r95-head74-head749-continuation-control-review-v1"
+    assert review["schema"]=="p196-r95-head749-only-composite-control-review-v1"
     assert review["status"]=="CONTROL_SOURCE_PASS_NATIVE_PENDING"
     assert review["reviewed_commit"]==scope["source_commit"]
-    assert review["new_module_count"]==2 and review["new_endpoint_count"]==3
-    assert review["old_module_count"]==9 and review["new_native_stages"]==4
+    assert review["new_module_count"]==1 and review["new_endpoint_count"]==1
+    assert review["old_module_count"]==10 and review["new_native_stages"]==3
     assert review["target_descriptor_sha256"]==TARGET_DESCRIPTOR_SHA
-    assert review["source_api_reviews_preserved"] is True and review["source_bytes_changed"] is False
-    assert review["audit_namespace_repair_only"] is True
+    assert review["source_api_reviews_preserved"] is True and review["target_sources_copied_verbatim"] is True
+    assert review["head74_composite_acceptance_preserved"] is True
     assert review["original_compile_replay_preserved"] is True
+    assert review["accepted_head74_native_calls"]==0
     assert review["blockers"]==[]
     expected={
         "controller":"prepare_head312_fourth_gate.py",
@@ -338,9 +349,9 @@ def preflight():
         bind_control_review(pin,scope,label)
     project=json.loads(PROJECT.read_text())
     legacy=json.loads(LEGACY.read_text())
-    assert project["schema"]=="p196-r95-head74-head749-continuation-project-closure-v1"
-    assert project["old_module_count"]==9 and project["new_module_count"]==2
-    assert project["new_endpoint_count"]==3 and project["new_native_stages"]==4
+    assert project["schema"]=="p196-r95-head749-only-composite-project-closure-v1"
+    assert project["old_module_count"]==10 and project["new_module_count"]==1
+    assert project["new_endpoint_count"]==1 and project["new_native_stages"]==3
     assert project["project_order"]==EXPECTED_OLD_MODULES+EXPECTED_MODULES
     assert [x["module"] for x in project["old_modules"]]==EXPECTED_OLD_MODULES
     assert project["new_modules"]==[
@@ -420,7 +431,8 @@ def preflight():
         "mode":"standalone","canonical_verifier_invoked":False,"changed_paths":paths,
         "original_source_reviews":reviews,"control_reviews":[{"role":label,**pin} for label,pin in control_reviews],
         "new_modules":EXPECTED_MODULES,"new_endpoints":EXPECTED_ENDPOINTS,
-        "old_modules":EXPECTED_OLD_MODULES,"source_edits":0,"audit_namespace_delta_bytes":27})
+        "old_modules":EXPECTED_OLD_MODULES,"source_edits":0,"audit_namespace_delta_bytes":0,
+        "reviewed_head749_private_proof_removed_bytes":5,"accepted_head74_native_calls":0})
     return scope
 
 
@@ -555,15 +567,16 @@ def prepare():
     contract=json.loads((HERE/"continuation/ORIGINAL_CONTINUATION.json").read_text())
     original_targets=json.loads((HERE/"continuation/ORIGINAL_TARGETS.json").read_text())
     progress=json.loads((HERE/"continuation/ORIGINAL_PROGRESS_BINDING.json").read_text())
-    additions,resumed=continuation.restore(HERE,CONTEXT,EVIDENCE,closure,old,contract,original_targets,progress,{
+    composite_spec=json.loads((HERE/"continuation/HEAD74_COMPOSITE_INTAKE.json").read_text())
+    additions,head74=continuation.restore_composite(HERE,CONTEXT,EVIDENCE,closure,old,contract,original_targets,progress,composite_spec,{
         "sha":sha,"check":check,"put":put,"git":git,"module_path":module_path,
         "observed_axioms":observed_axioms,"record":record,"relative":relative,"is_hex":is_hex,
         "allowed":ALLOWED,"flags":FLAGS,"cap":CAP,"budget":BUDGET,"root":ROOT})
     assert set(additions)==set(EXPECTED_OLD_MODULES[7:])
     assert set(old)==set(EXPECTED_OLD_MODULES)
-    assert resumed["module"]==EXPECTED_MODULES[0]
-    assert resumed["status"]=="ORIGINAL_COMPILE_REPLAY_PASS_AUDIT_NOT_ACCEPTED"
-    assert resumed["source"]=={"bytes":scope["targets"][0]["source_bytes"],"sha256":scope["targets"][0]["source_sha256"]}
+    assert head74["module"]==EXPECTED_OLD_MODULES[-1]
+    assert head74["status"]=="RESTORED_ORIGINAL_COMPOSITE_ACCEPTED_MODULE"
+    assert head74["source"]=={"bytes":old[head74["module"]]["source_bytes"],"sha256":old[head74["module"]]["source_sha256"]}
     provider=provider_module()
     config={"archives":closure["providers"],"runtime":closure["runtime"]}
     assert set(config["archives"])=={"runtime"}
@@ -593,21 +606,18 @@ def prepare():
                 "object_relative_path":str(obj.relative_to(CONTEXT))}
             assert dependencies[module]["source"]["sha256"]==item["source_sha256"]
             assert dependencies[module]["object"]["sha256"]==item["object_sha256"]
-        assert len(dependencies)==9 and set(dependencies)==set(EXPECTED_OLD_MODULES)
+        assert len(dependencies)==10 and set(dependencies)==set(EXPECTED_OLD_MODULES)
         for index,target in enumerate(scope["targets"],1):
             source=CONTEXT/module_path(target["module"],".lean")
             put(source,(ROOT/target["source_path"]).read_bytes());source.chmod(0o444)
-            if index==1:
-                check(source.with_suffix(".olean"),resumed["object"]["sha256"],resumed["object"]["bytes"])
-            else:
-                assert not source.with_suffix(".olean").exists()
+            assert not source.with_suffix(".olean").exists()
             put(EVIDENCE/"target-sources"/(str(module_path(target["module"],".lean"))+".txt"),source.read_bytes())
             audit_name="ImportedAudit"+str(index)+".lean"
             put(CONTEXT/audit_name,(ROOT/target["audit_path"]).read_bytes())
             put(EVIDENCE/(audit_name+".txt"),(ROOT/target["audit_path"]).read_bytes())
         assert not list(CONTEXT.rglob("*.trace"))
         assert not list(CONTEXT.rglob("kernel-replay-ok.json"))
-        assert resumed["original_checker"]["sha256"]==toolchain["checker"]["sha256"]
+        assert head74["original_checker_sha256"]==toolchain["checker"]["sha256"]
         record("dependency-context.json",{
             "status":"RESTORED_ORIGINAL_ACCEPTED_CONTEXT","mode":"standalone",
             "head":git("rev-parse","HEAD").decode().strip(),"scope_sha256":digest(SCOPE),
@@ -616,9 +626,10 @@ def prepare():
             "adapter_sha256":ADAPTER_SHA,"original_input_provenance":project["old_modules"],
             "dependencies":dependencies,"toolchain":toolchain,"standard_imports":standard,
             "checker_source_commit":closure["runtime"]["checker_commit"],
-            "old_module_count":9,"old_builds":0,"old_replays":0,"new_tool_builds":0,
-            "source_object_files":18,"partial_object_count":1,
-            "partial_progress":resumed,"partial_source_object_files":2,
+            "old_module_count":10,"old_builds":0,"old_replays":0,"new_tool_builds":0,
+            "source_object_files":20,"partial_object_count":0,
+            "original_composite":head74,"old_composite_module_count":1,"partial_source_object_files":0,
+            "head74_composite_binding_sha256":digest(HERE/"continuation/HEAD74_COMPOSITE_INTAKE.json"),
             "continuation_adapter_sha256":digest(continuation_path),
             "original_continuation_sha256":digest(HERE/"continuation/ORIGINAL_CONTINUATION.json"),"lake_trace_synthesized":False,"ledger_written":False})
         complete=True
@@ -658,7 +669,7 @@ class NativeGate:
         assert self.bound["head"]==git("rev-parse","HEAD").decode().strip()
         assert self.bound["scope_sha256"]==digest(SCOPE)
         assert self.bound["closure_sha256"]==digest(CLOSURE) and self.bound["intake_sha256"]==digest(INTAKE)
-        assert self.bound["old_module_count"]==9 and len(self.bound["dependencies"])==9
+        assert self.bound["old_module_count"]==10 and len(self.bound["dependencies"])==10
         assert self.bound["project_closure_sha256"]==digest(PROJECT)
         assert self.bound["legacy_imports_sha256"]==digest(LEGACY) and self.bound["adapter_sha256"]==ADAPTER_SHA
         self.lean=self.bound["toolchain"]["lean"]["path"]
@@ -671,17 +682,18 @@ class NativeGate:
             self.env["RUNNER_TRACKING_ID"]=os.environ["RUNNER_TRACKING_ID"]
         assert self.bound["continuation_adapter_sha256"]==digest(HERE/"continuation/restore_original_continuation.py")
         assert self.bound["original_continuation_sha256"]==digest(HERE/"continuation/ORIGINAL_CONTINUATION.json")
-        self.original=self.bound["partial_progress"]
-        assert self.original["status"]=="ORIGINAL_COMPILE_REPLAY_PASS_AUDIT_NOT_ACCEPTED"
-        assert self.original["module"]==EXPECTED_MODULES[0]
-        assert self.original["original_checker"]["sha256"]==self.bound["toolchain"]["checker"]["sha256"]
-        assert self.original["prior_accepted_module_receipt"] is None
-        self.produced={EXPECTED_MODULES[0]:self.original["object"]}
+        assert self.bound["head74_composite_binding_sha256"]==digest(HERE/"continuation/HEAD74_COMPOSITE_INTAKE.json")
+        self.head74=self.bound["original_composite"]
+        assert self.head74["status"]=="RESTORED_ORIGINAL_COMPOSITE_ACCEPTED_MODULE"
+        assert self.head74["module"]==EXPECTED_OLD_MODULES[-1]
+        assert self.head74["object"]==self.bound["dependencies"][EXPECTED_OLD_MODULES[-1]]["object"]
+        assert self.head74["original_checker_sha256"]==self.bound["toolchain"]["checker"]["sha256"]
+        self.produced={}
         self.accepted={}
         self.receipts=[]
         self.started=time.monotonic()
         self.require_integrity()
-        assert not (CONTEXT/module_path(EXPECTED_MODULES[1],".olean")).exists()
+        assert not (CONTEXT/module_path(EXPECTED_MODULES[0],".olean")).exists()
 
     def sources(self):
         return {t["module"]:digest(CONTEXT/module_path(t["module"],".lean")) for t in self.scope["targets"]}
@@ -816,51 +828,12 @@ class NativeGate:
 
     def execute(self):
         target=self.scope["targets"][0]
-        assert target["module"]==self.original["module"]
-        original_receipts=self.original["original_stage_receipts"]
-        assert [x["name"] for x in original_receipts]==["03-compile","03-replay","03-audit"]
-        assert [x["status"] for x in original_receipts]==["PASS","PASS","FAILED"]
-        audited=self.stage(1,"audit",target)
-        audit_axioms=observed_axioms(audited)
-        assert set(audit_axioms)==set(target["endpoints"])
-        assert audit_axioms==self.original["compile_axioms"]
-        self.require_integrity()
         current_head=git("rev-parse","HEAD").decode().strip()
-        origins=[]
-        for index,kind in enumerate(("compile","replay")):
-            entry=self.original["original_stage_receipt_files"][index]
-            check(EVIDENCE/relative(entry["local_evidence_path"]),entry["sha256"],entry["bytes"])
-            origins.append({"kind":kind,"execution":"ORIGINAL_COMPLETED_STAGE",
-                "run_id":self.original["original_run_id"],"head":self.original["original_head"],
-                "receipt":original_receipts[index],"receipt_file":entry,
-                "dependency_context_sha256":self.original["original_dependency_context_sha256"]})
-        origins.append({"kind":"audit","execution":"CURRENT_CORRECTED_AUDIT",
-            "run_id":int(os.environ["GITHUB_RUN_ID"]),"head":current_head,
-            "receipt":self.receipts[-1],"receipt_file":"stages/"+self.receipts[-1]["name"]+".json",
-            "dependency_context_sha256":digest(EVIDENCE/"dependency-context.json")})
-        resumed_acceptance={"status":"STANDALONE_ACCEPTED_MODULE_WITH_ORIGINAL_COMPILE_REPLAY",
-            "module":target["module"],"source_commit":current_head,
-            "original_source_packet_commit":self.scope["source_commit"],
-            "source_sha256":target["source_sha256"],"source_bytes":target["source_bytes"],
-            "object":self.produced[target["module"]],"trace":None,"canonical_replay_key":None,
-            "endpoints":target["endpoints"],"explicit_imported_types":len(target["endpoints"]),
-            "observed_axioms":audit_axioms,
-            "stage_receipts":original_receipts[:2]+self.receipts[-1:],
-            "stage_receipt_provenance":origins,"original_failed_audit":original_receipts[2],
-            "original_progress":self.original,"prior_full_acceptance":False,
-            "current_strict_compilations":0,"current_official_replays":0,"current_imported_audits":1,
-            "dependency_context_sha256":digest(EVIDENCE/"dependency-context.json"),
-            "checker":self.bound["toolchain"]["checker"],"old_module_builds":0,"old_module_replays":0,
-            "old_mathematical_credit":0,"canonical_verifier_invoked":False,"ledger_written":False}
-        record("accepted-modules/"+target["module"]+".json",resumed_acceptance)
-        self.accepted[target["module"]]=resumed_acceptance
-        print("R95_HEAD74_RESUMED_ACCEPTANCE "+json.dumps(resumed_acceptance),flush=True)
-        target=self.scope["targets"][1]
-        compiled=self.stage(2,"compile",target)
+        compiled=self.stage(1,"compile",target)
         compile_axioms=observed_axioms(compiled)
         assert set(compile_axioms)==set(target["endpoints"])
-        self.stage(2,"replay",target)
-        audited=self.stage(2,"audit",target)
+        self.stage(1,"replay",target)
+        audited=self.stage(1,"audit",target)
         audit_axioms=observed_axioms(audited)
         assert set(audit_axioms)==set(target["endpoints"])
         assert audit_axioms==compile_axioms
@@ -880,18 +853,18 @@ class NativeGate:
         self.accepted[module]=accepted
         print("R95_HEAD117_MODULE_ACCEPTED "+json.dumps(accepted),flush=True)
         self.require_integrity()
-        assert [x["name"] for x in self.receipts]==["01-audit","02-compile","02-replay","02-audit"]
-        assert len(self.accepted)==2 and set(self.accepted)==set(EXPECTED_MODULES)
+        assert [x["name"] for x in self.receipts]==["01-compile","01-replay","01-audit"]
+        assert len(self.accepted)==1 and set(self.accepted)==set(EXPECTED_MODULES)
         assert [e for t in self.scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
         preflight()
         record("accepted-targets.json",{"status":"STANDALONE_ACCEPTED_ALL_TARGETS",
-            "mode":"standalone-original-compile-replay-resumption-plus-new-module",
+            "mode":"standalone-original-composite-context-plus-new-module",
             "source_commit":current_head,"original_source_packet_commit":self.scope["source_commit"],
-            "modules":self.accepted,"endpoint_count":3,"explicit_imported_types":3,
-            "strict_compilations":1,"official_same_object_replays":1,"imported_audit_processes":2,
-            "native_processes":4,"resumed_original_compile_replay_stages":2,
-            "original_stage_provenance":origins[:2],"old_source_object_files_unchanged":18,
-            "resumed_source_object_files_unchanged":2,"old_module_builds":0,"old_module_replays":0,
+            "modules":self.accepted,"endpoint_count":1,"explicit_imported_types":1,
+            "strict_compilations":1,"official_same_object_replays":1,"imported_audit_processes":1,
+            "native_processes":3,"resumed_original_compile_replay_stages":0,
+            "restored_composite_module_count":1,"old_source_object_files_unchanged":20,
+            "resumed_source_object_files_unchanged":0,"old_module_builds":0,"old_module_replays":0,
             "old_mathematical_credit":0,"new_tool_builds":0,"canonical_verifier_invoked":False,
             "canonical_replay_ledger_used":False,"new_trace_files":0,"new_ledger_entries":0,
             "scope_sha256":digest(SCOPE),"dependency_context_sha256":digest(EVIDENCE/"dependency-context.json"),
@@ -925,7 +898,7 @@ def collect():
             rel=module_path(target["module"],suffix)
             path=CONTEXT/rel
             if path.is_file(): put(EVIDENCE/"actual-target-files"/rel,path.read_bytes())
-    for index in range(1,3):
+    for index in range(1,2):
         path=CONTEXT/("ImportedAudit"+str(index)+".lean")
         if path.is_file(): put(EVIDENCE/"actual-imported-audits"/(path.name+".txt"),path.read_bytes())
     for name in CONTROL_FILES:
