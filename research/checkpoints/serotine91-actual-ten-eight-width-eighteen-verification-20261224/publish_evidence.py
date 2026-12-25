@@ -53,7 +53,7 @@ def load(name, path):
     return module
 
 def validate_module(actual, prep, directory, spec, index, result, source_commit, workflow_run, prior):
-    controller = load("r91_17159_publisher_driver", directory / "width_seventeen_gate.py")
+    controller = load("r91_17159_publisher_driver", directory / "width_eighteen_gate.py")
     helper = load("r91_17159_publisher_helper", directory / "successor_gate.py")
     row = spec["modules"][index]
     name = row["module"]
@@ -74,7 +74,7 @@ def validate_module(actual, prep, directory, spec, index, result, source_commit,
     control = json.loads(control_path.read_text())
     prepared_row = control["modules"][index]
     require(sha(control_path) == result["control_sha256"]
-            and result["driver_sha256"] == sha(directory / "width_seventeen_gate.py")
+            and result["driver_sha256"] == sha(directory / "width_eighteen_gate.py")
             and sha(actual / "control.json") == result["control_sha256"]
             and json.loads((module_output / "evidence/control.json").read_text()) == prepared_row,
             "Actual control/driver differs")
@@ -216,9 +216,9 @@ def main():
         "branch": BRANCH, "module_statuses": statuses, "accepted_modules": accepted,
         "accepted_endpoints": [name for row in accepted for name in row["endpoints"]],
         "accepted_endpoint_groups": {
-            "actual_ten_eight_width_seventeen": [name for row in accepted for name in row["endpoints"]],
+            "actual_ten_eight_width_eighteen": [name for row in accepted for name in row["endpoints"]],
         },
-        "scope": "For the SAME actual196 canonical current row with width at least six, six-prefix [1,7,15,10,9,8] 和 seventh coefficient3, derive width at least seventeen while retaining the SAME nine selected canonical rows 和 L=H+4. No extra age, outgoing clock, palindrome, first-hit premise, occurrence or whole-root exclusion is added.",
+        "scope": "For the SAME actual196 canonical current row with width at least six, six-prefix [1,7,15,10,9,8] 和 seventh coefficient3, derive width at least eighteen while retaining all nine selected canonical rows 和 L=H+4. Apply the accepted oldest-width13 mod11 obstruction to the SAME oldest row. No extra public age, clock, palindrome, first-hit premise, occurrence or whole-root exclusion.",
         "files": {str(path.relative_to(target)): {"bytes": path.stat().st_size, "sha256": sha(path)}
                   for path in sorted(target.rglob("*")) if path.is_file()},
     }

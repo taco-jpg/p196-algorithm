@@ -281,7 +281,7 @@ def main():
                 "full_type_examples": len(row["type_examples"]), "object_bytes": obj.stat().st_size,
                 "native_processes": h.NATIVE_PROCESSES - before,
                 "dependency_compilations": 0, "dependency_replays": 0,
-                "scope": "For the SAME actual196 canonical current row with width at least six, six-prefix [1,7,15,10,9,8] 和 seventh coefficient3, derive width at least seventeen while retaining the SAME nine selected canonical rows 和 L=H+4. No extra age, outgoing clock, palindrome, first-hit premise, occurrence or whole-root exclusion is added.",
+                "scope": "For the SAME actual196 canonical current row with width at least six, six-prefix [1,7,15,10,9,8] 和 seventh coefficient3, derive width at least eighteen while retaining all nine selected canonical rows 和 L=H+4. Apply the accepted oldest-width13 mod11 obstruction to the SAME oldest row. No extra public age, clock, palindrome, first-hit premise, occurrence or whole-root exclusion.",
             }
             h.require(result["native_processes"] == 3, "Exactly three stages for this target required")
             h.save(module_output / "result.json", result)
@@ -304,7 +304,7 @@ def main():
             "accepted_modules": accepted, "endpoints": endpoints,
             "native_processes": h.NATIVE_PROCESSES, "dependency_compilations": 0, "dependency_replays": 0,
             "endpoint_groups": {"actual_ten_eight_width_eighteen": endpoints},
-            "scope": "For the SAME actual196 canonical current row with width at least six, six-prefix [1,7,15,10,9,8] 和 seventh coefficient3, derive width at least seventeen while retaining the SAME nine selected canonical rows 和 L=H+4. No extra age, outgoing clock, palindrome, first-hit premise, occurrence or whole-root exclusion is added.",
+            "scope": "For the SAME actual196 canonical current row with width at least six, six-prefix [1,7,15,10,9,8] 和 seventh coefficient3, derive width at least eighteen while retaining all nine selected canonical rows 和 L=H+4. Apply the accepted oldest-width13 mod11 obstruction to the SAME oldest row. No extra public age, clock, palindrome, first-hit premise, occurrence or whole-root exclusion.",
         })
         print(json.dumps({"status": "ONE_MODULE_ONE_ENDPOINT_PASS", "native_processes": 3}))
         return 0
