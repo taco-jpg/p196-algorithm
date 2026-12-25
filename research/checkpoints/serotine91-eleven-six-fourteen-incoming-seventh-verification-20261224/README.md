@@ -1,7 +1,9 @@
-# Incoming seventh R1 verification
+# Incoming seventh R2 verification
 
-One repaired source, three unchanged full endpoints, three new original stages. Exactly 20 genuine imports and their original acceptance records are copied without old proof execution; reachable project closure is 21. The sole direct parent remains genuine d396 ActualElevenFifthThirdGrowth, with its complete original 19-module context.
+One source repair, three unchanged full endpoints, three new original stages. Exactly20 genuine dependencies and their original acceptance records are copied with zero old proof processes; project closure21. The sole direct parent remains genuine d396 ActualElevenFifthThirdGrowth with its original19-module context.
 
-Original candidate 074199 failed its first compile at carrier 2b24fa8, run 51815605585. All 11 original raw files and its full custody ledger are retained under history/original-failure-2b24/. It remains native 1 / accepted 0. R1 adds only three explicit binary carry splits; all public types, complete audit, imports, and actual wrappers are unchanged. The controller changes only two preparer source-owner/hash literals and documentary source/review bindings. Driver, publisher, native block, runtime, caps, accepted contexts, and workflow template are byte-identical.
+Original074 failed at2b24/run51815605585. Original R1 candidate405 failed atfb36/run51819599834. Both remain native1/accepted0. The complete fb36 raw11 files and raw custody wrapper are preserved under history/original-failure-fb36/. All older histories remain unchanged; no failed original command or hash is rewritten.
 
-Required first parent is the actual failed carrier 2b24fa8ea97603bfb2bc2fad9f647e83d2978c9c. Root alone activates after independent controller review and fresh expected-head checks. This local packet has run no native proof stage and makes no claim that R1 is accepted.
+R2 normalizes the two supplied f4 heads, derives the common f5/back5/low6 equation, and uses the original actual back quotient. The other edit adds two indentation spaces beneath a local have. All public types, full audit, private helpers, actual wrappers, imports and options are unchanged. Source7ee86/a103 and its independent review are exact.
+
+Only two preparer source-owner/hash literals and documentary source/review bindings change. Driver, publisher, native1015, runtime, caps, accepted contexts and workflow template are unchanged. Required primary parent is actual failure fb36db34c684a7729256601ebe084eed5a2489a4. Root alone activates after independent controller review and fresh expected-head checks. No R2 native stage has been executed or accepted.
