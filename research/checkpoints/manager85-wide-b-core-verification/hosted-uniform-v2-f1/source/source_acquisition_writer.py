@@ -3,33 +3,33 @@ import urllib.request
 SOURCES = [
   {
     "path": "uniform_transport_common.py",
-    "git_blob": "3b63ee8aeda47a2814cc0a99d5c7f998546c45cc",
+    "git_blob": "aab260985695155d547e87d01940e51bf02a2978",
     "bytes": 26964,
-    "sha256": "0f0bd440061f66d991fbdaa38801c844940b99c98c0f4dc0f823e8a196b0d144"
+    "sha256": "2b1d326d71a8b945d849e7e02417867d8518c8d47fc586434d3c4a6efbec50f1"
   },
   {
     "path": "uniform_materializer.py",
-    "git_blob": "36d7a57fb3fef292094c70cfbdcdfbec45aae148",
+    "git_blob": "4ff1fb4dd2b0de18025b063e8707c7588a02a6d8",
     "bytes": 9817,
-    "sha256": "eda45878401cbc7dab1b1ff93016dfa192451c6811ae6537cb4c91d081f7aeca"
+    "sha256": "5b59ed83831b6e9c52288b67d66853a775eea51916a9cf24c6c797a068f1105a"
   },
   {
     "path": "uniform_guard_checks.py",
-    "git_blob": "23a7b0f421c7c80b2eac7886b1fd2712f523447a",
+    "git_blob": "3b388c9a31738ad080e46afcea817802e3ad7be8",
     "bytes": 6839,
-    "sha256": "6ddf8f0fe6cb634b2cd1bdb53cf0c4aba4c1c53a85db99b484b2c36772cd8681"
+    "sha256": "b4180106c2c054724cd7c72d70f38e735f9faf2e71eef28478824d7cef34c1b1"
   },
   {
     "path": "uniform_preflight.py",
-    "git_blob": "7c249c79eeaaba7ddc4cb404c189bf04d9db0d82",
+    "git_blob": "7ebd3fee9f14b67873f69298fd02066b34f5e798",
     "bytes": 7773,
-    "sha256": "ecc50691dd86b73cebd018d8a13c0a31dc9bd7afe04045a666358e2cbc934a29"
+    "sha256": "d490a5e567e43759ecdff9138c1854007e026be16854d47f846cdef75897a6ba"
   },
   {
     "path": "uniform_grant_bridge.py",
-    "git_blob": "842dee5de226934b7f100488e4f1d242913dbded",
-    "bytes": 34744,
-    "sha256": "9194c815d2778c4a73b25e598648c23879062759b69320bdbd117cb8949f1e9a"
+    "git_blob": "0db299c353bb8375eb04a2db6543bba649d62fce",
+    "bytes": 34756,
+    "sha256": "2d8b3e614eaa3a2dd0d2f98f8038c8067d2944d4b40d52f9ff716df48fe36cea"
   },
   {
     "path": "uniform_terminal_export.py",
@@ -39,21 +39,21 @@ SOURCES = [
   },
   {
     "path": "uniform_native_outer.py",
-    "git_blob": "96901d7bf5708fb02971dd4de65ccde8dc2dd05e",
+    "git_blob": "8489e27751f7c67052198b0f7afa3aeccd768537",
     "bytes": 8475,
-    "sha256": "4d51267ee4727c8fd206b34a06c7fae66faade956e61d9764044bc40fdca7c91"
+    "sha256": "dda3bbf6c87e15f7d6b49160a1642049590fecc8fe3a2bbb0ee6dc22d37def1a"
   },
   {
     "path": "uniform_config.template.json",
-    "git_blob": "a3323dc589dc8ac239dbf7fa84ec67149a6a206b",
-    "bytes": 2804,
-    "sha256": "abc91bf3cff7d6f5229f24044382140e1395d7f3cffbeef1c72ce2bed2af103e"
+    "git_blob": "d64a2481638fe3f9aaaa3fc9f3f032c059262838",
+    "bytes": 2805,
+    "sha256": "8ed93222bcbe74bd7f2c23cc9c9335d89f16a60e559437e09d0fe0354a6cead4"
   },
   {
     "path": "uniform_protocol.json",
-    "git_blob": "27e793126f4036bfd4ef56b57e1ecb3be934a188",
-    "bytes": 12415,
-    "sha256": "7622346fe656f435d8d72f13386b4f3a0a2c2f44fa6958b97cbacfcd4fa27eb9"
+    "git_blob": "44a5d15a8e2a3b49a2e78814b4fda21f141f2c9b",
+    "bytes": 13717,
+    "sha256": "c95f54e18a17a28317cc965c110bc61b101948e335175a2a5b7f5970c9782e98"
   },
   {
     "path": "assemble_uniform_successor.py",
@@ -111,21 +111,21 @@ SOURCES = [
   },
   {
     "path": "uniform_successor_authority_overlay.py",
-    "git_blob": "49315770bb7a6fff15d986b119f85883ee7fa0e8",
+    "git_blob": "6119121007a63570eb6fef3cb91a5d7edce22a30",
     "bytes": 11171,
-    "sha256": "28690e5e623e1ce978f163e2b532de84d03b87f88e9fc05d190276714d11adb5"
+    "sha256": "a9c97608fbe5e4b17884055b54ac9da165d8f7dc927ff9f4ee07b65a11194ae4"
   },
   {
-    "path": "allocation7322.json",
-    "git_blob": "ed16e8cd3627079c435cc4c68bbab8efdde54d2d",
-    "bytes": 7647,
-    "sha256": "4c442f23d1641f14584af59303ba3c560610738e7ce114e39f72a0b253f54389"
+    "path": "allocation_current.json",
+    "git_blob": "3ada10353335c53ca3c171085b92c4274e242caa",
+    "bytes": 16382,
+    "sha256": "1d2a193cda679c25fad460534061cda7491b68be758138216acd811207ffcaf2"
   },
   {
     "path": "independent_successor_authority_review.json",
-    "git_blob": "4b0f7fbb401775b20dd7385198a4dd68dbf05f7a",
-    "bytes": 32534,
-    "sha256": "13034d825e662e07b440250fc1e622e6d636f1adebda55db2527b55307573723"
+    "git_blob": "4bfe3d522b2216d14348c230cd36ed1785daeb1f",
+    "bytes": 37384,
+    "sha256": "336061fe36fa8f6e55c8ac7fd0c7afd99ff221168c824544a5d2f2352b9064a8"
   }
 ]
 REPO = "taco-jpg/p196-algorithm"

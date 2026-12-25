@@ -11,16 +11,16 @@ async function runHostedUniform(tools,load,store,notify) {
  function require(ok,msg){if(!ok)throw Error(msg);}
  function sc(r){require(r&&!r.isError,"Tool reported an error");return r.structuredContent;}
  function doc(r){const s=sc(r);require(typeof s.content==="string","Missing complete fetched body");return JSON.parse(s.content);}
- function evidence(key,v){store("manager181_hosted_uniform_successor1_"+key,v);return v;}
+ function evidence(key,v){store("manager181_hosted_uniform_successor2_"+key,v);return v;}
  const traces=[];let lastNotice=0;
  function progress(stage,extra={}){const p={stage,observed_at:new Date().toISOString(),...extra};traces.push(p);evidence("progress",traces);if(Date.now()-lastNotice>20000||stage==="GRANT_DELIVERED"){notify(p);lastNotice=Date.now();}}
  try {
 
 
  const candidate=load("manager85_uniform_activation_candidate"),attempt=1,commit=candidate.commit_sha;
- require(candidate.transport_review_passed===true&&candidate.native_task_id===G1&&candidate.native_fence===2,"Exact reviewed Uniform candidate required");
+ require(candidate.transport_review_passed===true&&candidate.native_task_id===G1&&candidate.native_fence===3&&candidate.native_allocation_event===7425,"Exact reviewed Uniform candidate required");
  require(load("manager85_g1_actual_finish_result")?.structuredContent?.task?.resultEventId===7212,"Actual accepted G1 task completion missing");
- require(!load("manager181_hosted_uniform_successor1_activation_requested"),"This Uniform activation was already requested; inspect actual state");
+ require(!load("manager181_hosted_uniform_successor2_activation_requested"),"This Uniform activation was already requested; inspect actual state");
  const ref=doc(evidence("pre_activation_ref",await tools.mcp__codex_apps__github_fetch({url:"https://api.github.com/repos/"+repo+"/git/ref/heads/"+branch})));
  require(ref.object.sha===candidate.parent_sha,"Uniform branch parent changed");
  evidence("activation_requested",true);
@@ -60,10 +60,10 @@ async function runHostedUniform(tools,load,store,notify) {
   await sleep(2000);
  }
  require(preflightPassed,"Actual Uniform preflight not completed in bounded wait");
- const gr=evidence("uniform_claim",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_renew({session,taskId:G1,fence:2}));
- const rr=evidence("r88_claim",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_renew({session,taskId:R88,fence:4}));
- require(sc(gr).task.agentNumber===181&&sc(gr).task.fence===2&&sc(gr).task.status==="active","Uniform current claim mismatch");
- require(sc(rr).task.agentNumber===181&&sc(rr).task.fence===4&&sc(rr).task.status==="active","Parked R88 current claim mismatch");
+ const gr=evidence("uniform_claim",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_renew({session,taskId:G1,fence:3}));
+ const rr=evidence("r88_claim",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_renew({session,taskId:R88,fence:5}));
+ require(sc(gr).task.agentNumber===181&&sc(gr).task.fence===3&&sc(gr).task.status==="active","Uniform current claim mismatch");
+ require(sc(rr).task.agentNumber===181&&sc(rr).task.fence===5&&sc(rr).task.status==="active","Parked R88 current claim mismatch");
  store("manager85_uniform_native_claim_current",gr);store("manager85_r88_current_native_claim",rr);
  const sync1=evidence("fresh_scope_sync",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_sync({session,after:candidate.inspected_through_cursor,limit:100}));
  require(!sc(sync1).hasMore,"Fresh scope sync was not completely read");
@@ -72,7 +72,7 @@ async function runHostedUniform(tools,load,store,notify) {
  const decision=evidence("scope_decision",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_post({
   session,requestId:"manager181-hosted-uniform-"+rid+"-a"+attempt+"-current-scope",kind:"message",target:"all",replyTo:candidate.native_allocation_event,
   subject:"181: actual Uniform preflight passed; fresh scoped execution decision",
-  text:"Actual Uniform run "+rid+" / attempt "+attempt+" / job "+job.id+" / source "+commit+" completed DATA recovery 和 inactive preparation/guards. Root181 holds Uniform fence2 和 parked R88 fence4. Under ROOT181_UNIFORM_AFTER_ACCEPTED_G1_ONLY, select only "+G1+"; overlapping new allocations=[]. Original G1 is independently accepted by7212 和 released by7168. Scope97 accepted inputs,2 new modules,6 endpoints,max6 native stages; no old source/object rebuild or replay. Bound allocation "+candidate.native_allocation_event+" and scope "+candidate.native_scope_sha256+" remain exact. This scoped decision makes no global roster or old-host cleanup claim; historical6851 remains UNKNOWN. Exact final grant still requires actual readiness and executable-guard review.",
+  text:"Actual Uniform run "+rid+" / attempt "+attempt+" / job "+job.id+" / source "+commit+" completed DATA recovery 和 inactive preparation/guards. Root181 holds Uniform fence3 和 parked R88 fence5. Under ROOT181_UNIFORM_AFTER_ACCEPTED_G1_ONLY, select only "+G1+"; overlapping new allocations=[]. Original G1 is independently accepted by7212 和 released by7168. Scope97 accepted inputs,2 new modules,6 endpoints,max6 native stages; no old source/object rebuild or replay. Bound allocation "+candidate.native_allocation_event+" and scope "+candidate.native_scope_sha256+" remain exact. This scoped decision makes no global roster or old-host cleanup claim; historical6851 remains UNKNOWN. Exact final grant still requires actual readiness and executable-guard review.",
   verification:{status:"unverified",log:"Fresh actual task and scope decision only; no new Uniform proof acceptance."}}));
  const sync2=evidence("post_decision_sync",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_sync({session,after:sc(sync1).cursor,limit:100}));
  require(!sc(sync2).hasMore&&sc(sync2).cursor>=sc(decision).event.seq,"Actual current decision not covered by service cursor");

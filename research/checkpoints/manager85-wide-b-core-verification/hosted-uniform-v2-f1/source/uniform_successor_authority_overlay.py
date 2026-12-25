@@ -62,15 +62,15 @@ def apply_overlay(c,original,destination,assembly_raw,allocation_raw,allocation_
     allocation=c.decode_json(allocation_raw);task=claim(allocation['native_claim'])
     ev=event(allocation['allocation_event'])
     c.need(set(authority)==set(c.IDENTITY_FIELDS)
-           and authority['native_task_id']==TASK and authority['native_fence']==2
+           and authority['native_task_id']==TASK and authority['native_fence']==3
            and authority['native_owner_agent_number']==authority['executor_agent_number']==181
-           and task['taskId']==TASK and task['fence']==2 and task['agentNumber']==181
+           and task['taskId']==TASK and task['fence']==3 and task['agentNumber']==181
            and task['status']=='active'
            and ev['actor']=='agent:181' and ev['sender']['kind']=='agent'
            and ev['sender']['number']==181 and ev['kind']=='message'
-           and type(ev['seq']) is int and ev['seq']>7239
+           and type(ev['seq']) is int and ev['seq']>7322
            and authority['native_allocation_event']==ev['seq'],
-           'Actual successor181/fence2 allocation required; historical85 is not current')
+           'Actual successor181/fence3 allocation required; historical85 is not current')
     c.need(allocation['schema']=='manager85-uniform-v2-actual-allocation-v1'
            and allocation['current_scope_event']==authority['current_scope_event']
            and allocation['priority_order_event']==authority['priority_order_event']
