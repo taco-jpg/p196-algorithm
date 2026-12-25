@@ -1,13 +1,13 @@
-# P196 continuation — checkpoint27
+# P196 continuation — checkpoint28
 
-Four further modules are accepted after their original strict Lean4.19 compilations, official replay of the same compiled objects, 和 imported endpoint axiom checks. Every new source/object/receipt triple has independent terminal bindings 和 root data checks.
+Nine original completed Lean modules are accepted after their strict compilations, official replay of the same objects, imported endpoint axiom audits, two independent evidence bindings 和 root data checks. The recovered prefix contains25 audited endpoint symbols 和27 successful original stages.
 
-For an original positive304*k return, a complete root ending[a,17,9,0,1,1,4] forcesa=2 or11. With one more preceding coefficientz, z lies in[2,6,7,11,15,16]. The same returned family reaches the actual phase5 suffix[D,11,11,11,6], where the coefficient/carry pair is(5,0) or(7,1).
+The substantive new root exclusion is the full/free suffix[0,1,1,4], at every width 和 every positive304*k whole-clock period in the original eight-cell returning-cap family. The actual phase5 seven-branch obstruction closes the final17-predecessor case. No decimal196 entry or global P196 theorem is claimed.
 
-The repaired TenClosingProfile supplies the original final two rows for roots ending[13+e,10,1,4], e<=1: the penultimate row ends[a,5,9,10], a=1 or10; the final row ends[6,15,0], with actual prefix carrye. No auxiliary returned family is substituted.
+The scope audit also identified a stronger previously accepted theorem: ClosingPair proves6<=y for a root ending[x,y,10,4]. Root exclusions in the later third1/penultimate10 chain are therefore alternative derivations. The accepted module inventory is135 post-v13 modules,335 audited symbols 和299 immutable source/object pairs; it is not a count of independent discoveries. SeeROOT_SUFFIX_SCOPE.md.
 
-Accepted inventory:126 post-v13 mathematical modules,310 audited endpoint symbols,290 immutable source/object pairs. These counts include corollaries 和 consumers. P196 remains unresolved.
+The original remainder process exited1 when shared storage filled during the next compilation receipt write. Its running master, missing final manifest, empty temporary files 和 unaccepted TenTenTail object remain unchanged. No successful compile exit is inferred for that object. The exact raw interruption is saved in Library 和 Git.
 
-The failed SevenObstruction 和 FourteenTenPredecessors invocations remain preserved. Their reviewed source repairs await a fresh invocation. Continuation02 is being frozen with four independent groups containing40 pending targets 和114 endpoint symbols. Its inputs will be the exact accepted290-pair registry.
+The remaining native work is being frozen for RAM storage with exact readonly copies of accepted inputs. Five independent groups contain33 pending modules 和94 endpoint symbols. No accepted proof is scheduled for reexecution. New third12 source narrows[x,12,1,4] to x16/17/18; independent source review passed, strict verification remains pending. The third14 extension is still an unreviewed arithmetic draft with its physical adapter unfinished.
 
-NineZero is an additional source-only candidate, currently under independent review; it is excluded from continuation02 和 from accepted counts. All older research 和 actual failures remain accessible through checkpoint26.
+P196 remains unresolved. All prior sources, failures, accepted objects 和 continuation histories remain reachable through checkpoint27.
