@@ -57,8 +57,8 @@ ADAPTER_BYTES=17907
 TARGET_DESCRIPTOR_SHA="ff813c4fafe77f2ee6da0b9bd255ea5dedb26a36a2ab2eb25ccfa6af12377080"
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
-  "bytes": 10525,
-  "sha256": "0a88cbcba6caca6edfae9c1c0c7a1fb93a22dc6a17f473906390f5ced101ad40"
+  "bytes": 11973,
+  "sha256": "7a6ea2c2c36331c70ade4fb1ecfc2691d1de5abc577a6f3a6c987c3f2af885e8"
  },
  "LEGACY_IMPORTS.json": {
   "bytes": 68229,
@@ -77,8 +77,8 @@ INPUT_PINS={
   "sha256": "4ce7b644c15c1712718c1cf087b91752cbc35c5cabfa1a7060e18aeb4765b434"
  },
  "WIDTH19_INTAKE.json": {
-  "bytes": 4651,
-  "sha256": "a7415ea31d7993a6feab7f8644a98beb4d1f19ea273f9b5d7518d752d1c3677f"
+  "bytes": 11994,
+  "sha256": "7f16e1443ed2b6ebab6b0f23d04c494045ca68c01302728da961e590c943cdb8"
  },
  "ORIGINAL_SEVEN_PROJECT_CLOSURE.json": {
   "bytes": 8421,
