@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.TenEightTenFiveRankCycle","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/TenEightTenFiveRankCycle.lean.txt","bytes":63415,"sha256":"cc5d2c9f54397003d1889d2416fa7405c378f802b299dce67b2c9085e6612c12","audit":{"path":"audits/TenEightTenFiveRankCycle.lean","bytes":1243,"sha256":"b2f0a808a30122326cfa111ba890b5d1789734b0f098144219e6381d774ce92e"},"endpoints":["P196.Actual196NongrowthAdjacency.TenEightTenFiveRankCycle.reachable_cycle_blocks_checked_ranks"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.NineNineZeroSeventeenRefinedAncestry","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/NineNineZeroSeventeenRefinedAncestry.lean.txt","bytes":6779,"sha256":"65516ee71af9c366af1b860c422565d4cf5cef74b7da16a5532a162962f86e33","audit":{"path":"audits/NineNineZeroSeventeenRefinedAncestry.lean","bytes":2792,"sha256":"f221338fbf057fbd678a5241f83c7b736cded1d26e6374b8d65e72b8d27d5eff"},"endpoints":["P196.Actual196NongrowthAdjacency.NineNineZeroSeventeenRefinedAncestry.numeric_after_six_nine_nine_zero_seventeen_refined"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -96,7 +96,7 @@ def main():
     result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":1,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module reachable prefix cycle rank obstruction: two original prefix imports, one endpoint, three new native stages; P196 unresolved."}
+            "scope":"Archival one-module refined99017 consumer: 22 accepted imports, one endpoint, three new native stages; P196 unresolved."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
@@ -184,14 +184,24 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        expected_imports={"P196.Agent104P620Witness.PrefixInverse","P196.Agent104P620Witness.PrefixCertificate"}
-        need(set(imported)==expected_imports,"Exactly two accepted prefix imports required")
-        for module,source_sha,object_sha,trace_sha,accepted_key in (
-            ("P196.Agent104P620Witness.PrefixInverse","0a93622752fa22cf6c8de2efc8500dc313498d59831bb0e5381b3b351e0ab03e","d779a5706f135900b3e3020bfa39db83b1a95714706f1433af64befa24ed95cc","72eeecb87d084a2c3d7bd2158643fdc8a50019a8cc3fc5387d51305f02124389","aad7008aab415789415c78eda6a656eae79acb4a4727cda7b91bc15cbd95f963"),
-            ("P196.Agent104P620Witness.PrefixCertificate","2b125b95c61604da41821eee4e58ce9a50f4039a7e43117a42194e6560adfca9","3e3da072918e47138b09d3844b06d6d8945620805b5516a47c3ccdc1bcc11278","96393d7016d24c7c55325d32040f1747770d4fe8d5602702fd22687c5af28f5f","46775de1b3a2808ee09a9c38b828558be619af62528c10491f20cfbb24f92be9")):
-            need(imported[module]["identity"]==(source_sha,object_sha,trace_sha) and
-                 imported[module]["accepted_key"]==accepted_key,
-                 "Original accepted prefix source/object/trace/key changed")
+        expected_imports={"P196.Actual196NongrowthAdjacency.GrowingThirteenEarlierHistory","P196.Actual196NongrowthAdjacency.GrowingThirteenFourCases","P196.Actual196NongrowthAdjacency.GrowingThirteenNongrowingEarlierProfile","P196.Actual196NongrowthAdjacency.GrowingThirteenPredecessor","P196.Actual196NongrowthAdjacency.GrowingThirteenSecondHighWidthTwelve","P196.Actual196NongrowthAdjacency.GrowingThirteenWidthTen","P196.Actual196NongrowthAdjacency.IncomingFourNineTenEight","P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeen","P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeenReachable","P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth","P196.Actual196NongrowthAdjacency.NineNineZeroSeventeenThreeStepAncestry","P196.Actual196NongrowthAdjacency.SixTwelveSeventeenAncestryClock","P196.Agent104P620Witness.PrefixInverse","P196.Agent105NumericDecoder.Agent105DecoderLocal9df76b","P196.Agent1PeriodicEighteenReturn.RunAncestry","P196.Direct196Nongrowth.IncomingNineNine","P196.Direct196Nongrowth.OuterOneSupport","P196.Direct196Nongrowth.OuterOneSupportScalar","P196.Direct196Nongrowth.OuterOneSupportWitness","P196.Drafts.Agent19Session8ff2acAgent19Session8ff2ac.ResidualFivePredecessorFilter","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Foundations.LychrelDigitSums"}
+        need(set(imported)==expected_imports,"Exactly 22 accepted refined99017 imports required")
+        prefix="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
+        need(imported[prefix]["identity"][0]=="16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
+             "Frozen PrefixObstruction source changed")
+        for module,source_sha,object_sha in (
+            ("P196.Direct196Nongrowth.OuterOneSupportScalar","7f4a9f43714ce0559a52fadf97b80ae7f2726d43b4b5949abc3be4c64b70eb13","d9296675753264a0611131356af9ecfe186be6b5a3c5203d09ad44d19575e29b"),
+            ("P196.Direct196Nongrowth.OuterOneSupportWitness","9718b4f0fe8902ab627ce45c5b7c05d982ff0ecca1eac20be0de409a327d0310","94210810d50d9c631c000cb4146e67d3a622f6b658011f1d01307300c6670db4"),
+            ("P196.Direct196Nongrowth.OuterOneSupport","f335cfa1484f25fec2423bea2e6e7814a1928a885ad43a283dddbc9596ed2d78","8531ce0a65c054957643da735060fec6f2650e47c6e76e5f51b300591d806afa")):
+            need(imported[module]["identity"]==(source_sha,object_sha,None) and
+                 imported[module]["accepted_key"] is None,
+                 "Original R91 source/object/receipt identity changed")
+        for module,source_sha,object_sha in (
+            ("P196.Actual196NongrowthAdjacency.GrowingThirteenPredecessor","47591567b354a9242b4cfa896de0f6504abaea2d43c7812b92ce1d1856a6879d","9b1f495f4cff5285f45fd81e47ef8de1fc74f8d88d0a0eaac96772eac9acaaf2"),
+            ("P196.Actual196NongrowthAdjacency.SixTwelveSeventeenAncestryClock","c24bd6893d00d5374f5578d1fac3577adc9ae96f48e7da234ce406a700511edf","0a5f4ee7122edddeaa22e0fd633d2f056756fcbee67211d657a2d81f9c9c6c05")):
+            need(imported[module]["identity"]==(source_sha,object_sha,None) and
+                 imported[module]["accepted_key"] is None,
+                 "Original accepted producer source/object/receipt identity changed")
         new={}
         for row in CANDIDATES:
             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")
