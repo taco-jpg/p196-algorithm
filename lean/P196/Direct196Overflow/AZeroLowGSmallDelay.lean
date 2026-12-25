@@ -70,7 +70,53 @@ private theorem low_H_prefix_scalar
     (_eh : (h+1)%10+3 = g)
     (hg : g = 4 ∨ g = 6 ∨ g = 9) :
     p = 8 ∧ l = 10 ∧ k = 0 ∧ j = 1 ∧ bl = 0 ∧ bk = 0 ∧ bj = 0 := by
-  rcases hg with hg | hg | hg <;> omega
+  have qlimits : p+bp < 10 ∧ 10 ≤ l+bl ∧ k+bk < 10 ∧
+      j+bj < 10 ∧ i+bi < 10 ∧ h+bh < 10 := by
+    clear _ep _el _ek _ej _ei _eh hg
+    omega
+  rcases qlimits with ⟨pbound,lbound,kbound,jbound,ibound,hbound⟩
+  clear _qp _ql _qk _qj _qi _qh
+  rw [Nat.mod_eq_of_lt kbound] at _ek
+  have jlt : j < 10 := by omega
+  rw [Nat.mod_eq_of_lt jlt,Nat.mod_eq_of_lt jbound] at _ej
+  rw [Nat.mod_eq_of_lt ibound] at _ei
+  have lmax : l ≤ 10 := by
+    have rem : (p+1)%10 < 10 := Nat.mod_lt _ (by decide)
+    omega
+  have lcases : l = 9 ∨ l = 10 := by omega
+  rcases lcases with hl | hl
+  · have hbl : bl = 1 := by omega
+    have hk : k = 9 := by
+      simpa only [hl,hbl,Nat.reduceAdd,Nat.reduceMod] using _el.symm
+    have hbk : bk = 0 := by omega
+    have hj : j = 9 := by
+      simpa only [hk,hbk,Nat.reduceAdd,Nat.reduceMod] using _ek.symm
+    omega
+  · have lmod : (l+bl)%10 = bl := by omega
+    rw [lmod] at _el
+    have hk : k = bl := by
+      simpa only [hl,Nat.reduceMod,Nat.zero_add] using _el.symm
+    have ksmall : k+1 < 10 := by omega
+    rw [Nat.mod_eq_of_lt ksmall] at _ek
+    have glow : 4 ≤ g := by rcases hg with hg | hg | hg <;> omega
+    have hsmall : h+1 < 10 := by
+      by_cases hn : h+1 < 10
+      · exact hn
+      · have hh : h = 9 := by omega
+        have em := _eh
+        simp only [hh,Nat.reduceAdd,Nat.reduceMod] at em
+        omega
+    rw [Nat.mod_eq_of_lt hsmall] at _eh
+    have ismall : i+1 < 10 := by
+      by_cases hn : i+1 < 10
+      · exact hn
+      · have hi : i = 9 := by omega
+        have hbi : bi = 0 := by omega
+        have em := _ei
+        simp only [hi,hbi,Nat.reduceAdd,Nat.reduceMod] at em
+        omega
+    rw [Nat.mod_eq_of_lt ismall] at _ei
+    rcases hg with hg | hg | hg <;> omega
 
 private theorem high_delay_strip_scalar
     (l k j bl bk bj : Nat)
