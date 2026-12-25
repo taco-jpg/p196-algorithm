@@ -1,0 +1,113 @@
+name: research-d13-first228-entry-chain-ci
+on:
+  push:
+    branches: [research/d13-first228-entry-chain-ci]
+    paths:
+      - 'research/ci/d13_first228_entry_chain/**'
+      - 'research/checkpoints/d13-first228-entry-chain/**'
+      - '.github/workflows/research-d13-first228-entry-chain-ci.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-d13-first228-entry-chain-ci
+  cancel-in-progress: false
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: chain
+            pins: '97e0b430451e56f4236f9cc513d0f6a60cc5328c937136656d5c4a74faf8de62'
+    runs-on: ubuntu-latest
+    timeout-minutes: 165
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/d13-first228-entry-chain-ci
+      P196_LANE: ${{ matrix.lane }}
+      PINS_SHA256: ${{ matrix.pins }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify all frozen inputs before restoration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          mkdir -p "$RUNNER_TEMP/d13-first228-entry-chain-$P196_LANE"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path("research/ci/d13_first228_entry_chain")
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pinfile=root/("source_pins_"+os.environ["P196_LANE"]+".json")
+          assert digest(pinfile)==os.environ["PINS_SHA256"]
+          c=json.loads(pinfile.read_text())
+          assert c["branch"]==os.environ["GITHUB_REF_NAME"] and c["lane"]==os.environ["P196_LANE"]
+          assert digest(root/"gate.py")==c["controller_sha256"]
+          for name,pin in c["public_files"].items():
+              p=Path(name)
+              assert p.is_file() and not p.is_symlink()
+              assert p.stat().st_size==pin["bytes"] and digest(p)==pin["sha256"]
+          for name,pin in c["public_git_files"].items():
+              p=Path(name)
+              assert p.is_file() and not p.is_symlink()
+              data=p.read_bytes()
+              assert len(data)==pin["bytes"]
+              assert hashlib.sha1(b"blob "+str(len(data)).encode("ascii")+b"\0"+data).hexdigest()==pin["blob"]
+          assert digest(root/"make_report.py")=="22951c3301324c4a7f43cbe2b1b6bd6d2d5c5e273ee9f11c76fe8fdb0a6c4ea7"
+          assert digest(root/"publish_lane.py")=="bccc7198d2663ae0366abb1267cecb9d3915bac9af05802933fbf5c12e499299"
+          assert digest(root/"CONTROLLER_DELTA.json")=="53f9b25eaf84c46dc29504fce9227bcef4330caa652ae16848f6708affdf6b41"
+          PY
+      - name: Install the exact Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-delay 2 --retry-max-time 30 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker runtime cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d13-first228-entry-chain-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            d13-left-main-
+            d13-local-replay-
+            d13-phase45-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify repaired FourSupport and original unstarted FullPorts
+        timeout-minutes: 155
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/d13_first228_entry_chain/gate.py \
+            "$P196_LANE" "$RUNNER_TEMP/d13-first228-entry-chain-$P196_LANE" "$PINS_SHA256" \
+            2>&1 | tee "$RUNNER_TEMP/d13-first228-entry-chain-$P196_LANE/driver.log"
+      - name: Preserve completed and failed target records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci research/checkpoints
+          python3 research/ci/d13_first228_entry_chain/make_report.py
+      - name: Publish actual completed and failed target outcomes
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ci/d13_first228_entry_chain/publish_lane.py
+      - name: Preserve exact sources objects logs and every intermediate outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-first228-entry-chain-${{ matrix.lane }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d13-first228-entry-chain-${{ matrix.lane }}/
+          if-no-files-found: warn
+          retention-days: 30
