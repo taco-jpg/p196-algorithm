@@ -8,8 +8,8 @@ import shutil, signal, stat, subprocess, sys, time, urllib.error, urllib.parse, 
 sys.dont_write_bytecode = True
 
 REPO = "taco-jpg/p196-algorithm"
-BRANCH = "research/e8-mixed-end-lap-source-prepare05"
-WORKFLOW = ".github/workflows/research-e8-mixed-end-lap-source-prepare05.yml"
+BRANCH = "research/e8-mixed-end-lap-source-prepare06"
+WORKFLOW = ".github/workflows/research-e8-mixed-end-lap-source-prepare06.yml"
 SCHEMA = "e8-mixed-end-lap-hosted-source-prepare-plan-v1"
 BASE = "d788998ed6ac44d7ec5c3549ab48990e47ec417d"
 BASE_TREE = "920207a90fd9c0209ec66ab9059bd149e27a532f"
