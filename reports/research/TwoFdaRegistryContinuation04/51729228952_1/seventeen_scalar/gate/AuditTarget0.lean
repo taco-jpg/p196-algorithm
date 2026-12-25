@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkSeventeenTwelveOpeningArithmetic
+#print axioms NeutralNineCap.EightBulkSeventeenTwelveOpeningArithmetic.opening_selection
