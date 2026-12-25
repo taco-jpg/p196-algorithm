@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroLowGUpperSixNext
+#print axioms Direct196Overflow.AZeroLowGUpperSixNext.six_survivor_two_columns_cases

@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroLowGUpperSixFirstLow
+#print axioms Direct196Overflow.AZeroLowGUpperSixFirstLow.first_arm_low_H_fourteen_impossible

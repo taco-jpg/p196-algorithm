@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroLowMiddleDelay
+#print axioms Direct196Overflow.AZeroLowMiddleDelay.growing_delay_at_most_one
+#print axioms Direct196Overflow.AZeroLowMiddleDelay.physical_growing_delay_at_most_one

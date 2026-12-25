@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroElevenFourTail
+#print axioms Direct196Overflow.AZeroElevenFourTail.eleven_four_two_columns
+#print axioms Direct196Overflow.AZeroElevenFourTail.sixteen_then_two_binary_columns
