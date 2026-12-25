@@ -1,0 +1,130 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNineFourRowEntry
+
+/-!
+SOURCE_ONLY_NATIVE_PENDING.
+Attach the full four-row 13,5,9 restriction to the actual decimal196 orbit.
+For a supplied canonical width A>=5, the accepted bound 2*A<=k+7
+provides k>=3. The three earlier rows and all finite joins are constructed,
+rather than assumed. No additional time or incoming-clock premise is used.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapActualThirteenFiveNineFourthNine
+
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor
+open P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNineFourRowEntry
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+private theorem canonical_pair_step
+    (n m : Nat) (d e p q : Nat → Nat) (L W : Nat)
+    (hd : Canonical n d L) (he : Canonical m e W)
+    (hp : ∀ i, i < L → columnSum d L i = p i)
+    (hq : ∀ i, i < W → columnSum e W i = q i)
+    (hstep : step n = m) :
+    nextWidth p L = W ∧
+      ∀ i, i < W → nextColumns p L i = q i := by
+  obtain ⟨f, hf, hfr⟩ := representation_next n d p L hd hp
+  have hfTime : Canonical m f (nextWidth p L) := by
+    simpa only [hstep] using hf
+  have hw : nextWidth p L = W :=
+    (DecimalQuantitativeMass.decimalLength_of_canonical
+      m f (nextWidth p L) hfTime).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical m e W he)
+  have hfW : Canonical m f W := by
+    simpa only [hw] using hfTime
+  have hPair : ∀ i, i < W → columnSum f W i = columnSum e W i :=
+    (ReverseAddInverse.same_width_step_eq_iff_pair_sums
+      m m f e W hfW he).mp rfl
+  refine ⟨hw, ?_⟩
+  intro i hi
+  have hi' : i < nextWidth p L := by omega
+  have hOutput := hfr i hi'
+  rw [hw] at hOutput
+  exact hOutput.symm.trans ((hPair i hi).trans (hq i hi))
+
+/-- The supplied actual196 source retains its complete entry predicate
+and forces the fourth output9, source coefficient9 and actual carry cuts.
+The width hypothesis itself provides every required earlier time. -/
+theorem actual196_thirteen_five_nine_fourth_nine
+    (k : Nat) (d a : Nat → Nat) (A : Nat)
+    (hcan : Canonical (orbit 196 k) d A)
+    (hrep : ∀ i, i < A → columnSum d A i = a i)
+    (hA : 5 ≤ A)
+    (h0 : nextColumns a A 0 = 13)
+    (h1 : nextColumns a A 1 = 5)
+    (h2 : nextColumns a A 2 = 9)
+    (h3 : nextColumns a A 3 = 9 ∨ nextColumns a A 3 = 14) :
+    ThirteenFiveNinePredecessorEntry a A ∧
+    nextColumns a A 3 = 9 ∧ a 3 = 9 ∧
+    carry a 4 = 1 ∧ carry a (A-4) = 0 := by
+  obtain ⟨e, V, he, _, hUpper⟩ :=
+    DecimalWidthGrowth.numeric196_width_bounds k
+  have hVA : V = A :=
+    (DecimalQuantitativeMass.decimalLength_of_canonical
+      (orbit 196 k) e V he).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (orbit 196 k) d A hcan)
+  have hk3 : 3 ≤ k := by omega
+  obtain ⟨d3, R, hd3, _, _⟩ :=
+    DecimalWidthGrowth.numeric196_width_bounds (k-3)
+  obtain ⟨d2, H, hd2, _, _⟩ :=
+    DecimalWidthGrowth.numeric196_width_bounds (k-2)
+  obtain ⟨d1, Q, hd1, _, _⟩ :=
+    DecimalWidthGrowth.numeric196_width_bounds (k-1)
+  let r : Nat → Nat := columnSum d3 R
+  let h : Nat → Nat := columnSum d2 H
+  let q : Nat → Nat := columnSum d1 Q
+  have hr : Admissible R r :=
+    NormalizationBridge.canonical_admissible (orbit 196 (k-3)) d3 R hd3
+  have hh : Admissible H h :=
+    NormalizationBridge.canonical_admissible (orbit 196 (k-2)) d2 H hd2
+  have hq : Admissible Q q :=
+    NormalizationBridge.canonical_admissible (orbit 196 (k-1)) d1 Q hd1
+  have ha : Admissible A a :=
+    NormalizationBridge.admissible_congr A (columnSum d A) a
+      (NormalizationBridge.canonical_admissible (orbit 196 k) d A hcan) hrep
+  have hstep32 : step (orbit 196 (k-3)) = orbit 196 (k-2) := by
+    change orbit 196 ((k-3)+1) = orbit 196 (k-2)
+    congr 1 <;> omega
+  have hstep21 : step (orbit 196 (k-2)) = orbit 196 (k-1) := by
+    change orbit 196 ((k-2)+1) = orbit 196 (k-1)
+    congr 1 <;> omega
+  have hstep10 : step (orbit 196 (k-1)) = orbit 196 k := by
+    change orbit 196 ((k-1)+1) = orbit 196 k
+    congr 1 <;> omega
+  obtain ⟨hwRH, hrh⟩ := canonical_pair_step
+    (orbit 196 (k-3)) (orbit 196 (k-2)) d3 d2 r h R H hd3 hd2
+    (fun _ _ => rfl) (fun _ _ => rfl) hstep32
+  obtain ⟨hwHQ, hhq⟩ := canonical_pair_step
+    (orbit 196 (k-2)) (orbit 196 (k-1)) d2 d1 h q H Q hd2 hd1
+    (fun _ _ => rfl) (fun _ _ => rfl) hstep21
+  obtain ⟨hwQA, hqa⟩ := canonical_pair_step
+    (orbit 196 (k-1)) (orbit 196 k) d1 d q a Q A hd1 hcan
+    (fun _ _ => rfl) hrep hstep10
+  exact thirteen_five_nine_four_row_entry_has_fourth_nine
+    r h q a R H Q A hr hh hq ha hA hwRH hrh hwHQ hhq hwQA hqa
+    h0 h1 h2 h3
+
+/-- The fourth14 alternative is impossible for the SAME actual196 source;
+no separate incoming-clock or time hypothesis is required. -/
+theorem actual196_thirteen_five_nine_fourteen_impossible
+    (k : Nat) (d a : Nat → Nat) (A : Nat)
+    (hcan : Canonical (orbit 196 k) d A)
+    (hrep : ∀ i, i < A → columnSum d A i = a i)
+    (hA : 5 ≤ A)
+    (h0 : nextColumns a A 0 = 13)
+    (h1 : nextColumns a A 1 = 5)
+    (h2 : nextColumns a A 2 = 9)
+    (h3 : nextColumns a A 3 = 14) : False := by
+  have hResult := actual196_thirteen_five_nine_fourth_nine
+    k d a A hcan hrep hA h0 h1 h2 (Or.inr h3)
+  have hNine : nextColumns a A 3 = 9 := hResult.2.1
+  omega
+
+#print axioms actual196_thirteen_five_nine_fourth_nine
+#print axioms actual196_thirteen_five_nine_fourteen_impossible
+
+end P196.Actual196NongrowthAdjacency.ZeroGapActualThirteenFiveNineFourthNine
