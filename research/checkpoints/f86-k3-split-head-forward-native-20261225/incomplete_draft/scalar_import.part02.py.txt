@@ -1,0 +1,88 @@
+
+def check_scalar_acceptance(packet, pins, m, paths, old_evidence, old_snapshot, additional):
+    """Compare the original Scalar 210-input context with this restored subset."""
+    receipt, old_pins, export = (read_json(paths[k]) for k in ("run", "gate_pins", "export_manifest"))
+    old_intake = read_json(old_evidence / "intake.json")
+    extra_intake = read_json(Path(additional["evidence"]) / "intake.json")
+    baseline = {r["module"]: r for r in old_intake["modules"]}
+    extras = {r["module"]: r for r in extra_intake["modules"]}
+    need(old_intake.get("status") == extra_intake.get("status") == "passed"
+         and len(baseline) == len(old_snapshot) == 207 and len(extras) == 5
+         and set(GLOBAL_NAMES) <= set(extras), "Original212 restoration must pass first")
+    for record, local in (("original207_manifest", "accepted_imports.json"),
+                          ("restore_imports", "restore_imports.py"),
+                          ("hydrator", "consumer_runtime_hydrate.py"),
+                          ("runtime_manifest", "runtime_manifest.json")):
+        need(Path(paths[record]).read_bytes() == (packet / local).read_bytes(),
+             "Original Scalar immutable input bytes differ: " + record)
+    need(original.lean_imports(Path(paths["source"]).read_bytes()) == IMPORTS
+         and Path(paths["audit"]).read_bytes() ==
+             (packet / "scalar_pending/ScalarFullTypeAudit.lean.txt").read_bytes(),
+         "Original Scalar source imports/literal audit differ")
+    a = m["authority"]
+    need(old_pins.get("schema") == 1 and old_pins.get("enabled") is True
+         and old_pins.get("toolchain") == TOOLCHAIN
+         and old_pins.get("runtime") == pins["runtime"]
+         and old_pins.get("limits") == pins["limits"]
+         and old_pins.get("context_conflicts") == []
+         and old_pins.get("new_scope") == m["upstream_scope"]
+         and old_pins.get("closure") == pins["closure"]
+         and old_pins.get("dependency_bindings") == pins["dependency_bindings"],
+         "Original enabled Scalar scope/runtime/limits/old authorities differ")
+    for key, expected in dict(FIXED_HELPERS, **{"run_gate.py": a["controller_sha256"]}).items():
+        need(old_pins["files"].get(key) == expected, "Original runtime source pin differs")
+    targets = old_pins.get("targets")
+    need(isinstance(targets, list) and len(targets) == 1, "Original target count differs")
+    target = targets[0]
+    need(target.get("module") == MODULE and target.get("source_sha256") == m["source_sha256"]
+         and target.get("audit_sha256") == AUDIT_SHA and target.get("source_imports") == IMPORTS
+         and target.get("audit_imports") == [MODULE] and target.get("endpoints") == [ENDPOINT]
+         and target.get("audit_print_names") == {ENDPOINT: ENDPOINT},
+         "Original target/source/full-type endpoint scope differs")
+    gm = read_json(paths["original_additional_manifest"])
+    current = original.parse_json(original.pinned_file(packet, pins["additional_imports"]["file"], pins))
+    need(gm.get("expected_import_count") == 3 and gm.get("expected_combined_import_count") == 210
+         and [r["module"] for r in gm["imports"]] == list(GLOBAL_NAMES)
+         and gm["imports"] == current["imports"][:3]
+         and original.digest(paths["original_additional_manifest"]) ==
+             old_pins["additional_imports"]["sha256"],
+         "Original Global3 source/object/null-key authority differs")
+    global_snapshot = {original.module_path(n, ".olean"): extras[n]["object_sha256"]
+                       for n in GLOBAL_NAMES}
+    combined = dict(old_snapshot)
+    combined.update(global_snapshot)
+    need(receipt.get("status") == "passed" and "failure" not in receipt
+         and receipt.get("source_commit") == a["source_commit"]
+         and receipt.get("pins_sha256") == a["pins_sha256"]
+         and receipt.get("source_ancestry") == old_pins["source_ancestry"] == pins["source_ancestry"]
+         and receipt.get("runtime") == old_pins["runtime"]
+         and receipt.get("canonical_activation") is False
+         and receipt.get("accepted_import_count") == 210
+         and receipt.get("original207_import_count") == 207
+         and receipt.get("additional_import_count") == 3
+         and receipt.get("accepted_import_snapshot") == old_snapshot
+         and receipt.get("additional_import_snapshot") == global_snapshot
+         and receipt.get("native_processes_started") == receipt.get("native_launch_attempts") == 3
+         and receipt.get("version_probes") == 0,
+         "Original completed receipt/scope/same-object context differs")
+    links = receipt.get("accepted_import_links")
+    need(isinstance(links, dict) and set(links) == set(combined)
+         and all(links[n].get("object_sha256") == v for n, v in combined.items()),
+         "Original Scalar210 object links differ")
+    graph = {n: [x for x in r["imports"] if x.startswith(("P196.", "P196Research13."))]
+             for n, r in baseline.items()}
+    graph.update({n: [x for x in extras[n]["imports"]
+                     if x.startswith(("P196.", "P196Research13."))] for n in GLOBAL_NAMES})
+    graph[MODULE] = IMPORTS
+    need(receipt.get("source_graph") == graph, "Original Scalar211-node source graph differs")
+    completed = receipt.get("targets")
+    need(isinstance(completed, list) and len(completed) == 1
+         and completed[0].get("module") == MODULE and completed[0].get("status") == "passed"
+         and completed[0].get("source_sha256") == m["source_sha256"]
+         and completed[0].get("audit_sha256") == AUDIT_SHA
+         and completed[0].get("object_sha256") == a["object_sha256"],
+         "Original completed source/object target differs")
+    axioms = completed[0].get("endpoint_axioms")
+    need(isinstance(axioms, dict) and set(axioms) == {ENDPOINT}
+         and isinstance(axioms[ENDPOINT], list) and set(axioms[ENDPOINT]) <= ALLOWED_AXIOMS,
+         "Original endpoint/axiom report differs")

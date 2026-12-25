@@ -1,0 +1,137 @@
+"""Read-only binding of one genuinely accepted Scalar; no proof execution."""
+from pathlib import Path
+import os
+import re
+import restore_imports as original
+
+MODULE = "P196.Direct196Nongrowth.K3NotNineScalarHeadRefinement"
+ENDPOINT = "Direct196Nongrowth.K3NotNineHeadRefinement.scalar_head_cases"
+AUDIT_SHA = "2129f80ecac531a06621845857f315bfa83abdd556d0c836c373302e5669ecb0"
+IMPORTS = ["P196.Direct196Nongrowth.OneNineClockFrontier"]
+TOOLCHAIN = "leanprover/lean4:v4.19.0"
+RUNTIME_SHA = "7154b71e041de76d279a6c899c8d9114d44f21c5232816535e91bec44c7750c9"
+RECORDS_SHA = "8a28c68d6e0ffd72f4f4096f85ea807acb6862762bffc1eeacaec073424b5229"
+ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+FIXED_HELPERS = {
+    "additional_imports.py": "6d99e587f88b945654375ab2e257da296c5b3afed404e19ef0ed7b5aded639de",
+    "restore_imports.py": "0797f1f7669fd3077e497491f8192266331b9dfef52d8c5f8e352d35a0d83802",
+    "consumer_runtime_hydrate.py": "801f30263b990f5135886bec4e8a0e36933c9aebaa37c5d94504869050495867",
+}
+RECORDS = ("run", "gate_pins", "controller", "additional_helper", "restore_imports",
+           "hydrator", "export_manifest", "source", "audit", "object", "log_compile",
+           "log_official_replay", "log_imported_audit", "original207_manifest",
+           "original_additional_manifest", "runtime_manifest")
+GLOBAL_NAMES = ("P196.Direct196Nongrowth.OneNineEntryFrontier",
+                "P196.Direct196Nongrowth.ThreeEntryEarlierGrowth",
+                "P196.Direct196Nongrowth.OneNineClockFrontier")
+
+
+def need(condition, message):
+    original.need(condition, "accepted-scalar: " + message)
+
+
+def read_json(path):
+    return original.parse_json(Path(path).read_bytes())
+
+
+def exact_sha(value):
+    need(isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value) is not None,
+         "missing actual SHA256 authority")
+    return value
+
+
+def preflight_scalar_requirement(packet, pins):
+    """Unresolved Scalar acceptance stops before any provider operation."""
+    spec = pins.get("scalar_import")
+    need(isinstance(spec, dict) and spec.get("file") == "SCALAR_INPUT.json"
+         and spec.get("expected_import_count") == 1
+         and spec.get("sha256") == pins["files"].get(spec["file"]),
+         "Scalar manifest pin differs")
+    raw = original.pinned_file(packet, spec["file"], pins)
+    m = original.parse_json(raw)
+    need(m.get("schema") == "p196-r64-genuine-scalar-import-v1"
+         and m.get("status") == "GENUINE_SCALAR_ACCEPTANCE_BOUND"
+         and m.get("ready") is True, "Scalar acceptance remains unresolved")
+    need(m.get("repository") == "taco-jpg/p196-algorithm" and m.get("toolchain") == TOOLCHAIN
+         and m.get("module") == MODULE and m.get("endpoint") == ENDPOINT
+         and m.get("audit_sha256") == AUDIT_SHA and m.get("imports") == IMPORTS
+         and m.get("upstream_scope") == {
+             "accepted_inputs": 210, "new_modules": 1, "new_endpoints": 1, "native_stages": 3}
+         and m.get("consumer_scope") == {
+             "accepted_inputs": 213, "new_modules": 2, "new_endpoints": 2, "native_stages": 6}
+         and m.get("old_native_processes_permitted") == 0,
+         "Exact Scalar/consumer scope differs")
+    exact_sha(m.get("source_sha256"))
+    need(m.get("trace") is None and m.get("replay_key") is None
+         and m.get("acceptance_kind") ==
+             "ORIGINAL_STRICT_COMPILE_SAME_OBJECT_REPLAY_FULL_IMPORTED_TYPE_AXIOM_RECEIPT",
+         "Do not synthesize a Lake trace or ledger key for standalone acceptance")
+    a = m.get("authority")
+    need(isinstance(a, dict)
+         and all(type(a.get(k)) is int and a[k] > 0 for k in ("run_id", "job_id", "artifact_id"))
+         and isinstance(a.get("source_commit"), str)
+         and re.fullmatch("[0-9a-f]{40}", a["source_commit"]) is not None,
+         "Genuine completed run/job/artifact/source authority is missing")
+    for key in ("pins_sha256", "controller_sha256", "object_sha256"):
+        exact_sha(a.get(key))
+    need(type(a.get("object_bytes")) is int and a["object_bytes"] > 0,
+         "Actual Scalar object size is missing")
+    providers, records = m.get("providers"), m.get("records")
+    need(isinstance(providers, dict) and set(providers) == {"scalar_actual", "scalar_inner"}
+         and isinstance(records, dict) and set(records) == set(RECORDS),
+         "Exact provider/member bindings are missing")
+    outer, inner = providers["scalar_actual"], providers["scalar_inner"]
+    need(isinstance(outer, dict) and outer.get("kind") == "artifact"
+         and outer.get("artifact_id") == a["artifact_id"] and outer.get("format") == "zip"
+         and isinstance(inner, dict) and inner.get("kind") == "nested_archive"
+         and inner.get("archive") == "scalar_actual" and inner.get("format") == "zip",
+         "Original completed artifact/inner archive binding differs")
+    for row in list(providers.values()) + list(records.values()):
+        need(isinstance(row, dict), "Unresolved original Scalar payload")
+        exact_sha(row.get("sha256"))
+        need(type(row.get("bytes")) is int and row["bytes"] >= 0,
+             "Missing original payload size")
+        if row.get("kind") in ("archive_member", "nested_archive"):
+            original.relative(row.get("member"))
+    need(all(r.get("kind") == "archive_member" and r.get("archive") == "scalar_inner"
+             for r in records.values()), "Original records must use one pinned inner archive")
+    need(records["source"]["sha256"] == m["source_sha256"]
+         and records["audit"]["sha256"] == AUDIT_SHA
+         and records["object"]["sha256"] == a["object_sha256"]
+         and records["object"]["bytes"] == a["object_bytes"]
+         and records["gate_pins"]["sha256"] == a["pins_sha256"]
+         and records["controller"]["sha256"] == a["controller_sha256"],
+         "Original source/audit/object/control records disagree")
+    for key, role in (("additional_imports.py", "additional_helper"),
+                      ("restore_imports.py", "restore_imports"),
+                      ("consumer_runtime_hydrate.py", "hydrator")):
+        need(records[role]["sha256"] == FIXED_HELPERS[key], "Original helper changed: " + key)
+    for key in ("independent_actual_review", "independent_source_control_review"):
+        review = m.get(key)
+        need(isinstance(review, dict) and isinstance(review.get("file"), str)
+             and review.get("sha256") == pins["files"].get(review["file"])
+             and isinstance(review.get("required_status"), str)
+             and review["required_status"].startswith("PASS_"),
+             "Genuine review binding is unresolved: " + key)
+        body = original.parse_json(original.pinned_file(packet, review["file"], pins))
+        need(body.get("status") == review["required_status"], "Pinned review status differs")
+    return m, raw
+
+
+def check_runtime(state):
+    need(isinstance(state, dict) and state.get("status") == "passed"
+         and state.get("manifest_sha256") == RUNTIME_SHA
+         and state.get("declared_records") == 5145 and state.get("actual_entries") == 5151
+         and state.get("declared_regular_files") == 4672
+         and state.get("expected_records_sha256") == state.get("actual_records_sha256") == RECORDS_SHA
+         and state.get("missing") == state.get("extra") == state.get("changed") == [],
+         "Original actual runtime inventory did not pass")
+
+
+def check_postcheck(state, object_sha):
+    need(isinstance(state, dict) and state.get("status") == "passed"
+         and state.get("accepted_import_count") == state.get("actual_link_count") == 210
+         and state.get("new_object_hashes") == {original.module_path(MODULE, ".olean"): object_sha}
+         and state.get("failures") == [], "Original source/object/link postcheck differs")
+    check_runtime(state.get("runtime"))
+
