@@ -85,7 +85,12 @@ private theorem phase14_eleven_two_inverse (p q c : Nat)
   · change (q+1)%10+(12+(q+c)/10)%10=2 at hthird
     have hmod : (12+(q+c)/10)%10=2+(q+c)/10 := by omega
     rw [hmod] at hthird
-    exact ⟨rfl,by omega,by omega⟩
+    have checked : ∀ x : Fin 19, ∀ e : Fin 2,
+        (x.val+1)%10+(2+(x.val+e.val)/10)=2 →
+        x.val=9 ∧ e.val=0 := by
+      decide +kernel
+    have values := checked ⟨q,by omega⟩ ⟨c,by omega⟩ hthird
+    exact ⟨rfl,values⟩
 
 /-- The original16 prefix17,2,5 forces a complementary nine on the SAME
 actual14 edge. The full physical edge, rather than a cropped witness alone,
