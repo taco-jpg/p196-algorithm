@@ -1,36 +1,29 @@
-# CP103 — original N14 zero carry propagated once
+# CP104 — initial original N14 carry supplied from phase27
 
 P196 和 original196 remain UNRESOLVED.
 
-Eight new modules, sixteen public declarations: three finite zero-axiom helpers 和 thirteen actual-row theorems, plus one private actual helper. All original successful local compilation records 和 original binary objects are retained. No accepted old proof was recompiled or replayed.
+Two new mathematical modules compile on their first attempts. Nine public theorems: four finite zero-axiom lemmas 和 five actual-row standard3 theorems. Three separately labeled exploratory Lean probes retain the original calculations; they are not counted as proved results. Exact source, object, logs, harnesses 和 full types are retained.
 
-## Main original-hypothesis theorem
+## New main implication
 
-`Terminal20FourteenUniformZeroCarry.caps_phase20_low_fourteen_next_zero_carry`
+`Terminal21FourteenPhase27Guard.caps_phase20_low_fourteen_phase27_zero_carries`
 
-Under original R5/LOW cap premises, Q20[8]=15, Q21[8]=14, width≥12, 和 H21(9)=0:
+Original R5/LOW, Q20[8]=15, Q21[8]=14, width≥12, 和 Q27[6]≠10 imply H21(9)=H21(10)=0.
 
-- H21(10)=0.
-- If Q20[10]=0, then Q19[11]≤13, Q20[11]≤8, 和 Q21[10]≤8.
+The existing A3 hypothesis Q27[6]=2 meets the guard. This supplies the initial zero carry through a smaller direct actual-edge proof, without relying on uncompiled general A3 supplier b4a20dd0.
 
-The extra Q18[9]=6 premise is removed. The proof composes the E6 branch, the E15/Z9 lower7 source restriction, 和 the E15/Z14 zero-source restriction against the SAME actual cap rows. Source 59479b87f97017ea00e2f7cc22c3394c6c992b8b compiled unchanged on its first attempt in4.928756769004394s; object52c058ddf99a1b9bb892035ec9717087c25c71ac.
+Its actual high-carry obstruction is stronger: width≥10, Q20take10=[12,15,9,3,3,14,2,16,15,8], H21(9)=1 force Q25take7=[8,12,10,5,11,10,8] 和 Q27take7=[14,13,6,4,6,4,10].
 
-The result is one carry step, not an arbitrary-tail induction or a cap exclusion. No seed196 entry theorem is asserted.
+The other new module propagates the original zero-carry result to exact ten-entry prefixes at21 和22: Q20[10]=0 gives Q21[9]=8,Q22[9]=17; Q20[10]=1or10 gives Q21[9]=9,Q22[9]=9. Full prefixes appear in MATH_RESULTS.json.
 
-## Verification boundary
+## Exact verification status
 
-Local compiler binary matches the separately hosted official Lean4.19.0 binary, but the complete local shared-library distribution is not authenticated; these eight modules retain QUALIFIED_LOCAL_PASS status, without official project acceptance. Finite helpers use no axioms; actual-row declarations use only propext, Classical.choice, Quot.sound. No sorry, admit, unjustified axioms, or native_decide occur in accepted sources.
+First unchanged local successful compile times: forward prefix6.698421376s; phase27 guard6.454700618s. Original proof objects total660,256B. Three probe objects total52,752B. No old proof recompilation/replay. No sorry, admit, custom/unjustified axioms, or native_decide. Complete local distribution provenance remains qualified as documented in CP103; no canonical project counts are advanced.
 
-Original source bytes, failed attempts, harnesses, logs, full theorem types, 和 eight original objects totaling3,282,944B are stored in this checkpoint. Excluded source archives use .lean.txt exact bytes; compile under .lean locally. Current catalogs 和 accepted counts are unchanged.
+The E15 two-source peer is closed with100source/API/metadata checks, review3226ef53/comparison87d8f6c3. CP103 coherent peer is closing. CP104 source peer is pending.
 
-CP101 coherent peer 和 CP102 coherent peer are closed. CP103 coherent peer is in progress. The frontier E15 packet is preserved verbatim at research/checkpoints/494839-w20-predecessor103/fourteen-fifteen-zero-high-profile, with manifest37f67bb0abbee174f61689034095707860dec590.
+## Active work after saving
 
-## Active continuation
+Semantic explores new Q22 prefixes through actual phases22..36 with original A3 filters Q27[6]=2,Q31take5=[8,10,10,9,13],Q36[4]=15. This is a new forward restriction, distinct from the retained original16..20census. Frontier extends the E6 depth13 actual source. Root integrates the smaller carry supplier. Runtime completes native successful-evidence custody 和 catalog-only recovery without repeating successful proofs.
 
-Root derives the actual Q21 tenth prefix 和 subsequent actual phase21 edge from the uniform result. Frontier investigates the E6 depth13 source constraint using the original phase16 twelfth8-or17 result 和 its moving lower7 lemma. Do not duplicate accepted source censuses or rerun old proofs. The earlier A3 source supplying H21(9)=0 remains uncompiled; no implication from that source is assumed.
-
-## Native evidence
-
-Fresh4 run51861046382 has one successful new build, four successful first replays, 和 four endpoint audits, but final catalog regeneration failed because five historical .lean copies were unregistered. Runtime owns the original evidence acquisition 和 catalog-only repair; no repeated proof run is authorized by this checkpoint. Next8 retains five original successes 和 three failures; its archive-only overlay is under source review. Native26 source review continues. Accepted191foundations/1337outputs/ledger6639 remain unchanged.
-
-Meaningful work continues after this checkpoint.
+These results do not yet exclude every cap, prove a seed196 entry theorem, or decide P196.
