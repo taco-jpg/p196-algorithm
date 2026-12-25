@@ -8,7 +8,9 @@ Original decimal196 remains **UNRESOLVED**. Canonical-main integration remains P
 
 ## Current verification
 
-GrowingThirteenNongrowingEarlierProfile2 source0c33a791/audit22c9de38/controller81b70381/intake0f175e14 passed independent reviewd34a9771. Unique nongrowing inverse gives[3,6+2a,6+5a+2b,5b+2c] with all eightcuts. Its actual10clock excludes000/100/101/110. One module/two endpoints/3newstages is pending actual acceptance.
+EarlierHistory1 source109bed2b/auditd922ffba passed source review7ca8009d 和 seven-import control reviewc96a4aa6. Both producer objects are accepted; one new3stage gate is ready.
+
+NongrowingEarlierProfile2 run51691087469 failed compilation with an out-of-memory panic under the unchanged8GiB limit; zero new endpoints accepted. Original failure3619603b is retained. Sourcee371bf80 replaces only the two largest private enumerator proofs with bitcases/omega; all theorem statements 和 audit stay unchanged. Repairf7629717 awaits review before retry.
 
 ## Saved continuation
 

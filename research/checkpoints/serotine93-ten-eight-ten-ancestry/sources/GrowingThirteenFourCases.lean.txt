@@ -1,0 +1,142 @@
+import P196.Actual196NongrowthAdjacency.GrowingThirteenEarlierHistory
+import P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth
+import P196.Actual196NongrowthAdjacency.GrowingThirteenNongrowingEarlierProfile
+
+/-!
+UNCOMPILED CONSUMER WITH THREE PENDING CI DEPENDENCIES.
+Frozen source references:
+  EarlierHistory: 109bed2b9b3350874e3a8e60ff9a78b2a60ff127
+  growing-edge inverse: 967721c8e94cb250ce3ab32cde8f040951cbd1b7
+  nongrowing earlier profile: 0c33a791f91ab73223457e66363898295165c826
+
+The actual F/G/H history comes from the frozen EarlierHistory endpoint.
+The folded two-step realization is compared to that SAME canonical H,
+and the intermediate terminal carry is transported from that SAME G.
+No inverse arithmetic or support theorem is reproved.
+The conclusion is precisely the four bit cases001/010/011/111,
+under the stated bit bounds, together with width at least9.
+No original196 membership or conjecture resolution is asserted.
+-/
+
+namespace P196.Actual196NongrowthAdjacency.GrowingThirteenFourCases
+
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-- The growing13 branch on a positive ordinary orbit has four later-time
+profiles and width at least9, using one actual earlier history throughout. -/
+theorem numeric_after_six_growing_thirteen_four_cases
+    (n t : Nat) (hn : 0 < n) (ht : 6 ≤ t)
+    (p : Nat → Nat) (W a b c : Nat)
+    (hp : Canonical (orbit n (t - 2)) p W)
+    (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1)
+    (h0 : columnSum p W 0 = 13)
+    (h1 : columnSum p W 1 = 5 + 9 * a)
+    (h2 : columnSum p W 2 = 5 + 9 * b)
+    (h3 : columnSum p W 3 = 3 + 9 * c) :
+    9 ≤ W ∧ 1 ≤ b + c ∧ (a = 1 → b = 1 ∧ c = 1) := by
+  obtain ⟨f, LF, g, LG, h, LH, hF, hG, hH, steps,
+      wFG, colsFG, _wGH, colsGH, _wHP, _colsHP, hLW, hprofile, clock, _forced⟩ :=
+    GrowingThirteenEarlierHistory.numeric_after_six_growing_thirteen_history
+      n t hn ht p W a b c hp ha hb hc h0 h1 h2 h3
+  rcases hprofile with ⟨hLH, _hHcarry, _hHwidth, H0, H1, H2, H3,
+    _hHlow1, _hHlow2, _hHlow3, _hHlow4, _hHhigh1, _hHhigh2,
+    _hHhigh3, _hHhigh4, _hHseven, _hHeight⟩
+  have hFad := NormalizationBridge.canonical_admissible
+    (orbit n (t - 5)) f LF hF
+  have hGad := NormalizationBridge.canonical_admissible
+    (orbit n (t - 4)) g LG hG
+  have out0 : nextColumns (columnSum g LG) LG 0 = 6 :=
+    (colsGH 0 (by omega)).symm.trans H0
+  have out1 : nextColumns (columnSum g LG) LG 1 = 12 + 5 * a :=
+    (colsGH 1 (by omega)).symm.trans H1
+  have out2 : nextColumns (columnSum g LG) LG 2 + 10 * a = 12 + 4 * b := by
+    rw [← colsGH 2 (by omega)]
+    exact H2
+  have out3 : nextColumns (columnSum g LG) LG 3 = 1 + 10 * b + (4 + a) * c :=
+    (colsGH 3 (by omega)).symm.trans H3
+  rcases clock with ⟨hf1, hg0, wFG10, wGH10⟩ | ⟨_hf0, hg1, _wFG01, wGH01⟩
+  · let r := nextColumns (columnSum f LF) LF
+    have carryG : carry (columnSum g LG) LG = carry r LG :=
+      carry_congr_upto (columnSum g LG) r LG colsFG LG (Nat.le_refl LG)
+    have rzero : carry r LG = 0 := carryG.symm.trans hg0
+    obtain ⟨k, hKstep, hKrep⟩ :=
+      representation_next (orbit n (t - 4)) g r LG hG colsFG
+    have hK : Canonical (orbit n (t - 3)) k (nextWidth r LG) := by
+      rw [← steps.2.1]
+      exact hKstep
+    obtain ⟨wKH, colsKH⟩ := DecimalPrefixObstruction.canonical_columns_agree
+      (orbit n (t - 3)) k h (nextWidth r LG) LH hK hH
+    have colsSH : ∀ i, i < LH →
+        nextColumns r LG i = columnSum h LH i := by
+      intro i hi
+      exact (hKrep i (by omega)).symm.trans (colsKH i (by omega))
+    have s0 : nextColumns r LG 0 = 6 := (colsSH 0 (by omega)).trans H0
+    have s1 : nextColumns r LG 1 = 12 + 5 * a := (colsSH 1 (by omega)).trans H1
+    have s2 : nextColumns r LG 2 + 10 * a = 12 + 4 * b := by
+      rw [colsSH 2 (by omega)]
+      exact H2
+    have s3 : nextColumns r LG 3 = 1 + 10 * b + (4 + a) * c :=
+      (colsSH 3 (by omega)).trans H3
+    have bits : 1 ≤ b + c ∧ (a = 1 → b = 1 ∧ c = 1) := by
+      have raw :=
+        GrowingThirteenNongrowingEarlierProfile.growing_nongrowing_bits
+          (columnSum f LF) LF a b c hFad (by omega) ha hb hc hf1
+      change carry r (nextWidth (columnSum f LF) LF) = 0 →
+        nextColumns r (nextWidth (columnSum f LF) LF) 0 = 6 →
+        nextColumns r (nextWidth (columnSum f LF) LF) 1 = 12 + 5 * a →
+        nextColumns r (nextWidth (columnSum f LF) LF) 2 + 10 * a = 12 + 4 * b →
+        nextColumns r (nextWidth (columnSum f LF) LF) 3 = 1 + 10 * b + (4 + a) * c →
+        1 ≤ b + c ∧ (a = 1 → b = 1 ∧ c = 1) at raw
+      rw [← wFG] at raw
+      exact raw rzero s0 s1 s2 s3
+    obtain ⟨_g0, _g1, _g2, g3, _glow1, _glow2, glow3, glow4,
+        _ghigh1, _ghigh2, _ghigh3, ghigh4⟩ :=
+      GrowingThirteenNongrowingEarlierProfile.nongrowing_inverse
+        (columnSum g LG) LG a b c hGad (by omega)
+        ha hb hc hg0 out0 out1 out2 out3
+    have wide : 9 ≤ LG := by
+      by_cases hwide : 9 ≤ LG
+      · exact hwide
+      · have small : LG = 7 ∨ LG = 8 := by omega
+        rcases small with hseven | height
+        · have cut7 : a + a = 1 + a * c := by
+            have cut := ghigh4
+            rw [show LG - 4 = 3 by omega, glow3] at cut
+            exact cut
+          have aone : a = 1 := by
+            by_cases azero : a = 0
+            · have impossible : (0 : Nat) = 1 := by
+                simpa only [azero, Nat.zero_mul, Nat.add_zero] using cut7
+              omega
+            · omega
+          have cone : c = 1 := by
+            have cut := cut7
+            rw [aone, Nat.one_mul] at cut
+            omega
+          have bone : b = 1 := (bits.2 aone).1
+          have value3 : columnSum g LG 3 = 7 := by omega
+          have center := hGad.2.2.2.2 3 (by omega) (by omega)
+          rw [value3] at center
+          omega
+        · have cut := ghigh4
+          rw [show LG - 4 = 4 by omega, glow4] at cut
+          have aone : a = 1 := by omega
+          have czero : c = 0 := by
+            rw [aone, Nat.one_mul] at cut
+            omega
+          have cone : c = 1 := (bits.2 aone).2
+          omega
+    exact ⟨by omega, bits.1, bits.2⟩
+  · obtain ⟨azero, bzero, cone, wide, _width, _targetWide, _profile⟩ :=
+      IncomingSixTwelveProfileGrowth.growth_into_predecessor_profile
+        (columnSum g LG) LG a b c hGad (by omega) hg1
+        ha hb hc out0 out1 out2 out3
+    refine ⟨by omega, by omega, ?_⟩
+    intro aone
+    omega
+
+end P196.Actual196NongrowthAdjacency.GrowingThirteenFourCases
