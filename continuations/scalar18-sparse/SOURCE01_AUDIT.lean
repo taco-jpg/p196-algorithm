@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.EvenFourSixEighteenSparseInlets
+
+#print axioms UniformSixRelaxationProbe.EvenFourSixEighteenSparseInlets.values_force_twelve_inlets
+#print axioms UniformSixRelaxationProbe.EvenFourSixEighteenSparseInlets.sparse_inlets_force_full
+#print axioms UniformSixRelaxationProbe.EvenFourSixEighteenSparseInlets.stencil_excluded_sparse
