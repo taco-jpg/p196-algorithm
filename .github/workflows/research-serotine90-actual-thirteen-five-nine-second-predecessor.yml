@@ -1,0 +1,117 @@
+name: Verify Serotine90 actual thirteen-five-nine second predecessor
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-actual-thirteen-five-nine-second-predecessor-exact-source
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Require all five complete public audits and original generic1359 authority
+        id: input_pins
+        run: |
+          python3 -B - <<'PY'
+          import importlib.util, json, os, re
+          from pathlib import Path
+          packet=Path('research/checkpoints/serotine90-zero-gap-predecessor/actual-thirteen-five-nine-second-predecessor')
+          m=json.loads((packet/'candidate-inputs.json').read_text())
+          spec=importlib.util.spec_from_file_location('actual1359_intake',packet/'restore_inputs.py')
+          assert spec is not None and spec.loader is not None
+          t=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(t)
+          t.require_generic1359_producer_pins()
+          t.require_actual1359_target_pins()
+          assert isinstance(m['base_commit'],str) and re.fullmatch('[0-9a-f]{40}',m['base_commit'])
+          assert m['restorer_source_git_blob']==t.git_blob((packet/'restore_inputs.py').read_bytes())
+          assert m['registry_key']==t.ACTUAL1359_PROJECT
+          assert m['registry_path']=='lean/registry.d/'+t.ACTUAL1359_PROJECT+'.json'
+          assert m['workflow_path']==t.ACTUAL1359_WORKFLOW
+          assert len(m['targets'])==2 and len(m['endpoints'])==5
+          assert [row['module'] for row in m['targets']]==t.ACTUAL1359_MODULES
+          assert m['endpoints']==t.ACTUAL1359_AUDITS
+          assert m['expected_fresh_modules']==m['expected_fresh_replays']==2
+          assert m['expected_audited_endpoints']==len(t.ACTUAL1359_AUDITS)==5
+          assert m['expected_imported_project_modules']==7
+          assert m['expected_restored_project_modules']==18
+          assert m['accepted_dependencies']==t.ACTUAL1359_ACCEPTED_KEYS
+          assert m['imported_dependencies']==t.ACTUAL1359_IMPORTED_KEYS
+          assert len(t.ACTUAL1359_IMPORTED_MODULES)==len(t.ACTUAL1359_IMPORTED_KEYS)==7
+          assert m['dependency_donors']=={k:'generic1359' for k in t.ACTUAL1359_ACCEPTED_MODULES}
+          assert m['ownership_file_blobs']==t.ACTUAL1359_OWNER_PINS and len(t.ACTUAL1359_OWNER_PINS)==10
+          assert m['provenance_only_modules']==t.ACTUAL1359_PROVENANCE_ONLY_MODULES
+          assert m['live_ledger_donor']=='generic1359'
+          assert m['absent_accepted_ledger_keys']==t.ACTUAL1359_ABSENT_IMPORTS
+          for target in m['targets']:
+              module=target['module']
+              assert target['source_git_blob']==t.ACTUAL1359_BLOBS[module]
+              assert target['imports']==t.ACTUAL1359_IMPORTS[module]
+              assert target['endpoints']==t.ACTUAL1359_ENDPOINTS[module]
+              t.require_actual1359_audit_contract(m,module,Path(target['source_path']).read_bytes())
+          d=t.generic1359_producer_metadata()
+          assert m['donors']==[d]
+          assert d['expected_fresh_modules']==d['expected_fresh_replays']==4
+          assert d['expected_audited_endpoints']==8
+          assert d['accepted_replay_keys']==t.GENERIC1359_PRODUCER['keys']
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('BASE_COMMIT='+m['base_commit']+'\nEXPECTED_PARENT='+m['base_commit']+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('generic1359_name='+d['name']+'\ngeneric1359_run='+str(d['run_id'])+'\n')
+          print('Seven actual imports; eighteen restored originals; actual1359 2/2/5 with complete 10/10/10/16/17 types; complete original generic1359 4/4/8 authority required.')
+          PY
+      - name: Check exact source additions and unchanged canonical controls
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/actual-thirteen-five-nine-second-predecessor/preflight.py
+      - name: Install pinned Lean toolchain manager
+        run: |
+          set -euo pipefail
+          installer="$RUNNER_TEMP/serotine90-elan-init.sh"
+          curl --fail --show-error --location --retry 3 --retry-all-errors --retry-delay 2 --retry-max-time 90 --connect-timeout 15 --max-time 45 --output "$installer" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+          sh "$installer" -y --default-toolchain none
+          test -x "$HOME/.elan/bin/lake"
+          test -x "$HOME/.elan/bin/lean"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download the single original successful generic1359 producer
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.input_pins.outputs.generic1359_name }}
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: ${{ steps.input_pins.outputs.generic1359_run }}
+          path: ${{ runner.temp }}/serotine90-actual-thirteen-five-nine-second-predecessor-donor
+      - name: Restore126 original products and the genuine generic1359 ledger
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/actual-thirteen-five-nine-second-predecessor/restore_inputs.py "$RUNNER_TEMP/serotine90-actual-thirteen-five-nine-second-predecessor-donor" "$RUNNER_TEMP/serotine90-actual-thirteen-five-nine-second-predecessor-intake.json"
+      - name: Run unchanged canonical verifier on the two fresh actual1359 modules
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 900
+          timeout 900 python3 -B tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/serotine90-actual-thirteen-five-nine-second-predecessor-verification.json" 2>&1 | tee "$RUNNER_TEMP/serotine90-actual-thirteen-five-nine-second-predecessor-verification.log"
+      - name: Bind two first replays five complete public audits and126 unchanged original products
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/actual-thirteen-five-nine-second-predecessor/check_result.py
+      - name: Preserve actual results and complete original authority
+        if: always()
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/actual-thirteen-five-nine-second-predecessor/collect_evidence.py
+      - name: Upload actual1359 second-predecessor evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-actual-thirteen-five-nine-second-predecessor-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-actual-thirteen-five-nine-second-predecessor-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
