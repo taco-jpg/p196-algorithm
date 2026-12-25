@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroHighCarryStrip
+#print axioms Direct196Overflow.AZeroHighCarryStrip.coupled_delay_lower
+#print axioms Direct196Overflow.AZeroHighCarryStrip.no_small_delay_column

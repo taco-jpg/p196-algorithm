@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroThreeRowDelay
+#print axioms Direct196Overflow.AZeroThreeRowDelay.source_delay_lower
+#print axioms Direct196Overflow.AZeroThreeRowDelay.no_small_delay_column

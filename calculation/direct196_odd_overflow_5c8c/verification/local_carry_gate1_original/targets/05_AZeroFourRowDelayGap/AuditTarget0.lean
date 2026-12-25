@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroFourRowDelayGap
+#print axioms Direct196Overflow.AZeroFourRowDelayGap.source_delay_gap
+#print axioms Direct196Overflow.AZeroFourRowDelayGap.no_small_positive_delay_column

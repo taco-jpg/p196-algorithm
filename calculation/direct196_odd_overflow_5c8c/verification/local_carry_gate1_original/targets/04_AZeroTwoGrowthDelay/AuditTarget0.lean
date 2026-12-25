@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.AZeroTwoGrowthDelay
+#print axioms Direct196Overflow.AZeroTwoGrowthDelay.high_delay_sum_lower
+#print axioms Direct196Overflow.AZeroTwoGrowthDelay.low_delay_sum_upper
+#print axioms Direct196Overflow.AZeroTwoGrowthDelay.physical_high_delay_sum_lower
+#print axioms Direct196Overflow.AZeroTwoGrowthDelay.physical_low_delay_sum_upper
