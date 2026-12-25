@@ -106,7 +106,7 @@ theorem phases52_to55_even_head_second_le_head
   have hk : exitCarry F.reverse 0≤1 :=
     exit_bound _ 0 (by decide) (by simpa using bF)
   have hre : exitCarry (a::b::F).reverse 0≤1 :=
-    exit_bound _ 0 (by decide) (by simpa using h55.1)
+    exit_bound _ 0 (by decide) (fun x hx => h55.1 x (List.mem_reverse.mp hx))
   have hrne : exitCarry (a::b::F).reverse 0≠0 := by
     intro hz
     have hg0 := h55.2.1

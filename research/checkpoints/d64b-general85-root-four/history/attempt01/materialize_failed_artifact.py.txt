@@ -1,0 +1,38 @@
+import hashlib,json,pathlib,stat,urllib.request,zipfile,os
+R=pathlib.Path("/workspace/library-files/.scratch-d64b-phase53-root-four-canonical/repair01/failure")
+cfg=json.loads((R/"artifact_materialization_request.private.json").read_text())
+target=R/"original_artifact.zip"
+out=R/"artifact_payload"
+if target.exists() or out.exists() or (R/"artifact_materialization_receipt.json").exists():
+    raise SystemExit("Existing outcome: refuse a second transfer/extraction")
+(R/"artifact_materialization_intent.json").write_text(json.dumps({k:v for k,v in cfg.items() if k!="download_url"},indent=2)+"\n")
+with urllib.request.urlopen(cfg["download_url"],timeout=60) as response, target.open("xb") as dest:
+    while True:
+        block=response.read(1024*1024)
+        if not block: break
+        dest.write(block)
+data=target.read_bytes()
+assert len(data)==cfg["expected_bytes"] and hashlib.sha256(data).hexdigest()==cfg["sha256"]
+out.mkdir()
+rows=[]
+with zipfile.ZipFile(target) as z:
+    members=z.infolist()
+    assert len(members)<=10000 and len({i.filename for i in members})==len(members)
+    assert sum(i.file_size for i in members)<=256*1024*1024
+    for i in members:
+        p=pathlib.PurePosixPath(i.filename)
+        assert i.filename and not i.filename.startswith("/") and "\\" not in i.filename and ".." not in p.parts
+        assert not stat.S_ISLNK(i.external_attr>>16)
+        if i.is_dir(): continue
+        b=z.read(i)
+        assert len(b)==i.file_size
+        q=out.joinpath(*p.parts)
+        q.parent.mkdir(parents=True,exist_ok=True)
+        with q.open("xb") as f: f.write(b)
+        rows.append({"path":i.filename,"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest(),"crc":i.CRC})
+for role in ["report","receipt"]:
+    matches=[r for r in rows if r["sha256"]==cfg[role]["sha256"] and r["bytes"]==cfg[role]["bytes"]]
+    assert len(matches)==1,(role,len(matches))
+receipt={"schema":"P196.d64b.root-four.failed-artifact-materialization.v1","status":"PASS_FAILED_ARTIFACT_PRESERVED_ONLY","artifact_id":cfg["artifact_id"],"file_id":cfg["file_id"],"archive_bytes":len(data),"archive_sha256":cfg["sha256"],"members":len(members),"files":len(rows),"uncompressed_bytes":sum(r["bytes"] for r in rows),"safe_paths":True,"crc_read_passed":True,"rows":rows,"original_github_download_calls":1,"host_materialization_transfers":1,"extractions":1,"report_and_receipt_exact":True,"validator_invocations":0,"compiler_invocations":0,"query_invocations":0,"canonical_acceptance":False}
+(R/"artifact_materialization_receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+print(json.dumps({k:v for k,v in receipt.items() if k!="rows"}))

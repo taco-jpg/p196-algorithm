@@ -1,0 +1,69 @@
+function prepareRootFourRepair01(input, I) {
+  const checks=[]; const check=(name,condition)=>{checks.push({name,pass:!!condition});if(!condition)throw Error(name);};
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const oldM=JSON.parse(input.old_manifest),oldC=JSON.parse(input.old_closure);
+  const packet=JSON.parse(input.source_packet),peer=JSON.parse(input.source_peer);
+  check("two-source packet",packet.sources.length===2);
+  check("independent source peer PASS",typeof peer.status==="string"&&peer.status.startsWith("PASS"));
+  check("independent active binding",same(input.source_peer_binding.packet,I(input.source_packet))&&same(input.source_peer_binding.sources,packet.sources.map(r=>({module:r.module,...r.source}))));
+  check("canonical base remains accepted",oldM.base_commit==="7adbac8898c9cfdf4c927b0a8388d69e51bd629f");
+  check("failed immediate parent exact",packet.failed_canonical_commit==="a202464f6b8c6adf703f0b79112c7eceb58d9f2e"&&packet.failed_tree==="96c89c652821c8c37102efa59c1a9096298f1e85");
+  const control=oldM.control_path, history=control+"/history/attempt01", repair=control+"/repair01";
+  const files={};
+  files[history+"/manifest.json"]=input.old_manifest;
+  files[history+"/source_closure.json"]=input.old_closure;
+  files[history+"/preflight.py.txt"]=input.old_preflight;
+  files[history+"/independent_controls_review.json"]=input.old_controls_peer;
+  files[history+"/activation_intent.json"]=input.old_activation_intent;
+  files[history+"/activation_receipt.json"]=input.old_activation_receipt;
+  files[repair+"/source_preparation.json"]=input.source_packet;
+  files[repair+"/independent_source_review.json"]=input.source_peer;
+  files[repair+"/prepare_repair_controls.js.txt"]=input.producer_source;
+  for(const [name,body] of Object.entries(input.failure_files)) {
+    check("inert history filename "+name,!name.endsWith(".lean"));
+    files[history+"/"+name]=body;
+  }
+  const c=JSON.parse(input.old_closure);
+  c.status="TWO_PROOF_TERMS_REPAIRED_CANONICAL_RECHECK_REQUIRED";
+  c.canonical_parent=packet.failed_canonical_commit;
+  c.canonical_parent_tree=packet.failed_tree;
+  c.immediate_parent_status="FAILED_CANONICAL_BUILD_NO_ACCEPTANCE";
+  c.repair01={source_preparation:I(input.source_packet),independent_source_review:I(input.source_peer),actual_failure:I(input.failure_files["actual_failure.json"]),previous_source_closure:I(input.old_closure),changes:"Exactly two explicit reverse-list membership proof terms; all public statements and other proof bytes unchanged."};
+  const selected=new Set(packet.sources.map(r=>r.module));
+  for(const r of packet.sources) {
+    check("old exact source "+r.module,same(I(r.old_body),r.old_source)&&same(I(input.source_bodies[r.module]),r.old_source));
+    check("new exact source "+r.module,same(I(r.body),r.source));
+    check("one exact inverse "+r.module,r.old_body.split(r.before).length===2&&r.old_body.replace(r.before,r.after)===r.body&&r.body.replace(r.after,r.before)===r.old_body);
+    const row=c.modules[r.module]; check("old module mapping "+r.module,row.git_blob===r.old_source.git_blob&&row.sha256===r.old_source.sha256&&row.bytes===r.old_source.bytes);
+    files[history+"/"+r.module.split(".").pop()+".lean.txt"]=r.old_body;
+    files[r.path]=r.body;
+    c.modules[r.module]={...row,...r.source,origin:{...row.origin,previous_source:r.old_source,previous_source_provenance:row.origin,repair_source_preparation:I(input.source_packet),repair_independent_source_review:I(input.source_peer)}};
+  }
+  for(const [module,row] of Object.entries(oldC.modules))if(!selected.has(module))check("unchanged source row "+module,same(c.modules[module],row));
+  for(const key of ["canonical_base","canonical_base_tree","roots","topological_order","external_imports","source_closure_count","baseline_count","selected_count","baseline_modules","selected_modules","mathematically_new_modules","already_checked_selected_modules","required_fresh_modules","minimum_fresh_replays","accepted_unchanged_replays_maximum","endpoint_audits","required_final_endpoints","registry_fragments","accepted_components","scope"])check("unchanged closure contract "+key,same(c[key],oldC[key]));
+  const closureRaw=JSON.stringify(c,null,2)+"\n";
+  files[control+"/source_closure.json"]=closureRaw;
+  const m=JSON.parse(input.old_manifest);
+  m.status="BOTH_PREREQUISITES_ACCEPTED_TWO_PROOF_TERMS_REPAIRED_CANONICAL_GATE_REQUIRED";
+  m.expected_branch_parent=packet.failed_canonical_commit;
+  m.immediate_parent_status="FAILED_CANONICAL_BUILD_NO_ACCEPTANCE";
+  m.modules=c.modules;
+  m.source_closure_bundle_sha256=I(closureRaw).sha256;
+  m.repair01=c.repair01;
+  for(const [path,body] of Object.entries(files))if(!path.endsWith(".lean"))m.retained_evidence[path]={...I(body),mode:"100644"};
+  m.retained_evidence[control+"/source_closure.json"]={...I(closureRaw),mode:"100644"};
+  for(const [path,row] of Object.entries(oldM.retained_evidence))if(path!==control+"/source_closure.json")check("unchanged inherited evidence "+path,same(m.retained_evidence[path],row));
+  check("active closure evidence updated",m.retained_evidence[control+"/source_closure.json"].git_blob===I(closureRaw).git_blob);
+  check("historical closure exact",m.retained_evidence[history+"/source_closure.json"].git_blob===I(input.old_closure).git_blob);
+  const manifestRaw=JSON.stringify(m,null,2)+"\n"; files[control+"/manifest.json"]=manifestRaw;
+  const before=I(input.old_manifest).sha256,after=I(manifestRaw).sha256;
+  check("preflight singleton pin",input.old_preflight.split(before).length===2);
+  const preflight=input.old_preflight.replace(before,after);check("preflight inverse",preflight.replace(after,before)===input.old_preflight);
+  files[control+"/preflight.py"]=preflight;
+  for(const key of ["repository","toolchain","allowed_axioms","unchanged_tools_git_blobs","unchanged_lean_inputs_git_blobs","canonical_verifier_sha256","base_commit","base_tree_sha","branch","control_path","requested_lane_roots","topological_order","new_modules","baseline_modules","mathematically_new_modules","already_checked_selected_modules","external_imports","registry_fragments","required_final_endpoints","scope","selected_modules","minimum_fresh_replays","required_fresh_modules","accepted_unchanged_replays_maximum","endpoint_audits","collector_sha256","workflow_sha256","cache_key_count_including_primary","accepted_components_bound","accepted_components","freshness_evidence"])check("unchanged manifest contract "+key,same(m[key],oldM[key]));
+  check("exact collector",I(input.collector).sha256===m.collector_sha256);
+  check("exact owned workflow",I(input.workflow).sha256===m.workflow_sha256);
+  check("no active historical Lean",Object.keys(files).filter(p=>p.endsWith(".lean")).length===2);
+  check("fixed lane counts",Object.keys(m.modules).length===94&&m.baseline_modules.length===89&&m.selected_modules.length===5&&m.required_fresh_modules.length===4&&m.minimum_fresh_replays===4&&m.endpoint_audits.length===23&&m.required_final_endpoints.length===8);
+  return {files,pins:Object.fromEntries(Object.entries(files).map(([p,b])=>[p,I(b)])),manifest:m,manifest_raw:manifestRaw,manifest_pin:I(manifestRaw),closure:c,closure_raw:closureRaw,closure_pin:I(closureRaw),preflight,preflight_pin:I(preflight),preflight_edit:{before,after,occurrences:1},checks,compiler_invocations:0,predicate_evaluations:0,queries:0,ref_mutations:0};
+}
