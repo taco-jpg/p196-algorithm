@@ -1,5 +1,7 @@
-# Q1127161714 obstruction verification
+# Q1127161714 obstruction: source repair R1
 
-The exact reviewed source0379 and full2 audit use the accepted Foundation only. The Foundation source, object and trace are copied from the original73 transport and checked against the original full92af acceptance and canonical replay key. No old proof process is run.
+This inactive same-scope packet binds the root-reviewed two-site source repair at f9b937980168491933be13ba9127deeffc5c5be5. The first original candidate d58c96943e8935484750651889292ca896180f93 produced one failed compilation at fb52c3c93cf7bacf20ece26fdbf80f34a82a3ad0; all five original failure files and the complete custody ledger are retained. No endpoint was accepted by that attempt.
 
-The target proves a conditional clock100 obstruction for the exact six-coordinate Q prefix. It does not prove the earlier current6/14 case has Q sixth14. One new module, two endpoints and three strict stages; old1/0 and project closure2. Root alone activates after independent controller review.
+The preparer changes exactly two source identity literals. The driver, publisher, native1015 block, runtime, original73 transport, original92af report, sole accepted Foundation identity, two public endpoint types, and full audit remain exact. Scope is one new module, two endpoints, three new stages, one copied old module with zero old native stages, closure two.
+
+This packet has author static checks and independent root source review. Independent controller review and root activation remain separate. Activation requires a fresh expected failure-head nonforce fast-forward and zero exact-head runs. No native or ref action is performed by this authoring script. P196 remains unresolved.
