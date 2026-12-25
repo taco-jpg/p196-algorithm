@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.ParentOutgoing
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.parentOutgoingData
