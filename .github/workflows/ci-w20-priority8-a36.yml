@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 env:
   GATE_ROOT: research/checkpoints/494839-w20-priority8-gate
-  INPUTS_SHA256: 9a95d01f507c67927a48c6eca259fb83ac2f6043d197640d5865ae1f463adc7c
+  INPUTS_SHA256: 0398f14bbcb44cd2d348deeae201339b384c1f1858027a2a87c110186777c603
 jobs:
   canonical:
     runs-on: ubuntu-latest
@@ -54,6 +54,31 @@ jobs:
         cfg=json.loads((root/\"INPUTS.json\").read_bytes())\nassert receipt[\"tests_run\"]==cfg[\"fixture_contract\"][\"tests\"\
         ] and receipt[\"status\"]==\"passed\"\nassert not cache.exists() and not cache.is_symlink(),\"Read-only fixtures changed\
         \ live cache\"\nPY\n"
+    - name: Recover original failed-run partial bytes without installing a cache
+      timeout-minutes: 10
+      run: 'python3 "$GATE_ROOT/gate/partial_retry.py" materialize
+
+        '
+    - name: Pass16 bounded selective-three actual-byte fixtures before cache installation
+      timeout-minutes: 5
+      run: "python3 - <<'PY'\nimport hashlib,json,os,resource,subprocess,time\nfrom pathlib import Path\nroot,temp=Path(os.environ[\"\
+        GATE_ROOT\"]),Path(os.environ[\"RUNNER_TEMP\"])\ncache=Path(\"lean/.lake\")\nassert not cache.exists() and not cache.is_symlink()\n\
+        receipt=temp/\"w20-partial-retry-fixtures.json\"\nassert not receipt.exists() and not receipt.is_symlink()\ncommand=[\"\
+        python3\",\"-B\",str(root/\"gate/test_partial_retry.py\")]\ndef limit():\n    resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648))\n\
+        started=time.monotonic()\ntry:\n    result=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,\n\
+        \                          timeout=120,preexec_fn=limit)\n    output,code,timed_out=result.stdout,result.returncode,False\n\
+        except subprocess.TimeoutExpired as error:\n    output,code,timed_out=error.stdout or b\"\",None,True\nlog=temp/\"\
+        w20-partial-retry-fixtures.log\";log.write_bytes(output)\nprint(output.decode(\"utf-8\",\"replace\"),end=\"\",flush=True)\n\
+        passed=code==0 and not timed_out\nrecord={\"schema\":\"p196-priority8-partial-fixture-execution-v1\",\n    \"status\"\
+        :\"passed\" if passed else \"failed\",\"command\":command,\"returncode\":code,\n    \"timed_out\":timed_out,\"elapsed_seconds\"\
+        :time.monotonic()-started,\n    \"source_commit\":os.environ[\"GITHUB_SHA\"],\"inputs_sha256\":os.environ[\"INPUTS_SHA256\"\
+        ],\n    \"test_source_sha256\":hashlib.sha256((root/\"gate/test_partial_retry.py\").read_bytes()).hexdigest(),\n\
+        \    \"receipt_sha256\":hashlib.sha256(receipt.read_bytes()).hexdigest() if receipt.is_file() else None,\n    \"log_sha256\"\
+        :hashlib.sha256(output).hexdigest(),\n    \"process_virtual_memory_limit_bytes\":2147483648,\"command_wall_limit_seconds\"\
+        :120}\n(temp/\"w20-partial-retry-fixtures-execution.json\").write_text(json.dumps(record,indent=2,sort_keys=True)+\"\\\
+        n\")\nassert not cache.exists() and not cache.is_symlink(),\"Read-only fixtures changed live cache\"\nassert passed,\"\
+        Required16 prebuild fixtures failed\"\nvalue=json.loads(receipt.read_bytes())\nassert value[\"tests_run\"]==16 and\
+        \ value[\"status\"]==\"passed\"\nPY\n"
     - name: Pass17 bounded full-capture prebuild fixtures before cache installation
       timeout-minutes: 5
       run: "python3 - <<'PY'\nimport hashlib,json,os,resource,subprocess,time\nfrom pathlib import Path\nroot,temp=Path(os.environ[\"\
@@ -117,12 +142,17 @@ jobs:
       run: 'python3 "$GATE_ROOT/gate/foundation31.py" install
 
         '
-    - name: Bind143 genuine foundations and106 prior selected keys with unchanged ledger
+    - name: Restore exactly three genuine unreplayed objects without ledger writes
+      timeout-minutes: 10
+      run: 'python3 "$GATE_ROOT/gate/partial_retry.py" install
+
+        '
+    - name: Bind143 foundations and3 unreplayed objects with all original costs
       id: foundation_ready
       run: 'python3 "$GATE_ROOT/gate/gate.py" cache
 
         '
-    - name: Prebuild8 targets with full logs then unchanged canonical verification under one monitor
+    - name: Prebuild5 targets preserving3 objects then unchanged canonical verification under one monitor
       id: canonical
       timeout-minutes: 100
       env:
@@ -252,6 +282,20 @@ jobs:
           ${{ runner.temp }}/w20-prebuild-fixtures.log
 
           ${{ runner.temp }}/w20-prebuild-fixtures-execution.json
+
+          ${{ runner.temp }}/w20-partial-retry-intake.json
+
+          ${{ runner.temp }}/w20-partial-retry-fixtures.json
+
+          ${{ runner.temp }}/w20-partial-retry-fixtures.log
+
+          ${{ runner.temp }}/w20-partial-retry-fixtures-execution.json
+
+          ${{ runner.temp }}/w20-partial-retry-prior-resource.json
+
+          ${{ runner.temp }}/w20-partial-retry-prior-prebuild.json
+
+          ${{ runner.temp }}/w20-partial-retry-failed-source-history.json
 
           ${{ runner.temp }}/w20-prebuild-verification.json
 

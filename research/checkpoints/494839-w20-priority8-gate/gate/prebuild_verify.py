@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Capture complete fresh8 prebuild output, then run the unchanged verifier.
+"""Capture five complete prebuild outputs, preserve three objects, then verify8.
 
 This driver never writes the replay ledger or infers mathematical acceptance.
-All8 selected modules are fresh; all143 authenticated foundations are preserved.
+All143 foundations and three genuine unreplayed selected objects are preserved.
 The separate continuous monitor covers this process and every child.
 """
 from __future__ import annotations
@@ -25,6 +25,9 @@ WORKERS = {"LEAN_NUM_THREADS": "1", "KERNEL_REPLAY_JOBS": "1",
            "KERNEL_REPLAY_BATCH_SIZE": "1", "KERNEL_REPLAY_CHUNK_SIZE": "1"}
 MEMORY_BYTES = 6442450944
 MODULE = re.compile(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*\Z")
+ORIGINAL_SOURCE_COMMIT = "a395d2f674952f6683209b4faff962208407651b"
+REPAIR_MAP_GIT_BLOB = "a1097301dc7683ca7b30a9955d4c2658fa0ee51f"
+REPAIR_MAP_SHA256 = "5c1d3d2987ce503683ac9d683ade3fe8b800eb2894861c3a5f613cf5ae00a3a8"
 RECEIPT_NAME = "w20-prebuild-verification.json"
 LOG_DIRECTORY = "w20-prebuild-logs"
 
@@ -131,7 +134,7 @@ def source_scope(cfg, api):
     projects = cfg["projects"]
     endpoints = [e for p in projects.values() for e in p["endpoints"]]
     require(len(selected) == len(cfg["source_files"]) == 8 and len(foundation) == 143
-            and not selected & foundation, "Fresh8/foundation143 source scopes differ")
+            and not selected & foundation, "Selected8/foundation143 source scopes differ")
     require(len(preservation) == 151 and set(preservation) == selected | foundation
             and len(required) == 58 and selected <= set(required) <= set(preservation),
             "Required58 or preserved151 source union differs")
@@ -141,12 +144,105 @@ def source_scope(cfg, api):
                     for p, pin in cfg["source_files"].items()), "Current source hashes disagree")
     require(len(projects) == 8 and len(endpoints) == len(set(endpoints)) == 11
             and {m for p in projects.values() for m in p["modules"]} == selected,
-            "Fresh8 project/endpoint union differs")
+            "Selected8 project/endpoint union differs")
     return selected, foundation
+
+
+def repair_scope(cfg, repo, root, api, selected):
+    pin = cfg["repair_map"]
+    require(pin["path"] == str(root / "REPAIR2_MAP.json")
+            and pin["git_blob"] == REPAIR_MAP_GIT_BLOB
+            and pin["sha256"] == REPAIR_MAP_SHA256
+            and pin["bytes"] == 8610, "Exact active-only REPAIR2 map pin differs")
+    repair = json.loads(check_raw_file(repo / pin["path"], pin, repo / root))
+    require(repair["schema"] == "p196-priority8-two-source-repair-map-v1"
+            and repair["original_source_commit"] == ORIGINAL_SOURCE_COMMIT
+            and repair["original_canonical_status"] == "not-invoked"
+            and repair["original_ledger_entries"] == 6591
+            and set(repair["selected_modules"]) == selected
+            and len(repair["selected_modules"]) == 8
+            and repair["proof_acceptance_inferred"] is False,
+            "Repair map source, scope, or acceptance state differs")
+    expected_counts = {"selected_modules": 8, "projects": 8, "endpoints": 11,
+                       "foundation_modules": 143, "reused_unreplayed_modules": 3,
+                       "preserved_modules": 146, "preserved_outputs": 1022,
+                       "prebuild_modules": 5, "expected_canonical_first_replays": 8,
+                       "expected_final_ledger_entries": 6599}
+    require(repair["counts"] == expected_counts, "Repair map count contract differs")
+    reused = set(repair["reused_unreplayed_modules"])
+    fresh = set(repair["prebuild_modules"])
+    require(len(reused) == len(repair["reused_unreplayed_modules"]) == 3
+            and len(fresh) == len(repair["prebuild_modules"]) == 5
+            and not reused & fresh and reused | fresh == selected,
+            "Repair map does not partition three reused and five prebuild modules")
+    replacements = repair["replacements"]
+    require(len(replacements) == 2
+            and len({r["module"] for r in replacements}) == 2
+            and {r["module"] for r in replacements} <= fresh,
+            "Repair map must contain only the two reviewed source replacements")
+    for row in replacements:
+        require(api["module_name"](row["path"]) == row["module"]
+                and all(cfg["source_files"][row["path"]][field] == row["successor"][field]
+                        for field in ("git_blob", "sha256", "bytes")),
+                "Repaired source identity differs from the reviewed successor")
+        check_raw_file(repo / row["path"], row["successor"], repo / "lean")
+    return repair, reused
+
+
+def load_partial(cfg, repo, root, temp, api, bound, selected, reused, ledger_raw):
+    path = safe_runtime_path(temp / "w20-partial-retry-intake.json", temp, repo)
+    partial = load_json_file(path)
+    pin = file_pin(path)
+    require(partial["schema"] == "p196-priority8-three-unreplayed-intake-v1"
+            and partial["status"] == "UNACCEPTED_THREE_OBJECTS_RESTORED"
+            and partial["source_commit"] == bound["source_commit"] == os.environ["GITHUB_SHA"]
+            and partial["inputs_sha256"] == os.environ["INPUTS_SHA256"]
+            and partial["helper_sha256"] == cfg["support_files"]["gate/partial_retry.py"]["sha256"]
+            and partial["original_source_commit"] == ORIGINAL_SOURCE_COMMIT
+            and partial["original_canonical_status"] == "not-invoked"
+            and partial["original_prebuild_status"] == "DRIVER_FAILED"
+            and partial["restored_module_count"] == 3
+            and partial["installed_output_count"] == 21,
+            "Actual three-object partial intake contract differs")
+    require(pin["sha256"] == bound["partial_retry_intake_sha256"]
+            and partial["ledger_before_sha256"] == partial["ledger_after_sha256"] ==
+                digest(ledger_raw), "Partial intake or unchanged ledger binding differs")
+    objects, costs, outputs = (partial["objects"], partial["prior_object_resources"],
+                               partial["output_files"])
+    require(set(objects) == set(costs) == reused and len(outputs) == 21
+            and reused <= selected
+            and objects == bound["unreplayed_reused_objects"]
+            and costs == bound["prior_unreplayed_object_resources"],
+            "Three actual objects or their original costs differ")
+    actual_files = {}
+    for module in sorted(reused):
+        obj, cost = objects[module], costs[module]
+        seconds = cost["compile_replay_seconds"]
+        require(obj["source_sha256"] == cfg["source_files"][api["module_path"](module)]["sha256"]
+                and cost["actual_object_key"] == obj["actual_object_key"]
+                and isinstance(seconds, (int, float)) and not isinstance(seconds, bool)
+                and math.isfinite(seconds) and 0 <= seconds <= 1200,
+                "A reused object's cost is not bound to its unchanged source and actual key")
+        files = require_complete_outputs(repo, module)
+        stem = "lean/.lake/build/lib/lean/" + module.replace(".", "/")
+        require(files[stem + ".olean"]["sha256"] == obj["olean_sha256"]
+                and files[stem + ".trace"]["sha256"] == obj["trace_sha256"],
+                "Reused actual object hashes differ")
+        require(not set(actual_files) & set(files), "Overlapping reused output inventory")
+        actual_files.update(files)
+    require(set(actual_files) == set(outputs)
+            and all(actual_files[p]["sha256"] == outputs[p]["sha256"]
+                    and actual_files[p]["bytes"] == outputs[p]["bytes"] for p in outputs),
+            "Actual three-module output inventory differs from all21 authenticated files")
+    for name in outputs:
+        require(name.startswith("lean/.lake/") and ".." not in Path(name).parts,
+                "Unsafe partial output path")
+    return partial, pin
 
 
 def load_inputs(cfg, repo, root, temp, api):
     selected, foundation = source_scope(cfg, api)
+    repair, reused = repair_scope(cfg, repo, root, api, selected)
     bound_path = safe_runtime_path(temp / "w20-downstream-cache-binding.json", temp, repo)
     intake_path = safe_runtime_path(temp / "w20-foundation31-intake.json", temp, repo)
     bound, intake = load_json_file(bound_path), load_json_file(intake_path)
@@ -206,15 +302,22 @@ def load_inputs(cfg, repo, root, temp, api):
                 for m in foundation)
             and {m for m in foundation if ledger.get(m) != intake["objects"][m]["actual_object_key"]}
                 == set(peers), "Foundation object/ledger continuity differs")
+    partial, partial_pin = load_partial(cfg, repo, root, temp, api, bound,
+                                        selected, reused, ledger_raw)
     expected_files = {p: pin for p, pin in intake["old_archive_files"].items()
                       if p != ".lake/kernel-replay-ok.json"}
     require(len(expected_files) == 1001 and expected_files == bound["foundation_output_files"],
             "Complete143 foundation output inventory differs")
     preserved = {str(Path("lean") / p): pin for p, pin in expected_files.items()}
+    require(not set(preserved) & set(partial["output_files"]),
+            "Foundation and reused output inventories overlap")
+    preserved.update(partial["output_files"])
+    require(len(preserved) == 1022, "All146 preserved modules must have1022 outputs")
     for path in preserved:
         require(".." not in Path(path).parts and path.startswith("lean/.lake/"),
                 "Unsafe preserved output path")
     source_hashes = dict(bound["preserved_files_sha256"])
+    source_hashes[str(root / "REPAIR2_MAP.json")] = REPAIR_MAP_SHA256
     source_hashes.update({api["module_path"](m): h
                          for m, h in cfg["preservation_import_closure_sha256"].items()})
     for p, pin in cfg["registry_files"].items():
@@ -227,30 +330,38 @@ def load_inputs(cfg, repo, root, temp, api):
         dependencies[module] = parser((repo / api["module_path"](module)).read_text())
         require(set(dependencies[module]) <= set(cfg["preservation_import_closure_sha256"]) | {"Std"},
                 "Unexpected selected import")
-    ordered, plan = prebuild_plan(cfg["topological_layers"], selected, dependencies)
+    ordered, plan = prebuild_plan(cfg["topological_layers"], selected, reused, dependencies)
+    require([row["module"] for row in plan] == repair["prebuild_modules"],
+            "Actual five-target topological plan differs from the immutable repair map")
     return {"cfg": cfg, "repo": repo, "root": root, "temp": temp, "api": api,
-            "selected": selected, "reused": set(), "bound": bound, "intake": intake,
+            "selected": selected, "reused": reused, "bound": bound, "intake": intake,
+            "repair": repair, "partial_intake": partial, "partial_intake_pin": partial_pin,
             "bound_pin": file_pin(bound_path), "intake_pin": file_pin(intake_path),
             "ledger_raw": ledger_raw, "ledger_path": ledger_path, "preserved": preserved,
             "source_hashes": source_hashes, "dependencies": dependencies,
             "ordered": ordered, "plan": plan}
 
 
-def prebuild_plan(layers, selected, dependencies):
+def prebuild_plan(layers, selected, reused, dependencies):
     require(isinstance(layers, list) and all(isinstance(x, list) and x for x in layers),
             "Invalid topological layers")
     ordered = [m for layer in layers for m in layer]
-    require(len(ordered) == len(set(ordered)) == 8 and set(ordered) == selected,
-            "Topological plan must name exactly the fresh selected8")
+    require(len(ordered) == len(set(ordered)) == 8 and set(ordered) == selected
+            and len(reused) == 3 and reused <= selected,
+            "Topological plan must name selected8 with exactly three reused objects")
     level = {m: i for i, layer in enumerate(layers) for m in layer}
     for module in ordered:
         require(MODULE.fullmatch(module), "Invalid module name")
         for dep in set(dependencies[module]) & selected:
             require(level[dep] < level[module], "Selected import violates the pinned layer order")
-    return ordered, [{"module": m, "layer": level[m], "reason": "fresh-selected-source",
-                      "selected_dependencies": sorted(set(dependencies[m]) & selected)}
-                     for m in ordered]
-
+        if module in reused:
+            require(set(dependencies[module]) & selected <= reused,
+                    "A reused object depends on an unbuilt selected source")
+    plan = [{"module": m, "layer": level[m], "reason": "fresh-selected-source",
+             "selected_dependencies": sorted(set(dependencies[m]) & selected)}
+            for m in ordered if m not in reused]
+    require(len(plan) == 5, "Exactly five selected targets need their first successful build")
+    return ordered, plan
 
 
 
@@ -267,7 +378,8 @@ def preserved_unchanged(context, ledger_required=True):
         require(context["ledger_path"].read_bytes() == context["ledger_raw"],
                 "A prebuild altered the actual replay ledger")
     for name, expected in (("w20-downstream-cache-binding.json", context["bound_pin"]),
-                           ("w20-foundation31-intake.json", context["intake_pin"])):
+                           ("w20-foundation31-intake.json", context["intake_pin"]),
+                           ("w20-partial-retry-intake.json", context["partial_intake_pin"])):
         require(file_pin(context["temp"] / name) == expected, "Authenticated intake changed")
 
 
@@ -384,14 +496,16 @@ def execute(context, receipt_path, log_directory):
               "driver_sha256": file_pin(Path(__file__))["sha256"],
               "canonical_verifier_sha256": file_pin(repo / "tools/verify.py")["sha256"],
               "canonical_command": command, "canonical_started": False, "canonical_returncode": None,
-              "prebuild_target_count": 8, "all_selected_modules_fresh": True,
-              "preserved_foundation_count": 143, "preserved_unreplayed_count": 0,
-              "preserved_unreplayed_modules": [],
-              "prior_unreplayed_object_resources": {},
+              "prebuild_target_count": 5, "all_selected_modules_fresh": False,
+              "preserved_foundation_count": 143, "preserved_unreplayed_count": 3,
+              "preserved_unreplayed_modules": sorted(context["reused"]),
+              "prior_unreplayed_object_resources": context["partial_intake"]["prior_object_resources"],
               "prior_foundation_object_resources": context["intake"]["prior_object_resources"],
               "prior_failed_costs_applied_to_new_objects": False,
               "ledger_before_sha256": digest(context["ledger_raw"]), "prebuild_ledger_modified": False,
-              "intake_sha256": context["intake_pin"]["sha256"], "rows": [], "errors": [],
+              "intake_sha256": context["intake_pin"]["sha256"],
+              "partial_retry_intake_sha256": context["partial_intake_pin"]["sha256"],
+              "rows": [], "errors": [],
               "mathematical_acceptance_inferred": False, "replay_keys_written_by_driver": False}
     def persist():
         atomic_json(receipt_path, record)

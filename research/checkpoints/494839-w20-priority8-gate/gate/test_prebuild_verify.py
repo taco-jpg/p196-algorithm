@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bounded Python-only fixtures for fresh8 prebuild orchestration.
+"""Bounded Python-only fixtures for three-reuse/five-prebuild orchestration.
 
 The subprocess capture fixture invokes only this Python interpreter to print
 bytes. All lake/canonical calls in orchestration fixtures are explicit mocks.
@@ -45,6 +45,10 @@ class Fixtures(unittest.TestCase):
         self.runtime = self.temp / "runtime"
         self.runtime.mkdir()
         self.selected = {"P196.Fixture.M" + str(i) for i in range(8)}
+        self.reused = {"P196.Fixture.M" + str(i) for i in range(3)}
+        self.prior_unreplayed = {
+            m: {"actual_object_key": m + ":same-object", "compile_replay_seconds": 1.25 + i}
+            for i, m in enumerate(sorted(self.reused))}
         self.dependencies = {m: [] for m in self.selected}
         self.layers = [sorted(self.selected)]
 
@@ -52,14 +56,14 @@ class Fixtures(unittest.TestCase):
         self.owner.cleanup()
 
     def plan(self):
-        return D.prebuild_plan(self.layers, self.selected, self.dependencies)[1]
+        return D.prebuild_plan(self.layers, self.selected, self.reused, self.dependencies)[1]
 
-    def test_exact_fresh_scope_and_dependency_order(self):
+    def test_exact_five_scope_and_dependency_order(self):
         self.dependencies["P196.Fixture.M7"] = ["P196.Fixture.M6"]
         self.layers = [sorted(self.selected - {"P196.Fixture.M7"}), ["P196.Fixture.M7"]]
         plan = self.plan()
-        self.assertEqual(len(plan), 8)
-        self.assertEqual({row["module"] for row in plan}, self.selected)
+        self.assertEqual(len(plan), 5)
+        self.assertEqual({row["module"] for row in plan}, self.selected - self.reused)
         self.assertTrue(all(row["reason"] == "fresh-selected-source" for row in plan))
         self.assertEqual(plan[-1]["module"], "P196.Fixture.M7")
         self.assertEqual(plan[-1]["selected_dependencies"], ["P196.Fixture.M6"])
@@ -67,7 +71,11 @@ class Fixtures(unittest.TestCase):
     def test_duplicate_or_missing_layer_module_rejected(self):
         for layers in (self.layers + [[next(iter(self.selected))]], self.layers[:-1]):
             with self.assertRaises(AssertionError):
-                D.prebuild_plan(layers, self.selected, self.dependencies)
+                D.prebuild_plan(layers, self.selected, self.reused, self.dependencies)
+
+        for reused in (set(), self.reused | {"P196.Fixture.Outside"}):
+            with self.assertRaises(AssertionError):
+                D.prebuild_plan(self.layers, self.selected, reused, self.dependencies)
 
     def test_same_layer_and_forward_import_rejected(self):
         self.dependencies["P196.Fixture.M7"] = ["P196.Fixture.M6"]
@@ -79,6 +87,12 @@ class Fixtures(unittest.TestCase):
         with self.assertRaises(AssertionError):
             self.plan()
 
+        self.dependencies = {m: [] for m in self.selected}
+        self.dependencies["P196.Fixture.M0"] = ["P196.Fixture.M3"]
+        self.layers = [["P196.Fixture.M3"], sorted(self.selected - {"P196.Fixture.M3"})]
+        with self.assertRaises(AssertionError):
+            self.plan()
+
     def test_failed_dependency_skips_transitive_only_and_continues_independent(self):
         called = []
         def run(entry):
@@ -86,15 +100,15 @@ class Fixtures(unittest.TestCase):
             return dict(entry, status="prebuild-failed" if entry["module"] ==
                         "P196.Fixture.M26" else "built-unreplayed")
         # This smaller graph isolates transitive skipping and continuation
-        # independently of the complete fresh8 source inventory.
+        # independently of the complete selected8 source inventory.
         schedule = [
-            {"module": "P196.Fixture.M26", "selected_dependencies": []},
+            {"module": "P196.Fixture.M26", "selected_dependencies": ["P196.Fixture.M0"]},
             {"module": "P196.Fixture.M29", "selected_dependencies": []},
             {"module": "P196.Fixture.M30", "selected_dependencies": []},
             {"module": "P196.Fixture.M27", "selected_dependencies": ["P196.Fixture.M26"]},
             {"module": "P196.Fixture.M28", "selected_dependencies": ["P196.Fixture.M27"]},
         ]
-        rows, states = D.run_schedule(schedule, set(), run, lambda *_: None)
+        rows, states = D.run_schedule(schedule, self.reused, run, lambda *_: None)
         self.assertEqual(states["P196.Fixture.M26"], "prebuild-failed")
         self.assertEqual(states["P196.Fixture.M27"], "blocked-not-invoked")
         self.assertEqual(states["P196.Fixture.M28"], "blocked-not-invoked")
@@ -102,6 +116,8 @@ class Fixtures(unittest.TestCase):
         self.assertNotIn("P196.Fixture.M28", called)
         self.assertIn("P196.Fixture.M30", called)
         self.assertEqual(len(called), 3)
+        self.assertTrue(all(states[m] == "preserved-unreplayed" for m in self.reused))
+        self.assertFalse(self.reused & set(called))
 
     def test_capture_preserves_long_stdout_stderr_and_actual_nonzero_exit(self):
         command = [sys.executable, "-c",
@@ -152,15 +168,18 @@ class Fixtures(unittest.TestCase):
     def execute_fixture(self, failed=None, canonical_exit=0):
         ledger = self.runtime / "ledger.json"
         ledger.write_bytes(b'{"old.foundation":"actual-old-key"}\n')
-        fake_outputs = {}
+        fake_outputs = {m: {"synthetic/" + m: {"bytes": 1, "sha256": "0" * 64}}
+                        for m in self.reused}
         cfg = {"comparison_base_commit": "a" * 40,
                "canonical_command": ["python3", "tools/verify.py", "--changed", "a" * 40,
                                      "--report-json", "${RUNNER_TEMP}/w20-downstream-verification.json"]}
         (self.repo / "tools").mkdir()
         (self.repo / "tools/verify.py").write_text("fixture data only\n")
         context = {"cfg": cfg, "repo": self.repo, "temp": self.runtime,
-                   "root": Path("fixture-gate"), "selected": self.selected, "reused": set(),
-                   "intake": {"prior_object_resources": {}}, "ledger_raw": ledger.read_bytes(),
+                   "root": Path("fixture-gate"), "selected": self.selected, "reused": self.reused,
+                   "intake": {"prior_object_resources": {}},
+                   "partial_intake": {"prior_object_resources": self.prior_unreplayed},
+                   "partial_intake_pin": {"sha256": "2" * 64}, "ledger_raw": ledger.read_bytes(),
                    "ledger_path": ledger, "intake_pin": {"sha256": "1" * 64},
                    "plan": self.plan()}
         calls = []
@@ -205,32 +224,41 @@ class Fixtures(unittest.TestCase):
         self.assertIsNone(record["canonical_returncode"])
         self.assertEqual(record["status"], "PREBUILD_FAILED_CANONICAL_NOT_RUN")
         self.assertTrue(all(command[0] == "lake" for command in calls))
-        self.assertEqual(len(calls), 8)
-        self.assertEqual(record["preserved_unreplayed_count"], 0)
-        self.assertEqual(record["prior_unreplayed_object_resources"], {})
+        self.assertEqual(len(calls), 5)
+        self.assertEqual(record["preserved_unreplayed_count"], 3)
+        self.assertEqual(record["preserved_unreplayed_modules"], sorted(self.reused))
+        self.assertEqual(record["prior_unreplayed_object_resources"], self.prior_unreplayed)
+        self.assertEqual(record["partial_retry_intake_sha256"], "2" * 64)
         self.assertEqual(ledger.read_bytes(), b'{"old.foundation":"actual-old-key"}\n')
 
     def test_execute_runs_canonical_last_on_same_outputs_and_keeps_returncode(self):
         code, record, calls, ledger = self.execute_fixture(canonical_exit=7)
         self.assertEqual(code, 7)
-        self.assertEqual(len(calls), 9)
-        self.assertEqual(sum(command[0] == "lake" for command in calls), 8)
+        self.assertEqual(len(calls), 6)
+        self.assertEqual(sum(command[0] == "lake" for command in calls), 5)
+        self.assertFalse(self.reused & {c[2] for c in calls if c[0] == "lake"})
         self.assertEqual(calls[-1], record["canonical_command"])
         self.assertTrue(record["canonical_selected_outputs_unchanged"])
-        self.assertTrue(record["all_selected_modules_fresh"])
+        self.assertFalse(record["all_selected_modules_fresh"])
         self.assertFalse(record["mathematical_acceptance_inferred"])
         self.assertFalse(record["replay_keys_written_by_driver"])
         self.assertEqual(record["canonical_returncode"], 7)
         self.assertEqual(ledger.read_bytes(), b'{"old.foundation":"actual-old-key"}\n')
 
     def test_preserved_foundation_scope_forbids_compilation_and_replay(self):
-        foundation, selected = {"P196.Foundation"}, {"P196.New"}
+        foundation, selected = {"P196.Foundation"}, {"P196.New", "P196.Reused"}
+        reused = {"P196.Reused"}
         for kind in ("compile", "replay"):
             row = {"kind": kind, "module": "P196.Foundation", "pid": 123,
                    "start_boot_seconds": 10.0}
             self.assertIsNotNone(M.scope_violation(row, selected, foundation, set(), 9.0))
-        row = {"kind": "replay", "module": "P196.New", "pid": 123, "start_boot_seconds": 10.0}
-        self.assertIsNone(M.scope_violation(row, selected, foundation, set(), 9.0))
+        for module in selected:
+            row = {"kind": "replay", "module": module, "pid": 123, "start_boot_seconds": 10.0}
+            self.assertIsNone(M.scope_violation(row, selected, foundation, reused, 9.0))
+        row = {"kind": "compile", "module": "P196.Reused", "pid": 124,
+               "start_boot_seconds": 10.0}
+        self.assertIsNotNone(M.scope_violation(row, selected, foundation, reused, None))
+        self.assertIsNotNone(M.scope_violation(row, selected, foundation, reused, 9.0))
 
     def test_prebuild_replay_or_unknown_compile_and_canonical_recompile_rejected(self):
         sets = ({"P196.New"}, {"P196.Foundation"}, set())
@@ -243,11 +271,14 @@ class Fixtures(unittest.TestCase):
         self.assertIsNone(M.scope_violation(row, *sets, 7.0))
 
     def test_foundation_object_time_is_preserved_without_charging_new_sources(self):
-        prior = {"P196.Foundation": 3.25}
+        prior = {"P196.Foundation": 3.25, "P196.Reused": 4.75}
         self.assertIsNone(M.prior_total_violation({"P196.Foundation": 1196.5}, prior))
         found = M.prior_total_violation({"P196.Foundation": 1196.75}, prior)
         self.assertEqual(found["known_same_object_seconds"], 1200)
         self.assertIsNone(M.prior_total_violation({"P196.New": 900.0}, prior))
+        found = M.prior_total_violation({"P196.Reused": 1195.25}, prior)
+        self.assertEqual(found["module"], "P196.Reused")
+        self.assertEqual(found["known_same_object_seconds"], 1200)
 
     def test_original47a_hash_and_adapter_source_binding(self):
         original = PACKAGE / "original/resource_monitor.py"
@@ -264,10 +295,10 @@ class Fixtures(unittest.TestCase):
         with self.assertRaises(AssertionError):
             M.import_original(altered)
 
-    def test_actual_fresh8_and_foundation143_source_binding(self):
-        baseline = PACKAGE / "original/INPUTS.json"
+    def test_actual_retry8_and_foundation143_source_binding(self):
+        baseline = PACKAGE / "INPUTS.json"
         if not baseline.is_file():
-            baseline = PACKAGE / "INPUTS.json"
+            baseline = PACKAGE / "original/INPUTS.json"
         cfg = json.loads(baseline.read_bytes())
         api = {"module_name": lambda p: p[5:-5].replace("/", ".")}
         selected, foundation = D.source_scope(cfg, api)
@@ -280,6 +311,22 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(set(flattened), selected)
         self.assertEqual(len(cfg["projects"]), 8)
         self.assertEqual(sum(len(p["endpoints"]) for p in cfg["projects"].values()), 11)
+        repair_path = PACKAGE / "REPAIR2_MAP.json"
+        if not repair_path.is_file():
+            repair_path = PACKAGE / "original/REPAIR2_MAP.json"
+        repair_raw = repair_path.read_bytes()
+        self.assertEqual(D.digest(repair_raw), D.REPAIR_MAP_SHA256)
+        self.assertEqual(D.blob_id(repair_raw), D.REPAIR_MAP_GIT_BLOB)
+        repair = json.loads(repair_raw)
+        reused = set(repair["reused_unreplayed_modules"])
+        self.assertEqual(len(reused), 3)
+        self.assertEqual(set(repair["selected_modules"]), selected)
+        self.assertEqual(set(repair["prebuild_modules"]), selected - reused)
+        ordered, plan = D.prebuild_plan(cfg["topological_layers"], selected, reused,
+                                        {m: [] for m in selected})
+        self.assertEqual([p["module"] for p in plan], repair["prebuild_modules"])
+        self.assertEqual(set(ordered), selected)
+        self.assertEqual(cfg["repair_map"]["sha256"], D.REPAIR_MAP_SHA256)
         malformed = []
         overlap = json.loads(json.dumps(cfg))
         old = next(iter(foundation))
