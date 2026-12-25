@@ -231,7 +231,7 @@ open FiniteFourteenStateEightWordMonitor
   (PackedState Observation packedDelta packedDecode packedMonitorOK
    familyPredicate familyIndex)
 
-/-- General arbitrary-seed path results are imported from the accepted
+/- General arbitrary-seed path results are imported from the accepted
 eight-row certificate and the reviewed ten-row monitor. No monitor theorem
 is re-proved for this new finite literal. -/
 
