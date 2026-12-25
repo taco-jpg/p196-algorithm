@@ -1,6 +1,6 @@
 # Focused six-prefix grandparent verification
 
-Status: COMPLETE INACTIVE CONTROL DRAFT. Original FocusedIncoming acceptance is not yet bound; preparation fails before native execution.
+Status: READY INACTIVE CANDIDATE. Both required original acceptances are genuine and fully bound; no new native execution has occurred.
 
 ## Frozen mathematical target
 
@@ -14,7 +14,7 @@ Nineteen accepted old modules are staged, zero old native calls, reachable proje
 
 Only restore_two_incoming_acceptances is added. It binds two source/object pairs to their original publication, full control/runtime, result, full intended audit, module control, dependency receipt and all three strict-stage receipts/logs. Original contexts have exactly17 and8 imports, both indices0 and empty prior-target lists. The complete old context must equal the corresponding currently restored identities. No trace or accepted key is manufactured.
 
-The GrandparentCuts slot is genuine ce985bc3aa44130da1cb90ba2191863db963ec1d/run51697104568, with fifteen descriptors and its complete eight-import context. The FocusedIncoming slot remains explicitly pending. No placeholder object or receipt is claimed as actual evidence.
+Both added slots are genuine: FocusedIncoming d467ac53afcfa5302192761af945f19cfca7142a/run51697903410 with its original seventeen-import context, and GrandparentCuts ce985bc3aa44130da1cb90ba2191863db963ec1d/run51697104568 with its original eight-import context. All thirty selected descriptors are frozen. The eight shared import identities agree exactly. No placeholder object or receipt is used.
 
 ## Strict target stages and audit layout
 
@@ -22,4 +22,4 @@ The975-byte strict compile/official same-object replay/full-type audit block is 
 
 The frozen879d audit is axioms-first. One explicit expected_audit branch regenerates its exact bytes; the new target's fixed-layout guard requires it. Existing batched/interleaved behavior and both copied old audits are unchanged.
 
-This checkpoint installs workflow.template.yml only. No ref, main source or protected validator is changed; no native process is launched. controller_delta.json records every substitution, unchanged helper and native block. Final readiness requires genuine FocusedIncoming acceptance and independent controller review.
+This checkpoint installs only the new exact-branch workflow .github/workflows/serotine91-focused-six-grandparents.yml; the earlier template is removed from this tree and retained in its ancestor. No ref, main source or protected validator is changed; no native process is launched. controller_delta.json records every substitution, unchanged helper and native block. Independent final controller review and root-owned activation remain separate.
