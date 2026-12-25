@@ -1,6 +1,6 @@
 # Original31 eight-ten-nine consequences
 
-Status: complete Lean source; independent source/API review pending; canonical compilation, official replay 和 endpoint audits pending.
+Status: complete Lean source; independent source/math/API review passed; canonical compilation, official replay 和 endpoint audits pending.
 
 The first endpoint assumes actual31.take3=[8,10,9] under the original cap predicate. The SAME stationary30 predecessor has second4 or13 和 third5 or14. Its fourth output is a decimal low digit plus a high digit at most6, hence fourth31≤15. No fourth31 value or extra carry premise is assumed.
 

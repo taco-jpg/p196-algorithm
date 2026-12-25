@@ -1,6 +1,6 @@
 # Original31 eight-ten-nine fourth bound 和 cut
 
-Status: SOURCE_COMPLETE_REVIEW_PENDING_UNCOMPILED_UNREPLAYED.
+Status: SOURCE_REVIEWED_UNCOMPILED_UNREPLAYED.
 
 At offsets0,80,160, original caps imply that actual31 prefix [8,10,9] has fourth coordinate at most15. They also exclude the exact four-prefix [8,10,9,10]. These are two separate endpoints in one new module; neither assumes a free carry or an extra width bound.
 

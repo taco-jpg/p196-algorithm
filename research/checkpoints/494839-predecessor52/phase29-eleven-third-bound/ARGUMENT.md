@@ -1,6 +1,6 @@
 # Two generic bounds from original28
 
-Status: complete source; independent review 和 canonical verification pending.
+Status: independently source-reviewed; canonical verification pending.
 
 For actual29 second11, the SAME moving28 output fixes source second7. Write q,r for actual28 third/fourth 和 c for actualH28(4). The second output equation restricts q to4 or13. The independently reviewed original28 bound q≥9 leaves q=13. Target third is (r+1) mod10+(13+floor((r+c)/10)) mod10. Its summands are at most9 和4, so third29≤13.
 
