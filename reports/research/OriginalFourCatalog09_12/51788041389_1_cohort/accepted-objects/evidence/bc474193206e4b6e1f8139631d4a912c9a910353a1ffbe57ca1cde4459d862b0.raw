@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.SavedFourHistoryCertificate.Catalog11
+#print axioms UniformSixRelaxationProbe.SavedFourHistoryCertificate.Catalog11.cases_checked
+#print axioms UniformSixRelaxationProbe.SavedFourHistoryCertificate.Catalog11.seeds_exact
