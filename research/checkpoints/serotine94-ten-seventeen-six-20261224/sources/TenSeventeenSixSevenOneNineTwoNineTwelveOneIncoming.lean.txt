@@ -1,0 +1,372 @@
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-!
+SOURCE_ONLY_UNCOMPILED. Two complementary FirstR obstructions.
+
+The first endpoint excludes an actual output beginning (1,4,16).
+The second keeps the same two supplied physical edges Z -> P -> R:
+an output beginning (2,9,12,1) would have to be nongrowing from
+P beginning (1,4,16), contradicting the first actual edge.
+
+All carries are the recursively computed carries of the same source.
+Physical widths follow from the accepted prefix-width lemma.
+The proof uses the accepted outer identity 和 even nongrowth inverse,
+then actual shifted emissions 和 reflected carry equations.
+There is no finite certificate, inverse census, selected inlet, or
+additional predecessor premise. This does not assert a global P196 result.
+-/
+
+namespace Direct196TenSeventeenSix.SevenOneNineTwoNineTwelveOneIncoming
+
+open Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization
+  DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+/-- The actual output prefix (1,4,16) has no physical predecessor.
+The stated width only makes its three coordinates physical; every
+stronger width bound used below is derived from admissibility. -/
+theorem physical_excludes_one_four_sixteen
+    (Z P : Nat → Nat) (LZ LP : Nat)
+    (haZ : Admissible LZ Z)
+    (hZP : PhysicalStep Z P LZ LP)
+    (hPwidth : 3 ≤ LP)
+    (hP0 : P 0 = 1) (hP1 : P 1 = 4) (hP2 : P 2 = 16) :
+    False := by
+  have haP := physical_step_admissible Z P LZ LP haZ hZP
+  have hp : Prefix P LP 1 4 16 := ⟨hPwidth, hP0, hP1, hP2⟩
+  have hLP : 5 ≤ LP :=
+    prefix_width_ge_five P LP 1 4 16 haP hp (by decide) (by decide)
+  have ho0 : nextColumns Z LZ 0 = 1 :=
+    (hZP.2 0 (by omega)).symm.trans hP0
+  have hg : carry Z LZ = 1 := by
+    have hb := carry_bounded Z LZ haZ.2.2.1 LZ (Nat.le_refl _)
+    by_cases hz : carry Z LZ = 0
+    · have hge := no_overflow_outer_ge_two Z LZ haZ hz
+      rw [ho0] at hge
+      omega
+    · omega
+  have hw : LP = LZ + 1 := hZP.1.trans (by simp [nextWidth, hg])
+  have hLZ : 4 ≤ LZ := by omega
+  have houter := next_column_overflow_outer Z LZ haZ.1 hg
+  rw [ho0] at houter
+  have hl1b := carry_bounded Z LZ haZ.2.2.1 1 (by omega)
+  have hpos := haZ.2.1
+  have hz0 : Z 0 = 10 := by omega
+  have hl1 : carry Z 1 = 1 := by omega
+  have f1 := local_facts Z LZ 1 haZ (by omega)
+  have hind1 : LZ - 1 - 1 = LZ - 2 := by omega
+  have hq1b := f1.coefficient_le
+  have hh1b := f1.high_out_le
+  have hh2b : carry Z (LZ - 2) ≤ 1 := by
+    simpa only [hind1] using f1.high_in_le
+  have hhigh1 : carry Z (LZ - 1) =
+      (Z 1 + carry Z (LZ - 2)) / 10 := by
+    simpa only [hind1] using f1.high_eq
+  have he1 : P 1 = (Z 1 + carry Z 1) % 10 +
+      (Z 0 + carry Z (LZ - 1)) % 10 := by
+    simpa only [Nat.sub_zero] using
+      physical_growth_shifted Z P LZ LP 0 hZP haZ hg (by omega)
+  simp only [hP1, hz0, hl1] at he1
+  have he2 : P 2 = (Z 2 + carry Z 2) % 10 +
+      (Z 1 + carry Z (LZ - 2)) % 10 := by
+    simpa only [hind1] using
+      physical_growth_shifted Z P LZ LP 1 hZP haZ hg (by omega)
+  have hrem2 : (Z 2 + carry Z 2) % 10 < 10 :=
+    Nat.mod_lt _ (by decide)
+  by_cases hh1 : carry Z (LZ - 1) = 0
+  · rw [hh1] at he1 hhigh1
+    change 4 = (Z 1 + 1) % 10 at he1
+    have hz1 : Z 1 = 3 := by omega
+    have hdelay : (Z 1 + carry Z (LZ - 2)) % 10 ≤ 4 := by
+      rw [hz1]
+      omega
+    rw [hP2] at he2
+    omega
+  · have hh1one : carry Z (LZ - 1) = 1 := by omega
+    rw [hh1one] at he1 hhigh1
+    change 4 = (Z 1 + 1) % 10 + 1 at he1
+    have hz1 : Z 1 = 12 := by omega
+    have hdelay : (Z 1 + carry Z (LZ - 2)) % 10 ≤ 3 := by
+      rw [hz1]
+      omega
+    rw [hP2] at he2
+    omega
+
+/-- Two genuine supplied edges cannot end in (2,9,12,1).
+Only the four physical output coordinates are assumed. In particular,
+the edge into P is retained when its nongrowth inverse is excluded. -/
+theorem physical_two_step_excludes_two_nine_twelve_one
+    (Z P R : Nat → Nat) (LZ LP LR : Nat)
+    (haZ : Admissible LZ Z)
+    (hZP : PhysicalStep Z P LZ LP)
+    (hPR : PhysicalStep P R LP LR)
+    (hRwidth : 4 ≤ LR)
+    (hR0 : R 0 = 2) (hR1 : R 1 = 9)
+    (hR2 : R 2 = 12) (hR3 : R 3 = 1) :
+    False := by
+  have haP := physical_step_admissible Z P LZ LP haZ hZP
+  have haR := physical_step_admissible P R LP LR haP hPR
+  have hpR : Prefix R LR 2 9 12 :=
+    ⟨by omega, hR0, hR1, hR2⟩
+  have hLR : 5 ≤ LR :=
+    prefix_width_ge_five R LR 2 9 12 haR hpR (by decide) (by decide)
+  have ho0 : nextColumns P LP 0 = 2 :=
+    (hPR.2 0 (by omega)).symm.trans hR0
+  by_cases hz : carry P LP = 0
+  · have hw : LR = LP := hPR.1.trans (by simp [nextWidth, hz])
+    have hLP : 5 ≤ LP := by omega
+    obtain ⟨hp0, hl1, hh1⟩ :=
+      even_no_overflow_inverse P LP 0 1 haP (by omega) hz rfl
+        (by simpa only [Nat.sub_zero] using hz) ho0
+    change P 0 = 1 at hp0
+    change carry P 1 = 0 at hl1
+    change carry P (LP - 1) = 0 at hh1
+    have f1 := local_facts P LP 1 haP (by omega)
+    have hind1 : LP - 1 - 1 = LP - 2 := by omega
+    have hh2b : carry P (LP - 2) ≤ 1 := by
+      simpa only [hind1] using f1.high_in_le
+    have hhigh1 : carry P (LP - 1) =
+        (P 1 + carry P (LP - 2)) / 10 := by
+      simpa only [hind1] using f1.high_eq
+    rw [hh1] at hhigh1
+    have he1 : R 1 = (P 1 + carry P 1) % 10 +
+        (P 1 + carry P (LP - 2)) % 10 := by
+      simpa only [hind1] using
+        physical_nongrowth P R LP LR 1 hPR haP hz (by omega)
+    simp only [hR1, hl1, Nat.add_zero] at he1
+    have hsum1 : P 1 + carry P (LP - 2) < 10 := by omega
+    have hp1lt : P 1 < 10 := by omega
+    rw [Nat.mod_eq_of_lt hp1lt, Nat.mod_eq_of_lt hsum1] at he1
+    have hp1 : P 1 = 4 := by omega
+    have hh2 : carry P (LP - 2) = 1 := by omega
+    have hl2 : carry P 2 = 0 := by
+      change (P 1 + carry P 1) / 10 = 0
+      rw [hp1, hl1] <;> decide
+    have f2 := local_facts P LP 2 haP (by omega)
+    have hind2 : LP - 1 - 2 = LP - 3 := by omega
+    have hp2b := f2.coefficient_le
+    have hh3b : carry P (LP - 3) ≤ 1 := by
+      simpa only [hind2] using f2.high_in_le
+    have hhigh2 : carry P (LP - 2) =
+        (P 2 + carry P (LP - 3)) / 10 := by
+      simpa only [hind2] using f2.high_eq
+    rw [hh2] at hhigh2
+    have he2 : R 2 = (P 2 + carry P 2) % 10 +
+        (P 2 + carry P (LP - 3)) % 10 := by
+      simpa only [hind2] using
+        physical_nongrowth P R LP LR 2 hPR haP hz (by omega)
+    simp only [hR2, hl2, Nat.add_zero] at he2
+    have hsum2lo : 10 ≤ P 2 + carry P (LP - 3) := by omega
+    have hsum2hi : P 2 + carry P (LP - 3) < 20 := by omega
+    have hp2 : P 2 = 16 := by
+      by_cases hlt : P 2 < 10
+      · have h9 : P 2 = 9 := by omega
+        have hh3one : carry P (LP - 3) = 1 := by omega
+        rw [h9, hh3one] at he2 <;> omega
+      · have hge : 10 ≤ P 2 := by omega
+        have hmod0 : P 2 % 10 = P 2 - 10 := by omega
+        have hmod1 : (P 2 + carry P (LP - 3)) % 10 =
+            P 2 + carry P (LP - 3) - 10 := by omega
+        rw [hmod0, hmod1] at he2
+        omega
+    exact physical_excludes_one_four_sixteen Z P LZ LP haZ hZP
+      (by omega) hp0 hp1 hp2
+  · have hb := carry_bounded P LP haP.2.2.1 LP (Nat.le_refl _)
+    have hg : carry P LP = 1 := by omega
+    have hw : LR = LP + 1 := hPR.1.trans (by simp [nextWidth, hg])
+    have hLP : 4 ≤ LP := by omega
+    have f0 := local_facts P LP 0 haP (by omega)
+    have hl1b : carry P 1 ≤ 1 := by
+      simpa only using f0.low_out_le
+    have hh1b : carry P (LP - 1) ≤ 1 := by
+      simpa only [Nat.sub_zero] using f0.high_in_le
+    have hhigh0 : carry P LP =
+        (P 0 + carry P (LP - 1)) / 10 := by
+      simpa only [Nat.sub_zero] using f0.high_eq
+    rw [hg] at hhigh0
+    have houter := next_column_overflow_outer P LP haP.1 hg
+    rw [ho0] at houter
+    have hp0 : P 0 = 11 := by omega
+    have hl1 : carry P 1 = 1 := by omega
+    have f1 := local_facts P LP 1 haP (by omega)
+    have hind1 : LP - 1 - 1 = LP - 2 := by omega
+    have hp1b := f1.coefficient_le
+    have hh2b : carry P (LP - 2) ≤ 1 := by
+      simpa only [hind1] using f1.high_in_le
+    have hhigh1 : carry P (LP - 1) =
+        (P 1 + carry P (LP - 2)) / 10 := by
+      simpa only [hind1] using f1.high_eq
+    have he1 : R 1 = (P 1 + carry P 1) % 10 +
+        (P 0 + carry P (LP - 1)) % 10 := by
+      simpa only [Nat.sub_zero] using
+        physical_growth_shifted P R LP LR 0 hPR haP hg (by omega)
+    simp only [hR1, hp0, hl1] at he1
+    have hfirst : (P 1 = 7 ∧ carry P 2 = 0) ∨
+        (P 1 = 16 ∧ carry P 2 = 1) := by
+      by_cases hh1 : carry P (LP - 1) = 0
+      · have ht := hhigh1
+        rw [hh1] at ht
+        have he := he1
+        rw [hh1] at he
+        change 9 = (P 1 + 1) % 10 + 1 at he
+        have hp1 : P 1 = 7 := by omega
+        have hl2 : carry P 2 = 0 := by
+          change (P 1 + carry P 1) / 10 = 0
+          rw [hp1, hl1] <;> decide
+        exact Or.inl ⟨hp1, hl2⟩
+      · have hh1one : carry P (LP - 1) = 1 := by omega
+        have ht := hhigh1
+        rw [hh1one] at ht
+        have he := he1
+        rw [hh1one] at he
+        change 9 = (P 1 + 1) % 10 + 2 at he
+        have hp1 : P 1 = 16 := by omega
+        have hl2 : carry P 2 = 1 := by
+          change (P 1 + carry P 1) / 10 = 1
+          rw [hp1, hl1] <;> decide
+        exact Or.inr ⟨hp1, hl2⟩
+    have f2 := local_facts P LP 2 haP (by omega)
+    have hind2 : LP - 1 - 2 = LP - 3 := by omega
+    have hp2b := f2.coefficient_le
+    have hh3b : carry P (LP - 3) ≤ 1 := by
+      simpa only [hind2] using f2.high_in_le
+    have hhigh2 : carry P (LP - 2) =
+        (P 2 + carry P (LP - 3)) / 10 := by
+      simpa only [hind2] using f2.high_eq
+    have he2 : R 2 = (P 2 + carry P 2) % 10 +
+        (P 1 + carry P (LP - 2)) % 10 := by
+      simpa only [hind1] using
+        physical_growth_shifted P R LP LR 1 hPR haP hg (by omega)
+    have hp2 : P 2 = 5 ∨ P 2 = 14 := by
+      rcases hfirst with ⟨hp1, hl2⟩ | ⟨hp1, hl2⟩
+      · simp only [hR2, hp1, hl2, Nat.add_zero] at he2
+        by_cases hh2 : carry P (LP - 2) = 0
+        · have ht := hhigh2
+          rw [hh2] at ht
+          have he := he2
+          rw [hh2] at he
+          change 12 = P 2 % 10 + 7 at he
+          have hlt : P 2 < 10 := by omega
+          rw [Nat.mod_eq_of_lt hlt] at he
+          exact Or.inl (by omega)
+        · have hh2one : carry P (LP - 2) = 1 := by omega
+          have ht := hhigh2
+          rw [hh2one] at ht
+          have he := he2
+          rw [hh2one] at he
+          change 12 = P 2 % 10 + 8 at he
+          have hge : 9 ≤ P 2 := by omega
+          exact Or.inr (by omega)
+      · simp only [hR2, hp1, hl2] at he2
+        by_cases hh2 : carry P (LP - 2) = 0
+        · have ht := hhigh2
+          rw [hh2] at ht
+          have he := he2
+          rw [hh2] at he
+          change 12 = (P 2 + 1) % 10 + 6 at he
+          have hlt : P 2 < 10 := by omega
+          exact Or.inl (by omega)
+        · have hh2one : carry P (LP - 2) = 1 := by omega
+          have ht := hhigh2
+          rw [hh2one] at ht
+          have he := he2
+          rw [hh2one] at he
+          change 12 = (P 2 + 1) % 10 + 7 at he
+          have hge : 9 ≤ P 2 := by omega
+          exact Or.inr (by omega)
+    have he3 := physical_fourth_growth P R LP LR hPR haP hg (by omega)
+    rw [hR3] at he3
+    rcases hp2 with hp2five | hp2fourteen
+    · have hdelay : 4 ≤ (P 2 + carry P (LP - 3)) % 10 := by
+        rw [hp2five]
+        omega
+      omega
+    · have hdelay : 4 ≤ (P 2 + carry P (LP - 3)) % 10 := by
+        rw [hp2fourteen]
+        omega
+      omega
+
+#print axioms Direct196TenSeventeenSix.SevenOneNineTwoNineTwelveOneIncoming.physical_excludes_one_four_sixteen
+#print axioms Direct196TenSeventeenSix.SevenOneNineTwoNineTwelveOneIncoming.physical_two_step_excludes_two_nine_twelve_one
+
+/-- Any actual physical output beginning (1,4) has third coefficient at
+most thirteen. Short target widths are covered without a new premise:
+if the third coefficient were at least fourteen, the accepted prefix
+width lemma would place every shifted source coordinate in bounds. -/
+theorem physical_one_four_third_le_thirteen
+    (Z P : Nat → Nat) (LZ LP : Nat)
+    (haZ : Admissible LZ Z)
+    (hZP : PhysicalStep Z P LZ LP)
+    (hPwidth : 3 ≤ LP)
+    (hP0 : P 0 = 1) (hP1 : P 1 = 4) :
+    P 2 ≤ 13 := by
+  by_cases hsmall : P 2 ≤ 13
+  · exact hsmall
+  · have hlarge : 14 ≤ P 2 := by omega
+    have haP := physical_step_admissible Z P LZ LP haZ hZP
+    have hp : Prefix P LP 1 4 (P 2) := ⟨hPwidth, hP0, hP1, rfl⟩
+    have hLP : 5 ≤ LP :=
+      prefix_width_ge_five P LP 1 4 (P 2) haP hp (by omega) (by omega)
+    have ho0 : nextColumns Z LZ 0 = 1 :=
+      (hZP.2 0 (by omega)).symm.trans hP0
+    have hg : carry Z LZ = 1 := by
+      have hb := carry_bounded Z LZ haZ.2.2.1 LZ (Nat.le_refl _)
+      by_cases hz : carry Z LZ = 0
+      · have hge := no_overflow_outer_ge_two Z LZ haZ hz
+        rw [ho0] at hge
+        omega
+      · omega
+    have hw : LP = LZ + 1 := hZP.1.trans (by simp [nextWidth, hg])
+    have hLZ : 4 ≤ LZ := by omega
+    have houter := next_column_overflow_outer Z LZ haZ.1 hg
+    rw [ho0] at houter
+    have hl1b := carry_bounded Z LZ haZ.2.2.1 1 (by omega)
+    have hpos := haZ.2.1
+    have hz0 : Z 0 = 10 := by omega
+    have hl1 : carry Z 1 = 1 := by omega
+    have f1 := local_facts Z LZ 1 haZ (by omega)
+    have hind1 : LZ - 1 - 1 = LZ - 2 := by omega
+    have hq1b := f1.coefficient_le
+    have hh1b := f1.high_out_le
+    have hh2b : carry Z (LZ - 2) ≤ 1 := by
+      simpa only [hind1] using f1.high_in_le
+    have hhigh1 : carry Z (LZ - 1) =
+        (Z 1 + carry Z (LZ - 2)) / 10 := by
+      simpa only [hind1] using f1.high_eq
+    have he1 : P 1 = (Z 1 + carry Z 1) % 10 +
+        (Z 0 + carry Z (LZ - 1)) % 10 := by
+      simpa only [Nat.sub_zero] using
+        physical_growth_shifted Z P LZ LP 0 hZP haZ hg (by omega)
+    simp only [hP1, hz0, hl1] at he1
+    have he2 : P 2 = (Z 2 + carry Z 2) % 10 +
+        (Z 1 + carry Z (LZ - 2)) % 10 := by
+      simpa only [hind1] using
+        physical_growth_shifted Z P LZ LP 1 hZP haZ hg (by omega)
+    have hrem2 : (Z 2 + carry Z 2) % 10 < 10 :=
+      Nat.mod_lt _ (by decide)
+    by_cases hh1 : carry Z (LZ - 1) = 0
+    · rw [hh1] at he1 hhigh1
+      change 4 = (Z 1 + 1) % 10 at he1
+      have hz1 : Z 1 = 3 := by omega
+      have hdelay : (Z 1 + carry Z (LZ - 2)) % 10 ≤ 4 := by
+        rw [hz1]
+        omega
+      omega
+    · have hh1one : carry Z (LZ - 1) = 1 := by omega
+      rw [hh1one] at he1 hhigh1
+      change 4 = (Z 1 + 1) % 10 + 1 at he1
+      have hz1 : Z 1 = 12 := by omega
+      have hdelay : (Z 1 + carry Z (LZ - 2)) % 10 ≤ 3 := by
+        rw [hz1]
+        omega
+      omega
+
+#print axioms Direct196TenSeventeenSix.SevenOneNineTwoNineTwelveOneIncoming.physical_one_four_third_le_thirteen
+
+end Direct196TenSeventeenSix.SevenOneNineTwoNineTwelveOneIncoming
