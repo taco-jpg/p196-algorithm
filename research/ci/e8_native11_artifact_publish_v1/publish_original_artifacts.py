@@ -111,7 +111,7 @@ def download(aid):
 
 def main():
     global TOKEN, RECEIPT
-    assert __debug__
+    if not __debug__: raise RuntimeError("Python optimization is forbidden")
     assert os.environ["GITHUB_REPOSITORY"] == REPO
     assert os.environ["GITHUB_REF_NAME"] == BRANCH
     assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
