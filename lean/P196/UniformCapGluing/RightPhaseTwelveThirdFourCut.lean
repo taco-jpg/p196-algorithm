@@ -265,7 +265,8 @@ private theorem phase16_second_eight_third_options
   rw [a16,b16] at hp17
   have b17 : coeff (R 17) 1=14 := by
     simpa [HighPairAllowed,highPairOutputs,highPairValue] using hp17
-  by_contra none
+  apply Classical.byContradiction
+  intro none
   have qlo : 2≤coeff (R 16) 2 := by omega
   have qne : coeff (R 16) 2≠10 := by omega
   have qhi : coeff (R 16) 2≤18 :=
@@ -374,6 +375,8 @@ private theorem phase18_dual_suffix_impossible
     all_goals simpa only [frameWindow,eighteenthFrame,lowExit,hc,
       Nat.reduceAdd,Nat.one_ne_zero,if_pos,if_neg,ite_self,List.nil_append] using he
   have hd := congrArg (fun W : List Nat => W.drop 5) hw
+  change (window (2::2::4::9::9::T) 0 0 [4+exitCarry T 0] [2] []).drop 5 =
+    ((4::4::6::14::9::U)++[5]).drop 5 at hd
   rw [drop_five_eighteen T (4+exitCarry T 0) 2 hT] at hd
   simp only [List.cons_append,List.drop_succ_cons,List.drop_zero] at hd
   exact boundary_four_dual_suffix_impossible T U bT hT hU hd
@@ -448,7 +451,7 @@ private theorem phase16_head6_second17_fourteen_impossible
   rw [row18] at edge18
   have hb19 := actual_high_value (tableFrame 18) [2,2]
     (coeff (R 18) 2::T18) ([4,4]++R 19) 4 9 0 2 4 3
-    (by rfl) (by rfl) (by have hz := zlen (19 : Fin 228) 4; omega) edge18
+    (by rfl) (by rfl) (by have hz : 4<([4,4]++R (19 : Nat)).length := zlen (19 : Fin 228) 4; omega) edge18
   rw [reverse_exit] at hb19
   change highPairValue 4 9 0 ((coeff (R 18) 2+k18)/10)=
     coeff (R 19) 1 at hb19
@@ -813,7 +816,7 @@ private theorem phase12_fourth_equations
   rw [row14] at edge14
   have e14c := actual_high_value (tableFrame 14) [8,8,8]
     (coeff (R 14) 3::T14) ([16,16]++R 15) 4 (coeff (R 14) 2) 0 8 16 4
-    (by rfl) (by rfl) (by have hz := zlen (15 : Fin 228) 16; omega) edge14
+    (by rfl) (by rfl) (by have hz : 5<([16,16]++R (15 : Nat)).length := zlen (15 : Fin 228) 16; omega) edge14
   rw [reverse_exit] at e14c
   change highPairValue 4 (coeff (R 14) 2) 0 ((coeff (R 14) 3+k14)/10)=
     coeff (R 15) 2 at e14c
@@ -831,7 +834,7 @@ private theorem phase12_fourth_equations
   rw [row15] at edge15
   have e15 := actual_low_value (tableFrame 15) [16,16,16,12] T15
     ([14,14]++R 16) (coeff (R 15) 2) (coeff (R 15) 3) 1 7 14 3
-    (by rfl) (by rfl) (by have hz := zlen (16 : Fin 228) 14; omega) edge15
+    (by rfl) (by rfl) (by have hz : 5<([14,14]++R (16 : Nat)).length := zlen (16 : Fin 228) 14; omega) edge15
   change lowJointValue (coeff (R 15) 2) (coeff (R 15) 3) 1 k15=
     (coeff (R 16) 1,coeff (R 16) 2) at e15
   exact ⟨bk12,bk13,bk14,bk15,e12,e13,e14c,e14d,e15⟩
@@ -854,7 +857,8 @@ theorem right228_phase12_prefix204_fourth_between_ten_and_fifteen
     right228_phase12_prefix204_to_phase22_five R h hw3 a12 b12 c12
   obtain ⟨bk12,bk13,bk14,bk15,e12,e13,e14c,e14d,e15⟩ :=
     phase12_fourth_equations R h hw a12 b12 c12
-  by_contra noInterval
+  apply Classical.byContradiction
+  intro noInterval
   have bad : coeff (R 12) 3=7 ∨ coeff (R 12) 3=8 ∨
       coeff (R 12) 3=9 ∨ coeff (R 12) 3=16 := by omega
   have obstruction := bad_fourth_arithmetic _ _ _ _ _ _ _ _ _ _ _ _
