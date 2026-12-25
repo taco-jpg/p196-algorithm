@@ -1,0 +1,392 @@
+#!/usr/bin/env python3
+"""One fixed original artifact, byte preservation only; no proof execution."""
+import argparse, base64, hashlib, io, json, os, re, resource, signal, stat, sys, time, zipfile
+from pathlib import Path, PurePosixPath
+import urllib.error, urllib.parse, urllib.request
+
+REPO = "taco-jpg/p196-algorithm"
+BRANCH = "research/serotine62-periodic-core-verify-20261224"
+PACKET = "research/checkpoints/serotine62-odd-cut-periodization/growth_zero_four_artifact_archive"
+DEST = "research/checkpoints/serotine62-odd-cut-periodization/growth_zero_four_actual_51709585794"
+WORKFLOW = "serotine62-growth-zero-four-artifact-archive.yml"
+API = "https://api.github.com/repos/" + REPO
+PRODUCER = {
+    "run_id": 51709585794, "job_id": 159850304729, "workflow_id": 467555029,
+    "head_sha": "32c3e1af69027e70b685ac3401934e0a4888c4dc", "attempt": 1,
+    "conclusion": "failure", "artifact_id": 17818861833,
+    "artifact_name": "p196-r62-growth-zero-four-51709585794-1",
+    "archive_bytes": 3563777,
+    "archive_sha256": "b0c11115367b67190dfcb3987346c0d1eed61b45bb58eefb91c1e838f086a792",
+    "regular_files": 151,
+}
+CAPS = {"processes": 1, "cpus": 1, "address_space_bytes": 8 * 1024**3,
+        "cpu_seconds": 1200, "wall_seconds": 1200, "workflow_timeout_minutes": 360,
+        "max_archive_bytes": 64 * 1024**2, "max_member_bytes": 64 * 1024**2,
+        "max_uncompressed_bytes": 128 * 1024**2, "max_members": 512}
+class Stop(Exception): pass
+def require(ok, code):
+    if not ok: raise Stop(code)
+def encoded(obj): return (json.dumps(obj, indent=2, sort_keys=True) + "\n").encode()
+def identity(data):
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()}
+def hex_id(value, n): return isinstance(value, str) and re.fullmatch("[0-9a-f]{" + str(n) + "}", value) is not None
+def safe_name(name):
+    require(isinstance(name, str) and 0 < len(name) <= 512, "path_length")
+    require(not any(ord(c) < 32 or ord(c) == 127 for c in name), "path_controls")
+    require("\\" not in name and ":" not in name and not name.startswith("/"), "path_absolute")
+    require(all(p not in ("", ".", "..") for p in name.split("/")), "path_components")
+    require(PurePosixPath(name).as_posix() == name, "path_normalization")
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl): return None
+
+class Collector:
+    def __init__(self, packet, output, started):
+        self.packet, self.out = packet.resolve(), output.resolve()
+        require(not self.out.exists(), "output_must_be_new")
+        self.out.mkdir(parents=True, mode=0o700)
+        self.started, self.deadline = started, started + CAPS["wall_seconds"]
+        self.token, self.payload = None, {}
+        self.opener = urllib.request.build_opener(NoRedirect())
+        self.state = {"schema": "p196-r62-original-artifact-collector-v1", "status": "PREPARING",
+                      "producer": PRODUCER, "original_archive_api_requests": 0,
+                      "original_archive_body_requests": 0, "lean_checker_invocations": 0,
+                      "proof_reexecution": 0, "new_math_acceptance_claimed": False,
+                      "original_receipt_interpreted": False, "original_failure_status_changed": False,
+                      "created_blobs": [], "reused_blobs": [], "ref_updates": 0}
+        self.progress()
+    def progress(self):
+        self.state["elapsed_seconds"] = time.monotonic() - self.started
+        (self.out / "collector_receipt.json").write_bytes(encoded(self.state))
+    def remaining(self):
+        left = self.deadline - time.monotonic()
+        require(left > 0, "aggregate_wall_deadline")
+        return min(30.0, left)
+    def http(self, method, url, data=None, auth=True, limit=8*1024**2, redirect=False):
+        headers = {"User-Agent": "p196-original-artifact-copy-only", "Accept": "application/vnd.github+json"}
+        if auth:
+            require(url.startswith(API + "/") and bool(self.token), "authenticated_scope")
+            headers.update({"Authorization": "Bearer " + self.token, "X-GitHub-Api-Version": "2022-11-28"})
+        if data is not None: headers["Content-Type"] = "application/json"
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        try: response = self.opener.open(req, timeout=self.remaining())
+        except urllib.error.HTTPError as exc:
+            if redirect and exc.code == 302:
+                location = exc.headers.get("Location", ""); exc.close(); return location
+            code = exc.code; exc.close()
+            raise Stop("http_status_" + str(code)) from None
+        except (urllib.error.URLError, TimeoutError, OSError):
+            raise Stop("transport_failure_no_retry") from None
+        with response:
+            require(not redirect, "archive_api_expected_one_redirect")
+            chunks, size = [], 0
+            while True:
+                self.remaining()
+                block = response.read(min(1024*1024, limit + 1 - size))
+                if not block: break
+                chunks.append(block); size += len(block)
+                require(size <= limit, "response_limit")
+            return b"".join(chunks)
+    def api(self, method, path, obj=None, limit=8*1024**2):
+        raw = self.http(method, API + path, None if obj is None else encoded(obj), limit=limit)
+        result = json.loads(raw)
+        require(isinstance(result, dict), "api_json_object")
+        return result, raw
+    def save(self, path, data):
+        safe_name(path); require(path not in self.payload, "duplicate_payload")
+        target = self.out / "payload" / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        require(not target.exists() and not target.is_symlink(), "payload_collision")
+        with target.open("xb") as f: f.write(data)
+        self.payload[path] = {"path": path, **identity(data)}
+
+    def load_request(self):
+        self.request_raw = (self.packet / "request.json").read_bytes()
+        self.req = json.loads(self.request_raw)
+        require(self.req["schema"] == "p196-r62-single-original-artifact-request-v1", "request_schema")
+        require(self.req["producer"] == PRODUCER and self.req["caps"] == CAPS, "fixed_request_binding")
+        require(self.req["repository"] == REPO and self.req["branch"] == BRANCH, "request_repo_branch")
+        require(self.req["archive_path"] == DEST and self.req["workflow_file"] == WORKFLOW, "request_paths")
+        for name in ("collector.py", "workflow.yml.txt", "known_blobs.json"):
+            path = self.packet / name
+            require(path.is_file() and not path.is_symlink(), "source_regular_file")
+            require(identity(path.read_bytes()) == self.req["source_pins"][name], "source_pin_" + name)
+        known = json.loads((self.packet / "known_blobs.json").read_bytes())
+        require(known["schema"] == "p196-r62-known-published-blob-identities-v1" and len(known["blobs"]) <= 4096, "known_blob_schema")
+        self.known = {}
+        for row in known["blobs"]:
+            require(hex_id(row["git_blob"], 40) and type(row["bytes"]) is int and row["bytes"] >= 0, "known_blob_entry")
+            require(row["git_blob"] not in self.known, "known_blob_duplicate")
+            self.known[row["git_blob"]] = row["bytes"]
+        self.state.update({"request": identity(self.request_raw), "source_pins": self.req["source_pins"],
+                           "preparation_hold": self.req["preparation_hold"]})
+        self.progress()
+        require(type(self.req["preparation_hold"]) is bool, "hold_boolean")
+        if self.req["preparation_hold"]:
+            self.state["status"] = "HELD_NO_NETWORK_NO_ARCHIVE_REQUEST"; self.progress()
+            raise Stop("preparation_hold")
+        require(hex_id(self.req["expected_release_parent"], 40), "missing_expected_release_parent")
+        log = self.req["original_job_log"]
+        require(isinstance(log, dict) and set(log) == {"bytes", "sha256", "git_blob"}, "job_log_pin")
+        require(hex_id(log["git_blob"], 40) and hex_id(log["sha256"], 64), "job_log_hashes")
+        require(type(log["bytes"]) is int and 0 <= log["bytes"] <= CAPS["max_member_bytes"], "job_log_bytes")
+
+    def bind_collector(self):
+        require(os.environ.get("GITHUB_REPOSITORY") == REPO, "host_repository")
+        require(os.environ.get("GITHUB_REF") == "refs/heads/" + BRANCH, "host_branch")
+        require(os.environ.get("GITHUB_EVENT_NAME") == "push" and os.environ.get("GITHUB_RUN_ATTEMPT") == "1", "collector_event_rerun")
+        self.head = os.environ.get("GITHUB_SHA", "")
+        require(hex_id(self.head, 40), "host_commit")
+        run_id = os.environ.get("GITHUB_RUN_ID", "")
+        require(run_id.isdecimal(), "host_run_id")
+        self.collector_run = int(run_id)
+        self.token = os.environ.get("GITHUB_TOKEN")
+        require(bool(self.token), "missing_token")
+        workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+        require(self.packet == workspace / PACKET, "checkout_packet_path")
+        installed = (workspace / ".github" / "workflows" / WORKFLOW).read_bytes()
+        require(identity(installed) == self.req["source_pins"]["workflow.yml.txt"], "installed_workflow_pin")
+        commit, commit_raw = self.api("GET", "/git/commits/" + self.head)
+        require([p["sha"] for p in commit["parents"]] == [self.req["expected_release_parent"]], "collector_release_parent")
+        self.base_tree = commit["tree"]["sha"]
+        run, run_raw = self.api("GET", "/actions/runs/" + str(self.collector_run))
+        require(run["id"] == self.collector_run and run["head_sha"] == self.head and run["run_attempt"] == 1, "collector_run_binding")
+        require(run["event"] == "push" and run["path"] == ".github/workflows/" + WORKFLOW, "collector_workflow")
+        require(run["head_branch"] == BRANCH and run["repository"]["full_name"] == REPO, "collector_repo_branch")
+        query = urllib.parse.urlencode({"branch": BRANCH, "event": "push", "per_page": 100})
+        prior, prior_raw = self.api("GET", "/actions/workflows/" + WORKFLOW + "/runs?" + query)
+        require(prior["total_count"] == 1 and len(prior["workflow_runs"]) == 1, "any_prior_or_concurrent_collector_run_forbidden")
+        require(prior["workflow_runs"][0]["id"] == self.collector_run, "current_collector_run_missing")
+        ref, ref_raw = self.api("GET", "/git/ref/heads/" + BRANCH)
+        require(ref["object"]["sha"] == self.head, "expected_head_before_archive")
+        tree = self.base_tree
+        for i, part in enumerate(DEST.split("/")):
+            obj, _ = self.api("GET", "/git/trees/" + tree)
+            rows = [r for r in obj["tree"] if r["path"] == part]
+            if not rows: break
+            require(len(rows) == 1 and rows[0]["type"] == "tree", "archive_parent_type")
+            require(i != len(DEST.split("/")) - 1, "archive_destination_already_exists")
+            tree = rows[0]["sha"]
+        for name, raw in [("source_commit", commit_raw), ("run", run_raw), ("workflow_runs", prior_raw), ("ref_before_archive", ref_raw)]:
+            self.save("collector_provider/" + name + ".json", raw)
+        self.state["collector_binding"] = {"run_id": self.collector_run, "attempt": 1, "head": self.head,
+            "expected_release_parent": self.req["expected_release_parent"], "publication_expected_head": self.head,
+            "prior_collector_runs": 0}
+        self.progress()
+
+    def bind_producer(self):
+        run, run_raw = self.api("GET", "/actions/runs/" + str(PRODUCER["run_id"]))
+        require(run["id"] == PRODUCER["run_id"] and run["workflow_id"] == PRODUCER["workflow_id"], "producer_run_workflow")
+        require(run["head_sha"] == PRODUCER["head_sha"] and run["run_attempt"] == 1, "producer_head_attempt")
+        require(run["status"] == "completed" and run["conclusion"] == "failure", "producer_terminal_failure")
+        require(run["head_branch"] == BRANCH and run["repository"]["full_name"] == REPO, "producer_repo_branch")
+        jobs, jobs_raw = self.api("GET", "/actions/runs/" + str(PRODUCER["run_id"]) + "/attempts/1/jobs?per_page=100")
+        require(jobs["total_count"] == 1 and len(jobs["jobs"]) == 1, "producer_job_inventory")
+        job = jobs["jobs"][0]
+        require(job["id"] == PRODUCER["job_id"] and job["run_id"] == PRODUCER["run_id"], "producer_job_id")
+        require(job["run_attempt"] == 1 and job["head_sha"] == PRODUCER["head_sha"], "producer_job_revision")
+        require(job["status"] == "completed" and job["conclusion"] == "failure", "producer_job_terminal")
+        artifacts, artifacts_raw = self.api("GET", "/actions/runs/" + str(PRODUCER["run_id"]) + "/artifacts?per_page=100")
+        require(artifacts["total_count"] == 1 and len(artifacts["artifacts"]) == 1, "producer_artifact_inventory")
+        artifact = artifacts["artifacts"][0]
+        require(artifact["id"] == PRODUCER["artifact_id"] and artifact["name"] == PRODUCER["artifact_name"], "artifact_identity")
+        require(artifact["size_in_bytes"] == PRODUCER["archive_bytes"] and artifact["expired"] is False, "artifact_size_expiry")
+        require(artifact["digest"] == "sha256:" + PRODUCER["archive_sha256"], "artifact_digest")
+        origin = artifact["workflow_run"]
+        require(origin["id"] == PRODUCER["run_id"] and origin["head_sha"] == PRODUCER["head_sha"], "artifact_origin")
+        require(origin["head_branch"] == BRANCH and origin["repository_id"] == run["repository"]["id"], "artifact_repository")
+        for name, raw in [("run", run_raw), ("jobs", jobs_raw), ("artifacts", artifacts_raw)]:
+            self.save("provider/" + name + ".json", raw)
+        log = self.req["original_job_log"]
+        blob, _ = self.api("GET", "/git/blobs/" + log["git_blob"], limit=2 * log["bytes"] + 8*1024**2)
+        require(blob["sha"] == log["git_blob"] and blob["size"] == log["bytes"] and blob["encoding"] == "base64", "job_log_blob_metadata")
+        data = base64.b64decode("".join(blob["content"].split()), validate=True)
+        require(identity(data) == log, "job_log_identity")
+        self.save("original_workflow_job.log", data)
+        self.state["original_provider_metadata_bound"] = True; self.progress()
+
+    def download_once(self):
+        require(PRODUCER["archive_bytes"] <= CAPS["max_archive_bytes"], "archive_size_cap")
+        require(self.state["original_archive_api_requests"] == 0 and self.state["original_archive_body_requests"] == 0, "archive_request_already_used")
+        self.state["original_archive_api_requests"] = 1; self.progress()
+        location = self.http("GET", API + "/actions/artifacts/" + str(PRODUCER["artifact_id"]) + "/zip", redirect=True)
+        url = urllib.parse.urlsplit(location)
+        require(url.scheme == "https" and url.username is None and url.password is None and not url.fragment, "storage_url_shape")
+        require(url.port in (None, 443), "storage_url_port")
+        host = url.hostname or ""
+        require(host.endswith(".blob.core.windows.net") or host.endswith(".actions.githubusercontent.com") or host.endswith(".s3.amazonaws.com"), "storage_host")
+        self.state["original_archive_body_requests"] = 1; self.progress()
+        data = self.http("GET", location, auth=False, limit=PRODUCER["archive_bytes"])
+        require(len(data) == PRODUCER["archive_bytes"] and hashlib.sha256(data).hexdigest() == PRODUCER["archive_sha256"], "original_zip_identity")
+        self.save("original_artifact.zip", data)
+        self.state["original_zip"] = identity(data); self.progress()
+        return data
+
+    def preserve_members(self, data):
+        records, names, folded, files = [], set(), set(), set()
+        total = 0
+        with zipfile.ZipFile(io.BytesIO(data), "r") as archive:
+            infos = archive.infolist()
+            require(len(infos) <= CAPS["max_members"], "member_count_limit")
+            for entry in infos:
+                require(entry.orig_filename == entry.filename, "zip_filename_normalized")
+                require(not entry.flag_bits & 1, "encrypted_zip_member")
+                require(entry.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED), "zip_compression")
+                directory = entry.is_dir()
+                name = entry.filename[:-1] if directory else entry.filename
+                safe_name(name)
+                require(name not in names and name.casefold() not in folded, "duplicate_or_case_alias")
+                names.add(name); folded.add(name.casefold())
+                kind = stat.S_IFMT(entry.external_attr >> 16)
+                require(kind in ((0, stat.S_IFDIR) if directory else (0, stat.S_IFREG)), "special_zip_member")
+                require(entry.file_size <= CAPS["max_member_bytes"] and entry.compress_size <= CAPS["max_archive_bytes"], "member_size_limit")
+                require(entry.file_size <= max(1, entry.compress_size) * 1000, "compression_ratio")
+                if directory: require(entry.file_size == 0, "nonempty_directory")
+                else:
+                    files.add(name); total += entry.file_size
+                    require(total <= CAPS["max_uncompressed_bytes"], "total_uncompressed_limit")
+                records.append({"member": entry.filename, "directory": directory,
+                    "file_bytes": entry.file_size, "compressed_bytes": entry.compress_size,
+                    "crc32": format(entry.CRC, "08x"), "compression": entry.compress_type,
+                    "external_attr": entry.external_attr, "flag_bits": entry.flag_bits,
+                    "zip_timestamp": list(entry.date_time)})
+            require(len(files) == PRODUCER["regular_files"], "original_regular_file_count")
+            for name in names:
+                parts = name.split("/")
+                require(not any("/".join(parts[:i]) in files for i in range(1, len(parts))), "file_directory_collision")
+            for entry, record in zip(infos, records):
+                self.remaining()
+                member = archive.read(entry)
+                require(len(member) == entry.file_size, "member_read_size")
+                record.update(identity(member))
+                if not record["directory"]: self.save("original_members/" + entry.filename, member)
+        self.save("ORIGINAL_MEMBERS.json", encoded({"schema": "p196-r62-original-zip-members-v1",
+            "original_zip": identity(data), "entries": records, "regular_file_count": len(files),
+            "total_uncompressed_file_bytes": total, "all_members_preserved": True, "unsafe_members_omitted": 0}))
+        self.state.update({"original_member_count": len(records), "original_regular_file_count": len(files),
+                           "original_uncompressed_bytes": total, "original_receipt_bytes_unmodified": True})
+        self.progress()
+
+    def complete_payload(self):
+        self.save("request.json", self.request_raw)
+        for name in ("collector.py", "workflow.yml.txt", "known_blobs.json"):
+            self.save("archival_tools/" + name, (self.packet / name).read_bytes())
+        self.save("ARCHIVE_COLLECTION.json", encoded({
+            "schema": "p196-r62-original-artifact-byte-preservation-v1",
+            "status": "ORIGINAL_FAILURE_BYTES_VERIFIED_READY_FOR_GIT_PUBLICATION",
+            "producer": PRODUCER, "collector": self.state["collector_binding"],
+            "original_archive_api_requests": self.state["original_archive_api_requests"],
+            "original_archive_body_requests": self.state["original_archive_body_requests"],
+            "signed_urls_preserved": False, "credentials_preserved": False,
+            "original_receipt_interpreted": False, "original_failure_status_changed": False,
+            "new_math_acceptance_claimed": False, "lean_checker_invocations": 0,
+            "all_original_members_preserved": True,
+            "qualification": "Byte preservation only. Any successful theorem prefix needs separate original-receipt, source/type, object and stage review.",
+        }))
+        self.save("PUBLICATION_FILES.json", encoded({
+            "schema": "p196-r62-original-artifact-publication-files-v1",
+            "files": [self.payload[k] for k in sorted(self.payload)],
+            "self_inventory_excluded_to_avoid_hash_cycle": True,
+        }))
+
+    def create_objects(self):
+        entries = []
+        for path in sorted(self.payload):
+            row = self.payload[path]
+            data = (self.out / "payload" / path).read_bytes()
+            require(identity(data) == {k: row[k] for k in ("bytes", "sha256", "git_blob")}, "payload_changed")
+            if row["git_blob"] in self.known:
+                require(self.known[row["git_blob"]] == row["bytes"], "known_blob_size_conflict")
+                self.state["reused_blobs"].append({"path": path, **identity(data)})
+            else:
+                made, _ = self.api("POST", "/git/blobs", {"content": base64.b64encode(data).decode("ascii"), "encoding": "base64"})
+                require(made["sha"] == row["git_blob"], "created_blob_identity")
+                self.state["created_blobs"].append({"path": path, **identity(data)})
+            entries.append({"path": path, "mode": "100644", "type": "blob", "sha": row["git_blob"]})
+            self.progress()
+        packet, _ = self.api("POST", "/git/trees", {"tree": entries})
+        self.state["packet_tree"] = packet["sha"]; self.progress()
+        checked, checked_raw = self.api("GET", "/git/trees/" + packet["sha"] + "?recursive=1")
+        require(checked.get("truncated") is False, "publication_tree_truncated")
+        leaves = [r for r in checked["tree"] if r["type"] == "blob"]
+        require(len(leaves) == len(entries), "publication_leaf_count")
+        observed = {r["path"]: r for r in leaves}
+        require(set(observed) == set(self.payload), "publication_leaf_paths")
+        for path, row in self.payload.items():
+            remote = observed[path]
+            require(remote["sha"] == row["git_blob"] and remote["size"] == row["bytes"] and remote["mode"] == "100644", "publication_leaf_identity")
+        (self.out / "packet_tree_readback.json").write_bytes(checked_raw)
+        root, _ = self.api("POST", "/git/trees", {"base_tree": self.base_tree,
+            "tree": [{"path": DEST, "mode": "040000", "type": "tree", "sha": packet["sha"]}]})
+        self.state["new_root_tree"] = root["sha"]; self.progress()
+        before, _ = self.api("GET", "/git/trees/" + self.base_tree)
+        after, _ = self.api("GET", "/git/trees/" + root["sha"])
+        old = {r["path"]: r for r in before["tree"]}; new = {r["path"]: r for r in after["tree"]}
+        require(set(old) == set(new), "publication_root_entries")
+        changed = [k for k in old if old[k]["sha"] != new[k]["sha"]]
+        require(changed == ["research"], "publication_scope")
+        commit, _ = self.api("POST", "/git/commits", {
+            "message": "Preserve original failed six-module artifact run51709585794; data only",
+            "tree": root["sha"], "parents": [self.head]})
+        self.state["publication"] = {"commit": commit["sha"], "tree": root["sha"], "packet_tree": packet["sha"],
+                                    "parent": self.head, "archive_path": DEST, "ref_update_performed": False}
+        self.progress()
+        check, raw = self.api("GET", "/git/commits/" + commit["sha"])
+        require(check["tree"]["sha"] == root["sha"] and [p["sha"] for p in check["parents"]] == [self.head], "publication_commit_binding")
+        (self.out / "created_commit_readback.json").write_bytes(raw)
+
+    def publish(self):
+        current, raw = self.api("GET", "/git/ref/heads/" + BRANCH)
+        (self.out / "ref_before_publication.json").write_bytes(raw)
+        require(current["object"]["sha"] == self.head, "expected_head_changed_keep_unreferenced_commit")
+        commit = self.state["publication"]["commit"]
+        self.state["ref_update_attempted"] = True; self.progress()
+        result, _ = self.api("PATCH", "/git/refs/heads/" + BRANCH, {"sha": commit, "force": False})
+        require(result["object"]["sha"] == commit, "nonforce_ref_result")
+        self.state["ref_updates"] = 1; self.state["publication"]["ref_update_performed"] = True; self.progress()
+        final, raw = self.api("GET", "/git/ref/heads/" + BRANCH)
+        (self.out / "ref_after_publication.json").write_bytes(raw)
+        require(final["object"]["sha"] == commit, "publication_ref_readback")
+        self.state["status"] = "ORIGINAL_FAILURE_ARTIFACT_ARCHIVED_DATA_ONLY"
+        self.state["guard_qualification"] = "Expected head checked immediately before nonforce update; not described as a separate atomic compare-and-swap API."
+        self.progress()
+
+    def run(self):
+        self.load_request(); self.bind_collector(); self.bind_producer()
+        original = self.download_once(); self.preserve_members(original)
+        self.complete_payload(); self.create_objects(); self.publish()
+
+def main():
+    started = time.monotonic()
+    def expired(signum, frame): raise Stop("aggregate_wall_deadline")
+    signal.signal(signal.SIGALRM, expired)
+    signal.setitimer(signal.ITIMER_REAL, CAPS["wall_seconds"])
+    available = os.sched_getaffinity(0)
+    require(bool(available), "cpu_affinity_empty")
+    os.sched_setaffinity(0, {min(available)})
+    resource.setrlimit(resource.RLIMIT_AS, (CAPS["address_space_bytes"], CAPS["address_space_bytes"]))
+    resource.setrlimit(resource.RLIMIT_CPU, (CAPS["cpu_seconds"], CAPS["cpu_seconds"]))
+    os.umask(0o077)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--packet", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    collector = None
+    try:
+        collector = Collector(args.packet, args.output, started)
+        collector.run()
+        return 0
+    except BaseException as exc:
+        code = str(exc) if isinstance(exc, Stop) else type(exc).__name__
+        if collector is not None:
+            if collector.state["status"] != "HELD_NO_NETWORK_NO_ARCHIVE_REQUEST":
+                collector.state["status"] = "COLLECTION_FAILED_NO_RETRY"
+            collector.state["error_code"] = code
+            collector.progress()
+        print("DATA_ONLY_COLLECTOR: " + code, file=sys.stderr)
+        return 2 if code == "preparation_hold" else 1
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+
+if __name__ == "__main__":
+    raise SystemExit(main())
