@@ -2943,30 +2943,30 @@ SOURCE_PRODUCERS = {
     "entrance": {
         "metadata": {
             "tag": "entrance",
-            "id": None,
-            "run_id": None,
-            "run_attempt": None,
-            "name": None,
-            "source_commit": None,
-            "base_commit": None,
-            "zip_bytes": None,
-            "sha256": None,
-            "binding_count": None,
+            "id": 17826996640,
+            "run_id": 51729784594,
+            "run_attempt": 1,
+            "name": "serotine90-seven-eight-source-entrance-lift-evidence-51729784594-1",
+            "source_commit": "ae9b6cc3ce7bceb558d1997ce018bf00b59d0f7b",
+            "base_commit": "f94936216345d553cc96d1e1f5ad4304a4c9a288",
+            "zip_bytes": 122822165,
+            "sha256": "523fc35f926e5f68639a5a90a6dbb252db60b3195dc2a5381cf483b03e1ed492",
+            "binding_count": 1965,
             "binding_pin": {
-                "bytes": None,
-                "sha256": None
+                "bytes": 494982,
+                "sha256": "fda30eb3b55cd9b1a75f2ce218629db4ed62f24fad028229b1eff7630762886e"
             },
             "report_pin": {
-                "bytes": None,
-                "sha256": None
+                "bytes": 810560,
+                "sha256": "e04194ed7c65e47db02a6e1ab994d3061238448301eba97eaba25d96f7f32fa4"
             },
             "acceptance_pin": {
-                "bytes": None,
-                "sha256": None
+                "bytes": 23910,
+                "sha256": "b32909edfc89e1c48b09130665a859a8fac609ffa25bbf52a243f783e8c5bbd0"
             },
             "ledger_pin": {
-                "bytes": None,
-                "sha256": None
+                "bytes": 3840,
+                "sha256": "52e8a867f47b1fb0e6e314a537a9db31c616489171f96fd940fa6ebe66aae043"
             },
             "expected_fresh_modules": 1,
             "expected_fresh_replays": 1,
@@ -2977,10 +2977,10 @@ SOURCE_PRODUCERS = {
             "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightSourceEntranceLift"
         ],
         "blobs": {
-            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightSourceEntranceLift": None
+            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightSourceEntranceLift": "5e275844ffce91c2c351afef626d49c78da8f501"
         },
         "keys": {
-            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightSourceEntranceLift": None
+            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightSourceEntranceLift": "a9a3e26b9a07937bb63ffbb2f441352c4f3f71d3c98808b5f3cf98c6d2172747"
         },
         "imports": {
             "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightSourceEntranceLift": [
@@ -2998,13 +2998,13 @@ SOURCE_PRODUCERS = {
         "intake": "serotine90-seven-eight-source-entrance-lift-intake.json",
         "log": "serotine90-seven-eight-source-entrance-lift-verification.log",
         "fixed_files": {
-            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-source-entrance-lift/restore_inputs.py": None,
-            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-source-entrance-lift/preflight.py": None,
-            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-source-entrance-lift/check_result.py": None,
-            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-source-entrance-lift/collect_evidence.py": None,
-            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-source-entrance-lift/candidate-inputs.json": None,
-            ".github/workflows/research-serotine90-seven-eight-source-entrance-lift.yml": None,
-            "lean/registry.d/Actual196ZeroGapSevenEightSourceEntranceLift.json": None
+            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-source-entrance-lift/restore_inputs.py": "7e4b7f673240285c674b2b11c5c5078f4c199d28",
+            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-source-entrance-lift/preflight.py": "a8a5cd66e197b8fce154038725c9d94942879b2f",
+            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-source-entrance-lift/check_result.py": "522c6b0cdfb7302ee302388f125f99582e7375f5",
+            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-source-entrance-lift/collect_evidence.py": "9ab30ada7dd0873be57ea1b70a73aef0f074070a",
+            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-source-entrance-lift/candidate-inputs.json": "b8ba39ccd89e8ff3d690b229ed65fb5697225cad",
+            ".github/workflows/research-serotine90-seven-eight-source-entrance-lift.yml": "fc71d4f440528b0de8570c0c33c93f25e2a3ec23",
+            "lean/registry.d/Actual196ZeroGapSevenEightSourceEntranceLift.json": "79f331525c1c1eb01fb3a572960c94b7ca32330a"
         },
         "old_success": "EXACT_ACCEPTED_SEVEN_EIGHT_SOURCE_ENTRANCE_LIFT_IMPORTS_READY",
         "provenance_only_modules": [
@@ -3018,30 +3018,30 @@ SOURCE_PRODUCERS = {
     "growth": {
         "metadata": {
             "tag": "growth",
-            "id": None,
-            "run_id": None,
-            "run_attempt": None,
-            "name": None,
-            "source_commit": None,
-            "base_commit": None,
-            "zip_bytes": None,
-            "sha256": None,
-            "binding_count": None,
+            "id": 17827590232,
+            "run_id": 51730920159,
+            "run_attempt": 1,
+            "name": "serotine90-seven-eight-growth-nine-strip-evidence-51730920159-1",
+            "source_commit": "370deeac633f0bf88b18acb7d4ca673135554e57",
+            "base_commit": "38b927c6a13f0637256983c3f3c6329d3d88d83b",
+            "zip_bytes": 51713357,
+            "sha256": "b15143b3ad4fad2851d3757f8936e66dffb9963500d38fa1f5dacb8635eff1a3",
+            "binding_count": 530,
             "binding_pin": {
-                "bytes": None,
-                "sha256": None
+                "bytes": 116873,
+                "sha256": "75b4f6fd7a705d9dd9945aeda464b7d1cd1e3353369a3172d32e2876a21c0c3a"
             },
             "report_pin": {
-                "bytes": None,
-                "sha256": None
+                "bytes": 811333,
+                "sha256": "226d05a737e0b3ec482313d50903850f605f41011f2fd04db2284df9d8c5b110"
             },
             "acceptance_pin": {
-                "bytes": None,
-                "sha256": None
+                "bytes": 11474,
+                "sha256": "3b5f1efda16d7e8870e26f88c67e1576aa60e0cac3632cb829b9be8b8ba7e5a7"
             },
             "ledger_pin": {
-                "bytes": None,
-                "sha256": None
+                "bytes": 3025,
+                "sha256": "9f66363dd1de9ee438b88fe126047d494bef5e3950a61de5d4b76bc5e3af4f39"
             },
             "expected_fresh_modules": 2,
             "expected_fresh_replays": 2,
@@ -3053,12 +3053,12 @@ SOURCE_PRODUCERS = {
             "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthCentreModNine"
         ],
         "blobs": {
-            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthNineStrip": None,
-            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthCentreModNine": None
+            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthNineStrip": "5ab04561709f040773e628adc1b136dac55ef259",
+            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthCentreModNine": "ff8dfdfd7ac4e8658e77909b295de40429252b0e"
         },
         "keys": {
-            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthNineStrip": None,
-            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthCentreModNine": None
+            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthNineStrip": "4d2b774b5e302181ea07e90f3ea3ebb75aaededad695ae31625bd694e49e50c3",
+            "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthCentreModNine": "1b372595314b30ae67adc355881d5a0b2eddc96ddebc36e171110479c21fe855"
         },
         "imports": {
             "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthNineStrip": [
@@ -3080,13 +3080,13 @@ SOURCE_PRODUCERS = {
         "intake": "serotine90-seven-eight-growth-nine-strip-intake.json",
         "log": "serotine90-seven-eight-growth-nine-strip-verification.log",
         "fixed_files": {
-            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-growth-nine-strip/restore_inputs.py": None,
-            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-growth-nine-strip/preflight.py": None,
-            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-growth-nine-strip/check_result.py": None,
-            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-growth-nine-strip/collect_evidence.py": None,
-            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-growth-nine-strip/candidate-inputs.json": None,
-            ".github/workflows/research-serotine90-seven-eight-growth-nine-strip.yml": None,
-            "lean/registry.d/Actual196ZeroGapSevenEightGrowthNineStrip.json": None
+            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-growth-nine-strip/restore_inputs.py": "bed93da82e58e43c6208898cf28814489dc92173",
+            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-growth-nine-strip/preflight.py": "c8722d279c307b611cbc0dd0b142e02afc39eac3",
+            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-growth-nine-strip/check_result.py": "262a333a5085393d25fa5491eafed434a907144a",
+            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-growth-nine-strip/collect_evidence.py": "f3d756830b061e9372800989425fd44aeb3e312a",
+            "research/checkpoints/serotine90-zero-gap-predecessor/seven-eight-growth-nine-strip/candidate-inputs.json": "1d96a1d98f32f4971fbceea52ca6f1f105e2eeb1",
+            ".github/workflows/research-serotine90-seven-eight-growth-nine-strip.yml": "9450e82d9c1d414d0faba4b5a2b2b6f6518a2c12",
+            "lean/registry.d/Actual196ZeroGapSevenEightGrowthNineStrip.json": "ac77e84adca46af05e4c75d14df381f7244ca05f"
         },
         "old_success": "EXACT_ACCEPTED_SEVEN_EIGHT_GROWTH_NINE_IMPORTS_READY",
         "provenance_only_modules": [

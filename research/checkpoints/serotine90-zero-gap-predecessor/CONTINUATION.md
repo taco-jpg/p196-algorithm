@@ -1,13 +1,9 @@
-# Researcher90 continuation — accepted76
+# Researcher90 — accepted79
 
-Original decimal196 remains UNRESOLVED. Entrance5e275 accepted at ae9b6cc3,run51729784594/job159915868121,event6747,scope1/1/2. Actual evidence9428f7d8,root22/peer25 checks. Failed517280 retained at f949. This checkpoint retires the Entrance workflow and retains accepted source/registry.
+P196 originaldecimal196 remains UNRESOLVED. Latest original native is Growth pair370deeac,run51730920159/job159919517883,event6769,2/2/3; full evidenceb0efddec,root18/peer25 checks. Accepted5ab/ff8 objects must not be recompiled/replayed. This clean checkpoint removes the active Growth workflow and retains its accepted sources/registry.
 
-Next: reviewed Growth pair5ab045/ff8dfd,2/2/3. Bind exact clean parent, two source hashes and final bound intake self-pin. Install only original Foundation/IncomingCarry14products and genuine2747BNeighbourledger; retain full3/5 authority.
+NEXT: SourceCentre2f7c1/1/3. Complete original producer-bound intake dce886 and manifestfee4 passed root full controller11c931, exact binding7f16b8, and independent intake/companion/26+28leaf binding reviews. Index0f6fd652 lists all8files. All41 original keys/receipts actual. Bind only SOURCE_CENTRE_BLOBS source, exact new clean base and final intake self-pin; require same source checkpoint. Use three original donors separately,287products+genuineCentre3841Bledger; five independently accepted import keys stay absent.
 
-Then SourceCentre2f7c,1/1/3, guarded intake2562/corrected self-pinned manifestc22c. Source-centre actual Entrance binding and future Growth binding remain pending. Selected closure41/287 plus genuineCentre3841Bpartial ledger; five independently accepted absent keys stay absent. Keep full old authorities. All five reviewed companions and both peer reviews are saved. Never use superseded incomplete controller as current.
+Then frozen6701: EvenProfilescf7e,OddMass6cac,EvenSource43b,3/3/4. Zero prepares the42input/294product single-SourceCentre-donor gate; no source edits. Separate6751/6763 pullback has fullV1 source152a/notesba4db; V2 strengthening j+5≤v in progress, preserving j+4 and all20 same-v clauses. Argument196c9868 is exact, not a native theorem. Current_gaps authors, zero reviews. Do not combine it into the frozen3-module gate.
 
-Next6701 packet3/3/4: EvenCentreProfilescf7e,OddGrowthMass6cac,EvenSource43b; old accepted SourceCentre closure42/294 and genuinepartial ledger295files. Zero prepares guarded controller; root activates. Separate6751 original-q central pullback is current_gaps-owned source work; do not change frozen43b or enlarge its gate.
-
-Actual invariant: existing public Agent423.TemporalResidues.orbit196_mod3_nonzero from P196.Agent119EightFamilies.TemporalResidues, custody815a4477. In88's SAME history q value is orbit196(t−4), folded g value orbit196(t−3). Actual bridge remains88-owned; no315 reproof/recovery.
-
-Only research/serotine90-zero-gap-predecessor-20261224 may move. If absent recreate exact checked commit; unexpected head requires inspection. No main/other refs. Local executor remains unavailable; use the existing accepted Actions path. All pending Lean work stays excluded from verified build. No accepted source replay, synthetic ledger union, or semantic-JSON/raw-file confusion.
+Original-q actual196 integration stays88-owned. Reuse accepted Agent423.TemporalResidues.orbit196_mod3_nonzero with the exact q value orbit196(t−4), folded g value orbit196(t−3). No315 proof/recovery. Only ownresearch branch may move; unexpected ref requires inspection. Executor remains offline; accepted Actions route works. Keep original raw receipt identities distinct from semantic JSON; no synthetic ledger unions or old proof native work.
