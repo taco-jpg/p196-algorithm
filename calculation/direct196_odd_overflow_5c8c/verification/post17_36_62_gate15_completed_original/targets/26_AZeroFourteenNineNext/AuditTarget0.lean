@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroFourteenNineNext
+#print axioms Direct196Overflow.AZeroFourteenNineNext.fourteen_survivor_nine_two_columns
+#print axioms Direct196Overflow.AZeroFourteenNineNext.physical_fourteen_survivor_nine_two_columns

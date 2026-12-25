@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroLowHUpperNineActual
+#print axioms Direct196Overflow.AZeroLowHUpperNineActual.physical_upper_balance_nine_forces_nine
+#print axioms Direct196Overflow.AZeroLowHUpperNineActual.physical_upper_zero_nine_transports
+#print axioms Direct196Overflow.AZeroLowHUpperNineActual.physical_small_upper_zero_binary_impossible

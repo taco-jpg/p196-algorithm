@@ -189,6 +189,93 @@ private theorem next_growing (s t : State) (q l h d : Nat)
   ⟨(next_growth s t q ht).trans hg,(next_low s t q ht).trans hl,
     hh,(next_delay s t q ht hg).trans hd⟩
 
+private theorem retained_successor_cases
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
+    (h : (s 6).overflow = 1 ∧ (s 6).low = 1 ∧
+      (s 6).high = 1 ∧ (s 6).delay.toNat = 0)
+    (f : (s 8).overflow = 1 ∧ (s 8).low = 1 ∧
+      (s 8).delay.toNat = 4+(s 8).high)
+    (vj : a 4 = 16+(s 8).high) (vi : a 5 = 14+2*(s 8).high)
+    (vh : a 6 = 9+4*(s 8).high)
+    (vg : a 7 = 4*(s 8).high ∧ (t 7).high = (s 8).high)
+    (vf : a 8 = 9*(s 8).high)
+    (pnext : (t 1).overflow = 1 ∧ (t 1).low ≤ 1 ∧ (t 1).high ≤ 1 ∧
+      (t 1).delay.toNat+(t 1).low = 6+(t 1).high)
+    (lnext : (t 2).overflow = 0 ∧ (t 2).low = 1 ∧ (t 2).high = 1)
+    (knext : (t 3).overflow = 0 ∧ (t 3).low = 0 ∧ (t 3).high = (s 8).high)
+    (jnext : (t 4).overflow = 0 ∧ (t 4).low = 1 ∧ (t 4).high = 1)
+    (inext : (t 5).overflow = 0 ∧ (t 5).low = 1 ∧ (t 5).high = 0)
+    (gnext : (t 7).overflow = 0 ∧ (t 7).low = 0 ∧ (t 7).high = (s 8).high)
+    (enext : (t 9).overflow = 0 ∧ (t 9).low = 0 ∧ (t 9).high = 0)
+    (fc : (s 8).high = 0 ∨ (s 8).high = 1) :
+    ((a 4 = 16 ∧ a 5 = 14 ∧ a 6 = 9 ∧ a 7 = 0 ∧ a 8 = 0 ∧
+        ZeroRetained t) ∨
+     (a 4 = 17 ∧ a 5 = 16 ∧ a 6 = 13 ∧ a 7 = 4 ∧ a 8 = 9 ∧
+        FourAfter t)) := by
+  rcases fc with f0 | f1
+
+  · have vj0 : a 4 = 16 := by omega
+    have vi0 : a 5 = 14 := by omega
+    have vh0 : a 6 = 9 := by omega
+    have vg0 : a 7 = 0 := by omega
+    have vf0 : a 8 = 0 := by omega
+    have bh : (t 6).high = 1 := by
+      have hb' := (ht 6 (by decide) (by decide)).2.2.1
+      have hq := (ht 6 (by decide) (by decide)).2.2.2.1.trans h.2.2.1
+      rw [vh0] at hq
+      omega
+    have hnext := next_growing (s 6) (t 6) (a 6) 1 1 0
+      (ht 6 (by decide) (by decide)) h.1
+      (by simp only [vh0,h.2.1,Nat.reduceAdd,Nat.reduceDiv]) bh
+      (by simp only [vh0,bh,Nat.reduceAdd,(show (10 : Nat) % 10 = 0 by decide)])
+    have fnl : (t 8).low = 0 := by
+      simpa only [vf0,f.2.1,Nat.reduceAdd,Nat.reduceDiv]
+        using next_low (s 8) (t 8) (a 8) (ht 8 (by decide) (by decide))
+    have fnb := (ht 8 (by decide) (by decide)).2.2.1
+    have fnd : (t 8).delay.toNat = (t 8).high := by
+      have hx := next_delay (s 8) (t 8) (a 8)
+        (ht 8 (by decide) (by decide)) f.1
+      have hr : (t 8).high < 10 := by omega
+      simpa only [vf0,Nat.zero_add,Nat.mod_eq_of_lt hr] using hx
+    refine Or.inl ⟨vj0,vi0,vh0,vg0,vf0,?_⟩
+    exact ⟨pnext.1,pnext.2.1,pnext.2.2.1,pnext.2.2.2,
+      lnext,by simpa only [f0] using knext,jnext,inext,hnext,
+      by simpa only [f0] using gnext,
+      ⟨(next_growth (s 8) (t 8) (a 8)
+        (ht 8 (by decide) (by decide))).trans f.1,fnl,fnb,fnd⟩,enext⟩
+  · have vj1 : a 4 = 17 := by omega
+    have vi1 : a 5 = 16 := by omega
+    have vh1 : a 6 = 13 := by omega
+    have vg1 : a 7 = 4 := by omega
+    have vf1 : a 8 = 9 := by omega
+    have hnb := (ht 6 (by decide) (by decide)).2.2.1
+    have hnl : (t 6).low = 1 := by
+      simpa only [vh1,h.2.1,Nat.reduceAdd,Nat.reduceDiv]
+        using next_low (s 6) (t 6) (a 6) (ht 6 (by decide) (by decide))
+    have hnd := next_delay (s 6) (t 6) (a 6)
+      (ht 6 (by decide) (by decide)) h.1
+    rw [vh1] at hnd
+    have hq : (13+(t 6).high)/10 = 1 := by omega
+    have hm := Nat.mod_add_div (13+(t 6).high) 10
+    rw [hq] at hm
+    have hn : (t 6).delay.toNat+1 = 4+(t 6).high := by omega
+    have bf1 : (t 8).high = 1 := by
+      have fb' := (ht 8 (by decide) (by decide)).2.2.1
+      have fq := (ht 8 (by decide) (by decide)).2.2.2.1
+      rw [vf1,f1] at fq
+      omega
+    have fnext := next_growing (s 8) (t 8) (a 8) 1 1 0
+      (ht 8 (by decide) (by decide)) f.1
+      (by simp only [vf1,f.2.1,Nat.reduceAdd,Nat.reduceDiv]) bf1
+      (by simp only [vf1,bf1,Nat.reduceAdd,(show (10 : Nat) % 10 = 0 by decide)])
+    refine Or.inr ⟨vj1,vi1,vh1,vg1,vf1,?_⟩
+    exact ⟨pnext.1,pnext.2.1,pnext.2.2.1,pnext.2.2.2,
+      lnext,by simpa only [f1] using knext,jnext,inext,
+      ⟨(next_growth (s 6) (t 6) (a 6)
+        (ht 6 (by decide) (by decide))).trans h.1,hnl,hnb,hn⟩,
+      by simpa only [f1] using gnext,fnext,enext⟩
+
 private theorem retained_first_cases
     (s t : Nat → State) (a : Nat → Nat)
     (ht : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
@@ -306,68 +393,9 @@ private theorem retained_first_cases
     (ht 9 (by decide) (by decide)) e.1
     (by simp only [ve,e.2.1,Nat.reduceAdd,Nat.reduceDiv]) be
   refine ⟨vp,vl,vk,ve,vd,?_⟩
-  rcases fc with f0 | f1
+  exact retained_successor_cases s t a ht h f vj vi vh vg vf
+    pnext lnext knext jnext inext gnext enext fc
 
-  · have vj0 : a 4 = 16 := by omega
-    have vi0 : a 5 = 14 := by omega
-    have vh0 : a 6 = 9 := by omega
-    have vg0 : a 7 = 0 := by omega
-    have vf0 : a 8 = 0 := by omega
-    have bh : (t 6).high = 1 := by
-      have hb' := (ht 6 (by decide) (by decide)).2.2.1
-      have hq := (ht 6 (by decide) (by decide)).2.2.2.1.trans h.2.2.1
-      rw [vh0] at hq
-      omega
-    have hnext := next_growing (s 6) (t 6) (a 6) 1 1 0
-      (ht 6 (by decide) (by decide)) h.1
-      (by simp only [vh0,h.2.1,Nat.reduceAdd,Nat.reduceDiv]) bh
-      (by simp only [vh0,bh,Nat.reduceAdd,(show (10 : Nat) % 10 = 0 by decide)])
-    have fnl : (t 8).low = 0 := by
-      simpa only [vf0,f.2.1,Nat.reduceAdd,Nat.reduceDiv]
-        using next_low (s 8) (t 8) (a 8) (ht 8 (by decide) (by decide))
-    have fnb := (ht 8 (by decide) (by decide)).2.2.1
-    have fnd : (t 8).delay.toNat = (t 8).high := by
-      have hx := next_delay (s 8) (t 8) (a 8)
-        (ht 8 (by decide) (by decide)) f.1
-      have hr : (t 8).high < 10 := by omega
-      simpa only [vf0,Nat.zero_add,Nat.mod_eq_of_lt hr] using hx
-    refine Or.inl ⟨vj0,vi0,vh0,vg0,vf0,?_⟩
-    exact ⟨pnext.1,pnext.2.1,pnext.2.2.1,pnext.2.2.2,
-      lnext,by simpa only [f0] using knext,jnext,inext,hnext,
-      by simpa only [f0] using gnext,
-      ⟨(next_growth (s 8) (t 8) (a 8)
-        (ht 8 (by decide) (by decide))).trans f.1,fnl,fnb,fnd⟩,enext⟩
-  · have vj1 : a 4 = 17 := by omega
-    have vi1 : a 5 = 16 := by omega
-    have vh1 : a 6 = 13 := by omega
-    have vg1 : a 7 = 4 := by omega
-    have vf1 : a 8 = 9 := by omega
-    have hnb := (ht 6 (by decide) (by decide)).2.2.1
-    have hnl : (t 6).low = 1 := by
-      simpa only [vh1,h.2.1,Nat.reduceAdd,Nat.reduceDiv]
-        using next_low (s 6) (t 6) (a 6) (ht 6 (by decide) (by decide))
-    have hnd := next_delay (s 6) (t 6) (a 6)
-      (ht 6 (by decide) (by decide)) h.1
-    rw [vh1] at hnd
-    have hq : (13+(t 6).high)/10 = 1 := by omega
-    have hm := Nat.mod_add_div (13+(t 6).high) 10
-    rw [hq] at hm
-    have hn : (t 6).delay.toNat+1 = 4+(t 6).high := by omega
-    have bf1 : (t 8).high = 1 := by
-      have fb' := (ht 8 (by decide) (by decide)).2.2.1
-      have fq := (ht 8 (by decide) (by decide)).2.2.2.1
-      rw [vf1,f1] at fq
-      omega
-    have fnext := next_growing (s 8) (t 8) (a 8) 1 1 0
-      (ht 8 (by decide) (by decide)) f.1
-      (by simp only [vf1,f.2.1,Nat.reduceAdd,Nat.reduceDiv]) bf1
-      (by simp only [vf1,bf1,Nat.reduceAdd,(show (10 : Nat) % 10 = 0 by decide)])
-    refine Or.inr ⟨vj1,vi1,vh1,vg1,vf1,?_⟩
-    exact ⟨pnext.1,pnext.2.1,pnext.2.2.1,pnext.2.2.2,
-      lnext,by simpa only [f1] using knext,jnext,inext,
-      ⟨(next_growth (s 6) (t 6) (a 6)
-        (ht 6 (by decide) (by decide))).trans h.1,hnl,hnb,hn⟩,
-      by simpa only [f1] using gnext,fnext,enext⟩
 
 private theorem four_after_binary_impossible
     (s t : Nat → State) (a : Nat → Nat)

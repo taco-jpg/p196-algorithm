@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resume 10 pending source versions after reusing twenty-six complete post17 contracts."""
+"""Resume 6 pending source versions after reusing thirty complete post17 contracts."""
 import argparse, hashlib, importlib.util, json, os, subprocess, sys, traceback, zipfile
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -52,14 +52,14 @@ def main():
     provenance = importlib.util.module_from_spec(provenance_spec)
     provenance_spec.loader.exec_module(provenance)
     accepted, provenance_counts = provenance.validate_prepared_inputs(root, out, policy)
-    resume_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/post17/resume_twenty_six.py"
+    resume_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/post17/resume_thirty.py"
     require(digest(resume_path) == policy["program_sha256"][resume_path.relative_to(root).as_posix()],
             "pinned complete-contract resume validator")
     resume_spec = importlib.util.spec_from_file_location("pinned_completed_post17_contract", resume_path)
     resume = importlib.util.module_from_spec(resume_spec)
     resume_spec.loader.exec_module(resume)
     reused = resume.validate_staged(root, out, policy)
-    require(list(reused) == policy["target_order"][:26], "exact twenty-six original complete contracts")
+    require(list(reused) == policy["target_order"][:30], "exact thirty original complete contracts")
     compiler, checker = Path(args.compiler).resolve(), Path(args.checker).resolve()
     runtime = policy["runtime"]
     require(digest(compiler) == runtime["compiler_sha256"] and
@@ -173,7 +173,7 @@ def main():
                 leaf = reused[name]
                 record["targets"][name] = dict(leaf,
                     native_verification="original_four_actions_reused",
-                    original_run=leaf.get("original_run", policy["resume_twenty_six"]["original"]["run_id"]),
+                    original_run=leaf.get("original_run", policy["resume_thirty"]["original"]["run_id"]),
                     receipt="complete_resume/original/" + leaf["receipt"])
                 record["completed_targets"].append(name)
                 record["completed_full_type_audits"].append(name)
@@ -226,13 +226,13 @@ def main():
                 "original History archive changed")
         require(record["completed_targets"] == order and
                 record["completed_full_type_audits"] == order and
-                record["reused_native_modules"] == order[:26] and
-                record["fresh_native_modules"] == order[26:], "all thirty-six complete source contracts")
+                record["reused_native_modules"] == order[:30] and
+                record["fresh_native_modules"] == order[30:], "all thirty-six complete source contracts")
         record["status"] = "ISOLATED_ACCEPTANCE"
-        record["fresh_native_targets"] = 10
-        record["reused_native_targets"] = 26
-        record["fresh_full_type_audit_count"] = 10
-        record["reused_full_type_audit_count"] = 26
+        record["fresh_native_targets"] = 6
+        record["reused_native_targets"] = 30
+        record["fresh_full_type_audit_count"] = 6
+        record["reused_full_type_audit_count"] = 30
         record["new_mathematical_module_count"] = 33
         record["cumulative_source_successor_count"] = 3
         record["retained_previous_endpoint_count"] = 4
