@@ -1,0 +1,144 @@
+def read_compile_evidence(members, references, plan):
+    root = 'workspace/scratch/41adaf5a294f'
+    base = root + '/anchored_successor_normalization/native/lean'
+    target = base + '/P196/FoldedDFAMonitor/AnchoredReachableOrder/ProfileReachDepth.lean'
+    stage = 'tmp/p196_profile_reach_depth_compile_staging/ProfileReachDepth/attempt_0001'
+    attempt = root + '/profile_reach_depth/first_compile/compile_history/ProfileReachDepth/attempt_0001'
+    report_path = root + '/profile_reach_depth/first_compile/hosted_first_compile/compiled_only_report.json'
+    def read(path, expected=None):
+        need(path in members, 'Required original member is missing: '+path)
+        raw = members[path]
+        need(expected is None or digest(raw) == expected, 'Pinned original member differs: '+path)
+        return raw
+    def obj(path, expected=None):
+        return strict_json(read(path, expected))
+    report_raw = read(report_path, REPORT_SHA)
+    report = strict_json(report_raw)
+    parent_plan = strict_json(references['reference/hosted_plan.json'])
+    inputs = strict_json(references['reference/execution_inputs.json'])
+    inventory = strict_json(references['reference/import_inventory.json'])
+    endpoints = strict_json(references['reference/endpoint_plan.json'])
+    need(endpoints['module'] == MODULE and endpoints['module_count'] == 1 and
+         endpoints['endpoint_count'] == 8 and len(endpoints['endpoints']) == 8 and
+         [endpoints['namespace'] + '.' + name for name in endpoints['endpoints']] == parent_plan['endpoints'] and
+         endpoints['source_sha256'] == SOURCE_SHA,
+         'Exact eight prospective official endpoints; no audit is executed here')
+    need(report['schema'] == 'p196-profile-reach-depth-hosted-compiled-only-v1' and
+         report['status'] == 'COMPILED_ONLY_OFFICIAL_PENDING' and
+         report['source_commit'] == SOURCE and type(report['run_id']) is int and report['run_id'] == RUN and
+         type(report['run_attempt']) is int and report['run_attempt'] == 1 and
+         report['module'] == MODULE and report['source_sha256'] == SOURCE_SHA and
+         report['object_sha256'] == OBJECT_SHA, 'Actual compiled-only report identity')
+    for key in ('official_replays', 'old_import_compiles', 'old_proof_replays', 'fresh_imported_axiom_audits'):
+        need(type(report[key]) is int and report[key] == 0, 'Report cannot claim official or old proof work')
+    need(report['full_kernel_acceptance'] is False and report['old_inputs_unchanged'] is True and
+         report['P196'] == 'UNRESOLVED' and report['compile_helper_invocations'] == 1 and
+         report['new_target_compilations'] == 1 and report['accepted_dependencies'] == 79 and
+         report['original_protected_paths'] == 819 and
+         report['hosted_plan_sha256'] == digest(references['reference/hosted_plan.json']) and
+         report['harness_sha256'] == parent_plan['harness_sha256'] and
+         report['planned_official_endpoints'] == parent_plan['endpoints'],
+         'The original compile scope must remain separate from official acceptance')
+    receipt_raw = read(stage+'/receipt.json', report['compile_receipt_sha256'])
+    receipt = strict_json(receipt_raw)
+    started = obj(stage+'/started.json', report['compile_started_sha256'])
+    source = read(target, SOURCE_SHA)
+    need(source == references['reference/ProfileReachDepth.lean.txt'] and len(source) == 16330 and
+         read(stage+'/source.lean.snapshot', SOURCE_SHA) == source and
+         read(attempt+'/source.lean.snapshot', SOURCE_SHA) == source,
+         'Exact source and both original snapshots')
+    new_object = read(stage+'/module.olean', OBJECT_SHA)
+    need(type(report['object_bytes']) is int and 64 <= report['object_bytes'] <= 4*1024**2 and
+         len(new_object) == report['object_bytes'] and new_object.startswith(b'olean') and
+         read(attempt+'/module.olean', OBJECT_SHA) == new_object and
+         read(target[:-5]+'.olean', OBJECT_SHA) == new_object,
+         'Genuine same compiled object at all original paths')
+    lean = '/'+root+'/anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
+    command = [lean, '-j1', '-s262144', '-DwarningAsError=true', '-o', '/'+stage+'/module.olean', '/'+target]
+    need(receipt['schema'] == 'p196-owned-new-module-local-compile-v2' and
+         receipt['status'] == 'COMPILER_SUCCESS' and type(receipt['returncode']) is int and receipt['returncode'] == 0 and
+         receipt['module'] == MODULE and receipt['source_sha256'] == SOURCE_SHA and
+         receipt['object_sha256'] == OBJECT_SHA and receipt['object_bytes'] == len(new_object) and
+         receipt['harness_sha256'] == parent_plan['harness_sha256'] and
+         receipt['compiler_sha256'] == parent_plan['runtime']['compiler_sha256'] and
+         receipt['command'] == command and receipt['timeout_seconds'] == 60 and
+         receipt['virtual_memory_limit_bytes'] == 8589934592 and
+         receipt['stage_path'] == '/'+stage and receipt['workspace_attempt'] == '/'+attempt and
+         receipt['LEAN_PATH'] == '/'+base and receipt['LEAN_SYSROOT'] == lean.rsplit('/bin/',1)[0] and
+         receipt['official_replay'] is False and receipt['old_import_build'] is False,
+         'Original strict first-compile receipt and limits')
+    need(started['status'] == 'RUNNING' and started['module'] == MODULE and
+         started['source_sha256'] == SOURCE_SHA and started['command'] == command and
+         canonical(started['protected_inputs_before']) == canonical(receipt['protected_inputs_before']),
+         'Original started receipt is retained')
+    old = {row['path']: row['sha256'] for row in inputs['protected_files']}
+    need(len(inputs['protected_files']) == len(old) == 819, 'Exact original input-map size')
+    expected = dict(old)
+    expected['/'+target] = SOURCE_SHA
+    need(receipt['protected_inputs_unchanged'] is True and
+         canonical(receipt['protected_inputs_before']) == canonical(expected) and
+         canonical(receipt['protected_inputs_after']) == canonical(expected) and
+         report['actual_compile_protection_entries'] == len(expected),
+         'Full original compile-time inputs and new source are unchanged')
+    need(read(root+'/profile_reach_depth/first_compile/harness/execution_inputs.json') ==
+         references['reference/execution_inputs.json'] and
+         read(root+'/profile_reach_depth/first_compile/harness/compile_new_module.py') ==
+         references['reference/compile_new_module.py.txt'],
+         'Actual installed execution inputs and unchanged harness')
+    log = read(stage+'/compiler.log', receipt['compiler_log_sha256'])
+    need(report['compiler_log_sha256'] == digest(log) and
+         read(attempt+'/compiler.log') == log and
+         read(attempt+'/started.json') == read(stage+'/started.json') and
+         read(attempt+'/receipt.json') == receipt_raw,
+         'All original logs and compile mirrors are byte-identical')
+    mirrors = obj(stage+'/mirrors.json')
+    need(mirrors['schema'] == 'p196-local-compile-stage-mirror-v1' and
+         mirrors['receipt_sha256'] == digest(receipt_raw) and
+         set(mirrors['mirrors']) ==
+         {'source.lean.snapshot','compiler.log','receipt.json','attempt_object','installed_object'} and
+         all(row['status'] == 'MATCH' for row in mirrors['mirrors'].values()) and
+         read(attempt+'/mirrors.json') == read(stage+'/mirrors.json'),
+         'Original completed mirror evidence')
+    for prefix in ('tmp/p196_profile_reach_depth_compile_staging/ProfileReachDepth/',
+                   root+'/profile_reach_depth/first_compile/compile_history/ProfileReachDepth/'):
+        attempts = {name[len(prefix):].split('/')[0] for name in members if name.startswith(prefix)}
+        need(attempts == {'attempt_0001'}, 'No additional target attempt may be inferred or discarded')
+    rows = inventory['modules']
+    by_name = {row['module']: row for row in rows}
+    need(len(rows) == len(by_name) == 79 and inventory['module'] == MODULE and
+         inventory['accepted_dependency_modules'] == 79 and inventory['prospective_total_module_closure'] == 80 and
+         inventory['direct_imports'] == ['P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileRcLeastWitness'],
+         'The original 79-module inventory is exact')
+    closure = {}
+    for name, row in by_name.items():
+        need(old['/workspace/scratch/41adaf5a294f/'+row['source']] == row['source_sha256'] and
+             old['/workspace/scratch/41adaf5a294f/'+row['object']] == row['object_sha256'],
+             'Every imported pair remains bound to the actual compile protection map')
+        closure[name] = {'source': row['source_sha256'], 'object': row['object_sha256']}
+    reached, todo = set(), list(inventory['direct_imports'])
+    while todo:
+        name = todo.pop()
+        if name in reached:
+            continue
+        need(name in by_name, 'No missing member of the recorded original import graph')
+        reached.add(name)
+        todo.extend(by_name[name]['direct_p196_imports'])
+    need(reached == set(by_name) and MODULE not in reached, 'Exact transitive import closure')
+    closure[MODULE] = {'source': SOURCE_SHA, 'object': OBJECT_SHA}
+    need(canonical(report['complete_closure']) == canonical(closure) and len(closure) == 80,
+         'Actual report preserves all imported identities and the new object')
+    need(report['source_snapshot_sha256'] == SOURCE_SHA and
+         report['original_source_boundary'] == 'SOURCE_ONLY_UNCOMPILED_DEPTH_HISTORY_PRESERVED',
+         'Original uncompiled depth preparation history is retained without invented proof execution')
+    return {
+        'status': 'PASS_ORIGINAL_COMPILED_ONLY_ARTIFACT_NO_OFFICIAL_VERIFICATION',
+        'source_sha256': SOURCE_SHA, 'object_sha256': OBJECT_SHA, 'object_bytes': len(new_object),
+        'report_sha256': REPORT_SHA, 'compile_receipt_sha256': digest(receipt_raw),
+        'compile_started_sha256': report['compile_started_sha256'],
+        'compiler_log_sha256': digest(log), 'accepted_dependencies': 79, 'target_closure': 80,
+        'protected_paths_before_target': 819, 'actual_compile_protection_entries': len(expected),
+        'original_compile_attempts': ['attempt_0001'], 'complete_closure': closure,
+        'planned_official_endpoints': report['planned_official_endpoints'],
+        'source_member': target, 'object_member': stage+'/module.olean',
+        'compile_receipt_member': stage+'/receipt.json', 'report_member': report_path,
+        'full_kernel_acceptance': False, 'official_replay_status': 'PENDING'}
