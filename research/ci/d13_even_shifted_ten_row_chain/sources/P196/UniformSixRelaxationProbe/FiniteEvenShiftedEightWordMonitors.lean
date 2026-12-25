@@ -44,9 +44,9 @@ theorem rephase_readouts (offset code : Nat) :
   constructor
   · change (StationaryGraphCertificate.phaseOf (rephase offset code)).val=_
     rw [hp]
-    rfl
   · intro d
     simp only [readColumn,readLow,hv]
+    constructor <;> rfl
 
 /-- Every even shift preserves the absolute parity used by both masks. -/
 theorem rephase_even_readouts (offset code : Nat) (he : offset%2=0) :

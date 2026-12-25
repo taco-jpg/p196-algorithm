@@ -13,7 +13,7 @@ CHECKER_COMMIT = 'e11f65c651edd58d68ba260015d2bfde5102cd7f'
 PUBLICATION_HELPER_SHA = 'bbc69e609a9b98519cda5af1b029ab442c354934fc5405326d55a2ffef72c7f2'
 ALLOWED_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 TARGET_SOURCE_PINS = {
-  "P196.UniformSixRelaxationProbe.FiniteEvenShiftedEightWordMonitors": "d02ad73388a99402b90a33520542a8bc39c9d028d25c3ba45acc507ee3025553",
+  "P196.UniformSixRelaxationProbe.FiniteEvenShiftedEightWordMonitors": "ffa8d45d4ac2c68dc8d43781103c52ff8628610af0cc7c4f549e2477c3808808",
   "P196.UniformSixRelaxationProbe.FiniteTenRowGapMonitor": "2fd66164dec02f6b6aa8f78269a5932a285f3ac9405e31b4bbab07253899349f",
   "P196.UniformSixRelaxationProbe.EvenEightTwelveLowZeroTurn": "1a24647c91eb9cdab3a57ee103db3859f5f423a0a3efe62415de1a68a7dd3ddd",
   "P196.UniformSixRelaxationProbe.FinitePhysicalTenRowGapMonitor": "e7481d00aaabc63e000dbe2d79666ccc06f581225b85c9b2402c4fe096b28cd4"
@@ -52,10 +52,10 @@ TARGET_ENDPOINTS = {
 }
 LANE_TARGETS = {
   "chain": [
-    "P196.UniformSixRelaxationProbe.FiniteEvenShiftedEightWordMonitors",
     "P196.UniformSixRelaxationProbe.FiniteTenRowGapMonitor",
     "P196.UniformSixRelaxationProbe.EvenEightTwelveLowZeroTurn",
-    "P196.UniformSixRelaxationProbe.FinitePhysicalTenRowGapMonitor"
+    "P196.UniformSixRelaxationProbe.FinitePhysicalTenRowGapMonitor",
+    "P196.UniformSixRelaxationProbe.FiniteEvenShiftedEightWordMonitors"
   ]
 }
 
