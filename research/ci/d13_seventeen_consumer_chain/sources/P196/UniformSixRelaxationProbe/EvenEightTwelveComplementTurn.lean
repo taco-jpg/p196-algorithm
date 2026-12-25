@@ -5,7 +5,8 @@ import P196.UniformSixRelaxationProbe.EvenEightTwelveComplementStencil
 /-! Thin exclusion consumer of the public local complement stencil.
 The original contradiction is imported from accepted Arithmetic03. A bounded
 metadata resolver finds its unique exact module/user-name match during this
-new compilation and adds only a kernel-checked alias of that constant. -/
+new compilation adds checked aliases of that theorem and its original premise
+constructor. A public proposition view preserves the exact five shallow laws. -/
 namespace UniformSixRelaxationProbe.EvenEightTwelveComplementTurn
 open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
 open N228Construction N76UniformTwoCap N76PhysicalBridge
@@ -27,7 +28,7 @@ elab "bind_original_depth_impossible" : command => do
   let sourceUserName : Name :=
     `UniformSixRelaxationProbe.EvenEightTwelveLowZeroTurn.depth_impossible
   let aliasName : Name :=
-    `UniformSixRelaxationProbe.EvenEightTwelveComplementTurn.importedDepthImpossible
+    `UniformSixRelaxationProbe.EvenEightTwelveComplementTurn.importedOriginalDepthImpossible
   let some moduleIdx := env.getModuleIdx? sourceModule
     | throwError "required arithmetic module is not imported"
   let some moduleData := env.header.moduleData[moduleIdx.toNat]?
@@ -54,8 +55,59 @@ elab "bind_original_depth_impossible" : command => do
   }
   logInfo m!"D13_IMPORTED_DEPTH module={sourceModule.toString} kernel={original.name.toString} alias={aliasName.toString}"
   logInfo m!"D13_IMPORTED_DEPTH_TYPE {original.type}"
+  let constructorUserName : Name :=
+    `UniformSixRelaxationProbe.EvenEightTwelveLowZeroTurn.Rules.mk
+  let constructorAliasName : Name :=
+    `UniformSixRelaxationProbe.EvenEightTwelveComplementTurn.importedRulesConstructor
+  let constructorCandidates := moduleData.constants.filter fun ci =>
+    privateToUserName? ci.name == some constructorUserName
+  let [constructorInfo] := constructorCandidates.toList
+    | throwError "expected one original Rules constructor"
+  unless env.getModuleIdxFor? constructorInfo.name == some moduleIdx do
+    throwError "Rules constructor has the wrong original module"
+  let .ctorInfo originalConstructor := constructorInfo
+    | throwError "matched Rules declaration is not a constructor"
+  if env.contains constructorAliasName then
+    throwError "the Rules constructor alias already exists"
+  liftCoreM <| addDecl <| Declaration.defnDecl {
+    name := constructorAliasName
+    levelParams := originalConstructor.levelParams
+    type := originalConstructor.type
+    value := mkConst originalConstructor.name
+      (originalConstructor.levelParams.map Level.param)
+    hints := .abbrev
+    safety := .safe
+  }
+  logInfo m!"D13_IMPORTED_RULES kernel={originalConstructor.name.toString} alias={constructorAliasName.toString}"
 
 bind_original_depth_impossible
+
+/-- Public view of the exact five shallow premises of the accepted theorem.
+Only the proposition wrapper is exposed; its mathematical fields are unchanged. -/
+structure ImportedRules (A L H : Nat → Nat → Nat) : Prop where
+  bounds : ∀ i, i≤8 → ∀ d, A i d≤18 ∧ L i d≤1 ∧ H i d≤1
+  low : ∀ i, i≤8 → ∀ d, 1≤d → d≤4 →
+    L i d=(A i (d+1)+L i (d+1))/10
+  high : ∀ i, i≤8 → ∀ d, 1≤d → d≤4 →
+    H i d=(A i d+H i (d-1))/10
+  even : ∀ i, i≤8 → i%2=0 → ∀ d, 1≤d → d≤5 →
+    A (i+1) d=(A i d+L i d)%10+(A i (d+1)+H i d)%10
+  odd : ∀ i, i≤7 → i%2=1 → ∀ d, 1≤d → d≤5 →
+    A (i+1) d=(A i d+L i d)%10+(A i d+H i (d-1))%10
+
+/-- Apply the original accepted contradiction through its original constructor.
+The constructor alias is a checked definition; the contradiction is not reproved. -/
+theorem importedDepthImpossible
+    (A L H : Nat → Nat → Nat) (r : ImportedRules A L H)
+    (values : A 0 1=8 ∧ A 1 1=12 ∧ A 2 1=5 ∧ A 3 1=9 ∧
+      A 4 1=0 ∧ A 5 1=0 ∧ A 6 1=0 ∧ A 7 1=7 ∧ A 8 1=15 ∧ A 9 1=5)
+    (inlets : L 0 1=0 ∧ L 1 1=0 ∧ L 2 1=1 ∧ L 3 1=1 ∧
+      L 4 1=0 ∧ L 5 1=0 ∧ L 6 1=0 ∧ L 7 1=1 ∧ L 8 1=0)
+    (gap : (A 0 5=2 ∨ A 0 5=11) → A 1 5=11 → L 1 5=0 →
+      A 2 5+8≤A 3 5) : False := by
+  exact importedOriginalDepthImpossible A L H
+    (@importedRulesConstructor A L H r.bounds r.low r.high r.even r.odd)
+    values inlets gap
 
 /-- The original contradiction is reused on complemented shared arrays.
 Only this thin application depends on its imported private declaration name. -/
