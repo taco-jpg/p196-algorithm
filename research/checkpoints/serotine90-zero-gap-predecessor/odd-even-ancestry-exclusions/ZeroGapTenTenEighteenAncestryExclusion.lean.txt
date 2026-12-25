@@ -12,7 +12,7 @@ open DecimalDigits FoldedDecimal
 set_option autoImplicit false
 set_option Elab.async false
 set_option maxRecDepth 100000
-set_option maxHeartbeats 16000000
+set_option maxHeartbeats 2000000
 
 private structure NongrowthCell (x l u h z y : Nat) : Prop where
   coefficient_bound : x ≤ 18
@@ -75,21 +75,41 @@ private theorem growth_five_five_nine_delay
     (he1 : (x+1)%10 + (14+b)%10 = 5)
     (he2 : (y+(x+1)/10)%10 + (x+c)%10 = 9) :
     8 ≤ (y+d)%10 := by
-  by_cases hb0 : b = 0
-  · have hx0 : x = 0 := by omega
-    simp only [hx0, Nat.zero_add] at hh1 he2
+  have hbits : b = 0 ∨ b = 1 := by
+    clear hx hy hc hd hh1 hh2 he1 he2
+    omega
+  rcases hbits with hb0 | hb1
+  · subst hb0
+    have hx0 : x = 0 := by
+      clear hy hd hh2 he2
+      omega
+    subst x
+    simp only [Nat.zero_add] at he2
     change y%10 + c%10 = 9 at he2
+    clear hx hb hh1 he1
     have hycases : y = 9 ∨ y = 18 := by omega
     rcases hycases with hy9 | hy18
-    · omega
-    · omega
-  · have hb1 : b = 1 := by omega
-    have hx9 : x = 9 := by omega
-    simp only [hx9] at hh1 he2
+    · subst y
+      omega
+    · subst y
+      omega
+  · subst hb1
+    have hx9 : x = 9 := by
+      clear hy hd hh2 he2
+      omega
+    subst x
     change (y+1)%10 + (9+c)%10 = 9 at he2
-    have hc1 : c = 1 := by omega
+    clear hx hb he1
+    have hc1 : c = 1 := by
+      clear hy hd hh2 he2
+      omega
+    subst hc1
+    change (y+1)%10 = 9 at he2
+    clear hc hh1
     have hy18 : y = 18 := by omega
+    subst y
     omega
+
 
 private theorem growth_one_six_seven_delay
     (x y b c d : Nat)
@@ -99,22 +119,83 @@ private theorem growth_one_six_seven_delay
     (he1 : (x+1)%10 + (10+b)%10 = 6)
     (he2 : (y+(x+1)/10)%10 + (x+c)%10 = 7) :
     0 < (y+d)%10 := by
-  by_cases hb0 : b = 0
-  · have hx5 : x = 5 := by omega
-    simp only [hx5] at hh1 he2
+  have hbits : b = 0 ∨ b = 1 := by
+    clear hx hy hc hd hh1 hh2 he1 he2
+    omega
+  rcases hbits with hb0 | hb1
+  · subst hb0
+    have hx5 : x = 5 := by
+      clear hy hd hh2 he2
+      omega
+    subst x
     change y%10 + (5+c)%10 = 7 at he2
+    clear hx hb hh1 he1
     have hycases : y = 2 ∨ y = 11 := by omega
     rcases hycases with hy2 | hy11
-    · omega
-    · omega
-  · have hb1 : b = 1 := by omega
-    have hx14 : x = 14 := by omega
-    simp only [hx14] at hh1 he2
+    · subst y
+      omega
+    · subst y
+      omega
+  · subst hb1
+    have hx14 : x = 14 := by
+      clear hy hd hh2 he2
+      omega
+    subst x
     change (y+1)%10 + (14+c)%10 = 7 at he2
+    clear hx hb hh1 he1
     have hycases : y = 2 ∨ y = 11 := by omega
     rcases hycases with hy2 | hy11
-    · omega
-    · omega
+    · subst y
+      omega
+    · subst y
+      omega
+
+
+private theorem growth_small_outer
+    (x b r : Nat) (hx : x ≤ 18) (hb : b ≤ 1)
+    (hh : (x+b)/10 = 1) (hr : r ≤ 9)
+    (he : x%10+1 = r) : x = r+9 ∧ x/10 = 1 := by
+  omega
+
+private theorem growth_ten_ten_scalar_impossible
+    (x y b : Nat) (hx : x ≤ 18) (hb : b ≤ 1)
+    (hh : (x+b)/10 = 1)
+    (he0 : x%10+1 = 10)
+    (he1 : (y+x/10)%10 + (x+b)%10 = 10) : False := by
+  have hx9 : x = 9 := by
+    clear hb hh he1
+    omega
+  subst x
+  have hb1 : b = 1 := by
+    clear he0 he1
+    omega
+  subst b
+  change y%10 = 10 at he1
+  have hm : y%10 < 10 := Nat.mod_lt y (by decide)
+  omega
+
+private theorem growth_two_twelve_scalar_impossible
+    (x y b : Nat) (hx : x ≤ 18) (hb : b ≤ 1)
+    (hh : (x+b)/10 = 1)
+    (he0 : x%10+1 = 2)
+    (he1 : (y+x/10)%10 + (x+b)%10 = 12) : False := by
+  have houter := growth_small_outer x b 2 hx hb hh (by decide) he0
+  have hx11 : x = 11 := houter.1
+  subst x
+  change (y+1)%10 + (11+b)%10 = 12 at he1
+  clear hx hh he0 houter
+  have hm : (y+1)%10 < 10 := Nat.mod_lt (y+1) (by decide)
+  omega
+
+private theorem growth_large_delay_contradiction
+    (x y z : Nat) (hy : 8 ≤ y) (he : z = x+y)
+    (hz : z ≤ 4) : False := by
+  omega
+
+private theorem growth_positive_delay_contradiction
+    (x y z : Nat) (hy : 0 < y) (he : z = x+y)
+    (hz : z = 0) : False := by
+  omega
 
 private def ForbiddenGrowthPrefix (y0 y1 y2 y3 : Nat) : Prop :=
   (y0 = 10 ∧ y1 = 10) ∨
@@ -129,60 +210,66 @@ private theorem growing_prefix_impossible
     (hbad : ForbiddenGrowthPrefix
       (nextColumns a L 0) (nextColumns a L 1)
       (nextColumns a L 2) (nextColumns a L 3)) : False := by
+  have hindices : 0 < L ∧ 1 < L ∧ 2 < L ∧ 3 < L := by
+    clear ha hc hbad
+    omega
+  rcases hindices with ⟨hi0, hi1, hi2, hi3⟩
+  have hsubs : L-1-1 = L-2 ∧ L-1-2 = L-3 := by
+    clear ha hc hbad
+    omega
+  rcases hsubs with ⟨hr1, hr2⟩
   have hbound := carry_bounded a L ha.2.2.1
-  have hx0 := ha.2.2.1 0 (by omega)
-  have hx1 := ha.2.2.1 1 (by omega)
-  have hx2 := ha.2.2.1 2 (by omega)
-  have hb := hbound (L-1) (by omega)
-  have hd := hbound (L-2) (by omega)
-  have hf := hbound (L-3) (by omega)
+  have hx0 := ha.2.2.1 0 hi0
+  have hx1 := ha.2.2.1 1 hi1
+  have hx2 := ha.2.2.1 2 hi2
+  have hb := hbound (L-1) (Nat.sub_le L 1)
+  have hd := hbound (L-2) (Nat.sub_le L 2)
+  have hf := hbound (L-3) (Nat.sub_le L 3)
   have hz : carry a 0 = 0 := rfl
   have hl1 : carry a 1 = a 0 / 10 := rfl
   have hl2 : carry a 2 = (a 1 + carry a 1)/10 := rfl
   have hh0 : (a 0 + carry a (L-1))/10 = 1 := by
-    have h := (folded_carry_transition a L 0 (by omega) ha.2.2.2.1).2
+    have h := (folded_carry_transition a L 0 hi0 ha.2.2.2.1).2
     simpa only [Nat.sub_zero, hc] using h.symm
   have hh1 : carry a (L-1) = (a 1 + carry a (L-2))/10 := by
-    have hr : L-1-1 = L-2 := by omega
-    simpa only [hr] using
-      (folded_carry_transition a L 1 (by omega) ha.2.2.2.1).2
+    simpa only [hr1] using
+      (folded_carry_transition a L 1 hi1 ha.2.2.2.1).2
   have hh2 : carry a (L-2) = (a 2 + carry a (L-3))/10 := by
-    have hr : L-1-2 = L-3 := by omega
-    simpa only [hr] using
-      (folded_carry_transition a L 2 (by omega) ha.2.2.2.1).2
+    simpa only [hr2] using
+      (folded_carry_transition a L 2 hi2 ha.2.2.2.1).2
   have htop : extended a L L = 1 := by
     simp only [extended, Nat.lt_irrefl, if_false, hc]
   have hd1 : extended a L (L-1) = (a 0 + carry a (L-1))%10 := by
     simpa only [Nat.sub_zero] using
-      folded_delay_update a L 0 (by omega) ha.2.2.2.1
+      folded_delay_update a L 0 hi0 ha.2.2.2.1
   have hd2 : extended a L (L-2) = (a 1 + carry a (L-2))%10 := by
-    have hr : L-1-1 = L-2 := by omega
-    simpa only [hr] using
-      folded_delay_update a L 1 (by omega) ha.2.2.2.1
+    simpa only [hr1] using
+      folded_delay_update a L 1 hi1 ha.2.2.2.1
   have hd3 : extended a L (L-3) = (a 2 + carry a (L-3))%10 := by
-    have hr : L-1-2 = L-3 := by omega
-    simpa only [hr] using
-      folded_delay_update a L 2 (by omega) ha.2.2.2.1
+    simpa only [hr2] using
+      folded_delay_update a L 2 hi2 ha.2.2.2.1
   have he0 : nextColumns a L 0 = a 0 % 10 + 1 := by
     simpa only [Nat.sub_zero, hz, Nat.add_zero, htop] using
-      folded_emission_overflow a L 0 (by omega) hc
+      folded_emission_overflow a L 0 hi0 hc
   have he1 : nextColumns a L 1 =
       (a 1 + carry a 1)%10 + (a 0 + carry a (L-1))%10 := by
-    simpa only [hd1] using folded_emission_overflow a L 1 (by omega) hc
+    simpa only [hd1] using folded_emission_overflow a L 1 hi1 hc
   have he2 : nextColumns a L 2 =
       (a 2 + carry a 2)%10 + (a 1 + carry a (L-2))%10 := by
-    simpa only [hd2] using folded_emission_overflow a L 2 (by omega) hc
+    simpa only [hd2] using folded_emission_overflow a L 2 hi2 hc
   have he3 : nextColumns a L 3 =
       (a 3 + carry a 3)%10 + (a 2 + carry a (L-3))%10 := by
-    simpa only [hd3] using folded_emission_overflow a L 3 (by omega) hc
+    simpa only [hd3] using folded_emission_overflow a L 3 hi3 hc
   rcases hbad with hten | hfive | htwo | hone
   · rcases hten with ⟨h0, h1⟩
-    have hx9 : a 0 = 9 := by omega
-    have hb1 : carry a (L-1) = 1 := by omega
-    omega
+    exact growth_ten_ten_scalar_impossible (a 0) (a 1) (carry a (L-1))
+      hx0 hb hh0 (by simpa only [h0] using he0.symm)
+      (by simpa only [hl1, h1] using he1.symm)
   · rcases hfive with ⟨h0, h1, h2, h3⟩
-    have hx14 : a 0 = 14 := by omega
-    have hl : carry a 1 = 1 := by omega
+    have houter := growth_small_outer (a 0) (carry a (L-1)) 5 hx0 hb hh0
+      (by decide) (by simpa only [h0] using he0.symm)
+    have hx14 : a 0 = 14 := houter.1
+    have hl : carry a 1 = 1 := hl1.trans houter.2
     have hfirst : (a 1+1)%10 + (14+carry a (L-1))%10 = 5 := by
       simpa only [hx14, hl, h1] using he1.symm
     have hsecond :
@@ -191,13 +278,18 @@ private theorem growing_prefix_impossible
     have hdelay := growth_five_five_nine_delay (a 1) (a 2)
       (carry a (L-1)) (carry a (L-2)) (carry a (L-3))
       hx1 hx2 hb hd hf hh1 hh2 hfirst hsecond
-    omega
+    exact growth_large_delay_contradiction
+      ((a 3 + carry a 3)%10) ((a 2 + carry a (L-3))%10)
+      (nextColumns a L 3) hdelay he3 h3
   · rcases htwo with ⟨h0, h1⟩
-    have hx11 : a 0 = 11 := by omega
-    omega
+    exact growth_two_twelve_scalar_impossible (a 0) (a 1) (carry a (L-1))
+      hx0 hb hh0 (by simpa only [h0] using he0.symm)
+      (by simpa only [hl1, h1] using he1.symm)
   · rcases hone with ⟨h0, h1, h2, h3⟩
-    have hx10 : a 0 = 10 := by omega
-    have hl : carry a 1 = 1 := by omega
+    have houter := growth_small_outer (a 0) (carry a (L-1)) 1 hx0 hb hh0
+      (by decide) (by simpa only [h0] using he0.symm)
+    have hx10 : a 0 = 10 := houter.1
+    have hl : carry a 1 = 1 := hl1.trans houter.2
     have hfirst : (a 1+1)%10 + (10+carry a (L-1))%10 = 6 := by
       simpa only [hx10, hl, h1] using he1.symm
     have hsecond :
@@ -206,7 +298,10 @@ private theorem growing_prefix_impossible
     have hdelay := growth_one_six_seven_delay (a 1) (a 2)
       (carry a (L-1)) (carry a (L-2)) (carry a (L-3))
       hx1 hx2 hb hd hf hh1 hh2 hfirst hsecond
-    omega
+    exact growth_positive_delay_contradiction
+      ((a 3 + carry a 3)%10) ((a 2 + carry a (L-3))%10)
+      (nextColumns a L 3) hdelay he3 h3
+
 
 private theorem nongrowth_from_forbidden_growth
     (a : Nat → Nat) (L : Nat)

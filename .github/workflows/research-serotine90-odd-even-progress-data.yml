@@ -1,0 +1,107 @@
+name: DATA inspect original OddEven timeout progress
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-odd-even-original-progress-data
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Guard exact DATA-only checkout and unchanged canonical controls
+        run: |
+          python3 -B - <<'PY'
+          import hashlib, json, os, re, subprocess
+          from pathlib import Path
+          packet=Path('research/checkpoints/serotine90-zero-gap-predecessor/odd-even-progress-data')
+          p=json.loads((packet/'diagnostic-inputs.json').read_text())
+          base=p['base_commit']
+          assert isinstance(base,str) and re.fullmatch('[0-9a-f]{40}',base)
+          git=lambda *args: subprocess.check_output(['git',*args],text=True).strip()
+          assert git('rev-parse','HEAD^')==base
+          assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA']
+          assert p['packet']==packet.as_posix()
+          assert p['workflow_path']=='.github/workflows/research-serotine90-odd-even-progress-data.yml'
+          assert git('hash-object',str(packet/'inspect_original_progress.py'))==p['driver_git_blob']
+          changed=set(git('diff','--name-only',base,'HEAD').splitlines())
+          assert not any(name.startswith('lean/') for name in changed)
+          assert not any(name.startswith('.github/workflows/') and name!=p['workflow_path'] for name in changed)
+          for name in changed:
+              assert name==p['workflow_path'] or (
+                  name.startswith('research/checkpoints/serotine90-zero-gap-predecessor/')
+                  and not name.endswith('.lean')),name
+          protected=['tools/verify.py','tools/lean_source.py','lean','AGENTS.md',
+                     '.github/workflows/verify.yml']
+          subprocess.run(['git','diff','--exit-code',base,'HEAD','--',*protected],check=True)
+          for name,pin in p['canonical_control_pins'].items():
+              assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==pin
+          assert Path('lean/lean-toolchain').read_text().strip()==p['toolchain']=='leanprover/lean4:v4.19.0'
+          assert p['artifact']['id']==17845940270
+          assert p['run_id']==51776768308 and p['job_id']==160066622656
+          assert p['candidate']=='ee56f3b483df05f734cffd112b6d62ce54cb5788'
+          receipt={'status':'DATA_ONLY_CHECKOUT_GUARD_PASSED','base_commit':base,
+                   'candidate':os.environ['GITHUB_SHA'],'original_artifact':p['artifact'],
+                   'driver_git_blob':p['driver_git_blob'],'canonical_controls_unchanged':True,
+                   'compiler_invocations':0,'build_invocations':0,'replay_invocations':0}
+          Path(os.environ['RUNNER_TEMP'],'odd-even-progress-data-guard.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          print(json.dumps(receipt,sort_keys=True))
+          PY
+      - name: Read original artifact metadata before any ZIP payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 gh api --hostname github.com repos/taco-jpg/p196-algorithm/actions/artifacts/17845940270 > "$RUNNER_TEMP/odd-even-progress-original-metadata.json"
+          python3 -B research/checkpoints/serotine90-zero-gap-predecessor/odd-even-progress-data/inspect_original_progress.py --metadata-only research/checkpoints/serotine90-zero-gap-predecessor/odd-even-progress-data/diagnostic-inputs.json "$RUNNER_TEMP/odd-even-progress-original-metadata.json"
+      - name: Read the single original ZIP once after metadata authentication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 gh api --hostname github.com repos/taco-jpg/p196-algorithm/actions/artifacts/17845940270/zip > "$RUNNER_TEMP/odd-even-progress-original.zip"
+      - name: Inspect pinned original JSON references and persisted progress only
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/odd-even-progress-data/inspect_original_progress.py research/checkpoints/serotine90-zero-gap-predecessor/odd-even-progress-data/diagnostic-inputs.json "$RUNNER_TEMP/odd-even-progress-original-metadata.json" "$RUNNER_TEMP/odd-even-progress-original.zip" "$RUNNER_TEMP/odd-even-progress-data-evidence"
+      - name: Print bounded complete inspection and exact original output identity
+        run: |
+          ulimit -v 8388608
+          ulimit -t 30
+          timeout 30 python3 -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          path=Path(os.environ['RUNNER_TEMP'],'odd-even-progress-data-evidence','inspection.json')
+          raw=path.read_bytes()
+          assert len(raw)<=2*1024*1024, 'Inspection exceeds the 2 MiB stdout bound; exact artifact remains preserved'
+          value=json.loads(raw)
+          assert value['status']=='READ_ONLY_ORIGINAL_DATA_INSPECTED_NO_ACCEPTANCE'
+          pin={'path':'inspection.json','bytes':len(raw),
+               'sha256':hashlib.sha256(raw).hexdigest(),
+               'computed_git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),
+               'stdout_representation':'complete semantic JSON; raw byte identity refers to the preserved inspection.json'}
+          print(json.dumps({'inspection_receipt_pin':pin},sort_keys=True))
+          print(json.dumps(value,sort_keys=True))
+          PY
+      - name: Preserve DATA-only observations and selected original bytes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-odd-even-progress-data-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/odd-even-progress-data-guard.json
+            ${{ runner.temp }}/odd-even-progress-original-metadata.json
+            ${{ runner.temp }}/odd-even-progress-data-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
