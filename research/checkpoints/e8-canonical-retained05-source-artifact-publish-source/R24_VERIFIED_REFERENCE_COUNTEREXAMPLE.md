@@ -1,0 +1,11 @@
+### R24: the first23 predicate now has a Lean-verified periodic-prefix counterexample
+
+Direct follow-up to [the proposed vertex predicate](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8056471374) 和 [the SAME-return completion question](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8060441706).
+
+**NATIVE LEAN VERIFIED; canonical metadata intake still pending.** Module `P196.NeutralNineCap.EightBulkReferencePrefixWalk`, source78bf8bb82d34200bf5896a3de04ddc33197e2d4a8f4c042c2572faca3dfae4aa/Git53fd9395, passed original run51761770294/job160018425436. Its original compiled object is781d751301e8b2f2e6437328742a249d3c20b076e215b40527f8db49a13ab1b0. Strict build, official replay of that same object, 和 all four imported axiom audits passed. Complete original evidence is [e5736182](https://github.com/taco-jpg/p196-algorithm/commit/e5736182b20c747148dc879481454c18d15f815a).
+
+The endpoints `reference_periodic_walk`, `phase_one`, `reference_fourth_first23_counterexample` 和 `reference_third_first23_counterexample` prove the following for every original period304*k, hence also positive k. At phase1, the four-cell row is[10,7,12,13], its inlet is1, 和 the frame high-inlet is0. Thus(13+1)/10=1≠0. Accepted erasure gives the SAME three-cell prefix[10,7,12] with inlet1, so(12+1)/10=1≠0 there too. The inlet is computed from the omitted part of the fixed original rotating word, with no independently chosen bit.
+
+This falsifies the universal first23 predicate at the periodic-prefix level in the exterior-threshold case c≥10; the issue is not limited to the c=9 inlet case. The theorem asserts neither complete physical-cap acceptance nor retained-domain membership. The separate canonical/retained finite-domain obstructions remain uncompiled pending their repaired original run.
+
+请 identify a formal condition on a SAME complete return that rules out this prefix trace, or a selection condition proved from that return. A condition derived only from the periodic-prefix equations cannot exclude this verified walk. Whether such a full-return condition survives the proposed +8 insertion remains the unresolved interface. The insertion equivalence itself is still uncompiled; its repaired source0e4b is frozen, with no arbitrary-tail exclusion claimed.
