@@ -2,7 +2,7 @@
 """Capture complete fixed31 prebuild output, then run the unchanged verifier.
 
 This driver never writes the replay ledger or infers mathematical acceptance.
-Its only compiler targets are the reviewed one repair and four blocked
+Its only compiler target is the reviewed one repair, with no blocked
 modules. The separate continuous monitor covers this process and every child.
 """
 from __future__ import annotations
@@ -20,9 +20,9 @@ import subprocess
 import sys
 import time
 
-REPAIR_MAP_BLOB = "999e12c25e466e3eb6835ee215dfc1e2f4a8c053"
-REPAIR_MAP_SHA256 = "71bdfd7aa73bb20bcf50e1397258c3be4ded011a514a547b4a4f7a0fd47920ae"
-REPAIR_MAP_BYTES = 6381
+REPAIR_MAP_BLOB = "ccbc6869515fe271437bafdd33f994ed49a880e8"
+REPAIR_MAP_SHA256 = "406baadb8b9f9cc4b9edb75ba1ec0ee517bcd25098c8d809efd2f262019412a2"
+REPAIR_MAP_BYTES = 7734
 ORIGINAL_MONITOR_SHA256 = "69cf9bc589657b925b7bc67b4f7c07aef7c128bf857cbda365f6f69638018f04"
 WORKERS = {"LEAN_NUM_THREADS": "1", "KERNEL_REPLAY_JOBS": "1",
            "KERNEL_REPLAY_BATCH_SIZE": "1", "KERNEL_REPLAY_CHUNK_SIZE": "1"}
@@ -129,17 +129,17 @@ def load_configuration():
 def unreplayed_modules(repair):
     cohorts = repair["unchanged_successful_objects"]
     require(isinstance(cohorts, dict), "The two preserved-object cohorts must be explicit")
-    prior, additional = cohorts["prior_twenty_four"], cohorts["additional_two"]
+    prior, additional = cohorts["prior_twenty_six"], cohorts["additional_four"]
     require(isinstance(prior, list) and isinstance(additional, list)
             and all(isinstance(m, str) and MODULE.fullmatch(m) for m in prior + additional),
             "Invalid preserved-object cohort")
-    require(len(prior) == len(set(prior)) == 24
-            and len(additional) == len(set(additional)) == 2
+    require(len(prior) == len(set(prior)) == 26
+            and len(additional) == len(set(additional)) == 4
             and not set(prior) & set(additional),
-            "The prior twenty-four and additional two-object cohorts must be disjoint")
-    require(cohorts["total"] == 26 and cohorts["accepted_foundations"] == 112
-            and cohorts["full_preserved_objects"] == 138,
-            "The preserved26/foundation112 scope differs")
+            "The prior twenty-six and additional four-object cohorts must be disjoint")
+    require(cohorts["total"] == 30 and cohorts["accepted_foundations"] == 112
+            and cohorts["full_preserved_objects"] == 142,
+            "The preserved30/foundation112 scope differs")
     return set(prior) | set(additional)
 
 
@@ -151,7 +151,7 @@ def load_inputs(cfg, repo, root, temp, api):
             "bytes": REPAIR_MAP_BYTES}, "Root's single repair map differs")
     repair_raw = check_raw_file(repo / repair_pin["path"], repair_pin)
     repair = json.loads(repair_raw)
-    require(repair["schema"] == "p196-frozen31-fourth-proof-repair-map-v1"
+    require(repair["schema"] == "p196-frozen31-fifth-proof-repair-map-v1"
             and repair["frozen_selected_modules"] == 31
             and repair["frozen_groups"] == 21 and repair["frozen_endpoints"] == 63,
             "Repair-map scope differs")
@@ -159,7 +159,7 @@ def load_inputs(cfg, repo, root, temp, api):
     require(len(revisions) == len(repair["revisions"]) == 1, "Repair-map duplicate or count differs")
     reused = unreplayed_modules(repair)
     require(reused <= selected and not reused & set(revisions),
-            "Twenty-six genuine unreplayed modules differ")
+            "Thirty genuine unreplayed modules differ")
     for module, revision in revisions.items():
         require(module in selected and cfg["source_files"][revision["path"]] == revision["replacement"],
                 "Current repaired source differs from the single reviewed map")
@@ -169,13 +169,13 @@ def load_inputs(cfg, repo, root, temp, api):
     require(bound["source_commit"] == intake["source_commit"] == os.environ["GITHUB_SHA"]
             and intake["inputs_sha256"] == os.environ["INPUTS_SHA256"],
             "Current intake source/configuration differs")
-    require(intake["schema"] == "p196-fixed31-twentysix-unreplayed-intake-receipt-v1"
-            and intake["status"] == "UNACCEPTED_TWENTYSIX_OBJECTS_RESTORED"
+    require(intake["schema"] == "p196-fixed31-thirty-unreplayed-intake-receipt-v1"
+            and intake["status"] == "UNACCEPTED_THIRTY_OBJECTS_RESTORED"
             and intake["original_source_commit"] == repair["frozen_original_source"]
             and intake["original_canonical_status"] == "not-invoked"
             and intake["acceptance_inferred"] is False
             and intake["all_foundation_outputs_unchanged"] is True,
-            "Twenty-six-object intake contract differs")
+            "Thirty-object intake contract differs")
     require(file_pin(intake_path)["sha256"] == bound["partial_retry_intake_sha256"],
             "Cache binding does not authenticate the actual selective intake")
     require(set(bound["modules"]) == selected
@@ -186,9 +186,9 @@ def load_inputs(cfg, repo, root, temp, api):
     require(set(intake["objects"]) == reused
             and intake["objects"] == bound["unreplayed_reused_objects"]
             and intake["prior_object_resources"] == bound["prior_unreplayed_object_resources"],
-            "Genuine twenty-six objects or their original costs differ")
-    require(set(intake["prior_object_resources"]) == reused and len(intake["output_files"]) == 182,
-            "Twenty-six-object files/resources are incomplete")
+            "Genuine thirty objects or their original costs differ")
+    require(set(intake["prior_object_resources"]) == reused and len(intake["output_files"]) == 210,
+            "Thirty-object files/resources are incomplete")
     for module, obj in intake["objects"].items():
         cost = intake["prior_object_resources"][module]
         seconds = cost["known_same_object_compile_replay_seconds"]
@@ -210,7 +210,7 @@ def load_inputs(cfg, repo, root, temp, api):
         path = p if p.startswith("lean/") else str(Path("lean") / p)
         require(path not in preserved, "Selective output overlaps a foundation")
         preserved[path] = pin
-    require(len(preserved) == 966, "112 plus twenty-six complete output files differ")
+    require(len(preserved) == 994, "112 plus thirty complete output files differ")
     for path in preserved:
         require(".." not in Path(path).parts and path.startswith("lean/.lake/"),
                 "Unsafe preserved output path")
@@ -253,8 +253,8 @@ def prebuild_plan(layers, selected, reused, repaired, dependencies):
             require((set(dependencies[module]) & selected) <= reused,
                     "A saved successful object depends on a changed or blocked object")
     todo = [m for m in ordered if m not in reused]
-    require(len(todo) == 5 and len(repaired) == 1 and repaired <= set(todo)
-            and len(set(todo) - repaired) == 4, "Exact1 plus4 prebuild scope differs")
+    require(len(todo) == 1 and len(repaired) == 1 and repaired <= set(todo)
+            and len(set(todo) - repaired) == 0, "Exact1 plus0 prebuild scope differs")
     return ordered, [{"module": m, "layer": level[m],
                       "reason": "reviewed-source-repair" if m in repaired else "previously-blocked",
                       "selected_dependencies": sorted(set(dependencies[m]) & selected)}
@@ -391,8 +391,8 @@ def execute(context, receipt_path, log_directory):
               "driver_sha256": file_pin(Path(__file__))["sha256"],
               "canonical_verifier_sha256": file_pin(repo / "tools/verify.py")["sha256"],
               "canonical_command": command, "canonical_started": False, "canonical_returncode": None,
-              "repair_map": context["repair_pin"], "prebuild_target_count": 5,
-              "preserved_foundation_count": 112, "preserved_unreplayed_count": 26,
+              "repair_map": context["repair_pin"], "prebuild_target_count": 1,
+              "preserved_foundation_count": 112, "preserved_unreplayed_count": 30,
               "preserved_unreplayed_modules": sorted(context["reused"]),
               "prior_unreplayed_object_resources": context["intake"]["prior_object_resources"],
               "old_failed_source_diagnostic_history": {

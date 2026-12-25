@@ -45,14 +45,10 @@ class Fixtures(unittest.TestCase):
         self.runtime = self.temp / "runtime"
         self.runtime.mkdir()
         self.selected = {"P196.Fixture.M" + str(i) for i in range(31)}
-        self.reused = {"P196.Fixture.M" + str(i) for i in range(26)}
-        self.repaired = {"P196.Fixture.M" + str(i) for i in range(26, 27)}
+        self.reused = {"P196.Fixture.M" + str(i) for i in range(30)}
+        self.repaired = {"P196.Fixture.M30"}
         self.dependencies = {m: [] for m in self.selected}
-        self.dependencies["P196.Fixture.M27"] = ["P196.Fixture.M26"]
-        self.dependencies["P196.Fixture.M28"] = ["P196.Fixture.M27"]
-        self.layers = [[m for m in sorted(self.selected)
-                        if m not in {"P196.Fixture.M27", "P196.Fixture.M28"}],
-                       ["P196.Fixture.M27"], ["P196.Fixture.M28"]]
+        self.layers = [sorted(self.selected)]
 
     def tearDown(self):
         self.owner.cleanup()
@@ -63,11 +59,10 @@ class Fixtures(unittest.TestCase):
 
     def test_exact_partition_and_dependency_order(self):
         plan = self.plan()
-        self.assertEqual(len(plan), 5)
+        self.assertEqual(len(plan), 1)
         self.assertEqual(sum(x["reason"] == "reviewed-source-repair" for x in plan), 1)
-        self.assertEqual(sum(x["reason"] == "previously-blocked" for x in plan), 4)
-        self.assertEqual([x["module"] for x in plan[-2:]],
-                         ["P196.Fixture.M27", "P196.Fixture.M28"])
+        self.assertEqual(sum(x["reason"] == "previously-blocked" for x in plan), 0)
+        self.assertEqual([x["module"] for x in plan], ["P196.Fixture.M30"])
 
     def test_duplicate_or_missing_layer_module_rejected(self):
         for layers in (self.layers + [[next(iter(self.reused))]], self.layers[:-1]):
@@ -76,11 +71,14 @@ class Fixtures(unittest.TestCase):
                                 self.repaired, self.dependencies)
 
     def test_same_layer_import_and_reused_changed_import_rejected(self):
-        self.dependencies["P196.Fixture.M29"] = ["P196.Fixture.M26"]
+        self.dependencies["P196.Fixture.M30"] = ["P196.Fixture.M29"]
         with self.assertRaises(AssertionError):
             self.plan()
-        self.dependencies["P196.Fixture.M29"] = []
-        self.dependencies["P196.Fixture.M0"] = ["P196.Fixture.M26"]
+        self.dependencies["P196.Fixture.M30"] = []
+        self.dependencies["P196.Fixture.M0"] = ["P196.Fixture.M30"]
+        self.layers = [[m for m in sorted(self.selected)
+                        if m not in {"P196.Fixture.M0", "P196.Fixture.M30"}],
+                       ["P196.Fixture.M30"], ["P196.Fixture.M0"]]
         with self.assertRaises(AssertionError):
             self.plan()
 
@@ -90,7 +88,17 @@ class Fixtures(unittest.TestCase):
             called.append(entry["module"])
             return dict(entry, status="prebuild-failed" if entry["module"] ==
                         "P196.Fixture.M26" else "built-unreplayed")
-        rows, states = D.run_schedule(self.plan(), self.reused, run, lambda *_: None)
+        # The live scope now has one target. Retain this independent generic
+        # scheduler fixture to test transitive skipping and independent work.
+        schedule = [
+            {"module": "P196.Fixture.M26", "selected_dependencies": []},
+            {"module": "P196.Fixture.M29", "selected_dependencies": []},
+            {"module": "P196.Fixture.M30", "selected_dependencies": []},
+            {"module": "P196.Fixture.M27", "selected_dependencies": ["P196.Fixture.M26"]},
+            {"module": "P196.Fixture.M28", "selected_dependencies": ["P196.Fixture.M27"]},
+        ]
+        saved = {"P196.Fixture.M" + str(i) for i in range(26)}
+        rows, states = D.run_schedule(schedule, saved, run, lambda *_: None)
         self.assertEqual(states["P196.Fixture.M26"], "prebuild-failed")
         self.assertEqual(states["P196.Fixture.M27"], "blocked-not-invoked")
         self.assertEqual(states["P196.Fixture.M28"], "blocked-not-invoked")
@@ -198,20 +206,20 @@ class Fixtures(unittest.TestCase):
         return code, json.loads(receipt.read_bytes()), calls, ledger
 
     def test_execute_never_launches_canonical_after_prebuild_failure(self):
-        code, record, calls, ledger = self.execute_fixture(failed="P196.Fixture.M26")
+        code, record, calls, ledger = self.execute_fixture(failed="P196.Fixture.M30")
         self.assertEqual(code, 1)
         self.assertFalse(record["canonical_started"])
         self.assertIsNone(record["canonical_returncode"])
         self.assertEqual(record["status"], "PREBUILD_FAILED_CANONICAL_NOT_RUN")
         self.assertTrue(all(command[0] == "lake" for command in calls))
-        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(calls), 1)
         self.assertEqual(ledger.read_bytes(), b'{"old.foundation":"actual-old-key"}\n')
 
     def test_execute_runs_canonical_last_on_same_outputs_and_keeps_returncode(self):
         code, record, calls, ledger = self.execute_fixture(canonical_exit=7)
         self.assertEqual(code, 7)
-        self.assertEqual(len(calls), 6)
-        self.assertEqual(sum(command[0] == "lake" for command in calls), 5)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(sum(command[0] == "lake" for command in calls), 1)
         self.assertEqual(calls[-1], record["canonical_command"])
         self.assertTrue(record["canonical_selected_outputs_unchanged"])
         self.assertFalse(record["mathematical_acceptance_inferred"])
@@ -219,7 +227,7 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(record["canonical_returncode"], 7)
         self.assertEqual(ledger.read_bytes(), b'{"old.foundation":"actual-old-key"}\n')
 
-    def test_preserved_scope_forbids138_compiles_and112_replays(self):
+    def test_preserved_scope_forbids142_compiles_and112_replays(self):
         foundation = {"P196.Foundation"}
         reused = {"P196.Preserved"}
         selected = reused | {"P196.New"}
@@ -278,26 +286,26 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(len(flattened), 31)
         reused = D.unreplayed_modules(repair)
         repaired = {r["module"] for r in repair["revisions"]}
-        self.assertEqual((len(reused), len(repaired), len(selected - reused - repaired)), (26, 1, 4))
+        self.assertEqual((len(reused), len(repaired), len(selected - reused - repaired)), (30, 1, 0))
         self.assertFalse(reused & repaired)
         cohorts = repair["unchanged_successful_objects"]
-        self.assertEqual(reused, set(cohorts["prior_twenty_four"]) | set(cohorts["additional_two"]))
-        self.assertEqual((len(cohorts["prior_twenty_four"]), len(cohorts["additional_two"])), (24, 2))
+        self.assertEqual(reused, set(cohorts["prior_twenty_six"]) | set(cohorts["additional_four"]))
+        self.assertEqual((len(cohorts["prior_twenty_six"]), len(cohorts["additional_four"])), (26, 4))
         malformed = []
         overlap = json.loads(json.dumps(repair))
-        overlap["unchanged_successful_objects"]["additional_two"][0] = cohorts["prior_twenty_four"][0]
+        overlap["unchanged_successful_objects"]["additional_four"][0] = cohorts["prior_twenty_six"][0]
         malformed.append(overlap)
         duplicate = json.loads(json.dumps(repair))
-        duplicate["unchanged_successful_objects"]["prior_twenty_four"][0] = cohorts["prior_twenty_four"][1]
+        duplicate["unchanged_successful_objects"]["prior_twenty_six"][0] = cohorts["prior_twenty_six"][1]
         malformed.append(duplicate)
         missing = json.loads(json.dumps(repair))
-        missing["unchanged_successful_objects"]["additional_two"].pop()
+        missing["unchanged_successful_objects"]["additional_four"].pop()
         malformed.append(missing)
         wrong_total = json.loads(json.dumps(repair))
         wrong_total["unchanged_successful_objects"]["total"] = 23
         malformed.append(wrong_total)
         stale_shape = json.loads(json.dumps(repair))
-        stale_shape["unchanged_successful_objects"] = cohorts["prior_twenty_four"]
+        stale_shape["unchanged_successful_objects"] = cohorts["prior_twenty_six"]
         malformed.append(stale_shape)
         for damaged in malformed:
             with self.assertRaises(AssertionError):
