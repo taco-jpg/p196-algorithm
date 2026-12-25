@@ -1,0 +1,220 @@
+import P196.FoldedDFAMonitor.TwentyOneStateLowerBound.FiniteInjectionExtension
+
+/-! First-occurrence ordering for the 380 successors of the twenty fixed
+native anchor labels. The private induction is over the scan length, not
+over reachability. Unused states are completed by the already accepted
+finite-injection extension theorem. -/
+namespace Agent104.DFASafety.AnchoredSuccessorOrder
+open Agent107.FoldedDFA
+open DFARelabeling
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Every free destination after label20 has its predecessor earlier. -/
+def ScanOrder {N K : Nat} (d : Fin K → Fin N) : Prop :=
+  ∀ i, 20 < (d i).val →
+    ∃ j, j.val < i.val ∧ (d j).val + 1 = (d i).val
+
+private def up {K : Nat} (i : Fin K) : Fin (K + 1) :=
+  ⟨i.val, by have h := i.isLt; omega⟩
+
+private def last (K : Nat) : Fin (K + 1) := ⟨K, by omega⟩
+
+private theorem index_cases {K : Nat} (i : Fin (K + 1)) :
+    (∃ j : Fin K, up j = i) ∨ i = last K := by
+  by_cases h : i.val < K
+  · exact Or.inl ⟨⟨i.val, h⟩, Fin.ext rfl⟩
+  · apply Or.inr
+    apply Fin.ext
+    have hi := i.isLt
+    change i.val = K
+    omega
+
+/-- Extend the identity below m by sending one new state to m. -/
+private theorem extend_next {N m : Nat} (hm : m < N) (x : Fin N)
+    (hx : m ≤ x.val) :
+    ∃ u v : Fin N → Fin N,
+      (∀ s, v (u s) = s) ∧ (∀ s, u (v s) = s) ∧
+      (∀ s, s.val < m → u s = s) ∧ (u x).val = m := by
+  let f : Fin (m + 1) → Fin N := fun i =>
+    if h : i.val < m then ⟨i.val, by omega⟩ else x
+  let g : Fin (m + 1) → Fin N := fun i =>
+    ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.succ_le_of_lt hm)⟩
+  have hf : ∀ i j, f i = f j → i = j := by
+    intro i j he
+    by_cases hi : i.val < m
+    · by_cases hj : j.val < m
+      · apply Fin.ext
+        have hv := congrArg (fun s : Fin N => s.val) he
+        simpa only [f, dif_pos hi, dif_pos hj] using hv
+      · have hv := congrArg (fun s : Fin N => s.val) he
+        simp only [f, dif_pos hi, dif_neg hj] at hv
+        omega
+    · by_cases hj : j.val < m
+      · have hv := congrArg (fun s : Fin N => s.val) he
+        simp only [f, dif_neg hi, dif_pos hj] at hv
+        omega
+      · apply Fin.ext
+        have hib := i.isLt
+        have hjb := j.isLt
+        omega
+  have hg : ∀ i j, g i = g j → i = j := by
+    intro i j he
+    exact Fin.ext (congrArg (fun s : Fin N => s.val) he)
+  obtain ⟨u, v, hu, hv, hmatch⟩ := finite_injections_extend (m + 1) f g hf hg
+  refine ⟨u, v, hu, hv, ?_, ?_⟩
+  · intro s hs
+    let i : Fin (m + 1) := ⟨s.val, by omega⟩
+    have hfi : f i = s := by
+      dsimp only [f]
+      rw [dif_pos hs]
+    have hgi : g i = s := by rfl
+    have h := hmatch i
+    rw [hfi, hgi] at h
+    exact h
+  · have hfi : f (last m) = x := by
+      simp [f, last]
+    have h := congrArg (fun s : Fin N => s.val) (hmatch (last m))
+    rw [hfi] at h
+    exact h
+
+private theorem ordered_snoc {N K : Nat} (d : Fin (K + 1) → Fin N)
+    (m : Nat) (ho : ScanOrder (fun i : Fin K => d (up i)))
+    (hc : ∀ q : Fin N, 20 ≤ q.val → q.val < m →
+      ∃ i : Fin K, d (up i) = q)
+    (hlast : (d (last K)).val ≤ m) : ScanOrder d := by
+  intro i hi
+  rcases index_cases i with ⟨k, hk⟩ | hiLast
+  · subst i
+    obtain ⟨j, hj, he⟩ := ho k hi
+    exact ⟨up j, hj, he⟩
+  · subst i
+    let q : Fin N := ⟨(d (last K)).val - 1, by
+      have h := (d (last K)).isLt
+      omega⟩
+    have hq20 : 20 ≤ q.val := by dsimp [q]; omega
+    have hqm : q.val < m := by dsimp [q]; omega
+    obtain ⟨j, hj⟩ := hc q hq20 hqm
+    refine ⟨up j, j.isLt, ?_⟩
+    rw [hj]
+    change (d (last K)).val - 1 + 1 = (d (last K)).val
+    omega
+
+private structure ScanNormal {N K : Nat} (d : Fin K → Fin N)
+    (u v : Fin N → Fin N) (m : Nat) : Prop where
+  leftInverse : ∀ s, v (u s) = s
+  rightInverse : ∀ s, u (v s) = s
+  fixed : ∀ s, s.val < 20 → u s = s
+  lower : 20 ≤ m
+  upper : m ≤ N
+  bounded : ∀ i, (u (d i)).val < m
+  covered : ∀ q : Fin N, 20 ≤ q.val → q.val < m → ∃ i, u (d i) = q
+  ordered : ScanOrder (fun i => u (d i))
+
+private theorem normalize_scan {N : Nat} (hN : 20 ≤ N) :
+    ∀ K (d : Fin K → Fin N),
+      ∃ u v m, ScanNormal d u v m := by
+  intro K
+  induction K with
+  | zero =>
+      intro d
+      refine ⟨(fun s => s), (fun s => s), 20, ?_⟩
+      refine ⟨(fun _ => rfl), (fun _ => rfl), (fun _ _ => rfl),
+        Nat.le_refl _, hN, ?_, ?_, ?_⟩
+      · intro i
+        exact Fin.elim0 i
+      · intro q hq hl
+        omega
+      · intro i
+        exact Fin.elim0 i
+  | succ K ih =>
+      intro d
+      let old : Fin K → Fin N := fun i => d (up i)
+      obtain ⟨u, v, m, h⟩ := ih old
+      let x := u (d (last K))
+      by_cases hx : x.val < m
+      · refine ⟨u, v, m, ?_⟩
+        refine ⟨h.leftInverse, h.rightInverse, h.fixed, h.lower, h.upper,
+          ?_, ?_, ?_⟩
+        · intro i
+          rcases index_cases i with ⟨j, hj⟩ | hi
+          · subst i
+            exact h.bounded j
+          · subst i
+            exact hx
+        · intro q hq hqm
+          obtain ⟨i, hi⟩ := h.covered q hq hqm
+          exact ⟨up i, hi⟩
+        · apply ordered_snoc (fun i => u (d i)) m h.ordered h.covered
+          exact Nat.le_of_lt hx
+      · have hxm : m ≤ x.val := by omega
+        have hmN : m < N := by have hn := x.isLt; omega
+        obtain ⟨a, b, hab, hba, hfix, hnew⟩ := extend_next hmN x hxm
+        let nu : Fin N → Fin N := fun s => a (u s)
+        let nv : Fin N → Fin N := fun s => v (b s)
+        have hsame (i : Fin K) : nu (d (up i)) = u (old i) :=
+          hfix (u (old i)) (h.bounded i)
+        have hnew' : (nu (d (last K))).val = m := hnew
+        have hcovered : ∀ q : Fin N, 20 ≤ q.val → q.val < m →
+            ∃ i : Fin K, nu (d (up i)) = q := by
+          intro q hq hqm
+          obtain ⟨i, hi⟩ := h.covered q hq hqm
+          exact ⟨i, (hsame i).trans hi⟩
+        have hordered : ScanOrder (fun i : Fin K => nu (d (up i))) := by
+          intro i hi
+          change 20 < (nu (d (up i))).val at hi
+          rw [hsame i] at hi
+          obtain ⟨j, hj, he⟩ := h.ordered i hi
+          refine ⟨j, hj, ?_⟩
+          change (nu (d (up j))).val + 1 = (nu (d (up i))).val
+          rw [hsame j, hsame i]
+          exact he
+        refine ⟨nu, nv, m + 1, ?_⟩
+        refine ⟨?_, ?_, ?_, by have hl := h.lower; omega, by omega,
+          ?_, ?_, ?_⟩
+        · intro s
+          change v (b (a (u s))) = s
+          rw [hab]
+          exact h.leftInverse s
+        · intro s
+          change a (u (v (b s))) = s
+          rw [h.rightInverse]
+          exact hba s
+        · intro s hs
+          change a (u s) = s
+          rw [h.fixed s hs]
+          exact hfix s (Nat.lt_of_lt_of_le hs h.lower)
+        · intro i
+          rcases index_cases i with ⟨j, hj⟩ | hi
+          · subst i
+            rw [hsame j]
+            have hjm := h.bounded j
+            omega
+          · subst i
+            rw [hnew']
+            omega
+        · intro q hq hqm
+          by_cases hlt : q.val < m
+          · obtain ⟨i, hi⟩ := hcovered q hq hlt
+            exact ⟨up i, hi⟩
+          · refine ⟨last K, ?_⟩
+            apply Fin.ext
+            rw [hnew']
+            omega
+        · exact ordered_snoc (fun i => nu (d i)) m hordered hcovered
+            (Nat.le_of_eq hnew')
+
+/-- A finite scan has a first-occurrence representative, using a full
+permutation fixing every anchor label. No state must occur in the scan. -/
+theorem exists_anchored_scan_permutation {N : Nat} (hN : 20 ≤ N)
+    (d : Fin 380 → Fin N) :
+    ∃ u v : Fin N → Fin N,
+      (∀ s, v (u s) = s) ∧ (∀ s, u (v s) = s) ∧
+      (∀ s, s.val < 20 → u s = s) ∧
+      ScanOrder (fun i => u (d i)) := by
+  obtain ⟨u, v, _, h⟩ := normalize_scan hN 380 d
+  exact ⟨u, v, h.leftInverse, h.rightInverse, h.fixed, h.ordered⟩
+
+#print axioms exists_anchored_scan_permutation
+end Agent104.DFASafety.AnchoredSuccessorOrder
