@@ -1,27 +1,39 @@
-# P196 checkpoint99 — actual LOW tenth profiles
+# P196 checkpoint100 — three actual LOW next-fourteen families
 
-P196 and original decimal196 remain unresolved. Continue immediately from the retained actual work.
+P196 and original decimal196 remain unresolved. Seven new modules compile in the qualified local Lean4.19 runtime:18 public theorems, including12 axiom-free finite helpers and6 actual-row theorems. One private list utility uses the existing standard API. Seven real compiled objects total1433360 bytes. Official foundations remain191 objects/1337 outputs/6639 ledger entries; no old proof was rebuilt or replayed.
 
-## New compiled mathematics
+## Main original-row result
 
-`Terminal16LowTenthSupport.lean` contains three axiom-free finite lemmas (source ef99ca18993adf8138c7d2173ff8f604631fcd8f). `Terminal16LowTenthProfile.lean` (source c67cdd211b4308e851a302072ad4605a90073ba0) applies those lemmas to the SAME original phase16 moving cap edge at depth10. Qualified local Lean4.19 runs passed in2.888007357s and3.414347889s. Both actual objects, all logs, exact run records and the runner are retained here. Source review is pending; this is not official ledger adoption.
+Read working/Terminal20ThreeThreeLowFourteenTenth.lean, source39d0c563bbafb32de014fd5febef8a210f878412, endpoint caps_phase20_three_three_low_next_ninth_fourteen. It retains original capsB,b0/80/160,width>=11; Q20 first4[12,15,9,3],fifth3,sixth5/14,seventh2/11,eighth7/16,ninth15; LOW Q18 first4[1,15,12,8]; and SAME Q21 ninth14.
 
-Write W=Q16[8], A=Q16[9], Z=Q17[7]. Under the complete hypotheses in the actual theorem, Z=9 gives A=18 or (W=4,A=9,H16(10)=L16(10)=0). Z=14 gives (W=9,A=4) or (W=18,A=4/13). The special9 is the tenth coefficient A. Existing moving-nine dual needs source high carry1, so it does not discharge the0/0 case.
+It forces Q20 tenth8/H20(9)=0 and Q19 tenth13/H19(10)=1. Only these three correlated families survive:
 
-The five CP98 LOW modules now have a closed independent source/API peer6c8f5f476c3abded8f9604ca970ac83e6410c84d/comparisonfe066a3b82e07cfe4ca1ddb7c92e7ef28c2978d9. Reuse them; do not reprove.
+| Q17 eighth | Q18 tenth / H18(9) | Q17 tenth / H17(10) | Q16 restriction |
+|---|---|---|---|
+|9|6 /0|12 /1|tenth18 or the exact tenth9 zero-carry crossing|
+|9|15 /1|17 /0|tenth18 or the same retained9 crossing|
+|14|15 /1|7 /0|tenth4/13; eleventh3/12|
 
-## Active mathematical work
+The crossing retains Q16 ninth4 and actual H16(10)=L16(10)=0. The Z14 alternative Q18 tenth6/Q17 tenth2 is excluded by the actual phase16 eleventh edge. This remains a necessary cap profile, not a whole-LOW contradiction or original196 entry.
 
-Compose the new actual16 adapter with the compiled CP98 original LOW R5 ninth profile. Then use further SAME-row carry/phase constraints. Original15..9 computational census815904fd1806456de2741784b4987a1cd88e73ba already exists and must not be repeated. It is a relaxation, not a cap realization theorem. No full LOW/R5 contradiction or actual196 entry is established.
+The separate compiled Terminal16LowNineEleventhDomain component strengthens the two Z9 branches: if Q17 tenth12, then A9/C3 or A18/C3-or12; if Q17 tenth17, then A9/C8 or A18/C8-or17. Here A/C are Q16 tenth/eleventh. Its complete SAME-row and source carry hypotheses remain in the source. Global composition of this component is the next active proof obligation.
 
-## Interrupted runtime and recovered state
+## Reused foundations and actual failures
 
-The persistent /workspace survived; /dev/shm did not. The old reportedLean4.19 binary,50 accepted dependency objects and3 unreplayed objects survived. Shared Support object c360ec0bdcc3c3ec3fb35a129912e6ab265a987c was restored from CP95 exact bytes. No old proof was recompiled. New local work is under /workspace/scratch/494839441414/cp99_root.
+The previous CP99 two-module source/API review is closed at bf0ad7b4c9ebb412107570661ec47fa92e9d839a/comparison71754c0fa7068fc463a64b444797aca015c1ccdd, with exact raw run/log bindings. Current seven-module peers remain pending.
 
-Native26 five-success permanent custody is root-published at bc70098a61c455fae3ca66bfc6dc100277285636 on research/494839-native26-evidence-51842132976, with438 exact leaves and6 untouched outside ancestor boundaries. The two changed TenFive/TenOne source diagnostics passed locally; their exact logs survive, but their newly compiled objects were not uploaded before /dev/shm loss. ForwardSixth is UNKNOWN after transport loss. Do not infer a proof failure or silently repeat it. Tracev2 is unexecuted.
+All current proofs use only propext, Classical.choice, Quot.sound; finite helpers use none. Failed compiler recovery output mentioning sorryAx is retained only as failure evidence. Exact failed source versions and logs are saved: missing retained import objects; target-getD beta reduction; Fin.val normalization; explicit6-versus15 equality matching. No failed object is accepted.
 
-Fresh4 active9da failed before parser/fixtures/native at source-stage guard: the canonical Status report changed, but stage metadata still referenced its prior snapshot. Source/guard semantics are unchanged. Narrow stage rebind9527 toee8a/fe8d has peer77c5/dac124; runtime owns the inert successor, root owns activation.
+Original15..9 census815904fd1806456de2741784b4987a1cd88e73ba is already retained. Do not repeat it. Restore exact objects rather than replaying established proofs.
 
-Next8 source repairs have final142-file indexa3256c63bee2f65d67d8d06df98804e635557dc8/map64d863fd8ab54c7033bd35381a0ebcce5ffa5a11. Original evidence was acquired once; original partial17872284351 remains untouched. Runtime owns the reviewed hosted partial-only route. Local acquisition is held. No duplicate original intake.
+## Native and retention continuation
 
-Official accepted foundations remain191 objects/1337 outputs/6639 ledger entries. Frozen180-module/241-endpoint/540-file source inventory remains separate from new working modules. Independent hosted verification of the three new scalar lemmas is under preparation. No main build, verifier, toolchain, or registry was modified by this checkpoint.
+Fresh4 stage correction685fce702526fb47e7e0977397b67593a7de8c4c passed its source guard, then failed in selective-three fixtures on run51855381515/job160317689960, before cache installation or native proof work. The original discarded Git-read error cause is unobserved; do not relabel it as OOM or a true source-byte mismatch. Semantic/runtime own a bounded committed-reader repair that preserves exact equality and97 fixtures.
+
+Next8 partial-only retention is active on run51855802019, exact candidatec218f0c71c2c3c379d4c8ca24be930192061106a. Runtime received this one narrow activation delegation and remains sole original-partial custodian. Do not use a local alternate route or request original evidence17872099964. Original partial17872284351 may have been consumed by the hosted job; its precise current acquisition state belongs to the custodian.
+
+The isolated three-scalar hosted gate has closed peer42d492b5ff306d906f0378d133ee7079ec9411aa/comparison4de2c755fdbbb00ca28c3c066c810e27a2799c85. Inert candidatefe4c53ffa30ad1e2037b90126a32d79a851d38c9 uses exact sourceef99ca and official Elan real-binary resolution. Root owns its ready/hash activation. It does not adopt the current working modules into the official ledger.
+
+## Exact work locations
+
+Root's current persistent directory is /workspace/scratch/494839441414/cp99_root. The two independent frontier modules and full12-file packets are retained in this checkpoint's frontier directories. Restore all7 exact objects from diagnostic-objects; the actual source, every run/log, source history and runner snapshots are retained. Active Lean source paths, registries, verifier and toolchain were not changed by this research checkpoint. Research continues immediately.
