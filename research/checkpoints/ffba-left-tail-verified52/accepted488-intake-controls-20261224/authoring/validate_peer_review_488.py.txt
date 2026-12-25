@@ -1,0 +1,164 @@
+def validate_peer_review(work, data, tree):
+    origin = json_pin(HERE/CONFIG["supplemental_origin"],
+                     CONFIG["supplemental_git_files"][CONFIG["supplemental_origin"]]["sha256"])
+    require(origin == CONFIG["supplemental_origin_contract"]
+            and origin["archive_members"] is False
+            and origin["original_terminal_commit"] == "6bb44cfdafdd2ad03e2ed4bf69ad0f4508774e08"
+            and len(origin["files"]) == 11 and len(CONFIG["supplemental_git_files"]) == 12
+            and origin["activation_record_count"] == 8 and origin["acceptance_custody_record_count"] == 3,
+            "Supplemental Git evidence origin differs")
+    for relative, pin in origin["files"].items():
+        require(CONFIG["supplemental_git_files"][relative] == pin,
+                "Supplemental exact evidence pin differs")
+    def supplemental(relative):
+        name = "supplemental_git_evidence/"+relative
+        return json_pin(HERE/name, CONFIG["supplemental_git_files"][name]["sha256"])
+    wrapper = supplemental("activation34/review.json")
+    require(wrapper == CONFIG["peer_review_contract"]
+            and wrapper["schema"] == "p196-completion34-final-root-controller-review/v1"
+            and wrapper["status"] == "PASS_STATIC_FINAL_CONTROLLER_SOURCE_INTAKE_AND_ACTUAL_TREE_NATIVE_PENDING"
+            and wrapper["p196_decided"] is False,
+            "Original exact supplemental peer contract differs")
+    candidate = wrapper["candidate"]
+    require(candidate["commit"] == "e203ff8a6fdcaffc3738d68c11d70acaed0cb652"
+            and candidate["tree"] == "e4d50cd033054528a80330e11c191afc0b5dc249"
+            and candidate["parent"] == "ec3b498811f6eaa3cbb0be8191976e497a61e488"
+            and candidate["source_commit"] == tree["source_commit"]
+            and candidate["source_tree"] == tree["source_tree"]
+            and candidate["intake_commit"] == tree["sole_parent"]
+            and candidate["publication_binding_sha256"]
+                == CONFIG["supplemental_git_files"]["supplemental_git_evidence/activation34/controller_publication_binding.json"]["sha256"],
+            "Original peer candidate differs")
+    require(wrapper["scope"] == {
+        "accepted_pairs":486,"new_modules":27,"new_endpoint_audits":57,
+        "source_files":465,"intake_files":894,"published_controller_files":28,
+        "execution_inputs":1368,"complete_reviewed_input_closure":1388,
+        "accepted_proof_replays":0,"new_numeric_queries":0},
+        "Original peer exact source/intake/controller scope differs")
+    pins = wrapper["critical_pins"]
+    pin_names = {"runner_sha256":"original_controller.py",
+                 "validator_sha256":"original_hosted_validator.py",
+                 "control_manifest_sha256":"original_control_manifest.json",
+                 "workflow_sha256":"original_workflow.yml",
+                 "source_tree_binding_sha256":"source_tree_binding.json"}
+    require(set(pins) == set(pin_names)
+            and all(pins[key] == file_pin(name) for key,name in pin_names.items()),
+            "Original peer final executable/context pins differ")
+    require(wrapper["adopted_reviews"]["intake"]["sha256"]
+                == file_pin("intake_independent_review.json")
+            and wrapper["adopted_reviews"]["combined_source_intake"]["commit"]
+                == candidate["parent"]
+            and wrapper["adopted_reviews"]["combined_source_intake"]["sha256"]
+                == file_pin("control_publication/source_independent_review.json")
+            and wrapper["adopted_reviews"]["cap_draft"]["sha256"]
+                == file_pin("control_publication/workflow_schema_draft_review.json"),
+            "Original final peer adoption differs")
+    require(wrapper["validation"]["checks"] == 1478
+            and wrapper["validation"]["all_pass"] is True
+            and wrapper["validation"]["all28_exact_git_blob_ids_and_contents_verified"] is True
+            and wrapper["validation"]["all1368_execution_pins_bound"] is True
+            and wrapper["validation"]["all_six_actual_ancestor_deltas_exact"] is True
+            and wrapper["validation"]["current_Python_AST_import_intake_executed"] is False
+            and wrapper["validation"]["workflow_trigger_count"] == 45
+            and wrapper["validation"]["only_matching_workflow"] == "ffba-completion34.yml"
+            and all(wrapper[k] == 0 for k in ["proof_calls","intake_calls","artifact_downloads","accepted_proof_replays"]),
+            "Original final peer validation context differs")
+    narrow = supplemental("activation34/cap_draft_review.json")
+    require(narrow == CONFIG["narrow_peer_review_contract"]
+            and narrow == data["control_publication/workflow_schema_draft_review.json"]
+            and narrow["schema"] == "p196-completion34-narrow-workflow-schema-review/v1"
+            and narrow["status"] == "PASS_NARROW_DRAFT_WORKFLOW_SCHEMA_FINAL_PINS_PENDING"
+            and narrow["counts"] == {
+                "accepted":486,"modules":27,"endpoints":57,"source_files":465,
+                "source_bytes":6745885,"intake_files":894,"root_controls":8,"downloader":1,
+                "execution_inputs":1368,"roots":2,"direct_accepted":17}
+            and narrow["validation"]["checks"] == 122
+            and narrow["validation"]["all_pass"] is True
+            and narrow["final_activation_clearance"] is False
+            and narrow["p196_decided"] is False
+            and all(v == 0 for v in narrow["execution"].values()),
+            "Original adopted narrow draft review differs")
+    for key,name in [("manifest","target_manifest.json"),("registry","registry.json"),
+                     ("source_aggregate","source_interface_review.json"),
+                     ("validator","original_hosted_validator.py")]:
+        require(narrow["pins"][key]["sha256"] == file_pin(name),
+                "Original narrow unchanged pin differs")
+    require(narrow["pins"]["core486"]["sha256"] == CORE486_SHA
+            and narrow["pins"]["intake_publication"]["binding_sha256"]
+                == file_pin("control_publication/intake_publication_binding.json")
+            and narrow["pins"]["intake_review"]["sha256"] == file_pin("intake_independent_review.json"),
+            "Original narrow accepted-context adoption differs")
+    publication = supplemental("activation34/controller_publication_binding.json")
+    require(publication == CONFIG["controller_publication_contract"]
+            and publication["schema"] == "p196-completion34-controller-immutable-publication-binding/v1"
+            and publication["status"] == "ALL28_CONTROLLER_FILES_EXACT_CURRENT_TREE_AND_CONTENT_BINDINGS_PASS"
+            and publication["commit"] == candidate["commit"] and publication["tree"] == candidate["tree"]
+            and publication["sole_parent"] == candidate["parent"]
+            and publication["ordered_parents"] == [candidate["parent"]]
+            and publication["source_commit"] == tree["source_commit"]
+            and publication["source_tree"] == tree["source_tree"]
+            and publication["source_subtree"] == tree["source_subtree"]
+            and publication["source_binding"]["sha256"] == file_pin("source_tree_binding.json")
+            and publication["intake_commit"] == tree["sole_parent"]
+            and publication["intake_subtree"] == "23376f8cf5e691783e067b9045623ffd201daeb8"
+            and publication["intake_binding"]["sha256"]
+                == file_pin("control_publication/intake_publication_binding.json")
+            and publication["published_files"] == len(publication["all_file_bindings"]) == 28
+            and publication["published_utf8_bytes"] == 4808755
+            and publication["execution_input_count"] == 1368
+            and publication["execution_partition"] == {
+                "source":465,"intake":894,"pinned_controller_context":8,"downloader":1}
+            and publication["complete_reviewed_input_closure_files"] == 1388
+            and publication["closure_partition"] == {
+                "source":465,"intake":894,"controller_and_history_including_workflow":28,"downloader":1}
+            and publication["current_pins"] == pins
+            and publication["source_and_intake_subtrees_unchanged"] is True
+            and all(r["all_other_entries_unchanged"] is True for r in publication["ancestor_delta_checks"])
+            and len(publication["ancestor_delta_checks"]) == 6
+            and publication["runtime"]["ref_mutations"] == 0
+            and publication["runtime"]["workflow_activation"] is False,
+            "Original complete controller publication differs")
+    delta = publication["final_literal_delta"]
+    require(delta == data["control_publication/history/final_binding_delta.json"]
+            and delta["status"] == "EXACT_TWO_BINDING_LITERAL_REPLACEMENTS"
+            and delta["draft"]["sha256"] == narrow["pins"]["draft"]["sha256"]
+            and delta["runner"]["before_sha256"] == narrow["pins"]["runner"]["sha256"]
+            and delta["runner"]["after_sha256"] == pins["runner_sha256"]
+            and delta["workflow"]["before_sha256"] == narrow["pins"]["workflow"]["sha256"]
+            and delta["workflow"]["after_sha256"] == pins["workflow_sha256"]
+            and delta["validator"]["sha256"] == pins["validator_sha256"]
+            and delta["validator"]["byte_identical_to_intake_bound_draft"] is True
+            and delta["source_frozen_packet_modified"] is False
+            and delta["intake_modified"] is False and delta["protected_mechanisms_modified"] is False,
+            "Original narrow-draft to final-binding transition differs")
+    prefix = publication["controller_prefix"]+"/"
+    names, total_bytes = [], 0
+    for bound in publication["all_file_bindings"]:
+        if bound["path"] == ".github/workflows/ffba-completion34.yml":
+            relative = "workflow.yml.txt"
+        else:
+            require(bound["path"].startswith(prefix), "Original controller publication path differs")
+            relative = bound["path"][len(prefix):]
+        name = "control_publication/"+relative
+        require(name in COHORT["files"]
+                and bound["exact_tree_binding"] is True and bound["exact_content_readback"] is True
+                and bound["actual_git_blob_sha"] == bound["git_blob_sha"]
+                and bound["actual_utf8_bytes"] == bound["utf8_bytes"]
+                and bound["sha256"] == COHORT["files"][name]["sha256"]
+                and bound["utf8_bytes"] == COHORT["files"][name]["bytes"],
+                "Preserved controller publication pin differs")
+        raw = pinned(history(work)/name, bound["sha256"])
+        require(len(raw) == bound["utf8_bytes"]
+                and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest() == bound["git_blob_sha"],
+                "Original controller publication Git identity differs")
+        names.append(name); total_bytes += len(raw)
+    require(len(names) == len(set(names)) == 28 and total_bytes == 4808755
+            and set(names) == {n for n in COHORT["files"] if n.startswith("control_publication/")},
+            "Original complete28 controller publication differs")
+    activation = wrapper["activation"]
+    require(activation["owner"] == "/root"
+            and activation["branch"] == "research/ffba-completion34-20261224"
+            and activation["performed"] is False,
+            "Original historical reviewed activation boundary differs")
+
+

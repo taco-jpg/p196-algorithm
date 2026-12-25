@@ -1,0 +1,40 @@
+from pathlib import Path
+import json,hashlib,zipfile
+root=Path('/tmp/p196_accepted426_preparation')
+root.mkdir(exist_ok=False);frozen=root/'frozen';frozen.mkdir()
+sha=lambda b:hashlib.sha256(b).hexdigest()
+archive=Path('/tmp/p196_completion28_transport1_terminal_51735367690/P196_Completion28_Transport1_Original_51735367690.zip')
+expected_path=Path('/tmp/p196_completion28_transport1_root_terminal/accepted426_expected_pairs.json')
+expected_bytes=expected_path.read_bytes()
+assert sha(expected_bytes)=='258d1b01c5d1d9e7e7db285fc2f7648a2c4f30640a6a757d4bb4f9a29146202a'
+expected=json.loads(expected_bytes)
+with zipfile.ZipFile(archive) as z:
+ names=z.namelist()
+ core417_bytes=z.read('published_intake/accepted417_core.json')
+ assert sha(core417_bytes)=='7ed8122b101ee12f2a504d6abf3ce4144f3194ac23ce1d714577052116246172'
+ old=json.loads(core417_bytes);g=json.loads(z.read('new_target_gate/receipt.json'));plan=json.loads(z.read('plan.json'))
+ tmap={t['module']:t for t in plan['new_targets']}
+ passes=[t for t in g['targets'] if t['status']=='PASSED']
+ assert len(passes)==9
+ additions=[{'module':t['module'],'source_sha256':t['source_sha256'],'object_sha256':t['object_sha256'],'imports':tmap[t['module']]['imports']} for t in passes]
+ pairs=old['pairs']+additions
+ wanted=expected['pairs'] if isinstance(expected,dict) else expected
+ assert pairs==wanted
+ assert len(pairs)==426 and len({p['module'] for p in pairs})==426
+ core={'schema':'p196-accepted426-source-object-core/v1','pairs':pairs,'previous_accepted_count':417,'previous_core_sha256':sha(core417_bytes),'original_artifact':17829385052,'original_artifact_sha256':'224badd4a773be611bf7d0df5fcad23995c3bfc94427053f8ea0077ca59a2458','original_gate_receipt_sha256':sha(z.read('new_target_gate/receipt.json')),'individual_passes':9,'individual_endpoint_audits':18,'whole_original_gate_passed':False}
+ cb=(json.dumps(core,indent=2,sort_keys=True)+'\n').encode();(frozen/'accepted426_core.json').write_bytes(cb)
+ bindings={'schema':'p196-completion28-transport1-original-bindings/v1','status':'ORIGINAL_INDIVIDUAL_PASSES_VERIFIED_WHOLE_GATE_FAILED','run':51735367690,'job':159933661420,'run_attempt':1,'source_commit':'9685b274ed0f89ba038b8ce7b751492f820a526e','workflow':'.github/workflows/ffba-completion28-transport1.yml','artifact_id':17829385052,'artifact_bytes':318175091,'artifact_sha256':core['original_artifact_sha256'],'gate_sha256':core['original_gate_receipt_sha256'],'accepted417_core_sha256':sha(core417_bytes),'accepted426_core_sha256':sha(cb),'source_manifest_sha256':sha(z.read('published_sources/manifest.json')),'source_registry_sha256':sha(z.read('published_sources/registry.json')),'source_interface_review_sha256':sha(z.read('published_controls/source_interface_review.json')),'source_tree_binding_sha256':sha(z.read('published_controls/source_tree_binding.json')),'hosted_static_validation_sha256':sha(z.read('static_review_validation.json')),'hosted_static_validation_log_sha256':sha(z.read('static_review_validation.log')),'published_source_file_count':122,'published_control_file_count':19,'published_peer_review_files':0,'transport_successor_file_count':17,'transport_peer_review_sha256':sha(z.read('transport_successor/activation/root_adopted_peer_review.json')),'original28_zero_proof_failure_preserved':True,'original28_library_receipt_sha256':sha(z.read('transport_successor/activation/original28_library_receipt.json')),'root_original_review_sha256':'bc605e851493b2a04d6a66076c424146baaebf38ebb92c9be154d68fca22d0be','root_expected426_pairs_sha256':sha(expected_bytes),'accepted_prior_pairs_unchanged':417,'individual_passes':9,'individual_endpoint_audits':18,'accepted_new_modules':[],'failed_modules':g['failed_modules'],'blocked_modules':g['blocked_modules'],'old_source_compilations':0,'old_object_replays':0,'p196_decided':False}
+ for t in passes:
+  r=tmap[t['module']]
+  rec=json.loads(z.read(t['builder_receipt'].split('/p196_exact417_completion28/',1)[1]))
+  bindings['accepted_new_modules'].append({**{k:r[k] for k in ['module','source_sha256','source_utf8_bytes','imports','endpoints']},'object_sha256':t['object_sha256'],'receipt_sha256':t['builder_receipt_sha256'],'imported_audit_log_sha256':t['imported_endpoint_audit']['log_sha256'],'original_steps':rec['steps']})
+ bb=(json.dumps(bindings,indent=2,sort_keys=True)+'\n').encode();(frozen/'completion28_original_bindings.json').write_bytes(bb)
+ prior_names=[n for n in names if n.startswith('published_intake/') and '__pycache__' not in Path(n).parts and not n.endswith('.pyc')]
+ assert len(prior_names)==595,len(prior_names)
+ prior_pins={}
+ for n in prior_names:
+  rel=n[len('published_intake/'):];data=z.read(n)
+  p=frozen/'prior417'/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
+  prior_pins[rel]={'sha256':sha(data),'bytes':len(data)}
+ (root/'prior417_files.json').write_text(json.dumps(prior_pins,indent=2,sort_keys=True)+'\n')
+ print(json.dumps({'directory':str(root),'core_sha256':sha(cb),'core_bytes':len(cb),'bindings_sha256':sha(bb),'bindings_bytes':len(bb),'prior_files':len(prior_pins),'prior_bytes':sum(p['bytes'] for p in prior_pins.values()),'accepted_pairs':len(pairs),'accepted_new':[r['module'] for r in additions]},indent=2))

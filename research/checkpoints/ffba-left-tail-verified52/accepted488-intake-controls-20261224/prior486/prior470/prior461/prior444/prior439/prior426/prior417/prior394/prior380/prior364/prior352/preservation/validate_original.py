@@ -1,0 +1,134 @@
+import hashlib
+import json
+import pathlib
+import zipfile
+import sys
+
+ROOT = pathlib.Path('/workspace/scratch/ffba608bf883/provenance/completion23_root_terminal')
+SOURCE = ROOT.parent / 'completion23_source_preparation' / 'frozen'
+ZIP = pathlib.Path(sys.argv[1])
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+def relative(p):
+    return p.split('/p196_exact337_completion23/', 1)[1]
+
+assert ZIP.stat().st_size == 213179101
+with ZIP.open('rb') as f:
+    assert hashlib.file_digest(f, 'sha256').hexdigest() == '9d66dd444128f50c4b8097a3a3570630e28c0f97fe943d509fa73f4267d6dd57'
+receipts_list = json.loads((ROOT / 'original_full_receipts.json').read_text())
+payload = {'gate': (ROOT / 'original_gate.json').read_text(), 'receipts': {r['path']: {'raw': r['raw'], 'sha256': r['sha256'], 'data': r['json']} for r in receipts_list}}
+gate = json.loads(payload['gate'])
+assert sha(payload['gate'].encode()) == 'f98cb3937009cd83001e59d6e8ceec6763bbf4ff0452f6c807713eed8939ea4b'
+manifest_raw = (SOURCE / 'manifest.json').read_bytes()
+assert sha(manifest_raw) == 'e7bac3c2e46115d6bb5769ab49d4a4f8eaf1d757ea64388f69ce32e6fa0aae1a'
+manifest = json.loads(manifest_raw)
+targets = {x['module']: x for x in manifest['targets']}
+core_raw = (SOURCE / 'accepted337_core.json').read_bytes()
+assert sha(core_raw) == 'bcb6ba2f29971c04a54a67043661bfba7663a1ad33bfa1cbacc3ff42fbcdcd77'
+old = json.loads(core_raw)['pairs']
+assert len(old) == len({x['module'] for x in old}) == 337
+assert gate['requested_new_modules'] == [x['module'] for x in manifest['targets']]
+assert gate['requested_endpoint_audits'] == 72
+assert gate['accepted_dependency_compilations_in_this_gate'] == 0
+assert gate['accepted_dependency_replays'] == 0
+assert gate['accepted_object_pairs_unchanged'] == 337
+assert gate['new_objects_checked'] == 15
+assert gate['endpoint_audits_checked'] == 33
+assert gate['status'] == 'FAILED_INDIVIDUAL_RESULTS_PRESERVED'
+assert gate['p196_decided'] is False
+allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+checks, additions, failed, blocked = [], [], [], []
+
+with zipfile.ZipFile(ZIP) as z:
+    names = z.namelist()
+    assert len(names) == len(set(names)) == 3454
+    assert all(not n.startswith('/') and '..' not in pathlib.PurePosixPath(n).parts for n in names)
+    # Every full original job-log receipt is matched byte for byte.
+    assert len(payload['receipts']) == 24
+    for path, item in payload['receipts'].items():
+        data = z.read(path)
+        assert data == item['raw'].encode(), path
+        assert sha(data) == item['sha256'], path
+    intake = payload['receipts']['intake.json']['data']
+    assert intake['reused_pair_count'] == 337
+    assert intake['accepted_source_compilations'] == intake['accepted_object_replays'] == 0
+    assert intake['status'] == 'EXACT337_REUSED_ZERO_PROOF_EXECUTION'
+    assert sha(z.read('intake.json')) == gate['intake_receipt_sha256']
+    assert z.read('evidence/accepted337_core.json') == core_raw
+    for row in old:
+        base = 'lean/' + row['module'].replace('.', '/')
+        assert sha(z.read(base + '.lean')) == row['source_sha256'], row['module']
+        assert sha(z.read(base + '.olean')) == row['object_sha256'], row['module']
+    for row in gate['targets']:
+        name = row['module']
+        frozen = targets[name]
+        assert row['source_sha256'] == frozen['source_sha256']
+        source = (SOURCE / frozen['source_path']).read_bytes()
+        assert len(source) == frozen['source_utf8_bytes']
+        assert sha(source) == row['source_sha256']
+        assert z.read('lean/' + frozen['target_source_path']) == source
+        assert row['endpoints'] == frozen['endpoints']
+        if row['status'] == 'BLOCKED_MISSING_ACCEPTED_IMPORTS':
+            assert row['missing_imports']
+            blocked.append(name)
+            continue
+        receipt_path = relative(row['builder_receipt'])
+        receipt_raw = z.read(receipt_path)
+        assert sha(receipt_raw) == row['builder_receipt_sha256']
+        receipt = json.loads(receipt_raw)
+        assert receipt['source_sha256'] == row['source_sha256']
+        assert receipt['source_unchanged'] is True
+        assert z.read(relative(receipt['source_snapshot'])) == source
+        assert receipt['lean_sha256'] == '92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'
+        assert receipt['checker_sha256'] == '4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9'
+        for step in receipt['steps']:
+            assert sha(z.read(relative(step['log']))) == step['log_sha256']
+        if row['status'] == 'FAILED_NOT_ACCEPTED':
+            assert receipt['passed'] is False
+            assert receipt['steps'][0]['exit_code'] != 0
+            failed.append(name)
+            continue
+        assert row['status'] == 'PASSED'
+        assert receipt['passed'] is receipt['axiom_audit_passed'] is True
+        assert [x['name'] for x in receipt['steps']] == ['compile', 'official_kernel_replay']
+        assert all(x['exit_code'] == 0 for x in receipt['steps'])
+        assert receipt['steps'][0]['command'][1] == '-j1'
+        assert receipt['steps'][1]['command'][1] == name
+        obj = z.read('lean/' + name.replace('.', '/') + '.olean')
+        assert sha(obj) == row['object_sha256'] == receipt['olean_sha256']
+        assert set(receipt['axioms']) == set(frozen['endpoints'])
+        assert all(set(a) <= allowed for a in receipt['axioms'].values())
+        audit = row['imported_endpoint_audit']
+        assert audit['exit_code'] == 0 and audit['error_class'] is None
+        assert sha(z.read(relative(audit['log']))) == audit['log_sha256']
+        assert set(row['imported_endpoint_axioms']) == set(frozen['endpoints'])
+        assert all(set(a) <= allowed for a in row['imported_endpoint_axioms'].values())
+        audit_source = 'import ' + name + '\n' + ''.join('#print axioms ' + e + '\n' for e in frozen['endpoints'])
+        assert z.read(relative(audit['command'][-1])).decode() == audit_source
+        additions.append({'module': name, 'source_sha256': row['source_sha256'],
+            'object_sha256': row['object_sha256'], 'imports': frozen['imports']})
+        checks.append({'module': name, 'receipt_sha256': row['builder_receipt_sha256'],
+            'endpoints': frozen['endpoints'], 'compile_exit': 0,
+            'official_replay_exit': 0, 'imported_axiom_audit_exit': 0})
+
+assert failed == gate['failed_modules'] and blocked == gate['blocked_modules']
+assert len(checks) == 15 and sum(len(x['endpoints']) for x in checks) == 33
+expected = old + additions
+assert len(expected) == len({x['module'] for x in expected}) == 352
+(ROOT / 'accepted352_expected_pairs.json').write_text(json.dumps(expected, indent=2, sort_keys=True) + '\n')
+(ROOT / 'root_receipt_checks.json').write_text(json.dumps(checks, indent=2, sort_keys=True) + '\n')
+report = {'schema': 'p196-completion23-root-original-evidence-review/v1',
+    'status': 'PASS_FIFTEEN_INDIVIDUAL_RESULTS_ONLY', 'original_run': 51701830893,
+    'original_job': 159824839353, 'original_artifact': 17814918344,
+    'original_artifact_sha256': '9d66dd444128f50c4b8097a3a3570630e28c0f97fe943d509fa73f4267d6dd57',
+    'gate_sha256': 'f98cb3937009cd83001e59d6e8ceec6763bbf4ff0452f6c807713eed8939ea4b',
+    'original_receipts_byte_matched': 24, 'all_prior_source_object_pairs_byte_hashed': 337,
+    'new_source_object_pairs_byte_hashed': 15, 'new_endpoint_axiom_audits': 33,
+    'source_statements_bound_to_reviewed_frozen_hashes': True,
+    'audit_source_is_imported_axiom_inventory_not_a_separate_type_equivalence_theorem': True,
+    'failed': failed, 'blocked': blocked, 'accepted_union': 352,
+    'local_compiler_calls': 0, 'local_official_checker_calls': 0,
+    'artifact_downloads_in_this_review': 0, 'accepted_objects_written': 0,
+    'original_whole_gate_passed': False, 'p196_decided': False}
+(ROOT / 'root_review.json').write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
+print(json.dumps(report, sort_keys=True))
