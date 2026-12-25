@@ -84,8 +84,8 @@ INPUT_PINS={
   "sha256": "81aa6ae92b324d7dde4d2b16072d1e428c3b48e8ba16b1be07410830e58e5a06"
  },
  "continuation/ORIGINAL_CONTINUATION.json": {
-  "bytes": 9130,
-  "sha256": "3bc7d76547f1d5de139f5fd86188864981d4278f3db181ae97fb712beaf00eda"
+  "bytes": 38279,
+  "sha256": "a62f86f815fa3a9020b61451b25e7db42dfb53433e07800f2fa27986488edfe9"
  },
  "continuation/restore_original_continuation.py": {
   "bytes": 28393,
