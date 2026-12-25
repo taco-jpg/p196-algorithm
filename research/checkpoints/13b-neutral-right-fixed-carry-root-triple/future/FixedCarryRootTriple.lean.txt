@@ -1,0 +1,614 @@
+import P196.NeutralNineCap.FixedCarryMovingThird
+import P196.NeutralNineCap.FixedCarryHeadPairs
+import Lean
+
+/-! Correlated original third-cell restrictions on the two exceptional fixed-carry
+opening branches. Every quotient comes from the same actual row. The two offsets
+are proved directly; no complement map or returned-tail premise is used. -/
+namespace NeutralNineCap.FixedCarryRootTriple
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76UniformCapGluing N76LiteralBridge
+open NeutralNineRightWidthSevenConstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 10000
+
+private abbrev headAt (Q : Nat → List Nat) (t : Nat) : Nat := (Q t).headD 0
+private abbrev secondAt (Q : Nat → List Nat) (t : Nat) : Nat := (Q t).tail.headD 0
+private abbrev thirdAt (Q : Nat → List Nat) (t : Nat) : Nat := (Q t).tail.tail.headD 0
+private abbrev restAt (Q : Nat → List Nat) (t : Nat) : List Nat := (Q t).tail.tail.tail
+private abbrev pairCarry (Q : Nat → List Nat) (t : Nat) : Nat :=
+  exitCarry (Q t).tail.tail.reverse (tableFrame (t%76)).highIn
+private abbrev thirdCarry (Q : Nat → List Nat) (t : Nat) : Nat :=
+  exitCarry (restAt Q t).reverse (tableFrame (t%76)).highIn
+
+private theorem row_triple (C : Nat → Nat) (Q : Nat → List Nat)
+    (h : ReturningNeutralRightCap C Q) (hw : 3≤(Q 0).length)
+    (t : Nat) (ht : t<228) :
+    Q t=headAt Q t::secondAt Q t::thirdAt Q t::restAt Q t := by
+  have hc := returning_neutral_constant_width C Q h t ht
+  have hl : 3≤(Q t).length := by omega
+  cases he : Q t with
+  | nil => simp [he] at hl
+  | cons x W =>
+    cases W with
+    | nil => simp [he] at hl
+    | cons u Z =>
+      cases Z with
+      | nil => simp [he] at hl
+      | cons v T => simp [headAt,secondAt,thirdAt,restAt,he]
+
+private theorem triple_bounds (C : Nat → Nat) (Q : Nat → List Nat)
+    (h : ReturningNeutralRightCap C Q) (hw : 3≤(Q 0).length)
+    (t : Nat) (ht : t<228) :
+    thirdAt Q t≤18 ∧ thirdCarry Q t≤1 := by
+  have hr := row_triple C Q h hw t ht
+  have hv : thirdAt Q t≤18 := (h t ht).2.1 _ (by rw [hr]; simp)
+  have hb : bounded (restAt Q t).reverse := by
+    intro a ham
+    exact (h t ht).2.1 a (by rw [hr]; simp [List.mem_reverse.mp ham])
+  exact ⟨hv,exit_bound _ _ (original_high_in_le (t%76)
+    (Nat.mod_lt _ (by decide))) hb⟩
+
+private theorem pair_carry_eq (C : Nat → Nat) (Q : Nat → List Nat)
+    (h : ReturningNeutralRightCap C Q) (hw : 3≤(Q 0).length)
+    (t : Nat) (ht : t<228) :
+    pairCarry Q t=(thirdAt Q t+thirdCarry Q t)/10 := by
+  have hr := row_triple C Q h hw t ht
+  have ht' : (Q t).tail.tail=thirdAt Q t::restAt Q t := by rw [hr]; rfl
+  simp only [pairCarry,ht',List.reverse_cons,exit_append,exitCarry,thirdCarry]
+
+private theorem pair_bounds (C : Nat → Nat) (Q : Nat → List Nat)
+    (h : ReturningNeutralRightCap C Q) (hw : 2≤(Q 0).length)
+    (t : Nat) (ht : t<228) :
+    headAt Q t≤18 ∧ secondAt Q t≤18 ∧ pairCarry Q t≤1 := by
+  run_tac
+    let name := Lean.mkPrivateNameCore `P196.NeutralNineCap.FixedCarryMovingPair
+      `NeutralNineCap.FixedCarryMovingPair.pair_bounds
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent name) C Q h hw t ht))
+
+private theorem pair_step (C : Nat → Nat) (Q : Nat → List Nat)
+    (h : ReturningNeutralRightCap C Q) (hw : 2≤(Q 0).length)
+    (t : Nat) (ht : t<227) (H : Bool)
+    (hH : (tableFrame (t%76)).highLeft0.length=if H then 1 else 0)
+    (hm : (tableFrame (t%76)).targetLeft.length=0) :
+    headAt Q (t+1)=(headAt Q t+C t)%10+
+      (if H then 9*C t else (headAt Q t+(secondAt Q t+pairCarry Q t)/10)%10) ∧
+    secondAt Q (t+1)=(secondAt Q t+(headAt Q t+C t)/10)%10+
+      (if H then (headAt Q t+(secondAt Q t+pairCarry Q t)/10)%10
+       else (secondAt Q t+pairCarry Q t)%10) := by
+  run_tac
+    let name := Lean.mkPrivateNameCore `P196.NeutralNineCap.FixedCarryMovingPair
+      `NeutralNineCap.FixedCarryMovingPair.pair_step
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent name) C Q h hw t ht H hH hm))
+
+/-- The third free target cell of a nonmoving edge uses the same reverse-tail exit. -/
+private theorem accepted_third_equation (f : CapFrame) (H : Bool)
+    (c x u v y w z : Nat) (T Z : List Nat) (hc : c≤1) (hh : f.highIn≤1)
+    (hH : f.highLeft0.length=if H then 1 else 0)
+    (hm : f.targetLeft.length=0)
+    (ha : Accept (rightFrame f c (9*c) 9)
+      (9::9::x::u::v::T) (9::9::y::w::z::Z)) :
+    z=(v+(u+(x+c)/10)/10)%10+
+      (if H then (u+(v+exitCarry T.reverse f.highIn)/10)%10
+       else (v+exitCarry T.reverse f.highIn)%10) := by
+  let b := exitCarry T.reverse f.highIn
+  let k := (v+b)/10
+  let r := (u+k)/10
+  let s := (x+r)/10
+  have hx : x≤18 := ha.1 x (by simp)
+  have hu : u≤18 := ha.1 u (by simp)
+  have hv : v≤18 := ha.1 v (by simp)
+  have hT : bounded T.reverse := by
+    intro a ham
+    exact ha.1 a (by simp [List.mem_reverse.mp ham])
+  have hb : b≤1 := exit_bound T.reverse f.highIn hh hT
+  have hk : k≤1 := by dsimp [k]; omega
+  have hr : r≤1 := by dsimp [r]; omega
+  have hs : s≤1 := by dsimp [s]; omega
+  have hnc := nine_carry c hc
+  have hns := nine_carry s hs
+  have hlo : digits (9::9::x::u::v::T) c =
+      (9+c)%10::(9+c)%10::(x+c)%10::(u+(x+c)/10)%10::
+        (v+(u+(x+c)/10)/10)%10::digits T ((v+(u+(x+c)/10)/10)/10) := by
+    simp only [digits,hnc]
+  have hhi : (digits (9::9::x::u::v::T).reverse f.highIn).reverse =
+      (9+s)%10::(9+s)%10::(x+r)%10::(u+k)%10::(v+b)%10::
+        (digits T.reverse f.highIn).reverse := by
+    simp only [List.reverse_cons,digits_append,exit_append,digits,exitCarry,
+      List.reverse_append,List.reverse_cons,List.reverse_nil,List.nil_append,
+      List.singleton_append,hns,b,k,r,s]
+  have hp := congrArg (fun A : List Nat => A.getD 4 0) ha.2.2.1
+  cases H <;>
+    simp only [frameWindow,rightFrame,window,ite_self,hlo,hhi,hH,hm,
+      Bool.false_eq_true,↓reduceIte,List.replicate_zero,List.replicate_succ,
+      List.nil_append,List.cons_append,List.zipWith_cons_cons,
+      List.getD_cons_succ,List.getD_cons_zero,b,k,r] at hp ⊢
+  all_goals exact hp.symm
+
+private theorem third_step (C : Nat → Nat) (Q : Nat → List Nat)
+    (h : ReturningNeutralRightCap C Q) (hw : 3≤(Q 0).length)
+    (t : Nat) (ht : t<227) (H : Bool)
+    (hH : (tableFrame (t%76)).highLeft0.length=if H then 1 else 0)
+    (hm : (tableFrame (t%76)).targetLeft.length=0) :
+    thirdAt Q (t+1)=(thirdAt Q t+(secondAt Q t+(headAt Q t+C t)/10)/10)%10+
+      (if H then (secondAt Q t+(thirdAt Q t+thirdCarry Q t)/10)%10
+       else (thirdAt Q t+thirdCarry Q t)%10) := by
+  have ht' : t<228 := by omega
+  have hn : t+1<228 := by omega
+  have ha : Accept (rightFrame (tableFrame (t%76)) (C t) (9*C t) 9)
+      (9::9::headAt Q t::secondAt Q t::thirdAt Q t::restAt Q t)
+      (9::9::headAt Q (t+1)::secondAt Q (t+1)::thirdAt Q (t+1)::restAt Q (t+1)) := by
+    have hh := (h t ht').2
+    rw [Nat.mod_eq_of_lt hn] at hh
+    rw [row_triple C Q h hw t ht',row_triple C Q h hw (t+1) hn] at hh
+    exact hh
+  exact accepted_third_equation (tableFrame (t%76)) H (C t)
+    (headAt Q t) (secondAt Q t) (thirdAt Q t)
+    (headAt Q (t+1)) (secondAt Q (t+1)) (thirdAt Q (t+1))
+    (restAt Q t) (restAt Q (t+1)) (h t ht').1
+    (original_high_in_le (t%76) (Nat.mod_lt _ (by decide))) hH hm ha
+
+private theorem zero_pair_trace (U B : Nat → Nat)
+    (hb : ∀ t, t<8 → U t≤18 ∧ B t≤1)
+    (e2 : U 3=(U 2+1)%10+(13+(U 2+B 2)/10)%10)
+    (e3 : U 4=U 3%10+(U 3+B 3)%10)
+    (e4 : U 5=U 4%10+(7+(U 4+B 4)/10)%10)
+    (e5 : U 6=(U 5+1)%10+(U 5+B 5)%10)
+    (e6 : U 7=(U 6+1)%10+(14+(U 6+B 6)/10)%10)
+    (g3 : 7=4+(3+(U 3+B 3)/10)%10)
+    (g5 : 14=7+(17+(U 5+B 5)/10)%10)
+    (u7 : U 7=4) :
+    U 3=5 ∧ U 4=11 ∧ U 5=9 ∧ U 6=9 ∧ B 3=1 ∧ B 5=0 ∧ B 6=0 := by
+  rcases hb 2 (by decide) with ⟨hu2,hb2⟩
+  rcases hb 3 (by decide) with ⟨hu3,hb3⟩
+  rcases hb 4 (by decide) with ⟨hu4,hb4⟩
+  rcases hb 5 (by decide) with ⟨hu5,hb5⟩
+  rcases hb 6 (by decide) with ⟨hu6,hb6⟩
+  rcases hb 7 (by decide) with ⟨hu7,hb7⟩
+  have k2b : (U 2+B 2)/10≤1 := by omega
+  have k3b : (U 3+B 3)/10≤1 := by omega
+  have k4b : (U 4+B 4)/10≤1 := by omega
+  have k5b : (U 5+B 5)/10≤1 := by omega
+  have k6b : (U 6+B 6)/10≤1 := by omega
+  have k3 : (U 3+B 3)/10=0 := by omega
+  have k5 : (U 5+B 5)/10=0 := by omega
+  have u3min : 3≤U 3 := by omega
+  have u4form : U 4=2*U 3+B 3 := by omega
+  have u4options : U 4=10 ∨ U 4=11 := by omega
+  have u3value : U 3=5 := by omega
+  have u5options : U 5=8 ∨ U 5=9 := by omega
+  have u6options : U 6=9 ∨ U 6=17 ∨ U 6=18 := by omega
+  have u6value : U 6=9 := by omega
+  have u7form : U 7=4+B 6 := by omega
+  omega
+
+private theorem two_pair_trace (U B : Nat → Nat)
+    (hb : ∀ t, t<8 → U t≤18 ∧ B t≤1)
+    (e2 : U 3=U 2%10+(5+(U 2+B 2)/10)%10)
+    (e3 : U 4=(U 3+1)%10+(U 3+B 3)%10)
+    (e4 : U 5=(U 4+1)%10+(11+(U 4+B 4)/10)%10)
+    (e5 : U 6=U 5%10+(U 5+B 5)%10)
+    (e6 : U 7=U 6%10+(4+(U 6+B 6)/10)%10)
+    (g3 : 11=5+(15+(U 3+B 3)/10)%10)
+    (g5 : 4=2+(1+(U 5+B 5)/10)%10)
+    (u7 : U 7=14) :
+    U 3=13 ∧ U 4=7 ∧ U 5=9 ∧ U 6=9 ∧ B 3=0 ∧ B 5=1 ∧ B 6=1 := by
+  rcases hb 2 (by decide) with ⟨hu2,hb2⟩
+  rcases hb 3 (by decide) with ⟨hu3,hb3⟩
+  rcases hb 4 (by decide) with ⟨hu4,hb4⟩
+  rcases hb 5 (by decide) with ⟨hu5,hb5⟩
+  rcases hb 6 (by decide) with ⟨hu6,hb6⟩
+  rcases hb 7 (by decide) with ⟨hu7,hb7⟩
+  have k2b : (U 2+B 2)/10≤1 := by omega
+  have k3b : (U 3+B 3)/10≤1 := by omega
+  have k4b : (U 4+B 4)/10≤1 := by omega
+  have k5b : (U 5+B 5)/10≤1 := by omega
+  have k6b : (U 6+B 6)/10≤1 := by omega
+  have k3 : (U 3+B 3)/10=1 := by omega
+  have k5 : (U 5+B 5)/10=1 := by omega
+  have u3max : U 3≤15 := by omega
+  have u4max : U 4≤12 := by omega
+  have u4options : U 4=7 ∨ U 4=8 := by omega
+  have u3value : U 3=13 := by omega
+  have u5options : U 5=9 ∨ U 5=10 := by omega
+  have u6options : U 6=0 ∨ U 6=1 ∨ U 6=9 := by omega
+  have u6value : U 6=9 := by omega
+  have u7form : U 7=13+B 6 := by omega
+  omega
+
+private theorem zero_third_back (V D : Nat → Nat)
+    (hb : ∀ t, t<8 → V t≤18 ∧ D t≤1)
+    (q3 : (V 3+D 3)/10=1) (q5 : (V 5+D 5)/10=0) (q6 : (V 6+D 6)/10=0)
+    (e3 : V 4=V 3%10+(V 3+D 3)%10)
+    (e4 : V 5=(V 4+1)%10+1+(V 4+D 4)/10)
+    (e5 : V 6=(V 5+1)%10+(V 5+D 5)%10)
+    (e6 : V 7=(V 6+1)%10+9)
+    (h7 : V 7∈[9,12,13,14]) :
+    V 3∈[9,11,13,14,15,18] := by
+  rcases hb 3 (by decide) with ⟨hv3,hd3⟩
+  rcases hb 4 (by decide) with ⟨hv4,hd4⟩
+  rcases hb 5 (by decide) with ⟨hv5,hd5⟩
+  rcases hb 6 (by decide) with ⟨hv6,hd6⟩
+  have q4b : (V 4+D 4)/10≤1 := by omega
+  simp only [List.mem_cons,List.mem_singleton] at h7
+  have v6opts : V 6=2 ∨ V 6=3 ∨ V 6=4 ∨ V 6=9 := by omega
+  have v5min : 1≤V 5 := by omega
+  have v5opts : V 5=1 ∨ V 5=4 ∨ V 5=9 := by omega
+  have v4opts : V 4=2 ∨ V 4=7 ∨ V 4=9 ∨ V 4=11 ∨ V 4=16 := by omega
+  simp only [List.mem_cons,List.mem_singleton]
+  omega
+
+private theorem two_third_back (V D : Nat → Nat)
+    (hb : ∀ t, t<8 → V t≤18 ∧ D t≤1)
+    (q3 : (V 3+D 3)/10=0) (q5 : (V 5+D 5)/10=1) (q6 : (V 6+D 6)/10=1)
+    (e3 : V 4=(V 3+1)%10+(V 3+D 3)%10)
+    (e4 : V 5=V 4%10+7+(V 4+D 4)/10)
+    (e5 : V 6=V 5%10+(V 5+D 5)%10)
+    (e6 : V 7=V 6%10)
+    (h7 : V 7∈[4,5,6,9]) :
+    V 3∈[0,3,4,5,7,9] := by
+  rcases hb 3 (by decide) with ⟨hv3,hd3⟩
+  rcases hb 4 (by decide) with ⟨hv4,hd4⟩
+  rcases hb 5 (by decide) with ⟨hv5,hd5⟩
+  rcases hb 6 (by decide) with ⟨hv6,hd6⟩
+  have q4b : (V 4+D 4)/10≤1 := by omega
+  simp only [List.mem_cons,List.mem_singleton] at h7
+  have v6opts : V 6=9 ∨ V 6=14 ∨ V 6=15 ∨ V 6=16 := by omega
+  have v5max : V 5≤17 := by omega
+  have v5opts : V 5=9 ∨ V 5=14 ∨ V 5=17 := by omega
+  have v4opts : V 4=2 ∨ V 4=7 ∨ V 4=9 ∨ V 4=11 ∨ V 4=16 := by omega
+  simp only [List.mem_cons,List.mem_singleton]
+  omega
+
+private theorem zero_root_projection
+    (u u1 u2 v v1 v2 v3 d0 d1 d2 : Nat)
+    (hu : u∈[4,8,13,17]) (hu1 : u1≤18) (hu2 : u2≤18)
+    (hv : v≤18) (hv1 : v1≤18) (hv2 : v2≤18) (hv3 : v3≤18)
+    (hd0 : d0≤1) (hd1 : d1≤1) (hd2 : d2≤1)
+    (p0 : u1=u%10+(6+(u+(v+d0)/10)/10)%10)
+    (p1 : u2=(u1+1)%10+(u1+(v1+d1)/10)%10)
+    (p2 : 5=(u2+1)%10+(13+(u2+(v2+d2)/10)/10)%10)
+    (e0 : v1=(v+u/10)%10+(u+(v+d0)/10)%10)
+    (e1 : v2=(v1+(u1+1)/10)%10+(v1+d1)%10)
+    (e2 : v3=(v2+(u2+1)/10)%10+(u2+(v2+d2)/10)%10)
+    (h3 : v3∈[9,11,13,14,15,18]) :
+    (u=4 ∧ v∈[0,4,5,13,14]) ∨
+    (u=8 ∧ v∈[5,9,14]) ∨
+    (u=13 ∧ v∈[0,4,5,9,13,14]) ∨
+    (u=17 ∧ v∈[5,14]) := by
+  have k0b : (v+d0)/10≤1 := by omega
+  have k1b : (v1+d1)/10≤1 := by omega
+  have k2b : (v2+d2)/10≤1 := by omega
+  have q1b : (u1+(v1+d1)/10)/10≤1 := by omega
+  have q2b : (u2+(v2+d2)/10)/10≤1 := by omega
+  have u2opts : u2=1 ∨ u2=10 := by omega
+  simp only [List.mem_cons,List.mem_singleton] at hu h3
+  rcases hu with rfl | rfl | rfl | rfl
+  · have ua : u1=10 := by omega
+    have ub : u2=1 := by omega
+    have k1 : (v1+d1)/10=0 := by omega
+    have q : (u1+1)/10=1 := by omega
+    rw [q] at e1
+    have v3opts : v3=9 ∨ v3=11 := by omega
+    have v1opts : v1=3 ∨ v1=4 ∨ v1=8 ∨ v1=9 := by omega
+    simp only [List.mem_cons,List.mem_singleton]
+    omega
+  · have ua : u1=14 := by omega
+    have ub : u2=10 := by omega
+    have k1 : (v1+d1)/10=1 := by omega
+    have q : (u1+1)/10=1 := by omega
+    rw [q] at e1
+    have v3opts : v3=9 := by omega
+    have v1opts : v1=13 ∨ v1=18 := by omega
+    simp only [List.mem_cons,List.mem_singleton]
+    omega
+  · have ua : u1=10 := by omega
+    have ub : u2=1 := by omega
+    have k1 : (v1+d1)/10=0 := by omega
+    have q : (u1+1)/10=1 := by omega
+    rw [q] at e1
+    have v3opts : v3=9 ∨ v3=11 := by omega
+    have v1opts : v1=3 ∨ v1=4 ∨ v1=8 ∨ v1=9 := by omega
+    simp only [List.mem_cons,List.mem_singleton]
+    omega
+  · have ua : u1=14 := by omega
+    have ub : u2=10 := by omega
+    have k1 : (v1+d1)/10=1 := by omega
+    have q : (u1+1)/10=1 := by omega
+    rw [q] at e1
+    have v3opts : v3=9 := by omega
+    have v1opts : v1=13 ∨ v1=18 := by omega
+    simp only [List.mem_cons,List.mem_singleton]
+    omega
+
+private theorem two_root_projection
+    (u u1 u2 v v1 v2 v3 d0 d1 d2 : Nat)
+    (hu : u∈[1,5,10,14]) (hu1 : u1≤18) (hu2 : u2≤18)
+    (hv : v≤18) (hv1 : v1≤18) (hv2 : v2≤18) (hv3 : v3≤18)
+    (hd0 : d0≤1) (hd1 : d1≤1) (hd2 : d2≤1)
+    (p0 : u1=(u+1)%10+(12+(u+(v+d0)/10)/10)%10)
+    (p1 : u2=u1%10+(u1+(v1+d1)/10)%10)
+    (p2 : 13=u2%10+(5+(u2+(v2+d2)/10)/10)%10)
+    (e0 : v1=(v+(u+1)/10)%10+(u+(v+d0)/10)%10)
+    (e1 : v2=(v1+u1/10)%10+(v1+d1)%10)
+    (e2 : v3=(v2+u2/10)%10+(u2+(v2+d2)/10)%10)
+    (h3 : v3∈[0,3,4,5,7,9]) :
+    (u=1 ∧ v∈[4,13]) ∨
+    (u=5 ∧ v∈[4,5,9,13,14,18]) ∨
+    (u=10 ∧ v∈[4,9,13]) ∨
+    (u=14 ∧ v∈[4,5,13,14,18]) := by
+  have k0b : (v+d0)/10≤1 := by omega
+  have k1b : (v1+d1)/10≤1 := by omega
+  have k2b : (v2+d2)/10≤1 := by omega
+  have q1b : (u1+(v1+d1)/10)/10≤1 := by omega
+  have q2b : (u2+(v2+d2)/10)/10≤1 := by omega
+  have u2opts : u2=8 ∨ u2=17 := by omega
+  simp only [List.mem_cons,List.mem_singleton] at hu h3
+  rcases hu with rfl | rfl | rfl | rfl
+  · have ua : u1=4 := by omega
+    have ub : u2=8 := by omega
+    have k1 : (v1+d1)/10=0 := by omega
+    have q : u1/10=0 := by omega
+    rw [q] at e1
+    have v3opts : v3=9 := by omega
+    have v1opts : v1=0 ∨ v1=5 := by omega
+    simp only [List.mem_cons,List.mem_singleton]
+    omega
+  · have ua : u1=8 := by omega
+    have ub : u2=17 := by omega
+    have k1 : (v1+d1)/10=1 := by omega
+    have q : u1/10=0 := by omega
+    rw [q] at e1
+    have v3opts : v3=7 ∨ v3=9 := by omega
+    have v1opts : v1=9 ∨ v1=10 ∨ v1=14 ∨ v1=15 := by omega
+    simp only [List.mem_cons,List.mem_singleton]
+    omega
+  · have ua : u1=4 := by omega
+    have ub : u2=8 := by omega
+    have k1 : (v1+d1)/10=0 := by omega
+    have q : u1/10=0 := by omega
+    rw [q] at e1
+    have v3opts : v3=9 := by omega
+    have v1opts : v1=0 ∨ v1=5 := by omega
+    simp only [List.mem_cons,List.mem_singleton]
+    omega
+  · have ua : u1=8 := by omega
+    have ub : u2=17 := by omega
+    have k1 : (v1+d1)/10=1 := by omega
+    have q : u1/10=0 := by omega
+    rw [q] at e1
+    have v3opts : v3=7 ∨ v3=9 := by omega
+    have v1opts : v1=9 ∨ v1=10 ∨ v1=14 ∨ v1=15 := by omega
+    simp only [List.mem_cons,List.mem_singleton]
+    omega
+
+/-- The original third cell remains correlated with the original second cell. -/
+theorem fixed_zero_six_root_third (Q : Nat → List Nat)
+    (h : ReturningNeutralRightCap (fixedCarry 0) Q) (u v : Nat) (T : List Nat)
+    (hroot : Q 0=6::u::v::T) :
+    (u=4 ∧ v∈[0,4,5,13,14]) ∨
+    (u=8 ∧ v∈[5,9,14]) ∨
+    (u=13 ∧ v∈[0,4,5,9,13,14]) ∨
+    (u=17 ∧ v∈[5,14]) := by
+  have hw : 3≤(Q 0).length := by simp [hroot]
+  have hw2 : 2≤(Q 0).length := by omega
+  have h0 : headAt Q 0=6 := by simp [headAt,hroot]
+  have u0 : secondAt Q 0=u := by simp [secondAt,hroot]
+  have v0 : thirdAt Q 0=v := by simp [thirdAt,hroot]
+  have hs := FixedCarryOpeningTrace.fixed_zero_opening_heads Q h
+  change [headAt Q 0,headAt Q 1,headAt Q 2,headAt Q 3,
+    headAt Q 4,headAt Q 5,headAt Q 6,headAt Q 7]∈
+    [[4,14,9,9,9,9,9,9],[5,15,11,1,4,14,9,9],
+     [6,16,13,3,7,17,14,4],[7,17,14,4,9,9,9,9],
+     [9,9,9,9,9,9,9,9]] at hs
+  simp [h0] at hs
+  have h1 : headAt Q 1=16 := by omega
+  have h2 : headAt Q 2=13 := by omega
+  have h3 : headAt Q 3=3 := by omega
+  have h4 : headAt Q 4=7 := by omega
+  have h5 : headAt Q 5=17 := by omega
+  have h6 : headAt Q 6=14 := by omega
+  have h7 : headAt Q 7=4 := by omega
+  obtain ⟨z,Z,y,W,row7,_,zopts,_,_,_⟩ :=
+    FixedCarryMovingThird.fixed_zero_six_moving_third Q h u v T hroot
+  have u7 : secondAt Q 7=4 := by simp [secondAt,row7]
+  have v7 : thirdAt Q 7∈[9,12,13,14] := by
+    simpa [thirdAt,row7] using zopts
+  have hb : ∀ t, t<8 → secondAt Q t≤18 ∧ pairCarry Q t≤1 := by
+    intro t ht
+    exact (pair_bounds (fixedCarry 0) Q h hw2 t (by omega)).2
+  have hvb : ∀ t, t<8 → thirdAt Q t≤18 ∧ thirdCarry Q t≤1 := by
+    intro t ht
+    exact triple_bounds (fixedCarry 0) Q h hw t (by omega)
+  have p0 := (pair_step (fixedCarry 0) Q h hw2 0 (by decide) true
+    (by decide) (by decide)).2
+  have p1 := (pair_step (fixedCarry 0) Q h hw2 1 (by decide) false
+    (by decide) (by decide)).2
+  have p2 := (pair_step (fixedCarry 0) Q h hw2 2 (by decide) true
+    (by decide) (by decide)).2
+  have p3 := pair_step (fixedCarry 0) Q h hw2 3 (by decide) false
+    (by decide) (by decide)
+  have p4 := (pair_step (fixedCarry 0) Q h hw2 4 (by decide) true
+    (by decide) (by decide)).2
+  have p5 := pair_step (fixedCarry 0) Q h hw2 5 (by decide) false
+    (by decide) (by decide)
+  have p6 := (pair_step (fixedCarry 0) Q h hw2 6 (by decide) true
+    (by decide) (by decide)).2
+  simp only [h0,h1,h2,h3,h4,h5,h6,h7,u0] at p0 p1 p2 p3 p4 p5 p6
+  change secondAt Q 1=u%10+(6+(u+pairCarry Q 0)/10)%10 at p0
+  change secondAt Q 2=(secondAt Q 1+1)%10+(secondAt Q 1+pairCarry Q 1)%10 at p1
+  change secondAt Q 3=(secondAt Q 2+1)%10+(13+(secondAt Q 2+pairCarry Q 2)/10)%10 at p2
+  change (7=4+(3+(secondAt Q 3+pairCarry Q 3)/10)%10 ∧
+    secondAt Q 4=secondAt Q 3%10+(secondAt Q 3+pairCarry Q 3)%10) at p3
+  change secondAt Q 5=secondAt Q 4%10+(7+(secondAt Q 4+pairCarry Q 4)/10)%10 at p4
+  change (14=7+(17+(secondAt Q 5+pairCarry Q 5)/10)%10 ∧
+    secondAt Q 6=(secondAt Q 5+1)%10+(secondAt Q 5+pairCarry Q 5)%10) at p5
+  change secondAt Q 7=(secondAt Q 6+1)%10+(14+(secondAt Q 6+pairCarry Q 6)/10)%10 at p6
+  obtain ⟨u3,u4,u5,u6,b3,b5,b6⟩ := zero_pair_trace (secondAt Q) (pairCarry Q)
+    hb p2 p3.2 p4 p5.2 p6 p3.1 p5.1 u7
+  rw [pair_carry_eq (fixedCarry 0) Q h hw 3 (by decide)] at b3
+  rw [pair_carry_eq (fixedCarry 0) Q h hw 5 (by decide)] at b5
+  rw [pair_carry_eq (fixedCarry 0) Q h hw 6 (by decide)] at b6
+  have e0 := third_step (fixedCarry 0) Q h hw 0 (by decide) true
+    (by decide) (by decide)
+  have e1 := third_step (fixedCarry 0) Q h hw 1 (by decide) false
+    (by decide) (by decide)
+  have e2 := third_step (fixedCarry 0) Q h hw 2 (by decide) true
+    (by decide) (by decide)
+  have e3 := third_step (fixedCarry 0) Q h hw 3 (by decide) false
+    (by decide) (by decide)
+  have e4 := third_step (fixedCarry 0) Q h hw 4 (by decide) true
+    (by decide) (by decide)
+  have e5 := third_step (fixedCarry 0) Q h hw 5 (by decide) false
+    (by decide) (by decide)
+  have e6 := third_step (fixedCarry 0) Q h hw 6 (by decide) true
+    (by decide) (by decide)
+  simp only [h0,h1,h2,h3,h4,h5,h6,u0,u3,u4,u5,u6,v0] at e0 e1 e2 e3 e4 e5 e6
+  change thirdAt Q 1=(v+u/10)%10+(u+(v+thirdCarry Q 0)/10)%10 at e0
+  change thirdAt Q 2=(thirdAt Q 1+(secondAt Q 1+1)/10)%10+(thirdAt Q 1+thirdCarry Q 1)%10 at e1
+  change thirdAt Q 3=(thirdAt Q 2+(secondAt Q 2+1)/10)%10+(secondAt Q 2+(thirdAt Q 2+thirdCarry Q 2)/10)%10 at e2
+  change thirdAt Q 4=thirdAt Q 3%10+(thirdAt Q 3+thirdCarry Q 3)%10 at e3
+  change thirdAt Q 5=(thirdAt Q 4+1)%10+(11+(thirdAt Q 4+thirdCarry Q 4)/10)%10 at e4
+  change thirdAt Q 6=(thirdAt Q 5+1)%10+(thirdAt Q 5+thirdCarry Q 5)%10 at e5
+  change thirdAt Q 7=(thirdAt Q 6+1)%10+(9+(thirdAt Q 6+thirdCarry Q 6)/10)%10 at e6
+  have b4 := hvb 4 (by decide)
+  have q4 : (thirdAt Q 4+thirdCarry Q 4)/10≤1 := by omega
+  have e4' : thirdAt Q 5=(thirdAt Q 4+1)%10+1+(thirdAt Q 4+thirdCarry Q 4)/10 := by omega
+  rw [b6] at e6
+  change thirdAt Q 7=(thirdAt Q 6+1)%10+9 at e6
+  have v3opts := zero_third_back (thirdAt Q) (thirdCarry Q) hvb
+    b3 b5 b6 e3 e4' e5 e6 v7
+  have uopts := FixedCarryHeadPairs.fixed_zero_six_second_options Q h u (v::T) hroot
+  rw [pair_carry_eq (fixedCarry 0) Q h hw 0 (by decide)] at p0
+  rw [pair_carry_eq (fixedCarry 0) Q h hw 1 (by decide)] at p1
+  rw [pair_carry_eq (fixedCarry 0) Q h hw 2 (by decide)] at p2
+  simp only [v0] at p0
+  rw [u3] at p2
+  have hv0 : v≤18 := by simpa only [v0] using (hvb 0 (by decide)).1
+  exact zero_root_projection u (secondAt Q 1) (secondAt Q 2)
+    v (thirdAt Q 1) (thirdAt Q 2) (thirdAt Q 3)
+    (thirdCarry Q 0) (thirdCarry Q 1) (thirdCarry Q 2)
+    uopts (hb 1 (by decide)).1 (hb 2 (by decide)).1
+    hv0 (hvb 1 (by decide)).1 (hvb 2 (by decide)).1 (hvb 3 (by decide)).1
+    (hvb 0 (by decide)).2 (hvb 1 (by decide)).2 (hvb 2 (by decide)).2
+    p0 p1 p2 e0 e1 e2 v3opts
+
+/-- The original third cell remains correlated with the original second cell. -/
+theorem fixed_two_twelve_root_third (Q : Nat → List Nat)
+    (h : ReturningNeutralRightCap (fixedCarry 2) Q) (u v : Nat) (T : List Nat)
+    (hroot : Q 0=12::u::v::T) :
+    (u=1 ∧ v∈[4,13]) ∨
+    (u=5 ∧ v∈[4,5,9,13,14,18]) ∨
+    (u=10 ∧ v∈[4,9,13]) ∨
+    (u=14 ∧ v∈[4,5,13,14,18]) := by
+  have hw : 3≤(Q 0).length := by simp [hroot]
+  have hw2 : 2≤(Q 0).length := by omega
+  have h0 : headAt Q 0=12 := by simp [headAt,hroot]
+  have u0 : secondAt Q 0=u := by simp [secondAt,hroot]
+  have v0 : thirdAt Q 0=v := by simp [thirdAt,hroot]
+  have hs := FixedCarryOpeningTrace.fixed_two_opening_heads Q h
+  change [headAt Q 0,headAt Q 1,headAt Q 2,headAt Q 3,
+    headAt Q 4,headAt Q 5,headAt Q 6,headAt Q 7]∈
+    [[14,4,9,9,9,9,9,9],[13,3,7,17,14,4,9,9],
+     [12,2,5,15,11,1,4,14],[11,1,4,14,9,9,9,9],
+     [9,9,9,9,9,9,9,9]] at hs
+  simp [h0] at hs
+  have h1 : headAt Q 1=2 := by omega
+  have h2 : headAt Q 2=5 := by omega
+  have h3 : headAt Q 3=15 := by omega
+  have h4 : headAt Q 4=11 := by omega
+  have h5 : headAt Q 5=1 := by omega
+  have h6 : headAt Q 6=4 := by omega
+  have h7 : headAt Q 7=14 := by omega
+  obtain ⟨z,Z,y,W,row7,_,zopts,_,_,_⟩ :=
+    FixedCarryMovingThird.fixed_two_twelve_moving_third Q h u v T hroot
+  have u7 : secondAt Q 7=14 := by simp [secondAt,row7]
+  have v7 : thirdAt Q 7∈[4,5,6,9] := by
+    simpa [thirdAt,row7] using zopts
+  have hb : ∀ t, t<8 → secondAt Q t≤18 ∧ pairCarry Q t≤1 := by
+    intro t ht
+    exact (pair_bounds (fixedCarry 2) Q h hw2 t (by omega)).2
+  have hvb : ∀ t, t<8 → thirdAt Q t≤18 ∧ thirdCarry Q t≤1 := by
+    intro t ht
+    exact triple_bounds (fixedCarry 2) Q h hw t (by omega)
+  have p0 := (pair_step (fixedCarry 2) Q h hw2 0 (by decide) true
+    (by decide) (by decide)).2
+  have p1 := (pair_step (fixedCarry 2) Q h hw2 1 (by decide) false
+    (by decide) (by decide)).2
+  have p2 := (pair_step (fixedCarry 2) Q h hw2 2 (by decide) true
+    (by decide) (by decide)).2
+  have p3 := pair_step (fixedCarry 2) Q h hw2 3 (by decide) false
+    (by decide) (by decide)
+  have p4 := (pair_step (fixedCarry 2) Q h hw2 4 (by decide) true
+    (by decide) (by decide)).2
+  have p5 := pair_step (fixedCarry 2) Q h hw2 5 (by decide) false
+    (by decide) (by decide)
+  have p6 := (pair_step (fixedCarry 2) Q h hw2 6 (by decide) true
+    (by decide) (by decide)).2
+  simp only [h0,h1,h2,h3,h4,h5,h6,h7,u0] at p0 p1 p2 p3 p4 p5 p6
+  change secondAt Q 1=(u+1)%10+(12+(u+pairCarry Q 0)/10)%10 at p0
+  change secondAt Q 2=secondAt Q 1%10+(secondAt Q 1+pairCarry Q 1)%10 at p1
+  change secondAt Q 3=secondAt Q 2%10+(5+(secondAt Q 2+pairCarry Q 2)/10)%10 at p2
+  change (11=5+(15+(secondAt Q 3+pairCarry Q 3)/10)%10 ∧
+    secondAt Q 4=(secondAt Q 3+1)%10+(secondAt Q 3+pairCarry Q 3)%10) at p3
+  change secondAt Q 5=(secondAt Q 4+1)%10+(11+(secondAt Q 4+pairCarry Q 4)/10)%10 at p4
+  change (4=2+(1+(secondAt Q 5+pairCarry Q 5)/10)%10 ∧
+    secondAt Q 6=secondAt Q 5%10+(secondAt Q 5+pairCarry Q 5)%10) at p5
+  change secondAt Q 7=secondAt Q 6%10+(4+(secondAt Q 6+pairCarry Q 6)/10)%10 at p6
+  obtain ⟨u3,u4,u5,u6,b3,b5,b6⟩ := two_pair_trace (secondAt Q) (pairCarry Q)
+    hb p2 p3.2 p4 p5.2 p6 p3.1 p5.1 u7
+  rw [pair_carry_eq (fixedCarry 2) Q h hw 3 (by decide)] at b3
+  rw [pair_carry_eq (fixedCarry 2) Q h hw 5 (by decide)] at b5
+  rw [pair_carry_eq (fixedCarry 2) Q h hw 6 (by decide)] at b6
+  have e0 := third_step (fixedCarry 2) Q h hw 0 (by decide) true
+    (by decide) (by decide)
+  have e1 := third_step (fixedCarry 2) Q h hw 1 (by decide) false
+    (by decide) (by decide)
+  have e2 := third_step (fixedCarry 2) Q h hw 2 (by decide) true
+    (by decide) (by decide)
+  have e3 := third_step (fixedCarry 2) Q h hw 3 (by decide) false
+    (by decide) (by decide)
+  have e4 := third_step (fixedCarry 2) Q h hw 4 (by decide) true
+    (by decide) (by decide)
+  have e5 := third_step (fixedCarry 2) Q h hw 5 (by decide) false
+    (by decide) (by decide)
+  have e6 := third_step (fixedCarry 2) Q h hw 6 (by decide) true
+    (by decide) (by decide)
+  simp only [h0,h1,h2,h3,h4,h5,h6,u0,u3,u4,u5,u6,v0] at e0 e1 e2 e3 e4 e5 e6
+  change thirdAt Q 1=(v+(u+1)/10)%10+(u+(v+thirdCarry Q 0)/10)%10 at e0
+  change thirdAt Q 2=(thirdAt Q 1+secondAt Q 1/10)%10+(thirdAt Q 1+thirdCarry Q 1)%10 at e1
+  change thirdAt Q 3=(thirdAt Q 2+secondAt Q 2/10)%10+(secondAt Q 2+(thirdAt Q 2+thirdCarry Q 2)/10)%10 at e2
+  change thirdAt Q 4=(thirdAt Q 3+1)%10+(thirdAt Q 3+thirdCarry Q 3)%10 at e3
+  change thirdAt Q 5=thirdAt Q 4%10+(7+(thirdAt Q 4+thirdCarry Q 4)/10)%10 at e4
+  change thirdAt Q 6=thirdAt Q 5%10+(thirdAt Q 5+thirdCarry Q 5)%10 at e5
+  change thirdAt Q 7=thirdAt Q 6%10+(9+(thirdAt Q 6+thirdCarry Q 6)/10)%10 at e6
+  have b4 := hvb 4 (by decide)
+  have q4 : (thirdAt Q 4+thirdCarry Q 4)/10≤1 := by omega
+  have e4' : thirdAt Q 5=thirdAt Q 4%10+7+(thirdAt Q 4+thirdCarry Q 4)/10 := by omega
+  rw [b6] at e6
+  change thirdAt Q 7=thirdAt Q 6%10 at e6
+  have v3opts := two_third_back (thirdAt Q) (thirdCarry Q) hvb
+    b3 b5 b6 e3 e4' e5 e6 v7
+  have uopts := FixedCarryHeadPairs.fixed_two_twelve_second_options Q h u (v::T) hroot
+  rw [pair_carry_eq (fixedCarry 2) Q h hw 0 (by decide)] at p0
+  rw [pair_carry_eq (fixedCarry 2) Q h hw 1 (by decide)] at p1
+  rw [pair_carry_eq (fixedCarry 2) Q h hw 2 (by decide)] at p2
+  simp only [v0] at p0
+  rw [u3] at p2
+  have hv0 : v≤18 := by simpa only [v0] using (hvb 0 (by decide)).1
+  exact two_root_projection u (secondAt Q 1) (secondAt Q 2)
+    v (thirdAt Q 1) (thirdAt Q 2) (thirdAt Q 3)
+    (thirdCarry Q 0) (thirdCarry Q 1) (thirdCarry Q 2)
+    uopts (hb 1 (by decide)).1 (hb 2 (by decide)).1
+    hv0 (hvb 1 (by decide)).1 (hvb 2 (by decide)).1 (hvb 3 (by decide)).1
+    (hvb 0 (by decide)).2 (hvb 1 (by decide)).2 (hvb 2 (by decide)).2
+    p0 p1 p2 e0 e1 e2 v3opts
+
+#print axioms fixed_zero_six_root_third
+#print axioms fixed_two_twelve_root_third
+end NeutralNineCap.FixedCarryRootTriple
