@@ -227,7 +227,8 @@ theorem caps_phase31_ten_nine_fifth_profile
   have g32 := partial_bounds _ _ _ _ e32
   have out32 := moving_output 32 _ _ _ (by decide) e32
   have last32 := congrArg (fun P : List Nat => P.getD 3 0) out32
-  change (a 32 4)%10+((a 32 4+c 32 5)/10)%10=W at last32
+  change (a 32 4)%10+(0+(a 32 4+c 32 5)/10)%10=W at last32
+  simp only [Nat.zero_add] at last32
   have vdomain := phase32_zero_next_domains _ _ _
     (g32.1 _ (by simp)) g32.2 hW last32
   have e31 := caps_window_partial_edge width rows hc b hb

@@ -15,6 +15,14 @@ set_option Elab.async false
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 10000
 
+-- Exact complete private projection copied from accepted PrefixWindowCaps4e9b.
+private theorem caps_edge (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (t : Nat) (ht : t < 240) :
+    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) []) = true := by
+  have hh := hc
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hh
+  exact List.all_eq_true.mp hh.2 t (List.mem_range.mpr ht)
+
 private theorem stationary_output (t : Nat) (Q Z : List Nat) (c : Nat)
     (ha : advance t≠1) (he : partialEdgeB t Q Z c=true) :
     partialRaw t Q c=Z := by

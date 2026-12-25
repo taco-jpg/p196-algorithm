@@ -179,6 +179,7 @@ theorem caps_phase34_prefix_ne_sixteen_thirteen
   change (Q 34).take 3=[1,16,13] at h34
   have p33three : (Q 33).take 3=[10,a 33 1,a 33 2] := by
     have hh := three_prefix (Q 33) (by have := hlen 33 (by decide); omega)
+    change (Q 33).take 3=[a 33 0,a 33 1,a 33 2] at hh
     simpa only [head33] using hh
   have e33three := caps_window_partial_edge width rows hc b hb
     33 (by decide) 3 (by decide) hw3
@@ -194,6 +195,7 @@ theorem caps_phase34_prefix_ne_sixteen_thirteen
     simpa only [source33.1,source33.2.1] using p33three
   have p32four : (Q 32).take 4=[18,a 32 1,a 32 2,a 32 3] := by
     have hh := four_prefix (Q 32) (by have := hlen 32 (by decide); omega)
+    change (Q 32).take 4=[a 32 0,a 32 1,a 32 2,a 32 3] at hh
     simpa only [head32] using hh
   have e32four := caps_window_partial_edge width rows hc b hb
     32 (by decide) 4 (by decide) hw4

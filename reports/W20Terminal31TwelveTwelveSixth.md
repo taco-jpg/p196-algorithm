@@ -1,9 +1,15 @@
 # Original31 fourth12 sixth6 necessity
 
-Status: PASS_SOURCE_ONLY_UNCOMPILED_UNREPLAYED.
+Status: SOURCE_REPAIR_REVIEWED_UNCOMPILED_UNREPLAYED.
 
 Source P196.W20ScalarT240.Terminal31TwelveTwelveSixth; endpoint W20ScalarT240.Terminal31TwelveTwelveSixth.caps_phase31_twelve_twelve_sixth.
 
 Explicit originalcaps,31.take4=[8,10,12,12]/H31(4)=1,33.take4=[10,7,12,7]/H33(4)=0,and34fifth1or10 imply31sixth6/H31(6)=0 and33fifth5/H33(5)=0. Width6 follows from originalcaps. All coefficients/carries use the same actual rows.
 
 Complete source and exact remote source readback; independent source review a655be47b3e9f5ae419157b4f43b741fc87292bb passed; compilation, official replay and axiom audit pending. These explicit premises are available in the residual36 fourth12 arm; this endpoint itself does not claim to exclude that arm or solve P196. Frozen8/light6 unchanged.
+
+## Reviewed correction after the original compiler attempt
+
+The earlier text records the source-stage argument. Original run `51769738906`, source `4d575a8547af9ac8229f9999c1359855ca7b16c1`, reported a compiler failure for this module; the complete original job log is Git blob `209c80d9d5c137798b14485ad2f9e13be4712ad4`.
+
+The current proof-only successor is `54c0d3940f4ebd5ebf58bfe2fb51a170096e5b89` (SHA256 `2e7938c1066388602418b554963f3bdf8978ff4ea2b6f4e95254afdb80cd71fc`). Exact predecessor `5a31fece6893c2043868de1699cc39f0363a7194`, the revision map `29bd24a0d130efff3af0c8de9f1fe43349a60620`, 和 independent source/API review `8d4e5197ffae9f251e18e9954443afcd33e3e4f4` remain preserved. Existing public statements, imports, options, registry selection 和 endpoint selection are unchanged. The current successor has not been compiled or officially replayed; source review supplies no kernel acceptance.

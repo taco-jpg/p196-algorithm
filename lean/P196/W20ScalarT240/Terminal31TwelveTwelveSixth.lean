@@ -202,6 +202,8 @@ theorem caps_phase31_twelve_twelve_sixth
     change ((Q 34).take 5).getD 4 0=(Q 34).getD 4 0
     simp only [List.getD_eq_getElem?_getD,
       List.getElem?_take_of_lt (by decide : 4<5)]
+  change (partialRaw 33 [10,7,12,7,a 33 4] (c 33 5)).getD 4 0=
+    ((Q 34).take 5).getD 4 0 at last33
   rw [get34] at last33
   change (a 33 4)%10+(a 33 4+c 33 5)%10=a 34 4 at last33
   have step33 := high_carry_step (b+33) (Q 33) 4

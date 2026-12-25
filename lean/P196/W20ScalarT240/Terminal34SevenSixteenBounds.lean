@@ -332,6 +332,7 @@ private theorem caps_phase34_mode_bounds
   change (Q 34).take 3=[1,A,Z] at h34
   have p33three : (Q 33).take 3=[10,a 33 1,a 33 2] := by
     have hh := three_prefix (Q 33) (by have := hlen 33 (by decide); omega)
+    change (Q 33).take 3=[a 33 0,a 33 1,a 33 2] at hh
     simpa only [head33] using hh
   have e33three := caps_window_partial_edge width rows hc b hb
     33 (by decide) 3 (by decide) hw3
@@ -350,6 +351,7 @@ private theorem caps_phase34_mode_bounds
       h34] <;> rfl
   have p32five : (Q 32).take 5=[18,a 32 1,a 32 2,a 32 3,a 32 4] := by
     have hh := five_prefix (Q 32) (by have := hlen 32 (by decide); omega)
+    change (Q 32).take 5=[a 32 0,a 32 1,a 32 2,a 32 3,a 32 4] at hh
     simpa only [head32] using hh
   have e32five := caps_window_partial_edge width rows hc b hb
     32 (by decide) 5 (by decide) hw5
