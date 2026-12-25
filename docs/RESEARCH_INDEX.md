@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-626 registered groups; 7,145 distinct active Lean modules; 12,925 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+627 registered groups; 7,146 distinct active Lean modules; 12,930 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -2511,6 +2511,16 @@ Two new modules: the exact constructive converse and its positive seven-cell che
 **Endpoint registry:** [lean/registry.d/NeutralRightConstructiveConverse.json](<../lean/registry.d/NeutralRightConstructiveConverse.json>). **Modules:** 7. **Endpoint registrations:** 28.
 
 **Root modules:** [P196.NeutralNineCap.RootTenGate](<../lean/P196/NeutralNineCap/RootTenGate.lean>), [P196.NeutralNineCap.SparseCharge](<../lean/P196/NeutralNineCap/SparseCharge.lean>), [P196.NeutralNineCap.SparseFour](<../lean/P196/NeutralNineCap/SparseFour.lean>), [P196.NeutralNineRightFiniteSearch.Core](<../lean/P196/NeutralNineRightFiniteSearch/Core.lean>), [P196.NeutralNineRightWidthFour.Core](<../lean/P196/NeutralNineRightWidthFour/Core.lean>), [P196.NeutralNineRightFiniteSearch.Converse](<../lean/P196/NeutralNineRightFiniteSearch/Converse.lean>), [P196.NeutralNineRightWidthSevenConstruction.RootCheck](<../lean/P196/NeutralNineRightWidthSevenConstruction/RootCheck.lean>).
+
+## NeutralRightFixedCarryHead
+
+**registered-result** — Necessary free RIGHT root heads for the two prescribed returning carry streams
+
+One new arbitrary-width module. A returning neutral RIGHT cap for fixedCarry 0 or fixedCarry 2 has the stated necessary first-cell alternatives. Every actual row and carry is retained, with all 228 edges and genuine 227-to-0 closure inherited from ReturningNeutralRightCap. No root census, excluded finite block, cap witness or exact196 entry is asserted.
+
+**Endpoint registry:** [lean/registry.d/NeutralRightFixedCarryHead.json](<../lean/registry.d/NeutralRightFixedCarryHead.json>). **Modules:** 1. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.NeutralNineCap.FixedCarryHead](<../lean/P196/NeutralNineCap/FixedCarryHead.lean>).
 
 ## OddPredecessorTargetCensus
 
