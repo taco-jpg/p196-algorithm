@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **198 compressed files** with **46,836 entries**, of which **46,722 are regular file members**, including **35,800 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **203 compressed files** with **47,224 entries**, of which **47,110 are regular file members**, including **35,946 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -132,6 +132,11 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [reports/research/AAECLocalFourAcceptedLeaves/evidence/gate33_part06.zip](<../reports/research/AAECLocalFourAcceptedLeaves/evidence/gate33_part06.zip>) | 27 | 0 | 18,506 |
 | [reports/research/AAECLocalFourAcceptedLeaves/evidence/gate36_part01.zip](<../reports/research/AAECLocalFourAcceptedLeaves/evidence/gate36_part01.zip>) | 20 | 1 | 474,109 |
 | [reports/research/AAECLocalFourReportIntake01/ASSEMBLY_RECORDS.zip](<../reports/research/AAECLocalFourReportIntake01/ASSEMBLY_RECORDS.zip>) | 13 | 0 | 512,699 |
+| [reports/research/AAECLocalThree47ReportIntake01/ASSEMBLY_RECORDS.zip](<../reports/research/AAECLocalThree47ReportIntake01/ASSEMBLY_RECORDS.zip>) | 17 | 0 | 373,199 |
+| [reports/research/AAECLocalThreeAccepted47/evidence/gate34_original_receipts_part01.zip](<../reports/research/AAECLocalThreeAccepted47/evidence/gate34_original_receipts_part01.zip>) | 128 | 66 | 7,126,447 |
+| [reports/research/AAECLocalThreeAccepted47/evidence/gate34_original_receipts_part02.zip](<../reports/research/AAECLocalThreeAccepted47/evidence/gate34_original_receipts_part02.zip>) | 128 | 30 | 660,209 |
+| [reports/research/AAECLocalThreeAccepted47/evidence/gate34_original_receipts_part03.zip](<../reports/research/AAECLocalThreeAccepted47/evidence/gate34_original_receipts_part03.zip>) | 41 | 0 | 37,630 |
+| [reports/research/AAECLocalThreeAccepted47/evidence/remaining49_attempt02_part01.zip](<../reports/research/AAECLocalThreeAccepted47/evidence/remaining49_attempt02_part01.zip>) | 74 | 50 | 1,845,719 |
 | [reports/research/AAECPrefixThreeAcceptedLeaves/evidence/gate10_snapshot01_part01.zip](<../reports/research/AAECPrefixThreeAcceptedLeaves/evidence/gate10_snapshot01_part01.zip>) | 25 | 3 | 5,735,525 |
 | [reports/research/AAECPrefixThreeAcceptedLeaves/evidence/gate11_snapshot02_part01.zip](<../reports/research/AAECPrefixThreeAcceptedLeaves/evidence/gate11_snapshot02_part01.zip>) | 16 | 2 | 357,003 |
 | [reports/research/AAECPrefixThreeAcceptedLeaves/evidence/gate12_snapshot03_part01.zip](<../reports/research/AAECPrefixThreeAcceptedLeaves/evidence/gate12_snapshot03_part01.zip>) | 13 | 1 | 270,731 |
