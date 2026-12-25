@@ -1,0 +1,1028 @@
+#!/usr/bin/env python3
+"""Unrun bounded serial transport around the exact once-only V18 executor."""
+import base64, hashlib, json, os, pathlib, re, shutil, signal, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+import threading
+ROOT = pathlib.Path("/home/runner/work/_temp/p196_hosted_v18_production01")
+REPO = "taco-jpg/p196-algorithm"
+API = "https://api.github.com/repos/" + REPO
+SOURCE_DIR = pathlib.Path(__file__).resolve().parent
+RUN_ID = os.environ.get("GITHUB_RUN_ID", "")
+H = ROOT / "hosted_serial" / RUN_ID
+MAX_COMPONENT = 8 * 1024 * 1024
+CHUNK = 512 * 1024
+MAX_CAPTURE_FILES = 8192
+MAX_CAPTURE_BYTES = 512 * 1024 * 1024
+MAX_SINGLE_FILE = 128 * 1024 * 1024
+MAX_ADDITIONAL_BATCHES = 10
+WORK_SECONDS = 3600
+HARD_SECONDS = 4200
+PHYSICAL_TIMEOUT = 900
+MIN_BOUNDARY_RESERVE = 180
+STARTED = time.monotonic()
+NODE_VERSION = "v24.24.0"
+BOOTSTRAP_SHA = "70f51283c76363c6fefc07f8106d5e88494e7b63ff72613604ab671b738a8163"
+ADAPTER_SHA = "a327c388790d8dd07dd18001043b958b30ec58af15b76f0590b4e633abdf2030"
+EXECUTOR_SHA = "aaeb7aba7696bf4b7a24ceea18ae4d34e3fa7eef7fe0591348d596fbd4f7bbea"
+FACTORY_SHA = "3d697e2c7bf957cc02cd3fec68c6dbee78f65c18671bc7792aaca5a50e228e95"
+RUNNER_SHA = "b3f5a37e07d59d4f03e3665b10457a51eb27b20862e51b9b20856f623646873d"
+HELPER_SHA = "8587dfc8f2e6a7078e56cc2b93fca6e56580060495db03dc74d224316488ae58"
+PREFIX = "p196_original_compatible17413_v18_"
+CHECKPOINT = "p196_neutral_fixed_carry_checkpoint"
+SHA64 = re.compile(r"^[a-f0-9]{64}$")
+SHA40 = re.compile(r"^[a-f0-9]{40}$")
+stage_events = []
+run_commands_started = 0
+run_commands_exited = 0
+remote_claims = []
+remote_claim_attempted = False
+owned_root = False
+capture_restored = False
+part_cache = {}
+IMMUTABLE_BLOB_WORKERS = 4
+MUTATION_START_INTERVAL_SECONDS = 1.0
+mutation_gate = threading.Lock()
+last_mutation_started = None
+network_limit_failure = threading.Event()
+network_limit_evidence = {}
+immutable_blob_write_attempts = {}
+immutable_blob_failures = []
+boundaries = []
+current_ordinal = None
+latest_boundary = None
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def canonical(value):
+    return (json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
+
+def file_sha(file):
+    h = hashlib.sha256()
+    with open(file, "rb") as stream:
+        while True:
+            part = stream.read(65536)
+            if not part:
+                break
+            h.update(part)
+    return h.hexdigest()
+
+def read_bounded(file, maximum=MAX_COMPONENT):
+    p = pathlib.Path(file)
+    require(p.is_file() and not p.is_symlink() and p.stat().st_size <= maximum, "Bounded regular file required")
+    return p.read_bytes()
+
+def sync_dir(directory):
+    fd = os.open(directory, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+def save_new(file, data):
+    p = pathlib.Path(file)
+    p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(fd, "wb", closefd=False) as stream:
+            stream.write(data)
+            stream.flush()
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    sync_dir(p.parent)
+
+def api(method, endpoint, body=None, allow404=False):
+    require(endpoint.startswith("/") and ".." not in endpoint.split("/"), "Repository-relative API endpoint")
+    token = os.environ.get("GITHUB_TOKEN", "")
+    require(token, "Scoped Actions repository token required")
+    data = None if body is None else canonical(body)
+    request = urllib.request.Request(API + endpoint, data=data, method=method,
+        headers={"Authorization":"Bearer " + token, "Accept":"application/vnd.github+json",
+                 "X-GitHub-Api-Version":"2022-11-28", "Content-Type":"application/json",
+                 "User-Agent":"p196-hosted-v18-data-transport"})
+    for attempt in range(3):
+        require(not network_limit_failure.is_set(), "Observed HTTP403/429 forbids a further request or GET retry")
+        try:
+            with urllib.request.urlopen(request, timeout=90) as response:
+                return json.loads(response.read())
+        except urllib.error.HTTPError as error:
+            if error.code in (403, 429):
+                network_limit_evidence.update({"status":"HTTP403_OR_429_STOP_NO_RECOVERY",
+                                               "method":method, "endpoint":endpoint, "http_status":error.code})
+                network_limit_failure.set()
+            if allow404 and error.code == 404:
+                return None
+            if method != "GET" or error.code not in (408, 500, 502, 503, 504) or attempt == 2:
+                raise RuntimeError("GitHub API %s %s returned %s; no mutation retry" % (method, endpoint, error.code)) from None
+            print(json.dumps({"status":"TRANSIENT_IDEMPOTENT_GET_RETRY", "endpoint":endpoint, "failed_attempt":attempt + 1, "http_status":error.code}, separators=(",", ":")), flush=True)
+        except (ConnectionError, TimeoutError, urllib.error.URLError) as error:
+            reason = error.reason if isinstance(error, urllib.error.URLError) else error
+            if method != "GET" or not isinstance(reason, (ConnectionError, TimeoutError)) or attempt == 2:
+                raise
+            print(json.dumps({"status":"TRANSIENT_IDEMPOTENT_GET_RETRY", "endpoint":endpoint, "failed_attempt":attempt + 1, "error_type":type(reason).__name__}, separators=(",", ":")), flush=True)
+        time.sleep(attempt + 1)
+    raise RuntimeError("Unreachable bounded GET retry state")
+
+def validate_reference(r):
+    require(isinstance(r, dict) and r.get("repository") == REPO and
+            SHA64.fullmatch(r.get("sha256", "")), "Exact immutable repository digest")
+    if r.get("kind") == "git_blob":
+        require(SHA40.fullmatch(r.get("blob_sha", "")), "Exact immutable Git blob")
+    else:
+        p = r.get("path", "")
+        require(SHA40.fullmatch(r.get("commit", "")) and isinstance(p, str) and
+                p.startswith("research/checkpoints/") and all(x not in ("", ".", "..") for x in p.split("/")),
+                "Safe immutable project path")
+    require(isinstance(r.get("bytes"), int) and 0 <= r["bytes"] <= MAX_COMPONENT, "Bounded declared component bytes")
+
+def component(r):
+    validate_reference(r)
+    target = ROOT / "component_cache" / (r["sha256"] + ".bin")
+    if target.exists():
+        require(target.stat().st_size == r["bytes"] and file_sha(target) == r["sha256"], "Cached exact component")
+        return target
+    if r.get("kind") == "git_blob":
+        metadata = api("GET", "/git/blobs/" + r["blob_sha"])
+        require(metadata.get("sha") == r["blob_sha"] and metadata.get("size") == r["bytes"] and
+                metadata.get("encoding") == "base64", "Exact immutable blob metadata")
+        encoded = metadata["content"]
+    else:
+        endpoint = "/contents/" + urllib.parse.quote(r["path"], safe="/") + "?ref=" + r["commit"]
+        metadata = api("GET", endpoint)
+        require(metadata.get("type") == "file" and metadata.get("size") == r["bytes"] and
+                SHA40.fullmatch(metadata.get("sha", "")), "Exact repository file identity")
+        if r.get("blob_sha") is not None:
+            require(metadata["sha"] == r["blob_sha"], "Pinned original Git blob")
+        if metadata.get("encoding") == "base64":
+            encoded = metadata["content"]
+        else:
+            blob = api("GET", "/git/blobs/" + metadata["sha"])
+            require(blob.get("encoding") == "base64" and blob.get("size") == r["bytes"], "Bounded blob encoding")
+            encoded = blob["content"]
+    raw = base64.b64decode(encoded, validate=False)
+    require(len(raw) == r["bytes"] and sha(raw) == r["sha256"], "Actual immutable component bytes")
+    require(hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest() == metadata["sha"], "Original Git blob identity")
+    save_new(target, raw)
+    return target
+
+def references(value):
+    if isinstance(value, dict):
+        if all(k in value for k in ("repository", "sha256", "bytes")) and (
+                value.get("kind") == "git_blob" or all(k in value for k in ("commit", "path"))):
+            yield value
+        for child in value.values():
+            yield from references(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from references(child)
+
+def resources():
+    with open("/proc/meminfo", "r", encoding="ascii") as stream:
+        memory = dict((line.split(":")[0], line.split(":")[1].strip()) for line in stream)
+    available = int(memory["MemAvailable"].split()[0])
+    disk = shutil.disk_usage(ROOT.parent).free
+    require(available >= 6 * 1024 * 1024 and disk >= 3 * 1024**3, "Preclaim resource gate: at least 6 GiB available memory and 3 GiB free disk")
+    return {"available_memory_kib":available, "free_disk_bytes":disk}
+
+def create_blob(raw):
+    digest = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+    result = api("POST", "/git/blobs", {"encoding":"base64", "content":base64.b64encode(raw).decode("ascii")})
+    require(result.get("sha") == digest, "Created exact immutable blob")
+    back = api("GET", "/git/blobs/" + digest)
+    require(back.get("encoding") == "base64" and base64.b64decode(back["content"]) == raw, "Exact external blob readback")
+    return digest
+
+def create_ref_record(ref, file_path, record, parent):
+    require(ref.startswith("refs/heads/p196-hosted-v18-") and SHA40.fullmatch(parent), "Dedicated create-only reference")
+    relative = ref[len("refs/"):]
+    require(api("GET", "/git/ref/" + relative, allow404=True) is None, "Existing permanent reference forbids repetition")
+    head = api("GET", "/git/commits/" + parent)
+    raw = canonical(record)
+    blob = create_blob(raw)
+    tree = api("POST", "/git/trees", {"base_tree":head["tree"]["sha"], "tree":[{"path":file_path, "mode":"100644", "type":"blob", "sha":blob}]})
+    commit = api("POST", "/git/commits", {"message":"P196 hosted V18 immutable data record", "tree":tree["sha"], "parents":[parent]})
+    response = api("POST", "/git/refs", {"ref":ref, "sha":commit["sha"]})
+    require(response.get("object", {}).get("sha") == commit["sha"], "One create-only reference operation")
+    back = api("GET", "/git/ref/" + relative)
+    require(back.get("object", {}).get("sha") == commit["sha"], "Exact permanent reference readback")
+    return {"ref":ref, "commit":commit["sha"], "path":file_path, "sha256":sha(raw), "blob_sha":blob}
+
+
+def event(status, **fields):
+    record = {"schema":"p196-hosted-v18-serial-event-v1", "sequence":len(stage_events)+1,
+              "status":status, "utc":time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **fields}
+    save_new(H / "events" / ("%04d.json" % record["sequence"]), canonical(record))
+    stage_events.append(record)
+    return record
+
+reviewed_api = api
+def api(method, endpoint, body=None, allow404=False):
+    global last_mutation_started
+    require(not network_limit_failure.is_set(), "Observed HTTP403/429 forbids further network work in this job")
+    reserve = 275 if method == "GET" else 95
+    require(time.monotonic() - STARTED + reserve < HARD_SECONDS,
+            "Outer deadline: preserve remaining local evidence; no further network mutation or invocation")
+    if method == "POST":
+        with mutation_gate:
+            require(not network_limit_failure.is_set(), "Observed HTTP403/429 blocks queued mutations")
+            if last_mutation_started is not None:
+                delay = MUTATION_START_INTERVAL_SECONDS - (time.monotonic() - last_mutation_started)
+                if delay > 0:
+                    time.sleep(delay)
+            require(not network_limit_failure.is_set() and
+                    time.monotonic() - STARTED + reserve < HARD_SECONDS,
+                    "Mutation still needs exact deadline and no observed access/rate failure")
+            last_mutation_started = time.monotonic()
+            return reviewed_api(method, endpoint, body=body, allow404=allow404)
+    return reviewed_api(method, endpoint, body=body, allow404=allow404)
+
+def relative_path(value):
+    require(isinstance(value, str) and value and len(value) <= 1024 and
+            "\\" not in value and "\x00" not in value and not value.startswith("/") and
+            all(part not in ("", ".", "..") for part in value.split("/")), "Safe exact capture-relative path")
+    return ROOT.joinpath(*value.split("/"))
+
+def local_pin(file):
+    p = pathlib.Path(file)
+    return {"path":p.relative_to(ROOT).as_posix(), "sha256":file_sha(p)}
+
+def json_data(file):
+    return json.loads(read_bounded(file))
+
+def canonical_data(file):
+    raw = read_bounded(file)
+    value = json.loads(raw)
+    require(canonical(value) == raw, "Exact canonical transport JSON")
+    return value
+
+def reference_from(receipt, raw):
+    return {"repository":REPO, "commit":receipt["commit"], "path":receipt["path"],
+            "sha256":sha(raw), "bytes":len(raw), "blob_sha":receipt["blob_sha"]}
+
+def immutable_blob_group(operation, jobs):
+    require(operation in ("GET_EXISTING_BLOB", "CREATE_IMMUTABLE_BLOB") and
+            1 <= len(jobs) <= IMMUTABLE_BLOB_WORKERS and
+            len({job["sha256"] for job in jobs}) == len(jobs),
+            "At most four independent unique-digest immutable blob operations")
+    def task(job):
+        if operation == "GET_EXISTING_BLOB":
+            file = component(job["reference"])
+            raw = read_bounded(file, CHUNK)
+            git_blob = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+            require(len(raw) == job["bytes"] and sha(raw) == job["sha256"] and git_blob == job["blob_sha"],
+                    "Exact immutable prefetch bytes, SHA256 and Git blob identity")
+            return {"sha256":job["sha256"], "bytes":job["bytes"], "blob_sha":job["blob_sha"],
+                    "cache_path":file.relative_to(ROOT).as_posix()}
+        blob = create_blob(job["raw"])
+        require(blob == job["blob_sha"], "Exact immutable creation and readback")
+        return {"sha256":job["sha256"], "bytes":job["bytes"], "blob_sha":blob}
+    results, failures, pending = [], [], []
+    with ThreadPoolExecutor(max_workers=IMMUTABLE_BLOB_WORKERS, thread_name_prefix="immutable_blob") as pool:
+        for index, job in enumerate(jobs):
+            try:
+                pending.append((job, pool.submit(task, job)))
+            except BaseException as error:
+                failures.append({"sha256":job["sha256"], "bytes":job["bytes"], "blob_sha":job["blob_sha"],
+                                 "status":"SUBMISSION_FAILED_NO_AUTOMATIC_RETRY",
+                                 "error_type":type(error).__name__, "error":str(error)})
+                for remaining in jobs[index + 1:]:
+                    failures.append({"sha256":remaining["sha256"], "bytes":remaining["bytes"],
+                                     "blob_sha":remaining["blob_sha"], "status":"NOT_SUBMITTED_AFTER_FAILURE"})
+                break
+        for job, future in pending:
+            try:
+                result = future.result()
+                require(result["sha256"] == job["sha256"] and result["bytes"] == job["bytes"] and
+                        result["blob_sha"] == job["blob_sha"], "Exact joined immutable worker result")
+                part_cache[job["sha256"]] = (job["blob_sha"], job["bytes"])
+                results.append({"status":"VERIFIED", **result})
+                if operation == "CREATE_IMMUTABLE_BLOB":
+                    immutable_blob_write_attempts[job["sha256"]]["status"] = "VERIFIED"
+            except BaseException as error:
+                failures.append({"sha256":job["sha256"], "bytes":job["bytes"], "blob_sha":job["blob_sha"],
+                                 "status":"FAILED_OR_UNKNOWN_NO_AUTOMATIC_RETRY",
+                                 "error_type":type(error).__name__, "error":str(error)})
+                if operation == "CREATE_IMMUTABLE_BLOB":
+                    immutable_blob_write_attempts[job["sha256"]]["status"] = "FAILED_OR_UNKNOWN_NO_RETRY"
+    if failures:
+        if operation == "CREATE_IMMUTABLE_BLOB":
+            for failed in failures:
+                immutable_blob_write_attempts[failed["sha256"]]["status"] = failed["status"]
+        record = {"schema":"p196-hosted-v18-immutable-blob-io-failure-v1",
+                  "status":"ALL_SUBMITTED_WORK_JOINED_PARTIAL_EVIDENCE_RETAINED",
+                  "operation":operation, "maximum_workers":IMMUTABLE_BLOB_WORKERS,
+                  "verified":results, "failures":failures, "automatic_post_retry":False,
+                  "physical_or_claim_operations_in_pool":0,
+                  "network_limit_evidence":network_limit_evidence,
+                  "mutative_requests_serialized":True, "minimum_mutation_start_spacing_seconds":MUTATION_START_INTERVAL_SECONDS}
+        immutable_blob_failures.append(record)
+        save_new(H / "immutable_blob_failures" / ("%04d.json" % len(immutable_blob_failures)), canonical(record))
+        raise RuntimeError("Immutable blob group failed after all submitted tasks were joined; no automatic POST retry")
+    require(len(results) == len(jobs), "Every immutable operation joined and verified")
+    return results
+
+
+def prefetch_capture_blobs(entries):
+    unique = {}
+    for entry in entries:
+        size, parts = entry.get("bytes"), entry.get("parts")
+        require(type(size) is int and 0 <= size <= MAX_SINGLE_FILE and
+                SHA64.fullmatch(entry.get("sha256", "")), "Exact bounded original file")
+        require(isinstance(parts, list) and 1 <= len(parts) <= MAX_SINGLE_FILE // CHUNK + 1 and
+                [part.get("index") for part in parts] == list(range(len(parts))) and
+                sum(part.get("bytes", -1) for part in parts) == size,
+                "Complete contiguous original immutable chunks before prefetch")
+        for part in parts:
+            require(type(part.get("bytes")) is int and 0 <= part["bytes"] <= CHUNK and
+                    (part["bytes"] > 0 or size == 0 and len(parts) == 1),
+                    "Bounded original immutable chunk")
+            reference = {"kind":"git_blob", "repository":REPO, "blob_sha":part["blob_sha"],
+                         "sha256":part["sha256"], "bytes":part["bytes"]}
+            validate_reference(reference)
+            job = {"sha256":part["sha256"], "bytes":part["bytes"],
+                   "blob_sha":part["blob_sha"], "reference":reference}
+            old = unique.get(job["sha256"])
+            require(old is None or old == job, "Unique digest has one exact original blob identity")
+            unique[job["sha256"]] = job
+    jobs = list(unique.values())
+    for start in range(0, len(jobs), IMMUTABLE_BLOB_WORKERS):
+        immutable_blob_group("GET_EXISTING_BLOB", jobs[start:start + IMMUTABLE_BLOB_WORKERS])
+    require(all(part_cache.get(job["sha256"]) == (job["blob_sha"], job["bytes"]) for job in jobs),
+            "All original immutable chunks are joined and verified before restoring any capture file")
+
+
+def put_parts(raw_parts):
+    require(1 <= len(raw_parts) <= IMMUTABLE_BLOB_WORKERS, "At most four bounded immutable chunk buffers")
+    requested, jobs = [], {}
+    for raw in raw_parts:
+        digest = sha(raw)
+        git_blob = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+        identity = (git_blob, len(raw))
+        requested.append((digest, identity))
+        old = part_cache.get(digest)
+        if old is not None:
+            require(old == identity, "Previously authenticated part identity")
+            continue
+        prior = jobs.get(digest)
+        if prior is not None:
+            require((prior["blob_sha"], prior["bytes"]) == identity and prior["raw"] == raw,
+                    "Exact duplicate immutable content inside a bounded group")
+            continue
+        require(digest not in immutable_blob_write_attempts,
+                "An unverified immutable POST attempt is never retried in this job")
+        jobs[digest] = {"sha256":digest, "bytes":len(raw), "blob_sha":git_blob, "raw":raw}
+    if jobs:
+        for digest, job in jobs.items():
+            immutable_blob_write_attempts[digest] = {
+                "status":"RESERVED_ONCE", "bytes":job["bytes"], "blob_sha":job["blob_sha"]}
+        immutable_blob_group("CREATE_IMMUTABLE_BLOB", list(jobs.values()))
+    for digest, identity in requested:
+        require(part_cache.get(digest) == identity, "Every requested immutable content is fully verified")
+    return [identity[0] for digest, identity in requested]
+
+
+def put_part(raw):
+    return put_parts([raw])[0]
+
+
+def child(name, argv, timeout=300, physical=False):
+    global run_commands_started, run_commands_exited
+    require(re.fullmatch(r"[A-Za-z0-9_]+", name) is not None, "Unique safe per-child name")
+    require(1 <= timeout <= PHYSICAL_TIMEOUT and
+            time.monotonic() - STARTED + timeout + MIN_BOUNDARY_RESERVE < HARD_SECONDS,
+            "Collected-exit and preservation time must remain before process creation")
+    event("CHILD_STARTING", name=name, physical_run_command=physical, argv=argv)
+    environment = {key:os.environ[key] for key in ("PATH", "HOME", "LANG", "LC_ALL", "TZ") if key in os.environ}
+    environment["TZ"] = "UTC"
+    out_file, err_file = H / (name + ".stdout"), H / (name + ".stderr")
+    timed_out = False
+    with open(out_file, "xb", buffering=0) as out, open(err_file, "xb", buffering=0) as err:
+        process = subprocess.Popen(argv, cwd=ROOT, stdout=out, stderr=err,
+                                   env=environment, start_new_session=True)
+        session_id = os.getsid(process.pid)
+        if physical:
+            run_commands_started += 1
+        try:
+            code = process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                code = process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                code = process.wait()
+        os.fsync(out.fileno())
+        os.fsync(err.fileno())
+    if physical:
+        run_commands_exited += 1
+    record = {"schema":"p196-hosted-v18-collected-child-exit-v1",
+              "status":"PROCESS_EXIT_COLLECTED", "name":name,
+              "physical_run_command":physical, "process_id":process.pid,
+              "session_id":session_id, "exit_code":code, "timed_out":timed_out,
+              "stdout_sha256":file_sha(out_file), "stderr_sha256":file_sha(err_file)}
+    save_new(H / (name + ".exit.json"), canonical(record))
+    event("CHILD_EXIT_COLLECTED", exit_record=record)
+    require(code == 0 and not timed_out, "Actual child failure or timeout %s exit %s; no retry" % (name, code))
+    return out_file
+
+def data_helper(name, command, config):
+    file = H / (name + ".config.json")
+    raw = canonical(config)
+    save_new(file, raw)
+    return child(name, ["node", "--max-old-space-size=6144", str(H / "sources" / "serial_boundary.cjs"),
+                        command, str(file), sha(raw)])
+
+def serial_seed_scope(invocation, manifest):
+    n = invocation["first_completed_ordinal"]
+    count = manifest.get("run_commands_started")
+    require(manifest.get("schema") == "p196-hosted-v18-serial-result-preservation-v1" and
+            manifest.get("status") == "BOUNDED_SERIAL_STOPPED_COMPLETE_BOUNDARIES" and
+            manifest.get("stage") == "final" and manifest.get("boundary") is None and
+            manifest.get("failure") is None and manifest.get("github_run_attempt") == 1 and
+            manifest.get("capture_restored") is True and
+            manifest.get("journal_checkpoint_rewritten") is False and
+            manifest.get("controls_rerun") == manifest.get("raw_queries") == 0 and
+            manifest.get("automatic_retry") is False and
+            manifest.get("publication_or_checkpoint_promotion_performed") is False and
+            type(count) is int and 1 <= count <= MAX_ADDITIONAL_BATCHES and
+            manifest.get("run_commands_exited") == count and
+            manifest.get("remote_claim_attempted") is True and manifest.get("current_ordinal") == n,
+            "Only a complete final serial capture with every physical exit collected")
+    require(type(manifest.get("github_run_id")) is int and manifest["github_run_id"] > 0 and
+            manifest["github_run_id"] != int(RUN_ID) and
+            SHA40.fullmatch(manifest.get("source_head", "")), "Distinct authentic predecessor job")
+    seed_invocation = manifest.get("invocation", {})
+    base = seed_invocation.get("first_completed_ordinal")
+    limit = seed_invocation.get("maximum_additional_batches")
+    require(seed_invocation.get("schema") in ("p196-hosted-v18-serial-invocation-v1",
+                                             "p196-hosted-v18-serial-invocation-v2") and
+            seed_invocation.get("status") == "FROZEN_REVIEWED_FOR_ONE_SERIAL_JOB" and
+            type(base) is int and base >= 1 and type(limit) is int and
+            1 <= count <= limit <= MAX_ADDITIONAL_BATCHES and n == base + count and
+            seed_invocation.get("offset") == invocation["offset"] and
+            seed_invocation.get("first_native_intent") == invocation["first_native_intent"] and
+            seed_invocation.get("authority") == invocation["authority"] and
+            seed_invocation.get("serial_authority") == invocation["seed_serial_authority"] and
+            seed_invocation.get("transport_source_hashes") == invocation["seed_transport_source_hashes"] and
+            seed_invocation.get("executor_sha256") == EXECUTOR_SHA and
+            seed_invocation.get("adapter_sha256") == ADAPTER_SHA and
+            seed_invocation.get("runner_sha256") == RUNNER_SHA and
+            seed_invocation.get("factory_sha256") == FACTORY_SHA,
+            "Exact root-accepted serial predecessor scope and unchanged physical sources")
+    pins = invocation["seed_transport_source_hashes"]
+    require(isinstance(pins, dict) and set(pins) == {
+        "hosted_serial.py", "serial_boundary.cjs", "v18_production_batch_once.cjs",
+        "native_adapter_sequential_keys.cjs"} and all(SHA64.fullmatch(pin) for pin in pins.values()) and
+        pins["v18_production_batch_once.cjs"] == EXECUTOR_SHA and
+        pins["native_adapter_sequential_keys.cjs"] == ADAPTER_SHA,
+        "Complete reviewed predecessor source identities")
+    publications = manifest.get("prior_published_boundaries", [])
+    require(isinstance(publications, list) and len(publications) == count + 1,
+            "Every original completed boundary publication retained")
+    for index, publication in enumerate(publications):
+        require(publication.get("status") == "COMPLETED_BOUNDARY_PENDING_ROOT_PROMOTION" and
+                publication.get("ordinal") == base + index and
+                publication.get("run_commands_started") == index and
+                publication.get("run_commands_exited") == index and
+                publication.get("automatic_retry") is False,
+                "Contiguous actually completed predecessor publications")
+        validate_reference(publication["manifest"])
+        validate_reference(publication["collected_exit"])
+    claims = manifest.get("remote_claims", [])
+    require(isinstance(claims, list) and len(claims) == 2 * count,
+            "Both permanent external claims retained for every completed predecessor batch")
+    for index, claim in enumerate(claims):
+        require(claim.get("ordinal") == base + 1 + index // 2 and
+                claim.get("kind") == ("frontier" if index % 2 == 0 else "ordinal") and
+                SHA40.fullmatch(claim.get("commit", "")) and
+                SHA40.fullmatch(claim.get("blob_sha", "")) and SHA64.fullmatch(claim.get("sha256", "")),
+                "Exact paired claim identity and global ordinal")
+    return base, count
+
+
+def verify_serial_seed_records(invocation, manifest):
+    base, count = serial_seed_scope(invocation, manifest)
+    n, run_id = invocation["first_completed_ordinal"], manifest["github_run_id"]
+    old = ROOT / "hosted_serial" / str(run_id)
+    require(json_data(old / "INVOCATION.json") == manifest["invocation"],
+            "Original job invocation remains exact")
+    require(file_sha(old / "SERIAL_AUTHORITY.json") == invocation["seed_serial_authority"]["sha256"],
+            "Exact original serial authority retained")
+    for name, pin in invocation["seed_transport_source_hashes"].items():
+        require(file_sha(old / "sources" / name) == pin, "Exact restored predecessor transport source")
+    stop = canonical_data(old / "SERIAL_STOP.json")
+    require(stop.get("schema") == "p196-hosted-v18-serial-stop-v1" and
+            stop.get("status") == "BOUNDED_COMPLETE_BOUNDARY_STOP" and
+            stop.get("reason") in ("ADDITIONAL_BATCH_LIMIT_REACHED",
+                                  "BOUNDED_JOB_WINDOW_REACHED_BEFORE_NEXT_INTENT") and
+            stop.get("last_completed_ordinal") == n and stop.get("additional_batches_completed") == count and
+            stop.get("run_commands_started") == stop.get("run_commands_exited") == count and
+            stop.get("last_complete_capture") == manifest["prior_published_boundaries"][-1] and
+            stop.get("root_metadata_handoff") == manifest["invocation"]["root_metadata_handoff"] and
+            stop.get("journal_checkpoint_rewritten") is False and stop.get("automatic_retry") is False,
+            "Authentic clean final stop; partial, candidate, exhausted or unchanged boundaries cannot resume")
+    for ordinal in range(base + 1, n + 1):
+        tag = "batch_%06d_run" % ordinal
+        exit_record = canonical_data(old / (tag + ".exit.json"))
+        stdout, stderr = old / (tag + ".stdout"), old / (tag + ".stderr")
+        outcome_file = ROOT / "native_journal" / "runs" / ("v18_production_batch_%d.outcome.json" % ordinal)
+        claim_file = ROOT / "native_journal" / "runs" / ("v18_production_batch_%d.claim.json" % ordinal)
+        outcome = json_data(outcome_file)
+        require(exit_record.get("schema") == "p196-hosted-v18-collected-child-exit-v1" and
+                exit_record.get("status") == "PROCESS_EXIT_COLLECTED" and exit_record.get("name") == tag and
+                exit_record.get("physical_run_command") is True and exit_record.get("exit_code") == 0 and
+                exit_record.get("timed_out") is False and
+                type(exit_record.get("process_id")) is int and exit_record["process_id"] > 0 and
+                type(exit_record.get("session_id")) is int and exit_record["session_id"] > 0 and
+                file_sha(stdout) == exit_record.get("stdout_sha256") == file_sha(outcome_file) and
+                file_sha(stderr) == exit_record.get("stderr_sha256") and
+                outcome.get("status") == "COMPLETED" and outcome.get("ordinal") == ordinal and
+                outcome.get("offset") == invocation["offset"] and
+                outcome.get("claim_sha256") == file_sha(claim_file),
+                "Every predecessor physical process has its authentic zero exit and exact completed outcome")
+        for index, label in enumerate(("FRONTIER", "ORDINAL")):
+            claim = canonical_data(old / ("batch_%06d_REMOTE_%s_CLAIM.json" % (ordinal, label)))
+            require(claim == manifest["remote_claims"][2 * (ordinal - base - 1) + index],
+                    "Original paired external claim record remains exact")
+    boundary = canonical_data(old / ("boundary_%06d.stdout" % n))
+    require(boundary.get("schema") == "p196-hosted-v18-serial-boundary-inspection-v1" and
+            boundary.get("status") == "COMPLETED_PREDECESSOR_DATA_BOUND" and
+            boundary.get("ordinal") == n and boundary.get("offset") == invocation["offset"] and
+            boundary.get("stop_reasons") == [] and
+            boundary.get("source_evaluations") == boundary.get("models_created") == boundary.get("store_writes") == 0,
+            "Exact original completed frontier is eligible for a new bounded job")
+    return boundary
+
+
+def restore_capture(invocation, manifest):
+    global capture_restored
+    serial_seed_scope(invocation, manifest)
+    entries = manifest.get("complete_files")
+    require(isinstance(entries, list) and 1 <= len(entries) <= MAX_CAPTURE_FILES,
+            "Bounded complete captured file inventory")
+    paths = [entry.get("path") for entry in entries]
+    require(len(paths) == len(set(paths)), "No duplicated captured path")
+    total = sum(entry.get("bytes", -1) for entry in entries)
+    require(0 <= total <= MAX_CAPTURE_BYTES, "Bounded streamed capture total")
+    prefetch_capture_blobs(entries)
+    receipt = []
+    for entry in entries:
+        relative = entry["path"]
+        target = relative_path(relative)
+        require("component_cache" not in relative.split("/") and
+                not relative.startswith(H.relative_to(ROOT).as_posix() + "/"),
+                "Original capture cannot overwrite the new cache or controller evidence")
+        size = entry.get("bytes")
+        require(type(size) is int and 0 <= size <= MAX_SINGLE_FILE and
+                SHA64.fullmatch(entry.get("sha256", "")), "Exact bounded original file")
+        parts = entry.get("parts")
+        require(isinstance(parts, list) and 1 <= len(parts) <= MAX_SINGLE_FILE // CHUNK + 1 and
+                [p.get("index") for p in parts] == list(range(len(parts))), "Contiguous original chunks")
+        require(sum(p.get("bytes", -1) for p in parts) == size, "Original chunk total")
+        target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        digest, written = hashlib.sha256(), 0
+        try:
+            with os.fdopen(fd, "wb", closefd=False) as output:
+                for part in parts:
+                    require(type(part.get("bytes")) is int and 0 <= part["bytes"] <= CHUNK and
+                            (part["bytes"] > 0 or size == 0 and len(parts) == 1), "Bounded original chunk")
+                    reference = {"kind":"git_blob", "repository":REPO, "blob_sha":part["blob_sha"],
+                                 "sha256":part["sha256"], "bytes":part["bytes"]}
+                    source = component(reference)
+                    raw = read_bounded(source, CHUNK)
+                    output.write(raw)
+                    digest.update(raw)
+                    written += len(raw)
+                    part_cache[part["sha256"]] = (part["blob_sha"], len(raw))
+                output.flush()
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        sync_dir(target.parent)
+        require(written == size and digest.hexdigest() == entry["sha256"],
+                "Exact restored original file bytes")
+        receipt.append({"path":relative, "bytes":written, "sha256":digest.hexdigest()})
+    for directory in sorted((p for p in ROOT.rglob("*") if p.is_dir()), key=lambda p:len(p.parts), reverse=True):
+        require(not directory.is_symlink(), "No restored symlink directory")
+        sync_dir(directory)
+    sync_dir(ROOT)
+    require(file_sha(ROOT / "bootstrap_store.json") == BOOTSTRAP_SHA and
+            file_sha(ROOT / "native_adapter_sequential_keys.cjs") == ADAPTER_SHA and
+            file_sha(ROOT / "v18_production_batch_once.cjs") == EXECUTOR_SHA,
+            "Original bootstrap and unchanged runtime files")
+    capture_restored = True
+    save_new(H / "RESTORE_RECEIPT.json", canonical({
+        "schema":"p196-hosted-v18-exact-capture-restore-v1", "status":"EXACT_CAPTURE_RESTORED_DATA_ONLY",
+        "seed_capture":invocation["seed_capture"], "files":receipt,
+        "total_bytes":total, "models_created":0, "stored_source_evaluations":0,
+        "controls_repeated":0, "original_native_directory_capture_claimed":False,
+        "journal_checkpoint_rewritten":False}))
+    event("EXACT_ORIGINAL_CAPTURE_RESTORED_NO_NEW_RUNNER", files=len(receipt), bytes=total)
+
+def publish_capture(stage, invocation, failure, boundary=None):
+    require(re.fullmatch(r"[A-Za-z0-9_]+", stage) is not None and RUN_ID.isdigit(), "Exact publication stage")
+    prefix = "research/checkpoints/13b-hosted-v18-production/actual/serial" + RUN_ID + "/" + stage + "/"
+    candidates = []
+    for file in sorted(ROOT.rglob("*")):
+        relative = file.relative_to(ROOT)
+        if "component_cache" in relative.parts:
+            continue
+        require(not file.is_symlink(), "No symlink in preserved isolated journal")
+        if file.is_file():
+            candidates.append(file)
+    require(len(candidates) <= MAX_CAPTURE_FILES and sum(f.stat().st_size for f in candidates) <= MAX_CAPTURE_BYTES,
+            "Bounded full local capture")
+    tree_entries, files, pending_parts = [], [], []
+    def flush_parts():
+        if not pending_parts:
+            return
+        blobs = put_parts([item["raw"] for item in pending_parts])
+        for item, blob in zip(pending_parts, blobs):
+            item["part"]["blob_sha"] = blob
+            item["tree_entry"]["sha"] = blob
+        pending_parts.clear()
+    def queue_part(raw, part_path, parts, index):
+        part = {"index":index, "path":part_path, "blob_sha":None, "bytes":len(raw), "sha256":sha(raw)}
+        tree_entry = {"path":part_path, "mode":"100644", "type":"blob", "sha":None}
+        parts.append(part)
+        tree_entries.append(tree_entry)
+        pending_parts.append({"raw":raw, "part":part, "tree_entry":tree_entry})
+        if len(pending_parts) == IMMUTABLE_BLOB_WORKERS:
+            flush_parts()
+    for file in candidates:
+        relative = file.relative_to(ROOT).as_posix()
+        require(file.stat().st_size <= MAX_SINGLE_FILE, "Bounded preserved file")
+        parts = []
+        with open(file, "rb") as stream:
+            index = 0
+            while True:
+                raw = stream.read(CHUNK)
+                if not raw:
+                    break
+                part_path = prefix + "files/" + relative + ".part" + str(index).zfill(4)
+                queue_part(raw, part_path, parts, index)
+                index += 1
+        if index == 0:
+            queue_part(b"", prefix + "files/" + relative + ".part0000", parts, 0)
+        files.append({"path":relative, "bytes":file.stat().st_size, "sha256":file_sha(file), "parts":parts})
+    flush_parts()
+    require(not pending_parts and all(SHA40.fullmatch(entry["sha"] or "") for entry in tree_entries) and
+            all(SHA40.fullmatch(part["blob_sha"] or "") for file in files for part in file["parts"]),
+            "All immutable creation/readback work is joined and verified before any boundary publication")
+    native_exit = None
+    if boundary is not None:
+        require(boundary["status"] == "COMPLETED_PREDECESSOR_DATA_BOUND", "Only a validated complete boundary")
+        raw_exit = canonical(boundary["native_collected_exit"])
+        exit_blob = put_part(raw_exit)
+        exit_path = prefix + "COLLECTED_EXIT.json"
+        tree_entries.append({"path":exit_path, "mode":"100644", "type":"blob", "sha":exit_blob})
+        native_exit = {"path":exit_path, "sha256":sha(raw_exit), "bytes":len(raw_exit), "blob_sha":exit_blob}
+    status = "COMPLETED_BOUNDARY_PENDING_ROOT_PROMOTION" if boundary is not None and failure is None else (
+        "STOPPED_PARTIAL_OR_UNKNOWN_NO_AUTOMATIC_RETRY" if failure is not None else
+        "BOUNDED_SERIAL_STOPPED_COMPLETE_BOUNDARIES")
+    manifest = {
+        "schema":"p196-hosted-v18-serial-result-preservation-v1", "status":status,
+        "github_run_id":int(RUN_ID), "github_run_attempt":1, "source_head":os.environ["GITHUB_SHA"],
+        "node_version":NODE_VERSION, "invocation":invocation,
+        "seed_capture":invocation.get("seed_capture") if invocation else None,
+        "root_metadata_handoff":invocation.get("root_metadata_handoff") if invocation else None,
+        "journal_checkpoint_rewritten":False, "capture_restored":capture_restored,
+        "stage":stage, "current_ordinal":current_ordinal, "boundary":boundary,
+        "prior_published_boundaries":boundaries, "remote_claims":remote_claims,
+        "remote_claim_attempted":remote_claim_attempted, "failure":failure,
+        "run_commands_started":run_commands_started, "run_commands_exited":run_commands_exited,
+        "physical_model_count":"UNOBSERVED_UNCHANGED_RUNNER", "controls_rerun":0, "raw_queries":0,
+        "automatic_retry":False, "publication_or_checkpoint_promotion_performed":False,
+        "complete_files":files,
+        "scope":"Full exact isolated journal and all original exits, intents, claims and write-ahead progress. Previously authenticated immutable part blobs may be reused; no decision or control is replayed."
+    }
+    raw = canonical(manifest)
+    manifest_blob = put_part(raw)
+    tree_entries.append({"path":prefix+"MANIFEST.json", "mode":"100644", "type":"blob", "sha":manifest_blob})
+    parent_sha = latest_boundary["manifest"]["commit"] if latest_boundary else os.environ["GITHUB_SHA"]
+    parent = api("GET", "/git/commits/" + parent_sha)
+    tree = api("POST", "/git/trees", {"base_tree":parent["tree"]["sha"], "tree":tree_entries})
+    commit = api("POST", "/git/commits", {
+        "message":"Preserve exact bounded V18 serial journal and collected boundary",
+        "tree":tree["sha"], "parents":[parent_sha]})
+    ref = "refs/heads/p196-hosted-v18-serial-result-" + RUN_ID + "-" + stage
+    require(api("GET", "/git/ref/" + ref[len("refs/"):], allow404=True) is None, "Create-only serial result ref")
+    result = api("POST", "/git/refs", {"ref":ref, "sha":commit["sha"]})
+    require(result.get("object", {}).get("sha") == commit["sha"] and
+            api("GET", "/git/ref/" + ref[len("refs/"):])["object"]["sha"] == commit["sha"],
+            "Exact serial result reference readback")
+    checked = api("GET", "/git/blobs/" + manifest_blob)
+    require(base64.b64decode(checked["content"]) == raw, "Exact complete manifest readback")
+    manifest_ref = {"repository":REPO, "commit":commit["sha"], "path":prefix+"MANIFEST.json",
+                    "sha256":sha(raw), "bytes":len(raw), "blob_sha":manifest_blob}
+    exit_ref = None
+    if native_exit is not None:
+        checked_exit = api("GET", "/git/blobs/" + native_exit["blob_sha"])
+        require(base64.b64decode(checked_exit["content"]) == canonical(boundary["native_collected_exit"]),
+                "Exact collected-exit record readback before next intent")
+        exit_ref = {"repository":REPO, "commit":commit["sha"], **native_exit}
+    receipt = {"status":status, "manifest":manifest_ref, "collected_exit":exit_ref,
+               "ref":ref, "files":len(files), "ordinal":boundary["ordinal"] if boundary else current_ordinal,
+               "run_commands_started":run_commands_started, "run_commands_exited":run_commands_exited,
+               "automatic_retry":False}
+    save_new(H / (stage + ".publication.json"), canonical(receipt))
+    print(json.dumps(receipt, separators=(",", ":")), flush=True)
+    return receipt
+
+def collect_boundary(invocation, ordinal, child_name, provenance, original_paths=None):
+    if original_paths is None:
+        original_paths = {"child_exit":(H / (child_name + ".exit.json")).relative_to(ROOT).as_posix(),
+                          "stdout":(H / (child_name + ".stdout")).relative_to(ROOT).as_posix(),
+                          "stderr":(H / (child_name + ".stderr")).relative_to(ROOT).as_posix()}
+    cfg = {"schema":"p196-hosted-v18-serial-boundary-config-v1", "ordinal":ordinal,
+           "first_completed_ordinal":invocation["first_completed_ordinal"],
+           "maximum_additional_batches":invocation["maximum_additional_batches"],
+           "child_exit":local_pin(relative_path(original_paths["child_exit"])),
+           "stdout_path":original_paths["stdout"], "stderr_path":original_paths["stderr"],
+           "exit_provenance":provenance}
+    output = data_helper("boundary_%06d" % ordinal, "boundary", cfg)
+    boundary = canonical_data(output)
+    require(boundary.get("status") == "COMPLETED_PREDECESSOR_DATA_BOUND" and
+            boundary.get("ordinal") == ordinal and boundary.get("offset") == invocation["offset"] and
+            boundary.get("source_evaluations") == boundary.get("models_created") == boundary.get("store_writes") == 0,
+            "Actual complete data-only boundary binding")
+    save_new(H / ("boundary_%06d.collected_exit.json" % ordinal), canonical(boundary["native_collected_exit"]))
+    return boundary, output
+
+def claim_frontier(invocation, native_intent, intent_reference, ordinal):
+    global remote_claim_attempted
+    full = native_intent["input_bindings"]["full"]["json_sha256"]
+    require(SHA64.fullmatch(full), "Exact completed physical frontier")
+    record = {"schema":"p196-hosted-v18-permanent-invocation-claim-v1", "status":"CLAIMED_NEVER_AUTO_RETRY",
+              "offset":invocation["offset"], "ordinal":ordinal, "physical_full_sha256":full,
+              "runner_sha256":RUNNER_SHA, "factory_sha256":FACTORY_SHA, "executor_sha256":EXECUTOR_SHA,
+              "external_intent":intent_reference, "authority":invocation["authority"],
+              "serial_authority":invocation["serial_authority"], "seed_capture":invocation["seed_capture"],
+              "github_run_id":int(RUN_ID), "github_run_attempt":1,
+              "source_head":os.environ["GITHUB_SHA"], "node_version":NODE_VERSION,
+              "native_last_metadata_save_outcome":"UNKNOWN_PRESERVED",
+              "native_and_cloud_execution_forbidden":True, "automatic_retry":False}
+    frontier = "refs/heads/p196-hosted-v18-frontier-%s-%s" % (invocation["offset"], full)
+    ordinal_ref = "refs/heads/p196-hosted-v18-ordinal-%s-%s" % (invocation["authority"]["sha256"], ordinal)
+    remote_claim_attempted = True
+    event("REMOTE_CLAIM_SEQUENCE_STARTING_NO_RUNNER", ordinal=ordinal, frontier=frontier, ordinal_ref=ordinal_ref)
+    per_batch = []
+    for label, ref in (("frontier", frontier), ("ordinal", ordinal_ref)):
+        file_path = "research/checkpoints/13b-hosted-v18-production/claims/" + label + "-" + full + "-" + str(ordinal) + ".json"
+        receipt = create_ref_record(ref, file_path, record, latest_boundary["manifest"]["commit"])
+        bound = {"ordinal":ordinal, "kind":label, **receipt}
+        per_batch.append(bound)
+        remote_claims.append(bound)
+        save_new(H / ("batch_%06d_REMOTE_%s_CLAIM.json" % (ordinal, label.upper())), canonical(bound))
+    require(len(per_batch) == 2, "Both permanent external claims before unchanged executor run")
+    event("REMOTE_CLAIMS_BOUND_NO_RUNNER_YET", ordinal=ordinal, claims=per_batch)
+    return per_batch
+
+def external_intent(invocation, ordinal, intent_file):
+    raw = read_bounded(intent_file)
+    intent = canonical_data(intent_file)
+    require(intent.get("ordinal") == ordinal and intent.get("offset") == invocation["offset"], "Exact next intent scope")
+    ref = "refs/heads/p196-hosted-v18-serial-intent-" + RUN_ID + "-" + str(ordinal)
+    file_path = "research/checkpoints/13b-hosted-v18-production/serial-intents/run" + RUN_ID + "/ordinal" + str(ordinal) + ".json"
+    receipt = create_ref_record(ref, file_path, intent, latest_boundary["manifest"]["commit"])
+    require(receipt["sha256"] == sha(raw), "Externally saved canonical bare intent")
+    reference = reference_from(receipt, raw)
+    save_new(H / ("batch_%06d_EXTERNAL_INTENT.json" % ordinal), canonical(reference))
+    return intent, reference
+
+def main(invocation_file, invocation_pin):
+    global owned_root, current_ordinal, latest_boundary
+    require(os.environ.get("GITHUB_REPOSITORY") == REPO and
+            os.environ.get("GITHUB_RUN_ATTEMPT") == "1" and RUN_ID.isdigit() and
+            SHA40.fullmatch(os.environ.get("GITHUB_SHA", "")), "One first-attempt hosted source head")
+    require(not ROOT.exists(), "Fresh isolated root; never replace a surviving journal")
+    ROOT.mkdir(parents=True, mode=0o700)
+    H.mkdir(parents=True, mode=0o700)
+    owned_root = True
+    raw = read_bounded(invocation_file, 2 * 1024 * 1024)
+    require(sha(raw) == invocation_pin, "Exact independently reviewed serial invocation")
+    invocation = json.loads(raw)
+    require(invocation.get("schema") == "p196-hosted-v18-serial-invocation-v2" and
+            invocation.get("status") == "FROZEN_REVIEWED_FOR_ONE_SERIAL_JOB",
+            "Unbound completed-capture/source-review holds cannot run")
+    require(invocation.get("offset") in (0, 2) and
+            type(invocation.get("first_completed_ordinal")) is int and invocation["first_completed_ordinal"] >= 2 and
+            type(invocation.get("maximum_additional_batches")) is int and
+            1 <= invocation["maximum_additional_batches"] <= MAX_ADDITIONAL_BATCHES and
+            invocation["first_completed_ordinal"] + invocation["maximum_additional_batches"] <= 9007199254740991,
+            "One fixed offset and at most ten additional safe contiguous global ordinals")
+    budget = invocation.get("budget", {})
+    require(type(budget.get("milliseconds")) is int and 1 <= budget["milliseconds"] <= 55000 and
+            type(budget.get("max_decisions")) is int and 1 <= budget["max_decisions"] <= 10000,
+            "Original bounded runner arguments")
+    require(invocation.get("limits") == {
+        "work_seconds":WORK_SECONDS, "hard_seconds":HARD_SECONDS,
+        "physical_child_timeout_seconds":PHYSICAL_TIMEOUT,
+        "minimum_boundary_reserve_seconds":MIN_BOUNDARY_RESERVE},
+        "Fixed controller and preservation bounds")
+    require(invocation.get("runner_sha256") == RUNNER_SHA and invocation.get("factory_sha256") == FACTORY_SHA and
+            invocation.get("executor_sha256") == EXECUTOR_SHA and invocation.get("adapter_sha256") == ADAPTER_SHA and
+            invocation.get("helper_sha256") == HELPER_SHA, "Unchanged runtime and exact new data helper")
+    save_new(H / "INVOCATION.json", raw)
+    require(subprocess.check_output(["node", "--version"], text=True).strip() == NODE_VERSION,
+            "Same qualified pinned Node runtime")
+    resources()
+    expected = invocation.get("transport_source_hashes", {})
+    require(set(expected) == {"hosted_serial.py", "serial_boundary.cjs",
+                             "v18_production_batch_once.cjs", "native_adapter_sequential_keys.cjs"},
+            "Complete exact transport sources")
+    for name, pin in expected.items():
+        require(SHA64.fullmatch(pin) and file_sha(SOURCE_DIR / name) == pin, "Exact checked-out source")
+        save_new(H / "sources" / name, read_bounded(SOURCE_DIR / name))
+    require(expected["serial_boundary.cjs"] == HELPER_SHA and
+            expected["v18_production_batch_once.cjs"] == EXECUTOR_SHA and
+            expected["native_adapter_sequential_keys.cjs"] == ADAPTER_SHA, "Runtime source identity")
+    authority_file = component(invocation["authority"])
+    authority = json_data(authority_file)
+    require(authority.get("schema") == "p196-hosted-v18-exclusive-authority-v1" and
+            authority.get("status") == "HOSTED_ONLY_NATIVE_AND_CLOUD_BLOCKED" and
+            authority.get("native_and_cloud_execution_forbidden") is True and
+            authority.get("root_serializes_all_invocations") is True and
+            authority.get("native_last_metadata_save_outcome") == "UNKNOWN_PRESERVED",
+            "Original exclusive authority and native uncertainty retained")
+    serial_file = component(invocation["serial_authority"])
+    serial = json_data(serial_file)
+    require(serial.get("schema") == "p196-hosted-v18-serial-authority-v2" and
+            serial.get("status") == "ROOT_ACCEPTED_COMPLETED_SERIAL_CAPTURE_AND_REVIEWED_CONTINUATION" and
+            serial.get("completed_serial_capture_accepted_by_root") is True and
+            serial.get("root_serializes_all_invocations") is True and
+            serial.get("native_and_cloud_execution_forbidden") is True and
+            serial.get("automatic_retry") is False, "Explicit completed-capture root handoff and final source review")
+    for field in ("authority", "seed_capture", "first_native_intent", "root_metadata_handoff",
+                  "seed_serial_authority", "seed_transport_source_hashes",
+                  "offset", "first_completed_ordinal", "maximum_additional_batches", "budget", "limits",
+                  "transport_source_hashes"):
+        require(serial.get(field) == invocation.get(field), "Exact reviewed serial authority field " + field)
+    validate_reference(serial["source_review"])
+    review_file = component(serial["source_review"])
+    validate_reference(serial["seed_capture_root_acceptance"])
+    acceptance_file = component(serial["seed_capture_root_acceptance"])
+    validate_reference(invocation["seed_serial_authority"])
+    seed_file = component(invocation["seed_capture"])
+    seed = json_data(seed_file)
+    require(seed.get("github_run_id") == serial.get("seed_successful_run_id") and
+            seed.get("source_head") == serial.get("seed_successful_source_head"), "Exact accepted completed serial run")
+    template_file = component(invocation["first_native_intent"])
+    canonical_data(template_file)
+    handoff_file = component(invocation["root_metadata_handoff"])
+    require(serial.get("journal_checkpoint_rewrite") is False and
+            serial.get("metadata_handoff_mode") == "PRESERVE_EXTERNAL_FOR_ROOT_PROMOTION",
+            "Explicit later metadata handoff without rewriting the accepted journal")
+    save_new(H / "ORIGINAL_AUTHORITY.json", read_bounded(authority_file))
+    save_new(H / "SERIAL_AUTHORITY.json", read_bounded(serial_file))
+    save_new(H / "INTEGRATED_SOURCE_REVIEW.json", read_bounded(review_file))
+    save_new(H / "ROOT_SERIAL_CAPTURE_ACCEPTANCE.json", read_bounded(acceptance_file))
+    save_new(H / "SEED_CAPTURE_MANIFEST.json", read_bounded(seed_file))
+    save_new(H / "FIRST_NATIVE_INTENT.json", read_bounded(template_file))
+    save_new(H / "ROOT_PROMOTION_METADATA.json", read_bounded(handoff_file))
+    event("DATA_ONLY_EXACT_CAPTURE_RESTORE_STARTED", seed=invocation["seed_capture"])
+    restore_capture(invocation, seed)
+    require(file_sha(ROOT / "v18_production_batch_once.cjs") == expected["v18_production_batch_once.cjs"] and
+            file_sha(ROOT / "native_adapter_sequential_keys.cjs") == expected["native_adapter_sequential_keys.cjs"],
+            "Restored runtime equals independently pinned source")
+    saved_seed_boundary = verify_serial_seed_records(invocation, seed)
+    current_ordinal = invocation["first_completed_ordinal"]
+    old_prefix = "hosted_serial/%d/" % seed["github_run_id"]
+    old_tag = "batch_%06d_run" % current_ordinal
+    original_paths = {"child_exit":old_prefix + old_tag + ".exit.json",
+                      "stdout":old_prefix + old_tag + ".stdout",
+                      "stderr":old_prefix + old_tag + ".stderr"}
+    original_index = {entry["path"]:entry for entry in seed["complete_files"]}
+    original_exit_files = []
+    for relative in (original_paths["child_exit"], original_paths["stdout"], original_paths["stderr"],
+                     "native_journal/runs/v18_production_batch_%d.outcome.json" % current_ordinal,
+                     "native_journal/runs/v18_production_batch_%d.claim.json" % current_ordinal,
+                     old_prefix + "boundary_%06d.stdout" % current_ordinal, old_prefix + "SERIAL_STOP.json"):
+        entry = original_index[relative]
+        file = relative_path(relative)
+        require(file.stat().st_size == entry["bytes"] and file_sha(file) == entry["sha256"],
+                "Original immutable serial manifest binds the selected raw exit, outcome and clean stop")
+        original_exit_files.append({"path":relative, "sha256":entry["sha256"],
+                                    "bytes":entry["bytes"], "parts":entry["parts"]})
+    boundary, boundary_file = collect_boundary(invocation, current_ordinal, "seed", {
+        "kind":"ROOT_ACCEPTED_COMPLETED_SERIAL_CAPTURE", "manifest":invocation["seed_capture"],
+        "original_exit_files":original_exit_files,
+        "github_run_id":seed["github_run_id"], "source_head":seed["source_head"]}, original_paths)
+    require({k:v for k,v in boundary.items() if k != "native_collected_exit"} ==
+            {k:v for k,v in saved_seed_boundary.items() if k != "native_collected_exit"},
+            "Fresh data-only validation exactly recovers the original completed frontier")
+    latest_boundary = publish_capture("boundary_%06d" % current_ordinal, invocation, None, boundary)
+    boundaries.append(latest_boundary)
+    stop = "ADDITIONAL_BATCH_LIMIT_REACHED"
+    node = ["node", "--max-old-space-size=6144"]
+    for ordinal in range(invocation["first_completed_ordinal"] + 1,
+                         invocation["first_completed_ordinal"] + invocation["maximum_additional_batches"] + 1):
+        if boundary["stop_reasons"]:
+            stop = "COMPLETED_PREDECESSOR_REQUIRES_STOP:" + ",".join(boundary["stop_reasons"])
+            break
+        if time.monotonic() - STARTED + PHYSICAL_TIMEOUT + MIN_BOUNDARY_RESERVE + 275 >= WORK_SECONDS:
+            stop = "BOUNDED_JOB_WINDOW_REACHED_BEFORE_NEXT_INTENT"
+            break
+        resources()
+        current_ordinal = ordinal
+        tag = "batch_%06d" % ordinal
+        options = ["--offset", str(invocation["offset"]), "--ordinal", str(ordinal),
+                   "--executor-sha256", EXECUTOR_SHA, "--runner-key", invocation["runner_source_key"],
+                   "--publisher-key", invocation["publisher_source_key"]]
+        inspection_file = child(tag + "_inspect",
+            node + [str(ROOT / "v18_production_batch_once.cjs"), "inspect"] + options)
+        inspection = canonical_data(inspection_file)
+        require(inspection.get("status") == "DATA_ONLY_READY_INPUT_SNAPSHOT_NO_INTENT_OR_CLAIM" and
+                inspection.get("source_evaluations") == inspection.get("model_instances") == inspection.get("store_writes") == 0,
+                "Actual fresh original inspection before each batch")
+        intent_file = data_helper("intent_%06d" % ordinal, "intent", {
+            "schema":"p196-hosted-v18-serial-intent-config-v1",
+            "first_completed_ordinal":invocation["first_completed_ordinal"],
+            "maximum_additional_batches":invocation["maximum_additional_batches"],
+            "offset":invocation["offset"], "budget":budget,
+            "boundary":local_pin(boundary_file), "inspection":local_pin(inspection_file),
+            "template":local_pin(H / "FIRST_NATIVE_INTENT.json"),
+            "inspection_exit_sha256":file_sha(H / (tag + "_inspect.exit.json")),
+            "collected_exit_reference":latest_boundary["collected_exit"],
+            "boundary_manifest_reference":latest_boundary["manifest"],
+            "serial_authority":invocation["serial_authority"]})
+        intent, intent_reference = external_intent(invocation, ordinal, intent_file)
+        full_options = options + ["--intent-file", str(intent_file),
+            "--intent-sha256", intent_reference["sha256"],
+            "--intent-commit", intent_reference["commit"], "--intent-path", intent_reference["path"]]
+        child(tag + "_save_intent",
+            node + [str(ROOT / "v18_production_batch_once.cjs"), "save-intent"] + full_options)
+        event("PRECLAIM_RESOURCE_CHECK", ordinal=ordinal, resources=resources())
+        require(time.monotonic() - STARTED + PHYSICAL_TIMEOUT + MIN_BOUNDARY_RESERVE < WORK_SECONDS,
+                "Time reserve still required before either permanent claim")
+        claim_frontier(invocation, intent, intent_reference, ordinal)
+        child(tag + "_run", node + [str(ROOT / "v18_production_batch_once.cjs"), "run"] + full_options,
+              timeout=PHYSICAL_TIMEOUT, physical=True)
+        boundary, boundary_file = collect_boundary(invocation, ordinal, tag + "_run", {
+            "kind":"ACTUAL_WAIT_COLLECTED_IN_THIS_SERIAL_JOB", "github_run_id":int(RUN_ID),
+            "source_head":os.environ["GITHUB_SHA"], "child_name":tag + "_run"})
+        latest_boundary = publish_capture("boundary_%06d" % ordinal, invocation, None, boundary)
+        boundaries.append(latest_boundary)
+    if boundary["stop_reasons"]:
+        stop = "COMPLETED_PREDECESSOR_REQUIRES_STOP:" + ",".join(boundary["stop_reasons"])
+    save_new(H / "SERIAL_STOP.json", canonical({
+        "schema":"p196-hosted-v18-serial-stop-v1", "status":"BOUNDED_COMPLETE_BOUNDARY_STOP",
+        "reason":stop, "last_completed_ordinal":boundary["ordinal"],
+        "additional_batches_completed":len(boundaries)-1,
+        "run_commands_started":run_commands_started, "run_commands_exited":run_commands_exited,
+        "last_complete_capture":latest_boundary, "root_metadata_handoff":invocation["root_metadata_handoff"],
+        "journal_checkpoint_rewritten":False, "automatic_retry":False}))
+    event("SERIAL_SEQUENCE_STOPPED_AT_COMPLETE_BOUNDARY", reason=stop, ordinal=boundary["ordinal"])
+    return invocation
+
+if __name__ == "__main__":
+    invocation, failure = None, None
+    try:
+        require(len(sys.argv) == 3 and SHA64.fullmatch(sys.argv[2]), "Exact invocation file and pinned digest")
+        invocation = main(sys.argv[1], sys.argv[2])
+    except BaseException as error:
+        failure = {"schema":"p196-hosted-v18-serial-failure-v1",
+                   "status":"STOPPED_PARTIAL_OR_UNKNOWN_NO_AUTOMATIC_RETRY",
+                   "error_type":type(error).__name__, "error":str(error),
+                   "current_ordinal":current_ordinal,
+                   "run_commands_started":run_commands_started, "run_commands_exited":run_commands_exited,
+                   "remote_claim_attempted":remote_claim_attempted, "remote_claims":remote_claims,
+                   "latest_complete_boundary":latest_boundary, "automatic_retry":False}
+        if owned_root:
+            save_new(H / "SERIAL_FAILURE.json", canonical(failure))
+        print(json.dumps(failure, separators=(",", ":")), file=sys.stderr, flush=True)
+    finally:
+        if owned_root:
+            try:
+                if invocation is None and (H / "INVOCATION.json").is_file():
+                    invocation = json_data(H / "INVOCATION.json")
+                publish_capture("final", invocation, failure)
+            except BaseException as error:
+                preservation = {"schema":"p196-hosted-v18-serial-preservation-failure-v1",
+                                "status":"LOCAL_JOURNAL_RETAINED_REQUIRE_ORIGINAL_ARTIFACT_INTAKE",
+                                "error_type":type(error).__name__, "error":str(error),
+                                "current_ordinal":current_ordinal,
+                                "run_commands_started":run_commands_started,
+                                "run_commands_exited":run_commands_exited,
+                                "automatic_retry":False}
+                try:
+                    save_new(H / "PRESERVATION_FAILURE.json", canonical(preservation))
+                except BaseException as local_error:
+                    preservation["local_record_error"] = type(local_error).__name__ + ": " + str(local_error)
+                print(json.dumps(preservation, separators=(",", ":")), file=sys.stderr, flush=True)
+                if failure is None:
+                    failure = preservation
+    sys.exit(1 if failure is not None else 0)

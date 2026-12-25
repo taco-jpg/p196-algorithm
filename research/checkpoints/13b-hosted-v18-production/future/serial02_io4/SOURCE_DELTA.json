@@ -1,0 +1,175 @@
+{
+  "schema": "p196-hosted-v18-serial-immutable-io-option-delta-v1",
+  "status": "OPTIONAL_SOURCE_ONLY_UNRUN",
+  "parent_source_commit": "5e0f8c78c885c2caee4d7e270c5dc631e9c13d0c",
+  "original_python_sha256": "263eb1ca1ef28fb3af049698f5a1e1dc9885dca8d1b6eb3b6c292f5a5969e90c",
+  "new_python_sha256": "d6a986687446f06f4864ee06b1659f26c988f7f666c3031d6f5e5a32965408d0",
+  "exact_inverse": true,
+  "source_edit_groups": [
+    {
+      "label": "bounded_immutable_worker_import",
+      "before": "import base64, hashlib, json, os, pathlib, re, shutil, signal, subprocess, sys, time, urllib.error, urllib.parse, urllib.request\n",
+      "after": "import base64, hashlib, json, os, pathlib, re, shutil, signal, subprocess, sys, time, urllib.error, urllib.parse, urllib.request\nfrom concurrent.futures import ThreadPoolExecutor\nimport threading\n"
+    },
+    {
+      "label": "larger_preservation_window_same_physical_budget",
+      "before": "WORK_SECONDS = 2400\nHARD_SECONDS = 3000",
+      "after": "WORK_SECONDS = 3600\nHARD_SECONDS = 4200"
+    },
+    {
+      "label": "fixed_pool_limit_and_coordinator_state",
+      "before": "part_cache = {}\nboundaries = []",
+      "after": "part_cache = {}\nIMMUTABLE_BLOB_WORKERS = 4\nMUTATION_START_INTERVAL_SECONDS = 1.0\nmutation_gate = threading.Lock()\nlast_mutation_started = None\nnetwork_limit_failure = threading.Event()\nnetwork_limit_evidence = {}\nimmutable_blob_write_attempts = {}\nimmutable_blob_failures = []\nboundaries = []"
+    },
+    {
+      "label": "observe_original_HTTP_status_before_error_wrapping",
+      "before": "def api(method, endpoint, body=None, allow404=False):\n    require(endpoint.startswith(\"/\") and \"..\" not in endpoint.split(\"/\"), \"Repository-relative API endpoint\")\n    token = os.environ.get(\"GITHUB_TOKEN\", \"\")\n    require(token, \"Scoped Actions repository token required\")\n    data = None if body is None else canonical(body)\n    request = urllib.request.Request(API + endpoint, data=data, method=method,\n        headers={\"Authorization\":\"Bearer \" + token, \"Accept\":\"application/vnd.github+json\",\n                 \"X-GitHub-Api-Version\":\"2022-11-28\", \"Content-Type\":\"application/json\",\n                 \"User-Agent\":\"p196-hosted-v18-data-transport\"})\n    for attempt in range(3):\n        try:\n            with urllib.request.urlopen(request, timeout=90) as response:\n                return json.loads(response.read())\n        except urllib.error.HTTPError as error:\n            if allow404 and error.code == 404:\n                return None\n            if method != \"GET\" or error.code not in (408, 500, 502, 503, 504) or attempt == 2:\n                raise RuntimeError(\"GitHub API %s %s returned %s; no mutation retry\" % (method, endpoint, error.code)) from None\n            print(json.dumps({\"status\":\"TRANSIENT_IDEMPOTENT_GET_RETRY\", \"endpoint\":endpoint, \"failed_attempt\":attempt + 1, \"http_status\":error.code}, separators=(\",\", \":\")), flush=True)\n        except (ConnectionError, TimeoutError, urllib.error.URLError) as error:\n            reason = error.reason if isinstance(error, urllib.error.URLError) else error\n            if method != \"GET\" or not isinstance(reason, (ConnectionError, TimeoutError)) or attempt == 2:\n                raise\n            print(json.dumps({\"status\":\"TRANSIENT_IDEMPOTENT_GET_RETRY\", \"endpoint\":endpoint, \"failed_attempt\":attempt + 1, \"error_type\":type(reason).__name__}, separators=(\",\", \":\")), flush=True)\n        time.sleep(attempt + 1)\n    raise RuntimeError(\"Unreachable bounded GET retry state\")\n\n",
+      "after": "def api(method, endpoint, body=None, allow404=False):\n    require(endpoint.startswith(\"/\") and \"..\" not in endpoint.split(\"/\"), \"Repository-relative API endpoint\")\n    token = os.environ.get(\"GITHUB_TOKEN\", \"\")\n    require(token, \"Scoped Actions repository token required\")\n    data = None if body is None else canonical(body)\n    request = urllib.request.Request(API + endpoint, data=data, method=method,\n        headers={\"Authorization\":\"Bearer \" + token, \"Accept\":\"application/vnd.github+json\",\n                 \"X-GitHub-Api-Version\":\"2022-11-28\", \"Content-Type\":\"application/json\",\n                 \"User-Agent\":\"p196-hosted-v18-data-transport\"})\n    for attempt in range(3):\n        require(not network_limit_failure.is_set(), \"Observed HTTP403/429 forbids a further request or GET retry\")\n        try:\n            with urllib.request.urlopen(request, timeout=90) as response:\n                return json.loads(response.read())\n        except urllib.error.HTTPError as error:\n            if error.code in (403, 429):\n                network_limit_evidence.update({\"status\":\"HTTP403_OR_429_STOP_NO_RECOVERY\",\n                                               \"method\":method, \"endpoint\":endpoint, \"http_status\":error.code})\n                network_limit_failure.set()\n            if allow404 and error.code == 404:\n                return None\n            if method != \"GET\" or error.code not in (408, 500, 502, 503, 504) or attempt == 2:\n                raise RuntimeError(\"GitHub API %s %s returned %s; no mutation retry\" % (method, endpoint, error.code)) from None\n            print(json.dumps({\"status\":\"TRANSIENT_IDEMPOTENT_GET_RETRY\", \"endpoint\":endpoint, \"failed_attempt\":attempt + 1, \"http_status\":error.code}, separators=(\",\", \":\")), flush=True)\n        except (ConnectionError, TimeoutError, urllib.error.URLError) as error:\n            reason = error.reason if isinstance(error, urllib.error.URLError) else error\n            if method != \"GET\" or not isinstance(reason, (ConnectionError, TimeoutError)) or attempt == 2:\n                raise\n            print(json.dumps({\"status\":\"TRANSIENT_IDEMPOTENT_GET_RETRY\", \"endpoint\":endpoint, \"failed_attempt\":attempt + 1, \"error_type\":type(reason).__name__}, separators=(\",\", \":\")), flush=True)\n        time.sleep(attempt + 1)\n    raise RuntimeError(\"Unreachable bounded GET retry state\")\n\n"
+    },
+    {
+      "label": "one_serial_mutation_gate_and_fatal_rate_access_boundary",
+      "before": "def api(method, endpoint, body=None, allow404=False):\n    reserve = 275 if method == \"GET\" else 95\n    require(time.monotonic() - STARTED + reserve < HARD_SECONDS,\n            \"Outer deadline: preserve remaining local evidence; no further network mutation or invocation\")\n    return reviewed_api(method, endpoint, body=body, allow404=allow404)\n",
+      "after": "def api(method, endpoint, body=None, allow404=False):\n    global last_mutation_started\n    require(not network_limit_failure.is_set(), \"Observed HTTP403/429 forbids further network work in this job\")\n    reserve = 275 if method == \"GET\" else 95\n    require(time.monotonic() - STARTED + reserve < HARD_SECONDS,\n            \"Outer deadline: preserve remaining local evidence; no further network mutation or invocation\")\n    if method == \"POST\":\n        with mutation_gate:\n            require(not network_limit_failure.is_set(), \"Observed HTTP403/429 blocks queued mutations\")\n            if last_mutation_started is not None:\n                delay = MUTATION_START_INTERVAL_SECONDS - (time.monotonic() - last_mutation_started)\n                if delay > 0:\n                    time.sleep(delay)\n            require(not network_limit_failure.is_set() and\n                    time.monotonic() - STARTED + reserve < HARD_SECONDS,\n                    \"Mutation still needs exact deadline and no observed access/rate failure\")\n            last_mutation_started = time.monotonic()\n            return reviewed_api(method, endpoint, body=body, allow404=allow404)\n    return reviewed_api(method, endpoint, body=body, allow404=allow404)\n"
+    },
+    {
+      "label": "deduplicated_joined_immutable_blob_reads_and_serial_creations",
+      "before": "def put_part(raw):\n    digest = sha(raw)\n    git_blob = hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest()\n    old = part_cache.get(digest)\n    if old is not None:\n        require(old == (git_blob, len(raw)), \"Previously authenticated part identity\")\n        return git_blob\n    made = create_blob(raw)\n    require(made == git_blob, \"New exact part\")\n    part_cache[digest] = (made, len(raw))\n    return made\n\n",
+      "after": "def immutable_blob_group(operation, jobs):\n    require(operation in (\"GET_EXISTING_BLOB\", \"CREATE_IMMUTABLE_BLOB\") and\n            1 <= len(jobs) <= IMMUTABLE_BLOB_WORKERS and\n            len({job[\"sha256\"] for job in jobs}) == len(jobs),\n            \"At most four independent unique-digest immutable blob operations\")\n    def task(job):\n        if operation == \"GET_EXISTING_BLOB\":\n            file = component(job[\"reference\"])\n            raw = read_bounded(file, CHUNK)\n            git_blob = hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest()\n            require(len(raw) == job[\"bytes\"] and sha(raw) == job[\"sha256\"] and git_blob == job[\"blob_sha\"],\n                    \"Exact immutable prefetch bytes, SHA256 and Git blob identity\")\n            return {\"sha256\":job[\"sha256\"], \"bytes\":job[\"bytes\"], \"blob_sha\":job[\"blob_sha\"],\n                    \"cache_path\":file.relative_to(ROOT).as_posix()}\n        blob = create_blob(job[\"raw\"])\n        require(blob == job[\"blob_sha\"], \"Exact immutable creation and readback\")\n        return {\"sha256\":job[\"sha256\"], \"bytes\":job[\"bytes\"], \"blob_sha\":blob}\n    results, failures, pending = [], [], []\n    with ThreadPoolExecutor(max_workers=IMMUTABLE_BLOB_WORKERS, thread_name_prefix=\"immutable_blob\") as pool:\n        for index, job in enumerate(jobs):\n            try:\n                pending.append((job, pool.submit(task, job)))\n            except BaseException as error:\n                failures.append({\"sha256\":job[\"sha256\"], \"bytes\":job[\"bytes\"], \"blob_sha\":job[\"blob_sha\"],\n                                 \"status\":\"SUBMISSION_FAILED_NO_AUTOMATIC_RETRY\",\n                                 \"error_type\":type(error).__name__, \"error\":str(error)})\n                for remaining in jobs[index + 1:]:\n                    failures.append({\"sha256\":remaining[\"sha256\"], \"bytes\":remaining[\"bytes\"],\n                                     \"blob_sha\":remaining[\"blob_sha\"], \"status\":\"NOT_SUBMITTED_AFTER_FAILURE\"})\n                break\n        for job, future in pending:\n            try:\n                result = future.result()\n                require(result[\"sha256\"] == job[\"sha256\"] and result[\"bytes\"] == job[\"bytes\"] and\n                        result[\"blob_sha\"] == job[\"blob_sha\"], \"Exact joined immutable worker result\")\n                part_cache[job[\"sha256\"]] = (job[\"blob_sha\"], job[\"bytes\"])\n                results.append({\"status\":\"VERIFIED\", **result})\n                if operation == \"CREATE_IMMUTABLE_BLOB\":\n                    immutable_blob_write_attempts[job[\"sha256\"]][\"status\"] = \"VERIFIED\"\n            except BaseException as error:\n                failures.append({\"sha256\":job[\"sha256\"], \"bytes\":job[\"bytes\"], \"blob_sha\":job[\"blob_sha\"],\n                                 \"status\":\"FAILED_OR_UNKNOWN_NO_AUTOMATIC_RETRY\",\n                                 \"error_type\":type(error).__name__, \"error\":str(error)})\n                if operation == \"CREATE_IMMUTABLE_BLOB\":\n                    immutable_blob_write_attempts[job[\"sha256\"]][\"status\"] = \"FAILED_OR_UNKNOWN_NO_RETRY\"\n    if failures:\n        if operation == \"CREATE_IMMUTABLE_BLOB\":\n            for failed in failures:\n                immutable_blob_write_attempts[failed[\"sha256\"]][\"status\"] = failed[\"status\"]\n        record = {\"schema\":\"p196-hosted-v18-immutable-blob-io-failure-v1\",\n                  \"status\":\"ALL_SUBMITTED_WORK_JOINED_PARTIAL_EVIDENCE_RETAINED\",\n                  \"operation\":operation, \"maximum_workers\":IMMUTABLE_BLOB_WORKERS,\n                  \"verified\":results, \"failures\":failures, \"automatic_post_retry\":False,\n                  \"physical_or_claim_operations_in_pool\":0,\n                  \"network_limit_evidence\":network_limit_evidence,\n                  \"mutative_requests_serialized\":True, \"minimum_mutation_start_spacing_seconds\":MUTATION_START_INTERVAL_SECONDS}\n        immutable_blob_failures.append(record)\n        save_new(H / \"immutable_blob_failures\" / (\"%04d.json\" % len(immutable_blob_failures)), canonical(record))\n        raise RuntimeError(\"Immutable blob group failed after all submitted tasks were joined; no automatic POST retry\")\n    require(len(results) == len(jobs), \"Every immutable operation joined and verified\")\n    return results\n\n\ndef prefetch_capture_blobs(entries):\n    unique = {}\n    for entry in entries:\n        size, parts = entry.get(\"bytes\"), entry.get(\"parts\")\n        require(type(size) is int and 0 <= size <= MAX_SINGLE_FILE and\n                SHA64.fullmatch(entry.get(\"sha256\", \"\")), \"Exact bounded original file\")\n        require(isinstance(parts, list) and 1 <= len(parts) <= MAX_SINGLE_FILE // CHUNK + 1 and\n                [part.get(\"index\") for part in parts] == list(range(len(parts))) and\n                sum(part.get(\"bytes\", -1) for part in parts) == size,\n                \"Complete contiguous original immutable chunks before prefetch\")\n        for part in parts:\n            require(type(part.get(\"bytes\")) is int and 0 <= part[\"bytes\"] <= CHUNK and\n                    (part[\"bytes\"] > 0 or size == 0 and len(parts) == 1),\n                    \"Bounded original immutable chunk\")\n            reference = {\"kind\":\"git_blob\", \"repository\":REPO, \"blob_sha\":part[\"blob_sha\"],\n                         \"sha256\":part[\"sha256\"], \"bytes\":part[\"bytes\"]}\n            validate_reference(reference)\n            job = {\"sha256\":part[\"sha256\"], \"bytes\":part[\"bytes\"],\n                   \"blob_sha\":part[\"blob_sha\"], \"reference\":reference}\n            old = unique.get(job[\"sha256\"])\n            require(old is None or old == job, \"Unique digest has one exact original blob identity\")\n            unique[job[\"sha256\"]] = job\n    jobs = list(unique.values())\n    for start in range(0, len(jobs), IMMUTABLE_BLOB_WORKERS):\n        immutable_blob_group(\"GET_EXISTING_BLOB\", jobs[start:start + IMMUTABLE_BLOB_WORKERS])\n    require(all(part_cache.get(job[\"sha256\"]) == (job[\"blob_sha\"], job[\"bytes\"]) for job in jobs),\n            \"All original immutable chunks are joined and verified before restoring any capture file\")\n\n\ndef put_parts(raw_parts):\n    require(1 <= len(raw_parts) <= IMMUTABLE_BLOB_WORKERS, \"At most four bounded immutable chunk buffers\")\n    requested, jobs = [], {}\n    for raw in raw_parts:\n        digest = sha(raw)\n        git_blob = hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest()\n        identity = (git_blob, len(raw))\n        requested.append((digest, identity))\n        old = part_cache.get(digest)\n        if old is not None:\n            require(old == identity, \"Previously authenticated part identity\")\n            continue\n        prior = jobs.get(digest)\n        if prior is not None:\n            require((prior[\"blob_sha\"], prior[\"bytes\"]) == identity and prior[\"raw\"] == raw,\n                    \"Exact duplicate immutable content inside a bounded group\")\n            continue\n        require(digest not in immutable_blob_write_attempts,\n                \"An unverified immutable POST attempt is never retried in this job\")\n        jobs[digest] = {\"sha256\":digest, \"bytes\":len(raw), \"blob_sha\":git_blob, \"raw\":raw}\n    if jobs:\n        for digest, job in jobs.items():\n            immutable_blob_write_attempts[digest] = {\n                \"status\":\"RESERVED_ONCE\", \"bytes\":job[\"bytes\"], \"blob_sha\":job[\"blob_sha\"]}\n        immutable_blob_group(\"CREATE_IMMUTABLE_BLOB\", list(jobs.values()))\n    for digest, identity in requested:\n        require(part_cache.get(digest) == identity, \"Every requested immutable content is fully verified\")\n    return [identity[0] for digest, identity in requested]\n\n\ndef put_part(raw):\n    return put_parts([raw])[0]\n\n\n"
+    },
+    {
+      "label": "prefetch_all_exact_chunks_before_capture_restoration",
+      "before": "    require(0 <= total <= MAX_CAPTURE_BYTES, \"Bounded streamed capture total\")\n    receipt = []",
+      "after": "    require(0 <= total <= MAX_CAPTURE_BYTES, \"Bounded streamed capture total\")\n    prefetch_capture_blobs(entries)\n    receipt = []"
+    },
+    {
+      "label": "four_chunk_publication_buffer",
+      "before": "    tree_entries, files = [], []\n    for file in candidates:\n        relative = file.relative_to(ROOT).as_posix()\n        require(file.stat().st_size <= MAX_SINGLE_FILE, \"Bounded preserved file\")\n        parts = []\n        with open(file, \"rb\") as stream:\n            index = 0\n            while True:\n                raw = stream.read(CHUNK)\n                if not raw:\n                    break\n                blob = put_part(raw)\n                part_path = prefix + \"files/\" + relative + \".part\" + str(index).zfill(4)\n                tree_entries.append({\"path\":part_path, \"mode\":\"100644\", \"type\":\"blob\", \"sha\":blob})\n                parts.append({\"index\":index, \"path\":part_path, \"blob_sha\":blob, \"bytes\":len(raw), \"sha256\":sha(raw)})\n                index += 1\n        if not parts:\n            blob = put_part(b\"\")\n            part_path = prefix + \"files/\" + relative + \".part0000\"\n            tree_entries.append({\"path\":part_path, \"mode\":\"100644\", \"type\":\"blob\", \"sha\":blob})\n            parts.append({\"index\":0, \"path\":part_path, \"blob_sha\":blob, \"bytes\":0, \"sha256\":sha(b\"\")})\n        files.append({\"path\":relative, \"bytes\":file.stat().st_size, \"sha256\":file_sha(file), \"parts\":parts})\n",
+      "after": "    tree_entries, files, pending_parts = [], [], []\n    def flush_parts():\n        if not pending_parts:\n            return\n        blobs = put_parts([item[\"raw\"] for item in pending_parts])\n        for item, blob in zip(pending_parts, blobs):\n            item[\"part\"][\"blob_sha\"] = blob\n            item[\"tree_entry\"][\"sha\"] = blob\n        pending_parts.clear()\n    def queue_part(raw, part_path, parts, index):\n        part = {\"index\":index, \"path\":part_path, \"blob_sha\":None, \"bytes\":len(raw), \"sha256\":sha(raw)}\n        tree_entry = {\"path\":part_path, \"mode\":\"100644\", \"type\":\"blob\", \"sha\":None}\n        parts.append(part)\n        tree_entries.append(tree_entry)\n        pending_parts.append({\"raw\":raw, \"part\":part, \"tree_entry\":tree_entry})\n        if len(pending_parts) == IMMUTABLE_BLOB_WORKERS:\n            flush_parts()\n    for file in candidates:\n        relative = file.relative_to(ROOT).as_posix()\n        require(file.stat().st_size <= MAX_SINGLE_FILE, \"Bounded preserved file\")\n        parts = []\n        with open(file, \"rb\") as stream:\n            index = 0\n            while True:\n                raw = stream.read(CHUNK)\n                if not raw:\n                    break\n                part_path = prefix + \"files/\" + relative + \".part\" + str(index).zfill(4)\n                queue_part(raw, part_path, parts, index)\n                index += 1\n        if index == 0:\n            queue_part(b\"\", prefix + \"files/\" + relative + \".part0000\", parts, 0)\n        files.append({\"path\":relative, \"bytes\":file.stat().st_size, \"sha256\":file_sha(file), \"parts\":parts})\n    flush_parts()\n    require(not pending_parts and all(SHA40.fullmatch(entry[\"sha\"] or \"\") for entry in tree_entries) and\n            all(SHA40.fullmatch(part[\"blob_sha\"] or \"\") for file in files for part in file[\"parts\"]),\n            \"All immutable creation/readback work is joined and verified before any boundary publication\")\n"
+    }
+  ],
+  "exact_unchanged_stage_bodies": [
+    {
+      "name": "child",
+      "sha256": "a1c593d56d6eae045082a60e694d737ad1c0b89183f924b1c0ecf3b9d572acab",
+      "bytes": 2373,
+      "exact": true
+    },
+    {
+      "name": "data_helper",
+      "sha256": "c5e5e3451c243b839f7fc9b09aacd6404687e439d510a3d44254400a3a98c06e",
+      "bytes": 291,
+      "exact": true
+    },
+    {
+      "name": "serial_seed_scope",
+      "sha256": "40ffac15a387c2094f4bb5541d9b3af4f2f5b6c73d05a37cdda70d14b7359cdd",
+      "bytes": 4779,
+      "exact": true
+    },
+    {
+      "name": "verify_serial_seed_records",
+      "sha256": "6f55afa1e34aa87f531b0ce596a0eee48a4fd169d8a6dbe37a709aa7ed5f9a2a",
+      "bytes": 4145,
+      "exact": true
+    },
+    {
+      "name": "collect_boundary",
+      "sha256": "4e7df727dbb1f7c75bdc3f6a7f8c458925999c0329663e463c436062e6629d52",
+      "bytes": 1471,
+      "exact": true
+    },
+    {
+      "name": "claim_frontier",
+      "sha256": "4c90ff25da5e9b7b65aab92fd7e2c8b2eec5899ac37d288885badf5f326c59b3",
+      "bytes": 2152,
+      "exact": true
+    },
+    {
+      "name": "external_intent",
+      "sha256": "6303851dfca6b4ccf9c2ad480ff53354d34e4ad1c5e93b6f517eb3ccffe35fee",
+      "bytes": 809,
+      "exact": true
+    },
+    {
+      "name": "main",
+      "sha256": "99d1833082ea25bf81dff9a082c63a16f74b3987f019f7bc0bf18fc79ab42762",
+      "bytes": 15791,
+      "exact": true
+    }
+  ],
+  "template_delta": {
+    "paths": [
+      "INVOCATION.template.json",
+      "AUTHORITY.template.json"
+    ],
+    "shared_changes": {
+      "limits": {
+        "before": {
+          "work_seconds": 2400,
+          "hard_seconds": 3000,
+          "physical_child_timeout_seconds": 900,
+          "minimum_boundary_reserve_seconds": 180
+        },
+        "after": {
+          "work_seconds": 3600,
+          "hard_seconds": 4200,
+          "physical_child_timeout_seconds": 900,
+          "minimum_boundary_reserve_seconds": 180
+        }
+      },
+      "transport_source_hashes": {
+        "before": {
+          "hosted_serial.py": "263eb1ca1ef28fb3af049698f5a1e1dc9885dca8d1b6eb3b6c292f5a5969e90c",
+          "serial_boundary.cjs": "8587dfc8f2e6a7078e56cc2b93fca6e56580060495db03dc74d224316488ae58",
+          "v18_production_batch_once.cjs": "aaeb7aba7696bf4b7a24ceea18ae4d34e3fa7eef7fe0591348d596fbd4f7bbea",
+          "native_adapter_sequential_keys.cjs": "a327c388790d8dd07dd18001043b958b30ec58af15b76f0590b4e633abdf2030"
+        },
+        "after": {
+          "hosted_serial.py": "d6a986687446f06f4864ee06b1659f26c988f7f666c3031d6f5e5a32965408d0",
+          "serial_boundary.cjs": "8587dfc8f2e6a7078e56cc2b93fca6e56580060495db03dc74d224316488ae58",
+          "v18_production_batch_once.cjs": "aaeb7aba7696bf4b7a24ceea18ae4d34e3fa7eef7fe0591348d596fbd4f7bbea",
+          "native_adapter_sequential_keys.cjs": "a327c388790d8dd07dd18001043b958b30ec58af15b76f0590b4e633abdf2030"
+        }
+      }
+    },
+    "authority_qualification": "Explicit optional-I/O scope and actual-capture HOLD"
+  },
+  "workflow_delta": {
+    "before": "name: P196 hosted V18 bounded serial continuation\non:\n  push:\n    branches:\n      - p196-hosted-v18-production-serial02-HOLD\npermissions:\n  contents: write\nconcurrency:\n  group: p196-hosted-v18-production-exclusive\n  cancel-in-progress: false\njobs:\n  bounded:\n    if: github.run_attempt == 1\n    runs-on: ubuntu-24.04\n    timeout-minutes: 55\n    steps:\n      - name: Exact source checkout\n        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n        with:\n          persist-credentials: false\n      - name: Pinned qualified runtime\n        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020\n        with:\n          node-version: '24.24.0'\n          check-latest: false\n      - name: Reviewed successor from the completed serial journal\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: >-\n          python3 research/checkpoints/13b-hosted-v18-production/future/serial02/hosted_serial.py\n          research/checkpoints/13b-hosted-v18-production/future/serial02/INVOCATION.json\n          @REVIEWED_SERIAL_INVOCATION_SHA256@\n      - name: Preserve exact isolated directory even after a failed worker\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: P196_HostedV18_Exact_${{ github.run_id }}_${{ github.run_attempt }}\n          path: /home/runner/work/_temp/p196_hosted_v18_production01/\n          if-no-files-found: warn\n          include-hidden-files: true\n          retention-days: 90\n",
+    "after": "name: P196 hosted V18 bounded serial continuation\non:\n  push:\n    branches:\n      - p196-hosted-v18-production-serial02-io4-HOLD\npermissions:\n  contents: write\nconcurrency:\n  group: p196-hosted-v18-production-exclusive\n  cancel-in-progress: false\njobs:\n  bounded:\n    if: github.run_attempt == 1\n    runs-on: ubuntu-24.04\n    timeout-minutes: 75\n    steps:\n      - name: Exact source checkout\n        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n        with:\n          persist-credentials: false\n      - name: Pinned qualified runtime\n        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020\n        with:\n          node-version: '24.24.0'\n          check-latest: false\n      - name: Reviewed successor from the completed serial journal\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: >-\n          python3 research/checkpoints/13b-hosted-v18-production/future/serial02_io4/hosted_serial.py\n          research/checkpoints/13b-hosted-v18-production/future/serial02_io4/INVOCATION.json\n          @REVIEWED_SERIAL_INVOCATION_SHA256@\n      - name: Preserve exact isolated directory even after a failed worker\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: P196_HostedV18_Exact_${{ github.run_id }}_${{ github.run_attempt }}\n          path: /home/runner/work/_temp/p196_hosted_v18_production01/\n          if-no-files-found: warn\n          include-hidden-files: true\n          retention-days: 90\n"
+  },
+  "immutable_io": {
+    "maximum_workers": 4,
+    "deduplicate_by": "SHA256 with exact bytes and Git blob identity",
+    "capture_restore_barrier": "All unique original blobs prefetched and joined before any original capture file is restored",
+    "publication_barrier": "All chunks created/read back and joined before any tree, commit, ref, next intent or physical stage",
+    "all_post_requests_serialized": true,
+    "minimum_post_start_spacing_seconds": 1,
+    "post_retries": 0,
+    "unverified_immutable_post_digest_attempts": "Never repeated within the job",
+    "http403_429": "Stop further scheduled network work; no recovery or retry",
+    "failed_group": "Wait for all submitted tasks; preserve verified identities and failed-task records locally",
+    "chunk_buffers": 4,
+    "chunk_bytes": 524288
+  },
+  "unchanged": {
+    "helper": "8587dfc8f2e6a7078e56cc2b93fca6e56580060495db03dc74d224316488ae58",
+    "executor": "aaeb7aba7696bf4b7a24ceea18ae4d34e3fa7eef7fe0591348d596fbd4f7bbea",
+    "adapter": "a327c388790d8dd07dd18001043b958b30ec58af15b76f0590b4e633abdf2030",
+    "factory": "3d697e2c7bf957cc02cd3fec68c6dbee78f65c18671bc7792aaca5a50e228e95",
+    "runner": "b3f5a37e07d59d4f03e3665b10457a51eb27b20862e51b9b20856f623646873d",
+    "maximum_additional_batches": 10,
+    "runner_maximum_milliseconds": 55000,
+    "runner_maximum_decisions": 10000
+  },
+  "author_execution": {
+    "source_functions": 0,
+    "network_workers": 0,
+    "physical_models": 0,
+    "controls": 0,
+    "queries": 0,
+    "native_journal_writes": 0,
+    "remote_claims": 0,
+    "workflow_launches": 0
+  }
+}
