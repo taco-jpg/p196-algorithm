@@ -1,0 +1,15 @@
+# RIGHT7 isolated once-only executor
+
+This packet is source-only. It does not claim an executed query or accepted Lean gate.
+
+Load the exact existing query INPUT, QUERY, FRAMES76, and raw carry projection under their documented isolated namespace keys. Verify their published source hashes first. Read the actual accepted Converse/RootCheck proof, original compiler/replay evidence, and independent peer; record those exact immutable references in the required rootcheck_acceptance value only after those reads succeed.
+
+For one ordered block, create its permanent immutable external claim once, read that claim back from Git, and retain the exact claim and readback receipt under the block keys. The canonical claim hash is SHA256 of JSON.stringify(claim) followed by one LF byte. If the block index is positive, first publish the previous complete result and original trace records, read the immutable result record back, and bind its raw result digest and source/input/block identity. Keep the complete original previous result under its original result key (or restore those exact immutable bytes without reevaluation); the wrapper independently matches that result digest before entering the next block. A positive or unknown previous block ends the sequence.
+
+Call executeReviewedRightSevenBlockOnce(load, store, sha256, a, b) exactly once. The function receives the reviewed SHA256 helper and persistent functions.exec load/store adapters. It compiles the exact reviewed query declaration as JavaScript only after preserving its permanent local entry marker; it performs no Lean compilation. Its namespace wrapper rejects every query read/write outside the block's documented data. It returns the original query result and a collection receipt, while preserving the result, original attempts, every completed root, current active trace, and write-chain tail through store.
+
+Immediately export the original result, collection receipt, original attempt, executor attempt, active trace, and root records to immutable repository artifacts. Publish and read back a result reference before any next block. Do not serialize only counters or reconstruct an original result by rerunning its source. Any interrupted or unknown invocation retains its claim and available journal; do not repeat it. If publication fails after collection, recover the retained original bytes and repair publication without invoking the query again.
+
+The runtime is a V8 isolate, distinct from the held native V18 production runtime. No native production store keys are loaded, migrated, or rewritten. Neither prior RIGHT4/5/6 roots nor the native10 frontier are evaluated by this executor.
+
+A JavaScript return remains computational data. A positive literal root must separately satisfy the exact Lean checkRoot equality under the original kernel and accepted source. A First228 witness additionally requires an actual LeftCaps228 function with the same carry at every original edge. There is no P196 verdict or width7 exhaustion claim.
