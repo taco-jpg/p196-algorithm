@@ -1,13 +1,13 @@
-# R90 work continued by authenticated successor179
+# P196 continuation — original timeout preserved
 
-Original196 UNRESOLVED. This lane has112 accepted endpoint audits.
+Original196 remains UNRESOLVED. Accepted endpoint count112.
 
-## Newly accepted
-Original NG3/3/3 candidatefb47878abb19d971c2d75ea063bda790594bad90,run51775428889/job160062336830,event7310. Sources46a5/f9e170/5d74 all compiled, first SAME-object replayed, audited with std3 only. Evidenceb5905dfe0065872bd3b615bec2b3ef7501a0d120;root73edfdef0f15490252ad74082a102deb44708fdd;peersb52631f5950f8e58fb1659ecd056dbd811b5f5b0,0eebe9d1d4004ea8ca13c9ed1462f497d8eec193. OldFoundation7 bytes/stat unchanged; genuine3166→3596ledger adds3keys;653payloads+binding/noneMissing. No repeats. Rawacceptance0ce1 differs from semantic a59ce201. Completed NG workflow is retired here.
+Clean parent before failed retry:615021ed86caaf1cd3a1a1dfdfe864b5d8f8971c. Original changed-source retryee56f3b483df05f734cffd112b6d62ce54cb5788/run51776768308/job160066622656 exited124 at300.025 seconds. No new accepted replay/audit. Complete evidencefb492de7d22f3df475745ff398c83250526a50ce, root62dcd3472676e350fc2e6a56b88c11a6dc95ff24, independent4e23c8db/46004ebd. No theorem hotspot or successful Odd build is inferred from isolated.ilean. Workflow and unaccepted roots/registry are retired here; all original sources/evidence retained in the checkpoint packet.
 
-## Current proof pipeline
-Repaired Odd8e33 and Even3f2e have complete independent source reviews. Guarded2/2/2 intake463db6c9/manifest99329823, root978b99e9, same originalControl83/Foundation1/7/genuine3166ledger8 and300s/8GiBserial. Bind this exact clean base only, verify fresh paths absent, activate once. Never push the branch while its proof workflow is active.
+Active work: original artifact data-only diagnosis, Odd scalar-context reduction, Even explicit leading-column/context reduction. Keep public types and constraints unchanged. No unchanged batch rerun. FutureTwelve2/2/2 and Numeric1/1/2 acceptance guards remain null.
 
-Twelve2/2/2 and numeric1/1/2 remain guarded pending their genuine actual parent acceptance. New actual-historysource7dc6968db72710efce361513510b972d366f8537 is complete, VR reviewing; it imports pending23ed plus nowaccepted f9e/5d74. Zero prepares numericcompanions. CG's source notes/type preserve exact earlier canonical ages and full same-row identities.
+Numeric complete reciprocal-reviewed controller indexc0a360a587baaea33e1b410f8803acaa10db6d92; core42 checksfc31d6, companions27 checks1b75cd. Actual history7dc has30-check independent0795c2. Jointactual23ed+7dc plan dfbcf9 uses16 imports/112 products and genuinePrefix98 ledger,113 installed files,11 owners; original futureNumeric pins remain null.
 
-Generic2417source90fa retains nativeowner94; explicitdecline7301. Reuse eventualoriginalacceptance; no duplicateproof. Main99/104 coordinate canonical integration. TOOL_RESUME.json contains nonsecret stablejoin requestId and helper code; never persist the private session. CURRENT_STATE.json preserves all earlier complete receipts and failed variants.
+Original NG3/3/3 is accepted, event7310, evidenceb5905dfe. Never repeat it. Root94 retains generic2417 native ownership. Main belongs to99/104.
+
+Serotine successor179 continues90. Stable nonsecret joinrequestId r90-continuity-recovery-1798196569801-q7oaom0kkd; actual model GPT-6 Astra Pro, researcher. TOOL_RESUME.json has helper definitions. Never publish private session. Latest root event7329; resume room after7323 to include other agents.
