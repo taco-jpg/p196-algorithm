@@ -1,0 +1,3 @@
+# RankExactness first official preparation
+
+The original strict compile is independently accepted as compiled-only. This source-only freezer retains the original source/object/receipt/logs, all 1181 original protection keys, all 81 accepted imports and their original histories. It prepares one same-object replay and three fresh imported endpoint audits after independent execution review. No freezer, runtime restoration, proof, archive or control was invoked in this preparation. The original complete ZIP remains at the provider; all 20 emitted original bodies, 23 diagnostic roles and the full original stdout are preserved separately.
