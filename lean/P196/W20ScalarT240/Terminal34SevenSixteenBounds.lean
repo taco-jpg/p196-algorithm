@@ -119,6 +119,76 @@ private theorem phase33_two_headers (a z c A Z : Nat)
     rw [zm,zcm] at e2
     exact Or.inr ⟨rfl,rfl,pair.1,by omega,by omega⟩
 
+private theorem scalar_carry_bound (v c : Nat)
+    (hv : v≤18) (hc : c≤1) : (v+c)/10≤1 := by
+  omega
+
+private theorem phase32_head_scalar (p j : Nat)
+    (hp : p≤18) (hj : j≤1)
+    (he : (p+1)%10+(18+(p+j)/10)%10=10) :
+    p=1 ∨ p=10 := by
+  have bits : (p+j)/10=0 ∨ (p+j)/10=1 := by omega
+  rcases bits with bit | bit <;> simp [bit] at he <;> omega
+
+private theorem phase32_third_from_three (p q k : Nat)
+    (hp : p=1 ∨ p=10) (hq : q≤18) (hk : k≤1)
+    (he : (q+(p+1)/10)%10+(p+(q+k)/10)%10=3) :
+    q=2 ∨ q=11 := by
+  have bits : (q+k)/10=0 ∨ (q+k)/10=1 := by omega
+  rcases hp with rfl | rfl <;> rcases bits with bit | bit <;>
+    simp [bit] at he <;> omega
+
+private theorem phase32_third_from_seven (p q k : Nat)
+    (hp : p=1 ∨ p=10) (hq : q≤18) (hk : k≤1)
+    (he : (q+(p+1)/10)%10+(p+(q+k)/10)%10=7) :
+    q=6 ∨ q=15 := by
+  have bits : (q+k)/10=0 ∨ (q+k)/10=1 := by omega
+  rcases hp with rfl | rfl <;> rcases bits with bit | bit <;>
+    simp [bit] at he <;> omega
+
+private theorem phase32_stable_low_carry (q l : Nat)
+    (hq : q=2 ∨ q=11 ∨ q=6 ∨ q=15) (hl : l≤1) :
+    (q+l)/10=q/10 := by
+  rcases hq with rfl | rfl | rfl | rfl <;> omega
+
+private theorem phase32_fourth_from_six (q r k : Nat)
+    (hq : q=2 ∨ q=11) (hr : r≤18) (hk : k≤1)
+    (he : (r+q/10)%10+(q+(r+k)/10)%10=6) :
+    r=4 ∨ r=13 := by
+  have bits : (r+k)/10=0 ∨ (r+k)/10=1 := by omega
+  rcases hq with rfl | rfl <;> rcases bits with bit | bit <;>
+    simp [bit] at he <;> omega
+
+private theorem phase32_fourth_from_twelve (q r k : Nat)
+    (hq : q=6 ∨ q=15) (hr : r≤18) (hk : k≤1)
+    (he : (r+q/10)%10+(q+(r+k)/10)%10=12) :
+    r=6 ∨ r=15 := by
+  have bits : (r+k)/10=0 ∨ (r+k)/10=1 := by omega
+  rcases hq with rfl | rfl <;> rcases bits with bit | bit <;>
+    simp [bit] at he <;> omega
+
+private theorem phase32_first_high_upper (r k : Nat)
+    (hr : r=4 ∨ r=13) (hk : k≤1) :
+    (r+k)%10≤5 := by
+  have bits : k=0 ∨ k=1 := by omega
+  rcases hr with rfl | rfl <;> rcases bits with rfl | rfl <;> decide
+
+private theorem phase32_second_high_lower (r k : Nat)
+    (hr : r=6 ∨ r=15) (hk : k≤1) :
+    5≤(r+k)%10 := by
+  have bits : k=0 ∨ k=1 := by omega
+  rcases hr with rfl | rfl <;> rcases bits with rfl | rfl <;> decide
+
+private theorem scalar_output_upper (low high T : Nat)
+    (hlow : low<10) (hhigh : high≤5) (he : low+high=T) :
+    T≤14 := by
+  omega
+
+private theorem scalar_output_lower (low high T : Nat)
+    (hhigh : 5≤high) (he : low+high=T) :
+    5≤T := by
+  omega
+
 private theorem phase32_head_ten (p q r s c U V T : Nat)
     (hp : p≤18) (hq : q≤18) (hr : r≤18) (hs : s≤18) (hc : c≤1)
     (he : partialEdgeB 32 [18,p,q,r,s] [10,U,V,T] c=true) :
@@ -126,13 +196,10 @@ private theorem phase32_head_ten (p q r s c U V T : Nat)
   have e := congrArg (fun P : List Nat => P.getD 0 0)
     (moving_output 32 _ _ _ (by decide) he)
   change (p+1)%10+(18+(p+(q+(r+(s+c)/10)/10)/10)/10)%10=10 at e
-  have h1 : (s+c)/10≤1 := by omega
-  have h2 : (r+(s+c)/10)/10≤1 := by omega
-  have h3 : (q+(r+(s+c)/10)/10)/10≤1 := by omega
-  have h4 : (p+(q+(r+(s+c)/10)/10)/10)/10≤1 := by omega
-  have bits : (p+(q+(r+(s+c)/10)/10)/10)/10=0 ∨
-    (p+(q+(r+(s+c)/10)/10)/10)/10=1 := by omega
-  rcases bits with bit | bit <;> simp [bit] at e <;> omega
+  have h1 := scalar_carry_bound s c hs hc
+  have h2 := scalar_carry_bound r ((s+c)/10) hr h1
+  have h3 := scalar_carry_bound q ((r+(s+c)/10)/10) hq h2
+  exact phase32_head_scalar p ((q+(r+(s+c)/10)/10)/10) hp h3 e
 
 private theorem phase32_three_six_fourth_upper (p q r s c T : Nat)
     (hp : p≤18) (hq : q≤18) (hr : r≤18) (hs : s≤18) (hc : c≤1)
@@ -146,33 +213,19 @@ private theorem phase32_three_six_fourth_upper (p q r s c T : Nat)
   change (q+(p+1)/10)%10+(p+(q+(r+(s+c)/10)/10)/10)%10=3 at e1
   change (r+(q+(p+1)/10)/10)%10+(q+(r+(s+c)/10)/10)%10=6 at e2
   change (s+(r+(q+(p+1)/10)/10)/10)%10+(r+(s+c)/10)%10=T at e3
-  have hk : (s+c)/10≤1 := by omega
-  have hj : (r+(s+c)/10)/10≤1 := by omega
-  have hm : (q+(r+(s+c)/10)/10)/10≤1 := by omega
-  have qs : q=2 ∨ q=11 := by
-    have bits : (q+(r+(s+c)/10)/10)/10=0 ∨
-      (q+(r+(s+c)/10)/10)/10=1 := by omega
-    rcases ps with rfl | rfl <;> rcases bits with bit | bit <;>
-      simp [bit] at e1 <;> omega
-  have rs : r=4 ∨ r=13 := by
-    have bits : (r+(s+c)/10)/10=0 ∨ (r+(s+c)/10)/10=1 := by omega
-    rcases qs with hq2 | hq11
-    · have low : (q+(p+1)/10)/10=0 := by
-        have hpbit : (p+1)/10≤1 := by omega
-        omega
-      rw [low,hq2] at e2
-      rcases bits with bit | bit <;> simp [bit] at e2 <;> omega
-    · have low : (q+(p+1)/10)/10=1 := by
-        have hpbit : (p+1)/10≤1 := by omega
-        omega
-      rw [low,hq11] at e2
-      rcases bits with bit | bit <;> simp [bit] at e2 <;> omega
-  have high : (r+(s+c)/10)%10≤5 := by
-    have bits : (s+c)/10=0 ∨ (s+c)/10=1 := by omega
-    rcases rs with rfl | rfl <;> rcases bits with bit | bit <;> simp [bit]
-  have low : (s+(r+(q+(p+1)/10)/10)/10)%10<10 :=
-    Nat.mod_lt _ (by decide)
-  omega
+  have hk := scalar_carry_bound s c hs hc
+  have hj := scalar_carry_bound r ((s+c)/10) hr hk
+  have qs := phase32_third_from_three p q ((r+(s+c)/10)/10) ps hq hj e1
+  have hpbit := scalar_carry_bound p 1 hp (by decide)
+  have qdomain : q=2 ∨ q=11 ∨ q=6 ∨ q=15 := by
+    rcases qs with h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+  have low := phase32_stable_low_carry q ((p+1)/10) qdomain hpbit
+  rw [low] at e2
+  have rs := phase32_fourth_from_six q r ((s+c)/10) qs hr hk e2
+  have high := phase32_first_high_upper r ((s+c)/10) rs hk
+  exact scalar_output_upper _ _ T (Nat.mod_lt _ (by decide)) high e3
 
 private theorem phase32_seven_twelve_fourth_lower (p q r s c T : Nat)
     (hp : p≤18) (hq : q≤18) (hr : r≤18) (hs : s≤18) (hc : c≤1)
@@ -186,31 +239,19 @@ private theorem phase32_seven_twelve_fourth_lower (p q r s c T : Nat)
   change (q+(p+1)/10)%10+(p+(q+(r+(s+c)/10)/10)/10)%10=7 at e1
   change (r+(q+(p+1)/10)/10)%10+(q+(r+(s+c)/10)/10)%10=12 at e2
   change (s+(r+(q+(p+1)/10)/10)/10)%10+(r+(s+c)/10)%10=T at e3
-  have hk : (s+c)/10≤1 := by omega
-  have hj : (r+(s+c)/10)/10≤1 := by omega
-  have hm : (q+(r+(s+c)/10)/10)/10≤1 := by omega
-  have qs : q=6 ∨ q=15 := by
-    have bits : (q+(r+(s+c)/10)/10)/10=0 ∨
-      (q+(r+(s+c)/10)/10)/10=1 := by omega
-    rcases ps with rfl | rfl <;> rcases bits with bit | bit <;>
-      simp [bit] at e1 <;> omega
-  have rs : r=6 ∨ r=15 := by
-    have bits : (r+(s+c)/10)/10=0 ∨ (r+(s+c)/10)/10=1 := by omega
-    rcases qs with hq6 | hq15
-    · have low : (q+(p+1)/10)/10=0 := by
-        have hpbit : (p+1)/10≤1 := by omega
-        omega
-      rw [low,hq6] at e2
-      rcases bits with bit | bit <;> simp [bit] at e2 <;> omega
-    · have low : (q+(p+1)/10)/10=1 := by
-        have hpbit : (p+1)/10≤1 := by omega
-        omega
-      rw [low,hq15] at e2
-      rcases bits with bit | bit <;> simp [bit] at e2 <;> omega
-  have high : 5≤(r+(s+c)/10)%10 := by
-    have bits : (s+c)/10=0 ∨ (s+c)/10=1 := by omega
-    rcases rs with rfl | rfl <;> rcases bits with bit | bit <;> simp [bit]
-  omega
+  have hk := scalar_carry_bound s c hs hc
+  have hj := scalar_carry_bound r ((s+c)/10) hr hk
+  have qs := phase32_third_from_seven p q ((r+(s+c)/10)/10) ps hq hj e1
+  have hpbit := scalar_carry_bound p 1 hp (by decide)
+  have qdomain : q=2 ∨ q=11 ∨ q=6 ∨ q=15 := by
+    rcases qs with h | h
+    · exact Or.inr (Or.inr (Or.inl h))
+    · exact Or.inr (Or.inr (Or.inr h))
+  have low := phase32_stable_low_carry q ((p+1)/10) qdomain hpbit
+  rw [low] at e2
+  have rs := phase32_fourth_from_twelve q r ((s+c)/10) qs hr hk e2
+  have high := phase32_second_high_lower r ((s+c)/10) rs hk
+  exact scalar_output_lower _ _ T high e3
 
 private theorem phase33_three_six_fourth_upper (v c T : Nat)
     (hv : v≤14) (hc : c≤1)

@@ -1,11 +1,11 @@
-# Complementary original34 fourth bounds
+# Original34 complementary fourth bounds — arithmetic proof factorization
 
-Status: PENDING CANONICAL VERIFICATION.
+Status: SOURCE_REPAIR_REVIEWED_UNCOMPILED_UNREPLAYED.
 
-Module `P196.W20ScalarT240.Terminal34SevenSixteenBounds` registers two endpoints. Under original caps, independently at b=0/80/160, actual34 prefix `[1,7,13]` has fourth at most9. Actual34 prefix `[1,16,4]` has fourth9 or at least11.
+Originalcaps plus actual34.take3=[1,7,13] imply fourth<=9. Originalcaps plus actual34.take3=[1,16,4] imply fourth=9 or>=11. The SAME32/33/34 physical histories, independent offsets0/80/160 和 actual239-to-0 remain unchanged.
 
-The first prefix forces the SAME33 header `[10,3,6]` with H33(3)=1. Its moving32 predecessor has third2/11 和 fourth4/13, bounding actual33 fourth by14. The actual33 edge gives the upper9 bound, including its coefficient9/inlet1 wrap.
+Original successor51757534685/job160004742143 reached its1200s bound while compiling the source ca3090b9a9b1c97ee914d2630e34e9afa3c630f0. No theorem location was exposed; six preceding outputs were compiled but unreplayed. Their original intake is separate.
 
-The second prefix forces the SAME33 header `[10,7,12]` with H33(3)=0. Its moving32 predecessor has third6/15 和 fourth6/15, giving actual33 fourth at least5. The actual33 edge then gives fourth34=9 in the coefficient9/inlet0 wrap, or fourth34>=11 otherwise.
+Corrected source1e860c4435172e259443f75410f08769f95bb829 factors three private phase32 proofs through11 small scalar lemmas. All existing signatures, two public proofs, imports, options 和 other proofs are unchanged by exact whole-source inverse. The rejected first proposal omitted a quotient correlation; its source, blocked review 和 complete Lean counterexamples are preserved. The corrected head helper retains the actual inward carry j and quotient(p+j)/10.
 
-Only accepted foundation modules are imported. Independent source review passed; compilation 和 official replay remain pending. These are necessary prefix-conditional bounds, without a whole-family exclusion or cap realization claim.
+Independent full source/API review46f64ef29bc11a212f5b095c493568fddc755cb3 passed. No new compiler invocation, canonical replay, measured speedup or P196 decision is claimed.
