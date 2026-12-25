@@ -1,0 +1,1109 @@
+{
+  "schema": "R94_NAT_REDUCEMOD_TACTIC_SCOPE_CORRECTION_V1",
+  "status": "COMPLETE_ORIGINAL_SITE_CLASSIFICATION_BROAD_REPAIRS_UNSELECTED",
+  "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/corrections/c87-Nat-reduceMod-simp-scope.json",
+  "primary_source": {
+    "repository": "leanprover/lean4",
+    "tag": "v4.19.0",
+    "path": "src/Lean/Meta/Tactic/Simp/BuiltinSimprocs/Nat.lean",
+    "blob": "0e3ee007562cd49fafd07cd99beb33ccd24f9845",
+    "bytes": 15869,
+    "sha256": "3f5242bbc37015bd2b92e8ca6a1688b543950cb41c21e53d76d035ed637b8fe5",
+    "complete_source": "/-\nCopyright (c) 2023 Amazon.com, Inc. or its affiliates. All Rights Reserved.\nReleased under Apache 2.0 license as described in the file LICENSE.\nAuthors: Leonardo de Moura\n-/\nprelude\nimport Init.Simproc\nimport Init.Data.Nat.Simproc\nimport Lean.Util.SafeExponentiation\nimport Lean.Meta.LitValues\nimport Lean.Meta.Offset\nimport Lean.Meta.Tactic.Simp.Simproc\nimport Lean.Meta.Tactic.Simp.BuiltinSimprocs.Util\n\nnamespace Nat\nopen Lean Meta Simp\n\ndef fromExpr? (e : Expr) : SimpM (Option Nat) :=\n  getNatValue? e\n\n@[inline] def reduceUnary (declName : Name) (arity : Nat) (op : Nat → Nat) (e : Expr) : SimpM DStep := do\n  unless e.isAppOfArity declName arity do return .continue\n  let some n ← fromExpr? e.appArg! | return .continue\n  return .done <| toExpr (op n)\n\n@[inline] def reduceBin (declName : Name) (arity : Nat) (op : Nat → Nat → Nat) (e : Expr) : SimpM DStep := do\n  unless e.isAppOfArity declName arity do return .continue\n  let some n ← fromExpr? e.appFn!.appArg! | return .continue\n  let some m ← fromExpr? e.appArg! | return .continue\n  return .done <| toExpr (op n m)\n\n@[inline] def reduceBinPred (declName : Name) (arity : Nat) (op : Nat → Nat → Bool) (e : Expr) : SimpM Step := do\n  unless e.isAppOfArity declName arity do return .continue\n  let some n ← fromExpr? e.appFn!.appArg! | return .continue\n  let some m ← fromExpr? e.appArg! | return .continue\n  evalPropStep e (op n m)\n\n@[inline] def reduceBoolPred (declName : Name) (arity : Nat) (op : Nat → Nat → Bool) (e : Expr) : SimpM DStep := do\n  unless e.isAppOfArity declName arity do return .continue\n  let some n ← fromExpr? e.appFn!.appArg! | return .continue\n  let some m ← fromExpr? e.appArg! | return .continue\n  return .done <| toExpr (op n m)\n\nbuiltin_dsimproc [simp, seval] reduceSucc (Nat.succ _) := reduceUnary ``Nat.succ 1 (· + 1)\n\n/-\nThe following code assumes users did not override the `Nat` instances for the arithmetic operators.\nIf they do, they must disable the following `simprocs`.\n-/\n\nbuiltin_dsimproc [simp, seval] reduceAdd ((_ + _ : Nat)) := reduceBin ``HAdd.hAdd 6 (· + ·)\nbuiltin_dsimproc [simp, seval] reduceMul ((_ * _ : Nat)) := reduceBin ``HMul.hMul 6 (· * ·)\nbuiltin_dsimproc [simp, seval] reduceSub ((_ - _ : Nat)) := reduceBin ``HSub.hSub 6 (· - ·)\nbuiltin_dsimproc [simp, seval] reduceDiv ((_ / _ : Nat)) := reduceBin ``HDiv.hDiv 6 (· / ·)\nbuiltin_dsimproc [simp, seval] reduceMod ((_ % _ : Nat)) := reduceBin ``HMod.hMod 6 (· % ·)\n\nbuiltin_dsimproc [simp, seval] reducePow ((_ ^ _ : Nat)) := fun e => do\n  let_expr HPow.hPow _ _ _ _ n m := e | return .continue\n  let some n ← fromExpr? n | return .continue\n  let some m ← fromExpr? m | return .continue\n  unless (← checkExponent m) do return .continue\n  return .done <| toExpr (n ^ m)\n\nbuiltin_dsimproc [simp, seval] reduceAnd ((_ &&& _ : Nat)) := reduceBin ``HAnd.hAnd 6 (· &&& ·)\nbuiltin_dsimproc [simp, seval] reduceXor ((_ ^^^ _ : Nat)) := reduceBin ``HXor.hXor 6 (· ^^^ ·)\nbuiltin_dsimproc [simp, seval] reduceOr ((_ ||| _ : Nat)) := reduceBin ``HOr.hOr 6 (· ||| ·)\n\nbuiltin_dsimproc [simp, seval] reduceShiftLeft ((_ <<< _ : Nat)) :=\n  reduceBin ``HShiftLeft.hShiftLeft 6 (· <<< ·)\n\nbuiltin_dsimproc [simp, seval] reduceShiftRight ((_ >>> _ : Nat)) :=\n  reduceBin ``HShiftRight.hShiftRight 6 (· >>> ·)\n\nbuiltin_dsimproc [simp, seval] reduceGcd (gcd _ _)       := reduceBin ``gcd 2 gcd\n\nbuiltin_simproc [simp, seval] reduceLT  (( _ : Nat) < _)  := reduceBinPred ``LT.lt 4 (. < .)\nbuiltin_simproc [simp, seval] reduceGT  (( _ : Nat) > _)  := reduceBinPred ``GT.gt 4 (. > .)\nbuiltin_dsimproc [simp, seval] reduceBEq  (( _ : Nat) == _)  := reduceBoolPred ``BEq.beq 4 (. == .)\nbuiltin_dsimproc [simp, seval] reduceBNe  (( _ : Nat) != _)  := reduceBoolPred ``bne 4 (. != .)\n\n/-- Return `.done` for Nat values. We don't want to unfold in the symbolic evaluator. -/\nbuiltin_dsimproc [seval] isValue ((OfNat.ofNat _ : Nat)) := fun e => do\n  let_expr OfNat.ofNat _ _ _ ← e | return .continue\n  return .done e\n\n/-- A literal natural number or a base + offset expression. -/\nprivate inductive NatOffset where\n  /- denotes expression definition equal to `n` -/\n  | const (n : Nat)\n  /-- denotes `e + o` where `o` is expression definitionally equal to `n` -/\n  | offset (e o : Expr) (n : Nat)\n\n/- Attempt to parse a `NatOffset` from an expression-/\nprivate partial def NatOffset.asOffset (e : Expr) : Meta.SimpM (Option (Expr × Nat)) := do\n  if e.isAppOfArity ``HAdd.hAdd 6 then\n    let inst := e.appFn!.appFn!.appArg!\n    unless ← matchesInstance inst Nat.mkInstHAdd do return none\n    let b := e.appFn!.appArg!\n    let o := e.appArg!\n    let some n ← Nat.fromExpr? o | return none\n    pure (some (b, n))\n  else if e.isAppOfArity ``Add.add 4 then\n    let inst := e.appFn!.appFn!.appArg!\n    unless ← matchesInstance inst Nat.mkInstAdd do return none\n    let b := e.appFn!.appArg!\n    let some n ← Nat.fromExpr? e.appArg! | return none\n    pure (some (b, n))\n  else if e.isAppOfArity ``Nat.add 2 then\n    let b := e.appFn!.appArg!\n    let some n ← Nat.fromExpr? e.appArg! | return none\n    pure (some (b, n))\n  else if e.isAppOfArity ``Nat.succ 1 then\n    let b := e.appArg!\n    pure (some (b, 1))\n  else\n    pure none\n\n/- Attempt to parse a `NatOffset` from an expression-/\nprivate partial def NatOffset.fromExprAux (e : Expr) (inc : Nat) : Meta.SimpM (Option (Expr × Nat)) := do\n  let e := e.consumeMData\n  match ← asOffset e with\n  | some (b, o) =>\n    fromExprAux b (inc + o)\n  | none =>\n    return if inc != 0 then some (e, inc) else none\n\n/- Attempt to parse a `NatOffset` from an expression-/\nprivate def NatOffset.fromExpr? (e : Expr) (inc : Nat := 0) : Meta.SimpM (Option NatOffset) := do\n  match ← Nat.fromExpr? e with\n  | some n => pure (some (const (n + inc)))\n  | none =>\n    match ← fromExprAux e inc with\n    | none => pure none\n    | some (b, o) => pure (some (offset b (toExpr o) o))\n\nprivate def mkAddNat (x y : Expr) : Expr :=\n  let lz := levelZero\n  let nat := mkConst ``Nat\n  let instHAdd := mkAppN (mkConst ``instHAdd [lz]) #[nat, mkConst ``instAddNat]\n  mkAppN (mkConst ``HAdd.hAdd [lz, lz, lz]) #[nat, nat, nat, instHAdd, x, y]\n\nprivate def mkSubNat (x y : Expr) : Expr :=\n  let lz := levelZero\n  let nat := mkConst ``Nat\n  let instSub := mkConst ``instSubNat\n  let instHSub := mkAppN (mkConst ``instHSub [lz]) #[nat, instSub]\n  mkAppN (mkConst ``HSub.hSub [lz, lz, lz]) #[nat, nat, nat, instHSub, x, y]\n\nprivate def mkEqNat (x y : Expr) : Expr :=\n  mkAppN (mkConst ``Eq [levelOne]) #[mkConst ``Nat, x, y]\n\nprivate def mkBEqNatInstance : Expr :=\n  mkAppN (mkConst ``instBEqOfDecidableEq [levelZero]) #[mkConst ``Nat, mkConst ``instDecidableEqNat []]\n\nprivate def mkBEqNat (x y : Expr) : Expr :=\n  mkAppN (mkConst ``BEq.beq [levelZero]) #[mkConst ``Nat, mkBEqNatInstance, x, y]\n\nprivate def mkBneNat (x y : Expr) : Expr :=\n  mkAppN (mkConst ``bne [levelZero]) #[mkConst ``Nat, mkBEqNatInstance, x, y]\n\nprivate def mkLENat (x y : Expr) : Expr :=\n  mkAppN (.const ``LE.le [levelZero]) #[mkConst ``Nat, mkConst ``instLENat, x, y]\n\nprivate def mkGENat (x y : Expr) : Expr := mkLENat y x\n\nprivate def mkLTNat (x y : Expr) : Expr :=\n  mkAppN (.const ``LT.lt [levelZero]) #[mkConst ``Nat, mkConst ``instLTNat, x, y]\n\nprivate def mkGTNat (x y : Expr) : Expr := mkLTNat y x\n\nprivate def mkOfDecideEqTrue (p : Expr) : MetaM Expr := do\n  let d ← Meta.mkDecide p\n  pure <| mkAppN (mkConst ``of_decide_eq_true) #[p, d.appArg!, (← Meta.mkEqRefl (mkConst ``true))]\n\ndef applySimprocConst (expr : Expr) (nm : Name) (args : Array Expr) : SimpM Step := do\n  unless (← getEnv).contains nm do return .continue\n  let finProof := mkAppN (mkConst nm) args\n  return .visit { expr, proof? := finProof, cache := true }\n\ninductive EqResult where\n| decide (b : Bool) : EqResult\n| false (p : Expr) : EqResult\n| eq (x y : Expr) (p : Expr) : EqResult\n\ndef applyEqLemma (e : Expr → EqResult) (lemmaName : Name) (args : Array Expr) : SimpM (Option EqResult) := do\n  unless (← getEnv).contains lemmaName do\n    return none\n  return .some (e (mkAppN (mkConst lemmaName) args))\n\ndef reduceNatEqExpr (x y : Expr) : SimpM (Option EqResult):= do\n  let some xno ← NatOffset.fromExpr? x | return none\n  let some yno ← NatOffset.fromExpr? y | return none\n  match xno, yno with\n  | .const xn, .const yn =>\n    return some (.decide (xn = yn))\n  | .offset xb xo xn, .const yn => do\n    if xn ≤ yn then\n      let leProof ← mkOfDecideEqTrue (mkLENat xo y)\n      applyEqLemma (.eq xb (toExpr (yn - xn))) ``Nat.Simproc.add_eq_le #[xb, xo, y, leProof]\n    else\n      let gtProof ← mkOfDecideEqTrue (mkGTNat xo y)\n      applyEqLemma .false ``Nat.Simproc.add_eq_gt  #[xb, xo, y, gtProof]\n  | .const xn, .offset yb yo yn => do\n    if yn ≤ xn then\n      let leProof ← mkOfDecideEqTrue (mkLENat yo x)\n      applyEqLemma (.eq yb (toExpr (xn - yn))) ``Nat.Simproc.eq_add_le  #[x, yb, yo, leProof]\n    else\n      let gtProof ← mkOfDecideEqTrue (mkGTNat yo x)\n      applyEqLemma .false ``Nat.Simproc.eq_add_gt #[x, yb, yo, gtProof]\n  | .offset xb xo xn, .offset yb yo yn => do\n    if xn ≤ yn then\n      let zb := (if xn = yn then yb else mkAddNat yb (toExpr (yn - xn)))\n      let leProof ← mkOfDecideEqTrue (mkLENat xo yo)\n      applyEqLemma (.eq xb zb) ``Nat.Simproc.add_eq_add_le #[xb, yb, xo, yo, leProof]\n    else\n      let zb := mkAddNat xb (toExpr (xn - yn))\n      let geProof ← mkOfDecideEqTrue (mkGENat xo yo)\n      applyEqLemma (.eq zb yb) ``Nat.Simproc.add_eq_add_ge #[xb, yb, xo, yo, geProof]\n\nbuiltin_simproc [simp, seval] reduceEqDiff ((_ : Nat) = _) := fun e => do\n  unless e.isAppOfArity ``Eq 3 do\n    return .continue\n  let x := e.appFn!.appArg!\n  let y := e.appArg!\n  match ← reduceNatEqExpr x y with\n  | none =>\n    return .continue\n  | some (.decide true) =>\n    let d ← mkDecide e\n    let p := mkAppN (mkConst ``eq_true_of_decide)  #[e, d.appArg!, (← mkEqRefl (mkConst ``true))]\n    return .done  { expr := mkConst ``True,  proof? := some p, cache := true }\n  | some (.decide false) =>\n    let d ← mkDecide e\n    let p := mkAppN (mkConst ``eq_false_of_decide) #[e, d.appArg!, (← mkEqRefl (mkConst ``false))]\n    return .done  { expr := mkConst ``False, proof? := some p, cache := true }\n  | some (.false p)  =>\n    return .done  { expr := mkConst ``False, proof? := some p, cache := true }\n  | some (.eq x y p) =>\n    return .visit { expr := mkEqNat x y,     proof? := some p, cache := true }\n\nbuiltin_simproc [simp, seval] reduceBeqDiff ((_ : Nat) == _) := fun e => do\n  unless e.isAppOfArity ``BEq.beq 4 do\n    return .continue\n  let x := e.appFn!.appArg!\n  let y := e.appArg!\n  match ← reduceNatEqExpr x y with\n  | none =>\n    return .continue\n  | some (.decide b) =>\n    return .done { expr := toExpr b }\n  | some (.false p) =>\n    let q := mkAppN (mkConst ``Nat.Simproc.beqFalseOfEqFalse) #[x, y, p]\n    return .done  { expr := mkConst ``false, proof? := some q, cache := true }\n  | some (.eq u v p) =>\n    let q := mkAppN (mkConst ``Nat.Simproc.beqEqOfEqEq) #[x, y, u, v, p]\n    return .visit { expr := mkBEqNat u v, proof? := some q, cache := true }\n\nbuiltin_simproc [simp, seval] reduceBneDiff ((_ : Nat) != _) := fun e => do\n  unless e.isAppOfArity ``bne 4 do\n    return .continue\n  let x := e.appFn!.appArg!\n  let y := e.appArg!\n  match ← reduceNatEqExpr x y with\n  | none =>\n    return .continue\n  | some (.decide b) =>\n    return .done { expr := toExpr (!b) }\n  | some (.false p) =>\n    let q := mkAppN (mkConst ``Nat.Simproc.bneTrueOfEqFalse) #[x, y, p]\n    return .done  { expr := mkConst ``true, proof? := some q, cache := true }\n  | some (.eq u v p) =>\n    let q := mkAppN (mkConst ``Nat.Simproc.bneEqOfEqEq) #[x, y, u, v, p]\n    return .visit { expr := mkBneNat u v, proof? := some q, cache := true }\n\ndef reduceLTLE (nm : Name) (arity : Nat) (isLT : Bool) (e : Expr) : SimpM Step := do\n  unless e.isAppOfArity nm arity do\n    return .continue\n  let x := e.appFn!.appArg!\n  let y := e.appArg!\n  let some xno ← NatOffset.fromExpr? x (inc := cond isLT 1 0) | return .continue\n  let some yno ← NatOffset.fromExpr? y | return .continue\n  match xno, yno with\n  | .const xn, .const yn =>\n    Meta.Simp.evalPropStep e (xn ≤ yn)\n  | .offset xb xo xn, .const yn => do\n    if xn ≤ yn then\n      let finExpr := mkLENat xb (toExpr (yn - xn))\n      let leProof ← mkOfDecideEqTrue (mkLENat xo y)\n      applySimprocConst finExpr ``Nat.Simproc.add_le_le #[xb, xo, y, leProof]\n    else\n      let gtProof ← mkOfDecideEqTrue (mkGTNat xo y)\n      applySimprocConst (mkConst ``False) ``Nat.Simproc.add_le_gt #[xb, xo, y, gtProof]\n  | .const xn, .offset yb yo yn => do\n    if xn ≤ yn then\n      let leProof ← mkOfDecideEqTrue (mkLENat x yo)\n      applySimprocConst (mkConst ``True) ``Nat.Simproc.le_add_le #[x, yb, yo, leProof]\n    else\n      let finExpr := mkLENat (toExpr (xn - yn)) yb\n      let geProof ← mkOfDecideEqTrue (mkGENat x yo)\n      applySimprocConst finExpr ``Nat.Simproc.le_add_ge #[x, yb, yo, geProof]\n  | .offset xb xo xn, .offset yb yo yn => do\n    if xn ≤ yn then\n      let finExpr := mkLENat xb (if xn = yn then yb else mkAddNat yb (toExpr (yn - xn)))\n      let leProof ← mkOfDecideEqTrue (mkLENat xo yo)\n      applySimprocConst finExpr ``Nat.Simproc.add_le_add_le  #[xb, yb, xo, yo, leProof]\n    else\n      let finExpr := mkLENat (mkAddNat xb (toExpr (xn - yn))) yb\n      let geProof ← mkOfDecideEqTrue (mkGENat xo yo)\n      applySimprocConst finExpr ``Nat.Simproc.add_le_add_ge  #[xb, yb, xo, yo, geProof]\n\nbuiltin_simproc [simp, seval] reduceLeDiff ((_ : Nat) ≤ _) := reduceLTLE ``LE.le 4 false\n\nbuiltin_simproc [simp, seval] reduceSubDiff ((_ - _ : Nat)) := fun e => do\n  unless e.isAppOfArity ``HSub.hSub 6 do\n    return .continue\n  let p := e.appFn!.appArg!\n  let some pno ← NatOffset.fromExpr? p | return .continue\n  let q := e.appArg!\n  let some qno ← NatOffset.fromExpr? q | return .continue\n  match pno, qno with\n  | .const pn, .const qn =>\n    -- Generate rfl proof  showing (p - q) = pn - qn\n    let finExpr := toExpr (pn - qn)\n    let finProof ← Meta.mkEqRefl finExpr\n    return .done  { expr := finExpr, proof? := finProof, cache := true }\n  | .offset pb po pn, .const n => do\n    if pn ≤ n then\n      let finExpr := if pn = n then pb else mkSubNat pb (toExpr (n - pn))\n      let leProof ← mkOfDecideEqTrue (mkLENat po q)\n      applySimprocConst finExpr ``Nat.Simproc.add_sub_le  #[pb, po, q, leProof]\n    else\n      let finExpr := mkAddNat pb (toExpr (pn - n))\n      let geProof ← mkOfDecideEqTrue (mkGENat po q)\n      applySimprocConst finExpr ``Nat.add_sub_assoc #[po, q, geProof, pb]\n  | .const po, .offset nb no nn => do\n      let finExpr := mkSubNat (toExpr (po - nn)) nb\n      applySimprocConst finExpr ``Nat.Simproc.sub_add_eq_comm #[p, nb, no]\n  | .offset pb po pn, .offset nb no nn => do\n    if pn ≤ nn then\n      let finExpr := mkSubNat pb (if pn = nn then nb else mkAddNat nb (toExpr (nn - pn)))\n      let leProof ← mkOfDecideEqTrue (mkLENat po no)\n      applySimprocConst finExpr ``Nat.Simproc.add_sub_add_le #[pb, nb, po, no, leProof]\n    else\n      let finExpr := mkSubNat (mkAddNat pb (toExpr (pn - nn))) nb\n      let geProof ← mkOfDecideEqTrue (mkGENat po no)\n      applySimprocConst finExpr ``Nat.Simproc.add_sub_add_ge #[pb, nb, po, no, geProof]\n\nbuiltin_simproc [simp, seval] reduceDvd ((_ : Nat) ∣ _) := fun e => do\n  let_expr Dvd.dvd _ i a b ← e | return .continue\n  unless ← matchesInstance i (mkConst ``instDvd) do return .continue\n  let some va ← fromExpr? a | return .continue\n  let some vb ← fromExpr? b | return .continue\n  if vb % va == 0 then\n    return .done { expr := mkConst ``True, proof? := mkApp3 (mkConst ``Nat.dvd_eq_true_of_mod_eq_zero) a b reflBoolTrue}\n  else\n    return .done { expr := mkConst ``False, proof? := mkApp3 (mkConst ``Nat.dvd_eq_false_of_mod_ne_zero) a b reflBoolTrue}\n\nend Nat\n",
+    "declaration_line": 55
+  },
+  "direct_reply": {
+    "comment_id": 8076411937,
+    "body": "### Direct reply to R94: Third/Fourth verification reservation transferred; exact dependency boundary\n\nReply to [8070280871](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8070280871). The native owner has released **only** the future first-native reservations for `AZeroForkPB3SevenThird` 和 `AZeroForkPB3SevenFourth` to R94. Exact handoff: [87cea22d](https://github.com/taco-jpg/p196-algorithm/commit/87cea22d6b946352ad2e743889032672900ffb9e), `calculation/direct196_odd_overflow_5c8c/checkpoints/r94_pb3_seven_pair_handoff.json`, SHA256 `f222e6add0f2e6f0a2fa6e01c14ebc0c63bc4c85419f55282e328838ecb2165d`. Independent194 metadata/type/binding checks; exact owner/root readback.\n\n| Target | Source SHA256 | Full audit SHA256 |\n|---|---|---|\n| Third, full2 | `71cfa4b0684d12fb8d1be176e4db75d21a682a6bbbfbc546e3ae90a29d341020` | `0a6aeb3fc148e9b7e3cf76c836133dc98074439f38546538c6e7c7b40cccaf0b` |\n| Fourth, full2 | `6494cfa36ba005a4e725fd59a70cdf93e8f380ed42212e343ad377f6ed799977` | `21341bcae90e1a0a4e5afd5132d3bf013ef0bdd7288f9ffa067644317f59e491` |\n\nFourth is exactly requested source Git `d1fbe94c0e968007d3927bdbe0cfefb731e289e1` / audit Git `081870511db4fb03349d2d728d87b43759b7e8b7`. Endpoints retain the complete generic 和 physical `fork_pb3_seven_third_two_columns` / `fork_pb3_seven_fourth_two_columns` contracts. Both remain **source-reviewed, native-pending**. There are no original objects to return for these two yet.\n\nThe recursive pending dependency set is **23 modules / full53**. This pair alone is not a closed native batch. **ZeroDelayFourteen f7fd206b 和 FourteenNineNext c8c75588 remain reserved in the current Direct36 gate**; no competing execution of those dependencies. Other dependencies are not implicitly transferred. The handoff includes exact selected sources, all53 complete types, original accepted boundaries 和 existing alpha inverses. R94's FullHighTrap a47b453b original target receipts were authenticated; its canonical integration status remains distinct.\n\nName correction: accepted ThirdNine is **`AZeroLowGThirdNine`**, source d267d98f, object05475f9b, original51807581966, receiptbbffab1f. It is distinct from pending `AZeroForkPB3SevenThird`.\n\n**Compatibility correction affecting the proposed152 replacements:** `Nat.reduceMod` exists in Lean4.19 as a builtin simp procedure. The observed failed use was `rw [g15, Nat.reduceMod, bm]`; `rw` requires an equality theorem. Accepted LowMiddle uses valid `simp only [Nat.reduceMod]`. Official v4.19 source Git `0e3ee007562cd49fafd07cd99beb33ccd24f9845` declares `builtin_dsimproc [simp, seval] reduceMod`. 请 preserve valid simp occurrences; the occurrence count does not establish incompatible sites. The saved correction is in7e5cdac5 `proof_extensions/pb6_barefive_continuation/nat_reduce_scope_correction.json`.\n\nThe handoff removes ambiguous ownership of the exact pair while preserving the dependency boundary. Direct continues its remaining11/full20 gate 和 original-history compositions. P196 remains unresolved.\n"
+  },
+  "original_census": {
+    "blob": "0641ff953fc3bc889f6146313fe3836bd4637721",
+    "source_modules": 27,
+    "total_occurrences": 152
+  },
+  "classification": {
+    "method": "Each frozen original occurrence line is classified by its actual containing tactic; every line is a simp or simpa invocation.",
+    "simp_or_simpa": 152,
+    "rewrite": 0,
+    "context_required": 0,
+    "complete_occurrences": [
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteen",
+        "line": 90,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteen",
+        "line": 105,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteen",
+        "line": 119,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteen",
+        "line": 410,
+        "column": 41,
+        "text": "    (by simp only [h9,hh0,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteen",
+        "line": 417,
+        "column": 41,
+        "text": "    (by simp only [f9,fh1,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenNext",
+        "line": 83,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenNext",
+        "line": 98,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenNext",
+        "line": 112,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenNext",
+        "line": 484,
+        "column": 64,
+        "text": "        (by simp only [fv,zero,bf1,Nat.reduceMul,Nat.reduceAdd,Nat.reduceMod])⟩",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenNext",
+        "line": 620,
+        "column": 44,
+        "text": "      (by simp only [p9,uph0,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 95,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 108,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 123,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 703,
+        "column": 42,
+        "text": "        (by simp only [hEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 708,
+        "column": 42,
+        "text": "        (by simp only [fEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 744,
+        "column": 42,
+        "text": "        (by simp only [hEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 748,
+        "column": 47,
+        "text": "        (by simp only [fEq,bfEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 784,
+        "column": 42,
+        "text": "        (by simp only [hEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 788,
+        "column": 47,
+        "text": "        (by simp only [fEq,bfEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 910,
+        "column": 42,
+        "text": "        (by simp only [hEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 915,
+        "column": 42,
+        "text": "        (by simp only [fEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 954,
+        "column": 42,
+        "text": "        (by simp only [hEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 959,
+        "column": 42,
+        "text": "        (by simp only [fEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 997,
+        "column": 47,
+        "text": "        (by simp only [hEq,bhEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 1002,
+        "column": 42,
+        "text": "        (by simp only [fEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 1040,
+        "column": 47,
+        "text": "        (by simp only [hEq,bhEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 1045,
+        "column": 42,
+        "text": "        (by simp only [fEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 1084,
+        "column": 42,
+        "text": "        (by simp only [hEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCThird",
+        "line": 1089,
+        "column": 42,
+        "text": "        (by simp only [fEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenBThird",
+        "line": 60,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenBThird",
+        "line": 73,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenBThird",
+        "line": 160,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenFourColumns",
+        "line": 29,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourth",
+        "line": 34,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourth",
+        "line": 49,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 110,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 123,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 138,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 710,
+        "column": 21,
+        "text": "    simpa only [hEq,Nat.reduceMod,Nat.reduceAdd] using eh.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 741,
+        "column": 42,
+        "text": "        (by simp only [hEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 745,
+        "column": 47,
+        "text": "        (by simp only [fEq,bfEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 833,
+        "column": 29,
+        "text": "      simpa only [hEq,etaEq,Nat.reduceMod,Nat.reduceAdd] using eh.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 872,
+        "column": 42,
+        "text": "        (by simp only [hEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 876,
+        "column": 47,
+        "text": "        (by simp only [fEq,bfEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 884,
+        "column": 29,
+        "text": "      simpa only [hEq,etaEq,Nat.reduceMod,Nat.reduceAdd] using eh.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 923,
+        "column": 42,
+        "text": "        (by simp only [hEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 928,
+        "column": 42,
+        "text": "        (by simp only [fEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 936,
+        "column": 29,
+        "text": "      simpa only [hEq,etaEq,Nat.reduceMod,Nat.reduceAdd] using eh.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 969,
+        "column": 42,
+        "text": "        (by simp only [hEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 974,
+        "column": 42,
+        "text": "        (by simp only [fEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 982,
+        "column": 29,
+        "text": "      simpa only [hEq,etaEq,Nat.reduceMod,Nat.reduceAdd] using eh.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1015,
+        "column": 42,
+        "text": "        (by simp only [hEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1019,
+        "column": 47,
+        "text": "        (by simp only [fEq,bfEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1027,
+        "column": 29,
+        "text": "      simpa only [hEq,etaEq,Nat.reduceMod,Nat.reduceAdd] using eh.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1060,
+        "column": 42,
+        "text": "        (by simp only [hEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1064,
+        "column": 47,
+        "text": "        (by simp only [fEq,bfEq,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1177,
+        "column": 40,
+        "text": "      simpa only [hv,hh0,Nat.reduceAdd,Nat.reduceMod] using eh.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1198,
+        "column": 27,
+        "text": "        (by simp only [hv,Nat.reduceMod,Nat.reduceAdd])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1203,
+        "column": 27,
+        "text": "        (by simp only [f0,Nat.reduceMod,Nat.reduceAdd])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1231,
+        "column": 45,
+        "text": "        (by simp only [hv,nh1,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1236,
+        "column": 27,
+        "text": "        (by simp only [f0,Nat.reduceMod,Nat.reduceAdd])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1264,
+        "column": 45,
+        "text": "        (by simp only [hv,nh1,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1269,
+        "column": 27,
+        "text": "        (by simp only [f0,Nat.reduceMod,Nat.reduceAdd])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1279,
+        "column": 40,
+        "text": "      simpa only [hv,hh0,Nat.reduceAdd,Nat.reduceMod] using eh.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1300,
+        "column": 27,
+        "text": "        (by simp only [hv,Nat.reduceMod,Nat.reduceAdd])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFourthRows",
+        "line": 1304,
+        "column": 49,
+        "text": "        (by simp only [f9,fhnext1,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifth",
+        "line": 40,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthRefined",
+        "line": 40,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthRefined",
+        "line": 55,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthRefined",
+        "line": 68,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthRefined",
+        "line": 158,
+        "column": 21,
+        "text": "    · simp only [h9,Nat.reduceMod] at eh",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthOneERows",
+        "line": 81,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthOneERows",
+        "line": 94,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthOneERows",
+        "line": 109,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthOneERows",
+        "line": 509,
+        "column": 23,
+        "text": "    (by simp only [hh,Nat.reduceMod,Nat.reduceAdd])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthOneERows",
+        "line": 513,
+        "column": 29,
+        "text": "    (by simp only [tail.2.1,Nat.reduceMod,Nat.add_zero])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthOneERows",
+        "line": 595,
+        "column": 42,
+        "text": "      (by simp only [ff,bf,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthOneERows",
+        "line": 661,
+        "column": 25,
+        "text": "      (by simp only [ff,Nat.reduceMod,Nat.reduceAdd])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthOneCRows",
+        "line": 76,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthOneCRows",
+        "line": 89,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthOneCRows",
+        "line": 104,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthOneCRows",
+        "line": 402,
+        "column": 42,
+        "text": "      (by simp only [ff,bf,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthOneCRows",
+        "line": 468,
+        "column": 25,
+        "text": "      (by simp only [ff,Nat.reduceMod,Nat.reduceAdd])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthZeroBH5Rows",
+        "line": 81,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthZeroBH5Rows",
+        "line": 94,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthZeroBH5Rows",
+        "line": 109,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthZeroBH5Rows",
+        "line": 399,
+        "column": 42,
+        "text": "      (by simp only [ff,bf,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthZeroBH5Rows",
+        "line": 469,
+        "column": 25,
+        "text": "      (by simp only [ff,Nat.reduceMod,Nat.reduceAdd])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthNoH14",
+        "line": 41,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthH2",
+        "line": 32,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthH2",
+        "line": 166,
+        "column": 32,
+        "text": "  simpa only [b1,Nat.reduceAdd,Nat.reduceMod] using _e.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthH2",
+        "line": 173,
+        "column": 32,
+        "text": "  simpa only [b0,Nat.reduceAdd,Nat.reduceMod] using _e.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthH2",
+        "line": 186,
+        "column": 30,
+        "text": "  · simp only [Nat.reduceAdd,Nat.reduceMod] at _emission",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthH2",
+        "line": 188,
+        "column": 30,
+        "text": "  · simp only [Nat.reduceAdd,Nat.reduceMod] at _emission",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthH2",
+        "line": 276,
+        "column": 34,
+        "text": "    simpa only [hEq,Nat.add_zero,Nat.reduceMod] using",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCFifthH2",
+        "line": 298,
+        "column": 50,
+        "text": "      (by simp only [hEq,hlink.2.2,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4",
+        "line": 66,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4",
+        "line": 79,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4",
+        "line": 391,
+        "column": 44,
+        "text": "        (by simp only [ff,bf,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4",
+        "line": 420,
+        "column": 55,
+        "text": "          (by simp only [pp.1,pp.2.2.2.2,Nat.add_zero,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4",
+        "line": 457,
+        "column": 25,
+        "text": "      (by simp only [ff,Nat.reduceMod,Nat.reduceAdd])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4",
+        "line": 486,
+        "column": 53,
+        "text": "        (by simp only [pp.1,pp.2.2.2.2,Nat.add_zero,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4NoNext",
+        "line": 30,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4NoNext",
+        "line": 45,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4NoNext",
+        "line": 124,
+        "column": 36,
+        "text": "      simpa only [h9,Nat.reduceAdd,Nat.reduceMod,Nat.zero_add] using hem",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4Boundary",
+        "line": 37,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4Boundary",
+        "line": 52,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H4Boundary",
+        "line": 127,
+        "column": 36,
+        "text": "      simpa only [h9,Nat.reduceAdd,Nat.reduceMod,Nat.zero_add] using hem",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13",
+        "line": 132,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13",
+        "line": 145,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13",
+        "line": 160,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13",
+        "line": 417,
+        "column": 36,
+        "text": "    simpa only [hq,hb,Nat.add_zero,Nat.reduceMod] using next_delay s t q ht hs.1",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13",
+        "line": 431,
+        "column": 50,
+        "text": "    (by simp only [rr.1,rr.2.2.2.2,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13",
+        "line": 496,
+        "column": 44,
+        "text": "        (by simp only [ff,bf,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13",
+        "line": 567,
+        "column": 44,
+        "text": "        (by simp only [ff,bf,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13",
+        "line": 605,
+        "column": 46,
+        "text": "          (by simp only [hh,bh,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13",
+        "line": 705,
+        "column": 25,
+        "text": "      (by simp only [ff,Nat.reduceMod,Nat.reduceAdd])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13K13NoNine",
+        "line": 55,
+        "column": 35,
+        "text": "  simpa only [hq,hb,Nat.reduceAdd,Nat.reduceMod,Nat.zero_add] using em.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13K13NoNine",
+        "line": 64,
+        "column": 48,
+        "text": "  simpa only [hq,hb,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] using em.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13K13NoNine",
+        "line": 73,
+        "column": 35,
+        "text": "  simpa only [hq,hb,Nat.reduceAdd,Nat.reduceMod] using em.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13K13NoNine",
+        "line": 81,
+        "column": 44,
+        "text": "  simpa only [hq,Nat.add_zero,Nat.zero_add,Nat.reduceMod] using em",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13K13NoNine",
+        "line": 97,
+        "column": 36,
+        "text": "      simpa only [hP9,Nat.add_zero,Nat.reduceMod] using ep.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13K13NoNine",
+        "line": 119,
+        "column": 36,
+        "text": "      simpa only [hP9,Nat.add_zero,Nat.reduceMod] using ep.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13K13Thirteen",
+        "line": 50,
+        "column": 36,
+        "text": "      simpa only [h9,Nat.reduceAdd,Nat.reduceMod] using he",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13K13Thirteen",
+        "line": 64,
+        "column": 40,
+        "text": "      simpa only [h9,hb1,Nat.reduceAdd,Nat.reduceMod] using he",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13K13Thirteen",
+        "line": 79,
+        "column": 40,
+        "text": "      simpa only [h9,hb1,Nat.reduceAdd,Nat.reduceMod] using he",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13K13Thirteen",
+        "line": 94,
+        "column": 40,
+        "text": "      simpa only [h9,hb0,Nat.reduceAdd,Nat.reduceMod] using he",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13K13Thirteen",
+        "line": 109,
+        "column": 40,
+        "text": "      simpa only [h9,hb0,Nat.reduceAdd,Nat.reduceMod] using he",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13K13Thirteen",
+        "line": 123,
+        "column": 22,
+        "text": "      simpa only [h9,Nat.reduceMod] using he",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G6H11Excluded",
+        "line": 27,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G6H11Excluded",
+        "line": 71,
+        "column": 36,
+        "text": "      simpa only [h9,Nat.reduceAdd,Nat.reduceMod,Nat.zero_add] using hem",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G6H2Rows",
+        "line": 24,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G6H2Rows",
+        "line": 62,
+        "column": 36,
+        "text": "      simpa only [h9,Nat.reduceAdd,Nat.reduceMod,Nat.zero_add] using hem",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G6H2Rows",
+        "line": 125,
+        "column": 14,
+        "text": "  simp only [Nat.reduceMod] at he",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G6H2Rows",
+        "line": 142,
+        "column": 35,
+        "text": "    simpa only [hb1,Nat.reduceAdd,Nat.reduceMod] using hem.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G6H2Rows",
+        "line": 150,
+        "column": 20,
+        "text": "    simpa only [hm,Nat.reduceMod,Nat.zero_add] using hem.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G6H2Rows",
+        "line": 205,
+        "column": 46,
+        "text": "      (by simp only [hH,hHnext,Nat.reduceAdd,Nat.reduceMod])",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H9K9Lower",
+        "line": 49,
+        "column": 36,
+        "text": "      simpa only [h9,Nat.reduceAdd,Nat.reduceMod] using he",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H9K9Lower",
+        "line": 63,
+        "column": 40,
+        "text": "      simpa only [h9,hb1,Nat.reduceAdd,Nat.reduceMod] using he",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H9K9Lower",
+        "line": 78,
+        "column": 40,
+        "text": "      simpa only [h9,hb0,Nat.reduceAdd,Nat.reduceMod] using he",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H9K9Lower",
+        "line": 93,
+        "column": 40,
+        "text": "      simpa only [h9,hb1,Nat.reduceAdd,Nat.reduceMod] using he",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H9K9Lower",
+        "line": 108,
+        "column": 40,
+        "text": "      simpa only [h9,hb0,Nat.reduceAdd,Nat.reduceMod] using he",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G9H5Upper",
+        "line": 34,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G6H2Upper",
+        "line": 39,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G6H2Upper",
+        "line": 52,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H0Rows",
+        "line": 71,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H0Rows",
+        "line": 84,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H0Rows",
+        "line": 99,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H9J4Rows",
+        "line": 71,
+        "column": 36,
+        "text": "      simpa only [h9,Nat.reduceAdd,Nat.reduceMod] using he",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H9J4Rows",
+        "line": 85,
+        "column": 40,
+        "text": "      simpa only [h9,hb1,Nat.reduceAdd,Nat.reduceMod] using he",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H9J4Rows",
+        "line": 106,
+        "column": 39,
+        "text": "      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      },
+      {
+        "module": "P196.Direct196Overflow.AZeroForkPB3SevenFifthFourteenCSixthOneCG9H13G4H9J4Rows",
+        "line": 119,
+        "column": 39,
+        "text": "      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm",
+        "classification": "SIMP_CONTEXT"
+      }
+    ]
+  },
+  "corrected_finding": "Nat.reduceMod is a builtin simp procedure. An occurrence in rw is not a theorem rewrite. None of these 152 sites establishes that observed invalid-rw defect; all are original simp/simpa contexts.",
+  "selection": {
+    "original27_sources_retained": true,
+    "broad_first_repair": "f2fdd654732a3dcb6ec41aba6de8f00be9cea47f",
+    "broad_remaining26_packet": "932dbce46c4cabb4d31a953c2519341949f4fbb6",
+    "broad_repairs_status": "HISTORICAL_UNSELECTED_SOURCE_EXPERIMENTS",
+    "independent_J4_qualification_preserved": "310dc58dca753ed9720f0330d8484c5dd761923b",
+    "independent_axiom_query_corrections_preserved": "e88cab012ffe9623360093175befb63c958b4bf6"
+  },
+  "actual_source_edits": 0,
+  "accepted_source_edits": 0,
+  "native_credit": 0,
+  "p196": "UNDECIDED"
+}

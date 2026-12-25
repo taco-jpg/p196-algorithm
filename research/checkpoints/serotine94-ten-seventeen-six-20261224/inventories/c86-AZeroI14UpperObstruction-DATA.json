@@ -1,0 +1,1601 @@
+{
+  "schema": "p196-r94-I14-singleton-DATA-v1",
+  "status": "SOURCE_REVIEWED_EXACT_ORIGINAL_INPUTS_NATIVE_PENDING",
+  "repository": "taco-jpg/p196-algorithm",
+  "suggested_path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inventories/c86-AZeroI14UpperObstruction-DATA.json",
+  "comparison_base": {
+    "commit": "6e5710efa1a152d09afb3764d8c8c6daec59e2c0",
+    "tree": "341c0d71396dbd2aad0865c6999af0ccb24f58a1",
+    "source_parent": "5f802befa0b6181430d03b250acdd0b99787a39b",
+    "actual_read_only_metadata_verified": true
+  },
+  "scope": {
+    "new_modules": 1,
+    "new_endpoints": 4,
+    "full_explicit_audit_arguments": 23,
+    "restored_original_modules": 5,
+    "closed_project_modules": 6,
+    "receipt_kinds": {
+      "original_history_native_ledger": 4,
+      "ISOLATED_ACCEPTANCE": 1
+    },
+    "fresh_compile_processes": 1,
+    "fresh_same_object_official_replay_processes": 1,
+    "fresh_audit_processes": 1,
+    "full_audit_examples": 4,
+    "accepted_rebuilds": 0,
+    "accepted_replays": 0
+  },
+  "targets": [
+    {
+      "module": "P196.Direct196Overflow.AZeroI14UpperObstruction",
+      "name": "AZeroI14UpperObstruction",
+      "source": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c86-AZeroI14UpperObstruction.lean.txt",
+        "blob": "d6d8d9331f517269c34bda204401e3134a58c9dc",
+        "bytes": 13953,
+        "sha256": "f573ff7df525d0fb0bfa45104c021e05fce1bfd05f64b7e47708ab7332b8ac76"
+      },
+      "audit": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c86-AZeroI14UpperObstruction-full23.lean.txt",
+        "blob": "3ea20506694138ece3a69ef7b01972a8a212b303",
+        "bytes": 2050,
+        "sha256": "be6f8a601aafb4fdb03daa791dac0063986e115932320c3aacf8f51b50db5dcc"
+      },
+      "imports": [
+        "P196.Direct196Overflow.AZeroFullColumns"
+      ],
+      "endpoints": [
+        "Direct196Overflow.AZeroI14UpperObstruction.i14_zero_upper_no_step",
+        "Direct196Overflow.AZeroI14UpperObstruction.i14_eleven_upper_no_step",
+        "Direct196Overflow.AZeroI14UpperObstruction.physical_avoids_i14_zero_upper",
+        "Direct196Overflow.AZeroI14UpperObstruction.physical_avoids_i14_eleven_upper"
+      ],
+      "verification_scope": "TARGET_ONLY"
+    }
+  ],
+  "complete_source": "import P196.Direct196Overflow.AZeroFullColumns\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nThe two upper carry profiles arising after the I14 exact0/11 column\ncannot support one more ordinary column. No terminal condition on that\nadditional column is assumed. The predicates use the original State\nfields directly. Physical strict fits are derived internally; the Zero\nendpoint retains only the two weak middle-row width bounds.\n-/\nnamespace Direct196Overflow.AZeroI14UpperObstruction\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroFullColumns\nset_option autoImplicit false\nset_option Elab.async false\n\ndef FourOneBalance (s : State) : Prop :=\n  s.overflow=1 ∧ s.low=1 ∧ s.high≤1 ∧ s.delay.toNat+1=4+s.high\n\ndef UpperNongrowthCut (s : State) (lo hi : Nat) : Prop :=\n  s.overflow=0 ∧ s.low=lo ∧ s.high=hi\n\ndef I14ZeroUpperProfile (s : Nat → State) : Prop :=\n  FourOneBalance (s 1) ∧\n  UpperNongrowthCut (s 2) 0 1 ∧\n  UpperNongrowthCut (s 3) 0 1 ∧\n  UpperNongrowthCut (s 4) 1 0 ∧\n  UpperNongrowthCut (s 5) 1 0 ∧\n  FourOneBalance (s 6) ∧ (s 7).high=1\n\ndef I14ElevenUpperProfile (s : Nat → State) : Prop :=\n  FourOneBalance (s 1) ∧\n  UpperNongrowthCut (s 2) 0 1 ∧\n  UpperNongrowthCut (s 3) 0 1 ∧\n  UpperNongrowthCut (s 4) 1 1 ∧ (s 5).high=1\n\nprivate theorem high_one_input_lower\n    (q b : Nat) (_hb : b≤1) (_hc : (q+b)/10=1) : 9≤q := by\n  omega\n\nprivate theorem four_one_emit_bounds\n    (s : State) (q b y : Nat) (hs : FourOneBalance s)\n    (he : emit s q b=y) : y≤13 ∧ (q=9 → y≤4) := by\n  rcases hs with ⟨hg,hl,hh,hd⟩\n  have hd4 : s.delay.toNat≤4 := by omega\n  have hem : (q+1)%10+s.delay.toNat=y := by\n    simpa only [emit,hg,Nat.one_ne_zero,if_false,hl] using he\n  have hmod : (q+1)%10<10 := Nat.mod_lt _ (by decide)\n  refine ⟨by omega,?_⟩\n  intro hq\n  rw [hq] at hem\n  have hzero : ((9 : Nat)+1)%10=0 := by decide\n  simp only [hzero,Nat.zero_add] at hem\n  omega\n\nprivate theorem emit_nongrowth_cut\n    (s t : State) (q z lo hi : Nat) (hs : UpperNongrowthCut s lo hi)\n    (he : emit s q t.high=z) :\n    (q+lo)%10+(q+t.high)%10=z := by\n  simpa only [emit,hs.1,if_true,hs.2.1] using he\n\nprivate theorem n01_small_forces_nine\n    (q b z : Nat) (_hq : q≤13) (_hb : b≤1)\n    (_hc : (q+b)/10=1) (he : q%10+(q+b)%10=z) (_hz : 9≤z) :\n    q=9 ∧ b=1 ∧ z=9 := by\n  have hq9 : 9≤q := by omega\n  by_cases h9 : q=9\n  · have b1 : b=1 := by omega\n    have z9 : z=9 := by\n      simpa only [h9,b1,Nat.reduceAdd,\n        (show (9 : Nat)%10=9 by decide),\n        (show (10 : Nat)%10=0 by decide),Nat.add_zero] using he.symm\n    exact ⟨h9,b1,z9⟩\n  · have hd : q/10=1 := by omega\n    have hm0 := Nat.mod_add_div q 10\n    have hm1 := Nat.mod_add_div (q+b) 10\n    rw [hd] at hm0\n    rw [_hc] at hm1\n    have hf : False := by omega\n    exact False.elim hf\n\nprivate theorem n01_at_nine\n    (b z : Nat) (_hb : b≤1) (_hc : (9+b)/10=1)\n    (he : 9%10+(9+b)%10=z) : z=9 := by\n  have b1 : b=1 := by omega\n  simpa only [b1,Nat.reduceAdd,\n    (show (9 : Nat)%10=9 by decide),\n    (show (10 : Nat)%10=0 by decide),Nat.add_zero] using he.symm\n\nprivate theorem n10_at_nine\n    (b z : Nat) (_hb : b≤1) (_hc : (9+b)/10=0)\n    (he : (9+1)%10+(9+b)%10=z) : z=9 := by\n  have b0 : b=0 := by omega\n  simpa only [b0,Nat.reduceAdd,\n    (show (9 : Nat)%10=9 by decide),\n    (show (10 : Nat)%10=0 by decide),Nat.zero_add] using he.symm\n\nprivate theorem n11_at_nine\n    (b z : Nat) (_hb : b≤1) (_hc : (9+b)/10=1)\n    (he : (9+1)%10+(9+b)%10=z) : z=0 := by\n  have b1 : b=1 := by omega\n  simpa only [b1,Nat.reduceAdd,\n    (show (10 : Nat)%10=0 by decide)] using he.symm\n\nprivate theorem upper_forces_j_nine\n    (s t : Nat → State) (a : Nat → Nat)\n    (hp : FourOneBalance (s 1))\n    (hl : UpperNongrowthCut (s 2) 0 1)\n    (hk : UpperNongrowthCut (s 3) 0 1)\n    (tl : Transition (s 2) (a 2) (t 2))\n    (tk : Transition (s 3) (a 3) (t 3))\n    (ep : emit (s 1) (a 1) (t 1).high=a 2)\n    (el : emit (s 2) (a 2) (t 2).high=a 3)\n    (ek : emit (s 3) (a 3) (t 3).high=a 4) :\n    a 2=9 ∧ a 3=9 ∧ a 4=9 := by\n  have hL : a 2≤13 := (four_one_emit_bounds (s 1) (a 1) (t 1).high (a 2) hp ep).1\n  have hK : 9≤a 3 :=\n    high_one_input_lower (a 3) (t 3).high tk.2.2.1\n      (tk.2.2.2.1.trans hk.2.2)\n  have eL : (a 2)%10+(a 2+(t 2).high)%10=a 3 := by\n    simpa only [Nat.add_zero] using\n      emit_nongrowth_cut (s 2) (t 2) (a 2) (a 3) 0 1 hl el\n  obtain ⟨l9,_bl,k9⟩ := n01_small_forces_nine\n    (a 2) (t 2).high (a 3) hL tl.2.2.1\n    (tl.2.2.2.1.trans hl.2.2) eL hK\n  have eK : (a 3)%10+(a 3+(t 3).high)%10=a 4 := by\n    simpa only [Nat.add_zero] using\n      emit_nongrowth_cut (s 3) (t 3) (a 3) (a 4) 0 1 hk ek\n  have j9 : a 4=9 :=\n    n01_at_nine (t 3).high (a 4) tk.2.2.1\n      (by simpa only [k9] using tk.2.2.2.1.trans hk.2.2)\n      (by simpa only [k9] using eK)\n  exact ⟨l9,k9,j9⟩\n\nprivate theorem incompatible_four_nine\n    (q : Nat) (_hsmall : q≤4) (_hlarge : 9≤q) : False := by omega\n\nprivate theorem zero_not_at_least_nine\n    (q : Nat) (_hz : q=0) (_hlarge : 9≤q) : False := by omega\n\ntheorem i14_zero_upper_no_step\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : I14ZeroUpperProfile s)\n    (ht : ∀ r, 1≤r → r<8 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<7 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False := by\n  rcases hprofile with ⟨hp,hl,hk,hj,hi,hh,hg⟩\n  have tl := ht 2 (by decide) (by decide)\n  have tk := ht 3 (by decide) (by decide)\n  have tj := ht 4 (by decide) (by decide)\n  have ti := ht 5 (by decide) (by decide)\n  have tg := ht 7 (by decide) (by decide)\n  have upper := upper_forces_j_nine s t a hp hl hk tl tk\n    (he 1 (by decide) (by decide))\n    (he 2 (by decide) (by decide))\n    (he 3 (by decide) (by decide))\n  have j9 := upper.2.2\n  have eJ := emit_nongrowth_cut (s 4) (t 4) (a 4) (a 5) 1 0 hj\n    (he 4 (by decide) (by decide))\n  have i9 : a 5=9 :=\n    n10_at_nine (t 4).high (a 5) tj.2.2.1\n      (by simpa only [j9] using tj.2.2.2.1.trans hj.2.2)\n      (by simpa only [j9] using eJ)\n  have eI := emit_nongrowth_cut (s 5) (t 5) (a 5) (a 6) 1 0 hi\n    (he 5 (by decide) (by decide))\n  have h9 : a 6=9 :=\n    n10_at_nine (t 5).high (a 6) ti.2.2.1\n      (by simpa only [i9] using ti.2.2.2.1.trans hi.2.2)\n      (by simpa only [i9] using eI)\n  have gsmall : a 7≤4 :=\n    (four_one_emit_bounds (s 6) (a 6) (t 6).high (a 7) hh\n      (he 6 (by decide) (by decide))).2 h9\n  have glarge : 9≤a 7 :=\n    high_one_input_lower (a 7) (t 7).high tg.2.2.1\n      (tg.2.2.2.1.trans hg)\n  exact incompatible_four_nine (a 7) gsmall glarge\n\ntheorem i14_eleven_upper_no_step\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : I14ElevenUpperProfile s)\n    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<5 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False := by\n  rcases hprofile with ⟨hp,hl,hk,hj,hi⟩\n  have tl := ht 2 (by decide) (by decide)\n  have tk := ht 3 (by decide) (by decide)\n  have tj := ht 4 (by decide) (by decide)\n  have ti := ht 5 (by decide) (by decide)\n  have upper := upper_forces_j_nine s t a hp hl hk tl tk\n    (he 1 (by decide) (by decide))\n    (he 2 (by decide) (by decide))\n    (he 3 (by decide) (by decide))\n  have j9 := upper.2.2\n  have eJ := emit_nongrowth_cut (s 4) (t 4) (a 4) (a 5) 1 1 hj\n    (he 4 (by decide) (by decide))\n  have izero : a 5=0 :=\n    n11_at_nine (t 4).high (a 5) tj.2.2.1\n      (by simpa only [j9] using tj.2.2.2.1.trans hj.2.2)\n      (by simpa only [j9] using eJ)\n  have ilarge : 9≤a 5 :=\n    high_one_input_lower (a 5) (t 5).high ti.2.2.1\n      (ti.2.2.2.1.trans hi)\n  exact zero_not_at_least_nine (a 5) izero ilarge\n\nprivate theorem actual_high_one_fits\n    (L : Nat) (q : Nat → Nat) (i : Nat)\n    (hh : (actualState L q i).high=1) : i<L := by\n  by_cases hfit : i<L\n  · exact hfit\n  · have hsub : L-i=0 := Nat.sub_eq_zero_of_le (Nat.le_of_not_gt hfit)\n    change carry q (L-i)=1 at hh\n    rw [hsub] at hh\n    change (0 : Nat)=1 at hh\n    omega\n\nprivate theorem nongrowing_low_one_fits\n    (L : Nat) (q : Nat → Nat) (i : Nat) (hle : i≤L)\n    (hg : (actualState L q i).overflow=0)\n    (hl : (actualState L q i).low=1) : i<L := by\n  by_cases hfit : i<L\n  · exact hfit\n  · have hi : i=L := by omega\n    have hg0 : carry q L=0 := hg\n    have hl1 : carry q i=1 := hl\n    rw [hi] at hl1\n    omega\n\nprivate theorem outside_four_one_emit_le_five\n    (L : Nat) (q : Nat → Nat) (i : Nat) (hL : 0<L)\n    (hs : FourOneBalance (actualState L q i)) (hout : L≤i) :\n    nextColumns q L i≤5 := by\n  have hg : carry q L=1 := hs.1\n  have hsub : L-i=0 := Nat.sub_eq_zero_of_le hout\n  have hfit : ¬ i<L := Nat.not_lt_of_ge hout\n  have heq : nextColumns q L i=1+output q 0 := by\n    simp only [nextColumns,hg,Nat.one_ne_zero,if_false,\n      columnSum,reflected,Nat.add_sub_cancel,hsub,\n      extended,hfit,hL,if_true]\n  have hdelay : (actualState L q i).delay.toNat=output q 0 := by\n    change (if carry q L=0 then (-1 : Int)\n      else Int.ofNat (extended q L (L-i))).toNat=output q 0\n    rw [hg]\n    change extended q L (L-i)=output q 0\n    simp only [hsub,extended,hL,if_true]\n  have hb := hs.2.2.1\n  have he := hs.2.2.2\n  rw [hdelay] at he\n  have hsmall : output q 0≤4 := by omega\n  rw [heq]\n  omega\n\nprivate theorem four_one_fits_from_target_high\n    (LF LE : Nat) (f e : Nat → Nat) (i : Nat)\n    (hf : Admissible LF f) (he : Admissible LE e)\n    (hs : FourOneBalance (actualState LF f i))\n    (hh : (actualState LE e i).high=1)\n    (hmap : nextColumns f LF i=e i) : i<LF := by\n  have hefit := actual_high_one_fits LE e i hh\n  have te := actual_transition_full LE e he i hefit\n  have hlarge : 9≤e i :=\n    high_one_input_lower (e i) (actualState LE e (i+1)).high\n      te.2.2.1 (te.2.2.2.1.trans hh)\n  by_cases hfit : i<LF\n  · exact hfit\n  · have hsmall := outside_four_one_emit_le_five LF f i hf.1 hs\n      (Nat.le_of_not_gt hfit)\n    rw [hmap] at hsmall\n    have hfalse : False := by omega\n    exact False.elim hfalse\n\ntheorem physical_avoids_i14_zero_upper\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<8 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<7 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i)\n    (hle : j≤W 4 ∧ j≤W 5) :\n    ¬ I14ZeroUpperProfile (fun r => actualState (W r) (q r) j) := by\n  intro hprofile\n  rcases hprofile with ⟨hp,hl,hk,hj,hi,hh,hg⟩\n  have fitL := actual_high_one_fits (W 2) (q 2) j hl.2.2\n  have fitK := actual_high_one_fits (W 3) (q 3) j hk.2.2\n  have fitJ := nongrowing_low_one_fits (W 4) (q 4) j hle.1 hj.1 hj.2.1\n  have fitI := nongrowing_low_one_fits (W 5) (q 5) j hle.2 hi.1 hi.2.1\n  have fitG := actual_high_one_fits (W 7) (q 7) j hg\n  have fitP := four_one_fits_from_target_high (W 1) (W 2) (q 1) (q 2) j\n    (ha 1 (by decide)) (ha 2 (by decide)) hp hl.2.2\n    (hcols 1 (by decide) j fitL).symm\n  have fitH := four_one_fits_from_target_high (W 6) (W 7) (q 6) (q 7) j\n    (ha 6 (by decide)) (ha 7 (by decide)) hh hg\n    (hcols 6 (by decide) j fitG).symm\n  have hfit : ∀ r, 1≤r → r<8 → j<W r := by\n    intro r hr h8\n    have hcases : r=1 ∨ r=2 ∨ r=3 ∨ r=4 ∨ r=5 ∨ r=6 ∨ r=7 := by omega\n    rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl\n    · exact fitP\n    · exact fitL\n    · exact fitK\n    · exact fitJ\n    · exact fitI\n    · exact fitH\n    · exact fitG\n  let s := fun r => actualState (W r) (q r) j\n  let t := fun r => actualState (W r) (q r) (j+1)\n  let a := fun r => q r j\n  have ht : ∀ r, 1≤r → r<8 → Transition (s r) (a r) (t r) := by\n    intro r hr h8\n    exact actual_transition_full (W r) (q r) (ha r h8) j (hfit r hr h8)\n  have hem : ∀ r, 1≤r → r<7 →\n      emit (s r) (a r) (t r).high=a (r+1) := by\n    intro r hr h7\n    have h8 : r<8 := by omega\n    have hn1 : 1≤r+1 := by omega\n    have hn8 : r+1<8 := by omega\n    exact (actual_emit_full (W r) (q r) (ha r h8) j (hfit r hr h8)).trans\n      (hcols r h7 j (hfit (r+1) hn1 hn8)).symm\n  exact i14_zero_upper_no_step s t a ⟨hp,hl,hk,hj,hi,hh,hg⟩ ht hem\n\ntheorem physical_avoids_i14_eleven_upper\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<6 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<5 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i) :\n    ¬ I14ElevenUpperProfile (fun r => actualState (W r) (q r) j) := by\n  intro hprofile\n  rcases hprofile with ⟨hp,hl,hk,hj,hi⟩\n  have fitL := actual_high_one_fits (W 2) (q 2) j hl.2.2\n  have fitK := actual_high_one_fits (W 3) (q 3) j hk.2.2\n  have fitJ := actual_high_one_fits (W 4) (q 4) j hj.2.2\n  have fitI := actual_high_one_fits (W 5) (q 5) j hi\n  have fitP := four_one_fits_from_target_high (W 1) (W 2) (q 1) (q 2) j\n    (ha 1 (by decide)) (ha 2 (by decide)) hp hl.2.2\n    (hcols 1 (by decide) j fitL).symm\n  have hfit : ∀ r, 1≤r → r<6 → j<W r := by\n    intro r hr h6\n    have hcases : r=1 ∨ r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega\n    rcases hcases with rfl | rfl | rfl | rfl | rfl\n    · exact fitP\n    · exact fitL\n    · exact fitK\n    · exact fitJ\n    · exact fitI\n  let s := fun r => actualState (W r) (q r) j\n  let t := fun r => actualState (W r) (q r) (j+1)\n  let a := fun r => q r j\n  have ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r) := by\n    intro r hr h6\n    exact actual_transition_full (W r) (q r) (ha r h6) j (hfit r hr h6)\n  have hem : ∀ r, 1≤r → r<5 →\n      emit (s r) (a r) (t r).high=a (r+1) := by\n    intro r hr h5\n    have h6 : r<6 := by omega\n    have hn1 : 1≤r+1 := by omega\n    have hn6 : r+1<6 := by omega\n    exact (actual_emit_full (W r) (q r) (ha r h6) j (hfit r hr h6)).trans\n      (hcols r h5 j (hfit (r+1) hn1 hn6)).symm\n  exact i14_eleven_upper_no_step s t a ⟨hp,hl,hk,hj,hi⟩ ht hem\n\n#print axioms i14_zero_upper_no_step\n#print axioms i14_eleven_upper_no_step\n#print axioms physical_avoids_i14_zero_upper\n#print axioms physical_avoids_i14_eleven_upper\nend Direct196Overflow.AZeroI14UpperObstruction\n",
+  "complete_audit": "import P196.Direct196Overflow.AZeroI14UpperObstruction\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroFullColumns\nopen Direct196Overflow.AZeroI14UpperObstruction\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : I14ZeroUpperProfile s)\n    (ht : ∀ r, 1≤r → r<8 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<7 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False :=\n  Direct196Overflow.AZeroI14UpperObstruction.i14_zero_upper_no_step s t a hprofile ht he\n\n#print axioms Direct196Overflow.AZeroI14UpperObstruction.i14_zero_upper_no_step\n\nexample\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : I14ElevenUpperProfile s)\n    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<5 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False :=\n  Direct196Overflow.AZeroI14UpperObstruction.i14_eleven_upper_no_step s t a hprofile ht he\n\n#print axioms Direct196Overflow.AZeroI14UpperObstruction.i14_eleven_upper_no_step\n\nexample\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<8 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<7 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i)\n    (hle : j≤W 4 ∧ j≤W 5) :\n    ¬ I14ZeroUpperProfile (fun r => actualState (W r) (q r) j) :=\n  Direct196Overflow.AZeroI14UpperObstruction.physical_avoids_i14_zero_upper W q j ha hcols hle\n\n#print axioms Direct196Overflow.AZeroI14UpperObstruction.physical_avoids_i14_zero_upper\n\nexample\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<6 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<5 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i) :\n    ¬ I14ElevenUpperProfile (fun r => actualState (W r) (q r) j) :=\n  Direct196Overflow.AZeroI14UpperObstruction.physical_avoids_i14_eleven_upper W q j ha hcols\n\n#print axioms Direct196Overflow.AZeroI14UpperObstruction.physical_avoids_i14_eleven_upper\n",
+  "complete_full_type_bindings": [
+    {
+      "module": "P196.Direct196Overflow.AZeroI14UpperObstruction",
+      "endpoints": [
+        {
+          "endpoint": "Direct196Overflow.AZeroI14UpperObstruction.i14_zero_upper_no_step",
+          "source_header": "theorem i14_zero_upper_no_step\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : I14ZeroUpperProfile s)\n    (ht : ∀ r, 1≤r → r<8 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<7 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False ",
+          "audit_header": "example\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : I14ZeroUpperProfile s)\n    (ht : ∀ r, 1≤r → r<8 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<7 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False ",
+          "intended_type": "\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : I14ZeroUpperProfile s)\n    (ht : ∀ r, 1≤r → r<8 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<7 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False",
+          "argument_count": 6,
+          "ordered_arguments": [
+            "s",
+            "t",
+            "a",
+            "hprofile",
+            "ht",
+            "he"
+          ],
+          "application_style": "positional",
+          "exact_audit_application": "Direct196Overflow.AZeroI14UpperObstruction.i14_zero_upper_no_step s t a hprofile ht he",
+          "native_acceptance": null
+        },
+        {
+          "endpoint": "Direct196Overflow.AZeroI14UpperObstruction.i14_eleven_upper_no_step",
+          "source_header": "theorem i14_eleven_upper_no_step\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : I14ElevenUpperProfile s)\n    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<5 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False ",
+          "audit_header": "example\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : I14ElevenUpperProfile s)\n    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<5 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False ",
+          "intended_type": "\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : I14ElevenUpperProfile s)\n    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<5 → emit (s r) (a r) (t r).high=a (r+1)) :\n    False",
+          "argument_count": 6,
+          "ordered_arguments": [
+            "s",
+            "t",
+            "a",
+            "hprofile",
+            "ht",
+            "he"
+          ],
+          "application_style": "positional",
+          "exact_audit_application": "Direct196Overflow.AZeroI14UpperObstruction.i14_eleven_upper_no_step s t a hprofile ht he",
+          "native_acceptance": null
+        },
+        {
+          "endpoint": "Direct196Overflow.AZeroI14UpperObstruction.physical_avoids_i14_zero_upper",
+          "source_header": "theorem physical_avoids_i14_zero_upper\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<8 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<7 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i)\n    (hle : j≤W 4 ∧ j≤W 5) :\n    ¬ I14ZeroUpperProfile (fun r => actualState (W r) (q r) j) ",
+          "audit_header": "example\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<8 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<7 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i)\n    (hle : j≤W 4 ∧ j≤W 5) :\n    ¬ I14ZeroUpperProfile (fun r => actualState (W r) (q r) j) ",
+          "intended_type": "\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<8 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<7 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i)\n    (hle : j≤W 4 ∧ j≤W 5) :\n    ¬ I14ZeroUpperProfile (fun r => actualState (W r) (q r) j)",
+          "argument_count": 6,
+          "ordered_arguments": [
+            "W",
+            "q",
+            "j",
+            "ha",
+            "hcols",
+            "hle"
+          ],
+          "application_style": "positional",
+          "exact_audit_application": "Direct196Overflow.AZeroI14UpperObstruction.physical_avoids_i14_zero_upper W q j ha hcols hle",
+          "native_acceptance": null
+        },
+        {
+          "endpoint": "Direct196Overflow.AZeroI14UpperObstruction.physical_avoids_i14_eleven_upper",
+          "source_header": "theorem physical_avoids_i14_eleven_upper\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<6 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<5 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i) :\n    ¬ I14ElevenUpperProfile (fun r => actualState (W r) (q r) j) ",
+          "audit_header": "example\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<6 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<5 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i) :\n    ¬ I14ElevenUpperProfile (fun r => actualState (W r) (q r) j) ",
+          "intended_type": "\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, r<6 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<5 → ∀ i, i<W (r+1) →\n      q (r+1) i=nextColumns (q r) (W r) i) :\n    ¬ I14ElevenUpperProfile (fun r => actualState (W r) (q r) j)",
+          "argument_count": 5,
+          "ordered_arguments": [
+            "W",
+            "q",
+            "j",
+            "ha",
+            "hcols"
+          ],
+          "application_style": "positional",
+          "exact_audit_application": "Direct196Overflow.AZeroI14UpperObstruction.physical_avoids_i14_eleven_upper W q j ha hcols",
+          "native_acceptance": null
+        }
+      ],
+      "source": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c86-AZeroI14UpperObstruction.lean.txt",
+        "blob": "d6d8d9331f517269c34bda204401e3134a58c9dc",
+        "bytes": 13953,
+        "sha256": "f573ff7df525d0fb0bfa45104c021e05fce1bfd05f64b7e47708ab7332b8ac76"
+      },
+      "audit": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c86-AZeroI14UpperObstruction-full23.lean.txt",
+        "blob": "3ea20506694138ece3a69ef7b01972a8a212b303",
+        "bytes": 2050,
+        "sha256": "be6f8a601aafb4fdb03daa791dac0063986e115932320c3aacf8f51b50db5dcc"
+      }
+    }
+  ],
+  "source_contract": {
+    "key": "contract",
+    "blob": "cb364bcda02ddef8cd6e633b2a20da51eb75babb",
+    "bytes": 67406,
+    "sha256": "9f311ed777d0447aa2c0dd8a2a523b638c723fc9ca7dd2241b42ff631bf182d5",
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/arguments/c86-AZeroI14UpperObstruction-contract.json"
+  },
+  "independent_source_review": {
+    "blob": "68636fb685313719cf3494d4f91dba23847b346e",
+    "bytes": 61939,
+    "sha256": "4c409808a372443e158e403c5f24add6b178283356c4669e5cdf92d1a6079037",
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c86-AZeroI14UpperObstruction-independent.json"
+  },
+  "original_selected_rows": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "acceptance_kind": "original_history_native_ledger",
+      "source": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/sources/P196/Foundations/LychrelDigitSums.lean",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "object": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/lib/P196/Foundations/LychrelDigitSums.olean",
+        "bytes": 13922984,
+        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+      },
+      "trace": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/traces/P196/Foundations/LychrelDigitSums.trace",
+        "bytes": 24198,
+        "sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+      },
+      "replay_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+      "report_id": "original-history-report",
+      "direct_imports": [
+        "Std"
+      ],
+      "original_custody_provider": {
+        "existing_r94_custody": {
+          "archive": {
+            "bytes": 5577941,
+            "format": "tar.gz",
+            "id": "prefix-foundation",
+            "original_evidence_commit": "37e939127d4b814595dfe62a9826050ade0133ec",
+            "parts": [
+              {
+                "blob": "1f70556031ef5f7113c9a85e8c8b6829f9af1c4f",
+                "bytes": 5577941,
+                "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/carriers/prefix-foundation.tar.gz",
+                "sha256": "2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8"
+              }
+            ],
+            "sha256": "2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8"
+          },
+          "report": {
+            "blob_sha": "fe957dc781a172e73ced728f21e2f10a62d5a337",
+            "bytes": 4009636,
+            "id": "original-full",
+            "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/original-accepted-report.json",
+            "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d",
+            "source_commit": "92af573a93dc23479019fd189ca711318fb086a1"
+          },
+          "use_existing_tuple_when_materializing": true
+        },
+        "existing_r94_row": {
+          "acceptance_kind": "ORIGINAL_CANONICAL_REPORT",
+          "direct_imports": [
+            "Std"
+          ],
+          "module": "P196.Foundations.LychrelDigitSums",
+          "object": {
+            "archive_id": "prefix-foundation",
+            "bytes": 13922984,
+            "member": "actual-files/lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.olean",
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          },
+          "original_acceptance_kind": "EXACT_ORIGINAL_CANONICAL_KEY_WITH_PRESERVED_R92_CARRIER",
+          "replay_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+          "report_id": "original-full",
+          "source": {
+            "archive_id": "prefix-foundation",
+            "bytes": 218799,
+            "member": "actual-files/lean/P196/Foundations/LychrelDigitSums.lean",
+            "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+          },
+          "trace": {
+            "archive_id": "prefix-foundation",
+            "bytes": 24198,
+            "member": "actual-files/lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.trace",
+            "sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+          }
+        },
+        "files": {
+          "lib": {
+            "bytes": 13922984,
+            "member": "payload/lib/P196/Foundations/LychrelDigitSums.olean",
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          },
+          "sources": {
+            "bytes": 218799,
+            "member": "payload/sources/P196/Foundations/LychrelDigitSums.lean",
+            "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+          },
+          "traces": {
+            "bytes": 24198,
+            "member": "payload/traces/P196/Foundations/LychrelDigitSums.trace",
+            "sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+          }
+        },
+        "module": "P196.Foundations.LychrelDigitSums",
+        "new_proof_acceptance": null,
+        "original_descriptor": {
+          "acceptance_source": "original_history_native_ledger",
+          "imports": [
+            "Std"
+          ],
+          "new_compilation": false,
+          "new_replay": false,
+          "object": "lib/P196/Foundations/LychrelDigitSums.olean",
+          "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+          "original_proof_report_sha256": "1feed6a28374b6bfcf0e52b92ce072c48f0290d8803d4badb061170e93caf7f7",
+          "original_stored_kernel_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+          "source": "sources/P196/Foundations/LychrelDigitSums.lean",
+          "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "original_history_row": {
+          "computed_kernel_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+          "current_gate_kernel_acceptance": false,
+          "files": [
+            {
+              "bytes": 218799,
+              "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+              "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+            },
+            {
+              "bytes": 13922984,
+              "path": "lean/P196/Foundations/LychrelDigitSums.olean",
+              "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+            },
+            {
+              "bytes": 24198,
+              "path": "lean/P196/Foundations/LychrelDigitSums.trace",
+              "sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+            }
+          ],
+          "fresh_replay_status": "not_claimed",
+          "imports": [],
+          "module": "P196.Foundations.LychrelDigitSums",
+          "object_status": "present",
+          "olean_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+          "reported_kernel_key": null,
+          "selected_by_report": false,
+          "source_matches_report": true,
+          "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+          "verification_status": "present_unselected_cache_object"
+        },
+        "original_ledger_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+        "proof_evidence_schema": "original_history_native_ledger"
+      },
+      "new_proof_acceptance": null
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "acceptance_kind": "original_history_native_ledger",
+      "source": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/sources/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "object": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/lib/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+        "bytes": 360240,
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "trace": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/traces/P196/Agent107FoldedTransducer/Agent107TransducerDefs.trace",
+        "bytes": 525,
+        "sha256": "77f85669fa3f085a1596aacc26a95d79d56eb40e29a4d2382697f1755b866db1"
+      },
+      "replay_key": "b9d2a77fc72041cae63204ffe9067debb8e524045e0b64fe9a8f3775ae783686",
+      "report_id": "original-history-report",
+      "direct_imports": [
+        "P196.Foundations.LychrelDigitSums"
+      ],
+      "original_custody_provider": {
+        "files": {
+          "lib": {
+            "bytes": 360240,
+            "member": "payload/lib/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+            "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+          },
+          "sources": {
+            "bytes": 3209,
+            "member": "payload/sources/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+            "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+          },
+          "traces": {
+            "bytes": 525,
+            "member": "payload/traces/P196/Agent107FoldedTransducer/Agent107TransducerDefs.trace",
+            "sha256": "77f85669fa3f085a1596aacc26a95d79d56eb40e29a4d2382697f1755b866db1"
+          }
+        },
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "new_proof_acceptance": null,
+        "original_descriptor": {
+          "acceptance_source": "original_history_native_ledger",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "new_compilation": false,
+          "new_replay": false,
+          "object": "lib/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+          "object_sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878",
+          "original_proof_report_sha256": "1feed6a28374b6bfcf0e52b92ce072c48f0290d8803d4badb061170e93caf7f7",
+          "original_stored_kernel_key": "b9d2a77fc72041cae63204ffe9067debb8e524045e0b64fe9a8f3775ae783686",
+          "source": "sources/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+          "source_sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "original_history_row": {
+          "computed_kernel_key": "b9d2a77fc72041cae63204ffe9067debb8e524045e0b64fe9a8f3775ae783686",
+          "current_gate_kernel_acceptance": false,
+          "files": [
+            {
+              "bytes": 3209,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+              "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+            },
+            {
+              "bytes": 360240,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+              "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+            },
+            {
+              "bytes": 525,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.trace",
+              "sha256": "77f85669fa3f085a1596aacc26a95d79d56eb40e29a4d2382697f1755b866db1"
+            }
+          ],
+          "fresh_replay_status": "not_claimed",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+          "object_status": "present",
+          "olean_sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878",
+          "reported_kernel_key": null,
+          "selected_by_report": false,
+          "source_matches_report": true,
+          "source_sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014",
+          "verification_status": "present_unselected_cache_object"
+        },
+        "original_ledger_key": "b9d2a77fc72041cae63204ffe9067debb8e524045e0b64fe9a8f3775ae783686",
+        "proof_evidence_schema": "original_history_native_ledger"
+      },
+      "new_proof_acceptance": null
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+      "acceptance_kind": "original_history_native_ledger",
+      "source": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/sources/P196/Agent107FoldedTransducer/Agent107TransducerPath.lean",
+        "bytes": 7538,
+        "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+      },
+      "object": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/lib/P196/Agent107FoldedTransducer/Agent107TransducerPath.olean",
+        "bytes": 505216,
+        "sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d"
+      },
+      "trace": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/traces/P196/Agent107FoldedTransducer/Agent107TransducerPath.trace",
+        "bytes": 2565,
+        "sha256": "63cd201c8d627db81c78a39d34ed2f0bbf9e9fc555eb31e1ca3cc0f13b5d8d63"
+      },
+      "replay_key": "057337a4e04c19b91ef7934a5e416f51099ef418708696d4b51704cce4ec7887",
+      "report_id": "original-history-report",
+      "direct_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+      ],
+      "original_custody_provider": {
+        "files": {
+          "lib": {
+            "bytes": 505216,
+            "member": "payload/lib/P196/Agent107FoldedTransducer/Agent107TransducerPath.olean",
+            "sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d"
+          },
+          "sources": {
+            "bytes": 7538,
+            "member": "payload/sources/P196/Agent107FoldedTransducer/Agent107TransducerPath.lean",
+            "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+          },
+          "traces": {
+            "bytes": 2565,
+            "member": "payload/traces/P196/Agent107FoldedTransducer/Agent107TransducerPath.trace",
+            "sha256": "63cd201c8d627db81c78a39d34ed2f0bbf9e9fc555eb31e1ca3cc0f13b5d8d63"
+          }
+        },
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "new_proof_acceptance": null,
+        "original_descriptor": {
+          "acceptance_source": "original_history_native_ledger",
+          "imports": [
+            "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+          ],
+          "new_compilation": false,
+          "new_replay": false,
+          "object": "lib/P196/Agent107FoldedTransducer/Agent107TransducerPath.olean",
+          "object_sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d",
+          "original_proof_report_sha256": "1feed6a28374b6bfcf0e52b92ce072c48f0290d8803d4badb061170e93caf7f7",
+          "original_stored_kernel_key": "057337a4e04c19b91ef7934a5e416f51099ef418708696d4b51704cce4ec7887",
+          "source": "sources/P196/Agent107FoldedTransducer/Agent107TransducerPath.lean",
+          "source_sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+        },
+        "original_history_row": {
+          "computed_kernel_key": "057337a4e04c19b91ef7934a5e416f51099ef418708696d4b51704cce4ec7887",
+          "current_gate_kernel_acceptance": false,
+          "files": [
+            {
+              "bytes": 7538,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.lean",
+              "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+            },
+            {
+              "bytes": 505216,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.olean",
+              "sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d"
+            },
+            {
+              "bytes": 2565,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.trace",
+              "sha256": "63cd201c8d627db81c78a39d34ed2f0bbf9e9fc555eb31e1ca3cc0f13b5d8d63"
+            }
+          ],
+          "fresh_replay_status": "not_claimed",
+          "imports": [
+            "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+          ],
+          "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+          "object_status": "present",
+          "olean_sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d",
+          "reported_kernel_key": null,
+          "selected_by_report": false,
+          "source_matches_report": true,
+          "source_sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b",
+          "verification_status": "present_unselected_cache_object"
+        },
+        "original_ledger_key": "057337a4e04c19b91ef7934a5e416f51099ef418708696d4b51704cce4ec7887",
+        "proof_evidence_schema": "original_history_native_ledger"
+      },
+      "new_proof_acceptance": null
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+      "acceptance_kind": "original_history_native_ledger",
+      "source": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/sources/P196/Agent107FoldedTransducer/Agent107TransducerOutput.lean",
+        "bytes": 7671,
+        "sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+      },
+      "object": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/lib/P196/Agent107FoldedTransducer/Agent107TransducerOutput.olean",
+        "bytes": 749376,
+        "sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b"
+      },
+      "trace": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/traces/P196/Agent107FoldedTransducer/Agent107TransducerOutput.trace",
+        "bytes": 1332,
+        "sha256": "77a3e2e4ac3cb84d14ff249df937bbbe083e28b3b1d1c31168cf8e6883027565"
+      },
+      "replay_key": "c71120c01d95124031831bec857cad83c503289aedd3f6bab553c3f4c7392bdb",
+      "report_id": "original-history-report",
+      "direct_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+      ],
+      "original_custody_provider": {
+        "files": {
+          "lib": {
+            "bytes": 749376,
+            "member": "payload/lib/P196/Agent107FoldedTransducer/Agent107TransducerOutput.olean",
+            "sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b"
+          },
+          "sources": {
+            "bytes": 7671,
+            "member": "payload/sources/P196/Agent107FoldedTransducer/Agent107TransducerOutput.lean",
+            "sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+          },
+          "traces": {
+            "bytes": 1332,
+            "member": "payload/traces/P196/Agent107FoldedTransducer/Agent107TransducerOutput.trace",
+            "sha256": "77a3e2e4ac3cb84d14ff249df937bbbe083e28b3b1d1c31168cf8e6883027565"
+          }
+        },
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "new_proof_acceptance": null,
+        "original_descriptor": {
+          "acceptance_source": "original_history_native_ledger",
+          "imports": [
+            "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+          ],
+          "new_compilation": false,
+          "new_replay": false,
+          "object": "lib/P196/Agent107FoldedTransducer/Agent107TransducerOutput.olean",
+          "object_sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b",
+          "original_proof_report_sha256": "1feed6a28374b6bfcf0e52b92ce072c48f0290d8803d4badb061170e93caf7f7",
+          "original_stored_kernel_key": "c71120c01d95124031831bec857cad83c503289aedd3f6bab553c3f4c7392bdb",
+          "source": "sources/P196/Agent107FoldedTransducer/Agent107TransducerOutput.lean",
+          "source_sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+        },
+        "original_history_row": {
+          "computed_kernel_key": "c71120c01d95124031831bec857cad83c503289aedd3f6bab553c3f4c7392bdb",
+          "current_gate_kernel_acceptance": false,
+          "files": [
+            {
+              "bytes": 7671,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.lean",
+              "sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+            },
+            {
+              "bytes": 749376,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.olean",
+              "sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b"
+            },
+            {
+              "bytes": 1332,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.trace",
+              "sha256": "77a3e2e4ac3cb84d14ff249df937bbbe083e28b3b1d1c31168cf8e6883027565"
+            }
+          ],
+          "fresh_replay_status": "not_claimed",
+          "imports": [
+            "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+          ],
+          "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+          "object_status": "present",
+          "olean_sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b",
+          "reported_kernel_key": null,
+          "selected_by_report": false,
+          "source_matches_report": true,
+          "source_sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26",
+          "verification_status": "present_unselected_cache_object"
+        },
+        "original_ledger_key": "c71120c01d95124031831bec857cad83c503289aedd3f6bab553c3f4c7392bdb",
+        "proof_evidence_schema": "original_history_native_ledger"
+      },
+      "new_proof_acceptance": null
+    },
+    {
+      "module": "P196.Direct196Overflow.AZeroFullColumns",
+      "acceptance_kind": "ISOLATED_ACCEPTANCE",
+      "source": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean",
+        "bytes": 2291,
+        "sha256": "2cce7dfcdb33540cb70df72ce2dd01a3e7f65578b8fbe078c55dd66adce28b28"
+      },
+      "object": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean",
+        "bytes": 157320,
+        "sha256": "35d3ae685cca891222b112e11aa5bce78a19fee1e2e2b71097425ff2cecf26e9"
+      },
+      "trace": null,
+      "replay_key": null,
+      "report_id": null,
+      "direct_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+      ],
+      "original_custody_provider": {
+        "canonical_ledger_key": null,
+        "files": {
+          "lib": {
+            "bytes": 157320,
+            "member": "payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean",
+            "sha256": "35d3ae685cca891222b112e11aa5bce78a19fee1e2e2b71097425ff2cecf26e9"
+          },
+          "sources": {
+            "bytes": 2291,
+            "member": "payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean",
+            "sha256": "2cce7dfcdb33540cb70df72ce2dd01a3e7f65578b8fbe078c55dd66adce28b28"
+          }
+        },
+        "module": "P196.Direct196Overflow.AZeroFullColumns",
+        "new_proof_acceptance": null,
+        "original_descriptor": {
+          "acceptance_source": "original_Follower11_isolated_contract",
+          "imports": [
+            "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+          ],
+          "new_compilation": false,
+          "new_replay": false,
+          "object": "lib/P196/Direct196Overflow/AZeroFullColumns.olean",
+          "object_sha256": "35d3ae685cca891222b112e11aa5bce78a19fee1e2e2b71097425ff2cecf26e9",
+          "original_full_type_audit_sha256": "5244faa22c32cd70ecfb1de703dfafc719ba3c648d339d448a399535fe9e50a2",
+          "original_proof_report_sha256": "10fed712ff56565fbec0357166a499d9d7384ddae007c7c5b909ce9efe12c992",
+          "original_target_receipt_sha256": "36fd986c6a1963cc8030f9239aa948fe269d629d576dcb90ebff324981a21a63",
+          "source": "sources/P196/Direct196Overflow/AZeroFullColumns.lean",
+          "source_sha256": "2cce7dfcdb33540cb70df72ce2dd01a3e7f65578b8fbe078c55dd66adce28b28"
+        },
+        "original_full_type_audit": {
+          "pin": {
+            "blob": "7332d2de3fb43b531b1162f7ca7464266e46ed53",
+            "bytes": 770,
+            "commit": "4fe96d9d97d50d5f65476d967bccba878e4172dd",
+            "path": "calculation/direct196_odd_overflow_5c8c/verification/follower11_retry2_original/audits/AZeroFullColumns.lean",
+            "sha256": "5244faa22c32cd70ecfb1de703dfafc719ba3c648d339d448a399535fe9e50a2"
+          },
+          "raw": "import P196.Direct196Overflow.AZeroFullColumns\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (L : Nat) (q : Nat → Nat)\n    (_ha : Admissible L q) (i : Nat) (_hi : i < L),\n    Transition (actualState L q i) (q i) (actualState L q (i+1)) :=\n  @Direct196Overflow.AZeroFullColumns.actual_transition_full\n\nexample : ∀ (L : Nat) (q : Nat → Nat)\n    (_ha : Admissible L q) (i : Nat) (_hi : i < L),\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high =\n      nextColumns q L i :=\n  @Direct196Overflow.AZeroFullColumns.actual_emit_full\n\n#print axioms Direct196Overflow.AZeroFullColumns.actual_transition_full\n#print axioms Direct196Overflow.AZeroFullColumns.actual_emit_full\n"
+        },
+        "original_native_run": "51694960640",
+        "original_parent_status": "FAILED_INCOMPLETE",
+        "original_receipt": {
+          "pin": {
+            "blob": "2ea4974fa9013011f5ab63d3ce81bc3a6442bd6b",
+            "bytes": 9973,
+            "commit": "4fe96d9d97d50d5f65476d967bccba878e4172dd",
+            "path": "calculation/direct196_odd_overflow_5c8c/verification/follower11_retry2_original/targets/02_AZeroFullColumns/execution.json",
+            "sha256": "36fd986c6a1963cc8030f9239aa948fe269d629d576dcb90ebff324981a21a63"
+          },
+          "raw": "{\n  \"actions\": [\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n        \"-j1\",\n        \"-DwarningAsError=true\",\n        \"-o\",\n        \"/home/runner/work/_temp/follower11-isolated/payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean\",\n        \"/home/runner/work/_temp/follower11-isolated/payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.05090799999999995,\n      \"cpu_user_seconds\": 0.27250900000000033,\n      \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/strict-build-0.log\",\n      \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n      \"max_child_rss_so_far_kib\": 547896,\n      \"name\": \"strict-build-0\",\n      \"seconds\": 0.36812985000000253,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    },\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/work/p196-algorithm/p196-algorithm/lean/.lake/lean4checker/.lake/build/bin/lean4checker\",\n        \"P196.Direct196Overflow.AZeroFullColumns\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.09692600000000007,\n      \"cpu_user_seconds\": 0.12290500000000026,\n      \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/official-same-object-replay-0.log\",\n      \"log_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n      \"max_child_rss_so_far_kib\": 547896,\n      \"name\": \"official-same-object-replay-0\",\n      \"seconds\": 0.26889031799999685,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    },\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n        \"-j1\",\n        \"-DwarningAsError=true\",\n        \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/AuditTarget0.lean\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.061282999999999976,\n      \"cpu_user_seconds\": 0.16275399999999962,\n      \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/audit-imported-endpoints-0.log\",\n      \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n      \"max_child_rss_so_far_kib\": 547896,\n      \"name\": \"audit-imported-endpoints-0\",\n      \"seconds\": 0.2723044820000027,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    }\n  ],\n  \"completed_targets\": [\n    \"P196.Direct196Overflow.AZeroFullColumns\"\n  ],\n  \"full_type_audit\": {\n    \"LEAN_NUM_THREADS\": \"1\",\n    \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n    \"address_space_limit_bytes\": 8589934592,\n    \"command\": [\n      \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n      \"-j1\",\n      \"-DwarningAsError=true\",\n      \"/home/runner/work/_temp/follower11-isolated/audits/AZeroFullColumns.lean\"\n    ],\n    \"cpu_affinity\": [\n      0\n    ],\n    \"cpu_limit_seconds\": 1200,\n    \"cpu_system_seconds\": 0.04309600000000002,\n    \"cpu_user_seconds\": 0.13930799999999977,\n    \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n    \"exit_code\": 0,\n    \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/explicit-full-type-and-axiom-audit.log\",\n    \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n    \"max_child_rss_so_far_kib\": 547896,\n    \"name\": \"explicit-full-type-and-axiom-audit\",\n    \"seconds\": 0.2181596180000014,\n    \"status\": \"passed\",\n    \"wall_limit_seconds\": 1200,\n    \"wall_timeout\": false\n  },\n  \"status\": \"ISOLATED_ACCEPTANCE\",\n  \"targets\": {\n    \"P196.Direct196Overflow.AZeroFullColumns\": {\n      \"audit_source_sha256\": \"324cd2495b24bd48eff1aa5332b1211727bacc88e8cfb6f64070d8c700599995\",\n      \"axioms\": {\n        \"Direct196Overflow.AZeroFullColumns.actual_emit_full\": [\n          \"propext\",\n          \"Quot.sound\"\n        ],\n        \"Direct196Overflow.AZeroFullColumns.actual_transition_full\": [\n          \"propext\",\n          \"Quot.sound\"\n        ]\n      },\n      \"build\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n          \"-j1\",\n          \"-DwarningAsError=true\",\n          \"-o\",\n          \"/home/runner/work/_temp/follower11-isolated/payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean\",\n          \"/home/runner/work/_temp/follower11-isolated/payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.05090799999999995,\n        \"cpu_user_seconds\": 0.27250900000000033,\n        \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/strict-build-0.log\",\n        \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n        \"max_child_rss_so_far_kib\": 547896,\n        \"name\": \"strict-build-0\",\n        \"seconds\": 0.36812985000000253,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"build_axioms\": {\n        \"Direct196Overflow.AZeroFullColumns.actual_emit_full\": [\n          \"propext\",\n          \"Quot.sound\"\n        ],\n        \"Direct196Overflow.AZeroFullColumns.actual_transition_full\": [\n          \"propext\",\n          \"Quot.sound\"\n        ]\n      },\n      \"completed_predecessors\": [],\n      \"completed_utc\": \"2026-12-25T00:35:51.107166+00:00\",\n      \"endpoint_audit\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n          \"-j1\",\n          \"-DwarningAsError=true\",\n          \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/AuditTarget0.lean\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.061282999999999976,\n        \"cpu_user_seconds\": 0.16275399999999962,\n        \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/audit-imported-endpoints-0.log\",\n        \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n        \"max_child_rss_so_far_kib\": 547896,\n        \"name\": \"audit-imported-endpoints-0\",\n        \"seconds\": 0.2723044820000027,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"endpoints\": [\n        \"Direct196Overflow.AZeroFullColumns.actual_transition_full\",\n        \"Direct196Overflow.AZeroFullColumns.actual_emit_full\"\n      ],\n      \"module\": \"P196.Direct196Overflow.AZeroFullColumns\",\n      \"object\": \"/home/runner/work/_temp/follower11-isolated/payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean\",\n      \"object_sha256\": \"35d3ae685cca891222b112e11aa5bce78a19fee1e2e2b71097425ff2cecf26e9\",\n      \"object_unchanged\": true,\n      \"object_unchanged_after_replay\": true,\n      \"predecessor_objects\": {},\n      \"replay\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/work/p196-algorithm/p196-algorithm/lean/.lake/lean4checker/.lake/build/bin/lean4checker\",\n          \"P196.Direct196Overflow.AZeroFullColumns\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.09692600000000007,\n        \"cpu_user_seconds\": 0.12290500000000026,\n        \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/official-same-object-replay-0.log\",\n        \"log_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n        \"max_child_rss_so_far_kib\": 547896,\n        \"name\": \"official-same-object-replay-0\",\n        \"seconds\": 0.26889031799999685,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"source\": \"/home/runner/work/_temp/follower11-isolated/payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean\",\n      \"source_sha256\": \"2cce7dfcdb33540cb70df72ce2dd01a3e7f65578b8fbe078c55dd66adce28b28\",\n      \"source_unchanged\": true,\n      \"stage\": \"complete\",\n      \"started_utc\": \"2026-12-25T00:35:49.794580+00:00\",\n      \"status\": \"passed\",\n      \"strict_object_and_replayed_object_identical\": true\n    }\n  }\n}\n"
+        },
+        "original_receipt_status": "ISOLATED_ACCEPTANCE",
+        "proof_evidence_schema": "ISOLATED_ACCEPTANCE",
+        "trace": null
+      },
+      "new_proof_acceptance": null
+    }
+  ],
+  "historical_original_seven_provider_rows": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "acceptance_kind": "original_history_native_ledger",
+      "source": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/sources/P196/Foundations/LychrelDigitSums.lean",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "object": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/lib/P196/Foundations/LychrelDigitSums.olean",
+        "bytes": 13922984,
+        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+      },
+      "trace": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/traces/P196/Foundations/LychrelDigitSums.trace",
+        "bytes": 24198,
+        "sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+      },
+      "replay_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+      "report_id": "original-history-report",
+      "direct_imports": [
+        "Std"
+      ],
+      "original_custody_provider": {
+        "existing_r94_custody": {
+          "archive": {
+            "bytes": 5577941,
+            "format": "tar.gz",
+            "id": "prefix-foundation",
+            "original_evidence_commit": "37e939127d4b814595dfe62a9826050ade0133ec",
+            "parts": [
+              {
+                "blob": "1f70556031ef5f7113c9a85e8c8b6829f9af1c4f",
+                "bytes": 5577941,
+                "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/carriers/prefix-foundation.tar.gz",
+                "sha256": "2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8"
+              }
+            ],
+            "sha256": "2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8"
+          },
+          "report": {
+            "blob_sha": "fe957dc781a172e73ced728f21e2f10a62d5a337",
+            "bytes": 4009636,
+            "id": "original-full",
+            "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/original-accepted-report.json",
+            "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d",
+            "source_commit": "92af573a93dc23479019fd189ca711318fb086a1"
+          },
+          "use_existing_tuple_when_materializing": true
+        },
+        "existing_r94_row": {
+          "acceptance_kind": "ORIGINAL_CANONICAL_REPORT",
+          "direct_imports": [
+            "Std"
+          ],
+          "module": "P196.Foundations.LychrelDigitSums",
+          "object": {
+            "archive_id": "prefix-foundation",
+            "bytes": 13922984,
+            "member": "actual-files/lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.olean",
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          },
+          "original_acceptance_kind": "EXACT_ORIGINAL_CANONICAL_KEY_WITH_PRESERVED_R92_CARRIER",
+          "replay_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+          "report_id": "original-full",
+          "source": {
+            "archive_id": "prefix-foundation",
+            "bytes": 218799,
+            "member": "actual-files/lean/P196/Foundations/LychrelDigitSums.lean",
+            "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+          },
+          "trace": {
+            "archive_id": "prefix-foundation",
+            "bytes": 24198,
+            "member": "actual-files/lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.trace",
+            "sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+          }
+        },
+        "files": {
+          "lib": {
+            "bytes": 13922984,
+            "member": "payload/lib/P196/Foundations/LychrelDigitSums.olean",
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          },
+          "sources": {
+            "bytes": 218799,
+            "member": "payload/sources/P196/Foundations/LychrelDigitSums.lean",
+            "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+          },
+          "traces": {
+            "bytes": 24198,
+            "member": "payload/traces/P196/Foundations/LychrelDigitSums.trace",
+            "sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+          }
+        },
+        "module": "P196.Foundations.LychrelDigitSums",
+        "new_proof_acceptance": null,
+        "original_descriptor": {
+          "acceptance_source": "original_history_native_ledger",
+          "imports": [
+            "Std"
+          ],
+          "new_compilation": false,
+          "new_replay": false,
+          "object": "lib/P196/Foundations/LychrelDigitSums.olean",
+          "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+          "original_proof_report_sha256": "1feed6a28374b6bfcf0e52b92ce072c48f0290d8803d4badb061170e93caf7f7",
+          "original_stored_kernel_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+          "source": "sources/P196/Foundations/LychrelDigitSums.lean",
+          "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "original_history_row": {
+          "computed_kernel_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+          "current_gate_kernel_acceptance": false,
+          "files": [
+            {
+              "bytes": 218799,
+              "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+              "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+            },
+            {
+              "bytes": 13922984,
+              "path": "lean/P196/Foundations/LychrelDigitSums.olean",
+              "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+            },
+            {
+              "bytes": 24198,
+              "path": "lean/P196/Foundations/LychrelDigitSums.trace",
+              "sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+            }
+          ],
+          "fresh_replay_status": "not_claimed",
+          "imports": [],
+          "module": "P196.Foundations.LychrelDigitSums",
+          "object_status": "present",
+          "olean_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+          "reported_kernel_key": null,
+          "selected_by_report": false,
+          "source_matches_report": true,
+          "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+          "verification_status": "present_unselected_cache_object"
+        },
+        "original_ledger_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+        "proof_evidence_schema": "original_history_native_ledger"
+      },
+      "new_proof_acceptance": null
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "acceptance_kind": "original_history_native_ledger",
+      "source": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/sources/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "object": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/lib/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+        "bytes": 360240,
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "trace": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/traces/P196/Agent107FoldedTransducer/Agent107TransducerDefs.trace",
+        "bytes": 525,
+        "sha256": "77f85669fa3f085a1596aacc26a95d79d56eb40e29a4d2382697f1755b866db1"
+      },
+      "replay_key": "b9d2a77fc72041cae63204ffe9067debb8e524045e0b64fe9a8f3775ae783686",
+      "report_id": "original-history-report",
+      "direct_imports": [
+        "P196.Foundations.LychrelDigitSums"
+      ],
+      "original_custody_provider": {
+        "files": {
+          "lib": {
+            "bytes": 360240,
+            "member": "payload/lib/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+            "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+          },
+          "sources": {
+            "bytes": 3209,
+            "member": "payload/sources/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+            "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+          },
+          "traces": {
+            "bytes": 525,
+            "member": "payload/traces/P196/Agent107FoldedTransducer/Agent107TransducerDefs.trace",
+            "sha256": "77f85669fa3f085a1596aacc26a95d79d56eb40e29a4d2382697f1755b866db1"
+          }
+        },
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "new_proof_acceptance": null,
+        "original_descriptor": {
+          "acceptance_source": "original_history_native_ledger",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "new_compilation": false,
+          "new_replay": false,
+          "object": "lib/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+          "object_sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878",
+          "original_proof_report_sha256": "1feed6a28374b6bfcf0e52b92ce072c48f0290d8803d4badb061170e93caf7f7",
+          "original_stored_kernel_key": "b9d2a77fc72041cae63204ffe9067debb8e524045e0b64fe9a8f3775ae783686",
+          "source": "sources/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+          "source_sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "original_history_row": {
+          "computed_kernel_key": "b9d2a77fc72041cae63204ffe9067debb8e524045e0b64fe9a8f3775ae783686",
+          "current_gate_kernel_acceptance": false,
+          "files": [
+            {
+              "bytes": 3209,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+              "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+            },
+            {
+              "bytes": 360240,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+              "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+            },
+            {
+              "bytes": 525,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.trace",
+              "sha256": "77f85669fa3f085a1596aacc26a95d79d56eb40e29a4d2382697f1755b866db1"
+            }
+          ],
+          "fresh_replay_status": "not_claimed",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+          "object_status": "present",
+          "olean_sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878",
+          "reported_kernel_key": null,
+          "selected_by_report": false,
+          "source_matches_report": true,
+          "source_sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014",
+          "verification_status": "present_unselected_cache_object"
+        },
+        "original_ledger_key": "b9d2a77fc72041cae63204ffe9067debb8e524045e0b64fe9a8f3775ae783686",
+        "proof_evidence_schema": "original_history_native_ledger"
+      },
+      "new_proof_acceptance": null
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+      "acceptance_kind": "original_history_native_ledger",
+      "source": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/sources/P196/Agent107FoldedTransducer/Agent107TransducerPath.lean",
+        "bytes": 7538,
+        "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+      },
+      "object": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/lib/P196/Agent107FoldedTransducer/Agent107TransducerPath.olean",
+        "bytes": 505216,
+        "sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d"
+      },
+      "trace": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/traces/P196/Agent107FoldedTransducer/Agent107TransducerPath.trace",
+        "bytes": 2565,
+        "sha256": "63cd201c8d627db81c78a39d34ed2f0bbf9e9fc555eb31e1ca3cc0f13b5d8d63"
+      },
+      "replay_key": "057337a4e04c19b91ef7934a5e416f51099ef418708696d4b51704cce4ec7887",
+      "report_id": "original-history-report",
+      "direct_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+      ],
+      "original_custody_provider": {
+        "files": {
+          "lib": {
+            "bytes": 505216,
+            "member": "payload/lib/P196/Agent107FoldedTransducer/Agent107TransducerPath.olean",
+            "sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d"
+          },
+          "sources": {
+            "bytes": 7538,
+            "member": "payload/sources/P196/Agent107FoldedTransducer/Agent107TransducerPath.lean",
+            "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+          },
+          "traces": {
+            "bytes": 2565,
+            "member": "payload/traces/P196/Agent107FoldedTransducer/Agent107TransducerPath.trace",
+            "sha256": "63cd201c8d627db81c78a39d34ed2f0bbf9e9fc555eb31e1ca3cc0f13b5d8d63"
+          }
+        },
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "new_proof_acceptance": null,
+        "original_descriptor": {
+          "acceptance_source": "original_history_native_ledger",
+          "imports": [
+            "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+          ],
+          "new_compilation": false,
+          "new_replay": false,
+          "object": "lib/P196/Agent107FoldedTransducer/Agent107TransducerPath.olean",
+          "object_sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d",
+          "original_proof_report_sha256": "1feed6a28374b6bfcf0e52b92ce072c48f0290d8803d4badb061170e93caf7f7",
+          "original_stored_kernel_key": "057337a4e04c19b91ef7934a5e416f51099ef418708696d4b51704cce4ec7887",
+          "source": "sources/P196/Agent107FoldedTransducer/Agent107TransducerPath.lean",
+          "source_sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+        },
+        "original_history_row": {
+          "computed_kernel_key": "057337a4e04c19b91ef7934a5e416f51099ef418708696d4b51704cce4ec7887",
+          "current_gate_kernel_acceptance": false,
+          "files": [
+            {
+              "bytes": 7538,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.lean",
+              "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+            },
+            {
+              "bytes": 505216,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.olean",
+              "sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d"
+            },
+            {
+              "bytes": 2565,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.trace",
+              "sha256": "63cd201c8d627db81c78a39d34ed2f0bbf9e9fc555eb31e1ca3cc0f13b5d8d63"
+            }
+          ],
+          "fresh_replay_status": "not_claimed",
+          "imports": [
+            "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+          ],
+          "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+          "object_status": "present",
+          "olean_sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d",
+          "reported_kernel_key": null,
+          "selected_by_report": false,
+          "source_matches_report": true,
+          "source_sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b",
+          "verification_status": "present_unselected_cache_object"
+        },
+        "original_ledger_key": "057337a4e04c19b91ef7934a5e416f51099ef418708696d4b51704cce4ec7887",
+        "proof_evidence_schema": "original_history_native_ledger"
+      },
+      "new_proof_acceptance": null
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+      "acceptance_kind": "original_history_native_ledger",
+      "source": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/sources/P196/Agent107FoldedTransducer/Agent107TransducerOutput.lean",
+        "bytes": 7671,
+        "sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+      },
+      "object": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/lib/P196/Agent107FoldedTransducer/Agent107TransducerOutput.olean",
+        "bytes": 749376,
+        "sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b"
+      },
+      "trace": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/traces/P196/Agent107FoldedTransducer/Agent107TransducerOutput.trace",
+        "bytes": 1332,
+        "sha256": "77a3e2e4ac3cb84d14ff249df937bbbe083e28b3b1d1c31168cf8e6883027565"
+      },
+      "replay_key": "c71120c01d95124031831bec857cad83c503289aedd3f6bab553c3f4c7392bdb",
+      "report_id": "original-history-report",
+      "direct_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+      ],
+      "original_custody_provider": {
+        "files": {
+          "lib": {
+            "bytes": 749376,
+            "member": "payload/lib/P196/Agent107FoldedTransducer/Agent107TransducerOutput.olean",
+            "sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b"
+          },
+          "sources": {
+            "bytes": 7671,
+            "member": "payload/sources/P196/Agent107FoldedTransducer/Agent107TransducerOutput.lean",
+            "sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+          },
+          "traces": {
+            "bytes": 1332,
+            "member": "payload/traces/P196/Agent107FoldedTransducer/Agent107TransducerOutput.trace",
+            "sha256": "77a3e2e4ac3cb84d14ff249df937bbbe083e28b3b1d1c31168cf8e6883027565"
+          }
+        },
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "new_proof_acceptance": null,
+        "original_descriptor": {
+          "acceptance_source": "original_history_native_ledger",
+          "imports": [
+            "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+          ],
+          "new_compilation": false,
+          "new_replay": false,
+          "object": "lib/P196/Agent107FoldedTransducer/Agent107TransducerOutput.olean",
+          "object_sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b",
+          "original_proof_report_sha256": "1feed6a28374b6bfcf0e52b92ce072c48f0290d8803d4badb061170e93caf7f7",
+          "original_stored_kernel_key": "c71120c01d95124031831bec857cad83c503289aedd3f6bab553c3f4c7392bdb",
+          "source": "sources/P196/Agent107FoldedTransducer/Agent107TransducerOutput.lean",
+          "source_sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+        },
+        "original_history_row": {
+          "computed_kernel_key": "c71120c01d95124031831bec857cad83c503289aedd3f6bab553c3f4c7392bdb",
+          "current_gate_kernel_acceptance": false,
+          "files": [
+            {
+              "bytes": 7671,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.lean",
+              "sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+            },
+            {
+              "bytes": 749376,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.olean",
+              "sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b"
+            },
+            {
+              "bytes": 1332,
+              "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.trace",
+              "sha256": "77a3e2e4ac3cb84d14ff249df937bbbe083e28b3b1d1c31168cf8e6883027565"
+            }
+          ],
+          "fresh_replay_status": "not_claimed",
+          "imports": [
+            "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+          ],
+          "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+          "object_status": "present",
+          "olean_sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b",
+          "reported_kernel_key": null,
+          "selected_by_report": false,
+          "source_matches_report": true,
+          "source_sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26",
+          "verification_status": "present_unselected_cache_object"
+        },
+        "original_ledger_key": "c71120c01d95124031831bec857cad83c503289aedd3f6bab553c3f4c7392bdb",
+        "proof_evidence_schema": "original_history_native_ledger"
+      },
+      "new_proof_acceptance": null
+    },
+    {
+      "module": "P196.Direct196Overflow.AZeroAbsorbingPair",
+      "acceptance_kind": "ISOLATED_ACCEPTANCE",
+      "source": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/sources/P196/Direct196Overflow/AZeroAbsorbingPair.lean",
+        "bytes": 3966,
+        "sha256": "a66d44d30ec93646b7729fc963103c040628cfced4d0ccb0e090a12629e9d291"
+      },
+      "object": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/lib/P196/Direct196Overflow/AZeroAbsorbingPair.olean",
+        "bytes": 254320,
+        "sha256": "03a72ec8915f1d87c3e1362169a61cddeb71545a3a901b669f6017c5758238cf"
+      },
+      "trace": null,
+      "replay_key": null,
+      "report_id": null,
+      "direct_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+      ],
+      "original_custody_provider": {
+        "canonical_ledger_key": null,
+        "files": {
+          "lib": {
+            "bytes": 254320,
+            "member": "payload/lib/P196/Direct196Overflow/AZeroAbsorbingPair.olean",
+            "sha256": "03a72ec8915f1d87c3e1362169a61cddeb71545a3a901b669f6017c5758238cf"
+          },
+          "sources": {
+            "bytes": 3966,
+            "member": "payload/sources/P196/Direct196Overflow/AZeroAbsorbingPair.lean",
+            "sha256": "a66d44d30ec93646b7729fc963103c040628cfced4d0ccb0e090a12629e9d291"
+          }
+        },
+        "module": "P196.Direct196Overflow.AZeroAbsorbingPair",
+        "new_proof_acceptance": null,
+        "original_descriptor": {
+          "acceptance_source": "original_Follower11_isolated_contract",
+          "imports": [
+            "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+          ],
+          "new_compilation": false,
+          "new_replay": false,
+          "object": "lib/P196/Direct196Overflow/AZeroAbsorbingPair.olean",
+          "object_sha256": "03a72ec8915f1d87c3e1362169a61cddeb71545a3a901b669f6017c5758238cf",
+          "original_full_type_audit_sha256": "2634c6d7dbf6db075dc63ef6a234c20073d08844ea8b5683aa7bc6dc5a3895be",
+          "original_proof_report_sha256": "10fed712ff56565fbec0357166a499d9d7384ddae007c7c5b909ce9efe12c992",
+          "original_target_receipt_sha256": "b1445af16ab2adf6c0cf10015a0044f074564e860ff642913d8bfa2b32c7c82c",
+          "source": "sources/P196/Direct196Overflow/AZeroAbsorbingPair.lean",
+          "source_sha256": "a66d44d30ec93646b7729fc963103c040628cfced4d0ccb0e090a12629e9d291"
+        },
+        "original_full_type_audit": {
+          "pin": {
+            "blob": "5ca05fe3f46920cd9dfb6d76933ae7fc0284cdf7",
+            "bytes": 1335,
+            "commit": "4fe96d9d97d50d5f65476d967bccba878e4172dd",
+            "path": "calculation/direct196_odd_overflow_5c8c/verification/follower11_retry3_original/audits/AZeroAbsorbingPair.lean",
+            "sha256": "2634c6d7dbf6db075dc63ef6a234c20073d08844ea8b5683aa7bc6dc5a3895be"
+          },
+          "raw": "import P196.Direct196Overflow.AZeroAbsorbingPair\nopen Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroAbsorbingPair\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (f e f' e' : State) (x y : Nat),\n    Trapped f e →\n    Transition f x f' → Transition e y e' →\n    emit f x f'.high = y →\n    x = 9 ∧ y = 9 ∧ emit e y e'.high = 0 ∧ Trapped f' e' :=\n  Direct196Overflow.AZeroAbsorbingPair.trapped_step\n\nexample : ∀ (f e : Nat → State) (x y : Nat → Nat) (n : Nat),\n    Trapped (f 0) (e 0) →\n    (∀ i, i < n →\n      Transition (f i) (x i) (f (i+1)) ∧\n      Transition (e i) (y i) (e (i+1)) ∧\n      emit (f i) (x i) (f (i+1)).high = y i) →\n    Trapped (f n) (e n) :=\n  Direct196Overflow.AZeroAbsorbingPair.trapped_path\n\nexample : ∀ (f e : Nat → State) (x y : Nat → Nat) (n : Nat),\n    Trapped (f 0) (e 0) →\n    (∀ i, i < n →\n      Transition (f i) (x i) (f (i+1)) ∧\n      Transition (e i) (y i) (e (i+1)) ∧\n      emit (f i) (x i) (f (i+1)).high = y i) →\n    (f n).low = (f 0).high → False :=\n  Direct196Overflow.AZeroAbsorbingPair.no_finite_matching_path\n\n#print axioms Direct196Overflow.AZeroAbsorbingPair.trapped_step\n#print axioms Direct196Overflow.AZeroAbsorbingPair.trapped_path\n#print axioms Direct196Overflow.AZeroAbsorbingPair.no_finite_matching_path\n"
+        },
+        "original_native_run": "51697887725",
+        "original_parent_status": "ISOLATED_ACCEPTANCE",
+        "original_receipt": {
+          "pin": {
+            "blob": "36fb36d9058848a7cd065cc5f4357b3597edc0e4",
+            "bytes": 10423,
+            "commit": "4fe96d9d97d50d5f65476d967bccba878e4172dd",
+            "path": "calculation/direct196_odd_overflow_5c8c/verification/follower11_retry3_original/targets/03_AZeroAbsorbingPair/execution.json",
+            "sha256": "b1445af16ab2adf6c0cf10015a0044f074564e860ff642913d8bfa2b32c7c82c"
+          },
+          "raw": "{\n  \"actions\": [\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n        \"-j1\",\n        \"-DwarningAsError=true\",\n        \"-o\",\n        \"/home/runner/work/_temp/follower11-isolated/payload/lib/P196/Direct196Overflow/AZeroAbsorbingPair.olean\",\n        \"/home/runner/work/_temp/follower11-isolated/payload/sources/P196/Direct196Overflow/AZeroAbsorbingPair.lean\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.067034,\n      \"cpu_user_seconds\": 0.733378,\n      \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/03_AZeroAbsorbingPair/strict-build-0.log\",\n      \"log_sha256\": \"8591a218eebf6ef05fe716efe4104433ba1378596e0cc21d779907996ce5829d\",\n      \"max_child_rss_so_far_kib\": 454948,\n      \"name\": \"strict-build-0\",\n      \"seconds\": 0.820058355999997,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    },\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/work/p196-algorithm/p196-algorithm/lean/.lake/lean4checker/.lake/build/bin/lean4checker\",\n        \"P196.Direct196Overflow.AZeroAbsorbingPair\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.112762,\n      \"cpu_user_seconds\": 0.38518700000000006,\n      \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/03_AZeroAbsorbingPair/official-same-object-replay-0.log\",\n      \"log_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n      \"max_child_rss_so_far_kib\": 454948,\n      \"name\": \"official-same-object-replay-0\",\n      \"seconds\": 0.5189954379999975,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    },\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n        \"-j1\",\n        \"-DwarningAsError=true\",\n        \"/home/runner/work/_temp/follower11-isolated/targets/03_AZeroAbsorbingPair/AuditTarget0.lean\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.051003999999999994,\n      \"cpu_user_seconds\": 0.19901600000000008,\n      \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/03_AZeroAbsorbingPair/audit-imported-endpoints-0.log\",\n      \"log_sha256\": \"8591a218eebf6ef05fe716efe4104433ba1378596e0cc21d779907996ce5829d\",\n      \"max_child_rss_so_far_kib\": 454948,\n      \"name\": \"audit-imported-endpoints-0\",\n      \"seconds\": 0.2689341089999999,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    }\n  ],\n  \"completed_targets\": [\n    \"P196.Direct196Overflow.AZeroAbsorbingPair\"\n  ],\n  \"full_type_audit\": {\n    \"LEAN_NUM_THREADS\": \"1\",\n    \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n    \"address_space_limit_bytes\": 8589934592,\n    \"command\": [\n      \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n      \"-j1\",\n      \"-DwarningAsError=true\",\n      \"/home/runner/work/_temp/follower11-isolated/audits/AZeroAbsorbingPair.lean\"\n    ],\n    \"cpu_affinity\": [\n      0\n    ],\n    \"cpu_limit_seconds\": 1200,\n    \"cpu_system_seconds\": 0.05494899999999997,\n    \"cpu_user_seconds\": 0.20680699999999996,\n    \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n    \"exit_code\": 0,\n    \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/03_AZeroAbsorbingPair/explicit-full-type-and-axiom-audit.log\",\n    \"log_sha256\": \"8591a218eebf6ef05fe716efe4104433ba1378596e0cc21d779907996ce5829d\",\n    \"max_child_rss_so_far_kib\": 454948,\n    \"name\": \"explicit-full-type-and-axiom-audit\",\n    \"seconds\": 0.2682317869999977,\n    \"status\": \"passed\",\n    \"wall_limit_seconds\": 1200,\n    \"wall_timeout\": false\n  },\n  \"status\": \"ISOLATED_ACCEPTANCE\",\n  \"targets\": {\n    \"P196.Direct196Overflow.AZeroAbsorbingPair\": {\n      \"audit_source_sha256\": \"d0f3caaedd3b0037c60ae14962af126b0b0d7485a9dea889eddb4193def70bda\",\n      \"axioms\": {\n        \"Direct196Overflow.AZeroAbsorbingPair.no_finite_matching_path\": [\n          \"propext\",\n          \"Classical.choice\",\n          \"Quot.sound\"\n        ],\n        \"Direct196Overflow.AZeroAbsorbingPair.trapped_path\": [\n          \"propext\",\n          \"Classical.choice\",\n          \"Quot.sound\"\n        ],\n        \"Direct196Overflow.AZeroAbsorbingPair.trapped_step\": [\n          \"propext\",\n          \"Classical.choice\",\n          \"Quot.sound\"\n        ]\n      },\n      \"build\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n          \"-j1\",\n          \"-DwarningAsError=true\",\n          \"-o\",\n          \"/home/runner/work/_temp/follower11-isolated/payload/lib/P196/Direct196Overflow/AZeroAbsorbingPair.olean\",\n          \"/home/runner/work/_temp/follower11-isolated/payload/sources/P196/Direct196Overflow/AZeroAbsorbingPair.lean\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.067034,\n        \"cpu_user_seconds\": 0.733378,\n        \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/03_AZeroAbsorbingPair/strict-build-0.log\",\n        \"log_sha256\": \"8591a218eebf6ef05fe716efe4104433ba1378596e0cc21d779907996ce5829d\",\n        \"max_child_rss_so_far_kib\": 454948,\n        \"name\": \"strict-build-0\",\n        \"seconds\": 0.820058355999997,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"build_axioms\": {\n        \"Direct196Overflow.AZeroAbsorbingPair.no_finite_matching_path\": [\n          \"propext\",\n          \"Classical.choice\",\n          \"Quot.sound\"\n        ],\n        \"Direct196Overflow.AZeroAbsorbingPair.trapped_path\": [\n          \"propext\",\n          \"Classical.choice\",\n          \"Quot.sound\"\n        ],\n        \"Direct196Overflow.AZeroAbsorbingPair.trapped_step\": [\n          \"propext\",\n          \"Classical.choice\",\n          \"Quot.sound\"\n        ]\n      },\n      \"completed_predecessors\": [],\n      \"completed_utc\": \"2026-12-25T00:58:26.188813+00:00\",\n      \"endpoint_audit\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n          \"-j1\",\n          \"-DwarningAsError=true\",\n          \"/home/runner/work/_temp/follower11-isolated/targets/03_AZeroAbsorbingPair/AuditTarget0.lean\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.051003999999999994,\n        \"cpu_user_seconds\": 0.19901600000000008,\n        \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/03_AZeroAbsorbingPair/audit-imported-endpoints-0.log\",\n        \"log_sha256\": \"8591a218eebf6ef05fe716efe4104433ba1378596e0cc21d779907996ce5829d\",\n        \"max_child_rss_so_far_kib\": 454948,\n        \"name\": \"audit-imported-endpoints-0\",\n        \"seconds\": 0.2689341089999999,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"endpoints\": [\n        \"Direct196Overflow.AZeroAbsorbingPair.trapped_step\",\n        \"Direct196Overflow.AZeroAbsorbingPair.trapped_path\",\n        \"Direct196Overflow.AZeroAbsorbingPair.no_finite_matching_path\"\n      ],\n      \"module\": \"P196.Direct196Overflow.AZeroAbsorbingPair\",\n      \"object\": \"/home/runner/work/_temp/follower11-isolated/payload/lib/P196/Direct196Overflow/AZeroAbsorbingPair.olean\",\n      \"object_sha256\": \"03a72ec8915f1d87c3e1362169a61cddeb71545a3a901b669f6017c5758238cf\",\n      \"object_unchanged\": true,\n      \"object_unchanged_after_replay\": true,\n      \"predecessor_objects\": {},\n      \"replay\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/work/p196-algorithm/p196-algorithm/lean/.lake/lean4checker/.lake/build/bin/lean4checker\",\n          \"P196.Direct196Overflow.AZeroAbsorbingPair\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.112762,\n        \"cpu_user_seconds\": 0.38518700000000006,\n        \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/03_AZeroAbsorbingPair/official-same-object-replay-0.log\",\n        \"log_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n        \"max_child_rss_so_far_kib\": 454948,\n        \"name\": \"official-same-object-replay-0\",\n        \"seconds\": 0.5189954379999975,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"source\": \"/home/runner/work/_temp/follower11-isolated/payload/sources/P196/Direct196Overflow/AZeroAbsorbingPair.lean\",\n      \"source_sha256\": \"a66d44d30ec93646b7729fc963103c040628cfced4d0ccb0e090a12629e9d291\",\n      \"source_unchanged\": true,\n      \"stage\": \"complete\",\n      \"started_utc\": \"2026-12-25T00:58:24.008637+00:00\",\n      \"status\": \"passed\",\n      \"strict_object_and_replayed_object_identical\": true\n    }\n  }\n}\n"
+        },
+        "original_receipt_status": "ISOLATED_ACCEPTANCE",
+        "proof_evidence_schema": "ISOLATED_ACCEPTANCE",
+        "trace": null
+      },
+      "new_proof_acceptance": null
+    },
+    {
+      "module": "P196.Direct196Overflow.AZeroAbsorbingHigh",
+      "acceptance_kind": "ISOLATED_ACCEPTANCE",
+      "source": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/sources/P196/Direct196Overflow/AZeroAbsorbingHigh.lean",
+        "bytes": 3505,
+        "sha256": "5377582e4f03fb2efce35e8d44971c6568b385fad691fffdc8933f6fb9622a6c"
+      },
+      "object": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/lib/P196/Direct196Overflow/AZeroAbsorbingHigh.olean",
+        "bytes": 236272,
+        "sha256": "a2a699b39d4c5532916429b4a39635b5564a1b6a4bda3284887d7cd75aff4033"
+      },
+      "trace": null,
+      "replay_key": null,
+      "report_id": null,
+      "direct_imports": [
+        "P196.Direct196Overflow.AZeroAbsorbingPair"
+      ],
+      "original_custody_provider": {
+        "canonical_ledger_key": null,
+        "files": {
+          "lib": {
+            "bytes": 236272,
+            "member": "payload/lib/P196/Direct196Overflow/AZeroAbsorbingHigh.olean",
+            "sha256": "a2a699b39d4c5532916429b4a39635b5564a1b6a4bda3284887d7cd75aff4033"
+          },
+          "sources": {
+            "bytes": 3505,
+            "member": "payload/sources/P196/Direct196Overflow/AZeroAbsorbingHigh.lean",
+            "sha256": "5377582e4f03fb2efce35e8d44971c6568b385fad691fffdc8933f6fb9622a6c"
+          }
+        },
+        "module": "P196.Direct196Overflow.AZeroAbsorbingHigh",
+        "new_proof_acceptance": null,
+        "original_descriptor": {
+          "acceptance_source": "original_Local18_isolated_contract",
+          "imports": [
+            "P196.Direct196Overflow.AZeroAbsorbingPair"
+          ],
+          "new_compilation": false,
+          "new_replay": false,
+          "object": "lib/P196/Direct196Overflow/AZeroAbsorbingHigh.olean",
+          "object_sha256": "a2a699b39d4c5532916429b4a39635b5564a1b6a4bda3284887d7cd75aff4033",
+          "original_full_type_audit_sha256": "6d83adc5da303bfabacc4f56ba0739d265b799793fed757af4ee06aa4720055d",
+          "original_proof_report_sha256": "77a211bf99358915b741d1174401a0271d6ffe63285fb293933a21d7e36d937c",
+          "original_target_receipt_sha256": "713d76d45b772adc5671a6c32c5059928cf3c3e5812f87ec1917ccd29ff6ab69",
+          "source": "sources/P196/Direct196Overflow/AZeroAbsorbingHigh.lean",
+          "source_sha256": "5377582e4f03fb2efce35e8d44971c6568b385fad691fffdc8933f6fb9622a6c"
+        },
+        "original_full_type_audit": {
+          "pin": {
+            "blob": "b8d434d8eccc514c9c82cfe33eaca983b24de043",
+            "bytes": 1191,
+            "commit": "4fe96d9d97d50d5f65476d967bccba878e4172dd",
+            "path": "calculation/direct196_odd_overflow_5c8c/verification/local_carry_gate1_original/audits/AZeroAbsorbingHigh.lean",
+            "sha256": "6d83adc5da303bfabacc4f56ba0739d265b799793fed757af4ee06aa4720055d"
+          },
+          "raw": "import P196.Direct196Overflow.AZeroAbsorbingHigh\nopen Agent107.FoldedTransducer Direct196Overflow.AZeroAbsorbingHigh\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (f e f' e' : State) (x y : Nat)\n    (_ht : HighTrapped f e)\n    (_hf : Transition f x f') (_he : Transition e y e')\n    (_hfe : emit f x f'.high = y),\n    x = 9 ∧ y = 9 ∧ HighTrapped f' e' :=\n  @high_trapped_step\n\nexample : ∀ (f e : Nat → State) (x y : Nat → Nat) (n : Nat)\n    (_hstart : HighTrapped (f 0) (e 0))\n    (_hstep : ∀ i, i < n →\n      Transition (f i) (x i) (f (i+1)) ∧\n      Transition (e i) (y i) (e (i+1)) ∧\n      emit (f i) (x i) (f (i+1)).high = y i),\n    HighTrapped (f n) (e n) :=\n  @high_trapped_path\n\nexample : ∀ (f e : Nat → State) (x y : Nat → Nat) (n : Nat)\n    (_hstart : HighTrapped (f 0) (e 0))\n    (_hstep : ∀ i, i < n →\n      Transition (f i) (x i) (f (i+1)) ∧\n      Transition (e i) (y i) (e (i+1)) ∧\n      emit (f i) (x i) (f (i+1)).high = y i)\n    (_hmeeting : (f n).low = (f 0).high), False :=\n  @no_high_trapped_matching_path\n\n#print axioms high_trapped_step\n#print axioms high_trapped_path\n#print axioms no_high_trapped_matching_path\n"
+        },
+        "original_native_run": "51707416917",
+        "original_parent_status": "FAILED_INCOMPLETE",
+        "original_receipt": {
+          "pin": {
+            "blob": "92ef7b48046efb7e61c5044fafeab418a25dd64a",
+            "bytes": 10429,
+            "commit": "4fe96d9d97d50d5f65476d967bccba878e4172dd",
+            "path": "calculation/direct196_odd_overflow_5c8c/verification/local_carry_gate1_original/targets/00_AZeroAbsorbingHigh/execution.json",
+            "sha256": "713d76d45b772adc5671a6c32c5059928cf3c3e5812f87ec1917ccd29ff6ab69"
+          },
+          "raw": "{\n  \"actions\": [\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/localcarry-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n        \"-j1\",\n        \"-DwarningAsError=true\",\n        \"-o\",\n        \"/home/runner/work/_temp/localcarry-isolated/payload/lib/P196/Direct196Overflow/AZeroAbsorbingHigh.olean\",\n        \"/home/runner/work/_temp/localcarry-isolated/payload/sources/P196/Direct196Overflow/AZeroAbsorbingHigh.lean\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.066953,\n      \"cpu_user_seconds\": 0.566603,\n      \"cwd\": \"/home/runner/work/_temp/localcarry-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/localcarry-isolated/targets/00_AZeroAbsorbingHigh/strict-build-0.log\",\n      \"log_sha256\": \"9bafe732884d84a99b761d63839f7d03ffd710673c6b297a02085301a2ac764b\",\n      \"max_child_rss_so_far_kib\": 452760,\n      \"name\": \"strict-build-0\",\n      \"seconds\": 0.6682189269999981,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    },\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/localcarry-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/work/p196-algorithm/p196-algorithm/lean/.lake/lean4checker/.lake/build/bin/lean4checker\",\n        \"P196.Direct196Overflow.AZeroAbsorbingHigh\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.092996,\n      \"cpu_user_seconds\": 0.306986,\n      \"cwd\": \"/home/runner/work/_temp/localcarry-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/localcarry-isolated/targets/00_AZeroAbsorbingHigh/official-same-object-replay-0.log\",\n      \"log_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n      \"max_child_rss_so_far_kib\": 452760,\n      \"name\": \"official-same-object-replay-0\",\n      \"seconds\": 0.41819182800000476,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    },\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/localcarry-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n        \"-j1\",\n        \"-DwarningAsError=true\",\n        \"/home/runner/work/_temp/localcarry-isolated/targets/00_AZeroAbsorbingHigh/AuditTarget0.lean\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.049954,\n      \"cpu_user_seconds\": 0.18582900000000002,\n      \"cwd\": \"/home/runner/work/_temp/localcarry-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/localcarry-isolated/targets/00_AZeroAbsorbingHigh/audit-imported-endpoints-0.log\",\n      \"log_sha256\": \"9bafe732884d84a99b761d63839f7d03ffd710673c6b297a02085301a2ac764b\",\n      \"max_child_rss_so_far_kib\": 452760,\n      \"name\": \"audit-imported-endpoints-0\",\n      \"seconds\": 0.2671796879999988,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    }\n  ],\n  \"completed_targets\": [\n    \"P196.Direct196Overflow.AZeroAbsorbingHigh\"\n  ],\n  \"full_type_audit\": {\n    \"LEAN_NUM_THREADS\": \"1\",\n    \"LEAN_PATH\": \"/home/runner/work/_temp/localcarry-isolated/payload/lib\",\n    \"address_space_limit_bytes\": 8589934592,\n    \"command\": [\n      \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n      \"-j1\",\n      \"-DwarningAsError=true\",\n      \"/home/runner/work/_temp/localcarry-isolated/audits/AZeroAbsorbingHigh.lean\"\n    ],\n    \"cpu_affinity\": [\n      0\n    ],\n    \"cpu_limit_seconds\": 1200,\n    \"cpu_system_seconds\": 0.04998300000000003,\n    \"cpu_user_seconds\": 0.1899360000000001,\n    \"cwd\": \"/home/runner/work/_temp/localcarry-isolated/payload/sources\",\n    \"exit_code\": 0,\n    \"log\": \"/home/runner/work/_temp/localcarry-isolated/targets/00_AZeroAbsorbingHigh/explicit-full-type-and-axiom-audit.log\",\n    \"log_sha256\": \"9bafe732884d84a99b761d63839f7d03ffd710673c6b297a02085301a2ac764b\",\n    \"max_child_rss_so_far_kib\": 452760,\n    \"name\": \"explicit-full-type-and-axiom-audit\",\n    \"seconds\": 0.26721387499999594,\n    \"status\": \"passed\",\n    \"wall_limit_seconds\": 1200,\n    \"wall_timeout\": false\n  },\n  \"status\": \"ISOLATED_ACCEPTANCE\",\n  \"targets\": {\n    \"P196.Direct196Overflow.AZeroAbsorbingHigh\": {\n      \"audit_source_sha256\": \"95333b28a2a7ad0299bfeafea11931bd99a9dfc044659fbd56a73ab5872238cf\",\n      \"axioms\": {\n        \"Direct196Overflow.AZeroAbsorbingHigh.high_trapped_path\": [\n          \"propext\",\n          \"Classical.choice\",\n          \"Quot.sound\"\n        ],\n        \"Direct196Overflow.AZeroAbsorbingHigh.high_trapped_step\": [\n          \"propext\",\n          \"Classical.choice\",\n          \"Quot.sound\"\n        ],\n        \"Direct196Overflow.AZeroAbsorbingHigh.no_high_trapped_matching_path\": [\n          \"propext\",\n          \"Classical.choice\",\n          \"Quot.sound\"\n        ]\n      },\n      \"build\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/localcarry-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n          \"-j1\",\n          \"-DwarningAsError=true\",\n          \"-o\",\n          \"/home/runner/work/_temp/localcarry-isolated/payload/lib/P196/Direct196Overflow/AZeroAbsorbingHigh.olean\",\n          \"/home/runner/work/_temp/localcarry-isolated/payload/sources/P196/Direct196Overflow/AZeroAbsorbingHigh.lean\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.066953,\n        \"cpu_user_seconds\": 0.566603,\n        \"cwd\": \"/home/runner/work/_temp/localcarry-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/localcarry-isolated/targets/00_AZeroAbsorbingHigh/strict-build-0.log\",\n        \"log_sha256\": \"9bafe732884d84a99b761d63839f7d03ffd710673c6b297a02085301a2ac764b\",\n        \"max_child_rss_so_far_kib\": 452760,\n        \"name\": \"strict-build-0\",\n        \"seconds\": 0.6682189269999981,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"build_axioms\": {\n        \"Direct196Overflow.AZeroAbsorbingHigh.high_trapped_path\": [\n          \"propext\",\n          \"Classical.choice\",\n          \"Quot.sound\"\n        ],\n        \"Direct196Overflow.AZeroAbsorbingHigh.high_trapped_step\": [\n          \"propext\",\n          \"Classical.choice\",\n          \"Quot.sound\"\n        ],\n        \"Direct196Overflow.AZeroAbsorbingHigh.no_high_trapped_matching_path\": [\n          \"propext\",\n          \"Classical.choice\",\n          \"Quot.sound\"\n        ]\n      },\n      \"completed_predecessors\": [],\n      \"completed_utc\": \"2026-12-25T02:12:45.317322+00:00\",\n      \"endpoint_audit\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/localcarry-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n          \"-j1\",\n          \"-DwarningAsError=true\",\n          \"/home/runner/work/_temp/localcarry-isolated/targets/00_AZeroAbsorbingHigh/AuditTarget0.lean\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.049954,\n        \"cpu_user_seconds\": 0.18582900000000002,\n        \"cwd\": \"/home/runner/work/_temp/localcarry-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/localcarry-isolated/targets/00_AZeroAbsorbingHigh/audit-imported-endpoints-0.log\",\n        \"log_sha256\": \"9bafe732884d84a99b761d63839f7d03ffd710673c6b297a02085301a2ac764b\",\n        \"max_child_rss_so_far_kib\": 452760,\n        \"name\": \"audit-imported-endpoints-0\",\n        \"seconds\": 0.2671796879999988,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"endpoints\": [\n        \"Direct196Overflow.AZeroAbsorbingHigh.high_trapped_step\",\n        \"Direct196Overflow.AZeroAbsorbingHigh.high_trapped_path\",\n        \"Direct196Overflow.AZeroAbsorbingHigh.no_high_trapped_matching_path\"\n      ],\n      \"module\": \"P196.Direct196Overflow.AZeroAbsorbingHigh\",\n      \"object\": \"/home/runner/work/_temp/localcarry-isolated/payload/lib/P196/Direct196Overflow/AZeroAbsorbingHigh.olean\",\n      \"object_sha256\": \"a2a699b39d4c5532916429b4a39635b5564a1b6a4bda3284887d7cd75aff4033\",\n      \"object_unchanged\": true,\n      \"object_unchanged_after_replay\": true,\n      \"predecessor_objects\": {},\n      \"replay\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/localcarry-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/work/p196-algorithm/p196-algorithm/lean/.lake/lean4checker/.lake/build/bin/lean4checker\",\n          \"P196.Direct196Overflow.AZeroAbsorbingHigh\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.092996,\n        \"cpu_user_seconds\": 0.306986,\n        \"cwd\": \"/home/runner/work/_temp/localcarry-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/localcarry-isolated/targets/00_AZeroAbsorbingHigh/official-same-object-replay-0.log\",\n        \"log_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n        \"max_child_rss_so_far_kib\": 452760,\n        \"name\": \"official-same-object-replay-0\",\n        \"seconds\": 0.41819182800000476,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"source\": \"/home/runner/work/_temp/localcarry-isolated/payload/sources/P196/Direct196Overflow/AZeroAbsorbingHigh.lean\",\n      \"source_sha256\": \"5377582e4f03fb2efce35e8d44971c6568b385fad691fffdc8933f6fb9622a6c\",\n      \"source_unchanged\": true,\n      \"stage\": \"complete\",\n      \"started_utc\": \"2026-12-25T02:12:43.344901+00:00\",\n      \"status\": \"passed\",\n      \"strict_object_and_replayed_object_identical\": true\n    }\n  }\n}\n"
+        },
+        "original_receipt_status": "ISOLATED_ACCEPTANCE",
+        "proof_evidence_schema": "ISOLATED_ACCEPTANCE",
+        "trace": null
+      },
+      "new_proof_acceptance": null
+    },
+    {
+      "module": "P196.Direct196Overflow.AZeroFullColumns",
+      "acceptance_kind": "ISOLATED_ACCEPTANCE",
+      "source": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean",
+        "bytes": 2291,
+        "sha256": "2cce7dfcdb33540cb70df72ce2dd01a3e7f65578b8fbe078c55dd66adce28b28"
+      },
+      "object": {
+        "archive_id": "original-provider-custody-c82",
+        "member": "payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean",
+        "bytes": 157320,
+        "sha256": "35d3ae685cca891222b112e11aa5bce78a19fee1e2e2b71097425ff2cecf26e9"
+      },
+      "trace": null,
+      "replay_key": null,
+      "report_id": null,
+      "direct_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+      ],
+      "original_custody_provider": {
+        "canonical_ledger_key": null,
+        "files": {
+          "lib": {
+            "bytes": 157320,
+            "member": "payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean",
+            "sha256": "35d3ae685cca891222b112e11aa5bce78a19fee1e2e2b71097425ff2cecf26e9"
+          },
+          "sources": {
+            "bytes": 2291,
+            "member": "payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean",
+            "sha256": "2cce7dfcdb33540cb70df72ce2dd01a3e7f65578b8fbe078c55dd66adce28b28"
+          }
+        },
+        "module": "P196.Direct196Overflow.AZeroFullColumns",
+        "new_proof_acceptance": null,
+        "original_descriptor": {
+          "acceptance_source": "original_Follower11_isolated_contract",
+          "imports": [
+            "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+          ],
+          "new_compilation": false,
+          "new_replay": false,
+          "object": "lib/P196/Direct196Overflow/AZeroFullColumns.olean",
+          "object_sha256": "35d3ae685cca891222b112e11aa5bce78a19fee1e2e2b71097425ff2cecf26e9",
+          "original_full_type_audit_sha256": "5244faa22c32cd70ecfb1de703dfafc719ba3c648d339d448a399535fe9e50a2",
+          "original_proof_report_sha256": "10fed712ff56565fbec0357166a499d9d7384ddae007c7c5b909ce9efe12c992",
+          "original_target_receipt_sha256": "36fd986c6a1963cc8030f9239aa948fe269d629d576dcb90ebff324981a21a63",
+          "source": "sources/P196/Direct196Overflow/AZeroFullColumns.lean",
+          "source_sha256": "2cce7dfcdb33540cb70df72ce2dd01a3e7f65578b8fbe078c55dd66adce28b28"
+        },
+        "original_full_type_audit": {
+          "pin": {
+            "blob": "7332d2de3fb43b531b1162f7ca7464266e46ed53",
+            "bytes": 770,
+            "commit": "4fe96d9d97d50d5f65476d967bccba878e4172dd",
+            "path": "calculation/direct196_odd_overflow_5c8c/verification/follower11_retry2_original/audits/AZeroFullColumns.lean",
+            "sha256": "5244faa22c32cd70ecfb1de703dfafc719ba3c648d339d448a399535fe9e50a2"
+          },
+          "raw": "import P196.Direct196Overflow.AZeroFullColumns\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (L : Nat) (q : Nat → Nat)\n    (_ha : Admissible L q) (i : Nat) (_hi : i < L),\n    Transition (actualState L q i) (q i) (actualState L q (i+1)) :=\n  @Direct196Overflow.AZeroFullColumns.actual_transition_full\n\nexample : ∀ (L : Nat) (q : Nat → Nat)\n    (_ha : Admissible L q) (i : Nat) (_hi : i < L),\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high =\n      nextColumns q L i :=\n  @Direct196Overflow.AZeroFullColumns.actual_emit_full\n\n#print axioms Direct196Overflow.AZeroFullColumns.actual_transition_full\n#print axioms Direct196Overflow.AZeroFullColumns.actual_emit_full\n"
+        },
+        "original_native_run": "51694960640",
+        "original_parent_status": "FAILED_INCOMPLETE",
+        "original_receipt": {
+          "pin": {
+            "blob": "2ea4974fa9013011f5ab63d3ce81bc3a6442bd6b",
+            "bytes": 9973,
+            "commit": "4fe96d9d97d50d5f65476d967bccba878e4172dd",
+            "path": "calculation/direct196_odd_overflow_5c8c/verification/follower11_retry2_original/targets/02_AZeroFullColumns/execution.json",
+            "sha256": "36fd986c6a1963cc8030f9239aa948fe269d629d576dcb90ebff324981a21a63"
+          },
+          "raw": "{\n  \"actions\": [\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n        \"-j1\",\n        \"-DwarningAsError=true\",\n        \"-o\",\n        \"/home/runner/work/_temp/follower11-isolated/payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean\",\n        \"/home/runner/work/_temp/follower11-isolated/payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.05090799999999995,\n      \"cpu_user_seconds\": 0.27250900000000033,\n      \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/strict-build-0.log\",\n      \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n      \"max_child_rss_so_far_kib\": 547896,\n      \"name\": \"strict-build-0\",\n      \"seconds\": 0.36812985000000253,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    },\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/work/p196-algorithm/p196-algorithm/lean/.lake/lean4checker/.lake/build/bin/lean4checker\",\n        \"P196.Direct196Overflow.AZeroFullColumns\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.09692600000000007,\n      \"cpu_user_seconds\": 0.12290500000000026,\n      \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/official-same-object-replay-0.log\",\n      \"log_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n      \"max_child_rss_so_far_kib\": 547896,\n      \"name\": \"official-same-object-replay-0\",\n      \"seconds\": 0.26889031799999685,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    },\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n        \"-j1\",\n        \"-DwarningAsError=true\",\n        \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/AuditTarget0.lean\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.061282999999999976,\n      \"cpu_user_seconds\": 0.16275399999999962,\n      \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/audit-imported-endpoints-0.log\",\n      \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n      \"max_child_rss_so_far_kib\": 547896,\n      \"name\": \"audit-imported-endpoints-0\",\n      \"seconds\": 0.2723044820000027,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    }\n  ],\n  \"completed_targets\": [\n    \"P196.Direct196Overflow.AZeroFullColumns\"\n  ],\n  \"full_type_audit\": {\n    \"LEAN_NUM_THREADS\": \"1\",\n    \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n    \"address_space_limit_bytes\": 8589934592,\n    \"command\": [\n      \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n      \"-j1\",\n      \"-DwarningAsError=true\",\n      \"/home/runner/work/_temp/follower11-isolated/audits/AZeroFullColumns.lean\"\n    ],\n    \"cpu_affinity\": [\n      0\n    ],\n    \"cpu_limit_seconds\": 1200,\n    \"cpu_system_seconds\": 0.04309600000000002,\n    \"cpu_user_seconds\": 0.13930799999999977,\n    \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n    \"exit_code\": 0,\n    \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/explicit-full-type-and-axiom-audit.log\",\n    \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n    \"max_child_rss_so_far_kib\": 547896,\n    \"name\": \"explicit-full-type-and-axiom-audit\",\n    \"seconds\": 0.2181596180000014,\n    \"status\": \"passed\",\n    \"wall_limit_seconds\": 1200,\n    \"wall_timeout\": false\n  },\n  \"status\": \"ISOLATED_ACCEPTANCE\",\n  \"targets\": {\n    \"P196.Direct196Overflow.AZeroFullColumns\": {\n      \"audit_source_sha256\": \"324cd2495b24bd48eff1aa5332b1211727bacc88e8cfb6f64070d8c700599995\",\n      \"axioms\": {\n        \"Direct196Overflow.AZeroFullColumns.actual_emit_full\": [\n          \"propext\",\n          \"Quot.sound\"\n        ],\n        \"Direct196Overflow.AZeroFullColumns.actual_transition_full\": [\n          \"propext\",\n          \"Quot.sound\"\n        ]\n      },\n      \"build\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n          \"-j1\",\n          \"-DwarningAsError=true\",\n          \"-o\",\n          \"/home/runner/work/_temp/follower11-isolated/payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean\",\n          \"/home/runner/work/_temp/follower11-isolated/payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.05090799999999995,\n        \"cpu_user_seconds\": 0.27250900000000033,\n        \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/strict-build-0.log\",\n        \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n        \"max_child_rss_so_far_kib\": 547896,\n        \"name\": \"strict-build-0\",\n        \"seconds\": 0.36812985000000253,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"build_axioms\": {\n        \"Direct196Overflow.AZeroFullColumns.actual_emit_full\": [\n          \"propext\",\n          \"Quot.sound\"\n        ],\n        \"Direct196Overflow.AZeroFullColumns.actual_transition_full\": [\n          \"propext\",\n          \"Quot.sound\"\n        ]\n      },\n      \"completed_predecessors\": [],\n      \"completed_utc\": \"2026-12-25T00:35:51.107166+00:00\",\n      \"endpoint_audit\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n          \"-j1\",\n          \"-DwarningAsError=true\",\n          \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/AuditTarget0.lean\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.061282999999999976,\n        \"cpu_user_seconds\": 0.16275399999999962,\n        \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/audit-imported-endpoints-0.log\",\n        \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n        \"max_child_rss_so_far_kib\": 547896,\n        \"name\": \"audit-imported-endpoints-0\",\n        \"seconds\": 0.2723044820000027,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"endpoints\": [\n        \"Direct196Overflow.AZeroFullColumns.actual_transition_full\",\n        \"Direct196Overflow.AZeroFullColumns.actual_emit_full\"\n      ],\n      \"module\": \"P196.Direct196Overflow.AZeroFullColumns\",\n      \"object\": \"/home/runner/work/_temp/follower11-isolated/payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean\",\n      \"object_sha256\": \"35d3ae685cca891222b112e11aa5bce78a19fee1e2e2b71097425ff2cecf26e9\",\n      \"object_unchanged\": true,\n      \"object_unchanged_after_replay\": true,\n      \"predecessor_objects\": {},\n      \"replay\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/work/p196-algorithm/p196-algorithm/lean/.lake/lean4checker/.lake/build/bin/lean4checker\",\n          \"P196.Direct196Overflow.AZeroFullColumns\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.09692600000000007,\n        \"cpu_user_seconds\": 0.12290500000000026,\n        \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/official-same-object-replay-0.log\",\n        \"log_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n        \"max_child_rss_so_far_kib\": 547896,\n        \"name\": \"official-same-object-replay-0\",\n        \"seconds\": 0.26889031799999685,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"source\": \"/home/runner/work/_temp/follower11-isolated/payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean\",\n      \"source_sha256\": \"2cce7dfcdb33540cb70df72ce2dd01a3e7f65578b8fbe078c55dd66adce28b28\",\n      \"source_unchanged\": true,\n      \"stage\": \"complete\",\n      \"started_utc\": \"2026-12-25T00:35:49.794580+00:00\",\n      \"status\": \"passed\",\n      \"strict_object_and_replayed_object_identical\": true\n    }\n  }\n}\n"
+        },
+        "original_receipt_status": "ISOLATED_ACCEPTANCE",
+        "proof_evidence_schema": "ISOLATED_ACCEPTANCE",
+        "trace": null
+      },
+      "new_proof_acceptance": null
+    }
+  ],
+  "historical_seven_provider_intake": {
+    "blob": "889a407a73a194dcc82e56ff2a0562c128355f2a",
+    "bytes": 620732,
+    "sha256": "e0a0c51aa2a1a35bc83b80f92f95e96b1a6c0a8c86a810ada3bc699b48ecfb97",
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/intakes/c82-original-provider-custody-intake.json"
+  },
+  "completed_original_custody_root_review": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c82-original-provider-custody-root23.json",
+    "blob": "5aab87dd11e3c6db24140e0ca8910886a991139e",
+    "bytes": 131195,
+    "sha256": "09ced45af557be0b49d3a0470dd4aa260fc01d7f1548d82c3fe62e5e76ea2856"
+  },
+  "original_archives": [
+    {
+      "id": "original-provider-custody-c82",
+      "format": "tar.gz",
+      "bytes": 12898947,
+      "sha256": "1572d0f7658e825d7d2eef449170e425f836c0f11158e60e9d7c49f3899326ea",
+      "parts": [
+        {
+          "blob": "4e6e927e7d2acab257222ed3e6df538088fa3386",
+          "bytes": 2097152,
+          "offset": 0,
+          "sha256": "5ee52fa806160aad1f41615228195de0fc187b44c68f563f145e349183f6ccba",
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c82-full-high-trap-large-fit/carriers/original-provider-custody.part-00.tar.gz.bin"
+        },
+        {
+          "blob": "1cf77b7229ab4447b60b1ae05c83d7a8a11a306c",
+          "bytes": 2097152,
+          "offset": 2097152,
+          "sha256": "f8dcef995e281b809d0a6de41135f093d98aa693bbf69ec198112a257198b83f",
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c82-full-high-trap-large-fit/carriers/original-provider-custody.part-01.tar.gz.bin"
+        },
+        {
+          "blob": "b19a6223fa692ff3e8400154c0f4a62b167ef997",
+          "bytes": 2097152,
+          "offset": 4194304,
+          "sha256": "657bf20fc5aa2eeda2812ea4a8e625e3fd1c0dcbc5cdac0eaf4df16651bedd81",
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c82-full-high-trap-large-fit/carriers/original-provider-custody.part-02.tar.gz.bin"
+        },
+        {
+          "blob": "71a551d94d660772f890bc5544d9f88f60aaaa4b",
+          "bytes": 2097152,
+          "offset": 6291456,
+          "sha256": "0725f7074ac1b2129cd311c8a96376653a022a70981c976aee313269f9a2301c",
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c82-full-high-trap-large-fit/carriers/original-provider-custody.part-03.tar.gz.bin"
+        },
+        {
+          "blob": "c74f8f20998fb962d52c98b3dbbbd8b65c456a54",
+          "bytes": 2097152,
+          "offset": 8388608,
+          "sha256": "a44facd81876876fa734988466526211eddb89e8da2e271a54e68121c80e4f05",
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c82-full-high-trap-large-fit/carriers/original-provider-custody.part-04.tar.gz.bin"
+        },
+        {
+          "blob": "cd44d2214998291a14e8cd268574d1dbcee02ef3",
+          "bytes": 2097152,
+          "offset": 10485760,
+          "sha256": "3a34edb9a221cf737768ffc0d31fa10ad7d87854fbc5708e1ac30c9d30379d1e",
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c82-full-high-trap-large-fit/carriers/original-provider-custody.part-05.tar.gz.bin"
+        },
+        {
+          "blob": "b9d2e599947e3b78144b0e02830ec32cd1181b8e",
+          "bytes": 316035,
+          "offset": 12582912,
+          "sha256": "2e3b622403dd9320bbe1166bb0ca9e93ab6c721d29aec5dc1edb127b951364d2",
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c82-full-high-trap-large-fit/carriers/original-provider-custody.part-06.tar.gz.bin"
+        }
+      ],
+      "original_custody_run": "51839111888",
+      "original_custody_source_commit": "5df8ab98f49a84b33425db490a1df77dde143f59",
+      "original_publication": {
+        "blob": "9db07b6a8f3c8f865016cc323759889b1684928c",
+        "bytes": 4169,
+        "sha256": "d6ea86a2c825ee7ee8b122652ab85f57d30f78722fa381553d20a9fb1d729351"
+      },
+      "binary_acquisition_during_preparation": 0,
+      "accepted_proof_processes": 0
+    }
+  ],
+  "original_reports": [
+    {
+      "id": "original-history-report",
+      "blob": "8f0e88cd9a313c5be11ec3763c2fbf501f8f0e09",
+      "bytes": 791368,
+      "sha256": "1feed6a28374b6bfcf0e52b92ce072c48f0290d8803d4badb061170e93caf7f7",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c82-full-high-trap-large-fit/original-history-report.json",
+      "source_commit": "5489657dad776ea2b8241b3f4adad6cfe9c4189a"
+    }
+  ],
+  "original_raw_intakes": [
+    {
+      "id": "original-provider-custody-c82",
+      "blob": "889a407a73a194dcc82e56ff2a0562c128355f2a",
+      "bytes": 620732,
+      "sha256": "e0a0c51aa2a1a35bc83b80f92f95e96b1a6c0a8c86a810ada3bc699b48ecfb97",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/intakes/c82-original-provider-custody-intake.json"
+    }
+  ],
+  "original_seven_provider_custody_retained_literal": true,
+  "selected_five_original_rows_literal": true,
+  "excluded_original_modules": [
+    {
+      "module": "P196.Direct196Overflow.AZeroAbsorbingPair",
+      "status": "ORIGINAL_AUTHENTICATED_PROVIDER_NOT_REACHABLE_FROM_THIS_TARGET",
+      "receipt_kind": "ISOLATED_ACCEPTANCE",
+      "original_row_retained_in_historical_seven": true
+    },
+    {
+      "module": "P196.Direct196Overflow.AZeroAbsorbingHigh",
+      "status": "ORIGINAL_AUTHENTICATED_PROVIDER_NOT_REACHABLE_FROM_THIS_TARGET",
+      "receipt_kind": "ISOLATED_ACCEPTANCE",
+      "original_row_retained_in_historical_seven": true
+    }
+  ],
+  "current_native2_result": {
+    "intake": {
+      "blob": "26f66b6c379b638291a5f7e5e46c8129e8be37b4",
+      "bytes": 2617050,
+      "sha256": "03f41af7c0867a832e37b5d077c3cb7f9b4da88e1e564ba75770f8ee1c9b1c78"
+    },
+    "root_review": {
+      "blob": "35a1ac2bc215740e7eaba60e29c9c0a35afd32d5",
+      "bytes": 47961,
+      "sha256": "e180ae15c2023daac256560c3d5c8a12c68c76722a99645dcde9d251c6602953"
+    },
+    "run_id": 51844260985,
+    "job_id": 160281919605,
+    "source_commit": "5f802befa0b6181430d03b250acdd0b99787a39b",
+    "evidence_commit": "6e5710efa1a152d09afb3764d8c8c6daec59e2c0",
+    "selected_two_targets_accepted": true,
+    "those_two_targets_reachable_here": false
+  },
+  "dependency_graph": {
+    "P196.Foundations.LychrelDigitSums": [],
+    "P196.Agent107FoldedTransducer.Agent107TransducerDefs": [
+      "P196.Foundations.LychrelDigitSums"
+    ],
+    "P196.Agent107FoldedTransducer.Agent107TransducerPath": [
+      "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+    ],
+    "P196.Agent107FoldedTransducer.Agent107TransducerOutput": [
+      "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+    ],
+    "P196.Direct196Overflow.AZeroFullColumns": [
+      "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+    ],
+    "P196.Direct196Overflow.AZeroI14UpperObstruction": [
+      "P196.Direct196Overflow.AZeroFullColumns"
+    ]
+  },
+  "topological_order": [
+    "P196.Foundations.LychrelDigitSums",
+    "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+    "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+    "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+    "P196.Direct196Overflow.AZeroFullColumns",
+    "P196.Direct196Overflow.AZeroI14UpperObstruction"
+  ],
+  "requested_roots": [
+    "P196.Direct196Overflow.AZeroFullColumns"
+  ],
+  "required_pending_original_modules": [],
+  "toolchain_imports": [
+    "Std"
+  ],
+  "fixed_runtime": {
+    "toolchain": "leanprover/lean4:v4.19.0",
+    "archive_bytes": 343842845,
+    "archive_sha256": "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe",
+    "compiler_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "libleanshared_sha256": "2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d",
+    "checker_source_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f"
+  },
+  "resource_limits": {
+    "native_targets": 2,
+    "official_target_replays": 2,
+    "explicit_imported_type_examples": 2,
+    "accepted_dependency_modules": 7,
+    "accepted_dependency_source_rebuilds": 0,
+    "accepted_dependency_kernel_replays": 0,
+    "project_lake_build_commands": 0,
+    "canonical_verifier_commands": 0,
+    "maximum_address_space_bytes": 8589934592,
+    "stack_bytes": 67108864,
+    "per_stage_wall_seconds": 1200,
+    "affinity_cpus": 1,
+    "lean_threads": 1,
+    "direct_object_import_method": "Original accepted89 method: direct official lean/checker with LEAN_PATH=<isolated objects>:<official checker library>, explicit --root for source and audit files. No accepted Lake trace is synthesized.",
+    "original_compiled_import_cache_modules": 0,
+    "selected_dependency_modules": 7,
+    "full_explicit_audit_arguments": 15
+  },
+  "source_changes_from_root_contract": 0,
+  "new_native_object": null,
+  "new_trace": null,
+  "new_replay_key": null,
+  "new_receipts": null,
+  "new_acceptance": null,
+  "original_adapter_requirement": {
+    "baseline": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c82-full-high-trap-large-fit/original_schema_adapter-r1.py",
+      "blob": "182bf50234a340d0247359209389ca4fc10eb00a",
+      "bytes": 23270,
+      "sha256": "1f069ecd9d0bba3c1b040a2b1b941ac057878a45ddc5ec1520bb6eda6aa0aa99"
+    },
+    "change": "Authenticate the full unchanged original seven-provider custody packet, then select exactly the five reachable rows; change only selection wrapper and selected receipt counts. All original pure receipt-validation helper bodies remain literal.",
+    "new_original_custody_needed": false
+  },
+  "checks": {
+    "source_hash_exact": true,
+    "audit_hash_exact": true,
+    "source_contract_complete_bytes_literal": true,
+    "full_four_headers_exact": true,
+    "full23_ordered_arguments": true,
+    "full_four_axiom_query_order": true,
+    "five_original_rows_literal": true,
+    "closed_six": true,
+    "no_source_only_PB7_dependencies": true,
+    "exact_original_schemas": true
+  },
+  "actions": {
+    "proof_execution": 0,
+    "binary_archive_acquisition": 0,
+    "candidate_creation": 0,
+    "ref_change": 0
+  }
+}
