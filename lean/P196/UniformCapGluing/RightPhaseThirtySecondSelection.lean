@@ -212,74 +212,75 @@ theorem prefix_orbit_phase31_eight_second_options
   change LocalEdge false false 4 (A 31) (B 31) (A 32) (B 32) at e31
   rw [a31] at e31
   obtain ⟨k31,hk31,h31a,h31b⟩ := low_arithmetic 4 8 _ _ _ e31
-  have q31b : ((B 31 : Nat)+k31)/10≤1 := by have hb := boundB 31; omega
+  have q31b : ((B 31 : Nat)+k31)/10≤1 := by have hb := boundB 31; clear h31b; omega
   change (A 32 : Nat)=8+(8+((B 31 : Nat)+k31)/10)%10 at h31a
-  have step31 : (A 32 : Nat)=16+((B 31 : Nat)+k31)/10 := by omega
-  have a32lo : 16≤(A 32 : Nat) := by omega
-  have a32hi : (A 32 : Nat)≤17 := by omega
+  have step31 : (A 32 : Nat)=16+((B 31 : Nat)+k31)/10 := by clear h31b; omega
+  have a32lo : 16≤(A 32 : Nat) := by clear h31b; omega
+  have a32hi : (A 32 : Nat)≤17 := by clear h31b; omega
   change (B 32 : Nat)=(B 31 : Nat)%10+((B 31 : Nat)+k31)%10 at h31b
   have e32 := h (32 : Fin 228)
   change LocalEdge true false 8 (A 32) (B 32) (A 33) (B 33) at e32
   obtain ⟨k32,hk32,h32a,h32b⟩ := high_arithmetic 8 _ _ _ _ e32
-  have q32b : ((B 32 : Nat)+k32)/10≤1 := by have hb := boundB 32; omega
+  have q32b : ((B 32 : Nat)+k32)/10≤1 := by have hb := boundB 32; clear h31b h32b; omega
   change (A 33 : Nat)=(A 32 : Nat)%10+
     (8+((A 32 : Nat)+((B 32 : Nat)+k32)/10)/10)%10 at h32a
-  have middle32 : ((A 32 : Nat)+((B 32 : Nat)+k32)/10)/10=1 := by omega
+  have middle32 : ((A 32 : Nat)+((B 32 : Nat)+k32)/10)/10=1 := by clear h31b h32b; omega
   rw [middle32] at h32a
-  have step32 : (A 33 : Nat)+1=(A 32 : Nat) := by omega
-  have a33lo : 15≤(A 33 : Nat) := by omega
-  have a33hi : (A 33 : Nat)≤16 := by omega
+  have step32 : (A 33 : Nat)+1=(A 32 : Nat) := by clear h31b h32b; omega
+  have a33lo : 15≤(A 33 : Nat) := by clear h31b h32b; omega
+  have a33hi : (A 33 : Nat)≤16 := by clear h31b h32b; omega
   have e33 := h (33 : Fin 228)
   change LocalEdge false false 16 (A 33) (B 33) (A 34) (B 34) at e33
   obtain ⟨k33,hk33,h33a,h33b⟩ := low_arithmetic 16 _ _ _ _ e33
-  have q33b : ((B 33 : Nat)+k33)/10≤1 := by have hb := boundB 33; omega
+  have q33b : ((B 33 : Nat)+k33)/10≤1 := by have hb := boundB 33; clear h31b h32b h33b; omega
   change (A 34 : Nat)=((A 33 : Nat)+1)%10+
     ((A 33 : Nat)+((B 33 : Nat)+k33)/10)%10 at h33a
   have step33 : (A 34 : Nat)+19=2*(A 33 : Nat)+((B 33 : Nat)+k33)/10 := by
+    clear h31b h32b h33b
     omega
-  have a34lo : 11≤(A 34 : Nat) := by omega
-  have a34hi : (A 34 : Nat)≤14 := by omega
+  have a34lo : 11≤(A 34 : Nat) := by clear h31b h32b h33b; omega
+  have a34hi : (A 34 : Nat)≤14 := by clear h31b h32b h33b; omega
   have e34 := h (34 : Fin 228)
   change LocalEdge true false 14 (A 34) (B 34) (A 35) (B 35) at e34
   obtain ⟨k34,hk34,h34a,h34b⟩ := high_arithmetic 14 _ _ _ _ e34
-  have q34b : ((B 34 : Nat)+k34)/10≤1 := by have hb := boundB 34; omega
+  have q34b : ((B 34 : Nat)+k34)/10≤1 := by have hb := boundB 34; clear h31b h32b h33b h34b; omega
   change (A 35 : Nat)=((A 34 : Nat)+1)%10+
     (14+((A 34 : Nat)+((B 34 : Nat)+k34)/10)/10)%10 at h34a
-  have middle34 : ((A 34 : Nat)+((B 34 : Nat)+k34)/10)/10=1 := by omega
+  have middle34 : ((A 34 : Nat)+((B 34 : Nat)+k34)/10)/10=1 := by clear h31b h32b h33b h34b; omega
   rw [middle34] at h34a
-  have step34 : (A 35 : Nat)+4=(A 34 : Nat) := by omega
-  have a35lo : 7≤(A 35 : Nat) := by omega
-  have a35hi : (A 35 : Nat)≤10 := by omega
+  have step34 : (A 35 : Nat)+4=(A 34 : Nat) := by clear h31b h32b h33b h34b; omega
+  have a35lo : 7≤(A 35 : Nat) := by clear h31b h32b h33b h34b; omega
+  have a35hi : (A 35 : Nat)≤10 := by clear h31b h32b h33b h34b; omega
   have e35 := h (35 : Fin 228)
   change LocalEdge false false 10 (A 35) (B 35) (A 36) (B 36) at e35
   obtain ⟨k35,hk35,h35a,_h35b,h35c⟩ :=
     low_arithmetic_with_collar 10 _ _ _ _ e35
-  have q35b : ((B 35 : Nat)+k35)/10≤1 := by have hb := boundB 35; omega
+  have q35b : ((B 35 : Nat)+k35)/10≤1 := by have hb := boundB 35; clear h31b h32b h33b h34b _h35b; omega
   change (A 36 : Nat)=((A 35 : Nat)+1)%10+
     ((A 35 : Nat)+((B 35 : Nat)+k35)/10)%10 at h35a
   change (10+((A 35 : Nat)+((B 35 : Nat)+k35)/10)/10)%10=1 at h35c
-  have middle35 : ((A 35 : Nat)+((B 35 : Nat)+k35)/10)/10=1 := by omega
-  have a36hi : (A 36 : Nat)≤2 := by omega
+  have middle35 : ((A 35 : Nat)+((B 35 : Nat)+k35)/10)/10=1 := by clear h31b h32b h33b h34b _h35b; omega
+  have a36hi : (A 36 : Nat)≤2 := by clear h31b h32b h33b h34b _h35b; omega
   have e36 := h (36 : Fin 228)
   change LocalEdge true false 2 (A 36) (B 36) (A 37) (B 37) at e36
   obtain ⟨k36,hk36,h36a,_h36b⟩ := high_arithmetic 2 _ _ _ _ e36
-  have q36b : ((B 36 : Nat)+k36)/10≤1 := by have hb := boundB 36; omega
+  have q36b : ((B 36 : Nat)+k36)/10≤1 := by have hb := boundB 36; clear h31b h32b h33b h34b _h35b _h36b; omega
   change (A 37 : Nat)=(A 36 : Nat)%10+
     (2+((A 36 : Nat)+((B 36 : Nat)+k36)/10)/10)%10 at h36a
-  have middle36 : ((A 36 : Nat)+((B 36 : Nat)+k36)/10)/10=0 := by omega
+  have middle36 : ((A 36 : Nat)+((B 36 : Nat)+k36)/10)/10=0 := by clear h31b h32b h33b h34b _h35b _h36b; omega
   rw [middle36] at h36a
-  have step36 : (A 37 : Nat)=(A 36 : Nat)+2 := by omega
+  have step36 : (A 37 : Nat)=(A 36 : Nat)+2 := by clear h31b h32b h33b h34b _h35b _h36b; omega
   have e37 := h (37 : Fin 228)
   change LocalEdge false true 4 (A 37) (B 37) (A 38) (B 38) at e37
   have a37 := moving37_head _ _ _ _ (boundA 37) (boundB 37) e37
-  have a36 : (A 36 : Nat)=2 := by omega
-  have a35 : (A 35 : Nat)=10 := by omega
-  have q35 : ((B 35 : Nat)+k35)/10=1 := by omega
-  have a34 : (A 34 : Nat)=14 := by omega
-  have a33 : (A 33 : Nat)=16 := by omega
-  have q33 : ((B 33 : Nat)+k33)/10=1 := by omega
-  have a32 : (A 32 : Nat)=17 := by omega
-  have q31 : ((B 31 : Nat)+k31)/10=1 := by omega
+  have a36 : (A 36 : Nat)=2 := by clear h31b h32b h33b h34b _h35b _h36b; omega
+  have a35 : (A 35 : Nat)=10 := by clear h31b h32b h33b h34b _h35b _h36b; omega
+  have q35 : ((B 35 : Nat)+k35)/10=1 := by clear h31b h32b h33b h34b _h35b _h36b; omega
+  have a34 : (A 34 : Nat)=14 := by clear h31b h32b h33b h34b _h35b _h36b; omega
+  have a33 : (A 33 : Nat)=16 := by clear h31b h32b h33b h34b _h35b _h36b; omega
+  have q33 : ((B 33 : Nat)+k33)/10=1 := by clear h31b h32b h33b h34b _h35b _h36b; omega
+  have a32 : (A 32 : Nat)=17 := by clear h31b h32b h33b h34b _h35b _h36b; omega
+  have q31 : ((B 31 : Nat)+k31)/10=1 := by clear h31b h32b h33b h34b _h35b _h36b; omega
   rw [a32] at h32b
   change (B 33 : Nat)=((B 32 : Nat)+1)%10+
     (17+((B 32 : Nat)+k32)/10)%10 at h32b
