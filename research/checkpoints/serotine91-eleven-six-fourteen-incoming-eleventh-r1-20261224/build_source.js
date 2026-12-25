@@ -1,0 +1,1 @@
+(original, delta) => { let s=original.replace(delta.insert_before, delta.inserted_helpers+delta.insert_before); for (const p of delta.replacements) { if(s.split(p.before).length!==2) throw Error('unique replacement'); s=s.replace(p.before,p.after); } return s; }
