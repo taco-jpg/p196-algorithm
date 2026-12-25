@@ -1,11 +1,7 @@
-# Finite separator source
+# Native fixed-start separator revision
 
-**UNCOMPILED.** Four Lean endpoints.
+**Source only; UNCOMPILED.** The original DFA API defines every starting state as Fin state0. The equality between the two starts is therefore definitional, established locally by `rfl`.
 
-Form the finite cut of canonical cells that the reference Rc marks true but that are unreachable. Select all false canonical Rc atoms 和 all false transition atoms in the native alphabet. A possible entering edge with none of these atoms would have a reachable outside predecessor 和 two true transitions, contradicting its target's unreachability.
+The revision removes the redundant caller hypothesis 和 renames the validity endpoint to `separator_valid_for_native_DFA`. The other three public statements 和 the coverage construction remain unchanged. The previous exact source 和 its source/API review remain preserved. This strengthens the usable statement without changing the underlying original DFA type.
 
-The existing finite-clause theorem supplies a clause valid for any CutSupport witness with the SAME starting state. Every selected literal is false in the reference assignment when its pivot is true. The source separately constrains representative, coordinate 和 alphabet domains. It reuses the accepted carrier-membership 和 output-alphabet declarations.
-
-Reference Rc need not already satisfy forward rows or CutSupport. The list of false atoms is deliberately coarse; compactness is not claimed. The starting-state equality is essential to seed exclusion. Numeric allocation, an executable emitter, a current candidate 和 CNF equivalence remain absent.
-
-Compile after the pending LoopCut, CutExactness 和 FiniteCutClause verification chain; verify the actual resulting object. Do not rebuild accepted dependencies.
+The source still constructs finite canonical false-Rc 和 false-transition lists to separate a true-but-unreachable reference cell. No reference forward-row/CutSupport premise, numeric allocator, encoder, candidate assignment, CNF equivalence or P196 resolution is claimed.

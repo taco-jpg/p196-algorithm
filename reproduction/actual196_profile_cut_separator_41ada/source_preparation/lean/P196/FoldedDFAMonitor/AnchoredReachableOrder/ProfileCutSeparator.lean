@@ -2,7 +2,7 @@ import P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileFiniteCutClause
 
 /-! Finite separation of a false least-reachability assignment.
 The reference assignment selects a cut and existing false positive atoms.
-Validity retains the SAME start state. This draft is not yet compiled. -/
+Native DFA.start is already fixed at state 0. This draft is not yet compiled. -/
 namespace Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator
 open Agent107.FoldedDFA
 open NativeVendor NativeEncodingCompleteness FinitePrefixCertificate
@@ -152,18 +152,19 @@ theorem separator_key_domains {N : Nat} (reference : DFA N)
   · intro d hd
     exact (mem_stepCandidates d).1 ((mem_falseStepKeys reference d).1 hd).1
 
-/-- One finite clause is valid for every supported witness with the SAME start.
+/-- One finite clause is valid for every supported witness of the original DFA type.
 Reference Rc needs neither CutSupport nor forward rows. -/
-theorem separator_valid_for_same_start {N : Nat} (reference : DFA N)
+theorem separator_valid_for_native_DFA {N : Nat} (reference : DFA N)
     (referenceRc : Nat → Fin N → Fin N → Prop)
     (pivot : ReachDepth.Cell N) (hpivot : pivot ∈ rcCandidates N)
     (htrue : referenceRc pivot.1 pivot.2.1 pivot.2.2)
     (hunreachable : ¬ Reach reference pivot.1 pivot.2.1 pivot.2.2)
     (M : DFA N) (rc : Nat → Fin N → Fin N → Prop)
-    (hstart : M.start = reference.start) (hcuts : CutSupport M rc) :
+    (hcuts : CutSupport M rc) :
     ¬ rc pivot.1 pivot.2.1 pivot.2.2 ∨
       (∃ c, c ∈ falseRcKeys referenceRc ∧ rc c.1 c.2.1 c.2.2) ∨
       (∃ d, d ∈ falseStepKeys reference ∧ M.step d.1 d.2.1 = d.2.2) := by
+  have hstart : M.start = reference.start := rfl
   have hseed : ∀ c, c ∈ defectCut reference referenceRc →
       ¬ Seed M c.1 c.2.1 c.2.2 := by
     intro c hc hs
@@ -193,6 +194,6 @@ theorem separator_falsified_by_reference {N : Nat} (reference : DFA N)
 
 #print axioms separator_covers_native_edges
 #print axioms separator_key_domains
-#print axioms separator_valid_for_same_start
+#print axioms separator_valid_for_native_DFA
 #print axioms separator_falsified_by_reference
 end Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator
