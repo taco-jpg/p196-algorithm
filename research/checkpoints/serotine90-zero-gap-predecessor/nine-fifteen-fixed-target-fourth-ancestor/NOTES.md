@@ -1,6 +1,6 @@
 # Fixed coefficient9/15 target: fourth-predecessor obstruction
 
-Status: SOURCE_ONLY_NATIVE_PENDING. The complete Lean source is 378eb825057fd90bb8062553389f70686b22c3a2; native compilation, full imported audits 和 first official replay have not occurred.
+Status: SOURCE_ONLY_NATIVE_PENDING. The complete Lean source is 234f7aeaa514df3b858cae14fcdfc8c30afd19aa; native compilation, full imported audits 和 first official replay have not occurred.
 
 ## Exact conclusion
 
@@ -39,3 +39,11 @@ There are no sorry/admit declarations, unjustified axioms, native_decide, unsafe
 ## Exact parent-source API repair
 
 Compatibility record a25ac70a7f080d7a50558b09ec5440151018697b has15 PASS checks. The full forward/inverse delta c98986287bab9de6f9b0319806b399c8b1a4e5c5 inserts one private elementary addition-equality lemma 和 replaces exactly two congrArg2 calls. Every literal digit, row, numeral, the full Bool/69 public declaration 和 its entire proof body are byte-identical. The certificate source378eb825, its17/20 public signatures 和 both imported audits remain unchanged. No accepted input has been reexecuted. The failed original artifact is not a custody donor; successful producer fields remain null.
+
+## Deterministic substitution repair requested by the source peer
+
+The current source is234f7aeaa514df3b858cae14fcdfc8c30afd19aa. Exact reversible delta76794a317613411fb9d10e10a658fa40bc343162 replaces both bare subst B calls with subst hB 和 the bare subst A call with subst hA. Naming the proved equality prevents selection of an earlier width-link equality. Exactly three occurrences change; all other source bytes, both public types, all tables, the full imported audit 和 mathematical scope are identical. The final subst Q remains unchanged. Earlier378e references describe the historical source. Zero's independent32-check source review passes after the three named substitutions; native acceptance remains pending.
+
+## Completed independent source review
+
+Zero's full32-check PASS is a73680d6b27148d691b29b3d62d92681e26a9a61; its complete mechanical/reproducible record is cbcf8e1241da495dce612c802306c8a38a2e72f7. The verdict is anchored to exact source234f7aeaa514df3b858cae14fcdfc8c30afd19aa, both full17/20 types 和 the complete imported audit. All396,112 stack candidates 和2,432 pair candidates satisfy the finite source certificates. Every actual cut, delayed port, induction bound 和 named-width substitution was reviewed. No further correction is requested. No native run, replay, controller execution, payload/log acquisition, or ref mutation occurred in that review.

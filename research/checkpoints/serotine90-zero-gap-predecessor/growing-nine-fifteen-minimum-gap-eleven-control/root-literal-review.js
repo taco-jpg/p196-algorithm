@@ -1,0 +1,44 @@
+function review(P,O,D,I,PA,IA,M,N,R){
+const C=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ck=(n,b,e)=>{C.push({name:n,status:b?"PASS":"FAIL",evidence:e});if(!b)throw Error(n)},seg=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)+a.length));
+const arrays=(a,b)=>{const z=[];for(const m of seg(P,a,b).matchAll(/\|\s*(\d+)\s*=>\s*\(#\[([^\]]*)\]\s*:\s*Array Nat\)\.getD i 0/g))z[+m[1]]=m[2].split(",").map(Number);return z};
+const scalars=(a,b,big=false)=>{const z=[];for(const m of seg(P,a,b).matchAll(/\|\s*(\d+)\s*=>\s*(\d+)/g))z[+m[1]]=big?BigInt(m[2]):+m[2];return z};
+const rows=arrays("def controlRow","def controlDigit"),ds=arrays("def controlDigit","def controlWidth"),ws=scalars("def controlWidth","def controlClock"),cs=scalars("def controlClock","def controlNumber"),ns=scalars("def controlNumber","private theorem checked_digit_cells",true);
+const val=a=>a.reduceRight((v,d)=>10n*v+BigInt(d),0n),pair=a=>a.map((d,i)=>d+a[a.length-1-i]),adv=q=>{let c=0;const o=[],cuts=[0];for(const d of q){o.push((d+c)%10);c=Math.floor((d+c)/10);cuts.push(c)}const ds=c?o.concat([c]):o;return{cuts,c,ds,next:pair(ds)}};
+ck("nine complete literal branches",[rows,ds,ws,cs,ns].every(a=>a.length===9));
+ck("exact widths",eq(ws,[107,107,108,108,109,110,110,110,110]));
+ck("exact eight clocks",eq(cs.slice(0,8),[0,1,0,1,1,0,0,0]));
+const edges=rows.map(adv);
+for(let t=0;t<9;t++){const q=rows[t],d=ds[t],w=ws[t];
+ck("canonical"+t,d.length===w&&w>0&&d[w-1]>0&&d.every(x=>Number.isInteger(x)&&x>=0&&x<=9)&&val(d)===ns[t]);
+ck("complete representation and admissibility"+t,q.length===w&&eq(pair(d),q)&&q.every((x,i)=>x===q[w-1-i]&&x<=18)&&q[0]>0&&(w%2===0||q[(w-1)/2]%2===0));
+ck("separate numeric and pair congruences"+t,ns[t]%11n===0n&&ns[t]%3n!==0n&&val(q)%11n===0n&&val(q)%3n!==0n);
+ck("numeric pair identity"+t,ns[t]+val(d.slice().reverse())===val(q));
+if(t<8)ck("full physical and numeric edge"+t,edges[t].c===cs[t]&&edges[t].ds.length===ws[t+1]&&eq(edges[t].next,rows[t+1])&&eq(edges[t].ds,ds[t+1])&&val(q)===ns[t+1]);}
+const heads=[[6,12,14,6],[13,5,9,14],[4,9,15,4]],lo=[[0,1,1,0],[1,0,0,1],[0,0,1,0]],hi=[[1,1,0,1],[0,1,1,0],[1,1,0,0]];
+for(let t=0;t<3;t++)ck("full head and carry cuts"+t,eq(rows[t].slice(0,4),heads[t])&&eq(edges[t].cuts.slice(1,5),lo[t])&&eq([1,2,3,4].map(k=>edges[t].cuts[ws[t]-k]),hi[t]));
+ck("full target prefix and suffix",eq(rows[3].slice(0,3),[9,9,10])&&rows[3].slice(3,47).every(x=>x===9)&&eq(rows[3].slice(47,54),[4,17,16,5,9,13,2]));
+ck("complete dynamic width F8 tail",rows[5][48]===8&&rows[5].slice(49,54).every(x=>x===9)&&rows[5][54]===10&&[5,6,7].every(t=>edges[t].c===0)&&rows[8].every(x=>x<=9));
+ck("seed differs from196",ns[0]!==196n);
+ck("width108 model binding",eq(rows[0],M.source_a)&&eq(rows[1],M.source_b)&&eq(rows[2],M.source_p)&&eq(rows[3],M.target_T));
+ck("separate reproducer exact",eq(rows,R.rows)&&eq(ds,R.digits)&&eq(ns.map(String),R.numbers));
+let p=O;for(const s of D.stages){ck("repair forward location"+s.offset,p.slice(s.offset,s.offset+s.from.length)===s.from);p=p.slice(0,s.offset)+s.to+p.slice(s.offset+s.from.length)}ck("whole repaired source",p===P);
+for(const s of D.stages.slice().reverse()){ck("repair inverse location"+s.offset,p.slice(s.offset,s.offset+s.to.length)===s.to);p=p.slice(0,s.offset)+s.from+p.slice(s.offset+s.to.length)}ck("whole original recovered",p===O);
+const decl=(s,n)=>{const a=s.indexOf("theorem "+n+" :"),b=s.indexOf(" := by",a);if(a<0||b<0)throw Error("declaration absent");return s.slice(a,b)};
+const pt=decl(P,"growing_nine_fifteen_minimum_gap_divisible_eleven_control"),it=decl(I,"growing_nine_fifteen_minimum_gap_eleven_incoming_control");
+const count=s=>{let d=0,n=1;for(const c of s){if("([{".includes(c))d++;else if(")]}".includes(c))d--;else if(c==="∧"&&d===0)n++;if(d<0)throw Error("bracket")}if(d!==0)throw Error("bracket");return n};
+ck("49 and69 full fields",count(pt)===49&&count(it)===69);
+const start="(∀ t, t < 9 → Canonical";ck("49 retained clauses byte exact",pt.slice(pt.indexOf(start))===it.slice(it.indexOf(start)));
+ck("public proof and audit unchanged",P.slice(P.indexOf("theorem growing_"))===O.slice(O.indexOf("theorem growing_")));
+ck("full API declarations",PA.includes(pt)&&IA.includes(it));
+ck("exact import closure",eq([...P.matchAll(/^import (.+)$/gm)].map(m=>m[1]),["P196.Foundations.LychrelDigitSums"])&&eq([...I.matchAll(/^import (.+)$/gm)].map(m=>m[1]),["P196.Actual196NongrowthAdjacency.ZeroGapGrowingNineFifteenMinimumGapElevenControl"]));
+ck("no placeholders or new axioms",![P,I].some(s=>/\b(sorry|admit|native_decide)\b|^\s*axiom\s/m.test(s)));
+const one=n=>{const m=seg(I,"def "+n,"\ndef ").match(/#\[([^\]]*)\]/);if(!m)throw Error(n);return m[1].split(",").map(Number)};
+const q=one("incomingRow"),qd=one("incomingDigit"),ad=one("reachedADigit"),qn=BigInt(I.match(/def incomingNumber : Nat := (\d+)/)[1]),an=BigInt(I.match(/def reachedANumber : Nat := (\d+)/)[1]),e=adv(q);
+ck("incoming canonical representations",q.length===107&&qd.length===107&&ad.length===107&&[qd,ad].every(a=>a[106]>0&&a.every(x=>x>=0&&x<=9))&&val(qd)===qn&&val(ad)===an&&eq(pair(qd),q)&&eq(pair(ad),rows[0]));
+ck("complete extra NG edge",e.c===0&&eq(e.ds,ad)&&eq(e.next,rows[0])&&val(q)===an&&qn+val(qd.slice().reverse())===an);
+ck("distinct numeral exact next merge",an!==ns[0]&&an+val(ad.slice().reverse())===ns[1]&&qn!==196n);
+ck("incoming separate congruences",qn%11n===0n&&an%11n===0n&&val(q)%11n===0n&&qn%3n!==0n&&an%3n!==0n&&val(q)%3n!==0n);
+ck("full incoming fixture binding",eq(q,N.q)&&eq(qd,N.q_canonical_digits)&&eq(ad,N.resulting_a_canonical_digits)&&String(qn)===N.q_canonical_number&&String(an)===N.resulting_a_canonical_number);
+ck("parent theorem used once",(I.slice(I.indexOf(" := by",I.indexOf("theorem growing_"))).match(/growing_nine_fifteen_minimum_gap_divisible_eleven_control/g)||[]).length===1);
+return{status:"INDEPENDENT_LITERAL_AND_SOURCE_CHECKS_PASS_NATIVE_PENDING",checks:C,total:C.length,parent_fields:49,incoming_fields:69,physical_edges:9,actual196:"UNRESOLVED"};
+}

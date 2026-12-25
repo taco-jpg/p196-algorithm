@@ -1,7 +1,7 @@
 # Actual-row soundness of the fixed-target carry certificate
 
-Source: 378eb825057fd90bb8062553389f70686b22c3a2.
-Complete packet: bf93aaa82320f4f6964f596338bc5f9414f0ccc4.
+Source: 234f7aeaa514df3b858cae14fcdfc8c30afd19aa.
+Original packet: bf93aaa82320f4f6964f596338bc5f9414f0ccc4. Exact deterministic-substitution correction: 76794a317613411fb9d10e10a658fa40bc343162. Public types 和 mathematics are unchanged.
 Status: complete source, native pending. This guide explains the source; it introduces no additional theorem or broader claim.
 
 ## State semantics
