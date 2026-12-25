@@ -338,7 +338,22 @@ private theorem zero_after_prefix_scalar
     (_hql : (b+bl)/10 = 1) (_hel : c = b%10+(b+bl)%10)
     (_hqk : (c+bk)/10 = 0) (_hek : d = (c+1)%10+(c+bk)%10)
     (_hqj : (d+bj)/10 = 1) : b = 9 ∧ c = 9 ∧ bl = 1 := by
-  omega
+  have hb9 : 9 ≤ b := by omega
+  by_cases h9 : b = 9
+  · have hbl : bl = 1 := by omega
+    refine ⟨h9,?_,hbl⟩
+    simpa only [h9,hbl,Nat.reduceAdd,Nat.reduceMod] using _hel
+  · have hb10 : 10 ≤ b := by omega
+    have hdivb : b/10 = 1 := by omega
+    have hm0 := Nat.mod_add_div b 10
+    have hm1 := Nat.mod_add_div (b+bl) 10
+    rw [hdivb] at hm0
+    rw [_hql] at hm1
+    have hc : c ≤ 3 := by omega
+    have hc1 : (c+1)%10 = c+1 := Nat.mod_eq_of_lt (by omega)
+    have hck : (c+bk)%10 = c+bk := Nat.mod_eq_of_lt (by omega)
+    rw [hc1,hck] at _hek
+    omega
 
 private theorem no_zero_after_column
     (s t : Nat → State) (a : Nat → Nat)
