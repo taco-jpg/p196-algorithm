@@ -1,0 +1,44 @@
+name: 13b preserve exact ordinal12 failed-publication bytes
+on:
+  push:
+    branches: [maintenance/13b-production12-original-byte-intake01]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: 13b-production12-original-byte-intake01
+  cancel-in-progress: false
+jobs:
+  original-byte-intake:
+    if: github.event_name == 'push' && github.event.created == true && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact reviewed data-only source and input
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          base = Path("research/checkpoints/13b-hosted-v18-production/recovery/ordinal12_publication/future/collector01")
+          assert hashlib.sha256((base / "intake.py").read_bytes()).hexdigest() == "a168944a6fb3c849fae994e4c4c824463d64e7331d5c1237ffdfa9dddcfde96f"
+          assert hashlib.sha256((base / "INTENT.json").read_bytes()).hexdigest() == "dc40d5a5ef9b9ebb5082c891d89a47468bfccf2911551d73131a67ffc42643b7"
+          assert hashlib.sha256((base / "references/ROOT_FAILURE_MANIFEST.json").read_bytes()).hexdigest() == "4e50384592556461f17df4805d6492e85e91797ba66a553451ea8db490b8bf70"
+          ast.parse((base / "intake.py").read_text())
+          PY
+      - name: Preserve one exact original archive without executing its contents
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/13b-hosted-v18-production/recovery/ordinal12_publication/future/collector01/intake.py
+      - name: Preserve the original ZIP and complete partial intake evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: P196_Ordinal12_OriginalByteIntake_${{ github.run_id }}_${{ github.run_attempt }}
+          path: ${{ runner.temp }}/13b-production12-byte-intake
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 30
