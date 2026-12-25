@@ -1,0 +1,118 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor
+
+/-! SOURCE_ONLY_NATIVE_PENDING.
+Finite suffix certificates for the growing immediate predecessor branch.
+The data model below mirrors the accepted bc77 pair state. The accepted
+prefix/physical proof is not repeated; an explicit reuse attachment remains.
+These closed certificates alone assert no actual196 or full-row exclusion. -/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingCentralOneCertificates
+set_option autoImplicit false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+private structure PairState where
+  previous : Nat
+  bLow : Nat
+  bHigh : Nat
+  pLow : Nat
+  pHigh : Nat
+  deriving DecidableEq, Repr
+
+private def actualPair (b p : Nat → Nat) (L i : Nat) : PairState :=
+  ⟨b (i-1), carry b i, carry b (L-i), carry p i, carry p ((L+1)-i)⟩
+
+private def pairP (s : PairState) (x : Nat) : Nat :=
+  (x+s.bLow)%10+(s.previous+s.bHigh)%10
+
+private def nextPair (s : PairState) (x bn pn : Nat) : PairState :=
+  ⟨x, (x+s.bLow)/10, bn, (pairP s x+s.pLow)/10, pn⟩
+
+private def ValidPair (out : Nat) (s : PairState) (x bn pn : Nat) : Prop :=
+  s.bHigh = (x+bn)/10 ∧ s.pHigh = (pairP s x+pn)/10 ∧
+    (pairP s x+s.pLow)%10+(pairP s x+pn)%10 = out
+
+private instance validPairDecidable (out : Nat) (s : PairState) (x bn pn : Nat) :
+    Decidable (ValidPair out s x bn pn) := by
+  unfold ValidPair
+  infer_instance
+
+
+private def afterFour : List PairState := [
+  ⟨11, 1, 0, 0, 1⟩,
+  ⟨11, 1, 1, 0, 1⟩,
+  ⟨2, 0, 0, 1, 0⟩,
+  ⟨2, 0, 1, 1, 0⟩,
+  ⟨7, 0, 0, 1, 1⟩,
+  ⟨7, 0, 1, 1, 1⟩,
+  ⟨16, 1, 0, 1, 1⟩,
+  ⟨16, 1, 1, 1, 1⟩
+]
+private def afterFourEight : List PairState := [
+  ⟨1, 0, 0, 0, 1⟩,
+  ⟨1, 0, 1, 0, 1⟩,
+  ⟨10, 1, 0, 0, 1⟩,
+  ⟨10, 1, 1, 0, 1⟩,
+  ⟨6, 0, 0, 1, 1⟩,
+  ⟨6, 0, 1, 1, 1⟩,
+  ⟨15, 1, 0, 1, 1⟩,
+  ⟨15, 1, 1, 1, 1⟩
+]
+private def afterFourSeventeen : List PairState := [
+  ⟨6, 0, 0, 0, 0⟩,
+  ⟨6, 0, 1, 0, 0⟩,
+  ⟨15, 1, 0, 0, 0⟩,
+  ⟨15, 1, 1, 0, 0⟩
+]
+private def pairCheck (source target : List PairState) (out : Nat) : Bool :=
+  source.all fun s => (List.range 19).all fun x =>
+    (List.range 2).all fun bn => (List.range 2).all fun pn =>
+      decide (ValidPair out s x bn pn → nextPair s x bn pn ∈ target)
+
+
+private def centralCheck (source : List PairState) : Bool :=
+ source.all fun s => (List.range 19).all fun x =>
+  (List.range 2).all fun bn => (List.range 2).all fun pn =>
+   decide (ValidPair 11 s x bn pn →
+    (nextPair s x bn pn).pLow = (nextPair s x bn pn).pHigh → False)
+
+theorem eight_sixteen_reject : pairCheck afterFourEight [] 16 = true := by decide
+theorem seventeen_entry : pairCheck afterFour afterFourSeventeen 17 = true := by decide
+theorem seventeen_seven_reject : pairCheck afterFourSeventeen [] 7 = true := by decide
+
+private def cut3 : List PairState := [
+  ⟨2, 0, 0, 0, 0⟩,
+  ⟨2, 0, 1, 0, 0⟩,
+  ⟨11, 1, 0, 0, 0⟩,
+  ⟨11, 1, 1, 0, 0⟩
+]
+theorem transition2 : pairCheck afterFourSeventeen cut3 16 = true := by decide
+
+private def cut4 : List PairState := [
+  ⟨0, 0, 0, 0, 1⟩,
+  ⟨0, 0, 1, 0, 1⟩,
+  ⟨9, 1, 1, 0, 1⟩
+]
+theorem transition3 : pairCheck cut3 cut4 5 = true := by decide
+
+private def cut5 : List PairState := [
+  ⟨9, 0, 0, 0, 1⟩,
+  ⟨18, 1, 0, 0, 1⟩,
+  ⟨18, 1, 1, 0, 1⟩
+]
+theorem transition4 : pairCheck cut4 cut5 9 = true := by decide
+
+private def cut6 : List PairState := [
+  ⟨7, 0, 0, 1, 1⟩,
+  ⟨7, 0, 1, 1, 1⟩,
+  ⟨16, 1, 0, 1, 1⟩,
+  ⟨16, 1, 1, 1, 1⟩
+]
+theorem transition5 : pairCheck cut5 cut6 13 = true := by decide
+
+theorem seventeen_sixteen_central_reject : centralCheck cut6 = true := by decide
+
+#print axioms eight_sixteen_reject
+#print axioms seventeen_entry
+#print axioms seventeen_seven_reject
+#print axioms seventeen_sixteen_central_reject
+
+end P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingCentralOneCertificates
