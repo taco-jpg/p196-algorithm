@@ -1,0 +1,47 @@
+import P196.UniformCapGluing.RightPrefixThreeLocalWindow
+
+namespace N76RightPrefixThree
+open N76UniformCapPrefixGraph N76RightInteriorCoherence
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+def forwardPhase3 (i : Fin 9) : Fin 228 :=
+  ⟨i.val, by have hi := i.isLt; omega⟩
+
+def forwardBudget3 (i : Fin 9) : Nat :=
+  (#[14,13,14,13,12,11,10,9,12] : Array Nat).getD i.val 0
+
+def SelectedForwardPhase3 (t : Fin 228) : Prop :=
+  t.val%114≤19 ∨ 100≤t.val%114
+
+instance (t : Fin 228) : Decidable (SelectedForwardPhase3 t) := by
+  unfold SelectedForwardPhase3
+  infer_instance
+
+private theorem forward_band_cover3 : ∀ (i : Fin 9) (t : Fin 228),
+    (LocalPhaseBand3 (forwardPhase3 i) (forwardBudget3 i-1) t ∨
+     LocalPhaseBand3 (forwardPhase3 i) (forwardBudget3 i-1) (nextPhase t)) →
+      SelectedForwardPhase3 t := by
+  decide +kernel
+
+private theorem forward_band_mono3 {center t : Fin 228} {d e : Nat}
+    (hde : d≤e) (h : LocalPhaseBand3 center d t) :
+    LocalPhaseBand3 center e t := by
+  unfold LocalPhaseBand3 at h ⊢
+  omega
+
+/-- The nine descent windows use only original phase residues0..19 and100..113.
+The starting bounds and all corresponding physical edge checks remain separate. -/
+theorem forward_edge_window_selected3 (i : Fin 9) (t : Fin 228)
+    (hwindow : LocalEdgeWindow3 (forwardPhase3 i) (forwardBudget3 i) t) :
+    SelectedForwardPhase3 t := by
+  rcases hwindow with ⟨d,hd,hreach⟩
+  apply forward_band_cover3 i t
+  have hde : d≤forwardBudget3 i-1 := by omega
+  rcases hreach with hreach | hreach
+  · exact Or.inl (forward_band_mono3 hde (local_phase_reach_band hreach))
+  · exact Or.inr (forward_band_mono3 hde (local_phase_reach_band hreach))
+
+#print axioms forward_edge_window_selected3
+end N76RightPrefixThree
