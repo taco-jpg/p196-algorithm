@@ -551,11 +551,34 @@ def main():
     assert spec["native10_passed_inputs"] == anchor["original_target_order"]
     assert len(base["target_order"]) == len(base["modules"]) == 31
     assert set(base["target_order"]) == set(base["modules"])
+    foundation_origin = None
     for name,item in base["modules"].items():
         checked_file(at(repo,item["path"]),item["sha256"],item["bytes"])
         assert bindings[name]["source_sha256"] == item["sha256"]
         assert bindings[name]["imports"] == item["imports"] and bindings[name]["endpoints"] == item["endpoints"]
-        assert bindings[name]["provenance"]["definition_only"] is item["definition_only"]
+        pv = bindings[name]["provenance"]
+        assert pv["definition_only"] is item["definition_only"]
+        assert pv["kind"] == "INDIVIDUAL_PASSED_TARGET_FROM_PINNED_NATIVE_BATCH"
+        assert pv["source_commit"] == CURRENT_BASE_HEAD and pv["source_tree"] == CURRENT_BASE_TREE
+        assert pv["native_run_id"] == "e8-native-depth4-partition-foundation11-51731625925"
+        assert pv["original_source_binding"] == item
+        assert pv["original_input_map_sha256"] == INPUT_MODULES_SHA
+        assert pv["native_source_commit_is_not_publication_identity"] is True
+        ns = pv["native_source_binding"]
+        assert set(ns) == {"base_commit","packet_manifest_sha256","bundle_sha256","delta_sha256"}
+        assert ns["base_commit"] == "d788998ed6ac44d7ec5c3549ab48990e47ec417d"
+        assert ns["bundle_sha256"] == "55ac9300d6f4fc78246c776333c01c3e9ee1edc42ef2bb2b314da4e9b78a070d"
+        for digest_value in (pv["master_sha256"],pv["native_context_sha256"],
+                             pv["target_receipt_sha256"],ns["packet_manifest_sha256"],ns["delta_sha256"]):
+            assert re.fullmatch(r"[0-9a-f]{64}",digest_value)
+        origin = {k:copy.deepcopy(pv[k]) for k in ("source_commit","source_tree","native_run_id",
+            "master_sha256","native_context_sha256","original_input_map_sha256",
+            "native_source_binding","publication_commit")}
+        if foundation_origin is None:
+            foundation_origin = origin
+        else:
+            assert origin == foundation_origin
+    assert foundation_origin is not None and spec["accepted_foundation_origin"] == foundation_origin
     assert spec["source_prefix"] == SOURCE_PREFIX
     assert spec["evidence_prefix"] == EVIDENCE_PREFIX+batch_id
     rows,assembly = assembly_records(spec,listed,bindings,anchor["ancestry"])
@@ -805,7 +828,8 @@ def main():
             "base_descriptive_metadata_history":{k:base[k] for k in (
                 "branch","proposal_parent_commit","source_restoration_policy","actual_intake_control")},
             "inherited_prior_staging_fields_are_historical":True,
-            "native10_anchor":anchor,"shared_evidence":shared_evidence,
+            "native10_anchor":anchor,"native11_foundation_origin":foundation_origin,
+            "shared_evidence":shared_evidence,
             "approved_target_universe_modules":239,"approved_target_universe_endpoints":240,
             "universe_currently_accepted_modules":already,
             "explicit_selected_cohorts":copy.deepcopy(cohorts),
@@ -831,7 +855,8 @@ def main():
         "base_head":CURRENT_BASE_HEAD,"base_tree":CURRENT_BASE_TREE,"base_plan_sha256":CURRENT_BASE_PLAN_SHA,
         "specification_sha256":args.specification_sha256,"helper_sha256":digest(Path(__file__).resolve()),
         "initial_git_status":before_status,"native_input":input_tuple,
-        "native10_anchor":anchor,"reused_pairs_bytes_checked":pairs,
+        "native10_anchor":anchor,"native11_foundation_origin":foundation_origin,
+        "reused_pairs_bytes_checked":pairs,
         "shared_evidence":shared_evidence,"cohort_selections":cohorts,
         "selected_target_count":len(selected),"selected_endpoint_count":endpoint_total,
         "universe_currently_accepted_modules":already,"selected_d4_intervals":sorted(selected_d4),
