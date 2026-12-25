@@ -18,7 +18,7 @@ sys.dont_write_bytecode = True
 SCHEMA = "p196-r64-middle-repair-five-nine-native-v1"
 EXACT_TARGETS = (
     ("P196.Actual196NongrowthAdjacency.OuterElevenMiddleSixthSupport",
-     "c6ce7fd051159a8ee5674c29b9d962589882253d993545a74bd59655cad64905",
+     "93e4abbe9a5d32a96aaa3171fa1e3dc18d41056f8f7938ed8b34ea8abda4dae4",
      "6ff57ba3cb646c809761a907043698c8bfe4f8c663eea0908be442514f8ef9e0"),
     ("P196.Actual196NongrowthAdjacency.OuterElevenFiveNineFuture",
      "97e8d8ffe29c48a8909dcba7314316c0e64d523f00cabdd274a4af89517a21b1",
@@ -29,7 +29,7 @@ EXACT_ENDPOINTS = {
     EXACT_TARGETS[1][0]: EXACT_TARGETS[1][0] + ".actual196_0001000_eleven_five_nine_future",
 }
 TASK = "p196-r64-middle-repair-five-nine-native-35-2-2"
-BRANCH = "research/f86-middle-five-nine-repair-retry1-20261225"
+BRANCH = "research/f86-middle-five-nine-repair-retry2-20261225"
 SCOPE = {"accepted_inputs": 35, "new_modules": 2, "new_endpoints": 2, "native_stages": 6}
 LIMITS = {"memory_bytes": 8589934592, "cpu_seconds": 1200,
           "wall_seconds": 1200, "cpus": 1, "stack_bytes": 67108864}
@@ -337,6 +337,14 @@ def preflight(packet, pins):
         "source_reviews/MIDDLE_PROGRESS_INDEPENDENT_SOURCE_REVIEW.json",
         "source_reviews/MIDDLE_SCALAR_CONTEXT_INDEPENDENT_SOURCE_REVIEW.json",
         "source_reviews/MIDDLE_SCALAR_CONTEXT_INDEPENDENT_REVIEW_BINDINGS.json",
+        "source_reviews/MIDDLE_FINITE_QUANTIFIER_INDEPENDENT_SOURCE_REVIEW.json",
+        "source_reviews/MIDDLE_FINITE_QUANTIFIER_INDEPENDENT_BINDINGS.json",
+        "source_provenance/middle_finite_quantifier/EXACT_SOURCE_DELTA.json",
+        "source_provenance/middle_finite_quantifier/prior/OuterElevenMiddleSixthSupport.failed.lean.txt",
+        "source_provenance/middle_finite_quantifier/draft/OuterElevenMiddleSixthSupport.lean.txt",
+        "actual_51816486139_1/OUTCOME.json",
+        "actual_51816486139_1/r64-middle-five-nine-native/evidence/run.json",
+        "actual_51816486139_1/r64-middle-five-nine-native/evidence/OuterElevenMiddleSixthSupport.compile.log",
         "source_provenance/middle_progress/EXACT_SOURCE_DELTA.json",
         "source_provenance/middle_progress/draft/OuterElevenMiddleSixthSupport.lean.txt",
         "source_provenance/middle_repair/draft/OuterElevenMiddleSixthSupport.lean.txt",
@@ -538,6 +546,7 @@ def preflight(packet, pins):
          "Diagnostic inverse does not recover the reviewed historical finite-port source")
     context_review = read_json(packet / "source_reviews/MIDDLE_SCALAR_CONTEXT_INDEPENDENT_SOURCE_REVIEW.json")
     context_delta = read_json(packet / "source_provenance/middle_scalar_context/EXACT_SOURCE_DELTA.json")
+    context_path = packet / "source_provenance/middle_finite_quantifier/prior/OuterElevenMiddleSixthSupport.failed.lean.txt"
     need(files["source_reviews/MIDDLE_SCALAR_CONTEXT_INDEPENDENT_SOURCE_REVIEW.json"] ==
          "c2c2d8aaccd323536647acc20cf3ce324539bb335cf1b5da01c2a41a8e3f1ac8"
          and files["source_reviews/MIDDLE_SCALAR_CONTEXT_INDEPENDENT_REVIEW_BINDINGS.json"] ==
@@ -545,7 +554,8 @@ def preflight(packet, pins):
          and context_review["schema"] == 1 and context_review["status"] == "PASS_UNCOMPILED"
          and context_review["candidate"]["commit"] == "e24225a137ec89305306c2a58f30a7adb721e190"
          and context_review["source"]["module"] == EXACT_TARGETS[0][0]
-         and context_review["source"]["sha256"] == EXACT_TARGETS[0][1]
+         and context_review["source"]["sha256"] == digest(context_path) ==
+             "c6ce7fd051159a8ee5674c29b9d962589882253d993545a74bd59655cad64905"
          and context_review["source"]["bytes"] == 49405
          and context_review["audit"]["sha256"] == EXACT_TARGETS[0][2]
          and context_review["audit"]["unchanged"] is True
@@ -565,7 +575,7 @@ def preflight(packet, pins):
          and context_review["proof_acceptance"] is False,
          "Genuine current Middle scalar-context source review differs")
     need(context_delta["baseline"]["sha256"] == digest(diagnostic_path)
-         and context_delta["candidate"]["sha256"] == EXACT_TARGETS[0][1]
+         and context_delta["candidate"]["sha256"] == digest(context_path)
          and context_delta["candidate"]["bytes"] == 49405
          and context_delta["audit"]["sha256"] == EXACT_TARGETS[0][2]
          and len(context_delta["ordered_replacements"]) == 1
@@ -577,7 +587,7 @@ def preflight(packet, pins):
          and context_delta["new_native_or_decide_evaluation"] is False,
          "Current one-private-proof repair contract differs")
     context_change = context_delta["ordered_replacements"][0]
-    selected_text = (packet / targets[0]["source_file"]).read_text()
+    selected_text = context_path.read_text()
     need(diagnostic_text.count(context_change["before"]) == selected_text.count(context_change["after"]) == 1
          and diagnostic_text.replace(context_change["before"], context_change["after"], 1) == selected_text
          and selected_text.replace(context_change["after"], context_change["before"], 1) == diagnostic_text,
@@ -587,6 +597,81 @@ def preflight(packet, pins):
          and files["diagnostic_actual_51810626982_1/OUTCOME.json"] ==
              "21af597e780ff1e764faffc960b1ad5336056524dc39f44ab84a32f7e6d63cb6",
          "Authentic localized diagnostic failure evidence differs")
+    finite_review = read_json(packet / "source_reviews/MIDDLE_FINITE_QUANTIFIER_INDEPENDENT_SOURCE_REVIEW.json")
+    finite_delta = read_json(packet / "source_provenance/middle_finite_quantifier/EXACT_SOURCE_DELTA.json")
+    need(files["source_reviews/MIDDLE_FINITE_QUANTIFIER_INDEPENDENT_SOURCE_REVIEW.json"] ==
+         "1c494192b1e26e4098d865e079b2b07c8dc09a74444a8170a588d286aaf40aa9"
+         and files["source_reviews/MIDDLE_FINITE_QUANTIFIER_INDEPENDENT_BINDINGS.json"] ==
+             "5e1a155ca8b776f66ea2520e805bd2bf9a95c589e937ae28d8fdd585f21f4109"
+         and finite_review["schema"] == 1 and finite_review["status"] == "PASS_UNCOMPILED"
+         and finite_review["candidate"]["commit"] == "3c20b4d7c56e9a4933e582029a76f390997b4484"
+         and finite_review["source"]["module"] == EXACT_TARGETS[0][0]
+         and finite_review["source"]["sha256"] == EXACT_TARGETS[0][1]
+         and finite_review["source"]["bytes"] == 49569
+         and finite_review["audit"]["sha256"] == EXACT_TARGETS[0][2]
+         and finite_review["audit"]["bytes"] == 3285
+         and finite_review["audit"]["unchanged"] is True
+         and finite_review["endpoint"] == EXACT_ENDPOINTS[EXACT_TARGETS[0][0]]
+         and finite_review["exact_source_scope"] == {"new_modules": 1, "endpoints": 1}
+         and finite_review["reviewer"]["authored_current_source"] is False
+         and finite_review["reviewer"]["authored_current_repair"] is False
+         and finite_review["repair_scope"]["changed_proof_spans"] == 1
+         and finite_review["repair_scope"]["old_source_sha256"] == digest(context_path)
+         and finite_review["repair_scope"]["new_global_declarations"] == 0
+         and finite_review["repair_scope"]["new_imports"] == 0
+         and finite_review["repair_scope"]["new_public_hypotheses"] == 0
+         and finite_review["repair_scope"]["exact_full_forward_and_inverse"] is True
+         and finite_review["preserved_contract"]["all43_headers_unchanged"] is True
+         and finite_review["preserved_contract"]["all_other36_theorem_regions_unchanged"] is True
+         and finite_review["preserved_contract"]["progress_markers"] == 128
+         and finite_review["preserved_contract"]["marker_sequence_unchanged"] is True
+         and finite_review["preserved_contract"]["full_expanded_audit_literal_matches_definition"] is True
+         and finite_review["preserved_contract"]["all_same_row_witnesses_and_future_history_unchanged"] is True
+         and finite_review["preserved_contract"]["imports_options_limits_unchanged"] is True
+         and finite_review["preserved_contract"]["unchanged_FiveNine"]["source_sha256"] == EXACT_TARGETS[1][1]
+         and finite_review["preserved_contract"]["unchanged_FiveNine"]["audit_sha256"] == EXACT_TARGETS[1][2]
+         and finite_review["verification"]["all_pass"] is True
+         and finite_review["verification"]["companion"]["sha256"] ==
+             files["source_reviews/MIDDLE_FINITE_QUANTIFIER_INDEPENDENT_BINDINGS.json"]
+         and finite_review["reviewer_execution"]["native_processes"] == 0
+         and finite_review["reviewer_execution"]["finite_table_evaluations"] == 0
+         and finite_review["proof_acceptance"] is False,
+         "Genuine current finite-quantifier source/type review differs")
+    need(finite_delta["original"]["sha256"] == digest(context_path)
+         and finite_delta["original"]["bytes"] == context_path.stat().st_size == 49405
+         and finite_delta["repaired"]["sha256"] == EXACT_TARGETS[0][1]
+         and finite_delta["repaired"]["bytes"] == 49569
+         and len(finite_delta["ordered_replacements"]) == 1
+         and finite_delta["forward_unique"] is True and finite_delta["inverse_unique"] is True
+         and finite_delta["all_original_bytes_recover"] is True
+         and finite_delta["new_global_declarations"] == 0
+         and finite_delta["new_endpoint_premises"] == 0
+         and finite_delta["unchanged"]["full_type_audit"]["sha256"] == EXACT_TARGETS[0][2]
+         and finite_delta["unchanged"]["global_theorem_headers"] == 37
+         and finite_delta["unchanged"]["complete_definitions"] == 6
+         and finite_delta["unchanged"]["progress_markers"] == 128
+         and finite_delta["failed_native_or_old_native_reexecuted"] is False,
+         "Current finite-quantifier exact delta or original type preservation differs")
+    finite_change = finite_delta["ordered_replacements"][0]
+    current_selected_text = (packet / targets[0]["source_file"]).read_text()
+    need(selected_text.count(finite_change["old"]) == current_selected_text.count(finite_change["new"]) == 1
+         and selected_text.replace(finite_change["old"], finite_change["new"], 1) == current_selected_text
+         and current_selected_text.replace(finite_change["new"], finite_change["old"], 1) == selected_text
+         and current_selected_text ==
+             (packet / "source_provenance/middle_finite_quantifier/draft/OuterElevenMiddleSixthSupport.lean.txt").read_text(),
+         "Current finite-quantifier source forward/inverse comparison failed")
+    need(files["actual_51816486139_1/OUTCOME.json"] ==
+         "d5e78c956971beb732a45fd8609983f73a7cd37d5f5f0a4503fa344981073831"
+         and files["actual_51816486139_1/r64-middle-five-nine-native/evidence/run.json"] ==
+             "3c679a97dc90d071984a6362f8760a217b103d3d7199dabdef9f9a703f3ebeec"
+         and files["actual_51816486139_1/r64-middle-five-nine-native/evidence/OuterElevenMiddleSixthSupport.compile.log"] ==
+             "897639c686586e56473b15d1f2082e2e8d389642f18cba93122f58619e5037f9"
+         and finite_review["actual_original_failure"]["evidence_commit"] ==
+             "0ce62e3feef8c24308af1fdf8b8d7962a0ff6b57"
+         and finite_review["actual_original_failure"]["run"] == 51816486139
+         and finite_review["actual_original_failure"]["new_object_accepted"] is False
+         and finite_review["actual_original_failure"]["current_failure_is_memory_panic"] is False,
+         "Authentic finite-decidability failure or no-acceptance qualification differs")
     five_review = read_json(packet / "source_reviews/FIVE_NINE_INDEPENDENT_SOURCE_REVIEW.json")
     five_bindings = read_json(packet / "source_reviews/FIVE_NINE_INDEPENDENT_BINDINGS.json")
     five_type = read_json(packet / "authority/FIVE_NINE_PUBLIC_TYPE.json")
@@ -627,13 +712,13 @@ def preflight(packet, pins):
     need(bridge["status"] == "SOURCE_IDENTITY_BRIDGE_NOT_OBJECT_ACCEPTANCE"
          and bridge["original_pending_middle_source"] == original_middle_sha
          and bridge["selected_middle_source"] == EXACT_TARGETS[0][1]
-         and bridge["source_repair_candidate"] == context_review["candidate"]["commit"]
+         and bridge["source_repair_candidate"] == finite_review["candidate"]["commit"]
          and bridge["source_repair_review"]["sha256"] ==
-             files["source_reviews/MIDDLE_SCALAR_CONTEXT_INDEPENDENT_SOURCE_REVIEW.json"]
+             files["source_reviews/MIDDLE_FINITE_QUANTIFIER_INDEPENDENT_SOURCE_REVIEW.json"]
          and bridge["genuine_five_nine_review"]["sha256"] ==
              files["source_reviews/FIVE_NINE_INDEPENDENT_SOURCE_REVIEW.json"]
          and bridge["exact_delta"]["sha256"] ==
-             files["source_provenance/middle_scalar_context/EXACT_SOURCE_DELTA.json"]
+             files["source_provenance/middle_finite_quantifier/EXACT_SOURCE_DELTA.json"]
          and bridge["same_middle_public_type_audit_definitions_imports_and_mathematical_public_body"] is True
          and bridge["diagnostic_markers_in_public_body"] is True
          and bridge["old_acceptance_promoted"] is False

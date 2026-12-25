@@ -1,11 +1,11 @@
-# Exact full-gate reconstruction
+# Exact full-gate retry2 reconstruction
 
-The sole proposed parent is `4df832d9ea5e236c47419a9374d21b14fd30584f`, tree `91dfb7c573afc94551b89e071e0a65686e49b864`, containing the genuine original full-gate failure after bootstrap `dcab9d4d84a3ff62452b38c94c75cfdc36ca5abd`.
+The immutable parent is `0ce62e3feef8c24308af1fdf8b8d7962a0ff6b57`, tree `caddbfcd5ecfee2009db51454531e11616c5163f`, sole child of actual bootstrap `1e25bc2f1011cf9f0021962e8ed6ab1d95706345`.
 
-All 131 parent packet bodies were retained or read through their exact immutable Git identities. The original 121 gate bodies 和 ten original failure bodies are preserved. No Actions archive or job log was reacquired.
+All 224 parent packet bodies were retained or read completely, hashed 和 matched against the authentic packet tree `a61711addfd760bca82d9d718891407b178b0195`, including actual 100644 modes 和 byte sizes. The twelve original Decidable-failure evidence bodies are reused without any artifact or job-log acquisition.
 
-The current source packet, source readback, independent source review 和 companion are exact original Git bodies. The complete ten-body diagnostic evidence projection is reused from `70e9f56a79fb6cd5d0fb4eebe119e03fa7b35511`; the original artifact remains solely root's acquisition.
+The exact 23-body source packet, its 8,873-byte readback, genuine 8,324-byte independent source review 和 69,432-byte companion are copied from their original immutable Git identities. Historical source reviews remain tied to historical sources.
 
-The exact parent workflow tree is `8080f19d399e4fd23fb6925231a3c0962c452c29`, with 84 original files. The inherited selector inventory reuses its prior completed body reviews 和 the exact prior full-gate workflow, checked against every current tree row. No workflow path is added by this disabled candidate.
+The inherited workflow tree is `6a9bae4e713cf78327e92ce4558eb17468fc8687`, under .github tree `a0809cbfc0548f2563ed34e8cd67fe2033ec8744`. All 85 original workflow blobs match the retained complete review inventory plus the exact previous full-gate workflow. The new literal route has no match in that inherited inventory. Current-main/lease/ref checks remain root's final preflight.
 
-All new files use mode `100644`. The proposed commit contains only checkpoint changes. Existing source/runtime bytes 和 accepted original objects are not produced or executed by this reconstruction. The Library Git-managed-project exception applies; no new Library artifact custody is claimed.
+Only checkpoint files change in this disabled candidate. Every overwritten parent body is retained verbatim under `prior/full_gate_before_retry2/`. New files use mode 100644. Existing source/runtime bytes 和 accepted original object identities are not regenerated or executed. The Git-managed project storage exception applies; no new Library custody is claimed.

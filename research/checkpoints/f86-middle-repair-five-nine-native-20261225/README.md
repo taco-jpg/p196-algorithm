@@ -1,31 +1,33 @@
-# Disabled Middle/FiveNine full retry
+# Disabled Middle/FiveNine full retry2
 
-The proposed route is `research/f86-middle-five-nine-repair-retry1-20261225`. Scope remains **35 accepted imports, two new modules, two full endpoints, six new native stages**. The packet remains disabled pending a genuine independent control review 和 root activation.
+The proposed route is `research/f86-middle-five-nine-repair-retry2-20261225`. Scope stays **35 accepted imports, two new modules, two full endpoints, six new native stages**. This packet remains disabled until a genuine independent control review 和 root finalization.
 
-## Selected sources
+## Current source authority
 
-Middle selects the 49,405-byte `c6ce7fd051159a8ee5674c29b9d962589882253d993545a74bd59655cad64905` source from `e24225a137ec89305306c2a58f30a7adb721e190`, with the unchanged complete 3,285-byte audit. Root's genuine source review `6c950ba0b4bf87fa6959a02b136c27a98f1d0d9c` has status `PASS_UNCOMPILED`; it is source review only.
+Middle selects the 49,569-byte `93e4abbe9a5d32a96aaa3171fa1e3dc18d41056f8f7938ed8b34ea8abda4dae4` source from `3c20b4d7c56e9a4933e582029a76f390997b4484`. The unchanged complete audit is 3,285 bytes. Uniform's exact independent source review `d48f67db6092d3c9ba318c100a27be4338f4da46` has status `PASS_UNCOMPILED`; it does not grant native acceptance or control approval.
 
-FiveNine remains the exact 19,279-byte `97e8d8ff` source 和 1,869-byte `106d99bb` audit from `750463cd582d46dc2dc941449a287b0e955561af`. Its original source review 和 original pending-Middle metadata remain exact. Neither current target has an accepted object.
+The only current proof substitution replaces the finite table's final ordinary decide with a constructive local empty-domain equivalence, finite-successor quantifier simplification, 和 ordinary decide. Removing that one span recovers every byte of the actual failed 49,405-byte source. All 37 theorem headers, six definitions, 128 diagnostics, original public premises, entire 7,128-byte public suffix 和 literal audit remain exact. Compilation cost is unmeasured.
 
-## Native sequence
+FiveNine stays the exact 19,279-byte `97e8d8ff` source 和 1,869-byte `106d99bb` audit from `750463cd582d46dc2dc941449a287b0e955561af`. Its historical pending-Middle source, original graph 和 genuine source review remain unchanged. Neither selected target has an accepted object.
 
-The original full controller first compiles Middle, replays the same new object, 和 imports that object for its complete literal type/axiom audit. Only after all three succeed can the unchanged FiveNine source compile against that exact Middle object. FiveNine then receives its own same-object replay 和 complete imported audit. Every original accepted input 和 the full pinned execution runtime are checked after each stage.
+## Genuine failure history
 
-The original `bind_restored` 和 entire `main` suffix remain byte-identical to the full `dcab9d4d` controller. The compile-only diagnostic controller is not used. All original limits, commands, provider identities, 35 source/object/trace/key/mode records, unknown original compiler/full-Std fields, 和 37-node source closure remain exact. No Lower or FiveHigh target is selected.
+The sole parent `0ce62e3feef8c24308af1fdf8b8d7962a0ff6b57` preserves the original full execution at bootstrap `1e25bc2f1011cf9f0021962e8ed6ab1d95706345`, run 51816486139, job 160193285717. The first Middle compile returned 1 after 35.94174706 seconds. Its only reported error was finite-table Decidable synthesis at line 256:4. All subsequent progress markers appeared, but the failed module's printed sorryAx was rejected. No object, replay, imported audit or FiveNine compile occurred. All 35 original inputs 和 runtime postchecks passed.
 
-## Source history
+All twelve complete original evidence bodies remain unchanged. The older unmarked OOM failures 和 authentic 70e9 diagnostic ending at middle_support_scalar:before_omega remain separate historical records. Later progress does not erase a failure or establish an accepted declaration.
 
-The original pending Middle source `64fa4f42`, finite-port repair `56e738c6`, diagnostic source `414f6f32`, 和 current private-proof replacement `c6ce7fd0` remain distinct. Historical review guards evaluate their exact historical source bodies. The current preflight checks the genuine diagnostic review, removes all 126 recorded diagnostic insertions using their actual UTF-16 offsets, 和 validates the current one-block forward/inverse change. Earlier reviews are never relabeled as current source approval.
+## Unchanged full verification sequence
 
-The authentic diagnostic `51810626982` ends at `middle_support_scalar:before_omega` followed by the original out-of-memory line. The 3,089-byte log, run, source, audit, bootstrap log, export record, complete job, outcome 和 root checks are copied exactly from `70e9f56a`. The earlier unmarked failures remain historical 和 unlocalized. Runtime improvement remains unobserved.
+The original full controller compiles Middle, officially replays the same new object, 和 checks its complete literal type/axioms through an imported audit. Only all three successes permit FiveNine to compile against that exact Middle object, followed by its own replay 和 imported audit. Every original accepted input 和 the complete execution runtime are checked after each stage.
 
-## Controls 和 preservation
+The 15,533-byte bind_restored/main suffix, three runtime helpers, original35 source/object/trace/key/mode records, accepted source graph, all native commands 和 limits remain byte-identical. The one-compile diagnostic controller is not used. No Lower or FiveHigh target is selected.
 
-The current task snapshot is root 64 / bowen / fence 2. Both strict controller comparisons use fence 2. All original fence-1 bytes are retained. Root must renew 和 check the live lease before any activation.
+## Reviewable changes
 
-The post-preservation projection keeps the two objects, two sources, two audits, six stage logs, run receipt 和 export record; it additionally exposes the already-sealed bootstrap log. The resulting 15-member projection uses the same 16 MiB limits 和 24,576-byte chunks. Partial output or a projection error never grants acceptance.
+The controller changes only the fresh route, current Middle source pin, current source-review/inverse guards 和 the historical source selection needed to retain the prior review truthfully. Exact controller, workflow 和 config substitutions invert to the original actual full gate. The proposed workflow changes five route/name/concurrency/path occurrences 和 the one fixed source-byte projection record. The same fifteen sealed-archive projected members include the bootstrap log.
 
-All overwritten full-gate bodies are retained under `prior/full_gate_before_retry1/`. Exact controller, workflow 和 config inverses, the full original parent-body map, manifests 和 operative aliases are reviewable in this packet. The 84 inherited workflow blobs remain exact; root owns fresh-route, lease 和 current-main hook checks.
+All overwritten original bodies are retained under `prior/full_gate_before_retry2/`. The source packet, exact actual failure, genuine source review, complete maps 和 both operative descriptors are frozen for independent review. The pending control receipt is explicitly not approval.
 
-No executor, source compiler, proof replay, provider acquisition, original artifact reacquisition, active workflow addition or ref action was performed to author this packet.
+The recorded task is root 64 / bowen / fence 2. Both strict fence comparisons remain 2; historical snapshots stay exact. Root checks a fresh live lease, fresh branch/run absence 和 current-main administrative interaction before activation. The candidate adds no active workflow or ref.
+
+No executor, compiler, finite-table evaluation, proof replay, provider acquisition, original artifact reacquisition or native action was performed during this preparation.
