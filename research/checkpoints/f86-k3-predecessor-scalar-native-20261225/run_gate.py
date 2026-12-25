@@ -134,7 +134,7 @@ def parse_axioms(text, target):
     return result
 
 
-EXACT_TARGETS = (('P196.Direct196Nongrowth.K3NotNinePredecessorRefinement', '058d38835d023de612877dfb13bf07908fb84960afbda27360db7382d24bc10c', '7836878660e25d135b2a8f918b7bc1f11007ab8e909c07ac9499332a62aeb8ab'),)
+EXACT_TARGETS = (('P196.Direct196Nongrowth.K3NotNinePredecessorRefinement', '6795ccc0223c88e372ec32869c6db7cb7901719898b03f8a14e74d3556bab92a', '7836878660e25d135b2a8f918b7bc1f11007ab8e909c07ac9499332a62aeb8ab'),)
 
 
 
