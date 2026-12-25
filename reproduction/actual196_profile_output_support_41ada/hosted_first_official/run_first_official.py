@@ -18,7 +18,7 @@ STATE = D / 'hosted_first_official'
 BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
-PLAN_SHA = 'c6891b1731a72af9d9dd08d09de033f5e7e6fc2918df7ea185cd043c2c4417a4'
+PLAN_SHA = '7a9de212b2cce1d4e5cc4a3256850c4c2fb957f90d2498dfaa866a55c7c527dc'
 MODULE = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileOutputSupport'
 GROUP = 'ProfileOutputSupport'
 TARGET = BASE.joinpath(*MODULE.split('.')).with_suffix('.lean')
@@ -165,7 +165,7 @@ def context(package, plan, evidence):
          re.fullmatch('[0-9a-f]{40}', dispatch['expected_parent']) is not None, 'Exact reviewed single-parent dispatch')
     need(review['status'] == plan['required_review_status'] and review['module'] == MODULE and
          type(review['accepted_dependencies']) is int and review['accepted_dependencies'] == 79 and
-         type(review['protected_paths']) is int and review['protected_paths'] == 963 and
+         type(review['protected_paths']) is int and review['protected_paths'] == 964 and
          review['original_protected_paths'] == 820 and review['source_recompiles'] == 0 and
          review['hosted_status'] == 'PASS_PROFILE_OUTPUT_SUPPORT_HOSTED_FIRST_OFFICIAL_PACKET' and
          review['old_import_compiles'] == review['old_proof_replays'] == 0,
@@ -324,6 +324,35 @@ def validate_official_result(plan, inputs, old, closure, evidence, provenance):
 def execute(package, evidence, state):
     plan = load_json(package / 'plan.json', PLAN_SHA)
     workspace, parent_inventory, provenance = context(package, plan, evidence)
+    failure = load_json(package / 'repair_evidence/failure.json', plan['prior_failure_sha256'])
+    diagnostic = load_json(package / 'repair_evidence/diagnostic.json',
+                           plan['prior_failure_diagnostic_sha256'])
+    need(failure['status'] == 'INCOMPLETE_REQUIRES_EXPLICIT_REVIEW' and
+         failure['phase'] == 'ACTUAL_METADATA_ONLY_FREEZE' and
+         type(failure['official_wrapper_invocations']) is int and
+         failure['official_wrapper_invocations'] == failure['target_source_compilations'] ==
+         failure['old_import_compiles'] == failure['old_proof_replays'] == 0 and
+         failure['metadata_freezer_invocations'] == 1,
+         'Original failed operation dispatched only metadata freezing')
+    need(diagnostic['status'] == 'PASS_ORIGINAL_FAILED_OFFICIAL_ARTIFACT_PRESERVATION_ONLY' and
+         diagnostic['original_run'] == plan['prior_failed_hosted_run'] == 51746109595 and
+         diagnostic['original_source'] == plan['prior_failed_hosted_source'] ==
+         'b1822da66fd63b78453a3308c2bb64136937113a' and
+         diagnostic['original_artifact'] == plan['prior_failed_hosted_artifact'] == 17832966610 and
+         diagnostic['original_archive_sha256'] == plan['prior_failed_archive_sha256'] and
+         diagnostic['original_member_count'] == 235 and
+         diagnostic['all_original_members_retained'] is True,
+         'Exact original incomplete operation remains separately retained')
+    original_root = 'workspace/scratch/41adaf5a294f/profile_output_support/'
+    need(all(diagnostic['known_runtime_file_presence'][original_root + name] is False for name in (
+             'hosted_first_official/official_invocation_started.json',
+             'hosted_first_official/official_wrapper.log',
+             'official_gate/invocations/ProfileOutputSupport.json',
+             'official_gate/transport_kernel_verification/ProfileOutputSupport/attempt_0001/receipt.json',
+             'official_gate/transport_kernel_verification/ProfileOutputSupport/attempt_0001/official_kernel_replay.log',
+             'official_gate/transport_kernel_verification/ProfileOutputSupport/attempt_0001/imported_axiom_audit.log')),
+         'No original official stage is repeated by this first-proof continuation')
+    checked(package / 'repair_evidence/freezer_input_coverage.json', plan['input_coverage_sha256'])
     need(not ROOT.exists(), 'A fresh isolated workspace is required')
     ROOT.mkdir()
     STATE.mkdir(parents=True)
@@ -337,7 +366,7 @@ def execute(package, evidence, state):
     child([sys.executable, '-B', '-E', str(package / 'restore_inputs.py'), '--package', str(package)],
           STATE / 'restoration_driver.log', 1800, dict(os.environ))
     restored = load_json(STATE / 'restored_inputs.json')
-    need(restored['status'] == 'EXACT_963_SOURCE_BOUND_INPUTS_RESTORED' and
+    need(restored['status'] == 'EXACT_964_SOURCE_BOUND_INPUTS_RESTORED' and
          restored['requirements_sha256'] == plan['requirements_sha256'] and
          restored['p196_compilations'] == restored['p196_replays'] == 0 and
          restored['original_protected_paths'] == 820 and restored['actual_compile_protected_paths'] == 821 and
@@ -346,7 +375,7 @@ def execute(package, evidence, state):
     requirements = load_json(package / 'requirements.json', plan['requirements_sha256'])
     need(restored['restored_files'] ==
          {entry['path']: entry['sha256'] for entry in requirements['destinations']},
-         'All963 restored paths match the complete reviewed manifest')
+         'All964 restored paths match the complete reviewed manifest')
     inputs = load_json(D / 'harness/execution_inputs.json', plan['execution_inputs_sha256'])
     old = old_snapshot(inputs)
     inventory = load_json(D / 'harness/import_inventory.json', plan['inventory_sha256'])

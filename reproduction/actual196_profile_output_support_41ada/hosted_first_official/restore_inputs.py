@@ -19,7 +19,7 @@ sys.dont_write_bytecode = True
 ROOT = Path('/workspace/scratch/41adaf5a294f')
 STATE = ROOT / 'profile_output_support/hosted_first_official'
 REPOSITORY = 'taco-jpg/p196-algorithm'
-REQUIREMENTS_SHA = 'cbe0d737ab2a8032daea615fff82dd2e3ba7331aaec6028a54bb9ef983e1b8f2'
+REQUIREMENTS_SHA = 'e01c62af79e5ba7ebd2a76a9f42dcaf7c92990490739e5c1c74fac46ccbaa58e'
 DOWNLOADER_SHA = '849c5af056ea3109434e10fc860ef4ce307191a27b0fc57034136f3a75a3955a'
 RUNTIME_RESTORER_SHA = '2f981499b888b7aa2e7ba33260f1bd1dc626c5e4688132e196874bc72ee4377b'
 SDK = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux'
@@ -263,7 +263,7 @@ class Restorer:
     def restore_inputs(self):
         rows = self.requirements['destinations']
         contents = self.requirements['contents']
-        need(len(rows) == len({x['path'] for x in rows}) == 963 and len(contents) == 608, 'Exact original boundary counts')
+        need(len(rows) == len({x['path'] for x in rows}) == 964 and len(contents) == 608, 'Exact original boundary counts')
         observed = {}
         for row in rows:
             target = Path(row['path'])
@@ -284,7 +284,7 @@ class Restorer:
             observed[row['path']] = row['sha256']
         dump(STATE / 'restored_inputs.json', {
             'schema': 'p196-hosted-z-official-restored-inputs-v1',
-            'status': 'EXACT_963_SOURCE_BOUND_INPUTS_RESTORED',
+            'status': 'EXACT_964_SOURCE_BOUND_INPUTS_RESTORED',
             'requirements_sha256': REQUIREMENTS_SHA, 'source_object_import_pairs': 79,
             'restored_files': observed, 'original_bytes_reconstructed_or_recompiled': False,
             'original_protected_paths': 820, 'actual_compile_protected_paths': 821,
@@ -299,7 +299,7 @@ def main():
     package = args.package.resolve()
     checked(package / 'requirements.json', REQUIREMENTS_SHA)
     requirements = json.loads((package / 'requirements.json').read_bytes())
-    need(requirements['workspace_root'] == str(ROOT) and requirements['required_paths'] == 963 and
+    need(requirements['workspace_root'] == str(ROOT) and requirements['required_paths'] == 964 and
          requirements['accepted_dependencies'] == 79 and requirements['target_closure'] == 80,
          'Exact prepared scope')
     token = os.environ.get('GH_TOKEN', '')
