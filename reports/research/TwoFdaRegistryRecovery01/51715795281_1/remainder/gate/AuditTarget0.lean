@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkTenTenTail
+#print axioms NeutralNineCap.EightBulkTenTenTail.returning_phase_one_zero_corridor
+#print axioms NeutralNineCap.EightBulkTenTenTail.returning_full_ten_ten_predecessors
+#print axioms NeutralNineCap.EightBulkTenTenTail.returning_full_not_ten_ten_tail
+#print axioms NeutralNineCap.EightBulkTenTenTail.returning_cap_not_ten_ten_tail

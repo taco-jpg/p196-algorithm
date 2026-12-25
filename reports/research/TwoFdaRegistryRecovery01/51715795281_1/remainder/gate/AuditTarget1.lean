@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkElevenTenTail
+#print axioms NeutralNineCap.EightBulkElevenTenTail.returning_full_eleven_ten_predecessors
+#print axioms NeutralNineCap.EightBulkElevenTenTail.returning_full_not_eleven_ten_tail
+#print axioms NeutralNineCap.EightBulkElevenTenTail.returning_cap_not_eleven_ten_tail
