@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroTwoCaseFrontier
+#print axioms Direct196Overflow.AZeroTwoCaseFrontier.three_case_frontier_two_cases
+#print axioms Direct196Overflow.AZeroTwoCaseFrontier.actual_first_hit_overflow_two_case_frontier

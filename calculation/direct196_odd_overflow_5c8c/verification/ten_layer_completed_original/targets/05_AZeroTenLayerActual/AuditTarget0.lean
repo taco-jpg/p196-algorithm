@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroTenLayerActual
+#print axioms Direct196Overflow.AZeroTenLayerActual.same_history_parameters_not_excluded
+#print axioms Direct196Overflow.AZeroTenLayerActual.bounded_frontier_three_cases
+#print axioms Direct196Overflow.AZeroTenLayerActual.actual_first_hit_overflow_three_case_frontier
