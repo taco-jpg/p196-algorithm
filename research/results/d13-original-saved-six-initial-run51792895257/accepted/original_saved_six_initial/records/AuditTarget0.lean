@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.SavedSixSuccessorTables
+#print axioms UniformSixRelaxationProbe.SavedSixSuccessorTables.S
