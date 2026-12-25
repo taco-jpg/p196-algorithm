@@ -1,0 +1,145 @@
+"""Preserve one already-materialized failed canonical artifact; no Lean or probes."""
+from pathlib import Path, PurePosixPath
+import hashlib
+import json
+import os
+import re
+import stat
+import zipfile
+
+HERE = Path(__file__).resolve().parent
+ARCHIVE = HERE / 'original_artifact.zip'
+LOG = HERE / 'actual_job.log'
+OUT = HERE / 'exact_artifact'
+SOURCE = Path('/workspace/scratch/p196_d64b_recovery_20261223/remote_progress/six_prefix_opening_once/ci/payload')
+COMMIT = 'fb41ed08218f90720984d4c1d3e0fe3bb59f14c3'
+BASE = '36dd4d9e6a3f86e8c6a70e183d1131b9b0e3edc2'
+TARGET = 'P196.N228RootPrefix17415.SixthChecks.FourEighteenSeventeen'
+CONTROL = 'research/checkpoints/d64b-six-prefix17415-opening-gates'
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+def git_blob(b):
+    return hashlib.sha1(b'blob ' + str(len(b)).encode() + b'\0' + b).hexdigest()
+
+def atomic_json(path, obj):
+    raw = (json.dumps(obj, indent=2, ensure_ascii=False) + '\n').encode()
+    tmp = path.with_suffix(path.suffix + '.tmp')
+    with tmp.open('xb') as f:
+        assert f.write(raw) == len(raw)
+        f.flush()
+        os.fsync(f.fileno())
+    assert not path.exists()
+    os.replace(tmp, path)
+    return {'path': str(path), 'bytes': len(raw), 'sha256': sha(raw), 'git_blob': git_blob(raw)}
+
+archive = ARCHIVE.read_bytes()
+assert len(archive) == 4668926
+assert sha(archive) == '78dbe0d295cedbe6179314c6eb69d47b3f7b151d1ed0c16ee3c48383441abbbc'
+log = LOG.read_bytes()
+assert git_blob(log) == 'bafb52e3c65c446060cef69f07585f1e0232745e'
+assert sha(log) == '23e96d5e06fad884965daf8159a7e126c1c5dca500edba9dadab5f457243b1d5'
+assert not OUT.exists(), 'Existing extraction must be inspected, never overwritten.'
+assert not (HERE / 'failure_preservation.json').exists()
+
+with zipfile.ZipFile(ARCHIVE) as z:
+    infos = z.infolist()
+    assert len(infos) == 56
+    assert len({i.filename for i in infos}) == len(infos)
+    assert sum(i.file_size for i in infos) < 64 * 1024 * 1024
+    for i in infos:
+        p = PurePosixPath(i.filename)
+        assert not p.is_absolute() and '..' not in p.parts and '\\' not in i.filename
+        assert i.filename == str(p) and not i.is_dir()
+        mode = i.external_attr >> 16
+        assert not stat.S_ISLNK(mode)
+        assert stat.S_IFMT(mode) in (0, stat.S_IFREG)
+    assert z.testzip() is None
+    report_raw = z.read('verification.json')
+    receipt_raw = z.read('source_bound_receipt.json')
+    manifest_raw = z.read('control/manifest.json')
+    report = json.loads(report_raw)
+    receipt = json.loads(receipt_raw)
+    manifest = json.loads(manifest_raw)
+    assert report['source_commit'] == receipt['source_commit'] == COMMIT
+    assert receipt['base_commit'] == manifest['base_commit'] == BASE
+    assert report['status'] == 'failed'
+    assert report['errors'] == ['lake build failed']
+    assert receipt['status'] == 'INCOMPLETE_OR_FAILED'
+    assert receipt['errors'] == ["AssertionError('canonical verifier exit was not0')"]
+    assert sha(manifest_raw) == 'cadfb688715fad9426e81a91de080de0b0dc1ffd8f542cd60cfed236c272244d'
+    assert manifest_raw == (SOURCE / CONTROL / 'manifest.json').read_bytes()
+    assert len(manifest['modules']) == 159
+    assert len(manifest['new_modules']) == 7
+    for module, row in manifest['modules'].items():
+        b = (SOURCE / row['path']).read_bytes()
+        assert sha(b) == row['sha256'] and git_blob(b) == row['git_blob'], module
+        assert len(b) == row['bytes']
+        assert report['source_modules_sha256'][module] == row['sha256']
+    for row in receipt['files']:
+        b = z.read(row['path'])
+        assert len(b) == row['bytes'] and sha(b) == row['sha256'], row['path']
+    for module in manifest['new_modules']:
+        row = manifest['modules'][module]
+        assert z.read('source/' + row['path']) == (SOURCE / row['path']).read_bytes()
+    assert receipt['module_objects'][TARGET] == {}
+    assert 'lake_traces/' + TARGET + '.trace' not in z.namelist()
+    completed_traces = sorted(i.filename for i in infos if i.filename.startswith('lake_traces/'))
+    assert len(completed_traces) == 5
+    for name in completed_traces:
+        module = name[len('lake_traces/'):-len('.trace')]
+        assert sha(z.read(name)) == receipt['module_objects'][module]['.trace']['sha256']
+    normalized = [re.sub(r'^\d{4}-\d{2}-\d{2}T\S+Z ', '', s) for s in log.decode('utf-8').lstrip('\ufeff').splitlines()]
+    for label, expected in [('SOURCE_BOUND_RECEIPT', receipt_raw), ('CANONICAL_REPORT', report_raw)]:
+        start = normalized.index('D64B_' + label + '_BEGIN')
+        end = normalized.index('D64B_' + label + '_END')
+        assert ('\n'.join(normalized[start+1:end]) + '\n').encode() == expected
+        assert 'D64B_' + label + '_SHA256=' + sha(expected) in normalized
+    OUT.mkdir()
+    members = []
+    for i in infos:
+        b = z.read(i.filename)
+        p = OUT / i.filename
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open('xb') as f:
+            assert f.write(b) == len(b)
+        members.append({'path': i.filename, 'bytes': len(b), 'sha256': sha(b)})
+
+diagnostic_lines = [
+    {'line': i+1, 'text': s[:1500]}
+    for i, s in enumerate(normalized)
+    if TARGET in s and ('failed' in s or s.strip().startswith(TARGET))
+]
+record = {
+    'schema': 'p196-six-prefix-attempt01-preserved-failure-v1',
+    'status': 'ACTUAL_CANONICAL_FAILURE_PRESERVED_CAUSE_NOT_RETAINED',
+    'repository': 'taco-jpg/p196-algorithm',
+    'P196_status': 'UNRESOLVED',
+    'source_commit': COMMIT, 'canonical_base': BASE,
+    'run_id': 51691654337, 'job_id': 159791282975,
+    'artifact_id': 17810434366,
+    'archive': {'path': str(ARCHIVE), 'bytes': len(archive), 'sha256': sha(archive),
+                'already_materialized_by_parent': True, 'additional_downloads': 0},
+    'job_log': {'path': str(LOG), 'bytes': len(log), 'sha256': sha(log), 'git_blob': git_blob(log)},
+    'report': {'path': 'exact_artifact/verification.json', 'bytes': len(report_raw), 'sha256': sha(report_raw), 'git_blob': git_blob(report_raw)},
+    'receipt': {'path': 'exact_artifact/source_bound_receipt.json', 'bytes': len(receipt_raw), 'sha256': sha(receipt_raw), 'git_blob': git_blob(receipt_raw)},
+    'manifest_sha256': sha(manifest_raw), 'zip_member_count': len(members),
+    'receipted_file_count': len(receipt['files']), 'members': members,
+    'all_159_physical_source_hashes_and_git_identities_match': True,
+    'full_report_and_receipt_equal_actual_log_footer_bytes': True,
+    'failed_module': TARGET,
+    'failed_module_trace_present': False, 'failed_module_object_record': {},
+    'completed_leaf_traces': completed_traces,
+    'canonical_report_status': report['status'], 'canonical_errors': report['errors'],
+    'actual_build_returncode': report['phases']['build']['returncode'],
+    'exact_failure_cause': 'UNKNOWN_NOT_RETAINED_IN_ARTIFACT_OR_FULL_JOB_LOG',
+    'compiler_diagnostic_or_source_line': None,
+    'resource_failure_claimed': False, 'false_predicate_claimed': False,
+    'official_replay_completed': False, 'accepted_endpoint_audits': False,
+    'diagnostic_lines': diagnostic_lines,
+    'source_mutations': 0, 'Lean_invocations': 0, 'transition_evaluations': 0, 'original_queries': 0,
+    'preservation_execution_note': 'The first attempt to transfer the already-fetched log exceeded the process argument limit before process creation. A subsequent read confirmed no output file existed; 46 bounded exact chunks then reproduced the immutable Git blob. No research execution occurred.'
+}
+meta = atomic_json(HERE / 'failure_preservation.json', record)
+print(json.dumps(meta))
