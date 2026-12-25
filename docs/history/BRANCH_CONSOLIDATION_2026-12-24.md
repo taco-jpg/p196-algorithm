@@ -1,10 +1,10 @@
 # Branch consolidation — 2026-12-24
 
-The receipt retains **820 observed branch names**, including `main`, and **27 live refs** at this observation.
+The receipt retains **822 observed branch names**, including `main`, and **19 live refs** at this observation.
 
 All recorded branch tips remain reachable through Git history. The active source tree comes from main; historical candidate acceptance is not inferred.
 
-Snapshot main: `7959bf5d5159efc168ef2cb06cdf997b126983c4`.
+Snapshot main: `2975b450d0602db034450f0ecf2e4027dcb270df`.
 
 The exact receipt is [branch-consolidation-2026-12-24.json](branch-consolidation-2026-12-24.json). It retains earlier observed tips, including retired and moved refs. Reviewed workflow exceptions are unchanged.
 
@@ -29,7 +29,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `ci/494839-w22-post31-six-continuation` | [38032d17030c](https://github.com/taco-jpg/p196-algorithm/tree/38032d17030c385007f255f7f63dc5196e883ced) | no |
 | branch `ci/494839-w22-post50-23-retry-51652801283` | [f4455a6d86c3](https://github.com/taco-jpg/p196-algorithm/tree/f4455a6d86c3fb610e9efd76525e7955265b03eb) | no |
 | branch `ci/494839-w22-priority8-a36` | [a395d2f67495](https://github.com/taco-jpg/p196-algorithm/tree/a395d2f674952f6683209b4faff962208407651b) | yes |
-| branch `ci/494839-w23-source-progress` | [d584aff7885c](https://github.com/taco-jpg/p196-algorithm/tree/d584aff7885c9889701f7df19463cafa4f952fd3) | yes |
+| branch `ci/494839-w23-source-progress` | [d584aff7885c](https://github.com/taco-jpg/p196-algorithm/tree/d584aff7885c9889701f7df19463cafa4f952fd3) | no |
 | branch `ci/serotine125-middle-zero-transport` | [99ceba5166db](https://github.com/taco-jpg/p196-algorithm/tree/99ceba5166dbeef9d48572bf92f245daf3091265) | no |
 | branch `ci/serotine57-t5-gauge` | [b875d419af9d](https://github.com/taco-jpg/p196-algorithm/tree/b875d419af9dc880517b3ec156e4cbc8e9d59af3) | no |
 | branch `maintenance/archive-parallel-20261223` | [44888d5be88c](https://github.com/taco-jpg/p196-algorithm/tree/44888d5be88c2c21be288d7c1e38f7c08b7dc35e) | no |
@@ -51,6 +51,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `maintenance/subject-migration-20261224` | [48366cc2af3e](https://github.com/taco-jpg/p196-algorithm/tree/48366cc2af3e048d386e8600ed8e7279c4e75f79) | no |
 | branch `maintenance/subject-migration-candidate-20261224` | [f1456b7c541a](https://github.com/taco-jpg/p196-algorithm/tree/f1456b7c541ac609c61e2124121ae82f9aeb8712) | no |
 | branch `maintenance/subject-migration-history-20261224` | [784e9bf0a661](https://github.com/taco-jpg/p196-algorithm/tree/784e9bf0a661da0b41474bb91f44c9b0b0d545d7) | no |
+| branch `maintenance/subject-migration-history-blobs-20261224` | [bdd8c3e8135a](https://github.com/taco-jpg/p196-algorithm/tree/bdd8c3e8135a3d9acf55ee6b503a86c125a3eb35) | yes |
 | branch `maintenance/subject-migration-native-20261224` | [0b9b718c2029](https://github.com/taco-jpg/p196-algorithm/tree/0b9b718c2029607add3561fe3b94620f03296574) | no |
 | branch `maintenance/subject-migration-publication-20261224` | [1b63bbe30270](https://github.com/taco-jpg/p196-algorithm/tree/1b63bbe3027089722cb0f704c38cdd190122671a) | no |
 | branch `maintenance/subject-migration-repair-20261224` | [a65c42211778](https://github.com/taco-jpg/p196-algorithm/tree/a65c422117787ec1bcd79a6d7dc7bab8bfae3940) | no |
@@ -163,7 +164,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/2fda-native-symbolic-checkpoint27` | [4de4b26a6bdd](https://github.com/taco-jpg/p196-algorithm/tree/4de4b26a6bdd206d6ddc522118afbd69984874cf) | no |
 | branch `research/2fda-native-symbolic-checkpoint28` | [6f762f524131](https://github.com/taco-jpg/p196-algorithm/tree/6f762f5241314a2a5c9ba0f17ba73bc86edcacdb) | no |
 | branch `research/2fda-native-symbolic-checkpoint29` | [8c0944f31c04](https://github.com/taco-jpg/p196-algorithm/tree/8c0944f31c04d6144b1c207c4bf0a937c5bbf92e) | no |
-| branch `research/2fda-native-symbolic-checkpoint30` | [17482611779b](https://github.com/taco-jpg/p196-algorithm/tree/17482611779bcdd1a73458b49f8da3e83fe59f97) | yes |
+| branch `research/2fda-native-symbolic-checkpoint30` | [17482611779b](https://github.com/taco-jpg/p196-algorithm/tree/17482611779bcdd1a73458b49f8da3e83fe59f97) | no |
 | branch `research/2fda-native-symbolic-hosted05` | [4b259f485f02](https://github.com/taco-jpg/p196-algorithm/tree/4b259f485f025a551a10c86149a54ac038b21df4) | no |
 | branch `research/2fda-native-symbolic-hosted06` | [77872d60c9ec](https://github.com/taco-jpg/p196-algorithm/tree/77872d60c9ecd3fa0794a54671f34221e444fc51) | no |
 | branch `research/2fda-native-symbolic-hosted07` | [33f0ee554196](https://github.com/taco-jpg/p196-algorithm/tree/33f0ee554196f8045c1b81902835ae5cb77ee518) | no |
@@ -368,7 +369,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/d13-gap-low-one-literal-ci` | [1254143c28d8](https://github.com/taco-jpg/p196-algorithm/tree/1254143c28d8c0bff5dfdb93a58a7b75e861fa35) | no |
 | branch `research/d13-high-inlet-literal-ci` | [89eed39d653b](https://github.com/taco-jpg/p196-algorithm/tree/89eed39d653bd3a67c7afaff2baa41cfe9f03f6d) | no |
 | branch `research/d13-linked-negative-all-ci` | [cb1201982333](https://github.com/taco-jpg/p196-algorithm/tree/cb1201982333b93424427d32475f92199a990e7b) | no |
-| branch `research/d13-linked-negative-all-source02-ci` | [03e16a819f78](https://github.com/taco-jpg/p196-algorithm/tree/03e16a819f789bbfde2a01590d0af791dabb1891) | yes |
+| branch `research/d13-linked-negative-all-source02-ci` | [03e16a819f78](https://github.com/taco-jpg/p196-algorithm/tree/03e16a819f789bbfde2a01590d0af791dabb1891) | no |
 | branch `research/d13-linked-negative-batch01-04-ci` | [d5c617d1690c](https://github.com/taco-jpg/p196-algorithm/tree/d5c617d1690cf1fe066e621a347b9a83f0a1af8c) | no |
 | branch `research/d13-linked-negative-batch05-08-ci` | [80a51c24567d](https://github.com/taco-jpg/p196-algorithm/tree/80a51c24567d75080ad7584f6306feb740f83082) | no |
 | branch `research/d13-linked-negative-batch09-12-ci` | [55f8598153f4](https://github.com/taco-jpg/p196-algorithm/tree/55f8598153f46d558a0f1e85f12b94d500b6b0fb) | no |
@@ -502,7 +503,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/d64b-thirteen-positive-relaxed-paths` | [975e050d7efe](https://github.com/taco-jpg/p196-algorithm/tree/975e050d7efe4928a9e1f09285b9f3a3016dd9e1) | no |
 | branch `research/d64b-whole-prefix17413` | [28f6377cdbe3](https://github.com/taco-jpg/p196-algorithm/tree/28f6377cdbe3ff52fa760cf54d6b26b75ee8e548) | no |
 | branch `research/d64b-whole1741518` | [a50c5578d718](https://github.com/taco-jpg/p196-algorithm/tree/a50c5578d71842486a329eb7fda0bd1f6ff93907) | yes |
-| branch `research/d64b-whole1741549` | [fe8be62c0bbd](https://github.com/taco-jpg/p196-algorithm/tree/fe8be62c0bbdfd0cbe9b58e98bd6d11a48022697) | yes |
+| branch `research/d64b-whole1741549` | [fe8be62c0bbd](https://github.com/taco-jpg/p196-algorithm/tree/fe8be62c0bbdfd0cbe9b58e98bd6d11a48022697) | no |
 | branch `research/d64b-whole1741550` | [9e0bde06f722](https://github.com/taco-jpg/p196-algorithm/tree/9e0bde06f722e9768f84056867580610894e67fb) | yes |
 | branch `research/direct196-a-cancel-obsolete-runtime6-5c8c105226cc` | [32c987901dd6](https://github.com/taco-jpg/p196-algorithm/tree/32c987901dd6286a87fbdf0ad0047ae615885695) | no |
 | branch `research/direct196-a-consumer-5c8c105226cc` | [b22aec9e3fb2](https://github.com/taco-jpg/p196-algorithm/tree/b22aec9e3fb24a372f956535e3ce1804ea1648ae) | no |
@@ -521,9 +522,10 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/direct196-a-local-carry-isolated1-5c8c105226cc` | [e3fc3b08c372](https://github.com/taco-jpg/p196-algorithm/tree/e3fc3b08c372c98926d7905355fdea02be3e6d9b) | no |
 | branch `research/direct196-a-local-carry-isolated2-5c8c105226cc` | [824f387d5d87](https://github.com/taco-jpg/p196-algorithm/tree/824f387d5d879b8332e5387a6b6695828a199801) | no |
 | branch `research/direct196-a-local-carry-isolated3-5c8c105226cc` | [487b5e2cf71a](https://github.com/taco-jpg/p196-algorithm/tree/487b5e2cf71aacce2b289d257edc423bb68dd657) | no |
-| branch `research/direct196-a-local-carry-isolated4-5c8c105226cc` | [1af1855b3fff](https://github.com/taco-jpg/p196-algorithm/tree/1af1855b3fffe6cf347a0c06a982df79fb402087) | yes |
+| branch `research/direct196-a-local-carry-isolated4-5c8c105226cc` | [1af1855b3fff](https://github.com/taco-jpg/p196-algorithm/tree/1af1855b3fffe6cf347a0c06a982df79fb402087) | no |
 | branch `research/direct196-a-local-carry-outputs1-5c8c105226cc` | [cdcbc41131d0](https://github.com/taco-jpg/p196-algorithm/tree/cdcbc41131d03111e1974a1b1741831490be19b4) | no |
 | branch `research/direct196-a-local-carry-outputs2-5c8c105226cc` | [6c002c543ee6](https://github.com/taco-jpg/p196-algorithm/tree/6c002c543ee65d2a55728df66f60f8b6052d0ebe) | no |
+| branch `research/direct196-a-local-carry-outputs3-5c8c105226cc` | [de3bc6f8e15d](https://github.com/taco-jpg/p196-algorithm/tree/de3bc6f8e15d2815139d91e71b89f9bd25ee4609) | yes |
 | branch `research/direct196-a-main-final-5c8c105226cc` | [68d25ec741ba](https://github.com/taco-jpg/p196-algorithm/tree/68d25ec741ba47222372d9c161d6e7b7e8dee460) | no |
 | branch `research/direct196-a-main-publication-5c8c105226cc` | [5ce8f8627a0c](https://github.com/taco-jpg/p196-algorithm/tree/5ce8f8627a0ccd44a2bc98b155120413f9e5444c) | no |
 | branch `research/direct196-a-maintenance-pass-export-5c8c105226cc` | [94bb549adadb](https://github.com/taco-jpg/p196-algorithm/tree/94bb549adadb78daa77e93ad6265a3f9a58f6ce0) | no |
@@ -610,7 +612,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/f86-infinite-seven-repair1-20261225` | [f382c330d083](https://github.com/taco-jpg/p196-algorithm/tree/f382c330d083e18572bd98b8fbd0672927d29e47) | no |
 | branch `research/f86-interfaces-277c103-20261224` | [3fdb644e2afe](https://github.com/taco-jpg/p196-algorithm/tree/3fdb644e2afefd4345b90a63569cd688e5cf0e35) | no |
 | branch `research/f86-interfaces-storage-20261225` | [0f1cfc3e9b4e](https://github.com/taco-jpg/p196-algorithm/tree/0f1cfc3e9b4e5cb014e4339559655f3636ccf750) | no |
-| branch `research/f86-k3-two-consumers-20261225` | [a53ad7842cbe](https://github.com/taco-jpg/p196-algorithm/tree/a53ad7842cbe6de2dd3ddf86ec21a15855afefd6) | yes |
+| branch `research/f86-k3-two-consumers-20261225` | [a53ad7842cbe](https://github.com/taco-jpg/p196-algorithm/tree/a53ad7842cbe6de2dd3ddf86ec21a15855afefd6) | no |
 | branch `research/f86-left-five-exclusion-20261224` | [a1d1a331d8cf](https://github.com/taco-jpg/p196-algorithm/tree/a1d1a331d8cf4ec2c9cf75fc95f07f1f824b6ef6) | no |
 | branch `research/f86-left-head-nine-20261224` | [094ef1239b36](https://github.com/taco-jpg/p196-algorithm/tree/094ef1239b3605840473bf7260c680114d89de56) | no |
 | branch `research/f86-left-prefix818-reuse-20261224` | [4d0af02913ee](https://github.com/taco-jpg/p196-algorithm/tree/4d0af02913ee3ea58b8e1fb1660b14eb4049fc59) | no |
@@ -679,7 +681,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/ffba-completion22-20261224` | [41b0206705f7](https://github.com/taco-jpg/p196-algorithm/tree/41b0206705f7f69c39455ad44f14d1c2a5709208) | no |
 | branch `research/ffba-completion23-20261224` | [791a06c7a41d](https://github.com/taco-jpg/p196-algorithm/tree/791a06c7a41d482bba3deb0f59484bb0ecdf7e42) | no |
 | branch `research/ffba-completion24-20261224` | [987d91285f86](https://github.com/taco-jpg/p196-algorithm/tree/987d91285f86538f853be878f3915c0be5fec802) | no |
-| branch `research/ffba-completion25-20261224` | [2a50f44ed2fc](https://github.com/taco-jpg/p196-algorithm/tree/2a50f44ed2fc3669dc1e34027b0c5534081c85d0) | yes |
+| branch `research/ffba-completion25-20261224` | [2a50f44ed2fc](https://github.com/taco-jpg/p196-algorithm/tree/2a50f44ed2fc3669dc1e34027b0c5534081c85d0) | no |
 | branch `research/ffba-coupling3-20261224` | [8e1a91ce0eef](https://github.com/taco-jpg/p196-algorithm/tree/8e1a91ce0eef908031c1ba0d867e02c3fa622460) | no |
 | branch `research/ffba-exact222-gzip-20261224` | [1ab0e2bb465b](https://github.com/taco-jpg/p196-algorithm/tree/1ab0e2bb465b317808f9ddeee4e9092bb8cdbe0d) | no |
 | branch `research/ffba-exact222-inventory-20261224` | [f378618439ba](https://github.com/taco-jpg/p196-algorithm/tree/f378618439bab1a9a578255dfc455d96ccd2e58a) | no |
@@ -708,7 +710,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/serotine10-prior10-nine-verify-20261224` | [dbbe54c57ba7](https://github.com/taco-jpg/p196-algorithm/tree/dbbe54c57ba7d79b1c3b5f554eb0e67a532dabb7) | no |
 | branch `research/serotine11-short-bundle-002-hosted-20261224` | [72545f56d70f](https://github.com/taco-jpg/p196-algorithm/tree/72545f56d70ff8bde640b0b21a4066ff53258b8c) | no |
 | branch `research/serotine12-left20-literal-ci-20261224` | [0426af55d751](https://github.com/taco-jpg/p196-algorithm/tree/0426af55d75177a281969a705982061d690931ab) | no |
-| branch `research/serotine13-nonfull-b-verify-20261224` | [f9c4701c31e1](https://github.com/taco-jpg/p196-algorithm/tree/f9c4701c31e19a5e514a09364c76a79d950da85f) | yes |
+| branch `research/serotine13-nonfull-b-verify-20261224` | [f9c4701c31e1](https://github.com/taco-jpg/p196-algorithm/tree/f9c4701c31e19a5e514a09364c76a79d950da85f) | no |
 | branch `research/serotine17-000-adjacency-verify-20261224` | [625daa938669](https://github.com/taco-jpg/p196-algorithm/tree/625daa9386697ef168b0c2bce695fd11b7d29f03) | no |
 | branch `research/serotine19-x07-original-third-20261224` | [ccd1a7bbc3a5](https://github.com/taco-jpg/p196-algorithm/tree/ccd1a7bbc3a5c1e4c7688c3bd54129c1b9911253) | no |
 | branch `research/serotine2-transparent-cycle-widths-verify-20261224` | [4bfdea3ff65c](https://github.com/taco-jpg/p196-algorithm/tree/4bfdea3ff65c092117278b4e06ea01fd35fa5f50) | no |
@@ -733,7 +735,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/serotine59-native22-verify-20261224` | [2be63e8a8b10](https://github.com/taco-jpg/p196-algorithm/tree/2be63e8a8b10079fdaaf2c6e2256edd19a2c8b8b) | no |
 | branch `research/serotine60-native22-first10-20261224` | [e61bef01ced1](https://github.com/taco-jpg/p196-algorithm/tree/e61bef01ced10b2621a46c6974d2402966c5dc0c) | no |
 | branch `research/serotine61-head1816-hosted` | [0af30c2232f8](https://github.com/taco-jpg/p196-algorithm/tree/0af30c2232f8e56e0ab1deaf8c9ab7eabd7b237e) | no |
-| branch `research/serotine62-periodic-core-verify-20261224` | [264bb147ee25](https://github.com/taco-jpg/p196-algorithm/tree/264bb147ee25c881e4de36310d60c1070527f9bf) | yes |
+| branch `research/serotine62-periodic-core-verify-20261224` | [264bb147ee25](https://github.com/taco-jpg/p196-algorithm/tree/264bb147ee25c881e4de36310d60c1070527f9bf) | no |
 | branch `research/serotine63-native22-first-representatives-20261224` | [950ff757ccd4](https://github.com/taco-jpg/p196-algorithm/tree/950ff757ccd4faf63584c77ca063d7a44ed6da17) | no |
 | branch `research/serotine68-parityflip-verify-20261224` | [3cc6d72bc5cd](https://github.com/taco-jpg/p196-algorithm/tree/3cc6d72bc5cdcf2c6b586342fc27bdd3976549a8) | no |
 | branch `research/serotine69-predecessor-cycle-verify-20261224` | [b23ed752d8bc](https://github.com/taco-jpg/p196-algorithm/tree/b23ed752d8bc714bd6ab01ec0f6bb3e5c313f0b0) | no |
@@ -751,7 +753,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/serotine8-nongrowth-verify` | [eae9a4a2d021](https://github.com/taco-jpg/p196-algorithm/tree/eae9a4a2d021259d6305368e70b08a351cb7ea77) | no |
 | branch `research/serotine89-prefix10171-verify-20261224` | [131b566b0fff](https://github.com/taco-jpg/p196-algorithm/tree/131b566b0fff9525ee2d3c4d8f1bb16ba8e87e31) | no |
 | branch `research/serotine9-neutral-left20-leaving-ci-20261224` | [af67a6034373](https://github.com/taco-jpg/p196-algorithm/tree/af67a60343733983a0cdfe7020bb47ca63a70368) | no |
-| branch `research/serotine90-zero-gap-predecessor-20261224` | [fa64f7455357](https://github.com/taco-jpg/p196-algorithm/tree/fa64f745535704b005cb679a0a1e7d54e92ecb83) | yes |
+| branch `research/serotine90-zero-gap-predecessor-20261224` | [2c5201100d85](https://github.com/taco-jpg/p196-algorithm/tree/2c5201100d85148fe65893da276576b4fa8fc5bd) | yes |
 | branch `research/serotine91-10618-ancestry-verify-20261224` | [8327036bf35e](https://github.com/taco-jpg/p196-algorithm/tree/8327036bf35e944056296ba7ca21a7c3542297b0) | no |
 | branch `research/serotine91-10690-ancestry-verify-20261224` | [2efb5d3bc9af](https://github.com/taco-jpg/p196-algorithm/tree/2efb5d3bc9afbbe1035ae333c49ecc7a5b83f894) | no |
 | branch `research/serotine91-1715-neighbor-sixth-verify-20261224` | [9df8176446dc](https://github.com/taco-jpg/p196-algorithm/tree/9df8176446dccdcb9f8a67c5705a6a0f9543fad9) | no |
@@ -769,13 +771,13 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/serotine91-fixed-six-cycle-verify-20261224` | [9f1e0470ca8a](https://github.com/taco-jpg/p196-algorithm/tree/9f1e0470ca8a7047e8ad416388f5ace23b5359c9) | no |
 | branch `research/serotine91-focused-eleven-clock0000111-verify-20261224` | [8ef3122caca3](https://github.com/taco-jpg/p196-algorithm/tree/8ef3122caca3de98ab63a6afba65a0ca3f9f99ba) | no |
 | branch `research/serotine91-focused-eleven-clock10000111-verify-20261224` | [1713317b3477](https://github.com/taco-jpg/p196-algorithm/tree/1713317b347744a3fe5c61fb0582b74c6a28f928) | no |
-| branch `research/serotine91-focused-eleven-seven-lift-verify-20261224` | [818814def6b3](https://github.com/taco-jpg/p196-algorithm/tree/818814def6b39688cf36fc850adada33850a7ffa) | yes |
+| branch `research/serotine91-focused-eleven-seven-lift-verify-20261224` | [818814def6b3](https://github.com/taco-jpg/p196-algorithm/tree/818814def6b39688cf36fc850adada33850a7ffa) | no |
 | branch `research/serotine91-focused-six-clock0111-verify-20261224` | [b1cfa96cb843](https://github.com/taco-jpg/p196-algorithm/tree/b1cfa96cb843367df7a38e0b0a17762a571ed951) | no |
 | branch `research/serotine91-focused-six-grandparents-verify-20261224` | [5aed04bf2239](https://github.com/taco-jpg/p196-algorithm/tree/5aed04bf22394053114c5fe757b475058061fa97) | no |
 | branch `research/serotine91-focused-six-incoming-verify-20261224` | [d467ac53afcf](https://github.com/taco-jpg/p196-algorithm/tree/d467ac53afcfa5302192761af945f19cfca7142a) | no |
 | branch `research/serotine91-focused-ten-deep-cases-verify-20261224` | [a2f407b26e24](https://github.com/taco-jpg/p196-algorithm/tree/a2f407b26e2443876842de41dbb16147771b245e) | no |
 | branch `research/serotine91-focused-ten-older-rows-verify-20261224` | [b4ea9f540165](https://github.com/taco-jpg/p196-algorithm/tree/b4ea9f54016581d4503ed9b464ffc711b15ea871) | no |
-| branch `research/serotine91-focused-ten-seven-lift-verify-20261224` | [ea123856e73b](https://github.com/taco-jpg/p196-algorithm/tree/ea123856e73bdd4b25d2a3685cd3921bd8cdf93a) | yes |
+| branch `research/serotine91-focused-ten-seven-lift-verify-20261224` | [28fc2b6eb604](https://github.com/taco-jpg/p196-algorithm/tree/28fc2b6eb604ea6465853fd7a85650e0e1f3eb36) | yes |
 | branch `research/serotine91-focused-ten-six-fork-verify-20261224` | [9d69e0b07bf5](https://github.com/taco-jpg/p196-algorithm/tree/9d69e0b07bf5aaf094ca049e220a794cf4571133) | no |
 | branch `research/serotine91-focused-ten-six-histories-verify-20261224` | [c1284ee0eeff](https://github.com/taco-jpg/p196-algorithm/tree/c1284ee0eeffd052072190a45ff6286dfe9a3ebb) | no |
 | branch `research/serotine91-grandparent-six-cuts-verify-20261224` | [ce985bc3aa44](https://github.com/taco-jpg/p196-algorithm/tree/ce985bc3aa44130da1cb90ba2191863db963ec1d) | no |
@@ -810,7 +812,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/serotine92-trace2714-fifth-verify-20261224` | [e2795d9594c0](https://github.com/taco-jpg/p196-algorithm/tree/e2795d9594c0ca6ff1058a044e4bd1b212ebad51) | no |
 | branch `research/serotine92-zero-seven-fourth-verify-20261224` | [1ffa35479737](https://github.com/taco-jpg/p196-algorithm/tree/1ffa354797371d1801d2a37cb6f1c2e74d533f7c) | no |
 | branch `research/serotine92-zero-third-eleven-verify-20261224` | [3ec336917348](https://github.com/taco-jpg/p196-algorithm/tree/3ec336917348789b3352290b01fb479b236b3476) | no |
-| branch `research/serotine93-ten-eight-ten-archive-verify-20261224` | [1a1633b12d1f](https://github.com/taco-jpg/p196-algorithm/tree/1a1633b12d1f6242104a6f4b5d1aaab7dff67979) | yes |
+| branch `research/serotine93-ten-eight-ten-archive-verify-20261224` | [254f915bbe9a](https://github.com/taco-jpg/p196-algorithm/tree/254f915bbe9a31e24a285e156c6c1480b3de88a9) | yes |
 | branch `research/serotine94-ten-seventeen-one-verify-20261224` | [f12bbc006cad](https://github.com/taco-jpg/p196-algorithm/tree/f12bbc006cadcce41712cbef46c500bd295463ae) | no |
 | branch `research/serotine95-metadata-20261224` | [722f09882931](https://github.com/taco-jpg/p196-algorithm/tree/722f09882931d4e848dd9c2fcf0c19e4e08f3a98) | no |
 | branch `research/serotine95-mixed-prefix-20261224` | [9f9e6cf3cd39](https://github.com/taco-jpg/p196-algorithm/tree/9f9e6cf3cd39194344ee884f47314f99415f88b0) | yes |
