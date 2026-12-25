@@ -161,7 +161,8 @@ theorem right228_root22_head17_fourteen_forces_second_three
       (tableFrame 7).highIn at exit7
   rw [reverse_exit] at exit7
   rw [←exit7] at out
-  have k7 := actual_suffix_bound R h (7 : Fin 228) 3
+  have k7 : exitCarry ((R 7).drop 3).reverse (tableFrame 7).highIn ≤ 1 :=
+    actual_suffix_bound R h (7 : Fin 228) 3
   rcases carry_cases _ k7 with zero|one
   · rw [zero] at out
     have second2 : coeff (R 8) 1=2 := by
