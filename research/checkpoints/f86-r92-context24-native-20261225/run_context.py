@@ -331,6 +331,7 @@ def main():
                              for r in manifest["imports"]}
         if snapshot != expected_snapshot:
             raise RuntimeError("Restored context differs from exact original35")
+        restorer.freeze_imports(import_root)
         affected = [n for n, _ in TARGETS]
         record["selected_object_hashes"] = snapshot
         record["selected_source_hashes"] = {r["module"]: r["source_sha256"] for r in intake["modules"]}
