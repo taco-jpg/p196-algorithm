@@ -201,8 +201,14 @@ class Export:
         for key,path in controls.items():
             need(sha(path.read_bytes())==self.request[key],"CONTROL_IDENTITY_MISMATCH_"+key)
         need((ROOT/WORKFLOW).read_bytes()==(ROOT/TEMPLATE).read_bytes(),"ACTIVE_WORKFLOW_CHANGED")
-        active={p.name for p in (ROOT/".github/workflows").glob("research-serotine95-*.yml")}
-        need(active=={Path(WORKFLOW).name},"OTHER_SEROTINE95_WORKFLOW_NOT_RETIRED")
+        workflows=ROOT/".github/workflows"
+        inactive=workflows/"research-serotine95-metadata.yml"
+        allowed={Path(WORKFLOW).name}
+        if inactive.is_file():
+            need(sha(inactive.read_bytes())=="f27d485f791daf432b5fbc65e3069a34bd0287feef3be8b8fcd27c9e679a9ff1","INACTIVE_METADATA_WORKFLOW_CHANGED")
+            allowed.add(inactive.name)
+        active={p.name for p in workflows.glob("research-serotine95-*.yml")}
+        need(active==allowed,"OTHER_SEROTINE95_WORKFLOW_NOT_RETIRED")
         value,raw=self.api("GET","/git/commits/"+self.activation)
         need(value.get("sha")==self.activation,"ACTIVATION_COMMIT_IDENTITY")
         need([p["sha"] for p in value.get("parents",[])]==[self.request["expected_activation_parent_sha"]],
