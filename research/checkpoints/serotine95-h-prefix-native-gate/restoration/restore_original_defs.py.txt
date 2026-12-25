@@ -1,0 +1,179 @@
+def read_defs_bound_file(binding):
+    assert isinstance(binding,dict)
+    assert is_hex(binding["commit"],40) and is_hex(binding["git_blob"],40)
+    assert is_hex(binding["sha256"],64) and isinstance(binding["bytes"],int) and binding["bytes"]>0
+    path=HERE/relative(binding["local_file"])
+    check(path,binding["sha256"],binding["bytes"])
+    assert git("rev-parse","HEAD:"+str(path.relative_to(ROOT))).decode().strip()==binding["git_blob"]
+    origin=binding["commit"]+":"+str(relative(binding["path"]))
+    assert git("rev-parse",origin).decode().strip()==binding["git_blob"]
+    return path
+
+
+def restore_original_defs(closure,intake):
+    """Reuse original cached Defs bytes with separate full92 recorded acceptance."""
+    assert closure["project_module_count"]==5
+    assert closure["project_order"]==[FOUNDATION,PREFIX,TEMPORAL,CONTROL4,DEFS]
+    spec=intake["defs"]
+    assert spec["status"]=="BOUND_ORIGINAL_GLOBAL2_CUSTODY_AND_FULL92_RECORDED_ACCEPTANCE"
+    assert spec["expected"]==DEFS_EXPECTED
+    assert is_hex(spec["carrier_commit"],40)
+    assert spec["carrier_prefix"]==DEFS_CARRIER_PREFIX
+    item=next(m for m in closure["modules"] if m["module"]==DEFS)
+    assert item==DEFS_EXPECTED["module_binding"] and item["imports"]==[FOUNDATION]
+    names={"archive":"original-artifact.zip","custody_binding":"DEFS_CUSTODY_BINDING.json",
+        "member_map":"ORIGINAL_MEMBERS.json","transport_receipt":"TRANSPORT_RECEIPT.json"}
+    paths={}
+    for role,name in names.items():
+        binding=spec[role]
+        assert binding["commit"]==spec["carrier_commit"]
+        assert binding["path"]==spec["carrier_prefix"]+"/"+name
+        paths[role]=read_defs_bound_file(binding)
+    review_path=read_defs_bound_file(spec["independent_intake"])
+    raw_review=review_path.read_bytes()
+    reviewed=json.loads(raw_review)
+    assert reviewed["status"]=="ORIGINAL_GLOBAL2_DEFS_BYTE_INTAKE_PASS"
+    assert reviewed["module"]==DEFS and reviewed["carrier_commit"]==spec["carrier_commit"]
+    assert reviewed["original"]==DEFS_EXPECTED["global2_original"]
+    assert reviewed["original_module_record"]==DEFS_EXPECTED["global2_record"]
+    assert reviewed["selected_member_pins"]==DEFS_EXPECTED["selected_members"]
+    assert reviewed["original_computed_key"]==DEFS_EXPECTED["prior_full92_module_key"]
+    assert reviewed["prior_acceptance_source_commit"]==DEFS_EXPECTED["prior_full92_source_commit"]
+    for key in ("checks_failed","new_Lean_compilations","new_kernel_replays",
+                "new_imported_audits","new_provider_proof_calls"):
+        assert reviewed[key]==0
+    for key in ("original_zip_transport_digest_and_identity_matched","all_selected_crc_sha256_verified",
+                "original_global2_manifest_exact","original_full92_source_and_key_binding_verified"):
+        assert reviewed[key] is True
+    assert reviewed["global2_fresh_acceptance_claimed"] is False
+    assert reviewed["ledger_or_trace_constructed"] is False
+    archive=paths["archive"]
+    original=DEFS_EXPECTED["global2_original"]
+    assert spec["archive"]["format"]=="zip"
+    assert spec["archive"]["bytes"]==original["artifact_bytes"]
+    assert spec["archive"]["sha256"]==original["artifact_sha256"]
+    receipt=json.loads(paths["transport_receipt"].read_bytes())
+    assert receipt["status"]=="ORIGINAL_BYTES_VERIFIED_FOR_IMMUTABLE_CARRIER"
+    assert receipt["original"]==original and receipt["original_archive_sha256"]==original["artifact_sha256"]
+    assert receipt["original_archive_bytes"]==original["artifact_bytes"]
+    assert receipt["artifact_download_attempts"]==1 and receipt["proof_native_commands"]==0
+    assert receipt["mathematical_acceptance"] is None and receipt["all_original_bytes_preserved"] is True
+    assert receipt["global2_defs_status"]=="present_unselected_cache_object"
+    assert receipt["global2_fresh_replay_status"]=="not_claimed"
+    custody=json.loads(paths["custody_binding"].read_bytes())
+    assert custody["schema"]=="p196-global2-defs-custody-with-separate-prior-acceptance-v1"
+    assert custody["status"]=="EXACT_ORIGINAL_CACHED_DEFS_BYTES_BOUND"
+    assert custody["original"]==original and custody["original_global2_module_record"]==DEFS_EXPECTED["global2_record"]
+    assert custody["global2_fresh_acceptance"] is False and custody["fresh_native_execution"]==0
+    assert custody["mathematical_acceptance"] is None
+    members=json.loads(paths["member_map"].read_bytes())
+    assert members["schema"]=="p196-original-global2-directory-and-selected-member-map-v1"
+    assert members["original"]==original and members["selected_member_count"]==6
+    assert set(members["selected_members"])==set(DEFS_EXPECTED["selected_members"])
+    assert custody["selected_members"]==members["selected_members"]
+    bodies={}
+    with zipfile.ZipFile(archive,"r") as zipped:
+        infos=zipped.infolist()
+        assert 0<len(infos)<=2048
+        directory={}
+        total=0
+        for info in infos:
+            name=info.filename
+            safe=PurePosixPath(name)
+            assert 0<len(name.encode())<=512 and str(safe)==name and not safe.is_absolute()
+            assert "\\" not in name and all(ord(c)>=32 and ord(c)!=127 for c in name)
+            assert all(p not in ("",".","..") and p.casefold()!=".git" for p in safe.parts)
+            assert info.orig_filename==name and name not in directory and not info.is_dir()
+            assert not(info.external_attr&0x10) and ((info.external_attr>>16)&0o170000) in (0,0o100000)
+            assert not(info.flag_bits&1) and info.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED)
+            assert 0<=info.file_size<=64*1024**2 and 0<=info.compress_size<=64*1024**2
+            total+=info.file_size
+            assert total<=256*1024**2
+            directory[name]=info
+        assert members["original_member_count"]==len(directory)
+        assert set(members["directory"])==set(directory)
+        for name,info in directory.items():
+            assert members["directory"][name]=={"bytes":info.file_size,"crc32":format(info.CRC,"08x"),
+                "compressed_bytes":info.compress_size,"compression":info.compress_type,"header_offset":info.header_offset}
+        for name,pin in DEFS_EXPECTED["selected_members"].items():
+            info=directory[name]
+            data=zipped.read(info)
+            assert len(data)==info.file_size==pin["bytes"] and sha(data)==pin["sha256"]
+            assert (binascii.crc32(data)&0xffffffff)==info.CRC
+            exported=members["selected_members"][name]
+            assert exported["bytes"]==len(data) and exported["sha256"]==sha(data)
+            assert exported["crc32"]==format(info.CRC,"08x")
+            assert exported["git_blob"]==hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+            bodies[name]=data
+    manifest=json.loads(bodies["manifest.json"])
+    report=json.loads(bodies["verification.json"])
+    ledger_binding=json.loads(bodies["native_replay_ledger_binding.json"])
+    assert manifest["source_commit"]==manifest["github_sha"]==original["head_sha"]
+    assert str(manifest["run_id"])==str(original["run_id"]) and str(manifest["run_attempt"])=="1"
+    assert manifest["toolchain"]==DEFS_EXPECTED["toolchain"]
+    assert manifest["compiler_version_from_report"]==DEFS_EXPECTED["compiler_version"]
+    assert manifest["verification_script_sha256"]==DEFS_EXPECTED["official_verifier_sha256"]==VERIFIER_SHA
+    assert manifest["gate_status"]=="passed" and manifest["module_count"]==len(manifest["modules"])==167
+    rows={row["module"]:row for row in manifest["modules"]}
+    assert len(rows)==167 and rows[DEFS]==DEFS_EXPECTED["global2_record"]
+    all_pins={}
+    for row in manifest["modules"]:
+        for pin in row["files"]:
+            name=pin["path"]
+            assert name not in all_pins and directory[name].file_size==pin["bytes"]
+            all_pins[name]=pin
+    assert len(all_pins)==members["original_module_manifest_pin_count"]==501
+    assert report["status"]=="passed" and report["source_commit"]==original["head_sha"]
+    assert report["source_modules_sha256"][DEFS]==item["source_sha256"]
+    assert DEFS not in report["requested_build_modules"]
+    assert DEFS not in report["phases"]["kernel_replay"]["accepted_module_keys"]
+    assert sha(bodies["verification.json"])==manifest["report_sha256"]==ledger_binding["report_sha256"]
+    assert ledger_binding["source_commit"]==original["head_sha"]
+    assert ledger_binding["status"]=="EXACT_OFFICIAL_LEDGER_COPY" and ledger_binding["entries_created_or_modified"] is False
+    foundation=next(m for m in closure["modules"] if m["module"]==FOUNDATION)
+    for role,suffix in (("source",".lean"),("object",".olean"),("trace",".trace")):
+        actual=next(p for p in rows[FOUNDATION]["files"] if p["path"]=="lean/"+str(module_path(FOUNDATION,suffix)))
+        assert actual["bytes"]==foundation[role+"_bytes"] and actual["sha256"]==foundation[role+"_sha256"]
+    key=sha(DEFS_EXPECTED["toolchain"].encode()+bodies[item["object_member"]]+bodies[item["trace_member"]])
+    assert key==item["original_accepted_key"]==rows[DEFS]["computed_kernel_key"]
+    assert key==custody["computed_original_byte_key"]==DEFS_EXPECTED["prior_full92_module_key"]
+    full_spec=spec["prior_full92_report"]
+    assert full_spec==DEFS_EXPECTED["prior_full92_report"]
+    full_path=ROOT/relative(full_spec["repository_path"])
+    check(full_path,full_spec["sha256"],full_spec["bytes"])
+    assert git("rev-parse","HEAD:"+str(full_path.relative_to(ROOT))).decode().strip()==full_spec["git_blob_sha1"]
+    full_raw=full_path.read_bytes()
+    full=json.loads(full_raw)
+    assert full["status"]=="passed" and full["source_commit"]==DEFS_EXPECTED["prior_full92_source_commit"]
+    assert full["toolchain"]==DEFS_EXPECTED["toolchain"] and full["compiler_version"]==DEFS_EXPECTED["compiler_version"]
+    assert full["script_sha256"]==VERIFIER_SHA
+    for phase in ("rules","build","kernel_replay","axioms"):
+        assert full["phases"][phase]["status"]=="passed"
+    assert full["source_modules_sha256"][DEFS]==item["source_sha256"]
+    assert full["phases"]["kernel_replay"]["accepted_module_keys"][DEFS]==key
+    source=bodies[item["source_member"]]
+    assert [line.strip()[7:] for line in source.decode().splitlines() if line.strip().startswith("import ")]==[FOUNDATION]
+    for role,suffix in (("source",".lean"),("object",".olean")):
+        dest=CONTEXT/module_path(DEFS,suffix)
+        put(dest,bodies[item[role+"_member"]]);dest.chmod(0o444)
+    put(EVIDENCE/"original-import-traces"/(DEFS+".trace"),bodies[item["trace_member"]])
+    for name,data in bodies.items():
+        put(EVIDENCE/"original-defs-members"/relative(name),data)
+    for role in ("custody_binding","member_map","transport_receipt"):
+        put(EVIDENCE/"original-defs-custody"/paths[role].name,paths[role].read_bytes())
+    put(EVIDENCE/"original-defs-custody"/review_path.name,raw_review)
+    put(EVIDENCE/"original-defs-custody"/"full92-verification.original.json",full_raw)
+    record("original-defs-import.json",{
+        "status":"REUSED_ORIGINAL_FULL92_ACCEPTANCE_WITH_CACHED_GLOBAL2_BYTES","module":DEFS,
+        "original_full92_source_commit":full["source_commit"],"original_full92_report_sha256":sha(full_raw),
+        "original_global2":original,"carrier_commit":spec["carrier_commit"],
+        "original_archive":spec["archive"],"original_independent_intake":spec["independent_intake"],
+        "original_source_sha256":item["source_sha256"],"original_object_sha256":item["object_sha256"],
+        "original_trace_sha256":item["trace_sha256"],"original_accepted_key":key,
+        "global2_original_module_record":rows[DEFS],"global2_fresh_acceptance":False,
+        "original_selected_member_count":6,"source_object_files":2,
+        "original_trace_kept_as_evidence_only":True,"ledger_written":False,
+        "new_compilations":0,"new_replays":0,"new_mathematical_credit":0})
+    return {DEFS:item}
+
+
