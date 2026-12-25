@@ -127,7 +127,7 @@ def public_claim(claim, task, fence):
     row = claim["task"]
     need(set(row) == {"taskId", "agentNumber", "fence", "status", "expiresAt", "updatedAt"},
          "Only complete public task fields may reach the runner")
-    need(row["taskId"] == task and row["fence"] == fence and row["agentNumber"] == 85
+    need(row["taskId"] == task and row["fence"] == fence and row["agentNumber"] == 181
          and row["status"] == "active" and type(row["expiresAt"]) is int
          and type(row["updatedAt"]) is int
          and row["updatedAt"] <= int(time.time() * 1000) < row["expiresAt"],
@@ -135,8 +135,8 @@ def public_claim(claim, task, fence):
     return row
 
 def coordination_event(event, expected=None):
-    need(event["actor"] == "agent:85" and event["sender"]["kind"] == "agent"
-         and event["sender"]["number"] == 85 and event["kind"] in ("message", "result")
+    need(event["actor"] == "agent:181" and event["sender"]["kind"] == "agent"
+         and event["sender"]["number"] == 181 and event["kind"] in ("message", "result")
          and type(event["seq"]) is int and isinstance(event["payload"]["text"], str)
          and (expected is None or event["seq"] == expected),
          "Original public coordination event identity")
@@ -362,11 +362,17 @@ def read_public_grant(ready, timeout):
 
 
 CONFIG_SCHEMA = "manager85-disabled-hosted-uniform-transport-config-v1"
-GATE_SHA = "01e757018277fc07108639daa44fcd5e564f9ac4f1ebcc7a62cf8fad372a2971"
-ASSEMBLER_SHA = "f4e716e51a71a3bf8854b4b4894707865ed1b3ee2ab3cbca7762aa6f02121c27"
-ASSEMBLY_BUNDLE_SHA = "5834c30961dbdc90b940b5a0a56b285042248e1dd753359e32d9592cb5127eec"
+GATE_SHA = "b2a1a7d3cebd65659be407be1f039f71d5605d8cbcb4b5c17ac3f2621f0d04c6"
+LEGACY_GATE_SHA = "01e757018277fc07108639daa44fcd5e564f9ac4f1ebcc7a62cf8fad372a2971"
+SUCCESSOR_AUTHORITY_SHA = "a6ec5f39053caeef661934a74edd7aa4d38ca020b576d1f373fb56c0a06f9e67"
+SUCCESSOR_OVERLAY_SHA = "28690e5e623e1ce978f163e2b532de84d03b87f88e9fc05d190276714d11adb5"
+SUCCESSOR_AUTHORITY_REVIEW_SHA = "13034d825e662e07b440250fc1e622e6d636f1adebda55db2527b55307573723"
+HISTORICAL_ALLOCATION_SHA = "2c52cf51e7fd99754ab5c6f206df93e8d820593068cf35f3c43cb6ea999fedf4"
+ASSEMBLER_SHA = "3655ac4bb062c8d5910874705d3aa3f4307d556cc733fcba9aa4d6793d21f859"
+ASSEMBLY_BUNDLE_SHA = "89ce19bd6345952d0709879586767319c72dc8b81b27a06eaf993278716adb9c"
 SOURCE_REVIEW_SHA = "59368eb660ea25256ab09b8110122a7a84aa0859622e5fe37f544173c52a87aa"
 STATUS_REVIEW_SHA = "9079e08951239df53f463d5b1a0ce696c46cb70790718bbd5c7960da2b3de024"
+CARRIER_STATUS_REVIEW_SHA = "15def571f2b7883a7f974a8425d5e67ce4dfed88e77f90e9295d7586b4d65f13"
 RUNTIME_SHA = "0412d1f1c6cd840a44ffbef95d466d5385baea48f5b59197b7451b32ecb83d1f"
 RUNTIME_ROOT = Path("/workspace/scratch/075963184f49/manager88_k1_loaded11_gate/runtime")
 ORIGINAL_PACKET = Path("/workspace/scratch/efe76f9f3d86/manager85/g1_audit_only_continuation_preparation/packet")
@@ -407,7 +413,8 @@ def load_config(path, expected, require_ready=False):
     future = config["future"]
     required = {"companion_carrier", "allocation_record", "execution_authority",
                 "reviewed_inactive_manifest_sha256", "independent_source_review",
-                "independent_status_delta_review",
+                "independent_status_delta_review", "independent_carrier_status_delta_review",
+                "independent_successor_authority_review",
                 "workflow_source_head", "preflight_guard_program_sha256"}
     need(set(future) == required, "Incomplete or additional future authority field")
     if require_ready:
@@ -416,7 +423,7 @@ def load_config(path, expected, require_ready=False):
              "Companion, exact allocation/review/source bindings remain unbound")
         identity = future["execution_authority"]
         need(set(identity) == set(IDENTITY_FIELDS)
-             and identity["native_owner_agent_number"] == identity["executor_agent_number"] == 85
+             and identity["native_owner_agent_number"] == identity["executor_agent_number"] == 181
              and isinstance(identity["native_task_id"], str) and identity["native_task_id"]
              and all(type(identity[k]) is int and identity[k] > 0 for k in
                  ("native_fence", "native_allocation_event", "current_scope_event", "priority_order_event"))

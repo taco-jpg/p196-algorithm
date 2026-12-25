@@ -5,7 +5,7 @@ sys.dont_write_bytecode = True
 import argparse, copy, hashlib, importlib.util, json, os, stat
 from pathlib import Path
 
-COMMON_SHA = "6e60c2f6deedf5db45282cade75aa19d9f85cc55e21f34a52b4168adf245e04e"
+COMMON_SHA = "0f0bd440061f66d991fbdaa38801c844940b99c98c0f4dc0f823e8a196b0d144"
 def load_common():
     path = Path(__file__).resolve().with_name("uniform_transport_common.py")
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -48,6 +48,8 @@ def main():
     parser.add_argument("--expected-config", required=True)
     parser.add_argument("--companion-carrier", type=Path)
     parser.add_argument("--allocation", type=Path)
+    for name in ("successor-gate","successor-authority","successor-overlay","historical-allocation"):
+        parser.add_argument("--"+name,type=Path,required=True)
     args = parser.parse_args()
     config = c.load_config(args.config, args.expected_config, require_ready=False)
     root, receipt = fresh(args.destination), fresh(args.receipt)
@@ -98,35 +100,27 @@ def main():
         manifest_raw = c.read_file(original / "input-manifest.json", assembled["manifest_sha256"])
         manifest = c.decode_json(manifest_raw)
         final_packet = original
+        c.need(args.allocation and future["execution_authority"] is not None,
+               "Genuine current181 allocation is required for this successor producer")
         if args.allocation:
             c.need(manifest["accepted_input_count"] == 97
                    and manifest["future_G1_admission"] is not None
                    and manifest["pending_G1_input_count"] == 0, "Input97 not genuinely admitted")
             authority = future["execution_authority"]
-            c.need(set(authority) == set(c.IDENTITY_FIELDS), "Exact authority fields required")
             allocation_raw = c.exact_record(args.allocation, future["allocation_record"])
-            destination = root / "bound" / "packet"
-            destination.parent.mkdir(mode=0o700)
-            copy_packet(original, destination, manifest)
-            relative = "evidence/actual_uniform_allocation.json"
-            path = destination / relative
-            path.parent.mkdir(parents=True, exist_ok=True)
-            c.write_new(path.parent, path.name, allocation_raw)
-            record = {"path": relative, "bytes": len(allocation_raw),
-                      "sha256": c.digest(allocation_raw)}
-            manifest["files"].append(record)
-            manifest["files"].sort(key=lambda r: r["path"])
-            for key in c.IDENTITY_FIELDS:
-                manifest["execution_authority"][key] = authority[key]
-            manifest["native_allocation_receipt"] = record
-            manifest["status"] = "INACTIVE_NEW_ASSEMBLY_G1_INPUT97_AND_UNIFORM_ALLOCATION_BOUND"
-            # All native claims/grants remain external and unbound.
-            c.need(manifest["activation_enabled"] is False and manifest["native_claim"] is None
-                   and manifest["final_grant"] is None and manifest["actual_run"] is None,
-                   "Materialization cannot activate a native attempt")
-            manifest_raw = c.canonical(manifest)
-            c.write_new(destination, "input-manifest.json", manifest_raw)
-            final_packet = destination
+            successor_gate = c.read_file(args.successor_gate,c.GATE_SHA)
+            successor_authority = c.read_file(args.successor_authority,c.SUCCESSOR_AUTHORITY_SHA)
+            historical_allocation = c.read_file(args.historical_allocation,c.HISTORICAL_ALLOCATION_SHA)
+            c.read_file(args.successor_overlay,c.SUCCESSOR_OVERLAY_SHA)
+            overlay_spec=importlib.util.spec_from_file_location("exact_successor181_overlay",args.successor_overlay)
+            overlay=importlib.util.module_from_spec(overlay_spec)
+            overlay_spec.loader.exec_module(overlay)
+            destination=root/"bound"/"packet"
+            manifest,manifest_raw,overlay_raw=overlay.apply_overlay(
+                c,original,destination,assembly_raw,allocation_raw,future["allocation_record"],
+                authority,successor_gate,successor_authority,historical_allocation,
+                root/"successor-authority-overlay.json")
+            final_packet=destination
         gate = c.import_gate(final_packet)
         probe_args = c.args_for(final_packet, root, "uniformv2_data_only_probe", c.digest(manifest_raw))
         checked = gate.packet(probe_args)
@@ -142,6 +136,11 @@ def main():
             packet=str(final_packet), manifest_sha256=c.digest(manifest_raw),
             controller_sha256=c.GATE_SHA, assembly_receipt_sha256=c.digest(assembly_raw),
             source_bundle_sha256=c.ASSEMBLY_BUNDLE_SHA,
+            original_assembly_controller_sha256=assembled["controller_sha256"],
+            original_assembly_manifest_sha256=assembled["manifest_sha256"],
+            successor_authority_overlay_sha256=c.digest(overlay_raw),
+            successor_authority_overlay_path=str(root/"successor-authority-overlay.json"),
+            current_packet_data_reader_completed=True,
             original95_rows_sha256=c.digest(c.canonical(checked["accepted_imports"])),
             accepted_input_count=checked["accepted_input_count"],
             companion_pending=admitted.get("companion_pending", False),

@@ -4,7 +4,7 @@ import sys
 sys.dont_write_bytecode = True
 import argparse, copy, hashlib, importlib.util, json, os, re, signal, stat, time
 from pathlib import Path
-COMMON_SHA = "6e60c2f6deedf5db45282cade75aa19d9f85cc55e21f34a52b4168adf245e04e"
+COMMON_SHA = "0f0bd440061f66d991fbdaa38801c844940b99c98c0f4dc0f823e8a196b0d144"
 def load_common():
     path = Path(__file__).resolve().with_name("uniform_transport_common.py")
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -21,7 +21,7 @@ def load_common():
     return module
 c = load_common()
 
-GUARD_SHA="bfc8d2e8b0b33811d184343473372052a60ba915909ba418f5fbe1b9ec1a4860"
+GUARD_SHA="6ddf8f0fe6cb634b2cd1bdb53cf0c4aba4c1c53a85db99b484b2c36772cd8681"
 
 def source_record(path, expected=None):
     raw=c.read_file(path,expected)
@@ -42,7 +42,7 @@ def fresh_authority(seed,hosted,authority,admission):
         "Only the explicit new Uniform same-owner coordination scope is accepted")
     floor=max(authority["native_allocation_event"],authority["current_scope_event"],
               authority["priority_order_event"],admission["release_event"]["seq"])
-    c.need(service["scope"]=="ROOT85_UNIFORM_AFTER_ACCEPTED_G1_ONLY"
+    c.need(service["scope"]=="ROOT181_UNIFORM_AFTER_ACCEPTED_G1_ONLY"
            and service["next_task_id"]==authority["native_task_id"]
            and service["overlapping_allocations"]==[]
            and service["predecessor_release_event"]==admission["release_event"]["seq"]
@@ -128,14 +128,27 @@ def original_source_reviews(options,config):
            and a["executable_guard_checks_completed"] is False and a["blockers"]==[]
            and b["status"]=="PASS_SOURCE_ONLY_EXACT_STATUS_DELTA_PYTHON_VALIDATION_PENDING"
            and b["blockers"]==[] and b["failed_checks"]==0
-           and b["corrected"]["gate"]["sha256"]==c.GATE_SHA,
+           and b["corrected"]["gate"]["sha256"]==c.LEGACY_GATE_SHA,
            "Historical source review or exact corrective source review changed")
-    return first,second
+    third=c.exact_record(Path(options.carrier_status_review),future["independent_carrier_status_delta_review"])
+    d=c.decode_json(third)
+    c.need(c.digest(third)==c.CARRIER_STATUS_REVIEW_SHA
+           and d["status"]=="PASS_SOURCE_ONLY_ACTUAL_CARRIER_STATUS_DELTA_EXECUTOR_PENDING"
+           and d["failed_checks"]==0 and d["blockers"]==[],
+           "Exact independent carrier-status correction review required")
+    fourth=c.exact_record(Path(options.successor_authority_review),future["independent_successor_authority_review"])
+    e=c.decode_json(fourth)
+    c.need(c.digest(fourth)==c.SUCCESSOR_AUTHORITY_REVIEW_SHA
+           and e["status"]=="PASS_SOURCE_ONLY_EXACT_SUCCESSOR_AUTHORITY_DELTA_EXECUTOR_PENDING"
+           and e["failed_checks"]==0 and e["blockers"]==[],
+           "Exact independent current181 authority review required")
+    return first,second,third,fourth
 
 def actual_staging_evidence(root,pre,pre_raw):
     names=("workflow/source-acquisition-result.json",
            "workflow/uniform-materialization-result.json",
            "materialization/assembly-receipt.json",
+           "materialization/successor-authority-overlay.json",
            "execution/preflight/guard-result.json",
            "workflow/uniform-preflight-result.json")
     records=[];values={}
@@ -146,8 +159,8 @@ def actual_staging_evidence(root,pre,pre_raw):
         values[name]=c.decode_json(raw)
     c.need(records[-1]["sha256"]==c.digest(pre_raw)
            and values[names[-1]]==pre
-           and records[3]["sha256"]==pre["guard_result_sha256"]
-           and values[names[3]]==pre["guard_result"],
+           and records[4]["sha256"]==pre["guard_result_sha256"]
+           and values[names[4]]==pre["guard_result"],
            "Complete actual preflight and standalone guard records disagree")
     material,assembly=values[names[1]],values[names[2]]
     c.need(material["schema"]=="manager85-hosted-uniform-materialization-v1"
@@ -160,6 +173,24 @@ def actual_staging_evidence(root,pre,pre_raw):
            and assembly["status"]=="INACTIVE_COMPLETE_CONTROL_PACKET_G1_ACCEPTANCE97_BOUND"
            and assembly["native_invocations"]==0 and assembly["activation_enabled"] is False,
            "Actual97 assembly/allocation provenance missing")
+    overlay=values[names[3]]
+    c.need(overlay["schema"]=="manager85-uniform-successor-authority-overlay-v1"
+           and overlay["status"]=="EXACT_INACTIVE_SUCCESSOR181_AUTHORITY_BOUND_NO_NATIVE"
+           and overlay["native_calls"]==0 and overlay["activation_enabled"] is False
+           and overlay["original_assembly_relabelled"] is False
+           and overlay["original_assembly_receipt"]["sha256"]==records[2]["sha256"]
+           and overlay["original_controller_sha256"]==c.LEGACY_GATE_SHA
+           and overlay["controller_sha256"]==c.GATE_SHA
+           and overlay["authority_sha256"]==c.SUCCESSOR_AUTHORITY_SHA
+           and overlay["original_closed_member_count"]==184 and overlay["new_closed_member_count"]==188
+           and len(overlay["exact_replacements"])==2 and len(overlay["exact_additions"])==4
+           and overlay["post_manifest"]["sha256"]==pre["inactive_manifest_sha256"]
+           and overlay["full_manifest_inverse_passed"] is True
+           and overlay["changed_member_readbacks_passed"] is True
+           and overlay["subsequent_current_packet_reader_completed"] is False
+           and material["current_packet_data_reader_completed"] is True
+           and material["successor_authority_overlay_sha256"]==records[3]["sha256"],
+           "Genuine unchanged assembly/current181 overlay linkage missing")
     return {"schema":"manager85-uniform-hosted-staging-evidence-v1","files":records}
 
 def resolve_executable_review(delivery,ready,readiness_raw,authorization,manifest,gate):
@@ -179,6 +210,8 @@ def resolve_executable_review(delivery,ready,readiness_raw,authorization,manifes
            and review["manifest_sha256"]==ready["reviewed_inactive_manifest_sha256"]
            and review["source_review_sha256"]==c.SOURCE_REVIEW_SHA
            and review["status_delta_review_sha256"]==c.STATUS_REVIEW_SHA
+           and review["carrier_status_delta_review_sha256"]==c.CARRIER_STATUS_REVIEW_SHA
+           and review["successor_authority_review_sha256"]==c.SUCCESSOR_AUTHORITY_REVIEW_SHA
            and review["actual_hosted_run"]==c.public_run(ready["actual_hosted_run"])
            and review["readiness_sha256"]==c.digest(readiness_raw)
            and review["fresh_census_sha256"]==ready["fresh_census_sha256"]
@@ -216,7 +249,7 @@ def prepare(options):
     gate,args,manifest,admission,manifest_raw=current_packet(options,config,state,attempt)
     c.need(not args.inputs.parent.exists(),"No previous Uniform attempt may be reused")
     future=config["future"]
-    source_review_raw,status_review_raw=original_source_reviews(options,config)
+    source_review_raw,status_review_raw,carrier_status_review_raw,successor_authority_review_raw=original_source_reviews(options,config)
     pre_raw=c.read_file(Path(options.preflight))
     pre=c.decode_json(pre_raw)
     c.need(pre["schema"]=="manager85-hosted-uniform-preflight-v1"
@@ -238,6 +271,8 @@ def prepare(options):
         source_record(args.packet/"input-manifest.json",c.digest(manifest_raw)),
         source_record(Path(options.review),c.SOURCE_REVIEW_SHA),
         source_record(Path(options.status_review),c.STATUS_REVIEW_SHA),
+        source_record(Path(options.carrier_status_review),c.CARRIER_STATUS_REVIEW_SHA),
+        source_record(Path(options.successor_authority_review),c.SUCCESSOR_AUTHORITY_REVIEW_SHA),
         source_record(Path(options.preflight),c.digest(pre_raw))]
     for target in manifest["targets"]:
         records += [source_record(args.packet/target["packet_source_path"],target["source_sha256"]),
@@ -263,7 +298,7 @@ def prepare(options):
     claim,service=fresh_authority(seed,identity,authority,admission)
     handoff={"schema":"manager85-uniform-v2-after-g1-actual-serialization-v1",
         "recipient_native_task_id":authority["native_task_id"],
-        "recipient_fence":authority["native_fence"],"recipient_agent_number":85,
+        "recipient_fence":authority["native_fence"],"recipient_agent_number":181,
         "recipient_allocation_event":authority["native_allocation_event"],
         "predecessor_attempt_id":admission["handoff"]["attempt_id"],
         "predecessor_start_event":admission["start_event"],
@@ -277,6 +312,8 @@ def prepare(options):
     claim_pin=c.write_new(state,"claim.json",c.canonical(claim))
     c.write_new(state,"independent_source_review.json",source_review_raw)
     c.write_new(state,"independent_status_delta_review.json",status_review_raw)
+    c.write_new(state,"independent_carrier_status_delta_review.json",carrier_status_review_raw)
+    c.write_new(state,"independent_successor_authority_review.json",successor_authority_review_raw)
     handoff_pin=c.write_new(state,"serialized_handoff.json",c.canonical(handoff))
     measured=c.local_census()
     c.need(measured["conflicts"]==[] and measured["errors"]==[],"Current local native conflicts/errors")
@@ -284,7 +321,7 @@ def prepare(options):
     observed,monotonic=time.time(),time.monotonic()
     census={"schema":"manager85-hosted-uniform-fresh-census-v1",
         "task_id":authority["native_task_id"],"fence":authority["native_fence"],
-        "native_owner_agent_number":85,"executor_agent_number":85,
+        "native_owner_agent_number":181,"executor_agent_number":181,
         "native_allocation_event":authority["native_allocation_event"],
         "current_scope_event":authority["current_scope_event"],
         "priority_order_event":authority["priority_order_event"],
@@ -317,7 +354,7 @@ def prepare(options):
     c.write_new(state,"authorization.template.json",c.canonical(authorization))
     remaining=min(c.WAIT_SECONDS,c.CENSUS_SECONDS-(observed-service["observed_at_unix_seconds"]))
     c.need(0<remaining<=90,"Actual root coordination has no fresh grant time left")
-    ready={"schema":"manager85-hosted-uniform-ready-v1","status":"READY_WAITING_FOR_ROOT85_GRANT",
+    ready={"schema":"manager85-hosted-uniform-ready-v1","status":"READY_WAITING_FOR_ROOT181_GRANT",
         "native_calls":0,"activation_granted":False,"actual_hosted_run":identity,
         "boot_id":census["boot_id"],"attempt_id":attempt,"public_readiness_nonce":nonce,
         "packet":str(args.packet),"state_directory":str(state),"bridge_source_sha256":source_sha,
@@ -332,6 +369,8 @@ def prepare(options):
         "final_grant_binding_template":binding,"final_grant_binding_template_sha256":c.digest(c.canonical(binding)),
         "independent_source_review":review_envelope(source_review_raw),
         "independent_status_delta_review":review_envelope(status_review_raw),
+        "independent_carrier_status_delta_review":review_envelope(carrier_status_review_raw),
+        "independent_successor_authority_review":review_envelope(successor_authority_review_raw),
         "actual_staging_evidence":staging,
         "actual_guard_names":[row["name"] for row in pre["guard_result"]["checks"]],
         "authorization_template_sha256":c.digest(c.canonical(authorization)),
@@ -357,7 +396,7 @@ def wait_for_grant(options):
     raw=c.read_file(state/"readiness.json",options.expected_readiness)
     ready=c.decode_json(raw);identity=c.run_identity(config)
     c.need(ready["schema"]=="manager85-hosted-uniform-ready-v1"
-           and ready["status"]=="READY_WAITING_FOR_ROOT85_GRANT"
+           and ready["status"]=="READY_WAITING_FOR_ROOT181_GRANT"
            and ready["bridge_source_sha256"]==source_sha
            and ready["transport_config_sha256"]==options.expected_config
            and ready["actual_hosted_run"]==identity and ready["boot_id"]==c.boot_id()
@@ -418,7 +457,7 @@ def wait_for_grant(options):
                   authority["priority_order_event"],admission["release_event"]["seq"])
         c.need(event["kind"]=="message" and event["seq"]>floor
                and grant["binding_sha256"] in event["payload"]["text"],
-               "Genuine later root85 Uniform grant event missing")
+               "Genuine later root181 Uniform grant event missing")
         recent=c.local_census()
         c.need(recent["conflicts"]==[] and recent["errors"]==[],"Actual local conflicts appeared while waiting")
         fresh_authority(seed,identity,authority,admission)
@@ -461,12 +500,12 @@ def main():
     for name in ("state-dir","config"):
         p.add_argument("--"+name,required=True)
     p.add_argument("--expected-config",required=True);p.add_argument("--expected-self",required=True)
-    for name in ("packet","review","status-review","preflight","data-output","expected-readiness"):
+    for name in ("packet","review","status-review","carrier-status-review","successor-authority-review","preflight","data-output","expected-readiness"):
         p.add_argument("--"+name)
     options=p.parse_args()
     try:
         if options.mode=="prepare":
-            c.need(all((options.packet,options.review,options.status_review,options.preflight,options.data_output)),
+            c.need(all((options.packet,options.review,options.status_review,options.carrier_status_review,options.successor_authority_review,options.preflight,options.data_output)),
                    "Prepare requires exact packet/review/current DATA/preflight")
             prepare(options)
         else:

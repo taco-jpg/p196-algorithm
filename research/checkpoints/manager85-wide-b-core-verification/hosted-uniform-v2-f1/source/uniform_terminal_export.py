@@ -88,7 +88,8 @@ def main():
                      "runtime_evidence/materialization-journal.jsonl","workspace-bootstrap.json","all_acquisitions.json"):
             expose("DATA/"+name,a.data_output/name,True)
         for name in ("workflow/source-acquisition-result.json","workflow/uniform-materialization-result.json",
-            "materialization/assembly-receipt.json","workflow/uniform-preflight-result.json",
+            "materialization/assembly-receipt.json","materialization/successor-authority-overlay.json",
+            "workflow/uniform-preflight-result.json",
             "execution/preflight/guard-result.json","execution/preflight/guard.full.log",
             "workflow/native_outer_prelaunch.json","workflow/native_outer_started.json",
             "workflow/native_outer_terminal.json","workflow/native.full.log",
@@ -96,6 +97,7 @@ def main():
             "state/readiness.json","state/readiness-publication.json","state/authorization.template.json",
             "state/authorization.json","state/claim.json","state/independent_review.json",
             "state/independent_source_review.json","state/independent_status_delta_review.json",
+            "state/independent_carrier_status_delta_review.json","state/independent_successor_authority_review.json",
             "state/fresh_census.json","state/serialized_handoff.json","state/final_grant.json",
             "state/root-public-inputs.json","state/actual-grant-delivery.json",
             "state/pre-invocation-local-census.json","state/grant-bridge-result.json",

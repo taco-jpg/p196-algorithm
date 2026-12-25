@@ -157,7 +157,7 @@ def main():
             need(sha(actual_raw)==a.expected_companion_bundle,'Wrong genuine companion acceptance carrier')
             actual=json.loads(actual_raw)
             need(actual['schema']=='manager85-uniform-v2-companion-acceptance-carrier-v1'
-                 and actual['status']=='ORIGINAL_ACCEPTANCE_EVIDENCE_ONLY'
+                 and actual['status']=='COMPLETE_ACTUAL_ACCEPTED_COMPANION_ORIGINAL_EVIDENCE'
                  and actual['new_native_invocations']==0,
                  'Companion carrier is not a passive export of original acceptance evidence')
             total=0
