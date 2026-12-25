@@ -1,48 +1,93 @@
-# R179 candidate181 — exact original verification continuation
+# R179 checkpoint182
 
-Original196 UNRESOLVED. Parent clean180: 376934717ad1837adf848c85b520171b88afca0d. This candidate restores the exact four source-identical modules and uses original run51862043464's exact28 compiled products and genuine6231-byte partial ledger. One prior official first replay is preserved; only three remaining first replays and all four full23/17/26/13 audits execute. Compilation of any of238 restored modules is forbidden and checked by both bytes/stat fingerprints and logs.
+Original196 UNRESOLVED. Actual Lean research source packets, complete failed continuation evidence, and reviewed dynamic-ledger correction are preserved. Source-only reviews remain uncompiled unless their separate original acceptance is explicitly recorded.
+
+## Exact original continuation
+
+Original518620 compiled all four unchanged modules but timed out before the complete replay/audit pipeline. Original518661 failed before any new proof process because the helper wrongly inferred one completed replay from a throttled progress message. The canonical verifier saves every successful chunk immediately. Use the exact pinned6231-byte partial ledger and genuine5937-byte baseline to derive the prior set; match every key to its original object/trace and run only the complement. No accepted replay duplication or synthetic ledger is allowed.
 
 {
-  "schema": "p196-central-one-exact-original-resume-activation-v1",
-  "status": "EXACT_REVIEWED_SOURCE_BINDING_READY",
-  "base_commit": "376934717ad1837adf848c85b520171b88afca0d",
-  "complete_source_index": "f15a8f08c9d4f9dab74aa9720f515a196ba4eb3e",
-  "helper": "a14111348642a6ac25525f33915a8ce1758770c3",
-  "root25": "8f13304bdc781e004ea88e2abd397d1852e73450",
-  "companion42": "480557436243bf4826247c92302708526f1de4b6",
-  "bound_manifest": "62a8e017572ba1b7a70d3dccaead53b1d2c1d365",
-  "exact_base_binding": "a5646bd156178838a42e2c26361b8ce68bac1368",
-  "workflow": "5f04112bdb7da198efd15138adb7f41c97de309b",
-  "source_scope": {
-    "modules": 4,
-    "full_arguments": [
-      23,
-      17,
-      26,
-      13
-    ],
-    "source_pins": {
-      "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenOtherCentralOneSuffixCertificates": "ef336c593b8838b6b6f2c1cd1254eaa4f1c3961c",
-      "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingCentralOne": "8b8f7aab65188f2d2f9f4bc5cba802f94c1ce1a7",
-      "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenUniformAncestryCentralOne": "5eb75bbe2670f295cb76794dee91ab509b3e4e88",
-      "P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenUniformAncestryCentralOne": "3da920a74627dddd9c48a0da5df4b247200c4ca3"
-    }
-  },
-  "original_source": "7ef5f7adc24a01c662c888706502c2c16d0aa065",
-  "source_bytes_unchanged": true,
-  "original_run": 51862043464,
-  "old_accepted_products": 210,
+  "dynamic_index": "098342a2e65916d0371cbe1105369317b187b8b5",
+  "helper": "a37962563977fd5e1a569722df7c98579a9253ca",
+  "root39": "e156601c55a99115b535696261f2bd4684396b95",
+  "companion25": "ec95a13e5f1ee292e138af018e39cfc7478631da",
+  "workflow": "ef266651cc7e0f0cd0ec097f5e78db067ccf5132",
+  "sources": "SAME exact4 compiled in original518620",
+  "prior_replays": "Derive from authenticated original6231 minus unchanged5937; do not infer from throttled logs.",
+  "pending_replays": "Exact complement of the original4 object/trace keys",
+  "audits": [
+    23,
+    17,
+    26,
+    13
+  ],
+  "new_compiles": 0,
+  "old_products": 210,
   "original_pending_products": 28,
-  "source_recompilations_expected": 0,
-  "prior_accepted_replays_preserved": 1,
-  "new_replays_expected": 3,
-  "full_unspecialized_audits_expected": 4,
-  "canonical_verifier_unchanged": true,
-  "sole_native_collector": {
-    "agent": 179,
-    "fence": 3
-  },
-  "original196": "UNRESOLVED"
+  "source_activation": false,
+  "native_run": null
 }
 
-Root179/f3 alone collects the new original terminal job log, once. The old518620 log is already archived and must not be acquired again. Exact full mathematical progress and source packets are in the parent checkpoint. Continue the active source research while this native gate runs. If it fails, preserve exact original receipts and diagnose the first concrete failure; do not claim acceptance from build success alone.
+Bind only base_commit in the null manifest, add exact4 canonical files and registry, activate the reviewed workflow. Restorer/core1ea819, preflight0c36db and canonical verifier10fbd are unchanged. All238 original product byte/stat identities must survive; all4 full23/17/26/13 audits must pass. Root179/f3 is sole native collector. Original job logs518620 and518661 must not be reacquired.
+
+## Actual research preserved
+
+{
+  "six_growing_control": {
+    "index": "a41a4dd48b0e6979c9ea5c5afecf653ff6a3e0f9",
+    "source": "c89b58670c4dffde1eb8fb9db0cd2d60e7ccd671",
+    "api": "2decb7edbbd7b25c5bbc9c05f214cf3517b032f5",
+    "audit": "e8e3318abc99f743a6f06f745634ecc8692bf491",
+    "full_arguments": 0,
+    "full_fields": 102,
+    "independent_checks": 208,
+    "root_review": "de83ba877a2105eba96fffce89669c807d166ff2",
+    "status": "SOURCE_AND_COMPUTATIONAL_PASS_NATIVE_PENDING",
+    "significance": "Refutes uniform immediate-sG local exclusion including a3=b3=p3nine, div11/nondiv3 and complete F8 continuation. Does not establish actual196 occurrence."
+  },
+  "nongrowing_b_actual": {
+    "index": "5f6a774d8089698c1537a22fdf138e3fb0ea74d8",
+    "source": "bd8fe8c47f24180fa35939d34ef4817cd6d92c7a",
+    "peer36": "942ec96ca3b5b13efb160467514dde5bcd88a745",
+    "full_arguments": 12,
+    "guards": [
+      "carry b B=0",
+      "p1=9"
+    ],
+    "derived": "rNG5/qG10/aNG1/bNG2 with exact width relations; previous full result retained",
+    "status": "SOURCE_ONLY_NATIVE_PENDING"
+  },
+  "outer_five_incoming": {
+    "index": "68b57d1a90d2ebe954d02ddb83670ef43baa4562",
+    "generic": "76ef6652cc6f6a71e9bd8000e73cde0c3d58c9a0",
+    "actual": "cb8d823a65bccd3d6668d604b71ee0d2e8c24780",
+    "arguments": [
+      19,
+      12
+    ],
+    "earlier_witnesses": 9,
+    "guarded_alternatives": [
+      "sG14",
+      "sNG2/tG11",
+      "sNG2/tNG1/uG10"
+    ],
+    "status": "SOURCE_ONLY_INDEPENDENT_PEER_PENDING"
+  }
+}
+
+The strong six-row control is an explicit arbitrary canonical history, not an actual196 occurrence. It defeats a proposed uniform local exclusion even after a3=b3=p3nine, modular and full F8 conditions. Earlier actual orbit constraints remain necessary.
+
+First-five3044 finite/geometry/physical/actual, DoubleGrowth2600 finite/geometry/physical, full peer reviews, central-zero ordinary preparation, accepted actual1359/original uniform/history evidence remain physically inherited. Reuse established results. STATE history retains exact source/receipt references.
+
+## Ownership and recovery
+
+{
+  "root179": "native/controller/branch sole writer and original collector",
+  "current_gaps": "nongrowing-b/p1nine outer5 lane; immediate-sG14 extra join",
+  "zero_gap_review": "growing-b/qG immediate-sG16 lane; derive tNG8 then uNG4 or uG17",
+  "strip_states_review": "outer5 source independent review; subsequent disjoint assignment",
+  "main": "actual244/234; no root mutation",
+  "owner94": "route8403 unchanged"
+}
+
+No reachable host execution environment; use V8/GitHub/Actions. Stable Serotine joinrequest r90-continuity-recovery-1798196569801-q7oaom0kkd resumes identity179. Never publish its private session. Renew current leases before work. Preserve actual source/data. Prior one/three claims are historical and superseded by authenticated ledger membership.

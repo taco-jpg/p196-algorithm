@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Complete the exact original four-module verification: preserve1 prior replay, perform3 pending replays, audit4 complete public types, and protect238 original products."""
+"""Complete four original modules: preserve every authenticated prior replay, perform only its pending complement, audit4 complete public types, and protect238 original products."""
 import importlib.util
 import json
 import os
@@ -20,8 +20,8 @@ assert resume_spec is not None and resume_spec.loader is not None
 resume_authority = importlib.util.module_from_spec(resume_spec)
 resume_spec.loader.exec_module(resume_authority)
 resume = resume_authority.validate_resume(root, tmp, after=True)
-assert len(resume["prior_accepted_module_keys"]) == 1
-assert len(resume["pending_module_keys"]) == 3
+assert 0 < len(resume["prior_accepted_module_keys"]) < 4
+assert len(resume["pending_module_keys"]) == 4 - len(resume["prior_accepted_module_keys"])
 assert set(resume["prior_accepted_module_keys"]).isdisjoint(resume["pending_module_keys"])
 assert resume["original_module_keys"] == {**resume["prior_accepted_module_keys"], **resume["pending_module_keys"]}
 assert set(resume["original_module_keys"]) == set(t.APPLICATION_MODULES)
@@ -53,8 +53,8 @@ assert report["phases"]["build"]["selected_module_count"] == 4
 assert report["phases"]["axioms"]["endpoint_entries_checked"] == len(t.APPLICATION_AUDITS) == 4
 replay = report["phases"]["kernel_replay"]
 assert replay["module_count"] == 4
-assert replay["requested_replay_count"] == len(resume["pending_module_keys"]) == 3
-assert replay["accepted_unchanged_count"] == len(resume["prior_accepted_module_keys"]) == 1
+assert replay["requested_replay_count"] == len(resume["pending_module_keys"])
+assert replay["accepted_unchanged_count"] == len(resume["prior_accepted_module_keys"])
 assert replay["incomplete_count"] == 0
 assert replay["accepted_module_keys"] == resume["original_module_keys"]
 assert set(replay["accepted_module_keys"]) == set(t.APPLICATION_MODULES)
@@ -331,7 +331,7 @@ result = {
     "fresh_build_products": new_products,
     "unexpected_dependency_build_log_lines": unexpected,
     "provenance_only_modules": list(t.APPLICATION_PROVENANCE_ONLY_MODULES),
-    "evidence_limit": "All four source-identical modules were compiled in original run51862043464. Exactly one official SAME-object first replay completed there. This continuation installs the exact genuine6231-byte partial ledger and all28 original compiled products, preserves that one accepted key, and performs only the remaining three FIRST SAME-object kernel replays plus all four complete23/17/26/13 imported audits. No compiled module is rebuilt and no accepted replay is repeated. The original5937-byte uniform ledger is preserved separately; the four final keys are checked against the original compiled objects and all original ledger keys remain unchanged. Both complete prior2/2/2 authorities, original failed run bindings/report/intake/ledger, all238 original product bytes and filesystem identities, and the independent source/type reviews remain exact. No ledger entries are synthesized.",
+    "evidence_limit": "All four source-identical modules were compiled in original run51862043464. The exact prior replay set is derived from its authenticated genuine6231-byte partial ledger minus the unchanged genuine5937-byte baseline; every derived key matches its original compiled object and trace. Progress-log counters are not used to infer ledger membership. This continuation installs the exact original partial ledger and all28 original compiled products, preserves every prior accepted key, and performs only the pending complement of FIRST SAME-object kernel replays plus all four complete23/17/26/13 imported audits. No compiled module is rebuilt and no accepted replay is repeated. The original5937-byte uniform ledger is preserved separately; the four final keys are checked against the original compiled objects and all original ledger keys remain unchanged. Both complete prior2/2/2 authorities, original failed run bindings/report/intake/ledger, all238 original product bytes and filesystem identities, and the independent source/type reviews remain exact. No ledger entries are synthesized.",
     "scope_limit": "Four conditional modules preserve the complete 23/17/26/13-argument theorem types. The common-width G/NG/NG/NG result excludes the three additional central-one suffix cases; the growing-pair result excludes all four central-one choices; the all-clock bridge and actual canonical196 attachment retain the SAME full finite joins and geometry. Their target has prefix9910, the stated nine strip, tail4,(8 or17),(7 or16),5,9,13,11, width2*j+14 and j>=14. The actual attachment derives its required past times and rows from the canonical196 input, with no additional time or predecessor-existence premise. The source-identical ordinary proof closures and their public interfaces were compiled in the original run and receive complete independent kernel verification here. No whole F8 exclusion, original196 resolution, or actual central-zero existence claim is made.",
 }
 (tmp / "serotine90-nine-fifteen-central-one-ancestry-acceptance.json").write_text(json.dumps(result, indent=2) + "\n")

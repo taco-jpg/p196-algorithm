@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resume exact original compiled4 and genuine partial ledger1; no proof execution."""
+"""Resume exact original compiled4 and genuine partial ledger; no proof execution."""
 import hashlib
 import importlib.util
 import json
@@ -387,9 +387,9 @@ def authenticate_original(t, root, donor, intake, state):
             and all(m not in baseline for m in t.APPLICATION_MODULES),
             "Original baseline key changed or fresh key preexisted")
     delta = {m: key for m, key in partial.items() if m not in baseline}
-    require(len(delta) == 1 and set(delta).issubset(t.APPLICATION_MODULES)
+    require(0 < len(delta) < 4 and set(delta).issubset(t.APPLICATION_MODULES)
             and set(partial) == set(baseline) | set(delta),
-            "Original partial ledger is not exactly one genuine new key")
+            "Original partial ledger delta is not a nonempty proper subset of the four modules")
     product_names = [n for m in t.APPLICATION_MODULES for n in t.build_paths(m)]
     product_records = {n: file_record(donor, n) for n in product_names}
     require(len(product_records) == 28, "Incomplete four original product sets")
@@ -399,8 +399,10 @@ def authenticate_original(t, root, donor, intake, state):
     require(all(module_keys.get(m) == key for m, key in delta.items()),
             "The genuine prior replay key does not match its original object/trace")
     pending = {m: key for m, key in module_keys.items() if m not in delta}
-    require(len(pending) == 3 and set(delta).isdisjoint(pending),
-            "Original one/three replay partition differs")
+    require(0 < len(pending) < 4 and len(delta) + len(pending) == 4
+            and set(delta).isdisjoint(pending)
+            and set(delta) | set(pending) == set(t.APPLICATION_MODULES),
+            "Original genuine replay partition differs")
     for name in (n for m in t.APPLICATION_ACCEPTED_MODULES for n in t.build_paths(m)):
         check_identity(file_record(donor, name), old_intake["installed_original_files"][name],
                        "Original restored product changed: " + name)
@@ -431,7 +433,7 @@ def authenticate_original(t, root, donor, intake, state):
     if replay_phase is not None:
         require(replay_phase["module_count"] == 4
                 and replay_phase["accepted_module_keys"] == delta
-                and replay_phase["incomplete_count"] == 3
+                and replay_phase["incomplete_count"] == len(pending)
                 and replay_phase["status"] != "passed",
                 "Present original partial replay phase differs")
 
@@ -451,7 +453,7 @@ def authenticate_original(t, root, donor, intake, state):
         "original_kernel_replay_phase": replay_phase,
         "original_replay_provenance": {
             "evidence": "AUTHENTICATED_GENUINE_LEDGER_DELTA_AND_SAME_OLEAN_TRACE",
-            "completed_count": 1, "remaining_count": 3,
+            "completed_count": len(delta), "remaining_count": len(pending),
             "complete_original_acceptance": False,
             "full_endpoint_audits_completed": 0,
         },
@@ -617,7 +619,7 @@ def validate_resume(root, tmp, after=False):
     if after:
         ledger = json_object(ledger_raw, "final canonical ledger")
         expected = {**partial, **state["pending_module_keys"]}
-        require(ledger == expected, "Final ledger differs from originalpartial plus remaining3 keys")
+        require(ledger == expected, "Final ledger differs from originalpartial plus genuine pending keys")
         report = json_object(raw_file(tmp, RUNTIME + "-verification.json"),
                              "current canonical completion report")
         replay = report["phases"]["kernel_replay"]
@@ -627,11 +629,11 @@ def validate_resume(root, tmp, after=False):
                 and report["requested_build_modules"] == sorted(t.APPLICATION_MODULES)
                 and report["requested_audit_projects"] == [t.APPLICATION_PROJECT]
                 and replay["status"] == "passed" and replay["module_count"] == 4
-                and replay["requested_replay_count"] == 3
-                and replay["accepted_unchanged_count"] == 1
+                and replay["requested_replay_count"] == len(state["pending_module_keys"])
+                and replay["accepted_unchanged_count"] == len(state["prior_accepted_module_keys"])
                 and replay["incomplete_count"] == 0 and replay["errors"] == []
                 and replay["accepted_module_keys"] == state["original_module_keys"],
-                "Canonical continuation does not record exact3 remaining replays")
+                "Canonical continuation does not record the exact genuine pending replay set")
     else:
         require(ledger_raw == partial_raw, "Admitted genuine partial ledger changed before replay")
     protect_accepted_and_sources(root, intake, old)

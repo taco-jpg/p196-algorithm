@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preserve exact original compiled4/partial1 history, continuation3 replays/full4 audits, and both complete accepted authorities."""
+"""Preserve exact original compiled4/partial-ledger history, pending-complement replays/full4 audits, and both complete accepted authorities."""
 import hashlib
 import importlib.util
 import json
@@ -113,7 +113,7 @@ binding = {
     "missing": sorted(set(missing)),
     "custody_errors": custody_errors,
     "original_resume_custody": resume_custody,
-    "scope": "Original518620 compiled all four source-identical modules and completed one official SAME-object first replay before timeout. This continuation preserves its exact28 products and genuine6231-byte partial ledger, performs only three pending first replays and all four complete23/17/26/13 imported audits, and forbids rebuilding any of the238 restored products. The separate5937-byte uniform and3888-byte history ledgers remain unchanged original evidence. Both complete accepted2/2/2 authority chains and every7885 bound member plus binding of the interrupted original run are retained. Canonical source rules and allowed axioms are unchanged. The ordinary proof closures and public interfaces remain exact. Every mathematical statement is conditional on its displayed physical/actual premises; original196 is unresolved.",
+    "scope": "Original518620 compiled all four source-identical modules and saved each successful official SAME-object first replay in its genuine6231-byte partial ledger before timeout. This continuation authenticates the exact ledger delta against the genuine5937-byte baseline and original object/trace keys, preserves every prior accepted key and exact28 products, performs only the pending complement of first replays and all four complete23/17/26/13 imported audits, and forbids rebuilding any of the238 restored products. Progress messages are not ledger membership evidence. The separate5937-byte uniform and3888-byte history ledgers remain unchanged original evidence. Both complete accepted2/2/2 authority chains and every7885 bound member plus binding of the interrupted original run are retained. Canonical source rules and allowed axioms are unchanged. The ordinary proof closures and public interfaces remain exact. Every mathematical statement is conditional on its displayed physical/actual premises; original196 is unresolved.",
 }
 (out / "artifact-bindings.json").write_text(json.dumps(binding, indent=2) + "\n")
 print(json.dumps({"copied_files": len(copied), "missing": binding["missing"], "custody_errors": custody_errors}))
