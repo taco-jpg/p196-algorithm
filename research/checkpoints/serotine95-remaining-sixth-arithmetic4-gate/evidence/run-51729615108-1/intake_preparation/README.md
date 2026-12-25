@@ -1,0 +1,11 @@
+# Actual original-byte intake method
+
+The transport packet fixes original artifact17826312709. Wait for root's immutable carrier locator; do not fetch the Actions payload independently. Read the original ZIP Git chunks exactly once, verify each chunk 和 the whole7674374-byte digest, then inspect the original ZIP index with makeEvidenceUtilities().indexZip. Use the preserved pinned pako2.1.0 inflateRaw implementation with verifyMemberBatch for every original member, accumulating exact records 和 small original text bodies. Check the member map against the original archive manifest, complete member-set 和 carrier Git identities.
+
+After all members verify, invoke reviewPartialFourNative(records,texts) once, followed by verifyOriginalStartedStages(result,texts). Source inputs are frozen at original aefad head; never substitute later source repairs. The validator binds four target inputs but permits exactly one original module receipt, three passing stages 和 one failed second compile. It requires absent objects/acceptance/stages for the final two targets. The original failed log must retain all three errors.
+
+Compare the complete accepted public source type with its original expanded ImportedAudit1 bytes; retain the complete type 和 arguments in the actual review. The source/audit hashes 和 original source review remain independently pinned in INPUT_CONTRACT.json. Preserve the original complete ZIP, manifest, actual receipts, successful object, failed second source/log 和 both unstarted input pairs.
+
+Publish an actual independent review only after original-byte checks complete. The reusable target1 descriptor uses the existing original partial-module restorer contract: status ORIGINAL_STANDALONE_MODULE_INTAKE_VERIFIED, archive.format zip, original_cohort_status FAILED, cohort_receipt null, target_index1. Its source origin is941bc7c057741a575a435041e8246f909f7c5d78, separate from native head aefad. Trace 和 canonical_replay_key remain null. Actual receipt/member/Git-object pins are currently null, not inferred from log JSON or reconstructed receipts.
+
+No new Lean/checker/provider execution, accepted proof rerun, alternate archive, fabricated whole-cohort receipt or ref mutation is part of this method.

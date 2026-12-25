@@ -21,7 +21,7 @@ TEMPORAL="P196.Agent119EightFamilies.TemporalResidues"
 CONTROL4="P196.Actual196NongrowthAdjacency.OuterElevenNineHundredControls"
 EXPECTED_MODULES=["P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnSixNineNineArithmetic","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnFourEightElevenArithmetic"]
 EXPECTED_ENDPOINTS=["P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnSixNineNineArithmetic.six_nine_nine_equations_impossible","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnFourEightElevenArithmetic.four_eight_shifted_initial_equations_force_fifth_ne_eleven"]
-EXPECTED_SOURCE_COMMITS={"P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnSixNineNineArithmetic":"bdcc108e94e8e16376567bda2da5237ff892dfea","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnFourEightElevenArithmetic":"4fb28879a7161651083aad26e9961bbbeb21c97e"}
+EXPECTED_SOURCE_COMMITS={"P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnSixNineNineArithmetic":"76e7bd24477b75a122a507827e239474efa1d49f","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnFourEightElevenArithmetic":"4fb28879a7161651083aad26e9961bbbeb21c97e"}
 EXPECTED_IMPORTS={"P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnSixNineNineArithmetic":["P196.Foundations.LychrelDigitSums"],"P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnFourEightElevenArithmetic":["P196.Foundations.LychrelDigitSums"]}
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 FLAGS=["-j1","-DautoImplicit=false","-DElab.async=false","-DwarningAsError=true"]

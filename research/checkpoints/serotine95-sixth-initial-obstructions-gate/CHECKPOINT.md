@@ -1,11 +1,13 @@
-# Initial-obstruction arithmetic2/2 gate preparation
+# Initial SixNineNine / FourEightEleven exact private-binder retry
 
-Status: UNFROZEN; activation_base 和 root_control_review are null. No native process or ref mutation occurred.
+Status: UNFROZEN_ROOT_CONTROL_REVIEW_AND_BASE_PENDING. The original source/API review schemas are retained verbatim in the unchanged c5acdf adapter.
 
-The fixed order is SixNineNine.six_nine_nine_equations_impossible, then FourEightEleven.four_eight_shifted_initial_equations_force_fifth_ne_eleven. Both exact source/audit pairs import only Foundation. The original cc8e source review 和 the authentic7176 independent40-check review are copied without edits. The future fixed scope has two new modules, two endpoints 和 six compile/replay/imported-audit stages. No accepted target is selected.
+The first target is the root's exact diagnosed hc1-to-_hc1 correction at76e7bd24477b75a122a507827e239474efa1d49f. Independent review8aee5b90dab79ae67265bcf31f85c189cdf4fe90 separates the inherited31 original checks from27 fresh bindings 和 five alpha-delta findings. The full523-byte public type, proof 和1160-byte audit remain unchanged.
 
-The existing3/3 preparation8e94 supplies the unchanged four-input provider context, resource caps, strict warning flags, stage engine, replay commands, failure capture 和 compact original TAR upload. The entire NativeGate differs only in three success-cardinality blocks. CONTROL_DELTA.json reconstructs the complete18 controller replacements 和 six workflow replacements.
+The second target remains original FourEightEleven4fb28879a7161651083aad26e9961bbbeb21c97e with authentic review717694c97eedc78aef2bd3992f5d0a37fee817c8. No source, audit or review byte changes for that target.
 
-One localized preflight adapter reads the actual SixNineNine review schema: its short endpoint, math_or_type_blockers, full_expanded_type.source_audit_byte_equal 和 git_blob fields. It is restricted to the exact bound module/schema; the second target retains its exact fully qualified schema. All original review/source/audit bytes, Git pins, source commits, paths, sizes 和 SHA bindings are preserved. This is a custody-schema adaptation, not a new mathematical review.
+Original run51732240137 failed only the first compile, unused private hc1 at49:5. Both objects were absent 和 no target was accepted. Its complete64775-byte actual log 和 original API intake remain preserved at76e7bd24. No proof execution was repeated here.
 
-All78 static binding/delta checks pass. Native acceptance remains pending. Root alone performs final control review, retires any previous owned workflow in the final BASE, freezes the two-null scope fields 和 activates the exact two-path candidate. P196 remains unresolved.
+The entire c5acdf controller changes exactly one40-hex value in EXPECTED_SOURCE_COMMITS. Whole forward/inverse checks pass; all34 function/class blocks, workflow, schema adapter, restorers, native stages, collector, strict flags 和 limits remain byte-identical. The scope remains2 modules/2 endpoints/6 strict stages with the same4 accepted old providers.
+
+Current BASE, root control review 和 activation head remain null. Historical root approval files retained in this checkpoint are prior provenance only. Root owns a new exact control review, common BASE 和 serialized activation. Native acceptance remains pending; P196 remains unresolved.
