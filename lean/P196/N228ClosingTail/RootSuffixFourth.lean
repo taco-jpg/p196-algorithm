@@ -354,7 +354,9 @@ private theorem suffix4_first_five
   have bA : bounded A := fun x hx => h0.1 x (by simp [hx])
   have bC : bounded C := fun x hx => h0.1 x (by
     change x∈((C++[d])++[u])++[4]
-    simp [hx])
+    have hCd : x∈C++[d] := List.mem_append.mpr (Or.inl hx)
+    have hCdu : x∈(C++[d])++[u] := List.mem_append.mpr (Or.inl hCd)
+    exact List.mem_append.mpr (Or.inl hCdu))
   have hp := exit_bound A 1 (by decide) bA
   have hc := exit_bound C 1 (by decide) bC
   have hpairs := suffix4_first_ports C Q1 Q2 Q3 Q4 Q5 d u hu h0 h1 h2 h3 h4
