@@ -1,5 +1,5 @@
-# Inert first-official stdout decoder
+# First-official stdout decoder source
 
-The new module uses the accepted RankExactness 25-role parser with three literal operations and seven substitutions. All five byte helpers and every frame/size/digest check remain unchanged.
+The exact frozen 25-role printer is now bound by Git ID, SHA-256 and byte size. The hosted source commit and all original execution fields remain null until observed. Three literal operations preserve the accepted parser and all five byte helpers. The previous unbound packet is retained unchanged under history/unbound_producer_0001.
 
-The producer descriptor and every original execution field are deliberately null. This packet is not ready for an original log. The exact future frozen printer must be bound and independently reviewed before the one permitted original intake. No decoder, fixture, log, archive or proof call has occurred.
+This source requires one independent review before any future original log is acquired or decoded. No decoder, fixture, archive, original log or proof call has occurred.
