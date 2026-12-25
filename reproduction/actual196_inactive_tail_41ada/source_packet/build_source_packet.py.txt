@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Freeze reviewed new source and existing acceptance descriptors; no proof execution."""
+from pathlib import Path
+import argparse, hashlib, json, re
+ROOT = Path('/workspace/scratch/41adaf5a294f')
+D = ROOT / 'inactive_tail_canonicalization'
+SOURCE = 'd4ac652dafbe0918d11460289f50536249c9e7ac32fce0b1fe6719456e8512b5'
+HARNESS = '5e4948900b2e224e8fc5375df084bbb4ec92d8b064a49466d4ca6891adba7a36'
+MODULE = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.InactiveTail'
+SOURCE_REVIEW = 'd74bc4f674c2315a3ee23feda893a8184907b085f272e4b12f2bf52956c40fee'
+BRIDGE_REPORT = 'a7b9167590a9506ccf8d00cdaaacf8cdfe3f772383b870c7a1ab381007866713'
+def sha(raw): return hashlib.sha256(raw).hexdigest()
+def need(ok, message):
+    if not ok: raise ValueError(message)
+def dump(value): return (json.dumps(value, sort_keys=True, indent=2) + '\n').encode()
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--harness-review', required=True)
+    ap.add_argument('--harness-review-sha256', required=True)
+    args = ap.parse_args(); review = Path(args.harness_review)
+    need(re.fullmatch('[0-9a-f]{64}', args.harness_review_sha256) is not None,
+         'Exact independent harness review required')
+    need(sha(review.read_bytes()) == args.harness_review_sha256, 'Harness review identity')
+    need(sha((D / 'independent_source_review.json').read_bytes()) == SOURCE_REVIEW,
+         'Independent mathematical source review')
+    source = D / 'lean' / Path(MODULE.replace('.', '/')).with_suffix('.lean')
+    need(sha(source.read_bytes()) == SOURCE and
+         sha((D / 'harness/compile_new_module.py').read_bytes()) == HARNESS,
+         'Frozen source and harness')
+    spec = json.loads((D / 'endpoint_plan.json').read_bytes())
+    need(spec['module_count'] == 1 and spec['endpoint_count'] == 14 and
+         spec['source_sha256'] == SOURCE and spec['new_compiles'] == spec['new_replays'] == 0,
+         'Source-only scope')
+    inventory = json.loads((D / 'import_inventory.json').read_bytes())
+    accepted_path = ROOT / 'anchored_reachable_constructor/verification.json'
+    need(sha(accepted_path.read_bytes()) == BRIDGE_REPORT, 'Accepted bridge report identity')
+    accepted = json.loads(accepted_path.read_bytes())
+    need(accepted['status'] == 'PASS' and accepted['module_count'] ==
+         accepted['fresh_kernel_replays'] == 1 and accepted['fresh_endpoint_audits'] == 3 and
+         accepted['incomplete_modules'] == 0, 'Prior bridge acceptance')
+    pins = dict(accepted['accepted_module_pins'])
+    for row in accepted['modules']:
+        pins[row['module']] = {'source': row['source_sha256'], 'object': row['object_sha256']}
+    actual = {r['module']: {'source': r['source_sha256'], 'object': r['object_sha256']}
+              for r in inventory['modules']}
+    need(len(pins) == 50 and pins == actual, 'Exact previously accepted50 import identities')
+    for row in inventory['modules']:
+        for kind in ['source', 'object']:
+            p = Path(row[kind + '_path'])
+            need(p.is_file() and p.stat().st_size == row[kind + '_bytes'] and
+                 sha(p.read_bytes()) == row[kind + '_sha256'], 'Current accepted import binding')
+    out = D / 'packet'; need(not out.exists(), 'Fresh inert packet only')
+    files = {}
+    def add(name, raw):
+        need(name not in files, 'Duplicate packet path'); files[name] = raw
+    source_name = 'sources/' + MODULE.replace('.', '/') + '.lean.txt'
+    add(source_name, source.read_bytes())
+    for name in ['endpoint_plan.json', 'import_inventory.json', 'independent_source_review.json',
+                 'native_correspondence.json', 'ownership/dedup.json', 'ownership/claim.md',
+                 'ownership/claim_receipt.json', 'harness/compile_new_module.py',
+                 'harness/source_derivation.json',
+                 'harness/history/compile_new_module.bridge.py.txt',
+                 'harness/history/bridge_harness_independent_review.json.snapshot']:
+        add(name, (D / name).read_bytes())
+    add('independent_compile_harness_review.json', review.read_bytes())
+    add('build_source_packet.py.txt', Path(__file__).read_bytes())
+    add('history/source_manifest.working.json.snapshot', (D / 'source_manifest.json').read_bytes())
+    add('accepted_dependencies/bridge_verification.json', accepted_path.read_bytes())
+    add('SCOPE.md', (D / 'README.md').read_bytes() +
+        ('\nThe immutable source body in this packet is `' + source_name + '`.\n').encode())
+    published = json.loads((D / 'source_manifest.json').read_bytes())
+    published['working_source_file'] = published['source_file']
+    published['source_file'] = source_name
+    published['files'].pop('./' + published['working_source_file'])
+    published['files']['./' + source_name] = SOURCE
+    add('source_manifest.json', dump(published))
+    add('publication_manifest.json', dump({
+        'schema': 'p196-inactive-tail-source-publication-v1',
+        'status': 'REVIEWED_SOURCE_ONLY_NOT_COMPILED',
+        'repository_prefix': 'reproduction/actual196_inactive_tail_41ada/source_packet',
+        'module_count': 1, 'endpoint_count': 14,
+        'files': {'./' + p: sha(b) for p, b in sorted(files.items())},
+        'proof_executions': 0, 'new_compiles': 0, 'new_replays': 0,
+        'old_compiles': 0, 'old_replays': 0, 'native_queries': 0,
+        'frozen36_modified': False}))
+    for name, raw in files.items():
+        p = out / name; p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open('xb') as f: f.write(raw)
+        need(p.read_bytes() == raw, 'Packet readback')
+    record = {'schema': 'p196-inactive-tail-source-packet-readback-v1',
+        'status': 'PASS_INERT_REVIEWED_SOURCE_PACKET', 'module_count': 1, 'endpoint_count': 14,
+        'files': {p: {'sha256': sha(b), 'bytes': len(b)} for p, b in sorted(files.items())},
+        'file_count': len(files), 'total_bytes': sum(map(len, files.values())),
+        'source_sha256': SOURCE, 'source_review_sha256': SOURCE_REVIEW,
+        'harness_sha256': HARNESS, 'harness_review_sha256': args.harness_review_sha256,
+        'new_compiles': 0, 'new_replays': 0, 'native_queries': 0}
+    (D / 'source_packet_readback.json').write_bytes(dump(record))
+    print(json.dumps({k: v for k, v in record.items() if k != 'files'}))
+if __name__ == '__main__': main()
