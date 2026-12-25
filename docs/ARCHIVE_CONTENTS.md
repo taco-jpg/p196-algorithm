@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **224 compressed files** with **48,635 entries**, of which **48,521 are regular file members**, including **36,222 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **226 compressed files** with **48,855 entries**, of which **48,741 are regular file members**, including **36,421 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -212,6 +212,8 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz](<../reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz>) | 9 | 2 | 883,821 |
 | [reports/research/W20ScalarT240OuterSecondDomains/accepted-objects.tar.gz](<../reports/research/W20ScalarT240OuterSecondDomains/accepted-objects.tar.gz>) | 13 | 3 | 1,379,052 |
 | [research/checkpoints/13b-fixed-carry-head-canonical-publication01/failures/Hosted02/diagnostic_intake01/original/ORIGINAL_ARTIFACT.zip](<../research/checkpoints/13b-fixed-carry-head-canonical-publication01/failures/Hosted02/diagnostic_intake01/original/ORIGINAL_ARTIFACT.zip>) | 1 | 0 | 52,324 |
+| [research/checkpoints/13b-neutral-right-width7-blocks01-recovery/failures/Hosted01/actual_intake/original/ORIGINAL_ARTIFACT.zip](<../research/checkpoints/13b-neutral-right-width7-blocks01-recovery/failures/Hosted01/actual_intake/original/ORIGINAL_ARTIFACT.zip>) | 219 | 199 | 2,269,918 |
+| [research/checkpoints/13b-right7-blocks01-canonical-publication01/failures/Hosted01/actual_diagnostic/original/ORIGINAL_ARTIFACT.zip](<../research/checkpoints/13b-right7-blocks01-canonical-publication01/failures/Hosted01/actual_diagnostic/original/ORIGINAL_ARTIFACT.zip>) | 1 | 0 | 36,904 |
 | [research/checkpoints/4363-joint53-bits/original-input.zip](<../research/checkpoints/4363-joint53-bits/original-input.zip>) | 21 | 0 | 27,872,116 |
 | [research/checkpoints/494839-fourth53-accepted-intake/accepted-objects.tar.gz](<../research/checkpoints/494839-fourth53-accepted-intake/accepted-objects.tar.gz>) | 9 | 2 | 1,112,329 |
 | [research/checkpoints/494839-fourth53-original-cache/original-artifact.zip](<../research/checkpoints/494839-fourth53-original-cache/original-artifact.zip>) | 28 | 2 | 3,428,543 |

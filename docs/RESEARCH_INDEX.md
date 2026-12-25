@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-627 registered groups; 7,146 distinct active Lean modules; 12,930 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+628 registered groups; 7,150 distinct active Lean modules; 12,946 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -2521,6 +2521,16 @@ One new arbitrary-width module. A returning neutral RIGHT cap for fixedCarry 0 o
 **Endpoint registry:** [lean/registry.d/NeutralRightFixedCarryHead.json](<../lean/registry.d/NeutralRightFixedCarryHead.json>). **Modules:** 1. **Endpoint registrations:** 5.
 
 **Root modules:** [P196.NeutralNineCap.FixedCarryHead](<../lean/P196/NeutralNineCap/FixedCarryHead.lean>).
+
+## NeutralRightWidthSevenBlocks01
+
+**registered-result** — Exact RIGHT7 blocks 9,9 and 9,8 with shared certificate and prefix interfaces
+
+Four new modules only. Two exact completed leading-pair blocks receive separate literal kernel obligations; the same full 228-edge check, signed alternating charge and prescribed offsets 0/2 are retained. Generic BlockCheck and symbolic PrefixScope are compiled once. No other leading pair, arbitrary carry function, positive cap or First228 witness is asserted.
+
+**Endpoint registry:** [lean/registry.d/NeutralRightWidthSevenBlocks01.json](<../lean/registry.d/NeutralRightWidthSevenBlocks01.json>). **Modules:** 4. **Endpoint registrations:** 16.
+
+**Root modules:** [P196.NeutralNineRightWidthSevenConstruction.BlockCheck](<../lean/P196/NeutralNineRightWidthSevenConstruction/BlockCheck.lean>), [P196.NeutralNineRightWidthSevenConstruction.PrefixScope](<../lean/P196/NeutralNineRightWidthSevenConstruction/PrefixScope.lean>), [P196.NeutralNineRightWidthSevenConstruction.Block99](<../lean/P196/NeutralNineRightWidthSevenConstruction/Block99.lean>), [P196.NeutralNineRightWidthSevenConstruction.Block98](<../lean/P196/NeutralNineRightWidthSevenConstruction/Block98.lean>).
 
 ## OddPredecessorTargetCensus
 
