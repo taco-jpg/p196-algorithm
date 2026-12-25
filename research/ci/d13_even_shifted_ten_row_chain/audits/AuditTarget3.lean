@@ -1,4 +1,0 @@
-import P196.UniformSixRelaxationProbe.FinitePhysicalTenRowGapMonitor
-#print axioms UniformSixRelaxationProbe.FinitePhysicalTenRowGapMonitor.fields_no_ten_row_word
-#print axioms UniformSixRelaxationProbe.FinitePhysicalTenRowGapMonitor.fields_packed_monitorOK
-#print axioms UniformSixRelaxationProbe.FinitePhysicalTenRowGapMonitor.first228_packed_monitorOK

@@ -1,4 +1,0 @@
-import P196.UniformSixRelaxationProbe.FinitePhysicalEightWordMonitors
-#print axioms UniformSixRelaxationProbe.FinitePhysicalEightWordMonitors.fields_no_eight_word
-#print axioms UniformSixRelaxationProbe.FinitePhysicalEightWordMonitors.fields_family_monitorOK
-#print axioms UniformSixRelaxationProbe.FinitePhysicalEightWordMonitors.first228_family_monitorOK

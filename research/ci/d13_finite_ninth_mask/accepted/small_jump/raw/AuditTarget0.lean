@@ -1,3 +1,0 @@
-import P196.UniformSixRelaxationProbe.EvenSmallJumpTurn
-#print axioms UniformSixRelaxationProbe.EvenSmallJumpTurn.even_small_jump_forces_repeat
-#print axioms UniformSixRelaxationProbe.EvenSmallJumpTurn.first228_even_small_jump_forces_repeat

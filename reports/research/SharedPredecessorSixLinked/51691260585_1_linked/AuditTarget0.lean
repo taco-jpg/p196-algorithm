@@ -1,5 +1,0 @@
-import P196.UniformSixRelaxationProbe.SharedPredecessorSixLinked
-#print axioms UniformSixRelaxationProbe.SharedPredecessorSixLinked.supported_implies_outer
-#print axioms UniformSixRelaxationProbe.SharedPredecessorSixLinked.fields_witness_facts
-#print axioms UniformSixRelaxationProbe.SharedPredecessorSixLinked.fields_supported
-#print axioms UniformSixRelaxationProbe.SharedPredecessorSixLinked.first228_supported

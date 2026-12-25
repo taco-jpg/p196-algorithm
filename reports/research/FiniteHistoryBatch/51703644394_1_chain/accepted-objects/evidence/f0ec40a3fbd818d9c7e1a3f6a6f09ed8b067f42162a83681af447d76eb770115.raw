@@ -1,5 +1,0 @@
-import P196.UniformSixRelaxationProbe.FiniteRetainedHistoryFold
-#print axioms UniformSixRelaxationProbe.FiniteRetainedHistoryFold.finite_history_fold
-#print axioms UniformSixRelaxationProbe.FiniteRetainedHistoryFold.lifted_history_value
-#print axioms UniformSixRelaxationProbe.FiniteRetainedHistoryFold.fields_finite_history_fold
-#print axioms UniformSixRelaxationProbe.FiniteRetainedHistoryFold.first228_finite_history_fold

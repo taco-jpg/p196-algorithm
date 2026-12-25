@@ -1,4 +1,0 @@
-import P196.UniformSixRelaxationProbe.LinkedEightRowLowTwo
-#print axioms UniformSixRelaxationProbe.LinkedEightRowLowTwo.linked_prefix_target_ne_nine
-#print axioms UniformSixRelaxationProbe.LinkedEightRowLowTwo.no_eight_row_low_two
-#print axioms UniformSixRelaxationProbe.LinkedEightRowLowTwo.first228_no_eight_row_low_two
