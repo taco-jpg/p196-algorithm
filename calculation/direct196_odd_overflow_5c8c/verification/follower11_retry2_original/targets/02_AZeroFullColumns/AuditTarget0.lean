@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroFullColumns
+#print axioms Direct196Overflow.AZeroFullColumns.actual_transition_full
+#print axioms Direct196Overflow.AZeroFullColumns.actual_emit_full

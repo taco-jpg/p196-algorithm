@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.FirstHitTwoTailFrontier
+#print axioms Direct196Overflow.FirstHitTwoTailFrontier.actual_first_hit_overflow_two_tail_frontier
+#print axioms Direct196Overflow.FirstHitTwoTailFrontier.actual_first_hit_overflow_two_tail_frontier_all_times
