@@ -18,7 +18,7 @@ sys.dont_write_bytecode = True
 SCHEMA = "p196-r64-middle-repair-five-nine-native-v1"
 EXACT_TARGETS = (
     ("P196.Actual196NongrowthAdjacency.OuterElevenMiddleSixthSupport",
-     "3948bf2b630b8f12898d27879a202361fa77623ec8417abacef85e69b241cb2f",
+     "d618a9434c14472872dd9233c145e1bd703f52ac76d4a7e82b9fca5933224092",
      "6ff57ba3cb646c809761a907043698c8bfe4f8c663eea0908be442514f8ef9e0"),
     ("P196.Actual196NongrowthAdjacency.OuterElevenFiveNineFuture",
      "97e8d8ffe29c48a8909dcba7314316c0e64d523f00cabdd274a4af89517a21b1",
@@ -29,7 +29,7 @@ EXACT_ENDPOINTS = {
     EXACT_TARGETS[1][0]: EXACT_TARGETS[1][0] + ".actual196_0001000_eleven_five_nine_future",
 }
 TASK = "p196-r64-middle-repair-five-nine-native-35-2-2"
-BRANCH = "research/f86-middle-five-nine-repair-retry4-20261225"
+BRANCH = "research/f86-middle-five-nine-repair-retry5-20261225"
 SCOPE = {"accepted_inputs": 35, "new_modules": 2, "new_endpoints": 2, "native_stages": 6}
 LIMITS = {"memory_bytes": 8589934592, "cpu_seconds": 1200,
           "wall_seconds": 1200, "cpus": 1, "stack_bytes": 67108864}
@@ -339,6 +339,21 @@ def preflight(packet, pins):
         "source_reviews/MIDDLE_SCALAR_CONTEXT_INDEPENDENT_REVIEW_BINDINGS.json",
         "source_reviews/MIDDLE_SIMPLIFICATION_INDEPENDENT_SOURCE_REVIEW.json",
         "source_reviews/MIDDLE_SIMPLIFICATION_INDEPENDENT_BINDINGS.json",
+        "source_reviews/MIDDLE_NAT_TABLE_INDEPENDENT_SOURCE_REVIEW.json",
+        "source_reviews/MIDDLE_NAT_TABLE_INDEPENDENT_BINDINGS.json",
+        "source_provenance/middle_concrete_nat_table/EXACT_SOURCE_DELTA.json",
+        "source_provenance/middle_concrete_nat_table/draft/OuterElevenMiddleSixthSupport.lean.txt",
+        "source_provenance/middle_concrete_nat_table/original/OuterElevenMiddleSixthSupport.lean.txt",
+        "source_provenance/middle_concrete_nat_table/diagnostic/variant01/LOCAL_DIAGNOSTIC_RECEIPT.json",
+        "source_provenance/middle_concrete_nat_table/diagnostic/variant01/LOCAL_RUNTIME_BEFORE.json",
+        "source_provenance/middle_concrete_nat_table/diagnostic/variant01/LOCAL_RUNTIME_AFTER.json",
+        "source_provenance/middle_concrete_nat_table/diagnostic/variant01/FiniteDiagnostic01.lean",
+        "source_provenance/middle_concrete_nat_table/diagnostic/variant01/FiniteDiagnostic01.compile.log",
+        "actual_51835349576_1/FAILURE_DIAGNOSTIC.json",
+        "actual_51835349576_1/ROOT_SEMANTIC_CHECKS.json",
+        "actual_51835349576_1/r64-middle-five-nine-native/evidence/run.json",
+        "actual_51835349576_1/r64-middle-five-nine-native/evidence/OuterElevenMiddleSixthSupport.compile.log",
+        "actual_51835349576_1/r64-middle-five-nine-native/lean/P196/Actual196NongrowthAdjacency/OuterElevenMiddleSixthSupport.lean",
         "source_provenance/middle_finite_simp/SOURCE_DELTA.json",
         "source_provenance/middle_finite_simp/draft/OuterElevenMiddleSixthSupport.lean.txt",
         "actual_51827954168_1/OUTCOME.json",
@@ -761,14 +776,14 @@ def preflight(packet, pins):
          "Authentic expanded-conjunction failure or no-acceptance qualification differs")
     simp_review = read_json(packet / "source_reviews/MIDDLE_SIMPLIFICATION_INDEPENDENT_SOURCE_REVIEW.json")
     simp_delta = read_json(packet / "source_provenance/middle_finite_simp/SOURCE_DELTA.json")
-    simp_path = packet / targets[0]["source_file"]
+    simp_path = packet / "source_provenance/middle_finite_simp/draft/OuterElevenMiddleSixthSupport.lean.txt"
     simp_text = simp_path.read_text()
     need(files["source_reviews/MIDDLE_SIMPLIFICATION_INDEPENDENT_SOURCE_REVIEW.json"] == "fd3924fb53b790d40effd9da20d118a6cb60566c24172e0beaa741ec2c29884c"
          and files["source_reviews/MIDDLE_SIMPLIFICATION_INDEPENDENT_BINDINGS.json"] == "436e9b3ea9e9a120a9df02102c88627ee8d269105f725e3e2c9409592caa7dbe"
          and simp_review["schema"] == 1 and simp_review["status"] == "PASS_UNCOMPILED"
          and simp_review["candidate"]["commit"] == "207c2d76d37ca12e28495bff8c66f84040b2db62"
          and simp_review["candidate"]["sole_parent"] == "b49af3430f3558ee9dc9b1a8f4a0613a4e485772"
-         and simp_review["source"]["sha256"] == digest(simp_path) == EXACT_TARGETS[0][1]
+         and simp_review["source"]["sha256"] == digest(simp_path) == "3948bf2b630b8f12898d27879a202361fa77623ec8417abacef85e69b241cb2f"
          and simp_review["source"]["bytes"] == simp_path.stat().st_size == 49614
          and simp_review["audit"]["sha256"] == EXACT_TARGETS[0][2]
          and simp_review["audit"]["bytes"] == 3285
@@ -782,7 +797,7 @@ def preflight(packet, pins):
     need(simp_delta["schema"] == 1 and simp_delta["status"] == "SOURCE_ONLY_UNCOMPILED"
          and simp_delta["original_source"]["sha256"] == digest(leaf_path)
          and simp_delta["original_source"]["bytes"] == leaf_path.stat().st_size == 49616
-         and simp_delta["current_source"]["sha256"] == EXACT_TARGETS[0][1]
+         and simp_delta["current_source"]["sha256"] == "3948bf2b630b8f12898d27879a202361fa77623ec8417abacef85e69b241cb2f"
          and simp_delta["current_source"]["bytes"] == 49614
          and simp_delta["current_audit"]["sha256"] == EXACT_TARGETS[0][2]
          and simp_delta["replacement"] == {"before": "    all_goals decide\n", "after": "    all_goals simp\n", "occurrences": 1, "reverse_exact": True},
@@ -809,6 +824,83 @@ def preflight(packet, pins):
          and simp_review["actual_failure"]["run_id"] == 51827954168
          and simp_review["actual_failure"]["no_object_replay_audit_or_FiveNine"] is True,
          "Authentic finite-leaf failure or no-acceptance qualification differs")
+    nat_review = read_json(packet / "source_reviews/MIDDLE_NAT_TABLE_INDEPENDENT_SOURCE_REVIEW.json")
+    nat_delta = read_json(packet / "source_provenance/middle_concrete_nat_table/EXACT_SOURCE_DELTA.json")
+    nat_path = packet / targets[0]["source_file"]
+    nat_text = nat_path.read_text()
+    need(files["source_reviews/MIDDLE_NAT_TABLE_INDEPENDENT_SOURCE_REVIEW.json"] == "25992bbdc475ed1fdf8d55a34a2151be2fa88ab46b681a956682ce4c5088313c"
+         and files["source_reviews/MIDDLE_NAT_TABLE_INDEPENDENT_BINDINGS.json"] == "455542bad4ba1bb6d1302461cdac1dedc9fab6fdbc46b8c9772ce6985ad88ab8"
+         and nat_review["schema"] == 1 and nat_review["status"] == "PASS_UNCOMPILED"
+         and nat_review["candidate"]["commit"] == "963b79e9f216f41ec1ca8f19ca50385f5d3335e5"
+         and nat_review["source"]["sha256"] == digest(nat_path) == EXACT_TARGETS[0][1]
+         and nat_review["source"]["bytes"] == nat_path.stat().st_size == 50431
+         and nat_review["audit"]["sha256"] == EXACT_TARGETS[0][2]
+         and nat_review["audit"]["bytes"] == 3285
+         and nat_review["endpoint"] == EXACT_ENDPOINTS[EXACT_TARGETS[0][0]]
+         and nat_review["exact_source_scope"] == {"new_modules": 1, "endpoints": 1},
+         "Genuine concrete-Nat finite-table source/type review differs")
+    need(nat_delta["schema"] == 1
+         and nat_delta["status"] == "EXACT_ONE_PROOF_SPAN_REPLACEMENT"
+         and nat_delta["original_source"]["sha256"] == digest(simp_path)
+         and nat_delta["original_source"]["bytes"] == simp_path.stat().st_size == 49614
+         and nat_delta["candidate_source"]["sha256"] == EXACT_TARGETS[0][1]
+         and nat_delta["candidate_source"]["bytes"] == 50431
+         and nat_delta["audit"]["sha256"] == EXACT_TARGETS[0][2]
+         and len(nat_delta["replacements"]) == 1
+         and nat_delta["finite_domain"] ==
+             {"z": "Fin 19", "u": "Fin 2", "v": "Fin 2", "w": "Fin 2", "k": "Fin 2", "assignments": 304}
+         and nat_delta["all_other_source_bytes_identical"] is True,
+         "Exact concrete-Nat proof replacement differs")
+    nat_change = nat_delta["replacements"][0]
+    need(len(nat_change["old"].encode()) == nat_change["old_bytes"] == 220
+         and len(nat_change["new"].encode()) == nat_change["new_bytes"] == 1037
+         and simp_text.count(nat_change["old"]) == nat_text.count(nat_change["new"]) == 1
+         and simp_text.replace(nat_change["old"], nat_change["new"], 1) == nat_text
+         and nat_text.replace(nat_change["new"], nat_change["old"], 1) == simp_text
+         and nat_text == (packet / "source_provenance/middle_concrete_nat_table/draft/OuterElevenMiddleSixthSupport.lean.txt").read_text()
+         and simp_text == (packet / "source_provenance/middle_concrete_nat_table/original/OuterElevenMiddleSixthSupport.lean.txt").read_text()
+         and simp_text == (packet / "actual_51835349576_1/r64-middle-five-nine-native/lean/P196/Actual196NongrowthAdjacency/OuterElevenMiddleSixthSupport.lean").read_text(),
+         "Concrete-Nat forward/inverse does not preserve the authentic failed source")
+    nat_failure = read_json(packet / "actual_51835349576_1/FAILURE_DIAGNOSTIC.json")
+    nat_run = read_json(packet / "actual_51835349576_1/r64-middle-five-nine-native/evidence/run.json")
+    need(files["actual_51835349576_1/r64-middle-five-nine-native/evidence/run.json"] ==
+             "690b6f3609226bbe61493af01c0e13c023c19a027b9d8af0a8274d15aa5d82e1"
+         and files["actual_51835349576_1/r64-middle-five-nine-native/evidence/OuterElevenMiddleSixthSupport.compile.log"] ==
+             "37913a886dfdaeac3c975a231f666298cf89f349a7d0e96b181bbb4720a0d344"
+         and nat_failure["status"] == "FAILED_NO_ACCEPTANCE"
+         and nat_failure["no_olean"] is True and nat_failure["no_replay"] is True
+         and nat_failure["no_imported_audit"] is True and nat_failure["five_nine_not_executed"] is True
+         and nat_run["native_processes_started"] == 1 and nat_run["targets"] == []
+         and len(nat_run["stages"]) == 1 and nat_run["stages"][0]["stage"] == "compile"
+         and nat_run["stages"][0]["returncode"] == 1
+         and nat_run["stages"][0]["log_sha256"] ==
+             files["actual_51835349576_1/r64-middle-five-nine-native/evidence/OuterElevenMiddleSixthSupport.compile.log"],
+         "Authentic retry4 unsolved-goal failure or no-acceptance qualification differs")
+    finite_diag = read_json(packet / "source_provenance/middle_concrete_nat_table/diagnostic/variant01/LOCAL_DIAGNOSTIC_RECEIPT.json")
+    finite_post = read_json(packet / "source_provenance/middle_concrete_nat_table/diagnostic/variant01/LOCAL_RUNTIME_AFTER.json")
+    need(files["source_provenance/middle_concrete_nat_table/diagnostic/variant01/LOCAL_DIAGNOSTIC_RECEIPT.json"] ==
+             "c21f483081883bc2e5dbd0bf2473fd816b036105dbd0d6804ac3de45d637c6f7"
+         and finite_diag["status"] == "PASS_STANDALONE_FINITE_LEMMA_COMPILE_ONLY"
+         and finite_diag["returncode"] == 0 and finite_diag["timeout"] is False
+         and finite_diag["limits"] == LIMITS and finite_diag["lean_processes_started"] == 1
+         and finite_diag["checker_processes"] == finite_diag["official_replays"] ==
+             finite_diag["project_imports"] == finite_diag["accepted_project_objects"] ==
+             finite_diag["canonical_key_updates"] == 0
+         and finite_diag["full_actual196_module_compiled"] is False
+         and finite_diag["inherited_runtime_admission"] is False
+         and finite_diag["runtime_records_unchanged"] is True
+         and finite_diag["source_records_unchanged"] is True
+         and finite_diag["source"]["sha256"] ==
+             files["source_provenance/middle_concrete_nat_table/diagnostic/variant01/FiniteDiagnostic01.lean"]
+         and finite_diag["log"]["sha256"] ==
+             files["source_provenance/middle_concrete_nat_table/diagnostic/variant01/FiniteDiagnostic01.compile.log"]
+         and finite_diag["runtime_before_file"]["sha256"] ==
+             files["source_provenance/middle_concrete_nat_table/diagnostic/variant01/LOCAL_RUNTIME_BEFORE.json"]
+         and finite_post["status"] == "PASS_COMPLETE_LOCAL_TOOLCHAIN_POSTCHECK"
+         and finite_post["all_records_equal"] is True
+         and finite_post["added"] == finite_post["removed"] == finite_post["changed"] == []
+         and finite_post["full_original_runtime_admission_inferred"] is False,
+         "Separate local finite-only diagnostic was changed or promoted to project acceptance")
     five_review = read_json(packet / "source_reviews/FIVE_NINE_INDEPENDENT_SOURCE_REVIEW.json")
     five_bindings = read_json(packet / "source_reviews/FIVE_NINE_INDEPENDENT_BINDINGS.json")
     five_type = read_json(packet / "authority/FIVE_NINE_PUBLIC_TYPE.json")
@@ -849,13 +941,13 @@ def preflight(packet, pins):
     need(bridge["status"] == "SOURCE_IDENTITY_BRIDGE_NOT_OBJECT_ACCEPTANCE"
          and bridge["original_pending_middle_source"] == original_middle_sha
          and bridge["selected_middle_source"] == EXACT_TARGETS[0][1]
-         and bridge["source_repair_candidate"] == simp_review["candidate"]["commit"]
+         and bridge["source_repair_candidate"] == nat_review["candidate"]["commit"]
          and bridge["source_repair_review"]["sha256"] ==
-             files["source_reviews/MIDDLE_SIMPLIFICATION_INDEPENDENT_SOURCE_REVIEW.json"]
+             files["source_reviews/MIDDLE_NAT_TABLE_INDEPENDENT_SOURCE_REVIEW.json"]
          and bridge["genuine_five_nine_review"]["sha256"] ==
              files["source_reviews/FIVE_NINE_INDEPENDENT_SOURCE_REVIEW.json"]
          and bridge["exact_delta"]["sha256"] ==
-             files["source_provenance/middle_finite_simp/SOURCE_DELTA.json"]
+             files["source_provenance/middle_concrete_nat_table/EXACT_SOURCE_DELTA.json"]
          and bridge["same_middle_public_type_audit_definitions_imports_and_mathematical_public_body"] is True
          and bridge["diagnostic_markers_in_public_body"] is True
          and bridge["old_acceptance_promoted"] is False
