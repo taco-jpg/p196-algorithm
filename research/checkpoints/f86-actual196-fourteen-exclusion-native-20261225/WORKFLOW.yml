@@ -163,6 +163,54 @@ jobs:
               digest=hashlib.file_digest(stream,'sha256').hexdigest()
           print('R64_FOURTEEN_EVIDENCE_SHA256='+digest)
           print('R64_FOURTEEN_EVIDENCE_BYTES='+str(out.stat().st_size))
+          # Read-only console projection after the original archive has been sealed.
+          import base64
+          text_targets={
+              'r64-fourteen-native/evidence/OuterElevenFourteenFutureExclusion.compile.log':None,
+              'r64-fourteen-native/evidence/OuterElevenFourteenFutureExclusion.official_replay.log':None,
+              'r64-fourteen-native/evidence/OuterElevenFourteenFutureExclusion.imported_audit.log':None,
+              'r64-fourteen-native/evidence/run.json':None,
+              'r64-fourteen-native/evidence/imports/P196/Actual196NongrowthAdjacency/OuterElevenTrace27FourthProjection.lean':{'bytes':7703,'sha256':'1f15e051c7d2021718fb6ed7c1c7420c0e2976a0b19aafd662df7f34e8481883'},
+              'r64-fourteen-native/evidence/imports/P196/Actual196NongrowthAdjacency/OuterElevenTrace27FourthScalar.lean':{'bytes':1744,'sha256':'fc6586b0a75efa2fa47c0e666d6a15252f1682c02c7774bb4c73e8b7b679b77c'},
+          }
+          try:
+              texts={}
+              missing=[]
+              total=0
+              with zipfile.ZipFile(out,'r') as saved:
+                  for name,expected in sorted(text_targets.items()):
+                      meta=manifest['members'].get(name)
+                      if meta is None:
+                          missing.append({'path':name,'reason':'absent_from_preserved_original'})
+                          continue
+                      if type(meta['bytes']) is not int or not 0<=meta['bytes']<=4*1024*1024:
+                          raise RuntimeError('Per-file text projection bound: '+name)
+                      total+=meta['bytes']
+                      if total>8*1024*1024:
+                          raise RuntimeError('Total text projection bound')
+                      if expected is not None and meta!=expected:
+                          raise RuntimeError('Accepted source identity mismatch: '+name)
+                      info=saved.getinfo(name)
+                      if info.is_dir() or info.file_size!=meta['bytes']:
+                          raise RuntimeError('Preserved member metadata mismatch: '+name)
+                      raw=saved.read(info)
+                      if {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}!=meta:
+                          raise RuntimeError('Preserved member content mismatch: '+name)
+                      raw.decode('utf-8')
+                      texts[name]=raw
+              index=[]
+              for name,raw in sorted(texts.items()):
+                  count=max(1,(len(raw)+24575)//24576)
+                  rec={'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'chunks':count}
+                  index.append(rec)
+                  print('P196_EVIDENCE_JSON '+json.dumps({'kind':'file',**rec},separators=(',',':')),flush=True)
+                  for i in range(count):
+                      chunk=raw[i*24576:(i+1)*24576]
+                      print('P196_EVIDENCE_JSON '+json.dumps({'kind':'chunk','path':name,'index':i,'offset':i*24576,'bytes':len(chunk),'sha256':hashlib.sha256(chunk).hexdigest(),'base64':base64.b64encode(chunk).decode('ascii')},separators=(',',':')),flush=True)
+              print('P196_EVIDENCE_JSON '+json.dumps({'kind':'complete','scope':'POST_PRESERVATION_TEXT_PROJECTION','files':index,'expected_paths':sorted(text_targets),'missing_files':missing,'transport_complete':True,'all_expected_members_present':not missing,'original_inner_archive':{'bytes':out.stat().st_size,'sha256':digest},'recorded_job_status':os.environ['P196_R71_JOB_STATUS'],'native_proof_processes':0,'extractor_network_requests':0,'hosted_same_artifact_downloads':0,'original_provider_acquisition_requests':0},separators=(',',':')),flush=True)
+          except Exception as exc:
+              # Projection failure never changes the sealed artifact or native acceptance.
+              print('P196_EVIDENCE_JSON '+json.dumps({'kind':'projection_error','scope':'POST_PRESERVATION_TEXT_PROJECTION','transport_complete':False,'error_type':type(exc).__name__,'message':str(exc),'original_inner_archive':{'bytes':out.stat().st_size,'sha256':digest},'native_proof_processes':0,'extractor_network_requests':0,'hosted_same_artifact_downloads':0,'original_provider_acquisition_requests':0},separators=(',',':')),flush=True)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
