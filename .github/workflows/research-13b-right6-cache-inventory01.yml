@@ -1,0 +1,33 @@
+name: 13b inspect original RIGHT6 cache metadata only
+on:
+  push:
+    branches: [maintenance/13b-right6-cache-inventory-20261223-01]
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: 13b-right6-cache-metadata-inventory01
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Read pinned cache metadata without restoring or executing artifacts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EXPECTED_INTENT_SHA256: 84f90ab6541707531f22e035c4495dad7b86abf8cb0ae213377f338f5bd315ca
+        run: python3 research/checkpoints/13b-neutral-right6-cache-recovery/future/inventory01/cache_inventory.py
+      - name: Preserve exact metadata responses
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 13b-right6-cache-metadata-${{ github.run_id }}-1
+          path: ${{ runner.temp }}/13b-right6-cache-inventory01/
+          if-no-files-found: warn
+          retention-days: 30
