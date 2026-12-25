@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.EvenEightTwelveComplementStencil
+open UniformSixRelaxationProbe.EvenEightTwelveComplementStencil
+#print axioms complement_rules
+#print axioms depth_five_gap
+#print axioms fields_deep_rules
