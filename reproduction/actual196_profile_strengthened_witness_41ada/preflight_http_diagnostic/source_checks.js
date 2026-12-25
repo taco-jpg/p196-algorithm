@@ -1,0 +1,45 @@
+function validateThreeRoleDiagnostic(data,H) {
+ const checks=[];function need(ok,label){if(!ok)throw Error(label);checks.push(label);}
+ const {plan,planRaw,script,workflow,originalCoordinator,originalFailure,originalStdout}=data;
+ need(H(planRaw).sha256===script.match(/PLAN_SHA = '([0-9a-f]{64})'/)[1],"exact literal plan");
+ need(H(originalCoordinator).sha256===plan.original_coordinator_sha256,"unchanged original coordinator");
+ need(H(originalFailure).sha256===plan.original_failure_sha256,"exact original raw failure");
+ need(H(originalStdout).sha256===plan.original_stdout_sha256,"exact original once-collected stdout");
+ need(H(workflow).sha256===plan.workflow_sha256,"exact workflow");
+ const head="c6f710f8bd79d618e8d5a0665f108fba114cfe8c",run=51780042933;
+ const roles=[{role:"original_source_commit",relative:"git/commits/"+head},{role:"original_run",relative:"actions/runs/"+run},{role:"original_source_run_listing",relative:"actions/runs?head_sha="+head+"&per_page=100"}];
+ need(JSON.stringify(plan.roles)===JSON.stringify(roles),"exact three original roles");
+ need(plan.original_source_commit===head&&plan.original_run_id===run&&plan.original_job_id===160077127714,"original provider identity");
+ const failure=JSON.parse(originalFailure);need(failure.phase==="SOURCE_AND_DISPATCH_PREFLIGHT"&&failure.error_class==="HTTPError","observed error scope only");
+ for(const k of ["target_source_compilations","metadata_freezer_invocations","official_wrapper_invocations","old_import_compiles","old_proof_replays"])need(Number.isInteger(failure[k])&&failure[k]===0,"original integer zero "+k);
+ need(plan.maximum_get_attempts===3&&plan.get_attempts_per_role===1&&plan.request_timeout_seconds===60,"bounded role budget");
+ need((script.match(/opener\.open\(/g)||[]).length===1,"one request call site");
+ need(script.includes("for role, relative in ROLES:")&&script.includes("role not in attempted and len(attempted) < 3")&&script.includes("attempted.add(role)"),"fixed once-only role dispatch");
+ need(script.includes("method='GET'")&&!script.includes("method='POST'")&&!script.includes("method='PUT'"),"GET only");
+ const headers="headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json',\n                 'X-GitHub-Api-Version': '2022-11-28'}";
+ need(originalCoordinator.includes(headers)&&script.includes(headers),"same original request headers");
+ need(script.includes("opener.open(request, timeout=60)")&&originalCoordinator.includes(".open(request, timeout=60)"),"same original timeout");
+ const redirect="class NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        return None";
+ need(script.includes(redirect)&&originalCoordinator.includes(redirect),"same no-redirect handler");
+ need(!/\b(?:response|error)\.read\s*\(/.test(script),"no response-body read call");
+ need(!/geturl\s*\(|headers\[['"]Location|headers\.get\(['"]Location/.test(script),"no redirect target export");
+ need(!/str\(error\)|repr\(error\)|error\.reason|error\.read/.test(script),"no original error text export");
+ need(script.includes("r'[0-9]{1,20}'")&&script.includes("len(values) == 1"),"only bounded single numeric headers");
+ need(JSON.stringify(plan.allowed_numeric_headers)===JSON.stringify(["x-ratelimit-limit","x-ratelimit-remaining","x-ratelimit-used","x-ratelimit-reset","retry-after"]),"exact header allowlist");
+ need(script.includes("record.update({'http_status': status")&&script.includes("status = error.code")&&script.includes("status = response.status"),"observed status retained on success and HTTP error");
+ need(script.includes("error.close()")&&script.includes("with opener.open"),"responses closed without body reads");
+ need(script.includes("'historical_http_status_not_inferred': True")&&script.includes("'proof_acceptance': False"),"no historical or proof acceptance inference");
+ need(!/\bimport (?:subprocess|importlib|zipfile|gzip)\b|\bfrom (?:subprocess|importlib|zipfile|gzip)\b|\b(?:eval|exec)\(/.test(script),"no execution or archive helpers");
+ need(!script.includes("/artifacts")&&!script.includes("upload-artifact")&&!script.includes("create_blob"),"no artifact or Git-write operation");
+ need(script.includes("sys.flags.optimize == 0")&&workflow.includes('python3 -B -E "$PACKAGE/probe_original_metadata.py"'),"nonoptimized isolated Python");
+ need(workflow.includes("contents: read")&&workflow.includes("actions: read")&&!workflow.includes(": write"),"read-only workflow permissions");
+ need(!workflow.includes("upload-artifact")&&!workflow.includes("workflow_dispatch")&&!workflow.includes("schedule:"),"no artifact upload or secondary trigger");
+ need(workflow.includes("cancel-in-progress: false")&&workflow.includes("timeout-minutes: 10"),"bounded single diagnostic workflow");
+ need(script.includes("len(manifest['files']) == 11")&&script.includes("EXACT_SOURCE_FILE_SET_REQUIRED"),"complete fixed source map");
+ need(script.includes("review['status'] == plan['required_review_status']")&&script.includes("review['reviewed_commit'] == dispatch['expected_parent']"),"independent reviewed dispatch required");
+ need(script.includes("type(review['maximum_get_attempts']) is int")&&script.includes("type(review['response_body_read_calls']) is int"),"strict numeric scope review");
+ need(script.includes("NEVER_REPEAT_THIS_DIAGNOSTIC")&&script.includes("(evidence / 'started.json').open('x')"),"fresh local once-only marker");
+ for(const k of ["restoration_calls","metadata_freezer_calls","compiler_calls","checker_calls","proof_calls","artifact_calls","git_writes"])need(plan[k]===0,"diagnostic excluded scope "+k);
+ need(plan.actual_run_id===null&&plan.actual_job_id===null&&plan.actual_http_observations===null,"future actual observations unbound");
+ return {schema:"p196-joint-three-role-http-diagnostic-static-checks-v1",status:"PASS",checks:checks.length,check_labels:checks,plan_sha256:H(planRaw).sha256,script_sha256:H(script).sha256,workflow_sha256:H(workflow).sha256,source_validation_only:true,Python_AST_calls:0,network_calls:0,metadata_probe_invocations:0,proof_calls:0,artifact_calls:0,refs_changed:0};
+}
