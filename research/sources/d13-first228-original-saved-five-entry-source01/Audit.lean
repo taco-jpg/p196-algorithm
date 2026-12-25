@@ -1,3 +1,0 @@
-import P196.UniformSixRelaxationProbe.First228OriginalSavedFiveEntry
-
-#print axioms UniformSixRelaxationProbe.First228OriginalSavedFiveEntry.first228_visible_return_original_saved_five

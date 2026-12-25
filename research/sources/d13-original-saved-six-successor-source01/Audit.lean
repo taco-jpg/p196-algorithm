@@ -1,4 +1,0 @@
-import P196.UniformSixRelaxationProbe.SavedSixSuccessorCoverage
-#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCoverage.saved_six_of_composable_seeds
-#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCoverage.saved_six_of_retained_four_arrow
-#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCoverage.certificate_of_blocks

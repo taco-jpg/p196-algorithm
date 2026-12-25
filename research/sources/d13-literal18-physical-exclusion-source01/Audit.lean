@@ -1,3 +1,0 @@
-import P196.UniformSixRelaxationProbe.SeventeenTenRowGapPhysicalExclusion
-#print axioms UniformSixRelaxationProbe.SeventeenTenRowGapPhysicalExclusion.fields_no_literal18_window
-#print axioms UniformSixRelaxationProbe.SeventeenTenRowGapPhysicalExclusion.first228_no_literal18_window

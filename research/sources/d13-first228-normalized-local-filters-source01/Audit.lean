@@ -1,2 +1,0 @@
-import P196.UniformSixRelaxationProbe.First228NormalizedLocalFilters
-#print axioms UniformSixRelaxationProbe.First228NormalizedLocalFilters.first228_normalized_necessary_filters

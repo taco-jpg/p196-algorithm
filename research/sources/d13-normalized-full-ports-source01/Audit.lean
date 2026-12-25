@@ -1,5 +1,0 @@
-import P196.UniformSixRelaxationProbe.FiniteNormalizedFullPorts
-
-#print axioms UniformSixRelaxationProbe.FiniteNormalizedFullPorts.fields_normalized_high_right
-#print axioms UniformSixRelaxationProbe.FiniteNormalizedFullPorts.fields_observed_high_right
-#print axioms UniformSixRelaxationProbe.FiniteNormalizedFullPorts.first228_observed_high_right

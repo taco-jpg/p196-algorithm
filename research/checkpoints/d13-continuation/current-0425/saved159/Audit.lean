@@ -1,8 +1,0 @@
-import P196.UniformSixRelaxationProbe.SavedCore159Adjacency
-#print axioms UniformSixRelaxationProbe.SavedCore159Adjacency.table_shape
-#print axioms UniformSixRelaxationProbe.SavedCore159Adjacency.core_valid
-#print axioms UniformSixRelaxationProbe.SavedCore159Adjacency.saved_adjacency_exact
-#print axioms UniformSixRelaxationProbe.SavedCore159Adjacency.saved_index_bound
-#print axioms UniformSixRelaxationProbe.SavedCore159Adjacency.saved_edge_iff_successor
-#print axioms UniformSixRelaxationProbe.SavedCore159Adjacency.computed_edge_iff_saved
-#print axioms UniformSixRelaxationProbe.SavedCore159Adjacency.computed_edge_saved

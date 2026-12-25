@@ -1,5 +1,0 @@
-import P196.UniformSixRelaxationProbe.NormalizedFourStepTurn
-
-#print axioms UniformSixRelaxationProbe.NormalizedFourStepTurn.odd_four_step_complement_forces_fall
-#print axioms UniformSixRelaxationProbe.NormalizedFourStepTurn.fields_normalized_four_step_forces_rise
-#print axioms UniformSixRelaxationProbe.NormalizedFourStepTurn.first228_normalized_four_step_forces_rise

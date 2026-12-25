@@ -1,2 +1,0 @@
-import P196.UniformSixRelaxationProbe.NormalizedSavedSixPorts
-#print axioms UniformSixRelaxationProbe.NormalizedSavedSixPorts.first228_original_six_support

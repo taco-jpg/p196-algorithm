@@ -1,9 +1,0 @@
-import P196.UniformSixRelaxationProbe.SavedSixSuccessorCertificate.Block10
-#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCertificate.Block10.start_040
-#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCertificate.Block10.successor_040
-#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCertificate.Block10.start_041
-#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCertificate.Block10.successor_041
-#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCertificate.Block10.start_042
-#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCertificate.Block10.successor_042
-#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCertificate.Block10.start_043
-#print axioms UniformSixRelaxationProbe.SavedSixSuccessorCertificate.Block10.successor_043
