@@ -20,4 +20,6 @@ If third34 were13, its actual three-prefix would be[1,16,13]. The existing publi
 
 Seven structural helpers are exact attributed copies from8cea. Three new private symbolic lemmas split only bounded actual quotient bits, using exact partial-edge equations. No enumeration, solver, native constructor, compiler, replay, cache, ledger or ref operation is performed.
 
-Independent root source/API review passed for the exact complete source; see sibling `REVIEW.json`. The first endpoint does not invoke the pending prefix-exclusion theorem, but the module imports that dependency for the second endpoint. The whole module remains uncompiled 和 unreplayed. Original report, argument 和 descriptor bytes are preserved as provenance.
+Independent root source/API review487e passed the original source; see sibling `REVIEW.original.json`. Independent identifier-delta review548856cf passed the exact a219 successor; see sibling `REVIEW.identifier.json`. The first endpoint does not invoke the pending prefix-exclusion theorem, but the module imports that dependency for the second endpoint. The whole module remains uncompiled 和 unreplayed. Original report, argument 和 descriptor bytes are preserved as provenance.
+
+Current sourcea219583f differs only by renaming the proof-local witness prefix to hprefix at its declaration 和 use. The actual SevenProfile run516957 rejected that reserved name; this preventive revision does not claim a compiler diagnosis of this module. See sibling `IDENTIFIER_REVISION.json` 和 `EXACT_DIFF.patch`.
