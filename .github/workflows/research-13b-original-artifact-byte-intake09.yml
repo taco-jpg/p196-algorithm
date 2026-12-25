@@ -1,0 +1,45 @@
+name: 13b preserve one pinned failed Blocks01 original artifact
+on:
+  push:
+    branches: [maintenance/13b-original-artifact-intake-20261223-09]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: 13b-original-artifact-intake-batch09
+  cancel-in-progress: false
+jobs:
+  original-byte-intake:
+    if: github.event_name == 'push' && github.event.created == true && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact data-only collector source
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          base = Path("research/checkpoints/13b-original-artifact-byte-intake/future/batch09/")
+          pins = [["blocks01_failed01","8c616babd49487cd7189a4e9850f3e2858b7df3dcc9d26247224d658f6c243ef"]]
+          for tag, intent_sha in pins:
+              root = base / tag
+              assert hashlib.sha256((root / "intake.py").read_bytes()).hexdigest() == "5e760c37b306bd38117e4e39f19be985518570733dadeb95af76e7921a253103"
+              assert hashlib.sha256((root / "INTENT.json").read_bytes()).hexdigest() == intent_sha
+              ast.parse((root / "intake.py").read_text())
+          PY
+      - name: Preserve exact original bytes blocks01_failed01
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/13b-original-artifact-byte-intake/future/batch09/blocks01_failed01/intake.py
+      - name: Retain original bytes and partial publication journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 13b-original-byte-intake09-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/13b-original-byte-intake
+          if-no-files-found: warn
+          retention-days: 30
