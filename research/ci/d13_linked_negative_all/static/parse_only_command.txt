@@ -1,0 +1,47 @@
+python3 - <<'PY'
+import ast,json,hashlib
+from pathlib import Path
+root=Path('/home/agent/.cache/p196_d13/negative_aggregate_static')
+x=json.loads((root/'input02.json').read_text())
+checks=[]
+def ck(label,ok):
+    assert ok,label
+    checks.append({'check':label,'passed':True})
+parsed={}
+for k in ['gate','wrapper','report','publisher']:
+    a=x['before'][k]; b=x['after'][k]
+    pa=ast.parse(a); pb=ast.parse(b)
+    parsed[k]=(pa,pb)
+    ck(k+':parse_both',True)
+    z=a
+    for e in x['changes'][k]['edits']:
+        ck(k+':forward:'+e['label'],z.count(e['before'])==e['count'])
+        z=z.replace(e['before'],e['after'])
+    ck(k+':forward_exact',z==b)
+    z=b
+    for e in reversed(x['changes'][k]['edits']):
+        ck(k+':reverse:'+e['label'],z.count(e['after'])==e['count'])
+        z=z.replace(e['after'],e['before'])
+    ck(k+':reverse_exact',z==a)
+def fn(src,tree,name):
+    f=next(q for q in tree.body if isinstance(q,(ast.FunctionDef,ast.AsyncFunctionDef)) and q.name==name)
+    return ''.join(src.splitlines(True)[f.lineno-1:f.end_lineno])
+a=x['before']['gate'];b=x['after']['gate'];pa,pb=parsed['gate']
+for name in ['sha','utc','atomic','query','imports','run','audit_axioms','download_pinned_artifact','verify_input_files','run_targets']:
+    ck('unchanged proof function:'+name,fn(a,pa,name)==fn(b,pb,name))
+va=fn(a,pa,'validate_plan');vb=fn(b,pb,'validate_plan')
+ck('validate_plan only dependency count',va.replace("== c['verified_dependency_count'] == 175","== c['verified_dependency_count'] == 199")==vb)
+def constants(tree,names):
+    return {q.targets[0].id:ast.literal_eval(q.value) for q in tree.body if isinstance(q,ast.Assign) and isinstance(q.targets[0],ast.Name) and q.targets[0].id in names}
+c=constants(pb,{'TARGET_SOURCE_PINS','TARGET_ENDPOINTS','LANE_TARGETS'})
+m='P196.UniformSixRelaxationProbe.LinkedSixNegativeCertificates.All'
+ck('one target exact source',c['TARGET_SOURCE_PINS']=={m:'b800de8e6b8d5fd543d289d8e974cd9a3046624bd3157e71c0c533b8cd8f3b9d'})
+ck('two exact audit endpoints',c['TARGET_ENDPOINTS']=={m:['UniformSixRelaxationProbe.LinkedSixNegativeCertificates.all_search_false','UniformSixRelaxationProbe.LinkedSixNegativeCertificates.all_not_supported']})
+ck('one-target chain',c['LANE_TARGETS']=={'chain':[m]})
+c=constants(parsed['wrapper'][1],{'NEGATIVE_BATCHES'})
+ck('all24 exact accepted batch names',c['NEGATIVE_BATCHES']=={f'P196.UniformSixRelaxationProbe.LinkedSixNegativeCertificates.Batch{i:02}' for i in range(24)})
+out={'schema':'p196-negative-all-ast-static.v1','status':'PASS_STATIC_ONLY','operations':'ast.parse, ast.literal_eval of literal constants, and text/hash comparisons only; no imported controller/helper execution','checks':checks,'source_hashes':{k:hashlib.sha256(v.encode()).hexdigest() for k,v in x['after'].items()},'proof_calls':0,'query_calls':0}
+p=root/'AST02.json'
+with p.open('x') as f:json.dump(out,f,indent=2);f.write('\n')
+print(json.dumps({'status':'PASS','checks':len(checks),'path':str(p),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size}))
+PY
