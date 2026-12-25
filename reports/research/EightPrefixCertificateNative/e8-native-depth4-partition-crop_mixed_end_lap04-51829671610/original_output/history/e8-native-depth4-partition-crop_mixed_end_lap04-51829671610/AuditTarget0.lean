@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkCropFollowingObstruction
+#print axioms NeutralNineCap.EightBulkCropFollowingObstruction.crop_in_eight_edges
+#print axioms NeutralNineCap.EightBulkCropFollowingObstruction.no_fixed_anchor_eight_edges
