@@ -24,10 +24,11 @@ def json_bytes(value):
     return (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
 
 COMMANDS = []
+GIT_MAPPING_ARGS = ["-c", "core.packedGitWindowSize=16m", "-c", "core.packedGitLimit=128m"]
 def git(*args, input_bytes=None):
-    p = subprocess.run(["git", "-C", str(ROOT), *args], input=input_bytes,
+    p = subprocess.run(["git", *GIT_MAPPING_ARGS, "-C", str(ROOT), *args], input=input_bytes,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90)
-    COMMANDS.append({"argv": ["git", "-C", "GITHUB_WORKSPACE", *args],
+    COMMANDS.append({"argv": ["git", *GIT_MAPPING_ARGS, "-C", "GITHUB_WORKSPACE", *args],
                      "returncode": p.returncode, "stdout": identity(p.stdout),
                      "stderr": identity(p.stderr)})
     return p
@@ -55,9 +56,14 @@ def main():
     assert os.environ["GITHUB_REPOSITORY"] == CONTEXT["repository"]
     assert os.environ["GITHUB_REF_NAME"] == CONTEXT["branch"]
     assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+    assert CONTEXT["git_mapping_settings"] == {
+        "core.packedGitWindowSize": 16777216, "core.packedGitLimit": 134217728}
+    for key, value in CONTEXT["git_mapping_settings"].items():
+        assert required_text("config", "--type=int", "--get", key) == str(value), key
     head = required_text("rev-parse", "HEAD")
     assert head == os.environ["GITHUB_SHA"]
-    assert required_text("rev-parse", "HEAD^") == CONTEXT["failed_commit"]
+    assert required_text("rev-parse", "HEAD^") == CONTEXT["expected_parent"]
+    assert required_text("rev-parse", CONTEXT["expected_parent"] + "^") == CONTEXT["failed_commit"]
     assert required_text("rev-list", "--count", "HEAD^..HEAD") == "1"
     assert required_text("rev-parse", CONTEXT["failed_commit"] + "^{tree}") == CONTEXT["failed_tree"]
     assert required_text("rev-parse", CONTEXT["base_commit"] + "^{tree}") == CONTEXT["base_tree"]
@@ -76,6 +82,8 @@ def main():
               "status": "STARTED_READ_ONLY_DIAGNOSTIC", "source_commit": head,
               "run_id": int(os.environ["GITHUB_RUN_ID"]), "run_attempt": 1,
               "failed_commit": CONTEXT["failed_commit"], "base_commit": base,
+              "diagnostic_predecessor": CONTEXT["expected_parent"],
+              "git_mapping_settings": CONTEXT["git_mapping_settings"],
               "compiler_invocations": 0, "validator_invocations": 0, "artifact_downloads": 0,
               "predicate_evaluations": 0, "original_queries": 0}
     intent_pin = save("intent.json", json_bytes(before))
