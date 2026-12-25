@@ -1,0 +1,142 @@
+{
+  "schema": "p196-d64b-frozen-vector-exclusion-controls-transformations-v1",
+  "accepted_template": "EarlierStructure",
+  "prepared_controls": {
+    "git_blob": "1a3854559db30aeca714eeec5bcd3e862e3ec13e",
+    "sha256": "5df5604929245f43a1032af0e82ce695b28ec97eff96eace8af9b26a06530446",
+    "bytes": 50330
+  },
+  "workflow": {
+    "body": "name: research-d64b-frozen-vector-exclusion-gates\non:\n  push:\n    branches: [research/d64b-whole174-exclusion]\npermissions:\n  contents: read\nconcurrency:\n  group: research-d64b-frozen-vector-exclusion-gates-8d511dde\n  cancel-in-progress: false\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    timeout-minutes: 180\n    env:\n      LEAN_NUM_THREADS: \"1\"\n      KERNEL_REPLAY_JOBS: \"1\"\n      KERNEL_REPLAY_BATCH_SIZE: \"1\"\n      KERNEL_REPLAY_BUDGET_MIN: \"90\"\n      PYTHONUNBUFFERED: \"1\"\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 3\n          persist-credentials: false\n      - name: Bind exact branch, sources, registry, and unchanged verifier\n        id: preflight\n        run: python3 research/checkpoints/d64b-frozen-vector-exclusion-gates/preflight.py\n      - name: Install pinned Lean\n        run: |\n          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none\n          echo \"$HOME/.elan/bin\" >> \"$GITHUB_PATH\"\n      - name: Restore canonical build and replay progress\n        uses: actions/cache/restore@v4\n        with:\n          path: lean/.lake\n          key: d64b-frozen-vector-exclusion-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}\n          restore-keys: |\n            d64b-frozen-vector-exclusion-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-whole174-exclusion-${{ hashFiles('lean/lean-toolchain') }}-\n      - name: Generate and check catalog and local references\n        id: catalog\n        timeout-minutes: 20\n        run: |\n          set -euo pipefail\n          receipt_dir=\"$RUNNER_TEMP/d64b-frozen-vector-exclusion-gates\"\n          mkdir -p \"$receipt_dir\"\n          python3 tools/research_catalog.py --write 2>&1 | tee \"$receipt_dir/catalog-write.log\"\n          python3 tools/research_catalog.py --check 2>&1 | tee \"$receipt_dir/catalog-check.log\"\n          python3 tools/check_references.py --check 2>&1 | tee \"$receipt_dir/references-check.log\"\n      - name: Canonical changed-source compilation, official replay, and endpoint audit\n        id: verification\n        timeout-minutes: 140\n        run: |\n          set -uo pipefail\n          ulimit -v 8388608\n          ulimit -t 1200\n          receipt_dir=\"$RUNNER_TEMP/d64b-frozen-vector-exclusion-gates\"\n          mkdir -p \"$receipt_dir\"\n          set +e\n          git -C \"$GITHUB_WORKSPACE\" diff --name-only --no-renames -z 3df8c78645d2d8cf001462bd0a61891abebdbefe -- > \"$receipt_dir/changed_diff.paths0\" 2> \"$receipt_dir/changed_diff.stderr\"\n          changed_diff_status=$?\n          printf '%s\\n' \"$changed_diff_status\" > \"$receipt_dir/changed_diff.returncode\"\n          git -C \"$GITHUB_WORKSPACE\" ls-files --others --exclude-standard -z > \"$receipt_dir/changed_untracked.paths0\" 2> \"$receipt_dir/changed_untracked.stderr\"\n          changed_untracked_status=$?\n          printf '%s\\n' \"$changed_untracked_status\" > \"$receipt_dir/changed_untracked.returncode\"\n          printf 'D64B_CHANGED_SCOPE_RETURN_CODES diff=%s untracked=%s\\n' \"$changed_diff_status\" \"$changed_untracked_status\"\n          if test \"$changed_diff_status\" -ne 0 || test \"$changed_untracked_status\" -ne 0; then\n            cat \"$receipt_dir/changed_diff.stderr\" \"$receipt_dir/changed_untracked.stderr\"\n            printf '%s\\n' 1 > \"$receipt_dir/verification_exit_code.txt\"\n            exit 1\n          fi\n          if test -f lean/.lake/kernel-replay-ok.json; then\n            cp lean/.lake/kernel-replay-ok.json \"$receipt_dir/kernel-replay-before.json\"\n          else\n            printf '%s\\n' '{}' > \"$receipt_dir/kernel-replay-before.json\"\n          fi\n          python3 tools/verify.py --changed 3df8c78645d2d8cf001462bd0a61891abebdbefe --report-json \"$receipt_dir/verification.json\" 2>&1 | tee \"$receipt_dir/verification.log\"\n          verify_status=${PIPESTATUS[0]}\n          printf '%s\\n' \"$verify_status\" > \"$receipt_dir/verification_exit_code.txt\"\n          exit \"$verify_status\"\n      - name: Bind and preserve completed or partial outcomes\n        if: always()\n        env:\n          PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}\n          CATALOG_OUTCOME: ${{ steps.catalog.outcome }}\n          VERIFICATION_OUTCOME: ${{ steps.verification.outcome }}\n        run: python3 research/checkpoints/d64b-frozen-vector-exclusion-gates/collect.py\n      - name: Preserve generated catalog without a repository write\n        if: always()\n        run: |\n          receipt_dir=\"$RUNNER_TEMP/d64b-frozen-vector-exclusion-gates\"\n          mkdir -p \"$receipt_dir\"\n          git diff --binary -- docs > \"$receipt_dir/catalog.patch\"\n          if test -d docs/catalog; then\n            tar -czf \"$receipt_dir/generated-catalog.tar.gz\" docs/catalog docs/RESEARCH_INDEX.md docs/FILE_INDEX.md\n          fi\n      - name: Upload exact sources, receipts, traces, and diagnostics\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: d64b-frozen-vector-exclusion-gates-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/d64b-frozen-vector-exclusion-gates\n          if-no-files-found: error\n          retention-days: 30\n      - name: Save reusable canonical build and replay progress\n        if: always()\n        uses: actions/cache/save@v4\n        with:\n          path: lean/.lake\n          key: d64b-frozen-vector-exclusion-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}\n",
+    "pin": {
+      "git_blob": "1a31fca4f604d47b24aaa0aefc31d6d1ff36b3d6",
+      "sha256": "2984460c0b686dd3fa92b789d3b443b735a7bedbfbec75f87ce8fb303536c7c8",
+      "bytes": 5508
+    },
+    "template": {
+      "git_blob": "b744314ef5b34364617c55306d3f2298f20edb1b",
+      "sha256": "640605b6601610a0a0e0f8ec175b30d3eb27d3b7c8fd8e0860c09009cdfd4539",
+      "bytes": 6093
+    },
+    "edits": [
+      {
+        "label": "lane",
+        "old": "d64b-closing-prefix86-earlier-structure",
+        "new": "d64b-frozen-vector-exclusion",
+        "count": 13
+      },
+      {
+        "label": "same_owned_branch",
+        "old": "branches: [research/d64b-frozen-vector-exclusion]",
+        "new": "branches: [research/d64b-whole174-exclusion]",
+        "count": 1
+      },
+      {
+        "label": "accepted_base",
+        "old": "36b7cf0b443a424a8dc6bfec9f7337afeb62847f",
+        "new": "3df8c78645d2d8cf001462bd0a61891abebdbefe",
+        "count": 2
+      },
+      {
+        "label": "source_group",
+        "old": "gates-337473e3",
+        "new": "gates-8d511dde",
+        "count": 1
+      },
+      {
+        "label": "same_branch_cache_reuse",
+        "old": "            d64b-frozen-vector-exclusion-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-closing-prefix86-shorttail-widthfive-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-closing-prefix86-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-head18-width-five-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-head18-width-four-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-head18-pair-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-carry-${{ hashFiles('lean/lean-toolchain') }}-\n            lake-${{ hashFiles('lean/lean-toolchain') }}-\n",
+        "new": "            d64b-frozen-vector-exclusion-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-whole174-exclusion-${{ hashFiles('lean/lean-toolchain') }}-\n",
+        "count": 1
+      }
+    ],
+    "status": "SOURCE_PREPARED_NO_ACTIVATION"
+  },
+  "collector": {
+    "body": "\"\"\"Preserve exact receipts and source identities after every CI outcome.\"\"\"\nfrom pathlib import Path\nimport hashlib, json, os, shutil, subprocess\n\nROOT=Path.cwd()\nHERE=Path(__file__).resolve().parent\nm=json.loads((HERE/'manifest.json').read_text())\nout=Path(os.environ['RUNNER_TEMP'])/'d64b-frozen-vector-exclusion-gates'\nout.mkdir(parents=True,exist_ok=True)\nsha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()\ndef copy(path,relative):\n    source=Path(path)\n    if source.exists():\n        target=out/relative;target.parent.mkdir(parents=True,exist_ok=True)\n        shutil.copyfile(source,target)\n        return {'path':relative,'sha256':sha(target),'bytes':target.stat().st_size}\n\nidentity={'status':'INCOMPLETE_OR_FAILED','repository':m['repository'],\n          'source_commit':os.environ.get('GITHUB_SHA'),'base_commit':m['base_commit'],\n          'branch':os.environ.get('GITHUB_REF_NAME'),'run_id':os.environ.get('GITHUB_RUN_ID'),\n          'run_attempt':os.environ.get('GITHUB_RUN_ATTEMPT'),\n          'run_url':os.environ.get('GITHUB_SERVER_URL','https://github.com')+'/'+\n             os.environ.get('GITHUB_REPOSITORY',m['repository'])+'/actions/runs/'+os.environ.get('GITHUB_RUN_ID',''),\n          'P196_status':'UNRESOLVED','main_branch_integration_claimed':False,\n          'catalog_outcome':os.environ.get('CATALOG_OUTCOME'),\n          'preflight_outcome':os.environ.get('PREFLIGHT_OUTCOME'),\n          'verification_outcome':os.environ.get('VERIFICATION_OUTCOME'),\n          'files':[],'module_objects':{},'errors':[]}\nfor path in sorted(HERE.rglob('*')):\n    if path.is_file() and '__pycache__' not in path.parts:\n        identity['files'].append(copy(path,'control/'+str(path.relative_to(HERE))))\nfor module in m['new_modules']:\n    row=m['modules'][module]\n    identity['files'].append(copy(ROOT/row['path'],'source/'+row['path']))\n    prefix=ROOT/'lean/.lake/build/lib/lean'/Path(*module.split('.'))\n    item={}\n    for suffix in ['.olean','.trace']:\n        p=prefix.with_suffix(suffix)\n        if p.exists():item[suffix]={'sha256':sha(p),'bytes':p.stat().st_size}\n    trace=prefix.with_suffix('.trace')\n    if trace.exists():identity['files'].append(copy(trace,'lake_traces/'+module+'.trace'))\n    identity['module_objects'][module]=item\nfor path in m['registry_fragments']:\n    identity['files'].append(copy(ROOT/path,'source/'+path))\nledger=ROOT/'lean/.lake/kernel-replay-ok.json'\nif ledger.exists():identity['files'].append(copy(ledger,'kernel-replay-ok.json'))\nfor name in m['unchanged_tools_git_blobs']:\n    identity['files'].append(copy(ROOT/'tools'/name,'canonical_tools/'+name))\nreport=out/'verification.json';exitfile=out/'verification_exit_code.txt'\nif report.exists() and exitfile.exists():\n    try:\n        r=json.loads(report.read_text())\n        assert int(exitfile.read_text().strip())==0,'canonical verifier exit was not0'\n        assert os.environ.get('VERIFICATION_OUTCOME')=='success'\n        assert os.environ.get('CATALOG_OUTCOME')=='success'\n        assert os.environ.get('PREFLIGHT_OUTCOME')=='success'\n        assert r['status']=='passed' and r['mode']=='changed'\n        assert r['source_commit']==os.environ['GITHUB_SHA'] and r['base']==m['base_commit']\n        assert r['verification_script_sha256']==m['canonical_verifier_sha256']\n        assert r['toolchain']==m['toolchain']\n        assert set(r['allowed_axioms'])==set(m['allowed_axioms'])\n        assert all(r['phases'][phase]['status']=='passed' for phase in ['rules','build','kernel_replay','axioms'])\n        assert set(m['new_modules'])==set(r['requested_build_modules'])\n        replay=r['phases']['kernel_replay']\n        assert replay['module_count']==4\n        assert replay['requested_replay_count']+replay['accepted_unchanged_count']==4\n        assert replay['requested_replay_count']>=1\n        assert replay['incomplete_count']==0\n        assert set(replay['accepted_module_keys'])==set(m['new_modules'])\n        prior_ledger=out/'kernel-replay-before.json'\n        assert prior_ledger.is_file(),'pre-verifier replay ledger is absent'\n        prior_keys=json.loads(prior_ledger.read_text())\n        assert isinstance(prior_keys,dict)\n        for module in m['required_fresh_modules']:\n            assert prior_keys.get(module)!=replay['accepted_module_keys'][module],module\n        identity['files'].append({'path':'kernel-replay-before.json','sha256':sha(prior_ledger),'bytes':prior_ledger.stat().st_size})\n        assert r['phases']['build']['returncode']==0\n        assert r['phases']['build']['selected_module_count']==4\n        assert r['phases']['axioms']['endpoint_entries_checked']==1\n        for module,row in m['modules'].items():\n            assert r['source_modules_sha256'][module]==row['sha256'],module\n        for row in m['registry_fragments'].values():\n            project=row['project'];entry=row['entry'];audit=r['endpoint_audits'][project]\n            assert set(audit['requested'])==set(entry['endpoints'])\n            for endpoint in entry['endpoints']:\n                assert endpoint in audit['observed_axioms'],endpoint\n                assert set(audit['observed_axioms'][endpoint])<=set(m['allowed_axioms'])\n        identity.update(status='VERIFIED_CHANGED_ONLY',verification_sha256=sha(report),\n            requested_build_modules=r['requested_build_modules'],\n            endpoint_audits=r['endpoint_audits'],phases=r['phases'])\n    except Exception as error:\n        identity['errors'].append(repr(error))\nelse:\n    identity['errors'].append('Canonical receipt or process exit record is absent; no completed verification claim.')\nidentity['files']=[x for x in identity['files'] if x is not None]\n(out/'source_bound_receipt.json').write_text(json.dumps(identity,indent=2)+'\\n')\nprint(json.dumps({k:identity[k] for k in ['status','source_commit','run_url','errors']}),flush=True)\nif os.environ.get('VERIFICATION_OUTCOME')=='success' and identity['status']!='VERIFIED_CHANGED_ONLY':\n    raise SystemExit(1)\n\n# Emit the actual reports so an executor outage does not hide their contents.\nfor label,path in [('SOURCE_BOUND_RECEIPT',out/'source_bound_receipt.json'),\n                   ('CANONICAL_REPORT',report)]:\n    if path.exists():\n        print('D64B_'+label+'_BEGIN',flush=True)\n        print(path.read_text(),end='',flush=True)\n        print('D64B_'+label+'_END',flush=True)\n        print('D64B_'+label+'_SHA256='+sha(path),flush=True)\n",
+    "pin": {
+      "git_blob": "2fc6c38542c9fe8ebb5312f438850e1071c62ba8",
+      "sha256": "a2b88010771c4c15c7bff1e9292126c9941ad636e5e80427a46d082d8a65c646",
+      "bytes": 6392
+    },
+    "template": {
+      "git_blob": "111e5b3ed06e93fabb8dffe14eabbf1f20de2a20",
+      "sha256": "388e0a904ad7650f40ebce5d2191302a019374fb2a7c957cb8101a2b546fc94e",
+      "bytes": 6403
+    },
+    "edits": [
+      {
+        "label": "lane",
+        "old": "d64b-closing-prefix86-earlier-structure",
+        "new": "d64b-frozen-vector-exclusion",
+        "count": 1
+      },
+      {
+        "label": "selected_replay_count",
+        "old": "assert replay['module_count']==6",
+        "new": "assert replay['module_count']==4",
+        "count": 1
+      },
+      {
+        "label": "selected_replay_partition",
+        "old": "assert replay['requested_replay_count']+replay['accepted_unchanged_count']==6",
+        "new": "assert replay['requested_replay_count']+replay['accepted_unchanged_count']==4",
+        "count": 1
+      },
+      {
+        "label": "selected_build_count",
+        "old": "assert r['phases']['build']['selected_module_count']==6",
+        "new": "assert r['phases']['build']['selected_module_count']==4",
+        "count": 1
+      },
+      {
+        "label": "audit_count",
+        "old": "assert r['phases']['axioms']['endpoint_entries_checked']==3",
+        "new": "assert r['phases']['axioms']['endpoint_entries_checked']==1",
+        "count": 1
+      }
+    ],
+    "status": "SOURCE_PREPARED_NO_ACTIVATION"
+  },
+  "preflight_unbound": {
+    "body": "\"\"\"Check the exact isolated source scope before any Lean invocation.\"\"\"\nfrom pathlib import Path\nimport hashlib, json, os, subprocess, traceback\n\nROOT=Path.cwd()\nHERE=Path(__file__).resolve().parent\nMANIFEST=HERE/'manifest.json'\nEXPECTED_MANIFEST='UNBOUND_FROZEN_VECTOR_EXCLUSION_MANIFEST_SHA256'\nsha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()\ndef git(*args):\n    return subprocess.run(['git',*args],cwd=ROOT,check=True,capture_output=True,text=True).stdout.strip()\nout=Path(os.environ['RUNNER_TEMP'])/'d64b-frozen-vector-exclusion-gates'\nout.mkdir(parents=True,exist_ok=True)\nrecord={'status':'PREFLIGHT_INCOMPLETE','Lean_launches':0,'original_queries':0}\ntry:\n    assert sha(MANIFEST)==EXPECTED_MANIFEST\n    m=json.loads(MANIFEST.read_text())\n    assert m['accepted_components_bound'] is True,'Exact Whole174 and FrozenVector component acceptance remains pending'\n    assert os.environ['GITHUB_REF_NAME']==m['branch']\n    assert os.environ['GITHUB_EVENT_NAME']=='push'\n    assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA']\n    assert git('rev-parse','HEAD^')==m['expected_branch_parent']\n    assert git('merge-base',m['base_commit'],'HEAD')==m['base_commit']\n    for path,row in m['retained_evidence'].items():\n        assert sha(ROOT/path)==row['sha256'],path\n        assert git('hash-object',path)==row['git_blob'],path\n    for row in m['modules'].values():\n        assert sha(ROOT/row['path'])==row['sha256'],row['path']\n        assert git('hash-object',row['path'])==row['git_blob'],row['path']\n    for path,row in m['registry_fragments'].items():\n        assert sha(ROOT/path)==row['sha256'],path\n    for name,expected in m['unchanged_tools_git_blobs'].items():\n        assert git('hash-object','tools/'+name)==expected,name\n    for name,expected in m['unchanged_lean_inputs_git_blobs'].items():\n        assert git('hash-object','lean/'+name)==expected,name\n    assert sha(ROOT/'tools/verify.py')==m['canonical_verifier_sha256']\n    assert (ROOT/'lean/lean-toolchain').read_text().strip()==m['toolchain']\n    expected_sources={m['modules'][x]['path'] for x in m['new_modules']}\n    expected_registry=set(m['registry_fragments'])\n    workflow='.github/workflows/research-d64b-whole174-exclusion.yml'\n    changed=git('diff','--name-only',m['base_commit'],'HEAD').splitlines()\n    assert expected_sources<=set(changed)\n    assert expected_registry<=set(changed)\n    assert workflow in changed\n    for path in changed:\n        assert path in expected_sources|expected_registry|{workflow} or path.startswith(m['control_path']+'/'),path\n    record.update(status='PASS_EXACT_SOURCE_AND_BRANCH_BINDING',\n        source_commit=os.environ['GITHUB_SHA'],base_commit=m['base_commit'],\n        branch=m['branch'],manifest_sha256=sha(MANIFEST),\n        closure_modules=len(m['modules']),new_modules=m['new_modules'],\n        existing_baseline_modules=len(m['baseline_modules']),changed_paths=changed,\n        canonical_verifier_sha256=m['canonical_verifier_sha256'])\nexcept BaseException:\n    record.update(status='FAILED_PREFLIGHT_NO_LEAN_STARTED',error=traceback.format_exc())\n    raise\nfinally:\n    (out/'preflight.json').write_text(json.dumps(record,indent=2)+'\\n')\n    print(json.dumps(record),flush=True)\n",
+    "pin": {
+      "git_blob": "6b2d90ea59f6b082e18640d6bfd8b63b95e34706",
+      "sha256": "cc01b2a6015ca66b30dcd35ea8473d41f78874df183d977e45b0d1fc8f4a52ad",
+      "bytes": 3226
+    },
+    "template": {
+      "git_blob": "880efbac5c65022e18355a2b160ecbacc393635d",
+      "sha256": "a2b4e6b3bdc7dcc5f4bb750602d4ab1b2188122e67d6f673616460ddd4e34ea3",
+      "bytes": 3265
+    },
+    "edits": [
+      {
+        "label": "control_lane",
+        "old": "d64b-closing-prefix86-earlier-structure",
+        "new": "d64b-frozen-vector-exclusion",
+        "count": 2
+      },
+      {
+        "label": "same_owned_workflow",
+        "old": "workflow='.github/workflows/research-d64b-frozen-vector-exclusion.yml'",
+        "new": "workflow='.github/workflows/research-d64b-whole174-exclusion.yml'",
+        "count": 1
+      },
+      {
+        "label": "manifest_unbound",
+        "old": "5eebf805087936eb8c77b60faa56d2017cb7276a42b5f4dfc5e3eaf6804d7caa",
+        "new": "UNBOUND_FROZEN_VECTOR_EXCLUSION_MANIFEST_SHA256",
+        "count": 1
+      },
+      {
+        "label": "components",
+        "old": "Exact parent and FourEdges component acceptance remains pending",
+        "new": "Exact Whole174 and FrozenVector component acceptance remains pending",
+        "count": 1
+      }
+    ],
+    "status": "UNBOUND_NOT_EXECUTABLE"
+  },
+  "manifest_hash_finalization_pending": true
+}

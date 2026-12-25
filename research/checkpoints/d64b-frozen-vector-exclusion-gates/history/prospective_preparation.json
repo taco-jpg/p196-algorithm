@@ -1,0 +1,302 @@
+{
+  "schema": "p196-owned-vector-exclusion-source-and-control-preparation-v1",
+  "status": "SOURCE_PREPARED_WHOLE174_FULL_ACCEPTANCE_PENDING",
+  "owner": "/root",
+  "prospective_parent": "3df8c78645d2d8cf001462bd0a61891abebdbefe",
+  "prospective_parent_tree": "97feb03cc7af02140488c01a36514dfa3fd314e0",
+  "canonical_branch": "research/d64b-whole174-exclusion",
+  "owned_workflow_path": ".github/workflows/research-d64b-whole174-exclusion.yml",
+  "control_path": "research/checkpoints/d64b-frozen-vector-exclusion-gates",
+  "source_closure": {
+    "git_blob": "e8884feba03722c85b9e7b0ac4b8156fcfef0307",
+    "sha256": "19de340a9c74580f26cd0e86cb8aee7942adf06a7a2369bbae0bc3710326838d",
+    "bytes": 426453
+  },
+  "source": {
+    "git_blob": "188682fef353e7cc422c47648eb5c4dc50d7cb7a",
+    "sha256": "8d511dde3e30b48aa1bebcd778559c8ad105cb8f7d757c9c0e0c6fc29d435a1c",
+    "bytes": 785
+  },
+  "source_review": {
+    "git_blob": "8bf321abfe87ca6ec22d4a96881806b858b7b668",
+    "sha256": "6020846442c4787986a5f51575c23e399bd66332a04e50453d956e1021b27b25",
+    "bytes": 6212
+  },
+  "registry": {
+    "git_blob": "2bf1c0b07f0987591f3266ca90f73e4e087afef2",
+    "sha256": "4ad88232951a01930e9c5686a5a227754b6f207540d1b1888cdb7bdcc6ca4625",
+    "bytes": 989
+  },
+  "selected_source_rows": {
+    "P196.N76LiteralBridge.CroppedStep": {
+      "module": "P196.N76LiteralBridge.CroppedStep",
+      "path": "lean/P196/N76LiteralBridge/CroppedStep.lean",
+      "sha256": "8c646d65f16173496d9ac9d46c8426af9c24dbe2e00a288269b2dc8141ede2cf",
+      "bytes": 6819,
+      "git_blob": "59334ba5d0f9429fd9c3e6c41533a0b3fb9f0581",
+      "imports": [
+        "P196.N76LiteralBridge.PeriodicAdapter",
+        "P196.N76DeterministicSuccessor.NextSeam"
+      ],
+      "present_in_pinned_base": false,
+      "origin": {
+        "kind": "exact_accepted_frozen_vector_closure",
+        "component_manifests": [
+          {
+            "bytes": 93095,
+            "sha256": "f83589e20b195bcf6aafe50f90358b68f6f37569899046343ec2f97f01a185d1",
+            "git_blob": "ff8826a88333ee341a0b94a41a34ca1d5d696519"
+          }
+        ]
+      },
+      "actual_parent_entry": {
+        "path": "CroppedStep.lean",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "59334ba5d0f9429fd9c3e6c41533a0b3fb9f0581",
+        "size": 6819,
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/59334ba5d0f9429fd9c3e6c41533a0b3fb9f0581"
+      },
+      "raw": "import P196.N76LiteralBridge.PeriodicAdapter\nimport P196.N76DeterministicSuccessor.NextSeam\n\n/-! Representation adapter for the recovered boundary_core.step slicing.\nThe existing normalization, literal table, original checker, guarded successor,\nand genuine 228-edge closure theorems are reused. This module supplies no\ncandidate, search outcome, or entry of the decimal orbit starting at 196. -/\nnamespace N76LiteralBridge.CroppedStep\n\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen MovingWall N76CycleLift\n\nset_option Elab.async false\nset_option maxHeartbeats 8000000\n\n/-- The source-to-target border slice, including the right zero-trim case. -/\ndef crop (f : Frame) (Q : List Nat) : List Nat :=\n  let W := frameWindow f Q\n  (W.drop f.targetLeft.length).take\n    (W.length - f.targetRight.length - f.targetLeft.length)\n\n/-- The actual source and both original border guards remain required. -/\ndef guards (f : Frame) (Q : List Nat) : Prop :=\n  bounded Q ∧\n    (if N152CarrySeparation.exitCarry Q.reverse f.highIn = 0\n      then f.prefix0 else f.prefix1) = true ∧\n    (frameWindow f Q).take f.targetLeft.length = f.targetLeft ∧\n    (frameWindow f Q).drop\n      ((frameWindow f Q).length - f.targetRight.length) = f.targetRight ∧\n    (if N152CarrySeparation.exitCarry Q f.lowIn = 0\n      then f.suffix0 else f.suffix1) = true\n\ninstance (f : Frame) (Q : List Nat) : Decidable (guards f Q) := by\n  unfold guards bounded\n  infer_instance\n\ndef successor (f : Frame) (Q : List Nat) : Option (List Nat) :=\n  if guards f Q then some (crop f Q) else none\n\nprivate theorem split_at_checked_borders (W L R : List Nat)\n    (hl : W.take L.length = L)\n    (hr : W.drop (W.length - R.length) = R)\n    (hs : L.length + R.length ≤ W.length) :\n    W = L ++ ((W.drop L.length).take\n      (W.length - R.length - L.length) ++ R) := by\n  have hc : L.length + (W.length - R.length - L.length) =\n      W.length - R.length := by omega\n  have ht : (W.drop L.length).drop\n      (W.length - R.length - L.length) = R := by\n    rw [List.drop_drop, hc]\n    exact hr\n  calc\n    W = W.take L.length ++ W.drop L.length := (List.take_append_drop _ _).symm\n    _ = L ++ ((W.drop L.length).take\n        (W.length - R.length - L.length) ++ R) := by\n      rw [hl]\n      have hsplit := List.take_append_drop\n        (W.length - R.length - L.length) (W.drop L.length)\n      rw [ht] at hsplit\n      exact congrArg (fun X => L ++ X) hsplit.symm\n\nprivate theorem accept_of_guards (f : Frame) (Q : List Nat)\n    (hb : f.targetLeft = [] ∨ f.targetRight = [])\n    (h : guards f Q) : Accept f Q (crop f Q) := by\n  rcases h with ⟨hQ, hp, hl, hr, hs⟩\n  have hsize : f.targetLeft.length + f.targetRight.length ≤\n      (frameWindow f Q).length := by\n    rcases hb with hb | hb\n    · have hh := congrArg List.length hr\n      simp only [List.length_drop] at hh\n      have hz : f.targetLeft.length = 0 := by rw [hb]; rfl\n      omega\n    · have hh := congrArg List.length hl\n      simp only [List.length_take] at hh\n      have hz : f.targetRight.length = 0 := by rw [hb]; rfl\n      omega\n  refine ⟨hQ, hp, ?_, hs⟩\n  simpa only [crop, List.append_assoc] using\n    (split_at_checked_borders (frameWindow f Q) f.targetLeft f.targetRight\n      hl hr hsize)\n\nprivate theorem guards_and_crop_of_accept (f : Frame) (Q Z : List Nat)\n    (h : Accept f Q Z) : guards f Q ∧ crop f Q = Z := by\n  rcases h with ⟨hQ, hp, hw, hs⟩\n  have hc : (frameWindow f Q).length - f.targetRight.length =\n      f.targetLeft.length + Z.length := by\n    rw [hw]\n    simp only [List.length_append]\n    omega\n  have hn : (frameWindow f Q).length - f.targetRight.length -\n      f.targetLeft.length = Z.length := by omega\n  refine ⟨⟨hQ, hp, ?_, ?_, hs⟩, ?_⟩\n  · rw [hw, List.append_assoc, List.take_left]\n  · rw [hc, hw, List.append_assoc, ← List.drop_drop, List.drop_left,\n      List.drop_left]\n  · change ((frameWindow f Q).drop f.targetLeft.length).take\n      ((frameWindow f Q).length - f.targetRight.length -\n        f.targetLeft.length) = Z\n    rw [hn, hw, List.append_assoc, List.drop_left, List.take_left]\n\nprivate theorem successor_iff_accept (f : Frame) (Q Z : List Nat)\n    (hb : f.targetLeft = [] ∨ f.targetRight = []) :\n    successor f Q = some Z ↔ Accept f Q Z := by\n  have he : successor f Q = some Z ↔ guards f Q ∧ crop f Q = Z := by\n    unfold successor\n    split <;> simp_all\n  rw [he]\n  constructor\n  · rintro ⟨hg, hz⟩\n    rw [← hz]\n    exact accept_of_guards f Q hb hg\n  · exact guards_and_crop_of_accept f Q Z\n\nprivate theorem table_one_border (t : Nat) (ht : t < 76) :\n    (tableFrame t).targetLeft = [] ∨ (tableFrame t).targetRight = [] := by\n  unfold tableFrame\n  rw [← N76Construction.WidthFour.frames_checked ⟨t, ht⟩]\n  change targetLeft t = [] ∨ targetRight t = []\n  have hl : (targetLeft t).length = seamMove t := by\n    simp only [targetLeft, List.length_drop, seamMove]\n  have hm := (border_geometry t (by omega)).seamMove_le_one\n  by_cases hz : seamMove t = 0\n  · left\n    exact List.length_eq_zero_iff.mp (hl.trans hz)\n  · right\n    have ho : seamMove t = 1 := by omega\n    simp only [targetRight, ho, Nat.sub_self, List.take_zero]\n\n/-- Exact literal border slicing is equivalent to the existing original checker. -/\ntheorem table_successor_iff_original (t : Nat) (ht : t < 76) (Q Z : List Nat) :\n    successor (tableFrame t) Q = some Z ↔\n      mwedgeOK 10 (localEdge t Q Z) = true :=\n  (successor_iff_accept (tableFrame t) Q Z (table_one_border t ht)).trans\n    (N76LiteralBridge.table_accept_iff_original t ht Q Z)\n\n/-- Reuse the existing complete guarded successor; no uniqueness is reproved. -/\ntheorem table_successor_iff_nextSeam (t : Nat) (ht : t < 76) (Q Z : List Nat) :\n    successor (tableFrame t) Q = some Z ↔\n      N76Construction.seamGuards t Q ∧ Z = N76Construction.nextSeam t Q :=\n  (table_successor_iff_original t ht Q Z).trans\n    (N76Construction.accepted_iff_nextSeam t (by omega) Q Z)\n\n/-- Three independently indexed laps, including the actual 227-to-0 edge. -/\ndef Returned228 (Q : Nat → List Nat) : Prop :=\n  ∀ t, t < 228 → successor (tableFrame (t % 76))\n    (Q (t % 228)) = some (Q ((t + 1) % 228))\n\ntheorem returned228_iff_original (Q : Nat → List Nat) :\n    Returned228 Q ↔ N228Construction.First228 Q := by\n  rw [← N76LiteralBridge.literal_first228_iff_original Q]\n  constructor\n  · intro h t ht\n    exact (successor_iff_accept (tableFrame (t % 76)) _ _\n      (table_one_border (t % 76) (Nat.mod_lt _ (by decide)))).mp (h t ht)\n  · intro h t ht\n    exact (successor_iff_accept (tableFrame (t % 76)) _ _\n      (table_one_border (t % 76) (Nat.mod_lt _ (by decide)))).mpr (h t ht)\n\n#print axioms table_successor_iff_original\n#print axioms table_successor_iff_nextSeam\n#print axioms returned228_iff_original\nend N76LiteralBridge.CroppedStep\n"
+    },
+    "P196.N76LiteralBridge.IntegerRows": {
+      "module": "P196.N76LiteralBridge.IntegerRows",
+      "path": "lean/P196/N76LiteralBridge/IntegerRows.lean",
+      "git_blob": "eb75bfda7b311186e43ad95a02680fe559b4e673",
+      "sha256": "c425169b9dee392f9c43f8c3774424d7c77499e0b6937f0f1f9fc2d4fc4f9168",
+      "bytes": 9337,
+      "imports": [
+        "P196.N76LiteralBridge.CroppedStep"
+      ],
+      "present_in_pinned_base": false,
+      "actual_parent_entry": {
+        "path": "IntegerRows.lean",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "eb75bfda7b311186e43ad95a02680fe559b4e673",
+        "size": 9337,
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/eb75bfda7b311186e43ad95a02680fe559b4e673"
+      },
+      "origin": {
+        "kind": "exact_accepted_frozen_vector_closure",
+        "component_manifests": [
+          {
+            "bytes": 93095,
+            "sha256": "f83589e20b195bcf6aafe50f90358b68f6f37569899046343ec2f97f01a185d1",
+            "git_blob": "ff8826a88333ee341a0b94a41a34ca1d5d696519"
+          }
+        ]
+      },
+      "raw": "import P196.N76LiteralBridge.CroppedStep\n\n/-! Soundness of the exact integer normalization rows used by the frozen\nliteral228 model. Both full carry streams, the affine padding, both Boolean\ngates, and the complete border equation are retained. This is a mathematical\nrow interface, not a formal semantics of Python, NumPy, SciPy, or a solver. -/\nnamespace N76LiteralBridge.IntegerRows\n\nopen N152CarrySeparation\nopen N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\n\nset_option Elab.async false\nset_option maxHeartbeats 8000000\n\ndef castWord (A : List Nat) : List Int := A.map (fun (a : Nat) => (a : Int))\n\n/-- Each residual is exactly q+c-10*cNext, with the source carry included.\nA complete width-n stream has n+1 carries; empty or truncated streams fail. -/\ndef CarryRows : List Nat → List Nat → Prop\n  | [], [_] => True\n  | q :: Q, c :: d :: C =>\n      0 ≤ (q : Int) + (c : Int) - 10 * (d : Int) ∧\n      (q : Int) + (c : Int) - 10 * (d : Int) ≤ 9 ∧\n      CarryRows Q (d :: C)\n  | _, _ => False\n\ndef residuals : List Nat → List Nat → List Int\n  | q :: Q, c :: d :: C =>\n      ((q : Int) + (c : Int) - 10 * (d : Int)) :: residuals Q (d :: C)\n  | _, _ => []\n\n/-- Integer digit bounds determine every actual carry and normalized digit.\nNo independent carry choice remains after this implication. -/\ntheorem carry_rows_sound (Q : List Nat) (c : Nat) (C : List Nat)\n    (h : CarryRows Q (c :: C)) :\n    c :: C = trace Q c ∧ residuals Q (c :: C) = castWord (digits Q c) := by\n  induction Q generalizing c C with\n  | nil =>\n    cases C with\n    | nil => exact ⟨rfl, rfl⟩\n    | cons d C => simp [CarryRows] at h\n  | cons q Q ih =>\n    cases C with\n    | nil => simp [CarryRows] at h\n    | cons d C =>\n      obtain ⟨h0, h9, ht⟩ := h\n      have hd : (q + c) / 10 = d := by omega\n      have hr : (q : Int) + (c : Int) - 10 * (d : Int) =\n          (((q + c) % 10 : Nat) : Int) := by omega\n      obtain ⟨hc, hh⟩ := ih d C ht\n      constructor\n      · change c :: d :: C = c :: trace Q ((q + c) / 10)\n        rw [hd, hc]\n      · change ((q : Int) + (c : Int) - 10 * (d : Int)) ::\n          residuals Q (d :: C) =\n          (((q + c) % 10 : Nat) : Int) ::\n            castWord (digits Q ((q + c) / 10))\n        rw [hd, hr, hh]\n\nprivate theorem rows_empty_impossible (Q : List Nat)\n    (h : CarryRows Q []) : False := by\n  cases Q <;> simp [CarryRows] at h\n\n/-- The frozen model's two conditional bounds on a binary exit carry. -/\ndef GateRows (b0 b1 : Bool) (c : Nat) : Prop :=\n  (b0 = false → c = 1) ∧ (b1 = false → c = 0)\n\nprivate theorem gate_rows_sound (b0 b1 : Bool) (c : Nat)\n    (hc : c ≤ 1) (h : GateRows b0 b1 c) :\n    (if c = 0 then b0 else b1) = true := by\n  cases b0 <;> cases b1 <;> simp_all [GateRows] <;> omega\n\n/-- The affine interpolation used by the original integer matrix. -/\ndef linearPadding (A B : List Nat) (c : Nat) : List Int :=\n  List.zipWith (fun (a b : Nat) => (a : Int) + ((b : Int) - (a : Int)) * (c : Int)) A B\n\nprivate theorem affine_cell (a b c : Nat) (hc : c ≤ 1) :\n    (a : Int) + ((b : Int) - (a : Int)) * (c : Int) =\n      ((if c = 0 then a else b : Nat) : Int) := by\n  have hb : c = 0 ∨ c = 1 := by omega\n  rcases hb with rfl | rfl <;> simp <;> omega\n\nprivate theorem linear_padding_eq (A B : List Nat) (c : Nat)\n    (hc : c ≤ 1) (hl : A.length = B.length) :\n    linearPadding A B c = castWord (if c = 0 then A else B) := by\n  induction A generalizing B with\n  | nil =>\n    cases B with\n    | nil => by_cases hz : c = 0 <;> simp [linearPadding, castWord, hz]\n    | cons b B => simp at hl\n  | cons a A ih =>\n    cases B with\n    | nil => simp at hl\n    | cons b B =>\n      have hlen : A.length = B.length := by simpa using hl\n      change ((a : Int) + ((b : Int) - (a : Int)) * (c : Int)) ::\n          linearPadding A B c = castWord (if c = 0 then a :: A else b :: B)\n      rw [affine_cell a b c hc, ih B hlen]\n      by_cases hz : c = 0 <;> simp [hz, castWord]\n\nprivate theorem cast_zip_add (A B : List Nat) :\n    castWord (List.zipWith (· + ·) A B) =\n      List.zipWith (· + ·) (castWord A) (castWord B) := by\n  induction A generalizing B with\n  | nil => rfl\n  | cons a A ih =>\n    cases B with\n    | nil => rfl\n    | cons b B =>\n      simpa only [castWord, List.map_cons, List.zipWith_cons_cons,\n        Int.natCast_add] using\n          congrArg (List.cons ((a : Int) + (b : Int))) (ih B)\n\nprivate theorem cast_injective (A B : List Nat)\n    (h : castWord A = castWord B) : A = B := by\n  induction A generalizing B with\n  | nil =>\n    cases B with\n    | nil => rfl\n    | cons b B => simp [castWord] at h\n  | cons a A ih =>\n    cases B with\n    | nil => simp [castWord] at h\n    | cons b B =>\n      have hh : (a : Int) = (b : Int) ∧ castWord A = castWord B := by\n        simpa only [castWord, List.map_cons, List.cons.injEq] using h\n      have hab : a = b := by omega\n      subst b\n      exact congrArg (List.cons a) (ih B hh.2)\n\ndef PaddingShape (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) : Prop :=\n  f.lowHead0.length = f.lowHead1.length ∧\n  f.highLeft0.length = f.highLeft1.length ∧\n  f.highRight0.length = f.highRight1.length\n\ndef linearWindow (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (Q L H : List Nat) : List Int :=\n  List.zipWith (· + ·)\n    (residuals Q L ++ linearPadding f.lowHead0 f.lowHead1 (L.getLastD 0))\n    (linearPadding f.highLeft0 f.highLeft1 (H.getLastD 0) ++\n      ((residuals Q.reverse H).reverse ++\n        linearPadding f.highRight0 f.highRight1 (L.getLastD 0)))\n\n/-- Full mathematical integer rows for one original table frame.\nHigh carries are listed in reverse-source normalization order. The target\nword is shared by the complete border equation, including every column. -/\ndef LinearRows (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (Q Z : List Nat) : Prop :=\n  bounded Q ∧ ∃ L H : List Nat,\n    L.headD 0 = f.lowIn ∧ H.headD 0 = f.highIn ∧\n    CarryRows Q L ∧ CarryRows Q.reverse H ∧\n    (∀ c ∈ L, c ≤ 1) ∧ (∀ c ∈ H, c ≤ 1) ∧\n    GateRows f.prefix0 f.prefix1 (H.getLastD 0) ∧\n    GateRows f.suffix0 f.suffix1 (L.getLastD 0) ∧\n    linearWindow f Q L H = castWord (f.targetLeft ++ Z ++ f.targetRight)\n\n/-- The affine integer rows imply the original literal acceptance relation. -/\ntheorem linear_rows_accept (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (Q Z : List Nat)\n    (hshape : PaddingShape f) (h : LinearRows f Q Z) : Accept f Q Z := by\n  obtain ⟨hb, L, H, hlhead, hhhead, hlrows, hhrows, hlbits, hhbits,\n    hp, hs, hw⟩ := h\n  cases L with\n  | nil => exact False.elim (rows_empty_impossible Q hlrows)\n  | cons li L =>\n    cases H with\n    | nil => exact False.elim (rows_empty_impossible Q.reverse hhrows)\n    | cons hi H =>\n      change li = f.lowIn at hlhead\n      change hi = f.highIn at hhhead\n      subst li\n      subst hi\n      have low := carry_rows_sound Q f.lowIn L hlrows\n      have high := carry_rows_sound Q.reverse f.highIn H hhrows\n      have elo : (f.lowIn :: L).getLastD 0 = exitCarry Q f.lowIn := by\n        rw [low.1]\n        exact traceExit_eq Q f.lowIn\n      have ehi : (f.highIn :: H).getLastD 0 = exitCarry Q.reverse f.highIn := by\n        rw [high.1]\n        exact traceExit_eq Q.reverse f.highIn\n      have loBound : exitCarry Q f.lowIn ≤ 1 :=\n        exit_bound Q f.lowIn (hlbits _ (by simp)) hb\n      have hiBound : exitCarry Q.reverse f.highIn ≤ 1 :=\n        exit_bound Q.reverse f.highIn (hhbits _ (by simp))\n          (fun a ha => hb a (List.mem_reverse.mp ha))\n      have hwindow : linearWindow f Q (f.lowIn :: L) (f.highIn :: H) =\n          castWord (frameWindow f Q) := by\n        unfold linearWindow frameWindow window\n        rw [low.2, high.2, elo, ehi]\n        rw [linear_padding_eq _ _ _ loBound hshape.1,\n          linear_padding_eq _ _ _ hiBound hshape.2.1,\n          linear_padding_eq _ _ _ loBound hshape.2.2]\n        rw [cast_zip_add]\n        simp only [castWord, List.map_append, List.map_reverse]\n      have hp' : (if exitCarry Q.reverse f.highIn = 0\n          then f.prefix0 else f.prefix1) = true := by\n        rw [ehi] at hp\n        exact gate_rows_sound _ _ _ hiBound hp\n      have hs' : (if exitCarry Q f.lowIn = 0\n          then f.suffix0 else f.suffix1) = true := by\n        rw [elo] at hs\n        exact gate_rows_sound _ _ _ loBound hs\n      exact ⟨hb, hp', cast_injective _ _ (hwindow.symm.trans hw), hs'⟩\n\nprivate theorem table_padding_shape (t : Nat) (ht : t < 76) :\n    PaddingShape (tableFrame t) := by\n  have hall : ∀ i : Fin 76, PaddingShape (tableFrame i.val) := by\n    unfold PaddingShape\n    decide\n  exact hall ⟨t, ht⟩\n\n/-- Exactly228 shared successor rows, with the actual227-to-0 edge. -/\ndef IntegerRows228 (Q : Nat → List Nat) : Prop :=\n  ∀ t, t < 228 → LinearRows (tableFrame (t % 76))\n    (Q (t % 228)) (Q ((t + 1) % 228))\n\ntheorem integer_rows228_original (Q : Nat → List Nat)\n    (h : IntegerRows228 Q) : N228Construction.First228 Q := by\n  apply (literal_first228_iff_original Q).mp\n  intro t ht\n  exact linear_rows_accept _ _ _\n    (table_padding_shape (t % 76) (Nat.mod_lt _ (by decide))) (h t ht)\n\n#print axioms carry_rows_sound\n#print axioms linear_rows_accept\n#print axioms integer_rows228_original\n\nend N76LiteralBridge.IntegerRows\n"
+    },
+    "P196.N76LiteralBridge.FrozenVector": {
+      "module": "P196.N76LiteralBridge.FrozenVector",
+      "path": "lean/P196/N76LiteralBridge/FrozenVector.lean",
+      "bytes": 5380,
+      "sha256": "d52dcd22d3823f2d90a3f9ef030de21711657ab074ff0f76d01658728bebec11",
+      "git_blob": "246303b19a7d6a57d3188d3d9c4d2afcfd272b67",
+      "imports": [
+        "P196.N76LiteralBridge.IntegerRows"
+      ],
+      "present_in_pinned_base": false,
+      "origin": {
+        "kind": "exact_accepted_frozen_vector_closure",
+        "component_manifests": [
+          {
+            "bytes": 93095,
+            "sha256": "f83589e20b195bcf6aafe50f90358b68f6f37569899046343ec2f97f01a185d1",
+            "git_blob": "ff8826a88333ee341a0b94a41a34ca1d5d696519"
+          }
+        ]
+      },
+      "actual_parent_entry": null,
+      "raw": "import P196.N76LiteralBridge.IntegerRows\n\n/-! A finite-vector word interface for the frozen width64/period228 region.\nOnly the original leading q block is decoded. The complete vector may also\ncontain carries and auxiliary variables. All row hypotheses below concern\nthese same decoded words; no Python, array, solver or search semantics are\nasserted. The owned assignment literal is retained in its original order. -/\nnamespace N76LiteralBridge.FrozenVector\n\nopen N76LiteralBridge.IntegerRows\n\nset_option Elab.async false\nset_option maxHeartbeats 8000000\n\n/-- The exact q-column formula from the frozen integer formulation. -/\ndef qIndex (t j : Nat) : Nat := (t % 228) * 64 + j\n\n/-- A complete, finite word slice in original column order. -/\ndef word64 (v : List Nat) (t : Nat) : List Nat :=\n  (v.drop ((t % 228) * 64)).take 64\n\n/-- The eight owned root-column assignments, without dropping the six\nconstraints that are additional to the leading pair17,4. -/\ndef ownedAssignments : List (Nat × Nat) :=\n  [(62,1),(0,17),(61,5),(59,5),(58,10),(57,14),(56,9),(1,4)]\n\ndef Owned174 (v : List Nat) : Prop :=\n  ∀ p ∈ ownedAssignments, v[p.1]? = some p.2\n\n/-- The first228 words occupy the first14592 cells. The remaining cells\nare unrestricted by this word interface. LinearRows retains its complete\ncarry witnesses, affine pads, both gates and both border equalities. -/\ndef VectorRows228 (v : List Nat) : Prop :=\n  14592 ≤ v.length ∧\n  ∀ t, t < 228 →\n    LinearRows (tableFrame (t % 76)) (word64 v t) (word64 v (t + 1))\n\nprivate theorem word64_mod (v : List Nat) (t : Nat) :\n    word64 v (t % 228) = word64 v t := by\n  have ht : t % 228 < 228 := Nat.mod_lt t (by decide)\n  unfold word64\n  rw [Nat.mod_eq_of_lt ht]\n\n/-- Every requested column is the exact original q address. Optional\nlookup keeps invalid indices visible instead of introducing a default. -/\ntheorem word64_slot (v : List Nat) (t j : Nat) (hj : j < 64) :\n    (word64 v t)[j]? = v[qIndex t j]? := by\n  unfold word64 qIndex\n  rw [List.getElem?_take_of_lt hj, List.getElem?_drop]\n\ntheorem qIndex_in_seam_block (t j : Nat) (hj : j < 64) :\n    qIndex t j < 14592 := by\n  have ht : t % 228 < 228 := Nat.mod_lt _ (by decide)\n  unfold qIndex\n  omega\n\n/-- The supplied finite vector contains every full width64 word. -/\ntheorem word64_length (v : List Nat) (hv : 14592 ≤ v.length) (t : Nat) :\n    (word64 v t).length = 64 := by\n  have ht : t % 228 < 228 := Nat.mod_lt _ (by decide)\n  simp only [word64, List.length_take, List.length_drop]\n  omega\n\n/-- The three lap roots use separate q blocks at offsets0,4864,9728.\nNo equality between the three words is introduced. -/\ntheorem qIndex_lap (k : Fin 3) (j : Nat) :\n    qIndex (76 * k.val) j = 4864 * k.val + j := by\n  have hk : 76 * k.val < 228 := by\n    have h := k.isLt\n    omega\n  simp only [qIndex, Nat.mod_eq_of_lt hk]\n  omega\n\ntheorem vector_rows_integer_rows (v : List Nat) (h : VectorRows228 v) :\n    IntegerRows228 (word64 v) := by\n  intro t ht\n  simpa only [word64_mod] using h.2 t ht\n\n/-- The final row retains the actual phase75 edge into the same root word. -/\ntheorem vector_rows_last_edge (v : List Nat) (h : VectorRows228 v) :\n    LinearRows (tableFrame 75) (word64 v 227) (word64 v 0) := by\n  exact h.2 227 (by decide)\n\nprivate theorem root_prefix_of_two_slots (v : List Nat)\n    (h0 : v[0]? = some 17) (h1 : v[1]? = some 4) :\n    ∃ T : List Nat, word64 v 0 = [17,4] ++ T := by\n  cases v with\n  | nil => simp at h0\n  | cons a v =>\n    cases v with\n    | nil => simp at h1\n    | cons b v =>\n      have ha : a = 17 := by\n        simpa only [List.getElem?_cons_zero, Option.some.injEq] using h0\n      have hb : b = 4 := by\n        simpa only [List.getElem?_cons_succ, List.getElem?_cons_zero,\n          Option.some.injEq] using h1\n      subst a\n      subst b\n      exact ⟨v.take 62, rfl⟩\n\n/-- The original eight assignments imply the leading pair on that same\ndecoded root, with its actual62-cell finite tail. -/\ntheorem owned_root_prefix (v : List Nat) (hv : 14592 ≤ v.length)\n    (hown : Owned174 v) :\n    ∃ T : List Nat, T.length = 62 ∧ word64 v 0 = [17,4] ++ T := by\n  have h0 : v[0]? = some 17 :=\n    hown (0,17) (by simp [ownedAssignments])\n  have h1 : v[1]? = some 4 :=\n    hown (1,4) (by simp [ownedAssignments])\n  obtain ⟨T, hT⟩ := root_prefix_of_two_slots v h0 h1\n  have hl := word64_length v hv 0\n  rw [hT] at hl\n  have ht : T.length = 62 := by\n    simp only [List.length_append, List.length_cons, List.length_nil] at hl\n    omega\n  exact ⟨T, ht, hT⟩\n\n/-- Shared mathematical rows and the exact owned assignments give the\noriginal First228 predicate and prefix on one and the same word function.\nThis is a conditional interface, not an existence or search result. -/\ntheorem owned_vector_first228_prefix (v : List Nat)\n    (hrows : VectorRows228 v) (hown : Owned174 v) :\n    N228Construction.First228 (word64 v) ∧\n      ∃ T : List Nat, T.length = 62 ∧ word64 v 0 = [17,4] ++ T := by\n  exact ⟨integer_rows228_original (word64 v)\n      (vector_rows_integer_rows v hrows),\n    owned_root_prefix v hrows.1 hown⟩\n\n#print axioms word64_slot\n#print axioms qIndex_in_seam_block\n#print axioms word64_length\n#print axioms qIndex_lap\n#print axioms vector_rows_integer_rows\n#print axioms vector_rows_last_edge\n#print axioms owned_root_prefix\n#print axioms owned_vector_first228_prefix\n\nend N76LiteralBridge.FrozenVector\n"
+    },
+    "P196.N76LiteralBridge.FrozenVectorExclusion": {
+      "module": "P196.N76LiteralBridge.FrozenVectorExclusion",
+      "path": "lean/P196/N76LiteralBridge/FrozenVectorExclusion.lean",
+      "git_blob": "188682fef353e7cc422c47648eb5c4dc50d7cb7a",
+      "sha256": "8d511dde3e30b48aa1bebcd778559c8ad105cb8f7d757c9c0e0c6fc29d435a1c",
+      "bytes": 785,
+      "imports": [
+        "P196.N76LiteralBridge.FrozenVector",
+        "P196.N228RootPrefix174.WholeExclusion"
+      ],
+      "present_in_pinned_base": false,
+      "origin": {
+        "kind": "new_source_reviewed_uncompiled",
+        "component_manifests": []
+      },
+      "raw": "import P196.N76LiteralBridge.FrozenVector\nimport P196.N228RootPrefix174.WholeExclusion\n\nnamespace N76LiteralBridge.FrozenVector\n\nset_option Elab.async false\nset_option maxHeartbeats 8000000\n\n/-- The complete original width64 vector-row hypotheses and all eight owned\nassignments are incompatible. This concerns the mathematical row interface;\nit makes no claim about an interrupted search execution or Python semantics. -/\ntheorem owned_vector_impossible (v : List Nat)\n    (hrows : VectorRows228 v) (hown : Owned174 v) : False := by\n  obtain ⟨hfirst, T, _, hroot⟩ := owned_vector_first228_prefix v hrows hown\n  exact N228RootPrefix174.first228_no_prefix174\n    (word64 v) hfirst ⟨0, by decide⟩ T hroot\n\n#print axioms owned_vector_impossible\n\nend N76LiteralBridge.FrozenVector\n"
+    }
+  },
+  "controls": {
+    "workflow": {
+      "body": "name: research-d64b-frozen-vector-exclusion-gates\non:\n  push:\n    branches: [research/d64b-whole174-exclusion]\npermissions:\n  contents: read\nconcurrency:\n  group: research-d64b-frozen-vector-exclusion-gates-8d511dde\n  cancel-in-progress: false\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    timeout-minutes: 180\n    env:\n      LEAN_NUM_THREADS: \"1\"\n      KERNEL_REPLAY_JOBS: \"1\"\n      KERNEL_REPLAY_BATCH_SIZE: \"1\"\n      KERNEL_REPLAY_BUDGET_MIN: \"90\"\n      PYTHONUNBUFFERED: \"1\"\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 3\n          persist-credentials: false\n      - name: Bind exact branch, sources, registry, and unchanged verifier\n        id: preflight\n        run: python3 research/checkpoints/d64b-frozen-vector-exclusion-gates/preflight.py\n      - name: Install pinned Lean\n        run: |\n          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none\n          echo \"$HOME/.elan/bin\" >> \"$GITHUB_PATH\"\n      - name: Restore canonical build and replay progress\n        uses: actions/cache/restore@v4\n        with:\n          path: lean/.lake\n          key: d64b-frozen-vector-exclusion-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}\n          restore-keys: |\n            d64b-frozen-vector-exclusion-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-whole174-exclusion-${{ hashFiles('lean/lean-toolchain') }}-\n      - name: Generate and check catalog and local references\n        id: catalog\n        timeout-minutes: 20\n        run: |\n          set -euo pipefail\n          receipt_dir=\"$RUNNER_TEMP/d64b-frozen-vector-exclusion-gates\"\n          mkdir -p \"$receipt_dir\"\n          python3 tools/research_catalog.py --write 2>&1 | tee \"$receipt_dir/catalog-write.log\"\n          python3 tools/research_catalog.py --check 2>&1 | tee \"$receipt_dir/catalog-check.log\"\n          python3 tools/check_references.py --check 2>&1 | tee \"$receipt_dir/references-check.log\"\n      - name: Canonical changed-source compilation, official replay, and endpoint audit\n        id: verification\n        timeout-minutes: 140\n        run: |\n          set -uo pipefail\n          ulimit -v 8388608\n          ulimit -t 1200\n          receipt_dir=\"$RUNNER_TEMP/d64b-frozen-vector-exclusion-gates\"\n          mkdir -p \"$receipt_dir\"\n          set +e\n          git -C \"$GITHUB_WORKSPACE\" diff --name-only --no-renames -z 3df8c78645d2d8cf001462bd0a61891abebdbefe -- > \"$receipt_dir/changed_diff.paths0\" 2> \"$receipt_dir/changed_diff.stderr\"\n          changed_diff_status=$?\n          printf '%s\\n' \"$changed_diff_status\" > \"$receipt_dir/changed_diff.returncode\"\n          git -C \"$GITHUB_WORKSPACE\" ls-files --others --exclude-standard -z > \"$receipt_dir/changed_untracked.paths0\" 2> \"$receipt_dir/changed_untracked.stderr\"\n          changed_untracked_status=$?\n          printf '%s\\n' \"$changed_untracked_status\" > \"$receipt_dir/changed_untracked.returncode\"\n          printf 'D64B_CHANGED_SCOPE_RETURN_CODES diff=%s untracked=%s\\n' \"$changed_diff_status\" \"$changed_untracked_status\"\n          if test \"$changed_diff_status\" -ne 0 || test \"$changed_untracked_status\" -ne 0; then\n            cat \"$receipt_dir/changed_diff.stderr\" \"$receipt_dir/changed_untracked.stderr\"\n            printf '%s\\n' 1 > \"$receipt_dir/verification_exit_code.txt\"\n            exit 1\n          fi\n          if test -f lean/.lake/kernel-replay-ok.json; then\n            cp lean/.lake/kernel-replay-ok.json \"$receipt_dir/kernel-replay-before.json\"\n          else\n            printf '%s\\n' '{}' > \"$receipt_dir/kernel-replay-before.json\"\n          fi\n          python3 tools/verify.py --changed 3df8c78645d2d8cf001462bd0a61891abebdbefe --report-json \"$receipt_dir/verification.json\" 2>&1 | tee \"$receipt_dir/verification.log\"\n          verify_status=${PIPESTATUS[0]}\n          printf '%s\\n' \"$verify_status\" > \"$receipt_dir/verification_exit_code.txt\"\n          exit \"$verify_status\"\n      - name: Bind and preserve completed or partial outcomes\n        if: always()\n        env:\n          PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}\n          CATALOG_OUTCOME: ${{ steps.catalog.outcome }}\n          VERIFICATION_OUTCOME: ${{ steps.verification.outcome }}\n        run: python3 research/checkpoints/d64b-frozen-vector-exclusion-gates/collect.py\n      - name: Preserve generated catalog without a repository write\n        if: always()\n        run: |\n          receipt_dir=\"$RUNNER_TEMP/d64b-frozen-vector-exclusion-gates\"\n          mkdir -p \"$receipt_dir\"\n          git diff --binary -- docs > \"$receipt_dir/catalog.patch\"\n          if test -d docs/catalog; then\n            tar -czf \"$receipt_dir/generated-catalog.tar.gz\" docs/catalog docs/RESEARCH_INDEX.md docs/FILE_INDEX.md\n          fi\n      - name: Upload exact sources, receipts, traces, and diagnostics\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: d64b-frozen-vector-exclusion-gates-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/d64b-frozen-vector-exclusion-gates\n          if-no-files-found: error\n          retention-days: 30\n      - name: Save reusable canonical build and replay progress\n        if: always()\n        uses: actions/cache/save@v4\n        with:\n          path: lean/.lake\n          key: d64b-frozen-vector-exclusion-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}\n",
+      "pin": {
+        "git_blob": "1a31fca4f604d47b24aaa0aefc31d6d1ff36b3d6",
+        "sha256": "2984460c0b686dd3fa92b789d3b443b735a7bedbfbec75f87ce8fb303536c7c8",
+        "bytes": 5508
+      },
+      "template": {
+        "git_blob": "b744314ef5b34364617c55306d3f2298f20edb1b",
+        "sha256": "640605b6601610a0a0e0f8ec175b30d3eb27d3b7c8fd8e0860c09009cdfd4539",
+        "bytes": 6093
+      },
+      "edits": [
+        {
+          "label": "lane",
+          "old": "d64b-closing-prefix86-earlier-structure",
+          "new": "d64b-frozen-vector-exclusion",
+          "count": 13
+        },
+        {
+          "label": "same_owned_branch",
+          "old": "branches: [research/d64b-frozen-vector-exclusion]",
+          "new": "branches: [research/d64b-whole174-exclusion]",
+          "count": 1
+        },
+        {
+          "label": "accepted_base",
+          "old": "36b7cf0b443a424a8dc6bfec9f7337afeb62847f",
+          "new": "3df8c78645d2d8cf001462bd0a61891abebdbefe",
+          "count": 2
+        },
+        {
+          "label": "source_group",
+          "old": "gates-337473e3",
+          "new": "gates-8d511dde",
+          "count": 1
+        },
+        {
+          "label": "same_branch_cache_reuse",
+          "old": "            d64b-frozen-vector-exclusion-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-closing-prefix86-shorttail-widthfive-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-closing-prefix86-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-head18-width-five-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-head18-width-four-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-head18-pair-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-carry-${{ hashFiles('lean/lean-toolchain') }}-\n            lake-${{ hashFiles('lean/lean-toolchain') }}-\n",
+          "new": "            d64b-frozen-vector-exclusion-${{ hashFiles('lean/lean-toolchain') }}-\n            d64b-whole174-exclusion-${{ hashFiles('lean/lean-toolchain') }}-\n",
+          "count": 1
+        }
+      ],
+      "status": "SOURCE_PREPARED_NO_ACTIVATION"
+    },
+    "collector": {
+      "body": "\"\"\"Preserve exact receipts and source identities after every CI outcome.\"\"\"\nfrom pathlib import Path\nimport hashlib, json, os, shutil, subprocess\n\nROOT=Path.cwd()\nHERE=Path(__file__).resolve().parent\nm=json.loads((HERE/'manifest.json').read_text())\nout=Path(os.environ['RUNNER_TEMP'])/'d64b-frozen-vector-exclusion-gates'\nout.mkdir(parents=True,exist_ok=True)\nsha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()\ndef copy(path,relative):\n    source=Path(path)\n    if source.exists():\n        target=out/relative;target.parent.mkdir(parents=True,exist_ok=True)\n        shutil.copyfile(source,target)\n        return {'path':relative,'sha256':sha(target),'bytes':target.stat().st_size}\n\nidentity={'status':'INCOMPLETE_OR_FAILED','repository':m['repository'],\n          'source_commit':os.environ.get('GITHUB_SHA'),'base_commit':m['base_commit'],\n          'branch':os.environ.get('GITHUB_REF_NAME'),'run_id':os.environ.get('GITHUB_RUN_ID'),\n          'run_attempt':os.environ.get('GITHUB_RUN_ATTEMPT'),\n          'run_url':os.environ.get('GITHUB_SERVER_URL','https://github.com')+'/'+\n             os.environ.get('GITHUB_REPOSITORY',m['repository'])+'/actions/runs/'+os.environ.get('GITHUB_RUN_ID',''),\n          'P196_status':'UNRESOLVED','main_branch_integration_claimed':False,\n          'catalog_outcome':os.environ.get('CATALOG_OUTCOME'),\n          'preflight_outcome':os.environ.get('PREFLIGHT_OUTCOME'),\n          'verification_outcome':os.environ.get('VERIFICATION_OUTCOME'),\n          'files':[],'module_objects':{},'errors':[]}\nfor path in sorted(HERE.rglob('*')):\n    if path.is_file() and '__pycache__' not in path.parts:\n        identity['files'].append(copy(path,'control/'+str(path.relative_to(HERE))))\nfor module in m['new_modules']:\n    row=m['modules'][module]\n    identity['files'].append(copy(ROOT/row['path'],'source/'+row['path']))\n    prefix=ROOT/'lean/.lake/build/lib/lean'/Path(*module.split('.'))\n    item={}\n    for suffix in ['.olean','.trace']:\n        p=prefix.with_suffix(suffix)\n        if p.exists():item[suffix]={'sha256':sha(p),'bytes':p.stat().st_size}\n    trace=prefix.with_suffix('.trace')\n    if trace.exists():identity['files'].append(copy(trace,'lake_traces/'+module+'.trace'))\n    identity['module_objects'][module]=item\nfor path in m['registry_fragments']:\n    identity['files'].append(copy(ROOT/path,'source/'+path))\nledger=ROOT/'lean/.lake/kernel-replay-ok.json'\nif ledger.exists():identity['files'].append(copy(ledger,'kernel-replay-ok.json'))\nfor name in m['unchanged_tools_git_blobs']:\n    identity['files'].append(copy(ROOT/'tools'/name,'canonical_tools/'+name))\nreport=out/'verification.json';exitfile=out/'verification_exit_code.txt'\nif report.exists() and exitfile.exists():\n    try:\n        r=json.loads(report.read_text())\n        assert int(exitfile.read_text().strip())==0,'canonical verifier exit was not0'\n        assert os.environ.get('VERIFICATION_OUTCOME')=='success'\n        assert os.environ.get('CATALOG_OUTCOME')=='success'\n        assert os.environ.get('PREFLIGHT_OUTCOME')=='success'\n        assert r['status']=='passed' and r['mode']=='changed'\n        assert r['source_commit']==os.environ['GITHUB_SHA'] and r['base']==m['base_commit']\n        assert r['verification_script_sha256']==m['canonical_verifier_sha256']\n        assert r['toolchain']==m['toolchain']\n        assert set(r['allowed_axioms'])==set(m['allowed_axioms'])\n        assert all(r['phases'][phase]['status']=='passed' for phase in ['rules','build','kernel_replay','axioms'])\n        assert set(m['new_modules'])==set(r['requested_build_modules'])\n        replay=r['phases']['kernel_replay']\n        assert replay['module_count']==4\n        assert replay['requested_replay_count']+replay['accepted_unchanged_count']==4\n        assert replay['requested_replay_count']>=1\n        assert replay['incomplete_count']==0\n        assert set(replay['accepted_module_keys'])==set(m['new_modules'])\n        prior_ledger=out/'kernel-replay-before.json'\n        assert prior_ledger.is_file(),'pre-verifier replay ledger is absent'\n        prior_keys=json.loads(prior_ledger.read_text())\n        assert isinstance(prior_keys,dict)\n        for module in m['required_fresh_modules']:\n            assert prior_keys.get(module)!=replay['accepted_module_keys'][module],module\n        identity['files'].append({'path':'kernel-replay-before.json','sha256':sha(prior_ledger),'bytes':prior_ledger.stat().st_size})\n        assert r['phases']['build']['returncode']==0\n        assert r['phases']['build']['selected_module_count']==4\n        assert r['phases']['axioms']['endpoint_entries_checked']==1\n        for module,row in m['modules'].items():\n            assert r['source_modules_sha256'][module]==row['sha256'],module\n        for row in m['registry_fragments'].values():\n            project=row['project'];entry=row['entry'];audit=r['endpoint_audits'][project]\n            assert set(audit['requested'])==set(entry['endpoints'])\n            for endpoint in entry['endpoints']:\n                assert endpoint in audit['observed_axioms'],endpoint\n                assert set(audit['observed_axioms'][endpoint])<=set(m['allowed_axioms'])\n        identity.update(status='VERIFIED_CHANGED_ONLY',verification_sha256=sha(report),\n            requested_build_modules=r['requested_build_modules'],\n            endpoint_audits=r['endpoint_audits'],phases=r['phases'])\n    except Exception as error:\n        identity['errors'].append(repr(error))\nelse:\n    identity['errors'].append('Canonical receipt or process exit record is absent; no completed verification claim.')\nidentity['files']=[x for x in identity['files'] if x is not None]\n(out/'source_bound_receipt.json').write_text(json.dumps(identity,indent=2)+'\\n')\nprint(json.dumps({k:identity[k] for k in ['status','source_commit','run_url','errors']}),flush=True)\nif os.environ.get('VERIFICATION_OUTCOME')=='success' and identity['status']!='VERIFIED_CHANGED_ONLY':\n    raise SystemExit(1)\n\n# Emit the actual reports so an executor outage does not hide their contents.\nfor label,path in [('SOURCE_BOUND_RECEIPT',out/'source_bound_receipt.json'),\n                   ('CANONICAL_REPORT',report)]:\n    if path.exists():\n        print('D64B_'+label+'_BEGIN',flush=True)\n        print(path.read_text(),end='',flush=True)\n        print('D64B_'+label+'_END',flush=True)\n        print('D64B_'+label+'_SHA256='+sha(path),flush=True)\n",
+      "pin": {
+        "git_blob": "2fc6c38542c9fe8ebb5312f438850e1071c62ba8",
+        "sha256": "a2b88010771c4c15c7bff1e9292126c9941ad636e5e80427a46d082d8a65c646",
+        "bytes": 6392
+      },
+      "template": {
+        "git_blob": "111e5b3ed06e93fabb8dffe14eabbf1f20de2a20",
+        "sha256": "388e0a904ad7650f40ebce5d2191302a019374fb2a7c957cb8101a2b546fc94e",
+        "bytes": 6403
+      },
+      "edits": [
+        {
+          "label": "lane",
+          "old": "d64b-closing-prefix86-earlier-structure",
+          "new": "d64b-frozen-vector-exclusion",
+          "count": 1
+        },
+        {
+          "label": "selected_replay_count",
+          "old": "assert replay['module_count']==6",
+          "new": "assert replay['module_count']==4",
+          "count": 1
+        },
+        {
+          "label": "selected_replay_partition",
+          "old": "assert replay['requested_replay_count']+replay['accepted_unchanged_count']==6",
+          "new": "assert replay['requested_replay_count']+replay['accepted_unchanged_count']==4",
+          "count": 1
+        },
+        {
+          "label": "selected_build_count",
+          "old": "assert r['phases']['build']['selected_module_count']==6",
+          "new": "assert r['phases']['build']['selected_module_count']==4",
+          "count": 1
+        },
+        {
+          "label": "audit_count",
+          "old": "assert r['phases']['axioms']['endpoint_entries_checked']==3",
+          "new": "assert r['phases']['axioms']['endpoint_entries_checked']==1",
+          "count": 1
+        }
+      ],
+      "status": "SOURCE_PREPARED_NO_ACTIVATION"
+    },
+    "preflight_unbound": {
+      "body": "\"\"\"Check the exact isolated source scope before any Lean invocation.\"\"\"\nfrom pathlib import Path\nimport hashlib, json, os, subprocess, traceback\n\nROOT=Path.cwd()\nHERE=Path(__file__).resolve().parent\nMANIFEST=HERE/'manifest.json'\nEXPECTED_MANIFEST='UNBOUND_FROZEN_VECTOR_EXCLUSION_MANIFEST_SHA256'\nsha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()\ndef git(*args):\n    return subprocess.run(['git',*args],cwd=ROOT,check=True,capture_output=True,text=True).stdout.strip()\nout=Path(os.environ['RUNNER_TEMP'])/'d64b-frozen-vector-exclusion-gates'\nout.mkdir(parents=True,exist_ok=True)\nrecord={'status':'PREFLIGHT_INCOMPLETE','Lean_launches':0,'original_queries':0}\ntry:\n    assert sha(MANIFEST)==EXPECTED_MANIFEST\n    m=json.loads(MANIFEST.read_text())\n    assert m['accepted_components_bound'] is True,'Exact Whole174 and FrozenVector component acceptance remains pending'\n    assert os.environ['GITHUB_REF_NAME']==m['branch']\n    assert os.environ['GITHUB_EVENT_NAME']=='push'\n    assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA']\n    assert git('rev-parse','HEAD^')==m['expected_branch_parent']\n    assert git('merge-base',m['base_commit'],'HEAD')==m['base_commit']\n    for path,row in m['retained_evidence'].items():\n        assert sha(ROOT/path)==row['sha256'],path\n        assert git('hash-object',path)==row['git_blob'],path\n    for row in m['modules'].values():\n        assert sha(ROOT/row['path'])==row['sha256'],row['path']\n        assert git('hash-object',row['path'])==row['git_blob'],row['path']\n    for path,row in m['registry_fragments'].items():\n        assert sha(ROOT/path)==row['sha256'],path\n    for name,expected in m['unchanged_tools_git_blobs'].items():\n        assert git('hash-object','tools/'+name)==expected,name\n    for name,expected in m['unchanged_lean_inputs_git_blobs'].items():\n        assert git('hash-object','lean/'+name)==expected,name\n    assert sha(ROOT/'tools/verify.py')==m['canonical_verifier_sha256']\n    assert (ROOT/'lean/lean-toolchain').read_text().strip()==m['toolchain']\n    expected_sources={m['modules'][x]['path'] for x in m['new_modules']}\n    expected_registry=set(m['registry_fragments'])\n    workflow='.github/workflows/research-d64b-whole174-exclusion.yml'\n    changed=git('diff','--name-only',m['base_commit'],'HEAD').splitlines()\n    assert expected_sources<=set(changed)\n    assert expected_registry<=set(changed)\n    assert workflow in changed\n    for path in changed:\n        assert path in expected_sources|expected_registry|{workflow} or path.startswith(m['control_path']+'/'),path\n    record.update(status='PASS_EXACT_SOURCE_AND_BRANCH_BINDING',\n        source_commit=os.environ['GITHUB_SHA'],base_commit=m['base_commit'],\n        branch=m['branch'],manifest_sha256=sha(MANIFEST),\n        closure_modules=len(m['modules']),new_modules=m['new_modules'],\n        existing_baseline_modules=len(m['baseline_modules']),changed_paths=changed,\n        canonical_verifier_sha256=m['canonical_verifier_sha256'])\nexcept BaseException:\n    record.update(status='FAILED_PREFLIGHT_NO_LEAN_STARTED',error=traceback.format_exc())\n    raise\nfinally:\n    (out/'preflight.json').write_text(json.dumps(record,indent=2)+'\\n')\n    print(json.dumps(record),flush=True)\n",
+      "pin": {
+        "git_blob": "6b2d90ea59f6b082e18640d6bfd8b63b95e34706",
+        "sha256": "cc01b2a6015ca66b30dcd35ea8473d41f78874df183d977e45b0d1fc8f4a52ad",
+        "bytes": 3226
+      },
+      "template": {
+        "git_blob": "880efbac5c65022e18355a2b160ecbacc393635d",
+        "sha256": "a2b4e6b3bdc7dcc5f4bb750602d4ab1b2188122e67d6f673616460ddd4e34ea3",
+        "bytes": 3265
+      },
+      "edits": [
+        {
+          "label": "control_lane",
+          "old": "d64b-closing-prefix86-earlier-structure",
+          "new": "d64b-frozen-vector-exclusion",
+          "count": 2
+        },
+        {
+          "label": "same_owned_workflow",
+          "old": "workflow='.github/workflows/research-d64b-frozen-vector-exclusion.yml'",
+          "new": "workflow='.github/workflows/research-d64b-whole174-exclusion.yml'",
+          "count": 1
+        },
+        {
+          "label": "manifest_unbound",
+          "old": "5eebf805087936eb8c77b60faa56d2017cb7276a42b5f4dfc5e3eaf6804d7caa",
+          "new": "UNBOUND_FROZEN_VECTOR_EXCLUSION_MANIFEST_SHA256",
+          "count": 1
+        },
+        {
+          "label": "components",
+          "old": "Exact parent and FourEdges component acceptance remains pending",
+          "new": "Exact Whole174 and FrozenVector component acceptance remains pending",
+          "count": 1
+        }
+      ],
+      "status": "UNBOUND_NOT_EXECUTABLE"
+    }
+  },
+  "counts": {
+    "closure": 331,
+    "baseline": 327,
+    "selected": 4,
+    "previously_accepted_selected": 3,
+    "new_math": 1,
+    "endpoint_audits": 1
+  },
+  "required_fresh_modules": [
+    "P196.N76LiteralBridge.FrozenVectorExclusion"
+  ],
+  "named_fresh_evidence": "Accepted EarlierStructure workflow captures kernel-replay-before.json; collector requires each named new module's final key to differ from that exact pre-verifier ledger.",
+  "same_branch_cache_reuse": "Primary d64b-frozen-vector-exclusion; fallback the accepted parent d64b-whole174-exclusion key. Both use unchanged source-bound canonical replay keys. No sibling branch cache claim.",
+  "activation_contract": "Only an independently reviewed inert child, after Whole174 original intake and publication and exact FrozenVector acceptance binding, may move the owned branch by expected-head nonforce update. Current preparation does not authorize activation.",
+  "whole174_intake_pending": {
+    "git_blob": "068dd3123b05428d4467f895d0efa088c41804ee",
+    "sha256": "f469fa13844cd9b123b337b80d5e35d437549482a0f4445b92c1e9de212a229f",
+    "bytes": 171268
+  },
+  "accepted_frozen_vector_handoff": {
+    "git_blob": "4a672ca97d5592321fff3d621bb31d067ebcd688",
+    "sha256": "c96ef27693427ed4d53a86f500ff607a7c1a71e6c563e35702bb06e2229de025",
+    "bytes": 3623
+  },
+  "canonical_verifier_unchanged": true,
+  "limits": {
+    "address_space_kib": 8388608,
+    "process_cpu_seconds": 1200
+  },
+  "compiler_invocations": 0,
+  "official_checker_invocations": 0,
+  "predicate_evaluations": 0,
+  "original_queries": 0,
+  "ref_mutations": 0,
+  "P196_status": "UNRESOLVED"
+}

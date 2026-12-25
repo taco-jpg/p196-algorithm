@@ -1,11 +1,11 @@
-name: research-d64b-whole174-exclusion-gates
+name: research-d64b-frozen-vector-exclusion-gates
 on:
   push:
     branches: [research/d64b-whole174-exclusion]
 permissions:
   contents: read
 concurrency:
-  group: research-d64b-whole174-exclusion-gates-19b676de
+  group: research-d64b-frozen-vector-exclusion-gates-8d511dde
   cancel-in-progress: false
 jobs:
   verify:
@@ -20,11 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 3
           persist-credentials: false
       - name: Bind exact branch, sources, registry, and unchanged verifier
         id: preflight
-        run: python3 research/checkpoints/d64b-whole174-exclusion-gates/preflight.py
+        run: python3 research/checkpoints/d64b-frozen-vector-exclusion-gates/preflight.py
       - name: Install pinned Lean
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -33,23 +33,16 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: lean/.lake
-          key: d64b-whole174-exclusion-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: d64b-frozen-vector-exclusion-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            d64b-frozen-vector-exclusion-${{ hashFiles('lean/lean-toolchain') }}-
             d64b-whole174-exclusion-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-whole17415-forced16-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-whole17416-opening-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-whole1741518-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-whole1741514-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-whole1741550-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-whole1741549-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-root174-fifteen-or-sixteen-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-third17415-kernel-${{ hashFiles('lean/lean-toolchain') }}-
       - name: Generate and check catalog and local references
         id: catalog
         timeout-minutes: 20
         run: |
           set -euo pipefail
-          receipt_dir="$RUNNER_TEMP/d64b-whole174-exclusion-gates"
+          receipt_dir="$RUNNER_TEMP/d64b-frozen-vector-exclusion-gates"
           mkdir -p "$receipt_dir"
           python3 tools/research_catalog.py --write 2>&1 | tee "$receipt_dir/catalog-write.log"
           python3 tools/research_catalog.py --check 2>&1 | tee "$receipt_dir/catalog-check.log"
@@ -61,10 +54,27 @@ jobs:
           set -uo pipefail
           ulimit -v 8388608
           ulimit -t 1200
-          receipt_dir="$RUNNER_TEMP/d64b-whole174-exclusion-gates"
+          receipt_dir="$RUNNER_TEMP/d64b-frozen-vector-exclusion-gates"
           mkdir -p "$receipt_dir"
           set +e
-          python3 tools/verify.py --changed b9a560145058e4fd6d4e424655a6f41c11ea195c --report-json "$receipt_dir/verification.json" 2>&1 | tee "$receipt_dir/verification.log"
+          git -C "$GITHUB_WORKSPACE" diff --name-only --no-renames -z 3df8c78645d2d8cf001462bd0a61891abebdbefe -- > "$receipt_dir/changed_diff.paths0" 2> "$receipt_dir/changed_diff.stderr"
+          changed_diff_status=$?
+          printf '%s\n' "$changed_diff_status" > "$receipt_dir/changed_diff.returncode"
+          git -C "$GITHUB_WORKSPACE" ls-files --others --exclude-standard -z > "$receipt_dir/changed_untracked.paths0" 2> "$receipt_dir/changed_untracked.stderr"
+          changed_untracked_status=$?
+          printf '%s\n' "$changed_untracked_status" > "$receipt_dir/changed_untracked.returncode"
+          printf 'D64B_CHANGED_SCOPE_RETURN_CODES diff=%s untracked=%s\n' "$changed_diff_status" "$changed_untracked_status"
+          if test "$changed_diff_status" -ne 0 || test "$changed_untracked_status" -ne 0; then
+            cat "$receipt_dir/changed_diff.stderr" "$receipt_dir/changed_untracked.stderr"
+            printf '%s\n' 1 > "$receipt_dir/verification_exit_code.txt"
+            exit 1
+          fi
+          if test -f lean/.lake/kernel-replay-ok.json; then
+            cp lean/.lake/kernel-replay-ok.json "$receipt_dir/kernel-replay-before.json"
+          else
+            printf '%s\n' '{}' > "$receipt_dir/kernel-replay-before.json"
+          fi
+          python3 tools/verify.py --changed 3df8c78645d2d8cf001462bd0a61891abebdbefe --report-json "$receipt_dir/verification.json" 2>&1 | tee "$receipt_dir/verification.log"
           verify_status=${PIPESTATUS[0]}
           printf '%s\n' "$verify_status" > "$receipt_dir/verification_exit_code.txt"
           exit "$verify_status"
@@ -74,11 +84,11 @@ jobs:
           PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}
           CATALOG_OUTCOME: ${{ steps.catalog.outcome }}
           VERIFICATION_OUTCOME: ${{ steps.verification.outcome }}
-        run: python3 research/checkpoints/d64b-whole174-exclusion-gates/collect.py
+        run: python3 research/checkpoints/d64b-frozen-vector-exclusion-gates/collect.py
       - name: Preserve generated catalog without a repository write
         if: always()
         run: |
-          receipt_dir="$RUNNER_TEMP/d64b-whole174-exclusion-gates"
+          receipt_dir="$RUNNER_TEMP/d64b-frozen-vector-exclusion-gates"
           mkdir -p "$receipt_dir"
           git diff --binary -- docs > "$receipt_dir/catalog.patch"
           if test -d docs/catalog; then
@@ -88,8 +98,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: d64b-whole174-exclusion-gates-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/d64b-whole174-exclusion-gates
+          name: d64b-frozen-vector-exclusion-gates-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d64b-frozen-vector-exclusion-gates
           if-no-files-found: error
           retention-days: 30
       - name: Save reusable canonical build and replay progress
@@ -97,4 +107,4 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: lean/.lake
-          key: d64b-whole174-exclusion-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: d64b-frozen-vector-exclusion-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
