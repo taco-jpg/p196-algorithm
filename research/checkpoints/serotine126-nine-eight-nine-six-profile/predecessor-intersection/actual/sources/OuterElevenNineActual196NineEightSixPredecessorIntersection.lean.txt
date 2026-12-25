@@ -1,0 +1,251 @@
+import P196.Actual196NongrowthAdjacency.OuterElevenNineActual196NineEightSixProfile
+import P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineEightPredecessorProfile
+import P196.Actual196NongrowthAdjacency.OuterElevenNine010aThirdAlignment
+
+namespace P196.Actual196NongrowthAdjacency.OuterElevenNineActual196NineEightSixPredecessorIntersection
+
+open DecimalDigits FoldedDecimal Lychrel196
+open OverflowCarryNormalization CarryHistory DecimalPrefixObstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-!
+The original eight actual196 arguments are retained verbatim. The three
+predecessors are obtained from the actual earlier canonical orbit, not
+supplied as an extra assumption. Canonical agreement preserves the initial
+sixth high cut as well as width and every column. The result intersects
+necessary profiles only; it does not delete the selected tuple or assert
+realization. Source/API review and native acceptance remain pending.
+-/
+
+private theorem canonical_iter_agreement
+    (n : Nat) (d e : Nat → Nat) (L W k : Nat)
+    (hd : Canonical n d L) (he : Canonical (orbit n k) e W) :
+    (iterPairs (columnSum d L) L k).1 = W ∧
+    (∀ i, i < W →
+      (iterPairs (columnSum d L) L k).2 i = columnSum e W i) ∧
+    carry (iterPairs (columnSum d L) L k).2
+      (iterPairs (columnSum d L) L k).1 = carry (columnSum e W) W := by
+  obtain ⟨f, hf, hrep⟩ :=
+    iterPairs_representation n d (columnSum d L) L k hd (fun _ _ => rfl)
+  obtain ⟨hw, hcols⟩ := canonical_columns_agree (orbit n k)
+    f e (iterPairs (columnSum d L) L k).1 W hf he
+  have hagree : ∀ i, i < W →
+      (iterPairs (columnSum d L) L k).2 i = columnSum e W i := by
+    intro i hi
+    have hi' : i < (iterPairs (columnSum d L) L k).1 := by
+      rw [hw]
+      exact hi
+    exact (hrep i hi').symm.trans (hcols i hi')
+  refine ⟨hw, hagree, ?_⟩
+  calc
+    carry (iterPairs (columnSum d L) L k).2
+        (iterPairs (columnSum d L) L k).1 =
+        carry (iterPairs (columnSum d L) L k).2 W :=
+      congrArg (carry (iterPairs (columnSum d L) L k).2) hw
+    _ = carry (columnSum e W) W :=
+      carry_congr_upto _ _ W hagree W (Nat.le_refl W)
+
+private theorem iter_width_five
+    (q : Nat → Nat) (L k : Nat) (ha : Admissible L q)
+    (hL : 5 ≤ L) (h0 : q 0 = 7) :
+    5 ≤ (iterPairs q L k).1 := by
+  have hp := DecimalWidthGrowth.width_lower_potential q L k ha
+  rw [h0] at hp
+  change k + 4 * L ≤ 4 * (iterPairs q L k).1 + 1 at hp
+  omega
+
+private theorem six_clock_prefix (k : Fin 6) :
+    ([0, 1, 0, 1, 0, 0, 1, 0, 0] : List Nat).getD k.val 0 =
+      ([0, 1, 0, 1, 0, 0] : List Nat).getD k.val 0 := by
+  rcases k with ⟨k, hk⟩
+  have hcases : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 := by
+    omega
+  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
+private theorem canonical_initial_third_nine
+    (n : Nat) (D : Nat → Nat → Nat) (W : Nat → Nat)
+    (hcanonical : ∀ k : Fin 10,
+      Canonical (orbit n k.val) (D k.val) (W k.val))
+    (hW : 5 ≤ W 0)
+    (hclock : ∀ k : Fin 9,
+      carry (columnSum (D k.val) (W k.val)) (W k.val) =
+        ([0, 1, 0, 1, 0, 0, 1, 0, 0] : List Nat).getD k.val 0)
+    (hheads : ∀ k : Fin 7,
+      columnSum (D k.val) (W k.val) 0 =
+        ([7, 14, 5, 11, 2, 5, 11] : List Nat).getD k.val 0 ∧
+      columnSum (D k.val) (W k.val) 1 =
+        ([4, 8, 13, 7, 9, 9, 9] : List Nat).getD k.val 0)
+    (hthird : columnSum (D 0) (W 0) 2 = 9 ∨
+      columnSum (D 0) (W 0) 2 = 17 ∨
+      columnSum (D 0) (W 0) 2 = 18) :
+    columnSum (D 0) (W 0) 2 = 9 := by
+  let q : Nat → Nat := columnSum (D 0) (W 0)
+  have hc0 : Canonical n (D 0) (W 0) := hcanonical ⟨0, by decide⟩
+  have ha : Admissible (W 0) q :=
+    NormalizationBridge.canonical_admissible n (D 0) (W 0) hc0
+  have hq0 : q 0 = 7 := (hheads ⟨0, by decide⟩).1
+  have hagree (k : Fin 10) :
+      (iterPairs q (W 0) k.val).1 = W k.val ∧
+      (∀ i, i < W k.val →
+        (iterPairs q (W 0) k.val).2 i =
+          columnSum (D k.val) (W k.val) i) ∧
+      carry (iterPairs q (W 0) k.val).2 (iterPairs q (W 0) k.val).1 =
+        carry (columnSum (D k.val) (W k.val)) (W k.val) :=
+    canonical_iter_agreement n (D 0) (D k.val)
+      (W 0) (W k.val) k.val hc0 (hcanonical k)
+  have hwidth (k : Fin 10) : 5 ≤ W k.val := by
+    rw [← (hagree k).1]
+    exact iter_width_five q (W 0) k.val ha hW hq0
+  have hclock6 : ∀ k : Fin 6,
+      carry (iterPairs q (W 0) k.val).2 (iterPairs q (W 0) k.val).1 =
+        ([0, 1, 0, 1, 0, 0] : List Nat).getD k.val 0 := by
+    intro k
+    let j : Fin 10 := ⟨k.val, Nat.lt_trans k.isLt (by decide)⟩
+    let l : Fin 9 := ⟨k.val, Nat.lt_trans k.isLt (by decide)⟩
+    exact ((hagree j).2.2.trans (hclock l)).trans (six_clock_prefix k)
+  have hheads' : ∀ k : Fin 7,
+      (iterPairs q (W 0) k.val).2 0 =
+        ([7, 14, 5, 11, 2, 5, 11] : List Nat).getD k.val 0 ∧
+      (iterPairs q (W 0) k.val).2 1 =
+        ([4, 8, 13, 7, 9, 9, 9] : List Nat).getD k.val 0 := by
+    intro k
+    let j : Fin 10 := ⟨k.val, Nat.lt_trans k.isLt (by decide)⟩
+    have hwk : 5 ≤ W k.val := hwidth j
+    have hcols : ∀ i, i < W k.val →
+        (iterPairs q (W 0) k.val).2 i =
+          columnSum (D k.val) (W k.val) i := (hagree j).2.1
+    exact ⟨(hcols 0 (Nat.lt_of_lt_of_le (by decide : 0 < 5) hwk)).trans
+        (hheads k).1,
+      (hcols 1 (Nat.lt_of_lt_of_le (by decide : 1 < 5) hwk)).trans
+        (hheads k).2⟩
+  have hL : 3 ≤ W 0 := Nat.le_trans (by decide : 3 ≤ 5) hW
+  exact
+    (P196.Actual196NongrowthAdjacency.OuterElevenNine010aThirdAlignment.six_step_third_alignment
+      q (W 0) ha hL hclock6 hheads' hthird).1
+
+private theorem three_before_window (T : Nat) (hT : 12 ≤ T) :
+    3 ≤ T - 9 := by
+  omega
+
+/-- SAME actual predecessor cuts refine all three necessary sixth alternatives. -/
+theorem actual196_nine_eight_six_predecessor_intersection
+
+    (T : Nat) (D : Nat → Nat → Nat) (W : Nat → Nat)
+    (hT : 12 ≤ T)
+    (hcanonical : ∀ k : Fin 10,
+      Canonical (orbit 196 (T - 9 + k.val)) (D k.val) (W k.val))
+    (hclock : ∀ k : Fin 9,
+      carry (columnSum (D k.val) (W k.val)) (W k.val) =
+        ([0, 1, 0, 1, 0, 0, 1, 0, 0] : List Nat).getD k.val 0)
+    (hheads : ∀ k : Fin 7,
+      columnSum (D k.val) (W k.val) 0 =
+        ([7, 14, 5, 11, 2, 5, 11] : List Nat).getD k.val 0 ∧
+      columnSum (D k.val) (W k.val) 1 =
+        ([4, 8, 13, 7, 9, 9, 9] : List Nat).getD k.val 0)
+    (hterminal : ∀ i, i < W 9 → columnSum (D 9) (W 9) i ≤ 9) :
+    (columnSum (D 0) (W 0) 3 = 9 ∧ columnSum (D 0) (W 0) 4 = 8 ∧
+      columnSum (D 6) (W 6) 3 = 9 ∧ columnSum (D 6) (W 6) 4 = 6) →
+    ∃ (d : Nat → Nat) (L : Nat),
+      Canonical (orbit 196 (T - 9 - 3)) d L ∧
+      (iterPairs (columnSum d L) L 3).1 = W 0 ∧
+      (∀ i, i < W 0 → (iterPairs (columnSum d L) L 3).2 i = columnSum (D 0) (W 0) i) ∧
+      carry (iterPairs (columnSum d L) L 3).2 ((iterPairs (columnSum d L) L 3).1 - 6) =
+        carry (columnSum (D 0) (W 0)) (W 0 - 6) ∧
+      7 ≤ W 0 ∧
+      (iterPairs (columnSum d L) L 2).2 3 = 4 ∧ (iterPairs (columnSum d L) L 2).2 4 = 4 ∧
+      carry (iterPairs (columnSum d L) L 2).2 ((iterPairs (columnSum d L) L 2).1 - 4) = 0 ∧
+      carry (iterPairs (columnSum d L) L 2).2 ((iterPairs (columnSum d L) L 2).1 - 5) = 0 ∧
+      (((iterPairs (columnSum d L) L 1).2 3 = 4 ∧ (iterPairs (columnSum d L) L 1).2 2 = 0 ∧ (iterPairs (columnSum d L) L 1).2 4 = 0 ∧
+          carry (iterPairs (columnSum d L) L 1).2 ((iterPairs (columnSum d L) L 1).1 - 4) = 0) ∨
+        ((iterPairs (columnSum d L) L 1).2 3 = 13 ∧ (iterPairs (columnSum d L) L 1).2 4 = 0 ∧
+          carry (iterPairs (columnSum d L) L 1).2 ((iterPairs (columnSum d L) L 1).1 - 4) = 0) ∨
+        ((iterPairs (columnSum d L) L 1).2 3 = 13 ∧ (iterPairs (columnSum d L) L 1).2 4 = 9 ∧
+          carry (iterPairs (columnSum d L) L 1).2 ((iterPairs (columnSum d L) L 1).1 - 4) = 1 ∧
+          carry (iterPairs (columnSum d L) L 1).2 ((iterPairs (columnSum d L) L 1).1 - 5) = 1)) ∧
+      ((columnSum (D 0) (W 0) 5 = 10 ∧
+        carry (columnSum (D 0) (W 0)) (W 0 - 6) = 0 ∧
+        (iterPairs (columnSum d L) L 2).2 5 = 5 ∧ carry (iterPairs (columnSum d L) L 2).2 ((iterPairs (columnSum d L) L 2).1 - 6) = 0 ∧
+        (((iterPairs (columnSum d L) L 1).2 5 = 5 ∧ carry (iterPairs (columnSum d L) L 1).2 ((iterPairs (columnSum d L) L 1).1 - 5) = 0) ∨
+          ((iterPairs (columnSum d L) L 1).2 5 = 14 ∧ carry (iterPairs (columnSum d L) L 1).2 ((iterPairs (columnSum d L) L 1).1 - 5) = 1))) ∨
+      (columnSum (D 0) (W 0) 5 = 9 ∧
+        carry (columnSum (D 0) (W 0)) (W 0 - 6) = 1 ∧
+        (iterPairs (columnSum d L) L 2).2 5 = 4 ∧ carry (iterPairs (columnSum d L) L 2).2 ((iterPairs (columnSum d L) L 2).1 - 6) = 1 ∧
+        (((iterPairs (columnSum d L) L 1).2 5 = 4 ∧ carry (iterPairs (columnSum d L) L 1).2 ((iterPairs (columnSum d L) L 1).1 - 5) = 0) ∨
+          ((iterPairs (columnSum d L) L 1).2 5 = 13 ∧ carry (iterPairs (columnSum d L) L 1).2 ((iterPairs (columnSum d L) L 1).1 - 5) = 1))) ∨
+      (columnSum (D 0) (W 0) 5 = 14 ∧
+        carry (columnSum (D 0) (W 0)) (W 0 - 6) = 1 ∧
+        (iterPairs (columnSum d L) L 2).2 5 = 7 ∧ carry (iterPairs (columnSum d L) L 2).2 ((iterPairs (columnSum d L) L 2).1 - 6) = 0 ∧
+        (((iterPairs (columnSum d L) L 1).2 5 = 7 ∧ carry (iterPairs (columnSum d L) L 1).2 ((iterPairs (columnSum d L) L 1).1 - 5) = 0) ∨
+          ((iterPairs (columnSum d L) L 1).2 5 = 16 ∧ carry (iterPairs (columnSum d L) L 1).2 ((iterPairs (columnSum d L) L 1).1 - 5) = 1)))) := by
+  intro htuple
+  have hprofile :=
+    P196.Actual196NongrowthAdjacency.OuterElevenNineActual196NineEightSixProfile.actual196_nine_eight_six_initial_sixth_profile
+      T D W hT hcanonical hclock hheads hterminal htuple
+  have ht : 3 ≤ T - 9 := three_before_window T hT
+  have hc0 : Canonical (orbit 196 (T - 9)) (D 0) (W 0) :=
+    hcanonical ⟨0, by decide⟩
+  have h0 : columnSum (D 0) (W 0) 0 = 7 :=
+    (hheads ⟨0, by decide⟩).1
+  have h1 : columnSum (D 0) (W 0) 1 = 4 :=
+    (hheads ⟨0, by decide⟩).2
+  have hsupport :=
+    P196.Actual196NongrowthAdjacency.OuterSevenFourThirdSupport.actual196_head74_third_support
+      (T - 9) (D 0) (W 0) ht hc0 h0 h1
+  have hcanonical' : ∀ k : Fin 10,
+      Canonical (orbit (orbit 196 (T - 9)) k.val) (D k.val) (W k.val) := by
+    intro k
+    rw [← LychrelCertificates.orbit_add 196 (T - 9) k.val]
+    exact hcanonical k
+  have hthird : columnSum (D 0) (W 0) 2 = 9 :=
+    canonical_initial_third_nine (orbit 196 (T - 9))
+      D W hcanonical' hsupport.1 hclock hheads hsupport.2
+  obtain ⟨d, L, hd⟩ := canonical_exists (orbit 196 (T - 9 - 3))
+    (orbit_positive 196 (by decide) (T - 9 - 3))
+  have hcQ : Canonical (orbit (orbit 196 (T - 9 - 3)) 3) (D 0) (W 0) := by
+    rw [← LychrelCertificates.orbit_add 196 (T - 9 - 3) 3,
+      Nat.sub_add_cancel ht]
+    exact hc0
+  let S : Nat → Nat := columnSum d L
+  let Q := iterPairs S L 3
+  have ha : Admissible L S :=
+    NormalizationBridge.canonical_admissible (orbit 196 (T - 9 - 3)) d L hd
+  have hagree : Q.1 = W 0 ∧
+      (∀ i, i < W 0 → Q.2 i = columnSum (D 0) (W 0) i) ∧
+      carry Q.2 Q.1 = carry (columnSum (D 0) (W 0)) (W 0) :=
+    canonical_iter_agreement (orbit 196 (T - 9 - 3)) d (D 0) L (W 0) 3 hd hcQ
+  have hQ0 : Q.2 0 = 7 :=
+    (hagree.2.1 0 (Nat.lt_of_lt_of_le (by decide : 0 < 5) hsupport.1)).trans h0
+  have hQ1 : Q.2 1 = 4 :=
+    (hagree.2.1 1 (Nat.lt_of_lt_of_le (by decide : 1 < 5) hsupport.1)).trans h1
+  have hQ2 : Q.2 2 = 9 :=
+    (hagree.2.1 2 (Nat.lt_of_lt_of_le (by decide : 2 < 5) hsupport.1)).trans hthird
+  have hQ3 : Q.2 3 = 9 :=
+    (hagree.2.1 3 (Nat.lt_of_lt_of_le (by decide : 3 < 5) hsupport.1)).trans htuple.1
+  have hQ4 : Q.2 4 = 8 :=
+    (hagree.2.1 4 (Nat.lt_of_lt_of_le (by decide : 4 < 5) hsupport.1)).trans htuple.2.1
+  have hpre :=
+    P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineEightPredecessorProfile.three_step_head749_nine_eight_predecessor_profile
+      S L ha hQ0 hQ1 hQ2 hQ3 hQ4
+  obtain ⟨hQseven, hR3, hR4, hRcut4, hRcut5, hVprofile, hten, hnine, hfourteen⟩ := hpre
+  have hWseven : 7 ≤ W 0 := hagree.1 ▸ hQseven
+  have hi5 : 5 < W 0 := Nat.lt_of_lt_of_le (by decide : 5 < 7) hWseven
+  have hcut6 : carry Q.2 (Q.1 - 6) =
+      carry (columnSum (D 0) (W 0)) (W 0 - 6) := by
+    rw [hagree.1]
+    exact carry_congr_upto Q.2 (columnSum (D 0) (W 0)) (W 0)
+      hagree.2.1 (W 0 - 6) (Nat.sub_le (W 0) 6)
+  refine ⟨d, L, hd, hagree.1, hagree.2.1, hcut6, hWseven,
+    hR3, hR4, hRcut4, hRcut5, hVprofile, ?_⟩
+  rcases hprofile with htenQ | hnineQ | hfourteenQ
+  · exact Or.inl ⟨htenQ.1, htenQ.2, hten ((hagree.2.1 5 hi5).trans htenQ.1)⟩
+  · exact Or.inr (Or.inl
+      ⟨hnineQ.1, hnineQ.2, hnine ((hagree.2.1 5 hi5).trans hnineQ.1)⟩)
+  · exact Or.inr (Or.inr
+      ⟨hfourteenQ.1, hfourteenQ.2, hfourteen ((hagree.2.1 5 hi5).trans hfourteenQ.1)⟩)
+
+#print axioms P196.Actual196NongrowthAdjacency.OuterElevenNineActual196NineEightSixPredecessorIntersection.actual196_nine_eight_six_predecessor_intersection
+end P196.Actual196NongrowthAdjacency.OuterElevenNineActual196NineEightSixPredecessorIntersection
