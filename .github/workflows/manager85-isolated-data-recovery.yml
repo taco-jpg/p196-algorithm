@@ -1,18 +1,22 @@
-name: manager85 isolated DATA-ONLY recovery
+name: manager85 DATA recovery then separately authorized G1 continuation
 on:
   push:
     branches:
       - research/manager85-isolated-data-recovery
-permissions:
-  contents: read
-  actions: read
+    paths:
+      - .github/workflows/manager85-isolated-data-recovery.yml
+      - research/checkpoints/manager85-isolated-data-recovery/runner.py
+permissions: {}
 concurrency:
   group: manager85-isolated-data-only-recovery
   cancel-in-progress: false
 jobs:
   recover-data:
+    permissions:
+      contents: write
+      actions: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 100
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
@@ -82,6 +86,607 @@ jobs:
         with:
           name: manager85-data-only-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/manager85-data-recovery-${{ github.run_id }}-${{ github.run_attempt }}/output
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 3
+          retention-days: 14
+      - name: Acquire the exact bridge and historical independent review
+        id: acquire_bridge
+        if: success()
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import ast, base64, hashlib, json, os, pathlib, re, time
+          import urllib.request
+          SOURCES = [
+              {"path": "hosted_g1_grant_bridge.py", "git_blob": "5e3b17ac7a8d839eed5f8ec87f2b8201898586ba",
+               "bytes": 42835, "sha256": "a43505632cc6a49ae7940f9a12cd5bd88511782c5ef005d4c71823bd06b38661"},
+              {"path": "independent_control_review.json",
+               "git_blob": "767d8bbfc1f63385e2e4049a96c19408875d2ac9",
+               "bytes": 29660,
+               "sha256": "aff17f9eb416aef6104aa4cf6e8032a536d1d8a580bc34e39ca431009a35e96b"}]
+          REPO = "taco-jpg/p196-algorithm"
+          BRANCH = "research/manager85-isolated-data-recovery"
+          def need(ok, message):
+              if not ok:
+                  raise ValueError(message)
+          def write(path, raw):
+              with open(path, "xb") as stream:
+                  stream.write(raw)
+                  stream.flush()
+                  os.fsync(stream.fileno())
+          def encoded(value):
+              return (json.dumps(value, sort_keys=True, indent=2) + "\n").encode("utf-8")
+          def no_duplicates(pairs):
+              result = {}
+              for key, value in pairs:
+                  need(key not in result, "Duplicate JSON field")
+                  result[key] = value
+              return result
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, request, response, code, message, headers, newurl):
+                  return None
+          rid, attempt = os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"]
+          need(re.fullmatch(r"[1-9][0-9]*", rid) and re.fullmatch(r"[1-9][0-9]*", attempt),
+               "Invalid actual run identity")
+          need(os.environ["GITHUB_REPOSITORY"] == REPO
+               and os.environ["GITHUB_REF_NAME"] == BRANCH, "Wrong source route")
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / ("manager85-hosted-g1-" + rid + "-" + attempt)
+          need(root.is_absolute(), "Nonabsolute bridge destination")
+          root.mkdir(mode=0o700)
+          evidence = root / "workflow"
+          evidence.mkdir(mode=0o700)
+          receipt = {"schema": "manager85-hosted-g1-source-acquisition-v1",
+                     "status": "STARTED_NOT_EXECUTED", "source_expected": SOURCES,
+                     "repository": REPO, "branch": BRANCH, "run_id": rid,
+                     "run_attempt": attempt, "source_commit": os.environ["GITHUB_SHA"],
+                     "bridge_root": str(root), "started_unix_time": time.time(),
+                     "requests": [], "native_invocations": 0}
+          write(evidence / "source-acquisition-started.json", encoded(receipt))
+          code = 1
+          try:
+              token = os.environ.pop("GITHUB_TOKEN")
+              opener = urllib.request.build_opener(NoRedirect())
+              for expected in SOURCES:
+                  url = "https://api.github.com/repos/" + REPO + "/git/blobs/" + expected["git_blob"]
+                  request = urllib.request.Request(url, headers={
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "User-Agent": "manager85-reviewed-hosted-g1-acquisition",
+                      "Authorization": "Bearer " + token}, method="GET")
+                  row = {"url": url, "expected": expected, "status": "REQUESTED"}
+                  receipt["requests"].append(row)
+                  with opener.open(request, timeout=60) as response:
+                      need(response.status == 200 and response.geturl() == url,
+                           "Unexpected immutable-source API response")
+                      bound = expected["bytes"] * 3 + 16384
+                      raw = response.read(bound + 1)
+                      need(len(raw) <= bound, "Immutable-source response exceeds fixed bound")
+                  write(evidence / (expected["path"] + ".api-body.json"), raw)
+                  body = json.loads(raw.decode("utf-8"), object_pairs_hook=no_duplicates)
+                  need(body["sha"] == expected["git_blob"] and body["size"] == expected["bytes"]
+                       and body["encoding"] == "base64", "API identity differs")
+                  source = base64.b64decode(body["content"].replace("\n", "").encode("ascii"), validate=True)
+                  need(len(source) == expected["bytes"]
+                       and hashlib.sha256(source).hexdigest() == expected["sha256"]
+                       and hashlib.sha1(b"blob " + str(len(source)).encode("ascii") + b"\0" + source).hexdigest()
+                           == expected["git_blob"], "Immutable source bytes differ")
+                  write(root / expected["path"], source)
+                  if expected["path"].endswith(".py"):
+                      ast.parse(source.decode("utf-8"), filename=expected["path"], mode="exec")
+                  row.update(status="EXACT_BYTES_VERIFIED", api_body_bytes=len(raw),
+                             api_body_sha256=hashlib.sha256(raw).hexdigest())
+              del token, request, opener
+              receipt["status"] = "PASS_EXACT_SOURCE_PARSED_NOT_EXECUTED"
+              code = 0
+          except BaseException as error:
+              receipt.update(status="FAILED_NOT_EXECUTED", error_type=type(error).__name__,
+                             error=str(error)[:2048])
+          finally:
+              receipt["finished_unix_time"] = time.time()
+              write(evidence / "source-acquisition-result.json", encoded(receipt))
+          print(json.dumps(receipt, sort_keys=True))
+          raise SystemExit(code)
+          PY
+      - name: Stage the sole Boolean-only active copy without credentials
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset GITHUB_TOKEN GH_TOKEN
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, pathlib, stat, time
+          INACTIVE_SHA = "3f43f0bfdc397a3c3bfe9b5f33e270dc5c04d18f2c867f8d0ceedcc0fadbfdaa"
+          ACTIVE_SHA = "2e302787446beed22173b914ecfbecb11c8f64c3f31d5f02053e2d82f1b95883"
+          SOURCE = pathlib.Path("/workspace/scratch/efe76f9f3d86/manager85/g1_audit_only_continuation_preparation/packet")
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / (
+              "manager85-hosted-g1-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"])
+          destination = root / "execution" / "packet"
+          def need(ok, message):
+              if not ok:
+                  raise ValueError(message)
+          def sha(raw):
+              return hashlib.sha256(raw).hexdigest()
+          def write(path, raw):
+              with open(path, "xb") as stream:
+                  stream.write(raw)
+                  stream.flush()
+                  os.fsync(stream.fileno())
+          def encoded(value):
+              return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+          def read_regular(path, size):
+              fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC)
+              with os.fdopen(fd, "rb") as stream:
+                  info = os.fstat(stream.fileno())
+                  need(stat.S_ISREG(info.st_mode) and info.st_size == size, "Nonregular or resized packet member")
+                  raw = stream.read(size + 1)
+              need(len(raw) == size, "Packet member size changed")
+              return raw
+          receipt = {"schema": "manager85-hosted-g1-active-copy-v1", "status": "STARTED",
+                     "source": str(SOURCE), "destination": str(destination),
+                     "inactive_sha256": INACTIVE_SHA, "active_sha256": ACTIVE_SHA,
+                     "changed_field": "activation_enabled", "native_invocations": 0,
+                     "started_unix_time": time.time(), "copied_files": []}
+          code = 1
+          try:
+              need(not os.environ.get("GITHUB_TOKEN") and not os.environ.get("GH_TOKEN"),
+                   "Credentials leaked into packet staging")
+              raw = read_regular(SOURCE / "input-manifest.json", 263409)
+              need(sha(raw) == INACTIVE_SHA, "Inactive manifest differs")
+              manifest = json.loads(raw.decode("utf-8"))
+              need(manifest["activation_enabled"] is False and len(manifest["files"]) == 86,
+                   "Unexpected inactive packet")
+              expected = {}
+              for row in manifest["files"]:
+                  name = row["path"]
+                  parts = pathlib.PurePosixPath(name).parts
+                  need(name and not name.startswith("/") and "\\" not in name
+                       and all(part not in ("", ".", "..") for part in name.split("/"))
+                       and pathlib.PurePosixPath(name).as_posix() == name
+                       and name not in expected, "Unsafe or duplicate packet path")
+                  expected[name] = row
+              need("input-manifest.json" not in expected, "Manifest includes itself")
+              actual = set()
+              for path in SOURCE.rglob("*"):
+                  need(not path.is_symlink(), "Packet symlink rejected")
+                  if path.is_file():
+                      actual.add(path.relative_to(SOURCE).as_posix())
+                  else:
+                      need(path.is_dir(), "Nonregular packet entry")
+              need(actual == set(expected) | {"input-manifest.json"}, "Original packet is not closed87")
+              active = dict(manifest)
+              active["activation_enabled"] = True
+              active_raw = encoded(active)
+              need(sha(active_raw) == ACTIVE_SHA, "Boolean-only active identity differs")
+              (root / "execution").mkdir(mode=0o700)
+              destination.mkdir(mode=0o700)
+              for name, row in sorted(expected.items()):
+                  body = read_regular(SOURCE / name, row["bytes"])
+                  need(sha(body) == row["sha256"], "Original packet member differs: " + name)
+                  target = destination / name
+                  target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                  write(target, body)
+                  receipt["copied_files"].append({"path": name, "bytes": len(body), "sha256": sha(body)})
+              write(destination / "input-manifest.json", active_raw)
+              need(sha(read_regular(SOURCE / "input-manifest.json", 263409)) == INACTIVE_SHA,
+                   "Original inactive manifest changed")
+              receipt.update(status="PASS_EXACT_ACTIVE_COPY_NO_NATIVE_AUTHORIZATION",
+                             active_manifest_bytes=len(active_raw), unchanged_file_count=86,
+                             original_packet_preserved=True)
+              code = 0
+          except BaseException as error:
+              receipt.update(status="FAILED_NOT_AUTHORIZED", error_type=type(error).__name__,
+                             error=str(error)[:2048])
+          finally:
+              receipt["finished_unix_time"] = time.time()
+              write(root / "workflow" / "active-copy-result.json", encoded(receipt))
+          print(json.dumps(receipt, sort_keys=True))
+          raise SystemExit(code)
+          PY
+      - name: Publish actual readiness and await current coordination
+        if: success()
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BRIDGE_ROOT="$RUNNER_TEMP/manager85-hosted-g1-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          DATA_OUTPUT="$RUNNER_TEMP/manager85-data-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/output"
+          set +e
+          python3 -I -B "$BRIDGE_ROOT/hosted_g1_grant_bridge.py" prepare \
+            --packet "$BRIDGE_ROOT/execution/packet" \
+            --state-dir "$BRIDGE_ROOT/state" \
+            --review "$BRIDGE_ROOT/independent_control_review.json" \
+            --data-output "$DATA_OUTPUT" \
+            --expected-self "a43505632cc6a49ae7940f9a12cd5bd88511782c5ef005d4c71823bd06b38661" \
+            2>&1 | tee "$BRIDGE_ROOT/workflow/prepare.full.log"
+          PIPE_CODES=("${PIPESTATUS[@]}")
+          set -e
+          python3 -I -B - "$BRIDGE_ROOT" "prepare" "${PIPE_CODES[0]}" "${PIPE_CODES[1]}" <<'PY'
+          import hashlib, json, os, pathlib, sys, time
+          root, mode = pathlib.Path(sys.argv[1]), sys.argv[2]
+          log = root / "workflow" / (mode + ".full.log")
+          digest, count = hashlib.sha256(), 0
+          with log.open("rb") as stream:
+              for block in iter(lambda: stream.read(1048576), b""):
+                  digest.update(block)
+                  count += len(block)
+          record = {"schema": "manager85-hosted-g1-bridge-process-exit-v1",
+                    "mode": mode, "bridge_exit_code": int(sys.argv[3]),
+                    "log_copy_exit_code": int(sys.argv[4]), "collected_unix_time": time.time(),
+                    "complete_stream": {"path": str(log), "bytes": count, "sha256": digest.hexdigest()},
+                    "native_invocations": 0}
+          with (root / "workflow" / (mode + ".outer.json")).open("x") as output:
+              json.dump(record, output, sort_keys=True, indent=2)
+              output.write("\n")
+          if mode == "wait" and int(sys.argv[3]) == int(sys.argv[4]) == 0:
+              result_path = root / "state" / "grant-bridge-result.json"
+              with result_path.open("rb") as stream:
+                  raw = stream.read(1048577)
+              if len(raw) > 1048576:
+                  raise ValueError("Grant bridge result exceeds bound")
+              result = json.loads(raw)
+              if result["schema"] != "manager85-hosted-g1-grant-bridge-result-v1" or result["status"] != "EXACT_ROOT_GRANT_VALIDATED_CONTROLLER_NOT_INVOKED":
+                  raise ValueError("Grant bridge result is not ready")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                  output.write("grant_result_sha256=" + hashlib.sha256(raw).hexdigest() + "\n")
+          raise SystemExit(int(sys.argv[3]) or int(sys.argv[4]))
+          PY
+      - name: Validate the fresh root grant without invoking native tools
+        id: await_grant
+        if: success()
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BRIDGE_ROOT="$RUNNER_TEMP/manager85-hosted-g1-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          READINESS_SHA="$(python3 -I -B - "$BRIDGE_ROOT/state/readiness.json" <<'PY'
+          import hashlib, pathlib, sys
+          print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())
+          PY
+          )"
+          set +e
+          python3 -I -B "$BRIDGE_ROOT/hosted_g1_grant_bridge.py" wait \
+            --state-dir "$BRIDGE_ROOT/state" \
+            --expected-readiness "$READINESS_SHA" \
+            --expected-self "a43505632cc6a49ae7940f9a12cd5bd88511782c5ef005d4c71823bd06b38661" \
+            2>&1 | tee "$BRIDGE_ROOT/workflow/wait.full.log"
+          PIPE_CODES=("${PIPESTATUS[@]}")
+          set -e
+          python3 -I -B - "$BRIDGE_ROOT" "wait" "${PIPE_CODES[0]}" "${PIPE_CODES[1]}" <<'PY'
+          import hashlib, json, os, pathlib, sys, time
+          root, mode = pathlib.Path(sys.argv[1]), sys.argv[2]
+          log = root / "workflow" / (mode + ".full.log")
+          digest, count = hashlib.sha256(), 0
+          with log.open("rb") as stream:
+              for block in iter(lambda: stream.read(1048576), b""):
+                  digest.update(block)
+                  count += len(block)
+          record = {"schema": "manager85-hosted-g1-bridge-process-exit-v1",
+                    "mode": mode, "bridge_exit_code": int(sys.argv[3]),
+                    "log_copy_exit_code": int(sys.argv[4]), "collected_unix_time": time.time(),
+                    "complete_stream": {"path": str(log), "bytes": count, "sha256": digest.hexdigest()},
+                    "native_invocations": 0}
+          with (root / "workflow" / (mode + ".outer.json")).open("x") as output:
+              json.dump(record, output, sort_keys=True, indent=2)
+              output.write("\n")
+          if mode == "wait" and int(sys.argv[3]) == int(sys.argv[4]) == 0:
+              result_path = root / "state" / "grant-bridge-result.json"
+              with result_path.open("rb") as stream:
+                  raw = stream.read(1048577)
+              if len(raw) > 1048576:
+                  raise ValueError("Grant bridge result exceeds bound")
+              result = json.loads(raw)
+              if result["schema"] != "manager85-hosted-g1-grant-bridge-result-v1" or result["status"] != "EXACT_ROOT_GRANT_VALIDATED_CONTROLLER_NOT_INVOKED":
+                  raise ValueError("Grant bridge result is not ready")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                  output.write("grant_result_sha256=" + hashlib.sha256(raw).hexdigest() + "\n")
+          raise SystemExit(int(sys.argv[3]) or int(sys.argv[4]))
+          PY
+      - name: Invoke the one validated original command without credentials
+        if: success()
+        shell: bash
+        env:
+          EXPECTED_GRANT_RESULT_SHA256: ${{ steps.await_grant.outputs.grant_result_sha256 }}
+        run: |
+          set -euo pipefail
+          unset GITHUB_TOKEN GH_TOKEN ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, pathlib, re, selectors, signal, subprocess, sys, time
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / (
+              "manager85-hosted-g1-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"])
+          evidence, packet = root / "workflow", root / "execution" / "packet"
+          record = {"schema": "manager85-hosted-g1-original-outer-v1",
+                    "status": "PRELAUNCH_NO_NATIVE_PROCESS", "started_unix_time": time.time(),
+                    "controller_invocations": 0, "returncode": None, "pid": None,
+                    "timeout_seconds": 3000, "termination_grace_seconds": 60,
+                    "timeout_occurred": False, "forced_kill": False,
+                    "native_stage_cleanup_claimed_by_wrapper": False,
+                    "mathematical_acceptance": False}
+          proc, output, selector = None, None, None
+          stream_digest, stream_bytes = hashlib.sha256(), 0
+          exit_code = 1
+          def need(ok, message):
+              if not ok:
+                  raise ValueError(message)
+          def write(path, value):
+              with open(path, "x") as stream:
+                  json.dump(value, stream, sort_keys=True, indent=2)
+                  stream.write("\n")
+                  stream.flush()
+                  os.fsync(stream.fileno())
+          def body(path, limit):
+              with open(path, "rb") as stream:
+                  raw = stream.read(limit + 1)
+              need(len(raw) <= limit, "Control body exceeds bound")
+              return raw, hashlib.sha256(raw).hexdigest()
+          def send(sig):
+              try:
+                  os.killpg(proc.pid, sig)
+              except ProcessLookupError:
+                  pass
+          interrupted = False
+          def interrupted_handler(number, frame):
+              global interrupted
+              if interrupted:
+                  return
+              interrupted = True
+              raise InterruptedError("Outer received signal " + str(number))
+          signal.signal(signal.SIGTERM, interrupted_handler)
+          signal.signal(signal.SIGINT, interrupted_handler)
+          try:
+              need(not any(os.environ.get(name) for name in (
+                  "GITHUB_TOKEN", "GH_TOKEN", "ACTIONS_RUNTIME_TOKEN", "ACTIONS_ID_TOKEN_REQUEST_TOKEN")),
+                  "Credential present in native step")
+              raw, identity = body(root / "state" / "grant-bridge-result.json", 1048576)
+              need(identity == os.environ["EXPECTED_GRANT_RESULT_SHA256"],
+                   "Validated grant result changed between steps")
+              result = json.loads(raw)
+              need(result["schema"] == "manager85-hosted-g1-grant-bridge-result-v1"
+                   and result["status"] == "EXACT_ROOT_GRANT_VALIDATED_CONTROLLER_NOT_INVOKED"
+                   and result["native_calls"] == 0, "Unexpected bridge outcome")
+              need(all(result["actual_hosted_run"][key] == os.environ[key] for key in
+                   ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_SHA",
+                    "GITHUB_REF", "GITHUB_JOB", "RUNNER_NAME")), "Grant result belongs to another run")
+              need(time.time() <= result["census_deadline_unix_seconds"], "Actual census expired")
+              label = result["attempt_id"]
+              need(isinstance(label, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,160}", label),
+                   "Invalid actual attempt label")
+              attempt = root / "execution" / "attempts" / label
+              auth_path = root / "state" / "authorization.json"
+              auth_raw, auth_sha = body(auth_path, 1048576)
+              auth = json.loads(auth_raw)
+              need(auth["attempt_id"] == label and not attempt.exists(), "Fresh original attempt required")
+              runtime = pathlib.Path("/workspace/scratch/075963184f49/manager88_k1_loaded11_gate/runtime")
+              pairs = [
+                  ("packet", str(packet)), ("inputs", str(attempt / "inputs")),
+                  ("toolchain", str(runtime / "toolchain")),
+                  ("checker", str(runtime / "checker/.lake/build/bin/lean4checker")),
+                  ("runtime-receipt", str(packet / "evidence/runtime_fresh_intake.json")),
+                  ("output", str(attempt / "evidence")), ("authorization", str(auth_path)),
+                  ("expected-manifest", "2e302787446beed22173b914ecfbecb11c8f64c3f31d5f02053e2d82f1b95883"),
+                  ("expected-runtime-receipt", "0412d1f1c6cd840a44ffbef95d466d5385baea48f5b59197b7451b32ecb83d1f"),
+                  ("expected-authorization", auth_sha)]
+              expected = [sys.executable, "-I", "-B", str(packet / "gate.py")]
+              for key, value in pairs:
+                  expected.extend(["--" + key, value])
+              need(result["controller_argv"] == expected, "Entire validated original argv differs")
+              need(body(packet / "gate.py", 62748)[1] == "dddc64451bfcc90a9ba8ba94802b47206518c17a2c868444cb09d10efb782f4b"
+                   and body(packet / "input-manifest.json", 263409)[1] == pairs[7][1],
+                   "Native control bytes changed")
+              record.update(controller_argv=expected, attempt_id=label, attempt_directory=str(attempt),
+                            grant_result_sha256=identity, authorization_sha256=auth_sha,
+                            cwd=str(root / "execution"), credentials_removed=True)
+              write(evidence / "native_outer_prelaunch.json", record)
+              output = open(evidence / "native.full.log", "xb", buffering=0)
+              env = dict(os.environ)
+              for key in ("GITHUB_TOKEN", "GH_TOKEN", "ACTIONS_RUNTIME_TOKEN", "ACTIONS_ID_TOKEN_REQUEST_TOKEN"):
+                  env.pop(key, None)
+              proc = subprocess.Popen(expected, cwd=str(root / "execution"), env=env,
+                                      stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                      stderr=subprocess.STDOUT, start_new_session=True)
+              record.update(status="ORIGINAL_CONTROLLER_RUNNING", controller_invocations=1, pid=proc.pid)
+              write(evidence / "native_outer_started.json", record)
+              selector = selectors.DefaultSelector()
+              selector.register(proc.stdout, selectors.EVENT_READ)
+              started = time.monotonic()
+              deadline, term_at, ended_at = started + 3000, None, None
+              pipe_complete = False
+              while True:
+                  now = time.monotonic()
+                  if now >= deadline and proc.poll() is None and term_at is None:
+                      record["timeout_occurred"] = True
+                      term_at = now
+                      send(signal.SIGTERM)
+                  if term_at is not None and now - term_at >= 60 and proc.poll() is None:
+                      record["forced_kill"] = True
+                      send(signal.SIGKILL)
+                  for key, unused in selector.select(timeout=0.5):
+                      block = os.read(key.fileobj.fileno(), 65536)
+                      if block:
+                          output.write(block)
+                          stream_digest.update(block)
+                          stream_bytes += len(block)
+                          sys.stdout.buffer.write(block)
+                          sys.stdout.buffer.flush()
+                      else:
+                          selector.unregister(key.fileobj)
+                          pipe_complete = True
+                  if proc.poll() is not None:
+                      ended_at = ended_at or time.monotonic()
+                      if pipe_complete:
+                          break
+                      if time.monotonic() - ended_at > 15:
+                          raise RuntimeError("Controller exited but output pipe did not close")
+              record["returncode"] = proc.wait(timeout=1)
+              record["output_pipe_complete"] = pipe_complete
+              record["status"] = "ORIGINAL_CONTROLLER_TERMINATED_TIMEOUT" if record["timeout_occurred"] else "ORIGINAL_CONTROLLER_COMPLETED"
+              exit_code = 0 if record["returncode"] == 0 and not record["timeout_occurred"] else 1
+          except BaseException as error:
+              record.update(status="OUTER_FAILED_OR_INTERRUPTED",
+                            error_type=type(error).__name__, error=str(error)[:2048])
+              exit_code = 1
+          finally:
+              signal.signal(signal.SIGTERM, signal.SIG_IGN)
+              signal.signal(signal.SIGINT, signal.SIG_IGN)
+              if proc is not None:
+                  if proc.poll() is None:
+                      send(signal.SIGTERM)
+                      try:
+                          proc.wait(timeout=60)
+                      except subprocess.TimeoutExpired:
+                          record["forced_kill"] = True
+                          send(signal.SIGKILL)
+                          try:
+                              proc.wait(timeout=10)
+                          except subprocess.TimeoutExpired:
+                              record["outer_process_reap_failed"] = True
+                  record["returncode"] = proc.poll()
+                  record["outer_process_reaped"] = proc.poll() is not None
+                  if proc.stdout is not None:
+                      proc.stdout.close()
+              if selector is not None:
+                  selector.close()
+              if output is not None:
+                  output.flush()
+                  os.fsync(output.fileno())
+                  output.close()
+              record["stream"] = {
+                  "path": str(evidence / "native.full.log") if output is not None else None,
+                  "bytes": stream_bytes, "sha256": stream_digest.hexdigest(),
+                  "complete_pipe_observed": record.get("output_pipe_complete", False)}
+              record["finished_unix_time"] = time.time()
+              record["wrapper_exit_code"] = exit_code
+              write(evidence / "native_outer_terminal.json", record)
+          print(json.dumps(record, sort_keys=True))
+          raise SystemExit(exit_code)
+          PY
+      - name: Expose complete fixed DATA and native receipts in terminal logs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset GITHUB_TOKEN GH_TOKEN ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, pathlib, re, stat, sys, uuid
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          suffix = os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
+          data = temp / ("manager85-data-recovery-" + suffix) / "output"
+          root = temp / ("manager85-hosted-g1-" + suffix)
+          maximum, total_limit, total = 8388608, 67108864, 0
+          records, errors = [], []
+          def load(path, limit=1048576):
+              fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC)
+              with os.fdopen(fd, "rb") as stream:
+                  info = os.fstat(stream.fileno())
+                  if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
+                      raise ValueError("Nonregular or over-limit fixed text body")
+                  raw = stream.read(limit + 1)
+              if len(raw) != info.st_size:
+                  raise ValueError("Fixed text body changed during read")
+              return raw
+          def expose(label, path, required):
+              global total
+              row = {"label": label, "path": str(path), "required": required}
+              try:
+                  if not path.exists():
+                      row["status"] = "MISSING_REQUIRED" if required else "NOT_CREATED_OR_NOT_EXECUTED"
+                      if required:
+                          errors.append(dict(row))
+                      print("@@MANAGER85_TEXT_BOUNDARY " + json.dumps(row, sort_keys=True))
+                      return
+                  raw = load(path, maximum)
+                  if total + len(raw) > total_limit:
+                      raise ValueError("Complete text-export total bound exceeded")
+                  text = raw.decode("utf-8")
+                  row.update(status="COMPLETE_LITERAL_TEXT", bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+                  total += len(raw)
+                  print("@@BEGIN_MANAGER85_TEXT " + json.dumps(row, sort_keys=True))
+                  sys.stdout.write(text)
+                  if not text.endswith("\n"):
+                      sys.stdout.write("\n")
+                  print("@@END_MANAGER85_TEXT " + json.dumps({"label": label, "sha256": row["sha256"]}, sort_keys=True))
+              except BaseException as error:
+                  row.update(status="NOT_EXPORTED_COMPLETE", error_type=type(error).__name__,
+                             error=str(error)[:512], truncated_output_used=False)
+                  errors.append(dict(row))
+                  print("@@MANAGER85_TEXT_BOUNDARY " + json.dumps(row, sort_keys=True))
+              finally:
+                  records.append(row)
+          token = uuid.uuid4().hex
+          print("::stop-commands::" + token)
+          try:
+              for name in ("final_result.json", "source_inventory.json", "compatible_restore_map.json",
+                           "old95_evidence/receipt.json", "runtime_evidence/materialization-result.json",
+                           "runtime_evidence/materialization-journal.jsonl", "workspace-bootstrap.json",
+                           "all_acquisitions.json"):
+                  expose("DATA/" + name, data / name, True)
+              for name in ("workflow/source-acquisition-result.json", "workflow/active-copy-result.json",
+                           "workflow/prepare.outer.json", "workflow/wait.outer.json",
+                           "state/readiness-publication.json", "state/grant-bridge-result.json",
+                           "workflow/native_outer_prelaunch.json", "workflow/native_outer_started.json",
+                           "workflow/native_outer_terminal.json", "workflow/native.full.log"):
+                  expose("BRIDGE/" + name, root / name, False)
+              outer_path = root / "workflow/native_outer_terminal.json"
+              outer = json.loads(load(outer_path)) if outer_path.exists() else {}
+              if outer.get("controller_invocations") == 1:
+                  label = outer["attempt_id"]
+                  if not isinstance(label, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,160}", label):
+                      raise ValueError("Unsafe actual attempt label")
+                  native = root / "execution/attempts" / label / "evidence"
+                  manifest_raw = load(root / "execution/packet/input-manifest.json")
+                  if hashlib.sha256(manifest_raw).hexdigest() != "2e302787446beed22173b914ecfbecb11c8f64c3f31d5f02053e2d82f1b95883":
+                      raise ValueError("Export scope manifest differs")
+                  modules = [row["module"] for row in json.loads(manifest_raw)["targets"]]
+                  if len(modules) != 2 or len(set(modules)) != 2:
+                      raise ValueError("Export module scope changed")
+                  expose("NATIVE/receipt.json", native / "receipt.json", True)
+                  aggregate = json.loads(load(native / "receipt.json")) if (native / "receipt.json").exists() else {}
+                  actual = {row["module"]: row for row in aggregate.get("modules", [])}
+                  if not set(actual) <= set(modules):
+                      raise ValueError("Unexpected actual module receipt")
+                  for module in modules:
+                      expose("NATIVE/" + module + "/receipt.json", native / module / "receipt.json", module in actual)
+                      stages = {row["name"] for row in actual.get(module, {}).get("stages", [])}
+                      if not stages <= {"compile", "official-replay", "imported-audit"}:
+                          raise ValueError("Unexpected actual stage")
+                      for stage in ("compile", "official-replay", "imported-audit"):
+                          expose("NATIVE/" + module + "/" + stage + ".log",
+                                 native / module / (stage + ".log"), stage in stages)
+                  for name in ("runtime-before.json", "runtime-after.json"):
+                      expose("NATIVE/" + name, native / name, False)
+              else:
+                  print("@@MANAGER85_NATIVE_BOUNDARY " + json.dumps({
+                      "status": "NO_TERMINAL_ORIGINAL_CONTROLLER_INVOCATION_RECORDED",
+                      "acceptance_inferred": False}, sort_keys=True))
+          except BaseException as error:
+              errors.append({"status": "EXPORT_SCOPE_OR_EVIDENCE_ERROR",
+                             "error_type": type(error).__name__, "error": str(error)[:512]})
+          finally:
+              print("::" + token + "::")
+          result = {"schema": "manager85-hosted-g1-complete-text-export-v1",
+                    "status": "COMPLETE_SELECTED_TEXT_EXPORT" if not errors else "INCOMPLETE_TEXT_EXPORT_EXPLICIT_BOUNDARIES",
+                    "per_file_limit": maximum, "total_limit": total_limit, "printed_bytes": total,
+                    "records": records, "errors": errors, "truncation_used": False,
+                    "new_proof_acceptance_claimed": False}
+          destination = root / "workflow" if (root / "workflow").is_dir() else data
+          if destination.is_dir():
+              with (destination / "terminal-text-export.json").open("x") as stream:
+                  json.dump(result, stream, sort_keys=True, indent=2)
+                  stream.write("\n")
+          print("@@MANAGER85_TEXT_EXPORT_RESULT " + json.dumps(result, sort_keys=True))
+          raise SystemExit(0 if not errors else 1)
+          PY
+      - name: Preserve the complete separate-process bridge and actual native attempt
+        if: ${{ always() && (steps.acquire_bridge.outcome == 'success' || steps.acquire_bridge.outcome == 'failure') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: manager85-hosted-g1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/manager85-hosted-g1-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: error
           include-hidden-files: true
           compression-level: 3
