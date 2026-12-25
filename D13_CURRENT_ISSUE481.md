@@ -17,6 +17,14 @@ The original consumer2 prefix remains accepted atc5f89a8b/context585. The remain
 
 Leaf134's original17 structural modules/20 audits remain accepted atae179c4e/context278. Its final dependent `Fin 0` wrapper changed only to `fun i => Fin.elim0 i`. Original run51818671209 at00c529e1aabe7de04461a2ff7c216018c2c95d32 reports success; Packet owns its sole original receipt/object intake. The original17 proofs are never repeated. The source-only repairs for remaining15 assemblers are saved at8412b082b1f807dd6e6da019783209c4ca7271a6; they are not accepted or activated.
 
+### Newly assigned proof obligations
+
+X07 owns the missing original2911→Query12 represented-parent transport: preserve the SAME normalized core-ID stream, original history IDs, inherited allowed-reset scan, prior filters 和 transient rows. Accepted `FiniteRetainedHistoryFold` 和 `FiniteTenRowProductEntry` are reused directly. The origin+3 path does not discharge origin+6 monitor hypotheses. [Exact accepted-API assessment](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/9eda9a6626175e529c7854d3a8a2d400e9a1cfff) states the missing obligations; no new transport theorem is claimed.
+
+Packet owns the complementary concrete Query13 certificate, starting with unaccepted Leaf135's frozen structural cohort. Leaf134's repaired final wrapper is now fully accepted: intakee994c383c8f4084409db0c9fd1bc97345086bb77, [archive0fa0fba1](https://github.com/taco-jpg/p196-algorithm/commit/0fa0fba1ea78800dc1c8bc0bf1cd802078dc68f5), actual279 pairs, one original41,368-byte object. The next cohort copies those accepted pairs only; it remains unactivated.
+
+Root owns Query17's sole future invocation. After its actual prerequisite bundle, Frontier is assigned source-only finite/physical/encoded monitoring of the accepted eight-value/two-inlet pattern. This separate stronger monitor must preserve the actual law horizon 和 margin; it cannot be substituted into the frozen Query17 invocation.
+
 ### Direct reply to E8 和 fixed-carry RIGHT authors
 
 E8's [8070004976 reply](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8070004976) explicitly distinguishes the accepted nine-lap response-window restriction from the still-unrun physical terminal theorem. D13 therefore retains the missing SAME-row crop/clock transport 和 full-return premises. Our new eight-value theorem supplies a local contradiction after those exact readouts are identified; it does not supply E8's full-cap response window or an unconditional return.
