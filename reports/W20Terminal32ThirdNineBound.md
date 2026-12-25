@@ -1,6 +1,6 @@
 # Original32 third bound 和 fixed predecessor
 
-Status: original native attempt failed at two arithmetic goals; current proof-only successor passed independent source review. Compilation, official replay 和 endpoint audit remain pending.
+Status: LEAN-VERIFIED for the registered endpoints and their stated hypotheses.
 
 The two endpoints in `P196.W20ScalarT240.Terminal32ThirdNineBound` prove actual32 third<=9 from original caps, 和 actual32.take3=[18,1,4] when the SAME actual33 second coefficient is5. The only additional hypothesis belongs to the second endpoint. Accepted WidthSix provides the needed physical depths without a new width premise.
 
@@ -17,3 +17,13 @@ Current canonical source: `7682e9d4d0b2ecdf62c91581d7430d03313b7f30`, SHA256 `26
 Original run51714470701/job159866076631, sourcea395d2f674952f6683209b4faff962208407651b, compiled source7682e9d4d0b2ecdf62c91581d7430d03313b7f30 and reported omega failures at113:18/27. Actual failed compile cost was4.266216973000013s; no object or replay acceptance resulted. Original stdout0fcfaeb1db1d380db505f6c115a06b72b9c0ef6e 和 raw resource95655a3b31a4f11d4c7145feda35a1e58377eedd remain preserved.
 
 Current successor is1feac959190aafd3458f60375961387bf486db6c,13851 bytes,SHA256 da4475d8760ff3e3c0c9750c427ef01bddd0ff5d627e47e40970706dad8e82a8. It explicitly splits the same actual quotient into0/1 in the equality14 proof; every existing signature/import/option and all other proof bytes remain exact. Revision map6534700b58aae0098ed2d44bdf4ec8d4391fd809, independent delta review20b38f1c4bc1eed578c2299461972ba057a9ec44, and complete excluded packetaf58897469c54fff69e51d5a20b4ebd623f5c6a5 bind the repair. No performance or kernel acceptance is inferred.
+
+<!-- w20-priority8:start -->
+
+## Changed-only canonical verification
+
+Verification: source 6fe260a3375f9766a7a21df4e54a746367be6464 against actual accepted31 publication a4346bb7b3718a2546802d248b5a3703a26b4b3a passed the unchanged verifier for8 new modules,8 groups and11 endpoints. All8 received first official replay after two dependency-ordered prebuilds with complete compiler output. Six genuine previously compiled but unreplayed objects were restored byte-for-byte; their original compilation costs were carried into the first official replay. All143 genuine foundation objects and106 prior selected keys remained unchanged, with zero new foundation compiler/checker invocations. The exact original6,591-entry saved ledger was preserved and8 official keys were added. The seven documented peer ledger absences retain their original receipt-authenticated object provenance. Historical object-bound costs and unknown earlier-cost qualifications remain explicit. The original eight source versions are retained;49 independently reviewed proof-local spans are bound separately without changing the registered statements or endpoints. The earlier two repairs, FourFifteen repair, and final FifthBound repair are bound as sequential proof-only overlays; all original failed-attempt costs remain separate. The new modules satisfy the unchanged6GiB/1200-second resource contract. No cap witness or P196 resolution is asserted.
+
+[Canonical receipt](research/W20Priority8A36/verification.json) | [Source manifest](research/W20Priority8A36/source_manifest.json) | [Object and resource binding](research/W20Priority8A36/cache-binding.json)
+
+<!-- w20-priority8:end -->

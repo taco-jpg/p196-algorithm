@@ -1,6 +1,6 @@
 # Residual A backward original-row history
 
-Status: original native attempt timed out; current proof-isolation successor passed independent source review. Compilation, official replay 和 endpoint audit remain pending.
+Status: LEAN-VERIFIED for the registered endpoints and their stated hypotheses.
 
 The single endpoint in module `P196.W20ScalarT240.Terminal36EightTwelveFourteenTenEarlier` assumes original caps 和 the actual36 five-prefix `[13,8,12,14,10]`, independently at offsets0,80,160. It derives the SAME35 five-prefix `[6,4,6,7,5]` with actual H35(5)=0, SAME34 five-prefix `[1,12,3,4,1]`, 和 SAME33 five-prefix `[10,5,11,11,10]` with actual H33(5)=0.
 
@@ -23,3 +23,13 @@ First isolation successor56040a7148f64d7d14d9ab099f038a1442ef2a80 is43040 bytes,
 ## Final explicit-modulus successor
 
 Final sourceb5923f4444b1383e7f351dc7ec3ef67cb6072a95,43086 bytes,SHA256685a043573495675c911a5ac33497280b8b48a533f7620787f58b5f683d972b6 adds an explicitly typed carrysmall:(g+c)/10<10 before the existing modulus rewrite. Exact delta5492ef9df3ca2820a24ccb742cd7385b39fd3e2f inversely restores56040. Independent narrow reviewe2fd5258baabcc95572a7054b82c184069bb7c74 confirms all42 signatures/imports/options and all other bytes unchanged. This is source-equivalent elaboration hardening, not a new observed compiler failure. The original isolation reviewd4b09 remains the full mathematical review; neither successor has native acceptance yet.
+
+<!-- w20-priority8:start -->
+
+## Changed-only canonical verification
+
+Verification: source 6fe260a3375f9766a7a21df4e54a746367be6464 against actual accepted31 publication a4346bb7b3718a2546802d248b5a3703a26b4b3a passed the unchanged verifier for8 new modules,8 groups and11 endpoints. All8 received first official replay after two dependency-ordered prebuilds with complete compiler output. Six genuine previously compiled but unreplayed objects were restored byte-for-byte; their original compilation costs were carried into the first official replay. All143 genuine foundation objects and106 prior selected keys remained unchanged, with zero new foundation compiler/checker invocations. The exact original6,591-entry saved ledger was preserved and8 official keys were added. The seven documented peer ledger absences retain their original receipt-authenticated object provenance. Historical object-bound costs and unknown earlier-cost qualifications remain explicit. The original eight source versions are retained;49 independently reviewed proof-local spans are bound separately without changing the registered statements or endpoints. The earlier two repairs, FourFifteen repair, and final FifthBound repair are bound as sequential proof-only overlays; all original failed-attempt costs remain separate. The new modules satisfy the unchanged6GiB/1200-second resource contract. No cap witness or P196 resolution is asserted.
+
+[Canonical receipt](research/W20Priority8A36/verification.json) | [Source manifest](research/W20Priority8A36/source_manifest.json) | [Object and resource binding](research/W20Priority8A36/cache-binding.json)
+
+<!-- w20-priority8:end -->

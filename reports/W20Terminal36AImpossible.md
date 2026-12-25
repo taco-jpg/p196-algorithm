@@ -1,6 +1,6 @@
 # W20Terminal36AImpossible
 
-Status: SOURCE_REVIEWED_UNCOMPILED_UNREPLAYED. Compilation, official replay and endpoint axiom audit are pending.
+Status: LEAN-VERIFIED for the registered endpoints and their stated hypotheses.
 
 ## Statement
 
@@ -19,3 +19,13 @@ The original36 predecessor theorem fixes actual33.take5=[10,5,11,11,10]. Its fou
 This excludes the entire A36 profile if canonical verification succeeds. Conditional A36 sixth-digit expansion is no longer needed for this exclusion. This alone does not establish construction infeasibility or an ordinary196 orbit theorem.
 
 All three imported new contracts remain canonical-pending. The consumer introduces no private helper, finite arithmetic lemma, replacement carry, realization premise or mathematical axiom.
+
+<!-- w20-priority8:start -->
+
+## Changed-only canonical verification
+
+Verification: source 6fe260a3375f9766a7a21df4e54a746367be6464 against actual accepted31 publication a4346bb7b3718a2546802d248b5a3703a26b4b3a passed the unchanged verifier for8 new modules,8 groups and11 endpoints. All8 received first official replay after two dependency-ordered prebuilds with complete compiler output. Six genuine previously compiled but unreplayed objects were restored byte-for-byte; their original compilation costs were carried into the first official replay. All143 genuine foundation objects and106 prior selected keys remained unchanged, with zero new foundation compiler/checker invocations. The exact original6,591-entry saved ledger was preserved and8 official keys were added. The seven documented peer ledger absences retain their original receipt-authenticated object provenance. Historical object-bound costs and unknown earlier-cost qualifications remain explicit. The original eight source versions are retained;49 independently reviewed proof-local spans are bound separately without changing the registered statements or endpoints. The earlier two repairs, FourFifteen repair, and final FifthBound repair are bound as sequential proof-only overlays; all original failed-attempt costs remain separate. The new modules satisfy the unchanged6GiB/1200-second resource contract. No cap witness or P196 resolution is asserted.
+
+[Canonical receipt](research/W20Priority8A36/verification.json) | [Source manifest](research/W20Priority8A36/source_manifest.json) | [Object and resource binding](research/W20Priority8A36/cache-binding.json)
+
+<!-- w20-priority8:end -->

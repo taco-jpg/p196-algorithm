@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-622 registered groups; 7,000 distinct active Lean modules; 12,555 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+630 registered groups; 7,008 distinct active Lean modules; 12,566 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -5141,6 +5141,102 @@ Original edgeB with clock1/advance0. Actual source previous9, complementary low/
 **Root modules:** [P196.W20ScalarT240.StationaryNineTail](<../lean/P196/W20ScalarT240/StationaryNineTail.lean>).
 
 **Result documentation:** [reports/W20StationaryNineTail.md](<../reports/W20StationaryNineTail.md>).
+
+## W20Terminal31EightTenElevenThirteenCut
+
+**registered-result** — Original31 eight-ten-eleven-thirteen prefix exclusion
+
+Original caps alone exclude actual31.take4=[8,10,11,13], independently at offsets0/80/160, through the same original28/29/30 physical history.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31EightTenElevenThirteenCut.json](<../lean/registry.d/W20Terminal31EightTenElevenThirteenCut.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31EightTenElevenThirteenCut](<../lean/P196/W20ScalarT240/Terminal31EightTenElevenThirteenCut.lean>).
+
+**Result documentation:** [reports/W20Terminal31EightTenElevenThirteenCut.md](<../reports/W20Terminal31EightTenElevenThirteenCut.md>).
+
+## W20Terminal32FourFifteenBound
+
+**registered-result** — Original32 third-four fourth bound
+
+Original caps and actual32 third4 imply actual32 fourth<=15; actual33.take3=[10,5,11] implies SAME32.take4=[18,1,4,7], at independent offsets0/80/160.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal32FourFifteenBound.json](<../lean/registry.d/W20Terminal32FourFifteenBound.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal32FourFifteenBound](<../lean/P196/W20ScalarT240/Terminal32FourFifteenBound.lean>).
+
+**Result documentation:** [reports/W20Terminal32FourFifteenBound.md](<../reports/W20Terminal32FourFifteenBound.md>).
+
+## W20Terminal32OneFourSevenFifthBound
+
+**registered-result** — Original32 one-four-seven fifth domain
+
+Original caps and actual32.take4=[18,1,4,7] imply fifth9 or>=11. Actual33.take4=[10,5,11,11] fixes SAME32.take5=[18,1,4,7,13] and31.take5=[8,10,11,13,6] with actualH31(5)=0, independently at offsets0/80/160.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal32OneFourSevenFifthBound.json](<../lean/registry.d/W20Terminal32OneFourSevenFifthBound.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal32OneFourSevenFifthBound](<../lean/P196/W20ScalarT240/Terminal32OneFourSevenFifthBound.lean>).
+
+**Result documentation:** [reports/W20Terminal32OneFourSevenFifthBound.md](<../reports/W20Terminal32OneFourSevenFifthBound.md>).
+
+## W20Terminal32SecondOne
+
+**registered-result** — Original32 second coefficient one
+
+Original caps alone force actual32 second coefficient1 at each independent offset0/80/160 through the SAME28..33 history.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal32SecondOne.json](<../lean/registry.d/W20Terminal32SecondOne.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal32SecondOne](<../lean/P196/W20ScalarT240/Terminal32SecondOne.lean>).
+
+**Result documentation:** [reports/W20Terminal32SecondOne.md](<../reports/W20Terminal32SecondOne.md>).
+
+## W20Terminal32ThirdNineBound
+
+**registered-result** — Original32 third bound and fixed predecessor
+
+Original caps imply actual32 third<=9; actual33 second5 additionally fixes the SAME32 first-three prefix[18,1,4], at independent offsets0/80/160.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal32ThirdNineBound.json](<../lean/registry.d/W20Terminal32ThirdNineBound.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal32ThirdNineBound](<../lean/P196/W20ScalarT240/Terminal32ThirdNineBound.lean>).
+
+**Result documentation:** [reports/W20Terminal32ThirdNineBound.md](<../reports/W20Terminal32ThirdNineBound.md>).
+
+## W20Terminal34TwelveThirdBound
+
+**registered-result** — Original34 second12 third upper bound
+
+Original capsB, independent b=0/80/160 and actual34 second12 imply actual34 third<=9 through the SAME32/33 rows. Only accepted theorem imports; source reviewed, canonical pending. No C5 or D-family assumption, no196-entry claim.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal34TwelveThirdBound.json](<../lean/registry.d/W20Terminal34TwelveThirdBound.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal34TwelveThirdBound](<../lean/P196/W20ScalarT240/Terminal34TwelveThirdBound.lean>).
+
+**Result documentation:** [reports/W20Terminal34TwelveThirdBound.md](<../reports/W20Terminal34TwelveThirdBound.md>).
+
+## W20Terminal36AImpossible
+
+**registered-result** — Original A36 profile exclusion through original31
+
+Original capsB width rows=true, independently at b=0/80/160, excludes actual36.take5=[13,8,12,14,10] through its SAME actual33 and actual31 predecessors, with no additional width premise.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal36AImpossible.json](<../lean/registry.d/W20Terminal36AImpossible.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal36AImpossible](<../lean/P196/W20ScalarT240/Terminal36AImpossible.lean>).
+
+**Result documentation:** [reports/W20Terminal36AImpossible.md](<../reports/W20Terminal36AImpossible.md>).
+
+## W20Terminal36EightTwelveFourteenTenEarlier
+
+**registered-result** — Residual A backward original-row history
+
+Original36 [13,8,12,14,10] fixes SAME35 [6,4,6,7,5]/H5=0,34 [1,12,3,4,1],33 [10,5,11,11,10]/H5=0 at independent offsets0/80/160.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal36EightTwelveFourteenTenEarlier.json](<../lean/registry.d/W20Terminal36EightTwelveFourteenTenEarlier.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal36EightTwelveFourteenTenEarlier](<../lean/P196/W20ScalarT240/Terminal36EightTwelveFourteenTenEarlier.lean>).
+
+**Result documentation:** [reports/W20Terminal36EightTwelveFourteenTenEarlier.md](<../reports/W20Terminal36EightTwelveFourteenTenEarlier.md>).
 
 ## W20Terminal42FifthBounds
 
