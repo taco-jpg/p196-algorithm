@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-630 registered groups; 7,008 distinct active Lean modules; 12,566 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+670 registered groups; 7,048 distinct active Lean modules; 12,621 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -5142,6 +5142,210 @@ Original edgeB with clock1/advance0. Actual source previous9, complementary low/
 
 **Result documentation:** [reports/W20StationaryNineTail.md](<../reports/W20StationaryNineTail.md>).
 
+## W20Terminal20To22Profile
+
+**registered-result** — Original20 through22 exact physical profile
+
+Original caps alone give actual20 second15/third9/H20(3)=0, actual21second5/H21(2)=1 and actual22second11, independently at offsets0/80/160. Same physical20..23 rows, no tail exclusion.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal20To22Profile.json](<../lean/registry.d/W20Terminal20To22Profile.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal20To22Profile](<../lean/P196/W20ScalarT240/Terminal20To22Profile.lean>).
+
+**Result documentation:** [reports/W20Terminal20To22Profile.md](<../reports/W20Terminal20To22Profile.md>).
+
+## W20Terminal22FifteenSixFifthBound
+
+**registered-result** — Original22 fifteen-six prefix bounds its fifth
+
+Original caps and actual22 prefix[18,11,15,6] imply fifth<=12 at independent offsets0/80/160. Same original20/21 rows and actual depth3/4/5/6 carries; no added width, selected inlet or later-row premise.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal22FifteenSixFifthBound.json](<../lean/registry.d/W20Terminal22FifteenSixFifthBound.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal22FifteenSixFifthBound](<../lean/P196/W20ScalarT240/Terminal22FifteenSixFifthBound.lean>).
+
+**Result documentation:** [reports/W20Terminal22FifteenSixFifthBound.md](<../reports/W20Terminal22FifteenSixFifthBound.md>).
+
+## W20Terminal24EighteenFourthBound
+
+**registered-result** — Original24 third18 bounds its fourth coordinate by13
+
+Original caps and independent b0/80/160. Actual24 third18 implies actual24 fourth<=13, using the same original22/23/24 rows and actual suffix carries. No additional width or inward-carry premise.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal24EighteenFourthBound.json](<../lean/registry.d/W20Terminal24EighteenFourthBound.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal24EighteenFourthBound](<../lean/P196/W20ScalarT240/Terminal24EighteenFourthBound.lean>).
+
+**Result documentation:** [reports/W20Terminal24EighteenFourthBound.md](<../reports/W20Terminal24EighteenFourthBound.md>).
+
+## W20Terminal24SecondThree
+
+**registered-result** — Original24 second3 and same23 carry profile
+
+Original caps at independent0/80/160 imply actual23second11/H23(2)=0 and actual24second3 with(24third9/H24(3)=0 or24third18). Same22/23/24/25 rows; only original width bound.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal24SecondThree.json](<../lean/registry.d/W20Terminal24SecondThree.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal24SecondThree](<../lean/P196/W20ScalarT240/Terminal24SecondThree.lean>).
+
+**Result documentation:** [reports/W20Terminal24SecondThree.md](<../reports/W20Terminal24SecondThree.md>).
+
+## W20Terminal25FourteenThirteenEarlier
+
+**registered-result** — Original25 fourteen-thirteen fixes earlier23/24 five-prefixes
+
+Original caps and actual25.take4=[8,12,14,13], independently at0/80/160, imply SAME24.take5=[14,3,18,5,8], SAME23.take5=[16,11,8,12,13] and actualH23(5)=1. No added width or carry premise; necessary history only.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal25FourteenThirteenEarlier.json](<../lean/registry.d/W20Terminal25FourteenThirteenEarlier.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal25FourteenThirteenEarlier](<../lean/P196/W20ScalarT240/Terminal25FourteenThirteenEarlier.lean>).
+
+**Result documentation:** [reports/W20Terminal25FourteenThirteenEarlier.md](<../reports/W20Terminal25FourteenThirteenEarlier.md>).
+
+## W20Terminal25LargeThirdFourthGate
+
+**registered-result** — Original25 large third coefficient fourth bound and actual carry gate
+
+Original caps, independent b0/80/160, actual25 third R with10<=R<=17 imply actual fourth T<=R+1; equality implies actualH25(4)=0. Same original24 depth5 moving edge and accepted dual nine-tail theorem; no additional width or H26(3) premise.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal25LargeThirdFourthGate.json](<../lean/registry.d/W20Terminal25LargeThirdFourthGate.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal25LargeThirdFourthGate](<../lean/P196/W20ScalarT240/Terminal25LargeThirdFourthGate.lean>).
+
+**Result documentation:** [reports/W20Terminal25LargeThirdFourthGate.md](<../reports/W20Terminal25LargeThirdFourthGate.md>).
+
+## W20Terminal25SecondTwelve
+
+**registered-result** — Original25 to28 forced second coefficients
+
+Original caps imply25second≤13,26second≠14, and force actual25/26/27/28 seconds12/5/13/7 with H25(2)=1,H27(2)=0 at independent offsets0/80/160.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal25SecondTwelve.json](<../lean/registry.d/W20Terminal25SecondTwelve.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.Terminal25SecondTwelve](<../lean/P196/W20ScalarT240/Terminal25SecondTwelve.lean>).
+
+**Result documentation:** [reports/W20Terminal25SecondTwelve.md](<../reports/W20Terminal25SecondTwelve.md>).
+
+## W20Terminal25TenSevenFifthGate
+
+**registered-result** — Original25 ten-seven fifth bound and actual equality carry
+
+Originalcaps+actual25.take4=[8,12,10,7] imply fifth≤16 and equality⇒actualH25(5)=0. Independent0/80/160, SAME actual24/25 rows and full carries, no extra width or selected inlet.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal25TenSevenFifthGate.json](<../lean/registry.d/W20Terminal25TenSevenFifthGate.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal25TenSevenFifthGate](<../lean/P196/W20ScalarT240/Terminal25TenSevenFifthGate.lean>).
+
+**Result documentation:** [reports/W20Terminal25TenSevenFifthGate.md](<../reports/W20Terminal25TenSevenFifthGate.md>).
+
+## W20Terminal25ThirdProfile
+
+**registered-result** — Original25 and26 exact third-coefficient profile
+
+Original caps imply actual26 third in0..4 or10..13 and six exact actual25-third/H25(3)/actual26-third cases, with independent offsets0/80/160. A third endpoint explicitly assumes actual28third13 or18 and gives four correlated25/26/27 histories.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal25ThirdProfile.json](<../lean/registry.d/W20Terminal25ThirdProfile.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.Terminal25ThirdProfile](<../lean/P196/W20ScalarT240/Terminal25ThirdProfile.lean>).
+
+**Result documentation:** [reports/W20Terminal25ThirdProfile.md](<../reports/W20Terminal25ThirdProfile.md>).
+
+## W20Terminal25To28ThirdProfile
+
+**registered-result** — Original25 through28 correlated third-coefficient histories
+
+Original caps alone at independent offsets0/80/160 imply four correlated actual25..28 third/carry histories. Direct composition of exact52d4 and950086 endpoints; no added premise or inverse reproof.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal25To28ThirdProfile.json](<../lean/registry.d/W20Terminal25To28ThirdProfile.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal25To28ThirdProfile](<../lean/P196/W20ScalarT240/Terminal25To28ThirdProfile.lean>).
+
+**Result documentation:** [reports/W20Terminal25To28ThirdProfile.md](<../reports/W20Terminal25To28ThirdProfile.md>).
+
+## W20Terminal27ThirdFiveBound
+
+**registered-result** — Original phase27 third lower bound and phase28 third10 exclusion
+
+Original caps and independent b=0/80/160 imply actual27 third>=5 and actual28 third!=10. The valid value9 wrap is retained; no added width or carry premise.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal27ThirdFiveBound.json](<../lean/registry.d/W20Terminal27ThirdFiveBound.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal27ThirdFiveBound](<../lean/P196/W20ScalarT240/Terminal27ThirdFiveBound.lean>).
+
+**Result documentation:** [reports/W20Terminal27ThirdFiveBound.md](<../reports/W20Terminal27ThirdFiveBound.md>).
+
+## W20Terminal28ThirdDomain
+
+**registered-result** — Original phase28 third coefficient13 or18
+
+Original caps with independent b0/80/160 imply actual28 third13 or18 through the same28/29/30/31 history. No extra width or carry premise.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal28ThirdDomain.json](<../lean/registry.d/W20Terminal28ThirdDomain.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal28ThirdDomain](<../lean/P196/W20ScalarT240/Terminal28ThirdDomain.lean>).
+
+**Result documentation:** [reports/W20Terminal28ThirdDomain.md](<../reports/W20Terminal28ThirdDomain.md>).
+
+## W20Terminal28ThirdLowerBound
+
+**registered-result** — Original28 third coefficient lower bound from original26/27 history
+
+Original caps alone force actual28 third coefficient at least9, independently at offsets0/80/160, through the same original26/27/28/29 physical history.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal28ThirdLowerBound.json](<../lean/registry.d/W20Terminal28ThirdLowerBound.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal28ThirdLowerBound](<../lean/P196/W20ScalarT240/Terminal28ThirdLowerBound.lean>).
+
+**Result documentation:** [reports/W20Terminal28ThirdLowerBound.md](<../reports/W20Terminal28ThirdLowerBound.md>).
+
+## W20Terminal29ElevenThirdBound
+
+**registered-result** — Original29/30 third-coordinate bounds
+
+Original caps at independent b0/80/160: second29=11 implies third29<=13; second30=4 implies third30<=8 through SAME actual28/29 predecessors.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal29ElevenThirdBound.json](<../lean/registry.d/W20Terminal29ElevenThirdBound.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal29ElevenThirdBound](<../lean/P196/W20ScalarT240/Terminal29ElevenThirdBound.lean>).
+
+**Result documentation:** [reports/W20Terminal29ElevenThirdBound.md](<../reports/W20Terminal29ElevenThirdBound.md>).
+
+## W20Terminal29ElevenThirteenEarlier
+
+**registered-result** — Original29 eleven-thirteen earlier actual history
+
+Original caps plus actual29.take3=[17,11,13] give SAME28.take4=[9,7,13,18], SAME27.take4=[14,13,6,9] 和 actualH27(4)=0. A second endpoint derives the same history from actual31.take3=[8,10,12], independently at offsets0/80/160.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal29ElevenThirteenEarlier.json](<../lean/registry.d/W20Terminal29ElevenThirteenEarlier.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal29ElevenThirteenEarlier](<../lean/P196/W20ScalarT240/Terminal29ElevenThirteenEarlier.lean>).
+
+**Result documentation:** [reports/W20Terminal29ElevenThirteenEarlier.md](<../reports/W20Terminal29ElevenThirteenEarlier.md>).
+
+## W20Terminal29SixteenEightZeroCut
+
+**registered-result** — Original29 sixteen-eight zero-carry obstruction
+
+Original caps exclude actual29.take3=[17,16,8] together with actual highCarry29(3)=0 through the SAME original28 moving edge; consequently original30.take3 cannot equal [15,13,17]. Offsets0/80/160 remain independent.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal29SixteenEightZeroCut.json](<../lean/registry.d/W20Terminal29SixteenEightZeroCut.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal29SixteenEightZeroCut](<../lean/P196/W20ScalarT240/Terminal29SixteenEightZeroCut.lean>).
+
+**Result documentation:** [reports/W20Terminal29SixteenEightZeroCut.md](<../reports/W20Terminal29SixteenEightZeroCut.md>).
+
+## W20Terminal30ThirteenHistory
+
+**registered-result** — Original30 second-thirteen joint predecessor history
+
+Original caps plus actual30 second13 imply either third30=9 with actual29[17,16,9]/H29(3)=0 or third30=18 with actual29[17,16,8]/H29(3)=1, independently at offsets0/80/160.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal30ThirteenHistory.json](<../lean/registry.d/W20Terminal30ThirteenHistory.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal30ThirteenHistory](<../lean/P196/W20ScalarT240/Terminal30ThirteenHistory.lean>).
+
+**Result documentation:** [reports/W20Terminal30ThirteenHistory.md](<../reports/W20Terminal30ThirteenHistory.md>).
+
 ## W20Terminal31EightTenElevenThirteenCut
 
 **registered-result** — Original31 eight-ten-eleven-thirteen prefix exclusion
@@ -5153,6 +5357,186 @@ Original caps alone exclude actual31.take4=[8,10,11,13], independently at offset
 **Root modules:** [P196.W20ScalarT240.Terminal31EightTenElevenThirteenCut](<../lean/P196/W20ScalarT240/Terminal31EightTenElevenThirteenCut.lean>).
 
 **Result documentation:** [reports/W20Terminal31EightTenElevenThirteenCut.md](<../reports/W20Terminal31EightTenElevenThirteenCut.md>).
+
+## W20Terminal31EightTenTwelveHistory
+
+**registered-result** — Original31 eight-ten-twelve actual predecessor history
+
+Original caps plus actual31.take3=[8,10,12] imply SAME30.take3=[15,4,8], SAME29.take3=[17,11,13], 和 actual29 high carry at depth3 equals1, independently at offsets0/80/160.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31EightTenTwelveHistory.json](<../lean/registry.d/W20Terminal31EightTenTwelveHistory.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31EightTenTwelveHistory](<../lean/P196/W20ScalarT240/Terminal31EightTenTwelveHistory.lean>).
+
+**Result documentation:** [reports/W20Terminal31EightTenTwelveHistory.md](<../reports/W20Terminal31EightTenTwelveHistory.md>).
+
+## W20Terminal31TenNineFifthHistory
+
+**registered-result** — Original31 third10 fourth9 fifth upper bound and paired history
+
+Original caps at independent b0/80/160. Actual31.take4=[8,10,10,9] implies fifth<=13. With actualH31(4)=1 and actual33.take4=[10,3,2,W],W3/7, the SAME31 fifth is11/13 respectively, actualH31(5)=0, and SAME32 fifth3/7. No extra width or fixed H32(4).
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31TenNineFifthHistory.json](<../lean/registry.d/W20Terminal31TenNineFifthHistory.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31TenNineFifthHistory](<../lean/P196/W20ScalarT240/Terminal31TenNineFifthHistory.lean>).
+
+**Result documentation:** [reports/W20Terminal31TenNineFifthHistory.md](<../reports/W20Terminal31TenNineFifthHistory.md>).
+
+## W20Terminal31TenNineThirteenBEarlier
+
+**registered-result** — Original31 middle history has three earlier25/26 fifth profiles
+
+Originalcaps + actual31.take5=[8,10,10,9,13] + actual27.take5=[14,13,6,8,11] gives three paired actual25/26 five-prefixes and actual high carries. SAME rows, independent0/80/160; no additional width/inlet/future33 premise. No whole-arm or P196 conclusion.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31TenNineThirteenBEarlier.json](<../lean/registry.d/W20Terminal31TenNineThirteenBEarlier.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31TenNineThirteenBEarlier](<../lean/P196/W20ScalarT240/Terminal31TenNineThirteenBEarlier.lean>).
+
+**Result documentation:** [reports/W20Terminal31TenNineThirteenBEarlier.md](<../reports/W20Terminal31TenNineThirteenBEarlier.md>).
+
+## W20Terminal31TenNineThirteenEarlier
+
+**registered-result** — Actual31 fifth13 fixes earlier30/29 prefixes and its own fifth carry
+
+Originalcaps and actual31.take5=[8,10,10,9,13] imply SAME30.take5=[15,4,6,3,9]/H30(5)=1 and SAME29.take5=[17,11,12,11,4] or[17,11,12,11,9], with H29(4)=H29(5)=0. Independent0/80/160, no extra carry or width premise. The same premises force actualH31(5)=0 by the accepted stationary nine-tail dual theorem; no future33 premise.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31TenNineThirteenEarlier.json](<../lean/registry.d/W20Terminal31TenNineThirteenEarlier.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31TenNineThirteenEarlier](<../lean/P196/W20ScalarT240/Terminal31TenNineThirteenEarlier.lean>).
+
+**Result documentation:** [reports/W20Terminal31TenNineThirteenEarlier.md](<../reports/W20Terminal31TenNineThirteenEarlier.md>).
+
+## W20Terminal31TenNineThirteenEarlyFifthHistory
+
+**registered-result** — Original31 fifth13 fixes three earlier27/28 fifth histories
+
+Originalcaps and actual31.take5=[8,10,10,9,13] imply exactly the three necessary paired27/28 fifth profiles in source. Independent0/80/160, same actual rows/carries, no added width/carry/future prefix premise, no full-arm exclusion.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31TenNineThirteenEarlyFifthHistory.json](<../lean/registry.d/W20Terminal31TenNineThirteenEarlyFifthHistory.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31TenNineThirteenEarlyFifthHistory](<../lean/P196/W20ScalarT240/Terminal31TenNineThirteenEarlyFifthHistory.lean>).
+
+**Result documentation:** [reports/W20Terminal31TenNineThirteenEarlyFifthHistory.md](<../reports/W20Terminal31TenNineThirteenEarlyFifthHistory.md>).
+
+## W20Terminal31TenThirdBounds
+
+**registered-result** — Unconditional original31 second and third bounds
+
+Original caps alone imply actual31 second10 和 third between9 and13, independently at offsets0/80/160.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31TenThirdBounds.json](<../lean/registry.d/W20Terminal31TenThirdBounds.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31TenThirdBounds](<../lean/P196/W20ScalarT240/Terminal31TenThirdBounds.lean>).
+
+**Result documentation:** [reports/W20Terminal31TenThirdBounds.md](<../reports/W20Terminal31TenThirdBounds.md>).
+
+## W20Terminal31ThirdTenEarlier
+
+**registered-result** — Original31 third10 paired earlier histories
+
+Original31third10 forces SAME30[15,4,6],29[17,11,12]/H3=1, and either SAME28[9,7,13,8]/27[14,13,6,4]/H27(4)=0 or SAME28[9,7,13,17]/27[14,13,6,8]/H27(4)=1 at independent offsets0/80/160.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31ThirdTenEarlier.json](<../lean/registry.d/W20Terminal31ThirdTenEarlier.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31ThirdTenEarlier](<../lean/P196/W20ScalarT240/Terminal31ThirdTenEarlier.lean>).
+
+**Result documentation:** [reports/W20Terminal31ThirdTenEarlier.md](<../reports/W20Terminal31ThirdTenEarlier.md>).
+
+## W20Terminal31ThirdThirteenEarlier
+
+**registered-result** — Original31 third13 earlier history
+
+Original caps plus actual31 third13 determine SAME27/28/29/30 prefixes 和 their stated actual high carries independently at0/80/160.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31ThirdThirteenEarlier.json](<../lean/registry.d/W20Terminal31ThirdThirteenEarlier.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31ThirdThirteenEarlier](<../lean/P196/W20ScalarT240/Terminal31ThirdThirteenEarlier.lean>).
+
+**Result documentation:** [reports/W20Terminal31ThirdThirteenEarlier.md](<../reports/W20Terminal31ThirdThirteenEarlier.md>).
+
+## W20Terminal31ThirdTwelveEarlyFourthHistory
+
+**registered-result** — Original31 third12 paired25/26 fourth histories
+
+Original caps, independent0/80/160 和 actual31third12 imply SAME28[9,7,13,18],27[14,13,6,9]/H27(3)=H27(4)=0, plus three correlated25/26 four-prefix/carry histories. Both actualH26(4) bits remain admitted. No extra width or full-third12 exclusion.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31ThirdTwelveEarlyFourthHistory.json](<../lean/registry.d/W20Terminal31ThirdTwelveEarlyFourthHistory.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31ThirdTwelveEarlyFourthHistory](<../lean/P196/W20ScalarT240/Terminal31ThirdTwelveEarlyFourthHistory.lean>).
+
+**Result documentation:** [reports/W20Terminal31ThirdTwelveEarlyFourthHistory.md](<../reports/W20Terminal31ThirdTwelveEarlyFourthHistory.md>).
+
+## W20Terminal31ThirteenMiddleHistoryTen
+
+**registered-result** — Original31 fifth13 middle history forces actual25 third10
+
+Originalcaps + actual25.take4=[8,12,14,13] gives actual25 fifth≥8. Originalcaps + actual31.take5=[8,10,10,9,13] + actual27 fifth11 forces actual25 third10/H25(3)=0 and actual26 third1. Independent0/80/160, SAME full rows/carries, no added width/carry or future33 premise; no whole-arm exclusion.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31ThirteenMiddleHistoryTen.json](<../lean/registry.d/W20Terminal31ThirteenMiddleHistoryTen.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31ThirteenMiddleHistoryTen](<../lean/P196/W20ScalarT240/Terminal31ThirteenMiddleHistoryTen.lean>).
+
+**Result documentation:** [reports/W20Terminal31ThirteenMiddleHistoryTen.md](<../reports/W20Terminal31ThirteenMiddleHistoryTen.md>).
+
+## W20Terminal31TwelveSeventeenFourthCut
+
+**registered-result** — Exclude the paired original31 fourth17 residual arm
+
+Original caps, independent b0/80/160. Conditional cut: actual31.take4=[8,10,12,17], actual H31(4)=0, actual33.take4=[10,7,12,7]. The residual36 wrapper retains the fourth9/12 paired histories. No additional width premise or fixed H32(4).
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31TwelveSeventeenFourthCut.json](<../lean/registry.d/W20Terminal31TwelveSeventeenFourthCut.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31TwelveSeventeenFourthCut](<../lean/P196/W20ScalarT240/Terminal31TwelveSeventeenFourthCut.lean>).
+
+**Result documentation:** [reports/W20Terminal31TwelveSeventeenFourthCut.md](<../reports/W20Terminal31TwelveSeventeenFourthCut.md>).
+
+## W20Terminal31TwelveTwelveEarlyFifthHistory
+
+**registered-result** — Original31 twelve-twelve unique upstream suffix history
+
+Original caps 和 actual31.take4=[8,10,12,12], independently0/80/160, force SAME30.take4=[15,4,8,13],29.take4=[17,11,13,16]/H29(4)=0,28.take5=[9,7,13,18,16]/H28(4)=1,27.take5=[14,13,6,9,8]/H27(5)=0. No H31(4), fifth-coordinate or extra width premise.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31TwelveTwelveEarlyFifthHistory.json](<../lean/registry.d/W20Terminal31TwelveTwelveEarlyFifthHistory.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31TwelveTwelveEarlyFifthHistory](<../lean/P196/W20ScalarT240/Terminal31TwelveTwelveEarlyFifthHistory.lean>).
+
+**Result documentation:** [reports/W20Terminal31TwelveTwelveEarlyFifthHistory.md](<../reports/W20Terminal31TwelveTwelveEarlyFifthHistory.md>).
+
+## W20Terminal31TwelveTwelveFifth
+
+**registered-result** — Original31 fourth12 fifth10 necessity
+
+Originalcaps, independent0/80/160, actual31[8,10,12,12]/H31(4)=1 and33[10,7,12,7] force actual31fifth10/H31(5)=0. Same30..33 rows and full stationary30 edge. No added width or H32 carry premise.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31TwelveTwelveFifth.json](<../lean/registry.d/W20Terminal31TwelveTwelveFifth.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31TwelveTwelveFifth](<../lean/P196/W20ScalarT240/Terminal31TwelveTwelveFifth.lean>).
+
+**Result documentation:** [reports/W20Terminal31TwelveTwelveFifth.md](<../reports/W20Terminal31TwelveTwelveFifth.md>).
+
+## W20Terminal31TwelveTwelveSixth
+
+**registered-result** — Original31 fourth12 sixth6 necessity
+
+Originalcaps+actual31[8,10,12,12]/H31(4)=1+33[10,7,12,7]/H33(4)=0+34fifth1or10 force actual31sixth6/H31(6)=0 and33fifth5/H33(5)=0. Same30..34 rows, independent0/80/160; no additional width or free endpoint bits.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31TwelveTwelveSixth.json](<../lean/registry.d/W20Terminal31TwelveTwelveSixth.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31TwelveTwelveSixth](<../lean/P196/W20ScalarT240/Terminal31TwelveTwelveSixth.lean>).
+
+**Result documentation:** [reports/W20Terminal31TwelveTwelveSixth.md](<../reports/W20Terminal31TwelveTwelveSixth.md>).
+
+## W20Terminal31TwelveTwelveUpstreamFourteen
+
+**registered-result** — Original31 fourth12 unique phase25-third14 upstream profile
+
+Original caps, independent b=0/80/160, actual31 [8,10,12,12]/H31(4)=1, actual33 [10,7,12,7]/H33(4)=0 和 actual34 fifth1/10 imply width>=7, SAME25 [8,12,14,13,9]/H25(5)=1,26 [17,5,10,8,0]/H26(4)=0,29 [17,11,13,16,7]/H29(5)=0,30 [15,4,8,13,15],27 sixth0/4. Necessary history only.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal31TwelveTwelveUpstreamFourteen.json](<../lean/registry.d/W20Terminal31TwelveTwelveUpstreamFourteen.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal31TwelveTwelveUpstreamFourteen](<../lean/P196/W20ScalarT240/Terminal31TwelveTwelveUpstreamFourteen.lean>).
+
+**Result documentation:** [reports/W20Terminal31TwelveTwelveUpstreamFourteen.md](<../reports/W20Terminal31TwelveTwelveUpstreamFourteen.md>).
 
 ## W20Terminal32FourFifteenBound
 
@@ -5202,6 +5586,42 @@ Original caps imply actual32 third<=9; actual33 second5 additionally fixes the S
 
 **Result documentation:** [reports/W20Terminal32ThirdNineBound.md](<../reports/W20Terminal32ThirdNineBound.md>).
 
+## W20Terminal34SevenSixFifthBounds
+
+**registered-result** — Two original phase34 fifth-coefficient bounds
+
+Original caps and independent b0/80/160: actual34[1,7,4,6] implies fifth>=4; actual34[1,7,13,6] implies fifth9 or>=17. Actual32/33/34 rows and distinct suffix carries; accepted public imports only.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal34SevenSixFifthBounds.json](<../lean/registry.d/W20Terminal34SevenSixFifthBounds.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal34SevenSixFifthBounds](<../lean/P196/W20ScalarT240/Terminal34SevenSixFifthBounds.lean>).
+
+**Result documentation:** [reports/W20Terminal34SevenSixFifthBounds.md](<../reports/W20Terminal34SevenSixFifthBounds.md>).
+
+## W20Terminal34SevenSixteenBounds
+
+**registered-result** — Original32/33 complementary fourth bounds for actual34
+
+Original capsB independently at b=0/80/160: actual34 prefix[1,7,13] gives fourth<=9; prefix[1,16,4] gives fourth9 or>=11. SAME32/33 history and actual suffix carries; both coefficient9 wraps retained.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal34SevenSixteenBounds.json](<../lean/registry.d/W20Terminal34SevenSixteenBounds.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal34SevenSixteenBounds](<../lean/P196/W20ScalarT240/Terminal34SevenSixteenBounds.lean>).
+
+**Result documentation:** [reports/W20Terminal34SevenSixteenBounds.md](<../reports/W20Terminal34SevenSixteenBounds.md>).
+
+## W20Terminal34SixteenThirteenCut
+
+**registered-result** — Original32/33 obstruction to actual34 [1,16,13]
+
+Original capsB independently at b=0/80/160 excludes actual34.take3=[1,16,13]. The same32/33 rows and actual suffix carries force an accepted moving-nine-tail dual contradiction; no D-family or chosen-inlet premise.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal34SixteenThirteenCut.json](<../lean/registry.d/W20Terminal34SixteenThirteenCut.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal34SixteenThirteenCut](<../lean/P196/W20ScalarT240/Terminal34SixteenThirteenCut.lean>).
+
+**Result documentation:** [reports/W20Terminal34SixteenThirteenCut.md](<../reports/W20Terminal34SixteenThirteenCut.md>).
+
 ## W20Terminal34TwelveThirdBound
 
 **registered-result** — Original34 second12 third upper bound
@@ -5237,6 +5657,66 @@ Original36 [13,8,12,14,10] fixes SAME35 [6,4,6,7,5]/H5=0,34 [1,12,3,4,1],33 [10,
 **Root modules:** [P196.W20ScalarT240.Terminal36EightTwelveFourteenTenEarlier](<../lean/P196/W20ScalarT240/Terminal36EightTwelveFourteenTenEarlier.lean>).
 
 **Result documentation:** [reports/W20Terminal36EightTwelveFourteenTenEarlier.md](<../reports/W20Terminal36EightTwelveFourteenTenEarlier.md>).
+
+## W20Terminal36ResidualThirtyThreeThreeCut
+
+**registered-result** — Original residual36 excludes actual33 fourth3
+
+Originalcaps, independent b=0/80/160, actual36.take5=[13,17,3,1,15] and actual33.take4=[10,3,2,3] imply False. Same original rows and physical carries; no added width or carry premise. Other residual36 alternatives and ordinary196 entry unresolved.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal36ResidualThirtyThreeThreeCut.json](<../lean/registry.d/W20Terminal36ResidualThirtyThreeThreeCut.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal36ResidualThirtyThreeThreeCut](<../lean/P196/W20ScalarT240/Terminal36ResidualThirtyThreeThreeCut.lean>).
+
+**Result documentation:** [reports/W20Terminal36ResidualThirtyThreeThreeCut.md](<../reports/W20Terminal36ResidualThirtyThreeThreeCut.md>).
+
+## W20Terminal36ResidualTwoHistories
+
+**registered-result** — Two remaining original residual36 histories
+
+Originalcaps and actual36.take5=[13,17,3,1,15] imply either31[8,10,10,9,13]/H31(5)=0,32[18,1,2,0,7],33[10,3,2,7]/H33(4)=1; or31[8,10,12,12,10,6]/H31(6)=0,33[10,7,12,7,5]/H33(5)=0. Same actual rows/carries, independent0/80/160, no extra premise.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal36ResidualTwoHistories.json](<../lean/registry.d/W20Terminal36ResidualTwoHistories.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal36ResidualTwoHistories](<../lean/P196/W20ScalarT240/Terminal36ResidualTwoHistories.lean>).
+
+**Result documentation:** [reports/W20Terminal36ResidualTwoHistories.md](<../reports/W20Terminal36ResidualTwoHistories.md>).
+
+## W20Terminal36SeventeenThreeOneFifteenEarlier
+
+**registered-result** — Correlated original34/35 histories for the residual original36 prefix
+
+Original caps with independent b0/80/160; actual36.take5=[13,17,3,1,15] implies actual35.take5=[6,8,11,10,7], actual H35(5)=0, plus five correlated actual34 five-prefixes. No additional width premise.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal36SeventeenThreeOneFifteenEarlier.json](<../lean/registry.d/W20Terminal36SeventeenThreeOneFifteenEarlier.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal36SeventeenThreeOneFifteenEarlier](<../lean/P196/W20ScalarT240/Terminal36SeventeenThreeOneFifteenEarlier.lean>).
+
+**Result documentation:** [reports/W20Terminal36SeventeenThreeOneFifteenEarlier.md](<../reports/W20Terminal36SeventeenThreeOneFifteenEarlier.md>).
+
+## W20Terminal36SeventeenThreeOneFifteenFourthHistory
+
+**registered-result** — Paired fourth-coordinate histories for the residual original36 prefix
+
+Original caps with independent b0/80/160 和 actual36.take5=[13,17,3,1,15]; three paired original31/32 fourth-coordinate branches, retaining both actual33 alternatives in the first branch. Actual H31(4)/H33(4) stay explicit; H32(4) remains unspecified.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal36SeventeenThreeOneFifteenFourthHistory.json](<../lean/registry.d/W20Terminal36SeventeenThreeOneFifteenFourthHistory.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal36SeventeenThreeOneFifteenFourthHistory](<../lean/P196/W20ScalarT240/Terminal36SeventeenThreeOneFifteenFourthHistory.lean>).
+
+**Result documentation:** [reports/W20Terminal36SeventeenThreeOneFifteenFourthHistory.md](<../reports/W20Terminal36SeventeenThreeOneFifteenFourthHistory.md>).
+
+## W20Terminal36SeventeenThreeOneFifteenMiddleHistory
+
+**registered-result** — Correlated original31/32/33 histories for the residual original36 prefix
+
+Original caps with independent b0/80/160 and actual36.take5=[13,17,3,1,15]; two paired original31/32/33 first-three histories, actual H31(3)=1 and H33(3)=0. No additional width premise or fixed H32(3).
+
+**Endpoint registry:** [lean/registry.d/W20Terminal36SeventeenThreeOneFifteenMiddleHistory.json](<../lean/registry.d/W20Terminal36SeventeenThreeOneFifteenMiddleHistory.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Terminal36SeventeenThreeOneFifteenMiddleHistory](<../lean/P196/W20ScalarT240/Terminal36SeventeenThreeOneFifteenMiddleHistory.lean>).
+
+**Result documentation:** [reports/W20Terminal36SeventeenThreeOneFifteenMiddleHistory.md](<../reports/W20Terminal36SeventeenThreeOneFifteenMiddleHistory.md>).
 
 ## W20Terminal42FifthBounds
 

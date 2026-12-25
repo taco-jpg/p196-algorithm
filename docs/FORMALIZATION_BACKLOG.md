@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 2,074 research/guide documents and 954 plain-text records; 2,790 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 2,114 research/guide documents and 958 plain-text records; 2,834 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 34,877 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,790 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **2,834 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -29,7 +29,7 @@ Each of the **2,790 source records** appears in exactly one section below. These
 | [Documented formalized subsets](#coverage-documented-formalized-subset) | 91 |
 | [Statements with an audited Lean scope](#coverage-audited-statement-scope) | 47 |
 | [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 24 |
-| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 343 |
+| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 383 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 300 |
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 100 |
@@ -37,8 +37,8 @@ Each of the **2,790 source records** appears in exactly one section below. These
 | [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 395 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 17 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 941 |
-| **[Total](#source-queue)** | **2,790** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 945 |
+| **[Total](#source-queue)** | **2,834** |
 
 ## Status meanings
 
@@ -806,7 +806,7 @@ Each of the **2,790 source records** appears in exactly one section below. These
 
 ### Sources with Lean links that still need review
 
-**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 343.
+**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 383.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -995,14 +995,54 @@ Each of the **2,790 source records** appears in exactly one section below. These
 | [reports/W20ScalarT240OuterFourth53.md](<../reports/W20ScalarT240OuterFourth53.md>) | Failure/correction mentions at source lines 7. | [W20ScalarT240OuterFourth53](RESEARCH_INDEX.md#w20scalart240outerfourth53) |
 | [reports/W20ScalarT240OuterThird53Ports.md](<../reports/W20ScalarT240OuterThird53Ports.md>) | Scope/open passages at source lines 13, 19. Failure/correction mentions at source lines 13, 19, 29. | [W20ScalarT240OuterThird53Ports](RESEARCH_INDEX.md#w20scalart240outerthird53ports) |
 | [reports/W20StationaryNineTail.md](<../reports/W20StationaryNineTail.md>) | Failure/correction mentions at source lines 21. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20StationaryNineTail](RESEARCH_INDEX.md#w20stationaryninetail) |
+| [reports/W20Terminal20To22Profile.md](<../reports/W20Terminal20To22Profile.md>) | Scope/open passages at source lines 7. Failure/correction mentions at source lines 5, 7, 13. | [W20Terminal20To22Profile](RESEARCH_INDEX.md#w20terminal20to22profile) |
+| [reports/W20Terminal22FifteenSixFifthBound.md](<../reports/W20Terminal22FifteenSixFifthBound.md>) | Failure/correction mentions at source lines 15. | [W20Terminal22FifteenSixFifthBound](RESEARCH_INDEX.md#w20terminal22fifteensixfifthbound) |
+| [reports/W20Terminal24EighteenFourthBound.md](<../reports/W20Terminal24EighteenFourthBound.md>) | Failure/correction mentions at source lines 19. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal24EighteenFourthBound](RESEARCH_INDEX.md#w20terminal24eighteenfourthbound) |
+| [reports/W20Terminal24SecondThree.md](<../reports/W20Terminal24SecondThree.md>) | Scope/open passages at source lines 9. Failure/correction mentions at source lines 17. | [W20Terminal24SecondThree](RESEARCH_INDEX.md#w20terminal24secondthree) |
+| [reports/W20Terminal25FourteenThirteenEarlier.md](<../reports/W20Terminal25FourteenThirteenEarlier.md>) | Failure/correction mentions at source lines 17. | [W20Terminal25FourteenThirteenEarlier](RESEARCH_INDEX.md#w20terminal25fourteenthirteenearlier) |
+| [reports/W20Terminal25LargeThirdFourthGate.md](<../reports/W20Terminal25LargeThirdFourthGate.md>) | Failure/correction mentions at source lines 19. | [W20Terminal25LargeThirdFourthGate](RESEARCH_INDEX.md#w20terminal25largethirdfourthgate) |
+| [reports/W20Terminal25SecondTwelve.md](<../reports/W20Terminal25SecondTwelve.md>) | Failure/correction mentions at source lines 17. | [W20Terminal25SecondTwelve](RESEARCH_INDEX.md#w20terminal25secondtwelve) |
+| [reports/W20Terminal25TenSevenFifthGate.md](<../reports/W20Terminal25TenSevenFifthGate.md>) | Failure/correction mentions at source lines 13. | [W20Terminal25TenSevenFifthGate](RESEARCH_INDEX.md#w20terminal25tensevenfifthgate) |
+| [reports/W20Terminal25ThirdProfile.md](<../reports/W20Terminal25ThirdProfile.md>) | Failure/correction mentions at source lines 28. | [W20Terminal25ThirdProfile](RESEARCH_INDEX.md#w20terminal25thirdprofile) |
+| [reports/W20Terminal25To28ThirdProfile.md](<../reports/W20Terminal25To28ThirdProfile.md>) | Failure/correction mentions at source lines 16. | [W20Terminal25To28ThirdProfile](RESEARCH_INDEX.md#w20terminal25to28thirdprofile) |
+| [reports/W20Terminal27ThirdFiveBound.md](<../reports/W20Terminal27ThirdFiveBound.md>) | Failure/correction mentions at source lines 17. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal27ThirdFiveBound](RESEARCH_INDEX.md#w20terminal27thirdfivebound) |
+| [reports/W20Terminal28ThirdDomain.md](<../reports/W20Terminal28ThirdDomain.md>) | Failure/correction mentions at source lines 17. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal28ThirdDomain](RESEARCH_INDEX.md#w20terminal28thirddomain) |
+| [reports/W20Terminal28ThirdLowerBound.md](<../reports/W20Terminal28ThirdLowerBound.md>) | Failure/correction mentions at source lines 15. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal28ThirdLowerBound](RESEARCH_INDEX.md#w20terminal28thirdlowerbound) |
+| [reports/W20Terminal29ElevenThirdBound.md](<../reports/W20Terminal29ElevenThirdBound.md>) | Failure/correction mentions at source lines 19. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal29ElevenThirdBound](RESEARCH_INDEX.md#w20terminal29eleventhirdbound) |
+| [reports/W20Terminal29ElevenThirteenEarlier.md](<../reports/W20Terminal29ElevenThirteenEarlier.md>) | Failure/correction mentions at source lines 17. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal29ElevenThirteenEarlier](RESEARCH_INDEX.md#w20terminal29eleventhirteenearlier) |
+| [reports/W20Terminal29SixteenEightZeroCut.md](<../reports/W20Terminal29SixteenEightZeroCut.md>) | Failure/correction mentions at source lines 22. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal29SixteenEightZeroCut](RESEARCH_INDEX.md#w20terminal29sixteeneightzerocut) |
+| [reports/W20Terminal30ThirteenHistory.md](<../reports/W20Terminal30ThirteenHistory.md>) | Failure/correction mentions at source lines 24. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal30ThirteenHistory](RESEARCH_INDEX.md#w20terminal30thirteenhistory) |
 | [reports/W20Terminal31EightTenElevenThirteenCut.md](<../reports/W20Terminal31EightTenElevenThirteenCut.md>) | Failure/correction mentions at source lines 19. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal31EightTenElevenThirteenCut](RESEARCH_INDEX.md#w20terminal31eightteneleventhirteencut) |
+| [reports/W20Terminal31EightTenTwelveHistory.md](<../reports/W20Terminal31EightTenTwelveHistory.md>) | Failure/correction mentions at source lines 19. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal31EightTenTwelveHistory](RESEARCH_INDEX.md#w20terminal31eighttentwelvehistory) |
+| [reports/W20Terminal31TenNineFifthHistory.md](<../reports/W20Terminal31TenNineFifthHistory.md>) | Failure/correction mentions at source lines 21. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal31TenNineFifthHistory](RESEARCH_INDEX.md#w20terminal31tenninefifthhistory) |
+| [reports/W20Terminal31TenNineThirteenBEarlier.md](<../reports/W20Terminal31TenNineThirteenBEarlier.md>) | Scope/open passages at source lines 5. Failure/correction mentions at source lines 13. | [W20Terminal31TenNineThirteenBEarlier](RESEARCH_INDEX.md#w20terminal31tenninethirteenbearlier) |
+| [reports/W20Terminal31TenNineThirteenEarlier.md](<../reports/W20Terminal31TenNineThirteenEarlier.md>) | Failure/correction mentions at source lines 19. | [W20Terminal31TenNineThirteenEarlier](RESEARCH_INDEX.md#w20terminal31tenninethirteenearlier) |
+| [reports/W20Terminal31TenNineThirteenEarlyFifthHistory.md](<../reports/W20Terminal31TenNineThirteenEarlyFifthHistory.md>) | Scope/open passages at source lines 5. Failure/correction mentions at source lines 13. | [W20Terminal31TenNineThirteenEarlyFifthHistory](RESEARCH_INDEX.md#w20terminal31tenninethirteenearlyfifthhistory) |
+| [reports/W20Terminal31TenThirdBounds.md](<../reports/W20Terminal31TenThirdBounds.md>) | Failure/correction mentions at source lines 19. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal31TenThirdBounds](RESEARCH_INDEX.md#w20terminal31tenthirdbounds) |
+| [reports/W20Terminal31ThirdTenEarlier.md](<../reports/W20Terminal31ThirdTenEarlier.md>) | Failure/correction mentions at source lines 15. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal31ThirdTenEarlier](RESEARCH_INDEX.md#w20terminal31thirdtenearlier) |
+| [reports/W20Terminal31ThirdThirteenEarlier.md](<../reports/W20Terminal31ThirdThirteenEarlier.md>) | Failure/correction mentions at source lines 24. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal31ThirdThirteenEarlier](RESEARCH_INDEX.md#w20terminal31thirdthirteenearlier) |
+| [reports/W20Terminal31ThirdTwelveEarlyFourthHistory.md](<../reports/W20Terminal31ThirdTwelveEarlyFourthHistory.md>) | Failure/correction mentions at source lines 17. | [W20Terminal31ThirdTwelveEarlyFourthHistory](RESEARCH_INDEX.md#w20terminal31thirdtwelveearlyfourthhistory) |
+| [reports/W20Terminal31ThirteenMiddleHistoryTen.md](<../reports/W20Terminal31ThirteenMiddleHistoryTen.md>) | Failure/correction mentions at source lines 13. | [W20Terminal31ThirteenMiddleHistoryTen](RESEARCH_INDEX.md#w20terminal31thirteenmiddlehistoryten) |
+| [reports/W20Terminal31TwelveSeventeenFourthCut.md](<../reports/W20Terminal31TwelveSeventeenFourthCut.md>) | Failure/correction mentions at source lines 15. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal31TwelveSeventeenFourthCut](RESEARCH_INDEX.md#w20terminal31twelveseventeenfourthcut) |
+| [reports/W20Terminal31TwelveTwelveEarlyFifthHistory.md](<../reports/W20Terminal31TwelveTwelveEarlyFifthHistory.md>) | Failure/correction mentions at source lines 17. | [W20Terminal31TwelveTwelveEarlyFifthHistory](RESEARCH_INDEX.md#w20terminal31twelvetwelveearlyfifthhistory) |
+| [reports/W20Terminal31TwelveTwelveFifth.md](<../reports/W20Terminal31TwelveTwelveFifth.md>) | Failure/correction mentions at source lines 16. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal31TwelveTwelveFifth](RESEARCH_INDEX.md#w20terminal31twelvetwelvefifth) |
+| [reports/W20Terminal31TwelveTwelveSixth.md](<../reports/W20Terminal31TwelveTwelveSixth.md>) | Failure/correction mentions at source lines 21. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal31TwelveTwelveSixth](RESEARCH_INDEX.md#w20terminal31twelvetwelvesixth) |
+| [reports/W20Terminal31TwelveTwelveUpstreamFourteen.md](<../reports/W20Terminal31TwelveTwelveUpstreamFourteen.md>) | Scope/open passages at source lines 5. Failure/correction mentions at source lines 15. | [W20Terminal31TwelveTwelveUpstreamFourteen](RESEARCH_INDEX.md#w20terminal31twelvetwelveupstreamfourteen) |
 | [reports/W20Terminal32FourFifteenBound.md](<../reports/W20Terminal32FourFifteenBound.md>) | Failure/correction mentions at source lines 5, 11, 13, 19. | [W20Terminal32FourFifteenBound](RESEARCH_INDEX.md#w20terminal32fourfifteenbound) |
 | [reports/W20Terminal32OneFourSevenFifthBound.md](<../reports/W20Terminal32OneFourSevenFifthBound.md>) | Scope/open passages at source lines 25. Failure/correction mentions at source lines 19, 25, 31. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal32OneFourSevenFifthBound](RESEARCH_INDEX.md#w20terminal32onefoursevenfifthbound) |
 | [reports/W20Terminal32SecondOne.md](<../reports/W20Terminal32SecondOne.md>) | Failure/correction mentions at source lines 19. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal32SecondOne](RESEARCH_INDEX.md#w20terminal32secondone) |
 | [reports/W20Terminal32ThirdNineBound.md](<../reports/W20Terminal32ThirdNineBound.md>) | Failure/correction mentions at source lines 17, 25. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal32ThirdNineBound](RESEARCH_INDEX.md#w20terminal32thirdninebound) |
+| [reports/W20Terminal34SevenSixFifthBounds.md](<../reports/W20Terminal34SevenSixFifthBounds.md>) | Failure/correction mentions at source lines 15. | [W20Terminal34SevenSixFifthBounds](RESEARCH_INDEX.md#w20terminal34sevensixfifthbounds) |
+| [reports/W20Terminal34SevenSixteenBounds.md](<../reports/W20Terminal34SevenSixteenBounds.md>) | Failure/correction mentions at source lines 23. | [W20Terminal34SevenSixteenBounds](RESEARCH_INDEX.md#w20terminal34sevensixteenbounds) |
+| [reports/W20Terminal34SixteenThirteenCut.md](<../reports/W20Terminal34SixteenThirteenCut.md>) | Scope/open passages at source lines 9. Failure/correction mentions at source lines 21. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal34SixteenThirteenCut](RESEARCH_INDEX.md#w20terminal34sixteenthirteencut) |
 | [reports/W20Terminal34TwelveThirdBound.md](<../reports/W20Terminal34TwelveThirdBound.md>) | Failure/correction mentions at source lines 17. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal34TwelveThirdBound](RESEARCH_INDEX.md#w20terminal34twelvethirdbound) |
 | [reports/W20Terminal36AImpossible.md](<../reports/W20Terminal36AImpossible.md>) | Failure/correction mentions at source lines 27. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal36AImpossible](RESEARCH_INDEX.md#w20terminal36aimpossible) |
 | [reports/W20Terminal36EightTwelveFourteenTenEarlier.md](<../reports/W20Terminal36EightTwelveFourteenTenEarlier.md>) | Failure/correction mentions at source lines 31. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal36EightTwelveFourteenTenEarlier](RESEARCH_INDEX.md#w20terminal36eighttwelvefourteentenearlier) |
+| [reports/W20Terminal36ResidualThirtyThreeThreeCut.md](<../reports/W20Terminal36ResidualThirtyThreeThreeCut.md>) | Scope/open passages at source lines 11. Failure/correction mentions at source lines 5, 23. | [W20Terminal36ResidualThirtyThreeThreeCut](RESEARCH_INDEX.md#w20terminal36residualthirtythreethreecut) |
+| [reports/W20Terminal36ResidualTwoHistories.md](<../reports/W20Terminal36ResidualTwoHistories.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 9. | [W20Terminal36ResidualTwoHistories](RESEARCH_INDEX.md#w20terminal36residualtwohistories) |
+| [reports/W20Terminal36SeventeenThreeOneFifteenEarlier.md](<../reports/W20Terminal36SeventeenThreeOneFifteenEarlier.md>) | Failure/correction mentions at source lines 15. | [W20Terminal36SeventeenThreeOneFifteenEarlier](RESEARCH_INDEX.md#w20terminal36seventeenthreeonefifteenearlier) |
+| [reports/W20Terminal36SeventeenThreeOneFifteenFourthHistory.md](<../reports/W20Terminal36SeventeenThreeOneFifteenFourthHistory.md>) | Failure/correction mentions at source lines 15. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal36SeventeenThreeOneFifteenFourthHistory](RESEARCH_INDEX.md#w20terminal36seventeenthreeonefifteenfourthhistory) |
+| [reports/W20Terminal36SeventeenThreeOneFifteenMiddleHistory.md](<../reports/W20Terminal36SeventeenThreeOneFifteenMiddleHistory.md>) | Failure/correction mentions at source lines 15. | [W20Terminal36SeventeenThreeOneFifteenMiddleHistory](RESEARCH_INDEX.md#w20terminal36seventeenthreeonefifteenmiddlehistory) |
 | [reports/W20Terminal42FifthBounds.md](<../reports/W20Terminal42FifthBounds.md>) | Scope/open passages at source lines 25. Failure/correction mentions at source lines 25. | [W20Terminal42FifthBounds](RESEARCH_INDEX.md#w20terminal42fifthbounds) |
 | [reports/W20Terminal43FifthProfile.md](<../reports/W20Terminal43FifthProfile.md>) | Scope/open passages at source lines 26. Failure/correction mentions at source lines 26. | [W20Terminal43FifthProfile](RESEARCH_INDEX.md#w20terminal43fifthprofile) |
 | [reports/W20Terminal43NineCut.md](<../reports/W20Terminal43NineCut.md>) | Scope/open passages at source lines 15. Failure/correction mentions at source lines 15. | [W20Terminal43NineCut](RESEARCH_INDEX.md#w20terminal43ninecut) |
@@ -2060,7 +2100,7 @@ Each of the **2,790 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 941.
+**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 945.
 
 | Source | Coverage status | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -2904,6 +2944,10 @@ Each of the **2,790 source records** appears in exactly one section below. These
 | [research/checkpoints/494839-w20-charge/Charge.lean.txt](<../research/checkpoints/494839-w20-charge/Charge.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). | [Drafts.D20261015Agent2ComplementarySearchAlternatingCharge](DRAFT_INDEX.md#draftsd20261015agent2complementarysearchalternatingcharge), [W20Charge](RESEARCH_INDEX.md#w20charge), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-w20-charge/PhaseCharge.lean.txt](<../research/checkpoints/494839-w20-charge/PhaseCharge.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). | [PaperMod11](RESEARCH_INDEX.md#papermod11), [W20Charge](RESEARCH_INDEX.md#w20charge), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-w20-paired-ends/P196/W20ScalarT240/PairedEndSupport.lean.txt](<../research/checkpoints/494839-w20-paired-ends/P196/W20ScalarT240/PairedEndSupport.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). | [W20PairedEndSupport](RESEARCH_INDEX.md#w20pairedendsupport), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [research/checkpoints/494839-w20-post14-34-gate/attempts/51757534685/original-toolchain.txt](<../research/checkpoints/494839-w20-post14-34-gate/attempts/51757534685/original-toolchain.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/494839-w20-post14-34-gate/attempts/51769738906/original-toolchain.txt](<../research/checkpoints/494839-w20-post14-34-gate/attempts/51769738906/original-toolchain.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/494839-w20-post14-34-gate/attempts/51777016586/original-toolchain.txt](<../research/checkpoints/494839-w20-post14-34-gate/attempts/51777016586/original-toolchain.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/494839-w20-post14-34-gate/attempts/51787931614/original-toolchain.txt](<../research/checkpoints/494839-w20-post14-34-gate/attempts/51787931614/original-toolchain.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/494839-w20-post23-31-gate/attempts/51673925052/raw/build-diagnostic_tail.txt](<../research/checkpoints/494839-w20-post23-31-gate/attempts/51673925052/raw/build-diagnostic_tail.txt>) | linked-lean-coverage-needs-review | Failure/correction mentions at source lines 102. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-w20-predecessor-gate/attempts/51623208464/fixture-log-from-job.txt](<../research/checkpoints/494839-w20-predecessor-gate/attempts/51623208464/fixture-log-from-job.txt>) | plain-text-record-needs-review | Failure/correction mentions at source lines 34, 38, 43. | No candidate located |
 | [research/checkpoints/494839-w20-prefix/ExceptionalPrefix.lean.txt](<../research/checkpoints/494839-w20-prefix/ExceptionalPrefix.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). | [W20ExceptionalPrefix](RESEARCH_INDEX.md#w20exceptionalprefix), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
