@@ -45,7 +45,7 @@ INVENTORY = {"git_blob": "010e1675c005b978821313fbdc0481ebec825fc4", "bytes": 33
              "sha256": "eba7471764c0486024d78e75c852906b095f59526d7a9a111625e403ae9129fd"}
 PURE_HELPER = {"git_blob": "384b395b2caf209ca6c2a5644fb77fec52712db5", "bytes": 22520,
                "sha256": "4b8b62f7b6ac478dd1abe74c20439b061dcf064db39d4df3ae2105ceec0bb6b2"}
-SPEC = {"git_blob":"545491cca0e610832abaaa4bcad48d043540bbf3","bytes":757215,"sha256":"95790bdefb7b68658e5a139ce27c5a952080f0c8fe6fe48f011438dc35de9dc8"}
+SPEC = {"git_blob":"f2fe5139d5f2e2919a6edb922c9fd10a1f9dfb6d","bytes":757215,"sha256":"fc6fce73653616ab331d1f98a0b842f249f2d6be4eb6bbfdfd4afcaffaa2add3"}
 MAX_CACHE = 1024 * 1024 * 1024
 MAX_PACK = 1024 * 1024 * 1024
 MAX_ARTIFACT = 3 * 1024 * 1024 * 1024
@@ -567,7 +567,7 @@ class Recovery:
         require(spec["schema"] == "p196.isolated-source-recovery-spec.v1"
                 and spec["repository"] == REPOSITORY, "Recovery specification differs")
         require(spec["base"] == {"commit": BASE_COMMIT, "tree": BASE_TREE,
-                                 "expected_tracked_entries": 18789}, "Base binding differs")
+                                 "expected_tracked_entries": 18694}, "Base binding differs")
         boot = spec["bootstrap_v9"]
         require(pin(boot["manifest"]) == CHAIN
                 and boot["carrier"] == {"commit": CARRIER_COMMIT, "tree": CARRIER_TREE}
@@ -637,7 +637,7 @@ class Recovery:
         self.git("origin", "remote", "add", "origin", ORIGIN)
         self.hydrate(BASE_COMMIT, BASE_TREE, "base")
         self.git("base-checkout", "checkout", "--detach", BASE_COMMIT, seconds=180)
-        base_leaves, base_objects = self.tree("base-inventory", BASE_TREE, 18789)
+        base_leaves, base_objects = self.tree("base-inventory", BASE_TREE, 18694)
         self.verify_native_content()
         self.native_boundary("base_f145", base_leaves)
         self.hydrate(CARRIER_COMMIT, CARRIER_TREE, "carrier")
