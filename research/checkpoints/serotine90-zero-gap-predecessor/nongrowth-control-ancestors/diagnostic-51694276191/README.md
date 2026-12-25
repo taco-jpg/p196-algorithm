@@ -1,0 +1,9 @@
+# Original TwoInverses bounded diagnostic
+
+Actual candidate788a73008ab4a907f60e391b2a1aa2ddfd9cdbf6, base16cd0a2f555421b5969fc222651e604e5f12b17f, run51694276191/job159800042487. Exactly one isolated compiler invocation finished in20.808075219 seconds, return1; no wall timeout. Original failed controls report status is literally incomplete. All15 accepted input bytes/stat identities and protected files stayed unchanged; all14 canonical target product paths remain absent. No official replay/audit/acceptance occurred.
+
+Original048 source remains unchanged. The temporary copy changes only maxHeartbeats16000000 to200000, from15924 to15922 bytes. The actual first error is line295:4, whnf timeout at the change expression unfolding the concrete eighth iterate. Enclosing203:32 and missing declaration363:14 are later errors. Closed finite certificates completed. current_gaps is repairing this specific reduction using an abstract successor-width identity, preserving public statements/imports/options/tables. The controlled lower-limit error locates an expensive reduction; it alone does not prove the complete original300-second timeout cause.
+
+Full exact stdout is963870 bytes, SHA256aec598063d6bf4509426edc7e9f2b4ced7d76a05dc03fcebecbb97073d6416a4; stderr164 bytes, SHA256f8ffef4498c3096a4428ee3d38d86e9a2a4324638587e57a0ae351a32855d438. The timestamp prefix was removed without removing source indentation. The complete raw job is separately preserved. Original pending ThreeInverses trace/products remain unaccepted evidence in artifact17812786425 (11583859 bytes; ZIP SHA256f5758e7403363ebb3108f120894516cf56a2b2a47f0f2cb493a872b0ab5039fb).
+
+Accepted lane remains34. State21 structural2/6 will reuse the actual accepted producer; control2/2 retry will preserve the original pending Three products and still require both first official replays/audits. Decimal196 remains unresolved.
