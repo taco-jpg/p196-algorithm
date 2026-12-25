@@ -67,6 +67,7 @@ HISTORICAL_RESEARCH_SOURCES = {
 }
 ARCHIVE_SUFFIXES = ('.zip', '.whl', '.jar', '.tgz', '.tar.gz', '.tbz', '.tbz2', '.tar.bz2',
                     '.txz', '.tar.xz', '.tar', '.gz', '.bz2', '.xz')
+ARCHIVE_READ_CHUNK_BYTES = 1024 * 1024
 FILE_FIELDS = ['path', 'kind', 'entry_type', 'bytes', 'sha256', 'registered_projects', 'imports',
                'area', 'evidence_status', 'context_documents', 'canonical_alias']
 ENDPOINT_FIELDS = ['endpoint', 'registered_projects', 'declared_definition_modules', 'entry_modules', 'registries']
@@ -792,6 +793,50 @@ def all_audit_rows(sources):
     return sorted(rows.values(), key=lambda row: (row['audit'], row['line']))
 
 
+def compressed_leaf_stats(payload, suffix):
+    """Hash/count bounded output chunks; validate all members before returning."""
+    digest, size = hashlib.sha256(), 0
+    if suffix == '.gz':
+        # GzipFile validates each trailer and supports the existing zero padding.
+        with gzip.open(io.BytesIO(payload), 'rb') as stream:
+            while chunk := stream.read(ARCHIVE_READ_CHUNK_BYTES):
+                digest.update(chunk)
+                size += len(chunk)
+        return size, digest.hexdigest()
+
+    # The whole-input bz2/lzma helpers can ignore a corrupt later member.
+    # Decode each member explicitly, including all bytes after its trailer.
+    if not payload and suffix == '.xz':
+        raise EOFError('Compressed data ended before the end-of-stream marker was reached')
+    offset = 0
+    view = memoryview(payload)
+    while offset < len(payload):
+        is_xz = suffix == '.xz' and payload.startswith(b'\xfd7zXZ\x00', offset)
+        decoder = bz2.BZ2Decompressor() if suffix == '.bz2' else lzma.LZMADecompressor()
+        while not decoder.eof:
+            data = b''
+            if decoder.needs_input:
+                if offset == len(payload):
+                    raise EOFError('Compressed data ended before the end-of-stream marker was reached')
+                end = min(offset + ARCHIVE_READ_CHUNK_BYTES, len(payload))
+                data = view[offset:end]
+                offset = end
+            chunk = decoder.decompress(data, max_length=ARCHIVE_READ_CHUNK_BYTES)
+            digest.update(chunk)
+            size += len(chunk)
+        offset -= len(decoder.unused_data)
+        del decoder
+        if is_xz:
+            # XZ format section 2.2 permits zero padding in multiples of four.
+            padding_start = offset
+            while offset < len(payload) and payload[offset] == 0:
+                offset += 1
+            if (offset - padding_start) % 4:
+                raise ValueError('XZ stream padding is not a multiple of four bytes')
+    # Empty bz2 input retains the existing empty-output behavior.
+    return size, digest.hexdigest()
+
+
 def scan_archives(paths, hashes):
     """Inventory all member types recursively, without extracting any path.
 
@@ -805,18 +850,24 @@ def scan_archives(paths, hashes):
     def visit(top, name, payload, container, top_digest, depth):
         if depth > 8: raise ValueError(f'Archive nesting exceeds 8 levels: {container}')
         occurrences = collections.Counter()
-        def add(member, content=b'', entry_type='file', link_target=''):
+        def add(member, content=b'', entry_type='file', link_target='', *, file_stats=None):
             occurrences[member] += 1
             occurrence = occurrences[member]
             serials[top] += 1
             # Archive path plus storage-order ordinal is unambiguous even for
             # duplicate names; archive_sha256 separately pins the exact bytes.
             member_id = json.dumps([top, serials[top]], ensure_ascii=False, separators=(',', ':'))
-            digest = hashlib.sha256(content).hexdigest() if entry_type == 'file' else ''
             is_lean = entry_type == 'file' and member.endswith('.lean')
+            if file_stats is not None:
+                if entry_type != 'file' or is_lean or member.lower().endswith(ARCHIVE_SUFFIXES):
+                    raise ValueError('Streamed statistics require an ordinary archive leaf')
+                size, digest = file_stats
+            else:
+                size = len(content) if entry_type == 'file' else 0
+                digest = hashlib.sha256(content).hexdigest() if entry_type == 'file' else ''
             row = {'archive': top, 'archive_sha256': top_digest, 'container': container,
                    'member': member, 'occurrence': occurrence, 'member_id': member_id,
-                   'entry_type': entry_type, 'bytes': len(content) if entry_type == 'file' else 0,
+                   'entry_type': entry_type, 'bytes': size,
                    'sha256': digest, 'kind': 'lean-source' if is_lean else 'archive-material',
                    'link_target': link_target,
                    'imports': ';'.join(lean_source.imports(content.decode('utf-8'))) if is_lean else '',
@@ -848,8 +899,13 @@ def scan_archives(paths, hashes):
                             add(entry.name, entry_type=entry_type, link_target=entry.linkname)
             else:
                 suffix, decompressor = next((suffix, fn) for suffix, fn in
-                    (('.gz', gzip.decompress), ('.bz2', bz2.decompress), ('.xz', lzma.decompress)) if lower.endswith(suffix))
-                add(Path(name).name[:-len(suffix)], decompressor(payload))
+                    (('.gz', gzip.decompress), ('.bz2', bz2.decompress),
+                     ('.xz', lzma.decompress)) if lower.endswith(suffix))
+                member = Path(name).name[:-len(suffix)]
+                if member.endswith('.lean') or member.lower().endswith(ARCHIVE_SUFFIXES):
+                    add(member, decompressor(payload))
+                else:
+                    add(member, file_stats=compressed_leaf_stats(payload, suffix))
         except (OSError, EOFError, ValueError, zipfile.BadZipFile, tarfile.TarError, lzma.LZMAError) as error:
             raise ValueError(f'Cannot completely inventory archive {top}, container {container}: {error}') from error
     for path in paths:
@@ -1115,6 +1171,8 @@ def inventory():
                                                   and source['status'] != 'navigation-or-maintenance'],
                              'registry_named_sources': sorted(path for path, names in scope_links.items() if name in names),
                              'related_sources': [s['path'] for s in sources if name in s['candidate_projects'] and s['status'] != 'navigation-or-maintenance']})
+    # Release decoded source text before scanning archive contents.
+    del texts
     print('[archives] inventorying compressed members', flush=True)
     archive_paths = [f['path'] for f in files if f['kind'] == 'archive' and f['entry_type'] == 'file']
     archives = scan_archives(archive_paths, hashes)

@@ -6,7 +6,7 @@
 
 The corrected physical implication retains original `ReturningLeftCap 0 Q`, width at least three, `tail1 (Q 0) = 11`, actual opening edges 和 genuine prefix carries. It restricts `tail2 (Q 0)` to `[0,2,4,6,9,11,13,15]`. This uses the original 228-row uniform cap; no spatial-three 684-row predicate is substituted.
 
-[The earlier source review](../../../research/checkpoints/f86-cap-construction-20261224/root_pair_eleven_review.json) 和 [failed diagnostics](../../../research/checkpoints/f86-structural-diagnostics-20261224/completed_51585953543/RootPairElevenPhaseThree.errors.txt) remain exact records of the invalid generic alphabet. The counterexample formalizes the local sequence below 和 refutes only that old universal `TwoTailStep` implication. It is not a complete physical cap, a cap-nonexistence theorem or a P196 result.
+[The earlier source review](../../../research/boundaries/uniform-caps/construction-reviews-20261224/root_pair_eleven_review.json) 和 [failed diagnostics](../../../research/boundaries/periodic-caps/structural-build-diagnostics-20261224/completed_51585953543/RootPairElevenPhaseThree.errors.txt) remain exact records of the invalid generic alphabet. The counterexample formalizes the local sequence below 和 refutes only that old universal `TwoTailStep` implication. It is not a complete physical cap, a cap-nonexistence theorem or a P196 result.
 
 [The complete canonical structural receipt](../../../docs/audit/history/structural_cap_696a4dd_report.json) accepts both current sources in the 43-module/11-group/75-entry gate, with 43 fresh replays. Earlier pending language 和 the compile-only attempt that failed elsewhere remain history. No erroneous old constraint is promoted into an active cap exclusion.
 

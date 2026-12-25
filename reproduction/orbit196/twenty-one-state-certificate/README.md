@@ -25,7 +25,7 @@ python3 reproduction/orbit196/twenty-one-state-certificate/check_retained_inputs
   --export-original-layout /tmp/p196-original-recovery-inputs
 ```
 
-The export contains the original `reproduction/actual196_twenty_one_recovery_41ada/`
+The export contains the original [reproduction/actual196_twenty_one_recovery_41ada/](check_retained_inputs.py#L15)
 layout and an exact input receipt. It preserves the original execution context
 for inspection. The full historical recovery also needs its pinned Git objects,
 saved sample/base inputs, and workflow environment.

@@ -16,7 +16,7 @@ All endpoints are in `PeriodicCapReturn.RightRootSixteen`. The actual prefix tra
 
 The [earlier root-eight theorem](first-eight-edges-root-heads.md) is now accepted at its own exact source. Its “pending” label in the original text below is historical. This package does not import it: the existing [RightRootDomain](../../../lean/P196/Boundaries/PeriodicCaps/PeriodicCapReturn/RightRootDomain.lean) dependency supplies the shared physical setting. The two results have different width premises 和 inspected prefixes, so neither is counted as a duplicate proof of the other.
 
-The [checkpoint](../../../research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/README.md) retains exact saved-source aliases 和 the external JavaScript diagnostic. The diagnostic's literal tables agree with Data.lean, but there is no Lean program/data-equivalence certificate or assertion that every table entry extends to a physical cap. No cap, all-width impossibility, native-query activation or P196 conclusion follows.
+The [checkpoint](../../../research/boundaries/spatial-three684/right-root-sixteen-edges-20261224/README.md) retains exact saved-source aliases 和 the external JavaScript diagnostic. The diagnostic's literal tables agree with Data.lean, but there is no Lean program/data-equivalence certificate or assertion that every table entry extends to a physical cap. No cap, all-width impossibility, native-query activation or P196 conclusion follows.
 
 ## Original publication text
 
@@ -28,6 +28,6 @@ The [five canonical modules](../../../lean/P196/Boundaries/PeriodicCaps/Periodic
 
 For a root `x::y::T`, all later required width bounds follow from accepted width preservation. The actual first sixteen edges constrain the first pair to 27,62,4 possibilities for spatial cuts0,1,2 respectively. At cut2, `x` belongs to `[4,13]` 和 `y` belongs to `[6,15]`. Every transported suffix carry comes from that same physical row. The remaining coefficients stay arbitrary; the genuine683-to0 edge remains in the complete cap premise.
 
-The [source checkpoint](../../../research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/MANIFEST.json) retains all exact source, table, diagnostic 和 dependency bytes. Its independent source review is [retained here](../../../research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/INDEPENDENT_SOURCE_REVIEW.json). The 18,240 local prefix cases 和48 geometry cases require actual Lean4.19 compilation, fresh official kernel replay 和 allowed-axiom checks before acceptance. Historical draft status is preserved in the source packet.
+The [source checkpoint](../../../research/boundaries/spatial-three684/right-root-sixteen-edges-20261224/MANIFEST.json) retains all exact source, table, diagnostic 和 dependency bytes. Its independent source review is [retained here](../../../research/boundaries/spatial-three684/right-root-sixteen-edges-20261224/INDEPENDENT_SOURCE_REVIEW.json). The 18,240 local prefix cases 和48 geometry cases require actual Lean4.19 compilation, fresh official kernel replay 和 allowed-axiom checks before acceptance. Historical draft status is preserved in the source packet.
 
 The pending eight-edge head lemma is not a dependency. No complete native cap census is repeated or retroactively filtered. These necessary domains do not supply a cap witness or a P196 conclusion. P196 remains UNDECIDED.

@@ -15,7 +15,7 @@ This excludes root values 6, 7, 8, 15, 16, 17, 18 from that actual coefficient.
 The existing root-pair theorem retains true 227-to-0 closure; three actual opening edges are reused.
 Actual inward prefix carries are retained; no chosen suffix or extra carry premise is added.
 The generic three-edge arithmetic endpoint is also registered.
-The original local Lean 4.19 compilation, official kernel replay 和 four declaration audits passed. Three RotationOne public endpoints are registered; the original four-audit receipt is not a claim of four registered endpoints. The separate MiddleLap extension below adds three more. [The intake checkpoint](../../../research/checkpoints/f86-spatial-bulk-20261224/README.md) preserves the source 和 receipt provenance. [Current exact-source coverage](../../../docs/VERIFICATION.md#current-active-verification) is recorded separately.
+The original local Lean 4.19 compilation, official kernel replay 和 four declaration audits passed. Three RotationOne public endpoints are registered; the original four-audit receipt is not a claim of four registered endpoints. The separate MiddleLap extension below adds three more. [The intake checkpoint](../../../research/boundaries/periodic-caps/spatial-bulk-integration-20261224/README.md) preserves the source 和 receipt provenance. [Current exact-source coverage](../../../docs/VERIFICATION.md#current-active-verification) is recorded separately.
 Only propext, Classical.choice, and Quot.sound occur; all 102 dependency source/object pins were reused unchanged.
 The first failed omega automation attempt is retained; explicit quotient cases repair it.
 This is a necessary constraint, with no cap witness, exhaustion claim, or P196 verdict.
@@ -38,5 +38,5 @@ All114 dependency source/object pairs were reused unchanged.
 At the285-child boundary,65 READY rotation0 states still allowed2,3,12:195 excluded occurrences.
 This was a read-only computational count on one frozen preparation boundary. No Lean program/frontier correspondence, model activation or search exhaustion is established by it.
 [Full checked source 和 evidence](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8028077655).
-[The middle-lap intake checkpoint](../../../research/checkpoints/f86-middle-lap-20261224/README.md) preserves the original source/receipt pins 和 staging history; [current exact-source coverage](../../../docs/VERIFICATION.md#current-active-verification) determines the current union status.
+[The middle-lap intake checkpoint](../../../research/boundaries/uniform-left228/middle-lap-20261224/README.md) preserves the original source/receipt pins 和 staging history; [current exact-source coverage](../../../docs/VERIFICATION.md#current-active-verification) determines the current union status.
 P196 remains undecided; no accepted cap or decimal witness has been obtained.

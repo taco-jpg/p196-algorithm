@@ -8,7 +8,7 @@ The nine unchanged7471 numeric leaves prove all three cuts 和 heads8/17/18. The
 
 [The exact original canonical receipt](../../../reports/boundaries/periodic-caps/left-five-exclusion/evidence/verification.json), run51603763782/job159498681505, final source `e879d8e8ca113534f8f0ad56649d1719d42c3b74`, covers43 selected modules/eight groups/52 entries against0917, with35 accepted cached replay keys 和 eight fresh replays. The ten-module LEFT5 packet is part of that combined execution. The frozen registry/manifest sentences saying only the pilot passed or the assembly remained uncompiled are preparation history; their bytes remain unchanged. [Current whole-source binding](../../../docs/VERIFICATION.md#current-active-verification) is recorded separately.
 
-This exact width-five exclusion supplies no accepted cap at another width, compatible RIGHT/LEFT pair, decimal Lychrel witness or conclusion about196. [The earlier draft](../../boundaries/spatial-three-left/width5-exclusion-history.md) 和 [the original assembly](../../../research/checkpoints/f86-left-five-exclusion-20261224/prior/LeftFive.original_7471.lean.txt) preserve unsuccessful/preparation history.
+This exact width-five exclusion supplies no accepted cap at another width, compatible RIGHT/LEFT pair, decimal Lychrel witness or conclusion about196. [The earlier draft](../../boundaries/spatial-three-left/width5-exclusion-history.md) 和 [the original assembly](../../../research/boundaries/spatial-three684/left-width5-exclusion-20261224/prior/LeftFive.original_7471.lean.txt) preserve unsuccessful/preparation history.
 
 ## Historical original publication text
 

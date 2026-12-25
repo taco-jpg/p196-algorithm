@@ -3254,7 +3254,7 @@ Per-prefix status for all 9000 four-digit prefixes is in [calculation/prefix4_st
 
 ## Sprint agent results (PRs #261–#287)
 
-Results of the Claude sprint agents, registered when their pull requests were merged. The scope text is the agent's own; each report under `sprint/` explains what is and is not claimed.
+Results of the Claude sprint agents, registered when their pull requests were merged. The scope text is the agent's own; each report under [sprint/](../../../research/prefixes/sprint-overview.md) explains what is and is not claimed.
 
 ### Sprint01ForwardWalk
 

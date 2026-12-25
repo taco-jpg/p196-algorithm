@@ -6,7 +6,7 @@ Files (all in this folder):
   validate_known.py    re-finds the Lean certificates (bases 2,4,8,11,17,26)
   validate_bruteforce.py  solver vs exhaustive enumeration of all cycles of a tiny base/box (independent of the solver)
   count_instances.py   instance counts / run-time estimate for a planned sweep; run_studio.sh = the phases below
-  mirror_copy/         copy of calculation/neutral_band_search.py (used if P196_MIRROR_DIR / the repo path is absent)
+  mirror_copy/         copy of calculation/bands/neutral/neutral_band_search.py (used if P196_MIRROR_DIR / the repo path is absent)
 
 ENCODING (b = base, schedule S = cyclic list of interface lengths (n_k,m_k), k=0..p-1, n=|B|, m=|C|)
   Unknowns: B_k[i] in 0..2(b-1) (B_k[0]>=1), C_k[j] in 0..2(b-1) for j<ceil(m/2) (C_k is a palindrome in any cycle,

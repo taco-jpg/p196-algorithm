@@ -6,7 +6,7 @@
 
 The constant-width theorems explicitly require `∀ t, (W t).word.length = (W (t+1)).word.length`. The one-step theorem likewise requires `Shape f`, equal prescribed source/target bulk lengths 和 a successful complete physical step. Then every cap row below the specified period retains its root width. Arbitrarily varying bulk-word lengths are outside that conclusion. The existing `accepted_shape_width` theorem is reused; no shorter cap-row period is assumed.
 
-[The original canonical structural receipt](../../../docs/audit/history/structural_cap_696a4dd_report.json) includes these five endpoints in its accepted 43-module/11-group/75-entry execution, all 43 replays fresh. Its actual changed base is `1ee8e0c`; it is not a five-endpoint-only gate. [The structural checkpoint](../../../research/checkpoints/f86-cap-structural-repair2-20261224/README.md) preserves the earlier failures. No returning cap or finite width exclusion is supplied.
+[The original canonical structural receipt](../../../docs/audit/history/structural_cap_696a4dd_report.json) includes these five endpoints in its accepted 43-module/11-group/75-entry execution, all 43 replays fresh. Its actual changed base is `1ee8e0c`; it is not a five-endpoint-only gate. [The structural checkpoint](../../../research/boundaries/periodic-caps/structural-repair2-20261224/README.md) preserves the earlier failures. No returning cap or finite width exclusion is supplied.
 
 ## Original packet note (retained historical wording)
 

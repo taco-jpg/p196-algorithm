@@ -83,7 +83,7 @@ No missing experiment output was reconstructed or substituted with different dat
 References explicitly labelled as old branch names, template placeholders such as
 `agent-NN`, or paths from the pre-consolidation `proofs/` tree remain historical
 identifiers. [ARCHIVE.md](archive/README.md) explains how to retrieve that history.
-The initial audit confirmed all sixty concrete `archive/2026-10-17/` tags listed there. The subsequent [dated Git-ref snapshot](history/repository/git-refs-2026-12-23.json) records the broader set of 188 archive tags and its branch heads. These are historical ref observations, not new compilation receipts. No archive tag or unique research file was removed.
+The initial audit confirmed all sixty concrete [archive/2026-10-17/](archive/README.md) tags listed there. The subsequent [dated Git-ref snapshot](history/repository/git-refs-2026-12-23.json) records the broader set of 188 archive tags and its branch heads. These are historical ref observations, not new compilation receipts. No archive tag or unique research file was removed.
 
 ## Every flagged code-formatted reference
 

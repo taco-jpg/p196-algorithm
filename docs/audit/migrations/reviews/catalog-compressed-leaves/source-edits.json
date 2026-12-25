@@ -1,0 +1,53 @@
+{
+  "schema": "p196-isolated-source-patch/v1",
+  "source_path": "tools/research_catalog.py",
+  "before_sha256": "5ac959049afd721ac4b4691dfbc98bc83209b4c8ae44db20a38f6a9b3c1a8c42",
+  "after_sha256": "faabf085d4a12d9f26b4ddbdfccd550e2b3a28726bd96f3795b16ff0dbc1ac3f",
+  "edits": [
+    {
+      "offset": 3094,
+      "old": "",
+      "new": "ARCHIVE_READ_CHUNK_BYTES = 1024 * 1024\n"
+    },
+    {
+      "offset": 46254,
+      "old": "",
+      "new": "def compressed_leaf_stats(payload, suffix):\n    \"\"\"Hash/count bounded output chunks; validate all members before returning.\"\"\"\n    digest, size = hashlib.sha256(), 0\n    if suffix == '.gz':\n        # GzipFile validates each trailer and supports the existing zero padding.\n        with gzip.open(io.BytesIO(payload), 'rb') as stream:\n            while chunk := stream.read(ARCHIVE_READ_CHUNK_BYTES):\n                digest.update(chunk)\n                size += len(chunk)\n        return size, digest.hexdigest()\n\n    # The whole-input bz2/lzma helpers can ignore a corrupt later member.\n    # Decode each member explicitly, including all bytes after its trailer.\n    if not payload and suffix == '.xz':\n        raise EOFError('Compressed data ended before the end-of-stream marker was reached')\n    offset = 0\n    view = memoryview(payload)\n    while offset < len(payload):\n        is_xz = suffix == '.xz' and payload.startswith(b'\\xfd7zXZ\\x00', offset)\n        decoder = bz2.BZ2Decompressor() if suffix == '.bz2' else lzma.LZMADecompressor()\n        while not decoder.eof:\n            data = b''\n            if decoder.needs_input:\n                if offset == len(payload):\n                    raise EOFError('Compressed data ended before the end-of-stream marker was reached')\n                end = min(offset + ARCHIVE_READ_CHUNK_BYTES, len(payload))\n                data = view[offset:end]\n                offset = end\n            chunk = decoder.decompress(data, max_length=ARCHIVE_READ_CHUNK_BYTES)\n            digest.update(chunk)\n            size += len(chunk)\n        offset -= len(decoder.unused_data)\n        del decoder\n        if is_xz:\n            # XZ format section 2.2 permits zero padding in multiples of four.\n            padding_start = offset\n            while offset < len(payload) and payload[offset] == 0:\n                offset += 1\n            if (offset - padding_start) % 4:\n                raise ValueError('XZ stream padding is not a multiple of four bytes')\n    # Empty bz2 input retains the existing empty-output behavior.\n    return size, digest.hexdigest()\n\n\n"
+    },
+    {
+      "offset": 46919,
+      "old": "        def add(member, content=b'', entry_type='file', link_target=''):\n",
+      "new": "        def add(member, content=b'', entry_type='file', link_target='', *, file_stats=None):\n"
+    },
+    {
+      "offset": 47360,
+      "old": "            digest = hashlib.sha256(content).hexdigest() if entry_type == 'file' else ''\n",
+      "new": ""
+    },
+    {
+      "offset": 47521,
+      "old": "",
+      "new": "            if file_stats is not None:\n                if entry_type != 'file' or is_lean or member.lower().endswith(ARCHIVE_SUFFIXES):\n                    raise ValueError('Streamed statistics require an ordinary archive leaf')\n                size, digest = file_stats\n            else:\n                size = len(content) if entry_type == 'file' else 0\n                digest = hashlib.sha256(content).hexdigest() if entry_type == 'file' else ''\n"
+    },
+    {
+      "offset": 47697,
+      "old": "                   'entry_type': entry_type, 'bytes': len(content) if entry_type == 'file' else 0,\n",
+      "new": "                   'entry_type': entry_type, 'bytes': size,\n"
+    },
+    {
+      "offset": 50002,
+      "old": "                    (('.gz', gzip.decompress), ('.bz2', bz2.decompress), ('.xz', lzma.decompress)) if lower.endswith(suffix))\n                add(Path(name).name[:-len(suffix)], decompressor(payload))\n",
+      "new": "                    (('.gz', gzip.decompress), ('.bz2', bz2.decompress),\n                     ('.xz', lzma.decompress)) if lower.endswith(suffix))\n                member = Path(name).name[:-len(suffix)]\n                if member.endswith('.lean') or member.lower().endswith(ARCHIVE_SUFFIXES):\n                    add(member, decompressor(payload))\n                else:\n                    add(member, file_stats=compressed_leaf_stats(payload, suffix))\n"
+    }
+  ],
+  "offset_units": "UTF-8 bytes in original source",
+  "forward_exact": true,
+  "inverse_exact": true,
+  "new_files": [
+    {
+      "path": "tools/test_catalog_compressed_leaves.py",
+      "sha256": "06b8dba768e938d6aea9338901e62904fc13a7e04f81d5ebb673bdb2d276638d",
+      "bytes": 10869
+    }
+  ]
+}
