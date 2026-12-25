@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkTwelveOneClosingArithmetic
+#print axioms NeutralNineCap.EightBulkTwelveOneClosingArithmetic.closing_twelve_fourth_ge_nine
