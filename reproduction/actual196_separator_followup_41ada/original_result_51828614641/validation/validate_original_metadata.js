@@ -1,0 +1,87 @@
+function validateOriginalSiblingEvidence(ctx, sha256text, utf8bytes) {
+  const counts={};const check=(ok,label)=>{counts[label]=(counts[label]||0)+1;if(!ok)throw Error(label);};
+  const canonical=x=>Array.isArray(x)?x.map(canonical):(x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x);
+  const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+  const root="/workspace/scratch/41adaf5a294f",D=root+"/profile_separator_followup/fixed_batch",P=D+"/prepared_source";
+  const role=n=>{check(Object.hasOwn(ctx.decoded.files,n),"present original role");return ctx.decoded.files[n];};
+  const json=n=>JSON.parse(role(n).utf8);
+  const normalized=m=>{const o={};for(const[p,h]of Object.entries(m)){const q=p.startsWith("/")?p:root+"/"+p;check(!Object.hasOwn(o,q)||o[q]===h,"nonconflicting original aliases");o[q]=h;}return o;};
+  const audit=(raw,ends)=>{const rx=/\s*'([^'\r\n]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)\s*/y;let pos=0;const out={};const order=[];while(pos<raw.length){rx.lastIndex=pos;const m=rx.exec(raw);check(!!m,"exact axiom output syntax");const as=m[2]===undefined?[]:m[2].split(",").map(s=>s.trim()).filter(Boolean);check(!Object.hasOwn(out,m[1]),"unique printed endpoint");check(as.length===new Set(as).size&&as.every(a=>["propext","Classical.choice","Quot.sound"].includes(a)),"only standard axioms");out[m[1]]=as;order.push(m[1]);pos=rx.lastIndex;}check(equal(order,ends),"exact ordered endpoint prints");return out;};
+  check(ctx.run.id===51828614641&&ctx.run.head_sha==="86c80616be24f31526e3551e3c542cfbf61dab7a"&&ctx.run.run_attempt===1&&ctx.run.status==="completed"&&ctx.run.conclusion==="failure","exact original terminal run");
+  check(ctx.jobs.jobs.length===1&&ctx.jobs.jobs[0].id===160231965402&&ctx.jobs.jobs[0].run_id===ctx.run.id&&ctx.jobs.jobs[0].status==="completed"&&ctx.jobs.jobs[0].conclusion==="failure","exact original terminal job");
+  const art=ctx.artifacts.artifacts[0];check(ctx.artifacts.total_count===1&&art.id===17865286849&&art.size_in_bytes===3531414&&art.digest==="sha256:4b4f90529846ce3fd5daf014483fa2c438fd11a0a2f2da09dc87ec4ab210d435"&&art.workflow_run.id===ctx.run.id&&art.workflow_run.head_sha===ctx.run.head_sha,"original retained artifact descriptor");
+  check(sha256text(ctx.log)===ctx.log_pin.sha256&&utf8bytes(ctx.log).length===ctx.log_pin.bytes,"single original raw log identity");
+  check(ctx.decoded.status==="PASS_EXACT_RAW_DIAGNOSTIC_BYTES_ONLY"&&ctx.decoded.records.length===42&&Object.keys(ctx.decoded.files).length===30,"complete original 42-role protocol");
+  const absent=ctx.decoded.records.filter(r=>!Object.hasOwn(ctx.decoded.files,r.role));
+  const expectedAbsent=["batch_verification","restoration_failure","1_object","1_compiled_only_report","1_official_started","1_official_plan","1_official_invocation","1_official_receipt","1_kernel_log","1_audit_log","1_audit_query","1_stage_verified"];
+  check(equal(absent.map(r=>r.role),expectedAbsent)&&absent.every(r=>r.status==="ABSENT_FROM_THIS_EXECUTION"),"exact original partial-success absence boundary");
+  for(const [name,f]of Object.entries(ctx.decoded.files)){const row=ctx.role_pins.find(r=>r.role===name);check(row&&row.sha256===f.sha256&&row.bytes===f.bytes&&row.original_path===f.path,"original role transport bindings");if(f.utf8!==null)check(sha256text(f.utf8)===f.sha256&&utf8bytes(f.utf8).length===f.bytes,"raw UTF8 role digest");}
+  const plan=JSON.parse(ctx.prepared["plan.json"]),baseInventory=JSON.parse(ctx.prepared["base_import_inventory.json"]),baseInputs=JSON.parse(ctx.prepared["base_execution_inputs.json"]);
+  check(sha256text(ctx.prepared["plan.json"])==="f84cfc07c0461eb8aa3e04db0400e6ec468ee40b033fd5777ecdd80921c58d63","exact repaired source plan");
+  const authority=JSON.parse(ctx.authority);check(authority.status==="PASS_SEPARATOR_FOLLOWUP_SOURCE_AND_EXECUTION_BOUNDARY"&&authority.runtime_actual_binding_authorized===true&&equal(authority.fixed_modules,["ProfileSeparatorCharacterization","ProfileCompactTransitionSeparator"])&&equal(authority.endpoint_counts,[3,2]),"exact authorized fixed sibling scope");
+  check(sha256text(ctx.authority)==="0f9617574b9e29de0db4f5a6926313c19dbe767934c42fb6b0be87c3e2430991","exact Root execution authority");
+  const accepted=Object.fromEntries(baseInventory.modules.map(r=>[r.module,{source:r.source_sha256,object:r.object_sha256}]));
+  check(Object.keys(accepted).length===84&&baseInventory.modules.length===84,"exact original accepted base 84");
+  const base=Object.fromEntries(baseInputs.protected_files.map(r=>[r.path.startsWith("/")?r.path:root+"/"+r.path,r.sha256]));
+  check(Object.keys(base).length===1532&&baseInputs.protected_files.length===1532,"exact original base 1532");
+  const restored=json("restored_inputs"),ready=json("native_runtime_ready");
+  check(restored.status==="EXACT_ALL_ACCEPTED_PRIOR_PATHS_RESTORED"&&restored.source_object_import_pairs===84&&restored.p196_compilations===0&&restored.p196_replays===0&&equal(restored.restored_files,base),"byte-only complete original restoration");
+  const guard=ctx.prepared["batch_binding.py"];const consts={};for(const k of ["COMPILER_SHA","CHECKER_SHA","HELPER_SHA"]){const m=guard.match(new RegExp("^"+k+" = '([0-9a-f]{64})'","m"));check(!!m,"pinned original tool constant");consts[k]=m[1];}
+  check(ready.status==="READY_PINNED_TOOLS_ONLY"&&ready.lean_sha256===consts.COMPILER_SHA&&ready.checker_sha256===consts.CHECKER_SHA&&ready.p196_compilations===0&&ready.p196_replays===0,"original immutable runtime ready");
+  const failure=json("coordinator_failure");check(failure.status==="INCOMPLETE_STOPPED_BEFORE_LATER_STAGES"&&failure.phase==="CURRENT_STAGE_STRICT_COMPILE"&&failure.stage_index===1&&failure.completed_stages===1&&failure.restoration_helper_invocations===1&&failure.compile_helper_invocations===2&&failure.official_helper_invocations===1&&failure.no_automatic_retry===true&&failure.successful_stages_must_never_repeat===true,"actual stop boundary");
+  for(const k of ["old_import_compiles","old_proof_replays","native_queries"])check(failure[k]===0,"no unrelated invocations");
+  const strict=[];for(let i=0;i<2;i++){const s=plan.stages[i],cr=json(i+"_compile_receipt"),ci=json(i+"_compile_invocation"),snapshot=role(i+"_source_snapshot"),log=role(i+"_compiler_log");
+    check(cr.module===s.module&&cr.source_sha256===s.source_sha256&&snapshot.sha256===s.source_sha256&&snapshot.bytes===s.source_bytes&&snapshot.utf8===ctx.prepared["sources/"+s.name+".lean.txt"],"unchanged reviewed target source");
+    check(equal(cr.protected_inputs_before,cr.protected_inputs_after)&&equal(cr.protected_inputs_before,ci.protected_before)&&cr.protected_inputs_unchanged===true,"all original strict protections unchanged");
+    for(const [p,h]of Object.entries(base))check(cr.protected_inputs_before[p]===h,"every original base input protected");
+    for(const [p,raw]of Object.entries(ctx.prepared))check(cr.protected_inputs_before[P+"/"+p]===sha256text(raw),"every exact prepared source protected");
+    check(cr.protected_inputs_before[P+"/execution_review.json"]===sha256text(ctx.authority),"Root authority protected");
+    const original=s.staging_directory+"/"+s.name+"/attempt_0001",target=root+"/anchored_successor_normalization/native/lean/"+s.module.replace(/\./g,"/")+".lean";
+    const lean=root+"/anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean";
+    check(equal(cr.command,[lean,"-j1","-s262144","-DwarningAsError=true","-o",original+"/module.olean",target]),"exact strict single target command");
+    check(cr.compiler_sha256===consts.COMPILER_SHA&&cr.virtual_memory_limit_bytes===8589934592&&cr.timeout_seconds===60&&cr.official_replay===false&&cr.old_import_build===false,"unchanged strict tool and resource caps");
+    check(ci.compile_helper_invocations===1&&ci.prior_verified_stages===i&&ci.old_import_compiles===0&&ci.old_import_replays===0&&ci.official_helper_invocations===0,"single original strict helper invocation");
+    check(cr.compiler_log_sha256===log.sha256&&ci.harness_sha256===cr.harness_sha256,"strict receipt log and helper links");
+    const mirrors=json(i+"_compile_mirrors");check(mirrors.receipt_sha256===role(i+"_compile_receipt").sha256&&Object.values(mirrors.mirrors).every(r=>r.status==="MATCH"),"original strict mirror report");
+    strict.push(cr);
+  }
+  check(strict[0].status==="COMPILER_SUCCESS"&&strict[0].returncode===0&&strict[1].status==="COMPILER_ERROR"&&strict[1].returncode===1,"distinct actual compiler outcomes");
+  check(!Object.hasOwn(strict[1],"object_sha256")&&!Object.hasOwn(strict[1],"object_bytes"),"failed Compact object never accepted");
+  check(role("1_compiler_log").utf8.includes(":37:66: error: type mismatch")&&role("1_compiler_log").utf8.includes("c ∈ falseRcKeys")&&role("1_compiler_log").utf8.includes("sorryAx"),"exact actual Compact error retained");
+  const stage=plan.stages[0],cr=strict[0],obj=role("0_object"),cert=json("0_stage_verified"),op=json("0_official_plan"),oi=json("0_official_invocation"),orr=json("0_official_receipt");
+  check(obj.base64.startsWith("b2xlYW4")&&obj.bytes===68944&&obj.sha256===cr.object_sha256&&obj.bytes===cr.object_bytes,"genuine original Characterization object");
+  const ends=stage.endpoints.map(e=>stage.namespace+"."+e),closure={...accepted,[stage.module]:{source:cr.source_sha256,object:cr.object_sha256}};
+  check(Object.keys(closure).length===85&&equal(op.accepted_module_pins,accepted)&&equal(op.closures,{[stage.name]:closure}),"same exact 84 imports and 85 closure");
+  check(equal(orr.before,closure)&&equal(orr.after,closure)&&equal(oi.expected_closure,closure)&&equal(cert.closure,closure),"original same-object official closure equality");
+  check(op.source_packet_commit===ctx.run.head_sha&&op.batch_plan_sha256===sha256text(ctx.prepared["plan.json"])&&op.batch_review_sha256===sha256text(ctx.authority)&&op.future_stage_object_pins===null,"actual reviewed source and generated plan binding");
+  check(orr.status==="PASS"&&oi.status==="PASS"&&orr.module===stage.module&&oi.module===stage.module&&orr.source_recompile===false&&oi.source_recompile===false,"actual same-object original official PASS");
+  check(oi.official_replays===1&&oi.fresh_endpoint_audits===3&&oi.accepted_import_replays===0&&orr.address_space_limit_bytes===8589934592&&orr.timeout_per_step===1200&&orr.compiler_sha256===consts.COMPILER_SHA&&orr.checker_sha256===consts.CHECKER_SHA,"exact original official counts and caps");
+  check(oi.plan_sha256===role("0_official_plan").sha256&&oi.official_receipt_sha256===role("0_official_receipt").sha256&&oi.helper_sha256===consts.HELPER_SHA,"original official raw receipt and helper links");
+  check(equal(oi.protected_before,oi.protected_after),"all original official protection keys unchanged");
+  const protectedMap=normalized(oi.protected_before);
+  for(const [p,h]of Object.entries(cr.protected_inputs_before))check(protectedMap[p]===h,"all strict inputs retained officially");
+  for(const [p,pin]of Object.entries(op.files)){const q=p.startsWith("/")?p:root+"/"+p;check(protectedMap[q]===pin.sha256,"every declared official file protected");}
+  check(equal(orr.endpoints,ends)&&equal(orr.steps.map(s=>s.stage),["official_kernel_replay","imported_axiom_audit"])&&orr.steps.every(s=>s.returncode===0),"two successful official processes and exact endpoints");
+  const query=role("0_audit_query"),kernel=role("0_kernel_log"),auditFile=role("0_audit_log");
+  check(query.utf8==="import "+stage.module+"\n"+ends.map(e=>"#print axioms "+e+"\n").join(""),"exact original imported audit query");
+  const lean=root+"/anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean",checker=root+"/anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker";
+  check(equal(orr.steps[0].command,[checker,"--verbose",stage.module])&&equal(orr.steps[1].command,[lean,"-j1","-s65536","-DwarningAsError=true",query.path]),"exact original checker and fresh audit commands");
+  check(kernel.utf8==="replaying "+stage.module+"\n"&&orr.steps[0].log_sha256===kernel.sha256&&orr.steps[1].log_sha256===auditFile.sha256,"exact original kernel and audit log hashes");
+  const observed=audit(auditFile.utf8,ends),compiledAudit=audit(role("0_compiler_log").utf8,ends);
+  check(equal(observed,compiledAudit)&&equal(observed,oi.ordered_axiom_audit)&&equal(observed,cert.ordered_axiom_audit),"original three endpoint axiom correspondence");
+  check(cert.status==="PASS_CURRENT_STAGE_COMPILE_REPLAY_AND_AUDITS"&&cert.independent_acceptance==="PENDING_EXTERNAL_ORIGINAL_EVIDENCE_REVIEW"&&cert.index===0&&cert.module===stage.module&&cert.compile_helper_invocations===1&&cert.official_helper_invocations===1&&cert.fresh_endpoint_audits===3,"original stage certificate is not independent acceptance");
+  check(cert.compile_receipt_sha256===role("0_compile_receipt").sha256&&cert.official_receipt_sha256===role("0_official_receipt").sha256&&cert.invocation_sha256===role("0_official_invocation").sha256&&equal(cert.compile_protected_inputs,cr.protected_inputs_before),"complete successful stage certificate links");
+  for(const k of ["old_import_compiles","old_import_replays","solver_calls","native_queries"])check(cert[k]===0,"zero unrelated successful stage calls");
+  for(const r of cert.original_files)check(strict[1].protected_inputs_before[r.path]===r.sha256,"successful Characterization evidence retained through failed sibling");
+  check(strict[1].protected_inputs_before[D+"/stages/00_ProfileSeparatorCharacterization/stage_verified.json"]===role("0_stage_verified").sha256,"successful stage certificate retained through failed sibling");
+  const htemplate=ctx.prepared["templates/ProfileSeparatorCharacterization/compile_new_module.py.template"];
+  check(htemplate.split("__STAGE_INPUTS_SHA256__").length===2,"one reviewed strict template binding");
+  check(sha256text(htemplate.replace("__STAGE_INPUTS_SHA256__",cert.execution_inputs_sha256))===cr.harness_sha256,"actual strict helper equals exact reviewed template binding");
+  const sd=D+"/stages/00_ProfileSeparatorCharacterization";
+  const pinOf=p=>{const r=cert.original_files.find(r=>r.path===p);check(!!r,"actual generated metadata pin retained");return r.sha256;};
+  const binds={"__ACTUAL_PLAN_SHA__":role("0_official_plan").sha256,"__STAGE_SOURCE_PLAN_SHA256__":pinOf(sd+"/harness/endpoint_plan.json"),"__STAGE_INVENTORY_SHA256__":pinOf(sd+"/harness/import_inventory.json"),"__STAGE_COMPILE_HARNESS_SHA256__":cr.harness_sha256,"__BATCH_BINDING_GUARD_SHA256__":plan.binding_guard_sha256};
+  let wt=ctx.prepared["templates/ProfileSeparatorCharacterization/run_first_replay.py.template"];
+  for(const [token,value]of Object.entries(binds)){check(wt.includes(token),"reviewed official wrapper token");wt=wt.split(token).join(value);}
+  check(sha256text(wt)===oi.wrapper_sha256,"actual official wrapper equals exact reviewed template binding");
+  return {schema:"p196-separator-followup-original-evidence-validation-v1",status:"PASS_ORIGINAL_CHARACTERIZATION_1_3_WITH_COMPACT_COMPILE_FAILURE",independent_root_acceptance:"PENDING",run_id:ctx.run.id,job_id:ctx.jobs.jobs[0].id,source_commit:ctx.run.head_sha,checks:Object.values(counts).reduce((a,b)=>a+b,0),check_groups:counts,successful_module:stage.module,source_sha256:cr.source_sha256,object_sha256:cr.object_sha256,object_bytes:cr.object_bytes,compile_receipt_sha256:role("0_compile_receipt").sha256,official_receipt_sha256:role("0_official_receipt").sha256,invocation_sha256:role("0_official_invocation").sha256,accepted_dependency_count:84,closure_count:85,ordered_axiom_audit:observed,endpoints:ends,compile_protected_entries:Object.keys(cr.protected_inputs_before).length,official_protected_keys:Object.keys(oi.protected_before).length,official_normalized_protection_count:Object.keys(protectedMap).length,failed_sibling_protected_entries:Object.keys(strict[1].protected_inputs_before).length,failed_sibling_receipt_sha256:role("1_compile_receipt").sha256,failed_sibling_log_sha256:role("1_compiler_log").sha256,compile_seconds:cr.wall_seconds,replay_seconds:orr.steps[0].seconds,audit_seconds:orr.steps[1].seconds,failed_compile_seconds:strict[1].wall_seconds,original_log_successful_reads:1,stdout_decoder_invocations:1,archive_reads:0,metadata_validation_proof_calls:0,whole_batch_full_acceptance:false,successful_stage_must_never_repeat:true,compact_source_repair_owner:"root"};
+}
