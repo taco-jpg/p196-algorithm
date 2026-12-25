@@ -1,0 +1,46 @@
+import P196Research13.BThirteenthCenterSearchSpec
+
+/-! The existing thirteen-port search with the distinct condition m >= 22,
+represented by at least24 paired columns. The physical transitions,
+normalized residues and odd-centre semantics are reused unchanged.
+No graph closure or original196 exclusion is asserted.
+New source pending compilation, replay and full-type audit. -/
+namespace P196Research13.BThirteenthLargeWidthSearch
+
+open Direct196Overflow.DeltaOneTripleOverflow
+open P196Research13.BThirteenthPrefix
+open P196Research13.BTwelfthResidueSignature
+open P196Research13.BThirteenthCenterSearch
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def successors22 (s : SearchState) : List SearchState :=
+  (inputs13 s.node.grammar).flatMap fun a =>
+    (feed s.node.ports a).filterMap fun v =>
+      (nextG s.node.grammar v.1).bind fun g =>
+        if g ≤ 6 then some
+          ⟨⟨v.2,g⟩,residueStep s.residue a,min 24 (s.depthCap + 1)⟩
+        else none
+
+def qualifies22 (s : SearchState) : Bool :=
+  decide (s.node.grammar = 6 ∧ s.depthCap = 24) &&
+    canCloseOddResidue12 s.node s.residue
+
+/-- Reuse the accepted odd-centre completeness theorem at the new length cap. -/
+theorem qualifies22_original_center_complete
+    (s : SearchState) (d : Nat)
+    (hg : s.node.grammar = 6) (hlen : s.depthCap = 24)
+    (hd : d < 10) (hr : (s.residue + d) % 11 = 0)
+    (hf : PhysicalFlush s.node.ports [] (some (2*d)) [11,11] (some 0)) :
+    qualifies22 ⟨normalize s.node,s.residue,s.depthCap⟩ = true := by
+  unfold qualifies22
+  have hh : decide (s.node.grammar = 6 ∧ s.depthCap = 24) = true :=
+    decide_eq_true ⟨hg,hlen⟩
+  change (decide (s.node.grammar = 6 ∧ s.depthCap = 24) &&
+    canCloseOddResidue12 (normalize s.node) s.residue) = true
+  rw [hh]
+  exact canCloseOddResidue12_complete s.node s.residue d hd hr hf
+
+#print axioms qualifies22_original_center_complete
+end P196Research13.BThirteenthLargeWidthSearch
