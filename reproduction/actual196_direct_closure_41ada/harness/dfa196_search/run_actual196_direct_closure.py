@@ -1,0 +1,522 @@
+"""Single-query construction using the original full closure and safety rows.
+
+The original learner and both exact checkers remain byte-for-byte unchanged.
+Every query, candidate, and completed refinement is durable. Native SAT search
+state is not serializable: an interrupted solve is UNKNOWN, never resumed by
+silently restarting this driver. A saved candidate can be checked separately.
+Only an independently verified Lean certificate can settle P196.
+"""
+import argparse
+import datetime
+import fcntl
+import gzip
+import hashlib
+import importlib.metadata
+import importlib.util
+import json
+import math
+import os
+from pathlib import Path
+import resource
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parent
+WORK = ROOT.parent
+sys.path.insert(0, str(ROOT / 'runtime'))
+from resume_protocol import atomic, enc, owned_worker_guard, put, require, sha
+from direct_closure_records import PROTOCOL, checked_terminal, validate_config
+from sparse_dataset_journal import write_snapshot, SCHEMA as DATASET_STORAGE_SCHEMA, CHECKPOINT_INTERVAL
+from warm_ice_probes import CompletedProbeCache
+from compact_clause_journal_buffered import CompactClauses, write_query_fragment
+import prefix_exclusion_direct as prefix_exclusion
+import direct_closure_adapter
+import four_case_adapter
+
+SOURCES = {
+    'direct_bound_0': ('dfa196_search/direct_closure_adapter.py', '5ad2afbe9fa8932744ae2a80631a06fa7eea28f11782c43a38c41982fd7ecfe8'),
+    'direct_bound_1': ('dfa196_search/four_case_adapter.py', '3b0fd0c33b3bb0d993bf9e7625dd0be3350e5b9248f8acab84208bb40a98a9b4'),
+    'direct_bound_2': ('dfa196_search/prefix_exclusion_direct.py', '2b42cea5b464915f6e86c0c37827d7611484b7e0c44e258d3d0db45a627e3886'),
+    'direct_bound_3': ('dfa196_search/direct_closure_records.py', '2c8365aca9c6f84810f38dd2a6d41158f15fce2016950f86b95bc046f9adcb6e'),
+    'direct_bound_4': ('dfa196_search/direct_query_stream.py', '12300b3b9dd63c978773fd99fcb00fb2f01caeb876a65ee99428874816a91125'),
+    'direct_bound_5': ('dfa196_search/direct_closure_binding.json', 'UNBOUND_NO_NATIVE_DISPATCH'),
+    'direct_bound_6': ('dfa196_search/vendor/synth.py', '71c850dadc462113ff38415276a8288ef30c8e927ac924c3e9e0b4d0212a8754'),
+    'direct_bound_7': ('native_artifact_recovery/continuation/actual196_after_actions4589_short19_samples.json', '2e1c52854d1b51219c3d731efc3bc835ac20eecef5ef797794ba0848ef1b47c8'),
+    'prefix_exclusion_adapter': ('dfa196_search/prefix_exclusion_continuation.py',
+        '3f74d57c8a58574babdd59f0d9faaca5bab042a3b23b0ab38e1b96ba5c402d11'),
+    'frozen_prefix_adapter': ('dfa196_search/prefix_exclusion_adapter.py',
+        '91278ccb09c1d9684c84d4162ceb918badfc133b17a8ea538e232118a890d7de'),
+    'legacy_prefix_dataset': ('defect_research/actual196_after_cached3_samples.json',
+        '1fc40e14e155dc7d30a359f3418862c882d5b8c8c1bbc33e1a696509e0413fcb'),
+    'sparse_dataset_journal': ('dfa196_search/sparse_dataset_journal.py',
+        '85e86327148f71b1e45721b4bdad244d9d2573bfe48360fab677d7ddeb53fe2c'),
+    'sparse_records_checker': ('dfa196_search/warm_ice_records_sparse.py',
+        '96dc25f9077d97a2a92e77316a1652d51ae4101996e6f04c587533cb74957396'),
+    'prefix_exclusion_report': ('defect_research/existing_evidence_prefix_extension_after_cached3.json',
+        '66cece873f348fefd09fae4582f834cd15129de43ee0958f8a4641c4352462c4'),
+    'prefix_lemma_source': ('research/lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.lean',
+        '2c73b5ca9de9e4357b75cf0fe3dba1f279a61e5aaacb4dce2baa318ee3f80296'),
+    'prefix_lemma_object': ('research/lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.olean',
+        '1accd483ae720d8ca8b3f547a3414f90bb27375f57b8de66449e714ab76707cd'),
+    'prefix_lemma_receipt': ('research/verification/P196_FoldedDFAMonitor_FinitePrefixCertificate_Core/attempt_0001/receipt.json',
+        '0e78f86722e3ca27b79d5450296066c279d23f42f009912dc0549dccc630a4b5'),
+    'ice': ('defect_research/learner_recovery/f3d4_source/synthesis/ice_sat.py',
+            '63c6e036fcb0242bc5f689f0632e91e45f73ed12070fb3223c76e1117f84c4df'),
+    'folded_dfa': ('defect_research/prior_f3d4/PRO-R07-b-f3d4/checker-work/folded_dfa.py',
+                   '586fe21bd503e4e2a31340a3f9c3cae456744c7f8e84cc8c12a27182395b0c89'),
+    'monitor_adapter': ('defect_research/learner_recovery/export_boolean_lean.py',
+                        '42e484edf6dcf2d6345e4aec3c24aeafbd2f9bd2e7d90745ff92c8d5b243802d'),
+    'monitor_definition': ('research/lean/P196/Drafts/Misc/Agent104DFABadMonitor.lean',
+                           '2982c8898142e1a19716c2107d818194c6d5716aba28516f9df26405de86ee0d'),
+    'compact_clause_journal': ('dfa196_search/compact_clause_journal_buffered.py',
+                               '1791e8da0dcb561050bae4363600f7904c021065cbedef1249058302440be54c'),
+    'bounded_probe_cache': ('dfa196_search/warm_ice_probes.py',
+                            '5ade449545cb859fe9d1c10f9947acfc4cff424eb2daeeef6b035a2c481ef5a5'),
+}
+DATASET = WORK / prefix_exclusion.BINDING['samples']['path']
+DATASET_SHA = prefix_exclusion.DATASET_SHA
+CERTIFICATE = WORK / 'defect_research/actual196_twenty_prefix_certificate.json'
+CERTIFICATE_SHA = '50ca9bb6c4347103e1f828e462e317ffe68f5ee31b364abcd72f6d407a2ac4fb'
+
+def now():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+def checked_bytes(path, digest):
+    raw = Path(path).read_bytes()
+    require(sha(raw) == digest, 'Pinned source/evidence changed: ' + str(path))
+    return raw
+
+def source_manifest():
+    out = {}
+    for name, (relative, digest) in SOURCES.items():
+        checked_bytes(WORK / relative, digest)
+        out[name] = dict(path=relative, sha256=digest)
+    old = json.loads((ROOT / 'source_manifest.json').read_text())
+    for entry in old['files']:
+        raw = (ROOT / entry['path']).read_bytes()
+        require(hashlib.sha1(('blob ' + str(len(raw)) + '\0').encode() + raw).hexdigest()
+                == entry['git_blob'], 'Independent checker source changed')
+    out['independent_checker'] = old
+    return out
+
+def load_pinned(name, relative):
+    spec = importlib.util.spec_from_file_location(name, WORK / relative)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+def add_global_safety(learner, monitor):
+    """Literal CNF of existing checkSafetyRows, with fresh raw-relation bits.
+
+    The original DFA transition/final variables and pair/center conventions
+    are unchanged. The full original independent safety checker still runs.
+    """
+    n = learner.k
+    before_clauses, before_variables = len(learner.cnf), learner.ids.top
+    raw = lambda a, m: learner.v('canonical_safety_raw', a, m)
+    learner.clause([raw(0, 0)])
+    for a in range(n):
+        for m in range(4):
+            for letter in range(1 if m == 0 else 0, 19):
+                target = monitor.monitor_step(m, letter)
+                for b in range(n):
+                    learner.clause([-raw(a, m), -learner.d(a, letter, b), raw(b, target)])
+            for slot in range(11):
+                if monitor.bad_terminal(m, slot):
+                    learner.clause([-raw(a, m), -learner.e(a, slot)])
+    return dict(clauses=len(learner.cnf)-before_clauses,
+                variables=learner.ids.top-before_variables,
+                raw_relation_states=4*n, pair_states=n,
+                original_check='Agent104.DFASafety.checkSafetyRows')
+
+def worker(args):
+    rd = Path(args.run_dir)
+    owned_worker_guard(rd, args.lock_fd, args.owner_pid)
+    resource.setrlimit(resource.RLIMIT_AS, (args.memory_mib * 2**20,) * 2)
+    cfg = json.loads((rd / 'config.json').read_text())
+    run = json.loads((rd / 'run.json').read_text())
+    require(run['config_sha256'] == sha(enc(cfg)), 'Run/config identity mismatch')
+    require(run['driver_sha256'] == sha(Path(__file__).read_bytes()), 'Driver changed after launch')
+    require(run['owner_guard_sha256'] == sha((ROOT / 'resume_protocol.py').read_bytes()), 'Ownership guard changed')
+    require(run['records_checker_sha256'] == sha((ROOT / 'direct_closure_records.py').read_bytes()), 'Record checker changed')
+    require(run['memory_mib'] == args.memory_mib, 'Worker memory limit differs from attempt')
+    require(cfg['sources'] == source_manifest(), 'Source configuration mismatch')
+    require(cfg['python_sat'] == importlib.metadata.version('python-sat'), 'SAT version changed')
+    samples = checked_bytes(rd / 'samples.json', cfg['dataset_sha256'])
+    certificate = checked_bytes(rd / 'prefix_certificate.json', cfg['prefix_certificate_sha256'])
+    validate_config(cfg, json.loads(certificate)['prefixes'])
+    require(cfg['prefix_certificate_sha256'] == CERTIFICATE_SHA,
+            'Attempt substituted prefix evidence pin')
+    require(cfg.get('global_safety_monitor') is True and cfg.get('compressed_datasets') is True,
+            'This continuation requires the global monitor and compressed snapshots')
+    require(cfg.get('dataset_storage_scheme') == DATASET_STORAGE_SCHEMA
+            and cfg.get('dataset_checkpoint_interval') == CHECKPOINT_INTERVAL,
+            'Sparse storage protocol differs')
+    require(cfg.get('memoized_negative_probes') is True,
+            'This continuation must reuse completed bounded probes')
+    checked_bytes(rd / 'initial_probe_cache.json', cfg['probe_cache_sha256'])
+    require(cfg.get('compact_clause_storage') is True, 'Compact clause storage not declared')
+    require(cfg.get('prefix_exclusions') == 'explicit_new_common_suffix_213'
+            and cfg.get('prefix_exclusion_report_sha256') == prefix_exclusion.REPORT_SHA
+            and cfg.get('prefix_exclusion_core_receipt_sha256') == prefix_exclusion.CORE_RECEIPT_SHA,
+            'Prefix extension evidence pins differ')
+    require(cfg.get('recovery_mode') == 'new_process_from_saved_constraints_with_full_original_closure'
+            and cfg.get('native_search_state_reused') is False
+            and cfg.get('native_learned_clauses_restored') is False
+            and cfg.get('parent_logical_query_sha256') == prefix_exclusion.PARENT_QUERY_SHA
+            and cfg.get('retained_completed_refinements') == 6805, 'Recovery provenance differs')
+    prefix_report = checked_bytes(rd / 'prefix_exclusion_report.json', prefix_exclusion.REPORT_SHA)
+    checked_bytes(rd / 'prefix_exclusion_core_receipt.json', prefix_exclusion.CORE_RECEIPT_SHA)
+    prefix_rows = prefix_exclusion.validate_inputs(samples, certificate, prefix_report, cfg)[0]
+    prefix_exclusion.check_core_gate(WORK)
+    four_gate = prefix_exclusion.check_four_case_gate()
+    require(cfg.get('full_original_closure') is True and cfg.get('four_case_constraints') is True
+            and cfg.get('four_case_gate') == four_gate, 'Full closure or four-case proof pin differs')
+    # Preload the runtime-owned modules before the immutable historical learner
+    # inserts its historical /tmp search path. No alternative package is allowed.
+    import pysat
+    import pysat.formula
+    import pysat.solvers
+    for module in (pysat, pysat.formula, pysat.solvers):
+        require(Path(module.__file__).resolve().is_relative_to((ROOT/'runtime').resolve()),
+                'SAT module was loaded outside the pinned local runtime')
+    backend = sys.modules.get('pysolvers')
+    require(backend is not None and Path(backend.__file__).resolve().is_relative_to((ROOT/'runtime').resolve()),
+            'Native SAT backend was loaded outside the local runtime')
+    fd = load_pinned('folded_dfa', SOURCES['folded_dfa'][0])
+    search_path = list(sys.path)
+    try:
+        ice = load_pinned('warm_ice_original', SOURCES['ice'][0])
+    finally:
+        sys.path[:] = search_path
+    require(Path(fd.__file__).resolve() == (WORK / SOURCES['folded_dfa'][0]).resolve(),
+            'Wrong folded checker imported')
+    monitor = load_pinned('warm_ice_monitor_adapter', SOURCES['monitor_adapter'][0])
+    for source, digest in monitor.SOURCE_PINS.items():
+        checked_bytes(source, digest)
+    sys.path.insert(0, str(ROOT / 'vendor'))
+    import check as independent
+    import folded as independent_folded
+    require(Path(independent.__file__).resolve() == (ROOT/'vendor/check.py').resolve()
+            and Path(independent_folded.__file__).resolve() == (ROOT/'vendor/folded.py').resolve(),
+            'Independent checker loaded from another path')
+    probes = CompletedProbeCache(rd, rd/'initial_probe_cache.json',
+        cfg['probe_cache_sha256'], sha(enc(cfg)), ice.chain_to_pal)
+
+    def status(phase, **extra):
+        put(rd / 'status.json', dict(utc=now(), unix=time.time(), monotonic=time.monotonic(), pid=os.getpid(),
+                                    phase=phase, **extra))
+
+    status('ENCODING')
+    learner = ice.Learner(cfg['states'], 196, solver_name=cfg['solver'])
+    learner.cnf = CompactClauses(learner.cnf)
+    learner.load_dataset(rd / 'samples.json')
+    for label, prefix in enumerate(cfg['prefix_labels']):
+        learner.prefix(prefix)
+        learner.clause([learner.s(prefix, label)])
+    require(cfg['prefix_labels'][0] == [], 'Start label is not zero')
+    extension = add_global_safety(learner, monitor)
+    require(extension['clauses'] == 75 * cfg['states']**2 + 12 * cfg['states'] + 1,
+            'Global safety clause count differs from the canonical row families')
+    prefix_extension = prefix_exclusion.apply_prefix_exclusions(learner, cfg, samples, certificate,
+        prefix_report, WORK, rd / 'prefix_exclusion_witnesses.json')
+    four_extension = four_case_adapter.apply_four_cases(learner, cfg, four_gate)
+    status('ENCODING_FULL_CLOSURE', clauses_before=len(learner.cnf), variables_before=learner.ids.top)
+    closure_extension = direct_closure_adapter.add_direct_closure(learner, ROOT/'vendor')
+    require(closure_extension['closure_clauses'] == 14235922, 'Original closure block is incomplete')
+    put(rd / 'encoding_extensions.json', dict(config_sha256=sha(enc(cfg)),
+        global_safety=extension, prefix_exclusions=prefix_extension, four_cases=four_extension,
+        full_closure=closure_extension, encoding_complete=True))
+    clause_cursor = variable_cursor = 0
+    parent = None
+    iteration = 0
+    last_journal = None
+
+    def save_query():
+        nonlocal clause_cursor, variable_cursor, parent
+        fragment = dict(iteration=iteration, config_sha256=sha(enc(cfg)), parent_sha256=parent,
+            clauses=learner.cnf.view(clause_cursor),
+            variables=[[i, learner.ids.obj(i)] for i in range(variable_cursor+1, learner.ids.top+1)],
+            total_clauses=len(learner.cnf), total_variables=learner.ids.top)
+        query_receipt = write_query_fragment(rd / 'queries' / (f'{iteration:06d}.json.gz'), fragment)
+        query_hash = query_receipt['sha256']
+        data = learner.dataset()
+        data.update(config_sha256=sha(enc(cfg)), query_sha256=query_hash,
+                    cumulative_refinements=iteration, native_search_state_saved=False,
+                    bounded_probe_summary=probes.summary())
+        storage_receipt = write_snapshot(rd, iteration, data, last_journal)
+        clause_cursor, variable_cursor = len(learner.cnf), learner.ids.top
+        parent = query_hash
+        commit = dict(utc=now(), iteration=iteration, config_sha256=sha(enc(cfg)),
+            query_sha256=parent, dataset_sha256=sha(enc(data)+b'\n'),
+            total_clauses=clause_cursor, total_variables=variable_cursor,
+            dataset_storage=storage_receipt,
+            exact_native_resume_available=False, lean_theorem=False)
+        put(rd / 'query_commits' / f'{iteration:06d}.json', commit)
+        put(rd / 'checkpoint.json', commit)
+
+    try:
+        while True:
+            require(iteration == 0, 'Full-closure constructor must not refine or restart')
+            status('SAVING_QUERY', iteration=iteration, total_clauses=len(learner.cnf), total_variables=learner.ids.top)
+            save_query()
+            status('SOLVING', iteration=iteration, query_sha256=parent)
+            tic = time.monotonic()
+            sat = learner.solver.solve()
+            solve_seconds = time.monotonic() - tic
+            if not sat:
+                put(rd / 'terminal.json', dict(utc=now(), outcome='UNSAT_COMPUTED_UNFORMALIZED',
+                    config_sha256=sha(enc(cfg)), query_sha256=parent,
+                    iteration=iteration, total_clauses=clause_cursor,
+                    total_variables=variable_cursor, lean_theorem=False))
+                status('UNSAT_COMPUTED_UNFORMALIZED', iteration=iteration)
+                return
+            automaton = learner.automaton(learner.solver.get_model())
+            model = dict(base=10, k=cfg['states'], delta=automaton.trans, accept=automaton.ends)
+            candidate = dict(utc=now(), model=model, model_sha256=sha(enc(model)),
+                config_sha256=sha(enc(cfg)), query_sha256=parent, iteration=iteration,
+                solve_seconds=solve_seconds)
+            candidate_path = rd / 'candidates' / f'{iteration:06d}.json'
+            put(candidate_path, candidate)
+            candidate_hash = sha(candidate_path.read_bytes())
+            status('VALIDATING', iteration=iteration, model_sha256=candidate['model_sha256'])
+            require(learner.ids.top == variable_cursor,
+                    'Model decoding allocated variables after the saved query')
+            require(automaton.accepts(fd.fold_integer(196)), 'Actual196 seed rejected')
+            require(independent.run(model, (7, independent_folded.C(9))), 'Independent seed mismatch')
+            require(all(automaton.accepts(w) for w in learner.positive),
+                    'Candidate violates a forced-positive sample')
+            require(all(not automaton.accepts(w) for w in learner.negative),
+                    'Candidate violates a proved-negative sample')
+            require(all(not automaton.accepts(u) or automaton.accepts(v)
+                        for u, v in learner.implications),
+                    'Candidate violates a physical closure sample')
+            for label, prefix in enumerate(cfg['prefix_labels']):
+                state = 0
+                for letter in prefix:
+                    state = automaton.trans[state][letter]
+                require(state == label, 'Prefix label constraint violated')
+            for row in prefix_rows:
+                state = 0
+                for letter in row['candidate_prefix']:
+                    state = automaton.trans[state][letter]
+                require(state != row['fixed_label'], 'Candidate violates an implied prefix exclusion')
+            four_case_adapter.validate_four_case_model(model)
+            safety_stats, closure_stats = {}, {}
+            bad = fd.safety_counterexample(automaton, stats=safety_stats)
+            validation = dict(iteration=iteration, config_sha256=sha(enc(cfg)), query_sha256=parent,
+                candidate_sha256=candidate_hash, safety_complete=True, safety_witness=bad,
+                safety_stats=safety_stats, closure_complete=False, independent_check_complete=False)
+            put(rd / 'validation' / f'{iteration:06d}.json', validation)
+            require(bad is None,
+                    'Global safety encoding disagrees with the original exact checker; inspect saved candidate')
+            edge = fd.closure_counterexample(automaton, stats=closure_stats)
+            validation.update(closure_complete=True, closure_witness=edge, closure_stats=closure_stats)
+            put(rd / 'validation' / f'{iteration:06d}.json', validation)
+            require(edge is None, 'Full original closure encoding disagrees with the exact checker; inspect saved candidate')
+            if bad is None and edge is None:
+                okay, info = independent.exact_check(model)
+                validation.update(independent_check_complete=True, independent_result=okay,
+                                  independent_info=info)
+                put(rd / 'validation' / f'{iteration:06d}.json', validation)
+                require(okay, 'Independent full check disagrees: ' + repr(info))
+                put(rd / 'terminal.json', dict(utc=now(), outcome='CANDIDATE_EXACT_CHECK_PASSED',
+                    config_sha256=sha(enc(cfg)), query_sha256=parent, iteration=iteration,
+                    model_sha256=candidate['model_sha256'], independent_product_states=info,
+                    candidate_sha256=candidate_hash, total_clauses=clause_cursor,
+                    total_variables=variable_cursor, safety_stats=safety_stats, closure_stats=closure_stats,
+                    lean_theorem=False))
+                status('CANDIDATE_EXACT_CHECK_PASSED', iteration=iteration)
+                return
+            raise AssertionError('Complete safety and closure checks did not return a verdict')
+    finally:
+        learner.solver.delete()
+
+def supervise(args):
+    rd = Path(args.run_dir).resolve()
+    rd.mkdir(parents=True, exist_ok=True)
+    with (rd / 'run.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        require(not any(path.name != 'run.lock' for path in rd.iterdir()),
+                'Existing complete or partial attempt retained: no overwrite or silent native restart')
+        require(args.samples is not None and args.samples_sha256 is not None,
+                'An explicit reviewed continuation sample file and hash are required')
+        require(len(args.samples_sha256) == 64 and
+                all(c in '0123456789abcdef' for c in args.samples_sha256), 'Invalid sample hash')
+        samples = checked_bytes(Path(args.samples), args.samples_sha256)
+        require(args.probe_cache is not None and args.probe_cache_sha256 is not None,
+                'A reviewed cache of previously completed bounded probes is required')
+        require(len(args.probe_cache_sha256) == 64 and
+                all(c in '0123456789abcdef' for c in args.probe_cache_sha256), 'Invalid cache hash')
+        probe_cache = checked_bytes(Path(args.probe_cache), args.probe_cache_sha256)
+        certificate = checked_bytes(CERTIFICATE, CERTIFICATE_SHA)
+        prefix_report = checked_bytes(WORK / prefix_exclusion.REPORT_PATH, prefix_exclusion.REPORT_SHA)
+        prefix_core_receipt = checked_bytes(WORK / prefix_exclusion.CORE_RECEIPT,
+                                           prefix_exclusion.CORE_RECEIPT_SHA)
+        prefix_proof = prefix_exclusion.check_core_gate(WORK)
+        prefix_exclusion.check_binding()
+        four_gate = prefix_exclusion.check_four_case_gate()
+        prefixes = json.loads(certificate)['prefixes']
+        labels = [[]] + [p for p in prefixes if p]
+        require(len(labels) == 20 and len({tuple(p) for p in labels}) == 20,
+                'Twenty-prefix evidence malformed')
+        require(args.states >= len(labels), 'State bound below recovered finite certificate')
+        cfg = dict(protocol=PROTOCOL, base=10, seed=196,
+            states=args.states, states_include_all_pair_reading_states=True,
+            required_sink=False, prefix_labels=labels,
+            prefix_pin_scope='State relabeling using reviewed twenty-prefix evidence; no UNSAT theorem claimed',
+            solver='cadical195', python_sat=importlib.metadata.version('python-sat'),
+            sources=source_manifest(), dataset_sha256=args.samples_sha256,
+            prefix_certificate_sha256=CERTIFICATE_SHA,
+            global_safety_monitor=True, compressed_datasets=True,
+            full_original_closure=True, four_case_constraints=True, four_case_gate=four_gate,
+            direct_closure_binding_sha256=sha(prefix_exclusion.BINDING_PATH.read_bytes()),
+            dataset_storage_scheme=DATASET_STORAGE_SCHEMA, dataset_checkpoint_interval=CHECKPOINT_INTERVAL,
+            memoized_negative_probes=True, probe_cache_sha256=args.probe_cache_sha256,
+            compact_clause_storage=True,
+            prefix_exclusions='explicit_new_common_suffix_213',
+            prefix_exclusion_report_sha256=prefix_exclusion.REPORT_SHA,
+            prefix_exclusion_core_receipt_sha256=prefix_exclusion.CORE_RECEIPT_SHA,
+            recovery_mode='new_process_from_saved_constraints_with_full_original_closure',
+            native_search_state_reused=False, native_learned_clauses_restored=False,
+            parent_logical_query_sha256=prefix_exclusion.PARENT_QUERY_SHA,
+            retained_completed_refinements=6805,
+            sample_provenance=json.loads(samples).get('continuation_provenance'))
+        validate_config(cfg, prefixes)
+        prefix_exclusion.validate_inputs(samples, certificate, prefix_report, cfg)
+        started = time.time()
+        started_monotonic = time.monotonic()
+        record = dict(started_utc=now(), config_sha256=sha(enc(cfg)),
+            driver_sha256=sha(Path(__file__).read_bytes()),
+            owner_guard_sha256=sha((ROOT / 'resume_protocol.py').read_bytes()),
+            records_checker_sha256=sha((ROOT / 'direct_closure_records.py').read_bytes()),
+            memory_mib=args.memory_mib, total_seconds=args.total_seconds,
+            storage_reserve_bytes=args.storage_reserve_mib * 2**20,
+            storage_available_bytes=None, storage_minimum_available_bytes=None,
+            storage_checks=0, storage_check_interval_seconds=0.5,
+            single_solve_seconds=args.solve_seconds, native_restart=False,
+            native_restart_field_scope='No in-place restart of this attempt; a new process uses saved constraints.',
+            recovery_mode=cfg['recovery_mode'], native_search_state_reused=False,
+            native_learned_clauses_restored=False, parent_logical_query_sha256=prefix_exclusion.PARENT_QUERY_SHA,
+            retained_completed_refinements=6805, prefix_exclusion_lemma=prefix_proof,
+            mathematical_status='UNRESOLVED', lean_theorem=False, outcome='UNKNOWN',
+            phase='PREPARING', worker_log='worker.log', exact_native_resume_available=False)
+        def storage_reserve_reached():
+            volume = os.statvfs(rd)
+            available = volume.f_bavail * volume.f_frsize
+            record['storage_available_bytes'] = available
+            previous_minimum = record['storage_minimum_available_bytes']
+            record['storage_minimum_available_bytes'] = (available if previous_minimum is None
+                                                        else min(previous_minimum, available))
+            record['storage_checks'] += 1
+            return available <= record['storage_reserve_bytes']
+
+        def stop_before_worker_for_storage():
+            if not storage_reserve_reached():
+                return False
+            record.update(finished_utc=now(), phase='FINISHED',
+                wall_seconds=time.monotonic()-started_monotonic,
+                stop_reason='storage_reserve', outcome='UNKNOWN', worker_started=False)
+            put(rd / 'run.json', record)
+            print(json.dumps(record, indent=2), flush=True)
+            return True
+
+        if stop_before_worker_for_storage():
+            return
+        put(rd / 'run.json', record)
+        put(rd / 'config.json', cfg)
+        atomic(rd / 'samples.json', samples)
+        atomic(rd / 'initial_probe_cache.json', probe_cache)
+        atomic(rd / 'prefix_certificate.json', certificate)
+        atomic(rd / 'prefix_exclusion_report.json', prefix_report)
+        atomic(rd / 'prefix_exclusion_core_receipt.json', prefix_core_receipt)
+        for name in ('queries', 'query_commits', 'datasets', 'candidates', 'refinements',
+                     'validation', 'discovered_evidence'):
+            (rd / name).mkdir(exist_ok=True)
+        if stop_before_worker_for_storage():
+            return
+        log = (rd/'worker.log').open('wb', buffering=0)
+        try:
+            proc = subprocess.Popen([sys.executable, '-u', str(Path(__file__).resolve()), '--worker',
+                '--run-dir', str(rd), '--memory-mib', str(args.memory_mib),
+                '--lock-fd', str(lock.fileno()), '--owner-pid', str(os.getpid())],
+                pass_fds=(lock.fileno(),), stdout=log, stderr=subprocess.STDOUT)
+        except BaseException as exc:
+            log.close()
+            record.update(finished_utc=now(), phase='FINISHED', stop_reason='worker_start_failed:'+type(exc).__name__)
+            put(rd/'run.json',record)
+            raise
+        record.update(phase='RUNNING',worker_pid=proc.pid,worker_started=True)
+        put(rd/'run.json',record)
+        reason, caught = None, None
+        try:
+            while proc.poll() is None:
+                status_path = rd / 'status.json'
+                state = json.loads(status_path.read_text()) if status_path.exists() else {}
+                if storage_reserve_reached():
+                    reason = 'storage_reserve'
+                elif time.monotonic() - started_monotonic >= args.total_seconds:
+                    reason = 'total_wall_limit'
+                elif (state.get('pid') == proc.pid and state.get('phase') == 'SOLVING'
+                      and time.monotonic() - state['monotonic'] >= args.solve_seconds):
+                    reason = 'single_solve_wall_limit'
+                if reason:
+                    proc.kill()
+                    proc.wait()
+                    break
+                time.sleep(0.5)
+        except BaseException as exc:
+            reason, caught = 'supervisor_exception:' + type(exc).__name__, exc
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            os.fsync(log.fileno())
+            log.close()
+        terminal_path = rd / 'terminal.json'
+        terminal = None
+        if terminal_path.exists():
+            try:
+                terminal = checked_terminal(rd,cfg)
+            except (ValueError,KeyError,TypeError,OSError) as exc:
+                if reason == 'storage_reserve':
+                    record['terminal_record_validation_error'] = repr(exc)
+                else:
+                    reason = 'terminal_record_validation_failed:' + repr(exc)
+        record.update(finished_utc=now(), wall_seconds=time.monotonic()-started_monotonic,
+            exit_code=proc.returncode, stop_reason=reason,
+            outcome=terminal['outcome'] if terminal is not None and not reason and not proc.returncode else 'UNKNOWN',
+            phase='FINISHED', worker_log_sha256=sha((rd/'worker.log').read_bytes()),
+            peak_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+        put(rd / 'run.json', record)
+        print(json.dumps(record, indent=2), flush=True)
+        if caught is not None:
+            raise caught
+
+if __name__ == '__main__':
+    if not __debug__:
+        raise SystemExit('Validation assertions in pinned original sources must remain enabled')
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--worker', action='store_true')
+    parser.add_argument('--run-dir', required=True)
+    parser.add_argument('--states', type=int, default=21)
+    parser.add_argument('--samples')
+    parser.add_argument('--samples-sha256')
+    parser.add_argument('--probe-cache')
+    parser.add_argument('--probe-cache-sha256')
+    parser.add_argument('--storage-reserve-mib', type=int, default=32)
+    parser.add_argument('--memory-mib', type=int, default=384)
+    parser.add_argument('--total-seconds', type=float, default=300)
+    parser.add_argument('--solve-seconds', type=float, default=60)
+    parser.add_argument('--lock-fd', type=int)
+    parser.add_argument('--owner-pid', type=int)
+    args = parser.parse_args()
+    require(args.memory_mib >= 128 and args.storage_reserve_mib > 0 and args.states == 21 and
+            all(math.isfinite(x) and x > 0 for x in (args.total_seconds, args.solve_seconds)),
+            'Invalid resource/query bounds')
+    if args.worker:
+        worker(args)
+    else:
+        supervise(args)

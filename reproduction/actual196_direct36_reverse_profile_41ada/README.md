@@ -1,0 +1,3 @@
+# Distinct36 canonical reverse-collector constructor
+
+This inert packet preserves every original196 closure, safety, seed, 6805 refinements, 213 prefix exclusions, native proof capture and independent candidate check. The five inherited proof groups remain exact; separate accepted ProfileCollectorReverse1/4 supplies canonical reverse implications with the same supported witnesses. At N36 the new block adds 90720 clauses and 524880 literals, with no new variables or cutoff choice. The prior original36_profile query ended UNKNOWN and is not repeated. The structural predecessor remains separate from the original sample/probe lineage. No invariant, full numeric-CNF equivalence or P196 decision is asserted.

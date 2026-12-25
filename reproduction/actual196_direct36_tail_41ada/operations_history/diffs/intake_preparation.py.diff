@@ -1,0 +1,255 @@
+--- original36/intake_preparation.py
++++ direct36_tail/intake_preparation.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Read one original successful First36 preparation artifact without executing it.
++"""Read one original successful First36-tail preparation artifact without executing it.
+ 
+ --run-metadata is JSON {"run": <original GitHub run object>,
+                         "artifact": <original GitHub artifact object>}.
+@@ -16,12 +16,12 @@
+ import zipfile
+ 
+ REPOSITORY = "taco-jpg/p196-algorithm"
+-BRANCH = "research/41ada-actual196-direct36-reachable"
+-WORKFLOW = ".github/workflows/research-41ada-direct36-prepare.yml"
++BRANCH = "research/41ada-actual196-direct36-tail"
++WORKFLOW = ".github/workflows/research-41ada-direct36-tail-prepare.yml"
+ WORKSPACE = "/workspace/scratch/41adaf5a294f"
+ MAX_BYTES = 16 * 1024 * 1024
+ REQUIRED = {
+-    "direct36_preparation_receipt.json", "manifest.json",
++    "direct36_tail_preparation_receipt.json", "manifest.json",
+     "actions_preflight.json", "direct_actions_preflight.json",
+     "materialization_receipt.json", "direct_overlay_receipt.json",
+ }
+@@ -29,7 +29,7 @@
+ PROOF_PIN = "2d29824216af8a8b13b9bee7176493d33464cc6fea4a21478ca913f66d513c78"
+ PROOF_GUARD = "2318dc35aa75ecb6a87cf3e6b46f4483dec921d3678948dfcee924f72b1c5543"
+ CAPTURE = "a04de27d55cb72e1c87575107af25051fa6db24074f6aa12a382bb384005f3ea"
+-PARENT_PREPARATION = '93e5985d7ab3317e3ecd9a9711f83c58ba4c2a39d580bd90882bc9cb44ad25e2'
++PARENT_PREPARATION = 'c99dc88e8f36c31268e988c92a62f2c9c6f83e257570260618350b3e0c720a08'
+ REACHABLE_READBACK = '979f52035272c34d4d5df83f1c1e6a80a7387132b30040f5ad3c632c00e7de1d'
+ REACHABLE_PIN = 'd6af506471cc7aade13e7329c38b4c88cf4b5111b55df6fa4f5f22aaa9455319'
+ REACHABLE_PIN_CANONICAL_SHA = '37ac821d56ce1f744663ac502d41a29b6b91695243e24653966d61350e931a7f'
+@@ -47,6 +47,14 @@
+ REPRESENTATION = "shared-native-incoming-profile-source-sets-before-output"
+ 
+ 
++INACTIVE_READBACK = 'bbbb60662a669161e786c53026a8520612f584ff670d714b8d235be6881ef6d7'
++INACTIVE_PIN = 'e8b92694b74b3c6c19f2305ae8288c6b2461ea77437a357703d4f2f5a0776ac9'
++INACTIVE_PIN_CANONICAL_SHA = '3434dd74a08909be64525a07075ea502743433331ca3bd86ac78e40ab1b4b991'
++INACTIVE_GUARD = '3694471c69bf90e8bb7c4de827379c1624566a34fdf9f84e057bb9ce139b7aa4'
++INACTIVE_ORDER = 'anchor20-symbol19-slot11-inactive-tail-reset-start0'
++INACTIVE_IDENTITY_SHA = '5ba2e4111effad84affab727dbdc6eb828910243f1a9d5fb1802e006305aca01'
++
++
+ def need(ok, message):
+     if not ok:
+         raise ValueError(message)
+@@ -131,7 +139,7 @@
+          "Wrong original run repository or ID")
+     compare_fields(artifact, {
+         "id": artifact_id, "expired": False,
+-        "name": "p196-direct36-preparation-%d-1" % run["id"],
++        "name": "p196-direct36-tail-preparation-%d-1" % run["id"],
+         "digest": "sha256:" + artifact_sha,
+     }, "Original preparation artifact")
+     need(positive_integer(artifact.get("size_in_bytes")) and
+@@ -147,13 +155,13 @@
+     return run, artifact
+ 
+ 
+-def check_packet(package, proof_raw, anchored_raw, reachable_raw):
++def check_packet(package, proof_raw, anchored_raw, reachable_raw, inactive_raw):
+     manifest_raw = package_file(package, "manifest.json")
+     manifest = strict_json(manifest_raw)
+     compare_fields(manifest, {
+-        "schema": "p196-reachable-cutoff-direct36-v1",
++        "schema": "p196-inactive-tail-direct36-v1",
+         "status": "SOURCE_READY_FOR_RUNTIME_PREPARATION",
+-        "states": 36, "parent_states": 37, "required_workspace_root": WORKSPACE,
++        "states": 36, "parent_states": 36, "required_workspace_root": WORKSPACE,
+         "retained_completed_refinements": 6805,
+         "full_original_closure_condition": True,
+         "closure_representation": REPRESENTATION,
+@@ -169,7 +177,12 @@
+         "reachable_cutoff_lean_status": "FULL_PASS_4_SOURCE_10_ENDPOINTS",
+         "reachable_clauses": 12951, "reachable_new_variables": 16,
+         "reachable_literals": 2460166, "reachable_maximum_clause_length": 685,
+-    }, "Frozen First36 package")
++        "inactive_tail_order": True,
++        "inactive_tail_lean_status": "FULL_PASS_2_SOURCE_19_ENDPOINTS",
++        "inactive_tail_clauses": 480, "inactive_tail_new_variables": 0,
++        "inactive_tail_literals": 960, "inactive_tail_maximum_clause_length": 2,
++        "cutoff_fixed_in_advance": False,
++    }, "Frozen First36-tail package")
+     prepare_sha = digest(package_file(package, "prepare.py"))
+     need(manifest.get("prepare_source_sha256") == prepare_sha, "Preparation source hash differs")
+     for key, name in [
+@@ -179,7 +192,7 @@
+         need(is_digest(manifest.get(key)) and
+              digest(package_file(package, name)) == manifest[key], "Frozen package provenance differs")
+     rows = manifest.get("files")
+-    need(isinstance(rows, list) and len(rows) == 165, "Exactly 165 frozen source/evidence files are required")
++    need(isinstance(rows, list) and len(rows) == 204, "Exactly 204 frozen source/evidence files are required")
+     bindings = {}
+     for entry in rows:
+         need(isinstance(entry, dict) and set(entry) == {"path", "bytes", "sha256"},
+@@ -199,6 +212,10 @@
+          "Reviewed anchored proof guard differs")
+     need(bindings["dfa196_search/reachable_cutoff_gate.py"]["sha256"] == REACHABLE_GUARD,
+          "Reviewed reachable proof guard differs")
++    need(bindings["dfa196_search/inactive_tail_gate.py"]["sha256"] == INACTIVE_GUARD,
++         "Reviewed inactive-tail proof guard differs")
++    need(digest(package_file(package, "inactive_tail_pin.json")) == INACTIVE_PIN,
++         "Original inactive-tail pin bytes differ")
+     need(digest(proof_raw) == PROOF_READBACK, "Actual accepted proof readback differs")
+     proof = strict_json(proof_raw)
+     compare_fields(proof, {
+@@ -252,14 +269,32 @@
+          "Incomplete4/10 copied proof payload")
+     for name, entry in reach_files.items():
+         need(same_json(bindings.get(name), {"path": name, **entry}), "Reachable proof file differs")
+-    binding = strict_json(package_file(package, "source/dfa196_search/direct36_binding.json"))
++    need(digest(inactive_raw) == INACTIVE_READBACK, "Actual2/19 readback differs")
++    inactive = strict_json(inactive_raw)
++    compare_fields(inactive, {"status": 'PASS_ACTUAL_INACTIVE_TAIL_COPY_READBACK',
++        "pin_sha256": INACTIVE_PIN, "guard_sha256": INACTIVE_GUARD,
++        "module_count": 2, "endpoint_count": 19, "source_file_count": 38,
++        "copied_file_count": 40, "original_inputs_unchanged": True,
++        "checker_calls": 0, "compile_calls": 0, "proof_replays": 0,
++        "solver_calls": 0, "old_controls": 0}, "Actual separate2/19 evidence")
++    need(digest(json.dumps(inactive["identity"], sort_keys=True, separators=(",", ":"), allow_nan=False).encode()) == INACTIVE_IDENTITY_SHA,
++         "Actual inactive-tail identity differs")
++    inactive_files = inactive.get("source_files")
++    need(isinstance(inactive_files, dict) and len(inactive_files) == 38,
++         "Incomplete2/19 original proof payload")
++    for name, entry in inactive_files.items():
++        need(same_json(bindings.get(name), {"path": name, **entry}), "Inactive-tail proof file differs")
++    binding = strict_json(package_file(package, "source/dfa196_search/direct36_tail_binding.json"))
+     compare_fields(binding, {"states": 36, "completed_refinements": 6805,
+                              "closure_representation": REPRESENTATION,
+                              "four_case_constraints": False, "anchored_successor_order": ORDER}, "Recovered evidence binding")
+     need(binding.get("reachable_cutoff_order") == REACHABLE_ORDER and
+          digest(json.dumps(binding.get("reachable_cutoff_gate"), sort_keys=True, separators=(",", ":"), allow_nan=False).encode()) == REACHABLE_PIN_CANONICAL_SHA,
+          "Actual reachable binding differs")
+-    return manifest_raw, manifest, prepare_sha, proof, anchored, reachable, binding
++    need(binding.get("inactive_tail_order") == INACTIVE_ORDER and
++         digest(json.dumps(binding.get("inactive_tail_gate"), sort_keys=True, separators=(",", ":"), allow_nan=False).encode()) == INACTIVE_PIN_CANONICAL_SHA,
++         "Actual inactive-tail binding differs")
++    return manifest_raw, manifest, prepare_sha, proof, anchored, reachable, inactive, binding
+ 
+ 
+ def read_zip(raw):
+@@ -305,16 +340,16 @@
+     return payloads, records
+ 
+ 
+-def check_receipts(payloads, manifest_raw, manifest, prepare_sha, proof, anchored, reachable, binding, source):
++def check_receipts(payloads, manifest_raw, manifest, prepare_sha, proof, anchored, reachable, inactive, binding, source):
+     need(payloads["manifest.json"][1] == manifest_raw, "Artifact manifest bytes differ from the frozen packet")
+-    preparation_raw = payloads["direct36_preparation_receipt.json"][1]
++    preparation_raw = payloads["direct36_tail_preparation_receipt.json"][1]
+     preparation = strict_json(preparation_raw)
+     compare_fields(preparation, {
+-        "schema": "p196-direct36-runtime-preparation-v1",
+-        "status": "PASS_DIRECT36_REACHABLE_CUTOFF_RUNTIME_PREPARATION",
++        "schema": "p196-direct36-tail-runtime-preparation-v1",
++        "status": "PASS_DIRECT36_TAIL_RUNTIME_PREPARATION",
+         "source_commit": source, "manifest_sha256": digest(manifest_raw),
+-        "prepare_source_sha256": prepare_sha, "states": 36, "parent_states": 37,
+-        "source_groups": 33, "closure_clauses": 15247441, "global_safety_clauses": 97633,
++        "prepare_source_sha256": prepare_sha, "states": 36, "parent_states": 36,
++        "source_groups": 36, "closure_clauses": 15247441, "global_safety_clauses": 97633,
+         "inherited_refinements": 6805, "inherited_inputs_unchanged": True,
+         "four_case_constraints": False, "proof_capture_source_sha256": CAPTURE,
+         "reused_preparation_receipt_sha256": PARENT_PREPARATION,
+@@ -327,15 +362,22 @@
+         "reachable_cutoff_lean_status": "FULL_PASS_4_SOURCE_10_ENDPOINTS",
+         "reachable_clauses": 12951, "reachable_new_variables": 16,
+         "reachable_literals": 2460166, "reachable_maximum_clause_length": 685,
+-    }, "Original First36 preparation receipt")
++        "inactive_tail_order": INACTIVE_ORDER,
++        "inactive_tail_lean_status": "FULL_PASS_2_SOURCE_19_ENDPOINTS",
++        "inactive_tail_clauses": 480, "inactive_tail_new_variables": 0,
++        "inactive_tail_literals": 960, "inactive_tail_maximum_clause_length": 2,
++        "cutoff_fixed_in_advance": False,
++    }, "Original First36-tail preparation receipt")
+     need(same_json(preparation.get("source_sha256"), manifest["files"]),
+-         "Original preparation does not bind all 165 exact ordered file entries")
++         "Original preparation does not bind all 204 exact ordered file entries")
+     need(same_json(preparation.get("incoming_profile_gate"), proof["identity"]),
+          "Preparation does not contain the exact actual 9/62 proof identity")
+     need(same_json(preparation.get("anchored_successor_gate"), anchored["identity"]),
+          "Preparation does not contain the exact separate4/16 proof identity")
+     need(same_json(preparation.get("reachable_cutoff_gate"), reachable["identity"]),
+          "Preparation does not contain the exact separate4/10 proof identity")
++    need(same_json(preparation.get("inactive_tail_gate"), inactive["identity"]),
++         "Preparation does not contain the exact separate2/19 proof identity")
+     base = strict_json(payloads["materialization_receipt.json"][1])
+     compare_fields(base, {
+         "status": "EXACT_BYTES_MATERIALIZED", "files": 54,
+@@ -390,6 +432,7 @@
+     parser.add_argument("--proof-readback", required=True, type=Path)
+     parser.add_argument("--anchored-proof-readback", required=True, type=Path)
+     parser.add_argument("--reachable-proof-readback", required=True, type=Path)
++    parser.add_argument("--inactive-proof-readback", required=True, type=Path)
+     parser.add_argument("--output", required=True, type=Path)
+     args = parser.parse_args()
+     need(positive_integer(args.artifact_id) and is_digest(args.artifact_sha256) and
+@@ -401,16 +444,17 @@
+     proof_raw = bounded_file(args.proof_readback)
+     anchored_raw = bounded_file(args.anchored_proof_readback)
+     reachable_raw = bounded_file(args.reachable_proof_readback)
+-    manifest_raw, manifest, prepare_sha, proof, anchored, reachable, binding = check_packet(args.package, proof_raw, anchored_raw, reachable_raw)
++    inactive_raw = bounded_file(args.inactive_proof_readback)
++    manifest_raw, manifest, prepare_sha, proof, anchored, reachable, inactive, binding = check_packet(args.package, proof_raw, anchored_raw, reachable_raw, inactive_raw)
+     archive_raw = bounded_file(args.artifact)
+     need(len(archive_raw) == artifact["size_in_bytes"] and
+          digest(archive_raw) == args.artifact_sha256, "Original artifact exact size/hash mismatch")
+     payloads, member_records = read_zip(archive_raw)
+     preparation_raw = check_receipts(payloads, manifest_raw, manifest, prepare_sha,
+-                                     proof, anchored, reachable, binding, args.source_commit)
++                                     proof, anchored, reachable, inactive, binding, args.source_commit)
+     result = {
+-        "schema": "p196-original-first36-preparation-artifact-readback-v1",
+-        "status": "PASS_ORIGINAL_DIRECT36_PREPARATION_ARTIFACT_READBACK",
++        "schema": "p196-original-direct36-tail-preparation-artifact-readback-v1",
++        "status": "PASS_ORIGINAL_DIRECT36_TAIL_PREPARATION_ARTIFACT_READBACK",
+         "source_commit": args.source_commit, "run_id": run["id"], "run_attempt": 1,
+         "branch": BRANCH, "workflow": WORKFLOW, "artifact_id": args.artifact_id,
+         "artifact_name": artifact["name"], "artifact_bytes": len(archive_raw),
+@@ -418,12 +462,14 @@
+         "run_metadata_sha256": digest(metadata_raw),
+         "manifest_sha256": digest(manifest_raw), "prepare_source_sha256": prepare_sha,
+         "preparation_receipt_sha256": digest(preparation_raw),
+-        "source_file_bindings": manifest["files"], "source_files": 165,
++        "source_file_bindings": manifest["files"], "source_files": 204,
+         "proof_readback_sha256": digest(proof_raw), "incoming_profile_gate": proof["identity"],
+         "anchored_proof_readback_sha256": digest(anchored_raw),
+         "anchored_successor_gate": anchored["identity"],
+         "reachable_proof_readback_sha256": digest(reachable_raw),
+         "reachable_cutoff_gate": reachable["identity"],
++        "inactive_proof_readback_sha256": digest(inactive_raw),
++        "inactive_tail_gate": inactive["identity"],
+         "members": member_records, "solver_calls": 0, "native_queries": 0,
+         "lean_calls": 0, "controls_replayed": 0, "preparation_executions": 0,
+         "original_receipt_bytes_preserved": True, "p196_status": "UNRESOLVED",
+@@ -434,6 +480,7 @@
+     write_new(args.output / "proof_readback.json", proof_raw)
+     write_new(args.output / "anchored_proof_readback.json", anchored_raw)
+     write_new(args.output / "reachable_proof_readback.json", reachable_raw)
++    write_new(args.output / "inactive_proof_readback.json", inactive_raw)
+     for name, raw in payloads.values():
+         write_new(args.output / "members" / name, raw)
+     result_raw = (json.dumps(result, indent=2) + "\n").encode()
+@@ -446,7 +493,7 @@
+         "status": result["status"], "preparation_pass": str(args.output / "preparation_pass.json"),
+         "preparation_receipt_sha256": digest(preparation_raw),
+         "readback_sha256": digest(result_raw), "artifact_sha256": args.artifact_sha256,
+-        "source_files": 165, "members": len(member_records), "preparation_files": 6,
++        "source_files": 204, "members": len(member_records), "preparation_files": 6,
+         "proof_invocations": 0, "solver_calls": 0,
+     }))
+ 
