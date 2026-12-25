@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.CanonicalSeeds
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.canonicalSeedData
