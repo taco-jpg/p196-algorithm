@@ -1,0 +1,6 @@
+import P196.UniformSixRelaxationProbe.ThirteenSixEighteenSparseInlets
+
+#print axioms UniformSixRelaxationProbe.ThirteenSixEighteenTurn.inlets_of_sparse
+#print axioms UniformSixRelaxationProbe.ThirteenSixEighteenTurn.stencil_excluded_sparse
+#print axioms UniformSixRelaxationProbe.ThirteenSixEighteenTurn.fields_excluded_sparse
+#print axioms UniformSixRelaxationProbe.ThirteenSixEighteenTurn.fields_normalized_excluded_sparse
