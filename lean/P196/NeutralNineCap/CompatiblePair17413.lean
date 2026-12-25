@@ -45,7 +45,7 @@ private theorem neutral_interfaces (P R : List Nat) (hi c : Nat)
   · refine ⟨9*c::(digits R.reverse hi).reverse,?_⟩
     simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,
       List.nil_append,List.singleton_append,digits_append,digits,exitCarry,
-      hR,hn',hd',List.append_nil]
+      hR,hn',hd',List.append_nil,List.cons_append]
   · refine ⟨(digits P.reverse (1-c)).reverse++[9*c],?_⟩
     simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,
       List.nil_append,List.singleton_append,digits_append,digits,exitCarry,

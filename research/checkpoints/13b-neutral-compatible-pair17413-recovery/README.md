@@ -1,9 +1,9 @@
 # Compatible neutral pair / original whole17413
 
-SOURCE-REVIEWED, UNCOMPILED, UNLAUNCHED.
+PROOF-ONLY APPEND REPAIR; UNCOMPILED, UNLAUNCHED, INDEPENDENT DELTA REVIEW PENDING.
 
-The only new theorem module joins the SAME actual LEFT carry to a nonempty RIGHT cap at every phase, obtains the original First228 stream, and applies the existing original [17,4,13] exclusion at independent roots0,76,152. Isolated LEFT streams and local closing segments remain outside this exclusion.
+The sole source change adds List.cons_append to the third neutral_interfaces simplification list. Its exact inverse recovers source20e536. Both the first toolchain-installation failure and the second actual Lean failure are inherited from history parent54de27af; no target object or target replay is claimed.
 
-All175 import source identities are pinned. The accepted28f original base retains165 needed existing sources; nine previously accepted dependencies are recovered exactly. Four new printed endpoints are registered. Existing authentic Lake/replay cache policy is unchanged; no replay ledger is edited or fabricated.
+The theorem scope remains the SAME actual LEFT carry paired with nonempty RIGHT rows, yielding the original First228 stream and applying the original [17,4,13] exclusion at independent roots0,76,152. The isolated LEFT statement is not asserted.
 
-The original whole17413 and Charge records retain authentic remote object/replay evidence and their explicit local-object-byte qualifications. No query, trajectory, model, control or compiler was executed in preparation. The publisher owns the sole later hosted gate after independent prelaunch review.
+All175 source identities remain pinned; only the repaired target source hash changes. All174 accepted parent sources, the registry, helper, runner, installed and pending workflow bytes, six policies and resource limits remain unchanged. The publisher owns the sole later compiler activation after independent repair review. No query, model, control, helper or compiler was executed in this preparation.
