@@ -1,0 +1,78 @@
+{
+  "schema": "p196-fresh13-returned-tree-readiness-source-delta-v1",
+  "status": "SOURCE_ONLY_UNLAUNCHED",
+  "baseline": {
+    "commit": "b873e63cea9c42c9fa6fec4b405fec53609223fc",
+    "path": "research/checkpoints/13b-hosted-v18-production/recovery/ordinal12_publication/future/fresh13_direct12_zip01/hosted_fresh13.py",
+    "sha256": "6afaa961976d359e966f8702a5523448624d6ad2b59d853f1f9f5dbc2a5f8fe1",
+    "bytes": 135628
+  },
+  "successor": {
+    "path": "hosted_fresh13.py",
+    "sha256": "d223a2b0b72fdd7a90a9cc74908c2c145fc13de809a28b141c369a0d193c4e7d",
+    "bytes": 139911
+  },
+  "inverse_rule": "Apply groups in reverse order, replacing each exact successor span with its exact baseline span once.",
+  "groups": [
+    {
+      "id": "prior_failed_run_object_guards",
+      "baseline": "FORBIDDEN_ORIGINAL_BLOB_OIDS = {\"4fe300d499801f4154146c8e0cccf7ec20e57ec5\",\"2fe22bc651962989a8061f919841aeea8764714f\"}\n",
+      "successor": "FORBIDDEN_ORIGINAL_BLOB_OIDS = {\"4fe300d499801f4154146c8e0cccf7ec20e57ec5\",\"2fe22bc651962989a8061f919841aeea8764714f\"}\nFORBIDDEN_PRIOR_PREFLIGHT_BLOB_OIDS = {\"804ecdfeacf1b7e637a1374f886d679ba4ec557f\"}\nRETAINED_RETURNED_TREE_OIDS = {\"6a45f12e6cea4490fafa691a6858ff6cd6bb6ca6\"}\nPRIOR_ZERO_CHILD_FAILURE = {\"repository\":\"taco-jpg/p196-algorithm\",\n    \"commit\":\"99d1d667e4f1bf587eabc38641f993dbe36af41a\",\n    \"path\":\"research/checkpoints/13b-hosted-v18-production/recovery/ordinal13_preflight_failure01/FAILURE_MANIFEST.json\",\n    \"sha256\":\"5587b48718946d3d0dab907fd0c0a528780767d4ebf8421c68e05b1d74948485\",\"bytes\":1784}\n",
+      "baseline_sha256": "df5a9351c90740f3e7a9d4e4f44c0447f969e2299307fcbd69f188de0775c4f7",
+      "successor_sha256": "fe355c0be3b0e08e7626d352dade22e1a3e4e1fbbb0b15bb0b106bed120666a7"
+    },
+    {
+      "id": "retain_returned_tree_attempt_state",
+      "baseline": "immutable_tree_attempts = {}\n",
+      "successor": "immutable_tree_attempts = {oid:\"RETAINED_RETURNED_EXPECTED_ID\" for oid in RETAINED_RETURNED_TREE_OIDS}\n",
+      "baseline_sha256": "ea1780c39595ccdd9d8d4cff48d51dfe4c4f5588b74d75a02dd73dfc9c4be43e",
+      "successor_sha256": "7edc642aefea297f4309198b37c024628edef75093094ed9a5b2651c74301afa"
+    },
+    {
+      "id": "never_post_prior_failed_blob",
+      "baseline": "    require(digest not in FORBIDDEN_ORIGINAL_BLOB_OIDS,\n            \"The unresolved original immutable blob is ZIP-backed and must never be reposted\")\n",
+      "successor": "    require(digest not in FORBIDDEN_ORIGINAL_BLOB_OIDS,\n            \"The unresolved original immutable blob is ZIP-backed and must never be reposted\")\n    require(digest not in FORBIDDEN_PRIOR_PREFLIGHT_BLOB_OIDS,\n            \"The separately retained failed preflight blob must never be posted\")\n",
+      "baseline_sha256": "09caeb488b6785a087c7a43b188bc1424dc9bf9365eb28b4383a78030f0cb9dc",
+      "successor_sha256": "0758b871b1691a3f12f8ec02be07d2381bd905081bccede9bb6720d75d47db77"
+    },
+    {
+      "id": "returned_tree_get_only_readiness",
+      "baseline": "    def emit(node, directory):\n",
+      "successor": "    def read_returned_tree(expected_oid, expected_rows):\n        require(SHA40.fullmatch(expected_oid) and\n                immutable_tree_attempts.get(expected_oid) in\n                (\"RETAINED_RETURNED_EXPECTED_ID\",\"RETURNED_EXPECTED_ID_DURABLE\",\"VERIFIED\"),\n                \"Readiness GETs require a retained or durably saved expected POST identity\")\n        for attempt in range(3):\n            value = api(\"GET\",\"/git/trees/\"+expected_oid,allow404=True)\n            if value is not None:\n                checked_tree(value,expected_oid,expected_rows)\n                return value\n            if attempt == 2:\n                raise RuntimeError(\"Returned exact tree remained404 after three GET-only readiness attempts; no POST retry\")\n            print(json.dumps({\"status\":\"RETURNED_TREE_GET404_READINESS_RETRY\",\n                              \"expected_tree_sha1\":expected_oid,\n                              \"failed_attempt\":attempt+1},separators=(\",\",\":\")),flush=True)\n            time.sleep(attempt+1)\n        raise RuntimeError(\"Unreachable bounded tree-readiness state\")\n\n    def emit(node, directory):\n",
+      "baseline_sha256": "00b2c690f05e629e6ec262876244a3415c9e6095874247d07bb1f27b4fe54dfe",
+      "successor_sha256": "e7862ac3cc9967d8a52702150cd288df104386f51d5074014cc134febc835b77"
+    },
+    {
+      "id": "durable_response_before_returned_tree_get",
+      "baseline": "            existing = api(\"GET\",\"/git/trees/\"+expected_oid,allow404=True)\n            posted = False\n            if existing is None:\n                require(expected_oid not in immutable_tree_attempts,\n                        \"An unconfirmed tree mutation is never repeated\")\n                immutable_tree_attempts[expected_oid] = \"ATTEMPTED_ONCE\"\n                posted = True\n                try:\n                    result = api(\"POST\",\"/git/trees\",body)\n                    require(result.get(\"sha\") == expected_oid,\n                            \"Created tree equals the independently computed Git identity\")\n                    existing = api(\"GET\",\"/git/trees/\"+expected_oid)\n                    checked_tree(existing,expected_oid,complete)\n                except BaseException as error:\n                    failure_record = {**request_record,\"status\":\"FAILED_OR_UNKNOWN_NO_POST_RETRY\",\n                                      \"error_type\":type(error).__name__,\"error\":str(error)}\n                    save_new(CONTROL_ROOT/\"tree_publication\"/stage/(\"%05d.failure.json\"%sequence),\n                             canonical(failure_record))\n                    tree_publication_records.append(failure_record)\n                    if not mutation_blocked.is_set():\n                        note_mutation_failure(\"TREE_POST_UNVERIFIED\",\n                            {\"tree_sha\":expected_oid,\"request_sha256\":request_record[\"request_sha256\"],\n                             \"error_type\":type(error).__name__,\"error\":str(error)})\n                    raise\n                immutable_tree_attempts[expected_oid] = \"VERIFIED\"\n            else:\n                checked_tree(existing,expected_oid,complete)\n",
+      "successor": "            posted = False\n            post_response_receipt = None\n            post_response_record = None\n            try:\n                if expected_oid in immutable_tree_attempts:\n                    existing = read_returned_tree(expected_oid,complete)\n                else:\n                    existing = api(\"GET\",\"/git/trees/\"+expected_oid,allow404=True)\n                if existing is None:\n                    require(expected_oid not in RETAINED_RETURNED_TREE_OIDS and\n                            expected_oid not in immutable_tree_attempts,\n                            \"A retained or unconfirmed tree mutation is never repeated\")\n                    immutable_tree_attempts[expected_oid] = \"ATTEMPTED_ONCE\"\n                    posted = True\n                    result = api(\"POST\",\"/git/trees\",body)\n                    post_response_record = {\n                        \"schema\":\"p196-fresh13-tree-post-response-v1\",\"stage\":stage,\"sequence\":sequence,\n                        \"expected_tree_sha1\":expected_oid,\n                        \"returned_tree_sha1\":result.get(\"sha\") if isinstance(result,dict) else None,\n                        \"request_sha256\":request_record[\"request_sha256\"],\n                        \"response_representation\":\"CANONICAL_PARSED_JSON_NOT_HTTP_WIRE_BYTES\",\n                        \"parsed_response_sha256\":sha(canonical(result)),\n                        \"parsed_response\":result,\"automatic_post_retry\":False}\n                    response_raw = canonical(post_response_record)\n                    response_file = CONTROL_ROOT/\"tree_publication\"/stage/(\"%05d.post_response.json\"%sequence)\n                    save_new(response_file,response_raw)\n                    post_response_receipt = {\n                        \"root\":\"CONTROL_ROOT\",\"path\":response_file.relative_to(CONTROL_ROOT).as_posix(),\n                        \"sha256\":sha(response_raw),\"bytes\":len(response_raw)}\n                    require(isinstance(result,dict) and result.get(\"sha\") == expected_oid,\n                            \"Created tree equals the independently computed Git identity\")\n                    immutable_tree_attempts[expected_oid] = \"RETURNED_EXPECTED_ID_DURABLE\"\n                    existing = read_returned_tree(expected_oid,complete)\n                    immutable_tree_attempts[expected_oid] = \"VERIFIED\"\n                else:\n                    checked_tree(existing,expected_oid,complete)\n            except BaseException as error:\n                failure_record = {**request_record,\"status\":\"FAILED_OR_UNKNOWN_NO_POST_RETRY\",\n                                  \"posted_once\":posted,\"post_response_receipt\":post_response_receipt,\n                                  \"returned_post_response\":post_response_record,\n                                  \"error_type\":type(error).__name__,\"error\":str(error)}\n                save_new(CONTROL_ROOT/\"tree_publication\"/stage/(\"%05d.failure.json\"%sequence),\n                         canonical(failure_record))\n                tree_publication_records.append(failure_record)\n                if (posted or expected_oid in immutable_tree_attempts) and not mutation_blocked.is_set():\n                    note_mutation_failure(\"TREE_POST_UNVERIFIED\" if posted else \"RETAINED_RETURNED_TREE_UNVERIFIED\",\n                        {\"tree_sha\":expected_oid,\"request_sha256\":request_record[\"request_sha256\"],\n                         \"post_response_receipt\":post_response_receipt,\n                         \"error_type\":type(error).__name__,\"error\":str(error)})\n                raise\n",
+      "baseline_sha256": "41affdfa67f32d6c0fab5badf3bec9fde27494f9e4e05ede539de7e22686cec9",
+      "successor_sha256": "dff6923bf4a3e4698335721860874d463a3d664c687c007d5b087f5ea8e8ccbb"
+    },
+    {
+      "id": "tree_result_response_binding",
+      "baseline": "                      \"existing_exact_tree_reused\":not posted,\n                      \"request_sha256\":request_record[\"request_sha256\"],\n",
+      "successor": "                      \"existing_exact_tree_reused\":not posted,\n                      \"retained_original_returned_tree\":expected_oid in RETAINED_RETURNED_TREE_OIDS,\n                      \"post_response_receipt\":post_response_receipt,\n                      \"request_sha256\":request_record[\"request_sha256\"],\n",
+      "baseline_sha256": "995f821c06cade56ee58ba45b554cdb38150f0172c8e8775320f56d2042f9941",
+      "successor_sha256": "539e232aed5a97de73cf79cf05a44aec8dbf3b7db00923ee5bebf78757caa4ca"
+    },
+    {
+      "id": "capture_prior_failed_run_provenance",
+      "baseline": "        \"forbidden_original_blob_oids\":sorted(FORBIDDEN_ORIGINAL_BLOB_OIDS),\n        \"forbidden_original_blob_reposts\":0, \"new_transport_cache_inside_capture\":False,\n",
+      "successor": "        \"forbidden_original_blob_oids\":sorted(FORBIDDEN_ORIGINAL_BLOB_OIDS),\n        \"forbidden_prior_preflight_blob_oids\":sorted(FORBIDDEN_PRIOR_PREFLIGHT_BLOB_OIDS),\n        \"retained_returned_tree_oids\":sorted(RETAINED_RETURNED_TREE_OIDS),\n        \"prior_zero_child_failure\":PRIOR_ZERO_CHILD_FAILURE,\n        \"prior_preflight_workflow_status\":\"FAILURE_PHYSICAL_ORDINAL13_UNINVOKED\",\n        \"tree_post_response_representation\":\"CANONICAL_PARSED_JSON_DURABLY_SAVED_BEFORE_GET\",\n        \"tree_readiness_get404_attempts\":3,\"tree_readiness_post_retries\":0,\n        \"forbidden_original_blob_reposts\":0, \"new_transport_cache_inside_capture\":False,\n",
+      "baseline_sha256": "f223f98b00837537aaa11aa647ba6b9448d8b421c9cdc435baacf2f28ed4cbb2",
+      "successor_sha256": "c98e920bc381c7e4df97c8c392b5b99921f7e96e467b438bf129d23c0005ad94"
+    }
+  ],
+  "whole_inverse_exact": true,
+  "original_failure": {
+    "repository": "taco-jpg/p196-algorithm",
+    "commit": "99d1d667e4f1bf587eabc38641f993dbe36af41a",
+    "path": "research/checkpoints/13b-hosted-v18-production/recovery/ordinal13_preflight_failure01/FAILURE_MANIFEST.json",
+    "sha256": "5587b48718946d3d0dab907fd0c0a528780767d4ebf8421c68e05b1d74948485",
+    "bytes": 1784
+  },
+  "source_evaluations": 0,
+  "model_invocations": 0,
+  "original_artifact_transfers": 0
+}
