@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **171 compressed files** with **47,274 entries**, of which **47,160 are regular file members**, including **35,885 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **173 compressed files** with **47,376 entries**, of which **47,262 are regular file members**, including **35,885 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -164,6 +164,8 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [research/checkpoints/494839-w20-temporal-cuts/ports-intake/accepted-objects.tar.gz](<../research/checkpoints/494839-w20-temporal-cuts/ports-intake/accepted-objects.tar.gz>) | 13 | 3 | 1,305,262 |
 | [research/checkpoints/d64b-whole5-twelve856-main-20261223/twelve_edges856/original_artifact.zip](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/twelve_edges856/original_artifact.zip>) | 56 | 3 | 41,530,986 |
 | [research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/original_artifact.zip](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/original_artifact.zip>) | 57 | 4 | 34,534,484 |
+| [research/checkpoints/e8-native10-active-reader-51700350288/native10_active_reader_handoff_v1.metadata.zip](<../research/checkpoints/e8-native10-active-reader-51700350288/native10_active_reader_handoff_v1.metadata.zip>) | 35 | 0 | 1,624,042 |
+| [research/checkpoints/e8-native10-publication-validation-4bd74df2/native10_publication_validation_originals.zip](<../research/checkpoints/e8-native10-publication-validation-4bd74df2/native10_publication_validation_originals.zip>) | 67 | 0 | 9,967,116 |
 | [research/checkpoints/e8-owned-publication-integration/maintenance_incomplete_v1/validation_03_original_evidence.zip](<../research/checkpoints/e8-owned-publication-integration/maintenance_incomplete_v1/validation_03_original_evidence.zip>) | 18 | 0 | 7,277,808 |
 | [research/checkpoints/e8-prefix-certificate-recovery/retained-tree-transformation/retained_tree_transformation_v1_exact.zip](<../research/checkpoints/e8-prefix-certificate-recovery/retained-tree-transformation/retained_tree_transformation_v1_exact.zip>) | 15 | 4 | 4,386,507 |
 | [research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip](<../research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip>) | 5 | 0 | 621,982 |

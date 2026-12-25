@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 2,125 research/guide documents and 1,399 plain-text records; 3,149 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 2,129 research/guide documents and 1,399 plain-text records; 3,153 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 35,885 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **3,149 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **3,153 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -34,11 +34,11 @@ Each of the **3,149 source records** appears in exactly one section below. These
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 145 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 127 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 131 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 1,347 |
-| **[Total](#source-queue)** | **3,149** |
+| **[Total](#source-queue)** | **3,153** |
 
 ## Status meanings
 
@@ -1805,7 +1805,7 @@ Each of the **3,149 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 127.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 131.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1879,6 +1879,10 @@ Each of the **3,149 source records** appears in exactly one section below. These
 | [research/checkpoints/494839-w20-predecessor-gate/attempts/51629277338/README.md](<../research/checkpoints/494839-w20-predecessor-gate/attempts/51629277338/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 1, 5, 11. | No candidate located |
 | [research/checkpoints/494839-w20-predecessor-gate/retry-after-51629277338/README.md](<../research/checkpoints/494839-w20-predecessor-gate/retry-after-51629277338/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 5, 7. | No candidate located |
 | [research/checkpoints/494839-w20-temporal-cuts/CONTINUATION.md](<../research/checkpoints/494839-w20-temporal-cuts/CONTINUATION.md>) | Scope/open passages at source lines 3, 5. Failure/correction mentions at source lines 7. | No candidate located |
+| [research/checkpoints/e8-d3-d4-interface-fanin-review/payload/README.md](<../research/checkpoints/e8-d3-d4-interface-fanin-review/payload/README.md>) | Failure/correction mentions at source lines 22, 30. | No candidate located |
+| [research/checkpoints/e8-d3-d4-interface-fanin-review/payload/d3_d4_closed_inverse_interface_v1/README.md](<../research/checkpoints/e8-d3-d4-interface-fanin-review/payload/d3_d4_closed_inverse_interface_v1/README.md>) | Scope/open passages at source lines 26. | No candidate located |
+| [research/checkpoints/e8-native10-active-reader-51700350288/README.md](<../research/checkpoints/e8-native10-active-reader-51700350288/README.md>) | Failure/correction mentions at source lines 17, 19, 21. | No candidate located |
+| [research/checkpoints/e8-native10-publication-validation-4bd74df2/README.md](<../research/checkpoints/e8-native10-publication-validation-4bd74df2/README.md>) | Failure/correction mentions at source lines 5, 7. | No candidate located |
 | [research/checkpoints/e8-native10-reviewed-sources/packets/depth4_calibration_sources_v1/README.md](<../research/checkpoints/e8-native10-reviewed-sources/packets/depth4_calibration_sources_v1/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [research/checkpoints/e8-native10-reviewed-sources/packets/depth4_split_repair_v1/README.md](<../research/checkpoints/e8-native10-reviewed-sources/packets/depth4_split_repair_v1/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 3. | No candidate located |
 | [research/checkpoints/e8-native10-reviewed-sources/packets/native10_publication_payload/README.md](<../research/checkpoints/e8-native10-reviewed-sources/packets/native10_publication_payload/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
