@@ -21,7 +21,7 @@ TEMPORAL="P196.Agent119EightFamilies.TemporalResidues"
 CONTROL4="P196.Actual196NongrowthAdjacency.OuterElevenNineHundredControls"
 EXPECTED_MODULES=["P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnTwoSixArithmetic","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnNineNineArithmetic","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnNineFourSixArithmetic","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnFourEightArithmetic"]
 EXPECTED_ENDPOINTS=["P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnTwoSixArithmetic.two_six_nine_fifth_support","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnNineNineArithmetic.nine_nine_sixth_equations_force_fifth_ne_seven","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnNineFourSixArithmetic.nine_four_six_equations_impossible","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnFourEightArithmetic.four_eight_nine_fifth_not_six_seven_thirteen"]
-EXPECTED_SOURCE_COMMITS={"P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnTwoSixArithmetic":"7cbca7c20434d1c7a9ac3583097bc4fb63620c05","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnNineNineArithmetic":"7cbca7c20434d1c7a9ac3583097bc4fb63620c05","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnNineFourSixArithmetic":"fe99e94c84ee9b617b888f352452752db7e3bb3d","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnFourEightArithmetic":"27f4841e2a4b7aa45379864816b60e7f0daab5b7"}
+EXPECTED_SOURCE_COMMITS={"P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnTwoSixArithmetic":"941bc7c057741a575a435041e8246f909f7c5d78","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnNineNineArithmetic":"7cbca7c20434d1c7a9ac3583097bc4fb63620c05","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnNineFourSixArithmetic":"fe99e94c84ee9b617b888f352452752db7e3bb3d","P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnFourEightArithmetic":"27f4841e2a4b7aa45379864816b60e7f0daab5b7"}
 EXPECTED_IMPORTS={"P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnTwoSixArithmetic":["P196.Foundations.LychrelDigitSums"],"P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnNineNineArithmetic":["P196.Foundations.LychrelDigitSums"],"P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnNineFourSixArithmetic":["P196.Foundations.LychrelDigitSums"],"P196.Actual196NongrowthAdjacency.OuterElevenNineSixthColumnFourEightArithmetic":["P196.Foundations.LychrelDigitSums"]}
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 FLAGS=["-j1","-DautoImplicit=false","-DElab.async=false","-DwarningAsError=true"]
@@ -90,7 +90,7 @@ CONTROL_FILES=(
  "minimal-dependency-closure.json",
  "original92_SHA256SUMS.json",
  "original-foundation-acceptance.json",
- "reviews/TwoSix.PRINT_QUALIFICATION_ADDENDUM.json",
+ "reviews/TwoSix.QUOTIENT_WINDOW_REPAIR_REVIEW.json",
  "reviews/NineNine.COMBINED_REVIEW.json",
  "reviews/NineFourSix.COMBINED_REVIEW.json",
  "reviews/FourEight.COMBINED_REVIEW.json",
