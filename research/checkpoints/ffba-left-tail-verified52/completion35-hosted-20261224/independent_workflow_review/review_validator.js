@@ -1,0 +1,104 @@
+
+function validateCompletion35Review(i) {
+  const H = Function(i.integrity_helper + ";return {sha256,utf8};")();
+  const fn = Function("return " + i.function_extractor)();
+  const pack=JSON.parse(i.current_packet), old=JSON.parse(i.original_packet), f=pack.files, of=old.files;
+  const p=JSON.parse(f["authoring/parameters.json"]), op=JSON.parse(of["authoring/parameters.json"]);
+  const m=JSON.parse(i.source_manifest), reg=JSON.parse(i.source_registry).Completion35;
+  const b=JSON.parse(f["source_tree_binding.json"]), s=JSON.parse(f["source_interface_review.json"]);
+  const ir=JSON.parse(f["intake_independent_review.json"]), dv=JSON.parse(f["intake_data_validation.json"]);
+  const ctrl=JSON.parse(f["control_manifest.json"]), core=JSON.parse(i.accepted_core);
+  const canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+  const eq=(a,b)=>canon(a)===canon(b), checks=[];
+  const check=(name,ok,details)=>{checks.push({name,pass:Boolean(ok),...(details===undefined?{}:{details})});};
+  const sha=H.sha256, len=t=>H.utf8(t).length;
+  const rows=m.targets, eps=rows.flatMap(r=>r.endpoints), selected=new Set(rows.map(r=>r.module)), accepted=new Map(core.pairs.map(r=>[r.module,r]));
+  check("Exact corrected review packet",sha(i.current_packet)==="435fc4cd84eaa572588ce99bd4f4593bbdd131fab595a0bd456a36c20722f95f"&&len(i.current_packet)===2634257);
+  check("Exact historical unexecuted draft",sha(i.original_packet)==="b07c9a82ed1ef1e5cffbfa231adbc6de4392f30abaa79c1e073f660b98ee2f05");
+  check("Source manifest pin",sha(i.source_manifest)===p.runner.manifestSha&&sha(i.source_manifest)===b.manifest_sha256);
+  check("Registry pin",sha(i.source_registry)===p.runner.registrySha&&sha(i.source_registry)===b.registry_sha256);
+  check("Independent source review readback",i.source_review_readback===f["source_interface_review.json"]);
+  check("Exact accepted488 core",sha(i.accepted_core)===p.runner.coreSha&&core.pairs.length===488&&new Set(core.pairs.map(r=>r.module)).size===488);
+  check("Current full target rows match actual manifest",eq(p.runner.targets,rows));
+  const keys=["module","source_path","target_source_path","source_sha256","source_utf8_bytes","imports","endpoints"];
+  const projection=rows.map(r=>Object.fromEntries(keys.map(k=>[k,r[k]])));
+  check("Separate seven-field projection matches independent aggregate",eq(projection,s.source_bindings));
+  check("Historical projection-only draft retained",eq(op.runner.targets,projection)&&!eq(op.runner.targets,rows));
+  check("Current full target provenance retained",rows.every(r=>r.provenance!==undefined));
+  check("Manifest and binding full targets match",eq(rows,b.targets));
+  check("29 unique selected modules",rows.length===29&&selected.size===29);
+  check("64 unique endpoint audits",eps.length===64&&new Set(eps).size===64);
+  check("Accepted488 modules excluded",rows.every(r=>!accepted.has(r.module)));
+  check("Root late join and opening peel remain outside35",!selected.has("P196.UniformCapLeftTailDynamics.RootEightThirteenTwelveFourthHeads")&&!selected.has("P196.UniformCapLeftTailDynamics.RootEightOpeningThirteenTwelveFront"));
+  check("Registry exact module order",eq(reg.modules,rows.map(r=>r.module)));
+  check("Registry exact endpoint order",eq(reg.endpoints,eps));
+  check("Registry endpoint-to-module map",eq(reg.endpoint_modules,Object.fromEntries(rows.flatMap(r=>r.endpoints.map(e=>[e,r.module])))));
+  check("Source manifest schema/status",m.schema==="p196-completion35-source-manifest/v1"&&m.status==="FROZEN_SOURCE_ONLY_ALL_NEW_PROOF_CHECKS_PENDING");
+  check("Source scope exact 4 repairs,21 blocked,4 new",m.scope.remaining_completion34_targets===25&&m.scope.repaired_actual_failures===4&&m.scope.unchanged_blocked_targets===21&&m.scope.reviewed_new_sources===4&&m.scope.original34_accepted2_selected===0);
+  check("Scope and accepted context retained",eq(m.scope,s.scope)&&eq(m.scope,p.runner.targetScope)&&eq(m.accepted_context,s.accepted_context)&&eq(m.accepted_context,p.runner.acceptedContext));
+  check("Accepted direct tuple array20 matches binding and aggregate",m.accepted_direct_dependencies.length===20&&eq(m.accepted_direct_dependencies,s.accepted_direct_dependencies)&&eq(m.accepted_direct_dependencies,b.accepted_direct_dependencies));
+  check("All20 accepted source/object/import tuples match exact core",m.accepted_direct_dependencies.every(d=>eq(d,accepted.get(d.module))));
+  const done=new Set(accepted.keys()), direct=new Set(), consumed=new Set();let ordered=true;
+  for(const r of rows){for(const n of r.imports){if(n.startsWith("P196.")&&!done.has(n))ordered=false;if(accepted.has(n))direct.add(n);if(selected.has(n))consumed.add(n);}done.add(r.module);}
+  const roots=rows.map(r=>r.module).filter(n=>!consumed.has(n));
+  check("Selected dependency order closes over accepted488",ordered);
+  check("20 direct imports derived from selected rows",eq([...direct].sort(),m.accepted_direct_dependencies.map(r=>r.module).sort()));
+  check("Five exact roots are arrays and derived correctly",roots.length===5&&eq(roots,b.new_registry_roots)&&eq(roots,s.source_packet.roots));
+  check("Actual immutable source commit/tree/ordered parents",i.actual_source_commit.sha===p.runner.sourceCommit&&i.actual_source_commit.tree.sha===p.runner.sourceTree&&eq(i.actual_source_commit.parents.map(x=>x.sha),p.runner.sourceParents)&&eq(b.parents,p.runner.sourceParents));
+  check("Exact source binding digest and selected schema",sha(f["source_tree_binding.json"])===p.runner.sourceBindingSha&&b.schema==="p196-completion35-source-immutable-tree-binding/v1"&&b.status==="ALL633_EXACT_ACTUAL_TREE_BINDINGS_PASS");
+  check("Source binding fields and base tree",b.source_commit===p.runner.sourceCommit&&b.source_tree===p.runner.sourceTree&&b.base_tree===p.runner.sourceBaseTree&&b.source_prefix===p.runner.sourcePrefix);
+  check("633 unique source bindings/8811792 bytes",b.actual_tree_file_readbacks.length===633&&new Set(b.actual_tree_file_readbacks.map(r=>r.path)).size===633&&b.actual_tree_file_readbacks.reduce((z,r)=>z+r.utf8_bytes,0)===8811792&&b.source_packet_utf8_bytes===8811792);
+  check("Source alias and exactness interface",b.actual_tree_file_readbacks.every(r=>r.exact===true&&r.path===b.source_prefix+"/"+r.relative_path&&r.sha256===r.source_sha256&&r.git_blob===r.git_blob_sha&&r.utf8_bytes===r.bytes));
+  check("Source633 execution rows match full binding",eq(p.control_manifest.sourceRows.map(r=>({path:r.path,sha256:r.sha256,bytes:r.bytes})).sort((a,b)=>a.path.localeCompare(b.path)),b.actual_tree_file_readbacks.map(r=>({path:r.path,sha256:r.source_sha256,bytes:r.utf8_bytes})).sort((a,b)=>a.path.localeCompare(b.path))));
+  check("Current source and intake review digests",sha(f["source_interface_review.json"])===p.runner.sourceReviewSha&&sha(f["intake_independent_review.json"])===p.runner.intakeReviewSha);
+  check("Intake review schema contract",ir.status===p.runner.intakeReviewStatus&&ir.pins.intake_adapter_sha256===p.runner.intakeAdapterSha&&ir.pins.accepted488_core_sha256===p.runner.coreSha&&ir.pins.original_bindings_sha256===p.runner.originalBindingsSha);
+  check("Original34 evidence exact across runner and intake review",ir.original_evidence.artifact_id===p.runner.artifactId&&ir.original_evidence.artifact_bytes===p.runner.artifactBytes&&ir.original_evidence.artifact_sha256===p.runner.artifactSha&&ir.original_evidence.gate_sha256===p.runner.gateSha);
+  check("Actual34 partition remains486+2;4failed21blocked",ir.original_evidence.original_accepted_pairs===486&&ir.original_evidence.individual_passes===2&&ir.original_evidence.individual_endpoint_audits===6&&ir.original_evidence.accepted_total===488&&ir.original_evidence.failed_modules.length===4&&ir.original_evidence.blocked_modules.length===21&&ir.original_evidence.whole_original_gate_passed===false);
+  check("Metadata recovery explicitly local stdlib",canon(m.accepted_context).includes("LOCAL_STDLIB_METADATA_ONLY")&&canon(m.accepted_context).includes('"hosted_run":null')&&canon(m.accepted_context).includes('"hosted_job":null'));
+  check("Local metadata report pin retained",sha(f["intake_data_validation.json"])==="1692de1f6fdd966d76deef930bb24449ce122c8e9f0dc5929733d3ebfd7343f2");
+  check("Frozen source bytes and source acceptance unchanged",b.source_frozen_bytes_modified===false&&b.selected_lean_sources_modified===false&&b.accepted_modules_selected===0&&b.all_selected_proof_checks==="PENDING");
+  check("Complete execution partition1574",p.control_manifest.sourceRows.length===633&&p.control_manifest.intakeRows.length===932&&p.control_manifest.controlRows.length===8&&ctrl.files.length===1574);
+  check("No duplicate or malformed execution pins",new Set(ctrl.files.map(r=>r.path)).size===1574&&ctrl.files.every(r=>/^[0-9a-f]{64}$/.test(r.sha256)&&Number.isSafeInteger(r.bytes)&&r.bytes>=0&&!r.path.startsWith("/")&&!r.path.split("/").includes("..")));
+  const all=[...p.control_manifest.sourceRows,...p.control_manifest.intakeRows,...p.control_manifest.controlRows,p.control_manifest.downloader].sort((a,b)=>a.path.localeCompare(b.path));
+  check("Final manifest includes exact633+932+8+1 rows",eq(ctrl.files,all));
+  check("Intake932 current prefix",p.control_manifest.intakeRows.every(r=>r.path.startsWith("research/checkpoints/ffba-left-tail-verified52/accepted488-intake-controls-20261224/")));
+  for(const [name,pin] of [["accepted488_core.json",p.runner.coreSha],["original_completion34_bindings.json",p.runner.originalBindingsSha],["intake_reuse488.py",p.runner.intakeAdapterSha]]){
+    check("Intake current critical path "+name,p.control_manifest.intakeRows.some(r=>r.path==="research/checkpoints/ffba-left-tail-verified52/accepted488-intake-controls-20261224/"+name&&r.sha256===pin));
+  }
+  check("All8 control contents match execution hashes/sizes",p.control_manifest.controlRows.every(r=>{const n=r.path.split("/").pop();return typeof f[n]==="string"&&sha(f[n])===r.sha256&&len(f[n])===r.bytes;}));
+  check("Exact pinned original downloader",p.control_manifest.downloader.sha256==="904ed9a93afd0451d2ce4c894a4738cce52cabbc2d9759cbac70f492dd384fbb"&&p.control_manifest.downloader.bytes===19237);
+  check("Manifest source commit/tree/binding and validator",ctrl.source_commit===p.runner.sourceCommit&&ctrl.source_tree===p.runner.sourceTree&&ctrl.source_tree_binding_sha256===p.runner.sourceBindingSha&&ctrl.hosted_static_validator_sha256===sha(f["validate_static.py"]));
+  check("Manifest final status,488/29/64,zero accepted execution",ctrl.status==="STATIC_INPUTS_ONLY_PROOF_GATE_PENDING"&&ctrl.accepted_pairs===488&&ctrl.new_modules===29&&ctrl.new_endpoint_audits===64&&ctrl.accepted_source_compilations===0&&ctrl.accepted_object_replays===0&&ctrl.new_queries===0&&ctrl.p196_decided===false);
+  check("Historical draft generator retained unchanged",f["authoring/generate_controller.js"]===of["authoring/generate_controller.js"]);
+  check("Corrected draft validator unchanged",f["validate_static.py"]===of["validate_static.py"]);
+  check("Trusted baseline13 exact",sha(i.baseline13)==="f664c639f425d97457f018170acaa4de89ee6f1e1152b20b872f8079170e2b45"&&i.baseline13===f["baseline_completion13_runner.py"]);
+  check("Trusted baseline34 runner exact",sha(i.baseline34_runner)==="3545bf9eedf3699386b6c4ed7425d8bfbe12a4bfdd1bbaa1948360908298efc4"&&i.baseline34_runner===p.runner.baseline);
+  check("Trusted baseline34 validator exact",sha(i.baseline34_validator)==="0d43f1a624c2d7c01691319d5ef74e7ba1504d7b12af248c9af1733cc0da916d"&&i.baseline34_validator===p.validator.baseline);
+  const runner=f["completion35_runner.py"],validator=f["validate_static.py"],workflow=f["workflow.yml.txt"];
+  for(const n of ["gate_targets","read_plan","main"])check("Protected "+n+" byte-identical13/34",fn(runner,n)===fn(i.baseline13,n)&&fn(runner,n)===fn(i.baseline34_runner,n),sha(fn(runner,n)));
+  for(const n of ["load_intake","target_rows","plan_binding","prepare","read_plan","gate_targets","main"])check("Current "+n+" unchanged from reviewed draft",fn(runner,n)===fn(of["completion35_runner.py"],n));
+  check("Runner uses correct top-level488 adapter",runner.includes('INTAKE_DIR/"intake_reuse488.py"'));
+  check("Runner root and tuple checks use arrays plus exact equality",runner.includes('len(b["new_registry_roots"]) == 5')&&runner.includes('b["new_registry_roots"] == s["source_packet"]["roots"]')&&runner.includes('len(b["accepted_direct_dependencies"]) == 20')&&runner.includes('b["accepted_direct_dependencies"] == s["accepted_direct_dependencies"]'));
+  check("Current execution parameters have no unresolved placeholders",!Object.entries(p.runner).filter(([k])=>k!=="baseline"&&k!=="targets"&&k!=="sourceReviewStatus").some(([k,v])=>canon(v).includes("PENDING_"))&&!p.workflow.controlManifestSha.includes("PENDING")&&p.control_manifest.final===true);
+  const gen=Function(f["authoring/generate_controller.js"]+";return {buildCompletion35Runner,buildCompletion35Validator,buildCompletion35Workflow,buildCompletion35ControlManifest};")();
+  check("Pure V8 generator reproduces exact current runner",gen.buildCompletion35Runner(p.runner)===runner);
+  check("Pure V8 generator reproduces exact current validator",gen.buildCompletion35Validator(p.validator)===validator);
+  check("Pure V8 generator reproduces exact current workflow",gen.buildCompletion35Workflow(p.workflow)===workflow);
+  check("Pure V8 generator reproduces exact final manifest",eq(gen.buildCompletion35ControlManifest(p.control_manifest),ctrl));
+  for(const x of ['assert len(rows)==len({r["path"] for r in rows})==1574','assert len(targets)==29','assert sum(len(r["endpoints"]) for r in targets)==64','assert len(core["pairs"])==488','assert len(intake_rows)==932','binding["source_packet_utf8_bytes"]','module.intake_adapter.prepare=prohibited','module.intake_adapter.read_intake=prohibited','module.prepare=module.read_plan=module.gate_targets=prohibited','assert len(blocks)==5','except BaseException as exc:','OUT.write_text',' raise']){
+    check("Hosted validator retains "+x,validator.includes(x));
+  }
+  check("Validator correct parser path",validator.includes(p.validator.parserRelative)&&p.validator.parserRelative.startsWith("prior486/prior470/"));
+  check("Validator forbids subprocess before module import",validator.indexOf('setattr(subprocess,key,prohibited)')<validator.indexOf('spec.loader.exec_module(module)'));
+  check("Validator genuine binding Git blob and byte checks",validator.includes('row["git_blob_sha"]')&&validator.includes('row["source_sha256"]')&&validator.includes('row["utf8_bytes"]')&&validator.includes('row["exact"] is True'));
+  for(const x of ["'on':\n  push:\n    branches:\n      - research/ffba-completion35-20261224\n","permissions:\n  contents: read\n  actions: read\n","cancel-in-progress: false","    timeout-minutes: 360","        timeout-minutes: 330","        timeout-minutes: 20","persist-credentials: false","LEAN_NUM_THREADS: '1'","KERNEL_REPLAY_JOBS: '1'","KERNEL_REPLAY_BATCH_SIZE: '1'","EXACT488_AND_COMPLETION35_ACTUAL_CHECKOUT_INPUTS_PASS","BEGIN_FULL_RECEIPT ","END_FULL_RECEIPT ","FAILED_AND_BLOCKED_NOT_ACCEPTED","static_review_validation.json","static_review_validation.log","          if-no-files-found: error","          compression-level: 0","          retention-days: 90"]){check("Workflow retains "+x,workflow.includes(x));}
+  check("Workflow exact final control digest",workflow.includes(sha(f["control_manifest.json"]))&&p.workflow.controlManifestSha===sha(f["control_manifest.json"]));
+  check("Both always preservation steps retained",(workflow.match(/        if: always\(\)\n/g)||[]).length===2&&!workflow.includes("continue-on-error"));
+  check("Blocking static precedes original download",workflow.indexOf("Validate the exact source and controller interfaces before intake")<workflow.indexOf("Download the original partially successful completion34 artifact")&&workflow.includes('python3 "$P196_PACKET/validate_static.py" --checkout "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/p196_completion35_static_validation.json"'));
+  check("Single original34 archive pinned",workflow.includes('"id":17852346797')&&workflow.includes(p.runner.artifactSha)&&workflow.includes(String(p.runner.artifactBytes)));
+  check("All five inline Python blocks retained without executing them",(workflow.match(/python3 - <<'PY'/g)||[]).length===5);
+  check("Every execution row lies within sparse-checkout scope",ctrl.files.every(r=>[".github/workflows","research/checkpoints/ffba-left-tail-verified52/completion35-hosted-20261224","research/checkpoints/ffba-left-tail-verified52/completion35-source-20261224","research/checkpoints/ffba-left-tail-verified52/accepted488-intake-controls-20261224","research/checkpoints/ffba-left-tail-verified52/accepted222-artifact-inventory-preparation-20261224"].some(x=>r.path===x||r.path.startsWith(x+"/"))));
+  check("No resource increase:8GiB/1200s/single thread",validator.includes('assert module.LIMITS=={"address_space_bytes":8589934592,"cpu_seconds":1200,"lean_threads":1,"wall_seconds":1200}')&&runner.includes("LEAN_SHA,CHECKER_SHA,LIMITS = helpers.LEAN_SHA,helpers.CHECKER_SHA,helpers.LIMITS")&&workflow.includes("ulimit -v 8388608")&&workflow.includes("ulimit -t 1200"));
+  check("Old target projection defect explicitly recorded",JSON.parse(f["history/target_row_correction.json"]).status==="PREVENTIVE_UNEXECUTED_CONTROLLER_PARAMETER_CORRECTION");
+  return {schema:"p196-completion35-narrow-cap-cloud-data-validation/v1",status:checks.every(c=>c.pass)?"PASS_CLOUD_TEXT_HASH_AND_SCHEMA_CHECKS":"FAILED_REVIEW_CHECK",checks_passed:checks.filter(c=>c.pass).length,checks_total:checks.length,checks,execution_kind:"CLOUD_V8_TEXT_HASH_AND_PURE_STRING_GENERATOR_ONLY",native_processes:0,python_execution:0,python_ast_execution:0,controller_imports:0,prepare_calls:0,intake_calls:0,compiler_calls:0,checker_calls:0,artifact_downloads:0,proof_reruns:0,numeric_queries:0,ref_updates:0};
+}
