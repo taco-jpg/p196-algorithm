@@ -1,0 +1,3 @@
+# P196 continuation checkpoint
+
+P196 remains UNRESOLVED. Accepted module count:131. New actual-first-four Q-cover, actual after-four composition, and generic center-gap sources are preserved with full imported audits. These new sources have no native acceptance yet. The repaired frozen18 batch is active at0e5b3e40, original run51864326399; no result is inferred from controller review. The QNine R1 original acceptance and Root13 bindings are included. Concatenate the state parts without separators and verify manifest.json. Sources remain in dedicated research checkpoint directories outside the verified build.
