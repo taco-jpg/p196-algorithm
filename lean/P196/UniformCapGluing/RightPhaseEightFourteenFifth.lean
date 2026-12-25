@@ -274,7 +274,7 @@ private theorem high9_four_preimages (x y k : Nat)
   rcases hy with hy|hy|hy|hy <;> omega
 
 private theorem low_four_small_outputs (x y k : Nat)
-    (hx : x≤18) (hk : k≤1) (carry : (x+k)/10=1)
+    (_hx : x≤18) (hk : k≤1) (carry : (x+k)/10=1)
     (hy : y=0 ∨ y=3 ∨ y=5 ∨ y=7)
     (he : (x+1)%10+(x+k)%10=y) :
     x=9 ∨ x=11 ∨ x=12 ∨ x=13 := by
@@ -359,6 +359,19 @@ theorem right228_root22_head17_fourteen_fifth_options
   have ht := right228_root22_head17_fourteen_fourth_trace
     R h hw W hroot head8 fourteen second8 third8
   rcases ht with ⟨a0,a1,a2,a3,a4,a5,a6,_a7,k1,k2,k3,k5,k7⟩
+  change coeff (R 0) 2=7 at q0
+  change coeff (R 1) 2=9 at q1
+  change coeff (R 2) 2=9 at q2
+  change coeff (R 3) 2=18 at q3
+  change coeff (R 4) 2=18 at q4
+  change coeff (R 5) 2=16 at q5
+  change coeff (R 0) 3=16 at a0
+  change coeff (R 1) 3=14 at a1
+  change coeff (R 2) 3=9 at a2
+  change coeff (R 3) 3=18 at a3
+  change coeff (R 4) 3=18 at a4
+  change coeff (R 5) 3=18 at a5
+  change coeff (R 6) 3=18 at a6
   let E := fun t => coeff (R t) 4
   let T := fun t => (R t).drop 5
   let L := fun t => exitCarry (T t).reverse (tableFrame (t%76)).highIn
