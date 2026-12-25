@@ -56,6 +56,21 @@ def _nonnegative_integer(value):
 # bytes and the exact retained output source; ordinary manifests still check
 # today's files. Historical transport identity never establishes compilation.
 HISTORICAL_TRANSPORT_BINDINGS = {
+    "reports/research/AAECPrefixThreeReportIntake01/manifest.json": {
+        "manifest_sha256": "42b0394efc6424fa440e8c76885e64707b9a4c5fc28f847510632ccc3046c9cb",
+        "manifest_git_blob_sha1": "fcfe7691ba6eaf3d7cfe63da6a985a99d9f5f523",
+        "output_commit": "2e2c3125be9db7d813c7f10d55c2db8d5907b38f",
+        "retained_paths": {
+            "docs/audit/preservation_changes.json":
+                "docs/audit/history/preservation_changes_12feb351.json",
+        },
+        "preservation_ledger": {
+            "path": "docs/audit/preservation_changes.json",
+            "sha256": "dc7afcb64402dfd6c63608be52cd084f54cd440c070ddee9a057b9fe0de9c76d",
+            "git_blob_sha1": "12feb351ec1c4d869b6039fb001d85411dc5c83a",
+            "bytes": 176348,
+        },
+    },
     "docs/audit/history/reference_closure_430_manifest.json": {
         "manifest_sha256": "0f63e86ab8672739a392f3557762142d770e14a8adc930940f69d6b5fa833501",
         "manifest_git_blob_sha1": "d55c792fcd71b33bd28554cf39aeb197c7aa0afd",
@@ -391,7 +406,7 @@ def inspect_historical_checkpoint_documents(name, value, check):
             "compiler_acceptance_claimed": False}
 
 
-def inspect_pinned_historical_transport(name, value, records):
+def inspect_pinned_historical_transport(name, value, records, check=None):
     """Validate every original output against an explicit immutable source."""
     binding = HISTORICAL_TRANSPORT_BINDINGS.get(name)
     if binding is None:
@@ -403,8 +418,41 @@ def inspect_pinned_historical_transport(name, value, records):
             or raw_blob != binding["manifest_git_blob_sha1"]
             or json.loads(raw) != value):
         errors.append("Pinned historical transport manifest identity differs")
-    declared = None
-    if isinstance(value, dict) and value.get("schema") == 1:
+    declared, current_files = None, None
+    ledger = binding.get("preservation_ledger")
+    if ledger is not None:
+        # This exact delivery pinned an earlier maintenance-ledger output.
+        # Its retained copy supplies that historical identity, while every
+        # other packet entry continues to check the current source/data bytes.
+        files = value.get("files") if isinstance(value, dict) else None
+        publication = value.get("publication_files") if isinstance(value, dict) else None
+        history = value.get("preservation_ledger") if isinstance(value, dict) else None
+        target = "docs/audit/preservation_changes.json"
+        valid_ledger = (
+            name == "reports/research/AAECPrefixThreeReportIntake01/manifest.json"
+            and isinstance(value, dict) and value.get("schema") == "p196.prefix3_reports.no_ref_input.v1"
+            and isinstance(ledger, dict) and ledger.get("path") == target
+            and isinstance(files, dict) and bool(files)
+            and all(isinstance(path, str) and isinstance(pin, dict)
+                    and _digest(pin.get("sha256"), 64) and _nonnegative_integer(pin.get("bytes"))
+                    for path, pin in files.items())
+            and files.get(target) == {"sha256": ledger.get("sha256"), "bytes": ledger.get("bytes")}
+            and isinstance(publication, dict) and publication.get(target) == {
+                "sha256": ledger.get("sha256"), "bytes": ledger.get("bytes"),
+                "git_blob": ledger.get("git_blob_sha1")}
+            and _nonnegative_integer(publication[target].get("bytes"))
+            and isinstance(history, dict) and history.get("path") == target
+            and history.get("new_sha256") == ledger.get("sha256")
+            and history.get("new_git_blob") == ledger.get("git_blob_sha1")
+            and binding.get("retained_paths") == {
+                target: "docs/audit/history/preservation_changes_12feb351.json"}
+            and callable(check)
+        )
+        if valid_ledger:
+            declared, current_files = [dict(ledger)], files
+        else:
+            errors.append("The exact historical preservation-ledger bindings are missing or inconsistent")
+    elif isinstance(value, dict) and value.get("schema") == 1:
         if isinstance(value.get("files"), dict):
             declared = [dict(row, path=path) for path, row in value["files"].items()
                         if isinstance(row, dict)]
@@ -431,10 +479,18 @@ def inspect_pinned_historical_transport(name, value, records):
         return {"path": name, "schema": "exact pinned historical transport",
                 "status": "needs-schema-review", "errors": errors,
                 "current_tree_identity_claimed": False, "compiler_acceptance_claimed": False}
+    for target, pin in (current_files or {}).items():
+        if target == ledger["path"]:
+            # The current ledger has its own preservation gate; keep its
+            # presence distinct from the historical delivery checked below.
+            check(name, target, role="current-preservation-ledger")
+        else:
+            check(name, target, pin["sha256"], pin["bytes"])
     for item in declared:
         target = item["path"]
         row = {
-            "manifest": name, "declared_path": target, "role": "historical-transport-output",
+            "manifest": name, "declared_path": target,
+            "role": "historical-preservation-ledger" if ledger is not None else "historical-transport-output",
             "expected_sha256": item["sha256"], "expected_git_blob_sha1": item["git_blob_sha1"],
             "expected_bytes": item["bytes"], "resolved_path": "",
             "current_tree_identity_claimed": False, "compiler_acceptance_claimed": False,
@@ -443,7 +499,12 @@ def inspect_pinned_historical_transport(name, value, records):
         if target in retained:
             source = ROOT / retained[target]
             row["resolved_path"] = retained[target]
-            if source.is_file() and not source.is_symlink():
+            regular = source.is_file() and not source.is_symlink()
+            if ledger is not None:
+                regular = (regular and source.resolve().is_relative_to(ROOT.resolve())
+                           and not any((ROOT / parent).is_symlink()
+                                       for parent in Path(retained[target]).parents))
+            if regular:
                 body = source.read_bytes()
             else:
                 row.update(status="missing", detail="The exact named historical copy is unavailable.")
@@ -475,9 +536,11 @@ def inspect_pinned_historical_transport(name, value, records):
                     "does not assert today's output identity or compiler acceptance."))
         records.append(row)
     return {
-        "path": name, "schema": "exact pinned historical transport",
+        "path": name, "schema": ("exact pinned historical preservation ledger and current packet files"
+                                   if ledger is not None else "exact pinned historical transport"),
         "status": "inspected-historical", "original_rows_checked": len(declared),
         "output_commit": binding["output_commit"], "retained_paths": retained,
+        "current_packet_rows_checked": len(current_files or {}),
         "current_tree_identity_claimed": False, "compiler_acceptance_claimed": False,
     }
 
@@ -2480,7 +2543,7 @@ def run(verify_generated=False):
                  or inspect_serotine13_minimum_width_archive(name, value, check, rows)
                  or inspect_serotine13_physical_history_archive(name, value, check, rows)
                  or inspect_serotine_extra(name, value, inventory, rows, root=ROOT, provenance=documentation)
-                 or inspect_pinned_historical_transport(name, value, rows)
+                 or inspect_pinned_historical_transport(name, value, rows, check=check)
                  or inspect_historical_checkpoint_documents(name, value, check)
                  or inspect_historical_lean_manifest(name, value)
                  or inspect_progress_manifest(name, value)
