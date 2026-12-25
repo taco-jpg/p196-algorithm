@@ -16,13 +16,14 @@ set_option maxRecDepth 10000
 set_option maxHeartbeats 4000000
 
 -- Reuse the exact existing head10 reverse-tail implication.
+macro "ffba_six13_head_ten_reverse_zero" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightPhaseFifteenHeadTenSecondPhysical
+    `UniformCapLeftTailDynamics.head_ten_reverse_zero))
+
 private theorem head_ten_reverse_zero (a e c x b : Nat)
     (hs : PhaseFifteenNineteenHeadState a e c x b) (hx : x=10) : b=0 := by
-  run_tac
-    let n := Lean.mkPrivateNameCore
-      `P196.UniformCapLeftTailDynamics.RootEightPhaseFifteenHeadTenSecondPhysical
-      `UniformCapLeftTailDynamics.head_ten_reverse_zero
-    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n) a e c x b hs hx))
+  exact ffba_six13_head_ten_reverse_zero a e c x b hs hx
 
 /-- The same phase12 row and same B cannot have phase13 head6/second13
 in the phase15 head10 branch. No phase10 or width assumption is added. -/

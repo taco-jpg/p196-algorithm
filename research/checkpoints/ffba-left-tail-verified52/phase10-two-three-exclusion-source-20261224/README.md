@@ -8,4 +8,6 @@ The same aligned T11 has head15/16,17/18,or9, with its actual reverse0 quotient 
 
 The physical consumer preserves the same Q,V,B, complete Q10 terminal5/14, Q13/Q14 identities 和 original trace. It reuses the existing private head10 reverse-tail implication with every explicit argument. Private normalization/phase10 bound helpers are imported by exact names rather than re-establishing their mathematics.
 
-Raw SHAbe7b6ecbb7b5bbdc611fecf3b7d57597db09c5ae7e7553c626484ab6d925432a; physical SHA870905cb08fa37b4278db8f66807b047714964f1d705ff0f1bcd1d2b18346f86. No numerical discovery query or proof execution occurred. P196 remains unresolved.
+Raw SHA2c477687f105b2bd7b172b71220258a482afdeb87f25543d1c2aed33550f9bc2; physical SHAf2e6bf538a09a80c13312b1a76501e5a5fe473f224fd83cfe8d14ae539a720ad. No numerical discovery query or proof execution occurred. P196 remains unresolved.
+
+All ten private API wrappers use the established term-macro pattern with exact explicit arguments. The unexecuted evaluator versions are preserved separately. The mathematical bodies 和 public headers are unchanged.

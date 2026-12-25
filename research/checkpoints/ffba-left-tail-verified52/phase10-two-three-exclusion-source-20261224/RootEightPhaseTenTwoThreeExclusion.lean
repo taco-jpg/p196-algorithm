@@ -13,23 +13,30 @@ set_option Elab.async false
 set_option maxRecDepth 10000
 set_option maxHeartbeats 5000000
 
+macro "ffba_two3_first10" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightPhaseTenTwoEightExclusion
+    `UniformCapLeftTailDynamics.PhaseTenTwoEightExclusion.first10))
+
 private theorem first10 (r : Nat) (A : List Nat) (z : Nat) :
     (phase10Prefix (r::A) z).headD 0=
       r%10+(6+(r+exitCarry A.reverse ((z+1)/10))/10) := by
-  run_tac
-    let n := Lean.mkPrivateNameCore
-      `P196.UniformCapLeftTailDynamics.RootEightPhaseTenTwoEightExclusion
-      `UniformCapLeftTailDynamics.PhaseTenTwoEightExclusion.first10
-    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n) r A z))
+  exact ffba_two3_first10 r A z
+
+macro "ffba_two3_second10" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightPhaseTenTwoEightExclusion
+    `UniformCapLeftTailDynamics.PhaseTenTwoEightExclusion.second10))
 
 private theorem second10 (r a : Nat) (A : List Nat) (z : Nat) :
     (phase10Prefix (r::a::A) z).tail.headD 0=
       (a+r/10)%10+(r+exitCarry (a::A).reverse ((z+1)/10))%10 := by
-  run_tac
-    let n := Lean.mkPrivateNameCore
-      `P196.UniformCapLeftTailDynamics.RootEightPhaseTenTwoEightExclusion
-      `UniformCapLeftTailDynamics.PhaseTenTwoEightExclusion.second10
-    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n) r a A z))
+  exact ffba_two3_second10 r a A z
+
+macro "ffba_two3_phase10_nine_second" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightPhaseTenTwoEightExclusion
+    `UniformCapLeftTailDynamics.PhaseTenTwoEightExclusion.phase10_nine_second))
 
 private theorem phase10_nine_second
     (R : List Nat) (z : Nat) (hz : z=5 ∨ z=14)
@@ -38,65 +45,67 @@ private theorem phase10_nine_second
       ((phase10Prefix R z).tail.headD 0=13 →
         (phase10Prefix R z).tail.tail≠[] ∧
         (phase10Prefix R z).tail.tail.headD 0≤9) := by
-  run_tac
-    let n := Lean.mkPrivateNameCore
-      `P196.UniformCapLeftTailDynamics.RootEightPhaseTenTwoEightExclusion
-      `UniformCapLeftTailDynamics.PhaseTenTwoEightExclusion.phase10_nine_second
-    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n) R z hz hR hh))
+  exact ffba_two3_phase10_nine_second R z hz hR hh
+
+macro "ffba_two3_first12" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightPhaseTenTwoEightExclusion
+    `UniformCapLeftTailDynamics.PhaseTenTwoEightExclusion.first12))
 
 private theorem first12 (u : Nat) (A : List Nat) :
     (phase12Prefix (u::A)).headD 0=
       u%10+(2+(u+exitCarry A.reverse 0)/10) := by
-  run_tac
-    let n := Lean.mkPrivateNameCore
-      `P196.UniformCapLeftTailDynamics.RootEightPhaseTenTwoEightExclusion
-      `UniformCapLeftTailDynamics.PhaseTenTwoEightExclusion.first12
-    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n) u A))
+  exact ffba_two3_first12 u A
+
+macro "ffba_two3_second12" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightPhaseTenTwoEightExclusion
+    `UniformCapLeftTailDynamics.PhaseTenTwoEightExclusion.second12))
 
 private theorem second12 (u r : Nat) (D : List Nat) :
     (phase12Prefix (u::r::D)).tail.headD 0=
       (r+u/10)%10+(u+exitCarry (r::D).reverse 0)%10 := by
-  run_tac
-    let n := Lean.mkPrivateNameCore
-      `P196.UniformCapLeftTailDynamics.RootEightPhaseTenTwoEightExclusion
-      `UniformCapLeftTailDynamics.PhaseTenTwoEightExclusion.second12
-    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n) u r D))
+  exact ffba_two3_second12 u r D
+
+macro "ffba_two3_third12" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightPhaseTenTwoEightExclusion
+    `UniformCapLeftTailDynamics.PhaseTenTwoEightExclusion.third12))
 
 private theorem third12 (u r w : Nat) (D : List Nat) :
     (phase12Prefix (u::r::w::D)).tail.tail.headD 0=
       (w+(r+u/10)/10)%10+(r+exitCarry (w::D).reverse 0)%10 := by
-  run_tac
-    let n := Lean.mkPrivateNameCore
-      `P196.UniformCapLeftTailDynamics.RootEightPhaseTenTwoEightExclusion
-      `UniformCapLeftTailDynamics.PhaseTenTwoEightExclusion.third12
-    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n) u r w D))
+  exact ffba_two3_third12 u r w D
+
+macro "ffba_two3_high_two" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightPhaseTwelveSixThirteenExclusion
+    `UniformCapLeftTailDynamics.PhaseTwelveSixThirteenExclusion.high_two))
 
 private theorem high_two (a b : Nat) (D : List Nat) (k : Nat) :
     (digits (a::b::D).reverse k).reverse =
       (a+exitCarry (b::D).reverse k)%10::
         (b+exitCarry D.reverse k)%10::(digits D.reverse k).reverse := by
-  run_tac
-    let n := Lean.mkPrivateNameCore
-      `P196.UniformCapLeftTailDynamics.RootEightPhaseTwelveSixThirteenExclusion
-      `UniformCapLeftTailDynamics.PhaseTwelveSixThirteenExclusion.high_two
-    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n) a b D k))
+  exact ffba_two3_high_two a b D k
+
+macro "ffba_two3_third14" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightPhaseTwelveSixThirteenExclusion
+    `UniformCapLeftTailDynamics.PhaseTwelveSixThirteenExclusion.third14))
 
 private theorem third14 (a b c : Nat) (D : List Nat) :
     (phase14Prefix (a::b::c::D)).tail.tail.headD 0 =
       (c+(b+a/10)/10)%10+(b+exitCarry (c::D).reverse 0)%10 := by
-  run_tac
-    let n := Lean.mkPrivateNameCore
-      `P196.UniformCapLeftTailDynamics.RootEightPhaseTwelveSixThirteenExclusion
-      `UniformCapLeftTailDynamics.PhaseTwelveSixThirteenExclusion.third14
-    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n) a b c D))
+  exact ffba_two3_third14 a b c D
+
+macro "ffba_two3_reverse_zero_head_upper" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightPhaseTwelveSixThirteenExclusion
+    `UniformCapLeftTailDynamics.PhaseTwelveSixThirteenExclusion.reverse_zero_head_upper))
 
 private theorem reverse_zero_head_upper (L : List Nat) (i : Nat)
     (h : exitCarry L.reverse i=0) : L.headD 0≤9 := by
-  run_tac
-    let n := Lean.mkPrivateNameCore
-      `P196.UniformCapLeftTailDynamics.RootEightPhaseTwelveSixThirteenExclusion
-      `UniformCapLeftTailDynamics.PhaseTwelveSixThirteenExclusion.reverse_zero_head_upper
-    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n) L i h))
+  exact ffba_two3_reverse_zero_head_upper L i h
 
 private theorem third10 (r a b : Nat) (D : List Nat) (z : Nat) :
     (phase10Prefix (r::a::b::D) z).tail.tail.headD 0 =
