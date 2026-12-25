@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Synthetic case-bound fixtures only. No network, Git, Lean or original bytes."""
+import ast, base64, hashlib, json, stat, sys, types, urllib.error
+from pathlib import Path
+
+def run_fixtures(payload):
+    hook=types.ModuleType("expected_head_hook")
+    hook.__file__="/synthetic/expected_head_hook.py"
+    exec(compile(payload["hook"],hook.__file__,"exec"),hook.__dict__)
+    sys.modules["expected_head_hook"]=hook
+    module=types.ModuleType("physical2_synthetic_controller")
+    module.__file__="/synthetic/research/checkpoints/packet/transport/archive_original.py"
+    exec(compile(payload["controller"],module.__file__,"exec"),module.__dict__)
+    results=[]
+    def check(name, condition):
+        if not condition: raise AssertionError(name)
+        results.append({"check":name,"status":"PASS"})
+    def reject(name, action, expected):
+        try:
+            action()
+        except module.Stop as error:
+            check(name,str(error)==expected)
+        else:
+            raise AssertionError(name+": accepted")
+    baseline=module.self_test()
+    check("unchanged original self-test counts",baseline["tests"]=={"accepted":6,"rejected":32})
+    check("exact original archive byte ceiling",module.MAX_ARCHIVE==module.ORIGINAL["artifact_bytes"]==77848984)
+    check("exact chunk count and terminal chunk",((module.MAX_ARCHIVE+module.CHUNK-1)//module.CHUNK,module.MAX_ARCHIVE%module.CHUNK)==(38,254360))
+    check("bounded carrier count derived from unchanged directory cap",module.MAX_FILES==module.MAX_MEMBERS+38+14==292)
+    check("other resource bounds retained",(module.MAX_MEMBER,module.MAX_TOTAL,module.MAX_MEMBERS,module.MAX_API,module.CHUNK,module.BUDGET)==(67108864,268435456,240,16777216,2097152,1200))
+    reject("unfrozen saved request rejects",lambda:module.validate_request(payload["request"]),"UNFROZEN_REQUEST")
+
+    def metadata_fixture(job_conclusion):
+        ex=object.__new__(module.Export)
+        ex.metadata={}
+        ex.write_receipt=lambda:None
+        original=module.ORIGINAL
+        run={"id":original["run_id"],"run_attempt":1,"head_sha":original["head_sha"],
+             "head_branch":"research/serotine95-mixed-prefix-20261224","status":"completed","conclusion":"failure","event":"push"}
+        job={"id":original["job_id"],"run_id":original["run_id"],"head_sha":original["head_sha"],"status":"completed","conclusion":job_conclusion}
+        artifact={"id":original["artifact_id"],"size_in_bytes":original["artifact_bytes"],"digest":"sha256:"+original["artifact_sha256"],
+                  "expired":False,"workflow_run":{"id":original["run_id"],"head_sha":original["head_sha"]}}
+        calls=[]
+        def fake_api(method,path,body=None,allow404=False):
+            calls.append((method,path))
+            if path=="/actions/runs/"+str(original["run_id"])+"/attempts/1": value=run
+            elif path=="/actions/jobs/"+str(original["job_id"]): value=job
+            elif path=="/actions/artifacts/"+str(original["artifact_id"]): value=artifact
+            else: raise AssertionError("Unexpected fixture route")
+            return value,json.dumps(value).encode()
+        ex.api=fake_api
+        ex.original_metadata()
+        check("fixed failed run and failed job accepted with three synthetic metadata calls",len(calls)==3 and len(ex.metadata)==3)
+    metadata_fixture("failure")
+    reject("successful job cannot replace original failed job",lambda:metadata_fixture("success"),"ORIGINAL_JOB_STATUS")
+
+    ex=object.__new__(module.Export)
+    ex.entries={}
+    ex.created={}
+    ex.write_receipt=lambda:None
+    def fake_blob_api(method,path,body=None,allow404=False):
+        if method!="POST" or path!="/git/blobs": raise AssertionError("Unexpected fake blob route")
+        return {"sha":module.git_blob(base64.b64decode(body["content"]))},b"{}"
+    ex.api=fake_blob_api
+    for index in range(module.MAX_FILES):
+        ex.blob("synthetic/"+str(index)+".txt",b"","synthetic-empty-fixture")
+    check("292 carrier leaves accepted without network",len(ex.entries)==292)
+    reject("293rd carrier leaf rejects",lambda:ex.blob("synthetic/overflow.txt",b"","synthetic-empty-fixture"),"CARRIER_FILE_LIMIT")
+
+    def info(index,size=1):
+        value=module.zipfile.ZipInfo("synthetic/"+str(index))
+        value.file_size=size
+        value.compress_size=size
+        value.external_attr=(stat.S_IFREG|0o644)<<16
+        return value
+    module.validate_infos([info(i) for i in range(240)])
+    check("240 original directory members accepted",True)
+    reject("241 original directory members reject",lambda:module.validate_infos([info(i) for i in range(241)]),"ZIP_MEMBER_COUNT_LIMIT")
+    module.validate_infos([info(0,67108864)])
+    check("64 MiB individual member ceiling retained",True)
+    reject("individual member above 64 MiB rejects",lambda:module.validate_infos([info(0,67108865)]),"ZIP_MEMBER_LIMIT")
+    module.validate_infos([info(i,67108864) for i in range(4)])
+    check("256 MiB aggregate uncompressed ceiling retained",True)
+    reject("aggregate above 256 MiB rejects",lambda:module.validate_infos([info(i,67108864) for i in range(4)]+[info(4,1)]),"ZIP_TOTAL_SIZE_LIMIT")
+
+    class Sink:
+        def __enter__(self): return self
+        def __exit__(self,*args): return False
+        def write(self,data): return len(data)
+    class FakeArchive:
+        def __truediv__(self,name):
+            if name!="original.zip": raise AssertionError("Unexpected fake local file")
+            return self
+        def open(self,mode):
+            if mode!="xb": raise AssertionError("Unexpected fake mode")
+            return Sink()
+        def read_bytes(self): return b"synthetic-return-sentinel"
+    class Response:
+        def __init__(self,size): self.remaining=size; self.status=200
+        def __enter__(self): return self
+        def __exit__(self,*args): return False
+        def read(self,size):
+            amount=min(size,self.remaining)
+            self.remaining-=amount
+            return bytes(amount)
+    class ArtifactRedirect:
+        def __init__(self): self.calls=0
+        def open(self,request,timeout):
+            self.calls+=1
+            raise urllib.error.HTTPError(request.full_url,302,"synthetic",{"Location":"https://synthetic.blob.core.windows.net/fixed"},None)
+    class Storage:
+        def __init__(self,size): self.size=size
+        def open(self,request,timeout): return Response(self.size)
+    def zero_sha(size):
+        digest=hashlib.sha256()
+        while size:
+            block=bytes(min(size,1024**2))
+            digest.update(block)
+            size-=len(block)
+        return digest.hexdigest()
+    def download_fixture(size,digest_override=None):
+        ex=object.__new__(module.Export)
+        ex.receipt={"artifact_download_attempts":0}
+        ex.out=FakeArchive()
+        ex.opener=ArtifactRedirect()
+        ex.remaining=lambda:45
+        ex.headers=lambda:{"Authorization":"synthetic-not-sent"}
+        ex.write_receipt=lambda:None
+        old_builder=module.urllib.request.build_opener
+        old_digest=module.ORIGINAL["artifact_sha256"]
+        try:
+            module.urllib.request.build_opener=lambda *args:Storage(size)
+            if digest_override is not None: module.ORIGINAL["artifact_sha256"]=digest_override
+            raw=ex.download_once()
+            check("exact 77,848,984-byte synthetic stream accepted",raw==b"synthetic-return-sentinel" and ex.receipt["original_archive_bytes"]==77848984)
+            check("synthetic stream uses one original endpoint call object",ex.opener.calls==1)
+            reject("same exporter refuses a second original request",ex.download_once,"DUPLICATE_ARTIFACT_DOWNLOAD")
+        finally:
+            module.urllib.request.build_opener=old_builder
+            module.ORIGINAL["artifact_sha256"]=old_digest
+    download_fixture(module.MAX_ARCHIVE,zero_sha(module.MAX_ARCHIVE))
+    reject("fixed archive ceiling plus one byte rejects",lambda:download_fixture(module.MAX_ARCHIVE+1),"ARCHIVE_SIZE_LIMIT")
+    reject("correct-size synthetic bytes cannot pass original digest",lambda:download_fixture(module.MAX_ARCHIVE),"ARCHIVE_BYTES_OR_DIGEST_MISMATCH")
+
+    def bindings(source):
+        lines=source.splitlines(keepends=True)
+        tree=ast.parse(source)
+        values={}
+        def walk(nodes,prefix=""):
+            for node in nodes:
+                if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)):
+                    name=prefix+node.name
+                    body="".join(lines[node.lineno-1:node.end_lineno])
+                    values[name]={"line_start":node.lineno,"line_end":node.end_lineno,
+                        "bytes":len(body.encode()),"sha256":hashlib.sha256(body.encode()).hexdigest(),
+                        "kind":"class" if isinstance(node,ast.ClassDef) else "function"}
+                    walk(node.body,name+".")
+        walk(tree.body)
+        return values
+    before=bindings(payload["baseline"])
+    after=bindings(payload["controller"])
+    changed=[name for name in before if before[name]["sha256"]!=after[name]["sha256"]]
+    check("only original metadata and commit label bodies changed",
+          set(changed)=={"Export","Export.original_metadata","Export.publish_commit"})
+    check("all declaration identities preserved",set(before)==set(after))
+    return {"schema":"p196-physical2-case-synthetic-fixtures-v1","status":"PASS",
+        "baseline_self_test":baseline,"case_checks":results,
+        "case_checks_passed":len(results),"checks_failed":0,
+        "function_bindings":{"baseline":before,"revised":after,"changed":changed},
+        "network_calls":0,"git_calls":0,"original_artifact_body_requests":0,
+        "native_proof_commands":0,"intake_validator_invocations":0,
+        "synthetic_data":"Generated zero streams only; no original bytes, no filesystem writes. Fixed digest changed only in the isolated positive fixture and restored in finally."}
+
+if __name__=="__main__":
+    payload=json.loads(sys.stdin.read())
+    print(json.dumps(run_fixtures(payload),sort_keys=True))
