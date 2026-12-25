@@ -1,0 +1,27 @@
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("phase", choices=("restore", "prepare", "freeze"))
+    for name in ("controls", "plan", "plan-sha256", "root", "source-repo"):
+        parser.add_argument("--" + name, required=True)
+    args = parser.parse_args()
+    resource_limits()
+    c = common(args)
+    receipt = c["evidence"] / (args.phase + ".json")
+    need(not os.path.lexists(receipt), "Preserve previous phase result")
+    rec = {"status": "STARTED", "phase": args.phase, "context": c["context"], "limits": LIMITS,
+           "compiler_invocations": 0, "checker_invocations": 0, "query_invocations": 0,
+           "original_intake_main_invocations": 0, "acceptance_claimed": False}
+    write_json(receipt, rec)
+    started = time.monotonic()
+    try:
+        rec.update({"restore": restore, "prepare": prepare, "freeze": freeze}[args.phase](c))
+    except BaseException as error:
+        rec.update(status="FAILED_FOUNDATION_PREPARATION_PRESERVED", error_type=type(error).__name__,
+                   error=str(error)[:1000])
+        raise
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        rec["seconds"] = time.monotonic() - started
+        write_json(receipt, rec, replace=True)
+        print(json.dumps({"phase": args.phase, "status": rec["status"], "receipt": str(receipt)},
+                         sort_keys=True), flush=True)

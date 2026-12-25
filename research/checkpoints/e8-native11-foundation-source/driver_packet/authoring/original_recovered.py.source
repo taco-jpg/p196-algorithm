@@ -1,0 +1,29 @@
+def original_recovered(c, accepted):
+    path, plan = intake_plan(c)
+    actual = accepted_metadata(c)
+    helper_path = regular(c["source_repo"], plan["intake_path"])
+    spec = importlib.util.spec_from_file_location("unchanged_original_b00", helper_path)
+    helper = importlib.util.module_from_spec(spec)
+    cwd = Path.cwd()
+    write_json(c["evidence"] / "ORIGINAL_RECOVERED_STARTED.json",
+        {"controller_sha256": B00, "input": str(accepted), "context": c["context"],
+         "actual_input": actual, "original_intake_main_invocations": 0})
+    try:
+        os.chdir(c["source_repo"])
+        with (c["evidence"] / "original-recovered.stdout.log").open("x") as out, \
+             (c["evidence"] / "original-recovered.stderr.log").open("x") as err, \
+             contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            spec.loader.exec_module(helper)
+            old_plan = helper.read_json(accepted / "source_pins.json")
+            utility = helper.utility(c["source_repo"], old_plan)
+            recovered = helper.recovered(accepted, old_plan, utility)
+        need(len(recovered["modules"]) == 615 and
+             sha(recovered["receipt_path"]) == ACCEPTED["intake_receipt_sha256"],
+             "Original b00 existing615 validation mismatch")
+        need(accepted_metadata(c) == actual, "Original615 metadata changed during validation")
+        write_json(c["evidence"] / "ORIGINAL_RECOVERED.json",
+            {"status": "PASS", "controller_sha256": B00, "accepted_input": actual,
+             "input": str(accepted), "context": c["context"], "proof_actions": 0,
+             "original_intake_main_invocations": 0, "original_receipts_rewritten": False})
+    finally:
+        os.chdir(cwd)

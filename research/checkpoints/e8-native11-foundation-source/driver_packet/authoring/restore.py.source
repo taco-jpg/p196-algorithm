@@ -1,0 +1,32 @@
+def restore(c):
+    first_attempt(c)
+    for key, archive_name in (("base", "base243.zip"), ("delta", "delta615.zip")):
+        item = ARTIFACTS[key]
+        command(c, key + "-parts", [sys.executable, str(pinned(c["controls"], HELPERS[key + "_parts"])),
+            "--manifest", str(pinned(c["controls"], item["parts_manifest"])),
+            "--manifest-sha256", item["parts_manifest"]["sha256"],
+            "--output", str(c["root"] / "inputs" / archive_name),
+            "--receipt", str(c["evidence"] / (key + "-parts.json"))], c["controls"], 90)
+        exact_archive(c["root"] / "inputs" / archive_name, item["archive"])
+    exact_native_bundle(c)
+    intake_plan(c)
+    command(c, "restore615", [sys.executable, str(pinned(c["controls"], HELPERS["delta_content"])),
+        "restore", *base_arguments(c), "--delta-archive", str(c["root"] / "inputs/delta615.zip"),
+        "--delta-archive-bytes", str(DELTA_ZIP["bytes"]), "--delta-archive-sha256", DELTA_ZIP["sha256"],
+        "--delta-manifest-sha256", DELTA_MANIFEST, "--accepted-pairs", "615",
+        "--source-plan-sha256", ACCEPTED["source_plan_sha256"],
+        "--intake-receipt-sha256", ACCEPTED["intake_receipt_sha256"],
+        "--modules-sha256", ACCEPTED["modules_sha256"], "--output", str(c["root"] / "accepted615")],
+        c["controls"], LIMITS["wall_seconds"])
+    rec = read_json(c["root"] / "accepted615/RESTORATION_ACTION.json")
+    need(rec["status"] == "EXACT_DELTA_CONTENT_TRANSPORT_RESTORE_PASS" and
+         rec["accepted_input"] == ACCEPTED and rec["producer_sha256"] == DD5,
+         "Original exact615 delta restore failed")
+    original_recovered(c, c["root"] / "accepted615/intake")
+    src = c["static"]["static/actual615_bindings.json"]
+    need(sha(src) == BINDINGS_SHA and read_json(src) == ACCEPTED, "Original binding file changed")
+    copy_file(src, c["evidence"] / "ACTUAL_INTAKE_BINDINGS.json")
+    check_source(c, "restored-final")
+    return {"status": "EXACT_SOURCE_AND_ORIGINAL615_RESTORED", "accepted_input": ACCEPTED,
+            "original_b00_recovered_invoked": True, "original_intake_main_invocations": 0,
+            "original_receipts_rewritten": False}

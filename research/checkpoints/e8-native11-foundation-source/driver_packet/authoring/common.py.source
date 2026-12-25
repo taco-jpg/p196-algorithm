@@ -1,0 +1,61 @@
+def common(a):
+    if not __debug__:
+        raise RuntimeError("Python optimization is not permitted")
+    controls, repo, root = (Path(x).absolute() for x in (a.controls, a.source_repo, a.root))
+    for p in (controls, repo, root):
+        need(p == p.resolve() and not p.is_symlink(), "Aliased root")
+    need(controls.is_dir() and repo.is_dir() and root.is_dir(), "Missing YAML-provided root")
+    for x, y in ((root, controls), (root, repo)):
+        need(not x.is_relative_to(y) and not y.is_relative_to(x), "Overlapping roots")
+    need(controls != repo and not controls.is_relative_to(repo), "Source checkout contains controls")
+    if repo.is_relative_to(controls):
+        need(repo == controls / "e8-foundation-prepare-source", "Unexpected nested source checkout")
+    pp = Path(a.plan).absolute()
+    need(pp.is_relative_to(controls), "Plan must be inside controls checkout")
+    need(sha(regular(controls, pp.relative_to(controls).as_posix())) == digest(a.plan_sha256),
+         "Wrapper plan mismatch")
+    p = read_json(pp)
+    need(set(p) == PLAN_KEYS and p["schema"] == SCHEMA and p["binding_status"] == "FROZEN_READY",
+         "Unexpected plan schema or state")
+    for key, value in (("repository", REPO), ("branch", BRANCH), ("workflow_path", WORKFLOW),
+            ("helpers", HELPERS), ("artifacts", ARTIFACTS), ("source", SOURCE_BINDING),
+            ("original_intake", ORIGINAL_INTAKE), ("accepted_input", ACCEPTED),
+            ("foundation", FOUNDATION), ("limits", LIMITS)):
+        need(p[key] == value, "Fixed binding mismatch: " + key)
+    need(p["runner"]["path"] == C11 + "/hosted_foundation_prepare.py", "Runner publication path changed")
+    need(pinned(controls, p["runner"]) == Path(__file__).resolve(), "Runner identity mismatch")
+    for binding in HELPERS.values():
+        pinned(controls, binding)
+    for item in ARTIFACTS.values():
+        pinned(controls, item["parts_manifest"])
+    pinned(controls, SOURCE_BINDING["bundle"])
+    pinned(controls, ORIGINAL_INTAKE["plan"])
+    static = validate_static(controls)
+    need(os.environ.get("GITHUB_REPOSITORY") == REPO and os.environ.get("GITHUB_REF_NAME") == BRANCH,
+         "Wrong workflow repository or branch")
+    need(os.environ.get("GITHUB_RUN_ATTEMPT") == "1", "Only original attempt is permitted")
+    need(os.environ.get("GITHUB_EVENT_NAME") == "push" and
+         os.environ.get("GITHUB_JOB") == "foundation-prepare", "Wrong workflow event or job")
+    run = os.environ.get("GITHUB_RUN_ID", "")
+    need(re.fullmatch(r"[1-9][0-9]{0,19}", run), "Invalid actual run ID")
+    context = {"repository": REPO, "branch": BRANCH, "workflow_path": WORKFLOW,
+        "workflow_source_commit": digest(os.environ.get("GITHUB_SHA", ""), 40),
+        "run_id": run, "run_attempt": "1"}
+    evidence = root / "evidence"
+    need(evidence.is_dir() and evidence == evidence.resolve(), "Missing owned evidence root")
+    preflight = read_json(regular(root, "evidence/JOB_STARTED.json"))
+    need(preflight["status"] == "STARTED" and preflight["wrapper_plan_sha256"] == a.plan_sha256,
+         "Preflight status or plan differs")
+    need(all(preflight["context"].get(k) == v for k, v in context.items()), "Preflight context differs")
+    identity = {"context": context, "wrapper_plan_sha256": a.plan_sha256,
+                "controls": str(controls), "source_repo": str(repo), "work_root": str(root)}
+    if a.phase == "restore":
+        for name in ("inputs", "accepted615", "d3_stage", "foundation_bundle", "staging", "freeze"):
+            need(not os.path.lexists(root / name), "Preserve previous phase output")
+        (root / "inputs").mkdir()
+        write_json(evidence / "RUNNER_CONTEXT.json", identity)
+    else:
+        need(read_json(regular(root, "evidence/RUNNER_CONTEXT.json")) == identity,
+             "Missing or different original runner context")
+    return {"controls": controls, "source_repo": repo, "root": root, "static": static,
+            "evidence": evidence, "context": identity, "plan": p, "phase": a.phase}
