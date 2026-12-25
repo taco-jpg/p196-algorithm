@@ -9,10 +9,19 @@ set_option Elab.async false
 set_option maxHeartbeats 8000000
 set_option maxRecDepth 100000
 
+private theorem fourth_preimage_checked :
+    ∀ s : Fin 2, ∀ d : Fin 19, ∀ p : Fin 2,
+    let c : Nat := if s.val=0 then 5 else 14
+    (d.val+c/10)%10+(c+(d.val+p.val)/10)%10=7 →
+      d.val=2 ∨ d.val=11 := by
+  decide +kernel
+
 private theorem fourth_preimage (c d p : Nat)
     (hc : c=5 ∨ c=14) (hd : d≤18) (hp : p≤1)
     (hu : (d+c/10)%10+(c+(d+p)/10)%10=7) : d=2 ∨ d=11 := by
-  rcases hc with rfl|rfl <;> omega
+  rcases hc with rfl|rfl
+  · exact fourth_preimage_checked ⟨0,by decide⟩ ⟨d,by omega⟩ ⟨p,by omega⟩ hu
+  · exact fourth_preimage_checked ⟨1,by decide⟩ ⟨d,by omega⟩ ⟨p,by omega⟩ hu
 
 private theorem following_upper (d e l p : Nat)
     (hd : d=2 ∨ d=11) (he : e≤18) (hp : p≤1) :
