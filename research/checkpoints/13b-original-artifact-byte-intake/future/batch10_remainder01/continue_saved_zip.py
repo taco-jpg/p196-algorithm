@@ -116,6 +116,7 @@ progress = {
     "new_records": [],
     "requests": [],
     "pending": None,
+    "forbidden_repost_git_blob_ids": [],
     "accounting": {
         "original_artifact_transfers_before": 1, "original_artifact_transfers_this_job": 0,
         "partial_member_passes_before": 1, "complete_member_passes_before": 0,
@@ -187,6 +188,9 @@ def decode_blob(value, expected_sha1, expected_sha256=None, expected_bytes=None)
     return raw
 def preserve_unpublished(name, raw, kind, prior_post_unknown=False):
     expected = {"name": name, "git_blob_sha1": blob_id(raw), "sha256": sha(raw), "bytes": len(raw)}
+    if prior_post_unknown and expected["git_blob_sha1"] not in progress["forbidden_repost_git_blob_ids"]:
+        progress["forbidden_repost_git_blob_ids"].append(expected["git_blob_sha1"])
+        preserve_progress()
     local = OUT / "member_bytes" / expected["git_blob_sha1"]
     if not local.exists():
         atomic_write(local, raw)
@@ -201,7 +205,7 @@ def preserve_unpublished(name, raw, kind, prior_post_unknown=False):
         disposition = "EXACT_EXISTING_BLOB_REUSED_AFTER_IDENTITY_LOOKUP"
         if kind == "original_member":
             progress["accounting"]["existing_remaining_blobs_reused"] += 1
-    elif prior_post_unknown:
+    elif expected["git_blob_sha1"] in progress["forbidden_repost_git_blob_ids"]:
         progress["pending"]["state"] = "CURRENT_LOOKUP404_PRIOR_POST_OUTCOME_REMAINS_UNKNOWN_NO_REPOST"
         preserve_progress()
         disposition = "SAVED_ZIP_AND_LOCAL_BYTES_ONLY_PRIOR_POST_OUTCOME_UNKNOWN"
@@ -275,6 +279,7 @@ try:
         "original_metadata": records[0], "archive": records[1],
         "prior_failure_manifest": C["failure_manifest"],
         "prior_partial_manifest": C["partial_manifest"],
+        "forbidden_repost_git_blob_ids": list(progress["forbidden_repost_git_blob_ids"]),
         "members": members, "member_count": len(members),
         "expected_pinned_member_matches": matches,
         "transport_accounting": dict(progress["accounting"],
