@@ -1,6 +1,6 @@
 # Shared sixth-column restrictions for the C5 source48 branch
 
-Status: PENDING CANONICAL VERIFICATION
+Status: LEAN-VERIFIED for the registered endpoints and their stated hypotheses.
 
 ## Original actual-row hypotheses
 
@@ -39,3 +39,13 @@ The moving edge initially permits sixth `w=11`; the preceding actual46 bound exc
 `Terminal48C5BackFinite.lean` contains four symbolic implications: the two predecessor restrictions, the earlier sixth bound, 和 the adjacent-edge classification. `Terminal48C5Back.lean` exposes `caps_phase48_c_five_history` 和 `caps_phase49_c_five_sixth_branches`. They instantiate the accepted `caps_window_partial_edge`, `caps_scalar_tail`, `caps_head_bulk_except45`, 和 exact same-row carry recurrence.
 
 The six registered endpoints use only bounded symbolic equations 和 the established literal ports; no22/58-row census, solver, constructor or native payload is introduced. This is a necessary restriction for the displayed C5 source, not a full C5 exclusion, a cap witness, or a resolution of P196. The existing verified source tree 和 frozen23/50 packets remain unchanged.
+
+<!-- w20-post23-31:start -->
+
+## Changed-only canonical verification
+
+Verification: source 186a3e7aa576fc345706d59a7d2f8dc7be610c2b against adopted accepted foundation 50c9b5e5f5a7872302ffd8e61d67d1b0f0106ee5 passed the unchanged verifier for31 new modules,21 groups and63 endpoints. All31 received first official replay. All112 authentic foundation objects and75 prior selected keys remained unchanged, with zero new foundation compiler/checker invocations. Thirty genuine unreplayed objects were retained without recompilation; the remaining module was prebuilt in dependency order with complete compiler output retained before canonical verification. All five original compilation cost histories (7+7+10+2+4 objects) were added to their first official replay costs. Failed original-source, diagnostic and later prebuild costs remain separately preserved history. The seven peer ledger absences retain their original receipt-authenticated object provenance. Only the two Fourth53 entries read from the genuine original saved ledger were merged before this gate. Historical object-bound resource costs and original limit qualifications remain explicit; the new modules satisfy the unchanged6GiB/1200-second resource contract. No cap witness or P196 resolution is asserted.
+
+[Canonical receipt](research/W20Post23Integration/verification.json) | [Source manifest](research/W20Post23Integration/source_manifest.json) | [Object and resource binding](research/W20Post23Integration/cache-binding.json)
+
+<!-- w20-post23-31:end -->
