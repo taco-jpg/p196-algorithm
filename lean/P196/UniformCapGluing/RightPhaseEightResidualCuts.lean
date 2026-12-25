@@ -663,7 +663,11 @@ private theorem high16_thirteen (q k : Nat) (hq : q≤18) (hk : k≤1)
   have hc : (q+k)/10≤1 := by omega
   have hm : (16+(q+k)/10)%10=6+(q+k)/10 := by omega
   rw [hm] at h
-  omega
+  rcases carry_cases ((q+k)/10) hc with zero|one
+  · rw [zero] at h
+    exact Or.inl (by omega)
+  · rw [one] at h
+    exact Or.inr (by omega)
 
 private theorem high16_sixteen (q k : Nat) (hq : q≤18) (hk : k≤1)
     (h : highPairValue 16 q 1 k=16) : q=18 := by
@@ -730,7 +734,11 @@ private theorem high2_nine (q k : Nat) (hq : q≤18) (hk : k≤1)
   have hc : (q+k)/10≤1 := by omega
   have hm : (2+(q+k)/10)%10=2+(q+k)/10 := by omega
   rw [hm] at h
-  omega
+  rcases carry_cases ((q+k)/10) hc with zero|one
+  · rw [zero] at h
+    exact Or.inl (by omega)
+  · rw [one] at h
+    exact Or.inr (by omega)
 
 private def FiveTrace (Q : Nat → Nat) : Prop :=
   (Q 0=9 ∨ Q 0=18) ∧ Q 1=11 ∧ Q 2=3 ∧
@@ -1059,11 +1067,26 @@ theorem right228_root22_head17_residual_third_histories
   rcases raw with ⟨h6,hq0,hq1,hq2,hq3,hq4,hq5⟩ |
     ⟨h6,hq0,hq1,hq2,hq3,hq4,hq5⟩ |
     ⟨h6,hq0,hq1,hq2,hq3,hq4,hq5⟩
-  · have root : coeff (R 0) 2=9 := by rcases hq0 with hh|hh <;> omega
+  · have root : coeff (R 0) 2=9 := by
+      change coeff (R 0) 2=9 ∨ coeff (R 0) 2=18 at hq0
+      rcases hq0 with nine|eighteen
+      · exact nine
+      · rw [eighteen] at upper
+        omega
     exact Or.inl ⟨h6,root,hq1,hq2,hq3,hq4,hq5⟩
-  · have root : coeff (R 0) 2=9 := by rcases hq0 with hh|hh <;> omega
+  · have root : coeff (R 0) 2=9 := by
+      change coeff (R 0) 2=9 ∨ coeff (R 0) 2=18 at hq0
+      rcases hq0 with nine|eighteen
+      · exact nine
+      · rw [eighteen] at upper
+        omega
     exact Or.inr (Or.inl ⟨h6,root,hq1,hq2,hq3,hq4,hq5⟩)
-  · have root : coeff (R 0) 2=7 := by rcases hq0 with hh|hh <;> omega
+  · have root : coeff (R 0) 2=7 := by
+      change coeff (R 0) 2=7 ∨ coeff (R 0) 2=16 at hq0
+      rcases hq0 with seven|sixteen
+      · exact seven
+      · rw [sixteen] at upper
+        omega
     exact Or.inr (Or.inr ⟨h6,root,hq1,hq2,hq3,hq4,hq5⟩)
 
 private theorem select_five_history (Q : Nat → Nat)
