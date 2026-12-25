@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preserve the actual four-module central-one result and both complete authenticated original authorities."""
+"""Preserve exact original compiled4/partial1 history, continuation3 replays/full4 audits, and both complete accepted authorities."""
 import hashlib
 import importlib.util
 import json
@@ -38,7 +38,8 @@ for module in [*[row["module"] for row in manifest["targets"]],
 paths += [path.as_posix() for path in packet.rglob("*") if path.is_file()]
 for name in sorted(set(paths)):
     copy(root / name, name)
-for suffix in ("verification.json", "verification.log", "intake.json", "acceptance.json"):
+for suffix in ("verification.json", "verification.log", "intake.json", "acceptance.json",
+               "resume-prepare.json", "resume-intake.json"):
     name = "serotine90-nine-fifteen-central-one-ancestry-" + suffix
     copy(tmp / name, name)
 
@@ -71,6 +72,39 @@ for tag in t.PRODUCER_TAGS:
             custody_errors.append({"donor": tag, "path": name, "expected": identity,
                                    "copied": copied.get(prefix + name)})
 
+# Preserve every authenticated member of the original interrupted run.
+# This is custody only; its missing acceptance is never treated as a success.
+resume_original = tmp / (t.APPLICATION_RUNTIME + "-resume-original")
+resume_binding_path = resume_original / "artifact-bindings.json"
+resume_custody = {"original_run_id": "51862043464", "source_commit": "7ef5f7adc24a01c662c888706502c2c16d0aa065",
+                  "original_member_count": 0, "retained_member_count": 0, "errors": []}
+if resume_binding_path.is_file() and not resume_binding_path.is_symlink():
+    raw = resume_binding_path.read_bytes()
+    t.check_pin(raw, (2502828, "39aaa2ff9d6166fb1d5daf98e369504670d70274165ab2fed5d27ec12a027ae5"),
+                "Original interrupted binding")
+    assert t.git_blob(raw) == "f04a1ff0caa8cf4179754bbd22f79280d24be53e"
+    original_bound = json.loads(raw)
+    assert original_bound["source_commit"] == resume_custody["source_commit"]
+    assert str(original_bound["run_id"]) == "51862043464"
+    assert str(original_bound["run_attempt"]) == "1"
+    assert len(original_bound["files"]) == 7885
+    assert original_bound["missing"] == [t.APPLICATION_RUNTIME + "-acceptance.json"]
+    assert original_bound["custody_errors"] == []
+    resume_custody["original_member_count"] = len(original_bound["files"]) + 1
+    for name in sorted(original_bound["files"]):
+        destination_name = "original/resume/" + name
+        copy(t.safe_path(resume_original, name), destination_name)
+        if copied.get(destination_name) != original_bound["files"][name]:
+            resume_custody["errors"].append(name)
+    copy(resume_binding_path, "original/resume/artifact-bindings.json")
+    assert copied.get("original/resume/artifact-bindings.json") == t.record(raw)
+    resume_custody["retained_member_count"] = sum(name.startswith("original/resume/") for name in copied)
+    assert resume_custody["retained_member_count"] == resume_custody["original_member_count"]
+else:
+    resume_custody["errors"].append("Original interrupted artifact binding unavailable")
+custody_errors.extend({"original_resume": name} for name in resume_custody["errors"])
+
+
 binding = {
     "source_commit": os.environ["GITHUB_SHA"],
     "run_id": os.environ["GITHUB_RUN_ID"],
@@ -78,14 +112,17 @@ binding = {
     "files": copied,
     "missing": sorted(set(missing)),
     "custody_errors": custody_errors,
-    "scope": "Four fresh modules receive four FIRST official SAME-object replays and four complete 23/17/26/13-argument audits. Source-level axiom prints have counts4/1/1/1, with only the four selected public endpoints in the official audit registry. The actual imported closure has22 modules;30 accepted originals remain restored custody with210 original products and20 ownership files. The genuine5937-byte uniform ledger is the only installed ledger; all selected memberships are observed from its authenticated bytes and only the four fresh keys may be added. The separate3888-byte history ledger is retained unchanged as evidence. Both complete original2/2/2 acceptances, the uniform compiled-core preparation/admission and first-replay provenance, and the three actual-history original producer branches remain separate and complete. All accepted source/product bytes and filesystem identities are protected; accepted-input build/replay and synthetic ledger entries are forbidden. Four conditional modules preserve the complete 23/17/26/13-argument theorem types. The common-width G/NG/NG/NG result excludes the three additional central-one suffix cases; the growing-pair result excludes all four central-one choices; the all-clock bridge and actual canonical196 attachment retain the SAME full finite joins and geometry. Their target has prefix9910, the stated nine strip, tail4,(8 or17),(7 or16),5,9,13,11, width2*j+14 and j>=14. The actual attachment derives its required past times and rows from the canonical196 input, with no additional time or predecessor-existence premise. The imported private constants are reused from accepted modules. No whole F8 exclusion, original196 resolution, or actual central-zero existence claim is made.",
+    "original_resume_custody": resume_custody,
+    "scope": "Original518620 compiled all four source-identical modules and completed one official SAME-object first replay before timeout. This continuation preserves its exact28 products and genuine6231-byte partial ledger, performs only three pending first replays and all four complete23/17/26/13 imported audits, and forbids rebuilding any of the238 restored products. The separate5937-byte uniform and3888-byte history ledgers remain unchanged original evidence. Both complete accepted2/2/2 authority chains and every7885 bound member plus binding of the interrupted original run are retained. Canonical source rules and allowed axioms are unchanged. The ordinary proof closures and public interfaces remain exact. Every mathematical statement is conditional on its displayed physical/actual premises; original196 is unresolved.",
 }
 (out / "artifact-bindings.json").write_text(json.dumps(binding, indent=2) + "\n")
 print(json.dumps({"copied_files": len(copied), "missing": binding["missing"], "custody_errors": custody_errors}))
 pins = {}
 for name in ("artifact-bindings.json", "serotine90-nine-fifteen-central-one-ancestry-verification.json",
              t.LEDGER, "serotine90-nine-fifteen-central-one-ancestry-acceptance.json",
-             "serotine90-nine-fifteen-central-one-ancestry-intake.json"):
+             "serotine90-nine-fifteen-central-one-ancestry-intake.json",
+             "serotine90-nine-fifteen-central-one-ancestry-resume-prepare.json",
+             "serotine90-nine-fifteen-central-one-ancestry-resume-intake.json"):
     path = out / name
     if path.is_file():
         data = path.read_bytes()

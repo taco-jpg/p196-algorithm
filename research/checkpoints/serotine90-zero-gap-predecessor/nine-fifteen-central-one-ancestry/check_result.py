@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bind four first replays and complete23/17/26/13 audits; preserve210 original products."""
+"""Complete the exact original four-module verification: preserve1 prior replay, perform3 pending replays, audit4 complete public types, and protect238 original products."""
 import importlib.util
 import json
 import os
@@ -15,6 +15,16 @@ assert spec is not None and spec.loader is not None
 t = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(t)
 t.require_application_target_pins()
+resume_spec = importlib.util.spec_from_file_location("central_one_original_resume", packet / "resume_original.py")
+assert resume_spec is not None and resume_spec.loader is not None
+resume_authority = importlib.util.module_from_spec(resume_spec)
+resume_spec.loader.exec_module(resume_authority)
+resume = resume_authority.validate_resume(root, tmp, after=True)
+assert len(resume["prior_accepted_module_keys"]) == 1
+assert len(resume["pending_module_keys"]) == 3
+assert set(resume["prior_accepted_module_keys"]).isdisjoint(resume["pending_module_keys"])
+assert resume["original_module_keys"] == {**resume["prior_accepted_module_keys"], **resume["pending_module_keys"]}
+assert set(resume["original_module_keys"]) == set(t.APPLICATION_MODULES)
 assert manifest["restorer_source_git_blob"] == t.git_blob((packet / "restore_inputs.py").read_bytes())
 assert manifest == t.expected_manifest(manifest["restorer_source_git_blob"], manifest["base_commit"])
 assert isinstance(manifest["base_commit"], str) and re.fullmatch(r"[0-9a-f]{40}", manifest["base_commit"])
@@ -42,8 +52,11 @@ assert report["requested_audit_projects"] == [t.APPLICATION_PROJECT]
 assert report["phases"]["build"]["selected_module_count"] == 4
 assert report["phases"]["axioms"]["endpoint_entries_checked"] == len(t.APPLICATION_AUDITS) == 4
 replay = report["phases"]["kernel_replay"]
-assert replay["module_count"] == replay["requested_replay_count"] == 4
-assert replay["accepted_unchanged_count"] == replay["incomplete_count"] == 0
+assert replay["module_count"] == 4
+assert replay["requested_replay_count"] == len(resume["pending_module_keys"]) == 3
+assert replay["accepted_unchanged_count"] == len(resume["prior_accepted_module_keys"]) == 1
+assert replay["incomplete_count"] == 0
+assert replay["accepted_module_keys"] == resume["original_module_keys"]
 assert set(replay["accepted_module_keys"]) == set(t.APPLICATION_MODULES)
 audit = report["endpoint_audits"][t.APPLICATION_PROJECT]
 assert audit["requested"] == t.APPLICATION_AUDITS
@@ -268,19 +281,29 @@ for target in manifest["targets"]:
         new_products[name] = t.record(t.regular_bytes(root, name))
 assert set(new_keys) == set(t.APPLICATION_MODULES) and len(new_keys) == 4
 assert set(new_products) == target_products and len(new_products) == 28
+assert new_products == resume["original_product_records"]
+assert new_keys == resume["original_module_keys"]
 assert ledger == {**original_ledger, **new_keys}
 assert t.observed_ledger_membership(ledger) == membership
 log = (tmp / "serotine90-nine-fifteen-central-one-ancestry-verification.log").read_text()
 unexpected = [line for line in log.splitlines()
               if any(re.search(r"(?<![A-Za-z0-9_.])" + re.escape(module) +
                                r"(?![A-Za-z0-9_.])", line)
-                     for module in t.APPLICATION_ACCEPTED_MODULES)
+                     for module in [*t.APPLICATION_ACCEPTED_MODULES, *t.APPLICATION_MODULES])
               and any(word in line for word in ("Built ", "Rebuilt ", "Building ", "Compiling "))]
 assert not unexpected, unexpected
 result = {
     "source_commit": os.environ["GITHUB_SHA"],
     "status": "EXACT_NEW_MODULES_ACCEPTED",
     "fresh_modules": list(t.APPLICATION_MODULES),
+    "original_compiled_module_count": 4,
+    "modules_recompiled_in_current_run": 0,
+    "prior_first_replayed_module_keys": resume["prior_accepted_module_keys"],
+    "new_first_replayed_module_keys": resume["pending_module_keys"],
+    "original_compilation_and_partial_replay_producer": resume["original_producer"],
+    "original_compilation_and_partial_replay_receipt_pins": resume["original_receipt_pins"],
+    "resume_admission": t.record((tmp / (t.APPLICATION_RUNTIME + "-resume-intake.json")).read_bytes()),
+    "all28_original_pending_product_fingerprints_unchanged": True,
     "fresh_replay_keys": new_keys,
     "audited_endpoints": list(t.APPLICATION_AUDITS),
     "observed_axioms": audit["observed_axioms"],
@@ -308,8 +331,8 @@ result = {
     "fresh_build_products": new_products,
     "unexpected_dependency_build_log_lines": unexpected,
     "provenance_only_modules": list(t.APPLICATION_PROVENANCE_ONLY_MODULES),
-    "evidence_limit": "Four fresh modules receive four FIRST official SAME-object replays and four complete 23/17/26/13-argument audits. Source-level axiom prints have counts4/1/1/1, with only the four selected public endpoints in the official audit registry. The actual imported closure has22 modules;30 accepted originals remain restored custody with210 original products and20 ownership files. The genuine5937-byte uniform ledger is the only installed ledger; all selected memberships are observed from its authenticated bytes and only the four fresh keys may be added. The separate3888-byte history ledger is retained unchanged as evidence. Both complete original2/2/2 acceptances, the uniform compiled-core preparation/admission and first-replay provenance, and the three actual-history original producer branches remain separate and complete. All accepted source/product bytes and filesystem identities are protected; accepted-input build/replay and synthetic ledger entries are forbidden.",
-    "scope_limit": "Four conditional modules preserve the complete 23/17/26/13-argument theorem types. The common-width G/NG/NG/NG result excludes the three additional central-one suffix cases; the growing-pair result excludes all four central-one choices; the all-clock bridge and actual canonical196 attachment retain the SAME full finite joins and geometry. Their target has prefix9910, the stated nine strip, tail4,(8 or17),(7 or16),5,9,13,11, width2*j+14 and j>=14. The actual attachment derives its required past times and rows from the canonical196 input, with no additional time or predecessor-existence premise. The imported private constants are reused from accepted modules. No whole F8 exclusion, original196 resolution, or actual central-zero existence claim is made.",
+    "evidence_limit": "All four source-identical modules were compiled in original run51862043464. Exactly one official SAME-object first replay completed there. This continuation installs the exact genuine6231-byte partial ledger and all28 original compiled products, preserves that one accepted key, and performs only the remaining three FIRST SAME-object kernel replays plus all four complete23/17/26/13 imported audits. No compiled module is rebuilt and no accepted replay is repeated. The original5937-byte uniform ledger is preserved separately; the four final keys are checked against the original compiled objects and all original ledger keys remain unchanged. Both complete prior2/2/2 authorities, original failed run bindings/report/intake/ledger, all238 original product bytes and filesystem identities, and the independent source/type reviews remain exact. No ledger entries are synthesized.",
+    "scope_limit": "Four conditional modules preserve the complete 23/17/26/13-argument theorem types. The common-width G/NG/NG/NG result excludes the three additional central-one suffix cases; the growing-pair result excludes all four central-one choices; the all-clock bridge and actual canonical196 attachment retain the SAME full finite joins and geometry. Their target has prefix9910, the stated nine strip, tail4,(8 or17),(7 or16),5,9,13,11, width2*j+14 and j>=14. The actual attachment derives its required past times and rows from the canonical196 input, with no additional time or predecessor-existence premise. The source-identical ordinary proof closures and their public interfaces were compiled in the original run and receive complete independent kernel verification here. No whole F8 exclusion, original196 resolution, or actual central-zero existence claim is made.",
 }
 (tmp / "serotine90-nine-fifteen-central-one-ancestry-acceptance.json").write_text(json.dumps(result, indent=2) + "\n")
 print(json.dumps(result, sort_keys=True))
