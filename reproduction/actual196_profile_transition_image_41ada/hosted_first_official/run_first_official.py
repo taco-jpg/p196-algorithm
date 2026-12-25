@@ -19,7 +19,7 @@ STATE = D / 'hosted_first_official'
 BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
-PLAN_SHA = 'd415bce5fdefd547f7d9f9cc9dc4bb3a9d21edb820c9e28ed2af8446163c1243'
+PLAN_SHA = '6208c3b39246812615b31707cd262db2cf908e3a73c3e985e26c81c50796213c'
 MODULE = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileTransitionImage'
 GROUP = 'ProfileTransitionImage'
 TARGET = BASE.joinpath(*MODULE.split('.')).with_suffix('.lean')
@@ -215,6 +215,25 @@ def context(package, plan, evidence, state):
          len(manifest['files']) == len({row['path'] for row in manifest['files']}), 'Exact source manifest')
     for row in manifest['files']:
         checked(package / safe_relative(row['path']), row['sha256'], row['bytes'])
+    prior = plan['prior_failed_operation']
+    prior_failure = load_json(package / safe_relative(prior['failure_path']), prior['failure_sha256'])
+    prior_diagnosis = load_json(package / safe_relative(prior['diagnosis_path']), prior['diagnosis_sha256'])
+    checked(package / safe_relative(prior['freeze_log_path']),
+            prior['freeze_log_sha256'], prior['freeze_log_bytes'])
+    need(prior_diagnosis['source_commit'] == prior['source_commit'] ==
+         'b3714dcf4b1c16ee5ad02c1d461f12b868b0484a' and
+         prior_diagnosis['run_id'] == prior['run_id'] == 51827990846 and
+         prior_diagnosis['job_id'] == prior['job_id'] == 160229969751 and
+         prior_diagnosis['official_proof_completed'] is False and
+         prior_diagnosis['full_acceptance'] is False,
+         'Exact original failed operation retained without proof acceptance')
+    need(prior_failure['phase'] == 'ACTUAL_METADATA_ONLY_FREEZE' and
+         type(prior_failure['metadata_freezer_invocations']) is int and
+         prior_failure['metadata_freezer_invocations'] == 1 and
+         all(type(prior_failure[key]) is int and prior_failure[key] == 0 for key in
+             ['target_source_compilations', 'official_wrapper_invocations',
+              'old_import_compiles', 'old_proof_replays']),
+         'Only the still-unrun first proof may continue after the original metadata failure')
     parent_inventory = load_json(package / 'history/parent_source_inventory.json',
                                  plan['parent_source_inventory_sha256'])
     need(parent_inventory['commit'] == plan['compile_preparation_commit'] and

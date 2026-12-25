@@ -1,13 +1,9 @@
-# ProfileTransitionImage first official source packet
+# ProfileTransitionImage first official recovery source
 
-Status: source preparation only. Original strict compilation has independent acceptance; official verification remains pending.
+This inert successor retains original failed run 51827990846 and its exact zero-proof records. The original strict compilation and its accepted object remain unchanged. The one source repair reads the actual phase-manifest module and endpoint fields; the existing 83-import / 84-module inventory checks remain intact.
 
-Scope: one same-object kernel replay 和 four ordered imported axiom audits. The 83 accepted imports yield an 84-module closure. The original 114272-byte object is pinned by SHA `7ae5d02861d1f4a7fc502f285d9ad1cf3c573a70fdb6496bacbd8dfbd75da9f2`.
+The expected strict plan changes four preparation descriptors. Its other 1,818 file entries and every non-file field remain unchanged. The official wrapper differs only in its plan hash. Restoration remains 1,823 destinations / 974 payloads, and the expected official map remains 1,988 keys. All prior source files remain current or under the exact failure-history directory.
 
-Restoration retains 1823 paths 和 974 distinct payloads. The expected strict plan protects 1822 relative files plus 166 absolute import keys, including all 1701 inherited Joint keys. These are source-derived expected metadata bytes; no runtime freezer receipt is claimed. The first runtime freezer must reproduce expected plan 和 wrapper exactly before proof starts.
+The new coordinator validates the original zero-wrapper, zero-compiler failure before restoration. The new branch is research/41ada-profile-transition-image-first-official-repair1. Actual execution review and dispatch are unbound. No compiler, freezer, wrapper, checker, control, native query, original-log fetch, or archive read occurred in this source preparation.
 
-Original READY stays at its canonical compiled-run path. Official runtime uses a separate directory. Existing connection-only Git-blob transport retains its three-attempt limit, unchanged request/hash checks 和 immediate HTTP-error refusal. Safe request reporting 和 25 fixed stdout diagnostics retain actual failure evidence, official receipts, logs, audit query 和 plan.
-
-Original compiler reports include two empty axiom sets; the imported audit parser retains that support. No invariant existence, all-time196 conclusion, or full native-CNF equivalence is asserted. Global P196 remains unresolved.
-
-Root owns independent final execution review 和 sole branch activation. All current restoration, freezer, wrapper, compiler, checker, archive, control 和 native-query calls are zero. Source-only derivation, byte comparisons 和 AST metadata checks are recorded separately.
+The original generator and validation files remain as inherited source evidence. Current narrow derivations and actual metadata validation are under repair_0002/; current expected source-derived plan and wrapper are under expected/. They are not actual runtime outputs.
