@@ -1,0 +1,46 @@
+name: 13b preserve one pinned Spatial width failed original artifact
+on:
+  push:
+    branches: [maintenance/13b-original-artifact-intake-20261223-16]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: 13b-original-artifact-intake-batch16
+  cancel-in-progress: false
+jobs:
+  original-byte-intake:
+    if: github.event_name == 'push' && github.event.created == true && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact data-only collector source
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          base = Path("research/checkpoints/13b-original-artifact-byte-intake/future/batch16/")
+          pins = [["spatial_width_failed01","11438c9e4be13683cff9f793e0231cd3590dcaacdb8c5543136d936bf59709f9"]]
+          for tag, intent_sha in pins:
+              root = base / tag
+              assert hashlib.sha256((root / "intake.py").read_bytes()).hexdigest() == "c2240e53ca42bec3bf541166b89ff18f091c41af2280366b84e47f70d13acb9c"
+              assert hashlib.sha256((root / "INTENT.json").read_bytes()).hexdigest() == intent_sha
+              ast.parse((root / "intake.py").read_text())
+          PY
+      - name: Preserve exact original bytes spatial_width_failed01
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_INTENT_SHA256: 11438c9e4be13683cff9f793e0231cd3590dcaacdb8c5543136d936bf59709f9
+        run: python3 research/checkpoints/13b-original-artifact-byte-intake/future/batch16/spatial_width_failed01/intake.py
+      - name: Retain original bytes and partial publication journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 13b-original-byte-intake16-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/13b-original-byte-intake
+          if-no-files-found: warn
+          retention-days: 30
