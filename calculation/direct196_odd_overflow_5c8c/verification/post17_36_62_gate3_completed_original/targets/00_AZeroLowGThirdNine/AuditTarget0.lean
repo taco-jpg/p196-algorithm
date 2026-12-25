@@ -1,0 +1,6 @@
+import P196.Direct196Overflow.AZeroLowGThirdNine
+#print axioms Direct196Overflow.AZeroLowGThirdNine.third_ports_low_H_nine_successor_cases
+#print axioms Direct196Overflow.AZeroLowGThirdNine.third_ports_low_H_nine_first_ports
+#print axioms Direct196Overflow.AZeroLowGThirdNine.nine_survivor_next_inputs
+#print axioms Direct196Overflow.AZeroLowGThirdNine.bounded_zero_one_tail
+#print axioms Direct196Overflow.AZeroLowGThirdNine.bounded_low_one_H_nine

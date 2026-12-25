@@ -238,7 +238,7 @@ private theorem seven_next_cases
     omega
   have hs := growth_nine_complements_balance (s 6) (t 6) (a 6) 4
     (ht 6 (by decide)) ((he 6 (by decide)).trans vg)
-    h.1 h.2.1.le (by decide) (by decide) hbal
+    h.1 (by simpa only [h.2.1] using (Nat.le_refl 1)) (by decide) (by decide) hbal
   have vh : a 6 = 5+9*(s 6).high := by have hx := hs.1; omega
   have el : a 2%10+(a 2+(t 2).high)%10 = a 3 := by
     simpa only [emit,l.1,if_true,l.2.1,Nat.add_zero]

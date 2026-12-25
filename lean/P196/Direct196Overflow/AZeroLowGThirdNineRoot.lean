@@ -270,7 +270,7 @@ theorem nine_survivor_root_synchronized_balances
         growing_balance (s 0) (t 0) (a 0) 9 (a 1) tr
           (he 0 (by decide)) rg rl rb (by omega) (by omega)
       exact ⟨by omega,by omega⟩
-  have hlo : (s 6).low ≤ 1 := h.2.1.le
+  have hlo : (s 6).low ≤ 1 := by simpa only [h.2.1] using (Nat.le_refl 1)
   have hbal : (s 6).delay.toNat+(s 6).low = 5+(s 6).high := by
     have hl := h.2.1
     have hd := h.2.2.2

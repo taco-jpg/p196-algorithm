@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify 36 pending source versions and 62 full types; reuse all 314 accepted inputs."""
+"""Resume 35 pending source versions after reusing the first complete post17 contract."""
 import argparse, hashlib, importlib.util, json, os, subprocess, sys, traceback, zipfile
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -52,6 +52,14 @@ def main():
     provenance = importlib.util.module_from_spec(provenance_spec)
     provenance_spec.loader.exec_module(provenance)
     accepted, provenance_counts = provenance.validate_prepared_inputs(root, out, policy)
+    resume_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/post17/resume_completed.py"
+    require(digest(resume_path) == policy["program_sha256"][resume_path.relative_to(root).as_posix()],
+            "pinned complete-contract resume validator")
+    resume_spec = importlib.util.spec_from_file_location("pinned_completed_post17_contract", resume_path)
+    resume = importlib.util.module_from_spec(resume_spec)
+    resume_spec.loader.exec_module(resume)
+    reused = resume.validate_staged(root, out, policy)
+    require(list(reused) == policy["target_order"][:1], "exact first original complete contract")
     compiler, checker = Path(args.compiler).resolve(), Path(args.checker).resolve()
     runtime = policy["runtime"]
     require(digest(compiler) == runtime["compiler_sha256"] and
@@ -90,6 +98,7 @@ def main():
         require(not path.is_symlink(), "confined original accepted packages")
         if path.is_file():
             fixed_files[path] = digest(path)
+    fixed_files.update(resume.fixed_inputs(out))
     env = dict(os.environ)
     for key in list(env):
         if key.startswith(("GIT_","ACTIONS_")) or key in ("GITHUB_TOKEN","GH_TOKEN",
@@ -99,7 +108,10 @@ def main():
                LEAN_SYSROOT=str(compiler.parent.parent),PYTHONNOUSERSITE="1",
                PYTHONDONTWRITEBYTECODE="1",ELAN_TOOLCHAIN=runtime["toolchain"])
     env["PATH"] = str(compiler.parent) + ":" + env.get("PATH","")
-    completed, ready = {}, dict(accepted)
+    completed = {name:leaf["object_sha256"] for name,leaf in reused.items()}
+    ready = dict(accepted)
+    for name,wanted in completed.items():
+        ready[name] = dict(targets[name], object_sha256=wanted)
     record = {"schema":"p196.post17.isolated-execution.v1","status":"running",
         "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
         "run_attempt":1,"policy_sha256":os.environ["PINS_SHA256"],
@@ -157,6 +169,18 @@ def main():
             atomic(receipt,record)
             require(all(d in ready for d in b["imports"] if d.startswith("P196.")),
                     "unverified predecessor: " + name)
+            if name in reused:
+                leaf = reused[name]
+                record["targets"][name] = dict(leaf,
+                    native_verification="original_four_actions_reused",
+                    original_run=policy["resume_completed"]["original"]["run_id"],
+                    receipt="complete_resume/original/" + leaf["receipt"])
+                record["completed_targets"].append(name)
+                record["completed_full_type_audits"].append(name)
+                record["reused_native_modules"].append(name)
+                check_inputs({})
+                atomic(receipt,record)
+                continue
             node = out / "targets" / (str(index).zfill(2) + "_" + name.rsplit(".",1)[1])
             node.mkdir(parents=True, exist_ok=False)
             local = {"status":"running","actions":[],"targets":{},"completed_targets":[]}
@@ -201,10 +225,14 @@ def main():
         require(digest(out/"original/dependencies.zip") == policy["original"]["zip_sha256"],
                 "original History archive changed")
         require(record["completed_targets"] == order and
-                record["completed_full_type_audits"] == order, "all thirty-six complete source contracts")
+                record["completed_full_type_audits"] == order and
+                record["reused_native_modules"] == order[:1] and
+                record["fresh_native_modules"] == order[1:], "all thirty-six complete source contracts")
         record["status"] = "ISOLATED_ACCEPTANCE"
-        record["fresh_native_targets"] = 36
-        record["reused_native_targets"] = 0
+        record["fresh_native_targets"] = 35
+        record["reused_native_targets"] = 1
+        record["fresh_full_type_audit_count"] = 35
+        record["reused_full_type_audit_count"] = 1
         record["new_mathematical_module_count"] = 33
         record["cumulative_source_successor_count"] = 3
         record["retained_previous_endpoint_count"] = 4

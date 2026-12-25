@@ -248,7 +248,7 @@ private theorem first_nine
   have hbal : (s 5).delay.toNat+(s 5).low = 4+(s 5).high := by omega
   have hs := growth_nine_complements_balance (s 5) (t 5) (a 5) 4
     (ht 5 (by decide)) ((he 5 (by decide)).trans hg)
-    h.1 hlow.le (by decide) (by decide) hbal
+    h.1 (by simpa only [hlow] using (Nat.le_refl 1)) (by decide) (by decide) hbal
   have vh : a 5 = 5+9*(s 5).high := by have hx := hs.1; omega
   have ehb : (t 5).delay.toNat+(t 5).low = 5+(t 5).high := by
     have hx := hs.2.2
@@ -339,7 +339,7 @@ private theorem first_one_next_upper
   have theta := h.2.2.1
   have hs := growth_nine_complements_balance (s 5) (t 5) (a 5) 5
     (ht 5 (by decide)) ((he 5 (by decide)).trans hg)
-    h.1 h.2.1.le (by decide) (by decide) h.2.2.2
+    h.1 (by simpa only [h.2.1] using (Nat.le_refl 1)) (by decide) (by decide) h.2.2.2
   have vh : a 5 = 4+9*(s 5).high := by have hx := hs.1; omega
   have nhl := hs.2.1
   have nhb : (t 5).delay.toNat+(t 5).low = 4+(t 5).high := by

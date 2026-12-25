@@ -1,6 +1,7 @@
 name: Direct196 post17 isolated proof gate
 on:
-  workflow_dispatch:
+  push:
+    branches: [research/direct196-a-suffix-outputs5-5c8c105226cc]
 permissions:
   contents: read
   actions: read
@@ -13,7 +14,7 @@ jobs:
     timeout-minutes: 40
     env:
       LEAN_NUM_THREADS: "1"
-      PINS_SHA256: f39d289ff85bdd106c1e38d511d18bfc90b1d64a9b01615e4257d551175de2d4
+      PINS_SHA256: 1a9587e6c4d994474437a35c676dd37a4187689c0e88e5d73557563686e0125e
       CONTROL: calculation/direct196_odd_overflow_5c8c/isolated/post17
     steps:
       - uses: actions/checkout@v4
@@ -61,6 +62,7 @@ jobs:
           PY
           python3 -B calculation/direct196_odd_overflow_5c8c/isolated/nine_runs/test_inputs.py
           python3 -B "$CONTROL/test_inputs.py"
+          python3 -B "$CONTROL/test_resume_completed.py"
       - name: Run unchanged protected source and registry rules only
         timeout-minutes: 3
         shell: bash
@@ -81,6 +83,17 @@ jobs:
           ulimit -t 300
           ulimit -c 0
           python3 -B "$CONTROL/prepare.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/post17-36-isolated" 2>&1 | tee "$RUNNER_TEMP/post17-36-intake.log"
+      - name: Authenticate and stage the first original complete contract without Lean
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 300
+          ulimit -c 0
+          python3 -B "$CONTROL/resume_completed.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/post17-36-isolated" 2>&1 | tee "$RUNNER_TEMP/post17-36-complete-resume.log"
       - name: Install the original pinned Lean release
         timeout-minutes: 8
         shell: bash
@@ -151,7 +164,7 @@ jobs:
           finally:
               (out/"runtime.json").write_text(json.dumps(record,indent=2)+"\n")
           PY
-      - name: Verify 36 pending source versions and 62 complete assertions
+      - name: Verify only 35 pending source versions after reusing the first contract
         timeout-minutes: 25
         shell: bash
         run: |
@@ -172,8 +185,12 @@ jobs:
           p=json.loads((Path(os.environ["CONTROL"])/"policy.json").read_bytes())
           assert r["status"]=="ISOLATED_ACCEPTANCE"
           assert r["completed_targets"]==p["target_order"] and len(r["targets"])==36
-          assert r["fresh_native_targets"]==36 and r["reused_native_targets"]==0
-          assert r["fresh_native_modules"]==p["target_order"] and r["reused_native_modules"]==[]
+          assert r["fresh_native_targets"]==35 and r["reused_native_targets"]==1
+          assert r["fresh_native_modules"]==p["target_order"][1:]
+          assert r["reused_native_modules"]==p["target_order"][:1]
+          assert r["fresh_full_type_audit_count"]==35 and r["reused_full_type_audit_count"]==1
+          for n in p["target_order"][:1]:
+              assert r["targets"][n]["native_verification"]=="original_four_actions_reused"
           assert r["new_mathematical_module_count"]==33 and r["new_mathematical_endpoint_count"]==58
           assert r["cumulative_source_successor_count"]==3 and r["retained_previous_endpoint_count"]==4
           assert r["context_revalidation_module_count"]==0 and r["context_revalidation_endpoint_count"]==0
@@ -208,7 +225,8 @@ jobs:
              "new_mathematical_endpoints":58,"cumulative_source_successors":3,"retained_assertions":4,
              "context_revalidation_modules":0,"context_revalidation_endpoints":0,
              "native_targets":36,"full_type_audits":36,"support_import_audits":0,
-             "endpoint_count":62,"accepted_inputs":314,"canonical_full_gate_pass":False},sort_keys=True))
+             "endpoint_count":62,"accepted_inputs":314,"fresh_native_targets":35,
+             "reused_native_targets":1,"canonical_full_gate_pass":False},sort_keys=True))
           PY
       - name: Preserve all original inputs new objects logs and partial receipts
         if: always()
@@ -221,6 +239,7 @@ jobs:
             ${{ runner.temp }}/post17-36-rules.json
             ${{ runner.temp }}/post17-36-rules.log
             ${{ runner.temp }}/post17-36-intake.log
+            ${{ runner.temp }}/post17-36-complete-resume.log
             ${{ runner.temp }}/post17-36-proof.log
           include-hidden-files: true
           if-no-files-found: error
