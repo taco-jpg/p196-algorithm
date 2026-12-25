@@ -1,32 +1,15 @@
-# Fourth producer cohort: inactive preparation
+# Inactive four-producer retry
 
-Status: UNFROZEN. Four new modules, four public endpoints, twelve strict native stages. All four target objects 和 native receipts remain pending. Root owns independent control review, the final source snapshot, BASE 和 activation.
+This packet contains the repaired classifier from 749a5d2aeb45893167f82b5e4049871fdc408a04 and the same three previously unstarted physical consumers. The scope remains UNFROZEN. There is no activation BASE, root control review, new run, or new accepted object.
 
-## Exact mathematical targets
+The original failed attempt is run 51755770285 / job 159999056372 at d0b9d3593d5961be334d61e87b073ceea9aa8665. Its first compile was interrupted at the aggregate limit; its diagnostic was empty. There were no accepted modules or produced objects. The remaining three targets were unstarted. The original failure checkpoint and all inherited evidence remain unchanged.
 
-1. Symbolic Fourth classifier `candidate_support`: original source `6a31af66bf9892ed491a756c765ea9f5f48de129`; existing root35 review `d2be1ba9a6d3d0f2b9cd32aa00e73107ec7611f4`.
-2. Original Fourth physical union `nine_step_fourth_column_support`: unchanged `4a1a737a9caba76aab9c6059c25109a07aa658a8`; authentic existing review copied unchanged from b8d.
-3. Physical13 `nine_step_fourth_pair_support`: unchanged `373a43367a5a4d83c29005379eac711b90b0c721`; review `bebdba0c20172d1476a6231c3800f5048b355974`.
-4. Physical11 `nine_step_fourth_pair_eleven_support`: unchanged `fbea774dd91bb99df117d417d6eff76d63752db5`; review `e30e96b5e115a3ae82b67a748c85afd0a9e9c532`.
+The repaired 22097-byte source is copied exactly from the author's actual 749a5d snapshot. Its 639-byte imported audit, complete public type, target list, imports and endpoint remain unchanged. The authentic 8e1 independent review is retained at reviews/Classifier.ORIGINAL_8E1_REVIEW.json. The local combined review adds only the redundant checks_failed: 0 field under the explicit schema addendum, allowing the existing exact-type parser to be reused without editing any controller function.
 
-All eight source/audit files 和 all four review bodies retain their exact original bytes. SOURCE_MANIFEST preserves every full public type 和 its expanded audit locator. This preparation performs no new mathematical proof review or enumeration.
+Seven original accepted imports, four new targets, four endpoints and twelve strict native stages remain selected. Every native/restorer function, resource limit, official same-object replay operation and workflow-template byte is preserved. The controller's sole eventual edit is its 40-character SOURCE_PACKET_COMMIT pin. All old builds/replays remain zero.
 
-## Original accepted context
+Preparation uses research/serotine95-fourth-producers4-retry-20261224, descended only from bb707528373b52e5dc38b893be0e310fcf150c73. Root owns the fixed execution branch research/serotine95-mixed-prefix-20261224. Root must copy only the changed packet text files onto its current history, bind the actual final control review and BASE, then perform the existing two-path activation. No preparation write changes an active workflow, a Lean verified source tree, a canonical tool or the owned execution ref.
 
-Seven old modules: Foundation, PrefixObstruction, ThirdAlignment, SixRecurrenceSupport, FourthPairArithmetic, FifthColumnArithmetic 和 FifthColumnPhysical. Exact original artifacts, independent intakes, accepted-module receipts, source/object identities 和 three-stage bindings are preserved. SixSupport retains its FAILED original cohort 和 genuine accepted individual module. All standalone trace/key fields remain null. The same original Fifth archive 和 intake review are used once for its two accepted modules.
+READINESS.json and RETRY_OVERLAY_MANIFEST.json describe this retry. MANIFEST.json, ANCESTRY_BINDINGS.json, GRAFT_BINDINGS.json, AUTHOR_VALIDATION.json, POST_PUBLICATION_VERIFICATION.json, VALIDATE_PACKET.js and the inherited ROOT_CONTROL_REVIEW.json are preserved historical records of the original case. They are not asserted to be the final retry approval. The original controller and source failures remain recoverable at their exact immutable commits. Current forward/inverse changes are in CONTROL_DELTA.json; complete final readbacks are recorded in RETRY_PUBLICATION_READBACK.json.
 
-The prior finite classifier has no accepted object. Physical13 also has no accepted object. Both are fresh targets here. No canonical module, Temporal, Control4 or TwoSix theorem is selected by this dependency graph.
-
-## Controller changes
-
-The baseline is the complete b8d controller with its already reviewed original-module restorer. CONTROL_DELTA records all 23 counted controller replacements 和 six workflow replacements with exact forward/inverse reconstruction. The original restorer, native child limits, warning rejection, same-object replay, expanded type/axiom audit 和 immediate individual acceptance remain intact. The resource budget is unchanged: one CPU, 8 GiB, 1200 aggregate native seconds.
-
-The original classifier audit writes its example header inline. The anchored example parser accepts that existing layout 和 the original multiline layouts. Its authentic root35 review reports normalized type matching rather than the newer byte-equality field. A narrow review-format branch reads its actual fields, checks the exact 13+22=35 review counts, pins its original full-type bytes/digests 和 retains exact stripped source/audit header equality. No review fields or mathematical premises are invented.
-
-## Custody 和 interruption recovery
-
-The source packet contains complete controls, genuine immutable Git grafts, original descriptor byte strings, full source/audit copies, authentic reviews, deterministic static validation 和 ancestry bindings. No artifact payload was downloaded or repacked. Native execution, active workflow writes, main changes 和 ref updates are zero.
-
-The preparation first parent is `596b93b18f7908fe1c36f7d446d31eb63ec4a3d9`. Three additional parents preserve the otherwise detached classifier review/source, b8d review copy 和 PairArithmetic intake review. All sixteen runtime origin commits are covered. Root's eventual BASE must descend from this preparation, the final source snapshot 和 the independent root control review. Existing Git reachability checks remain enforced.
-
-The actual control review, final source snapshot, activation BASE/head 和 new native outcomes remain null. Saving this packet does not activate the owned finite branch.
+P196 remains unresolved. All four new targets await the single root-authorized retry; no measured performance improvement is claimed.
