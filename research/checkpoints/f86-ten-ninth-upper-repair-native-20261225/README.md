@@ -1,21 +1,13 @@
-# Disabled TenNinth / repaired TenUpper gate
+# Disabled TenNinth equality repair / TenUpper retry2
 
-Scope: 38 genuine accepted inputs, two new modules, two exact public endpoints, six new stages. The ordered targets are unchanged TenNinth first, bounded-case repaired TenUpper second. ElevenLower belongs to a separate gate 和 is not selected here.
+Scope: 38 original accepted inputs, two new modules, two complete public endpoints, six target stages. Repaired TenNinth is first; unchanged bounded-case repaired TenUpper is second.
 
-The original 38 complete import records, source/object identities, provider locations, existing trace/key nulls, current runtime, resource limits 和 original validation guards are unchanged. The exact previous two-target compile/replay/full-type-axiom stage body remains byte-identical. The selected graph has 40 nodes, 69 accepted project edges 和 73 total project edges; TenUpper adds one direct edge relative to the former Lower target without adding an accepted input.
+The actual original retry1 run 51800370696 failed its first Ninth compile on missing Eq.le. It produced no new object; no replay, imported audit, or Upper stage followed. The exact original502-byte diagnostic, full run, export manifest 和 outcome are retained. Failed sorryAx output is rejected.
 
-The source packets c28786f0 和 047b6d36 are copied exactly, including their complete literal audits. Their independent source reviews are preserved. TenUpper replaces one 403-byte private proof with the reviewed 621-byte bounded-case proof; all 44 diagnostic markers, public type, imports 和 options are unchanged. No mathematical source was edited by this gate preparation.
+Ninth changes exactly one expression to symmetric equality substitution. Public type, full literal audit, imports, options 和 every other source byte are exact. Source review65ec7389 approves this uncompiled repair. Original broader review 和 failed source remain preserved.
 
-Both actual failed TenUpper executions remain complete historical evidence: original 51781342096 has an empty compile log 和 no localized declaration; diagnostic 51790495312 has fourteen progress markers ending at large_ten_fifth_cases:start. Neither produced an accepted object. All original custody limitations remain explicit.
+All38 import records, accepted source/object/trace/key/mode identities, provider locations 和 exact7154 runtime stay unchanged. The historical Ninth graph keeps its original b78 source hash. The repaired57fa target is separately pinned to the genuine new review 和 unchanged import graph. Full native main, limits, commands 和 old-object/runtime postchecks remain byte-identical.
 
-All helpers 和 the exact7154 runtime manifest are retained unchanged. The current limits remain 8 GiB, 1200 CPU seconds, 1200 wall seconds, one CPU 和 64 MiB stack per process. No old proof is compiled or replayed. Original unknown compiler/full-Std fields are retained independently from the pinned current execution runtime.
+The new proposed route is research/f86-ten-ninth-upper-repair-retry2-20261225. Original84 workflow blobs remain unchanged. Current-main administrative completion hooks require root live preflight; no isolation claim is made.
 
-After sealing its original evidence archive, the workflow may project exactly14 raw members: two objects, two sources, two audits, six logs, run.json 和 the export manifest. The existing CRC/hash/byte/mode checks, 16 MiB total bound 和 24,576-byte chunking are unchanged. Missing or partial objects imply no acceptance.
-
-The packet is disabled. Root owns the final complete control review, current lease check, fresh route/run checks 和 current-main administrative-hook coordination before activation. All82 inherited workflow identities remain unchanged; none of their literal push routes matches this proposed route. This is not a claim of isolation from default-branch completion automation.
-
-No Python helper, Lean compiler, checker, runtime restoration, provider transfer, branch, ref or workflow dispatch was executed during preparation. Complete prior modified bodies 和 exact reversible controller/workflow/metadata deltas are preserved under prior/original38.
-
-## Ordered-import retry
-
-This disabled successor preserves the failed bootstrap 9ba1d8516c77e77312b90d1a03a1824fe79550c2. Its two operative root arrays now follow the unchanged target-order union. The accepted-import authority digest 和 all derived pins are rebound. The sole controller edit selects the fresh route `research/f86-ten-ninth-upper-repair-retry1-20261225`; the original route/workflow remains unchanged. All Lean sources, audits, 38 original identities, runtime, limits, restoration guards 和 six-stage implementation remain exact. No retry is activated by this packet.
+The packet stays disabled. Root owns final review insertion, current same-owner fence2 authorization, route/run checks 和 activation. No executor, provider transfer, compiler, checker, replay, ref, or dispatch action occurred in this preparation.

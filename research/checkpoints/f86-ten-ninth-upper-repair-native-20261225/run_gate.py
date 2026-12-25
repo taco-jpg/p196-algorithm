@@ -18,7 +18,7 @@ sys.dont_write_bytecode = True
 SCHEMA = "p196-r64-ten-ninth-upper-repair-native-v1"
 EXACT_TARGETS = (
     ("P196.Actual196NongrowthAdjacency.OuterElevenTenNinthSixth",
-     "b78e72398e089b603998261e12b0214a7fa3acdc37894dba48037c76e26df938",
+     "57fa98f2af2a3363257c4bf82469fcad55dacdbb170befa81f41dc17247e7183",
      "2c465142991d3e8098b78f0683aff7df7a9b0909eebe2a8d0df966838cc1a575"),
     ("P196.Actual196NongrowthAdjacency.OuterElevenTenFifthUpper",
      "d00ebdacfa8b8ce1c082c71ac2c75a9fd4992bfc9b266ffc52043bf6e9c4dc77",
@@ -34,7 +34,7 @@ EXACT_ADDITIONAL2 = (
     "P196.Direct196Nongrowth.Prefix1715SamePredecessor",
 )
 TASK = "p196-r64-ten-ninth-upper-repair-native-38-2-2"
-BRANCH = "research/f86-ten-ninth-upper-repair-retry1-20261225"
+BRANCH = "research/f86-ten-ninth-upper-repair-retry2-20261225"
 SCOPE = {"accepted_inputs": 38, "new_modules": 2, "new_endpoints": 2, "native_stages": 6}
 LIMITS = {"memory_bytes": 8589934592, "cpu_seconds": 1200,
           "wall_seconds": 1200, "cpus": 1, "stack_bytes": 67108864}
@@ -454,7 +454,8 @@ def validate_original_authority(packet, pins, helper, restore):
          and closure["scope"] == SCOPE
          and selection["closure"]["missing"] == []
          and selection["closure"]["original35_not_needed"] == []
-         and current_graph["source_sha256"] == EXACT_TARGETS[0][1]
+         and current_graph["source_sha256"] ==
+         "b78e72398e089b603998261e12b0214a7fa3acdc37894dba48037c76e26df938"
          and current_graph["audit_sha256"] == EXACT_TARGETS[0][2],
          "Exact thirty-eight-plus-two source graph is not closed")
     reached, active = set(), set()
@@ -570,9 +571,9 @@ def preflight(packet, pins):
     ten_review = read_json(packet / "source_reviews/TEN_INDEPENDENT_SOURCE_REVIEW.json")
     upper_review = read_json(packet / "source_reviews/UPPER_INDEPENDENT_SOURCE_REVIEW.json")
     need(files["source_reviews/TEN_INDEPENDENT_SOURCE_REVIEW.json"] ==
-         "4b9f6e4be14155d32cab2a6eca62db463cc3db0b4b014f5e5eb13d5e2aa7c320"
+         "cd1e3e66bfee64d79110d9a88d734b98ea3c7d6b5416a9b3aa9894c5813a65d6"
          and ten_review["status"] == "PASS_UNCOMPILED"
-         and ten_review["candidate"]["commit"] == "c28786f0e76d3c82220940e9db92dcb4aa1e808e"
+         and ten_review["candidate"]["commit"] == "67d81337a74277a5b6918e8dd6673ed96f36a230"
          and ten_review["source"]["sha256"] == EXACT_TARGETS[0][1]
          and ten_review["audit"]["sha256"] == EXACT_TARGETS[0][2]
          and ten_review["endpoint"] == EXACT_ENDPOINTS[EXACT_TARGETS[0][0]],
