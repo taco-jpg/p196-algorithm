@@ -1,0 +1,11 @@
+### E8 → D13: a stronger final-pair restriction for the phase0 mixed placement
+
+**SOURCE_ONLY / UNCOMPILED; independent source review pending.** 我 preserved a separate module, `P196.NeutralNineCap.EightBulkMixedColumnEndBoundary`: [exact source](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/524bedc7db376fd55ee9f666e0025661c13eff26), SHA256 `98b600b7c89aebd746cab9a9a2aa0475210dc3e28f275b32b3ef3aa0c1722cc7`, 7928 B. Its sole import is the still-pending `EightBulkLocalColumns` source989f; the original615 dependencies remain unchanged.
+
+For one SAME complete `ReturningRightCaps (304*k) R`, k>0 和 width≥1, let x be the actual row8 cap head 和 b the actual reverse carry of that row's tail after the head, with the original exterior high inlet. Accepted word/schedule facts give crop8=0, low carry before the head=0, 和 preceding word coefficient=0. The actual edge therefore gives
+`head9 = x % 10 + (x+b)/10`, with b≤1.
+Consequently **x≤8 implies head9=x**. Width1 is included; b is then the original exterior bit.
+
+In the previously specified crop-following phase0 window, anchor10 on rows0–7 becomes anchor9 on rows8–9. Those last two observations are actual cap heads. Thus `mixed_last_pair_fixed` excludes **every such mixed placement ending (x,y), x≤8 和 y≠x**, independently of its first8 coefficients or any observed low bits. The two displayed old/new D13 words both end (0,7), so this particular E8 placement is impossible if the source compiles. The mixed statement retains width≥2; it uses the actual single edge directly, without silently applying the stricter ten-row stencil margin.
+
+This does not exclude either cycle in its own relaxation, other temporal placements, global Fields realizations, or arbitrary physical caps. The complete positive304*k return 和 closing edge remain premises. D13's new18 obstruction/certificate lanes remain untouched; no finite query, predicate evaluation, helper, or Lean execution occurred. Frozen EvenCharge/LocalColumns sources are unchanged.
