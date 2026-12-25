@@ -10,7 +10,7 @@ SCALAR_MODULE = "P196.Direct196Nongrowth.K3NotNineScalarHeadRefinement"
 SCALAR_OBJECT_SHA = "8762559a9ab0e1d98eeda03b7052043f2ec280a86bd7c2d46c572b2dadfc46e5"
 EXACT_TARGETS = (
     ("P196.Direct196Nongrowth.K3NotNineHeadRefinement",
-     "abd99a755d329f1283902771b9fbc618949076416e0d44a3d5e354978cac16be",
+     "7a75798999b7b6220863a395a169a5f236a25f508625fbc66bc18f1b33db9094",
      "c841b022be57f14ab38c72567d3f568489707b796788197407a228f9b445334d"),
     ("P196.Direct196Nongrowth.K3NotNineForwardRefinement",
      "184cc9cac84c6946d7d8b9fafe3881e84f8e8835ab0dcebdcd4a766808e52562",

@@ -1,13 +1,9 @@
-# Disabled predecessor215 continuation
+# Predecessor215 — disabled original-source continuation
 
-This source-only packet preserves the original predecessor module `058d3883` 和 its complete literal type audit `78368786`. Its prospective scope is 215 prior inputs, one new module, one endpoint, three native stages.
+The original 10,478-byte predecessor source and 1,685-byte complete imported audit are unchanged. The selected endpoint retains all eleven original premises.
 
-The original207 import authority, separate additional5 authority, full Lean4.19 runtime inventory 和 every per-process resource limit remain unchanged. The exact accepted Scalar validator is reused to reconstruct the same intermediate213 context. The pending Head/Forward adapter then requires the genuine two-target acceptance, all six stages, complete213 source/object context, exact Scalar receipt, original export bindings 和 independent actual review.
+The 215 inputs remain four distinct authorities: original207, separate additional5, accepted Scalar1, and the original successful Head/Forward2. Run 51772527231 supplied those last two objects after six successful stages. The original source/object/audit/log/run/export bytes and the separate root acceptance review bind the descriptor; no old proof is recompiled or replayed here, and null trace/key metadata remains null.
 
-The reused `SCALAR_INPUT.json` keeps its historical213 consumer contract byte-for-byte. It governs only that intermediate context. The outer predecessor controller has its own fixed215/1/1/3 contract; it never treats the earlier two-target scope as new work here.
+This packet is disabled. Its controller is byte-identical to 3c2ab6c. The accepted-two importer changes one expected Head source hash to 7a757; all equality guards remain unchanged. The workflow changes only the route/task identities and appends bounded byte transport after sealing the original artifact. New scope stays 215 inputs, 1 module, 1 endpoint, 3 stages under the original runtime and limits.
 
-All Head/Forward object, native receipt 和 artifact holes remain null. The expected `prior_two/gate_pins.json` is the disabled e222 source draft, not an accepted run. Only genuine upstream custody may replace it after retaining the old expected bytes. No native command, provider acquisition, branch, ref or active workflow is performed by this preparation.
-
-The old e0ef packet, old controller/helper/workflow, three genuine Head timeout histories 和 original source variants remain preserved. None of those timeouts identified an internal declaration. No failed object is reused.
-
-The parent contains an existing completion hook that runs repository administration from the default branch. No trigger-isolation or ref-survival claim is made. Root must review current administration, the fresh route, the live claim/fence 和 final exact controls before any activation.
+The eight projected files are the new source, full audit, raw object, three stage logs, run receipt and export record. Missing files or transport errors are explicit and never establish acceptance. Root owns independent control review, current lease/admin/ref checks and activation. No native command, provider acquisition, ref mutation or Library save occurred during preparation.
