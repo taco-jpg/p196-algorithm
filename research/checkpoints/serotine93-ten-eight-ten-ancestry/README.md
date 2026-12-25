@@ -4,7 +4,7 @@ Original decimal196 remains UNRESOLVED. Canonical-main integration is pending. s
 
 ## Accepted mathematics
 
-65 endpoints in25 modules:49 ancestry 和16 controls. Peer59 is credited separately. Strict compilation, same-object official replay, 和 full annotated imported type/axiom audits passed for every accepted endpoint. No accepted dependency was rebuilt or replayed.
+66 endpoints in26 modules:50 ancestry 和16 controls. Peer59 is credited separately. Strict compilation, same-object official replay, 和 full annotated imported type/axiom audits passed for every accepted endpoint. No accepted dependency was rebuilt or replayed.
 
 The latest accepted exact width10/case111 和 width11/case001 controls are at candidate2fd7457fe66d1a4e6c5b86dae2ac5b16e79cb97a, run51700055211, evidence3aa9c470f837c7ddc24dd43ecd0915758b5d8c89. Both axiom lists are empty. Their two terminal13 rows are nonpalindromic. acceptance/small-width-controls.json retains the complete original result.
 
@@ -16,7 +16,7 @@ The full positive-F terminal-palindrome control is accepted at run51698127796/ev
 
 IncomingSixTwelveProfileGrowth source8b308af3 is now ACCEPTED at run51701098532/evidence5d1d4f86b26235e611229f7ca407f4a13301c358. Strict compile1.120912839s, same-object replay0.371009764s 和 full audit0.220534357s passed. The endpoint uses only propext/Quot.sound; actual object531720bytes/SHA256ca846f5a131124b2e20068a93284ce597fcbabb13105609aa742bef2debf26df. It forces case001, sourcewidth≥9, successorwidth≥10 和 all correlated physical cuts. acceptance/incoming-growth-profile.json preserves the whole original result; failed39 remains intact.
 
-FourCases is accepted at run51701992490/evidence0d0526e308c89a954f555cf95c8307ce52455fd9. WidthTen, conditional second-high WidthTwelve, 和 the stronger SAME refined99017 endpoint remain complete source drafts with independent reviews. The accepted9-module C9NG import manifest is preserved; incomingGrowth is accepted too, so the complete ten-import FourCases gate can bind its original object. Downstream consumer templates retain null actual producer pins until their original successful receipts exist.
+FourCases is accepted at run51701992490/evidence0d0526e308c89a954f555cf95c8307ce52455fd9. WidthTen is now accepted at run51704025438/evidence9485fe0f; conditional second-high WidthTwelve 和 the stronger SAME refined99017 remain source drafts awaiting their native gates. The accepted9-module C9NG import manifest is preserved; incomingGrowth is accepted too, so the complete ten-import FourCases gate can bind its original object. Downstream consumer templates retain null actual producer pins until their original successful receipts exist.
 
 R91 explicitly released five-prefix targetsQ=[10,8,10,8,17] 和S=[9,9,0,17,11] in issue481 comment8051693678; our narrow claim is8051772778. Reusing the existing exact inverse generator,768 new complete rows are saved, with674 intermediate closures. Neither target is closed; no cycle was found. The remaining obligations are explicit unexpanded rows. Concrete backward paths have lengths55/52 respectively; the corresponding Lean certificate is being prepared. No actual196 exclusion or rank closure is claimed. Actual code, all rows, queries 和 frontier are preserved in research/rank-fiber-continuation.*.
 
@@ -34,4 +34,6 @@ IncomingFifteenSixFifteenNine is an uncompiled Foundation-only source draft for 
 
 FourCases acceptance: sourceb8fbe037, one exact ordinary-history endpoint, all three native stages passed with standard3axioms. The complete result is in acceptance/growing-thirteen-four-cases.json. WidthTen consumes its original object; no accepted producer is replayed.
 
-WidthTen43 failed only private adjacent_middle_digit at run51702796251/evidence811843b4. Repaired source988284de replaces its omega body with a closed38-case Fin19×Fin2 proof, preserving the public type 和 all other source. Native verification remains pending; accepted total stays65.
+WidthTen43 failed only private adjacent_middle_digit at run51702796251/evidence811843b4. Repaired source988284de replaces its omega body with a closed38-case Fin19×Fin2 proof, preserving the public type 和 all other source. This repaired source was subsequently accepted at run51704025438/evidence9485fe0f; failed43 remains preserved.
+
+Accepted WidthTen: numeric_after_six_growing_thirteen_width_ten retains n>0, t≥6 和 the SAME canonical p at t−2 with paired prefix[13,5+9a,5+9b,3+9c], bits≤1, and concludes10≤W. Strict compile4.730775531s, SAME-object replay2.476451617s 和 expanded imported audit0.270122770s passed. Only standard3axioms. Original result 和 source/object pins are in acceptance/growing-thirteen-width-ten.json. Original196 remains unresolved.
