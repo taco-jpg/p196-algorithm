@@ -19,15 +19,30 @@ BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
 STAGING = Path('/tmp/p196_profile_rank_soundness_compile_staging')
-PLAN_SHA = 'cfa8e6eb50c5dbb73fa54d4358603932e0b0499ce1e88b995c89f81d0abb2f47'
+PLAN_SHA = '076077b44df6fac0467c4fdde48e033dca81a9f3652ddcbfc2c1c8e9bf01f990'
 MODULE = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileRankSoundness'
 GROUP = 'ProfileRankSoundness'
 TARGET = BASE.joinpath(*MODULE.split('.')).with_suffix('.lean')
 REPOSITORY = 'taco-jpg/p196-algorithm'
 
+class OwnedValidationFailure(RuntimeError):
+    """Only need() raises this with reviewed local validation labels."""
+    pass
+
+def safe_owned_need_message(error):
+    if type(error) is not OwnedValidationFailure or len(error.args) != 1:
+        return None
+    message = error.args[0]
+    if (type(message) is not str or len(message) > 200 or
+            re.fullmatch(r'[A-Za-z0-9 .,:;_()/+-]+', message) is None or
+            any(marker in message for marker in
+                ('://', 'Authorization', 'Bearer ', 'github_pat_', 'ghp_', 'gho_', 'ghu_', 'ghs_', 'ghr_'))):
+        return None
+    return message
+
 def need(ok, message):
     if not ok:
-        raise RuntimeError(message)
+        raise OwnedValidationFailure(message)
 
 def digest(path):
     with path.open('rb') as stream:
@@ -410,6 +425,7 @@ def main():
         dump(evidence / 'failure.json', {
             'status': 'INCOMPLETE_REQUIRES_EXPLICIT_REVIEW', **state,
             'error_class': type(error).__name__, 'official_replays': 0,
+            'owned_validation_message': safe_owned_need_message(error),
             'old_import_compiles': 0, 'old_proof_replays': 0,
             'no_automatic_retry': True,
             'actual_compile_status_must_be_read_from_retained_original_stage': True})
