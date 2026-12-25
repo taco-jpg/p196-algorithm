@@ -1,0 +1,216 @@
+import P196.Direct196Overflow.AZeroJ4PNineLowerContinuation
+import P196.Direct196Overflow.AZeroGrowingLowerBoundary
+
+/-! Exact conditional follower of the retained P-balance9 zero-tail profile.
+Pending lower/provider modules are explicit imports. -/
+namespace Direct196Overflow.AZeroJ4PNineZeroFollower
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroJ4ZeroFZeroFollower
+open Direct196Overflow.AZeroJ4PNineLowerContinuation
+set_option autoImplicit false
+set_option Elab.async false
+
+def PNineUpper (t : Nat → State) (a : Nat → Nat)
+    (L K J I ll lh kl kh jl jh il ih : Nat) : Prop :=
+  a 2=L ∧ a 3=K ∧ a 4=J ∧ a 5=I ∧
+  ZNG (t 2) ll lh ∧ ZNG (t 3) kl kh ∧
+  ZNG (t 4) jl jh ∧ ZNG (t 5) il ih
+
+def PNineBoundaryP (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  ZGC (s 1) 1 0 8 ∧ a 1=9 ∧ ZGC (t 1) 1 0 9 ∧ ZBalance (t 1) 10
+
+def PNineNeutralNext (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  a 1=9*(s 1).high ∧ ZBalance (t 1) 0 ∧ (t 1).low=(s 1).high ∧
+  ((s 1).high=1 → (s 1).low=1 ∧ (t 1).high=1) ∧
+  PNineUpper t a 9 9 9 9 1 0 0 1 0 1 0 1 ∧ PNineLowerZero s t a
+
+def PNineBoundaryA (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  PNineBoundaryP s t a ∧
+  PNineUpper t a 8 17 14 9 0 0 1 0 1 1 0 1 ∧ PNineLowerZero s t a
+
+def PNineBoundaryB (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  PNineBoundaryP s t a ∧
+  PNineUpper t a 8 18 17 14 0 1 1 1 1 0 1 1 ∧ PNineLowerZero s t a
+
+def PNineBoundaryEleven (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  PNineBoundaryP s t a ∧
+  PNineUpper t a 8 18 17 15 0 1 1 1 1 1 1 1 ∧ PNineLowerEleven s t a
+
+def PNineContinuation (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  PNineNeutralNext s t a ∨ PNineBoundaryA s t a ∨
+  PNineBoundaryB s t a ∨ PNineBoundaryEleven s t a
+
+private theorem ng01 (q b z : Nat) (_hq : q≤18) (_hb : b≤1)
+    (hc : (q+b)/10=1) (he : q%10+(q+b)%10=z) :
+    (q=9 ∧ b=1 ∧ z=9) ∨ 2*q+b=z+20 := by
+  by_cases h9 : q=9
+  · have b1 : b=1 := by omega
+    have z9 : z=9 := by
+      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm
+    exact Or.inl ⟨h9,b1,z9⟩
+  · have hd : q/10=1 := by omega
+    have hm0 := Nat.mod_add_div q 10
+    have hm1 := Nat.mod_add_div (q+b) 10
+    rw [hd] at hm0
+    rw [hc] at hm1
+    exact Or.inr (by omega)
+
+private theorem ng10
+    (q b z : Nat) (hc : (q+b)/10=0)
+    (he : (q+1)%10+(q+b)%10=z) :
+    (q=9 ∧ b=0 ∧ z=9) ∨ 2*q+1+b=z := by
+  have hq9 : q≤9 := by omega
+  by_cases h9 : q=9
+  · have b0 : b=0 := by omega
+    have z9 : z=9 := by
+      simpa only [h9,b0,Nat.reduceAdd,Nat.reduceMod] using he.symm
+    exact Or.inl ⟨h9,b0,z9⟩
+  · have hq1 : q+1<10 := by omega
+    have hqb : q+b<10 := by omega
+    rw [Nat.mod_eq_of_lt hq1,Nat.mod_eq_of_lt hqb] at he
+    exact Or.inr (by omega)
+
+private theorem emit_nongrowth
+    (s t : State) (q z lo : Nat) (_he : emit s q t.high = z)
+    (_hg : s.overflow = 0) (_hl : s.low = lo) :
+    (q+lo)%10+(q+t.high)%10 = z := by
+  simpa only [emit,_hg,if_true,_hl] using _he
+
+private theorem emit_growing
+    (s t : State) (q z lo d : Nat) (_he : emit s q t.high = z)
+    (_hg : s.overflow = 1) (_hl : s.low = lo) (_hd : s.delay.toNat = d) :
+    (q+lo)%10+d = z := by
+  simpa only [emit,_hg,Nat.one_ne_zero,if_false,_hl,_hd] using _he
+
+private theorem next_low (s t : State) (q : Nat) (ht : Transition s q t) :
+    t.low = (q+s.low)/10 := by
+  have hx := congrArg State.low ht.2.2.2.2
+  simpa only [nextState] using hx
+
+private theorem next_growth (s t : State) (q : Nat) (ht : Transition s q t) :
+    t.overflow = s.overflow := by
+  have hx := congrArg State.overflow ht.2.2.2.2
+  simpa only [nextState] using hx
+
+private theorem next_delay (s t : State) (q : Nat)
+    (ht : Transition s q t) (hg : s.overflow = 1) :
+    t.delay.toNat = (q+t.high)%10 := by
+  have hx := congrArg (fun v : State => v.delay.toNat) ht.2.2.2.2
+  change t.delay.toNat =
+    (if s.overflow = 0 then (-1 : Int) else Int.ofNat ((q+t.high)%10)).toNat at hx
+  rw [hg] at hx
+  change t.delay.toNat = (q+t.high)%10 at hx
+  exact hx
+
+private theorem bit_cases (h : Nat) (_hh : h≤1) : h=0 ∨ h=1 := by omega
+
+private theorem next_nongrowth_cut
+    (s t : State) (q lo hi : Nat) (ht : Transition s q t)
+    (hg : s.overflow=0) (hl : (q+s.low)/10=lo) (hh : t.high=hi) :
+    ZNG t lo hi :=
+  ⟨(next_growth s t q ht).trans hg,(next_low s t q ht).trans hl,hh⟩
+
+private theorem next_balance_from_values
+    (s t : State) (q B lo : Nat) (ht : Transition s q t)
+    (hg : s.overflow=1) (hlo : lo≤1)
+    (hv : (q+s.low)/10=lo ∧ (q+t.high)%10+lo=B+t.high) :
+    ZBalance t B ∧ t.low=lo := by
+  have hl := (next_low s t q ht).trans hv.1
+  have hd : t.delay.toNat+t.low=B+t.high := by
+    rw [next_delay s t q ht hg,hl]
+    exact hv.2
+  exact ⟨⟨(next_growth s t q ht).trans hg,
+    by simpa only [hl] using hlo,ht.2.2.1,hd⟩,hl⟩
+
+private theorem balance_emit_lower
+    (q lo hi d B z : Nat) (_hlo : lo≤1)
+    (_hd : d+lo=B+hi) (_he : (q+lo)%10+d=z) : B≤z+1 := by
+  omega
+
+private theorem nine_neutral_P_values
+    (q lo hi d b : Nat) (_hq : q≤18) (_hlo : lo≤1)
+    (hhi : hi≤1) (_hb : b≤1) (_hc : (q+b)/10=hi)
+    (_hd : d+lo=9+hi) (_he : (q+lo)%10+d=9) :
+    q=9*hi ∧ (q+lo)/10=hi ∧
+    (q+b)%10+(q+lo)/10=0+b ∧
+    (hi=1 → lo=1 ∧ b=1) := by
+  rcases bit_cases hi hhi with rfl | rfl
+  · have hq0 : q=0 := by omega
+    refine ⟨by omega,by omega,by omega,?_⟩
+    intro hfalse
+    omega
+  · have hlo1 : lo=1 := by omega
+    have hq9 : q=9 := by omega
+    have hb1 : b=1 := by omega
+    exact ⟨by omega,by omega,by omega,by intro _; exact ⟨hlo1,hb1⟩⟩
+
+private theorem upper_rows
+    (l k j i h bl bk bj bi : Nat)
+    (hbl : bl≤1) (_hbk : bk≤1) (_hbj : bj≤1) (_hbi : bi≤1)
+    (_hkmax : k≤18) (hl : l=8 ∨ l=9) (hh : h=9 ∨ h=11 ∨ h=16)
+    (lr : (l=9 ∧ bl=0 ∧ k=9) ∨ 2*l+1+bl=k)
+    (kr : (k=9 ∧ bk=1 ∧ j=9) ∨ 2*k+bk=j+20)
+    (jr : (j=9 ∧ bj=1 ∧ i=9) ∨ 2*j+bj=i+20)
+    (ir : (i=9 ∧ bi=1 ∧ h=9) ∨ 2*i+bi=h+20) :
+    (l=9 ∧ k=9 ∧ j=9 ∧ i=9 ∧ h=9 ∧ bl=0 ∧ bk=1 ∧ bj=1 ∧ bi=1) ∨
+    (l=8 ∧ k=17 ∧ j=14 ∧ i=9 ∧ h=9 ∧ bl=0 ∧ bk=0 ∧ bj=1 ∧ bi=1) ∨
+    (l=8 ∧ k=18 ∧ j=17 ∧ i=14 ∧ h=9 ∧ bl=1 ∧ bk=1 ∧ bj=0 ∧ bi=1) ∨
+    (l=8 ∧ k=18 ∧ j=17 ∧ i=15 ∧ h=11 ∧ bl=1 ∧ bk=1 ∧ bj=1 ∧ bi=1) := by
+  rcases hl with hl8 | hl9
+  · rcases lr with nl | ol
+    · have hl9 := nl.1
+      omega
+    · rcases bit_cases bl hbl with bl0 | bl1
+      · have hk17 : k=17 := by omega
+        rcases kr with nk | ok
+        · have hk9 := nk.1
+          omega
+        · rcases jr with nj | oj
+          · have hj9 := nj.1
+            omega
+          · rcases ir with ni | oi
+            · have hi9 := ni.1
+              have bi1 := ni.2.1
+              have hh9 := ni.2.2
+              exact Or.inr (Or.inl
+                ⟨hl8,hk17,by omega,hi9,hh9,bl0,by omega,by omega,bi1⟩)
+            · rcases hh with hh9 | hh11 | hh16 <;> omega
+      · have hk18 : k=18 := by omega
+        rcases kr with nk | ok
+        · have hk9 := nk.1
+          omega
+        · rcases jr with nj | oj
+          · have hj9 := nj.1
+            omega
+          · rcases ir with ni | oi
+            · have hi9 := ni.1
+              omega
+            · rcases hh with hh9 | hh11 | hh16
+              · exact Or.inr (Or.inr (Or.inl
+                  ⟨hl8,hk18,by omega,by omega,hh9,bl1,by omega,by omega,by omega⟩))
+              · exact Or.inr (Or.inr (Or.inr
+                  ⟨hl8,hk18,by omega,by omega,hh11,bl1,by omega,by omega,by omega⟩))
+              · omega
+  · have lv : bl=0 ∧ k=9 := by
+      rcases lr with nl | ol
+      · exact nl.2
+      · omega
+    have kv : bk=1 ∧ j=9 := by
+      rcases kr with nk | ok
+      · exact nk.2
+      · have hk9 := lv.2
+        omega
+    have jv : bj=1 ∧ i=9 := by
+      rcases jr with nj | oj
+      · exact nj.2
+      · have hj9 := kv.2
+        omega
+    have iv : bi=1 ∧ h=9 := by
+      rcases ir with ni | oi
+      · exact ni.2
+      · have hi9 := jv.2
+        omega
+    exact Or.inl ⟨hl9,lv.2,kv.2,jv.2,iv.2,lv.1,kv.1,jv.1,iv.1⟩
+
+end Direct196Overflow.AZeroJ4PNineZeroFollower

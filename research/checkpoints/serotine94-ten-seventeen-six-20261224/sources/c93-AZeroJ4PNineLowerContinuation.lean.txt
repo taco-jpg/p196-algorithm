@@ -1,0 +1,291 @@
+import P196.Direct196Overflow.AZeroJ4ZeroFZeroFollower
+
+/-!
+Lower successor classification for the supplied P-balance9 profile.
+Only the same actual transitions and emissions at rows6 through9 are used.
+The complete original profile is retained. Terminal0/11 is conclusion-side.
+All three lower rows, including the Sixteen row, remain available.
+-/
+namespace Direct196Overflow.AZeroJ4PNineLowerContinuation
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroJ4ZeroFZeroFollower
+set_option autoImplicit false
+set_option Elab.async false
+
+def PNineLowerZero (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  (s 8).high=0 ∧ a 6=9 ∧ a 7=0 ∧ a 8=0 ∧ a 9=0 ∧ a 10=0 ∧
+  ZGC (t 6) 1 1 0 ∧ ZNG (t 7) 0 0 ∧
+  (ZBalance (t 8) 0 ∧ (t 8).low=0) ∧ ZNG (t 9) 0 0
+
+def PNineLowerEleven (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  (s 8).high=0 ∧ a 6=11 ∧ a 7=2 ∧ a 8=5 ∧ a 9=5 ∧ a 10=11 ∧
+  (ZBalance (t 6) 2 ∧ (t 6).low=1) ∧ ZNG (t 7) 0 1 ∧
+  (ZBalance (t 8) 5 ∧ (t 8).low=0) ∧ ZNG (t 9) 0 1
+
+def PNineLowerSixteen (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  (s 8).high=1 ∧ a 6=16 ∧ a 7=7 ∧ a 8=14 ∧ a 9=5 ∧ a 10=11 ∧
+  (ZBalance (t 6) 7 ∧ (t 6).low=1) ∧ ZNG (t 7) 0 0 ∧
+  (ZBalance (t 8) 5 ∧ (t 8).low=1) ∧ ZNG (t 9) 0 1
+
+def PNineLowerRows (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  PNineLowerZero s t a ∨ PNineLowerEleven s t a ∨ PNineLowerSixteen s t a
+
+private theorem emit_nongrowth
+    (s t : State) (q z lo : Nat) (_he : emit s q t.high = z)
+    (_hg : s.overflow = 0) (_hl : s.low = lo) :
+    (q+lo)%10+(q+t.high)%10 = z := by
+  simpa only [emit,_hg,if_true,_hl] using _he
+
+private theorem emit_growing
+    (s t : State) (q z lo d : Nat) (_he : emit s q t.high = z)
+    (_hg : s.overflow = 1) (_hl : s.low = lo) (_hd : s.delay.toNat = d) :
+    (q+lo)%10+d = z := by
+  simpa only [emit,_hg,Nat.one_ne_zero,if_false,_hl,_hd] using _he
+
+private theorem next_low (s t : State) (q : Nat) (ht : Transition s q t) :
+    t.low = (q+s.low)/10 := by
+  have hx := congrArg State.low ht.2.2.2.2
+  simpa only [nextState] using hx
+
+private theorem next_growth (s t : State) (q : Nat) (ht : Transition s q t) :
+    t.overflow = s.overflow := by
+  have hx := congrArg State.overflow ht.2.2.2.2
+  simpa only [nextState] using hx
+
+private theorem next_delay (s t : State) (q : Nat)
+    (ht : Transition s q t) (hg : s.overflow = 1) :
+    t.delay.toNat = (q+t.high)%10 := by
+  have hx := congrArg (fun v : State => v.delay.toNat) ht.2.2.2.2
+  change t.delay.toNat =
+    (if s.overflow = 0 then (-1 : Int) else Int.ofNat ((q+t.high)%10)).toNat at hx
+  rw [hg] at hx
+  change t.delay.toNat = (q+t.high)%10 at hx
+  exact hx
+
+private theorem next_nongrowth_cut
+    (s t : State) (q lo hi : Nat) (ht : Transition s q t)
+    (hg : s.overflow=0) (hl : (q+s.low)/10=lo) (hh : t.high=hi) :
+    ZNG t lo hi :=
+  ⟨(next_growth s t q ht).trans hg,(next_low s t q ht).trans hl,hh⟩
+
+private theorem next_growing_cut
+    (s t : State) (q lo hi d : Nat) (ht : Transition s q t)
+    (hg : s.overflow=1) (hl : (q+s.low)/10=lo)
+    (hh : t.high=hi) (hd : (q+t.high)%10=d) :
+    ZGC t lo hi d :=
+  ⟨(next_growth s t q ht).trans hg,(next_low s t q ht).trans hl,
+    hh,(next_delay s t q ht hg).trans hd⟩
+
+private theorem next_balance_from_values
+    (s t : State) (q B lo : Nat) (ht : Transition s q t)
+    (hg : s.overflow=1) (hlo : lo≤1)
+    (hv : (q+s.low)/10=lo ∧ (q+t.high)%10+lo=B+t.high) :
+    ZBalance t B ∧ t.low=lo := by
+  have hl := (next_low s t q ht).trans hv.1
+  have hd : t.delay.toNat+t.low=B+t.high := by
+    rw [next_delay s t q ht hg,hl]
+    exact hv.2
+  exact ⟨⟨(next_growth s t q ht).trans hg,
+    by simpa only [hl] using hlo,ht.2.2.1,hd⟩,hl⟩
+
+private theorem ng00 (q b z : Nat) (_hc : (q+b)/10=0)
+    (he : q%10+(q+b)%10=z) : 2*q+b=z := by
+  have hq : q<10 := by omega
+  have hqb : q+b<10 := by omega
+  rw [Nat.mod_eq_of_lt hq,Nat.mod_eq_of_lt hqb] at he
+  omega
+
+
+private theorem fourteen_balance_five
+    (b : Nat) (_hb : b≤1) :
+    ((14 : Nat)+1)/10=1 ∧ (14+b)%10+1=5+b := by
+  exact ⟨by decide,by omega⟩
+
+private theorem bit_cases (h : Nat) (_hh : h≤1) : h=0 ∨ h=1 := by omega
+
+private theorem zero_emit_zero
+    (q b : Nat) (_he : 2*q+b=0) : q=0 ∧ b=0 := by
+  exact ⟨by omega,by omega⟩
+
+private theorem one_emit_zero
+    (q b : Nat) (_hq : q≤18) (_hb : b≤1)
+    (_hc : (q+b)/10=1) (_he : (q+1)%10=0) : q=9 ∧ b=1 := by
+  have hq9 : q=9 := by omega
+  exact ⟨hq9,by omega⟩
+
+private theorem zero_balance_zero
+    (b : Nat) (_hb : b≤1) :
+    ((0 : Nat)+1)/10=0 ∧ (0+b)%10+0=0+b := by
+  exact ⟨by decide,by omega⟩
+
+private theorem zero_zero_binary
+    (q b z : Nat) (hb : b≤1) (hc : (q+b)/10=0)
+    (he : q%10+(q+b)%10=z) (hz : z≤1) : q=0 ∧ z=b := by
+  have hq : q<10 := by omega
+  have hqb : q+b<10 := by omega
+  rw [Nat.mod_eq_of_lt hq,Nat.mod_eq_of_lt hqb] at he
+  exact ⟨by omega,by omega⟩
+
+private theorem zero_zero_eleven
+    (q b z : Nat) (hb : b≤1) (hc : (q+b)/10=0)
+    (he : q%10+(q+b)%10=z) (hz : z=11) : q=5 ∧ b=1 := by
+  have hq : q<10 := by omega
+  have hqb : q+b<10 := by omega
+  rw [Nat.mod_eq_of_lt hq,Nat.mod_eq_of_lt hqb] at he
+  exact ⟨by omega,by omega⟩
+
+private theorem zero_balance_emit_zero
+    (q h b : Nat) (_hq : q≤18) (_hh : h≤1) (_hb : b≤1)
+    (_hc : (q+b)/10=h) (_he : q%10+h=0) : h=0 ∧ q=0 := by
+  have hh0 : h=0 := by omega
+  exact ⟨hh0,by omega⟩
+
+private theorem zero_balance_emit_five
+    (q h b : Nat) (_hq : q≤18) (hh : h≤1) (_hb : b≤1)
+    (_hc : (q+b)/10=h) (_he : q%10+h=5) :
+    (h=0 ∧ q=5) ∨ (h=1 ∧ q=14) := by
+  rcases bit_cases h hh with rfl | rfl
+  · exact Or.inl ⟨rfl,by omega⟩
+  · exact Or.inr ⟨rfl,by omega⟩
+
+private theorem double_at_five
+    (q b : Nat) (_hb : b≤1) (_he : 2*q+b=5) : q=2 ∧ b=1 := by
+  exact ⟨by omega,by omega⟩
+
+private theorem double_at_fourteen
+    (q b : Nat) (_hb : b≤1) (_he : 2*q+b=14) : q=7 ∧ b=0 := by
+  exact ⟨by omega,by omega⟩
+
+private theorem one_emit_two
+    (q b : Nat) (_hq : q≤18) (_hb : b≤1)
+    (_hc : (q+b)/10=1) (_he : (q+1)%10=2) : q=11 := by omega
+
+private theorem one_emit_seven
+    (q b : Nat) (_hq : q≤18) (_hb : b≤1)
+    (_hc : (q+b)/10=1) (_he : (q+1)%10=7) : q=16 := by omega
+
+private theorem eleven_balance_two
+    (b : Nat) (_hb : b≤1) :
+    ((11 : Nat)+1)/10=1 ∧ (11+b)%10+1=2+b := by
+  exact ⟨by decide,by omega⟩
+
+private theorem sixteen_balance_seven
+    (b : Nat) (_hb : b≤1) :
+    ((16 : Nat)+1)/10=1 ∧ (16+b)%10+1=7+b := by
+  exact ⟨by decide,by omega⟩
+
+private theorem five_balance_five
+    (b : Nat) (_hb : b≤1) :
+    ((5 : Nat)+0)/10=0 ∧ (5+b)%10+0=5+b := by
+  exact ⟨by decide,by omega⟩
+
+theorem p_nine_lower_next_rows
+    (s t : Nat → State) (a : Nat → Nat)
+    (hprofile : ZeroFZeroBinaryProfile s)
+    (ht : ∀ r, 6≤r → r<10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 6≤r → r<10 → emit (s r) (a r) (t r).high=a (r+1)) :
+    ZeroFZeroBinaryProfile s ∧
+    ((a 10=0 ∨ a 10=11) → PNineLowerRows s t a) := by
+  refine ⟨hprofile,?_⟩
+  intro hbinary
+  rcases hprofile with ⟨_,_,_,_,_,hc,gc,fc,ec⟩
+  have th := ht 6 (by decide) (by decide)
+  have tg := ht 7 (by decide) (by decide)
+  have tf := ht 8 (by decide) (by decide)
+  have te := ht 9 (by decide) (by decide)
+  have eh : (a 6+1)%10=a 7 := by
+    simpa only [Nat.add_zero] using
+      emit_growing (s 6) (t 6) (a 6) (a 7) 1 0
+        (he 6 (by decide) (by decide)) hc.1 hc.2.1 hc.2.2.2
+  have eg : (a 7)%10+(a 7+(t 7).high)%10=a 8 := by
+    simpa only [Nat.add_zero] using
+      emit_nongrowth (s 7) (t 7) (a 7) (a 8) 0
+        (he 7 (by decide) (by decide)) gc.1 gc.2.1
+  have gr := ng00 (a 7) (t 7).high (a 8) (tg.2.2.2.1.trans gc.2.2) eg
+  have fd : (s 8).delay.toNat=(s 8).high := by
+    simpa only [fc.2,Nat.add_zero,Nat.zero_add] using fc.1.2.2.2
+  have ef : (a 8)%10+(s 8).high=a 9 := by
+    simpa only [Nat.add_zero] using
+      emit_growing (s 8) (t 8) (a 8) (a 9) 0 (s 8).high
+        (he 8 (by decide) (by decide)) fc.1.1 fc.2 fd
+  have ee : (a 9)%10+(a 9+(t 9).high)%10=a 10 := by
+    simpa only [Nat.add_zero] using
+      emit_nongrowth (s 9) (t 9) (a 9) (a 10) 0
+        (he 9 (by decide) (by decide)) ec.1 ec.2.1
+  rcases hbinary with hD | hD
+  · have evalues := zero_zero_binary (a 9) (t 9).high (a 10)
+      te.2.2.1 (te.2.2.2.1.trans ec.2.2) ee (Nat.le_trans (Nat.le_of_eq hD) (by decide))
+    have hE : a 9=0 := evalues.1
+    have bE : (t 9).high=0 := evalues.2.symm.trans hD
+    have fvalues := zero_balance_emit_zero (a 8) (s 8).high (t 8).high
+      tf.1 fc.1.2.2.1 tf.2.2.1 tf.2.2.2.1 (by simpa only [hE] using ef)
+    rcases fvalues with ⟨oldF,hF⟩
+    have gvalues := zero_emit_zero (a 7) (t 7).high (by simpa only [hF] using gr)
+    rcases gvalues with ⟨hG,bG⟩
+    have hvalues := one_emit_zero (a 6) (t 6).high th.1 th.2.2.1
+      (th.2.2.2.1.trans hc.2.2.1) (by simpa only [hG] using eh)
+    rcases hvalues with ⟨hH,bH⟩
+    have hnext : ZGC (t 6) 1 1 0 :=
+      next_growing_cut (s 6) (t 6) (a 6) 1 1 0 th hc.1
+        (by simp only [hH,hc.2.1]) bH (by simp only [hH,bH])
+    have gnext : ZNG (t 7) 0 0 :=
+      next_nongrowth_cut (s 7) (t 7) (a 7) 0 0 tg gc.1
+        (by simp only [hG,gc.2.1]) bG
+    have fshift := zero_balance_zero (t 8).high tf.2.2.1
+    have fnext : ZBalance (t 8) 0 ∧ (t 8).low=0 :=
+      next_balance_from_values (s 8) (t 8) (a 8) 0 0 tf fc.1.1 (by decide)
+        ⟨by simp only [hF,fc.2],by simpa only [hF] using fshift.2⟩
+    have enext : ZNG (t 9) 0 0 :=
+      next_nongrowth_cut (s 9) (t 9) (a 9) 0 0 te ec.1
+        (by simp only [hE,ec.2.1]) bE
+    exact Or.inl ⟨oldF,hH,hG,hF,hE,hD,hnext,gnext,fnext,enext⟩
+  · have evalues := zero_zero_eleven (a 9) (t 9).high (a 10)
+      te.2.2.1 (te.2.2.2.1.trans ec.2.2) ee hD
+    rcases evalues with ⟨hE,bE⟩
+    have fvalues := zero_balance_emit_five (a 8) (s 8).high (t 8).high
+      tf.1 fc.1.2.2.1 tf.2.2.1 tf.2.2.2.1 (by simpa only [hE] using ef)
+    rcases fvalues with ⟨oldF,hF⟩ | ⟨oldF,hF⟩
+    · have gvalues := double_at_five (a 7) (t 7).high tg.2.2.1
+        (by simpa only [hF] using gr)
+      rcases gvalues with ⟨hG,bG⟩
+      have hH := one_emit_two (a 6) (t 6).high th.1 th.2.2.1
+        (th.2.2.2.1.trans hc.2.2.1) (by simpa only [hG] using eh)
+      have hshift := eleven_balance_two (t 6).high th.2.2.1
+      have hnext : ZBalance (t 6) 2 ∧ (t 6).low=1 :=
+        next_balance_from_values (s 6) (t 6) (a 6) 2 1 th hc.1 (by decide)
+          ⟨by simp only [hH,hc.2.1],by simpa only [hH] using hshift.2⟩
+      have gnext : ZNG (t 7) 0 1 :=
+        next_nongrowth_cut (s 7) (t 7) (a 7) 0 1 tg gc.1
+          (by simp only [hG,gc.2.1]) bG
+      have fshift := five_balance_five (t 8).high tf.2.2.1
+      have fnext : ZBalance (t 8) 5 ∧ (t 8).low=0 :=
+        next_balance_from_values (s 8) (t 8) (a 8) 5 0 tf fc.1.1 (by decide)
+          ⟨by simp only [hF,fc.2],by simpa only [hF] using fshift.2⟩
+      have enext : ZNG (t 9) 0 1 :=
+        next_nongrowth_cut (s 9) (t 9) (a 9) 0 1 te ec.1
+          (by simp only [hE,ec.2.1]) bE
+      exact Or.inr (Or.inl ⟨oldF,hH,hG,hF,hE,hD,hnext,gnext,fnext,enext⟩)
+    · have gvalues := double_at_fourteen (a 7) (t 7).high tg.2.2.1
+        (by simpa only [hF] using gr)
+      rcases gvalues with ⟨hG,bG⟩
+      have hH := one_emit_seven (a 6) (t 6).high th.1 th.2.2.1
+        (th.2.2.2.1.trans hc.2.2.1) (by simpa only [hG] using eh)
+      have hshift := sixteen_balance_seven (t 6).high th.2.2.1
+      have hnext : ZBalance (t 6) 7 ∧ (t 6).low=1 :=
+        next_balance_from_values (s 6) (t 6) (a 6) 7 1 th hc.1 (by decide)
+          ⟨by simp only [hH,hc.2.1],by simpa only [hH] using hshift.2⟩
+      have gnext : ZNG (t 7) 0 0 :=
+        next_nongrowth_cut (s 7) (t 7) (a 7) 0 0 tg gc.1
+          (by simp only [hG,gc.2.1]) bG
+      have fshift := fourteen_balance_five (t 8).high tf.2.2.1
+      have fnext : ZBalance (t 8) 5 ∧ (t 8).low=1 :=
+        next_balance_from_values (s 8) (t 8) (a 8) 5 1 tf fc.1.1 (by decide)
+          ⟨by simp only [hF,fc.2],by simpa only [hF] using fshift.2⟩
+      have enext : ZNG (t 9) 0 1 :=
+        next_nongrowth_cut (s 9) (t 9) (a 9) 0 1 te ec.1
+          (by simp only [hE,ec.2.1]) bE
+      exact Or.inr (Or.inr ⟨oldF,hH,hG,hF,hE,hD,hnext,gnext,fnext,enext⟩)
+
+#print axioms Direct196Overflow.AZeroJ4PNineLowerContinuation.p_nine_lower_next_rows
+end Direct196Overflow.AZeroJ4PNineLowerContinuation
