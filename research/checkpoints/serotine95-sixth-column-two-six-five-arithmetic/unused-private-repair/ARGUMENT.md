@@ -1,0 +1,3 @@
+# Diagnosed private binder repair
+
+Original run51730951751, job159919623474 failed only the second target at22:5: unused private hx. Renaming this private premise to `_hx` retains its type, position 和 every proof byte. The actual cut equality `(x+c)/10=1` already supplies the needed upper bound in `before_eighteen`; the public theorem still retains all original premises. The complete public declaration/proof 和 full imported audit are byte-identical. No strict flag or linter option changes. The accepted first NineFive object is preserved 和 will not be rerun. Revised max18 remains native pending; original decimal196 remains unresolved.
