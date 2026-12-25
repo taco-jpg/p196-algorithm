@@ -1,11 +1,11 @@
-# Q-nine carry local control verification packet
+# QNineCarryLocalControl R1 retry
 
-Three Foundation-only endpoints: an actual nongrowth output9 carry profile q_i in{4,9,14}; the exact displayed local symmetric TripleCell conjunction as a local control, with no global realization claim; and exclusion of growth outputs12,3,3 from the SAME admissible predecessor under the stated room, coefficient and actual carry premises. One new module, three complete types, three new native stages; only the accepted Foundation source/object/trace is copied.
+The actual original candidate f3234a7feb26d1756b7679c5cb8d71a0749e12cc failed at compile line101:2 while synthesizing Decidable for the fixed-local conjunction. Its complete original11 files and independent custody ledger are preserved. It emitted no accepted target object, replay, or audit.
 
-This inactive one-module packet copies only the accepted Foundation source/object/trace through the unchanged original73/full92af validation. The accepted NineTailStep controller is the structural baseline; its target object is not an import of this module.
+R1 changes only that proof: the original16 TripleCell conjunction is split into16 goals, then into48 original NGCell goals, each discharged by ordinary decide. The full3 statements, all other proofs, audit bytes, source guard, options, driver, publisher, accepted Foundation identities, native helper, runtime and caps remain unchanged.
 
-All33 baseline payload files are preserved byte-exact. The three full intended types and raw independent106+16 source review remain unchanged. The fixed TripleCell conjunction is a local algebraic control, not a global admissible-row or orbit realization.
+The only executable preparation edits are the source owner and source SHA256 guards. The branch and workflow template are unchanged; the generated workflow receives only the new manifest hash. Root owns fresh expected-failure-head activation after independent controller review. This packet does not activate or run a native stage.
 
-The 1015-byte driver native block and separate2118-byte run_stage helper retain their exact accepted bytes. The job ceiling and all per-process resource limits remain unchanged. No generated controller, compiler, checker, or audit has run during preparation.
+Current source owner: de0847926d9bde5ebc1e9f087c9ce584194553c2. Source/audit and Root30+8 review are included under repairs/r1. The original owner-material directory remains exact historical evidence. Its original source and review are not reclassified as repaired-source acceptance.
 
-Independent controller review and root activation are required. No candidate or ref has been created.
+Scope: one new module, three complete endpoints, three new stages; one accepted Foundation import copied with zero old native stages; closure2. Actual failure primary: 22e90becace0692ef430702982b14a50c8ed796b.

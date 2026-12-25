@@ -130,8 +130,8 @@ def prepare(args):
             "Original per-module endpoint counts differ")
     require("PENDING" not in repr(spec), "Frozen source, full-type audit and independent review are required")
     require([(row["source"]["original_commit"], row["source"]["sha256"]) for row in spec["modules"]] ==
-            [("ac262440101f9dc9659b3d7bbbf63ad7d8aadc64",
-              "54e927dfbf7a5a02ee24599eb53e25b633c3ea3d77b114028d1f5c4d9c2b7a29")],
+            [("de0847926d9bde5ebc1e9f087c9ce584194553c2",
+              "027a02f6dde9deb8270696803a6c9a804bbf04ed8f0619ea976d5df2351facc3")],
             "The independently reviewed QNineCarryLocalControl source must remain unchanged")
     require(set(spec["dependencies"]) == {FOUNDATION}, "Exactly one old Foundation import required")
     require(spec["dependency_compilations"] == spec["dependency_replays"] == 0, "No old import execution")
