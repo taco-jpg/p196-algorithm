@@ -39,3 +39,7 @@ Fullpal1 passed originalrun51698127796 atd09935f4, permanent evidenceacd81c62. S
 ## Accepted nongrowing producer
 
 NG4625 passed run51698651365 atd90ef096, evidence18cd77d5. Both nongrowing_inverse 和 growing_nongrowing_bits passed strict compile, same-object replay, full type/axiom audit. Standard three axioms only. Object1736424B/SHA88d6f4b5dded883069da363037fd96d58ab21f8c45b5ec5c6f7aab5153ae6d9f. It gives the exact nongrowing inverse and retains only001/010/011/111 after an actual growing/nongrowing pair. Original failures remain preserved. Publication8051700316. Next sole gate: reviewed Growth387 repair. The SAME Refined99017 source87afecf8/fullauditd8045280 is strengthened with width>=10 and conditionalwidth>=12; review3b38c8ce passes, native still blocked on remaining producers.
+
+## Growth39 isolation and separate sharpness verification
+
+Growth39 failed in4.287seconds at the exceptional-third-column omega; its three scalar helpers elaborate. Evidence785770c2 retains the complete12482-byte log. Proposed source8b308af3 replaces remaining broad-context contradictions with exact order/equality proofs, leaving one main omega and one isolated width-range scalar lemma; review pending, limits unchanged. The already-reviewed SmallWidthControls61597 atomic repair runs separately next. FourCases now has9 accepted imports/187 original receipt assertions in b26579c2; only Growth remains unaccepted, with null object bindings. No partial graph is activated.

@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/IncomingSixTwelveProfileGrowth.lean.txt","bytes":8876,"sha256":"5df91ef374a2a1a342e5f952b05b0424459d40274eadaf8b7f3089c5a98cd2df","audit":{"path":"audits/IncomingSixTwelveProfileGrowth.lean","bytes":1244,"sha256":"eb9e241639e9e0089490b7342c6124bb37e7bb33cfff2800ecb2fb4b59040e35"},"endpoints":["P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth.growth_into_predecessor_profile"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingThirteenSmallWidthControls","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/GrowingThirteenSmallWidthControls.lean.txt","bytes":27978,"sha256":"ea7b5094fc1e3c4b8c00abaa12b9311048f1e1f5ca948cfab12ce4bf2cb7b22d","audit":{"path":"audits/GrowingThirteenSmallWidthControls.lean","bytes":13951,"sha256":"497ba0609667ab7eafe2111996df1e2c552836d18c29f95a8b8e89b51370c725"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingThirteenSmallWidthControls.WidthTen.full_control","P196.Actual196NongrowthAdjacency.GrowingThirteenSmallWidthControls.WidthEleven.full_control"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -93,10 +93,10 @@ def main():
     need(not out.exists() and not out.is_symlink() and
          all(not out.is_relative_to(p) for p in (a.packet,a.source_root,a.carrier_root)),"Fresh external output required")
     out.mkdir(parents=True);frozen={};carriers={}
-    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":1,
+    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":2,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module Foundation-only exact growth into the six-twelve predecessor profile, one endpoint; P196 unresolved."}
+            "scope":"Archival one-module Foundation-only width-ten and width-eleven full positive-time controls, two endpoints; P196 unresolved."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
@@ -269,7 +269,7 @@ def main():
                     need(all(set(v)<=ALLOWED for v in found.values()),"Unapproved axiom")
                     result["axioms"].update(found)
                 save(out/"result.json",result)
-        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==1,"Incomplete gate scope")
+        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==2,"Incomplete gate scope")
         result.pop("pending",None);result["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
         save(out/"result.json",result);return 0
     except BaseException as error:
