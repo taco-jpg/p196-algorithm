@@ -7,6 +7,7 @@ import os
 from pathlib import Path, PurePosixPath
 import signal
 import stat
+import subprocess
 import sys
 import tarfile
 import time
@@ -68,6 +69,123 @@ def process_stat(pid):
 def same_process(left, right):
     return left["pid"] == right["pid"] and left["start_ticks"] == right["start_ticks"]
 
+
+PRIVILEGED_PROCESS_OBSERVER = r"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import signal
+import sys
+
+def require(value, label):
+    if not value:
+        raise RuntimeError(label)
+
+def snapshot(pid):
+    raw = (Path("/proc") / str(pid) / "stat").read_bytes()
+    close = raw.rfind(b")")
+    require(close >= 0, "Malformed process identity")
+    fields = raw[close + 2:].split()
+    require(len(fields) >= 20 and int(raw.split(b" ", 1)[0]) == pid,
+            "Incomplete process identity")
+    return {"pid": pid, "state": fields[0].decode("ascii"), "ppid": int(fields[1]),
+            "session": int(fields[3]), "start_ticks": int(fields[19])}
+
+signal.alarm(4)
+try:
+    require(os.geteuid() == 0 and os.getuid() == 0 and len(sys.argv) == 4,
+            "Expected isolated privileged metadata observer")
+    require(all(value.isdecimal() for value in sys.argv[1:]), "Nondecimal observer input")
+    pid, uid, start_ticks = map(int, sys.argv[1:])
+    require(pid > 0, "Invalid observed PID")
+    entry = Path("/proc") / str(pid)
+    require(entry.stat().st_uid == uid, "Observed process owner changed")
+    first = snapshot(pid)
+    require(first["start_ticks"] == start_ticks and first["state"] not in ("Z", "X"),
+            "Observed process identity or liveness changed")
+    cwd = os.fsencode(os.readlink(entry / "cwd"))
+    with (entry / "cmdline").open("rb") as stream:
+        raw_argv = stream.read(4 * 1024**2 + 1)
+    require(len(raw_argv) <= 4 * 1024**2, "Process argument view exceeds bound")
+    last = snapshot(pid)
+    require(entry.stat().st_uid == uid and last["start_ticks"] == start_ticks
+            and last["state"] not in ("Z", "X"),
+            "Observed process owner, identity or liveness changed")
+    root = b"/workspace/library-files/.p196-review104"
+    root_argument = False
+    for argument in raw_argv.split(b"\0"):
+        candidates = [argument]
+        if b"=" in argument:
+            candidates.append(argument.split(b"=", 1)[1])
+        if any(value == root or value.startswith(root + b"/") for value in candidates):
+            root_argument = True
+            break
+    result = {"schema": "p196.readonly-process-metadata.v1", "status": "observed",
+              "uid": uid, "first": first, "last": last,
+              "cwd_under_root": cwd == root or cwd.startswith(root + b"/"),
+              "root_argument": root_argument,
+              "argv_sha256": hashlib.sha256(raw_argv).hexdigest(),
+              "raw_metadata_retained": False,
+              "observed_processes_signalled_or_killed": 0}
+    print(json.dumps(result, sort_keys=True, separators=(",", ":")))
+except BaseException as error:
+    print(json.dumps({"schema": "p196.readonly-process-metadata.v1", "status": "failed",
+                      "error_type": type(error).__name__}, sort_keys=True))
+    raise SystemExit(1)
+"""
+
+def privileged_process_view(pid, uid, first, observations):
+    record = {"pid": pid, "uid": uid, "expected_start_ticks": first["start_ticks"],
+              "method": "NONINTERACTIVE_SUDO_READONLY_PROC_METADATA",
+              "observer_sha256": hashlib.sha256(PRIVILEGED_PROCESS_OBSERVER.encode()).hexdigest(),
+              "status": "started", "observed_processes_signalled_or_killed": 0}
+    observations.append(record)
+    try:
+        need((Path("/proc") / str(pid)).stat().st_uid == uid
+             and same_process(first, process_stat(pid)), "Process changed before privileged observation")
+        result = subprocess.run(
+            ["/usr/bin/sudo", "-n", "--", "/usr/bin/python3", "-I", "-B", "-c",
+             PRIVILEGED_PROCESS_OBSERVER, str(pid), str(uid), str(first["start_ticks"])],
+            cwd="/", env={"PATH": "/usr/bin:/bin", "LANG": "C"},
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            timeout=7, check=False)
+        record.update(returncode=result.returncode, stdout_bytes=len(result.stdout),
+                      stderr_bytes=len(result.stderr),
+                      stdout_sha256=hashlib.sha256(result.stdout).hexdigest(),
+                      stderr_sha256=hashlib.sha256(result.stderr).hexdigest())
+        need(len(result.stdout) <= 8192 and len(result.stderr) <= 8192,
+             "Privileged process observer output exceeds bound")
+        need(result.returncode == 0, "Privileged process observer failed")
+        value = json.loads(result.stdout.decode("utf-8"))
+        need(type(value) is dict and set(value) == {
+            "schema", "status", "uid", "first", "last", "cwd_under_root",
+            "root_argument", "argv_sha256", "raw_metadata_retained",
+            "observed_processes_signalled_or_killed"}, "Privileged observer response shape differs")
+        need(value["schema"] == "p196.readonly-process-metadata.v1"
+             and value["status"] == "observed" and type(value["uid"]) is int and value["uid"] == uid,
+             "Privileged observer scope differs")
+        for observed in (value["first"], value["last"]):
+            need(type(observed) is dict and set(observed) == set(first)
+                 and all(type(observed[k]) is int for k in ("pid", "ppid", "session", "start_ticks"))
+                 and type(observed["state"]) is str and len(observed["state"]) == 1
+                 and same_process(first, observed) and observed["state"] not in ("Z", "X"),
+                 "Privileged observer process identity differs")
+        need(type(value["cwd_under_root"]) is bool and type(value["root_argument"]) is bool
+             and type(value["argv_sha256"]) is str and len(value["argv_sha256"]) == 64
+             and all(c in "0123456789abcdef" for c in value["argv_sha256"])
+             and value["raw_metadata_retained"] is False
+             and type(value["observed_processes_signalled_or_killed"]) is int
+             and value["observed_processes_signalled_or_killed"] == 0,
+             "Privileged observer metadata differs")
+        need((Path("/proc") / str(pid)).stat().st_uid == uid
+             and same_process(first, process_stat(pid)), "Process changed after privileged observation")
+        record.update(status="observed", observation=value)
+        return value
+    except BaseException as error:
+        record.update(status="failed", error_type=type(error).__name__)
+        raise
+
 def preparation_writer_observation():
     uid = os.geteuid()
     need(uid == os.getuid() and Path("/proc").is_dir(), "Expected same-user Linux process view")
@@ -88,7 +206,7 @@ def preparation_writer_observation():
     need(same_process(myself, after) and myself["ppid"] == after["ppid"],
          "Exporter parent changed during ancestry verification")
     root = os.fsencode(str(ROOT))
-    blockers, unreadable = [], []
+    blockers, unreadable, privileged_observations = [], [], []
     checked = 0
     for entry in sorted(Path("/proc").iterdir(), key=lambda p: p.name):
         if not entry.name.isdecimal():
@@ -104,10 +222,27 @@ def preparation_writer_observation():
             if first["state"] in ("Z", "X"):
                 continue
             checked += 1
-            cwd = os.fsencode(os.readlink(entry / "cwd"))
-            with (entry / "cmdline").open("rb") as stream:
-                raw_argv = stream.read(4 * 1024**2 + 1)
-            need(len(raw_argv) <= 4 * 1024**2, "Process argument view exceeds bound")
+            method = "SAME_USER_PROC_METADATA"
+            try:
+                cwd = os.fsencode(os.readlink(entry / "cwd"))
+                with (entry / "cmdline").open("rb") as stream:
+                    raw_argv = stream.read(4 * 1024**2 + 1)
+                need(len(raw_argv) <= 4 * 1024**2, "Process argument view exceeds bound")
+                under_root = cwd == root or cwd.startswith(root + b"/")
+                root_argument = False
+                for argument in raw_argv.split(b"\0"):
+                    candidates = [argument]
+                    if b"=" in argument:
+                        candidates.append(argument.split(b"=", 1)[1])
+                    if any(value == root or value.startswith(root + b"/") for value in candidates):
+                        root_argument = True
+                        break
+                argv_sha256 = hashlib.sha256(raw_argv).hexdigest()
+            except PermissionError:
+                view = privileged_process_view(pid, uid, first, privileged_observations)
+                under_root, root_argument = view["cwd_under_root"], view["root_argument"]
+                argv_sha256 = view["argv_sha256"]
+                method = "NONINTERACTIVE_SUDO_READONLY_PROC_METADATA"
             last = process_stat(pid)
             if not same_process(first, last):
                 unreadable.append({"pid": pid, "before_start_ticks": first["start_ticks"],
@@ -116,20 +251,12 @@ def preparation_writer_observation():
                 continue
             if last["state"] in ("Z", "X"):
                 continue
-            under_root = cwd == root or cwd.startswith(root + b"/")
-            root_argument = False
-            for argument in raw_argv.split(b"\0"):
-                candidates = [argument]
-                if b"=" in argument:
-                    candidates.append(argument.split(b"=", 1)[1])
-                if any(value == root or value.startswith(root + b"/") for value in candidates):
-                    root_argument = True
-                    break
+            need(entry.stat().st_uid == uid, "Process owner changed during metadata observation")
             if under_root or root_argument:
                 blockers.append({**last, "cwd_under_root": under_root,
                                  "root_argument": root_argument,
-                                 "argv_sha256": hashlib.sha256(raw_argv).hexdigest()})
-        except (OSError, ValueError, RuntimeError) as error:
+                                 "argv_sha256": argv_sha256, "observation_method": method})
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
             try:
                 current = process_stat(pid)
             except (FileNotFoundError, ProcessLookupError):
@@ -148,8 +275,10 @@ def preparation_writer_observation():
     return {"uid": uid, "exporter": myself, "excluded_verified_ancestors": ancestors,
             "checked_owned_processes": checked, "live_root_processes": blockers,
             "unreadable_live_processes": unreadable,
+            "privileged_metadata_observations": privileged_observations,
             "scope": "All observable live same-user processes, across sessions; canonical ROOT cwd or absolute ROOT argv.",
-            "processes_signalled_or_killed": 0}
+            "processes_signalled_or_killed": 0,
+            "process_signal_scope": "Observed process candidates; the isolated read-only observer child has its own alarm and timeout."}
 
 def main():
     need(sys.flags.optimize == 0, "Assertions must remain enabled")
@@ -309,6 +438,9 @@ def main():
         receipt.update(status="failed", error={"type": type(error).__name__, "message": str(error)[:2048]},
                        seconds=time.monotonic() - started)
         save()
+        print("P196_SOURCE_EXPORT_FAILURE_RECEIPT_BEGIN", flush=True)
+        print(encode(receipt).decode("utf-8"), end="", flush=True)
+        print("P196_SOURCE_EXPORT_FAILURE_RECEIPT_END", flush=True)
         raise
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
