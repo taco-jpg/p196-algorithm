@@ -1,0 +1,32 @@
+python3 -B -E - <<'PY'
+from pathlib import Path
+import hashlib,json,base64,sys,ast
+assert sys.flags.optimize == 0
+root=Path("/tmp/p196_transition_image_original_compile_51821480640")
+mf=json.loads((root/"custody_manifest.json").read_bytes())
+rows=[]
+for row in mf["files"]:
+    p=root/"preserved"/row["path"]
+    binary_transport=p.with_name(p.name+".base64_transport")
+    method="exact_patch_bytes"
+    if not p.exists():
+        assert binary_transport.is_file()
+        data=base64.b64decode(binary_transport.read_bytes().removesuffix(b"\n"),validate=True)
+        assert hashlib.sha256(data).hexdigest()==row["sha256"] and len(data)==row["bytes"]
+        with p.open("xb") as f: f.write(data)
+        method="exact_base64_transport"
+    data=p.read_bytes()
+    if hashlib.sha256(data).hexdigest()!=row["sha256"]:
+        assert data.endswith(b"\n") and hashlib.sha256(data[:-1]).hexdigest()==row["sha256"]
+        data=data[:-1]
+        p.write_bytes(data)
+        method="patch_terminal_newline_removed_by_exact_hash"
+    assert len(data)==row["bytes"]
+    assert hashlib.sha256(data).hexdigest()==row["sha256"]
+    assert hashlib.sha1(("blob "+str(len(data))+"\0").encode()+data).hexdigest()==row["git_blob"]
+    rows.append({"path":row["path"],"sha256":row["sha256"],"bytes":len(data),"method":method})
+ast.parse((root/"validate_original_compile.py").read_text())
+receipt={"status":"PASS_EXACT_LOCAL_CUSTODY_MATERIALIZATION","files":rows,"original_stdout_decodes":0,"archive_scans":0,"compiler_calls":0,"proof_calls":0}
+with (root/"local_materialization_readback.json").open("x") as f: json.dump(receipt,f,indent=2);f.write("\n")
+print(json.dumps({"status":receipt["status"],"files":len(rows),"bytes":sum(r["bytes"] for r in rows),"source_AST_only":True,"proof_calls":0}))
+PY
