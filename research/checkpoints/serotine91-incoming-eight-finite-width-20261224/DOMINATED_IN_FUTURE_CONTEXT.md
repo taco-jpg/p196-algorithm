@@ -1,0 +1,3 @@
+# Small-width branch retained, no native work allocated
+
+The existing accepted Foundation theorem Lychrel196.no_palindrome_through_100 excludes any intended future palindrome at t+7 when t<=93. The accepted incoming Ten/Eleven bounds then already force oldest H>=25/24 respectively, since L=H+4 and t+20<=4L / t+16<=4L. Hence the new finiteH<=16 computations do not further reduce the future-palindrome case. They remain saved computational work; small-width physical/residue formalization and Agent315 custody regeneration for this purpose are stopped. No global P196 verdict follows. An uncompiled direct reuse proof is preserved beside this note; it is not assigned a standalone gate. The arbitrary-width initial-support structural bridge remains useful and separate.
