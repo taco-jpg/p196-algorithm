@@ -1,0 +1,21 @@
+function defsSha1(input) {
+  const n=input.length,size=Math.ceil((n+9)/64)*64,b=new Uint8Array(size);b.set(input);b[n]=128;
+  const dv=new DataView(b.buffer);dv.setUint32(size-8,Math.floor(n/0x20000000),false);dv.setUint32(size-4,(n*8)>>>0,false);
+  const H=new Uint32Array([0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0]),W=new Uint32Array(80),rol=(x,k)=>((x<<k)|(x>>>(32-k)))>>>0;
+  for(let off=0;off<size;off+=64){
+    for(let j=0;j<16;j++)W[j]=dv.getUint32(off+4*j,false);
+    for(let j=16;j<80;j++)W[j]=rol(W[j-3]^W[j-8]^W[j-14]^W[j-16],1);
+    let [a,c,d,e,f]=H;
+    for(let j=0;j<80;j++){
+      let fn,k;if(j<20){fn=(c&d)|((~c)&e);k=0x5a827999;}else if(j<40){fn=c^d^e;k=0x6ed9eba1;}else if(j<60){fn=(c&d)|(c&e)|(d&e);k=0x8f1bbcdc;}else{fn=c^d^e;k=0xca62c1d6;}
+      const t=(rol(a,5)+fn+f+k+W[j])>>>0;f=e;e=d;d=rol(c,30);c=a;a=t;
+    }
+    H[0]=(H[0]+a)>>>0;H[1]=(H[1]+c)>>>0;H[2]=(H[2]+d)>>>0;H[3]=(H[3]+e)>>>0;H[4]=(H[4]+f)>>>0;
+  }
+  return [...H].map(x=>x.toString(16).padStart(8,"0")).join("");
+}
+function defsGitBlob(bytes,U) {
+  const header=U.utf8encode("blob "+bytes.length+"\0"),whole=new Uint8Array(header.length+bytes.length);
+  whole.set(header);whole.set(bytes,header.length);return defsSha1(whole);
+}
+
