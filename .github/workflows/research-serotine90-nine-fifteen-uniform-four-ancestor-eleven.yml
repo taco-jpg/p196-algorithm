@@ -1,0 +1,117 @@
+name: Verify Serotine90 uniform four-ancestor eleven
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-nine-fifteen-uniform-four-ancestor-eleven-exact-source
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Require both full 23/26-argument audits and original bc77 authority
+        id: input_pins
+        run: |
+          python3 -B - <<'PY'
+          import importlib.util, json, os, re
+          from pathlib import Path
+          packet=Path('research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-uniform-four-ancestor-eleven')
+          m=json.loads((packet/'candidate-inputs.json').read_text())
+          spec=importlib.util.spec_from_file_location('uniform_intake',packet/'restore_inputs.py')
+          assert spec is not None and spec.loader is not None
+          t=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(t)
+          t.require_bc77_producer_pins()
+          t.require_uniform_target_pins()
+          assert isinstance(m['base_commit'],str) and re.fullmatch('[0-9a-f]{40}',m['base_commit'])
+          assert m['restorer_source_git_blob']==t.git_blob((packet/'restore_inputs.py').read_bytes())
+          assert m['registry_key']==t.UNIFORM_PROJECT
+          assert m['registry_path']=='lean/registry.d/'+t.UNIFORM_PROJECT+'.json'
+          assert m['workflow_path']==t.UNIFORM_WORKFLOW
+          assert len(m['targets'])==2 and len(m['endpoints'])==2
+          assert [row['module'] for row in m['targets']]==t.UNIFORM_MODULES
+          assert m['endpoints']==t.UNIFORM_AUDITS
+          assert m['expected_fresh_modules']==m['expected_fresh_replays']==2
+          assert m['expected_audited_endpoints']==len(t.UNIFORM_AUDITS)==2
+          assert m['expected_imported_project_modules']==5
+          assert m['expected_restored_project_modules']==13
+          assert m['accepted_dependencies']==t.UNIFORM_ACCEPTED_KEYS
+          assert m['imported_dependencies']==t.UNIFORM_IMPORTED_KEYS
+          assert len(t.UNIFORM_IMPORTED_MODULES)==len(t.UNIFORM_IMPORTED_KEYS)==5
+          assert m['dependency_donors']=={k:'bc77' for k in t.UNIFORM_ACCEPTED_MODULES}
+          assert m['ownership_file_blobs']==t.UNIFORM_OWNER_PINS and len(t.UNIFORM_OWNER_PINS)==9
+          assert m['provenance_only_modules']==t.UNIFORM_PROVENANCE_ONLY_MODULES
+          assert m['live_ledger_donor']=='bc77'
+          assert m['absent_accepted_ledger_keys']==t.UNIFORM_ABSENT_IMPORTS
+          for target in m['targets']:
+              module=target['module']
+              assert target['source_git_blob']==t.UNIFORM_BLOBS[module]
+              assert target['imports']==t.UNIFORM_IMPORTS[module]
+              assert target['endpoints']==t.UNIFORM_ENDPOINTS[module]
+              t.require_uniform_audit_contract(m,module,Path(target['source_path']).read_bytes())
+          d=t.bc77_producer_metadata()
+          assert m['donors']==[d]
+          assert d['expected_fresh_modules']==d['expected_fresh_replays']==1
+          assert d['expected_audited_endpoints']==2
+          assert d['accepted_replay_keys']==t.UNIFORM_BC77_PRODUCER['keys']
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('BASE_COMMIT='+m['base_commit']+'\nEXPECTED_PARENT='+m['base_commit']+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('bc77_name='+d['name']+'\nbc77_run='+str(d['run_id'])+'\n')
+          print('Five actual imports; thirteen restored originals; uniform four-ancestor 2/2/2 with full23/26 arguments; complete original bc77 1/1/2 with full19/20 audits required.')
+          PY
+      - name: Check exact source additions and unchanged canonical controls
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-uniform-four-ancestor-eleven/preflight.py
+      - name: Install pinned Lean toolchain manager
+        run: |
+          set -euo pipefail
+          installer="$RUNNER_TEMP/serotine90-elan-init.sh"
+          curl --fail --show-error --location --retry 3 --retry-all-errors --retry-delay 2 --retry-max-time 90 --connect-timeout 15 --max-time 45 --output "$installer" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+          sh "$installer" -y --default-toolchain none
+          test -x "$HOME/.elan/bin/lake"
+          test -x "$HOME/.elan/bin/lean"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download the single original successful bc77 producer
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.input_pins.outputs.bc77_name }}
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: ${{ steps.input_pins.outputs.bc77_run }}
+          path: ${{ runner.temp }}/serotine90-nine-fifteen-uniform-four-ancestor-eleven-donor
+      - name: Restore91 original products and the genuine bc77 ledger
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-uniform-four-ancestor-eleven/restore_inputs.py "$RUNNER_TEMP/serotine90-nine-fifteen-uniform-four-ancestor-eleven-donor" "$RUNNER_TEMP/serotine90-nine-fifteen-uniform-four-ancestor-eleven-intake.json"
+      - name: Run unchanged canonical verifier on the two fresh uniform four-ancestor modules
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 900
+          timeout 900 python3 -B tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/serotine90-nine-fifteen-uniform-four-ancestor-eleven-verification.json" 2>&1 | tee "$RUNNER_TEMP/serotine90-nine-fifteen-uniform-four-ancestor-eleven-verification.log"
+      - name: Bind two first replays two full 23/26-argument audits and91 unchanged original products
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-uniform-four-ancestor-eleven/check_result.py
+      - name: Preserve actual results and complete original authority
+        if: always()
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-uniform-four-ancestor-eleven/collect_evidence.py
+      - name: Upload actual uniform four-ancestor evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-nine-fifteen-uniform-four-ancestor-eleven-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-nine-fifteen-uniform-four-ancestor-eleven-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
