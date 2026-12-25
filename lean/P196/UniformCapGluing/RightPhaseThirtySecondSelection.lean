@@ -167,13 +167,14 @@ private theorem second_column_options
   by_cases selected : b31=11 ∨ b31=12 ∨ b31=14 ∨ b31=16
   · exact selected
   · have rejected : b31=7 ∨ b31=8 ∨ b31=9 ∨ b31=10 ∨ b31=13 ∨ b31=15 := by
+      clear hk31 hk32 hk33 hk34 hk35 q31 q33 q35 h32 h33 h34 h35
       omega
     rcases rejected with hb|hb|hb|hb|hb|hb <;> subst b31
     all_goals rcases carry_cases k31 hk31 with hc|hc <;> subst k31
     all_goals
       simp only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.add_zero]
         at q31 h32
-    all_goals try omega
+    all_goals try (simp at q31)
     all_goals subst b32
     all_goals rcases carry_cases k32 hk32 with hc|hc <;> subst k32
     all_goals
@@ -183,12 +184,14 @@ private theorem second_column_options
     all_goals
       simp only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.add_zero]
         at q33 h34
-    all_goals try omega
+    all_goals try (simp at q33)
     all_goals subst b34
     all_goals rcases carry_cases k34 hk34 with hc|hc <;> subst k34
     all_goals
       simp only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.add_zero] at h35
-    all_goals omega
+    all_goals subst b35
+    all_goals rcases carry_cases k35 hk35 with hc|hc <;> subst k35
+    all_goals simp at q35
 
 /-- The original clocks31..37 restrict the second coefficient of a
 phase31 head8 row. This is a necessary selection, not a realization. -/
