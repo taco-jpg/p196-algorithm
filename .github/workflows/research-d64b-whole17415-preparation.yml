@@ -1,0 +1,39 @@
+name: research-d64b-whole17415-preparation
+on:
+  push:
+    branches: [research/d64b-whole17415-preparation]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-d64b-whole17415-preparation-once
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Create an empty isolated filesystem namespace
+        run: |
+          set -euo pipefail
+          test ! -e /workspace
+          sudo mkdir /workspace
+          sudo chown "$(id -u):$(id -g)" /workspace
+      - name: Stage pinned inputs and execute the same reviewed metadata producers once
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 research/checkpoints/d64b-whole17415-preparation/run_preparation.py --context-sha256 3e692c3c006a5af7e19b7812aec9235d474f6b611cbf4dfbf208e962755624c7
+      - name: Preserve exact completed or partial preparation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-whole17415-preparation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d64b-whole17415-preparation
+          if-no-files-found: error
+          retention-days: 30
