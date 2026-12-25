@@ -586,6 +586,9 @@ def main():
         result = helper.check_state(object_root, plan, objects, frozen, partial)
         result["restored_objects"] = {"status": "passed" if restore.verify_unchanged(import_root, snapshot) else "failed", "count": len(snapshot)}
         result["original35_objects"] = {"status": "passed" if restore.verify_unchanged(old_import_root, old_snapshot) else "failed", "count": len(old_snapshot)}
+        if (result["restored_objects"]["status"] != "passed"
+                or result["original35_objects"]["status"] != "passed"):
+            result["status"] = "failed"
         result["mode_failures"] = [name for name, mode in frozen_modes.items()
                                   if not Path(name).is_file() or stat.S_IMODE(Path(name).stat().st_mode) != mode]
         if result["mode_failures"]:
