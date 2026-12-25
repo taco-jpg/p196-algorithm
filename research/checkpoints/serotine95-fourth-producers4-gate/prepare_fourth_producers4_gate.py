@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Growing boundary, Forward17, and Finite1: three pending modules, three endpoints, nine strict stages; unchanged eight-original-object context."""
+"""Incoming upper cuts, ForwardSeventh, and repaired Q9: three modules, six endpoints, nine strict stages; nine original-object inputs, with boundary custody required."""
 from pathlib import Path, PurePosixPath
 import hashlib, importlib.util, io, json, os, re, resource, shutil
 import signal, stat, subprocess, sys, tarfile, time, traceback, zipfile
@@ -17,7 +17,7 @@ ALIGNMENT_INTAKE=HERE/"ALIGNMENT_INTAKE.json"
 ADDITIONAL_INTAKES=HERE/"ADDITIONAL_INTAKES.json"
 FULL_CLOSURE=HERE/"DEPENDENCY_CLOSURE.json"
 SOURCE_PACKET="research/checkpoints/serotine95-fourth-producers4-gate"
-SOURCE_PACKET_COMMIT="e063862d06b39ab034613551bd0da27f7a95c120"  # Root-bound exact prepared source/review snapshot.
+SOURCE_PACKET_COMMIT="c196d5490dce687e6aec215b09433d13973da474"  # Root-bound exact prepared source/review snapshot.
 BRANCH="research/serotine95-mixed-prefix-20261224"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
@@ -30,10 +30,20 @@ FIFTH_PHYSICAL="P196.Actual196NongrowthAdjacency.OuterElevenNineFifthColumnPhysi
 SIX_SUPPORT="P196.Actual196NongrowthAdjacency.OuterElevenNineSixRecurrenceSupport"
 Q9="P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic"
 FINITE1="P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor1"
-ADDITIONAL_MODULES=[SIX_SUPPORT,PAIR_ARITHMETIC,FIFTH_ARITHMETIC,FIFTH_PHYSICAL,Q9]
+BOUNDARY="P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary"
+BOUNDARY_INTAKE=HERE/"BOUNDARY_INTAKE.json"
+BOUNDARY_EXPECTED_SOURCE=json.loads(r"""{"module":"P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary","source":{"bytes":4946,"sha256":"4e06c9a4c124b9d02cd229740cb0ada4c3b9f8f57548b5004754e4ecbe5724b1","git_blob":"709a3b192773596e9d3c37dd8e95374de5b31ffa"},"audit":{"bytes":779,"sha256":"b5423dd6290e1e73d3a676fafe33d1c02b4e5dac9697328e0f669611db7503fa","git_blob":"fd5ff83ae4778a46b6dae8a0e0b25a70b6e673e8"},"imports":["P196.Foundations.LychrelDigitSums"],"source_imports":["P196.Foundations.LychrelDigitSums"],"endpoints":["P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary.growing_nine_zero_low_upper_one_forces_next_upper_zero"]}""")
+BOUNDARY_OBJECT={"bytes":364648,"sha256":"402d712d3aad4bda63c12d561de637c77b34454b4a38b80392608b2d4b3d9853"}
+
+BOUNDARY_CHUNK_STORAGE_SCHEMA="p196-boundary-chunk-only-storage-v1"
+BOUNDARY_CHUNK_ORIGINAL=json.loads(r"""{"run_id":51844442989,"run_attempt":1,"job_id":160282493031,"head_sha":"043c5f4ed16ac4cdb6ff27e296ab05565c4f4b73","conclusion":"success","artifact_id":17871995210,"artifact_bytes":54681896,"artifact_sha256":"3dbf76a7b9157f057285e9c486e01f1d5e3929faff9472699343da69306394fa","metadata_checkpoint":"6bfc033f58508ddbeb6271802a73f79f1d451e2b"}""")
+BOUNDARY_CHUNK_RECOVERY=json.loads(r"""{"schema":"p196-boundary-original-artifact-recovery-provenance-v1","prior_transport":{"run_id":51846648827,"job_id":160289627001,"activation_head":"9d121df94cd02e0aa612547df6b5cca6a836813d","conclusion":"failure","error":"API_HTTP_422","stage":"preserve-original-archive","original_zip_verified":true,"original_artifact_download_attempts":1,"created_git_blob_count":0,"carrier_commit":null,"receipt":{"commit":"c2620f86bd6f683e1f53fbaab97c2730cdcf3aef","path":"research/checkpoints/serotine95-classifier-transport-failure-inspection/boundary-case/evidence/run-51849625545-1/members/RECEIPT.json","bytes":1343,"sha256":"89ef501ad4a142f44ca3a98a1a9d25e3c67d0c685ed730649d357d6c7820bfcf","git_blob":"5fbe3f14fa59300bfd09c53a13e4bcf928c0ee13"},"partial_blobs":{"commit":"c2620f86bd6f683e1f53fbaab97c2730cdcf3aef","path":"research/checkpoints/serotine95-classifier-transport-failure-inspection/boundary-case/evidence/run-51849625545-1/members/PARTIAL_BLOBS.json","bytes":507,"sha256":"4336014871ae696d7e1e09ecbf068cb17412f3df8877ae47be18d1ff74846924","git_blob":"0cffdf26fcced7501a6ae13faac4a7b61df5688a"}},"inspection":{"commit":"c2620f86bd6f683e1f53fbaab97c2730cdcf3aef","path":"research/checkpoints/serotine95-classifier-transport-failure-inspection/boundary-case/evidence/run-51849625545-1/ORIGINAL_INSPECTION.json","bytes":252553,"sha256":"e203e9c6ed487131dadf953e32a2cc27020f2405febcba67f606af4cfd2d0692","git_blob":"f1f917c852e7d6ec5dfa0e8ab2672c065c962ae7"},"authorized_acquisitions":{"prior":1,"current":1,"total":2},"reason":"The same original ZIP was acquired and digest-verified once, but its first whole-file Git blob POST failed with API_HTTP_422. No original blob or chunk was recorded. This authorizes one bounded reacquisition and chunk-only preservation."}""")
+BOUNDARY_CHUNK_CARRIER="research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51844442989-1/original-byte-carrier"
+BOUNDARY_CHUNK_RAW_CACHE={}
+ADDITIONAL_MODULES=[SIX_SUPPORT,PAIR_ARITHMETIC,FIFTH_ARITHMETIC,FIFTH_PHYSICAL,Q9,BOUNDARY]
 EXPECTED_OLD_MODULES=[FOUNDATION,PREFIX,ALIGNMENT,*ADDITIONAL_MODULES]
-EXPECTED_MODULES=["P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineForwardSeventeenBound","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor1"]
-EXPECTED_ENDPOINTS=["P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary.growing_nine_zero_low_upper_one_forces_next_upper_zero","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineForwardSeventeenBound.nine_step_nine_nine_sixth_one_fifth_ge_seventeen","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor1.candidate4_filter1"]
+EXPECTED_MODULES=["P196.Actual196NongrowthAdjacency.OuterSevenFourNineHead34SeventhUpperCuts","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNinePhysical"]
+EXPECTED_ENDPOINTS=["P196.Actual196NongrowthAdjacency.OuterSevenFourNineHead34SeventhUpperCuts.two_step_head34_nine_one_nine_eighteen_eighth_le_nine","P196.Actual196NongrowthAdjacency.OuterSevenFourNineHead34SeventhUpperCuts.two_step_head34_nine_one_nine_eighteen_upper_seventh_zero","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure.nine_step_nine_nine_one_sixth_eighteen_forces_initial_upper_sixth","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure.nine_step_nine_nine_eighteen_sixth_tail_cases","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure.nine_step_nine_nine_eighteen_seventh_tail_profile","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNinePhysical.nine_step_fourth_nine_joint_support"]
 ALIGNMENT_ENDPOINTS=[ALIGNMENT+".six_step_third_alignment",ALIGNMENT+".canonical_six_step_third_alignment"]
 CLASSIFIER_DESCRIPTOR_BINDING=json.loads(r"""{"commit":"f35c1a00d15ee8fd85dc5e654e5d077039ef3d00","path":"research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/independent_intake/CLASSIFIER_INTAKE_BOUND.json","local_file":"original_intake_descriptors/CLASSIFIER_INTAKE_BOUND.json","bytes":16301,"sha256":"af95e4966b40a71b79b242287a282250f2943b9e922b5877170869b383940aa5","git_blob":"e962760a0e1125d8ec845ad98358ef7ba793f454"}""")
 CLASSIFIER_EXPECTED=json.loads(r"""{"module":"P196.Actual196NongrowthAdjacency.OuterElevenNineFourthColumnClassifier","run_id":51800149642,"run_attempt":1,"source_commit":"738ac8f704dc5c5f45a91f923ffa65089fc9e73d","original_source_packet_commit":"2a109f92de6b861ea19cf0088536d4d0affd924d","target_index":1,"source":{"bytes":111100,"sha256":"b10a7bd1b2bcbb263f1f870afaa63ef17652705fc75b191d9024c10bf9814918","git_blob":"3161e64e215eddd67feac7f784a953690a58a91f"},"audit":{"bytes":639,"sha256":"a1ca9af6a946741cb2235cbd8b2e799fdfbdc48c1c4c1be8a6a5a108e91cb0cc","git_blob":"67fc343c43cbe7a074062fa330e27af5f0d950eb"},"imports":["P196.Actual196NongrowthAdjacency.OuterElevenNineSixRecurrenceSupport"],"source_imports":["Std","P196.Actual196NongrowthAdjacency.OuterElevenNineSixRecurrenceSupport"],"endpoints":["P196.Actual196NongrowthAdjacency.OuterElevenNineFourthColumnClassifier.candidate_support"]}""")
@@ -108,6 +118,13 @@ Q9_DESCRIPTOR_BINDING=json.loads(r"""{"commit":"8a903f9783f38cc880a2e268112fedfe
 Q9_EXPECTED=json.loads(r"""{"module":"P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic","run_id":51785343977,"run_attempt":1,"job_id":160094092615,"source_commit":"b46cca6756f55d4925c26d7aa4efa9bd9419a906","original_source_packet_commit":"13191d6e78329053e67606473991c8906b217e94","target_index":1,"source":{"bytes":29132,"sha256":"5a660a2b43108da489eda6b8ae4e533f1ddf11b2a4a33e4499a6b685444ac52e","git_blob":"8a06bdae7b882cfab785458011204c5a9d414d95"},"audit":{"bytes":8386,"sha256":"2c172ca7b5d0ce3d9b0282a5114830d9e3330a45f4c03e05a6a0bb4af3b5f221","git_blob":"958f71789305f6178834ca1b0e2116f1b9f77289"},"imports":["P196.Foundations.LychrelDigitSums"],"source_imports":["P196.Foundations.LychrelDigitSums"],"endpoints":["P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.future_fifth_support","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_two_fifth_tuple_cover","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_six_fifth_tuple_cover","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_four_fifth_tuple_cover","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_eight_fifth_tuple_cover","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNineArithmetic.initial_nine_fifth_tuple_cover"]}""")
 Q9_OBJECT=json.loads(r"""{"bytes":24831688,"sha256":"6e28c972dbed060aa05680c27d8030adf089df8fd5a0ca9737f8227e7dd9cb47","git_blob":"42a863e99d30bde412a6b9f59ce6971d5e73df59"}""")
 CONTROL_FILES=(
+ "BOUNDARY_INTAKE.json",
+ "BOUND_SEVENTH_Q9_SOURCE_API_BINDINGS.json",
+ "BOUND_SEVENTH_Q9_CONTROL_DELTA.json",
+ "BOUND_SEVENTH_Q9_PREPARATION_MANIFEST.json",
+ "BOUND_SEVENTH_Q9_STATIC_CHECKS.json",
+ "reviews/UpperCuts.COMBINED_REVIEW.json",
+ "reviews/ForwardSeventh.COMBINED_REVIEW.json",
  "reviews/GrowingBoundary.COMBINED_REVIEW.json",
  "BOUNDARY_FRONTIER_CONTROL_DELTA.json",
  "BOUNDARY_FRONTIER_PREPARATION.json",
@@ -193,8 +210,8 @@ def load_scope(armed=True):
     scope=json.loads(SCOPE.read_text())
     assert [t["module"] for t in scope["targets"]]==EXPECTED_MODULES
     assert [e for t in scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
-    assert scope["new_module_count"]==3 and scope["new_endpoint_count"]==3
-    assert scope["old_module_count"]==8
+    assert scope["new_module_count"]==3 and scope["new_endpoint_count"]==6
+    assert scope["old_module_count"]==9
     assert scope["selected_old_modules"]==EXPECTED_OLD_MODULES
     assert scope["source_commit"]==SOURCE_PACKET_COMMIT
     assert scope["activation_branch"]==BRANCH
@@ -202,13 +219,14 @@ def load_scope(armed=True):
     for key in ("old_builds","old_replays","new_tool_builds","new_trace_files","new_ledger_entries"):
         assert scope[key]==0
     if armed:
-        assert scope["status"]=="FROZEN", "BLOCKED: ready-fifth-three scope is not frozen"
+        assert scope["status"]=="FROZEN", "BLOCKED: bound-seventh-Q9 scope is not frozen"
         assert scope["source_api_review"]=="SOURCE_API_PASS_NATIVE_PENDING"
         assert is_hex(SOURCE_PACKET_COMMIT,40), "BLOCKED: source snapshot not bound"
         assert is_hex(scope["activation_base"],40)
         assert isinstance(scope["root_control_review"],dict)
         assert scope["raw_original_alignment_acceptance_ready"] is True
         assert scope["raw_additional_acceptance_ready"] is True
+        assert scope["raw_boundary_acceptance_ready"] is True, "BLOCKED: original boundary custody and intake pending"
         assert scope["source_api_reviews_complete"] is True
     return scope
 
@@ -363,32 +381,43 @@ def preflight():
             assert [m for m in imports if m!="Std"]==target["imports"]
         assert re.findall(r"(?m)^#print axioms (.+)$",source)==target["source_axiom_commands"]
         audit=(ROOT/target["audit_path"]).read_text()
-        assert len(re.findall(r"(?m)^example\b",audit))==1
+        examples=list(re.finditer(r"(?m)^example(?=\s|\()",audit))
+        assert len(examples)==len(target["endpoints"])
         assert re.findall(r"(?m)^#print axioms (.+)$",audit)==target["endpoints"]
-        declaration="theorem "+target["endpoints"][0].split(".")[-1]+"\n"
-        begin=source.index(declaration)+len(declaration)
-        public_type_raw=source[begin:source.index(" := by",begin)]
-        public_type=public_type_raw.strip()
-        example_header=re.search(r"(?m)^example(?=\s|\()",audit)
-        assert example_header is not None
-        example_begin=example_header.end()
-        expanded_type=audit[example_begin:audit.index(" :=",example_begin)].strip()
-        assert expanded_type==public_type
-        if target["review"]["format"]=="expanded-normalized-reviewed-commit":
-            reviewed_type=review["full_public_type"]
-            assert reviewed_type.strip()==public_type
-            assert review["full_type"]["bytes"]==len(reviewed_type.encode())
-            assert review["full_type"]["sha256"]==sha(reviewed_type.encode())
-            assert review["full_type"]["normalized_sha256"]==sha(" ".join(public_type.split()).encode())
-        elif target["review"]["format"]=="expanded-reviewed-commit":
-            assert review["full_public_type"].strip()==public_type
-        elif target["review"]["format"]=="expanded-map-reviewed-commit":
-            endpoint=target["endpoints"][0]
-            assert review["full_public_types"][endpoint].strip()==public_type
-            assert review["full_expanded_types"][endpoint].strip()==expanded_type
-        elif target["review"]["format"]=="expanded-type-digest-reviewed-commit":
-            assert review["public_type"]["bytes"]==len(public_type_raw.encode())
-            assert review["public_type"]["sha256"]==sha(public_type_raw.encode())
+        if target["review"]["format"]=="expanded-map-reviewed-commit":
+            assert set(review["full_public_types"])==set(target["endpoints"])
+            assert set(review["full_expanded_types"])==set(target["endpoints"])
+        else:
+            assert len(target["endpoints"])==1
+        for endpoint_index,endpoint in enumerate(target["endpoints"]):
+            declaration="theorem "+endpoint.split(".")[-1]+"\n"
+            assert source.count(declaration)==1
+            begin=source.index(declaration)+len(declaration)
+            public_type_raw=source[begin:source.index(" := by",begin)]
+            public_type=public_type_raw.strip()
+            example_begin=examples[endpoint_index].end()
+            example_end=examples[endpoint_index+1].start() if endpoint_index+1<len(examples) else len(audit)
+            example_text=audit[example_begin:example_end]
+            body=re.search(r" :=[ \t]*(?:by[ \t]*\n|\n)",example_text)
+            assert body is not None
+            expanded_type=example_text[:body.start()].strip()
+            assert expanded_type==public_type
+            assert target["public_source_types"][endpoint]==declaration+public_type_raw
+            assert target["expanded_audit_types"][endpoint]==expanded_type
+            if target["review"]["format"]=="expanded-normalized-reviewed-commit":
+                reviewed_type=review["full_public_type"]
+                assert reviewed_type.strip()==public_type
+                assert review["full_type"]["bytes"]==len(reviewed_type.encode())
+                assert review["full_type"]["sha256"]==sha(reviewed_type.encode())
+                assert review["full_type"]["normalized_sha256"]==sha(" ".join(public_type.split()).encode())
+            elif target["review"]["format"]=="expanded-reviewed-commit":
+                assert review["full_public_type"].strip()==public_type
+            elif target["review"]["format"]=="expanded-map-reviewed-commit":
+                assert review["full_public_types"][endpoint].strip()==public_type
+                assert review["full_expanded_types"][endpoint].strip()==expanded_type
+            elif target["review"]["format"]=="expanded-type-digest-reviewed-commit":
+                assert review["public_type"]["bytes"]==len(public_type_raw.encode())
+                assert review["public_type"]["sha256"]==sha(public_type_raw.encode())
     for name in CONTROL_FILES:
         put(EVIDENCE/"controls"/name,(HERE/name).read_bytes())
     record("preflight.json",{"status":"PASS","head":git("rev-parse","HEAD").decode().strip(),
@@ -815,13 +844,53 @@ def q9_spec(scope):
     bound_origin(archive)
     return spec
 
+def boundary_spec(scope):
+    assert scope["raw_boundary_acceptance_ready"] is True, "BLOCKED: original boundary intake pending"
+    check(BOUNDARY_INTAKE,scope["boundary_intake_sha256"])
+    slot=json.loads(BOUNDARY_INTAKE.read_text())
+    assert slot["schema"]=="p196-r140-boundary-original-intake-slot-v1"
+    assert slot["status"]=="BOUND_ORIGINAL_STANDALONE_MODULE_INTAKE"
+    assert slot["module"]==BOUNDARY and slot["expected_source"]==BOUNDARY_EXPECTED_SOURCE
+    assert isinstance(slot["descriptor_binding"],dict)
+    spec=json.loads(bound_origin(slot["descriptor_binding"]))
+    assert spec["schema"]=="p196-r95-original-standalone-module-intake-v1"
+    assert spec["status"]=="ORIGINAL_STANDALONE_MODULE_INTAKE_VERIFIED"
+    expected=spec["expected"]
+    for field,value in BOUNDARY_EXPECTED_SOURCE.items():
+        assert expected[field]==value
+    assert expected["run_id"]==51844442989 and expected["run_attempt"]==1
+    assert expected["target_index"]==1
+    assert is_hex(slot["expected_native_head"],40)
+    assert is_hex(slot["expected_original_source_packet_commit"],40)
+    assert expected["source_commit"]==slot["expected_native_head"]
+    assert expected["original_source_packet_commit"]==slot["expected_original_source_packet_commit"]
+    assert spec["original_artifact_metadata"]["job_id"]==160282493031
+    assert spec["original_cohort_status"]=="STANDALONE_ACCEPTED_ALL_TARGETS"
+    assert {"bytes":spec["object"]["bytes"],"sha256":spec["object"]["sha256"]}==BOUNDARY_OBJECT
+    assert isinstance(spec["cohort_receipt"],dict)
+    assert spec["trace"] is None and spec["canonical_replay_key"] is None
+    assert slot["archive"]==spec["archive"] and slot["intake_review"]==spec["intake_review"]
+    assert spec["archive"]["storage_schema"]==BOUNDARY_CHUNK_STORAGE_SCHEMA
+    assert is_hex(slot["carrier_commit"],40) and slot["carrier_commit"]==spec["archive"]["commit"]
+    review=json.loads(bound_origin(spec["intake_review"]))
+    assert isinstance(slot["intake_review_schema"],str) and slot["intake_review_schema"]
+    assert isinstance(slot["intake_review_status"],str) and slot["intake_review_status"]
+    assert review["schema"]==slot["intake_review_schema"] and review["status"]==slot["intake_review_status"]
+    assert review["checks_failed"]==0 and review["blockers"]==[]
+    assert contains_node(review,BOUNDARY) and contains_node(review,51844442989)
+    assert contains_node(review,BOUNDARY_OBJECT["sha256"])
+    assert contains_node(review,BOUNDARY_EXPECTED_SOURCE["source"]["sha256"])
+    return spec
+
 def additional_specs(scope):
     check(ADDITIONAL_INTAKES,scope["additional_intakes_sha256"])
     data=json.loads(ADDITIONAL_INTAKES.read_text())
     assert data["schema"]=="p196-r95-five-additional-original-standalone-inputs-v1"
-    assert [s["expected"]["module"] for s in data["modules"]]==ADDITIONAL_MODULES
+    assert [s["expected"]["module"] for s in data["modules"]]==ADDITIONAL_MODULES[:-1]
+    modules=data["modules"]+[boundary_spec(scope)]
+    assert [s["expected"]["module"] for s in modules]==ADDITIONAL_MODULES
     assert scope["raw_additional_acceptance_ready"] is True
-    for spec in data["modules"]:
+    for spec in modules:
         if spec["expected"]["module"]==Q9:
             assert spec==q9_spec(scope)
             continue
@@ -862,17 +931,125 @@ def additional_specs(scope):
         assert spec["old_builds"]==spec["old_replays"]==0
         assert spec["unused_historical_modules_not_restored"] is True
         bound_origin(spec["intake_review"])
-        bound_origin(spec["archive"])
-    return data["modules"]
+        if expected["module"]==BOUNDARY:
+            boundary_chunk_zip(spec)
+        else:
+            bound_origin(spec["archive"])
+    return modules
 
 ORIGINAL_STANDALONE_CACHE={}
 
+def boundary_chunk_zip(spec):
+    expected=spec["expected"];binding=spec["archive"]
+    assert expected["module"]==BOUNDARY
+    assert expected["run_id"]==51844442989 and expected["run_attempt"]==1
+    assert expected["source_commit"]==BOUNDARY_CHUNK_ORIGINAL["head_sha"]
+    assert binding["storage_schema"]==BOUNDARY_CHUNK_STORAGE_SCHEMA
+    assert binding["format"]=="zip"
+    assert type(binding["bytes"]) is int and binding["bytes"]==54681896
+    assert binding["sha256"]==BOUNDARY_CHUNK_ORIGINAL["artifact_sha256"]
+    assert is_hex(binding["commit"],40) and is_hex(binding["computed_git_blob"],40)
+    assert binding["path"] is None and binding["git_blob"] is None
+    assert binding["whole_blob_status"]=="ABSENT"
+    assert binding["local_file"]=="original-boundary-forward17-finite1-artifact.zip"
+    assert binding["local_file_role"]=="RECONSTRUCTED_EVIDENCE_NAME_ONLY"
+    acquisitions={"prior":1,"current":1,"total":2}
+    assert binding["original_artifact_acquisitions"]==acquisitions
+    metadata=spec["original_artifact_metadata"]
+    for key,value in (("artifact_id",17871995210),("bytes",54681896),("run_id",51844442989),
+                      ("job_id",160282493031),("source_commit",BOUNDARY_CHUNK_ORIGINAL["head_sha"]),
+                      ("sha256",BOUNDARY_CHUNK_ORIGINAL["artifact_sha256"])):
+        assert metadata[key]==value
+    roles=(("chunks_manifest","archive_parts/CHUNKS.json","original_boundary_chunks/CHUNKS.json"),
+           ("file_manifest","FILE_MANIFEST.json","original-boundary-file-manifest.json"),
+           ("transport_receipt","TRANSPORT_RECEIPT.json","original-boundary-transport-receipt.json"))
+    for role,path,local_file in roles:
+        item=binding[role]
+        assert isinstance(item,dict) and item["commit"]==binding["commit"]
+        assert item["path"]==BOUNDARY_CHUNK_CARRIER+"/"+path and item["local_file"]==local_file
+        assert type(item["bytes"]) is int and 0<item["bytes"]<=16*1024**2
+        assert is_hex(item["sha256"],64) and is_hex(item["git_blob"],40)
+    cache_key=sha(json.dumps(binding,sort_keys=True,separators=(",",":")).encode())
+    if cache_key in BOUNDARY_CHUNK_RAW_CACHE:
+        return BOUNDARY_CHUNK_RAW_CACHE[cache_key]
+    map_binding=binding["chunks_manifest"]
+    chunk_map=json.loads(bound_origin(map_binding))
+    inventory=json.loads(bound_origin(binding["file_manifest"]))
+    receipt=json.loads(bound_origin(binding["transport_receipt"]))
+    assert chunk_map["schema"]=="p196-exact-consecutive-zip-chunks-v2"
+    assert inventory["schema"]=="p196-carrier-file-inventory-v2"
+    assert receipt["schema"]=="p196-original-byte-carrier-receipt-v2"
+    for item in (chunk_map,inventory,receipt):
+        assert item["storage_schema"]==BOUNDARY_CHUNK_STORAGE_SCHEMA
+        assert item["original"]==BOUNDARY_CHUNK_ORIGINAL
+        assert item["original_zip_git_blob"] is None and item["original_zip_path"] is None
+        assert item["original_zip_git_blob_status"]=="ABSENT"
+        assert item["computed_original_zip_git_blob"]==binding["computed_git_blob"]
+        assert item["computed_original_zip_git_blob_status"]=="COMPUTED_ONLY"
+        assert item["original_artifact_acquisitions"]==acquisitions
+        assert item["recovery_provenance"]==BOUNDARY_CHUNK_RECOVERY
+    assert type(chunk_map["bytes"]) is int and chunk_map["bytes"]==binding["bytes"]
+    assert chunk_map["sha256"]==binding["sha256"]
+    assert type(chunk_map["chunk_bytes"]) is int and chunk_map["chunk_bytes"]==2097152
+    assert type(chunk_map["chunk_count"]) is int and chunk_map["chunk_count"]==27
+    assert isinstance(chunk_map["chunks"],list) and len(chunk_map["chunks"])==27
+    map_pin={"path":"archive_parts/CHUNKS.json","bytes":map_binding["bytes"],
+        "sha256":map_binding["sha256"],"git_blob":map_binding["git_blob"]}
+    for item in (inventory,receipt):
+        assert item["original_archive_bytes"]==binding["bytes"]
+        assert item["original_archive_sha256"]==binding["sha256"]
+        assert item["original_zip_chunk_count"]==27 and item["original_zip_chunk_map"]==map_pin
+        assert item["mathematical_acceptance"] is None
+    assert inventory["excludes"]==["FILE_MANIFEST.json","TRANSPORT_RECEIPT.json"]
+    files=inventory["files"]
+    assert isinstance(files,dict) and 0<len(files)<=296 and "original-artifact.zip" not in files
+    assert files["archive_parts/CHUNKS.json"]=={"bytes":map_binding["bytes"],
+        "sha256":map_binding["sha256"],"git_blob":map_binding["git_blob"],"role":"transport-chunk-map"}
+    assert receipt["status"]=="ORIGINAL_BYTES_VERIFIED_FOR_IMMUTABLE_CARRIER"
+    assert receipt["ref_update_status"]=="NOT_ATTEMPTED"
+    assert receipt["carrier_commit_identity"]=="EMITTED_SEPARATELY_AFTER_COMMIT_AND_PUBLIC_READBACK"
+    assert receipt["proof_native_commands"]==0 and receipt["artifact_download_attempts"]==1
+    assert receipt["original_zip_verified"] is True and receipt["all_original_bytes_preserved"] is True
+    assert receipt["all_original_member_crc_and_manifest_pins_verified"] is True
+    parts=[];offset=0
+    sha256=hashlib.sha256()
+    git_sha1=hashlib.sha1(b"blob "+str(binding["bytes"]).encode()+b"\0")
+    for index,item in enumerate(chunk_map["chunks"]):
+        size=2097152 if index<26 else 155944
+        path="archive_parts/part-"+str(index).zfill(4)+".bin"
+        assert type(item["index"]) is int and item["index"]==index
+        assert type(item["offset"]) is int and item["offset"]==offset
+        assert type(item["bytes"]) is int and item["bytes"]==size
+        assert item["path"]==path and is_hex(item["sha256"],64) and is_hex(item["git_blob"],40)
+        assert files[path]=={"bytes":size,"sha256":item["sha256"],"git_blob":item["git_blob"],
+            "role":"unchanged-consecutive-original-zip-bytes"}
+        part=bound_origin({"commit":binding["commit"],"path":BOUNDARY_CHUNK_CARRIER+"/"+path,
+            "local_file":"original_boundary_chunks/"+PurePosixPath(path).name,
+            "bytes":size,"sha256":item["sha256"],"git_blob":item["git_blob"]})
+        assert len(part)==size
+        parts.append(part);sha256.update(part);git_sha1.update(part);offset+=size
+    assert offset==binding["bytes"]
+    assert sha256.hexdigest()==binding["sha256"]
+    assert git_sha1.hexdigest()==binding["computed_git_blob"]
+    raw=b"".join(parts)
+    assert len(raw)==binding["bytes"]
+    BOUNDARY_CHUNK_RAW_CACHE[cache_key]=raw
+    return raw
+
 def original_standalone_zip(spec):
     binding=spec["archive"]
-    cache_key=(binding["commit"],binding["path"],binding["sha256"])
+    if binding.get("storage_schema")==BOUNDARY_CHUNK_STORAGE_SCHEMA:
+        assert spec["expected"]["module"]==BOUNDARY
+        cache_key=(BOUNDARY_CHUNK_STORAGE_SCHEMA,
+            sha(json.dumps(binding,sort_keys=True,separators=(",",":")).encode()),BOUNDARY)
+    else:
+        cache_key=(binding["commit"],binding["path"],binding["sha256"])
     if cache_key in ORIGINAL_STANDALONE_CACHE:
         return ORIGINAL_STANDALONE_CACHE[cache_key]
-    raw=bound_origin(binding)
+    if binding.get("storage_schema")==BOUNDARY_CHUNK_STORAGE_SCHEMA:
+        raw=boundary_chunk_zip(spec)
+    else:
+        raw=bound_origin(binding)
     assert len(raw)==binding["bytes"] and sha(raw)==binding["sha256"]
     bodies={};total=0
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
@@ -1131,7 +1308,7 @@ def prepare():
                 "object_relative_path":str(obj.relative_to(CONTEXT))}
             assert dependencies[module]["source"]["sha256"]==item["source_sha256"]
             assert dependencies[module]["object"]["sha256"]==item["object_sha256"]
-        assert len(dependencies)==8
+        assert len(dependencies)==9
         for index,target in enumerate(scope["targets"],1):
             source=CONTEXT/module_path(target["module"],".lean")
             put(source,(ROOT/target["source_path"]).read_bytes());source.chmod(0o444)
@@ -1148,10 +1325,11 @@ def prepare():
             "closure_sha256":digest(CLOSURE),"intake_sha256":digest(INTAKE),
             "dependencies":dependencies,"toolchain":toolchain,"standard_imports":standard,
             "checker_source_commit":closure["runtime"]["checker_commit"],
-            "old_module_count":8,"old_builds":0,"old_replays":0,"new_tool_builds":0,
-            "source_object_files":16,
+            "old_module_count":9,"old_builds":0,"old_replays":0,"new_tool_builds":0,
+            "source_object_files":18,
             "alignment_intake_sha256":digest(ALIGNMENT_INTAKE),
             "additional_intakes_sha256":digest(ADDITIONAL_INTAKES),
+            "boundary_intake_sha256":digest(BOUNDARY_INTAKE),
             "full_closure_sha256":digest(FULL_CLOSURE),"lake_trace_synthesized":False,"ledger_written":False})
         complete=True
     finally:
@@ -1190,7 +1368,7 @@ class NativeGate:
         assert self.bound["head"]==git("rev-parse","HEAD").decode().strip()
         assert self.bound["scope_sha256"]==digest(SCOPE)
         assert self.bound["closure_sha256"]==digest(CLOSURE) and self.bound["intake_sha256"]==digest(INTAKE)
-        assert self.bound["old_module_count"]==8 and len(self.bound["dependencies"])==8
+        assert self.bound["old_module_count"]==9 and len(self.bound["dependencies"])==9
         self.lean=self.bound["toolchain"]["lean"]["path"]
         self.checker=self.bound["toolchain"]["checker"]["path"]
         self.env={"LEAN_PATH":str(CONTEXT),"LEAN_SYSROOT":str(Path(self.lean).parent.parent),
@@ -1382,9 +1560,9 @@ class NativeGate:
             "mode":"standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit",
             "source_commit":git("rev-parse","HEAD").decode().strip(),
             "original_source_packet_commit":self.scope["source_commit"],
-            "modules":self.accepted,"endpoint_count":3,"explicit_imported_types":3,
+            "modules":self.accepted,"endpoint_count":6,"explicit_imported_types":6,
             "strict_compilations":3,"official_same_object_replays":3,"native_processes":9,
-            "old_source_object_files_unchanged":16,"old_module_builds":0,"old_module_replays":0,
+            "old_source_object_files_unchanged":18,"old_module_builds":0,"old_module_replays":0,
             "old_mathematical_credit":0,"new_tool_builds":0,"canonical_verifier_invoked":False,
             "canonical_replay_ledger_used":False,"new_trace_files":0,"new_ledger_entries":0,
             "scope_sha256":digest(SCOPE),"dependency_context_sha256":digest(EVIDENCE/"dependency-context.json"),
