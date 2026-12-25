@@ -1,0 +1,4 @@
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileRankSoundness
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.RankSoundness.ranked_support_subset_reach
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.RankSoundness.ranked_direct_rows_exact
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.RankSoundness.ranked_quotient_rows_exact
