@@ -1,0 +1,217 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21SourceNeighbours
+import P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21CentreExit
+
+/-!
+Pull an actual state-21 nine strip back through the SAME two growth steps.
+The accepted source-pair theorem supplies the first source-neighbour cases.
+No product graph, generic inverse census, or actual-196 membership is asserted.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21SourceAlternation
+
+open DecimalDigits FoldedDecimal
+open ZeroGapMarkerState21NineStrip (State21Ports)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+private def GrowthBoundary (g : Nat → Nat) (W i : Nat) : Prop :=
+  g (i-1) = 9 ∧ carry g i = 1 ∧ carry g (W-i) = 0
+
+private theorem growth_index_data (W i : Nat) (hi0 : 0 < i) (hi : i < W) :
+    i-1 < W ∧ W-(i-1) = W-i+1 ∧ W-1-(i-1) = W-i ∧
+      W-1-i = W-(i+1) := by
+  omega
+
+private theorem zero_after_nine (b : Nat) (h : (9+b)/10 = 0) : b = 0 := by
+  omega
+
+private theorem zero_quotient_small (a b : Nat) (h : (a+b)/10 = 0) :
+    a ≤ 9 := by
+  omega
+
+private theorem nine_growth_inverse (a t : Nat)
+    (ha : a ≤ 9) (h : 9+10*t = a+10) : a = 9 ∧ t = 1 := by
+  omega
+
+private theorem growth_current_data
+    (g : Nat → Nat) (W i : Nat) (ha : Admissible W g)
+    (hi0 : 0 < i) (hi : i < W) (hc : carry g W = 1)
+    (hp : GrowthBoundary g W i) :
+    g i ≤ 9 ∧
+      nextColumns g W i + 10*carry g (i+1) = g i+10 := by
+  obtain ⟨hprev, hlo, hin⟩ := hp
+  obtain ⟨hprevIn, hcut, hinCut, _⟩ := growth_index_data W i hi0 hi
+  have hbackPrev :=
+    (folded_carry_transition g W (i-1) hprevIn ha.2.2.2.1).2
+  have houter : carry g (W-i+1) = 0 := by
+    simpa only [hcut, hinCut, hprev, hin] using hbackPrev
+  have hback := (folded_carry_transition g W i hi ha.2.2.2.1).2
+  rw [hin] at hback
+  have hsmall : g i ≤ 9 :=
+    zero_quotient_small (g i) (carry g (W-1-i)) hback.symm
+  have he := next_column_overflow_interior g W i hi0 hi ha.2.2.2.1 hc
+  have hout : nextColumns g W i + 10*carry g (i+1) = g i+10 := by
+    simpa only [houter, hprev, hlo, hin, Nat.add_zero, Nat.add_assoc] using he
+  exact ⟨hsmall, hout⟩
+
+private theorem growth_nine_step
+    (g : Nat → Nat) (W i : Nat) (ha : Admissible W g)
+    (hi0 : 0 < i) (hi : i < W) (hc : carry g W = 1)
+    (hp : GrowthBoundary g W i) (h9 : nextColumns g W i = 9) :
+    GrowthBoundary g W (i+1) := by
+  obtain ⟨hsmall, he⟩ := growth_current_data g W i ha hi0 hi hc hp
+  rw [h9] at he
+  obtain ⟨hg9, hlo⟩ := nine_growth_inverse (g i) (carry g (i+1)) hsmall he
+  have hreflect := (growth_index_data W i hi0 hi).2.2.2
+  have hback := (folded_carry_transition g W i hi ha.2.2.2.1).2
+  rw [hp.2.2, hg9, hreflect] at hback
+  have hin : carry g (W-(i+1)) = 0 :=
+    zero_after_nine (carry g (W-(i+1))) hback.symm
+  refine ⟨?_, hlo, hin⟩
+  simpa only [Nat.add_sub_cancel] using hg9
+
+private theorem strip_offset_step (u v d : Nat)
+    (huv : u ≤ v) (hd : d+1 ≤ v-u) :
+    u ≤ u+d ∧ u+d < v ∧ d ≤ v-u := by
+  omega
+
+private theorem strip_offset_at (u v i : Nat) (hui : u ≤ i) (hiv : i ≤ v) :
+    u+(i-u) = i ∧ i-u ≤ v-u := by
+  omega
+
+private theorem growth_nine_strip
+    (g : Nat → Nat) (W u v : Nat) (ha : Admissible W g)
+    (hu0 : 0 < u) (huv : u ≤ v) (hv : v < W)
+    (hc : carry g W = 1) (hp : GrowthBoundary g W u)
+    (hstrip : ∀ i, u ≤ i → i < v → nextColumns g W i = 9) :
+    ∀ i, u ≤ i → i ≤ v → GrowthBoundary g W i := by
+  have hoffset : ∀ d, d ≤ v-u → GrowthBoundary g W (u+d) := by
+    intro d
+    induction d with
+    | zero =>
+        intro _
+        exact hp
+    | succ d ih =>
+        intro hd
+        obtain ⟨hudi, hdiv, hdprev⟩ := strip_offset_step u v d huv hd
+        exact growth_nine_step g W (u+d) ha
+          (Nat.lt_of_lt_of_le hu0 hudi) (Nat.lt_trans hdiv hv) hc
+          (ih hdprev) (hstrip (u+d) hudi hdiv)
+  intro i hui hiv
+  obtain ⟨hpos, hbound⟩ := strip_offset_at u v i hui hiv
+  simpa only [hpos] using hoffset (i-u) hbound
+
+private theorem source_emission_reduce (a B p r t : Nat)
+    (h : 9+10*(t+p) = B+(a+9*p)+p+r) :
+    B+a+r = 9+10*t := by
+  omega
+
+/-- Reuse the accepted non-nine carry-reset theorem. The actual nine
+emission itself excludes the exceptional source coefficient nine. -/
+private theorem source_nine_scalar
+    (a B p r s t : Nat)
+    (ha : a = 4 ∨ a = 5) (hB : B ≤ 18)
+    (hp : p ≤ 1) (hr : r ≤ 1) (hs : s ≤ 1)
+    (hlo : t = (B+p)/10) (hhi : r = (B+s)/10)
+    (he : B+a+r = 9+10*t) :
+    B = (9-a)+9*t ∧ t = r := by
+  have hnine : B ≠ 9 := by
+    intro h9
+    rcases ha with ha4 | ha5 <;> omega
+  have hreset : (B+p)/10 = (B+s)/10 := by
+    by_cases heq : (B+p)/10 = (B+s)/10
+    · exact heq
+    · exact False.elim (hnine
+        ((IncomingCarry.column_transfer_ne_iff B p s hB hp hs).mp heq).2)
+  have htr : t = r := hlo.trans (hreset.trans hhi.symm)
+  exact ⟨by omega, htr⟩
+
+private theorem source_step_index (L i : Nat) (hi : i+1 < L) :
+    L-(i+1)+1 = L-i := by
+  omega
+
+private theorem source_nine_step
+    (q : Nat → Nat) (L i a : Nat) (ha : Admissible L q)
+    (hi : i+1 < L) (hc : carry q L = 1)
+    (hphase : a = 4 ∨ a = 5)
+    (hprev : q i = a+9*carry q (i+1))
+    (hmatch : carry q (i+1) = carry q (L-i))
+    (hg : nextColumns q L (i+1) = 9) :
+    q (i+1) = (9-a)+9*carry q (i+1+1) ∧
+      carry q (i+1+1) = carry q (L-(i+1)) := by
+  have hshift := source_step_index L i hi
+  have he := next_column_overflow_interior q L (i+1)
+    (Nat.succ_pos i) hi ha.2.2.2.1 hc
+  rw [hg, Nat.add_sub_cancel, hshift, ← hmatch, hprev] at he
+  have hlinear := source_emission_reduce a (q (i+1)) (carry q (i+1))
+    (carry q (L-(i+1))) (carry q (i+1+1)) he
+  have htrans := folded_carry_transition q L (i+1) hi ha.2.2.2.1
+  exact source_nine_scalar a (q (i+1)) (carry q (i+1))
+    (carry q (L-(i+1))) (carry q (L-1-(i+1))) (carry q (i+1+1))
+    hphase (ha.2.2.1 (i+1) hi)
+    (carry_bounded q L ha.2.2.1 (i+1) (Nat.le_of_lt hi))
+    (carry_bounded q L ha.2.2.1 (L-(i+1)) (Nat.sub_le _ _))
+    (carry_bounded q L ha.2.2.1 (L-1-(i+1))
+      (Nat.le_trans (Nat.sub_le _ _) (Nat.sub_le _ _)))
+    htrans.1 htrans.2 hlinear
+
+private theorem alternating_phase_step (d : Nat) :
+    ((if d%2 = 0 then 4 else 5) = 4 ∨
+      (if d%2 = 0 then 4 else 5) = 5) ∧
+    9-(if d%2 = 0 then 4 else 5) =
+      (if (d+1)%2 = 0 then 4 else 5) := by
+  by_cases heven : d%2 = 0
+  · have hnext : (d+1)%2 ≠ 0 := by omega
+    simpa only [if_pos heven, if_neg hnext] using
+      (show ((4 : Nat) = 4 ∨ 4 = 5) ∧ 9-4 = 5 from ⟨Or.inl rfl, rfl⟩)
+  · have hnext : (d+1)%2 = 0 := by omega
+    simpa only [if_neg heven, if_pos hnext] using
+      (show ((5 : Nat) = 4 ∨ 5 = 5) ∧ 9-5 = 4 from ⟨Or.inr rfl, rfl⟩)
+
+private theorem source_offset_step (L j v d : Nat)
+    (hv : v ≤ L) (hd : d+1 < v-j) :
+    d < v-j ∧ j+1 ≤ j+d+1 ∧ j+d+1 < v ∧ j+d+1 < L := by
+  omega
+
+private theorem source_offset_at (j v i : Nat) (hji : j ≤ i) (hiv : i < v) :
+    j+(i-j) = i ∧ i-j < v-j := by
+  omega
+
+private theorem source_alternating_strip
+    (q : Nat → Nat) (L j v : Nat) (ha : Admissible L q)
+    (hv : v ≤ L) (hc : carry q L = 1)
+    (hfour : q j = 4) (hlo : carry q (j+1) = 0)
+    (hhi : carry q (L-j) = 0)
+    (hg : ∀ i, j+1 ≤ i → i < v → nextColumns q L i = 9) :
+    ∀ i, j ≤ i → i < v →
+      q i = (if (i-j)%2 = 0 then 4 else 5)+9*carry q (i+1) ∧
+      carry q (i+1) = carry q (L-i) := by
+  have hoffset : ∀ d, d < v-j →
+      q (j+d) = (if d%2 = 0 then 4 else 5)+9*carry q (j+d+1) ∧
+      carry q (j+d+1) = carry q (L-(j+d)) := by
+    intro d
+    induction d with
+    | zero =>
+        intro _
+        change q j = 4+9*carry q (j+1) ∧
+          carry q (j+1) = carry q (L-j)
+        rw [hfour, hlo, hhi]
+        exact ⟨rfl, rfl⟩
+    | succ d ih =>
+        intro hd
+        obtain ⟨hdprev, hji, hiv, hiL⟩ := source_offset_step L j v d hv hd
+        obtain ⟨hprev, hmatch⟩ := ih hdprev
+        obtain ⟨hphase, hflip⟩ := alternating_phase_step d
+        have hs := source_nine_step q L (j+d)
+          (if d%2 = 0 then 4 else 5) ha hiL hc hphase hprev hmatch
+          (hg (j+d+1) hji hiv)
+        constructor
+        · simpa only [hflip, Nat.add_assoc] using hs.1
+        · simpa only [Nat.add_assoc] using hs.2
+  intro i hji hiv
+  obtain ⟨hpos, hbound⟩ := source_offset_at j v i hji hiv
+  simpa only [hpos] using hoffset (i-j) hbound
+
+end P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21SourceAlternation
