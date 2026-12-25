@@ -734,7 +734,7 @@ SHORT_MODULES = [
     "P196.Actual196NongrowthAdjacency.ZeroGapFourFourShortCentre"
 ]
 SHORT_BLOBS = {
-    "P196.Actual196NongrowthAdjacency.ZeroGapFourFourShortCentre": "19e296fe824e5500e9030eba2acba593b36d1156"
+    "P196.Actual196NongrowthAdjacency.ZeroGapFourFourShortCentre": "d670cc7a6a23cf18a10d4615cdd4865de3f54069"
 }
 SHORT_IMPORTS = {
     "P196.Actual196NongrowthAdjacency.ZeroGapFourFourShortCentre": [
