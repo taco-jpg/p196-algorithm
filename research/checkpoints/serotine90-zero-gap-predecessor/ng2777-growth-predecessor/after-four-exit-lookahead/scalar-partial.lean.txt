@@ -1,0 +1,200 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenAfterFourExit
+
+/-!
+SOURCE_ONLY_NATIVE_PENDING.
+
+One further actual column after either output-nine case of AfterFourExit.
+All cases keep the SAME three rows, complete finite joins and actual cuts.
+The old exit's reflected carry is not an additional premise.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenAfterFourExitLookahead
+
+open DecimalDigits FoldedDecimal
+open ZeroGapTwoSevenSevenSevenAfterFourExit
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 2000000
+
+/-- A necessary coefficient/port profile at one actual column.
+The outgoing reflected q carry remains its actual bounded bit. -/
+def LookaheadCell (q r p : Nat → Nat) (L W V k : Nat)
+    (x B P ql rl rh pl ph : Nat) : Prop :=
+  q k = x ∧ r k = B ∧ p k = P ∧
+    carry q (k+1) = ql ∧ carry q (L-(k+1)) ≤ 1 ∧
+    carry r (k+1) = rl ∧ carry r (W-(k+1)) = rh ∧
+    carry p (k+1) = pl ∧ carry p (V-(k+1)) = ph
+
+def AfterFourExitLookaheadCases
+    (q r p : Nat → Nat) (L W V i : Nat) : Prop :=
+  let k := i+1
+  (r i = 11 ∧
+    ((nextColumns p V k = 9 ∧
+        LookaheadCell q r p L W V k
+          (4+9*carry q (L-k)) 11 4 (carry q (L-k)) 1 1 0 1) ∨
+     (nextColumns p V k = 4 ∧
+        LookaheadCell q r p L W V k
+          (3+9*carry q (L-k)) 10 2 (carry q (L-k)) 1 1 0 0))) ∨
+  (r i = 14 ∧
+    ((nextColumns p V k = 9 ∧
+       (LookaheadCell q r p L W V k 11 1 4 1 0 1 0 0 ∨
+        LookaheadCell q r p L W V k 14 4 9 1 0 0 1 0 ∨
+        (LookaheadCell q r p L W V k 9 9 9 0 1 0 1 0 ∧
+          carry q (L-(k+1)) = 1))) ∨
+     (nextColumns p V k = 4 ∧
+        LookaheadCell q r p L W V k 10 0 1 1 0 0 0 1)))
+
+private theorem low_zero_terminal
+    (P v Y : Nat) (hv : v ≤ 1)
+    (hc : 0 = (P+v)/10)
+    (he : Y = P%10+(P+v)%10)
+    (hY : Y = 9 ∨ Y = 4) :
+    (Y = 9 ∧ P = 4 ∧ v = 1) ∨ (Y = 4 ∧ P = 2 ∧ v = 0) := by
+  have hPv : P+v < 10 := by omega
+  have hP : P < 10 := by omega
+  rw [Nat.mod_eq_of_lt hP, Nat.mod_eq_of_lt hPv] at he
+  rcases hY with h9 | h4
+  · exact Or.inl ⟨h9, by omega, by omega⟩
+  · exact Or.inr ⟨h4, by omega, by omega⟩
+
+private theorem high_one_even
+    (B u k : Nat) (hB : B ≤ 18) (hu : u ≤ 1)
+    (hc : 1 = (B+u)/10)
+    (he : 2*k = (B+1)%10+(B+u)%10) :
+    B = 9+k ∧ u = 1 := by
+  have hucases : u = 0 ∨ u = 1 := by omega
+  rcases hucases with hu0 | hu1
+  · subst hu0
+    simp only [Nat.add_zero] at hc he
+    omega
+  · subst hu1
+    constructor
+    · omega
+    · rfl
+
+private theorem selected_left_growth
+    (x a z t k : Nat)
+    (hx : x ≤ 18) (ha : a ≤ 1) (hz : z ≤ 1) (ht : t ≤ 1)
+    (hk0 : 1 ≤ k) (hk1 : k ≤ 8)
+    (hq : z = (x+t)/10)
+    (he : (x+a)%10+(7+9*a+z)%10 = k+7) :
+    x = k+9*z ∧ (x+a)/10 = z := by
+  have hacases : a = 0 ∨ a = 1 := by omega
+  have hzcases : z = 0 ∨ z = 1 := by omega
+  rcases hacases with ha0 | ha1
+  · subst ha0
+    rcases hzcases with hz0 | hz1
+    · subst hz0
+      constructor <;> omega
+    · subst hz1
+      constructor <;> omega
+  · subst ha1
+    rcases hzcases with hz0 | hz1
+    · subst hz0
+      constructor <;> omega
+    · subst hz1
+      constructor <;> omega
+
+private theorem after_left_scalar
+    (x a z t u v B P Y : Nat)
+    (hx : x ≤ 18) (ha : a ≤ 1) (hz : z ≤ 1) (ht : t ≤ 1)
+    (hu : u ≤ 1) (hv : v ≤ 1) (hBbound : B ≤ 18)
+    (hq : z = (x+t)/10)
+    (hB : B = (x+a)%10+(7+9*a+z)%10)
+    (hr : 1 = (B+u)/10)
+    (hP : P = (B+1)%10+(B+u)%10)
+    (hp : 0 = (P+v)/10)
+    (he : Y = P%10+(P+v)%10)
+    (hY : Y = 9 ∨ Y = 4) :
+    (Y = 9 ∧ x = 4+9*z ∧ B = 11 ∧ P = 4 ∧
+      u = 1 ∧ v = 1 ∧ (x+a)/10 = z) ∨
+    (Y = 4 ∧ x = 3+9*z ∧ B = 10 ∧ P = 2 ∧
+      u = 1 ∧ v = 0 ∧ (x+a)/10 = z) := by
+  rcases low_zero_terminal P v Y hv hp he hY with
+    ⟨hY9, hP4, hv1⟩ | ⟨hY4, hP2, hv0⟩
+  · obtain ⟨hB11, hu1⟩ := high_one_even B u 2 hBbound hu hr
+      (by simpa only [hP4] using hP)
+    obtain ⟨hx4, hdiv⟩ := selected_left_growth x a z t 4 hx ha hz ht
+      (by decide) (by decide) hq
+      (by simpa only [hB11] using hB.symm)
+    exact Or.inl ⟨hY9, hx4, hB11, hP4, hu1, hv1, hdiv⟩
+  · obtain ⟨hB10, hu1⟩ := high_one_even B u 1 hBbound hu hr
+      (by simpa only [hP2] using hP)
+    obtain ⟨hx3, hdiv⟩ := selected_left_growth x a z t 3 hx ha hz ht
+      (by decide) (by decide) hq
+      (by simpa only [hB10] using hB.symm)
+    exact Or.inr ⟨hY4, hx3, hB10, hP2, hu1, hv0, hdiv⟩
+
+private theorem after_right_scalar
+    (x t u v B P Y : Nat)
+    (hx : x ≤ 18) (ht : t ≤ 1) (hu : u ≤ 1) (hv : v ≤ 1)
+    (hq : 1 = (x+t)/10)
+    (hB : B = x%10)
+    (hr : 0 = (B+u)/10)
+    (hP : P = (B+1)%10+(B+u)%10)
+    (hp : 0 = (P+v)/10)
+    (he : Y = (P+1)%10+(P+v)%10)
+    (hY : Y = 9 ∨ Y = 4) :
+    (Y = 9 ∧
+      ((x = 11 ∧ B = 1 ∧ P = 4 ∧ u = 1 ∧ v = 0 ∧ x/10 = 1) ∨
+       (x = 14 ∧ B = 4 ∧ P = 9 ∧ u = 0 ∧ v = 0 ∧ x/10 = 1) ∨
+       (x = 9 ∧ B = 9 ∧ P = 9 ∧ t = 1 ∧
+         u = 0 ∧ v = 0 ∧ x/10 = 0))) ∨
+    (Y = 4 ∧ x = 10 ∧ B = 0 ∧ P = 1 ∧
+      u = 0 ∧ v = 1 ∧ x/10 = 1) := by
+  have hxlo : 9 ≤ x := by omega
+  have hPv : P+v < 10 := by omega
+  by_cases hx9 : x = 9
+  · subst hx9
+    have ht1 : t = 1 := by omega
+    have hB9 : B = 9 := by simpa only using hB
+    subst hB9
+    have hu0 : u = 0 := by omega
+    subst hu0
+    have hP9 : P = 9 := by simpa only [Nat.add_zero] using hP
+    subst hP9
+    have hv0 : v = 0 := by omega
+    subst hv0
+    have hY9 : Y = 9 := by simpa only [Nat.add_zero] using he
+    exact Or.inl ⟨hY9, Or.inr (Or.inr
+      ⟨rfl, rfl, rfl, ht1, rfl, rfl, rfl⟩)⟩
+  · have hx10 : 10 ≤ x := by omega
+    have hBsmall : B ≤ 8 := by omega
+    have hxlinear : x = B+10 := by omega
+    have hB1 : B+1 < 10 := by omega
+    have hBu : B+u < 10 := by omega
+    have hPlinear : P = 2*B+1+u := by
+      rw [Nat.mod_eq_of_lt hB1, Nat.mod_eq_of_lt hBu] at hP
+      omega
+    by_cases hP9 : P = 9
+    · have hB4 : B = 4 := by omega
+      have hu0 : u = 0 := by omega
+      have hv0 : v = 0 := by omega
+      have hx14 : x = 14 := by omega
+      have hY9 : Y = 9 := by simpa only [hP9, hv0] using he
+      refine Or.inl ⟨hY9, Or.inr (Or.inl
+        ⟨hx14, hB4, hP9, hu0, hv0, ?_⟩)⟩
+      rw [hx14] <;> decide
+    · have hP1 : P+1 < 10 := by omega
+      have hYlinear : Y = 2*P+1+v := by
+        rw [Nat.mod_eq_of_lt hP1, Nat.mod_eq_of_lt hPv] at he
+        omega
+      rcases hY with hY9 | hY4
+      · have hP4 : P = 4 := by omega
+        have hv0 : v = 0 := by omega
+        have hB1 : B = 1 := by omega
+        have hu1 : u = 1 := by omega
+        have hx11 : x = 11 := by omega
+        refine Or.inl ⟨hY9, Or.inl
+          ⟨hx11, hB1, hP4, hu1, hv0, ?_⟩⟩
+        rw [hx11] <;> decide
+      · have hP1 : P = 1 := by omega
+        have hv1 : v = 1 := by omega
+        have hB0 : B = 0 := by omega
+        have hu0 : u = 0 := by omega
+        have hx10 : x = 10 := by omega
+        refine Or.inr ⟨hY4, hx10, hB0, hP1, hu0, hv1, ?_⟩
+        rw [hx10] <;> decide
+
+end P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenAfterFourExitLookahead
