@@ -1,0 +1,4 @@
+const states=[[0,0],[0,1],[1,1],[1,0]],sol=[];
+function cell(l,h,y){const out=[];for(let x=0;x<=18;x++)for(let z=0;z<=1;z++){const u=Math.floor((x+l)/10);if(Math.floor((x+z)/10)===h&&(x+l)%10+(x+z)%10===y)out.push({x,l,h,u,z});}return out;}
+for(let mask=0;mask<32;mask++){const bits=Array.from({length:5},(_,i)=>(mask>>i)&1),outputs=[14,3+9*bits[0],4+9*bits[1],1+9*bits[2],8+9*bits[3],5+9*bits[4],6];for(let start=0;start<4;start++){let paths=[{l:states[start][0],h:states[start][1],cells:[]}];for(let k=0;k<7;k++){const next=[];for(const p of paths)for(const c of cell(p.l,p.h,outputs[k])){if(k===6&&(c.x%2!==0||c.z!==c.l||c.h!==c.u))continue;next.push({l:c.u,h:c.z,cells:[...p.cells,c]});}paths=next;}for(const p of paths)sol.push({mask,bits,start,outputs,source:p.cells.map(c=>c.x),cells:p.cells});}}
+console.log(JSON.stringify({status:'COMPUTATIONAL_LOCAL_DATA_NOT_LEAN_THEOREM',solutions:sol},null,2));

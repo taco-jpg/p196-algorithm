@@ -1,0 +1,357 @@
+#!/usr/bin/env python3
+"""Guarded DATA-only exact-cache recovery. This driver never runs proof tools."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/neutral-input-cache"
+WORKFLOW = ".github/workflows/research-serotine90-neutral-input-cache.yml"
+BRANCH = "refs/heads/research/serotine90-neutral-input-cache-20261225"
+RUNTIME = "serotine90-neutral-input-cache"
+ORIGINAL_COMMIT = "bda1a0c169131c1970327fdbf53c553123af75a8"
+CACHE_KEY = "lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-bda1a0c169131c1970327fdbf53c553123af75a8-51654400414-1"
+CACHE_PATH = "lean/.lake"
+INVENTORY = "inventory_original_neutral_cache.py"
+INVENTORY_BLOB = "a3197a8b8c24e750bccd554bb41d0f379f6f8a68"
+CUSTODY_BLOB = "dce8400bbfc584268e0f5e2b24983ebf1e31020e"
+INPUTS = json.loads(r'''[
+  {
+    "module": "P196.N152CarrySeparation.CarrySeparation",
+    "source_blob": "f575da48661c99f11cfbee5e451e1c65b8afb9e5",
+    "source_sha256": "082505ab8fd7e4448f4b6a89ea794b0f2b70c3897146b5b451d8eed0d3c06876",
+    "object_sha256": "93f6897eed222392bd4f9b824ba452d835fd6fff8b21187c2407a3e7f766ab8c"
+  },
+  {
+    "module": "P196.N152CarrySeparation.TraceExit",
+    "source_blob": "59bff92fbd41545875811495f210beed7c947815",
+    "source_sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2",
+    "object_sha256": "a51aaaff19533a32368450de6f3bd8c824ef6a038abed5c6dcbd8dad2ea48749"
+  },
+  {
+    "module": "P196.N152CarrySeparation.NeutralRunInverse",
+    "source_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+    "source_sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c",
+    "object_sha256": "2bbbc9fa30fbfc78b2aa08f50b8c638066d806619754ed18e5a5ef5f3bf255ce"
+  }
+]''')
+PACKET_FILES = ["recovery-plan.json", "recover_inputs.py", INVENTORY, "custody-handoff.json"]
+ROOT = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+OUT = Path(os.environ["RUNNER_TEMP"]).resolve() / (RUNTIME + "-evidence")
+HISTORICAL = ROOT / "neutral-original-source"
+CACHE = ROOT / CACHE_PATH
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def record(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def git_blob(raw):
+    return hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+
+
+def git(directory, *args):
+    # This one read-only metadata helper is the only subprocess in this driver.
+    allowed = {"rev-parse", "diff", "status"}
+    require(args and args[0] in allowed, "Only read-only Git metadata is permitted")
+    return subprocess.check_output(["git", "-C", str(directory), *args], text=True).strip()
+
+
+def regular(base, relative):
+    rel = Path(relative)
+    require(not rel.is_absolute() and rel.parts and ".." not in rel.parts,
+            "Invalid relative path: " + relative)
+    path = base
+    require(not path.is_symlink(), "Symlink base rejected")
+    for part in rel.parts:
+        path = path / part
+        require(not path.is_symlink(), "Symlink rejected: " + str(path))
+    require(path.is_file(), "Missing regular file: " + str(path))
+    return path
+
+
+def observed(base, relative):
+    path = regular(base, relative)
+    before = path.stat()
+    raw = path.read_bytes()
+    after = path.stat()
+    fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
+    a = {name: getattr(before, name) for name in fields}
+    b = {name: getattr(after, name) for name in fields}
+    require(a == b, "Original file changed during read: " + relative)
+    return raw, {**record(raw), "stat": a}
+
+
+def save(name, data):
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / name).write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+
+
+def read_record(name):
+    return json.loads(regular(OUT, name).read_bytes())
+
+
+def product_paths(module):
+    stem = module.replace(".", "/")
+    return ["build/lib/lean/" + stem + suffix
+            for suffix in (".olean", ".olean.hash", ".ilean", ".ilean.hash", ".trace")] + [
+        "build/ir/" + stem + ".c", "build/ir/" + stem + ".c.hash"]
+
+
+def prepare():
+    plan = json.loads(regular(ROOT, PACKET + "/recovery-plan.json").read_bytes())
+    require(plan["branch"] == BRANCH and os.environ.get("GITHUB_REF") == BRANCH,
+            "Recovery is restricted to its isolated branch")
+    base = plan["base_commit"]
+    require(isinstance(base, str) and re.fullmatch(r"[0-9a-f]{40}", base),
+            "Clean parent is unbound")
+    require(git(ROOT, "rev-parse", "HEAD") == os.environ["GITHUB_SHA"]
+            and git(ROOT, "rev-parse", "HEAD^") == base,
+            "Recovery must be a direct child of the bound clean parent")
+    allowed = {WORKFLOW, *(PACKET + "/" + name for name in PACKET_FILES)}
+    changed = set(git(ROOT, "diff", "--name-only", base, "HEAD").splitlines())
+    require(WORKFLOW in changed and changed <= allowed,
+            "Only this data workflow and its excluded packet may change")
+    require(git(ROOT, "diff", "--name-status", base, "HEAD", "--", WORKFLOW)
+            == "A\t" + WORKFLOW, "The isolated recovery workflow must be newly added")
+    require(not git(ROOT, "status", "--porcelain", "--untracked-files=no"),
+            "Tracked checkout modifications exist")
+    require(not CACHE.exists() and not CACHE.is_symlink(),
+            "Recovery requires an absent lean/.lake path")
+    require(not HISTORICAL.exists() and not HISTORICAL.is_symlink(),
+            "Historical source checkout path already exists")
+    require(plan["workflow_path"] == WORKFLOW
+            and plan["packet_path"] == PACKET
+            and plan["cache_key"] == CACHE_KEY and plan["cache_path"] == CACHE_PATH
+            and plan["original_source_commit"] == ORIGINAL_COMMIT
+            and plan["inputs"] == INPUTS
+            and plan["expected_modules"] == 3 and plan["expected_products"] == 21
+            and plan["native_invocations"] == plan["official_replays"] == 0
+            and plan["cache_save"] is False and plan["restore_fallbacks"] == [],
+            "Data-only recovery scope differs")
+    require(git_blob(regular(ROOT, PACKET + "/" + INVENTORY).read_bytes()) == INVENTORY_BLOB
+            == plan["inventory_git_blob"], "Inventory script differs")
+    require(git_blob(regular(ROOT, PACKET + "/recover_inputs.py").read_bytes())
+            == plan["driver_git_blob"], "Recovery driver differs")
+    require(git_blob(regular(ROOT, PACKET + "/custody-handoff.json").read_bytes())
+            == CUSTODY_BLOB == plan["custody_handoff_git_blob"],
+            "Original custody handoff differs")
+    protected = {name: record(regular(ROOT, name).read_bytes()) for name in sorted(allowed)}
+    result = {"status": "DATA_RECOVERY_PREPARED", "source_commit": os.environ["GITHUB_SHA"],
+              "base_commit": base, "branch": BRANCH, "expected_cache_key": CACHE_KEY,
+              "protected_files": protected, "native_invocations": 0, "official_replays": 0}
+    save("prepare.json", result)
+    return result
+
+
+def sources():
+    require(read_record("prepare.json")["status"] == "DATA_RECOVERY_PREPARED",
+            "Preparation did not pass")
+    require(HISTORICAL.is_dir() and not HISTORICAL.is_symlink(),
+            "Historical checkout is unavailable")
+    require(git(HISTORICAL, "rev-parse", "HEAD") == ORIGINAL_COMMIT,
+            "Historical source commit differs")
+    require(not git(HISTORICAL, "status", "--porcelain", "--untracked-files=no"),
+            "Historical tracked sources changed")
+    rows = {}
+    for item in INPUTS:
+        name = "lean/" + item["module"].replace(".", "/") + ".lean"
+        raw, identity = observed(HISTORICAL, name)
+        require(identity["sha256"] == item["source_sha256"]
+                and git_blob(raw) == item["source_blob"], "Original source differs: " + name)
+        rows[name] = identity
+    result = {"status": "ORIGINAL_SOURCES_BOUND", "source_commit": ORIGINAL_COMMIT,
+              "files": rows, "native_invocations": 0}
+    save("original-sources.json", result)
+    return result
+
+
+def restore_receipt():
+    raw = {
+        "cache_hit_output": os.environ.get("RECOVERY_CACHE_HIT", ""),
+        "cache_primary_key": os.environ.get("RECOVERY_CACHE_PRIMARY_KEY", ""),
+        "cache_matched_key": os.environ.get("RECOVERY_CACHE_MATCHED_KEY", ""),
+        "cache_action_outcome": os.environ.get("RECOVERY_CACHE_OUTCOME", ""),
+    }
+    exact = (raw["cache_hit_output"] == "true"
+             and raw["cache_primary_key"] == CACHE_KEY
+             and raw["cache_matched_key"] == CACHE_KEY
+             and raw["cache_action_outcome"] == "success")
+    result = {
+        "schema": "p196-r90-neutral-cache-restore-receipt-v1",
+        "status": "EXACT_CACHE_RESTORED_NOT_ACCEPTANCE" if exact else "CACHE_RECOVERY_UNAVAILABLE",
+        **raw, "cache_hit": exact, "expected_cache_key": CACHE_KEY,
+        "cache_path": CACHE_PATH, "controller_commit": os.environ.get("GITHUB_SHA"),
+        "controller_run": os.environ.get("GITHUB_RUN_ID"),
+        "controller_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+        "controller_ref": os.environ.get("GITHUB_REF"), "action": "actions/cache/restore@v4",
+        "fallbacks": [], "cache_save": False, "native_invocations": 0,
+        "original_cache_run": 51654400414, "original_cache_job": 159668072712,
+        "original_source_commit": ORIGINAL_COMMIT,
+        "observation_limit": "Exact action-reported transport; no proof acceptance is inferred.",
+        "selected_before_inventory": {}, "missing_before_inventory": [],
+    }
+    # Preserve the raw outcome even on a miss or skipped/failed action.
+    save("cache-restore.json", result)
+    require(exact, "The exact original cache was not restored; no fallback is permitted")
+    require(read_record("original-sources.json")["status"] == "ORIGINAL_SOURCES_BOUND",
+            "Original source validation did not pass")
+    require(CACHE.is_dir() and not CACHE.is_symlink(), "Restored cache path is unavailable")
+    names = [name for item in INPUTS for name in product_paths(item["module"])]
+    ledger = CACHE / "kernel-replay-ok.json"
+    if ledger.exists() or ledger.is_symlink():
+        names.append("kernel-replay-ok.json")
+    for name in names:
+        try:
+            _, identity = observed(CACHE, name)
+            result["selected_before_inventory"][name] = identity
+        except (ValueError, OSError) as error:
+            result["missing_before_inventory"].append({"path": name, "error": str(error)})
+    save("cache-restore.json", result)
+    return result
+
+
+def finalize():
+    copied, missing, errors = {}, [], []
+    def copy(base, relative, destination):
+        try:
+            raw, identity = observed(base, relative)
+            path = OUT / destination
+            require(not path.exists() and not path.is_symlink(),
+                    "Evidence destination already exists: " + destination)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw)
+            copied[destination] = record(raw)
+            return identity
+        except (ValueError, OSError) as error:
+            missing.append({"path": destination, "reason": str(error)})
+            return None
+    for name in PACKET_FILES:
+        copy(ROOT, PACKET + "/" + name, "packet/" + name)
+    copy(ROOT, WORKFLOW, "packet/workflow.yml")
+    for item in INPUTS:
+        name = "lean/" + item["module"].replace(".", "/") + ".lean"
+        copy(HISTORICAL, name, "observed/source/" + name)
+        for relative in product_paths(item["module"]):
+            copy(CACHE, relative, "observed/cache/" + relative)
+    ledger = CACHE / "kernel-replay-ok.json"
+    if ledger.exists() or ledger.is_symlink():
+        copy(CACHE, "kernel-replay-ok.json", "observed/cache/kernel-replay-ok.json")
+    try:
+        prepared = read_record("prepare.json")
+        require(prepared["status"] == "DATA_RECOVERY_PREPARED", "Preparation failed")
+        for name, identity in prepared["protected_files"].items():
+            require(record(regular(ROOT, name).read_bytes()) == identity,
+                    "Protected recovery source changed: " + name)
+        require(git(ROOT, "rev-parse", "HEAD") == prepared["source_commit"]
+                and not git(ROOT, "status", "--porcelain", "--untracked-files=no"),
+                "Controller checkout changed")
+        source_receipt = read_record("original-sources.json")
+        for name, identity in source_receipt["files"].items():
+            require(observed(HISTORICAL, name)[1] == identity,
+                    "Original source bytes/stat changed: " + name)
+        receipt = read_record("cache-restore.json")
+        require(receipt["cache_hit"] is True and receipt["cache_matched_key"] == CACHE_KEY,
+                "No exact cache transport")
+        require(not receipt["missing_before_inventory"], "Original products were missing at intake")
+        for name, identity in receipt["selected_before_inventory"].items():
+            require(observed(CACHE, name)[1] == identity,
+                    "Original product bytes/stat changed: " + name)
+        require(os.environ.get("RECOVERY_INVENTORY_OUTCOME") == "success",
+                "Data inventory did not finish successfully")
+        inventory = read_record("selected/inventory.json")
+        require(inventory["status"] == "INVENTORY_COMPLETE_NOT_CANONICAL_ACCEPTANCE"
+                and inventory["original_inputs_unchanged"] is True
+                and not inventory["missing_products"]
+                and set(inventory["modules"]) == {x["module"] for x in INPUTS},
+                "Incomplete original product inventory")
+        require(inventory["restore_receipt"] ==
+                record(regular(OUT, "cache-restore.json").read_bytes()),
+                "Inventory used a different restore receipt")
+        for item in INPUTS:
+            module = item["module"]
+            row = inventory["modules"][module]
+            require(row["source"]["sha256"] == item["source_sha256"]
+                    and row["complete_seven_original_products"] is True
+                    and set(row["products"]) == set(product_paths(module)),
+                    "Selected original source/product coverage differs: " + module)
+            for relative, identity in row["products"].items():
+                require(record(regular(CACHE, relative).read_bytes()) == identity
+                        == record(regular(OUT, "selected/original/cache/" + relative).read_bytes()),
+                        "Selected evidence differs from original cache: " + relative)
+                if relative.endswith(".olean"):
+                    require(identity["sha256"] == item["object_sha256"],
+                            "Accepted original olean differs: " + module)
+            source_name = "lean/" + module.replace(".", "/") + ".lean"
+            require(record(regular(HISTORICAL, source_name).read_bytes())
+                    == record(regular(OUT, "selected/original/source/" + source_name).read_bytes())
+                    == row["source"], "Selected source evidence differs: " + module)
+        if inventory["original_ledger"] is not None:
+            require(regular(CACHE, "kernel-replay-ok.json").read_bytes() ==
+                    regular(OUT, "selected/original/cache/kernel-replay-ok.json").read_bytes(),
+                    "Optional original ledger changed")
+        require(not missing, "Some expected evidence copies are missing")
+    except BaseException as error:
+        errors.append({"type": type(error).__name__, "message": str(error)})
+    result = {
+        "schema": "p196-r90-neutral-data-recovery-result-v1",
+        "status": "ORIGINAL_INPUT_DATA_RECOVERED_NOT_ACCEPTANCE" if not errors
+                  else "DATA_RECOVERY_FAILED_NOT_ACCEPTANCE",
+        "source_commit": os.environ.get("GITHUB_SHA"),
+        "run_id": os.environ.get("GITHUB_RUN_ID"),
+        "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+        "expected_cache_key": CACHE_KEY, "errors": errors, "missing": missing,
+        "native_invocations": 0, "official_replays": 0, "cache_saves": 0,
+        "ledger_entries_synthesized": 0, "proof_acceptance": False,
+        "scope": "Only three original source files,21 original product paths and an optional unchanged ledger.",
+        "limit": "Cache visibility may be restricted by branch/version. A miss remains a miss.",
+    }
+    save("recovery-result.json", result)
+    # Include all actual complete output, including partial inventory and raw logs.
+    for path in sorted(OUT.rglob("*")):
+        if path.is_file() and not path.is_symlink():
+            name = path.relative_to(OUT).as_posix()
+            if name != "artifact-bindings.json":
+                copied[name] = record(path.read_bytes())
+    binding = {
+        "source_commit": os.environ.get("GITHUB_SHA"), "run_id": os.environ.get("GITHUB_RUN_ID"),
+        "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"), "files": copied,
+        "missing": missing, "proof_acceptance": False, "data_only": True,
+        "status": result["status"],
+    }
+    save("artifact-bindings.json", binding)
+    print(json.dumps({"result": result, "binding": record(
+        regular(OUT, "artifact-bindings.json").read_bytes())}, sort_keys=True))
+    return 0 if not errors else 1
+
+
+def main():
+    require(len(sys.argv) == 2 and sys.argv[1] in {"prepare", "sources", "restore", "finalize"},
+            "Expected one DATA mode: prepare, sources, restore, finalize")
+    mode = sys.argv[1]
+    OUT.mkdir(parents=True, exist_ok=True)
+    if mode == "finalize":
+        return finalize()
+    try:
+        result = {"prepare": prepare, "sources": sources, "restore": restore_receipt}[mode]()
+        print(json.dumps(result, sort_keys=True))
+        return 0
+    except BaseException as error:
+        failure = {"mode": mode, "type": type(error).__name__, "message": str(error),
+                   "proof_acceptance": False, "native_invocations": 0}
+        save(mode + "-failure.json", failure)
+        print(json.dumps(failure, sort_keys=True), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

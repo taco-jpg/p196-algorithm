@@ -1,0 +1,101 @@
+name: Recover original NeutralRunInverse input data only
+on:
+  push:
+    branches: [research/serotine90-neutral-input-cache-20261225]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-neutral-original-cache-data-only
+  cancel-in-progress: false
+jobs:
+  recover-original-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Read the isolated recovery specification
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Guard the clean parent and data-only scope
+        id: prepare
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/neutral-input-cache/recover_inputs.py prepare
+      - name: Read the exact historical source checkout
+        uses: actions/checkout@v4
+        with:
+          repository: taco-jpg/p196-algorithm
+          ref: bda1a0c169131c1970327fdbf53c553123af75a8
+          path: neutral-original-source
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Bind all three original source identities
+        id: source_guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/neutral-input-cache/recover_inputs.py sources
+      - name: Restore only the exact observed original cache
+        id: original_cache
+        timeout-minutes: 5
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-bda1a0c169131c1970327fdbf53c553123af75a8-51654400414-1
+          enableCrossOsArchive: false
+          fail-on-cache-miss: true
+          lookup-only: false
+      - name: Preserve actual restore outputs and require the exact match
+        if: always()
+        id: restore_receipt
+        shell: bash
+        env:
+          RECOVERY_CACHE_HIT: ${{ steps.original_cache.outputs.cache-hit }}
+          RECOVERY_CACHE_PRIMARY_KEY: ${{ steps.original_cache.outputs.cache-primary-key }}
+          RECOVERY_CACHE_MATCHED_KEY: ${{ steps.original_cache.outputs.cache-matched-key }}
+          RECOVERY_CACHE_OUTCOME: ${{ steps.original_cache.outcome }}
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/neutral-input-cache/recover_inputs.py restore
+      - name: Inventory the 21 original product paths without proof execution
+        id: inventory
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/neutral-input-cache/inventory_original_neutral_cache.py "$GITHUB_WORKSPACE/neutral-original-source" "$GITHUB_WORKSPACE/lean/.lake" "$RUNNER_TEMP/serotine90-neutral-input-cache-evidence/cache-restore.json" "$RUNNER_TEMP/serotine90-neutral-input-cache-evidence/selected" > "$RUNNER_TEMP/serotine90-neutral-input-cache-evidence/inventory.stdout.log" 2> "$RUNNER_TEMP/serotine90-neutral-input-cache-evidence/inventory.stderr.log"
+      - name: Preserve complete data or failure with original identities
+        if: always()
+        id: final_evidence
+        shell: bash
+        env:
+          RECOVERY_INVENTORY_OUTCOME: ${{ steps.inventory.outcome }}
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/neutral-input-cache/recover_inputs.py finalize
+      - name: Upload original data inventory and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-neutral-input-cache-data-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-neutral-input-cache-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
