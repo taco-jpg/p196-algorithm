@@ -552,7 +552,7 @@ def main():
     save_progress()
     zip_record = publish_file(zip_path,"ORIGINAL_ARTIFACT.zip")
     assert zip_record["sha256"] == C["artifact_sha256"] and zip_record["bytes"] == C["artifact_bytes"]
-    assert len(zip_record["parts"]) == 15
+    assert len(zip_record["parts"]) == 17
     index_record = publish_file(OUT/"MEMBER_INDEX.json","MEMBER_INDEX.json")
     evidence_record = publish_file(OUT/"EVIDENCE_OBSERVATIONS.json","EVIDENCE_OBSERVATIONS.json")
     progress["complete_original_archive_and_index"] = {
