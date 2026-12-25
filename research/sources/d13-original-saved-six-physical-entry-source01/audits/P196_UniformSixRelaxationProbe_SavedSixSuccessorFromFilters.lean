@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.SavedSixSuccessorFromFilters
+#print axioms UniformSixRelaxationProbe.SavedSixSuccessorFromFilters.retained_four_successor_of_filters
+#print axioms UniformSixRelaxationProbe.SavedSixSuccessorFromFilters.saved_six_successor_of_filters
