@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkFirst23RetainedObstruction
+#print axioms NeutralNineCap.EightBulkFirst23RetainedObstruction.kept2_43_eq_1117
+#print axioms NeutralNineCap.EightBulkFirst23RetainedObstruction.retained3_448_eq_817
+#print axioms NeutralNineCap.EightBulkFirst23RetainedObstruction.retained3_vertex448
+#print axioms NeutralNineCap.EightBulkFirst23RetainedObstruction.retained_first23_impossible
