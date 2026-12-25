@@ -4354,25 +4354,23 @@ ZERO_CONTROL_PRODUCER = {
 }
 
 INCOMING_MODULES = [
-    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive"
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl"
 ]
 INCOMING_BLOBS = {
-    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive": "bc77d04006e03060f8fab059d34d42fcdcacf78b"
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl": "1e03ee21a779074500e8306462c797a8c8b69c81"
 }
 INCOMING_IMPORTS = {
-    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive": [
-        "P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor"
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl": [
+        "P196.Foundations.LychrelDigitSums"
     ]
 }
 INCOMING_ENDPOINTS = {
-    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive": [
-        "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.growing_nine_entry_four_eight_seven_five_impossible",
-        "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.nine_entry_four_eight_seven_five_predecessor_nongrowth"
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl": [
+        "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl.nine_fifteen_minimum_gap_two_predecessor_controls"
     ]
 }
 INCOMING_AUDITS = [
-    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.growing_nine_entry_four_eight_seven_five_impossible",
-    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.nine_entry_four_eight_seven_five_predecessor_nongrowth"
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl.nine_fifteen_minimum_gap_two_predecessor_controls"
 ]
 INCOMING_ACCEPTED_MODULES = [*LOOKAHEAD_ACCEPTED_MODULES, *LOOKAHEAD_MODULES]
 INCOMING_ACCEPTED_KEYS = {**LOOKAHEAD_ACCEPTED_KEYS, **ZERO_CONTROL_PRODUCER["keys"]}
@@ -4385,7 +4383,7 @@ INCOMING_OWNER_PINS = {
 }
 INCOMING_PROVENANCE_ONLY_MODULES = list(LOOKAHEAD_PROVENANCE_ONLY_MODULES)
 INCOMING_ABSENT_IMPORTS = [FOUNDATION]
-INCOMING_IMPORTED_MODULES = [FOUNDATION, NG_FIRST_MODULE, NG_SECOND_MODULE]
+INCOMING_IMPORTED_MODULES = [FOUNDATION]
 INCOMING_IMPORTED_KEYS = {
     module: INCOMING_ACCEPTED_KEYS[module] for module in INCOMING_IMPORTED_MODULES
 }
@@ -4395,40 +4393,29 @@ INCOMING_IMPORTED_SOURCE_BLOBS = {
 INCOMING_IMPORTED_IMPORTS = {
     module: INCOMING_ACCEPTED_IMPORTS[module] for module in INCOMING_IMPORTED_MODULES
 }
-INCOMING_PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-growing-four-eight-seven-five"
-INCOMING_RUNTIME = "serotine90-nine-fifteen-growing-four-eight-seven-five"
-INCOMING_PROJECT = "Actual196ZeroGapNineFifteenGrowingFourEightSevenFive"
-INCOMING_WORKFLOW = ".github/workflows/research-serotine90-nine-fifteen-growing-four-eight-seven-five.yml"
-INCOMING_SUCCESS = "EXACT_ACCEPTED_NINE_FIFTEEN_GROWING_FOUR_EIGHT_SEVEN_FIVE_INPUTS_READY"
+INCOMING_PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-minimum-gap-history-control"
+INCOMING_RUNTIME = "serotine90-nine-fifteen-minimum-gap-history-control"
+INCOMING_PROJECT = "Actual196ZeroGapNineFifteenMinimumGapHistoryControl"
+INCOMING_WORKFLOW = ".github/workflows/research-serotine90-nine-fifteen-minimum-gap-history-control.yml"
+INCOMING_SUCCESS = "EXACT_ACCEPTED_NINE_FIFTEEN_MINIMUM_GAP_HISTORY_CONTROL_INPUTS_READY"
 
-INCOMING_PUBLIC_TYPES = {
-    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.growing_nine_entry_four_eight_seven_five_impossible": "theorem growing_nine_entry_four_eight_seven_five_impossible\n    (b p : Nat → Nat) (L j : Nat)\n    (hb : Admissible L b)\n    (hj : 4 ≤ j) (hroom : j+3 < L)\n    (hbG : carry b L = 1) (hpNG : carry p (L+1) = 0)\n    (hbp : ∀ i, i < L+1 → nextColumns b L i = p i)\n    (hpNine : p 1 = 9)\n    (h0 : nextColumns p (L+1) 0 = 9)\n    (h1 : nextColumns p (L+1) 1 = 9)\n    (h2 : nextColumns p (L+1) 2 = 10)\n    (hNine : ∀ i, 3 ≤ i → i < j → nextColumns p (L+1) i = 9)\n    (hFour : nextColumns p (L+1) j = 4)\n    (hEight : nextColumns p (L+1) (j+1) = 8)\n    (hSeven : nextColumns p (L+1) (j+2) = 7)\n    (hFive : nextColumns p (L+1) (j+3) = 5) : False",
-    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.nine_entry_four_eight_seven_five_predecessor_nongrowth": "theorem nine_entry_four_eight_seven_five_predecessor_nongrowth\n    (b p : Nat → Nat) (B W j : Nat)\n    (hb : Admissible B b)\n    (hj : 4 ≤ j) (hroom : j+3 < B)\n    (hw : nextWidth b B = W)\n    (hbp : ∀ i, i < W → nextColumns b B i = p i)\n    (hpNG : carry p W = 0) (hpNine : p 1 = 9)\n    (h0 : nextColumns p W 0 = 9)\n    (h1 : nextColumns p W 1 = 9)\n    (h2 : nextColumns p W 2 = 10)\n    (hNine : ∀ i, 3 ≤ i → i < j → nextColumns p W i = 9)\n    (hFour : nextColumns p W j = 4)\n    (hEight : nextColumns p W (j+1) = 8)\n    (hSeven : nextColumns p W (j+2) = 7)\n    (hFive : nextColumns p W (j+3) = 5) : carry b B = 0"
-}
-INCOMING_EXPLICIT_ARGUMENTS = {INCOMING_AUDITS[0]: 19, INCOMING_AUDITS[1]: 20}
-INCOMING_RESULT_TYPES = {INCOMING_AUDITS[0]: "False", INCOMING_AUDITS[1]: "carry b B = 0"}
+INCOMING_PUBLIC_TYPE = "theorem nine_fifteen_minimum_gap_two_predecessor_controls (choice : Bool) :\n    let a := controlRow choice 0\n    let b := controlRow choice 1\n    let p := controlRow choice 2\n    let T := nextColumns p 48\n    let g := nextColumns T 48\n    let e := nextColumns g 49\n    let h := nextColumns e 50\n    let k := nextColumns h 50\n    let m := nextColumns k 50\n    (∀ t, t < 9 → Canonical (controlNumber choice t)\n      (controlDigit choice t) (controlWidth t)) ∧\n    (∀ t, t < 9 → ∀ i, i < controlWidth t →\n      columnSum (controlDigit choice t) (controlWidth t) i = controlRow choice t i) ∧\n    (∀ t, t < 9 → Admissible (controlWidth t) (controlRow choice t)) ∧\n    (∀ t, t < 8 →\n      carry (controlRow choice t) (controlWidth t) = controlClock t ∧\n      nextWidth (controlRow choice t) (controlWidth t) = controlWidth (t+1) ∧\n      ∀ i, i < controlWidth (t+1) →\n        nextColumns (controlRow choice t) (controlWidth t) i = controlRow choice (t+1) i) ∧\n    (∀ t, t < 8 → step (controlNumber choice t) = controlNumber choice (t+1)) ∧\n    (∀ t, t < 9 → orbit (controlNumber choice 0) t = controlNumber choice t) ∧\n    (∀ t, t < 9 → controlNumber choice t % 11 = 0 ∧ ¬ 3 ∣ controlNumber choice t) ∧\n    carry a 48 = 0 ∧\n    carry b 48 = 0 ∧\n    carry p 48 = 0 ∧\n    nextWidth p 48 = 48 ∧\n    p 0 = 4 ∧\n    p 1 = 9 ∧\n    p 2 = 15 ∧\n    p 3 = (if choice then 9 else 4) ∧\n    carry p 1 = 0 ∧\n    carry p 2 = 0 ∧\n    carry p 3 = 1 ∧\n    carry p 4 = (if choice then 1 else 0) ∧\n    carry p 47 = 1 ∧\n    carry p 46 = 1 ∧\n    carry p 45 = 0 ∧\n    carry p 44 = 0 ∧\n    b 0 = 2 ∧\n    b 1 = 4 ∧\n    b 2 = 17 ∧\n    b 3 = (if choice then 14 else 11) ∧\n    carry b 1 = 0 ∧\n    carry b 2 = 0 ∧\n    carry b 3 = 1 ∧\n    carry b 4 = 1 ∧\n    carry b 47 = 0 ∧\n    carry b 46 = 1 ∧\n    carry b 45 = 1 ∧\n    carry b 44 = (if choice then 0 else 1) ∧\n    carry T 48 = 1 ∧\n    nextWidth T 48 = 49 ∧\n    carry g 49 = 1 ∧\n    nextWidth g 49 = 50 ∧\n    carry e 50 = 0 ∧\n    nextWidth e 50 = 50 ∧\n    carry h 50 = 0 ∧\n    nextWidth h 50 = 50 ∧\n    carry k 50 = 0 ∧\n    nextWidth k 50 = 50 ∧\n    T 0 = 9 ∧\n    T 1 = 9 ∧\n    T 2 = 10 ∧\n    (∀ i, 3 ≤ i → i < 17 → T i = 9) ∧\n    T 17 = 4 ∧\n    e 18 = 8 ∧\n    e 19 = 9 ∧\n    (∀ i, 19 ≤ i → i < 24 → e i = 9) ∧\n    e 24 = 10 ∧\n    h 24 = 1 ∧\n    k 24 = 3 ∧\n    m 24 = 7 ∧\n    (∀ i, i < 50 → m i ≤ 9) ∧\n    (∀ i, i < 48 → T i = sharedRow 0 i) ∧\n    (∀ i, i < 49 → g i = sharedRow 1 i) ∧\n    (∀ i, i < 50 → e i = sharedRow 2 i) ∧\n    (∀ i, i < 50 → h i = sharedRow 3 i) ∧\n    (∀ i, i < 50 → k i = sharedRow 4 i) ∧\n    (∀ i, i < 50 → m i = sharedRow 5 i) ∧\n    (47 : Nat) ≤ 48 ∧\n    (6 : Nat) ≤ 17 ∧\n    (48 : Nat) = 2*24 ∧\n    (24 : Nat) = 17+7 ∧\n    (let X := nextWidth T 48\n     let E := nextColumns g X\n     let N := nextWidth g X\n     carry E N = 0 ∧\n       carry (nextColumns E N) N = 0 ∧\n       carry (nextColumns (nextColumns E N) N) N = 0 ∧\n       (∀ i, i < N → nextColumns (nextColumns (nextColumns E N) N) N i ≤ 9) ∧\n       E (17+1) = 8 ∧ E (17+2) = 9 ∧\n       (∀ i, 17+2 ≤ i → i < 24 → E i = 9) ∧ E 24 = 10)"
+INCOMING_EXPLICIT_ARGUMENTS = {INCOMING_AUDITS[0]: 1}
+INCOMING_OUTPUT_FIELDS = {INCOMING_AUDITS[0]: 69}
 
 
 def require_nine_control_audit_contract(manifest, source):
     text = source.decode("utf-8")
-    require(list(INCOMING_PUBLIC_TYPES) == INCOMING_AUDITS
-            and INCOMING_EXPLICIT_ARGUMENTS == {
-                INCOMING_AUDITS[0]: 19, INCOMING_AUDITS[1]: 20}
-            and INCOMING_RESULT_TYPES == {
-                INCOMING_AUDITS[0]: "False", INCOMING_AUDITS[1]: "carry b B = 0"},
-            "Both complete unspecialized public audit types are required")
-    for endpoint in INCOMING_AUDITS:
-        head = "theorem " + endpoint.rsplit(".", 1)[1] + "\n"
-        require(text.count(head) == 1,
-                "Exactly one complete public declaration is required: " + endpoint)
-        start = text.index(head)
-        end = text.index(" := by", start)
-        require(text[start:end].rstrip() == INCOMING_PUBLIC_TYPES[endpoint],
-                "The complete arbitrary-parameter public statement changed: " + endpoint)
+    head = "theorem nine_fifteen_minimum_gap_two_predecessor_controls (choice : Bool) :"
+    require(text.count(head) == 1, "One complete Bool argument is required")
+    start = text.index(head)
+    end = text.index(" := by", start)
+    require(text[start:end].rstrip() == INCOMING_PUBLIC_TYPE,
+            "The complete69-field public statement changed")
     require(manifest["audit_explicit_argument_counts"] == INCOMING_EXPLICIT_ARGUMENTS
-            and manifest["audit_result_types"] == INCOMING_RESULT_TYPES
-            and manifest["audit_public_types"] == INCOMING_PUBLIC_TYPES,
-            "The complete19/20-argument audit contract changed")
+            and manifest["audit_top_level_field_counts"] == INCOMING_OUTPUT_FIELDS
+            and manifest["audit_public_types"] == {INCOMING_AUDITS[0]: INCOMING_PUBLIC_TYPE},
+            "The complete public audit contract changed")
 
 
 def zero_control_producer_metadata():
@@ -4504,16 +4491,12 @@ def require_zero_control_producer_pins():
 
 
 def require_incoming_target_pins():
-    require(INCOMING_MODULES == ["P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive"]
-            and INCOMING_BLOBS == {INCOMING_MODULES[0]: "bc77d04006e03060f8fab059d34d42fcdcacf78b"}
-            and INCOMING_IMPORTS == {INCOMING_MODULES[0]: [NG_SECOND_MODULE]}
-            and INCOMING_ENDPOINTS == {INCOMING_MODULES[0]: [
-                "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.growing_nine_entry_four_eight_seven_five_impossible",
-                "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.nine_entry_four_eight_seven_five_predecessor_nongrowth"]}
-            and INCOMING_AUDITS == [
-                "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.growing_nine_entry_four_eight_seven_five_impossible",
-                "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.nine_entry_four_eight_seven_five_predecessor_nongrowth"],
-            "Exactly one uniform root and two complete public endpoints are required")
+    require(INCOMING_MODULES == ["P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl"]
+            and INCOMING_BLOBS == {INCOMING_MODULES[0]: "1e03ee21a779074500e8306462c797a8c8b69c81"}
+            and INCOMING_IMPORTS == {INCOMING_MODULES[0]: [FOUNDATION]}
+            and INCOMING_ENDPOINTS == {INCOMING_MODULES[0]: ["P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl.nine_fifteen_minimum_gap_two_predecessor_controls"]}
+            and INCOMING_AUDITS == ["P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl.nine_fifteen_minimum_gap_two_predecessor_controls"],
+            "Exactly one fixed nine15control root and one complete public endpoint are required")
     require(INCOMING_ACCEPTED_MODULES == [*LOOKAHEAD_ACCEPTED_MODULES, *LOOKAHEAD_MODULES]
             and len(INCOMING_ACCEPTED_MODULES) == len(set(INCOMING_ACCEPTED_MODULES)) == 11
             and INCOMING_ACCEPTED_KEYS == {
@@ -4530,15 +4513,15 @@ def require_incoming_target_pins():
             and INCOMING_ABSENT_IMPORTS == [FOUNDATION]
             and INCOMING_PROVENANCE_ONLY_MODULES == LOOKAHEAD_PROVENANCE_ONLY_MODULES,
             "Exact eleven-restored/seven-owner original custody scope differs")
-    require(INCOMING_IMPORTED_MODULES == [FOUNDATION, NG_FIRST_MODULE, NG_SECOND_MODULE]
-            and len(INCOMING_IMPORTED_MODULES) == 3
+    require(INCOMING_IMPORTED_MODULES == [FOUNDATION]
+            and len(INCOMING_IMPORTED_MODULES) == 1
             and INCOMING_IMPORTED_KEYS == {
                 module: INCOMING_ACCEPTED_KEYS[module] for module in INCOMING_IMPORTED_MODULES}
             and INCOMING_IMPORTED_SOURCE_BLOBS == {
                 module: INCOMING_ACCEPTED_SOURCE_BLOBS[module] for module in INCOMING_IMPORTED_MODULES}
             and INCOMING_IMPORTED_IMPORTS == {
                 module: INCOMING_ACCEPTED_IMPORTS[module] for module in INCOMING_IMPORTED_MODULES},
-            "Exact Foundation/Entry/Second imported subset differs from restored custody")
+            "Exact Foundation-only imported subset differs from restored custody")
     seen = set()
     todo = list(INCOMING_MODULES)
     while todo:
@@ -4550,11 +4533,11 @@ def require_incoming_target_pins():
             imports = INCOMING_IMPORTS[module]
         else:
             require(module in INCOMING_IMPORTED_IMPORTS,
-                    "Unexpected uniform4875 dependency: " + module)
+                    "Unexpected nine15control dependency: " + module)
             imports = INCOMING_IMPORTED_IMPORTS[module]
         todo.extend(name for name in imports if name.startswith("P196."))
     require(seen == set(INCOMING_MODULES) | set(INCOMING_IMPORTED_MODULES),
-            "Fresh one/imported three dependency closure differs")
+            "Fresh one/imported one dependency closure differs")
 
 
 def incoming_input_path(module, relative):
@@ -4835,15 +4818,644 @@ def validate_zero_control_producer(bundle, parser):
     return report, acceptance, intake, ledger
 
 
+
+NINE15_PRODUCER = {
+    "metadata": {
+        "tag": "nine15_control",
+        "id": 17864298397,
+        "run_id": 51827193900,
+        "run_attempt": 1,
+        "name": "serotine90-nine-fifteen-minimum-gap-history-control-evidence-51827193900-1",
+        "source_commit": "a99d08e5bfa7e811e3ca769a5d9b8f4932e0f227",
+        "base_commit": "2c80319a6b3925c7d1cf29dc41931626e4730042",
+        "zip_bytes": 115939872,
+        "sha256": "96805ea686cf757e2811cec7717b2c22b746dbb8d23ebcf0291015b599d4be68",
+        "binding_count": 1348,
+        "binding_pin": {
+            "bytes": 412795,
+            "sha256": "571aa9d6f2cf95cd1ae0d2452ba9de0438822684d81f45ed69633c3ec51b99a1"
+        },
+        "report_pin": {
+            "bytes": 817650,
+            "sha256": "88a3732169d35b0409aa197699c89f2df77d9a97b7912fdb628c83f538725178"
+        },
+        "acceptance_pin": {
+            "bytes": 40553,
+            "sha256": "8f070a3d31c00e745d8ae02a81752ab8033e50e8531fa549dde4fa316d23716a"
+        },
+        "ledger_pin": {
+            "bytes": 5497,
+            "sha256": "f46576e34f5d96a00e30462856b78020aeffd3cb3f729a50bc301c7df1695092"
+        },
+        "source_git_blobs": {
+            "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl": "1e03ee21a779074500e8306462c797a8c8b69c81"
+        },
+        "accepted_replay_keys": {
+            "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl": "00fb8c4eddaeb8dbc10c753872cd136f077bbf89b7a0b082f520f986bddff2c6"
+        },
+        "expected_fresh_modules": 1,
+        "expected_fresh_replays": 1,
+        "expected_audited_endpoints": 1
+    },
+    "modules": [
+        "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl"
+    ],
+    "blobs": {
+        "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl": "1e03ee21a779074500e8306462c797a8c8b69c81"
+    },
+    "keys": {
+        "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl": "00fb8c4eddaeb8dbc10c753872cd136f077bbf89b7a0b082f520f986bddff2c6"
+    },
+    "imports": {
+        "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl": [
+            "P196.Foundations.LychrelDigitSums"
+        ]
+    },
+    "endpoints": {
+        "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl": [
+            "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl.nine_fifteen_minimum_gap_two_predecessor_controls"
+        ]
+    },
+    "audits": [
+        "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl.nine_fifteen_minimum_gap_two_predecessor_controls"
+    ],
+    "project": "Actual196ZeroGapNineFifteenMinimumGapHistoryControl",
+    "packet": "research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-minimum-gap-history-control",
+    "runtime": "serotine90-nine-fifteen-minimum-gap-history-control",
+    "workflow": ".github/workflows/research-serotine90-nine-fifteen-minimum-gap-history-control.yml",
+    "success": "EXACT_ACCEPTED_NINE_FIFTEEN_MINIMUM_GAP_HISTORY_CONTROL_INPUTS_READY",
+    "report": "serotine90-nine-fifteen-minimum-gap-history-control-verification.json",
+    "acceptance": "serotine90-nine-fifteen-minimum-gap-history-control-acceptance.json",
+    "intake": "serotine90-nine-fifteen-minimum-gap-history-control-intake.json",
+    "log": "serotine90-nine-fifteen-minimum-gap-history-control-verification.log",
+    "source_checkpoints": {
+        "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl": "research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-minimum-gap-history-control/ZeroGapNineFifteenMinimumGapHistoryControl.lean.txt"
+    },
+    "fixed_files": {
+        "research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-minimum-gap-history-control/restore_inputs.py": "b9508b384da6ee69b1e702ee14c8a045fa65f08f",
+        "research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-minimum-gap-history-control/preflight.py": "2950943d4edc5c708e9bdba719ca4769915a0268",
+        "research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-minimum-gap-history-control/check_result.py": "42fbc483294e22933c03f08a9fcdeb3b9c091bc9",
+        "research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-minimum-gap-history-control/collect_evidence.py": "d96f14f059432c275eb93e5d2369f6812426e4a9",
+        ".github/workflows/research-serotine90-nine-fifteen-minimum-gap-history-control.yml": "6aa1e72f7138bae71a17313ccbca2e1d49a338c3",
+        "lean/registry.d/Actual196ZeroGapNineFifteenMinimumGapHistoryControl.json": "397aa5d3e4238e9776eff9e8891d03d30ff839d4",
+        "research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-minimum-gap-history-control/candidate-inputs.json": "2709e6b43b690d5c657a7726df860e383500b052"
+    }
+}
+
+FOURTH_MODULES = [
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive"
+]
+
+FOURTH_BLOBS = {
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive": "bc77d04006e03060f8fab059d34d42fcdcacf78b"
+}
+
+FOURTH_IMPORTS = {
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive": [
+        "P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor"
+    ]
+}
+
+FOURTH_ENDPOINTS = {
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive": [
+        "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.growing_nine_entry_four_eight_seven_five_impossible",
+        "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.nine_entry_four_eight_seven_five_predecessor_nongrowth"
+    ]
+}
+
+FOURTH_AUDITS = [
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.growing_nine_entry_four_eight_seven_five_impossible",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.nine_entry_four_eight_seven_five_predecessor_nongrowth"
+]
+
+FOURTH_ACCEPTED_MODULES = [*INCOMING_ACCEPTED_MODULES, *INCOMING_MODULES]
+FOURTH_ACCEPTED_KEYS = {**INCOMING_ACCEPTED_KEYS, **NINE15_PRODUCER["keys"]}
+FOURTH_ACCEPTED_SOURCE_BLOBS = {**INCOMING_ACCEPTED_SOURCE_BLOBS, **NINE15_PRODUCER["blobs"]}
+FOURTH_ACCEPTED_IMPORTS = {**INCOMING_ACCEPTED_IMPORTS, **INCOMING_IMPORTS}
+FOURTH_OWNER_PINS = {
+    **INCOMING_OWNER_PINS,
+    "lean/registry.d/" + INCOMING_PROJECT + ".json":
+        NINE15_PRODUCER["fixed_files"]["lean/registry.d/" + INCOMING_PROJECT + ".json"],
+}
+FOURTH_PROVENANCE_ONLY_MODULES = list(INCOMING_PROVENANCE_ONLY_MODULES)
+FOURTH_ABSENT_IMPORTS = list(INCOMING_ABSENT_IMPORTS)
+
+FOURTH_IMPORTED_MODULES = [
+    "P196.Foundations.LychrelDigitSums",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor"
+]
+
+FOURTH_IMPORTED_KEYS = {
+    module: FOURTH_ACCEPTED_KEYS[module] for module in FOURTH_IMPORTED_MODULES
+}
+FOURTH_IMPORTED_SOURCE_BLOBS = {
+    module: FOURTH_ACCEPTED_SOURCE_BLOBS[module] for module in FOURTH_IMPORTED_MODULES
+}
+FOURTH_IMPORTED_IMPORTS = {
+    module: FOURTH_ACCEPTED_IMPORTS[module] for module in FOURTH_IMPORTED_MODULES
+}
+
+FOURTH_PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-growing-four-eight-seven-five"
+
+FOURTH_RUNTIME = "serotine90-nine-fifteen-growing-four-eight-seven-five"
+
+FOURTH_PROJECT = "Actual196ZeroGapNineFifteenGrowingFourEightSevenFive"
+
+FOURTH_WORKFLOW = ".github/workflows/research-serotine90-nine-fifteen-growing-four-eight-seven-five.yml"
+
+FOURTH_SUCCESS = "EXACT_ACCEPTED_NINE_FIFTEEN_GROWING_FOUR_EIGHT_SEVEN_FIVE_INPUTS_READY"
+
+FOURTH_PUBLIC_TYPES = {
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.growing_nine_entry_four_eight_seven_five_impossible": "theorem growing_nine_entry_four_eight_seven_five_impossible\n    (b p : Nat → Nat) (L j : Nat)\n    (hb : Admissible L b)\n    (hj : 4 ≤ j) (hroom : j+3 < L)\n    (hbG : carry b L = 1) (hpNG : carry p (L+1) = 0)\n    (hbp : ∀ i, i < L+1 → nextColumns b L i = p i)\n    (hpNine : p 1 = 9)\n    (h0 : nextColumns p (L+1) 0 = 9)\n    (h1 : nextColumns p (L+1) 1 = 9)\n    (h2 : nextColumns p (L+1) 2 = 10)\n    (hNine : ∀ i, 3 ≤ i → i < j → nextColumns p (L+1) i = 9)\n    (hFour : nextColumns p (L+1) j = 4)\n    (hEight : nextColumns p (L+1) (j+1) = 8)\n    (hSeven : nextColumns p (L+1) (j+2) = 7)\n    (hFive : nextColumns p (L+1) (j+3) = 5) : False",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.nine_entry_four_eight_seven_five_predecessor_nongrowth": "theorem nine_entry_four_eight_seven_five_predecessor_nongrowth\n    (b p : Nat → Nat) (B W j : Nat)\n    (hb : Admissible B b)\n    (hj : 4 ≤ j) (hroom : j+3 < B)\n    (hw : nextWidth b B = W)\n    (hbp : ∀ i, i < W → nextColumns b B i = p i)\n    (hpNG : carry p W = 0) (hpNine : p 1 = 9)\n    (h0 : nextColumns p W 0 = 9)\n    (h1 : nextColumns p W 1 = 9)\n    (h2 : nextColumns p W 2 = 10)\n    (hNine : ∀ i, 3 ≤ i → i < j → nextColumns p W i = 9)\n    (hFour : nextColumns p W j = 4)\n    (hEight : nextColumns p W (j+1) = 8)\n    (hSeven : nextColumns p W (j+2) = 7)\n    (hFive : nextColumns p W (j+3) = 5) : carry b B = 0"
+}
+
+FOURTH_EXPLICIT_ARGUMENTS = {
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.growing_nine_entry_four_eight_seven_five_impossible": 19,
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.nine_entry_four_eight_seven_five_predecessor_nongrowth": 20
+}
+
+FOURTH_RESULT_TYPES = {
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.growing_nine_entry_four_eight_seven_five_impossible": "False",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.nine_entry_four_eight_seven_five_predecessor_nongrowth": "carry b B = 0"
+}
+
+FOURTH_ORIGINAL_BINDING_PATHS = {
+    "nine15_control": "artifact-bindings.json",
+    "zero_control": "original/zero_control/artifact-bindings.json",
+    "exit": "original/zero_control/original/exit/artifact-bindings.json",
+    "sixth": "original/zero_control/original/exit/original/sixth/artifact-bindings.json",
+    "continuation": "original/zero_control/original/exit/original/sixth/original/continuation/artifact-bindings.json",
+    "profiles": "original/zero_control/original/exit/original/sixth/original/continuation/original/profiles/artifact-bindings.json",
+    "ng_history": "original/zero_control/original/exit/original/sixth/original/continuation/original/profiles/original/ng_history/artifact-bindings.json",
+    "control": "original/zero_control/original/exit/original/sixth/original/continuation/original/profiles/original/ng_history/original/control/artifact-bindings.json",
+    "growth": "original/zero_control/original/exit/original/sixth/original/continuation/original/profiles/original/ng_history/original/control/original/growth/artifact-bindings.json",
+    "neighbour": "original/zero_control/original/exit/original/sixth/original/continuation/original/profiles/original/ng_history/original/control/original/growth/original/neighbour/artifact-bindings.json"
+}
+
+FOURTH_AUTHORITY_PATHS = {
+    "P196.Foundations.LychrelDigitSums": "original/zero_control/original/exit/original/sixth/original/continuation/original/profiles/original/ng_history/original/control/original/growth/original/neighbour/original/own/original/92af-active-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor": "original/zero_control/original/exit/original/sixth/original/continuation/original/profiles/original/ng_history/serotine90-nongrowth-predecessor-history-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor": "original/zero_control/original/exit/original/sixth/original/continuation/original/profiles/original/ng_history/serotine90-nongrowth-predecessor-history-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenGrowthPredecessor": "original/zero_control/original/exit/original/sixth/original/continuation/original/profiles/serotine90-two-seven-seven-seven-profiles-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenNineContinuation": "original/zero_control/original/exit/original/sixth/original/continuation/serotine90-two-seven-seven-seven-nine-continuation-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSixthContinuation": "original/zero_control/original/exit/original/sixth/serotine90-two-seven-seven-seven-sixth-continuation-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenFourMarkerTransport": "original/zero_control/original/exit/original/sixth/serotine90-two-seven-seven-seven-sixth-continuation-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenFirstExit": "original/zero_control/original/exit/serotine90-two-seven-seven-seven-exit-continuation-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenAfterFourExit": "original/zero_control/original/exit/serotine90-two-seven-seven-seven-exit-continuation-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenZeroMarkerObstruction": "original/zero_control/serotine90-two-seven-seven-seven-zero-marker-control-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenLongStripControl": "original/zero_control/serotine90-two-seven-seven-seven-zero-marker-control-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenMinimumGapHistoryControl": "serotine90-nine-fifteen-minimum-gap-history-control-verification.json"
+}
+
+NINE15_ORIGINAL_AUTHORITY_PATHS = {
+    "P196.Foundations.LychrelDigitSums": "original/exit/original/sixth/original/continuation/original/profiles/original/ng_history/original/control/original/growth/original/neighbour/original/own/original/92af-active-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor": "original/exit/original/sixth/original/continuation/original/profiles/original/ng_history/serotine90-nongrowth-predecessor-history-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor": "original/exit/original/sixth/original/continuation/original/profiles/original/ng_history/serotine90-nongrowth-predecessor-history-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenGrowthPredecessor": "original/exit/original/sixth/original/continuation/original/profiles/serotine90-two-seven-seven-seven-profiles-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenNineContinuation": "original/exit/original/sixth/original/continuation/serotine90-two-seven-seven-seven-nine-continuation-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenSixthContinuation": "original/exit/original/sixth/serotine90-two-seven-seven-seven-sixth-continuation-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenFourMarkerTransport": "original/exit/original/sixth/serotine90-two-seven-seven-seven-sixth-continuation-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenFirstExit": "original/exit/serotine90-two-seven-seven-seven-exit-continuation-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenAfterFourExit": "original/exit/serotine90-two-seven-seven-seven-exit-continuation-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenZeroMarkerObstruction": "serotine90-two-seven-seven-seven-zero-marker-control-verification.json",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoSevenSevenSevenLongStripControl": "serotine90-two-seven-seven-seven-zero-marker-control-verification.json"
+}
+
+
+def require_fourth_audit_contract(manifest, source):
+    text = source.decode("utf-8")
+    require(list(FOURTH_PUBLIC_TYPES) == FOURTH_AUDITS
+            and FOURTH_EXPLICIT_ARGUMENTS == {
+                FOURTH_AUDITS[0]: 19, FOURTH_AUDITS[1]: 20}
+            and FOURTH_RESULT_TYPES == {
+                FOURTH_AUDITS[0]: "False", FOURTH_AUDITS[1]: "carry b B = 0"},
+            "Both complete unspecialized public audit types are required")
+    for endpoint in FOURTH_AUDITS:
+        head = "theorem " + endpoint.rsplit(".", 1)[1] + "\n"
+        require(text.count(head) == 1,
+                "Exactly one complete public declaration is required: " + endpoint)
+        start = text.index(head)
+        end = text.index(" := by", start)
+        require(text[start:end].rstrip() == FOURTH_PUBLIC_TYPES[endpoint],
+                "The complete arbitrary-parameter public statement changed: " + endpoint)
+    require(manifest["audit_explicit_argument_counts"] == FOURTH_EXPLICIT_ARGUMENTS
+            and manifest["audit_result_types"] == FOURTH_RESULT_TYPES
+            and manifest["audit_public_types"] == FOURTH_PUBLIC_TYPES,
+            "The complete19/20-argument audit contract changed")
+
+
+def nine15_producer_metadata():
+    return dict(NINE15_PRODUCER["metadata"])
+
+
+def nine15_producer_receipt():
+    return {
+        **nine15_producer_metadata(),
+        "validated_fresh_modules": list(NINE15_PRODUCER["modules"]),
+        "validated_fresh_keys": dict(NINE15_PRODUCER["keys"]),
+        "validated_audited_endpoints": list(NINE15_PRODUCER["audits"]),
+        "official_acceptance": True,
+    }
+
+
+def require_nine15_producer_pins():
+    require_zero_control_producer_pins()
+    require_incoming_target_pins()
+    spec = NINE15_PRODUCER
+    metadata = nine15_producer_metadata()
+    require(spec["modules"] == INCOMING_MODULES
+            and spec["blobs"] == INCOMING_BLOBS == metadata["source_git_blobs"]
+            and spec["keys"] == metadata["accepted_replay_keys"]
+            and spec["imports"] == INCOMING_IMPORTS
+            and spec["endpoints"] == INCOMING_ENDPOINTS
+            and spec["audits"] == INCOMING_AUDITS
+            and spec["project"] == INCOMING_PROJECT
+            and spec["packet"] == INCOMING_PACKET
+            and spec["runtime"] == INCOMING_RUNTIME
+            and spec["workflow"] == INCOMING_WORKFLOW
+            and spec["success"] == INCOMING_SUCCESS,
+            "Original accepted NineFifteenControl source or scope differs")
+    require(metadata["tag"] == "nine15_control"
+            and metadata["expected_fresh_modules"] == metadata["expected_fresh_replays"] == 1
+            and metadata["expected_audited_endpoints"] == 1
+            and set(spec["keys"]) == set(spec["modules"]),
+            "Exactly the complete original NineFifteenControl1/1/1 producer is required")
+    for field in ("source_commit", "base_commit"):
+        require(isinstance(metadata[field], str)
+                and re.fullmatch(r"[0-9a-f]{40}", metadata[field]) is not None,
+                "Unresolved original NineFifteenControl commit: " + field)
+    for field in ("id", "run_id", "run_attempt", "zip_bytes", "binding_count"):
+        require(type(metadata[field]) is int and metadata[field] > 0,
+                "Unresolved original NineFifteenControl identity: " + field)
+    require(metadata["name"] ==
+            f"{spec['runtime']}-evidence-{metadata['run_id']}-{metadata['run_attempt']}"
+            and isinstance(metadata["sha256"], str)
+            and re.fullmatch(r"[0-9a-f]{64}", metadata["sha256"]) is not None,
+            "Original NineFifteenControl artifact identity differs")
+    for field in ("binding_pin", "report_pin", "acceptance_pin", "ledger_pin"):
+        pin = metadata[field]
+        require(isinstance(pin, dict) and set(pin) == {"bytes", "sha256"}
+                and type(pin["bytes"]) is int and pin["bytes"] > 0
+                and isinstance(pin["sha256"], str)
+                and re.fullmatch(r"[0-9a-f]{64}", pin["sha256"]) is not None,
+                "Unresolved original NineFifteenControl raw receipt: " + field)
+    fixed = {spec["packet"] + "/" + name for name in
+             ("restore_inputs.py", "candidate-inputs.json", "preflight.py",
+              "check_result.py", "collect_evidence.py")}
+    fixed.update([spec["workflow"], "lean/registry.d/" + spec["project"] + ".json"])
+    require(set(spec["fixed_files"]) == fixed and len(fixed) == 7,
+            "Original NineFifteenControl wrapper coverage differs")
+    for name, blob in spec["fixed_files"].items():
+        require(isinstance(blob, str) and re.fullmatch(r"[0-9a-f]{40}", blob) is not None,
+                "Unresolved original NineFifteenControl wrapper: " + name)
+    for module in spec["modules"]:
+        require(isinstance(spec["keys"][module], str)
+                and re.fullmatch(r"[0-9a-f]{64}", spec["keys"][module]) is not None
+                and spec["source_checkpoints"][module]
+                    == spec["packet"] + "/" + module.rsplit(".", 1)[1] + ".lean.txt",
+                "Original NineFifteenControl key or checkpoint path differs: " + module)
+
+
+def read_nine15_producer_packet(directory):
+    require_nine15_producer_pins()
+    spec = NINE15_PRODUCER
+    metadata = nine15_producer_metadata()
+    raw_binding = regular_bytes(directory, "artifact-bindings.json")
+    check_record(raw_binding, metadata["binding_pin"], "Original successful NineFifteenControl binding")
+    binding = parse_json(raw_binding, "Original successful NineFifteenControl binding")
+    require(binding["source_commit"] == metadata["source_commit"]
+            and str(binding["run_id"]) == str(metadata["run_id"])
+            and str(binding["run_attempt"]) == str(metadata["run_attempt"])
+            and binding["missing"] == [] and isinstance(binding["files"], dict)
+            and len(binding["files"]) == metadata["binding_count"],
+            "Wrong or incomplete original NineFifteenControl producer")
+    payload = {"artifact-bindings.json": raw_binding}
+    for name, identity in binding["files"].items():
+        require(name != "artifact-bindings.json", "Self-referential NineFifteenControl binding")
+        data = regular_bytes(directory, name)
+        check_record(data, identity, "Bound original NineFifteenControl member: " + name)
+        payload[name] = data
+    for name, field in ((spec["report"], "report_pin"),
+                        (spec["acceptance"], "acceptance_pin"), (LEDGER, "ledger_pin")):
+        check_record(payload[name], metadata[field], "Original NineFifteenControl raw receipt: " + name)
+    for name, blob in spec["fixed_files"].items():
+        require(git_blob(payload[name]) == blob, "Original NineFifteenControl wrapper differs: " + name)
+    prefix = "original/zero_control/"
+    nested = read_zero_control_producer_packet(safe_path(directory, prefix))
+    for name, data in nested["payload"].items():
+        require(prefix + name in payload and payload[prefix + name] == data,
+                "Outer NineFifteenControl binding lost nested original authority: " + prefix + name)
+    return {"payload": payload, "binding": binding, "nested": nested}
+
+
+def require_fourth_target_pins():
+    require(FOURTH_MODULES == ["P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive"]
+            and FOURTH_BLOBS == {FOURTH_MODULES[0]: "bc77d04006e03060f8fab059d34d42fcdcacf78b"}
+            and FOURTH_IMPORTS == {FOURTH_MODULES[0]: ["P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor"]}
+            and FOURTH_ENDPOINTS == {FOURTH_MODULES[0]: ["P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.growing_nine_entry_four_eight_seven_five_impossible","P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.nine_entry_four_eight_seven_five_predecessor_nongrowth"]}
+            and FOURTH_AUDITS == ["P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.growing_nine_entry_four_eight_seven_five_impossible","P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenGrowingFourEightSevenFive.nine_entry_four_eight_seven_five_predecessor_nongrowth"],
+            "Exactly one uniform4875 root and two complete nineteen/twenty-argument endpoints are required")
+    require(FOURTH_ACCEPTED_MODULES == [*INCOMING_ACCEPTED_MODULES, *INCOMING_MODULES]
+            and len(FOURTH_ACCEPTED_MODULES) == len(set(FOURTH_ACCEPTED_MODULES)) == 12
+            and FOURTH_ACCEPTED_KEYS == {
+                **INCOMING_ACCEPTED_KEYS, **NINE15_PRODUCER["keys"]}
+            and FOURTH_ACCEPTED_SOURCE_BLOBS == {
+                **INCOMING_ACCEPTED_SOURCE_BLOBS, **NINE15_PRODUCER["blobs"]}
+            and FOURTH_ACCEPTED_IMPORTS == {
+                **INCOMING_ACCEPTED_IMPORTS, **INCOMING_IMPORTS}
+            and FOURTH_OWNER_PINS == {
+                **INCOMING_OWNER_PINS,
+                "lean/registry.d/" + INCOMING_PROJECT + ".json":
+                    NINE15_PRODUCER["fixed_files"]["lean/registry.d/" + INCOMING_PROJECT + ".json"]}
+            and len(FOURTH_OWNER_PINS) == 8
+            and FOURTH_ABSENT_IMPORTS == [FOUNDATION]
+            and FOURTH_PROVENANCE_ONLY_MODULES == INCOMING_PROVENANCE_ONLY_MODULES,
+            "Exact twelve-restored/eight-owner original custody scope differs")
+    require(FOURTH_IMPORTED_MODULES == [FOUNDATION, NG_FIRST_MODULE, NG_SECOND_MODULE]
+            and len(FOURTH_IMPORTED_MODULES) == 3
+            and FOURTH_IMPORTED_KEYS == {
+                module: FOURTH_ACCEPTED_KEYS[module] for module in FOURTH_IMPORTED_MODULES}
+            and FOURTH_IMPORTED_SOURCE_BLOBS == {
+                module: FOURTH_ACCEPTED_SOURCE_BLOBS[module] for module in FOURTH_IMPORTED_MODULES}
+            and FOURTH_IMPORTED_IMPORTS == {
+                module: FOURTH_ACCEPTED_IMPORTS[module] for module in FOURTH_IMPORTED_MODULES},
+            "Exact three-module imported subset differs from restored custody")
+    seen = set()
+    todo = list(FOURTH_MODULES)
+    while todo:
+        module = todo.pop()
+        if module in seen:
+            continue
+        seen.add(module)
+        if module in FOURTH_IMPORTS:
+            imports = FOURTH_IMPORTS[module]
+        else:
+            require(module in FOURTH_IMPORTED_IMPORTS,
+                    "Unexpected uniform4875 dependency: " + module)
+            imports = FOURTH_IMPORTED_IMPORTS[module]
+        todo.extend(name for name in imports if name.startswith("P196."))
+    require(seen == set(FOURTH_MODULES) | set(FOURTH_IMPORTED_MODULES),
+            "Fresh one/imported three dependency closure differs")
+
+
+def fourth_input_path(module, relative):
+    require(module in FOURTH_ACCEPTED_MODULES
+            and relative in [source_path(module), *build_paths(module)],
+            "Unexpected fixed fourth-ancestor original custody path")
+    return relative
+
+
+def validate_nine15_producer(bundle, parser):
+    tag = "nine15_control"
+    spec = NINE15_PRODUCER
+    metadata = nine15_producer_metadata()
+    payload = bundle["payload"]
+    zero_bundle = bundle["nested"]
+    zero_payload = zero_bundle["payload"]
+    exit_bundle = zero_bundle["nested"]
+    exit_payload = exit_bundle["payload"]
+    sixth_bundle = exit_bundle["nested"]
+    sixth_payload = sixth_bundle["payload"]
+    continuation_bundle = sixth_bundle["nested"]
+    continuation_payload = continuation_bundle["payload"]
+    profile_bundle = continuation_bundle["nested"]
+    profile_payload = profile_bundle["payload"]
+    ng_bundle = profile_bundle["nested"]
+    ng_payload = ng_bundle["payload"]
+    control = ng_bundle["nested"]["payload"]
+    growth = ng_bundle["nested"]["growth"]
+    neighbour = ng_bundle["nested"]["neighbour"]
+    zero_report, zero_acceptance, zero_intake, zero_ledger = validate_zero_control_producer(zero_bundle, parser)
+    original_names = [*CONTROLS, *INCOMING_OWNER_PINS]
+    for module in INCOMING_ACCEPTED_MODULES:
+        original_names += [source_path(module), *build_paths(module)]
+    for name in original_names:
+        require(payload[name] == zero_payload[name],
+                "Producer changed an original import/canonical input: " + tag + "/" + name)
+    report = parse_json(payload[spec["report"]], "Original successful canonical report: " + tag)
+    validate_report(report, metadata["source_commit"])
+    count = len(spec["modules"])
+    audit_count = len(spec["audits"])
+    require(report["mode"] == "changed" and report["base"] == metadata["base_commit"]
+            and report["requested_build_modules"] == sorted(spec["modules"])
+            and report["requested_audit_projects"] == [spec["project"]]
+            and report["phases"]["build"]["selected_module_count"] == count
+            and report["phases"]["axioms"]["endpoint_entries_checked"] == audit_count,
+            "Original producer canonical scope differs: " + tag)
+    replay = report["phases"]["kernel_replay"]
+    require(replay["module_count"] == replay["requested_replay_count"] == count
+            and replay["accepted_unchanged_count"] == replay["incomplete_count"] == 0
+            and replay["accepted_module_keys"] == spec["keys"],
+            "Original producer first SAME-object replay scope differs: " + tag)
+    audit = report["endpoint_audits"][spec["project"]]
+    require(audit["requested"] == spec["audits"]
+            and set(audit["observed_axioms"]) == set(spec["audits"]),
+            "Original producer audit coverage differs: " + tag)
+    for axioms in audit["observed_axioms"].values():
+        require(isinstance(axioms, list) and set(axioms) <= AXIOMS,
+                "Original producer used a nonstandard axiom: " + tag)
+    acceptance = parse_json(payload[spec["acceptance"]], "Original successful acceptance: " + tag)
+    intake = parse_json(payload[spec["intake"]], "Original successful intake: " + tag)
+    require(acceptance["status"] == "EXACT_NEW_MODULES_ACCEPTED"
+            and acceptance["source_commit"] == metadata["source_commit"]
+            and acceptance["fresh_modules"] == spec["modules"]
+            and acceptance["fresh_replay_keys"] == spec["keys"]
+            and acceptance["audited_endpoints"] == spec["audits"]
+            and acceptance["observed_axioms"] == audit["observed_axioms"]
+            and acceptance["original_dependency_product_count"] == 77
+            and acceptance["original_dependency_products_and_stat_fingerprints_unchanged"] is True
+            and acceptance["unexpected_dependency_build_log_lines"] == []
+            and acceptance["imported_module_keys"] == INCOMING_IMPORTED_KEYS
+            and acceptance["explicit_argument_counts"] == INCOMING_EXPLICIT_ARGUMENTS
+            and acceptance["top_level_field_counts"] == INCOMING_OUTPUT_FIELDS
+            and acceptance["complete_source_public_types"]
+                == {INCOMING_AUDITS[0]: INCOMING_PUBLIC_TYPE},
+            "Original producer acceptance is incomplete: " + tag)
+    expected_zero = zero_control_producer_receipt()
+    expected_bindings = {
+        "zero_control": record(zero_payload["artifact-bindings.json"]),
+        "exit": record(exit_payload["artifact-bindings.json"]),
+        "sixth": record(sixth_payload["artifact-bindings.json"]),
+        "continuation": record(continuation_payload["artifact-bindings.json"]),
+        "profiles": record(profile_payload["artifact-bindings.json"]),
+        "ng_history": record(ng_payload["artifact-bindings.json"]),
+        "control": record(control["artifact-bindings.json"]),
+        "growth": record(growth["artifact-bindings.json"]),
+        "neighbour": record(neighbour["artifact-bindings.json"]),
+    }
+    product_names = {name for module in INCOMING_ACCEPTED_MODULES for name in build_paths(module)}
+    fresh_names = {name for module in spec["modules"] for name in build_paths(module)}
+    provenance = list(INCOMING_PROVENANCE_ONLY_MODULES)
+    require(intake["status"] == spec["success"]
+            and intake["carrier_commit"] == metadata["source_commit"]
+            and intake["candidate_base_commit"] == metadata["base_commit"]
+            and intake["candidate_manifest"]
+                == record(payload[spec["packet"] + "/candidate-inputs.json"])
+            and intake["target_modules"] == spec["modules"]
+            and intake["requested_new_audits"] == spec["audits"]
+            and intake["accepted_module_keys"] == INCOMING_ACCEPTED_KEYS
+            and intake["imported_module_keys"] == INCOMING_IMPORTED_KEYS
+            and intake["dependency_donors"] == {
+                module: "zero_control" for module in INCOMING_ACCEPTED_MODULES}
+            and intake["producer"] == acceptance["original_zero_control_producer"] == expected_zero
+            and intake["original_exit_producer"] == acceptance["original_exit_producer"]
+                == zero_intake["producer"]
+            and intake["original_sixth_producer"] == acceptance["original_sixth_producer"]
+                == zero_intake["original_sixth_producer"]
+            and intake["original_continuation_producer"] == acceptance["original_continuation_producer"]
+                == zero_intake["original_continuation_producer"]
+            and intake["original_profiles_producer"] == acceptance["original_profiles_producer"]
+                == zero_intake["original_profiles_producer"]
+            and intake["original_ng_history_producer"] == acceptance["original_ng_history_producer"]
+                == zero_intake["original_ng_history_producer"]
+            and intake["original_control_producer"] == acceptance["original_control_producer"]
+                == zero_intake["original_control_producer"]
+            and intake["original_growth_producer"] == acceptance["original_growth_producer"]
+                == zero_intake["original_growth_producer"]
+            and intake["original_neighbour_producer"] == acceptance["original_neighbour_producer"]
+                == zero_intake["original_neighbour_producer"]
+            and intake["original_early_acceptance_authorities"]
+                == acceptance["original_early_acceptance_authorities"]
+                == zero_intake["original_early_acceptance_authorities"]
+            and intake["original_foundation_authority"]
+                == acceptance["original_foundation_authority"]
+                == zero_intake["original_foundation_authority"]
+            and intake["original_bindings"] == expected_bindings
+            and intake["acceptance_authorities"] == NINE15_ORIGINAL_AUTHORITY_PATHS
+            and intake["provenance_only_modules"] == acceptance["provenance_only_modules"]
+                == provenance
+            and intake["target_ledger_entry_absent"] is True
+            and set(intake["target_products_absent"]) == fresh_names
+            and len(intake["target_products_absent"]) == 7 * count,
+            "Original producer intake/authority history differs: " + tag)
+    for counter in ("source_overwrites", "ledger_entries_synthesized", "compiler_invocations",
+                    "lake_build_invocations", "kernel_replay_invocations", "new_mathematical_results"):
+        require(intake[counter] == 0, "Original producer intake performed an unauthorized action")
+    require(set(intake["used_original_files"]) == set(zero_payload),
+            "Original producer consumed-file coverage differs: " + tag)
+    for name, identity in intake["used_original_files"].items():
+        check_record(zero_payload[name], identity, "Original consumed ZeroMarkerControl file: " + tag + "/" + name)
+    require(set(intake["installed_original_files"]) == product_names | {LEDGER}
+            and len(intake["installed_original_files"]) == 78
+            and intake["installed_original_files"] == intake["validated_install_plan"]
+            and set(intake["installed_dependency_fingerprints"]) == product_names
+            and intake["dependency_original_files"] == {
+                module: {name: incoming_input_path(module, name)
+                         for name in [source_path(module), *build_paths(module)]}
+                for module in INCOMING_ACCEPTED_MODULES},
+            "Original producer eleven-input custody scope differs: " + tag)
+    for name in product_names:
+        check_record(payload[name], intake["installed_original_files"][name],
+                     "Original accepted import product: " + tag + "/" + name)
+        check_record(payload[name], intake["installed_dependency_fingerprints"][name],
+                     "Original accepted import fingerprint byte identity: " + tag + "/" + name)
+    check_record(zero_payload[LEDGER], intake["installed_original_files"][LEDGER],
+                 "Original producer copied the genuine ZeroMarkerControl ledger: " + tag)
+    expected_live = {"donor": "zero_control", "path": LEDGER,
+                     **record(zero_payload[LEDGER]), "entries_synthesized": 0}
+    require(intake["live_ledger"] == acceptance["original_live_ledger"] == expected_live
+            and FOUNDATION not in zero_ledger
+            and intake["foundation_entry_present_in_original_ledger"] is False
+            and acceptance["foundation_entry_present_in_original_ledger"] is False
+            and intake["absent_accepted_ledger_keys"]
+                == acceptance["absent_accepted_ledger_keys"] == INCOMING_ABSENT_IMPORTS,
+            "Original producer partial-ledger preservation differs: " + tag)
+    imported_records = {}
+    for module in INCOMING_ACCEPTED_MODULES:
+        source = payload[source_path(module)]
+        key = INCOMING_ACCEPTED_KEYS[module]
+        require(git_blob(source) == INCOMING_ACCEPTED_SOURCE_BLOBS[module]
+                and parser.imports(source.decode()) == INCOMING_ACCEPTED_IMPORTS[module]
+                and replay_key(payload[object_stem(module) + ".olean"],
+                               payload[object_stem(module) + ".trace"]) == key,
+                "Original producer lost an accepted import identity: " + tag + "/" + module)
+        if module in INCOMING_IMPORTED_MODULES:
+            require(report["source_modules_sha256"][module] == sha(source),
+                    "Original imported source report identity differs: " + module)
+        imported_records[module] = {
+            "source_sha256": sha(source), "accepted_key": key, "unchanged_file_count": 8}
+    require(acceptance["dependency_identities_unchanged"] == imported_records,
+            "Original producer import identity records differ: " + tag)
+    ledger = parse_json(payload[LEDGER], "Original successful producer ledger: " + tag)
+    require(all(module not in zero_ledger for module in spec["modules"])
+            and ledger == {**zero_ledger, **spec["keys"]}
+            and FOUNDATION not in ledger,
+            "Original producer ledger is not the genuine ZeroMarkerControl ledger plus its fresh keys: " + tag)
+    require(acceptance["fresh_build_products"] == {
+        name: record(payload[name]) for module in spec["modules"] for name in build_paths(module)},
+        "Original accepted fresh-product records differ: " + tag)
+    for module in spec["modules"]:
+        data = payload[source_path(module)]
+        require(git_blob(data) == spec["blobs"][module]
+                and parser.imports(data.decode()) == spec["imports"][module]
+                and report["source_modules_sha256"][module] == sha(data)
+                and payload[spec["source_checkpoints"][module]] == data,
+                "Original accepted source/import/checkpoint differs: " + module)
+        names = re.findall(r"^\s*#print\s+axioms\s+([A-Za-z0-9_.]+)\s*$",
+                           data.decode(), re.MULTILINE)
+        require([name if name.startswith(module + ".") else module + "." + name
+                 for name in names] == spec["endpoints"][module],
+                "Original source audit declaration differs: " + module)
+        stem = object_stem(module)
+        require(replay_key(payload[stem + ".olean"], payload[stem + ".trace"])
+                == spec["keys"][module] == ledger[module],
+                "Original accepted SAME-object/trace key differs: " + module)
+    original_manifest = parse_json(payload[spec["packet"] + "/candidate-inputs.json"],
+                                   "Original successful manifest: " + tag)
+    require(original_manifest["base_commit"] == metadata["base_commit"]
+            and original_manifest["restorer_source_git_blob"]
+                == spec["fixed_files"][spec["packet"] + "/restore_inputs.py"]
+            and original_manifest["registry_key"] == spec["project"]
+            and original_manifest["registry_path"] == "lean/registry.d/" + spec["project"] + ".json"
+            and original_manifest["workflow_path"] == spec["workflow"]
+            and original_manifest["endpoints"] == spec["audits"]
+            and original_manifest["expected_fresh_modules"]
+                == original_manifest["expected_fresh_replays"] == count
+            and original_manifest["expected_audited_endpoints"] == audit_count
+            and original_manifest["expected_imported_project_modules"] == 1
+            and original_manifest["expected_restored_project_modules"] == 11
+            and original_manifest["imported_dependencies"] == INCOMING_IMPORTED_KEYS
+            and original_manifest["accepted_dependencies"] == INCOMING_ACCEPTED_KEYS
+            and original_manifest["dependency_donors"] == {
+                module: "zero_control" for module in INCOMING_ACCEPTED_MODULES}
+            and original_manifest["donors"] == [zero_control_producer_metadata()]
+            and original_manifest["ownership_file_blobs"] == INCOMING_OWNER_PINS
+            and set(original_manifest["ownership_files"]) == set(INCOMING_OWNER_PINS)
+            and original_manifest["provenance_only_modules"] == provenance
+            and original_manifest["live_ledger_donor"] == "zero_control"
+            and original_manifest["absent_accepted_ledger_keys"] == INCOMING_ABSENT_IMPORTS,
+            "Original producer manifest authority/scope differs: " + tag)
+    require_nine_control_audit_contract(
+        original_manifest, payload[source_path(INCOMING_MODULES[0])])
+    require(original_manifest["targets"] == [{
+        "module": module, "source_path": source_path(module),
+        "source_git_blob": spec["blobs"][module],
+        "source_checkpoint_path": spec["source_checkpoints"][module],
+        "imports": spec["imports"][module], "endpoints": spec["endpoints"][module],
+    } for module in spec["modules"]], "Original complete target metadata differs: " + tag)
+    registry = parse_json(payload[original_manifest["registry_path"]],
+                          "Original producer registry: " + tag)
+    require(list(registry) == [spec["project"]], "Original registry owner differs: " + tag)
+    entry = registry[spec["project"]]
+    require(entry["roots"] == entry["modules"] == spec["modules"]
+            and entry["endpoints"] == spec["audits"]
+            and entry["endpoint_modules"] == {
+                name: module for module in spec["modules"] for name in spec["endpoints"][module]},
+            "Original producer registry scope differs: " + tag)
+    return report, acceptance, intake, ledger
+
+
 def main():
-    require(len(sys.argv) == 3, "Usage: restore_inputs.py ZERO_CONTROL_DONOR RECEIPT")
+    require(len(sys.argv) == 3, "Usage: restore_inputs.py NINE15_CONTROL_DONOR RECEIPT")
     donor_arg, receipt = map(Path, sys.argv[1:])
     require(not donor_arg.is_symlink(), "Donor directory is a symlink")
     donor = donor_arg.resolve(strict=True)
-    require(donor.is_dir(), "Extracted original successful ZeroMarkerControl artifact required")
+    require(donor.is_dir(), "Extracted original successful NineFifteenControl artifact required")
     root = Path.cwd().resolve(strict=True)
     packet = Path(__file__).resolve(strict=True).parent
-    require(packet.relative_to(root).as_posix() == INCOMING_PACKET, "Wrong2777 long-strip uniform4875 packet")
+    require(packet.relative_to(root).as_posix() == FOURTH_PACKET, "Wrong uniform nine/fifteen growing4-8-7-5 packet")
     receipt = receipt.absolute()
     require(not receipt.exists() and not receipt.is_symlink(), "Receipt already exists")
     state = {
@@ -4856,57 +5468,59 @@ def main():
     }
     write_receipt(receipt, state)
     try:
-        require_zero_control_producer_pins()
-        require_incoming_target_pins()
+        require_nine15_producer_pins()
+        require_fourth_target_pins()
         manifest_raw = regular_bytes(packet, "candidate-inputs.json")
-        manifest = parse_json(manifest_raw, "2777 long-strip uniform4875 manifest")
+        manifest = parse_json(manifest_raw, "Uniform nine/fifteen growing4-8-7-5 manifest")
         require(isinstance(manifest["base_commit"], str)
                 and re.fullmatch(r"[0-9a-f]{40}", manifest["base_commit"]) is not None,
                 "Unresolved candidate base commit")
         require(manifest["restorer_source_git_blob"] == git_blob(Path(__file__).read_bytes()),
                 "Candidate restorer identity differs")
-        require(manifest["registry_key"] == INCOMING_PROJECT
-                and manifest["registry_path"] == "lean/registry.d/" + INCOMING_PROJECT + ".json"
-                and manifest["workflow_path"] == INCOMING_WORKFLOW
-                and manifest["accepted_dependencies"] == INCOMING_ACCEPTED_KEYS
-                and manifest["imported_dependencies"] == INCOMING_IMPORTED_KEYS
+        require(manifest["registry_key"] == FOURTH_PROJECT
+                and manifest["registry_path"] == "lean/registry.d/" + FOURTH_PROJECT + ".json"
+                and manifest["workflow_path"] == FOURTH_WORKFLOW
+                and manifest["accepted_dependencies"] == FOURTH_ACCEPTED_KEYS
+                and manifest["imported_dependencies"] == FOURTH_IMPORTED_KEYS
                 and manifest["dependency_donors"] == {
-                    module: "zero_control" for module in INCOMING_ACCEPTED_MODULES}
-                and manifest["donors"] == [zero_control_producer_metadata()]
-                and manifest["provenance_only_modules"] == INCOMING_PROVENANCE_ONLY_MODULES
-                and manifest["endpoints"] == INCOMING_AUDITS
-                and manifest["live_ledger_donor"] == "zero_control"
-                and manifest["absent_accepted_ledger_keys"] == INCOMING_ABSENT_IMPORTS,
+                    module: "nine15_control" for module in FOURTH_ACCEPTED_MODULES}
+                and manifest["donors"] == [nine15_producer_metadata()]
+                and manifest["provenance_only_modules"] == FOURTH_PROVENANCE_ONLY_MODULES
+                and manifest["endpoints"] == FOURTH_AUDITS
+                and manifest["live_ledger_donor"] == "nine15_control"
+                and manifest["absent_accepted_ledger_keys"] == FOURTH_ABSENT_IMPORTS,
                 "Candidate scope or original successful producer metadata differs")
         for name, expected in (
                 ("expected_fresh_modules", 1), ("expected_fresh_replays", 1),
                 ("expected_audited_endpoints", 2),
                 ("expected_imported_project_modules", 3),
-                ("expected_restored_project_modules", 11)):
+                ("expected_restored_project_modules", 12)):
             require(manifest[name] == expected, "Candidate scope mismatch: " + name)
         targets = manifest["targets"]
         require(isinstance(targets, list) and len(targets) == 1
-                and [row["module"] for row in targets] == INCOMING_MODULES,
-                "Exactly one fixed fresh uniform4875 target is required")
+                and [row["module"] for row in targets] == FOURTH_MODULES,
+                "Exactly one fresh uniform4875 target is required")
         for target in targets:
             module = target["module"]
             require(target == {
                 "module": module,
                 "source_path": source_path(module),
-                "source_git_blob": INCOMING_BLOBS[module],
+                "source_git_blob": FOURTH_BLOBS[module],
                 "source_checkpoint_path":
-                    INCOMING_PACKET + "/" + module.rsplit(".", 1)[1] + ".lean.txt",
-                "imports": INCOMING_IMPORTS[module],
-                "endpoints": INCOMING_ENDPOINTS[module],
+                    FOURTH_PACKET + "/" + module.rsplit(".", 1)[1] + ".lean.txt",
+                "imports": FOURTH_IMPORTS[module],
+                "endpoints": FOURTH_ENDPOINTS[module],
             }, "Target source, import or endpoint metadata differs: " + module)
-        state["target_modules"] = list(INCOMING_MODULES)
-        state["requested_new_audits"] = list(INCOMING_AUDITS)
+        state["target_modules"] = list(FOURTH_MODULES)
+        state["requested_new_audits"] = list(FOURTH_AUDITS)
         state["candidate_manifest"] = record(manifest_raw)
         state["candidate_base_commit"] = manifest["base_commit"]
 
-        bundle = read_zero_control_producer_packet(donor)
+        bundle = read_nine15_producer_packet(donor)
         payload, binding = bundle["payload"], bundle["binding"]
-        exit_bundle = bundle["nested"]
+        zero_bundle = bundle["nested"]
+        zero_payload = zero_bundle["payload"]
+        exit_bundle = zero_bundle["nested"]
         exit_payload = exit_bundle["payload"]
         sixth_bundle = exit_bundle["nested"]
         sixth_payload = sixth_bundle["payload"]
@@ -4932,15 +5546,17 @@ def main():
         require(spec is not None and spec.loader is not None, "Pinned parser unavailable")
         parser = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(parser)
-        report, acceptance, producer_intake, original_ledger = validate_zero_control_producer(bundle, parser)
+        report, acceptance, producer_intake, original_ledger = validate_nine15_producer(bundle, parser)
         # Retain all21 fixed old pins and the full original acceptance chain.
-        # Complete ZeroMarkerControl2/2/3 validation authenticates all11 retained modules.
-        # The fresh source imports SecondPredecessor; its accepted closure is Entry and Foundation.
+        # Complete NineFifteenControl1/1/1 and nested ZeroMarkerControl2/2/3 validation
+        # authenticate all12 retained modules. The fresh recursive import closure
+        # is Foundation, NongrowthPredecessor and SecondPredecessor.
+        # Accepted NineFifteenControl remains restored with its genuine ledger entry.
         for name, pin in PROFILE_PRODUCT_PINS.items():
             check_record(payload[name], pin, "Fixed original selected product: " + name)
         require(FOUNDATION not in original_ledger,
-                "Original ZeroMarkerControl ledger unexpectedly contains the Foundation key")
-        for module, key in INCOMING_ACCEPTED_KEYS.items():
+                "Original NineFifteenControl ledger unexpectedly contains the Foundation key")
+        for module, key in FOURTH_ACCEPTED_KEYS.items():
             if module != FOUNDATION:
                 require(original_ledger.get(module) == key,
                         "Selected original key is absent or changed: " + module)
@@ -4950,68 +5566,68 @@ def main():
             if path.is_file():
                 name = path.relative_to(root).as_posix()
                 protected[name] = regular_bytes(root, name)
-        imports_of_imports = INCOMING_ACCEPTED_IMPORTS
-        for module in INCOMING_ACCEPTED_MODULES:
+        imports_of_imports = FOURTH_ACCEPTED_IMPORTS
+        for module in FOURTH_ACCEPTED_MODULES:
             name = source_path(module)
             data = regular_bytes(root, name)
             require(data == payload[name]
-                    and git_blob(data) == INCOMING_ACCEPTED_SOURCE_BLOBS[module]
+                    and git_blob(data) == FOURTH_ACCEPTED_SOURCE_BLOBS[module]
                     and parser.imports(data.decode()) == imports_of_imports[module],
                     "Checkout differs from the exact original custody source: " + module)
             protected[name] = data
         for target in targets:
             module = target["module"]
             source = regular_bytes(root, target["source_path"])
-            require(git_blob(source) == INCOMING_BLOBS[module]
-                    and parser.imports(source.decode()) == INCOMING_IMPORTS[module],
+            require(git_blob(source) == FOURTH_BLOBS[module]
+                    and parser.imports(source.decode()) == FOURTH_IMPORTS[module],
                     "Fresh source or exact direct imports differ: " + module)
-            require_nine_control_audit_contract(manifest, source)
+            require_fourth_audit_contract(manifest, source)
             audits = re.findall(r"^\s*#print\s+axioms\s+([A-Za-z0-9_.]+)\s*$",
                                 source.decode(), re.MULTILINE)
             qualified = [name if name.startswith(module + ".")
                          else module + "." + name for name in audits]
-            require(qualified == INCOMING_ENDPOINTS[module],
+            require(qualified == FOURTH_ENDPOINTS[module],
                     "Fresh source audit declaration differs: " + module)
             require(regular_bytes(root, target["source_checkpoint_path"]) == source,
                     "Fresh source/checkpoint mismatch: " + module)
             protected[target["source_path"]] = source
             protected[target["source_checkpoint_path"]] = source
         registry_raw = regular_bytes(root, manifest["registry_path"])
-        registry = parse_json(registry_raw, "Fresh2777 long-strip uniform4875 registry")
-        require(list(registry) == [INCOMING_PROJECT], "Unexpected registry owner")
-        entry = registry[INCOMING_PROJECT]
-        require(entry["roots"] == entry["modules"] == INCOMING_MODULES
-                and entry["endpoints"] == INCOMING_AUDITS
+        registry = parse_json(registry_raw, "Fresh uniform nine/fifteen growing4-8-7-5 registry")
+        require(list(registry) == [FOURTH_PROJECT], "Unexpected registry owner")
+        entry = registry[FOURTH_PROJECT]
+        require(entry["roots"] == entry["modules"] == FOURTH_MODULES
+                and entry["endpoints"] == FOURTH_AUDITS
                 and entry["endpoint_modules"] == {
-                    name: module for module in INCOMING_MODULES
-                    for name in INCOMING_ENDPOINTS[module]},
-                "Registry must contain exactly one fresh root and both complete19/20-argument endpoint audits")
+                    name: module for module in FOURTH_MODULES
+                    for name in FOURTH_ENDPOINTS[module]},
+                "Registry must contain exactly one fresh root and two complete19/20-argument endpoint audits")
         protected[manifest["registry_path"]] = registry_raw
-        protected[INCOMING_WORKFLOW] = regular_bytes(root, INCOMING_WORKFLOW)
-        require(manifest["ownership_file_blobs"] == INCOMING_OWNER_PINS
-                and set(manifest["ownership_files"]) == set(INCOMING_OWNER_PINS),
+        protected[FOURTH_WORKFLOW] = regular_bytes(root, FOURTH_WORKFLOW)
+        require(manifest["ownership_file_blobs"] == FOURTH_OWNER_PINS
+                and set(manifest["ownership_files"]) == set(FOURTH_OWNER_PINS),
                 "Original ownership pin coverage differs")
-        for name, blob in INCOMING_OWNER_PINS.items():
+        for name, blob in FOURTH_OWNER_PINS.items():
             data = regular_bytes(root, name)
             require(git_blob(data) == blob, "Original ownership file changed: " + name)
             protected[name] = data
 
-        target_products = [name for module in INCOMING_MODULES for name in build_paths(module)]
+        target_products = [name for module in FOURTH_MODULES for name in build_paths(module)]
         require(len(target_products) == 7 and len(set(target_products)) == 7,
                 "Fresh target product coverage differs")
         for name in target_products:
             require(not safe_path(root, name).exists(), "Fresh target output exists: " + name)
-        require(all(module not in original_ledger for module in INCOMING_MODULES),
+        require(all(module not in original_ledger for module in FOURTH_MODULES),
                 "Fresh key exists in original ledger")
         if safe_path(root, LEDGER).exists():
             current_ledger = parse_json(regular_bytes(root, LEDGER), "Preexisting ledger")
-            require(all(module not in current_ledger for module in INCOMING_MODULES),
+            require(all(module not in current_ledger for module in FOURTH_MODULES),
                     "Fresh target already has a live key")
-        install = {name: payload[name] for module in INCOMING_ACCEPTED_MODULES
+        install = {name: payload[name] for module in FOURTH_ACCEPTED_MODULES
                    for name in build_paths(module)}
-        require(len(install) == 77, "Exactly77 selected original products may be installed")
+        require(len(install) == 84, "Exactly84 selected original products may be installed")
         install[LEDGER] = payload[LEDGER]
-        require(len(install) == 78, "Exactly77 products plus one genuine original ZeroMarkerControl ledger required")
+        require(len(install) == 85, "Exactly84 products plus one genuine original NineFifteenControl ledger required")
         for name, data in install.items():
             dest = safe_path(root, name)
             if dest.exists():
@@ -5020,25 +5636,14 @@ def main():
         agents, absent_agents = agent_snapshots(
             root, list(protected) + list(install) + target_products)
         protected.update(agents)
-        state["accepted_module_keys"] = dict(INCOMING_ACCEPTED_KEYS)
-        state["imported_module_keys"] = dict(INCOMING_IMPORTED_KEYS)
+        state["accepted_module_keys"] = dict(FOURTH_ACCEPTED_KEYS)
+        state["imported_module_keys"] = dict(FOURTH_IMPORTED_KEYS)
         state["dependency_donors"] = {
-            module: "zero_control" for module in INCOMING_ACCEPTED_MODULES}
-        state["acceptance_authorities"] = {
-            FOUNDATION: "original/exit/original/sixth/original/continuation/original/profiles/original/ng_history/original/control/" + CONTROL_PRODUCER_GROWTH_PREFIX + NEIGHBOUR_PREFIX + FULL_REPORT,
-            NG_FIRST_MODULE: "original/exit/original/sixth/original/continuation/original/profiles/original/ng_history/" + NG_PRODUCER["report"],
-            NG_SECOND_MODULE: "original/exit/original/sixth/original/continuation/original/profiles/original/ng_history/" + NG_PRODUCER["report"],
-            CONTINUATION_G_MODULE: "original/exit/original/sixth/original/continuation/original/profiles/" + PROFILE_PRODUCER["report"],
-            SIXTH_NINE_MODULE: "original/exit/original/sixth/original/continuation/" + CONTINUATION_PRODUCER["report"],
-            SIXTH_MODULES[0]: "original/exit/original/sixth/" + SIXTH_PRODUCER["report"],
-            SIXTH_MODULES[1]: "original/exit/original/sixth/" + SIXTH_PRODUCER["report"],
-            EXIT_MODULES[0]: "original/exit/" + EXIT_PRODUCER["report"],
-            EXIT_MODULES[1]: "original/exit/" + EXIT_PRODUCER["report"],
-            LOOKAHEAD_MODULES[0]: ZERO_CONTROL_PRODUCER["report"],
-            LOOKAHEAD_MODULES[1]: ZERO_CONTROL_PRODUCER["report"],
-        }
-        state["producer"] = zero_control_producer_receipt()
-        state["original_exit_producer"] = producer_intake["producer"]
+            module: "nine15_control" for module in FOURTH_ACCEPTED_MODULES}
+        state["acceptance_authorities"] = dict(FOURTH_AUTHORITY_PATHS)
+        state["producer"] = nine15_producer_receipt()
+        state["original_zero_control_producer"] = producer_intake["producer"]
+        state["original_exit_producer"] = producer_intake["original_exit_producer"]
         state["original_sixth_producer"] = producer_intake["original_sixth_producer"]
         state["original_continuation_producer"] = producer_intake["original_continuation_producer"]
         state["original_profiles_producer"] = producer_intake["original_profiles_producer"]
@@ -5051,37 +5656,30 @@ def main():
         state["original_foundation_authority"] = producer_intake["original_foundation_authority"]
         state["used_original_files"] = {name: record(data) for name, data in payload.items()}
         state["original_bindings"] = {
-            "zero_control": record(payload["artifact-bindings.json"]),
-            "exit": record(exit_payload["artifact-bindings.json"]),
-            "sixth": record(sixth_payload["artifact-bindings.json"]),
-            "continuation": record(continuation_payload["artifact-bindings.json"]),
-            "profiles": record(profile_payload["artifact-bindings.json"]),
-            "ng_history": record(ng_payload["artifact-bindings.json"]),
-            "control": record(control["artifact-bindings.json"]),
-            "growth": record(growth["artifact-bindings.json"]),
-            "neighbour": record(neighbour["artifact-bindings.json"]),
+            tag: record(payload[path])
+            for tag, path in FOURTH_ORIGINAL_BINDING_PATHS.items()
         }
         state["dependency_original_files"] = {
-            module: {name: incoming_input_path(module, name)
+            module: {name: fourth_input_path(module, name)
                      for name in [source_path(module), *build_paths(module)]}
-            for module in INCOMING_ACCEPTED_MODULES
+            for module in FOURTH_ACCEPTED_MODULES
         }
         state["protected_checkout_files"] = {name: record(data) for name, data in protected.items()}
         state["protected_absent_agents_files"] = absent_agents
         state["validated_install_plan"] = {name: record(data) for name, data in install.items()}
         state["live_ledger"] = {
-            "donor": "zero_control", "path": LEDGER,
+            "donor": "nine15_control", "path": LEDGER,
             **record(payload[LEDGER]), "entries_synthesized": 0,
         }
         state["foundation_entry_present_in_original_ledger"] = FOUNDATION in original_ledger
-        state["absent_accepted_ledger_keys"] = list(INCOMING_ABSENT_IMPORTS)
+        state["absent_accepted_ledger_keys"] = list(FOURTH_ABSENT_IMPORTS)
         state["target_products_absent"] = target_products
         state["target_ledger_entry_absent"] = True
-        state["provenance_only_modules"] = list(INCOMING_PROVENANCE_ONLY_MODULES)
+        state["provenance_only_modules"] = list(FOURTH_PROVENANCE_ONLY_MODULES)
         state["download_integrity_scope"] = (
-            "The original successful ZeroMarkerControl artifact ID/run/name and recorded ZIP digest are pinned. "
+            "The original successful NineFifteenControl artifact ID/run/name and recorded ZIP digest are pinned. "
             "This directory reader authenticates its original binding and every bound file, "
-            "including complete original ZeroMarkerControl2/2/3 acceptance and retained ExitContinuation2/2/2/SixthContinuation2/2/5/NineContinuation1/1/1/PROFILE5/5/5/NG3/3/3/Control/Growth/Neighbour/Foundation chain. "
+            "including complete original NineFifteenControl1/1/1 acceptance and retained ZeroMarkerControl2/2/3/ExitContinuation2/2/2/SixthContinuation2/2/5/NineContinuation1/1/1/PROFILE5/5/5/NG3/3/3/Control/Growth/Neighbour/Foundation chain. "
             "It does not claim to rehash an unavailable ZIP.")
         state["status"] = "ALL_INPUTS_VALIDATED_BEFORE_INSTALLATION"
         write_receipt(receipt, state)
@@ -5095,27 +5693,27 @@ def main():
         for name in absent_agents:
             require(not safe_path(root, name).exists(), "Intake created an instruction file: " + name)
         require(regular_bytes(root, LEDGER) == payload[LEDGER]
-                and parse_json(regular_bytes(root, LEDGER), "Preserved original ZeroMarkerControl ledger")
+                and parse_json(regular_bytes(root, LEDGER), "Preserved original NineFifteenControl ledger")
                     == original_ledger,
-                "Original ZeroMarkerControl partial ledger bytes changed")
+                "Original NineFifteenControl partial ledger bytes changed")
         for name in target_products:
             require(not safe_path(root, name).exists(), "Intake created a fresh target product: " + name)
         state["installed_original_files"] = dict(state["validated_install_plan"])
         state["installed_dependency_fingerprints"] = {
             name: installed_file_fingerprint(root, name)
-            for module in INCOMING_ACCEPTED_MODULES for name in build_paths(module)
+            for module in FOURTH_ACCEPTED_MODULES for name in build_paths(module)
         }
-        require(len(state["installed_dependency_fingerprints"]) == 77,
+        require(len(state["installed_dependency_fingerprints"]) == 84,
                 "Original selected product fingerprint coverage differs")
-        state["status"] = INCOMING_SUCCESS
+        state["status"] = FOURTH_SUCCESS
         write_receipt(receipt, state)
         print(json.dumps({
-            "status": INCOMING_SUCCESS, "receipt": str(receipt),
-            "target_modules": INCOMING_MODULES, "accepted_dependency_modules": 11,
+            "status": FOURTH_SUCCESS, "receipt": str(receipt),
+            "target_modules": FOURTH_MODULES, "accepted_dependency_modules": 12,
             "imported_dependency_modules": 3,
-            "installed_build_products": 77, "installed_original_files": 78,
-            "live_ledger_donor": "zero_control",
-            "validated_producer_modules": 2, "validated_producer_audits": 3,
+            "installed_build_products": 84, "installed_original_files": 85,
+            "live_ledger_donor": "nine15_control",
+            "validated_producer_modules": 1, "validated_producer_audits": 1,
             "compiler_invocations": 0, "lake_build_invocations": 0,
             "kernel_replay_invocations": 0,
         }, sort_keys=True))
