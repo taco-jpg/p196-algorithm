@@ -1,0 +1,9 @@
+# Actual13 restoration memory repair
+
+Original51849987241 failed with MemoryError before Lean, inside nested history reads. Complete evidenceda916aaf4e473a8acd80b1355b14054aa2ce77ef; original log93cc2b83d69375c35244b8951b2278b4bc15be50. The8GiB limit remains fixed.
+
+Selected controller5aa733336eb266abaf95ea0b9450404abf62ef16; baseNULLmanifest716f11665c9a09078a58bcf10ba3c705dcfc5191; exact3span forward/inverse journal95e7224579a22a31b9289e35ce2d66a527d0f5e2. All five original helper files and every mathematical source remain byte-exact. All validation functions, full13/17/20 theorem contracts, source pins, original authority checks, ledgers, scope2/2/3 and resource ceilings remain unchanged.
+
+The added process-local pool keys immutable bytes by(length,SHA256). It retains one object per distinct content. Every reuse additionally compares complete bytes; hash equality alone never permits different content. Every call still invokes the original guarded reader first. Missing files, unsafe paths, mutated content and read failures still reach their original checks. No path is memoized. Existing authority objects remain exactly as loaded from pinned files; only their regular_bytes function binding is wrapped with a value-preserving read adapter. The three direct authorities uniform/history/prefix and pending.t are covered; pending.authenticate_original and all validation bodies remain unchanged. Current regular_bytes retains its original path/file guards and interns only the read result.
+
+This source repair has not been executed in Python or Lean in the unavailable host. The unchanged workflow preflight parses every controller/helper before intake; a later original run is required to establish actual memory fit and theorem verification. Independent review is required before activation.
