@@ -1,0 +1,85 @@
+import P196Research13.BThirteenthBackwardBoundarySpec
+
+/-! Complete backward zero-column enumeration for the original physical
+transducer. Every intermediate row state is retained. This specification
+does not assert finite closure, acyclicity, or original196 reachability. -/
+namespace P196Research13.BThirteenthBackwardZero
+open Agent107.FoldedTransducer
+open Direct196Overflow.DeltaOneTripleOverflow
+open P196Research13.BThirteenthBackwardBoundary
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+def PortsBounded (ss : List State) : Prop :=
+  ∀ s, s ∈ ss → norm s ∈ portStates s.overflow
+
+def inverseNext (t : State) (y : Nat) : List (State × Nat) :=
+  (portStates t.overflow).flatMap fun s =>
+    (List.range 19).filterMap fun a =>
+      if (y,t) ∈ nexts s a then some (s,a) else none
+
+def inverseFeed : List State → Nat → List (Nat × List State)
+  | [],y => [(y,[])]
+  | t :: ts,y => (inverseFeed ts y).flatMap fun v =>
+      (inverseNext t v.1).map fun w => (w.2,w.1 :: v.2)
+
+def backwardZeros : Nat → List State → List (List State)
+  | 0,ts => [ts]
+  | n + 1,ts => (backwardZeros n ts).flatMap fun ss =>
+      (inverseFeed ss 0).map Prod.snd
+
+inductive BoundedZeroPath : Nat → List State → List State → Prop
+  | refl (ss : List State) : BoundedZeroPath 0 ss ss
+  | step {n : Nat} {ss us ts : List State} {a : Nat}
+      (hb : PortsBounded ss) (hs : PhysicalStep ss a us 0)
+      (hp : BoundedZeroPath n us ts) : BoundedZeroPath (n+1) ss ts
+
+private theorem inverseNext_complete (s t : State) (a : Nat)
+    (hb : norm s ∈ portStates s.overflow) (hs : Transition s a t) :
+    (norm s,a) ∈ inverseNext (norm t) (emit s a t.high) := by
+  have hv := nexts_complete s t a hs
+  have ho : (norm t).overflow = s.overflow := by
+    rw [hs.2.2.2.2]
+    rfl
+  apply List.mem_flatMap.mpr
+  refine ⟨norm s,?_,?_⟩
+  · simpa only [ho] using hb
+  · apply List.mem_filterMap.mpr
+    refine ⟨a,List.mem_range.mpr (by have := hs.1; omega),?_⟩
+    simp only [if_pos hv]
+
+theorem inverse_feed_complete (ss ts : List State) (a y : Nat)
+    (hb : PortsBounded ss) (hs : PhysicalStep ss a ts y) :
+    (a,ss.map norm) ∈ inverseFeed (ts.map norm) y := by
+  induction ss generalizing ts a y with
+  | nil =>
+      cases ts with
+      | nil =>
+          simpa only [PhysicalStep,List.map_nil,inverseFeed,List.mem_singleton,
+            Prod.mk.injEq,and_true] using hs.symm
+      | cons t ts => exact False.elim hs
+  | cons s ss ih =>
+      cases ts with
+      | nil => exact False.elim hs
+      | cons t ts =>
+          change Transition s a t ∧ PhysicalStep ss (emit s a t.high) ts y at hs
+          have htail : PortsBounded ss := fun u hu => hb u (by simp [hu])
+          have hhead : norm s ∈ portStates s.overflow := hb s (by simp)
+          simp only [List.map_cons,inverseFeed,List.mem_flatMap,List.mem_map]
+          exact ⟨(emit s a t.high,ss.map norm),ih ts _ y htail hs.2,
+            (norm s,a),inverseNext_complete s t a hhead hs.1,rfl⟩
+
+theorem inverse_zero_path_complete {n : Nat} {ss ts : List State}
+    (h : BoundedZeroPath n ss ts) :
+    ss.map norm ∈ backwardZeros n (ts.map norm) := by
+  induction h with
+  | refl ss => simp only [backwardZeros,List.mem_singleton]
+  | @step n ss us ts a hb hs hp ih =>
+      simp only [backwardZeros,List.mem_flatMap,List.mem_map]
+      exact ⟨us.map norm,ih,(a,ss.map norm),inverse_feed_complete ss us a 0 hb hs,rfl⟩
+
+#print axioms inverse_feed_complete
+#print axioms inverse_zero_path_complete
+end P196Research13.BThirteenthBackwardZero
