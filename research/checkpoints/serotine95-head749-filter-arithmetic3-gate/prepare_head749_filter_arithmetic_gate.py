@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inactive fixed gate: Head749 scalar filter and finite34 filter; two modules/three endpoints."""
+"""Inactive fixed gate: finite survivor34, survivor26 and survivor19; three modules/three endpoints."""
 from pathlib import Path, PurePosixPath
 import base64, hashlib, importlib.util, io, json, os, re, resource, shutil
 import signal, subprocess, sys, tarfile, time, traceback, zipfile
@@ -21,13 +21,14 @@ WORKFLOW=".github/workflows/research-serotine95-head749-filter-arithmetic.yml"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
 EXPECTED_MODULES=[
- "P196.Actual196NongrowthAdjacency.OuterSevenFourNineFifthPredecessorArithmetic",
- "P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor34"
+ "P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor34",
+ "P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor26",
+ "P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor19"
 ]
 EXPECTED_ENDPOINTS=[
- "P196.Actual196NongrowthAdjacency.OuterSevenFourNineFifthPredecessorArithmetic.growing_adjacent_column_bounds",
- "P196.Actual196NongrowthAdjacency.OuterSevenFourNineFifthPredecessorArithmetic.nongrowth_adjacent_fifth_filter",
- "P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor34.candidate111_filter34"
+ "P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor34.candidate111_filter34",
+ "P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor26.candidate34_filter26",
+ "P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleSurvivor19.candidate26_filter19"
 ]
 EXPECTED_OLD_MODULES=[
  "P196.Foundations.LychrelDigitSums",
@@ -47,19 +48,19 @@ PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
 ADAPTER_SHA="728ba3a199d6aa506a8d4cb83e15c3902930156197f1cac152dfc05f0e00d1dd"
 ADAPTER_BYTES=17907
-TARGET_DESCRIPTOR_SHA="5bc87f32ed01172554a5b4e3e9295801b16721dee201b7edce50efcd99764bc4"
+TARGET_DESCRIPTOR_SHA="804283356cd0338f9b0e524c2bda96910be21a7ac52492f2d0fe8fad0867d859"
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
-  "bytes": 8942,
-  "sha256": "3ca19d072cb0ba21dd89e5a9c8449f9d71c59551609894fc4c20ca99d0345a61"
+  "bytes": 9244,
+  "sha256": "930af908ca401202ec6e66a4f865bf743352ad436ce2c70074e39efa448f67c6"
  },
  "LEGACY_IMPORTS.json": {
   "bytes": 68229,
   "sha256": "1786cc7359b8320e16486e4d11d2afd5456e2fcadbaa16645ad654c4dc8c91c8"
  },
  "FULL_TYPE_INVENTORY.json": {
-  "bytes": 9638,
-  "sha256": "3a76a3e778d0ff21536ce2a4deec10ed392cbb4e9b3251250c0ba61b6098ac9f"
+  "bytes": 13656,
+  "sha256": "2d57453772e0d134d23cbbb7246e03cc2d2b15bcb06df358162bdd111e7b3f9c"
  },
  "ORIGINAL_GIT_BINDINGS.json": {
   "bytes": 26189,
@@ -89,11 +90,12 @@ CONTROL_FILES=[
  "prepare_head749_filter_arithmetic_gate.py",
  "restore_existing_head312_imports.py",
  "research-serotine95-head749-filter-arithmetic.yml.txt",
- "reviews/Scalar.COMBINED_REVIEW.json",
  "reviews/Finite34.COMBINED_REVIEW.json",
- "CONTROL_DELTA.json",
- "FUNCTION_BINDINGS.json",
- "STATIC_COMPATIBILITY.json",
+ "reviews/Finite26.COMBINED_REVIEW.json",
+ "reviews/Finite19.COMBINED_REVIEW.json",
+ "FINITE_ONLY_CONTROL_DELTA.json",
+ "FINITE_ONLY_FUNCTION_BINDINGS.json",
+ "FINITE_ONLY_STATIC_CHECKS.json",
  "READINESS.json",
  "CONTROL_REVIEW_CONTRACT.json",
  "CHECKPOINT.md"
@@ -114,8 +116,9 @@ EXECUTABLE_INPUT_FILES=(
  "prepare_head749_filter_arithmetic_gate.py",
  "restore_existing_head312_imports.py",
  "research-serotine95-head749-filter-arithmetic.yml.txt",
- "reviews/Scalar.COMBINED_REVIEW.json",
- "reviews/Finite34.COMBINED_REVIEW.json")
+ "reviews/Finite34.COMBINED_REVIEW.json",
+ "reviews/Finite26.COMBINED_REVIEW.json",
+ "reviews/Finite19.COMBINED_REVIEW.json")
 FREEZE_FIELDS={"status","source_commit","activation_base","root_control_review","independent_control_review"}
 
 def sha(data):
@@ -175,12 +178,12 @@ def canonical_json(value):
 
 def load_scope(armed=True):
     scope=json.loads(SCOPE.read_text())
-    assert scope["schema"]=="p196-r95-head749-filter-arithmetic-fixed-two-three-scope-v1"
+    assert scope["schema"]=="p196-r95-finite-survivors-fixed-three-three-scope-v1"
     assert [t["module"] for t in scope["targets"]]==EXPECTED_MODULES
     assert [e for t in scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
     assert sha(canonical_json(scope["targets"]))==TARGET_DESCRIPTOR_SHA
-    assert scope["new_module_count"]==2 and scope["new_endpoint_count"]==3
-    assert scope["old_module_count"]==7 and scope["new_native_stages"]==6
+    assert scope["new_module_count"]==3 and scope["new_endpoint_count"]==3
+    assert scope["old_module_count"]==7 and scope["new_native_stages"]==9
     assert scope["pending119_dependencies"]==[] and scope["activation_branch"]==BRANCH
     assert scope["canonical_verifier_invoked"] is False
     assert scope["target_sources_unchanged"] is True and scope["authentic_original_receipt_binding"] is True
@@ -188,7 +191,7 @@ def load_scope(armed=True):
     for key in ("old_builds","old_replays","new_tool_builds","new_trace_files","new_ledger_entries"):
         assert scope[key]==0
     if armed:
-        assert scope["status"]=="FROZEN", "BLOCKED: fixed Head749 scalar/finite34 arithmetic scope is not frozen"
+        assert scope["status"]=="FROZEN", "BLOCKED: fixed finite34/26/19 scope is not frozen"
         assert scope["source_api_review"]=="SOURCE_API_PASS_NATIVE_PENDING"
         assert is_hex(scope["activation_base"],40) and is_hex(scope["source_commit"],40)
         assert isinstance(scope["root_control_review"],dict), "BLOCKED: root control review is pending"
@@ -214,8 +217,8 @@ def bind_control_review(pin,scope,label):
     assert review["schema"]=="p196-r95-head312-fourth-incoming-control-review-v1"
     assert review["status"]=="CONTROL_SOURCE_PASS_NATIVE_PENDING"
     assert review["reviewed_commit"]==scope["source_commit"]
-    assert review["new_module_count"]==2 and review["new_endpoint_count"]==3
-    assert review["old_module_count"]==7 and review["new_native_stages"]==6
+    assert review["new_module_count"]==3 and review["new_endpoint_count"]==3
+    assert review["old_module_count"]==7 and review["new_native_stages"]==9
     assert review["target_descriptor_sha256"]==TARGET_DESCRIPTOR_SHA
     assert review["source_api_reviews_preserved"] is True and review["source_audit_changed"] is False
     assert review["blockers"]==[]
@@ -288,8 +291,8 @@ def preflight():
     project=json.loads(PROJECT.read_text())
     legacy=json.loads(LEGACY.read_text())
     assert project["schema"]=="p196-r95-head749-filter-arithmetic-project-closure-v1"
-    assert project["old_module_count"]==7 and project["new_module_count"]==2
-    assert project["new_endpoint_count"]==3 and project["new_native_stages"]==6
+    assert project["old_module_count"]==7 and project["new_module_count"]==3
+    assert project["new_endpoint_count"]==3 and project["new_native_stages"]==9
     assert project["project_order"]==EXPECTED_OLD_MODULES+EXPECTED_MODULES
     assert [x["module"] for x in project["old_modules"]]==EXPECTED_OLD_MODULES
     assert project["new_modules"]==[
@@ -329,7 +332,7 @@ def preflight():
         assert target["source_axiom_commands"]==target["audit_axiom_commands"]
         assert len(re.findall(r"(?m)^example\b",audit))==target["explicit_imported_types"]==len(target["endpoints"])
         reviewed=json.loads(review_bytes(target["original_source_review"]))
-        assert index in (0,1)
+        assert index in (0,1,2)
         assert reviewed["schema"]=="p196-independent-source-api-review-v1"
         assert reviewed["status"]=="SOURCE_API_PASS_NATIVE_PENDING"
         assert reviewed["reviewed_commit"]==target["source_origin_commit"]
@@ -769,7 +772,7 @@ class NativeGate:
             self.accepted[module]=accepted
             print("R95_HEAD117_MODULE_ACCEPTED "+json.dumps(accepted),flush=True)
         self.require_integrity()
-        assert len(self.receipts)==6 and len(self.accepted)==2
+        assert len(self.receipts)==9 and len(self.accepted)==3
         assert set(self.accepted)==set(EXPECTED_MODULES)
         assert [e for t in self.scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
         preflight()
@@ -778,7 +781,7 @@ class NativeGate:
             "source_commit":git("rev-parse","HEAD").decode().strip(),
             "original_source_packet_commit":self.scope["source_commit"],
             "modules":self.accepted,"endpoint_count":3,"explicit_imported_types":3,
-            "strict_compilations":2,"official_same_object_replays":2,"native_processes":6,
+            "strict_compilations":3,"official_same_object_replays":3,"native_processes":9,
             "old_source_object_files_unchanged":14,"old_module_builds":0,"old_module_replays":0,
             "old_mathematical_credit":0,"new_tool_builds":0,"canonical_verifier_invoked":False,
             "canonical_replay_ledger_used":False,"new_trace_files":0,"new_ledger_entries":0,
@@ -813,7 +816,7 @@ def collect():
             rel=module_path(target["module"],suffix)
             path=CONTEXT/rel
             if path.is_file(): put(EVIDENCE/"actual-target-files"/rel,path.read_bytes())
-    for index in range(1,3):
+    for index in range(1,4):
         path=CONTEXT/("ImportedAudit"+str(index)+".lean")
         if path.is_file(): put(EVIDENCE/"actual-imported-audits"/(path.name+".txt"),path.read_bytes())
     for name in CONTROL_FILES:
