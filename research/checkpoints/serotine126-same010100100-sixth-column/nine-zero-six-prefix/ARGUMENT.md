@@ -1,6 +1,6 @@
 # Initial sixth/seventh necessity for surviving (9,0,6,9)
 
-Status: complete raw Lean source, not independently reviewed or compiled. The physical source is in progress. No new enumeration was performed.
+Status: complete raw and physical Lean sources with complete imported audits. Raw independent source/API review passes at1aa88f9bd2cb6f00e5d8acaa88c7dadf16835871; physical review and native verification remain pending. No new enumeration was performed.
 
 ## Intended physical statement
 
@@ -29,6 +29,6 @@ The accepted physical_fifth_history supplies L>=6. Same-row admissible symmetry 
 
 The saved af24 projection contains surviving tuple(9,0,6,9) and only initial-sixth values4/9 for that tuple. This was inspected as a saved-record lookup, not re-enumerated. Its membership is never a Lean premise. This necessary prefix condition does not exclude the entire tuple, prove ordinary integer realization or decide P196.
 
-## Remaining physical obligations
+## Completed physical source and remaining verification
 
-Construct actual X/Y/Z/B/C/E aliases from the single iterPairs history; consume accepted Alignment, FifthPhysical and FifthArithmetic APIs; supply all38 raw arguments; derive the symmetry width bound; apply the actual seventh cut. Complete expanded physical audit and independent/native verification remain pending.
+The complete physical source now constructs actual X/Y/Z/B/C/E aliases from the single iterPairs history, consumes the accepted Alignment/FifthPhysical/FifthArithmetic APIs, supplies all38 raw arguments, derives the symmetry width bound and applies the actual seventh cut. Its full imported type/axiom audit is saved. The physical source, exact transport delta and argument map are under physical/. Independent physical review and actual native verification of both new modules remain pending.
