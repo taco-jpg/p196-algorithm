@@ -1,23 +1,27 @@
-# P196 W20 checkpoint46
+# P196 W20 checkpoint47
 
-P196 remains unresolved. This checkpoint supersedes checkpoint45's running native8 status with the authenticated failed outcome. Source review is separate from compilation, official kernel replay and canonical acceptance.
+P196 remains unresolved. This checkpoint preserves complete research sources and final typed proof repair; it does not claim native acceptance for them.
 
-## Original failed native8
+## Original native8 and the inert retry
 
-Sourcea395d2f674952f6683209b4faff962208407651b; run51714470701/job159866076631; actual failure.143 original objects/cost records and the6591-entry ledger are unchanged. Three new objects compiled without replay: decisive31(19.192956595s),SecondOne(4.065436316000017s),ThirdBound(4.367703941000002s). ThirdNine failed at113:18/27(4.266216973000013s). Earlier exceeded1200s(actual1200.299836799s). Three later selected modules were not invoked; no official replay or canonical verifier invocation occurred. Raw interrupted status/capture remains original.
+The original failure is unchanged: sourcea395/run51714470701/job159866076631 produced3 compiled-unreplayed objects,1 source error,1 timeout and3 uninvoked targets. All146 actual objects,1022 outputs, original143 cost records,3 new original compile costs and6591 ledger entries remain bound. No official replay or canonical invocation occurred. The exact original archives remain retained under parent checkpoint46; no second extraction occurred.
 
-All168 retention paths, including92 original ZIP parts, are bound through parentdae180ca7b50a30adf7d4fa382b3dfea10eff81e and copied into this excluded checkpoint tree. No second extraction or native invocation occurred during intake. Root outcome review1e4e51a653e1de4de57fc6e9a21793cca4786e71 independently compares143 original inventory and cost records.
+The same8 retry remains inert. Source stage71d6d666847c1f2c195c1bcaa77101ac243ed0c6/tree989a09f182b1ca23e9d9141d4a330fa15a37a27c binds ThirdNine1feac and final Earlierb592. Active-only uniona109 excludes generic31. Earlier typed delta5492 and independent reviewe2fd replace one implicit rewrite with an explicitly typed modulus10 premise; full isolation56040/mapf2a/reviewd4b remains preserved. Final packet9a49 and report1289 bind both revisions. This is elaboration hardening, not a new diagnosed failure.
 
-## Exact repairs
+The first3-reuse/5-prebuild component2da490/cf3c/e433 passed independent reviewf48 and all17 actual Python fixtures in0.093s, with no Lean/cache/ledger action. Its exact original source and evidence are saved. Pin-only rebind to the final a109 union, producer/consumer binding, final integration review and mandatory16 actual selective-archive fixtures are still required before one native retry. Original1200s/6GiB/one-worker controls and canonical verifier remain unchanged.
 
-ThirdNine1feac959190aafd3458f60375961387bf486db6c explicitly splits the same quotient0/1; all13 statements/imports/options and other proof bytes are exact. Full packetaf58897469c54fff69e51d5a20b4ebd623f5c6a5, independent review20b38f1c4bc1eed578c2299461972ba057a9ec44. The copied generic31 helper is separately corrected in c0d92e1372e284f33b25a69bbeee4362e1fc9c5d.
+## Two completed reviewed earlier histories
 
-Earlier56040a7148f64d7d14d9ab099f038a1442ef2a80 replaces four private large-coordinate arithmetic proof bodies with11 scalar helpers. All31 existing signatures, imports/options and the entire public actual-row proof are exact. Mapf2a05648c4444dcdf03f1b9fc3e0ae741c71cecd, independent reviewd4b09ff1d503962ae8b1b71132c7d0df406efa3e, complete packet53f3879c6a1ca46ed085071e39f05df77725e210. No exact timeout hotspot or runtime improvement is claimed before compilation.
+Third13: source17233/manifest49dd/root review8185. Actual31third13 forces30[15,13,18],29[17,16,8]/H3=1,28[9,7,18,9]/H4=0 and27[14,13,8,9]/H4=1. The SAME26 bound removes the candidate fourth27=14; fourth9 remains. Clock27=0 is retained.
 
-## New mathematics saved in full
+Third10: source2eac/manifest34513/review8246. Actual31third10 forces30[15,4,6],29[17,11,12]/H3=1, then either28[9,7,13,8] with27[14,13,6,4]/H4=0, or28[9,7,13,17] with27[14,13,6,8]/H4=1. H28(4) remains unspecified. These are necessary histories, not exclusions of third10/13.
 
-The aggregate56 contains56 modules/groups,81 public endpoints and168 proposed canonical paths. New complete packets include29second11→third≤13 and30second4→third≤8;29[17,11,13]→SAME28[9,7,13,18] and27[14,13,6,9]/H27(4)=0;31[8,10,9] fourth≤15 with31[8,10,9,10] excluded;36[13,8,12,10] excluded; unconditional31second10 with third9..13; and37[12,11,4,7]→SAME36[13,17,3,1,15]. Each full source, argument, registry preview, dependency pins, independent review and original metadata is preserved. All six remain uncompiled; original caps and independent offsets0/80/160 remain exact.
+The complete aggregate58 has58 modules/groups,83 endpoints and174 canonical-preview paths. Original8 statuses remain separate;50 later aggregate modules have never been invoked.
 
-## Live continuation
+## New phase25 core saved outside the reviewed aggregate
 
-Runtime prepares an inert same8 retry using the3 genuine unreplayed objects and their actual costs, five remaining prebuilds, eight first replays and11 audits. Root activates only after final source/import/resource and integration review; no new permission is needed. The canonical verifier and1200-second/6GiB/one-worker controls remain unchanged. Semantic continues third31=13 necessary history; frontier continues the residual36 branch. All actual research artifacts are already in this tree; this checkpoint is not an endpoint.
+Complete sourcec04b9e4186824574f7ebc7e273e4579923cd5171 and packet924e15d57f2a7d7dbca2ac2deec9c8d98cfa7ecd contain three endpoints using only four accepted public foundations. Moving24 bounds actual25second≤13; stationary25 excludes actual26second14. Composing the SAME28/27/26/25 depth2 edges then forces actual second coefficients12/5/13/7 and H25(2)=1,H27(2)=0. All actual source, registry, argument, report and nine helper identities are saved. Independent full source review8c1deb7a9ec0a3aacbeee09773aa4accd0e42e3d passed after aggregate58 froze; final report/argument/manifest binding remains pending. No native acceptance is claimed. The existing accepted OuterSecond source59ad7ca was checked and contains generic physical interfaces, not this specialized phase conclusion.
+
+## Resume without reconstruction
+
+Runtime finishes the exact inert retry; semantic independently reviews the full final source/config/workflow integration; root alone activates after exact checks. Frontier resumes residual36; root binds the completed phase25 source review into final metadata. The two history packets and phase25 source are actual complete Lean work, not prose-only checkpoints. Their pending dependencies and original-source history are explicit in their manifests. Continue research after this checkpoint.

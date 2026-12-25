@@ -635,7 +635,8 @@ private theorem phase32_one_six_six_fifth (p q r s g c W : Nat)
       Nat.div_eq_of_lt (Nat.lt_of_le_of_lt hrbit (by decide))
     rw [hs0] at e4
     simp only [Nat.zero_add,Nat.add_zero,reset] at e4
-    rw [Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt hk (by decide))] at e4
+    have carrysmall : (g+c)/10<10 := Nat.lt_of_le_of_lt hk (by decide)
+    rw [Nat.mod_eq_of_lt carrysmall] at e4
     have bound := decimal_tail_maximum g c W hg hc e4
     exact ⟨bound.1,fun h10 => ⟨hs0,(bound.2 h10).1,(bound.2 h10).2⟩⟩
   · have lowr := fifteen_carry_one ((q+(p+1)/10)/10) hqbit
