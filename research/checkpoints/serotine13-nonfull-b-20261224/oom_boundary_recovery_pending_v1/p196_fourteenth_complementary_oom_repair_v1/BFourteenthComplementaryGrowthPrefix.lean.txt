@@ -1,0 +1,1673 @@
+import DeltaOneTripleOverflowDefs
+import P196Research13.BDeltaOneFourteenthGrowthProfiles
+
+/-! Exact coupled four-column control for the complementary fourteen-row
+clock11000100011000. This is a physical prefix control only; no centre,
+complete word, actual196 membership or global closure is asserted.
+All new statements remain pending native compilation, replay and audits. -/
+namespace P196Research13.BFourteenthComplementaryGrowthPrefix
+open Agent107.FoldedTransducer
+open Direct196Overflow.DeltaOneTripleOverflow
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+def clock14 : List Nat := [1,1,0,0,0,1,0,0,0,1,1,0,0,0]
+def initial14 : Node := ⟨clock14.map initial,0⟩
+
+def secondInputs : List Nat := [14,15]
+def thirdInputs (b : Nat) : List Nat :=
+  if b = 14 then [7,16,9,8,17]
+  else if b = 15 then [1,10,7,16,3,12]
+  else []
+
+theorem coupled_prefix_exact : ∀ b c : Fin 19,
+    ([9,b.val,c.val] ∈ BDeltaOneFourteenthGrowthProfiles.growthSources ↔
+      b.val ∈ secondInputs ∧ c.val ∈ thirdInputs b.val) := by
+  decide +kernel
+
+#print axioms coupled_prefix_exact
+
+def inputs14 (g b : Nat) : List Nat :=
+  if g = 0 then [9] else if g = 1 then secondInputs
+  else if g = 2 then thirdInputs b else List.range 19
+
+def rememberSecond (g b a : Nat) : Nat :=
+  if g = 1 then a else if g = 2 then 0 else b
+
+structure SearchState where
+  node : Node
+  second : Nat
+  deriving DecidableEq
+
+def initialSearch : SearchState := ⟨normalize initial14,0⟩
+
+def next14 (s : SearchState) : List SearchState :=
+  (inputs14 s.node.grammar s.second).flatMap fun a =>
+    (feed s.node.ports a).filterMap fun v =>
+      (nextG s.node.grammar v.1).bind fun g =>
+        if g = 8 then none else some
+          ⟨⟨v.2,g⟩,rememberSecond s.node.grammar s.second a⟩
+
+theorem next14_complete (s : SearchState) (t : Node) (a y : Nat)
+    (ha : a ∈ inputs14 s.node.grammar s.second)
+    (hs : PhysicalStep s.node.ports a t.ports y)
+    (hg : nextG s.node.grammar y = some t.grammar) (ht : t.grammar ≠ 8) :
+    (⟨normalize t,rememberSecond s.node.grammar s.second a⟩ : SearchState) ∈
+      next14 ⟨normalize s.node,s.second⟩ := by
+  apply List.mem_flatMap.mpr
+  refine ⟨a,ha,?_⟩
+  apply List.mem_filterMap.mpr
+  refine ⟨(y,t.ports.map norm),feed_complete _ _ _ _ hs,?_⟩
+  change (nextG s.node.grammar y).bind _ = some _
+  simp only [hg,Option.bind,if_neg ht,normalize]
+
+#print axioms next14_complete
+
+def layers14 : Nat → List SearchState
+  | 0 => [initialSearch]
+  | n + 1 => (layers14 n).flatMap next14
+
+def controlPorts1 : List FState :=
+  [⟨1,0,1,0,true⟩,
+   ⟨1,1,0,0,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨1,1,0,0,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨1,0,1,0,true⟩,
+   ⟨1,1,0,0,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨0,0,1,-1,true⟩]
+
+def controlPorts2 : List FState :=
+  [⟨1,1,0,4,true⟩,
+   ⟨1,0,0,4,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,1,1,-1,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨1,0,0,3,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,1,1,-1,true⟩,
+   ⟨1,1,0,7,true⟩,
+   ⟨1,0,1,8,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨0,1,1,-1,true⟩,
+   ⟨0,1,1,-1,true⟩]
+
+def controlPorts3 : List FState :=
+  [⟨1,1,0,9,true⟩,
+   ⟨1,0,1,5,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,1,1,-1,true⟩,
+   ⟨0,1,1,-1,true⟩,
+   ⟨1,0,0,9,true⟩,
+   ⟨0,1,1,-1,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,1,0,-1,true⟩,
+   ⟨1,0,0,1,true⟩,
+   ⟨1,0,1,0,true⟩,
+   ⟨0,1,0,-1,true⟩,
+   ⟨0,1,0,-1,true⟩,
+   ⟨0,1,1,-1,true⟩]
+
+def controlPorts4 : List FState :=
+  [⟨1,0,0,2,true⟩,
+   ⟨1,1,0,2,true⟩,
+   ⟨0,0,0,-1,true⟩,
+   ⟨0,1,1,-1,true⟩,
+   ⟨0,1,0,-1,true⟩,
+   ⟨1,0,0,1,true⟩,
+   ⟨0,1,0,-1,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨0,0,1,-1,true⟩,
+   ⟨1,0,0,8,true⟩,
+   ⟨1,0,1,0,true⟩,
+   ⟨0,1,0,-1,true⟩,
+   ⟨0,1,0,-1,true⟩,
+   ⟨0,1,1,-1,true⟩]
+
+/-- Four exact original physical transitions retain all fourteen ports. -/
+theorem four_column_physical_control :
+    PhysicalStep initial14.ports 9 controlPorts1 11 ∧
+    PhysicalStep controlPorts1 14 controlPorts2 11 ∧
+    PhysicalStep controlPorts2 9 controlPorts3 0 ∧
+    PhysicalStep controlPorts3 2 controlPorts4 0 := by
+  refine ⟨?_,?_,?_,?_⟩
+  · simp [initial14,clock14,List.map_cons,List.map_nil,controlPorts1,
+      PhysicalStep,Transition,initial,nextState,emit]
+  · simp [controlPorts1,controlPorts2,PhysicalStep,Transition,nextState,emit]
+  · simp [controlPorts2,controlPorts3,PhysicalStep,Transition,nextState,emit]
+  · simp [controlPorts3,controlPorts4,PhysicalStep,Transition,nextState,emit]
+
+#print axioms four_column_physical_control
+
+/-! Small private certificates factor the saved exact prefix layers.
+No new successor census is used to produce these literals. Each parent query
+is checked independently by the Lean kernel; fourth-layer membership uses
+the physical witness, not another complete fourth-layer reduction. -/
+
+private def certificatePort00 : FState := ⟨1,0,1,1,true⟩
+
+private def certificatePort01 : FState := ⟨0,0,0,-1,true⟩
+
+private def certificatePort02 : FState := ⟨1,0,1,0,true⟩
+
+private def certificatePort03 : FState := ⟨1,1,0,0,true⟩
+
+private def certificatePort04 : FState := ⟨0,0,1,-1,true⟩
+
+private def certificatePort05 : FState := ⟨1,1,1,1,true⟩
+
+private def certificatePort06 : FState := ⟨1,1,0,4,true⟩
+
+private def certificatePort07 : FState := ⟨1,0,0,4,true⟩
+
+private def certificatePort08 : FState := ⟨0,1,1,-1,true⟩
+
+private def certificatePort09 : FState := ⟨1,0,0,3,true⟩
+
+private def certificatePort10 : FState := ⟨1,1,0,7,true⟩
+
+private def certificatePort11 : FState := ⟨1,0,0,7,true⟩
+
+private def certificatePort12 : FState := ⟨1,0,1,8,true⟩
+
+private def certificatePort13 : FState := ⟨1,1,1,8,true⟩
+
+private def certificatePort14 : FState := ⟨1,0,1,4,true⟩
+
+private def certificatePort15 : FState := ⟨1,0,1,5,true⟩
+
+private def certificatePort16 : FState := ⟨1,1,1,5,true⟩
+
+private def certificatePort17 : FState := ⟨1,1,0,5,true⟩
+
+private def certificatePort18 : FState := ⟨1,0,0,5,true⟩
+
+private def certificatePort19 : FState := ⟨0,1,0,-1,true⟩
+
+private def certificatePort20 : FState := ⟨1,1,0,2,true⟩
+
+private def certificatePort21 : FState := ⟨1,1,1,3,true⟩
+
+private def certificatePort22 : FState := ⟨1,0,1,6,true⟩
+
+private def certificatePort23 : FState := ⟨1,1,1,6,true⟩
+
+private def certificatePort24 : FState := ⟨1,1,0,9,true⟩
+
+private def certificatePort25 : FState := ⟨1,0,0,9,true⟩
+
+private def certificatePort26 : FState := ⟨1,0,0,1,true⟩
+
+private def certificatePort27 : FState := ⟨1,0,1,2,true⟩
+
+private def certificatePort28 : FState := ⟨1,0,0,8,true⟩
+
+private def certificatePort29 : FState := ⟨1,1,0,3,true⟩
+
+private def certificatePort30 : FState := ⟨1,1,1,4,true⟩
+
+private def certificatePort31 : FState := ⟨1,0,1,9,true⟩
+
+private def certificatePort32 : FState := ⟨1,1,0,6,true⟩
+
+private def certificatePort33 : FState := ⟨1,1,1,7,true⟩
+
+private def certificatePort34 : FState := ⟨1,1,0,8,true⟩
+
+private def certificatePort35 : FState := ⟨1,1,1,9,true⟩
+
+private def certificateState000 : SearchState := ⟨⟨[certificatePort00,certificatePort00,certificatePort01,certificatePort01,certificatePort01,certificatePort00,certificatePort01,certificatePort01,certificatePort01,certificatePort00,certificatePort00,certificatePort01,certificatePort01,certificatePort01],0⟩,0⟩
+
+private def certificateState001 : SearchState := ⟨⟨[certificatePort02,certificatePort03,certificatePort01,certificatePort04,certificatePort01,certificatePort03,certificatePort01,certificatePort01,certificatePort04,certificatePort02,certificatePort03,certificatePort01,certificatePort04,certificatePort04],1⟩,0⟩
+
+private def certificateState002 : SearchState := ⟨⟨[certificatePort02,certificatePort03,certificatePort01,certificatePort04,certificatePort01,certificatePort03,certificatePort01,certificatePort01,certificatePort04,certificatePort02,certificatePort05,certificatePort01,certificatePort04,certificatePort04],1⟩,0⟩
+
+private def certificateState003 : SearchState := ⟨⟨[certificatePort02,certificatePort03,certificatePort01,certificatePort04,certificatePort01,certificatePort05,certificatePort01,certificatePort01,certificatePort04,certificatePort02,certificatePort03,certificatePort01,certificatePort04,certificatePort04],1⟩,0⟩
+
+private def certificateState004 : SearchState := ⟨⟨[certificatePort02,certificatePort03,certificatePort01,certificatePort04,certificatePort01,certificatePort05,certificatePort01,certificatePort01,certificatePort04,certificatePort02,certificatePort05,certificatePort01,certificatePort04,certificatePort04],1⟩,0⟩
+
+private def certificateState005 : SearchState := ⟨⟨[certificatePort02,certificatePort05,certificatePort01,certificatePort04,certificatePort01,certificatePort03,certificatePort01,certificatePort01,certificatePort04,certificatePort02,certificatePort03,certificatePort01,certificatePort04,certificatePort04],1⟩,0⟩
+
+private def certificateState006 : SearchState := ⟨⟨[certificatePort02,certificatePort05,certificatePort01,certificatePort04,certificatePort01,certificatePort03,certificatePort01,certificatePort01,certificatePort04,certificatePort02,certificatePort05,certificatePort01,certificatePort04,certificatePort04],1⟩,0⟩
+
+private def certificateState007 : SearchState := ⟨⟨[certificatePort02,certificatePort05,certificatePort01,certificatePort04,certificatePort01,certificatePort05,certificatePort01,certificatePort01,certificatePort04,certificatePort02,certificatePort03,certificatePort01,certificatePort04,certificatePort04],1⟩,0⟩
+
+private def certificateState008 : SearchState := ⟨⟨[certificatePort02,certificatePort05,certificatePort01,certificatePort04,certificatePort01,certificatePort05,certificatePort01,certificatePort01,certificatePort04,certificatePort02,certificatePort05,certificatePort01,certificatePort04,certificatePort04],1⟩,0⟩
+
+private def certificateState009 : SearchState := ⟨⟨[certificatePort06,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState010 : SearchState := ⟨⟨[certificatePort06,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState011 : SearchState := ⟨⟨[certificatePort06,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState012 : SearchState := ⟨⟨[certificatePort06,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState013 : SearchState := ⟨⟨[certificatePort06,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState014 : SearchState := ⟨⟨[certificatePort06,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState015 : SearchState := ⟨⟨[certificatePort06,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState016 : SearchState := ⟨⟨[certificatePort06,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState017 : SearchState := ⟨⟨[certificatePort06,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState018 : SearchState := ⟨⟨[certificatePort06,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState019 : SearchState := ⟨⟨[certificatePort06,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState020 : SearchState := ⟨⟨[certificatePort06,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState021 : SearchState := ⟨⟨[certificatePort06,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState022 : SearchState := ⟨⟨[certificatePort06,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState023 : SearchState := ⟨⟨[certificatePort06,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState024 : SearchState := ⟨⟨[certificatePort06,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState025 : SearchState := ⟨⟨[certificatePort16,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState026 : SearchState := ⟨⟨[certificatePort16,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState027 : SearchState := ⟨⟨[certificatePort16,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState028 : SearchState := ⟨⟨[certificatePort16,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState029 : SearchState := ⟨⟨[certificatePort16,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState030 : SearchState := ⟨⟨[certificatePort16,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState031 : SearchState := ⟨⟨[certificatePort16,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState032 : SearchState := ⟨⟨[certificatePort16,certificatePort07,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState033 : SearchState := ⟨⟨[certificatePort16,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState034 : SearchState := ⟨⟨[certificatePort16,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState035 : SearchState := ⟨⟨[certificatePort16,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState036 : SearchState := ⟨⟨[certificatePort16,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort09,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState037 : SearchState := ⟨⟨[certificatePort16,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState038 : SearchState := ⟨⟨[certificatePort16,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState039 : SearchState := ⟨⟨[certificatePort16,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState040 : SearchState := ⟨⟨[certificatePort16,certificatePort15,certificatePort01,certificatePort08,certificatePort04,certificatePort14,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,14⟩
+
+private def certificateState041 : SearchState := ⟨⟨[certificatePort17,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState042 : SearchState := ⟨⟨[certificatePort17,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState043 : SearchState := ⟨⟨[certificatePort17,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState044 : SearchState := ⟨⟨[certificatePort17,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState045 : SearchState := ⟨⟨[certificatePort17,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState046 : SearchState := ⟨⟨[certificatePort17,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState047 : SearchState := ⟨⟨[certificatePort17,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState048 : SearchState := ⟨⟨[certificatePort17,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState049 : SearchState := ⟨⟨[certificatePort17,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState050 : SearchState := ⟨⟨[certificatePort17,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState051 : SearchState := ⟨⟨[certificatePort17,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState052 : SearchState := ⟨⟨[certificatePort17,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState053 : SearchState := ⟨⟨[certificatePort17,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState054 : SearchState := ⟨⟨[certificatePort17,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState055 : SearchState := ⟨⟨[certificatePort17,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState056 : SearchState := ⟨⟨[certificatePort17,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState057 : SearchState := ⟨⟨[certificatePort23,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState058 : SearchState := ⟨⟨[certificatePort23,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState059 : SearchState := ⟨⟨[certificatePort23,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState060 : SearchState := ⟨⟨[certificatePort23,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState061 : SearchState := ⟨⟨[certificatePort23,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState062 : SearchState := ⟨⟨[certificatePort23,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState063 : SearchState := ⟨⟨[certificatePort23,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState064 : SearchState := ⟨⟨[certificatePort23,certificatePort18,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState065 : SearchState := ⟨⟨[certificatePort23,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState066 : SearchState := ⟨⟨[certificatePort23,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState067 : SearchState := ⟨⟨[certificatePort23,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState068 : SearchState := ⟨⟨[certificatePort23,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort20,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState069 : SearchState := ⟨⟨[certificatePort23,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState070 : SearchState := ⟨⟨[certificatePort23,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort10,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState071 : SearchState := ⟨⟨[certificatePort23,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort11,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState072 : SearchState := ⟨⟨[certificatePort23,certificatePort22,certificatePort04,certificatePort19,certificatePort01,certificatePort21,certificatePort04,certificatePort01,certificatePort08,certificatePort13,certificatePort12,certificatePort04,certificatePort08,certificatePort08],2⟩,15⟩
+
+private def certificateState073 : SearchState := ⟨⟨[certificatePort24,certificatePort07,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState074 : SearchState := ⟨⟨[certificatePort24,certificatePort07,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState075 : SearchState := ⟨⟨[certificatePort24,certificatePort15,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState076 : SearchState := ⟨⟨[certificatePort24,certificatePort15,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState077 : SearchState := ⟨⟨[certificatePort24,certificatePort07,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState078 : SearchState := ⟨⟨[certificatePort24,certificatePort07,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState079 : SearchState := ⟨⟨[certificatePort24,certificatePort15,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState080 : SearchState := ⟨⟨[certificatePort24,certificatePort15,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState081 : SearchState := ⟨⟨[certificatePort11,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState082 : SearchState := ⟨⟨[certificatePort11,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState083 : SearchState := ⟨⟨[certificatePort11,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState084 : SearchState := ⟨⟨[certificatePort11,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState085 : SearchState := ⟨⟨[certificatePort12,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState086 : SearchState := ⟨⟨[certificatePort12,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState087 : SearchState := ⟨⟨[certificatePort12,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState088 : SearchState := ⟨⟨[certificatePort12,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState089 : SearchState := ⟨⟨[certificatePort28,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState090 : SearchState := ⟨⟨[certificatePort28,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState091 : SearchState := ⟨⟨[certificatePort28,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState092 : SearchState := ⟨⟨[certificatePort28,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState093 : SearchState := ⟨⟨[certificatePort31,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState094 : SearchState := ⟨⟨[certificatePort31,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState095 : SearchState := ⟨⟨[certificatePort31,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState096 : SearchState := ⟨⟨[certificatePort31,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState097 : SearchState := ⟨⟨[certificatePort11,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState098 : SearchState := ⟨⟨[certificatePort11,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState099 : SearchState := ⟨⟨[certificatePort11,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState100 : SearchState := ⟨⟨[certificatePort11,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState101 : SearchState := ⟨⟨[certificatePort12,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState102 : SearchState := ⟨⟨[certificatePort12,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState103 : SearchState := ⟨⟨[certificatePort12,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState104 : SearchState := ⟨⟨[certificatePort12,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState105 : SearchState := ⟨⟨[certificatePort28,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState106 : SearchState := ⟨⟨[certificatePort28,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState107 : SearchState := ⟨⟨[certificatePort28,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState108 : SearchState := ⟨⟨[certificatePort28,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState109 : SearchState := ⟨⟨[certificatePort31,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState110 : SearchState := ⟨⟨[certificatePort31,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState111 : SearchState := ⟨⟨[certificatePort31,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState112 : SearchState := ⟨⟨[certificatePort31,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState113 : SearchState := ⟨⟨[certificatePort32,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState114 : SearchState := ⟨⟨[certificatePort32,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState115 : SearchState := ⟨⟨[certificatePort32,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState116 : SearchState := ⟨⟨[certificatePort32,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState117 : SearchState := ⟨⟨[certificatePort33,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState118 : SearchState := ⟨⟨[certificatePort33,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState119 : SearchState := ⟨⟨[certificatePort33,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState120 : SearchState := ⟨⟨[certificatePort33,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState121 : SearchState := ⟨⟨[certificatePort10,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState122 : SearchState := ⟨⟨[certificatePort10,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState123 : SearchState := ⟨⟨[certificatePort10,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState124 : SearchState := ⟨⟨[certificatePort10,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState125 : SearchState := ⟨⟨[certificatePort13,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState126 : SearchState := ⟨⟨[certificatePort13,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState127 : SearchState := ⟨⟨[certificatePort13,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState128 : SearchState := ⟨⟨[certificatePort13,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort25,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState129 : SearchState := ⟨⟨[certificatePort32,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState130 : SearchState := ⟨⟨[certificatePort32,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState131 : SearchState := ⟨⟨[certificatePort32,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState132 : SearchState := ⟨⟨[certificatePort32,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState133 : SearchState := ⟨⟨[certificatePort33,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState134 : SearchState := ⟨⟨[certificatePort33,certificatePort20,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState135 : SearchState := ⟨⟨[certificatePort33,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState136 : SearchState := ⟨⟨[certificatePort33,certificatePort21,certificatePort01,certificatePort19,certificatePort04,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState137 : SearchState := ⟨⟨[certificatePort10,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState138 : SearchState := ⟨⟨[certificatePort10,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState139 : SearchState := ⟨⟨[certificatePort10,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState140 : SearchState := ⟨⟨[certificatePort10,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState141 : SearchState := ⟨⟨[certificatePort13,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState142 : SearchState := ⟨⟨[certificatePort13,certificatePort29,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState143 : SearchState := ⟨⟨[certificatePort13,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort03,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState144 : SearchState := ⟨⟨[certificatePort13,certificatePort30,certificatePort01,certificatePort08,certificatePort08,certificatePort02,certificatePort08,certificatePort01,certificatePort08,certificatePort05,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState145 : SearchState := ⟨⟨[certificatePort26,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState146 : SearchState := ⟨⟨[certificatePort26,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState147 : SearchState := ⟨⟨[certificatePort26,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState148 : SearchState := ⟨⟨[certificatePort26,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState149 : SearchState := ⟨⟨[certificatePort26,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState150 : SearchState := ⟨⟨[certificatePort26,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState151 : SearchState := ⟨⟨[certificatePort26,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState152 : SearchState := ⟨⟨[certificatePort26,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState153 : SearchState := ⟨⟨[certificatePort27,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState154 : SearchState := ⟨⟨[certificatePort27,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState155 : SearchState := ⟨⟨[certificatePort27,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState156 : SearchState := ⟨⟨[certificatePort27,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState157 : SearchState := ⟨⟨[certificatePort27,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState158 : SearchState := ⟨⟨[certificatePort27,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState159 : SearchState := ⟨⟨[certificatePort27,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState160 : SearchState := ⟨⟨[certificatePort27,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState161 : SearchState := ⟨⟨[certificatePort09,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState162 : SearchState := ⟨⟨[certificatePort09,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState163 : SearchState := ⟨⟨[certificatePort09,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState164 : SearchState := ⟨⟨[certificatePort09,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState165 : SearchState := ⟨⟨[certificatePort14,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState166 : SearchState := ⟨⟨[certificatePort14,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState167 : SearchState := ⟨⟨[certificatePort14,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState168 : SearchState := ⟨⟨[certificatePort14,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState169 : SearchState := ⟨⟨[certificatePort11,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState170 : SearchState := ⟨⟨[certificatePort11,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState171 : SearchState := ⟨⟨[certificatePort11,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState172 : SearchState := ⟨⟨[certificatePort11,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState173 : SearchState := ⟨⟨[certificatePort11,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState174 : SearchState := ⟨⟨[certificatePort11,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState175 : SearchState := ⟨⟨[certificatePort11,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState176 : SearchState := ⟨⟨[certificatePort11,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState177 : SearchState := ⟨⟨[certificatePort12,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState178 : SearchState := ⟨⟨[certificatePort12,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState179 : SearchState := ⟨⟨[certificatePort12,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState180 : SearchState := ⟨⟨[certificatePort12,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState181 : SearchState := ⟨⟨[certificatePort12,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState182 : SearchState := ⟨⟨[certificatePort12,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState183 : SearchState := ⟨⟨[certificatePort12,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState184 : SearchState := ⟨⟨[certificatePort12,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState185 : SearchState := ⟨⟨[certificatePort03,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState186 : SearchState := ⟨⟨[certificatePort03,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState187 : SearchState := ⟨⟨[certificatePort03,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState188 : SearchState := ⟨⟨[certificatePort03,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState189 : SearchState := ⟨⟨[certificatePort03,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState190 : SearchState := ⟨⟨[certificatePort03,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState191 : SearchState := ⟨⟨[certificatePort03,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState192 : SearchState := ⟨⟨[certificatePort03,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState193 : SearchState := ⟨⟨[certificatePort05,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState194 : SearchState := ⟨⟨[certificatePort05,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState195 : SearchState := ⟨⟨[certificatePort05,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState196 : SearchState := ⟨⟨[certificatePort05,certificatePort11,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState197 : SearchState := ⟨⟨[certificatePort05,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState198 : SearchState := ⟨⟨[certificatePort05,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState199 : SearchState := ⟨⟨[certificatePort05,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState200 : SearchState := ⟨⟨[certificatePort05,certificatePort12,certificatePort19,certificatePort01,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState201 : SearchState := ⟨⟨[certificatePort20,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState202 : SearchState := ⟨⟨[certificatePort20,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState203 : SearchState := ⟨⟨[certificatePort20,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState204 : SearchState := ⟨⟨[certificatePort20,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState205 : SearchState := ⟨⟨[certificatePort21,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState206 : SearchState := ⟨⟨[certificatePort21,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState207 : SearchState := ⟨⟨[certificatePort21,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState208 : SearchState := ⟨⟨[certificatePort21,certificatePort25,certificatePort08,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState209 : SearchState := ⟨⟨[certificatePort32,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState210 : SearchState := ⟨⟨[certificatePort32,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState211 : SearchState := ⟨⟨[certificatePort32,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState212 : SearchState := ⟨⟨[certificatePort32,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState213 : SearchState := ⟨⟨[certificatePort32,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState214 : SearchState := ⟨⟨[certificatePort32,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState215 : SearchState := ⟨⟨[certificatePort32,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState216 : SearchState := ⟨⟨[certificatePort32,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState217 : SearchState := ⟨⟨[certificatePort33,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState218 : SearchState := ⟨⟨[certificatePort33,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState219 : SearchState := ⟨⟨[certificatePort33,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState220 : SearchState := ⟨⟨[certificatePort33,certificatePort29,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState221 : SearchState := ⟨⟨[certificatePort33,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState222 : SearchState := ⟨⟨[certificatePort33,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort34,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState223 : SearchState := ⟨⟨[certificatePort33,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort26,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateState224 : SearchState := ⟨⟨[certificatePort33,certificatePort30,certificatePort04,certificatePort19,certificatePort01,certificatePort35,certificatePort08,certificatePort01,certificatePort19,certificatePort27,certificatePort02,certificatePort19,certificatePort19,certificatePort08],3⟩,0⟩
+
+private def certificateLayer0 : List SearchState :=
+  [certificateState000]
+
+private def certificateLayer1 : List SearchState :=
+  [certificateState001,certificateState002,certificateState003,certificateState004,certificateState005,certificateState006,certificateState007,certificateState008]
+
+private def certificateLayer2 : List SearchState :=
+  [certificateState009,certificateState010,certificateState011,certificateState012,certificateState013,certificateState014,certificateState015,certificateState016,certificateState017,certificateState018,certificateState019,certificateState020,certificateState021,certificateState022,certificateState023,certificateState024,certificateState025,certificateState026,certificateState027,certificateState028,certificateState029,certificateState030,certificateState031,certificateState032,certificateState033,certificateState034,certificateState035,certificateState036,certificateState037,certificateState038,certificateState039,certificateState040,certificateState041,certificateState042,certificateState043,certificateState044,certificateState045,certificateState046,certificateState047,certificateState048,certificateState049,certificateState050,certificateState051,certificateState052,certificateState053,certificateState054,certificateState055,certificateState056,certificateState057,certificateState058,certificateState059,certificateState060,certificateState061,certificateState062,certificateState063,certificateState064,certificateState065,certificateState066,certificateState067,certificateState068,certificateState069,certificateState070,certificateState071,certificateState072]
+
+private def certificateLayer3 : List SearchState :=
+  [certificateState073,certificateState074,certificateState075,certificateState076,certificateState077,certificateState078,certificateState079,certificateState080,certificateState081,certificateState082,certificateState083,certificateState084,certificateState085,certificateState086,certificateState087,certificateState088,certificateState089,certificateState090,certificateState091,certificateState092,certificateState093,certificateState094,certificateState095,certificateState096,certificateState097,certificateState098,certificateState099,certificateState100,certificateState101,certificateState102,certificateState103,certificateState104,certificateState105,certificateState106,certificateState107,certificateState108,certificateState109,certificateState110,certificateState111,certificateState112,certificateState113,certificateState114,certificateState115,certificateState116,certificateState117,certificateState118,certificateState119,certificateState120,certificateState121,certificateState122,certificateState123,certificateState124,certificateState125,certificateState126,certificateState127,certificateState128,certificateState129,certificateState130,certificateState131,certificateState132,certificateState133,certificateState134,certificateState135,certificateState136,certificateState137,certificateState138,certificateState139,certificateState140,certificateState141,certificateState142,certificateState143,certificateState144,certificateState145,certificateState146,certificateState147,certificateState148,certificateState149,certificateState150,certificateState151,certificateState152,certificateState153,certificateState154,certificateState155,certificateState156,certificateState157,certificateState158,certificateState159,certificateState160,certificateState161,certificateState162,certificateState163,certificateState164,certificateState165,certificateState166,certificateState167,certificateState168,certificateState169,certificateState170,certificateState171,certificateState172,certificateState173,certificateState174,certificateState175,certificateState176,certificateState177,certificateState178,certificateState179,certificateState180,certificateState181,certificateState182,certificateState183,certificateState184,certificateState185,certificateState186,certificateState187,certificateState188,certificateState189,certificateState190,certificateState191,certificateState192,certificateState193,certificateState194,certificateState195,certificateState196,certificateState197,certificateState198,certificateState199,certificateState200,certificateState201,certificateState202,certificateState203,certificateState204,certificateState205,certificateState206,certificateState207,certificateState208,certificateState209,certificateState210,certificateState211,certificateState212,certificateState213,certificateState214,certificateState215,certificateState216,certificateState217,certificateState218,certificateState219,certificateState220,certificateState221,certificateState222,certificateState223,certificateState224]
+
+private theorem certificateNext000 : next14 certificateState000 = [certificateState001,certificateState002,certificateState003,certificateState004,certificateState005,certificateState006,certificateState007,certificateState008] := by
+  decide +kernel
+
+private theorem certificateNext001 : next14 certificateState001 = [certificateState009,certificateState010,certificateState011,certificateState012,certificateState013,certificateState014,certificateState015,certificateState016,certificateState017,certificateState018,certificateState019,certificateState020,certificateState021,certificateState022,certificateState023,certificateState024,certificateState025,certificateState026,certificateState027,certificateState028,certificateState029,certificateState030,certificateState031,certificateState032,certificateState033,certificateState034,certificateState035,certificateState036,certificateState037,certificateState038,certificateState039,certificateState040] := by
+  decide +kernel
+
+private theorem certificateNext002 : next14 certificateState002 = [] := by
+  decide +kernel
+
+private theorem certificateNext003 : next14 certificateState003 = [certificateState041,certificateState042,certificateState043,certificateState044,certificateState045,certificateState046,certificateState047,certificateState048,certificateState049,certificateState050,certificateState051,certificateState052,certificateState053,certificateState054,certificateState055,certificateState056,certificateState057,certificateState058,certificateState059,certificateState060,certificateState061,certificateState062,certificateState063,certificateState064,certificateState065,certificateState066,certificateState067,certificateState068,certificateState069,certificateState070,certificateState071,certificateState072] := by
+  decide +kernel
+
+private theorem certificateNext004 : next14 certificateState004 = [] := by
+  decide +kernel
+
+private theorem certificateNext005 : next14 certificateState005 = [] := by
+  decide +kernel
+
+private theorem certificateNext006 : next14 certificateState006 = [] := by
+  decide +kernel
+
+private theorem certificateNext007 : next14 certificateState007 = [] := by
+  decide +kernel
+
+private theorem certificateNext008 : next14 certificateState008 = [] := by
+  decide +kernel
+
+private theorem certificateNext009 : next14 certificateState009 = [] := by
+  decide +kernel
+
+private theorem certificateNext010 : next14 certificateState010 = [certificateState073,certificateState074,certificateState075,certificateState076] := by
+  decide +kernel
+
+private theorem certificateNext011 : next14 certificateState011 = [] := by
+  decide +kernel
+
+private theorem certificateNext012 : next14 certificateState012 = [] := by
+  decide +kernel
+
+private theorem certificateNext013 : next14 certificateState013 = [] := by
+  decide +kernel
+
+private theorem certificateNext014 : next14 certificateState014 = [] := by
+  decide +kernel
+
+private theorem certificateNext015 : next14 certificateState015 = [] := by
+  decide +kernel
+
+private theorem certificateNext016 : next14 certificateState016 = [certificateState077,certificateState078,certificateState079,certificateState080] := by
+  decide +kernel
+
+private theorem certificateNext017 : next14 certificateState017 = [] := by
+  decide +kernel
+
+private theorem certificateNext018 : next14 certificateState018 = [certificateState081,certificateState082,certificateState083,certificateState084,certificateState085,certificateState086,certificateState087,certificateState088,certificateState089,certificateState090,certificateState091,certificateState092,certificateState093,certificateState094,certificateState095,certificateState096] := by
+  decide +kernel
+
+private theorem certificateNext019 : next14 certificateState019 = [] := by
+  decide +kernel
+
+private theorem certificateNext020 : next14 certificateState020 = [] := by
+  decide +kernel
+
+private theorem certificateNext021 : next14 certificateState021 = [] := by
+  decide +kernel
+
+private theorem certificateNext022 : next14 certificateState022 = [] := by
+  decide +kernel
+
+private theorem certificateNext023 : next14 certificateState023 = [] := by
+  decide +kernel
+
+private theorem certificateNext024 : next14 certificateState024 = [certificateState097,certificateState098,certificateState099,certificateState100,certificateState101,certificateState102,certificateState103,certificateState104,certificateState105,certificateState106,certificateState107,certificateState108,certificateState109,certificateState110,certificateState111,certificateState112] := by
+  decide +kernel
+
+private theorem certificateNext025 : next14 certificateState025 = [] := by
+  decide +kernel
+
+private theorem certificateNext026 : next14 certificateState026 = [] := by
+  decide +kernel
+
+private theorem certificateNext027 : next14 certificateState027 = [] := by
+  decide +kernel
+
+private theorem certificateNext028 : next14 certificateState028 = [] := by
+  decide +kernel
+
+private theorem certificateNext029 : next14 certificateState029 = [] := by
+  decide +kernel
+
+private theorem certificateNext030 : next14 certificateState030 = [] := by
+  decide +kernel
+
+private theorem certificateNext031 : next14 certificateState031 = [] := by
+  decide +kernel
+
+private theorem certificateNext032 : next14 certificateState032 = [] := by
+  decide +kernel
+
+private theorem certificateNext033 : next14 certificateState033 = [] := by
+  decide +kernel
+
+private theorem certificateNext034 : next14 certificateState034 = [certificateState113,certificateState114,certificateState115,certificateState116,certificateState117,certificateState118,certificateState119,certificateState120,certificateState121,certificateState122,certificateState123,certificateState124,certificateState125,certificateState126,certificateState127,certificateState128] := by
+  decide +kernel
+
+private theorem certificateNext035 : next14 certificateState035 = [] := by
+  decide +kernel
+
+private theorem certificateNext036 : next14 certificateState036 = [] := by
+  decide +kernel
+
+private theorem certificateNext037 : next14 certificateState037 = [] := by
+  decide +kernel
+
+private theorem certificateNext038 : next14 certificateState038 = [] := by
+  decide +kernel
+
+private theorem certificateNext039 : next14 certificateState039 = [] := by
+  decide +kernel
+
+private theorem certificateNext040 : next14 certificateState040 = [certificateState129,certificateState130,certificateState131,certificateState132,certificateState133,certificateState134,certificateState135,certificateState136,certificateState137,certificateState138,certificateState139,certificateState140,certificateState141,certificateState142,certificateState143,certificateState144] := by
+  decide +kernel
+
+private theorem certificateNext041 : next14 certificateState041 = [] := by
+  decide +kernel
+
+private theorem certificateNext042 : next14 certificateState042 = [] := by
+  decide +kernel
+
+private theorem certificateNext043 : next14 certificateState043 = [] := by
+  decide +kernel
+
+private theorem certificateNext044 : next14 certificateState044 = [] := by
+  decide +kernel
+
+private theorem certificateNext045 : next14 certificateState045 = [] := by
+  decide +kernel
+
+private theorem certificateNext046 : next14 certificateState046 = [certificateState145,certificateState146,certificateState147,certificateState148,certificateState149,certificateState150,certificateState151,certificateState152,certificateState153,certificateState154,certificateState155,certificateState156,certificateState157,certificateState158,certificateState159,certificateState160,certificateState161,certificateState162,certificateState163,certificateState164,certificateState165,certificateState166,certificateState167,certificateState168] := by
+  decide +kernel
+
+private theorem certificateNext047 : next14 certificateState047 = [] := by
+  decide +kernel
+
+private theorem certificateNext048 : next14 certificateState048 = [] := by
+  decide +kernel
+
+private theorem certificateNext049 : next14 certificateState049 = [] := by
+  decide +kernel
+
+private theorem certificateNext050 : next14 certificateState050 = [] := by
+  decide +kernel
+
+private theorem certificateNext051 : next14 certificateState051 = [] := by
+  decide +kernel
+
+private theorem certificateNext052 : next14 certificateState052 = [] := by
+  decide +kernel
+
+private theorem certificateNext053 : next14 certificateState053 = [] := by
+  decide +kernel
+
+private theorem certificateNext054 : next14 certificateState054 = [certificateState169,certificateState170,certificateState171,certificateState172,certificateState173,certificateState174,certificateState175,certificateState176,certificateState177,certificateState178,certificateState179,certificateState180,certificateState181,certificateState182,certificateState183,certificateState184] := by
+  decide +kernel
+
+private theorem certificateNext055 : next14 certificateState055 = [] := by
+  decide +kernel
+
+private theorem certificateNext056 : next14 certificateState056 = [] := by
+  decide +kernel
+
+private theorem certificateNext057 : next14 certificateState057 = [] := by
+  decide +kernel
+
+private theorem certificateNext058 : next14 certificateState058 = [] := by
+  decide +kernel
+
+private theorem certificateNext059 : next14 certificateState059 = [] := by
+  decide +kernel
+
+private theorem certificateNext060 : next14 certificateState060 = [] := by
+  decide +kernel
+
+private theorem certificateNext061 : next14 certificateState061 = [] := by
+  decide +kernel
+
+private theorem certificateNext062 : next14 certificateState062 = [certificateState185,certificateState186,certificateState187,certificateState188,certificateState189,certificateState190,certificateState191,certificateState192,certificateState193,certificateState194,certificateState195,certificateState196,certificateState197,certificateState198,certificateState199,certificateState200,certificateState201,certificateState202,certificateState203,certificateState204,certificateState205,certificateState206,certificateState207,certificateState208] := by
+  decide +kernel
+
+private theorem certificateNext063 : next14 certificateState063 = [] := by
+  decide +kernel
+
+private theorem certificateNext064 : next14 certificateState064 = [] := by
+  decide +kernel
+
+private theorem certificateNext065 : next14 certificateState065 = [] := by
+  decide +kernel
+
+private theorem certificateNext066 : next14 certificateState066 = [] := by
+  decide +kernel
+
+private theorem certificateNext067 : next14 certificateState067 = [] := by
+  decide +kernel
+
+private theorem certificateNext068 : next14 certificateState068 = [] := by
+  decide +kernel
+
+private theorem certificateNext069 : next14 certificateState069 = [] := by
+  decide +kernel
+
+private theorem certificateNext070 : next14 certificateState070 = [certificateState209,certificateState210,certificateState211,certificateState212,certificateState213,certificateState214,certificateState215,certificateState216,certificateState217,certificateState218,certificateState219,certificateState220,certificateState221,certificateState222,certificateState223,certificateState224] := by
+  decide +kernel
+
+private theorem certificateNext071 : next14 certificateState071 = [] := by
+  decide +kernel
+
+private theorem certificateNext072 : next14 certificateState072 = [] := by
+  decide +kernel
+
+private theorem certificateCount073 : (next14 certificateState073).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount074 : (next14 certificateState074).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount075 : (next14 certificateState075).length = 16 := by
+  decide +kernel
+
+private theorem certificateCount076 : (next14 certificateState076).length = 48 := by
+  decide +kernel
+
+private theorem certificateCount077 : (next14 certificateState077).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount078 : (next14 certificateState078).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount079 : (next14 certificateState079).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount080 : (next14 certificateState080).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount081 : (next14 certificateState081).length = 8 := by
+  decide +kernel
+
+private theorem certificateCount082 : (next14 certificateState082).length = 24 := by
+  decide +kernel
+
+private theorem certificateCount083 : (next14 certificateState083).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount084 : (next14 certificateState084).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount085 : (next14 certificateState085).length = 8 := by
+  decide +kernel
+
+private theorem certificateCount086 : (next14 certificateState086).length = 24 := by
+  decide +kernel
+
+private theorem certificateCount087 : (next14 certificateState087).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount088 : (next14 certificateState088).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount089 : (next14 certificateState089).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount090 : (next14 certificateState090).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount091 : (next14 certificateState091).length = 16 := by
+  decide +kernel
+
+private theorem certificateCount092 : (next14 certificateState092).length = 48 := by
+  decide +kernel
+
+private theorem certificateCount093 : (next14 certificateState093).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount094 : (next14 certificateState094).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount095 : (next14 certificateState095).length = 16 := by
+  decide +kernel
+
+private theorem certificateCount096 : (next14 certificateState096).length = 48 := by
+  decide +kernel
+
+private theorem certificateCount097 : (next14 certificateState097).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount098 : (next14 certificateState098).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount099 : (next14 certificateState099).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount100 : (next14 certificateState100).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount101 : (next14 certificateState101).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount102 : (next14 certificateState102).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount103 : (next14 certificateState103).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount104 : (next14 certificateState104).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount105 : (next14 certificateState105).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount106 : (next14 certificateState106).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount107 : (next14 certificateState107).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount108 : (next14 certificateState108).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount109 : (next14 certificateState109).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount110 : (next14 certificateState110).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount111 : (next14 certificateState111).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount112 : (next14 certificateState112).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount113 : (next14 certificateState113).length = 8 := by
+  decide +kernel
+
+private theorem certificateCount114 : (next14 certificateState114).length = 24 := by
+  decide +kernel
+
+private theorem certificateCount115 : (next14 certificateState115).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount116 : (next14 certificateState116).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount117 : (next14 certificateState117).length = 8 := by
+  decide +kernel
+
+private theorem certificateCount118 : (next14 certificateState118).length = 24 := by
+  decide +kernel
+
+private theorem certificateCount119 : (next14 certificateState119).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount120 : (next14 certificateState120).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount121 : (next14 certificateState121).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount122 : (next14 certificateState122).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount123 : (next14 certificateState123).length = 16 := by
+  decide +kernel
+
+private theorem certificateCount124 : (next14 certificateState124).length = 48 := by
+  decide +kernel
+
+private theorem certificateCount125 : (next14 certificateState125).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount126 : (next14 certificateState126).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount127 : (next14 certificateState127).length = 16 := by
+  decide +kernel
+
+private theorem certificateCount128 : (next14 certificateState128).length = 48 := by
+  decide +kernel
+
+private theorem certificateCount129 : (next14 certificateState129).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount130 : (next14 certificateState130).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount131 : (next14 certificateState131).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount132 : (next14 certificateState132).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount133 : (next14 certificateState133).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount134 : (next14 certificateState134).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount135 : (next14 certificateState135).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount136 : (next14 certificateState136).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount137 : (next14 certificateState137).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount138 : (next14 certificateState138).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount139 : (next14 certificateState139).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount140 : (next14 certificateState140).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount141 : (next14 certificateState141).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount142 : (next14 certificateState142).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount143 : (next14 certificateState143).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount144 : (next14 certificateState144).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount145 : (next14 certificateState145).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount146 : (next14 certificateState146).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount147 : (next14 certificateState147).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount148 : (next14 certificateState148).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount149 : (next14 certificateState149).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount150 : (next14 certificateState150).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount151 : (next14 certificateState151).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount152 : (next14 certificateState152).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount153 : (next14 certificateState153).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount154 : (next14 certificateState154).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount155 : (next14 certificateState155).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount156 : (next14 certificateState156).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount157 : (next14 certificateState157).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount158 : (next14 certificateState158).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount159 : (next14 certificateState159).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount160 : (next14 certificateState160).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount161 : (next14 certificateState161).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount162 : (next14 certificateState162).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount163 : (next14 certificateState163).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount164 : (next14 certificateState164).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount165 : (next14 certificateState165).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount166 : (next14 certificateState166).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount167 : (next14 certificateState167).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount168 : (next14 certificateState168).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount169 : (next14 certificateState169).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount170 : (next14 certificateState170).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount171 : (next14 certificateState171).length = 16 := by
+  decide +kernel
+
+private theorem certificateCount172 : (next14 certificateState172).length = 48 := by
+  decide +kernel
+
+private theorem certificateCount173 : (next14 certificateState173).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount174 : (next14 certificateState174).length = 32 := by
+  decide +kernel
+
+private theorem certificateCount175 : (next14 certificateState175).length = 8 := by
+  decide +kernel
+
+private theorem certificateCount176 : (next14 certificateState176).length = 24 := by
+  decide +kernel
+
+private theorem certificateCount177 : (next14 certificateState177).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount178 : (next14 certificateState178).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount179 : (next14 certificateState179).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount180 : (next14 certificateState180).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount181 : (next14 certificateState181).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount182 : (next14 certificateState182).length = 32 := by
+  decide +kernel
+
+private theorem certificateCount183 : (next14 certificateState183).length = 16 := by
+  decide +kernel
+
+private theorem certificateCount184 : (next14 certificateState184).length = 48 := by
+  decide +kernel
+
+private theorem certificateCount185 : (next14 certificateState185).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount186 : (next14 certificateState186).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount187 : (next14 certificateState187).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount188 : (next14 certificateState188).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount189 : (next14 certificateState189).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount190 : (next14 certificateState190).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount191 : (next14 certificateState191).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount192 : (next14 certificateState192).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount193 : (next14 certificateState193).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount194 : (next14 certificateState194).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount195 : (next14 certificateState195).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount196 : (next14 certificateState196).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount197 : (next14 certificateState197).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount198 : (next14 certificateState198).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount199 : (next14 certificateState199).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount200 : (next14 certificateState200).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount201 : (next14 certificateState201).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount202 : (next14 certificateState202).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount203 : (next14 certificateState203).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount204 : (next14 certificateState204).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount205 : (next14 certificateState205).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount206 : (next14 certificateState206).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount207 : (next14 certificateState207).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount208 : (next14 certificateState208).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount209 : (next14 certificateState209).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount210 : (next14 certificateState210).length = 16 := by
+  decide +kernel
+
+private theorem certificateCount211 : (next14 certificateState211).length = 16 := by
+  decide +kernel
+
+private theorem certificateCount212 : (next14 certificateState212).length = 48 := by
+  decide +kernel
+
+private theorem certificateCount213 : (next14 certificateState213).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount214 : (next14 certificateState214).length = 32 := by
+  decide +kernel
+
+private theorem certificateCount215 : (next14 certificateState215).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount216 : (next14 certificateState216).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount217 : (next14 certificateState217).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount218 : (next14 certificateState218).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount219 : (next14 certificateState219).length = 8 := by
+  decide +kernel
+
+private theorem certificateCount220 : (next14 certificateState220).length = 24 := by
+  decide +kernel
+
+private theorem certificateCount221 : (next14 certificateState221).length = 0 := by
+  decide +kernel
+
+private theorem certificateCount222 : (next14 certificateState222).length = 32 := by
+  decide +kernel
+
+private theorem certificateCount223 : (next14 certificateState223).length = 16 := by
+  decide +kernel
+
+private theorem certificateCount224 : (next14 certificateState224).length = 48 := by
+  decide +kernel
+
+private theorem certificate_layer0 : layers14 0 = certificateLayer0 := by
+  decide +kernel
+
+private theorem certificate_layer1 : layers14 1 = certificateLayer1 := by
+  calc
+    layers14 1 = (layers14 0).flatMap next14 := rfl
+    _ = certificateLayer0.flatMap next14 :=
+      congrArg (fun xs : List SearchState => xs.flatMap next14) certificate_layer0
+    _ = certificateLayer1 := by
+      simp only [certificateLayer0,
+        certificateLayer1,
+        List.flatMap_cons,
+        List.flatMap_nil,
+        certificateNext000,
+        List.cons_append,
+        List.nil_append]
+
+private theorem certificate_layer2 : layers14 2 = certificateLayer2 := by
+  calc
+    layers14 2 = (layers14 1).flatMap next14 := rfl
+    _ = certificateLayer1.flatMap next14 :=
+      congrArg (fun xs : List SearchState => xs.flatMap next14) certificate_layer1
+    _ = certificateLayer2 := by
+      simp only [certificateLayer1,
+        certificateLayer2,
+        List.flatMap_cons,
+        List.flatMap_nil,
+        certificateNext001,
+        certificateNext002,
+        certificateNext003,
+        certificateNext004,
+        certificateNext005,
+        certificateNext006,
+        certificateNext007,
+        certificateNext008,
+        List.cons_append,
+        List.nil_append]
+
+private theorem certificate_layer3 : layers14 3 = certificateLayer3 := by
+  calc
+    layers14 3 = (layers14 2).flatMap next14 := rfl
+    _ = certificateLayer2.flatMap next14 :=
+      congrArg (fun xs : List SearchState => xs.flatMap next14) certificate_layer2
+    _ = certificateLayer3 := by
+      simp only [certificateLayer2,
+        certificateLayer3,
+        List.flatMap_cons,
+        List.flatMap_nil,
+        certificateNext009,
+        certificateNext010,
+        certificateNext011,
+        certificateNext012,
+        certificateNext013,
+        certificateNext014,
+        certificateNext015,
+        certificateNext016,
+        certificateNext017,
+        certificateNext018,
+        certificateNext019,
+        certificateNext020,
+        certificateNext021,
+        certificateNext022,
+        certificateNext023,
+        certificateNext024,
+        certificateNext025,
+        certificateNext026,
+        certificateNext027,
+        certificateNext028,
+        certificateNext029,
+        certificateNext030,
+        certificateNext031,
+        certificateNext032,
+        certificateNext033,
+        certificateNext034,
+        certificateNext035,
+        certificateNext036,
+        certificateNext037,
+        certificateNext038,
+        certificateNext039,
+        certificateNext040,
+        certificateNext041,
+        certificateNext042,
+        certificateNext043,
+        certificateNext044,
+        certificateNext045,
+        certificateNext046,
+        certificateNext047,
+        certificateNext048,
+        certificateNext049,
+        certificateNext050,
+        certificateNext051,
+        certificateNext052,
+        certificateNext053,
+        certificateNext054,
+        certificateNext055,
+        certificateNext056,
+        certificateNext057,
+        certificateNext058,
+        certificateNext059,
+        certificateNext060,
+        certificateNext061,
+        certificateNext062,
+        certificateNext063,
+        certificateNext064,
+        certificateNext065,
+        certificateNext066,
+        certificateNext067,
+        certificateNext068,
+        certificateNext069,
+        certificateNext070,
+        certificateNext071,
+        certificateNext072,
+        List.cons_append,
+        List.nil_append]
+
+private theorem certificate_layer4_length : (layers14 4).length = 912 := by
+  calc
+    (layers14 4).length = ((layers14 3).flatMap next14).length := rfl
+    _ = (certificateLayer3.flatMap next14).length :=
+      congrArg (fun xs : List SearchState => (xs.flatMap next14).length) certificate_layer3
+    _ = 912 := by
+      simp only [certificateLayer3,
+        List.flatMap_cons,
+        List.flatMap_nil,
+        List.length_append,
+        List.length_nil,
+        certificateCount073,
+        certificateCount074,
+        certificateCount075,
+        certificateCount076,
+        certificateCount077,
+        certificateCount078,
+        certificateCount079,
+        certificateCount080,
+        certificateCount081,
+        certificateCount082,
+        certificateCount083,
+        certificateCount084,
+        certificateCount085,
+        certificateCount086,
+        certificateCount087,
+        certificateCount088,
+        certificateCount089,
+        certificateCount090,
+        certificateCount091,
+        certificateCount092,
+        certificateCount093,
+        certificateCount094,
+        certificateCount095,
+        certificateCount096,
+        certificateCount097,
+        certificateCount098,
+        certificateCount099,
+        certificateCount100,
+        certificateCount101,
+        certificateCount102,
+        certificateCount103,
+        certificateCount104,
+        certificateCount105,
+        certificateCount106,
+        certificateCount107,
+        certificateCount108,
+        certificateCount109,
+        certificateCount110,
+        certificateCount111,
+        certificateCount112,
+        certificateCount113,
+        certificateCount114,
+        certificateCount115,
+        certificateCount116,
+        certificateCount117,
+        certificateCount118,
+        certificateCount119,
+        certificateCount120,
+        certificateCount121,
+        certificateCount122,
+        certificateCount123,
+        certificateCount124,
+        certificateCount125,
+        certificateCount126,
+        certificateCount127,
+        certificateCount128,
+        certificateCount129,
+        certificateCount130,
+        certificateCount131,
+        certificateCount132,
+        certificateCount133,
+        certificateCount134,
+        certificateCount135,
+        certificateCount136,
+        certificateCount137,
+        certificateCount138,
+        certificateCount139,
+        certificateCount140,
+        certificateCount141,
+        certificateCount142,
+        certificateCount143,
+        certificateCount144,
+        certificateCount145,
+        certificateCount146,
+        certificateCount147,
+        certificateCount148,
+        certificateCount149,
+        certificateCount150,
+        certificateCount151,
+        certificateCount152,
+        certificateCount153,
+        certificateCount154,
+        certificateCount155,
+        certificateCount156,
+        certificateCount157,
+        certificateCount158,
+        certificateCount159,
+        certificateCount160,
+        certificateCount161,
+        certificateCount162,
+        certificateCount163,
+        certificateCount164,
+        certificateCount165,
+        certificateCount166,
+        certificateCount167,
+        certificateCount168,
+        certificateCount169,
+        certificateCount170,
+        certificateCount171,
+        certificateCount172,
+        certificateCount173,
+        certificateCount174,
+        certificateCount175,
+        certificateCount176,
+        certificateCount177,
+        certificateCount178,
+        certificateCount179,
+        certificateCount180,
+        certificateCount181,
+        certificateCount182,
+        certificateCount183,
+        certificateCount184,
+        certificateCount185,
+        certificateCount186,
+        certificateCount187,
+        certificateCount188,
+        certificateCount189,
+        certificateCount190,
+        certificateCount191,
+        certificateCount192,
+        certificateCount193,
+        certificateCount194,
+        certificateCount195,
+        certificateCount196,
+        certificateCount197,
+        certificateCount198,
+        certificateCount199,
+        certificateCount200,
+        certificateCount201,
+        certificateCount202,
+        certificateCount203,
+        certificateCount204,
+        certificateCount205,
+        certificateCount206,
+        certificateCount207,
+        certificateCount208,
+        certificateCount209,
+        certificateCount210,
+        certificateCount211,
+        certificateCount212,
+        certificateCount213,
+        certificateCount214,
+        certificateCount215,
+        certificateCount216,
+        certificateCount217,
+        certificateCount218,
+        certificateCount219,
+        certificateCount220,
+        certificateCount221,
+        certificateCount222,
+        certificateCount223,
+        certificateCount224] <;> decide +kernel
+
+/-- Exact finite diagnostic with the coupled source choices preserved. -/
+theorem four_layer_counts_and_control :
+    (List.range 5).map (fun k => (layers14 k).length) = [1,8,64,152,912] ∧
+      (⟨⟨controlPorts4,4⟩,0⟩ : SearchState) ∈ layers14 4 := by
+  constructor
+  · have h0 : (layers14 0).length = 1 :=
+      (congrArg List.length certificate_layer0).trans (by decide +kernel)
+    have h1 : (layers14 1).length = 8 :=
+      (congrArg List.length certificate_layer1).trans (by decide +kernel)
+    have h2 : (layers14 2).length = 64 :=
+      (congrArg List.length certificate_layer2).trans (by decide +kernel)
+    have h3 : (layers14 3).length = 152 :=
+      (congrArg List.length certificate_layer3).trans (by decide +kernel)
+    change [(layers14 0).length,(layers14 1).length,(layers14 2).length,
+      (layers14 3).length,(layers14 4).length] = [1,8,64,152,912]
+    simp only [h0,h1,h2,h3,certificate_layer4_length]
+  · change (⟨⟨controlPorts4,4⟩,0⟩ : SearchState) ∈ (layers14 3).flatMap next14
+    apply List.mem_flatMap.mpr
+    refine ⟨⟨⟨controlPorts3,3⟩,0⟩,?_,?_⟩
+    · rw [certificate_layer3] <;> decide +kernel
+    · have h := next14_complete ⟨⟨controlPorts3,3⟩,0⟩ ⟨controlPorts4,4⟩ 2 0
+        (by decide +kernel) four_column_physical_control.2.2.2
+        (by decide +kernel) (by decide +kernel)
+      change (⟨⟨controlPorts4,4⟩,0⟩ : SearchState) ∈
+        next14 ⟨⟨controlPorts3,3⟩,0⟩ at h
+      exact h
+
+#print axioms four_layer_counts_and_control
+
+end P196Research13.BFourteenthComplementaryGrowthPrefix
