@@ -49,7 +49,7 @@ PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
 ADAPTER_SHA="728ba3a199d6aa506a8d4cb83e15c3902930156197f1cac152dfc05f0e00d1dd"
 ADAPTER_BYTES=17907
-TARGET_DESCRIPTOR_SHA="57a0e9e19910905d46d831ef075896d372a165156a5bbcbb1933be7db19d9ff2"
+TARGET_DESCRIPTOR_SHA="9035594b7b87955969fc3f25c5d807eba27fa61b094ed6c8f536debafd69b366"
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
   "bytes": 9196,
@@ -337,7 +337,7 @@ def preflight():
         assert re.findall(r"(?m)^#print axioms (.+)$",audit)==target["audit_axiom_commands"]
         if index==0:
             assert target["module"]=="P196.Actual196NongrowthAdjacency.NineTailFirstHighExtensionObstruction"
-            assert target["source_sha256"]=="c8b246af37ed8956f143c5e1c5badb8bb5c6932a29633f80ea0ebee506102d21"
+            assert target["source_sha256"]=="56575c5ab3123d14834ef54f81f6d03fccbf04471e9c0759fa3ca98c5378416b"
             assert target["source_axiom_commands"]==["one_column_signature_impossible","saved_ten_column_signature_has_no_actual_extension","selected_ten_column_signature_forces_third_upper_one"]
             assert target["audit_axiom_commands"]==["P196.Actual196NongrowthAdjacency.NineTailFirstHighExtensionObstruction.one_column_signature_impossible","P196.Actual196NongrowthAdjacency.NineTailFirstHighExtensionObstruction.saved_ten_column_signature_has_no_actual_extension","P196.Actual196NongrowthAdjacency.NineTailFirstHighExtensionObstruction.selected_ten_column_signature_forces_third_upper_one"]
             assert [target["module"]+"."+name for name in target["source_axiom_commands"]]==target["normalized_source_axiom_commands"]==target["endpoints"]
