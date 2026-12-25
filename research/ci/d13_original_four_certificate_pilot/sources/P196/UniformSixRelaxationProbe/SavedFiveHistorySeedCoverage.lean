@@ -190,8 +190,31 @@ instance (w : Five) : Decidable (OuterFive w) := by
   unfold OuterFive IntervalProductTwelveCycle.OuterFourSix
   infer_instance
 instance (w : Four) : Decidable (StrongFour w) := by
-  unfold StrongFour NoNinePair NoSmallJumpTriple GrowthTriple
-    ZeroGrowth EnvelopeFour IntervalProductTwelveCycle.NoNineSeed IntervalProductTwelveCycle.NoSmallJumpSeed IntervalProductTwelveCycle.ZeroEnvelope
+  letI : Decidable (NoNinePair w.a w.b) := by
+    unfold NoNinePair IntervalProductTwelveCycle.NoNineSeed
+    infer_instance
+  letI : Decidable (NoNinePair w.b w.c) := by
+    unfold NoNinePair IntervalProductTwelveCycle.NoNineSeed
+    infer_instance
+  letI : Decidable (NoNinePair w.c w.d) := by
+    unfold NoNinePair IntervalProductTwelveCycle.NoNineSeed
+    infer_instance
+  letI : Decidable (NoSmallJumpTriple w.a w.b w.c) := by
+    unfold NoSmallJumpTriple IntervalProductTwelveCycle.NoSmallJumpSeed
+    infer_instance
+  letI : Decidable (NoSmallJumpTriple w.b w.c w.d) := by
+    unfold NoSmallJumpTriple IntervalProductTwelveCycle.NoSmallJumpSeed
+    infer_instance
+  letI : Decidable (GrowthTriple w.a w.b w.c) := by
+    unfold GrowthTriple ZeroGrowth
+    infer_instance
+  letI : Decidable (GrowthTriple w.b w.c w.d) := by
+    unfold GrowthTriple ZeroGrowth
+    infer_instance
+  letI : Decidable (EnvelopeFour w) := by
+    unfold EnvelopeFour IntervalProductTwelveCycle.ZeroEnvelope
+    infer_instance
+  unfold StrongFour
   infer_instance
 
 /-- Finite existential decisions are constructive. This is the same

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Five original four-history pilot targets; all247 accepted dependencies are copied exactly."""
+"""Six original four-history pilot targets; all247 accepted dependencies are copied exactly."""
 from pathlib import Path, PurePosixPath
 import datetime, hashlib, json, os, re, resource, signal, stat, subprocess, sys, time, traceback, zipfile
 import urllib.request, urllib.error, urllib.parse
@@ -13,11 +13,12 @@ CHECKER_COMMIT = 'e11f65c651edd58d68ba260015d2bfde5102cd7f'
 PUBLICATION_HELPER_SHA = 'bbc69e609a9b98519cda5af1b029ab442c354934fc5405326d55a2ffef72c7f2'
 ALLOWED_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 TARGET_SOURCE_PINS = {
-  "P196.UniformSixRelaxationProbe.SavedFiveHistorySeedCoverage": "13ccee748ef43ea968dcf14c61d557e76b121c02ba705c3f3f7b2abfe0590361",
+  "P196.UniformSixRelaxationProbe.SavedFiveHistorySeedCoverage": "5bb9f4f4fec42cad0de3416a9e9e076f0df5328dea4e0a7a95be1f6a22b269e1",
   "P196.UniformSixRelaxationProbe.SavedFourHistoryIndexedChecks": "dc08599d86d6b826bc606868a18c16917949f9c87dcbcf2e0fc0edb2b44f0e62",
   "P196.UniformSixRelaxationProbe.SavedFourHistoryTables": "90c4dd20b227f030fbe52abca8f453342c6067767d92c22986fac9da2982ca0b",
   "P196.UniformSixRelaxationProbe.SavedFourHistoryCertificateChecks": "d1e4bb209c51ddc8567b875d5e7c5716ffdf2efc3eb622261b78d85b4f70d46c",
-  "P196.UniformSixRelaxationProbe.SavedFourHistoryCertificate.Catalog00": "5d53b2177b40b790e56b370bf963eaeffa37e13369aed16d9c3e941125e20238"
+  "P196.UniformSixRelaxationProbe.SavedFourHistoryCertificate.Catalog00": "5d53b2177b40b790e56b370bf963eaeffa37e13369aed16d9c3e941125e20238",
+  "P196.UniformSixRelaxationProbe.RetainedFourArrowSavedFive": "4ae6d9f5cbfa8d63c7018c1a9bbe0b8469ea6609bcfaa2dcc67b0ff74923ac61"
 }
 TARGET_ENDPOINTS = {
   "P196.UniformSixRelaxationProbe.SavedFiveHistorySeedCoverage": [
@@ -52,6 +53,12 @@ TARGET_ENDPOINTS = {
   "P196.UniformSixRelaxationProbe.SavedFourHistoryCertificate.Catalog00": [
     "UniformSixRelaxationProbe.SavedFourHistoryCertificate.Catalog00.cases_checked",
     "UniformSixRelaxationProbe.SavedFourHistoryCertificate.Catalog00.seeds_exact"
+  ],
+  "P196.UniformSixRelaxationProbe.RetainedFourArrowSavedFive": [
+    "UniformSixRelaxationProbe.RetainedFourArrowSavedFive.seed_of_retained_arrow",
+    "UniformSixRelaxationProbe.RetainedFourArrowSavedFive.saved_five_of_exact_arrow",
+    "UniformSixRelaxationProbe.RetainedFourArrowSavedFive.saved_five_of_retained_edge",
+    "UniformSixRelaxationProbe.RetainedFourArrowSavedFive.lift_certificate_of_blocks"
   ]
 }
 LANE_TARGETS = {
@@ -60,7 +67,8 @@ LANE_TARGETS = {
     "P196.UniformSixRelaxationProbe.SavedFourHistoryIndexedChecks",
     "P196.UniformSixRelaxationProbe.SavedFourHistoryTables",
     "P196.UniformSixRelaxationProbe.SavedFourHistoryCertificateChecks",
-    "P196.UniformSixRelaxationProbe.SavedFourHistoryCertificate.Catalog00"
+    "P196.UniformSixRelaxationProbe.SavedFourHistoryCertificate.Catalog00",
+    "P196.UniformSixRelaxationProbe.RetainedFourArrowSavedFive"
   ]
 }
 

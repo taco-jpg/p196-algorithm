@@ -85,7 +85,7 @@ def restore(c, repo, out, download, sha):
     assert expected_accepted == ctx['files']
 
     # Delegate the exact prior five-source staging contract without changing its code.
-    assert len(c['target_order']) == 5 and len(set(c['target_order'])) == 5
+    assert len(c['target_order']) == 6 and len(set(c['target_order'])) == 6
     assert set(c['targets']) == set(c['target_order'])
     assert not set(c['targets']) & set(ctx['modules'])
     old_plan = copy.deepcopy(c)
@@ -246,7 +246,7 @@ def restore(c, repo, out, download, sha):
         row = c['targets'][module]
         assert row['source'] not in expected_files
         expected_files[row['source']] = {'sha256': row['source_sha256'], 'bytes': row['source_bytes']}
-    assert expected_files == c['files'] and len(expected_files) == 679
+    assert expected_files == c['files'] and len(expected_files) == 680
     for name, pin in expected_files.items():
         path = payload / name
         assert path.is_file() and not path.is_symlink()
