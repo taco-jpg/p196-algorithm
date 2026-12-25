@@ -1,0 +1,11 @@
+# Selective sharp-width continuation, eleven modules and forty-eight endpoints
+
+Original hosted run51705308456 passed every From100 stage on the same 1013688-byte object and then failed the Time113 compiler. The original failed aggregate, four real native-stage records, accepted From100 source/object/full two-type audit, and independent root review are preserved in immutable90fb3a7d65be0bb615cf833ae3976d6fc9201976.
+
+This held packet removes From100 from native targets and restores its exact accepted object as a prerequisite. No compile, replay or imported audit is repeated for that module or any other accepted prerequisite. Eleven targets and forty-eight complete intended-type examples remain. Every full imported audit and every theorem statement is unchanged. Time113 receives only the three reviewed list-membership normalizations matching its actual error; Time119 receives only the reviewed analogous normalization at its previously unattempted site. The latter is explicitly predictive, not a claimed prior failure.
+
+The exact dependency graph contains93 original P196 objects,80 reusable research objects,7 original phase objects,1 separate R70 guard and3 earlier fourteenth objects:184 prerequisites,195 modules including the11 new targets. All79 prior generic research tuples are identical. The only new generic prerequisite is the genuinely accepted From100 source/object pair. No old object tree was rematerialized locally.
+
+The per-target compile, same-object official replay and imported full-type audit loop is AST-identical to the actually executed predecessor. Thirteen critical functions and seven helper files are unchanged. accepted_research.py changes only the two literal cardinalities79 to80. sharp_context.py validates its original historical pin context; the new data-only sharp_continuation.py binds the exact failed original run, accepted subresult, two precise source replacements, retained sources/audits and all safeguards. It starts no native process or network request.
+
+The packet is held. Only a separately reviewed release can change the hold bit and derived archive bindings. Root alone owns activation of the existing CI publisher. P196 remains unresolved; the prospective backward/search lane is outside this scope.

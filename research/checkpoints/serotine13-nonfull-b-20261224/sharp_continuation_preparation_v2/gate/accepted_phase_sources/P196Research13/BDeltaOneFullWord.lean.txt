@@ -1,0 +1,244 @@
+import P196.Direct196Overflow.ZeroGapBValue
+import P196.Foundations.IncomingCarry
+
+/-! SOURCE-ONLY full-word recovery at the exact nonfull B width2m+9.
+The source centre is derived from its actual nongrowth successor emissions;
+no completion of a prefix is assumed. Existing full-B value formulas remain
+unchanged and are consumed by the separate exact-value wrapper. -/
+namespace P196Research13.BDeltaOneFullWord
+
+open Direct196Overflow DecimalDigits FoldedDecimal SevenColumnProjection
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem getD_append_left (u v : List Nat) (i : Nat) (hi : i < u.length) :
+    (u ++ v).getD i 0 = u.getD i 0 := by
+  simp only [List.getD_eq_getElem?_getD,List.getElem?_append_left hi]
+
+private theorem getD_append_right (u v : List Nat) (i : Nat) (hi : u.length ≤ i) :
+    (u ++ v).getD i 0 = v.getD (i - u.length) 0 := by
+  simp only [List.getD_eq_getElem?_getD,List.getElem?_append_right hi]
+
+private theorem getD_reverse (w : List Nat) (i : Nat) (hi : i < w.length) :
+    w.reverse.getD i 0 = w.getD (w.length - 1 - i) 0 := by
+  simp only [List.getD_eq_getElem?_getD,List.getElem?_reverse hi]
+
+private theorem prefix_getD (q : Nat → Nat) (k i : Nat) (hi : i < k) :
+    (wordPrefix q k).getD i 0 = q i := by
+  rw [wordPrefix_eq_range_map]
+  exact Agent124.PrefixK.getD_range_map q k i hi
+
+theorem source_length (m : Nat) : (ZeroGapB.source m).length = m + 4 := by
+  simp only [ZeroGapB.source,List.length_cons,List.length_append,
+    List.length_replicate,List.length_nil]
+
+theorem target_length (m : Nat) : (ZeroGapB.target m 11).length = m + 4 := by
+  simp only [ZeroGapB.target,List.length_cons,List.length_append,
+    List.length_replicate,List.length_nil]
+
+private theorem source_reverse (m : Nat) :
+    (ZeroGapB.source m).reverse = ZeroGapB.source m := by
+  simp [ZeroGapB.source,List.reverse_append,List.append_assoc]
+
+private theorem target_reverse (m : Nat) :
+    (ZeroGapB.target m 11).reverse = ZeroGapB.target m 11 := by
+  simp [ZeroGapB.target,List.reverse_append,List.append_assoc]
+
+private theorem source_return_values (m : Nat) :
+    (ZeroGapB.source m).getD (m + 2) 0 = 15 ∧
+    (ZeroGapB.source m).getD (m + 3) 0 = 5 := by
+  constructor
+  · change (List.replicate m 9 ++ [15,5]).getD m 0 = 15
+    rw [List.getD_eq_getElem?_getD,List.getElem?_append_right (by simp)]
+    simp
+  · change (List.replicate m 9 ++ [15,5]).getD (m + 1) 0 = 5
+    rw [List.getD_eq_getElem?_getD,List.getElem?_append_right (by simp)]
+    simp only [List.length_replicate]
+    rw [show m + 1 - m = 1 by omega]
+    rfl
+
+theorem target_last (m : Nat) :
+    (ZeroGapB.target m 11).getD (m + 3) 0 = 11 := by
+  change (List.replicate m 0 ++ [11,11]).getD (m + 1) 0 = 11
+  rw [List.getD_eq_getElem?_getD,List.getElem?_append_right (by simp)]
+  simp only [List.length_replicate]
+  rw [show m + 1 - m = 1 by omega]
+  rfl
+
+private theorem source_nine (q : Nat → Nat) (m i : Nat)
+    (hp : wordPrefix q (m + 4) = ZeroGapB.source m) (hi : i < m) :
+    q (i + 2) = 9 := by
+  have h := ZeroGapBWhole.prefix_value q (m + 4) (ZeroGapB.source m)
+    hp (i + 2) (by omega)
+  change q (i + 2) = (List.replicate m 9 ++ [15,5]).getD i 0 at h
+  rw [List.getD_eq_getElem?_getD,
+    List.getElem?_append_left (by simpa only [List.length_replicate] using hi)] at h
+  simpa [List.getElem?_replicate,hi] using h
+
+/-- The original low carry through5,15,9^m,15,5 reaches1 before the last5
+and0 immediately afterwards, including the empty9-run case. -/
+theorem source_low_carries (q : Nat → Nat) (m : Nat)
+    (hp : wordPrefix q (m + 4) = ZeroGapB.source m) :
+    DecimalDigits.carry q (m + 3) = 1 ∧
+      DecimalDigits.carry q (m + 4) = 0 := by
+  have h0 : q 0 = 5 :=
+    (ZeroGapBWhole.prefix_value q (m + 4) (ZeroGapB.source m)
+      hp 0 (by omega)).trans rfl
+  have h1 : q 1 = 15 :=
+    (ZeroGapBWhole.prefix_value q (m + 4) (ZeroGapB.source m)
+      hp 1 (by omega)).trans rfl
+  have h2 : DecimalDigits.carry q 2 = 1 := by simp [DecimalDigits.carry,h0,h1]
+  have hrun : DecimalDigits.carry q (m + 2) = 1 := by
+    have hn := IncomingCarry.carryIn_nines (fun i => q (2 + i)) 1 m (by decide)
+      (fun i hi => by
+        simpa only [Nat.add_comm 2 i] using source_nine q m i hp hi)
+    have hb := IncomingCarry.carryIn_actual_interval q 2 m
+    rw [h2] at hb
+    simpa only [Nat.add_comm 2 m] using hb.symm.trans hn
+  have hreturn : q (m + 2) = 15 :=
+    (ZeroGapBWhole.prefix_value q (m + 4) (ZeroGapB.source m)
+      hp (m + 2) (by omega)).trans (source_return_values m).1
+  have hlast : q (m + 3) = 5 :=
+    (ZeroGapBWhole.prefix_value q (m + 4) (ZeroGapB.source m)
+      hp (m + 3) (by omega)).trans (source_return_values m).2
+  have hcLast : DecimalDigits.carry q (m + 3) = 1 := by
+    change (q (m + 2) + DecimalDigits.carry q (m + 2)) / 10 = 1
+    rw [hreturn,hrun]
+  have hcEnd : DecimalDigits.carry q (m + 4) = 0 := by
+    change (q (m + 3) + DecimalDigits.carry q (m + 3)) / 10 = 0
+    rw [hlast,hcLast]
+  exact ⟨hcLast,hcEnd⟩
+
+private theorem source_boundary_carries (q : Nat → Nat) (L m : Nat)
+    (ha : Admissible L q) (hL : m + 4 ≤ L)
+    (hc : DecimalDigits.carry q L = 0)
+    (hp : wordPrefix q (m + 4) = ZeroGapB.source m)
+    (hlast : nextColumns q L (m + 3) = 11) :
+    DecimalDigits.carry q (m + 4) = 0 ∧
+      DecimalDigits.carry q (L - (m + 4)) = 0 := by
+  obtain ⟨hcLast,hcCentre⟩ := source_low_carries q m hp
+  have hqLast : q (m + 3) = 5 :=
+    (ZeroGapBWhole.prefix_value q (m + 4) (ZeroGapB.source m)
+      hp (m + 3) (by omega)).trans (source_return_values m).2
+  have he := folded_emission_no_overflow q L (m + 3)
+    (by omega) ha.2.2.2.1 hc
+  rw [hlast,hqLast,hcLast,
+    show L - 1 - (m + 3) = L - (m + 4) by omega] at he
+  have hb := DecimalDigits.carry_bounded q L ha.2.2.1
+    (L - (m + 4)) (by omega)
+  have hsmall : 5 + DecimalDigits.carry q (L - (m + 4)) < 10 := by omega
+  rw [Nat.mod_eq_of_lt hsmall] at he
+  exact ⟨hcCentre,by omega⟩
+
+/-- The SAME nongrowth source has zero carry at both inner boundaries
+of its forced S shell. The middle word is unrestricted and need not have
+a positive leading coefficient; no canonical middle word is asserted. -/
+theorem source_shell_boundaries (q : Nat → Nat) (L m : Nat)
+    (ha : Admissible L q) (hL : 2 * m + 9 ≤ L)
+    (hc : DecimalDigits.carry q L = 0)
+    (hp : wordPrefix q (m + 4) = ZeroGapB.source m)
+    (himage : wordPrefix (nextColumns q L) (m + 4) = ZeroGapB.target m 11) :
+    DecimalDigits.carry q (m + 4) = 0 ∧
+      DecimalDigits.carry q (L - (m + 4)) = 0 := by
+  have hlast : nextColumns q L (m + 3) = 11 :=
+    (ZeroGapBWhole.prefix_value (nextColumns q L) (m + 4)
+      (ZeroGapB.target m 11) himage (m + 3) (by omega)).trans (target_last m)
+  exact source_boundary_carries q L m ha (by omega) hc hp hlast
+
+/-- The last prefix emission fixes the backward carry just after the
+original centre. Together with the zero centre emission it forces the
+source coefficient itself to0, excluding the otherwise possible10. -/
+theorem source_centre_zero (q : Nat → Nat) (m : Nat)
+    (ha : Admissible (2 * m + 9) q)
+    (hc : DecimalDigits.carry q (2 * m + 9) = 0)
+    (hp : wordPrefix q (m + 4) = ZeroGapB.source m)
+    (hlast : nextColumns q (2 * m + 9) (m + 3) = 11)
+    (hcentre : nextColumns q (2 * m + 9) (m + 4) = 0) :
+    q (m + 4) = 0 := by
+  obtain ⟨hcCentre,hcAfter⟩ := source_boundary_carries q (2 * m + 9) m
+    ha (by omega) hc hp hlast
+  rw [show 2 * m + 9 - (m + 4) = m + 5 by omega] at hcAfter
+  have heCentre := folded_emission_no_overflow q (2 * m + 9) (m + 4)
+    (by omega) ha.2.2.2.1 hc
+  rw [hcentre,show 2 * m + 9 - 1 - (m + 4) = m + 4 by omega,
+    hcCentre] at heCentre
+  have hnext : DecimalDigits.carry q (m + 5) =
+      (q (m + 4) + DecimalDigits.carry q (m + 4)) / 10 := rfl
+  rw [hcAfter,hcCentre] at hnext
+  omega
+
+/-- A complete symmetric odd word is its known low prefix, its known
+centre, and the reflected prefix. Every original position is covered. -/
+theorem symmetric_full_word (q : Nat → Nat) (r : Nat) (w : List Nat)
+    (hlen : w.length = r)
+    (hs : ∀ i, i < 2 * r + 1 → q i = q (2 * r + 1 - 1 - i))
+    (hp : wordPrefix q r = w) (hz : q r = 0) :
+    wordPrefix q (2 * r + 1) = w ++ [0] ++ w.reverse := by
+  apply List.ext_getElem
+  · simp only [prefix_length,List.length_append,List.length_reverse,
+      List.length_cons,List.length_nil,hlen]
+    omega
+  · intro i hi hj
+    have hi' : i < 2 * r + 1 := by simpa only [prefix_length] using hi
+    have he : (wordPrefix q (2 * r + 1)).getD i 0 =
+        (w ++ [0] ++ w.reverse).getD i 0 := by
+      rw [prefix_getD q (2 * r + 1) i hi',List.append_assoc]
+      change q i = (w ++ (0 :: w.reverse)).getD i 0
+      by_cases hlo : i < r
+      · rw [getD_append_left w (0 :: w.reverse) i (by omega)]
+        exact ZeroGapBWhole.prefix_value q r w hp i hlo
+      · rw [getD_append_right w (0 :: w.reverse) i (by omega),hlen]
+        by_cases hmid : i = r
+        · subst i
+          simpa only [Nat.sub_self] using hz
+        · rw [show i - r = (i - r - 1) + 1 by omega]
+          change q i = w.reverse.getD (i - r - 1) 0
+          rw [getD_reverse w (i - r - 1) (by omega),hlen]
+          rw [show r - 1 - (i - r - 1) = 2 * r + 1 - 1 - i by omega]
+          exact (hs i hi').trans
+            (ZeroGapBWhole.prefix_value q r w hp (2 * r + 1 - 1 - i) (by omega))
+    simpa only [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hi,
+      List.getElem?_eq_getElem hj,Option.getD_some] using he
+
+theorem source_full_word (q : Nat → Nat) (m : Nat)
+    (ha : Admissible (2 * m + 9) q)
+    (hc : DecimalDigits.carry q (2 * m + 9) = 0)
+    (hp : wordPrefix q (m + 4) = ZeroGapB.source m)
+    (hlast : nextColumns q (2 * m + 9) (m + 3) = 11)
+    (hcentre : nextColumns q (2 * m + 9) (m + 4) = 0) :
+    wordPrefix q (2 * m + 9) =
+      ZeroGapB.source m ++ [0] ++ ZeroGapB.source m := by
+  have hL : 2 * (m + 4) + 1 = 2 * m + 9 := by omega
+  have hsym : ∀ i, i < 2 * (m + 4) + 1 →
+      q i = q (2 * (m + 4) + 1 - 1 - i) := by
+    simpa only [hL] using ha.2.2.2.1
+  have hfull := symmetric_full_word q (m + 4) (ZeroGapB.source m)
+    (source_length m) hsym hp (source_centre_zero q m ha hc hp hlast hcentre)
+  simpa only [hL,source_reverse] using hfull
+
+theorem target_full_word (q : Nat → Nat) (m : Nat)
+    (ha : Admissible (2 * m + 9) q)
+    (hp : wordPrefix q (m + 4) = ZeroGapB.target m 11)
+    (hz : q (m + 4) = 0) :
+    wordPrefix q (2 * m + 9) =
+      ZeroGapB.target m 11 ++ [0] ++ ZeroGapB.target m 11 := by
+  have hL : 2 * (m + 4) + 1 = 2 * m + 9 := by omega
+  have hsym : ∀ i, i < 2 * (m + 4) + 1 →
+      q i = q (2 * (m + 4) + 1 - 1 - i) := by
+    simpa only [hL] using ha.2.2.2.1
+  have hfull := symmetric_full_word q (m + 4) (ZeroGapB.target m 11)
+    (target_length m) hsym hp hz
+  simpa only [hL,target_reverse] using hfull
+
+#print axioms source_length
+#print axioms target_length
+#print axioms target_last
+#print axioms source_low_carries
+#print axioms source_shell_boundaries
+#print axioms source_centre_zero
+#print axioms symmetric_full_word
+#print axioms source_full_word
+#print axioms target_full_word
+
+end P196Research13.BDeltaOneFullWord
