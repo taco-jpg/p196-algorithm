@@ -1,0 +1,19 @@
+{
+  "status": "TRANSPORT_ONLY_FAILURE_BEFORE_OBJECT_WRITE",
+  "source": "python3 -B -E - <<'PY'\nfrom pathlib import Path\nimport hashlib,json,base64,sys,ast\nassert sys.flags.optimize == 0\nroot=Path(\"/tmp/p196_transition_image_original_compile_51821480640\")\nmf=json.loads((root/\"custody_manifest.json\").read_bytes())\nrows=[]\nfor row in mf[\"files\"]:\n    p=root/\"preserved\"/row[\"path\"]\n    binary_transport=p.with_name(p.name+\".base64_transport\")\n    method=\"exact_patch_bytes\"\n    if not p.exists():\n        assert binary_transport.is_file()\n        data=base64.b64decode(binary_transport.read_bytes(),validate=True)\n        assert hashlib.sha256(data).hexdigest()==row[\"sha256\"] and len(data)==row[\"bytes\"]\n        with p.open(\"xb\") as f: f.write(data)\n        method=\"exact_base64_transport\"\n    data=p.read_bytes()\n    if hashlib.sha256(data).hexdigest()!=row[\"sha256\"]:\n        assert data.endswith(b\"\\n\") and hashlib.sha256(data[:-1]).hexdigest()==row[\"sha256\"]\n        data=data[:-1]\n        p.write_bytes(data)\n        method=\"patch_terminal_newline_removed_by_exact_hash\"\n    assert len(data)==row[\"bytes\"]\n    assert hashlib.sha256(data).hexdigest()==row[\"sha256\"]\n    assert hashlib.sha1((\"blob \"+str(len(data))+\"\\0\").encode()+data).hexdigest()==row[\"git_blob\"]\n    rows.append({\"path\":row[\"path\"],\"sha256\":row[\"sha256\"],\"bytes\":len(data),\"method\":method})\nast.parse((root/\"validate_original_compile.py\").read_text())\nreceipt={\"status\":\"PASS_EXACT_LOCAL_CUSTODY_MATERIALIZATION\",\"files\":rows,\"original_stdout_decodes\":0,\"archive_scans\":0,\"compiler_calls\":0,\"proof_calls\":0}\nwith (root/\"local_materialization_readback.json\").open(\"x\") as f: json.dump(receipt,f,indent=2);f.write(\"\\n\")\nprint(json.dumps({\"status\":receipt[\"status\"],\"files\":len(rows),\"bytes\":sum(r[\"bytes\"] for r in rows),\"source_AST_only\":True,\"proof_calls\":0}))\nPY",
+  "source_sha256": "5c2cd1fade25226fb0ae22e737de404d013ea8224eb524f405eccccbe4341573",
+  "result": {
+    "chunk_id": "8d2aec",
+    "wall_time_seconds": 0.01311817,
+    "exit_code": 1,
+    "original_token_count": 87,
+    "output": "Traceback (most recent call last):\n  File \"<stdin>\", line 13, in <module>\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/base64.py\", line 88, in b64decode\n    return binascii.a2b_base64(s, strict_mode=validate)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nbinascii.Error: Excess data after padding\n"
+  },
+  "correction": {
+    "old": "base64.b64decode(binary_transport.read_bytes(),validate=True)",
+    "new": "base64.b64decode(binary_transport.read_bytes().removesuffix(b\"\\n\"),validate=True)",
+    "inverse_exact": true
+  },
+  "original_stdout_decoder_repeated": false,
+  "source_compilations": 0
+}
