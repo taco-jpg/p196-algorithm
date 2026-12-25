@@ -63,6 +63,28 @@ private theorem formula72 (a b c k : Nat)
       (a+(b+(c+k)/10)/10)/10=1 := by omega
   rcases hh with hh|hh <;> simp [prefixFrame,closing72,digits,exitCarry,hh]
 
+private theorem inverse74_head (a p : Nat)
+    (ha : a≤18) (hp : p≤1)
+    (h0 : a%10+(5+(a+p)/10)=6) : a=1 ∨ a=10 := by
+  have haq : a/10=0 ∨ a/10=1 := by omega
+  have hapq : (a+p)/10=0 ∨ (a+p)/10=1 := by omega
+  have hid : a%10+10*(a/10)=a := Nat.mod_add_div a 10
+  rcases haq with haq|haq <;> rcases hapq with hapq|hapq
+  all_goals
+    simp only [haq,hapq,Nat.mul_zero,Nat.mul_one,Nat.add_zero] at hid h0
+    omega
+
+private theorem inverse72_head (a p : Nat)
+    (ha : a≤18) (hp : p≤1)
+    (h0 : (a+1)%10+(8+(a+p)/10)=10) : a=1 ∨ a=10 := by
+  have haq : (a+1)/10=0 ∨ (a+1)/10=1 := by omega
+  have hapq : (a+p)/10=0 ∨ (a+p)/10=1 := by omega
+  have hid : (a+1)%10+10*((a+1)/10)=a+1 := Nat.mod_add_div (a+1) 10
+  rcases haq with haq|haq <;> rcases hapq with hapq|hapq
+  all_goals
+    simp only [haq,hapq,Nat.mul_zero,Nat.mul_one,Nat.add_zero] at hid h0
+    omega
+
 private theorem inverse74_698 (a b c k : Nat)
     (ha : a≤18) (hb : b≤18) (hc : c≤18) (hk : k≤1)
     (h0 : a%10+(5+(a+(b+(c+k)/10)/10)/10)=6)
@@ -75,12 +97,8 @@ private theorem inverse74_698 (a b c k : Nat)
   have hecases : (c+k)/10=0 ∨ (c+k)/10=1 := by omega
   have hpcases : (b+(c+k)/10)/10=0 ∨
       (b+(c+k)/10)/10=1 := by omega
-  have ah : a=1 ∨ a=10 := by
-    rcases hpcases with hp0|hp1
-    · rw [hp0] at h0
-      omega
-    · rw [hp1] at h0
-      omega
+  have ah : a=1 ∨ a=10 :=
+    inverse74_head a ((b+(c+k)/10)/10) ha hp h0
   refine ⟨ah,?_⟩
   rcases ah with rfl|rfl
   all_goals rcases hecases with heq|heq
@@ -132,8 +150,8 @@ private theorem impossible72_1080 (a b c k : Nat)
   have hecases : (c+k)/10=0 ∨ (c+k)/10=1 := by omega
   have hpcases : (b+(c+k)/10)/10=0 ∨
       (b+(c+k)/10)/10=1 := by omega
-  have ah : a=1 ∨ a=10 := by
-    rcases hpcases with hpq|hpq <;> rw [hpq] at h0 <;> omega
+  have ah : a=1 ∨ a=10 :=
+    inverse72_head a ((b+(c+k)/10)/10) ha hp h0
   rcases ah with rfl|rfl
   all_goals rcases hecases with heq|heq
   all_goals rcases hpcases with hpq|hpq
@@ -230,6 +248,8 @@ theorem phase72_prefix1080_impossible (P T : List Nat)
   have hk : exitCarry A.reverse 1≤1 := exit_bound A.reverse 1 (by decide)
     (fun z hz => h.1 z (by simp [List.mem_reverse.mp hz]))
   have hp := prefix_three closing72 a b c 10 8 0 A T rfl h
+  change prefixFrame closing72 [a,b,c] (exitCarry A.reverse 1) =
+    [10,8,0] at hp
   rw [formula72 a b c _ ha hb hc hk] at hp
   simp only [List.cons.injEq] at hp
   exact impossible72_1080 a b c _ ha hb hc hk hp.1 hp.2.1 hp.2.2.1
