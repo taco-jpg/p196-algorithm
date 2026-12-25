@@ -1,0 +1,83 @@
+{
+  "schema": "p196-cropped-artifact-reader-exact-template-transformations-v1",
+  "reader": {
+    "before": {
+      "bytes": 6895,
+      "sha256": "7585a131b1830d51a58f1e557ceabe1002096df6634381f6103f37333972a275",
+      "git_blob": "986b6f89f87368ca8caffc065e5e01712080ebe1"
+    },
+    "after": {
+      "bytes": 10282,
+      "sha256": "fe513076d9f7395c6f8329911f870ab2a36b17960db02498942d3cbd9fb0c58e",
+      "git_blob": "d14a58e35101b44c6201a9398a6a9c6a82878cf2"
+    },
+    "edits": [
+      {
+        "before": "\"\"\"Read only the retained failed metadata artifact. Never execute its contents.\"\"\"",
+        "after": "\"\"\"Inventory one pinned canonical artifact. Never execute its contents or validate proofs.\"\"\"",
+        "count": 1
+      },
+      {
+        "before": "BRANCH = 'research/d64b-whole17415-preparation-evidence'\nFAILED = '9c5084ecc616f3821c9a4fa04ca500cacb27a639'\nRUN = 51741242661\nARTIFACT = 17830962213\nSIZE = 1732689\nDIGEST = '7b872c8d06c690d6d5af441bcc4feee830b08c1aa972fe0cc968c9182005f987'\nOUT = Path(os.environ['RUNNER_TEMP']) / 'd64b-whole17415-preparation-evidence'",
+        "after": "BRANCH = 'research/d64b-literal-cropped-step-artifact-inventory'\nCANONICAL_SOURCE = 'bd2cf59276e9f4ea9ce8dadab093347a7a067324'\nRUN = 51742344528\nJOB = 159955951955\nARTIFACT = 17832345452\nSIZE = 4661492\nDIGEST = '6df4eda7dfa6b595a073e9e63457c31143e9f5aa10889475559d23f817b32a99'\nREPORT_SHA256 = '7a9ef9622b555c9ce1b590fdf5bb6c470565bd3f4fdd8594540e71936d4a6bf2'\nRECEIPT_SHA256 = '8c24636fa17786faa31f635382493b1fc7fa7e0079ae2bd397eb599bae2c0151'\nOUT = Path(os.environ['RUNNER_TEMP']) / 'd64b-literal-cropped-step-artifact-inventory'",
+        "count": 1
+      },
+      {
+        "before": "assert actual_parent == [FAILED]",
+        "after": "assert actual_parent == [CANONICAL_SOURCE]",
+        "count": 1
+      },
+      {
+        "before": "assert metadata['workflow_run']['head_sha'] == FAILED",
+        "after": "assert metadata['workflow_run']['head_sha'] == CANONICAL_SOURCE",
+        "count": 1
+      },
+      {
+        "before": "def save(path, body):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open('xb') as stream:\n        assert stream.write(body) == len(body)\n        stream.flush()\n        os.fsync(stream.fileno())\n",
+        "after": "def save(path, body):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open('xb') as stream:\n        assert stream.write(body) == len(body)\n        stream.flush()\n        os.fsync(stream.fileno())\n\ndef emit(name, body):\n    text = body.decode('utf-8')\n    parts = [text[i:i + 4096] for i in range(0, len(text), 4096)]\n    header = {'name': name, **identity(body), 'encoding': 'utf-8-json-chunks',\n              'chunk_count': len(parts)}\n    print('D64B_ARTIFACT_FILE_BEGIN ' + json.dumps(header, ensure_ascii=True), flush=True)\n    for index, part in enumerate(parts):\n        print('D64B_ARTIFACT_FILE_CHUNK ' + json.dumps(\n            {'name': name, 'index': index, 'content': part}, ensure_ascii=True), flush=True)\n    print('D64B_ARTIFACT_FILE_END ' + json.dumps(header, ensure_ascii=True), flush=True)\n",
+        "count": 1
+      },
+      {
+        "before": "save(OUT / 'intent.json', encode({'status': 'READ_EXISTING_FAILURE_ARTIFACT_ONLY',\n    'run_id': int(os.environ['GITHUB_RUN_ID']), 'source_commit': os.environ['GITHUB_SHA'],\n    'reader': identity(Path(__file__).read_bytes()), 'original_run': RUN,\n    'original_artifact': ARTIFACT, 'producer_invocations': 0, 'compiler_invocations': 0,\n    'validator_invocations': 0, 'original_queries': 0}))\n",
+        "after": "intent = {'status': 'READ_ONLY_CANONICAL_ARTIFACT_INVENTORY_NO_ACCEPTANCE',\n    'run_id': int(os.environ['GITHUB_RUN_ID']), 'source_commit': os.environ['GITHUB_SHA'],\n    'reader': identity(Path(__file__).read_bytes()), 'original_run': RUN,\n    'original_job': JOB, 'original_source_commit': CANONICAL_SOURCE,\n    'original_artifact': ARTIFACT, 'expected_archive_bytes': SIZE,\n    'expected_archive_sha256': DIGEST, 'maximum_archive_downloads': 1,\n    'producer_invocations': 0, 'compiler_invocations': 0,\n    'validator_invocations': 0, 'original_queries': 0}\nsave(OUT / 'intent.json', encode(intent))\nemit('diagnostic_intent.json', encode(intent))\n",
+        "count": 1
+      },
+      {
+        "before": "records = {}\nselected = {}\nwith zipfile.ZipFile(io.BytesIO(archive)) as z:\n    infos = z.infolist()\n    assert len(infos) == 433 and len({i.filename for i in infos}) == len(infos)\n    assert sum(i.file_size for i in infos) <= 32 * 1024**2\n    for item in infos:\n        p = PurePosixPath(item.filename)\n        assert not p.is_absolute() and all(part not in ('..', '.') for part in p.parts)\n        assert '\\\\' not in item.filename and not item.is_dir()\n        assert not stat.S_ISLNK(item.external_attr >> 16) and not (item.flag_bits & 1)\n        assert item.file_size <= 4 * 1024**2\n        body = z.read(item)\n        records[item.filename] = identity(body)\n        exact = item.filename in ('adoption.log', 'adoption_execution.json', 'failure.json',\n                                  'remote_preparation_authority.json')\n        saved = item.filename.startswith('working_snapshot/') and p.name in (\n            'accepted_whole14_adoption_intent.json', 'accepted_whole14_adoption_receipt.json',\n            'accepted_whole14_adoption_failure.json', 'component_acceptance_binding.json')\n        if exact or saved:\n            assert len(body) <= 1024 * 1024\n            save(OUT / 'selected' / item.filename, body)\n            selected[item.filename] = {**identity(body), 'content': body.decode('utf-8')}\n    assert z.testzip() is None\nassert {'adoption.log', 'adoption_execution.json', 'failure.json',\n        'remote_preparation_authority.json'} <= set(selected)\nassert records['input_manifest.json']['git_blob'] == 'b267efd9f74c772c19fd246f1d84847ada99f038'\nassert records['input_manifest.json']['sha256'] == 'ca4418ae7b90904ae332185344d9068dbb0e7707ed7efd287bf567ae595d9b51'\nstate = {}\nfor name in ('accepted_whole14_adoption_intent.json', 'accepted_whole14_adoption_receipt.json',\n             'accepted_whole14_adoption_failure.json', 'component_acceptance_binding.json'):\n    path = 'working_snapshot/' + name\n    state[name] = records.get(path)\nreceipt = {'status': 'PASS_READ_ONLY_EXISTING_FAILURE_EVIDENCE',\n    'original_artifact': {'id': ARTIFACT, **identity(archive)},\n    'original_run_id': RUN, 'original_source_commit': FAILED,\n    'reader': identity(Path(__file__).read_bytes()),\n    'diagnostic_run_id': int(os.environ['GITHUB_RUN_ID']),\n    'diagnostic_source_commit': os.environ['GITHUB_SHA'],\n    'member_count': len(records), 'members': records, 'adopter_output_presence': state,\n    'canonical_preparation_log_present': 'canonical_preparation.log' in records,\n    'producer_invocations': 0, 'compiler_invocations': 0,\n    'validator_invocations': 0, 'original_queries': 0,\n    'qualification': 'Independent read-only transport of the retained original ZIP; no producer or acceptance validator execution.'}\nsave(OUT / 'read_evidence_receipt.json', encode(receipt))\nfor name, record in selected.items():\n    print('EXISTING_FAILURE_TEXT ' + json.dumps({'name': name, **record}, ensure_ascii=False), flush=True)\nprint('EXISTING_FAILURE_STATE ' + json.dumps({\n    'receipt': identity(encode(receipt)), 'adopter_output_presence': state,\n    'canonical_preparation_log_present': receipt['canonical_preparation_log_present']}), flush=True)\n",
+        "after": "records = {}\nselected = {}\nrequired = {\n    'preflight.json',\n    'verification.json',\n    'source_bound_receipt.json',\n    'verification_exit_code.txt',\n    'lake_traces/P196.N76LiteralBridge.CroppedStep.trace',\n    'kernel-replay-ok.json',\n    'source/lean/P196/N76LiteralBridge/CroppedStep.lean',\n    'source/lean/registry.d/N76LiteralCroppedStep.json',\n    'control/manifest.json',\n    'control/source_closure.json',\n}\nuncompressed_bytes = 0\nwith zipfile.ZipFile(io.BytesIO(archive)) as z:\n    infos = z.infolist()\n    assert 1 <= len(infos) <= 4096\n    assert len({i.filename for i in infos}) == len(infos)\n    assert sum(i.file_size for i in infos) <= 128 * 1024**2\n    for item in infos:\n        p = PurePosixPath(item.filename)\n        assert not p.is_absolute() and p.parts and all(part not in ('..', '.') for part in p.parts)\n        assert p.as_posix() == item.filename and '\\\\' not in item.filename\n        assert not item.is_dir()\n        assert not stat.S_ISLNK(item.external_attr >> 16) and not (item.flag_bits & 1)\n        assert 0 <= item.file_size <= 64 * 1024**2\n        body = z.read(item)\n        assert len(body) == item.file_size\n        records[item.filename] = {\n            **identity(body), 'compressed_bytes': item.compress_size, 'crc32': item.CRC,\n            'compression_method': item.compress_type, 'external_attr': item.external_attr,\n        }\n        uncompressed_bytes += len(body)\n        if item.filename in required:\n            assert len(body) <= 4 * 1024**2\n            assert sum(len(b) for b in selected.values()) + len(body) <= 8 * 1024**2\n            save(OUT / 'selected' / item.filename, body)\n            selected[item.filename] = body\n    assert z.testzip() is None\ninventory = {\n    'schema': 'p196-cropped-step-original-artifact-inventory-v1',\n    'status': 'PASS_READ_ONLY_ZIP_INVENTORY_NO_PROOF_ACCEPTANCE',\n    'original_source_commit': CANONICAL_SOURCE, 'original_run_id': RUN, 'original_job_id': JOB,\n    'original_artifact': {'id': ARTIFACT, **identity(archive)},\n    'member_count': len(records), 'uncompressed_bytes': uncompressed_bytes,\n    'crc_all_members_passed': True, 'members': records,\n    'required_evidence_presence': {name: name in selected for name in sorted(required)},\n    'diagnostic_run_id': int(os.environ['GITHUB_RUN_ID']),\n    'diagnostic_source_commit': os.environ['GITHUB_SHA'],\n    'reader': identity(Path(__file__).read_bytes()),\n    'archive_downloads': 1, 'producer_invocations': 0, 'compiler_invocations': 0,\n    'validator_invocations': 0, 'original_queries': 0,\n    'qualification': 'Safe ZIP transport and exact raw-byte inventory only. No canonical verifier, checker, acceptance validator, imported project code, or mathematical predicate was executed.',\n}\ninventory_body = encode(inventory)\nsave(OUT / 'original_artifact_inventory.json', inventory_body)\nemit('original_artifact_inventory.json', inventory_body)\nemit('original_artifact_metadata.json', metadata_raw)\n# Preserve every requested raw file as chunked exact UTF-8 before later pin checks.\n# A missing or mismatched file leaves an inspectable inventory, never an acceptance claim.\nfor name in sorted(selected):\n    emit(name, selected[name])\nassert required <= set(selected)\nassert identity(selected['verification.json'])['sha256'] == REPORT_SHA256\nassert identity(selected['source_bound_receipt.json'])['sha256'] == RECEIPT_SHA256\nreport = json.loads(selected['verification.json'])\nreceipt = json.loads(selected['source_bound_receipt.json'])\nassert report['source_commit'] == CANONICAL_SOURCE\nassert receipt['source_commit'] == CANONICAL_SOURCE and int(receipt['run_id']) == RUN\nreceipted = {}\nfor row in receipt['files']:\n    name = row['path']\n    assert name not in receipted and name in records\n    assert records[name]['bytes'] == row['bytes']\n    assert records[name]['sha256'] == row['sha256']\n    receipted[name] = {'bytes': row['bytes'], 'sha256': row['sha256']}\nsummary = {\n    'schema': 'p196-cropped-step-read-only-artifact-transport-result-v1',\n    'status': 'PASS_EXACT_PINNED_RAW_EVIDENCE_TRANSPORT_NO_PROOF_ACCEPTANCE',\n    'original_source_commit': CANONICAL_SOURCE, 'original_run_id': RUN, 'original_job_id': JOB,\n    'original_artifact': {'id': ARTIFACT, **identity(archive)},\n    'diagnostic_source_commit': os.environ['GITHUB_SHA'],\n    'diagnostic_run_id': int(os.environ['GITHUB_RUN_ID']),\n    'reader': identity(Path(__file__).read_bytes()), 'inventory': identity(inventory_body),\n    'member_count': len(records), 'uncompressed_bytes': uncompressed_bytes,\n    'receipted_file_count': len(receipted), 'receipted_file_identities': receipted,\n    'printed_exact_raw_files': {name: identity(body) for name, body in selected.items()},\n    'selected_object_metadata_from_original_receipt': receipt['module_objects'],\n    'kernel_keys_from_original_report': report['phases']['kernel_replay']['accepted_module_keys'],\n    'qualification': 'Object bytes are not inferred from trace or receipt metadata. Printed UTF-8 chunks must be reconstructed, hash-checked and saved as actual Git blobs by the owner before direct-blob access is claimed. The parent retains sole first acceptance-validator ownership.',\n    'archive_downloads': 1, 'producer_invocations': 0, 'compiler_invocations': 0,\n    'validator_invocations': 0, 'original_queries': 0,\n}\nsummary_body = encode(summary)\nsave(OUT / 'transport_result.json', summary_body)\nemit('transport_result.json', summary_body)\n",
+        "count": 1
+      }
+    ],
+    "forward_inverse_exact": true
+  },
+  "workflow": {
+    "before": {
+      "bytes": 1135,
+      "sha256": "02f6d142634515fa6551b26fa26b0c125ab28bfed18c668675a73de58b4cf99e",
+      "git_blob": "abbd0b0be3b50c3336d6b125b1da9880695f8f37"
+    },
+    "after": {
+      "bytes": 1192,
+      "sha256": "5f343b9cb67910e177b3f5eeeb6699c1229f2cd70ffaa3215dbceb8922695ee0",
+      "git_blob": "f3c558145692b15377614bf216a2ccdee87b356d"
+    },
+    "edits": [
+      {
+        "before": "d64b-whole17415-preparation-evidence",
+        "after": "d64b-literal-cropped-step-artifact-inventory",
+        "count": 5
+      },
+      {
+        "before": "Read the retained failure artifact without executing its contents",
+        "after": "Inventory the retained canonical artifact without executing its contents",
+        "count": 1
+      },
+      {
+        "before": "research/checkpoints/d64b-whole17415-preparation/read_failed_artifact.py 7585a131b1830d51a58f1e557ceabe1002096df6634381f6103f37333972a275",
+        "after": "research/checkpoints/d64b-literal-cropped-step-artifact-inventory/read_artifact.py fe513076d9f7395c6f8329911f870ab2a36b17960db02498942d3cbd9fb0c58e",
+        "count": 1
+      }
+    ],
+    "forward_inverse_exact": true
+  }
+}
