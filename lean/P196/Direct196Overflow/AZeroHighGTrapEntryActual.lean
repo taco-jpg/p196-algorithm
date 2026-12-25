@@ -51,7 +51,7 @@ theorem physical_delay_two_binary_tail_impossible
   exact Direct196Overflow.AZeroActualDualTrap.physical_successor_avoids_high_trap
     (q 6) (q 7) (W 6) (W 7) (j+1)
     (ha 6 (by decide)) (ha 7 (by decide)) hwidth hremain
-    (by intro i hi; exact (hcols 6 (by decide) i (by omega)).symm) htrap
+    (by intro i hi; exact (hcols 6 (by decide) i (by change i < W 7; exact Nat.lt_of_lt_of_le hi hwidth)).symm) htrap
 
 #print axioms physical_delay_two_binary_tail_impossible
 end Direct196Overflow.AZeroHighGTrapEntryActual

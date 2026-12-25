@@ -61,7 +61,7 @@ theorem physical_three_columns_force_repeated_nine
       (Direct196Overflow.AZeroActualDualTrap.physical_successor_avoids_high_trap
         (q 6) (q 7) (W 6) (W 7) (j+2)
         (ha 6 (by decide)) (ha 7 (by decide)) hwidth hremain
-        (by intro i hi; exact (hcols 6 (by decide) i (by omega)).symm) htrap)
+        (by intro i hi; exact (hcols 6 (by decide) i (by change i < W 7; exact Nat.lt_of_lt_of_le hi hwidth)).symm) htrap)
   · simpa only [a,Nat.reduceAdd,Nat.add_zero] using hnine
 
 #print axioms physical_three_columns_force_repeated_nine

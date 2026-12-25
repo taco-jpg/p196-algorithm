@@ -54,7 +54,7 @@ theorem physical_delay_two_binary_tail_impossible_at_centre
   · exact Direct196Overflow.AZeroActualDualTrap.physical_successor_avoids_high_trap
       (q 6) (q 7) (W 6) (W 7) (j+1)
       (ha 6 (by decide)) (ha 7 (by decide)) hwidth hroom
-      (by intro i hi; exact (hcols 6 (by decide) i (by omega)).symm) htrap
+      (by intro i hi; exact (hcols 6 (by decide) i (by change i < W 7; exact Nat.lt_of_lt_of_le hi hwidth)).symm) htrap
   · have stepH := ht 0 (by decide)
     have currentGrow : (s 0).overflow = 1 := hH.1
     have currentLow : (s 0).low = 0 := hH.2.1

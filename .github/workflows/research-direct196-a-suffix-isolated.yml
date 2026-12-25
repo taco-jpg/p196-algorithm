@@ -1,12 +1,12 @@
 name: Direct196 suffix isolated proof gate
 on:
   push:
-    branches: [research/direct196-a-suffix-isolated1-5c8c105226cc]
+    branches: [research/direct196-a-suffix-isolated2-5c8c105226cc]
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: direct196-a-suffix-isolated1-5c8c105226cc
+  group: direct196-a-suffix-isolated2-5c8c105226cc
   cancel-in-progress: false
 jobs:
   verify:
@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 40
     env:
       LEAN_NUM_THREADS: "1"
-      PINS_SHA256: 92a9230f9a110e677d9b81d2883acc42b1bdf30dee6bf8de0b0246cb36435ccc
+      PINS_SHA256: 14e11489cbbdb1e47129e7a5262e9580426a372f0055506b849eebc984b8c8a7
       CONTROL: calculation/direct196_odd_overflow_5c8c/isolated/suffix
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +54,7 @@ jobs:
               assert digest(root/t["audit_file"])==t["audit_sha256"]
           PY
           python3 -B "$CONTROL/test_inputs.py"
+          python3 -B "$CONTROL/test_resume_completed.py"
       - name: Run unchanged protected source and registry rules only
         timeout-minutes: 3
         shell: bash
@@ -74,6 +75,17 @@ jobs:
           ulimit -t 300
           ulimit -c 0
           python3 -B "$CONTROL/prepare.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/suffix19-isolated" 2>&1 | tee "$RUNNER_TEMP/suffix19-intake.log"
+      - name: Authenticate and stage seven original complete contracts without Lean
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 300
+          ulimit -c 0
+          python3 -B "$CONTROL/resume_completed.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/suffix19-isolated" 2>&1 | tee "$RUNNER_TEMP/suffix19-complete-resume.log"
       - name: Install the original pinned Lean release
         timeout-minutes: 8
         shell: bash
@@ -144,7 +156,7 @@ jobs:
           finally:
               (out/"runtime.json").write_text(json.dumps(record,indent=2)+"\n")
           PY
-      - name: Verify nineteen new modules and nineteen complete assertions
+      - name: Verify only twelve pending leaves after reusing seven complete contracts
         timeout-minutes: 25
         shell: bash
         run: |
@@ -165,7 +177,12 @@ jobs:
           p=json.loads((Path(os.environ["CONTROL"])/"policy.json").read_bytes())
           assert r["status"]=="ISOLATED_ACCEPTANCE"
           assert r["completed_targets"]==p["target_order"] and len(r["targets"])==19
-          assert r["fresh_native_targets"]==19 and r["reused_native_targets"]==0
+          assert r["fresh_native_targets"]==12 and r["reused_native_targets"]==7
+          assert r["fresh_native_modules"]==p["target_order"][7:]
+          assert r["reused_native_modules"]==p["target_order"][:7]
+          assert r["fresh_full_type_audit_count"]==12 and r["reused_full_type_audit_count"]==7
+          for n in p["target_order"][:7]:
+              assert r["targets"][n]["native_verification"]=="original_four_actions_reused"
           assert r["new_mathematical_module_count"]==19 and r["new_mathematical_endpoint_count"]==19
           assert r["context_revalidation_module_count"]==0 and r["context_revalidation_endpoint_count"]==0
           assert r["new_mathematical_targets"]==p["new_mathematical_modules"]
@@ -194,6 +211,7 @@ jobs:
              "new_mathematical_endpoints":19,"context_revalidation_modules":0,
              "context_revalidation_endpoints":0,"native_targets":19,"full_type_audits":19,
              "support_import_audits":0,"endpoint_count":19,"accepted_inputs":11,
+             "fresh_native_targets":12,"reused_native_targets":7,
              "canonical_full_gate_pass":False},sort_keys=True))
           PY
       - name: Preserve all original inputs new objects logs and partial receipts
@@ -207,6 +225,7 @@ jobs:
             ${{ runner.temp }}/suffix19-rules.json
             ${{ runner.temp }}/suffix19-rules.log
             ${{ runner.temp }}/suffix19-intake.log
+            ${{ runner.temp }}/suffix19-complete-resume.log
             ${{ runner.temp }}/suffix19-proof.log
           include-hidden-files: true
           if-no-files-found: error
