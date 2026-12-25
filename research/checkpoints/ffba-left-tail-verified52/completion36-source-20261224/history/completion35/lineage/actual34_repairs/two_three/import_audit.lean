@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightPhaseTenTwoThreeExclusion
+#check UniformCapLeftTailDynamics.PhaseTenTwoThreeExclusion.phase10_twelve_two_three_rejected
+#print axioms UniformCapLeftTailDynamics.PhaseTenTwoThreeExclusion.phase10_twelve_two_three_rejected
