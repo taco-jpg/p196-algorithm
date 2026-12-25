@@ -1,28 +1,36 @@
-# P196 checkpoint22
+# P196 continuation — checkpoint23
 
-P196 remains unresolved. This checkpoint concerns the original eight-cell periodic-band right-cap model with a positive return period `304*k`. The decimal196 orbit has not been connected to this model.
+P196 remains unresolved. This checkpoint records seven newly accepted Lean modules,20 audited endpoint symbols, 和 their exact compiled objects. The cumulative ledger contains112 post-v13 modules,274 endpoint symbols, 和276 distinct source/object pairs. These counts describe formalized modules 和 named endpoints; they are not a count of independent mathematical ideas.
 
-## Newly verified mathematics
+## Mathematical additions
 
-- A returned full root or cap cannot end in `[3,1,4]`. The preceding coefficient is first forced into the range0…4; the actual opening windows exclude every such predecessor. [Lean source](verified/closing11/EightBulkClosingThreeTail.lean).
-- A root ending `[a,15,9,0,1,1,4]` forces `a=2` or `a=11`. The actual rows at phases1,3,5 end in `[8,5,10,1,2,5]`, `[9,2,3,7,5]`, `[15,11,11,6]`, with respective prefix carries0,1,1. This necessary restriction is not yet the complete fifteen-tail exclusion. [Lean source](verified/hosted16/EightBulkFifteenPredecessors.lean).
+All statements below retain the original eight-cell periodic-band right-cap frames 和 arbitrary finite cap rows. The return period is304*k with k>0.
 
-Both use strict Lean4.19 compilation, official replay of the exact compiled object, 和 imported endpoint axiom checks. There are105 distinct post-v13 mathematical modules,254 audited endpoint symbols, 和269 durable source/object pairs. These totals include older foundations; they are not269 new theorems. The exact deduplicated pair list is [ACCEPTED_PAIR_REGISTRY.json](ACCEPTED_PAIR_REGISTRY.json).
+- Every returned full root excludes suffix[15,9,0,1,1,4].
+- Every returned full root excludes suffix[13,9,0,1,1,4]. The matching repeated-pair corollaries retain the same exact physical model.
+- A root ending[17,9,0,1,1,4] forces the actual phase3 suffix[7,7,3,7,5] with prefix exit carry1. This is a necessary condition; the remaining17 analysis continues.
+- If two returned families have roots R0=S0++T, the removed suffix satisfies alternatingSum(T) mod11 = 2*(1-paritySign(length T)) mod11. The required residue is0 for even length 和4 for odd length. In particular the six-cell suffix[9,9,5,5,1,4] 和 eight-cell suffix[0,7,9,9,5,5,1,4] cannot be deleted throughout a family to obtain another original return. This establishes a deletion obstruction, not a construction or exclusion of every original cap.
 
-## Verification outcomes retained accurately
+The completed proofs are bound in [HOSTED17_ROOT_ACCEPTANCE.json](root23/HOSTED17_ROOT_ACCEPTANCE.json) 和 [CLOSING13_ROOT_ACCEPTANCE.json](root23/CLOSING13_ROOT_ACCEPTANCE.json). [ACCEPTED_PAIR_REGISTRY.json](ACCEPTED_PAIR_REGISTRY.json) preserves all previous269 pairs 和 adds exactly seven.
 
-Closing11 passed all three proof stages, then failed the final storage-reserve check. Its original failed receipt 和 empty completed-target list remain unchanged. A separate data-only completion rechecked every outstanding file condition without rerunning a proof. The separately accepted pair is recorded in [CLOSING11_ROOT_SEPARATE_ACCEPTANCE.json](verification/closing11/CLOSING11_ROOT_SEPARATE_ACCEPTANCE.json).
+## Actual verification outcomes
 
-Hosted16 completed exactly one module with two endpoints. The following FifteenTail source failed on definitionally equal row aliases. Six explicit `change` insertions have passed source review; their fresh strict run remains pending. The failed source, all logs, 和 the26 blocked targets are preserved. [HOSTED16_ROOT_ACCEPTANCE.json](verification/hosted16/HOSTED16_ROOT_ACCEPTANCE.json) records the accepted prefix.
+Hosted17 completed six targets through strict Lean4.19 compilation, official replay of each identical compiled object, 和 imported endpoint axiom auditing. SeventeenElevenBridge then failed because its source referenced an existing lemma without its full namespace;20 later targets were blocked. The accepted15 endpoint maps use only propext,Classical.choice, 和Quot.sound. The immutable public report is [8001c4c1237523a3c021af57b2c4b22a524e7a12](https://github.com/taco-jpg/p196-algorithm/tree/8001c4c1237523a3c021af57b2c4b22a524e7a12/reports/research/TwoFdaNativeSymbolicHosted17/51690672078_1).
 
-## Current mathematical work
+Closing13 completed the generic suffix-charge module through all three stages. SixFive then failed on an arithmetic tactic 和 an unused private binder; seven later targets were blocked. The accepted five endpoints use the same standard axiom set. The complete original failure remains preserved alongside the completed prefix.
 
-The remaining Closing batch contains8 modules/24 endpoints over259 reused pairs. The remaining symbolic batch contains27 modules/71 endpoints over258 reused pairs. [PENDING_SYMBOLIC_SOURCES.json](PENDING_SYMBOLIC_SOURCES.json) gives their exact source pins 和 the separate source-only queue. No source-only draft is counted as verified.
+Neither failed target is accepted. Earlier Closing12 remains a separate FAILED attempt with zero completed targets, compiler exit-9, no diagnostic, 和 cause UNKNOWN. The original Closing11 failure 和 its separately accepted postcondition completion remain distinct.
 
-The two-nine route now retains the actual prefix carry constraints 和 closing equation. Its adjacent boundary cancellation does not supply strict descent. Candidate suffix deletions are being tested against the already verified alternating-charge invariant; no whole-period peel or arbitrary-cap exclusion is claimed.
+## Current source repairs 和 continuation
 
-## Recovery 和 provenance
+The Bridge repair fully qualifies the already available wordAt_length lemma. The SixFive repair splits its bounded quotient cases explicitly 和 retains the unused premise under an underscored binder. Both exact revisions passed independent source review 和 remain strict-pending. They start the prepared Hosted18 queue of21 targets/56 endpoints over264 inputs 和 Closing14 queue of8 targets/24 endpoints over260 inputs. Neither successor has been activated at this snapshot.
 
-[CURRENT_CHECKPOINT.json](CURRENT_CHECKPOINT.json) is the current compact state. The complete previous ledger 和 catalog are preserved under `history/checkpoint21/`; historical status text there is not the current state. The checkpoint commit also retains the immutable Hosted16 report as an additional parent.
+The separate13,10,1,4 route now has a reviewed Lean source restricting the correlated predecessor triple to(3,0,0),(12,9,0),(12,13,0),(12,15,1). Those statements 和 the two-nine consumer remain strict-pending. The precise current sources, dependencies, reviews, 和 retained older versions appear in [PENDING_SYMBOLIC_SOURCES.json](PENDING_SYMBOLIC_SOURCES.json).
 
-Recovery requires Library base18 plus Recovery19 version3 和 the new incremental checkpoint22. Exact original Hosted15 和 Hosted16 workflow artifacts also have independent saved Library copies. Accepted source/object pairs are reused without compilation. Closing09/10 preflight failures, original11 storage failure, width7 closed-unknown, native2315 unobserved, 和 M8 unknown/-9 remain preserved. No old scalar census or unknown query is restarted.
+## Recovery 和 scope
+
+The full Hosted17 report contains the exact66,236,060-byte increment. Its201,477,823-byte original Actions artifact is also saved permanently in Library. Closing13's complete61,553,153-byte increment remains intact in the working recovery state; the public compact20-record prefix is an exact selected-record subset, with both full terminal bindings 和 the complete214-file frozen-controls packet retained. It is explicitly not a replacement for the full increment.
+
+Library restoration uses base18 version18,Recovery19 version3,Increment22 version0, 和 the new incremental checkpoint23 once its save receipt is issued. The base18,Increment22, 和 exact Hosted17 ZIP download caches were retired only after verifying permanent Library identities 和 complete byte hashes; accepted inputs 和 raw unsaved evidence were preserved.
+
+Width7 remains CLOSED UNKNOWN with retry0. The old19,456-case census, closed M8 attempt, 和 native2315 are unchanged. No claim here establishes decimal196 entry, excludes all arbitrary caps, or decides P196.
