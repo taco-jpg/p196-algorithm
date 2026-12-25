@@ -1,0 +1,45 @@
+name: 13b preserve one pinned CountFlux original artifact
+on:
+  push:
+    branches: [maintenance/13b-original-artifact-intake-20261223-07]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: 13b-original-artifact-intake-batch07
+  cancel-in-progress: false
+jobs:
+  original-byte-intake:
+    if: github.event_name == 'push' && github.event.created == true && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact data-only collector source
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          base = Path("research/checkpoints/13b-original-artifact-byte-intake/future/batch07/")
+          pins = [["count_flux_hosted01","d4fa3f9373233d6ebf90f08d13553284068efd53611fe1ceb2fd71e980d854ea"]]
+          for tag, intent_sha in pins:
+              root = base / tag
+              assert hashlib.sha256((root / "intake.py").read_bytes()).hexdigest() == "e2c2f6e8554bd226cf7a6e7f525491d155cbfff15dee1a4f0a4ac900b87c8881"
+              assert hashlib.sha256((root / "INTENT.json").read_bytes()).hexdigest() == intent_sha
+              ast.parse((root / "intake.py").read_text())
+          PY
+      - name: Preserve exact original bytes count_flux_hosted01
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/13b-original-artifact-byte-intake/future/batch07/count_flux_hosted01/intake.py
+      - name: Retain original bytes and partial publication journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 13b-original-byte-intake07-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/13b-original-byte-intake
+          if-no-files-found: warn
+          retention-days: 30
