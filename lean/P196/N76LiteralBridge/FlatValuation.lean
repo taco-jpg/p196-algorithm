@@ -124,7 +124,7 @@ private theorem cells_reverse {α : Type} (f : Nat → α) (n : Nat) :
   | succ n ih =>
       rw [cells_snoc, List.reverse_append]
       simp only [List.reverse_cons, List.reverse_nil, List.nil_append,
-        Nat.zero_add, ih, backCells]
+        Nat.zero_add, ih, backCells, List.singleton_append]
 
 private theorem cells_map {α β : Type} (f : Nat → α) (g : α → β) (s n : Nat) :
     (cells f s n).map g = cells (fun j => g (f j)) s n := by
@@ -159,6 +159,8 @@ private theorem drop_cells {α : Type} (f : Nat → α) (s n k : Nat)
       cases n with
       | zero => omega
       | succ n =>
+          have hn : n + 1 - (k + 1) = n - k := by omega
+          rw [hn]
           change (cells f (s + 1) n).drop k =
             cells f (s + (k + 1)) (n - k)
           have hs : (s + 1) + k = s + (k + 1) := by omega
@@ -235,7 +237,9 @@ private theorem forward_residuals (q c : Nat → Nat) (s n : Nat) :
         10 * (c (j + 1) : Int)) s n := by
   induction n generalizing s with
   | zero => rfl
-  | succ n ih => simp only [cells, residuals, ih]
+  | succ n ih =>
+      exact congrArg (List.cons ((q s : Int) + (c s : Int) -
+        10 * (c (s + 1) : Int))) (ih (s + 1))
 
 private theorem backward_residuals (q c : Nat → Nat) (n : Nat) :
     residuals (backCells q n) (backCells c (n + 1)) =
@@ -243,7 +247,9 @@ private theorem backward_residuals (q c : Nat → Nat) (n : Nat) :
         10 * (c j : Int)) n := by
   induction n with
   | zero => rfl
-  | succ n ih => simp only [backCells, residuals, ih]
+  | succ n ih =>
+      exact congrArg (List.cons ((q n : Int) + (c (n + 1) : Int) -
+        10 * (c n : Int))) ih
 
 private theorem sum_rows_sound (A B C : List Int) (h : SumRows A B C) :
     List.zipWith (· + ·) A B = C := by
@@ -371,6 +377,7 @@ private theorem addressed_linear_row (z : Nat → Nat) (h : FlatRows z)
       cells (highResidual z t) 0 64 := by
     unfold qCells highCarries
     rw [cells_reverse, backward_residuals, ← cells_reverse, List.reverse_reverse]
+    rfl
   refine ⟨hb, lowCarries z t, highCarries z t,
     h.low_input t ht, h.high_input t ht, hl, hh, hlb, hhb, ?_, ?_, ?_⟩
   · rw [ehi]

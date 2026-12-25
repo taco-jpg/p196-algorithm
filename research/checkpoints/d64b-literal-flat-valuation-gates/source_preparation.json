@@ -1,253 +1,229 @@
 {
-  "schema": "p196-flat-valuation-source-preparation-v1",
-  "status": "UNCOMPILED_SOURCE_READY_FOR_INDEPENDENT_SEMANTIC_REVIEW",
+  "schema": "p196-flatvaluation-proof-script-repair01-source-preparation-v1",
+  "status": "SOURCE_ONLY_UNCOMPILED_SUCCESSOR_REQUIRES_INDEPENDENT_REVIEW",
   "owner": "/root/carry_invariant",
-  "repository": "taco-jpg/p196-algorithm",
   "source_path": "lean/P196/N76LiteralBridge/FlatValuation.lean",
   "source": {
+    "bytes": 19257,
+    "sha256": "3b2565ce22430ce1b48e7ba30106438c563adcae9734c55d4c4ba5830e12f634",
+    "git_blob": "6c04c965f1f6a9430f5c38f734e01d7e55dffdc6"
+  },
+  "source_text": "import P196.N76LiteralBridge.FrozenVector\n\n/-! Addressed rows for the frozen width64, period228 integer formulation.\nThe valuation is total on natural addresses; only addresses below44232 are\nused. It is not a domain-mask array. The q, low-carry and high-carry blocks\nare addressed independently. No LinearRows or VectorRows228 premise is used.\nThis is a mathematical valuation adapter, not Python/NumPy/CSP semantics. -/\nnamespace N76LiteralBridge.FlatValuation\n\nopen N76LiteralBridge.IntegerRows\nopen N76LiteralBridge.FrozenVector\n\nset_option Elab.async false\nset_option maxHeartbeats 8000000\n\nabbrev LiteralFrame := N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame\n\ndef lowIndex (t j : Nat) : Nat := 14592 + 65 * t + j\ndef highIndex (t j : Nat) : Nat := 29412 + 65 * t + j\n\ndef qValue (z : Nat → Nat) (t j : Nat) : Nat := z (qIndex t j)\ndef lowValue (z : Nat → Nat) (t j : Nat) : Nat := z (lowIndex t j)\ndef highValue (z : Nat → Nat) (t j : Nat) : Nat := z (highIndex t j)\n\n/-- An exact finite slice, with no default lookup and no truncated zip. -/\ndef cells {α : Type} (f : Nat → α) (s : Nat) : Nat → List α\n  | 0 => []\n  | n + 1 => f s :: cells f (s + 1) n\n\n/-- The same indexed values in descending order. -/\ndef backCells {α : Type} (f : Nat → α) : Nat → List α\n  | 0 => []\n  | n + 1 => f n :: backCells f n\n\ndef decode (z : Nat → Nat) : List Nat := cells z 0 44232\ndef qCells (z : Nat → Nat) (t : Nat) : List Nat := cells (qValue z t) 0 64\ndef lowCarries (z : Nat → Nat) (t : Nat) : List Nat := cells (lowValue z t) 0 65\ndef highCarries (z : Nat → Nat) (t : Nat) : List Nat := backCells (highValue z t) 65\n\ndef lowResidual (z : Nat → Nat) (t j : Nat) : Int :=\n  (qValue z t j : Int) + (lowValue z t j : Int) -\n    10 * (lowValue z t (j + 1) : Int)\n\ndef highResidual (z : Nat → Nat) (t j : Nat) : Int :=\n  (qValue z t j : Int) + (highValue z t (j + 1) : Int) -\n    10 * (highValue z t j : Int)\n\n/-- The original dl plus lowHead affine columns, controlled by l(t,64). -/\ndef lowColumns (z : Nat → Nat) (t : Nat) : List Int :=\n  let f := tableFrame (t % 76)\n  cells (lowResidual z t) 0 64 ++\n    linearPadding f.lowHead0 f.lowHead1 (lowValue z t 64)\n\n/-- The original highLeft, dh, highRight columns in output order.\nhighLeft uses h(t,0); highRight uses l(t,64), as in the original rows. -/\ndef highColumns (z : Nat → Nat) (t : Nat) : List Int :=\n  let f := tableFrame (t % 76)\n  linearPadding f.highLeft0 f.highLeft1 (highValue z t 0) ++\n    (cells (highResidual z t) 0 64 ++\n      linearPadding f.highRight0 f.highRight1 (lowValue z t 64))\n\n/-- Both literal borders and all64 addressed cells of the same next word. -/\ndef targetColumns (z : Nat → Nat) (t : Nat) : List Int :=\n  let f := tableFrame (t % 76)\n  castWord f.targetLeft ++\n    (cells (fun j => (qValue z (t + 1) j : Int)) 0 64 ++\n      castWord f.targetRight)\n\n/-- One scalar equality per complete aligned output column. Any length\nmismatch fails; a shortened zip cannot discharge this predicate. -/\ndef SumRows : List Int → List Int → List Int → Prop\n  | [], [], [] => True\n  | a :: A, b :: B, c :: C => a + b = c ∧ SumRows A B C\n  | _, _, _ => False\n\n/-- The independently addressed bounds and equations of the44232-cell\nnatural valuation. Exit conditions retain the original lower/upper bounds.\nThe output rows use addressed residuals, affine pads and the full next word. -/\nstructure FlatRows (z : Nat → Nat) : Prop where\n  q_bound : ∀ t, t < 228 → ∀ j, j < 64 → qValue z t j ≤ 18\n  low_bit : ∀ t, t < 228 → ∀ j, j ≤ 64 → lowValue z t j ≤ 1\n  high_bit : ∀ t, t < 228 → ∀ j, j ≤ 64 → highValue z t j ≤ 1\n  low_input : ∀ t, t < 228 → lowValue z t 0 = (tableFrame (t % 76)).lowIn\n  high_input : ∀ t, t < 228 → highValue z t 64 = (tableFrame (t % 76)).highIn\n  prefix_zero : ∀ t, t < 228 → (tableFrame (t % 76)).prefix0 = false →\n    1 ≤ highValue z t 0\n  prefix_one : ∀ t, t < 228 → (tableFrame (t % 76)).prefix1 = false →\n    highValue z t 0 ≤ 0\n  suffix_zero : ∀ t, t < 228 → (tableFrame (t % 76)).suffix0 = false →\n    1 ≤ lowValue z t 64\n  suffix_one : ∀ t, t < 228 → (tableFrame (t % 76)).suffix1 = false →\n    lowValue z t 64 ≤ 0\n  low_digit : ∀ t, t < 228 → ∀ j, j < 64 →\n    0 ≤ lowResidual z t j ∧ lowResidual z t j ≤ 9\n  high_digit : ∀ t, t < 228 → ∀ j, j < 64 →\n    0 ≤ highResidual z t j ∧ highResidual z t j ≤ 9\n  full_output : ∀ t, t < 228 →\n    SumRows (lowColumns z t) (highColumns z t) (targetColumns z t)\n\n/-- The exact eight ordered constraints act on values, not domain masks. -/\ndef FlatOwned174 (z : Nat → Nat) : Prop :=\n  ∀ p ∈ ownedAssignments, z p.1 = p.2\n\nprivate theorem cells_length {α : Type} (f : Nat → α) (s n : Nat) :\n    (cells f s n).length = n := by\n  induction n generalizing s with\n  | zero => rfl\n  | succ n ih => simp only [cells, List.length_cons, ih]\n\nprivate theorem cells_snoc {α : Type} (f : Nat → α) (s n : Nat) :\n    cells f s (n + 1) = cells f s n ++ [f (s + n)] := by\n  induction n generalizing s with\n  | zero => simp [cells]\n  | succ n ih =>\n      change f s :: cells f (s + 1) (n + 1) =\n        (f s :: cells f (s + 1) n) ++ [f (s + (n + 1))]\n      have hs : (s + 1) + n = s + (n + 1) := by omega\n      simpa only [hs] using congrArg (List.cons (f s)) (ih (s + 1))\n\nprivate theorem cells_reverse {α : Type} (f : Nat → α) (n : Nat) :\n    (cells f 0 n).reverse = backCells f n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n      rw [cells_snoc, List.reverse_append]\n      simp only [List.reverse_cons, List.reverse_nil, List.nil_append,\n        Nat.zero_add, ih, backCells, List.singleton_append]\n\nprivate theorem cells_map {α β : Type} (f : Nat → α) (g : α → β) (s n : Nat) :\n    (cells f s n).map g = cells (fun j => g (f j)) s n := by\n  induction n generalizing s with\n  | zero => rfl\n  | succ n ih => simp only [cells, List.map_cons, ih]\n\nprivate theorem cells_shift {α : Type} (f : Nat → α) (a s n : Nat) :\n    cells (fun j => f (a + j)) s n = cells f (a + s) n := by\n  induction n generalizing s with\n  | zero => rfl\n  | succ n ih => simp only [cells, ih, Nat.add_assoc]\n\nprivate theorem take_cells {α : Type} (f : Nat → α) (s n k : Nat)\n    (hk : k ≤ n) : (cells f s n).take k = cells f s k := by\n  induction k generalizing s n with\n  | zero => rfl\n  | succ k ih =>\n      cases n with\n      | zero => omega\n      | succ n =>\n          change f s :: (cells f (s + 1) n).take k =\n            f s :: cells f (s + 1) k\n          exact congrArg (List.cons (f s)) (ih (s + 1) n (by omega))\n\nprivate theorem drop_cells {α : Type} (f : Nat → α) (s n k : Nat)\n    (hk : k ≤ n) :\n    (cells f s n).drop k = cells f (s + k) (n - k) := by\n  induction k generalizing s n with\n  | zero => simp only [List.drop_zero, Nat.add_zero, Nat.sub_zero]\n  | succ k ih =>\n      cases n with\n      | zero => omega\n      | succ n =>\n          have hn : n + 1 - (k + 1) = n - k := by omega\n          rw [hn]\n          change (cells f (s + 1) n).drop k =\n            cells f (s + (k + 1)) (n - k)\n          have hs : (s + 1) + k = s + (k + 1) := by omega\n          simpa only [hs] using ih (s + 1) n (by omega)\n\nprivate theorem cells_slot {α : Type} (f : Nat → α) (s n j : Nat)\n    (hj : j < n) : (cells f s n)[j]? = some (f (s + j)) := by\n  induction j generalizing s n with\n  | zero =>\n      cases n with\n      | zero => omega\n      | succ n => rfl\n  | succ j ih =>\n      cases n with\n      | zero => omega\n      | succ n =>\n          change (cells f (s + 1) n)[j]? = some (f (s + (j + 1)))\n          have hs : (s + 1) + j = s + (j + 1) := by omega\n          simpa only [hs] using ih (s + 1) n (by omega)\n\nprivate theorem cells_forall {α : Type} (f : Nat → α) (s n : Nat)\n    (P : α → Prop) (h : ∀ j, s ≤ j → j < s + n → P (f j)) :\n    ∀ a ∈ cells f s n, P a := by\n  induction n generalizing s with\n  | zero =>\n      intro a ha\n      simp only [cells, List.not_mem_nil] at ha\n  | succ n ih =>\n      intro a ha\n      rcases List.mem_cons.mp ha with ha | ha\n      · subst a\n        exact h s (by omega) (by omega)\n      · exact ih (s + 1) (fun j hj0 hj1 => h j (by omega) (by omega)) a ha\n\nprivate theorem cells_last {α : Type} (f : Nat → α) (s n : Nat) (d : α) :\n    (cells f s (n + 1)).getLastD d = f (s + n) := by\n  rw [cells_snoc, List.getLastD_concat]\n\nprivate theorem backCells_last {α : Type} (f : Nat → α) (n : Nat) (d : α) :\n    (backCells f (n + 1)).getLastD d = f 0 := by\n  induction n generalizing d with\n  | zero => rfl\n  | succ n ih =>\n      change (f (n + 1) :: backCells f (n + 1)).getLastD d = f 0\n      rw [List.getLastD_cons]\n      exact ih (f (n + 1))\n\nprivate theorem forward_carry_rows (q c : Nat → Nat) (s n : Nat)\n    (h : ∀ j, s ≤ j → j < s + n →\n      0 ≤ (q j : Int) + (c j : Int) - 10 * (c (j + 1) : Int) ∧\n      (q j : Int) + (c j : Int) - 10 * (c (j + 1) : Int) ≤ 9) :\n    CarryRows (cells q s n) (cells c s (n + 1)) := by\n  induction n generalizing s with\n  | zero => trivial\n  | succ n ih =>\n      obtain ⟨h0, h9⟩ := h s (by omega) (by omega)\n      exact ⟨h0, h9,\n        ih (s + 1) (fun j hj0 hj1 => h j (by omega) (by omega))⟩\n\nprivate theorem backward_carry_rows (q c : Nat → Nat) (n : Nat)\n    (h : ∀ j, j < n →\n      0 ≤ (q j : Int) + (c (j + 1) : Int) - 10 * (c j : Int) ∧\n      (q j : Int) + (c (j + 1) : Int) - 10 * (c j : Int) ≤ 9) :\n    CarryRows (backCells q n) (backCells c (n + 1)) := by\n  induction n with\n  | zero => trivial\n  | succ n ih =>\n      obtain ⟨h0, h9⟩ := h n (by omega)\n      exact ⟨h0, h9, ih (fun j hj => h j (by omega))⟩\n\nprivate theorem forward_residuals (q c : Nat → Nat) (s n : Nat) :\n    residuals (cells q s n) (cells c s (n + 1)) =\n      cells (fun j => (q j : Int) + (c j : Int) -\n        10 * (c (j + 1) : Int)) s n := by\n  induction n generalizing s with\n  | zero => rfl\n  | succ n ih =>\n      exact congrArg (List.cons ((q s : Int) + (c s : Int) -\n        10 * (c (s + 1) : Int))) (ih (s + 1))\n\nprivate theorem backward_residuals (q c : Nat → Nat) (n : Nat) :\n    residuals (backCells q n) (backCells c (n + 1)) =\n      backCells (fun j => (q j : Int) + (c (j + 1) : Int) -\n        10 * (c j : Int)) n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n      exact congrArg (List.cons ((q n : Int) + (c (n + 1) : Int) -\n        10 * (c n : Int))) ih\n\nprivate theorem sum_rows_sound (A B C : List Int) (h : SumRows A B C) :\n    List.zipWith (· + ·) A B = C := by\n  induction A generalizing B C with\n  | nil =>\n      cases B <;> cases C <;> simp_all [SumRows]\n  | cons a A ih =>\n      cases B with\n      | nil => cases C <;> simp_all [SumRows]\n      | cons b B =>\n          cases C with\n          | nil => simp [SumRows] at h\n          | cons c C =>\n              obtain ⟨hab, ht⟩ := h\n              change (a + b) :: List.zipWith (· + ·) A B = c :: C\n              rw [hab, ih B C ht]\n\nprivate theorem padding_length (A B : List Nat) (c : Nat)\n    (h : A.length = B.length) : (linearPadding A B c).length = A.length := by\n  induction A generalizing B with\n  | nil =>\n      cases B with\n      | nil => rfl\n      | cons b B => simp at h\n  | cons a A ih =>\n      cases B with\n      | nil => simp at h\n      | cons b B =>\n          have ht : A.length = B.length := by simpa using h\n          simpa only [linearPadding, List.zipWith_cons_cons, List.length_cons]\n            using congrArg Nat.succ (ih B ht)\n\ndef FrameShape (f : LiteralFrame) : Prop :=\n  f.lowHead0.length = 1 ∧ f.lowHead1.length = 1 ∧\n  f.highLeft0.length = f.highLeft1.length ∧\n  f.highRight0.length = f.highRight1.length ∧\n  f.highLeft0.length + f.highRight0.length = 1 ∧\n  f.targetLeft.length + f.targetRight.length = 1\n\nprivate theorem table_shape (t : Nat) (ht : t < 76) : FrameShape (tableFrame t) := by\n  have h : ∀ i : Fin 76, FrameShape (tableFrame i.val) := by\n    unfold FrameShape\n    decide\n  exact h ⟨t, ht⟩\n\n/-- Exactly65 equations include both borders and the complete64-cell target. -/\ntheorem flat_output_width (z : Nat → Nat) (t : Nat) :\n    (lowColumns z t).length = 65 ∧\n    (highColumns z t).length = 65 ∧\n    (targetColumns z t).length = 65 := by\n  obtain ⟨hl0, hl1, hhl, hhr, hh, ht⟩ :=\n    table_shape (t % 76) (Nat.mod_lt _ (by decide))\n  have hl : (tableFrame (t % 76)).lowHead0.length =\n      (tableFrame (t % 76)).lowHead1.length := hl0.trans hl1.symm\n  have hlow := padding_length (tableFrame (t % 76)).lowHead0\n    (tableFrame (t % 76)).lowHead1 (lowValue z t 64) hl\n  have hleft := padding_length (tableFrame (t % 76)).highLeft0\n    (tableFrame (t % 76)).highLeft1 (highValue z t 0) hhl\n  have hright := padding_length (tableFrame (t % 76)).highRight0\n    (tableFrame (t % 76)).highRight1 (lowValue z t 64) hhr\n  simp only [lowColumns, highColumns, targetColumns, List.length_append,\n    cells_length, hlow, hleft, hright, castWord, List.length_map]\n  omega\n\n/-- Every addressed carry lies in its original disjoint44232-cell block. -/\ntheorem carry_address_bounds (t j : Nat) (ht : t < 228) (hj : j ≤ 64) :\n    14592 ≤ lowIndex t j ∧ lowIndex t j < 29412 ∧\n    29412 ≤ highIndex t j ∧ highIndex t j < 44232 := by\n  unfold lowIndex highIndex\n  omega\n\ntheorem decode_length (z : Nat → Nat) : (decode z).length = 44232 :=\n  cells_length z 0 44232\n\n/-- The decoded word uses precisely the original q address, without an\nindependent or existentially chosen word sequence. -/\ntheorem decoded_word (z : Nat → Nat) (t : Nat) :\n    word64 (decode z) t = qCells z t := by\n  have hm : t % 228 < 228 := Nat.mod_lt _ (by decide)\n  have hstart : (t % 228) * 64 ≤ 44232 := by omega\n  have hsize : 64 ≤ 44232 - (t % 228) * 64 := by omega\n  have hq : qCells z t = cells z ((t % 228) * 64) 64 := by\n    unfold qCells qValue qIndex\n    simpa only [Nat.add_zero] using cells_shift z ((t % 228) * 64) 0 64\n  rw [hq]\n  unfold word64 decode\n  rw [drop_cells z 0 44232 ((t % 228) * 64) hstart]\n  simpa only [Nat.zero_add] using\n    take_cells z ((t % 228) * 64) (44232 - (t % 228) * 64) 64 hsize\n\nprivate theorem addressed_linear_row (z : Nat → Nat) (h : FlatRows z)\n    (t : Nat) (ht : t < 228) :\n    LinearRows (tableFrame (t % 76)) (qCells z t) (qCells z (t + 1)) := by\n  have hb : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.bounded\n      (qCells z t) :=\n    cells_forall (qValue z t) 0 64 (fun a => a ≤ 18)\n      (fun j _ hj => h.q_bound t ht j (by omega))\n  have hl : CarryRows (qCells z t) (lowCarries z t) :=\n    forward_carry_rows (qValue z t) (lowValue z t) 0 64\n      (fun j _ hj => h.low_digit t ht j (by omega))\n  have hh : CarryRows (qCells z t).reverse (highCarries z t) := by\n    unfold qCells highCarries\n    rw [cells_reverse]\n    exact backward_carry_rows (qValue z t) (highValue z t) 64\n      (fun j hj => h.high_digit t ht j hj)\n  have hlb : ∀ a ∈ lowCarries z t, a ≤ 1 :=\n    cells_forall (lowValue z t) 0 65 (fun a => a ≤ 1)\n      (fun j _ hj => h.low_bit t ht j (by omega))\n  have hhb : ∀ a ∈ highCarries z t, a ≤ 1 := by\n    intro a ha\n    have he : highCarries z t = (cells (highValue z t) 0 65).reverse :=\n      (cells_reverse (highValue z t) 65).symm\n    rw [he] at ha\n    exact cells_forall (highValue z t) 0 65 (fun a => a ≤ 1)\n      (fun j _ hj => h.high_bit t ht j (by omega))\n      a (List.mem_reverse.mp ha)\n  have elo : (lowCarries z t).getLastD 0 = lowValue z t 64 :=\n    cells_last (lowValue z t) 0 64 0\n  have ehi : (highCarries z t).getLastD 0 = highValue z t 0 :=\n    backCells_last (highValue z t) 64 0\n  have lr : residuals (qCells z t) (lowCarries z t) =\n      cells (lowResidual z t) 0 64 :=\n    forward_residuals (qValue z t) (lowValue z t) 0 64\n  have hr : (residuals (qCells z t).reverse (highCarries z t)).reverse =\n      cells (highResidual z t) 0 64 := by\n    unfold qCells highCarries\n    rw [cells_reverse, backward_residuals, ← cells_reverse, List.reverse_reverse]\n    rfl\n  refine ⟨hb, lowCarries z t, highCarries z t,\n    h.low_input t ht, h.high_input t ht, hl, hh, hlb, hhb, ?_, ?_, ?_⟩\n  · rw [ehi]\n    constructor\n    · intro hp\n      have h0 := h.prefix_zero t ht hp\n      have h1 := h.high_bit t ht 0 (by decide)\n      omega\n    · intro hp\n      have h0 := h.prefix_one t ht hp\n      omega\n  · rw [elo]\n    constructor\n    · intro hs\n      have h0 := h.suffix_zero t ht hs\n      have h1 := h.low_bit t ht 64 (by decide)\n      omega\n    · intro hs\n      have h0 := h.suffix_one t ht hs\n      omega\n  · unfold linearWindow\n    rw [lr, hr, elo, ehi]\n    have hout := sum_rows_sound _ _ _ (h.full_output t ht)\n    have htarget : targetColumns z t =\n        castWord ((tableFrame (t % 76)).targetLeft ++\n          qCells z (t + 1) ++ (tableFrame (t % 76)).targetRight) := by\n      simp only [targetColumns, qCells, castWord, List.map_append,\n        cells_map, List.append_assoc]\n    exact hout.trans htarget\n\n/-- The original addressed constraints construct the complete accepted\nrow witnesses; neither LinearRows nor VectorRows228 is a premise. -/\ntheorem flat_rows_vector_rows (z : Nat → Nat) (h : FlatRows z) :\n    VectorRows228 (decode z) := by\n  refine ⟨?_, ?_⟩\n  · rw [decode_length]\n    decide\n  · intro t ht\n    rw [decoded_word, decoded_word]\n    exact addressed_linear_row z h t ht\n\ntheorem flat_rows_first228 (z : Nat → Nat) (h : FlatRows z) :\n    N228Construction.First228 (word64 (decode z)) :=\n  integer_rows228_original _ (vector_rows_integer_rows _ (flat_rows_vector_rows z h))\n\n/-- The final physical edge returns to the same decoded root word. -/\ntheorem flat_rows_last_edge (z : Nat → Nat) (h : FlatRows z) :\n    LinearRows (tableFrame 75) (word64 (decode z) 227) (word64 (decode z) 0) :=\n  vector_rows_last_edge _ (flat_rows_vector_rows z h)\n\n/-- Each independent lap has its own original q-block offset. -/\ntheorem flat_lap_address (z : Nat → Nat) (k : Fin 3) (j : Nat) :\n    qValue z (76 * k.val) j = z (4864 * k.val + j) := by\n  unfold qValue\n  rw [qIndex_lap]\n\ntheorem flat_owned_vector (z : Nat → Nat) (h : FlatOwned174 z) :\n    Owned174 (decode z) := by\n  intro p hp\n  have hv := h p hp\n  have hb : p.1 < 44232 := by\n    rcases p with ⟨i, a⟩\n    simp only [ownedAssignments, List.mem_cons, List.not_mem_nil,\n      or_false, Prod.mk.injEq] at hp\n    omega\n  unfold decode\n  rw [cells_slot z 0 44232 p.1 hb]\n  simpa only [Nat.zero_add] using congrArg some hv\n\n/-- Exact addressed rows and all eight original assignments give the\naccepted First228 and the same owned prefix, with its physical62-cell tail. -/\ntheorem flat_owned_first228_prefix (z : Nat → Nat)\n    (hrows : FlatRows z) (hown : FlatOwned174 z) :\n    N228Construction.First228 (word64 (decode z)) ∧\n      ∃ T : List Nat, T.length = 62 ∧ word64 (decode z) 0 = [17,4] ++ T :=\n  owned_vector_first228_prefix _ (flat_rows_vector_rows z hrows)\n    (flat_owned_vector z hown)\n\n#print axioms flat_output_width\n#print axioms carry_address_bounds\n#print axioms decode_length\n#print axioms decoded_word\n#print axioms flat_rows_vector_rows\n#print axioms flat_rows_first228\n#print axioms flat_rows_last_edge\n#print axioms flat_lap_address\n#print axioms flat_owned_vector\n#print axioms flat_owned_first228_prefix\n\nend N76LiteralBridge.FlatValuation\n",
+  "failed_source": {
     "bytes": 19018,
     "sha256": "35a63856111f92d2a09d5d48835c274642b942fb229003572a405f5ebf8cff0c",
     "git_blob": "47ac75e5924a274efbad26c354d324a1740af94a"
   },
-  "source_text": "import P196.N76LiteralBridge.FrozenVector\n\n/-! Addressed rows for the frozen width64, period228 integer formulation.\nThe valuation is total on natural addresses; only addresses below44232 are\nused. It is not a domain-mask array. The q, low-carry and high-carry blocks\nare addressed independently. No LinearRows or VectorRows228 premise is used.\nThis is a mathematical valuation adapter, not Python/NumPy/CSP semantics. -/\nnamespace N76LiteralBridge.FlatValuation\n\nopen N76LiteralBridge.IntegerRows\nopen N76LiteralBridge.FrozenVector\n\nset_option Elab.async false\nset_option maxHeartbeats 8000000\n\nabbrev LiteralFrame := N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame\n\ndef lowIndex (t j : Nat) : Nat := 14592 + 65 * t + j\ndef highIndex (t j : Nat) : Nat := 29412 + 65 * t + j\n\ndef qValue (z : Nat → Nat) (t j : Nat) : Nat := z (qIndex t j)\ndef lowValue (z : Nat → Nat) (t j : Nat) : Nat := z (lowIndex t j)\ndef highValue (z : Nat → Nat) (t j : Nat) : Nat := z (highIndex t j)\n\n/-- An exact finite slice, with no default lookup and no truncated zip. -/\ndef cells {α : Type} (f : Nat → α) (s : Nat) : Nat → List α\n  | 0 => []\n  | n + 1 => f s :: cells f (s + 1) n\n\n/-- The same indexed values in descending order. -/\ndef backCells {α : Type} (f : Nat → α) : Nat → List α\n  | 0 => []\n  | n + 1 => f n :: backCells f n\n\ndef decode (z : Nat → Nat) : List Nat := cells z 0 44232\ndef qCells (z : Nat → Nat) (t : Nat) : List Nat := cells (qValue z t) 0 64\ndef lowCarries (z : Nat → Nat) (t : Nat) : List Nat := cells (lowValue z t) 0 65\ndef highCarries (z : Nat → Nat) (t : Nat) : List Nat := backCells (highValue z t) 65\n\ndef lowResidual (z : Nat → Nat) (t j : Nat) : Int :=\n  (qValue z t j : Int) + (lowValue z t j : Int) -\n    10 * (lowValue z t (j + 1) : Int)\n\ndef highResidual (z : Nat → Nat) (t j : Nat) : Int :=\n  (qValue z t j : Int) + (highValue z t (j + 1) : Int) -\n    10 * (highValue z t j : Int)\n\n/-- The original dl plus lowHead affine columns, controlled by l(t,64). -/\ndef lowColumns (z : Nat → Nat) (t : Nat) : List Int :=\n  let f := tableFrame (t % 76)\n  cells (lowResidual z t) 0 64 ++\n    linearPadding f.lowHead0 f.lowHead1 (lowValue z t 64)\n\n/-- The original highLeft, dh, highRight columns in output order.\nhighLeft uses h(t,0); highRight uses l(t,64), as in the original rows. -/\ndef highColumns (z : Nat → Nat) (t : Nat) : List Int :=\n  let f := tableFrame (t % 76)\n  linearPadding f.highLeft0 f.highLeft1 (highValue z t 0) ++\n    (cells (highResidual z t) 0 64 ++\n      linearPadding f.highRight0 f.highRight1 (lowValue z t 64))\n\n/-- Both literal borders and all64 addressed cells of the same next word. -/\ndef targetColumns (z : Nat → Nat) (t : Nat) : List Int :=\n  let f := tableFrame (t % 76)\n  castWord f.targetLeft ++\n    (cells (fun j => (qValue z (t + 1) j : Int)) 0 64 ++\n      castWord f.targetRight)\n\n/-- One scalar equality per complete aligned output column. Any length\nmismatch fails; a shortened zip cannot discharge this predicate. -/\ndef SumRows : List Int → List Int → List Int → Prop\n  | [], [], [] => True\n  | a :: A, b :: B, c :: C => a + b = c ∧ SumRows A B C\n  | _, _, _ => False\n\n/-- The independently addressed bounds and equations of the44232-cell\nnatural valuation. Exit conditions retain the original lower/upper bounds.\nThe output rows use addressed residuals, affine pads and the full next word. -/\nstructure FlatRows (z : Nat → Nat) : Prop where\n  q_bound : ∀ t, t < 228 → ∀ j, j < 64 → qValue z t j ≤ 18\n  low_bit : ∀ t, t < 228 → ∀ j, j ≤ 64 → lowValue z t j ≤ 1\n  high_bit : ∀ t, t < 228 → ∀ j, j ≤ 64 → highValue z t j ≤ 1\n  low_input : ∀ t, t < 228 → lowValue z t 0 = (tableFrame (t % 76)).lowIn\n  high_input : ∀ t, t < 228 → highValue z t 64 = (tableFrame (t % 76)).highIn\n  prefix_zero : ∀ t, t < 228 → (tableFrame (t % 76)).prefix0 = false →\n    1 ≤ highValue z t 0\n  prefix_one : ∀ t, t < 228 → (tableFrame (t % 76)).prefix1 = false →\n    highValue z t 0 ≤ 0\n  suffix_zero : ∀ t, t < 228 → (tableFrame (t % 76)).suffix0 = false →\n    1 ≤ lowValue z t 64\n  suffix_one : ∀ t, t < 228 → (tableFrame (t % 76)).suffix1 = false →\n    lowValue z t 64 ≤ 0\n  low_digit : ∀ t, t < 228 → ∀ j, j < 64 →\n    0 ≤ lowResidual z t j ∧ lowResidual z t j ≤ 9\n  high_digit : ∀ t, t < 228 → ∀ j, j < 64 →\n    0 ≤ highResidual z t j ∧ highResidual z t j ≤ 9\n  full_output : ∀ t, t < 228 →\n    SumRows (lowColumns z t) (highColumns z t) (targetColumns z t)\n\n/-- The exact eight ordered constraints act on values, not domain masks. -/\ndef FlatOwned174 (z : Nat → Nat) : Prop :=\n  ∀ p ∈ ownedAssignments, z p.1 = p.2\n\nprivate theorem cells_length {α : Type} (f : Nat → α) (s n : Nat) :\n    (cells f s n).length = n := by\n  induction n generalizing s with\n  | zero => rfl\n  | succ n ih => simp only [cells, List.length_cons, ih]\n\nprivate theorem cells_snoc {α : Type} (f : Nat → α) (s n : Nat) :\n    cells f s (n + 1) = cells f s n ++ [f (s + n)] := by\n  induction n generalizing s with\n  | zero => simp [cells]\n  | succ n ih =>\n      change f s :: cells f (s + 1) (n + 1) =\n        (f s :: cells f (s + 1) n) ++ [f (s + (n + 1))]\n      have hs : (s + 1) + n = s + (n + 1) := by omega\n      simpa only [hs] using congrArg (List.cons (f s)) (ih (s + 1))\n\nprivate theorem cells_reverse {α : Type} (f : Nat → α) (n : Nat) :\n    (cells f 0 n).reverse = backCells f n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n      rw [cells_snoc, List.reverse_append]\n      simp only [List.reverse_cons, List.reverse_nil, List.nil_append,\n        Nat.zero_add, ih, backCells]\n\nprivate theorem cells_map {α β : Type} (f : Nat → α) (g : α → β) (s n : Nat) :\n    (cells f s n).map g = cells (fun j => g (f j)) s n := by\n  induction n generalizing s with\n  | zero => rfl\n  | succ n ih => simp only [cells, List.map_cons, ih]\n\nprivate theorem cells_shift {α : Type} (f : Nat → α) (a s n : Nat) :\n    cells (fun j => f (a + j)) s n = cells f (a + s) n := by\n  induction n generalizing s with\n  | zero => rfl\n  | succ n ih => simp only [cells, ih, Nat.add_assoc]\n\nprivate theorem take_cells {α : Type} (f : Nat → α) (s n k : Nat)\n    (hk : k ≤ n) : (cells f s n).take k = cells f s k := by\n  induction k generalizing s n with\n  | zero => rfl\n  | succ k ih =>\n      cases n with\n      | zero => omega\n      | succ n =>\n          change f s :: (cells f (s + 1) n).take k =\n            f s :: cells f (s + 1) k\n          exact congrArg (List.cons (f s)) (ih (s + 1) n (by omega))\n\nprivate theorem drop_cells {α : Type} (f : Nat → α) (s n k : Nat)\n    (hk : k ≤ n) :\n    (cells f s n).drop k = cells f (s + k) (n - k) := by\n  induction k generalizing s n with\n  | zero => simp only [List.drop_zero, Nat.add_zero, Nat.sub_zero]\n  | succ k ih =>\n      cases n with\n      | zero => omega\n      | succ n =>\n          change (cells f (s + 1) n).drop k =\n            cells f (s + (k + 1)) (n - k)\n          have hs : (s + 1) + k = s + (k + 1) := by omega\n          simpa only [hs] using ih (s + 1) n (by omega)\n\nprivate theorem cells_slot {α : Type} (f : Nat → α) (s n j : Nat)\n    (hj : j < n) : (cells f s n)[j]? = some (f (s + j)) := by\n  induction j generalizing s n with\n  | zero =>\n      cases n with\n      | zero => omega\n      | succ n => rfl\n  | succ j ih =>\n      cases n with\n      | zero => omega\n      | succ n =>\n          change (cells f (s + 1) n)[j]? = some (f (s + (j + 1)))\n          have hs : (s + 1) + j = s + (j + 1) := by omega\n          simpa only [hs] using ih (s + 1) n (by omega)\n\nprivate theorem cells_forall {α : Type} (f : Nat → α) (s n : Nat)\n    (P : α → Prop) (h : ∀ j, s ≤ j → j < s + n → P (f j)) :\n    ∀ a ∈ cells f s n, P a := by\n  induction n generalizing s with\n  | zero =>\n      intro a ha\n      simp only [cells, List.not_mem_nil] at ha\n  | succ n ih =>\n      intro a ha\n      rcases List.mem_cons.mp ha with ha | ha\n      · subst a\n        exact h s (by omega) (by omega)\n      · exact ih (s + 1) (fun j hj0 hj1 => h j (by omega) (by omega)) a ha\n\nprivate theorem cells_last {α : Type} (f : Nat → α) (s n : Nat) (d : α) :\n    (cells f s (n + 1)).getLastD d = f (s + n) := by\n  rw [cells_snoc, List.getLastD_concat]\n\nprivate theorem backCells_last {α : Type} (f : Nat → α) (n : Nat) (d : α) :\n    (backCells f (n + 1)).getLastD d = f 0 := by\n  induction n generalizing d with\n  | zero => rfl\n  | succ n ih =>\n      change (f (n + 1) :: backCells f (n + 1)).getLastD d = f 0\n      rw [List.getLastD_cons]\n      exact ih (f (n + 1))\n\nprivate theorem forward_carry_rows (q c : Nat → Nat) (s n : Nat)\n    (h : ∀ j, s ≤ j → j < s + n →\n      0 ≤ (q j : Int) + (c j : Int) - 10 * (c (j + 1) : Int) ∧\n      (q j : Int) + (c j : Int) - 10 * (c (j + 1) : Int) ≤ 9) :\n    CarryRows (cells q s n) (cells c s (n + 1)) := by\n  induction n generalizing s with\n  | zero => trivial\n  | succ n ih =>\n      obtain ⟨h0, h9⟩ := h s (by omega) (by omega)\n      exact ⟨h0, h9,\n        ih (s + 1) (fun j hj0 hj1 => h j (by omega) (by omega))⟩\n\nprivate theorem backward_carry_rows (q c : Nat → Nat) (n : Nat)\n    (h : ∀ j, j < n →\n      0 ≤ (q j : Int) + (c (j + 1) : Int) - 10 * (c j : Int) ∧\n      (q j : Int) + (c (j + 1) : Int) - 10 * (c j : Int) ≤ 9) :\n    CarryRows (backCells q n) (backCells c (n + 1)) := by\n  induction n with\n  | zero => trivial\n  | succ n ih =>\n      obtain ⟨h0, h9⟩ := h n (by omega)\n      exact ⟨h0, h9, ih (fun j hj => h j (by omega))⟩\n\nprivate theorem forward_residuals (q c : Nat → Nat) (s n : Nat) :\n    residuals (cells q s n) (cells c s (n + 1)) =\n      cells (fun j => (q j : Int) + (c j : Int) -\n        10 * (c (j + 1) : Int)) s n := by\n  induction n generalizing s with\n  | zero => rfl\n  | succ n ih => simp only [cells, residuals, ih]\n\nprivate theorem backward_residuals (q c : Nat → Nat) (n : Nat) :\n    residuals (backCells q n) (backCells c (n + 1)) =\n      backCells (fun j => (q j : Int) + (c (j + 1) : Int) -\n        10 * (c j : Int)) n := by\n  induction n with\n  | zero => rfl\n  | succ n ih => simp only [backCells, residuals, ih]\n\nprivate theorem sum_rows_sound (A B C : List Int) (h : SumRows A B C) :\n    List.zipWith (· + ·) A B = C := by\n  induction A generalizing B C with\n  | nil =>\n      cases B <;> cases C <;> simp_all [SumRows]\n  | cons a A ih =>\n      cases B with\n      | nil => cases C <;> simp_all [SumRows]\n      | cons b B =>\n          cases C with\n          | nil => simp [SumRows] at h\n          | cons c C =>\n              obtain ⟨hab, ht⟩ := h\n              change (a + b) :: List.zipWith (· + ·) A B = c :: C\n              rw [hab, ih B C ht]\n\nprivate theorem padding_length (A B : List Nat) (c : Nat)\n    (h : A.length = B.length) : (linearPadding A B c).length = A.length := by\n  induction A generalizing B with\n  | nil =>\n      cases B with\n      | nil => rfl\n      | cons b B => simp at h\n  | cons a A ih =>\n      cases B with\n      | nil => simp at h\n      | cons b B =>\n          have ht : A.length = B.length := by simpa using h\n          simpa only [linearPadding, List.zipWith_cons_cons, List.length_cons]\n            using congrArg Nat.succ (ih B ht)\n\ndef FrameShape (f : LiteralFrame) : Prop :=\n  f.lowHead0.length = 1 ∧ f.lowHead1.length = 1 ∧\n  f.highLeft0.length = f.highLeft1.length ∧\n  f.highRight0.length = f.highRight1.length ∧\n  f.highLeft0.length + f.highRight0.length = 1 ∧\n  f.targetLeft.length + f.targetRight.length = 1\n\nprivate theorem table_shape (t : Nat) (ht : t < 76) : FrameShape (tableFrame t) := by\n  have h : ∀ i : Fin 76, FrameShape (tableFrame i.val) := by\n    unfold FrameShape\n    decide\n  exact h ⟨t, ht⟩\n\n/-- Exactly65 equations include both borders and the complete64-cell target. -/\ntheorem flat_output_width (z : Nat → Nat) (t : Nat) :\n    (lowColumns z t).length = 65 ∧\n    (highColumns z t).length = 65 ∧\n    (targetColumns z t).length = 65 := by\n  obtain ⟨hl0, hl1, hhl, hhr, hh, ht⟩ :=\n    table_shape (t % 76) (Nat.mod_lt _ (by decide))\n  have hl : (tableFrame (t % 76)).lowHead0.length =\n      (tableFrame (t % 76)).lowHead1.length := hl0.trans hl1.symm\n  have hlow := padding_length (tableFrame (t % 76)).lowHead0\n    (tableFrame (t % 76)).lowHead1 (lowValue z t 64) hl\n  have hleft := padding_length (tableFrame (t % 76)).highLeft0\n    (tableFrame (t % 76)).highLeft1 (highValue z t 0) hhl\n  have hright := padding_length (tableFrame (t % 76)).highRight0\n    (tableFrame (t % 76)).highRight1 (lowValue z t 64) hhr\n  simp only [lowColumns, highColumns, targetColumns, List.length_append,\n    cells_length, hlow, hleft, hright, castWord, List.length_map]\n  omega\n\n/-- Every addressed carry lies in its original disjoint44232-cell block. -/\ntheorem carry_address_bounds (t j : Nat) (ht : t < 228) (hj : j ≤ 64) :\n    14592 ≤ lowIndex t j ∧ lowIndex t j < 29412 ∧\n    29412 ≤ highIndex t j ∧ highIndex t j < 44232 := by\n  unfold lowIndex highIndex\n  omega\n\ntheorem decode_length (z : Nat → Nat) : (decode z).length = 44232 :=\n  cells_length z 0 44232\n\n/-- The decoded word uses precisely the original q address, without an\nindependent or existentially chosen word sequence. -/\ntheorem decoded_word (z : Nat → Nat) (t : Nat) :\n    word64 (decode z) t = qCells z t := by\n  have hm : t % 228 < 228 := Nat.mod_lt _ (by decide)\n  have hstart : (t % 228) * 64 ≤ 44232 := by omega\n  have hsize : 64 ≤ 44232 - (t % 228) * 64 := by omega\n  have hq : qCells z t = cells z ((t % 228) * 64) 64 := by\n    unfold qCells qValue qIndex\n    simpa only [Nat.add_zero] using cells_shift z ((t % 228) * 64) 0 64\n  rw [hq]\n  unfold word64 decode\n  rw [drop_cells z 0 44232 ((t % 228) * 64) hstart]\n  simpa only [Nat.zero_add] using\n    take_cells z ((t % 228) * 64) (44232 - (t % 228) * 64) 64 hsize\n\nprivate theorem addressed_linear_row (z : Nat → Nat) (h : FlatRows z)\n    (t : Nat) (ht : t < 228) :\n    LinearRows (tableFrame (t % 76)) (qCells z t) (qCells z (t + 1)) := by\n  have hb : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.bounded\n      (qCells z t) :=\n    cells_forall (qValue z t) 0 64 (fun a => a ≤ 18)\n      (fun j _ hj => h.q_bound t ht j (by omega))\n  have hl : CarryRows (qCells z t) (lowCarries z t) :=\n    forward_carry_rows (qValue z t) (lowValue z t) 0 64\n      (fun j _ hj => h.low_digit t ht j (by omega))\n  have hh : CarryRows (qCells z t).reverse (highCarries z t) := by\n    unfold qCells highCarries\n    rw [cells_reverse]\n    exact backward_carry_rows (qValue z t) (highValue z t) 64\n      (fun j hj => h.high_digit t ht j hj)\n  have hlb : ∀ a ∈ lowCarries z t, a ≤ 1 :=\n    cells_forall (lowValue z t) 0 65 (fun a => a ≤ 1)\n      (fun j _ hj => h.low_bit t ht j (by omega))\n  have hhb : ∀ a ∈ highCarries z t, a ≤ 1 := by\n    intro a ha\n    have he : highCarries z t = (cells (highValue z t) 0 65).reverse :=\n      (cells_reverse (highValue z t) 65).symm\n    rw [he] at ha\n    exact cells_forall (highValue z t) 0 65 (fun a => a ≤ 1)\n      (fun j _ hj => h.high_bit t ht j (by omega))\n      a (List.mem_reverse.mp ha)\n  have elo : (lowCarries z t).getLastD 0 = lowValue z t 64 :=\n    cells_last (lowValue z t) 0 64 0\n  have ehi : (highCarries z t).getLastD 0 = highValue z t 0 :=\n    backCells_last (highValue z t) 64 0\n  have lr : residuals (qCells z t) (lowCarries z t) =\n      cells (lowResidual z t) 0 64 :=\n    forward_residuals (qValue z t) (lowValue z t) 0 64\n  have hr : (residuals (qCells z t).reverse (highCarries z t)).reverse =\n      cells (highResidual z t) 0 64 := by\n    unfold qCells highCarries\n    rw [cells_reverse, backward_residuals, ← cells_reverse, List.reverse_reverse]\n  refine ⟨hb, lowCarries z t, highCarries z t,\n    h.low_input t ht, h.high_input t ht, hl, hh, hlb, hhb, ?_, ?_, ?_⟩\n  · rw [ehi]\n    constructor\n    · intro hp\n      have h0 := h.prefix_zero t ht hp\n      have h1 := h.high_bit t ht 0 (by decide)\n      omega\n    · intro hp\n      have h0 := h.prefix_one t ht hp\n      omega\n  · rw [elo]\n    constructor\n    · intro hs\n      have h0 := h.suffix_zero t ht hs\n      have h1 := h.low_bit t ht 64 (by decide)\n      omega\n    · intro hs\n      have h0 := h.suffix_one t ht hs\n      omega\n  · unfold linearWindow\n    rw [lr, hr, elo, ehi]\n    have hout := sum_rows_sound _ _ _ (h.full_output t ht)\n    have htarget : targetColumns z t =\n        castWord ((tableFrame (t % 76)).targetLeft ++\n          qCells z (t + 1) ++ (tableFrame (t % 76)).targetRight) := by\n      simp only [targetColumns, qCells, castWord, List.map_append,\n        cells_map, List.append_assoc]\n    exact hout.trans htarget\n\n/-- The original addressed constraints construct the complete accepted\nrow witnesses; neither LinearRows nor VectorRows228 is a premise. -/\ntheorem flat_rows_vector_rows (z : Nat → Nat) (h : FlatRows z) :\n    VectorRows228 (decode z) := by\n  refine ⟨?_, ?_⟩\n  · rw [decode_length]\n    decide\n  · intro t ht\n    rw [decoded_word, decoded_word]\n    exact addressed_linear_row z h t ht\n\ntheorem flat_rows_first228 (z : Nat → Nat) (h : FlatRows z) :\n    N228Construction.First228 (word64 (decode z)) :=\n  integer_rows228_original _ (vector_rows_integer_rows _ (flat_rows_vector_rows z h))\n\n/-- The final physical edge returns to the same decoded root word. -/\ntheorem flat_rows_last_edge (z : Nat → Nat) (h : FlatRows z) :\n    LinearRows (tableFrame 75) (word64 (decode z) 227) (word64 (decode z) 0) :=\n  vector_rows_last_edge _ (flat_rows_vector_rows z h)\n\n/-- Each independent lap has its own original q-block offset. -/\ntheorem flat_lap_address (z : Nat → Nat) (k : Fin 3) (j : Nat) :\n    qValue z (76 * k.val) j = z (4864 * k.val + j) := by\n  unfold qValue\n  rw [qIndex_lap]\n\ntheorem flat_owned_vector (z : Nat → Nat) (h : FlatOwned174 z) :\n    Owned174 (decode z) := by\n  intro p hp\n  have hv := h p hp\n  have hb : p.1 < 44232 := by\n    rcases p with ⟨i, a⟩\n    simp only [ownedAssignments, List.mem_cons, List.not_mem_nil,\n      or_false, Prod.mk.injEq] at hp\n    omega\n  unfold decode\n  rw [cells_slot z 0 44232 p.1 hb]\n  simpa only [Nat.zero_add] using congrArg some hv\n\n/-- Exact addressed rows and all eight original assignments give the\naccepted First228 and the same owned prefix, with its physical62-cell tail. -/\ntheorem flat_owned_first228_prefix (z : Nat → Nat)\n    (hrows : FlatRows z) (hown : FlatOwned174 z) :\n    N228Construction.First228 (word64 (decode z)) ∧\n      ∃ T : List Nat, T.length = 62 ∧ word64 (decode z) 0 = [17,4] ++ T :=\n  owned_vector_first228_prefix _ (flat_rows_vector_rows z hrows)\n    (flat_owned_vector z hown)\n\n#print axioms flat_output_width\n#print axioms carry_address_bounds\n#print axioms decode_length\n#print axioms decoded_word\n#print axioms flat_rows_vector_rows\n#print axioms flat_rows_first228\n#print axioms flat_rows_last_edge\n#print axioms flat_lap_address\n#print axioms flat_owned_vector\n#print axioms flat_owned_first228_prefix\n\nend N76LiteralBridge.FlatValuation\n",
-  "endpoints": [
-    "N76LiteralBridge.FlatValuation.flat_output_width",
-    "N76LiteralBridge.FlatValuation.carry_address_bounds",
-    "N76LiteralBridge.FlatValuation.decode_length",
-    "N76LiteralBridge.FlatValuation.decoded_word",
-    "N76LiteralBridge.FlatValuation.flat_rows_vector_rows",
-    "N76LiteralBridge.FlatValuation.flat_rows_first228",
-    "N76LiteralBridge.FlatValuation.flat_rows_last_edge",
-    "N76LiteralBridge.FlatValuation.flat_lap_address",
-    "N76LiteralBridge.FlatValuation.flat_owned_vector",
-    "N76LiteralBridge.FlatValuation.flat_owned_first228_prefix"
+  "failed_source_text": "import P196.N76LiteralBridge.FrozenVector\n\n/-! Addressed rows for the frozen width64, period228 integer formulation.\nThe valuation is total on natural addresses; only addresses below44232 are\nused. It is not a domain-mask array. The q, low-carry and high-carry blocks\nare addressed independently. No LinearRows or VectorRows228 premise is used.\nThis is a mathematical valuation adapter, not Python/NumPy/CSP semantics. -/\nnamespace N76LiteralBridge.FlatValuation\n\nopen N76LiteralBridge.IntegerRows\nopen N76LiteralBridge.FrozenVector\n\nset_option Elab.async false\nset_option maxHeartbeats 8000000\n\nabbrev LiteralFrame := N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame\n\ndef lowIndex (t j : Nat) : Nat := 14592 + 65 * t + j\ndef highIndex (t j : Nat) : Nat := 29412 + 65 * t + j\n\ndef qValue (z : Nat → Nat) (t j : Nat) : Nat := z (qIndex t j)\ndef lowValue (z : Nat → Nat) (t j : Nat) : Nat := z (lowIndex t j)\ndef highValue (z : Nat → Nat) (t j : Nat) : Nat := z (highIndex t j)\n\n/-- An exact finite slice, with no default lookup and no truncated zip. -/\ndef cells {α : Type} (f : Nat → α) (s : Nat) : Nat → List α\n  | 0 => []\n  | n + 1 => f s :: cells f (s + 1) n\n\n/-- The same indexed values in descending order. -/\ndef backCells {α : Type} (f : Nat → α) : Nat → List α\n  | 0 => []\n  | n + 1 => f n :: backCells f n\n\ndef decode (z : Nat → Nat) : List Nat := cells z 0 44232\ndef qCells (z : Nat → Nat) (t : Nat) : List Nat := cells (qValue z t) 0 64\ndef lowCarries (z : Nat → Nat) (t : Nat) : List Nat := cells (lowValue z t) 0 65\ndef highCarries (z : Nat → Nat) (t : Nat) : List Nat := backCells (highValue z t) 65\n\ndef lowResidual (z : Nat → Nat) (t j : Nat) : Int :=\n  (qValue z t j : Int) + (lowValue z t j : Int) -\n    10 * (lowValue z t (j + 1) : Int)\n\ndef highResidual (z : Nat → Nat) (t j : Nat) : Int :=\n  (qValue z t j : Int) + (highValue z t (j + 1) : Int) -\n    10 * (highValue z t j : Int)\n\n/-- The original dl plus lowHead affine columns, controlled by l(t,64). -/\ndef lowColumns (z : Nat → Nat) (t : Nat) : List Int :=\n  let f := tableFrame (t % 76)\n  cells (lowResidual z t) 0 64 ++\n    linearPadding f.lowHead0 f.lowHead1 (lowValue z t 64)\n\n/-- The original highLeft, dh, highRight columns in output order.\nhighLeft uses h(t,0); highRight uses l(t,64), as in the original rows. -/\ndef highColumns (z : Nat → Nat) (t : Nat) : List Int :=\n  let f := tableFrame (t % 76)\n  linearPadding f.highLeft0 f.highLeft1 (highValue z t 0) ++\n    (cells (highResidual z t) 0 64 ++\n      linearPadding f.highRight0 f.highRight1 (lowValue z t 64))\n\n/-- Both literal borders and all64 addressed cells of the same next word. -/\ndef targetColumns (z : Nat → Nat) (t : Nat) : List Int :=\n  let f := tableFrame (t % 76)\n  castWord f.targetLeft ++\n    (cells (fun j => (qValue z (t + 1) j : Int)) 0 64 ++\n      castWord f.targetRight)\n\n/-- One scalar equality per complete aligned output column. Any length\nmismatch fails; a shortened zip cannot discharge this predicate. -/\ndef SumRows : List Int → List Int → List Int → Prop\n  | [], [], [] => True\n  | a :: A, b :: B, c :: C => a + b = c ∧ SumRows A B C\n  | _, _, _ => False\n\n/-- The independently addressed bounds and equations of the44232-cell\nnatural valuation. Exit conditions retain the original lower/upper bounds.\nThe output rows use addressed residuals, affine pads and the full next word. -/\nstructure FlatRows (z : Nat → Nat) : Prop where\n  q_bound : ∀ t, t < 228 → ∀ j, j < 64 → qValue z t j ≤ 18\n  low_bit : ∀ t, t < 228 → ∀ j, j ≤ 64 → lowValue z t j ≤ 1\n  high_bit : ∀ t, t < 228 → ∀ j, j ≤ 64 → highValue z t j ≤ 1\n  low_input : ∀ t, t < 228 → lowValue z t 0 = (tableFrame (t % 76)).lowIn\n  high_input : ∀ t, t < 228 → highValue z t 64 = (tableFrame (t % 76)).highIn\n  prefix_zero : ∀ t, t < 228 → (tableFrame (t % 76)).prefix0 = false →\n    1 ≤ highValue z t 0\n  prefix_one : ∀ t, t < 228 → (tableFrame (t % 76)).prefix1 = false →\n    highValue z t 0 ≤ 0\n  suffix_zero : ∀ t, t < 228 → (tableFrame (t % 76)).suffix0 = false →\n    1 ≤ lowValue z t 64\n  suffix_one : ∀ t, t < 228 → (tableFrame (t % 76)).suffix1 = false →\n    lowValue z t 64 ≤ 0\n  low_digit : ∀ t, t < 228 → ∀ j, j < 64 →\n    0 ≤ lowResidual z t j ∧ lowResidual z t j ≤ 9\n  high_digit : ∀ t, t < 228 → ∀ j, j < 64 →\n    0 ≤ highResidual z t j ∧ highResidual z t j ≤ 9\n  full_output : ∀ t, t < 228 →\n    SumRows (lowColumns z t) (highColumns z t) (targetColumns z t)\n\n/-- The exact eight ordered constraints act on values, not domain masks. -/\ndef FlatOwned174 (z : Nat → Nat) : Prop :=\n  ∀ p ∈ ownedAssignments, z p.1 = p.2\n\nprivate theorem cells_length {α : Type} (f : Nat → α) (s n : Nat) :\n    (cells f s n).length = n := by\n  induction n generalizing s with\n  | zero => rfl\n  | succ n ih => simp only [cells, List.length_cons, ih]\n\nprivate theorem cells_snoc {α : Type} (f : Nat → α) (s n : Nat) :\n    cells f s (n + 1) = cells f s n ++ [f (s + n)] := by\n  induction n generalizing s with\n  | zero => simp [cells]\n  | succ n ih =>\n      change f s :: cells f (s + 1) (n + 1) =\n        (f s :: cells f (s + 1) n) ++ [f (s + (n + 1))]\n      have hs : (s + 1) + n = s + (n + 1) := by omega\n      simpa only [hs] using congrArg (List.cons (f s)) (ih (s + 1))\n\nprivate theorem cells_reverse {α : Type} (f : Nat → α) (n : Nat) :\n    (cells f 0 n).reverse = backCells f n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n      rw [cells_snoc, List.reverse_append]\n      simp only [List.reverse_cons, List.reverse_nil, List.nil_append,\n        Nat.zero_add, ih, backCells]\n\nprivate theorem cells_map {α β : Type} (f : Nat → α) (g : α → β) (s n : Nat) :\n    (cells f s n).map g = cells (fun j => g (f j)) s n := by\n  induction n generalizing s with\n  | zero => rfl\n  | succ n ih => simp only [cells, List.map_cons, ih]\n\nprivate theorem cells_shift {α : Type} (f : Nat → α) (a s n : Nat) :\n    cells (fun j => f (a + j)) s n = cells f (a + s) n := by\n  induction n generalizing s with\n  | zero => rfl\n  | succ n ih => simp only [cells, ih, Nat.add_assoc]\n\nprivate theorem take_cells {α : Type} (f : Nat → α) (s n k : Nat)\n    (hk : k ≤ n) : (cells f s n).take k = cells f s k := by\n  induction k generalizing s n with\n  | zero => rfl\n  | succ k ih =>\n      cases n with\n      | zero => omega\n      | succ n =>\n          change f s :: (cells f (s + 1) n).take k =\n            f s :: cells f (s + 1) k\n          exact congrArg (List.cons (f s)) (ih (s + 1) n (by omega))\n\nprivate theorem drop_cells {α : Type} (f : Nat → α) (s n k : Nat)\n    (hk : k ≤ n) :\n    (cells f s n).drop k = cells f (s + k) (n - k) := by\n  induction k generalizing s n with\n  | zero => simp only [List.drop_zero, Nat.add_zero, Nat.sub_zero]\n  | succ k ih =>\n      cases n with\n      | zero => omega\n      | succ n =>\n          change (cells f (s + 1) n).drop k =\n            cells f (s + (k + 1)) (n - k)\n          have hs : (s + 1) + k = s + (k + 1) := by omega\n          simpa only [hs] using ih (s + 1) n (by omega)\n\nprivate theorem cells_slot {α : Type} (f : Nat → α) (s n j : Nat)\n    (hj : j < n) : (cells f s n)[j]? = some (f (s + j)) := by\n  induction j generalizing s n with\n  | zero =>\n      cases n with\n      | zero => omega\n      | succ n => rfl\n  | succ j ih =>\n      cases n with\n      | zero => omega\n      | succ n =>\n          change (cells f (s + 1) n)[j]? = some (f (s + (j + 1)))\n          have hs : (s + 1) + j = s + (j + 1) := by omega\n          simpa only [hs] using ih (s + 1) n (by omega)\n\nprivate theorem cells_forall {α : Type} (f : Nat → α) (s n : Nat)\n    (P : α → Prop) (h : ∀ j, s ≤ j → j < s + n → P (f j)) :\n    ∀ a ∈ cells f s n, P a := by\n  induction n generalizing s with\n  | zero =>\n      intro a ha\n      simp only [cells, List.not_mem_nil] at ha\n  | succ n ih =>\n      intro a ha\n      rcases List.mem_cons.mp ha with ha | ha\n      · subst a\n        exact h s (by omega) (by omega)\n      · exact ih (s + 1) (fun j hj0 hj1 => h j (by omega) (by omega)) a ha\n\nprivate theorem cells_last {α : Type} (f : Nat → α) (s n : Nat) (d : α) :\n    (cells f s (n + 1)).getLastD d = f (s + n) := by\n  rw [cells_snoc, List.getLastD_concat]\n\nprivate theorem backCells_last {α : Type} (f : Nat → α) (n : Nat) (d : α) :\n    (backCells f (n + 1)).getLastD d = f 0 := by\n  induction n generalizing d with\n  | zero => rfl\n  | succ n ih =>\n      change (f (n + 1) :: backCells f (n + 1)).getLastD d = f 0\n      rw [List.getLastD_cons]\n      exact ih (f (n + 1))\n\nprivate theorem forward_carry_rows (q c : Nat → Nat) (s n : Nat)\n    (h : ∀ j, s ≤ j → j < s + n →\n      0 ≤ (q j : Int) + (c j : Int) - 10 * (c (j + 1) : Int) ∧\n      (q j : Int) + (c j : Int) - 10 * (c (j + 1) : Int) ≤ 9) :\n    CarryRows (cells q s n) (cells c s (n + 1)) := by\n  induction n generalizing s with\n  | zero => trivial\n  | succ n ih =>\n      obtain ⟨h0, h9⟩ := h s (by omega) (by omega)\n      exact ⟨h0, h9,\n        ih (s + 1) (fun j hj0 hj1 => h j (by omega) (by omega))⟩\n\nprivate theorem backward_carry_rows (q c : Nat → Nat) (n : Nat)\n    (h : ∀ j, j < n →\n      0 ≤ (q j : Int) + (c (j + 1) : Int) - 10 * (c j : Int) ∧\n      (q j : Int) + (c (j + 1) : Int) - 10 * (c j : Int) ≤ 9) :\n    CarryRows (backCells q n) (backCells c (n + 1)) := by\n  induction n with\n  | zero => trivial\n  | succ n ih =>\n      obtain ⟨h0, h9⟩ := h n (by omega)\n      exact ⟨h0, h9, ih (fun j hj => h j (by omega))⟩\n\nprivate theorem forward_residuals (q c : Nat → Nat) (s n : Nat) :\n    residuals (cells q s n) (cells c s (n + 1)) =\n      cells (fun j => (q j : Int) + (c j : Int) -\n        10 * (c (j + 1) : Int)) s n := by\n  induction n generalizing s with\n  | zero => rfl\n  | succ n ih => simp only [cells, residuals, ih]\n\nprivate theorem backward_residuals (q c : Nat → Nat) (n : Nat) :\n    residuals (backCells q n) (backCells c (n + 1)) =\n      backCells (fun j => (q j : Int) + (c (j + 1) : Int) -\n        10 * (c j : Int)) n := by\n  induction n with\n  | zero => rfl\n  | succ n ih => simp only [backCells, residuals, ih]\n\nprivate theorem sum_rows_sound (A B C : List Int) (h : SumRows A B C) :\n    List.zipWith (· + ·) A B = C := by\n  induction A generalizing B C with\n  | nil =>\n      cases B <;> cases C <;> simp_all [SumRows]\n  | cons a A ih =>\n      cases B with\n      | nil => cases C <;> simp_all [SumRows]\n      | cons b B =>\n          cases C with\n          | nil => simp [SumRows] at h\n          | cons c C =>\n              obtain ⟨hab, ht⟩ := h\n              change (a + b) :: List.zipWith (· + ·) A B = c :: C\n              rw [hab, ih B C ht]\n\nprivate theorem padding_length (A B : List Nat) (c : Nat)\n    (h : A.length = B.length) : (linearPadding A B c).length = A.length := by\n  induction A generalizing B with\n  | nil =>\n      cases B with\n      | nil => rfl\n      | cons b B => simp at h\n  | cons a A ih =>\n      cases B with\n      | nil => simp at h\n      | cons b B =>\n          have ht : A.length = B.length := by simpa using h\n          simpa only [linearPadding, List.zipWith_cons_cons, List.length_cons]\n            using congrArg Nat.succ (ih B ht)\n\ndef FrameShape (f : LiteralFrame) : Prop :=\n  f.lowHead0.length = 1 ∧ f.lowHead1.length = 1 ∧\n  f.highLeft0.length = f.highLeft1.length ∧\n  f.highRight0.length = f.highRight1.length ∧\n  f.highLeft0.length + f.highRight0.length = 1 ∧\n  f.targetLeft.length + f.targetRight.length = 1\n\nprivate theorem table_shape (t : Nat) (ht : t < 76) : FrameShape (tableFrame t) := by\n  have h : ∀ i : Fin 76, FrameShape (tableFrame i.val) := by\n    unfold FrameShape\n    decide\n  exact h ⟨t, ht⟩\n\n/-- Exactly65 equations include both borders and the complete64-cell target. -/\ntheorem flat_output_width (z : Nat → Nat) (t : Nat) :\n    (lowColumns z t).length = 65 ∧\n    (highColumns z t).length = 65 ∧\n    (targetColumns z t).length = 65 := by\n  obtain ⟨hl0, hl1, hhl, hhr, hh, ht⟩ :=\n    table_shape (t % 76) (Nat.mod_lt _ (by decide))\n  have hl : (tableFrame (t % 76)).lowHead0.length =\n      (tableFrame (t % 76)).lowHead1.length := hl0.trans hl1.symm\n  have hlow := padding_length (tableFrame (t % 76)).lowHead0\n    (tableFrame (t % 76)).lowHead1 (lowValue z t 64) hl\n  have hleft := padding_length (tableFrame (t % 76)).highLeft0\n    (tableFrame (t % 76)).highLeft1 (highValue z t 0) hhl\n  have hright := padding_length (tableFrame (t % 76)).highRight0\n    (tableFrame (t % 76)).highRight1 (lowValue z t 64) hhr\n  simp only [lowColumns, highColumns, targetColumns, List.length_append,\n    cells_length, hlow, hleft, hright, castWord, List.length_map]\n  omega\n\n/-- Every addressed carry lies in its original disjoint44232-cell block. -/\ntheorem carry_address_bounds (t j : Nat) (ht : t < 228) (hj : j ≤ 64) :\n    14592 ≤ lowIndex t j ∧ lowIndex t j < 29412 ∧\n    29412 ≤ highIndex t j ∧ highIndex t j < 44232 := by\n  unfold lowIndex highIndex\n  omega\n\ntheorem decode_length (z : Nat → Nat) : (decode z).length = 44232 :=\n  cells_length z 0 44232\n\n/-- The decoded word uses precisely the original q address, without an\nindependent or existentially chosen word sequence. -/\ntheorem decoded_word (z : Nat → Nat) (t : Nat) :\n    word64 (decode z) t = qCells z t := by\n  have hm : t % 228 < 228 := Nat.mod_lt _ (by decide)\n  have hstart : (t % 228) * 64 ≤ 44232 := by omega\n  have hsize : 64 ≤ 44232 - (t % 228) * 64 := by omega\n  have hq : qCells z t = cells z ((t % 228) * 64) 64 := by\n    unfold qCells qValue qIndex\n    simpa only [Nat.add_zero] using cells_shift z ((t % 228) * 64) 0 64\n  rw [hq]\n  unfold word64 decode\n  rw [drop_cells z 0 44232 ((t % 228) * 64) hstart]\n  simpa only [Nat.zero_add] using\n    take_cells z ((t % 228) * 64) (44232 - (t % 228) * 64) 64 hsize\n\nprivate theorem addressed_linear_row (z : Nat → Nat) (h : FlatRows z)\n    (t : Nat) (ht : t < 228) :\n    LinearRows (tableFrame (t % 76)) (qCells z t) (qCells z (t + 1)) := by\n  have hb : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.bounded\n      (qCells z t) :=\n    cells_forall (qValue z t) 0 64 (fun a => a ≤ 18)\n      (fun j _ hj => h.q_bound t ht j (by omega))\n  have hl : CarryRows (qCells z t) (lowCarries z t) :=\n    forward_carry_rows (qValue z t) (lowValue z t) 0 64\n      (fun j _ hj => h.low_digit t ht j (by omega))\n  have hh : CarryRows (qCells z t).reverse (highCarries z t) := by\n    unfold qCells highCarries\n    rw [cells_reverse]\n    exact backward_carry_rows (qValue z t) (highValue z t) 64\n      (fun j hj => h.high_digit t ht j hj)\n  have hlb : ∀ a ∈ lowCarries z t, a ≤ 1 :=\n    cells_forall (lowValue z t) 0 65 (fun a => a ≤ 1)\n      (fun j _ hj => h.low_bit t ht j (by omega))\n  have hhb : ∀ a ∈ highCarries z t, a ≤ 1 := by\n    intro a ha\n    have he : highCarries z t = (cells (highValue z t) 0 65).reverse :=\n      (cells_reverse (highValue z t) 65).symm\n    rw [he] at ha\n    exact cells_forall (highValue z t) 0 65 (fun a => a ≤ 1)\n      (fun j _ hj => h.high_bit t ht j (by omega))\n      a (List.mem_reverse.mp ha)\n  have elo : (lowCarries z t).getLastD 0 = lowValue z t 64 :=\n    cells_last (lowValue z t) 0 64 0\n  have ehi : (highCarries z t).getLastD 0 = highValue z t 0 :=\n    backCells_last (highValue z t) 64 0\n  have lr : residuals (qCells z t) (lowCarries z t) =\n      cells (lowResidual z t) 0 64 :=\n    forward_residuals (qValue z t) (lowValue z t) 0 64\n  have hr : (residuals (qCells z t).reverse (highCarries z t)).reverse =\n      cells (highResidual z t) 0 64 := by\n    unfold qCells highCarries\n    rw [cells_reverse, backward_residuals, ← cells_reverse, List.reverse_reverse]\n  refine ⟨hb, lowCarries z t, highCarries z t,\n    h.low_input t ht, h.high_input t ht, hl, hh, hlb, hhb, ?_, ?_, ?_⟩\n  · rw [ehi]\n    constructor\n    · intro hp\n      have h0 := h.prefix_zero t ht hp\n      have h1 := h.high_bit t ht 0 (by decide)\n      omega\n    · intro hp\n      have h0 := h.prefix_one t ht hp\n      omega\n  · rw [elo]\n    constructor\n    · intro hs\n      have h0 := h.suffix_zero t ht hs\n      have h1 := h.low_bit t ht 64 (by decide)\n      omega\n    · intro hs\n      have h0 := h.suffix_one t ht hs\n      omega\n  · unfold linearWindow\n    rw [lr, hr, elo, ehi]\n    have hout := sum_rows_sound _ _ _ (h.full_output t ht)\n    have htarget : targetColumns z t =\n        castWord ((tableFrame (t % 76)).targetLeft ++\n          qCells z (t + 1) ++ (tableFrame (t % 76)).targetRight) := by\n      simp only [targetColumns, qCells, castWord, List.map_append,\n        cells_map, List.append_assoc]\n    exact hout.trans htarget\n\n/-- The original addressed constraints construct the complete accepted\nrow witnesses; neither LinearRows nor VectorRows228 is a premise. -/\ntheorem flat_rows_vector_rows (z : Nat → Nat) (h : FlatRows z) :\n    VectorRows228 (decode z) := by\n  refine ⟨?_, ?_⟩\n  · rw [decode_length]\n    decide\n  · intro t ht\n    rw [decoded_word, decoded_word]\n    exact addressed_linear_row z h t ht\n\ntheorem flat_rows_first228 (z : Nat → Nat) (h : FlatRows z) :\n    N228Construction.First228 (word64 (decode z)) :=\n  integer_rows228_original _ (vector_rows_integer_rows _ (flat_rows_vector_rows z h))\n\n/-- The final physical edge returns to the same decoded root word. -/\ntheorem flat_rows_last_edge (z : Nat → Nat) (h : FlatRows z) :\n    LinearRows (tableFrame 75) (word64 (decode z) 227) (word64 (decode z) 0) :=\n  vector_rows_last_edge _ (flat_rows_vector_rows z h)\n\n/-- Each independent lap has its own original q-block offset. -/\ntheorem flat_lap_address (z : Nat → Nat) (k : Fin 3) (j : Nat) :\n    qValue z (76 * k.val) j = z (4864 * k.val + j) := by\n  unfold qValue\n  rw [qIndex_lap]\n\ntheorem flat_owned_vector (z : Nat → Nat) (h : FlatOwned174 z) :\n    Owned174 (decode z) := by\n  intro p hp\n  have hv := h p hp\n  have hb : p.1 < 44232 := by\n    rcases p with ⟨i, a⟩\n    simp only [ownedAssignments, List.mem_cons, List.not_mem_nil,\n      or_false, Prod.mk.injEq] at hp\n    omega\n  unfold decode\n  rw [cells_slot z 0 44232 p.1 hb]\n  simpa only [Nat.zero_add] using congrArg some hv\n\n/-- Exact addressed rows and all eight original assignments give the\naccepted First228 and the same owned prefix, with its physical62-cell tail. -/\ntheorem flat_owned_first228_prefix (z : Nat → Nat)\n    (hrows : FlatRows z) (hown : FlatOwned174 z) :\n    N228Construction.First228 (word64 (decode z)) ∧\n      ∃ T : List Nat, T.length = 62 ∧ word64 (decode z) 0 = [17,4] ++ T :=\n  owned_vector_first228_prefix _ (flat_rows_vector_rows z hrows)\n    (flat_owned_vector z hown)\n\n#print axioms flat_output_width\n#print axioms carry_address_bounds\n#print axioms decode_length\n#print axioms decoded_word\n#print axioms flat_rows_vector_rows\n#print axioms flat_rows_first228\n#print axioms flat_rows_last_edge\n#print axioms flat_lap_address\n#print axioms flat_owned_vector\n#print axioms flat_owned_first228_prefix\n\nend N76LiteralBridge.FlatValuation\n",
+  "failed_source_preparation": {
+    "bytes": 31345,
+    "sha256": "27ea5fdb69181ec07b8b783dae38ecec17bf26ced81ff313e4f8deb8664e4f96",
+    "git_blob": "981f62c0ce5c8d4ec3fdba82ad6461e903b9af0c"
+  },
+  "prior_independent_source_review": {
+    "bytes": 19348,
+    "sha256": "d0fdbffafbd856b64ea84d813d5a4f8ea90b8c81a46335c6ee23bc03986cbe24",
+    "git_blob": "e3b91adabf3aa8e8896985c4bc4025ddcecb4b34"
+  },
+  "actual_failed_attempt": {
+    "bytes": 19913,
+    "sha256": "bda0759f05750663f0b7c56a8a446166ee1d50f096d619625da999d901898dd3",
+    "git_blob": "2d8348c9f0f9ac89e85cd85a4b6a20f1172a4ab5"
+  },
+  "full_original_job_log": {
+    "bytes": 1147203,
+    "sha256": "1d7dae5286b863f67d2eb97900b1cc6ab70d0f558e4abfe15c6b8c2f8c99d895",
+    "git_blob": "712a8a47a93d11417168f0a5b3ec02333433463d"
+  },
+  "actual_report": {
+    "bytes": 793144,
+    "sha256": "683cdbd84a14eeae160daf7e680372e2ef4540d4b407644ca5c0efe0db06e129",
+    "git_blob": "fe91d7528fc781ff4263eff454a9946deec2ec07"
+  },
+  "actual_source_bound_receipt": {
+    "bytes": 7499,
+    "sha256": "ded8fbe9921654ee3e08e6a718a2f4680a707c38139c7f23a1b39fe313387a01",
+    "git_blob": "3388f77fb62f5a38fdb0a4ef0f0c38a8f3e19196"
+  },
+  "exact_edits": [
+    {
+      "label": "close singleton append by the verified core rewrite",
+      "old": "        Nat.zero_add, ih, backCells]\n",
+      "new": "        Nat.zero_add, ih, backCells, List.singleton_append]\n",
+      "count": 1
+    },
+    {
+      "label": "normalize successor subtraction before the existing drop change",
+      "old": "      | succ n =>\n          change (cells f (s + 1) n).drop k =\n            cells f (s + (k + 1)) (n - k)\n",
+      "new": "      | succ n =>\n          have hn : n + 1 - (k + 1) = n - k := by omega\n          rw [hn]\n          change (cells f (s + 1) n).drop k =\n            cells f (s + (k + 1)) (n - k)\n",
+      "count": 1
+    },
+    {
+      "label": "apply the forward induction hypothesis with cons congruence",
+      "old": "  | succ n ih => simp only [cells, residuals, ih]\n",
+      "new": "  | succ n ih =>\n      exact congrArg (List.cons ((q s : Int) + (c s : Int) -\n        10 * (c (s + 1) : Int))) (ih (s + 1))\n",
+      "count": 1
+    },
+    {
+      "label": "apply the backward induction hypothesis with cons congruence",
+      "old": "  | succ n ih => simp only [backCells, residuals, ih]\n",
+      "new": "  | succ n ih =>\n      exact congrArg (List.cons ((q n : Int) + (c (n + 1) : Int) -\n        10 * (c n : Int))) ih\n",
+      "count": 1
+    },
+    {
+      "label": "close the exact definitional highResidual equation",
+      "old": "    rw [cells_reverse, backward_residuals, ← cells_reverse, List.reverse_reverse]\n",
+      "new": "    rw [cells_reverse, backward_residuals, ← cells_reverse, List.reverse_reverse]\n    rfl\n",
+      "count": 1
+    }
   ],
-  "endpoint_statement_hashes": {
+  "all_forward_and_inverse_exact": true,
+  "public_statement_hashes": {
     "N76LiteralBridge.FlatValuation.flat_output_width": {
-      "text": "theorem flat_output_width (z : Nat → Nat) (t : Nat) :\n    (lowColumns z t).length = 65 ∧\n    (highColumns z t).length = 65 ∧\n    (targetColumns z t).length = 65",
       "bytes": 166,
       "sha256": "acb0ecac82209fe064553eb8b71d4e1f2a064a11a001831dc4ee2adb7c5e2f70",
-      "git_blob": "4fc1c28afb838f33b11494e9bb489793797ec112"
+      "git_blob": "4fc1c28afb838f33b11494e9bb489793797ec112",
+      "text": "theorem flat_output_width (z : Nat → Nat) (t : Nat) :\n    (lowColumns z t).length = 65 ∧\n    (highColumns z t).length = 65 ∧\n    (targetColumns z t).length = 65"
     },
     "N76LiteralBridge.FlatValuation.carry_address_bounds": {
-      "text": "theorem carry_address_bounds (t j : Nat) (ht : t < 228) (hj : j ≤ 64) :\n    14592 ≤ lowIndex t j ∧ lowIndex t j < 29412 ∧\n    29412 ≤ highIndex t j ∧ highIndex t j < 44232",
       "bytes": 183,
       "sha256": "29eddf1c7c3ced7777ff21923f215b649271f9217453b0214bda90d5aa2733bc",
-      "git_blob": "3a759a245d48d23b7234a7c9894ba12c711c3f97"
+      "git_blob": "3a759a245d48d23b7234a7c9894ba12c711c3f97",
+      "text": "theorem carry_address_bounds (t j : Nat) (ht : t < 228) (hj : j ≤ 64) :\n    14592 ≤ lowIndex t j ∧ lowIndex t j < 29412 ∧\n    29412 ≤ highIndex t j ∧ highIndex t j < 44232"
     },
     "N76LiteralBridge.FlatValuation.decode_length": {
-      "text": "theorem decode_length (z : Nat → Nat) : (decode z).length = 44232",
       "bytes": 67,
       "sha256": "948a9098ad5239b17c078dd1972ba048cebe9c73e0f61e0ad53a70daab5ffea7",
-      "git_blob": "01ecd92721c0bcdb12f9c3661ccffab39ce325ab"
+      "git_blob": "01ecd92721c0bcdb12f9c3661ccffab39ce325ab",
+      "text": "theorem decode_length (z : Nat → Nat) : (decode z).length = 44232"
     },
     "N76LiteralBridge.FlatValuation.decoded_word": {
-      "text": "theorem decoded_word (z : Nat → Nat) (t : Nat) :\n    word64 (decode z) t = qCells z t",
       "bytes": 87,
       "sha256": "f17dd36d673b0148d07ea691492ff161c82543e3692b1d3119c58a2306a9649a",
-      "git_blob": "46a4d18af89f13116d7bd17c74996c4acc921b5d"
+      "git_blob": "46a4d18af89f13116d7bd17c74996c4acc921b5d",
+      "text": "theorem decoded_word (z : Nat → Nat) (t : Nat) :\n    word64 (decode z) t = qCells z t"
     },
     "N76LiteralBridge.FlatValuation.flat_rows_vector_rows": {
-      "text": "theorem flat_rows_vector_rows (z : Nat → Nat) (h : FlatRows z) :\n    VectorRows228 (decode z)",
       "bytes": 95,
       "sha256": "e6a7e8ae02a06d02e537c09ec1c0e162eb74701d31e52b04a565cf41fdc8e173",
-      "git_blob": "82836f1406436d2d5ae7c1559368c6a71cdcfcd3"
+      "git_blob": "82836f1406436d2d5ae7c1559368c6a71cdcfcd3",
+      "text": "theorem flat_rows_vector_rows (z : Nat → Nat) (h : FlatRows z) :\n    VectorRows228 (decode z)"
     },
     "N76LiteralBridge.FlatValuation.flat_rows_first228": {
-      "text": "theorem flat_rows_first228 (z : Nat → Nat) (h : FlatRows z) :\n    N228Construction.First228 (word64 (decode z))",
       "bytes": 113,
       "sha256": "2cfcdc6b08432bb7a4fc7b32ba63ac98304713fd8e5c374b872c6857178ec6fa",
-      "git_blob": "ec93cde81069d4c8e29156841103fe51f780738c"
+      "git_blob": "ec93cde81069d4c8e29156841103fe51f780738c",
+      "text": "theorem flat_rows_first228 (z : Nat → Nat) (h : FlatRows z) :\n    N228Construction.First228 (word64 (decode z))"
     },
     "N76LiteralBridge.FlatValuation.flat_rows_last_edge": {
-      "text": "theorem flat_rows_last_edge (z : Nat → Nat) (h : FlatRows z) :\n    LinearRows (tableFrame 75) (word64 (decode z) 227) (word64 (decode z) 0)",
       "bytes": 141,
       "sha256": "e75b48dd6e6d3c81bba63ed21099e3abdbfbb61aa5aa9bedd97a3fe44fabecd5",
-      "git_blob": "0e7e2e254bc923357b0ad44c29e15d02ec368a8f"
+      "git_blob": "0e7e2e254bc923357b0ad44c29e15d02ec368a8f",
+      "text": "theorem flat_rows_last_edge (z : Nat → Nat) (h : FlatRows z) :\n    LinearRows (tableFrame 75) (word64 (decode z) 227) (word64 (decode z) 0)"
     },
     "N76LiteralBridge.FlatValuation.flat_lap_address": {
-      "text": "theorem flat_lap_address (z : Nat → Nat) (k : Fin 3) (j : Nat) :\n    qValue z (76 * k.val) j = z (4864 * k.val + j)",
       "bytes": 117,
       "sha256": "22687ef39603cff08b3227ba2ffa465c5c2b5e4c224c1761c047b33ddc9708f0",
-      "git_blob": "b445f720c6e7c2b295c8fdf3b9fd884a281d81b2"
+      "git_blob": "b445f720c6e7c2b295c8fdf3b9fd884a281d81b2",
+      "text": "theorem flat_lap_address (z : Nat → Nat) (k : Fin 3) (j : Nat) :\n    qValue z (76 * k.val) j = z (4864 * k.val + j)"
     },
     "N76LiteralBridge.FlatValuation.flat_owned_vector": {
-      "text": "theorem flat_owned_vector (z : Nat → Nat) (h : FlatOwned174 z) :\n    Owned174 (decode z)",
       "bytes": 90,
       "sha256": "3c28dddc1163c29a74de32139bf5c35d5b0d39ffd647b9190626d94514b08598",
-      "git_blob": "20eb4a7b6fa6c3f65ab5d98f3cceddba372accbf"
+      "git_blob": "20eb4a7b6fa6c3f65ab5d98f3cceddba372accbf",
+      "text": "theorem flat_owned_vector (z : Nat → Nat) (h : FlatOwned174 z) :\n    Owned174 (decode z)"
     },
     "N76LiteralBridge.FlatValuation.flat_owned_first228_prefix": {
-      "text": "theorem flat_owned_first228_prefix (z : Nat → Nat)\n    (hrows : FlatRows z) (hown : FlatOwned174 z) :\n    N228Construction.First228 (word64 (decode z)) ∧\n      ∃ T : List Nat, T.length = 62 ∧ word64 (decode z) 0 = [17,4] ++ T",
       "bytes": 233,
       "sha256": "f426733a0228341a0eb03c082c10d8707a2e41f5764c15f42962af20116b27df",
-      "git_blob": "7f71ce53e02b00c6d76c1c6b87b5999486a376a2"
+      "git_blob": "7f71ce53e02b00c6d76c1c6b87b5999486a376a2",
+      "text": "theorem flat_owned_first228_prefix (z : Nat → Nat)\n    (hrows : FlatRows z) (hown : FlatOwned174 z) :\n    N228Construction.First228 (word64 (decode z)) ∧\n      ∃ T : List Nat, T.length = 62 ∧ word64 (decode z) 0 = [17,4] ++ T"
     }
   },
-  "direct_dependency": {
-    "module": "P196.N76LiteralBridge.FrozenVector",
-    "source": {
-      "bytes": 5380,
-      "sha256": "d52dcd22d3823f2d90a3f9ef030de21711657ab074ff0f76d01658728bebec11",
-      "git_blob": "246303b19a7d6a57d3188d3d9c4d2afcfd272b67"
+  "private_statement_hashes": {
+    "cells_reverse": {
+      "bytes": 112,
+      "sha256": "f041ca4ac217ef0766e7f3c9d48da9297423bf963aa3a59ad868a302d20dde97",
+      "git_blob": "939e10f2471ef260afb9c7e045d338956db56f95"
     },
-    "accepted_handoff": {
-      "bytes": 3623,
-      "sha256": "c96ef27693427ed4d53a86f500ff607a7c1a71e6c563e35702bb06e2229de025",
-      "git_blob": "4a672ca97d5592321fff3d621bb31d067ebcd688"
+    "drop_cells": {
+      "bytes": 141,
+      "sha256": "14da7fd6d7c26efeb2b5206568fc5afb431a76cf17fe5b851723cec0eef71dbf",
+      "git_blob": "576591d4c86a1bd15b9e14d411d798dec4aa8856"
     },
-    "records": {
-      "gate": {
-        "bytes": 10674,
-        "sha256": "bb3e4239d251982d7db722fc7c8354f905241c4ed8795f11cb666e14a7e8bdca",
-        "git_blob": "d386ff4c69ee7a4c9ed474e154c54dcf6d43580c"
-      },
-      "execution": {
-        "bytes": 3458,
-        "sha256": "f2250a46bd83f3897e41734570b28c36ec28b4587e0acfbd4859efa6d9a3119b",
-        "git_blob": "8c27072de080eb6ade6e19f2a3941aa0af813d59"
-      },
-      "peer": {
-        "bytes": 8486,
-        "sha256": "acf7d54ee38d048347fc1868b4611327affaaca1aa7f6731008cda9a2fc5c2c6",
-        "git_blob": "2af07093962c8093fcc121ee239743b6c7a50566"
-      },
-      "frozen": {
-        "bytes": 81787,
-        "sha256": "a872ed36b14f78a6bc6f19e007dba8e005d89d683b48b36d4c54b063ccd171a4",
-        "git_blob": "3e5538ed3d87e9dbef72b687a84caa6669d2fbc4"
-      },
-      "publication": {
-        "bytes": 5229,
-        "sha256": "ae5d088cff35877298072ea13982567135ea3f145a9e68de39071d0a45c17db0",
-        "git_blob": "af67fa53a49c0febd3b2e99cfd9ed5cc4ca466be"
-      }
+    "forward_residuals": {
+      "bytes": 203,
+      "sha256": "d76b223a9b2d1a8d3cbcf11eab0f597e4900efbfa617b6caf3114cd716a1a7ee",
+      "git_blob": "3e8927605b2499bdb8da8bd80ede4b7a360c9a3b"
     },
-    "canonical_commit": "aac97a69ac11f743d60a46ff9235583ed2e76649",
-    "canonical_tree": "2f803b7db390e1778c1eae008d92796701f2bcbd"
-  },
-  "integer_rows_dependency": {
-    "bytes": 9337,
-    "sha256": "c425169b9dee392f9c43f8c3774424d7c77499e0b6937f0f1f9fc2d4fc4f9168",
-    "git_blob": "eb75bfda7b311186e43ad95a02680fe559b4e673"
-  },
-  "original_model": {
-    "bytes": 4786,
-    "sha256": "7eb4dfbf51c0dcdacfcabda07173d5f15f85c66baf173998fb6bb2977d7b8c5f",
-    "git_blob": "404f43bf4fcda54a5b79fd82245febdc7e15d0ff"
-  },
-  "original_domains": {
-    "bytes": 9408,
-    "sha256": "3a2ae4325a07a07af2124d2e1c9cf72137d313d14444a74d8917ba4b7b62c467",
-    "git_blob": "f877b3cd18e20f610e6a943c0d9536c48f2f26ac"
-  },
-  "original_driver_container": {
-    "bytes": 122808,
-    "sha256": "7e47da31098c6d4f0816b67669b33dd6da88dc0746bc8813ad5844f52284456f",
-    "git_blob": "59c7f1a7282165361642c8bb36c0beae075651fc"
-  },
-  "original_correspondence_review": {
-    "bytes": 24758,
-    "sha256": "210c8e610f71a27c704300bd0314e3a3fa7b255d3dd9beca839b3dcbc621d740",
-    "git_blob": "aa0583fa8ae3e2de0fe02ef6f0e3a51958aef2f6"
-  },
-  "original_correspondence_comparison": {
-    "bytes": 201746,
-    "sha256": "a5cf9edf7c05dbef947df74f1182e1880b92a22016597b25c125358edd6702c7",
-    "git_blob": "71d270716efe2c823bf5c8af5249def51525df2c"
-  },
-  "author_audit": {
-    "bytes": 9694,
-    "sha256": "4e17326d466bed018d75f59dee9ede199aa89fc96673a8c6fed82323fb8dff4d",
-    "git_blob": "bf344fbc263f510e3a1624c57e42c7f3a877937d"
-  },
-  "scoped_dedup": {
-    "default_branch_name": {
-      "results": []
+    "backward_residuals": {
+      "bytes": 208,
+      "sha256": "39eee535ee72e3a3f87c6c8444e08c87c35602348eca99d6c0d18c1c8b6d7a0c",
+      "git_blob": "96427e67d4f2f1d3b3eb87d7190c89a121d984ce"
     },
-    "default_branch_endpoint": {
-      "results": []
-    },
-    "actual_accepted_parent_path": {
-      "path": "lean/P196/N76LiteralBridge/FlatValuation.lean",
-      "entry": null,
-      "walk": [
-        {
-          "tree": "2f803b7db390e1778c1eae008d92796701f2bcbd",
-          "name": "lean",
-          "entry": {
-            "path": "lean",
-            "mode": "040000",
-            "type": "tree",
-            "sha": "461b6574dd314b03306375e6b128d6f45eb501e6",
-            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/461b6574dd314b03306375e6b128d6f45eb501e6"
-          }
-        },
-        {
-          "tree": "461b6574dd314b03306375e6b128d6f45eb501e6",
-          "name": "P196",
-          "entry": {
-            "path": "P196",
-            "mode": "040000",
-            "type": "tree",
-            "sha": "5cbd9d6039666a761880033d8763c4c35b36ddb6",
-            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/5cbd9d6039666a761880033d8763c4c35b36ddb6"
-          }
-        },
-        {
-          "tree": "5cbd9d6039666a761880033d8763c4c35b36ddb6",
-          "name": "N76LiteralBridge",
-          "entry": {
-            "path": "N76LiteralBridge",
-            "mode": "040000",
-            "type": "tree",
-            "sha": "c6d14aaf16a24057ec942a03244d43a1569e98e3",
-            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c6d14aaf16a24057ec942a03244d43a1569e98e3"
-          }
-        },
-        {
-          "tree": "c6d14aaf16a24057ec942a03244d43a1569e98e3",
-          "name": "FlatValuation.lean",
-          "entry": null
-        }
-      ]
-    },
-    "peer_lane": "dedup reports no private flat44232 adapter or overlap; source review reserved"
+    "addressed_linear_row": {
+      "bytes": 171,
+      "sha256": "2936cfb27571487a7c854cf78465e32127aae698eeb9085ae6e329a3cc5a1701",
+      "git_blob": "1388aec9c8a19f5266c449bd457c7642ebc8dc5a"
+    }
   },
-  "requested_review_scope": [
-    "independent non-circular addressed mathematical constraints",
-    "exact low/high carry orientation and residual signs",
-    "full-column SumRows and both borders",
-    "finite decoding and eight ordered owned values",
-    "independent3laps and physical227-to-0",
-    "Lean4.19 API and structural proof scripts"
+  "checked_api_inputs": {
+    "list_basic": {
+      "bytes": 86710,
+      "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77",
+      "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64"
+    },
+    "list_lemmas": {
+      "bytes": 148264,
+      "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+      "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+    }
+  },
+  "repair_scope": [
+    {
+      "actual_line": 124,
+      "change": "Use the existing definitional List.singleton_append rewrite after reverse/append simplification."
+    },
+    {
+      "actual_line": 162,
+      "change": "Prove and rewrite the Nat successor-subtraction equality before the same drop/cells definitional change."
+    },
+    {
+      "actual_line": 238,
+      "change": "Use List.cons congruence on the same forward residual induction hypothesis at s+1; recursive inputs and residual formula are unchanged."
+    },
+    {
+      "actual_line": 246,
+      "change": "Use List.cons congruence on the same backward residual induction hypothesis; descending carry order is unchanged."
+    },
+    {
+      "actual_line": 371,
+      "change": "Close the displayed definitional equality with rfl after the unchanged reverse/backward-residual rewrites."
+    }
   ],
-  "source_only": true,
-  "canonical_gate_accepted": false,
-  "compiler_invocations": 0,
-  "predicate_evaluations": 0,
-  "model_or_query_execution": 0,
-  "ref_activations": 0,
-  "P196_status": "UNRESOLVED",
-  "previous_preparation": {
-    "bytes": 29432,
-    "sha256": "927aaf7041a5b59b592fffce3ed12b6cd4c82d823bda0ac357cc2f15b6a1fe6b",
-    "git_blob": "455a6a0bf5cb895dbc357a04b52f9f09cfcbff49"
-  },
-  "explicit_padding_argument_repair": {
-    "old_source": {
-      "bytes": 18716,
-      "sha256": "bc497805f7b462e55ddf25213c7265dc5bcfb808b6d890cf1634319c8a30214d",
-      "git_blob": "a089d8fde195c340690a60d7c6019574141bdc16"
-    },
-    "new_source": {
+  "unchanged_definitions_before_first_private_lemma": true,
+  "unchanged_all10_public_statements": true,
+  "unchanged_all5_affected_private_statements": true,
+  "no_new_finite_predicate_or_domain": true,
+  "existing_Fin76_frame_shape_obligation_unchanged": true,
+  "source_bounds_resources_imports_and_audit_names_unchanged": true,
+  "author_static_review_history": {
+    "status": "READ_ONLY_ASSERTION_FAILED_BEFORE_SOURCE_UPLOAD",
+    "cause": "Extractor searched only := by and crossed a term-style theorem boundary; source text was not changed or uploaded.",
+    "source": {
       "bytes": 19018,
       "sha256": "35a63856111f92d2a09d5d48835c274642b942fb229003572a405f5ebf8cff0c",
       "git_blob": "47ac75e5924a274efbad26c354d324a1740af94a"
     },
-    "before": "  simp only [lowColumns, highColumns, targetColumns, List.length_append,\n    cells_length, padding_length _ _ _ hl, padding_length _ _ _ hhl,\n    padding_length _ _ _ hhr, castWord, List.length_map]\n",
-    "after": "  have hlow := padding_length (tableFrame (t % 76)).lowHead0\n    (tableFrame (t % 76)).lowHead1 (lowValue z t 64) hl\n  have hleft := padding_length (tableFrame (t % 76)).highLeft0\n    (tableFrame (t % 76)).highLeft1 (highValue z t 0) hhl\n  have hright := padding_length (tableFrame (t % 76)).highRight0\n    (tableFrame (t % 76)).highRight1 (lowValue z t 64) hhr\n  simp only [lowColumns, highColumns, targetColumns, List.length_append,\n    cells_length, hlow, hleft, hright, castWord, List.length_map]\n",
-    "inverse_exact": true,
-    "scope": "Three padding_length uses now specify their exact existing exit-carry arguments. This removes unconstrained elaboration holes; statements, predicates and all other proof bytes are unchanged."
-  }
+    "compiler_invocations": 0
+  },
+  "error_recovery_sorryAx_rejected": true,
+  "official_replay_reached_in_failed_attempt": false,
+  "new_source_compiler_invocations": 0,
+  "model_imports": 0,
+  "predicate_evaluations_outside_canonical": 0,
+  "original_queries": 0,
+  "ref_activations_for_repair": 0,
+  "scope": "A total natural valuation restricted to its first44232 addressed cells satisfies the original width64/period228 q/carry bounds, integer residual inequalities, conditional exit bounds, affine padding and full65-column output equations. These independent addressed constraints construct the complete VectorRows228 witnesses for the same decoded q words, with ascending low carries and descending high carries, all three separate lap roots and the actual227-to-0 edge. The eight original ordered assignments imply the same root prefix17,4 with its actual62-cell tail. This is a mathematical flat-valuation-to-accepted-row adapter, not Python/NumPy/SciPy/CSP operational semantics, satisfiability, interrupted-search recovery, original196 entry or search-scope retirement.",
+  "P196_status": "UNRESOLVED"
 }
