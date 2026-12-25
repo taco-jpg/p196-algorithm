@@ -1,0 +1,266 @@
+import P196.Direct196Nongrowth.OneNineClockFrontier
+
+/-! SOURCE_ONLY_UNCOMPILED.
+Complete SAME-tuple k=3, E1 != 9 refinement.
+The25 necessary head tuples do not assert reachability or exclude full words. -/
+namespace Direct196Nongrowth.K3NotNineHeadRefinement
+open Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization
+open Direct196Nongrowth.OneNineClockFrontier
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-- Five groups containing25 tuples (G0,G1,E0,E1,D0). -/
+def HeadCases (a b x z y : Nat) : Prop :=
+  (a = 10 ∧ x = 1 ∧
+    ((y = 4 ∧
+      ((b = 0 ∧ z = 1) ∨ ((b = 1 ∨ b = 10) ∧ z = 2) ∨
+        (b = 9 ∧ (z = 0 ∨ z = 1)))) ∨
+     (y = 5 ∧
+      (((b = 3 ∨ b = 12) ∧ z = 4) ∨
+       ((b = 4 ∨ b = 13) ∧ z = 5) ∨
+       ((b = 5 ∨ b = 14) ∧ z = 6) ∨
+       ((b = 6 ∨ b = 15) ∧ z = 7))) ∨
+     (b = 18 ∧ z = 10 ∧ y = 6))) ∨
+  (a = 11 ∧ x = 2 ∧
+    ((y = 8 ∧
+      ((b = 0 ∧ z = 2) ∨ (b = 9 ∧ (z = 1 ∨ z = 2)))) ∨
+     (y = 9 ∧
+      (((b = 2 ∨ b = 11) ∧ z = 4) ∨
+       ((b = 3 ∨ b = 12) ∧ z = 5) ∨
+       ((b = 4 ∨ b = 13) ∧ z = 6) ∨
+       ((b = 5 ∨ b = 14) ∧ z = 7)))))
+
+private theorem scalar_incoming_ten
+    (b z r : Nat) (hb : b ≤ 18) (hr : r ≤ 1)
+    (hz : z + 10 * ((b + 1) / 10 + 1) = b + 10 + 1 + (b + r) / 10) :
+    (b ≤ 8 ∧ z = b + 1) ∨
+    (b = 9 ∧ (z = 0 ∨ z = 1)) ∨
+    (10 ≤ b ∧ z + 8 = b) := by
+  by_cases h8 : b ≤ 8
+  · have hq1 : (b + 1) / 10 = 0 := by omega
+    have hq2 : (b + r) / 10 = 0 := by omega
+    rw [hq1, hq2] at hz
+    exact Or.inl ⟨h8, by omega⟩
+  · by_cases h9 : b = 9
+    · subst b
+      have hq : (9 + r) / 10 ≤ 1 := by omega
+      exact Or.inr (Or.inl ⟨rfl, by omega⟩)
+    · have hq1 : (b + 1) / 10 = 1 := by omega
+      have hq2 : (b + r) / 10 = 1 := by omega
+      rw [hq1, hq2] at hz
+      exact Or.inr (Or.inr ⟨by omega, by omega⟩)
+
+#check scalar_incoming_ten
+
+private theorem scalar_incoming_eleven
+    (b z r : Nat) (hb : b ≤ 18) (hr : r ≤ 1)
+    (hz : z + 10 * ((b + 1) / 10 + 1) = b + 11 + 1 + (b + r) / 10) :
+    (b ≤ 8 ∧ z = b + 2) ∨
+    (b = 9 ∧ (z = 1 ∨ z = 2)) ∨
+    (10 ≤ b ∧ z + 7 = b) := by
+  by_cases h8 : b ≤ 8
+  · have hq1 : (b + 1) / 10 = 0 := by omega
+    have hq2 : (b + r) / 10 = 0 := by omega
+    rw [hq1, hq2] at hz
+    exact Or.inl ⟨h8, by omega⟩
+  · by_cases h9 : b = 9
+    · subst b
+      have hq : (9 + r) / 10 ≤ 1 := by omega
+      exact Or.inr (Or.inl ⟨rfl, by omega⟩)
+    · have hq1 : (b + 1) / 10 = 1 := by omega
+      have hq2 : (b + r) / 10 = 1 := by omega
+      rw [hq1, hq2] at hz
+      exact Or.inr (Or.inr ⟨by omega, by omega⟩)
+
+#check scalar_incoming_eleven
+
+private theorem scalar_post_low
+    (x z v w y s u : Nat) (hz : z ≤ 2) (hs : s ≤ 1) (hu : u ≤ 1)
+    (hv : v = 2 * x + (z + s) / 10)
+    (hw : w = z % 10 + (z + s) % 10)
+    (hy : y = 2 * v + (w + u) / 10)
+    (hg : DoubleLowGuard z s u) : y = 4 * x := by
+  have hzCases : z = 0 ∨ z = 1 ∨ z = 2 := by omega
+  have hsCases : s = 0 ∨ s = 1 := by omega
+  have huCases : u = 0 ∨ u = 1 := by omega
+  rcases hzCases with rfl | rfl | rfl <;>
+    rcases hsCases with rfl | rfl <;>
+    rcases huCases with rfl | rfl <;>
+    simp_all [DoubleLowGuard] <;>
+    omega
+
+#check scalar_post_low
+
+private theorem scalar_post_middle
+    (x z v w y s u : Nat) (hz4 : 4 ≤ z) (hz7 : z ≤ 7)
+    (hs : s ≤ 1) (hu : u ≤ 1)
+    (hv : v = 2 * x + (z + s) / 10)
+    (hw : w = z % 10 + (z + s) % 10)
+    (hy : y = 2 * v + (w + u) / 10)
+    (hg : DoubleLowGuard z s u) : y = 4 * x + 1 := by
+  have hzCases : z = 4 ∨ z = 5 ∨ z = 6 ∨ z = 7 := by omega
+  have hsCases : s = 0 ∨ s = 1 := by omega
+  have huCases : u = 0 ∨ u = 1 := by omega
+  rcases hzCases with rfl | rfl | rfl | rfl <;>
+    rcases hsCases with rfl | rfl <;>
+    rcases huCases with rfl | rfl <;>
+    simp_all [DoubleLowGuard] <;>
+    omega
+
+#check scalar_post_middle
+
+private theorem scalar_post_high
+    (x z v w y s u : Nat) (hz10 : 10 ≤ z) (hz11 : z ≤ 11)
+    (hs : s ≤ 1) (hu : u ≤ 1)
+    (hv : v = 2 * x + (z + s) / 10)
+    (hw : w = z % 10 + (z + s) % 10)
+    (hy : y = 2 * v + (w + u) / 10)
+    (hg : DoubleLowGuard z s u) : y = 4 * x + 2 := by
+  have hzCases : z = 10 ∨ z = 11 := by omega
+  have hsCases : s = 0 ∨ s = 1 := by omega
+  have huCases : u = 0 ∨ u = 1 := by omega
+  rcases hzCases with rfl | rfl <;>
+    rcases hsCases with rfl | rfl <;>
+    rcases huCases with rfl | rfl <;>
+    simp_all [DoubleLowGuard] <;>
+    omega
+
+#check scalar_post_high
+
+private theorem scalar_post_cases
+    (x z v w y s u : Nat) (hz : z ≤ 11) (hs : s ≤ 1) (hu : u ≤ 1)
+    (hv : v = 2 * x + (z + s) / 10)
+    (hw : w = z % 10 + (z + s) % 10)
+    (hy : y = 2 * v + (w + u) / 10)
+    (hg : DoubleLowGuard z s u) (hnine : z ≠ 9) :
+    (z ≤ 2 ∧ y = 4 * x) ∨
+    (4 ≤ z ∧ z ≤ 7 ∧ y = 4 * x + 1) ∨
+    (10 ≤ z ∧ z ≤ 11 ∧ y = 4 * x + 2) := by
+  have hn3 : z ≠ 3 := by
+    intro he
+    rw [he] at hg
+    simp [DoubleLowGuard] at hg
+  have hn8 : z ≠ 8 := by
+    intro he
+    rw [he] at hg
+    simp [DoubleLowGuard] at hg
+  have hgroups : z ≤ 2 ∨ (4 ≤ z ∧ z ≤ 7) ∨ (10 ≤ z ∧ z ≤ 11) := by omega
+  rcases hgroups with h | h | h
+  · exact Or.inl ⟨h, scalar_post_low x z v w y s u h hs hu hv hw hy hg⟩
+  · exact Or.inr (Or.inl ⟨h.1, h.2,
+      scalar_post_middle x z v w y s u h.1 h.2 hs hu hv hw hy hg⟩)
+  · exact Or.inr (Or.inr ⟨h.1, h.2,
+      scalar_post_high x z v w y s u h.1 h.2 hs hu hv hw hy hg⟩)
+
+#check scalar_post_cases
+
+private theorem scalar_assemble_ten
+    (b z y : Nat) (hb : b ≤ 18)
+    (hi : (b ≤ 8 ∧ z = b + 1) ∨
+      (b = 9 ∧ (z = 0 ∨ z = 1)) ∨ (10 ≤ b ∧ z + 8 = b))
+    (hp : (z ≤ 2 ∧ y = 4) ∨
+      (4 ≤ z ∧ z ≤ 7 ∧ y = 5) ∨ (10 ≤ z ∧ z ≤ 11 ∧ y = 6)) :
+    HeadCases 10 b 1 z y := by
+  apply Or.inl
+  refine ⟨rfl, rfl, ?_⟩
+  rcases hp with ⟨hz2, hy⟩ | ⟨hz4, hz7, hy⟩ | ⟨hz10, hz11, hy⟩
+  · apply Or.inl
+    refine ⟨hy, ?_⟩
+    rcases hi with ⟨hb8, he⟩ | ⟨hb9, he⟩ | ⟨hb10, he⟩
+    · have hb01 : b = 0 ∨ b = 1 := by omega
+      rcases hb01 with h0 | h1
+      · exact Or.inl ⟨h0, by omega⟩
+      · exact Or.inr (Or.inl ⟨Or.inl h1, by omega⟩)
+    · exact Or.inr (Or.inr ⟨hb9, he⟩)
+    · have h10 : b = 10 := by omega
+      exact Or.inr (Or.inl ⟨Or.inr h10, by omega⟩)
+  · apply Or.inr
+    apply Or.inl
+    refine ⟨hy, ?_⟩
+    have hpair : b + 1 = z ∨ b = z + 8 := by
+      rcases hi with ⟨h, he⟩ | ⟨h, he⟩ | ⟨h, he⟩ <;> omega
+    have hzCases : z = 4 ∨ z = 5 ∨ z = 6 ∨ z = 7 := by omega
+    rcases hzCases with h4 | h5 | h6 | h7
+    · exact Or.inl ⟨by omega, h4⟩
+    · exact Or.inr (Or.inl ⟨by omega, h5⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨by omega, h6⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨by omega, h7⟩))
+  · have h18 : b = 18 := by
+      rcases hi with ⟨h, he⟩ | ⟨h, he⟩ | ⟨h, he⟩ <;> omega
+    have hz10' : z = 10 := by
+      rcases hi with ⟨h, he⟩ | ⟨h, he⟩ | ⟨h, he⟩ <;> omega
+    exact Or.inr (Or.inr ⟨h18, hz10', hy⟩)
+
+#check scalar_assemble_ten
+
+private theorem scalar_assemble_eleven
+    (b z y : Nat) (hb : b ≤ 18) (hy9 : y ≤ 9)
+    (hi : (b ≤ 8 ∧ z = b + 2) ∨
+      (b = 9 ∧ (z = 1 ∨ z = 2)) ∨ (10 ≤ b ∧ z + 7 = b))
+    (hp : (z ≤ 2 ∧ y = 8) ∨
+      (4 ≤ z ∧ z ≤ 7 ∧ y = 9) ∨ (10 ≤ z ∧ z ≤ 11 ∧ y = 10)) :
+    HeadCases 11 b 2 z y := by
+  apply Or.inr
+  refine ⟨rfl, rfl, ?_⟩
+  rcases hp with ⟨hz2, hy⟩ | ⟨hz4, hz7, hy⟩ | ⟨hz10, hz11, hy⟩
+  · apply Or.inl
+    refine ⟨hy, ?_⟩
+    rcases hi with ⟨hb8, he⟩ | ⟨hb9, he⟩ | ⟨hb10, he⟩
+    · exact Or.inl ⟨by omega, by omega⟩
+    · exact Or.inr ⟨hb9, he⟩
+    · exact False.elim (by omega)
+  · apply Or.inr
+    refine ⟨hy, ?_⟩
+    have hpair : b + 2 = z ∨ b = z + 7 := by
+      rcases hi with ⟨h, he⟩ | ⟨h, he⟩ | ⟨h, he⟩ <;> omega
+    have hzCases : z = 4 ∨ z = 5 ∨ z = 6 ∨ z = 7 := by omega
+    rcases hzCases with h4 | h5 | h6 | h7
+    · exact Or.inl ⟨by omega, h4⟩
+    · exact Or.inr (Or.inl ⟨by omega, h5⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨by omega, h6⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨by omega, h7⟩))
+  · exact False.elim (by omega)
+
+#check scalar_assemble_eleven
+
+theorem scalar_head_cases
+    (a b x z v w y r s u : Nat)
+    (ha : a = 10 ∨ a = 11) (hb : b ≤ 18)
+    (hr : r ≤ 1) (hs : s ≤ 1) (hu : u ≤ 1)
+    (hx : x + 9 = a)
+    (hz : z + 10 * ((b + 1) / 10 + 1) = b + a + 1 + (b + r) / 10)
+    (hv : v = 2 * x + (z + s) / 10)
+    (hw : w = z % 10 + (z + s) % 10)
+    (hy : y = 2 * v + (w + u) / 10)
+    (hz0 : (x + (z + s) / 10) / 10 = 0)
+    (hv0 : (v + (w + u) / 10) / 10 = 0)
+    (hy9 : y ≤ 9) (hg : DoubleLowGuard z s u) (hnine : z ≠ 9) :
+    HeadCases a b x z y := by
+  have _ := hv0
+  rcases ha with ha | ha
+  · subst a
+    have hx1 : x = 1 := by omega
+    subst x
+    have hi := scalar_incoming_ten b z r hb hr hz
+    have hz11 : z ≤ 11 := by
+      rcases hi with ⟨h, he⟩ | ⟨h, he⟩ | ⟨h, he⟩ <;> omega
+    have hp := scalar_post_cases 1 z v w y s u hz11 hs hu hv hw hy hg hnine
+    change (z ≤ 2 ∧ y = 4) ∨
+      (4 ≤ z ∧ z ≤ 7 ∧ y = 5) ∨ (10 ≤ z ∧ z ≤ 11 ∧ y = 6) at hp
+    exact scalar_assemble_ten b z y hb hi hp
+  · subst a
+    have hx2 : x = 2 := by omega
+    subst x
+    have hi := scalar_incoming_eleven b z r hb hr hz
+    have hz11 : z ≤ 11 := by
+      rcases hi with ⟨h, he⟩ | ⟨h, he⟩ | ⟨h, he⟩ <;> omega
+    have hp := scalar_post_cases 2 z v w y s u hz11 hs hu hv hw hy hg hnine
+    change (z ≤ 2 ∧ y = 8) ∨
+      (4 ≤ z ∧ z ≤ 7 ∧ y = 9) ∨ (10 ≤ z ∧ z ≤ 11 ∧ y = 10) at hp
+    exact scalar_assemble_eleven b z y hb hy9 hi hp
+
+#check scalar_head_cases
+
+end Direct196Nongrowth.K3NotNineHeadRefinement
