@@ -1,0 +1,31 @@
+import hashlib,os,pathlib,shutil
+temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+work=temp/"p196_exact417_completion28"
+work.mkdir(exist_ok=True)
+for env,name in [("P196_PACKET","published_controls"),
+                 ("P196_SOURCE","published_sources"),
+                 ("P196_INTAKE","published_intake")]:
+    shutil.copytree(pathlib.Path(os.environ[env]),work/name,dirs_exist_ok=True)
+workflow=pathlib.Path(".github/workflows/ffba-completion28.yml")
+if workflow.is_file(): shutil.copyfile(workflow,work/"published_controls/workflow.yml.txt")
+transport=pathlib.Path("research/checkpoints/ffba-left-tail-verified52/completion28-transport1-20261224")
+shutil.copytree(transport,work/"transport_successor",dirs_exist_ok=True)
+active_workflow=pathlib.Path(".github/workflows/ffba-completion28-transport1.yml")
+shutil.copyfile(active_workflow,work/"transport_successor/workflow.yml.txt")
+log=temp/"p196_completion28_inputs/checker-build.log"
+if log.is_file(): shutil.copyfile(log,work/"checker-build.log")
+for name,destination in [("p196_completion28_static_validation.json","static_review_validation.json"),
+                         ("p196_completion28_static_validation.log","static_review_validation.log")]:
+    source=temp/name
+    if source.is_file(): shutil.copyfile(source,work/destination)
+paths=[work/"static_review_validation.json",work/"reuse_prepare_status.json",work/"prepare_status.json",
+       work/"intake.json",work/"new_target_gate/receipt.json"]
+paths+=sorted((work/"lean/verification").glob("*/*/receipt.json"))
+for path in paths:
+    if not path.is_file(): continue
+    raw=path.read_bytes();relative=str(path.relative_to(work))
+    print("RECEIPT_SHA256 "+hashlib.sha256(raw).hexdigest()+" "+relative)
+    print("BEGIN_FULL_RECEIPT "+relative)
+    print(raw.decode(),end="" if raw.endswith(b"\n") else "\n")
+    print("END_FULL_RECEIPT "+relative)
+print("INDIVIDUAL_PASSES_ONLY;FAILED_AND_BLOCKED_NOT_ACCEPTED;P196_UNDECIDED")
