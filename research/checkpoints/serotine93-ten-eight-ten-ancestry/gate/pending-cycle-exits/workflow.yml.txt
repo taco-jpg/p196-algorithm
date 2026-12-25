@@ -1,0 +1,149 @@
+name: Serotine93 archival ten-eight-ten strict verification
+'on':
+  push:
+    branches: [research/serotine93-ten-eight-ten-archive-verify-20261224]
+    paths:
+      - 'research/checkpoints/serotine93-ten-eight-ten-ancestry/gate/**'
+      - '.github/workflows/serotine93-ten-eight-ten-archive.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: serotine93-ten-eight-ten-archival
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      LEAN_NUM_THREADS: '1'
+      P196_PACKET_PATH: research/checkpoints/serotine93-ten-eight-ten-ancestry/gate
+      P196_EXPECTED_INPUTS_SHA256: c260ba8dbe55abfc6bbf5c6d37b54670b223b301b0a3ef57afe27a4a0d96bf16
+    steps:
+      - name: Initialize evidence and runtime paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/r93-evidence"
+          {
+            printf 'P196_EVIDENCE=%s/r93-evidence\n' "$RUNNER_TEMP"
+            printf 'P196_CARRIERS=%s/r93-carriers\n' "$RUNNER_TEMP"
+            printf 'P196_TOOLCHAIN_ROOT=%s/serotine93-toolchain/lean-4.19.0-linux\n' "$RUNNER_TEMP"
+            printf 'P196_CHECKER_SOURCE=%s/serotine93-official-checker\n' "$RUNNER_TEMP"
+            printf 'P196_RUN_CPU=%s\n' "$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')"
+          } >> "$GITHUB_ENV"
+      - name: Check out the immutable candidate controls and archived source
+        id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/serotine93-ten-eight-ten-ancestry/
+            /docs/audit/active_full_92af_verification.json
+            /.github/workflows/serotine93-ten-eight-ten-archive.yml
+      - name: Bind immutable input controls
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -B - <<'PY'
+          import hashlib,json,os,pathlib
+          packet=pathlib.Path(os.environ['P196_PACKET_PATH'])
+          raw=(packet/'inputs.json').read_bytes();digest=hashlib.sha256(raw).hexdigest()
+          if digest!=os.environ['P196_EXPECTED_INPUTS_SHA256']:raise SystemExit('Input manifest identity mismatch')
+          record={'status':'INPUT_COMMIT_BOUND','workflow_commit':os.environ['GITHUB_SHA'],
+                  'source_commit':os.environ['GITHUB_SHA'],'inputs_sha256':digest,
+                  'workflow_run_id':os.environ['GITHUB_RUN_ID'],'workflow_run_attempt':os.environ['GITHUB_RUN_ATTEMPT']}
+          out=pathlib.Path(os.environ['P196_EVIDENCE'])
+          (out/'source-binding.json').write_text(json.dumps(record,indent=2)+'\n')
+          PY
+      - name: Restore the original accepted SixthLift54 carrier and its provenance
+        id: carriers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_PACKET_PATH/fetch_carriers.py" \
+            --packet "$P196_PACKET_PATH" --output "$P196_CARRIERS" \
+            2>&1 | tee "$P196_EVIDENCE/carrier-fetch.log"
+      - name: Bind three accepted imports and one expected type without Lean execution
+        id: preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_PACKET_PATH/strict_gate.py" \
+            --packet "$P196_PACKET_PATH" --source-root "$GITHUB_WORKSPACE" \
+            --carrier-root "$P196_CARRIERS" --expected-inputs "$P196_EXPECTED_INPUTS_SHA256" \
+            --output "$P196_EVIDENCE/preflight" --prepare-only \
+            2>&1 | tee "$P196_EVIDENCE/preflight.log"
+      - name: Install official Lean and build the pinned official checker
+        id: runtime
+        timeout-minutes: 35
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$P196_PACKET_PATH/runtime_setup.sh" 2>&1 | tee "$P196_EVIDENCE/runtime-setup.log"
+      - name: Strict compilation same-object replay and imported typed audits
+        id: gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_PACKET_PATH/strict_gate.py" \
+            --packet "$P196_PACKET_PATH" --source-root "$GITHUB_WORKSPACE" \
+            --carrier-root "$P196_CARRIERS" --expected-inputs "$P196_EXPECTED_INPUTS_SHA256" \
+            --lean "$P196_TOOLCHAIN_ROOT/bin/lean" --checker "$LEAN4CHECKER" \
+            --runtime-receipt "$P196_EVIDENCE/runtime-receipt.json" \
+            --expected-runtime-receipt "$P196_RUNTIME_RECEIPT_SHA256" \
+            --output "$P196_EVIDENCE/gate" 2>&1 | tee "$P196_EVIDENCE/gate.log"
+      - name: Preserve actual outcomes and reviewed controls
+        if: always()
+        env:
+          CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
+          SCOPE_OUTCOME: ${{ steps.scope.outcome }}
+          CARRIERS_OUTCOME: ${{ steps.carriers.outcome }}
+          PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}
+          RUNTIME_OUTCOME: ${{ steps.runtime.outcome }}
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json,os,pathlib,shutil
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'r93-evidence';out.mkdir(exist_ok=True)
+          packet=pathlib.Path(os.environ['P196_PACKET_PATH'])
+          if packet.is_dir():shutil.copytree(packet,out/'published-controls',dirs_exist_ok=True)
+          workflow=pathlib.Path('.github/workflows/serotine93-ten-eight-ten-archive.yml')
+          if workflow.is_file():shutil.copyfile(workflow,out/'workflow.yml')
+          record={'workflow_commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],
+                  'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],
+                  'outcomes':{k:os.environ[k] for k in ('CHECKOUT_OUTCOME','SCOPE_OUTCOME','CARRIERS_OUTCOME','PREFLIGHT_OUTCOME','RUNTIME_OUTCOME','GATE_OUTCOME')},
+                  'scope':'Actual outcomes only. Gate result controls archival proof status.'}
+          (out/'job-outcomes.json').write_text(json.dumps(record,indent=2)+'\n')
+          PY
+      - name: Upload all available sources objects logs and partial outcomes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-serotine93-ancestry-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r93-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 6
+      - name: Preserve exact evidence in the owned Git branch
+        if: always() && steps.checkout.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_PACKET_PATH/persist_evidence.py"
+      - name: Preserve failure in workflow conclusion
+        if: always()
+        shell: bash
+        run: test "${{ steps.gate.outcome }}" = success

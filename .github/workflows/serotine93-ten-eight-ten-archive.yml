@@ -19,7 +19,7 @@ jobs:
       PYTHONDONTWRITEBYTECODE: '1'
       LEAN_NUM_THREADS: '1'
       P196_PACKET_PATH: research/checkpoints/serotine93-ten-eight-ten-ancestry/gate
-      P196_EXPECTED_INPUTS_SHA256: 58697fb6f00ebe4a53b03203ac32d5c822014c2eb751f9a7845d1646464eea10
+      P196_EXPECTED_INPUTS_SHA256: 3f31801d57ec048eb0faced37236552a5964939e0f938993d1b17034afdeb7ab
     steps:
       - name: Initialize evidence and runtime paths
         shell: bash
@@ -63,7 +63,7 @@ jobs:
           out=pathlib.Path(os.environ['P196_EVIDENCE'])
           (out/'source-binding.json').write_text(json.dumps(record,indent=2)+'\n')
           PY
-      - name: Fetch original accepted Foundation from the Full4 carrier
+      - name: Restore original export53 and accepted Late bytes without old proof execution
         id: carriers
         env:
           GH_TOKEN: ${{ github.token }}
@@ -73,7 +73,27 @@ jobs:
           python3 -B "$P196_PACKET_PATH/fetch_carriers.py" \
             --packet "$P196_PACKET_PATH" --output "$P196_CARRIERS" \
             2>&1 | tee "$P196_EVIDENCE/carrier-fetch.log"
-      - name: Bind one accepted Foundation import and one expected type without Lean execution
+          python3 -B - <<'PY'
+          import hashlib,json,os,pathlib,shutil
+          root=pathlib.Path(os.environ['P196_CARRIERS'])
+          out=pathlib.Path(os.environ['P196_EVIDENCE'])
+          inputs=json.loads((pathlib.Path(os.environ['P196_PACKET_PATH'])/'inputs.json').read_bytes())
+          raw=(root/'restoration.json').read_bytes();receipt=json.loads(raw)
+          if receipt['status']!='ORIGINAL_BYTE_SELECTION_COMPLETE_NO_PROOF_EXECUTION':
+            raise SystemExit('Original import selection did not complete')
+          if receipt['selection_plan_sha256']!=inputs['selection_plan']['sha256']:
+            raise SystemExit('Original provenance plan identity differs')
+          provenance=root/'original-provenance'
+          preserved=receipt['original_provenance_preservation']
+          mapping=(provenance/'payload-preservation.json').read_bytes()
+          if len(mapping)!=preserved['map_bytes'] or hashlib.sha256(mapping).hexdigest()!=preserved['map_sha256']:
+            raise SystemExit('Original provenance mapping differs')
+          if provenance.is_symlink() or any(p.is_symlink() for p in provenance.rglob('*')):
+            raise SystemExit('Linked original provenance')
+          shutil.copytree(provenance,out/'original-provenance')
+          (out/'original-import-selection.json').write_bytes(raw)
+          PY
+      - name: Bind 241 original imports and two explicit types without Lean execution
         id: preflight
         shell: bash
         run: |
@@ -118,7 +138,17 @@ jobs:
           import json,os,pathlib,shutil
           out=pathlib.Path(os.environ['RUNNER_TEMP'])/'r93-evidence';out.mkdir(exist_ok=True)
           packet=pathlib.Path(os.environ['P196_PACKET_PATH'])
-          if packet.is_dir():shutil.copytree(packet,out/'published-controls',dirs_exist_ok=True)
+          if packet.is_dir():
+            import hashlib
+            inputs_raw=(packet/'inputs.json').read_bytes()
+            if hashlib.sha256(inputs_raw).hexdigest()!=os.environ['P196_EXPECTED_INPUTS_SHA256']:
+              raise SystemExit('Input identity changed before evidence preservation')
+            selected=json.loads(inputs_raw)['evidence_compactor']
+            if selected['path']!='compact_duplicate_evidence.py':
+              raise SystemExit('Unexpected evidence compactor path')
+            compactor=(packet/selected['path']).read_bytes()
+            if len(compactor)!=selected['bytes'] or hashlib.sha256(compactor).hexdigest()!=selected['sha256']:
+              raise SystemExit('Evidence compactor identity changed')
           workflow=pathlib.Path('.github/workflows/serotine93-ten-eight-ten-archive.yml')
           if workflow.is_file():shutil.copyfile(workflow,out/'workflow.yml')
           record={'workflow_commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],
@@ -127,6 +157,8 @@ jobs:
                   'scope':'Actual outcomes only. Gate result controls archival proof status.'}
           (out/'job-outcomes.json').write_text(json.dumps(record,indent=2)+'\n')
           PY
+          python3 -B "$P196_PACKET_PATH/compact_duplicate_evidence.py" \
+            --packet "$P196_PACKET_PATH" --output "$P196_EVIDENCE"
       - name: Upload all available sources objects logs and partial outcomes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

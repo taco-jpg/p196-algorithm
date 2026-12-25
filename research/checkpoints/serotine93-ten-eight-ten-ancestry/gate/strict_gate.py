@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Archival one-module strict gate; never builds or replays accepted imports."""
+"""Two new direct196 callers; never builds or replays accepted imports."""
 import argparse,hashlib,importlib.util,io,json,os,re,resource,signal,stat,subprocess,sys,tarfile,time,zipfile
 from pathlib import Path,PurePosixPath
 SOURCE_COMMIT=os.environ["GITHUB_SHA"]
@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingThirteenZeroZeroOneWidthTenControl","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/GrowingThirteenZeroZeroOneWidthTenControl.lean.txt","bytes":2273,"sha256":"136dfa87b3d06bae0969606a420cee900ee179de227d49a369615919f6e8e224","audit":{"path":"audits/GrowingThirteenZeroZeroOneWidthTenControl.lean","bytes":1168,"sha256":"96ac2e405de589aea04a08a65fc9716b67f8867667c5e7a177e839d271cfd133"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingThirteenZeroZeroOneWidthTenControl.positive_case001_width_ten_control"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.OneNinePriorElevenRefinement","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/OneNinePriorElevenRefinement.lean.txt","bytes":12819,"sha256":"3fbc4edc5a7762647e7dc1ab8dc7eed2d32fca83d000ff627bbce55dfe6d116d","audit":{"path":"audits/OneNinePriorElevenRefinement.lean","bytes":6369,"sha256":"2a4d9a5976048e2d655f17e05d787bcceef95dbf82898a2cc75cf45f92988e44"},"endpoints":["P196.Actual196NongrowthAdjacency.OneNinePriorElevenRefinement.first_hit_same_tuple_prior_eleven_refinement"]},{"module":"P196.Actual196NongrowthAdjacency.OneNinePriorElevenLateWidth","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/OneNinePriorElevenLateWidth.lean.txt","bytes":9176,"sha256":"b1d9583305f5db1f13529729b23b77ee235a51134831ee1ab6e34e631a338e58","audit":{"path":"audits/OneNinePriorElevenLateWidth.lean","bytes":6408,"sha256":"80553fd85347f971ea8e46a379e9f29418f06ecf81d9994674379192f3a1b366"},"endpoints":["P196.Actual196NongrowthAdjacency.OneNinePriorElevenLateWidth.first_hit_same_tuple_prior_eleven_width_eleven"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -93,19 +93,31 @@ def main():
     need(not out.exists() and not out.is_symlink() and
          all(not out.is_relative_to(p) for p in (a.packet,a.source_root,a.carrier_root)),"Fresh external output required")
     out.mkdir(parents=True);frozen={};carriers={}
-    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":1,
+    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":2,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module Foundation-only positive case001 width-ten control, one endpoint; no P196 verdict."}
+            "scope":"Two new direct196 callers only: 241 authenticated original imports, two explicit endpoints, six new native stages; original contexts and keys retained; P196 unresolved."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
             for path,digest in frozen.items():need(sha(read(path))==digest,"Bound file changed: "+str(path))
         raw=remember(a.packet/"inputs.json",read(a.packet/"inputs.json"))
         need(sha(raw)==a.expected_inputs,"Input manifest identity mismatch");control=js(raw)
-        need(control["schema"]=="r93-archival-inputs-v1" and len(control["import_manifests"])==1,"Input scope mismatch")
+        need(control["schema"]=="r93-archival-inputs-v1" and len(control["import_manifests"])==2,"Input scope mismatch")
         result["inputs_sha256"]=sha(raw);result["controller_sha256"]=sha(read(Path(__file__)))
         write(out/"controls/inputs.json",raw);write(out/"controls/strict_gate.py",read(Path(__file__)))
+        selection_ref=control["selection_plan"]
+        need(selection_ref["path"]=="direct196-selection.json","Unexpected selection-plan path")
+        selected_raw=pin(remember(a.packet/selection_ref["path"],read(a.packet/selection_ref["path"])),selection_ref)
+        selection=js(selected_raw)
+        need(selection["schema"]=="r93-direct196-new-callers-original-selection-v1" and
+             selection["status"]=="BOUND_ORIGINAL_ACCEPTED_IMPORTS" and
+             selection["expected_accepted_import_count"]==241 and
+             selection["old_dependency_builds"]==0 and selection["old_dependency_replays"]==0,
+             "Original selected-import scope changed")
+        write(out/"controls/direct196-selection.json",selected_raw)
+        result["selection_plan_sha256"]=sha(selected_raw)
+
         policy_path=a.packet/"lean_source.py";policy_raw=remember(policy_path,read(policy_path))
         need(sha(policy_raw)==POLICY_SHA,"Unchanged shared source policy required")
         write(out/"controls/lean_source.py",policy_raw)
@@ -159,9 +171,12 @@ def main():
             write(out/"controls"/safe(entry["path"]),raw);manifest=js(raw)
             need(manifest["schema"]=="r93-accepted-imports-v1" and manifest["modules"],"Invalid import manifest")
             for row in manifest["modules"]:
-                module=row["module"];need(re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+",module) is not None,"Invalid module")
+                module=row["module"];need(re.fullmatch(r"(?:P196|P196Research13)(?:\.[A-Za-z0-9_]+)+",module) is not None,"Invalid module")
                 stem=module.replace(".","/")
-                need(row["source"]["member"].endswith(stem+".lean") and row["object"]["member"].endswith(stem+".olean"),
+                source_name=row["source"].get("member",row["source"].get("path"))
+                object_name=row["object"].get("member",row["object"].get("path"))
+                need(isinstance(source_name,str) and isinstance(object_name,str) and
+                     source_name.endswith(stem+".lean") and object_name.endswith(stem+".olean"),
                      "Module filename mismatch")
                 source,obj=input_file(row["source"]),input_file(row["object"])
                 trace=input_file(row["trace"]) if "trace" in row else None
@@ -181,15 +196,31 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        foundation="P196.Foundations.LychrelDigitSums"
-        need(set(imported)=={foundation},"Exactly one accepted Foundation import required")
-        need(imported[foundation]["identity"]==(
-             "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
-             "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
-             "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"),
-             "Frozen Foundation source/object/trace changed")
-        need(imported[foundation]["accepted_key"]=="24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
-             "Frozen Foundation accepted key changed")
+        expected_imports={"P196.Actual196NongrowthAdjacency.Basic","P196.Actual196NongrowthAdjacency.FullWordPath","P196.Actual196NongrowthAdjacency.GrowingThirteenClockZeroOneProfile","P196.Actual196NongrowthAdjacency.GrowingThirteenEarlierHistory","P196.Actual196NongrowthAdjacency.GrowingThirteenFourCases","P196.Actual196NongrowthAdjacency.GrowingThirteenLateWidthEleven","P196.Actual196NongrowthAdjacency.GrowingThirteenNongrowingEarlierProfile","P196.Actual196NongrowthAdjacency.GrowingThirteenPredecessor","P196.Actual196NongrowthAdjacency.GrowingThirteenSecondHighWidthTwelve","P196.Actual196NongrowthAdjacency.GrowingThirteenWidthTen","P196.Actual196NongrowthAdjacency.Incoming1000MaximalNine","P196.Actual196NongrowthAdjacency.Incoming1000NineBoundary","P196.Actual196NongrowthAdjacency.Incoming1000Prefix","P196.Actual196NongrowthAdjacency.IncomingFifteenSixFifteenNine","P196.Actual196NongrowthAdjacency.IncomingFourNineTenEight","P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeen","P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeenReachable","P196.Actual196NongrowthAdjacency.IncomingNineParity","P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix","P196.Actual196NongrowthAdjacency.IncomingResidualFourth","P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth","P196.Actual196NongrowthAdjacency.NineNineZeroSeventeenRefinedAncestry","P196.Actual196NongrowthAdjacency.NineNineZeroSeventeenThreeStepAncestry","P196.Actual196NongrowthAdjacency.NineRuns","P196.Actual196NongrowthAdjacency.NongrowthPrefix","P196.Actual196NongrowthAdjacency.OneNineGrowthHead","P196.Actual196NongrowthAdjacency.OneNineNextColumn","P196.Actual196NongrowthAdjacency.OneNineResidual","P196.Actual196NongrowthAdjacency.OneNineTwoNongrowth","P196.Actual196NongrowthAdjacency.PriorClockTen","P196.Actual196NongrowthAdjacency.PriorClockTenNoEight","P196.Actual196NongrowthAdjacency.Profiles","P196.Actual196NongrowthAdjacency.SixTwelveSeventeenAncestryClock","P196.Actual196NongrowthAdjacency.SuccessorPrefix16410","P196.Actual196NongrowthAdjacency.TenEightTenAncestry","P196.Actual196NongrowthAdjacency.TenEightTenFourthAncestry","P196.Actual196NongrowthAdjacency.TenEightTenFourthBound","P196.Actual196NongrowthAdjacency.TenEightTenFutureFourth","P196.Actual196NongrowthAdjacency.TenEightTenGrowth","P196.Actual196NongrowthAdjacency.TenEightTenThirdAncestry","P196.Actual196NongrowthAdjacency.TwoNongrowthHead","P196.Agent104P620Witness.ActualPrefix","P196.Agent104P620Witness.Agent124PrefixK","P196.Agent104P620Witness.FastInverse","P196.Agent104P620Witness.FastRowsBase","P196.Agent104P620Witness.LongRowsBase","P196.Agent104P620Witness.PalindromeBridge","P196.Agent104P620Witness.PrefixCertificate","P196.Agent104P620Witness.PrefixInverse","P196.Agent104P620Witness.ShortBoundary","P196.Agent105NumericDecoder.Agent105DecoderLocal9df76b","P196.Agent107FoldedTransducer.Agent107TransducerDefs","P196.Agent107FoldedTransducer.Agent107TransducerOutput","P196.Agent107FoldedTransducer.Agent107TransducerPath","P196.Agent117P2641.Agent124CodeCert","P196.Agent117P2641.Agent124FastPred","P196.Agent117P2641.Agent124LeadOne","P196.Agent117P2641.Agent124PrefixL","P196.Agent117P2641.Agent124PrefixR","P196.Agent124ForwardInvariant.A124W3Branch","P196.Agent124ForwardInvariant.A124W3Data000","P196.Agent124ForwardInvariant.A124W3Data001","P196.Agent124ForwardInvariant.A124W3Final","P196.Agent124ForwardInvariant.A124W3Fwd000","P196.Agent124ForwardInvariant.A124W3Fwd001","P196.Agent124ForwardInvariant.A124W3Fwd002","P196.Agent124ForwardInvariant.A124W3Fwd003","P196.Agent124ForwardInvariant.A124W3Tree","P196.Agent124ForwardInvariant.Agent124Forward","P196.Agent1PeriodicEighteenReturn.RunAncestry","P196.Agent2OverflowFibers.Agent2OverflowActual","P196.Agent2SaturatedProfile.TemplateStep","P196.Direct196History100.Actual","P196.Direct196History100.Criterion","P196.Direct196History100.Physical","P196.Direct196History100.Scalar","P196.Direct196Nongrowth.Actual","P196.Direct196Nongrowth.ActualFour","P196.Direct196Nongrowth.ActualTwo","P196.Direct196Nongrowth.Double","P196.Direct196Nongrowth.DoubleProfiles","P196.Direct196Nongrowth.EntryFrontier","P196.Direct196Nongrowth.FirstHitReduction","P196.Direct196Nongrowth.FourEntry","P196.Direct196Nongrowth.FourEntryPrefix","P196.Direct196Nongrowth.FourEntryPrevious","P196.Direct196Nongrowth.FourEntrySecond","P196.Direct196Nongrowth.FourEntryStrong","P196.Direct196Nongrowth.FullProfiledFrontier","P196.Direct196Nongrowth.GlobalFrontier","P196.Direct196Nongrowth.IncomingEighteenPair","P196.Direct196Nongrowth.IncomingNineEighteen","P196.Direct196Nongrowth.IncomingNineNine","P196.Direct196Nongrowth.LastGrowthWindow","P196.Direct196Nongrowth.OneNineClockFrontier","P196.Direct196Nongrowth.OneNineEntryFrontier","P196.Direct196Nongrowth.OuterOneSupport","P196.Direct196Nongrowth.OuterOneSupportScalar","P196.Direct196Nongrowth.OuterOneSupportWitness","P196.Direct196Nongrowth.OverflowEntryPrefix","P196.Direct196Nongrowth.ProfiledFrontier","P196.Direct196Nongrowth.Profiles","P196.Direct196Nongrowth.Scalar","P196.Direct196Nongrowth.StrongEntryFrontier","P196.Direct196Nongrowth.ThreeEntryEarlierGrowth","P196.Direct196Nongrowth.Triple","P196.Direct196Nongrowth.TripleProduct","P196.Direct196Nongrowth.TripleProductConstraints","P196.Direct196Nongrowth.TripleProductProfiles","P196.Direct196Nongrowth.TripleProfiles","P196.Direct196Overflow.AFirstHitReducedCoverage","P196.Direct196Overflow.AFourthColumnObstruction","P196.Direct196Overflow.ANongrowthEntry","P196.Direct196Overflow.AOddSourceExclusion","P196.Direct196Overflow.AOddSourceHistory","P196.Direct196Overflow.AOddSourcePrefix","P196.Direct196Overflow.BFifthActual","P196.Direct196Overflow.BFourthActual","P196.Direct196Overflow.BFullExclusion","P196.Direct196Overflow.BTwoOverflowActual","P196.Direct196Overflow.BTwoOverflowObstruction","P196.Direct196Overflow.Boundary","P196.Direct196Overflow.DigitBoundary","P196.Direct196Overflow.Finite110","P196.Direct196Overflow.FirstHitNonfullCoverage","P196.Direct196Overflow.ForwardPrefix","P196.Direct196Overflow.Prefix101001Seventh","P196.Direct196Overflow.Prefix101001SeventhData","P196.Direct196Overflow.Prefix101001SeventhRows0","P196.Direct196Overflow.Prefix101001SeventhRows1","P196.Direct196Overflow.Prefix101001SeventhRows10","P196.Direct196Overflow.Prefix101001SeventhRows11","P196.Direct196Overflow.Prefix101001SeventhRows12","P196.Direct196Overflow.Prefix101001SeventhRows13","P196.Direct196Overflow.Prefix101001SeventhRows14","P196.Direct196Overflow.Prefix101001SeventhRows15","P196.Direct196Overflow.Prefix101001SeventhRows2","P196.Direct196Overflow.Prefix101001SeventhRows3","P196.Direct196Overflow.Prefix101001SeventhRows4","P196.Direct196Overflow.Prefix101001SeventhRows5","P196.Direct196Overflow.Prefix101001SeventhRows6","P196.Direct196Overflow.Prefix101001SeventhRows7","P196.Direct196Overflow.Prefix101001SeventhRows8","P196.Direct196Overflow.Prefix101001SeventhRows9","P196.Direct196Overflow.Prefix101001SeventhShort","P196.Direct196Overflow.Prefix101001SeventhShortBase","P196.Direct196Overflow.Prefix101001SeventhShortSlices0","P196.Direct196Overflow.Prefix101001SeventhShortSlices1","P196.Direct196Overflow.Prefix101001SeventhShortSlices2","P196.Direct196Overflow.Prefix101001SeventhShortSlices3","P196.Direct196Overflow.Prefix101001SeventhShortSlices4","P196.Direct196Overflow.Prefix101001SeventhShortSlices5","P196.Direct196Overflow.Prefix101001SeventhShortSlices6","P196.Direct196Overflow.Prefix101001SeventhShortSlices7","P196.Direct196Overflow.Prefix101001SeventhShortSlices8","P196.Direct196Overflow.Prefix101001SeventhShortSlices9","P196.Direct196Overflow.Prefix10101Sixth","P196.Direct196Overflow.Prefix10101SixthData","P196.Direct196Overflow.Prefix10101SixthRows0","P196.Direct196Overflow.Prefix10101SixthRows1","P196.Direct196Overflow.Prefix10101SixthRows2","P196.Direct196Overflow.Prefix10101SixthRows3","P196.Direct196Overflow.Prefix10101SixthShort","P196.Direct196Overflow.Prefix1011Fifth","P196.Direct196Overflow.Prefix1100Sixth","P196.Direct196Overflow.Prefix11011","P196.Direct196Overflow.ReflectedANine","P196.Direct196Overflow.ReflectedANineActual","P196.Direct196Overflow.ReflectedANineEntrance","P196.Direct196Overflow.ReflectedANineGuarded","P196.Direct196Overflow.ReflectedRun","P196.Direct196Overflow.RegularFullOddOverflow","P196.Direct196Overflow.RegularInverse","P196.Direct196Overflow.RegularPrefixGuard","P196.Direct196Overflow.RegularQuotient","P196.Direct196Overflow.SeventhBoundary","P196.Direct196Overflow.SixthBoundary","P196.Direct196Overflow.ZeroGap196","P196.Direct196Overflow.ZeroGap196Strong","P196.Direct196Overflow.ZeroGapA","P196.Direct196Overflow.ZeroGapAActual","P196.Direct196Overflow.ZeroGapAFirstHit","P196.Direct196Overflow.ZeroGapAFull","P196.Direct196Overflow.ZeroGapAImageWidth","P196.Direct196Overflow.ZeroGapANine","P196.Direct196Overflow.ZeroGapASecond","P196.Direct196Overflow.ZeroGapASecondActual","P196.Direct196Overflow.ZeroGapAValue","P196.Direct196Overflow.ZeroGapAWhole","P196.Direct196Overflow.ZeroGapB","P196.Direct196Overflow.ZeroGapBActual","P196.Direct196Overflow.ZeroGapBFull","P196.Direct196Overflow.ZeroGapBImageWidth","P196.Direct196Overflow.ZeroGapBSecond","P196.Direct196Overflow.ZeroGapBSecondActual","P196.Direct196Overflow.ZeroGapBThirdActual","P196.Direct196Overflow.ZeroGapBValue","P196.Direct196Overflow.ZeroGapBWhole","P196.Direct196Overflow.ZeroGapCoverage","P196.Drafts.Agent106RunBirths.ModuleAttempt01","P196.Drafts.Agent106RunBirths.OverflowBirths","P196.Drafts.Agent19Session8ff2acAgent19Session8ff2ac.ResidualFivePredecessorFilter","P196.Drafts.Agent3PrefixContraction.PathCounts","P196.Drafts.Agent3TwoHistory.ActualWords","P196.Drafts.Agent3TwoHistory.InverseFibers","P196.Drafts.Agent3TwoHistory.WordBridge","P196.Drafts.Agent7OddNooverflowFibers.SharpMaximum","P196.Drafts.Agent7RunPopulationRenewal.AncestryExtinction","P196.Drafts.Agent9NooverflowHorizon.Agent9HorizonCounts","P196.Drafts.Agent9NooverflowHorizon.Agent9HorizonDefinitions","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Foundations.ActualWordBridge","P196.Foundations.Agent1PeriodicCenterStrip","P196.Foundations.Agent1PeriodicDigits","P196.Foundations.Agent1PeriodicGuard","P196.Foundations.Agent1PeriodicGuardFacts","P196.Foundations.Agent1PeriodicOuterStrip","P196.Foundations.Agent1PeriodicParity","P196.Foundations.Agent1PeriodicPositivity","P196.Foundations.Agent1PeriodicQuotient","P196.Foundations.Agent1PeriodicSlices","P196.Foundations.Agent1PeriodicValidity","P196.Foundations.Agent1PeriodicZeroNumeric","P196.Foundations.Agent1PeriodicZeroPeriod","P196.Foundations.Agent1RepeatedBlock","P196.Foundations.Agent1RepeatedBlockContext","P196.Foundations.IncomingCarry","P196.Foundations.LychrelDigitSums","P196.Foundations.PeriodObstructions","P196.Foundations.PrefixSemantics","P196.N152CarrySeparation.CarrySeparation","P196.N152CarrySeparation.NeutralRunInverse","P196.N152CarrySeparation.TraceExit","P196.PaperEvenProfiles.Main","P196.PaperLowCenters.CentralAncestry","P196.PaperLowCenters.Quantitative","P196.PaperLowCenters.Recurrence","P196.PaperLowCenters.Step","P196Research13.BNonfullMinimumWidth","P196Research13.BNonfullSuffix","P196Research13.BNonfullSuffixNumeric"}
+        need(set(imported)==expected_imports,"Exactly 241 accepted caller imports required")
+        expected=dict(selection["selected_export_modules"])
+        need(len(expected)==238 and len(selection["late_width"]["module_rows"])==3,
+             "Original context selection count changed")
+        for row in selection["late_width"]["module_rows"]:
+            module=row["module"];need(module not in expected,"Repeated selected original module")
+            expected[module]=row
+        need(set(expected)==expected_imports,"Selection plan differs from fixed caller closure")
+        for module,row in expected.items():
+            trace=row.get("trace")
+            identity=(row["source"]["sha256"],row["object"]["sha256"],trace["sha256"] if trace else None)
+            need(imported[module]["identity"]==identity and
+                 imported[module]["accepted_key"]==row.get("accepted_key"),
+                 "Original selected source/object/trace/key identity changed")
+        research13={"P196Research13.BNonfullMinimumWidth","P196Research13.BNonfullSuffix",
+                    "P196Research13.BNonfullSuffixNumeric"}
+        need({n for n in imported if n.startswith("P196Research13.")}==research13,
+             "Unexpected original P196Research13 module")
+        for module,source_sha,object_sha in (
+            ("P196.Agent1PeriodicEighteenReturn.RunAncestry","d3728fa7a54007de9d698a5810fb4e5275215f438595c6510e2bbaab50eb7781","172e717a0ebb6af04ff14634b727a95867a9973236606f6b6bdc4ea2ff291cf2"),
+            ("P196.Drafts.Agent106RunBirths.OverflowBirths","3b58692a71b0ab3e7ae32dac6cb255f994c5fd2a70435a38a876007f0c4f4709","af4493ef576ed0a40ab7bad99da4bb8a0353cf2009cc2d873252512c5a05007a")):
+            need(imported[module]["identity"]==(source_sha,object_sha,None) and
+                 imported[module]["accepted_key"] is None,
+                 "Selected original Global207 variant acquired another context identity")
         new={}
         for row in CANDIDATES:
             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")
@@ -205,7 +236,7 @@ def main():
         work=out/"work";work.mkdir();external=set()
         for module,src in sources.items():
             for dep in policy.imports(src.decode("utf-8")):
-                if dep.startswith("P196."):need(dep in sources,"Unbound P196 import: "+dep)
+                if dep.startswith(("P196.","P196Research13.")):need(dep in sources,"Unbound project import: "+dep)
                 else:
                     need(dep.split(".")[0] in {"Init","Std","Lean","Lake"},"Unexpected external import");external.add(dep)
             dest=work/(module.replace(".","/")+".lean");write(dest,src);remember(dest,src)
@@ -229,7 +260,7 @@ def main():
              rt["install_provenance"]["archive_sha256"]==ARCHIVE_SHA,"Official runtime provenance mismatch")
         need(Path(rt["lean_binary"]["path"])==a.lean and Path(rt["checker_binary"]["path"])==a.checker,"Runtime path mismatch")
         remember(a.lean,lean_raw);remember(a.checker,checker_raw);toolchain=a.lean.parent.parent
-        need(not (toolchain/"lib/lean/P196").exists(),"Runtime P196 shadowing")
+        need(all(not (toolchain/"lib/lean"/root).exists() for root in ("P196","P196Research13")),"Runtime project shadowing")
         for dep in external:
             need((toolchain/"lib/lean"/(dep.replace(".","/")+".olean")).is_file(),"Missing external runtime import: "+dep)
         write(out/"controls/runtime-receipt.json",rr);result["runtime_receipt_sha256"]=sha(rr)
@@ -269,7 +300,7 @@ def main():
                     need(all(set(v)<=ALLOWED for v in found.values()),"Unapproved axiom")
                     result["axioms"].update(found)
                 save(out/"result.json",result)
-        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==1,"Incomplete gate scope")
+        snapshot();need(result["native_proof_invocations"]==6 and len(result["axioms"])==2,"Incomplete gate scope")
         result.pop("pending",None);result["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
         save(out/"result.json",result);return 0
     except BaseException as error:
