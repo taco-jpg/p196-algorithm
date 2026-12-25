@@ -1,0 +1,208 @@
+name: Test isolated forward-census adapters
+
+on:
+  push:
+    branches: [maintenance/subject-migration-checkpoint-transport-20261225]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p196-isolated-forward-census-adapter-tests
+  cancel-in-progress: false
+
+jobs:
+  adapter_tests:
+    name: Run the pinned isolated adapter suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the exact test controller
+        id: checkout
+        timeout-minutes: 2
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          clean: true
+
+      - name: Run the isolated adapter tests
+        id: tests
+        timeout-minutes: 6
+        env:
+          P196_TEST_EVIDENCE: ${{ runner.temp }}/forward-census-adapter-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import stat
+          path = Path("scripts/run_adapter_tests.py")
+          fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+          try:
+              before = os.fstat(fd)
+              if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or stat.S_IMODE(before.st_mode) != 0o644:
+                  raise SystemExit("Driver must be a regular mode-0644 file")
+              if before.st_size != 26419:
+                  raise SystemExit("Driver size differs")
+              data = b""
+              while len(data) <= 26419:
+                  block = os.read(fd, 65536)
+                  if not block:
+                      break
+                  data += block
+              after = os.fstat(fd)
+              named = path.lstat()
+              fields = ("st_dev", "st_ino", "st_size", "st_mode", "st_nlink", "st_mtime_ns", "st_ctime_ns")
+              if not all(getattr(before, key) == getattr(after, key) == getattr(named, key) for key in fields):
+                  raise SystemExit("Driver changed during read")
+          finally:
+              os.close(fd)
+          actual = (len(data), hashlib.sha256(data).hexdigest(),
+                    hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest())
+          expected = (26419, "c035a839b1ee33c9271687dbfcce120891c545eac25909c51b17d251d5bd6162", "e2607e9eab77df37011bf3bb20d77093be8ff9d5")
+          if actual != expected:
+              raise SystemExit("Exact reviewed driver identity differs")
+          print("Exact isolated-test driver identity verified")
+          PY
+          timeout --signal=TERM --kill-after=10s 300s python3 -I -B scripts/run_adapter_tests.py
+
+      - name: Validate ownership of the retained evidence
+        id: custody
+        if: ${{ always() }}
+        timeout-minutes: 1
+        env:
+          P196_TEST_EVIDENCE: ${{ runner.temp }}/forward-census-adapter-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import stat
+
+          def require(value, message):
+              if not value:
+                  raise SystemExit(message)
+
+          def directory(path):
+              current = Path(path.anchor)
+              for part in path.parts[1:]:
+                  current = current / part
+                  value = current.lstat()
+                  require(stat.S_ISDIR(value.st_mode) and not stat.S_ISLNK(value.st_mode),
+                          "Unsafe evidence ancestry")
+              require(path.resolve() == path, "Evidence ancestry changed")
+
+          def output(value):
+              fd = os.open(os.environ["GITHUB_OUTPUT"], os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW)
+              try:
+                  os.write(fd, ("owned=" + value + "\n").encode("ascii"))
+              finally:
+                  os.close(fd)
+
+          run_id, attempt = os.environ.get("GITHUB_RUN_ID", ""), os.environ.get("GITHUB_RUN_ATTEMPT", "")
+          require(re.fullmatch(r"[1-9][0-9]*", run_id) and re.fullmatch(r"[1-9][0-9]*", attempt),
+                  "Invalid evidence execution IDs")
+          raw_temp = os.environ["RUNNER_TEMP"]
+          temp = Path(raw_temp)
+          require(temp.is_absolute() and str(temp) == raw_temp and ".." not in temp.parts,
+                  "Invalid RUNNER_TEMP")
+          directory(temp)
+          root = temp / ("forward-census-adapter-evidence-" + run_id + "-" + attempt)
+          require(os.environ.get("P196_TEST_EVIDENCE") == str(root), "Evidence path differs")
+          if not root.exists() and not root.is_symlink():
+              output("false")
+              print("No owned evidence directory was created")
+              raise SystemExit(0)
+          directory(root)
+          require(stat.S_IMODE(root.lstat().st_mode) == 0o700, "Evidence directory mode differs")
+          allowed = {"owner.json": 16384, "stdout.txt": 4194304, "stderr.txt": 4194304,
+                     "result.json": 131072}
+          names = {child.name for child in root.iterdir()}
+          require("owner.json" in names and names <= set(allowed), "Unexpected evidence inventory")
+          for name in sorted(names):
+              value = (root / name).lstat()
+              require(stat.S_ISREG(value.st_mode) and value.st_nlink == 1
+                      and stat.S_IMODE(value.st_mode) == 0o600 and value.st_size <= allowed[name],
+                      "Unsafe evidence file or excessive size")
+          owner_path = root / "owner.json"
+          fd = os.open(owner_path, os.O_RDONLY | os.O_NOFOLLOW)
+          try:
+              before = os.fstat(fd)
+              raw = os.read(fd, 16385)
+              after = os.fstat(fd)
+              named = owner_path.lstat()
+              fields = ("st_dev", "st_ino", "st_size", "st_mode", "st_nlink", "st_mtime_ns", "st_ctime_ns")
+              require(all(getattr(before, key) == getattr(after, key) == getattr(named, key) for key in fields)
+                      and len(raw) == before.st_size, "Evidence owner changed")
+          finally:
+              os.close(fd)
+          owner = json.loads(raw.decode("utf-8", "strict"))
+          expected = {
+              "schema": "p196.isolated-forward-census-adapter-tests.owner.v1",
+              "repository": "taco-jpg/p196-algorithm",
+              "event": "push",
+              "ref": "refs/heads/maintenance/subject-migration-checkpoint-transport-20261225",
+              "head": os.environ["GITHUB_SHA"],
+              "run_id": run_id,
+              "run_attempt": attempt,
+              "evidence": str(root),
+              "work": str(temp / ("forward-census-adapter-work-" + run_id + "-" + attempt)),
+          }
+          require(owner == expected, "Evidence ownership binding differs")
+          output("true")
+          print("Owned bounded evidence is available for custody")
+          PY
+
+      - name: Upload the original test evidence
+        id: upload
+        if: ${{ always() && steps.custody.outputs.owned == 'true' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: forward-census-adapter-tests-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/forward-census-adapter-evidence-${{ github.run_id }}-${{ github.run_attempt }}/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+          include-hidden-files: false
+
+      - name: Require actual test and evidence success
+        if: ${{ always() }}
+        timeout-minutes: 1
+        env:
+          TEST_OUTCOME: ${{ steps.tests.outcome }}
+          CUSTODY_OUTCOME: ${{ steps.custody.outcome }}
+          EVIDENCE_OWNED: ${{ steps.custody.outputs.owned }}
+          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import json
+          import os
+          import re
+          import sys
+          record = {key.lower(): os.environ.get(key, "") for key in (
+              "TEST_OUTCOME", "CUSTODY_OUTCOME", "EVIDENCE_OWNED", "UPLOAD_OUTCOME",
+              "ARTIFACT_ID", "ARTIFACT_DIGEST")}
+          passed = (record["test_outcome"] == "success"
+                    and record["custody_outcome"] == "success"
+                    and record["evidence_owned"] == "true"
+                    and record["upload_outcome"] == "success"
+                    and re.fullmatch(r"[1-9][0-9]*", record["artifact_id"]) is not None
+                    and re.fullmatch(r"(?:sha256:)?[0-9a-f]{64}", record["artifact_digest"]) is not None)
+          record.update({"schema": "p196.adapter-test-job-outcome.v1", "passed": passed,
+                         "native_acceptance": None, "component_acceptance": None,
+                         "main_publication": None})
+          print("P196_ADAPTER_TEST_JOB_V1 " + json.dumps(record, sort_keys=True, separators=(",", ":")))
+          sys.exit(0 if passed else 1)
+          PY
