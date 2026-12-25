@@ -197,6 +197,45 @@ private theorem growing_survivor_after
   rcases hp with hp | hp <;> rcases hl with hl | hl <;> omega
 
 
+private theorem scalar_first_H_input (q b : Nat)
+    (hq : (q+b)/10 = 0) (he : q%10+5 = 9) : q = 4 := by
+  have hlt : q < 10 := by omega
+  rw [Nat.mod_eq_of_lt hlt] at he
+  omega
+
+private theorem scalar_second_H_bound (q eta g : Nat)
+    (heta : eta ≤ 1) (he : q%10+(4+eta) = g) : g ≤ 14 := by
+  have hm := Nat.mod_lt q (by decide : 0 < 10)
+  omega
+
+private theorem scalar_second_H_cases (q b eta g : Nat)
+    (hq : q ≤ 18) (hb : b ≤ 1) (heta : eta ≤ 1)
+    (hdiv : (q+b)/10 = eta) (he : q%10+(4+eta) = g)
+    (hg : g = 9 ∨ g = 14) :
+    (eta = 0 ∧ q = 5 ∧ g = 9) ∨
+    (eta = 1 ∧ q = 14 ∧ g = 9) ∨
+    (eta = 1 ∧ q = 9 ∧ b = 1 ∧ g = 14) := by
+  have ec : eta = 0 ∨ eta = 1 := by omega
+  rcases ec with h0 | h1
+  · have hlt : q < 10 := by omega
+    rw [Nat.mod_eq_of_lt hlt] at he
+    rcases hg with g9 | g14
+    · exact Or.inl ⟨h0,by omega,g9⟩
+    · omega
+  · have hq9 : 9 ≤ q := by omega
+    by_cases h9 : q = 9
+    · have b1 : b = 1 := by omega
+      have g14 : g = 14 := by
+        simpa only [h9,h1,Nat.reduceMod,Nat.reduceAdd] using he.symm
+      exact Or.inr (Or.inr ⟨h1,h9,b1,g14⟩)
+    · have hq10 : 10 ≤ q := by omega
+      have hqd : q/10 = 1 := by omega
+      have hm := Nat.mod_add_div q 10
+      rw [hqd] at hm
+      rcases hg with g9 | g14
+      · exact Or.inr (Or.inl ⟨h1,by omega,g9⟩)
+      · omega
+
 private theorem first_numbers (a b : Nat → Nat)
     (cap : ∀ r, 2 ≤ r → r < 10 → a r ≤ 18)
     (bit : ∀ r, 2 ≤ r → r < 10 → b r ≤ 1)
@@ -220,7 +259,6 @@ private theorem first_numbers (a b : Nat → Nat)
     a 2 = 8 ∧ a 3 = 17 ∧ a 4 = 16 ∧ a 5 = 12 ∧ a 6 = 4 ∧
     a 8 = 9 ∧ a 9 = 0 ∧ b 2 = 0 ∧ b 3 = 1 ∧ b 4 = 0 ∧
     b 5 = 0 ∧ b 7 = 1 ∧ b 8 = 1 ∧ b 9 = 0 := by
-  have ac2 := cap 2 (by decide) (by decide)
   have bc2 := bit 2 (by decide) (by decide)
   have ac3 := cap 3 (by decide) (by decide)
   have bc3 := bit 3 (by decide) (by decide)
@@ -228,34 +266,36 @@ private theorem first_numbers (a b : Nat → Nat)
   have bc4 := bit 4 (by decide) (by decide)
   have ac5 := cap 5 (by decide) (by decide)
   have bc5 := bit 5 (by decide) (by decide)
-  have ac6 := cap 6 (by decide) (by decide)
-  have bc6 := bit 6 (by decide) (by decide)
-  have ac7 := cap 7 (by decide) (by decide)
-  have bc7 := bit 7 (by decide) (by decide)
   have ac8 := cap 8 (by decide) (by decide)
+  have bc7 := bit 7 (by decide) (by decide)
   have bc8 := bit 8 (by decide) (by decide)
-  have ac9 := cap 9 (by decide) (by decide)
   have bc9 := bit 9 (by decide) (by decide)
-  have v6 : a 6 = 4 := by omega
+  have v6 := scalar_first_H_input (a 6) (b 6) _q6
+    (by simpa only [Nat.add_zero,hG] using _e6)
   have ri := zero_one_cases (a 5) (b 5) (a 6) ac5 bc5 _q5
     (by simpa only [Nat.add_zero] using _e5)
-  have vi : a 5 = 12 ∧ b 5 = 0 := by
-    rcases ri with ri | ri <;> omega
   have rj := zero_one_cases (a 4) (b 4) (a 5) ac4 bc4 _q4
     (by simpa only [Nat.add_zero] using _e4)
-  have vj : a 4 = 16 ∧ b 4 = 0 := by
-    rcases rj with rj | rj <;> omega
   have rk := one_one_linear (a 3) (b 3) (a 4) ac3 bc3 _q3 _e3
-  have vk : a 3 = 17 ∧ b 3 = 1 := by omega
   have rl := one_zero_cases (a 2) (b 2) (a 3) bc2 _q2 _e2
-  have vl : a 2 = 8 ∧ b 2 = 0 := by
-    rcases rl with rl | rl <;> omega
   obtain ⟨_gc,v8,v9,b7,b8,b9⟩ := bounded_tail
     (a 7) (a 8) (a 9) (a 10) (b 7) (b 8) (b 9)
-    ac8 bc7 bc8 bc9 (by omega) _q7 _q8 _q9
+    ac8 bc7 bc8 bc9
+    (by simpa only [hG] using (show 9 ≤ 14 by decide))
+    _q7 _q8 _q9
     (by simpa only [Nat.add_zero] using _e7)
     (by simpa only [Nat.add_zero] using _e8)
     (by simpa only [Nat.add_zero] using _e9) hd
+  clear cap bit _q2 _q3 _q4 _q5 _q6 _q7 _q8 _q9
+    _e2 _e3 _e4 _e5 _e6 _e7 _e8 _e9 hd hG
+    ac3 ac4 ac5 ac8 bc7 bc8 bc9 _gc
+  have vi : a 5 = 12 ∧ b 5 = 0 := by
+    rcases ri with ri | ri <;> omega
+  have vj : a 4 = 16 ∧ b 4 = 0 := by
+    rcases rj with rj | rj <;> omega
+  have vk : a 3 = 17 ∧ b 3 = 1 := by omega
+  have vl : a 2 = 8 ∧ b 2 = 0 := by
+    rcases rl with rl | rl <;> omega
   exact ⟨vl.1,vk.1,vj.1,vi.1,v6,v8,v9,vl.2,vk.2,vj.2,vi.2,b7,b8,b9⟩
 
 
@@ -397,61 +437,54 @@ private theorem second_numbers (a b : Nat → Nat) (eta : Nat)
     (hd : a 10 = 0 ∨ a 10 = 11) :
     a 8 = 9 ∧ a 9 = 0 ∧ b 7 = 1 ∧ b 8 = 1 ∧ b 9 = 0 ∧
       SecondCases a b := by
-  have ac2 := cap 2 (by decide) (by decide)
   have bc2 := bit 2 (by decide) (by decide)
   have ac3 := cap 3 (by decide) (by decide)
   have bc3 := bit 3 (by decide) (by decide)
-  have ac4 := cap 4 (by decide) (by decide)
   have bc4 := bit 4 (by decide) (by decide)
-  have ac5 := cap 5 (by decide) (by decide)
   have bc5 := bit 5 (by decide) (by decide)
   have ac6 := cap 6 (by decide) (by decide)
   have bc6 := bit 6 (by decide) (by decide)
-  have ac7 := cap 7 (by decide) (by decide)
-  have bc7 := bit 7 (by decide) (by decide)
   have ac8 := cap 8 (by decide) (by decide)
+  have bc7 := bit 7 (by decide) (by decide)
   have bc8 := bit 8 (by decide) (by decide)
-  have ac9 := cap 9 (by decide) (by decide)
   have bc9 := bit 9 (by decide) (by decide)
-  have maxG : a 7 ≤ 14 := by
-    have hm := Nat.mod_lt (a 6+0) (by decide : 0 < 10)
-    omega
+  have maxG := scalar_second_H_bound (a 6) eta (a 7) _heta
+    (by simpa only [Nat.add_zero] using _e6)
   obtain ⟨gc,v8,v9,b7,b8,b9⟩ := bounded_tail
     (a 7) (a 8) (a 9) (a 10) (b 7) (b 8) (b 9)
     ac8 bc7 bc8 bc9 maxG _q7 _q8 _q9
     (by simpa only [Nat.add_zero] using _e7)
     (by simpa only [Nat.add_zero] using _e8)
     (by simpa only [Nat.add_zero] using _e9) hd
-  refine ⟨v8,v9,b7,b8,b9,?_⟩
+  have hc := scalar_second_H_cases (a 6) (b 6) eta (a 7)
+    ac6 bc6 _heta _q6
+    (by simpa only [Nat.add_zero] using _e6) gc
   have ri := one_zero_cases (a 5) (b 5) (a 6) bc5 _q5 _e5
   have rj := one_zero_cases (a 4) (b 4) (a 5) bc4 _q4 _e4
   have rk := one_one_linear (a 3) (b 3) (a 4) ac3 bc3 _q3 _e3
   have rl := zero_zero_linear (a 2) (b 2) (a 3) bc2 _q2
     (by simpa only [Nat.add_zero] using _e2)
-  have etacases : eta = 0 ∨ eta = 1 := by omega
-  rcases etacases with eta0 | eta1
-  · have v6 : a 6 = 5 := by
-      rcases gc with g9 | g14 <;> omega
-    have vi : a 5 = 2 ∧ b 5 = 0 := by
+  clear cap bit _heta _q2 _q3 _q4 _q5 _q6 _q7 _q8 _q9
+    _e2 _e3 _e4 _e5 _e6 _e7 _e8 _e9 hd
+    ac3 ac6 bc6 ac8 bc7 bc8 bc9 maxG gc
+  refine ⟨v8,v9,b7,b8,b9,?_⟩
+  rcases hc with ⟨_eta0,v6,_g9⟩ | ⟨_eta1,v6,g9⟩ | ⟨_eta1,v6,b6,_g14⟩
+  · have vi : a 5 = 2 ∧ b 5 = 0 := by
       rcases ri with ri | ri <;> omega
     have vj : a 4 = 0 ∧ b 4 = 1 := by
       rcases rj with rj | rj <;> omega
     have vk : a 3 = 9 ∧ b 3 = 1 := by omega
     apply Or.inl
     exact ⟨by omega,vk.1,vj.1,by omega,vk.2,vj.2⟩
-  · rcases gc with g9 | g14
-    · have v6 : a 6 = 14 := by omega
-      have vi : a 5 = 6 ∧ b 5 = 1 := by
-        rcases ri with ri | ri <;> omega
-      have vj : a 4 = 2 ∧ b 4 = 1 := by
-        rcases rj with rj | rj <;> omega
-      have vk : a 3 = 10 ∧ b 3 = 1 := by omega
-      apply Or.inr
-      apply Or.inr
-      exact ⟨by omega,vk.1,vj.1,vi.1,v6,g9,by omega,vk.2,vj.2,vi.2⟩
-    · apply Or.inr
-      apply Or.inl
-      exact ⟨by omega,by omega⟩
+  · have vi : a 5 = 6 ∧ b 5 = 1 := by
+      rcases ri with ri | ri <;> omega
+    have vj : a 4 = 2 ∧ b 4 = 1 := by
+      rcases rj with rj | rj <;> omega
+    have vk : a 3 = 10 ∧ b 3 = 1 := by omega
+    apply Or.inr
+    apply Or.inr
+    exact ⟨by omega,vk.1,vj.1,vi.1,v6,g9,by omega,vk.2,vj.2,vi.2⟩
+  · exact Or.inr (Or.inl ⟨v6,b6⟩)
 
 
 private theorem second_after (s t : Nat → State) (a : Nat → Nat)

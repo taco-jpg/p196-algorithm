@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroLowGThirdFourteen
+#print axioms Direct196Overflow.AZeroLowGThirdFourteen.third_ports_low_H_fourteen_three_columns_impossible
