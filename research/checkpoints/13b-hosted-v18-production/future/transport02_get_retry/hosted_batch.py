@@ -97,12 +97,12 @@ def api(method, endpoint, body=None, allow404=False):
                 return None
             if method != "GET" or error.code not in (408, 500, 502, 503, 504) or attempt == 2:
                 raise RuntimeError("GitHub API %s %s returned %s; no mutation retry" % (method, endpoint, error.code)) from None
-            event("TRANSIENT_IDEMPOTENT_GET_RETRY", endpoint=endpoint, failed_attempt=attempt + 1, http_status=error.code)
+            print(json.dumps({"status":"TRANSIENT_IDEMPOTENT_GET_RETRY", "endpoint":endpoint, "failed_attempt":attempt + 1, "http_status":error.code}, separators=(",", ":")), flush=True)
         except (ConnectionError, TimeoutError, urllib.error.URLError) as error:
             reason = error.reason if isinstance(error, urllib.error.URLError) else error
             if method != "GET" or not isinstance(reason, (ConnectionError, TimeoutError)) or attempt == 2:
                 raise
-            event("TRANSIENT_IDEMPOTENT_GET_RETRY", endpoint=endpoint, failed_attempt=attempt + 1, error_type=type(reason).__name__)
+            print(json.dumps({"status":"TRANSIENT_IDEMPOTENT_GET_RETRY", "endpoint":endpoint, "failed_attempt":attempt + 1, "error_type":type(reason).__name__}, separators=(",", ":")), flush=True)
         time.sleep(attempt + 1)
     raise RuntimeError("Unreachable bounded GET retry state")
 
