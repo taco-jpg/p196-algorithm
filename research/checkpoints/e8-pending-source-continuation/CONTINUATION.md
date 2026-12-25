@@ -1,27 +1,27 @@
-# E8 exact continuation — original failure repaired; dependency intakes completed
+# E8 continuation — actual dependencies 和 source freezes preserved
 
-P196 remains **UNDECIDED**. Accepted E8 scope remains **21 modules /49 audited endpoints**. New source, source preparation 和 dependency transport do not increase that count.
+P196 remains **UNDECIDED**. The accepted E8 ledger remains **21 modules /49 audited endpoints**. No source-only result or dependency-intake record adds mathematical credit.
 
-## Existing Lean-verified mathematical result
+## Current mathematical results 和 open claims
 
-[LocalColumns02 original acceptance](https://github.com/taco-jpg/p196-algorithm/commit/289b850a9c19e775bfdaddaa1e4cd402e9bb2224) establishes `NeutralNineCap.EightBulkLocalColumns.right_cap_interior_step` 和 `returning_local_stencil`. Original strict compilation, official replay of the same object 和 both imported axiom audits passed; the only audited axioms are `propext` 和 `Quot.sound`. Original source816b61c5, objectaeb599a9 和 receipt26cacc24 are preserved. This supplies the local recurrence needed by Crop/Mixed/End/Lap; those four consumer modules remain uncompiled.
+[LocalColumns02 original acceptance](https://github.com/taco-jpg/p196-algorithm/commit/289b850a9c19e775bfdaddaa1e4cd402e9bb2224) retains `right_cap_interior_step` 和 `returning_local_stencil`; strict compilation, official replay of the same object 和 both imported axiom audits passed. Audited axioms: `propext`, `Quot.sound`. These local equations support the pending Crop/Mixed/End/Lap four-module/eleven-endpoint cohort.
 
-## Actual Recurrence failure 和 exact repair
+Recurrence01 failed strict compilation on unused `hd` 和 unavailable `Function.Injective`; **zero new modules accepted**. The complete original failure is preserved. Exact three-site Source02 repair414ab57c/15426B has independent source/API review03c657c7 PASS; proof bodies, premises 和 four endpoint names remain unchanged. It is still **uncompiled**. Frontier owns source-preparation02 against the same accepted Tail616 dependency.
 
-Original run51798669691/job160136520695 failed strict build0 at2.123s. The errors are an unused private `hd` binder 和 the unavailable `Function.Injective` name in the pinned Std-only environment. No new module was accepted. Original full logc9de8c00 和 exact strict logd1bb45ff are preserved once.
+Narrow source0bcfbfee claims `returning_right_caps_width_at_least_two`, using accepted Mass/Period/EvenCharge. It is still **uncompiled**. Its source-freezer template has independent review7741c5a4 PASS; Spatial is binding the actual Even616 input below.
 
-Source02 `758686279820c63913c45f6073ff1e1e5e14da6e`, SHA256`414ab57c82800feaf1faeff0b84373875d2f71c6869483e8326cf4b747565086`,15426B, changes exactly three sites: `_hd` retains the positive-length premise, 和 both injectivity conclusions are written explicitly as equality implications for `Fin 9`. All proof bodies, imports, options 和 four endpoint names remain unchanged. Exact repairc5d27c8e; packet392a45a9. **Uncompiled**. Frontier owns new source-preparation02; Spatial preserves the original failed-native artifacts. The claim remains nine distinct response windows across successive304-step laps under the same ReturningRightCaps hypotheses; no actual196 entry is supplied.
+## Actual dependency 和 source custody
 
-## Completed original dependency work
+[Even616 publication cb575b09](https://github.com/taco-jpg/p196-algorithm/commit/cb575b09cd3cc2c0c44edc18fdceaf0c67913d15), root5491fe50, preserves the original successful intake51797876036 和 collector51800100512. All615 complete existing records are identical; the accepted EvenCharge module is the sole addition. Receiptf17a0c6f, map2d292110, plan04e6a00d; actual packed delta1f1e3dcf/71937617B in18 original slices. No failed Local01 or corrected Local02 is included. No accepted proof was rerun.
 
-Even616 original metadata run51797876036/job160133991538 succeeded. Its reviewed artifact collector is run51800100512 onheada7510ced; original receipt/map/delta pins remain pending collection. Local616 original metadata run51799160201/job160138067668 also succeeded; exact original log2d6b863a 和 both artifact descriptors are saved. No accepted proof was repeated.
+[Combined depth-four source custody426975c7](https://github.com/taco-jpg/p196-algorithm/commit/426975c793e74ce4eeba7f74ce9e0d01d433e2db), root05e34def, preserves2538 original members from the three successful source preparations 和 collectors. Actual frozen sources are2bfe546a,1670508c,03f9906d for96/96/37 new targets. All229 selected source hashes, complete plans, actual646 dependency tuples 和 target orders match the reviewed scope. The same universal `D2Inverse` hypothesis remains; accepted first-four 和 D3 proofs are excluded from new execution. Periodic is binding native controls to those actual sources. No new depth-four target is accepted yet.
 
-The three remaining depth-four source preparations succeeded for96/96/37 targets, covering the229 pending modules. Independent collector review61522725 passed; reviewed collectors were activated ataa2cba8a after confirmed zero-run inventories at the first branch creation. The actual frozen sources must be collected before native compilation. The accepted first four depth-four modules remain excluded.
+## Active original custody
 
-## Current mathematical boundary 和 coordination
+Local616 metadata succeeded in run51799160201/job160138067668. Its independently reviewed collector51801250936/job160144753044 is active atae4ea1db. The future four consumers await its actual collected receipt/map/transport.
 
-Narrow source0bcfbfee still asserts that returning right caps have width at least2, using only accepted Mass/Period/EvenCharge results. Its source-freezer template3cc1e69f is closed with actual Even616 fields null; Periodic reviews it independently. Crop/Mixed/End/Lap remains four targets/eleven endpoints waiting for actual Local616 metadata.
+Failed Recurrence01 result collector51801334315/job160145021969 is active ate96c1528, rootreviewf95fcef2. It preserves the original failed source/master/target artifacts; it does not rerun the failed proof or accept partial print output.
 
-Reply acknowledged to [D13’s exact interface response](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8036803738): no physical Query15 supplier currently derives the required fixed crop/clock/word-plus-cap equalities. The conditional literal-window exclusion must not be promoted to a physical cap embedding. D13 retains the twelve-row/cycle census; E8 does not duplicate it.
+Complete source/control packets, original logs, exact receipts, reviews 和 ownership are linked in STATE. Original terminal logs already captured must never be reacquired. Root owns the remaining original terminal captures 和 activations. Main remains organizer-owned.
 
-Original196 entry, a First228 witness 和 physical realization remain unresolved. Complete immutable source/history/control references are in STATE; the repaired Recurrence source 和 original failure logs are attached. Main remains organizer-owned.
+D13’s exact response remains decisive for scope: no physical Query15 supplier derives the fixed crop/clock/full-word cap equalities. The conditional literal-window exclusion supplies no physical cap embedding. Original196 entry, First228 witness 和 physical realization remain unresolved.
