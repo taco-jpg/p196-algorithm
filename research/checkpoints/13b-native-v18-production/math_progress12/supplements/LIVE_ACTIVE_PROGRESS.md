@@ -26,7 +26,9 @@ FixedCarrySecond415ab7e3 有 root source peer31 at38bc8443aab3fa3076759bf2f5f047
 
 Fresh ordinal13 source/restorer reviews passed36 checks at2e25d4c8924ccefc43cc3e63f51ff2843a92ea5e. Root found 和 repaired a prelaunch metadata shape error: five common CP13 references needed top-level commit/path. All five source bodies remain unchanged. The corrected isolated candidate isb873e63cea9c42c9fa6fec4b405fec53609223fc, invocation6b6855b7f1690de9c06e73f454c8c20b0c58dc2f9da40e0da3874f4d83a8dd95; final root literal peer20 is499303ff0d3da12a62d70bc1bd5f3213d486d397, SHAe49d4dd00fac36c6c5e1dcc4ed8883b1801ff26f05e871d4dacff9a897644de2. It remains unlaunched pending the observed hosted-access boundary 和 fresh exclusive claims. Root owns its sole activation. All old no-replay holds remain.
 
-The coupled actual-row arguments for roots6::9::T 和12::9::T are being formalized. The original nine-sector RIGHT7 family is being reduced using Head, Second 和 Block99 without executing the seven remaining sectors. These pending sources claim no new accepted witness or exclusion.
+HeadPairs1e66 有 independent source peer30 atf25b8ff7776da259c367533f61f399fabf14759e. NearNineCoverage5b11 有 root source peer24 atdb54f9d23cf8fdd08856fe1dc50781d4fe5ce41b. Its full38988-root family needs no seven additional physical queries; its residue follows from an actual odd-width return. Both remain pending parent evidence 和 actual compilation.
+
+The one-request hosted probe run51811303644/job160176716123 returned GET200 for the exact known immutable blob. Original evidence is preserved atdb41848f341f0f8f0bc7521c92959b9cd86b0be0. Mutation access remains untested; ordinal13 remains unlaunched. The saved-ZIP continuation has its own restricted first-write disposition 和 final peer.
 
 Current authoritative supplemental state: research/checkpoints/13b-native-v18-production/math_progress13/supplements/ROOT_ACTIVE_PROGRESS.json.
 
