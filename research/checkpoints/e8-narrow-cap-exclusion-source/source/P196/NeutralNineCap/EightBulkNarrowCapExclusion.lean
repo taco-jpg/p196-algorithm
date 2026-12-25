@@ -12,7 +12,7 @@ namespace NeutralNineCap.EightBulkNarrowCapExclusion
 
 open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
 open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
-open N76LiteralBridge PaperMod11
+open N76LiteralBridge PaperMod11 Agent2Exterior
 open NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkCuts
 open NeutralNineCap.EightBulkPrefixReturn
 open NeutralNineCap.EightBulkMixedColumnEndBoundary

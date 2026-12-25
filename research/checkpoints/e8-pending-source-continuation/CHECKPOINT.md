@@ -1,29 +1,29 @@
 # E8 exact continuation
 
-P196 remains **UNDECIDED**. This E8 lane has **20 accepted modules /47 audited endpoints**. Pending source is excluded.
+P196 remains **UNDECIDED**. The E8 ledger remains **20 accepted modules /47 audited endpoints**; every pending source is excluded.
 
-## Accepted mathematical progress
+## Accepted mathematics
 
-[EvenCharge1599b71a](https://github.com/taco-jpg/p196-algorithm/commit/1599b71aac4b145b05aea8f254b7ea0dd49cb28b) preserves1929 original evidence members. All3 endpoints passed strict Lean compilation, official same-object replay 和 imported axiom checks, using only the3 permitted standard axioms. Corresponding odd-phase cap rows across whole304-step offsets in the SAME complete positive304*k return have equal alternating sums modulo11. This is residue equality only. Original LocalColumns01 failed afterward; that original failure remains unchanged. No accepted proof was repeated.
+Original EvenCharge is accepted at1599b71aac4b145b05aea8f254b7ea0dd49cb28b with3 strict-build, same-object-replay 和 axiom-audited endpoints. It synchronizes alternating sums modulo11 at corresponding odd phases of the SAME full positive304*k return. This is residue equality. The later failed LocalColumns01 target is preserved unchanged.
 
-[D4first4 f3e07ef3](https://github.com/taco-jpg/p196-algorithm/commit/f3e07ef335659a79c75067f5f56f247242df256b) preserves2299 original members. Its4 endpoints cover[0,3136), retaining universalD2Inverse,13 private decisions 和9 joins. The remaining229 unchanged original D4 modules 和 full assembly remain pending. Original646 accepted pairs are reuse-only; no650 intake is inferred. TailCarry02 remains accepted atced8d901 with its3 exact response-class/window endpoints.
+D4first4 is accepted atf3e07ef335659a79c75067f5f56f247242df256b with4 endpoints covering[0,3136). UniversalD2Inverse remains a hypothesis. TailCarry02 is accepted atced8d901c7c8208fc141b05f552851d28386bd55; its original actual616 metadata is published at314d53d9abc503269c489892c7c8ffe9cb6c1d6f. No accepted proof is rebuilt or replayed.
 
-## Actual boundary source
+## Corrected local-column native gate
 
-LapHead packet85ffcc30, source61ee365d, contains4 independently reviewed but uncompiled endpoints. The SAME actual omitted carryb<=1 gives y=x%10+(x+b)/10 at every304*j+8. Physicalx<=18 impliesy<=10, with equality iff x=9 和 b=1; x<=8 stays fixed. The full304*k return 和 closing edge remain. Direct stored rows additionally requirej<k. End98b6 和 correctedLocal816b are pending dependencies.
+Original LocalColumns02 source custody is published at553890381ccbaa0dfb83a75edcc44c11f86bec98, rootreviewc2487f71dfd73e8486c5c3741c8d2d79dc97edfc. All181 original members, original collector log 和 exact publication receipt are preserved. The actual freeze isefe7dba9735fa455d0ac8a7597ad0428e31648af; source8e23fccf16d0e1326d8f7c7d0a2a8791f3c67d65,tree833df7342e067f751eae4d71c38719114c67d91d, planSHAa1aa9dee, bundleSHA79f46108 remain exact.
 
-New NarrowCapExclusion sourceb053d964, packetfa781962, proposes `returning_right_caps_width_at_least_two`. Width0 repeats empty rows. At width1, phase9 singleton heads lie in[0,10], so accepted modulo11 synchronization identifies actual rows across304. The accepted TailCarry02 adapter derives an actual304 return, contradicted by the accepted mass obstruction. This1-endpoint source is uncompiled, with independent review queued 和 no common accepted import context yet. It does not exclude widths2+ or supply196 entry. Issue481/comment8067458989 requests any preexisting identical result.
+Native run51794176040 is active at133510ec92967f021b57716bf50fcd47ba9551ba, rootreviewd3317fc7bdc158778887305fb42d02273285ea01. It contains only correctedLocalColumns816b,2 public endpoints, original615 pairs 和99 required imports. The original0e9 wrapper,12a gate,1692 packer,312-member exclusive extraction 和 resource limits are unchanged. EvenCharge is not a target. Root owns the original terminal job log once; it has not yet been acquired.
 
-EvenNine sourcef962b74d has independent source/API review617912c5. Its exact phase0 boundary yields heads10+b,b+1,2*b+2 和 second cells9,b,2*b+1,4*b-15 under its retained width/third-cell assumptions. Native verification 和 commonD13/E8 closure remain pending.
+## Reviewed source compositions
 
-## Actual execution continuity
+The explicit four-target successor preserves Crop/Mixed/End sources 和 adds LapHead in order:2/2/3/4 endpoints. Packetf6512d8c, specification770555a7, rootreview3ed98ca7b7a7c0a35d3a8da819b513f376cddd77, independentpeer5cdde88b1d31e483af527c4a84a7e2cccb4935cb. Corrected816b is an explicit API rebind; historical989f failure and three-target specification remain unchanged. Actual LocalColumns object, acceptance 和 whole parent remain unbound.
 
-[Tail616 metadata314d53d9](https://github.com/taco-jpg/p196-algorithm/commit/314d53d9abc503269c489892c7c8ffe9cb6c1d6f) preserves200 original members 和18 delta parts. All615 original map records remain exact; only the acceptedTail02 pair is added. ReceiptSHAd4afd33e/mapSHAcef6b724/deltaSHAf8b842d1 are actual outputs. No proof reran. Recurrence7c675471 source now has its exact616 parent; its100-required-import sourcefreeze controls are being bound.
+NarrowCapExclusion source6db80a324358dd0de1c0b841b04ebafdfc395130/SHA915581e6 has one proposed endpoint: every SAME complete positive304*k right-cap return has width at least2. Exact15-byte namespace correction resolves Agent2Exterior.alternatingSum. Independentpeer64503ea7 passed source/API checks. Width0 gives repeated empty caps; width1 combines LapHead phase9 bounds with accepted modulo11 equality, then accepted single_lap_of_equal 和 mass obstruction. Pending Lap/End/Local 和 common accepted import context remain explicit. No native acceptance is claimed.
 
-CorrectedLocal816b changes exactly3 private proof steps with unchanged public statements. Sourceprep51789822973/job160108331106 passed; source8e23fccf/tree833df734/plana1aa9dee, log5523ad91 和freeze7c607c44 are durable. Spatial is preparing original source custody 和 a single-target615/99 native gate. EvenCharge will not rerun.
+Recurrence source7c675471 remains unchanged with4 endpoints, including9-divisibility of repeated10-edge response windows. Actual616 controls43f26ced bind the published original Tail616 input and100 required imports. Root exact9/1/11 text inverses 和15/24/4 JSON inverses pass; final independent control review is active before source-freeze activation.
 
-HistoricalCrop+Mixed+End3-target packet stays unchanged with its failed989f dependency. Periodic is preparing an explicit corrected816b successor plusLapHead:4targets/11endpoints. NarrowWidth stays separate; no frozen plan or guessed union is silently substituted.
+## Preserved scope 和 coordination
 
-## Recovery 和 ownership
+Remaining229 unchanged D4 modules partition into96/96/37 cohorts over[3136,101440),[101440,199744),[199744,237443). Each uses the same original646/203 import closure; no sibling or first4 dependency. Frontier owns these controls. Spatial owns Local02 result custody preparation 和 EvenNine; Periodic owns independent source/control reviews; Root owns compositions, original evidence 和 publication. Main integration remains organizer-owned.
 
-CONTINUATION_STATE.json retains full exact bindings 和 priorcf5 history. Environment reattachment reset temporary stores, but new original logs were already durable. No Actions log was reacquired. The local executor remains unavailable. All3 interrupted agents resumed their existing tasks. Frontier owns recurrence/D4controls; Spatial owns Local02custody/native andEvenNine; Periodic owns future4targetspec andsourcepeers; Root owns LapHead/NarrowWidth, original evidence, reviews 和 publication. Main integration remains organizer-owned. Arbitrary-tail exclusion, original196 entry 和 P196 remain unresolved.
+The unavailable local executor is not reprobed. Current source, exact reviews, original failure records 和 full predecessor5e21 state are retained. Arbitrary-tail exclusion, original196 entry 和 P196 remain unresolved.
