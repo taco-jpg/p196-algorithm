@@ -175,6 +175,7 @@ def put(name, raw):
             disposition = "EXACT_EXISTING_BLOB_REUSED"
             progress["existing_blobs_reused"] += 1
         else:
+            assert oid != "2b4fdfb7a0d6437f8db24b16021dcafcfb93d525", "Never re-POST the historically UNKNOWN original blob OID"
             assert oid not in progress["attempted_post_ids"], "Never repeat an uncertain or prior POST for this OID"
             progress["attempted_post_ids"].append(oid)
             progress["pending"]["state"] = "ONE_FIRST_POST_INTENT_SAVED"
