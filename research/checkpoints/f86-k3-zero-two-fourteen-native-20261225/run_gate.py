@@ -207,8 +207,9 @@ def expected_original_rows(packet):
     return selected, providers, old, additional, scalar, fourteen, original35, cohorts
 
 
-def validate_prior_native(packet, helper, run, targets, scope, log_prefix, sources):
-    need(run["status"] == "passed" and run["scope"] == scope
+def validate_prior_native(packet, helper, run, targets, scope, log_prefix, sources, record_scope=None):
+    expected_scope_record = scope if record_scope is None else record_scope
+    need(run["status"] == "passed" and run["scope"] == expected_scope_record
          and run["native_processes_started"] == run["native_launch_attempts"] == scope["native_stages"]
          and run["canonical_activation"] is False
          and len(run["targets"]) == scope["new_modules"]
@@ -314,6 +315,7 @@ def validate_original_authority(packet, pins, helper, restore):
          "ACCEPTED_ORIGINAL_COMPILE_SAME_OBJECT_REPLAY_FULL_TYPE_AND_AXIOM_AUDIT"
          and outcome["original"]["run_id"] == 51818080759
          and outcome["original"]["attempt"] == 1
+         and outcome["scope"] == {"accepted_inputs": 242, "new_modules": 2, "new_endpoints": 5, "native_stages": 6}
          and outcome["source_commit"] == run["source_commit"] ==
              "5514008b87bd4c26ff215b685be8e317ddc98580"
          and outcome["pins_sha256"] == run["pins_sha256"] ==
@@ -350,7 +352,10 @@ def validate_original_authority(packet, pins, helper, restore):
             "source_packet/original/audits/K3NotNineHighSecondExclusion.lean.txt")}
     validate_prior_native(packet, helper, run, outcome["accepted_targets"],
                           {"accepted_inputs": 242, "new_modules": 2, "new_endpoints": 5, "native_stages": 6},
-                          "authority/future_logs/", future_sources)
+                          "authority/future_logs/", future_sources,
+                          "Exactly two new K3 modules and their two original imported public-type/axiom audits; "
+                          "accepted imports reused unchanged without old proof compilation/replay. "
+                          "Canonical repository integration remains separate.")
     future_members = read_json(packet / "authority/FUTURE242_MEMBERS.json")["members"]
     member_by = {r["path"]: r for r in future_members}
     for target in outcome["accepted_targets"]:
