@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fresh6 CLI/scope adapter around the byte-identical original47a monitor.
+"""Five-reuse/one-prebuild CLI/scope adapter around the byte-identical original47a monitor.
 
 The original resource monitor file, process observation, termination, inherited
 limits and main loop remain unchanged. This adapter supplies only the pinned
@@ -16,7 +16,7 @@ import runpy
 import sys
 
 ORIGINAL_MONITOR_SHA256 = "69cf9bc589657b925b7bc67b4f7c07aef7c128bf857cbda365f6f69638018f04"
-DRIVER_SHA256 = "957abc4f8ab2dd07390cc810147c310d95cc49b6ffba6c9578322200b485d16a"
+DRIVER_SHA256 = "60fd35cf3a5dbba0b390118970930177264940bb9583f3318bc53494dc0d77de"
 
 
 def require(value, message):
@@ -100,6 +100,9 @@ def main():
     reused = set(context["reused"])
     prior = {m: row["known_same_object_compile_replay_seconds"]
              for m, row in context["intake"]["prior_object_resources"].items()}
+    require(not set(prior) & reused, "Foundation and reused cost scopes overlap")
+    prior.update({m: row["compile_replay_seconds"]
+                  for m, row in context["partial_intake"]["prior_object_resources"].items()})
     source_commit = os.environ["GITHUB_SHA"]
     driver_receipt_path = temp / driver["RECEIPT_NAME"]
     adapter_sha = monitor.fingerprint(__file__)
@@ -112,7 +115,7 @@ def main():
             self.scope_driver_final = None
             self.record.update(
                 scope_schema="p196-light6-prebuild-continuous-monitor-v1",
-                monitored_command_kind="prebuild6-then-unchanged-canonical",
+                monitored_command_kind="prebuild1-reuse5-then-unchanged-canonical",
                 scope_adapter_sha256=adapter_sha, scope_driver_sha256=DRIVER_SHA256,
                 scope_monitor_pid=os.getpid(), canonical_command=canonical,
                 original_monitor_sha256=ORIGINAL_MONITOR_SHA256,
@@ -122,11 +125,12 @@ def main():
                 preserved_unreplayed_modules=sorted(reused),
                 allowed_prebuild_modules=sorted(selected - reused),
                 prior_same_object_compile_replay_seconds=prior,
-                prior_unreplayed_object_resources={},
+                prior_unreplayed_object_resources=context["partial_intake"]["prior_object_resources"],
                 prior_foundation_object_resources=context["intake"]["prior_object_resources"],
                 foundation_intake_sha256=context["intake_pin"]["sha256"],
+                partial_retry_intake_sha256=context["partial_intake_pin"]["sha256"],
                 known_prior_plus_current_module_seconds={},
-                all_selected_modules_fresh=True, driver_returncode=None,
+                all_selected_modules_fresh=False, driver_returncode=None,
                 actual_canonical_returncode=None,
                 canonical_returncode_field_means="enclosing monitored driver returncode",
                 mathematical_verification_claimed=False)
