@@ -9,29 +9,74 @@ set_option Elab.async false
 set_option maxHeartbeats 8000000
 set_option maxRecDepth 100000
 
+private theorem one_carry (x r : Nat) (hx : x≤18) (hr : r≤1) :
+    (x+r)/10≤1 := by omega
+
+private theorem fourth_input_checked : ∀ s : Fin 2, ∀ d : Fin 19, ∀ r : Fin 2,
+    let c := if s.val=0 then 5 else 14
+    (d.val+c/10)%10+(c+r.val)%10=7 → d.val=2 ∨ d.val=11 := by
+  decide +kernel
+
+private theorem fourth_input (c d r : Nat)
+    (hc : c=5 ∨ c=14) (hd : d≤18) (hr : r≤1)
+    (hu : (d+c/10)%10+(c+r)%10=7) : d=2 ∨ d=11 := by
+  rcases hc with rfl|rfl
+  · exact fourth_input_checked ⟨0,by decide⟩ ⟨d,by omega⟩ ⟨r,by omega⟩ hu
+  · exact fourth_input_checked ⟨1,by decide⟩ ⟨d,by omega⟩ ⟨r,by omega⟩ hu
+
+private theorem middle_seven_checked : ∀ s : Fin 2, ∀ e : Fin 19, ∀ p : Fin 2,
+    let d := if s.val=0 then 2 else 11
+    (e.val+d/10)%10+(d+(e.val+p.val)/10)%10=7 →
+      e.val=5 ∨ e.val=14 := by
+  decide +kernel
+
+private theorem middle_seven (d e p : Nat)
+    (hd : d=2 ∨ d=11) (he : e≤18) (hp : p≤1)
+    (hv : (e+d/10)%10+(d+(e+p)/10)%10=7) : e=5 ∨ e=14 := by
+  rcases hd with rfl|rfl
+  · exact middle_seven_checked ⟨0,by decide⟩ ⟨e,by omega⟩ ⟨p,by omega⟩ hv
+  · exact middle_seven_checked ⟨1,by decide⟩ ⟨e,by omega⟩ ⟨p,by omega⟩ hv
+
+private theorem source_values (c d e f k : Nat)
+    (hc : c=5 ∨ c=14) (hd : d≤18) (he : e≤18) (hf : f≤18) (hk : k≤1)
+    (hu : (d+c/10)%10+(c+(d+(e+(f+k)/10)/10)/10)%10=7)
+    (hv : (e+(d+c/10)/10)%10+(d+(e+(f+k)/10)/10)%10=7) :
+    (d=2 ∨ d=11) ∧ (e=5 ∨ e=14) := by
+  have hfk := one_carry f k hf hk
+  have hef := one_carry e ((f+k)/10) he hfk
+  have hde := one_carry d ((e+(f+k)/10)/10) hd hef
+  have hd' := fourth_input c d ((d+(e+(f+k)/10)/10)/10) hc hd hde hu
+  have hlow : (d+c/10)/10=d/10 := by
+    rcases hc with rfl|rfl <;> rcases hd' with rfl|rfl <;> rfl
+  rw [hlow] at hv
+  exact ⟨hd',middle_seven d e ((f+k)/10) hd' he hfk hv⟩
+
+private theorem source_four_end_checked : ∀ s : Fin 2, ∀ f : Fin 19, ∀ k : Fin 2,
+    let e := if s.val=0 then 5 else 14
+    (f.val+e/10)%10+(e+(f.val+k.val)/10)%10=4 →
+      e=14 ∧ f.val=9 ∧ k.val=0 := by
+  decide +kernel
+
+private theorem source_five_end_checked : ∀ s : Fin 2, ∀ f : Fin 19, ∀ k : Fin 2,
+    let e := if s.val=0 then 5 else 14
+    (f.val+e/10)%10+(e+(f.val+k.val)/10)%10=5 →
+      f.val=0 ∨ (e=14 ∧ f.val=9 ∧ k.val=1) := by
+  decide +kernel
+
 private theorem source_four (c d e f k : Nat)
     (hc : c=5 ∨ c=14) (hd : d≤18) (he : e≤18) (hf : f≤18) (hk : k≤1)
     (hu : (d+c/10)%10+(c+(d+(e+(f+k)/10)/10)/10)%10=7)
     (hv : (e+(d+c/10)/10)%10+(d+(e+(f+k)/10)/10)%10=7)
     (hs : (f+(e+(d+c/10)/10)/10)%10+(e+(f+k)/10)%10=4) :
     e=14 ∧ f=9 ∧ k=0 := by
-  have hfk : (f+k)/10≤1 := by omega
-  have hef : (e+(f+k)/10)/10≤1 := by omega
-  have hde : (d+(e+(f+k)/10)/10)/10≤1 := by omega
-  have hde_cases : (d+(e+(f+k)/10)/10)/10=0 ∨
-      (d+(e+(f+k)/10)/10)/10=1 := by omega
-  have hfk_cases : (f+k)/10=0 ∨ (f+k)/10=1 := by omega
-  have hef_cases : (e+(f+k)/10)/10=0 ∨ (e+(f+k)/10)/10=1 := by omega
-  have hd' : d=2 ∨ d=11 := by
-    rcases hc with hc|hc <;> rcases hde_cases with hde|hde <;> subst c
-    all_goals simp only [Nat.reduceDiv,hde,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] at hu
-    all_goals omega
-  rcases hc with hc|hc <;> rcases hd' with hd'|hd' <;> subst c <;> subst d
-  all_goals rcases hfk_cases with hp|hp <;> rcases hef_cases with hq|hq
-  all_goals have hq' := hq
-  all_goals simp only [hp,Nat.add_zero] at hq'
-  all_goals simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero,hp,hq'] at hu hv hs
-  all_goals omega
+  obtain ⟨hd',he'⟩ := source_values c d e f k hc hd he hf hk hu hv
+  have hlow : (e+(d+c/10)/10)/10=e/10 := by
+    rcases hc with rfl|rfl <;> rcases hd' with rfl|rfl <;>
+      rcases he' with rfl|rfl <;> rfl
+  rw [hlow] at hs
+  rcases he' with rfl|rfl
+  · exact source_four_end_checked ⟨0,by decide⟩ ⟨f,by omega⟩ ⟨k,by omega⟩ hs
+  · exact source_four_end_checked ⟨1,by decide⟩ ⟨f,by omega⟩ ⟨k,by omega⟩ hs
 
 private theorem source_five (c d e f k : Nat)
     (hc : c=5 ∨ c=14) (hd : d≤18) (he : e≤18) (hf : f≤18) (hk : k≤1)
@@ -39,23 +84,14 @@ private theorem source_five (c d e f k : Nat)
     (hv : (e+(d+c/10)/10)%10+(d+(e+(f+k)/10)/10)%10=7)
     (hs : (f+(e+(d+c/10)/10)/10)%10+(e+(f+k)/10)%10=5) :
     f=0 ∨ (e=14 ∧ f=9 ∧ k=1) := by
-  have hfk : (f+k)/10≤1 := by omega
-  have hef : (e+(f+k)/10)/10≤1 := by omega
-  have hde : (d+(e+(f+k)/10)/10)/10≤1 := by omega
-  have hde_cases : (d+(e+(f+k)/10)/10)/10=0 ∨
-      (d+(e+(f+k)/10)/10)/10=1 := by omega
-  have hfk_cases : (f+k)/10=0 ∨ (f+k)/10=1 := by omega
-  have hef_cases : (e+(f+k)/10)/10=0 ∨ (e+(f+k)/10)/10=1 := by omega
-  have hd' : d=2 ∨ d=11 := by
-    rcases hc with hc|hc <;> rcases hde_cases with hde|hde <;> subst c
-    all_goals simp only [Nat.reduceDiv,hde,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] at hu
-    all_goals omega
-  rcases hc with hc|hc <;> rcases hd' with hd'|hd' <;> subst c <;> subst d
-  all_goals rcases hfk_cases with hp|hp <;> rcases hef_cases with hq|hq
-  all_goals have hq' := hq
-  all_goals simp only [hp,Nat.add_zero] at hq'
-  all_goals simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero,hp,hq'] at hu hv hs
-  all_goals omega
+  obtain ⟨hd',he'⟩ := source_values c d e f k hc hd he hf hk hu hv
+  have hlow : (e+(d+c/10)/10)/10=e/10 := by
+    rcases hc with rfl|rfl <;> rcases hd' with rfl|rfl <;>
+      rcases he' with rfl|rfl <;> rfl
+  rw [hlow] at hs
+  rcases he' with rfl|rfl
+  · exact source_five_end_checked ⟨0,by decide⟩ ⟨f,by omega⟩ ⟨k,by omega⟩ hs
+  · exact source_five_end_checked ⟨1,by decide⟩ ⟨f,by omega⟩ ⟨k,by omega⟩ hs
 
 private theorem suffix_six_formula (a b c d e f k : Nat) :
     (prefixFrame closingEven [a,b,c,d,e,f] k).drop 3 =
