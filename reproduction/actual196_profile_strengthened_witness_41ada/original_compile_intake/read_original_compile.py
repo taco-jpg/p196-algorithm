@@ -4,16 +4,16 @@ import base64, hashlib, json, os, pathlib, stat, sys, urllib.error, urllib.reque
 
 REPO = 'taco-jpg/p196-algorithm'
 API = 'https://api.github.com/repos/' + REPO
-RUN = None
-JOB = None
-ARTIFACT = None
-SOURCE = None
-SIZE = None
-SHA = None
+RUN = 51761624175
+JOB = 160017947931
+ARTIFACT = 17838363336
+SOURCE = 'fd243e1b7a6a0b81cf0eb5bc8e40d578a5bbbb13'
+SIZE = 2663287
+SHA = '9fbaddfb5cdeb37f89196208d1fa3fa3959e0f941b0789668f3a80337ffb808d'
 SOURCE_SHA = '470cfcae189c67c674eab2c7a2b1ce98e93c1d9ec64a1b96d440346f4338baca'
-OBJECT_SHA = None
-REPORT_SHA = None
-MEMBER_COUNT = None
+OBJECT_SHA = 'de56bd45618e070dd8b7eb8701bb2c460e870caab4b602e511eeb49f35c3a01e'
+REPORT_SHA = '6a122a48163ca76a5ab0c94f3efa6a7ce67fbdf4dc7650421f9a5b1c13def5ad'
+MEMBER_COUNT = 211
 MODULE = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileStrengthenedWitness'
 HERE = pathlib.Path(__file__).resolve().parent
 PACKAGE = 'reproduction/actual196_profile_strengthened_witness_41ada/original_compile_intake'

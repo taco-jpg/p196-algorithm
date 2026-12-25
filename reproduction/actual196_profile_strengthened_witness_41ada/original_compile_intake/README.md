@@ -1,7 +1,7 @@
-# Joint original compile-artifact reader
+# Original Joint compile intake
 
-This immutable source packet derives the accepted Route metadata reader for the new ProfileStrengthenedWitness module. It contains no Joint object or compile receipt. Nine run, artifact 和 result constants remain `None`; the first operation rejects unbound input before any filesystem or network effect.
+The observed first compile completed successfully as run 51761624175, attempt 1, from source fd243e1b7a6a0b81cf0eb5bc8e40d578a5bbbb13. Its original log reports compiled object de56bd45 和 a compiled-only report; no official replay has occurred.
 
-The reader will preserve one original ZIP 和 every bounded regular member, then compare the genuine strict compile receipt, all 1,253 prior protection paths plus the new source, the unchanged 82 imported source/object pairs, 和 the complete 83-module closure. It invokes no archived source, compiler, checker, runtime restoration, proof, control or native query. The original JSON bytes are published directly as Git blobs without reserialization.
+This source packet binds only the nine original run, job, artifact, source, size, digest, object, report 和 member-count headers. The complete unbound template packet is preserved in history. The reader body 和 workflow remain unchanged; all exact inverses are retained. Root must independently review 和 activate one intake before any original ZIP is downloaded or scanned.
 
-The exact source 和 workflow inverses, predecessor source, seven known references, 和 one future dispatch descriptor are retained. Actual original run, job, artifact, report 和 object identities must be observed 和 independently bound before Root activates a single reader child. Successful compile intake leaves official verification pending.
+The reader preserves the raw original ZIP 和 every one of the 211 original members as immutable Git objects. It then checks the exact first strict compile receipt, all 1,253 prior input paths plus the new target source, 82 accepted imports 和 the 83-module closure. Original JSON receipt bytes are retained without reserialization. Compiler, checker, proof, runtime restoration, controls 和 native query calls remain zero in this intake.
