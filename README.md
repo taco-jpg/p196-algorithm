@@ -1,34 +1,27 @@
-# Verified P196 research archive
+# D13 P196 research archive
 
-This reports-only branch preserves exact research artifacts from the ongoing P196 formalization. The current root snapshot is checkpoint `efab0c793b82040ba553c2edf657b831683a33d1`; its complete original state is [STATE.json](STATE.json). [CURRENT_CHECKPOINT.json](CURRENT_CHECKPOINT.json) identifies the original checkpoint, accepted custody, Query15 result, 和 later preparation records.
+**P196 remains UNDECIDED. No original196 Entry, First228 witness, or physical realization is established.**
 
-## Current preserved outcomes
+[STATE.json](STATE.json) is current. [Immutable checkpoint](checkpoints/222f10f93f830bfcce52ab763754cb2033cebbf1/D13_CURRENT_STATE.json). Prior files remain preserved; organizer main is unchanged.
 
-| Record | Original status | Archive |
-| --- | --- | --- |
-| Query15 | One completed computational refinement; 2,969 nodes, 4,773 arrows, one word cut, residual 18-cycle. No rank certificate. | [Result](results/query15/RESULT.json), [terminal guard](results/query15/TERMINAL_GUARD.json), [execution summary](results/query15/EXECUTION_SUMMARY.json) |
-| Original four-history pilot SOURCE02 | All six original targets passed strict build, official same-object replay, 和 27 imported endpoint audits. | [Intake](original-results/original-four-pilot-source02/INTAKE.json), [selected253 context](original-results/original-four-pilot-source02/accepted_context253.json), [output group](original-results/original-four-pilot-source02/accepted_output_group.json) |
-| EightEight monitor plus literal exclusion | Four original targets accepted, 27 imported endpoint audits. | [Intake](original-results/eight-eight-monitor-literal/FULL_INTAKE.json), [selected262 context](original-results/eight-eight-monitor-literal/ACCEPTED_CONTEXT262.json) |
-| Normalized local ports | Two original targets accepted; later support target failed; final target unstarted in that original attempt. | [Partial intake](original-results/normalized-local-ports/FULL_PARTIAL_INTAKE.json), [selected253 context](original-results/normalized-local-ports/ACCEPTED_CONTEXT253.json) |
-| Remaining29 Query13 coverage | Thirteen original targets accepted; Certificate009 subsequently ran out of memory. | [Original partial intake](original-results/remaining29/FULL_PARTIAL_INTAKE.json) |
-| Original Catalog01–04 | Four exact frozen sources prepared for a separate native attempt, eight audits. This preparation record claims no acceptance. | [Preparation](native-preparation/original-four-catalog01-04/PREPARED.json), [final path review](native-preparation/original-four-catalog01-04/FINAL_PATHS.json) |
+| Result | Status |
+| --- | --- |
+| Concrete FourCertificate D | Accepted: original51801432448,strict compile/same-object replay/9 audits |
+| First228 local filters and four-history entry | Accepted: original51800813927,2 targets |
+| Original saved-six Block04–43 |40 accepted modules/320 audits; original44–45 intake pending |
+| SavedFourSeedLift13 | First native push active:a84d614daa0365fe5a769e613dd042585bf6ea00,13 targets/155 audits |
+| New17,16,14 twelve-row exclusion | Complete source02 and independent source review; native pending |
+| Query16 literal and new monitor trio | Complete source; native pending |
+| Query16 computational result |2975 nodes/4788 arrows,1 cut,another18-cycle,no rank |
+| Query17 | Source-only; no guard/invocation;42 prerequisite audits need actual acceptance |
+| Isolated RowBlock134 | Original OUT OF MEMORY;zero acceptance;structural repair pending |
 
-The two selected253 contexts above contain different module sets. Their full immutable records, original receipts, 和 hashes determine their scope; their counts alone do not identify an interchangeable context.
+The finite certificate closes an abstract premise of the conditional First228 entry theorem. Original saved-five entry additionally needs SparseLift. Same-history return,uniform-tail,width and origin-room hypotheses remain explicit.
 
-## Exact sources 和 review records
+## Exact records
 
-The [Query15 preparation](query-preparation/query15/PREPARED.json) binds its exact program, driver, eleven original inputs, five accepted prerequisites, 和 review records. Its [actual acceptance bundle](query-preparation/query15/ACTUAL_ACCEPTANCE_BUNDLE.json) stays separate from the computational result.
+[Issue481](coordination/current-issue481.md),[Entry2 intake](original-results/entry-remaining2/ACTUAL_FULL.json),[Four intake](original-results/four-certificate/ACTUAL_FULL.json),[Leaf134 failure](original-results/leaf134/ACTUAL_FAILURE.json),[saved-six40 intake](original-results/saved-six-block04-43/ACTUAL_FULL.json).
 
-The [original certificate source index](source-packages/original-four-history-certificate/SOURCE_INDEX.json) preserves the sole formatting result's 42 modules. The [remaining plan](source-packages/original-four-history-certificate/REMAINING_PLAN02.json) excludes the accepted pilot prefix. All 2,314 original four-history IDs, transient rows, 2,911 seed IDs, 和 fixed catalog cases remain in their frozen source data. Final finite coverage assembly still requires its explicit dependencies.
+[Query16 result](checkpoints/222f10f93f830bfcce52ab763754cb2033cebbf1/D13_QUERY16_FIRST_RETURNED_RESULT.json),[literal source](checkpoints/222f10f93f830bfcce52ab763754cb2033cebbf1/D13_QUERY16_LITERAL_SOURCE.lean),[new core](checkpoints/222f10f93f830bfcce52ab763754cb2033cebbf1/D13_QUERY17_NEW_CORE_SOURCE02.lean),[Query17 source](checkpoints/222f10f93f830bfcce52ab763754cb2033cebbf1/D13_QUERY17_SOURCE01.js).
 
-New source-only records include [SavedSixSuccessorCoverage](source-candidates/saved-six-successor/MANIFEST.json), [NormalizedSixSupport](source-candidates/normalized-six-support/MANIFEST.json), 和 the reviewed [NormalizedFourSupport SOURCE02 repair](source-candidates/normalized-four-support-source02/MANIFEST.json). Native acceptance must come from their original execution receipts.
-
-[Helper version 5](research/tools/d13-cloud-custody-helpers-v5.json) is archived as exact source. The prior helper file remains unchanged at its original path.
-
-## Preservation 和 publication boundary
-
-All 185 files from archive head `551c6549a9eb87a27f697f391be5ebc93cca2fcd` are preserved byte-for-byte. Its four refreshed root records are retained under [history/551c6549](history/551c6549); the other 181 files retain their original paths 和 blobs. Existing historical source-status labels remain historical records.
-
-This branch contains zero workflow files. The refresh stages existing Git blobs 和 documentation only. It performs no native activation, old proof replay, graph enumeration, mapper call, support search, formatter invocation, or object decode. Exact staging identities 和 preservation mappings are recorded in [REFRESH_INDEX.json](REFRESH_INDEX.json).
-
-The global physical-entry argument, complete successor coverage, 和 final contradiction are not inferred from a surviving cycle or a source-only review. Their precise premises remain in the accepted theorem statements 和 pending finite certificates.
+Reuse accepted source/object pairs. Never repeat consumed native,query,formatter or intake attempts. Historical status labels are superseded by STATE. This reports-only branch has no root executable workflow.
