@@ -118,6 +118,9 @@ private theorem phase8_dual_suffix_impossible
     all_goals simpa only [frameWindow,eighthFrame,lowExit,hc,
       Nat.reduceAdd,Nat.one_ne_zero,if_pos,if_neg,ite_self,List.nil_append] using he
   have hd := congrArg (fun W : List Nat => W.drop 6) hw
+  change (window (8::8::17::3::9::9::T) 0 0
+    [4+exitCarry T 0] [8] []).drop 6 =
+      ((16::16::16::11::13::9::U)++[5]).drop 6 at hd
   rw [drop_six T (4+exitCarry T 0) 8 hT] at hd
   simp only [List.cons_append,List.drop_succ_cons,List.drop_zero] at hd
   exact boundary_four_dual_suffix_impossible T U bT hT hU hd

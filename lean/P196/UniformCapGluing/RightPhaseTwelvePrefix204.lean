@@ -477,7 +477,7 @@ theorem right228_phase16_prefix699_impossible
   rw [row16] at edge16
   have hb17 := actual_high_value (tableFrame 16) [14,14] (9::T16)
     ([10,10]++R 17) 6 9 1 5 10 3 (by rfl) (by rfl)
-    (by have hz := zlen (17 : Fin 228) 10; omega) edge16
+    (by have hz : 4<([10,10]++R (17 : Nat)).length := zlen (17 : Fin 228) 10; omega) edge16
   rw [reverse_exit] at hb17
   change highPairValue 6 9 1 ((9+k16)/10)=coeff (R 17) 1 at hb17
   have hc17 := actual_high_value (tableFrame 16) [14,14,6] T16
@@ -551,7 +551,7 @@ theorem right228_phase16_prefix699_impossible
     rw [row19] at edge19
     have pair20 := actual_low_value (tableFrame 19) [4,4] (5::T19)
       ([8,8]++R 20) 6 9 0 4 8 2 (by rfl) (by rfl)
-      (by have hz := zlen (20 : Fin 228) 8; omega) edge19
+      (by have hz : 4<([8,8]++R (20 : Nat)).length := zlen (20 : Fin 228) 8; omega) edge19
     rw [reverse_exit] at pair20
     change lowJointValue 6 9 0 ((5+k19)/10)=
       (coeff (R 20) 0,coeff (R 20) 1) at pair20

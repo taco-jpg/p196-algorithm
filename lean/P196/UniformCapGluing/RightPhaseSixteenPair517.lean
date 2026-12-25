@@ -333,7 +333,7 @@ theorem right228_phase16_ne_5_17
   rw [row19] at edge19
   have e19 := actual_low_value (tableFrame 19) [4,4]
     (coeff (R 19) 2::T19) ([8,8]++R 20) 4 9 0 4 8 2
-    (by rfl) (by rfl) (by have hz := zlen (20 : Fin 228) 8; omega) edge19
+    (by rfl) (by rfl) (by have hz : 4<([8,8]++R (20 : Nat)).length := zlen (20 : Fin 228) 8; omega) edge19
   rw [reverse_exit] at e19
   change lowJointValue 4 9 0 ((coeff (R 19) 2+k19)/10)=
     (coeff (R 20) 0,coeff (R 20) 1) at e19
