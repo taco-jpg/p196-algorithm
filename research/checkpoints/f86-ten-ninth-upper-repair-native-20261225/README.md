@@ -15,3 +15,7 @@ After sealing its original evidence archive, the workflow may project exactly14 
 The packet is disabled. Root owns the final complete control review, current lease check, fresh route/run checks 和 current-main administrative-hook coordination before activation. All82 inherited workflow identities remain unchanged; none of their literal push routes matches this proposed route. This is not a claim of isolation from default-branch completion automation.
 
 No Python helper, Lean compiler, checker, runtime restoration, provider transfer, branch, ref or workflow dispatch was executed during preparation. Complete prior modified bodies 和 exact reversible controller/workflow/metadata deltas are preserved under prior/original38.
+
+## Ordered-import retry
+
+This disabled successor preserves the failed bootstrap 9ba1d8516c77e77312b90d1a03a1824fe79550c2. Its two operative root arrays now follow the unchanged target-order union. The accepted-import authority digest 和 all derived pins are rebound. The sole controller edit selects the fresh route `research/f86-ten-ninth-upper-repair-retry1-20261225`; the original route/workflow remains unchanged. All Lean sources, audits, 38 original identities, runtime, limits, restoration guards 和 six-stage implementation remain exact. No retry is activated by this packet.

@@ -34,7 +34,7 @@ EXACT_ADDITIONAL2 = (
     "P196.Direct196Nongrowth.Prefix1715SamePredecessor",
 )
 TASK = "p196-r64-ten-ninth-upper-repair-native-38-2-2"
-BRANCH = "research/f86-ten-ninth-upper-repair-native-20261225"
+BRANCH = "research/f86-ten-ninth-upper-repair-retry1-20261225"
 SCOPE = {"accepted_inputs": 38, "new_modules": 2, "new_endpoints": 2, "native_stages": 6}
 LIMITS = {"memory_bytes": 8589934592, "cpu_seconds": 1200,
           "wall_seconds": 1200, "cpus": 1, "stack_bytes": 67108864}
