@@ -1,0 +1,11 @@
+# Same-B17 phase23 second coefficient: verified
+
+P196 remains UNDECIDED. The explicit SAME original B=12::9::9::17::J, PhaseFifteenNineteenHeadTrace Q V B, PhaseFifteenTwelveOneSecondTrace Q B, PhaseTwentyThreeTwentySevenTrace Q (Q 23), 和 actual exitCarry (Q 25).tail.reverse 0=1 imply (Q 23).tail.headD 0=3. All three traces 和 the same B are retained in the physical conclusion, together with an actual Q21 suffix identity/outlet1.
+
+Module: P196.UniformCapLeftTailDynamics.RootEightPhaseNineteenSeventeenSecondThree. Public endpoints under UniformCapLeftTailDynamics.PhaseNineteenSeventeenSecondThree: phase19_small_fourth_second_three 和 returning_nine_nine_seventeen_second_three.
+
+The raw proof uses the verified phase19 fourth bound3..6. Full phase20 terminal16 supplies a real fourth Q21 coefficient s≥9. The actual carry c=exitCarry (s::R).reverse 1 gives Q23.second=2+c. If c=0, s=9 和 the complete phase22 map forces Q23.third=1+f∈{1,2}. This makes the actual Q23.drop2 reverse1 outlet0, contradicting the SAME suffix outlet1 required by the accepted SecondSupport premise when the second coefficient equals2. Hence c=1 和 Q23.second=3. No independent carry or replacement suffix is chosen.
+
+Current source21012dad preserves every statement/import/option/audit from failed99f5. The exact proof-local correction stages phase22Prefix/hDr/hhiD rewriting before hv9 specializes v. Original99f5 failed compilation8.734171606s at that rewrite match; its source/log/receipt remain here. The corrected original78618 was collected exit0: compile12.144701758s, official SAME-object kernel replay3.873575965s, two in-module audits with propext/Classical.choice/Quot.sound. No separate imported audit is claimed. The217 accepted import dependencies were reused without recompilation/replay.
+
+Full independent Cap source/API review78525 passed177 checks on99f5. Narrow repair reviewe7db03dc at b9ef443ce0b5548d70afa1e304860ab292e3d88b passed23 checks, binds current21012, 和 explicitly records the earlier simplifier-order omission. Both reports remain here. This result is conditional on the displayed B 和 full original traces; the earlier675c bridge remains a separate native obligation. No whole-D11 exclusion, First228 witness, or resolution of196 is asserted.
