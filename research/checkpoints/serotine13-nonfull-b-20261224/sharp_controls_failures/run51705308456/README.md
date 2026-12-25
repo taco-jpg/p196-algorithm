@@ -1,0 +1,9 @@
+# Actual sharp-width continuation: accepted From100 result and retained failure
+
+This checkpoint preserves the complete original artifact from run51705308456 at be7afc82b3140a1742ed58f67edf11231b4c1ec1, including its raw FAILED receipt, pins, all frozen sources and full-type audits, native logs, and saved accepted object. Data inspection and publication run no Lean compiler or checker.
+
+P196Research13.BOriginalFrom100WidthBounds genuinely passed strict compilation, official replay of the same object, and its imported two-endpoint full-type audit. Its source is 1014a6c13e5f356cd05bb7e772de8fe8f810fee9900f915c399389805d2c6d4f; its 1013688-byte object is 8dc74fba4e28f8bfb4750f571ff7b068417c2f39f2c2ec756019ebb6c22d5039. The endpoints are numeric196_from100_terminal_width_bounds and actual_delta_one_from100_time_window. Their original canonical-history and frontier assumptions remain exactly those in the source.
+
+The second module, P196Research13.BOriginalTime113, failed compilation at three uses of list-membership simplification: residual membership in the empty list remained in a disjunction, while an equality or shorter disjunction was required. Its raw compiler diagnostic is preserved unchanged. The failed compiler printed sorryAx in failed declarations; those declarations and that module are explicitly not accepted. No replay or imported audit was attempted for Time113. Eleven modules and forty-eight public endpoints therefore remain unaccepted in this packet.
+
+All 183 previously accepted prerequisite identities were reused without native repetition. Earlier failed aggregates, original stage attribution, and the missing post-failed-audit object hash in the historical Profiles record remain unchanged. Root and controller data reviews independently verify original bytes, commands, logs, and the accepted From100 pair. These conditional width/time bounds do not prove or disprove P196.
