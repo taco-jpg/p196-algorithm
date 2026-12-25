@@ -60,7 +60,7 @@ PREFIX = "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
 BRANCH = "research/serotine91-fourteen-seven-thirteen-exclusion-verify-20261224"
 GROUPS = ["fourteen_seven_thirteen_exclusion"]
 SCOPES = [
-    "Exclude the high [9,8,6] predecessor alternative on the SAME supplied two-step canonical history by the accepted Prefix2518 fourth-column bound. The actual196 endpoint preserves the complete incoming Clock00111 history and its SAME six witnesses, then retains only the low branch. All four generic/actual full types are unchanged; no additional age, future, palindrome, first-hit or witness-selection premise.",
+    "On the SAME canonical two-edge older history, the branch with inner-pair values (7,13) forces the oldest prefix [4,11,17,16] or [4,11,17,18]. The actual196 theorem retains the complete accepted incoming Clock00111 conclusion on its SAME six witnesses and excludes this branch through the accepted Prefix2518 age-two exclusion. Both complete full types are unchanged; no additional age, future, first-hit, palindrome or witness-selection premise.",
 ]
 
 SELECTED = [
@@ -306,7 +306,7 @@ def main():
             "accepted_modules": accepted, "endpoints": endpoints,
             "native_processes": h.NATIVE_PROCESSES, "dependency_compilations": 0, "dependency_replays": 0,
             "endpoint_groups": {group: row["endpoints"] for group, row in zip(GROUPS, rows)},
-            "scope": "Exclude the high [9,8,6] predecessor alternative on the SAME supplied two-step canonical history by the accepted Prefix2518 fourth-column bound. The actual196 endpoint preserves the complete incoming Clock00111 history and its SAME six witnesses, then retains only the low branch. All four generic/actual full types are unchanged; no additional age, future, palindrome, first-hit or witness-selection premise.",
+            "scope": "On the SAME canonical two-edge older history, the branch with inner-pair values (7,13) forces the oldest prefix [4,11,17,16] or [4,11,17,18]. The actual196 theorem retains the complete accepted incoming Clock00111 conclusion on its SAME six witnesses and excludes this branch through the accepted Prefix2518 age-two exclusion. Both complete full types are unchanged; no additional age, future, first-hit, palindrome or witness-selection premise.",
         })
         print(json.dumps({"status": "ONE_MODULE_TWO_ENDPOINTS_PASS", "native_processes": 3}))
         return 0

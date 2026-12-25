@@ -219,7 +219,7 @@ def main():
             "fourteen_seven_thirteen_exclusion": [name for row in accepted if row["module"] == MODULES[0]
                                               for name in row["endpoints"]],
         },
-        "scope": "Exclude the high [9,8,6] predecessor alternative on the SAME supplied two-step canonical history by the accepted Prefix2518 fourth-column bound. The actual196 endpoint preserves the complete incoming Clock00111 history and its SAME six witnesses, then retains only the low branch. All four generic/actual full types are unchanged; no additional age, future, palindrome, first-hit or witness-selection premise.",
+        "scope": "On the SAME canonical two-edge older history, the branch with inner-pair values (7,13) forces the oldest prefix [4,11,17,16] or [4,11,17,18]. The actual196 theorem retains the complete accepted incoming Clock00111 conclusion on its SAME six witnesses and excludes this branch through the accepted Prefix2518 age-two exclusion. Both complete full types are unchanged; no additional age, future, first-hit, palindrome or witness-selection premise.",
         "files": {str(path.relative_to(target)): {"bytes": path.stat().st_size, "sha256": sha(path)}
                   for path in sorted(target.rglob("*")) if path.is_file()},
     }
