@@ -93,3 +93,19 @@ print(json.dumps({
     "source_commit": os.environ["GITHUB_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
     "pins": pins,
 }, sort_keys=True))
+
+# Emit the complete diagnostic tail already retained by the canonical report.
+# This changes evidence visibility only; report bytes and verification stay exact.
+diagnostic_name = "serotine90-nine-fifteen-uniform-four-ancestor-eleven-verification.json"
+diagnostic_path = out / diagnostic_name
+if diagnostic_path.is_file():
+    diagnostic_report = json.loads(diagnostic_path.read_text())
+    diagnostic_build = diagnostic_report.get("phases", {}).get("build", {})
+    if isinstance(diagnostic_build, dict) and isinstance(diagnostic_build.get("diagnostic_tail"), str):
+        print(json.dumps({
+            "status": "ORIGINAL_BUILD_DIAGNOSTIC_TAIL",
+            "source_commit": os.environ["GITHUB_SHA"],
+            "run_id": os.environ["GITHUB_RUN_ID"],
+            "report_identity": pins[diagnostic_name],
+            "build_phase": diagnostic_build,
+        }, sort_keys=True))
