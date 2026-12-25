@@ -1,34 +1,23 @@
-# P196 checkpoint69
+# P196 checkpoint70
 
-P196 UNDECIDED; ordinary196 entry unproved. Original W20/scalarT240, independent0/80/160, physical rows/carries 和239-to-0 remain. Inventory129 modules/groups,177 endpoints,387 canonical previews is not collective native acceptance.
+P196 UNDECIDED; ordinary196 entry unproved. Original W20/scalarT240, independent0/80/160, physical rows/carries 和239-to-0 remain. Inventory131 modules/groups,180 endpoints,393 canonical previews is source inventory with separate native acceptance.
 
-## Complete A3 contraction
+## Complete A3 remaining-history source
 
-Sourceefc2720e8f8daa6f045b3b4f11dc9fa0cb4aaa2f/final21321a745b7c726ec26aa1b933193aae78622119/fullreview0bdc6c3b1aa9c9afdcdec23e993bd1720f90b9b6 gives Terminal31AThirdEightCut.caps_phase31_ten_nine_thirteen_A_third_seventh_ne_eight. OriginalA3 premises imply23seventh≠8. Actual20–23 derives width9 和23eighth10..12. Actual23–27 then forces25seventh9/H2570 and27seventh≤4, contradictingH2761. All19 declarations/16 exact copied-staged blocks/2 actual adapters/7 imports passed independent source review. Native verification remains pending.
+Source79c778c84f21420ff8a848721bde58f38d7d21c2, manifest2f6bc87ff84c9fed80d045600e233d3522004bf8. Terminal31AThirdRemaining has two public endpoints: caps_phase31_ten_nine_thirteen_A_third_two_profiles 和 caps_phase31_ten_nine_thirteen_A_third_earlier_history. It composes the existing f267/fivezero/ninth/eighth sources into the two residual seven-tuples, then derives width≥9 and three correlated original20/21/22 histories. First two use20 eighth7/16,21 seventh9/H2171,22 seventh9 with H2270/1; third uses20 eighth8/17,21 seventh10/H2170,22 seventh0. The actual20 ninth column bounds21 eighth6..17 or7..18. Joint scalar20/21 excludes width8 without reducing the independent offsets. Complete15-declaration source, seven exact prior blocks, four exact saved scalars, two new interval lemmas, two endpoints. Five files exact-read back; full independent review/native verification pending.
 
-Previous backward4f56, ninthd7d8 和fivezeroc5bd sources are unchanged, now finalized as78ca7595/9bbd1ed2/8eb54fe0 with complete reviews11e601/ec1f547/476a2c. Combined with the new eighth cut, f267's six profiles reduce at source level to two:
-(23seventh,H237,24seventh,H246,25sixth,H256,26sixth) =
-(5,1,12,1,10,1,2) or(6,0,13,1,11,1,4).
-No wholeA3 exclusion or native acceptance is claimed.
+Further eighth-column scalar stage94fbf7d5b620ad624d38d05c31a9a640e0e4c395 saves five complete tentative Lean lemmas. Coupling the R6 case through original24–27 restricts24 eighth to8/17/18, then the earlier21/22 equations give23 eighth4/8/9. R5 gives23 eighth13/14/17/18. Actual adapters remain under construction; these stage claims are not cap theorems or native-verified results.
 
-The remaining earlier-history scalar stage4add0d04af972afe7534aeb60c1a6f18067cb101 preserves four complete tentative Lean lemmas: under the already-derived21seventh≤12 constraint,23seventh5 requires21seventh9/H2171,22seventh9/H2270;23seventh6 allows that9/9 pair withH2271 or21seventh10/H2170,22seventh0. Actual20 eighth then lies7/16 or8/17 respectively. These scalar sources have no new actual-row adapter yet.
+## Complete A1 unique-history source
 
-## Complete A1 three-profile source
+Sourced8b3453893823d9ec809b98bea6e94c0300ffddb, manifest4e3d3711351f1eff5626777431365a3194a6dd36. Terminal31TenNineThirteenAFirstUniqueHistory excludes all sixth10 histories and retains the unique sixth11 history with exact original23/24 seven-prefixes and forward sixth-profile. Complete source/all five files saved; independent review/native pending. The continuing actual backward argument b540cf26c8bbf70736e2f270e277a34e137f7e18 excludes the third earlier21 branch and narrows the first two. It remains an incomplete new adapter; semantic owns formalization.
 
-Sourceade1c7e574fdab7ec23d2370927ccb41fdfab30c/final1958d932de1ef6e52b96d4bfbf212a7a1e3c3528/fullreviewe3895fc9c399818791f64c8a493affa4b2b46534 retains three correlated actual23/24 histories from originalA1. The high24 branch is excluded; the apparent23seventh4/H2370 alternative is excluded only through the SAME actual22 regular stationary-nine witness. Both genuine ninth-coefficient crossings remain. Complete22-declaration source is uncompiled/unreplayed.
+## Actual native34/44 recovery
 
-Further A1 sixth10 exclusion is a symbolic argument saved as77a2a8562a7c724f3e13120cf6a1b8364863e052; its full new adapter is pending. Semantic owns it. WholeA2 source481a97 remains source-reviewed/native-pending.
+Originalrun51777016586/job160067409596 passed81 fixtures, reported12 new successful compiles, failed2 repaired sources, and blocked1 complement. Canonical verification did not run. Both repairs now have full independent source-review PASS: Phase36 map9255226459ab675b1fd5ee373136f30d04115bb7/sourcebb75/report039aa/reviewcc2f; Phase31 mapec7077/sourceea4d/report22dc/reviewf987. Public signatures, imports and options remain unchanged. Native verification is still pending.
 
-## Actual native outcome 和 exact repairs
+Root activated the sole current12 retention at11:41:42UTC, exactcandidate4259d291/treee2f8, dedicatedbranchci/494839-w23-post14-34-retention-51777016586. Rootreview19eba8 and independentf225 bind its exact one-workflow boundary. Run51779495733/job160075378048 completed the original inspection: authorAUTH6e9d57804d7cd0282f24c8221c65e2133cce12fb reports188 total objects,31 unreplayed,84 new output payloads,1232 prior payloads skipped, and6605 ledger entries unchanged. No canonical invocation/new accepted key.
 
-Root activated source7fe18e844f532f5917da686b2b1002b6ef3e1a58/tree653dee5af75a653a7823c034780019b1c20b65fd at11:21:05UTC, after closedreview71d186 和45-check rootreview4b9a. The activation changed only ready 和 its dependent workflow digest. Originalrun51777016586/job160067409596 passed all81 hosted fixtures, source/parser bindings, maintenance checks 和 launcher setup. It then failed prebuild before canonical verification.
+Publication then failed on GET /git/blobs HTTP403 after260 reported successful readbacks and before any tree POST. The original handler discarded the error body/headers, so no rate-limit or authorization cause is inferred. Full log7a2fc3a049503efbe52beb13e3c65e461a0982a9 is preserved. Backupartifact17845503749 is148008787 bytes/SHA1fab86a1061197a711ea4a2f84d914d463b3d44f1caf3125bd8952d2f32b3b22,486 files including original opaque archives, raw records and all84 selected payloads. Runtime owns publication-only recovery from this exact backup. No original archive reacquisition, inner reinspection, key recomputation, compiler or accepted replay repetition. Any new explicit Retry-After/reset must be respected; an authorization failure is not bypassed. Root complete custody remains pending.
 
-The single original job logce09e2ef55a3f34f54623389c916955947216983 reports12 further successful builds,2 source failures 和1 blocked complement. Observationff4ff8ae preserves all diagnostics. These12 successful object/cost identities still await the sole runtime-owned original intake; no new accepted keys are inferred. Authenticated157 foundations 和19 prior unreplayed objects remain preserved. Original partial17844543511/evidence17844378984 are identified; no second intake is authorized.
-
-Phase36 original3e41b3c has three concrete errors. Root replacementbb75a059adc3bdb26d889337a4f5b2bd39344cfa explicitly presents the beta-reduced getD equality at187 和 uses concrete actual four-prefix equalities to extract6=15 at312/320. Pendingmapb5d30e13 preserves all14 signatures/2 public endpoints/12 other bodies.
-
-Phase31 original11ff451 has one concrete zero-addend mismatch at625. Semantic replacementea4d01512a36a2d2052923c854adf6d1e9191edd retains0+quotient in change, then applies Nat.zero_add. Pendingmapc567a425 preserves all31 signatures/30 private bodies. Both repaired sources are complete, independent review/native verification pending at freeze.
-
-Runtime alone authenticates84 new output payloads, retaining176 prior object/cost records 和1232 old payloads without rehashing. Expected subsequent work is reuse31 successful objects and build the remaining3, subject to actual receipt authentication. All prior failed-cost strata remain separate. The34-module/44-endpoint cohort, normal6GiB/1200s limits,34 first SAME-object replays 和 ledger6605→6639 requirement remain unchanged. No accepted157 replay/rebuild or successful-object rebuild.
-
-Root owns native ref activation 和 remainingA3; frontier reviews the two exact repairs; semantic continuesA1; runtime owns original custody 和 successor integration. Issue481/comment8036312209 remains the live coordination record. This checkpoint preserves actual complete sources, intermediate Lean stages, original failures 和 incomplete argument bodies.
+The frozen next gate remains34 selected modules/44 endpoints,157 accepted foundations,31 preserved successes and3 builds, followed by34 first SAME-object canonical replays; ledger6605→6639, normal6GiB/1200s. Componentdraft1fe76/review67d40 and selectiveproducer5937/reviewfa558 are saved. Final custody/map/config bindings remain pending. Root alone activates refs.
