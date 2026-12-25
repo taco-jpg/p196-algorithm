@@ -112,6 +112,20 @@ class ThreeObjectIntake(unittest.TestCase):
     def test_wrong_original_identity_rejected(self):
         pins = copy.deepcopy(self.pins); pins['run_id'] += 1
         with self.assertRaises(RuntimeError): self.negative_auth(pins)
+        actual = {name: self.bundle[name] for name in ('old', 'receipt', 'resource')}
+        self.h['bind_original_command'](**actual)
+        for name in actual:
+            for index in range(6):
+                changed = copy.deepcopy(actual)
+                changed[name]['canonical_command'][index] += '-wrong'
+                with self.subTest(record=name, argument=index):
+                    with self.assertRaises(RuntimeError):
+                        self.h['bind_original_command'](**changed)
+        changed = copy.deepcopy(actual)
+        for name in ('receipt', 'resource'):
+            changed[name]['canonical_command'][-1] = str(self.temp / 'w20-downstream-verification.json')
+        with self.assertRaises(RuntimeError):
+            self.h['bind_original_command'](**changed)
 
     def test_wrong_actual_object_or_cost_rejected(self):
         pins = copy.deepcopy(self.pins)

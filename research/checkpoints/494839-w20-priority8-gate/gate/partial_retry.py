@@ -27,6 +27,17 @@ def need(condition, message):
         raise RuntimeError(message)
 
 
+def bind_original_command(old, receipt, resource):
+    # Both original hash-pinned receipts record this historical runner directory.
+    template = old["canonical_command"]
+    need(type(template) is list and len(template) == 6
+         and template[-1] == "${RUNNER_TEMP}/w20-downstream-verification.json",
+         "Original canonical report template differs")
+    expected = template[:-1] + ["/home/runner/work/_temp/w20-downstream-verification.json"]
+    need(resource["canonical_command"] == receipt["canonical_command"] == expected,
+         "Original historical canonical command differs")
+
+
 def outputs(module):
     stem = module.replace(".", "/")
     return {".lake/build/lib/lean/" + stem + x for x in
@@ -180,10 +191,10 @@ def authenticate(raw, pins, cfg, revisions, foundation, safe, temp):
          and resource["violations"][0]["target"] == TIMED_OUT
          and resource["violations"][0]["elapsed_seconds"] == 1200.067321808,
          "Original resource boundary or timeout evidence differs")
+    bind_original_command(old, receipt, resource)
     need(resource["monitor_sha256"] == old["support_files"]["gate/resource_monitor.py"]["sha256"]
          and resource["scope_adapter_sha256"] == old["support_files"]["gate/prebuild_monitor.py"]["sha256"]
          and resource["scope_driver_sha256"] == old["support_files"]["gate/prebuild_verify.py"]["sha256"]
-         and resource["canonical_command"] == receipt["canonical_command"] == old["canonical_command"]
          and resource["driver_receipt_sha256"] == safe["digest"](files["evidence/w20-prebuild-verification.json"]),
          "Original monitor/driver/command binding differs")
     need(resource["prior_foundation_object_resources"] == receipt["prior_foundation_object_resources"]
