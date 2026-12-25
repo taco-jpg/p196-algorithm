@@ -1,0 +1,52 @@
+name: Cancel only obsolete zero-job A85 runtime6
+on:
+  push:
+    branches: [research/direct196-a-cancel-obsolete-runtime6-5c8c105226cc]
+    paths: [calculation/direct196_odd_overflow_5c8c/publication/cancel_runtime6_request.json]
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: direct196-a85-own-runtime6-cancellation
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  cancel-own:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check exact request and unchanged guarded API inputs
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,time
+          from pathlib import Path
+          p=Path("calculation/direct196_odd_overflow_5c8c/publication/cancel_runtime6_request.json")
+          raw=p.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="006ea6e1eff5ae86ce56c6e5a5fae6045e7c72c6ee77fb779ffb90afb11b8439"
+          request=json.loads(raw)
+          assert os.environ["GITHUB_REF"]=="refs/heads/"+request["branch"]
+          assert request["old_run"]==51689808630
+          for path,sha in request["input_sha256"].items():
+              assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==sha,path
+          with open(os.environ["GITHUB_ENV"],"a") as stream:
+              stream.write("P196_MAINT_DEADLINE="+str(int(time.time())+180)+"\n")
+          PY
+          python3 -B calculation/direct196_odd_overflow_5c8c/publication/test_cancel_waiting_publication.py
+      - name: Re-read exact own run and request ordinary cancellation only if unstarted
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: timeout 90s python3 -B calculation/direct196_odd_overflow_5c8c/publication/cancel_waiting_publication.py
+      - name: Preserve every original observation and outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-runtime6-cancellation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/direct196-source-preparation/cancelled_previous
+          if-no-files-found: error
+          retention-days: 30
