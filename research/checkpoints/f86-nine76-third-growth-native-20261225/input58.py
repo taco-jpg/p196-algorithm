@@ -15,7 +15,9 @@ import zlib
 FINITE = "ThirdGrowthZeroSupport"
 BRIDGE = "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthZeroThirdGrowth"
 NINE = "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthJoint"
-CONSUMER = "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthSixteenSupport"
+HISTORICAL_CONSUMER = "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthSixteenSupport"
+SELECTED_FINITE = "ThirdGrowthNinthSupport"
+CONSUMER = "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNinthThirdGrowthSupport"
 HEAD = "75062574b632db66bf6b92602f1fb44bfe427991"
 ADMISSION_COMMIT = "26285568a1b8245c98b932af737948ab74ab4120"
 BASELINE_PINS_SHA = "2de087e51b76d66d9e26f7c066311938b9ef7893881ae5f5c90a3187ab3309fd"
@@ -458,19 +460,31 @@ def validate(packet, pins, helper, restore, legacy):
          "Exact56 plus two admitted inputs differ")
     graph = {n: r["imports"] for n, r in modules.items()}
     targets = pins["targets"]
-    need(len(targets) == 1 and targets[0]["module"] == CONSUMER,
-         "Only the new Sixteen consumer may be selected")
-    full = {**graph, CONSUMER: targets[0]["source_imports"]}
+    need([t["module"] for t in targets] == [SELECTED_FINITE, CONSUMER]
+         and targets[0]["source_imports"] == [FINITE]
+         and targets[1]["source_imports"] == [NINE, BRIDGE, SELECTED_FINITE],
+         "Only the reviewed new finite-then-actual modules may be selected")
+    full = {**graph, **{t["module"]: t["source_imports"] for t in targets}}
     prior_union = read_json(union_root / "EXACT_INPUT_UNION.json")
     closure = read_json(packet / "EXACT_SOURCE_CLOSURE.json")
-    need(full == prior_union["imports"] == closure["imports"]
-         and closure["accepted_input_count"] == 58 and closure["closed_global_input_count"] == 56
-         and closure["supplemental_input_count"] == 2 and closure["selected_modules"] == [CONSUMER]
-         and len(full) == 59 and closure["required_inputs"] == sorted(modules),
-         "Complete original59-node source graph differs")
+    source_spec = read_json(packet / "source_packet/INPUT_SPEC58.json")
+    historical_inputs = {n: bs for n, bs in prior_union["imports"].items()
+                         if n != HISTORICAL_CONSUMER}
+    need(graph == historical_inputs
+         and full == closure["imports"] == {r["module"]: r["imports"] for r in source_spec["nodes"]}
+         and closure["accepted_input_count"] == source_spec["counts"]["accepted_inputs"] == 58
+         and closure["closed_global_input_count"] == 56
+         and closure["supplemental_input_count"] == 2
+         and closure["selected_modules"] == [SELECTED_FINITE, CONSUMER]
+         and closure["new_modules"] == closure["new_endpoints"] == 2
+         and closure["native_stages"] == 6
+         and len(full) == source_spec["counts"]["total_source_nodes"] == 60
+         and closure["required_inputs"] == sorted(modules)
+         and HISTORICAL_CONSUMER not in full,
+         "Complete60-node graph or unchanged58 accepted inputs differ")
     edges = [[a, b] for a, bs in full.items() for b in bs if b not in ("Std", "Init")]
     standard = [[a, b] for a, bs in full.items() for b in bs if b in ("Std", "Init")]
-    need(sorted(edges) == sorted(closure["project_edges"]) and len(edges) == 106
+    need(sorted(edges) == sorted(closure["project_edges"]) and len(edges) == 108
          and sorted(standard) == sorted(closure["standard_edges"]) and len(standard) == 8,
          "Full project/standard import edge boundary differs")
     reached, active = set(), set()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Disabled consumer-only gate over 56 global plus two admitted original inputs."""
+"""Disabled new finite and actual bridge gate over56 global plus2 admitted inputs."""
 import hashlib
 import importlib.util
 import json
@@ -14,17 +14,17 @@ import sys
 import time
 
 sys.dont_write_bytecode = True
-SCHEMA = 'p196-r64-sixteen-joint-native-v1'
-TASK = 'p196-r64-sixteen-joint-native-58-1-1'
-BRANCH = 'research/f86-sixteen-joint-native-20261225'
-SCOPE = {'accepted_inputs': 58, 'new_modules': 1, 'new_endpoints': 1, 'native_stages': 3}
+SCHEMA = 'p196-r64-nine76-third-growth-native-v1'
+TASK = 'p196-r64-nine76-third-growth-native-58-2-2'
+BRANCH = 'research/f86-nine76-third-growth-native-20261225'
+SCOPE = {"accepted_inputs":58,"new_modules":2,"new_endpoints":2,"native_stages":6}
 LIMITS = {'memory_bytes': 8589934592, 'cpu_seconds': 1200, 'wall_seconds': 1200, 'cpus': 1, 'stack_bytes': 67108864}
-EXACT_TARGETS = [{'module': 'P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthSixteenSupport', 'source_file': 'sources/OuterElevenTenNinthNineEighthSixteenSupport.lean.txt', 'source_sha256': 'bc0c4b7826ef4cf173af6d14b66eb293b645f9e7e3a3f806bd6880d384292d51', 'source_bytes': 4006, 'source_imports': ['P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthJoint', 'P196.Actual196NongrowthAdjacency.OuterElevenTenNinthZeroThirdGrowth'], 'audit_file': 'audits/OuterElevenTenNinthNineEighthSixteenSupport.lean.txt', 'audit_sha256': '5b1b84ada8ab79460ba529bd7726c78a908d9f111cde2f060fb5fb8f802b2609', 'audit_bytes': 2259, 'audit_imports': ['P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthSixteenSupport'], 'endpoints': ['P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthSixteenSupport.actual196_0001000_ten_ninth_nine_eighth_sixteen_support'], 'audit_print_names': {'P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthSixteenSupport.actual196_0001000_ten_ninth_nine_eighth_sixteen_support': 'P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthSixteenSupport.actual196_0001000_ten_ninth_nine_eighth_sixteen_support'}}]
-STAGE_ORDER = [['P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthSixteenSupport', 'compile'], ['P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthSixteenSupport', 'official_replay'], ['P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthSixteenSupport', 'imported_audit']]
+EXACT_TARGETS = [{"module":"ThirdGrowthNinthSupport","source_file":"sources/ThirdGrowthNinthSupport.lean.txt","source_sha256":"4cc41e9db2e4dcfccac1421b233b4a1ec4fd77d69ceb2dfcedaeae11bd5bb293","source_bytes":25147,"source_imports":["ThirdGrowthZeroSupport"],"audit_file":"audits/ThirdGrowthNinthSupport.lean.txt","audit_sha256":"55e6011a773f6f56598817bf1e8e714d64fd20574c819b5e2867a62369dc3dec","audit_bytes":2647,"audit_imports":["ThirdGrowthNinthSupport"],"endpoints":["ThirdGrowthNinthSupport.joint_support"],"audit_print_names":{"ThirdGrowthNinthSupport.joint_support":"ThirdGrowthNinthSupport.joint_support"}},{"module":"P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNinthThirdGrowthSupport","source_file":"sources/OuterElevenTenNinthNinthThirdGrowthSupport.lean.txt","source_sha256":"0d7caca3e4b4df830aeebe83018d608048dabc2288ef5dfc2e07a692310fe004","source_bytes":40359,"source_imports":["P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthJoint","P196.Actual196NongrowthAdjacency.OuterElevenTenNinthZeroThirdGrowth","ThirdGrowthNinthSupport"],"audit_file":"audits/OuterElevenTenNinthNinthThirdGrowthSupport.lean.txt","audit_sha256":"b84f1d5b653c7ae860b83190775b20a0f6c4407f5285c86f944a9ed685cfc75f","audit_bytes":4117,"audit_imports":["P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNinthThirdGrowthSupport"],"endpoints":["P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNinthThirdGrowthSupport.actual196_0001000_ten_ninth_ninth_third_growth_support"],"audit_print_names":{"P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNinthThirdGrowthSupport.actual196_0001000_ten_ninth_ninth_third_growth_support":"P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNinthThirdGrowthSupport.actual196_0001000_ten_ninth_ninth_third_growth_support"}}]
+STAGE_ORDER = [["ThirdGrowthNinthSupport","compile"],["ThirdGrowthNinthSupport","official_replay"],["ThirdGrowthNinthSupport","imported_audit"],["P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNinthThirdGrowthSupport","compile"],["P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNinthThirdGrowthSupport","official_replay"],["P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNinthThirdGrowthSupport","imported_audit"]]
 CODE = ('run_gate.py', 'input58.py', 'legacy_intake.py', 'runtime_helpers.py', 'restore_imports.py', 'consumer_runtime_hydrate.py')
 EXACT_HELPERS = {'legacy_intake.py': 'ca6fecde0195fe5a315c71d60befcce11c58ca94997b10b2b95f845ccc2b89e6', 'runtime_helpers.py': '9d19e6ed73b13e9213d9596601decf76fffa4d242b0d1d9e7eca9b9bf6799429', 'restore_imports.py': '0797f1f7669fd3077e497491f8192266331b9dfef52d8c5f8e352d35a0d83802', 'consumer_runtime_hydrate.py': '801f30263b990f5135886bec4e8a0e36933c9aebaa37c5d94504869050495867'}
 RUNTIME_SHA = '7154b71e041de76d279a6c899c8d9114d44f21c5232816535e91bec44c7750c9'
-SOURCE_REVIEW_SHA = 'e6a8944f003523fd97b3e1598c3dc122a2b38f681f5228c6267fc14b5a6a15e5'
+SOURCE_REVIEW_SHA = 'be67f9f1d47f2ccd661deeb9a616954b5609cc6f23598e9a4620950cfae3532c'
 
 def need(ok, message):
     if not ok:
@@ -61,6 +61,14 @@ def relative(name):
     return path
 
 
+def selected_module_path(helper, module, suffix):
+    need(module in [t["module"] for t in EXACT_TARGETS] and suffix in (".lean", ".olean"),
+         "Unexpected selected module path")
+    if module == "ThirdGrowthNinthSupport":
+        return relative(module + suffix)
+    return helper.module_path(module, suffix)
+
+
 def load_helper(packet, name):
     spec = importlib.util.spec_from_file_location("r64_ten_ninth_upper_repair_" + name, packet / (name + ".py"))
     module = importlib.util.module_from_spec(spec)
@@ -83,7 +91,8 @@ def preflight(packet, pins):
     required = set(CODE) | {"WORKFLOW.yml", "ACTUAL_NATIVE_CLAIM.json",
         "accepted_imports.json", "SUPPLEMENTAL_INPUTS.json", "ADMISSION_RESOLUTION.json",
         "runtime_manifest.json", "EXACT_SOURCE_CLOSURE.json", "SOURCE_AUTHORITIES.json",
-        "ENDPOINTS.json", "INPUTS58_HANDOFF.json", "CONTROL_REVIEW_REQUIREMENTS.json",
+        "ENDPOINTS.json", "PUBLIC_TYPES.json", "source_packet/INPUT_SPEC58.json",
+        "INPUTS58_HANDOFF.json", "CONTROL_REVIEW_REQUIREMENTS.json",
         "INDEPENDENT_CONTROL_REVIEW.json", "source_reviews/INDEPENDENT_SOURCE_REVIEW.json",
         "union/SOURCE_MANIFEST.json", "union/EXACT_INPUT_UNION.json",
         "union_review/INDEPENDENT_INPUT_UNION_REVIEW.json", "original51/gate_pins.json",
@@ -101,7 +110,7 @@ def preflight(packet, pins):
     review = read_json(packet / "INDEPENDENT_CONTROL_REVIEW.json")
     immutable = {name: value for name, value in files.items() if name != "INDEPENDENT_CONTROL_REVIEW.json"}
     need(review.get("schema") == 1
-         and review.get("status") == "PASS_SIXTEEN_JOINT58_SOURCE_CONTROL_REVIEW_INACTIVE"
+         and review.get("status") == "PASS_NINE76_THIRD_GROWTH58_SOURCE_CONTROL_REVIEW_INACTIVE"
          and review.get("approved_scope") == SCOPE and review.get("approved_limits") == LIMITS
          and review.get("approved_code_sha256") == {name: files[name] for name in CODE}
          and review.get("approved_immutable_input_sha256") == immutable
@@ -128,57 +137,88 @@ def preflight(packet, pins):
     adapter = load_helper(packet, "input58")
     need((helper.MEMORY_BYTES, helper.WALL_SECONDS, helper.STACK_BYTES) ==
          (LIMITS["memory_bytes"], LIMITS["wall_seconds"], LIMITS["stack_bytes"]), "Resource helper differs")
-    need(pins["targets"] == EXACT_TARGETS, "Only the reviewed Sixteen target may be selected")
+    need(pins["targets"] == EXACT_TARGETS, "Only the reviewed finite-then-actual targets may be selected")
     targets = pins["targets"]
     review_path = packet / "source_reviews/INDEPENDENT_SOURCE_REVIEW.json"
     source_review = read_json(review_path)
-    need(digest(review_path) == SOURCE_REVIEW_SHA and review_path.stat().st_size == 16800
+    need(digest(review_path) == SOURCE_REVIEW_SHA and review_path.stat().st_size == 14575
          and source_review["schema"] == 1 and source_review["status"] == "PASS_UNCOMPILED"
-         and source_review["candidate"]["commit"] == "1290945fabe2d79558fd8e71c38c6d9967e0a5b4"
-         and source_review["source"]["sha256"] == targets[0]["source_sha256"]
-         and source_review["audit"]["sha256"] == targets[0]["audit_sha256"]
-         and source_review["exact_source_scope"] == {"new_modules": 1, "endpoints": 1}
-         and source_review["endpoint"] == targets[0]["endpoints"][0]
-         and source_review["original_public_binders"] == 17 and source_review["original_telescope_premises"] == 14,
-         "Genuine complete Sixteen source review differs")
+         and source_review["candidate"]["commit"] == "b33f4edef744914206e241383bd5c4c0d20f2753"
+         and source_review["exact_source_scope"] == {"new_modules": 2, "endpoints": 2}
+         and source_review["source"]["sha256"] == targets[1]["source_sha256"]
+         and source_review["audit"]["sha256"] == targets[1]["audit_sha256"]
+         and source_review["finite_source"]["sha256"] == targets[0]["source_sha256"]
+         and source_review["finite_audit"]["sha256"] == targets[0]["audit_sha256"]
+         and source_review["endpoint"] == targets[1]["endpoints"][0]
+         and source_review["finite_endpoint"] == targets[0]["endpoints"][0]
+         and source_review["original_actual_binders"] == 17
+         and source_review["original_actual_premises"] == 14
+         and source_review["accepted_input_count"] == 58
+         and source_review["closure_review"]["total_source_nodes"] == 60
+         and source_review["closure_review"]["project_edges"] == 108
+         and source_review["closure_review"]["standard_edges"] == 8
+         and source_review["independent_finite_data_review"]["progressive_triple_counts"] == [137, 87, 78, 76],
+         "Genuine complete Nine76 source/closure review differs")
+    reviewed = source_review["targets"]
+    need(len(reviewed) == 2 and all(
+         row["module"] == target["module"] and row["endpoint"] == target["endpoints"][0]
+         and row["source"]["sha256"] == target["source_sha256"]
+         and row["source"]["bytes"] == target["source_bytes"]
+         and row["audit"]["sha256"] == target["audit_sha256"]
+         and row["audit"]["bytes"] == target["audit_bytes"]
+         and row["native_acceptance"] is None
+         for row, target in zip(reviewed, targets)), "Exact two source review target bindings differ")
     authority = read_json(packet / "SOURCE_AUTHORITIES.json")
     need(pins["source_authorities"] == authority
-         and authority["source_commit"] == "1290945fabe2d79558fd8e71c38c6d9967e0a5b4"
-         and authority["source_review"] == {"commit": "00666ebd2f8a9d8320f31dbe2cbac559db3458c9",
-             "file": "source_reviews/INDEPENDENT_SOURCE_REVIEW.json", "sha256": SOURCE_REVIEW_SHA, "bytes": 16800}
+         and authority["source_commit"] == "b33f4edef744914206e241383bd5c4c0d20f2753"
+         and authority["source_review"] == {"commit": "9f8aef28ad91548f2b9e8ad7c7f06dcec526f2cd",
+             "file": "source_reviews/INDEPENDENT_SOURCE_REVIEW.json", "sha256": SOURCE_REVIEW_SHA, "bytes": 14575}
          and authority["union_review_commit"] == "a19da39955dd6d87f025f6511bb7641a3461315b"
          and authority["supplemental_acceptance_commit"] == "26285568a1b8245c98b932af737948ab74ab4120",
          "Operative source and genuine input authority differs")
     endpoints = read_json(packet / "ENDPOINTS.json")["endpoints"]
-    need(len(endpoints) == 1 and endpoints[0]["endpoint"] == targets[0]["endpoints"][0], "Exactly one full literal consumer type is required")
-    target = targets[0]
-    source, audit = packet / relative(target["source_file"]), packet / relative(target["audit_file"])
-    for role, path in (("source", source), ("audit", audit)):
-        need(files[target[role + "_file"]] == target[role + "_sha256"]
-             and path.stat().st_size == target[role + "_bytes"]
-             and restore.lean_imports(path.read_bytes()) == target[role + "_imports"], "Exact target bytes or literal imports differ")
-    source_text, audit_text = source.read_text(), audit.read_text()
-    name = target["endpoints"][0]
-    marker = "theorem " + name.rsplit(".", 1)[1]
-    need(source_text.count(marker) == 1 and len(re.findall(r"(?m)^theorem\s+", source_text)) == 1
-         and re.findall(r"(?m)^#print axioms\s+(\S+)\s*$", audit_text) == [name]
-         and len(re.findall(r"(?m)^example\b", audit_text)) == 1, "Ambiguous or incomplete public endpoint audit")
-    literal = source_text.split(marker, 1)[1].split(" := by", 1)[0]
-    audit_literal = re.split(r"(?m)^example\b", audit_text)[1].split(" :=", 1)[0]
-    api = read_json(packet / "union/source/PUBLIC_API_TYPES.json")
-    row = endpoints[0]
+    api = read_json(packet / "PUBLIC_TYPES.json")
+    need(len(endpoints) == 2 and api["schema"] == 1 and api["status"] == "UNCOMPILED",
+         "Exactly two full literal public types are required")
     compact = lambda text: re.sub(r"\s", "", text)
-    need(row["module"] == target["module"] and row["literal_type"] == literal
-         and row["audit_literal_type"] == audit_literal
-         and row["literal_type_sha256"] == hashlib.sha256(literal.encode()).hexdigest()
-         and compact(literal) == compact(audit_literal) == compact(api["literal_public_type"])
-         and compact(literal) == compact(source_review["literal_full_public_type"])
-         and compact(audit_literal) == compact(source_review["literal_imported_example_type"])
-         and api["binder_count"] == 17 and api["original_premise_count"] == 14
-         and len(api["retained_ordered_support"]) == 16
-         and api["retained_ordered_support"] == source_review["retained_ordered_support"]
-         and api["removed_only"] == source_review["removed_only"] == [[0, 15], [0, 16]],
-         "Complete original17/14 literal type or exact sixteen pairs differ")
+    for index, (target, row) in enumerate(zip(targets, endpoints)):
+        source, audit = packet / relative(target["source_file"]), packet / relative(target["audit_file"])
+        for role, path in (("source", source), ("audit", audit)):
+            need(files[target[role + "_file"]] == target[role + "_sha256"]
+                 and path.stat().st_size == target[role + "_bytes"]
+                 and restore.lean_imports(path.read_bytes()) == target[role + "_imports"],
+                 "Exact target bytes or literal imports differ")
+        source_text, audit_text = source.read_text(), audit.read_text()
+        name = target["endpoints"][0]
+        marker = "theorem " + name.rsplit(".", 1)[1]
+        need(source_text.count(marker) == 1 and len(re.findall(r"(?m)^theorem\s+", source_text)) == 1
+             and re.findall(r"(?m)^#print axioms\s+(\S+)\s*$", audit_text) == [name]
+             and len(re.findall(r"(?m)^example\b", audit_text)) == 1,
+             "Ambiguous or incomplete public endpoint audit")
+        literal = source_text.split(marker, 1)[1].split(" := by", 1)[0]
+        audit_literal = re.split(r"(?m)^example\b", audit_text)[1].split(" :=", 1)[0]
+        public = api["finite" if index == 0 else "actual"]
+        need(row["module"] == target["module"] and row["endpoint"] == name
+             and row["source_sha256"] == target["source_sha256"]
+             and row["audit_sha256"] == target["audit_sha256"]
+             and row["literal_type"] == literal and row["audit_literal_type"] == audit_literal
+             and row["literal_type_sha256"] == hashlib.sha256(literal.encode()).hexdigest()
+             and row["audit_literal_type_sha256"] == hashlib.sha256(audit_literal.encode()).hexdigest()
+             and public["endpoint"] == name and public["full_type"] == marker + literal,
+             "Complete source type or definition-expanded literal audit differs")
+        if index == 0:
+            need(row["definition_expanded_audit"] is True and public["audit_expands_predicates"] is True
+                 and row["original_binders"] is None and row["original_telescope_premises"] is None,
+                 "Finite audit must retain its separately reviewed expanded predicates")
+        else:
+            need(row["definition_expanded_audit"] is False
+                 and row["original_binders"] == 17 and row["original_telescope_premises"] == 14
+                 and public["original_binders"] == ["t", "ht", "d", "L", "hcan", "hL", "hcU", "hcT",
+                     "hcR", "hQ", "hg", "h0", "h1", "h2", "hpal", "hQone", "hUthree"]
+                 and public["original_premise_count"] == 14
+                 and public["additional_antecedents"] == ["columnSum d L 4 = 9", "columnSum d L 5 = 9"]
+                 and compact(literal) == compact(audit_literal),
+                 "Actual original17/14 SAME-history full literal type differs")
     handoff, manifest, global_modules, modules, graph, original_run = adapter.validate(packet, pins, helper, restore, legacy)
     need(pins["runtime"]["inventory"]["sha256"] == RUNTIME_SHA and files["runtime_manifest.json"] == RUNTIME_SHA, "Exact full runtime differs")
     return helper, restore, legacy, adapter, targets, handoff, manifest, global_modules, modules, graph, frozen
@@ -199,8 +239,8 @@ def main():
         return 0
     work = Path(sys.argv[2]).absolute()
     import_root = Path(os.environ["P196_GLOBAL39_IMPORT_ROOT"]).absolute()
-    global_root = Path(os.environ["P196_SIXTEEN_GLOBAL56_ROOT"]).absolute()
-    accepted_source_root = Path(os.environ["P196_SIXTEEN_SOURCE58_ROOT"]).absolute()
+    global_root = Path(os.environ["P196_NINE76_GLOBAL56_ROOT"]).absolute()
+    accepted_source_root = Path(os.environ["P196_NINE76_SOURCE58_ROOT"]).absolute()
     cache_root = Path(os.environ["P196_GLOBAL39_CACHE_ROOT"]).resolve(strict=True)
     runtime_root = Path(os.environ["P196_GLOBAL39_RUNTIME_ROOT"]).resolve(strict=True)
     roots = (work, import_root, global_root, accepted_source_root, cache_root, packet, runtime_root)
@@ -278,7 +318,7 @@ def main():
                       original_unknown_runtime_fields_preserved=True)
         helper.install_links(object_root, plan)
         for target in targets:
-            source = source_root / helper.module_path(target["module"], ".lean")
+            source = source_root / selected_module_path(helper, target["module"], ".lean")
             audit = source_root / "Audits" / (target["module"].split(".")[-1] + ".lean")
             source.parent.mkdir(parents=True, exist_ok=True)
             audit.parent.mkdir(parents=True, exist_ok=True)
@@ -363,12 +403,12 @@ def main():
         flags = ["-j1", "-s65536", "-DElab.async=false", "-DwarningAsError=true", "-DautoImplicit=false"]
         for target in targets:
             name = target["module"]
-            relative_object = helper.module_path(name, ".olean").as_posix()
+            relative_object = selected_module_path(helper, name, ".olean").as_posix()
             obj = object_root / relative(relative_object)
             obj.parent.mkdir(parents=True, exist_ok=True)
             need(not obj.exists() and not obj.is_symlink(), "Refusing an existing new target object")
             stage(target, "compile", [str(compiler), *flags, "-o", str(obj),
-                                     helper.module_path(name, ".lean").as_posix()], relative_object)
+                                     selected_module_path(helper, name, ".lean").as_posix()], relative_object)
             same_hash = objects[relative_object]
             stage(target, "official_replay", [str(checker), name])
             need(digest(obj) == same_hash, "Same-object replay identity changed")
@@ -381,14 +421,14 @@ def main():
                                       "trace_sha256": None, "canonical_replay_key": None,
                                       "endpoint_axioms": axioms})
             postcheck()
-        need(len(record["targets"]) == 1 and len(record["stages"]) == 3
-             and record["native_processes_started"] == 3 and record["native_launch_attempts"] == 3
-             and len(objects) == 1 and sum(len(t["endpoint_axioms"]) for t in record["targets"]) == 1
+        need(len(record["targets"]) == 2 and len(record["stages"]) == 6
+             and record["native_processes_started"] == 6 and record["native_launch_attempts"] == 6
+             and len(objects) == 2 and sum(len(t["endpoint_axioms"]) for t in record["targets"]) == 2
              and [(r["module"], r["stage"]) for r in record["stages"]] ==
              [(t["module"], stage_name) for t in targets for stage_name in ("compile", "official_replay", "imported_audit")],
-             "Exact one-module/one-endpoint/three-stage scope differs")
+             "Exact two-module/two-endpoint/six-stage scope differs")
         record["status"] = "passed"
-        record["acceptance_scope"] = "Only the new Sixteen full-type endpoint. The original56 global objects and two admitted finite/bridge objects are unchanged accepted inputs; no old proof process, ledger or canonical key is created."
+        record["acceptance_scope"] = "Only the two new Nine76 finite/actual endpoints. All58 original accepted inputs, including unqualified ThirdGrowthZeroSupport, remain unchanged; no old proof compile/replay, ledger or canonical key is created."
         save()
         return 0
     except Exception as exc:
