@@ -21,7 +21,7 @@ SCHEMA = "p196-r64-third-growth-zero-actual-native-v1"
 FINITE = "ThirdGrowthZeroSupport"
 BRIDGE = "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthZeroThirdGrowth"
 TASK = "p196-r64-third-growth-zero-actual-native-51-2-3"
-BRANCH = "research/f86-third-growth-zero-actual-native-20261225"
+BRANCH = "research/f86-third-growth-zero-actual-retry1-20261225"
 SCOPE = {
   "accepted_inputs": 51,
   "new_modules": 2,

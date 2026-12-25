@@ -317,10 +317,15 @@ def validate(packet, pins, helper, restore):
          and (baseline_root / "accepted_imports.json").read_bytes() ==
              (intake / "reference/CurrentAccepted41Reference.json").read_bytes(),
          "Unchanged current41 reference differs")
-    manifest = read_json(packet / "accepted_imports.json")
+    loaded_packet, loaded_pins, _, manifest = restore.load_packet(
+        packet, "accepted_imports.json", True)
+    need(loaded_packet == packet and loaded_pins == pins,
+         "Restorer global entry packet/pins differ")
     original_manifest = read_json(intake / "accepted_inputs51.json")
-    need(original_manifest["enabled"] is False and manifest ==
-         {**original_manifest, "enabled": True}, "Only accepted-manifest restoration enable bit may differ")
+    need(original_manifest["schema"] == 1 and original_manifest["enabled"] is False
+         and restore.GLOBAL_SCHEMA == "p196-r71-global-accepted-provider-manifest-v1"
+         and manifest == {**original_manifest, "schema": restore.GLOBAL_SCHEMA, "enabled": True},
+         "Only exact global-restoration schema and enable fields may differ")
     need(manifest["accepted_roots"] == OLD_ROOTS
          and manifest["pending_roots"] == manifest["pending_producers"] == manifest["context_conflicts"] == []
          and manifest["canonical_key_updates"] == manifest["old_source_compilations"] ==

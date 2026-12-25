@@ -27,3 +27,18 @@ five unchanged20-minute stages plus30 minutes for setup and export.
 Root owns live lease renewal, final route/workflow checks, activation, and
 original result collection. No native process, provider acquisition, or ref
 action occurred during preparation.
+
+## Retry1 restoration entry correction
+
+The original51-input attempt51849680381 passed metadata preflight and runtime
+restoration, then failed before any native process because the operative global
+manifest used schema1. Its complete original failure is retained. The immutable
+intake remains schema1/enabledfalse. Only its operative restoration view uses the
+unchanged loader's exact global schema with enabledtrue. The adapter now invokes
+that metadata-only loader entry in preflight, before provider materialization.
+
+Every accepted row, source/object/provider identity, runtime record, historical
+unknown mode and original finite byte remains unchanged. The full native main
+and five-stage sequence are byte-identical. The current root-owned task snapshot
+is fence2; the original fence1 claim and failed review remain history. This
+retry1 candidate is disabled pending a genuine new independent control review.
