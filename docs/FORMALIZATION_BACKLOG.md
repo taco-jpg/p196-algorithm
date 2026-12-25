@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 2,092 research/guide documents and 1,834 plain-text records; 3,551 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 2,095 research/guide documents and 1,849 plain-text records; 3,569 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 36,222 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **3,551 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **3,569 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -29,16 +29,16 @@ Each of the **3,551 source records** appears in exactly one section below. These
 | [Documented formalized subsets](#coverage-documented-formalized-subset) | 168 |
 | [Statements with an audited Lean scope](#coverage-audited-statement-scope) | 47 |
 | [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 16 |
-| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 199 |
+| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 200 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 448 |
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 134 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 105 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 107 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 1,782 |
-| **[Total](#source-queue)** | **3,551** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 1,797 |
+| **[Total](#source-queue)** | **3,569** |
 
 ## Status meanings
 
@@ -947,7 +947,7 @@ Each of the **3,551 source records** appears in exactly one section below. These
 
 ### Sources with Lean links that still need review
 
-**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 199.
+**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 200.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1101,6 +1101,7 @@ Each of the **3,551 source records** appears in exactly one section below. These
 | [reports/research/UniformCapRightConstraints/README.md](<../reports/research/UniformCapRightConstraints/README.md>) | Scope/open passages at source lines 9. Failure/correction mentions at source lines 5, 24. | [UniformCapDirect228Observation](RESEARCH_INDEX.md#uniformcapdirect228observation), [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing), [UniformCapInteriorBitReflection](RESEARCH_INDEX.md#uniformcapinteriorbitreflection), [UniformCapPrefixGraph](RESEARCH_INDEX.md#uniformcapprefixgraph), [UniformCapRightConstraints](RESEARCH_INDEX.md#uniformcaprightconstraints) |
 | [reports/research/W20ScalarT240Outer53Consequences/README.md](<../reports/research/W20ScalarT240Outer53Consequences/README.md>) | Failure/correction mentions at source lines 5. | [W20ScalarT240Outer53Consequences](RESEARCH_INDEX.md#w20scalart240outer53consequences) |
 | [reports/synthesis_2026-10-31/SYNTHESIS.md](<../reports/synthesis_2026-10-31/SYNTHESIS.md>) | Scope/open passages at source lines 5, 28, 56, 60, 67, 98. Failure/correction mentions at source lines 60. | [CertificateBounds208](RESEARCH_INDEX.md#certificatebounds208), [Drafts.Agent112CertificateAdmissibility](DRAFT_INDEX.md#draftsagent112certificateadmissibility), [Drafts.Agent112EventualRealizability](DRAFT_INDEX.md#draftsagent112eventualrealizability), [Drafts.Agent317M99C317Uniformity](DRAFT_INDEX.md#draftsagent317m99c317uniformity) |
+| [research/checkpoints/13b-count-flux-canonical-publication01/README.md](<../research/checkpoints/13b-count-flux-canonical-publication01/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [OriginalCompatibleCountFlux](RESEARCH_INDEX.md#originalcompatiblecountflux) |
 | [research/checkpoints/4363-joint53-bits/README.md](<../research/checkpoints/4363-joint53-bits/README.md>) | Failure/correction mentions at source lines 12. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/4363-outer53-consequences/CHECKPOINT.md](<../research/checkpoints/4363-outer53-consequences/CHECKPOINT.md>) | Scope/open passages at source lines 17. Failure/correction mentions at source lines 13, 15, 24. | [W20ScalarT240Outer53Consequences](RESEARCH_INDEX.md#w20scalart240outer53consequences) |
 | [research/checkpoints/494839-predecessor52/README.md](<../research/checkpoints/494839-predecessor52/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53Predecessor](RESEARCH_INDEX.md#w20terminal53predecessor) |
@@ -1794,7 +1795,7 @@ Each of the **3,551 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 105.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 107.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1820,7 +1821,9 @@ Each of the **3,551 source records** appears in exactly one section below. These
 | [reports/research/AAECRightPrefix205Successor/README.md](<../reports/research/AAECRightPrefix205Successor/README.md>) | Failure/correction mentions at source lines 29. | No candidate located |
 | [reports/research/AAECRightPrefix20Bound/README.md](<../reports/research/AAECRightPrefix20Bound/README.md>) | Failure/correction mentions at source lines 16. | No candidate located |
 | [reports/research/AAECRightPrefixThree/README.md](<../reports/research/AAECRightPrefixThree/README.md>) | Failure/correction mentions at source lines 25. | No candidate located |
+| [reports/research/OriginalCompatibleCountFlux/README.md](<../reports/research/OriginalCompatibleCountFlux/README.md>) | Scope/open passages at source lines 9. Failure/correction mentions at source lines 9, 11. | No candidate located |
 | [research/checkpoints/13b-canonical-main-integration01/README.md](<../research/checkpoints/13b-canonical-main-integration01/README.md>) | Scope/open passages at source lines 15. Failure/correction mentions at source lines 3, 5, 11. | No candidate located |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/DERIVATION.md](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/DERIVATION.md>) | Scope/open passages at source lines 17. | No candidate located |
 | [research/checkpoints/4363-constructive-reviews/outer-third53-ports-82f900d3/SYMBOLIC_REVIEW.md](<../research/checkpoints/4363-constructive-reviews/outer-third53-ports-82f900d3/SYMBOLIC_REVIEW.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [research/checkpoints/4363-outer-third53-ports/ARGUMENT.md](<../research/checkpoints/4363-outer-third53-ports/ARGUMENT.md>) | Scope/open passages at source lines 61. | No candidate located |
 | [research/checkpoints/494839-fourth53-original-cache/README.md](<../research/checkpoints/494839-fourth53-original-cache/README.md>) | Failure/correction mentions at source lines 5, 11. | No candidate located |
@@ -1980,7 +1983,7 @@ Each of the **3,551 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 1,782.
+**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 1,797.
 
 | Source | Coverage status | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -3166,6 +3169,21 @@ Each of the **3,551 source records** appears in exactly one section below. These
 | [reports/research/W20ScalarT240PhaseMass/ExportPhaseMass.lean.txt](<../reports/research/W20ScalarT240PhaseMass/ExportPhaseMass.lean.txt>) | computation-without-lean-mapping | [Reviewed scope](<../docs/catalog/coverage_annotations.json>); 1 exact remaining clauses. Open construction recorded separately from proof conversion. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20ScalarT240PhaseMass](RESEARCH_INDEX.md#w20scalart240phasemass) |
 | [reports/research/W20ScalarT240PhaseMass/OriginalPhaseMass.lean.txt](<../reports/research/W20ScalarT240PhaseMass/OriginalPhaseMass.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Open construction recorded separately from proof conversion. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20ScalarT240PhaseMass](RESEARCH_INDEX.md#w20scalart240phasemass) |
 | [reproduction/actual196_twenty_one_recovery_41ada/history/MinimumStates_original.lean.txt](<../reproduction/actual196_twenty_one_recovery_41ada/history/MinimumStates_original.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). | [Actual196TwentyOneStateLowerBound](RESEARCH_INDEX.md#actual196twentyonestatelowerbound) |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/future/CompatibleCountFlux.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/future/CompatibleCountFlux.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N152SeedReachability](RESEARCH_INDEX.md#n152seedreachability), [N76CycleLift](RESEARCH_INDEX.md#n76cyclelift), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge) |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/future/CountFlux.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/future/CountFlux.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228CycleLift](RESEARCH_INDEX.md#n228cyclelift), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge) |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/AcceptedThreeLap.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/AcceptedThreeLap.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228CycleLift](RESEARCH_INDEX.md#n228cyclelift), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge) |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/AutomaticWidth.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/AutomaticWidth.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [PaperMod11](RESEARCH_INDEX.md#papermod11), [UniformCapAccounting](RESEARCH_INDEX.md#uniformcapaccounting) |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/CarryCountCuts.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/CarryCountCuts.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [CarryCountDecoding](RESEARCH_INDEX.md#carrycountdecoding), [MovingCorridorFlux](RESEARCH_INDEX.md#movingcorridorflux), [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge) |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/CarryCountDecoding.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/CarryCountDecoding.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [CarryCountDecoding](RESEARCH_INDEX.md#carrycountdecoding), [CarryCountGrowth](RESEARCH_INDEX.md#carrycountgrowth) |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/CompatiblePair17413.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/CompatiblePair17413.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228RootPrefix17413](RESEARCH_INDEX.md#n228rootprefix17413), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [PeriodicCapGluing](RESEARCH_INDEX.md#periodiccapgluing) |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/ExteriorCharge.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/ExteriorCharge.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/FrameMass.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/FrameMass.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [Core](RESEARCH_INDEX.md#core), [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [PeriodicCapGluing](RESEARCH_INDEX.md#periodiccapgluing), [UniformCapAccounting](RESEARCH_INDEX.md#uniformcapaccounting) |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/MovingCorridorFlux.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/MovingCorridorFlux.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [Core](RESEARCH_INDEX.md#core), [MovingCorridorFlux](RESEARCH_INDEX.md#movingcorridorflux) |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/NeutralNineCharge.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/NeutralNineCharge.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [PaperMod11](RESEARCH_INDEX.md#papermod11), [UniformCapAccounting](RESEARCH_INDEX.md#uniformcapaccounting) |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/NeutralNineLeftChargeData.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/NeutralNineLeftChargeData.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [Core](RESEARCH_INDEX.md#core), [EvenPeriodAffineReset](RESEARCH_INDEX.md#evenperiodaffinereset), [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [PaperMod11](RESEARCH_INDEX.md#papermod11), [PeriodicCapGluing](RESEARCH_INDEX.md#periodiccapgluing) |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/OrbitSeparation.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/OrbitSeparation.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [Agent119EightFamilies](RESEARCH_INDEX.md#agent119eightfamilies), [N152SeedReachability](RESEARCH_INDEX.md#n152seedreachability), [N76CycleLift](RESEARCH_INDEX.md#n76cyclelift) |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/PeriodicAdapter.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/PeriodicAdapter.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [MovingWall](RESEARCH_INDEX.md#movingwall), [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228CycleLift](RESEARCH_INDEX.md#n228cyclelift), [N76CycleLift](RESEARCH_INDEX.md#n76cyclelift), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge) |
+| [research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/PhysicalMass.lean.txt](<../research/checkpoints/13b-original-compatible-count-flux-recovery/source_packet/references/PhysicalMass.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [MovingWall](RESEARCH_INDEX.md#movingwall), [N152LapCharge](RESEARCH_INDEX.md#n152lapcharge), [N228CycleLift](RESEARCH_INDEX.md#n228cyclelift), [N76CycleLift](RESEARCH_INDEX.md#n76cyclelift) |
 | [research/checkpoints/4363-joint53-bits/CONTROL_WORKFLOW.original.yml.txt](<../research/checkpoints/4363-joint53-bits/CONTROL_WORKFLOW.original.yml.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/4363-joint53-bits/CONTROL_WORKFLOW.yml.txt](<../research/checkpoints/4363-joint53-bits/CONTROL_WORKFLOW.yml.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/4363-joint53-bits/OuterJoint53Bits.lean.txt](<../research/checkpoints/4363-joint53-bits/OuterJoint53Bits.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |

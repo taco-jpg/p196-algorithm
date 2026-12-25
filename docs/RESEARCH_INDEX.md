@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-624 registered groups; 7,136 distinct active Lean modules; 12,884 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+625 registered groups; 7,138 distinct active Lean modules; 12,897 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -2593,6 +2593,16 @@ The executable list allBelow N contains exactly once every target Y below the ex
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 51. **Endpoint registrations:** 17.
 
 **Root modules:** [P196.OrdinaryImageSparsity.Integration](<../lean/P196/OrdinaryImageSparsity/Integration.lean>).
+
+## OriginalCompatibleCountFlux
+
+**registered-result** — Quantitative aggregate carry-count constraints for actual First228 and compatible caps
+
+Conditional exact adjacent-lap flux and width bounds, including explicit seed196-entry consequences. Both actual normalization totals and the same transmitted carry are retained. No terminal-carry-to-count-equality implication or First228 existence claim.
+
+**Endpoint registry:** [lean/registry.d/OriginalCompatibleCountFlux.json](<../lean/registry.d/OriginalCompatibleCountFlux.json>). **Modules:** 2. **Endpoint registrations:** 13.
+
+**Root modules:** [P196.N228CarryHistory.CountFlux](<../lean/P196/N228CarryHistory/CountFlux.lean>), [P196.NeutralNineCap.CompatibleCountFlux](<../lean/P196/NeutralNineCap/CompatibleCountFlux.lean>).
 
 ## OriginalHead17Complementary
 
