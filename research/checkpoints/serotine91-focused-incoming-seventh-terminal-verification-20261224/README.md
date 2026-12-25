@@ -1,29 +1,21 @@
 # Actual focused seventh-coordinate terminal histories
 
-This inactive packet contains one new module and two complete intended types: FocusedIncomingSeventhTerminalHistories.actual196_ten_history and actual196_eleven_history. The reviewed source and audit are copied byte-exact from4747924b25d5ae810025f301983bccea94aeb7c1. No target native stage has run.
+Status: inactive READY packet for independent final binding review. The target source has no native attempt.
 
-## Exact scope
+The one target module retains two complete intended types: actual196_ten_history and actual196_eleven_history. Source17973B/SHA31da85774c97bc9c4f407109cb0c4dda8e30e0b3576da121af05070052049e06, expanded full2audit72163B/SHAf897fef920b57d5b456c67886b1fe4a1c84f3862fbfb5691518d678858bc669e remain byte-identical to reviewed4747924b. Every original SAME canonical witness, recent/older history, correlated choice, clock, width, bound, retained57 membership remains. The two statements add per-history terminal seventh-coordinate membership, with no age, first-hit or future-clock premise and no realization claim.
 
-Preserve every original SAME canonical witness, recent and older history, correlated choice, clock, width, numerical bound and retained57 membership from the accepted Ten7 and Eleven7 interfaces. Add the per-history seventh-coordinate terminal membership inside each existing branch. The full two statements are expanded in the imported audit. No age, first-hit or future-clock hypothesis is added, and no retained history is claimed realized.
+## Genuine prerequisite binding
 
-## Fail-closed prerequisite
+Finite57 is now accepted at fa09344660bc743dbeddb5670a08f863d0eaed75 / reports/research/Serotine91IncomingSeventhTerminal/51723649154_1. Original candidate83b2d2a5b54b36a6478d6f1735cde5ac07284e03, run51723649154/job159896017176, used the repaired27554B source734ef662 and SAME718168B objectbcaa6212. All three original stages, full three intended types, exact six-import context, all16 raw files passed independent intake. Fifteen original descriptors are bound in input.json and acceptance_binding.json. No original proof execution is repeated.
 
-The finite57 module is NOT accepted. Its original f1f200/run51720790409 compile exhausted the unchanged memory limit after323.936853784 seconds; carrier11aa814ab48e079ff060df7ef4eadf2a3df6438f retains FAILED/native1/accepted0, no object/replay/audit and an unknown declaration location. input.json deliberately contains PENDING acceptance fields and a pending readiness state. Preparation rejects both. A future binding requires genuine original accepted receipts and independently reviewed source identity; this packet does not predict them.
+The earlier11aa814a/run51720790409 compile remains FAILED/native1/accepted0 with no object/replay/audit. Its history is retained separately. The repaired source identity replaces the old failed038ffba2 identity only in this prerequisite acceptance slot; all its public types, original imports, audit remain unchanged.
 
-## Exact historical contexts
+## Historical contexts
 
-The accepted Ten7 controller ea123856 is the baseline and its original31 imports remain unchanged. Four additional accepted modules retain their complete original receipt contexts: Composite0000111 (25), ActualEleven10000111 (27), Ten7 itself (31), and Eleven7 itself (29). Every shared dependency identity agrees; only the selected reachable objects are installed.
+All31 baseline Ten7 imports remain unchanged. Additional original contexts25/27/31/29 are preserved in full. The helper acceptance8f3bae retains one corrected audit fromc555/run51719473094 plus two original compile/replay stages from227/run51717497834. All16 historical files, old failed audit, old audit hash, exact stage_origins remain validated byte-for-byte. The accepted finite57 module retains that same mixed-helper context. No direct target trace is invented.
 
-The terminal helper has genuine acceptance8f3bae: one corrected audit fromc555/run51719473094 and two byte-exact original compile/replay stages from227/run51717497834. Its copy-only adapter is byte-identical to reviewedf1f200. All16 historical files, the original FAILED publication/audit, the old audit hash and exact stage_origins remain validated. No old proof is rerun.
+The final closure is37 copied old modules plus this target. All shared identities agree, including the full six-context prerequisite binding. No executable byte changes from reviewedc1d46415: cardinality2, sixteen inherited functions, shared helpers, native1015-byte block, runtime/checker/source policy remain frozen.
 
-The planned final closure is37 old modules plus this new target. The pending finite57 receipt must retain its complete original six-import context, including the accepted mixed-stage helper. Original Scalar identities, all three original A6 triples and complete historical provenance remain unchanged. No directly compiled target trace is invented.
+## Native scope
 
-## Controller and native stages
-
-controller_delta.json records every literal change and adapter derivation. Sixteen inherited preparer functions, all shared helpers, the original runtime/checker/source policy and the1015-byte native block are unchanged. The new target alone receives strict warning-as-error compilation, official SAME-object replay and the complete two-type/axiom audit: three new stages, zero old proof executions.
-
-One thread,8GiB and1200 seconds per stage remain fixed. Failure records reset before target setup and preserve completed evidence and any emitted material. The publisher checks both endpoints and the same acceptance bindings.
-
-## Isolation
-
-The exact-branch workflow is staged only for later review. Root alone owns activation. Creating this checkpoint changes no ref and starts no native process. The current pending dependency prevents use of this workflow until a separately reviewed genuine binding exists.
+One new module, two endpoints, three strict stages, zero old native calls. Strict warnings-as-error compilation, official SAME-object replay, full intended-type/axiom audit each retain one thread,8GiB,1200seconds. Failure reset, partial evidence preservation, publication checks remain unchanged. Preparation performs no proof execution, inverse/orbit enumeration or ref mutation. Root alone activates after final review.
