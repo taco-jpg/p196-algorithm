@@ -1,0 +1,152 @@
+name: w20-light6-existing-retention-manifest-recovery
+'on':
+  push:
+    branches:
+      - ci/494839-w23-light6-retention-manifest-51746085372
+    paths:
+      - .github/workflows/ci-w20-light6-retention-manifest-51746085372.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: w20-light6-retention-manifest-51746085372
+  cancel-in-progress: false
+jobs:
+  recover-existing-manifest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BINDING_SHA256: ea38e5fa8eab2602c4c343a6b6180ba0539491f0c43c23f84d2e4f6ab959b356
+      SCRIPT_SHA256: 7cd5a0a0cc6f23ecb9ab2df3ec66f8b2078b2d515a9b374838573e465b88cf57
+    steps:
+      - name: Recover existing retention manifest without reading original ZIP members
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          ulimit -v 2097152
+          cat > "$RUNNER_TEMP/manifest-binding.json" <<'BINDING'
+          {
+            "artifact": {
+              "bytes": 75209256,
+              "id": 17833278173,
+              "name": "w20-light6-success-retention-51741908784-51746085372",
+              "run_id": 51746085372,
+              "sha256": "b5386a869e466b6c7c769ffb2bdc24e76b8cf6f53149d137453d3b6252c68e4f",
+              "source_commit": "677ce567a9b02493aae45f6dabc2513bd7808a2b"
+            },
+            "auth_member": "retained/AUTHENTICATION.json",
+            "branch": "ci/494839-w23-light6-retention-manifest-51746085372",
+            "compact_inner_never_opened": true,
+            "manifest_member": "retained/RETENTION.json",
+            "original_receipt_commit": "fe2ad68438846acc91a7c2585cb866578a112ea6",
+            "original_source_commit": "7c6b2876f70070c80e1e7daff8477378a61d20f2",
+            "original_zip_members_never_opened": true,
+            "raw_job_log": {
+              "bytes": 186274,
+              "git_blob": "d5ac7af9ea5558834be00e761d6caa8fb66c6926",
+              "sha256": "839984f9a329af899db512bc0d17d3528a2356da74b1a90e1915f046558dd507"
+            },
+            "read_only": true,
+            "repository": "taco-jpg/p196-algorithm",
+            "retention_root": "research/checkpoints/494839-w20-light6-gate/accepted/51741908784",
+            "schema": "p196-existing-retention-manifest-recovery-v1",
+            "workflow": ".github/workflows/ci-w20-light6-retention-manifest-51746085372.yml"
+          }
+          BINDING
+          cat > "$RUNNER_TEMP/recover-existing-manifest.py" <<'PYTHON'
+          #!/usr/bin/env python3
+          """Recover existing JSON receipts from the sole retention backup ZIP."""
+          import hashlib, json, os, pathlib, urllib.error, urllib.parse, urllib.request, zipfile
+          ROOT=pathlib.Path(os.environ["RUNNER_TEMP"])/"retention-manifest-recovery"
+          ROOT.mkdir(exist_ok=False)
+          BRAW=(pathlib.Path(os.environ["RUNNER_TEMP"])/"manifest-binding.json").read_bytes()
+          B=json.loads(BRAW)
+          assert hashlib.sha256(BRAW).hexdigest()==os.environ["BINDING_SHA256"]
+          assert hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest()==os.environ["SCRIPT_SHA256"]
+          assert os.environ["GITHUB_REPOSITORY"]==B["repository"]
+          assert os.environ["GITHUB_REF_NAME"]==B["branch"]
+          assert os.environ["GITHUB_WORKFLOW_REF"].split("@",1)[0].endswith("/"+B["workflow"])
+          API="https://api.github.com/repos/"+B["repository"]
+          def need(ok,message):
+              if not ok: raise RuntimeError(message)
+          def encoded(value):
+              return (json.dumps(value,sort_keys=True,indent=2)+"\n").encode()
+          def pin(data):
+              return {"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),
+                      "git_blob":hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()}
+          def api(path):
+              need(path.startswith("/") and "://" not in path,"invalid repository API path")
+              req=urllib.request.Request(API+path,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"p196-retention-manifest-recovery"})
+              with urllib.request.urlopen(req,timeout=60) as reply:return json.load(reply)
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):return None
+          row=B["artifact"]
+          metadata=api("/actions/artifacts/"+str(row["id"]))
+          need(metadata["id"]==row["id"] and metadata["name"]==row["name"] and metadata["size_in_bytes"]==row["bytes"] and metadata["digest"]=="sha256:"+row["sha256"] and not metadata["expired"],"backup artifact metadata differs")
+          need(metadata["workflow_run"]["id"]==row["run_id"] and metadata["workflow_run"]["head_sha"]==row["source_commit"],"backup artifact source differs")
+          (ROOT/"ARTIFACT.json").write_bytes(encoded(metadata))
+          req=urllib.request.Request(API+"/actions/artifacts/"+str(row["id"])+"/zip",headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"User-Agent":"p196-retention-manifest-recovery"})
+          try:
+              reply=urllib.request.build_opener(NoRedirect).open(req,timeout=60)
+          except urllib.error.HTTPError as error:
+              need(error.code in (301,302,303,307,308),"artifact redirect unavailable")
+              location=error.headers["Location"]
+              need(urllib.parse.urlparse(location).scheme=="https","artifact redirect is not HTTPS")
+              reply=urllib.request.urlopen(urllib.request.Request(location,headers={"User-Agent":"p196-retention-manifest-recovery"}),timeout=120)
+          path=ROOT/"retention-backup.zip"
+          digest=hashlib.sha256();size=0
+          with reply, path.open("xb") as output:
+              while True:
+                  block=reply.read(1024*1024)
+                  if not block:break
+                  size+=len(block);need(size<=row["bytes"],"backup exceeds pinned size")
+                  digest.update(block);output.write(block)
+          need(size==row["bytes"] and digest.hexdigest()==row["sha256"],"backup bytes differ")
+          with zipfile.ZipFile(path) as archive:
+              names=archive.namelist()
+              need(len(names)==len(set(names)),"duplicate ZIP member")
+              for name in names:
+                  p=pathlib.PurePosixPath(name)
+                  need(not p.is_absolute() and ".." not in p.parts and "\\" not in name and "\0" not in name,"unsafe ZIP member")
+              raw=archive.read(B["manifest_member"])
+              auth_raw=archive.read(B["auth_member"])
+              manifest=json.loads(raw);auth=json.loads(auth_raw)
+              need(manifest["original_source_commit"]==B["original_source_commit"] and manifest["original_receipt_commit"]==B["original_receipt_commit"] and manifest["retention_root"]==B["retention_root"],"retention manifest source differs")
+              need(manifest["compact_authentication_passed"] is True and manifest["inspection_error"] is None,"previous compact authentication did not pass")
+              need(auth["status"]=="PASS_COMPACT_SELECTED_BYTES_LEDGER_AND_INHERITED_FOUNDATION_METADATA","existing authentication status differs")
+              need(auth["selected_compact_inner_passes"]==1 and auth["full_closure_inner_opened"] is False,"existing inspection scope differs")
+              need(manifest["files"]["AUTHENTICATION.json"]==pin(auth_raw),"authentication pin differs")
+              (ROOT/"RETENTION.json").write_bytes(raw)
+              (ROOT/"AUTHENTICATION.json").write_bytes(auth_raw)
+              failure_raw=archive.read("RETENTION_FAILURE.json")
+              (ROOT/"RETENTION_FAILURE.json").write_bytes(failure_raw)
+              failure=json.loads(failure_raw)
+              need(failure["error"]=="RuntimeError: GitHub API request failed: 422","original publication failure differs")
+              receipt_pins={}
+              for name in ("ARCHIVES.json","RESTORE_CHECK.json","OBJECT_INVENTORY.json","OBJECT_RESOURCES.json","actual-ledger.json","COMPACT_FILE_AUTHENTICATION.json","FULL_CLOSURE_METADATA_CHECK.json","OUTER_ARCHIVE_INDEX.json"):
+                  value=archive.read("retained/"+name)
+                  need(pin(value)==manifest["files"][name],"existing receipt pin differs: "+name)
+                  (ROOT/name).write_bytes(value);receipt_pins[name]=pin(value)
+          files=dict(manifest["files"]);files["RETENTION.json"]=pin(raw)
+          conflicts=[]
+          for name in files:
+              p=pathlib.PurePosixPath(name)
+              need(str(p)==name and not p.is_absolute() and ".." not in p.parts and "\\" not in name,"unsafe retained path")
+              for parent in p.parents:
+                  if str(parent) in files:conflicts.append([name,str(parent)])
+          response={"schema":"p196-existing-retention-manifest-recovery-result-v1","status":"EXISTING_RETENTION_MANIFEST_RECOVERED_NO_ARCHIVE_REINSPECTION","manifest":pin(raw),"authentication":pin(auth_raw),"receipt_pins":receipt_pins,"retention_root":B["retention_root"],"file_count_with_manifest":len(files),"backup_zip_pin":row,"backup_members":len(names),"retained_path_prefix_conflicts":conflicts,"max_retained_path_bytes":max(len((B["retention_root"]+"/"+name).encode()) for name in files),"original_zip_members_opened":0,"compact_inner_passes":0,"full_inner_passes":0,"native_invocations":0,"api_post_calls":0,"ref_changes":0,"cache_installed":False,"live_ledger_modified":False}
+          (ROOT/"RECOVERY.json").write_bytes(encoded(response))
+          print(json.dumps(response,sort_keys=True),flush=True)
+          PYTHON
+          python3 -B "$RUNNER_TEMP/recover-existing-manifest.py"
+      - name: Preserve recovered original JSON receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w20-light6-recovered-retention-manifest-51746085372-${{ github.run_id }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+          path: ${{ runner.temp }}/retention-manifest-recovery/*.json
