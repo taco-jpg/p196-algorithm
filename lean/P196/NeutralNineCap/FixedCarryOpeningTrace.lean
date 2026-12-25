@@ -24,7 +24,7 @@ private theorem row_eq (C : Nat → Nat) (Q : Nat → List Nat)
     Q t=headAt Q t::(Q t).tail := by
   cases he : Q t with
   | nil => exact False.elim (returning_neutral_rows_nonempty C Q h t ht he)
-  | cons x T => rfl
+  | cons x T => simp [headAt,he]
 
 private theorem bounds_at (C : Nat → Nat) (Q : Nat → List Nat)
     (h : ReturningNeutralRightCap C Q) (t : Nat) (ht : t<228) :
@@ -326,8 +326,8 @@ theorem fixed_two_opening_heads (Q : Nat → List Nat)
   rcases hd.bounds 5 (by decide) with ⟨hx5,hb5⟩
   rcases hd.bounds 6 (by decide) with ⟨hx6,hb6⟩
   rcases hd.bounds 7 (by decide) with ⟨hx7,hb7⟩
-  simp only [ZeroTrace,mirrorHeads,X] at hs
-  simp [openingHeads,twoTrajectories]
+  simp [ZeroTrace,mirrorHeads,X,openingHeads,twoTrajectories,headAt] at
+    hs hx0 hx1 hx2 hx3 hx4 hx5 hx6 hx7 ⊢
   omega
 
 /-- The only nonneutral phase-seven head in offset zero comes from root6. -/
@@ -336,7 +336,7 @@ theorem fixed_zero_phase_seven (Q : Nat → List Nat)
     ((Q 0).headD 0=6 ↔ (Q 7).headD 0=4) ∧
     ((Q 0).headD 0≠6 → (Q 7).headD 0=9) := by
   have hs := fixed_zero_opening_heads Q h
-  simp [openingHeads,zeroTrajectories,headAt] at hs
+  simp [openingHeads,zeroTrajectories,headAt] at hs ⊢
   omega
 
 /-- The complementary surviving defect is root12, consumed as14 at phase7. -/
@@ -345,7 +345,7 @@ theorem fixed_two_phase_seven (Q : Nat → List Nat)
     ((Q 0).headD 0=12 ↔ (Q 7).headD 0=14) ∧
     ((Q 0).headD 0≠12 → (Q 7).headD 0=9) := by
   have hs := fixed_two_opening_heads Q h
-  simp [openingHeads,twoTrajectories,headAt] at hs
+  simp [openingHeads,twoTrajectories,headAt] at hs ⊢
   omega
 
 #print axioms fixed_zero_opening_heads
