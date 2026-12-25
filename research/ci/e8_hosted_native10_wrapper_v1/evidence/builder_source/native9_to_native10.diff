@@ -1,0 +1,441 @@
+--- native9/build_bound_payload.py
++++ native10/build_bound_payload.py
+@@ -1,23 +1,26 @@
+ #!/usr/bin/env python3
+-"""Build a source-bound native9 publication payload from closed actual inputs."""
++"""Build a source-bound native10 publication payload from closed actual inputs."""
+ from pathlib import Path, PurePosixPath
+ import argparse, difflib, hashlib, json, re, shutil
+ 
+ ROOT = Path('/workspace/library-files/.scratch-e8e69f9d0f3e-native')
+-WORK = ROOT / 'tooling/native9_publication_payload'
+-OLD = 'research/ci/e8_hosted_native8_wrapper_v1'
+-NEW = 'research/ci/e8_hosted_native9_wrapper_v1'
+-BASE_PLAN = '38b23cc9d672a6ea2642dd2f80638ba2c255fe8afc99c771a60afb29f01c316d'
+-BASE_WORKFLOW = '04519d1c1d3b431d63e9a1f581b11abfa89943086ba04b17bbd8a98d0640023d'
+-BASE_BUILDER = 'c2b2bb037eae75a4dd96232cf0ca59efbbcd6f58c4f61ff770e7e8f9d0c677e4'
+-WRAPPER = '8ebb291a7ef9a0de3086229c1a259594d85f25fb87f043b0434538b379ef4d1c'
++WORK = ROOT / 'tooling/native10_publication_payload'
++OLD = 'research/ci/e8_hosted_native9_wrapper_v1'
++NEW = 'research/ci/e8_hosted_native10_wrapper_v1'
++BASE_PLAN = 'f1e9cab9aca035a0861e67f520bbe3be38f31702f4680528a174776eb1551c8a'
++BASE_WORKFLOW = '980f8d4d4ab49ad59761d052c49e57fad47bcfcd940904586520ee09b349b7d3'
++BASE_BUILDER = '003d30216ffe3d653885f29c89acb54eeeb300aea918068326338027c2697431'
++WRAPPER = '5386a08c54b46d5277356ed8945d4f3c54c1358276a672fde5918c104dd6a380'
+ DELTA_HELPER = 'dd5e2dd17d8c143638f5835a2f5cf7b3b495991baa64918123296fd43cac3e03'
+-PARTS_HELPER = 'df72fb14888515d899234e757dcb1a96dd87b1e7fa0b4c616b9c34db22ffa2b6'
+-DELTA_SHA = '23e6005bc002284129513fe2c5469d7be254682d87f4249ba8ce5986bbb9b710'
+-DELTA_BYTES = 26377287
+-PACK_RECEIPT = '85306430da0716c8ba7e7782dedb42f543ae53cc14b357e84c3733cc3983673a'
+-DELTA_MANIFEST = '00c9ab6bd582e6acc9aa64356e1e752b1763f16c2c1d6af45d63fdffa4f11d27'
+-PARTS_MANIFEST = 'e8640b71fdd7d4a9ea6744990c9ddff41f1c946341baa7fefbcaa95e938659a3'
++ORIGINAL_PARTS_HELPER = 'df72fb14888515d899234e757dcb1a96dd87b1e7fa0b4c616b9c34db22ffa2b6'
++ASSEMBLER = '87ff37c8fd347728da9c5e016d2a528da7051775412d57c6e14351e577db1be0'
++D2_PREPARER = 'fe805f9022cb85ab146b8ab37238440f2dc170a3acb36e407631d789935179a0'
++D3_MANIFEST = '5b10fd1917153839f9f44d686a7995fc670e9247663dd39814066dfe1812be9c'
++COVERAGE_SOURCE = '92482b223e12e1b31eb2c39e8081f87a7d4ad8cb09b8813100a551ecef41e826'
++D4_SOURCES = [
++    ('P196.NeutralNineCap.RankDataRecovered.Depth4', 'f29801e379f6037f3637261ce46ace0055018fdd730252d5dbf0e2e954912c1a', 2360740),
++    ('P196.NeutralNineCap.RetainedTreeRecovered.Depth4', '090b257aee4ee528767279f6f1441d9721ad6e321d8979563c993517e47ac57f', 750760),
++    ('P196.NeutralNineCap.EightBulkDepthChainProduction.Depth4', '100d226a5b260c9a29a746599762c9a55bbc9ca92c0a7c7218a98cd8678e62b7', 2808)]
+ 
+ def sha(p):
+     h = hashlib.sha256()
+@@ -65,82 +68,141 @@
+     assert bp == bp.resolve() and bp.is_file() and not bp.is_symlink()
+     assert sha(bp) == args.bindings_sha256
+     spec = json.loads(bp.read_text())
+-    assert spec['schema'] == 'e8-native9-publication-bindings-v1'
++    assert spec['schema'] == 'e8-native10-publication-bindings-v1'
+     assert spec['binding_status'] == 'ACTUAL_INPUTS_FROZEN'
++    transport = spec['closed_transport']
++    assert set(transport) == {'parts_helper_sha256', 'delta_archive_sha256',
++        'delta_archive_bytes', 'pack_receipt_sha256', 'delta_manifest_sha256',
++        'parts_manifest_sha256', 'parts_count'}
++    for key in ('parts_helper_sha256', 'delta_archive_sha256', 'pack_receipt_sha256',
++                'delta_manifest_sha256', 'parts_manifest_sha256'):
++        assert isinstance(transport[key], str) and re.fullmatch('[0-9a-f]{64}', transport[key])
++    for key in ('delta_archive_bytes', 'parts_count'):
++        assert type(transport[key]) is int and transport[key] > 0
++    PARTS_HELPER = transport['parts_helper_sha256']
++    DELTA_SHA, DELTA_BYTES = transport['delta_archive_sha256'], transport['delta_archive_bytes']
++    PACK_RECEIPT, DELTA_MANIFEST = transport['pack_receipt_sha256'], transport['delta_manifest_sha256']
++    PARTS_MANIFEST = transport['parts_manifest_sha256']
++    part_count = (DELTA_BYTES + 4194303) // 4194304
++    assert transport['parts_count'] == part_count
+     assert sha(Path(__file__)) == spec['builder_sha256']
+     base = Path(spec['baseline_root']).absolute()
+     assert base == base.resolve() and base.is_dir() and not base.is_symlink()
+     original_plan = base / OLD / 'wrapper_plan.json'
+-    original_workflow = base / '.github/workflows/research-e8-hosted-native8.yml'
++    original_workflow = base / '.github/workflows/research-e8-hosted-native9.yml'
+     original_builder = base / OLD / 'evidence/build_bound_payload.py'
+     assert sha(original_plan) == BASE_PLAN and sha(original_workflow) == BASE_WORKFLOW
+     assert sha(original_builder) == BASE_BUILDER
+     files = {relative(k): pinned(v) for k, v in spec['files'].items()}
+     required = {
+         'hosted_native_wrapper.py', 'intake_delta_content_transport.py',
+-        'reassemble_delta_parts.py', 'assets/native9_source.bundle',
++        'reassemble_delta_parts.py', 'assets/native10_source.bundle',
+         'assets/freeze_receipt.json', 'assets/changed_paths.json',
+-        'assets/intake316_delta_manifest.json', 'assets/delta_pack_receipt.json',
+-        'assets/intake316_delta_parts/PARTS.json'}
++        'assets/intake516_delta_manifest.json', 'assets/delta_pack_receipt.json',
++        'assets/intake516_delta_parts/PARTS.json', 'assets/native10_source_pins.json',
++        'assets/d2_passed_manifest.json', 'assets/d2_assembly_manifest.json',
++        'assets/d3_source_manifest.json', 'evidence/d2_manifest_build_receipt.json',
++        'evidence/depth3_coverage_source_packet.json', 'evidence/depth4_scope.json'}
+     assert required <= set(files)
+     assert sha(files['hosted_native_wrapper.py']) == WRAPPER
+     assert sha(files['intake_delta_content_transport.py']) == DELTA_HELPER
+     assert sha(files['reassemble_delta_parts.py']) == PARTS_HELPER
+     freeze = json.loads(files['assets/freeze_receipt.json'].read_text())
+     assert freeze['status'] == 'SOURCE_FROZEN_PROOF_GATE_NOT_RUN'
+-    assert freeze['planned_run_label'] == 'e8-native-0009'
+-    assert freeze['reused_pairs'] == 316 and freeze['new_targets'] == 200
++    assert freeze['planned_run_label'] == 'e8-native-0010'
++    assert freeze['reused_pairs'] == 516 and freeze['new_targets'] == 102
+     plan_path = relative(freeze['source_plan_path'])
+-    assert plan_path == 'research/ci/e8_prefix_certificate_recovery/native9_source_pins.json'
++    assert plan_path == 'research/ci/e8_prefix_certificate_recovery/native10_source_pins.json'
+     source_plan = ROOT / 'repo' / plan_path
+     assert source_plan.is_file() and not source_plan.is_symlink()
+     assert sha(source_plan) == freeze['source_plan_sha256']
+     assert source_plan.stat().st_size == freeze['source_plan_bytes']
+     pp = json.loads(source_plan.read_text())
+     order = pp['target_order']
+-    assert len(order) == 200 and len(set(order)) == 200 and set(order) == set(pp['modules'])
+-    assert pp['native_input']['pairs'] == 316
+-    # All200 targets are D2 composites; inspect metadata, never sourceCheck.
+-    d2_ranges, private_decisions = [], []
+-    for m in order:
+-        match = re.fullmatch(r'P196\.NeutralNineCap\.DepthTwoProduction\.Source([0-9]{6})Count([0-9]{6})', m)
+-        assert match and pp['modules'][m]['module'] == m
+-        start, count = map(int, match.groups())
+-        assert 0 < count <= 1024 and start + count <= 219488
+-        item = pp['modules'][m]
+-        assert item['range'] == {'kind':'source','depth':2,'start':start,'count':count}
+-        assert item['imports'] == ['P196.NeutralNineCap.EightBulkDepthTwoProduction']
+-        assert item['endpoints'] == [m.removeprefix('P196.')+'.valid']
+-        expected_private, cursor = [], start
+-        while cursor < start + count:
+-            width = min(256, start + count - cursor)
+-            expected_private.append({'start':cursor,'count':width})
+-            cursor += width
+-        assert 1 <= len(expected_private) <= 4
+-        assert item['private_intervals'] == expected_private
+-        private_decisions.extend(expected_private)
+-        d2_ranges.append((start, count))
+-    assert sum(count for _, count in d2_ranges) == 202400
+-    assert all(a + n <= b for (a,n),(b,_) in zip(d2_ranges, d2_ranges[1:]))
+-    gaps = [(16640,54400),(54464,109504),(109568,109824),(109888,164096),
+-            (164160,165120),(165184,175360),(175424,218880),(218944,219488)]
+-    expected_ranges = []
+-    for lo, hi in gaps:
+-        while lo < hi:
+-            width = min(1024, hi-lo)
+-            expected_ranges.append((lo,width))
+-            lo += width
+-    assert d2_ranges == expected_ranges and len(d2_ranges) == 200
+-    assert d2_ranges[0] == (16640,1024)
+-    assert pp['modules'][order[0]]['sha256'] == '604886c51ed358b08e74ff283e9006638b30091fd9651c45a5111f2328d532b2'
+-    assert len(private_decisions) == 793
+-    assert sum(x['count'] == 256 for x in private_decisions) == 787
+-    assert sum(x['count'] < 256 for x in private_decisions) == 6
++    assert len(order) == 102 and len(set(order)) == 102 and set(order) == set(pp['modules'])
++    assert pp['native_input']['pairs'] == 516
++    assert sha(files['assets/native10_source_pins.json']) == freeze['source_plan_sha256']
++    assert files['assets/native10_source_pins.json'].stat().st_size == freeze['source_plan_bytes']
++    # Bind the actual original277-leaf assembly output; do not render or evaluate it.
++    passed_file, assembly_file = files['assets/d2_passed_manifest.json'], files['assets/d2_assembly_manifest.json']
++    passed, assembly = json.loads(passed_file.read_text()), json.loads(assembly_file.read_text())
++    built = json.loads(files['evidence/d2_manifest_build_receipt.json'].read_text())
++    assert built['schema'] == 'e8-complete-d2-passed-manifest-preparation-v1'
++    assert built['status'] == 'ACTUAL277_ACCEPTED_LEAVES_BOUND_ASSEMBLER_NOT_RUN'
++    assert built['producer_sha256'] == D2_PREPARER and built['assembler_sha256'] == ASSEMBLER
++    assert built['manifest_sha256'] == sha(passed_file) and built['manifest_bytes'] == passed_file.stat().st_size
++    assert built['leaf_count'] == 277 and built['common_intake_pairs'] == 516
++    assert passed['schema'] == 'e8-validrange-passed-leaves-v1'
++    assert passed['profile'] == 'depth2_source' and passed['total'] == 219488 and passed['parameter'] is None
++    assert passed['namespace'] == 'NeutralNineCap.RangeAssemblies.DepthTwoSource'
++    assert passed['predicate'] == 'NeutralNineCap.EightBulkDepthTwoProduction.sourceCheck'
++    contract = pp['native_input']; accepted = passed['accepted']
++    assert accepted['pairs'] == 516
++    for left, right in [('source_plan_sha256','source_plan_sha256'),('receipt_sha256','intake_receipt_sha256'),('modules_sha256','modules_sha256')]:
++        assert accepted[left] == contract[right]
++    assert assembly['schema'] == 'e8-validrange-grouped-assembly-source-v1'
++    assert assembly['status'] == 'SOURCE_READY_NOT_COMPILED' and assembly['generator_sha256'] == ASSEMBLER
++    assert assembly['input_manifest_sha256'] == sha(passed_file)
++    assert assembly['accepted_intake_helper_sha256'] == pp['intake_sha256']
++    assert assembly['profile'] == 'depth2_source' and assembly['parameter'] is None
++    assert assembly['predicate'] == passed['predicate'] and assembly['total'] == 219488
++    assert assembly['leaf_count'] == 277 and assembly['join_count'] == 276
++    assert assembly['max_certificate_imports_per_module'] == 16 and assembly['max_local_join_depth'] <= 4
++    assert assembly['target_order'] == order[:21] and set(assembly['generated_modules']) == set(order[:21])
++    assert order[20] == 'P196.NeutralNineCap.RangeAssemblies.DepthTwoSource'
++    cursor = 0
++    assert len(passed['leaves']) == 277
++    for leaf in passed['leaves']:
++        assert leaf['predicate'] == passed['predicate'] and leaf['parameter'] is None
++        assert type(leaf['start']) is int and type(leaf['count']) is int and leaf['start'] == cursor and leaf['count'] > 0
++        cursor += leaf['count']
++    assert cursor == 219488
++    for module in order[:21]:
++        a, item = assembly['generated_modules'][module], pp['modules'][module]
++        assert a['module'] == module and a['source']['path'] == module.replace('.', '/')+'.lean'
++        assert (item['sha256'],item['bytes']) == (a['source']['sha256'],a['source']['bytes'])
++        assert item['imports'] == a['imports'] and item['endpoints'] == a['endpoints']
++    coverage = json.loads(files['evidence/depth3_coverage_source_packet.json'].read_text())
++    assert order[21] == coverage['module'] == 'P196.NeutralNineCap.DepthThreeCoverage'
++    item = pp['modules'][order[21]]
++    assert item['sha256'] == coverage['source']['sha256'] == COVERAGE_SOURCE and item['bytes'] == 2095
++    assert item['imports'] == coverage['imports'] and item['endpoints'] == coverage['endpoints']
++    assert item['endpoints'] == ['NeutralNineCap.DepthThreeCoverage.periodic_walk_covered']
++    # All77 already emitted D3 composites are exact original5b10 metadata, not new output.
++    d3_file = files['assets/d3_source_manifest.json']; assert sha(d3_file) == D3_MANIFEST
++    d3 = json.loads(d3_file.read_text()); blocks = d3['new_blocks']
++    assert len(blocks) == 77 and [x['module'] for x in blocks] == order[22:99]
++    assert d3['new_gap'] == [320,78708] and d3['new_indices'] == 78388 and d3['domain'] == 78964
++    for b in blocks:
++        item = pp['modules'][b['module']]
++        assert (item['sha256'],item['bytes'],item['imports'],item['endpoints']) == (b['source_sha256'],b['bytes'],b['imports'],[b['theorem']])
++        assert b['parameter'] == 'NeutralNineCap.EightBulkDepthChainProduction.D2Inverse'
++        assert item['range'] == {'kind':'source','depth':3,'start':b['start'],'count':b['count'],'parameter':b['parameter']}
++        assert item['private_intervals'] == b['private_intervals']
++    scope4 = json.loads(files['evidence/depth4_scope.json'].read_text())
++    assert scope4['target_order'] == order[99:]
++    for (module,digest,size), b in zip(D4_SOURCES,scope4['modules']):
++        assert module == b['module'] and b['sha256'] == digest and b['bytes'] == size
++        item = pp['modules'][module]
++        for key in ('sha256','bytes','imports','endpoints','classification','definition_only','new_mathematical_credit'):
++            assert item[key] == b[key]
++    assert len(scope4['modules']) == 3
++    for index,module in enumerate(order):
++        item = pp['modules'][module]; assert item['module'] == module
++        path = relative(item['path']); assert path == 'research/checkpoints/e8-prefix-certificate-recovery/sources/'+module.replace('.','/')+'.lean'
++        p = ROOT/'repo'/path
++        assert p == p.resolve() and p.is_file() and not p.is_symlink()
++        assert p.stat().st_size == item['bytes'] and sha(p) == item['sha256']
++        if index != 99:
++            assert item['classification'] == 'NEW_SOURCE_ONLY_PENDING_STRICT_KERNEL_GATE'
++            assert item.get('definition_only',False) is False and item['new_mathematical_credit'] is True
++    data4 = pp['modules'][order[99]]
++    assert data4['classification'] == 'EXACT_RECOVERED_LITERAL_DATA_DEFINITIONS_PENDING_KERNEL'
++    assert data4['definition_only'] is True and data4['new_mathematical_credit'] is False
++    assert data4['literal_evidence'] == scope4['modules'][0]['literal_evidence']
+     endpoint_counts = [len(pp['modules'][m]['endpoints']) for m in order]
+-    assert endpoint_counts == [1] * 200
+-    assert pp['scope']['full_range_assembly_included'] is False
+-    assert pp['scope']['HeadRigid7_proved'] is False and pp['scope']['P196_status'] == 'UNDECIDED'
+-    bundle = files['assets/native9_source.bundle']
++    assert endpoint_counts == [1]*20 + [2,1] + [1]*77 + [0,5,2] and sum(endpoint_counts) == 107
++    bundle = files['assets/native10_source.bundle']
+     assert sha(bundle) == freeze['bundle_sha256'] and bundle.stat().st_size == freeze['bundle_bytes']
+     assert freeze['bundle_base_commit'] == 'd788998ed6ac44d7ec5c3549ab48990e47ec417d'
+     assert sha(files['assets/delta_pack_receipt.json']) == PACK_RECEIPT
+@@ -153,19 +215,36 @@
+     assert pack['original_receipts_rewritten'] is False and pack['base_archive_modified'] is False
+     assert pack['delta_archive_bytes'] == DELTA_BYTES and pack['delta_archive_sha256'] == DELTA_SHA
+     assert pack['delta_manifest_sha256'] == DELTA_MANIFEST
+-    assert sha(files['assets/intake316_delta_manifest.json']) == DELTA_MANIFEST
+-    assert files['assets/intake316_delta_manifest.json'].stat().st_size == pack['delta_manifest_bytes']
+-    parts_file = files['assets/intake316_delta_parts/PARTS.json']
++    assert sha(files['assets/intake516_delta_manifest.json']) == DELTA_MANIFEST
++    assert files['assets/intake516_delta_manifest.json'].stat().st_size == pack['delta_manifest_bytes']
++    parts_file = files['assets/intake516_delta_parts/PARTS.json']
+     assert sha(parts_file) == PARTS_MANIFEST
+     parts = json.loads(parts_file.read_text())
+-    assert parts['schema'] == 'e8-intake316-delta-opaque-parts-v1'
++    assert parts['schema'] == 'e8-intake516-delta-opaque-parts-v1'
+     assert parts['archive_bytes'] == DELTA_BYTES and parts['archive_sha256'] == DELTA_SHA
+-    assert parts['chunk_bytes'] == 4194304 and len(parts['parts']) == 7
++    assert parts['chunk_bytes'] == 4194304 and len(parts['parts']) == part_count
++    whole = hashlib.sha256(); total_bytes = 0
+     for i, b in enumerate(parts['parts']):
+         assert b['index'] == i and b['path'] == f'part-{i:03d}.bin'
+         assert b['bytes'] == min(4194304, DELTA_BYTES-i*4194304)
+-        part = files['assets/intake316_delta_parts/' + b['path']]
+-        assert part.stat().st_size == b['bytes'] and sha(part) == b['sha256']
++        part = files['assets/intake516_delta_parts/' + b['path']]
++        assert part.stat().st_size == b['bytes']
++        piece = hashlib.sha256(); count = 0
++        with part.open('rb') as stream:
++            for block in iter(lambda: stream.read(1048576), b''):
++                piece.update(block); whole.update(block); count += len(block)
++        assert count == b['bytes'] and piece.hexdigest() == b['sha256']; total_bytes += count
++    assert total_bytes == DELTA_BYTES and whole.hexdigest() == DELTA_SHA
++    original_parts = base/OLD/'reassemble_delta_parts.py'
++    assert sha(original_parts) == ORIGINAL_PARTS_HELPER
++    parts_source = original_parts.read_text()
++    for before, after in [
++        ("ZIP_SHA='23e6005bc002284129513fe2c5469d7be254682d87f4249ba8ce5986bbb9b710'", "ZIP_SHA='"+DELTA_SHA+"'"),
++        ('ZIP_BYTES=26377287', 'ZIP_BYTES='+str(DELTA_BYTES)),
++        ('e8-intake316-delta-opaque-parts-v1', 'e8-intake516-delta-opaque-parts-v1'),
++        ("len(m['parts'])==7", "len(m['parts'])=="+str(part_count))]:
++        parts_source = replace_exact(parts_source,before,after)
++    assert files['reassemble_delta_parts.py'].read_text() == parts_source
+ 
+     out = Path(spec['publication_root']).absolute()
+     assert out == out.resolve() and out.is_relative_to(WORK) and out != WORK
+@@ -173,9 +252,9 @@
+     report_path = out.with_name(out.name + '.BOUND_PAYLOAD.json')
+     assert not report_path.exists()
+     reserved = {'wrapper_plan.json', 'README.md',
+-        'evidence/original_native8_wrapper_plan.json',
+-        'evidence/original_native8_workflow.yml',
+-        'evidence/original_native8_build_bound_payload.py',
++        'evidence/original_native9_wrapper_plan.json',
++        'evidence/original_native9_workflow.yml',
++        'evidence/original_native9_build_bound_payload.py',
+         'evidence/build_bound_payload.py', 'evidence/bound_input.json',
+         'evidence/workflow_delta.diff'}
+     assert not (set(files) & reserved)
+@@ -187,20 +266,20 @@
+     for dest, src in files.items():
+         copy(src, prefix / dest)
+     for src, dest in [
+-        (original_plan, 'evidence/original_native8_wrapper_plan.json'),
+-        (original_workflow, 'evidence/original_native8_workflow.yml'),
+-        (original_builder, 'evidence/original_native8_build_bound_payload.py'),
++        (original_plan, 'evidence/original_native9_wrapper_plan.json'),
++        (original_workflow, 'evidence/original_native9_workflow.yml'),
++        (original_builder, 'evidence/original_native9_build_bound_payload.py'),
+         (Path(__file__).resolve(), 'evidence/build_bound_payload.py'),
+         (bp, 'evidence/bound_input.json')]:
+         copy(src, prefix / dest)
+ 
+     baseline = json.loads(original_plan.read_text())
+     plan = json.loads(original_plan.read_text())
+-    assert baseline['schema'] == 'e8-hosted-native8-wrapper-plan-v1'
++    assert baseline['schema'] == 'e8-hosted-native9-wrapper-plan-v1'
+     assert baseline['binding_status'] == 'FROZEN_READY'
+-    plan['schema'] = 'e8-hosted-native9-wrapper-plan-v1'
+-    plan['branch'] = 'research/e8-hosted-native9'
+-    plan['workflow_path'] = '.github/workflows/research-e8-hosted-native9.yml'
++    plan['schema'] = 'e8-hosted-native10-wrapper-plan-v1'
++    plan['branch'] = 'research/e8-hosted-native10'
++    plan['workflow_path'] = '.github/workflows/research-e8-hosted-native10.yml'
+     plan['accepted_input'] = pp['native_input']
+     helpers = plan['helpers']
+     # Existing helper paths are already full repository-relative paths.
+@@ -222,10 +301,10 @@
+     for key in ('archive', 'parts_manifest', 'inventory', 'manifest_sha256',
+                 'base_inventory_counts_preserved_as_history'):
+         assert t[key] == baseline['intake_transport'][key]
+-    t['delta_archive'] = {'path':NEW+'/assets/intake316_delta_content.zip',
++    t['delta_archive'] = {'path':NEW+'/assets/intake516_delta_content.zip',
+         'bytes':pack['delta_archive_bytes'], 'sha256':pack['delta_archive_sha256']}
+     t['delta_manifest_sha256'] = pack['delta_manifest_sha256']
+-    t['delta_parts_manifest'] = new_binding('assets/intake316_delta_parts/PARTS.json')
++    t['delta_parts_manifest'] = new_binding('assets/intake516_delta_parts/PARTS.json')
+     for target, source in [
+         ('restored_directories','directories'), ('restored_files','files'),
+         ('restored_file_bytes','restored_file_bytes'), ('unique_objects','unique_objects'),
+@@ -234,12 +313,12 @@
+         assert type(pack[source]) is int and pack[source] >= 0
+         t[target] = pack[source]
+     proof = plan['proof']
+-    proof.update(accepted_input_pairs=316, endpoint_count=sum(endpoint_counts),
++    proof.update(accepted_input_pairs=516, endpoint_count=sum(endpoint_counts),
+         endpoint_counts=endpoint_counts, plan_bytes=freeze['source_plan_bytes'],
+         plan_path=plan_path, plan_sha256=freeze['source_plan_sha256'],
+         source_commit=freeze['source_commit'], source_tree=freeze['source_tree'],
+-        target_count=200, target_order=order)
+-    proof['source_bundle'] = new_binding('assets/native9_source.bundle')
++        target_count=102, target_order=order)
++    proof['source_bundle'] = new_binding('assets/native10_source.bundle')
+     changed_proof = {'accepted_input_pairs','endpoint_count','endpoint_counts',
+         'plan_bytes','plan_path','plan_sha256','source_commit','source_tree',
+         'target_count','target_order','source_bundle'}
+@@ -256,11 +335,11 @@
+ 
+     workflow = original_workflow.read_text()
+     replacements = [
+-        ('native8', 'native9', 26),
+-        ('intake282', 'intake316', 2),
+-        ('accepted282', 'accepted316', 2),
+-        ('original282', 'original316', 3),
+-        ('Thirty-four', 'Two hundred', 1),
++        ('native9', 'native10', 26),
++        ('intake316', 'intake516', 2),
++        ('accepted316', 'accepted516', 2),
++        ('original316', 'original516', 3),
++        ('Two hundred', 'One hundred two', 1),
+         (BASE_PLAN, plan_sha, 1),
+         (baseline['intake_transport']['delta_parts_manifest']['sha256'],
+             PARTS_MANIFEST, 1)]
+@@ -277,26 +356,27 @@
+     diff = ''.join(difflib.unified_diff(
+         original_workflow.read_text().splitlines(keepends=True),
+         workflow.splitlines(keepends=True),
+-        fromfile='.github/workflows/research-e8-hosted-native8.yml',
++        fromfile='.github/workflows/research-e8-hosted-native9.yml',
+         tofile=plan['workflow_path']))
+     (prefix / 'evidence/workflow_delta.diff').write_text(diff)
+     (prefix / 'README.md').write_text(
+-        '# E8 native9 exact D2 continuation payload\n\n'
+-        'Status: SOURCE_FROZEN_PROOF_GATE_NOT_RUN. This binds the actual316-pair '
+-        'intake, closed source freeze 和200 pending D2 composite modules covering '
+-        '202400 indices. No D3 target is included. Each module has at most four '
+-        'private decisions of at most256 indices, then balanced accepted joins. '
+-        'The first calibration retains exact604886 source.\n\n'
+-        'The original243 base archive 和 prefix6 helpers remain exact. Seven '
+-        'opaque parts reconstruct the26,377,287-byte delta ZIP, SHA256 '
+-        '23e6005bc002284129513fe2c5469d7be254682d87f4249ba8ce5986bbb9b710. '
+-        'Original b00 validation of the restored316 tree remains mandatory '
+-        'before unchanged b9fc strict build, same-object replay 和 axiom audit.\n\n'
+-        'Runtime pins, branch/first-attempt checks, resource limits, failure '
+-        'retention 和 artifact uploads remain unchanged. This builder invokes '
+-        'no helper, intake, compiler, checker, predicate, query, Git mutation '
+-        'or workflow. Full-range assembly follows actual leaf acceptance; '
+-        'HeadRigid7 is not claimed 和 P196 remains undecided.\n')
++        '# E8 native10 exact certificate continuation payload\n\n'
++        'Status: SOURCE_FROZEN_PROOF_GATE_NOT_RUN. Actual516 accepted inputs are '
++        'bound to102 pending targets/107 printed endpoints:21 D2 grouped assemblies, '
++        'one DepthThreeCoverage consumer,77 exact emitted D3 composites, then '
++        'original Data4, Tree4 和 new ProductionDepth4. Data4 is definition-only '
++        'with zero mathematical endpoints; its strict/import audit is preserved.\n\n'
++        'All future input pins were required from closed actual metadata before '
++        'this payload was emitted. The original243 base archive 和 prefix6 helpers '
++        'remain byte-identical. '+str(part_count)+' opaque parts reconstruct the '
++        'exact '+str(DELTA_BYTES)+'-byte delta ZIP, SHA256 '+DELTA_SHA+'. '
++        'Original b00 validation of the restored516 tree remains mandatory before '
++        'unchanged b9fc strict build, same-object replay 和 endpoint audit.\n\n'
++        'Runtime pins, branch/first-attempt guards, limits, failure retention 和 '
++        'artifact uploads are unchanged. No parent input is compiled or replayed. '
++        'This builder invokes no helper, intake, Lean, checker, predicate, graph '
++        'query, Git mutation or workflow. Pending targets require actual individual '
++        'receipts before acceptance. HeadRigid7 is not claimed; P196 is undecided.\n')
+     inventory = []
+     for path in sorted(out.rglob('*')):
+         if path.is_file():
+@@ -311,7 +391,7 @@
+     assert sha(original_plan) == BASE_PLAN and sha(original_workflow) == BASE_WORKFLOW
+     assert sha(original_builder) == BASE_BUILDER and sha(bp) == args.bindings_sha256
+     writej(report_path, {
+-        'schema':'e8-native9-bound-publication-payload-v1',
++        'schema':'e8-native10-bound-publication-payload-v1',
+         'status':'SOURCE_PAYLOAD_BOUND_NO_PROOF_EXECUTION',
+         'builder_sha256':sha(Path(__file__)),
+         'bindings_sha256':args.bindings_sha256,
+@@ -320,15 +400,17 @@
+         'publication_root':str(out), 'source_commit':freeze['source_commit'],
+         'source_tree':freeze['source_tree'],
+         'source_plan_sha256':freeze['source_plan_sha256'],
+-        'accepted_input':pp['native_input'], 'target_count':200,
+-        'depth_two_source_indices':202400, 'depth_three_source_indices':0,
++        'accepted_input':pp['native_input'], 'target_count':102, 'endpoint_count':107,
++        'depth_two_grouped_assembly_modules':21, 'depth_three_coverage_modules':1,
++        'depth_three_source_modules':77, 'depth_three_source_indices':78388,
++        'depth_four_modules':3, 'depth_four_literal_definition_modules':1,
+         'wrapper_plan_sha256':plan_sha, 'workflow_sha256':sha(workflow_path),
+         'workflow_inverse_exact':True,
+         'workflow_replacements':[{'old':a,'new':b,'count':n} for a,b,n in replacements],
+         'base_transport_fields_unchanged':True,
+         'delta_archive_sha256':DELTA_SHA, 'delta_archive_bytes':DELTA_BYTES,
+         'delta_manifest_sha256':DELTA_MANIFEST, 'delta_parts_manifest_sha256':PARTS_MANIFEST,
+-        'delta_parts':7, 'publication_files':inventory,
++        'delta_parts':part_count, 'closed_transport':transport, 'publication_files':inventory,
+         'input_or_source_mutations':0, 'helper_invocations':0, 'intake_invocations':0,
+         'Lean_or_checker_invocations':0, 'proof_or_predicate_evaluations':0,
+         'graph_queries':0, 'Git_or_API_mutations':0, 'workflow_activations':0})
