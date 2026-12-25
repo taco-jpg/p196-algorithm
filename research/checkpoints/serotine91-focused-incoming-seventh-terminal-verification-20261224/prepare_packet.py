@@ -2293,7 +2293,7 @@ def prepare(args):
     require(spec["branch"] == BRANCH and [r["module"] for r in spec["modules"]] == MODULES,
             "Wrong focused Ten seventh-column history target scope")
     endpoints = [name for row in spec["modules"] for name in row["endpoints"]]
-    require(len(endpoints) == len(set(endpoints)) == 1, "One distinct endpoint required")
+    require(len(endpoints) == len(set(endpoints)) == 2, "Two distinct endpoints required")
     require([len(r["endpoints"]) for r in spec["modules"]] == [2],
             "Original per-module endpoint counts differ")
     require("PENDING" not in repr(spec), "Frozen source, full-type audit and independent review are required")
