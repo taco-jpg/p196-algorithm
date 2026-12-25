@@ -53,6 +53,21 @@ MAX_API_REQUESTS = 256
 MAX_RECEIPT = 65536
 TOTAL_SECONDS = 1320
 
+MAX_TEXT_EXPORT_BYTES = 8 * 1024 * 1024
+MAX_TEXT_EXPORT_LINE_BYTES = 12000
+TEXT_EXPORT_CHUNK_BYTES = 6000
+CURRENT_DOCUMENT_EXPORTS = (
+    ("README.md", "6f8b470595d8b0b8e20c570582f9dbdc8d9cb058", 28330,
+     "output/current-README.md"),
+    ("docs/MAINTENANCE.md", "69f9dab5997fea3c485abfafe6a3d7b48a6be0b9", 11555,
+     "output/current-MAINTENANCE.md"),
+)
+TEXT_EXPORT_FILES = (
+    "output/current-document-edit-rows.json",
+    "output/current-README.md",
+    "output/current-MAINTENANCE.md",
+)
+
 # The standalone pure map helper is loaded only after its exact body identities match.
 
 
@@ -873,6 +888,126 @@ class Recovery:
         self.write_receipt()
 
 
+    def export_current_document_bodies(self):
+        self.budget()
+        require(self.current_tree == FINAL_TREE and len(self.leaves) == 19091
+                and identify(self.map_bytes) == FINAL_MAP,
+                "Document exports require exact restored V11 tree/map/count")
+        files = []
+        for ordinal, (source_path, object_id, size, output_name) in enumerate(
+                CURRENT_DOCUMENT_EXPORTS, 1):
+            expected_leaf = {"mode": "100644", "type": "blob",
+                             "git_blob": object_id, "bytes": size}
+            require(self.leaves.get(source_path) == expected_leaf,
+                    "Exact document tree path/mode/blob/size differs")
+            raw = self.git("export-current-document-%d" % ordinal,
+                           "cat-file", "blob", object_id,
+                           seconds=15, output_limit=size + 1)
+            actual = identify(raw)
+            require(actual["git_blob"] == object_id and actual["bytes"] == size,
+                    "Exact restored document body differs")
+            require(raw.decode("utf-8", errors="strict").encode("utf-8") == raw,
+                    "Document export is not exact strict UTF8")
+            path = self.root / output_name
+            fresh_file(path, raw)
+            require(identify_file(path) == actual, "Document custody readback differs")
+            files.append({"path": output_name, **actual,
+                          "source_tree": FINAL_TREE, "source_path": source_path,
+                          "source_git_mode": "100644", "source_type": "blob",
+                          "sha256_observation": "New exact recovered-body observation"})
+        self.receipt["read_only_current_documents"] = {
+            "source_tree": FINAL_TREE, "source_map": FINAL_MAP,
+            "tracked_entries": 19091, "files": files, "strict_utf8": True,
+            "new_recovery_observation_only": True,
+            "original_execution_receipts_recreated": False}
+        self.write_receipt()
+
+    def transmit_current_document_text(self):
+        self.budget()
+        require(self.current_tree == FINAL_TREE and len(self.leaves) == 19091
+                and identify(self.map_bytes) == FINAL_MAP,
+                "Text transmission requires exact restored V11 tree/map/count")
+        rows = self.receipt["read_only_document_rows"]
+        documents = self.receipt["read_only_current_documents"]["files"]
+        require(rows["path"] == TEXT_EXPORT_FILES[0] and rows["rows"] == 3
+                and type(documents) is list and len(documents) == 2
+                and tuple(item["path"] for item in documents) == TEXT_EXPORT_FILES[1:],
+                "Exact three-file transmission allowlist differs")
+        expected_files = (rows, *documents)
+        captured, raw_total = [], 0
+        credential = self.token.encode("utf-8")
+        basic_credential = base64.b64encode(b"x-access-token:" + credential)
+        for ordinal, (name, expected) in enumerate(zip(TEXT_EXPORT_FILES, expected_files), 1):
+            self.budget()
+            expected = pin(expected)
+            require(0 < expected["bytes"] <= MAX_TEXT_EXPORT_BYTES - raw_total,
+                    "Allowlisted text aggregate exceeds eight MiB")
+            path = self.root / name
+            require(path.parent == self.root / "output"
+                    and not path.parent.is_symlink() and not path.is_symlink()
+                    and path.is_file(), "Regular allowlisted evidence file required")
+            with path.open("rb") as stream:
+                raw = stream.read(expected["bytes"] + 1)
+            require(identify(raw) == expected, "Allowlisted evidence identity changed")
+            require(raw.decode("utf-8", errors="strict").encode("utf-8") == raw,
+                    "Allowlisted evidence is not exact strict UTF8")
+            require(credential not in raw and basic_credential not in raw,
+                    "Credential material in allowlisted text export")
+            raw_total += len(raw)
+            count = (len(raw) + TEXT_EXPORT_CHUNK_BYTES - 1) // TEXT_EXPORT_CHUNK_BYTES
+            metadata = {"file_ordinal": ordinal, "file_count": len(TEXT_EXPORT_FILES),
+                        "path": name, "identity": expected, "part_count": count,
+                        "chunk_bytes": TEXT_EXPORT_CHUNK_BYTES,
+                        "body_encoding": "base64", "decoded_encoding": "utf-8"}
+            captured.append((metadata, raw))
+        lines, wire_bytes = [], 0
+
+        def append(kind, **fields):
+            nonlocal wire_bytes
+            value = {"marker": "P196_SOURCE_RECOVERY_TEXT_V1", "kind": kind, **fields}
+            line = json.dumps(value, ensure_ascii=True, separators=(",", ":"),
+                              allow_nan=False)
+            encoded = line.encode("ascii") + b"\n"
+            require(len(encoded) <= MAX_TEXT_EXPORT_LINE_BYTES,
+                    "Text transmission line exceeds fixed byte bound")
+            wire_bytes += len(encoded)
+            require(wire_bytes <= MAX_TEXT_EXPORT_BYTES,
+                    "Complete text transmission exceeds eight MiB")
+            lines.append(line)
+
+        append("BEGIN", file_count=len(TEXT_EXPORT_FILES), total_decoded_bytes=raw_total,
+               source_tree=FINAL_TREE, source_map=FINAL_MAP, tracked_entries=19091,
+               scope="Read-only recovered text; no execution or native acceptance")
+        for metadata, raw in captured:
+            append("FILE_BEGIN", **metadata)
+            for part_ordinal, start in enumerate(range(0, len(raw), TEXT_EXPORT_CHUNK_BYTES), 1):
+                self.budget()
+                chunk = raw[start:start + TEXT_EXPORT_CHUNK_BYTES]
+                append("CHUNK", file_ordinal=metadata["file_ordinal"],
+                       part_ordinal=part_ordinal, part_count=metadata["part_count"],
+                       decoded_bytes=len(chunk), sha256=hashlib.sha256(chunk).hexdigest(),
+                       data_base64=base64.b64encode(chunk).decode("ascii"))
+            append("FILE_END", **metadata, complete=True)
+        append("END", file_count=len(TEXT_EXPORT_FILES), total_decoded_bytes=raw_total,
+               complete=True)
+        wire = ("\n".join(lines) + "\n").encode("ascii")
+        require(len(wire) == wire_bytes, "Text transmission wire accounting differs")
+        summary = {
+            "marker": "P196_SOURCE_RECOVERY_TEXT_V1", "status": "PREPARED",
+            "files": [metadata for metadata, _ in captured],
+            "total_decoded_bytes": raw_total, "wire_identity": identify(wire),
+            "line_count": len(lines), "max_line_bytes": MAX_TEXT_EXPORT_LINE_BYTES,
+            "raw_and_wire_limit_bytes": MAX_TEXT_EXPORT_BYTES,
+            "payload_is_in_stdout_not_summary": True,
+            "original_execution_or_native_acceptance_claim": False}
+        self.receipt["read_only_text_transmission"] = summary
+        self.write_receipt()
+        for line in lines:
+            self.budget()
+            print(line, flush=True)
+        summary["status"] = "EMITTED"
+        self.write_receipt()
+
     def output_pack(self):
         leaves, target = self.tree("final-closure", self.current_tree, 19091)
         require(leaves == self.leaves and self.current_tree == FINAL_TREE, "Final tree changed")
@@ -965,6 +1100,8 @@ class Recovery:
             self.apply_stage(stage)
         self.apply_stage(self.spec["post83"], post83=True)
         self.extract_document_rows()
+        self.export_current_document_bodies()
+        self.transmit_current_document_text()
         self.output_pack()
         require(self.git("final-private-root", "write-tree", private_index=True).decode().strip() == FINAL_TREE,
                 "Final private index root changed")
