@@ -83,6 +83,30 @@ private theorem source_phase_cases (F d : Nat)
        (if d%2 = 0 then F-5 else 9-(F-5)) = 6)) := by
   rcases hF with hF | hF <;> by_cases hd : d%2 = 0 <;> simp [hF, hd]
 
+private theorem source_boundary_carry_cases (G p t : Nat)
+    (hG : G ≤ 18) (hp : p ≤ 1) (ht : t = (G+p)/10) :
+    t = 0 ∨ t = 1 := by
+  omega
+
+private theorem ten_mod_nine (Q : Nat) :
+    (5*(2*Q))%9 = Q%9 := by
+  omega
+
+private theorem source_mass_inverse (R Q : Nat)
+    (hnext : R%9 = (2*Q)%9) :
+    Q%9 = (5*(R%9))%9 := by
+  have hmul : (5*(R%9))%9 = (5*(2*Q))%9 := by
+    calc
+      (5*(R%9))%9 = (5*((2*Q)%9))%9 :=
+        congrArg (fun x => (5*x)%9) hnext
+      _ = (5*(2*Q))%9 := (Nat.mul_mod 5 (2*Q) 9).symm
+  exact (hmul.trans (ten_mod_nine Q)).symm
+
+private theorem source_tail_phase_flip (j v : Nat) (huv : j+2 < v) :
+    ((v-j-2)%2 = 0 → (v-j-1)%2 ≠ 0) ∧
+    ((v-j-2)%2 ≠ 0 → (v-j-1)%2 = 0) := by
+  omega
+
 private theorem source_centre_fibres (F delta a E G p t : Nat)
     (hphase : (F = 7 ∧ (a = 2 ∨ a = 7)) ∨
       (F = 8 ∧ (a = 3 ∨ a = 6)))
@@ -92,12 +116,11 @@ private theorem source_centre_fibres (F delta a E G p t : Nat)
     (hG : G ≤ 18) (heven : G%2 = 0) (hp : p ≤ 1)
     (ht : t = (G+p)/10) (he : E+9*t = G+a) :
     EvenSourceCentreLift F delta a E G := by
-  have htCases : t = 0 ∨ t = 1 := by omega
-  rcases hphase with ⟨hF, ha⟩ | ⟨hF, ha⟩
-  · rcases ha with ha | ha <;> rcases htCases with ht0 | ht1 <;>
-      unfold EvenSourceCentreLift <;> omega
-  · rcases ha with ha | ha <;> rcases htCases with ht0 | ht1 <;>
-      unfold EvenSourceCentreLift <;> omega
+  have htCases := source_boundary_carry_cases G p t hG hp ht
+  rcases hphase with ⟨hF, ha | ha⟩ | ⟨hF, ha | ha⟩ <;>
+    rcases hlabels with ⟨hd, hE | hE⟩ | ⟨hd, hE | hE | hE⟩ <;>
+    rcases htCases with ht0 | ht1 <;>
+    simp only [EvenSourceCentreLift, hF, ha, hd, hE] <;> omega
 
 private theorem source_centre_mass_cases
     (F delta a E G R Q j v : Nat)
@@ -107,19 +130,41 @@ private theorem source_centre_mass_cases
     (hmass : R%9 = (2*(6+(if (v-j-1)%2 = 0 then 0 else F-5))+G)%9)
     (hnext : R%9 = (2*Q)%9) :
     EvenSourceCentreMass F E (R%9) (Q%9) := by
+  have _ := hF
+  have hquot := source_mass_inverse R Q hnext
+  have hflip := source_tail_phase_flip j v huv
+  unfold EvenSourceCentreLift at hlift
   by_cases hphase : (v-j-2)%2 = 0
-  · have htail : (v-j-1)%2 ≠ 0 := by omega
+  · have htail := hflip.1 hphase
     simp only [if_pos hphase] at ha
     simp only [if_neg htail] at hmass
-    unfold EvenSourceCentreLift at hlift
-    unfold EvenSourceCentreMass
-    rcases hF with hF | hF <;> omega
-  · have htail : (v-j-1)%2 = 0 := by omega
+    rcases hlift with
+      ⟨hFamily,
+        ⟨_, ⟨hA, hE, hG⟩ | ⟨hA, ⟨hE, hG⟩ | ⟨hE, hG⟩⟩⟩ |
+        ⟨_, hA, ⟨hE, hG⟩ | ⟨hE, hG⟩⟩⟩ |
+      ⟨hFamily, _,
+        ⟨hA, ⟨hE, hG⟩ | ⟨hE, hG⟩⟩ |
+        ⟨hA, ⟨hE, hG⟩ | ⟨hE, hG⟩⟩⟩ <;>
+      simp only [hFamily, hA, Nat.reduceSub, Nat.reduceEqDiff] at ha <;>
+      simp only [hFamily, hG, Nat.reduceSub, Nat.reduceAdd,
+        Nat.reduceMul, Nat.reduceMod] at hmass <;>
+      simp only [hmass, Nat.reduceMul, Nat.reduceMod] at hquot <;>
+      simp [EvenSourceCentreMass, hFamily, hE, hmass, hquot]
+  · have htail := hflip.2 hphase
     simp only [if_neg hphase] at ha
     simp only [if_pos htail] at hmass
-    unfold EvenSourceCentreLift at hlift
-    unfold EvenSourceCentreMass
-    rcases hF with hF | hF <;> omega
+    rcases hlift with
+      ⟨hFamily,
+        ⟨_, ⟨hA, hE, hG⟩ | ⟨hA, ⟨hE, hG⟩ | ⟨hE, hG⟩⟩⟩ |
+        ⟨_, hA, ⟨hE, hG⟩ | ⟨hE, hG⟩⟩⟩ |
+      ⟨hFamily, _,
+        ⟨hA, ⟨hE, hG⟩ | ⟨hE, hG⟩⟩ |
+        ⟨hA, ⟨hE, hG⟩ | ⟨hE, hG⟩⟩⟩ <;>
+      simp only [hFamily, hA, Nat.reduceSub, Nat.reduceEqDiff] at ha <;>
+      simp only [hFamily, hG, Nat.reduceSub, Nat.reduceAdd,
+        Nat.reduceMul, Nat.reduceMod] at hmass <;>
+      simp only [hmass, Nat.reduceMul, Nat.reduceMod] at hquot <;>
+      simp [EvenSourceCentreMass, hFamily, hE, hmass, hquot]
 
 private theorem source_centre_non_three (F E R Q : Nat)
     (h : EvenSourceCentreMass F E R (Q%9))
