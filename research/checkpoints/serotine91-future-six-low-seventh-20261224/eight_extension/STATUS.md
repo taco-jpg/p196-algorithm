@@ -1,0 +1,3 @@
+# Bounded eight-coordinate continuation
+
+Computational only. Reused the406 distinct current eight-prefixes already present in the saved width8 incoming terminal sets; performed51156 forwardPrefix evaluations through six unrestricted steps. A low final eight-prefix leaves35 of57 incoming histories. This removes original29–34 in addition to the16 seven-coordinate intersections. No new inverse or ordinary196 query. The generic eighth-coordinate physical transport and finite coupled exclusion certificate are still pending; the seven-coordinate source does not claim these stronger results. Direct continues the primary actual seven-coordinate adapter; root owns this bounded extension.
