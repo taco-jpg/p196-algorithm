@@ -728,6 +728,49 @@ private theorem survivor_H_nine (q b eta g : Nat)
     rw [hdiv] at hr
     rcases hg with hg | hg <;> omega
 
+
+private theorem scalar_survivor_zero_one_bound (q b y : Nat)
+    (hq : q ≤ 18) (hb : b ≤ 1)
+    (hc : (q = 9 ∧ b = 1 ∧ y = 9) ∨
+      (10 ≤ q ∧ y+20 = 2*q+b)) : y ≤ 17 := by
+  rcases hc with corner | linear <;> omega
+
+private theorem scalar_survivor_I_input (q b eta : Nat)
+    (hb : b ≤ 1) (heta : eta ≤ 1)
+    (hc : (q = 9 ∧ b = 1 ∧ 4+9*eta = 9) ∨
+      (10 ≤ q ∧ (4+9*eta)+20 = 2*q+b)) :
+    q = 12+4*eta ∧ b = eta := by
+  have cases : eta = 0 ∨ eta = 1 := by omega
+  rcases cases with zero | one
+  all_goals rcases hc with corner | linear
+  all_goals exact ⟨by omega,by omega⟩
+
+private theorem scalar_survivor_J_input (q b eta : Nat)
+    (hb : b ≤ 1) (heta : eta ≤ 1)
+    (hc : (q = 9 ∧ b = 1 ∧ 12+4*eta = 9) ∨
+      (10 ≤ q ∧ (12+4*eta)+20 = 2*q+b)) :
+    q = 16+2*eta ∧ b = 0 := by
+  have cases : eta = 0 ∨ eta = 1 := by omega
+  rcases cases with zero | one
+  all_goals rcases hc with corner | linear
+  all_goals exact ⟨by omega,by omega⟩
+
+private theorem scalar_survivor_K_input (q b eta : Nat)
+    (hb : b ≤ 1) (heta : eta ≤ 1)
+    (he : (16+2*eta)+19 = 2*q+b) :
+    q = 17+eta ∧ b = 1 := by
+  have cases : eta = 0 ∨ eta = 1 := by omega
+  rcases cases with zero | one
+  all_goals exact ⟨by omega,by omega⟩
+
+private theorem scalar_survivor_L_input (q b eta : Nat)
+    (hb : b ≤ 1) (heta : eta ≤ 1)
+    (he : 17+eta = 2*q+b) :
+    q = 8+eta ∧ b+eta = 1 := by
+  have cases : eta = 0 ∨ eta = 1 := by omega
+  rcases cases with zero | one
+  all_goals exact ⟨by omega,by omega⟩
+
 private theorem survivor_suffix_inputs (a b : Nat → Nat) (eta : Nat)
     (heta : eta ≤ 1)
     (cap : ∀ r, 2 ≤ r → r < 10 → a r ≤ 18)
@@ -766,31 +809,36 @@ private theorem survivor_suffix_inputs (a b : Nat → Nat) (eta : Nat)
   have bc7 := bit 7 (by decide) (by decide)
   have bc8 := bit 8 (by decide) (by decide)
   have bc9 := bit 9 (by decide) (by decide)
-  have hrem := Nat.mod_lt (a 6+1) (by decide : 0 < 10)
-  have hgmax : a 7 ≤ 14 := by omega
+  have hgmax : a 7 ≤ 14 :=
+    scalar_second_H_bound (a 6+1) eta (a 7) heta e6
   obtain ⟨gc,v8,v9,b7,b8,b9⟩ :=
     bounded_tail (a 7) (a 8) (a 9) (a 10) (b 7) (b 8) (b 9)
       ac8 bc7 bc8 bc9 hgmax q7 q8 q9 e7 e8 e9 hb
   have ri := zero_one_cases (a 5) (b 5) (a 6) ac5 bc5 q5 e5
-  have hHcap : a 6 ≤ 17 := by
-    rcases ri with ri | ri <;> omega
+  have hHcap : a 6 ≤ 17 :=
+    scalar_survivor_zero_one_bound (a 5) (b 5) (a 6) ac5 bc5 ri
   obtain ⟨v7,v6⟩ :=
     survivor_H_nine (a 6) (b 6) eta (a 7) hHcap bc6 heta q6 e6 gc
-  have ec : eta = 0 ∨ eta = 1 := by omega
-  have vi : a 5 = 12+4*eta ∧ b 5 = eta := by
-    rcases ri with ri | ri <;> rcases ec with ec | ec <;> omega
+  have vi : a 5 = 12+4*eta ∧ b 5 = eta :=
+    scalar_survivor_I_input (a 5) (b 5) eta bc5 heta
+      (by simpa only [v6] using ri)
   have rj := zero_one_cases (a 4) (b 4) (a 5) ac4 bc4 q4 e4
-  have vj : a 4 = 16+2*eta ∧ b 4 = 0 := by
-    rcases rj with rj | rj <;> rcases ec with ec | ec <;> omega
+  have vj : a 4 = 16+2*eta ∧ b 4 = 0 :=
+    scalar_survivor_J_input (a 4) (b 4) eta bc4 heta
+      (by simpa only [vi.1] using rj)
   have rk := one_one_linear (a 3) (b 3) (a 4) ac3 bc3 q3 e3
-  have vk : a 3 = 17+eta ∧ b 3 = 1 := by omega
+  have vk : a 3 = 17+eta ∧ b 3 = 1 :=
+    scalar_survivor_K_input (a 3) (b 3) eta bc3 heta
+      (by simpa only [vj.1] using rk)
   have rl := zero_zero_linear (a 2) (b 2) (a 3) bc2 q2 e2
-  have vl : a 2 = 8+eta ∧ b 2+eta = 1 := by
-    rcases ec with ec | ec <;> omega
+  have vl : a 2 = 8+eta ∧ b 2+eta = 1 :=
+    scalar_survivor_L_input (a 2) (b 2) eta bc2 heta
+      (by simpa only [vk.1] using rl)
   have v10 : a 10 = 0 := by
     simpa only [v9,b9,Nat.reduceAdd,Nat.reduceMod] using e9.symm
   exact ⟨vl.1,vk.1,vj.1,vi.1,v6,v7,v8,v9,v10,
     vl.2,vk.2,vj.2,vi.2,b7,b8,b9⟩
+
 
 /-- The next binary column of NineSurvivor forces these coefficients
 and inward ports on the same ten-row path. No independent upper-row
