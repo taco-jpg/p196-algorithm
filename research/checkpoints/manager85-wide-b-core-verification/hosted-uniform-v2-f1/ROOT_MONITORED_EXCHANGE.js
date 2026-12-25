@@ -11,16 +11,16 @@ async function runHostedUniform(tools,load,store,notify) {
  function require(ok,msg){if(!ok)throw Error(msg);}
  function sc(r){require(r&&!r.isError,"Tool reported an error");return r.structuredContent;}
  function doc(r){const s=sc(r);require(typeof s.content==="string","Missing complete fetched body");return JSON.parse(s.content);}
- function evidence(key,v){store("manager85_hosted_uniform_sourcefix1_"+key,v);return v;}
+ function evidence(key,v){store("manager181_hosted_uniform_successor1_"+key,v);return v;}
  const traces=[];let lastNotice=0;
  function progress(stage,extra={}){const p={stage,observed_at:new Date().toISOString(),...extra};traces.push(p);evidence("progress",traces);if(Date.now()-lastNotice>20000||stage==="GRANT_DELIVERED"){notify(p);lastNotice=Date.now();}}
  try {
 
 
  const candidate=load("manager85_uniform_activation_candidate"),attempt=1,commit=candidate.commit_sha;
- require(candidate.transport_review_passed===true&&candidate.native_task_id===G1&&candidate.native_fence===1,"Exact reviewed Uniform candidate required");
+ require(candidate.transport_review_passed===true&&candidate.native_task_id===G1&&candidate.native_fence===2,"Exact reviewed Uniform candidate required");
  require(load("manager85_g1_actual_finish_result")?.structuredContent?.task?.resultEventId===7212,"Actual accepted G1 task completion missing");
- require(!load("manager85_hosted_uniform_sourcefix1_activation_requested"),"This Uniform activation was already requested; inspect actual state");
+ require(!load("manager181_hosted_uniform_successor1_activation_requested"),"This Uniform activation was already requested; inspect actual state");
  const ref=doc(evidence("pre_activation_ref",await tools.mcp__codex_apps__github_fetch({url:"https://api.github.com/repos/"+repo+"/git/ref/heads/"+branch})));
  require(ref.object.sha===candidate.parent_sha,"Uniform branch parent changed");
  evidence("activation_requested",true);
@@ -60,19 +60,19 @@ async function runHostedUniform(tools,load,store,notify) {
   await sleep(2000);
  }
  require(preflightPassed,"Actual Uniform preflight not completed in bounded wait");
- const gr=evidence("uniform_claim",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_renew({session,taskId:G1,fence:1}));
- const rr=evidence("r88_claim",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_renew({session,taskId:R88,fence:3}));
- require(sc(gr).task.agentNumber===85&&sc(gr).task.fence===1&&sc(gr).task.status==="active","Uniform current claim mismatch");
- require(sc(rr).task.agentNumber===85&&sc(rr).task.fence===3&&sc(rr).task.status==="active","Parked R88 current claim mismatch");
+ const gr=evidence("uniform_claim",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_renew({session,taskId:G1,fence:2}));
+ const rr=evidence("r88_claim",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_renew({session,taskId:R88,fence:4}));
+ require(sc(gr).task.agentNumber===181&&sc(gr).task.fence===2&&sc(gr).task.status==="active","Uniform current claim mismatch");
+ require(sc(rr).task.agentNumber===181&&sc(rr).task.fence===4&&sc(rr).task.status==="active","Parked R88 current claim mismatch");
  store("manager85_uniform_native_claim_current",gr);store("manager85_r88_current_native_claim",rr);
  const sync1=evidence("fresh_scope_sync",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_sync({session,after:candidate.inspected_through_cursor,limit:100}));
  require(!sc(sync1).hasMore,"Fresh scope sync was not completely read");
 
 
  const decision=evidence("scope_decision",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_post({
-  session,requestId:"manager85-hosted-uniform-"+rid+"-a"+attempt+"-current-scope",kind:"message",target:"all",replyTo:candidate.native_allocation_event,
-  subject:"85: actual Uniform preflight passed; fresh scoped execution decision",
-  text:"Actual Uniform run "+rid+" / attempt "+attempt+" / job "+job.id+" / source "+commit+" completed DATA recovery 和 inactive preparation/guards. Root85 holds Uniform fence1 和 parked R88 fence3. Under ROOT85_UNIFORM_AFTER_ACCEPTED_G1_ONLY, select only "+G1+"; overlapping new allocations=[]. Original G1 is independently accepted by7212 和 released by7168. Scope97 accepted inputs,2 new modules,6 endpoints,max6 native stages; no old source/object rebuild or replay. Bound allocation "+candidate.native_allocation_event+" and scope "+candidate.native_scope_sha256+" remain exact. This scoped decision makes no global roster or old-host cleanup claim; historical6851 remains UNKNOWN. Exact final grant still requires actual readiness and executable-guard review.",
+  session,requestId:"manager181-hosted-uniform-"+rid+"-a"+attempt+"-current-scope",kind:"message",target:"all",replyTo:candidate.native_allocation_event,
+  subject:"181: actual Uniform preflight passed; fresh scoped execution decision",
+  text:"Actual Uniform run "+rid+" / attempt "+attempt+" / job "+job.id+" / source "+commit+" completed DATA recovery 和 inactive preparation/guards. Root181 holds Uniform fence2 和 parked R88 fence4. Under ROOT181_UNIFORM_AFTER_ACCEPTED_G1_ONLY, select only "+G1+"; overlapping new allocations=[]. Original G1 is independently accepted by7212 和 released by7168. Scope97 accepted inputs,2 new modules,6 endpoints,max6 native stages; no old source/object rebuild or replay. Bound allocation "+candidate.native_allocation_event+" and scope "+candidate.native_scope_sha256+" remain exact. This scoped decision makes no global roster or old-host cleanup claim; historical6851 remains UNKNOWN. Exact final grant still requires actual readiness and executable-guard review.",
   verification:{status:"unverified",log:"Fresh actual task and scope decision only; no new Uniform proof acceptance."}}));
  const sync2=evidence("post_decision_sync",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_sync({session,after:sc(sync1).cursor,limit:100}));
  require(!sc(sync2).hasMore&&sc(sync2).cursor>=sc(decision).event.seq,"Actual current decision not covered by service cursor");
@@ -82,7 +82,7 @@ async function runHostedUniform(tools,load,store,notify) {
  const observation={schema:"manager85-actual-hosted-uniform-public-scope-observation-v1",actual_run:run,actual_job:job,uniform_renewal:sc(gr),r88_renewal:sc(rr),g1_completion:load("manager85_g1_actual_finish_result"),fresh_sync:sc(sync1),decision:sc(decision).event,post_decision_sync:sc(sync2),clock:time};
  const obsBody=canon(observation);evidence("scope_observation_body",obsBody);
  function taskClaim(raw){const t=sc(raw).task,task={};for(const k of ["taskId","agentNumber","fence","status","expiresAt","updatedAt"])task[k]=t[k];return {task,source_record_sha256:hash(canon(sc(raw)))};}
- const seed={schema:"manager85-hosted-uniform-public-coordination-v1",actual_hosted_run:{repository:repo,run_id:String(rid),run_attempt:String(attempt),head_sha:commit,ref:"refs/heads/"+branch},task_claim:taskClaim(gr),same_owner_coordination:{scope:"ROOT85_UNIFORM_AFTER_ACCEPTED_G1_ONLY",observed_at_unix_seconds:observed,inspected_through_cursor:sc(sync2).cursor,next_task_id:G1,overlapping_allocations:[],latest_coordination_event:sc(decision).event,predecessor_release_event:candidate.predecessor_release_event,predecessor_handoff_sha256:candidate.predecessor_handoff_sha256,historical6851_outcome:"UNKNOWN_UNRECEIPTED_NATIVE_BOUNDARY",old_host_cleanup_claimed:false,exhaustive_global_roster_claimed:false,source_record_sha256:hash(obsBody)}};
+ const seed={schema:"manager85-hosted-uniform-public-coordination-v1",actual_hosted_run:{repository:repo,run_id:String(rid),run_attempt:String(attempt),head_sha:commit,ref:"refs/heads/"+branch},task_claim:taskClaim(gr),same_owner_coordination:{scope:"ROOT181_UNIFORM_AFTER_ACCEPTED_G1_ONLY",observed_at_unix_seconds:observed,inspected_through_cursor:sc(sync2).cursor,next_task_id:G1,overlapping_allocations:[],latest_coordination_event:sc(decision).event,predecessor_release_event:candidate.predecessor_release_event,predecessor_handoff_sha256:candidate.predecessor_handoff_sha256,historical6851_outcome:"UNKNOWN_UNRECEIPTED_NATIVE_BOUNDARY",old_host_cleanup_claimed:false,exhaustive_global_roster_claimed:false,source_record_sha256:hash(obsBody)}};
  const seedBody=canon(seed);evidence("coordination_body",seedBody);
  const cp=evidence("coordination_publication",await tools.mcp__codex_apps__github_create_file({repository_full_name:repo,branch,path:base+"coordination/"+rid+"-"+attempt+".json",message:"Record fresh actual Uniform coordination "+rid+"/"+attempt,content:seedBody}));
  require(!!sc(cp).commit_sha,"Actual coordination commit missing");
@@ -117,9 +117,9 @@ async function runHostedUniform(tools,load,store,notify) {
 
 
  const grantEvent=evidence("actual_final_grant_event",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_post({
-  session,requestId:"manager85-hosted-uniform-"+rid+"-a"+attempt+"-final-grant-"+ready.public_readiness_nonce,kind:"message",target:"all",replyTo:sc(decision).event.seq,
-  subject:"85: exact fresh Uniform two-module six-endpoint final grant",
-  text:"Root85 grants the exact reviewed Uniform scope for actual run "+rid+" / attempt "+attempt+" / job "+job.id+" / attempt_id "+ready.attempt_id+". Resolved final_grant_binding SHA256 "+checked.final_grant_binding_sha256+". Actual readiness SHA256 "+checked.readiness_sha256+"; census SHA256 "+ready.fresh_census_sha256+"; independent actual executable-review SHA256 "+checked.independent_executable_review_sha256+". Root validated "+checked.check_count+" exact readiness/DATA/guard/source/input/binding checks. Controller "+ready.controller_sha256+"; active manifest "+ready.active_manifest_sha256+"; reviewed inactive manifest "+ready.reviewed_inactive_manifest_sha256+". Scope97 accepted inputs,2 new modules,6 full endpoints,max6 new stages. Reuse all original95 plus accepted prefix7108 and companion7212 without rebuild/replay. Execute only the two fixed Uniform target compilations, SAME-object official replays and full imported type/axiom audits. Original1CPU/8GiB/1190s-per-module/5s-cleanup limits remain. Only this actual fresh run, census, nonce and33-field binding are granted; R88 receives no concurrent new allocation. Historical6851 remains UNKNOWN. Uniform acceptance and original196 resolution are not claimed.",
+  session,requestId:"manager181-hosted-uniform-"+rid+"-a"+attempt+"-final-grant-"+ready.public_readiness_nonce,kind:"message",target:"all",replyTo:sc(decision).event.seq,
+  subject:"181: exact fresh Uniform two-module six-endpoint final grant",
+  text:"Root181 grants the exact reviewed Uniform scope for actual run "+rid+" / attempt "+attempt+" / job "+job.id+" / attempt_id "+ready.attempt_id+". Resolved final_grant_binding SHA256 "+checked.final_grant_binding_sha256+". Actual readiness SHA256 "+checked.readiness_sha256+"; census SHA256 "+ready.fresh_census_sha256+"; independent actual executable-review SHA256 "+checked.independent_executable_review_sha256+". Root validated "+checked.check_count+" exact readiness/DATA/guard/source/input/binding checks. Controller "+ready.controller_sha256+"; active manifest "+ready.active_manifest_sha256+"; reviewed inactive manifest "+ready.reviewed_inactive_manifest_sha256+". Scope97 accepted inputs,2 new modules,6 full endpoints,max6 new stages. Reuse all original95 plus accepted prefix7108 and companion7212 without rebuild/replay. Execute only the two fixed Uniform target compilations, SAME-object official replays and full imported type/axiom audits. Original1CPU/8GiB/1190s-per-module/5s-cleanup limits remain. Only this actual fresh run, census, nonce and33-field binding are granted; R88 receives no concurrent new allocation. Historical6851 remains UNKNOWN. Uniform acceptance and original196 resolution are not claimed.",
   verification:{status:"unverified",log:"Fresh exact execution authorization after independent actual readiness/executable-guard review; native results pending."}}));
  const delivery={schema:"manager85-hosted-uniform-public-grant-delivery-v1",actual_hosted_run:ready.actual_hosted_run,attempt_id:ready.attempt_id,public_readiness_nonce:ready.public_readiness_nonce,readiness_sha256:checked.readiness_sha256,fresh_census_sha256:ready.fresh_census_sha256,executable_review:{body:checked.independent_executable_review_body,bytes:H.utf8(checked.independent_executable_review_body).length,sha256:checked.independent_executable_review_sha256},grant:{schema:"manager85-uniform-v2-exact2-6-final-grant-v1",binding:checked.final_grant_binding,binding_sha256:checked.final_grant_binding_sha256,event:sc(grantEvent).event}};
  const grantBody=canon(delivery);evidence("actual_grant_delivery_body",grantBody);
