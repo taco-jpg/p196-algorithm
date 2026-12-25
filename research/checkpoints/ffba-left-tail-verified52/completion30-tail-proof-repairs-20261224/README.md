@@ -5,4 +5,4 @@ This packet preserves both original sources and complete original diagnostic log
 - ThirtyInterior: normalize the existing carry-modulo fact to the reverse-cons expression displayed by the actual hhi goal.
 - SixEdges: beta-reduce the actual length equality before the existing rewrite; remove only the three trailing rfl tactics identified by the original no-goals diagnostics.
 
-Two modules and four existing endpoints remain pending independent source review and their own fresh proof gate. No compiler, checker, intake, artifact download, finite numeric query, accepted-proof replay, ref update, or activation occurred. Full original receipt bytes are pending a parent locator and are not reconstructed here.
+Two modules and four existing endpoints remain pending independent source review and their own fresh proof gate. No compiler, checker, intake, artifact download, finite numeric query, accepted-proof replay, ref update, or activation occurred. Both exact original builder receipts are included and independently match the preserved sources and complete compiler logs.
