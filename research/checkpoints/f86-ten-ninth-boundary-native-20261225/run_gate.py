@@ -27,7 +27,7 @@ ORIGINAL38_TARGETS = (
 ORIGINAL38_SCOPE = {"accepted_inputs": 38, "new_modules": 2, "new_endpoints": 2, "native_stages": 6}
 EXACT_TARGETS = (
     ("P196.Actual196NongrowthAdjacency.OuterElevenTenNinthCarryBoundary",
-     "2d6df36e378c714a938e7e1666d91372f4dfdf4779695f888f5f1248b22e5889",
+     "4cd6bd2ff11f208e7d81323b013fb6ee3b186314f10d2ac5f2319acb4afb8e35",
      "fd398bd235f41ca75203fd560a37e5e6ca28d3497ac1cd58f22287a363ad1da7"),
 )
 EXACT_ENDPOINTS = {
@@ -39,7 +39,7 @@ EXACT_ADDITIONAL2 = (
     "P196.Direct196Nongrowth.Prefix1715SamePredecessor",
 )
 TASK = "p196-r64-ten-ninth-carry-boundary-native-40-1-1"
-BRANCH = "research/f86-ten-ninth-boundary-native-20261225"
+BRANCH = "research/f86-ten-ninth-boundary-retry1-20261225"
 SCOPE = {"accepted_inputs": 40, "new_modules": 1, "new_endpoints": 1, "native_stages": 3}
 LIMITS = {"memory_bytes": 8589934592, "cpu_seconds": 1200,
           "wall_seconds": 1200, "cpus": 1, "stack_bytes": 67108864}
@@ -830,7 +830,7 @@ def preflight(packet, pins):
     source_authority = pins["source_authority"]
     need(source_authority["file"] == "source_reviews/BOUNDARY_INDEPENDENT_SOURCE_REVIEW.json"
          and source_authority["sha256"] == files[source_authority["file"]]
-         and source_authority["candidate_commit"] == "eef69788bec88e9e5cb4bacfd021a2038a376c82"
+         and source_authority["candidate_commit"] == "09abc6df20f622f7b1c6c085df510d4bd1ffd868"
          and source_review["schema"] == 1 and source_review["status"] == "PASS_UNCOMPILED"
          and source_review["candidate"]["commit"] == source_authority["candidate_commit"]
          and source_review["source"]["sha256"] == EXACT_TARGETS[0][1]
