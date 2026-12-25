@@ -4,7 +4,7 @@ Original decimal196 remains **UNRESOLVED**. Canonical-main integration is pendin
 
 ## Accepted mathematics
 
-**71 endpoints in 31 modules: 55 ancestry endpoints 和 16 controls.** Each accepted endpoint passed strict Lean compilation, official replay of the same object, 和 a full annotated imported type/axiom audit. Accepted dependency objects were neither rebuilt nor replayed. Peer59's work is credited separately.
+**72 endpoints in 32 modules: 56 ancestry endpoints 和 16 controls.** Each accepted endpoint passed strict Lean compilation, official replay of the same object, 和 a full annotated imported type/axiom audit. Accepted dependency objects were neither rebuilt nor replayed. Peer59's work is credited separately.
 
 The latest theorem `GrowingThirteenSecondHighWidthTwelve.numeric_after_six_growing_thirteen_second_high_width_twelve` preserves the same canonical ordinary-history row at time $t-2$: positive seed, $t\ge6$, $c\le1$, paired prefix `[13,5,14,3+9c]` imply $W\ge12$. Source `36b06cd5b612d000ec204741e77288a13af18657`; run `51706200342`; evidence `245152e01f5e1edd846b58370134aa6e99de6aef`. Exact source/object/report pins and all three stage receipts are in `acceptance/growing-thirteen-second-high-width-twelve.json`.
 
@@ -14,11 +14,11 @@ The preceding `GrowingThirteenWidthTen.numeric_after_six_growing_thirteen_width_
 
 Accepted ordinary-history controls remain decisive limitations. Width10/case111 和 width11/case001 controls block unconditional width11/12 conclusions. The positive-F terminal-palindrome controls exhibit ordinary seeds satisfying the local age-six conditions and reaching a first palindrome at13; they block a generic terminal-exclusion theorem from those hypotheses alone. They assert no membership in the actual196 orbit. Their exact empty-axiom receipts are retained in `acceptance/small-width-controls.json` 和 `acceptance/full-positive-f-terminal-palindrome.json`.
 
-## Concrete work awaiting native verification
+## Recent ancestry and prefix results
 
 The five-prefix certificate `TenEightTenFiveRankCycle.reachable_cycle_blocks_checked_ranks` is ACCEPTED at run51707370021/evidence1fbc30992ce4d8daae519298fdfe7c44931a1776. It gives BackPaths of282 edges from `S=[9,9,0,17,11]` 和285 from `Q=[10,8,10,8,17]` into a nine-edge cycle based at `C=[1,4,5,9,15]`. It proves that every finite checked rank tree omits both roots. This is a cycle in the relaxed prefix relation, without a claim of a whole-word cycle or actual196 membership. Source `22bf725823917a1dc259c6edb8cb898ed6cabeee`, audit `4281da330c30244448396096e3a175d33e7dee72`, final gate `a2d487a2890553aea674d7f02a54864e4b6213ba`. Strict compilation59.924208624s, SAME-object replay29.597186057s 和 full imported audit0.221725792s passed; axioms propext/Quot.sound. See `acceptance/five-prefix-reachable-cycle.json`.
 
-The restricted sixth-column continuation uses all saved ports of precisely that named cycle. Its 171-state/174-edge computational graph is acyclic, with maximum rank14 和 phase-zero maximum rank9. The proposed Lean certificate checks the static table against the original Lean predecessor enumerator. Intended scope: no ten-edge path following this fixed nine-phase cycle from `C ++ [x]`. Other six-prefix paths remain possible. Actual code, product data, 和 ranks are in `research/cycle-sixth-column-lift.*` 和 `research/cycle-sixth-column-ranks.json`; source9ab5f8ed/audit88a7f73f is complete 和 independently under review.
+The restricted sixth-column continuation is ACCEPTED: `TenEightTenFiveCycleSixthLift.sixth_column_cycle_certificate`, repaired sourcef66d9a37/audit88a7f73f. It checks the unchanged171-node tree against the original full prefix enumerator, filtered only by the named nine phase pairs, 和 excludes ten-edge restricted paths from C++[x] for every x:Fin19. Original run51712455112/job159859590189 at candidateca09222b passed strict compilation167.718467474s, SAME-object replay99.906527533s, 和 full type/axiom audit0.270319957s. Object1225464B/SHA bddd31477e763eb5d796cf9f5a81930d1c56bfa48629fb1eb7f3e4b2b0c2e820; only propext/Quot.sound. Evidencee37ca581 和 acceptance/sixth-column-cycle-lift.json retain the original records. Other six-prefix paths remain unrestricted.
 
 The ACCEPTED SAME-history Clock01 consumer preserves the complete earlier F/G/H tuple and all joins, then attaches the accepted F-profile only when that same G row grows. Source `cb6aa49072eb4d986a7be7e90c479ea5bfde7ecc` and audit `c352447431a013acea53ab80d905855875c76c45` are unchanged. Gate `0bbe32d8ea84f15e21e36a12fb68ce29d4f8e8bf`, independent control review `cebb73ceb6023f3f051162fc150dfc095422873b`. Strict compilation2.177161997s, SAME-object replay1.222534653s 和 full imported audit0.420760574s passed at run51708764232/evidence871b5f19; see `acceptance/clock-zero-one-profile.json`.
 
@@ -28,7 +28,7 @@ The ACCEPTED refined99017 consumer retains the full nongrowing24153 alternative 
 
 `OneNinePriorElevenRefinement.first_hit_same_tuple_prior_eleven_refinement` retains the complete original first-hit alternatives, the SAME selected history, the explicit $g_2\ne10$ residual, 和 all four fourth-ancestry cases. On the 99017 case, it attaches the exact refined ancestry to the SAME row at $T-6$. Source `05cd8db2410a426a955195913ca613eaf062f43d`, audit `7899dbe41355596fa7095694d118cfb124e184b3`, detailed argument `notes/direct196-caller-contract.json`, independent source/type review `8f0dca7de4f3ec47148a6cb8355298af7b06de07`.
 
-The Refined producer is accepted. The caller still requires an original accepted Global3_9 dependency transport/context binding 和 its own native verification. No unconditional $g_2=10$, actual196 exclusion, global certificate, or P196 verdict has been established.
+The Refined producer is accepted. The original accepted Global3_9 products are exported successfully. The caller's new-context native verification remains pending; additive late-width source2e6cb446/audit4a57e67b has independent reviewb3d69d94. No unconditional $g_2=10$, actual196 exclusion, global certificate, or P196 verdict has been established.
 
 ## Failure preservation and continuation
 
@@ -40,13 +40,13 @@ Only the owned finite verification branch may be activated, one bounded candidat
 
 ## Later-time width theorem — complete source, native pending
 
-`GrowingThirteenLateWidthEleven.numeric_after_ten_growing_thirteen_width_eleven` has complete source92f64a77, full audit39973242, argumentc2faea55, 和 independent source review5305c28b (30PASS). It derives the two exact width9 predecessor profiles from actual recursive carries, then contradicts the accepted six-step modulo11 invariant on the SAME successor G at t−4. No saved enumeration completeness is assumed. Source, full audit, actual calculations, 和 independent review are preserved. The 15-import gate29bdaa6b uses only original W12run48 和 Clock01run51 products; control review/native verification remain pending.
+`GrowingThirteenLateWidthEleven.numeric_after_ten_growing_thirteen_width_eleven` has complete source92f64a77, full audit39973242, argumentc2faea55, 和 independent source review5305c28b (30PASS). It derives the two exact width9 predecessor profiles from actual recursive carries, then contradicts the accepted six-step modulo11 invariant on the SAME successor G at t−4. No saved enumeration completeness is assumed. Source, full audit, actual calculations, 和 independent review are preserved. The 15-import gate29bdaa6b uses only original W12run48 和 Clock01run51 products; Independent control reviewaafdacb8 passed51 checks; final gate2021785f awaits native verification.
 
 The separate minimal case001/W10 control source4d4756c8, audit2499442f, argumentc782a231 is independently source/control reviewed in gateb0174cf1. It formalizes saved seed399180470 at t=6; native remains pending.
 
 ## Latest failed certificate 和 repair
 
-SixthLift run51709899599/source2eacf768 failed during strict compilation with `INTERNAL PANIC: out of memory`, exit1 after124.368992666s. Original evidence4f48f2b2/result38dd2bae retains the failure; replay 和 audit were not reached. Repairf66d9a37 splits171 literal row checks into separate Lean lemmas and combines their exact conjunction. The tree, predicate, public statement, audit, 和8GiB/1200s limits are unchanged. Generatorf0c73c73 和 controllerb594d41f are preserved; Independent repair review9e688d70 passed18 checks plus all171 literal row correspondences; native retry pending.
+SixthLift run51709899599/source2eacf768 failed during strict compilation with `INTERNAL PANIC: out of memory`, exit1 after124.368992666s. Original evidence4f48f2b2/result38dd2bae retains the failure; replay 和 audit were not reached. Repairf66d9a37 splits171 literal row checks into separate Lean lemmas and combines their exact conjunction. The tree, predicate, public statement, audit, 和8GiB/1200s limits are unchanged. Generatorf0c73c73 和 controllerb594d41f are preserved; Independent repair review9e688d70 passed18 checks plus all171 literal row correspondences; The repaired retry54 is now accepted; the original failed52 remains failed.
 
 ## Original Global product export
 
