@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preserve EvenCentre/control results and the complete accepted SourceAlternation authority chain."""
+"""Preserve the retry, accepted authority chain, and original compiled-only EvenCentre evidence."""
 import hashlib
 import importlib.util
 import json
@@ -47,7 +47,8 @@ for name in [
 ]:
     copy(tmp / name, name)
 
-donor = tmp / "serotine90-state21-even-centre-donor"
+compiled_donor = tmp / "serotine90-state21-even-centre-compiled-donor"
+donor = compiled_donor / intake_tools.EVEN_ACCEPTED_SUBDIRECTORY
 original_names = {
     "artifact-bindings.json", intake_tools.LEDGER,
     intake_tools.ALTERNATION_REPORT, intake_tools.ALTERNATION_ACCEPTANCE,
@@ -61,6 +62,7 @@ for module in intake_tools.ACCEPTED_MODULES:
         for name in [intake_tools.source_path(module), *intake_tools.build_paths(module)])
 receipt_path = tmp / "serotine90-state21-even-centre-intake.json"
 consumed = {}
+receipt = {}
 if receipt_path.is_file():
     receipt = json.loads(receipt_path.read_text())
     consumed = receipt.get("used_original_files", {})
@@ -80,13 +82,40 @@ for name, identity in consumed.items():
     assert copied.get("original/alternation/" + name) == identity, (
         "A consumed original archive file was not preserved exactly", name)
 
+# Failed-run provenance is retained separately from accepted authority.
+pending = receipt.get("pending_even_centre", {})
+compiled_consumed = pending.get("used_files", {})
+compiled_names = {
+    "artifact-bindings.json", intake_tools.LEDGER,
+    intake_tools.EVEN_COMPILED_REPORT, intake_tools.EVEN_COMPILED_INTAKE,
+    intake_tools.source_path(intake_tools.ORIGINAL_CENTRE_CONTROL),
+    intake_tools.object_stem(intake_tools.ORIGINAL_CENTRE_CONTROL) + ".ilean",
+    *intake_tools.CONTROLS, *intake_tools.EVEN_COMPILED_FIXED_FILES,
+}
+for module in [*intake_tools.ACCEPTED_MODULES, intake_tools.EVEN_CENTRE]:
+    compiled_names.update([intake_tools.source_path(module), *intake_tools.build_paths(module)])
+compiled_names.update(compiled_consumed)
+for name in sorted(compiled_names):
+    copy(intake_tools.safe_path(compiled_donor, name), "original/compiled_even_centre/" + name)
+for path in sorted((compiled_donor / intake_tools.GATE_PACKET).rglob("*")):
+    if path.is_file():
+        name = path.relative_to(compiled_donor).as_posix()
+        copy(path, "original/compiled_even_centre/" + name)
+for path in sorted((compiled_donor / "original").rglob("*")):
+    if path.is_file():
+        name = path.relative_to(compiled_donor).as_posix()
+        copy(path, "original/compiled_even_centre/" + name)
+for name, identity in compiled_consumed.items():
+    assert copied.get("original/compiled_even_centre/" + name) == identity, (
+        "A consumed compiled-cache file was not preserved exactly", name)
+
 binding = {
     "source_commit": os.environ["GITHUB_SHA"],
     "run_id": os.environ["GITHUB_RUN_ID"],
     "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
     "files": copied,
     "missing": sorted(set(missing)),
-    "scope": "Actual copies only. Acceptance requires unchanged original inputs, two fresh SAME-object replays and three endpoint audits. Every consumed physical archive path is preserved under original/alternation. Complete original SourceAlternation 1/2, structural 2/6 and State21 2/4 proof sources, objects, receipts and authority chain are retained; all 33 dependencies are accepted imports.",
+    "scope": "Actual copies only. Acceptance requires unchanged accepted and pending inputs, two first official SAME-object replays and three endpoint audits. Accepted authority files remain under original/alternation; every consumed failed-packet file remains under original/compiled_even_centre. The failed report supplies compiled-cache provenance only. The 33 accepted imports, seven pending EvenCentre products, and failed Control partial output remain explicitly distinct.",
 }
 (out / "artifact-bindings.json").write_text(json.dumps(binding, indent=2) + "\n")
 print(json.dumps({"copied_files": len(copied), "missing": binding["missing"]}))

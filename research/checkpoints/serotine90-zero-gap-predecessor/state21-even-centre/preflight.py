@@ -15,8 +15,11 @@ intake_tools.require_producer_acceptance_pins()
 intake_tools.require_structure_acceptance_pins()
 intake_tools.require_alternation_acceptance_pins()
 intake_tools.require_fresh_target_pins()
+intake_tools.require_compiled_even_centre_pins()
 assert isinstance(base,str) and re.fullmatch("[0-9a-f]{40}",base)
 assert manifest["donors"]==[intake_tools.alternation_donor_metadata()]
+assert manifest["transport_donor"]==intake_tools.failed_even_centre_donor_metadata()
+assert manifest["compiled_unaccepted_target"]==intake_tools.EVEN_COMPILED_METADATA
 assert manifest["accepted_dependencies"]==intake_tools.ACCEPTED_KEYS
 assert [t["module"] for t in targets]==intake_tools.FRESH_MODULES
 assert manifest["endpoints"]==intake_tools.FRESH_AUDITS
@@ -68,4 +71,4 @@ assert reg["endpoint_modules"]=={e:t["module"] for t in targets for e in t["endp
 assert sha((root/"tools/verify.py").read_bytes())=="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
 assert sha((root/"tools/lean_source.py").read_bytes())=="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 assert (root/"lean/lean-toolchain").read_text().strip()=="leanprover/lean4:v4.19.0"
-print("Exact two-module/three-endpoint EvenCentre packet; canonical controls unchanged.")
+print("Exact two-module/three-endpoint EvenCentre retry; accepted imports and pending EvenCentre cache remain distinct.")

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Restore 33 accepted imports for the EvenCentre and original-centre-control gate.
+"""Restore accepted inputs and original compiled EvenCentre cache for the 2/3 retry.
 
-Usage: python3 -B restore_inputs.py ACCEPTED_ALTERNATION_DONOR RECEIPT
+Usage: python3 -B restore_inputs.py ORIGINAL_FAILED_DONOR RECEIPT
 
-The original SourceAlternation 1/2, structural 2/6 and State21 2/4 authorities
-are required. All 28 earlier authorities remain intact. Restore the original
-231 Lake products and unchanged SourceAlternation ledger without compiling,
-replaying, reconstructing products or synthesizing entries. Both reviewed
-target sources are pinned; the activation base remains guarded in the manifest.
+The original accepted SourceAlternation subtree supplies exactly 232 accepted
+input files. Seven original compiled EvenCentre products remain a separate
+unaccepted cache, with no target ledger key. The repaired control alone needs
+fresh compilation; both targets still need first official SAME-object replays
+and all three imported endpoint audits. No old accepted proof is rebuilt.
 """
 
 import hashlib
@@ -475,7 +475,7 @@ GATE_SUCCESS = "EXACT_ACCEPTED_STATE21_EVEN_CENTRE_IMPORTS_READY"
 FRESH_MODULES = [EVEN_CENTRE, ORIGINAL_CENTRE_CONTROL]
 FRESH_BLOBS = {
     EVEN_CENTRE: "75306eeac42b7d9a5d56099e008722fa9884cabf",
-    ORIGINAL_CENTRE_CONTROL: "9f1da2e047817cf376796dde335ca45470e686fe",
+    ORIGINAL_CENTRE_CONTROL: "580266315617fa67a0153ca01d7f2026b12fb07d",
 }
 FRESH_IMPORTS = {
     EVEN_CENTRE: [SOURCE_ALTERNATION],
@@ -537,6 +537,59 @@ ACCEPTED_MODULES = MODULES + [SOURCE_ALTERNATION]
 ACCEPTED_KEYS = {**KEYS, **ALTERNATION_ACCEPTED_KEYS}
 ACCEPTED_SOURCE_BLOBS = {**SOURCE_BLOBS, **ALTERNATION_SOURCE_BLOBS}
 STRUCTURE_PREFIX = "original/structure/"
+
+
+
+
+# Original compiled EvenCentre products are transport, not accepted proof evidence.
+EVEN_COMPILED_COMMIT = "5ad1f4bd4819136611e454c236e393ab7786c24b"
+EVEN_COMPILED_BASE = "26211d3493c5af01e9c24df0e82c30b94f37b016"
+EVEN_COMPILED_RUN_ID = 51699665230
+EVEN_COMPILED_RUN_ATTEMPT = 1
+EVEN_COMPILED_ARTIFACT_ID = 17814920377
+EVEN_COMPILED_ARTIFACT_NAME = "serotine90-state21-even-centre-evidence-51699665230-1"
+EVEN_COMPILED_ZIP_BYTES = 98336804
+EVEN_COMPILED_ZIP_SHA256 = "0e9adc97ce541197c57d99921e4223e3e812e57745b47fc0463e9de1ed666b34"
+EVEN_COMPILED_BINDING_COUNT = 1455
+EVEN_COMPILED_BINDING_PIN = (
+    343840, "1edd8b3b256c56759be67286cb481ea51ff64e48476c98d00da647b0591202d0",
+)
+EVEN_COMPILED_REPORT_PIN = (
+    815338, "ccd4ec57805a9c67e4f020f813c55fc86796c457842c65f75d0631fad0f8cea1",
+)
+EVEN_COMPILED_LEDGER_PIN = ALTERNATION_LEDGER_PIN
+EVEN_COMPILED_REPORT = "serotine90-state21-even-centre-verification.json"
+EVEN_COMPILED_INTAKE = "serotine90-state21-even-centre-intake.json"
+EVEN_COMPILED_ACCEPTANCE = "serotine90-state21-even-centre-acceptance.json"
+EVEN_COMPILED_MANIFEST = GATE_PACKET + "/candidate-inputs.json"
+EVEN_ACCEPTED_SUBDIRECTORY = "original/alternation"
+EVEN_COMPILED_TARGET_BLOBS = {
+    EVEN_CENTRE: "75306eeac42b7d9a5d56099e008722fa9884cabf",
+    ORIGINAL_CENTRE_CONTROL: "9f1da2e047817cf376796dde335ca45470e686fe",
+}
+EVEN_COMPILED_FIXED_FILES = {
+    GATE_PACKET + "/restore_inputs.py": "bba38f7cd93c5ffd61a21d53de1db0efac7e1718",
+    GATE_PACKET + "/preflight.py": "c4ecd8f5feec6d409448105144f94c8d97876c2c",
+    GATE_PACKET + "/check_result.py": "94a3e8edcf05478f37e734a0e569a09bb24524e4",
+    GATE_PACKET + "/collect_evidence.py": "dba39cf7d63160216c6d188b720fe293290b11b6",
+    EVEN_COMPILED_MANIFEST: "57240e4f93af8a0d45640d41ba8614cfd3894cbe",
+    ".github/workflows/research-serotine90-state21-even-centre.yml": "00d6a648bffd8cc64c292db66285db4060ee84c4",
+    "lean/registry.d/Actual196ZeroGapMarkerState21EvenCentre.json": "b3b64936b746af3ed329d04f0001d1119054239a",
+}
+EVEN_COMPILED_METADATA = {
+    "module": EVEN_CENTRE,
+    "source_commit": EVEN_COMPILED_COMMIT,
+    "source_git_blob": EVEN_COMPILED_TARGET_BLOBS[EVEN_CENTRE],
+    "artifact_id": EVEN_COMPILED_ARTIFACT_ID,
+    "run_id": EVEN_COMPILED_RUN_ID,
+    "run_attempt": EVEN_COMPILED_RUN_ATTEMPT,
+    "artifact_name": EVEN_COMPILED_ARTIFACT_NAME,
+    "artifact_zip_bytes": EVEN_COMPILED_ZIP_BYTES,
+    "artifact_zip_sha256": EVEN_COMPILED_ZIP_SHA256,
+    "official_acceptance": False,
+    "kernel_replay_pending": True,
+    "imported_endpoint_audit_pending": True,
+}
 
 
 
@@ -1479,9 +1532,237 @@ def validate_alternation_producer(payload, structure_payload, state21_payload, r
     return report, acceptance, ledger
 
 
+def require_compiled_even_centre_pins():
+    for name, value in (
+            ("EVEN_COMPILED_COMMIT", EVEN_COMPILED_COMMIT),
+            ("EVEN_COMPILED_BASE", EVEN_COMPILED_BASE)):
+        require(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}", value),
+                "Unresolved compiled-only source pin: " + name)
+    for name, value in (
+            ("EVEN_COMPILED_ARTIFACT_ID", EVEN_COMPILED_ARTIFACT_ID),
+            ("EVEN_COMPILED_RUN_ID", EVEN_COMPILED_RUN_ID),
+            ("EVEN_COMPILED_RUN_ATTEMPT", EVEN_COMPILED_RUN_ATTEMPT),
+            ("EVEN_COMPILED_ZIP_BYTES", EVEN_COMPILED_ZIP_BYTES),
+            ("EVEN_COMPILED_BINDING_COUNT", EVEN_COMPILED_BINDING_COUNT)):
+        require(type(value) is int and value > 0, "Unresolved compiled-only pin: " + name)
+    require(EVEN_COMPILED_ARTIFACT_NAME ==
+            f"serotine90-state21-even-centre-evidence-{EVEN_COMPILED_RUN_ID}-{EVEN_COMPILED_RUN_ATTEMPT}",
+            "Compiled-only artifact name mismatch")
+    require(isinstance(EVEN_COMPILED_ZIP_SHA256, str)
+            and re.fullmatch(r"[0-9a-f]{64}", EVEN_COMPILED_ZIP_SHA256),
+            "Unresolved compiled-only ZIP identity")
+    for name, pin in (
+            ("binding", EVEN_COMPILED_BINDING_PIN),
+            ("report", EVEN_COMPILED_REPORT_PIN),
+            ("ledger", EVEN_COMPILED_LEDGER_PIN)):
+        require(isinstance(pin, (list, tuple)) and len(pin) == 2
+                and type(pin[0]) is int and pin[0] > 0
+                and isinstance(pin[1], str) and re.fullmatch(r"[0-9a-f]{64}", pin[1]),
+                "Unresolved compiled-only receipt pin: " + name)
+    require(EVEN_COMPILED_METADATA["official_acceptance"] is False
+            and EVEN_COMPILED_METADATA["kernel_replay_pending"] is True
+            and EVEN_COMPILED_METADATA["imported_endpoint_audit_pending"] is True
+            and EVEN_COMPILED_METADATA["module"] == EVEN_CENTRE
+            and FRESH_BLOBS[EVEN_CENTRE] == EVEN_COMPILED_TARGET_BLOBS[EVEN_CENTRE],
+            "The cached EvenCentre object must await its first replay and audits")
+    for name, blob in EVEN_COMPILED_FIXED_FILES.items():
+        require(isinstance(blob, str) and re.fullmatch(r"[0-9a-f]{40}", blob),
+                "Unresolved original failed wrapper: " + name)
+
+
+def failed_even_centre_donor_metadata():
+    return {
+        "tag": "compiled_even_centre", "id": EVEN_COMPILED_ARTIFACT_ID,
+        "run_id": EVEN_COMPILED_RUN_ID, "run_attempt": EVEN_COMPILED_RUN_ATTEMPT,
+        "name": EVEN_COMPILED_ARTIFACT_NAME, "source_commit": EVEN_COMPILED_COMMIT,
+        "base_commit": EVEN_COMPILED_BASE, "zip_bytes": EVEN_COMPILED_ZIP_BYTES,
+        "sha256": EVEN_COMPILED_ZIP_SHA256, "binding_count": EVEN_COMPILED_BINDING_COUNT,
+        "binding_pin": {"bytes": EVEN_COMPILED_BINDING_PIN[0], "sha256": EVEN_COMPILED_BINDING_PIN[1]},
+        "report_pin": {"bytes": EVEN_COMPILED_REPORT_PIN[0], "sha256": EVEN_COMPILED_REPORT_PIN[1]},
+        "ledger_pin": {"bytes": EVEN_COMPILED_LEDGER_PIN[0], "sha256": EVEN_COMPILED_LEDGER_PIN[1]},
+        "source_git_blobs": EVEN_COMPILED_TARGET_BLOBS,
+        "official_acceptance": False,
+        "accepted_donor_subdirectory": EVEN_ACCEPTED_SUBDIRECTORY,
+    }
+
+
+def read_unaccepted_even_centre(directory, root, accepted_payload, accepted_raw_payload, parser):
+    raw = regular_bytes(directory, "artifact-bindings.json")
+    check_pin(raw, EVEN_COMPILED_BINDING_PIN, "Original failed EvenCentre bindings")
+    binding = parse_json(raw, "Original failed EvenCentre bindings")
+    partial_control = object_stem(ORIGINAL_CENTRE_CONTROL) + ".ilean"
+    missing = (set(build_paths(ORIGINAL_CENTRE_CONTROL)) - {partial_control}) | {
+        EVEN_COMPILED_ACCEPTANCE}
+    require(binding["source_commit"] == EVEN_COMPILED_COMMIT
+            and str(binding["run_id"]) == str(EVEN_COMPILED_RUN_ID)
+            and str(binding["run_attempt"]) == str(EVEN_COMPILED_RUN_ATTEMPT)
+            and isinstance(binding["files"], dict)
+            and len(binding["files"]) == EVEN_COMPILED_BINDING_COUNT
+            and set(binding["missing"]) == missing and len(binding["missing"]) == 7,
+            "Wrong original failed EvenCentre artifact")
+    names = set(CONTROLS + [
+        LEDGER, EVEN_COMPILED_REPORT, EVEN_COMPILED_INTAKE,
+        source_path(ORIGINAL_CENTRE_CONTROL), partial_control,
+    ])
+    names.update(EVEN_COMPILED_FIXED_FILES)
+    for module in [*ACCEPTED_MODULES, EVEN_CENTRE]:
+        names.update([source_path(module), *build_paths(module)])
+    payload = {"artifact-bindings.json": raw}
+    for name in sorted(names):
+        require(name not in binding["missing"], "Missing original compiled input: " + name)
+        data = regular_bytes(directory, name)
+        check_record(data, binding["files"][name], "Original failed EvenCentre input: " + name)
+        payload[name] = data
+    for name, data in accepted_raw_payload.items():
+        physical_name = EVEN_ACCEPTED_SUBDIRECTORY + "/" + name
+        check_record(data, binding["files"][physical_name],
+                     "Original accepted input retained by failed packet: " + physical_name)
+        require(physical_name not in payload, "Duplicate original physical input: " + physical_name)
+        payload[physical_name] = data
+    check_pin(payload[EVEN_COMPILED_REPORT], EVEN_COMPILED_REPORT_PIN,
+              "Original failed EvenCentre report")
+    check_pin(payload[LEDGER], EVEN_COMPILED_LEDGER_PIN,
+              "Original failed packet unchanged accepted ledger")
+    for name, blob in EVEN_COMPILED_FIXED_FILES.items():
+        require(git_blob(payload[name]) == blob,
+                "Original failed EvenCentre wrapper changed: " + name)
+    report = parse_json(payload[EVEN_COMPILED_REPORT], "Original failed EvenCentre report")
+    require(report["schema"] == 1
+            and report["source_commit"] == EVEN_COMPILED_COMMIT
+            and report["toolchain"] == TOOLCHAIN
+            and report["status"] != "passed"
+            and not report.get("endpoint_audits"),
+            "Failed EvenCentre packet cannot supply official target acceptance")
+    require(report["mode"] == "changed" and report["base"] == EVEN_COMPILED_BASE
+            and report["requested_build_modules"] == sorted(FRESH_MODULES)
+            and report["requested_audit_projects"] == [GATE_PROJECT],
+            "Original failed EvenCentre selection scope mismatch")
+    replayed = report.get("phases", {}).get("kernel_replay", {}).get("accepted_module_keys", {})
+    require(all(module not in replayed for module in FRESH_MODULES),
+            "Original failed report already accepts a fresh target")
+    require(report["verification_script_sha256"] == CONTROL_PINS["tools/verify.py"]
+            and report["verification_support_sha256"]["lean_source.py"]
+            == CONTROL_PINS["tools/lean_source.py"]
+            and set(report["allowed_axioms"]) == AXIOMS,
+            "Original failed packet canonical policy mismatch")
+    for name in CONTROLS:
+        require(payload[name] == accepted_payload[name],
+                "Compiled EvenCentre canonical control mismatch: " + name)
+    for module in ACCEPTED_MODULES:
+        for name in [source_path(module), *build_paths(module)]:
+            require(payload[name] == accepted_payload[name],
+                    "Original failed packet changed an accepted input: " + name)
+        require(report["source_modules_sha256"][module] == sha(payload[source_path(module)]),
+                "Original failed packet accepted source hash mismatch: " + module)
+    for module in FRESH_MODULES:
+        source = payload[source_path(module)]
+        require(git_blob(source) == EVEN_COMPILED_TARGET_BLOBS[module]
+                and parser.imports(source.decode()) == FRESH_IMPORTS[module]
+                and report["source_modules_sha256"][module] == sha(source),
+                "Original failed target source provenance mismatch: " + module)
+    require(regular_bytes(root, source_path(EVEN_CENTRE)) == payload[source_path(EVEN_CENTRE)],
+            "Current EvenCentre source differs from its original compiled source")
+    original_manifest = parse_json(payload[EVEN_COMPILED_MANIFEST], "Original failed manifest")
+    require(original_manifest["base_commit"] == EVEN_COMPILED_BASE
+            and original_manifest["accepted_dependencies"] == ACCEPTED_KEYS
+            and original_manifest["dependency_donors"]
+            == {module: "alternation" for module in ACCEPTED_MODULES}
+            and original_manifest["donors"] == [alternation_donor_metadata()]
+            and original_manifest["registry_key"] == GATE_PROJECT
+            and original_manifest["endpoints"] == FRESH_AUDITS
+            and [target["module"] for target in original_manifest["targets"]] == FRESH_MODULES
+            and original_manifest["expected_fresh_modules"]
+            == original_manifest["expected_fresh_replays"] == 2
+            and original_manifest["expected_audited_endpoints"] == 3
+            and original_manifest["expected_imported_project_modules"] == 33,
+            "Original failed EvenCentre exact 2/3 manifest scope mismatch")
+    for target in original_manifest["targets"]:
+        module = target["module"]
+        require(target["source_path"] == source_path(module)
+                and target["source_git_blob"] == EVEN_COMPILED_TARGET_BLOBS[module]
+                and target["imports"] == FRESH_IMPORTS[module]
+                and target["endpoints"] == FRESH_ENDPOINTS[module],
+                "Original failed target metadata mismatch: " + module)
+    require(payload[LEDGER] == accepted_payload[LEDGER],
+            "Failed EvenCentre packet changed the original accepted ledger")
+    ledger = parse_json(payload[LEDGER], "Original failed packet ledger")
+    require(all(module not in ledger for module in FRESH_MODULES),
+            "Original failed packet has a fresh target ledger key")
+    original_install = {name: record(accepted_payload[name])
+                        for module in ACCEPTED_MODULES for name in build_paths(module)}
+    original_install[LEDGER] = record(accepted_payload[LEDGER])
+    intake = parse_json(payload[EVEN_COMPILED_INTAKE], "Original failed EvenCentre intake")
+    require(len(original_install) == 232
+            and intake["status"] == GATE_SUCCESS
+            and intake["carrier_commit"] == EVEN_COMPILED_COMMIT
+            and intake["accepted_module_keys"] == ACCEPTED_KEYS
+            and intake["dependency_donors"] == {
+                module: "alternation" for module in ACCEPTED_MODULES}
+            and intake["target_modules"] == FRESH_MODULES
+            and intake["requested_new_audits"] == FRESH_AUDITS
+            and intake["installed_original_files"] == intake["validated_install_plan"]
+            == original_install
+            and intake["target_ledger_entry_absent"] is True
+            and intake["target_products_absent"]
+            == [name for module in FRESH_MODULES for name in build_paths(module)]
+            and intake["provenance_only_modules"] == []
+            and all(intake[name] == 0 for name in (
+                "source_overwrites", "compiler_invocations", "lake_build_invocations",
+                "kernel_replay_invocations", "ledger_entries_synthesized",
+                "new_mathematical_results")),
+            "Original failed packet accepted-import intake mismatch")
+    product_names = {name for module in ACCEPTED_MODULES for name in build_paths(module)}
+    require(len(product_names) == 231
+            and set(intake["installed_dependency_fingerprints"]) == product_names,
+            "Original failed packet accepted fingerprint coverage mismatch")
+    for name in product_names:
+        check_record(accepted_payload[name], intake["installed_dependency_fingerprints"][name],
+                     "Original failed packet accepted-product fingerprint: " + name)
+    require(intake["used_original_files"] == {
+                name: record(data) for name, data in accepted_raw_payload.items()}
+            and intake["dependency_original_files"] == {
+                module: {name: fresh_input_path(module, name)
+                         for name in [source_path(module), *build_paths(module)]}
+                for module in ACCEPTED_MODULES},
+            "Original failed packet accepted raw-file mapping mismatch")
+    check_record(accepted_payload[LEDGER], intake["live_ledger"],
+                 "Original failed packet accepted intake ledger")
+    require(intake["live_ledger"]["donor"] == "alternation"
+            and intake["live_ledger"]["entries_synthesized"] == 0,
+            "Original failed packet ledger authority mismatch")
+    require(intake["producer"] == {
+                **alternation_donor_metadata(),
+                "validated_fresh_modules": list(ALTERNATION_MODULES),
+                "validated_fresh_keys": dict(ALTERNATION_ACCEPTED_KEYS),
+                "validated_audited_endpoints": list(ALTERNATION_ENDPOINTS),
+                "official_acceptance": True,
+            }
+            and intake["structure_producer"] == structure_producer_metadata()
+            and intake["state21_producer"] == state21_producer_metadata(),
+            "Original failed packet omitted a prior accepted authority")
+    products = {name: payload[name] for name in build_paths(EVEN_CENTRE)}
+    require(len(products) == 7, "Wrong original compiled EvenCentre product count")
+    evidence = {
+        **EVEN_COMPILED_METADATA,
+        "original_report_status": report["status"],
+        "ledger_installed_from_failed_packet": False,
+        "failed_control_products_installed": 0,
+        "failed_control_partial_files": {
+            partial_control: record(payload[partial_control]),
+        },
+        "verified_accepted_input_file_count": 232,
+        "expected_first_replay_key": replay_key(
+            products[object_stem(EVEN_CENTRE) + ".olean"],
+            products[object_stem(EVEN_CENTRE) + ".trace"]),
+        "bindings": record(raw),
+        "used_files": {name: record(data) for name, data in payload.items()},
+    }
+    return products, evidence
+
+
 def main():
     require(len(sys.argv) == 3,
-            "Usage: restore_inputs.py ACCEPTED_ALTERNATION_DONOR RECEIPT")
+            "Usage: restore_inputs.py ORIGINAL_FAILED_DONOR RECEIPT")
     donor_arg, receipt = map(Path, sys.argv[1:])
     require(not donor_arg.is_symlink(), "Donor directory is a symlink")
     directory = donor_arg.resolve(strict=True)
@@ -1510,6 +1791,7 @@ def main():
         require_target_source_pin()
         require_alternation_acceptance_pins()
         require_fresh_target_pins()
+        require_compiled_even_centre_pins()
         require(len(PRIOR_MODULES) == 28 and len(MODULES) == 32
                 and len(ACCEPTED_MODULES) == 33
                 and set(PRIOR_KEYS) == set(PRIOR_SOURCE_BLOBS) == set(PRIOR_DONORS),
@@ -1527,6 +1809,10 @@ def main():
                 and re.fullmatch(r"[0-9a-f]{40}", manifest["base_commit"]) is not None,
                 "Unresolved candidate base commit")
         expected_donor = alternation_donor_metadata()
+        require(manifest["transport_donor"] == failed_even_centre_donor_metadata()
+                and manifest["compiled_unaccepted_target"] == EVEN_COMPILED_METADATA,
+                "Retry must bind the exact compiled-only EvenCentre transport")
+        accepted_directory = safe_path(directory, EVEN_ACCEPTED_SUBDIRECTORY)
         require(manifest["donors"] == [expected_donor],
                 "Candidate differs from the original accepted producer pins")
         targets = manifest["targets"]
@@ -1551,7 +1837,7 @@ def main():
         state["candidate_manifest"] = record(manifest_raw)
 
         payload, structure_payload, state21_payload, binding, raw_payload = (
-            read_alternation_packet(directory))
+            read_alternation_packet(accepted_directory))
         for name in CONTROLS:
             require(regular_bytes(root, name) == payload[name],
                     "Checkout changed an original canonical control: " + name)
@@ -1581,6 +1867,8 @@ def main():
             structure_payload, state21_payload, parser)
         producer_report, acceptance, original_ledger = validate_alternation_producer(
             payload, structure_payload, state21_payload, raw_payload, parser)
+        pending_products, pending_evidence = read_unaccepted_even_centre(
+            directory, root, payload, raw_payload, parser)
 
         protected = {name: payload[name] for name in CONTROLS}
         protected[GATE_PACKET + "/candidate-inputs.json"] = manifest_raw
@@ -1652,8 +1940,8 @@ def main():
             if safe_path(root, name).exists():
                 protected[name] = regular_bytes(root, name)
 
-        target_outputs = [name for module in FRESH_MODULES for name in build_paths(module)]
-        require(len(target_outputs) == 14 and len(set(target_outputs)) == 14,
+        target_outputs = build_paths(ORIGINAL_CENTRE_CONTROL)
+        require(len(target_outputs) == 7 and len(set(target_outputs)) == 7,
                 "Wrong fresh target product count")
         for name in target_outputs:
             require(not safe_path(root, name).exists(),
@@ -1673,6 +1961,22 @@ def main():
                 require(dest.is_file() and dest.read_bytes() == data,
                         "Different preexisting destination: " + name)
 
+        require(set(pending_products) == set(build_paths(EVEN_CENTRE))
+                and len(pending_products) == 7
+                and set(pending_products).isdisjoint(install),
+                "Compiled-only EvenCentre product coverage mismatch")
+        for name, data in pending_products.items():
+            dest = safe_path(root, name)
+            if dest.exists():
+                require(dest.is_file() and dest.read_bytes() == data,
+                        "Different preexisting compiled EvenCentre destination: " + name)
+        state["transport_donor"] = failed_even_centre_donor_metadata()
+        state["accepted_donor_subdirectory"] = EVEN_ACCEPTED_SUBDIRECTORY
+        state["pending_even_centre"] = pending_evidence
+        state["pending_even_centre_files"] = {
+            name: record(data) for name, data in pending_products.items()
+        }
+
         state["accepted_module_keys"] = keys
         state["dependency_donors"] = {m: "alternation" for m in ACCEPTED_MODULES}
         state["acceptance_authorities"] = authorities
@@ -1685,7 +1989,8 @@ def main():
         }
         state["download_integrity_scope"] = (
             "ZIP expectations are provenance; this script verifies original extracted bytes. "
-            "The workflow downloads the specified immutable accepted artifact.")
+            "The workflow downloads the specified immutable failed-run transport, which retains "
+            "the exact original accepted artifact subtree.")
         state["structure_producer"] = structure_producer_metadata()
         state["state21_producer"] = state21_producer_metadata()
         state["used_original_files"] = {name: record(data) for name, data in raw_payload.items()}
@@ -1708,6 +2013,11 @@ def main():
 
         for name, data in install.items():
             install_exact(root, name, data)
+        for name, data in pending_products.items():
+            install_exact(root, name, data)
+        for name, data in pending_products.items():
+            require(regular_bytes(root, name) == data,
+                    "Original compiled EvenCentre bytes changed: " + name)
         for name, data in install.items():
             require(regular_bytes(root, name) == data, "Restored bytes changed: " + name)
         for name, data in protected.items():
@@ -1718,6 +2028,11 @@ def main():
                 "Original ledger changed or includes a fresh target")
         for name in target_outputs:
             require(not safe_path(root, name).exists(), "Intake created a fresh target product: " + name)
+        state["pending_even_centre_fingerprints"] = {
+            name: installed_file_fingerprint(root, name) for name in pending_products
+        }
+        require(len(state["pending_even_centre_fingerprints"]) == 7,
+                "Wrong compiled-only EvenCentre fingerprint coverage")
         state["installed_original_files"] = dict(state["validated_install_plan"])
         state["installed_dependency_fingerprints"] = {
             name: installed_file_fingerprint(root, name)
@@ -1733,6 +2048,10 @@ def main():
             "accepted_dependency_modules": len(ACCEPTED_MODULES),
             "installed_build_products": 231,
             "installed_original_files": len(install),
+            "pending_even_centre_product_count": len(pending_products),
+            "total_original_files_with_compiled_target": len(install) + len(pending_products),
+            "pending_target_official_acceptance": False,
+            "original_failed_report_status": pending_evidence["original_report_status"],
             "live_ledger_donor": "alternation",
             "validated_producer_modules": 1,
             "validated_producer_audits": 2,
@@ -1750,6 +2069,7 @@ def main():
         except BaseException as receipt_error:
             print("Could not update failure receipt: " + str(receipt_error), file=sys.stderr)
         raise
+
 
 
 
