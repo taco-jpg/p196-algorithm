@@ -396,10 +396,32 @@ private theorem first_after (s t : Nat → State) (a : Nat → Nat)
     simp only [LowStrip,PortPair]
     omega
   · rcases h3 with ⟨v0,v1,v2,v3,v4,v5,v6,v7,v8,b1,b2,b3,b4,b5,b6,b7,b8⟩
+    change (t 1).high = 1 at b1
+    change (t 2).high = 0 at b2
+    change (t 3).high = 1 at b3
+    change (t 4).high = 0 at b4
+    change (t 5).high = 1 at b5
+    change (t 6).high = 0 at b6
+    change (t 7).high = 1 at b7
+    change (t 8).high = 0 at b8
+    have hd0 : (t 0).delay.toNat = 8+(t 0).high := by
+      have hr : 8+(t 0).high < 10 := by omega
+      simpa only [v0,Nat.mod_eq_of_lt hr] using nd0
+    have hd5 : (t 5).delay.toNat = 0 := by simpa [v5,b5] using nd5
+    have hd7 : (t 7).delay.toNat = 0 := by simpa [v7,b7] using nd7
     refine Or.inr (Or.inr (Or.inr ?_))
-    refine ⟨(t 0).high,nb0,?_⟩
-    simp only [GrowingPorts,PortPair]
-    omega
+    refine ⟨(t 0).high,nb0,⟨?_,rfl,hd0⟩,⟨?_,b1⟩,
+      ⟨?_,b2⟩,⟨?_,b3⟩,⟨?_,b4⟩,⟨?_,b5,hd5⟩,
+      ⟨?_,b6⟩,⟨?_,b7,hd7⟩,⟨?_,b8⟩⟩
+    · simpa only [v0,Nat.reduceAdd,Nat.reduceDiv] using nl0
+    · simpa only [v1,Nat.reduceAdd,Nat.reduceDiv] using nl1
+    · simpa only [v2,Nat.reduceAdd,Nat.reduceDiv] using nl2
+    · simpa only [v3,Nat.reduceAdd,Nat.reduceDiv] using nl3
+    · simpa only [v4,Nat.reduceAdd,Nat.reduceDiv] using nl4
+    · simpa only [v5,Nat.reduceAdd,Nat.reduceDiv] using nl5
+    · simpa only [v6,Nat.reduceAdd,Nat.reduceDiv] using nl6
+    · simpa only [v7,Nat.reduceAdd,Nat.reduceDiv] using nl7
+    · simpa only [v8,Nat.reduceAdd,Nat.reduceDiv] using nl8
 
 private theorem six_after_impossible (s t : Nat → State) (a : Nat → Nat)
     (ht : ∀ r, r < 9 → Transition (s r) (a r) (t r))
