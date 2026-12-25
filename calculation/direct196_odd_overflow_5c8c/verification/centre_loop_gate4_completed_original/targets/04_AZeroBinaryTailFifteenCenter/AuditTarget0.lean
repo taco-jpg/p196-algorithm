@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroBinaryTailFifteenCenter
+#print axioms Direct196Overflow.AZeroBinaryTailFifteenCenter.fifteen_even_R_terminal_impossible
+#print axioms Direct196Overflow.AZeroBinaryTailFifteenCenter.fifteen_even_P_terminal_impossible

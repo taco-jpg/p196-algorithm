@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroLowGSmallDelay
+#print axioms Direct196Overflow.AZeroLowGSmallDelay.low_H_two_columns_impossible
+#print axioms Direct196Overflow.AZeroLowGSmallDelay.high_H_two_column_witness
