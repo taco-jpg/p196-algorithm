@@ -140,7 +140,7 @@ def main():
     manifest = parse(raw)
     need(set(manifest) == {"schema", "execution_owner", "controller_binding", "files"}, "Manifest fields differ")
     need(manifest["schema"] == "p196.continuation-bootstrap.v1"
-         and manifest["execution_owner"] == "agent:99"
+         and manifest["execution_owner"] == "agent:189"
          and manifest["controller_binding"] == "OBSERVED_GITHUB_SHA_OF_THIS_EXACT_CHECKOUT",
          "Bootstrap authority differs")
     need(ROOT.is_dir() and ROOT.resolve(strict=True) == ROOT and not WORK.exists() and not WORK.is_symlink()
@@ -179,7 +179,7 @@ def main():
     OUTPUT.mkdir(mode=0o700)
     fresh(OUTPUT / "manifest.json", raw)
     receipt = {"schema": "p196.continuation-bootstrap-receipt.v1", "status": "STARTED",
-               "controller_commit": controller, "manifest": identity(raw), "execution_owner": "agent:99",
+               "controller_commit": controller, "manifest": identity(raw), "execution_owner": "agent:189",
                "installed": [], "python_syntax": [], "canonical_writes": 0, "native_runs": 0,
                "remote_ref_writes": 0, "controller_request_self_reference": False}
     def save():
