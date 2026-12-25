@@ -128,7 +128,7 @@ def installed_closure(inventory, source, old):
          'Actual 83-import inventory')
     direct = imported(source.read_text())
     need(direct == inventory['direct_imports'] ==
-         ['P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileReachDepth'], 'Exact new direct import')
+         ['P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileStrengthenedWitness'], 'Exact new direct import')
     observed = {}
     for name, row in by_name.items():
         sp = ROOT / safe_relative(row['source'])
