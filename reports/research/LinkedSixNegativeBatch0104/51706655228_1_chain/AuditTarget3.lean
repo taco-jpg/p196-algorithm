@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.LinkedSixNegativeCertificates.Batch04
+#print axioms UniformSixRelaxationProbe.LinkedSixNegativeCertificates.Batch04.all_search_false
+#print axioms UniformSixRelaxationProbe.LinkedSixNegativeCertificates.Batch04.all_not_supported
