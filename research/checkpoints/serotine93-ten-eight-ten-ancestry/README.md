@@ -4,9 +4,11 @@ Original decimal196 remains **UNRESOLVED**. Canonical-main integration is pendin
 
 ## Accepted mathematics
 
-**74 endpoints in 34 modules: 57 ancestry endpoints 和 17 controls.** Each accepted endpoint passed strict Lean compilation, official replay of the same object, 和 a full annotated imported type/axiom audit. Accepted dependency objects were neither rebuilt nor replayed. Peer59's work is credited separately.
+The two direct196 callers `OneNinePriorElevenRefinement.first_hit_same_tuple_prior_eleven_refinement` 和 `OneNinePriorElevenLateWidth.first_hit_same_tuple_prior_eleven_width_eleven` passed all six native stages in run `51716954989`, evidence `a5abe5952bf783755d0c3f8f12e7aca892a38e71`. Their complete acceptance is `acceptance/direct196-two-callers.json`. They refine the SAME selected first-hit tuple and preserve all alternatives, including `g2 != 10` and all four Q branches. No actual196 residual is closed. The generic width bounds add no new actual196 exclusion because the existing `Foundation.numeric196_width_bounds` already implies `W0 >= 29` here.
 
-The latest theorem `GrowingThirteenSecondHighWidthTwelve.numeric_after_six_growing_thirteen_second_high_width_twelve` preserves the same canonical ordinary-history row at time $t-2$: positive seed, $t\ge6$, $c\le1$, paired prefix `[13,5,14,3+9c]` imply $W\ge12$. Source `36b06cd5b612d000ec204741e77288a13af18657`; run `51706200342`; evidence `245152e01f5e1edd846b58370134aa6e99de6aef`. Exact source/object/report pins and all three stage receipts are in `acceptance/growing-thirteen-second-high-width-twelve.json`.
+**76 endpoints in 36 modules: 59 ancestry endpoints 和 17 controls.** Each accepted endpoint passed strict Lean compilation, official replay of the same object, 和 a full annotated imported type/axiom audit. Accepted dependency objects were neither rebuilt nor replayed. Peer59's work is credited separately.
+
+The earlier theorem `GrowingThirteenSecondHighWidthTwelve.numeric_after_six_growing_thirteen_second_high_width_twelve` preserves the same canonical ordinary-history row at time $t-2$: positive seed, $t\ge6$, $c\le1$, paired prefix `[13,5,14,3+9c]` imply $W\ge12$. Source `36b06cd5b612d000ec204741e77288a13af18657`; run `51706200342`; evidence `245152e01f5e1edd846b58370134aa6e99de6aef`. Exact source/object/report pins and all three stage receipts are in `acceptance/growing-thirteen-second-high-width-twelve.json`.
 
 The preceding `GrowingThirteenWidthTen.numeric_after_six_growing_thirteen_width_ten` proves $W\ge10$ for the full growing prefix `[13,5+9a,5+9b,3+9c]` under the same positive-history assumptions. Its acceptance is `acceptance/growing-thirteen-width-ten.json`, run `51704025438`, evidence `9485fe0f29644751ddee72247344caac3b113a89`.
 
