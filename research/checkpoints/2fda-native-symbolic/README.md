@@ -1,11 +1,11 @@
-# P196 continuation — checkpoint25
+# P196 continuation — checkpoint26
 
-FiveCorridor is accepted after strict Lean4.19 compilation, official replay of the exact object, 和 imported endpoint axiom audit. Every original positive304*k returning root ending[x,5,1,4] forcesx=5. The free-cap corollary preserves the same original model.
+The NineTenZero 和 NineTenPredecessors modules are accepted after strict Lean4.19 compilation, official replay of the same objects, 和 imported endpoint axiom checks. For an original positive304*k return with full-root suffix [9,10,1,4], the actual incoming prefix carry is0. Coefficients18,9,8 immediately before that suffix are excluded. The free-cap corollary retains the full bulk collar.
 
-Accepted inventory:120 post-v13 mathematical modules,293 audited endpoint symbols,284 immutable source/object pairs. These counts include corollaries and consumers. P196 remains unresolved.
+Accepted inventory:122 post-v13 mathematical modules,298 audited endpoint symbols,286 immutable source/object pairs. These are inventory counts, including corollaries. P196 remains unresolved.
 
-The following TenProfile compiler process exited−9 with an empty log; cause UNKNOWN. Its reviewed arithmetic refactor awaits a separate successor. Hosted19 is frozen but unactivated in this snapshot. Twenty reviewed outside sources are being prepared in three disjoint groups.
+Hosted19 completed three additional modules before a later source error. Closing17 completed the repaired TenClosingProfile before a later source error. Those four completed modules are awaiting terminal binding 和 root acceptance in this snapshot; they are excluded from the accepted inventory above. Original receipts 和 full Library archives are preserved.
 
-The new phase7 carry-zero source and fixed-period width bound remain strict pending. A fixed-period bound does not bound the return multiplier.
+The original Outside01 corridor 和 splice groups failed at their first targets. Separate reviewed repairs are being prepared for fresh groups; completed proofs will be reused. Closing16 had zero proof stages after a missing temporary evidence file; the exact archived inputs were restored. Closing17’s initial launcher argument error was preserved, 和 the corrected invocation entered the frozen proof gate once.
 
-Read CURRENT_CHECKPOINT.json and PENDING_SYMBOLIC_SOURCES.json together; preserve every original terminal record. All earlier results and histories remain reachable through checkpoint24.
+CURRENT_CHECKPOINT.json records actual outcomes. PENDING_SYMBOLIC_SOURCES.json records the remaining sources. No fixed-period result supplies a bound independent of the return multiplier.
