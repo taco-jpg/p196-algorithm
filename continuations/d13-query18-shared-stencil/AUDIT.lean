@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.Query18SharedStencil
+#print axioms UniformSixRelaxationProbe.Query18SharedStencil.highs_forced
+#print axioms UniformSixRelaxationProbe.Query18SharedStencil.fields_shared_rules
+#print axioms UniformSixRelaxationProbe.Query18SharedStencil.fields_normalized_shared_rules
