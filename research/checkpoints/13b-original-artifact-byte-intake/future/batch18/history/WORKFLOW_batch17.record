@@ -1,0 +1,46 @@
+name: 13b preserve one pinned OpeningTrace repair03 failed original artifact
+on:
+  push:
+    branches: [maintenance/13b-original-artifact-intake-20261223-17]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: 13b-original-artifact-intake-batch17
+  cancel-in-progress: false
+jobs:
+  original-byte-intake:
+    if: github.event_name == 'push' && github.event.created == true && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact data-only collector source
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          base = Path("research/checkpoints/13b-original-artifact-byte-intake/future/batch17/")
+          pins = [["opening_trace_failed03","889d30bd8bfd72c1e3a621f24dca6bcf25d6b62baacf20fca263d5364223b249"]]
+          for tag, intent_sha in pins:
+              root = base / tag
+              assert hashlib.sha256((root / "intake.py").read_bytes()).hexdigest() == "b313f5bf2c8f0535553a8a425139f145760220393dd892fcd829549545fcb4f1"
+              assert hashlib.sha256((root / "INTENT.json").read_bytes()).hexdigest() == intent_sha
+              ast.parse((root / "intake.py").read_text())
+          PY
+      - name: Preserve exact original bytes opening_trace_failed03
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_INTENT_SHA256: 889d30bd8bfd72c1e3a621f24dca6bcf25d6b62baacf20fca263d5364223b249
+        run: python3 research/checkpoints/13b-original-artifact-byte-intake/future/batch17/opening_trace_failed03/intake.py
+      - name: Retain original bytes and partial publication journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 13b-original-byte-intake17-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/13b-original-byte-intake
+          if-no-files-found: warn
+          retention-days: 30
