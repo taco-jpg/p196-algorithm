@@ -28,18 +28,28 @@ Existing proof-input commits 和 large accepted source/object carriers stay refe
 
 This candidate adds report files only under reports/research/AAECContinuationCheckpoint. P196_decided remains false. Historical failures, unknown interrupted results 和 saved frontiers retain their recorded scopes.
 
-The [trigger/lifecycle review](reviews/Checkpoint_Trigger_Plan.json) binds the original 12dc baseline 和 proposed temporary publication branch. The candidate does not create that branch. Root must refresh lifecycle guards 和 review the exact candidate before activation. PR502, PR503 和 proof branches retain their separate frozen inputs. Required publication metadata checks remain pending; this checkpoint does not claim those gates passed.
+The [trigger/lifecycle review](reviews/Checkpoint_Trigger_Plan.json) binds the original 12dc baseline 和 proposed temporary publication branch. The new forward revision does not update that branch. During this preparation, the existing PR504 still points to parent c4bf1085bbab5dd16661cccd73071889ec30e769. Root must refresh lifecycle guards 和 review the exact forward candidate before an expected-head update. PR502, PR503 和 proof branches retain their separate frozen inputs. Required publication metadata checks remain pending; this checkpoint does not claim those gates passed.
 
 ## Width-four raw acceptance override
 
-The forward revision preserves candidate a5b75f5384b938fd69ed1d3271c5606713276ad8 as its parent. Root audit 0509296a58f84285cdeb2543d33137d78adafc41 verifies all 67 retained raw members, 28 checks, the independently recomputed replay key 和 preservation of the 48 prior ledger entries. The [exact export manifest](width4/EXPORT_MANIFEST.json) 和 [complete transport log](width4/export_51758366586.log) remain separate from the original proof execution.
+The earlier WidthFour revision preserved candidate a5b75f5384b938fd69ed1d3271c5606713276ad8 as its parent. Root audit 0509296a58f84285cdeb2543d33137d78adafc41 verifies all 67 retained raw members, 28 checks, the independently recomputed replay key 和 preservation of the 48 prior ledger entries. The [exact export manifest](width4/EXPORT_MANIFEST.json.raw) 和 [complete transport log](width4/export_51758366586.log) remain separate from the original proof execution.
 
 Every raw member maps to an exact existing Git blob in RAW_MEMBER_PATHS.json. The source-copy suffix changes from .lean to .lean.txt for archival placement only; bytes remain identical. Existing binary object blobs are reused directly without reconstruction. The HeadGuards acceptance is recorded in the following forward revision.
 
 ## HeadGuards raw acceptance 和 current source snapshot
 
-This revision preserves ba00bada7e3133eb1cc911cfc7e8c77445390c09 as its direct parent. The independent audit rehashed all68 raw members, checked35 contracts, recomputed the exact object/trace replay key 和 verified preservation of all48 prior ledger entries. Root's separate audit checked28 contracts. Both bind the actual successful run51757257582; the read-only export run51759702841 added no proof credit.
+The earlier HeadGuards revision preserved ba00bada7e3133eb1cc911cfc7e8c77445390c09 as its direct parent. The independent audit rehashed all68 raw members, checked35 contracts, recomputed the exact object/trace replay key 和 verified preservation of all48 prior ledger entries. Root's separate audit checked28 contracts. Both bind the actual successful run51757257582; the read-only export run51759702841 added no proof credit.
 
-The [68-member map](headguards/RAW_MEMBER_PATHS.json), [transport manifest](headguards/EXPORT_MANIFEST.json) 和 [complete export log](headguards/export_51759702841.log) identify every selected raw member. All bytes reuse existing retained Git blobs. The original97-entry artifact index is preserved; this checkpoint does not claim every indexed member was selected for export. Resource sampling remains explicitly incomplete.
+The [68-member map](headguards/RAW_MEMBER_PATHS.json), [transport manifest](headguards/EXPORT_MANIFEST.json.raw) 和 [complete export log](headguards/export_51759702841.log) identify every selected raw member. All bytes reuse existing retained Git blobs. The original97-entry artifact index is preserved; this checkpoint does not claim every indexed member was selected for export. Resource sampling remains explicitly incomplete.
 
 The new [RootTwoTwoClosing source](sources/phase8/RightRoot22Closing.lean.txt), [source review](reviews/RootTwoTwoClosing_Source.json) 和 [handoff](phase8/ROOT_TWO_TWO_CLOSING_HANDOFF.json) remain uncompiled. They retain the actual closing-edge scope 和 pending SixBranch dependency. Their source-only review adds no theorem acceptance.
+
+## Historical manifest storage
+
+This revision has exact parent c4bf1085bbab5dd16661cccd73071889ec30e769. Four historical manifests keep their original Git blobs, SHA256 values 和 byte counts under a .json.raw suffix. This suffix is retained data under the existing catalog; the unchanged checkpoint audit selects .json manifest files, 和 the unchanged reference audit does not parse .raw as prose. No classifier, verifier, policy or source is edited.
+
+The two original input manifests remain available as [WidthFour raw input](width4/raw_artifact/input/reports/research/AAECRightWidthFourHosted/input_manifest.json.raw) 和 [HeadGuards raw input](headguards/raw_artifact/input/reports/research/AAECRightUniformHeadGuardsHosted/input_manifest.json.raw). Their RAW_MEMBER_PATHS records retain the original artifact member names 和 identify the new storage paths. The two export-manifest links above likewise retain exact original transport bytes. Their internal paths describe their historical inputs, not this report's active source tree.
+
+The outer manifest.json continues to hash every retained file, including these four raw records. All135 original raw members, acceptance records, failures, logs, source snapshots 和 prior state snapshots remain byte-identical. Only the four storage names 和 five current storage/index documents change.
+
+The prior data-only CI candidate e698bbccbc26baa08143904d1e351d42407adadf remains unactivated history. Its static path mismatch was discovered before any metadata job; no actual gate failure is claimed. A corresponding reviewed CI input must target this repaired report tree. Publication metadata gates remain pending.
