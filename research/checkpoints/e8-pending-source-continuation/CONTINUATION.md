@@ -1,27 +1,13 @@
-# E8 continuation — actual dependencies 和 source freezes preserved
+# P196 E8 continuation — checkpoint12
 
-P196 remains **UNDECIDED**. The accepted E8 ledger remains **21 modules /49 audited endpoints**. No source-only result or dependency-intake record adds mathematical credit.
+P196 remains UNDECIDED. `current_status_checkpoint12` in `STATE.json` supersedes prior live-status fields. Root execution remains active. Coordinate in issue505 before duplicating original evidence acquisition or native actions.
 
-## Current mathematical results 和 open claims
+The complete recovery copy is saved at https://chatgpt.com/space/page_5e950065559c8191b61cbc13987dc22f . Existing accepted21 modules49 endpoints remain reusable. All three D4 native suffix runs failed with out-of-memory diagnostics; their original terminal logs are saved exactly once. The27-source split128 repair preserves all original public1024 theorems; new sources remain UNCOMPILED. Failed-result collectors preserve earlier passed prefixes without replay.
 
-[LocalColumns02 original acceptance](https://github.com/taco-jpg/p196-algorithm/commit/289b850a9c19e775bfdaddaa1e4cd402e9bb2224) retains `right_cap_interior_step` 和 `returning_local_stencil`; strict compilation, official replay of the same object 和 both imported axiom audits passed. Audited axioms: `propext`, `Quot.sound`. These local equations support the pending Crop/Mixed/End/Lap four-module/eleven-endpoint cohort.
+The four-target source freeze has actual custody publication67b7ac26d8038ab366a1a0a3c0f1691feed83f32; actualsource4f5bea5f2aebf0efde3d213fd437dba868b46426, plan24db99c7c5d2b54a9b7ceb702ce70ea8a5a2adef77583907d56891c94f3d84cb. Native4target/11endpoint validation remains pending.
 
-Recurrence01 failed strict compilation on unused `hd` 和 unavailable `Function.Injective`; **zero new modules accepted**. The complete original failure is preserved. Exact three-site Source02 repair414ab57c/15426B has independent source/API review03c657c7 PASS; proof bodies, premises 和 four endpoint names remain unchanged. It is still **uncompiled**. Frontier owns source-preparation02 against the same accepted Tail616 dependency.
+Narrow sourcecollector51809292353 和 Recurrence02 receipt-recovery51809471291 are active at this checkpoint. The earlier recurrence collector succeeded, but prior-summary original-log acquisition could not be recovered from retained keys. Do not reacquire that original log; recover its exact receipt through the dedicated single-artifact publication.
 
-Narrow source0bcfbfee claims `returning_right_caps_width_at_least_two`, using accepted Mass/Period/EvenCharge. It is still **uncompiled**. Its source-freezer template has independent review7741c5a4 PASS; Spatial is binding the actual Even616 input below.
+MassCover, EvenTerminalBoundary 和 WidthTwoScalarObstruction are a reviewed3target/6endpoint source cohort. Periodic owns source preparation over unchanged actualLocal616; Spatial owns physical width-two composition. The genuine compatibleLocal+Even617 ancestry remains unresolved. No arbitrary-width cap exclusion or original196 bridge follows.
 
-## Actual dependency 和 source custody
-
-[Even616 publication cb575b09](https://github.com/taco-jpg/p196-algorithm/commit/cb575b09cd3cc2c0c44edc18fdceaf0c67913d15), root5491fe50, preserves the original successful intake51797876036 和 collector51800100512. All615 complete existing records are identical; the accepted EvenCharge module is the sole addition. Receiptf17a0c6f, map2d292110, plan04e6a00d; actual packed delta1f1e3dcf/71937617B in18 original slices. No failed Local01 or corrected Local02 is included. No accepted proof was rerun.
-
-[Combined depth-four source custody426975c7](https://github.com/taco-jpg/p196-algorithm/commit/426975c793e74ce4eeba7f74ce9e0d01d433e2db), root05e34def, preserves2538 original members from the three successful source preparations 和 collectors. Actual frozen sources are2bfe546a,1670508c,03f9906d for96/96/37 new targets. All229 selected source hashes, complete plans, actual646 dependency tuples 和 target orders match the reviewed scope. The same universal `D2Inverse` hypothesis remains; accepted first-four 和 D3 proofs are excluded from new execution. Periodic is binding native controls to those actual sources. No new depth-four target is accepted yet.
-
-## Active original custody
-
-Local616 metadata succeeded in run51799160201/job160138067668. Its independently reviewed collector51801250936/job160144753044 is active atae4ea1db. The future four consumers await its actual collected receipt/map/transport.
-
-Failed Recurrence01 result collector51801334315/job160145021969 is active ate96c1528, rootreviewf95fcef2. It preserves the original failed source/master/target artifacts; it does not rerun the failed proof or accept partial print output.
-
-Complete source/control packets, original logs, exact receipts, reviews 和 ownership are linked in STATE. Original terminal logs already captured must never be reacquired. Root owns the remaining original terminal captures 和 activations. Main remains organizer-owned.
-
-D13’s exact response remains decisive for scope: no physical Query15 supplier derives the fixed crop/clock/full-word cap equalities. The conditional literal-window exclusion supplies no physical cap embedding. Original196 entry, First228 witness 和 physical realization remain unresolved.
+Only root owns original logs, proof activation 和 custody/intake. Main remains organizer-owned. Continue actual mathematical composition, native repair, acceptance verification 和 publication; this checkpoint is an intermediate save.
