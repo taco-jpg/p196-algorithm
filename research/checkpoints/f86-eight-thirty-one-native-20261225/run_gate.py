@@ -25,9 +25,9 @@ ORIGINAL38_TARGETS = (
      "213b1bacedcb3ab8e0efcb01d1e5d595e160ccfb0114591784eb8f91bd4282db"),
 )
 ORIGINAL38_SCOPE = {"accepted_inputs": 38, "new_modules": 2, "new_endpoints": 2, "native_stages": 6}
-EXACT_TARGETS = (('P196.Actual196NongrowthAdjacency.OuterElevenTenEighthThirtyOneSupport', 'f720db97fbb6727ac0ad4615116a8bdca86714f65066d5675c3479caabb2ce1f', 'f792d74cce0a7779671fe84e460bd94289415caaa9d2354393ba34334f140125'),)
+EXACT_TARGETS = (('P196.Actual196NongrowthAdjacency.OuterElevenTenEighthThirtyOneSupport', 'fdb35f9f0e4ec4ff950a95d6c99d8fab51b725ab198b00c375317764cad97138', 'f792d74cce0a7779671fe84e460bd94289415caaa9d2354393ba34334f140125'),)
 EXACT_ENDPOINTS = {'P196.Actual196NongrowthAdjacency.OuterElevenTenEighthThirtyOneSupport': 'P196.Actual196NongrowthAdjacency.OuterElevenTenEighthThirtyOneSupport.actual196_0001000_ten_eighth_thirty_one_support'}
-EXACT_SOURCE_AUTHORITIES = {'P196.Actual196NongrowthAdjacency.OuterElevenTenEighthThirtyOneSupport': {'file': 'source_reviews/OuterElevenTenEighthThirtyOneSupport.json', 'bytes': 21452, 'sha256': 'c90d789e69c0771f59fbf706a350ea9035a1e80121a2b5a5c63acc2d2bca21cf', 'review_commit': '55be61e91ededee18dd459dcdc51f744956153db', 'candidate_commit': '0baee11f343f7d0db7f445bcd8515af73b59e153'}}
+EXACT_SOURCE_AUTHORITIES = {'P196.Actual196NongrowthAdjacency.OuterElevenTenEighthThirtyOneSupport': {'file': 'source_reviews/OuterElevenTenEighthThirtyOneSupport.json', 'bytes': 17492, 'sha256': '79d321016075cec9c917c5a0a76009c5f0f63cd5578e08e0f690c152d30d4a98', 'review_commit': 'aa7c865d47df83e5e449584d6cc022fa6bf34e88', 'candidate_commit': '39d887d0805f21fb72b3f7a9bab79dca91dd38c8'}}
 
 EXACT_TEN_HISTORY = "P196.Direct196Nongrowth.TenFifthSamePredecessors"
 EXACT_ADDITIONAL2 = (
@@ -35,7 +35,7 @@ EXACT_ADDITIONAL2 = (
     "P196.Direct196Nongrowth.Prefix1715SamePredecessor",
 )
 TASK = 'p196-r64-eight-thirty-one-native-43-1-1'
-BRANCH = 'research/f86-eight-thirty-one-native-20261225'
+BRANCH = 'research/f86-eight-thirty-one-retry1-native-20261225'
 SCOPE = {'accepted_inputs': 43, 'new_modules': 1, 'new_endpoints': 1, 'native_stages': 3}
 LIMITS = {"memory_bytes": 8589934592, "cpu_seconds": 1200,
           "wall_seconds": 1200, "cpus": 1, "stack_bytes": 67108864}
@@ -1009,34 +1009,71 @@ def preflight(packet, pins):
              and source_review["schema"] == 1 and source_review["status"] == "PASS_UNCOMPILED"
              and source_review["candidate"]["commit"] == authority["candidate_commit"]
              and source_review["source"]["sha256"] == target["source_sha256"]
+             and source_review["source"]["bytes"] == (packet / target["source_file"]).stat().st_size
              and source_review["audit"]["sha256"] == target["audit_sha256"]
+             and source_review["audit"]["bytes"] == (packet / target["audit_file"]).stat().st_size
              and source_review["endpoint"] == target["endpoints"][0]
              and source_review["exact_source_scope"] == {"new_modules": 1, "endpoints": 1}
              and source_review["original_contract"]["binders"] == 17
              and source_review["original_contract"]["premises"] == 14
-             and source_review["original_contract"]["additional_public_assumptions"] == 0
-             and source_review["original_contract"]["new_time_width_or_witness_premise"] is False
-             and source_review["literal_full_type_audit"]["full_type_equal"] is True
-             and source_review["literal_full_type_audit"]["example_count"] == 1
-             and source_review["literal_full_type_audit"]["fully_qualified_endpoint"] == target["endpoints"][0]
-             and source_review["literal_full_type_audit"]["print_axioms_target"] == target["endpoints"][0]
-             and source_review["literal_full_type_audit"]["imported_audit_execution"] == "NOT_PERFORMED"
-             and source_review["accepted_input_closure"]["accepted_inputs_at_candidate_freeze"] == 42
-             and source_review["accepted_input_closure"]["pending_inputs_at_candidate_freeze"] == 1
-             and source_review["accepted_input_closure"]["accepted42_manifest"]["sha256"] ==
-                 digest(packet / "original42/accepted_imports.json")
-             and source_review["frozen_pending_dependency"]["module"] == target["source_imports"][0]
-             and source_review["frozen_pending_dependency"]["source"]["sha256"] ==
-                 digest(packet / "accepted_eight42/OuterElevenTenEighthNinthCompatibility.lean")
-             and source_review["frozen_pending_dependency"]["audit"]["sha256"] ==
-                 digest(packet / "accepted_eight42/FullTypeAudit.lean")
-             and source_review["frozen_pending_dependency"]["object"] is None
-             and source_review["frozen_pending_dependency"]["native_acceptance"] is None
-             and source_review["limitations"]["source_acceptance"] is False
+             and source_review["original_contract"]["additional_assumptions"] == 0
+             and source_review["original_contract"]["same_original_type"] is True
+             and source_review["original_contract"]["literal_audit_equal"] is True
+             and source_review["bounded_repair"]["groups"] == 14
+             and source_review["bounded_repair"]["exact_forward_to_current"] is True
+             and source_review["bounded_repair"]["exact_inverse_to_original"] is True
+             and source_review["bounded_repair"]["original_source"]["sha256"] ==
+                 "f720db97fbb6727ac0ad4615116a8bdca86714f65066d5675c3479caabb2ce1f"
+             and source_review["bounded_repair"]["delta"]["sha256"] ==
+                 digest(packet / "introduction_linter_repair/SOURCE_REPAIR.json")
+             and source_review["prior_genuine_review"]["commit"] ==
+                 "55be61e91ededee18dd459dcdc51f744956153db"
+             and source_review["prior_genuine_review"]["sha256"] ==
+                 "c90d789e69c0771f59fbf706a350ea9035a1e80121a2b5a5c63acc2d2bca21cf"
+             and source_review["limitations"]["source_status"] == "UNCOMPILED"
+             and source_review["limitations"]["compiled_object"] is None
+             and source_review["limitations"]["native_acceptance"] is False
              and source_review["limitations"]["control_or_activation_approval"] is False
-             and all(source_review["limitations"][k] == "NOT_PERFORMED"
+             and all(source_review["verification"][k] == 0 for k in
+                     ("source_full_type_audit_execution", "Lean_processes", "official_checker_processes")),
+             "Genuine current bounded source/type repair review differs")
+        historical_path = packet / "source_packet/INDEPENDENT_SOURCE_REVIEW.json"
+        historical_review = read_json(historical_path)
+        need(digest(historical_path) == "c90d789e69c0771f59fbf706a350ea9035a1e80121a2b5a5c63acc2d2bca21cf"
+             and historical_path.stat().st_size == 21452
+             and historical_review["schema"] == 1 and historical_review["status"] == "PASS_UNCOMPILED"
+             and historical_review["candidate"]["commit"] == "0baee11f343f7d0db7f445bcd8515af73b59e153"
+             and historical_review["source"]["sha256"] == "f720db97fbb6727ac0ad4615116a8bdca86714f65066d5675c3479caabb2ce1f"
+             and historical_review["audit"]["sha256"] == target["audit_sha256"]
+             and historical_review["endpoint"] == target["endpoints"][0]
+             and historical_review["exact_source_scope"] == {"new_modules": 1, "endpoints": 1}
+             and historical_review["original_contract"]["binders"] == 17
+             and historical_review["original_contract"]["premises"] == 14
+             and historical_review["original_contract"]["additional_public_assumptions"] == 0
+             and historical_review["original_contract"]["new_time_width_or_witness_premise"] is False
+             and historical_review["literal_full_type_audit"]["full_type_equal"] is True
+             and historical_review["literal_full_type_audit"]["example_count"] == 1
+             and historical_review["literal_full_type_audit"]["fully_qualified_endpoint"] == target["endpoints"][0]
+             and historical_review["literal_full_type_audit"]["print_axioms_target"] == target["endpoints"][0]
+             and historical_review["literal_full_type_audit"]["imported_audit_execution"] == "NOT_PERFORMED"
+             and historical_review["accepted_input_closure"]["accepted_inputs_at_candidate_freeze"] == 42
+             and historical_review["accepted_input_closure"]["pending_inputs_at_candidate_freeze"] == 1
+             and historical_review["accepted_input_closure"]["accepted42_manifest"]["sha256"] ==
+                 digest(packet / "original42/accepted_imports.json")
+             and historical_review["frozen_pending_dependency"]["module"] == target["source_imports"][0]
+             and historical_review["frozen_pending_dependency"]["source"]["sha256"] ==
+                 digest(packet / "accepted_eight42/OuterElevenTenEighthNinthCompatibility.lean")
+             and historical_review["frozen_pending_dependency"]["audit"]["sha256"] ==
+                 digest(packet / "accepted_eight42/FullTypeAudit.lean")
+             and historical_review["frozen_pending_dependency"]["object"] is None
+             and historical_review["frozen_pending_dependency"]["native_acceptance"] is None
+             and historical_review["limitations"]["source_acceptance"] is False
+             and historical_review["limitations"]["control_or_activation_approval"] is False
+             and all(historical_review["limitations"][k] == "NOT_PERFORMED"
                      for k in ("source_compile", "official_replay", "imported_full_type_audit")),
              "Genuine exact31 source/type review or historical pending qualification differs")
+        need(source_review["literal_full_public_type"] == historical_review["literal_full_public_type"],
+             "Current repair changed the historically reviewed complete public type")
         source_text = (packet / target["source_file"]).read_text()
         audit_text = (packet / target["audit_file"]).read_text()
         marker = "theorem " + target["endpoints"][0].rsplit(".", 1)[1]
