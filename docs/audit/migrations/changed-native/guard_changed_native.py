@@ -17,8 +17,11 @@ import sys
 import types
 
 sys.dont_write_bytecode = True
-BASE = "f1456b7c541ac609c61e2124121ae82f9aeb8712"
-BASE_TREE = "442a418d6d6c27117a04800db6d00dfcf32f2279"
+BASE = "a24ad3757ad1ab3c31209641d54f2e554cbc8d93"
+BASE_TREE = "adcfb87b8fe34f504bdac219f819b9e730c0d13f"
+FROZEN_BASE = "f1456b7c541ac609c61e2124121ae82f9aeb8712"
+FROZEN_BASE_TREE = "442a418d6d6c27117a04800db6d00dfcf32f2279"
+PRIOR_REGISTRY_SHA256 = "274b1bb7dabdd65b23ef3545bdd42d7f7de7a3d8d408a1a803e24b6dcc07fba2"
 CANONICAL_FROZEN_TREE = "89f8e643cce4ff8a71b8b151a4cd8b390686ca9b"
 BRANCH = "refs/heads/maintenance/subject-migration-changed-native-20261225"
 INPUTS = {
@@ -26,6 +29,8 @@ INPUTS = {
         "eba7471764c0486024d78e75c852906b095f59526d7a9a111625e403ae9129fd"),
     "inputs/relocated106.json": (1245335, "b9d6d857e1b9425ea2fbcab78a6cfa84a3b2604b",
         "eb45ff9f07e75de9f563f35791603f62ad7ecb4c4f9d9d5b438990fd6a8c64de"),
+    "inputs/relocated8.json": (233089, "824af1ac781c619cdbf659762435a0dcb877f458",
+        "bd600d596f4606e3d4d75b971aca5042c26ef46dc0ba5c8b7d1cb330d9dade21"),
 }
 CONTROLS = {
     "run_phase.py": (15646, "97178672b32b88ac5ccc8b5c1aa600fdd5b7b4a4",
@@ -155,14 +160,26 @@ def capture(args):
     for name, pin in CONTROLS.items():
         checked(here / name, pin)
     inventory = parse(checked(here / "inputs/frozen-native-inputs.json", INPUTS["inputs/frozen-native-inputs.json"]))
-    packet = parse(checked(here / "inputs/relocated106.json", INPUTS["inputs/relocated106.json"]))
-    need(inventory["candidate_commit"] == BASE and inventory["candidate_tree"] == BASE_TREE,
+    prior_packet = parse(checked(here / "inputs/relocated106.json", INPUTS["inputs/relocated106.json"]))
+    packet = parse(checked(here / "inputs/relocated8.json", INPUTS["inputs/relocated8.json"]))
+    need(inventory["candidate_commit"] == FROZEN_BASE and inventory["candidate_tree"] == FROZEN_BASE_TREE,
          "Genuine frozen inventory differs")
-    need(packet["schema"] == "p196.c7eef-relocated-mathematical-inputs.v1"
-         and packet["isolated_candidate_interface"]["base_tree"] == CANONICAL_FROZEN_TREE,
-         "Original relocated packet context differs")
-    need(len(packet["files"]) == 106 and sum(r["role"] == "lean" for r in packet["files"]) == 90
-         and sum(r["role"] == "registry" for r in packet["files"]) == 16, "Input cohort differs")
+    need(prior_packet["schema"] == "p196.c7eef-relocated-mathematical-inputs.v1"
+         and prior_packet["isolated_candidate_interface"]["base_tree"] == CANONICAL_FROZEN_TREE,
+         "Original relocated106 packet context differs")
+    need(len(prior_packet["files"]) == 106
+         and sum(r["role"] == "lean" for r in prior_packet["files"]) == 90
+         and sum(r["role"] == "registry" for r in prior_packet["files"]) == 16,
+         "Retained input cohort differs")
+    need(packet["schema"] == "p196.2e2-relocated-eight-mathematical-inputs.v1"
+         and packet["source_cut"]["isolated_materialization_parent"] == BASE
+         and packet["source_cut"]["isolated_materialization_base_tree"] == BASE_TREE
+         and packet["source_cut"]["candidate_tree"] == args.candidate_tree
+         and len(packet["files"]) == 8
+         and sum(r["role"] == "lean" for r in packet["files"]) == 7
+         and sum(r["role"] == "registry" for r in packet["files"]) == 1
+         and packet["previous30_dependency_rows"] == prior_packet["existing_dependency_rows"],
+         "Exact second-cohort or preserved dependency binding differs")
     control = workspace / ".changed-control"
     need(git(control, "rev-parse", "HEAD").decode().strip() == execution["GITHUB_SHA"]
          and not git(control, "status", "--porcelain=v1", "--untracked-files=all"),
@@ -177,13 +194,28 @@ def capture(args):
     need(parents == [BASE] and git(root, "rev-parse", BASE + "^{tree}").decode().strip() == BASE_TREE,
          "Genuine baseline commit/tree/parent is unavailable")
     base, current = tree(root, BASE), tree(root, "HEAD")
+    need(git(root, "rev-parse", FROZEN_BASE + "^{tree}").decode().strip() == FROZEN_BASE_TREE,
+         "Original frozen commit/tree is unavailable")
+    frozen_tree = tree(root, FROZEN_BASE)
     expected = {r["path"]: r for r in inventory["repository_inputs"]}
     need(len(expected) == 7665, "Frozen tuple count differs")
     for path, row in expected.items():
-        need(base.get(path) == {k: row[k] for k in ("mode", "type", "git_blob")},
-             "Actual baseline tuple differs: " + path)
-    need({p for p in base if mathematical(p)} == {p for p in expected if mathematical(p)},
-         "Actual baseline mathematical input set differs")
+        need(frozen_tree.get(path) == {k: row[k] for k in ("mode", "type", "git_blob")},
+             "Actual original frozen tuple differs: " + path)
+    need({p for p in frozen_tree if mathematical(p)} == {p for p in expected if mathematical(p)},
+         "Original frozen mathematical input set differs")
+    wanted_base = dict(frozen_tree)
+    for row in prior_packet["files"]:
+        path = row["path"]
+        need(path not in wanted_base and path not in expected and row["mode"] == "100644",
+             "Prior106 source collides with the genuine original tree")
+        need(identity(row["complete_utf8"].encode()) ==
+             {k: row[k] for k in ("bytes", "git_blob", "sha256")}, "Prior106 body pin differs")
+        expected[path] = {"path": path, "type": "blob",
+            **{k: row[k] for k in ("bytes", "git_blob", "sha256", "mode")}}
+        wanted_base[path] = {k: expected[path][k] for k in ("mode", "type", "git_blob")}
+    need(base == wanted_base and len(expected) == 7771,
+         "Immediate a24ad baseline is not exactly the genuine f145 tree plus retained106")
     additions = {}
     for row in packet["files"]:
         path = row["path"]
@@ -195,7 +227,7 @@ def capture(args):
             **{k: row[k] for k in ("bytes", "git_blob", "sha256", "mode")}}
     wanted_tree = dict(base)
     wanted_tree.update({p: {k: r[k] for k in ("mode", "type", "git_blob")} for p, r in additions.items()})
-    need(current == wanted_tree, "Whole isolated candidate is not exactly genuine f145 plus106")
+    need(current == wanted_tree, "Whole isolated candidate is not exactly genuine a24ad plus8")
     expected.update(additions)
     tuples = []
     verified_helpers = {}
@@ -207,10 +239,14 @@ def capture(args):
         tuples.append(row)
         if path in ("tools/lean_source.py", "tools/registry_fragments.py"):
             verified_helpers[path] = raw
-    for dep in packet["existing_dependency_rows"]:
+    for dep in prior_packet["existing_dependency_rows"]:
         row = expected.get(dep["new_path"])
         need(row is not None and all(row[k] == dep["frozen_f145_identity"][k]
              for k in ("bytes", "git_blob", "sha256", "mode")), "Frozen dependency changed")
+    for dep in packet["existing_dependency_rows"]:
+        row = expected.get(dep["new_path"])
+        need(row == dep["base_a24ad_identity"] and dep["new_path"] in base,
+             "Exact frozen/prior106 direct dependency changed")
     registry = module("registry_fragments", root / "tools/registry_fragments.py",
                       verified_helpers["tools/registry_fragments.py"])
     lexical = module("lean_source", root / "tools/lean_source.py", verified_helpers["tools/lean_source.py"])
@@ -218,8 +254,8 @@ def capture(args):
                       checked(root / "tools/check_composed_evidence.py", CONSUMER))
     snap = consumer.snapshot(root)
     math = {p: r["git_blob"] for p, r in expected.items() if mathematical(p)}
-    need(snap["input_git_blob_sha1"] == math and len(math) == 7767 and len(tuples) == 7771
-         and len(snap["source_modules_sha256"]) == 7138 and len(snap["registry"]["projects"]) == 625,
+    need(snap["input_git_blob_sha1"] == math and len(math) == 7775 and len(tuples) == 7779
+         and len(snap["source_modules_sha256"]) == 7145 and len(snap["registry"]["projects"]) == 626,
          "Exact current native/mathematical universe differs")
     need(snap["toolchain"] == inventory["runtime_pins"]["TOOLCHAIN"]
          and sorted(snap["registry"]["allowed_axioms"]) == ["Classical.choice", "Quot.sound", "propext"],
@@ -243,9 +279,9 @@ def capture(args):
         name, project = registry.parse_fragment(raw.decode(), path)
         need(name not in old["projects"], "Duplicate baseline project")
         old["projects"][name] = project
-    need(offset == len(batch) and len(fragments) == 609 and len(old["projects"]) == 609
+    need(offset == len(batch) and len(fragments) == 625 and len(old["projects"]) == 625
          and hashlib.sha256(json.dumps(old, sort_keys=True).encode()).hexdigest()
-             == inventory["expected_native_report_identity_fields"]["registry_sha256"],
+             == PRIOR_REGISTRY_SHA256,
          "Genuine baseline registry incomplete or different")
     new_projects = {}
     for row in packet["files"]:
@@ -254,7 +290,7 @@ def capture(args):
             need(name not in old["projects"] and name not in new_projects, "New registry project collides")
             new_projects[name] = entry
     need(snap["registry"]["projects"] == {**old["projects"], **new_projects},
-         "Current contracts are not exactly the unchanged old contracts plus15")
+         "Current contracts are not exactly the unchanged625 contracts plus1")
     imports = []
     for row in packet["files"]:
         if row["role"] != "lean":
@@ -293,7 +329,7 @@ def main():
             "new_imports": imports, "native_verification": "not-run",
             "original_path_acceptance_reused": False})
         print(json.dumps({"input_preflight": "passed", "native_acceptance": False,
-                          "candidate_commit": args.candidate_commit, "native_inputs": 7771}, sort_keys=True))
+                          "candidate_commit": args.candidate_commit, "native_inputs": 7779}, sort_keys=True))
         return 0
     before_raw, _ = read(out / "candidate-input-snapshot.json", 8 << 20)
     before = parse(before_raw)
@@ -323,8 +359,8 @@ def main():
         need(report[field] == snap[field], "Report source snapshot differs: " + field)
     expected_endpoints = sum(len(p["endpoints"]) for p in snap["registry"]["projects"].values())
     need(report["registry_sha256"] == hashlib.sha256(json.dumps(snap["registry"], sort_keys=True).encode()).hexdigest()
-         and report["registered_projects"] == 625 and report["registered_endpoint_entries"] == expected_endpoints
-         and expected_endpoints == 12897, "Report registry scope differs")
+         and report["registered_projects"] == 626 and report["registered_endpoint_entries"] == expected_endpoints
+         and expected_endpoints == 12925, "Report registry scope differs")
     for field in ("verification_script_sha256", "verification_support_sha256", "allowed_axioms"):
         need(report[field] == inventory["expected_native_report_identity_fields"][field],
              "Verifier/support/policy differs")
@@ -336,8 +372,15 @@ def main():
     consumer.validate_phases(report, "new relocated-identity extension")
     new_modules = {r["path"][5:-5].replace("/", ".") for r in packet["files"] if r["role"] == "lean"}
     new_projects = {next(iter(parse(r["complete_utf8"].encode()))) for r in packet["files"] if r["role"] == "registry"}
-    need(new_modules <= set(report["requested_build_modules"]) <= set(snap["source_modules_sha256"])
-         and new_projects <= set(report["requested_audit_projects"]), "New scope not completely selected")
+    need(new_modules == set(report["requested_build_modules"])
+         and len(report["requested_build_modules"]) == 7
+         and new_projects == set(report["requested_audit_projects"])
+         and len(report["requested_audit_projects"]) == 1
+         and set(report["endpoint_audits"]) == new_projects
+         and report["phases"]["build"]["selected_module_count"] == 7
+         and report["phases"]["kernel_replay"]["module_count"] == 7
+         and report["phases"]["axioms"]["endpoint_entries_checked"] == 28,
+         "Exact new7 build/replay and one28-endpoint audit scope differs")
     for name, audit in report["endpoint_audits"].items():
         need(audit["requested"] == snap["registry"]["projects"][name]["endpoints"],
              "Audited endpoint contract differs")
@@ -364,7 +407,7 @@ def main():
         "selected_audit_projects": report["requested_audit_projects"],
         "kernel_replay": report["phases"]["kernel_replay"],
         "endpoint_entries_checked": report["phases"]["axioms"]["endpoint_entries_checked"],
-        "composition": "Pending genuine fresh full archive plus this exact raw extension through the unchanged checker.",
+        "composition": "Pending genuine fresh full archive, exact prior106 raw extension, then this second raw extension through the unchanged checker.",
         "full_baseline_run_duplicated": False, "old_path_acceptance_relabelled": False,
         "whole_repository_organization": "pending", "main_publication": "not-performed", "P196": "unresolved"}
     put(out / "changed-native-receipt.json", receipt)
