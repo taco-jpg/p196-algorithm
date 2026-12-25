@@ -84,6 +84,44 @@ private theorem postgrowth_third_mask
     List.contains_iff_mem.mp hm
   simpa only [hx2] using hmem
 
+private theorem third_residual_scalar
+    (f c out : Nat) (hf : f ≤ 18) (hc : c ≤ 1)
+    (h8 : 8 ≤ f) (hne : f ≠ 10)
+    (hformula : out = f % 10 + (8 + (f + c) / 10) % 10)
+    (hmask : out ∈ [9, 14, 15, 16, 17]) :
+    f ∈ [8, 9, 15, 16, 17, 18] ∧
+      (f = 9 → c = 0) ∧ out ∈ [14, 15, 16, 17] := by
+  have hquot : (f + c) / 10 ≤ 1 := by omega
+  have hhigh : (8 + (f + c) / 10) % 10 = 8 + (f + c) / 10 :=
+    Nat.mod_eq_of_lt (by omega)
+  rw [hhigh] at hformula
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hmask
+  by_cases hf9 : f ≤ 9
+  · have hrem : f % 10 = f := Nat.mod_eq_of_lt (by omega)
+    rw [hrem] at hformula
+    refine ⟨?_, ?_, ?_⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false]
+      omega
+    · intro h9
+      omega
+    · simp only [List.mem_cons, List.not_mem_nil, or_false]
+      omega
+  · have hf11 : 11 ≤ f := by omega
+    have hquot1 : (f + c) / 10 = 1 := by omega
+    have hfloor : f / 10 = 1 := by omega
+    have hrem : f % 10 + 10 = f := by
+      have he := Nat.mod_add_div f 10
+      rw [hfloor] at he
+      simpa only [Nat.mul_one] using he
+    rw [hquot1] at hformula
+    refine ⟨?_, ?_, ?_⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false]
+      omega
+    · intro h9
+      omega
+    · simp only [List.mem_cons, List.not_mem_nil, or_false]
+      omega
+
 private theorem third_residual_from_mask
     (q : Nat → Nat) (L : Nat) (ha : Admissible L q) (hL : 3 ≤ L)
     (hg : carry q L = 1) (h0 : q 0 = 10) (h1 : q 1 = 8)
@@ -101,16 +139,13 @@ private theorem third_residual_from_mask
   simp only [Nat.sub_sub, Nat.reduceAdd] at hback
   have hd := folded_delay_update q L 1 hi1 ha.2.2.2.1
   simp only [Nat.sub_sub, Nat.reduceAdd, h1, hback] at hd
-  have he := folded_emission_overflow q L 2 hi2 hg
-  rw [c2, Nat.add_zero, hd] at he
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hmask
-  refine ⟨?_, ?_, ?_⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false]
-    omega
-  · intro h9
-    omega
-  · simp only [List.mem_cons, List.not_mem_nil, or_false]
-    omega
+  have he : nextColumns q L 2 =
+      q 2 % 10 + (8 + (q 2 + carry q (L - 3)) / 10) % 10 := by
+    have he' := folded_emission_overflow q L 2 hi2 hg
+    rw [c2, Nat.add_zero, hd] at he'
+    exact he'
+  exact third_residual_scalar (q 2) (carry q (L - 3))
+    (nextColumns q L 2) hq hb h8 hne he hmask
 
 theorem first_hit_same_tuple_prior_eleven_third_residual
     (t L : Nat) (d : Nat → Nat) (ht : 110 ≤ t)
