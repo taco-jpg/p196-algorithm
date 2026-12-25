@@ -1,10 +1,10 @@
 # Branch consolidation — 2026-12-24
 
-The receipt retains **828 observed branch names**, including `main`, and **15 live refs** at this observation.
+The receipt retains **828 observed branch names**, including `main`, and **14 live refs** at this observation.
 
 All recorded branch tips remain reachable through Git history. The active source tree comes from main; historical candidate acceptance is not inferred.
 
-Snapshot main: `e14436b280d4c4619aa525f73ff694eb99495587`.
+Snapshot main: `d92c5fb3e6798390124c014f014018237e1c839d`.
 
 The exact receipt is [branch-consolidation-2026-12-24.json](branch-consolidation-2026-12-24.json). It retains earlier observed tips, including retired and moved refs. Reviewed workflow exceptions are unchanged.
 
@@ -343,7 +343,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/d13-eleven-sixteen-chain-ci` | [b13a5031c5ac](https://github.com/taco-jpg/p196-algorithm/tree/b13a5031c5ace08344b5a7f7d65e7b4e7969cbe3) | no |
 | branch `research/d13-eleven-sixteen-high-tail-chain-ci` | [12f63ec9c91c](https://github.com/taco-jpg/p196-algorithm/tree/12f63ec9c91c6905c06cb66a7f0c31751ab9b44f) | no |
 | branch `research/d13-eleven-sixteen-literal-ci` | [03c3fe7f408c](https://github.com/taco-jpg/p196-algorithm/tree/03c3fe7f408c74f204ddd1d5d5643ef9be738b35) | no |
-| branch `research/d13-encoded-even-shifted-chain-ci` | [8de1e1cbb568](https://github.com/taco-jpg/p196-algorithm/tree/8de1e1cbb568b2dd7dc94c119e0feca160c03970) | yes |
+| branch `research/d13-encoded-even-shifted-chain-ci` | [39e6c02ad9c1](https://github.com/taco-jpg/p196-algorithm/tree/39e6c02ad9c1b4bfe6359ea98ce3caaa79c13e7b) | yes |
 | branch `research/d13-even-four-six-ci` | [44bbb0fee0b7](https://github.com/taco-jpg/p196-algorithm/tree/44bbb0fee0b780a70a5f92397b8ccfbea0bb4a34) | no |
 | branch `research/d13-even-nine-five-ci` | [c3bbd08bf977](https://github.com/taco-jpg/p196-algorithm/tree/c3bbd08bf977116aa9d915ad949d95dac28b91cf) | no |
 | branch `research/d13-even-nine-interval-ci` | [348579ef6500](https://github.com/taco-jpg/p196-algorithm/tree/348579ef6500c3fbc5f3a56820a1d4c814374ff8) | no |
@@ -773,7 +773,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/serotine91-five-prefix-controls-verify-20261224` | [fb856f8005a5](https://github.com/taco-jpg/p196-algorithm/tree/fb856f8005a5c2441cf6958bbc979d2ed4a9aa3f) | no |
 | branch `research/serotine91-fixed-incoming-higher-lift-verify-20261224` | [be63eb254397](https://github.com/taco-jpg/p196-algorithm/tree/be63eb25439769a85c83e661575dde54cf2edf5f) | no |
 | branch `research/serotine91-fixed-incoming-seven-lift-verify-20261224` | [cd66887d2292](https://github.com/taco-jpg/p196-algorithm/tree/cd66887d229277cbb93eec7e089219a32f68f3cd) | no |
-| branch `research/serotine91-fixed-seven-terminal-verify-20261224` | [c2b95331457a](https://github.com/taco-jpg/p196-algorithm/tree/c2b95331457abbfdc4e4a00996ec49f333866d2d) | yes |
+| branch `research/serotine91-fixed-seven-terminal-verify-20261224` | [c2b95331457a](https://github.com/taco-jpg/p196-algorithm/tree/c2b95331457abbfdc4e4a00996ec49f333866d2d) | no |
 | branch `research/serotine91-fixed-six-cycle-verify-20261224` | [9f1e0470ca8a](https://github.com/taco-jpg/p196-algorithm/tree/9f1e0470ca8a7047e8ad416388f5ace23b5359c9) | no |
 | branch `research/serotine91-focused-eleven-clock0000111-verify-20261224` | [8ef3122caca3](https://github.com/taco-jpg/p196-algorithm/tree/8ef3122caca3de98ab63a6afba65a0ca3f9f99ba) | no |
 | branch `research/serotine91-focused-eleven-clock10000111-verify-20261224` | [1713317b3477](https://github.com/taco-jpg/p196-algorithm/tree/1713317b347744a3fe5c61fb0582b74c6a28f928) | no |
