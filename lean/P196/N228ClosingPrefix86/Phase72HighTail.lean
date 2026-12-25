@@ -31,7 +31,28 @@ private theorem phase72_head14_inverse (a g : Nat)
   have hg_cases : g=0 ∨ g=1 := by omega
   rcases hg_cases with rfl | rfl
   · simp only [Nat.add_zero] at h
-    omega
+    have hq_cases : (a+1)/10=0 ∨ (a+1)/10=1 := by omega
+    have hr_cases : a/10=0 ∨ a/10=1 := by omega
+    have hdec := Nat.mod_add_div (a+1) 10
+    rcases hq_cases with hq | hq
+    · rcases hr_cases with hr | hr
+      · rw [hr] at h
+        rw [hq] at hdec
+        exact Or.inl (by omega)
+      · rw [hr] at h
+        rw [hq] at hdec
+        have ha4 : a=4 := by omega
+        subst a
+        simp at hr
+    · rcases hr_cases with hr | hr
+      · rw [hr] at h
+        rw [hq] at hdec
+        have ha15 : a=15 := by omega
+        subst a
+        simp at hr
+      · rw [hr] at h
+        rw [hq] at hdec
+        exact Or.inr (by omega)
   · omega
 
 private theorem phase72_14159_inverse (a b c k : Nat)
