@@ -1,0 +1,168 @@
+name: P196 accepted509 completion38
+'on':
+  push:
+    branches:
+      - research/ffba-completion38-20261224
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ffba-completion38
+  cancel-in-progress: false
+jobs:
+  restore-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+      P196_PACKET: research/checkpoints/ffba-left-tail-verified52/completion38-hosted-20261224
+      P196_SOURCE: research/checkpoints/ffba-left-tail-verified52/completion38-source-20261224
+      P196_INTAKE: research/checkpoints/ffba-left-tail-verified52/accepted509-hosted-restoration-20261224
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 10
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            research/checkpoints/ffba-left-tail-verified52/completion38-hosted-20261224
+            research/checkpoints/ffba-left-tail-verified52/completion38-source-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted509-hosted-restoration-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted506-intake-controls-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted222-artifact-inventory-preparation-20261224
+      - name: Check fixed sources and controllers before execution
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ast,hashlib,json,os,pathlib,subprocess,sys
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          raw=(packet/"control_manifest.json").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="87f6bbaab19317d6de795c4b2fdff074fa9bee00732c455942ab5885205588ee"
+          control=json.loads(raw)
+          for row in control["files"]:
+              p=pathlib.Path(row["path"]);b=p.read_bytes()
+              assert len(b)==row["bytes"] and hashlib.sha256(b).hexdigest()==row["sha256"],str(p)
+              if p.suffix==".py":ast.parse(b,filename=str(p))
+          subprocess.run([sys.executable,str(packet/"validate_static.py"),"--checkout",os.environ["GITHUB_WORKSPACE"],
+              "--packet",str(packet),"--control-sha256","87f6bbaab19317d6de795c4b2fdff074fa9bee00732c455942ab5885205588ee",
+              "--output",str(pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_completion38_static_validation.json")],check=True)
+          PY
+      - name: Download the two exact original artifacts
+        timeout-minutes: 20
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,importlib.util,os,pathlib
+          base=pathlib.Path(os.environ["P196_PACKET"]).parent
+          helper=base/"accepted222-artifact-inventory-preparation-20261224/inventory.py"
+          assert hashlib.sha256(helper.read_bytes()).hexdigest()=="904ed9a93afd0451d2ce4c894a4738cce52cabbc2d9759cbac70f492dd384fbb"
+          spec=importlib.util.spec_from_file_location("pinned_downloader",helper)
+          module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+          directory=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_completion38_inputs"
+          directory.mkdir()
+          items=[{"id":17860712870,"size_in_bytes":153528871,"sha256":"c4db6749790229c5ad5781f816f1c6cd2e630cf7046b4861e15560def4a7cca1"},
+                 {"id":17860608186,"size_in_bytes":560416578,"sha256":"52623f15a4f977229e2ee7c4fedd8725fa497917a99cd3ec2ba3a066f51b2d38"}]
+          for item in items:
+              status=module.download_artifact("taco-jpg/p196-algorithm",item,directory/(str(item["id"])+".zip"),os.environ["P196_GITHUB_TOKEN"])
+              print(item["id"],status,flush=True)
+          PY
+      - name: Install the exact existing runtime without tool execution
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$P196_PACKET/install_runtime36.py" --runtime-zip "$RUNNER_TEMP/p196_completion38_inputs/17860608186.zip" 2>&1 | tee "$RUNNER_TEMP/p196_completion38_runtime_install.log"
+      - name: Restore only the three inaccessible accepted object payloads
+        timeout-minutes: 70
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$P196_INTAKE/restore_native37_objects.py" \
+            --archive "$RUNNER_TEMP/p196_completion38_inputs/17860712870.zip" \
+            --runtime /dev/shm/p196-native-runtime36 \
+            --runtime-manifest /dev/shm/p196-native-runtime36-files_manifest.json \
+            --work /dev/shm/p196-exact506-completion37 \
+            2>&1 | tee "$RUNNER_TEMP/p196_completion38_three_object_restoration.log"
+      - name: Reuse the exact509 restored pairs with metadata-only intake
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$P196_PACKET/completion38_runner.py" prepare \
+            --prior-artifact /dev/shm/p196-exact506-completion37 \
+            --target-package "$P196_SOURCE" \
+            --work "$RUNNER_TEMP/p196_exact509_completion38" \
+            --lean /dev/shm/p196-native-runtime36/lean4/bin/lean \
+            --checker /dev/shm/p196-native-runtime36/checker/.lake/build/bin/lean4checker \
+            2>&1 | tee "$RUNNER_TEMP/p196_completion38_prepare.log"
+      - name: Verify41 new modules and97 endpoints
+        timeout-minutes: 190
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,os,pathlib,subprocess,sys
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          work=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_exact509_completion38"
+          plan=hashlib.sha256((work/"plan.json").read_bytes()).hexdigest()
+          subprocess.run([sys.executable,str(packet/"completion38_runner.py"),"targets",
+              "--work",str(work),"--plan-sha256",plan],check=True)
+          PY
+      - name: Preserve full accepted objects and every new outcome
+        if: always()
+        timeout-minutes: 20
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,shutil
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          bundle=temp/"p196_completion38_bundle";bundle.mkdir()
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          for env,name in [("P196_PACKET","published_controls"),("P196_SOURCE","published_sources"),("P196_INTAKE","published_intake")]:
+              p=pathlib.Path(os.environ[env])
+              if p.is_dir():shutil.copytree(p,bundle/name)
+          manifest=packet/"control_manifest.json"
+          if manifest.is_file():
+              for row in json.loads(manifest.read_bytes())["files"]:
+                  p=pathlib.Path(row["path"]);target=bundle/"execution_inputs"/row["path"]
+                  if p.is_file():target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,target)
+          workflow=pathlib.Path(".github/workflows/ffba-completion38.yml")
+          if workflow.is_file():shutil.copyfile(workflow,bundle/"workflow.yml.txt")
+          roots=[(pathlib.Path("/dev/shm/p196-exact506-completion37"),"restored_original509"),
+                 (temp/"p196_exact509_completion38","new_proof_gate")]
+          for p,name in roots:
+              if p.is_dir():shutil.copytree(p,bundle/name,symlinks=True)
+          metadata=bundle/"runtime_and_workflow_records";metadata.mkdir()
+          for p in sorted(temp.glob("p196_completion38_*.json"))+sorted(temp.glob("p196_completion38_*.log")):
+              if p.is_file():shutil.copyfile(p,metadata/p.name)
+          for name in ["p196-native-runtime36-files_manifest.json","p196-native-runtime36-install-receipt.json"]:
+              p=pathlib.Path("/dev/shm")/name
+              if p.is_file():shutil.copyfile(p,metadata/name)
+          receipts=[]
+          for root,name in roots:
+              if not root.is_dir():continue
+              for leaf in ["recovery_receipt.json","reuse_prepare_status.json","prepare_status.json","intake.json","new_target_gate/receipt.json"]:
+                  p=root/leaf
+                  if p.is_file():receipts.append((name+"/"+leaf,p))
+              for p in sorted((root/"lean/verification").glob("*/*/receipt.json")):
+                  receipts.append((name+"/"+str(p.relative_to(root)),p))
+          for name,p in receipts:
+              raw=p.read_bytes()
+              print("RECEIPT_SHA256 "+hashlib.sha256(raw).hexdigest()+" "+name)
+              print("BEGIN_FULL_RECEIPT "+name);print(raw.decode(),end="" if raw.endswith(b"\n") else "\n");print("END_FULL_RECEIPT "+name)
+          print("RECOVERY_ADDS_NO_ACCEPTANCE;INDIVIDUAL_NEW_PASSES_ONLY;P196_UNDECIDED")
+          PY
+      - name: Save complete original and new proof records
+        if: always()
+        timeout-minutes: 15
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-accepted509-completion38-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_completion38_bundle
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 90
