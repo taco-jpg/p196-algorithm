@@ -143,6 +143,10 @@ def selected(name):
         return True
     if name in {prefix + entry for prefix in COMPILE_ROOTS for entry in COMPILE_MEMBERS}:
         return True
+    hosted_prefix = ROOT_STAGE + 'hosted_first_compile/'
+    if name.startswith(hosted_prefix) and '/' not in name[len(hosted_prefix):] and \
+            name.endswith(('.json', '.log')):
+        return True
     return any(name.startswith(prefix) and '/' not in name[len(prefix):] and
                name.endswith(('.json', '.log')) for prefix in CHECKOUTS)
 
