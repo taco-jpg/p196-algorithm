@@ -1,0 +1,3 @@
+import P196.CausalPastResidualFiveWitness
+#print axioms P196.CausalPastResidualFiveWitness.witness_residual_and_seed_residues
+#print axioms P196.CausalPastResidualFiveWitness.witness_first_palindrome_at_four

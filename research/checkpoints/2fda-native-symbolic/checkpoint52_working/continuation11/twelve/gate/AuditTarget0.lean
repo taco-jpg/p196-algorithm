@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkEighteenTwelveClosing
+#print axioms NeutralNineCap.EightBulkEighteenTwelveClosing.returning_full_eighteen_twelve_closing_profile
+#print axioms NeutralNineCap.EightBulkEighteenTwelveClosing.returning_cap_eighteen_twelve_closing_profile
