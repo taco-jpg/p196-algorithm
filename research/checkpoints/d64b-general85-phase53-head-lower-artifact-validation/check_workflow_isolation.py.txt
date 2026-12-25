@@ -1,0 +1,22 @@
+import pathlib,json,hashlib,yaml
+D=pathlib.Path('/workspace/library-files/.scratch-d64b-phase53-head-lower-intake/context')
+p=D/'parent_workflows.json'; raw=p.read_bytes()
+assert hashlib.sha256(raw).hexdigest()=='d48b8e886548b0af8488b1aefd8f4278f3f3125f578ca0c8534e72adabaefe0c'
+x=json.loads(raw); branch=x['intake_branch']; rows={}
+for name,item in x['workflows'].items():
+ b=item['raw'].encode(); assert hashlib.sha256(b).hexdigest()==item['identity']['sha256']
+ assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==item['identity']['git_blob']
+ doc=yaml.safe_load(item['raw']); on=doc.get('on',doc.get(True))
+ if isinstance(on,dict) and 'push' in on:
+  push=on['push']; assert isinstance(push,dict) and isinstance(push.get('branches'),list),name
+  filters=push['branches']; assert all(isinstance(s,str) and not any(c in s for c in '*?[]!\\') for s in filters),(name,filters)
+  assert branch not in filters,name
+  rows[name]={'identity':item['identity'],'push_branches':filters,'new_intake_branch_matches':False,'literal_filters_only':True}
+ else:
+  assert isinstance(on,dict) and 'push' not in on,name
+  rows[name]={'identity':item['identity'],'push_present':False,'new_intake_branch_matches':False}
+assert len(rows)==35
+out={'schema':'phase53-first-intake-inherited-workflow-isolation-v1','status':'PASS_35_INHERITED_WORKFLOWS_EXCLUDE_INTAKE_BRANCH','parent':x['canonical_parent'],'branch':branch,'raw_workflow_pack':{'git_blob':'4fa7997cae5ae07741186a5271507cc479776577','sha256':'d48b8e886548b0af8488b1aefd8f4278f3f3125f578ca0c8534e72adabaefe0c','bytes':len(raw)},'workflows':rows,'new_owned_workflow_required':True,'ref_mutations':0,'compiler_invocations':0}
+body=(json.dumps(out,indent=2)+'\n').encode()
+with (D/'workflow_isolation.json').open('xb') as f:f.write(body)
+print(json.dumps({'status':out['status'],'bytes':len(body),'sha256':hashlib.sha256(body).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(body)).encode()+b'\0'+body).hexdigest()}))
