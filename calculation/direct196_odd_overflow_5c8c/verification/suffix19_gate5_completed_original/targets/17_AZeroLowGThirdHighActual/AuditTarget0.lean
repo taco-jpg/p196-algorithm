@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroLowGThirdHighActual
+#print axioms Direct196Overflow.AZeroLowGThirdHighActual.physical_third_ports_high_H_two_columns_impossible
