@@ -1,23 +1,23 @@
-# P196 continuation — checkpoint91
+# P196 checkpoint92
 
-P196 and ordinary decimal196 remain unresolved. Freeze: 2026-12-25 19:32:48 UTC. Parent: 72106ae063c6dc5809af3a9bbf9a0e7e07cdb701.
+Frozen 2026-12-25 19:52:51 UTC. P196 and ordinary196 remain unresolved. Parent 189c9f470bd6b3ae2e8e1e83c611722b20b852b2.
 
-## Actual mathematical work
+## Mathematical work
 
-R5 EarlierNinth sourceb4a20 now has complete independent source review971736; final packet00cb24061e97ca8567225ca2344ee4d511c9a820. Generic13 source793519 likewise has full review9aa68 and final2fbd8912e9d3bbc480f93f342a7dc234b4978a53. Both remain uncompiled/unreplayed as complete modules. Source-qualified totals178 modules/239 endpoints/534 canonical previews.
+The complete original20 low-core Lean adapter39171f489b367a417078f4583e081823dad78aae passed independent complete source/math/API/seven-file reviewa6e3368b85eb4306d6653546634781d0bdcaf49c, comparison5c524268134769c7e8ca1515175e5ac9e7e3467c. Final packetbff8ae51f91dd27f4ba5d7a2a1ebfa9ed1535810 is source-qualified but full-module uncompiled/unreplayed. Original caps,b=0/80/160,Q20.take4=[12,15,9,3],Q20[4]∈{3,12},Q20[5]∈{5,14} force Q19.take3=[6,7,9],Q18.take3=[1,15,12],Q17.take3=[10,7,6],H17(3)=0. The incompatible high history contradicts the existing physical stationary dual-nine theorem at actual18 depth6. All23 private legacy copies and8 scalar adaptations are exact. Eight extracted scalars compiled without reported axioms in a reported4.19 diagnostic runtime whose distribution provenance remains unauthenticated.
 
-New original18/19 work is preserved in phase31-r5-earlier-ancestry. All8 finite scalar lemmas compiled in the recovered Lean4.19 diagnostic runtime and report no axioms. The complete preliminary argument rules out the high original19[6,7,14] case from original20 first4[12,15,9,3],fifth3/12,sixth5/14, using the SAME actual18 dual-nine contradiction. The full actual-cap adapter remains to be written. ARGUMENT.md states its exact remaining bindings. No cap theorem is admitted.
+Frontier complete first-A1 sourcec41ceeaf406a9c838591b3416bc6bd2b5e7a1df3 and its six-file packet1b7283a8f49c4f608ab2f20875e8cf2291dbaabf are saved pending independent peer and native checks. Q13 first4[8,6,6,8] forces original12/11 prefixes and actual11 carries. This is not a whole-A1 exclusion.
 
-The executable ancestry diagnostic retains all5344 original16..20 histories and all9012 distinct original9 prefixes. It narrows phase20 to[12,15,9,3,3,14,2,16] or[12,15,9,3,12,14,11,16], but both survive. This is computational evidence, not a Lean-verified restriction or a full-cap witness.
+The phase53 owner answered the central-issue question: staged horizon16/20 chains retain155 distinct five-prefixes across8 nonempty second/third pairs, with1129 six-extensions. Complete sourcece84630eb8708e1a552870989f01ebdc141c8139 and42 finite certificates remain uncompiled. Root supplied exact one-body Std proof patch238990d8ac619d25cf8e1be7ff3a5a845d982a34 after an actual missing-by_contra diagnostic; the isolated replacement guard projection compiled. No R5 connection or cap converse is claimed. Original owner retains native/publication work.
 
-## Actual native work
+## Native work and custody
 
-Accepted foundation remains191 modules/1337 outputs/6639 ledger. Never repeat its successful compiler or replay work.
+Native26 repaired gate5d53fd7b7acde66d662b0f0cd4dddde3affa12ff is activated; root full parent/tree/two-file-delta/config/workflow/ref readbacks passed. It preserves one unreplayed SevenFour object and builds25 sources, with26 first replays,35 audits and97 mandatory fixtures. Accepted ledger6639 becomes6665 only after complete success.
 
-Fresh4 source dd6143 ran: all81 fixtures/current lexical/maintenance/191 installation passed; HighTail50c51 compiled3.3937175419999903s, LowTail28b64.477362075999963s, LowProfilesb15b62.65686593600003s. They are unreplayed. TwoFivee6a2 failed2.2889518339999313s at two omega goals. Narrow successor28988 replaces only those goals by an exact38-case kernel proof. Full source peer23a9 and the extracted scalar diagnostic passed; complete successor module/native not yet run. Runtime alone owns original3-object custody and costs.
+Next8 placement-only repaird38dc109b204cd2f3b33c71e243ef04d9c7a75e5 is active, run51837402426/job160260021169. Its prior2b7 run failed before native because a composed ledger was absent. Exactly13 unchanged metadata/failure-record files were added; config, driver and workflow bytes are unchanged.
 
-Next8 source2b7abff8e40b283c020848093904b6213721cf5a ran after closed peer6018. Current lexical passed, then foundation157 materialization failed because its committed COMPOSED_LEDGER.json was absent. No fixtures/native/cache adoption ran. Exact13-file placement repaird38dc, including all7 helper-required unchanged records, is with frontier at freeze. Runtime owns original intake; root owns final expected-head activation. Native26 fixed1reuse25build/97 mandatory cases remains in final integration.
+Fresh4 dd6143 built HighTail,LowTail,LowProfiles, then failed TwoFive. These three objects remain UNREPLAYED. Repairedsource28988 has full source review and successful extracted-helper diagnostic. Runtime alone will acquire original partial17867887262 once, using final inspector41726 after peer closure. Its three-object/21-output custody stays separate from50 exact accepted .olean diagnostic dependencies (21,913,168B) preserved during the same first stream. Do not rebuild the three objects, recompile accepted foundations, reacquire originals, or promote unreplayed objects.
 
-## Recovery
+## Resume
 
-Host reconnected; no task cache or toolchain was recovered. A separate reported Lean4.19 runtime can run isolated diagnostics; its distribution provenance was not authenticated. All authoritative project gates still use the pinned hosted runtime. All current sources and evidence are remote. Continue the actual low-core adapter and the assigned first-A1 residual proof while completing the fixed native cohorts. No permission request is required.
+Use exact original rows, physical carries, b=0/80/160 and239→0. Root continues actual18/19 tail restrictions for Q20fifth3 using new low core; frontier owns first-A1 continuation. Use the same-pass imported50-object closure for full-source local diagnostics once available. Canonical hosted gates remain the acceptance route. Qualified source179 modules/240 endpoints/537 canonical files; accepted native191 objects/1337 outputs/6639 ledger entries are unchanged.
