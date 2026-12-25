@@ -1,10 +1,10 @@
 # Branch consolidation — 2026-12-24
 
-The receipt retains **698 observed branch names**, including `main`, and **8 live refs** at this observation.
+The receipt retains **699 observed branch names**, including `main`, and **9 live refs** at this observation.
 
 All recorded branch tips remain reachable through Git history. The active source tree comes from main; historical candidate acceptance is not inferred.
 
-Snapshot main: `f9cbfe341d87397c2d486840eae0f3d1d044b398`.
+Snapshot main: `74d691c14a6e78bc2ef24babdfe8a26b63182f3a`.
 
 The exact receipt is [branch-consolidation-2026-12-24.json](branch-consolidation-2026-12-24.json). It retains earlier observed tips, including retired and moved refs. Reviewed workflow exceptions are unchanged.
 
@@ -109,6 +109,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/13b-neutral-predecessor-trace-recovery-20261224` | [cec822198007](https://github.com/taco-jpg/p196-algorithm/tree/cec82219800735eb3424bbc6d91e48f6a1e3273e) | no |
 | branch `research/13b-neutral-prefix17413-1-8-10-recovery-20261224` | [9356fe81189d](https://github.com/taco-jpg/p196-algorithm/tree/9356fe81189de1aa30d0ab048f11a6fa4bfaeee0) | no |
 | branch `research/13b-neutral-prefix17413-even-next-recovery-20261224` | [b81360f30fb0](https://github.com/taco-jpg/p196-algorithm/tree/b81360f30fb04bcf40209bc18b7ebc48ab8a26e5) | no |
+| branch `research/13b-neutral-prefix17413-even-strict-recovery-20261224` | [c2b91a7e6c25](https://github.com/taco-jpg/p196-algorithm/tree/c2b91a7e6c25b9656b36deb4b7f4fa1bd7953c95) | yes |
 | branch `research/13b-neutral-prefix17413-odd-strict-recovery-20261224` | [853aad1b9ada](https://github.com/taco-jpg/p196-algorithm/tree/853aad1b9ada604393093683564659eb3f3caa34) | no |
 | branch `research/13b-neutral-prefix1741315-17-recovery-20261224` | [74ed12f1831c](https://github.com/taco-jpg/p196-algorithm/tree/74ed12f1831c614893c9254bad5199d86f2d6733) | no |
 | branch `research/13b-neutral-prefix174135-boundary-recovery-20261224` | [5f2ed466dd8f](https://github.com/taco-jpg/p196-algorithm/tree/5f2ed466dd8f0ee87396049e1c08247600e41e5a) | no |
