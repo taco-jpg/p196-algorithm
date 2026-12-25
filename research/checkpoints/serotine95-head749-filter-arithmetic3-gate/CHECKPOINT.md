@@ -1,9 +1,11 @@
-# Lower34 diagnosed two-line retry — inactive
+# Width19 terminal-exclusion inactive native packet
 
-The cohort remains three new modules, four endpoints, nine strict stages, 和 seven original context imports. Only the lower-bound target is repinned to the genuine repaired source/audit pair 51fd82794a8e86b4f01bb202fce40ef11bf27395 和 independent source/API review 3f56278f888d527c4523e150a251374a2e588d0d. The weak adapter 和 finite4 source/audit/review descriptors are unchanged.
+Input snapshot: `503c953357b22c6bb627cc790e5b2867af1ef983`.
 
-The complete controller changes only one 64-character TARGET_DESCRIPTOR_SHA value. All 25 top-level functions, all seven NativeGate methods, strict flags, runtime, resource limits, restoration, checker, project closure, full type inventory, original 59 grafts, 和 workflow remain unchanged. The lower audit is byte-identical. Every source copy is the exact reviewed origin; this preparation does not edit proof text.
+The exact reviewed 5e08 source and imported audit select one new module with two endpoints and three strict native stages. The original seven-module context and 59 original Git bindings are inherited unchanged from the successful lower3 engine at 62c41e. Only Foundation is a direct import; six retained context modules receive zero native actions.
 
-The original run 51831994308 failed during the first compile 和 accepted no module. Its full record remains inherited from a799ebf40b419753cc43eac0e84b38469d49d53c; its log 和 artifact were not fetched again. The two later targets were unstarted. Prior root controls c847da69 remain historical 和 are not relabeled as current approval.
+The source/API review is the genuine b9f5 report, copied verbatim. Full public and imported types match without parser or report adaptation. The controller has 19 exact reversible substitutions; the workflow has five, including the root-authorized depth-two checkout. Twenty-seven callable spans, including restoration, native stages, direct dependency checks, runtime handling, limits and axiom checks, remain byte-identical.
 
-Thirty-two current control/API binding checks 和 eleven earlier source/type binding checks pass. Whole controller forward/inverse data, metadata deltas, exact source review, 和 readback evidence are preserved. Scope stays UNFROZEN; source snapshot binds the actual complete preparation at 0f0a7b5727bd9a07e9742b8a7dc0d281a2f37a18, with activation base 和 root/peer approvals unset. Root owns activation 和 original native evidence.
+Executed preparation checks: 199 static controls and 206 actual metadata-reader key checks, all passing. This preparation executed no Python, Lean, checker, native replay, original artifact request, original log request, or intake validator. Scope is UNFROZEN; its source commit, activation base, root review and peer review remain null. Root alone owns activation on `research/serotine95-width19-sixteen-terminal-20261224`.
+
+`WIDTH19_CONTROL_DELTA.json` preserves complete controller/workflow inverses and complete metadata text/field inverses. The initial field-diff harness stopped on JSON object insertion order; sorted-key semantic comparison corrected that harness only. No production bytes changed for that correction. Original lower3 evidence and all prior source versions remain in the ancestry and tree.
