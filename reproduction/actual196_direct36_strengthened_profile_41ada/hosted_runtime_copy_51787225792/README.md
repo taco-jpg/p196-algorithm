@@ -1,0 +1,9 @@
+# Hosted first metadata copy
+
+This source packet surrounds the already reviewed and genuinely bound runtime assembler at 27f8d07ece3b46f7fad8a4ba4fd7d4eb0267efcf. Its parent 92fe9a6f453e42fc616fb29e4bd8272dafa60561 already contains Root's actual assembly execution review. The wrapper checks that exact review and a first single-parent activation child, then invokes the existing assembler once. The package and carrier_root remain separate checkout directories. No downloader or new binding framework is introduced.
+
+The workflow derives from the reviewed native preparation workflow through nine exact operations followed by one actual review-hash substitution. Its checkout, Python setup, permission, first-attempt, concurrency, ten-minute cap, and artifact action are retained. Old runtime materialization and preparation calls are replaced by the single metadata-copy invocation and a read-only diagnostic printer. Four exact printer operations preserve the accepted file-reading, hashing, symlink, chunking, and size-limit helpers while selecting 15 fixed new metadata files.
+
+The initial unbound draft is preserved under history. Root's review was attached before this hosted source packet, so the activation child changes only the active workflow and dispatch.json; the exact original review file stays unchanged. Root must finish the hosted source/execution review before creating that child. The dispatch names its actual single parent and the same bound plan/assembler/review hashes. No active workflow or ref is created here.
+
+The full output directory, hosted source/evidence, and immutable bound input packet are always retained in the original artifact. The 15-role stdout stream records original bytes only and does not grant native or proof acceptance. There is no retry path. Actual copy/readback and native enablement remain null until the new operation completes and is independently reviewed.
