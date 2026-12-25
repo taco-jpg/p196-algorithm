@@ -1,0 +1,75 @@
+import ast,hashlib,json,pathlib,re
+D=pathlib.Path('/workspace/library-files/.scratch-d64b-phase53-root-four-canonical/repair01');S=D/'intake/source_binding';C=D/'intake/completed'
+checks=[]
+def ck(ok,label):
+ if not ok:raise AssertionError(label)
+ checks.append(label)
+def ident(b):return {'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)}
+def read(p):return json.loads(p.read_text())
+p=read(S/'source_preparation.json');i=read(S/'source_preparation_inputs.json')
+m=read(D/'payload/research/checkpoints/d64b-general85-root-four/manifest.json')
+r=read(C/'original_canonical_report.json');s=read(C/'original_canonical_receipt.json');o=read(C/'actual_canonical_outcome.json');delivery=read(C/'delivery.json')
+for kind,file,old in [('validator','validate_artifact.py','templateValidator'),('launcher','run_validator_once.py','templateLauncher')]:
+ raw=(S/file).read_text();ck(raw==p[kind] and ident(raw.encode())==p[kind+'_pin'],kind+' physical exact identity');ast.parse(raw);ck(True,kind+' AST only')
+ f=i[old]
+ for n,e in enumerate(p['edits'][kind]):
+  ck(ident(f.encode())==e['old_identity'],kind+' input '+str(n));ck(f.count(e['before'])==e['count'],kind+' count '+str(n))
+  f=f.replace(e['before'],e['after']);ck(ident(f.encode())==e['new_identity'],kind+' output '+str(n))
+ ck(f==raw,kind+' full forward')
+ for e in reversed(p['edits'][kind]):f=f.replace(e['after'],e['before'])
+ ck(f==i[old],kind+' full inverse')
+ck(len(p['edits']['validator'])==24 and len(p['edits']['launcher'])==7,'24/7 exact transformations')
+for name,key in [('original_canonical_report.json','reportPin'),('original_canonical_receipt.json','receiptPin'),('delivery.json','deliveryPin')]:ck(ident((C/name).read_bytes())==i[key],name+' identity')
+ck(ident((D/'payload/research/checkpoints/d64b-general85-root-four/manifest.json').read_bytes())==i['manifestPin'],'manifest identity')
+log=(C/'original_canonical_job.log').read_text();plain=[re.sub(r'^\ufeff?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ','',x) for x in log.splitlines()]
+for marker,name in [('D64B_CANONICAL_REPORT','original_canonical_report.json'),('D64B_SOURCE_BOUND_RECEIPT','original_canonical_receipt.json')]:
+ ck(plain.count(marker+'_BEGIN')==plain.count(marker+'_END')==1,'unique '+marker)
+ b=plain.index(marker+'_BEGIN');e=plain.index(marker+'_END');ck(('\n'.join(plain[b+1:e])+'\n').encode()==(C/name).read_bytes(),'complete exact '+marker)
+ck(r['status']=='passed' and not r['errors'] and s['status']=='VERIFIED_CHANGED_ONLY' and not s['errors'],'actual canonical passed')
+ck(r['source_commit']==s['source_commit']==o['source_commit']==delivery['run']['head_sha']=='3b9e419afaf07203c38b539c6341f1d87347bde8','exact repaired source')
+ck([x['sha'] for x in delivery['commit']['parents']]==['a202464f6b8c6adf703f0b79112c7eceb58d9f2e'],'sole failed parent')
+ck(delivery['commit']['tree']['sha']=='727722ef7a84b2cff2d9122547c0b63d92cf5c7c','exact tree')
+ck(delivery['run']['status']=='completed' and delivery['run']['conclusion']=='success' and delivery['run']['event']=='push' and delivery['run']['run_attempt']==1,'successful push attempt1')
+ck(delivery['run']['id']==51850950039 and len(delivery['jobs']['jobs'])==1 and delivery['jobs']['jobs'][0]['id']==160303407336 and delivery['jobs']['jobs'][0]['conclusion']=='success','actual run/job')
+ck(delivery['artifacts']['artifacts']==[o['artifact']] and o['artifact']['id']==17873284269 and o['artifact']['size_in_bytes']==9848754 and not o['artifact']['expired'],'actual archive metadata')
+ck(len(m['modules'])==94 and len(m['new_modules'])==5 and len(m['baseline_modules'])==89,'94 closure/5 selected/89 base')
+for mod,row in m['modules'].items():
+ b=(D/'payload'/row['path']).read_bytes();q=ident(b)
+ ck(q['sha256']==row['sha256'],'physical SHA '+mod)
+ ck(q['git_blob']==row['git_blob'] and q['bytes']==row['bytes'],'physical Git/bytes '+mod)
+ ck(r['source_modules_sha256'][mod]==row['sha256'],'actual report SHA '+mod)
+ck(len(r['source_modules_sha256'])==6918,'separate repository catalog rows')
+new=set(m['new_modules']);ck(set(r['requested_build_modules'])==set(s['requested_build_modules'])==set(s['module_objects'])==new,'five selected identities')
+ck(r['phases']==s['phases'] and r['endpoint_audits']==s['endpoint_audits'],'exact report/receipt phases and audits')
+for name,phase in r['phases'].items():ck(phase['status']=='passed' and not phase.get('errors',[]),'passed '+name)
+kr=r['phases']['kernel_replay'];ck(kr['module_count']==5 and kr['requested_replay_count']==5 and kr['accepted_unchanged_count']==0 and kr['incomplete_count']==0,'actual five fresh zero reused')
+ck(set(kr['accepted_module_keys'])==new,'five accepted keys')
+ck(set(m['required_fresh_modules'])==set(i['requiredFresh']) and len(i['requiredFresh'])==4 and set(i['requiredFresh'])<=new,'four specifically fresh modules')
+for mod,obj in s['module_objects'].items():
+ ck(obj['.olean']['bytes']>0 and len(obj['.olean']['sha256'])==64,'remote object metadata '+mod)
+ tr=next(x for x in s['files'] if x['path']=='lake_traces/'+mod+'.trace');ck(tr['bytes']==obj['.trace']['bytes'] and tr['sha256']==obj['.trace']['sha256'],'trace metadata '+mod)
+ ck(bool(kr['accepted_module_keys'][mod]),'official key '+mod)
+allowed={'propext','Classical.choice','Quot.sound'};ck(set(r['allowed_axioms'])==set(m['allowed_axioms'])==allowed,'exact axiom policy');ends={}
+for path,row in m['registry_fragments'].items():
+ pin=ident((D/'payload'/path).read_bytes());ck(pin['sha256']==row['sha256'] and pin['git_blob']==row['git_blob'],'registry '+path)
+ e=row['entry'];a=r['endpoint_audits'][e['id']]
+ ck(a['requested']==e['endpoints'] and set(a['observed_axioms'])==set(e['endpoints'])==set(e['endpoint_modules']),'endpoint map '+e['id'])
+ for ep,axioms in a['observed_axioms'].items():ck(set(axioms)<=allowed and ep not in ends,'permitted endpoint '+ep);ends[ep]=e['endpoint_modules'][ep]
+ck(len(ends)==23==r['phases']['axioms']['endpoint_entries_checked'],'23 audits')
+ck(set(ends)==set(i['endpoints']) and m['required_final_endpoints']==i['finals'] and len(i['finals'])==8 and set(i['finals'])<=set(ends),'eight final endpoints')
+ck(len(s['files'])==92 and len({x['path'] for x in s['files']})==92,'92 receipt names')
+ck(len(o['expected_archive']['names'])==108 and len(set(o['expected_archive']['names']))==108 and o['expected_archive']['inventory_observed'] is False,'108 derived not observed members')
+ck('[axioms] 23 endpoints checked' in log and 'ALL CHECKS PASSED (changed files only, against 7adbac8898c9cfdf4c927b0a8388d69e51bd629f)' in log,'canonical success markers')
+ck(s['verification_sha256']==i['reportPin']['sha256'],'receipt report hash')
+ck(len(p['input_pins'])==6,'six pinned inputs')
+ck(p['input_pins']['original_artifact.zip']==o['artifact']['digest'][7:] and p['input_pins']['delivery.json']==i['deliveryPin']['sha256'],'archive/delivery pins')
+ck(p['input_pins']['payload/research/checkpoints/d64b-general85-root-four-artifact-validation/validate_artifact.py']==p['validator_pin']['sha256'],'validator pin')
+ck(p['input_pins']['payload/research/checkpoints/d64b-general85-root-four/manifest.json']==i['manifestPin']['sha256'],'manifest pin')
+ck(p['input_pins']['exact_artifact/verification.json']==i['reportPin']['sha256'] and p['input_pins']['exact_artifact/source_bound_receipt.json']==i['receiptPin']['sha256'],'report/receipt pins')
+for name in ['original_artifact.zip','local_validation_intent.json','validated_gate.json','validation_execution.json']:ck(not (C/name).exists(),'no new owner attempt '+name)
+result={'schema':'root-four-repair01-first-intake-source-input-comparison-v1','status':'PASS','checks_passed':len(checks),'checks':checks,'counts':o['counts'],'original_archive_transports':0,'owner_validator_invocations':0,'Lean_or_query_invocations':0,'qualification':'Read-only exact template/source and saved canonical evidence comparison. Original archive members and object bytes are not inspected; final remote controls and first-owner intake remain required.'}
+raw=(json.dumps(result,indent=2,sort_keys=True)+'\n').encode();out=S/'source_input_comparison.json'
+if out.exists():assert out.read_bytes()==raw
+else:
+ with out.open('xb') as f:f.write(raw)
+print(json.dumps({'status':'PASS','checks':len(checks),'comparison':ident(raw)}))

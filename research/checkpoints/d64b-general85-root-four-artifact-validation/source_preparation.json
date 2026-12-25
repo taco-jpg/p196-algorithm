@@ -1,0 +1,639 @@
+{
+  "schema": "root-four-repair01-first-intake-source-preparation-v1",
+  "status": "INERT_SOURCE_REVIEW_REQUIRED",
+  "validator": "#!/usr/bin/env python3\n\"\"\"Validate actual canonical CI delivery; no Lean or construction query.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport argparse, hashlib, json, stat, zipfile\nHERE=Path(__file__).resolve().parent\nPAYLOAD=HERE.parents[2]\nCONTROL=PAYLOAD/'research/checkpoints/d64b-general85-root-four'\nMANIFEST_SHA='9e2ea488e8c1d5ca49265d51e305cbcbd1fc62693040e72682e35832b08c87ca'\nBASE='7adbac8898c9cfdf4c927b0a8388d69e51bd629f'\nBRANCH='research/d64b-general85-phase53-head-lower'\nALLOWED={'propext','Classical.choice','Quot.sound'}\nEXPECTED_ENDPOINTS=[\"N228ClosingPrefix85.phase52_prefix95_source\",\"N228ClosingPrefix85.phases52_53_head10_forces18\",\"N228ClosingPrefix85.first228_phase54_head10_forces18\",\"N228ClosingPrefix85.phase54_head_ge_nine_second_bound\",\"N228ClosingPrefix85.phases54_55_even_head_second_bound\",\"N228ClosingPrefix85.first228_phase56_even_head_second_bound\",\"N228ClosingPrefix85.first228_phase56_no_prefix1016_or1217\",\"N228ClosingPrefix85.phase54_source_head_ge_ten_second_le_head\",\"N228ClosingPrefix85.phases52_to55_even_head_second_le_head\",\"N228ClosingPrefix85.first228_phase56_even_head_second_le_head\",\"N228ClosingPrefix85.first228_phase56_no_prefix1012\",\"N228ClosingPrefix85.phase54_source_head_ge_ten_preserved\",\"N228ClosingPrefix85.phase54_prefix1018_target\",\"N228ClosingPrefix85.phases52_to55_no_head_one\",\"N228ClosingPrefix85.first228_phase56_no_head_one\",\"N228ClosingPrefix85.phase54_prefix15_second_le_sixteen\",\"N228ClosingPrefix85.phase55_prefix1218_source\",\"N228ClosingPrefix85.phases54_55_no_prefix1218\",\"N228ClosingPrefix85.first228_phase56_no_prefix1218\",\"N228ClosingPrefix85.phase54_prefix118_third_le_sixteen\",\"N228ClosingPrefix85.phase55_prefix31816_source\",\"N228ClosingPrefix85.phases54_55_no_prefix31816\",\"N228ClosingPrefix85.first228_phase56_no_prefix31816\"]\nEXPECTED_FINALS=[\"N228ClosingPrefix85.first228_phase56_no_prefix1218\",\"N228ClosingPrefix85.first228_phase56_no_prefix31816\",\"N228ClosingPrefix85.first228_phase54_head10_forces18\",\"N228ClosingPrefix85.first228_phase56_even_head_second_bound\",\"N228ClosingPrefix85.first228_phase56_no_prefix1016_or1217\",\"N228ClosingPrefix85.first228_phase56_even_head_second_le_head\",\"N228ClosingPrefix85.first228_phase56_no_prefix1012\",\"N228ClosingPrefix85.first228_phase56_no_head_one\"]\nsha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()\nread=lambda p:json.loads(Path(p).read_text())\ndef binding(p):\n    p=Path(p);return {'path':str(p.resolve()),'sha256':sha(p),'bytes':p.stat().st_size}\ndef blob(raw):return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()\n\ndef main():\n    ap=argparse.ArgumentParser()\n    for name in ['artifact-dir','archive','delivery','output']:\n        ap.add_argument('--'+name,type=Path,required=True)\n    ap.add_argument('--commit',required=True)\n    for name in ['run-id','run-attempt','job-id','artifact-id']:\n        ap.add_argument('--'+name,type=int,required=True)\n    a=ap.parse_args();ART=a.artifact_dir.resolve();mp=CONTROL/'manifest.json'\n    assert sha(mp)==MANIFEST_SHA\n    m=read(mp);delivery=read(a.delivery);run=delivery['run'];commit=delivery['commit']\n    assert commit['sha']==a.commit and [x['sha'] for x in commit['parents']]==['a202464f6b8c6adf703f0b79112c7eceb58d9f2e']\n    assert run['id']==a.run_id and run['run_attempt']==a.run_attempt\n    assert run['status']=='completed' and run['conclusion']=='success' and run['event']=='push'\n    assert run['head_sha']==a.commit and run['head_branch']==BRANCH\n    job=next(x for x in delivery['jobs']['jobs'] if x['id']==a.job_id)\n    assert job['run_id']==a.run_id and job['status']=='completed' and job['conclusion']=='success'\n    artifact=next(x for x in delivery['artifacts']['artifacts'] if x['id']==a.artifact_id)\n    assert not artifact['expired'] and artifact['name']==f'd64b-general85-root-four-{a.run_id}-{a.run_attempt}'\n    assert artifact['workflow_run']['head_sha']==a.commit and artifact['workflow_run']['head_branch']==BRANCH\n    assert artifact['workflow_run']['id']==a.run_id and artifact['digest']=='sha256:'+sha(a.archive)\n    assert artifact['size_in_bytes']==a.archive.stat().st_size\n    names=set()\n    with zipfile.ZipFile(a.archive) as z:\n        for member in z.infolist():\n            if member.is_dir():continue\n            p=PurePosixPath(member.filename)\n            assert not p.is_absolute() and '..' not in p.parts\n            assert not stat.S_ISLNK(member.external_attr>>16) and member.filename not in names\n            names.add(member.filename)\n            assert (ART/Path(*p.parts)).read_bytes()==z.read(member),member.filename\n    assert {p.relative_to(ART).as_posix() for p in ART.rglob('*') if p.is_file()}==names\n    assert (ART/'control/manifest.json').read_bytes()==mp.read_bytes()\n    control=CONTROL\n    for p in control.rglob('*'):\n        if p.is_file():assert (ART/'control'/p.relative_to(control)).read_bytes()==p.read_bytes()\n    workflow=PAYLOAD/'.github/workflows/research-d64b-general85-phase53-head-lower.yml'\n    assert sha(workflow)=='4e059eb443936f298bea294cf3f535c2fa9f69e6edcb8f483ade18f18be9e2db'\n    workflow_member_present=(ART/'workflow.yml').is_file()\n    if workflow_member_present:\n        assert (ART/'workflow.yml').read_bytes()==workflow.read_bytes()\n    rp=ART/'verification.json';r=read(rp);sp=ART/'source_bound_receipt.json';s=read(sp);p=read(ART/'preflight.json')\n    assert s['status']=='VERIFIED_CHANGED_ONLY' and not s['errors']\n    assert s['repository']==m['repository']=='taco-jpg/p196-algorithm'\n    assert s['source_commit']==r['source_commit']==p['source_commit']==a.commit\n    assert s['base_commit']==r['base']==p['base_commit']==m['base_commit']==BASE\n    assert s['branch']==p['branch']==m['branch']==BRANCH\n    assert s['run_id']==str(a.run_id) and s['run_attempt']==str(a.run_attempt)\n    assert s['verification_sha256']==sha(rp)=='2b48f9087225c79b73a111bcaa87daeaea75d3f94d8ae393f260c68fdf7652ba'\n    assert sha(sp)=='ca0cda846fee16d1e2e4d316d22628e54fd2a64150b33363a4aadf52f128706e'\n    assert s['P196_status']=='UNRESOLVED' and s['main_branch_integration_claimed'] is False\n    for k in ['catalog_outcome','preflight_outcome','verification_outcome']:assert s[k]=='success'\n    assert (ART/'verification_exit_code.txt').read_text().strip()=='0'\n    assert p['status']=='PASS_EXACT_SOURCE_AND_BRANCH_BINDING' and p['manifest_sha256']==MANIFEST_SHA\n    assert p['closure_modules']==len(m['modules'])==94 and p['existing_baseline_modules']==89\n    assert r['status']=='passed' and r['mode']=='changed' and not r['errors']\n    assert r['toolchain']==m['toolchain']=='leanprover/lean4:v4.19.0'\n    assert set(r['allowed_axioms'])==set(m['allowed_axioms'])==ALLOWED\n    assert r['verification_script_sha256']==m['canonical_verifier_sha256']==sha(ART/'canonical_tools/verify.py')\n    for name,expected in m['unchanged_tools_git_blobs'].items():\n        assert blob((ART/'canonical_tools'/name).read_bytes())==expected\n    for row in s['files']:\n        rel=Path(row['path']);assert not rel.is_absolute() and '..' not in rel.parts\n        q=ART/rel;assert sha(q)==row['sha256'] and q.stat().st_size==row['bytes']\n    for module,row in m['modules'].items():\n        q=PAYLOAD/row['path']\n        assert sha(q)==r['source_modules_sha256'][module]==row['sha256']\n        assert blob(q.read_bytes())==row['git_blob'] and q.stat().st_size==row['bytes']\n        if module in m['new_modules']:\n            assert (ART/'source'/row['path']).read_bytes()==q.read_bytes()\n    new=set(m['new_modules']);assert len(new)==5\n    assert new==set(p['new_modules'])==set(r['requested_build_modules'])==set(s['requested_build_modules'])==set(s['module_objects'])\n    assert s['phases']==r['phases'] and s['endpoint_audits']==r['endpoint_audits']\n    assert set(r['phases'])=={'rules','build','kernel_replay','axioms'}\n    for phase in r['phases'].values():assert phase['status']=='passed' and not phase.get('errors',[])\n    build=r['phases']['build'];replay=r['phases']['kernel_replay']\n    assert build['returncode']==0 and build['selected_module_count']==5\n    assert replay['module_count']==5 and replay['incomplete_count']==0\n    assert replay['accepted_unchanged_count']==0 and replay['requested_replay_count']==5\n    assert set(replay['accepted_module_keys'])==new\n    ledger=read(ART/'kernel-replay-ok.json')\n    prior_ledger=read(ART/'kernel-replay-before.json');assert isinstance(prior_ledger,dict)\n    required_fresh=set(m['required_fresh_modules'])\n    assert required_fresh=={\"P196.N228ClosingPrefix85.Phase53TenSuccessor\",\"P196.N228ClosingPrefix85.Phase55EvenHeadBound\",\"P196.N228ClosingPrefix85.Phase55EvenHeadDominance\",\"P196.N228ClosingPrefix85.Phase55NoHeadOne\"}\n    assert sum(row['path']=='kernel-replay-before.json' for row in s['files'])==1\n    for module in required_fresh:\n        assert prior_ledger.get(module)!=replay['accepted_module_keys'][module]\n        assert ledger[module]==replay['accepted_module_keys'][module]\n    fresh_modules={module for module in new if prior_ledger.get(module)!=replay['accepted_module_keys'][module]}\n    unchanged_modules=new-fresh_modules\n    assert required_fresh<=fresh_modules and len(unchanged_modules)==0\n    assert len(fresh_modules)==replay['requested_replay_count']\n    assert len(unchanged_modules)==replay['accepted_unchanged_count']\n    modules={}\n    for module in sorted(new):\n        row=m['modules'][module];q=ART/'source'/row['path'];tp=ART/'lake_traces'/(module+'.trace')\n        trace=read(tp);assert not any(x.get('level')=='error' for x in trace['log'])\n        objects=s['module_objects'][module]\n        assert objects['.olean']['bytes']>0 and len(objects['.olean']['sha256'])==64\n        assert sha(tp)==objects['.trace']['sha256']\n        key=replay['accepted_module_keys'][module];assert ledger[module]==key\n        modules[module]={'source':binding(q),'source_sha256':row['sha256'],\n          'build_evidence':{'kind':'canonical_successful_selected_module_build','phase':build},\n          'replay_evidence':{'kind':'canonical_official_lean4checker_acceptance','accepted_module_key':key,\n            'fresh_for_all_selected_modules':replay['accepted_unchanged_count']==0,\n            'fresh_for_module':module in fresh_modules,'accepted_unchanged_for_module':module in unchanged_modules},\n          'lake_trace':binding(tp),'remote_object_identity':objects,'local_olean_bytes_present':False}\n    projects={};endpoints={}\n    for path,row in m['registry_fragments'].items():\n        q=ART/'source'/path;assert sha(q)==row['sha256'] and q.read_bytes()==(PAYLOAD/path).read_bytes()\n        e=row['entry'];audit=r['endpoint_audits'][e['id']]\n        assert audit['requested']==e['endpoints']\n        assert set(audit['observed_axioms'])==set(e['endpoints'])==set(e['endpoint_modules'])\n        for endpoint,axioms in audit['observed_axioms'].items():\n            assert set(axioms)<=ALLOWED and e['endpoint_modules'][endpoint] in new and endpoint not in endpoints\n            endpoints[endpoint]=e['endpoint_modules'][endpoint]\n        projects[e['id']]={'registry':binding(q),'endpoint_modules':e['endpoint_modules'],'audit':audit}\n    assert set(projects)==set(r['requested_audit_projects'])==set(r['endpoint_audits'])\n    assert len(endpoints)==r['phases']['axioms']['endpoint_entries_checked']==23\n    assert set(EXPECTED_ENDPOINTS)==set(endpoints)\n    assert m['required_final_endpoints']==EXPECTED_FINALS and set(EXPECTED_FINALS)<=set(endpoints)\n    log=(ART/'verification.log').read_text()\n    assert '[axioms] 23 endpoints checked' in log and 'ALL CHECKS PASSED (changed files only, against '+BASE+')' in log\n    gate={'schema':'p196-canonical-remote-proof-gate-v1','status':'PASS_EXACT_REMOTE_CANONICAL_BUILD_REPLAY_AND_AXIOMS',\n      'evidence_kind':'canonical_remote','scope':\"Four actual phase52–55 necessary-structure continuations retain full borders, same-word carries, arbitrary finite tails and independent original laps. No whole85, global First228 or existence claim.\",\n      'repository':s['repository'],'source_commit':a.commit,'base_commit':BASE,'immediate_parent_commit':'a202464f6b8c6adf703f0b79112c7eceb58d9f2e','branch':BRANCH,\n      'run_id':a.run_id,'run_attempt':a.run_attempt,'job_id':a.job_id,'artifact_id':a.artifact_id,'run_url':s['run_url'],\n      'archive':binding(a.archive),'source_closure_manifest':binding(mp),'source_bound_receipt':binding(sp),\n      'canonical_report':binding(rp),'canonical_log':binding(ART/'verification.log'),'preflight':binding(ART/'preflight.json'),\n      'pre_replay_ledger':binding(ART/'kernel-replay-before.json'),'required_fresh_modules':m['required_fresh_modules'],\n      'required_new_module_prior_keys_differ':True,\n      'fresh_selected_modules':sorted(fresh_modules),'accepted_unchanged_selected_modules':sorted(unchanged_modules),\n      'prior_and_current_replay_partition_verified':True,\n      'delivery':binding(a.delivery),'validator':binding(Path(__file__)),'compiler_version':r['compiler_version'],\n      'toolchain':r['toolchain'],'allowed_axioms':sorted(ALLOWED),'modules':modules,'projects':projects,\n      'endpoint_modules':endpoints,'required_final_endpoints':EXPECTED_FINALS,'all_audited_endpoints':EXPECTED_ENDPOINTS,\n      'new_modules_built':5,'genuinely_new_math_modules':4,'shared_uncompiled_dependency_modules':0,'previously_checked_dependency_modules':1,'fresh_official_replays':replay['requested_replay_count'],\n      'accepted_unchanged_official_replays':replay['accepted_unchanged_count'],'endpoints_audited':23,\n      'local_Lean_launches':0,'original_queries':0,'P196_status':'UNRESOLVED','main_branch_integration_claimed':False,\n      'canonical_workflow':binding(workflow),'workflow_member_present_in_original_artifact':workflow_member_present,\n      'closure_source_byte_bindings_checked':94,'baseline_source_bytes_location':'Exact unchanged checkout, not claimed as members of the thin original artifact',\n      'limitations':['Remote object identities are recorded; object bytes are not in this artifact.',\n        'The selected canonical build has one return code; individual process exits are not invented.',\n        'Official checker acceptance is remote evidence; no local replay is claimed.',\n        'Runtime consumers still require exact source/theorem and implementation/ownership review.']}\n    body=json.dumps(gate,indent=2,sort_keys=True)+'\\n'\n    if a.output.exists():assert a.output.read_text()==body,'Immutable output differs.'\n    else:a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(body)\n    print(json.dumps({'status':gate['status'],'gate':binding(a.output),'modules':5,'endpoints':23}))\nif __name__=='__main__':main()\n",
+  "launcher": "\"\"\"Run the reviewed exact-artifact validator once; no compiler or search.\"\"\"\nfrom pathlib import Path\nimport hashlib, json, os, subprocess, sys, time\n\nROOT = Path(__file__).resolve().parent\nVALIDATOR = ROOT / 'payload/research/checkpoints/d64b-general85-root-four-artifact-validation/validate_artifact.py'\nINPUTS = {\"original_artifact.zip\":\"3d3cec98dcc5eecbadf94298f598fc396c592b22f0ca96bd77d3036bb76689e9\",\"delivery.json\":\"620baf05c3469defad5eca6c1b00c617fca6ff3cac0cb884d6227c9c46ec1165\",\"payload/research/checkpoints/d64b-general85-root-four-artifact-validation/validate_artifact.py\":\"43700967c597ce21d13efa6e03b98fd76519c485f979e63213723e135b50a564\",\"payload/research/checkpoints/d64b-general85-root-four/manifest.json\":\"9e2ea488e8c1d5ca49265d51e305cbcbd1fc62693040e72682e35832b08c87ca\",\"exact_artifact/verification.json\":\"2b48f9087225c79b73a111bcaa87daeaea75d3f94d8ae393f260c68fdf7652ba\",\"exact_artifact/source_bound_receipt.json\":\"ca0cda846fee16d1e2e4d316d22628e54fd2a64150b33363a4aadf52f128706e\"}\nsha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()\nbinding = lambda p: {'path': str(p), 'sha256': sha(p), 'bytes': Path(p).stat().st_size}\nfor path, expected in INPUTS.items():\n    assert sha(ROOT / path) == expected, path\nassert (ROOT / 'original_artifact.zip').stat().st_size == 9848754\nintent = ROOT / 'local_validation_intent.json'\noutput = ROOT / 'validated_gate.json'\nlog = ROOT / 'local_validation.log'\nexecution = ROOT / 'validation_execution.json'\nassert not any(p.exists() for p in [intent, output, log, execution]), 'Existing attempt must be inspected, never restarted.'\ncmd = [sys.executable, str(VALIDATOR), '--artifact-dir', str(ROOT / 'exact_artifact'),\n       '--archive', str(ROOT / 'original_artifact.zip'), '--delivery', str(ROOT / 'delivery.json'),\n       '--output', str(output), '--commit', '3b9e419afaf07203c38b539c6341f1d87347bde8',\n       '--run-id', '51850950039', '--run-attempt', '1', '--job-id', '160303407336',\n       '--artifact-id', '17873284269']\nrecord = {'schema': 'p196-remote-exact-artifact-validation-execution-v1',\n          'status': 'STARTED', 'execution_kind': 'remote_python_artifact_validation',\n          'source_commit': '3b9e419afaf07203c38b539c6341f1d87347bde8',\n          'canonical_run_id': 51850950039, 'canonical_job_id': 160303407336,\n          'canonical_artifact_id': 17873284269,\n          'validation_run_id': int(os.environ['GITHUB_RUN_ID']),\n          'validation_run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),\n          'validation_commit': os.environ['GITHUB_SHA'], 'producer': binding(Path(__file__)),\n          'validator': binding(VALIDATOR), 'archive': binding(ROOT / 'original_artifact.zip'),\n          'delivery': binding(ROOT / 'delivery.json'), 'input_pins': INPUTS, 'command': cmd,\n          'Lean_launches': 0, 'original_queries': 0, 'validator_runs': 1,\n          'P196_status': 'UNRESOLVED', 'main_branch_mutations': 0}\nwith intent.open('x') as f:\n    f.write(json.dumps(record, indent=2) + '\\n'); f.flush(); os.fsync(f.fileno())\nstarted = time.monotonic()\nreturncode = None\nfailure = None\ntry:\n    with log.open('xb') as stream:\n        process = subprocess.run(cmd, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, timeout=300)\n    returncode = process.returncode\nexcept BaseException as error:\n    failure = repr(error)\nrecord.update(status='PASS' if returncode == 0 and failure is None else 'FAILED',\n              validator_returncode=returncode, elapsed_seconds=time.monotonic()-started,\n              failure=failure)\nif log.exists():\n    record['validator_log'] = binding(log)\nif output.exists():\n    record['gate'] = binding(output)\nwith execution.open('x') as f:\n    f.write(json.dumps(record, indent=2, sort_keys=True) + '\\n'); f.flush(); os.fsync(f.fileno())\nprint(json.dumps({'status': record['status'], 'execution': binding(execution),\n                  'gate': record.get('gate'), 'validator_runs': 1, 'Lean_launches': 0,\n                  'original_queries': 0}), flush=True)\nassert returncode == 0 and failure is None, failure\n",
+  "validator_pin": {
+    "git_blob": "b5f9f2950cc406db806611e5e86b4183562d0314",
+    "sha256": "43700967c597ce21d13efa6e03b98fd76519c485f979e63213723e135b50a564",
+    "bytes": 14626
+  },
+  "launcher_pin": {
+    "git_blob": "38b612dd6a4a6acd4b63854abd234cb97c76dc31",
+    "sha256": "6b32a255c877f0a88a4a5b818fed81b88e1afdb657a87ff45c8e236fafe638a2",
+    "bytes": 4043
+  },
+  "input_pins": {
+    "original_artifact.zip": "3d3cec98dcc5eecbadf94298f598fc396c592b22f0ca96bd77d3036bb76689e9",
+    "delivery.json": "620baf05c3469defad5eca6c1b00c617fca6ff3cac0cb884d6227c9c46ec1165",
+    "payload/research/checkpoints/d64b-general85-root-four-artifact-validation/validate_artifact.py": "43700967c597ce21d13efa6e03b98fd76519c485f979e63213723e135b50a564",
+    "payload/research/checkpoints/d64b-general85-root-four/manifest.json": "9e2ea488e8c1d5ca49265d51e305cbcbd1fc62693040e72682e35832b08c87ca",
+    "exact_artifact/verification.json": "2b48f9087225c79b73a111bcaa87daeaea75d3f94d8ae393f260c68fdf7652ba",
+    "exact_artifact/source_bound_receipt.json": "ca0cda846fee16d1e2e4d316d22628e54fd2a64150b33363a4aadf52f128706e"
+  },
+  "edits": {
+    "validator": [
+      {
+        "label": "canonical control path",
+        "before": "CONTROL=PAYLOAD/'research/checkpoints/d64b-general85-phase53-head-lower'",
+        "after": "CONTROL=PAYLOAD/'research/checkpoints/d64b-general85-root-four'",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "cb3ad00bd75814251ff94ed2aab7aa47fadb0386",
+          "sha256": "34fd4e7a1026c0bcae9d06365bb529ab2fd186a4a1f4961d8f82f5bf28b0233b",
+          "bytes": 13149
+        },
+        "new_identity": {
+          "git_blob": "e2855eef70d7804f422335e2d54dd8968c87d37a",
+          "sha256": "fc5ca982dc9ee94324a3c9eaebfdd2b619354c1737487532818700e505ab82c2",
+          "bytes": 13140
+        }
+      },
+      {
+        "label": "actual artifact name",
+        "before": "f'd64b-general85-phase53-head-lower-{a.run_id}-{a.run_attempt}'",
+        "after": "f'd64b-general85-root-four-{a.run_id}-{a.run_attempt}'",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "e2855eef70d7804f422335e2d54dd8968c87d37a",
+          "sha256": "fc5ca982dc9ee94324a3c9eaebfdd2b619354c1737487532818700e505ab82c2",
+          "bytes": 13140
+        },
+        "new_identity": {
+          "git_blob": "cf4651a448454b65696c7c58a5815cbfb05bf2b2",
+          "sha256": "35798ec5cdc775f34cddec85763fac02be0aa599eaa6e03318e49164e2b48526",
+          "bytes": 13131
+        }
+      },
+      {
+        "label": "manifest pin",
+        "before": "f55c0837e855f58eef90b7c906a1d167f817943963bf0684373de5dec3a7d664",
+        "after": "9e2ea488e8c1d5ca49265d51e305cbcbd1fc62693040e72682e35832b08c87ca",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "cf4651a448454b65696c7c58a5815cbfb05bf2b2",
+          "sha256": "35798ec5cdc775f34cddec85763fac02be0aa599eaa6e03318e49164e2b48526",
+          "bytes": 13131
+        },
+        "new_identity": {
+          "git_blob": "0abe37b9c18cc6183b49d240a1cc3ff5cbdec05b",
+          "sha256": "482834bf28d152c3b786e39d5bc4654964e7bbcb100b8eaaca36a773f29f642b",
+          "bytes": 13131
+        }
+      },
+      {
+        "label": "accepted canonical comparison base",
+        "before": "BASE='3eee301b33595e894c9ebb76736f4eae4fd0ded2'",
+        "after": "BASE='7adbac8898c9cfdf4c927b0a8388d69e51bd629f'",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "0abe37b9c18cc6183b49d240a1cc3ff5cbdec05b",
+          "sha256": "482834bf28d152c3b786e39d5bc4654964e7bbcb100b8eaaca36a773f29f642b",
+          "bytes": 13131
+        },
+        "new_identity": {
+          "git_blob": "f6e2dddecb62b2ea4c948abe915112e45c601e4b",
+          "sha256": "9923923d161e6198c62977850873fd56beec51b4a3e592aa24d8b827044fdc7a",
+          "bytes": 13131
+        }
+      },
+      {
+        "label": "actual immediate failed parent",
+        "before": "0030893af92bd2cf907de12f90ad71cdcb5adae9",
+        "after": "a202464f6b8c6adf703f0b79112c7eceb58d9f2e",
+        "count": 2,
+        "old_identity": {
+          "git_blob": "f6e2dddecb62b2ea4c948abe915112e45c601e4b",
+          "sha256": "9923923d161e6198c62977850873fd56beec51b4a3e592aa24d8b827044fdc7a",
+          "bytes": 13131
+        },
+        "new_identity": {
+          "git_blob": "a75463f9f2c22cc1263db286f3b5db676b1c02ba",
+          "sha256": "66f9748861602656215dad9c7856d7853bc251db6c172f9daed6f90913f40429",
+          "bytes": 13131
+        }
+      },
+      {
+        "label": "unchanged reviewed root-four workflow",
+        "before": "de4048fecdaebd4c23c58c72b6dcbbc3ab3d1705817c0f123d6408258f1141b0",
+        "after": "4e059eb443936f298bea294cf3f535c2fa9f69e6edcb8f483ade18f18be9e2db",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "a75463f9f2c22cc1263db286f3b5db676b1c02ba",
+          "sha256": "66f9748861602656215dad9c7856d7853bc251db6c172f9daed6f90913f40429",
+          "bytes": 13131
+        },
+        "new_identity": {
+          "git_blob": "03ffae66f9b4d90fdb8af14d463629b682bbb8a5",
+          "sha256": "06cd84be9ee42c303eda1e086519599fc9090aa9c79bd75f1482d84a65159941",
+          "bytes": 13131
+        }
+      },
+      {
+        "label": "actual canonical report",
+        "before": "4218336636567f11756f069af03090fd53c0afca5b4174dec210eb774b64c24f",
+        "after": "2b48f9087225c79b73a111bcaa87daeaea75d3f94d8ae393f260c68fdf7652ba",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "03ffae66f9b4d90fdb8af14d463629b682bbb8a5",
+          "sha256": "06cd84be9ee42c303eda1e086519599fc9090aa9c79bd75f1482d84a65159941",
+          "bytes": 13131
+        },
+        "new_identity": {
+          "git_blob": "bdf1bd68d9fc3b567e00b9baf1793b3e067b327c",
+          "sha256": "76e04256cfd43a4399db15a2e5af511fca5054a04656b257a547625fd7d3714e",
+          "bytes": 13131
+        }
+      },
+      {
+        "label": "actual canonical receipt",
+        "before": "340a303e95e6431aada243a2b74d8e879f34eae7f616b1db209dd269e6bd1ab0",
+        "after": "ca0cda846fee16d1e2e4d316d22628e54fd2a64150b33363a4aadf52f128706e",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "bdf1bd68d9fc3b567e00b9baf1793b3e067b327c",
+          "sha256": "76e04256cfd43a4399db15a2e5af511fca5054a04656b257a547625fd7d3714e",
+          "bytes": 13131
+        },
+        "new_identity": {
+          "git_blob": "069bf276d65505bcd0690cf0c35563dd7948fdd7",
+          "sha256": "a1369b7d1200e3ff77f9bf257e111cf16694ba4444ab9b69e6cc50ba2c90bd74",
+          "bytes": 13131
+        }
+      },
+      {
+        "label": "23 exact audited endpoints",
+        "before": "EXPECTED_ENDPOINTS=[\"N228ClosingPrefix85.phase52_head9_second_ge_five\",\"N228ClosingPrefix85.phases52_53_head_ge_ten\",\"N228ClosingPrefix85.first228_phase54_head_ge_ten\"]",
+        "after": "EXPECTED_ENDPOINTS=[\"N228ClosingPrefix85.phase52_prefix95_source\",\"N228ClosingPrefix85.phases52_53_head10_forces18\",\"N228ClosingPrefix85.first228_phase54_head10_forces18\",\"N228ClosingPrefix85.phase54_head_ge_nine_second_bound\",\"N228ClosingPrefix85.phases54_55_even_head_second_bound\",\"N228ClosingPrefix85.first228_phase56_even_head_second_bound\",\"N228ClosingPrefix85.first228_phase56_no_prefix1016_or1217\",\"N228ClosingPrefix85.phase54_source_head_ge_ten_second_le_head\",\"N228ClosingPrefix85.phases52_to55_even_head_second_le_head\",\"N228ClosingPrefix85.first228_phase56_even_head_second_le_head\",\"N228ClosingPrefix85.first228_phase56_no_prefix1012\",\"N228ClosingPrefix85.phase54_source_head_ge_ten_preserved\",\"N228ClosingPrefix85.phase54_prefix1018_target\",\"N228ClosingPrefix85.phases52_to55_no_head_one\",\"N228ClosingPrefix85.first228_phase56_no_head_one\",\"N228ClosingPrefix85.phase54_prefix15_second_le_sixteen\",\"N228ClosingPrefix85.phase55_prefix1218_source\",\"N228ClosingPrefix85.phases54_55_no_prefix1218\",\"N228ClosingPrefix85.first228_phase56_no_prefix1218\",\"N228ClosingPrefix85.phase54_prefix118_third_le_sixteen\",\"N228ClosingPrefix85.phase55_prefix31816_source\",\"N228ClosingPrefix85.phases54_55_no_prefix31816\",\"N228ClosingPrefix85.first228_phase56_no_prefix31816\"]",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "069bf276d65505bcd0690cf0c35563dd7948fdd7",
+          "sha256": "a1369b7d1200e3ff77f9bf257e111cf16694ba4444ab9b69e6cc50ba2c90bd74",
+          "bytes": 13131
+        },
+        "new_identity": {
+          "git_blob": "1f5b3274327d5473523a6c7f00d52eeb1b20e44a",
+          "sha256": "043cefdd84b197f18426831e7fffdfbe91ff0b3494ebaeaba6f324d805c505d5",
+          "bytes": 14232
+        }
+      },
+      {
+        "label": "eight exact final endpoints",
+        "before": "EXPECTED_FINALS=[\"N228ClosingPrefix85.first228_phase54_head_ge_ten\"]",
+        "after": "EXPECTED_FINALS=[\"N228ClosingPrefix85.first228_phase56_no_prefix1218\",\"N228ClosingPrefix85.first228_phase56_no_prefix31816\",\"N228ClosingPrefix85.first228_phase54_head10_forces18\",\"N228ClosingPrefix85.first228_phase56_even_head_second_bound\",\"N228ClosingPrefix85.first228_phase56_no_prefix1016_or1217\",\"N228ClosingPrefix85.first228_phase56_even_head_second_le_head\",\"N228ClosingPrefix85.first228_phase56_no_prefix1012\",\"N228ClosingPrefix85.first228_phase56_no_head_one\"]",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "1f5b3274327d5473523a6c7f00d52eeb1b20e44a",
+          "sha256": "043cefdd84b197f18426831e7fffdfbe91ff0b3494ebaeaba6f324d805c505d5",
+          "bytes": 14232
+        },
+        "new_identity": {
+          "git_blob": "0dd86abf83eb4fbd657cd138a365a51798d5a890",
+          "sha256": "06adcf301be7599409b1dd41dd208bbc1f3f91f93a2b29b8855cbe75c439b379",
+          "bytes": 14633
+        }
+      },
+      {
+        "label": "94-source closure and 89-source accepted base",
+        "before": "p['closure_modules']==len(m['modules'])==89 and p['existing_baseline_modules']==88",
+        "after": "p['closure_modules']==len(m['modules'])==94 and p['existing_baseline_modules']==89",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "0dd86abf83eb4fbd657cd138a365a51798d5a890",
+          "sha256": "06adcf301be7599409b1dd41dd208bbc1f3f91f93a2b29b8855cbe75c439b379",
+          "bytes": 14633
+        },
+        "new_identity": {
+          "git_blob": "110869494d4ff5ca397581739a995963f458fd82",
+          "sha256": "728864c856af4d606509de2a7f1a5c21d188478295bbd933c6bf2c557bf2b0be",
+          "bytes": 14633
+        }
+      },
+      {
+        "label": "five selected modules",
+        "before": "new=set(m['new_modules']);assert len(new)==1",
+        "after": "new=set(m['new_modules']);assert len(new)==5",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "110869494d4ff5ca397581739a995963f458fd82",
+          "sha256": "728864c856af4d606509de2a7f1a5c21d188478295bbd933c6bf2c557bf2b0be",
+          "bytes": 14633
+        },
+        "new_identity": {
+          "git_blob": "888c9dbe378f2d0a4f4bf08b2d01acbb1474e03b",
+          "sha256": "a403cf4786d422b96f12f95dd0c9c9f8250dc7e0803442276f128d8aaa5c1bc1",
+          "bytes": 14633
+        }
+      },
+      {
+        "label": "actual five selected build",
+        "before": "build['selected_module_count']==1",
+        "after": "build['selected_module_count']==5",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "888c9dbe378f2d0a4f4bf08b2d01acbb1474e03b",
+          "sha256": "a403cf4786d422b96f12f95dd0c9c9f8250dc7e0803442276f128d8aaa5c1bc1",
+          "bytes": 14633
+        },
+        "new_identity": {
+          "git_blob": "71940aca16e4e358fd7edf9cb27d95b7d3823c69",
+          "sha256": "15a63373813ff177915682e3308db14555d8c8db7e3f92e8e08bd88405910ad8",
+          "bytes": 14633
+        }
+      },
+      {
+        "label": "actual five selected replay",
+        "before": "replay['module_count']==1",
+        "after": "replay['module_count']==5",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "71940aca16e4e358fd7edf9cb27d95b7d3823c69",
+          "sha256": "15a63373813ff177915682e3308db14555d8c8db7e3f92e8e08bd88405910ad8",
+          "bytes": 14633
+        },
+        "new_identity": {
+          "git_blob": "3a8498d86201b8de91c8612327b33a2850f4f61b",
+          "sha256": "d6ce1451004420ce3198ce23801f597eca73ec6d0621afd3c1cfc9fea15d0c8c",
+          "bytes": 14633
+        }
+      },
+      {
+        "label": "observed actual replay partition",
+        "before": "replay['accepted_unchanged_count']==0 and replay['requested_replay_count']==1",
+        "after": "replay['accepted_unchanged_count']==0 and replay['requested_replay_count']==5",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "3a8498d86201b8de91c8612327b33a2850f4f61b",
+          "sha256": "d6ce1451004420ce3198ce23801f597eca73ec6d0621afd3c1cfc9fea15d0c8c",
+          "bytes": 14633
+        },
+        "new_identity": {
+          "git_blob": "9f184dc5bdde085627c3abef4c5b001c2ed5d946",
+          "sha256": "113c85729c3f33ada173caac6a7116e8cfecfa20eceec4e58329616a00bc92d1",
+          "bytes": 14633
+        }
+      },
+      {
+        "label": "four specifically fresh modules",
+        "before": "required_fresh=={'P196.N228ClosingPrefix85.Phase53HeadLowerBound'}",
+        "after": "required_fresh=={\"P196.N228ClosingPrefix85.Phase53TenSuccessor\",\"P196.N228ClosingPrefix85.Phase55EvenHeadBound\",\"P196.N228ClosingPrefix85.Phase55EvenHeadDominance\",\"P196.N228ClosingPrefix85.Phase55NoHeadOne\"}",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "9f184dc5bdde085627c3abef4c5b001c2ed5d946",
+          "sha256": "113c85729c3f33ada173caac6a7116e8cfecfa20eceec4e58329616a00bc92d1",
+          "bytes": 14633
+        },
+        "new_identity": {
+          "git_blob": "1454c88442c3b7abb3bdda96a34d718ba44cce65",
+          "sha256": "a4ba4e5c3630c40ec19fb542f1a81808c9fc8b880694e542a8e88916c3b97bad",
+          "bytes": 14775
+        }
+      },
+      {
+        "label": "required freshness subset and actual accepted-port partition",
+        "before": "fresh_modules==required_fresh and len(unchanged_modules)==0",
+        "after": "required_fresh<=fresh_modules and len(unchanged_modules)==0",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "1454c88442c3b7abb3bdda96a34d718ba44cce65",
+          "sha256": "a4ba4e5c3630c40ec19fb542f1a81808c9fc8b880694e542a8e88916c3b97bad",
+          "bytes": 14775
+        },
+        "new_identity": {
+          "git_blob": "f91bb723c903b6085aab2a37eb018d1aff2af4b8",
+          "sha256": "00099dd599500c5ff0e847dea8d53943c97a3ed6e163b3e5b2db1edc9dffc3e0",
+          "bytes": 14775
+        }
+      },
+      {
+        "label": "23 axiom audits",
+        "before": "endpoint_entries_checked']==3",
+        "after": "endpoint_entries_checked']==23",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "f91bb723c903b6085aab2a37eb018d1aff2af4b8",
+          "sha256": "00099dd599500c5ff0e847dea8d53943c97a3ed6e163b3e5b2db1edc9dffc3e0",
+          "bytes": 14775
+        },
+        "new_identity": {
+          "git_blob": "8761ef851920e1b56dd15d6c0017d604fd0d4c3b",
+          "sha256": "d35a91410fc224dc1abd94a5e799f5e45013d824dbdd211d992ec8d9f4a371c1",
+          "bytes": 14776
+        }
+      },
+      {
+        "label": "exact 23-audit log marker",
+        "before": "[axioms] 3 endpoints checked",
+        "after": "[axioms] 23 endpoints checked",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "8761ef851920e1b56dd15d6c0017d604fd0d4c3b",
+          "sha256": "d35a91410fc224dc1abd94a5e799f5e45013d824dbdd211d992ec8d9f4a371c1",
+          "bytes": 14776
+        },
+        "new_identity": {
+          "git_blob": "02f54846a82c06a91ce261c61816dd72cb722be4",
+          "sha256": "0f4d18d7dee46044f39d58e97892f8147ba995acb4c2f39e231b63e3468e5a8c",
+          "bytes": 14777
+        }
+      },
+      {
+        "label": "four-source necessary-structure scope",
+        "before": "\"Consecutive actual phases52/53 force every nonempty phase54 word to have head at least10. Arbitrary finite tails, full phase52 right border5, full phase53 left border18, actual carries, and all three independent original First228 laps are retained. Necessary structure only; no fixed-width or leading85 premise and no existence or whole-exclusion claim.\"",
+        "after": "\"Four actual phase52–55 necessary-structure continuations retain full borders, same-word carries, arbitrary finite tails and independent original laps. No whole85, global First228 or existence claim.\"",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "02f54846a82c06a91ce261c61816dd72cb722be4",
+          "sha256": "0f4d18d7dee46044f39d58e97892f8147ba995acb4c2f39e231b63e3468e5a8c",
+          "bytes": 14777
+        },
+        "new_identity": {
+          "git_blob": "f9eacafdd79e65675600ff0a86f5d2e743433918",
+          "sha256": "7e9e8126bcce21e68133b7feeef7d146c7783d39675820c75d72dba2a1e0248f",
+          "bytes": 14624
+        }
+      },
+      {
+        "label": "four new mathematical modules and one accepted port",
+        "before": "'new_modules_built':1,'genuinely_new_math_modules':1,'shared_uncompiled_dependency_modules':0,'previously_checked_dependency_modules':0",
+        "after": "'new_modules_built':5,'genuinely_new_math_modules':4,'shared_uncompiled_dependency_modules':0,'previously_checked_dependency_modules':1",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "f9eacafdd79e65675600ff0a86f5d2e743433918",
+          "sha256": "7e9e8126bcce21e68133b7feeef7d146c7783d39675820c75d72dba2a1e0248f",
+          "bytes": 14624
+        },
+        "new_identity": {
+          "git_blob": "ce0fb3470202687bc7c142474b917ce4bcb6eaef",
+          "sha256": "d7846727ccfbbec03d49bb543a7c89789b23a7b826fc1794bc917fc13294f869",
+          "bytes": 14624
+        }
+      },
+      {
+        "label": "gate audit count",
+        "before": "'endpoints_audited':3",
+        "after": "'endpoints_audited':23",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "ce0fb3470202687bc7c142474b917ce4bcb6eaef",
+          "sha256": "d7846727ccfbbec03d49bb543a7c89789b23a7b826fc1794bc917fc13294f869",
+          "bytes": 14624
+        },
+        "new_identity": {
+          "git_blob": "fb17069d23ccb188e6096b361399e644fb9c09e6",
+          "sha256": "77116350be181e9e378d89b9525466bb1f90759f53b71f9d4925efc722b4659c",
+          "bytes": 14625
+        }
+      },
+      {
+        "label": "gate exact closure count",
+        "before": "'closure_source_byte_bindings_checked':89",
+        "after": "'closure_source_byte_bindings_checked':94",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "fb17069d23ccb188e6096b361399e644fb9c09e6",
+          "sha256": "77116350be181e9e378d89b9525466bb1f90759f53b71f9d4925efc722b4659c",
+          "bytes": 14625
+        },
+        "new_identity": {
+          "git_blob": "2bba85f0ff576438a6062e60c56012d0fd1b8e38",
+          "sha256": "13b4f58936fae9a09d5d74cefd495f7f3e6f00a645aedf4daaa0f4ce700ea8fa",
+          "bytes": 14625
+        }
+      },
+      {
+        "label": "output actual module and audit counts",
+        "before": "'modules':1,'endpoints':3",
+        "after": "'modules':5,'endpoints':23",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "2bba85f0ff576438a6062e60c56012d0fd1b8e38",
+          "sha256": "13b4f58936fae9a09d5d74cefd495f7f3e6f00a645aedf4daaa0f4ce700ea8fa",
+          "bytes": 14625
+        },
+        "new_identity": {
+          "git_blob": "b5f9f2950cc406db806611e5e86b4183562d0314",
+          "sha256": "43700967c597ce21d13efa6e03b98fd76519c485f979e63213723e135b50a564",
+          "bytes": 14626
+        }
+      }
+    ],
+    "launcher": [
+      {
+        "label": "new first-owner intake path",
+        "before": "d64b-general85-phase53-head-lower-artifact-validation",
+        "after": "d64b-general85-root-four-artifact-validation",
+        "count": 2,
+        "old_identity": {
+          "git_blob": "66bb8cdb11c33804bd27790088c4e9a45e0b8f5e",
+          "sha256": "8ca5d197afcae27f7fcaee8dfd8afa8a769f8bbc499a74057e649d66c6bc10cd",
+          "bytes": 4070
+        },
+        "new_identity": {
+          "git_blob": "0becca049295d6da95c002a60c311f0ba55e9467",
+          "sha256": "24b50f69c4f8e24114be9d125e4b1b42f36015bdbac85d4b81674a25d09a7b44",
+          "bytes": 4052
+        }
+      },
+      {
+        "label": "six exact new inputs",
+        "before": "INPUTS = {\"original_artifact.zip\":\"8b22a580aa0b91e454b90a8eec26f26d89ee9cb16e18f6336a5643fe3b87b25f\",\"delivery.json\":\"aa2310e4222a30950cc7bd86b23e43c3a7e7e5a357ff8144ad7964e80f46f9bd\",\"payload/research/checkpoints/d64b-general85-root-four-artifact-validation/validate_artifact.py\":\"34fd4e7a1026c0bcae9d06365bb529ab2fd186a4a1f4961d8f82f5bf28b0233b\",\"payload/research/checkpoints/d64b-general85-phase53-head-lower/manifest.json\":\"f55c0837e855f58eef90b7c906a1d167f817943963bf0684373de5dec3a7d664\",\"exact_artifact/verification.json\":\"4218336636567f11756f069af03090fd53c0afca5b4174dec210eb774b64c24f\",\"exact_artifact/source_bound_receipt.json\":\"340a303e95e6431aada243a2b74d8e879f34eae7f616b1db209dd269e6bd1ab0\"}",
+        "after": "INPUTS = {\"original_artifact.zip\":\"3d3cec98dcc5eecbadf94298f598fc396c592b22f0ca96bd77d3036bb76689e9\",\"delivery.json\":\"620baf05c3469defad5eca6c1b00c617fca6ff3cac0cb884d6227c9c46ec1165\",\"payload/research/checkpoints/d64b-general85-root-four-artifact-validation/validate_artifact.py\":\"43700967c597ce21d13efa6e03b98fd76519c485f979e63213723e135b50a564\",\"payload/research/checkpoints/d64b-general85-root-four/manifest.json\":\"9e2ea488e8c1d5ca49265d51e305cbcbd1fc62693040e72682e35832b08c87ca\",\"exact_artifact/verification.json\":\"2b48f9087225c79b73a111bcaa87daeaea75d3f94d8ae393f260c68fdf7652ba\",\"exact_artifact/source_bound_receipt.json\":\"ca0cda846fee16d1e2e4d316d22628e54fd2a64150b33363a4aadf52f128706e\"}",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "0becca049295d6da95c002a60c311f0ba55e9467",
+          "sha256": "24b50f69c4f8e24114be9d125e4b1b42f36015bdbac85d4b81674a25d09a7b44",
+          "bytes": 4052
+        },
+        "new_identity": {
+          "git_blob": "1a2edf8eed79338c4d5358ec8b6ff9d2cea49fe4",
+          "sha256": "67dee3bba3e732c9f5b8e4f5d13f1f0197f73718c047bb44ad99dbdf2b2d104f",
+          "bytes": 4043
+        }
+      },
+      {
+        "label": "new original archive bytes",
+        "before": "9402857",
+        "after": "9848754",
+        "count": 1,
+        "old_identity": {
+          "git_blob": "1a2edf8eed79338c4d5358ec8b6ff9d2cea49fe4",
+          "sha256": "67dee3bba3e732c9f5b8e4f5d13f1f0197f73718c047bb44ad99dbdf2b2d104f",
+          "bytes": 4043
+        },
+        "new_identity": {
+          "git_blob": "af6ad3dd3a84b486814684b8e01b8d444aa857c6",
+          "sha256": "135b5b9fa7c917e449a8cfd2a39314747d861d812f2b3a14d90d9602b1baac82",
+          "bytes": 4043
+        }
+      },
+      {
+        "label": "canonical repaired source",
+        "before": "7adbac8898c9cfdf4c927b0a8388d69e51bd629f",
+        "after": "3b9e419afaf07203c38b539c6341f1d87347bde8",
+        "count": 2,
+        "old_identity": {
+          "git_blob": "af6ad3dd3a84b486814684b8e01b8d444aa857c6",
+          "sha256": "135b5b9fa7c917e449a8cfd2a39314747d861d812f2b3a14d90d9602b1baac82",
+          "bytes": 4043
+        },
+        "new_identity": {
+          "git_blob": "7365937412a2d61d48de453efcc43437dffa022f",
+          "sha256": "93f682b2519e22eccc1e71310da101d7a93b1eb23e0dcbada5f237876469647b",
+          "bytes": 4043
+        }
+      },
+      {
+        "label": "new canonical run",
+        "before": "51838452769",
+        "after": "51850950039",
+        "count": 2,
+        "old_identity": {
+          "git_blob": "7365937412a2d61d48de453efcc43437dffa022f",
+          "sha256": "93f682b2519e22eccc1e71310da101d7a93b1eb23e0dcbada5f237876469647b",
+          "bytes": 4043
+        },
+        "new_identity": {
+          "git_blob": "52fa47e0b1b31cc738a888355eff710f21930135",
+          "sha256": "be21153a62dce79a845b4b93b3d6b06237a77663d1ff29ba88eea4ae42f5a7a4",
+          "bytes": 4043
+        }
+      },
+      {
+        "label": "new canonical job",
+        "before": "160263410251",
+        "after": "160303407336",
+        "count": 2,
+        "old_identity": {
+          "git_blob": "52fa47e0b1b31cc738a888355eff710f21930135",
+          "sha256": "be21153a62dce79a845b4b93b3d6b06237a77663d1ff29ba88eea4ae42f5a7a4",
+          "bytes": 4043
+        },
+        "new_identity": {
+          "git_blob": "3081e251a41134f8241b0414b4d08e98065e9196",
+          "sha256": "14aca2d706e39378d27bd7e8582bfc397f30d1836e06ece241e810dec66f9296",
+          "bytes": 4043
+        }
+      },
+      {
+        "label": "new original artifact",
+        "before": "17869287100",
+        "after": "17873284269",
+        "count": 2,
+        "old_identity": {
+          "git_blob": "3081e251a41134f8241b0414b4d08e98065e9196",
+          "sha256": "14aca2d706e39378d27bd7e8582bfc397f30d1836e06ece241e810dec66f9296",
+          "bytes": 4043
+        },
+        "new_identity": {
+          "git_blob": "38b612dd6a4a6acd4b63854abd234cb97c76dc31",
+          "sha256": "6b32a255c877f0a88a4a5b818fed81b88e1afdb657a87ff45c8e236fafe638a2",
+          "bytes": 4043
+        }
+      }
+    ]
+  },
+  "checks_passed": 104,
+  "checks": [
+    "accepted Phase53 validator",
+    "accepted Phase53 launcher",
+    "reviewed repaired canonical source",
+    "retained failed immediate parent",
+    "actual required count contract",
+    "all four named new modules actually fresh",
+    "exact endpoint sets",
+    "reviewed manifest",
+    "canonical control path nontrivial",
+    "canonical control path count",
+    "canonical control path inverse",
+    "actual artifact name nontrivial",
+    "actual artifact name count",
+    "actual artifact name inverse",
+    "manifest pin nontrivial",
+    "manifest pin count",
+    "manifest pin inverse",
+    "accepted canonical comparison base nontrivial",
+    "accepted canonical comparison base count",
+    "accepted canonical comparison base inverse",
+    "actual immediate failed parent nontrivial",
+    "actual immediate failed parent count",
+    "actual immediate failed parent inverse",
+    "unchanged reviewed root-four workflow nontrivial",
+    "unchanged reviewed root-four workflow count",
+    "unchanged reviewed root-four workflow inverse",
+    "actual canonical report nontrivial",
+    "actual canonical report count",
+    "actual canonical report inverse",
+    "actual canonical receipt nontrivial",
+    "actual canonical receipt count",
+    "actual canonical receipt inverse",
+    "23 exact audited endpoints nontrivial",
+    "23 exact audited endpoints count",
+    "23 exact audited endpoints inverse",
+    "eight exact final endpoints nontrivial",
+    "eight exact final endpoints count",
+    "eight exact final endpoints inverse",
+    "94-source closure and 89-source accepted base nontrivial",
+    "94-source closure and 89-source accepted base count",
+    "94-source closure and 89-source accepted base inverse",
+    "five selected modules nontrivial",
+    "five selected modules count",
+    "five selected modules inverse",
+    "actual five selected build nontrivial",
+    "actual five selected build count",
+    "actual five selected build inverse",
+    "actual five selected replay nontrivial",
+    "actual five selected replay count",
+    "actual five selected replay inverse",
+    "observed actual replay partition nontrivial",
+    "observed actual replay partition count",
+    "observed actual replay partition inverse",
+    "four specifically fresh modules nontrivial",
+    "four specifically fresh modules count",
+    "four specifically fresh modules inverse",
+    "required freshness subset and actual accepted-port partition nontrivial",
+    "required freshness subset and actual accepted-port partition count",
+    "required freshness subset and actual accepted-port partition inverse",
+    "23 axiom audits nontrivial",
+    "23 axiom audits count",
+    "23 axiom audits inverse",
+    "exact 23-audit log marker nontrivial",
+    "exact 23-audit log marker count",
+    "exact 23-audit log marker inverse",
+    "four-source necessary-structure scope nontrivial",
+    "four-source necessary-structure scope count",
+    "four-source necessary-structure scope inverse",
+    "four new mathematical modules and one accepted port nontrivial",
+    "four new mathematical modules and one accepted port count",
+    "four new mathematical modules and one accepted port inverse",
+    "gate audit count nontrivial",
+    "gate audit count count",
+    "gate audit count inverse",
+    "gate exact closure count nontrivial",
+    "gate exact closure count count",
+    "gate exact closure count inverse",
+    "output actual module and audit counts nontrivial",
+    "output actual module and audit counts count",
+    "output actual module and audit counts inverse",
+    "new first-owner intake path nontrivial",
+    "new first-owner intake path count",
+    "new first-owner intake path inverse",
+    "six exact new inputs nontrivial",
+    "six exact new inputs count",
+    "six exact new inputs inverse",
+    "new original archive bytes nontrivial",
+    "new original archive bytes count",
+    "new original archive bytes inverse",
+    "canonical repaired source nontrivial",
+    "canonical repaired source count",
+    "canonical repaired source inverse",
+    "new canonical run nontrivial",
+    "new canonical run count",
+    "new canonical run inverse",
+    "new canonical job nontrivial",
+    "new canonical job count",
+    "new canonical job inverse",
+    "new original artifact nontrivial",
+    "new original artifact count",
+    "new original artifact inverse",
+    "same owned canonical branch retained",
+    "same owned canonical workflow path retained",
+    "six exact input pins"
+  ],
+  "operations": {
+    "validator_invocations": 0,
+    "original_artifact_transfers": 0,
+    "compiler_invocations": 0,
+    "original_queries": 0
+  }
+}
