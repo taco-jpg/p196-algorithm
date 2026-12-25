@@ -1,0 +1,146 @@
+import P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveTwoExclusion
+
+/-! Partial Q11=4 branch work. Private incoming bound and scalar combination; actual attachment is unfinished and no native acceptance is claimed. -/
+namespace P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourWork
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory
+open DecimalPrefixObstruction SevenColumnProjection
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem next_agrees
+    (n : Nat) (e d : Nat → Nat) (W L : Nat)
+    (he : Canonical n e W) (hd : Canonical (step n) d L) :
+    nextWidth (columnSum e W) W = L ∧
+      ∀ i, i < L → nextColumns (columnSum e W) W i = columnSum d L i := by
+  let q := columnSum e W
+  obtain ⟨f,hf,hrep⟩ := representation_next n e q W he (fun _ _ => rfl)
+  obtain ⟨hw,hcols⟩ := DecimalPrefixObstruction.canonical_columns_agree
+    (step n) f d (nextWidth q W) L hf hd
+  refine ⟨hw,?_⟩
+  intro i hi
+  exact (hrep i (by omega)).symm.trans (hcols i (by omega))
+
+private theorem back_equation (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hi : i < N) :
+    carry q (N-i) = (q i + carry q (N-(i+1))) / 10 := by
+  have h := (folded_carry_transition q N i hi hq.2.2.2.1).2
+  have he : N-1-i = N-(i+1) := by omega
+  simpa only [he] using h
+
+private theorem growth_identity (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hg : carry q N = 1)
+    (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i + 10 * carry q (N-(i-1)) =
+      output q i + q (i-1) + carry q (N-i) := by
+  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg
+  have hc := column_equation q i
+  have hind : N-i+1 = N-(i-1) := by omega
+  rw [hind] at he
+  omega
+
+private theorem incoming_twelve_lower_five
+    (a e : Nat → Nat) (A E u12 : Nat)
+    (ha : Admissible A a) (he : Admissible E e)
+    (hA : 12 < A) (hE : 12 < E)
+    (hag : carry a A = 1) (heg : carry e E = 1)
+    (hae12 : nextColumns a A 12 = e 12)
+    (heu12 : nextColumns e E 12 = u12)
+    (ha11 : a 11 = 14) (hab11 : carry a (A-11) = 1)
+    (he11 : e 11 = 4) (hel12 : carry e 12 = 0)
+    (heb11 : carry e (E-11) = 0) : 5 ≤ u12 := by
+  have hABalance := growth_identity a A 12 ha hag (by decide) hA
+  change nextColumns a A 12+10*carry a (A-11) =
+    output a 12+a 11+carry a (A-12) at hABalance
+  rw [hae12,ha11,hab11] at hABalance
+  have heLower : 4 ≤ e 12 := by omega
+  have hEBalance := growth_identity e E 12 he heg (by decide) hE
+  change nextColumns e E 12+10*carry e (E-11) =
+    output e 12+e 11+carry e (E-12) at hEBalance
+  rw [heu12,he11,heb11] at hEBalance
+  by_cases hFive : 5 ≤ u12
+  · exact hFive
+  · have hOutputZero : output e 12 = 0 := by omega
+    have hBackZero : carry e (E-12) = 0 := by omega
+    have hReflection := back_equation e E 12 he hE
+    change carry e (E-12) = (e 12+carry e (E-13))/10 at hReflection
+    rw [hBackZero] at hReflection
+    have hColumn := column_equation e 12
+    rw [hOutputZero,hel12] at hColumn
+    omega
+
+private theorem four_branch_twelve_scalar
+    (x a b q eta theta phi : Nat)
+    (hEta : eta ≤ 1) (hTheta : theta ≤ 1) (hPhi : phi ≤ 1)
+    (hLower : 5 ≤ x)
+    (hUB : 0 = (x+eta)/10)
+    (hT : a = (x+1)%10+(x+eta)%10)
+    (hTB : 1 = (a+theta)/10)
+    (hR : b = a%10+(a+theta)%10)
+    (hRB : 0 = (b+phi)/10)
+    (hQ : q = b%10+(b+phi)%10)
+    (hCover : q=5 ∨ q=6 ∨ q=7 ∨ q=9 ∨ q=14 ∨ q=15 ∨ q=16) :
+    (x=5 ∨ x=6) ∧
+    (x=5 →
+      a=11+eta ∧ b=2+2*eta+theta ∧ q=4+4*eta+2*theta+phi ∧
+      ((eta=0 ∧ ((theta=0 ∧ phi=1 ∧ q=5) ∨
+                  (theta=1 ∧ q=6+phi ∧ (q=6 ∨ q=7)))) ∨
+       (eta=1 ∧ theta=0 ∧ phi=1 ∧ a=12 ∧ b=4 ∧ q=9))) ∧
+    (x=6 →
+      a=13+eta ∧ b=6+2*eta+theta ∧ q=12+4*eta+2*theta+phi ∧
+      ((eta=0 ∧ theta=1 ∧ q=14+phi ∧ (q=14 ∨ q=15)) ∨
+       (eta=1 ∧ theta=0 ∧ phi=0 ∧ a=14 ∧ b=8 ∧ q=16))) := by
+  have hxRight : x+eta < 10 := by omega
+  have hbRight : b+phi < 10 := by omega
+  have hbSmall : b < 10 := by omega
+  have hQLinear : q = 2*b+phi := by
+    rw [Nat.mod_eq_of_lt hbSmall,Nat.mod_eq_of_lt hbRight] at hQ
+    omega
+  have hxNotNine : x ≠ 9 := by
+    intro hNine
+    have hEtaZero : eta=0 := by omega
+    have haNine : a=9 := by
+      rw [hNine,hEtaZero] at hT
+      omega
+    have hThetaOne : theta=1 := by omega
+    have hbNine : b=9 := by
+      rw [haNine,hThetaOne] at hR
+      omega
+    have hPhiZero : phi=0 := by omega
+    have hQ18 : q=18 := by omega
+    omega
+  have hxLeft : x+1 < 10 := by omega
+  have hALinear : a = 2*x+1+eta := by
+    rw [Nat.mod_eq_of_lt hxLeft,Nat.mod_eq_of_lt hxRight] at hT
+    omega
+  have haLower : 10 ≤ a := by omega
+  have haUpper : a+theta < 20 := by omega
+  have hBLinear : b+20 = 2*a+theta := by omega
+  have hxCases : x=5 ∨ x=6 := by omega
+  refine ⟨hxCases,?_,?_⟩
+  · intro hxFive
+    have ha : a=11+eta := by omega
+    have hb : b=2+2*eta+theta := by omega
+    have hq : q=4+4*eta+2*theta+phi := by omega
+    refine ⟨ha,hb,hq,?_⟩
+    have heCases : eta=0 ∨ eta=1 := by omega
+    rcases heCases with heZero | heOne
+    · left
+      refine ⟨heZero,?_⟩
+      have htCases : theta=0 ∨ theta=1 := by omega
+      rcases htCases with htZero | htOne
+      · exact Or.inl ⟨htZero,by omega,by omega⟩
+      · exact Or.inr ⟨htOne,by omega,by omega⟩
+    · exact Or.inr ⟨heOne,by omega,by omega,by omega,by omega,by omega⟩
+  · intro hxSix
+    have ha : a=13+eta := by omega
+    have hb : b=6+2*eta+theta := by omega
+    have hq : q=12+4*eta+2*theta+phi := by omega
+    refine ⟨ha,hb,hq,?_⟩
+    have heCases : eta=0 ∨ eta=1 := by omega
+    rcases heCases with heZero | heOne
+    · exact Or.inl ⟨heZero,by omega,by omega,by omega⟩
+    · exact Or.inr ⟨heOne,by omega,by omega,by omega,by omega,by omega⟩
+
+end P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourWork
