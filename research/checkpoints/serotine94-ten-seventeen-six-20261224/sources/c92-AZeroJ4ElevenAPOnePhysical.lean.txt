@@ -1,0 +1,89 @@
+import P196.Direct196Overflow.AZeroJ4ElevenAPOneContinuation
+import P196.Direct196Overflow.AZeroFullHighTrap
+
+/-!
+Physical four-row refinement of the complete raw P-balance1 classifier.
+The same current-column fits and P/L width relation are explicit.
+FullHighTrap is reused at j+1 without any future-fit premise.
+The POne classifier and its shared lower-boundary provider remain native pending.
+-/
+namespace Direct196Overflow.AZeroJ4ElevenAPOnePhysical
+
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroAbsorbingHigh
+open Direct196Overflow.AZeroFullHighTrap
+open Direct196Overflow.AZeroJ4ElevenAPOneContinuation
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem next_row_lower (r : Nat) (hr : 1≤r) : 1≤r+1 :=
+  Nat.le_trans hr (Nat.le_succ r)
+
+private theorem next_row_upper (r : Nat) (hr : r<10) : r+1<11 :=
+  Nat.succ_lt_succ hr
+
+private theorem fifth_row_high_trapped
+    (s t : Nat → State) (a : Nat → Nat)
+    (h : POneNextElevenOneF s t a) :
+    HighTrapped (t 1) (t 2) := by
+  rcases h with ⟨hp,upper,_⟩
+  have pcut := hp.2.2
+  rcases upper with ⟨_,_,_,_,lc,_,_,_⟩
+  exact ⟨pcut.1,pcut.2.1,pcut.2.2.1,pcut.2.2.2,lc.2.2⟩
+
+theorem physical_j4_eleven_a_p_one_four_rows
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ i, i<W (r+1) →
+      q (r+1) i=nextColumns (q r) (W r) i)
+    (hfit : ∀ r, 1≤r → r<11 → j<W r)
+    (hwidthPL : W 1≤W 2)
+    (hprofile : J4ElevenAPOneProfile (fun r => actualState (W r) (q r) j)) :
+    (J4ElevenAPOneProfile (fun r => actualState (W r) (q r) j) ∧ (fun r => q r j) 2≤11 ∧
+    (((fun r => q r j) 10=0 ∨ (fun r => q r j) 10=11) → J4ElevenAPOneContinuation (fun r => actualState (W r) (q r) j) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r j))) ∧
+    ¬ POneNextElevenOneF (fun r => actualState (W r) (q r) j) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r j) ∧
+    ((q 10 j=0 ∨ q 10 j=11) →
+      ((POneZeroHProfile (fun r => actualState (W r) (q r) j) ∧ POneNextBoundary (fun r => actualState (W r) (q r) j) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r j)) ∨
+      (POneNineHProfile (fun r => actualState (W r) (q r) j) ∧
+        (POneNextNine (fun r => actualState (W r) (q r) j) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r j) ∨
+         POneNextTen (fun r => actualState (W r) (q r) j) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r j) ∨
+         POneNextElevenZeroF (fun r => actualState (W r) (q r) j) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r j))))) := by
+  let s := fun r => actualState (W r) (q r) j
+  let t := fun r => actualState (W r) (q r) (j+1)
+  let a := fun r => q r j
+  have ht : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r) := by
+    intro r hr h10
+    have h11 : r<11 := Nat.lt_trans h10 (by decide)
+    exact actual_transition_full (W r) (q r) (ha r h11) j (hfit r hr h11)
+  have he : ∀ r, 1≤r → r<10 →
+      emit (s r) (a r) (t r).high=a (r+1) := by
+    intro r hr h10
+    have h11 : r<11 := Nat.lt_trans h10 (by decide)
+    exact (actual_emit_full (W r) (q r) (ha r h11) j (hfit r hr h11)).trans
+      (hcols r h10 j
+        (hfit (r+1) (next_row_lower r hr) (next_row_upper r h10))).symm
+  have retained := j4_eleven_a_p_one_next_rows s t a hprofile ht he
+  have hmap : ∀ i, i<W 1 → nextColumns (q 1) (W 1) i=q 2 i := by
+    intro i hi
+    exact (hcols 1 (by decide) i (Nat.lt_of_lt_of_le hi hwidthPL)).symm
+  have noFifth : ¬ POneNextElevenOneF s t a := by
+    intro hrow
+    have htrap : HighTrapped (t 1) (t 2) :=
+      fifth_row_high_trapped s t a hrow
+    exact physical_successor_avoids_high_trap_full
+      (q 1) (q 2) (W 1) (W 2) (j+1)
+      (ha 1 (by decide)) (ha 2 (by decide)) hwidthPL hmap htrap
+  refine ⟨retained,noFifth,?_⟩
+  intro hb
+  rcases retained.2.2 hb with h0 | h9
+  · exact Or.inl h0
+  · rcases h9 with ⟨prior,rows⟩
+    rcases rows with hNine | hTen | hElevenZero | hElevenOne
+    · exact Or.inr ⟨prior,Or.inl hNine⟩
+    · exact Or.inr ⟨prior,Or.inr (Or.inl hTen)⟩
+    · exact Or.inr ⟨prior,Or.inr (Or.inr hElevenZero)⟩
+    · exact False.elim (noFifth hElevenOne)
+
+end Direct196Overflow.AZeroJ4ElevenAPOnePhysical
