@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read only the fixed classifier transport-failure artifact. No original proof archive access."""
+"""Read only the fixed profile16 transport-failure artifact. No original proof archive access."""
 from pathlib import Path, PurePosixPath
 import base64, hashlib, io, json, os, re, stat, subprocess, sys, time
 import urllib.error, urllib.parse, urllib.request, zipfile
@@ -13,19 +13,25 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 API = "https://api.github.com/repos/" + REPO
 FAILURE_ARTIFACT = {
-    "id": 17859651595, "bytes": 11085,
-    "sha256": "14643bfaf4079bd779e908bc2125c28cac2f1aa77ff7724346085757fee519f8",
-    "run_id": 51814156524, "job_id": 160185799273,
-    "head": "7be34f1e68232a7fb31fd690fa43871c78a741a6",
+    "id": 17867809036,
+    "bytes": 7115,
+    "sha256": "be029088b94b71b54ffc30dc64fb0efd13b469863726a7fab7a4fa3e66cb944b",
+    "run_id": 51835215851,
+    "job_id": 160253008603,
+    "head": "763d8af6b98f14360a98f49e93f403b96e17a708"
 }
 ORIGINAL_IDENTITY = {
-    "run_id": 51800149642, "run_attempt": 1, "job_id": 160141239906,
-    "head_sha": "738ac8f704dc5c5f45a91f923ffa65089fc9e73d", "conclusion": "failure",
-    "artifact_id": 17855270025, "artifact_bytes": 38850129,
-    "artifact_sha256": "36b623324f37cef4a7f536b7e09a8e0b9e1802b8b2101cf14b610090bfeeea99",
-    "metadata_checkpoint": "84f0bb76a236987ea133a2d2f3dcc5718c83bb87",
+    "run_id": 51827009939,
+    "run_attempt": 1,
+    "job_id": 160226851312,
+    "head_sha": "c7f6f99dcbcc709996ceb3a4f9ad3c8a95a182c1",
+    "conclusion": "success",
+    "artifact_id": 17864633535,
+    "artifact_bytes": 8321618,
+    "artifact_sha256": "207e1c0823fe968e027dd5af2e4f220264f9fa3d6edf25d757b2149b2c920579",
+    "metadata_checkpoint": "8dd08178726fa26f5df8d3dbccc1167e31d7b064"
 }
-CARRIER_PREFIX = "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51800149642-1/original-byte-carrier"
+CARRIER_PREFIX = "research/checkpoints/serotine95-head749-filter-arithmetic3-gate/evidence/run-51827009939-1/original-byte-carrier"
 STAGES = {
     "preflight", "original-metadata", "download-original-once", "preserve-original-archive",
     "verify-and-preserve-original-members", "preserve-transport-provenance",
@@ -135,7 +141,7 @@ def preflight():
     need(request["repository"] == REPO and request["branch"] == BRANCH, "REQUEST_REPOSITORY_BRANCH")
     need(request["failure_artifact"] == FAILURE_ARTIFACT, "FAILURE_ARTIFACT_SCOPE")
     need(request["original_identity_for_metadata_comparison_only"] == ORIGINAL_IDENTITY, "ORIGINAL_IDENTITY")
-    need(request["prior_connector_failure_artifact_acquisitions"] == 1, "PRIOR_ACQUISITION_NOT_DISCLOSED")
+    need(request["prior_connector_failure_artifact_acquisitions"] == 0, "PRIOR_ACQUISITION_NOT_DISCLOSED")
     need(request["planned_failure_artifact_acquisitions"] == 1, "FAILURE_DOWNLOAD_SCOPE")
     need(request["original_artifact_requests"] == request["native_proof_commands"] == request["git_mutations"] == 0,
         "FORBIDDEN_OPERATION_SCOPE")
@@ -173,7 +179,7 @@ def preflight():
     need(review["status"] == "CONTROL_SOURCE_PASS_INSPECTION_PENDING", "ROOT_REVIEW_STATUS")
     need(review["reviewed_commit"] == request["source_snapshot"] and review["blockers"] == [], "ROOT_REVIEW_SCOPE")
     need(review["failure_artifact"] == FAILURE_ARTIFACT, "ROOT_REVIEW_ARTIFACT")
-    need(review["prior_connector_failure_artifact_acquisitions"] == 1
+    need(review["prior_connector_failure_artifact_acquisitions"] == 0
         and review["planned_failure_artifact_acquisitions"] == 1, "ROOT_REVIEW_ACQUISITION_COUNT")
     need(review["original_artifact_requests"] == review["native_proof_commands"] == review["git_mutations"] == 0,
         "ROOT_REVIEW_OPERATION_SCOPE")
@@ -334,8 +340,8 @@ def main():
     out = Path(os.environ["RUNNER_TEMP"]) / "r140-classifier-failure-inspection"
     out.mkdir(parents=True, exist_ok=False)
     state = {"schema": "p196-classifier-failure-metadata-inspection-v1", "status": "STARTED",
-        "failure_artifact": FAILURE_ARTIFACT, "prior_connector_failure_artifact_acquisitions": 1,
-        "prior_connector_materialization_file_id": "file_00000000002492a7b943cbed3c7c8dcd",
+        "failure_artifact": FAILURE_ARTIFACT, "prior_connector_failure_artifact_acquisitions": 0,
+        "prior_connector_materialization_file_id": None,
         "prior_connector_materialization_unpacked": False, "new_failure_artifact_acquisitions": 0,
         "original_artifact_requests": 0, "native_proof_commands": 0, "git_mutations": 0,
         "new_mathematical_acceptance": None, "git_diagnostics": GIT_DIAGNOSTICS}
