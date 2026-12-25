@@ -1,9 +1,9 @@
 # Compatible neutral pair / original whole17413
 
-PROOF-ONLY APPEND REPAIR; UNCOMPILED, UNLAUNCHED, INDEPENDENT DELTA REVIEW PENDING.
+EXIT-APPEND PROOF REPAIR; UNCOMPILED, UNLAUNCHED, INDEPENDENT DELTA REVIEW PENDING.
 
-The sole source change adds List.cons_append to the third neutral_interfaces simplification list. Its exact inverse recovers source20e536. Both the first toolchain-installation failure and the second actual Lean failure are inherited from history parent54de27af; no target object or target replay is claimed.
+The sole current source change adds exit_append to the third neutral_interfaces simplification list. Its exact inverse recovers failed source5cd846. That source already includes the earlier List.cons_append repair. History parent29501f4f preserves the initial toolchain failure, first Lean failure and actual11.307s append-repair failure. The last original log was read and hash-matched; its artifact byte intake remains pending while the native host is offline.
 
-The theorem scope remains the SAME actual LEFT carry paired with nonempty RIGHT rows, yielding the original First228 stream and applying the original [17,4,13] exclusion at independent roots0,76,152. The isolated LEFT statement is not asserted.
+The theorem scope remains the SAME actual LEFT carry paired with nonempty RIGHT rows, yielding original First228 and the original [17,4,13] exclusion at independent roots0,76,152. No isolated LEFT exclusion is asserted.
 
-All175 source identities remain pinned; only the repaired target source hash changes. All174 accepted parent sources, the registry, helper, runner, installed and pending workflow bytes, six policies and resource limits remain unchanged. The publisher owns the sole later compiler activation after independent repair review. No query, model, control, helper or compiler was executed in this preparation.
+All175 source identities remain pinned; only the target source hash changes. All174 accepted parent sources, registry, helper, runner, installed and pending workflow bytes, six policies and resource limits are unchanged. The publisher owns the next sole compiler activation after independent review. No compiler, helper, query, model or control ran in preparation.
