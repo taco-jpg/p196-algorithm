@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkReferenceTailMass
+#print axioms NeutralNineCap.EightBulkReferenceTailMass.omitted_tail_mass_step
+#print axioms NeutralNineCap.EightBulkReferenceTailMass.reference_prefix_tail_mass_phase_one
+#print axioms NeutralNineCap.EightBulkReferenceTailMass.reference_completion_not_accepted_phase_one
+#print axioms NeutralNineCap.EightBulkReferenceTailMass.reference_completion_not_returning
