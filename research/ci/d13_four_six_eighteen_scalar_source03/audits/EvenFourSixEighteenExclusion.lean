@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.EvenFourSixEighteenExclusion
+#print axioms UniformSixRelaxationProbe.EvenFourSixEighteenTurn.stencil_excluded_with_highs
+#print axioms UniformSixRelaxationProbe.EvenFourSixEighteenTurn.stencil_excluded
