@@ -96,6 +96,7 @@ theorem decode_reset : decode reset=FinitePrefixMonitor.empty := by
   funext k
   apply propext
   simp [decode,reset,FinitePrefixMonitor.empty]
+  omega
 
 theorem decode_step (q : State) (x : Token) :
     decode (delta q x)=
