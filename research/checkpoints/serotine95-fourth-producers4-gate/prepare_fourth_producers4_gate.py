@@ -34,6 +34,12 @@ BOUNDARY="P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary"
 BOUNDARY_INTAKE=HERE/"BOUNDARY_INTAKE.json"
 BOUNDARY_EXPECTED_SOURCE=json.loads(r"""{"module":"P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary","source":{"bytes":4946,"sha256":"4e06c9a4c124b9d02cd229740cb0ada4c3b9f8f57548b5004754e4ecbe5724b1","git_blob":"709a3b192773596e9d3c37dd8e95374de5b31ffa"},"audit":{"bytes":779,"sha256":"b5423dd6290e1e73d3a676fafe33d1c02b4e5dac9697328e0f669611db7503fa","git_blob":"fd5ff83ae4778a46b6dae8a0e0b25a70b6e673e8"},"imports":["P196.Foundations.LychrelDigitSums"],"source_imports":["P196.Foundations.LychrelDigitSums"],"endpoints":["P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary.growing_nine_zero_low_upper_one_forces_next_upper_zero"]}""")
 BOUNDARY_OBJECT={"bytes":364648,"sha256":"402d712d3aad4bda63c12d561de637c77b34454b4a38b80392608b2d4b3d9853"}
+
+BOUNDARY_CHUNK_STORAGE_SCHEMA="p196-boundary-chunk-only-storage-v1"
+BOUNDARY_CHUNK_ORIGINAL=json.loads(r"""{"run_id":51844442989,"run_attempt":1,"job_id":160282493031,"head_sha":"043c5f4ed16ac4cdb6ff27e296ab05565c4f4b73","conclusion":"success","artifact_id":17871995210,"artifact_bytes":54681896,"artifact_sha256":"3dbf76a7b9157f057285e9c486e01f1d5e3929faff9472699343da69306394fa","metadata_checkpoint":"6bfc033f58508ddbeb6271802a73f79f1d451e2b"}""")
+BOUNDARY_CHUNK_RECOVERY=json.loads(r"""{"schema":"p196-boundary-original-artifact-recovery-provenance-v1","prior_transport":{"run_id":51846648827,"job_id":160289627001,"activation_head":"9d121df94cd02e0aa612547df6b5cca6a836813d","conclusion":"failure","error":"API_HTTP_422","stage":"preserve-original-archive","original_zip_verified":true,"original_artifact_download_attempts":1,"created_git_blob_count":0,"carrier_commit":null,"receipt":{"commit":"c2620f86bd6f683e1f53fbaab97c2730cdcf3aef","path":"research/checkpoints/serotine95-classifier-transport-failure-inspection/boundary-case/evidence/run-51849625545-1/members/RECEIPT.json","bytes":1343,"sha256":"89ef501ad4a142f44ca3a98a1a9d25e3c67d0c685ed730649d357d6c7820bfcf","git_blob":"5fbe3f14fa59300bfd09c53a13e4bcf928c0ee13"},"partial_blobs":{"commit":"c2620f86bd6f683e1f53fbaab97c2730cdcf3aef","path":"research/checkpoints/serotine95-classifier-transport-failure-inspection/boundary-case/evidence/run-51849625545-1/members/PARTIAL_BLOBS.json","bytes":507,"sha256":"4336014871ae696d7e1e09ecbf068cb17412f3df8877ae47be18d1ff74846924","git_blob":"0cffdf26fcced7501a6ae13faac4a7b61df5688a"}},"inspection":{"commit":"c2620f86bd6f683e1f53fbaab97c2730cdcf3aef","path":"research/checkpoints/serotine95-classifier-transport-failure-inspection/boundary-case/evidence/run-51849625545-1/ORIGINAL_INSPECTION.json","bytes":252553,"sha256":"e203e9c6ed487131dadf953e32a2cc27020f2405febcba67f606af4cfd2d0692","git_blob":"f1f917c852e7d6ec5dfa0e8ab2672c065c962ae7"},"authorized_acquisitions":{"prior":1,"current":1,"total":2},"reason":"The same original ZIP was acquired and digest-verified once, but its first whole-file Git blob POST failed with API_HTTP_422. No original blob or chunk was recorded. This authorizes one bounded reacquisition and chunk-only preservation."}""")
+BOUNDARY_CHUNK_CARRIER="research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51844442989-1/original-byte-carrier"
+BOUNDARY_CHUNK_RAW_CACHE={}
 ADDITIONAL_MODULES=[SIX_SUPPORT,PAIR_ARITHMETIC,FIFTH_ARITHMETIC,FIFTH_PHYSICAL,Q9,BOUNDARY]
 EXPECTED_OLD_MODULES=[FOUNDATION,PREFIX,ALIGNMENT,*ADDITIONAL_MODULES]
 EXPECTED_MODULES=["P196.Actual196NongrowthAdjacency.OuterSevenFourNineHead34SeventhUpperCuts","P196.Actual196NongrowthAdjacency.OuterElevenNineNineNineEighteenPressure","P196.Actual196NongrowthAdjacency.OuterElevenNineFifthTupleNinePhysical"]
@@ -864,6 +870,7 @@ def boundary_spec(scope):
     assert isinstance(spec["cohort_receipt"],dict)
     assert spec["trace"] is None and spec["canonical_replay_key"] is None
     assert slot["archive"]==spec["archive"] and slot["intake_review"]==spec["intake_review"]
+    assert spec["archive"]["storage_schema"]==BOUNDARY_CHUNK_STORAGE_SCHEMA
     assert is_hex(slot["carrier_commit"],40) and slot["carrier_commit"]==spec["archive"]["commit"]
     review=json.loads(bound_origin(spec["intake_review"]))
     assert isinstance(slot["intake_review_schema"],str) and slot["intake_review_schema"]
@@ -924,17 +931,125 @@ def additional_specs(scope):
         assert spec["old_builds"]==spec["old_replays"]==0
         assert spec["unused_historical_modules_not_restored"] is True
         bound_origin(spec["intake_review"])
-        bound_origin(spec["archive"])
+        if expected["module"]==BOUNDARY:
+            boundary_chunk_zip(spec)
+        else:
+            bound_origin(spec["archive"])
     return modules
 
 ORIGINAL_STANDALONE_CACHE={}
 
+def boundary_chunk_zip(spec):
+    expected=spec["expected"];binding=spec["archive"]
+    assert expected["module"]==BOUNDARY
+    assert expected["run_id"]==51844442989 and expected["run_attempt"]==1
+    assert expected["source_commit"]==BOUNDARY_CHUNK_ORIGINAL["head_sha"]
+    assert binding["storage_schema"]==BOUNDARY_CHUNK_STORAGE_SCHEMA
+    assert binding["format"]=="zip"
+    assert type(binding["bytes"]) is int and binding["bytes"]==54681896
+    assert binding["sha256"]==BOUNDARY_CHUNK_ORIGINAL["artifact_sha256"]
+    assert is_hex(binding["commit"],40) and is_hex(binding["computed_git_blob"],40)
+    assert binding["path"] is None and binding["git_blob"] is None
+    assert binding["whole_blob_status"]=="ABSENT"
+    assert binding["local_file"]=="original-boundary-forward17-finite1-artifact.zip"
+    assert binding["local_file_role"]=="RECONSTRUCTED_EVIDENCE_NAME_ONLY"
+    acquisitions={"prior":1,"current":1,"total":2}
+    assert binding["original_artifact_acquisitions"]==acquisitions
+    metadata=spec["original_artifact_metadata"]
+    for key,value in (("artifact_id",17871995210),("bytes",54681896),("run_id",51844442989),
+                      ("job_id",160282493031),("source_commit",BOUNDARY_CHUNK_ORIGINAL["head_sha"]),
+                      ("sha256",BOUNDARY_CHUNK_ORIGINAL["artifact_sha256"])):
+        assert metadata[key]==value
+    roles=(("chunks_manifest","archive_parts/CHUNKS.json","original_boundary_chunks/CHUNKS.json"),
+           ("file_manifest","FILE_MANIFEST.json","original-boundary-file-manifest.json"),
+           ("transport_receipt","TRANSPORT_RECEIPT.json","original-boundary-transport-receipt.json"))
+    for role,path,local_file in roles:
+        item=binding[role]
+        assert isinstance(item,dict) and item["commit"]==binding["commit"]
+        assert item["path"]==BOUNDARY_CHUNK_CARRIER+"/"+path and item["local_file"]==local_file
+        assert type(item["bytes"]) is int and 0<item["bytes"]<=16*1024**2
+        assert is_hex(item["sha256"],64) and is_hex(item["git_blob"],40)
+    cache_key=sha(json.dumps(binding,sort_keys=True,separators=(",",":")).encode())
+    if cache_key in BOUNDARY_CHUNK_RAW_CACHE:
+        return BOUNDARY_CHUNK_RAW_CACHE[cache_key]
+    map_binding=binding["chunks_manifest"]
+    chunk_map=json.loads(bound_origin(map_binding))
+    inventory=json.loads(bound_origin(binding["file_manifest"]))
+    receipt=json.loads(bound_origin(binding["transport_receipt"]))
+    assert chunk_map["schema"]=="p196-exact-consecutive-zip-chunks-v2"
+    assert inventory["schema"]=="p196-carrier-file-inventory-v2"
+    assert receipt["schema"]=="p196-original-byte-carrier-receipt-v2"
+    for item in (chunk_map,inventory,receipt):
+        assert item["storage_schema"]==BOUNDARY_CHUNK_STORAGE_SCHEMA
+        assert item["original"]==BOUNDARY_CHUNK_ORIGINAL
+        assert item["original_zip_git_blob"] is None and item["original_zip_path"] is None
+        assert item["original_zip_git_blob_status"]=="ABSENT"
+        assert item["computed_original_zip_git_blob"]==binding["computed_git_blob"]
+        assert item["computed_original_zip_git_blob_status"]=="COMPUTED_ONLY"
+        assert item["original_artifact_acquisitions"]==acquisitions
+        assert item["recovery_provenance"]==BOUNDARY_CHUNK_RECOVERY
+    assert type(chunk_map["bytes"]) is int and chunk_map["bytes"]==binding["bytes"]
+    assert chunk_map["sha256"]==binding["sha256"]
+    assert type(chunk_map["chunk_bytes"]) is int and chunk_map["chunk_bytes"]==2097152
+    assert type(chunk_map["chunk_count"]) is int and chunk_map["chunk_count"]==27
+    assert isinstance(chunk_map["chunks"],list) and len(chunk_map["chunks"])==27
+    map_pin={"path":"archive_parts/CHUNKS.json","bytes":map_binding["bytes"],
+        "sha256":map_binding["sha256"],"git_blob":map_binding["git_blob"]}
+    for item in (inventory,receipt):
+        assert item["original_archive_bytes"]==binding["bytes"]
+        assert item["original_archive_sha256"]==binding["sha256"]
+        assert item["original_zip_chunk_count"]==27 and item["original_zip_chunk_map"]==map_pin
+        assert item["mathematical_acceptance"] is None
+    assert inventory["excludes"]==["FILE_MANIFEST.json","TRANSPORT_RECEIPT.json"]
+    files=inventory["files"]
+    assert isinstance(files,dict) and 0<len(files)<=296 and "original-artifact.zip" not in files
+    assert files["archive_parts/CHUNKS.json"]=={"bytes":map_binding["bytes"],
+        "sha256":map_binding["sha256"],"git_blob":map_binding["git_blob"],"role":"transport-chunk-map"}
+    assert receipt["status"]=="ORIGINAL_BYTES_VERIFIED_FOR_IMMUTABLE_CARRIER"
+    assert receipt["ref_update_status"]=="NOT_ATTEMPTED"
+    assert receipt["carrier_commit_identity"]=="EMITTED_SEPARATELY_AFTER_COMMIT_AND_PUBLIC_READBACK"
+    assert receipt["proof_native_commands"]==0 and receipt["artifact_download_attempts"]==1
+    assert receipt["original_zip_verified"] is True and receipt["all_original_bytes_preserved"] is True
+    assert receipt["all_original_member_crc_and_manifest_pins_verified"] is True
+    parts=[];offset=0
+    sha256=hashlib.sha256()
+    git_sha1=hashlib.sha1(b"blob "+str(binding["bytes"]).encode()+b"\0")
+    for index,item in enumerate(chunk_map["chunks"]):
+        size=2097152 if index<26 else 155944
+        path="archive_parts/part-"+str(index).zfill(4)+".bin"
+        assert type(item["index"]) is int and item["index"]==index
+        assert type(item["offset"]) is int and item["offset"]==offset
+        assert type(item["bytes"]) is int and item["bytes"]==size
+        assert item["path"]==path and is_hex(item["sha256"],64) and is_hex(item["git_blob"],40)
+        assert files[path]=={"bytes":size,"sha256":item["sha256"],"git_blob":item["git_blob"],
+            "role":"unchanged-consecutive-original-zip-bytes"}
+        part=bound_origin({"commit":binding["commit"],"path":BOUNDARY_CHUNK_CARRIER+"/"+path,
+            "local_file":"original_boundary_chunks/"+PurePosixPath(path).name,
+            "bytes":size,"sha256":item["sha256"],"git_blob":item["git_blob"]})
+        assert len(part)==size
+        parts.append(part);sha256.update(part);git_sha1.update(part);offset+=size
+    assert offset==binding["bytes"]
+    assert sha256.hexdigest()==binding["sha256"]
+    assert git_sha1.hexdigest()==binding["computed_git_blob"]
+    raw=b"".join(parts)
+    assert len(raw)==binding["bytes"]
+    BOUNDARY_CHUNK_RAW_CACHE[cache_key]=raw
+    return raw
+
 def original_standalone_zip(spec):
     binding=spec["archive"]
-    cache_key=(binding["commit"],binding["path"],binding["sha256"])
+    if binding.get("storage_schema")==BOUNDARY_CHUNK_STORAGE_SCHEMA:
+        assert spec["expected"]["module"]==BOUNDARY
+        cache_key=(BOUNDARY_CHUNK_STORAGE_SCHEMA,
+            sha(json.dumps(binding,sort_keys=True,separators=(",",":")).encode()),BOUNDARY)
+    else:
+        cache_key=(binding["commit"],binding["path"],binding["sha256"])
     if cache_key in ORIGINAL_STANDALONE_CACHE:
         return ORIGINAL_STANDALONE_CACHE[cache_key]
-    raw=bound_origin(binding)
+    if binding.get("storage_schema")==BOUNDARY_CHUNK_STORAGE_SCHEMA:
+        raw=boundary_chunk_zip(spec)
+    else:
+        raw=bound_origin(binding)
     assert len(raw)==binding["bytes"] and sha(raw)==binding["sha256"]
     bodies={};total=0
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
