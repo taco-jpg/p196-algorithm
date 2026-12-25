@@ -163,7 +163,9 @@ theorem phase55_prefix1218_source (P T : List Nat)
   subst b
   have he : exitCarry F 1=0 := by simpa [exitCarry] using hlo
   have ht : aligned F 1 0=T := by
-    simpa [aligned_cons,high_cons,hk1] using himage
+    have hdrop := congrArg (List.drop 2) himage
+    simpa only [aligned_cons,List.drop_succ_cons,List.drop_zero,
+      Nat.reduceAdd,Nat.reduceDiv] using hdrop
   have hn := accepted_length closing55 (15::18::F) (12::18::T) (by decide) h55
   have hlen : T.length=F.length := by simpa using hn
   have hne : F≠[] := by
@@ -358,7 +360,9 @@ theorem phase55_prefix31816_source (P T : List Nat)
   subst c
   have he : exitCarry F 1=0 := by simpa [exitCarry] using hlo
   have ht : aligned F 1 0=T := by
-    simpa [aligned_cons,high_cons,hk0] using himage
+    have hdrop := congrArg (List.drop 3) himage
+    simpa only [aligned_cons,List.drop_succ_cons,List.drop_zero,
+      Nat.reduceAdd,Nat.reduceDiv] using hdrop
   have hn := accepted_length closing55 (11::8::18::F) (3::18::16::T) (by decide) h55
   have hlen : T.length=F.length := by simpa using hn
   have hne : F≠[] := by
