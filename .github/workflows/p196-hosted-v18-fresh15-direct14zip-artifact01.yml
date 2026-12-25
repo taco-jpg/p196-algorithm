@@ -1,0 +1,122 @@
+name: P196 original14 restoration and one fresh15 artifact-first batch
+on:
+  push:
+    branches:
+      - execution/13b-v18-direct14zip-fresh15-20261223-01
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-hosted-v18-production-exclusive
+  cancel-in-progress: false
+jobs:
+  bounded:
+    if: github.run_attempt == 1 && github.event.created == true && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - name: Exact isolated source checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Pinned qualified runtime
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.24.0'
+          check-latest: false
+      - name: Reviewed data restoration then one fresh ordinal15
+        id: successor
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          python3 research/checkpoints/13b-hosted-v18-production/recovery/ordinal14_publication_failure01/future/fresh15_direct14_zip01/revision02_source_recovery/hosted_fresh15.py
+          research/checkpoints/13b-hosted-v18-production/recovery/ordinal14_publication_failure01/future/fresh15_direct14_zip01/revision02_source_recovery/INVOCATION.json
+          d4bacb52d78bad816b682c914866f88905088154ac968100e6bd5d28de13db11
+      - name: Preserve complete original files and all new native progress first
+        if: always()
+        id: capture
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: P196_HostedV18_Fresh15_Exact_${{ github.run_id }}_${{ github.run_attempt }}
+          path: /home/runner/work/_temp/p196_hosted_v18_production01/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 90
+      - name: Preserve restoration and controller evidence before result publication
+        if: always()
+        id: transport
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: P196_HostedV18_Fresh15_Transport_${{ github.run_id }}_${{ github.run_attempt }}
+          path: |
+            /home/runner/work/_temp/p196_fresh15_zip_successor01/
+            /home/runner/work/_temp/p196_original14_zip_restore01/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 90
+      - name: Check the local controller stop before any result checkout
+        if: ${{ always() && steps.successor.outcome == 'success' && steps.capture.outcome == 'success' && steps.transport.outcome == 'success' && steps.capture.outputs.artifact-id != '' && steps.transport.outputs.artifact-id != '' }}
+        id: publication_guard
+        env:
+          P196_CONTROLLER_OUTCOME: ${{ steps.successor.outcome }}
+        run: >-
+          python3 research/checkpoints/13b-hosted-v18-production/recovery/ordinal14_publication_failure01/future/fresh15_direct14_zip01/revision02_source_recovery/publish_artifact_bundle.py guard
+          research/checkpoints/13b-hosted-v18-production/recovery/ordinal14_publication_failure01/future/fresh15_direct14_zip01/revision02_source_recovery/INVOCATION.json
+          d4bacb52d78bad816b682c914866f88905088154ac968100e6bd5d28de13db11
+      - name: Separate normal Actions checkout for the temporary data ref
+        if: ${{ always() && steps.successor.outcome == 'success' && steps.publication_guard.outcome == 'success' && steps.publication_guard.outputs.network_allowed == 'true' && steps.capture.outcome == 'success' && steps.transport.outcome == 'success' }}
+        id: result_checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: artifact_publication_checkout
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: true
+      - name: Prepare exact local result bundle from uploaded evidence
+        if: ${{ always() && steps.successor.outcome == 'success' && steps.publication_guard.outcome == 'success' && steps.publication_guard.outputs.network_allowed == 'true' && steps.result_checkout.outcome == 'success' }}
+        id: prepare
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          P196_CONTROLLER_OUTCOME: ${{ steps.successor.outcome }}
+          P196_CAPTURE_ARTIFACT_ID: ${{ steps.capture.outputs.artifact-id }}
+          P196_CAPTURE_ARTIFACT_DIGEST: ${{ steps.capture.outputs.artifact-digest }}
+          P196_TRANSPORT_ARTIFACT_ID: ${{ steps.transport.outputs.artifact-id }}
+          P196_TRANSPORT_ARTIFACT_DIGEST: ${{ steps.transport.outputs.artifact-digest }}
+        run: >-
+          python3 research/checkpoints/13b-hosted-v18-production/recovery/ordinal14_publication_failure01/future/fresh15_direct14_zip01/revision02_source_recovery/publish_artifact_bundle.py prepare
+          research/checkpoints/13b-hosted-v18-production/recovery/ordinal14_publication_failure01/future/fresh15_direct14_zip01/revision02_source_recovery/INVOCATION.json
+          d4bacb52d78bad816b682c914866f88905088154ac968100e6bd5d28de13db11
+      - name: Preserve exact result bundle before its sole temporary-ref push
+        if: ${{ always() && steps.prepare.outcome == 'success' }}
+        id: bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: P196_HostedV18_Fresh15_Bundle_${{ github.run_id }}_${{ github.run_attempt }}
+          path: /home/runner/work/_temp/p196_fresh15_result_bundle01/bundle_payload/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 90
+      - name: Publish the one exact temporary data ref without force or retry
+        if: ${{ always() && steps.successor.outcome == 'success' && steps.publication_guard.outcome == 'success' && steps.publication_guard.outputs.network_allowed == 'true' && steps.bundle.outcome == 'success' && steps.bundle.outputs.artifact-id != '' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          P196_CONTROLLER_OUTCOME: ${{ steps.successor.outcome }}
+          P196_BUNDLE_ARTIFACT_ID: ${{ steps.bundle.outputs.artifact-id }}
+          P196_BUNDLE_ARTIFACT_DIGEST: ${{ steps.bundle.outputs.artifact-digest }}
+        run: >-
+          python3 research/checkpoints/13b-hosted-v18-production/recovery/ordinal14_publication_failure01/future/fresh15_direct14_zip01/revision02_source_recovery/publish_artifact_bundle.py push
+          research/checkpoints/13b-hosted-v18-production/recovery/ordinal14_publication_failure01/future/fresh15_direct14_zip01/revision02_source_recovery/INVOCATION.json
+          d4bacb52d78bad816b682c914866f88905088154ac968100e6bd5d28de13db11
+      - name: Preserve every local bundle and publication outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: P196_HostedV18_Fresh15_Publication_${{ github.run_id }}_${{ github.run_attempt }}
+          path: |
+            /home/runner/work/_temp/p196_fresh15_result_bundle01/
+            /home/runner/work/_temp/p196_fresh15_zip_successor01/PUBLICATION_LOCAL_GUARD.json
+            /home/runner/work/_temp/p196_fresh15_zip_successor01/PUBLISHER_GUARD_FAILURE.json
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 90
