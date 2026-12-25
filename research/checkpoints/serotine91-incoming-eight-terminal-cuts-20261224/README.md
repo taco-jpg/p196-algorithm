@@ -1,0 +1,5 @@
+# Eight-coordinate terminal refinement
+
+Complete Lean source with three explicit imported endpoint types, uncompiled. Original histories43–48 lose terminal seventh value5; histories50/52 lose3–7. All eight histories still have local width8 lifts. The numerical statement uses SAME canonical orbit rows and requires width>=8 at every row. It concludes exact correlated membership of the final seventh coefficient. It adds no age, positivity or future-clock premise. The finite check reuses accepted forwardPrefix/advance/walk definitions; the original inverse enumerator is not rerun. Physical realization is never inferred from compatibility. P196 remains unresolved.
+
+The width8 proof is separate from the accepted width7 theorem; accepted advance membership is directly aliased using the official Lean private-name constructor, while the new dimension is justified by accepted actual_forward_admitted and canonical representation agreement. Root owns the finite strengthening, Direct owns actual196 width7 consumers, verifier owns independent review and original native intake, and genuine129 owns controller preparation.
