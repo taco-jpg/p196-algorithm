@@ -25,7 +25,7 @@ theorem checked_certificate_gain_integer_interface (cert : Certificate)
     ∃ m, 0 < m ∧ Lychrel196.IsLychrel m := by
   have hg := Agent110.Accounting.totalG_nonneg cert (Agent109.Cert.check_sound cert hc)
   have hh := Agent110.Accounting.totalH_nonneg cert (Agent109.Cert.check_sound cert hc)
-  have hm := Agent112.Admissibility.checked_positive_decimal_seed cert hc
+  have hm := P196.Certificates.Returns.CertificateToLychrel.Admissibility.checked_positive_decimal_seed cert hc
   exact ⟨hg, hh, hm⟩
 
 /-- The same bridge retains the actual reverse-and-add seed as an explicit
@@ -34,7 +34,7 @@ an abstract existence theorem. -/
 theorem checked_certificate_to_positive_lychrel_seed (cert : Certificate)
     (hc : check cert = true) :
     ∃ m, 0 < m ∧ Lychrel196.IsLychrel m := by
-  exact Agent112.Admissibility.checked_positive_decimal_seed cert hc
+  exact P196.Certificates.Returns.CertificateToLychrel.Admissibility.checked_positive_decimal_seed cert hc
 
 #print axioms checked_certificate_gain_integer_interface
 #print axioms checked_certificate_to_positive_lychrel_seed

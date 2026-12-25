@@ -42,7 +42,7 @@ This is a restricted-family exclusion. It does not prove that 196 is a
 Lychrel number, and it says nothing about palindromes with other prefixes.
 -/
 
-namespace Agent113.TwoDigit
+namespace P196.Prefixes.Decimal196.TwoDigit
 
 open DecimalDigits Lychrel196
 
@@ -256,4 +256,4 @@ theorem exact_depth_83 : ExactDepth 8 3 4 := ⟨ancestry_bound_83, _, _, sharp_8
 #print axioms sharp_83
 #print axioms exact_depth_65
 
-end Agent113.TwoDigit
+end P196.Prefixes.Decimal196.TwoDigit

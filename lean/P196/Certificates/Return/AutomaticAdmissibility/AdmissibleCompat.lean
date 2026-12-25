@@ -6,7 +6,7 @@ Agent #112: full automatic-admissibility endpoint using the repository's
 original decimal reverse-and-add definitions. Conditional on a successful
 finite certificate check, not a certificate instance and not a P196 theorem.
 -/
-namespace Agent112.Admissibility
+namespace P196.Certificates.Returns.CertificateToLychrel.Admissibility
 open Agent109 Agent109.Cert
 
 /-- Every listed state of a valid cyclic certificate is realized by an ordinary
@@ -35,8 +35,8 @@ theorem checked_positive_decimal_seed (cert : Certificate) (hc : check cert = tr
   | zero => exact False.elim (hm 0 rfl)
   | succ m => exact Nat.zero_lt_succ m
 
-end Agent112.Admissibility
-#print axioms Agent112.Admissibility.valid_state_realized
-#print axioms Agent112.Admissibility.checked_certificate_decimal_existence
+end P196.Certificates.Returns.CertificateToLychrel.Admissibility
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.valid_state_realized
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.checked_certificate_decimal_existence
 
-#print axioms Agent112.Admissibility.checked_positive_decimal_seed
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.checked_positive_decimal_seed

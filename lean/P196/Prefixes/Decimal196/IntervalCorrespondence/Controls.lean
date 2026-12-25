@@ -163,7 +163,7 @@ repository's canonical sense (`Lychrel196.IsLychrel`), necessarily ≥ 10. -/
 theorem certificate_gives_isLychrel (cert : Agent109.Cert.Certificate)
     (hc : Agent109.Cert.check cert = true) :
     ∃ m, 10 ≤ m ∧ Lychrel196.IsLychrel m := by
-  obtain ⟨m, hm⟩ := Agent112.Admissibility.certificate_existence_of_check cert hc
+  obtain ⟨m, hm⟩ := P196.Certificates.Returns.CertificateToLychrel.Admissibility.certificate_existence_of_check cert hc
   have hl : Lychrel196.IsLychrel m := by
     intro k hk
     exact hm k ((palindrome_agree _).mpr (by rw [orbit_agree]; exact hk))

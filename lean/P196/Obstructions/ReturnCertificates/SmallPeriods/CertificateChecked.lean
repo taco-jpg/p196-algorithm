@@ -11,7 +11,7 @@ open Agent109 Agent109.Cert Agent110.Accounting
 /-- All phase classes: acceptance alone forces a nontrivial period. -/
 theorem period_at_least_four (cert : Certificate) (hc : check cert = true) :
     4 ≤ cert.P := by
-  obtain ⟨H, M, ha⟩ := Agent112.Admissibility.automatic_admissibility cert hc
+  obtain ⟨H, M, ha⟩ := P196.Certificates.Returns.CertificateToLychrel.Admissibility.automatic_admissibility cert hc
   have hv := check_sound cert hc
   exact Agent110.Consequences.period_at_least_four cert hv
     (Agent110.CarryBudget.exterior_pos _ (hv.2 0 hv.1).1 ha.2.2.2)
@@ -27,7 +27,7 @@ theorem six_phase_constraints (cert : Certificate) (hc : check cert = true)
     totalGam cert % 18 = 0 ∧ 18 ≤ totalGam cert ∧
     2 * totalGam cert ≤ (cert.P : Int) ∧ (cert.P : Int) ≤ 4 * totalGam cert ∧
     cert.P % 6 = 0 ∧ 42 ≤ cert.P := by
-  obtain ⟨H, M, ha⟩ := Agent112.Admissibility.automatic_admissibility cert hc
+  obtain ⟨H, M, ha⟩ := P196.Certificates.Returns.CertificateToLychrel.Admissibility.automatic_admissibility cert hc
   obtain ⟨hw, hg, hh, hgm, hhm, hom, ho, hlo, hhi, hp6, _⟩ :=
     Agent110.Consequences.checked_six_phase_constraints cert hc H M ha h0
   exact ⟨hw, hg, hh, hgm, hhm, hom, ho, hlo, hhi, hp6,
@@ -38,7 +38,7 @@ theorem saturated_period_constraints (cert : Certificate) (hc : check cert = tru
     (h0 : Agent2Exterior.SixPhase (cert.st 0).c)
     (hsat : 2 * totalGam cert = (cert.P : Int)) :
     cert.P % 72 = 0 ∧ 72 ≤ cert.P := by
-  obtain ⟨H, M, ha⟩ := Agent112.Admissibility.automatic_admissibility cert hc
+  obtain ⟨H, M, ha⟩ := P196.Certificates.Returns.CertificateToLychrel.Admissibility.automatic_admissibility cert hc
   exact Agent110.CertificateSaturation.checked_saturated_period_constraints
     cert hc H M ha h0 hsat
 

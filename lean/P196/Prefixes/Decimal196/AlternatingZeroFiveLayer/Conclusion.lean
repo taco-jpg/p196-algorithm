@@ -29,7 +29,7 @@ Lychrel number.
 namespace Agent113.FiveLayer
 
 open Lychrel196 Agent113.FourColumn
-open Agent113.TwoDigit (width pairAt digitAt)
+open P196.Prefixes.Decimal196.TwoDigit (width pairAt digitAt)
 
 theorem cert5_checked : cert5.Checked where
   rest := by
@@ -72,7 +72,7 @@ theorem five_layer_strong :
 
 theorem pairAt_zero_pos (X : Nat) (hX : 0 < X) : 1 ≤ pairAt X 0 := by
   obtain ⟨d, L, hcan⟩ := DecimalDigits.canonical_exists X hX
-  rw [Agent113.TwoDigit.canonical_pairAt hcan 0 hcan.1]
+  rw [P196.Prefixes.Decimal196.TwoDigit.canonical_pairAt hcan 0 hcan.1]
   have := hcan.2.2.1
   simp only [DecimalDigits.columnSum, DecimalDigits.reflected, Nat.sub_zero]
   omega

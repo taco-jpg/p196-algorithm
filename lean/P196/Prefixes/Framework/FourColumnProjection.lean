@@ -9,7 +9,7 @@ numeral (`output q` of width `L` without overflow, `extended q L` of width
 `L + 1` with overflow) are a fixed function `nextQuad` of `q 0, q 1, q 2, q 3`
 and the single actual carry `carry q (L - 4)`. Overlapping widths `4 ≤ L < 8`
 need no special case. This is the four-column analogue of
-`Agent113.TwoDigit.triple_no_overflow` / `triple_overflow`.
+`P196.Prefixes.Decimal196.TwoDigit.triple_no_overflow` / `triple_overflow`.
 
 Semantics only; no claim about 196 or decimal Lychrel existence.
 -/

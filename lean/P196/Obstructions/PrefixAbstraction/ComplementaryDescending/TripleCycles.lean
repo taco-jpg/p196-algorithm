@@ -11,7 +11,7 @@ No integer orbit, infinite ancestry, or P196 claim is asserted.
 -/
 
 namespace Agent113.TripleMaximality
-open Agent113.TwoDigit
+open P196.Prefixes.Decimal196.TwoDigit
 
 abbrev Triple := Nat × Nat × Nat
 structure InvStep where

@@ -54,14 +54,14 @@ theorem cycle_unbounded : ∀ k (t : Triple), ValidChain t [] →
       change 1 ≤ (chooseBack t).s0 ∧ (chooseBack t).s0 ≤ 18 ∧
         (chooseBack t).s1 ≤ 18 ∧ (chooseBack t).s2 ≤ 18 ∧
         (chooseBack t).e ≤ 1 ∧
-        Agent113.TwoDigit.nextTriple (chooseBack t).s0 (chooseBack t).s1
+        P196.Prefixes.Decimal196.TwoDigit.nextTriple (chooseBack t).s0 (chooseBack t).s1
           (chooseBack t).s2 (chooseBack t).e = t ∧
         ValidChain (localState (chooseBack t)) [] at one
       rcases one with ⟨h0, h01, h1, h2, he, hn, hc⟩
       change 1 ≤ (chooseBack t).s0 ∧ (chooseBack t).s0 ≤ 18 ∧
         (chooseBack t).s1 ≤ 18 ∧ (chooseBack t).s2 ≤ 18 ∧
         (chooseBack t).e ≤ 1 ∧
-        Agent113.TwoDigit.nextTriple (chooseBack t).s0 (chooseBack t).s1
+        P196.Prefixes.Decimal196.TwoDigit.nextTriple (chooseBack t).s0 (chooseBack t).s1
           (chooseBack t).s2 (chooseBack t).e = t ∧
         ValidChain (localState (chooseBack t))
           (cycleAppend (localState (chooseBack t)) k)
@@ -83,13 +83,13 @@ theorem extend_chain : ∀ (t : Triple) (steps : List InvStep) (k : Nat),
   | cons s rest ih =>
       intro k ht
       change 1 ≤ s.s0 ∧ s.s0 ≤ 18 ∧ s.s1 ≤ 18 ∧ s.s2 ≤ 18 ∧
-        s.e ≤ 1 ∧ Agent113.TwoDigit.nextTriple s.s0 s.s1 s.s2 s.e = t ∧
+        s.e ≤ 1 ∧ P196.Prefixes.Decimal196.TwoDigit.nextTriple s.s0 s.s1 s.s2 s.e = t ∧
         ValidChain (localState s) rest at ht
       rcases ht with ⟨h0, h01, h1, h2, he, hn, hr⟩
       obtain ⟨tail, hlen, hgood⟩ := ih (localState s) k hr
       refine ⟨tail, hlen, ?_⟩
       change 1 ≤ s.s0 ∧ s.s0 ≤ 18 ∧ s.s1 ≤ 18 ∧ s.s2 ≤ 18 ∧
-        s.e ≤ 1 ∧ Agent113.TwoDigit.nextTriple s.s0 s.s1 s.s2 s.e = t ∧
+        s.e ≤ 1 ∧ P196.Prefixes.Decimal196.TwoDigit.nextTriple s.s0 s.s1 s.s2 s.e = t ∧
         ValidChain (localState s) (rest ++ tail)
       exact ⟨h0, h01, h1, h2, he, hn, hgood⟩
 
@@ -103,13 +103,13 @@ theorem extend_first (a b c : Nat) (steps : List InvStep) (k : Nat)
       change False at h
       exact False.elim h
   | cons s rest =>
-      change Agent113.TwoDigit.topCarry s.s0 s.s1 s.s2 s.e = 0 ∧
+      change P196.Prefixes.Decimal196.TwoDigit.topCarry s.s0 s.s1 s.s2 s.e = 0 ∧
         ValidChain (a,b,c) (s :: rest) at h
       rcases h with ⟨htop, hpath⟩
       obtain ⟨tail, hlen, hgood⟩ := extend_chain (a,b,c) (s :: rest) k hpath
       refine ⟨(s :: rest) ++ tail, ?_, ?_⟩
       · simp only [List.length_append, List.length_cons, hlen]
-      · change Agent113.TwoDigit.topCarry s.s0 s.s1 s.s2 s.e = 0 ∧
+      · change P196.Prefixes.Decimal196.TwoDigit.topCarry s.s0 s.s1 s.s2 s.e = 0 ∧
           ValidChain (a,b,c) ((s :: rest) ++ tail)
         exact ⟨htop, hgood⟩
 

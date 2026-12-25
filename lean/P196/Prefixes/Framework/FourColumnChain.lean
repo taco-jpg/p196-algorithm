@@ -10,14 +10,14 @@ width at least four. `Cert4.depth_bound` turns a finite backward-layer
 certificate over outer quadruples into a bound on how late any positive
 orbit can reach a state whose quadruple lies in layer 0.
 
-Digit and width functions are reused from `Agent113.TwoDigit`
+Digit and width functions are reused from `P196.Prefixes.Decimal196.TwoDigit`
 (`TwoDigitNumeric`). No claim about 196 or decimal Lychrel existence.
 -/
 
 namespace Agent113.FourColumn
 
 open DecimalDigits FoldedDecimal Lychrel196 DecimalQuantitativeMass
-open Agent113.TwoDigit (digitAt width pairAt canonical_width canonical_pairAt
+open P196.Prefixes.Decimal196.TwoDigit (digitAt width pairAt canonical_width canonical_pairAt
   canonical_digitAt value_digit)
 
 /-! ## Widths -/

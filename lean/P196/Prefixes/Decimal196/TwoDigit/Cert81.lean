@@ -10,7 +10,7 @@ are untrusted; every obligation below is evaluated by the Lean kernel
   layer 3: (1,0,2) (1,0,3)
 -/
 
-namespace Agent113.TwoDigit
+namespace P196.Prefixes.Decimal196.TwoDigit
 
 def cert81 : Cert where
   a := 8
@@ -118,4 +118,4 @@ theorem ancestry_bound_81 :
 #print axioms cert81_checked
 #print axioms ancestry_bound_81
 
-end Agent113.TwoDigit
+end P196.Prefixes.Decimal196.TwoDigit

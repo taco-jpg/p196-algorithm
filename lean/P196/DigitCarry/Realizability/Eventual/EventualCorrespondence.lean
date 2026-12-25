@@ -2,7 +2,7 @@ import P196.DigitCarry.Realizability.Eventual.EventualRealization
 
 namespace Agent112.Eventual
 open Agent109
-open Agent112.Admissibility
+open P196.Certificates.Returns.CertificateToLychrel.Admissibility
 
 /-- A nonzero final carry removes the trailing-zero obstruction to canonical
 integer realization. -/

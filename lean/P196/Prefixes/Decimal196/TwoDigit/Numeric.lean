@@ -26,7 +26,7 @@ Main results:
 No claim about 196 or decimal Lychrel existence is made in this module.
 -/
 
-namespace Agent113.TwoDigit
+namespace P196.Prefixes.Decimal196.TwoDigit
 
 open DecimalDigits FoldedDecimal Lychrel196 DecimalQuantitativeMass
 
@@ -334,4 +334,4 @@ theorem last_step_triple (a b : Nat) (hab : b < a)
 #print axioms tri_eq_tri3
 #print axioms tri_box
 
-end Agent113.TwoDigit
+end P196.Prefixes.Decimal196.TwoDigit

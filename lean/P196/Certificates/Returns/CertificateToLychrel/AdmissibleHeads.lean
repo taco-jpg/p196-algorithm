@@ -1,6 +1,6 @@
 import P196.Certificates.Returns.CertificateToLychrel.SymbolicGrowth
 
-namespace Agent112.Admissibility
+namespace P196.Certificates.Returns.CertificateToLychrel.Admissibility
 open Agent109 Agent109.Cert
 
 def HeadPos (w : Word) : Prop := ∀ x, w.head? = some x → 0 < x
@@ -172,18 +172,18 @@ theorem certificate_existence_of_check (cert : Certificate)
   have hv := check_sound cert hc
   exact certificate_existence_of_head cert hc (valid_headPos cert hv 0 hv.1)
 
-end Agent112.Admissibility
-#print axioms Agent112.Admissibility.pair_preserves_lastPos
-#print axioms Agent112.Admissibility.stepWord_preserves_lastPos
-#print axioms Agent112.Admissibility.template_head_of_last
-#print axioms Agent112.Admissibility.local_symbolic_step
-#print axioms Agent112.Admissibility.local_headPos
-#print axioms Agent112.Admissibility.cyclic_headPos
-#print axioms Agent112.Admissibility.gamma_zero_of_not_head
-#print axioms Agent112.Admissibility.wordInv_step
-#print axioms Agent112.Admissibility.wordInv_bounded
-#print axioms Agent112.Admissibility.wordInv_pos
-#print axioms Agent112.Admissibility.wordInv_same_length
-#print axioms Agent112.Admissibility.valid_headPos
-#print axioms Agent112.Admissibility.automatic_admissibility
-#print axioms Agent112.Admissibility.certificate_existence_of_check
+end P196.Certificates.Returns.CertificateToLychrel.Admissibility
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.pair_preserves_lastPos
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.stepWord_preserves_lastPos
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.template_head_of_last
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.local_symbolic_step
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.local_headPos
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.cyclic_headPos
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.gamma_zero_of_not_head
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.wordInv_step
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.wordInv_bounded
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.wordInv_pos
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.wordInv_same_length
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.valid_headPos
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.automatic_admissibility
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.certificate_existence_of_check

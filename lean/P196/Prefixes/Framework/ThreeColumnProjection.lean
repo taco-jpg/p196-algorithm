@@ -15,7 +15,7 @@ This module proves semantics only. It makes no claim about 196 or about
 decimal Lychrel existence.
 -/
 
-namespace Agent113.TwoDigit
+namespace P196.Prefixes.Decimal196.TwoDigit
 
 open DecimalDigits FoldedDecimal
 
@@ -152,4 +152,4 @@ theorem triple_overflow (d : Nat → Nat) (k : Nat)
   · rw [e2']
   · rw [e1']
 
-end Agent113.TwoDigit
+end P196.Prefixes.Decimal196.TwoDigit

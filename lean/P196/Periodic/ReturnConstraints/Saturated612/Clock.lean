@@ -13,7 +13,7 @@ theorem saturated_clock_profile (cert : Certificate) (hc : check cert=true)
     (hsat : 2*totalGam cert=(cert.P:Int)) :
     cert.P%8=0 ∧ ∃ r : Fin 8,∀ t,gam (cert.st (t%cert.P))=(r.val+t)%2 := by
   have hv:=check_sound cert hc
-  obtain ⟨H,M,ha⟩:=Agent112.Admissibility.automatic_admissibility cert hc
+  obtain ⟨H,M,ha⟩:=P196.Certificates.Returns.CertificateToLychrel.Admissibility.automatic_admissibility cert hc
   have hpos:=Agent110.CarryBudget.exterior_pos (cert.st 0) (hv.2 0 hv.1).1 ha.2.2.2
   obtain ⟨path⟩:=certificate_closed_prefix_path cert hv hpos
   have hcount:=path_total_eq_totalGam cert path

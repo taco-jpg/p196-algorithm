@@ -67,7 +67,7 @@ theorem valid_two_period_even (cert : Certificate) (hv : Valid cert)
 
 theorem checked_positive_exterior (cert : Certificate) (hc : check cert = true) :
     0 < Agent110.CarryBudget.exterior (cert.st 0) := by
-  obtain ⟨H, M, ha⟩ := Agent112.Admissibility.automatic_admissibility cert hc
+  obtain ⟨H, M, ha⟩ := P196.Certificates.Returns.CertificateToLychrel.Admissibility.automatic_admissibility cert hc
   have hv := check_sound cert hc
   exact Agent110.CarryBudget.exterior_pos _ (hv.2 0 hv.1).1 ha.2.2.2
 

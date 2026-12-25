@@ -1,6 +1,6 @@
 import P196.Bands.SaturatedEightCycle.ReturnCertificate
 
-namespace Agent112.Admissibility
+namespace P196.Certificates.Returns.CertificateToLychrel.Admissibility
 open Agent109 Agent109.Cert
 
 theorem pair_wrap (a b : Nat) (w : Word) :
@@ -129,16 +129,16 @@ theorem certificate_existence_of_head (cert : Certificate) (hc : check cert = tr
   obtain ⟨H, M, ha⟩ := admissible_of_valid_head cert (check_sound cert hc) hB
   exact certificate_existence cert hc H M (by simpa using ha)
 
-end Agent112.Admissibility
+end P196.Certificates.Returns.CertificateToLychrel.Admissibility
 
-#print axioms Agent112.Admissibility.pair_wrap
-#print axioms Agent112.Admissibility.pair_mirr
-#print axioms Agent112.Admissibility.mirr_unwrap
-#print axioms Agent112.Admissibility.mirr_trim
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.pair_wrap
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.pair_mirr
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.mirr_unwrap
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.mirr_trim
 
-#print axioms Agent112.Admissibility.raw_center_mirr
-#print axioms Agent112.Admissibility.valid_center_mirr
-#print axioms Agent112.Admissibility.mirr_split
-#print axioms Agent112.Admissibility.valid_center_split
-#print axioms Agent112.Admissibility.admissible_of_valid_head
-#print axioms Agent112.Admissibility.certificate_existence_of_head
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.raw_center_mirr
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.valid_center_mirr
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.mirr_split
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.valid_center_split
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.admissible_of_valid_head
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.certificate_existence_of_head

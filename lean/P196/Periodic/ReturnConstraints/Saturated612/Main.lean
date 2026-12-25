@@ -11,7 +11,7 @@ theorem checked_strict_clock_bound (cert : Certificate) (hc : check cert=true)
     (h0 : (cert.st 0).c=6 ∨ (cert.st 0).c=12) :
     2*totalGam cert<(cert.P:Int) := by
   have hv:=check_sound cert hc
-  obtain ⟨H,M,ha⟩:=Agent112.Admissibility.automatic_admissibility cert hc
+  obtain ⟨H,M,ha⟩:=P196.Certificates.Returns.CertificateToLychrel.Admissibility.automatic_admissibility cert hc
   have hb:=(certificate_carry_budget cert hv H M ha).2.1
   have hg:=Agent110.Consequences.totalGam_eq_carryCount cert
   have hn : 2*totalGam cert≠(cert.P:Int) := fun he=>saturated_612_impossible cert hc h0 he

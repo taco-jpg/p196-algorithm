@@ -12,7 +12,7 @@ are untrusted; every obligation below is evaluated by the Lean kernel
   layer 5: (1,11,1) (1,11,2) (1,11,3)
 -/
 
-namespace Agent113.TwoDigit
+namespace P196.Prefixes.Decimal196.TwoDigit
 
 def cert65 : Cert where
   a := 6
@@ -160,4 +160,4 @@ theorem ancestry_bound_65 :
 #print axioms cert65_checked
 #print axioms ancestry_bound_65
 
-end Agent113.TwoDigit
+end P196.Prefixes.Decimal196.TwoDigit

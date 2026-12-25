@@ -9,7 +9,7 @@ are untrusted; every obligation below is evaluated by the Lean kernel
   layer 2: (1,10,0) (1,10,1)
 -/
 
-namespace Agent113.TwoDigit
+namespace P196.Prefixes.Decimal196.TwoDigit
 
 def cert60 : Cert where
   a := 6
@@ -97,4 +97,4 @@ theorem ancestry_bound_60 :
 #print axioms cert60_checked
 #print axioms ancestry_bound_60
 
-end Agent113.TwoDigit
+end P196.Prefixes.Decimal196.TwoDigit

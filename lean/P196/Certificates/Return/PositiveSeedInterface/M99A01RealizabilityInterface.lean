@@ -8,7 +8,7 @@ This does not instantiate a certificate. -/
 theorem checked_certificate_positive_seed (cert : Agent109.Cert.Certificate)
     (hc : Agent109.Cert.check cert = true) :
     ∃ m, 0 < m ∧ Lychrel196.IsLychrel m := by
-  exact Agent112.Admissibility.checked_positive_decimal_seed cert hc
+  exact P196.Certificates.Returns.CertificateToLychrel.Admissibility.checked_positive_decimal_seed cert hc
 
 /-- M99-A01 exact finite-word-to-ordinary-orbit interface.
 No concrete safe word or certificate instance is supplied. -/

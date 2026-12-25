@@ -5,7 +5,7 @@ Literal indexed middle-coefficient parity for the original Agent8 pair map
 and for the existing mirrored complete-block stripping operation.
 
 The general fact that a paired word has an even middle is already present
-in Agent112.Admissibility.pair_mirr, using Agent109.Cert.Mirr. This module
+in P196.Certificates.Returns.CertificateToLychrel.Admissibility.pair_mirr, using Agent109.Cert.Mirr. This module
 supplies the small original-Agent8 indexed interface without importing the
 certificate closure. No arithmetic operation or validity predicate is replaced.
 -/

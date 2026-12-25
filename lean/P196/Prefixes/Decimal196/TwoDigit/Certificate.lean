@@ -23,7 +23,7 @@ the all-width projection `tri_step`, Lemma 1
 reviewed last-step bridge. No claim about 196 is made in this module.
 -/
 
-namespace Agent113.TwoDigit
+namespace P196.Prefixes.Decimal196.TwoDigit
 
 open Lychrel196
 
@@ -281,4 +281,4 @@ theorem Cert.ancestry_bound (C : Cert) (hab : C.b < C.a)
 
 #print axioms Cert.ancestry_bound
 
-end Agent113.TwoDigit
+end P196.Prefixes.Decimal196.TwoDigit

@@ -2,7 +2,7 @@ import P196.DigitCarry.Realizability.Eventual.EventualCorrespondence
 
 namespace Agent112.Eventual
 open Agent109
-open Agent112.Admissibility
+open P196.Certificates.Returns.CertificateToLychrel.Admissibility
 
 /-- An arbitrary finite coefficient bound, not necessarily the decimal pair bound. -/
 def BoundedBy (w : Word) (B : Nat) : Prop := ∀ x ∈ w, x ≤ B

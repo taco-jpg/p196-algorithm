@@ -225,7 +225,7 @@ This conditional theorem supplies no such structural return. -/
 theorem structural_cycle_existence (cert : Certificate) (hs : StructuralValid cert)
     (hG : 0 ≤ totalG cert) (hH : 0 ≤ totalH cert) :
     ∃ m, ∀ k, ¬ Palindrome (orbit m k) := by
-  exact Agent112.Admissibility.certificate_existence_of_check _
+  exact P196.Certificates.Returns.CertificateToLychrel.Admissibility.certificate_existence_of_check _
     (check_of_valid _ (synthesize_valid cert hs hG hH))
 
 end Agent208.CertificateBounds

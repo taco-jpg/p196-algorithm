@@ -44,7 +44,7 @@ theorem value_step {r B H D : Nat} (T : Trace r B H D) (hr : 0<r) (hH : 0<H) (t 
     T.value t<T.value (t+1) := by
   have hv:=((mem_vertices B H hH _).mp (T.vertex t)).1
   have hp:=Template.word_value_positive hr B H hH _ hv _ (T.lower t)
-  have hh:=Agent112.Admissibility.stepWord_strict _ hp
+  have hh:=P196.Certificates.Returns.CertificateToLychrel.Admissibility.stepWord_strict _ hp
   rw [←Agent109.Compat.stepWord_eq,T.word_step hH t] at hh
   exact hh
 

@@ -68,7 +68,7 @@ theorem decision_uniform_certificate (b : Nat) (h : boundedDecision b=true) :
 theorem decision_ordinary_consequence (b : Nat) (h : boundedDecision b=true) :
     ∃ n : Nat, 0<n ∧ ∀ k, ¬Lychrel196.Palindrome (Lychrel196.orbit n k) := by
   obtain ⟨cert,hcheck,_⟩ := (decision_iff_checked b).mp h
-  obtain ⟨n,hn⟩ := Agent112.Admissibility.certificate_existence_of_check cert hcheck
+  obtain ⟨n,hn⟩ := P196.Certificates.Returns.CertificateToLychrel.Admissibility.certificate_existence_of_check cert hcheck
   have hp : 0<n := by
     cases n with
     | zero => exact False.elim (hn 0 rfl)

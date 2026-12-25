@@ -1,6 +1,6 @@
 import P196.Certificates.Returns.CertificateToLychrel.AdmissibleCenters
 
-namespace Agent112.Admissibility
+namespace P196.Certificates.Returns.CertificateToLychrel.Admissibility
 open Agent109 Agent109.Cert
 
 /-- Positivity of a natural-coefficient radix word is independent of order. -/
@@ -56,10 +56,10 @@ theorem no_bounded_width_orbit (w : Word) (hw : 0 < evalL w) (L : Nat)
   rw [hl] at he
   omega
 
-end Agent112.Admissibility
-#print axioms Agent112.Admissibility.evalL_pos_iff
-#print axioms Agent112.Admissibility.evalL_reverse_pos
-#print axioms Agent112.Admissibility.stepWord_value
-#print axioms Agent112.Admissibility.stepWord_strict
-#print axioms Agent112.Admissibility.bounded_evalL
-#print axioms Agent112.Admissibility.no_bounded_width_orbit
+end P196.Certificates.Returns.CertificateToLychrel.Admissibility
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.evalL_pos_iff
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.evalL_reverse_pos
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.stepWord_value
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.stepWord_strict
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.bounded_evalL
+#print axioms P196.Certificates.Returns.CertificateToLychrel.Admissibility.no_bounded_width_orbit

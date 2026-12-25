@@ -7,7 +7,7 @@ are not hypotheses. Core Lean 4.19.0 only.
 -/
 namespace Agent112.Eventual
 open Agent109
-open Agent112.Admissibility
+open P196.Certificates.Returns.CertificateToLychrel.Admissibility
 
 /-- Normalization of a bounded coefficient word produces decimal digits,
 including a possible one-bit overflow. -/

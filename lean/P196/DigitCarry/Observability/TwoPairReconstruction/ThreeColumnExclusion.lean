@@ -8,7 +8,7 @@ The actual transport below includes widths three and four without disjointness
 assumptions on the low and reflected prefixes.
 
 Existing three-column projections include P196.Agent4.WholeWord.nextColumns_prefix3
-and Agent113.TwoDigit.nextTriple/high_carries. This file rederives only the
+and P196.Prefixes.Decimal196.TwoDigit.nextTriple/high_carries. This file rederives only the
 needed arithmetic interface directly from the accepted standalone core to avoid
 importing a second foundation definition. The finite exclusion is the new result.
 -/

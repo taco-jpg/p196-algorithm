@@ -16,7 +16,7 @@ column by column, until they meet at column one.
 No claim about 196 or decimal Lychrel existence is made here.
 -/
 
-namespace Agent113.TwoDigit
+namespace P196.Prefixes.Decimal196.TwoDigit
 
 open DecimalDigits FoldedDecimal
 
@@ -136,4 +136,4 @@ theorem overflow_not_descending (d : Nat → Nat) (n : Nat) (hn : 1 ≤ n)
 
 #print axioms overflow_not_descending
 
-end Agent113.TwoDigit
+end P196.Prefixes.Decimal196.TwoDigit

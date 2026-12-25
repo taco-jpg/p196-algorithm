@@ -76,7 +76,7 @@ theorem template_at_orbit (cert : Certificate) (hv : Valid cert) (n : Nat)
 theorem realized_start (cert : Certificate) (hc : check cert=true) :
     ∃ n,TemplateAt cert 0 n := by
   have hv:=check_sound cert hc
-  obtain ⟨K,M,hC,hM,he,hB⟩:=Agent112.Admissibility.automatic_admissibility cert hc
+  obtain ⟨K,M,hC,hM,he,hB⟩:=P196.Certificates.Returns.CertificateToLychrel.Admissibility.automatic_admissibility cert hc
   have hs:=hv.2 0 hv.1
   have hg : 2≤(cert.lk 0).lo := hs.2.2.2.2.2.2.2.2.2.1
   have hCm : Mirr (cert.st 0).C := by rw [hC]; exact mirr_of_split K M hM he
