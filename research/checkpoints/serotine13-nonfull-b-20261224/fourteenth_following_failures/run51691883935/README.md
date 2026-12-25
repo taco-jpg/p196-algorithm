@@ -1,0 +1,7 @@
+# Original first-audit failure with two genuine passed stages
+
+Run51691883935/job159792045292 at1268a53b5c781a4727255ad7fc3e87cf37d551cd restored the complete accepted prerequisite closure, then strictly compiled P196Research13.BDeltaOneFourteenthProfiles 和 replayed the exact resulting object successfully. The separate complete-type imported audit failed under warnings-as-errors because three unused Pi binder names were present in its type annotation: ha, hL, hp.
+
+The original aggregate remains FAILED. Exactly three native processes ran: compilation0, official same-object replay0, imported audit1. No new module completed all three gates. The source is a8a084ecf4c3ee3a5737fe36504a96ccc3f078f7648af2cf869ff1571eee94d3; the203224-byte object is8be391d63910d1472edf568bda54e6c8789487f71a8739b009505b560a8f4053 before 和 after replay. The original receipt did not record an object hash after the failed audit; that caveat is preserved explicitly.
+
+The complete original artifact, raw receipt/pins/controller, mathematical source, original full-type audit, saved object, all three original native logs, metadata 和 data-only reviews are retained. The successful compilation 和 replay must be reused by a selective continuation. The imported audit remains pending. No source theorem is changed by this evidence checkpoint, no accepted prerequisite stage is repeated, no ref is mutated, 和 P196 remains unresolved.
