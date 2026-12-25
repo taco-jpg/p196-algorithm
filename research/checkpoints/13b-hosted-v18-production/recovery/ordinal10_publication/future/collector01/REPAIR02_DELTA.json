@@ -1,0 +1,71 @@
+{
+  "schema": "p196-ordinal10-collector-review-repair02-v1",
+  "status": "SOURCE_ONLY_UNINVOKED",
+  "parent_commit": "72e6c8713af6c19c997b65b4ec60df28e75eacf0",
+  "old_source_sha256": "a5cb66389c7391402aa347f37689b11d39fce76d78ad0885fb47e83a2006f41b",
+  "new_source_sha256": "31448d0659495bb41f19f4a6ee4acd208f1a18b5bbd1ad012c3533b8fec2b55e",
+  "source_inverse_groups": [
+    {
+      "label": "validate-all-original-immutable-failure-fields",
+      "old": "            assert value.get(\"schema\") == \"p196-hosted-v18-immutable-blob-io-failure-v1\"\n            observation.update({\"parsed\":True,\"original_status\":value.get(\"status\"),\n                                \"original_operation\":value.get(\"operation\"),\n                                \"original_failure_count\":len(value.get(\"failures\",[]))})\n            if value.get(\"operation\") == \"CREATE_IMMUTABLE_BLOB\":\n                for failed in value.get(\"failures\",[]):\n                    oid = failed.get(\"blob_sha\")\n                    if SHA40.fullmatch(oid or \"\") and failed.get(\"status\") != \"NOT_SUBMITTED_AFTER_FAILURE\":\n                        original_unknown_blob_ids.add(oid)",
+      "new": "            assert value.get(\"schema\") == \"p196-hosted-v18-immutable-blob-io-failure-v1\"\n            assert value.get(\"status\") == \"ALL_SUBMITTED_WORK_JOINED_PARTIAL_EVIDENCE_RETAINED\"\n            assert value.get(\"operation\") in (\"GET_EXISTING_BLOB\",\"CREATE_IMMUTABLE_BLOB\")\n            failure_values = value.get(\"failures\")\n            assert isinstance(failure_values,list) and failure_values, \"Explicit nonempty original failure list\"\n            for failed in failure_values:\n                assert isinstance(failed,dict), \"Original failure entry object\"\n                assert SHA40.fullmatch(failed.get(\"blob_sha\",\"\"))\n                assert SHA64.fullmatch(failed.get(\"sha256\",\"\"))\n                assert type(failed.get(\"bytes\")) is int and 0 <= failed[\"bytes\"] <= C[\"max_member_bytes\"]\n                assert failed.get(\"status\") in (\n                    \"SUBMISSION_FAILED_NO_AUTOMATIC_RETRY\",\n                    \"NOT_SUBMITTED_AFTER_FAILURE\",\n                    \"FAILED_OR_UNKNOWN_NO_AUTOMATIC_RETRY\")\n            observation.update({\"parsed\":True,\"original_status\":value[\"status\"],\n                                \"original_operation\":value[\"operation\"],\n                                \"original_failure_count\":len(failure_values)})\n            if value[\"operation\"] == \"CREATE_IMMUTABLE_BLOB\":\n                for failed in failure_values:\n                    if failed[\"status\"] != \"NOT_SUBMITTED_AFTER_FAILURE\":\n                        original_unknown_blob_ids.add(failed[\"blob_sha\"])"
+    },
+    {
+      "label": "guard-selected-original-posts-after-archive-index-preservation",
+      "old": "    index_record = publish_file(OUT/\"MEMBER_INDEX.json\",\"MEMBER_INDEX.json\")\n    selected_records = []",
+      "new": "    index_record = publish_file(OUT/\"MEMBER_INDEX.json\",\"MEMBER_INDEX.json\")\n    evidence_record = publish_file(OUT/\"EVIDENCE_OBSERVATIONS.json\",\"EVIDENCE_OBSERVATIONS.json\")\n    progress[\"complete_original_archive_and_index\"] = {\n        \"original_zip\":zip_record,\"member_index\":index_record,\"observations\":evidence_record}\n    save_progress()\n    assert evidence_checks[\"current_run_immutable_failure_record_present\"], (\n        \"Original ZIP/index preserved; current-run immutable failure evidence is missing\")\n    assert all(record.get(\"parsed\") is True for record in evidence_checks[\"immutable_failure_records\"]), (\n        \"Original ZIP/index preserved; malformed immutable failure evidence forbids selected-original blob publication\")\n    selected_records = []"
+    },
+    {
+      "label": "reuse-published-observation-reference",
+      "old": "\"evidence_observations\":publish_file(OUT/\"EVIDENCE_OBSERVATIONS.json\",\"EVIDENCE_OBSERVATIONS.json\"),",
+      "new": "\"evidence_observations\":evidence_record,"
+    }
+  ],
+  "exact_source_inverse_pass": true,
+  "input_changes": {
+    "old_native_value_keys": [
+      "p196_original_compatible17413_v18_state0",
+      "p196_original_compatible17413_v18_compact0",
+      "p196_original_compatible17413_v18_result0",
+      "p196_original_compatible17413_v18_state2",
+      "p196_original_compatible17413_v18_compact2",
+      "p196_original_compatible17413_v18_result2",
+      "p196_neutral_fixed_carry_checkpoint"
+    ],
+    "new_native_value_keys": [
+      "p196_neutral_fixed_carry_checkpoint",
+      "p196_original_compatible17413_v18_state0",
+      "p196_original_compatible17413_v18_compact0",
+      "p196_original_compatible17413_v18_result0",
+      "p196_native_v18_production_batch_receipt_10",
+      "p196_native_v18_production_batch_attempt_10",
+      "p196_original_compatible17413_v18_native_batch_intent_10"
+    ],
+    "added_failure_evidence_gate": "After exact ZIP/index/observation publication, require the current-run immutable failure record and valid fields in every selected immutable failure record before publishing any selected original blob."
+  },
+  "input_inverse": "Remove failure_evidence_gate and restore old_native_value_keys; JSON.stringify(value,null,2)+LF exactly reproduces the parent input.",
+  "old_input_sha256": "5e3c8591974c20c7dde3a52d9238f4ab7434f055bc983ade9fcc4333662559b0",
+  "new_input_sha256": "d0461a5ddc8ea0a535ad1875fc2eb086fdcf398d7e67c202493baba941257f24",
+  "workflow_changes": "Two exact SHA256 literal substitutions only: intake.py and INTENT.json pins.",
+  "old_workflow_sha256": "04f2478c45e3f78c58aaece2961d3c0af3e3ccbb2afdf372cac575c1f3220e10",
+  "new_workflow_sha256": "a7f9526ee07466bb8107e3c96c90fcc5392577d943f30e2d62640af7b6e8f9d1",
+  "unchanged_contracts": [
+    "Exact original ZIP/run/job/member count and safety ceilings.",
+    "One original transfer/member pass; no source or archive-content execution.",
+    "Serialized POST≥1s, no POST retry, terminal403/429.",
+    "Existing original unknown POST IDs only reconcile by exact GET.",
+    "Optional outcome10 and mandatory claim10 with no fabricated outcome.",
+    "Full original archive retains every member, regardless of immediate selection.",
+    "No workflow installation, branch activation or ref mutation."
+  ],
+  "execution": {
+    "original_archive_transfers": 0,
+    "member_passes": 0,
+    "collector_invocations": 0,
+    "models": 0,
+    "controls": 0,
+    "queries": 0,
+    "compilers": 0,
+    "production": 0
+  }
+}

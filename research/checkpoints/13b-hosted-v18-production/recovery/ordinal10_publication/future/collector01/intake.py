@@ -346,14 +346,26 @@ def main():
             value = json.loads((OUT/"selected_original"/member["name"]).read_bytes())
             assert isinstance(value,dict), "Original failure record object"
             assert value.get("schema") == "p196-hosted-v18-immutable-blob-io-failure-v1"
-            observation.update({"parsed":True,"original_status":value.get("status"),
-                                "original_operation":value.get("operation"),
-                                "original_failure_count":len(value.get("failures",[]))})
-            if value.get("operation") == "CREATE_IMMUTABLE_BLOB":
-                for failed in value.get("failures",[]):
-                    oid = failed.get("blob_sha")
-                    if SHA40.fullmatch(oid or "") and failed.get("status") != "NOT_SUBMITTED_AFTER_FAILURE":
-                        original_unknown_blob_ids.add(oid)
+            assert value.get("status") == "ALL_SUBMITTED_WORK_JOINED_PARTIAL_EVIDENCE_RETAINED"
+            assert value.get("operation") in ("GET_EXISTING_BLOB","CREATE_IMMUTABLE_BLOB")
+            failure_values = value.get("failures")
+            assert isinstance(failure_values,list) and failure_values, "Explicit nonempty original failure list"
+            for failed in failure_values:
+                assert isinstance(failed,dict), "Original failure entry object"
+                assert SHA40.fullmatch(failed.get("blob_sha",""))
+                assert SHA64.fullmatch(failed.get("sha256",""))
+                assert type(failed.get("bytes")) is int and 0 <= failed["bytes"] <= C["max_member_bytes"]
+                assert failed.get("status") in (
+                    "SUBMISSION_FAILED_NO_AUTOMATIC_RETRY",
+                    "NOT_SUBMITTED_AFTER_FAILURE",
+                    "FAILED_OR_UNKNOWN_NO_AUTOMATIC_RETRY")
+            observation.update({"parsed":True,"original_status":value["status"],
+                                "original_operation":value["operation"],
+                                "original_failure_count":len(failure_values)})
+            if value["operation"] == "CREATE_IMMUTABLE_BLOB":
+                for failed in failure_values:
+                    if failed["status"] != "NOT_SUBMITTED_AFTER_FAILURE":
+                        original_unknown_blob_ids.add(failed["blob_sha"])
         except (AssertionError,ValueError,TypeError,AttributeError) as error:
             observation.update({"parsed":False,"qualification":type(error).__name__ + ": " + str(error)})
         evidence_checks["immutable_failure_records"].append(observation)
@@ -393,6 +405,14 @@ def main():
     assert zip_record["sha256"] == C["artifact_sha256"] and zip_record["bytes"] == C["artifact_bytes"]
     assert len(zip_record["parts"]) == 11
     index_record = publish_file(OUT/"MEMBER_INDEX.json","MEMBER_INDEX.json")
+    evidence_record = publish_file(OUT/"EVIDENCE_OBSERVATIONS.json","EVIDENCE_OBSERVATIONS.json")
+    progress["complete_original_archive_and_index"] = {
+        "original_zip":zip_record,"member_index":index_record,"observations":evidence_record}
+    save_progress()
+    assert evidence_checks["current_run_immutable_failure_record_present"], (
+        "Original ZIP/index preserved; current-run immutable failure evidence is missing")
+    assert all(record.get("parsed") is True for record in evidence_checks["immutable_failure_records"]), (
+        "Original ZIP/index preserved; malformed immutable failure evidence forbids selected-original blob publication")
     selected_records = []
     for member in selected:
         record = publish_file(OUT/"selected_original"/member["name"],member["name"])
@@ -406,7 +426,7 @@ def main():
                 "original_total_uncompressed_bytes":member_index["total_uncompressed_bytes"],
                 "selected_original_members":selected_records,
                 "selected_index":publish_file(OUT/"SELECTED_INDEX.json","SELECTED_INDEX.json"),
-                "evidence_observations":publish_file(OUT/"EVIDENCE_OBSERVATIONS.json","EVIDENCE_OBSERVATIONS.json"),
+                "evidence_observations":evidence_record,
                 "missing_requested_members":missing_requested,
                 "missing_mandatory_preservation_members":missing_mandatory,
                 "original_api_metadata":publish_file(OUT/"ORIGINAL_API_METADATA.json","ORIGINAL_API_METADATA.json"),
