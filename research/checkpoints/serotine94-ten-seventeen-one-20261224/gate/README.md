@@ -1,46 +1,64 @@
-# Serotine94 C47 selective two-module / two-endpoint gate
+# P196 researcher94: Certificates / Rows / FirstPast checkpoint gate
 
-This packet prepares only LowSeventhRows and FirstLowSeventhPast as excluded checkpoint sources. It does not change the active Lean source tree or its canonical registry. P196 remains unresolved.
+## Scope
 
-## Exact scope
+This inactive packet selects three excluded checkpoint modules with four imported full-type audits. P196 remains unresolved. Current sources have source-level review only; original native acceptance is pending.
 
-| Fresh module suffix | Imported audited endpoint | Source |
-|---|---|---|
-| TenSeventeenSixSevenOneNineNineSevenLowSeventhRows | physical_eleven_step_nine_seven_low_seventh_rows | e6da651f8f58956c62f23a6967090dda7c6898ba |
-| TenSeventeenSixSevenOneNineFirstLowSeventhPast | physical_eleven_step_first_low_seventh_past | 2170f5d9cb48979e710e841b467b5758a7117ca0 |
+| Order | Module suffix | Endpoints | Full applied arguments | Source Git blob | Audit Git blob |
+|---:|---|---:|---|---|---|
+| 1 | TenSeventeenSixSevenOneNineLowSeventhCertificates | 2 | 10 + 6 | 6f49333e1364e2ca3fe6d3d84f3325acb51faa0e | 2b16f9d6246fd7819e34b0be51ac0fdd1acc1982 |
+| 2 | TenSeventeenSixSevenOneNineNineSevenLowSeventhRows | 1 | 45 | 60c1d4a11164ea8190f6408f6adb6a7b3994b4ca | 30b15e48be4366372762a08d4a57c8ed3dd13e40 |
+| 3 | TenSeventeenSixSevenOneNineFirstLowSeventhPast | 1 | 46 | 2170f5d9cb48979e710e841b467b5758a7117ca0 | e46dbbd503ab1cfe7af68c55ad4cd8fd624e32ff |
 
-The complete public types and audits retain 45 and 46 explicitly ordered named arguments respectively. The FirstLowSeventhPast source and audit are unchanged. Both new native acceptances remain pending.
+The first module imports literal `Std`. Rows imports that new Certificates module plus the original accepted LowSeventh object. FirstPast imports Rows plus original accepted FirstLowPastCuts. The current closure contains35 project modules:32 original accepted imports, three fresh targets. Exact `Std` is the external runtime dependency.
 
-## Original outcome and reuse
+## Original evidence base
 
-The comparison base is original evidence commit `753cdc5ec68ab5596e768e7ae02e93e0b89e90c9`, tree `53b5744e99a928b7052be80ab32b2c5b3c0e787b`. Its sole parent is source `8b36756af4e62582295926ca5dda08b2b0569c08`, run `51715758609`, job `159870297064`.
+`d7b885e6381c374b36c514e822555639b261f0a4` is the fixed comparison base; tree `960256476f5c323c39ffabc788c5feaa1502faa1`. Its parent is original source candidate `187911a2bf16bd7eb7cc01fb190580d13b1c106e`.
 
-That original run accepted LowSeventh source `9b314c58ed13dd79278986bcb334095307eceb93` through strict compile, same-object official replay, and the complete imported type/axiom audit. Its object is 1,663,928 bytes with SHA256 `5740b510091e783c1a1de9043c478864fa9264361e8a91d0654f2205203d9f37`; original individual acceptance `0bcf23f40d34b91d59f44b5416e1784f052cf38b`. The overall run failed afterwards and its global acceptance remains null.
+Actual run51721584553 / job159889293644 timed out during the first Rows compilation after1200.01939297 seconds. The captured log is exactly empty. Its result is failure with null global acceptance, zero completed targets. Marker buffering leaves the failing proof location unknown. Original source, command, receipt, runtime, member inventory, Git archive parts, publication record remain bound by intake `f543b09e2d5c0c09562b5cc285c75e3f40294d39`.
 
-The following Rows compile ended with return code 124 and `timeout=true` after 1200.023871323 seconds. Its log was empty. This establishes the wall-time timeout without identifying a source line or a mathematical cause. FirstLowSeventhPast was not attempted.
+Compile receipt: `ec2675f47df10dc4e48c8ac9f58f694bbd64aac6`; original publication: `08a462d6ef9b132bcd4dbe4620efc32b4f50c2a1`. The earlier Rows timeout from source212280 remains preserved through the original ancestry. No measured speedup is asserted.
 
-Corrected original intake `197771c5432051467411c8b9c1424d969d8c4457` preserves all actual records, original sources/audits, 362-member inventory, and exact five-part archive transport. It corrects only the earlier intake's derived Rows status to ORIGINAL_NATIVE_COMPILE_TIMEOUT; original `4ac1476b336b771b695fe7dad2a9987a38b3d4e1` remains identified as its predecessor.
+Research checkpoint37 `a802253dca09d4eabb09df55a614a4860052163c` supplies source-only context. The comparison base remains the actual failure evidence above.
 
-The repaired Rows source changes proof bodies only, preserving its public 45-argument type, both private certificate types, imports, options, and audit `30b15e48be4366372762a08d4a57c8ed3dd13e40`. Its complete original failure and exact reversible diff are bound by `4e367930b8969ad693f01071a36941131d71a1bf` and `5972781eece0960a0ecdd2eaa133831b5fd8a112`. No performance improvement or new native acceptance is inferred before actual execution.
+## Source refactoring
 
-Exactly 32 reachable original imports are restored: 14 genuine canonical-report modules and 18 modules with original raw official-checker receipts. All prior 31 source/object/trace/receipt rows remain unchanged; only the genuine original LowSeventh row is appended. The same four historical unreachable imports remain excluded. The closed graph has 34 modules, with Std supplied by the pinned official runtime.
+LowSeventhCertificates exposes the exact two former finite propositions. Its first proof uses the reviewed symbolic split; its second proof retains the original16-case body. Rows consumes those propositions through a real import, using PLift to keep the established table while narrowing later tactic contexts. The complete45-argument Rows statement remains byte-equivalent to its unchanged audit. FirstPast retains its complete46-argument statement, original source, original audit.
+
+The complete audited type strings have771,757,2534,1830 characters. Metadata extraction uses the actual `:= by` proof delimiter so result let-bindings remain present. The former1215-character Rows metadata is preserved only as superseded history.
+
+## Review bindings
+
+- Root source/type review: `1a7d3380d049fc6e81707ac7a1b2976f43cdcbc7`.
+- Independent combined producer/consumer source review: `bb94df605aacda07eeb6f6362133533d96e52c5a`.
+- Bound Rows argument: `5e1c247cf34d2cf550005ae1aa7fcb25ef032c40`.
+- Certificates argument: `4e9e7899a8947d350158982482b825a7b2df2299`.
+- Root original failure review: `817bea0747bbd8151a60189cbecca1c061595147`.
+- Root98-check CORE review: `8f84633dd32355eea75b23ef96a4b96fb32a63c2`.
+- Independent corrected CORE review: `a2dbec5b0c5f6a327a7c0b4ef07ff88255a6200a`.
+- Root20-check descriptor-status supplement: `bc20ef53fe34f1b6297edbf4a2ef980757abe548`.
+
+`dependency-carriers.json` uses the original executable status `READY_EXACT_ORIGINAL_INPUTS`; descriptive preparation state is a separate field. Final independent file binding remains the last review before the parent publishes a candidate.
 
 ## Verification contract
 
-Original source/object bytes and original receipts are checked before native work. Genuine existing traces and keys are preserved as evidence; raw target traces and canonical keys stay null. Accepted imports are never compiled, replayed, or newly audited by this gate.
+All32 original imports retain their exact source/object/receipt identities:14 original canonical-report bindings,18 original direct-object receipt bindings. Their19 archives, five reports,14 raw intakes remain unchanged. Original null trace/key fields stay null.
 
-Only the two fresh targets run, in topological order: strict official Lean compile, same-object official lean4checker replay, then their complete imported type examples and allowed-axiom audits. Source/object identities and accepted imports are checked throughout. Each fully completed target writes its original individual acceptance before the next target starts; later failure does not invent global success.
+The runner delta contains ten changed lines plus699 byte-identical lines. All22 validation, native-stage, runtime, collection helper bodies remain identical. Two authorized preflight expressions exclude exactly `Std` from project requested_roots, then seed fresh-target ordering with exactly `Std` plus the existing32 modules. Other unbound names remain rejected. The source parser remains pinned unchanged.
 
-The runner differs from the preceding reviewed three/three runner in exactly 10 scope/count/base/target lines; 699 other lines and 22 helper bodies remain unchanged. No verifier, policy, toolchain, source parser, or publisher policy is changed.
+Each new module must pass strict official Lean compilation, official same-object replay, imported exact-type examples plus allowed-axiom checks. The allowed axioms are `propext`, `Classical.choice`, `Quot.sound`. Original dependency proof processes:0.
 
-Runtime remains Lean 4.19.0 (commit `6caaee842e94`) and official checker source `e11f65c651edd58d68ba260015d2bfde5102cd7f`. Native stages retain one CPU, -j1, Elab.async=false, warningAsError=true, autoImplicit=false, explicit source/audit roots, 8 GiB address space, 64 MiB stack, and 1200-second per-stage limits.
+Runtime stays Lean4.19.0, official checker source `e11f65c651edd58d68ba260015d2bfde5102cd7f`, one CPU, `-j1`, `Elab.async=false`,8GiB address-space limit,64MiB stack,1200 seconds per native stage. Both source/audit roots are explicit. Each fully completed target receives its own original acceptance before the next target starts.
 
-## Evidence publication
+## Publication
 
-The unchanged publisher writes exact source/object/log/receipt evidence on research/serotine94-ten-seventeen-one-verify-20261224 only after checking that its tip equals GITHUB_SHA. It never forces a ref or writes main. Its archive is preserved on both success and failure, using the existing bounded chunk transport. Only the duplicate official checker executable is omitted; its pinned identity and build evidence remain.
+The same finite publisher requires the branch tip to equal the actual candidate SHA, uses nonforce updates, retains real failures plus completed prefix acceptances. Its Git archive transport uses4MiB parts with the existing byte bounds. Only the duplicate checker executable is omitted; all mathematical sources, objects, traces, receipts, logs remain preserved. Evidence paths stay outside workflow triggers.
 
-Workflow path filters exclude evidence publication, and publication commits use [skip ci]. The final workflow guard requires successful native, collection, and persistence outcomes plus an actual passed two-endpoint acceptance and passed import postcheck.
+Native targets remain excluded `.lean.txt` checkpoint sources. Canonical active-tree integration is a separate blocked gate. Neither the canonical verifier nor an accepted dependency rebuild is scheduled by this packet.
 
-TARGET_ONLY acceptance does not establish canonical active integration. That remains BLOCKED_SEPARATE_GATE_REQUIRED. Later six/eight source inventory, checkpoint 34 research context, canonical caller drafts, and all other unrequested modules remain outside the fresh scope and selected accepted dependency set.
+## Held physical-source inventory
 
-Preparation performs zero native proof processes, accepted proof reruns, finite searches, tree mutations, ref mutations, or workflow launches. The parent owns review and any subsequent activation.
+The separate12-module /19-endpoint inventory remains DATA_ONLY. Its533 audit arguments,36 genuine accepted inputs stay unchanged. New Certificates plus refactored Rows are two pending original providers, yielding50 reachable project modules and38 eventual reused imports. Current FirstPast is unreachable in that future closure. Future base, native objects, controls, registry, workflow remain null. The actual196 canonical caller also stays outside this gate.
+
+Preparation performed0 native processes,0 tree/commit/ref mutations,0 workflow launches. The parent owns candidate assembly, final review, activation.

@@ -1,0 +1,376 @@
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+
+A genuine supplied predecessor of Y=(5,7,9,12,...) or Y=(5,7,14,12,...)
+is classified from its actual decimal carry equations. The nongrowing
+sources are respectively (2,13,14,5,...) and (2,13,16,15,...).
+Growth is possible only for the Y2=9 alternative; its source coefficients
+are expressed using the actual reflected carries of the same X.
+
+The theorem does not choose an earlier predecessor or independent inlet
+bits. It derives all required source/target widths. Ninth-digit wrap cases
+are retained or explicitly excluded by their true emitted value. The
+classification is necessary, without a claim that every prefix alternative
+extends to an admissible whole trajectory. No finite enumeration occurs.
+-/
+
+namespace Direct196TenSeventeenSix.SevenOneNineFiveSevenIncoming
+
+open DecimalDigits FoldedDecimal Lychrel196 DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem mod_ten_between
+    (a : Nat) (h10 : 10 ≤ a) (h20 : a < 20) :
+    a % 10 = a - 10 := by
+  omega
+
+private theorem affine_small_carry
+    (a h c : Nat) (ha1 : 1 ≤ a) (ha8 : a ≤ 8)
+    (hh : h ≤ 1) (hc : c ≤ 1) :
+    (a + 9 * h + c) / 10 = h ∧
+      (a + 9 * h + c) % 10 + h = a + c := by
+  by_cases hz : h = 0
+  · rw [hz]
+    constructor <;> omega
+  · have ho : h = 1 := by omega
+    rw [ho]
+    constructor <;> omega
+
+private theorem recover_growing_coefficient
+    (a x lo hi inlet : Nat)
+    (ha2 : 2 ≤ a) (ha8 : a ≤ 8) (hx : x ≤ 18)
+    (hlo : lo ≤ 1) (hhi : hi ≤ 1) (hinlet : inlet ≤ 1)
+    (hquot : hi = (x + inlet) / 10)
+    (hem : (x + lo) % 10 + hi = a + lo) :
+    x = a + 9 * hi := by
+  by_cases hz : hi = 0
+  · rw [hz] at hquot hem ⊢
+    have hxsmall : x < 10 := by omega
+    have hsmall : x + lo < 10 := by
+      by_cases hs : x + lo < 10
+      · exact hs
+      · have heq : x + lo = 10 := by omega
+        rw [heq] at hem
+        omega
+    rw [Nat.mod_eq_of_lt hsmall] at hem
+    omega
+  · have ho : hi = 1 := by omega
+    rw [ho] at hquot hem ⊢
+    have hsum : 10 ≤ x + inlet := by omega
+    have hx9 : 9 ≤ x := by omega
+    have hlarge : 10 ≤ x + lo := by
+      by_cases hs : x + lo < 10
+      · rw [Nat.mod_eq_of_lt hs] at hem
+        omega
+      · omega
+    rw [mod_ten_between (x + lo) hlarge (by omega)] at hem
+    omega
+
+private theorem incoming_nongrowth
+    (X Y : Nat → Nat) (LX LY : Nat)
+    (haX : Admissible LX X) (hXY : PhysicalStep X Y LX LY)
+    (hLX : 6 ≤ LX) (hz : carry X LX = 0)
+    (hY0 : Y 0 = 5) (hY1 : Y 1 = 7)
+    (hY2 : Y 2 = 9 ∨ Y 2 = 14) (hY3 : Y 3 = 12) :
+    X 0 = 2 ∧ X 1 = 13 ∧
+      carry X (LX - 1) = 1 ∧ carry X (LX - 2) = 1 ∧
+      ((Y 2 = 9 ∧ X 2 = 14 ∧ X 3 = 5 ∧
+          carry X (LX - 3) = 0 ∧ carry X (LX - 4) = 1) ∨
+       (Y 2 = 14 ∧ X 2 = 16 ∧ X 3 = 15 ∧
+          carry X (LX - 3) = 1 ∧ carry X (LX - 4) = 1)) := by
+  have hb := carry_bounded X LX haX.2.2.1
+  have hh1bound := hb (LX - 1) (by omega)
+  have hh2bound := hb (LX - 2) (by omega)
+  have hh3bound := hb (LX - 3) (by omega)
+  have hh4bound := hb (LX - 4) (by omega)
+  have ht0 : carry X LX = (X 0 + carry X (LX - 1)) / 10 := by
+    simpa only [Nat.sub_zero] using
+      (folded_carry_transition X LX 0 haX.1 haX.2.2.2.1).2
+  rw [hz] at ht0
+  have hs0 : X 0 + carry X (LX - 1) < 10 := by omega
+  have hx0small : X 0 < 10 := by omega
+  have he0 := physical_nongrowth X Y LX LY 0 hXY haX hz (by omega)
+  change Y 0 = (X 0 + 0) % 10 + (X 0 + carry X (LX - 1)) % 10 at he0
+  rw [hY0] at he0
+  simp only [Nat.add_zero] at he0
+  rw [Nat.mod_eq_of_lt hx0small, Nat.mod_eq_of_lt hs0] at he0
+  have hx0 : X 0 = 2 := by omega
+  have hh1 : carry X (LX - 1) = 1 := by omega
+  have hl1 : carry X 1 = 0 := by
+    change (X 0 + 0) / 10 = 0
+    rw [hx0] <;> decide
+
+  have hx1bound := haX.2.2.1 1 (by omega)
+  have ht1 : carry X (LX - 1) =
+      (X 1 + carry X (LX - 2)) / 10 := by
+    simpa only [Nat.sub_sub] using
+      (local_facts X LX 1 haX (by omega)).high_eq
+  rw [hh1] at ht1
+  have hs1lo : 10 ≤ X 1 + carry X (LX - 2) := by omega
+  have hs1hi : X 1 + carry X (LX - 2) < 20 := by omega
+  have he1 : Y 1 = (X 1 + carry X 1) % 10 +
+      (X 1 + carry X (LX - 2)) % 10 := by
+    simpa only [Nat.sub_sub] using
+      physical_nongrowth X Y LX LY 1 hXY haX hz (by omega)
+  rw [hY1, hl1] at he1
+  simp only [Nat.add_zero] at he1
+  have hx1lo : 10 ≤ X 1 := by
+    by_cases hs : X 1 < 10
+    · have hx1nine : X 1 = 9 := by omega
+      have hh2one : carry X (LX - 2) = 1 := by omega
+      rw [hx1nine, hh2one] at he1
+      omega
+    · omega
+  rw [mod_ten_between (X 1) hx1lo (by omega),
+    mod_ten_between (X 1 + carry X (LX - 2)) hs1lo hs1hi] at he1
+  have hx1 : X 1 = 13 := by omega
+  have hh2 : carry X (LX - 2) = 1 := by omega
+  have hl2 : carry X 2 = 1 := by
+    change (X 1 + carry X 1) / 10 = 1
+    rw [hx1, hl1] <;> decide
+
+  have hx2bound := haX.2.2.1 2 (by omega)
+  have ht2 : carry X (LX - 2) =
+      (X 2 + carry X (LX - 3)) / 10 := by
+    simpa only [Nat.sub_sub] using
+      (local_facts X LX 2 haX (by omega)).high_eq
+  rw [hh2] at ht2
+  have hs2lo : 10 ≤ X 2 + carry X (LX - 3) := by omega
+  have hs2hi : X 2 + carry X (LX - 3) < 20 := by omega
+  have he2 : Y 2 = (X 2 + carry X 2) % 10 +
+      (X 2 + carry X (LX - 3)) % 10 := by
+    simpa only [Nat.sub_sub] using
+      physical_nongrowth X Y LX LY 2 hXY haX hz (by omega)
+  rw [hl2] at he2
+  have hx2lo : 10 ≤ X 2 := by
+    by_cases hs : X 2 < 10
+    · have hx2nine : X 2 = 9 := by omega
+      have hh3one : carry X (LX - 3) = 1 := by omega
+      rw [hx2nine, hh3one] at he2
+      rcases hY2 with h9 | h14 <;> omega
+    · omega
+  rw [mod_ten_between (X 2 + 1) (by omega) (by omega),
+    mod_ten_between (X 2 + carry X (LX - 3)) hs2lo hs2hi] at he2
+  have hl3 : carry X 3 = 1 := by
+    change (X 2 + carry X 2) / 10 = 1
+    rw [hl2]
+    omega
+  have hx3bound := haX.2.2.1 3 (by omega)
+  have ht3 : carry X (LX - 3) =
+      (X 3 + carry X (LX - 4)) / 10 := by
+    simpa only [Nat.sub_sub] using
+      (local_facts X LX 3 haX (by omega)).high_eq
+  have he3 := physical_fourth_nongrowth X Y LX LY hXY haX hz (by omega)
+  rw [hY3, hl3] at he3
+  rcases hY2 with hy9 | hy14
+  · have hx2 : X 2 = 14 := by omega
+    have hh3 : carry X (LX - 3) = 0 := by omega
+    rw [hh3] at ht3
+    have hs3 : X 3 + carry X (LX - 4) < 10 := by omega
+    have hslo3 : X 3 + 1 < 10 := by
+      by_cases hx9 : X 3 = 9
+      · have hh4zero : carry X (LX - 4) = 0 := by omega
+        rw [hx9, hh4zero] at he3
+        omega
+      · omega
+    rw [Nat.mod_eq_of_lt hslo3, Nat.mod_eq_of_lt hs3] at he3
+    have hx3 : X 3 = 5 := by omega
+    have hh4 : carry X (LX - 4) = 1 := by omega
+    exact ⟨hx0, hx1, hh1, hh2, Or.inl ⟨hy9, hx2, hx3, hh3, hh4⟩⟩
+  · have hx2 : X 2 = 16 := by omega
+    have hh3 : carry X (LX - 3) = 1 := by omega
+    rw [hh3] at ht3
+    have hs3lo : 10 ≤ X 3 + carry X (LX - 4) := by omega
+    have hs3hi : X 3 + carry X (LX - 4) < 20 := by omega
+    have hx3lo : 10 ≤ X 3 := by
+      by_cases hs : X 3 < 10
+      · have hx3nine : X 3 = 9 := by omega
+        have hh4one : carry X (LX - 4) = 1 := by omega
+        rw [hx3nine, hh4one] at he3
+        omega
+      · omega
+    rw [mod_ten_between (X 3 + 1) (by omega) (by omega),
+      mod_ten_between (X 3 + carry X (LX - 4)) hs3lo hs3hi] at he3
+    have hx3 : X 3 = 15 := by omega
+    have hh4 : carry X (LX - 4) = 1 := by omega
+    exact ⟨hx0, hx1, hh1, hh2, Or.inr ⟨hy14, hx2, hx3, hh3, hh4⟩⟩
+
+private theorem incoming_growth
+    (X Y : Nat → Nat) (LX LY : Nat)
+    (haX : Admissible LX X) (hXY : PhysicalStep X Y LX LY)
+    (hLX : 6 ≤ LX) (hg : carry X LX = 1)
+    (hY0 : Y 0 = 5) (hY1 : Y 1 = 7)
+    (hY2 : Y 2 = 9 ∨ Y 2 = 14) (hY3 : Y 3 = 12) :
+    Y 2 = 9 ∧ X 0 = 14 ∧
+      X 1 = 2 + 9 * carry X (LX - 1) ∧
+      X 2 = 7 + 9 * carry X (LX - 2) ∧
+      X 3 = 5 + 9 * carry X (LX - 3) ∧
+      carry X 2 = carry X (LX - 1) ∧
+      carry X 3 = carry X (LX - 2) ∧
+      carry X 4 = carry X (LX - 3) := by
+  have hb := carry_bounded X LX haX.2.2.1
+  have hh1bound := hb (LX - 1) (by omega)
+  have hh2bound := hb (LX - 2) (by omega)
+  have hh3bound := hb (LX - 3) (by omega)
+  have hh4bound := hb (LX - 4) (by omega)
+  have hw : LY = LX + 1 :=
+    hXY.1.trans (by simp only [nextWidth, hg, Nat.one_ne_zero, if_false])
+  have hzero : nextColumns X LX 0 = 5 :=
+    (hXY.2 0 (by omega)).symm.trans hY0
+  have houter := next_column_overflow_outer X LX haX.1 hg
+  rw [hzero] at houter
+  have ht0 : carry X LX = (X 0 + carry X (LX - 1)) / 10 := by
+    simpa only [Nat.sub_zero] using
+      (folded_carry_transition X LX 0 haX.1 haX.2.2.2.1).2
+  rw [hg] at ht0
+  have hs0 : 10 ≤ X 0 + carry X (LX - 1) := by omega
+  have hx0bound := haX.2.2.1 0 haX.1
+  have hl1bound := hb 1 (by omega)
+  have hx0 : X 0 = 14 := by omega
+  have hl1 : carry X 1 = 1 := by
+    change (X 0 + 0) / 10 = 1
+    rw [hx0] <;> decide
+
+  have he1 : Y 1 = (X 1 + carry X 1) % 10 +
+      (X 0 + carry X (LX - 1)) % 10 := by
+    simpa only [Nat.sub_zero] using
+      physical_growth_shifted X Y LX LY 0 hXY haX hg (by omega)
+  rw [hY1, hl1, hx0] at he1
+  rw [mod_ten_between (14 + carry X (LX - 1)) (by omega) (by omega)] at he1
+  have hem1 : (X 1 + 1) % 10 + carry X (LX - 1) = 2 + 1 := by omega
+  have ht1 : carry X (LX - 1) =
+      (X 1 + carry X (LX - 2)) / 10 := by
+    simpa only [Nat.sub_sub] using
+      (local_facts X LX 1 haX (by omega)).high_eq
+  have hx1 : X 1 = 2 + 9 * carry X (LX - 1) :=
+    recover_growing_coefficient 2 (X 1) 1 (carry X (LX - 1))
+      (carry X (LX - 2)) (by decide) (by decide)
+      (haX.2.2.1 1 (by omega)) (by decide) hh1bound hh2bound ht1 hem1
+  have hl2 : carry X 2 = carry X (LX - 1) := by
+    change (X 1 + carry X 1) / 10 = carry X (LX - 1)
+    rw [hx1, hl1]
+    exact (affine_small_carry 2 (carry X (LX - 1)) 1
+      (by decide) (by decide) hh1bound (by decide)).1
+  have hd2 : (X 1 + carry X (LX - 2)) % 10 + carry X (LX - 1) =
+      2 + carry X (LX - 2) := by
+    rw [hx1]
+    exact (affine_small_carry 2 (carry X (LX - 1)) (carry X (LX - 2))
+      (by decide) (by decide) hh1bound hh2bound).2
+
+  have he2 : Y 2 = (X 2 + carry X 2) % 10 +
+      (X 1 + carry X (LX - 2)) % 10 := by
+    simpa only [Nat.sub_sub] using
+      physical_growth_shifted X Y LX LY 1 hXY haX hg (by omega)
+  rw [hl2] at he2
+  have hdigit2 : (X 2 + carry X (LX - 1)) % 10 < 10 :=
+    Nat.mod_lt _ (by decide)
+  have hy2 : Y 2 = 9 := by
+    rcases hY2 with h9 | h14
+    · exact h9
+    · omega
+  rw [hy2] at he2
+  have hem2 : (X 2 + carry X (LX - 1)) % 10 + carry X (LX - 2) =
+      7 + carry X (LX - 1) := by omega
+  have ht2 : carry X (LX - 2) =
+      (X 2 + carry X (LX - 3)) / 10 := by
+    simpa only [Nat.sub_sub] using
+      (local_facts X LX 2 haX (by omega)).high_eq
+  have hx2 : X 2 = 7 + 9 * carry X (LX - 2) :=
+    recover_growing_coefficient 7 (X 2) (carry X (LX - 1))
+      (carry X (LX - 2)) (carry X (LX - 3)) (by decide) (by decide)
+      (haX.2.2.1 2 (by omega)) hh1bound hh2bound hh3bound ht2 hem2
+  have hl3 : carry X 3 = carry X (LX - 2) := by
+    change (X 2 + carry X 2) / 10 = carry X (LX - 2)
+    rw [hx2, hl2]
+    exact (affine_small_carry 7 (carry X (LX - 2)) (carry X (LX - 1))
+      (by decide) (by decide) hh2bound hh1bound).1
+  have hd3 : (X 2 + carry X (LX - 3)) % 10 + carry X (LX - 2) =
+      7 + carry X (LX - 3) := by
+    rw [hx2]
+    exact (affine_small_carry 7 (carry X (LX - 2)) (carry X (LX - 3))
+      (by decide) (by decide) hh2bound hh3bound).2
+
+  have he3 := physical_fourth_growth X Y LX LY hXY haX hg (by omega)
+  rw [hY3, hl3] at he3
+  have hem3 : (X 3 + carry X (LX - 2)) % 10 + carry X (LX - 3) =
+      5 + carry X (LX - 2) := by omega
+  have ht3 : carry X (LX - 3) =
+      (X 3 + carry X (LX - 4)) / 10 := by
+    simpa only [Nat.sub_sub] using
+      (local_facts X LX 3 haX (by omega)).high_eq
+  have hx3 : X 3 = 5 + 9 * carry X (LX - 3) :=
+    recover_growing_coefficient 5 (X 3) (carry X (LX - 2))
+      (carry X (LX - 3)) (carry X (LX - 4)) (by decide) (by decide)
+      (haX.2.2.1 3 (by omega)) hh2bound hh3bound hh4bound ht3 hem3
+  have hl4 : carry X 4 = carry X (LX - 3) := by
+    change (X 3 + carry X 3) / 10 = carry X (LX - 3)
+    rw [hx3, hl3]
+    exact (affine_small_carry 5 (carry X (LX - 3)) (carry X (LX - 2))
+      (by decide) (by decide) hh3bound hh2bound).1
+  exact ⟨hy2, hx0, hx1, hx2, hx3, hl2, hl3, hl4⟩
+
+/-- Exact necessary incoming rows for the two retained Y prefixes. -/
+theorem physical_incoming_five_seven_nine_or_fourteen_twelve
+    (X Y : Nat → Nat) (LX LY : Nat)
+    (haX : Admissible LX X) (hXY : PhysicalStep X Y LX LY)
+    (hY : Prefix Y LY 5 7 9 ∨ Prefix Y LY 5 7 14)
+    (hY3 : Y 3 = 12) :
+    7 ≤ LY ∧ 6 ≤ LX ∧
+      ((carry X LX = 0 ∧ LY = LX ∧
+          X 0 = 2 ∧ X 1 = 13 ∧
+          carry X (LX - 1) = 1 ∧ carry X (LX - 2) = 1 ∧
+          ((Y 2 = 9 ∧ X 2 = 14 ∧ X 3 = 5 ∧
+              carry X (LX - 3) = 0 ∧ carry X (LX - 4) = 1) ∨
+           (Y 2 = 14 ∧ X 2 = 16 ∧ X 3 = 15 ∧
+              carry X (LX - 3) = 1 ∧ carry X (LX - 4) = 1))) ∨
+       (carry X LX = 1 ∧ LY = LX + 1 ∧
+          Y 2 = 9 ∧ X 0 = 14 ∧
+          X 1 = 2 + 9 * carry X (LX - 1) ∧
+          X 2 = 7 + 9 * carry X (LX - 2) ∧
+          X 3 = 5 + 9 * carry X (LX - 3) ∧
+          carry X 2 = carry X (LX - 1) ∧
+          carry X 3 = carry X (LX - 2) ∧
+          carry X 4 = carry X (LX - 3))) := by
+  have haY := physical_step_admissible X Y LX LY haX hXY
+  have hdata : 5 ≤ LY ∧ Y 0 = 5 ∧ Y 1 = 7 ∧ (Y 2 = 9 ∨ Y 2 = 14) := by
+    rcases hY with hp | hp
+    · exact ⟨prefix_width_ge_five Y LY 5 7 9 haY hp (by decide) (by decide),
+        hp.2.1, hp.2.2.1, Or.inl hp.2.2.2⟩
+    · exact ⟨prefix_width_ge_five Y LY 5 7 14 haY hp (by decide) (by decide),
+        hp.2.1, hp.2.2.1, Or.inr hp.2.2.2⟩
+  obtain ⟨hLY5, hY0, hY1, hY2⟩ := hdata
+  have hLY6 : 6 ≤ LY := by
+    by_cases h5 : LY = 5
+    · have hs := haY.2.2.2.1 1 (by omega)
+      have he : Y 1 = Y 3 := by simpa only [h5] using hs
+      omega
+    · omega
+  have hLY7 : 7 ≤ LY := by
+    by_cases h6 : LY = 6
+    · have hs := haY.2.2.2.1 2 (by omega)
+      have he : Y 2 = Y 3 := by simpa only [h6] using hs
+      rcases hY2 with h9 | h14 <;> omega
+    · omega
+  have hLX6 : 6 ≤ LX := by
+    have hw := hXY.1
+    unfold nextWidth at hw
+    split at hw <;> omega
+  by_cases hz : carry X LX = 0
+  · have hw : LY = LX :=
+      hXY.1.trans (by simp only [nextWidth, hz, if_true])
+    have hi := incoming_nongrowth X Y LX LY haX hXY hLX6 hz hY0 hY1 hY2 hY3
+    exact ⟨hLY7, hLX6, Or.inl ⟨hz, hw, hi⟩⟩
+  · have hb := carry_bounded X LX haX.2.2.1 LX (Nat.le_refl _)
+    have hg : carry X LX = 1 := by omega
+    have hw : LY = LX + 1 :=
+      hXY.1.trans (by simp only [nextWidth, hg, Nat.one_ne_zero, if_false])
+    have hi := incoming_growth X Y LX LY haX hXY hLX6 hg hY0 hY1 hY2 hY3
+    exact ⟨hLY7, hLX6, Or.inr ⟨hg, hw, hi⟩⟩
+
+end Direct196TenSeventeenSix.SevenOneNineFiveSevenIncoming
