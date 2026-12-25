@@ -1,0 +1,103 @@
+name: research-2fda-hosted-registry-observer10
+"on":
+  push:
+    branches: [research/2fda-hosted-registry-observer10]
+    paths:
+      - 'research/ci/2fda_hosted_registry_observer10/**'
+      - '.github/workflows/research-2fda-hosted-registry-observer10.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-2fda-hosted-registry-observer10
+  cancel-in-progress: false
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        group: [corridor, thirteen, fourteen_one, twelve]
+    env:
+      EXPECTED_BRANCH: research/2fda-hosted-registry-observer10
+      GROUP: ${{ matrix.group }}
+      OBSERVER_PINS_SHA256: b52a78b676f92d8c1ffe5d312ddfda34a98249522b2ba43a2682421752ae85eb
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify the data-only observer freeze
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 - <<'PY'
+          from pathlib import Path
+          import ast, hashlib, json, os, stat
+          root=Path("research/ci/2fda_hosted_registry_observer10")
+          raw=(root/"observer_pins.json").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()==os.environ["OBSERVER_PINS_SHA256"]
+          p=json.loads(raw)
+          assert p["branch"]==os.environ["GITHUB_REF_NAME"]
+          assert p["repository"]==os.environ["GITHUB_REPOSITORY"]
+          assert p["original_run_id"]==51766594474 and p["original_run_attempt"]==1
+          assert p["original_source_commit"]=="966a79953336884a051b362486f6fb65e64d4d75"
+          assert p["accepted_additions_by_wrapper"]==0
+          assert p["original_frozen_inputs"]==322 and p["original_frozen_input_members"]==644
+          assert p["original_frozen_targets"]==54 and p["original_frozen_endpoints"]==130
+          assert list(p["groups"])==["corridor","thirteen","fourteen_one","twelve"]
+          for rel,b in p["files"].items():
+              path=root/rel
+              assert not path.is_symlink() and stat.S_ISREG(path.stat().st_mode)
+              data=path.read_bytes()
+              assert len(data)==b["bytes"] and hashlib.sha256(data).hexdigest()==b["sha256"]
+          for name in ("run_observation.py","original_observer.py"):
+              ast.parse((root/name).read_text())
+          PY
+      - name: Read the pinned original artifact once as data
+        timeout-minutes: 30
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ci/2fda_hosted_registry_observer10/run_observation.py "$GROUP" 2>&1 | tee "$RUNNER_TEMP/p196-original10-observer-$GROUP.log"
+      - name: Preserve the original archive and actual data-observer outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 2fda-original10-observation-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            /dev/shm/p196-original10-observer-${{ github.run_id }}_1_${{ matrix.group }}/
+            ${{ runner.temp }}/p196-original10-observer-${{ matrix.group }}.log
+            reports/research/TwoFdaOriginal10Observer/${{ github.run_id }}_1/${{ matrix.group }}/
+          if-no-files-found: warn
+          retention-days: 30
+          include-hidden-files: true
+      - name: Publish only the lossless original-data report
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          report="reports/research/TwoFdaOriginal10Observer/${GITHUB_RUN_ID}_1/$GROUP"
+          if [ ! -d "$report" ]; then
+            exit 0
+          fi
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$report"
+          if ! git diff --cached --quiet; then
+            git commit -m "Preserve original10 $GROUP data-observer evidence"
+            git fetch origin "$EXPECTED_BRANCH"
+            git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+            git diff --exit-code "$GITHUB_SHA" FETCH_HEAD -- lean tools .github research/ci
+            git rebase FETCH_HEAD
+            git push origin "HEAD:refs/heads/$EXPECTED_BRANCH"
+          fi
