@@ -1,0 +1,42 @@
+const validateSource = function(d,H){
+ const records=[];function ck(id,v){records.push({id,pass:!!v});if(!v)throw Error(id);}
+ const s=d.source,i=H.inspectLeanSource(s),p=d.pin;
+ ck("source SHA and size",H.sha256(s)===p.sha256&&H.utf8(s).length===p.utf8_bytes);
+ ck("sole current FollowingCarry import",JSON.stringify(i.imports)===JSON.stringify(["P196.UniformCapLeftTailDynamics.RootEightThirteenTwelveSixteenFollowingCarry"]));
+ ck("seven declaration headers",Object.keys(i.declarations).length===7);
+ for(const [n,v]of Object.entries(i.declarations))ck("complete header "+n,d.interfaces.all_headers[n]===v.header);
+ ck("two public endpoint audits",i.audits.length===2&&JSON.stringify(i.audits)===JSON.stringify(d.interfaces.public_endpoints));
+ const parent=d.interfaces.predecessor_header.replace("theorem returning_phase10_twelve_one_sixteen_following_carry","theorem returning_phase10_twelve_one_sixteen_next_eight_sources").replace(/\s*:=\s*$/,"");
+ ck("complete73-field header prefix",d.interfaces.current_header.startsWith(parent+" ∧"));
+ ck("complete73-to74 tuple",d.interfaces.predecessor_fields===73&&d.interfaces.current_fields===74&&s.includes("exact ⟨"+d.interfaces.current_witnesses.join(",")+"⟩"));
+ ck("same predecessor consumer",s.includes("returning_phase10_twelve_one_sixteen_following_carry\n      Q h R z hz hrow10 V B htrace"));
+ ck("same actual following carry consumed",s.includes("hfollowing h16 (Or.inr hD13)"));
+ ck("actual D13 derived from old nine rows",s.includes("next_eight_one_thirteen\n        _ _ _ hrows8"));
+ ck("actual zero/six phase8 inputs",s.includes("simpa only [hinputs.1,hinputs.2] using hfull"));
+ ck("full F word retained",s.includes("F=16::8::O"));
+ ck("full E word retained",s.includes("E=13::18::G"));
+ ck("full D word retained",s.includes("D=10::13::D2"));
+ ck("full phase8 terminal16 retained",s.includes("phase8Residual G 1 18=D2++[16]"));
+ ck("aligned terminal8 retained",s.includes("G=N152CarrySeparation.NeutralRunInverse.aligned O 0 0++[8]"));
+ ck("both actual O ports retained",s.includes("exitCarry O 0=0 ∧ exitCarry O.reverse 0=1"));
+ ck("actual D2 reverse inlet1 retained",s.includes("exitCarry D2.reverse 1=0 ∧"));
+ ck("O nil boundary uses true inlet0",s.includes("simpa only [List.reverse_nil,exitCarry] using hOr"));
+ ck("D2 nil boundary uses true inlet1",s.includes("simpa only [List.reverse_nil,exitCarry] using hDr"));
+ ck("folded eight carry normalized first",s.includes("have hq : (8+exitCarry O.reverse 0)/10=0"));
+ ck("nonnegative scalar quotient explicit",s.includes("have hq0 : 0≤(e+r)/10 := Nat.zero_le _"));
+ ck("no admissions or unsupported by_contra",!/\bsorry\b|\badmit\b|^\s*axiom\s|\bby_contra\b/m.test(s));
+ ck("no numeric simproc rewrites",!/\b(?:rw|rewrite)\s*\[[^\]]*Nat\.reduce(?:Mod|Div|Add)/s.test(s));
+ ck("stable proof options",s.includes("set_option maxHeartbeats 4000000")&&s.includes("set_option maxRecDepth 10000")&&s.includes("set_option Elab.async false"));
+ for(const row of d.supportPins)ck("support full bytes "+row.name,H.sha256(d.support[row.name])===row.sha256&&H.utf8(d.support[row.name]).length===row.utf8_bytes);
+ ck("current FollowingCarry341ca",H.sha256(d.support["RootEightThirteenTwelveSixteenFollowingCarry.lean"])==="341ca264e124342981d0d5c59c66a2d2b128d677a6df861c304939249d0a7790");
+ ck("current Root carry review4a169",H.sha256(d.currentReview)==="4a169c16e593513d0ba5e90ba6dd3cf63c9c21df8222f273f84698ee7cbc1e8d");
+ ck("current Root carry review names exact successor",JSON.parse(d.currentReview).modules.some(r=>r.module==="RootEightThirteenTwelveSixteenFollowingCarry"&&r.source_sha256===H.sha256(d.support["RootEightThirteenTwelveSixteenFollowingCarry.lean"])));
+ const earlier=d.support["RootEightNeutralSixteenEarlierFront.lean"];
+ const earlierInfo=H.inspectLeanSource(earlier);
+ ck("full private phase8 signature",earlierInfo.declarations["UniformCapLeftTailDynamics.NeutralSixteenEarlierFront.phase8_residual_cons"].header==="private theorem phase8_residual_cons (L : List Nat) (m k x : Nat) :\n    phase8Residual (m::L) k x=\n      ((m+k)%10+(x+exitCarry (m::L).reverse 0)%10)::\n        phase8Residual L ((m+k)/10) m :=");
+ ck("inherited macro binds exact private source",d.support["RootEightThirteenTwelveSixteenNextHead.lean"].includes("`P196.UniformCapLeftTailDynamics.RootEightNeutralSixteenEarlierFront\n    `UniformCapLeftTailDynamics.NeutralSixteenEarlierFront.phase8_residual_cons"));
+ for(const t of d.acceptedTuples){const name=t.module.split(".").at(-1)+".lean";ck("accepted exact source tuple "+t.module,H.sha256(d.support[name])===t.source_sha256&&d.core.pairs.some(r=>JSON.stringify(r)===JSON.stringify(t)));}
+ ck("historical509 core exact",H.sha256(d.coreText)==="dc2715645720d2d9190ddb522d495cc0bafba41105d46e501aa3efd40f5a7730"&&d.core.pairs.length===509);
+ ck("initial unexecuted draft inverse",s.replace("  have hq0 : 0≤(e+r)/10 := Nat.zero_le _\n","")===d.oldDraft);
+ return{schema:"p196-thirteen-following-sources-author-validation/v1",status:"PASS",checks:records.length,records,execution_context:"CLOUD_V8_TEXT_DATA_ONLY",compiler_calls:0,checker_calls:0,intake_calls:0,proof_queries:0,accepted_replays:0};
+};
