@@ -106,3 +106,13 @@ Current authoritative supplemental state: research/checkpoints/13b-native-v18-pr
   "restoration": "Recover the exact installed v18 runtime, then decode the entire payload with key/string codec8dcb. For immutable-base-delta mode fetch the stated commit/path and verify source_sha256 before applying the canonical metadata patch. If cursor_wire_patch is present, encode both complete immutable-base cursors with the accepted v18 wire and apply the canonical patch to reconstruct cursor_wire. Otherwise use the complete cursor_wire directly. Decode the reconstructed wire with the accepted v18 wire. Reinsert both cursors and verify checkpoint_sha256 and checkpoint_json_chars. No result, event, counter, hold, accepted application record or typed cursor field is omitted. Never rerun a completed exploratory query to recover metadata."
 }
 ```
+
+
+### Continued mathematical 和 transport work
+
+- FixedCarryHead canonical publication: one owner-reported activation `a6fdf5f2608d82f4aea3c91f8c956541fb9b1016`, run `51816567435`; final maintenance binding pending. Root30 peer bytes retained unchanged.
+- FixedCarrySecond 和 FixedCarryOpeningTrace: combined original gate `c39757c4ad9747e44f4ac0d5660049a9ac88e05d`, run `51815934058`, job `160191508087`; compilation/acceptance pending.
+- Blocks02: complete original packet `30cf0f03c8b29d5e1d175e78ef3c504f936e6be3`; independent final peer `7d1c2a3a55a322685e1bc3f09af83964a039bd46`,35PASS; final PROOF being retained.
+- Native13 repair02: source `f8751f407ae691b291544bdc53332f303c40550c`; root30 peer `7af89316de08d17d4bd965e614673da3f02c4c76`. Seven exact inverses,44 unchanged functions 和 identical3,821-byte physical loop. Distinct concrete metadata preparation; physical ordinal13 remains uninvoked.
+- Uncompiled MovingPair source `4d0f86d5c0fb84c7578ab4d71d79803c490b6fba` constrains exceptional phase7 pairs 和 phase8 head. Arbitrary-prefix pair lifting is under source research.
+- Physical frontier: ordinal12, totals `129486 / 128223`, `+990` since baseline. COMPLETE_CHECKPOINT unchanged at `93eeca53c58f776c82c07754bc19c99e72b29a39`. P196 unresolved; no actual First228 witness or exact196 entry.
