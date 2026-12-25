@@ -413,16 +413,16 @@ def bind_partial_retry(cfg, root, temp, ledger, raw_ledger, api, toolchain):
     history = read_json(temp / "w20-partial31-failed-source-history.json")
     require(value["failed_source_history"] == history["modules"], "Failed-source cost history differs")
     historical = pins["historical_partial_retry"]
-    previous = read_json(temp / "w20-partial31-previous-prebuild-resource.json")
+    previous_resource = read_json(temp / "w20-partial31-previous-prebuild-resource.json")
     earlier = read_json(temp / "w20-partial31-earlier-prebuild-resource.json")
     earlier_historical = historical["historical_partial_retry"]
     first = earlier_historical["historical_partial_retry"]
     origins = {pins["source_commit"]: (prior, temp / "w20-partial31-prior-resource.json"),
-               historical["source_commit"]: (previous, temp / "w20-partial31-previous-prebuild-resource.json"),
+               historical["source_commit"]: (previous_resource, temp / "w20-partial31-previous-prebuild-resource.json"),
                earlier_historical["source_commit"]: (earlier, temp / "w20-partial31-earlier-prebuild-resource.json"),
                first["source_commit"]: (original, temp / "w20-partial31-original-resource.json")}
     require(len(origins) == 4 and prior["source_commit"] == pins["source_commit"]
-            and previous["source_commit"] == historical["source_commit"]
+            and previous_resource["source_commit"] == historical["source_commit"]
             and earlier["source_commit"] == earlier_historical["source_commit"]
             and original["source_commit"] == first["source_commit"], "Four actual compile origins differ")
     require({source: sum(row["original_source_commit"] == source
@@ -507,7 +507,7 @@ def bind_partial_retry(cfg, root, temp, ledger, raw_ledger, api, toolchain):
             and previous_prebuild["canonical_returncode"] is None
             and previous_prebuild["prebuild_ledger_modified"] is False,
             "Previous two failed sources must remain separate nonaccepted history")
-    require(all(row["observed_failed_compile_seconds"] == previous["module_totals_seconds"][module]
+    require(all(row["observed_failed_compile_seconds"] == previous_resource["module_totals_seconds"][module]
                 for module, row in expected_previous_failed.items()), "Previous failed compilation costs differ")
     return value, sha(path)
 
