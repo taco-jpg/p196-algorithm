@@ -1,0 +1,262 @@
+import P196.W20ScalarT240.PrefixWindowCaps
+import P196.W20ScalarT240.ExceptionalHead
+import P196.W20ScalarT240.JointPhysical
+import P196.W20ScalarT240.Terminal31Phase36FifteenProfile
+import P196.W20ScalarT240.Terminal31AThirdFiveTwoProfile
+
+/-!
+Original R5, actual36 fifth15 and actual27 seventh2 restrict the next
+actual29 coefficient/carry to five paired alternatives. The proof uses
+the SAME original28--33 rows and all actual carry depths. Source-only:
+compilation, official replay and endpoint audits remain pending.
+-/
+namespace W20ScalarT240.Terminal31AThirdFiveTwoNextPairs
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+private theorem stationary_output (t : Nat) (Q Z : List Nat) (c : Nat)
+    (ha : advance t≠1) (he : partialEdgeB t Q Z c=true) :
+    partialRaw t Q c=Z := by
+  simp only [partialEdgeB,if_neg ha,Bool.and_eq_true,decide_eq_true_eq] at he
+  exact he.2
+
+private theorem moving_output (t : Nat) (Q Z : List Nat) (c : Nat)
+    (ha : advance t=1) (he : partialEdgeB t Q Z c=true) :
+    (partialRaw t Q c).drop 1=Z := by
+  simp only [partialEdgeB,ha,if_pos,Bool.and_eq_true,decide_eq_true_eq] at he
+  exact he.2.2
+
+private theorem partial_bounds (t : Nat) (Q Z : List Nat) (c : Nat)
+    (he : partialEdgeB t Q Z c = true) :
+    (∀ x∈Q,x≤18) ∧ c≤1 := by
+  simp only [partialEdgeB,Bool.and_eq_true,decide_eq_true_eq] at he
+  refine ⟨?_,he.1.1.2⟩
+  intro x hx
+  exact of_decide_eq_true (List.all_eq_true.mp he.1.1.1.1.2 x hx)
+
+private theorem take_succ_getD (Q : List Nat) (n : Nat) (hn : n<Q.length) :
+    Q.take (n+1) = Q.take n ++ [Q.getD n 0] := by
+  have hg : Q.getD n 0 = Q[n]'hn := by
+    simp only [List.getD_eq_getElem?_getD,List.getD_getElem?,dif_pos hn]
+  simpa only [hg] using List.take_succ_eq_append_getElem hn
+
+private theorem getD_at (Q : List Nat) (j : Nat) (hj : j < Q.length) :
+    Q.getD j 0 = Q[j]'hj := by
+  simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dif_pos hj]
+
+private theorem high_carry_step (t : Nat) (Q : List Nat) (j : Nat)
+    (hj : j < Q.length) :
+    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j + 1)) / 10 := by
+  unfold highCarry
+  rw [List.drop_eq_getElem_cons hj, List.reverse_cons, norm_append_eq,
+    getD_at Q j hj]
+  rfl
+
+private theorem phase28_four_next_upper (B d A : Nat)
+    (hB : B≤18) (hd : d≤1)
+    (eq28 : B%10+(4+(B+d)/10)%10=A) : A≤14 := by
+  have q : (B+d)/10≤1 := by omega
+  have rem : B%10<10 := Nat.mod_lt _ (by decide)
+  have small : 4+(B+d)/10<10 := by omega
+  rw [Nat.mod_eq_of_lt small] at eq28
+  omega
+
+private theorem phase29_high_next_upper (A e S : Nat)
+    (hA : A≤14) (he : e≤1)
+    (high : (A+e)/10=1)
+    (eq29 : A%10+(A+e)%10=S) : S≤9 := by
+  by_cases small : A<10
+  · have nine : A=9 := by omega
+    have one : e=1 := by omega
+    rw [nine,one] at eq29
+    omega
+  · have remA : A%10=A-10 := by omega
+    have remAe : (A+e)%10=A+e-10 := by omega
+    rw [remA,remAe] at eq29
+    omega
+
+private theorem phase32_three_high_input (U k T l : Nat)
+    (hU : U≤18) (hk : k≤1) (hl : l≤1)
+    (eq32 : U%10+(3+(U+k)/10)%10=T)
+    (high : (T+l)/10=1) :
+    (6≤U ∧ U≤9) ∨ (15≤U ∧ U≤18) := by
+  have q : (U+k)/10≤1 := by omega
+  have small : 3+(U+k)/10<10 := by omega
+  rw [Nat.mod_eq_of_lt small] at eq32
+  by_cases low : U<10
+  · rw [Nat.mod_eq_of_lt low] at eq32
+    exact Or.inl ⟨by omega,by omega⟩
+  · have rem : U%10=U-10 := by omega
+    have quotient : (U+k)/10=1 := by omega
+    rw [rem,quotient] at eq32
+    exact Or.inr ⟨by omega,hU⟩
+
+private theorem phase30_low_next_domain (S f V g U : Nat)
+    (hS : S≤9) (hf : f≤1) (hg : g≤1)
+    (eq30 : (S+1)%10+(11+(S+f)/10)%10=V)
+    (eq31 : V%10+(V+g)%10=U)
+    (high : (V+g)/10=0)
+    (domainU : (6≤U ∧ U≤9) ∨ (15≤U ∧ U≤18)) :
+    S=1 ∨ S=2 ∨ S=5 ∨ S=6 ∨ S=7 := by
+  have vsmall : V<10 := by omega
+  have vgsmall : V+g<10 := by omega
+  rw [Nat.mod_eq_of_lt vsmall,Nat.mod_eq_of_lt vgsmall] at eq31
+  have linear : U=2*V+g := by omega
+  by_cases nine : S=9
+  · rw [nine] at eq30
+    have quotient : (9+f)/10=f := by omega
+    rw [quotient] at eq30
+    have rem : (11+f)%10=1+f := by omega
+    rw [rem] at eq30
+    rcases domainU with low | highU <;> omega
+  · have small : S+1<10 := by omega
+    have quotient : (S+f)/10=0 := by omega
+    rw [Nat.mod_eq_of_lt small,quotient] at eq30
+    rcases domainU with low | highU <;> omega
+
+private theorem phase29_next_pairs (A e S : Nat)
+    (hA : A≤14) (he : e≤1)
+    (high : (A+e)/10=1)
+    (eq29 : A%10+(A+e)%10=S)
+    (domainS : S=1 ∨ S=2 ∨ S=5 ∨ S=6 ∨ S=7) :
+    (A,e) ∈ [(10,1),(11,0),(12,1),(13,0),(13,1)] := by
+  have split : A=9 ∨ 10≤A := by omega
+  rcases split with nine | lower
+  · have one : e=1 := by omega
+    rw [nine,one] at eq29
+    exfalso
+    rcases domainS with h1 | h2 | h5 | h6 | h7 <;> omega
+  · have remA : A%10=A-10 := by omega
+    have remAe : (A+e)%10=A+e-10 := by omega
+    rw [remA,remAe] at eq29
+    simp only [List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq]
+    rcases domainS with h1 | h2 | h5 | h6 | h7 <;> omega
+
+theorem caps_phase31_ten_nine_thirteen_A_third_five_two_next_pairs
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (h31 : (rows.getD (b+31) []).take 5=[8,10,10,9,13])
+    (h27 : (rows.getD (b+27) []).take 5=[14,13,6,4,6])
+    (h25 : (rows.getD (b+25) []).take 5=[8,12,10,5,11])
+    (hR : (rows.getD (b+23) []).getD 6 0=5)
+    (h365 : (rows.getD (b+36) []).getD 4 0=15)
+    (htwo : (rows.getD (b+27) []).getD 6 0=2) :
+    ((rows.getD (b+29) []).getD 6 0,
+      highCarry (b+29) (rows.getD (b+29) []) 7) ∈
+      [(10,1),(11,0),(12,1),(13,0),(13,1)] := by
+  let Q (s : Nat) := rows.getD (b+s) []
+  let a (s i : Nat) := (Q s).getD i 0
+  let c (s j : Nat) := highCarry (b+s) (Q s) j
+  change (a 29 6,c 29 7) ∈ [(10,1),(11,0),(12,1),(13,0),(13,1)]
+  have selected :=
+    Terminal31AThirdFiveTwoProfile.caps_phase31_ten_nine_thirteen_A_third_five_two_profile
+      width rows hc b hb h31 h27 h25 hR h365 htwo
+  change 10≤width ∧ c 27 7=0 ∧
+    (Q 28).take 7=[9,7,13,8,12,10,4] ∧
+    (Q 29).take 6=[17,11,12,11,4,5] ∧
+    (Q 30).take 6=[15,4,6,3,9,11] ∧ c 29 6=1 ∧
+    (a 31 5,c 31 6,a 32 5,a 33 4,c 33 5,a 34 4,a 35 4,c 35 5) =
+      (1,0,3,10,1,1,7,0) at selected
+  rcases selected with ⟨hw10,zero277,p28seven,p29six,p30six,high296,profile⟩
+  simp only [Prod.mk.injEq] at profile
+  rcases profile with ⟨six31,zero316,six32,five33,high335,five34,five35,zero355⟩
+  have future :=
+    Terminal31Phase36FifteenProfile.caps_phase31_ten_nine_thirteen_phase36_fifteen_profile
+      width rows hc b hb h31 h365
+  have hlen (s : Nat) (hs : s≤36) : (Q s).length=width :=
+    (caps_head_data width rows hc (b+s) (by omega)).source_length
+  change (Q 31).take 5=[8,10,10,9,13] at h31
+  have p28eight : (Q 28).take 8=[9,7,13,8,12,10,4,a 28 7] := by
+    rw [take_succ_getD (Q 28) 7 (by have := hlen 28 (by decide); omega),p28seven] <;> rfl
+  have p29seven : (Q 29).take 7=[17,11,12,11,4,5,a 29 6] := by
+    rw [take_succ_getD (Q 29) 6 (by have := hlen 29 (by decide); omega),p29six] <;> rfl
+  have p30seven : (Q 30).take 7=[15,4,6,3,9,11,a 30 6] := by
+    rw [take_succ_getD (Q 30) 6 (by have := hlen 30 (by decide); omega),p30six] <;> rfl
+  have p31six : (Q 31).take 6=[8,10,10,9,13,a 31 5] := by
+    rw [take_succ_getD (Q 31) 5 (by have := hlen 31 (by decide); omega),h31] <;> rfl
+  rw [six31] at p31six
+  have p31seven : (Q 31).take 7=[8,10,10,9,13,1,a 31 6] := by
+    rw [take_succ_getD (Q 31) 6 (by have := hlen 31 (by decide); omega),p31six] <;> rfl
+  have p32five : (Q 32).take 5=[18,1,2,0,7] := future.1
+  have p32six : (Q 32).take 6=[18,1,2,0,7,a 32 5] := by
+    rw [take_succ_getD (Q 32) 5 (by have := hlen 32 (by decide); omega),p32five] <;> rfl
+  rw [six32] at p32six
+  have p32seven : (Q 32).take 7=[18,1,2,0,7,3,a 32 6] := by
+    rw [take_succ_getD (Q 32) 6 (by have := hlen 32 (by decide); omega),p32six] <;> rfl
+  have p33four : (Q 33).take 4=[10,3,2,7] := future.2.1
+  have p33five : (Q 33).take 5=[10,3,2,7,a 33 4] := by
+    rw [take_succ_getD (Q 33) 4 (by have := hlen 33 (by decide); omega),p33four] <;> rfl
+  rw [five33] at p33five
+  have p33six : (Q 33).take 6=[10,3,2,7,10,a 33 5] := by
+    rw [take_succ_getD (Q 33) 5 (by have := hlen 33 (by decide); omega),p33five] <;> rfl
+  have e28eight := caps_window_partial_edge width rows hc b hb
+    28 (by decide) 8 (by decide) (by omega)
+  change partialEdgeB 28 ((Q 28).take 8) ((Q 29).take 7) (c 28 8)=true at e28eight
+  rw [p28eight,p29seven] at e28eight
+  have g28eight := partial_bounds _ _ _ _ e28eight
+  have out28eight := moving_output 28 _ _ _ (by decide) e28eight
+  have eq28eight := congrArg (fun P : List Nat => P.getD 6 0) out28eight
+  change (a 28 7)%10+(4+(a 28 7+c 28 8)/10)%10=a 29 6 at eq28eight
+  have e29seven := caps_window_partial_edge width rows hc b hb
+    29 (by decide) 7 (by decide) (by omega)
+  change partialEdgeB 29 ((Q 29).take 7) ((Q 30).take 7) (c 29 7)=true at e29seven
+  rw [p29seven,p30seven] at e29seven
+  have g29seven := partial_bounds _ _ _ _ e29seven
+  have out29seven := stationary_output 29 _ _ _ (by decide) e29seven
+  have eq29seven := congrArg (fun P : List Nat => P.getD 6 0) out29seven
+  change (a 29 6)%10+(a 29 6+c 29 7)%10=a 30 6 at eq29seven
+  have e30seven := caps_window_partial_edge width rows hc b hb
+    30 (by decide) 7 (by decide) (by omega)
+  change partialEdgeB 30 ((Q 30).take 7) ((Q 31).take 7) (c 30 7)=true at e30seven
+  rw [p30seven,p31seven] at e30seven
+  have g30seven := partial_bounds _ _ _ _ e30seven
+  have out30seven := stationary_output 30 _ _ _ (by decide) e30seven
+  have eq30seven := congrArg (fun P : List Nat => P.getD 6 0) out30seven
+  change (a 30 6+1)%10+(11+(a 30 6+c 30 7)/10)%10=a 31 6 at eq30seven
+  have e31seven := caps_window_partial_edge width rows hc b hb
+    31 (by decide) 7 (by decide) (by omega)
+  change partialEdgeB 31 ((Q 31).take 7) ((Q 32).take 7) (c 31 7)=true at e31seven
+  rw [p31seven,p32seven] at e31seven
+  have g31seven := partial_bounds _ _ _ _ e31seven
+  have out31seven := stationary_output 31 _ _ _ (by decide) e31seven
+  have eq31seven := congrArg (fun P : List Nat => P.getD 6 0) out31seven
+  change (a 31 6)%10+(a 31 6+c 31 7)%10=a 32 6 at eq31seven
+  have e32seven := caps_window_partial_edge width rows hc b hb
+    32 (by decide) 7 (by decide) (by omega)
+  change partialEdgeB 32 ((Q 32).take 7) ((Q 33).take 6) (c 32 7)=true at e32seven
+  rw [p32seven,p33six] at e32seven
+  have g32seven := partial_bounds _ _ _ _ e32seven
+  have out32seven := moving_output 32 _ _ _ (by decide) e32seven
+  have eq32seven := congrArg (fun P : List Nat => P.getD 5 0) out32seven
+  change (a 32 6)%10+(3+(a 32 6+c 32 7)/10)%10=a 33 5 at eq32seven
+  have e33six := caps_window_partial_edge width rows hc b hb
+    33 (by decide) 6 (by decide) (by omega)
+  change partialEdgeB 33 ((Q 33).take 6) ((Q 34).take 6) (c 33 6)=true at e33six
+  have g33six := partial_bounds _ _ _ _ e33six
+  have step296 := high_carry_step (b+29) (Q 29) 6
+    (by have := hlen 29 (by decide); omega)
+  change c 29 6=(a 29 6+c 29 7)/10 at step296
+  have high29 : (a 29 6+c 29 7)/10=1 := step296.symm.trans high296
+  have step316 := high_carry_step (b+31) (Q 31) 6
+    (by have := hlen 31 (by decide); omega)
+  change c 31 6=(a 31 6+c 31 7)/10 at step316
+  have high31 : (a 31 6+c 31 7)/10=0 := step316.symm.trans zero316
+  have step335 := high_carry_step (b+33) (Q 33) 5
+    (by have := hlen 33 (by decide); omega)
+  change c 33 5=(a 33 5+c 33 6)/10 at step335
+  have high33 : (a 33 5+c 33 6)/10=1 := step335.symm.trans high335
+  have upperA := phase28_four_next_upper (a 28 7) (c 28 8) (a 29 6)
+    (g28eight.1 _ (by simp)) g28eight.2 eq28eight
+  have upperS := phase29_high_next_upper (a 29 6) (c 29 7) (a 30 6)
+    upperA g29seven.2 high29 eq29seven
+  have domainU := phase32_three_high_input (a 32 6) (c 32 7) (a 33 5) (c 33 6)
+    (g32seven.1 _ (by simp)) g32seven.2 g33six.2 eq32seven high33
+  have domainS := phase30_low_next_domain (a 30 6) (c 30 7) (a 31 6) (c 31 7) (a 32 6)
+    upperS g30seven.2 g31seven.2 eq30seven eq31seven high31 domainU
+  exact phase29_next_pairs (a 29 6) (c 29 7) (a 30 6)
+    upperA g29seven.2 high29 eq29seven domainS
+
+end W20ScalarT240.Terminal31AThirdFiveTwoNextPairs
