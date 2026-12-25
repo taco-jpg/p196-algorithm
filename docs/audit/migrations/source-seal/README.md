@@ -1,4 +1,4 @@
-# Read-only full-current source seal
+# Read-only full-current source seal: checkout repair
 
 This controller obtains an original source seal for candidate
 d10729996a6029dd1923e1dff46e296ead11b665, tree
@@ -10,13 +10,14 @@ endpoint census. It does not establish a native or mathematical result.
 
 The worker checks out the controller and candidate into separate fresh
 directories. Its controller must have the single approved parent
-6a55a41f6bf935912be943f4d784acf57f388b49. The only controller changes are
-the eleven explicitly named additions: this workflow, the seven pinned
-final-full-gate package files, the producer, its request and this page. Six
-package files remain unchanged; the workflow template adds the separately
-reviewed read-only process observer.
-Every prior controller file, including the FixedCarryHead workflow, remains
-unchanged.
+145396124fa8b7e2d13843564c2523e72dd2b15e. The only controller changes are
+five modifications: the existing source-seal workflow, producer, request,
+this page and final-full-gate/workflow.yml.in. All fourteen other parent
+files remain byte- and mode-identical, including the FixedCarryHead workflow
+and six other package files. The template adds only step-local
+GIT_NO_LAZY_FETCH: "0" to the immutable control_checkout action. Its global
+GIT_NO_LAZY_FETCH: "1", all verification steps and the reviewed diagnostic
+observer remain unchanged.
 
 The helper and request are authenticated before execution. The authentication
 step parses and compiles only the exact producer source and the hash-bound
@@ -57,12 +58,13 @@ The proposed push uses the existing branch
 maintenance/subject-migration-changed-native-20261225. The inherited
 FixedCarryHead workflow c1ff37e7cbc18da39ae837021eb2ca382b3e22de triggers
 only when .github/workflows/subject-migration.yml or
-docs/audit/migrations/changed-native/** changes. This producer adds a different
-workflow and different source paths, so its exact direct-parent delta does not
-satisfy that native workflow's path filter. It uses separate concurrency.
+docs/audit/migrations/changed-native/** changes. This successor modifies only
+the existing source-seal workflow/source paths and the final-full-gate template.
+Its exact direct-parent delta does not satisfy that native workflow's path
+filter. It uses the unchanged separate source-seal concurrency.
 
-Root must verify the actual branch head, sole parent and complete eleven-path
-delta before activation. This statement does not retire branches, cancel
+Root must verify the actual branch head, sole parent and exact five-path
+modification delta before activation. This statement does not retire branches, cancel
 existing jobs or make claims about unrelated default-branch lifecycle hooks.
 
 ## Original evidence and stdout transport
@@ -108,16 +110,32 @@ substitute.
 
 ## Preparation and integration status
 
-This is source preparation only. The original 64b99/e946 and held 68cc/ddab
-preparations remain preserved. This source version binds the genuinely created
-d1072999 candidate and the independently reviewed ddab observer template.
-Actual controller review and Root activation remain separate. No syntax check,
-source seal or native verification has run. No source seal, census, workflow run, provider artifact
-or native acceptance is invented here. Root alone binds and activates
-the actual controller. The current physical organizer retains canonical composition and any
-later evidence installation. The actual final candidate, controller readbacks and independent source review
-must be bound before activation. The current prepared tuple remains explicit
-and must not be silently rebound.
+This successor is source preparation only. The original 64b99/e946,
+68cc/ddab and d107/ddab preparations remain preserved. Original source-seal
+run 51853095537 produced the unchanged seal bcbb4f0d80d709c5551904c85619cd2627de6f37
+for the old template. The subsequent full-native run 51857147181, attempt 1,
+job 160323365111, controller 16b3d42429794b23f20f766d153fba996ca27a68,
+failed during immutable control checkout before any Lean command.
+
+The copied original failure log is c641005a59770cb22bbd9c3a5a389929fde3cf9d,
+23,647 bytes, SHA256 7ba9c1409a991ce0c3b791c2bde9e1751374714fb4997d70ea17f388406985cc.
+It records actions/checkout fetching with --filter=blob:none while inherited
+GIT_NO_LAZY_FETCH=1 prevents the required promisor blob from being fetched;
+Git reports missing cec43354de385aa873bc744800895bfb38bfdf73 and exit 128.
+The precise repair permits hydration only within that immutable checkout action.
+The existing complete-controller identity guard runs afterward with global
+lazy fetching disabled, as do all subsequent verification commands.
+
+The mathematical d107 candidate and a1c03 tree remain exact. The repaired
+package must receive a distinct newly executed source seal; the original bcbb
+seal must never be edited or relabelled for the new template. This successor
+uses full-current-source-seal-d107-checkout-repair for its fresh evidence and
+artifact name. No syntax check, seal, native verification, controller creation
+or activation has run for this successor during source authoring. Root alone
+reviews the exact five-path delta, creates the actual controller and activates
+one source-seal execution. The actual organizer retains canonical composition
+and any later evidence installation. Runtime provider identities and the new
+seal remain unbound until their genuine execution and custody.
 
 The actual source seal is separate from later full native execution and final
 documentation-language checks. English presentation overlays outside the

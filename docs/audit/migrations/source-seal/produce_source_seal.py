@@ -22,10 +22,10 @@ import sys
 import time
 
 sys.dont_write_bytecode = True
-REQUEST_PIN = json.loads('{"git_blob":"89d764b50c49d8f0aaf646e8e40bce3a15e2dd7d","bytes":4642,"sha256":"30fa548ac1d975720e782235e1f242d34465fa801631c4d30b44d2c859029173"}')
+REQUEST_PIN = json.loads('{"git_blob":"b82c4afdfd0cd0cd8f823ecc646e6cbf4bca49b5","bytes":4642,"sha256":"f2a8161a88649d416c2929ac4c906a5e6cd76b7649e382280a7b632518edf387"}')
 REPOSITORY = "taco-jpg/p196-algorithm"
 BRANCH = "maintenance/subject-migration-changed-native-20261225"
-PARENT = "6a55a41f6bf935912be943f4d784acf57f388b49"
+PARENT = "145396124fa8b7e2d13843564c2523e72dd2b15e"
 CANDIDATE = "d10729996a6029dd1923e1dff46e296ead11b665"
 CANDIDATE_TREE = "a1c03f15463c5270875a1f341435c8176f9eafc0"
 PACKAGE = "docs/audit/migrations/final-full-gate"
@@ -186,9 +186,9 @@ def authenticate_control(root, observed, request):
     header = commit_raw.split(b"\n\n", 1)[0].decode("utf-8")
     parents = [line[7:] for line in header.splitlines() if line.startswith("parent ")]
     require(parents == [PARENT], "Controller must have exactly the approved parent")
-    expected_additions = {
+    expected_modifications = {
         WORKFLOW_PATH, SELF_PATH, REQUEST_PATH, README_PATH,
-        *(PACKAGE + "/" + name for name in PACKAGE_NAMES),
+        PACKAGE + "/workflow.yml.in",
     }
     delta = git(root, "diff-tree", "--no-commit-id", "--no-renames",
                 "--name-status", "-r", "-z", PARENT, observed["GITHUB_SHA"]).split(b"\0")
@@ -198,9 +198,9 @@ def authenticate_control(root, observed, request):
     changes = []
     for index in range(0, len(delta), 2):
         changes.append((delta[index].decode("ascii"), delta[index + 1].decode("utf-8")))
-    require(len(changes) == len(expected_additions) and
-            {name for status, name in changes} == expected_additions and
-            all(status == "A" for status, _name in changes), "Unexpected controller source change")
+    require(len(changes) == len(expected_modifications) and
+            {name for status, name in changes} == expected_modifications and
+            all(status == "M" for status, _name in changes), "Unexpected controller source change")
     rows = {}
     for row in git(root, "ls-tree", "-r", "-z", "HEAD").split(b"\0"):
         if not row:
@@ -216,8 +216,8 @@ def authenticate_control(root, observed, request):
         actual_mode = "100755" if observed_id["filesystem_mode"] & 0o100 else "100644"
         require(observed_id["git_blob"] == blob and actual_mode == mode, "Controller tracked bytes/mode differ")
         rows[name] = {"mode": mode, **observed_id}
-    require(all(rows[name]["mode"] == "100644" for name in expected_additions),
-            "New controller source mode differs")
+    require(all(rows[name]["mode"] == "100644" for name in expected_modifications),
+            "Modified controller source mode differs")
     require(tuple(row["name"] for row in request["package_files"]) == PACKAGE_NAMES,
             "Seven-file package differs")
     package_ids = {}
@@ -231,7 +231,8 @@ def authenticate_control(root, observed, request):
     require(not list((root / PACKAGE).rglob("*.pyc")) and
             not list((root / PACKAGE).rglob("__pycache__")), "Unexpected package bytecode")
     state.update(parent=PARENT, commit_body=ident(commit_raw), source_files=rows,
-                 package_files=package_ids, exact_new_paths=sorted(expected_additions))
+                 package_files=package_ids, exact_new_paths=[],
+                 exact_modified_paths=sorted(expected_modifications))
     return state
 
 
@@ -531,7 +532,7 @@ def main():
         runner_temp = real_path(os.environ["RUNNER_TEMP"], directory=True)
         control = real_path(str(workspace / ".source-seal-control"), directory=True)
         candidate = real_path(str(workspace / ".source-seal-candidate"), directory=True)
-        evidence = real_path(str(runner_temp / "full-current-source-seal-d107"), directory=True)
+        evidence = real_path(str(runner_temp / "full-current-source-seal-d107-checkout-repair"), directory=True)
         require(os.environ.get("P196_EVIDENCE") == str(evidence), "Evidence locator differs")
         require(not evidence.is_relative_to(workspace) and control != candidate, "Checkout/output scopes overlap")
         owner_raw, _owner_id = stable_read(evidence / "owner.json", 65536)
