@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.ThirteenSixEighteenLowSixZeroSupport.Part006
+#print axioms UniformSixRelaxationProbe.ThirteenSixEighteenTurn.LowSixZeroCertificate.step_384
+#print axioms UniformSixRelaxationProbe.ThirteenSixEighteenTurn.LowSixZeroCertificate.step_385
+#print axioms UniformSixRelaxationProbe.ThirteenSixEighteenTurn.LowSixZeroCertificate.step_386
