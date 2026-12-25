@@ -1,0 +1,95 @@
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock092
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock093
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock094
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock095
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock096
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock097
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock098
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock099
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock100
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock101
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock102
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock103
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock104
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock105
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock106
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.RemainingSeedsBlock107
+
+/-! Proof-only compatibility assembly from bounded opaque-lookup certificates. Every original public block statement and saved table is unchanged. Native acceptance remains pending. -/
+namespace UniformSixRelaxationProbe.SavedQuery13ProductCoverage
+
+open FiniteTenRowProductSuccessorCoverage
+open FiniteTenRowProductSuccessorCoverage.Query13
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+theorem seed_block_092 : SeedBlock 92 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block092.certified
+
+theorem seed_block_093 : SeedBlock 93 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block093.certified
+
+theorem seed_block_094 : SeedBlock 94 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block094.certified
+
+theorem seed_block_095 : SeedBlock 95 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block095.certified
+
+theorem seed_block_096 : SeedBlock 96 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block096.certified
+
+theorem seed_block_097 : SeedBlock 97 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block097.certified
+
+theorem seed_block_098 : SeedBlock 98 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block098.certified
+
+theorem seed_block_099 : SeedBlock 99 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block099.certified
+
+theorem seed_block_100 : SeedBlock 100 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block100.certified
+
+theorem seed_block_101 : SeedBlock 101 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block101.certified
+
+theorem seed_block_102 : SeedBlock 102 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block102.certified
+
+theorem seed_block_103 : SeedBlock 103 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block103.certified
+
+theorem seed_block_104 : SeedBlock 104 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block104.certified
+
+theorem seed_block_105 : SeedBlock 105 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block105.certified
+
+theorem seed_block_106 : SeedBlock 106 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block106.certified
+
+theorem seed_block_107 : SeedBlock 107 :=
+  UniformSixRelaxationProbe.SavedQuery13ProductCoverage.RemainingSeeds.Block107.certified
+
+
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_092
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_093
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_094
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_095
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_096
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_097
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_098
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_099
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_100
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_101
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_102
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_103
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_104
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_105
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_106
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.seed_block_107
+
+end UniformSixRelaxationProbe.SavedQuery13ProductCoverage

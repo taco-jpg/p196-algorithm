@@ -1,0 +1,134 @@
+name: research-d13-query13-completion-ci
+on:
+  push:
+    branches: [research/d13-query13-completion-ci]
+    paths:
+      - 'research/ci/d13_query13_completion/**'
+      - 'research/checkpoints/d13-query13-completion/**'
+      - '.github/workflows/research-d13-query13-completion-ci.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-d13-query13-completion-ci
+  cancel-in-progress: false
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - lane: certificate010
+            pins: 'bceab378eb6d90cb93f9169c9563b793cac28ddb404f9fb8137e731a7b6dff12'
+          - lane: certificate011
+            pins: 'fa8c96588588336b144cef724ddf5a90ed78129b59e80a3dfdd2176eb8e02eb6'
+          - lane: certificate012
+            pins: '83ee6a01507de00ac69dd166d86e5d300ab8ee4afa1a39493b49af63adde0364'
+          - lane: certificate013
+            pins: '7c4b51513412dc039be5d057057ee3be7acc3ef683c1af15f19ee2d479bde48b'
+          - lane: certificate014
+            pins: '440893be1845bd345959d2cf9592a38744b33f63ecfb9983999147552ce603bb'
+          - lane: certificate015
+            pins: '91abdfedfa1a2e585ee52820fe65264b0571a572fd1b2a1b28cbe566eb3be9d2'
+          - lane: certificate016
+            pins: '2f2c74c1c4f4c6c5c1908d990eb94b24ee9ba23a13d9517a38b5734d2462c26c'
+          - lane: certificate017
+            pins: '6b2e1e9a28fd6b47dfb1b5514dd6361b43159b2c04ce07a198b35f73f13e7cc7'
+          - lane: certificate018
+            pins: '14efad29910abab7838f27bef5e8bea4cf7948077579ad8ae37030fda1cd2d33'
+          - lane: certificate019
+            pins: 'c5c7ebda302a9a9b2aa2f2f6044bc8f90ef8d7b950852e2292f00d5e84979bdc'
+          - lane: certificate020
+            pins: 'c46cefbe3aba510b601f229b7914575bf82e3750c1f4b594d78d4a391d99f48b'
+          - lane: certificate021
+            pins: 'd6c0331e0a16def2cf3d9cbdfdc7cab06cd3e04a2ecabace50081f8803832a5c'
+          - lane: certificate022
+            pins: '65f7564aa558cf2220e4ee2e28cea18eef8f775bf8048f864422ec7c4f192f91'
+          - lane: certificate023
+            pins: '981472cbdabca82215eed80d5945316652514181b62c98ed79fa26aa30373f71'
+    runs-on: ubuntu-latest
+    timeout-minutes: 165
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/d13-query13-completion-ci
+      P196_LANE: ${{ matrix.lane }}
+      PINS_SHA256: ${{ matrix.pins }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify all frozen inputs before restoration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          mkdir -p "$RUNNER_TEMP/d13-query13-completion-$P196_LANE"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path("research/ci/d13_query13_completion")
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pinfile=root/("source_pins_"+os.environ["P196_LANE"]+".json")
+          assert digest(pinfile)==os.environ["PINS_SHA256"]
+          c=json.loads(pinfile.read_text())
+          assert c["branch"]==os.environ["GITHUB_REF_NAME"] and c["lane"]==os.environ["P196_LANE"]
+          assert digest(root/"gate.py")==c["controller_sha256"]
+          for name,pin in c["public_files"].items():
+              p=Path(name)
+              assert p.is_file() and not p.is_symlink()
+              assert p.stat().st_size==pin["bytes"] and digest(p)==pin["sha256"]
+          assert digest(root/"make_report.py")=="a2f9154d9edbc65cc5c504fa954410acd54500483508235222f11f396b43039d"
+          assert digest(root/"publish_lane.py")=="f0ce1b0c3765cd2f145e342b96b296fdbe033c1aac20c9593117c93b33e714a0"
+          assert digest(root/"CONTROLLER_DELTA.json")=="798ada0c8c91fd668bfadc9402edfeffb0bb5754d14fd2b84e9d1ac451a29a4c"
+          PY
+      - name: Install the exact Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-delay 2 --retry-max-time 30 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker runtime cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d13-query13-completion-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            d13-left-main-
+            d13-local-replay-
+            d13-phase45-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify only this bounded missing-certificate cohort
+        timeout-minutes: 155
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/d13_query13_completion/gate.py \
+            "$P196_LANE" "$RUNNER_TEMP/d13-query13-completion-$P196_LANE" "$PINS_SHA256" \
+            2>&1 | tee "$RUNNER_TEMP/d13-query13-completion-$P196_LANE/driver.log"
+      - name: Preserve completed and failed target records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci research/checkpoints
+          python3 research/ci/d13_query13_completion/make_report.py
+      - name: Publish actual completed and failed target outcomes
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ci/d13_query13_completion/publish_lane.py
+      - name: Preserve exact sources objects logs and every intermediate outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-query13-completion-${{ matrix.lane }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d13-query13-completion-${{ matrix.lane }}/
+          if-no-files-found: warn
+          retention-days: 30
