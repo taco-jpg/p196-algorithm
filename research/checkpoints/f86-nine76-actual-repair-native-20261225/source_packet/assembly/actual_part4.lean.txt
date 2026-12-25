@@ -1,0 +1,80 @@
+
+private theorem physical_future_read
+    (U : Nat → Nat) (L : Nat) (hU : Admissible L U) (hL : 9 ≤ L)
+    (hcU : carry U L = 0)
+    (hcT : carry (T U L) L = 0)
+    (hcR : carry (R U L) L = 0)
+    (hg : carry (Q U L) L = 1)
+    (h0 : carry (nextColumns (Q U L) L) (L + 1) = 0)
+    (h1 : carry (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ i, i < L + 1 →
+      nextColumns (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) i ≤ 9) :
+    ∃ a b c d e f : Fin 2,
+      Small (futureModel (readNine U) a.val b.val c.val d.val e.val f.val) := by
+  dbg_trace "P196_NINTH: physical_future_read:start"
+  have hT : Admissible L (T U L) := by
+    simpa only [T, nextWidth, hcU, if_true] using
+      NormalizationBridge.admissible_next U L hU
+  have hR : Admissible L (R U L) := by
+    simpa only [R, nextWidth, hcT, if_true] using
+      NormalizationBridge.admissible_next (T U L) L hT
+  have hQad : Admissible L (Q U L) := by
+    simpa only [Q, nextWidth, hcR, if_true] using
+      NormalizationBridge.admissible_next (R U L) L hR
+  let B := nextColumns (Q U L) L
+  let C := nextColumns B (L + 1)
+  let D := nextColumns C (L + 1)
+  have hB : Admissible (L + 1) B := by
+    simpa only [nextWidth, hg, Nat.one_ne_zero, if_false] using
+      NormalizationBridge.admissible_next (Q U L) L hQad
+  have hC : Admissible (L + 1) C := by
+    simpa only [nextWidth, B, h0, if_true] using
+      NormalizationBridge.admissible_next B (L + 1) hB
+  have hLg : 9 ≤ L + 1 := Nat.le_trans hL (Nat.le_succ L)
+  let a : Fin 2 := ⟨carry U (L - 9), Nat.lt_succ_of_le
+    (carry_bounded U L hU.2.2.1 (L - 9) (Nat.sub_le L 9))⟩
+  let b : Fin 2 := ⟨carry (T U L) (L - 9), Nat.lt_succ_of_le
+    (carry_bounded (T U L) L hT.2.2.1 (L - 9) (Nat.sub_le L 9))⟩
+  let c : Fin 2 := ⟨carry (R U L) (L - 9), Nat.lt_succ_of_le
+    (carry_bounded (R U L) L hR.2.2.1 (L - 9) (Nat.sub_le L 9))⟩
+  let d : Fin 2 := ⟨carry (Q U L) (L - 9), Nat.lt_succ_of_le
+    (carry_bounded (Q U L) L hQad.2.2.1 (L - 9) (Nat.sub_le L 9))⟩
+  let e : Fin 2 := ⟨carry B ((L + 1) - 9), Nat.lt_succ_of_le
+    (carry_bounded B (L + 1) hB.2.2.1 ((L + 1) - 9)
+      (Nat.sub_le (L + 1) 9))⟩
+  let f : Fin 2 := ⟨carry C ((L + 1) - 9), Nat.lt_succ_of_le
+    (carry_bounded C (L + 1) hC.2.2.1 ((L + 1) - 9)
+      (Nat.sub_le (L + 1) 9))⟩
+
+  have hTread := ngNine_actual U L hL hU.2.2.2.1 hcU
+  change readNine (T U L) = ngNine (readNine U) a.val at hTread
+  have hRread := ngNine_actual (T U L) L hL hT.2.2.2.1 hcT
+  change readNine (R U L) = ngNine (readNine (T U L)) b.val at hRread
+  rw [hTread] at hRread
+  have hQread := ngNine_actual (R U L) L hL hR.2.2.2.1 hcR
+  change readNine (Q U L) = ngNine (readNine (R U L)) c.val at hQread
+  rw [hRread] at hQread
+  have hBread := gNine_actual (Q U L) L hL hQad.2.2.2.1 hg
+  change readNine B = gNine (readNine (Q U L)) d.val at hBread
+  rw [hQread] at hBread
+  have hCread := ngNine_actual B (L + 1) hLg hB.2.2.2.1 h0
+  change readNine C = ngNine (readNine B) e.val at hCread
+  rw [hBread] at hCread
+  have hDread := ngNine_actual C (L + 1) hLg hC.2.2.2.1 h1
+  change readNine D = ngNine (readNine C) f.val at hDread
+  rw [hCread] at hDread
+  change readNine D =
+    futureModel (readNine U) a.val b.val c.val d.val e.val f.val at hDread
+  have hDsmall : Small (readNine D) := by
+    exact ⟨hsmall 0 (Nat.lt_of_lt_of_le (by decide : 0 < 9) hLg),
+      hsmall 1 (Nat.lt_of_lt_of_le (by decide : 1 < 9) hLg),
+      hsmall 2 (Nat.lt_of_lt_of_le (by decide : 2 < 9) hLg),
+      hsmall 3 (Nat.lt_of_lt_of_le (by decide : 3 < 9) hLg),
+      hsmall 4 (Nat.lt_of_lt_of_le (by decide : 4 < 9) hLg),
+      hsmall 5 (Nat.lt_of_lt_of_le (by decide : 5 < 9) hLg),
+      hsmall 6 (Nat.lt_of_lt_of_le (by decide : 6 < 9) hLg),
+      hsmall 7 (Nat.lt_of_lt_of_le (by decide : 7 < 9) hLg),
+      hsmall 8 (Nat.lt_of_lt_of_le (by decide : 8 < 9) hLg)⟩
+  rw [hDread] at hDsmall
+  exact ⟨a,b,c,d,e,f,hDsmall⟩
+  dbg_trace "P196_NINTH: physical_future_read:end"

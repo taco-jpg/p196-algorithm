@@ -1,0 +1,72 @@
+
+def immediateSeed (x y z : Nat) : Nine :=
+  ⟨⟨10,6,9,1,17,10,x,y⟩, z⟩
+
+def grandSeed (i x y z : Nat) : Nine :=
+  ⟨⟨9,16,11,9,7,if i = 0 then 3 else 12,x,y⟩, z⟩
+
+def thirdSeed (i x y z : Nat) : Nine := ⟨predecessor i x y, z⟩
+
+def currentSeed (x y z : Nat) : Nine := ⟨⟨1,7,15,10,9,9,x,y⟩, z⟩
+
+def Prefix (p : Nine) : Prop :=
+  p.head.c0 = 1 ∧ p.head.c1 = 7 ∧ p.head.c2 = 15 ∧
+  p.head.c3 = 10 ∧ p.head.c4 = 9 ∧ p.head.c5 = 9
+
+def prefixTest (p : Eight) : Bool :=
+  decide (p.c0 = 1) && decide (p.c1 = 7) && decide (p.c2 = 15) &&
+  decide (p.c3 = 10) && decide (p.c4 = 9) && decide (p.c5 = 9)
+
+def Small (p : Nine) : Prop :=
+  p.head.c0 ≤ 9 ∧ p.head.c1 ≤ 9 ∧ p.head.c2 ≤ 9 ∧
+  p.head.c3 ≤ 9 ∧ p.head.c4 ≤ 9 ∧ p.head.c5 ≤ 9 ∧
+  p.head.c6 ≤ 9 ∧ p.head.c7 ≤ 9 ∧ p.c8 ≤ 9
+
+def smallTest (p : Nine) : Bool :=
+  decide (p.head.c0 ≤ 9) && decide (p.head.c1 ≤ 9) &&
+  decide (p.head.c2 ≤ 9) && decide (p.head.c3 ≤ 9) &&
+  decide (p.head.c4 ≤ 9) && decide (p.head.c5 ≤ 9) &&
+  decide (p.head.c6 ≤ 9) && decide (p.head.c7 ≤ 9) && decide (p.c8 ≤ 9)
+
+def futureModel (p : Nine) (a b c d e f : Nat) : Nine :=
+  ngNine (ngNine (gNine (ngNine (ngNine (ngNine p a) b) c) d) e) f
+
+private def all19 (f : Nat → Bool) : Bool := (List.range 19).all f
+private def all2 (f : Nat → Bool) : Bool := (List.range 2).all f
+
+private theorem all19_get (f : Nat → Bool)
+    (h : all19 f = true) (x : Nat) (hx : x < 19) : f x = true := by
+  exact (List.all_eq_true.mp h) x (List.mem_range.mpr hx)
+
+private theorem all2_get (f : Nat → Bool)
+    (h : all2 f = true) (x : Nat) (hx : x < 2) : f x = true := by
+  exact (List.all_eq_true.mp h) x (List.mem_range.mpr hx)
+
+private def badPair (bad : List (Nat × Nat × Nat)) (p : Eight) : Bool :=
+  decide ((p.c6, p.c7) ∈ bad.map pairOf)
+
+private theorem badPair_of_mem
+    (bad : List (Nat × Nat × Nat)) (p : Nine)
+    (h : triple p ∈ bad) : badPair bad p.head = true := by
+  have hm : (p.head.c6, p.head.c7) ∈ bad.map pairOf :=
+    List.mem_map.mpr ⟨triple p, h, rfl⟩
+  simpa only [badPair, decide_eq_true_eq] using hm
+
+private theorem prefixTest_of_prefix (p : Nine) (h : Prefix p) :
+    prefixTest p.head = true := by
+  simpa only [prefixTest, Bool.and_eq_true, decide_eq_true_eq, Prefix, and_assoc] using h
+
+private theorem smallTest_of_small (p : Nine) (h : Small p) :
+    smallTest p = true := by
+  simpa only [smallTest, Bool.and_eq_true, decide_eq_true_eq, Small, and_assoc] using h
+
+private theorem port_lt (p : Nine) (a : Nat)
+    (hp : p.c8 < 19) (ha : a < 2) : port p a < 2 := by
+  unfold port
+  omega
+
+private theorem gNine_last_lt (p : Nine) (a : Nat) : (gNine p a).c8 < 19 := by
+  have h0 := Nat.mod_lt (p.c8 + lowNext p.head) (by decide : 0 < 10)
+  have h1 := Nat.mod_lt (p.head.c7 + port p a) (by decide : 0 < 10)
+  change (p.c8 + lowNext p.head) % 10 + (p.head.c7 + port p a) % 10 < 19
+  omega

@@ -1,0 +1,112 @@
+"""Author data/AST binding checks only; never imports or executes packet code."""
+from pathlib import Path
+import ast,hashlib,json,re,stat
+W=Path('/home/agent/uniform_nine59_gate_0001');P=W/'packet';B=Path('/workspace/scratch/f86b97150128/root_nine76_activation');A=P/'finite_component'
+checks=[]
+def ck(k,v):
+ checks.append({'check':k,'passed':bool(v)})
+ if not v:raise AssertionError(k)
+def rd(p):return json.loads(p.read_bytes())
+def h(b):return hashlib.sha256(b).hexdigest()
+def gi(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+def data(n):return (P/n).read_bytes()
+def constants(text):
+ out={}
+ for n in ast.parse(text).body:
+  if isinstance(n,ast.Assign) and len(n.targets)==1 and isinstance(n.targets[0],ast.Name):
+   try:out[n.targets[0].id]=ast.literal_eval(n.value)
+   except (ValueError,TypeError):pass
+ return out
+def astfn(text,name):
+ n=next(n for n in ast.parse(text).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==name)
+ return ast.get_source_segment(text,n)
+pins=rd(P/'gate_pins.json');oldpins=rd(B/'gate_pins.json');c=data('run_gate.py').decode();a=data('input59.py').decode();oldc=(B/'run_gate.py').read_text();olda=(B/'input58.py').read_text();const=constants(c)
+ck('disabled exact59/1/1/3',pins['enabled'] is False and pins['new_scope']==const['SCOPE']=={'accepted_inputs':59,'new_modules':1,'new_endpoints':1,'native_stages':3})
+ck('runtime and limits exactly original',pins['runtime']==oldpins['runtime'] and pins['limits']==oldpins['limits']==const['LIMITS'])
+ck('target literal equality',pins['targets']==const['EXACT_TARGETS'] and len(pins['targets'])==1)
+ck('three actual stages only',const['STAGE_ORDER']==[[pins['targets'][0]['module'],k] for k in ['compile','official_replay','imported_audit']])
+for name in ['legacy_intake.py','runtime_helpers.py','restore_imports.py','consumer_runtime_hydrate.py','runtime_manifest.json','accepted_imports.json','SUPPLEMENTAL_INPUTS.json','input58.py','source_packet/INPUT_SPEC58.json']:
+ ck('exact unchanged '+name,data(name)==(B/name).read_bytes())
+for name in const['CODE']:
+ ast.parse(data(name));ck('AST '+name,True)
+for name in ['validate_original_admission','validate_nine','bind_global56','runtime_receipt','input_postcheck','check_file']:
+ ck('unchanged adapter function '+name,astfn(a,name)==astfn(olda,name))
+for name in ['CONTROLLER_DELTA.json','INPUT59_DELTA.json','WORKFLOW_DELTA.json']:
+ d=rd(P/name);items=d.get('replacements',d.get('groups'))
+ if name=='INPUT59_DELTA.json':before=olda;after=a
+ elif name=='CONTROLLER_DELTA.json':before=oldc;after=c
+ else:before=(B/'WORKFLOW.yml').read_text();after=data('WORKFLOW.yml').decode()
+ f=before
+ for row in items:
+  ck(name+' forward selector '+row['label'],f.count(row['before'])==row.get('count',row.get('occurrences')));f=f.replace(row['before'],row['after'])
+ ck(name+' complete forward',f==after)
+ for row in reversed(items):
+  ck(name+' inverse selector '+row['label'],f.count(row['after'])==row.get('count',row.get('occurrences')));f=f.replace(row['after'],row['before'])
+ ck(name+' complete inverse',f==before)
+st=lambda s:s[s.index('        def stage('):s.index('        need(len(record["targets"])')]
+ck('whole original3941 native loop',st(c)==st(oldc) and len(st(c).encode())==3941 and h(st(c).encode())=='38dadde156a2050a9dea3c4527b8eaa490e85edbaf7f425ee761e3887007851f')
+ck('full preservation failure propagates',all(x in c for x in ['result["status"] = "failed"','"restored_objects", "original56_objects", "accepted59_sources"','need(result["status"] == "passed"','record["latest_postcheck"] = result']))
+ck('single process creation site',len([x for x in ast.walk(ast.parse(c)) if isinstance(x,ast.Call) and isinstance(x.func,ast.Attribute) and x.func.attr=='Popen'])==1)
+claim=rd(P/'ACTUAL_NATIVE_CLAIM.json')['task'];ck('actual claim',claim['taskId']==const['TASK'] and claim['fence']==pins['native_task_fence']==1 and claim['agentNumber']==64 and claim['owner']=='bowen' and claim['status']=='active' and claim['resultEventId'] is None and claim['expiresAt']-claim['updatedAt']==900000)
+sr=rd(P/'source_reviews/INDEPENDENT_SOURCE_REVIEW.json');target=pins['targets'][0]
+ck('genuine complete source review',h(data('source_reviews/INDEPENDENT_SOURCE_REVIEW.json'))==const['SOURCE_REVIEW_SHA'] and len(data('source_reviews/INDEPENDENT_SOURCE_REVIEW.json'))==19790 and sr['status']=='PASS_UNCOMPILED' and sr['candidate']['commit']=='99c9a4063787e61a086e1bfdec65e816de479996' and sr['exact_source_scope']=={'new_modules':1,'endpoints':1})
+ck('genuine source review schema fields',sr['original_actual_binders']==17 and sr['original_actual_premises']==14 and sr['blocking_findings']==[] and sr['verification']['independent_static_checks']==339 and sr['verification']['failed_checks']==0)
+for role in ['source','audit']:
+ b=data(target[role+'_file']);ck('current '+role,len(b)==target[role+'_bytes']==sr[role]['bytes'] and h(b)==target[role+'_sha256']==sr[role]['sha256'])
+source=data(target['source_file']).decode();audit=data(target['audit_file']).decode();marker='theorem '+target['endpoints'][0].split('.')[-1];lit=source.split(marker,1)[1].split(' := by',1)[0];alit=re.split(r'(?m)^example\b',audit)[1].split(' :=',1)[0];ep=rd(P/'ENDPOINTS.json')['endpoints'][0];pub=rd(P/'PUBLIC_TYPES.json')['actual']
+ck('full source review literal exact newline join',sr['full_literal_type']==lit.removeprefix('\n'))
+ck('complete literal audit and endpoint',ep['literal_type']==lit and ep['audit_literal_type']==alit and pub['full_type']==marker+lit and re.sub(r'\s','',lit)==re.sub(r'\s','',alit) and sr['endpoint']==target['endpoints'][0])
+ck('original17/14 actual type unchanged',ep['original_binders']==17 and ep['original_telescope_premises']==14 and pub==rd(B/'PUBLIC_TYPES.json')['actual'] and ep['definition_expanded_audit'] is False)
+run=rd(A/'original/r64-nine76-third-growth-native/evidence/run.json');orig=rd(A/'authority/gate_pins.json');ad=rd(A/'FINITE_COMPONENT_ADMISSION.json');review=rd(A/'INDEPENDENT_ACTUAL_REVIEW.json');intake=rd(A/'original/r64-nine76-third-growth-native/evidence/intake58.json');ver=rd(A/review['verification']['file'])
+ck('original finite receipt hashes',h((A/'FINITE_COMPONENT_ADMISSION.json').read_bytes())=='20a35dadcbe9936b100414ad1ea4b7e29dafda4572a26ff211ceb237ea70dc6a' and h((A/'INDEPENDENT_ACTUAL_REVIEW.json').read_bytes())=='fbab59a84e1a9d80fe646f6fbabd3688825ce43594db760398a390f88102d04f')
+ck('genuine independent verification full data',ver['check_count']==ver['passed']==len(ver['checks'])==9724 and ver['failed']==[] and all(r['passed'] is True for r in ver['checks']) and h((A/review['verification']['file']).read_bytes())==review['verification']['sha256'])
+ck('original4 stages retain failure',run['status']=='failed' and run['source_commit']=='7fbbe6b72a7a28607a022684bf44dd9d14855575' and run['pins_sha256']==h((A/'authority/gate_pins.json').read_bytes()) and run['native_processes_started']==run['native_launch_attempts']==4 and [x['returncode'] for x in run['stages']]==[0,0,0,1])
+ck('original limits/runtime exact',orig['runtime']==run['runtime']==pins['runtime'] and orig['limits']==review['limits_preserved']==pins['limits'])
+ck('original scope unchanged',orig['new_scope']==run['scope']=={'accepted_inputs':58,'new_modules':2,'new_endpoints':2,'native_stages':6})
+manifest=rd(P/'accepted_imports.json');sup=rd(P/'SUPPLEMENTAL_INPUTS.json')['inputs'];rows={r['module']:r for r in manifest['imports']+sup};obs={r['module']:r for r in intake['modules']};ck('all58 original module identities',len(rows)==len(obs)==58 and set(rows)==set(obs))
+mp=lambda m,s:m.replace('.','/')+s
+for n,r in rows.items():
+ for role in ['source','object']:ck('original58 exact '+n+' '+role,obs[n]['original_'+role+'_record']==r[role])
+ ck('original58 exact acceptance '+n,obs[n]['original_acceptance']==r['original_acceptance'] and obs[n]['compiled_or_replayed'] is False)
+ ck('original58 snapshot '+n,run['accepted_import_snapshot'][mp(n,'.olean')]==r['object']['sha256'] and run['accepted_source_snapshot'][mp(n,'.lean')]==r['source']['sha256'])
+fin=rd(P/'FINITE_COMPONENT_INPUT.json')['input'];ck('only new finite input',fin['module']=='ThirdGrowthNinthSupport' and fin['module'] not in rows)
+for role in ['source','object','audit']:
+ rr=fin[role];raw=data(rr['file']);ck('new finite '+role+' complete identity',len(raw)==rr['bytes']==ad[role]['bytes'] and h(raw)==rr['sha256']==ad[role]['sha256'] and gi(raw)==rr['git_blob_sha1']==ad[role]['git_blob_sha1'] and rr['original_mode']==420 and rr['installed_mode']==292)
+ck('finite original target acceptance',len(run['targets'])==1 and run['targets'][0]==fin['original_acceptance']['original_target'] and run['targets'][0]['endpoint_axioms']=={'ThirdGrowthNinthSupport.joint_support':['propext','Quot.sound']} and run['targets'][0]['trace_sha256'] is None and run['targets'][0]['canonical_replay_key'] is None)
+ck('finite original public full audit',re.sub(r'\s','',data(fin['source']['file']).decode().split('theorem joint_support',1)[1].split(' := by',1)[0])==re.sub(r'\s','',ad['full_public_type']) and re.sub(r'\s','',data(fin['audit']['file']).decode().split('example',1)[1].split(' :=',1)[0])==re.sub(r'\s','',ad['full_expanded_type']))
+for i,x in enumerate(run['stages']):
+ post=x['postcheck'];rt=post['runtime'];ck('stage'+str(i)+' original58/fullruntime',post['status']=='passed' and post['accepted_import_count']==post['actual_link_count']==58 and post['restored_objects']=={'status':'passed','count':58} and post['original56_objects']=={'status':'passed','count':56} and post['accepted58_sources']=={'status':'passed','count':58,'expected_count':58,'failures':[]} and post['mode_failures']==post['failures']==[] and rt['status']=='passed' and rt['actual_entries']==5151 and rt['missing']==rt['extra']==rt['changed']==[])
+ ck('stage'+str(i)+' same finite object',post['new_object_hashes']=={'ThirdGrowthNinthSupport.olean':fin['object']['sha256']})
+ ck('stage'+str(i)+' original log hash',h((A/'original/r64-nine76-third-growth-native/evidence'/x['log']).read_bytes())==x['log_sha256'])
+ if i<3:
+  z=ad['component_stages'][i];ck('stage'+str(i)+' exact declared command/log',all(z[k]==x[k] for k in ['stage','status','returncode','seconds','command','cwd']) and z['log']['sha256']==x['log_sha256'] and z['same_object_sha256_after_stage']==fin['object']['sha256'])
+ck('final original postcheck equality',run['latest_postcheck']==run['failure_postcheck']==run['stages'][-1]['postcheck'])
+closure=rd(P/'EXACT_SOURCE_CLOSURE.json');spec=rd(P/'INPUT_SPEC59.json');oldspec=rd(P/'source_packet/INPUT_SPEC58.json');rows[fin['module']]=fin;graph={n:r['imports'] for n,r in rows.items()};full={**graph,target['module']:target['source_imports']}
+ck('original58 source spec prefix unchanged',spec['inputs'][:58]==oldspec['inputs'] and len(spec['inputs'])==59)
+ck('full60 exact graph',full==closure['imports']=={r['module']:r['imports'] for r in spec['nodes']} and len(full)==60 and closure['required_inputs']==sorted(rows))
+proj=[[n,x] for n,v in full.items() for x in v if x not in ['Std','Init']];std=[[n,x] for n,v in full.items() for x in v if x in ['Std','Init']]
+ck('exact108/8edges',len(proj)==108 and len(std)==8 and sorted(proj)==sorted(closure['project_edges']) and sorted(std)==sorted(closure['standard_edges']))
+seen=set();active=set()
+def visit(n):
+ if n in ['Std','Init']:return
+ ck('closed acyclic '+n,n in full and n not in active)
+ if n in seen:return
+ active.add(n)
+ for d in full[n]:visit(d)
+ active.remove(n);seen.add(n)
+visit(target['module']);ck('exact minimal reachable60',seen==set(full))
+wf=data('WORKFLOW.yml').decode();ck('fresh exact workflow route and schema',wf.count(const['BRANCH'])==2 and pins['proposed_workflow'] in wf and const['SCHEMA'] in wf and 'SOURCE59_ROOT' in wf and 'input59.py' in wf and 'timeout-minutes: 90' in wf)
+ck('projection exact10 onlyactual',len(rd(P/'OUTPUT_CONTRACT.json')['projection'])==10 and len(rd(P/'OUTPUT_CONTRACT.json')['selected_objects'])==1 and '/objects/ThirdGrowthNinthSupport.olean' not in wf)
+ck('seal precedes byte projection',wf.index("with zipfile.ZipFile(out,'w'")<wf.index('text_targets='))
+for r in rd(P/'BASELINE_PRESERVATION.json')['rows']:
+ b=data(r['current_original_locator']);ck('baseline808 '+r['original_path'],b==(B/r['original_path']).read_bytes() and h(b)==r['sha256'] and gi(b)==r['git_blob_sha1'])
+for n,expected in pins['files'].items():ck('pin '+n,h(data(n))==expected and stat.S_IMODE((P/n).stat().st_mode)==0o644 and not (P/n).is_symlink())
+for name in ['SOURCE_MANIFEST.json','BODY_BINDINGS.json']:
+ m=rd(P/name);ck(name+' rowcount',len(m['files'])==m['row_count'])
+ for r in m['files']:
+  b=data(r['path']);ck(name+' identity '+r['path'],len(b)==r['bytes'] and h(b)==r['sha256'] and gi(b)==r['git_blob_sha1'])
+req=rd(P/'CONTROL_REVIEW_REQUIREMENTS.json')['required_fields'];ck('all6 required codebindings',req['approved_code_sha256']=={n:pins['files'][n] for n in const['CODE']})
+ck('actual required scope/stage/input',req['approved_scope']==pins['new_scope'] and req['approved_stage_order']==const['STAGE_ORDER'] and req['approved_complete_input_count']==59 and req['approved_input_handoff_sha256']==pins['files']['INPUTS59_HANDOFF.json'])
+ck('honest pending controls',rd(P/'INDEPENDENT_CONTROL_REVIEW.json')['status']=='PENDING_GENUINE_INDEPENDENT_CONTROL_REVIEW' and pins['activation_blockers']!=[])
+out={'schema':1,'status':'PASS_AUTHOR_STATIC_DATA_AND_AST_ONLY','check_count':len(checks),'passed':len(checks),'failed':0,'checks':checks,'independent_approval':None,'author_role':'Packet author; source-review role disclosed separately. This is not independent control approval.','excluded_actions':{'controller':0,'helper':0,'Lean':0,'checker':0,'provider_acquisition':0,'ref':0},'limitation':'Metadata controller --check and native runtime compatibility have not been executed. Root independent approval and final enabled preflight remain pending.'}
+(W/'STATIC_CHECK_RESULT.json').write_text(json.dumps(out,indent=2)+'\n');print(json.dumps({k:v for k,v in out.items() if k!='checks'},indent=2))
