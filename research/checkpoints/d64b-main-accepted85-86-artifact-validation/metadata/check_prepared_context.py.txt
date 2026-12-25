@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Verify and assemble static intake metadata only; never invoke project code."""
+from pathlib import Path
+import ast,hashlib,json,re
+import yaml
+HERE=Path(__file__).resolve().parent
+PAYLOAD=HERE/'payload'
+CP='research/checkpoints/d64b-main-accepted85-86-artifact-validation'
+def identity(raw):
+    if isinstance(raw,str):raw=raw.encode()
+    return dict(git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),sha256=hashlib.sha256(raw).hexdigest(),bytes=len(raw))
+def same(a,b):return all(a[k]==b[k] for k in ('git_blob','sha256','bytes'))
+I=json.loads((HERE/'metadata_inputs.json').read_bytes())
+checked=[]
+for path,pin in I['candidate_files'].items():
+    p=PAYLOAD/path;assert p.is_file() and not p.is_symlink()
+    raw=p.read_bytes();assert same(identity(raw),pin),path
+    checked.append({'path':path,**identity(raw)})
+    if path.endswith('.py'):ast.parse(raw)
+Mraw=(HERE/'canonical_manifest.json').read_bytes();assert same(identity(Mraw),I['canonical_manifest'])
+M=json.loads(Mraw)
+oldpath=Path('/workspace/library-files/.scratch-d64b-main-accepted-phase55-frozen25/audit/final_controls_packet.json')
+oldraw=oldpath.read_bytes();assert same(identity(oldraw),I['original_parent_packet'])
+old=json.loads(oldraw)
+pack={'schema':'p196-main-intake-inherited-workflow-raw-pack-v1',
+      'canonical_parent':'69597806ce3fc2e9a756762ed30cbf433ec925f8',
+      'canonical_tree':'15fc4414a29d1f7acaeaf1d0fe1e742c3fda5a26',
+      'intake_branch':'research/d64b-main-accepted85-86-artifact-validation',
+      'prior_controls_packet':I['original_parent_packet'],
+      'reconciled_controls_packet':I['canonical_control_packet'],
+      'workflows':{}}
+assert set(old['raw_unchanged_parent_workflows'])==set(M['baseline_workflows'])
+for path,row in old['raw_unchanged_parent_workflows'].items():
+    assert same(identity(row['body']),row['pin']) and same(row['pin'],M['baseline_workflows'][path]),path
+    pack['workflows'][path]=row
+current=(HERE/'canonical_workflow.yml.txt').read_bytes();assert same(identity(current),I['canonical_workflow'])
+pack['workflows'][M['workflow']['path']]={'body':current.decode(),'pin':identity(current)}
+assert len(pack['workflows'])==94
+isolation={}
+for path,row in pack['workflows'].items():
+    doc=yaml.load(row['body'],Loader=yaml.BaseLoader)
+    on=doc.get('on')
+    assert isinstance(on,dict),path
+    if 'push' not in on:
+        isolation[path]={'pin':row['pin'],'push_trigger_present':False,'matches_intake_push':False,
+                         'other_event_types':list(on),
+                         'workflow_run_completion_may_trigger': 'workflow_run' in on}
+        continue
+    assert isinstance(on['push'],dict),path
+    branches=on['push'].get('branches')
+    assert isinstance(branches,list) and branches,path
+    assert all(not any(c in b for c in '*?[]!') for b in branches),path
+    assert pack['intake_branch'] not in branches,path
+    isolation[path]={'pin':row['pin'],'push_trigger_present':True,'literal_push_branches':branches,'matches_intake_push':False,
+                     'workflow_run_completion_may_trigger':'workflow_run' in on}
+body=(json.dumps(pack,indent=2,ensure_ascii=False)+'\n').encode()
+dest=PAYLOAD/CP/'parent_workflows.json'
+assert not dest.exists();dest.write_bytes(body)
+result={'schema':'p196-main-intake-workflow-isolation-v1','status':'PASS_94_INHERITED_WORKFLOWS_EXCLUDE_INTAKE_PUSH',
+        'canonical_parent':pack['canonical_parent'],'intake_branch':pack['intake_branch'],
+        'raw_workflow_pack':identity(body),'workflows':isolation,
+        'qualification':'This is push-event isolation. The unchanged default-branch retirement workflow also listens for completed workflow_run events and may run repository housekeeping after completion; it is not an intake validator or proof job.',
+        'owner_validator_invocations':0,'archive_transports':0,'compiler_invocations':0,'original_queries':0,'ref_mutations':0}
+out=(json.dumps(result,indent=2,ensure_ascii=False)+'\n').encode()
+dest=PAYLOAD/CP/'workflow_isolation.json'
+assert not dest.exists();dest.write_bytes(out)
+summary={'schema':'p196-main-intake-local-metadata-materialization-v1','status':'PASS',
+         'initial_payload_files':checked,'new_raw_workflow_pack':identity(body),
+         'workflow_isolation':identity(out),'python_AST_only':True,'target_program_invocations':0,
+         'canonical_workflow':identity(current),'original_template_packet':identity(oldraw)}
+resultbytes=(json.dumps(summary,indent=2,ensure_ascii=False)+'\n').encode()
+(HERE/'metadata_materialization.json').write_bytes(resultbytes)
+print(json.dumps({'status':'PASS','initial_files':len(checked),'inherited_workflows':94,'pack':identity(body),'isolation':identity(out),'summary':identity(resultbytes)}))
