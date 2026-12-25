@@ -1,4 +1,4 @@
-name: f86-head-nat-diagnostic-byte-intake
+name: f86-k3-physical-head-repair
 on:
   push:
     branches: [research/f86-k3-physical-head-repair-20261225]
@@ -9,119 +9,205 @@ concurrency:
   group: f86-k3-physical-head-repair
   cancel-in-progress: false
 jobs:
-  extract:
+  verify:
     if: github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 150
     env:
-      P196_DATA_PACKET: research/checkpoints/f86-head-nat-diagnostic-byte-intake-20261225
-      PYTHONDONTWRITEBYTECODE: "1"
+      LEAN_NUM_THREADS: "1"
+      P196_K3_PACKET: research/checkpoints/f86-k3-physical-head-repair-native-20261225
+      P196_R71_RUNTIME_ROOT: /workspace/scratch/ffba608bf883/native_runtime
+      P196_GLOBAL39_RUNTIME_ROOT: /workspace/scratch/ffba608bf883/native_runtime/runtime
+      LEAN_SYSROOT: /workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain
+      P196_GLOBAL39_CHECKER: /workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
-          fetch-depth: 2
+          fetch-depth: 1
           persist-credentials: false
-      - name: Authenticate reviewed data-only source and exact route replacement
+          sparse-checkout: |
+            research/checkpoints/f86-k3-physical-head-repair-native-20261225
+            .github/workflows
+      - name: Preserve and verify exact K3 bootstrap inputs
         shell: bash
         run: |
-          python3 -I -B - <<'PY'
-          import ast,hashlib,json,os,subprocess
+          exec > "$RUNNER_TEMP/r64-k3-bootstrap.log" 2>&1
+          cp -a "$P196_K3_PACKET" "$RUNNER_TEMP/r64-k3-bootstrap"
+          python3 - <<'PY'
+          import ast,hashlib,json,os,re,sys
           from pathlib import Path
-          root=Path(os.environ["P196_DATA_PACKET"])
-          cfg=json.loads((root/"INPUTS.json").read_text())
-          assert cfg["enabled"] is True
-          assert os.environ["GITHUB_REPOSITORY"] == cfg["repository"] == "taco-jpg/p196-algorithm"
-          assert os.environ["GITHUB_EVENT_NAME"] == "push" and os.environ["GITHUB_RUN_ATTEMPT"] == "1"
-          assert os.environ["GITHUB_REF"] == "refs/heads/"+cfg["proposed_branch"]
-          assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip() == os.environ["GITHUB_SHA"]
-          parents=subprocess.check_output(["git","rev-list","--parents","-n","1","HEAD"],text=True).split()
-          assert parents[1:] == [cfg["bootstrap_parent"]]
-          rows=subprocess.check_output(["git","diff","--no-renames","--name-status",cfg["bootstrap_parent"],"HEAD"],text=True).splitlines()
-          delta={r.split("\t",1)[1]:r.split("\t",1)[0] for r in rows}
-          assert len(rows) == len(delta) and delta == cfg["bootstrap_delta"]
-          assert {p for p,s in delta.items() if s == "M"} == {cfg["workflow"]}
-          assert all(s in ("A","M") for s in delta.values())
-          subprocess.run(["git","diff","--quiet"],check=True)
-          subprocess.run(["git","diff","--cached","--quiet"],check=True)
-          prior=subprocess.check_output(["git","show",cfg["bootstrap_parent"]+":"+cfg["workflow"]])
-          assert hashlib.sha256(prior).hexdigest() == cfg["prior_native_workflow_sha256"]
-          assert prior == (root/"prior/native_WORKFLOW.yml").read_bytes()
-          review_raw=(root/cfg["review"]["file"]).read_bytes()
-          assert hashlib.sha256(review_raw).hexdigest() == cfg["review"]["sha256"]
-          review=json.loads(review_raw)
-          projection={k:v for k,v in cfg.items() if k not in ("enabled","review")}
-          projected=hashlib.sha256(json.dumps(projection,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
-          assert review["status"] == "PASS_HEAD_COMPILE_LOG_DATA_ONLY_REVIEW"
-          assert review["approved_input_projection_sha256"] == projected
-          assert review["approved_immutable_input_sha256"] == cfg["immutable_files"]
-          assert review["data_only_intake_approved"] is True
-          assert review["native_proof_execution_approved"] is False
-          assert cfg["new_native_proof_processes"] == 0 and cfg["hosted_carrier_reads_per_attempt"] == 1
-          for name,expected in cfg["immutable_files"].items():
-              path=Path(name)
-              assert not path.is_symlink() and path.is_file()
-              assert hashlib.sha256(path.read_bytes()).hexdigest() == expected,name
-          syntax=ast.parse((root/"read.py").read_text())
-          allowed={"hashlib","io","json","os","pathlib","stat","sys","zipfile"}
-          for node in ast.walk(syntax):
-              if isinstance(node,ast.Import):
-                  assert all(a.name in allowed for a in node.names)
-              if isinstance(node,ast.ImportFrom):
-                  assert node.level == 0 and node.module in allowed
-              if isinstance(node,ast.Call):
-                  if isinstance(node.func,ast.Name):
-                      assert node.func.id not in {"eval","exec","compile","__import__"}
-                  if isinstance(node.func,ast.Attribute):
-                      assert node.func.attr not in {"system","popen","spawnl","spawnv","execv","fork","execve"}
-          print(json.dumps({"status":"PASS_EXACT_DATA_ONLY_BOOTSTRAP",
-              "input_projection_sha256":projected,"new_native_proof_processes":0}))
+          packet=Path(os.environ['P196_K3_PACKET'])
+          pins=json.loads((packet/'gate_pins.json').read_text())
+          if (os.environ.get('GITHUB_EVENT_NAME')!='push' or os.environ.get('GITHUB_RUN_ATTEMPT')!='1'
+                  or os.environ.get('GITHUB_REPOSITORY')!='taco-jpg/p196-algorithm'
+                  or os.environ.get('GITHUB_REF')!='refs/heads/research/f86-k3-physical-head-repair-20261225'):
+              raise SystemExit('Exact first-attempt owned push route required')
+          if pins.get('enabled') is not True or pins.get('schema')!=1 or pins.get('toolchain')!='leanprover/lean4:v4.19.0':
+              raise SystemExit('Disabled or mismatched K3 gate')
+          targets=pins['targets']
+          exact=('P196.Direct196Nongrowth.K3NotNineHeadRefinement','P196.Direct196Nongrowth.K3NotNineForwardRefinement')
+          if tuple(t['module'] for t in targets)!=exact or tuple(len(t['endpoints']) for t in targets)!=(1,1):
+              raise SystemExit('Frozen two-module/two-endpoint scope differs')
+          required={'run_gate.py','restore_imports.py','consumer_runtime_hydrate.py',pins['closure']['file'],pins['dependency_bindings']['file'],pins['runtime']['inventory']['file'],'additional_imports.py',pins['additional_imports']['file'],'EXACT_SOURCE_CLOSURE.json','INDEPENDENT_SOURCE_REVIEW.json','ACTUAL_NATIVE_CLAIM.json','WORKFLOW.yml','scalar_import.py','scalar_original_validator.py','SCALAR_INPUT.json'}
+          required.update(t[key] for t in targets for key in ('source_file','audit_file'))
+          if not required.issubset(pins['files']):
+              raise SystemExit('Required frozen K3 inputs are missing')
+          if pins['files']['consumer_runtime_hydrate.py']!='801f30263b990f5135886bec4e8a0e36933c9aebaa37c5d94504869050495867':
+              raise SystemExit('Previously reviewed runtime hydrator changed')
+          for name,expected in pins['files'].items():
+              rel=Path(name)
+              if rel.is_absolute() or '..' in rel.parts or not isinstance(expected,str) or not re.fullmatch('[0-9a-f]{64}',expected):
+                  raise SystemExit('Invalid frozen input pin: '+name)
+              path=packet/rel
+              if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
+                  raise SystemExit('Exact input mismatch: '+name)
+          scope={'accepted_inputs':213,'new_modules':2,'new_endpoints':2,'native_stages':6}
+          limits={'memory_bytes':8589934592,'cpu_seconds':1200,'wall_seconds':1200,'cpus':1,'stack_bytes':67108864}
+          if pins.get('new_scope')!=scope or pins.get('limits')!=limits or pins.get('activation_blockers')!=[]:
+              raise SystemExit('Scope/resource/readiness binding differs')
+          if (pins['closure'].get('expected_import_count')!=207 or pins['additional_imports'].get('expected_import_count')!=5
+                  or pins['scalar_import'].get('expected_import_count')!=1):
+              raise SystemExit('Historical207 plus separate5 plus Scalar1 counts differ')
+          live=Path('.github/workflows/research-f86-k3-physical-head-repair-20261225.yml')
+          if live.is_symlink() or live.read_bytes()!=(packet/'WORKFLOW.yml').read_bytes():
+              raise SystemExit('Active workflow differs from reviewed frozen bytes')
+          review_spec=pins.get('control_review')
+          if not isinstance(review_spec,dict) or review_spec.get('file')!='INDEPENDENT_CONTROL_REVIEW.json':
+              raise SystemExit('Independent controller/runtime/workflow review is missing')
+          if pins['files'].get(review_spec['file'])!=review_spec.get('sha256'):
+              raise SystemExit('Independent review is not frozen with inputs')
+          review=json.loads((packet/review_spec['file']).read_text())
+          approved={name:pins['files'][name] for name in
+              ('run_gate.py','additional_imports.py','restore_imports.py','consumer_runtime_hydrate.py','scalar_import.py','scalar_original_validator.py')}
+          if (review.get('status')!='PASS_K3_SPLIT_HEAD_FORWARD_SOURCE_CONTROL_REVIEW_INACTIVE'
+                  or review.get('approved_runtime_sha256')!=approved
+                  or review.get('approved_scope')!=scope
+                  or review.get('approved_workflow_sha256')!=pins['files']['WORKFLOW.yml']):
+              raise SystemExit('Independent exact source/control scope is not approved')
+          for name in ('run_gate.py','additional_imports.py','restore_imports.py','consumer_runtime_hydrate.py','scalar_import.py','scalar_original_validator.py'):
+              ast.parse((packet/name).read_text(),filename=str(packet/name))
+          sys.path.insert(0,str(packet.resolve()))
+          from scalar_import import preflight_scalar_requirement
+          scalar,_,_=preflight_scalar_requirement(packet,pins)
+          if (review.get('approved_scalar_manifest_sha256')!=pins['scalar_import']['sha256']
+                  or review.get('approved_scalar_audit_run_sha256')!=scalar['audit_authority']['run_sha256']):
+              raise SystemExit('Independent Scalar acceptance binding differs')
+          claim=json.loads((packet/'ACTUAL_NATIVE_CLAIM.json').read_text())['task']
+          if (claim.get('taskId')!='p196-r64-k3-full-same-tuple-two-consumers-native-2-2'
+                  or claim.get('agentNumber')!=64 or claim.get('owner')!='bowen' or claim.get('fence')!=5):
+              raise SystemExit('Frozen executor task/fence differs')
           PY
-      - name: Read original provider metadata and the one immutable carrier
+          mkdir "$RUNNER_TEMP/r64-k3-split-head-forward-cache"
+      - name: Restore the exact previously exported runtime
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          set -euo pipefail
-          mkdir "$RUNNER_TEMP/head-nat-data-inputs"
-          gh api repos/taco-jpg/p196-algorithm/actions/runs/51767408643 > "$RUNNER_TEMP/head-nat-data-inputs/provider_run.json"
-          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17840803096 > "$RUNNER_TEMP/head-nat-data-inputs/provider_artifact.json"
-          python3 -I -B - <<'PY'
-          import json,os
+          set +e
+          sudo mkdir -p /workspace/scratch/ffba608bf883 > "$RUNNER_TEMP/r64-k3-runtime-parent.log" 2>&1
+          export P196_R71_PARENT_STATUS=$?
+          if [ "$P196_R71_PARENT_STATUS" -eq 0 ]; then
+            sudo chown "$(id -u):$(id -g)" /workspace/scratch/ffba608bf883 >> "$RUNNER_TEMP/r64-k3-runtime-parent.log" 2>&1
+            export P196_R71_PARENT_STATUS=$?
+          fi
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip > "$RUNNER_TEMP/r64-k3-runtime-original.zip" 2> "$RUNNER_TEMP/r64-k3-runtime-download.log"
+          export P196_R71_DOWNLOAD_STATUS=$?
+          export P196_R71_HYDRATION_STATUS=125
+          if [ "$P196_R71_DOWNLOAD_STATUS" -eq 0 ] && [ "$P196_R71_PARENT_STATUS" -eq 0 ]; then
+            python3 "$P196_K3_PACKET/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/r64-k3-runtime-original.zip" --receipt "$RUNNER_TEMP/r64-k3-runtime-hydration.json" > "$RUNNER_TEMP/r64-k3-runtime-hydration.log" 2>&1
+            export P196_R71_HYDRATION_STATUS=$?
+          fi
+          python3 - <<'PY'
+          import hashlib,json,os,sys
           from pathlib import Path
-          root=Path(os.environ["RUNNER_TEMP"])/"head-nat-data-inputs"
-          cfg=json.loads((Path(os.environ["P196_DATA_PACKET"])/"INPUTS.json").read_text())
-          run=json.loads((root/"provider_run.json").read_text())
-          artifact=json.loads((root/"provider_artifact.json").read_text())
-          assert run["id"] == cfg["original_run_id"] and run["run_attempt"] == 1
-          assert run["head_sha"] == cfg["original_bootstrap"] and run["event"] == "push"
-          assert run["status"] == "completed" and run["conclusion"] == "failure"
-          assert artifact["id"] == cfg["original_artifact_id"] and artifact["expired"] is False
-          assert artifact["size_in_bytes"] == cfg["outer"]["bytes"]
-          assert artifact["digest"] == "sha256:"+cfg["outer"]["sha256"]
-          assert artifact["workflow_run"]["id"] == cfg["original_run_id"]
+          root=Path(os.environ['RUNNER_TEMP'])
+          row={'parent_exit':int(os.environ['P196_R71_PARENT_STATUS']),'download_exit':int(os.environ['P196_R71_DOWNLOAD_STATUS']),'hydration_exit':int(os.environ['P196_R71_HYDRATION_STATUS']),'native_processes_started':0}
+          row['status']='passed' if row['parent_exit']==row['download_exit']==row['hydration_exit']==0 else 'failed'
+          row['files']={}
+          for name in ('r64-k3-runtime-original.zip','r64-k3-runtime-parent.log','r64-k3-runtime-download.log','r64-k3-runtime-hydration.log'):
+              path=root/name
+              if path.is_file():
+                  with path.open('rb') as f: value=hashlib.file_digest(f,'sha256').hexdigest()
+                  row['files'][name]={'bytes':path.stat().st_size,'sha256':value}
+          (root/'r64-k3-runtime-bootstrap-status.json').write_text(json.dumps(row,indent=2)+'\n')
+          sys.exit(0 if row['status']=='passed' else 1)
           PY
-          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17840803096/zip > "$RUNNER_TEMP/head-nat-data-inputs/ORIGINAL_ARTIFACT.zip"
-      - name: Authenticate ZIPs and emit the single exact compiler-log frame
+          P196_R71_BOOTSTRAP_STATUS=$?
+          if [ "$P196_R71_BOOTSTRAP_STATUS" -ne 0 ]; then exit "$P196_R71_BOOTSTRAP_STATUS"; fi
+          set -e
+          echo "P196_GLOBAL39_IMPORT_ROOT=$RUNNER_TEMP/r64-k3-split-head-forward-imports" >> "$GITHUB_ENV"
+          echo "P196_GLOBAL39_CACHE_ROOT=$RUNNER_TEMP/r64-k3-split-head-forward-cache" >> "$GITHUB_ENV"
+          echo "P196_K3_ADDITIONAL_ROOT=$RUNNER_TEMP/r64-k3-additional-imports" >> "$GITHUB_ENV"
+          echo "P196_K3_SCALAR_ROOT=$RUNNER_TEMP/r64-k3-split-head-forward-scalar-imports" >> "$GITHUB_ENV"
+          echo "$LEAN_SYSROOT/bin" >> "$GITHUB_PATH"
+      - name: Verify exactly two frozen K3 modules
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set +e
-          python3 -I -B "$P196_DATA_PACKET/read.py" "$P196_DATA_PACKET" \
-            "$RUNNER_TEMP/head-nat-data-inputs/ORIGINAL_ARTIFACT.zip" \
-            "$RUNNER_TEMP/head-nat-data-inputs/provider_run.json" \
-            "$RUNNER_TEMP/head-nat-data-inputs/provider_artifact.json" \
-            "$RUNNER_TEMP/head-nat-data-output" > "$RUNNER_TEMP/head-nat-data-intake.log" 2>&1
-          P196_HEAD_DATA_STATUS=$?
-          cat "$RUNNER_TEMP/head-nat-data-intake.log"
-          exit "$P196_HEAD_DATA_STATUS"
-      - name: Retain original carrier and every actual data-intake diagnostic
+          python3 "$P196_K3_PACKET/run_gate.py" "$P196_K3_PACKET" "$RUNNER_TEMP/r64-k3-split-head-forward" > "$RUNNER_TEMP/r64-k3-split-head-forward-controller.log" 2>&1
+          P196_GLOBAL39_CONTROLLER_STATUS=$?
+          cat "$RUNNER_TEMP/r64-k3-split-head-forward-controller.log"
+          exit "$P196_GLOBAL39_CONTROLLER_STATUS"
+      - name: Preserve every actual K3 input and diagnostic
         if: always()
-        uses: actions/upload-artifact@v4
+        env:
+          P196_R71_JOB_STATUS: ${{ job.status }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,zipfile
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          allowed_objects={'r64-k3-split-head-forward/objects/P196/Direct196Nongrowth/'+name+'.olean' for name in ('K3NotNineHeadRefinement','K3NotNineForwardRefinement')}
+          paths={}
+          omitted=[]
+          def add(path,name):
+              if path.is_symlink() or not path.is_file():
+                  return
+              if '__pycache__' in path.parts or path.suffix in ('.pyc','.pyo'):
+                  omitted.append({'path':name,'reason':'python_cache'})
+                  return
+              if path.suffix=='.olean' and name not in allowed_objects:
+                  omitted.append({'path':name,'reason':'not_one_of_two_new_objects'})
+                  return
+              if name in paths:
+                  raise RuntimeError('Duplicate evidence member: '+name)
+              paths[name]=path
+          for name in ('r64-k3-bootstrap','r64-k3-split-head-forward'):
+              base=root/name
+              if base.is_dir() and not base.is_symlink():
+                  for path in base.rglob('*'):
+                      add(path,path.relative_to(root).as_posix())
+          for name in ('r64-k3-bootstrap.log','r64-k3-split-head-forward-controller.log','r64-k3-runtime-hydration.json','r64-k3-runtime-bootstrap-status.json','r64-k3-runtime-parent.log','r64-k3-runtime-download.log','r64-k3-runtime-hydration.log'):
+              add(root/name,name)
+          runtime=Path(os.environ['P196_R71_RUNTIME_ROOT'])/'export_evidence'
+          for name in ('runtime_manifest.json','export_receipt.json','job_outcomes.json'):
+              add(runtime/name,'runtime-evidence/'+name)
+          manifest={'schema':'p196-r64-k3-split-head-forward-evidence-export-v1','job_status':os.environ['P196_R71_JOB_STATUS'],
+          'old_import_roots_exported':False,'provider_cache_exported':False,'runtime_binary_archive_exported':False,
+          'allowed_new_objects':sorted(allowed_objects),'omitted_regular_files':omitted,'members':{}}
+          for name,path in sorted(paths.items()):
+              with path.open('rb') as stream:
+                  digest=hashlib.file_digest(stream,'sha256').hexdigest()
+              manifest['members'][name]={'bytes':path.stat().st_size,'sha256':digest}
+          export_manifest=root/'r64-k3-split-head-forward-export-manifest.json'
+          export_manifest.write_text(json.dumps(manifest,indent=2)+'\n')
+          paths[export_manifest.name]=export_manifest
+          out=root/'r64-k3-split-head-forward-evidence.zip'
+          with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as archive:
+              for name,path in sorted(paths.items()):
+                  archive.write(path,name)
+          with out.open('rb') as stream:
+              digest=hashlib.file_digest(stream,'sha256').hexdigest()
+          print('R64_K3_EVIDENCE_SHA256='+digest)
+          print('R64_K3_EVIDENCE_BYTES='+str(out.stat().st_size))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: f86-head-nat-diagnostic-byte-intake-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/head-nat-data-inputs
-            ${{ runner.temp }}/head-nat-data-output
-            ${{ runner.temp }}/head-nat-data-intake.log
+          name: f86-k3-split-head-forward-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r64-k3-split-head-forward-evidence.zip
           if-no-files-found: error
           retention-days: 30
