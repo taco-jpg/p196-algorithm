@@ -129,7 +129,20 @@ def accepted_primary_view(group, original, acceptance, contract):
 def require_dependencies(package, plan):
     boundary = pinned_json(package, 'history/source_preparation/endpoint_plan.json', BOUNDARY_SHA)
     original = pinned_json(package, 'history/accepted_compact_compile/import_inventory.json', INVENTORY_SHA)
-    source_pins = pinned_json(package, 'history/source_preparation/import_inventory.json', IMPORT_PINS_SHA)
+    source_inventory = pinned_json(package, 'history/source_preparation/import_inventory.json', IMPORT_PINS_SHA)
+    need(type(source_inventory) is dict and
+         source_inventory['schema'] == 'p196-compact-clause-characterization-source-import-inventory-v1' and
+         source_inventory['status'] == 'EXACT_SOURCE_OBJECT_CUSTODY_ONLY' and
+         type(source_inventory['common_base_count']) is int and source_inventory['common_base_count'] == 84 and
+         type(source_inventory['required_import_count']) is int and source_inventory['required_import_count'] == 86 and
+         type(source_inventory['target_closure']) is int and source_inventory['target_closure'] == 87 and
+         source_inventory['direct_imports'] ==
+         ['P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileSeparatorCharacterization',
+          'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileCompactTransitionSeparator'] and
+         type(source_inventory['modules']) is list and len(source_inventory['modules']) == 86 and
+         source_inventory['restore_calls'] == source_inventory['compile_calls'] ==
+         source_inventory['replay_calls'] == 0, 'Exact original source-inventory object and module array')
+    source_pins = source_inventory['modules']
     base = pinned_json(package, 'history/accepted_compact_official/requirements.json', BASE_REQUIREMENTS_SHA)
     source_review = pinned_json(package, 'compile_source/independent_source_API_review.json', SOURCE_REVIEW_SHA)
     binding = pinned_json(package, 'dependency_binding.json', plan['dependency_binding_sha256'])
