@@ -1,0 +1,44 @@
+name: 13b preserve one pinned FourDefects original artifact
+on:
+  push:
+    branches: [maintenance/13b-original-artifact-intake-20261223-04]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: 13b-original-artifact-intake-batch04
+  cancel-in-progress: false
+jobs:
+  original-byte-intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact data-only collector source
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          base = Path("research/checkpoints/13b-original-artifact-byte-intake/future/batch04/")
+          pins = [["four_defects_accepted01","7336167db57d41cdf07573e0ad9087d4d279b96a4a37cde7b5a28e148ae07758"]]
+          for tag, intent_sha in pins:
+              root = base / tag
+              assert hashlib.sha256((root / "intake.py").read_bytes()).hexdigest() == "f94f00e5e2feefbe0b4e2738779e5d0984daa0ab932eef3d18b1f46da310a8bd"
+              assert hashlib.sha256((root / "INTENT.json").read_bytes()).hexdigest() == intent_sha
+              ast.parse((root / "intake.py").read_text())
+          PY
+      - name: Preserve exact original bytes four_defects_accepted01
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/13b-original-artifact-byte-intake/future/batch04/four_defects_accepted01/intake.py
+      - name: Retain original bytes and partial publication journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 13b-original-byte-intake04-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/13b-original-byte-intake
+          if-no-files-found: warn
+          retention-days: 30
