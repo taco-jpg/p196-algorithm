@@ -1,0 +1,3 @@
+# P196 V60 recovery
+
+P196 UNDECIDED. Use latest_v60 in STATE.json. Scalar compile/replay passed; exact namespace audit failed. Corrected51a93 audit has independent50fdb review. Uniform prepares one audit against original object8762; no successful-stage repeat. Cap prepared exact e24-tree detached baseline a16b9afc, independent review pending, then separate Row12813/10 controls on genuine352/raw244. R92 missing24 compatibility remains unresolved; no original runtime hash is inferred. Preserve all original failures, accepted row129, current task fences and99 canonical ownership. Continue immediately.
