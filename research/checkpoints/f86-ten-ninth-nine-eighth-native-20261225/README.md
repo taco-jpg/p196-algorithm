@@ -1,9 +1,9 @@
-# Disabled NineEighth native packet
+# NineEighth retry2 — disabled
 
-This packet proposes one new full-type NineEighth module, one endpoint and three stages on the exact existing 41 accepted inputs. The source and audit are unchanged from b5e29f3c8ce88c2275089e04a0c05ee62ac5b9fd, with genuine independent source review 0ffdf04524cca0e2402245213b6c112c6ff3b8d9. Native acceptance remains pending.
+This packet selects one new module, one full endpoint and three native stages over the exact41 accepted input identities. It uses the independently reviewed three-lemma associativity repair; the public17-binder/14-premise statement, full audit, accepted graph, helpers, runtime and resource limits remain exact.
 
-The original 41-input bootstrap b40fddbfd675e906385b35e52cfff814f0ed9baf supplies the immutable provider and runtime authorities. Its original EightContinuation stack overflow is preserved as failed history and supplies no new accepted object. The current source imports only accepted Boundary.
+The prior actual run51839053857 failed its only compile with three association errors. All14 original evidence files remain untouched under actual_51839053857_1. The standalone Std-only diagnostic proves only the three corrected equivalences and does not accept the project module.
 
-The native stage body and all three helpers are unchanged. Resources remain 8 GiB, 1200 seconds CPU and wall time, one CPU and 64 MiB stack. The outer job budget is 90 minutes. The original archive is sealed before nine bounded raw-byte projections: bootstrap log, source, audit, three stage logs, run receipt, export manifest and new object. Accepted input objects are not exported or replayed.
+The controller changes only the exact source SHA, genuine source-review constant and route. Its complete main function and restoration logic are byte-identical to the authentic d6b103ad bootstrap. WORKFLOW.yml changes only its route identifiers and the selected source projection hash/size. The sealed bootstrap log remains included among nine bounded original output members.
 
-The independent control review is explicitly pending and enabled is false. Root owns the final review binding, current task/route checks, activation and original outcome collection. No Lean, checker, controller --check, provider acquisition or ref action was performed while preparing this packet.
+The native task's original fence1 issuance body remains historical and exact. Root owns live renewal, independent control approval, final immutable readback, fresh branch/workflow installation and the sole original collection. This author creates no provider transfer, native process or ref action. enabled=false until root finalization.

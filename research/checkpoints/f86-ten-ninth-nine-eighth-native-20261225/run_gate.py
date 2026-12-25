@@ -27,7 +27,7 @@ ORIGINAL38_TARGETS = (
 ORIGINAL38_SCOPE = {"accepted_inputs": 38, "new_modules": 2, "new_endpoints": 2, "native_stages": 6}
 EXACT_TARGETS = (
     ("P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthJoint",
-     "bfd15ccca824045474de954148379440d913cd464cfcfe8c83658b8fca1dce55",
+     "86e58fca639e4bd650e79e4aaf25cd35a9e315a9978917d3dd1bfa498faaf241",
      "9425cd1a82d9e69c0b38e0aade604770e91a2ce3d40f8c4c59f7a3dc8917358a"),
 )
 EXACT_ENDPOINTS = {
@@ -36,10 +36,10 @@ EXACT_ENDPOINTS = {
 EXACT_SOURCE_AUTHORITIES = {
     "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthNineEighthJoint": {
         "file": "source_reviews/OuterElevenTenNinthNineEighthJoint.json",
-        "bytes": 22069,
-        "sha256": "9fc88e61efca09f1084ce01f8aa3a6cb033653f051392ccfdd455f9aaf878f05",
-        "review_commit": "0ffdf04524cca0e2402245213b6c112c6ff3b8d9",
-        "candidate_commit": "b5e29f3c8ce88c2275089e04a0c05ee62ac5b9fd"
+        "bytes": 9187,
+        "sha256": "7c8037efa2c8ab7692666e5eb4aefc4dc3207b3e6db8d1f5ff7512a082ad8511",
+        "review_commit": "d3a5cbd673db3357d432c6b405070e8afaa20e4b",
+        "candidate_commit": "eac7dceaec1c85c3a9718e071e61a4c6c8ec09fb"
     }
 }
 
@@ -49,7 +49,7 @@ EXACT_ADDITIONAL2 = (
     "P196.Direct196Nongrowth.Prefix1715SamePredecessor",
 )
 TASK = "p196-r64-ten-ninth-nine-eighth-native-41-1-1"
-BRANCH = "research/f86-ten-ninth-nine-eighth-native-20261225"
+BRANCH = "research/f86-ten-ninth-nine-eighth-retry2-20261225"
 SCOPE = {"accepted_inputs":41,"new_modules":1,"new_endpoints":1,"native_stages":3}
 LIMITS = {"memory_bytes": 8589934592, "cpu_seconds": 1200,
           "wall_seconds": 1200, "cpus": 1, "stack_bytes": 67108864}
