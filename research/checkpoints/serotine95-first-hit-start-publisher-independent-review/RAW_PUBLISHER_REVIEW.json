@@ -1,0 +1,1403 @@
+{
+  "schema": "p196-independent-publisher-core-control-review-v1",
+  "status": "PASS_STATIC_CORE_REVIEW_FINAL_BINDING_REVIEW_PENDING",
+  "reviewer": "root95/gate_prepare",
+  "reviewed_core_commit": "c279ad74ae3af77cd3523bf81269052b70453156",
+  "reviewed_unbound_documentary_commit": "3426dd358a212d76a9e7ca8dc4b48975cb4f9eb1",
+  "prefix": "research/checkpoints/serotine95-first-hit-start-publication",
+  "baseline": {
+    "helper_commit": "3d9f427abcdc0e811802a3d0f30765241dd2e58c",
+    "workflow_commit": "593ec68a25b9f1bfde1adf374a2d11af0b816255",
+    "helper": {
+      "bytes": 15527,
+      "sha256": "8915fb6ae293315612c008323ce65e50d1687a9c1035a5f94f26059e6ef7d0fc",
+      "git_blob_sha1": "a3457744400148aa49d894d78576c111e4f35103"
+    },
+    "workflow": {
+      "bytes": 2465,
+      "sha256": "a07be63c48ecffe179baf374f6481dc54b951c177b5cfbf04dcc5015e2d98b03",
+      "git_blob_sha1": "55d87313c249221375dfbb29488716f03bf168ec",
+      "path": ".github/workflows/research-serotine95-publish-exact-git.yml"
+    }
+  },
+  "helper": {
+    "bytes": 17425,
+    "sha256": "6b03cbb3f28eb978a7dd7ffdcf4d223fe4c15b162553691faaa708c80e440264",
+    "git_blob_sha1": "14446be85ab3fb712f096f7f501eca25df47de2b",
+    "content": "#!/usr/bin/env python3\n\"\"\"Publish one already reviewed Git object graph to one new archival ref.\nNo mathematical verifier, Lean command, source edit, force push, or owned-ref update.\n\"\"\"\nimport base64\nimport datetime\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport subprocess\nimport urllib.error\nimport urllib.parse\nimport urllib.request\n\nREPO = \"taco-jpg/p196-algorithm\"\nOWNED_BRANCH = \"research/serotine95-first-hit-start-reviewed-20261224\"\nPUBLISHER_BRANCH = \"research/serotine95-publication-recovery-20261224\"\nEXPECTED_OWNED = \"UNBOUND_EXPECTED_OWNED\"\nCANDIDATE = \"UNBOUND_CANDIDATE\"\nCANDIDATE_TREE = \"UNBOUND_CANDIDATE_TREE\"\nORIGINAL_PACKET = \"UNBOUND_ORIGINAL_PACKET\"\nARCHIVE_BRANCH = \"UNBOUND_ARCHIVE_BRANCH\"\nPACKET = \"research/checkpoints/serotine95-first-hit-start-native-gate/\"\nSCRIPT_PATH = \"research/checkpoints/serotine95-first-hit-start-publication/publish_exact_git_objects.py\"\nWORKFLOW_PATH = \".github/workflows/research-serotine95-publish-exact-git.yml\"\nMAX_API = 1800\nMAX_COMMITS = 128\nMAX_TREES = 1024\nMAX_BLOBS = 512\nMAX_BYTES = 96 * 1024 * 1024\nMAX_BLOB_BYTES = 12 * 1024 * 1024\nstats = {\"api_calls\": 0, \"commits\": 0, \"trees\": 0, \"blobs\": 0, \"new_object_bytes\": 0}\nvisiting = set()\nreceipt_path = Path(os.environ[\"RUNNER_TEMP\"]) / \"r95-exact-git-publication.json\"\n\ndef require(ok, label):\n    if not ok:\n        raise RuntimeError(label)\n\ndef oid(value):\n    require(isinstance(value, str) and re.fullmatch(r\"[0-9a-f]{40}\", value), \"invalid Git object identity\")\n    return value\n\ndef git(*args, data=None, allow_failure=False):\n    result = subprocess.run([\"git\", *args], input=data, stdout=subprocess.PIPE,\n                            stderr=subprocess.PIPE, timeout=180, check=False)\n    if result.returncode != 0 and not allow_failure:\n        raise RuntimeError(\"git command failed: \" + args[0] + \" code=\" + str(result.returncode)\n                           + \" stderr=\" + result.stderr.decode(\"utf-8\", \"replace\")[-3000:])\n    return result\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        raise RuntimeError(\"unexpected Git API redirect\")\n\nopener = urllib.request.build_opener(NoRedirect)\n\ndef api(path, absent_ok=False):\n    require(path.startswith(\"/git/\"), \"unexpected API scope\")\n    stats[\"api_calls\"] += 1\n    require(stats[\"api_calls\"] <= MAX_API, \"API bound exceeded\")\n    request = urllib.request.Request(\n        \"https://api.github.com/repos/\" + REPO + path,\n        headers={\"Authorization\": \"Bearer \" + os.environ[\"GITHUB_TOKEN\"],\n                 \"Accept\": \"application/vnd.github+json\",\n                 \"X-GitHub-Api-Version\": \"2022-11-28\",\n                 \"User-Agent\": \"p196-r95-exact-git-publication\"})\n    try:\n        with opener.open(request, timeout=60) as response:\n            body = response.read(20 * 1024 * 1024 + 1)\n        require(len(body) <= 20 * 1024 * 1024, \"API response bound exceeded\")\n        return json.loads(body)\n    except urllib.error.HTTPError as error:\n        if error.code == 404 and absent_ok:\n            return None\n        raise RuntimeError(\"Git API HTTP \" + str(error.code) + \" for \" + path) from None\n\ndef present(identity, kind):\n    result = git(\"cat-file\", \"-t\", oid(identity), allow_failure=True)\n    if result.returncode != 0:\n        return False\n    require(result.stdout.strip().decode() == kind, \"existing object type mismatch\")\n    return True\n\ndef install(identity, kind, data):\n    require(isinstance(data, bytes), \"object bytes required\")\n    expected = hashlib.sha1((kind + \" \" + str(len(data))).encode() + b\"\\0\" + data).hexdigest()\n    require(expected == identity, \"immutable \" + kind + \" bytes do not reproduce original identity\")\n    stats[\"new_object_bytes\"] += len(data)\n    require(stats[\"new_object_bytes\"] <= MAX_BYTES, \"object byte bound exceeded\")\n    result = git(\"hash-object\", \"-w\", \"-t\", kind, \"--stdin\", data=data)\n    require(result.stdout.strip().decode() == identity, \"Git object write identity mismatch\")\n\ndef blob(identity):\n    if present(identity, \"blob\"):\n        return\n    stats[\"blobs\"] += 1\n    require(stats[\"blobs\"] <= MAX_BLOBS, \"blob bound exceeded\")\n    value = api(\"/git/blobs/\" + oid(identity))\n    require(value[\"sha\"] == identity and value[\"encoding\"] == \"base64\", \"blob API identity mismatch\")\n    require(type(value[\"size\"]) is int and 0 <= value[\"size\"] <= MAX_BLOB_BYTES, \"blob size bound\")\n    data = base64.b64decode(\"\".join(value[\"content\"].splitlines()), validate=True)\n    require(len(data) == value[\"size\"], \"blob size mismatch\")\n    install(identity, \"blob\", data)\n\ndef tree(identity):\n    if present(identity, \"tree\"):\n        return\n    stats[\"trees\"] += 1\n    require(stats[\"trees\"] <= MAX_TREES, \"tree bound exceeded\")\n    value = api(\"/git/trees/\" + oid(identity))\n    require(value[\"sha\"] == identity and value.get(\"truncated\") is False, \"tree API identity mismatch\")\n    pieces = []\n    names = set()\n    for entry in value[\"tree\"]:\n        name, mode, kind, child = entry[\"path\"], entry[\"mode\"], entry[\"type\"], oid(entry[\"sha\"])\n        require(isinstance(name, str) and name not in (\"\", \".\", \"..\")\n                and \"/\" not in name and \"\\0\" not in name and name not in names, \"invalid tree entry\")\n        names.add(name)\n        require((mode, kind) in {(\"040000\", \"tree\"), (\"100644\", \"blob\"),\n                (\"100755\", \"blob\"), (\"120000\", \"blob\"), (\"160000\", \"commit\")}, \"unexpected Git mode\")\n        if kind == \"tree\":\n            tree(child)\n        elif kind == \"blob\":\n            blob(child)\n        raw_mode = \"40000\" if mode == \"040000\" else mode\n        pieces.append((raw_mode + \" \" + name).encode(\"utf-8\") + b\"\\0\" + bytes.fromhex(child))\n    install(identity, \"tree\", b\"\".join(pieces))\n\ndef identity_line(value):\n    name, email = value[\"name\"], value[\"email\"]\n    require(all(isinstance(s, str) and \"\\n\" not in s and \"\\r\" not in s and \"\\0\" not in s\n                for s in (name, email)), \"invalid commit identity\")\n    require(\"<\" not in name and \">\" not in name and \"<\" not in email and \">\" not in email,\n            \"invalid commit identity delimiter\")\n    date = datetime.datetime.fromisoformat(value[\"date\"].replace(\"Z\", \"+00:00\"))\n    require(date.tzinfo is not None, \"commit date lacks timezone\")\n    return name + \" <\" + email + \"> \" + str(int(date.timestamp())) + \" -0800\"\n\ndef commit(identity):\n    if present(identity, \"commit\"):\n        return\n    require(identity not in visiting, \"commit graph cycle\")\n    visiting.add(identity)\n    stats[\"commits\"] += 1\n    require(stats[\"commits\"] <= MAX_COMMITS, \"commit bound exceeded\")\n    value = api(\"/git/commits/\" + oid(identity))\n    require(value[\"sha\"] == identity and value[\"verification\"][\"reason\"] == \"unsigned\"\n            and value[\"verification\"][\"signature\"] is None, \"unsupported original commit encoding\")\n    parents = [oid(p[\"sha\"]) for p in value[\"parents\"]]\n    require(len(parents) == len(set(parents)) and len(parents) <= 8, \"invalid original parents\")\n    root_tree = oid(value[\"tree\"][\"sha\"])\n    message = value[\"message\"]\n    require(isinstance(message, str) and \"\\0\" not in message, \"invalid original message\")\n    raw = (\"tree \" + root_tree + \"\\n\"\n           + \"\".join(\"parent \" + parent + \"\\n\" for parent in parents)\n           + \"author \" + identity_line(value[\"author\"]) + \"\\n\"\n           + \"committer \" + identity_line(value[\"committer\"]) + \"\\n\\n\" + message).encode(\"utf-8\")\n    # This exact encoding was independently checked against three actual commits.\n    # Any different original encoding is a hard failure; no metadata is invented.\n    require(hashlib.sha1(b\"commit \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest() == identity,\n            \"original commit metadata does not reproduce exact bytes\")\n    for parent in parents:\n        commit(parent)\n    tree(root_tree)\n    install(identity, \"commit\", raw)\n    visiting.remove(identity)\n\ndef ref(branch, absent_ok=False):\n    value = api(\"/git/ref/heads/\" + urllib.parse.quote(branch, safe=\"/\"), absent_ok)\n    if value is None:\n        return None\n    require(value[\"ref\"] == \"refs/heads/\" + branch and value[\"object\"][\"type\"] == \"commit\",\n            \"unexpected reference response\")\n    return oid(value[\"object\"][\"sha\"])\n\ndef file_at(commit_id, path):\n    return git(\"show\", oid(commit_id) + \":\" + path).stdout\n\ndef main():\n    require(os.environ.get(\"GITHUB_ACTIONS\") == \"true\", \"Actions execution required\")\n    require(os.environ.get(\"GITHUB_REPOSITORY\") == REPO, \"repository mismatch\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\", \"push event required\")\n    require(os.environ.get(\"GITHUB_REF\") == \"refs/heads/\" + PUBLISHER_BRANCH, \"publisher branch mismatch\")\n    require(os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"repeated attempt prohibited\")\n    head = git(\"rev-parse\", \"HEAD\").stdout.strip().decode()\n    require(head == os.environ[\"GITHUB_SHA\"], \"checkout identity mismatch\")\n    expected_parent = oid(os.environ[\"EXPECTED_ACTIVATION_PARENT\"])\n    require(git(\"rev-parse\", \"HEAD^\").stdout.strip().decode() == expected_parent,\n            \"activation parent mismatch\")\n    require(git(\"diff\", \"--name-only\", expected_parent, \"HEAD\").stdout.decode().splitlines()\n            == [WORKFLOW_PATH], \"activation changed unrelated paths\")\n    require(git(\"show\", expected_parent + \":\" + SCRIPT_PATH).stdout\n            == Path(SCRIPT_PATH).read_bytes(), \"publisher script changed during activation\")\n    require(git(\"diff\", \"--exit-code\").returncode == 0, \"dirty checkout\")\n    remote = git(\"remote\", \"get-url\", \"origin\").stdout.decode().strip()\n    allowed_urls = (\"https://github.com/\" + REPO, \"https://github.com/\" + REPO + \".git\")\n    require(remote.rstrip(\"/\") in allowed_urls, \"unexpected Git fetch remote\")\n    push_urls = git(\"remote\", \"get-url\", \"--push\", \"--all\", \"origin\").stdout.decode().splitlines()\n    require(len(push_urls) == 1 and push_urls[0].rstrip(\"/\") in allowed_urls,\n            \"unexpected or multiple Git push remotes\")\n    require(ref(OWNED_BRANCH) == EXPECTED_OWNED, \"owned branch changed; no publication allowed\")\n    require(ref(ARCHIVE_BRANCH, True) is None, \"archive already exists; do not repeat publication\")\n    candidate_metadata = api(\"/git/commits/\" + CANDIDATE)\n    require(candidate_metadata[\"tree\"][\"sha\"] == CANDIDATE_TREE\n            and [p[\"sha\"] for p in candidate_metadata[\"parents\"]] == [EXPECTED_OWNED],\n            \"candidate graph mismatch\")\n    commit(CANDIDATE)\n    require(git(\"rev-parse\", CANDIDATE + \"^{tree}\").stdout.strip().decode() == CANDIDATE_TREE,\n            \"candidate tree mismatch\")\n    changed = git(\"diff\", \"--name-only\", EXPECTED_OWNED, CANDIDATE).stdout.decode().splitlines()\n    archives = {\n        \"original-control4-evidence.zip\": (\"e603333896453fc942ca3ed46e2487550e8e967e\", 7221277, \"f1ba2889b2cfa7af4a70fe5f926ab16c88d63b1490c21c6874e868373bf7df87\"),\n        \"original-temporal-evidence.tar.gz\": (\"6467eac5e5b75e570a1fa647ad5c7d852dc73e4d\", 1582581, \"daff9ff5ec7bb9806805582bcc65220501ec89814e7e68c7da230d587be469ac\"),\n        \"original92-actual-evidence.tar.gz\": (\"1f70556031ef5f7113c9a85e8c8b6829f9af1c4f\", 5577941, \"2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8\"),\n    }\n    expected_paths = sorted(PACKET + path for path in archives)\n    require(changed == expected_paths, \"candidate must add exactly the three original archive paths\")\n    require(git(\"diff\", \"--name-status\", EXPECTED_OWNED, CANDIDATE).stdout.decode().splitlines()\n            == [\"A\\t\" + path for path in expected_paths], \"candidate archive changes must be additions only\")\n    for path, (identity, size, digest) in archives.items():\n        full_path = PACKET + path\n        require(git(\"rev-parse\", CANDIDATE + \":\" + full_path).stdout.strip().decode() == identity,\n                \"original archive Git identity mismatch\")\n        data = file_at(CANDIDATE, full_path)\n        require(len(data) == size and hashlib.sha256(data).hexdigest() == digest,\n                \"original archive bytes mismatch\")\n    require(git(\"diff\", \"--exit-code\", EXPECTED_OWNED, CANDIDATE, \"--\", \"lean\", \"tools\", \".github\").returncode == 0,\n            \"canonical source tools or workflows changed\")\n    review_bytes = file_at(CANDIDATE, PACKET + \"ROOT_CONTROL_REVIEW.json\")\n    require(len(review_bytes) == \"UNBOUND_ROOT_REVIEW_BYTES\" and hashlib.sha256(review_bytes).hexdigest()\n            == \"UNBOUND_ROOT_REVIEW_SHA256\",\n            \"root review binding mismatch\")\n    review = json.loads(review_bytes)\n    require(review[\"status\"] == \"PASS\" and review[\"checks_failed\"] == 0\n            and review[\"blockers\"] == [], \"root review not passed\")\n    for binding in review[\"ancestry_checks\"]:\n        require(git(\"merge-base\", \"--is-ancestor\", oid(binding[\"commit\"]), CANDIDATE).returncode == 0,\n                \"original reviewed ancestry missing\")\n    scope = json.loads(file_at(CANDIDATE, PACKET + \"scope.json\"))\n    require(scope[\"status\"] == \"UNFROZEN\" and all(scope[k] is None for k in\n            (\"activation_base\", \"root_control_review\")),\n            \"mathematical activation must remain inactive\")\n    require(scope[\"source_snapshot_commit\"] == \"f3878005c0b8aecf86444cb88395847c5516e361\"\n            and scope[\"activation_branch\"] == OWNED_BRANCH, \"actual source snapshot or native branch mismatch\")\n    require(scope[\"new_module_count\"] == 1 and scope[\"new_endpoint_count\"] == 2\n            and scope[\"native_stage_count\"] == 3 and scope[\"old_module_count\"] == 4,\n            \"actual first-hit native scope mismatch\")\n    require(all(scope[key] == 0 for key in\n            (\"old_builds\", \"old_replays\", \"new_tool_builds\", \"new_trace_files\", \"new_ledger_entries\")),\n            \"old native or fabricated provenance prohibited\")\n    pins = {\n        \"prepare_first_hit_start_native_gate.py\": (58813, \"b000338244c7e6dc74057c8a211f8aa8b51e45199dc4bed5bff01f1ccf851588\"),\n        \"scope.json\": (5009, \"a09b5a825e7f463f4833ee3f9192293fb936d814e146d86326465e2a5675ef9c\"),\n        \"research-serotine95-first-hit-start-native.yml.txt\": (3137, \"fbdb7c817aba6f0afced25989072d78d810f978a2941868ebc79c9f85321f1fa\"),\n        \"sources/OuterElevenNineActualFirstHitStart.lean.txt\": (2703, \"7ae340c3745f8994a316cd4da6c57b26be4948b19748cddee8d7c1b3d361d56c\"),\n        \"sources/ImportedAudit.lean.txt\": (1360, \"8e1f38ec9bd347d41629e9e14ceeae3f8fa2281a3d66271e2108c08cf0e2926c\"),\n        \"reviews/ActualFirstHit.COMBINED_REVIEW.json\": (10033, \"6285a5c7cac45a8e8b78e64eac9419a0c3c2d44258a5bbc324bbcae0fee07fcc\"),\n        \"SOURCE_MANIFEST.json\": (16002, \"46300dbd722ba12e3603aa201ae2642b5f435ffe05530fe868eaaf570873d0c8\")\n    }\n    for path, (size, digest) in pins.items():\n        data = file_at(CANDIDATE, PACKET + path)\n        require(len(data) == size and hashlib.sha256(data).hexdigest() == digest, \"reviewed file mismatch\")\n    require(ref(OWNED_BRANCH) == EXPECTED_OWNED, \"owned branch changed before archive publication\")\n    require(ref(ARCHIVE_BRANCH, True) is None, \"archive ref appeared; stop\")\n    hook_dir = Path(os.environ[\"RUNNER_TEMP\"]) / \"r95-exact-git-create-only-hooks\"\n    require(not hook_dir.exists() and not hook_dir.is_symlink(), \"hook directory already exists\")\n    hook_dir.mkdir(mode=0o700)\n    hook = hook_dir / \"pre-push\"\n    hook_source = (\n        \"#!/usr/bin/env python3\\n\"\n        \"import sys\\n\"\n        \"expected = \" + repr(CANDIDATE) + \"\\n\"\n        \"target = \" + repr(\"refs/heads/\" + ARCHIVE_BRANCH) + \"\\n\"\n        \"urls = \" + repr(allowed_urls) + \"\\n\"\n        \"lines = sys.stdin.read().splitlines()\\n\"\n        \"ok = len(sys.argv) == 3 and sys.argv[1] == 'origin' and sys.argv[2].rstrip('/') in urls\\n\"\n        \"ok = ok and len(lines) == 1\\n\"\n        \"fields = lines[0].split() if len(lines) == 1 else []\\n\"\n        \"ok = ok and len(fields) == 4 and fields[1] == expected and fields[2] == target and fields[3] == '0' * 40\\n\"\n        \"if not ok:\\n\"\n        \"    print('Refusing push: exact single new archival ref required', file=sys.stderr)\\n\"\n        \"    sys.exit(1)\\n\"\n    )\n    hook.write_text(hook_source, encoding=\"utf-8\")\n    hook.chmod(0o700)\n    result = git(\"-c\", \"core.hooksPath=\" + str(hook_dir), \"push\", \"--porcelain\", \"origin\",\n                 CANDIDATE + \":refs/heads/\" + ARCHIVE_BRANCH)\n    require(ref(ARCHIVE_BRANCH) == CANDIDATE, \"archive publication readback mismatch\")\n    require(ref(OWNED_BRANCH) == EXPECTED_OWNED, \"owned branch changed independently\")\n    receipt = {\"schema\": \"p196-r95-exact-git-archive-publication-v1\", \"status\": \"PASS\",\n               \"candidate\": CANDIDATE, \"candidate_tree\": CANDIDATE_TREE, \"archive_branch\": ARCHIVE_BRANCH,\n               \"owned_branch_unchanged\": EXPECTED_OWNED, \"objects\": stats, \"changed_paths\": changed,\n               \"source_edits\": 0, \"lean_calls\": 0, \"native_proof_calls\": 0, \"force_pushes\": 0,\n               \"owned_ref_updates\": 0, \"mathematical_acceptance\": None,\n               \"push_stdout\": result.stdout.decode(\"utf-8\", \"replace\")}\n    receipt_path.write_text(json.dumps(receipt, indent=2) + \"\\n\")\n    print(json.dumps(receipt, sort_keys=True), flush=True)\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except BaseException as error:\n        receipt_path.write_text(json.dumps({\"status\": \"FAILED\", \"candidate\": CANDIDATE,\n            \"objects\": stats, \"error_type\": type(error).__name__, \"error\": str(error),\n            \"lean_calls\": 0, \"mathematical_acceptance\": None}, indent=2) + \"\\n\")\n        raise\n"
+  },
+  "workflow": {
+    "bytes": 2436,
+    "sha256": "2875b34c84f056c1668bc0a102ab6a62e5b14a7857a1c70dcf43f792249c41df",
+    "git_blob_sha1": "e40c75b69c7091ae2aa33fdf11d5426e5c802486",
+    "content": "name: Publish one reviewed Serotine95 Git object graph\non:\n  push:\n    branches: [research/serotine95-publication-recovery-20261224]\npermissions:\n  contents: write\nconcurrency:\n  group: p196-serotine95-exact-git-publication\n  cancel-in-progress: false\njobs:\n  archive-reviewed-git:\n    runs-on: ubuntu-latest\n    timeout-minutes: 20\n    env:\n      EXPECTED_ACTIVATION_PARENT: \"UNBOUND_EXPECTED_ACTIVATION_PARENT\"\n      PUBLISHER_REVIEW_SHA256: \"UNBOUND_PUBLISHER_REVIEW_SHA256\"\n      PYTHONDONTWRITEBYTECODE: \"1\"\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n          persist-credentials: true\n      - name: Check exact reviewed publisher bytes and Python syntax\n        run: |\n          set -euo pipefail\n          python3 -I - <<'PY'\n          import hashlib, os, pathlib, re\n          prefix = pathlib.Path(\"research/checkpoints/serotine95-first-hit-start-publication\")\n          source = (prefix / \"publish_exact_git_objects.py\").read_bytes()\n          assert len(source) == \"UNBOUND_FINAL_PUBLISHER_BYTES\"\n          assert hashlib.sha256(source).hexdigest() == \"UNBOUND_FINAL_PUBLISHER_SHA256\"\n          pin = os.environ[\"PUBLISHER_REVIEW_SHA256\"]\n          assert re.fullmatch(\"[0-9a-f]{64}\", pin)\n          assert hashlib.sha256((prefix / \"INDEPENDENT_REVIEW.json\").read_bytes()).hexdigest() == pin\n          assert re.fullmatch(\"[0-9a-f]{40}\", os.environ[\"EXPECTED_ACTIVATION_PARENT\"])\n          PY\n          python3 -I -X pycache_prefix=\"$RUNNER_TEMP/r95-publisher-pycache\" -m py_compile research/checkpoints/serotine95-first-hit-start-publication/publish_exact_git_objects.py\n      - name: Preserve original Git identities on one new archive ref\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          set -euo pipefail\n          ulimit -v 8388608\n          ulimit -t 900\n          R95_PUBLICATION_CPU=\"$(python3 -I -c 'import os; print(min(os.sched_getaffinity(0)))')\"\n          taskset -c \"$R95_PUBLICATION_CPU\" timeout --signal=TERM --kill-after=10s 900 python3 -I -u research/checkpoints/serotine95-first-hit-start-publication/publish_exact_git_objects.py\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with:\n          name: serotine95-exact-git-publication-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/r95-exact-git-publication.json\n          if-no-files-found: warn\n          retention-days: 90\n"
+  },
+  "original_baseline_helper": "#!/usr/bin/env python3\n\"\"\"Publish one already reviewed Git object graph to one new archival ref.\nNo mathematical verifier, Lean command, source edit, force push, or owned-ref update.\n\"\"\"\nimport base64\nimport datetime\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport subprocess\nimport urllib.error\nimport urllib.parse\nimport urllib.request\n\nREPO = \"taco-jpg/p196-algorithm\"\nOWNED_BRANCH = \"research/serotine95-finite111-reviewed-20261224\"\nPUBLISHER_BRANCH = \"research/serotine95-publication-recovery-20261224\"\nEXPECTED_OWNED = \"9129af656f88c76ce5e956a9c687cab9c619168c\"\nCANDIDATE = \"968b2436b6b02612d4ccb87d9a77d2dab32bd1dd\"\nCANDIDATE_TREE = \"4a38da19b3fa1927f5020973ece265cda7fd0ce5\"\nORIGINAL_PACKET = \"9129af656f88c76ce5e956a9c687cab9c619168c\"\nARCHIVE_BRANCH = \"research/serotine95-finite111-published-968b2436\"\nPACKET = \"research/checkpoints/serotine95-finite111-native-gate/\"\nSCRIPT_PATH = \"research/checkpoints/serotine95-finite111-publication/publish_exact_git_objects.py\"\nWORKFLOW_PATH = \".github/workflows/research-serotine95-publish-exact-git.yml\"\nMAX_API = 1800\nMAX_COMMITS = 128\nMAX_TREES = 1024\nMAX_BLOBS = 512\nMAX_BYTES = 96 * 1024 * 1024\nMAX_BLOB_BYTES = 12 * 1024 * 1024\nstats = {\"api_calls\": 0, \"commits\": 0, \"trees\": 0, \"blobs\": 0, \"new_object_bytes\": 0}\nvisiting = set()\nreceipt_path = Path(os.environ[\"RUNNER_TEMP\"]) / \"r95-exact-git-publication.json\"\n\ndef require(ok, label):\n    if not ok:\n        raise RuntimeError(label)\n\ndef oid(value):\n    require(isinstance(value, str) and re.fullmatch(r\"[0-9a-f]{40}\", value), \"invalid Git object identity\")\n    return value\n\ndef git(*args, data=None, allow_failure=False):\n    result = subprocess.run([\"git\", *args], input=data, stdout=subprocess.PIPE,\n                            stderr=subprocess.PIPE, timeout=180, check=False)\n    if result.returncode != 0 and not allow_failure:\n        raise RuntimeError(\"git command failed: \" + args[0] + \" code=\" + str(result.returncode)\n                           + \" stderr=\" + result.stderr.decode(\"utf-8\", \"replace\")[-3000:])\n    return result\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        raise RuntimeError(\"unexpected Git API redirect\")\n\nopener = urllib.request.build_opener(NoRedirect)\n\ndef api(path, absent_ok=False):\n    require(path.startswith(\"/git/\"), \"unexpected API scope\")\n    stats[\"api_calls\"] += 1\n    require(stats[\"api_calls\"] <= MAX_API, \"API bound exceeded\")\n    request = urllib.request.Request(\n        \"https://api.github.com/repos/\" + REPO + path,\n        headers={\"Authorization\": \"Bearer \" + os.environ[\"GITHUB_TOKEN\"],\n                 \"Accept\": \"application/vnd.github+json\",\n                 \"X-GitHub-Api-Version\": \"2022-11-28\",\n                 \"User-Agent\": \"p196-r95-exact-git-publication\"})\n    try:\n        with opener.open(request, timeout=60) as response:\n            body = response.read(20 * 1024 * 1024 + 1)\n        require(len(body) <= 20 * 1024 * 1024, \"API response bound exceeded\")\n        return json.loads(body)\n    except urllib.error.HTTPError as error:\n        if error.code == 404 and absent_ok:\n            return None\n        raise RuntimeError(\"Git API HTTP \" + str(error.code) + \" for \" + path) from None\n\ndef present(identity, kind):\n    result = git(\"cat-file\", \"-t\", oid(identity), allow_failure=True)\n    if result.returncode != 0:\n        return False\n    require(result.stdout.strip().decode() == kind, \"existing object type mismatch\")\n    return True\n\ndef install(identity, kind, data):\n    require(isinstance(data, bytes), \"object bytes required\")\n    expected = hashlib.sha1((kind + \" \" + str(len(data))).encode() + b\"\\0\" + data).hexdigest()\n    require(expected == identity, \"immutable \" + kind + \" bytes do not reproduce original identity\")\n    stats[\"new_object_bytes\"] += len(data)\n    require(stats[\"new_object_bytes\"] <= MAX_BYTES, \"object byte bound exceeded\")\n    result = git(\"hash-object\", \"-w\", \"-t\", kind, \"--stdin\", data=data)\n    require(result.stdout.strip().decode() == identity, \"Git object write identity mismatch\")\n\ndef blob(identity):\n    if present(identity, \"blob\"):\n        return\n    stats[\"blobs\"] += 1\n    require(stats[\"blobs\"] <= MAX_BLOBS, \"blob bound exceeded\")\n    value = api(\"/git/blobs/\" + oid(identity))\n    require(value[\"sha\"] == identity and value[\"encoding\"] == \"base64\", \"blob API identity mismatch\")\n    require(type(value[\"size\"]) is int and 0 <= value[\"size\"] <= MAX_BLOB_BYTES, \"blob size bound\")\n    data = base64.b64decode(\"\".join(value[\"content\"].splitlines()), validate=True)\n    require(len(data) == value[\"size\"], \"blob size mismatch\")\n    install(identity, \"blob\", data)\n\ndef tree(identity):\n    if present(identity, \"tree\"):\n        return\n    stats[\"trees\"] += 1\n    require(stats[\"trees\"] <= MAX_TREES, \"tree bound exceeded\")\n    value = api(\"/git/trees/\" + oid(identity))\n    require(value[\"sha\"] == identity and value.get(\"truncated\") is False, \"tree API identity mismatch\")\n    pieces = []\n    names = set()\n    for entry in value[\"tree\"]:\n        name, mode, kind, child = entry[\"path\"], entry[\"mode\"], entry[\"type\"], oid(entry[\"sha\"])\n        require(isinstance(name, str) and name not in (\"\", \".\", \"..\")\n                and \"/\" not in name and \"\\0\" not in name and name not in names, \"invalid tree entry\")\n        names.add(name)\n        require((mode, kind) in {(\"040000\", \"tree\"), (\"100644\", \"blob\"),\n                (\"100755\", \"blob\"), (\"120000\", \"blob\"), (\"160000\", \"commit\")}, \"unexpected Git mode\")\n        if kind == \"tree\":\n            tree(child)\n        elif kind == \"blob\":\n            blob(child)\n        raw_mode = \"40000\" if mode == \"040000\" else mode\n        pieces.append((raw_mode + \" \" + name).encode(\"utf-8\") + b\"\\0\" + bytes.fromhex(child))\n    install(identity, \"tree\", b\"\".join(pieces))\n\ndef identity_line(value):\n    name, email = value[\"name\"], value[\"email\"]\n    require(all(isinstance(s, str) and \"\\n\" not in s and \"\\r\" not in s and \"\\0\" not in s\n                for s in (name, email)), \"invalid commit identity\")\n    require(\"<\" not in name and \">\" not in name and \"<\" not in email and \">\" not in email,\n            \"invalid commit identity delimiter\")\n    date = datetime.datetime.fromisoformat(value[\"date\"].replace(\"Z\", \"+00:00\"))\n    require(date.tzinfo is not None, \"commit date lacks timezone\")\n    return name + \" <\" + email + \"> \" + str(int(date.timestamp())) + \" -0800\"\n\ndef commit(identity):\n    if present(identity, \"commit\"):\n        return\n    require(identity not in visiting, \"commit graph cycle\")\n    visiting.add(identity)\n    stats[\"commits\"] += 1\n    require(stats[\"commits\"] <= MAX_COMMITS, \"commit bound exceeded\")\n    value = api(\"/git/commits/\" + oid(identity))\n    require(value[\"sha\"] == identity and value[\"verification\"][\"reason\"] == \"unsigned\"\n            and value[\"verification\"][\"signature\"] is None, \"unsupported original commit encoding\")\n    parents = [oid(p[\"sha\"]) for p in value[\"parents\"]]\n    require(len(parents) == len(set(parents)) and len(parents) <= 8, \"invalid original parents\")\n    root_tree = oid(value[\"tree\"][\"sha\"])\n    message = value[\"message\"]\n    require(isinstance(message, str) and \"\\0\" not in message, \"invalid original message\")\n    raw = (\"tree \" + root_tree + \"\\n\"\n           + \"\".join(\"parent \" + parent + \"\\n\" for parent in parents)\n           + \"author \" + identity_line(value[\"author\"]) + \"\\n\"\n           + \"committer \" + identity_line(value[\"committer\"]) + \"\\n\\n\" + message).encode(\"utf-8\")\n    # This exact encoding was independently checked against three actual commits.\n    # Any different original encoding is a hard failure; no metadata is invented.\n    require(hashlib.sha1(b\"commit \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest() == identity,\n            \"original commit metadata does not reproduce exact bytes\")\n    for parent in parents:\n        commit(parent)\n    tree(root_tree)\n    install(identity, \"commit\", raw)\n    visiting.remove(identity)\n\ndef ref(branch, absent_ok=False):\n    value = api(\"/git/ref/heads/\" + urllib.parse.quote(branch, safe=\"/\"), absent_ok)\n    if value is None:\n        return None\n    require(value[\"ref\"] == \"refs/heads/\" + branch and value[\"object\"][\"type\"] == \"commit\",\n            \"unexpected reference response\")\n    return oid(value[\"object\"][\"sha\"])\n\ndef file_at(commit_id, path):\n    return git(\"show\", oid(commit_id) + \":\" + path).stdout\n\ndef main():\n    require(os.environ.get(\"GITHUB_ACTIONS\") == \"true\", \"Actions execution required\")\n    require(os.environ.get(\"GITHUB_REPOSITORY\") == REPO, \"repository mismatch\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\", \"push event required\")\n    require(os.environ.get(\"GITHUB_REF\") == \"refs/heads/\" + PUBLISHER_BRANCH, \"publisher branch mismatch\")\n    require(os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"repeated attempt prohibited\")\n    head = git(\"rev-parse\", \"HEAD\").stdout.strip().decode()\n    require(head == os.environ[\"GITHUB_SHA\"], \"checkout identity mismatch\")\n    expected_parent = oid(os.environ[\"EXPECTED_ACTIVATION_PARENT\"])\n    require(git(\"rev-parse\", \"HEAD^\").stdout.strip().decode() == expected_parent,\n            \"activation parent mismatch\")\n    require(git(\"diff\", \"--name-only\", expected_parent, \"HEAD\").stdout.decode().splitlines()\n            == [WORKFLOW_PATH], \"activation changed unrelated paths\")\n    require(git(\"show\", expected_parent + \":\" + SCRIPT_PATH).stdout\n            == Path(SCRIPT_PATH).read_bytes(), \"publisher script changed during activation\")\n    require(git(\"diff\", \"--exit-code\").returncode == 0, \"dirty checkout\")\n    remote = git(\"remote\", \"get-url\", \"origin\").stdout.decode().strip()\n    allowed_urls = (\"https://github.com/\" + REPO, \"https://github.com/\" + REPO + \".git\")\n    require(remote.rstrip(\"/\") in allowed_urls, \"unexpected Git fetch remote\")\n    push_urls = git(\"remote\", \"get-url\", \"--push\", \"--all\", \"origin\").stdout.decode().splitlines()\n    require(len(push_urls) == 1 and push_urls[0].rstrip(\"/\") in allowed_urls,\n            \"unexpected or multiple Git push remotes\")\n    require(ref(OWNED_BRANCH) == EXPECTED_OWNED, \"owned branch changed; no publication allowed\")\n    require(ref(ARCHIVE_BRANCH, True) is None, \"archive already exists; do not repeat publication\")\n    candidate_metadata = api(\"/git/commits/\" + CANDIDATE)\n    require(candidate_metadata[\"tree\"][\"sha\"] == CANDIDATE_TREE\n            and [p[\"sha\"] for p in candidate_metadata[\"parents\"]] == [EXPECTED_OWNED],\n            \"candidate graph mismatch\")\n    commit(CANDIDATE)\n    require(git(\"rev-parse\", CANDIDATE + \"^{tree}\").stdout.strip().decode() == CANDIDATE_TREE,\n            \"candidate tree mismatch\")\n    changed = git(\"diff\", \"--name-only\", EXPECTED_OWNED, CANDIDATE).stdout.decode().splitlines()\n    require(changed and all(path.startswith(PACKET) for path in changed), \"candidate scope mismatch\")\n    require(git(\"diff\", \"--exit-code\", EXPECTED_OWNED, CANDIDATE, \"--\", \"lean\", \"tools\", \".github\").returncode == 0,\n            \"canonical source tools or workflows changed\")\n    review_bytes = file_at(CANDIDATE, PACKET + \"ROOT_CONTROL_REVIEW.json\")\n    require(len(review_bytes) == 3745 and hashlib.sha256(review_bytes).hexdigest()\n            == \"a0a03a6a791505004060d2869ad054802e774e93aef93735b31506694adc494a\",\n            \"root review binding mismatch\")\n    review = json.loads(review_bytes)\n    require(review[\"status\"] == \"PASS\" and review[\"checks_failed\"] == 0, \"root review not passed\")\n    for binding in review[\"ancestry_checks\"]:\n        require(git(\"merge-base\", \"--is-ancestor\", oid(binding[\"commit\"]), CANDIDATE).returncode == 0,\n                \"original reviewed ancestry missing\")\n    scope = json.loads(file_at(CANDIDATE, PACKET + \"scope.json\"))\n    require(scope[\"status\"] == \"UNFROZEN\" and all(scope[k] is None for k in\n            (\"activation_base\", \"root_control_review\", \"source_snapshot_commit\")),\n            \"mathematical activation must remain inactive\")\n    pins = {\n        \"prepare_finite111_native_gate.py\": (58698, \"7b000852ca89cb044a4e45a6b7e22d70bcc5525ec9acd318ee0346a297c1fd98\"),\n        \"scope.json\": (6067, \"ec456ea50e47eae4bed3a70b61d60255e19a73379ae7c452d3c84bc0587e14f3\"),\n        \"research-serotine95-finite111-native.yml.txt\": (3022, \"2225fe0ffde889d07734f335f9b1a0c6c28dd8f3a8a68f822c0e5cf8070da0aa\"),\n        \"sources/OuterElevenNineJointTupleSets.lean.txt\": (25886, \"3e5f161f3d325a99bf3f048984ced2ef131634618b413dee841a08de3446e9cb\"),\n        \"sources/ImportedAudit.lean.txt\": (16290, \"17d8d00cab074b09cf72d3246caa5688f244142a9e067755e7880a77e2eda5d6\"),\n        \"reviews/Arithmetic.COMBINED_REVIEW.json\": (37851, \"96d92b44ab5b655ffef019d426a4e0f5f2f11230c77cbb5af59535cdec5e440c\")\n    }\n    for path, (size, digest) in pins.items():\n        data = file_at(CANDIDATE, PACKET + path)\n        require(len(data) == size and hashlib.sha256(data).hexdigest() == digest, \"reviewed file mismatch\")\n    require(ref(OWNED_BRANCH) == EXPECTED_OWNED, \"owned branch changed before archive publication\")\n    require(ref(ARCHIVE_BRANCH, True) is None, \"archive ref appeared; stop\")\n    hook_dir = Path(os.environ[\"RUNNER_TEMP\"]) / \"r95-exact-git-create-only-hooks\"\n    require(not hook_dir.exists() and not hook_dir.is_symlink(), \"hook directory already exists\")\n    hook_dir.mkdir(mode=0o700)\n    hook = hook_dir / \"pre-push\"\n    hook_source = (\n        \"#!/usr/bin/env python3\\n\"\n        \"import sys\\n\"\n        \"expected = \" + repr(CANDIDATE) + \"\\n\"\n        \"target = \" + repr(\"refs/heads/\" + ARCHIVE_BRANCH) + \"\\n\"\n        \"urls = \" + repr(allowed_urls) + \"\\n\"\n        \"lines = sys.stdin.read().splitlines()\\n\"\n        \"ok = len(sys.argv) == 3 and sys.argv[1] == 'origin' and sys.argv[2].rstrip('/') in urls\\n\"\n        \"ok = ok and len(lines) == 1\\n\"\n        \"fields = lines[0].split() if len(lines) == 1 else []\\n\"\n        \"ok = ok and len(fields) == 4 and fields[1] == expected and fields[2] == target and fields[3] == '0' * 40\\n\"\n        \"if not ok:\\n\"\n        \"    print('Refusing push: exact single new archival ref required', file=sys.stderr)\\n\"\n        \"    sys.exit(1)\\n\"\n    )\n    hook.write_text(hook_source, encoding=\"utf-8\")\n    hook.chmod(0o700)\n    result = git(\"-c\", \"core.hooksPath=\" + str(hook_dir), \"push\", \"--porcelain\", \"origin\",\n                 CANDIDATE + \":refs/heads/\" + ARCHIVE_BRANCH)\n    require(ref(ARCHIVE_BRANCH) == CANDIDATE, \"archive publication readback mismatch\")\n    require(ref(OWNED_BRANCH) == EXPECTED_OWNED, \"owned branch changed independently\")\n    receipt = {\"schema\": \"p196-r95-exact-git-archive-publication-v1\", \"status\": \"PASS\",\n               \"candidate\": CANDIDATE, \"candidate_tree\": CANDIDATE_TREE, \"archive_branch\": ARCHIVE_BRANCH,\n               \"owned_branch_unchanged\": EXPECTED_OWNED, \"objects\": stats, \"changed_paths\": changed,\n               \"source_edits\": 0, \"lean_calls\": 0, \"native_proof_calls\": 0, \"force_pushes\": 0,\n               \"owned_ref_updates\": 0, \"mathematical_acceptance\": None,\n               \"push_stdout\": result.stdout.decode(\"utf-8\", \"replace\")}\n    receipt_path.write_text(json.dumps(receipt, indent=2) + \"\\n\")\n    print(json.dumps(receipt, sort_keys=True), flush=True)\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except BaseException as error:\n        receipt_path.write_text(json.dumps({\"status\": \"FAILED\", \"candidate\": CANDIDATE,\n            \"objects\": stats, \"error_type\": type(error).__name__, \"error\": str(error),\n            \"lean_calls\": 0, \"mathematical_acceptance\": None}, indent=2) + \"\\n\")\n        raise\n",
+  "original_baseline_workflow": "name: Publish one reviewed Serotine95 Git object graph\non:\n  push:\n    branches: [research/serotine95-publication-recovery-20261224]\npermissions:\n  contents: write\nconcurrency:\n  group: p196-serotine95-exact-git-publication\n  cancel-in-progress: false\njobs:\n  archive-reviewed-git:\n    runs-on: ubuntu-latest\n    timeout-minutes: 20\n    env:\n      EXPECTED_ACTIVATION_PARENT: \"78a9b6ebf229a5c69af29d0707cc469f44b9e88e\"\n      PUBLISHER_REVIEW_SHA256: \"5c37de1f0dfd028ee74c61a9884c8e85d40a4b33823d1bcfa8ff781a83d8449b\"\n      PYTHONDONTWRITEBYTECODE: \"1\"\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n          persist-credentials: true\n      - name: Check exact reviewed publisher bytes and Python syntax\n        run: |\n          set -euo pipefail\n          python3 -I - <<'PY'\n          import hashlib, os, pathlib, re\n          prefix = pathlib.Path(\"research/checkpoints/serotine95-finite111-publication\")\n          source = (prefix / \"publish_exact_git_objects.py\").read_bytes()\n          assert len(source) == 15527\n          assert hashlib.sha256(source).hexdigest() == \"8915fb6ae293315612c008323ce65e50d1687a9c1035a5f94f26059e6ef7d0fc\"\n          pin = os.environ[\"PUBLISHER_REVIEW_SHA256\"]\n          assert re.fullmatch(\"[0-9a-f]{64}\", pin)\n          assert hashlib.sha256((prefix / \"INDEPENDENT_REVIEW.json\").read_bytes()).hexdigest() == pin\n          assert re.fullmatch(\"[0-9a-f]{40}\", os.environ[\"EXPECTED_ACTIVATION_PARENT\"])\n          PY\n          python3 -I -X pycache_prefix=\"$RUNNER_TEMP/r95-publisher-pycache\" -m py_compile research/checkpoints/serotine95-finite111-publication/publish_exact_git_objects.py\n      - name: Preserve original Git identities on one new archive ref\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          set -euo pipefail\n          ulimit -v 8388608\n          ulimit -t 900\n          R95_PUBLICATION_CPU=\"$(python3 -I -c 'import os; print(min(os.sched_getaffinity(0)))')\"\n          taskset -c \"$R95_PUBLICATION_CPU\" timeout --signal=TERM --kill-after=10s 900 python3 -I -u research/checkpoints/serotine95-finite111-publication/publish_exact_git_objects.py\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with:\n          name: serotine95-exact-git-publication-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/r95-exact-git-publication.json\n          if-no-files-found: warn\n          retention-days: 90\n",
+  "independent_helper_delta": {
+    "patches": [
+      {
+        "label": "OWNED_BRANCH",
+        "old": "OWNED_BRANCH = \"research/serotine95-finite111-reviewed-20261224\"",
+        "new": "OWNED_BRANCH = \"research/serotine95-first-hit-start-reviewed-20261224\""
+      },
+      {
+        "label": "EXPECTED_OWNED",
+        "old": "EXPECTED_OWNED = \"9129af656f88c76ce5e956a9c687cab9c619168c\"",
+        "new": "EXPECTED_OWNED = \"UNBOUND_EXPECTED_OWNED\""
+      },
+      {
+        "label": "CANDIDATE",
+        "old": "CANDIDATE = \"968b2436b6b02612d4ccb87d9a77d2dab32bd1dd\"",
+        "new": "CANDIDATE = \"UNBOUND_CANDIDATE\""
+      },
+      {
+        "label": "CANDIDATE_TREE",
+        "old": "CANDIDATE_TREE = \"4a38da19b3fa1927f5020973ece265cda7fd0ce5\"",
+        "new": "CANDIDATE_TREE = \"UNBOUND_CANDIDATE_TREE\""
+      },
+      {
+        "label": "ORIGINAL_PACKET",
+        "old": "ORIGINAL_PACKET = \"9129af656f88c76ce5e956a9c687cab9c619168c\"",
+        "new": "ORIGINAL_PACKET = \"UNBOUND_ORIGINAL_PACKET\""
+      },
+      {
+        "label": "ARCHIVE_BRANCH",
+        "old": "ARCHIVE_BRANCH = \"research/serotine95-finite111-published-968b2436\"",
+        "new": "ARCHIVE_BRANCH = \"UNBOUND_ARCHIVE_BRANCH\""
+      },
+      {
+        "label": "PACKET",
+        "old": "PACKET = \"research/checkpoints/serotine95-finite111-native-gate/\"",
+        "new": "PACKET = \"research/checkpoints/serotine95-first-hit-start-native-gate/\""
+      },
+      {
+        "label": "SCRIPT_PATH",
+        "old": "SCRIPT_PATH = \"research/checkpoints/serotine95-finite111-publication/publish_exact_git_objects.py\"",
+        "new": "SCRIPT_PATH = \"research/checkpoints/serotine95-first-hit-start-publication/publish_exact_git_objects.py\""
+      },
+      {
+        "label": "exact_three_archive_additions",
+        "old": "    require(changed and all(path.startswith(PACKET) for path in changed), \"candidate scope mismatch\")\n",
+        "new": "    archives = {\n        \"original-control4-evidence.zip\": (\"e603333896453fc942ca3ed46e2487550e8e967e\", 7221277, \"f1ba2889b2cfa7af4a70fe5f926ab16c88d63b1490c21c6874e868373bf7df87\"),\n        \"original-temporal-evidence.tar.gz\": (\"6467eac5e5b75e570a1fa647ad5c7d852dc73e4d\", 1582581, \"daff9ff5ec7bb9806805582bcc65220501ec89814e7e68c7da230d587be469ac\"),\n        \"original92-actual-evidence.tar.gz\": (\"1f70556031ef5f7113c9a85e8c8b6829f9af1c4f\", 5577941, \"2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8\"),\n    }\n    expected_paths = sorted(PACKET + path for path in archives)\n    require(changed == expected_paths, \"candidate must add exactly the three original archive paths\")\n    require(git(\"diff\", \"--name-status\", EXPECTED_OWNED, CANDIDATE).stdout.decode().splitlines()\n            == [\"A\\t\" + path for path in expected_paths], \"candidate archive changes must be additions only\")\n    for path, (identity, size, digest) in archives.items():\n        full_path = PACKET + path\n        require(git(\"rev-parse\", CANDIDATE + \":\" + full_path).stdout.strip().decode() == identity,\n                \"original archive Git identity mismatch\")\n        data = file_at(CANDIDATE, full_path)\n        require(len(data) == size and hashlib.sha256(data).hexdigest() == digest,\n                \"original archive bytes mismatch\")\n"
+      },
+      {
+        "label": "unbound_root_review_size_hash",
+        "old": "    require(len(review_bytes) == 3745 and hashlib.sha256(review_bytes).hexdigest()\n            == \"a0a03a6a791505004060d2869ad054802e774e93aef93735b31506694adc494a\",\n            \"root review binding mismatch\")\n",
+        "new": "    require(len(review_bytes) == \"UNBOUND_ROOT_REVIEW_BYTES\" and hashlib.sha256(review_bytes).hexdigest()\n            == \"UNBOUND_ROOT_REVIEW_SHA256\",\n            \"root review binding mismatch\")\n"
+      },
+      {
+        "label": "root_review_blockers_contract",
+        "old": "    require(review[\"status\"] == \"PASS\" and review[\"checks_failed\"] == 0, \"root review not passed\")\n",
+        "new": "    require(review[\"status\"] == \"PASS\" and review[\"checks_failed\"] == 0\n            and review[\"blockers\"] == [], \"root review not passed\")\n"
+      },
+      {
+        "label": "actual_native_scope_contract",
+        "old": "    require(scope[\"status\"] == \"UNFROZEN\" and all(scope[k] is None for k in\n            (\"activation_base\", \"root_control_review\", \"source_snapshot_commit\")),\n            \"mathematical activation must remain inactive\")\n",
+        "new": "    require(scope[\"status\"] == \"UNFROZEN\" and all(scope[k] is None for k in\n            (\"activation_base\", \"root_control_review\")),\n            \"mathematical activation must remain inactive\")\n    require(scope[\"source_snapshot_commit\"] == \"f3878005c0b8aecf86444cb88395847c5516e361\"\n            and scope[\"activation_branch\"] == OWNED_BRANCH, \"actual source snapshot or native branch mismatch\")\n    require(scope[\"new_module_count\"] == 1 and scope[\"new_endpoint_count\"] == 2\n            and scope[\"native_stage_count\"] == 3 and scope[\"old_module_count\"] == 4,\n            \"actual first-hit native scope mismatch\")\n    require(all(scope[key] == 0 for key in\n            (\"old_builds\", \"old_replays\", \"new_tool_builds\", \"new_trace_files\", \"new_ledger_entries\")),\n            \"old native or fabricated provenance prohibited\")\n"
+      },
+      {
+        "label": "exact_native_input_pins",
+        "old": "    pins = {\n        \"prepare_finite111_native_gate.py\": (58698, \"7b000852ca89cb044a4e45a6b7e22d70bcc5525ec9acd318ee0346a297c1fd98\"),\n        \"scope.json\": (6067, \"ec456ea50e47eae4bed3a70b61d60255e19a73379ae7c452d3c84bc0587e14f3\"),\n        \"research-serotine95-finite111-native.yml.txt\": (3022, \"2225fe0ffde889d07734f335f9b1a0c6c28dd8f3a8a68f822c0e5cf8070da0aa\"),\n        \"sources/OuterElevenNineJointTupleSets.lean.txt\": (25886, \"3e5f161f3d325a99bf3f048984ced2ef131634618b413dee841a08de3446e9cb\"),\n        \"sources/ImportedAudit.lean.txt\": (16290, \"17d8d00cab074b09cf72d3246caa5688f244142a9e067755e7880a77e2eda5d6\"),\n        \"reviews/Arithmetic.COMBINED_REVIEW.json\": (37851, \"96d92b44ab5b655ffef019d426a4e0f5f2f11230c77cbb5af59535cdec5e440c\")\n    }\n",
+        "new": "    pins = {\n        \"prepare_first_hit_start_native_gate.py\": (58813, \"b000338244c7e6dc74057c8a211f8aa8b51e45199dc4bed5bff01f1ccf851588\"),\n        \"scope.json\": (5009, \"a09b5a825e7f463f4833ee3f9192293fb936d814e146d86326465e2a5675ef9c\"),\n        \"research-serotine95-first-hit-start-native.yml.txt\": (3137, \"fbdb7c817aba6f0afced25989072d78d810f978a2941868ebc79c9f85321f1fa\"),\n        \"sources/OuterElevenNineActualFirstHitStart.lean.txt\": (2703, \"7ae340c3745f8994a316cd4da6c57b26be4948b19748cddee8d7c1b3d361d56c\"),\n        \"sources/ImportedAudit.lean.txt\": (1360, \"8e1f38ec9bd347d41629e9e14ceeae3f8fa2281a3d66271e2108c08cf0e2926c\"),\n        \"reviews/ActualFirstHit.COMBINED_REVIEW.json\": (10033, \"6285a5c7cac45a8e8b78e64eac9419a0c3c2d44258a5bbc324bbcae0fee07fcc\"),\n        \"SOURCE_MANIFEST.json\": (16002, \"46300dbd722ba12e3603aa201ae2642b5f435ffe05530fe868eaaf570873d0c8\")\n    }\n"
+      }
+    ],
+    "forward_exact": true,
+    "inverse_exact": true
+  },
+  "independent_workflow_delta": {
+    "patches": [
+      {
+        "line": 15,
+        "old": "      EXPECTED_ACTIVATION_PARENT: \"78a9b6ebf229a5c69af29d0707cc469f44b9e88e\"",
+        "new": "      EXPECTED_ACTIVATION_PARENT: \"UNBOUND_EXPECTED_ACTIVATION_PARENT\""
+      },
+      {
+        "line": 16,
+        "old": "      PUBLISHER_REVIEW_SHA256: \"5c37de1f0dfd028ee74c61a9884c8e85d40a4b33823d1bcfa8ff781a83d8449b\"",
+        "new": "      PUBLISHER_REVIEW_SHA256: \"UNBOUND_PUBLISHER_REVIEW_SHA256\""
+      },
+      {
+        "line": 28,
+        "old": "          prefix = pathlib.Path(\"research/checkpoints/serotine95-finite111-publication\")",
+        "new": "          prefix = pathlib.Path(\"research/checkpoints/serotine95-first-hit-start-publication\")"
+      },
+      {
+        "line": 30,
+        "old": "          assert len(source) == 15527",
+        "new": "          assert len(source) == \"UNBOUND_FINAL_PUBLISHER_BYTES\""
+      },
+      {
+        "line": 31,
+        "old": "          assert hashlib.sha256(source).hexdigest() == \"8915fb6ae293315612c008323ce65e50d1687a9c1035a5f94f26059e6ef7d0fc\"",
+        "new": "          assert hashlib.sha256(source).hexdigest() == \"UNBOUND_FINAL_PUBLISHER_SHA256\""
+      },
+      {
+        "line": 37,
+        "old": "          python3 -I -X pycache_prefix=\"$RUNNER_TEMP/r95-publisher-pycache\" -m py_compile research/checkpoints/serotine95-finite111-publication/publish_exact_git_objects.py",
+        "new": "          python3 -I -X pycache_prefix=\"$RUNNER_TEMP/r95-publisher-pycache\" -m py_compile research/checkpoints/serotine95-first-hit-start-publication/publish_exact_git_objects.py"
+      },
+      {
+        "line": 46,
+        "old": "          taskset -c \"$R95_PUBLICATION_CPU\" timeout --signal=TERM --kill-after=10s 900 python3 -I -u research/checkpoints/serotine95-finite111-publication/publish_exact_git_objects.py",
+        "new": "          taskset -c \"$R95_PUBLICATION_CPU\" timeout --signal=TERM --kill-after=10s 900 python3 -I -u research/checkpoints/serotine95-first-hit-start-publication/publish_exact_git_objects.py"
+      }
+    ],
+    "forward_exact": true,
+    "inverse_exact": true
+  },
+  "author_delta": {
+    "schema": "p196-first-hit-publisher-exact-positional-delta-v1",
+    "status": "UNBOUND_PREPARATION",
+    "baseline": {
+      "source_commit": "3d9f427abcdc0e811802a3d0f30765241dd2e58c",
+      "source_path": "research/checkpoints/serotine95-finite111-publication/publish_exact_git_objects.py",
+      "source": {
+        "bytes": 15527,
+        "sha256": "8915fb6ae293315612c008323ce65e50d1687a9c1035a5f94f26059e6ef7d0fc",
+        "git_blob": "a3457744400148aa49d894d78576c111e4f35103"
+      },
+      "workflow_commit": "593ec68a25b9f1bfde1adf374a2d11af0b816255",
+      "workflow_path": ".github/workflows/research-serotine95-publish-exact-git.yml",
+      "workflow": {
+        "bytes": 2465,
+        "sha256": "a07be63c48ecffe179baf374f6481dc54b951c177b5cfbf04dcc5015e2d98b03",
+        "git_blob": "55d87313c249221375dfbb29488716f03bf168ec"
+      }
+    },
+    "revised": {
+      "source_snapshot_commit": "c279ad74ae3af77cd3523bf81269052b70453156",
+      "helper": {
+        "path": "publish_exact_git_objects.py",
+        "bytes": 17425,
+        "sha256": "6b03cbb3f28eb978a7dd7ffdcf4d223fe4c15b162553691faaa708c80e440264",
+        "git_blob": "14446be85ab3fb712f096f7f501eca25df47de2b"
+      },
+      "workflow": {
+        "path": "research-serotine95-publish-exact-git.yml.txt",
+        "bytes": 2436,
+        "sha256": "2875b34c84f056c1668bc0a102ab6a62e5b14a7857a1c70dcf43f792249c41df",
+        "git_blob": "e40c75b69c7091ae2aa33fdf11d5426e5c802486"
+      }
+    },
+    "helper_patch_count": 13,
+    "workflow_patch_count": 7,
+    "helper_patches": [
+      {
+        "label": "owned-branch",
+        "original_offset": 403,
+        "old": "OWNED_BRANCH = \"research/serotine95-finite111-reviewed-20261224\"",
+        "new": "OWNED_BRANCH = \"research/serotine95-first-hit-start-reviewed-20261224\"",
+        "revised_offset": 403,
+        "original_byte_offset": 403,
+        "revised_byte_offset": 403
+      },
+      {
+        "label": "unbound-reviewed-owned-head",
+        "original_offset": 539,
+        "old": "EXPECTED_OWNED = \"9129af656f88c76ce5e956a9c687cab9c619168c\"",
+        "new": "EXPECTED_OWNED = \"UNBOUND_EXPECTED_OWNED\"",
+        "revised_offset": 545,
+        "original_byte_offset": 539,
+        "revised_byte_offset": 545
+      },
+      {
+        "label": "unbound-final-candidate",
+        "original_offset": 599,
+        "old": "CANDIDATE = \"968b2436b6b02612d4ccb87d9a77d2dab32bd1dd\"",
+        "new": "CANDIDATE = \"UNBOUND_CANDIDATE\"",
+        "revised_offset": 587,
+        "original_byte_offset": 599,
+        "revised_byte_offset": 587
+      },
+      {
+        "label": "unbound-final-tree",
+        "original_offset": 654,
+        "old": "CANDIDATE_TREE = \"4a38da19b3fa1927f5020973ece265cda7fd0ce5\"",
+        "new": "CANDIDATE_TREE = \"UNBOUND_CANDIDATE_TREE\"",
+        "revised_offset": 619,
+        "original_byte_offset": 654,
+        "revised_byte_offset": 619
+      },
+      {
+        "label": "unbound-reviewed-base",
+        "original_offset": 714,
+        "old": "ORIGINAL_PACKET = \"9129af656f88c76ce5e956a9c687cab9c619168c\"",
+        "new": "ORIGINAL_PACKET = \"UNBOUND_ORIGINAL_PACKET\"",
+        "revised_offset": 661,
+        "original_byte_offset": 714,
+        "revised_byte_offset": 661
+      },
+      {
+        "label": "unbound-create-only-archive",
+        "original_offset": 775,
+        "old": "ARCHIVE_BRANCH = \"research/serotine95-finite111-published-968b2436\"",
+        "new": "ARCHIVE_BRANCH = \"UNBOUND_ARCHIVE_BRANCH\"",
+        "revised_offset": 705,
+        "original_byte_offset": 775,
+        "revised_byte_offset": 705
+      },
+      {
+        "label": "native-packet-prefix",
+        "original_offset": 843,
+        "old": "PACKET = \"research/checkpoints/serotine95-finite111-native-gate/\"",
+        "new": "PACKET = \"research/checkpoints/serotine95-first-hit-start-native-gate/\"",
+        "revised_offset": 747,
+        "original_byte_offset": 843,
+        "revised_byte_offset": 747
+      },
+      {
+        "label": "publisher-script-path",
+        "original_offset": 909,
+        "old": "SCRIPT_PATH = \"research/checkpoints/serotine95-finite111-publication/publish_exact_git_objects.py\"",
+        "new": "SCRIPT_PATH = \"research/checkpoints/serotine95-first-hit-start-publication/publish_exact_git_objects.py\"",
+        "revised_offset": 819,
+        "original_byte_offset": 909,
+        "revised_byte_offset": 819
+      },
+      {
+        "label": "exact-three-original-archive-additions",
+        "original_offset": 10784,
+        "old": "    require(changed and all(path.startswith(PACKET) for path in changed), \"candidate scope mismatch\")\n",
+        "new": "    archives = {\n        \"original-control4-evidence.zip\": (\"e603333896453fc942ca3ed46e2487550e8e967e\", 7221277, \"f1ba2889b2cfa7af4a70fe5f926ab16c88d63b1490c21c6874e868373bf7df87\"),\n        \"original-temporal-evidence.tar.gz\": (\"6467eac5e5b75e570a1fa647ad5c7d852dc73e4d\", 1582581, \"daff9ff5ec7bb9806805582bcc65220501ec89814e7e68c7da230d587be469ac\"),\n        \"original92-actual-evidence.tar.gz\": (\"1f70556031ef5f7113c9a85e8c8b6829f9af1c4f\", 5577941, \"2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8\"),\n    }\n    expected_paths = sorted(PACKET + path for path in archives)\n    require(changed == expected_paths, \"candidate must add exactly the three original archive paths\")\n    require(git(\"diff\", \"--name-status\", EXPECTED_OWNED, CANDIDATE).stdout.decode().splitlines()\n            == [\"A\\t\" + path for path in expected_paths], \"candidate archive changes must be additions only\")\n    for path, (identity, size, digest) in archives.items():\n        full_path = PACKET + path\n        require(git(\"rev-parse\", CANDIDATE + \":\" + full_path).stdout.strip().decode() == identity,\n                \"original archive Git identity mismatch\")\n        data = file_at(CANDIDATE, full_path)\n        require(len(data) == size and hashlib.sha256(data).hexdigest() == digest,\n                \"original archive bytes mismatch\")\n",
+        "revised_offset": 10700,
+        "original_byte_offset": 10784,
+        "revised_byte_offset": 10700
+      },
+      {
+        "label": "unbound-genuine-root-review-bytes",
+        "original_offset": 11137,
+        "old": "    require(len(review_bytes) == 3745 and hashlib.sha256(review_bytes).hexdigest()\n            == \"a0a03a6a791505004060d2869ad054802e774e93aef93735b31506694adc494a\",",
+        "new": "    require(len(review_bytes) == \"UNBOUND_ROOT_REVIEW_BYTES\" and hashlib.sha256(review_bytes).hexdigest()\n            == \"UNBOUND_ROOT_REVIEW_SHA256\",",
+        "revised_offset": 12277,
+        "original_byte_offset": 11137,
+        "revised_byte_offset": 12277
+      },
+      {
+        "label": "actual-root-review-schema",
+        "original_offset": 11385,
+        "old": "    require(review[\"status\"] == \"PASS\" and review[\"checks_failed\"] == 0, \"root review not passed\")",
+        "new": "    require(review[\"status\"] == \"PASS\" and review[\"checks_failed\"] == 0\n            and review[\"blockers\"] == [], \"root review not passed\")",
+        "revised_offset": 12510,
+        "original_byte_offset": 11385,
+        "revised_byte_offset": 12510
+      },
+      {
+        "label": "actual-unfrozen-scope-with-real-source-snapshot",
+        "original_offset": 11753,
+        "old": "    require(scope[\"status\"] == \"UNFROZEN\" and all(scope[k] is None for k in\n            (\"activation_base\", \"root_control_review\", \"source_snapshot_commit\")),\n            \"mathematical activation must remain inactive\")\n",
+        "new": "    require(scope[\"status\"] == \"UNFROZEN\" and all(scope[k] is None for k in\n            (\"activation_base\", \"root_control_review\")),\n            \"mathematical activation must remain inactive\")\n    require(scope[\"source_snapshot_commit\"] == \"f3878005c0b8aecf86444cb88395847c5516e361\"\n            and scope[\"activation_branch\"] == OWNED_BRANCH, \"actual source snapshot or native branch mismatch\")\n    require(scope[\"new_module_count\"] == 1 and scope[\"new_endpoint_count\"] == 2\n            and scope[\"native_stage_count\"] == 3 and scope[\"old_module_count\"] == 4,\n            \"actual first-hit native scope mismatch\")\n    require(all(scope[key] == 0 for key in\n            (\"old_builds\", \"old_replays\", \"new_tool_builds\", \"new_trace_files\", \"new_ledger_entries\")),\n            \"old native or fabricated provenance prohibited\")\n",
+        "revised_offset": 12919,
+        "original_byte_offset": 11753,
+        "revised_byte_offset": 12919
+      },
+      {
+        "label": "fixed-authentic-native-packet-pins",
+        "original_offset": 11972,
+        "old": "    pins = {\n        \"prepare_finite111_native_gate.py\": (58698, \"7b000852ca89cb044a4e45a6b7e22d70bcc5525ec9acd318ee0346a297c1fd98\"),\n        \"scope.json\": (6067, \"ec456ea50e47eae4bed3a70b61d60255e19a73379ae7c452d3c84bc0587e14f3\"),\n        \"research-serotine95-finite111-native.yml.txt\": (3022, \"2225fe0ffde889d07734f335f9b1a0c6c28dd8f3a8a68f822c0e5cf8070da0aa\"),\n        \"sources/OuterElevenNineJointTupleSets.lean.txt\": (25886, \"3e5f161f3d325a99bf3f048984ced2ef131634618b413dee841a08de3446e9cb\"),\n        \"sources/ImportedAudit.lean.txt\": (16290, \"17d8d00cab074b09cf72d3246caa5688f244142a9e067755e7880a77e2eda5d6\"),\n        \"reviews/Arithmetic.COMBINED_REVIEW.json\": (37851, \"96d92b44ab5b655ffef019d426a4e0f5f2f11230c77cbb5af59535cdec5e440c\")\n    }\n",
+        "new": "    pins = {\n        \"prepare_first_hit_start_native_gate.py\": (58813, \"b000338244c7e6dc74057c8a211f8aa8b51e45199dc4bed5bff01f1ccf851588\"),\n        \"scope.json\": (5009, \"a09b5a825e7f463f4833ee3f9192293fb936d814e146d86326465e2a5675ef9c\"),\n        \"research-serotine95-first-hit-start-native.yml.txt\": (3137, \"fbdb7c817aba6f0afced25989072d78d810f978a2941868ebc79c9f85321f1fa\"),\n        \"sources/OuterElevenNineActualFirstHitStart.lean.txt\": (2703, \"7ae340c3745f8994a316cd4da6c57b26be4948b19748cddee8d7c1b3d361d56c\"),\n        \"sources/ImportedAudit.lean.txt\": (1360, \"8e1f38ec9bd347d41629e9e14ceeae3f8fa2281a3d66271e2108c08cf0e2926c\"),\n        \"reviews/ActualFirstHit.COMBINED_REVIEW.json\": (10033, \"6285a5c7cac45a8e8b78e64eac9419a0c3c2d44258a5bbc324bbcae0fee07fcc\"),\n        \"SOURCE_MANIFEST.json\": (16002, \"46300dbd722ba12e3603aa201ae2642b5f435ffe05530fe868eaaf570873d0c8\")\n    }\n",
+        "revised_offset": 13742,
+        "original_byte_offset": 11972,
+        "revised_byte_offset": 13742
+      }
+    ],
+    "workflow_patches": [
+      {
+        "label": "unbound-immediate-activation-parent",
+        "original_offset": 348,
+        "old": "EXPECTED_ACTIVATION_PARENT: \"78a9b6ebf229a5c69af29d0707cc469f44b9e88e\"",
+        "new": "EXPECTED_ACTIVATION_PARENT: \"UNBOUND_EXPECTED_ACTIVATION_PARENT\"",
+        "revised_offset": 348,
+        "original_byte_offset": 348,
+        "revised_byte_offset": 348
+      },
+      {
+        "label": "unbound-authentic-publisher-review",
+        "original_offset": 425,
+        "old": "PUBLISHER_REVIEW_SHA256: \"5c37de1f0dfd028ee74c61a9884c8e85d40a4b33823d1bcfa8ff781a83d8449b\"",
+        "new": "PUBLISHER_REVIEW_SHA256: \"UNBOUND_PUBLISHER_REVIEW_SHA256\"",
+        "revised_offset": 419,
+        "original_byte_offset": 425,
+        "revised_byte_offset": 419
+      },
+      {
+        "label": "publisher-prefix",
+        "original_offset": 889,
+        "old": "research/checkpoints/serotine95-finite111-publication",
+        "new": "research/checkpoints/serotine95-first-hit-start-publication",
+        "revised_offset": 850,
+        "original_byte_offset": 889,
+        "revised_byte_offset": 850
+      },
+      {
+        "label": "unbound-final-bound-helper-size",
+        "original_offset": 1029,
+        "old": "assert len(source) == 15527",
+        "new": "assert len(source) == \"UNBOUND_FINAL_PUBLISHER_BYTES\"",
+        "revised_offset": 996,
+        "original_byte_offset": 1029,
+        "revised_byte_offset": 996
+      },
+      {
+        "label": "unbound-final-bound-helper-digest",
+        "original_offset": 1067,
+        "old": "assert hashlib.sha256(source).hexdigest() == \"8915fb6ae293315612c008323ce65e50d1687a9c1035a5f94f26059e6ef7d0fc\"",
+        "new": "assert hashlib.sha256(source).hexdigest() == \"UNBOUND_FINAL_PUBLISHER_SHA256\"",
+        "revised_offset": 1060,
+        "original_byte_offset": 1067,
+        "revised_byte_offset": 1060
+      },
+      {
+        "label": "publisher-prefix",
+        "original_offset": 1577,
+        "old": "research/checkpoints/serotine95-finite111-publication",
+        "new": "research/checkpoints/serotine95-first-hit-start-publication",
+        "revised_offset": 1536,
+        "original_byte_offset": 1577,
+        "revised_byte_offset": 1536
+      },
+      {
+        "label": "publisher-prefix",
+        "original_offset": 2081,
+        "old": "research/checkpoints/serotine95-finite111-publication",
+        "new": "research/checkpoints/serotine95-first-hit-start-publication",
+        "revised_offset": 2046,
+        "original_byte_offset": 2081,
+        "revised_byte_offset": 2046
+      }
+    ],
+    "whole_forward_inverse_helper": true,
+    "whole_forward_inverse_workflow": true,
+    "unchanged_nonmain_callables": [
+      {
+        "name": "require",
+        "bytes": 74,
+        "sha256": "51c0069e38da044bd603bd71cdab3942a2164718a1630b658ae4dd60e40247b3",
+        "git_blob": "9c00484f1a48589045370d7e446017e4ca2256a4",
+        "byte_identical": true
+      },
+      {
+        "name": "oid",
+        "bytes": 142,
+        "sha256": "8c63b90da634009056eeb14b1ed48d43c416b5259efc90843cdf8bfd1a9f877e",
+        "git_blob": "8124305a82ad3883a0c57f314fcd2821652293cf",
+        "byte_identical": true
+      },
+      {
+        "name": "git",
+        "bytes": 466,
+        "sha256": "c5f2d30786e25e55a22ee37c0b71111ee7a5171e4d568063717f0579dac71cff",
+        "git_blob": "1eeb5fd6425734da5dbfe54b572fc72bc3fe5132",
+        "byte_identical": true
+      },
+      {
+        "name": "NoRedirect.redirect_request",
+        "bytes": 182,
+        "sha256": "9cce3c485af0275b2b969a95e042e9e2e2a2387955543c0f8ed8bc5462885a0f",
+        "git_blob": "36670a8c76c05f89d2d7d898eb545a5badc0cf8f",
+        "byte_identical": true
+      },
+      {
+        "name": "api",
+        "bytes": 968,
+        "sha256": "8f2d5fea5bdb2b353a692e9239e982e5becf49017fe82d7d88ba644bc3869853",
+        "git_blob": "0ad4d981f778c5cfd0558fa6bbfd6c2d1530ad60",
+        "byte_identical": true
+      },
+      {
+        "name": "present",
+        "bytes": 253,
+        "sha256": "a9a63aa5630af2113d10bd1c8da54611fe08baa9cef2ec34de25b72774a71356",
+        "git_blob": "7d5c96924d0c5a65cd82581bf2576e8155218841",
+        "byte_identical": true
+      },
+      {
+        "name": "install",
+        "bytes": 585,
+        "sha256": "ac985578b1f4397ab7b67cd1bf1737581cef1fe6326d2bbb2ad8a8c185091f9e",
+        "git_blob": "b73fb6993ca908bee2306780b49739e7090d82f5",
+        "byte_identical": true
+      },
+      {
+        "name": "blob",
+        "bytes": 588,
+        "sha256": "fb7a0a3dc56fbe6a7055b8ee287abd7e6b5a4a76e3462b6e2e43a7ae92f8a0b3",
+        "git_blob": "92e70d1ad429ca65b449107786cc80070a54ec0f",
+        "byte_identical": true
+      },
+      {
+        "name": "tree",
+        "bytes": 1146,
+        "sha256": "1935def0aaaffc300c09bb0074bf59e5df64d49fc3c9757aff39ad9ed4201af9",
+        "git_blob": "e20354524f3eb4a422647814ebfaa1933d6fbff4",
+        "byte_identical": true
+      },
+      {
+        "name": "identity_line",
+        "bytes": 598,
+        "sha256": "53945ed67330bc194ab210a915b15a09a87c0eadf79a3fe2b559627837b2f2b5",
+        "git_blob": "7fed087565b3b9b056daa103acfeff5c52386f14",
+        "byte_identical": true
+      },
+      {
+        "name": "commit",
+        "bytes": 1551,
+        "sha256": "659cdaa99d47eb5701e5f21ba0359481e219e0df7e39b5dd2cc7cffdafd088e9",
+        "git_blob": "52f2ab77a1746cb267ffb4166e3a55d13ff23a73",
+        "byte_identical": true
+      },
+      {
+        "name": "ref",
+        "bytes": 338,
+        "sha256": "fa4045f7a0cf629b7080d608b06d710de81965e483679ab5962e158eca19d716",
+        "git_blob": "44704a076bb8706541a9c27c76600c2102687b79",
+        "byte_identical": true
+      },
+      {
+        "name": "file_at",
+        "bytes": 90,
+        "sha256": "aaf446a73f7087a4ee56ad41639aef00aaee99beb1f2af1993693bc8e047419f",
+        "git_blob": "b47d0475af620cc9adedbbe3aa43323c17a643a3",
+        "byte_identical": true
+      }
+    ],
+    "unchanged_regions": {
+      "engine": {
+        "bytes": 7031,
+        "sha256": "62af773a2248b1df6517e3bc69ef0b9b32b888d163b36035da33b29c276bfc7c",
+        "git_blob": "d468cc20e7048293b591ab0b28f1678190600268"
+      },
+      "tail": {
+        "bytes": 2601,
+        "sha256": "122ae44077a1c5560b9d26c542c694135cea0f2ab90a71926050b95ba9d7bcd4",
+        "git_blob": "cdaa3e82013c4dee209db28bc3f33e404500c320"
+      },
+      "limits": {
+        "bytes": 315,
+        "sha256": "9d74d3860e1224bad0c6b27c5e7f0cef707a040dd0b93f099fb4056680129f3d",
+        "git_blob": "b90445d68da54b19de3d1348f557b5e7d2ed3970"
+      }
+    },
+    "changed_semantics": [
+      "Case constants remain explicitly UNBOUND where final reviewed records do not exist.",
+      "The candidate must add exactly three original archive paths with their exact Git identities, sizes and SHA256 values.",
+      "The genuine native root review must have status PASS, zero failed checks and no blockers; the existing actual-ancestry loop remains unchanged.",
+      "The native scope retains actual source snapshot f3878005 while activation BASE and root_control_review remain null.",
+      "Seven exact native source/control/audit/review/manifest files are pinned to complete readback identities."
+    ],
+    "final_binding_separate": true,
+    "nonmain_function_edits": 0,
+    "limits_edits": 0,
+    "push_tail_edits": 0,
+    "owned_ref_mutations": 0,
+    "native_calls": 0,
+    "payload_downloads": 0
+  },
+  "function_comparison": [
+    {
+      "name": "require",
+      "unchanged": true,
+      "baseline": {
+        "bytes": 73,
+        "sha256": "847fd534fe921aeb41c3911e53a4b954303b1499742e1068d17317d90ba73f91",
+        "git_blob_sha1": "9c3fa6961b5b67c763dda75922344c969150f4ba"
+      },
+      "current": {
+        "bytes": 73,
+        "sha256": "847fd534fe921aeb41c3911e53a4b954303b1499742e1068d17317d90ba73f91",
+        "git_blob_sha1": "9c3fa6961b5b67c763dda75922344c969150f4ba"
+      }
+    },
+    {
+      "name": "oid",
+      "unchanged": true,
+      "baseline": {
+        "bytes": 141,
+        "sha256": "5caf2e8a33f917a54e064ce5bca3dd5eca7f7c41d81eddbef046c4a8d8463aa7",
+        "git_blob_sha1": "00bc4515d175e3f9d44a032af2375f29c6fadf0c"
+      },
+      "current": {
+        "bytes": 141,
+        "sha256": "5caf2e8a33f917a54e064ce5bca3dd5eca7f7c41d81eddbef046c4a8d8463aa7",
+        "git_blob_sha1": "00bc4515d175e3f9d44a032af2375f29c6fadf0c"
+      }
+    },
+    {
+      "name": "git",
+      "unchanged": true,
+      "baseline": {
+        "bytes": 465,
+        "sha256": "77a2477892c9c461712fe9fbed66ca5eaad59fec2071b19ae8248f3cafc332f5",
+        "git_blob_sha1": "e54ff5a96a8a3b6a2343aac397ca3259e7415d04"
+      },
+      "current": {
+        "bytes": 465,
+        "sha256": "77a2477892c9c461712fe9fbed66ca5eaad59fec2071b19ae8248f3cafc332f5",
+        "git_blob_sha1": "e54ff5a96a8a3b6a2343aac397ca3259e7415d04"
+      }
+    },
+    {
+      "name": "NoRedirect",
+      "unchanged": true,
+      "baseline": {
+        "bytes": 181,
+        "sha256": "a3f075747dc8f99fa0b2c7ebee48a5bac9899d2987fedf3167364f37b137fc95",
+        "git_blob_sha1": "19907ed5b8b4a9c05484a15fc82a3493d393a7a9"
+      },
+      "current": {
+        "bytes": 181,
+        "sha256": "a3f075747dc8f99fa0b2c7ebee48a5bac9899d2987fedf3167364f37b137fc95",
+        "git_blob_sha1": "19907ed5b8b4a9c05484a15fc82a3493d393a7a9"
+      }
+    },
+    {
+      "name": "api",
+      "unchanged": true,
+      "baseline": {
+        "bytes": 967,
+        "sha256": "68a8885bcf95647d570822b1c75e01c404c0e33af60b080ae62652d820686c3f",
+        "git_blob_sha1": "c277903a3e721ec3c9fdd785789db2043eb6f534"
+      },
+      "current": {
+        "bytes": 967,
+        "sha256": "68a8885bcf95647d570822b1c75e01c404c0e33af60b080ae62652d820686c3f",
+        "git_blob_sha1": "c277903a3e721ec3c9fdd785789db2043eb6f534"
+      }
+    },
+    {
+      "name": "present",
+      "unchanged": true,
+      "baseline": {
+        "bytes": 252,
+        "sha256": "bac17ddff830c07ccd9abceb36b2dd9e3a616ef799a46b4075a5b7a52b168954",
+        "git_blob_sha1": "0d90c7e08e9274faaeeb5a67ba2a5ca2e3123c7d"
+      },
+      "current": {
+        "bytes": 252,
+        "sha256": "bac17ddff830c07ccd9abceb36b2dd9e3a616ef799a46b4075a5b7a52b168954",
+        "git_blob_sha1": "0d90c7e08e9274faaeeb5a67ba2a5ca2e3123c7d"
+      }
+    },
+    {
+      "name": "install",
+      "unchanged": true,
+      "baseline": {
+        "bytes": 584,
+        "sha256": "97ca64ebcf00ed238db5307480feb996b70c243447b8d830a5f14853eb7bddda",
+        "git_blob_sha1": "134a518702be9b2543af43445352001c2a7883ad"
+      },
+      "current": {
+        "bytes": 584,
+        "sha256": "97ca64ebcf00ed238db5307480feb996b70c243447b8d830a5f14853eb7bddda",
+        "git_blob_sha1": "134a518702be9b2543af43445352001c2a7883ad"
+      }
+    },
+    {
+      "name": "blob",
+      "unchanged": true,
+      "baseline": {
+        "bytes": 587,
+        "sha256": "73d653ce17d99cc17e5eb85bfd026161ed26d309ef8bf35cbe88ff388377e81a",
+        "git_blob_sha1": "1dbb6fb603a09a17823d701e5617a613ba4596f1"
+      },
+      "current": {
+        "bytes": 587,
+        "sha256": "73d653ce17d99cc17e5eb85bfd026161ed26d309ef8bf35cbe88ff388377e81a",
+        "git_blob_sha1": "1dbb6fb603a09a17823d701e5617a613ba4596f1"
+      }
+    },
+    {
+      "name": "tree",
+      "unchanged": true,
+      "baseline": {
+        "bytes": 1145,
+        "sha256": "175dc82a04476bf1f8b17b7ae7128ce8077701356518d742200ea82b479e3851",
+        "git_blob_sha1": "57f28da17f5cd49a79e59deb7f03cc731cb48b5c"
+      },
+      "current": {
+        "bytes": 1145,
+        "sha256": "175dc82a04476bf1f8b17b7ae7128ce8077701356518d742200ea82b479e3851",
+        "git_blob_sha1": "57f28da17f5cd49a79e59deb7f03cc731cb48b5c"
+      }
+    },
+    {
+      "name": "identity_line",
+      "unchanged": true,
+      "baseline": {
+        "bytes": 597,
+        "sha256": "ac47b2dd90b85fc01806723a815621d236bf602f2d273339b44e910d410debbf",
+        "git_blob_sha1": "6e034bce7418311aa2c8cc04218998b1ed1368fc"
+      },
+      "current": {
+        "bytes": 597,
+        "sha256": "ac47b2dd90b85fc01806723a815621d236bf602f2d273339b44e910d410debbf",
+        "git_blob_sha1": "6e034bce7418311aa2c8cc04218998b1ed1368fc"
+      }
+    },
+    {
+      "name": "commit",
+      "unchanged": true,
+      "baseline": {
+        "bytes": 1550,
+        "sha256": "33e208884a8456e0478c1abf2bc003076d816dcc520b4aeaa56838ecbb80169e",
+        "git_blob_sha1": "7715422dd0d718d0984150559ff486f362290396"
+      },
+      "current": {
+        "bytes": 1550,
+        "sha256": "33e208884a8456e0478c1abf2bc003076d816dcc520b4aeaa56838ecbb80169e",
+        "git_blob_sha1": "7715422dd0d718d0984150559ff486f362290396"
+      }
+    },
+    {
+      "name": "ref",
+      "unchanged": true,
+      "baseline": {
+        "bytes": 337,
+        "sha256": "693f8fcd6050e324c74cb82ea1e91b10c886df3e4c071a09a33c0ec7f308584a",
+        "git_blob_sha1": "5cb39c9cc1b1e70c4702ea40f8d46b5d71d771f6"
+      },
+      "current": {
+        "bytes": 337,
+        "sha256": "693f8fcd6050e324c74cb82ea1e91b10c886df3e4c071a09a33c0ec7f308584a",
+        "git_blob_sha1": "5cb39c9cc1b1e70c4702ea40f8d46b5d71d771f6"
+      }
+    },
+    {
+      "name": "file_at",
+      "unchanged": true,
+      "baseline": {
+        "bytes": 89,
+        "sha256": "d7d03c3a3226699a4dbf162c5b161bf9034d83bf30c118744706f9e7a85c49ef",
+        "git_blob_sha1": "c3be63022fe7b0ac45b1ecbe9cb50f2eab2c16c8"
+      },
+      "current": {
+        "bytes": 89,
+        "sha256": "d7d03c3a3226699a4dbf162c5b161bf9034d83bf30c118744706f9e7a85c49ef",
+        "git_blob_sha1": "c3be63022fe7b0ac45b1ecbe9cb50f2eab2c16c8"
+      }
+    },
+    {
+      "name": "main",
+      "unchanged": false,
+      "baseline": {
+        "bytes": 6738,
+        "sha256": "1a85ed308a95397a1aec772beb3048aa6aff452c8607fd20f4761fff6eb7d0f3",
+        "git_blob_sha1": "ce392daed441f5a6e6e93e08b761b7739fadbdc7"
+      },
+      "current": {
+        "bytes": 8720,
+        "sha256": "c4ef1195d4f1395561f8562cc8b252f9bb6b59c9a1a491b2134a27a54795f2e6",
+        "git_blob_sha1": "752d9d3e23f0cf7d56ae8387f967a3a052c48a4b"
+      }
+    }
+  ],
+  "push_tail_byte_identical": true,
+  "core_static_checks": [
+    {
+      "id": "baseline_helper_exact",
+      "passed": true,
+      "detail": "Actual successful baseline helper original Git/byte/SHA pins."
+    },
+    {
+      "id": "baseline_workflow_exact",
+      "passed": true,
+      "detail": "Actual 593ec68 activation workflow."
+    },
+    {
+      "id": "baseline_helper_copy",
+      "passed": true,
+      "detail": "Complete copied baseline equals actual 3d9 source."
+    },
+    {
+      "id": "baseline_workflow_copy",
+      "passed": true,
+      "detail": "Complete copied workflow equals actual 593 source."
+    },
+    {
+      "id": "draft_helper_pin",
+      "passed": true,
+      "detail": "Actual complete helper bytes."
+    },
+    {
+      "id": "draft_workflow_pin",
+      "passed": true,
+      "detail": "Inactive complete workflow."
+    },
+    {
+      "id": "helper_thirteen_patches",
+      "passed": true,
+      "detail": "Independent complete source decomposition."
+    },
+    {
+      "id": "helper_forward",
+      "passed": true,
+      "detail": "Exact full forward reconstruction."
+    },
+    {
+      "id": "helper_inverse",
+      "passed": true,
+      "detail": "Exact full inverse reconstruction."
+    },
+    {
+      "id": "unchanged_require",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_oid",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_git",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_NoRedirect",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_api",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_present",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_install",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_blob",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_tree",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_identity_line",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_commit",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_ref",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_file_at",
+      "passed": true,
+      "detail": "Entire inherited non-main block is byte-identical."
+    },
+    {
+      "id": "unchanged_push_tail",
+      "passed": true,
+      "detail": "From second current-owned/fresh-archive check through create-only hook, non-force push, readbacks, receipts and exception handler."
+    },
+    {
+      "id": "unchanged_limits",
+      "passed": true,
+      "detail": "Every Git-object, API, byte and reconstruction counter limit unchanged."
+    },
+    {
+      "id": "workflow_seven_patches",
+      "passed": true,
+      "detail": "Only paths and intentionally unbound final source/review/parent pins."
+    },
+    {
+      "id": "workflow_forward",
+      "passed": true,
+      "detail": "Exact full workflow forward reconstruction."
+    },
+    {
+      "id": "workflow_inverse",
+      "passed": true,
+      "detail": "Exact full workflow inverse reconstruction."
+    },
+    {
+      "id": "dedicated_owned_branch",
+      "passed": true,
+      "detail": "Actual first-hit native branch."
+    },
+    {
+      "id": "publisher_route_unchanged",
+      "passed": true,
+      "detail": "Original publication route retained."
+    },
+    {
+      "id": "unbound_EXPECTED_OWNED",
+      "passed": true,
+      "detail": "Final identity is explicitly unbound."
+    },
+    {
+      "id": "unbound_CANDIDATE",
+      "passed": true,
+      "detail": "Final identity is explicitly unbound."
+    },
+    {
+      "id": "unbound_CANDIDATE_TREE",
+      "passed": true,
+      "detail": "Final identity is explicitly unbound."
+    },
+    {
+      "id": "unbound_ORIGINAL_PACKET",
+      "passed": true,
+      "detail": "Final identity is explicitly unbound."
+    },
+    {
+      "id": "unbound_ARCHIVE_BRANCH",
+      "passed": true,
+      "detail": "Final identity is explicitly unbound."
+    },
+    {
+      "id": "unbound_native_root_review",
+      "passed": true,
+      "detail": "No invented native root-review identity."
+    },
+    {
+      "id": "unbound_workflow_activation",
+      "passed": true,
+      "detail": "Actual activation parent and publisher-review digest remain unbound."
+    },
+    {
+      "id": "unbound_final_helper_binding",
+      "passed": true,
+      "detail": "Final rewritten helper bytes/digest must be bound after final case identities."
+    },
+    {
+      "id": "root_pass_and_zero_blockers",
+      "passed": true,
+      "detail": "Native root review must genuinely pass."
+    },
+    {
+      "id": "actual_tested_ancestry_retained",
+      "passed": true,
+      "detail": "Every final root-specified ancestor is checked against candidate."
+    },
+    {
+      "id": "actual_scope_status",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_activation_base",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_root_control_review",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_source_snapshot_commit",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_activation_branch",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_new_module_count",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_new_endpoint_count",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_native_stage_count",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_old_module_count",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_old_builds",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_old_replays",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_new_tool_builds",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_new_trace_files",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "actual_scope_new_ledger_entries",
+      "passed": true,
+      "detail": "Actual previously reviewed native scope value."
+    },
+    {
+      "id": "native_pin_prepare_first_hit_start_native_gate.py",
+      "passed": true,
+      "detail": "Actual original source/control/review file binds exact size/SHA and Git identity."
+    },
+    {
+      "id": "native_pin_scope.json",
+      "passed": true,
+      "detail": "Actual original source/control/review file binds exact size/SHA and Git identity."
+    },
+    {
+      "id": "native_pin_research-serotine95-first-hit-start-native.yml.txt",
+      "passed": true,
+      "detail": "Actual original source/control/review file binds exact size/SHA and Git identity."
+    },
+    {
+      "id": "native_pin_sources/OuterElevenNineActualFirstHitStart.lean.txt",
+      "passed": true,
+      "detail": "Actual original source/control/review file binds exact size/SHA and Git identity."
+    },
+    {
+      "id": "native_pin_sources/ImportedAudit.lean.txt",
+      "passed": true,
+      "detail": "Actual original source/control/review file binds exact size/SHA and Git identity."
+    },
+    {
+      "id": "native_pin_reviews/ActualFirstHit.COMBINED_REVIEW.json",
+      "passed": true,
+      "detail": "Actual original source/control/review file binds exact size/SHA and Git identity."
+    },
+    {
+      "id": "native_pin_SOURCE_MANIFEST.json",
+      "passed": true,
+      "detail": "Actual original source/control/review file binds exact size/SHA and Git identity."
+    },
+    {
+      "id": "native_pin_inventory_exact",
+      "passed": true,
+      "detail": "No omitted or extra native case pin."
+    },
+    {
+      "id": "archive_pin_original-control4-evidence.zip",
+      "passed": true,
+      "detail": "Matches the previously verified original archive descriptor; no new payload read."
+    },
+    {
+      "id": "archive_pin_original-temporal-evidence.tar.gz",
+      "passed": true,
+      "detail": "Matches the previously verified original archive descriptor; no new payload read."
+    },
+    {
+      "id": "archive_pin_original92-actual-evidence.tar.gz",
+      "passed": true,
+      "detail": "Matches the previously verified original archive descriptor; no new payload read."
+    },
+    {
+      "id": "exact_archive_paths",
+      "passed": true,
+      "detail": "No unrelated candidate changes permitted."
+    },
+    {
+      "id": "additions_only",
+      "passed": true,
+      "detail": "All three changes must be additions."
+    },
+    {
+      "id": "archive_git_binding",
+      "passed": true,
+      "detail": "Exact original archive Git object binding."
+    },
+    {
+      "id": "archive_byte_binding",
+      "passed": true,
+      "detail": "Original full archive size and digest checked at execution."
+    },
+    {
+      "id": "inactive_scope_check",
+      "passed": true,
+      "detail": "Adaptation preserves genuine non-null source snapshot while leaving native activation null."
+    },
+    {
+      "id": "current_observation_not_final_binding",
+      "passed": true,
+      "detail": "Read-only observation is not silently promoted to final expected-owned."
+    },
+    {
+      "id": "author_helper_patches_count",
+      "passed": true,
+      "detail": "Actual full author delta count."
+    },
+    {
+      "id": "author_helper_patches_offsets",
+      "passed": true,
+      "detail": "Every original/revised offset identifies its complete exact fragment, including repeated path strings."
+    },
+    {
+      "id": "author_helper_patches_forward",
+      "passed": true,
+      "detail": "All positional patches independently reconstruct full actual target."
+    },
+    {
+      "id": "author_helper_patches_inverse",
+      "passed": true,
+      "detail": "All positional inverse patches restore full actual baseline."
+    },
+    {
+      "id": "author_workflow_patches_count",
+      "passed": true,
+      "detail": "Actual full author delta count."
+    },
+    {
+      "id": "author_workflow_patches_offsets",
+      "passed": true,
+      "detail": "Every original/revised offset identifies its complete exact fragment, including repeated path strings."
+    },
+    {
+      "id": "author_workflow_patches_forward",
+      "passed": true,
+      "detail": "All positional patches independently reconstruct full actual target."
+    },
+    {
+      "id": "author_workflow_patches_inverse",
+      "passed": true,
+      "detail": "All positional inverse patches restore full actual baseline."
+    },
+    {
+      "id": "copied_native_review_exact",
+      "passed": true,
+      "detail": "Genuine118-check report copied without alteration."
+    },
+    {
+      "id": "author_native_inventory_exact",
+      "passed": true,
+      "detail": "All7 author fixed-file descriptors equal independent actual-byte pins."
+    },
+    {
+      "id": "native_root_actual_pin",
+      "passed": true,
+      "detail": "Actual root review now exists at6b4 with complete matching readback."
+    },
+    {
+      "id": "native_root_actual_schema",
+      "passed": true,
+      "detail": "Genuine root review has exactly two recorded successful ancestor comparisons."
+    },
+    {
+      "id": "native_root_same_scope",
+      "passed": true,
+      "detail": "Root copied the same reviewed inactive scope."
+    }
+  ],
+  "semantic_findings": [
+    {
+      "id": "S01",
+      "status": "PASS",
+      "topic": "Exact baseline reuse",
+      "finding": "The complete helper comes from actual successful finite publisher3d9f427 and the workflow from actual activation593ec68. Both included baseline copies are byte-identical."
+    },
+    {
+      "id": "S02",
+      "status": "PASS",
+      "topic": "Complete change accounting",
+      "finding": "Independent reconstruction accounts for the entire draft using13 helper substitutions and7 workflow substitutions in both directions. No unlisted executable changes remain."
+    },
+    {
+      "id": "S03",
+      "status": "PASS",
+      "topic": "Original object reconstruction",
+      "finding": "All13 non-main blocks preserve original Git object byte verification, supported metadata encoding, bounded recursive graph restoration, same-repository GET API scope and redirect rejection."
+    },
+    {
+      "id": "S04",
+      "status": "PASS",
+      "topic": "Narrow archive candidate",
+      "finding": "The new candidate must have the exact expected-owned sole parent and exact tree. Its entire diff must consist of exactly3 added archive paths under the native packet, with original Git IDs, sizes and SHA256 digests."
+    },
+    {
+      "id": "S05",
+      "status": "PASS",
+      "topic": "Existing proof preservation",
+      "finding": "Source, audit, native controller, native workflow template, authentic source review and source manifest remain fixed by exact7 file pins. The archive candidate cannot change any existing path."
+    },
+    {
+      "id": "S06",
+      "status": "PASS",
+      "topic": "Actual native schema",
+      "finding": "The adapted schema retains UNFROZEN plus null activation_base/root_control_review and correctly preserves concrete source_snapshot f387. Counts remain1 module/2 endpoints/3 stages/4 original inputs; old native/tool/provenance counters remain zero."
+    },
+    {
+      "id": "S07",
+      "status": "PASS",
+      "topic": "Genuine root control review",
+      "finding": "Final root-review size/digest remains unbound. Once supplied, exact original bytes must report PASS, zero failed checks and no blockers; actual ancestry_checks are evaluated against the candidate."
+    },
+    {
+      "id": "S08",
+      "status": "PASS",
+      "topic": "Fail-closed draft",
+      "finding": "All final candidate/parent/tree/archive/root-review and publisher activation pins remain explicit UNBOUND values. Workflow integer-size and hash assertions reject the draft; the helper also cannot satisfy final identity or review binding checks."
+    },
+    {
+      "id": "S09",
+      "status": "PASS",
+      "topic": "Current-state distinction",
+      "finding": "The observed native reviewed branch head cee0dbfe is retained as an observation only. It is not silently substituted for the final expected-owned head, nor is preliminary0c085 promoted to a final candidate."
+    },
+    {
+      "id": "S10",
+      "status": "PASS",
+      "topic": "Create-only write boundary",
+      "finding": "The full final owned-head/fresh-archive checks, pre-push hook, sole non-force push and post-push readbacks are byte-identical to the baseline. The hook permits only the exact original candidate on one new archival ref with zero old object."
+    },
+    {
+      "id": "S11",
+      "status": "PASS",
+      "topic": "Resource and execution limits",
+      "finding": "All Git-object counters and byte limits remain unchanged. Workflow retains1 CPU,8GiB virtual memory,900-second process/CPU limit and20-minute job cap."
+    },
+    {
+      "id": "S12",
+      "status": "PASS",
+      "topic": "No native proof execution",
+      "finding": "The publisher only reconstructs and publishes original Git objects. It performs no Lean/checker/build invocation and does not regenerate any accepted dependency or mathematical receipt."
+    },
+    {
+      "id": "S13",
+      "status": "PASS",
+      "topic": "Failure evidence",
+      "finding": "Original exception receipt behavior and always-upload workflow step remain unchanged. Source/publication success cannot be mistaken for mathematical acceptance; receipt mathematical_acceptance remains null."
+    },
+    {
+      "id": "S14",
+      "status": "PASS",
+      "topic": "Review binding order",
+      "finding": "The workflow helper size/digest and independent-review SHA must be bound after the final helper literals are set. Binding a current draft hash as the final frozen helper would be rejected; no such substitution has been made."
+    },
+    {
+      "id": "S15",
+      "status": "PASS",
+      "topic": "Publication provenance marker",
+      "finding": "ORIGINAL_PACKET remains an inherited documentary constant; enforcement comes from the exact candidate parent, original file pins and root ancestry checks. The review does not falsely treat the marker as an additional runtime ancestor assertion."
+    },
+    {
+      "id": "S16",
+      "status": "PASS",
+      "topic": "Scope of this review",
+      "finding": "This is independent static publisher review only. No archive payload was downloaded, no original-byte intake repeated, no mathematical theorem re-reviewed and no native or owned execution ref mutation occurred."
+    }
+  ],
+  "native_pin_inventory": [
+    {
+      "path": "prepare_first_hit_start_native_gate.py",
+      "bytes": 58813,
+      "sha256": "b000338244c7e6dc74057c8a211f8aa8b51e45199dc4bed5bff01f1ccf851588",
+      "git_blob_sha1": "51a021322d57e1c22197e875f99f57a8971dfb92",
+      "reported_git_blob": "51a021322d57e1c22197e875f99f57a8971dfb92"
+    },
+    {
+      "path": "scope.json",
+      "bytes": 5009,
+      "sha256": "a09b5a825e7f463f4833ee3f9192293fb936d814e146d86326465e2a5675ef9c",
+      "git_blob_sha1": "9feed87cb22b785d7ac0a743349d082574d234e8",
+      "reported_git_blob": "9feed87cb22b785d7ac0a743349d082574d234e8"
+    },
+    {
+      "path": "research-serotine95-first-hit-start-native.yml.txt",
+      "bytes": 3137,
+      "sha256": "fbdb7c817aba6f0afced25989072d78d810f978a2941868ebc79c9f85321f1fa",
+      "git_blob_sha1": "7d84e8798f39ebc49808b202bfe67854a2265c02",
+      "reported_git_blob": "7d84e8798f39ebc49808b202bfe67854a2265c02"
+    },
+    {
+      "path": "sources/OuterElevenNineActualFirstHitStart.lean.txt",
+      "bytes": 2703,
+      "sha256": "7ae340c3745f8994a316cd4da6c57b26be4948b19748cddee8d7c1b3d361d56c",
+      "git_blob_sha1": "f5a8e67b4e972795ec164d07fdf30032422aa41f",
+      "reported_git_blob": "f5a8e67b4e972795ec164d07fdf30032422aa41f"
+    },
+    {
+      "path": "sources/ImportedAudit.lean.txt",
+      "bytes": 1360,
+      "sha256": "8e1f38ec9bd347d41629e9e14ceeae3f8fa2281a3d66271e2108c08cf0e2926c",
+      "git_blob_sha1": "cad2e02435d7a53e8460ef3393b30db92a7f0afd",
+      "reported_git_blob": "cad2e02435d7a53e8460ef3393b30db92a7f0afd"
+    },
+    {
+      "path": "reviews/ActualFirstHit.COMBINED_REVIEW.json",
+      "bytes": 10033,
+      "sha256": "6285a5c7cac45a8e8b78e64eac9419a0c3c2d44258a5bbc324bbcae0fee07fcc",
+      "git_blob_sha1": "958fe2cd6968002fb03788e34016288db7d1f720",
+      "reported_git_blob": "958fe2cd6968002fb03788e34016288db7d1f720"
+    },
+    {
+      "path": "SOURCE_MANIFEST.json",
+      "bytes": 16002,
+      "sha256": "46300dbd722ba12e3603aa201ae2642b5f435ffe05530fe868eaaf570873d0c8",
+      "git_blob_sha1": "7f2c602abc89b8f06c0e09a5f1d53dcd9fe0f5d6",
+      "reported_git_blob": "7f2c602abc89b8f06c0e09a5f1d53dcd9fe0f5d6"
+    }
+  ],
+  "original_archive_pins": [
+    {
+      "path": "original-control4-evidence.zip",
+      "git": "e603333896453fc942ca3ed46e2487550e8e967e",
+      "bytes": 7221277,
+      "sha256": "f1ba2889b2cfa7af4a70fe5f926ab16c88d63b1490c21c6874e868373bf7df87"
+    },
+    {
+      "path": "original-temporal-evidence.tar.gz",
+      "git": "6467eac5e5b75e570a1fa647ad5c7d852dc73e4d",
+      "bytes": 1582581,
+      "sha256": "daff9ff5ec7bb9806805582bcc65220501ec89814e7e68c7da230d587be469ac"
+    },
+    {
+      "path": "original92-actual-evidence.tar.gz",
+      "git": "1f70556031ef5f7113c9a85e8c8b6829f9af1c4f",
+      "bytes": 5577941,
+      "sha256": "2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8"
+    }
+  ],
+  "historical_unbound_binding_requirements": {
+    "status": "UNBOUND_INACTIVE",
+    "template_commit": "c279ad74ae3af77cd3523bf81269052b70453156",
+    "fields": [
+      {
+        "file": "publish_exact_git_objects.py",
+        "field": "EXPECTED_OWNED",
+        "placeholder": "UNBOUND_EXPECTED_OWNED",
+        "required": "Actual40hex current native-preparation branch head after root review is saved; re-read before publication."
+      },
+      {
+        "file": "publish_exact_git_objects.py",
+        "field": "CANDIDATE",
+        "placeholder": "UNBOUND_CANDIDATE",
+        "required": "Actual40hex archive-only candidate whose sole parent equals EXPECTED_OWNED."
+      },
+      {
+        "file": "publish_exact_git_objects.py",
+        "field": "CANDIDATE_TREE",
+        "placeholder": "UNBOUND_CANDIDATE_TREE",
+        "required": "Actual candidate tree; exact full diff is three original archive additions."
+      },
+      {
+        "file": "publish_exact_git_objects.py",
+        "field": "ORIGINAL_PACKET",
+        "placeholder": "UNBOUND_ORIGINAL_PACKET",
+        "required": "Actual final reviewed preparation marker; this inherited constant is documentary, with ancestry enforced by the existing root-review checks."
+      },
+      {
+        "file": "publish_exact_git_objects.py",
+        "field": "ARCHIVE_BRANCH",
+        "placeholder": "UNBOUND_ARCHIVE_BRANCH",
+        "required": "One new archival ref, observed genuinely absent and not the owned native branch."
+      },
+      {
+        "file": "publish_exact_git_objects.py",
+        "field": "root review byte count",
+        "placeholder": "UNBOUND_ROOT_REVIEW_BYTES",
+        "required": "Integer byte length of the actual native ROOT_CONTROL_REVIEW.json already in final preparation."
+      },
+      {
+        "file": "publish_exact_git_objects.py",
+        "field": "root review digest",
+        "placeholder": "UNBOUND_ROOT_REVIEW_SHA256",
+        "required": "SHA256 of those exact root-review bytes; PASS, checks_failed0, blockers[], genuine tested ancestry_checks."
+      },
+      {
+        "file": "research-serotine95-publish-exact-git.yml.txt",
+        "field": "EXPECTED_ACTIVATION_PARENT",
+        "placeholder": "UNBOUND_EXPECTED_ACTIVATION_PARENT",
+        "required": "Actual40hex publication activation parent containing finalized unchanged helper and copied review; activation changes only the active workflow."
+      },
+      {
+        "file": "research-serotine95-publish-exact-git.yml.txt",
+        "field": "PUBLISHER_REVIEW_SHA256",
+        "placeholder": "UNBOUND_PUBLISHER_REVIEW_SHA256",
+        "required": "SHA256 of the exact independent publisher review placed at INDEPENDENT_REVIEW.json after root final-binding review."
+      },
+      {
+        "file": "research-serotine95-publish-exact-git.yml.txt",
+        "field": "final helper byte count",
+        "placeholder": "UNBOUND_FINAL_PUBLISHER_BYTES",
+        "required": "Integer byte length after final helper literal binding."
+      },
+      {
+        "file": "research-serotine95-publish-exact-git.yml.txt",
+        "field": "final helper digest",
+        "placeholder": "UNBOUND_FINAL_PUBLISHER_SHA256",
+        "required": "SHA256 of the same finalized helper bytes."
+      }
+    ],
+    "observed_owned_ref": {
+      "ref": "refs/heads/research/serotine95-first-hit-start-reviewed-20261224",
+      "node_id": "REF_kwDOVHvrqNoAQHJlZnMvaGVhZHMvcmVzZWFyY2gvc2Vyb3RpbmU5NS1maXJzdC1oaXQtc3RhcnQtcmV2aWV3ZWQtMjAyNjEyMjQ",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/heads/research/serotine95-first-hit-start-reviewed-20261224",
+      "object": {
+        "sha": "cee0dbfed53c42d633e1b75f52dbb990c2d35342",
+        "type": "commit",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/cee0dbfed53c42d633e1b75f52dbb990c2d35342"
+      }
+    },
+    "observation_is_not_final_binding": true,
+    "native_scope_must_remain": {
+      "status": "UNFROZEN",
+      "activation_base": null,
+      "root_control_review": null,
+      "source_snapshot_commit": "f3878005c0b8aecf86444cb88395847c5516e361"
+    },
+    "no_assumed_final_candidate": true,
+    "no_assumed_git_transport": true
+  },
+  "actual_native_root_review_received": {
+    "commit": "6b4af9eebf796c65cb8aabf8ecd88288436ed5c5",
+    "path": "research/checkpoints/serotine95-first-hit-start-native-gate/ROOT_CONTROL_REVIEW.json",
+    "bytes": 20623,
+    "sha256": "e6e96b9deafe6af1dd39419648e3b4fdb0423f7d16401ceed98e70f595783618",
+    "git_blob_sha1": "42ad56e87b798d3854c5edb84cd6aa2eb315daad",
+    "status": "PASS",
+    "checks_failed": 0,
+    "blockers": [],
+    "ancestry_checks": [
+      {
+        "commit": "f3878005c0b8aecf86444cb88395847c5516e361",
+        "descendant": "cee0dbfed53c42d633e1b75f52dbb990c2d35342",
+        "merge_base": "f3878005c0b8aecf86444cb88395847c5516e361",
+        "status": "ahead",
+        "pass": true
+      },
+      {
+        "commit": "994e14db7e202d40832881da9a92fbfee8745b70",
+        "descendant": "cee0dbfed53c42d633e1b75f52dbb990c2d35342",
+        "merge_base": "994e14db7e202d40832881da9a92fbfee8745b70",
+        "status": "ahead",
+        "pass": true
+      }
+    ]
+  },
+  "pending_final_bound_publisher_source": true,
+  "native_calls": 0,
+  "payload_downloads": 0,
+  "owned_ref_writes": 0,
+  "mathematical_acceptance": null
+}
