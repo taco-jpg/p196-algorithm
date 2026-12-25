@@ -1,0 +1,6 @@
+import P196.UniformSixRelaxationProbe.SavedFourSeedLift
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.literal_rows
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.literal_certificate
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.raw_seed_ids_exact
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.original_arrow_has_seed
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.retained_edge_has_saved_five

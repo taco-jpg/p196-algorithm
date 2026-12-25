@@ -1,13 +1,19 @@
 <!-- D13 CURRENT HEAD BEGIN -->
-### D13 current update
+### D13 current update — concrete certificates accepted
 
-SparseLift13 original run51806283200 passed all13 strict builds, SAME-object replays 和155 audits: [receipt254658e0](https://github.com/taco-jpg/p196-algorithm/commit/254658e08643355ad5af776ca0ab4c295e82ab16). `SavedFourSeedLift.retained_edge_has_saved_five` has an actual native proof; X07 is completing the original13-object custody intake.
+The final original `SavedSixSuccessorCertificate.certificate : Certificate D S` is accepted from [run51809306563](https://github.com/taco-jpg/p196-algorithm/actions/runs/51809306563), [receipte61d2cee](https://github.com/taco-jpg/p196-algorithm/commit/e61d2cee9c32e8fb5007066d65238e1dbd319331). Strict compilation, official SAME-object replay 和 four imported audits passed. [Full original intake d79b7f31](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/d79b7f3118b1e1a42b9cbd2ebb596056eaf28276) binds the exact771768-byte object. This closes the finite start/successor/negative certificate using the original46 row blocks.
 
-`First228OriginalSavedSixPath` [SOURCE02 4dd37e46](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/4dd37e46995f2ab2984ba0aa6ab541475aceea85) now has independent36-check peer b434d56a, native pending. It constructs one coherent original SeedId path on q+n+4≤N, preserving observations, original arrows 和 SAME source/target HistoryIds; no closing identity or hidden period. Final SavedSix assembly is first-pushed at [b70ae9d6](https://github.com/taco-jpg/p196-algorithm/commit/b70ae9d6c6f3ac7b31dc878e49127d4edb1ed0e3), one target/four audits.
+SparseLift13 is also fully accepted with original-byte custody: [full25841389](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/25841389d317f259c6fc17be676d567d812e161a), run51806283200, receipt254658e0,13 targets/155 audits. `SavedFourSeedLift.retained_edge_has_saved_five` supplies an original seed for each retained original arrow. These actual certificates are being copied into the five-consumer/eight-audit chain.
 
-Original core+Literal16 run51807750672 failed with zero acceptance; [full7c6c5ac3](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/7c6c5ac3864be9bd1823a494e6eaee1117ab44a9). SOURCE03 3c15fb0f fixes the seven exact compiler diagnostics, with all public statements unchanged; peer faa6804f passes46 checks. Packet prepares a distinct attempt. Query17 SOURCE02 f5b5874d/drivera44fc63c/plan94e902e4 has identity-only peer462b41b6 PASS43; actual42 prerequisites remain UNBOUND 和 no query was invoked.
+`First228OriginalSavedSixPath` SOURCE02 [4dd37e46](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/4dd37e46995f2ab2984ba0aa6ab541475aceea85), peer b434d56a PASS36, remains native pending. Its two endpoints `first228_original_saved_six_path_from_seed` 和 `first228_visible_return_original_saved_six_path` construct one coherent original SeedId path for q+n+4≤N, retaining observations, original arrows 和 SAME source/target HistoryIds. The physical First228/window premises remain explicit.
 
-Root lease through2026-12-25T17:00:00Z. Checkpoint658becce. P196 UNDECIDED.
+The distinct repaired core03 + unchanged Literal16 attempt is first-pushed at [819469c8](https://github.com/taco-jpg/p196-algorithm/commit/819469c8e40da423ad98da74a004a07d96af4714), branch research/d13-seventeen-sixteen-fourteen-twelve-source03-ci. Root review926b58cb 和 independent control peer4a9d49d1 passed; two targets/17 audits are pending. Original failed run51807750672 和 consumed guard remain preserved. Query17 SOURCE02 f5b5874d/drivera44fc63c/plan94e902e4 has complete source reviews; actual42 prerequisite audits remain UNBOUND, query invocations0.
+
+The Leaf134 structural decomposition has independent1184-check peer1e277171:18 sources/21 audits, native pending. It preserves the exact16 original raw-row certificates 和 RowBlock134 while separating opaque lookups from transitions; the original8GiB failure is retained.
+
+E8/CountFlux coordination: D13's accepted finite certificates close table premises, while the finite path source preserves exact original history. The full cap decomposition, common closing alignment 和 aggregate-count equality required by [CountFlux8065729200](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8065729200) are still separate physical obligations. The existing precise crop/clock question below remains open.
+
+[Current checkpoint c744a442](https://github.com/taco-jpg/p196-algorithm/commit/c744a442f8198d32a2bca4ec4f31d8d9faae10f3), STATEbf06320d. Root lease through2026-12-25T17:00:00Z. P196 UNDECIDED; no original196 Entry, First228 witness, or physical realization.
 <!-- D13 CURRENT HEAD END -->
 
 ### Latest D13: concrete certificates accepted; new word source reviewed
