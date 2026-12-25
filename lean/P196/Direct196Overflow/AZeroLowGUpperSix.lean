@@ -265,6 +265,218 @@ private theorem first_six_profile
   exact ⟨upper,hbit,nl,nk,nj,ni,nh,ng,nf,ne⟩
 
 
+private theorem six_nine_data
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, r < 10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, r < 10 → emit (s r) (a r) (t r).high = a (r+1))
+    (hp : SixProfile s) (vg : a 7 = 9) :
+    a 6 = 5+9*(s 6).high ∧
+    a 3 = 9+(s 6).high ∧ a 4 = 2*(s 6).high ∧
+    a 5 = 2+4*(s 6).high ∧
+    (t 3).high = 1 ∧ (t 4).high = 1 ∧ (t 5).high = (s 6).high ∧
+    (a 1+(s 1).low)/10 = (s 1).high ∧
+    a 1+6 = a 2+9*(s 1).high ∧ 5 ≤ a 1 ∧ a 1 ≤ 16 ∧
+    (((s 6).high = 0 ∧ (a 2 = 9 ∨ a 2 = 14) ∧ (t 2).high = 1) ∨
+     ((s 6).high = 1 ∧ a 2 = 15 ∧ (t 2).high = 0)) := by
+  rcases hp with ⟨upper,heta,l,k,j,i,h,_g,_f,_e⟩
+  rcases upper with ⟨rg,pg,rl,rhi,pl,_phi,rb,pb⟩
+  have hbal : (s 6).delay.toNat+(s 6).low = 4+(s 6).high := by
+    have hl := h.2.1
+    have hd := h.2.2.2
+    omega
+  have hs := growth_nine_complements_balance (s 6) (t 6) (a 6) 4
+    (ht 6 (by decide)) ((he 6 (by decide)).trans vg)
+    h.1 (by have hl := h.2.1; omega) (by decide) (by decide) hbal
+  have vh : a 6 = 5+9*(s 6).high := by have hx := hs.1; omega
+  have el : a 2%10+(a 2+(t 2).high)%10 = a 3 := by
+    simpa only [emit,l.1,if_true,l.2.1,Nat.add_zero]
+      using he 2 (by decide)
+  have ek : (a 3+1)%10+(a 3+(t 3).high)%10 = a 4 := by
+    simpa only [emit,k.1,if_true,k.2.1] using he 3 (by decide)
+  have ej : (a 4+1)%10+(a 4+(t 4).high)%10 = a 5 := by
+    simpa only [emit,j.1,if_true,j.2.1] using he 4 (by decide)
+  have ei : (a 5+1)%10+(a 5+(t 5).high)%10 = 5+9*(s 6).high := by
+    simpa only [emit,i.1,if_true,i.2.1,vh] using he 5 (by decide)
+  obtain ⟨vk,vj,vi,bk,bj,bi,choices⟩ := six_numbers
+    (a 2) (a 3) (a 4) (a 5) (t 2).high (t 3).high (t 4).high (t 5).high (s 6).high
+    (ht 2 (by decide)).1 (ht 3 (by decide)).1
+    (ht 4 (by decide)).1 (ht 5 (by decide)).1
+    (ht 2 (by decide)).2.2.1 (ht 3 (by decide)).2.2.1
+    (ht 4 (by decide)).2.2.1 (ht 5 (by decide)).2.2.1 heta
+    ((ht 2 (by decide)).2.2.2.1.trans l.2.2.1)
+    ((ht 3 (by decide)).2.2.2.1.trans k.2.2.1)
+    ((ht 4 (by decide)).2.2.2.1.trans j.2.2.1)
+    ((ht 5 (by decide)).2.2.2.1.trans i.2.2.1) el ek ej ei
+  have lrange : 6 ≤ a 2 ∧ a 2 ≤ 15 := by
+    rcases choices with ⟨_h0,vl,_bl⟩ | ⟨_h1,vl,_bl⟩
+    · rcases vl with vl | vl <;> omega
+    · omega
+  obtain ⟨npl,_npbal⟩ := growing_balance (s 1) (t 1) (a 1) 6 (a 2)
+    (ht 1 (by decide)) (he 1 (by decide)) pg pl pb
+    lrange.1 (by omega)
+  have qpl : (a 1+(s 1).low)/10 = (s 1).high :=
+    (next_low (s 1) (t 1) (a 1) (ht 1 (by decide))).symm.trans npl
+  have ep : (a 1+(s 1).low)%10+(s 1).delay.toNat = a 2 := by
+    simpa only [emit,pg,Nat.one_ne_zero,if_false] using he 1 (by decide)
+  have pin : a 1+6 = a 2+9*(s 1).high := by
+    have hm := Nat.mod_add_div (a 1+(s 1).low) 10
+    rw [qpl] at hm
+    omega
+  have re : (a 0+(s 0).low)%10+(s 0).delay.toNat = a 1 := by
+    simpa only [emit,rg,Nat.one_ne_zero,if_false] using he 0 (by decide)
+  have rrem := Nat.mod_lt (a 0+(s 0).low) (by decide : 0 < 10)
+  have prange : 5 ≤ a 1 ∧ a 1 ≤ 16 := by omega
+  exact ⟨vh,vk,vj,vi,bk,bj,bi,qpl,pin,prange.1,prange.2,choices⟩
+
+private theorem six_pin_choices
+    (p l h : Nat) (_hbit : h ≤ 1) (_hlo : 5 ≤ p) (_hhi : p ≤ 16)
+    (_eq : p+6 = l+9*h) :
+    (l = 9 → p = 12) ∧ (l = 14 → p = 8) ∧
+    (l = 15 → p = 9 ∧ h = 0) := by
+  constructor
+  · intro h9
+    omega
+  constructor
+  · intro h14
+    omega
+  · intro h15
+    omega
+
+private theorem six_nine_after
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, r < 10 → Transition (s r) (a r) (t r))
+    (hp : SixProfile s)
+    (vp : a 1 = 12) (vl : a 2 = 9) (vk : a 3 = 9)
+    (bl : (t 2).high = 1) (bk : (t 3).high = 1) (bj : (t 4).high = 1) :
+    NineAfter t := by
+  rcases hp with ⟨upper,_heta,l,k,_j,_i,_h,_g,_f,_e⟩
+  have pg := upper.2.1
+  have npd := next_delay (s 1) (t 1) (a 1) (ht 1 (by decide)) pg
+  have pbit := (ht 1 (by decide)).2.2.1
+  have pd : (t 1).delay.toNat ≤ 3 := by rw [npd,vp]; omega
+  have nl := next_nongrowth_port (s 2) (t 2) (a 2) 0 1
+    (ht 2 (by decide)) l.1
+    (by simp only [vl,l.2.1,Nat.reduceAdd,Nat.reduceDiv]) bl
+  have nk := next_nongrowth_port (s 3) (t 3) (a 3) 1 1
+    (ht 3 (by decide)) k.1
+    (by simp only [vk,k.2.1,Nat.reduceAdd,Nat.reduceDiv]) bk
+  exact ⟨(next_overflow (s 1) (t 1) (a 1) (ht 1 (by decide))).trans pg,
+    pd,nl,nk,bj⟩
+
+private theorem six_fourteen_survivor
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, r < 10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, r < 10 → emit (s r) (a r) (t r).high = a (r+1))
+    (hp : SixProfile s)
+    (vp : a 1 = 8) (vl : a 2 = 14) (vk : a 3 = 9)
+    (vj : a 4 = 0) (vi : a 5 = 2) (vh : a 6 = 5)
+    (bl : (t 2).high = 1) (bk : (t 3).high = 1)
+    (bj : (t 4).high = 1) (bi : (t 5).high = 0)
+    (ng : Port (t 7) 0 0 1 0) (nf : Port (t 8) 1 1 1 0)
+    (ne : Port (t 9) 0 0 0 0) : SixSurvivor t := by
+  rcases hp with ⟨upper,_heta,l,k,j,i,h,_g,_f,_e⟩
+  rcases upper with ⟨rg,pg,rl,rhi,pl,_phi,rb,_pb⟩
+  have pbit := (ht 1 (by decide)).2.2.1
+  have np := next_growing_port (s 1) (t 1) (a 1) 0 (t 1).high (8+(t 1).high)
+    (ht 1 (by decide)) pg
+    (by rw [vp]; exact Nat.div_eq_of_lt (by omega)) rfl
+    (by rw [vp]; exact Nat.mod_eq_of_lt (by omega))
+  obtain ⟨nrl,nrb⟩ := growing_balance (s 0) (t 0) (a 0) 6 8
+    (ht 0 (by decide)) ((he 0 (by decide)).trans vp)
+    rg rl rb (by decide) (by decide)
+  have nrlbit : (t 0).low ≤ 1 := by simpa only [nrl] using rhi
+  have nrbal : (t 0).delay.toNat+(t 0).low = 2+(t 0).high := by omega
+  have nl := next_nongrowth_port (s 2) (t 2) (a 2) 1 1
+    (ht 2 (by decide)) l.1
+    (by simp only [vl,l.2.1,Nat.reduceAdd,Nat.reduceDiv]) bl
+  have nk := next_nongrowth_port (s 3) (t 3) (a 3) 1 1
+    (ht 3 (by decide)) k.1
+    (by simp only [vk,k.2.1,Nat.reduceAdd,Nat.reduceDiv]) bk
+  have nj := next_nongrowth_port (s 4) (t 4) (a 4) 0 1
+    (ht 4 (by decide)) j.1
+    (by simp only [vj,j.2.1,Nat.reduceAdd,Nat.reduceDiv]) bj
+  have ni := next_nongrowth_port (s 5) (t 5) (a 5) 0 0
+    (ht 5 (by decide)) i.1
+    (by simp only [vi,i.2.1,Nat.reduceAdd,Nat.reduceDiv]) bi
+  have hbit := (ht 6 (by decide)).2.2.1
+  have nh := next_growing_port (s 6) (t 6) (a 6) 0 (t 6).high (5+(t 6).high)
+    (ht 6 (by decide)) h.1
+    (by simp only [vh,h.2.1,Nat.reduceAdd,Nat.reduceDiv]) rfl
+    (by rw [vh]; exact Nat.mod_eq_of_lt (by omega))
+  exact ⟨(next_overflow (s 0) (t 0) (a 0) (ht 0 (by decide))).trans rg,
+    nrlbit,(ht 0 (by decide)).2.2.1,nrbal,
+    pbit,hbit,np,nl,nk,nj,ni,nh,ng,nf,ne⟩
+
+private theorem six_fifteen_after
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, r < 10 → Transition (s r) (a r) (t r))
+    (hp : SixProfile s)
+    (vp : a 1 = 9) (ph0 : (s 1).high = 0)
+    (qpl : (a 1+(s 1).low)/10 = (s 1).high)
+    (vl : a 2 = 15) (vk : a 3 = 10) (vj : a 4 = 2)
+    (vi : a 5 = 6) (vh : a 6 = 14)
+    (bl : (t 2).high = 0) (bk : (t 3).high = 1)
+    (bj : (t 4).high = 1) (bi : (t 5).high = 1)
+    (ng : Port (t 7) 0 0 1 0) (nf : Port (t 8) 1 1 1 0)
+    (ne : Port (t 9) 0 0 0 0) : FifteenAfter t := by
+  rcases hp with ⟨upper,_heta,l,k,j,i,h,_g,_f,_e⟩
+  have pg := upper.2.1
+  have pb0 : (t 1).high = 0 := by
+    have pq := (ht 1 (by decide)).2.2.2.1
+    rw [vp,ph0] at pq
+    omega
+  have pl0 : (s 1).low = 0 := by rw [vp,ph0] at qpl; omega
+  have np := next_growing_port (s 1) (t 1) (a 1) 0 0 9
+    (ht 1 (by decide)) pg
+    (by simp only [vp,pl0,Nat.reduceAdd,Nat.reduceDiv]) pb0
+    (by simp only [vp,pb0,Nat.reduceAdd,Nat.reduceMod])
+  have nl := next_nongrowth_port (s 2) (t 2) (a 2) 1 0
+    (ht 2 (by decide)) l.1
+    (by simp only [vl,l.2.1,Nat.reduceAdd,Nat.reduceDiv]) bl
+  have nk := next_nongrowth_port (s 3) (t 3) (a 3) 1 1
+    (ht 3 (by decide)) k.1
+    (by simp only [vk,k.2.1,Nat.reduceAdd,Nat.reduceDiv]) bk
+  have nj := next_nongrowth_port (s 4) (t 4) (a 4) 0 1
+    (ht 4 (by decide)) j.1
+    (by simp only [vj,j.2.1,Nat.reduceAdd,Nat.reduceDiv]) bj
+  have ni := next_nongrowth_port (s 5) (t 5) (a 5) 0 1
+    (ht 5 (by decide)) i.1
+    (by simp only [vi,i.2.1,Nat.reduceAdd,Nat.reduceDiv]) bi
+  have hbit := (ht 6 (by decide)).2.2.1
+  have nh := next_growing_port (s 6) (t 6) (a 6) 1 (t 6).high (4+(t 6).high)
+    (ht 6 (by decide)) h.1
+    (by simp only [vh,h.2.1,Nat.reduceAdd,Nat.reduceDiv]) rfl
+    (by
+      rw [vh]
+      have rmod := Nat.mod_add_div (14+(t 6).high) 10
+      have div1 : (14+(t 6).high)/10 = 1 := by omega
+      rw [div1] at rmod
+      omega)
+  exact ⟨hbit,np,nl,nk,nj,ni,nh,ng,nf,ne⟩
+
+private theorem six_fourteen_high_trap
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, r < 10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, r < 10 → emit (s r) (a r) (t r).high = a (r+1))
+    (hp : SixProfile s) (vg : a 7 = 14) (bg : (t 7).high = 1) :
+    HighTrapped (t 6) (t 7) := by
+  obtain ⟨_upper,heta,_l,_k,_j,_i,h,_g,_f,_e⟩ := hp
+  have eh : a 6%10+(4+(s 6).high) = 14 := by
+    simpa only [emit,h.1,Nat.one_ne_zero,if_false,h.2.1,h.2.2.2,
+      Nat.add_zero,vg] using he 6 (by decide)
+  have hrem := Nat.mod_lt (a 6) (by decide : 0 < 10)
+  have hc : (s 6).high = 1 := by omega
+  have hq := (ht 6 (by decide)).2.2.2.1
+  have ha := (ht 6 (by decide)).1
+  have hbit := (ht 6 (by decide)).2.2.1
+  have hv : a 6 = 9 := by omega
+  have bh : (t 6).high = 1 := by omega
+  have nh := next_growing_port (s 6) (t 6) (a 6) 0 1 0
+    (ht 6 (by decide)) h.1
+    (by simp only [hv,h.2.1,Nat.reduceAdd,Nat.reduceDiv]) bh
+    (by simp only [hv,bh,Nat.reduceAdd,Nat.reduceMod])
+  exact ⟨nh.1,nh.2.1,nh.2.2.1,nh.2.2.2,bg⟩
+
 private theorem six_next_cases
     (s t : Nat → State) (a : Nat → Nat)
     (ht : ∀ r, r < 10 → Transition (s r) (a r) (t r))
@@ -272,8 +484,8 @@ private theorem six_next_cases
     (hp : SixProfile s) (hb : a 10 = 0 ∨ a 10 = 11) :
     HighTrapped (t 6) (t 7) ∨ NineAfter t ∨ FifteenAfter t ∨
       (a 1 = 8 ∧ a 2 = 14 ∧ a 7 = 9 ∧ a 10 = 0 ∧ SixSurvivor t) := by
-  rcases hp with ⟨upper,heta,l,k,j,i,h,g,f,e⟩
-  rcases upper with ⟨rg,pg,rl,rhi,pl,phi,rb,pb⟩
+  have original := hp
+  rcases hp with ⟨upper,heta,_l,_k,_j,_i,h,g,f,e⟩
   have eh : a 6%10+(4+(s 6).high) = a 7 := by
     simpa only [emit,h.1,Nat.one_ne_zero,if_false,h.2.1,h.2.2.2,Nat.add_zero]
       using he 6 (by decide)
@@ -300,52 +512,10 @@ private theorem six_next_cases
   have vd : a 10 = 0 := by
     simpa only [ve,be,Nat.reduceAdd,Nat.reduceMod] using ee.symm
   rcases vgcases with vg | vg
-  · have hbal : (s 6).delay.toNat+(s 6).low = 4+(s 6).high := by
-      have hl := h.2.1
-      have hd := h.2.2.2
-      omega
-    have hs := growth_nine_complements_balance (s 6) (t 6) (a 6) 4
-      (ht 6 (by decide)) ((he 6 (by decide)).trans vg)
-      h.1 (by have hl := h.2.1; omega) (by decide) (by decide) hbal
-    have vh : a 6 = 5+9*(s 6).high := by have hx := hs.1; omega
-    have el : a 2%10+(a 2+(t 2).high)%10 = a 3 := by
-      simpa only [emit,l.1,if_true,l.2.1,Nat.add_zero]
-        using he 2 (by decide)
-    have ek : (a 3+1)%10+(a 3+(t 3).high)%10 = a 4 := by
-      simpa only [emit,k.1,if_true,k.2.1] using he 3 (by decide)
-    have ej : (a 4+1)%10+(a 4+(t 4).high)%10 = a 5 := by
-      simpa only [emit,j.1,if_true,j.2.1] using he 4 (by decide)
-    have ei : (a 5+1)%10+(a 5+(t 5).high)%10 = 5+9*(s 6).high := by
-      simpa only [emit,i.1,if_true,i.2.1,vh] using he 5 (by decide)
-    obtain ⟨vk,vj,vi,bk,bj,bi,choices⟩ := six_numbers
-      (a 2) (a 3) (a 4) (a 5) (t 2).high (t 3).high (t 4).high (t 5).high (s 6).high
-      (ht 2 (by decide)).1 (ht 3 (by decide)).1
-      (ht 4 (by decide)).1 (ht 5 (by decide)).1
-      (ht 2 (by decide)).2.2.1 (ht 3 (by decide)).2.2.1
-      (ht 4 (by decide)).2.2.1 (ht 5 (by decide)).2.2.1 heta
-      ((ht 2 (by decide)).2.2.2.1.trans l.2.2.1)
-      ((ht 3 (by decide)).2.2.2.1.trans k.2.2.1)
-      ((ht 4 (by decide)).2.2.2.1.trans j.2.2.1)
-      ((ht 5 (by decide)).2.2.2.1.trans i.2.2.1) el ek ej ei
-    have lrange : 6 ≤ a 2 ∧ a 2 ≤ 15 := by
-      rcases choices with ⟨_h0,vl,_bl⟩ | ⟨_h1,vl,_bl⟩
-      · rcases vl with vl | vl <;> omega
-      · omega
-    obtain ⟨npl,_npbal⟩ := growing_balance (s 1) (t 1) (a 1) 6 (a 2)
-      (ht 1 (by decide)) (he 1 (by decide)) pg pl pb
-      lrange.1 (by omega)
-    have qpl : (a 1+(s 1).low)/10 = (s 1).high :=
-      (next_low (s 1) (t 1) (a 1) (ht 1 (by decide))).symm.trans npl
-    have ep : (a 1+(s 1).low)%10+(s 1).delay.toNat = a 2 := by
-      simpa only [emit,pg,Nat.one_ne_zero,if_false] using he 1 (by decide)
-    have pin : a 1+6 = a 2+9*(s 1).high := by
-      have hm := Nat.mod_add_div (a 1+(s 1).low) 10
-      rw [qpl] at hm
-      omega
-    have re : (a 0+(s 0).low)%10+(s 0).delay.toNat = a 1 := by
-      simpa only [emit,rg,Nat.one_ne_zero,if_false] using he 0 (by decide)
-    have rrem := Nat.mod_lt (a 0+(s 0).low) (by decide : 0 < 10)
-    have prange : 5 ≤ a 1 ∧ a 1 ≤ 16 := by omega
+  · obtain ⟨vh,vk,vj,vi,bk,bj,bi,qpl,pin,plo,phiCap,choices⟩ :=
+      six_nine_data s t a ht he original vg
+    have pchoices := six_pin_choices (a 1) (a 2) (s 1).high
+      upper.2.2.2.2.2.1 plo phiCap pin
     have ng := next_nongrowth_port (s 7) (t 7) (a 7) 0 1
       (ht 7 (by decide)) g.1
       (by simp only [vg,g.2.1,Nat.reduceAdd,Nat.reduceDiv]) bg
@@ -358,96 +528,27 @@ private theorem six_next_cases
       (by simp only [ve,e.2.1,Nat.reduceAdd,Nat.reduceDiv]) be
     rcases choices with ⟨h0,lc,bl⟩ | ⟨h1,vl,bl⟩
     · rcases lc with vl | vl
-      · apply Or.inr
-        apply Or.inl
-        have vp : a 1 = 12 := by omega
-        have npd := next_delay (s 1) (t 1) (a 1) (ht 1 (by decide)) pg
-        have pbit := (ht 1 (by decide)).2.2.1
-        have pd : (t 1).delay.toNat ≤ 3 := by rw [npd,vp]; omega
-        have nl := next_nongrowth_port (s 2) (t 2) (a 2) 0 1
-          (ht 2 (by decide)) l.1
-          (by simp only [vl,l.2.1,Nat.reduceAdd,Nat.reduceDiv]) bl
-        have nk := next_nongrowth_port (s 3) (t 3) (a 3) 1 1
-          (ht 3 (by decide)) k.1
-          (by simp only [vk,k.2.1,h0,Nat.reduceAdd,Nat.reduceDiv]) bk
-        exact ⟨(next_overflow (s 1) (t 1) (a 1) (ht 1 (by decide))).trans pg,
-          pd,nl,nk,bj⟩
-      · apply Or.inr
-        apply Or.inr
-        apply Or.inr
-        have vp : a 1 = 8 := by omega
-        have np := next_growing_port (s 1) (t 1) (a 1) 0 (t 1).high (8+(t 1).high)
-          (ht 1 (by decide)) pg
-          (by rw [vp]; omega) rfl
-          (by have pbit := (ht 1 (by decide)).2.2.1; rw [vp]; omega)
-        obtain ⟨nrl,nrb⟩ := growing_balance (s 0) (t 0) (a 0) 6 8
-          (ht 0 (by decide)) ((he 0 (by decide)).trans vp)
-          rg rl rb (by decide) (by decide)
-        have nl := next_nongrowth_port (s 2) (t 2) (a 2) 1 1
-          (ht 2 (by decide)) l.1
-          (by simp only [vl,l.2.1,Nat.reduceAdd,Nat.reduceDiv]) bl
-        have nk := next_nongrowth_port (s 3) (t 3) (a 3) 1 1
-          (ht 3 (by decide)) k.1
-          (by simp only [vk,k.2.1,h0,Nat.reduceAdd,Nat.reduceDiv]) bk
-        have nj := next_nongrowth_port (s 4) (t 4) (a 4) 0 1
-          (ht 4 (by decide)) j.1
-          (by simp only [vj,j.2.1,h0,Nat.reduceMul,Nat.reduceAdd,Nat.reduceDiv]) bj
-        have ni := next_nongrowth_port (s 5) (t 5) (a 5) 0 0
-          (ht 5 (by decide)) i.1
-          (by simp only [vi,i.2.1,h0,Nat.reduceMul,Nat.reduceAdd,Nat.reduceDiv]) (by omega)
-        have hbit := (ht 6 (by decide)).2.2.1
-        have nh := next_growing_port (s 6) (t 6) (a 6) 0 (t 6).high (5+(t 6).high)
-          (ht 6 (by decide)) h.1
-          (by simp only [vh,h.2.1,h0,Nat.reduceMul,Nat.reduceAdd,Nat.reduceDiv]) rfl
-          (by rw [vh,h0]; omega)
-        refine ⟨vp,vl,vg,vd,?_⟩
-        exact ⟨(next_overflow (s 0) (t 0) (a 0) (ht 0 (by decide))).trans rg,
-          by omega,(ht 0 (by decide)).2.2.1,by omega,
-          (ht 1 (by decide)).2.2.1,hbit,np,nl,nk,nj,ni,nh,ng,nf,ne⟩
-    · apply Or.inr
-      apply Or.inr
-      apply Or.inl
-      have vp : a 1 = 9 := by omega
-      have ph0 : (s 1).high = 0 := by omega
-      have pb0 : (t 1).high = 0 := by
-        have pq := (ht 1 (by decide)).2.2.2.1
-        have pbit := (ht 1 (by decide)).2.2.1
-        omega
-      have pl0 : (s 1).low = 0 := by omega
-      have np := next_growing_port (s 1) (t 1) (a 1) 0 0 9
-        (ht 1 (by decide)) pg
-        (by simp only [vp,pl0,Nat.reduceAdd,Nat.reduceDiv]) pb0
-        (by simp only [vp,pb0,Nat.reduceAdd,Nat.reduceMod])
-      have nl := next_nongrowth_port (s 2) (t 2) (a 2) 1 0
-        (ht 2 (by decide)) l.1
-        (by simp only [vl,l.2.1,Nat.reduceAdd,Nat.reduceDiv]) bl
-      have nk := next_nongrowth_port (s 3) (t 3) (a 3) 1 1
-        (ht 3 (by decide)) k.1
-        (by simp only [vk,k.2.1,h1,Nat.reduceAdd,Nat.reduceDiv]) bk
-      have nj := next_nongrowth_port (s 4) (t 4) (a 4) 0 1
-        (ht 4 (by decide)) j.1
-        (by simp only [vj,j.2.1,h1,Nat.reduceMul,Nat.reduceAdd,Nat.reduceDiv]) bj
-      have ni := next_nongrowth_port (s 5) (t 5) (a 5) 0 1
-        (ht 5 (by decide)) i.1
-        (by simp only [vi,i.2.1,h1,Nat.reduceMul,Nat.reduceAdd,Nat.reduceDiv]) (by omega)
-      have hbit := (ht 6 (by decide)).2.2.1
-      have nh := next_growing_port (s 6) (t 6) (a 6) 1 (t 6).high (4+(t 6).high)
-        (ht 6 (by decide)) h.1
-        (by simp only [vh,h.2.1,h1,Nat.reduceMul,Nat.reduceAdd,Nat.reduceDiv]) rfl
-        (by rw [vh,h1]; omega)
-      exact ⟨hbit,np,nl,nk,nj,ni,nh,ng,nf,ne⟩
-  · apply Or.inl
-    have hc : (s 6).high = 1 := by omega
-    have hq := (ht 6 (by decide)).2.2.2.1
-    have ha := (ht 6 (by decide)).1
-    have hbit := (ht 6 (by decide)).2.2.1
-    have hv : a 6 = 9 := by omega
-    have bh : (t 6).high = 1 := by omega
-    have nh := next_growing_port (s 6) (t 6) (a 6) 0 1 0
-      (ht 6 (by decide)) h.1
-      (by simp only [hv,h.2.1,Nat.reduceAdd,Nat.reduceDiv]) bh
-      (by simp only [hv,bh,Nat.reduceAdd,Nat.reduceMod])
-    exact ⟨nh.1,nh.2.1,nh.2.2.1,nh.2.2.2,bg⟩
+      · exact Or.inr (Or.inl (six_nine_after s t a ht original
+          (pchoices.1 vl) vl
+          (by simpa only [h0,Nat.reduceAdd] using vk) bl bk bj))
+      · have vp : a 1 = 8 := pchoices.2.1 vl
+        have survivor := six_fourteen_survivor s t a ht he original
+          vp vl (by simpa only [h0,Nat.reduceAdd] using vk)
+          (by simpa only [h0,Nat.reduceMul] using vj)
+          (by simpa only [h0,Nat.reduceMul,Nat.reduceAdd] using vi)
+          (by simpa only [h0,Nat.reduceMul,Nat.reduceAdd] using vh)
+          bl bk bj (by simpa only [h0] using bi) ng nf ne
+        exact Or.inr (Or.inr (Or.inr ⟨vp,vl,vg,vd,survivor⟩))
+    · obtain ⟨vp,ph0⟩ := pchoices.2.2 vl
+      have after := six_fifteen_after s t a ht original vp ph0 qpl vl
+        (by simpa only [h1,Nat.reduceAdd] using vk)
+        (by simpa only [h1,Nat.reduceMul] using vj)
+        (by simpa only [h1,Nat.reduceMul,Nat.reduceAdd] using vi)
+        (by simpa only [h1,Nat.reduceMul,Nat.reduceAdd] using vh)
+        bl bk bj (by simpa only [h1] using bi) ng nf ne
+      exact Or.inr (Or.inr (Or.inl after))
+  · exact Or.inl (six_fourteen_high_trap s t a ht he original vg bg)
+
 
 private theorem zero_one_image_le_seventeen
     (q b y : Nat) (_hq : q ≤ 18) (_hb : b ≤ 1)

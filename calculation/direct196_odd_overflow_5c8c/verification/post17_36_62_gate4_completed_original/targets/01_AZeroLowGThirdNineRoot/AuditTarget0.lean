@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroLowGThirdNineRoot
+#print axioms Direct196Overflow.AZeroLowGThirdNineRoot.third_ports_low_H_nine_root_cases
+#print axioms Direct196Overflow.AZeroLowGThirdNineRoot.nine_survivor_root_synchronized_balances

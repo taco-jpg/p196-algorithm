@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroLowGUpperSevenActual
+#print axioms Direct196Overflow.AZeroLowGUpperSevenActual.physical_nine_survivor_high_two_columns
