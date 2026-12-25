@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+import hashlib,json,pathlib
+BASE=pathlib.Path("/dev/shm/p196_fresh4_51861046382_custody")
+STAGE=BASE/"permanent_stage"
+assert not STAGE.exists(),"permanent stage already exists"
+STAGE.mkdir()
+def pin(b):
+    return {"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest(),
+            "bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+def load(p):return json.loads((BASE/p).read_text())
+auth=load("inner_inspection/AUTHENTICATION.json")
+assert auth["status"]=="PASS_NATIVE4_BYTES_LEDGER_AND_INHERITED191_METADATA_CATALOG_PENDING"
+assert auth["selected_compact_inner_passes"]==1 and auth["actual_final_ledger_entries"]==6643
+cfg=load("ACTIVE_INPUTS.json")
+ROOT=cfg["gate_root"]+"/accepted/51861046382"
+REMOTE={}
+for p in ["evidence_outer/raw/_temp/w20-foundation191-original/RETENTION.json",
+          "evidence_outer/raw/_temp/w20-partial-retry-original/RETENTION.json"]:
+    for row in load(p)["files"].values():
+        if "git_blob" in row: REMOTE[row["git_blob"]]={k:row[k] for k in ("git_blob","bytes","sha256")}
+for row in load("KNOWN_REMOTE_PINS.json")["records"]:REMOTE[row["pin"]["git_blob"]]=row["pin"]
+rows={};rawmap={};archives=[]
+def add(target,source,expected=None,role="retained_metadata"):
+    assert target not in rows and not target.startswith("/") and ".." not in pathlib.PurePosixPath(target).parts
+    p=pathlib.Path(source);assert p.is_file() and not p.is_symlink()
+    if expected is None: expected=pin(p.read_bytes())
+    expected={k:expected[k] for k in ("git_blob","bytes","sha256")}
+    assert p.stat().st_size==expected["bytes"],(target,"size")
+    previous=REMOTE.get(expected["git_blob"])
+    if previous is not None:assert previous==expected,(target,"remote pin tuple")
+    rows[target]={"path":target,"local_path":str(p),"mode":"100644","type":"blob",**expected,
+                  "role":role,"existing_remote_pin_authenticated":previous is not None}
+def save(target,value,role="new_publication_metadata"):
+    p=STAGE/target;p.parent.mkdir(parents=True,exist_ok=True)
+    b=(json.dumps(value,indent=2,sort_keys=True)+"\n").encode()
+    with p.open("xb") as f:f.write(b)
+    add(target,p,pin(b),role)
+def split(source,role,expected_size,expected_sha,expected_git=None):
+    p=pathlib.Path(source);assert p.is_file() and p.stat().st_size==expected_size
+    parts=[];total=0
+    with p.open("rb") as f:
+        while True:
+            b=f.read(524288)
+            if not b:break
+            target=f"archive-parts/{role}/{len(parts):04d}.bin"
+            q=STAGE/target;q.parent.mkdir(parents=True,exist_ok=True)
+            with q.open("xb") as out:out.write(b)
+            pp=pin(b);add(target,q,pp,"opaque_original_container_part")
+            parts.append({"path":target,**pp});total+=len(b)
+    assert total==expected_size
+    item={"role":role,"original_local_filename":p.name,"bytes":expected_size,"sha256":expected_sha,
+          "git_blob":expected_git,"parts":parts,"part_size_limit":524288,
+          "container_bytes_partitioned_only":True,"container_opened_as_archive":False,
+          "original_whole_digest_inherited_from_completed_custody":True,
+          "original_whole_digest_recomputed":False,"new_part_hashes_computed":True}
+    archives.append(item);return item
+outer_auths={}
+for role in ("accepted4","evidence"):
+    prefix=role+"_outer";oa=load(prefix+"/AUTHENTICATION.json");outer_auths[role]=oa
+    for name,pinfo in oa["files"].items():
+        src=BASE/prefix/name
+        if name=="raw/lake.tar.zst":
+            rec=split(src,"accepted4-inner",pinfo["bytes"],pinfo["sha256"],pinfo["git_blob"])
+            rawmap[role+"/"+name]={"original_pin":pinfo,"permanent_representation":"opaque_parts",
+                                 "archive_role":"accepted4-inner","parts":[x["path"] for x in rec["parts"]]}
+        else:
+            target="original/"+role+"/"+name+".bin"
+            add(target,src,pinfo,"original_outer_member_bytes")
+            rawmap[role+"/"+name]={"original_pin":pinfo,"permanent_path":target}
+    for p in sorted((BASE/prefix).iterdir()):
+        if p.is_file():add("outer/"+role+"/"+p.name,p,role="original_outer_inspection_metadata")
+files=load("inner_inspection/RETAINED_FILES.json")
+for name,pinfo in files.items():
+    add(name,BASE/"inner_inspection"/name,pinfo,
+        "retained_selected_output_bytes" if name.startswith("selected-output-bytes/") else "authenticated_native_metadata")
+for p in sorted((BASE/"inner_inspection").iterdir()):
+    if p.is_file() and p.name not in files:add("inspection/"+p.name,p,role="single_inner_execution_metadata")
+for d in ("pinned_metadata","metadata_sources"):
+    for p in sorted((BASE/d).iterdir()):
+        if p.is_file():add("provenance/"+d+"/"+p.name,p,role="inherited_metadata_only")
+for p in sorted(BASE.iterdir()):
+    if not p.is_file() or p.suffix==".zip":continue
+    target="preparation/"+p.name
+    if p.name.endswith(".py"):target+=".txt"
+    add(target,p,role="exact_source_setup_or_binding_history")
+for role in ("accepted4","evidence"):
+    oa=outer_auths[role]
+    p=BASE/("p196_terminal16_leaf4_"+("accepted" if role=="accepted4" else "evidence")+"_51861046382_1.zip")
+    split(p,role,oa["artifact_bytes"],oa["artifact_sha256"])
+save("ARCHIVES.json",{"schema":"p196-fresh4-native4-original-container-partitions-v1",
+      "source_commit":auth["source_commit"],"run_id":auth["run_id"],"job_id":auth["job_id"],
+      "archives":archives,"new_acquisitions":0,"new_archive_inspections":0,
+      "original_native_stage_reruns":0,"redundant_partial_artifact_untouched":17878351215})
+save("RAW_FILE_MAP.json",{"schema":"p196-fresh4-native4-original-outer-byte-map-v1",
+      "original_outer_member_count":77,"files":rawmap,"raw_json_and_logs_archived_as_bytes":True,
+      "opaque_inner_only_partitioned_after_sole_completed_stream":True})
+jobpin={"git_blob":"cc4d52c24126b2715d9eed4e1810c2df1c95fccd","bytes":322855,
+        "sha256":"981651a36990e4c65ae32d5cdcc03d1a91e17a2e7f70a909fdafa121d68c4d53"}
+rows["original-job.log"]={"path":"original-job.log","local_path":None,"mode":"100644","type":"blob",**jobpin,
+      "role":"previously_acquired_original_job_log","existing_remote_pin_authenticated":True}
+manifest={"schema":"p196-terminal16-leaf4-native4-compact-permanent-custody-v1",
+     "status":"PERMANENT_NATIVE4_EVIDENCE_CATALOG_COMPLETION_PENDING","retention_root":ROOT,
+     "original_source_commit":auth["source_commit"],"original_run_id":auth["run_id"],
+     "original_job_id":auth["job_id"],"whole_original_workflow_conclusion":"failure",
+     "original_failed_stage":auth["failed_stage"],"authentication":pin((BASE/"inner_inspection/AUTHENTICATION.json").read_bytes()),
+     "files":{k:{z:v[z] for z in ("git_blob","bytes","sha256")} for k,v in sorted(rows.items())},
+     "original_outer_members":77,"selected_objects":4,"selected_output_files":28,
+     "old_selected_output_identities_preserved":21,"new_selected_output_files":7,
+     "foundation_objects":191,"foundation_output_metadata_files":1337,
+     "object_metadata_union":195,"output_metadata_union":1365,
+     "actual_saved_ledger_entries":6643,"original_baseline_ledger_entries":6639,
+     "new_canonical_ledger_entries":4,"seven_documented_absences_preserved":auth["documented_absences_preserved"],
+     "first_official_replays_authenticated":4,"exact_endpoint_audits_authenticated":4,
+     "original_hosted_fixture_cases_authenticated":97,"original_inner_passes":1,
+     "new_object_keys_computed_by_single_inspector":1,"old_selected_keys_compared_only":3,
+     "foundation_payloads_read":0,"foundation_object_keys_recomputed":0,
+     "new_original_acquisitions":0,"new_archive_inspections_for_publication":0,
+     "compiler_or_checker_invoked_for_publication":False,"global_accepted_ref_updated":False,
+     "catalog_completion_pending":True,"native_proof_repetition_permitted":False,
+     "diagnostic_objects_adopted":0,"live_ledger_modified":False,
+     "container_partition_parts":sum(len(a["parts"]) for a in archives),
+     "redundant_partial_artifact_untouched":17878351215}
+save("RETENTION.json",manifest,"permanent_wrapper_excludes_self")
+plan={"schema":"p196-fresh4-native4-custody-local-file-plan-v1","base_commit":auth["source_commit"],
+      "retention_root":ROOT,"files":rows,"file_count":len(rows),"manifest_member_count":len(manifest["files"]),
+      "authentication":manifest["authentication"],"archive_inspection_count_during_preparation":0,
+      "new_original_acquisition_count":0,"references_mutated":False}
+with (STAGE/"LOCAL_FILE_PLAN.json").open("x",encoding="utf-8") as f:json.dump(plan,f,indent=2,sort_keys=True);f.write("\n")
+unique={}
+for v in rows.values():
+    prev=unique.get(v["git_blob"])
+    if prev is None or v["existing_remote_pin_authenticated"]:unique[v["git_blob"]]=v
+summary={"status":"PREPARED_NO_PUBLICATION","retention_root":ROOT,"files":len(rows),
+         "manifest_members":len(manifest["files"]),"unique_blobs":len(unique),
+         "known_existing_unique_blobs":sum(v["existing_remote_pin_authenticated"] for v in unique.values()),
+         "new_unique_blob_candidates":sum(not v["existing_remote_pin_authenticated"] for v in unique.values()),
+         "opaque_parts":sum(len(a["parts"]) for a in archives),
+         "selected_output_files":28,"original_compact_inner_passes":1,"new_archive_inspections":0,
+         "new_original_acquisitions":0,"manifest":rows["RETENTION.json"],
+         "local_plan":pin((STAGE/"LOCAL_FILE_PLAN.json").read_bytes())}
+with (STAGE/"PREPARATION_RESULT.json").open("x",encoding="utf-8") as f:json.dump(summary,f,indent=2,sort_keys=True);f.write("\n")
+print(json.dumps(summary,sort_keys=True))

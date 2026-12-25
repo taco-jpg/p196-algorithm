@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Retain two already acquired Fresh4 outer ZIPs; never open the inner lake archive."""
+import hashlib,json,os,resource,stat,sys,time,zipfile
+from pathlib import Path,PurePosixPath
+BASE=Path("/dev/shm/p196_fresh4_51861046382_custody")
+SOURCE="98e0cc372921ecd086ac16cf4de76d34309f6b77"
+ROLES={
+ "accepted4":dict(id=17877764464,name="p196_terminal16_leaf4_accepted_51861046382_1.zip",bytes=7966932,sha256="c6a540c8a12cc4feff41eca166584aeaaa53ad2caba1947f604f6e026df24e1b",file_id="file_00000000e41c91f5ae2c93da18cd978d"),
+ "evidence":dict(id=17878560540,name="p196_terminal16_leaf4_evidence_51861046382_1.zip",bytes=4856447,sha256="945347005282b5d7b4c26e78e2d146b9c03ce73f056e97aa12ca4aff7289dbdd",file_id="file_00000000a61091fbab38fcb9b9731aab")}
+ROOT=None
+def need(value,message):
+ if not value: raise RuntimeError(message)
+def pin(raw):
+ return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),git_blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
+def save(name,value):
+ path=ROOT/name
+ need(not path.is_symlink(),"redirected receipt")
+ tmp=ROOT/("."+name+".tmp")
+ with tmp.open("xb") as handle:
+  handle.write((json.dumps(value,sort_keys=True,indent=2)+"\n").encode());handle.flush();os.fsync(handle.fileno())
+ os.replace(tmp,path)
+def main():
+ global ROOT
+ resource.setrlimit(resource.RLIMIT_AS,(536870912,536870912))
+ resource.setrlimit(resource.RLIMIT_CPU,(90,90))
+ need(len(sys.argv)==2 and sys.argv[1] in ROLES,"exact accepted4 or evidence role required")
+ role=sys.argv[1]; expected=ROLES[role]
+ materialization=json.loads((BASE/"CONNECTOR_MATERIALIZATION.json").read_bytes())
+ rows=[r for r in materialization["records"] if r["role"]==role]
+ need(len(rows)==1,"one exact existing connector record required")
+ row=rows[0]
+ need(all(row[k]==v for k,v in expected.items()),"existing connector record differs")
+ need(row["source_commit"]==SOURCE and row["run_id"]==51861046382 and row["attempt"]==1 and row["original_downloads"]==1 and row["archive_opened"] is False,"original acquisition identity differs")
+ need(row["actual_bytes"]==expected["bytes"] and row["actual_sha256"]==expected["sha256"],"opaque connector hash did not pass")
+ archive=BASE/expected["name"]
+ need(not archive.is_symlink() and archive.is_file() and archive.stat().st_size==expected["bytes"],"existing ZIP missing or redirected")
+ ROOT=BASE/(role+"_outer")
+ need(not ROOT.exists() and not ROOT.is_symlink(),"outer intake already exists; no repeated pass")
+ ROOT.mkdir();(ROOT/"raw").mkdir()
+ record=dict(schema="p196-fresh4-51861046382-outer-retention-v1",role=role,status="started",
+ source_commit=SOURCE,original_run_id=51861046382,original_job_id=160335898132,run_attempt=1,
+ artifact_id=expected["id"],connector_file_id=expected["file_id"],artifact_bytes=expected["bytes"],artifact_sha256=expected["sha256"],
+ original_actions_download_requests=1,retained_connector_file_reads=1,opaque_zip_hash_repeated=False,
+ outer_archive_passes=0,inner_archive_passes=0,native_invocations=0,object_keys_recomputed=0,
+ old_foundation_payloads_read=0,output_payloads_adopted=0,whole_workflow_conclusion="failure",
+ native_evidence_authentication_pending=True,redundant_partial_artifact_untouched=17878351215,
+ files={},started_monotonic=time.monotonic())
+ save("AUTHENTICATION.json",record)
+ try:
+  inventory=[]
+  with zipfile.ZipFile(archive) as bundle:
+   infos=bundle.infolist()
+   need(0<len(infos)<=256,"unexpected outer member count")
+   seen=set();total=0
+   for info in infos:
+    name=info.filename;path=PurePosixPath(name)
+    need(name and "\\" not in name and not path.is_absolute() and ".." not in path.parts and "." not in path.parts and all(part for part in name.rstrip("/").split("/")),"unsafe outer member path")
+    need(name not in seen,"duplicate outer member");seen.add(name)
+    need(not info.flag_bits&1,"encrypted outer member")
+    kind=stat.S_IFMT(info.external_attr>>16)
+    need(kind in (0,stat.S_IFREG,stat.S_IFDIR),"nonregular outer member")
+    need(info.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED),"unsupported outer compression")
+    if info.is_dir():
+     need(kind in (0,stat.S_IFDIR),"directory type differs");continue
+    need(kind in (0,stat.S_IFREG),"regular member type differs")
+    need(0<=info.file_size<=16*1024*1024,"outer member exceeds bound")
+    total+=info.file_size;need(total<=64*1024*1024,"outer expansion exceeds bound")
+    inventory.append(dict(path=name,bytes=info.file_size,compressed_bytes=info.compress_size,mode=info.external_attr>>16,crc32=info.CRC))
+   save("OUTER_INVENTORY.json",dict(schema="p196-confined-outer-inventory-v1",source_artifact=expected["sha256"],members=inventory,regular_members=len(inventory),expanded_bytes=total))
+   record["outer_archive_passes"]=1;save("AUTHENTICATION.json",record)
+   for item in inventory:
+    name=item["path"];destination=ROOT/"raw"/name
+    need(ROOT/"raw" in destination.parents,"outer member escaped output root")
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    need(not destination.exists() and not destination.is_symlink(),"outer member overwrite")
+    data=bundle.read(name);need(len(data)==item["bytes"],"outer member length changed")
+    with destination.open("xb") as handle: handle.write(data)
+    record["files"]["raw/"+name]=pin(data);save("AUTHENTICATION.json",record)
+  record.update(status="PASS_OUTER_ONLY_INNER_UNOPENED",outer_regular_members=len(inventory),expanded_bytes=sum(x["bytes"] for x in inventory),elapsed_seconds=time.monotonic()-record["started_monotonic"])
+  save("AUTHENTICATION.json",record)
+  print(json.dumps(dict(status=record["status"],role=role,regular_members=len(inventory),expanded_bytes=record["expanded_bytes"],authentication=pin((ROOT/"AUTHENTICATION.json").read_bytes()),root=str(ROOT)),sort_keys=True))
+ except BaseException as exc:
+  record.update(status="FAILED_OUTER_INTAKE_PRESERVED",error_type=type(exc).__name__,error=str(exc),elapsed_seconds=time.monotonic()-record["started_monotonic"])
+  save("AUTHENTICATION.json",record)
+  print(json.dumps(dict(status=record["status"],role=role,error_type=record["error_type"],error=record["error"]),sort_keys=True))
+  return 1
+ return 0
+if __name__=="__main__": raise SystemExit(main())
