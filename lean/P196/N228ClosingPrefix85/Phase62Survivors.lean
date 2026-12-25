@@ -22,7 +22,7 @@ private theorem refine_phase62_middle
       (b=hi ∧ exitCarry (b::c::F).reverse 1=1) := by
   rcases hp with ⟨rfl,hp⟩ | ⟨rfl,hp⟩
   · rcases ha with rfl|ha15
-    · exact False.elim (first228_no_phase62_prefix64_or66 Q h k (c::F) lo hlo hQ)
+    · exact False.elim (first228_no_phase62_prefix64_or66 Q h k (c::F) b hlo hQ)
     · exact Or.inl ⟨ha15,rfl,hp⟩
   · exact Or.inr ⟨rfl,hp⟩
 
