@@ -1,0 +1,78 @@
+import P196Research70.BWideCFourHistory
+
+/-! The same original C4 history has zero middle digits at both t-1 and t.
+The current zeros use the accepted output-congruence API and the retained
+middle join. The padded zero middle is not asserted to be admissible. -/
+namespace P196Research70.BWideCFourTwoRowHistory
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection Direct196Overflow
+open P196Research13.BMiddleActual
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem current_zero_of_history
+    (t m : Nat) (d : Nat → Nat) (h : MiddleHistory t m 4 d)
+    (hz : wordPrefix
+      (fun i => columnSum h.source (2*(m+4)+4) (m+4+i)) 4 = [0,0,0,0]) :
+    (∀ i, i < 4 → columnSum d (2*(m+4)+4) (m+4+i) = 0) ∧
+    (∀ i, i < 4 → d (m+4+i) = 0) := by
+  let q : Nat → Nat :=
+    fun i => columnSum h.source (2*(m+4)+4) (m+4+i)
+  have hzq : wordPrefix q 4 = [0,0,0,0] := hz
+  have hq : ∀ i, i < 4 → q i = 0 := by
+    intro i hi
+    have hv := ZeroGapBWhole.prefix_value q 4 [0,0,0,0] hzq i hi
+    have hcases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+    rcases hcases with rfl | rfl | rfl | rfl <;> exact hv
+  have hout : ∀ i, i < 4 → output q i = 0 := by
+    intro i hi
+    have hv := FoldedDecimal.output_congr_upto q (fun _ => 0) 4 hq i hi
+    have hcases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+    rcases hcases with rfl | rfl | rfl | rfl <;> exact hv
+  have hc : carry q 4 = 0 := h.middle_carry
+  have hcurrent : ∀ i, i < 4 →
+      columnSum d (2*(m+4)+4) (m+4+i) = 0 := by
+    intro i hi
+    calc
+      columnSum d (2*(m+4)+4) (m+4+i) =
+          nextColumns q 4 i := (h.middle_join i hi).symm
+      _ = output q i + output q (4-1-i) := by
+        simp only [nextColumns, hc, if_true, columnSum, reflected]
+      _ = 0 := by
+        rw [hout i hi, hout (4-1-i) (by omega)]
+  refine ⟨hcurrent, ?_⟩
+  intro i hi
+  have hv := hcurrent i hi
+  change d (m+4+i) + d ((2*(m+4)+4)-1-(m+4+i)) = 0 at hv
+  exact (Nat.add_eq_zero_iff.mp hv).1
+
+/-- The original C4 caller retains one complete history and zero middle
+columns/digits in both actual consecutive rows, with the same residue,
+absolute phase, and sharp frontier as the source-history theorem. -/
+theorem actual196_cfour_zero_two_row_history
+    (t L m : Nat) (d : Nat → Nat)
+    (ht : 110 ≤ t) (hm : 4 ≤ m)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hgrowth : carry (columnSum d L) L = 1)
+    (hfirst : ∀ s, s ≤ t → ¬ Palindrome (orbit 196 s))
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hp : wordPrefix (columnSum d L) (m+4) = ZeroGapB.target m 11)
+    (hL : L = 2*(m+4)+4) :
+    ∃ h : MiddleHistory t m 4 d,
+      wordPrefix (fun i => columnSum h.source L (m+4+i)) 4 = [0,0,0,0] ∧
+      (∀ i, i < 4 → h.source (m+4+i) = 0) ∧
+      (∀ i, i < 4 → columnSum d L (m+4+i) = 0) ∧
+      (∀ i, i < 4 → d (m+4+i) = 0) ∧
+      orbit 196 t % 9 = 8 ∧ t % 6 = 5 ∧ 113 ≤ t := by
+  subst L
+  obtain ⟨h, hz, hs, hv, hphase, hbound⟩ :=
+    P196Research70.BWideCFourHistory.actual196_cfour_zero_history
+      t (2*(m+4)+4) m d ht hm hcan hgrowth hfirst hpal hp rfl
+  obtain ⟨hc, hd⟩ := current_zero_of_history t m d h hz
+  exact ⟨h, hz, hs, hc, hd, hv, hphase, hbound⟩
+
+#print axioms actual196_cfour_zero_two_row_history
+
+end P196Research70.BWideCFourTwoRowHistory
+

@@ -1,0 +1,368 @@
+import P196.X07FiveReturnFullGauge.ScalarWidthTransport
+import P196.X07FiveReturnFullGauge.FastAbsorption
+
+/-!
+Outer-digit arithmetic for a same-width scalar ancestry and an explicit
+time-three full-T5 control obtained by inverse digit construction.
+The generic ancestry conclusion uses the actual padded complement words.
+-/
+
+namespace X07FiveReturnFullGauge
+
+private def complementGap (h q : Nat) : Int :=
+  (ExactLengthResidues.paddedDigits (10^h-q) 0 : Int) -
+    (ExactLengthResidues.paddedDigits (10^h-q) (h-1) : Int)
+
+private theorem outer_borrow_bounds
+    (P A R B a b c z s r v lA lR lB : Nat)
+    (hA : A = s + a*P) (hR : R = r + b*P) (hB : B = v + c*P)
+    (hs : s < P) (hr : r < P) (hv : v < P)
+    (he : A = B + R + 1)
+    (hlA : A = b + 10*lA) (hlR : R = a + 10*lR)
+    (hlB : B = z + 10*lB)
+    (ha : a ≤ 9) (hb : b ≤ 9) (hz : z ≤ 9) :
+    2*((b : Int)-a)+9 ≤ (z : Int)-c ∧
+      (z : Int)-c ≤ 2*((b : Int)-a)+10 := by
+  have hlow : b+c ≤ a := by
+    by_cases h : b+c ≤ a
+    · exact h
+    · have hm := Nat.mul_le_mul_right P (show a+1 ≤ b+c by omega)
+      simp only [Nat.add_mul, Nat.one_mul] at hm
+      omega
+  have hhigh : a ≤ b+c+1 := by
+    by_cases h : a ≤ b+c+1
+    · exact h
+    · have hm := Nat.mul_le_mul_right P (show b+c+2 ≤ a by omega)
+      simp only [Nat.add_mul] at hm
+      omega
+  have hunit : (z : Int) = (b : Int)-a+9 := by omega
+  constructor <;> omega
+
+
+private def wordDigit : List Nat → Nat → Nat
+  | [], _ => 0
+  | a :: _, 0 => a
+  | _ :: A, i+1 => wordDigit A i
+
+private theorem wordDigit_value (A : List Nat) :
+    DecimalDigits.value (wordDigit A) A.length = Agent120.Neutral.val 10 A := by
+  induction A with
+  | nil => rfl
+  | cons a A ih =>
+    rw [List.length_cons, DecimalDigits.value_shift]
+    change a + 10 * DecimalDigits.value (wordDigit A) A.length =
+      a + 10 * Agent120.Neutral.val 10 A
+    rw [ih]
+
+private theorem wordDigit_bound :
+    ∀ A : List Nat, (∀ a ∈ A, a < 10) → ∀ i, wordDigit A i ≤ 9 := by
+  intro A
+  induction A with
+  | nil =>
+    intro _ i
+    change 0 ≤ 9
+    decide
+  | cons a A ih =>
+    intro ha i
+    cases i with
+    | zero =>
+      have hb := ha a (by simp)
+      change a ≤ 9
+      omega
+    | succ i =>
+      exact ih (fun x hx => ha x (List.mem_cons_of_mem a hx)) i
+
+private theorem wordDigit_append_last (A : List Nat) (b : Nat) :
+    wordDigit (A ++ [b]) A.length = b := by
+  induction A with
+  | nil => rfl
+  | cons _a A ih =>
+    change wordDigit (A ++ [b]) A.length = b
+    exact ih
+
+private theorem paddedDigits_of_word (A : List Nat)
+    (ha : ∀ a ∈ A, a < 10) :
+    ∀ i, i < A.length →
+      ExactLengthResidues.paddedDigits (Agent120.Neutral.val 10 A) i =
+        wordDigit A i := by
+  have hb := PaperX07Renewal.comp_value A ha
+  apply DecimalDigits.value_injective
+    (ExactLengthResidues.paddedDigits (Agent120.Neutral.val 10 A))
+    (wordDigit A) A.length
+  · intro i _
+    exact ExactLengthResidues.paddedDigits_bound _ i
+  · intro i _
+    exact wordDigit_bound A ha i
+  · rw [ExactLengthResidues.paddedDigits_value _ _ (by omega), wordDigit_value]
+
+private theorem complement_gap_step (h q : Nat) (hh : 0 < h) (hq : 0 < q)
+    (hlen : DecimalQuantitativeMass.decimalLength q = h)
+    (hnext : X07GuardBridge.quotientStep q < 10^h) :
+    2*complementGap h q+9 ≤ complementGap h (X07GuardBridge.quotientStep q) ∧
+      complementGap h (X07GuardBridge.quotientStep q) ≤ 2*complementGap h q+10 := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : h ≠ 0)
+  let A := 10^(n+1)-q
+  let B := 10^(n+1)-X07GuardBridge.quotientStep q
+  let D := ExactLengthResidues.paddedDigits A
+  let E := ExactLengthResidues.paddedDigits B
+  let R := DecimalDigits.value (DecimalDigits.reflected D (n+1)) (n+1)
+  have hqhi : q < 10^(n+1) := by
+    simpa only [hlen] using (X07GuardBridge.decimalLength_bounds q hq).2.2
+  have hpos : 0 < X07GuardBridge.quotientStep q :=
+    Nat.lt_trans hq (X07GuardBridge.quotientStep_gt q)
+  have hAhi : A < 10^(n+1) := by dsimp [A]; omega
+  have hBhi : B < 10^(n+1) := by dsimp [B]; omega
+  have hAe : DecimalDigits.value D (n+1) = A :=
+    ExactLengthResidues.paddedDigits_value A (n+1) hAhi
+  have hBe : DecimalDigits.value E (n+1) = B :=
+    ExactLengthResidues.paddedDigits_value B (n+1) hBhi
+  have hstep : X07GuardBridge.quotientStep q = q+1+R := by
+    unfold X07GuardBridge.quotientStep
+    rw [hlen] <;> rfl
+  have hAa : q+A=10^(n+1) := by dsimp [A]; omega
+  have hBa : X07GuardBridge.quotientStep q+B=10^(n+1) := by dsimp [B]; omega
+  have he : A=B+R+1 := by omega
+  have hAh : A = DecimalDigits.value D n + D n * 10^n := hAe.symm
+  have hBh : B = DecimalDigits.value E n + E n * 10^n := hBe.symm
+  have hRh : R =
+      DecimalDigits.value (DecimalDigits.reflected (fun i => D (i+1)) n) n +
+        D 0 * 10^n :=
+    DecimalDigits.reflected_value_shift D n
+  have hs : DecimalDigits.value D n < 10^n := by
+    apply X07GuardBridge.value_lt_ten_pow
+    intro i _
+    exact ExactLengthResidues.paddedDigits_bound A i
+  have hr :
+      DecimalDigits.value (DecimalDigits.reflected (fun i => D (i+1)) n) n <
+        10^n := by
+    apply X07GuardBridge.value_lt_ten_pow
+    intro i _
+    exact ExactLengthResidues.paddedDigits_bound A (n-1-i+1)
+  have hv : DecimalDigits.value E n < 10^n := by
+    apply X07GuardBridge.value_lt_ten_pow
+    intro i _
+    exact ExactLengthResidues.paddedDigits_bound B i
+  have hAl : A = D 0 + 10 * DecimalDigits.value (fun i => D (i+1)) n :=
+    hAe.symm.trans (DecimalDigits.value_shift D n)
+  have hBl : B = E 0 + 10 * DecimalDigits.value (fun i => E (i+1)) n :=
+    hBe.symm.trans (DecimalDigits.value_shift E n)
+  have hRl : R = D n + 10 *
+      DecimalDigits.value (fun i => DecimalDigits.reflected D (n+1) (i+1)) n := by
+    simpa only [DecimalDigits.reflected, Nat.add_sub_cancel, Nat.sub_zero] using
+      DecimalDigits.value_shift (DecimalDigits.reflected D (n+1)) n
+  change 2*((D 0 : Int)-D n)+9 ≤ (E 0 : Int)-E n ∧
+    (E 0 : Int)-E n ≤ 2*((D 0 : Int)-D n)+10
+  exact outer_borrow_bounds (10^n) A R B (D n) (D 0) (E n) (E 0)
+    (DecimalDigits.value D n)
+    (DecimalDigits.value (DecimalDigits.reflected (fun i => D (i+1)) n) n)
+    (DecimalDigits.value E n)
+    (DecimalDigits.value (fun i => D (i+1)) n)
+    (DecimalDigits.value (fun i => DecimalDigits.reflected D (n+1) (i+1)) n)
+    (DecimalDigits.value (fun i => E (i+1)) n)
+    hAh hRh hBh hs hr hv he hAl hRl hBl
+    (ExactLengthResidues.paddedDigits_bound A n)
+    (ExactLengthResidues.paddedDigits_bound A 0)
+    (ExactLengthResidues.paddedDigits_bound B 0)
+
+private theorem complement_gap_lower (h q : Nat) (hq : 0 < q)
+    (h9 : q % 9 = 2) (hlen : DecimalQuantitativeMass.decimalLength q = h) :
+    -8 ≤ complementGap h q := by
+  have hh : 0 < h := by
+    simpa only [hlen] using (X07GuardBridge.decimalLength_bounds q hq).1
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : h ≠ 0)
+  let A := 10^(n+1)-q
+  let D := ExactLengthResidues.paddedDigits A
+  have hp : 0 < 10^n := Nat.pow_pos (by decide)
+  have hlo : 10^n < q := by
+    simpa only [hlen, Nat.add_sub_cancel] using
+      X07GuardBridge.decimalLength_strict_lower q hq h9
+  have hpow : 0 < 10^(n+1) := Nat.pow_pos (by decide)
+  have hAhi : A < 10^(n+1) := by dsimp [A]; omega
+  have hAe : DecimalDigits.value D n + D n * 10^n = A :=
+    ExactLengthResidues.paddedDigits_value A (n+1) hAhi
+  have hupper : A < 9*10^n := by
+    dsimp [A]
+    rw [Nat.pow_succ]
+    omega
+  have hhDigit : D n ≤ 8 := by
+    by_cases hd : D n ≤ 8
+    · exact hd
+    · have hm := Nat.mul_le_mul_right (10^n) (show 9 ≤ D n by omega)
+      omega
+  change -8 ≤ (D 0 : Int)-D n
+  omega
+
+private theorem familySource_complement_gap (h q : Nat) (hs : FamilySource h q) :
+    complementGap h q = 1 := by
+  obtain ⟨hh, _, A, hA, hq⟩ := hs
+  have hw : h-5+5=h := by omega
+  have hl : A.length=h := by
+    simpa only [hw] using realization_length (h-5) A hA
+  have hv : 10^h-q = Agent120.Neutral.val 10 A := by
+    have hc := PaperX07Renewal.comp_value A hA.1
+    have hq' : 10^h-Agent120.Neutral.val 10 A=q := by
+      simpa only [gaugeQuotient, hw] using hq
+    rw [hl] at hc
+    omega
+  have hd := paddedDigits_of_word A hA.1
+  have hhead : (PaperX07PalindromicSources.signedDifferences A).head? = some 1 := by
+    simpa [pattern] using congrArg List.head? hA.2
+  cases A with
+  | nil => simp [PaperX07PalindromicSources.signedDifferences] at hhead
+  | cons a tail =>
+    cases hrev : (a::tail).reverse with
+    | nil =>
+      have he := congrArg List.length hrev
+      simp only [List.length_reverse, List.length_cons, List.length_nil] at he
+      omega
+    | cons b rest =>
+      have hdiff : (a : Int)-b=1 := by
+        simpa only [PaperX07PalindromicSources.signedDifferences, hrev,
+          List.zipWith_cons_cons, List.head?_cons, Option.some.injEq] using hhead
+      have hback : a::tail=rest.reverse++[b] := by
+        have he := congrArg List.reverse hrev
+        rw [List.reverse_reverse, List.reverse_cons] at he
+        exact he
+      have hi : h-1=rest.reverse.length := by
+        have he := congrArg List.length hback
+        simp only [List.length_append, List.length_reverse, List.length_singleton] at he
+        rw [List.length_reverse]
+        omega
+      have hlow : ExactLengthResidues.paddedDigits (10^h-q) 0 = a := by
+        rw [hv]
+        exact hd 0 (by omega)
+      have hhigh : ExactLengthResidues.paddedDigits (10^h-q) (h-1) = b := by
+        calc
+          ExactLengthResidues.paddedDigits (10^h-q) (h-1) =
+              ExactLengthResidues.paddedDigits (Agent120.Neutral.val 10 (a::tail)) (h-1) :=
+            by rw [hv]
+          _ = wordDigit (a::tail) (h-1) := hd (h-1) (by omega)
+          _ = wordDigit (rest.reverse++[b]) rest.reverse.length := by rw [hback, hi]
+          _ = b := wordDigit_append_last rest.reverse b
+      simpa only [complementGap, hlow, hhigh] using hdiff
+
+
+private theorem scalar_nonzero_before_step (q : Nat) (hq : 0 < q)
+    (hn : X07GuardBridge.quotientStep q % 11 ≠ 0) : q % 11 ≠ 0 := by
+  intro hz
+  have hd := X07QuotientMod11.quotientStep_preserves_dvd11 q
+    (Nat.dvd_of_mod_eq_zero hz)
+  rw [X07QuotientAbsorption.quotientStep_eq_guard q hq] at hd
+  exact hn (Nat.mod_eq_zero_of_dvd hd)
+
+private theorem no_time_four_even_family (u k : Nat) (hu : 0 < u)
+    (h9 : u % 9 = 2) (heven : k % 2 = 0) :
+    ¬ FamilySource k (X07GuardBridge.quotientOrbit u 4) := by
+  intro hs
+  let q1 := X07GuardBridge.quotientStep u
+  let q2 := X07GuardBridge.quotientStep q1
+  let q3 := X07GuardBridge.quotientStep q2
+  let q4 := X07GuardBridge.quotientStep q3
+  change FamilySource k q4 at hs
+  have hp1 : 0 < q1 := Nat.lt_trans hu (X07GuardBridge.quotientStep_gt u)
+  have hp2 : 0 < q2 := Nat.lt_trans hp1 (X07GuardBridge.quotientStep_gt q1)
+  have hp3 : 0 < q3 := Nat.lt_trans hp2 (X07GuardBridge.quotientStep_gt q2)
+  have hl4 : DecimalQuantitativeMass.decimalLength q4 = k := by
+    obtain ⟨hk, _, A, hA, hq⟩ := hs
+    have hw : k-5+5=k := by omega
+    simpa only [hq, hw] using realization_quotient_length (k-5) A hA
+  have hm4 := familySource_even_mod11 k q4 hs heven
+  have hn4 : q4 % 11 ≠ 0 := by omega
+  have hn3 : q3 % 11 ≠ 0 := scalar_nonzero_before_step q3 hp3 hn4
+  have hn2 : q2 % 11 ≠ 0 := scalar_nonzero_before_step q2 hp2 hn3
+  have hn1 : q1 % 11 ≠ 0 := scalar_nonzero_before_step q1 hp1 hn2
+  have he4 : DecimalQuantitativeMass.decimalLength q4 % 2 = 0 := by
+    rw [hl4]
+    exact heven
+  have hw3 := scalar_successor_even_width_eq q3 hp3 hn4 he4
+  have hw2 := scalar_successor_even_width_eq q2 hp2 hn3 hw3.2
+  have hw1 := scalar_successor_even_width_eq q1 hp1 hn2 hw2.2
+  have hw0 := scalar_successor_even_width_eq u hu hn1 hw1.2
+  have hl3 : DecimalQuantitativeMass.decimalLength q3=k := hw3.1.trans hl4
+  have hl2 : DecimalQuantitativeMass.decimalLength q2=k := hw2.1.trans hl3
+  have hl1 : DecimalQuantitativeMass.decimalLength q1=k := hw1.1.trans hl2
+  have hl0 : DecimalQuantitativeMass.decimalLength u=k := hw0.1.trans hl1
+  have hb1 : q1 < 10^k := by
+    simpa only [hl1] using (X07GuardBridge.decimalLength_bounds q1 hp1).2.2
+  have hb2 : q2 < 10^k := by
+    simpa only [hl2] using (X07GuardBridge.decimalLength_bounds q2 hp2).2.2
+  have hb3 : q3 < 10^k := by
+    simpa only [hl3] using (X07GuardBridge.decimalLength_bounds q3 hp3).2.2
+  have hk : 0 < k := by have hh := hs.1; omega
+  have e0 :
+      2*complementGap k u+9 ≤ complementGap k q1 ∧
+      complementGap k q1 ≤ 2*complementGap k u+10 :=
+    complement_gap_step k u hk hu hl0 hb1
+  have e1 :
+      2*complementGap k q1+9 ≤ complementGap k q2 ∧
+      complementGap k q2 ≤ 2*complementGap k q1+10 :=
+    complement_gap_step k q1 hk hp1 hl1 hb2
+  have e2 :
+      2*complementGap k q2+9 ≤ complementGap k q3 ∧
+      complementGap k q3 ≤ 2*complementGap k q2+10 :=
+    complement_gap_step k q2 hk hp2 hl2 hb3
+  have e3 :
+      2*complementGap k q3+9 ≤ complementGap k q4 ∧
+      complementGap k q4 ≤ 2*complementGap k q3+10 :=
+    complement_gap_step k q3 hk hp3 hl3 hs.2.1.2.1
+  obtain ⟨e0l,e0u⟩ := e0
+  obtain ⟨e1l,e1u⟩ := e1
+  obtain ⟨e2l,e2u⟩ := e2
+  obtain ⟨e3l,e3u⟩ := e3
+  have hlo := complement_gap_lower k u hu h9 hl0
+  have hlast := familySource_complement_gap k q4 hs
+  omega
+
+/-- Every even-width complete T5 source occurs before scalar time four
+on the same positive charge-two scalar orbit. -/
+theorem full_even_source_ancestry_bound_four (u t k : Nat)
+    (hu : 0 < u) (h9 : u % 9 = 2) (heven : k % 2 = 0)
+    (hs : FamilySource k (X07GuardBridge.quotientOrbit u t)) : t < 4 := by
+  have ht := full_even_source_ancestry_bound_five u t k hu h9 heven hs
+  by_cases h : t < 4
+  · exact h
+  · have he : t = 4 := by omega
+    subst t
+    exact False.elim (no_time_four_even_family u k hu h9 heven hs)
+
+private theorem time_three_target_source : FamilySource 10 5750000525 := by
+  refine ⟨by decide, ⟨by decide, by decide, by decide⟩,
+    [5,7,4,9,9,9,9,4,2,4], ?_, ?_⟩
+  · constructor
+    · intro a ha
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
+      omega
+    · decide +kernel
+  · decide +kernel
+
+/-- A positive charge-two scalar orbit reaches a complete even-width
+T5 source at time three. The source witness is the entire bounded word. -/
+theorem even_family_source_time_three_control :
+    0 < 1699612400 ∧ 1699612400 % 9 = 2 ∧
+      FamilySource 10 (X07GuardBridge.quotientOrbit 1699612400 3) := by
+  refine ⟨by decide, by decide, ?_⟩
+  have he : X07GuardBridge.quotientOrbit 1699612400 3 = 5750000525 := by
+    have hlen (q : Nat) (hlo : 10^9 ≤ q) (hhi : q < 10^10) :
+        decimalLength q = 10 := by
+      obtain ⟨d, hd⟩ := ModularAutonomy.canonical_of_pow_bounds
+        q 10 (by decide) hlo hhi
+      exact decimalLength_of_canonical q d 10 hd
+    have h0 : X07GuardBridge.quotientStep 1699612400 = 1767442439 := by
+      rw [X07GuardBridge.quotientStep, hlen 1699612400 (by decide) (by decide)] <;>
+        decide +kernel
+    have h1 : X07GuardBridge.quotientStep 1767442439 = 3424994768 := by
+      rw [X07GuardBridge.quotientStep, hlen 1767442439 (by decide) (by decide)] <;>
+        decide +kernel
+    have h2 : X07GuardBridge.quotientStep 3424994768 = 5750000525 := by
+      rw [X07GuardBridge.quotientStep, hlen 3424994768 (by decide) (by decide)] <;>
+        decide +kernel
+    change X07GuardBridge.quotientStep
+      (X07GuardBridge.quotientStep (X07GuardBridge.quotientStep 1699612400)) = 5750000525
+    rw [h0, h1, h2]
+  rw [he]
+  exact time_three_target_source
+
+end X07FiveReturnFullGauge
+
+#print axioms X07FiveReturnFullGauge.full_even_source_ancestry_bound_four
+#print axioms X07FiveReturnFullGauge.even_family_source_time_three_control

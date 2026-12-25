@@ -1,0 +1,66 @@
+name: P196 R125 finite middle zero transport gate
+run-name: P196 R125 middle zero transport
+
+on:
+  push:
+    branches:
+      - ci/serotine125-middle-zero-transport
+    paths:
+      - research/checkpoints/serotine125-middle-zero-transport/**
+      - .github/workflows/serotine125-middle-zero-transport.yml
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: p196-r125-middle-four-zero-transport-native
+  cancel-in-progress: false
+
+jobs:
+  middle-zero-transport:
+    if: github.ref == 'refs/heads/ci/serotine125-middle-zero-transport'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GATE_PACKET: research/checkpoints/serotine125-middle-zero-transport
+      CARRIER_DIRECTORY: accepted-carrier/research/checkpoints/serotine70-middle-formalization/accepted_four_root_component_carrier_20261224
+    steps:
+      - name: Check out the exact new target packet
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/checkpoints/serotine125-middle-zero-transport
+      - name: Check released scope and the unique fresh workflow
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 "$GATE_PACKET/runner.py" \
+            --pins "$GATE_PACKET/pins-middle-zero.json" \
+            --work "$RUNNER_TEMP/p196-r125-middle-zero-release-check" \
+            --output "$RUNNER_TEMP/p196-r125-middle-zero-evidence/release_check" --release-check
+      - name: Check out immutable accepted component parts
+        uses: actions/checkout@v4
+        with:
+          ref: c2f4789a03824b830e861e4d882c75de8e81aa88
+          path: accepted-carrier
+          persist-credentials: false
+          sparse-checkout: research/checkpoints/serotine70-middle-formalization/accepted_four_root_component_carrier_20261224
+      - name: Reuse exact accepted imports and verify only the new zero transport endpoint
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 "$GATE_PACKET/runner.py" \
+            --pins "$GATE_PACKET/pins-middle-zero.json" \
+            --carrier-root "$CARRIER_DIRECTORY" \
+            --work "$RUNNER_TEMP/p196-r125-middle-zero-work" \
+            --output "$RUNNER_TEMP/p196-r125-middle-zero-evidence/gate"
+      - name: Preserve original evidence and all target outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-serotine125-middle-zero-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r125-middle-zero-evidence
+          if-no-files-found: error
+          retention-days: 30
+
