@@ -1,15 +1,58 @@
-# R179 checkpoint175
+# R179 checkpoint176
 
-Original196 UNRESOLVED; acceptedlane169 unchanged. Continue after checkpoint.
+Original196 UNRESOLVED; accepted169 unchanged.
 
-Immediate task: complete reviewed central-one4/4/4 full23/17/26/13. Completeindex7d2be8a88cf30d10a7ba57e02f0ed2bd32dac638/rootreview4f046f99791d5e8364e5b6be74ee8db07f960911. All7controllerfiles/5helpers/4sources/fullinverses/CORE42/companion38 peers physically in nine-fifteen-central-one-ancestry. Fullmathematicalsourcepackets remain f8-remaining-central-one. Canonical4sources/registry/workflow ABSENT. Bind onlyNULLbase manifest to thispublishedclean175, install exact4sources/registry/workflow on directchild; fulltreeverify/zeroexistingruns/nonforceCAS. Root179nativefence2, soleoriginalcollector. Sourceprints4/1/1/1 separatefullaudits4. Original22imported/30retained/210products/211files/20owners; genuine5937uniformledger/separate3888historyledger; unchanged2/2/2originaldonors. Restore300/native900/8GiB/serial1/job25.
+{
+  "first_central_one_failure": {
+    "run": 51858616284,
+    "job": 160328076843,
+    "candidate": "f79a90b1c9d126e402501844d71c6d6c7eefaabb",
+    "index": "78ea8f97ed98d1839b96aa2988526e02a25149b2",
+    "log": "e463fd3625029055ffba25d944af258ff59a7016",
+    "metadata": "51f3be243d49d5bbacc71efabcd79ce1c7653f07",
+    "fresh": [
+      0,
+      0,
+      0
+    ],
+    "error": "three forbiddenelab definitions beforeLean",
+    "event": 8434,
+    "task_fence2": "FINISHED_FAILED",
+    "canonical_sources_registry_workflow_removed": true
+  },
+  "ordinary_repair": {
+    "full23": "STRIP_ACTIVE",
+    "full17": "8b8f7aab65188f2d2f9f4bc5cba802f94c1ce1a7",
+    "full17_index": "85a6d510fcc8082af874ba499680ccc986bb5596",
+    "full26": "5eb75bbe2670f295cb76794dee91ab509b3e4e88",
+    "full26_peer29": "580390f12690c8470a542508a19dcba4b9ffb934",
+    "actual13_unchanged": "3da920a74627dddd9c48a0da5df4b247200c4ca3",
+    "reason": "Necessary ordinaryhelperrevalidation afterdemonstratedprivateAPIgap; noacceptedproducer/validatorchanges."
+  },
+  "control": {
+    "index": "4104dadc4f68f2d77d91c8f7bf1ddc5a95d35902",
+    "source": "633b1cb66ab47603dcf415a8481e11daf47103f4",
+    "status": "FULL0_SOURCE_PENDING_NATIVE",
+    "numeric_peer23": "dc958ad1b8063999638c58026346c8060ca3e48f",
+    "limitation": "Earliera3=4 conflictsacceptedactuala3=9; finitecontrol notactual196 and notallacceptedancestry."
+  },
+  "five_row": {
+    "program": "fb58086d350760c4e22503ff4a23b750a4d9c66f",
+    "data": "e5fd62be12e0a48a5b872e4f0e604d7554245fc0",
+    "general_program": "bbd5282fca8108ebbaadd2ce6396660944d3aa16",
+    "general_data": "7b3a0d232ae56068d432926453e7041ad63ded7d",
+    "status": "COMPUTATIONAL_ONLY",
+    "finding": "G/NG/NG/G/NG noendsj14..75, stable3044; NG/G/NG/G/NG noendsj17; NG/NG/NG/G/NG12survivors butrequiresoneearlierincomingedgeforclockexclusion.",
+    "next": "Derive fullactualpriorclocks viaacceptedactual1359 andgenericnongrowthancestry; verifyuniformfiniteinvariantsandphysicalcentres inLean."
+  },
+  "leases_fences": [
+    2,
+    7,
+    8,
+    7,
+    7
+  ],
+  "original196": "UNRESOLVED"
+}
 
-Centralzero followup five complete sources underf8-central-zero. Full23 corrected57552/index6ad881/peer36; full17 source43695/index61cfe2/independent33 review0fd6caaa84ed76915b8eb42fc69a11bf59d1e5cb/reviewedindexd9e7e1368f88916c5958765d1eda863577b4e96a. Assemblyc31bb/eb458/a22b full26/13/residual13,index3c533a072e34d79a995ae366cf4f31378dbd1fd0, Zeropeerpending. Combinedconditionalnecessarysuffix4/17/16/5/9/13/2; noactualoccurrenceor110exclusion. Allnativepending. Correctedfinite71099 fixesprivatecheckeralias; old8afhadnameerror.
-
-Residual110 fullcode/frontiers/control in f8-central-zero/residual110. Program431fb04b42a95b1b9b947c180cc55fb1495097ce; fulldata910d9e106e0467b27808e0094ac038f8f62474c7; controld4fcae57da63814bc3a55cec0d03e697311f0fc2. Genuinefinite47digitseed23411255596686692036571407463029557559444211331,j17, nineclocks001011000,widths47/47/47/48/48/49/50/50/50/50,phead4/9/15/9,Ttail4/17/16/5/9/13/2,e18=8,e19..23=9,e24=10,h24=1,k24=3,m24=7,allmcolumns<=9,all10numbersdiv11/non3. This is NOTactual196. Theseconditionsalonecannotexclude110. Rootformalizeclosedcontrolfromaccepted1e03template; Stripindependentreproduction. NarrowqG/NG/NG/NG centre check is compatiblepacketb4b57714c9a8e6efcac97f2d1927287562abfa86: x0/qn0/an1/bn0/pn0,A9/B0/P1/output2. No parity/carryexclusion.
-
-Acceptedactual1359 original51854054499/all8originalfiles preservedclean174, originalproviderlog acquiredONCE; do notreacquire. Main189/234, custody104. Owner94retains85036→527f→0e53; routing8403manager237awaitsanswer. No silence-basedtakeover. Activeleasefences2/2/7/8/7/7. Hostexecoffline; GitHubActionsnative. Allsourcesremainhonestnativependinguntiloriginalreceipt.
-
-## Activated candidate
-
-This directchildofclean175 bindsbase a75117798dc0073387e0862c030fbc7cc6596d8d only. Root179fence2 activates fourcanonical sources andregistry/workflow. Manifest sourcecheckpoint copies installedexactly. NativePENDING; inspectactualcurrentrunbeforeanyexecution. Rootalonecollectoriginaljoblogonce. Continuecentralzeroandfinitecontrolduringnative.
+Fullwork is physically preserved in nine-fifteen-central-one-ancestry/original-run-51858616284 and ordinary-repair; f8-central-zero/residual110 holds complete finitecontrol Lean/source/API/88fields and allnumericdata, plusnewfive-row code/data. No log reacquisition; noacceptedproofbinaryreplay. Continue ordinaryinterface repairs and firstsuccessful4/4/4, then centralzero6-modulebatch. No prematureglobalclaim. Main189/234; owner94routing8403 remainspending.
