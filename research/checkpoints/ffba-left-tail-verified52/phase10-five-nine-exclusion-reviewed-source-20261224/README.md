@@ -1,0 +1,1 @@
+Source-only exclusion of the [5,9] early predecessor in the actual phase13 [6,14] branch. Four endpoints retain the SAME original family, full maps, both z cases 和 original tail guards. The proof derives phase13 third9, then phase15 second>=17; the separately reviewed full later trace yields<=15. No native acceptance, complete return witness or P196 decision is claimed.
