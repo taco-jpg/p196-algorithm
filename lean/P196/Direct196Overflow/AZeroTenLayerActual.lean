@@ -226,6 +226,7 @@ private theorem same_selected_hg_tails
       ((hhg ((m+3)+1) (by omega)).trans hg7next)).1
     constructor
     · rw [show m+4=(m+3)+1 by omega,prefix_succ,hph,hh16]
+      rfl
     · simpa only [show (m+3)+2=m+5 by omega] using
         prefix_two g (m+3) 7 7 ([7,7] ++ List.replicate (m+1) 0)
           hpg hg7 hg7next
