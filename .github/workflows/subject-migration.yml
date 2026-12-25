@@ -1,225 +1,191 @@
-# Native-only verification of the frozen physical-migration candidate.
-# Final organization checks remain required on the completed descendant.
-name: Verify physical migration native inputs
+# Read-only acquisition of the exact original failed native artifact.
+# Root composes this workflow and its one helper in a fresh two-file control tree.
+name: Inspect original native timeout artifact
 on:
   push:
-    branches: [maintenance/subject-migration-runtime-20261224]
+    branches: [maintenance/subject-migration-native-failure-inspection-20261225]
     paths:
       - .github/workflows/subject-migration.yml
-      - docs/audit/migrations/source-transport/**
+      - docs/audit/migrations/native-failure-inspection/inspect_original_artifact.py
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: p196-physical-subject-migration
+  group: p196-native-failure-inspection-51707347346-1
   cancel-in-progress: false
 defaults:
   run:
     shell: bash --noprofile --norc -e -o pipefail {0}
-env:
-  P196_CANDIDATE_COMMIT: f1456b7c541ac609c61e2124121ae82f9aeb8712
-  P196_CANDIDATE_TREE: 442a418d6d6c27117a04800db6d00dfcf32f2279
-  P196_TRANSPORT_MANIFEST_SHA256: 45d2212608233d9f3727c1b23632dfcd28d06984c152f86dd668855fae8f3e18
-  P196_CONTROL: ${{ github.workspace }}/.migration-control/docs/audit/migrations/source-transport
 jobs:
-  native:
+  inspect_original:
+    if: ${{ github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.ref == 'refs/heads/maintenance/subject-migration-native-failure-inspection-20261225' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 360
-    env:
-      LEAN_NUM_THREADS: "1"
-      KERNEL_REPLAY_JOBS: "1"
-      KERNEL_REPLAY_BATCH_SIZE: "1"
-      KERNEL_REPLAY_CHUNK_SIZE: "1"
-      KERNEL_REPLAY_BUDGET_MIN: "270"
+    timeout-minutes: 10
     steps:
-      - name: Initialize evidence before checkout
+      - name: Initialize isolated evidence before checkout
         id: initialize
         timeout-minutes: 1
         env:
-          P196_EVIDENCE: ${{ runner.temp }}/physical-migration-native
-          ELAN_HOME: ${{ runner.temp }}/p196-elan
+          P196_EVIDENCE: ${{ runner.temp }}/native-failure-inspection-51707347346-1
         run: |
+          umask 077
           printf 'P196_EVIDENCE=%s\n' "$P196_EVIDENCE" >> "$GITHUB_ENV"
-          printf 'ELAN_HOME=%s\n' "$ELAN_HOME" >> "$GITHUB_ENV"
-          mkdir -p "$P196_EVIDENCE"
-          python3 - <<'PYINIT' > "$P196_EVIDENCE/job-initialization.log" 2>&1
+          python3 -I - <<'PYINIT'
           import datetime
           import json
           import os
           from pathlib import Path
+          root = Path(os.environ["P196_EVIDENCE"])
+          expected = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True) / "native-failure-inspection-51707347346-1"
+          if root != expected:
+              raise SystemExit("Evidence root differs")
+          root.mkdir(mode=0o700)
           receipt = {
-              "schema_version": 1,
-              "status": "started-before-checkout",
+              "schema": "p196.original-native-artifact-inspection-job.v1",
+              "status": "STARTED_BEFORE_CHECKOUT",
               "started_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "job": os.environ["GITHUB_JOB"],
-              "control_commit": os.environ["GITHUB_SHA"],
-              "candidate_commit": os.environ["P196_CANDIDATE_COMMIT"],
-              "candidate_tree": os.environ["P196_CANDIDATE_TREE"],
-              "manifest_sha256": os.environ["P196_TRANSPORT_MANIFEST_SHA256"],
-              "run_id": os.environ["GITHUB_RUN_ID"],
-              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
-              "native_verification": "not-run",
+              "inspection_control_commit": os.environ["GITHUB_SHA"],
+              "inspection_run_id": os.environ["GITHUB_RUN_ID"],
+              "inspection_run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "original_run_id": 51707347346,
+              "original_run_attempt": 1,
+              "original_job_id": 159842882098,
+              "original_artifact_id": 17834845333,
+              "original_conclusion": "failure",
+              "native_executed": False,
+              "cache_modified": False,
               "main_updated": False,
           }
-          path = Path(os.environ["P196_EVIDENCE"]) / "job-started.json"
-          with path.open("x", encoding="utf-8") as stream:
+          with (root / "job-started.json").open("x", encoding="utf-8") as stream:
               json.dump(receipt, stream, indent=2, sort_keys=True)
               stream.write("\n")
               stream.flush()
               os.fsync(stream.fileno())
           print(json.dumps(receipt, sort_keys=True))
           PYINIT
-          cat "$P196_EVIDENCE/job-initialization.log"
-      - name: Check out immutable control scripts
+      - name: Check out the exact inspection controller
         id: control_checkout
         uses: actions/checkout@v4
-        timeout-minutes: 2
+        timeout-minutes: 1
         with:
           ref: ${{ github.sha }}
-          path: .migration-control
-          sparse-checkout: docs/audit/migrations/source-transport
+          path: .inspection-control
+          sparse-checkout: docs/audit/migrations/native-failure-inspection
           fetch-depth: 1
           persist-credentials: false
-      - name: Check out the exact imported candidate
-        id: candidate_checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 2
-        with:
-          ref: ${{ env.P196_CANDIDATE_COMMIT }}
-          path: repository
-          fetch-depth: 1
-          persist-credentials: false
-      - name: Check candidate commit and tree identities
-        id: candidate_identity
-        working-directory: repository
-        timeout-minutes: 1
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 30 candidate-identity -- \
-            bash --noprofile --norc -e -o pipefail -c '
-              test "$(git rev-parse HEAD)" = "$P196_CANDIDATE_COMMIT"
-              test "$(git rev-parse HEAD^{tree})" = "$P196_CANDIDATE_TREE"
-              test -z "$(git status --porcelain=v1 --untracked-files=all)"
-            '
-      - name: Restore only this candidate's migrated-identity build progress
-        id: cache_restore
-        uses: actions/cache/restore@v4
-        timeout-minutes: 3
-        with:
-          path: repository/lean/.lake
-          key: lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ env.P196_CANDIDATE_COMMIT }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ env.P196_CANDIDATE_COMMIT }}-
-      - name: Install the unpinned elan manager for exact toolchain preparation
-        id: elan_install
-        working-directory: repository
-        timeout-minutes: 2
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 90 elan-install -- \
-            bash --noprofile --norc -e -o pipefail -c '
-              curl --fail --silent --show-error --location --connect-timeout 30 --max-time 60 \
-                https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-                | bash -s -- -y --default-toolchain none
-              printf "%s\n" "$ELAN_HOME/bin" >> "$GITHUB_PATH"
-            '
-      - name: Prepare exact Lean 4.19.0 and the official pinned checker
-        id: runtime_prepare
-        working-directory: repository
-        timeout-minutes: 10
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 540 runtime-setup -- \
-            python3 "$P196_CONTROL/prepare_runtime.py" \
-              --repo "$GITHUB_WORKSPACE/repository" \
-              --evidence-dir "$P196_EVIDENCE/runtime" \
-              --github-env "$GITHUB_ENV"
-      - name: Run the relocated alert-checker reproduction regressions
-        id: reproduction_tests
-        working-directory: repository
-        timeout-minutes: 1
-        run: |
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 45 reproduction-regressions -- \
-            python3 calculation/certificates/trace-checking/two-epoch-alert-regressions/test_alert_check.py
-      - name: Run the full canonical compilation, kernel replay and axiom gate
-        id: canonical_gate
-        working-directory: repository
-        timeout-minutes: 330
-        run: |
-          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            --timeout 30 compiler-selector-check -- \
-            python3 -c '
-          import json, os
-          from pathlib import Path
-          selectors = ("LAKE_OVERRIDE_LEAN", "LEAN_SYSROOT", "LEAN")
-          present = [name for name in selectors if name in os.environ]
-          expected = Path("lean/lean-toolchain").read_text().strip()
-          observed = os.environ.get("ELAN_TOOLCHAIN")
-          print(json.dumps({"alternate_selectors_present": present, "elan_toolchain": observed, "expected_toolchain": expected}))
-          if present or observed != expected:
-              raise SystemExit("Compiler selection differs from the prepared runtime")
-          '
-          ulimit -v 8388608
-          ulimit -s 65536
-          ulimit -t 1200
-          python3 "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" \
-            canonical-verification -- \
-            python3 tools/verify.py --report-json "$P196_EVIDENCE/native-verification.json"
-      - name: Save candidate-bound progress after success or failure
-        id: cache_save
-        if: ${{ always() && steps.candidate_identity.outcome == 'success' }}
-        uses: actions/cache/save@v4
-        timeout-minutes: 2
-        with:
-          path: repository/lean/.lake
-          key: lake-${{ hashFiles('repository/lean/lean-toolchain') }}-subject-migration-${{ env.P196_CANDIDATE_COMMIT }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Preserve step outcomes including setup failures
-        id: outcomes
-        if: always()
-        timeout-minutes: 1
+          submodules: false
+          lfs: false
+      - name: Preserve and inspect the original artifact
+        id: inspect
+        timeout-minutes: 5
         env:
-          P196_EVIDENCE: ${{ runner.temp }}/physical-migration-native
-          P196_STEP_RESULTS: ${{ toJSON(steps) }}
+          GH_TOKEN: ${{ github.token }}
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONNOUSERSITE: "1"
         run: |
-          mkdir -p "$P196_EVIDENCE"
-          python3 - <<'PYOUTCOMES' > "$P196_EVIDENCE/job-outcomes.log" 2>&1
-          import datetime
+          umask 077
+          python3 -I - <<'PYPIN'
+          import hashlib
           import json
           import os
           from pathlib import Path
-          steps = json.loads(os.environ["P196_STEP_RESULTS"])
-          receipt = {
-              "schema_version": 1,
-              "status": "step-outcomes-recorded",
-              "recorded_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "job": os.environ["GITHUB_JOB"],
-              "control_commit": os.environ["GITHUB_SHA"],
-              "candidate_commit": os.environ["P196_CANDIDATE_COMMIT"],
-              "candidate_tree": os.environ["P196_CANDIDATE_TREE"],
-              "manifest_sha256": os.environ["P196_TRANSPORT_MANIFEST_SHA256"],
-              "steps": {name: {field: value.get(field) for field in ("outcome", "conclusion")}
-                        for name, value in steps.items()},
-              "native_verification": "see-canonical-report-and-phase-status",
-              "main_updated": False,
-              "scope": "Observed workflow step outcomes only; setup or transport success is not proof acceptance.",
+          source = Path(".inspection-control/docs/audit/migrations/native-failure-inspection/inspect_original_artifact.py")
+          fd = os.open(source, os.O_RDONLY | os.O_NOFOLLOW)
+          with os.fdopen(fd, "rb") as stream:
+              raw = stream.read(26097)
+          observed = {
+              "bytes": len(raw),
+              "sha256": hashlib.sha256(raw).hexdigest(),
+              "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest(),
           }
-          path = Path(os.environ["P196_EVIDENCE"]) / "job-outcomes.json"
-          with path.open("x", encoding="utf-8") as stream:
+          expected = {
+              "bytes": 26096,
+              "sha256": "7184e25bf14e8ba43508228e30ab9c004e824a9bce4fa65ad29174f96ce0ea6c",
+              "git_blob": "5504012c2768418b3aade45a68c78feb8b51d2a4",
+          }
+          root = Path(os.environ["P196_EVIDENCE"])
+          if root.is_symlink() or not root.is_dir():
+              raise SystemExit("Evidence root is not a regular directory")
+          with (root / "inspector-source-guard.json").open("x", encoding="utf-8") as stream:
+              json.dump({"expected": expected, "observed": observed, "equal": observed == expected}, stream, indent=2, sort_keys=True)
+              stream.write("\n")
+          if observed != expected:
+              raise SystemExit("Inspection source pin differs; helper was not executed")
+          with (root / "inspect_original_artifact.py").open("xb") as stream:
+              stream.write(raw)
+              stream.flush()
+              os.fsync(stream.fileno())
+          PYPIN
+          code=0
+          python3 -I .inspection-control/docs/audit/migrations/native-failure-inspection/inspect_original_artifact.py \
+            > "$P196_EVIDENCE/inspector-stdio.log" 2>&1 || code=$?
+          P196_INSPECTOR_EXIT="$code" python3 -I - <<'PYEXIT'
+          import json
+          import os
+          from pathlib import Path
+          receipt = {
+              "schema": "p196.original-native-artifact-inspector-process.v1",
+              "exit_code": int(os.environ["P196_INSPECTOR_EXIT"]),
+              "original_run_conclusion": "failure",
+              "native_acceptance": "NOT_CLAIMED",
+          }
+          with (Path(os.environ["P196_EVIDENCE"]) / "inspector-process.json").open("x", encoding="utf-8") as stream:
               json.dump(receipt, stream, indent=2, sort_keys=True)
               stream.write("\n")
               stream.flush()
               os.fsync(stream.fileno())
-          print(json.dumps(receipt, sort_keys=True))
+          PYEXIT
+          cat "$P196_EVIDENCE/inspector-stdio.log" || { if [ "$code" -eq 0 ]; then code=74; fi; }
+          exit "$code"
+      - name: Retain original inspection step outcomes
+        id: outcomes
+        if: always()
+        timeout-minutes: 1
+        env:
+          P196_EVIDENCE: ${{ runner.temp }}/native-failure-inspection-51707347346-1
+          P196_STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          python3 -I - <<'PYOUTCOMES'
+          import datetime
+          import json
+          import os
+          from pathlib import Path
+          root = Path(os.environ["P196_EVIDENCE"])
+          if root.is_symlink():
+              raise SystemExit("Evidence root is a symlink")
+          root.mkdir(mode=0o700, exist_ok=True)
+          steps = json.loads(os.environ["P196_STEP_RESULTS"])
+          receipt = {
+              "schema": "p196.original-native-artifact-inspection-outcomes.v1",
+              "recorded_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "inspection_control_commit": os.environ["GITHUB_SHA"],
+              "inspection_run_id": os.environ["GITHUB_RUN_ID"],
+              "inspection_run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "steps": {name: {key: value.get(key) for key in ("outcome", "conclusion")} for name, value in steps.items()},
+              "original_run_id": 51707347346,
+              "original_run_attempt": 1,
+              "original_job_id": 159842882098,
+              "original_conclusion": "failure",
+              "native_executed": False,
+              "cache_modified": False,
+              "main_updated": False,
+              "scope": "Artifact custody and inspection only; no native retry or proof acceptance.",
+          }
+          with (root / "job-outcomes.json").open("x", encoding="utf-8") as stream:
+              json.dump(receipt, stream, indent=2, sort_keys=True)
+              stream.write("\n")
+              stream.flush()
+              os.fsync(stream.fileno())
+          print("P196_INSPECTION_JOB_OUTCOMES " + json.dumps(receipt, sort_keys=True))
           PYOUTCOMES
-          cat "$P196_EVIDENCE/job-outcomes.log"
-      - name: Preserve all phase receipts and raw logs
+      - name: Upload all original bytes and inspection custody
         id: evidence_upload
         if: always()
         uses: actions/upload-artifact@v4
-        timeout-minutes: 3
+        timeout-minutes: 1
         with:
-          name: physical-migration-native-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/physical-migration-native/
+          name: native-failure-inspection-51707347346-1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/native-failure-inspection-51707347346-1/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
+          compression-level: 1
