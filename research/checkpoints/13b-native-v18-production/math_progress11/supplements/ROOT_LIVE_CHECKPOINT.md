@@ -8,11 +8,11 @@ FixedCarryHead remains accepted at `3c524baebc83d03b3bd901e0c7106f42b34e12eb`. B
 
 ### Original physical search
 
-Native12 remains the last accepted physical ordinal: 129486/128223 decisions, +990 since the preserved baseline. Its original +226 outcome and complete CP13 remain unchanged. Ordinal13 has not executed.
+Native12 remains the last accepted physical ordinal: 129486/128223 decisions, +990 since the preserved baseline. Its original +226 outcome and complete CP13 remain unchanged. At the last completed intake, ordinal13 had not executed. Its newly running attempt is unconfirmed.
 
 Repair03 run `51823731845`, job `160216412329`, failed during metadata-only intent preparation. The readiness repair successfully published both the restored native12 boundary and complete failure capture. The exact failure was a missing top-level commit/path in `invocation.serial_authority`. There were zero physical run commands, zero claim attempts and no source evaluation by the failed intent helper. The complete original intake is saved at `fe9e37069fbd8d9a92ba2b0fa46e87371c650f5d`, failure packet SHA256 `9e4d72cc151d98ed1bde214ff2a1b7a0ab3cb87b5f36f59c3ea8c4410f667b9e`. Original log, run and artifact metadata were each requested once; artifact transfers remain zero.
 
-Repair04 is reviewed and inert at `d7c659e7b26da38b7c2961c6115bc35e0d0b4b22`. All five source bodies remain byte-identical. Root independently checked the exact nine-file tree, five whole-file inverses, all 24 authority bindings and all three immutable-reference guards. The new serial authority points to its actual `2efe91874f2f5e074b36ba97a258d2f5e05c8465` commit and exact path. The branch and both permanent ordinal/frontier claims were absent at review. Root remains sole activation and original-intake owner. No automatic retry is authorized.
+Repair04 was activated once at `d7c659e7b26da38b7c2961c6115bc35e0d0b4b22`. Actual run `51826589810`, job `160225485623`, is in progress; physical execution and outcome remain unconfirmed. The final root review is saved at `909d6bf007eef996feb984192642643e6b898bfc`. All five source bodies remain byte-identical. Root independently checked the exact nine-file tree, five whole-file inverses, all 24 authority bindings and all three immutable-reference guards. The new serial authority points to its actual `2efe91874f2f5e074b36ba97a258d2f5e05c8465` commit and exact path. The branch and both permanent ordinal/frontier claims were absent at review. Root remains sole activation and original-intake owner. No automatic retry is authorized.
 
 ### Current Lean research
 
