@@ -1,0 +1,50 @@
+name: research-d64b-post107-sixcases-diagnostic01
+on:
+  push:
+    branches: [research/d64b-closing-prefix86-phases7273]
+permissions:
+  contents: read
+concurrency:
+  group: research-d64b-post107-sixcases-diagnostic01
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PYTHONUNBUFFERED: "1"
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_DRIVER_SHA256: "7dd6fd9a4a7e7da665d6c63ef2c43920b82053319b71a44711d8cbda5f9cf3a2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Bind exact unchanged sources and diagnostic scope
+        run: python3 research/checkpoints/d64b-post107-sixcases-diagnostic01/run.py preflight
+      - name: Install exact Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore only the exact failed canonical cache
+        id: restore
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d64b-closing-prefix86-phases7273-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-10c959db6680b1d5d92f38b01e248c7ffd3e245f-51825727832-1
+          fail-on-cache-miss: true
+      - name: Capture unchanged failed target once
+        timeout-minutes: 25
+        env:
+          CACHE_EXACT_HIT: ${{ steps.restore.outputs.cache-hit }}
+          CACHE_MATCHED_KEY: ${{ steps.restore.outputs.cache-matched-key }}
+        run: python3 research/checkpoints/d64b-post107-sixcases-diagnostic01/run.py capture
+      - name: Preserve exact diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-post107-sixcases-diagnostic01-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d64b-post107-sixcases-diagnostic01
+          if-no-files-found: error
+          retention-days: 30
