@@ -22,7 +22,7 @@ private theorem zero_one_binary_inputs (e b d : Nat)
   have enine : e ≠ 9 := by
     intro e9
     have b1 : b = 1 := by omega
-    simp only [e9,b1,Nat.reduceAdd,Nat.reduceMod] at he
+    simp only [e9,b1,Nat.reduceAdd,(show (9 : Nat) % 10 = 9 by decide),(show (10 : Nat) % 10 = 0 by decide)] at he
     rcases hd with d0 | d11 <;> omega
   have ediv : e/10 = 1 := by omega
   have em0 := Nat.mod_add_div e 10
@@ -74,9 +74,9 @@ private theorem low_zero_five_tail_trap
     rw [x9] at gquot
     omega
   have y9 : y = 9 := by
-    simpa only [x9,gb1,Nat.reduceAdd,Nat.reduceMod] using eg.symm
+    simpa only [x9,gb1,Nat.reduceAdd,(show (9 : Nat) % 10 = 9 by decide),(show (10 : Nat) % 10 = 0 by decide)] using eg.symm
   rw [y9] at ef
-  simp only [Nat.reduceMod] at ef
+  simp only [(show (9 : Nat) % 10 = 9 by decide)] at ef
   have fbit := hf.2.2.1
   have z15 : z = 15 := by rcases ec with h0 | h11 <;> omega
   have fhi : f.high = 1 := by omega
@@ -142,7 +142,7 @@ private theorem two_entry
   have bg : (t 7).high = 1 := by
     have eg : 2+(2+(t 7).high) = 5 := by
       simpa only [emit,g.1,if_true,g.2.1,hg2,vf,Nat.add_zero,
-        Nat.reduceMod,Nat.mod_eq_of_lt glt] using he 7 (by decide) (by decide)
+        (show (2 : Nat) % 10 = 2 by decide),Nat.mod_eq_of_lt glt] using he 7 (by decide) (by decide)
     omega
 
   have fb := (ht 8 (by decide) (by decide)).2.2.1
@@ -156,7 +156,7 @@ private theorem two_entry
   have be : (t 9).high = 1 := by
     have ee : 5+(5+(t 9).high) = 11 := by
       simpa only [emit,e.1,if_true,e.2.1,ve,vd,Nat.add_zero,
-        Nat.reduceMod,Nat.mod_eq_of_lt elt] using he 9 (by decide) (by decide)
+        (show (5 : Nat) % 10 = 5 by decide),Nat.mod_eq_of_lt elt] using he 9 (by decide) (by decide)
     omega
   refine ⟨⟨(no 6 (by decide) (by decide)).trans h.1,hdsmall⟩,
     ⟨(no 7 (by decide) (by decide)).trans g.1,?_,bg⟩,

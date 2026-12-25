@@ -148,7 +148,7 @@ private theorem first_upper_numbers
   have ll : l = 3 ∧ bl = 0 := by
     rcases lc with l9 | l8
     · have b0 : bl = 0 := by omega
-      simp only [l9,b0,Nat.reduceAdd,Nat.reduceMod] at el
+      simp only [l9,b0,Nat.reduceAdd,(show (10 : Nat) % 10 = 0 by decide),(show (9 : Nat) % 10 = 9 by decide)] at el
       omega
     · omega
   exact ⟨ll.1,kk.1,jj.1,ii.1,h5,ll.2,kk.2,jj.2,ii.2⟩

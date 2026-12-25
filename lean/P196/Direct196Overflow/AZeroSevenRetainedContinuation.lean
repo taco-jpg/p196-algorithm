@@ -106,7 +106,7 @@ private theorem one_zero_binary (e b d : Nat)
   have en9 : e ≠ 9 := by
     intro e9
     have b0 : b = 0 := by omega
-    simp only [e9,b0,Nat.reduceAdd,Nat.reduceMod] at he
+    simp only [e9,b0,Nat.reduceAdd,(show (10 : Nat) % 10 = 0 by decide),(show (9 : Nat) % 10 = 9 by decide)] at he
     rcases hd with d0 | d11 <;> omega
   have el1 : e+1 < 10 := by omega
   have elb : e+b < 10 := by omega
@@ -149,7 +149,7 @@ private theorem four_upper_seventeen
   have in9 : i ≠ 9 := by
     intro i9
     have b0 : bi = 0 := by omega
-    simp only [i9,b0,Nat.reduceAdd,Nat.reduceMod] at ei
+    simp only [i9,b0,Nat.reduceAdd,(show (10 : Nat) % 10 = 0 by decide),(show (9 : Nat) % 10 = 9 by decide)] at ei
     rcases ec with e0 | e1 <;> omega
   have il1 : i+1 < 10 := by omega
   have ilb : i+bi < 10 := by omega
@@ -162,7 +162,7 @@ private theorem four_upper_seventeen
   have kn9 : k ≠ 9 := by
     intro k9
     have b1 : bk = 1 := by omega
-    simp only [k9,b1,Nat.reduceAdd,Nat.reduceMod] at ek
+    simp only [k9,b1,Nat.reduceAdd,(show (9 : Nat) % 10 = 9 by decide),(show (10 : Nat) % 10 = 0 by decide)] at ek
     omega
   have kd : k/10 = 1 := by omega
   have km1 := Nat.mod_add_div k 10
@@ -321,7 +321,7 @@ private theorem retained_first_cases
     have hnext := next_growing (s 6) (t 6) (a 6) 1 1 0
       (ht 6 (by decide) (by decide)) h.1
       (by simp only [vh0,h.2.1,Nat.reduceAdd,Nat.reduceDiv]) bh
-      (by simp only [vh0,bh,Nat.reduceAdd,Nat.reduceMod])
+      (by simp only [vh0,bh,Nat.reduceAdd,(show (10 : Nat) % 10 = 0 by decide)])
     have fnl : (t 8).low = 0 := by
       simpa only [vf0,f.2.1,Nat.reduceAdd,Nat.reduceDiv]
         using next_low (s 8) (t 8) (a 8) (ht 8 (by decide) (by decide))
@@ -361,7 +361,7 @@ private theorem retained_first_cases
     have fnext := next_growing (s 8) (t 8) (a 8) 1 1 0
       (ht 8 (by decide) (by decide)) f.1
       (by simp only [vf1,f.2.1,Nat.reduceAdd,Nat.reduceDiv]) bf1
-      (by simp only [vf1,bf1,Nat.reduceAdd,Nat.reduceMod])
+      (by simp only [vf1,bf1,Nat.reduceAdd,(show (10 : Nat) % 10 = 0 by decide)])
     refine Or.inr ⟨vj1,vi1,vh1,vg1,vf1,?_⟩
     exact ⟨pnext.1,pnext.2.1,pnext.2.2.1,pnext.2.2.2,
       lnext,by simpa only [f1] using knext,jnext,inext,

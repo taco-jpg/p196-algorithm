@@ -81,6 +81,119 @@ private theorem high_one_emit (q b z : Nat)
     exact Or.inr ⟨h10,by omega⟩
 
 
+private theorem zero_upper_low_zero
+    (q b z : Nat) (hq : (q+b)/10 = 0)
+    (he : q%10+(q+b)%10 = z) : 2*q+b = z := by
+  have hq0 : q < 10 := by omega
+  have hqb : q+b < 10 := by omega
+  rw [Nat.mod_eq_of_lt hq0,Nat.mod_eq_of_lt hqb] at he
+  omega
+
+private theorem zero_upper_H_cases
+    (h bh eta g : Nat) (_ah : h ≤ 18) (_bbH : bh ≤ 1) (_be : eta ≤ 1)
+    (qh : (h+bh)/10 = eta) (eh : h%10+5+eta = g)
+    (gc : g = 9 ∨ g = 14) :
+    (eta = 0 ∧ h = 4 ∧ g = 9) ∨
+    (eta = 0 ∧ h = 9 ∧ g = 14 ∧ bh = 0) ∨
+    (eta = 1 ∧ h = 13 ∧ g = 9) ∨
+    (eta = 1 ∧ h = 18 ∧ g = 14) := by
+  have ec : eta = 0 ∨ eta = 1 := by omega
+  rcases ec with e0 | e1
+  · have hh : h < 10 := by omega
+    rw [Nat.mod_eq_of_lt hh] at eh
+    rcases gc with g9 | g14
+    · exact Or.inl ⟨e0,by omega,g9⟩
+    · exact Or.inr (Or.inl ⟨e0,by omega,g14,by omega⟩)
+  · have hn9 : h ≠ 9 := by
+      intro h9
+      rw [h9,show 9 % 10 = 9 by decide] at eh
+      rcases gc with g9 | g14 <;> omega
+    have hdiv : h/10 = 1 := by omega
+    have hm := Nat.mod_add_div h 10
+    rw [hdiv] at hm
+    rcases gc with g9 | g14
+    · exact Or.inr (Or.inr (Or.inl ⟨e1,by omega,g9⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨e1,by omega,g14⟩))
+
+private theorem zero_upper_linear_four
+    (l k j i bl bk bj bi : Nat)
+    (_bbL : bl ≤ 1) (_bbK : bk ≤ 1) (_bbJ : bj ≤ 1) (_bbI : bi ≤ 1)
+    (zl : (l = 9 ∧ bl = 1 ∧ k = 0) ∨
+      (10 ≤ l ∧ 2*l+1+bl = k+20))
+    (zj : (j = 9 ∧ bj = 1 ∧ i = 9) ∨
+      (10 ≤ j ∧ 2*j+bj = i+20))
+    (zi : (i = 9 ∧ bi = 1 ∧ (4 : Nat) = 9) ∨
+      (10 ≤ i ∧ 2*i+bi = 4+20))
+    (zk : 2*k+bk = j) : l = 13 ∧ bl = 1 := by
+  have iv : i = 12 ∧ bi = 0 := by
+    rcases zi with z9 | zlarge <;> omega
+  have jv : j = 16 ∧ bj = 0 := by
+    rcases zj with z9 | zlarge <;> omega
+  have kv : k = 8 ∧ bk = 0 := by omega
+  rcases zl with z9 | zlarge <;> omega
+
+private theorem zero_upper_linear_nine
+    (l k j i bl bk bj bi : Nat)
+    (_bbL : bl ≤ 1) (_bbK : bk ≤ 1) (_bbJ : bj ≤ 1) (_bbI : bi ≤ 1)
+    (zl : (l = 9 ∧ bl = 1 ∧ k = 0) ∨
+      (10 ≤ l ∧ 2*l+1+bl = k+20))
+    (zj : (j = 9 ∧ bj = 1 ∧ i = 9) ∨
+      (10 ≤ j ∧ 2*j+bj = i+20))
+    (zi : (i = 9 ∧ bi = 1 ∧ (9 : Nat) = 9) ∨
+      (10 ≤ i ∧ 2*i+bi = 9+20))
+    (zk : 2*k+bk = j) :
+    (l = 13 ∧ bl = 1) ∨
+    (l = 11 ∧ k = 4 ∧ j = 9 ∧ i = 9 ∧
+      bl = 1 ∧ bk = 1 ∧ bj = 1 ∧ bi = 1) ∨
+    (l = 13 ∧ k = 7 ∧ j = 14 ∧ i = 9 ∧
+      bl = 0 ∧ bk = 0 ∧ bj = 1 ∧ bi = 1) := by
+  have iv : (i = 9 ∨ i = 14) ∧ bi = 1 := by
+    rcases zi with z9 | zlarge <;> omega
+  rcases iv.1 with i9 | i14
+  · have jv : (j = 9 ∨ j = 14) ∧ bj = 1 := by
+      rcases zj with z9 | zlarge <;> omega
+    rcases jv.1 with j9 | j14
+    · have kv : k = 4 ∧ bk = 1 := by omega
+      have lv : l = 11 ∧ bl = 1 := by
+        rcases zl with z9 | zlarge <;> omega
+      exact Or.inr (Or.inl
+        ⟨lv.1,kv.1,j9,i9,lv.2,kv.2,jv.2,iv.2⟩)
+    · have kv : k = 7 ∧ bk = 0 := by omega
+      have lv : l = 13 ∧ bl = 0 := by
+        rcases zl with z9 | zlarge <;> omega
+      exact Or.inr (Or.inr
+        ⟨lv.1,kv.1,j14,i9,lv.2,kv.2,jv.2,iv.2⟩)
+  · have jv : j = 17 ∧ bj = 0 := by
+      rcases zj with z9 | zlarge <;> omega
+    have kv : k = 8 ∧ bk = 1 := by omega
+    have lv : l = 13 ∧ bl = 1 := by
+      rcases zl with z9 | zlarge <;> omega
+    exact Or.inl lv
+
+private theorem zero_upper_linear_thirteen
+    (l k j i bl bk bj bi : Nat)
+    (_al : l ≤ 13) (_bbL : bl ≤ 1) (_bbK : bk ≤ 1)
+    (_bbJ : bj ≤ 1) (_bbI : bi ≤ 1)
+    (zl : (l = 9 ∧ bl = 1 ∧ k = 0) ∨
+      (10 ≤ l ∧ 2*l+1+bl = k+20))
+    (zj : (j = 9 ∧ bj = 1 ∧ i = 9) ∨
+      (10 ≤ j ∧ 2*j+bj = i+20))
+    (zi : (i = 9 ∧ bi = 1 ∧ (13 : Nat) = 9) ∨
+      (10 ≤ i ∧ 2*i+bi = 13+20))
+    (zk : 2*k+bk = j) : False := by
+  have iv : i = 16 ∧ bi = 1 := by
+    rcases zi with z9 | zlarge <;> omega
+  have jv : j = 18 ∧ bj = 0 := by
+    rcases zj with z9 | zlarge <;> omega
+  have kv : k = 9 ∧ bk = 0 := by omega
+  rcases zl with z9 | zlarge <;> omega
+
+private theorem zero_upper_linear_eighteen
+    (i bi : Nat) (_ai : i ≤ 18) (_bbI : bi ≤ 1)
+    (zi : (i = 9 ∧ bi = 1 ∧ (18 : Nat) = 9) ∨
+      (10 ≤ i ∧ 2*i+bi = 18+20)) : False := by
+  rcases zi with z9 | zlarge <;> omega
+
 private theorem zero_upper_numbers
     (l k j i h g bl bk bj bi bh eta : Nat)
     (al : l ≤ 13) (_ak : k ≤ 18) (aj : j ≤ 18) (ai : i ≤ 18)
@@ -100,71 +213,28 @@ private theorem zero_upper_numbers
       bl = 1 ∧ bk = 1 ∧ bj = 1 ∧ bi = 1 ∧ bh = 0) ∨
     (eta = 0 ∧ g = 14 ∧ l = 13 ∧ k = 7 ∧ j = 14 ∧ i = 9 ∧ h = 9 ∧
       bl = 0 ∧ bk = 0 ∧ bj = 1 ∧ bi = 1 ∧ bh = 0) := by
-  have zl := high_one_emit l bl k (by omega) bbL ql el
+  have zl := high_one_emit l bl k (Nat.le_trans al (by decide)) bbL ql el
   have zj := high_zero_emit j bj i aj bbJ qj ej
   have zi := high_zero_emit i bi h ai bbI qi ei
-  have kl : k < 10 := by omega
-  have klb : k+bk < 10 := by omega
-  have zk : 2*k+bk = j := by
-    rw [Nat.mod_eq_of_lt kl,Nat.mod_eq_of_lt klb] at ek
-    omega
-  have hv :
-      (eta = 0 ∧ h = 4 ∧ g = 9) ∨ (eta = 0 ∧ h = 9 ∧ g = 14) ∨
-      (eta = 1 ∧ h = 13 ∧ g = 9) ∨ (eta = 1 ∧ h = 18 ∧ g = 14) := by
-    have ec : eta = 0 ∨ eta = 1 := by omega
-    rcases ec with e0 | e1
-    · have hh : h < 10 := by omega
-      rw [Nat.mod_eq_of_lt hh] at eh
-      rcases gc with g9 | g14 <;> omega
-    · have hn9 : h ≠ 9 := by
-        intro h9
-        simp only [h9,Nat.reduceMod] at eh
-        rcases gc with g9 | g14 <;> omega
-      have hdiv : h/10 = 1 := by omega
-      have hm := Nat.mod_add_div h 10
-      rw [hdiv] at hm
-      rcases gc with g9 | g14 <;> omega
-  clear ql qk qj qi el ek ej ei eh gc
-  rcases hv with ⟨e0,h4,g9⟩ | ⟨e0,h9,g14⟩ | ⟨e1,h13,g9⟩ | ⟨e1,h18,g14⟩
-
-  · have iv : i = 12 ∧ bi = 0 := by
-      rcases zi with z9 | zlarge <;> omega
-    have jv : j = 16 ∧ bj = 0 := by
-      rcases zj with z9 | zlarge <;> omega
-    have kv : k = 8 ∧ bk = 0 := by omega
-    have lv : l = 13 ∧ bl = 1 := by
-      rcases zl with z9 | zlarge <;> omega
-    exact Or.inl lv
-  · have bh0 : bh = 0 := by omega
-    have iv : (i = 9 ∨ i = 14) ∧ bi = 1 := by
-      rcases zi with z9 | zlarge <;> omega
-    rcases iv.1 with i9 | i14
-    · have jv : (j = 9 ∨ j = 14) ∧ bj = 1 := by
-        rcases zj with z9 | zlarge <;> omega
-      rcases jv.1 with j9 | j14
-      · have kv : k = 4 ∧ bk = 1 := by omega
-        have lv : l = 11 ∧ bl = 1 := by
-          rcases zl with z9 | zlarge <;> omega
-        exact Or.inr (Or.inl
-          ⟨e0,g14,lv.1,kv.1,j9,i9,h9,lv.2,kv.2,jv.2,iv.2,bh0⟩)
-      · have kv : k = 7 ∧ bk = 0 := by omega
-        have lv : l = 13 ∧ bl = 0 := by
-          rcases zl with z9 | zlarge <;> omega
-        exact Or.inr (Or.inr
-          ⟨e0,g14,lv.1,kv.1,j14,i9,h9,lv.2,kv.2,jv.2,iv.2,bh0⟩)
-    · have jv : j = 17 ∧ bj = 0 := by
-        rcases zj with z9 | zlarge <;> omega
-      have kv : k = 8 ∧ bk = 1 := by omega
-      have lv : l = 13 ∧ bl = 1 := by
-        rcases zl with z9 | zlarge <;> omega
-      exact Or.inl lv
-  · have iv : i = 16 ∧ bi = 1 := by
-      rcases zi with z9 | zlarge <;> omega
-    have jv : j = 18 ∧ bj = 0 := by
-      rcases zj with z9 | zlarge <;> omega
-    have kv : k = 9 ∧ bk = 0 := by omega
-    rcases zl with z9 | zlarge <;> omega
-  · rcases zi with z9 | zlarge <;> omega
+  have zk := zero_upper_low_zero k bk j qk ek
+  have hv := zero_upper_H_cases h bh eta g ah bbH be qh eh gc
+  rcases hv with ⟨_e0,h4,_g9⟩ | ⟨e0,h9,g14,bh0⟩ |
+    ⟨_e1,h13,_g9⟩ | ⟨_e1,h18,_g14⟩
+  · exact Or.inl (zero_upper_linear_four l k j i bl bk bj bi
+      bbL bbK bbJ bbI zl zj (by simpa only [h4] using zi) zk)
+  · have v := zero_upper_linear_nine l k j i bl bk bj bi
+      bbL bbK bbJ bbI zl zj (by simpa only [h9] using zi) zk
+    rcases v with lv | ⟨l11,k4,j9,i9,bl1,bk1,bj1,bi1⟩ |
+      ⟨l13,k7,j14,i9,bl0,bk0,bj1,bi1⟩
+    · exact Or.inl lv
+    · exact Or.inr (Or.inl
+        ⟨e0,g14,l11,k4,j9,i9,h9,bl1,bk1,bj1,bi1,bh0⟩)
+    · exact Or.inr (Or.inr
+        ⟨e0,g14,l13,k7,j14,i9,h9,bl0,bk0,bj1,bi1,bh0⟩)
+  · exact (zero_upper_linear_thirteen l k j i bl bk bj bi
+      al bbL bbK bbJ bbI zl zj (by simpa only [h13] using zi) zk).elim
+  · exact (zero_upper_linear_eighteen i bi ai bbI
+      (by simpa only [h18] using zi)).elim
 
 
 private theorem maximum_output_zero
@@ -285,7 +355,7 @@ private theorem zero_follower_first_cases
     intro g15
     have bg := bit 7 (by decide) (by decide)
     have bm : (15+(t 7).high)%10 = 5+(t 7).high := by omega
-    rw [g15,Nat.reduceMod,bm] at eg
+    rw [g15,show 15 % 10 = 5 by decide,bm] at eg
     rcases fcase with f9 | f14 <;> omega
   obtain ⟨gc,f9,e0,bg1,bf1,be0⟩ := bounded_zero_one_tail
     (a 7) (a 8) (a 9) (a 10) (t 7).high (t 8).high (t 9).high

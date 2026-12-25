@@ -177,7 +177,7 @@ private theorem zero_with_following_column
       simpa only [vh,h.2.1,Nat.reduceAdd,Nat.reduceDiv]
         using nl 6 (by decide) (by decide)
     have hndelay : (t 6).delay.toNat = 0 := by
-      simpa only [vh,bh,Nat.reduceAdd,Nat.reduceMod]
+      simpa only [vh,bh,Nat.reduceAdd,(show (10 : Nat) % 10 = 0 by decide)]
         using next_delay (s 6) (t 6) (a 6) (ht 6 (by decide) (by decide)) h.1
     have gb := (ht 7 (by decide) (by decide)).2.2.1
     have gblt : (t 7).high < 10 := Nat.lt_of_le_of_lt gb (by decide)

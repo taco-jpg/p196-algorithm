@@ -47,12 +47,12 @@ private theorem small_carry_match (q lo b d : Nat)
   by_cases h9 : q = 9
   · have lo1 : lo = 1 := by
       by_cases hz : lo = 0
-      · simp only [h9,hz,Nat.add_zero,Nat.reduceMod] at hy
+      · simp only [h9,hz,Nat.add_zero,(show (9 : Nat) % 10 = 9 by decide)] at hy
         omega
       · omega
     have b1 : b = 1 := by
       by_cases hz : b = 0
-      · simp only [h9,hz,Nat.add_zero,Nat.reduceMod] at hd
+      · simp only [h9,hz,Nat.add_zero,(show (9 : Nat) % 10 = 9 by decide)] at hd
         omega
       · omega
     simp only [lo1,b1]
