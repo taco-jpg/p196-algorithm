@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-625 registered groups; 7,138 distinct active Lean modules; 12,897 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+626 registered groups; 7,145 distinct active Lean modules; 12,925 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -2501,6 +2501,16 @@ ReturningNeutralRightCap with arbitrary actual C forces constant positive free w
 **Endpoint registry:** [lean/registry.d/NeutralNineRightAutomaticWidth.json](<../lean/registry.d/NeutralNineRightAutomaticWidth.json>). **Modules:** 1. **Endpoint registrations:** 7.
 
 **Root modules:** [P196.NeutralNineCap.AutomaticWidth](<../lean/P196/NeutralNineCap/AutomaticWidth.lean>).
+
+## NeutralRightConstructiveConverse
+
+**registered-result** — Exact prescribed neutral RIGHT converse and positive seven-cell certificate interface
+
+Two new modules: the exact constructive converse and its positive seven-cell checkRoot interface; five exact archived structural dependency restorations. All 228 physical edges, endpoint closure and each actual prescribed inlet remain required. The finite physical query is not invoked by this gate; no positive root or First228 witness is asserted.
+
+**Endpoint registry:** [lean/registry.d/NeutralRightConstructiveConverse.json](<../lean/registry.d/NeutralRightConstructiveConverse.json>). **Modules:** 7. **Endpoint registrations:** 28.
+
+**Root modules:** [P196.NeutralNineCap.RootTenGate](<../lean/P196/NeutralNineCap/RootTenGate.lean>), [P196.NeutralNineCap.SparseCharge](<../lean/P196/NeutralNineCap/SparseCharge.lean>), [P196.NeutralNineCap.SparseFour](<../lean/P196/NeutralNineCap/SparseFour.lean>), [P196.NeutralNineRightFiniteSearch.Core](<../lean/P196/NeutralNineRightFiniteSearch/Core.lean>), [P196.NeutralNineRightWidthFour.Core](<../lean/P196/NeutralNineRightWidthFour/Core.lean>), [P196.NeutralNineRightFiniteSearch.Converse](<../lean/P196/NeutralNineRightFiniteSearch/Converse.lean>), [P196.NeutralNineRightWidthSevenConstruction.RootCheck](<../lean/P196/NeutralNineRightWidthSevenConstruction/RootCheck.lean>).
 
 ## OddPredecessorTargetCensus
 
