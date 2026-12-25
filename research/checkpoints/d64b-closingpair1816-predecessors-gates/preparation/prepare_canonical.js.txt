@@ -1,0 +1,196 @@
+function prepareHead1816(d,id) {
+  "use strict";
+  const check=(p,m)=>{if(!p)throw new Error(m);};
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const J=x=>JSON.stringify(x,null,2)+"\n";
+  const BASE="c3b507568b137723f8f0f5c16dcd2c12cee039cf", TREE="a1600a421ef4e16dbba488f0318f2f872a24369f";
+  const LANE="closingpair1816-predecessors", BRANCH="research/d64b-"+LANE;
+  const CONTROL="research/checkpoints/d64b-"+LANE+"-gates";
+  const WF=".github/workflows/research-d64b-"+LANE+".yml";
+  const ROOT="P196.N228ClosingPair1816.Predecessors";
+  const SOURCE="lean/P196/N228ClosingPair1816/Predecessors.lean";
+  const PROJECT="N228ClosingPair1816Predecessors", REG="lean/registry.d/"+PROJECT+".json";
+  const OLDLANE="whole17415-forced16", OLDBASE="a50c5578d71842486a329eb7fda0bd1f6ff93907";
+  const sourcePin=id(d.source);
+  check(sourcePin.git_blob==="3a899c6f2e26d206d14f9b32b8e94af0d882ce43","source changed");
+  check(d.sourceReview.status==="PASS_SOURCE_SEMANTICS","source review absent");
+  check(d.sourceReview.source.git_blob===sourcePin.git_blob,"source review binding");
+  check(d.sourceAddendum.status==="PASS_EXACT_METADATA_REBIND_SOURCE_SEMANTICS_UNCHANGED","metadata addendum absent");
+  check(d.sourceAddendum.source.git_blob===sourcePin.git_blob,"metadata addendum source");
+  check(id(d.preparationRaw).git_blob==="5386d0acd45fa40e263b2601673281c1618e148d","corrected preparation");
+  check(d.preparation.source.git_blob===sourcePin.git_blob,"preparation source");
+  check(d.preparation.exact_copied_private_helper_block.start_byte===675 &&
+        d.preparation.exact_copied_private_helper_block.end_byte===2907,"UTF8 offsets");
+  check(d.parentCommit.sha===BASE && d.parentCommit.tree.sha===TREE,"actual accepted parent");
+  check(d.parentGate.status==="PASS_EXACT_REMOTE_CANONICAL_BUILD_REPLAY_AND_AXIOMS" &&
+        d.parentGate.source_commit===BASE,"accepted parent gate");
+  check(d.parentPeer.status==="PASS" && d.parentPeer.actual_remote.run.commit===BASE,"accepted peer");
+  check(d.parentPeer.checks.gate_sha256===id(d.parentGateRaw).sha256,"peer active gate");
+  check(d.parentGate.source_closure_manifest.sha256===id(d.parentManifestRaw).sha256 &&
+        d.parentPeer.checks.manifest_sha256===id(d.parentManifestRaw).sha256,"parent manifest acceptance");
+  check(Number(d.parentGate.run_id)===51597946985 && Number(d.parentGate.job_id)===159479261713 &&
+        Number(d.parentGate.artifact_id)===17773755626,"parent canonical IDs");
+  check(d.parentPeer.actual_remote.run.status==="completed" &&
+        d.parentPeer.actual_remote.run.conclusion==="success","parent completion");
+  check(d.parentAudit.status==="PASS_EXACT_IMMUTABLE_PARENT_BYTES_AND_PATHS" &&
+        d.parentAudit.base_commit===BASE && d.parentAudit.base_tree===TREE,"parent bytes audit");
+  check(d.parentAbsence.status==="PASS_ACTUAL_PARENT_ABSENCE" &&
+        d.parentAbsence.base_commit===BASE && d.parentAbsence.paths.length===4 &&
+        d.parentAbsence.paths.every(x=>x.absent),"new paths absent");
+  check(d.isolation.base_commit===BASE && d.isolation.branch===BRANCH &&
+        d.isolation.workflows.length===29 && d.isolation.all_existing_workflows_exclude_branch &&
+        d.isolation.workflows.every(x=>!x.triggers_new_branch),"existing workflow isolation");
+  check(same(d.parentManifest.unchanged_tools_git_blobs,d.templateManifest.unchanged_tools_git_blobs),"template tools differ");
+  check(same(d.parentManifest.unchanged_lean_inputs_git_blobs,d.templateManifest.unchanged_lean_inputs_git_blobs),"template Lean inputs differ");
+  check(d.parentManifest.toolchain==="leanprover/lean4:v4.19.0" &&
+        d.templateManifest.toolchain===d.parentManifest.toolchain,"toolchain");
+  check(same([...d.parentGate.allowed_axioms].sort(),["Classical.choice","Quot.sound","propext"]),"axiom policy");
+  const imports=raw=>Array.from(raw.matchAll(/^import\s+([^\n]+)$/gm)).flatMap(x=>x[1].trim().split(/\s+/));
+  const modules={},order=[],seen=new Set(),visiting=new Set(),external=new Set();
+  const sourceRows=Object.fromEntries(d.parentAudit.rows.filter(x=>x.module).map(x=>[x.module,x]));
+  check(Object.keys(sourceRows).length===77 && d.parentAudit.rows.length===86,"baseline counts");
+  const physical={};
+  for(const row of d.parentAudit.rows){
+    const raw=d.raw[row.git_blob];check(typeof raw==="string","missing parent raw "+row.path);
+    const p=id(raw);check(p.git_blob===row.git_blob && p.sha256===row.sha256 && p.bytes===row.bytes,"raw identity "+row.path);
+    check(row.actual_parent_entry.sha===row.git_blob &&
+          d.parentPaths[row.path].sha===row.git_blob,"actual parent path "+row.path);
+    physical[row.path]=raw;
+    if(row.module)check(same(imports(raw),row.imports),"raw imports "+row.module);
+  }
+  function visit(module){
+    if(seen.has(module))return;
+    check(!visiting.has(module),"import cycle "+module);visiting.add(module);
+    const source=module===ROOT?{module,path:SOURCE,...sourcePin,imports:imports(d.source)}:sourceRows[module];
+    check(source,"absent module "+module);
+    for(const imp of source.imports){if(imp.startsWith("P196."))visit(imp);else external.add(imp);}
+    const row={module,path:source.path,bytes:source.bytes,sha256:source.sha256,git_blob:source.git_blob,
+      imports:[...source.imports],present_in_pinned_base:module!==ROOT,
+      source_origin:module===ROOT?"new_source_reviewed_uncompiled":"accepted_head18_c3b_exact_parent"};
+    modules[module]=row;order.push(module);visiting.delete(module);seen.add(module);
+  }
+  visit(ROOT);check(order.length===78 && order.filter(x=>x!==ROOT).length===77,"reachable topology");
+  check(same(modules[ROOT].imports,["P196.N228ClosingPair1814.First228"]),"direct import");
+  const endpoints=[
+    "N228ClosingPair1816.preimage75_pair1816",
+    "N228ClosingPair1816.phase74_prefix698_preimages",
+    "N228ClosingPair1816.preimage73_zero_source",
+    "N228ClosingPair1816.phase72_prefix1080_impossible",
+    "N228ClosingPair1816.literal_closing_pair1816_predecessors",
+    "N228ClosingPair1816.first228_pair1816_predecessors"];
+  check(same(endpoints,d.preparation.proposed_public_endpoints),"endpoint preparation");
+  const printNames=Array.from(d.source.matchAll(/^#print axioms ([^\n]+)$/gm)).map(x=>"N228ClosingPair1816."+x[1]);
+  check(same(printNames,endpoints),"source audits");
+  const scope="Necessary predecessor structure for an actual original First228 root [18,16] with arbitrary finite tail and independent k:Fin 3. The same actual phases72,73,74,75 retain every carry and border: phase74 output starts [6,9,8] with reverse suffix carry0 and the exact terminal returned tail; the correlated phase73/72 prefixes are [1,8,0]/[10,3,10] or [10,8,0]/[14,13,9]. No existence, whole-pair exclusion, fixed width, equal lap roots, original-query outcome or global P196 resolution is claimed.";
+  const entry={id:PROJECT,title:"Necessary actual predecessors of original leading pair18,16",
+    scope,modules:[ROOT],roots:[ROOT],endpoints,endpoint_modules:Object.fromEntries(endpoints.map(x=>[x,ROOT]))};
+  const regRaw=J({[PROJECT]:entry}),regPin=id(regRaw);
+  const component={
+    schema:"p196-head1816-accepted-dependency-binding-v1",status:"PASS_EXACT_COMPONENT_ACCEPTANCE_BINDING",
+    base_commit:BASE,base_tree:TREE,
+    accepted_parent_manifest:id(d.parentManifestRaw),accepted_parent_gate:id(d.parentGateRaw),
+    accepted_parent_independent_review:id(d.parentPeerRaw),
+    accepted_run_id:51597946985,accepted_job_id:159479261713,accepted_artifact_id:17773755626,
+    baseline_modules:77,raw_baseline_source_bindings:77,
+    new_source:sourcePin,source_review:id(d.sourceReviewRaw),metadata_addendum:id(d.sourceAddendumRaw),
+    source_preparation:id(d.preparationRaw),own_canonical_gate_pending:true,
+    parent_artifact_redownloaded:false,parent_validator_or_compiler_rerun:false,
+    original_queries:0,predicate_evaluations:0,P196_status:"UNRESOLVED"};
+  const added={},evidence={};
+  function add(path,raw,retain=false){
+    check(typeof raw==="string","non-text payload "+path);
+    check(!Object.prototype.hasOwnProperty.call(added,path),"duplicate path "+path);
+    added[path]=raw;physical[path]=raw;if(retain)evidence[path]=id(raw);
+  }
+  add(SOURCE,d.source);add(REG,regRaw);
+  for(const [name,raw] of Object.entries(d.evidence))add(CONTROL+"/"+name,raw,true);
+  add(CONTROL+"/component_acceptance_binding.json",J(component),true);
+  add(CONTROL+"/parent/source_and_tool_audit.json",J(d.parentAudit),true);
+  add(CONTROL+"/parent/new_path_absence.json",J(d.parentAbsence),true);
+  add(CONTROL+"/parent/workflow_isolation.json",J(d.isolation),true);
+  add(CONTROL+"/preparation/prepare_canonical.js.txt",d.producerRaw,true);
+  const closure={schema:"p196-head1816-canonical-source-closure-v1",
+    status:"PREPARED_EXACT_SOURCE_ONLY_NO_GATE_CLAIM",base_commit:BASE,base_tree:TREE,
+    roots:[ROOT],topological_order:order,modules,external_imports:[...external].sort(),
+    baseline_modules:order.filter(x=>x!==ROOT),selected_modules:[ROOT],scope,
+    source_review:id(d.sourceReviewRaw),metadata_addendum:id(d.sourceAddendumRaw),
+    original_queries:0,predicate_evaluations:0,compiler_invocations:0};
+  const closureRaw=J(closure);add(CONTROL+"/source_closure.json",closureRaw,true);
+  add(CONTROL+"/README.md","# Head18 pair16 predecessor structure\n\n"+scope+
+    "\n\nThis inert package requires one fresh official replay and six exact endpoint audits. "+
+    "The77 dependency bodies and nine tool/configuration inputs are exact accepted-parent bytes. "+
+    "The unchanged original-query state is outside this gate. Canonical acceptance remains pending.\n",true);
+  function transform(raw,edits){
+    let out=raw;const record=[];
+    for(const [before,after] of edits){
+      const count=out.split(before).length-1;check(count>0 && before!==after,"missing or trivial template edit");
+      out=out.split(before).join(after);record.push({before,after,count});
+    }
+    let inverse=out;
+    for(const e of [...record].reverse()){
+      check(inverse.split(e.after).length-1===e.count,"inverse count");
+      inverse=inverse.split(e.after).join(e.before);
+    }
+    check(inverse===raw,"template inverse");
+    return {raw:out,edits:record,template:id(raw),result:id(out)};
+  }
+  const workflowFirst=d.templates.workflow.split(OLDLANE).join(LANE).split(OLDBASE).join(BASE);
+  const blockMatch=workflowFirst.match(/          restore-keys: \|\n(?:            [^\n]+\n)+/);
+  check(blockMatch && blockMatch[0].trim().split("\n").length===10,"template fallback count");
+  const fallback=[LANE,"head18-pair",OLDLANE,"whole17416-opening","whole1741518","whole1741514","whole1741550","whole1741549","third17415-kernel"];
+  const cacheExpression="${{ hashFiles('lean/lean-toolchain') }}";
+  const newBlock="          restore-keys: |\n"+fallback.map(x=>"            d64b-"+x+"-"+cacheExpression+"-\n").join("");
+  const wf=transform(d.templates.workflow,[[OLDLANE,LANE],[OLDBASE,BASE],[blockMatch[0],newBlock]]);
+  check(wf.raw.includes("ulimit -v 8388608") && wf.raw.includes("ulimit -t 1200"),"unchanged limits");
+  check(wf.raw.includes('LEAN_NUM_THREADS: "1"') && wf.raw.includes('KERNEL_REPLAY_JOBS: "1"'),"one worker");
+  check(fallback.length+1===10,"cache count");add(WF,wf.raw,true);
+  const col=transform(d.templates.collector,[
+    [OLDLANE,LANE],["replay['module_count']==118","replay['module_count']==1"],
+    ["replay['requested_replay_count']+replay['accepted_unchanged_count']==118","replay['requested_replay_count']+replay['accepted_unchanged_count']==1"],
+    ["replay['requested_replay_count']>=3","replay['requested_replay_count']>=1"],
+    ["r['phases']['build']['selected_module_count']==118","r['phases']['build']['selected_module_count']==1"],
+    ["r['phases']['axioms']['endpoint_entries_checked']==4","r['phases']['axioms']['endpoint_entries_checked']==6"]]);
+  add(CONTROL+"/collect.py",col.raw,true);
+  const manifest={
+    schema:"p196-head1816-canonical-controls-v1",status:"PREPARED_EXACT_SOURCE_SCOPE_NO_GATE_CLAIM",
+    repository:"taco-jpg/p196-algorithm",P196_status:"UNRESOLVED",
+    base_commit:BASE,base_tree_sha:TREE,expected_branch_parent:BASE,branch:BRANCH,control_path:CONTROL,
+    toolchain:d.parentManifest.toolchain,allowed_axioms:[...d.templateManifest.allowed_axioms],
+    requested_lane_roots:[ROOT],modules,topological_order:order,new_modules:[ROOT],
+    baseline_modules:order.filter(x=>x!==ROOT),mathematically_new_modules:[ROOT],
+    external_imports:[...external].sort(),registry_fragments:{[REG]:{project:PROJECT,entry,...regPin}},
+    required_final_endpoints:[endpoints[5]],required_fresh_modules:[ROOT],
+    retained_evidence:evidence,scope,selected_modules:1,minimum_fresh_replays:1,
+    replay_partition_policy:"Exactly1 selected module, fresh1 and accepted unchanged0; named new source must be fresh.",
+    endpoint_audits:6,source_closure_bundle_sha256:id(closureRaw).sha256,
+    unchanged_tools_git_blobs:d.parentManifest.unchanged_tools_git_blobs,
+    unchanged_lean_inputs_git_blobs:d.parentManifest.unchanged_lean_inputs_git_blobs,
+    canonical_verifier_sha256:d.parentManifest.canonical_verifier_sha256,
+    collector_sha256:col.result.sha256,workflow_sha256:wf.result.sha256,
+    cache_key_count_including_primary:10,existing_parent_workflow_count:29,
+    existing_parent_workflows_trigger_new_branch:false,prerequisite_binding:component,
+    controls_templates:{accepted_commit:"b9a560145058e4fd6d4e424655a6f41c11ea195c",
+      manifest:id(d.templateManifestRaw),workflow:wf.template,collector:col.template,
+      preflight:id(d.templates.preflight)},
+    original_queries:0,local_Lean_launches:0,predicate_evaluations:0,main_branch_mutations:0};
+  const manifestRaw=J(manifest),manifestPin=id(manifestRaw);add(CONTROL+"/manifest.json",manifestRaw);
+  const pre=transform(d.templates.preflight,[
+    [OLDLANE,LANE],["8042bac82cc2c02e9777161b217335b75c9ce3b987d4587b786df9339bbacb1c",manifestPin.sha256]]);
+  add(CONTROL+"/preflight.py",pre.raw);
+  for(const [path,pin] of Object.entries(evidence))check(same(id(added[path]),pin),"retained evidence "+path);
+  for(const path of Object.keys(added))check(!d.parentPaths[path],"unexpected old path replacement "+path);
+  const addedPaths=Object.fromEntries(Object.entries(added).map(([path,raw])=>[path,id(raw)]));
+  const physicalPaths=Object.fromEntries(Object.entries(physical).map(([path,raw])=>[path,id(raw)]));
+  return {schema:"p196-head1816-prepared-canonical-payload-v1",status:"INERT_CONTROLS_REVIEW_REQUIRED",
+    owner:"dedup_and_closure",base_commit:BASE,base_tree:TREE,expected_parent:BASE,branch:BRANCH,
+    manifest,manifest_pin:manifestPin,manifest_path:CONTROL+"/manifest.json",source_closure:closure,
+    source:{module:ROOT,path:SOURCE,...sourcePin},registry:{path:REG,...regPin},
+    controls:{workflow:{path:WF,...wf.result},collector:{path:CONTROL+"/collect.py",...col.result},
+      preflight:{path:CONTROL+"/preflight.py",...pre.result}},
+    added_paths:addedPaths,physical_payload_paths:physicalPaths,payload:physical,
+    exact_control_transformations:{workflow:wf,collector:col,preflight:pre},
+    controls_templates:manifest.controls_templates,
+    counts:{closure:78,baseline:77,selected:1,fresh:1,reuse:0,audits:6,new_math:1},
+    component_binding:component,producer:id(d.producerRaw),
+    compiler_invocations:0,predicate_evaluations:0,original_queries:0,ref_mutations:0};
+}
