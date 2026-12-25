@@ -199,7 +199,7 @@ def main():
         except Exception as error:
             validation_errors.append({"module": name, "error": repr(error)})
             blocked = True
-    if status == "ONE_MODULE_SIX_ENDPOINTS_PASS":
+    if status == "ONE_MODULE_SEVEN_ENDPOINTS_PASS":
         try:
             require(len(accepted) == 1 and sum(len(row["endpoints"]) for row in accepted) == 7
                     and result["native_processes"] == 3

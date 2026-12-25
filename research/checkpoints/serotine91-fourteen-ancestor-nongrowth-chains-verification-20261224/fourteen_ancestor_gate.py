@@ -248,7 +248,7 @@ def main():
             module_output = None
         h.require(h.NATIVE_PROCESSES == 3, "Exactly three new native proof stages required")
         h.save(output / "result.json", {
-            "status": "ONE_MODULE_SIX_ENDPOINTS_PASS",
+            "status": "ONE_MODULE_SEVEN_ENDPOINTS_PASS",
             "source_commit": os.environ.get("GITHUB_SHA"),
             "workflow_run": os.environ.get("GITHUB_RUN_ID"),
             "accepted_modules": accepted, "endpoints": endpoints,
@@ -256,7 +256,7 @@ def main():
             "endpoint_groups": {"fourteen_ancestor_nongrowth_chains": endpoints},
             "scope": "Six grouped raw incoming inverses with r<=1 preserve the SAME source q, source width at least seven, terminal nongrowth and all eight inspected low/reflected carries. Only the 91611 first edge requires a nongrowth premise; the other five edges establish it. The seventh generic canonical pullback retains both supplied rows and the exact next width for an arbitrary source predicate R. No orbit exclusion or physical leaf claim is included.",
         })
-        print(json.dumps({"status": "ONE_MODULE_SIX_ENDPOINTS_PASS", "native_processes": 3}))
+        print(json.dumps({"status": "ONE_MODULE_SEVEN_ENDPOINTS_PASS", "native_processes": 3}))
         return 0
     except Exception as error:
         if module_output is not None:
