@@ -1,0 +1,522 @@
+name: manager181 DATA recovery then separately authorized prefix83
+on:
+  push:
+    branches:
+      - research/manager85-isolated-data-recovery
+    paths:
+      - .github/workflows/manager85-isolated-data-recovery.yml
+      - research/checkpoints/manager85-isolated-data-recovery/runner.py
+permissions: {}
+concurrency:
+  group: manager85-isolated-data-only-recovery
+  cancel-in-progress: false
+jobs:
+  recover-data:
+    if: ${{ false }}
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Read the exact isolated two-file source tree
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/manager85-isolated-data-recovery.yml
+            /research/checkpoints/manager85-isolated-data-recovery/runner.py
+      - name: Preserve source and validate DATA-ONLY preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK_ROOT="$RUNNER_TEMP/manager85-data-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -B research/checkpoints/manager85-isolated-data-recovery/runner.py \
+            --preflight --work-root "$WORK_ROOT"
+      - name: Create a new owned workspace without changing existing paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -o noclobber
+          WORK_ROOT="$RUNNER_TEMP/manager85-data-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          RECOVERY_UID="$(id -u)"
+          RECOVERY_GID="$(id -g)"
+          sudo python3 -I -B - "$RECOVERY_UID" "$RECOVERY_GID" \
+            > "$WORK_ROOT/output/workspace-bootstrap.json" <<'PY'
+          import json, os, stat, sys
+          result = {"status": "FAILED_NO_EXISTING_WORKSPACE_MUTATION",
+                    "historical_host_survival_claimed": False}
+          try:
+              uid, gid = int(sys.argv[1]), int(sys.argv[2])
+              if uid <= 0 or gid <= 0 or int(os.environ["SUDO_UID"]) != uid:
+                  raise ValueError("Unexpected recovery owner")
+              os.mkdir("/workspace", 0o700)
+              os.chown("/workspace", uid, gid)
+              os.mkdir("/workspace/scratch", 0o700)
+              os.chown("/workspace/scratch", uid, gid)
+              info = os.stat("/workspace", follow_symlinks=False)
+              if not stat.S_ISDIR(info.st_mode) or info.st_uid != uid:
+                  raise ValueError("Fresh workspace identity mismatch")
+              result.update(status="CREATED_FRESH_OWNED_WORKSPACE",
+                            uid=uid, gid=gid, device=info.st_dev, inode=info.st_ino,
+                            status_label="NEWLY_RESTORED_ISOLATED_HOST")
+              code = 0
+          except BaseException as error:
+              result["error_type"] = type(error).__name__
+              result["error"] = str(error)
+              code = 1
+          print(json.dumps(result, sort_keys=True, indent=2))
+          raise SystemExit(code)
+          PY
+      - name: Recover only pinned public bytes and run Python data checks
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          WORK_ROOT="$RUNNER_TEMP/manager85-data-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -B research/checkpoints/manager85-isolated-data-recovery/runner.py \
+            --execute-data-only --work-root "$WORK_ROOT"
+      - name: Preserve validated subsets and genuine failure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: manager85-data-only-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/manager85-data-recovery-${{ github.run_id }}-${{ github.run_attempt }}/output
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 3
+          retention-days: 14
+      - name: Acquire exact prefix83 controls and genuine accepted evidence
+        id: acquire_bridge
+        if: success()
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import ast, base64, hashlib, json, os, pathlib, re, time
+          import urllib.request
+          SOURCES = [{"path":"prefix83_resource_observer.py","bytes":16678,"sha256":"9e01b5ad5f68628268594d86dadc9bcb956a289ee878b87724566543dc189833","git_blob":"c4f8763a036fd576fee6ccf39a63297182bedbb2"},{"path":"core_delta.json","bytes":2257567,"sha256":"5a17b350bdbd7dceded9d8217b44ea634d01dbdda3af7d44140adf0213dc26ca","git_blob":"c703ba2cf62f8a73eb0850dea8c109266119139e"},{"bytes":8615,"git_blob":"7230da82d4e54e87c22b4fa377186ae2ca68717e","path":"prepare_host_inputs.py","sha256":"764b562b58edd05154b74394183b1a67c2ec21ab66b5e51f4ddaabbbf3187396"},{"path":"prefix83_transport_common.py","bytes":27911,"sha256":"c8dc96c5c6666024c83c577131b7b58b3e38a98b07b594fe53759bc0dc15f19d","git_blob":"1b0e5db04b4b025285b3273a54997fd75b696b64"},{"path":"prefix83_materializer.py","bytes":7017,"sha256":"5bfdf3588cb3656264f680a2b052b911f247cf09f978db5896032bc275fbb89a","git_blob":"f0ab1699128a6c045ffdb0228b0a1ca74c848255"},{"path":"prefix83_guard_checks.py","bytes":8053,"sha256":"f78142542596a71f7dc53b0d7441129380454ee477dc27ae920ca667b0c9c11d","git_blob":"f7ffdd4102e39259472ba46be7539cdce5edbb74"},{"path":"prefix83_preflight.py","bytes":8231,"sha256":"b0041ef82c733523bed85e069ccb91aa7648558b25a43fcd9d09a3d14dd581b8","git_blob":"f96b111926d6d802bbe21eca16cde4160c5d633a"},{"path":"prefix83_grant_bridge.py","bytes":36418,"sha256":"0506b21c4eb41820ea100b2ae28d6369977d8f2a7eb58d1c524348bd712a2c4b","git_blob":"71738c58c47e5be3a5a4b51957dcb675a572cab4"},{"path":"prefix83_native_outer.py","bytes":9597,"sha256":"f62abf8f4459ed6980a4b5246a22074db5e07dce7d6971c83181ea3bdf181a11","git_blob":"c81309587483c30e140dcb7f4c67410c9e34d387"},{"path":"prefix83_terminal_export.py","bytes":12603,"sha256":"b0c05a5e8f3f85e925f103c9161a494ffe0c2eba434613c35dc701ef7a7b7b03","git_blob":"82b7fcf8136315686264bf59f906f9d242d5c3ed"},{"path":"independent_source_review.json","bytes":13098,"sha256":"3a52dcc3456fdf46d141f5882e06c5752a7025207a31c7856e81706666893b69","git_blob":"e8389841324e9b849edd656046e23039b98897d1"},{"path":"prefix83_config.template.json","bytes":2723,"sha256":"d47f0e0123949ba79c4b633d870ae0cea8e82cb9a297851d01e33a859609b0b9","git_blob":"4d995f76e3f57bc8891b97280ade59d82c5b5baf"},{"path":"prefix83_protocol.json","bytes":7858,"sha256":"ffb138feb7d6d4dcf7b0cac7af96f4e9f04366e6b2bf6af26480345fcf648cfa","git_blob":"50e8574057e2e7eaca25b52bc98594c7d9af2b7f"},{"bytes":2623355,"git_blob":"d5dbc4e3fc307b1eca27becf64d00107e13e5361","path":"original_core.json","sha256":"5a91f1679a02ba2dd860b268e55372232e7b4886ef086100fd7d330a9885b089"},{"bytes":1319441,"git_blob":"62693f24f02aff0e67ca72e744197ee39599546b","path":"delta6_carrier.json","sha256":"19876ac33078f41a88fa736a25b3c0bf9eeb57d81a5072618f71abdde177d81c"},{"path":"prepare_remaining_host_inputs.py","bytes":5275,"sha256":"22dcf75b05a72a3d5395a6fc4e2a00830927cf66f0799f7d806833d777e0cd68","git_blob":"bc549f88a947f006f8b0087217f6bc21c00c7ed4"},{"path":"materialize_accepted_first_pair.py","bytes":3351,"sha256":"808dbd2d9976f0549c1c2491a4b822b21a828a490f21fe059d631cdaebd9d2a4","git_blob":"7fc5cc3698cd0f403206415d027813e20daf4ee4"},{"path":"accepted_first_carrier.json","bytes":3670956,"sha256":"9745effe8a37603b948caccfa17566aca1f73ceef6ad1a95c26462e489dafc35","git_blob":"96081f066fce83733b018d94c9e086adbb929d69"}]
+          REPO = "taco-jpg/p196-algorithm"
+          BRANCH = "research/manager85-isolated-data-recovery"
+          def need(ok, message):
+              if not ok:
+                  raise ValueError(message)
+          def write(path, raw):
+              with open(path, "xb") as stream:
+                  stream.write(raw)
+                  stream.flush()
+                  os.fsync(stream.fileno())
+          def encoded(value):
+              return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+          def no_duplicates(pairs):
+              result = {}
+              for key, value in pairs:
+                  need(key not in result, "Duplicate JSON field")
+                  result[key] = value
+              return result
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, request, response, code, message, headers, newurl):
+                  return None
+          rid, attempt = os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"]
+          need(re.fullmatch(r"[1-9][0-9]*", rid) and re.fullmatch(r"[1-9][0-9]*", attempt),
+               "Invalid actual run identity")
+          need(os.environ["GITHUB_REPOSITORY"] == REPO
+               and os.environ["GITHUB_REF_NAME"] == BRANCH, "Wrong source route")
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / ("manager181-hosted-prefix83-" + rid + "-" + attempt)
+          need(root.is_absolute(), "Nonabsolute bridge destination")
+          root.mkdir(mode=0o700)
+          evidence = root / "workflow"
+          evidence.mkdir(mode=0o700)
+          receipt = {"schema": "manager181-hosted-prefix83-source-acquisition-v1",
+                     "status": "STARTED_NOT_EXECUTED", "source_expected": SOURCES,
+                     "repository": REPO, "branch": BRANCH, "run_id": rid,
+                     "run_attempt": attempt, "source_commit": os.environ["GITHUB_SHA"],
+                     "bridge_root": str(root), "started_unix_time": time.time(),
+                     "requests": [], "native_invocations": 0}
+          write(evidence / "source-acquisition-started.json", encoded(receipt))
+          code = 1
+          try:
+              token = os.environ.pop("GITHUB_TOKEN")
+              opener = urllib.request.build_opener(NoRedirect())
+              for expected in SOURCES:
+                  url = "https://api.github.com/repos/" + REPO + "/git/blobs/" + expected["git_blob"]
+                  request = urllib.request.Request(url, headers={
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "User-Agent": "manager85-reviewed-hosted-prefix83-acquisition",
+                      "Authorization": "Bearer " + token}, method="GET")
+                  row = {"url": url, "expected": expected, "status": "REQUESTED"}
+                  receipt["requests"].append(row)
+                  with opener.open(request, timeout=60) as response:
+                      need(response.status == 200 and response.geturl() == url,
+                           "Unexpected immutable-source API response")
+                      bound = expected["bytes"] * 3 + 16384
+                      raw = response.read(bound + 1)
+                      need(len(raw) <= bound, "Immutable-source response exceeds fixed bound")
+                  write(evidence / (expected["path"] + ".api-body.json"), raw)
+                  body = json.loads(raw.decode("utf-8"), object_pairs_hook=no_duplicates)
+                  need(body["sha"] == expected["git_blob"] and body["size"] == expected["bytes"]
+                       and body["encoding"] == "base64", "API identity differs")
+                  source = base64.b64decode(body["content"].replace("\n", "").encode("ascii"), validate=True)
+                  need(len(source) == expected["bytes"]
+                       and hashlib.sha256(source).hexdigest() == expected["sha256"]
+                       and hashlib.sha1(b"blob " + str(len(source)).encode("ascii") + b"\0" + source).hexdigest()
+                           == expected["git_blob"], "Immutable source bytes differ")
+                  write(root / expected["path"], source)
+                  if expected["path"].endswith(".py"):
+                      ast.parse(source.decode("utf-8"), filename=expected["path"], mode="exec")
+                  row.update(status="EXACT_BYTES_VERIFIED", api_body_bytes=len(raw),
+                             api_body_sha256=hashlib.sha256(raw).hexdigest())
+              del token, request, opener
+              template_raw = (root / "prefix83_config.template.json").read_bytes()
+              template = json.loads(template_raw)
+              need(template["transport_enabled"] is False
+                   and template["future"]["workflow_source_head"] is None
+                   and template["native_grant"] is None
+                   and template["actual_executable_review"] is None,
+                   "Only the disabled exact config template may be bound")
+              actual = json.loads(template_raw)
+              actual["transport_enabled"] = True
+              actual["future"]["workflow_source_head"] = os.environ["GITHUB_SHA"]
+              inverse = json.loads(json.dumps(actual))
+              inverse["transport_enabled"] = False
+              inverse["future"]["workflow_source_head"] = None
+              need(encoded(inverse) == template_raw, "Operational config changed beyond two explicit fields")
+              actual_raw = encoded(actual)
+              write(root / "prefix83_config.json", actual_raw)
+              import importlib.util,sys
+              sys.dont_write_bytecode=True
+              spec=importlib.util.spec_from_file_location("actual_prefix83_factory",root/"prefix83_transport_common.py")
+              common=importlib.util.module_from_spec(spec);spec.loader.exec_module(common)
+              common.load_config(root/"prefix83_config.json",hashlib.sha256(actual_raw).hexdigest(),True)
+              receipt["actual_configuration_factory"]={"status":"PASS_EXACT_CURRENT_SOURCE_FACTORY",
+                  "config_sha256":hashlib.sha256(actual_raw).hexdigest(),"native_calls":0}
+          
+              receipt["configuration_template"] = {
+                  "body": template_raw.decode("utf-8"), "bytes": len(template_raw),
+                  "sha256": hashlib.sha256(template_raw).hexdigest()}
+              receipt["operational_configuration"] = {
+                  "body": actual_raw.decode("utf-8"), "bytes": len(actual_raw),
+                  "sha256": hashlib.sha256(actual_raw).hexdigest()}
+              receipt["configuration_delta"] = ["transport_enabled", "future.workflow_source_head"]
+              receipt["native_authorization_granted"] = False
+              with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                  output.write("config_sha256=" + hashlib.sha256(actual_raw).hexdigest() + "\n")
+              receipt["status"] = "PASS_EXACT_SOURCE_PARSED_NOT_EXECUTED"
+              code = 0
+          except BaseException as error:
+              receipt.update(status="FAILED_NOT_EXECUTED", error_type=type(error).__name__,
+                             error=str(error)[:2048])
+          finally:
+              receipt["finished_unix_time"] = time.time()
+              write(evidence / "source-acquisition-result.json", encoded(receipt))
+          print(json.dumps(receipt, sort_keys=True))
+          raise SystemExit(code)
+          PY
+      - name: Materialize the inactive exact prefix83 packet
+        if: success()
+        shell: bash
+        env:
+          PREFIX83_CONFIG_SHA256: ${{ steps.acquire_bridge.outputs.config_sha256 }}
+        run: |
+          set -euo pipefail
+          unset GITHUB_TOKEN GH_TOKEN ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          BRIDGE_ROOT="$RUNNER_TEMP/manager181-hosted-prefix83-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -B "$BRIDGE_ROOT/prefix83_materializer.py" \
+            --config "$BRIDGE_ROOT/prefix83_config.json" --expected-config "$PREFIX83_CONFIG_SHA256" \
+            --original-core "$BRIDGE_ROOT/original_core.json" --core-delta "$BRIDGE_ROOT/core_delta.json" \
+            --delta6-carrier "$BRIDGE_ROOT/delta6_carrier.json" \
+            --destination "$BRIDGE_ROOT/materialization" \
+            --receipt "$BRIDGE_ROOT/workflow/prefix83-materialization-result.json"
+      - name: Admit original83 and the checked first pair as exact84 DATA inputs
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset GITHUB_TOKEN GH_TOKEN ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          BRIDGE_ROOT="$RUNNER_TEMP/manager181-hosted-prefix83-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          DATA_OUTPUT="$RUNNER_TEMP/manager85-data-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/output"
+          python3 -I -B "$BRIDGE_ROOT/materialization/packet/restore_original83_packet.py" \
+            --packet "$BRIDGE_ROOT/materialization/packet" --expected-manifest a07b3622c307fb577115fb56fe5b2cdaa577f6b04e8746d1068495f34b12bdd3 \
+            --destination "$BRIDGE_ROOT/original83-packet" \
+            --receipt "$BRIDGE_ROOT/workflow/original83-packet-restoration.json"
+          python3 -I -B "$BRIDGE_ROOT/prepare_host_inputs.py" \
+            --packet "$BRIDGE_ROOT/original83-packet" \
+            --expected-manifest 14be23df36a48fa3013365496d7a2d76a331332468d05bf9b1ed7d2d465b56b9 --expected-controller 351517a43a80e7249ee188bd409ed5dc4c0aebb16154678a1e01e58033758b52 \
+            --data-output "$DATA_OUTPUT" --delta6-zip "$BRIDGE_ROOT/materialization/original_delta6.zip" \
+            --destination "$BRIDGE_ROOT/original83-host-admission"
+          mkdir -m 700 "$BRIDGE_ROOT/accepted-first"
+          python3 -I -B "$BRIDGE_ROOT/materialize_accepted_first_pair.py" \
+            --carrier "$BRIDGE_ROOT/accepted_first_carrier.json" \
+            --expected-carrier 9745effe8a37603b948caccfa17566aca1f73ceef6ad1a95c26462e489dafc35 \
+            --expected-carrier-bytes 3670956 --destination "$BRIDGE_ROOT/accepted-first/inputs" \
+            --receipt "$BRIDGE_ROOT/accepted-first/restoration.json"
+          PARENT_SHA="$(python3 -I -B - "$BRIDGE_ROOT/original83-host-admission/host-admission.json" <<'PY'
+          import hashlib,pathlib,sys
+          print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())
+          PY
+          )"
+          mkdir -m 700 "$BRIDGE_ROOT/host-admission"
+          python3 -I -B "$BRIDGE_ROOT/prepare_remaining_host_inputs.py" \
+            --packet "$BRIDGE_ROOT/materialization/packet" \
+            --original83-host-admission "$BRIDGE_ROOT/original83-host-admission/host-admission.json" \
+            --expected-original83-host-admission "$PARENT_SHA" \
+            --first-source "$BRIDGE_ROOT/accepted-first/inputs/lean/P196Research82/BWideCThreeNewTerminalAncestry.lean" \
+            --first-object "$BRIDGE_ROOT/accepted-first/inputs/lean/P196Research82/BWideCThreeNewTerminalAncestry.olean" \
+            --destination "$BRIDGE_ROOT/host-admission/inputs" --receipt "$BRIDGE_ROOT/host-admission/host-admission.json" \
+            --expected-manifest a07b3622c307fb577115fb56fe5b2cdaa577f6b04e8746d1068495f34b12bdd3 --expected-controller d82e07d7f37edb48ba44059f70a811b70144bb11119dea4a9f7261fa1ceaf2dd
+      - name: Run prefix83 DATA guards and stage the Boolean-only active copy
+        if: success()
+        shell: bash
+        env:
+          PREFIX83_CONFIG_SHA256: ${{ steps.acquire_bridge.outputs.config_sha256 }}
+        run: |
+          set -euo pipefail
+          unset GITHUB_TOKEN GH_TOKEN ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          BRIDGE_ROOT="$RUNNER_TEMP/manager181-hosted-prefix83-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -B "$BRIDGE_ROOT/prefix83_preflight.py" \
+            --config "$BRIDGE_ROOT/prefix83_config.json" --expected-config "$PREFIX83_CONFIG_SHA256" \
+            --materialization "$BRIDGE_ROOT/workflow/prefix83-materialization-result.json" \
+            --host-admission "$BRIDGE_ROOT/host-admission/host-admission.json" \
+            --host-adapter "$BRIDGE_ROOT/prepare_remaining_host_inputs.py" \
+            --guard-program "$BRIDGE_ROOT/prefix83_guard_checks.py" \
+            --execution-root "$BRIDGE_ROOT/execution" \
+            --receipt "$BRIDGE_ROOT/workflow/prefix83-preflight-result.json"
+      - name: Publish actual prefix83 readiness and await current coordination
+        if: success()
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PREFIX83_CONFIG_SHA256: ${{ steps.acquire_bridge.outputs.config_sha256 }}
+        run: |
+          set -euo pipefail
+          BRIDGE_ROOT="$RUNNER_TEMP/manager181-hosted-prefix83-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          DATA_OUTPUT="$RUNNER_TEMP/manager85-data-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/output"
+          set +e
+          python3 -I -B "$BRIDGE_ROOT/prefix83_grant_bridge.py" prepare \
+            --packet "$BRIDGE_ROOT/execution/packet" \
+            --state-dir "$BRIDGE_ROOT/state" \
+            --config "$BRIDGE_ROOT/prefix83_config.json" --expected-config "$PREFIX83_CONFIG_SHA256" \
+            --review "$BRIDGE_ROOT/independent_source_review.json" \
+            --preflight "$BRIDGE_ROOT/workflow/prefix83-preflight-result.json" \
+            --data-output "$DATA_OUTPUT" \
+            --expected-self "0506b21c4eb41820ea100b2ae28d6369977d8f2a7eb58d1c524348bd712a2c4b" \
+            2>&1 | tee "$BRIDGE_ROOT/workflow/prepare.full.log"
+          PIPE_CODES=("${PIPESTATUS[@]}")
+          set -e
+          python3 -I -B - "$BRIDGE_ROOT" "prepare" "${PIPE_CODES[0]}" "${PIPE_CODES[1]}" <<'PY'
+          import hashlib, json, os, pathlib, sys, time
+          root, mode = pathlib.Path(sys.argv[1]), sys.argv[2]
+          log = root / "workflow" / (mode + ".full.log")
+          digest, count = hashlib.sha256(), 0
+          with log.open("rb") as stream:
+              for block in iter(lambda: stream.read(1048576), b""):
+                  digest.update(block)
+                  count += len(block)
+          record = {"schema": "manager181-hosted-prefix83-bridge-process-exit-v1",
+                    "mode": mode, "bridge_exit_code": int(sys.argv[3]),
+                    "log_copy_exit_code": int(sys.argv[4]), "collected_unix_time": time.time(),
+                    "complete_stream": {"path": str(log), "bytes": count, "sha256": digest.hexdigest()},
+                    "native_invocations": 0}
+          with (root / "workflow" / (mode + ".outer.json")).open("x") as output:
+              json.dump(record, output, sort_keys=True, indent=2)
+              output.write("\n")
+          if mode == "wait" and int(sys.argv[3]) == int(sys.argv[4]) == 0:
+              result_path = root / "state" / "grant-bridge-result.json"
+              with result_path.open("rb") as stream:
+                  raw = stream.read(1048577)
+              if len(raw) > 1048576:
+                  raise ValueError("Grant bridge result exceeds bound")
+              result = json.loads(raw)
+              if result["schema"] != "manager181-hosted-prefix83-grant-bridge-result-v1" or result["status"] != "EXACT_ROOT_GRANT_VALIDATED_CONTROLLER_NOT_INVOKED":
+                  raise ValueError("Grant bridge result is not ready")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                  output.write("grant_result_sha256=" + hashlib.sha256(raw).hexdigest() + "\n")
+          raise SystemExit(int(sys.argv[3]) or int(sys.argv[4]))
+          PY
+      - name: Await the exact fresh prefix83 final grant
+        id: await_grant
+        if: success()
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PREFIX83_CONFIG_SHA256: ${{ steps.acquire_bridge.outputs.config_sha256 }}
+        run: |
+          set -euo pipefail
+          BRIDGE_ROOT="$RUNNER_TEMP/manager181-hosted-prefix83-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          READINESS_SHA="$(python3 -I -B - "$BRIDGE_ROOT/state/readiness.json" <<'PY'
+          import hashlib, pathlib, sys
+          print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())
+          PY
+          )"
+          set +e
+          python3 -I -B "$BRIDGE_ROOT/prefix83_grant_bridge.py" wait \
+            --state-dir "$BRIDGE_ROOT/state" \
+            --config "$BRIDGE_ROOT/prefix83_config.json" --expected-config "$PREFIX83_CONFIG_SHA256" \
+            --expected-readiness "$READINESS_SHA" \
+            --expected-self "0506b21c4eb41820ea100b2ae28d6369977d8f2a7eb58d1c524348bd712a2c4b" \
+            2>&1 | tee "$BRIDGE_ROOT/workflow/wait.full.log"
+          PIPE_CODES=("${PIPESTATUS[@]}")
+          set -e
+          python3 -I -B - "$BRIDGE_ROOT" "wait" "${PIPE_CODES[0]}" "${PIPE_CODES[1]}" <<'PY'
+          import hashlib, json, os, pathlib, sys, time
+          root, mode = pathlib.Path(sys.argv[1]), sys.argv[2]
+          log = root / "workflow" / (mode + ".full.log")
+          digest, count = hashlib.sha256(), 0
+          with log.open("rb") as stream:
+              for block in iter(lambda: stream.read(1048576), b""):
+                  digest.update(block)
+                  count += len(block)
+          record = {"schema": "manager181-hosted-prefix83-bridge-process-exit-v1",
+                    "mode": mode, "bridge_exit_code": int(sys.argv[3]),
+                    "log_copy_exit_code": int(sys.argv[4]), "collected_unix_time": time.time(),
+                    "complete_stream": {"path": str(log), "bytes": count, "sha256": digest.hexdigest()},
+                    "native_invocations": 0}
+          with (root / "workflow" / (mode + ".outer.json")).open("x") as output:
+              json.dump(record, output, sort_keys=True, indent=2)
+              output.write("\n")
+          if mode == "wait" and int(sys.argv[3]) == int(sys.argv[4]) == 0:
+              result_path = root / "state" / "grant-bridge-result.json"
+              with result_path.open("rb") as stream:
+                  raw = stream.read(1048577)
+              if len(raw) > 1048576:
+                  raise ValueError("Grant bridge result exceeds bound")
+              result = json.loads(raw)
+              if result["schema"] != "manager181-hosted-prefix83-grant-bridge-result-v1" or result["status"] != "EXACT_ROOT_GRANT_VALIDATED_CONTROLLER_NOT_INVOKED":
+                  raise ValueError("Grant bridge result is not ready")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                  output.write("grant_result_sha256=" + hashlib.sha256(raw).hexdigest() + "\n")
+          raise SystemExit(int(sys.argv[3]) or int(sys.argv[4]))
+          PY
+      - name: Invoke the original prefix83 controller without credentials
+        if: success()
+        shell: bash
+        env:
+          PREFIX83_CONFIG_SHA256: ${{ steps.acquire_bridge.outputs.config_sha256 }}
+          EXPECTED_GRANT_RESULT_SHA256: ${{ steps.await_grant.outputs.grant_result_sha256 }}
+        run: |
+          set -euo pipefail
+          unset GITHUB_TOKEN GH_TOKEN ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          BRIDGE_ROOT="$RUNNER_TEMP/manager181-hosted-prefix83-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          OBSERVER_ROOT="$BRIDGE_ROOT/resource_observation"
+          OBSERVER_PID=""
+          finish_observer() {
+            if [[ -n "$OBSERVER_PID" ]]; then
+              if [[ -d "$OBSERVER_ROOT" && ! -e "$OBSERVER_ROOT/stop.request" ]]; then
+                (set -o noclobber; : > "$OBSERVER_ROOT/stop.request") || true
+              fi
+              wait "$OBSERVER_PID" || true
+              OBSERVER_PID=""
+            fi
+          }
+          trap finish_observer EXIT
+          python3 -I -B "$BRIDGE_ROOT/prefix83_resource_observer.py" \
+            --root "$BRIDGE_ROOT" \
+            --expected-self "9e01b5ad5f68628268594d86dadc9bcb956a289ee878b87724566543dc189833" \
+            --expected-outer "f62abf8f4459ed6980a4b5246a22074db5e07dce7d6971c83181ea3bdf181a11" \
+            > "$BRIDGE_ROOT/workflow/resource-observer.full.log" 2>&1 &
+          OBSERVER_PID=$!
+          for OBSERVER_WAIT in {1..50}; do
+            [[ -f "$OBSERVER_ROOT/ready.json" ]] && break
+            sleep 0.1
+          done
+          python3 -I -B - "$OBSERVER_ROOT/ready.json" "9e01b5ad5f68628268594d86dadc9bcb956a289ee878b87724566543dc189833" <<'PY'
+          import hashlib, json, os, pathlib, stat, sys
+          path=pathlib.Path(sys.argv[1])
+          fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+          with os.fdopen(fd,"rb") as stream:
+              info=os.fstat(stream.fileno());raw=stream.read(131073)
+          if not stat.S_ISREG(info.st_mode) or len(raw)!=info.st_size or len(raw)>131072:
+              raise ValueError("Complete bounded observer readiness required")
+          value=json.loads(raw)
+          if value["status"]!="STARTED_OBSERVATION_ONLY" or value["observer_source_sha256"]!=sys.argv[2] or value["native_invocations"]!=0:
+              raise ValueError("Pinned observer did not become ready")
+          if value["actual_hosted_run"]["GITHUB_RUN_ID"]!=os.environ["GITHUB_RUN_ID"] or value["actual_hosted_run"]["GITHUB_RUN_ATTEMPT"]!=os.environ["GITHUB_RUN_ATTEMPT"]:
+              raise ValueError("Observer belongs to another run")
+          PY
+          set +e
+          python3 -I -B "$BRIDGE_ROOT/prefix83_native_outer.py"
+          NATIVE_OUTER_EXIT=$?
+          set -e
+          finish_observer
+          trap - EXIT
+          exit "$NATIVE_OUTER_EXIT"
+      - name: Export complete prefix83 original terminal evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset GITHUB_TOKEN GH_TOKEN ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          BRIDGE_ROOT="$RUNNER_TEMP/manager181-hosted-prefix83-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          DATA_OUTPUT="$RUNNER_TEMP/manager85-data-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/output"
+          if [[ -f "$BRIDGE_ROOT/prefix83_terminal_export.py" ]]; then
+            python3 -I -B "$BRIDGE_ROOT/prefix83_terminal_export.py" \
+              --root "$BRIDGE_ROOT" --data-output "$DATA_OUTPUT"
+          else
+            echo "prefix83 exporter absent: source acquisition incomplete; original artifacts remain preserved."
+          fi
+      - name: Export bounded complete declaration and resource observation files
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset GITHUB_TOKEN GH_TOKEN ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          python3 -I -B - <<'PY'
+          import hashlib,json,os,pathlib,stat
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/("manager181-hosted-prefix83-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"])
+          rows=[]
+          selected=[("resource_observation/ready.json",131072),("resource_observation/summary.json",131072),("resource_observation/declaration-progress.original.jsonl",262144)]
+          grant_path=root/"state"/"grant-bridge-result.json"
+          if grant_path.exists():
+              fd=os.open(grant_path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+              with os.fdopen(fd,"rb") as stream:
+                  info=os.fstat(stream.fileno());raw=stream.read(1048577)
+              if not stat.S_ISREG(info.st_mode) or len(raw)!=info.st_size or len(raw)>1048576:
+                  raise ValueError("Original grant result size/type changed")
+              grant=json.loads(raw);label=grant["attempt_id"]
+              import re
+              if grant["schema"]!="manager181-hosted-prefix83-grant-bridge-result-v1" or grant["status"]!="EXACT_ROOT_GRANT_VALIDATED_CONTROLLER_NOT_INVOKED" or grant["native_calls"]!=0 or re.fullmatch(r"[A-Za-z0-9_-]{1,160}",label) is None:
+                  raise ValueError("Wrong original grant result")
+              if any(grant["actual_hosted_run"][key]!=os.environ[key] for key in ("GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT")):
+                  raise ValueError("Original attempt belongs to another run")
+              prefix="execution/attempts/"+label+"/"
+              selected += [(prefix+"evidence/declaration-progress-before.json",131072),(prefix+"inputs/lean/p196-prefix83-declaration-progress.jsonl",262144)]
+          for name,cap in selected:
+              path=root/name
+              if not path.exists() and not path.is_symlink():
+                  rows.append({"name":name,"status":"ABSENT_NOT_INVENTED"});continue
+              if path.resolve()!=path:raise ValueError("Original resource evidence path traverses a link")
+              fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+              with os.fdopen(fd,"rb") as stream:
+                  info=os.fstat(stream.fileno());raw=stream.read(cap+1)
+              if not stat.S_ISREG(info.st_mode) or len(raw)!=info.st_size or len(raw)>cap:
+                  raise ValueError("Complete observation export exceeds bound: "+name)
+              text=raw.decode("utf-8");pin={"name":name,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+              print("BEGIN_PREFIX83_RESOURCE_ORIGINAL "+json.dumps(pin,sort_keys=True),flush=True)
+              print(text,end="",flush=True)
+              if not text.endswith("\n"):print(flush=True)
+              print("END_PREFIX83_RESOURCE_ORIGINAL "+name,flush=True)
+              rows.append(dict(pin,status="COMPLETE_UTF8_EXPORTED"))
+          print(json.dumps({"schema":"manager181-prefix83-resource-export-v1","files":rows,"native_calls":0,"proof_acceptance":None},sort_keys=True),flush=True)
+          PY
+      - name: Preserve the complete prefix83 bridge and actual native attempt
+        if: ${{ always() && (steps.acquire_bridge.outcome == 'success' || steps.acquire_bridge.outcome == 'failure') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: manager181-hosted-prefix83-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/manager181-hosted-prefix83-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 3
+          retention-days: 14
