@@ -1,0 +1,106 @@
+import P196.UniformCapLeftTailDynamics.RootEightPhaseTwelvePrefix
+import P196.UniformCapLeftTailDynamics.RootEightClosingSixDoubleHighEighth
+import Lean.PrivateName
+
+/-! Pull the phase12 last cell back through the SAME aligned source.
+Nonemptiness is explicit: the empty source produces phase12Prefix []=[4].
+The physical last4/8 premise is supplied by a separate actual-row caller. -/
+namespace UniformCapLeftTailDynamics.PhaseTwelvePrefix
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open UniformCapLeftTailDynamics.OpeningThirdInternal
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+macro "phase12ExistingDropBound" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightClosingSixDoubleHighEighth
+    `UniformCapLeftTailDynamics.drop_bound))
+macro "phase12ExistingLastBound" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightClosingSixDoubleHighEighth
+    `UniformCapLeftTailDynamics.last_bound))
+macro "phase12ExistingAlignedLast" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightClosingSixDoubleHighEighth
+    `UniformCapLeftTailDynamics.aligned_last))
+macro "phase12ExistingShiftedLast" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightClosingSixDoubleHighEighth
+    `UniformCapLeftTailDynamics.shifted_last))
+
+private theorem finite_last_cases :
+    ∀ (s : Fin 19) (a b : Fin 2),
+      (s.val+a.val)/10=1 →
+      (let u := (s.val+a.val)%10+(s.val+1)%10
+       (2+(u+b.val)/10)+u%10=4 ∨ (2+(u+b.val)/10)+u%10=8) →
+      (s.val=10 ∧ a.val=1) ∨ (s.val=12 ∧ a.val=1) ∨
+        (s.val=15 ∧ a.val=0) ∨ (s.val=17 ∧ a.val=0) := by
+  decide +kernel
+
+theorem phase12_last_four_or_eight_predecessor
+    (S : List Nat) (hS : bounded S) (hne : S≠[])
+    (hSf : exitCarry S 1=1)
+    (hU : bounded (N152CarrySeparation.NeutralRunInverse.aligned S 1 1))
+    (hlast :
+      (phase12Prefix (N152CarrySeparation.NeutralRunInverse.aligned S 1 1)).getLastD 0=4 ∨
+      (phase12Prefix (N152CarrySeparation.NeutralRunInverse.aligned S 1 1)).getLastD 0=8) :
+    ∃ A : List Nat, bounded A ∧
+      ((S=A++[10] ∧ exitCarry A 1=1) ∨
+       (S=A++[12] ∧ exitCarry A 1=1) ∨
+       (S=A++[15] ∧ exitCarry A 1=0) ∨
+       (S=A++[17] ∧ exitCarry A 1=0)) := by
+  let U := N152CarrySeparation.NeutralRunInverse.aligned S 1 1
+  let s := S.getLastD 0
+  let a := exitCarry S.dropLast 1
+  let b := exitCarry U.dropLast 0
+  have hSd : bounded S.dropLast := phase12ExistingDropBound S hS hne
+  have hs : s≤18 := phase12ExistingLastBound S hS hne
+  have ha : a≤1 := exit_bound S.dropLast 1 (by decide) hSd
+  have hUne : U≠[] := by
+    cases S with
+    | nil => exact False.elim (hne rfl)
+    | cons x A =>
+      change N152CarrySeparation.NeutralRunInverse.aligned (x::A) 1 1≠[]
+      rw [aligned_cons]
+      exact List.cons_ne_nil _ _
+  change bounded U at hU
+  have hUd : bounded U.dropLast := phase12ExistingDropBound U hU hUne
+  have hb : b≤1 := exit_bound U.dropLast 0 (by decide) hUd
+  have hsplit := opening_split_last S hne
+  change S=S.dropLast++[s] at hsplit
+  have hout : (s+a)/10=1 := by
+    rw [hsplit,exit_append] at hSf
+    exact hSf
+  have hu : U.getLastD 0=(s+a)%10+(s+1)%10 :=
+    phase12ExistingAlignedLast S 1 1 hne
+  have hUexit : exitCarry U 0=(U.getLastD 0+b)/10 := by
+    have he := congrArg (fun A : List Nat => exitCarry A 0)
+      (opening_split_last U hUne)
+    change exitCarry U 0=exitCarry (U.dropLast++[U.getLastD 0]) 0 at he
+    rw [exit_append] at he
+    exact he
+  have hv := phase12ExistingShiftedLast U 0 0
+    (2+exitCarry U 0) (2+exitCarry U.reverse 0) hUne
+  change (phase12Prefix U).getLastD 0=
+    (2+exitCarry U 0)+(U.getLastD 0+0)%10 at hv
+  rw [hUexit] at hv
+  simp only [Nat.add_zero] at hv
+  change (phase12Prefix U).getLastD 0=4 ∨
+    (phase12Prefix U).getLastD 0=8 at hlast
+  rw [hv,hu] at hlast
+  have hc := finite_last_cases ⟨s,Nat.lt_succ_of_le hs⟩
+    ⟨a,Nat.lt_succ_of_le ha⟩ ⟨b,Nat.lt_succ_of_le hb⟩ hout hlast
+  change (s=10 ∧ a=1) ∨ (s=12 ∧ a=1) ∨
+    (s=15 ∧ a=0) ∨ (s=17 ∧ a=0) at hc
+  refine ⟨S.dropLast,hSd,?_⟩
+  rcases hc with ⟨hs10,ha1⟩|⟨hs12,ha1⟩|⟨hs15,ha0⟩|⟨hs17,ha0⟩
+  · exact Or.inl ⟨by simpa only [hs10] using hsplit,ha1⟩
+  · exact Or.inr (Or.inl ⟨by simpa only [hs12] using hsplit,ha1⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨by simpa only [hs15] using hsplit,ha0⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨by simpa only [hs17] using hsplit,ha0⟩))
+
+#print axioms phase12_last_four_or_eight_predecessor
+end UniformCapLeftTailDynamics.PhaseTwelvePrefix
