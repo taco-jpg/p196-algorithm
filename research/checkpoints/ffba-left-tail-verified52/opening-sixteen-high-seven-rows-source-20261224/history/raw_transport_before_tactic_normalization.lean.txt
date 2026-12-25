@@ -1,0 +1,94 @@
+/-- A complete phase2 residual with pad3 or12 and first output2 forces
+reverse outlet1 on the same target tail. The proof reuses the accepted
+shifted-nine theorem after reversing the full terminal16 equation. -/
+theorem phase2_three_twelve_head_two_reverse_one
+    (E D : List Nat) (e : Nat) (hE : bounded E) (hD : bounded D)
+    (he : e=3 ∨ e=12)
+    (hmap : phase2Residual E e=(2::D)++[16]) :
+    exitCarry D.reverse 1=1 := by
+  cases E with
+  | nil =>
+    have hh := congrArg (fun W : List Nat => W.getLastD 0) hmap
+    rcases he with rfl|rfl <;>
+      simp [phase2Residual,digits,exitCarry,List.getLastD_concat] at hh
+  | cons a T =>
+    have ha : a≤18 := hE a List.mem_cons_self
+    have hT : bounded T := by
+      intro x hx
+      exact hE x (List.mem_cons_of_mem a hx)
+    let r := exitCarry T.reverse 0
+    have hr : r≤1 := exit_bound T.reverse 0 (by decide)
+      (fun x hx => hT x (List.mem_reverse.mp hx))
+    have hq : (a+r)/10≤1 := by omega
+    have hcell : (a+e/10)%10+(e+(a+r)/10)%10=2 := by
+      have hh := congrArg (fun W : List Nat => W.headD 0) hmap
+      simpa only [phase2Residual,digits,List.cons_append,
+        List.zipWith_cons_cons,List.headD_cons,List.reverse_cons,
+        exit_append,exitCarry,r] using hh
+    rcases he with rfl|rfl
+    · have hpad : (3+(a+r)/10)%10=3+(a+r)/10 :=
+        Nat.mod_eq_of_lt (by omega)
+      simp only [Nat.reduceDiv,Nat.add_zero,hpad] at hcell
+      omega
+    · have hpad : (12+(a+r)/10)%10=2+(a+r)/10 := by omega
+      simp only [Nat.reduceDiv,hpad] at hcell
+      have hmod : (a+1)%10=0 := by omega
+      have hqzero : (a+r)/10=0 := by omega
+      have hdiv : (a+1)/10≤1 := by omega
+      have hdecomp := Nat.mod_add_div (a+1) 10
+      have ha9 : a=9 := by omega
+      subst a
+      have hrzero : r=0 := by omega
+      have hTr : exitCarry T.reverse 0=0 := hrzero
+      let p := 8+exitCarry T 1
+      let W := List.zipWith (·+·) (digits T 1++[p])
+        (9::(digits T.reverse 0).reverse)
+      have hrev : exitCarry (9::T).reverse 0=0 := by
+        simp only [List.reverse_cons,exit_append,exitCarry,hTr,
+          Nat.reduceAdd,Nat.reduceDiv]
+      have hhigh : (digits (9::T).reverse 0).reverse=
+          9::(digits T.reverse 0).reverse := by
+        simp only [List.reverse_cons,digits_append,digits,hTr,
+          Nat.reduceAdd,Nat.reduceMod,List.reverse_append,
+          List.reverse_nil,List.nil_append,List.singleton_append]
+      have hraw : phase2Residual (9::T) 12=2::W := by
+        unfold phase2Residual
+        rw [hrev,hhigh]
+        rfl
+      have htail : W=D++[16] := by
+        have hh := congrArg List.tail hmap
+        simpa only [hraw,List.cons_append,List.tail_cons] using hh
+      have hW : bounded W := by
+        intro x hx
+        rw [htail] at hx
+        rcases List.mem_append.mp hx with hleft|hright
+        · exact hD x hleft
+        · have hx16 : x=16 := by simpa only [List.mem_singleton] using hright
+          omega
+      have hlen : (digits T 1++[p]).length=
+          (9::(digits T.reverse 0).reverse).length := by
+        simp [digits_length]
+      have hreverse := ffba_high_phase2_reverse_zip_add
+        (digits T 1++[p]) (9::(digits T.reverse 0).reverse) hlen
+      have hid : W.reverse=ShiftedNinePrefix.word T.reverse p := by
+        change (List.zipWith (·+·) (digits T 1++[p])
+          (9::(digits T.reverse 0).reverse)).reverse=_
+        rw [hreverse]
+        simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+          List.nil_append,List.singleton_append,List.reverse_reverse]
+        simpa only [ShiftedNinePrefix.word,List.reverse_reverse] using
+          (List.zipWith_comm_of_comm Nat.add_comm
+            (l := p::(digits T 1).reverse) (l' := digits T.reverse 0++[9]))
+      have hTrev : bounded T.reverse := by
+        intro x hx
+        exact hT x (List.mem_reverse.mp hx)
+      have hword : bounded (ShiftedNinePrefix.word T.reverse p) := by
+        intro x hx
+        rw [←hid] at hx
+        exact hW x (List.mem_reverse.mp hx)
+      have hout := ShiftedNinePrefix.source_zero_target_one
+        T.reverse p hTrev hTr hword
+      rw [←hid,htail,List.reverse_append,exit_append] at hout
+      change exitCarry D.reverse 1=1 at hout
+      exact hout
+
