@@ -1,0 +1,202 @@
+name: E8 D4 remaining189 cohort02 source preparation
+on:
+  push:
+    branches: [research/e8-d4-remaining189-split128-source-prepare02]
+    paths:
+      - .github/workflows/research-e8-d4-remaining189-split128-source-prepare02.yml
+      - research/ci/e8_d4_remaining189_split128_source_prepare02_v1/**
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: e8-d4-remaining189-split128-source-prepare02-exclusive
+  cancel-in-progress: false
+jobs:
+  d4-source-prepare:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/research/e8-d4-remaining189-split128-source-prepare02'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONOPTIMIZE: '0'
+      PYTHONHASHSEED: '0'
+      LEAN_NUM_THREADS: '1'
+      CONTROL_REL: research/ci/e8_d4_remaining189_split128_source_prepare02_v1
+      FOUNDATION_PLAN_SHA256: '12624fd206a6cbdc7f73bbd99c0838aba7ef4d9512c603329f8412f5e5be7069'
+    steps:
+      - name: Check out frozen metadata controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 3
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Preserve first-attempt context and exact runner
+        id: preflight
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          export FOUNDATION_ROOT="$RUNNER_TEMP/e8-d4-remaining189-split128-source-prepare02"
+          test ! -e "$FOUNDATION_ROOT"
+          test ! -e "$GITHUB_WORKSPACE/e8-d4-split128-prepare-source"
+          mkdir -m 700 "$FOUNDATION_ROOT"
+          mkdir "$FOUNDATION_ROOT/evidence"
+          python3 - <<'PY'
+          import ast,hashlib,json,os,pathlib,shutil,subprocess
+          root=pathlib.Path(os.environ['FOUNDATION_ROOT'])
+          controls=pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          assert os.environ['GITHUB_REPOSITORY']=='taco-jpg/p196-algorithm'
+          assert os.environ['GITHUB_REF_NAME']=='research/e8-d4-remaining189-split128-source-prepare02'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1'
+          assert os.environ['GITHUB_EVENT_NAME']=='push'
+          assert os.environ['GITHUB_JOB']=='d4-source-prepare'
+          head=subprocess.run(['git','rev-parse','HEAD'],cwd=controls,check=True,capture_output=True,text=True).stdout.strip()
+          assert head==os.environ['GITHUB_SHA']
+          plan_path=controls/os.environ['CONTROL_REL']/'plan.json'
+          raw=plan_path.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()==os.environ['FOUNDATION_PLAN_SHA256']
+          plan=json.loads(raw);runner=plan['runner']
+          rel=pathlib.PurePosixPath(runner['path'])
+          assert not rel.is_absolute() and '..' not in rel.parts
+          source=controls/rel
+          assert source.is_file() and not source.is_symlink()
+          assert source.stat().st_size==runner['bytes']
+          assert hashlib.sha256(source.read_bytes()).hexdigest()==runner['sha256']
+          ast.parse(source.read_text(encoding='utf-8'),filename=str(source))
+          saved=root/'evidence/controls';saved.mkdir()
+          shutil.copyfile(plan_path,saved/'plan.json')
+          shutil.copyfile(source,saved/'hosted_d4_split128_prepare.py')
+          context={k:os.environ[k] for k in ['GITHUB_REPOSITORY','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF_NAME','GITHUB_JOB','GITHUB_EVENT_NAME','GITHUB_WORKFLOW_REF']}
+          context.update(plan_sha256=os.environ['FOUNDATION_PLAN_SHA256'],controls_head=head,proof_actions=0,runtime_downloads=0)
+          started={'status':'STARTED','wrapper_plan_sha256':os.environ['FOUNDATION_PLAN_SHA256'],'context':{'repository':os.environ['GITHUB_REPOSITORY'],'branch':os.environ['GITHUB_REF_NAME'],'workflow_path':'.github/workflows/research-e8-d4-remaining189-split128-source-prepare02.yml','workflow_source_commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT']},'github_context':context}
+          (root/'evidence/JOB_STARTED.json').write_text(json.dumps(started,indent=2,sort_keys=True)+'\n')
+          PY
+      - name: Check out the exact original source base
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 3
+        with:
+          ref: d788998ed6ac44d7ec5c3549ab48990e47ec417d
+          path: e8-d4-split128-prepare-source
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Restore the exact existing646 intake and original source bundle
+        id: restore
+        timeout-minutes: 22
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 1260s python3 "$CONTROL_REL/hosted_d4_split128_prepare.py" restore --controls "$GITHUB_WORKSPACE" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/plan.json" --plan-sha256 "$FOUNDATION_PLAN_SHA256" --root "$RUNNER_TEMP/e8-d4-remaining189-split128-source-prepare02" --source-repo "$GITHUB_WORKSPACE/e8-d4-split128-prepare-source"
+      - name: Stage fixed cohort02: 288 split128 D4 sources over existing646
+        id: prepare
+        timeout-minutes: 22
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 1260s python3 "$CONTROL_REL/hosted_d4_split128_prepare.py" prepare --controls "$GITHUB_WORKSPACE" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/plan.json" --plan-sha256 "$FOUNDATION_PLAN_SHA256" --root "$RUNNER_TEMP/e8-d4-remaining189-split128-source-prepare02" --source-repo "$GITHUB_WORKSPACE/e8-d4-split128-prepare-source"
+      - name: Validate metadata and freeze the actual pending source bundle
+        id: freeze
+        timeout-minutes: 22
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 1260s python3 "$CONTROL_REL/hosted_d4_split128_prepare.py" freeze --controls "$GITHUB_WORKSPACE" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/plan.json" --plan-sha256 "$FOUNDATION_PLAN_SHA256" --root "$RUNNER_TEMP/e8-d4-remaining189-split128-source-prepare02" --source-repo "$GITHUB_WORKSPACE/e8-d4-split128-prepare-source"
+      - name: Upload original intake metadata and complete source preparation evidence
+        id: archive
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 6
+        with:
+          name: e8-d4-remaining189-split128-source-prepare02-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 1
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/e8-d4-remaining189-split128-source-prepare02/evidence/**
+            ${{ runner.temp }}/e8-d4-remaining189-split128-source-prepare02/accepted646/RESTORATION_ACTION.json
+            ${{ runner.temp }}/e8-d4-remaining189-split128-source-prepare02/accepted646/RESTORATION_FAILURE.json
+            ${{ runner.temp }}/e8-d4-remaining189-split128-source-prepare02/accepted646/intake/source_pins.json
+            ${{ runner.temp }}/e8-d4-remaining189-split128-source-prepare02/accepted646/intake/intake_receipt.json
+            ${{ runner.temp }}/e8-d4-remaining189-split128-source-prepare02/accepted646/intake/modules.json
+            ${{ runner.temp }}/e8-d4-remaining189-split128-source-prepare02/input_bundle/**
+            ${{ runner.temp }}/e8-d4-remaining189-split128-source-prepare02/freeze/**
+      - name: Preserve partial source checkout if preparation or freeze failed
+        id: fallback
+        if: always() && steps.prepare.outcome != 'skipped' && steps.freeze.outcome != 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 10
+        with:
+          name: e8-d4-remaining189-split128-source-prepare02-incomplete-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 1
+          include-hidden-files: true
+          path: |
+            ${{ github.workspace }}/e8-d4-split128-prepare-source/research/ci/e8_prefix_certificate_recovery/d4_remaining189_split128_02_v1_stage_sources.py
+            ${{ github.workspace }}/e8-d4-split128-prepare-source/research/ci/e8_prefix_certificate_recovery/d4_remaining189_split128_02_v1_staging_inputs.json
+            ${{ github.workspace }}/e8-d4-split128-prepare-source/research/ci/e8_prefix_certificate_recovery/d4_remaining189_split128_02_v1_accepted_input_source_pins.json
+            ${{ github.workspace }}/e8-d4-split128-prepare-source/research/ci/e8_prefix_certificate_recovery/e8-d4-remaining189-split128-02_source_pins.json
+            ${{ github.workspace }}/e8-d4-split128-prepare-source/research/checkpoints/e8-prefix-certificate-recovery/evidence/d4_remaining189_split128_02_v1/**
+            ${{ github.workspace }}/e8-d4-split128-prepare-source/research/checkpoints/e8-prefix-certificate-recovery/sources/P196/NeutralNineCap/DepthChainProduction/Depth4/**
+      - name: Record actual archive identity and source preparation outcome
+        id: terminal
+        if: always()
+        timeout-minutes: 1
+        env:
+          RESTORE_OUTCOME: ${{ steps.restore.outcome }}
+          PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
+          FREEZE_OUTCOME: ${{ steps.freeze.outcome }}
+          ARCHIVE_OUTCOME: ${{ steps.archive.outcome }}
+          FALLBACK_OUTCOME: ${{ steps.fallback.outcome }}
+          ACTUAL_ARTIFACT_ID: ${{ steps.archive.outputs.artifact-id }}
+          ACTUAL_ARTIFACT_DIGEST: ${{ steps.archive.outputs.artifact-digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,pathlib,re
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-d4-remaining189-split128-source-prepare02'
+          (root/'evidence').mkdir(parents=True,exist_ok=True)
+          keys=['RESTORE_OUTCOME','PREPARE_OUTCOME','FREEZE_OUTCOME','ARCHIVE_OUTCOME','FALLBACK_OUTCOME','ACTUAL_ARTIFACT_ID','ACTUAL_ARTIFACT_DIGEST']
+          d={k:os.environ[k] for k in keys}
+          retained=d['ARCHIVE_OUTCOME']=='success' and bool(re.fullmatch(r'[1-9][0-9]*',d['ACTUAL_ARTIFACT_ID'])) and bool(re.fullmatch(r'(sha256:)?[0-9a-f]{64}',d['ACTUAL_ARTIFACT_DIGEST']))
+          complete=retained and all(d[k]=='success' for k in ['RESTORE_OUTCOME','PREPARE_OUTCOME','FREEZE_OUTCOME'])
+          d.update(status='D4_SPLIT128_SOURCE_PREPARATION_AND_PRESERVATION_PASS' if complete else 'FAILED_OR_INCOMPLETE_PRESERVED_AS_AVAILABLE',proof_actions=0,runtime_downloads=0,original_native10_retried=False,original_intake_main_calls=0,new_targets_uncompiled=True,new_acceptance_claimed=False,p196_status='UNDECIDED')
+          (root/'evidence/ACTUAL_UPLOAD.json').write_text(json.dumps(d,indent=2,sort_keys=True)+'\n')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as s:s.write('D4 split128 source preparation status: '+d['status']+'\n')
+          PY
+      - name: Preserve actual upload receipt
+        id: receipt_archive
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 2
+        with:
+          name: e8-d4-remaining189-split128-source-prepare02-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 90
+          path: ${{ runner.temp }}/e8-d4-remaining189-split128-source-prepare02/evidence/ACTUAL_UPLOAD.json
+      - name: Require completed source preparation and preserved actual bundle
+        if: always()
+        timeout-minutes: 1
+        env:
+          RESTORE_OUTCOME: ${{ steps.restore.outcome }}
+          PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
+          FREEZE_OUTCOME: ${{ steps.freeze.outcome }}
+          ARCHIVE_OUTCOME: ${{ steps.archive.outcome }}
+          RECEIPT_OUTCOME: ${{ steps.receipt_archive.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RESTORE_OUTCOME" = success
+          test "$PREPARE_OUTCOME" = success
+          test "$FREEZE_OUTCOME" = success
+          test "$ARCHIVE_OUTCOME" = success
+          test "$RECEIPT_OUTCOME" = success
+          python3 - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-d4-remaining189-split128-source-prepare02/evidence/ACTUAL_UPLOAD.json'
+          assert json.loads(p.read_text())['status']=='D4_SPLIT128_SOURCE_PREPARATION_AND_PRESERVATION_PASS'
+          PY
