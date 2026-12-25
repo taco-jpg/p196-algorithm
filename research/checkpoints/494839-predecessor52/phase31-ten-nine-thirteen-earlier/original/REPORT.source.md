@@ -1,0 +1,1 @@
+Complete source-only actual29/30 predecessor restriction. Six exact private helper copies, three new scalar lemmas and one original-row adapter. Both actual29 fifth4 and fifth9 remain. No added physical carry or width premise. Native compilation, replay and endpoint axiom audit pending; no acceptance or P196 decision.
