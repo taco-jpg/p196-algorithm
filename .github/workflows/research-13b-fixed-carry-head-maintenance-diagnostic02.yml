@@ -1,0 +1,46 @@
+name: 13b preserve one pinned Head canonical retry02 maintenance diagnostic
+on:
+  push:
+    branches: [maintenance/13b-fixed-carry-head-diagnostic-20261223-02]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: 13b-fixed-carry-head-maintenance-diagnostic02
+  cancel-in-progress: false
+jobs:
+  original-byte-intake:
+    if: github.event_name == 'push' && github.event.created == true && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact data-only collector source
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          base = Path("research/checkpoints/13b-fixed-carry-head-canonical-publication01/diagnostic_transport02/")
+          pins = [["fixed_carry_head_canonical_failed02","d3f14950b0ffb0ab74362887aaf07356c6dea6c9b896c5a49b798c8a6f507e92"]]
+          for tag, intent_sha in pins:
+              root = base / tag
+              assert hashlib.sha256((root / "intake.py").read_bytes()).hexdigest() == "5b473eba7616e20b1729b196f836a5f6cb9a10b251745fd78f1898bea2112997"
+              assert hashlib.sha256((root / "INTENT.json").read_bytes()).hexdigest() == intent_sha
+              ast.parse((root / "intake.py").read_text())
+          PY
+      - name: Preserve exact original bytes fixed_carry_head_canonical_failed02
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_INTENT_SHA256: d3f14950b0ffb0ab74362887aaf07356c6dea6c9b896c5a49b798c8a6f507e92
+        run: python3 research/checkpoints/13b-fixed-carry-head-canonical-publication01/diagnostic_transport02/fixed_carry_head_canonical_failed02/intake.py
+      - name: Retain original bytes and partial publication journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 13b-fixed-carry-head-maintenance-diagnostic02-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/13b-original-byte-intake
+          if-no-files-found: warn
+          retention-days: 30
