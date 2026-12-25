@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkEvenCharge
+#print axioms NeutralNineCap.EightBulkEvenCharge.right_even_window_charge
+#print axioms NeutralNineCap.EightBulkEvenCharge.returning_even_target_charge
+#print axioms NeutralNineCap.EightBulkEvenCharge.phase_one_lap_charge
