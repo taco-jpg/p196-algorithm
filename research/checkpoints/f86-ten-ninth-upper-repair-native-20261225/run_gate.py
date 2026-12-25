@@ -535,11 +535,11 @@ def preflight(packet, pins):
          "Operative review/closure bindings differ")
     claim = read_json(packet / "ACTUAL_NATIVE_CLAIM.json")["task"]
     need(claim.get("taskId") == TASK and claim.get("agentNumber") == 64
-         and claim.get("owner") == "bowen" and claim.get("fence") == 1
+         and claim.get("owner") == "bowen" and claim.get("fence") == 2
          and claim.get("status") == "active" and claim.get("resultEventId") is None
          and type(claim.get("updatedAt")) is int and type(claim.get("expiresAt")) is int
          and claim["expiresAt"] - claim["updatedAt"] == 900000
-         and pins.get("native_task_fence") == 1,
+         and pins.get("native_task_fence") == 2,
          "Exact owned task/fence snapshot differs")
     helper, restore = load_helper(packet, "runtime_helpers"), load_helper(packet, "restore_imports")
     need((helper.MEMORY_BYTES, helper.WALL_SECONDS, helper.STACK_BYTES) ==
