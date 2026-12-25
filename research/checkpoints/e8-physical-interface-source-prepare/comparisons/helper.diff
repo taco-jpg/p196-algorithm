@@ -1,0 +1,177 @@
+--- history/hosted_first23_prepare_63d469.py
++++ source/hosted_physical_interface_prepare.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Freeze reviewed first23 symbolic sources from exact native11 source custody.
++"""Freeze reviewed physical-interface sources from exact native11 source custody.
+ Metadata only: no Lean, checker, intake, source generator, graph, or predicate.
+ """
+ from pathlib import Path, PurePosixPath
+@@ -8,8 +8,8 @@
+ sys.dont_write_bytecode = True
+ 
+ REPO = "taco-jpg/p196-algorithm"
+-BRANCH = "research/e8-first23-source-prepare-r02"
+-WORKFLOW = ".github/workflows/research-e8-first23-source-prepare-r02.yml"
++BRANCH = "research/e8-physical-interface-source-prepare01"
++WORKFLOW = ".github/workflows/research-e8-physical-interface-source-prepare01.yml"
+ BASE = "d788998ed6ac44d7ec5c3549ab48990e47ec417d"
+ BASE_TREE = "920207a90fd9c0209ec66ab9059bd149e27a532f"
+ SOURCE = "741334e977cc7304bdbd665e2e018a301e0b8d82"
+@@ -38,11 +38,11 @@
+ MIB = 1048576
+ LIMITS = {"cpu_affinity_count":1,"address_space_bytes":8*1024**3,
+           "cpu_seconds":1200,"wall_seconds":1260}
+-MODULE = "P196.NeutralNineCap.EightBulkFirst23CanonicalObstruction"
+-TARGET_MODULES = ["P196.NeutralNineCap.EightBulkSpliceExtensionObstruction",MODULE,"P196.NeutralNineCap.EightBulkFirst23RetainedObstruction"]
++MODULE = "P196.NeutralNineCap.EightBulkReferenceTailMass"
++TARGET_MODULES = [MODULE,"P196.NeutralNineCap.EightBulkReferenceCompletionTransport"]
+ SOURCE_PREFIX = "research/checkpoints/e8-prefix-certificate-recovery/sources/"
+-NEW_PLAN = "research/ci/e8_prefix_certificate_recovery/first23_canonical01_source_pins.json"
+-LOCAL_BRANCH = "e8-native-source/e8-first23-canonical01"
++NEW_PLAN = "research/ci/e8_prefix_certificate_recovery/physical_interface01_source_pins.json"
++LOCAL_BRANCH = "e8-native-source/e8-physical-interface01"
+ DEADLINE = None
+ 
+ def need(ok, message):
+@@ -351,14 +351,14 @@
+     need(new["required_result_intake"]==old["required_result_intake"] and
+          new["required_result_intake"]["sha256"]==DED,"Result intake differs")
+     allowed = {"branch","proposal_parent_commit","target_order","modules","target_counts",
+-               "scope","first23_obstruction_staging"}
++               "scope","physical_interface_staging"}
+     need(all(old.get(k)==new.get(k) for k in set(old)|set(new) if k not in allowed),"Unsupported proof-plan change")
+     need(new["branch"]==LOCAL_BRANCH and new["proposal_parent_commit"]==SOURCE,"New source branch or parent differs")
+     order = new["target_order"]
+-    need(1<=len(order)<=3 and order==TARGET_MODULES[:len(order)],"Only the fixed ordered symbolic targets are allowed")
++    need(len(order)==2 and order==TARGET_MODULES,"Only the two fixed ordered physical-interface targets are allowed")
+     need(set(new["modules"])==set(source_paths)==set(review_paths)==set(order),"Source/review target set differs")
+     need(not set(order).intersection(accepted),"Accepted source repetition is forbidden")
+-    need(new["first23_obstruction_staging"]["mathematical_source_reviews"]==p["source_reviews"],
++    need(new["physical_interface_staging"]["mathematical_source_reviews"]==p["source_reviews"],
+          "Actual independent source reviews are not bound")
+     ready,seen = set(accepted),set()
+     endpoint_count = 0
+@@ -370,6 +370,32 @@
+         for child in accepted[name]["imports"]:
+             if child.startswith("P196."):
+                 visit(child)
++    def scoped_endpoints(text, expected, literal=False):
++        ns = re.findall(r"^\s*namespace\s+([A-Za-z0-9_.]+)\s*$", text, re.M)
++        ends = re.findall(r"^\s*end\s+([A-Za-z0-9_.]+)\s*$", text, re.M)
++        assert len(ns) == 1 and ends == ns
++        active, resolved = None, []
++        for line in text.splitlines():
++            begin = re.fullmatch(r"\s*namespace\s+([A-Za-z0-9_.]+)\s*", line)
++            end = re.fullmatch(r"\s*end\s+([A-Za-z0-9_.]+)\s*", line)
++            printed = re.fullmatch(r"\s*#print\s+axioms\s+([A-Za-z0-9_.]+)\s*", line)
++            if begin:
++                assert active is None
++                active = begin[1]
++            elif end:
++                assert active == end[1]
++                active = None
++            elif printed:
++                assert active == ns[0]
++                name = printed[1] if "." in printed[1] else active+"."+printed[1]
++                assert name.startswith(active+".")
++                assert re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*",name[len(active)+1:])
++                resolved.append(name)
++            elif re.match(r"^\s*#print\b",line):
++                raise ValueError("Unsupported endpoint print")
++        assert active is None and resolved == expected
++        assert len(set(resolved)) == len(resolved)
++        assert (len(resolved) == 0) is literal
+     for name in order:
+         src,item = source_paths[name],new["modules"][name]
+         expected_path = SOURCE_PREFIX+name.replace(".","/")+".lean"
+@@ -383,7 +409,7 @@
+         need(re.findall(r"^set_option .+$",text,re.M)==item["options"],"Source options differ")
+         ns = name.removeprefix("P196.")
+         need(re.findall(r"^namespace (\S+)$",text,re.M)==[ns],"Expected one module namespace")
+-        need([ns+"."+x for x in re.findall(r"^#print axioms (\S+)$",text,re.M)]==item["endpoints"],"Axiom prints differ")
++        scoped_endpoints(text,item["endpoints"],False)
+         need(not re.search(r"\b(sorry|admit|axiom|native_decide|implemented_by)\b",text),"Unacceptable source token")
+         for child in item["imports"]:
+             need(child.startswith("P196.") and child in ready,"Import must be accepted or an earlier exact target")
+@@ -394,7 +420,7 @@
+     need(new["target_counts"]=={"modules":len(order),"restoration_modules":0,"new_proof_modules":len(order),
+          "literal_data_modules":0,"printed_endpoints":endpoint_count,"restored_endpoints":0,
+          "new_endpoints":endpoint_count},"Target counts differ")
+-    need(len(seen)==new["first23_obstruction_staging"]["accepted_dependency_count"],"Dependency count differs")
++    need(len(seen)==new["physical_interface_staging"]["accepted_dependency_count"],"Dependency count differs")
+     for b in old["evidence"]+old["support_files"]:
+         pinned(c["source_repo"],{k:b[k] for k in ("path","sha256","bytes")})
+     for path,key in ((new["runner_path"],"runner_sha256"),(new["intake_path"],"intake_sha256"),
+@@ -459,7 +485,7 @@
+         rows.append({"path":name,**b,"status_before_stage":changed[name]})
+     write_json(out/"CHANGED_FILES.json",{"status":"EXACT_SOURCE_DELTA_SAVED_BEFORE_GIT_MUTATION",
+         "parent":SOURCE,"files":rows,"all_original_sources_preserved":True})
+-    copy_file(regular(c["source_repo"],NEW_PLAN),out/"first23_source_pins.json")
++    copy_file(regular(c["source_repo"],NEW_PLAN),out/"physical_interface_source_pins.json")
+     need(git(c,"branch-absent",["for-each-ref","--format=%(refname)","refs/heads/"+LOCAL_BRANCH])=="",
+          "Preserve previous local branch")
+     git(c,"branch-create",["checkout","-b",LOCAL_BRANCH])
+@@ -476,17 +502,17 @@
+     tree = digest(git(c,"candidate-tree",["write-tree"]).strip(),40)
+     write_json(out/"COMMIT_INTENT.json",{"status":"VALIDATED_SOURCE_COMMIT_INTENT",
+         "parent":SOURCE,"tree":tree,"local_branch":LOCAL_BRANCH,"validation":validation,
+-        "proof_plan_sha256":sha(out/"first23_source_pins.json"),"new_acceptance":False})
++        "proof_plan_sha256":sha(out/"physical_interface_source_pins.json"),"new_acceptance":False})
+     git(c,"commit",["-c","user.name=E8 source preparation","-c","user.email=e8-source@invalid.example",
+         "-c","commit.gpgsign=false","commit","--no-gpg-sign","-m",
+-        "Preserve pending splice and first23 obstruction sources"])
++        "Preserve pending physical-interface tail mass and padding sources"])
+     commit = digest(git(c,"actual-commit",["rev-parse","HEAD"]).strip(),40)
+     need(git(c,"actual-parent",["rev-parse","HEAD^"]).strip()==SOURCE,"Unexpected source parent")
+     check_source(c,"frozen-source",commit,tree)
+     write_json(out/"ACTUAL_SOURCE_COMMIT.json",{"status":"LOCAL_SOURCE_COMMIT_CREATED_NOT_COMPILED",
+         "source_commit":commit,"source_tree":tree,"parent_commit":SOURCE,"local_branch":LOCAL_BRANCH,
+         "remote_ref_mutations":0,"new_acceptance":False})
+-    bundle = out/"first23_source.bundle"
++    bundle = out/"physical_interface_source.bundle"
+     git(c,"new-bundle",["bundle","create",str(bundle),"refs/heads/"+LOCAL_BRANCH,"^"+BASE])
+     bundle_header(bundle,commit,"refs/heads/"+LOCAL_BRANCH)
+     git(c,"new-bundle-verify",["bundle","verify",str(bundle)])
+@@ -495,11 +521,11 @@
+     check_source(c,"final-source",commit,tree)
+     for b in rows:
+         pinned(c["source_repo"],{k:b[k] for k in ("path","sha256","bytes")})
+-    result = {"schema":"e8-first23-source-freeze-receipt-v1","status":"SYMBOLIC_SOURCES_FROZEN_NOT_COMPILED",
++    result = {"schema":"e8-physical-interface-source-freeze-receipt-v1","status":"SYMBOLIC_SOURCES_FROZEN_NOT_COMPILED",
+         "source_commit":commit,"source_tree":tree,"parent_commit":SOURCE,"bundle_base":BASE,
+         "branch":LOCAL_BRANCH,"bundle":{"path":bundle.name,"sha256":sha(bundle),"bytes":bundle.stat().st_size},
+-        "source_plan":{"path":NEW_PLAN,"sha256":sha(out/"first23_source_pins.json"),
+-            "bytes":(out/"first23_source_pins.json").stat().st_size},
++        "source_plan":{"path":NEW_PLAN,"sha256":sha(out/"physical_interface_source_pins.json"),
++            "bytes":(out/"physical_interface_source_pins.json").stat().st_size},
+         "accepted_input":ACCEPTED,"source_reviews":c["plan"]["source_reviews"],
+         "changed_files_sha256":sha(out/"CHANGED_FILES.json"),"source_delta_sha256":sha(out/"SOURCE_DELTA.patch"),
+         "source_validation_sha256":sha(c["evidence"]/"SOURCE_VALIDATION.json"),
+@@ -523,7 +549,7 @@
+     controls,repo,root = (Path(x).absolute() for x in (args.controls,args.source_repo,args.root))
+     need(controls==controls.resolve() and repo==repo.resolve() and root==root.resolve(),"Aliased root")
+     need(controls.is_dir() and repo.is_dir() and root.is_dir(),"Missing workflow root")
+-    need(repo==controls/"e8-first23-source","Unexpected isolated source checkout")
++    need(repo==controls/"e8-physical-interface-source","Unexpected isolated source checkout")
+     need(not root.is_relative_to(controls) and not controls.is_relative_to(root),"Overlapping work roots")
+     pp = Path(args.plan).absolute()
+     need(pp.is_relative_to(controls) and sha(regular(controls,pp.relative_to(controls).as_posix()))==
+@@ -531,7 +557,7 @@
+     plan = read_json(pp)
+     need(set(plan)=={"schema","binding_status","repository","branch","workflow_path","runner",
+         "sources","proof_plan","source_reviews","source_bundle","accepted_map","limits"},"Unexpected control fields")
+-    need(plan["schema"]=="e8-first23-source-prepare-v1" and plan["binding_status"]=="FROZEN_READY","Unbound controls")
++    need(plan["schema"]=="e8-physical-interface-source-prepare-v1" and plan["binding_status"]=="FROZEN_READY","Unbound controls")
+     need(plan["repository"]==REPO and plan["branch"]==BRANCH and plan["workflow_path"]==WORKFLOW,"Control lane mismatch")
+     need(plan["source_bundle"]==SOURCE_BUNDLE and plan["accepted_map"]==MAP_BINDING and plan["limits"]==LIMITS,
+          "Fixed source or metadata limits differ")
+@@ -539,7 +565,7 @@
+     for key in ("proof_plan","source_bundle","accepted_map"):
+         pinned(controls,plan[key])
+     for key in ("sources","source_reviews"):
+-        need(isinstance(plan[key],dict) and 1<=len(plan[key])<=3,"Bounded source/review mapping required")
++        need(isinstance(plan[key],dict) and len(plan[key])==2,"Exactly two source/review bindings required")
+         for binding in plan[key].values():
+             pinned(controls,binding)
+     need(os.environ.get("GITHUB_REPOSITORY")==REPO and os.environ.get("GITHUB_REF_NAME")==BRANCH and
