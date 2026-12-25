@@ -1,0 +1,51 @@
+// Static review only. No controller, native proof, cache or payload execution.
+export function reviewCacheControls(data,U){
+ const {source:s,workflow:wf,request:req,bindings:b,delta:d,modules:mods,foundation,imports}=data;
+ const checks=[],check=(name,pass,detail={})=>{checks.push({name,pass:!!pass,detail});if(!pass)throw Error(name);},sha=t=>U.sha256(U.utf8encode(t)),len=t=>U.utf8encode(t).length,has=(name,...terms)=>check(name,terms.every(t=>s.includes(t)));
+ check("controller-identity",len(s)===req.controller.bytes&&sha(s)===req.controller.sha256&&data.controller_git===req.controller.git_blob_sha1);
+ check("template-identity",len(wf)===req.workflow_template.bytes&&sha(wf)===req.workflow_template.sha256&&data.workflow_git===req.workflow_template.git_blob_sha1);
+ check("actual-paired-source-snapshot",data.snapshot_controller===s&&data.snapshot_workflow===wf);
+ check("reference-workflow-complete-delta",d.workflow_forward_inverse.before===data.baseline_workflow&&d.workflow_forward_inverse.after===wf&&sha(data.baseline_workflow)===d.workflow_forward_inverse.before_pin.sha256&&sha(wf)===d.workflow_forward_inverse.after_pin.sha256);
+ let f=data.prior_controller;for(const p of d.source_log_binding_delta.patches){check("patch-occurrence-"+checks.length,f.split(p.before).length-1===1);f=f.replace(p.before,p.after);}check("five-patch-whole-forward",f===s);
+ let rev=s;for(const p of [...d.source_log_binding_delta.patches].reverse()){check("inverse-occurrence-"+checks.length,rev.split(p.after).length-1===1);rev=rev.replace(p.after,p.before);}check("five-patch-whole-inverse",rev===data.prior_controller);
+ check("genuine-unfrozen-nulls",req.status==="UNFROZEN"&&["activation_base","root_control_review","other_matching_workflows","selected_current_objects","original_cache_current_existence","original_cache_id","original_cache_payload_digest"].every(k=>req[k]===null));
+ check("eight-selected-modules",JSON.stringify(Object.keys(mods))===JSON.stringify(req.selected_modules)&&Object.keys(mods).length===8);
+ for(const row of data.source_reads){const m=mods[row.module],prior=b.selected_missing_modules.find(x=>x.module===row.module);check("original-source-"+row.module,m.source_sha256===row.sha256&&m.source_bytes===row.bytes&&m.source_git_blob===row.git_blob_sha1,{source:row});check("original-imports-"+row.module,JSON.stringify(imports[row.module])===JSON.stringify(row.imports));check("original-key-pin-"+row.module,m.accepted_key===prior.accepted_key&&/^[0-9a-f]{64}$/.test(m.accepted_key),{accepted_key:m.accepted_key});}
+ check("closed-selected-import-graph",Object.values(imports).flat().every(x=>x==="Std"||x===foundation.module||x in mods));
+ check("sole-extra-object-constraint",Object.entries(mods).filter(([_,m])=>m.reported_object_sha256).length===1&&mods["P196.Agent107FoldedTransducer.Agent107TransducerDefs"].reported_object_sha256==="b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878");
+ check("original-save-log-exact",sha(data.job_log)===req.original_cache_save_log.sha256&&len(data.job_log)===25827&&data.job_log.includes("Cache saved with key: "+req.original_cache_key));
+ check("canonical-key-algorithm-original-source",sha(data.original_verifier)==="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"&&data.original_verifier.includes('h = hashlib.sha256(TOOLCHAIN.encode())')&&data.original_verifier.includes('h.update(open(base + ".trace", "rb").read())'));
+ has("key-equals-original-report-and-ledger",'actual_key = digest(TOOLCHAIN.encode("utf-8") + obj + trace)','actual_key == spec["accepted_key"] == ledger.get(module) ==','receipt["phases"]["kernel_replay"]["accepted_module_keys"][module]');
+ has("frozen-source-branch-key-scope",'request["status"] == "FROZEN"','request["activation_branch"] == BRANCH','request["original_source_commit"] == SOURCE','request["original_cache_key"] == CACHE_KEY','request["selected_modules"] == list(MODULES)');
+ has("push-attempt-and-single-parent",'os.environ["GITHUB_EVENT_NAME"] == "push"','os.environ["GITHUB_RUN_ATTEMPT"] == "1"','parents == [os.environ["GITHUB_SHA"], request["activation_base"]]','git_read(["rev-parse", "HEAD"]) == os.environ["GITHUB_SHA"]');
+ has("actual-root-review-required",'review["status"] == "PASS" and review["checks_failed"] == 0 and review["blockers"] == []','review["source_snapshot"] == request["source_snapshot"]','review["controller_sha256"] == digest(controller_raw)','review["workflow_template_sha256"] == digest(template_raw)');
+ has("workflow-review-bound",'request["other_matching_workflows"] == []','review["other_matching_workflows"] == []','regular(WORKFLOW_PATH, MIB) == template_raw');
+ check("activation-diff-remains-root-owned",!s.includes("diff-tree")&&!s.includes('["diff"'),{limitation:"Controller checks one parent but not the changed-path set. Root must verify exactly REQUEST.json plus active workflow before activation."});
+ has("safe-bounded-regular-reads","not parent.is_symlink()","stat.S_ISREG(before.st_mode)","before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns","after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns");
+ has("isolated-create-only-output",'target.resolve().is_relative_to(out.resolve())','with target.open("xb")','regular(target, len(raw)) == raw');
+ has("same-repo-three-GET-paths-no-redirect",'require(path in allowed','"actions/runs/" + str(ORIGINAL_RUN),\n        "actions/jobs/" + str(ORIGINAL_JOB),\n        "git/blobs/" + RECEIPT_BLOB,',"Unexpected GitHub API redirect rejected","response.geturl() == url","response.read(8 * MIB + 1)");
+ has("overall-failure-versus-verify-success",'run["conclusion"] == "failure"','job["conclusion"] == "success"','6: "Verify"','7: "Save active verification evidence"','8: "Save built modules (also after a failure or timeout, so progress is kept)"');
+ has("full-receipt-byte-and-math-auth",'encoded["sha"] == RECEIPT_BLOB','len(raw) == RECEIPT_BYTES and digest(raw) == RECEIPT_SHA and git_blob(raw) == RECEIPT_BLOB','receipt["mode"] == "full" and receipt["base"] is None','for name in ("build", "kernel_replay", "axioms", "rules")','{"propext", "Quot.sound", "Classical.choice"}','receipt["errors"] == []');
+ has("original-full-scope-no-fresh-module-invention",'kernel["accepted_unchanged_count"] == 6321','kernel["requested_replay_count"] == 463','kernel["incomplete_count"] == 0','Not assigned: original report records only aggregate 6321/463 counts.');
+ has("verifier-toolchain-source-pins",'digest(regular("tools/verify.py", MIB)) == VERIFY_SHA','digest(regular("tools/lean_source.py", MIB)) == SUPPORT_SHA','digest(toolchain_raw) == TOOLCHAIN_SHA');
+ has("no-preexisting-cache-and-original-checkout",'git_read(["rev-parse", "HEAD"]) == SOURCE','not os.path.lexists("lean/.lake")');
+ check("one-restore-no-key-fallback-or-save",(wf.match(/uses: actions\/cache\/restore@v4/g)||[]).length===1&&!/restore-keys|actions\/cache\/save|uses: actions\/cache@/.test(wf));
+ has("exact-hit-before-export",'status["cache_hit"] == "true" and status["primary_key"] == status["matched_key"] == CACHE_KEY','write_new(out, "cache-status.json", json_bytes(status))','no fallback or rebuild is permitted.');
+ has("source-object-trace-bounded",'source = regular(source_path, MAX_SOURCE)','obj = regular(stem + ".olean", MAX_OBJECT)','trace = regular(stem + ".trace", MAX_TRACE)','isinstance(json_value(trace), dict)');
+ has("Foundation-is-compatible-not-exported",'len(foundation_object) == FOUNDATION["object_bytes"]','digest(foundation_trace) == FOUNDATION["trace_sha256"]','"exported": False','"matches_existing_retained_anchor": True');
+ has("original-ledger-bytes-preserved",'ledger_raw = regular(ledger_path, MAX_LEDGER)','"lean/.lake/kernel-replay-ok.json": ledger_raw','"entries_synthesized": False');
+ has("exact36-member-export-set",'len(members) == 8 * 3 + 2 + len(evidence)','set(members) == allowed_sources | allowed_objects |','sum(len(raw) for raw in members.values()) <= MAX_TOTAL');
+ has("deterministic-TAR-and-byte-readback",'gzip.GzipFile(fileobj=buffer, mode="wb", filename="", mtime=0)','format=tarfile.USTAR_FORMAT','info.isfile() and not info.issym() and not info.islnk()','stream.read(info.size + 1) == members[info.name]');
+ has("post-export-original-input-comparison",'for name, raw in original_inputs.items():','regular(name, max(MAX_OBJECT, MAX_LEDGER)) == raw');
+ has("honest-custody-scope",'new-packaging-of-authentic-original-cache-members','"original_compiler_executable_sha256": None','"lake_build_cache_completeness_claimed": False','"new_mathematical_acceptance_claimed": False');
+ check("only-subprocess-is-Git-read",(s.match(/subprocess\./g)||[]).length===1&&s.includes('subprocess.run(["git", *arguments]')&&!/os\.system|Popen|exec\(|eval\(/.test(s));
+ check("no-proof-or-Git-write-command",!/\bgit (push|commit|update-ref|reset)\b|lake build|lean4checker|--run/.test(s));
+ has("helper-resource-caps","resource.RLIMIT_AS, (8 * 1024 * MIB, 8 * 1024 * MIB)","resource.RLIMIT_CPU, (600, 600)","os.sched_setaffinity(0, {min(available)})","MAX_TOTAL = 512 * MIB");
+ has("explicit-failure-evidence-and-raise",'write_new(out, "FAILURE-" + mode + ".json", json_bytes(record))','"new_mathematical_acceptance_claimed": False');
+ check("workflow-timeouts",wf.includes("timeout-minutes: 20")&&wf.includes("timeout-minutes: 10")&&["180","60","300"].every(x=>wf.includes("timeout "+x+"s")));
+ check("readonly-token-no-persist",(wf.match(/persist-credentials: false/g)||[]).length===2&&wf.includes("contents: read\n  actions: read")&&(wf.match(/GH_TOKEN:/g)||[]).length===1);
+ check("all-outcome-hidden-evidence-upload",wf.includes("if: always()")&&wf.includes("include-hidden-files: true")&&wf.includes("retention-days: 90"));
+ for(const row of data.workflow_inventory)check("existing-workflow-"+row.path,row.complete&&!row.push_branch_matches,{git_blob_sha1:row.git_blob_sha1,push:row.push,branch_patterns:row.branch_patterns});
+ check("custody-workflow-absent-on-reviewed-base",!data.base_workflow_paths.includes(req.active_workflow_path));
+ return {schema:"p196-independent-static-control-checks-v1",status:"PASS",checks_passed:checks.length,checks_failed:0,checks,native_calls:0,cache_restores:0,artifact_payload_downloads:0,root_owned_mutations:0};
+}
