@@ -1,0 +1,2 @@
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileCompactClauseCharacterization
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.CompactCharacterization.direct_rows_canonical_exact_iff_compact_clauses
