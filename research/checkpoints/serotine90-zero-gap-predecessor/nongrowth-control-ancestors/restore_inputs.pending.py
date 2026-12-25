@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""PENDING: restore two accepted imports for two control-ancestor modules.
+"""Restore two accepted imports; the future candidate base remains pending.
 
 Usage from repository root:
   python3 -B restore_inputs.py ACCEPTED_NEIGHBOUR_DONOR RECEIPT
 
-All producer acceptance pins below must be filled from one successful original
-Neighbour three-module/five-audit packet. Until then this template fails closed.
+Producer acceptance pins are bound to successful original run51690396111.
+The future candidate base is still unset in its manifest and fails closed.
 Only Foundation and OneInverse's 14 original Lake products, plus the producer's
 unchanged accepted ledger, are installed. Arithmetic and Physical are read only
 to validate the complete producer receipt; their products are never installed.
@@ -45,10 +45,10 @@ PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/nongrowth-control
 SUCCESS = "EXACT_ACCEPTED_CONTROL_ANCESTOR_IMPORTS_READY"
 
 PRODUCER_MODULES = [ARITHMETIC, PHYSICAL, ONE_INVERSE]
-# Reviewed source candidates, not a claim that the current producer has passed.
+# Exact sources from successful producer a270318f / run51690396111.
 PRODUCER_SOURCE_BLOBS = {
     ARITHMETIC: "689bfeda04b761e5f755aa13f869c80d7e8db888",
-    PHYSICAL: "366031983250997c46c23b040af3ae364b2e8e24",
+    PHYSICAL: "18df72bbc008004b433b6c36250a613d4e5b7021",
     ONE_INVERSE: "e5e0b5e6feeaf444e3a1381efe4fa5b43afe89f0",
 }
 PRODUCER_IMPORTS = {
@@ -70,23 +70,23 @@ PRODUCER_ACCEPTANCE = "serotine90-marker-neighbours-acceptance.json"
 PRODUCER_INTAKE = "serotine90-marker-neighbours-intake.json"
 
 # None means unresolved. Failed runs must never supply acceptance pins.
-PRODUCER_COMMIT = None
-PRODUCER_BASE = None
-PRODUCER_RUN_ID = None
-PRODUCER_RUN_ATTEMPT = None
-PRODUCER_ARTIFACT_ID = None
-PRODUCER_ARTIFACT_NAME = None
-PRODUCER_ZIP_BYTES = None
-PRODUCER_ZIP_SHA256 = None
-PRODUCER_BINDING_COUNT = None
-PRODUCER_BINDING_PIN = None
-PRODUCER_REPORT_PIN = None
-PRODUCER_ACCEPTANCE_PIN = None
-PRODUCER_LEDGER_PIN = None
+PRODUCER_COMMIT = "a270318fb077290b1b1790bc223e51af0c8d1291"
+PRODUCER_BASE = "bf706d8bfe1ec9853db7ce75bd5c423edab9142d"
+PRODUCER_RUN_ID = 51690396111
+PRODUCER_RUN_ATTEMPT = 1
+PRODUCER_ARTIFACT_ID = 17811200485
+PRODUCER_ARTIFACT_NAME = "serotine90-marker-neighbours-evidence-51690396111-1"
+PRODUCER_ZIP_BYTES = 50309992
+PRODUCER_ZIP_SHA256 = "d58e5f94a1a9ebd1732ee460a622b74b233ac32cedc12b63d1182dff8e041211"
+PRODUCER_BINDING_COUNT = 640
+PRODUCER_BINDING_PIN = [127929,"c67289e9eea149c406afb0cabbe9371f9dd319d6ade74aac45677842de5c0c41"]
+PRODUCER_REPORT_PIN = [808500,"c8ee44337fc0b9e18a1a36b7e728a5deda58c661207f6eb40ec87f82a62ffe83"]
+PRODUCER_ACCEPTANCE_PIN = [10762,"bd182b6f0173950461fd5bea035f693b3534bb14259cc65d4271ee0c69694611"]
+PRODUCER_LEDGER_PIN = [2747,"9fe824c5203c9579feee7dc04b94eca459e257bb9bd4b86e13005b04cb971c4f"]
 PRODUCER_ACCEPTED_KEYS = {
-    ARITHMETIC: None,
-    PHYSICAL: None,
-    ONE_INVERSE: None,
+    ARITHMETIC: "6fed31805f7db2bd5f2408f696a80ab3525b97e52474077bd1c5d712697b403f",
+    PHYSICAL: "511cfb03a179725b42670e01da20ec85d833764eb009d6de18cdd0d0d6b32b41",
+    ONE_INVERSE: "3c23d6846126ac5ffb73cc5e892de54abd632603afc295e13eedc4a949774f88",
 }
 
 FOUNDATION_SOURCE_BLOB = "8a865176625283648a8a20dd2411ed77670eb0a2"
