@@ -129,14 +129,27 @@ private theorem even_second_terminal_preimages (a b d k v : Nat)
     (h1 : (b+a/10)%10+(a+(b+(d+k)/10)/10)%10=8)
     (h2 : (d+(b+a/10)/10)%10+(b+(d+k)/10)%10=v+10) :
     d=v+3 ∨ d=v+12 := by
-  have hq : (d+k)/10≤1 := by omega
-  have he : (b+(d+k)/10)/10≤1 := by omega
+  -- Keep each actual quotient equation while exposing only unnested arithmetic.
+  generalize hq_def : (d+k)/10=q at *
+  have hq : q≤1 := by omega
+  generalize he_def : (b+q)/10=e at *
+  have he : e≤1 := by omega
+  generalize hr_def : (a+e)/10=r at *
+  have hr : r≤1 := by omega
+  generalize hi_def : a/10=i at *
+  have hi : i≤1 := by omega
+  generalize hj_def : (b+i)/10=j at *
+  have hj : j≤1 := by omega
   have ha' : a=1 ∨ a=10 := by omega
   rcases ha' with rfl|rfl
-  · have hb' : b=7 ∨ b=16 := by omega
-    rcases hb' with rfl|rfl <;> omega
-  · have hb' : b=7 ∨ b=16 := by omega
-    rcases hb' with rfl|rfl <;> omega
+  · simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at *
+    have hb' : b=7 ∨ b=16 := by omega
+    rcases hb' with rfl|rfl <;>
+      simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at * <;> omega
+  · simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at *
+    have hb' : b=7 ∨ b=16 := by omega
+    rcases hb' with rfl|rfl <;>
+      simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at * <;> omega
 
 private theorem even_second_drop_three (a b d L B : Nat) (A : List Nat) :
     (window (a::b::d::A) 0 1 [L] [B] []).drop 3 =
@@ -187,6 +200,8 @@ private theorem even_second_no_terminal (P : List Nat) (v : Nat)
           all_goals simpa only [L,B,frameWindow,closingEven,hl,hg,
             if_pos,if_neg,List.nil_append] using hw
         have hdrop := congrArg (fun W : List Nat => W.drop 3) hwin
+        change (window (a::b::d::[]) 0 1 [L] [B] []).drop 3 =
+          ([6,8,v+10]++[2]).drop 3 at hdrop
         rw [even_second_drop_three] at hdrop
         have hlast : L+(d+1)%10=2 := by
           simpa [window,digits,exitCarry] using hdrop
