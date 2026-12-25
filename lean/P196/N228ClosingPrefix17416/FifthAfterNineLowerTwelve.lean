@@ -78,10 +78,15 @@ private theorem eight_forces_latch (d e f k : Nat)
   have hr : (f+k)/10≤1 := by omega
   have hs : (e+(f+k)/10)/10≤1 := by omega
   have he' : (e=9 ∧ (f+k)/10=0) ∨ e=18 := by
-    rcases hd with hd|hd
-    · subst d
+    rcases hd with rfl|rfl <;>
+      rcases lower_carry_cases _ hs with hs0|hs1
+    · simp only [hs0,Nat.reduceDiv,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] at h4
       omega
-    · subst d
+    · simp only [hs1,Nat.reduceDiv,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] at h4
+      omega
+    · simp only [hs0,Nat.reduceDiv,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] at h4
+      omega
+    · simp only [hs1,Nat.reduceDiv,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] at h4
       omega
   have he18 : e=18 := by
     rcases he' with ⟨he9,hr0⟩|he18

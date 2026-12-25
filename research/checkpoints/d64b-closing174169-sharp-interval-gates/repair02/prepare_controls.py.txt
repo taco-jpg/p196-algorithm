@@ -1,0 +1,104 @@
+"""Prepare the exact inert arithmetic repair; no compiler, predicate, or query."""
+from pathlib import Path
+import ast, copy, hashlib, json, shutil
+
+D=Path(__file__).resolve().parent
+OLD=D.parent/'ci/canonical'
+BASE=OLD/'payload'
+OUT=D/'ci'
+PAYLOAD=OUT/'payload'
+CONTROL='research/checkpoints/d64b-closing174169-sharp-interval-gates'
+MODULE='P196.N228ClosingPrefix17416.FifthAfterNineLowerTwelve'
+SOURCE='lean/P196/N228ClosingPrefix17416/FifthAfterNineLowerTwelve.lean'
+sha=lambda b:hashlib.sha256(b).hexdigest()
+git=lambda b:hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+def bind(b):return {'bytes':len(b),'sha256':sha(b),'git_blob':git(b)}
+def read_json(p):return json.loads(Path(p).read_text())
+def jbytes(j):return (json.dumps(j,indent=2)+'\n').encode()
+def emit(path,b):
+    p=PAYLOAD/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
+    return bind(b)
+
+assert not OUT.exists(), 'Preserve any previous preparation before a retry.'
+old_manifest_bytes=(BASE/CONTROL/'manifest.json').read_bytes()
+assert sha(old_manifest_bytes)=='33070a858c3a1205497ab3ae425bc2a041e8f43d500dfe49898274061f6fc3ef'
+old_manifest=json.loads(old_manifest_bytes)
+old_closure_bytes=(BASE/CONTROL/'source_closure.json').read_bytes()
+assert sha(old_closure_bytes)=='cedc9da7d71dd7cb3dd74f5c332978142c265aee1260c2cc796a1a855c79e73d'
+old_closure=json.loads(old_closure_bytes)
+new_source=(D/'source'/SOURCE).read_bytes()
+assert sha(new_source)=='9165711b07bebc75778ac322ef8ff2675e244ebe14a05017c52388b675489be4'
+prep=read_json(D/'source_repair_preparation.json')
+assert bind(new_source)=={k:prep['new_source'][k] for k in ['bytes','sha256','git_blob']}
+review_path=D/'independent_source_semantic_review.json'
+review=read_json(review_path)
+assert review['status'].startswith('PASS')
+assert prep['new_source']['sha256'] in review_path.read_text()
+for row in old_manifest['modules'].values():
+    b=(BASE/row['path']).read_bytes();assert bind(b)=={k:row[k] for k in ['bytes','sha256','git_blob']},row['path']
+assert len(old_manifest['modules'])==92
+failure=OLD/'history/attempt01'
+for name,expected in {
+ 'original_artifact.zip':'faeb2575e9e3f5c72ab83d2bce35de512d9230459e9d8e01b0474005cf82d23a',
+ 'actual_job.log':'072148c1a0ca082c0f193fa9d739de731d9c6437b918c8c467561ce371971749',
+ 'exact_artifact/verification.json':'e1bf78b45cfe0a39a3ecf6de38e261005b4b3de5fce8bea9b3c4ac907759183d',
+ 'exact_artifact/source_bound_receipt.json':'003bb33b1a7f68b33a908659482738447042ca22fcf68498383efa0d1db90788'
+}.items():assert sha((failure/name).read_bytes())==expected,name
+assert read_json(failure/'exact_artifact/verification.json')['phases']['build']['status']=='failed'
+OUT.mkdir();shutil.copytree(BASE,PAYLOAD)
+history={
+ 'history/attempt01/LowerTwelve.lean.txt':BASE/SOURCE,
+ 'history/attempt01/manifest.json':BASE/CONTROL/'manifest.json',
+ 'history/attempt01/source_closure.json':BASE/CONTROL/'source_closure.json',
+ 'history/attempt01/preflight.py.txt':BASE/CONTROL/'preflight.py',
+ 'history/attempt01/canonical_verification.json':failure/'exact_artifact/verification.json',
+ 'history/attempt01/source_bound_receipt.json':failure/'exact_artifact/source_bound_receipt.json',
+ 'history/attempt01/actual_job.log':failure/'actual_job.log',
+ 'history/attempt01/failure.json':failure/'failure.json',
+ 'history/attempt01/delivery.json':failure/'delivery.json',
+ 'history/attempt01/materialization.json':failure/'materialization.json',
+ 'history/attempt01/control_packet.json':OLD/'control_packet.json',
+ 'history/attempt01/independent_controls_review.json':OLD/'independent_controls_review.json',
+ 'history/attempt01/activation_receipt.json':OLD/'activation_receipt.json',
+ 'repair02/source_repair_preparation.json':D/'source_repair_preparation.json',
+ 'repair02/independent_source_semantic_review.json':review_path,
+ 'repair02/prepare_controls.py.txt':Path(__file__)
+}
+retained={}
+for rel,p in history.items():
+    path=CONTROL+'/'+rel;assert not (BASE/path).exists();retained[path]=emit(path,p.read_bytes())
+emit(SOURCE,new_source)
+closure=copy.deepcopy(old_closure)
+closure['modules'][MODULE].update(bind(new_source))
+closure_bytes=jbytes(closure);emit(CONTROL+'/source_closure.json',closure_bytes)
+m=copy.deepcopy(old_manifest)
+m['expected_branch_parent']='906ae70e816fa98a97152fde4372164e4467e61d'
+m['status']='REPAIRED_SOURCE_REVIEWED_SUCCESSOR_CANONICAL_REQUIRED'
+m['modules'][MODULE].update(bind(new_source))
+m['retained_evidence'].update(retained)
+m['source_closure_bundle_sha256']=sha(closure_bytes)
+m['proof_repair']={'failed_commit':'906ae70e816fa98a97152fde4372164e4467e61d','failed_run_id':51715819161,'failed_job_id':159870490586,'source_change':'One carry-case split and numeral simplification block in the private eight_forces_latch proof. No proposition or computational body changed.','source_review':bind(review_path.read_bytes()),'source_preparation':bind((D/'source_repair_preparation.json').read_bytes()),'unchanged_other_module_rows':91,'original_archive_preserved_external':bind((failure/'original_artifact.zip').read_bytes()),'official_replay_and_audits_were_not_reached':True}
+manifest_bytes=jbytes(m);emit(CONTROL+'/manifest.json',manifest_bytes)
+old_pre=(BASE/CONTROL/'preflight.py').read_text();old_pin=sha(old_manifest_bytes)
+assert old_pre.count(old_pin)==1
+pre=old_pre.replace(old_pin,sha(manifest_bytes));assert pre.replace(sha(manifest_bytes),old_pin)==old_pre
+ast.parse(pre);emit(CONTROL+'/preflight.py',pre.encode())
+assert (PAYLOAD/CONTROL/'collect.py').read_bytes()==(BASE/CONTROL/'collect.py').read_bytes()
+workflow='.github/workflows/research-d64b-closing174169-sharp-interval.yml'
+assert (PAYLOAD/workflow).read_bytes()==(BASE/workflow).read_bytes()
+for n,row in m['modules'].items():
+    b=(PAYLOAD/row['path']).read_bytes();assert bind(b)=={k:row[k] for k in ['bytes','sha256','git_blob']},n
+    if n!=MODULE:assert row==old_manifest['modules'][n],n
+assert m['registry_fragments']==old_manifest['registry_fragments']
+assert m['required_final_endpoints']==old_manifest['required_final_endpoints']
+assert (m['selected_modules'],m['required_fresh_replays'],m['accepted_unchanged_replays'],m['endpoint_audits'])==(5,5,0,23)
+delta=[]
+for p in sorted(PAYLOAD.rglob('*')):
+    if not p.is_file():continue
+    rel=p.relative_to(PAYLOAD).as_posix();b=p.read_bytes();prior=BASE/rel
+    if not prior.exists() or prior.read_bytes()!=b:delta.append({'path':rel,**bind(b),'old_git_blob':git(prior.read_bytes()) if prior.exists() else None})
+assert len(delta)==20 and sum(x['old_git_blob'] is not None for x in delta)==4
+assert {x['path'] for x in delta if x['path'].endswith('.lean')}=={SOURCE}
+packet={'schema':'p196-exact-repair-payload-v1','status':'INERT_SOURCE_REVIEWED_CONTROL_REVIEW_REQUIRED','repository':'taco-jpg/p196-algorithm','branch':m['branch'],'source_parent':'906ae70e816fa98a97152fde4372164e4467e61d','parent_tree':'6cf4c9d5ccaa4922b357c2d5061b9ffc562184c8','canonical_base':m['base_commit'],'manifest':bind(manifest_bytes),'closure':bind(closure_bytes),'source':bind(new_source),'payload_root':str(PAYLOAD),'delta':delta,'counts':{'closure':92,'baseline':87,'selected':5,'required_fresh':5,'accepted_unchanged':0,'audits':23,'required_finals':7},'unchanged_other_sources':91,'unchanged_workflow_collector_registry_tools_limits':True,'preflight_exact_manifest_pin_only':True,'source_repair':prep,'source_review':bind(review_path.read_bytes()),'history_files':retained,'Lean_invocations':0,'predicate_evaluations':0,'original_queries':0,'P196_status':'UNRESOLVED'}
+(OUT/'prepared_payload.json').write_bytes(jbytes(packet))
+print(json.dumps({'status':'PASS_INERT_PREPARATION','delta':len(delta),'modified':4,'added':16,'sources':92,'manifest':bind(manifest_bytes),'source':bind(new_source),'packet':bind(jbytes(packet))}))
