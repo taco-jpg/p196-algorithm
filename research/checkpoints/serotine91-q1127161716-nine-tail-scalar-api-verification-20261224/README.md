@@ -1,7 +1,5 @@
-# Nine-tail scalar API R1
+# Nine-tail scalar API R2
 
-One full scalar endpoint exposes the accepted NineTailStep.tail_scalar statement using its verbatim accepted proof body. Retain every original Nat bound, balance equation and correlated conclusion. Copy only the genuine Foundation and NineTailStep source/object dependencies, with no old native execution. This repaired target adds no arithmetic claim, capsB-to-Admissible bridge, actual-word realization, orbit-age or new census.
+R2 restores only the accepted unused binder spelling `ha` to `_ha`. The complete accepted proof body and full1 imported audit are unchanged. The exact R1 original fbef/run51851259843 failed warning-as-error on unused ha; its complete eleven-file custody is retained separately from the earlier2321 parser failure.
 
-Original2321/run51848277872 failed the direct numeric private-name reference; its full11 custody remains unchanged. R1 keeps the whole public type and1142-byte audit. The complete1395-byte proof is identical to the accepted NineTailStep source; the obsolete1393-byte substring pin remains withdrawn documentary history.
-
-Only the preparer owner/source-hash literals and three consistent scope-description literals change in executable files. Protected source guard, accepted maps, copy-only restorer, helper29007, run_stage2118, native call span1015, runtime and limits remain exact. Scope old2/zero old stages/closure3; new1/full1/three stages. Inactive until independent review and root activation.
+The preparer changes only the target source owner and SHA256 guard. Driver, publisher, source guard, accepted dependency maps, copy-only restorer, whole helper29007, run_stage2118, native span1015, runtime and limits remain byte-identical to the independently reviewed R1 controller40069. Scope remains old2/zero old native/closure3 and new1/full1/three stages. The candidate must have actual failed fbef as its first parent. Root owns activation after independent controller review.
