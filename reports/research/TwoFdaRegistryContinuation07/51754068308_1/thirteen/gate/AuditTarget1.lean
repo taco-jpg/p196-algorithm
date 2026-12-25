@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkThirteenTenOpening
+#print axioms NeutralNineCap.EightBulkThirteenTenOpening.returning_full_thirteen_ten_route
+#print axioms NeutralNineCap.EightBulkThirteenTenOpening.returning_full_thirteen_ten_options
+#print axioms NeutralNineCap.EightBulkThirteenTenOpening.returning_cap_thirteen_ten_options
