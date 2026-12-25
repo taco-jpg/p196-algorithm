@@ -148,6 +148,7 @@ function renderFixedCutBatch(actual, source, hash, bytes) {
     actual_loop_acceptance:{binding_sha256:hash(actual.base_binding),
       original_result_commit:actual.original_result_commit,root_acceptance_commit:actual.root_acceptance_commit,
       accepted_role_sha256:Object.fromEntries(["primary","official","invocation","independent_review"].map(k=>[k,hash(actual[k])]))},
+    base_binding_sha256:hash(actual.base_binding),
     base_execution_inputs_sha256:hash(actual.base_execution_inputs),
     base_inventory_sha256:hash(actual.base_import_inventory),
     requirements_sha256:hash(actual.requirements),restorer_sha256:hash(files["restore_inputs.py"]),
