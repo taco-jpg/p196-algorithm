@@ -1,0 +1,11 @@
+# Original corrected Head74 audit custody preparation
+
+This inactive packet preserves the direct original evidence ZIP for run 51821057275, job 160207867282, head 04136fe07f83ae13b013f92237f71671a257a3fa. The whole native cohort failed after the corrected Head74 audit passed: Head749's first compile failed and produced no object. Head74's composite acceptance retains the original compile/replay receipts from run 51812133932 and the current corrected audit receipt; no accepted proof is rerun.
+
+The source is the successfully executed Head74 archive controller at 89a2659592109eac1545dfd6945762e4f7b7bebe. Exactly four controller case substitutions and four workflow substitutions are reversible. The hook, twelve other complete top-level spans, seventeen other Export methods, validation, limits, credentials, redirect policy, single acquisition, expected-head nonforce publication, and immediate-child/two-path activation checks are unchanged. The sole changed method only updates its descriptive original-run commit label.
+
+The saved original record at 444f8109d92429c1f34e938035e55bd5d844a250 reports 209 uploaded files and the exact 17,114,540-byte ZIP digest. Its directory, expanded size, CRC values, member hashes, and actual carrier do not yet exist in this preparation. The unchanged transport verifies them on the single authorized acquisition. The expected nine consecutive chunks and conditional 232 carrier leaves fit the unchanged caps; this is a pre-acquisition projection, not an observation of ZIP members.
+
+This preparation starts from inert archival head 7ef7ef42e155877f11474d04679b33812cf4ab84 and adds only the new transport-corrected-audit subtree. It preserves the classifier's already-acquired original ZIP and partial-member subtree unchanged. It never requests that classifier artifact.
+
+REQUEST is UNFROZEN with root review and expected activation parent null. Root owns final control review, the exact two-file activation and original transport outcome. No workflow is activated by this preparation. All 105 static preparation checks passed; Python self-tests remain mandatory workflow gates and were not executed here. No artifact payload, original validator, proof command or terminal-log API was invoked.
