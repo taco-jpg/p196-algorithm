@@ -186,7 +186,7 @@ theorem first228_no_phase223_prefix15
       using hl (s+1) hs1
   have h70 : Accept closing70 (Q (s+2)) (15::y::T) := by
     have hadd : s+2+1=s+3 := by omega
-    simpa only [hm2,table70,hadd,Nat.mod_eq_of_lt hs2,Nat.mod_eq_of_lt hs3,hr3,ht]
+    simpa only [hm2,table70,hadd,Nat.mod_eq_of_lt hs2,Nat.mod_eq_of_lt hs3,Nat.mod_mod,hr3,ht]
       using hl (s+2) hs2
   exact phases68_69_70_no_prefix15 (Q s) (Q (s+1)) (Q (s+2)) T y h68 h69 h70
 
