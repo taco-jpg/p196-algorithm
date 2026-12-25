@@ -1243,7 +1243,23 @@ def restore_additional_module(spec,closure,old):
         dest=CONTEXT/module_path(module,suffix)
         put(dest,data);dest.chmod(0o444)
     record_name="original-additional/"+module
-    put(EVIDENCE/"original-inputs"/Path(spec["archive"]["local_file"]).name,raw)
+    if module==BOUNDARY and spec["archive"].get("storage_schema")==BOUNDARY_CHUNK_STORAGE_SCHEMA:
+        record("original-inputs/"+Path(spec["archive"]["local_file"]).name+".provenance.json",{
+            "schema":"p196-fixed-boundary-original-archive-reference-v1",
+            "status":"VALIDATED_ORIGINAL_ARCHIVE_REFERENCED_WITHOUT_REDUNDANT_ZIP_COPY",
+            "module":module,"original":BOUNDARY_CHUNK_ORIGINAL,
+            "archive_descriptor":spec["archive"],
+            "original_module_intake_descriptor":spec,
+            "recovery_provenance":BOUNDARY_CHUNK_RECOVERY,
+            "validated_archive_bytes":len(raw),"validated_archive_sha256":sha(raw),
+            "computed_original_zip_git_blob":spec["archive"]["computed_git_blob"],
+            "computed_original_zip_git_blob_status":"COMPUTED_ONLY",
+            "original_zip_git_blob":None,"original_zip_git_blob_status":"ABSENT",
+            "original_archive_body_embedded_in_this_evidence":False,
+            "original_archive_custody":"IMMUTABLE_AUTHENTICATED_CONSECUTIVE_CHUNKS",
+            "original_member_receipt_and_object_checks_unchanged":True})
+    else:
+        put(EVIDENCE/"original-inputs"/Path(spec["archive"]["local_file"]).name,raw)
     put(EVIDENCE/record_name/"intake-review.json",review_raw)
     selected=[spec[n] for n in ("manifest","accepted_module","source_member","audit_member",
         "dependency_context","run_identity","native_result")]
