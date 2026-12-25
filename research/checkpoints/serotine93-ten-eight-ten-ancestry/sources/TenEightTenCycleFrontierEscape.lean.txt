@@ -1,0 +1,116 @@
+import P196.PrefixTruncation.Truncation
+import P196.Actual196NongrowthAdjacency.TenEightTenFiveCycleExits
+
+/-!
+UNCOMPILED exact saved-cycle composition, issue481 claim8054377946.
+Reuses established positive-prefix projection, the pending original-row exit
+certificate, and accepted SixthLift54. No actual196 cycle entry is asserted.
+-/
+namespace P196.Actual196NongrowthAdjacency.TenEightTenCycleFrontierEscape
+open SevenColumn SevenColumn.Certificate P196.Actual196NongrowthAdjacency
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+private def phaseIndex (i : Nat) : Fin 9 :=
+  ⟨i % 9, Nat.mod_lt i (by decide)⟩
+
+private def phaseWord (i : Nat) : List Nat := TenEightTenFiveCycleExits.cycleWord (phaseIndex i)
+
+private theorem next_phase :
+    ∀ i : Fin 10, TenEightTenFiveCycleExits.cycleNext (phaseIndex i.val) = phaseWord (i.val + 1) := by
+  decide
+
+private theorem phase_pair :
+    ∀ i : Fin 10,
+      (phaseWord i.val = [1,4,5,9,15] ∧ phaseWord (i.val + 1) = [10,3,2,7,8]) ∨
+      (phaseWord i.val = [10,3,2,7,8] ∧ phaseWord (i.val + 1) = [5,1,11,3,4]) ∨
+      (phaseWord i.val = [5,1,11,3,4] ∧ phaseWord (i.val + 1) = [2,10,15,1,2]) ∨
+      (phaseWord i.val = [2,10,15,1,2] ∧ phaseWord (i.val + 1) = [1,5,7,10,10]) ∨
+      (phaseWord i.val = [1,5,7,10,10] ∧ phaseWord (i.val + 1) = [10,4,12,7,3]) ∨
+      (phaseWord i.val = [10,4,12,7,3] ∧ phaseWord (i.val + 1) = [9,14,7,0,3]) ∨
+      (phaseWord i.val = [9,14,7,0,3] ∧ phaseWord (i.val + 1) = [4,17,3,0,1]) ∨
+      (phaseWord i.val = [4,17,3,0,1] ∧ phaseWord (i.val + 1) = [2,8,11,9,10]) ∨
+      (phaseWord i.val = [2,8,11,9,10] ∧ phaseWord (i.val + 1) = [1,4,5,9,15]) := by
+  decide
+
+private theorem consecutive_path
+    (R : Word → Word → Prop) (P : Nat → Word) (start count : Nat)
+    (hedges : ∀ i : Nat, start ≤ i → i < start + count → R (P i) (P (i + 1))) :
+    BackPath R count (P start) (P (start + count)) := by
+  induction count generalizing start with
+  | zero =>
+      simpa only [Nat.add_zero] using BackPath.refl (R := R) (P start)
+  | succ count ih =>
+      have edge : R (P start) (P (start + 1)) :=
+        hedges start (Nat.le_refl start) (by omega)
+      have tail := ih (start + 1) (by
+        intro i hlo hhi
+        exact hedges i (by omega) (by omega))
+      have shift : start + 1 + count = start + (count + 1) := by omega
+      rw [shift] at tail
+      exact BackPath.step edge tail
+
+/-- An18-edge exact compatible continuation from the six-column phase-zero
+word reaches the32 explicitly unresolved exits within its first10 steps. -/
+theorem eighteen_step_path_reaches_frontier
+    (P : Nat → List Nat) (x : Fin 19)
+    (hstart : P 0 = [1,4,5,9,15] ++ [x.val])
+    (hedges : ∀ i : Nat, i < 18 → LongCompatible (P i) (P (i + 1))) :
+    ∃ j : Nat, 1 ≤ j ∧ j ≤ 10 ∧ (P j).take 5 ∈ TenEightTenFiveCycleExits.frontierWords := by
+  classical
+  by_cases hfound : ∃ j : Nat, 1 ≤ j ∧ j ≤ 10 ∧ (P j).take 5 ∈ TenEightTenFiveCycleExits.frontierWords
+  · exact hfound
+  · exfalso
+    have noFrontier : ∀ j : Nat, 1 ≤ j → j ≤ 10 →
+        (P j).take 5 ∉ TenEightTenFiveCycleExits.frontierWords := by
+      intro j hlo hhi hmem
+      exact hfound ⟨j, hlo, hhi, hmem⟩
+    obtain ⟨_checked, rows, exits, _partition, _listed, _ranks, closed, noCycle⟩ :=
+      TenEightTenFiveCycleExits.saved_cycle_exit_certificate
+    have phases : ∀ i : Nat, i ≤ 10 → (P i).take 5 = phaseWord i := by
+      intro i
+      induction i with
+      | zero =>
+          intro _hi
+          rw [hstart]
+          rfl
+      | succ i ih =>
+          intro hi
+          have previous : (P i).take 5 = phaseWord i := ih (by omega)
+          have edge5 : LongCompatible ((P i).take 5) ((P (i + 1)).take 5) :=
+            PrefixTruncation.longCompatible_take (hedges i (by omega)) (by decide)
+          have mem := longCompatible_mem_prefixPredecessors edge5
+          rw [previous] at mem
+          rcases (rows (phaseIndex i) ((P (i + 1)).take 5)).mp mem with hn | he
+          · exact hn.trans (next_phase ⟨i, by omega⟩)
+          · rcases (exits (phaseIndex i) ((P (i + 1)).take 5) he).2 with hc | hf
+            · have path8 : BackPath LongCompatible 8
+                  ((P (i + 1)).take 5) ((P (i + 1 + 8)).take 5) :=
+                consecutive_path LongCompatible (fun j => (P j).take 5) (i + 1) 8
+                  (by
+                    intro j _hlo hhi
+                    exact PrefixTruncation.longCompatible_take
+                      (hedges j (by omega)) (by decide))
+              exact False.elim ((closed ((P (i + 1)).take 5) hc).2 _ path8)
+            · exact False.elim (noFrontier (i + 1) (by omega) (by omega) hf)
+    have restricted : ∀ i : Nat, i < 10 → P (i + 1) ∈ TenEightTenFiveCycleSixthLift.sixCyclePredecessors (P i) := by
+      intro i hi
+      unfold TenEightTenFiveCycleSixthLift.sixCyclePredecessors
+      refine List.mem_filter.mpr ⟨longCompatible_mem_prefixPredecessors (hedges i (by omega)), ?_⟩
+      have hleft := phases i (by omega)
+      have hright := phases (i + 1) (by omega)
+      simpa only [hleft, hright, decide_eq_true_eq] using phase_pair ⟨i, hi⟩
+    have path10 := consecutive_path
+      (fun p q : Word => q ∈ TenEightTenFiveCycleSixthLift.sixCyclePredecessors p) P 0 10
+      (by
+        intro i _hlo hhi
+        exact restricted i (by omega))
+    have exactPath : BackPath (fun p q : Word => q ∈ TenEightTenFiveCycleSixthLift.sixCyclePredecessors p)
+        10 ([1,4,5,9,15] ++ [x.val]) (P 10) := by
+      simpa only [Nat.zero_add, hstart] using path10
+    exact noCycle x (P 10) exactPath
+
+#print axioms P196.Actual196NongrowthAdjacency.TenEightTenCycleFrontierEscape.eighteen_step_path_reaches_frontier
+end P196.Actual196NongrowthAdjacency.TenEightTenCycleFrontierEscape

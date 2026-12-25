@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingThirteenLateWidthEleven","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/GrowingThirteenLateWidthEleven.lean.txt","bytes":17011,"sha256":"789e8f27b8b098d4f6e87e9b9f161cd3743f6072c0d82c81f7da6e358ff19924","audit":{"path":"audits/GrowingThirteenLateWidthEleven.lean","bytes":950,"sha256":"680855af415fb09b49579e6c34437bcff18d3c3b059be18218d9e7fa9f2df755"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingThirteenLateWidthEleven.numeric_after_ten_growing_thirteen_width_eleven"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingThirteenZeroZeroOneWidthTenControl","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/GrowingThirteenZeroZeroOneWidthTenControl.lean.txt","bytes":2273,"sha256":"136dfa87b3d06bae0969606a420cee900ee179de227d49a369615919f6e8e224","audit":{"path":"audits/GrowingThirteenZeroZeroOneWidthTenControl.lean","bytes":1168,"sha256":"96ac2e405de589aea04a08a65fc9716b67f8867667c5e7a177e839d271cfd133"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingThirteenZeroZeroOneWidthTenControl.positive_case001_width_ten_control"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -96,7 +96,7 @@ def main():
     result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":1,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module late width-eleven consumer: fifteen accepted imports from original W12 and Clock01 runs, one endpoint, three new native stages; P196 unresolved."}
+            "scope":"Archival one-module Foundation-only positive case001 width-ten control, one endpoint; no P196 verdict."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
@@ -161,10 +161,7 @@ def main():
             for row in manifest["modules"]:
                 module=row["module"];need(re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+",module) is not None,"Invalid module")
                 stem=module.replace(".","/")
-                source_name=row["source"].get("member",row["source"].get("path"))
-                object_name=row["object"].get("member",row["object"].get("path"))
-                need(isinstance(source_name,str) and isinstance(object_name,str) and
-                     source_name.endswith(stem+".lean") and object_name.endswith(stem+".olean"),
+                need(row["source"]["member"].endswith(stem+".lean") and row["object"]["member"].endswith(stem+".olean"),
                      "Module filename mismatch")
                 source,obj=input_file(row["source"]),input_file(row["object"])
                 trace=input_file(row["trace"]) if "trace" in row else None
@@ -184,40 +181,15 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        expected_imports={"P196.Foundations.LychrelDigitSums","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Direct196Nongrowth.OuterOneSupportScalar","P196.Direct196Nongrowth.OuterOneSupportWitness","P196.Direct196Nongrowth.OuterOneSupport","P196.Actual196NongrowthAdjacency.GrowingThirteenPredecessor","P196.Actual196NongrowthAdjacency.SixTwelveSeventeenAncestryClock","P196.Actual196NongrowthAdjacency.GrowingThirteenEarlierHistory","P196.Actual196NongrowthAdjacency.GrowingThirteenNongrowingEarlierProfile","P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth","P196.Actual196NongrowthAdjacency.GrowingThirteenFourCases","P196.Actual196NongrowthAdjacency.GrowingThirteenWidthTen","P196.Actual196NongrowthAdjacency.IncomingFifteenSixFifteenNine","P196.Actual196NongrowthAdjacency.GrowingThirteenSecondHighWidthTwelve","P196.Actual196NongrowthAdjacency.GrowingThirteenClockZeroOneProfile"}
-        need(set(imported)==expected_imports,"Exactly fifteen accepted late-width imports required")
-        prefix="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
-        need(imported[prefix]["identity"][0]=="16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
-             "Frozen PrefixObstruction source changed")
-        for module,source_sha,object_sha in (
-            ("P196.Direct196Nongrowth.OuterOneSupportScalar","7f4a9f43714ce0559a52fadf97b80ae7f2726d43b4b5949abc3be4c64b70eb13","d9296675753264a0611131356af9ecfe186be6b5a3c5203d09ad44d19575e29b"),
-            ("P196.Direct196Nongrowth.OuterOneSupportWitness","9718b4f0fe8902ab627ce45c5b7c05d982ff0ecca1eac20be0de409a327d0310","94210810d50d9c631c000cb4146e67d3a622f6b658011f1d01307300c6670db4"),
-            ("P196.Direct196Nongrowth.OuterOneSupport","f335cfa1484f25fec2423bea2e6e7814a1928a885ad43a283dddbc9596ed2d78","8531ce0a65c054957643da735060fec6f2650e47c6e76e5f51b300591d806afa")):
-            need(imported[module]["identity"]==(source_sha,object_sha,None) and
-                 imported[module]["accepted_key"] is None,
-                 "Original R91 source/object/receipt identity changed")
-        for module,source_sha,object_sha in (
-            ("P196.Actual196NongrowthAdjacency.GrowingThirteenPredecessor","47591567b354a9242b4cfa896de0f6504abaea2d43c7812b92ce1d1856a6879d","9b1f495f4cff5285f45fd81e47ef8de1fc74f8d88d0a0eaac96772eac9acaaf2"),
-            ("P196.Actual196NongrowthAdjacency.SixTwelveSeventeenAncestryClock","c24bd6893d00d5374f5578d1fac3577adc9ae96f48e7da234ce406a700511edf","0a5f4ee7122edddeaa22e0fd633d2f056756fcbee67211d657a2d81f9c9c6c05")):
-            need(imported[module]["identity"]==(source_sha,object_sha,None) and
-                 imported[module]["accepted_key"] is None,
-                 "Original accepted producer source/object/receipt identity changed")
-        for module,source_sha,object_sha in (
-            ("P196.Actual196NongrowthAdjacency.GrowingThirteenEarlierHistory","db0cf757b8c2b2fe532099f3dde2c2ef11e8d68239e221725cdf5bf8ca23a03e","5e5c3165632e8aa51abf716b46332dcc57c4bfd24af7443aa317173a74b117dc"),
-            ("P196.Actual196NongrowthAdjacency.IncomingFifteenSixFifteenNine","9c61fd38f974f5aa16b986d1070518e53f6d2a6c06c88080ebece80ad11719e5","027578c60329110f2d0b348e0f9d5d200b33078c2b318111321d2965aba30b41"),
-            ("P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth","14483d4f7e368fbacfc203bd9b32d57dacc1a3e43898d60552aa43553b4795d0","ca846f5a131124b2e20068a93284ce597fcbabb13105609aa742bef2debf26df")):
-            need(imported[module]["identity"]==(source_sha,object_sha,None) and
-                 imported[module]["accepted_key"] is None,
-                 "Original Clock01 producer identity changed or still pending")
-        for module,source_sha,object_sha in (
-            ("P196.Actual196NongrowthAdjacency.GrowingThirteenNongrowingEarlierProfile","1af0e727317b6ca5b94c5e8553fa3de6544cf5885b7a64b29488ee0de2f12d0a","88d6f4b5dded883069da363037fd96d58ab21f8c45b5ec5c6f7aab5153ae6d9f"),
-            ("P196.Actual196NongrowthAdjacency.GrowingThirteenFourCases","4bac02fe74cf259c7ce171b7170aa957a3a34fa591288a79ab329e851b1eb2af","50874024b49b0f4741644336a68c515897224729d0c020a08b555a9333cdc111"),
-            ("P196.Actual196NongrowthAdjacency.GrowingThirteenWidthTen","097257d6d2459a5e7073521ffad913665f15cfe008efd7c84183cdfc36ddcf44","9cc724644d4f3f921bfa9b8aea81b888a7945b773d2bbd93abeac4dd3e2cbd50"),
-            ("P196.Actual196NongrowthAdjacency.GrowingThirteenSecondHighWidthTwelve","a884d11ebbe11a5c4fad88051a2743c73840b8f1a401e9e407eb6c868b21bd38","24ee7c8b6e153ca971ce80c4a507078df5d71be6311af907e1b2486027e249a7"),
-            ("P196.Actual196NongrowthAdjacency.GrowingThirteenClockZeroOneProfile","7101584db85006420e0fc3a06f33ba458080353a036edb833c26ff99328957c1","193edc185fe0f472273b27d10d5cd45c76f0e98c66b84fdf116737ceca00edf4")):
-            need(imported[module]["identity"]==(source_sha,object_sha,None) and
-                 imported[module]["accepted_key"] is None,
-                 "Original late-width producer source/object identity changed")
+        foundation="P196.Foundations.LychrelDigitSums"
+        need(set(imported)=={foundation},"Exactly one accepted Foundation import required")
+        need(imported[foundation]["identity"]==(
+             "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+             "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+             "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"),
+             "Frozen Foundation source/object/trace changed")
+        need(imported[foundation]["accepted_key"]=="24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+             "Frozen Foundation accepted key changed")
         new={}
         for row in CANDIDATES:
             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")

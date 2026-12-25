@@ -4,7 +4,7 @@ Original decimal196 remains **UNRESOLVED**. Canonical-main integration is pendin
 
 ## Accepted mathematics
 
-**72 endpoints in 32 modules: 56 ancestry endpoints 和 16 controls.** Each accepted endpoint passed strict Lean compilation, official replay of the same object, 和 a full annotated imported type/axiom audit. Accepted dependency objects were neither rebuilt nor replayed. Peer59's work is credited separately.
+**73 endpoints in 33 modules: 57 ancestry endpoints 和 16 controls.** Each accepted endpoint passed strict Lean compilation, official replay of the same object, 和 a full annotated imported type/axiom audit. Accepted dependency objects were neither rebuilt nor replayed. Peer59's work is credited separately.
 
 The latest theorem `GrowingThirteenSecondHighWidthTwelve.numeric_after_six_growing_thirteen_second_high_width_twelve` preserves the same canonical ordinary-history row at time $t-2$: positive seed, $t\ge6$, $c\le1$, paired prefix `[13,5,14,3+9c]` imply $W\ge12$. Source `36b06cd5b612d000ec204741e77288a13af18657`; run `51706200342`; evidence `245152e01f5e1edd846b58370134aa6e99de6aef`. Exact source/object/report pins and all three stage receipts are in `acceptance/growing-thirteen-second-high-width-twelve.json`.
 
@@ -59,3 +59,9 @@ LateWidthEleven run `51713423464` failed during compilation after 96.461 seconds
 Saved graph reader `755390d9f352dfd822848d18a1f7f2745ac971ae` 和 data `a2674d053e97a9aa2374280271f9ceca002f6840` inspect only existing adjacency. The cached reachable graph contains one cyclic component, the known nine-cycle; its 52 external exits partition into 20 with complete finite acyclic cached descendants 和 32 unexpanded frontier words. This is computational evidence, with the full original-row Lean exit certificate under preparation. No global nonreturn or complete S/Q closure is claimed.
 
 Latest retry56 (`51714612353`) confirms that the dependent-width errors are resolved. Compilation stopped after75.809 seconds at three arithmetic goals whose local r/q abbreviations were not aligned. Original evidence `1a1633b12d1f6242104a6f4b5d1aaab7dff67979` retains the exact result/log. Source `7b4a2f58dcac5e18f4fd6439500bf5970652fdcd` adds exactly three definitional `change` lines; independent review `d1ca983f194ec1a9bbad6814b0f2c37ae203a621` passed12 checks. The statement, private helpers, original imports, audit 和 native limits remain unchanged. Acceptance is still pending.
+
+## Accepted later-time width bound
+
+`GrowingThirteenLateWidthEleven.numeric_after_ten_growing_thirteen_width_eleven` is now accepted from original run51715279273/job159868727038, candidate254f915b, evidencec2896c2b. For positive ordinary seed n, t≥10 和 the SAME canonical row at t−2 with paired prefix `[13,5+9a,5+9b,3+9c]`, bits≤1, the width is at least11. Exact source7b4a2f58, object2846352B/SHA1f3d300fb84d3ca437efb08d14dcffd5504fb3dd5ab3b36e2673133a1dd2f84d. Strict compile72.760s, official SAME-object replay3.577s, full imported-type audit0.321s all passed with only the three standard axioms. Complete original receipts: `acceptance/growing-thirteen-late-width-eleven.json`. The two failed attempts remain preserved; zero old imports were rebuilt or replayed.
+
+The complete new cycle-exit source/audit records all9 original phase rows,20 closed roots, their86-node checked rank tree with uniform bound7, 和32 unresolved frontier words. Independent root review passed18 checks; native pending. The separate18-step escape consumer reuses the established PrefixTruncation projection; its actual source, full literal audit, argument, 和 original-object custody request8054377946 are retained. It remains uncompiled.

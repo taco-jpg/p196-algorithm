@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restore the original accepted W12 and Clock01 carriers, without proof execution."""
+"""Restore the original accepted Foundation carrier, without proof execution."""
 import argparse,hashlib,json,pathlib,re,subprocess
 
 def need(ok,message):
@@ -25,8 +25,8 @@ output=pathlib.Path(a.output).resolve()
 output.mkdir(parents=True,exist_ok=True)
 root=pathlib.Path(subprocess.check_output(["git","rev-parse","--show-toplevel"],text=True).strip())
 inputs=json.loads((packet/"inputs.json").read_text())
-need(set(inputs["carriers"])=={"W12","Clock01"},"Exact original W12 and Clock01 carrier scope required")
-locations=json.loads(r'''{"W12":{"commit":"245152e01f5e1edd846b58370134aa6e99de6aef","path":"research/checkpoints/serotine93-ten-eight-ten-ancestry/evidence/run-51706200342-1/actual-evidence.tar.gz"},"Clock01":{"commit":"871b5f195489ba719f541ca0d69abce84766d8e7","path":"research/checkpoints/serotine93-ten-eight-ten-ancestry/evidence/run-51708764232-1/actual-evidence.tar.gz"}}''')
+need(set(inputs["carriers"])=={"r93"},"Exact original Foundation carrier scope required")
+locations=json.loads(r'''{"r93":{"commit":"bd03026980c49efc2207cf46920760c0ecc22ffa","path":"research/checkpoints/serotine93-ten-eight-ten-ancestry/evidence/run-51674673377-1/actual-evidence.tar.gz"}}''')
 receipt={"schema":"r93-exact-carrier-restoration-v1","restored":[],"native_proof_runs":0,
          "accepted_dependency_builds":0,"accepted_dependency_replays":0}
 for name,origin in locations.items():
