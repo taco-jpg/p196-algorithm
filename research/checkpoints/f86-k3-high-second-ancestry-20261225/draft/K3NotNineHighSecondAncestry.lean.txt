@@ -1,0 +1,249 @@
+import P196.Direct196Nongrowth.K3NotNinePredecessorRefinement
+
+/-! SOURCE_ONLY_UNCOMPILED.
+The complete K3_NOT_NINE leaf is retained. On its outer11, second>=11
+subcase, the actual earlier history forces three preceding nongrowth
+steps. Their rows share the original time and active width. The preceding
+growth is derived, not assumed. No retained head is asserted reachable.
+-/
+namespace Direct196Nongrowth.K3NotNineHighSecondAncestry
+open Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization
+open Direct196Nongrowth.OneNineClockFrontier
+open Direct196Nongrowth.K3NotNineHeadRefinement
+open Direct196Nongrowth.K3NotNinePredecessorRefinement
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem canonical_step_columns
+    (n K L : Nat) (a b : Nat → Nat)
+    (ha : Canonical n a K) (hb : Canonical (step n) b L) :
+    nextWidth (columnSum a K) K = L ∧
+    ∀ i, i < L →
+      nextColumns (columnSum a K) K i = columnSum b L i := by
+  obtain ⟨f, hf, hrep⟩ := representation_next n a (columnSum a K) K
+    ha (fun _ _ => rfl)
+  obtain ⟨hw, hcols⟩ := DecimalPrefixObstruction.canonical_columns_agree
+    (step n) f b (nextWidth (columnSum a K) K) L hf hb
+  refine ⟨hw, ?_⟩
+  intro i hi
+  have hi' : i < nextWidth (columnSum a K) K := by omega
+  exact (hrep i hi').symm.trans (hcols i hi')
+
+private theorem nongrowth_front
+    (q : Nat → Nat) (K : Nat) (ha : Admissible K q)
+    (hK : 2 ≤ K) (hc : carry q K = 0) :
+    carry q 1 = 0 ∧
+    nextColumns q K 0 = 2 * q 0 + carry q (K - 1) ∧
+    nextColumns q K 1 =
+      q 1 % 10 + (q 1 + carry q (K - 2)) % 10 ∧
+    carry q (K - 1) = (q 1 + carry q (K - 2)) / 10 := by
+  have hlast := (folded_carry_transition q K 0 (by omega) ha.2.2.2.1).2
+  simp only [Nat.sub_zero, hc] at hlast
+  have hlo : carry q 1 = q 0 / 10 := by simp only [carry, Nat.add_zero]
+  have hzero : carry q 0 = 0 := rfl
+  have hc1 : carry q 1 = 0 := by omega
+  have he0 := next_column_no_overflow q K 0 (by omega) ha.2.2.2.1 hc
+  simp only [Nat.zero_add, Nat.sub_zero, hzero, hc, hc1,
+    Nat.add_zero, Nat.mul_zero] at he0
+  have hidx : K - 1 - 1 = K - 2 := by omega
+  have he1 := folded_emission_no_overflow q K 1 (by omega) ha.2.2.2.1 hc
+  simp only [hc1, Nat.add_zero, hidx] at he1
+  have hpen := (folded_carry_transition q K 1 (by omega) ha.2.2.2.1).2
+  rw [hidx] at hpen
+  exact ⟨hc1, he0, he1, hpen⟩
+
+/-- A growing source with a small successor head has a bounded successor
+second coefficient. The delayed high digit is kept at its actual cut. -/
+private theorem growth_small_head_second_bound
+    (q : Nat → Nat) (K : Nat) (ha : Admissible K q)
+    (hK : 2 ≤ K) (hc : carry q K = 1)
+    (hsmall : nextColumns q K 0 ≤ 5) :
+    nextColumns q K 1 ≤ nextColumns q K 0 + 9 := by
+  have hb0 := ha.2.2.1 0 (by omega)
+  have hhigh := carry_bounded q K ha.2.2.1 (K - 1) (by omega)
+  have hlo : carry q 1 = q 0 / 10 := by simp only [carry, Nat.add_zero]
+  have hlast := (folded_carry_transition q K 0 (by omega) ha.2.2.2.1).2
+  simp only [Nat.sub_zero, hc] at hlast
+  have he0 := next_column_overflow_outer q K (by omega) hc
+  have hq0 : 10 ≤ q 0 := by omega
+  have hc1 : carry q 1 = 1 := by omega
+  have hhead : nextColumns q K 0 = q 0 - 9 := by omega
+  have hdelay := folded_delay_update q K 0 (by omega) ha.2.2.2.1
+  simp only [Nat.zero_add, Nat.sub_zero] at hdelay
+  have he1 := folded_emission_overflow q K 1 (by omega) hc
+  rw [hdelay, hc1] at he1
+  have hm : (q 1 + 1) % 10 < 10 := Nat.mod_lt _ (by decide)
+  omega
+
+private theorem nongrowth_columns_congr
+    (q r : Nat → Nat) (K : Nat)
+    (hq : carry q K = 0) (hr : carry r K = 0)
+    (hag : ∀ i, i < K → q i = r i) :
+    ∀ i, i < K → nextColumns q K i = nextColumns r K i := by
+  intro i hi
+  simp only [nextColumns, hq, hr, if_true, columnSum, reflected]
+  rw [output_congr_upto q r K hag i hi,
+    output_congr_upto q r K hag (K - 1 - i) (by omega)]
+
+/-- Preserve all original alternatives and premises. The conditional
+ancestry uses the SAME actual orbit at t-7,t-6,t-5,t-4,t-3, and exposes
+exact finite-column agreement with the original g. It supplies the three
+previous zero carries required by existing outer-eleven arguments. -/
+theorem full_leaf_high_second_ancestry
+    (t L W : Nat) (d e g : Nat → Nat)
+    (ht : 110 ≤ t)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hfirst : ∀ s, s ≤ t → ¬ Palindrome (orbit 196 s))
+    (hpal : Palindrome (orbit 196 (t + 1)))
+    (hfinal : carry (columnSum d L) L = 0)
+    (hlow : ∀ i, i < L → columnSum d L i ≤ 9)
+    (hg : Canonical (orbit 196 (t - 3)) g W)
+    (hgrow : carry (columnSum g W) W = 1)
+    (hlater : ∀ s, t - 3 < s → s ≤ t →
+      ∀ (f : Nat → Nat) (K : Nat), Canonical (orbit 196 s) f K →
+        carry (columnSum f K) K = 0)
+    (hfull : OneNineClockProfiledRun t L 3 W d e g)
+    (hnine : columnSum e L 1 ≠ 9) :
+    HeadCases (columnSum g W 0) (columnSum g W 1)
+      (columnSum e L 0) (columnSum e L 1) (columnSum d L 0) ∧
+    (columnSum e L 0 = 2 → columnSum e L 1 = 4 →
+      (columnSum g W 2 = 7 ∨ columnSum g W 2 = 16) ∧ columnSum e L 2 = 9) ∧
+    ((columnSum g W 0 = 11 ∧ 11 ≤ columnSum g W 1) →
+      ∃ (p : Nat → Nat) (P : Nat) (u : Nat → Nat),
+        Canonical (orbit 196 (t - 7)) p P ∧
+        carry (columnSum p P) P = 1 ∧ columnSum p P 0 = 10 ∧
+        Canonical (orbit 196 (t - 6)) u W ∧ W = P + 1 ∧
+        columnSum u W 0 = 1 ∧
+        carry (columnSum u W) W = 0 ∧
+        carry (nextColumns (columnSum u W) W) W = 0 ∧
+        carry (nextColumns (nextColumns (columnSum u W) W) W) W = 0 ∧
+        ∀ i, i < W →
+          nextColumns (nextColumns (nextColumns (columnSum u W) W) W) W i =
+            columnSum g W i) := by
+  obtain ⟨hheads, hforward, r, R, hr, hR, hcases, hforced⟩ :=
+    full_leaf_predecessor_refinement t L W d e g
+      ht hcan hfirst hpal hfinal hlow hg hgrow hlater hfull hnine
+  refine ⟨hheads, hforward, ?_⟩
+  rintro ⟨hG0, hG1⟩
+  let A := columnSum r R
+  have hAz : carry A R = 0 := hforced (Or.inl hG0)
+  rcases hcases with ⟨hA1b, hAdeeper, hAG, hbranches⟩
+  have hAd : W = R ∧ A 0 = 5 ∧ 15 ≤ A 1 := by
+    rcases hbranches with hz | ho
+    · rcases hz with ⟨_, hWR, hA0, _, _, _, _, _, hx⟩
+      rcases hx with hx | hx
+      · have hbad := hx.1
+        omega
+      · rcases hx with ⟨_, _, hy⟩
+        rcases hy with hy | hy
+        · rcases hy with ⟨_, _, hbad⟩
+          omega
+        · rcases hy with ⟨hlo, heq⟩
+          exact ⟨hWR, hA0, by omega⟩
+    · have hbad := ho.1
+      omega
+  obtain ⟨hWR, hA0, hA1⟩ := hAd
+  subst R
+  obtain ⟨v, V, hv, hVlower, _⟩ :=
+    DecimalWidthGrowth.numeric196_width_bounds (t - 5)
+  have hV : 3 ≤ V := by omega
+  have hrstep : Canonical (step (orbit 196 (t - 5))) r W := by
+    change Canonical (orbit 196 (t - 5 + 1)) r W
+    rw [show t - 5 + 1 = t - 4 by omega]
+    exact hr
+  obtain ⟨hVW, hBA⟩ := canonical_step_columns
+    (orbit 196 (t - 5)) V W v r hv hrstep
+  let B := columnSum v V
+  have hBad : Admissible V B :=
+    NormalizationBridge.canonical_admissible (orbit 196 (t - 5)) v V hv
+  have hBhead : nextColumns B V 0 = 5 := (hBA 0 (by omega)).trans hA0
+  have hBsecond : nextColumns B V 1 = A 1 := hBA 1 (by omega)
+  have hBz : carry B V = 0 := by
+    rcases actual_overflow_cases v V hv.2.1 with hz | ho
+    · exact hz
+    · have hb := growth_small_head_second_bound B V hBad (by omega) ho
+        (by rw [hBhead]; decide)
+      rw [hBhead, hBsecond] at hb
+      omega
+  have hVW' : V = W := by
+    simpa only [nextWidth, hBz, if_true] using hVW
+  subst V
+  obtain ⟨_, hBout, hBemit, hBpen⟩ := nongrowth_front B W hBad (by omega) hBz
+  have hBhigh := carry_bounded B W hBad.2.2.1 (W - 1) (by omega)
+  have hBdeep := carry_bounded B W hBad.2.2.1 (W - 2) (by omega)
+  have hB1b := hBad.2.2.1 1 (by omega)
+  have hB0 : B 0 = 2 := by omega
+  have hBhigh1 : carry B (W - 1) = 1 := by omega
+  have hB1 : 17 ≤ B 1 := by omega
+  obtain ⟨u, U, hu, hUlower, _⟩ :=
+    DecimalWidthGrowth.numeric196_width_bounds (t - 6)
+  have hU : 3 ≤ U := by omega
+  have hvstep : Canonical (step (orbit 196 (t - 6))) v W := by
+    change Canonical (orbit 196 (t - 6 + 1)) v W
+    rw [show t - 6 + 1 = t - 5 by omega]
+    exact hv
+  obtain ⟨hUW, hCB⟩ := canonical_step_columns
+    (orbit 196 (t - 6)) U W u v hu hvstep
+  let C := columnSum u U
+  have hCad : Admissible U C :=
+    NormalizationBridge.canonical_admissible (orbit 196 (t - 6)) u U hu
+  have hChead : nextColumns C U 0 = 2 := (hCB 0 (by omega)).trans hB0
+  have hCsecond : nextColumns C U 1 = B 1 := hCB 1 (by omega)
+  have hCz : carry C U = 0 := by
+    rcases actual_overflow_cases u U hu.2.1 with hz | ho
+    · exact hz
+    · have hb := growth_small_head_second_bound C U hCad (by omega) ho
+        (by rw [hChead]; decide)
+      rw [hChead, hCsecond] at hb
+      omega
+  have hUW' : U = W := by
+    simpa only [nextWidth, hCz, if_true] using hUW
+  subst U
+  obtain ⟨_, hCout, _, _⟩ := nongrowth_front C W hCad (by omega) hCz
+  have hChigh := carry_bounded C W hCad.2.2.1 (W - 1) (by omega)
+  have hC0 : C 0 = 1 := by omega
+  obtain ⟨p, P, hp, hPlower, _⟩ :=
+    DecimalWidthGrowth.numeric196_width_bounds (t - 7)
+  have hP : 3 ≤ P := by omega
+  have hustep : Canonical (step (orbit 196 (t - 7))) u W := by
+    change Canonical (orbit 196 (t - 7 + 1)) u W
+    rw [show t - 7 + 1 = t - 6 by omega]
+    exact hu
+  obtain ⟨hPW, hDC⟩ := canonical_step_columns
+    (orbit 196 (t - 7)) P W p u hp hustep
+  let D := columnSum p P
+  have hDad : Admissible P D :=
+    NormalizationBridge.canonical_admissible (orbit 196 (t - 7)) p P hp
+  have hDhead : nextColumns D P 0 = 1 := (hDC 0 (by omega)).trans hC0
+  have hDg : carry D P = 1 := by
+    rcases actual_overflow_cases p P hp.2.1 with hz | ho
+    · have hout := (nongrowth_front D P hDad (by omega) hz).2.1
+      have hpos := hDad.2.1
+      omega
+    · exact ho
+  have hDout := next_column_overflow_outer D P (by omega) hDg
+  have hD0b := hDad.2.2.1 0 (by omega)
+  have hD0pos := hDad.2.1
+  have hD0 : D 0 = 10 := by omega
+  have hWP : W = P + 1 := by
+    simpa only [nextWidth, hDg, Nat.one_ne_zero, if_false] using hPW.symm
+  have hTz : carry (nextColumns C W) W = 0 :=
+    (carry_congr_upto _ _ W hCB W (Nat.le_refl W)).trans hBz
+  have hCA : ∀ i, i < W →
+      nextColumns (nextColumns C W) W i = A i := by
+    intro i hi
+    exact (nongrowth_columns_congr (nextColumns C W) B W hTz hBz hCB i hi).trans
+      (hBA i hi)
+  have hRz : carry (nextColumns (nextColumns C W) W) W = 0 :=
+    (carry_congr_upto _ _ W hCA W (Nat.le_refl W)).trans hAz
+  have hCG : ∀ i, i < W →
+      nextColumns (nextColumns (nextColumns C W) W) W i = columnSum g W i := by
+    intro i hi
+    exact (nongrowth_columns_congr (nextColumns (nextColumns C W) W) A W
+      hRz hAz hCA i hi).trans (hAG i hi)
+  exact ⟨p, P, u, hp, hDg, hD0, hu, hWP, hC0, hCz, hTz, hRz, hCG⟩
+
+#print axioms full_leaf_high_second_ancestry
+end Direct196Nongrowth.K3NotNineHighSecondAncestry
