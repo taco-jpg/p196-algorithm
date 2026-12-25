@@ -1,0 +1,3 @@
+# P196 continuation checkpoint
+
+P196 remains UNRESOLVED; canonical accepted count131. This checkpoint includes the full resumable state, standalone center obstruction, unchanged-type thin consumer, exact local proof objects, logs and strict-source repair evidence. The standalone center and repaired ordinary prefix both pass local compile/SAME-object replay/full-type audit. These local runs retain the explicit incomplete full-runtime binding and do not replace canonical verification. Original frozen18 R1 is still running. OrdinaryPrefix R1 candidate55097758 awaits independent final binding and Root activation. Exact sources and all original failure records remain accessible. Follow manifest.json and the complete source manifest.
