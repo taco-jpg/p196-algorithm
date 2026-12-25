@@ -1,0 +1,175 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+Complete finite regular-six source arithmetic modulo eleven.
+This source proves necessary carry-mask restrictions from an explicit whole
+symmetric word and its supplied complete-value residue. Native verification pending.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapRegularSixModEleven
+
+open DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+private theorem ten_power_mod_eleven (n : Nat) :
+    10^n % 11 = if n%2 = 0 then 1 else 10 := by
+  have h := congrArg (fun x => x%11) (AstraModular.ten_pow_mod99 n)
+  change (10^n%99)%11 = (if n%2 = 0 then 1 else 10)%11 at h
+  rw [Nat.mod_mod_of_dvd _ (by decide : 11 ∣ 99)] at h
+  by_cases hn : n%2 = 0 <;> simpa [hn] using h
+
+private theorem add_multiple_eleven (x y : Nat) :
+    (x+11*y)%11 = x%11 := by
+  rw [Nat.add_mod, Nat.mul_mod]
+  simp only [Nat.mod_self, Nat.zero_mul, Nat.zero_mod,
+    Nat.add_zero, Nat.mod_mod]
+
+private theorem linear_mod_eleven_congr (a b x y : Nat)
+    (h : x%11 = y%11) :
+    (a+b*x)%11 = (a+b*y)%11 := by
+  have hx : (a+b*x)%11 = (a%11+(b%11*(x%11))%11)%11 := by
+    rw [Nat.add_mod, Nat.mul_mod]
+  have hy : (a+b*y)%11 = (a%11+(b%11*(y%11))%11)%11 := by
+    rw [Nat.add_mod, Nat.mul_mod]
+  exact hx.trans ((congrArg
+    (fun z => (a%11+(b%11*z)%11)%11) h).trans hy.symm)
+
+private theorem odd_outer_pair_mod_eleven
+    (q : Nat → Nat) (L c : Nat)
+    (hodd : L%2 = 1) (h0 : q 0 = c) (hhigh : q (L+1) = c) :
+    value q (L+2)%11 =
+      (2*c+10*value (fun i => q (i+1)) L)%11 := by
+  have hp : 10^(L+1)%11 = 1 := by
+    have h := ten_power_mod_eleven (L+1)
+    have he : (L+1)%2 = 0 := by omega
+    simpa only [if_pos he] using h
+  have hv : value q (L+2) =
+      q 0+10*value (fun i => q (i+1)) L+q (L+1)*10^(L+1) := by
+    change value q (L+1)+q (L+1)*10^(L+1) = _
+    rw [value_shift]
+  rw [hv, h0, hhigh]
+  have hm : (c*10^(L+1))%11 = c%11 := by
+    rw [Nat.mul_mod, hp]
+    simp only [Nat.mul_one, Nat.mod_mod]
+  calc
+    (c+10*value (fun i => q (i+1)) L+c*10^(L+1))%11 =
+        ((c+10*value (fun i => q (i+1)) L)%11+
+          (c*10^(L+1))%11)%11 := Nat.add_mod _ _ _
+    _ = ((c+10*value (fun i => q (i+1)) L)%11+c%11)%11 := by rw [hm]
+    _ = (c+10*value (fun i => q (i+1)) L+c)%11 := (Nat.add_mod _ _ _).symm
+    _ = (2*c+10*value (fun i => q (i+1)) L)%11 := by
+      congr 1
+      omega
+
+private def coreResidue (A B D E F : Nat) : Nat :=
+  7+4*(A+D+F)+7*(B+E)
+
+/-- Exact thirteen-coefficient core. The positive identity avoids signed
+subtraction and concerns the complete core, including its reflected half. -/
+private theorem core_thirteen_mod_eleven
+    (q : Nat → Nat) (A B D E F : Nat)
+    (hs : ∀ i, i < 13 → q i = q (13-1-i))
+    (h0 : q 0 = 14)
+    (h1 : q 1 = 3+9*A) (h2 : q 2 = 4+9*B)
+    (h3 : q 3 = 1+9*D) (h4 : q 4 = 8+9*E)
+    (h5 : q 5 = 5+9*F) (h6 : q 6 = 6) :
+    value q 13%11 = coreResidue A B D E F%11 := by
+  have h7 : q 7 = 5+9*F := by
+    simpa only [Nat.reduceSub, h5] using hs 7 (by decide)
+  have h8 : q 8 = 8+9*E := by
+    simpa only [Nat.reduceSub, h4] using hs 8 (by decide)
+  have h9 : q 9 = 1+9*D := by
+    simpa only [Nat.reduceSub, h3] using hs 9 (by decide)
+  have h10 : q 10 = 4+9*B := by
+    simpa only [Nat.reduceSub, h2] using hs 10 (by decide)
+  have h11 : q 11 = 3+9*A := by
+    simpa only [Nat.reduceSub, h1] using hs 11 (by decide)
+  have h12 : q 12 = 14 := by
+    simpa only [Nat.reduceSub, h0] using hs 12 (by decide)
+  have hv : value q 13 = coreResidue A B D E F+
+      11*(1303805143767+81818181826*A+8181818263*B+
+        818182636*D+81826363*E+8263636*F) := by
+    simp only [value, h0, h1, h2, h3, h4, h5, h6,
+      h7, h8, h9, h10, h11, h12, Nat.reducePow, coreResidue]
+    omega
+  rw [hv, add_multiple_eleven]
+
+private theorem nine_shell_involution (x : Nat) :
+    (18+10*(18+10*x))%11 = x%11 := by
+  have he : 18+10*(18+10*x) = x+11*(18+9*x) := by omega
+  rw [he, add_multiple_eleven]
+
+private theorem prefix_eighteen_zero_identity (x : Nat) :
+    (36+10*(10*x))%11 = (3+x)%11 := by
+  have he : 36+10*(10*x) = (3+x)+11*(3+9*x) := by omega
+  rw [he, add_multiple_eleven]
+
+/-- Every actual nine shell is retained; its parity is the parity of its
+number of symmetric pairs, not a count of selected non-nine entries. -/
+private theorem neutral_core_mod_eleven
+    (n : Nat) (q : Nat → Nat) (A B D E F : Nat)
+    (hs : ∀ i, i < 2*n+13 → q i = q (2*n+13-1-i))
+    (hpre : ∀ i, i < n → q i = 9)
+    (h0 : q n = 14)
+    (h1 : q (n+1) = 3+9*A) (h2 : q (n+2) = 4+9*B)
+    (h3 : q (n+3) = 1+9*D) (h4 : q (n+4) = 8+9*E)
+    (h5 : q (n+5) = 5+9*F) (h6 : q (n+6) = 6) :
+    value q (2*n+13)%11 =
+      (if n%2 = 0 then coreResidue A B D E F
+        else 18+10*coreResidue A B D E F)%11 := by
+  induction n generalizing q with
+  | zero =>
+      change value q 13%11 = coreResidue A B D E F%11
+      exact core_thirteen_mod_eleven q A B D E F hs h0 h1 h2 h3 h4 h5 h6
+  | succ n ih =>
+      let q' : Nat → Nat := fun i => q (i+1)
+      have hs' : ∀ i, i < 2*n+13 → q' i = q' (2*n+13-1-i) := by
+        intro i hi
+        have h := hs (i+1) (by omega)
+        have ix : 2*(n+1)+13-1-(i+1) = (2*n+13-1-i)+1 := by omega
+        simpa only [q', ix] using h
+      have hpre' : ∀ i, i < n → q' i = 9 := by
+        intro i hi
+        exact hpre (i+1) (by omega)
+      have h0' : q' n = 14 := h0
+      have h1' : q' (n+1) = 3+9*A := by
+        simpa only [q', Nat.add_assoc] using h1
+      have h2' : q' (n+2) = 4+9*B := by
+        simpa only [q', Nat.add_assoc] using h2
+      have h3' : q' (n+3) = 1+9*D := by
+        simpa only [q', Nat.add_assoc] using h3
+      have h4' : q' (n+4) = 8+9*E := by
+        simpa only [q', Nat.add_assoc] using h4
+      have h5' : q' (n+5) = 5+9*F := by
+        simpa only [q', Nat.add_assoc] using h5
+      have h6' : q' (n+6) = 6 := by
+        simpa only [q', Nat.add_assoc] using h6
+      have hin := ih q' hs' hpre' h0' h1' h2' h3' h4' h5' h6'
+      have hlo : q 0 = 9 := hpre 0 (by omega)
+      have hhi : q ((2*n+13)+1) = 9 := by
+        have h := hs 0 (by omega)
+        have ix : 2*(n+1)+13-1-0 = (2*n+13)+1 := by omega
+        rw [ix, hlo] at h
+        exact h.symm
+      have hw : 2*(n+1)+13 = (2*n+13)+2 := by omega
+      have hp := odd_outer_pair_mod_eleven q (2*n+13) 9
+        (by omega) hlo hhi
+      have hout : value q (2*(n+1)+13)%11 =
+          (18+10*value q' (2*n+13))%11 := by
+        simpa only [hw, q'] using hp
+      have hm := linear_mod_eleven_congr 18 10
+        (value q' (2*n+13))
+        (if n%2 = 0 then coreResidue A B D E F
+          else 18+10*coreResidue A B D E F) hin
+      rw [hout, hm]
+      by_cases hn : n%2 = 0
+      · have hn1 : (n+1)%2 ≠ 0 := by omega
+        simp only [if_pos hn, if_neg hn1]
+      · have hn1 : (n+1)%2 = 0 := by omega
+        simp only [if_neg hn, if_pos hn1]
+        exact nine_shell_involution (coreResidue A B D E F)
+
+end P196.Actual196NongrowthAdjacency.ZeroGapRegularSixModEleven
