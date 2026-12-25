@@ -53,7 +53,7 @@ PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
 ADAPTER_SHA="728ba3a199d6aa506a8d4cb83e15c3902930156197f1cac152dfc05f0e00d1dd"
 ADAPTER_BYTES=17907
-TARGET_DESCRIPTOR_SHA="d3bbe55802fd86de5a26747c1073700e4c790a119d47e36b246102482649b5d2"
+TARGET_DESCRIPTOR_SHA="a891604ab68e813f09dc494ecf36273e5ef5878d622193a11ab9424eaadedd6d"
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
   "bytes": 9823,
@@ -256,7 +256,8 @@ def preflight():
     if scope["independent_control_review"] is not None:
         control_reviews.append(("independent",scope["independent_control_review"]))
     commits={scope["source_commit"],scope["activation_base"]}
-    commits.update(t[role+"_origin_commit"] for t in scope["targets"] for role in ("source","audit"))
+    commits.update(t[role+"_transport"]["commit"] if index==0 else t[role+"_origin_commit"]
+        for index,t in enumerate(scope["targets"]) for role in ("source","audit"))
     commits.update(pin["commit"] for pin in reviews)
     commits.update(pin["commit"] for _,pin in control_reviews)
     for commit in sorted(commits):
@@ -321,7 +322,17 @@ def preflight():
         for role in ("source","audit"):
             path=ROOT/relative(target[role+"_path"])
             check(path,target[role+"_sha256"],target[role+"_bytes"])
-            origin=target[role+"_origin_commit"]+":"+str(relative(target[role+"_origin_path"]))
+            if index==0:
+                transport=target[role+"_transport"]
+                assert set(transport)=={"commit","path","bytes","sha256","git_blob"}
+                assert is_hex(transport["commit"],40)
+                assert transport["bytes"]==target[role+"_bytes"]
+                assert transport["sha256"]==target[role+"_sha256"]
+                assert transport["git_blob"]==target[role+"_git_blob"]
+                origin=transport["commit"]+":"+str(relative(transport["path"]))
+            else:
+                assert role+"_transport" not in target
+                origin=target[role+"_origin_commit"]+":"+str(relative(target[role+"_origin_path"]))
             assert git("rev-parse",origin).decode().strip()==target[role+"_git_blob"]
             assert git("show",origin)==path.read_bytes()
         body=(ROOT/target["source_path"]).read_text()
