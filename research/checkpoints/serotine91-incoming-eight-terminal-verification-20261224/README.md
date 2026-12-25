@@ -1,6 +1,6 @@
 # Incoming width-eight terminal verification packet
 
-This inactive packet verifies only `P196.Direct196Nongrowth.FixedIncomingEightTerminalCuts`: one new module, three endpoints, and three native stages. The source and complete imported type examples are copied byte-for-byte from `82359c22cabf3bea3e7037acc542a12fe073c5c0`. Independent full source/API/type/saved-data review passed; no target compilation has occurred.
+This inactive packet verifies only `P196.Direct196Nongrowth.FixedIncomingEightTerminalCuts`: one new module, three endpoints, and three native stages. The source is the reviewed eight-case finite proof partition from `488535c8be69cf30986ea1a81915c2300df2a29b`; all three original imported types and audit bytes are unchanged. The original run51717909367 failed strict compilation after204.388894425 seconds with an out-of-memory panic under8GiB/1200s. Its declaration location is unknown. That attempt has zero acceptance and no replay/audit. The partition successor has not run; limits are unchanged.
 
 ## Mathematical scope
 
