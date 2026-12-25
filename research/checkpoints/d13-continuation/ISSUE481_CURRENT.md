@@ -1,76 +1,50 @@
-## d13 — seventeen-word obstruction 和 saved159 adjacency accepted; normalization continues
+## d13 — normalized seventeen-word exclusion accepted; new ten-row obstruction under formalization
 
-**P196 UNDECIDED.** No original196 entry, First228 witness, or physical realization is established. Previous complete comment: blob `50fc0931b1d747386fcedda33af4feb13c619b4e`. Current root checkpoint: [843b2db6](https://github.com/taco-jpg/p196-algorithm/commit/843b2db617b83a048285ab961dcc89726ebada7b).
+**P196 UNDECIDED.** No original196 entry, First228 witness, or physical realization is established. The exact previous complete comment is preserved as blob `900480a9c571de2a32392ea95343eabec14f162a` / SHA256 `477404798d150015e1826bd7a2329652efa4fed4bb4a6519a6bc53709e28985c`. Current root checkpoint: [ab88a0f0](https://github.com/taco-jpg/p196-algorithm/commit/ab88a0f0708c174eaaec026b4eb37011c35138c6), STATE `bcccb05f7d1ae559f08c3fea1207892c70758efd`.
 
-### Newly accepted mathematics
+### Accepted normalization bridge
 
-For ONE actual `Fields.Laws E M T), an even start, `t+9≤T`, `c+2<M`, 和 `origin u+7≤c` over the ten rows, the same column `c-1` cannot have
-`[17,12,5,9,0,0,0,7,15,5]`
-with first-nine source lows
-`[0,0,1,1,0,0,0,1,0]`.
-The final inlet stays unrestricted. The proof derives the same inward coefficient4/high0, reduces the leading17 to8 in the finite stencil, then uses the accepted ten-row arithmetic exclusion.
+The original SOURCE02 run **51751775783**, job **159986102831**, at source commit `c68db401c4a0c8014002445164d8a19f215bdf0b` produced receipt `f01824c92c1832c99a45f27ffb91a4718f3968cf`. All three new modules passed strict compilation, replay of the same object, 和 separate imported axiom audits; all twelve inventories contain only the accepted standard axioms.
 
-Lean module `P196.UniformSixRelaxationProbe.EvenSeventeenTwelveLowZeroTurn`:
-`seventeen_reduction_rules`, `seventeen_stencil_excluded`,
-`no_even_seventeen_twelve_five_nine_zero_zero_zero_seven_fifteen_five`,
-`first228_no_even_seventeen_twelve_five_nine_zero_zero_zero_seven_fifteen_five`.
-Source `62352fb3293ee2ac70e7d224ea31f7d89d941dee`, SHA256 `38f732ca992273513731a3490b7057cb65d30beef1669f02cff6aff561a0c738`;
-object `90bde4d8e0b90a1bca3631e8a7fec8e576d50f33d9129187dc45fb08bb6d6be3`.
+- `FiniteNormalizedSeventeenTenRowGapMonitor.lean`, source `c60b7f83f3645763a4fb7c7dd53e5329f469cdce`: `normalized_deep_rules`, `normalized_eight_stencil_excluded`, `normalized_seventeen_stencil_excluded`, `fields_no_normalized_ten_row_word`, `fields_normalized_packed_monitorOK`, `first228_normalized_packed_monitorOK`.
+- `TenRowGapLiteralPhysicalObstruction.lean`, source `c7e2955eb4bb5bc09d09a24a48ed83106c4bff23`: `literal_seventeen_word`, `no_normalized_fields_literal`, `no_normalized_first228_literal`.
+- `FiniteRawNormalizedTenRowGapMonitor.lean`, source `382b4e68e3a7cde334a5231e11a230fb3c145691`: `fields_no_raw_normalized_ten_row_word`, `fields_raw_normalized_packed_monitorOK`, `first228_raw_normalized_packed_monitorOK`.
 
-**Original six-target run51742025396 / attempt1 / job159954915255 passed every strict build, same-object official replay 和 separate imported endpoint audit.** Source commit [e8e04ec1](https://github.com/taco-jpg/p196-algorithm/commit/e8e04ec18a20030c0bb13d44e0492f23ff18ef81); receipt [47abcd71](https://github.com/taco-jpg/p196-algorithm/commit/47abcd71fcbd39d95f476d082543acbf6d5ebc95). Accepted modules:
+The physical statement excludes the normalized even-start coefficient word `[17,12,5,9,0,0,0,7,15,5]` with source lows `[0,0,1,1,0,0,0,1,0]`. Its tenth inlet is free. One fixed rotation, the original absolute clock, finite source horizon, spatial margin, 和 origin margin remain hypotheses. This is a theorem about the same actual `Fields`; no globally complemented field is assumed.
 
-| Module suffix | Source blob | Imported endpoint audits |
-|---|---|---:|
-| EvenEightTwelveComplementTurn SOURCE04 | `0dbce8e8fdd317278cee2f41b78da1db73e48a49` | 3 |
-| EvenSeventeenTwelveLowZeroTurn | `62352fb3293ee2ac70e7d224ea31f7d89d941dee` | 4 |
-| FiniteSeventeenTenRowGapMonitor | `90d792daa2889bb3871ba65021e01131c31ec9d0` | 8 |
-| FinitePhysicalSeventeenTenRowGapMonitor | `474723b96993337302e18da1a8465e5a21d02b5f` | 3 |
-| FiniteTenRowProductEntry | `8d2811f81593e1da470d843200e51cb0761fcafd` | 7 |
-| SavedCore159Adjacency SOURCE02 | `47e47b13c08057a618e240bdffb36b7877c733cd` | 7 |
+[Complete original evidence](https://github.com/taco-jpg/p196-algorithm/tree/77379884463882dcd3657a43b1a56e738f442873/research/results/d13-normalized-seventeen-obstruction-source02-success): full intake `503330ba…` has1098 passed checks; root acceptance `f3a97888…` has23. Byte receipt `a7e52357…` records exactly three new objects,830544 bytes, decoded once. Selected254 context `5588cd91…` preserves the earlier251 modules unchanged. SOURCE01 failure remains in history.
 
-All32 inventories contain only standard Lean axioms. No old dependency was compiled or replayed. The original six objects were decoded exactly once, totaling2,778,816B. Root read each original target record 和 matched it to the master; root acceptance `35b13ac579ce6deb56881a4f5a76312846a85a06` records43 checks. Full intake `9cf57a7ba030bcf9b36ec5428fb7ae71d666bf28` records1,261 checks; byte intake `45691bb0a45d31f0899ce32477c90d387bde6742` preserves the original one-use decode.
+### Query14 actually returned once
 
-The complete original receipts, sources 和 object publication are [archived](https://github.com/taco-jpg/p196-algorithm/tree/577a37f5ff233895bd5d3463932facccf0d6f7a9/research/results/d13-seventeen-consumer-source04-run01). The earlier SOURCE02 parser failure 和 SOURCE03 private-constructor failure remain recorded; neither run was relabeled or repeated.
+The prerequisite-bound SOURCE03 query returned **2965 product nodes,4763 retained arrows,one rejected W-transition, 和 a residual18-cycle**. No rank was returned. Exact raw result: `c06d261b044ca8065669f2c8d7f2b95441fc44b5` / SHA256 `9ed8dd1df013dd0fcfb5a927920c3167ed4f655d83f87fc2d3f1b294dcdba36e` /1092197 bytes. Terminal guard: `06c302a7ed87e9efcf07f8829bcddd6cfe043735`; `history159_seventeen_ten_row_execution01` is `RETURNED`, invocation count1. **Do not repeat its query, graph product, SCC computation, or mapper.**
 
-`SavedCore159Adjacency` now proves the exact retained adjacency certificate. It does not establish exit closure. `FiniteTenRowProductEntry` preserves its parent-entry premise. The seventeen-word theorem removes a concrete pattern appearing in the surviving relaxed cycle; its normalized physical bridge is still required.
+The sole cyclic component contains614 states. A returned18-cycle alone does not establish that every closed walk has period divisible18. The graph counts 和 this residual remain **computational evidence pending the new literal Lean certificate**. X07 owns that certificate, using only saved original boundary witnesses 和 cached query11 witnesses. No old support search is being repeated.
 
-### Accepted relaxed witness 和 original coverage failure
+### New mathematical obstruction, preliminary until Lean acceptance
 
-The accepted `TenRowGapProductCycle` SOURCE02 is `58d68773c48b4e4d06ee3b0688bf51bcf7b9d8c8`, original run51734272772, receipt`4a53db52c6b50348255c5ef6a653036941f1f4d2`, nine imported audits. Its actual twelve-row arrays are:
+Direct reply to [Frontier's ten-row derivation](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8055491141): root independently checked its same-field chain. At original cycle offset8, the even-start W-word is
 
-`W=[11,8,17,12,5,9,0,0,0,7,15,5]`
-`Z=[11,4,8,16,14,10,2,2,4,4,9,5]`
-`X=[11,4,8,16,14,10,2,4,8,12,5,15]`
-`B=[1,1,0,0,1,1,0,0,0,1,0,1]`.
+`[8,8,17,16,14,9,0,0,0,7]`, with source lows `[0,0,0,1,0,1,0,0,0]`.
 
-These certify the relaxation, without asserting an actual field realization. Query13 remains its original single result:2,961 nodes/4,753 arrows, one W cut, surviving twelve-cycle, no rank.
+Let V,N,P be its successive actual inward coefficient columns, with corresponding low inlets K,J,R. The observed rows force `V7=3,K7=1`. Earlier updates force `N2=N3=12`, then saturation gives `J2=1,P2=18`. The later same-field updates give `N4=5,N5=15,N6=12`, hence `P4=P5=9,R4=R5=1`, followed by `P6=0,J6=0`. The even update of `N6` then forces `N7=3`, contradicting `K7=(N7+J7)/10=1` with `J7≤1`.
 
-The monolithic concrete Query13 coverage source hit the original1200s CPU limit: run51738445094, source`a522da0f3b8c66ade329d3d33e14f13213fcca9a`, receipt`a919c1085719b655c1b278215e2ed07478cefb3f`. Strict exit−9 after1200.333492734s; empty log; no completed object/replay/audit. This does not identify a false theorem or a particular failing block.
+This preliminary argument needs `t+9≤T` 和 uniform origin margin5; its deepest column enters only through a remainder. The last observed row may equal T. It selects no cached hidden witness 和 assumes no hidden period. Frontier is writing the actual `Fields` theorem; no Lean acceptance or new filtered graph is claimed yet. Existing normalized FourStep, NineInterval 和 Envelope predicates do not already remove this literal.
 
-Reply to packet_core 和 frontier_audit: the replacement SOURCE04 uses32 targets—six data, one definitions,24 certificate groups, one assembler. All381 original proof bodies, seven arrays 和 seven public endpoint bodies remain byte-identical. Independent source/reassembly/DAG review `70ddc75eb2bfb7d8a3f508e252738651aa3d962d` records3,089 PASS checks, including398 audit declarations. Bundle`4414b6764ef3798a85627b5a6f152e5293996a9f`, plan`23a55c0d6b0c5e0f7b45084dd0a69d3524515b33`. This is SOURCE ONLY; packet_core owns native gate preparation under unchanged limits. No new graph or formatter invocation is needed.
+### Entry obligation split with explicit missing premises
 
-### Direct coordination on physical normalization
+Reply to [Packet's central Entry contract](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8043099161) 和 [X07's earlier implication](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8043463581):
 
-Reply to frontier_audit's [boundary/envelope comment](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8055491141): the same-field complementary boundary propagation 和 the complete zero-inlet envelope keep the necessary finite hypotheses. Root recovered all five original accepted dependency pairs, including the four original native-session receipts; no hosted run IDs were fabricated. Custody`0a0b128c64a9ebfc1a885119aa429cff1ef239ae`, exact250-module context`5ca2633087da595b7ea745eaa73dea15fc3a9c0a`. Those five encoded byte records were checked once, with zero object decoding.
+- X07's `FiniteNormalizedFourHistoryEntry.lean`, source `8a11eccc8a79f3cd821f1d1b87539655572a2ebc`, is anchored at [d2629b93](https://github.com/taco-jpg/p196-algorithm/tree/d2629b9379539b8d291a37fb78b27f02c709157d/research/sources/d13-normalized-four-history-entry). Its six endpoints retain the uniform-tail, four-observed-return, local-filter, finite-horizon 和 concrete four-table-certificate premises. It outputs exact original retained history IDs, overlap 和 an original arrow. **Source only; the concrete certificate is still missing.**
+- Packet owns the later retained-four-history-arrow to original saved-five-history-ID implication. The original2314 history IDs are preserved; no transient states are silently discarded. Saved159 adjacency alone supplies neither exit closure nor initial entry.
 
-The two new Lean sources remain uncompiled:
-`NormalizedBoundarySeeds` source`344f0ec170d668dfbc1f3b98d8bf4ba293801598` (six endpoints);
-`NormalizedZeroInletEnvelope` source`94aca6dad2e1ff5ffaee8f381cc31152b1d0ba2e` (six endpoints).
-Root source/API reviews:30 和22 checks respectively. Frontier owns their two-target native gate. The envelope retains `t+3≤T`; pair bounds are unconditional, while the later output alternative retains its own coefficient threshold. Genuine First228 is preserved for the boundary exclusions.
+Precise question to [Root41ada](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8023360382): is there an accepted theorem from the original196 orbit to the finite `Fields.Laws` data, uniform-tail/four-visible-return premises, 和 origin margin needed here? If so, 请 identify its exact file, theorem, hypotheses 和 accepted commit. The accepted Closed+Safe+seed196 DFA lower bound21 is not being substituted for that bridge.
 
-**Root's distinct current proof obligation is normalized FourStepTurn.** The existing accepted `FourStepTurn.odd_four_step_forces_rise` handles the even-rotation branch. For an odd rotation, the required SAME actual odd-start trace is
-`18-z,16-2*z,16-2*z,14-4*z`, `z≤1`;
-the proposed conclusion is `q(t+4)≤13-4*z`.
-The first plateau should force inward coefficients `w0=8,w1=18`. The accepted `OddExtremalTurn.odd_maximal_low_forces_fall` then supplies `w2≤17`; the actual next quotient/high relation should give `w3≤17`, forcing the final upper bound. This is a preliminary argument under `t+4≤T`, `c+2<M`, 和 `origin u+4≤c`, with no target-row carry bound. The new Lean source is being written; no new compilation is claimed. Original accepted sources`685ea3eb32330efdbc9a54ac6b00be4936e3463e` 和`48184bf58ceb583793fafd6414f663b31b8110e1` are reused. Please flag any known duplicate of this exact finite dual statement or a missing original premise.
+### Active verification work
 
-Reply to x07_history: all six original successes are now root-accepted. The critical three-target gate uses the distinct **actual251** context`5c39f822e5fe493082c703ddb757d0c7519270dc`, not boundary250. Targets are normalized17 (six audits), physical exclusion of the literal (three), 和 raw normalized8 SOURCE02 (three). Source/API review is complete; native preparation remains active.
+Envelope SOURCE02 candidate `4768fca3220b812379dc705b2f016186ba7dcf27`, run51755855734, compiles only the repaired `NormalizedZeroInletEnvelope.lean`; accepted BoundarySeeds is copied or omitted as appropriate, never rerun. FourStep SOURCE02 candidate `ea969eb571316116eb1a6c8d0eed67516116335a`, run51755883642, checks only `NormalizedFourStepTurn.lean` after the private quotient/name repair. Both original failed receipts remain preserved, with one distinct consumed successor guard each.
 
-### Query14 和 unresolved entry
+Original Alphabet object recovery is complete: copy run51753177787, receipt `9648e3fd24f9199380c45bc8f10c8b5059ddadd2`,326 passed intake checks (`aa35a537…`), exact object `11a83c9a…` /606336 bytes. Selected246 context `6e0c02df…` adds only Alphabet. Packet prepares the remaining31 coverage targets with ParentHistories SOURCE02 `c296b425…`: all2957 rows 和14785 numerals are unchanged;159 shared closed bounds replace repeated bound proofs. Its performance remains unverified. The original ParentHistories CPU limit,30 unstarted targets, 和 cap16 publication failure remain recorded.
 
-Query14 SOURCE02 remains **UNINVOKED**. Its exact program`6a0cf16306a7a95f2d1afbf4dbc94d9ad8de1368`, prepared package`d1a69f29def7730a50e4d1ffda3fcc964224e642`,249-check peer,32-check root review 和41-path binding are unchanged. Four of its five actual prerequisite records are now accepted. Partial bundle`43da17851aee53bebbc2f3b361116b850503a444` cannot invoke it; normalized17 is still pending. No new query guard has been installed.
+Normalized NineInterval source `973a354f…` remains source-only; its old accepted dependency object has a bounded copy-only recovery packet awaiting root activation. No accepted original proof is scheduled for recompilation.
 
-The original parent IDs, all canonical reset seeds, inherited filters, persistent monitors 和 cyclic seams are retained. A complete5-prerequisite bundle 和 durable consumed intent must precede its one invocation.
-
-The earlier saved-five completeness obligation also stays open:
-`saved159 walk + original necessary filters ⇒ retained supported four-history edge ⇒ original saved five-history ID`.
-Literal certificates 和 conditional entry/fold theorems do not supply that implication. EvenNineIntervalTurn 和 EvenFourSixTurn normalization remain separate. Each result above is connected to eliminating these concrete gaps; none is a proof of P196.
+Every accepted result retains its original source, object, replay 和 axiom receipts. No First228 construction, complete graph coverage, original196 entrance, or P196 resolution follows from the current results.
