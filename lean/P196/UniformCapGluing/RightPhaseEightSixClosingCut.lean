@@ -121,9 +121,14 @@ private theorem high8_early (x y : Nat) (hx : x=8 ∨ x=9)
 
 private theorem high14_upper (x y : Nat) (hx : x≤18)
     (h : HighPairAllowed 14 x y) : y≤14 := by
-  simp only [HighPairAllowed,highPairOutputs,List.mem_cons,List.not_mem_nil,or_false,
-    highPairValue] at h
-  rcases h with h|h|h|h <;> omega
+  have b0 : x/10≤1 := by omega
+  have b1 : (x+1)/10≤1 := by omega
+  rcases carry_cases (x/10) b0 with c0|c0 <;>
+    rcases carry_cases ((x+1)/10) b1 with c1|c1
+  all_goals
+    simp only [HighPairAllowed,highPairOutputs,List.mem_cons,List.not_mem_nil,or_false,
+      highPairValue,Nat.reduceAdd,Nat.reduceDiv,Nat.add_zero,c0,c1,Nat.reduceMod] at h
+    rcases h with h|h|h|h <;> omega
 
 private theorem low10_bound (x y : Nat) (hx : x≤14)
     (h : LowJointAllowed 10 x 2 y) : y≤10 := by
@@ -139,9 +144,14 @@ private theorem low4_head17 (x : Nat) (hx : x≤18)
 
 private theorem high2_to_eight (x : Nat) (hx : x≤10)
     (h : HighPairAllowed 2 x 8) : x=6 := by
-  simp only [HighPairAllowed,highPairOutputs,List.mem_cons,List.not_mem_nil,or_false,
-    highPairValue] at h
-  rcases h with h|h|h|h <;> omega
+  have b0 : x/10≤1 := by omega
+  have b1 : (x+1)/10≤1 := by omega
+  rcases carry_cases (x/10) b0 with c0|c0 <;>
+    rcases carry_cases ((x+1)/10) b1 with c1|c1
+  all_goals
+    simp only [HighPairAllowed,highPairOutputs,List.mem_cons,List.not_mem_nil,or_false,
+      highPairValue,Nat.reduceAdd,Nat.reduceDiv,Nat.add_zero,c0,c1,Nat.reduceMod] at h
+    rcases h with h|h|h|h <;> omega
 
 private theorem low10_to_six (x : Nat) (hx : x≤18)
     (h : LowJointAllowed 10 x 2 6) : x=12 := by
