@@ -1,31 +1,31 @@
-# Fixed Head312 / fourth-incoming 2-module / 4-endpoint gate
+# Head312 / fourth-incoming / head74 support extension
 
-Status: **UNFROZEN; complete inactive controller; independent root control review pending.**
+Status: **UNFROZEN; complete inactive3-module /6-endpoint extension; root control review pending.**
 
-The packet preserves source `be303bedbe0bf068325dec35f616c9b4da986caa` 和 source `616413249314e1a75226b52a488f10a0e2ea335f` without changes. The original three Head312 physical/canonical/actual196 full types 和 the complete fourth-incoming type remain in the original expanded audits. Their existing complete source/API reviews are retained as original Git blobs.
+This extends the actual reviewed `c266f56ed39357a34d011749ef89cda11dbca6c1` packet in its existing directory. The original two source-only modules remain exactly unchanged. The appended `OuterSevenFourThirdSupport` source/audit is the exact paired `504d9d302e1797146758dcceb954bb05c1871735` result, with the genuine independent source review `a0662114a1541e68667f68c2504ec6e5209d0b50`.
 
-## Exact scope
+## Exact new scope
 
-The only new targets are `OuterThreeTwelvePriorClockMatrix` (3 endpoints) 和 `Head117FourthIncoming` (1 endpoint). The full finite closure contains 7 old modules: Foundation, PrefixObstruction, RunAncestry, OuterOneSupportScalar, OuterOneSupportWitness, OuterOneSupport, 和 OuterThreeBound. `PROJECT_CLOSURE.json` records every exact import edge.
+Order: Head312(3 endpoints), FourthIncoming(1), Head74ThirdSupport(2). There are3 strict compiles,3 official same-object replays, 和3 imported-audit commands covering6 complete public types. The existing7 old imports are restored unchanged; old native calls remain0. All3 targets remain native pending.
 
-The native plan is 2 strict compiles, 2 official same-object replays, 和 2 imported-audit commands covering all 4 expanded types/axiom inventories. Old native calls remain 0. No Temporal, Control4, unrelated119 module, new trace or replay ledger enters the context.
+The new raw endpoint derives width≥5 和 third9/17/18 from SAME admissible row3 head74. The actual196 wrapper retains time≥3, canonical representation 和 head74. No actual196 clock/head selection is added. The full source/API/argument packet is `de5fb81b2693e5ea938a446bd91bda588cf20b97`.
+
+## Complete controller delta
+
+`HEAD74_EXTENSION_DELTA.json` records23 exact controller substitutions 和3 workflow display-label substitutions, including the complete inverse to c266. Both original source-review parser bodies remain byte-identical. Only index2 accepts the new fully qualified query inventory 和 authenticates the two actual full source/audit types against the genuine report.
+
+All native stage, strict flags, old restoration, runtime provider, integrity checks, resource limits, failure recording, 和 global executor bodies remain unchanged. NativeGate.execute changes only3 cohort-cardinality literals. The collector also preserves the third imported audit. The7 old source/object pairs still produce the correct14-file unchanged receipt.
+
+`HEAD74_FUNCTION_BINDINGS.json` records complete spans. `HEAD74_STATIC_COMPATIBILITY.json` records162 independently executed author V8 checks. No Python or Lean execution occurred in preparation.
 
 ## Original input custody
 
-The 59 original blob grafts preserve the exact original95 Foundation/Prefix carrier, the original8 RunAncestry cache tar, the original91 support publication, 和 the original17 accepted OuterThree portable ZIP. `LEGACY_IMPORTS.json` contains actual original result records, exact manifest bindings, stage origins, 和 the original OuterThree before/after context. No original binary payload was downloaded during preparation.
+All59 original graft identities are retained. The original Foundation/Prefix carrier, original RunAncestry compiled cache, original91 support objects/receipts, 和 original17 OuterThree accepted portable ZIP are unchanged. The compiled-cache qualification 和 the4 standalone null trace/key cases remain exact. No original payload or validator was rerun.
 
-RunAncestry retains its genuine **compiled_import_cache** status. Its trace 和 existing computed key are provenance only. The 4 old standalone modules retain null trace/key fields. No old receipt was reconstructed or relabelled as a new native result.
+The historical `CONTROL_DELTA.json`, `FUNCTION_BINDINGS.json`, original root2/4 review, 和 preparation records remain available verbatim as baseline provenance. They do not approve the new3/6 extension. The current files are explicitly named above 和 in `READINESS.json`.
 
-## Complete controls
+## Publication 和 freeze
 
-`prepare_head312_fourth_gate.py` uses the previously accepted alignment/inverse controller as its explicit baseline. Its original two-import restorer, runtime provider, resource controls, native stage, same-object integrity checks, imported axiom parser, 和 failure handling remain byte-identical where documented. `restore_existing_head312_imports.py` supplies the complete additional 5-import adapter. Both full sources, complete diffs, per-function hashes, original baselines, 和 a review contract are present.
+Preparation is on `research/serotine95-head74-third-support-gate-20261224`, created from actual c266. Only the inherited completed arithmetic activator was retired on this separate preparation branch. No new active workflow was written; no root-owned branch or main file was mutated.
 
-The adapter validates the 39 selected original91 files, all 476 original cache members, 和 all 16 original OuterThree ZIP members at runtime before new proof execution. The actual archive bytes remain pinned original Git objects. The preparation's 67 pure-V8 checks validate source/review/receipt/manifest schema compatibility; they are not Python, archive-runtime, Lean, or kernel acceptance.
-
-## Freeze boundary
-
-`scope.json` remains `UNFROZEN`; source snapshot, activation BASE, 和 actual root control review remain null. A genuine complete non-author root review is required. The optional second-review locator imposes no duplicate review.
-
-Only root95 may select the final BASE, bind that actual review, retire the completed prior owned workflow, 和 activate the fixed gate on `research/serotine95-mixed-prefix-20261224`. This checkpoint writes no branch/ref, main source, active workflow, or native run. Original 4-endpoint acceptance remains pending.
-
-The preceding partial checkpoint `082daeed6be585de34e981585d0269c5a6f63e74` is preserved. No proof or source/API review was repeated during this controller preparation.
+Source/review copies are concrete at `18d8fdec8e38768d8c8f1f975b71a89b3259569c`. The scope remains UNFROZEN; activation BASE, current root control review, run, objects, replay 和 audit results are genuinely null. Root95 selects the complete reviewed source snapshot, performs the final freeze, 和 owns the eventual serialized mixed-branch activation.
