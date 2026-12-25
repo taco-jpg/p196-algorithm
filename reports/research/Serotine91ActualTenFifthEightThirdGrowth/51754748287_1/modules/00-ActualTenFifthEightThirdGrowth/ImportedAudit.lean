@@ -1,0 +1,36 @@
+import P196.Direct196Nongrowth.ActualTenFifthEightThirdGrowth
+
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization
+open DecimalPrefixObstruction SevenColumnProjection
+set_option autoImplicit false
+set_option Elab.async false
+
+example
+    (t : Nat) (f a e d : Nat → Nat) (U V W L : Nat)
+    (hf : Canonical (orbit 196 (t-3)) f U)
+    (ha : Canonical (orbit 196 (t-2)) a V)
+    (he : Canonical (orbit 196 (t-1)) e W)
+    (hd : Canonical (orbit 196 t) d L) (hL : 6 ≤ L)
+    (hcurrent : [columnSum d L 0,columnSum d L 1,columnSum d L 2,
+      columnSum d L 3,columnSum d L 4] = [1,7,15,10,8]) :
+    (6 ≤ V ∧ 7 ≤ W ∧ W = V+1 ∧ L = W+1 ∧
+  [columnSum e W 0,columnSum e W 1,columnSum e W 2,
+    columnSum e W 3,columnSum e W 4] = [10,6,9,1,16] ∧
+  [columnSum a V 0,columnSum a V 1,columnSum a V 2,
+    columnSum a V 3,columnSum a V 4] = [9,16,11,9,6] ∧
+  carry (columnSum a V) V = 1 ∧ carry (columnSum e W) W = 1 ∧
+  carry (columnSum a V) 1 = 0 ∧ carry (columnSum a V) 2 = 1 ∧
+  carry (columnSum a V) 3 = 1 ∧ carry (columnSum a V) 4 = 1 ∧
+  carry (columnSum a V) 5 = 0 ∧
+  carry (columnSum a V) (V-1) = 1 ∧ carry (columnSum a V) (V-2) = 1 ∧
+  carry (columnSum a V) (V-3) = 0 ∧ carry (columnSum a V) (V-4) = 0 ∧
+  carry (columnSum e W) 1 = 1 ∧ carry (columnSum e W) 2 = 0 ∧
+  carry (columnSum e W) 3 = 0 ∧ carry (columnSum e W) 4 = 0 ∧
+  carry (columnSum e W) 5 = 1 ∧
+  carry (columnSum e W) (W-1) = 0 ∧ carry (columnSum e W) (W-2) = 0 ∧
+  carry (columnSum e W) (W-3) = 0 ∧ carry (columnSum e W) (W-4) = 1) ∧
+      6 ≤ U ∧ columnSum f U 0 = 18 ∧ carry (columnSum f U) U = 1 ∧
+      V = U+1 ∧ L = U+3 :=
+  P196.Direct196Nongrowth.ActualTenFifthEightThirdGrowth.actual196_three_incoming_growths t f a e d U V W L hf ha he hd hL hcurrent
+
+#print axioms P196.Direct196Nongrowth.ActualTenFifthEightThirdGrowth.actual196_three_incoming_growths
