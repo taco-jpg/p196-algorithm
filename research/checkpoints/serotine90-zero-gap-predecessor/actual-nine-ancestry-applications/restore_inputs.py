@@ -1224,10 +1224,35 @@ def safe_path(base, relative):
     return current
 
 
+# Equal immutable file contents share storage, but every original read still runs.
+# The full bytes are compared after hashing; no path or validation result is cached.
+_ORIGINAL_BYTES_POOL = {}
+
+
+def intern_original_bytes(data):
+    require(type(data) is bytes, "Original reader did not return immutable bytes")
+    identity = (len(data), sha(data))
+    previous = _ORIGINAL_BYTES_POOL.get(identity)
+    if previous is None:
+        _ORIGINAL_BYTES_POOL[identity] = data
+        return data
+    require(previous == data, "Equal original byte identities have different contents")
+    return previous
+
+
+def share_original_reader(reader):
+    require(callable(reader), "Original guarded reader is unavailable")
+
+    def read(base, relative):
+        return intern_original_bytes(reader(base, relative))
+
+    return read
+
+
 def regular_bytes(base, relative):
     path = safe_path(base, relative)
     require(path.is_file(), "Missing regular file: " + relative)
-    return path.read_bytes()
+    return intern_original_bytes(path.read_bytes())
 
 
 def check_pin(data, pin, label):
@@ -1486,6 +1511,9 @@ def load_authorities(root):
     authorities["history"].require_actual_target_pins()
     packet = safe_path(root, APPLICATION_PACKET)
     authorities["prefix"] = authorities["history"].load_actual_prefix_authority(packet)
+    for module in (authorities["uniform"], authorities["history"],
+                   authorities["prefix"], authorities["pending"].t):
+        module.regular_bytes = share_original_reader(module.regular_bytes)
     return authorities
 
 
