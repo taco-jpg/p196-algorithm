@@ -1,0 +1,124 @@
+name: P196 accepted444 original30 metadata recovery
+'on':
+  push:
+    branches:
+      - research/ffba-accepted444-metadata-recovery-20261224
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ffba-accepted444-metadata-recovery
+  cancel-in-progress: false
+jobs:
+  recover-original-metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      P196_PACKET: research/checkpoints/ffba-left-tail-verified52/accepted444-metadata-recovery-20261224
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            research/checkpoints/ffba-left-tail-verified52/accepted444-metadata-recovery-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted222-artifact-inventory-preparation-20261224
+      - name: Validate the exact data-only recovery program
+        run: |
+          python3 - <<'PY'
+          import ast,hashlib,json,os,pathlib
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          pins={"inputs.json":"25b32eeac5d662789858603470d75add87dc91b3497c6ec14ee9e42abb6ba4ff",
+                "recover_metadata.py":"f35186e83c8e32adaeaab77f86080aa5e56c9dfa0c3c0ed8a1a81224f15626ed"}
+          for name,wanted in pins.items():
+              p=packet/name
+              assert not p.is_symlink()
+              raw=p.read_bytes()
+              assert hashlib.sha256(raw).hexdigest()==wanted,name
+              if name.endswith(".py"):
+                  tree=ast.parse(raw,filename=name)
+                  allowed={"argparse","hashlib","json","pathlib","stat","zipfile"}
+                  for node in ast.walk(tree):
+                      if isinstance(node,ast.Import):
+                          assert all(alias.name in allowed for alias in node.names)
+                      if isinstance(node,ast.ImportFrom):
+                          assert node.module in allowed
+                      if isinstance(node,ast.Call) and isinstance(node.func,ast.Name):
+                          assert node.func.id not in {"eval","exec","compile","__import__"}
+          data=json.loads((packet/"inputs.json").read_bytes())
+          assert data["artifact"]=={"id":17837690759,"bytes":357648625,
+              "sha256":"19c9151f5f01b8bed53e0539bc19ebd223f6921de4ee858c317af9e716d2d7b9"}
+          assert data["expected_counts"]["zip_members"] is None
+          assert len(data["expected_published_files"])==842
+          assert data["expected_counts"]["prior_accepted_pairs"]==439
+          assert data["expected_counts"]["targets"]==36
+          assert data["expected_counts"]["requested_endpoint_audits"]==68
+          assert len(data["original_receipt_pins"])==19
+          print("EXACT_ORIGINAL30_METADATA_PROGRAM_SOURCE_CHECKS_PASS")
+          PY
+      - name: Read the pinned original archive once for missing metadata
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,importlib.util,json,os,pathlib
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          helper=packet.parent/"accepted222-artifact-inventory-preparation-20261224/inventory.py"
+          assert hashlib.sha256(helper.read_bytes()).hexdigest()=="904ed9a93afd0451d2ce4c894a4738cce52cabbc2d9759cbac70f492dd384fbb"
+          spec=importlib.util.spec_from_file_location("pinned_original_downloader",helper)
+          module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+          directory=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_accepted444_metadata_inputs"
+          directory.mkdir(exist_ok=False)
+          item={"id":17837690759,"size_in_bytes":357648625,
+              "sha256":"19c9151f5f01b8bed53e0539bc19ebd223f6921de4ee858c317af9e716d2d7b9"}
+          status=module.download_artifact("taco-jpg/p196-algorithm",item,
+              directory/"17837690759.zip",os.environ["P196_GITHUB_TOKEN"])
+          receipt={"schema":"p196-accepted444-metadata-archive-read/v1",
+              "status":status,"artifact":item,"artifact_read_calls":1,
+              "purpose":"MISSING_METADATA_RECOVERY_WHILE_NATIVE_OFFLINE",
+              "original_proof_execution":False,"intake_calls":0,"library_create_calls":0}
+          (directory/"download_receipt.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\n")
+          print(json.dumps(receipt,sort_keys=True),flush=True)
+          PY
+      - name: Recover metadata once without importing intake or proof code
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          python3 "$P196_PACKET/recover_metadata.py" --inputs "$P196_PACKET/inputs.json" --artifact "$RUNNER_TEMP/p196_accepted444_metadata_inputs/17837690759.zip" --output "$RUNNER_TEMP/p196_accepted444_metadata_results" 2>&1 | tee "$RUNNER_TEMP/p196_accepted444_metadata_execution.log"
+      - name: Preserve exact metadata and actual recovery outcome
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,pathlib,shutil
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          work=temp/"p196_accepted444_metadata_results"
+          work.mkdir(exist_ok=True)
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          shutil.copytree(packet,work/"published_controls",dirs_exist_ok=True)
+          shutil.copyfile(pathlib.Path(".github/workflows/ffba-accepted444-metadata-recovery.yml"),work/"workflow.yml.txt")
+          for source,name in [
+              (temp/"p196_accepted444_metadata_execution.log","execution.log"),
+              (temp/"p196_accepted444_metadata_inputs/download_receipt.json","download_receipt.json")]:
+              if source.is_file(): shutil.copyfile(source,work/name)
+          for name in ["report.json","member_inventory.json","prior_history_pins.json","current_metadata_pins.json"]:
+              p=work/name
+              if not p.is_file(): continue
+              raw=p.read_bytes()
+              print("RECEIPT_SHA256 "+hashlib.sha256(raw).hexdigest()+" "+name)
+              print("RECEIPT_UTF8_BYTES "+str(len(raw))+" "+name)
+              print("BEGIN_FULL_RECEIPT "+name)
+              print(raw.decode("utf-8"),end="" if raw.endswith(b"\n") else "\n")
+              print("END_FULL_RECEIPT "+name)
+          print("METADATA_RECOVERY_ONLY;NO_INTAKE;NO_PROOF;NO_NEW_ACCEPTANCE")
+          PY
+      - name: Save the original-metadata recovery record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-accepted444-metadata-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_accepted444_metadata_results
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 90
