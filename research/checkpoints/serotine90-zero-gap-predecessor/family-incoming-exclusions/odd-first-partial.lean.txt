@@ -1,0 +1,203 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+Four supplied physical predecessor edges cannot end in the prefix
+10,10,18,0 or 10,10,18,9. All width changes and reflected carries remain
+actual. This is a finite ancestry statement, with no orbit or first-hit claim.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion
+
+open DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+private structure NongrowthCell (x l u h z y : Nat) : Prop where
+  coefficient_bound : x ≤ 18
+  low_bound : l ≤ 1
+  next_low_bound : u ≤ 1
+  high_bound : h ≤ 1
+  next_high_bound : z ≤ 1
+  low_equation : u = (x+l)/10
+  high_equation : h = (x+z)/10
+  emission : y = (x+l)%10 + (x+z)%10
+
+private theorem actual_nongrowth_cell
+    (a : Nat → Nat) (L i : Nat) (ha : Admissible L a)
+    (hi : i < L) (hc : carry a L = 0) :
+    NongrowthCell (a i) (carry a i) (carry a (i+1))
+      (carry a (L-i)) (carry a (L-(i+1))) (nextColumns a L i) := by
+  have hb := carry_bounded a L ha.2.2.1
+  have hr : L-1-i = L-(i+1) := by omega
+  have ht := folded_carry_transition a L i hi ha.2.2.2.1
+  refine ⟨ha.2.2.1 i hi, hb i (by omega), hb (i+1) (by omega),
+    hb (L-i) (by omega), hb (L-(i+1)) (by omega), ht.1, ?_, ?_⟩
+  · simpa only [hr] using ht.2
+  · simpa only [hr] using
+      folded_emission_no_overflow a L i hi ha.2.2.2.1 hc
+
+private theorem zero_inlets
+    {x u z y : Nat} (hc : NongrowthCell x 0 u 0 z y) :
+    u = 0 ∧ y = 2*x+z := by
+  rcases hc with ⟨hx, _, _, _, hz, hu, hh, he⟩
+  omega
+
+private theorem five_at_zero_one
+    {x u z : Nat} (hc : NongrowthCell x 0 u 1 z 5) :
+    x = 12 ∧ u = 1 ∧ z = 1 := by
+  rcases hc with ⟨hx, _, huB, _, hz, hu, hh, he⟩
+  omega
+
+private theorem nine_at_one_one
+    {x u z : Nat} (hc : NongrowthCell x 1 u 1 z 9) :
+    x = 14 ∧ u = 1 ∧ z = 0 := by
+  rcases hc with ⟨hx, _, huB, _, hz, hu, hh, he⟩
+  omega
+
+private theorem four_at_one_zero
+    {x u z : Nat} (hc : NongrowthCell x 1 u 0 z 4) :
+    x = 1 ∧ u = 0 ∧ z = 1 := by
+  rcases hc with ⟨hx, _, huB, _, hz, hu, hh, he⟩
+  omega
+
+private theorem zero_at_one_zero_impossible
+    {x u z : Nat} (hc : NongrowthCell x 1 u 0 z 0) : False := by
+  rcases hc with ⟨hx, _, huB, _, hz, hu, hh, he⟩
+  omega
+
+private theorem growth_five_five_nine_delay
+    (x y b c d : Nat)
+    (hx : x ≤ 18) (hy : y ≤ 18)
+    (hb : b ≤ 1) (hc : c ≤ 1) (hd : d ≤ 1)
+    (hh1 : b = (x+c)/10) (hh2 : c = (y+d)/10)
+    (he1 : (x+1)%10 + (14+b)%10 = 5)
+    (he2 : (y+(x+1)/10)%10 + (x+c)%10 = 9) :
+    8 ≤ (y+d)%10 := by
+  by_cases hb0 : b = 0
+  · have hx0 : x = 0 := by omega
+    have hycases : y = 9 ∨ y = 18 := by omega
+    rcases hycases with hy9 | hy18
+    · omega
+    · omega
+  · have hb1 : b = 1 := by omega
+    have hx9 : x = 9 := by omega
+    have hc1 : c = 1 := by omega
+    have hy18 : y = 18 := by omega
+    omega
+
+private theorem growth_one_six_seven_delay
+    (x y b c d : Nat)
+    (hx : x ≤ 18) (hy : y ≤ 18)
+    (hb : b ≤ 1) (hc : c ≤ 1) (hd : d ≤ 1)
+    (hh1 : b = (x+c)/10) (hh2 : c = (y+d)/10)
+    (he1 : (x+1)%10 + (10+b)%10 = 6)
+    (he2 : (y+(x+1)/10)%10 + (x+c)%10 = 7) :
+    0 < (y+d)%10 := by
+  by_cases hb0 : b = 0
+  · have hx5 : x = 5 := by omega
+    have hycases : y = 2 ∨ y = 11 := by omega
+    rcases hycases with hy2 | hy11
+    · omega
+    · omega
+  · have hb1 : b = 1 := by omega
+    have hx14 : x = 14 := by omega
+    have hycases : y = 2 ∨ y = 11 := by omega
+    rcases hycases with hy2 | hy11
+    · omega
+    · omega
+
+private def ForbiddenGrowthPrefix (y0 y1 y2 y3 : Nat) : Prop :=
+  (y0 = 10 ∧ y1 = 10) ∨
+  (y0 = 5 ∧ y1 = 5 ∧ y2 = 9 ∧ y3 ≤ 4) ∨
+  (y0 = 2 ∧ y1 = 12) ∨
+  (y0 = 1 ∧ y1 = 6 ∧ y2 = 7 ∧ y3 = 0)
+
+private theorem growing_prefix_impossible
+    (a : Nat → Nat) (L : Nat)
+    (ha : Admissible L a) (hL : 4 ≤ L)
+    (hc : carry a L = 1)
+    (hbad : ForbiddenGrowthPrefix
+      (nextColumns a L 0) (nextColumns a L 1)
+      (nextColumns a L 2) (nextColumns a L 3)) : False := by
+  have hbound := carry_bounded a L ha.2.2.1
+  have hx0 := ha.2.2.1 0 (by omega)
+  have hx1 := ha.2.2.1 1 (by omega)
+  have hx2 := ha.2.2.1 2 (by omega)
+  have hb := hbound (L-1) (by omega)
+  have hd := hbound (L-2) (by omega)
+  have hf := hbound (L-3) (by omega)
+  have hz : carry a 0 = 0 := rfl
+  have hl1 : carry a 1 = a 0 / 10 := rfl
+  have hl2 : carry a 2 = (a 1 + carry a 1)/10 := rfl
+  have hh0 : (a 0 + carry a (L-1))/10 = 1 := by
+    have h := (folded_carry_transition a L 0 (by omega) ha.2.2.2.1).2
+    simpa only [Nat.sub_zero, hc] using h.symm
+  have hh1 : carry a (L-1) = (a 1 + carry a (L-2))/10 := by
+    have hr : L-1-1 = L-2 := by omega
+    simpa only [hr] using
+      (folded_carry_transition a L 1 (by omega) ha.2.2.2.1).2
+  have hh2 : carry a (L-2) = (a 2 + carry a (L-3))/10 := by
+    have hr : L-1-2 = L-3 := by omega
+    simpa only [hr] using
+      (folded_carry_transition a L 2 (by omega) ha.2.2.2.1).2
+  have htop : extended a L L = 1 := by
+    simp only [extended, Nat.lt_irrefl, if_false, hc]
+  have hd1 : extended a L (L-1) = (a 0 + carry a (L-1))%10 := by
+    simpa only [Nat.sub_zero] using
+      folded_delay_update a L 0 (by omega) ha.2.2.2.1
+  have hd2 : extended a L (L-2) = (a 1 + carry a (L-2))%10 := by
+    have hr : L-1-1 = L-2 := by omega
+    simpa only [hr] using
+      folded_delay_update a L 1 (by omega) ha.2.2.2.1
+  have hd3 : extended a L (L-3) = (a 2 + carry a (L-3))%10 := by
+    have hr : L-1-2 = L-3 := by omega
+    simpa only [hr] using
+      folded_delay_update a L 2 (by omega) ha.2.2.2.1
+  have he0 : nextColumns a L 0 = a 0 % 10 + 1 := by
+    simpa only [Nat.sub_zero, hz, Nat.add_zero, htop] using
+      folded_emission_overflow a L 0 (by omega) hc
+  have he1 : nextColumns a L 1 =
+      (a 1 + carry a 1)%10 + (a 0 + carry a (L-1))%10 := by
+    simpa only [hd1] using folded_emission_overflow a L 1 (by omega) hc
+  have he2 : nextColumns a L 2 =
+      (a 2 + carry a 2)%10 + (a 1 + carry a (L-2))%10 := by
+    simpa only [hd2] using folded_emission_overflow a L 2 (by omega) hc
+  have he3 : nextColumns a L 3 =
+      (a 3 + carry a 3)%10 + (a 2 + carry a (L-3))%10 := by
+    simpa only [hd3] using folded_emission_overflow a L 3 (by omega) hc
+  rcases hbad with hten | hfive | htwo | hone
+  · rcases hten with ⟨h0, h1⟩
+    have hx9 : a 0 = 9 := by omega
+    have hb1 : carry a (L-1) = 1 := by omega
+    omega
+  · rcases hfive with ⟨h0, h1, h2, h3⟩
+    have hx14 : a 0 = 14 := by omega
+    have hl : carry a 1 = 1 := by omega
+    have hfirst : (a 1+1)%10 + (14+carry a (L-1))%10 = 5 := by
+      simpa only [hx14, hl, h1] using he1.symm
+    have hsecond :
+        (a 2+(a 1+1)/10)%10 + (a 1+carry a (L-2))%10 = 9 := by
+      simpa only [hl2, hl, h2] using he2.symm
+    have hdelay := growth_five_five_nine_delay (a 1) (a 2)
+      (carry a (L-1)) (carry a (L-2)) (carry a (L-3))
+      hx1 hx2 hb hd hf hh1 hh2 hfirst hsecond
+    omega
+  · rcases htwo with ⟨h0, h1⟩
+    have hx11 : a 0 = 11 := by omega
+    omega
+  · rcases hone with ⟨h0, h1, h2, h3⟩
+    have hx10 : a 0 = 10 := by omega
+    have hl : carry a 1 = 1 := by omega
+    have hfirst : (a 1+1)%10 + (10+carry a (L-1))%10 = 6 := by
+      simpa only [hx10, hl, h1] using he1.symm
+    have hsecond :
+        (a 2+(a 1+1)/10)%10 + (a 1+carry a (L-2))%10 = 7 := by
+      simpa only [hl2, hl, h2] using he2.symm
+    have hdelay := growth_one_six_seven_delay (a 1) (a 2)
+      (carry a (L-1)) (carry a (L-2)) (carry a (L-3))
+      hx1 hx2 hb hd hf hh1 hh2 hfirst hsecond
+    omega
+
+end P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion
