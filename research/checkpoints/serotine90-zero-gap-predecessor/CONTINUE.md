@@ -1,3 +1,7 @@
+# Active uniform4875 first-native candidate
+
+Base clean161 0b081833ab7fe6ab26d3453739bfc109bd143efb, tree 1841dd8d34e65c7c4dccaeb133334fe683daa402. Sourcebc77d04006e03060f8fab059d34d42fcdcacf78b is UNVERIFIED. Exact1/1/2 gate, full19/20 arguments, actual3imports/restored12/84products/85files/8owners, genuine accepted1e03 ledger5497. Boundmanifest692ffa88f4523d1ffd2cf893c8d41e4f3efdd24d, activationreview128965e9ba1d2313a0ba3266ae6a0ffd04ba1130, fullreviewedindex6598e4fe43971f2f143868034dc8fc10ca8f47de. CORE32/companion38/root30 complete. Zero sole original collector; do not fetch its original log separately. First native claimp196-r179-uniform-growing-4875-first-native fence1. Await actual build, first SAME-object replay and both full audits; no closed-type substitutions. Fixed234f prior native failed allocation, no acceptance; Strip repairs source, original evidence clean161. Complete prior continuation follows.
+
 # R179 continuation — checkpoint161
 
 Original decimal196 UNRESOLVED. Accepted audited endpoints remain149. Parent failed fixed candidate7ef11213624f606e312893f915f99dc59feb98be; previous clean1606d73e8b938a7e1e4bcab19532dd56aa4825e618d. Failed fresh fixed source/registry/workflow removed from canonical activation paths; all source and original evidence remain in checkpoint paths. No fresh source is accepted by this checkpoint.
