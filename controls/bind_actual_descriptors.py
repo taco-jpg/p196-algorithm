@@ -17,7 +17,8 @@ CONFIG = {
     "history": ("history-hydration.template.json",
                 ("current_history_receipt", "history_root_request", "materialization_receipt")),
     "review": ("review-carrier.template.json",
-               ("restoration_receipt", "binding_receipt", "intake_receipt", "operational6_receipt")),
+               ("restoration_receipt", "binding_receipt", "intake_receipt", "operational6_receipt",
+                "retained_recovery_receipt", "wrapper_intake_receipt")),
 }
 MAX_INPUT = 16 * 1024**2
 

@@ -14,8 +14,16 @@ EXTERNAL = Path("/workspace/library-files/.p196-continuation104")
 MAX_FILES = 10000
 MAX_FILE = 160 * 1024**2
 MAX_TOTAL = 512 * 1024**2
-OMITTED = ("intake/source-workspace/members", "intake/source-workspace/original-artifact.zip",
-           "intake/source-workspace/original-artifact.zip.partial")
+OMITTED = (
+    "intake/source-workspace/members",
+    "intake/source-workspace/original-artifact.zip",
+    "intake/source-workspace/original-artifact.zip.partial",
+    "retained_source_wrapper_intake/retained-source-workspace-wrapper/original-artifact.zip",
+    "retained_source_wrapper_intake/retained-source-workspace-wrapper/original-artifact.zip.partial",
+    "retained_source_wrapper_intake/retained-source-workspace-wrapper/members",
+    "retained_source_recovery/extraction/members",
+    "retained_source_recovery/legacy/intake/source-workspace/members",
+)
 
 def need(condition, message):
     if not condition:
@@ -170,9 +178,13 @@ def main():
             "file_count": len(copied), "total_bytes": sum(row["source"]["bytes"] for row in copied),
             "omitted_duplicate_paths": list(OMITTED),
             "omission_scope": (
-                "The workflow separately uploads the observed original ZIP in its original-intake artifact. "
-                "This receipt does not establish that upload success. Extracted-member duplicates "
-                "are omitted here; original intake receipts preserve the actual extraction status. "
+                "The workflow separately uploads the observed retained-wrapper ZIP or partial download. "
+                "This receipt does not establish that upload success. Exact extracted-member namespaces "
+                "and the recovered original ZIP are omitted as large duplicate custody: the wrapper contains "
+                "the original source ZIP. Wrapper-intake and retained-recovery manifests preserve actual "
+                "statuses, selected original ZIP identity, extraction observations and promotion accounting. "
+                "The two declared recovery staging member namespaces may remain partial on failure; "
+                "their bounded metadata remains retained here. "
                 "This snapshot does not claim that a failed or partial intake passed, "
                 "and it does not replace the separate full migrated workspace checkpoint."),
             "snapshot_scope": (

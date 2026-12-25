@@ -1,4 +1,4 @@
-name: Restore and review the mathematical migration
+name: Resume and review the mathematical migration
 
 on:
   push:
@@ -41,18 +41,77 @@ jobs:
           test ! -L "$P196_ROOT"
           test ! -e "$P196_EXTERNAL"
           test ! -L "$P196_EXTERNAL"
-          sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" "$P196_EXTERNAL"
+          test "$GITHUB_REPOSITORY" = "taco-jpg/p196-algorithm"
+          test "$GITHUB_REF" = "refs/heads/maintenance/subject-migration-final-continuation-20261225"
+          test "$GITHUB_JOB" = "final_prepare"
+          test "$GITHUB_EVENT_NAME" = "push"
           mkdir -m 700 "$P196_OUTPUT"
+          P196_RUN_UID="$(id -u)"
+          P196_RUN_GID="$(id -g)"
+          sudo -n /usr/bin/python3 -I -B - "$P196_RUN_UID" "$P196_RUN_GID" \
+            > "$P196_OUTPUT/parent-access-setup.json" <<'PYPARENT'
+          import json, os, stat, sys
+          from pathlib import Path
+          if len(sys.argv) != 3:
+              raise SystemExit("Exactly two runner ownership values required")
+          uid, gid = map(int, sys.argv[1:])
+          if uid <= 0 or gid < 0 or os.geteuid() != 0:
+              raise SystemExit("Explicit nonroot runner ownership required")
+          ancestor = Path("/workspace")
+          parent = ancestor / "library-files"
+          external = parent / ".p196-continuation104"
+          root = parent / ".p196-review104"
+          created_ancestor = not os.path.lexists(ancestor)
+          if created_ancestor:
+              ancestor.mkdir(mode=0o755)
+              ancestor.chmod(0o755)
+          if ancestor.resolve(strict=True) != ancestor or not stat.S_ISDIR(ancestor.lstat().st_mode):
+              raise SystemExit("Workspace ancestor is redirected")
+          created_parent = not os.path.lexists(parent)
+          if created_parent:
+              parent.mkdir(mode=0o700)
+          before = parent.lstat()
+          if (parent.resolve(strict=True) != parent or not stat.S_ISDIR(before.st_mode)
+                  or before.st_uid not in (0, uid) or list(parent.iterdir())):
+              raise SystemExit("Library parent is redirected, foreign, or nonempty")
+          os.chown(parent, uid, gid, follow_symlinks=False)
+          os.chmod(parent, 0o700)
+          external.mkdir(mode=0o700)
+          os.chown(external, uid, gid, follow_symlinks=False)
+          os.chmod(external, 0o700)
+          after = parent.lstat()
+          if ((after.st_dev, after.st_ino) != (before.st_dev, before.st_ino)
+                  or parent.resolve(strict=True) != parent or external.resolve(strict=True) != external
+                  or (after.st_uid, after.st_gid, stat.S_IMODE(after.st_mode)) != (uid, gid, 0o700)
+                  or list(parent.iterdir()) != [external] or os.path.lexists(root)):
+              raise SystemExit("Exact parent setup postcondition failed")
+          print(json.dumps({
+              "schema": "p196.source-restoration.parent-access-setup.v1",
+              "status": "OWNED_EMPTY_PARENT_AND_EXTERNAL_NAMESPACE_READY",
+              "parent": str(parent), "external": str(external), "root": str(root),
+              "restoration_root_created": False, "workspace_ancestor_created": created_ancestor,
+              "library_parent_created": created_parent,
+              "parent_before": {"uid": before.st_uid, "gid": before.st_gid, "mode": stat.S_IMODE(before.st_mode)},
+              "parent_after": {"uid": after.st_uid, "gid": after.st_gid, "mode": stat.S_IMODE(after.st_mode)},
+              "recursive_ownership_change": False, "unrelated_entries_modified": False,
+              "restorer_source_changed": False}, sort_keys=True))
+          PYPARENT
           /usr/bin/python3 -I -B - <<'PY'
           import json, os, platform, shutil, sys, time
           from pathlib import Path
           root = Path(os.environ["P196_EXTERNAL"])
-          if root.resolve(strict=True) != root:
-              raise SystemExit("Noncanonical isolated source workspace")
+          parent = root.parent
+          info = parent.lstat()
+          if (root.resolve(strict=True) != root or parent.resolve(strict=True) != parent
+                  or info.st_uid != os.getuid() or info.st_gid != os.getgid()
+                  or (info.st_mode & 0o7777) != 0o700
+                  or not os.access(parent, os.W_OK | os.X_OK)
+                  or os.path.lexists(os.environ["P196_ROOT"])):
+              raise SystemExit("Owned parent, absent restoration root, or isolated namespace differs")
           disk = shutil.disk_usage(root)
           storage = {"total": disk.total, "used": disk.used, "free": disk.free,
-                     "required_initial_free_bytes": 12 * 1024**3,
-                     "scope": "source ZIPs, extraction, Git stores, worktree, prepared components and archive"}
+                     "required_initial_free_bytes": 16 * 1024**3,
+                     "scope": "retained wrapper, original source ZIP, extraction, Git stores, worktree, prepared components and archive"}
           record = {
               "schema": "p196.source-restoration.workflow-context.v1",
               "controller_commit": os.environ["GITHUB_SHA"],
@@ -65,6 +124,7 @@ jobs:
               "python": {"executable": sys.executable, "version": sys.version,
                          "optimization": sys.flags.optimize, "platform": platform.platform()},
               "storage": storage,
+              "parent_access_setup": json.loads((Path(os.environ["P196_OUTPUT"]) / "parent-access-setup.json").read_text()),
               "source_only": True, "canonical_applications": 0,
               "native_verification": "not-run", "main_updated": False}
           if (record["repository"] != "taco-jpg/p196-algorithm"
@@ -99,7 +159,7 @@ jobs:
           control = Path(os.environ["P196_CONTROL"])
           pins = {
               "bootstrap.py": ("31fffd030b802c76b473667ab85894f85ecb6f77", 11355),
-              "bootstrap-manifest.json": ("9529fe3498b6177e43afebc32ed00ee06bf77784", 11763)}
+              "bootstrap-manifest.json": ("47bc4e0964985c1ffbb29b57c7f73b66ef14d2c9", 37288)}
           observations = {}
           for name, (oid, size) in pins.items():
               path = control / name
@@ -121,40 +181,42 @@ jobs:
           raise SystemExit(result.returncode)
           PY
 
-      - name: Bind the one original workspace artifact to this controller
+      - name: Bind the retained source wrapper to this controller
         id: intake_binding
         timeout-minutes: 1
         run: |
-          /usr/bin/python3 -I -B "$P196_WORK/controls/bind_intake_request.py"
+          /usr/bin/python3 -I -B "$P196_WORK/controls/bind_retained_wrapper_intake_request.py"
 
-      - name: Acquire the original successful source workspace
+      - name: Acquire the preserved original source wrapper
         id: intake
         timeout-minutes: 22
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          P196_REQUEST="$P196_WORK/intake_request_binding/request.actual.json"
+          umask 077
+          P196_REQUEST="$P196_WORK/retained_wrapper_request_binding/request.actual.json"
           P196_REQUEST_SHA=$(/usr/bin/python3 -I -B -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$P196_REQUEST")
           /usr/bin/timeout --signal=TERM --kill-after=10s 1260s \
             /usr/bin/python3 -B "$P196_WORK/controls/run_phase.py" \
-            --evidence-dir "$P196_EXTERNAL/phases" --timeout 1230 source-workspace-intake -- \
-            /usr/bin/python3 -I -B "$P196_WORK/controls/artifact_intake.py" \
+            --evidence-dir "$P196_EXTERNAL/phases" --timeout 1230 retained-source-wrapper-intake -- \
+            /usr/bin/python3 -I -B "$P196_WORK/controls/intake_retained_source_wrapper.py" \
             --request "$P196_REQUEST" --request-sha256 "$P196_REQUEST_SHA" \
-            --output "$P196_EXTERNAL/intake"
+            --output "$P196_EXTERNAL/retained_source_wrapper_intake"
 
-      - name: Bind the verified original workspace restoration
-        id: restoration_binding
-        timeout-minutes: 8
+      - name: Recover the retained original source inputs
+        id: retained_recovery
+        timeout-minutes: 18
         run: |
           /usr/bin/timeout --signal=TERM --kill-after=10s 60s \
-            /usr/bin/python3 -I -B "$P196_WORK/controls/bind_restored_source_requests.py" --kind restoration
-          P196_REQUEST="$P196_EXTERNAL/caller_requests/restoration/request.json"
+            /usr/bin/python3 -I -B "$P196_WORK/controls/bind_retained_recovery_request.py" --kind recovery
+          P196_REQUEST="$P196_EXTERNAL/caller_requests/recovery/request.json"
           P196_REQUEST_SHA=$(/usr/bin/python3 -I -B -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$P196_REQUEST")
-          /usr/bin/timeout --signal=TERM --kill-after=10s 330s \
+          /usr/bin/timeout --signal=TERM --kill-after=10s 990s \
             /usr/bin/python3 -B "$P196_WORK/controls/run_phase.py" \
-            --evidence-dir "$P196_EXTERNAL/phases" --timeout 300 bind-workspace-restoration -- \
-            /usr/bin/python3 -I -B "$P196_WORK/controls/bind_workspace_restoration.py" \
-            --request "$P196_REQUEST" --request-sha256 "$P196_REQUEST_SHA"
+            --evidence-dir "$P196_EXTERNAL/phases" --timeout 960 recover-retained-source-inputs -- \
+            /usr/bin/python3 -I -B "$P196_WORK/controls/recover_retained_source_inputs.py" \
+            --request "$P196_REQUEST" --request-sha256 "$P196_REQUEST_SHA" \
+            --output "$P196_EXTERNAL/retained_source_recovery"
 
       - name: Restore the actual Git index and prepared source components
         id: restoration
@@ -220,39 +282,79 @@ jobs:
             /usr/bin/python3 -I -B - <<'PY'
           import hashlib, json, os, stat, sys
           from pathlib import Path
-          folder = Path(os.environ["P196_EXTERNAL"]) / "phases"
+          external = Path(os.environ["P196_EXTERNAL"])
           phase = "actual-source-component-review-carrier"
-          receipt_path = folder / (phase + ".json")
-          log_path = folder / (phase + ".log")
-          if (receipt_path.resolve(strict=True) != receipt_path or receipt_path.is_symlink()
-                  or log_path.resolve(strict=True) != log_path or log_path.is_symlink()
-                  or not stat.S_ISREG(log_path.lstat().st_mode)):
-              raise SystemExit("Original review phase evidence is redirected")
-          receipt_raw = receipt_path.read_bytes()
-          receipt = json.loads(receipt_raw)
+          phase_path = external / "phases" / (phase + ".json")
+          log_path = external / "phases" / (phase + ".log")
+          terminal_path = external / "review_carrier" / "receipt.json"
+          fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
+          def hold(path, maximum):
+              if path.resolve(strict=True) != path or path.is_symlink():
+                  raise SystemExit("Original review evidence is redirected")
+              before = path.lstat()
+              if not stat.S_ISREG(before.st_mode) or before.st_size > maximum:
+                  raise SystemExit("Original review evidence is not a bounded regular file")
+              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+                  opened = os.fstat(stream.fileno())
+                  raw = stream.read(maximum + 1)
+                  closed = os.fstat(stream.fileno())
+              after = path.lstat()
+              if len(raw) > maximum or len(raw) != before.st_size or any(
+                      getattr(before, key) != getattr(item, key)
+                      for item in (opened, closed, after) for key in fields):
+                  raise SystemExit("Original review evidence changed during complete read")
+              return raw, before
+          phase_raw, phase_stat = hold(phase_path, 512 * 1024)
+          log_raw, log_stat = hold(log_path, 6 * 1024**2)
+          terminal_raw, terminal_stat = hold(terminal_path, 512 * 1024)
+          receipt = json.loads(phase_raw)
+          terminal = json.loads(terminal_raw)
           if (receipt["status"] != "passed" or receipt["returncode"] != 0
                   or receipt["runner_exit_code"] != 0 or receipt["phase"] != phase
                   or receipt["log"]["path"] != log_path.name
                   or receipt["log"]["stdout_forwarded_completely"] is not False
-                  or receipt["log"]["stdout_forwarded_bytes"] != 0):
-              raise SystemExit("Original carrier phase or deliberately disabled forwarding differs")
-          before = log_path.stat()
-          if before.st_size > 6 * 1024**2:
-              raise SystemExit("Original review log exceeds the bounded transport")
-          raw = log_path.read_bytes()
-          after = log_path.stat()
-          fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
-          if (any(getattr(before, key) != getattr(after, key) for key in fields)
-                  or len(raw) != receipt["log"]["bytes"]
-                  or hashlib.sha256(raw).hexdigest() != receipt["log"]["sha256"]
-                  or receipt_path.read_bytes() != receipt_raw):
-              raise SystemExit("Complete original carrier log or receipt changed")
+                  or receipt["log"]["stdout_forwarded_bytes"] != 0
+                  or len(log_raw) != receipt["log"]["bytes"]
+                  or hashlib.sha256(log_raw).hexdigest() != receipt["log"]["sha256"]):
+              raise SystemExit("Complete passing original carrier phase or log differs")
+          if (terminal["schema"] != "p196.actual-restored-source-review-carrier.receipt.v1"
+                  or terminal["status"] != "COMPLETE_REVIEW_CARRIER_EMITTED_NOT_ACCEPTED"
+                  or terminal["executed"] is not True or terminal["stdout_complete"] is not True
+                  or terminal["canonical_guards_unchanged"] is not True
+                  or terminal["all_held_inputs_unchanged"] is not True):
+              raise SystemExit("Original terminal carrier emission receipt differs")
+          held = ((phase_path, phase_raw, phase_stat), (log_path, log_raw, log_stat),
+                  (terminal_path, terminal_raw, terminal_stat))
+          def unchanged():
+              for path, raw, before in held:
+                  now_raw, now = hold(path, len(raw))
+                  if now_raw != raw or any(getattr(now, key) != getattr(before, key) for key in fields):
+                      raise SystemExit("Original review evidence changed before or after emission")
+          def emit_receipt(path, raw, observed):
+              row = {
+                  "schema": "p196.original-review-receipt-transport.v1",
+                  "path": str(path), "bytes": len(raw),
+                  "sha256": hashlib.sha256(raw).hexdigest(),
+                  "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest(),
+                  "filesystem_mode": stat.S_IMODE(observed.st_mode),
+                  "complete_utf8": raw.decode("utf-8"),
+                  "transport_only": True, "component_acceptance": None,
+                  "native_acceptance": None, "main_publication": None}
+              line = ("P196_ORIGINAL_REVIEW_RECEIPT_V1 " +
+                      json.dumps(row, ensure_ascii=True, sort_keys=True, allow_nan=False) + "\n").encode("ascii")
+              if len(line) > 4 * 1024**2:
+                  raise SystemExit("Bounded original receipt transport exceeds its declared limit")
+              sys.stdout.buffer.write(line)
+          unchanged()
+          emit_receipt(phase_path, phase_raw, phase_stat)
+          emit_receipt(terminal_path, terminal_raw, terminal_stat)
           sys.stdout.buffer.write(b"P196_ORIGINAL_REVIEW_PHASE_LOG_BEGIN\n")
-          sys.stdout.buffer.write(raw)
-          if not raw.endswith(b"\n"):
+          sys.stdout.buffer.write(log_raw)
+          if not log_raw.endswith(b"\n"):
               sys.stdout.buffer.write(b"\n")
           sys.stdout.buffer.write(b"P196_ORIGINAL_REVIEW_PHASE_LOG_END\n")
           sys.stdout.buffer.flush()
+          unchanged()
           PY
 
       - name: Retain the actual workspace and every completed preparation
@@ -280,9 +382,9 @@ jobs:
               raise SystemExit("Retention control source is redirected")
           raw = path.read_bytes()
           oid = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
-          if (oid != "13feb61d22721023a3c7259b6fbd1a3d6759346a"
-                  or len(raw) != 10525
-                  or hashlib.sha256(raw).hexdigest() != "bb2674548112243f455bcbcfb5e8ac3cd1ad374706435f109d1b212e83441aca"):
+          if (oid != "b6151c738c1b688f8655eddbe27c53baeaae1473"
+                  or len(raw) != 11324
+                  or hashlib.sha256(raw).hexdigest() != "4613847f07f46724b366bd8c894f065f92dbbd1dc811fd6a0db9d3e19d6f17a5"):
               raise SystemExit("Exact retention control identity differs")
           output = Path(os.environ["P196_OUTPUT"])
           root = Path(os.environ["P196_ROOT"])
@@ -296,14 +398,14 @@ jobs:
             /usr/bin/python3 -I -B "$P196_CONTROL/controls/retain_external_evidence.py" \
             --output "$P196_OUTPUT/external-evidence"
 
-      - name: Retain the original downloaded ZIP or partial download
+      - name: Retain the downloaded source wrapper or partial download
         id: original_intake_retention
         if: always() && steps.intake.outcome != 'skipped' && steps.intake.outcome != ''
         timeout-minutes: 12
         uses: actions/upload-artifact@v4
         with:
-          name: p196-source-restoration-original-intake-${{ github.run_id }}-${{ github.run_attempt }}
-          path: /workspace/library-files/.p196-continuation104/intake/source-workspace/original-artifact.zip*
+          name: p196-retained-source-wrapper-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /workspace/library-files/.p196-continuation104/retained_source_wrapper_intake/retained-source-workspace-wrapper/original-artifact.zip*
           if-no-files-found: error
           include-hidden-files: true
           compression-level: 0
@@ -320,7 +422,7 @@ jobs:
           BOOTSTRAP: ${{ steps.bootstrap.outcome }}
           INTAKE_BINDING: ${{ steps.intake_binding.outcome }}
           INTAKE: ${{ steps.intake.outcome }}
-          RESTORATION_BINDING: ${{ steps.restoration_binding.outcome }}
+          RETAINED_RECOVERY: ${{ steps.retained_recovery.outcome }}
           RESTORATION: ${{ steps.restoration.outcome }}
           OPERATIONAL6: ${{ steps.operational6.outcome }}
           HISTORY: ${{ steps.history.outcome }}
@@ -338,24 +440,29 @@ jobs:
           output.mkdir(mode=0o700, parents=True, exist_ok=True)
           if output.resolve(strict=True) != output or output.is_symlink():
               raise SystemExit("Outcome directory is redirected")
-          phases = ["INITIALIZE","CHECKOUT","BOOTSTRAP","INTAKE_BINDING","INTAKE","RESTORATION_BINDING","RESTORATION","OPERATIONAL6","HISTORY","REVIEW_CARRIER","WORKSPACE_EXPORT","EXTERNAL_EVIDENCE","ORIGINAL_INTAKE_RETENTION"]
+          phases = ["INITIALIZE","CHECKOUT","BOOTSTRAP","INTAKE_BINDING","INTAKE","RETAINED_RECOVERY","RESTORATION","OPERATIONAL6","HISTORY","REVIEW_CARRIER","WORKSPACE_EXPORT","EXTERNAL_EVIDENCE","ORIGINAL_INTAKE_RETENTION"]
           states = {key: os.environ.get(key) for key in phases}
           record = {
-              "schema": "p196.source-restoration.workflow-outcomes.v1",
+              "schema": "p196.retained-source-restoration.workflow-outcomes.v1",
               "observed_unix_seconds": time.time(),
               "controller_commit": os.environ.get("GITHUB_SHA"),
               "run_id": os.environ.get("GITHUB_RUN_ID"),
               "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
               "steps": states,
+              "retained_original_inputs_recovered": states["RETAINED_RECOVERY"] == "success",
               "workspace_restoration_step_succeeded": states["RESTORATION"] == "success",
               "operational6_preparation_step_succeeded": states["OPERATIONAL6"] == "success",
               "history_closure_step_succeeded": states["HISTORY"] == "success",
               "actual_review_carrier_step_succeeded": states["REVIEW_CARRIER"] == "success",
-              "original_intake_upload": {
+              "retained_wrapper_upload": {
                   "outcome": states["ORIGINAL_INTAKE_RETENTION"],
                   "artifact_id_output": os.environ.get("ORIGINAL_INTAKE_ARTIFACT_ID"),
                   "artifact_digest_output": os.environ.get("ORIGINAL_INTAKE_ARTIFACT_DIGEST")},
               "source_only": True, "canonical_applications": 0,
+              "original_source_178420_reacquired": False,
+              "original_79673_reexecuted": False,
+              "retained_wrapper_artifact_id": 17845045214,
+              "original_failure_preserved": True,
               "original_preparers_reexecuted": 0, "native_verification": "not-run",
               "actual_independent_component_acceptance": None,
               "main_updated": False, "final_acceptance": False,

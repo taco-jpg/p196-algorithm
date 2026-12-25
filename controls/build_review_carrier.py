@@ -31,6 +31,8 @@ MATERIALIZATION = R / 'continuation_preparation_01/materialization/materializati
 RESTORATION = EXTERNAL / 'restoration/restoration-receipt.json'
 BINDING = EXTERNAL / 'workspace_restoration_bindings/binding-receipt.json'
 INTAKE = EXTERNAL / 'intake'
+RETAINED_RECOVERY = EXTERNAL / 'retained_source_recovery'
+WRAPPER_INTAKE = EXTERNAL / 'retained_source_wrapper_intake'
 OP6 = R / 'operational_custody6_preparation'
 OP6_COMPONENT = OP6 / 'component'
 OP6_CALLER = OP6 / 'caller'
@@ -59,6 +61,92 @@ SOURCE_CONTROLLER = '960bf3fbbc1b4ffe29eeb256422981fbd782e0ad'
 SOURCE_OBSERVATION = {'git_blob': '43472db89afb15d180648c7cb00a7fcd25d37986', 'bytes': 177327, 'sha256': '8765ace26907eca75af8ebebdbcc71c90abffa3698ec1aacec7d9a97944ddc24'}
 ORIGINAL_OUTER_ZIP = {'bytes': 1335380336, 'sha256': 'a2b96353f9d362281e6a33d87e93872ba47f427416b52501b4c43ca392e9b6cf'}
 ORIGINAL_INNER_ARCHIVE = {'bytes': 1325554574, 'sha256': '996d420c21b2ed7fb1a40fb39ddbf55ba066e4f6c85a2fdc6eccedcc8ac0a65a', 'git_blob': '82616cbc0b76744027914698e24e74bcc31596d2'}
+RECOVERY_SOURCE_PIN = {"bytes":47999,"sha256":"42c71667de6c27031d2c4376af62da77a1dc8ba4fe32b4a6d15fec435278daf2","git_blob":"c7772fee07cb58427739f04d491799bf714eda00"}
+WRAPPER_SOURCE_PIN = {"bytes":24360,"sha256":"bfc0039d40c495a2f7db308923f7b043fd0252a20dc2b839df4a8bcb0a6b8bf8","git_blob":"c074af114d2284857cbb3c52e55a509bba34de4d"}
+DIAGNOSTIC_PIN = {"bytes":973389,"sha256":"1b3629dff7eaf9b6545f5c129b28bb0178350eb680f540a88d75ae7f8a64584f","git_blob":"bb3ea00dbc362cd169e41878e0a301d812b48a98"}
+ORIGINAL_FAILURE_PIN = {"bytes":8686,"sha256":"3f85294efa0e7a132643f8c5ab503625896aefa37fa7922a7fda4470d083be33","git_blob":"a63dfccfca8f7ebae0070bab9849e66b495de2d2"}
+LEGACY_INPUT_PINS = {
+    "caller_requests/restoration/request.json": {
+        "bytes": 2279,
+        "sha256": "080db949caf28da30908785c795ea79e8f018b365ae34ca38ce334cf1c98fa9f",
+        "git_blob": "9e89095bdea90856ff196a4ba35519fcb1c52c0a"
+    },
+    "intake/receipt.json": {
+        "bytes": 3270,
+        "sha256": "d0313531406e6155d20ea47d131512d6fdfd738ddc62849e8cec52367ad77e72",
+        "git_blob": "7fd39853c4e49f2ca078092ccc46bac7b1fa7f04"
+    },
+    "intake/request.json": {
+        "bytes": 861,
+        "sha256": "c1f4b4417c20be25635794aff73a299e66f13f67257dfa3e6dfd7cf35cc5eeb3",
+        "git_blob": "a2e65083fd187cdfbd778f584214d5072788d94e"
+    },
+    "intake/source-workspace/extracted-members.json": {
+        "bytes": 10609,
+        "sha256": "038247b124d31377782020fefc9061c2fc6e60a2e4208986cc66196a3fba0aaa",
+        "git_blob": "60f803e191871f39cddc665a6b599ae99badaf53"
+    },
+    "intake/source-workspace/provider-artifact.json": {
+        "bytes": 768,
+        "sha256": "1cde628987c881ec32138414ffa5dfd17ed52a9393caffae9d7a1e6781e3d452",
+        "git_blob": "d24feb840f7087374647c478fae46b12b63245a9"
+    },
+    "intake/source-workspace/provider-job.json": {
+        "bytes": 3774,
+        "sha256": "d12cec7521a4ad064a38d8839bf2a025705d68704f6d5f26c2ed8a37b9dc7e2e",
+        "git_blob": "9168837f94e02b4e2ee6b1df3bbc89c1f2695333"
+    },
+    "intake/source-workspace/provider-jobs.json": {
+        "bytes": 3801,
+        "sha256": "9f25075aaa826ed6d667d96077f2b357c77b2c774f96350b1ca77a09640152a3",
+        "git_blob": "206d17a849c1fefcb13c41823753ec73007d9c09"
+    },
+    "intake/source-workspace/provider-run.json": {
+        "bytes": 12576,
+        "sha256": "cd514b1ae44571175ec89f9315f5b4bc206b5c1ee8122582f42207e9bf86be6f",
+        "git_blob": "54c4c919819f6c9302a135fec779e93d8a0ba36d"
+    },
+    "workspace_restoration_bindings/binding-receipt.json": {
+        "bytes": 13637,
+        "sha256": "4d8eed42c6dc8c5f0f8a64550934be37f068fb93fb7e9014b947e85aeb16038c",
+        "git_blob": "787790e2c8f33f96dc567769d21422148ff0c659"
+    },
+    "workspace_restoration_bindings/derived-provider-custody.json": {
+        "bytes": 46207,
+        "sha256": "752a4ed5f41fb7a1fb116f9be7173366d974b7f6edb2c28a6485ff270a70dc84",
+        "git_blob": "f3aa1e35b997c74cead5a4e4f9b22dc9f266a974"
+    },
+    "workspace_restoration_bindings/original-export-receipt.json": {
+        "bytes": 10003,
+        "sha256": "63e78480464ae1f7f106640e0cda721f22dcaea8931ead6be3714ddff43da965",
+        "git_blob": "854d8d5f8c56aac0e780c582208c305731ca7c06"
+    },
+    "workspace_restoration_bindings/restorer-request.json": {
+        "bytes": 4860,
+        "sha256": "0f1986912b4db4dc733c777d09889b9b31ab4b3187dbd90ce7c675651aaa883d",
+        "git_blob": "0900e8edcc007f8104595313eb8e045c22ffe3f1"
+    },
+    "workspace_restoration_bindings/root-request.json": {
+        "bytes": 2279,
+        "sha256": "080db949caf28da30908785c795ea79e8f018b365ae34ca38ce334cf1c98fa9f",
+        "git_blob": "9e89095bdea90856ff196a4ba35519fcb1c52c0a"
+    }
+}
+ORIGINAL_SOURCE_ZIP = {"bytes":1335380336,"git_blob":"1f610b443c3d486fa0b17248550225dbd3e2b1e3","sha256":"a2b96353f9d362281e6a33d87e93872ba47f427416b52501b4c43ca392e9b6cf"}
+WRAPPER_PARENT = {
+    "run_id": 51775395714, "attempt": 1, "job_id": 160062232769,
+    "controller_commit": "50ed2a97958df442e1ec1ac7b58d901c44ee8513",
+    "artifact_id": 17845045214,
+    "artifact_name": "p196-source-restoration-original-intake-51775395714-1",
+    "zip": {"bytes": 1335380492,
+            "sha256": "5a48e1f96c0385a3bfd796b003a74f6d04e3fdcd8f8f9fd72a713d2c25f5dadc"}}
+WRAPPER_STEPS = (
+    (6, "Acquire the original successful source workspace", "success"),
+    (7, "Bind the verified original workspace restoration", "success"),
+    (8, "Restore the actual Git index and prepared source components", "failure"),
+    (13, "Preserve all observed external continuation evidence", "success"),
+    (14, "Retain the original downloaded ZIP or partial download", "success"),
+    (16, "Upload the complete source restoration checkpoint", "success"))
 WORK_SECONDS = 570
 CLEANUP_SECONDS = 20
 MAX_METADATA = 32 * 1024**2
@@ -519,7 +607,7 @@ def restored_context(request):
 
 def external_provenance(request, context):
     binding, binding_row = json_input(BINDING, request['binding_receipt'],
-        role='actual external restoration binding, distinct from original source receipts')
+        role='complete preserved original50ed restoration binding; not a current execution')
     fields(binding, {'schema': 'p196.actual-workspace-restoration-request-binding.v1',
         'status': 'BOUND_RESTORER_REQUEST_NOT_EXECUTED', 'executed': True,
         'successful_source_controller': SOURCE_CONTROLLER,
@@ -527,7 +615,7 @@ def external_provenance(request, context):
         'canonical_writes': 0, 'native_runs': 0, 'remote_ref_writes': 0,
         'artifact_downloads': 0, 'original_receipts_recreated': False,
         'exact_original_files_preserved': True, 'original_workspace_index_regenerated': False,
-        'native_acceptance': None, 'main_publication': None}, 'actual binder')
+        'native_acceptance': None, 'main_publication': None}, 'preserved original50ed binder')
     exact(pin(binding['binder_source']), BINDER_PIN, 'executed restoration binder')
     exact(pin(binding['restorer_source']), RESTORER_PIN, 'binder restorer')
     same_descriptor(binding['restorer_request'], context['restore_request_row'])
@@ -536,9 +624,9 @@ def external_provenance(request, context):
         same_descriptor(binding['selected_original_checkpoint_files'][role],
                         context['restore_request']['files'][role])
     source_row = observe(path_value(binding['binder_source']['path']), binding['binder_source'], mode=0o644)
-    embed(source_row, 'complete exact executed restoration-request binder')
+    embed(source_row, 'complete exact original50ed restoration-request binder, not invoked here')
     root_request, _ = json_input(path_value(binding['request']['path']), binding['request'],
-        role='actual root-approved restoration binding request')
+        role='complete preserved original50ed root-approved binding request')
     exact(pin(root_request['intake_source']), INTAKE_PIN, 'executed one-artifact intake source')
     for label, expected in [('intake_source', INTAKE_PIN), ('restorer_source', RESTORER_PIN)]:
         row = observe(path_value(root_request[label]['path']), root_request[label], mode=0o644)
@@ -548,26 +636,25 @@ def external_provenance(request, context):
         row = observe(path_value(descriptor_value['path']), descriptor_value, mode=0o644)
         embed(row, 'complete unchanged restoration helper source: ' + name)
     intake, intake_row = json_input(INTAKE / 'receipt.json', request['intake_receipt'],
-        role='actual external authenticated single-artifact intake receipt')
+        role='complete preserved original50ed authenticated single-artifact intake receipt')
     same_descriptor(binding['original_intake_receipt'], intake_row)
     intake_request, intake_request_row = json_input(INTAKE / 'request.json',
-        binding['original_intake_request'], role='actual external intake request, unchanged')
+        binding['original_intake_request'], role='complete original50ed intake request, unchanged')
     fields(intake, {'schema': 'p196.continuation-artifact-intake.v1',
         'status': 'passed', 'executed': True, 'canonical_writes': 0,
         'native_runs': 0, 'remote_ref_writes': 0,
-        'original_receipts_recreated': False, 'main_publication': False}, 'actual intake')
+        'original_receipts_recreated': False, 'main_publication': False}, 'preserved original50ed intake')
     exact(intake['request'], pin(intake_request_row), 'intake request body')
     exact(intake['controller'], intake_request['controller'], 'intake controller')
     fields(intake_request['controller'], {
         'repository': 'taco-jpg/p196-algorithm',
+        'commit': '50ed2a97958df442e1ec1ac7b58d901c44ee8513',
         'ref': 'refs/heads/maintenance/subject-migration-final-continuation-20261225',
-        'job': 'final_prepare', 'execution_owner': 'agent:99'}, 'actual current controller')
-    exact(intake_request['controller']['commit'], os.environ.get('GITHUB_SHA'), 'actual current controller commit')
-    execution = intake['execution']
-    exact(execution['controller_commit'], os.environ.get('GITHUB_SHA'), 'actual intake execution commit')
-    exact(execution['job'], os.environ.get('GITHUB_JOB'), 'actual intake job')
-    exact(str(execution['run_id']), os.environ.get('GITHUB_RUN_ID'), 'actual intake run')
-    exact(str(execution['run_attempt']), os.environ.get('GITHUB_RUN_ATTEMPT'), 'actual intake attempt')
+        'job': 'final_prepare', 'execution_owner': 'agent:99'}, 'original failed50ed controller')
+    fields(intake['execution'], {
+        'controller_commit': '50ed2a97958df442e1ec1ac7b58d901c44ee8513',
+        'job': 'final_prepare', 'run_id': 51775395714, 'run_attempt': 1},
+        'original50ed acquisition execution; not the current recovery run')
     need(type(intake['artifacts']) is list and len(intake['artifacts']) == 1
          and type(intake_request['artifacts']) is list and len(intake_request['artifacts']) == 1,
          'Single source-workspace intake universe required')
@@ -615,10 +702,359 @@ def external_provenance(request, context):
             role='actual restored HEAD/index/staged89f8/native7665 source observation')
     return {'binding_receipt': binding_row, 'intake_receipt': intake_row,
             'intake_request': intake_request_row, 'extraction_manifest': extraction_row,
-            'actual_current_controller': intake['controller'],
+            'original_failed50ed_controller': intake['controller'],
             'source_provider_files': binding['original_provider_files'],
             'source_exporter_step': steps[0]}
 
+
+
+def current_wrapper_provenance(request, recovery):
+    wrapper, wrapper_row = json_input(WRAPPER_INTAKE / 'receipt.json',
+        request['wrapper_intake_receipt'], mode=0o600,
+        role='complete actual current retained-wrapper intake receipt; original50ed remains failed')
+    current = recovery['current_execution']
+    fields(wrapper, {
+        'schema': 'p196.retained-source-wrapper-intake.v1',
+        'status': 'RETAINED_WRAPPER_AUTHENTICATED_EXTRACTED_NOT_SOURCE_RESTORED',
+        'executed': True, 'canonical_writes': 0, 'native_runs': 0,
+        'remote_ref_writes': 0, 'original_receipts_recreated': False,
+        'main_publication': False, 'retention_wrapper_download_invocations': 1,
+        'original_source_artifact_download_invocations': 0,
+        'inner_original_zip_selected': False, 'original_source_members_extracted': False,
+        'workspace_restorations': 0, 'expected_parent_conclusion': 'failure'},
+        'current retained-wrapper intake')
+    exact(wrapper['execution'], {
+        'run_id': current['run_id'], 'run_attempt': current['run_attempt'],
+        'job': current['job'], 'controller_commit': current['controller_commit']},
+        'current wrapper execution')
+    wrapper_request, wrapper_request_row = json_input(WRAPPER_INTAKE / 'request.json',
+        wrapper['request'], mode=0o600, role='complete actual current wrapper request')
+    fields(wrapper_request, {'schema': 'p196.retained-source-wrapper-intake-request.v1'},
+        'current wrapper request')
+    exact(wrapper_request['controller'], {
+        'repository': current['repository'], 'commit': current['controller_commit'],
+        'ref': current['ref'], 'job': current['job'], 'execution_owner': 'agent:99'},
+        'current wrapper controller')
+    exact(wrapper['controller'], wrapper_request['controller'], 'current wrapper receipt controller')
+    held = recovery['current_wrapper']
+    same_descriptor(held['receipt'], wrapper_row)
+    same_descriptor(held['request'], wrapper_request_row)
+    exact(held['receipt_status'], wrapper['status'], 'recovery observed current wrapper status')
+    source_row = observe(path_value(held['source']['path']), held['source'], mode=0o644)
+    exact(pin(source_row), WRAPPER_SOURCE_PIN, 'exact current retained-wrapper source')
+    embed(source_row, 'complete exact c074 source used for current wrapper acquisition')
+    need(type(wrapper['artifacts']) is list and len(wrapper['artifacts']) == 1
+         and type(wrapper_request['artifacts']) is list and len(wrapper_request['artifacts']) == 1,
+         'Current intake must contain only the retained50ed wrapper')
+    item = wrapper['artifacts'][0]
+    fields(item, {'label': 'retained-source-workspace-wrapper',
+        'status': 'AUTHENTICATED_BYTES_EXTRACTED_NOT_EXECUTED',
+        'authenticated_acquisition': True, 'safe_extraction': True},
+        'current wrapper artifact')
+    exact(item['request'], wrapper_request['artifacts'][0], 'current wrapper artifact request')
+    fields(item['request'], WRAPPER_PARENT, 'exact original failed50ed wrapper')
+    roles = {'provider-run.json', 'provider-job.json', 'provider-jobs.json', 'provider-artifact.json'}
+    need(set(item['provider_metadata']) == roles and set(held['provider_files']) == roles,
+         'Current wrapper requires all four exact original provider bodies')
+    folder = WRAPPER_INTAKE / 'retained-source-workspace-wrapper'
+    providers, provider_rows = {}, {}
+    for name in sorted(roles):
+        value, row = json_input(folder / name, held['provider_files'][name], mode=0o600,
+            role='complete current authenticated failed50ed wrapper provider body: ' + name)
+        exact(pin(row), pin(item['provider_metadata'][name]), 'current wrapper provider identity')
+        providers[name], provider_rows[name] = value, row
+    fields(providers['provider-run.json'], {
+        'id': 51775395714, 'run_attempt': 1,
+        'head_sha': '50ed2a97958df442e1ec1ac7b58d901c44ee8513',
+        'event': 'push', 'status': 'completed', 'conclusion': 'failure'},
+        'retained wrapper original failed run')
+    exact(providers['provider-run.json']['repository']['full_name'],
+        'taco-jpg/p196-algorithm', 'retained wrapper original repository')
+    job = providers['provider-job.json']
+    fields(job, {'id': 160062232769, 'run_id': 51775395714, 'run_attempt': 1,
+        'head_sha': '50ed2a97958df442e1ec1ac7b58d901c44ee8513',
+        'name': 'final_prepare', 'status': 'completed', 'conclusion': 'failure'},
+        'retained wrapper original failed job')
+    jobs = providers['provider-jobs.json']
+    need(type(jobs.get('jobs')) is list and type(jobs.get('total_count')) is int
+         and jobs['total_count'] == len(jobs['jobs']) <= 30,
+         'Complete retained-wrapper attempt jobs response required')
+    selected = [row for row in jobs['jobs'] if row.get('id') == 160062232769]
+    need(len(selected) == 1, 'Retained failed job must occur once')
+    fields(selected[0], {key: job[key] for key in
+        ('id', 'run_id', 'run_attempt', 'head_sha', 'name', 'status', 'conclusion')},
+        'retained wrapper selected failed job')
+    verified_steps = []
+    for number, name, conclusion in WRAPPER_STEPS:
+        matches = [row for row in job['steps'] if row.get('name') == name]
+        need(len(matches) == 1, 'Exact retained-wrapper step is absent or repeated')
+        fields(matches[0], {'number': number, 'status': 'completed', 'conclusion': conclusion},
+            'original failed50ed step: ' + name)
+        verified_steps.append(matches[0])
+    observed = wrapper['observed_parent_context']
+    fields(observed, {
+        'run_id': 51775395714, 'attempt': 1, 'job_id': 160062232769,
+        'controller_commit': '50ed2a97958df442e1ec1ac7b58d901c44ee8513',
+        'run_status': 'completed', 'run_conclusion': 'failure',
+        'job_status': 'completed', 'job_conclusion': 'failure',
+        'verified_original_steps': verified_steps,
+        'source960_original_artifact_id': 17842043351,
+        'source960_original_artifact_downloaded_here': False,
+        'failure_relabelled_as_success': False}, 'current wrapper observed original failed context')
+    artifact = providers['provider-artifact.json']
+    fields(artifact, {
+        'id': 17845045214,
+        'name': 'p196-source-restoration-original-intake-51775395714-1',
+        'size_in_bytes': WRAPPER_PARENT['zip']['bytes'],
+        'digest': 'sha256:' + WRAPPER_PARENT['zip']['sha256'], 'expired': False},
+        'exact retained-wrapper provider artifact')
+    fields(artifact['workflow_run'], {
+        'id': 51775395714, 'head_sha': '50ed2a97958df442e1ec1ac7b58d901c44ee8513'},
+        'wrapper artifact original failed owner')
+    extraction, extraction_row = json_input(folder / 'extracted-members.json',
+        held['extracted_manifest'], mode=0o600,
+        role='complete current safe wrapper extraction manifest; original member paths unchanged')
+    exact(pin(extraction_row), pin(item['extraction']['manifest']), 'current wrapper extraction identity')
+    fields(extraction, {
+        'schema': 'p196.original-artifact-extracted-members.v1',
+        'artifact_id': 17845045214, 'original_zip': WRAPPER_PARENT['zip'],
+        'archived_code_executed': False}, 'current wrapper extraction')
+    need(type(extraction['files']) is list
+         and len(extraction['files']) == extraction['file_count'] == item['extraction']['file_count'],
+         'Current wrapper member census differs')
+    exact(extraction['total_bytes'], item['extraction']['total_bytes'], 'wrapper extraction byte count')
+    member_lookup = {}
+    for row in extraction['files']:
+        name = relative(row['path']).as_posix()
+        need(name not in member_lookup, 'Repeated current wrapper member')
+        pin(row)
+        member_lookup[name] = row
+    return {'receipt': wrapper, 'receipt_row': wrapper_row,
+            'request': wrapper_request, 'request_row': wrapper_request_row,
+            'source_row': source_row, 'provider_rows': provider_rows,
+            'item': item, 'folder': folder, 'extraction': extraction,
+            'extraction_row': extraction_row, 'member_lookup': member_lookup,
+            'original_failed_steps': verified_steps}
+
+
+def retained_recovery_provenance(request, context, external):
+    recovery, recovery_row = json_input(RETAINED_RECOVERY / 'receipt.json',
+        request['retained_recovery_receipt'], mode=0o600,
+        role='complete actual current retained-source recovery receipt; not a restoration or acceptance')
+    fields(recovery, {'schema': 'p196.retained-source-recovery.v1',
+        'status': 'ORIGINAL_SOURCE_WORKSPACE_INPUTS_RECOVERED_NOT_RESTORED',
+        'executed': True, 'canonical_root_absent': True,
+        'network_calls': 0, 'original_source_downloads': 0, 'original_binder_invocations': 0,
+        'restorer_invocations': 0, 'native_runs': 0, 'canonical_writes': 0,
+        'remote_ref_writes': 0, 'original_receipts_rewritten': False,
+        'old_execution_relabelled': False, 'automatic_cleanup': False,
+        'metadata_copy_count': 13, 'verified_original_member_count': 33,
+        'whole_original_zip_reacquired': False, 'workspace_restored': False,
+        'all_original_aliases_unchanged': True, 'all_current_inputs_unchanged': True,
+        'old_restoration_failure_preserved': True}, 'current retained-source recovery')
+    exact(os.environ.get('GITHUB_EVENT_NAME'), 'push', 'current recovery event')
+    for name in ('GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT'):
+        value = os.environ.get(name, '')
+        need(value.isdigit() and int(value) > 0, 'Current recovery execution number is absent')
+    current = {'repository': 'taco-jpg/p196-algorithm',
+        'controller_commit': os.environ['GITHUB_SHA'],
+        'run_id': int(os.environ['GITHUB_RUN_ID']),
+        'run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
+        'ref': os.environ['GITHUB_REF'], 'job': os.environ['GITHUB_JOB']}
+    exact(recovery['current_execution'], current, 'actual new recovery execution')
+    wrapper = current_wrapper_provenance(request, recovery)
+    original = recovery['original_diagnostic']
+    fields(original, {'inspection_run_id': 51778609695, 'inspection_attempt': 1,
+        'inspection_job_id': 160072515049,
+        'inspection_controller': '168592cf4ae2ab5c6336d3c0cc8080b59f16fbe8',
+        'failed_restoration_run_id': 51775395714,
+        'failed_restoration_controller': '50ed2a97958df442e1ec1ac7b58d901c44ee8513'},
+        'exact original diagnostic execution')
+    same_descriptor(original['original_restorer_request'], context['restore_request_row'])
+    diagnostic, diagnostic_row = json_input(path_value(original['packet']['path']),
+        original['packet'], role='complete exact bb3 diagnostic carrier; original failure remains visible')
+    exact(pin(diagnostic_row), DIAGNOSTIC_PIN, 'original selected diagnostic body')
+    fields(diagnostic, {'status': 'PASS_ACTUAL_SELECTED_DIAGNOSTIC_INTAKE',
+        'original_failed_restoration_accepted': False,
+        'restoration_reexecution': False, 'original_source178420_reacquired': False,
+        'workspace_acceptance': False, 'native_acceptance': False,
+        'main_publication': False}, 'original diagnostic nonacceptance scope')
+    fields(diagnostic['actual_decode'], {'run_id': 51778609695, 'attempt': 1,
+        'job_id': 160072515049, 'status': 'PASS_ACTUAL_SELECTED_DIAGNOSTIC_INTAKE'},
+        'original diagnostic actual decode')
+    original_records = {}
+    for record in diagnostic['complete_records']:
+        name = relative(record['path']).as_posix()
+        need(name not in original_records and type(record.get('complete_utf8')) is str,
+             'Diagnostic original complete-body record differs')
+        raw = record['complete_utf8'].encode('utf-8')
+        exact(identity(raw), pin(record['identity']), 'diagnostic original body ' + name)
+        original_records[name] = record
+    failure_record = original_records['external-evidence/files/restoration/restoration-receipt.json']
+    exact(pin(failure_record['identity']), ORIGINAL_FAILURE_PIN, 'original PermissionError receipt')
+    original_failure = strict(failure_record['complete_utf8'].encode('utf-8'))
+    fields(original_failure, {'status': 'FAILED_RESTORATION_PRESERVED_FOR_OWNER_REVIEW',
+        'new_workspace_created': False, 'partial_workspace_retained': False,
+        'commands': [], 'component_applications': 0, 'native_verification': 'not-run',
+        'main_updated': False}, 'original failed50ed restoration outcome')
+    fields(original_failure['error'], {'type': 'PermissionError',
+        'message': "PermissionError: [Errno 13] Permission denied: '/workspace/library-files/.p196-review104'"},
+        'original first failure; never converted into success')
+    legacy_rows = {}
+    for name, expected in LEGACY_INPUT_PINS.items():
+        record = original_records['external-evidence/files/' + name]
+        exact(pin(record['identity']), expected, 'original legacy body pin')
+        row = observe(EXTERNAL / relative(name), expected, mode=0o600)
+        exact(contents(row), record['complete_utf8'].encode('utf-8'),
+            'actual historical copy equals the complete original body: ' + name)
+        embed(row, 'complete byte-exact original50ed historical input: ' + name)
+        legacy_rows[name] = row
+    same_descriptor(legacy_rows['intake/receipt.json'], external['intake_receipt'])
+    same_descriptor(legacy_rows['intake/request.json'], external['intake_request'])
+    same_descriptor(legacy_rows['workspace_restoration_bindings/binding-receipt.json'],
+        external['binding_receipt'])
+    same_descriptor(legacy_rows['workspace_restoration_bindings/restorer-request.json'],
+        context['restore_request_row'])
+    for role in ('archive', 'manifest', 'export_receipt', 'provider_custody'):
+        same_descriptor(context['restore_request']['files'][role], recovery['legacy_inputs'][role])
+        exact(recovery['legacy_inputs'][role]['filesystem_mode'], 0o600, 'recovered legacy input mode')
+    same_descriptor(recovery['legacy_inputs']['restorer_request'], context['restore_request_row'])
+    recovery_request, recovery_request_row = json_input(
+        EXTERNAL / 'caller_requests/recovery/request.json', recovery['request'], mode=0o600,
+        role='complete actual current recovery request, separate from original0900')
+    need(set(recovery_request) == {'schema', 'controller', 'self_source', 'wrapper_source',
+         'diagnostic_packet', 'wrapper_request', 'wrapper_receipt'},
+         'Current recovery request fields differ')
+    fields(recovery_request, {'schema': 'p196.retained-source-recovery.request.v1'},
+        'actual current recovery request')
+    exact(recovery_request['controller'], wrapper['request']['controller'],
+        'current recovery and wrapper authority')
+    source_row = observe(
+        EXTERNAL / 'continuation_preparation_01/controls/recover_retained_source_inputs.py',
+        recovery['source'], mode=0o644)
+    exact(pin(source_row), RECOVERY_SOURCE_PIN, 'exact reviewed current recovery source')
+    same_descriptor(recovery_request['self_source'], source_row)
+    same_descriptor(recovery_request['wrapper_source'], wrapper['source_row'])
+    same_descriptor(recovery_request['diagnostic_packet'], diagnostic_row)
+    same_descriptor(recovery_request['wrapper_request'], wrapper['request_row'])
+    same_descriptor(recovery_request['wrapper_receipt'], wrapper['receipt_row'])
+    embed(source_row, 'complete exact current recovery source; never invoked by this carrier')
+    aliases = recovery['preserved_original_aliases']
+    need(type(aliases) is list and len(aliases) == len(original_records) == 27,
+         'All27 genuine original aliases are required')
+    alias_lookup = {}
+    alias_root = EXTERNAL / 'continuation_preparation_01/retained_source_originals'
+    for entry in aliases:
+        name = relative(entry['record_path']).as_posix()
+        need(name in original_records and name not in alias_lookup,
+             'Original alias path is absent or repeated')
+        record = original_records[name]
+        fields(entry, {'original_identity': pin(record['identity']), 'alias_modified': False},
+            'original alias provenance')
+        row = observe(alias_root / relative(name), entry['alias'], mode=0o644)
+        exact(pin(row), pin(record['identity']), 'original alias identity')
+        exact(contents(row), record['complete_utf8'].encode('utf-8'), 'complete original alias body')
+        embed(row, 'complete preserved original diagnostic alias: ' + name)
+        alias_lookup[name] = row
+    metadata = recovery['original_metadata']
+    need(type(metadata) is list and len(metadata) == len(LEGACY_INPUT_PINS) == 13,
+         'Exactly13 historical metadata copies required')
+    seen = set()
+    for entry in metadata:
+        name = relative(entry['legacy_relative_path']).as_posix()
+        need(name in legacy_rows and name not in seen, 'Historical metadata copy path differs')
+        seen.add(name)
+        record_path = 'external-evidence/files/' + name
+        fields(entry, {'record_path': record_path,
+            'original_identity': LEGACY_INPUT_PINS[name], 'original_filesystem_mode': 0o600},
+            'historical copy provenance')
+        same_descriptor(entry['preserved_alias'], alias_lookup[record_path])
+        same_descriptor(entry['legacy_copy'], legacy_rows[name])
+        # The staged source was promoted; its descriptor is historical evidence, not a live file.
+        staged = entry['staged_copy']
+        exact(pin(staged), LEGACY_INPUT_PINS[name], 'promoted staged-copy identity')
+        exact(staged['path'], str(RETAINED_RECOVERY / 'legacy' / relative(name)),
+            'original staging path')
+        exact(staged['filesystem_mode'], 0o600, 'original staging mode')
+    extraction = recovery['inner_extraction']
+    fields(extraction, {'exact_rows_equal': True, 'exact_manifest_bytes_equal': True,
+        'file_count': 33, 'total_bytes': 1335374222,
+        'legacy_members_root': str(INTAKE / 'source-workspace/members'),
+        'extraction_is_a_new_observation': True, 'archived_code_executed': False},
+        'new extraction of retained original source ZIP')
+    same_descriptor(extraction['original_manifest'],
+        alias_lookup['external-evidence/files/intake/source-workspace/extracted-members.json'])
+    new_extraction, new_extraction_row = json_input(
+        RETAINED_RECOVERY / 'extraction/extracted-members.json', extraction['new_manifest'],
+        mode=0o600, role='complete new extraction observation; exact original33 manifest bytes retained')
+    old_extraction_row = legacy_rows['intake/source-workspace/extracted-members.json']
+    exact(pin(new_extraction_row), pin(old_extraction_row), 'new extraction retains original manifest identity')
+    exact(contents(new_extraction_row), contents(old_extraction_row),
+        'complete forward original/new extraction manifest equality')
+    exact(new_extraction['file_count'], 33, 'retained original source file count')
+    inner = recovery['inner_zip']
+    fields(inner, {'identity': ORIGINAL_SOURCE_ZIP, 'original_source_artifact_downloaded': False},
+        'selected retained original source ZIP')
+    selected = relative(inner['selected_wrapper_member']).as_posix()
+    need(selected in wrapper['member_lookup'], 'Selected original ZIP is absent from actual wrapper')
+    exact(pin(wrapper['member_lookup'][selected]), ORIGINAL_SOURCE_ZIP,
+        'selected wrapper member original ZIP identity')
+    inner_path = wrapper['folder'] / 'members' / relative(selected)
+    exact(inner['path'], str(inner_path), 'selected original ZIP actual custody path')
+    exact(recovery['current_wrapper']['actual_member_count'], len(wrapper['member_lookup']),
+        'verified wrapper member count')
+    fields(recovery['current_wrapper'], {
+        'observed_parent_context': wrapper['receipt']['observed_parent_context'],
+        'provider_replay_is_offline': True}, 'current wrapper observation reuse')
+    wrapper_zip = recovery['current_wrapper']['original_zip']
+    exact(pin(wrapper_zip), pin(wrapper['item']['original_zip']), 'actual wrapper ZIP identity')
+    exact(wrapper_zip['path'], str(wrapper['folder'] / 'original-artifact.zip'),
+        'actual retained wrapper ZIP path')
+    exact({key: wrapper_zip[key] for key in ('bytes', 'sha256')}, WRAPPER_PARENT['zip'],
+        'actual retained wrapper provider digest')
+    large = [
+        (path_value(wrapper_zip['path']), pin(wrapper_zip), 'CURRENT_RETAINED50ED_WRAPPER_ZIP'),
+        (inner_path, ORIGINAL_SOURCE_ZIP, 'PRESERVED_ORIGINAL960_SOURCE_ZIP')]
+    for path, expected, role in large:
+        allowed(path)
+        observed = path.lstat()
+        need(stat.S_ISREG(observed.st_mode) and observed.st_size == expected['bytes']
+             and stat.S_IMODE(observed.st_mode) == 0o600,
+             'Receipt-bound large ZIP custody is absent or its size/mode differs')
+        REFERENCED_LARGE[str(path)] = stamp(observed)
+        add_custody({'path': str(path), **expected, 'filesystem_mode': 0o600},
+            role + ': Current c074 acquisition and exact recovery verified the complete bytes. '
+            'This carrier reuses those receipt bindings and checks stable regular-file custody; '
+            'it does not rehash or embed the greater-than1GiB ZIP body.',
+            archive={'current_recovery': recovery_row, 'current_wrapper': wrapper['receipt_row']})
+    for name, expected in wrapper['member_lookup'].items():
+        if name == selected:
+            continue
+        row = observe(wrapper['folder'] / 'members' / relative(name), pin(expected),
+            maximum=MAX_EMBEDDED_FILE, mode=0o600)
+        embed(row, 'complete additional original wrapper member, with no opaque omission')
+    recovery_files = bounded_tree(RETAINED_RECOVERY)
+    for row in recovery_files:
+        embed(row, 'complete actual recovery source, request, observations or offline provider replay')
+    return {'schema': 'p196.current-retained-source-recovery.review.v1',
+            'current_execution': current, 'recovery_receipt': recovery_row,
+            'recovery_source': source_row, 'recovery_request': recovery_request_row,
+            'current_wrapper_receipt': wrapper['receipt_row'],
+            'current_wrapper_request': wrapper['request_row'],
+            'current_wrapper_source': wrapper['source_row'],
+            'current_wrapper_provider_files': wrapper['provider_rows'],
+            'current_wrapper_extraction': wrapper['extraction_row'],
+            'original_diagnostic_packet': diagnostic_row,
+            'original_failed_restoration_receipt': ORIGINAL_FAILURE_PIN,
+            'original_failed_restoration_relabelled': False,
+            'original_source960_reacquired': False,
+            'original50ed_receipts_recreated': False,
+            'original_aliases_verified': 27, 'original_metadata_copies_verified': 13,
+            'original_source_members_verified_by_recovery': 33,
+            'new_extraction_manifest': new_extraction_row,
+            'complete_current_recovery_files': recovery_files,
+            'large_zip_bodies_embedded': False,
+            'component_acceptance': None, 'native_acceptance': None}
 
 
 def original_prepared_outputs(context):
@@ -941,13 +1377,16 @@ def build(args):
     request_raw = contents(request_row)
     request = strict(request_raw)
     expected_keys = {'schema', 'self_source', 'restoration_receipt', 'binding_receipt',
-                     'intake_receipt', 'operational6_receipt'}
+                     'intake_receipt', 'operational6_receipt',
+                     'retained_recovery_receipt', 'wrapper_intake_receipt'}
     need(type(request) is dict and set(request) == expected_keys
          and request['schema'] == 'p196.restored-source-review-carrier.request.v1',
          'Exact fixed carrier request shape required')
     locations = {'self_source': SELF, 'restoration_receipt': RESTORATION,
                  'binding_receipt': BINDING, 'intake_receipt': INTAKE / 'receipt.json',
-                 'operational6_receipt': OP6_CALLER / 'receipt.json'}
+                 'operational6_receipt': OP6_CALLER / 'receipt.json',
+                 'retained_recovery_receipt': RETAINED_RECOVERY / 'receipt.json',
+                 'wrapper_intake_receipt': WRAPPER_INTAKE / 'receipt.json'}
     for name, path in locations.items():
         row = request[name]
         need(type(row) is dict
@@ -971,6 +1410,7 @@ def build(args):
     CANONICAL_BEFORE = canonical_snapshot()
     context = restored_context(request)
     external = external_provenance(request, context)
+    retained = retained_recovery_provenance(request, context, external)
     original = original_prepared_outputs(context)
     operational = operational_prepared_outputs(request, context)
     guard_inputs()
@@ -1000,6 +1440,7 @@ def build(args):
         'original_prepared_output_validation': original,
         'actual_new_host_restoration': context['restoration_row'],
         'actual_external_provenance': external,
+        'actual_current_retained_source_recovery': retained,
         'actual_operational6_preparation': operational,
         'complete_records': [RECORDS[name] for name in sorted(RECORDS)],
         'complete_unique_bodies': BODIES,
