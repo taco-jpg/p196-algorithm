@@ -4,7 +4,7 @@ Original decimal196 remains UNRESOLVED; canonical-main integration is pending. s
 
 ## Accepted mathematics
 
-59 endpoints in21 modules:45 ancestry 和14 controls; peer59 credited separately. Latest accepted EarlierHistory1: sourceb5a28ae2/run51691842709/evidencec676e14b. All original source/object/log/type receipts remain intact; zero accepted dependency reproofs.
+61 endpoints in22 modules:47 ancestry 和14 controls; peer59 credited separately. Latest accepted EarlierHistory1: sourceb5a28ae2/run51691842709/evidencec676e14b. All original source/object/log/type receipts remain intact; zero accepted dependency reproofs.
 
 ## Active finite verification
 
@@ -35,3 +35,7 @@ Fullpal1 reviewc1526d85 passes969 exact arithmetic/source/type/control checks, w
 ## Accepted full positive-F terminal-palindrome obstruction
 
 Fullpal1 passed originalrun51698127796 atd09935f4, permanent evidenceacd81c62. Strict compile16.461s, same-object replay9.394s, full imported annotatedtype/axiomaudit1.027s. Public full_positive_time_terminal_controls depends on NO axioms. Object1617544B/SHA0bb5e20b7852d767424acc98d803f730157930fce62958b9a48492603a57b266. All original logs/results/archive retained; no accepted dependency execution. This refutes the generic age-six exclusion under the exact retained history/residue/terminal-palindrome hypotheses. Original196 remains UNRESOLVED. Publication issue481/comment8051365703 is updated with full native provenance. Next sole gate is NG4625 direct-bound repair.
+
+## Accepted nongrowing producer
+
+NG4625 passed run51698651365 atd90ef096, evidence18cd77d5. Both nongrowing_inverse 和 growing_nongrowing_bits passed strict compile, same-object replay, full type/axiom audit. Standard three axioms only. Object1736424B/SHA88d6f4b5dded883069da363037fd96d58ab21f8c45b5ec5c6f7aab5153ae6d9f. It gives the exact nongrowing inverse and retains only001/010/011/111 after an actual growing/nongrowing pair. Original failures remain preserved. Publication8051700316. Next sole gate: reviewed Growth387 repair. The SAME Refined99017 source87afecf8/fullauditd8045280 is strengthened with width>=10 and conditionalwidth>=12; review3b38c8ce passes, native still blocked on remaining producers.
