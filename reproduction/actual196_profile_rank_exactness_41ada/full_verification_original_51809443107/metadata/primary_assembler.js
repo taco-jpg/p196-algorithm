@@ -9,7 +9,7 @@ function assembleRankExactnessPrimary(I) {
  strict_compile_result_commit:P.compiled_only_result_commit,strict_compile_independent_review_commit:P.compiled_only_acceptance_commit,
  official_populated_preparation_commit:"61e496d67b10700805e31a8d573a198b01912ab6",
  official_execution_commit:"8164297cbc50aa35ab2fca78466c94c11d9ad3ff",official_execution_run:51809443107,official_execution_job:160170768404,official_execution_attempt:1,
- module_count:1,fresh_kernel_replays:1,fresh_endpoint_audits:3,axiom_free_endpoints:0,incomplete_modules:[],
+ module_count:1,fresh_kernel_replays:1,fresh_endpoint_audits:3,axiom_free_endpoints:0,incomplete_modules:0,
  accepted_dependency_modules:81,accepted_dependency_compiles:0,accepted_dependency_replays:0,source_recompiles_during_official_gate:0,
  protected_file_count:1600,logical_module_count:82,
  compiler_sha256:P.compiler_sha256,checker_sha256:P.checker_sha256,plan_sha256:I.plan_pin.sha256,wrapper_sha256:iv.wrapper_sha256,helper_sha256:iv.helper_sha256,
