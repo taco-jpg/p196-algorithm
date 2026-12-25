@@ -1,0 +1,130 @@
+name: Verify Serotine90 prefix classification and twelve-edge exclusion
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-eighteen-zero-nine-nine-ancestry-exclusion-exact-source
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Require all three successful original producers and exact two-root ancestry scope
+        id: input_pins
+        run: |
+          python3 -B - <<'PY'
+          import importlib.util, json, os, re
+          from pathlib import Path
+          packet=Path('research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion')
+          m=json.loads((packet/'candidate-inputs.json').read_text())
+          spec=importlib.util.spec_from_file_location('twelve_edge_intake',packet/'restore_inputs.py')
+          assert spec is not None and spec.loader is not None
+          t=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(t)
+          t.require_twelve_producer_pins()
+          t.require_twelve_target_pins()
+          assert isinstance(m['base_commit'],str) and re.fullmatch('[0-9a-f]{40}',m['base_commit'])
+          assert len(m['targets'])==2 and len(m['endpoints'])==2
+          assert [row['module'] for row in m['targets']]==t.TWELVE_MODULES
+          assert m['endpoints']==t.TWELVE_AUDITS
+          assert m['expected_fresh_modules']==m['expected_fresh_replays']==2
+          assert m['expected_audited_endpoints']==2
+          assert m['expected_imported_project_modules']==6
+          assert len(m['accepted_dependencies'])==6
+          assert m['ownership_file_blobs']==t.TWELVE_OWNER_PINS
+          assert len(m['ownership_file_blobs'])==4
+          assert m['accepted_dependencies']==t.TWELVE_ACCEPTED_KEYS
+          assert m['dependency_donors']==t.TWELVE_MODULE_DONORS
+          assert m['absent_accepted_ledger_keys']==t.TWELVE_ABSENT_IMPORTS
+          assert m['live_ledger_donor']=='entry'
+          assert m['provenance_only_modules']==t.TWELVE_PROVENANCE_ONLY_MODULES
+          assert set(m['accepted_dependencies'])==set(t.TWELVE_ACCEPTED_MODULES)
+          assert [sum(d==tag for d in m['dependency_donors'].values()) for tag in t.TWELVE_PRODUCER_TAGS]==[3,1,2]
+          for target in m['targets']:
+              module=target['module']
+              assert target['source_git_blob']==t.TWELVE_BLOBS[module]
+              assert target['imports']==t.TWELVE_IMPORTS[module]
+              assert target['endpoints']==t.TWELVE_ENDPOINTS[module]
+          donors=[t.twelve_donor_metadata(tag) for tag in t.TWELVE_PRODUCER_TAGS]
+          assert m['donors']==donors
+          for d in donors:
+              tag=d['tag']
+              original=t.TWELVE_PRODUCERS[tag]
+              count,audits={'entry':(3,8),'ten':(1,1),'odd_even':(2,2)}[tag]
+              assert d['expected_fresh_modules']==d['expected_fresh_replays']==count
+              assert d['expected_audited_endpoints']==audits
+              assert d['source_git_blobs']==original['blobs']
+              assert d['accepted_replay_keys']==original['keys']
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('BASE_COMMIT='+m['base_commit']+'\nEXPECTED_PARENT='+m['base_commit']+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              for d in donors:
+                  f.write(d['tag']+'_name='+d['name']+'\n'+d['tag']+'_run='+str(d['run_id'])+'\n')
+          print('Exact ancestry2/2/2 scope; genuine Entry3/3/8, Ten1/1/1 and Odd/Even2/2/2 pins required.')
+          PY
+      - name: Check exact new source additions and unchanged canonical controls
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/preflight.py
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download the original accepted Entry producer
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.input_pins.outputs.entry_name }}
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: ${{ steps.input_pins.outputs.entry_run }}
+          path: ${{ runner.temp }}/serotine90-eighteen-zero-nine-nine-ancestry-exclusion-entry-donor
+      - name: Download the original accepted TenOneEighteen producer
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.input_pins.outputs.ten_name }}
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: ${{ steps.input_pins.outputs.ten_run }}
+          path: ${{ runner.temp }}/serotine90-eighteen-zero-nine-nine-ancestry-exclusion-ten-donor
+      - name: Download the original accepted OddEven producer
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.input_pins.outputs.odd_even_name }}
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: ${{ steps.input_pins.outputs.odd_even_run }}
+          path: ${{ runner.temp }}/serotine90-eighteen-zero-nine-nine-ancestry-exclusion-odd_even-donor
+      - name: Restore six accepted inputs without compiling or replaying them
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/restore_inputs.py "$RUNNER_TEMP/serotine90-eighteen-zero-nine-nine-ancestry-exclusion-entry-donor" "$RUNNER_TEMP/serotine90-eighteen-zero-nine-nine-ancestry-exclusion-ten-donor" "$RUNNER_TEMP/serotine90-eighteen-zero-nine-nine-ancestry-exclusion-odd_even-donor" "$RUNNER_TEMP/serotine90-eighteen-zero-nine-nine-ancestry-exclusion-intake.json"
+      - name: Run unchanged canonical verifier on the two ancestry modules
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/serotine90-eighteen-zero-nine-nine-ancestry-exclusion-verification.json" 2>&1 | tee "$RUNNER_TEMP/serotine90-eighteen-zero-nine-nine-ancestry-exclusion-verification.log"
+      - name: Bind two first replays two audits and all original input identities
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/check_result.py
+      - name: Preserve actual sources objects and complete producer receipts
+        if: always()
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/eighteen-zero-nine-nine-ancestry-exclusion/collect_evidence.py
+      - name: Upload actual ancestry verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-eighteen-zero-nine-nine-ancestry-exclusion-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-eighteen-zero-nine-nine-ancestry-exclusion-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30

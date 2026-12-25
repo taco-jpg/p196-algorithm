@@ -1247,8 +1247,8 @@ ODD_MODULE = "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExcl
 EVEN_MODULE = "P196.Actual196NongrowthAdjacency.ZeroGapTenOneNineAncestryExclusion"
 ODD_EVEN_MODULES = [ODD_MODULE, EVEN_MODULE]
 ODD_EVEN_BLOBS = {
-    ODD_MODULE: "ce6f191fca8b86317b484014bb20dd2b6c3ddf10",
-    EVEN_MODULE: "902d9ede8a4d3b3ddaf127344de03d0207cd25b4",
+    ODD_MODULE: "ae5215f52d6f0a627a90ac389535ab6a7ce1c153",
+    EVEN_MODULE: "25fafd5194feab2ba6af379010c430c5c16188fd",
 }
 ODD_EVEN_IMPORTS = {
     ODD_MODULE: [FOUNDATION],
@@ -1374,8 +1374,8 @@ TWELVE_ACCEPTED_KEYS = {
     "P196.Actual196NongrowthAdjacency.ZeroGapNineZeroFourPredecessor": "a846878ba5113a8ffe86752dc5c4b3731c0d7dc187baf324043f960aa25a587b",
     "P196.Actual196NongrowthAdjacency.ZeroGapSmallPrefixDescent": "611d95c10152f9279fd019af879f07fbf376c27382b88a1f500f2de6e2a14f33",
     "P196.Actual196NongrowthAdjacency.ZeroGapTenOneEighteenExclusion": "da0d0229700c88d302ab0f9aabe2b5522eefcbaa266393cc5cd8afc884b919ef",
-    "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion": None,
-    "P196.Actual196NongrowthAdjacency.ZeroGapTenOneNineAncestryExclusion": None,
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion": "5f3eb50db5080dae265edb91dafb23bfd3608f2bae983068c1493182003a4843",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenOneNineAncestryExclusion": "a83b26bc208291678ffde1da4a87d5949450acbd7ec4d45e10b2688b182b3c6d",
 }
 
 TWELVE_ACCEPTED_SOURCE_BLOBS = {
@@ -1383,8 +1383,8 @@ TWELVE_ACCEPTED_SOURCE_BLOBS = {
     "P196.Actual196NongrowthAdjacency.ZeroGapNineZeroFourPredecessor": "26ea0f690a6d8875499922414fc7e2f3cbdfa939",
     "P196.Actual196NongrowthAdjacency.ZeroGapSmallPrefixDescent": "4713bdc0e9426c9aa9152440eb83decdb8c36d95",
     "P196.Actual196NongrowthAdjacency.ZeroGapTenOneEighteenExclusion": "be2c8f0ab9e5c1969882fe4f3014ea721692a2b1",
-    "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion": None,
-    "P196.Actual196NongrowthAdjacency.ZeroGapTenOneNineAncestryExclusion": None,
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion": "ae5215f52d6f0a627a90ac389535ab6a7ce1c153",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenOneNineAncestryExclusion": "25fafd5194feab2ba6af379010c430c5c16188fd",
 }
 
 TWELVE_ACCEPTED_IMPORTS = {
@@ -1421,7 +1421,7 @@ TWELVE_OWNER_PINS = {
     "lean/registry.d/Actual196ZeroGapMarkerNeighbourRestrictions.json": "d83e7e2e414ff2a1965910ff92f02e1599dd1ab7",
     "lean/registry.d/Actual196ZeroGapPredecessorEntryParity.json": "c824bdc87528b85216fa2a11e5f6d2e975b07974",
     "lean/registry.d/Actual196ZeroGapTenOneEighteenExclusion.json": "935f5d333a6d3e6301619ff02b2f913916dbea08",
-    "lean/registry.d/Actual196ZeroGapOddEvenAncestryExclusions.json": None,
+    "lean/registry.d/Actual196ZeroGapOddEvenAncestryExclusions.json": "0200d403a4ec4da59829fe121df1ebe79f0df1f2",
 }
 
 TWELVE_PROVENANCE_ONLY_MODULES = [
@@ -1653,38 +1653,38 @@ TWELVE_PRODUCERS = {
     "odd_even": {
         "metadata": {
             "tag": "odd_even",
-            "id": None,
-            "run_id": None,
-            "run_attempt": None,
-            "name": None,
-            "source_commit": None,
-            "base_commit": None,
-            "zip_bytes": None,
-            "sha256": None,
-            "binding_count": None,
+            "id": 17848181748,
+            "run_id": 51784575344,
+            "run_attempt": 1,
+            "name": "serotine90-odd-even-ancestry-exclusions-evidence-51784575344-1",
+            "source_commit": "bb5fbb1c735efb3955941b99a5e91d6aee6278f9",
+            "base_commit": "86acad3e7f4a7846d32541b184962e10e0e985e3",
+            "zip_bytes": 67048163,
+            "sha256": "95236ed98662e48609a389294b253c3c06ac2e0cdb1960f952311efab3043959",
+            "binding_count": 755,
             "binding_pin": {
-                "bytes": None,
-                "sha256": None,
+                "bytes": 184960,
+                "sha256": "49e5e2d72621a4178d41cd425a8355f06284b1596733500de7d050553be2b90d",
             },
             "report_pin": {
-                "bytes": None,
-                "sha256": None,
+                "bytes": 814276,
+                "sha256": "a2b03bb5371e09303f8fddb32ef62dcc0983f97acf73dc473a5ab007d6f86dff",
             },
             "acceptance_pin": {
-                "bytes": None,
-                "sha256": None,
+                "bytes": 16004,
+                "sha256": "dfa51d2cce79f513a7e35371f5fc8122d1da3eb46055a9ff345c4500b805aa87",
             },
             "ledger_pin": {
-                "bytes": None,
-                "sha256": None,
+                "bytes": 3448,
+                "sha256": "b906a8c06039b69a1b17df410eca8240215c29b6741e1bb590ee5022425b2a35",
             },
             "source_git_blobs": {
-                "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion": None,
-                "P196.Actual196NongrowthAdjacency.ZeroGapTenOneNineAncestryExclusion": None,
+                "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion": "ae5215f52d6f0a627a90ac389535ab6a7ce1c153",
+                "P196.Actual196NongrowthAdjacency.ZeroGapTenOneNineAncestryExclusion": "25fafd5194feab2ba6af379010c430c5c16188fd",
             },
             "accepted_replay_keys": {
-                "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion": None,
-                "P196.Actual196NongrowthAdjacency.ZeroGapTenOneNineAncestryExclusion": None,
+                "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion": "5f3eb50db5080dae265edb91dafb23bfd3608f2bae983068c1493182003a4843",
+                "P196.Actual196NongrowthAdjacency.ZeroGapTenOneNineAncestryExclusion": "a83b26bc208291678ffde1da4a87d5949450acbd7ec4d45e10b2688b182b3c6d",
             },
             "expected_fresh_modules": 2,
             "expected_fresh_replays": 2,
@@ -1695,12 +1695,12 @@ TWELVE_PRODUCERS = {
             "P196.Actual196NongrowthAdjacency.ZeroGapTenOneNineAncestryExclusion",
         ],
         "blobs": {
-            "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion": None,
-            "P196.Actual196NongrowthAdjacency.ZeroGapTenOneNineAncestryExclusion": None,
+            "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion": "ae5215f52d6f0a627a90ac389535ab6a7ce1c153",
+            "P196.Actual196NongrowthAdjacency.ZeroGapTenOneNineAncestryExclusion": "25fafd5194feab2ba6af379010c430c5c16188fd",
         },
         "keys": {
-            "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion": None,
-            "P196.Actual196NongrowthAdjacency.ZeroGapTenOneNineAncestryExclusion": None,
+            "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion": "5f3eb50db5080dae265edb91dafb23bfd3608f2bae983068c1493182003a4843",
+            "P196.Actual196NongrowthAdjacency.ZeroGapTenOneNineAncestryExclusion": "a83b26bc208291678ffde1da4a87d5949450acbd7ec4d45e10b2688b182b3c6d",
         },
         "imports": {
             "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion": [
@@ -1732,13 +1732,13 @@ TWELVE_PRODUCERS = {
         "log": "serotine90-odd-even-ancestry-exclusions-verification.log",
         "success": "EXACT_ACCEPTED_ODD_EVEN_ANCESTRY_EXCLUSIONS_IMPORT_READY",
         "fixed_files": {
-            "research/checkpoints/serotine90-zero-gap-predecessor/odd-even-ancestry-exclusions/restore_inputs.py": None,
-            "research/checkpoints/serotine90-zero-gap-predecessor/odd-even-ancestry-exclusions/candidate-inputs.json": None,
-            "research/checkpoints/serotine90-zero-gap-predecessor/odd-even-ancestry-exclusions/preflight.py": None,
-            "research/checkpoints/serotine90-zero-gap-predecessor/odd-even-ancestry-exclusions/check_result.py": None,
-            "research/checkpoints/serotine90-zero-gap-predecessor/odd-even-ancestry-exclusions/collect_evidence.py": None,
-            ".github/workflows/research-serotine90-odd-even-ancestry-exclusions.yml": None,
-            "lean/registry.d/Actual196ZeroGapOddEvenAncestryExclusions.json": None,
+            "research/checkpoints/serotine90-zero-gap-predecessor/odd-even-ancestry-exclusions/restore_inputs.py": "e3dd2a61fff49b34999d94af55e2f2cfa9e059f9",
+            "research/checkpoints/serotine90-zero-gap-predecessor/odd-even-ancestry-exclusions/candidate-inputs.json": "a76ee8a5c83bc8ebc7567f32b4895019bcdbef4d",
+            "research/checkpoints/serotine90-zero-gap-predecessor/odd-even-ancestry-exclusions/preflight.py": "c1bbe9a8c872cdae77991d22145e00f0ebb5f3e7",
+            "research/checkpoints/serotine90-zero-gap-predecessor/odd-even-ancestry-exclusions/check_result.py": "f746453b00096b0980439680319820f354128ffd",
+            "research/checkpoints/serotine90-zero-gap-predecessor/odd-even-ancestry-exclusions/collect_evidence.py": "b7b6ee56a91de74b2d03e59e01772279ba6db6ec",
+            ".github/workflows/research-serotine90-odd-even-ancestry-exclusions.yml": "f77185a8489e73363f3bdc10ee8fa4389228895b",
+            "lean/registry.d/Actual196ZeroGapOddEvenAncestryExclusions.json": "0200d403a4ec4da59829fe121df1ebe79f0df1f2",
         },
         "source_checkpoints": {
             "P196.Actual196NongrowthAdjacency.ZeroGapTenTenEighteenAncestryExclusion": "research/checkpoints/serotine90-zero-gap-predecessor/odd-even-ancestry-exclusions/ZeroGapTenTenEighteenAncestryExclusion.lean.txt",
