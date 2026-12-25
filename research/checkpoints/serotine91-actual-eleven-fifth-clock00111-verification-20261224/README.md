@@ -1,6 +1,6 @@
-# Actual Eleven fifth incoming00111 — fail-closed draft
+# Actual Eleven fifth incoming00111 — inactive ready packet
 
-This inactive draft retains a null/PENDING Clock0111 original-acceptance slot. OlderTwoNG is genuinely accepted at 6150472c7caa7848a3864fc5f3ab9bc718e0bbfc and its original full8 context/full3 types/fifteen-file evidence is bound. No original Clock0111 receipt, object or acceptance is guessed. Both preflight readiness guards reject the unresolved input. Only a workflow template is stored; root alone may activate a later reviewed ready successor.
+Clock0111 is genuinely accepted at ad4c6aba10154ae46dd466e3206289be510e70e4 from original run51763237632; its exact original20 context/full2 types/fifteen-file evidence is bound from the independently verified intake. OlderTwoNG remains genuinely accepted at 6150472c7caa7848a3864fc5f3ab9bc718e0bbfc with its original8 context/full3 types/fifteen-file evidence. This ready successor changes only acceptance and documentary metadata from the preserved inactive draft. Executable controls, source, full1 audit, runtime and caps remain byte-identical. Root alone may activate after independent review.
 
 ## Mathematical scope
 
@@ -14,4 +14,4 @@ The Clock0111 closure has 21 modules and OlderTwoNG closure 9; their exact inter
 
 ## Controller continuity
 
-The controls derive from c03a24d322f188bcf45bc9fbf1d24dde3b4b401a through 13/14/11 exact transformations; eighteen inherited preparer functions and native1015 remain unchanged. The accepted OlderFive validator is copied exactly, and the parent adapter derives from the reviewed two-parent validator through fifteen recorded substitutions. Existing stage limits, runtime, checker, source guard and failure preservation remain exact. The author has made zero native calls and no ref mutations. Final acceptance binding, manifest/workflow pins and independent controller review remain required.
+The controls derive from c03a24d322f188bcf45bc9fbf1d24dde3b4b401a through 13/14/11 exact transformations; eighteen inherited preparer functions and native1015 remain unchanged. The accepted OlderFive validator is copied exactly, and the parent adapter derives from the reviewed two-parent validator through fifteen recorded substitutions. Existing stage limits, runtime, checker, source guard and failure preservation remain exact. The author has made zero native calls and no ref mutations. The genuine final acceptance binding and derived manifest/workflow pins are frozen; independent controller review is required before root activation.
