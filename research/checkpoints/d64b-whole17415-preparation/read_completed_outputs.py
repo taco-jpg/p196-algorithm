@@ -1,16 +1,23 @@
-"""Recover completed metadata outputs from the retained ZIP; never rerun a producer."""
+"""Read the retained output-recovery archive; emit exact existing bytes, never execute producers."""
 from pathlib import Path, PurePosixPath
 import base64, hashlib, io, json, os, resource, stat, subprocess, sys
 import urllib.error, urllib.parse, urllib.request, zipfile
 
 REPO = 'taco-jpg/p196-algorithm'
-BRANCH = 'research/d64b-whole17415-preparation-output-recovery'
-PARENT = 'dca87970e27ee5b4d6a2948f6de1a586bef57675'
-RUN = 51744844985
-ARTIFACT = 17831903124
-SIZE = 3754925
-DIGEST = 'a7c5a12c6b4348bd9fcb4280909522382fd65988d022c2da64a761cb95005c95'
-OUT = Path(os.environ['RUNNER_TEMP']) / 'd64b-whole17415-preparation-output-recovery'
+BRANCH = 'research/d64b-whole17415-preparation-output-recovery-repair02'
+PARENT = '880c4d0e6e4c0e7465f089f1af67a1ac4318523a'
+RUN = 51745674479
+ARTIFACT = 17831569764
+SIZE = 3746857
+DIGEST = 'b7930b01173d3edcb48435dbfaee6e059b883b83e01a9a2d6d9e2ed1c15c005e'
+ORIGINAL_RUN = 51744844985
+ORIGINAL_COMMIT = 'dca87970e27ee5b4d6a2948f6de1a586bef57675'
+ORIGINAL_ARTIFACT = 17831903124
+ORIGINAL_SIZE = 3754925
+ORIGINAL_DIGEST = 'a7c5a12c6b4348bd9fcb4280909522382fd65988d022c2da64a761cb95005c95'
+HIDDEN_WORKFLOW = '.github/workflows/research-d64b-whole17415-forced16.yml'
+HIDDEN_WORKFLOW_GIT = '297bf7155c5d48450161c9ce8552668ca7f1f9bc'
+OUT = Path(os.environ['RUNNER_TEMP']) / 'd64b-whole17415-preparation-output-recovery-repair02'
 resource.setrlimit(resource.RLIMIT_AS, (512 * 1024**2, 512 * 1024**2))
 resource.setrlimit(resource.RLIMIT_CPU, (60, 60))
 API = 'https://api.github.com/repos/' + REPO + '/'
@@ -39,20 +46,36 @@ def get_json(relative):
         assert len(body) <= 8 * 1024**2
     return json.loads(body)
 
-def persist_blob(name, body):
-    expected = identity(body)
-    data = json.dumps({'content': body.decode('utf-8'), 'encoding': 'utf-8'},
-                      ensure_ascii=False).encode()
-    request = urllib.request.Request(API + 'git/blobs', data=data, method='POST',
-        headers={**HEADERS, 'Content-Type': 'application/json'})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        made = json.load(response)
-    assert made['sha'] == expected['git_blob'], name
-    actual = get_json('git/blobs/' + made['sha'])
-    assert actual['encoding'] == 'base64'
-    assert base64.b64decode(actual['content']) == body, name
-    print('RECOVERED_PREPARATION_BLOB ' + json.dumps({'name': name, **expected}), flush=True)
-    return expected
+emitted_bytes = 0
+def emit_existing(name, body):
+    global emitted_bytes
+    encoded = base64.b64encode(body).decode('ascii')
+    emitted_bytes += len(encoded)
+    assert emitted_bytes <= 4 * 1024**2
+    chunks = [encoded[i:i+12000] for i in range(0, len(encoded), 12000)]
+    pin = identity(body)
+    print('RECOVERED_EXISTING_FILE_HEADER ' + json.dumps({
+        'name': name, **pin, 'chunk_count': len(chunks)}), flush=True)
+    for i, chunk in enumerate(chunks):
+        print('RECOVERED_EXISTING_FILE_CHUNK ' + json.dumps({
+            'name': name, 'index': i, 'data_base64': chunk}), flush=True)
+    return pin
+
+def safe_inventory(body):
+    found = {}
+    with zipfile.ZipFile(io.BytesIO(body)) as z:
+        infos = z.infolist()
+        assert len(infos) == len({x.filename for x in infos})
+        assert sum(x.file_size for x in infos) <= 64 * 1024**2
+        for item in infos:
+            path = PurePosixPath(item.filename)
+            assert not path.is_absolute() and all(p not in ('.', '..') for p in path.parts)
+            assert '\\' not in item.filename and not item.is_dir()
+            assert not stat.S_ISLNK(item.external_attr >> 16) and not (item.flag_bits & 1)
+            assert item.file_size <= 4 * 1024**2
+            found[item.filename] = z.read(item)
+        assert z.testzip() is None
+    return found
 
 assert os.environ['GITHUB_REPOSITORY'] == REPO
 assert os.environ['GITHUB_EVENT_NAME'] == 'push'
@@ -65,17 +88,18 @@ OUT.mkdir()
 save(OUT / 'reader.py.txt', Path(__file__).read_bytes())
 intent = {'status': 'READ_EXISTING_COMPLETED_METADATA_OUTPUTS_ONLY',
     'run_id': int(os.environ['GITHUB_RUN_ID']), 'source_commit': os.environ['GITHUB_SHA'],
-    'original_run_id': RUN, 'original_artifact_id': ARTIFACT,
+    'retention_run_id': RUN, 'retention_artifact_id': ARTIFACT,
+    'original_run_id': ORIGINAL_RUN, 'original_artifact_id': ORIGINAL_ARTIFACT,
     'reader': identity(Path(__file__).read_bytes()), 'producer_invocations': 0,
     'compiler_invocations': 0, 'acceptance_validator_invocations': 0,
-    'original_queries': 0, 'tree_or_commit_or_ref_mutations': 0}
+    'original_queries': 0, 'tree_or_commit_or_ref_mutations': 0, 'git_blob_mutations': 0}
 save(OUT / 'recovery_intent.json', encode(intent))
 
 metadata = get_json('actions/artifacts/' + str(ARTIFACT))
 assert metadata['id'] == ARTIFACT and metadata['size_in_bytes'] == SIZE
 assert metadata['digest'] == 'sha256:' + DIGEST and not metadata['expired']
 assert metadata['workflow_run']['id'] == RUN and metadata['workflow_run']['head_sha'] == PARENT
-save(OUT / 'original_artifact_metadata.json', encode(metadata))
+save(OUT / 'retention_artifact_metadata.json', encode(metadata))
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -95,6 +119,17 @@ assert parts.hostname.endswith(('.blob.core.windows.net', '.amazonaws.com', '.gi
 with urllib.request.urlopen(urllib.request.Request(url), timeout=60) as response:
     archive = response.read(SIZE + 1)
 assert len(archive) == SIZE and hashlib.sha256(archive).hexdigest() == DIGEST
+save(OUT / 'retention_artifact.zip', archive)
+retention_archive = archive
+retained_members = safe_inventory(retention_archive)
+assert 'original_artifact.zip' in retained_members
+assert identity(retained_members['reader.py.txt'])['git_blob'] == 'c2651551c409adbab9146f5d0b0fea92752b32b3'
+prior_intent = json.loads(retained_members['recovery_intent.json'])
+assert prior_intent['source_commit'] == PARENT
+assert prior_intent['original_run_id'] == ORIGINAL_RUN
+assert prior_intent['original_artifact_id'] == ORIGINAL_ARTIFACT
+archive = retained_members['original_artifact.zip']
+assert len(archive) == ORIGINAL_SIZE and hashlib.sha256(archive).hexdigest() == ORIGINAL_DIGEST
 save(OUT / 'original_artifact.zip', archive)
 
 wanted = [
@@ -135,9 +170,20 @@ with zipfile.ZipFile(io.BytesIO(archive)) as z:
         'closure': 312, 'baseline': 194, 'selected': 118, 'minimum_fresh': 3, 'audits': 4}
     assert len(prepared['added_paths']) == 188
     assert sum(path.endswith('.lean') for path in prepared['added_paths']) == 118
+    missing_payload = {path for path in prepared['physical_payload_paths']
+        if 'working_snapshot/ci/final/payload/' + path not in records}
+    assert missing_payload == {HIDDEN_WORKFLOW}, sorted(missing_payload)
+    hidden = get_json('git/blobs/' + HIDDEN_WORKFLOW_GIT)
+    assert hidden['encoding'] == 'base64'
+    hidden_body = base64.b64decode(hidden['content'])
+    assert identity(hidden_body) == prepared['physical_payload_paths'][HIDDEN_WORKFLOW]
+    save(OUT / 'exact_git_workflow.yml.txt', hidden_body)
     for path, expected in prepared['physical_payload_paths'].items():
-        actual = records['working_snapshot/ci/final/payload/' + path]
+        actual = (identity(hidden_body) if path == HIDDEN_WORKFLOW else
+            records['working_snapshot/ci/final/payload/' + path])
         assert actual == expected, path
+    for name, body in selected.items():
+        assert retained_members['selected/' + name] == body, name
     for path, expected in prepared['added_paths'].items():
         assert prepared['physical_payload_paths'][path] == expected, path
     adoption = json.loads(selected['adoption_execution.json'])
@@ -155,28 +201,34 @@ with zipfile.ZipFile(io.BytesIO(archive)) as z:
 
 published = {}
 for name in wanted:
-    published[name] = persist_blob(name, selected[name])
-result = {'schema': 'p196-whole15-existing-completed-output-recovery-v1',
+    published[name] = emit_existing(name, selected[name])
+result = {'schema': 'p196-whole15-existing-completed-output-recovery-v2',
     'status': 'PASS_READ_ONLY_OUTPUT_RECOVERY_NOT_CANONICAL_ACCEPTANCE',
-    'original_run_id': RUN, 'original_source_commit': PARENT,
-    'original_artifact': {'id': ARTIFACT, **identity(archive)},
+    'original_run_id': ORIGINAL_RUN, 'original_source_commit': ORIGINAL_COMMIT,
+    'original_artifact': {'id': ORIGINAL_ARTIFACT, **identity(archive)},
+    'retention_artifact': {'id': ARTIFACT, **identity(retention_archive)},
+    'prior_reader_failure_preserved': {'run_id': RUN, 'source_commit': PARENT,
+        'missing_zip_member': 'working_snapshot/ci/final/payload/' + HIDDEN_WORKFLOW},
     'recovery_run_id': int(os.environ['GITHUB_RUN_ID']),
     'recovery_source_commit': os.environ['GITHUB_SHA'],
     'reader': identity(Path(__file__).read_bytes()), 'intent': identity(encode(intent)),
     'member_count': len(records), 'members': records, 'recovered_files': published,
     'physical_payload_files_checked': len(prepared['physical_payload_paths']),
+    'payload_zip_files_checked': len(prepared['physical_payload_paths']) - 1,
+    'exact_git_only_payload': {HIDDEN_WORKFLOW: identity(hidden_body)},
+    'hidden_workflow_is_in_original_zip': False,
     'added_payload_files_checked': len(prepared['added_paths']),
     'original_adopter_returncode': adoption['returncode'],
     'original_canonical_preparer_returncode': preparation['returncode'],
     'original_persistence_failure_retained': identity(selected['failure.json']),
     'producer_invocations_this_recovery': 0, 'compiler_invocations': 0,
     'acceptance_validator_invocations': 0, 'original_queries': 0,
-    'tree_or_commit_or_ref_mutations': 0,
+    'tree_or_commit_or_ref_mutations': 0, 'git_blob_mutations': 0,
     'local_preparation_disabled': True,
-    'qualification': 'Existing exact artifact bytes were read and preserved as immutable blobs. Neither producer was invoked. The original HTTP403 tree-persistence failure remains historical; independent output and canonical-controls reviews remain required.'}
+    'qualification': 'Existing exact output bytes are emitted losslessly from the retained recovery archive and original ZIP. The sole missing .github workflow member is checked against its exact previously persisted Git blob and is explicitly outside the original ZIP. Neither producer was invoked. Original HTTP403 and reader KeyError remain historical; independent output and canonical-controls reviews remain required.'}
 body = encode(result)
 save(OUT / 'recovery_receipt.json', body)
-pin = persist_blob('recovery_receipt.json', body)
+pin = emit_existing('recovery_receipt.json', body)
 print('PREPARATION_OUTPUT_RECOVERY_COMPLETE ' + json.dumps({
     'receipt': pin, 'recovered_files': published, 'member_count': len(records),
     'physical_payload_files_checked': result['physical_payload_files_checked']}), flush=True)
