@@ -235,15 +235,15 @@ def source_guard():
                         ("PARTIAL_RETRY_INPUTS.json", "partial_retry_inputs")):
         check_file(root / name, cfg[field])
     require(read_json(root / "PARTIAL_RETRY_INPUTS.json") == cfg["partial_retry"],
-            "Exact selective31 input fragment differs")
+            "Exact selective33 input fragment differs")
     packet = read_json(root / "SOURCE_PACKET.json")
     identity = read_json(root / "SOURCE_IDENTITY.json")
     coverage = read_json(root / "PARSER_COVERAGE.json")
     require(packet == json.loads(git_file(cfg["source_packet"]["commit"], cfg["source_packet"]["path"])),
             "Original fixed34 source packet changed")
     earlier_path = root / "REPAIR1_MAP.json"
-    earlier = json.loads(check_file(earlier_path, cfg["earlier_repair_map"]))
-    require(cfg["earlier_repair_map"]["path"] == str(earlier_path)
+    earlier = json.loads(check_file(earlier_path, cfg["oldest_repair_map"]))
+    require(cfg["oldest_repair_map"]["path"] == str(earlier_path)
             and git_file(os.environ["GITHUB_SHA"], earlier_path) == earlier_path.read_bytes()
             and earlier["schema"] == "p196-post14-34-one-source-repair-map-v1"
             and earlier["original_source_commit"] == "1bcc6b32e5712d811479cd63fb52418d50c7c84e"
@@ -255,8 +255,8 @@ def source_guard():
             and len(earlier["reused_unreplayed_modules"]) == 6,
             "Preserved earliest one-source/six-object revision map differs")
     previous_path = root / "REPAIR5_MAP.json"
-    previous = json.loads(check_file(previous_path, cfg["previous_repair_map"]))
-    require(cfg["previous_repair_map"]["path"] == str(previous_path)
+    previous = json.loads(check_file(previous_path, cfg["earlier_repair_map"]))
+    require(cfg["earlier_repair_map"]["path"] == str(previous_path)
             and git_file(os.environ["GITHUB_SHA"], previous_path) == previous_path.read_bytes()
             and previous["schema"] == "p196-post14-34-five-source-repair-map-v1"
             and previous["original_source_commit"] == "4d575a8547af9ac8229f9999c1359855ca7b16c1"
@@ -264,33 +264,49 @@ def source_guard():
             and previous["original_prebuild_status"] == "PREBUILD_FAILED_CANONICAL_NOT_RUN"
             and previous["original_canonical_status"] == "not-invoked"
             and previous["original_ledger_entries"] == 6605
-            and previous["previous_repair_map"] == cfg["earlier_repair_map"]
+            and previous["previous_repair_map"] == cfg["oldest_repair_map"]
             and len(previous["replacements"]) == 5
             and len(previous["reused_unreplayed_modules"]) == 19
             and set(earlier["reused_unreplayed_modules"]) < set(previous["reused_unreplayed_modules"]),
             "Preserved five-source/nineteen-reuse map differs")
-    repair_path = root / "REPAIR2_MAP.json"
+    historical_path = root / "REPAIR2_MAP.json"
+    historical = json.loads(check_file(historical_path, cfg["previous_repair_map"]))
+    require(cfg["previous_repair_map"]["path"] == str(historical_path)
+            and git_file(os.environ["GITHUB_SHA"], historical_path) == historical_path.read_bytes()
+            and historical["schema"] == "p196-post14-34-two-source-repair-map-v1"
+            and historical["original_source_commit"] == "7fe18e844f532f5917da686b2b1002b6ef3e1a58"
+            and historical["source_changes_ready"] is True and historical["proof_acceptance_inferred"] is False
+            and historical["original_prebuild_status"] == "PREBUILD_FAILED_CANONICAL_NOT_RUN"
+            and historical["original_canonical_status"] == "not-invoked"
+            and historical["original_ledger_entries"] == 6605
+            and historical["previous_repair_map"] == cfg["earlier_repair_map"]
+            and len(historical["replacements"]) == 2
+            and len(historical["reused_unreplayed_modules"]) == 31
+            and set(previous["reused_unreplayed_modules"]) < set(historical["reused_unreplayed_modules"]),
+            "Preserved two-source/thirty-one-reuse map differs")
+    repair_path = root / "REPAIR1_UPSTREAM_MAP.json"
     repair = json.loads(check_file(repair_path, cfg["repair_map"]))
     require(cfg["repair_map"]["path"] == str(repair_path)
             and git_file(os.environ["GITHUB_SHA"], repair_path) == repair_path.read_bytes()
-            and repair["schema"] == "p196-post14-34-two-source-repair-map-v1"
-            and repair["original_source_commit"] == "7fe18e844f532f5917da686b2b1002b6ef3e1a58"
+            and repair["schema"] == "p196-post14-34-one-upstream-source-repair-map-v1"
+            and repair["original_source_commit"] == "576eb99ee028459eeb21fe38e5268fd9391ec326"
             and repair["source_changes_ready"] is True and repair["proof_acceptance_inferred"] is False
             and repair["original_prebuild_status"] == "PREBUILD_FAILED_CANONICAL_NOT_RUN"
             and repair["original_canonical_status"] == "not-invoked"
             and repair["original_ledger_entries"] == 6605
             and repair["previous_repair_map"] == cfg["previous_repair_map"]
-            and len(repair["replacements"]) == 2
-            and len(repair["reused_unreplayed_modules"]) == 31
+            and len(repair["replacements"]) == 1
+            and len(repair["reused_unreplayed_modules"]) == 33
             and set(repair["reused_unreplayed_modules"]) == set(cfg["partial_retry"]["reuse_modules"])
-            and set(previous["reused_unreplayed_modules"]) < set(repair["reused_unreplayed_modules"]),
-            "Authoritative two-source/thirty-one-reuse map differs")
+            and set(historical["reused_unreplayed_modules"]) < set(repair["reused_unreplayed_modules"]),
+            "Authoritative one-source/thirty-three-reuse map differs")
     prospective_sources = dict(packet["source_files"])
     prospective_reports = dict(packet["reports"])
     require(identity["source_files"] == packet["source_files"], "Original fixed34 identity changed")
     for revision, preservation_field in (
             (earlier, "public_statements_public_proof_bodies_imports_options_unchanged"),
             (previous, "public_statements_imports_options_unchanged"),
+            (historical, "public_statements_imports_options_unchanged"),
             (repair, "public_statements_imports_options_unchanged")):
         for row in revision["replacements"]:
             require(row["module"] == module_name(row["path"])
@@ -418,7 +434,7 @@ def source_guard():
         "new_source_parser_receipt_sha256":sha(parser_path),
         "inherited157_graph_reused_without_source_reparse":True}
     write_json(temp/"w20-downstream-input-binding.json",bound)
-    print("Exactly34 selected sources,34 groups and44 endpoints bound; two reviewed repairs and thirty-one unchanged unreplayed objects;157 foundation hashes unchanged.")
+    print("Exactly34 selected sources,34 groups and44 endpoints bound; one reviewed repair and thirty-three unchanged unreplayed objects;157 foundation hashes unchanged.")
 
 def outputs(module):
     stem=module.replace(".","/")
@@ -489,7 +505,7 @@ def fixture_guard(cfg,root,temp):
     partial_path = temp/"w20-partial-retry-fixtures.json"
     partial_execution_path = temp/"w20-partial-retry-fixture-execution.json"
     partial, partial_execution = read_json(partial_path), read_json(partial_execution_path)
-    require(partial["schema"] == "p196-post14-34-thirtyone-unreplayed-python-fixtures-v1"
+    require(partial["schema"] == "p196-post14-34-thirtythree-unreplayed-python-fixtures-v1"
             and partial["status"] == "passed" and partial["tests_run"] == 16
             and partial["failures"] == partial["errors"] == partial["returncode"] == 0
             and partial["source_commit"] == os.environ["GITHUB_SHA"]
@@ -502,7 +518,7 @@ def fixture_guard(cfg,root,temp):
             and partial["original_retained_bytes_authenticated"] is True
             and partial["compiler_or_checker_executed"] is False
             and partial["live_cache_or_ledger_modified"] is False,
-            "Required16 bounded retained-thirty-one-object fixtures did not pass")
+            "Required16 bounded retained-thirty-three-object fixtures did not pass")
     require(partial_execution["schema"] == "p196-post14-34-partial-fixture-execution-v1"
             and partial_execution["status"] == "passed" and partial_execution["returncode"] == 0
             and partial_execution["timed_out"] is False
@@ -532,32 +548,36 @@ def bind_partial_retry(cfg, root, temp, foundation_intake_path, raw_ledger):
     new_reused = set(pins["new_reuse_modules"])
     earliest_reused = set(pins["earlier_reuse_modules"])
     middle_reused = set(pins["middle_reuse_modules"])
+    recent_reused = set(pins["recent_reuse_modules"])
     selected = {module_name(p) for p in cfg["source_files"]}
-    require(len(reused) == 31 and reused < selected
-            and len(prior_reused) == 19 and len(new_reused) == 12
+    require(len(reused) == 33 and reused < selected
+            and len(prior_reused) == 31 and len(new_reused) == 2
             and len(earliest_reused) == 6 and len(middle_reused) == 13
+            and len(recent_reused) == 12
             and earliest_reused.isdisjoint(middle_reused)
-            and prior_reused == earliest_reused | middle_reused
+            and (earliest_reused | middle_reused).isdisjoint(recent_reused)
+            and prior_reused == earliest_reused | middle_reused | recent_reused
             and not prior_reused & new_reused and reused == prior_reused | new_reused
-            and value["schema"] == "p196-post14-34-thirtyone-unreplayed-intake-v1"
-            and value["status"] == "UNACCEPTED_THIRTYONE_OBJECTS_RESTORED"
+            and value["schema"] == "p196-post14-34-thirtythree-unreplayed-intake-v1"
+            and value["status"] == "UNACCEPTED_THIRTYTHREE_OBJECTS_RESTORED"
             and value["source_commit"] == os.environ["GITHUB_SHA"]
             and value["inputs_sha256"] == os.environ["INPUTS_SHA256"]
             and value["helper_sha256"] == sha(root/"gate/partial_retry.py")
             and value["original_source_commit"] == pins["source_commit"]
-                == "7fe18e844f532f5917da686b2b1002b6ef3e1a58"
-            and value["original_run_id"] == pins["run_id"] == 51777016586
-            and value["original_job_id"] == pins["job_id"] == 160067409596
+                == "576eb99ee028459eeb21fe38e5268fd9391ec326"
+            and value["original_run_id"] == pins["run_id"] == 51787931614
+            and value["original_job_id"] == pins["job_id"] == 160102310899
             and value["original_canonical_status"] == "not-invoked"
             and value["original_prebuild_status"] == "PREBUILD_FAILED_CANONICAL_NOT_RUN"
-            and value["restored_module_count"] == 31
-            and value["installed_output_count"] == value["restored_output_count"] == 217
+            and value["restored_module_count"] == 33
+            and value["installed_output_count"] == value["restored_output_count"] == 231
             and value["retention_commit"] == pins["retention_commit"]
             and value["prior_retention"] == pins["prior_retention"]
             and value["earlier_retention"] == pins["earlier_retention"]
+            and value["earliest_retention"] == pins["earliest_retention"]
             and value["repair_map"] == cfg["repair_map"]
             and value["original_authentication"] == pins["records"]["AUTHENTICATION.json"],
-            "Exact retained-thirty-one-object intake differs")
+            "Exact retained-thirty-three-object intake differs")
     require(value["ledger_before_sha256"] == value["ledger_after_sha256"] == digest(raw_ledger)
             and value["ledger_entries"] == 6605
             and value["foundation_intake_sha256"] == sha(foundation_intake_path)
@@ -568,8 +588,9 @@ def bind_partial_retry(cfg, root, temp, foundation_intake_path, raw_ledger):
             and value["original_zip_read"] is False and value["original_inner_archive_read"] is False
             and value["original_completed_failure_receipt_preserved"] is True
             and value["prior_interrupted_receipt_preserved"] is True
-            and value["prior_successful_object_count"] == 19
-            and value["current_successful_object_count"] == 12
+            and value["prior_successful_object_count"] == 31
+            and value["current_successful_object_count"] == 2
+            and value["recent_successful_object_count"] == 12
             and value["earliest_successful_object_count"] == 6
             and value["middle_successful_object_count"] == 13
             and value["existing_original_import_graph_reused"] is True
@@ -587,12 +608,18 @@ def bind_partial_retry(cfg, root, temp, foundation_intake_path, raw_ledger):
         pins["raw_pins"]["evidence/w20-partial-retry-earlier-resource.json"]))
     oldest_prebuild = json.loads(check_file(temp/"w20-partial-retry-oldest-prebuild.json",
         pins["raw_pins"]["evidence/w20-partial-retry-earlier-prebuild.json"]))
+    earliest_resource = json.loads(check_file(temp/"w20-partial-retry-earliest-resource.json",
+        pins["raw_pins"]["evidence/w20-partial-retry-oldest-resource.json"]))
+    earliest_prebuild = json.loads(check_file(temp/"w20-partial-retry-earliest-prebuild.json",
+        pins["raw_pins"]["evidence/w20-partial-retry-oldest-prebuild.json"]))
     history = json.loads(check_file(temp/"w20-partial-retry-failed-source-history.json",
         pins["records"]["FAILED_SOURCE_HISTORY.json"]))
     earlier_history = json.loads(check_file(temp/"w20-partial-retry-earlier-failed-source-history.json",
-        pins["records"]["prior176/FAILED_SOURCE_HISTORY.json"]))
+        pins["records"]["prior188/FAILED_SOURCE_HISTORY.json"]))
     oldest_history = json.loads(check_file(temp/"w20-partial-retry-oldest-failed-source-history.json",
         pins["raw_pins"]["evidence/w20-partial-retry-earlier-failed-source-history.json"]))
+    earliest_history = json.loads(check_file(temp/"w20-partial-retry-earliest-failed-source-history.json",
+        pins["raw_pins"]["evidence/w20-partial-retry-oldest-failed-source-history.json"]))
     require(original_resource["source_commit"] == original_prebuild["source_commit"] == pins["source_commit"]
             and original_prebuild["status"] == "PREBUILD_FAILED_CANONICAL_NOT_RUN"
             and original_prebuild["phase"] == "complete" and original_prebuild["errors"] == []
@@ -600,7 +627,7 @@ def bind_partial_retry(cfg, root, temp, foundation_intake_path, raw_ledger):
             and original_resource["canonical_was_started"] is False
             and history == pins["failed_source_cost_history"] == value["failed_source_cost_history"]
             and history["current_source_commit"] == pins["source_commit"]
-            and len(history["current_failures"]) == 2
+            and len(history["current_failures"]) == 1
             and history["budget_reset"] is False and history["acceptance_inferred"] is False
             and history["failed_costs_applied_to_successful_objects"] is False,
             "Original completed retry failure history changed")
@@ -611,7 +638,7 @@ def bind_partial_retry(cfg, root, temp, foundation_intake_path, raw_ledger):
                 and failed["failed_module_object_adopted"] is False,
                 "Actual current failed-source cost changed")
     require(earlier_resource["source_commit"] == earlier_prebuild["source_commit"]
-                == "4d575a8547af9ac8229f9999c1359855ca7b16c1"
+                == "7fe18e844f532f5917da686b2b1002b6ef3e1a58"
             and earlier_prebuild["status"] == "PREBUILD_FAILED_CANONICAL_NOT_RUN"
             and earlier_prebuild["phase"] == "complete" and earlier_prebuild["errors"] == []
             and earlier_prebuild["canonical_started"] is False
@@ -619,7 +646,7 @@ def bind_partial_retry(cfg, root, temp, foundation_intake_path, raw_ledger):
             and earlier_history == pins["prior_failed_source_cost_history"]
                 == value["prior_failed_source_cost_history"]
             and earlier_history["current_source_commit"] == earlier_resource["source_commit"]
-            and len(earlier_history["current_failures"]) == 5
+            and len(earlier_history["current_failures"]) == 2
             and earlier_history["budget_reset"] is False and earlier_history["acceptance_inferred"] is False
             and earlier_history["failed_costs_applied_to_successful_objects"] is False,
             "Earlier completed failure history changed")
@@ -630,36 +657,57 @@ def bind_partial_retry(cfg, root, temp, foundation_intake_path, raw_ledger):
                 and failed["failed_module_object_adopted"] is False,
                 "Actual earlier failed-source cost changed")
     require(oldest_resource["source_commit"] == oldest_prebuild["source_commit"]
-                == "1bcc6b32e5712d811479cd63fb52418d50c7c84e"
-            and oldest_prebuild["status"] == "prebuilding" and oldest_prebuild["errors"] == []
+                == "4d575a8547af9ac8229f9999c1359855ca7b16c1"
+            and oldest_prebuild["status"] == "PREBUILD_FAILED_CANONICAL_NOT_RUN"
+            and oldest_prebuild["phase"] == "complete" and oldest_prebuild["errors"] == []
             and oldest_prebuild["canonical_started"] is False
             and oldest_resource["canonical_was_started"] is False
             and oldest_history == pins["earlier_failed_source_cost_history"]
                 == value["earlier_failed_source_cost_history"]
-            and oldest_history["raw_active_target"] == oldest_prebuild["active_target"]
-            and oldest_history["observed_compile_seconds"]
-                == oldest_resource["module_totals_seconds"][oldest_history["module"]] == 1200.234251417
-            and oldest_history["budget_reset"] is False and oldest_history["acceptance_inferred"] is False,
+            and oldest_history["current_source_commit"] == oldest_resource["source_commit"]
+            and len(oldest_history["current_failures"]) == 5
+            and oldest_history["budget_reset"] is False and oldest_history["acceptance_inferred"] is False
+            and oldest_history["failed_costs_applied_to_successful_objects"] is False,
+            "Older completed failure history changed")
+    for module, failed in oldest_history["current_failures"].items():
+        require(failed["module"] == module
+                and failed["observed_compile_seconds"] == oldest_resource["module_totals_seconds"][module]
+                and failed["budget_reset"] is False and failed["acceptance_inferred"] is False
+                and failed["failed_module_object_adopted"] is False,
+                "Actual older failed-source cost changed")
+    require(earliest_resource["source_commit"] == earliest_prebuild["source_commit"]
+                == "1bcc6b32e5712d811479cd63fb52418d50c7c84e"
+            and earliest_prebuild["status"] == "prebuilding" and earliest_prebuild["errors"] == []
+            and earliest_prebuild["canonical_started"] is False
+            and earliest_resource["canonical_was_started"] is False
+            and earliest_history == pins["earliest_failed_source_cost_history"]
+                == value["earliest_failed_source_cost_history"]
+            and earliest_history["raw_active_target"] == earliest_prebuild["active_target"]
+            and earliest_history["observed_compile_seconds"]
+                == earliest_resource["module_totals_seconds"][earliest_history["module"]] == 1200.234251417
+            and earliest_history["budget_reset"] is False and earliest_history["acceptance_inferred"] is False,
             "Earliest interrupted timeout history changed")
     objects, costs = value["objects"], value["prior_object_resources"]
     require(objects == pins["objects"] and costs == pins["prior_object_resources"]
             and set(objects) == set(costs) == reused,
-            "Actual thirty-one object identities or original cost rows differ")
+            "Actual thirty-three object identities or original cost rows differ")
     expected_files = {"lean/" + name: p for name, p in pins["output_files"].items()}
-    require(value["output_files"] == expected_files and len(expected_files) == 217
+    require(value["output_files"] == expected_files and len(expected_files) == 231
             and set(expected_files) == {"lean/" + p for m in reused for p in outputs(m)},
-            "Selective217-output identity differs")
+            "Selective231-output identity differs")
     for output_path, output_pin in expected_files.items():
         check_file(output_path, output_pin)
     api, toolchain = object_api(root), Path("lean/lean-toolchain").read_text().strip()
     for module, obj in objects.items():
         row = costs[module]
         if module in earliest_reused:
-            origin, origin_run, origin_job = oldest_resource, 51757534685, 160004742143
+            origin, origin_run, origin_job = earliest_resource, 51757534685, 160004742143
         elif module in middle_reused:
-            origin, origin_run, origin_job = earlier_resource, 51769738906, 160043974554
+            origin, origin_run, origin_job = oldest_resource, 51769738906, 160043974554
+        elif module in recent_reused:
+            origin, origin_run, origin_job = earlier_resource, 51777016586, 160067409596
         else:
-            origin, origin_run, origin_job = original_resource, 51777016586, 160067409596
+            origin, origin_run, origin_job = original_resource, 51787931614, 160102310899
         stem = Path("lean/.lake/build/lib/lean", *module.split("."))
         require(api["object_key"](module, toolchain) == obj["actual_object_key"]
                 and sha(str(stem)+".olean") == obj["olean_sha256"]
@@ -672,13 +720,14 @@ def bind_partial_retry(cfg, root, temp, foundation_intake_path, raw_ledger):
                 and row["original_source_commit"] == origin["source_commit"]
                 and row["original_run_id"] == origin_run and row["original_job_id"] == origin_job
                 and row["official_replay_performed"] is False and row["accepted"] is False,
-                "Unchanged reused object or its original6+13+12 cost origin differs")
+                "Unchanged reused object or its original6+13+12+2 cost origin differs")
     return dict(partial_retry_intake_sha256=sha(intake_path),
         unreplayed_reused_objects=objects, prior_unreplayed_object_resources=costs,
         unreplayed_output_files=expected_files,
         prior_failed_source_cost_history=value["failed_source_cost_history"],
         earlier_failed_source_cost_history=value["prior_failed_source_cost_history"],
         oldest_failed_source_cost_history=value["earlier_failed_source_cost_history"],
+        earliest_failed_source_cost_history=value["earliest_failed_source_cost_history"],
         prior_resource_sha256=sha(temp/"w20-partial-retry-prior-resource.json"),
         prior_prebuild_sha256=sha(temp/"w20-partial-retry-prior-prebuild.json"),
         failed_source_history_sha256=sha(temp/"w20-partial-retry-failed-source-history.json"),
@@ -687,7 +736,10 @@ def bind_partial_retry(cfg, root, temp, foundation_intake_path, raw_ledger):
         earlier_failed_source_history_sha256=sha(temp/"w20-partial-retry-earlier-failed-source-history.json"),
         oldest_resource_sha256=sha(temp/"w20-partial-retry-oldest-resource.json"),
         oldest_prebuild_sha256=sha(temp/"w20-partial-retry-oldest-prebuild.json"),
-        oldest_failed_source_history_sha256=sha(temp/"w20-partial-retry-oldest-failed-source-history.json"))
+        oldest_failed_source_history_sha256=sha(temp/"w20-partial-retry-oldest-failed-source-history.json"),
+        earliest_resource_sha256=sha(temp/"w20-partial-retry-earliest-resource.json"),
+        earliest_prebuild_sha256=sha(temp/"w20-partial-retry-earliest-prebuild.json"),
+        earliest_failed_source_history_sha256=sha(temp/"w20-partial-retry-earliest-failed-source-history.json"))
 
 def cache_guard():
     cfg, root = settings()
@@ -770,7 +822,7 @@ def cache_guard():
     bound = read_json(temp/"w20-downstream-input-binding.json")
     require(bound["new_source_parser_receipt_sha256"] == sha(temp/"w20-post14-34-parser.json"),
             "Hosted selected-source lexical receipt changed")
-    bound.update(status="actual157-foundation-and-thirtyone-unreplayed-bound-before3",
+    bound.update(status="actual157-foundation-and-thirtythree-unreplayed-bound-before1",
         accepted31=cfg["accepted31"],foundation157_inputs=cfg["foundation157_inputs"],
         foundation157_composition=cfg["foundation157_composition"],
         foundation_intake_sha256=sha(intake_path),
@@ -784,7 +836,7 @@ def cache_guard():
         actual_original_ledgers=first["actual_original_ledgers"],**partial,**fixture_pins)
     (temp/"w20-foundation157-prebuild-ledger.json").write_bytes(raw_ledger)
     write_json(temp/"w20-downstream-cache-binding.json",bound)
-    print("All157 genuine foundations plus thirty-one unreplayed objects bound;3 prebuild targets;6605 saved entries unchanged.")
+    print("All157 genuine foundations plus thirty-three unreplayed objects bound;1 prebuild target;6605 saved entries unchanged.")
 
 def prebuild_report_guard(cfg, root, temp, bound, resource):
     path = temp / "w20-prebuild-verification.json"
@@ -795,7 +847,7 @@ def prebuild_report_guard(cfg, root, temp, bound, resource):
             and resource["canonical_command"] == command
             and resource["scope_adapter_sha256"] == sha(root / "gate/prebuild_monitor.py")
             and resource["scope_driver_sha256"] == sha(root / "gate/prebuild_verify.py")
-            and resource["monitored_command_kind"] == "prebuild3-reuse31-then-unchanged-canonical"
+            and resource["monitored_command_kind"] == "prebuild1-reuse33-then-unchanged-canonical"
             and resource["monitor_sha256"] == resource["original_monitor_sha256"]
                 == sha(root / "gate/resource_monitor.py")
             and resource["driver_returncode"] == resource["actual_canonical_returncode"] == 0
@@ -818,10 +870,10 @@ def prebuild_report_guard(cfg, root, temp, bound, resource):
             and value["canonical_command"] == command and value["canonical_started"] is True
             and value["canonical_returncode"] == 0 and value["errors"] == []
             and value["intake_sha256"] == bound["foundation_intake_sha256"]
-            and value["prebuild_target_count"] == 3
+            and value["prebuild_target_count"] == 1
             and value["partial_retry_intake_sha256"] == bound["partial_retry_intake_sha256"]
             and value["all_selected_modules_fresh"] is False
-            and value["preserved_foundation_count"] == 157 and value["preserved_unreplayed_count"] == 31
+            and value["preserved_foundation_count"] == 157 and value["preserved_unreplayed_count"] == 33
             and value["prebuild_ledger_modified"] is False
             and value["replay_keys_written_by_driver"] is False
             and value["prior_failed_costs_applied_to_new_objects"] is False
@@ -829,15 +881,15 @@ def prebuild_report_guard(cfg, root, temp, bound, resource):
             and value["canonical_selected_outputs_unchanged"] is True,
             "Prebuild/canonical stage did not satisfy the reviewed contract")
     reused = set(bound["unreplayed_reused_objects"])
-    require(len(reused) == 31, "Exact reused-object scope differs")
+    require(len(reused) == 33, "Exact reused-object scope differs")
     selected = set(bound["modules"])
     expected_order = [m for layer in cfg["topological_layers"] for m in layer if m not in reused]
-    require([x["module"] for x in value["rows"]] == expected_order and len(value["rows"]) == 3
+    require([x["module"] for x in value["rows"]] == expected_order and len(value["rows"]) == 1
             and value["preserved_unreplayed_modules"] == sorted(reused)
             and value["prior_unreplayed_object_resources"] == bound["prior_unreplayed_object_resources"]
             and value["prior_foundation_object_resources"] == bound["prior_object_resources"]
             and value["ledger_before_sha256"] == value["precanonical_ledger_sha256"] == bound["prebuild_ledger_sha256"],
-            "Exact3-prebuild order or157+31 preserved resource identity differs")
+            "Exact1-prebuild order or157+33 preserved resource identity differs")
     expected_files = {"lean/" + p for m in selected for p in outputs(m)}
     require(set(value["precanonical_selected_output_files"]) == expected_files
             and len(expected_files) == 238, "Full34 pre-replay output coverage differs")
@@ -926,7 +978,10 @@ def report():
                        ("w20-partial-retry-earlier-failed-source-history.json","earlier_failed_source_history_sha256"),
                        ("w20-partial-retry-oldest-resource.json","oldest_resource_sha256"),
                        ("w20-partial-retry-oldest-prebuild.json","oldest_prebuild_sha256"),
-                       ("w20-partial-retry-oldest-failed-source-history.json","oldest_failed_source_history_sha256")):
+                       ("w20-partial-retry-oldest-failed-source-history.json","oldest_failed_source_history_sha256"),
+                       ("w20-partial-retry-earliest-resource.json","earliest_resource_sha256"),
+                       ("w20-partial-retry-earliest-prebuild.json","earliest_prebuild_sha256"),
+                       ("w20-partial-retry-earliest-failed-source-history.json","earliest_failed_source_history_sha256")):
         require(sha(temp/name)==bound[field],"Intake evidence changed during verification")
     api,ledger=object_api(root),read_json("lean/.lake/kernel-replay-ok.json")
     before=read_json(temp/"w20-foundation157-prebuild-ledger.json")
@@ -1004,8 +1059,8 @@ def report():
         resource_monitor_sha256=sha(root/"gate/resource_monitor.py"),
         resource_receipt_sha256=sha(resource_path),known_prior_plus_current_resource_bound_seconds=1200,
         all120_prior_selected_keys_preserved=True,all157_foundation_objects_preserved=True,
-        all34_selected_modules_fresh=False,reused_unreplayed_object_count=31,
-        fresh_prebuild_count=3,zero_lifetime_cost_inferred=False)
+        all34_selected_modules_fresh=False,reused_unreplayed_object_count=33,
+        fresh_prebuild_count=1,zero_lifetime_cost_inferred=False)
     out=Path(cfg["output_report"]);out.mkdir(parents=True,exist_ok=True)
     (out/"verification.json").write_bytes(raw.read_bytes())
     (out/"resource-monitor.json").write_bytes(resource_path.read_bytes())
@@ -1016,11 +1071,12 @@ def report():
     write_json(out/"cohorts.json",{"accepted31":cfg["accepted31"],
         "selected_projects":cfg["projects"],"counts":cfg["counts"],
         "post14_fixed34_source_packet":cfg["source_packet"],
-        "active_two_source_repair_map":cfg["repair_map"],
-        "previous_five_source_repair_map":cfg["previous_repair_map"],
-        "earlier_one_source_repair_map":cfg["earlier_repair_map"],
+        "active_one_upstream_source_repair_map":cfg["repair_map"],
+        "previous_two_source_repair_map":cfg["previous_repair_map"],
+        "earlier_five_source_repair_map":cfg["earlier_repair_map"],
+        "oldest_one_source_repair_map":cfg["oldest_repair_map"],
         "original_failed_attempt_retention":cfg["partial_retry"]["retention_commit"],
-        "reused_unreplayed_object_count":31,"fresh_prebuild_count":3,
+        "reused_unreplayed_object_count":33,"fresh_prebuild_count":1,
         "foundation157_inputs":cfg["foundation157_inputs"],
         "foundation157_composition":cfg["foundation157_composition"],"source_only_reviews":read_json(root/"SOURCE_PACKET.json")["selected_packages"],
         "lexical_parser_coverage":cfg["parser_coverage"],
@@ -1039,9 +1095,9 @@ def report():
         block=(start+"\n\n## Changed-only canonical verification\n\nVerification: source "
             +receipt["source_commit"]+" against the explicit disjoint accepted14 comparison base "+receipt["base"]
             +" passed the unchanged verifier for34 new modules,34 groups and44 endpoints. "
-            "All34 received first official replay after3 dependency-ordered prebuilds with complete compiler output. "
-            "Thirty-one genuine previously compiled objects were reused with their exact6+13+12 original compilation costs. "
-            "The old timed-out source, its interrupted receipts and both later failed-source histories remain separate failed-attempt evidence. "
+            "All34 received first official replay after1 dependency-ordered prebuild with complete compiler output. "
+            "Thirty-three genuine previously compiled objects were reused with their exact6+13+12+2 original compilation costs. "
+            "The old timed-out source, its interrupted receipts and all three later failed-source histories remain separate failed-attempt evidence. "
             "All157 genuine foundation objects and120 prior selected keys remained unchanged, "
             "with zero new foundation compiler/checker invocations. "
             "The explicit6,605-entry composition of the actual6,591/6,597/6,599 saved ledgers was preserved and34 official keys were added. "

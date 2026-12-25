@@ -16,7 +16,7 @@ import runpy
 import sys
 
 ORIGINAL_MONITOR_SHA256 = "69cf9bc589657b925b7bc67b4f7c07aef7c128bf857cbda365f6f69638018f04"
-DRIVER_SHA256 = "c177f08ee44896a4267457f02b71dadca8b8adb1271559e2b1e4e26a53813997"
+DRIVER_SHA256 = "670daab6169912e70e7c2edaff8cb6b928bfc7a0e75945d10b0b1cefa1c7326f"
 
 
 def require(value, message):
@@ -114,7 +114,7 @@ def main():
             self.scope_driver_final = None
             self.record.update(
                 scope_schema="p196-post14-34-prebuild-continuous-monitor-v1",
-                monitored_command_kind="prebuild3-reuse31-then-unchanged-canonical",
+                monitored_command_kind="prebuild1-reuse33-then-unchanged-canonical",
                 scope_adapter_sha256=adapter_sha, scope_driver_sha256=DRIVER_SHA256,
                 scope_monitor_pid=os.getpid(), canonical_command=canonical,
                 original_monitor_sha256=ORIGINAL_MONITOR_SHA256,
