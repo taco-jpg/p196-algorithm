@@ -1,0 +1,221 @@
+--- 064ce0b3/continue_thirteenth.py
++++ large_width/continue_thirteenth_large_width.py
+@@ -1,4 +1,4 @@
+-"""One authorized continuation of the exact saved thirteen-clock frontier.
++"""One bounded min-m22 experiment on the existing thirteen-clock frontier.
+ 
+ Saved completed expansions, partial children, augmented cursors, and original
+ physical primitives are retained. Total caps:500000 physical states,2000000
+@@ -7,19 +7,19 @@
+ from pathlib import Path
+ from datetime import datetime,timezone
+ from collections import deque,defaultdict
+-import gzip,hashlib,importlib.util,json,time
++import gzip,hashlib,importlib.util,json,time,tarfile
+ 
+ ROOT=Path(__file__).resolve().parent
+ BASE=ROOT.parent/"p196_twelfth_recovery"
+ GRAPH=ROOT.parent/"p196_twelfth_frontier_continuation/result"
+-PREVIOUS=ROOT.parent/"p196_thirteenth_center_continuation"
++PREVIOUS=ROOT.parent/"p196_thirteenth_center_continuation2"
+ SAVED=PREVIOUS/"result"
+ PREFIX=ROOT.parent/"p196_thirteenth_center_discovery/frozen_inputs"
+ OUT=ROOT/"result"
+ MAX_PHYSICAL=500000
+ MAX_AUGMENTED=2000000
+ MAX_SECONDS=35
+-MIN_PAIRS=14
++MIN_PAIRS=24
+ 
+ def sha(p):
+     return hashlib.sha256(p.read_bytes()).hexdigest()
+@@ -62,8 +62,7 @@
+     target_half=[11,11]+[0]*m+[11,11]
+     residue=0
+     for a in half:residue=(-residue-a)%11
+-    actual196=[196]
+-    for _ in range(18):actual196.append(actual196[-1]+int(str(actual196[-1])[::-1]))
++    reference_mod9=[(7*pow(2,k+4,9))%9 for k in range(15)]
+     palindrome_indices=[k for k,n in enumerate(values) if str(n)==str(n)[::-1]]
+     normalization_carries=[]
+     normalized_output_columns=[]
+@@ -76,7 +75,7 @@
+         normalization_carries.append(cs)
+         normalized_output_columns.append([a+b for a,b in zip(out_digits,reversed(out_digits))])
+     checks={
+-        "m_at_least_twelve":m>=12,
++        "m_at_least_twenty_two":m>=22,
+         "every_numeric_reverse_add_join":all(values[k+1]==values[k]+int(str(values[k])[::-1]) for k in range(14)),
+         "all_full_coefficient_joins":normalized_output_columns==columns[1:],
+         "all_original_carry_values":all(normalization_carries[k][-1]==carries[k] for k in range(14)),
+@@ -88,7 +87,7 @@
+         "full_final_B_word":columns[13]==target_half+[0]+list(reversed(target_half)),
+         "final_width":widths[13]==2*m+9,
+         "next_palindrome":str(values[14])==str(values[14])[::-1],
+-        "shifted_mod9":all(n%9==actual196[k+4]%9 for k,n in enumerate(values)),
++        "shifted_mod9":all(n%9==reference_mod9[k] for k,n in enumerate(values)),
+     }
+     return {
+         "status":"COMPLETE_THIRTEENTH_CONTROL_PENDING_LEAN",
+@@ -138,8 +137,10 @@
+         old_out[(e["from"],e["input"])].append((old_nodes[e["to"]],e["output"]))
+     assert (len(old_nodes),len(old_edges),len(old_completed))==(47295,75124,32896)
+     prior_cache=read(SAVED,"new_twelve_component_cache")
+-    assert not prior_cache,"The exact prior run recorded zero new component queries"
+-    component_cache={}
++    assert len(prior_cache)==905,"Restore all already evaluated component keys"
++    component_cache={(mod.node_tuple(row["tail"]),row["input"]):
++        [(mod.node_tuple(v[0]),v[1]) for v in row["outputs"]] for row in prior_cache}
++    assert len(component_cache)==905
+     reused_twelve_requests=0
+     fresh_twelve_component_queries=0
+ 
+@@ -172,11 +173,18 @@
+         return result
+ 
+     old_report=json.loads((SAVED/"report.json").read_text())
+-    assert old_report["status"]=="PHYSICAL_STATE_BOUND"
+-    input_manifest=json.loads((PREVIOUS/"SNAPSHOT_MANIFEST.json").read_text())
+-    assert input_manifest["archive_sha256"]=="ae4a5097b8a9ac901245ba2a3edeaa2631362b0c6a49460cbe66da12a3311228"
+-    for entry in input_manifest["files"]:
+-        assert sha(PREVIOUS/entry["path"])==entry["sha256"],entry["path"]
++    assert old_report["status"]=="QUALIFYING_ORIGINAL_CONTROL_FOUND"
++    input_manifest=json.loads((ROOT.parent/"p196_thirteenth_center_continuation2_checkpoint/SNAPSHOT_MANIFEST.json").read_text())
++    assert input_manifest["archive_sha256"]=="944ea75ff2b23168e31697c5faf227b8552055aa1b82ed6fe7b3dac9c097eabb"
++    input_archive=ROOT.parent/"p196_thirteenth_center_continuation2_checkpoint/snapshot.tar.gz"
++    assert sha(input_archive)==input_manifest["archive_sha256"]
++    with tarfile.open(input_archive,"r:gz") as frozen:
++        for name,entry in input_manifest["files"].items():
++            raw=frozen.extractfile(name).read()
++            assert len(raw)==entry["bytes"] and hashlib.sha256(raw).hexdigest()==entry["sha256"]
++            local=PREVIOUS/name
++            if name.startswith("result/") or local.exists():
++                assert local.read_bytes()==raw,name
+     nodes=[mod.node_tuple(n) for n in read(SAVED,"nodes")]
+     edges=read(SAVED,"edges")
+     depths=read(SAVED,"depths")
+@@ -186,32 +194,24 @@
+     initial_completed=set(completed)
+     physical_queue=deque(read(SAVED,"physical_frontier"))
+     saved_interrupted=read(SAVED,"physical_interrupted")
+-    assert saved_interrupted=={"node":86045,"next_child_index":35}
+-    saved_children=[(mod.node_tuple(x[0]),x[1],x[2])
+-                    for x in read(SAVED,"pending_physical_children")]
+-    assert len(saved_children)==40
+-    assert saved_interrupted["node"] not in completed
+-    assert saved_interrupted["node"] not in physical_queue
+-    physical_queue.appendleft(saved_interrupted["node"])
++    assert saved_interrupted is None
++    assert read(SAVED,"pending_physical_children") is None
+     saved_children_reused=False
+-    assert (len(nodes),len(edges),len(completed),len(physical_queue))==(150000,235171,86045,63955)
++    assert (len(nodes),len(edges),len(completed),len(physical_queue))==(169933,266304,117026,52907)
+     adjacency=defaultdict(list)
+     for ei,e in enumerate(edges):adjacency[e["from"]].append(ei)
+-    states=[tuple(x) for x in read(SAVED,"augmented_states")]
+-    aparents=read(SAVED,"augmented_parents")
+-    transitions=read(SAVED,"augmented_transitions")
+-    cursors=read(SAVED,"augmented_cursors")
+-    aindex={s:i for i,s in enumerate(states)}
++    # A distinct exact length predicate: rebuild only augmentation over the
++    # already saved physical edges. No existing physical transition is generated.
++    # The former cap14 states cannot be relabeled cap24 without losing lengths.
++    states=[(0,0,0)]
++    aparents=[None]
++    transitions=[]
++    cursors=[0]
++    aindex={states[0]:0}
+     at_node=defaultdict(list)
+-    for i,s in enumerate(states):at_node[s[0]].append(i)
+-    aq=deque(read(SAVED,"augmented_frontier"))
+-    aq_set=set(aq)
+-    assert len(aq)==len(aq_set)==1
+-    assert read(SAVED,"augmented_interrupted") is None
+-    assert old_report["current_augmented_state"] is None
+-    assert (len(states),len(transitions))==(541907,749758)
+-    assert sum(cursors)==len(transitions)
+-    assert all(0<=cursors[i]<=len(adjacency[s[0]]) for i,s in enumerate(states))
++    at_node[0].append(0)
++    aq=deque([0])
++    aq_set={0}
+     closures=read(SAVED,"closing_digits")
+     closure_complete=read(SAVED,"closure_complete")
+     assert len(closures)==len(closure_complete)==len(nodes)
+@@ -301,8 +301,8 @@
+                     return
+             current_augmented=None
+ 
+-    # Continue only the one queued saved-edge update; existing completed
+-    # augmented transitions remain untouched.
++    # Compute the new cap24 augmentation over all already saved edges first.
++    # The previous cap14 augmented graph remains preserved in its own checkpoint.
+     drain_augmented()
+ 
+     while physical_queue and status=="RUNNING":
+@@ -312,13 +312,8 @@
+         source_id=physical_queue.popleft()
+         current_physical=source_id
+         assert source_id not in completed and source_id not in initial_completed
+-        if source_id==saved_interrupted["node"] and not saved_children_reused:
+-            children=saved_children
+-            child_start=saved_interrupted["next_child_index"]
+-            saved_children_reused=True
+-        else:
+-            children=next13_cached(nodes[source_id])
+-            child_start=0
++        children=next13_cached(nodes[source_id])
++        child_start=0
+         pending_children=children
+         for child_index in range(child_start,len(children)):
+             target,a,y=children[child_index]
+@@ -378,13 +373,6 @@
+             assert len(completed)==len(nodes)
+             status="FULL_PHYSICAL_GRAPH_CLOSED_NO_QUALIFYING_CENTRE"
+ 
+-    if not saved_children_reused:
+-        # Preserve the inherited partial expansion if queued augmentation stops first.
+-        assert saved_interrupted["node"] in physical_queue
+-        physical_queue.remove(saved_interrupted["node"])
+-        current_physical=saved_interrupted["node"]
+-        physical_interrupted=saved_interrupted
+-        pending_children=saved_children
+     seconds=time.monotonic()-started
+     closing=[{"node":i,"digits":ds} for i,ds in enumerate(closures) if ds]
+     report={
+@@ -392,11 +380,15 @@
+         "started_at_utc":start_utc,"finished_at_utc":datetime.now(timezone.utc).isoformat(),
+         "seconds":seconds,"limits":{"total_physical_states":MAX_PHYSICAL,
+                                   "total_augmented_states":MAX_AUGMENTED,"wall_seconds":MAX_SECONDS},
+-        "input_checkpoint":"b05cdeee00774966774fa57450614d22b3be3a13",
+-        "input_archive_sha256":"ae4a5097b8a9ac901245ba2a3edeaa2631362b0c6a49460cbe66da12a3311228",
++        "input_checkpoint":"064ce0b3593c70795a014b17b57978b7389e6d17",
++        "input_archive_sha256":"944ea75ff2b23168e31697c5faf227b8552055aa1b82ed6fe7b3dac9c097eabb",
+         "initial_counts":initial_counts,
++        "augmentation_semantics":"new cap24 predicate; old cap14 augmentation preserved separately",
++        "prior_augmented_scope":{"cap":14,"states":629801,"transitions":873686},
++        "restored_component_cache_entries":905,
++        "large_width_original_bound_native_status":"SOURCE_REVIEWED_PENDING",
+         "saved_interrupted_children_reused":saved_children_reused,
+-        "saved_child_prefix_skipped":saved_interrupted["next_child_index"] if saved_children_reused else 0,
++        "saved_child_prefix_skipped":0,
+         "completed_thirteen_transitions_recomputed":0,
+         "physical_states":len(nodes),"physical_edges":len(edges),
+         "completed_physical_states":len(completed),"queued_physical_states":len(physical_queue),
+@@ -407,7 +399,7 @@
+         "augmented_states":len(states),"augmented_transitions":len(transitions),
+         "queued_augmented_states":len(aq),"current_augmented_state":current_augmented,
+         "augmented_interrupted_expansion":augmented_interrupted,
+-        "closing_nodes":closing,"minimum_m":12,
++        "closing_nodes":closing,"minimum_m":22,
+         "ordinary_target":"[11,11] ++ replicate m 0",
+         "flush_pair_target":[11,11],"final_center":0,
+         "source_center":"some(2*d), 0<=d<10",
+@@ -422,7 +414,7 @@
+         "script_sha256":sha(Path(__file__)),
+         "input_prefix_commit":"2300415ba9307a0b3807462310b163de1d29cae0",
+         "reused_completed_twelve_suffix_commit":"52d1d1fd375e72ed7f83f8e040907f2aa5ea147b",
+-        "lean_spec_sha256":sha(ROOT/"BThirteenthCenterSearchSpec.lean.txt"),
++        "lean_spec_sha256":sha(ROOT/"BThirteenthLargeWidthSearchSpec.lean.txt"),
+         "original_discovery_spec_sha256":"9eb1ef00e1265cc8d94b996da8f3f789d9d2e3abd518e0f1c7faeac8a1380f69",
+     }
+     data={
