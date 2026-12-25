@@ -1,27 +1,32 @@
-# Checkpoint87 — reviewed refinements 和 authenticated original partial
+# Checkpoint88 — paired R5 domains 和 remote continuity
 
-Frozen 2026-12-25 18:19:27 UTC. P196 和 original196 remain unresolved.
+Frozen 2026-12-25 18:37:39 UTC. P196 和 original196 remain unresolved.
 
-Qualified source inventory174 modules/groups,235 endpoints,522 canonical previews. Native acceptance remains191 modules/1337 original outputs/6639 ledger entries. Source review does not supply compilation or replay.
+Qualified source inventory:175 modules/groups,236 endpoints,525 canonical previews. Actual accepted foundation remains191 modules,1337 outputs,6639 ledger entries. No new compiler, kernel replay or endpoint acceptance is claimed.
 
-## Mathematical packets
+## Mathematical work
 
-R5 selector4f0245 is finalized by6f43d18a6067c6255e6d4e394b096760c0722330; next-pairs859252 byc89fda1980e56da7bf4c26475f4521b30b552e46. Their full reviews91f80857/b23b0dde and original seven-file packets are retained coherently. Second A1 residualf275 is finalized by9b11207acab1a990edc10f4663bd82ba5fec7235, full review900068; it retains the genuine original14 sixth9 crossing and four correlated histories.
+The reviewed R5 prior-eighth endpoint is finalized at packetc84d5ad8b348be058e91204f688aa1e768cb912d, sourcea068b360c09d33eac144fee227efd85d30e6df1a, complete peer0581815460e910c48e412ef6097f9361108d78b9. Under unchanged original caps,b0/80/160,R5,Q36 fifth15,Q27 seventh2, the SAME Q25 eighth coefficient U satisfies11<=U 和 U!=12. All original seven siblings 和 pending manifest remain under history/pending-review.
 
-New complete R5 prior-eighth sourcea068b360c09d33eac144fee227efd85d30e6df1a/manifest1edbabf7647189040a27e0fd3cce10f4180060fc is pending independent review/native gates. Under the unchanged original R5,Q36 fifth15,Q27 seventh2 premises, it derives Q25 eighth>=11 and!=12 from the SAME actual25--29 edges. The320-case scalar diagnostic has no native acceptance credit. The broader21--35 relaxation remains nonempty; its actual source and summary are retained as exploratory work, not a cap witness or exclusion.
+New complete source33c17c9cce59d53cd61059dcccf40cbdb217a085/packet349857852f8ad3e56f9c2147c2b12c806c118032 derives the paired domains:
+(Q22 eighth,Q23 eighth,H23(8),Q24 eighth)=(3,13,0,6) implies U in {11,13,14,15,16};
+(7,17,1,15) implies U in {11,13,14}.
+It uses actual22/23/24 depth9 edges 和 target25 depth8, preserving original carries. All18 complete declarations, seven packet files, actual formulas 和 scalar diagnostics are saved. Eight helpers are exact copies; the public adapter contains no omega. Frontier owns full independent review; actual Lean verification remains pending. The diagnostic is supplementary, not a cap witness or exclusion. Clock23=0, so clock1 nine-tail APIs cannot be applied at23.
 
-## Exact failed runs 和 proof successors
+The first A1 residual generic13 source was corrected once fromec058 to7935198e7fabc776b5edd7c38f9c7fc000a7e787, packet4d92ee6b3f7f8844ef3955c7333c752139a2e566. The exact zero-addend is retained before simp Nat.zero_add. All14 theorem statements 和13 other complete bodies are unchanged; every old sibling is preserved. Semantic full review 和 native acceptance remain pending. Frontier continues the saved generic13.take4 argument after urgent gate work.
 
-Original26 source914e timed out1200.2322596860001s. Its successor0b0733 preserves all56 original complete theorem types; full source review3c5ab/7b770 and final metadata reviewfdbdee passed. Final source packet5bbd5ba6a09dc393e335f5ff91472da05784632a is incorporated into the qualified inventory without adding a module.
+## Original native failures 和 successors
 
-Fresh4 source39bb timed out1200.150590535s with zero completed objects. Source50c51/repair packet6fa863b20117c85f354ba2ab83bacf871c152f52 passed review4fb39/d824; it remains an explicit proposed successor outside the existing canonical packet. Runtime owns its fixed4 operational successor.
+Original26 run51816637803 failed at source914e after1200.2322596860001s. Successful SevenFour remains compiled but unreplayed; exact key48a516b84b6f8e1f22f40b95ccbe8cd168789af8e8f57af2ed107542a1a55e02 costs83.450907981s. Authentication688c5ff501ed17815043c15338d93eceb60132c3 came from exactly one inner pass; no acquisition or accepted191 proof may be repeated. Runtime is finishing permanent bounded byte readbacks, then the same26 gate with1reuse/25builds. Source0b0733/final packet5bbd/full source3c5ab/full metadatafdbdee are reviewed; final selective-one producer/fixtures are assigned to semantic.
 
-Original26 SevenFour is now authenticated, compiled but UNREPLAYED, original83.450907981s retained. The one original partial was inspected through a reviewed continuation after ENOSPC; exactly one inner pass read1,345 headers, seven successful payloads and the saved ledger. Authentication688c5ff501ed17815043c15338d93eceb60132c3 preserves zero new accepted keys. The computed unreplayed key48a516b84b6f8e1f22f40b95ccbe8cd168789af8e8f57af2ed107542a1a55e02 is reusable after permanent-byte binding. Do not repeat the acquisition or original compile.
+Original Fresh4 run51818093897 timed out at39bb after1200.150590535s with zero completed objects. Reviewed source50c51/packet6fa863 preserves its exact public statement; runtime prepares the unchanged4-module/4-endpoint successor. Its original partial remains unacquired.
 
-Both original evidence copies are remotely pinned on research/494839-native26-evidence-51816637803 atd2a8d0c61d5a3f83d0130d58f08f010cd72521f9 and research/494839-fresh4-evidence-51818093897 atf54b15cb2c349655aed60c5f406283db106f2466. Handoff9792d202 binds95 exact original blobs including all10 binary parts. Original evidence acquisition counts stay1 each; Fresh4 partial remains untouched. Hosted retention fallbacks remain held.
+Fixed Next8 retains8 modules/8 endpoints/66 imports/58 accepted foundations/199 preservation modules, layers5+3. The lexical runner35ff1b291cee73d2e364c0718d21cb4aa81b352e passed complete source/API review0262ecc25bfbddac6c381b01bb72d3577d210a2e. Its sole lexical execution, final INPUTS/workflow 和 immutable integration are not yet observed. Do not widen this gate.
 
-## Continue directly
+## Publication 和 recovery
 
-Runtime owns permanent partial-byte binding, the same26 successor with1reuse/25builds, Fresh4 repair activation preparation, and fixed Next8 native preparation. The26 component review688298/784b63 passed with original monitor/capture/latch/limits unchanged; final map binding is pending. Next8 metadata6ed8b7b/271996/994a is8/8/66/58/199 with5+3 layers, readyfalse and parserpending.
+CP87 is referenced at1e3f367b64555e577275177b4746b839b9a4c2a6 with exact treeebb043c15542589e46e5d88c4438c47fd3a0fb0d 和 sole parentcc8d. Root ref/state/aggregate/continuation readbacks passed. Receiptfa3f822aa5b5f454d9577673d51762f07d9f1bd1 records26 missing child trees reconstructed with unchanged identities from exact117-entry overlay2d0c1f200b28608673bc5cae8e272e6484693fc9. No mathematical source changed to fix publication.
 
-Root alone controls refs. Frontier reviews newa068 and continues first A1 residual after urgent runtime binding. Semantic owns final operational metadata reviews. Preserve original costs and191 accepted objects; no accepted proof is rerun. Current same-row53 interface request remains in issue481/comment8036312209. New adjacent53 longer-horizon source487d3df is retained exactly from issue505/comment8073202684; its unaccepted cyclic adapter and finite certificates are not adopted as established results. Its width6 premise is available from R5 width10, but a matching exhaustive same-row53 prefix cover remains absent.
+The local environment is offline; cloud GitHub remains available. All complete new work is remote. Root alone moves refs. Runtime remains sole original-byte intake owner; hosted fallback retentions remain held. Existing accepted191 objects 和 all prior successful objects must be reused with original costs.
+
+The direct issue505/comment8073375302 asks the phase53 author for an exhaustive cover of the SAME original53 rows 和 current CyclicPrefixPhysical API. R5 width10 supplies width6, but the necessary prefix cover is still absent. No new matching response was observed in this refresh. Continue mathematics 和 exact native gate preparation; a checkpoint does not terminate the task.

@@ -1,12 +1,12 @@
 # Original R5 prior eighth coefficient
 
-Status: COMPLETE_SOURCE_PENDING_INDEPENDENT_REVIEW_UNCOMPILED_UNREPLAYED.
+Status: PASS_SOURCE_ONLY_UNCOMPILED_UNREPLAYED.
 
 Endpoint: `W20ScalarT240.Terminal31AThirdFiveTwoPriorEighth.caps_phase31_ten_nine_thirteen_A_third_five_two_prior_eighth`.
 
 # R5 two: prior eighth restriction
 
-COMPLETE LEAN SOURCE; independent source review, compilation, official replay 和 full endpoint audit are pending.
+Complete independent source review passed. Lean compilation, official replay 和 full endpoint audit are pending. Review0581815460e910c48e412ef6097f9361108d78b9 checks all15 declarations, all7 imports, the six dependency APIs 和 all7 packet files.
 
 Under exactly the original caps,b0/80/160,R5,actual36 fifth15 和 actual27 seventh2 premises, the endpoint forces actual25 eighth>=11 和 actual25 eighth!=12. It adds no carry or width premise.
 

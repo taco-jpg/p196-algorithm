@@ -1,23 +1,33 @@
-# Residual original13 [8,6]: upstream original10–12 restriction
+# Original13 eight-six earlier three-prefixes
 
-Status: mathematical argument pending complete Lean source and independent review. LOCAL / UNPUBLISHED. No native result, whole residual exclusion or P196 claim.
+Status: complete source; independent review, native elaboration, kernel replay and endpoint axiom audit pending. The exact source has been remotely created and fully read back; this metadata does not establish native acceptance.
 
-Original caps and b0/80/160; assume actual13.take2=[8,6]. The moving12 depth3 edge gives actual12 head3, secondP5or14, thirdQ1or10.
+## Original hypotheses and physical rows
 
-Original11 is clock0 with head1 and low1. Its head output3 forces H11(1)=0. Target12 second5 yields actual11 second2/H11(2)=1; target12 second14 yields actual11 second7/H11(2)=0.
-The third output retains four correlated possibilities:
-- (P,Q)=(5,1): actual11 third10,H11(3)=1;
-- (5,10): actual11 third15,H11(3)=0;
-- (14,1): actual11 third0,H11(3)=1;
-- (14,10): actual11 third5,H11(3)=0.
+Only original caps, b in {0,80,160}, and actual13.take2=[8,6] are assumed. The accepted caps_width_six theorem supplies the internal room for the three actual crops. Source10 and11 are stationary; source12 is moving. Their original heads are11,1,3, with the source11 incoming low carry1 and source10/source12 incoming low carry0. All inlets use each original row's own highCarry.
 
-Original10 is clock1, advance0, head11, low0. When actual11 second2, its source second is0 or9. The9 case forces actual H10(2)=1; the third output then has high digit0 and is at most9, contradicting actual11 third10/15. In the0 case, the third output is s%10+(s+c)/10<=10; equality10 forces source third9,c=H10(3)=1 and actual11 third10/H11(3)=1. The SAME source10 prefix[11,0,9] has lowCarry10(3)=0. Accepted stationary_nine_tail_dual_impossible at original10 depth3, clock1/advance0, source9/L0/H1 and targetH11(3)=1 excludes it. This removes P5 entirely.
+## Actual12 and11
 
-For P14, actual11 second7 and third0/5. Original10 second5or14 follows from its output7. Its third high digit is at least4, so third0 is impossible. Only (P,Q)=(14,10) remains.
+The moving12 crop at depth3 emits the actual13 two-prefix. The exact inherited inverse lemmas give source12 second5or14 and third1or10.
 
-Proposed necessary conclusion from original caps + actual13.take2=[8,6]:
-actual12.take3=[3,14,10], actual11.take3=[1,7,5], H11(2)=H11(3)=0.
-No width premise is added; existing caps_width_six supplies all depth3 bounds.
-The downstream residual [17,2,14,1,12] already implies actual13.take5=[8,6,6,8,4or8], so it can consume this generic result without rederiving the current residual adapter.
+The SAME stationary11 depth3 edge retains four correlated tuples (second11,third11,H11(3),second12,third12):
+(2,10,1,5,1), (2,15,0,5,10), (7,0,1,14,1), (7,5,0,14,10).
+The head equation fixes H11(1)=0 internally. The coefficient9 branch is retained explicitly before deriving the two low-second tuples.
 
-All source9 crossings remain in their correlated cases. The stationary10 target uses the actual full original11 H11(3), not a free cropped-prefix inlet.
+## SAME original10 excludes three tuples
+
+If second11=2 and third11 is10or15, the source10 equations force second10=0, third10=9, H10(3)=1, and third11=10. The alternative second10=9 retains its inward quotient1 and gives an output at most9, so it cannot be silently discarded.
+
+The complete source10 prefix [11,0,9] has actual lowCarry at3 equal0. The actual source10 highCarry at3 is1 and the actual target11 highCarry at3 is1 from the correlated tuple. The accepted stationary_nine_tail_dual_impossible theorem applies to the full original10 edge at depth3, clock1 and advance0. This excludes both low-second tuples without a chosen carry.
+
+If second11=7, source10 second is5or14. Its next high summand is at least4, so the actual third11 output cannot be0. This removes the third tuple.
+
+## Exact surviving correlation
+
+The sole remaining tuple is (7,5,0,14,10). It gives actual12.take3=[3,14,10] and actual11.take3=[1,7,5], H11(3)=0. The actual high-carry recurrence at source11 index2 then gives H11(2)=(5+0)/10=0.
+
+The result is a generic necessary history. It does not assume the residual actual16 prefix, choose any later carry, or establish a whole residual or A1 contradiction.
+
+## Evidence boundary
+
+Fourteen complete declarations:9 exact helper copies,4 new scalar lemmas,1 full actual-row adapter. The exact source and original working argument have remote byte readbacks. No compiler, kernel replay, scalar diagnostic, solver/census, fixture, original archive, cache, ledger or ref action was performed.
