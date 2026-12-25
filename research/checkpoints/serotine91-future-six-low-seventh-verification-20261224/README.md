@@ -1,6 +1,6 @@
 # Future six-step low-prefix verification packet
 
-This inactive packet verifies only `P196.Direct196Nongrowth.FutureSixLowSeventh`, with two full endpoints and three new native stages. Source and audit are byte-exact copies from `7eac08f662967c047fa7122ec2ac90e570e67fbd`. Independent full source/API/two-type/finite95 review passed. The target is still uncompiled.
+This inactive packet verifies only `P196.Direct196Nongrowth.FutureSixLowSeventh`, with two full endpoints and three new native stages. Source is the reviewed preventive five-case proof partition from `488535c8be69cf30986ea1a81915c2300df2a29b`; the original two-type audit remains byte-exact from `7eac08f662967c047fa7122ec2ac90e570e67fbd`. The unused original draft `062832df11478cf092501874d09879699784fe04` had no native attempt. Independent full source/API/two-type/finite95 review passed. The target is still uncompiled.
 
 ## Exact theorem scope
 
