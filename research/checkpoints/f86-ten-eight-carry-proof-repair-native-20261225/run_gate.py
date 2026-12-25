@@ -1160,6 +1160,8 @@ def main():
     def postcheck(partial=None):
         result = helper.check_state(object_root, plan, objects, frozen, partial)
         result["restored_objects"] = {"status": "passed" if restore.verify_unchanged(import_root, snapshot) else "failed", "count": len(snapshot)}
+        if result["restored_objects"]["status"] != "passed":
+            result["status"] = "failed"
         result["mode_failures"] = [name for name, mode in frozen_modes.items()
                                   if not Path(name).is_file() or stat.S_IMODE(Path(name).stat().st_mode) != mode]
         if result["mode_failures"]:
