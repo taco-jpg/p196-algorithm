@@ -1,0 +1,93 @@
+import P196Research13.BThirteenthComplementaryCenterSpec
+
+/-! SAME-row prefix filter for the complementary original thirteen-clock.
+This module retains correlated three-column traces before any state merging.
+Finite certificate values are supplied in a separate module. No global graph
+closure or actual196 membership is assumed for an exploratory trace. -/
+namespace P196Research13.BThirteenthComplementaryHistoryFilter
+
+open Agent107.FoldedTransducer
+open Direct196Overflow.DeltaOneTripleOverflow
+open P196Research13.BThirteenthComplementaryCenter
+open P196Research13.BTwelfthResidueSignature
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+def emittedRows : List FState → List FState → Nat → List Nat
+  | [],[],a => [a]
+  | s :: ss,t :: ts,a => a :: emittedRows ss ts (emit s a t.high)
+  | _,_,_ => []
+
+structure TraceState where
+  state : SearchState
+  inputs : List Nat
+  columns : List (List Nat)
+  deriving DecidableEq
+
+def initialTrace : TraceState := ⟨initialSearch,[],[]⟩
+
+def extendTrace (s : TraceState) : List TraceState :=
+  (inputs13 s.state.node.grammar s.state.second).flatMap fun a =>
+    (feed s.state.node.ports a).filterMap fun v =>
+      (nextG s.state.node.grammar v.1).bind fun g =>
+        if g ≤ 6 then some
+          ⟨⟨⟨v.2,g⟩,rememberSecond s.state.node.grammar s.state.second a,
+              residueStep s.state.residue a,min 14 (s.state.depthCap + 1)⟩,
+            s.inputs ++ [a],s.columns ++ [emittedRows s.state.node.ports v.2 a]⟩
+        else none
+
+def traceLayers : Nat → List TraceState
+  | 0 => [initialTrace]
+  | k + 1 => (traceLayers k).flatMap extendTrace
+
+def rowPrefix (s : TraceState) (j : Nat) : List Nat :=
+  s.columns.map (fun col => col.getD j 0)
+
+def row1Targets : List (List Nat) :=
+  [[1,5,7],[1,5,8],[1,6,12],[1,6,9],[1,6,14]]
+def row2Targets : List (List Nat) :=
+  [[2,10,14],[2,10,16],[2,13,4],[2,13,9]]
+def row3Targets : List (List Nat) := [[5,1,9],[5,1,14],[5,6,9]]
+def row4Targets : List (List Nat) := [[10,3,9],[10,12,18]]
+def row5Targets : List (List Nat) := [[1,4,12],[1,4,13]]
+
+def sameHistory (s : TraceState) : Bool := decide
+  (rowPrefix s 1 ∈ row1Targets ∧ rowPrefix s 2 ∈ row2Targets ∧
+   rowPrefix s 3 ∈ row3Targets ∧ rowPrefix s 4 ∈ row4Targets ∧
+   rowPrefix s 5 ∈ row5Targets)
+
+def retainedThree : List TraceState := (traceLayers 3).filter sameHistory
+
+/-- Completeness of the original physical transition with its complete
+normalized column trace retained, not an independently selected row image. -/
+theorem extendTrace_complete (s : TraceState) (t : Node) (a y : Nat)
+    (ha : a ∈ inputs13 s.state.node.grammar s.state.second)
+    (hs : PhysicalStep s.state.node.ports a t.ports y)
+    (hg : nextG s.state.node.grammar y = some t.grammar) (ht : t.grammar ≤ 6) :
+    (⟨⟨normalize t,rememberSecond s.state.node.grammar s.state.second a,
+         residueStep s.state.residue a,min 14 (s.state.depthCap + 1)⟩,
+      s.inputs ++ [a],s.columns ++
+        [emittedRows (s.state.node.ports.map norm) (t.ports.map norm) a]⟩ : TraceState) ∈
+    extendTrace ⟨⟨normalize s.state.node,s.state.second,s.state.residue,s.state.depthCap⟩,
+      s.inputs,s.columns⟩ := by
+  apply List.mem_flatMap.mpr
+  refine ⟨a,ha,?_⟩
+  apply List.mem_filterMap.mpr
+  refine ⟨(y,t.ports.map norm),feed_complete _ _ _ _ hs,?_⟩
+  change (nextG s.state.node.grammar y).bind _ = some _
+  simp only [hg,Option.bind,if_pos ht,normalize]
+
+/-- Every three-column trace with all five SAME-row hypotheses survives. -/
+theorem same_history_retained (s : TraceState) (hm : s ∈ traceLayers 3)
+    (h1 : rowPrefix s 1 ∈ row1Targets) (h2 : rowPrefix s 2 ∈ row2Targets)
+    (h3 : rowPrefix s 3 ∈ row3Targets) (h4 : rowPrefix s 4 ∈ row4Targets)
+    (h5 : rowPrefix s 5 ∈ row5Targets) : s ∈ retainedThree := by
+  exact List.mem_filter.mpr ⟨hm,decide_eq_true ⟨h1,h2,h3,h4,h5⟩⟩
+
+#print axioms extendTrace_complete
+#print axioms same_history_retained
+
+end P196Research13.BThirteenthComplementaryHistoryFilter

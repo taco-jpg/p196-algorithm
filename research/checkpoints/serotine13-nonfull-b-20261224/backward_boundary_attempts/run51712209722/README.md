@@ -1,0 +1,9 @@
+# Original backward-boundary first-module failure
+
+The hosted attempt 51712209722 at source 436036cf7ecb76f486b6ed2bd5b2d44a3453c2cb stopped at the first strict Lean compilation. Its original aggregate is FAILED. One compiler process exited 1; no new module, object, replay, or imported audit is accepted. All 15 requested modules 和 35 intended endpoints remain pending. The original 186 accepted prerequisites were reused without repeated native proof stages.
+
+The two observed errors are in BThirteenthBackwardBoundarySpec: the bounded-port proof needs an explicit nonnegative integer-to-natural conversion identity at line 71, 和 the incoming physical transition proof leaves an if-True reduction at line 110. The original source 和 complete seven-type audit are preserved unchanged. Compiler recovery printed sorryAx for failed declarations; these diagnostics are retained solely as failure evidence. They establish no theorem.
+
+The complete original artifact ZIP is retained with its original SHA256 ff282309aea4b870c09c4a11ae60308021cb49cdda0ea43e540ab89794a13686. The extraction manifest hashes all 756 regular members; 357 original files are also exposed directly. Original run/job/artifact metadata, job log, exact failing compiler command, resource limits, PID, working directory, environment, timestamps, 和 raw compiler log are included. The reproducible data-only audit exited 0 after validating these identities 和 the original accepted prerequisite evidence. Its pass concerns evidence integrity, not a successful Lean proof.
+
+This checkpoint does not claim a P196 resolution, a whole-project build, a backward-graph exclusion, or empty-suffix root coverage. No native proof process or ref mutation was performed during local evidence inspection. A subsequent proof-local repair requires a distinct reviewed source packet 和 fresh hosted evidence.
