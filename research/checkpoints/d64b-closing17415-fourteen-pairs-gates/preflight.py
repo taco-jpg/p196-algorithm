@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, traceback
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 MANIFEST=HERE/'manifest.json'
-EXPECTED_MANIFEST='fe772b671410ff8262f45ed04bb9205312f171a31314a2d454ce221ed63ce356'
+EXPECTED_MANIFEST='48ec19c6c6d75ce0a1bff917b86219ffdd9d20adb4229cfcad3ae3d24dc32ef3'
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def git(*args):
     return subprocess.run(['git',*args],cwd=ROOT,check=True,capture_output=True,text=True).stdout.strip()
@@ -41,8 +41,10 @@ try:
     assert expected_sources<=set(changed)
     assert expected_registry<=set(changed)
     assert workflow in changed
+    retained_diagnostics=set(m['retained_diagnostic_paths'])
+    assert retained_diagnostics<=set(m['retained_evidence'])
     for path in changed:
-        assert path in expected_sources|expected_registry|{workflow} or path.startswith(m['control_path']+'/'),path
+        assert path in expected_sources|expected_registry|{workflow}|retained_diagnostics or path.startswith(m['control_path']+'/'),path
     record.update(status='PASS_EXACT_SOURCE_AND_BRANCH_BINDING',
         source_commit=os.environ['GITHUB_SHA'],base_commit=m['base_commit'],
         branch=m['branch'],manifest_sha256=sha(MANIFEST),

@@ -14,12 +14,12 @@ private theorem one_carry (x r : Nat) (hx : x≤18) (hr : r≤1) :
 
 private theorem fourth_input_checked : ∀ s : Fin 2, ∀ d : Fin 19, ∀ r : Fin 2,
     let c := if s.val=0 then 5 else 14
-    (d.val+c/10)%10+(c+r.val)%10=7 → d.val=2 ∨ d.val=11 := by
+    (d.val+c/10)%10+(c+(d.val+r.val)/10)%10=7 → d.val=2 ∨ d.val=11 := by
   decide +kernel
 
 private theorem fourth_input (c d r : Nat)
     (hc : c=5 ∨ c=14) (hd : d≤18) (hr : r≤1)
-    (hu : (d+c/10)%10+(c+r)%10=7) : d=2 ∨ d=11 := by
+    (hu : (d+c/10)%10+(c+(d+r)/10)%10=7) : d=2 ∨ d=11 := by
   rcases hc with rfl|rfl
   · exact fourth_input_checked ⟨0,by decide⟩ ⟨d,by omega⟩ ⟨r,by omega⟩ hu
   · exact fourth_input_checked ⟨1,by decide⟩ ⟨d,by omega⟩ ⟨r,by omega⟩ hu
@@ -45,7 +45,7 @@ private theorem source_values (c d e f k : Nat)
   have hfk := one_carry f k hf hk
   have hef := one_carry e ((f+k)/10) he hfk
   have hde := one_carry d ((e+(f+k)/10)/10) hd hef
-  have hd' := fourth_input c d ((d+(e+(f+k)/10)/10)/10) hc hd hde hu
+  have hd' := fourth_input c d ((e+(f+k)/10)/10) hc hd hef hu
   have hlow : (d+c/10)/10=d/10 := by
     rcases hc with rfl|rfl <;> rcases hd' with rfl|rfl <;> rfl
   rw [hlow] at hv
@@ -112,7 +112,12 @@ private theorem suffix_drop_six (a b c d e f L B : Nat) (F : List Nat) :
     List.drop_succ_cons,List.drop_zero,Nat.add_zero]
 
 private structure SourceData (P M : List Nat) (s : Nat) where
-  a b c d e f : Nat
+  a : Nat
+  b : Nat
+  c : Nat
+  d : Nat
+  e : Nat
+  f : Nat
   tail : List Nat
   source_eq : P=[a,b,c,d,e,f]++tail
   bounded_tail : bounded tail
