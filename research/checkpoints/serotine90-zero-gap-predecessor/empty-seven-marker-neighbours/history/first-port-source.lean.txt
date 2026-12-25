@@ -1,0 +1,238 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapMarkerSecondGrowth
+import P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourArithmetic
+
+/-!
+The empty first-marker seven uses the same two actual growths and three
+nongrowths. Its cut-five ports are derived from the fixed physical prefix.
+No product-path converse, new finite table, or actual-196 wrapper is used.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapEmptySevenMarkerNeighbours
+
+open DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem backward_at (q : Nat → Nat) (N i : Nat)
+    (hi : i < N) (hs : ∀ a, a < N → q a = q (N-1-a)) :
+    carry q (N-i) = (q i+carry q (N-(i+1)))/10 := by
+  simpa only [Nat.sub_sub, Nat.add_comm 1 i] using
+    (folded_carry_transition q N i hi hs).2
+
+private theorem emission_at (q : Nat → Nat) (N i : Nat)
+    (hi : i < N) (hs : ∀ a, a < N → q a = q (N-1-a))
+    (hc : carry q N = 0) :
+    nextColumns q N i =
+      (q i+carry q i)%10+(q i+carry q (N-(i+1)))%10 := by
+  simpa only [Nat.sub_sub, Nat.add_comm 1 i] using
+    folded_emission_no_overflow q N i hi hs hc
+
+private theorem seven_port_arithmetic (a b c : Nat)
+    (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1) :
+    (7+a)/10 = 0 ∧
+    (7+1)%10+(7+a)%10 = 15+a ∧
+    (15+a+b)/10 = 1 ∧
+    (15+a)%10+(15+a+b)%10 = 10+2*a+b ∧
+    (10+2*a+b+c)/10 = 1 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> omega
+
+private theorem fixed_seven_ports
+    (e : Nat → Nat) (N : Nat) (ha : Admissible N e) (hN : 8 ≤ N)
+    (hc0 : carry e N = 0)
+    (hc1 : carry (nextColumns e N) N = 0)
+    (he0 : e 0 = 1) (he1 : e 1 = 0) (he2 : e 2 = 10)
+    (he3 : e 3 = 0) (he4 : e 4 = 10) (he5 : e 5 = 7) :
+    carry e 5 = 1 ∧ carry e (N-5) = 0 ∧
+    carry (nextColumns e N) 5 = 0 ∧
+    carry (nextColumns e N) (N-5) = 1 ∧
+    carry (nextColumns (nextColumns e N) N) 5 = 0 ∧
+    carry (nextColumns (nextColumns e N) N) (N-5) = 1 := by
+  let h := nextColumns e N
+  let k := nextColumns h N
+  have hiN : ∀ i, i ≤ 7 → i < N := by
+    intro i hi
+    exact Nat.lt_of_le_of_lt hi
+      (Nat.lt_of_lt_of_le (by decide : 7 < 8) hN)
+  have haH : Admissible N h := by
+    simpa only [nextWidth, hc0, if_true] using
+      NormalizationBridge.admissible_next e N ha
+  have hcH : carry h N = 0 := hc1
+  have haK : Admissible N k := by
+    simpa only [nextWidth, hcH, if_true] using
+      NormalizationBridge.admissible_next h N haH
+  let a := carry e (N-6)
+  let b := carry h (N-6)
+  let c := carry k (N-6)
+  obtain ⟨hreset, hfirst, hhighH, hsecond, hhighK⟩ :=
+    seven_port_arithmetic a b c
+      (carry_bounded e N ha.2.2.1 (N-6) (Nat.sub_le _ _))
+      (carry_bounded h N haH.2.2.1 (N-6) (Nat.sub_le _ _))
+      (carry_bounded k N haK.2.2.1 (N-6) (Nat.sub_le _ _))
+  have el0 : carry e 0 = 0 := rfl
+  have el1 : carry e 1 = 0 := by simp [carry, he0]
+  have el2 : carry e 2 = 0 := by simp [carry, he0, he1]
+  have el3 : carry e 3 = 1 := by simp [carry, he0, he1, he2]
+  have el4 : carry e 4 = 0 := by simp [carry, he0, he1, he2, he3]
+  have el5 : carry e 5 = 1 := by simp [carry, he0, he1, he2, he3, he4]
+  have eh5 : carry e (N-5) = 0 := by
+    calc
+      carry e (N-5) = (7+a)/10 := by
+        simpa only [he5] using
+          backward_at e N 5 (hiN 5 (by decide)) ha.2.2.2.1
+      _ = 0 := hreset
+  have eh4 : carry e (N-4) = 1 := by
+    simpa only [Nat.reduceAdd, he4, eh5, Nat.reduceDiv] using
+      backward_at e N 4 (hiN 4 (by decide)) ha.2.2.2.1
+  have eh3 : carry e (N-3) = 0 := by
+    simpa only [Nat.reduceAdd, he3, eh4, Nat.reduceDiv] using
+      backward_at e N 3 (hiN 3 (by decide)) ha.2.2.2.1
+  have eh2 : carry e (N-2) = 1 := by
+    simpa only [Nat.reduceAdd, he2, eh3, Nat.reduceDiv] using
+      backward_at e N 2 (hiN 2 (by decide)) ha.2.2.2.1
+  have eh1 : carry e (N-1) = 0 := by
+    simpa only [Nat.reduceAdd, he1, eh2, Nat.reduceDiv] using
+      backward_at e N 1 (hiN 1 (by decide)) ha.2.2.2.1
+  have hh0 : h 0 = 2 := by
+    simpa only [Nat.reduceAdd, he0, el0, eh1, Nat.reduceMod] using
+      emission_at e N 0 (hiN 0 (by decide)) ha.2.2.2.1 hc0
+  have hh1 : h 1 = 1 := by
+    simpa only [Nat.reduceAdd, he1, el1, eh2, Nat.reduceMod] using
+      emission_at e N 1 (hiN 1 (by decide)) ha.2.2.2.1 hc0
+  have hh2 : h 2 = 0 := by
+    simpa only [Nat.reduceAdd, he2, el2, eh3, Nat.reduceMod] using
+      emission_at e N 2 (hiN 2 (by decide)) ha.2.2.2.1 hc0
+  have hh3 : h 3 = 2 := by
+    simpa only [Nat.reduceAdd, he3, el3, eh4, Nat.reduceMod] using
+      emission_at e N 3 (hiN 3 (by decide)) ha.2.2.2.1 hc0
+  have hh4 : h 4 = 0 := by
+    simpa only [Nat.reduceAdd, he4, el4, eh5, Nat.reduceMod] using
+      emission_at e N 4 (hiN 4 (by decide)) ha.2.2.2.1 hc0
+  have hh5 : h 5 = 15+a := by
+    calc
+      h 5 = (7+1)%10+(7+a)%10 := by
+        simpa only [Nat.reduceAdd, he5, el5] using
+          emission_at e N 5 (hiN 5 (by decide)) ha.2.2.2.1 hc0
+      _ = 15+a := hfirst
+  have hl0 : carry h 0 = 0 := rfl
+  have hl1 : carry h 1 = 0 := by simp [carry, hh0]
+  have hl2 : carry h 2 = 0 := by simp [carry, hh0, hh1]
+  have hl3 : carry h 3 = 0 := by simp [carry, hh0, hh1, hh2]
+  have hl4 : carry h 4 = 0 := by simp [carry, hh0, hh1, hh2, hh3]
+  have hl5 : carry h 5 = 0 := by simp [carry, hh0, hh1, hh2, hh3, hh4]
+  have hhHigh5 : carry h (N-5) = 1 := by
+    calc
+      carry h (N-5) = (15+a+b)/10 := by
+        simpa only [hh5] using
+          backward_at h N 5 (hiN 5 (by decide)) haH.2.2.2.1
+      _ = 1 := hhighH
+  have hhHigh4 : carry h (N-4) = 0 := by
+    simpa only [Nat.reduceAdd, hh4, hhHigh5, Nat.reduceDiv] using
+      backward_at h N 4 (hiN 4 (by decide)) haH.2.2.2.1
+  have hhHigh3 : carry h (N-3) = 0 := by
+    simpa only [Nat.reduceAdd, hh3, hhHigh4, Nat.reduceDiv] using
+      backward_at h N 3 (hiN 3 (by decide)) haH.2.2.2.1
+  have hhHigh2 : carry h (N-2) = 0 := by
+    simpa only [Nat.reduceAdd, hh2, hhHigh3, Nat.reduceDiv] using
+      backward_at h N 2 (hiN 2 (by decide)) haH.2.2.2.1
+  have hhHigh1 : carry h (N-1) = 0 := by
+    simpa only [Nat.reduceAdd, hh1, hhHigh2, Nat.reduceDiv] using
+      backward_at h N 1 (hiN 1 (by decide)) haH.2.2.2.1
+  have hk0 : k 0 = 4 := by
+    simpa only [Nat.reduceAdd, hh0, hl0, hhHigh1, Nat.reduceMod] using
+      emission_at h N 0 (hiN 0 (by decide)) haH.2.2.2.1 hcH
+  have hk1 : k 1 = 2 := by
+    simpa only [Nat.reduceAdd, hh1, hl1, hhHigh2, Nat.reduceMod] using
+      emission_at h N 1 (hiN 1 (by decide)) haH.2.2.2.1 hcH
+  have hk2 : k 2 = 0 := by
+    simpa only [Nat.reduceAdd, hh2, hl2, hhHigh3, Nat.reduceMod] using
+      emission_at h N 2 (hiN 2 (by decide)) haH.2.2.2.1 hcH
+  have hk3 : k 3 = 4 := by
+    simpa only [Nat.reduceAdd, hh3, hl3, hhHigh4, Nat.reduceMod] using
+      emission_at h N 3 (hiN 3 (by decide)) haH.2.2.2.1 hcH
+  have hk4 : k 4 = 1 := by
+    simpa only [Nat.reduceAdd, hh4, hl4, hhHigh5, Nat.reduceMod] using
+      emission_at h N 4 (hiN 4 (by decide)) haH.2.2.2.1 hcH
+  have hk5 : k 5 = 10+2*a+b := by
+    calc
+      k 5 = (15+a)%10+(15+a+b)%10 := by
+        simpa only [Nat.reduceAdd, hh5, hl5, Nat.add_zero] using
+          emission_at h N 5 (hiN 5 (by decide)) haH.2.2.2.1 hcH
+      _ = 10+2*a+b := hsecond
+  have kl5 : carry k 5 = 0 := by simp [carry, hk0, hk1, hk2, hk3, hk4]
+  have kh5 : carry k (N-5) = 1 := by
+    calc
+      carry k (N-5) = (10+2*a+b+c)/10 := by
+        simpa only [hk5] using
+          backward_at k N 5 (hiN 5 (by decide)) haK.2.2.2.1
+      _ = 1 := hhighK
+  exact ⟨el5, eh5, hl5, hhHigh5, kl5, kh5⟩
+
+private theorem width_at_least_eight (U N : Nat)
+    (hU : 12 ≤ U) (hN : N = U+2) : 8 ≤ N := by
+  omega
+
+/-- The empty seven marker has the literal state-22 ports at cut five.
+The two growth clocks and their source ports remain explicit. -/
+theorem physical_empty_seven_marker_ports
+    (q : Nat → Nat) (U : Nat) (ha : Admissible U q) (hU : 12 ≤ U)
+    (h0 : q 0 = 9) (h1 : q 1 = 9) (h2 : q 2 = 10)
+    (h3 : q 3 = 9) (h4 : q 4 = 9) (h5 : q 5 = 7) :
+    let g := nextColumns q U
+    let W := nextWidth q U
+    let e := nextColumns g W
+    let N := nextWidth g W
+    carry e N = 0 →
+    carry (nextColumns e N) N = 0 →
+    carry (nextColumns (nextColumns e N) N) N = 0 →
+    (∀ i, i < N → nextColumns (nextColumns (nextColumns e N) N) N i ≤ 9) →
+    carry q U = 1 ∧ W = U+1 ∧ carry g W = 1 ∧ N = U+2 ∧
+    (carry q 5 = 1 ∧ carry q (U-5) = 0) ∧
+    (carry g 5 = 0 ∧ carry g (W-5) = 1) ∧
+    g 5 = 17 ∧
+    (e 0 = 1 ∧ e 1 = 0 ∧ e 2 = 10 ∧ e 3 = 0 ∧ e 4 = 10 ∧ e 5 = 7) ∧
+    (carry e 5 = 1 ∧ carry e (N-5) = 0 ∧
+      carry (nextColumns e N) 5 = 0 ∧ carry (nextColumns e N) (N-5) = 1 ∧
+      carry (nextColumns (nextColumns e N) N) 5 = 0 ∧
+      carry (nextColumns (nextColumns e N) N) (N-5) = 1) := by
+  dsimp only
+  let g := nextColumns q U
+  let W := nextWidth q U
+  let e := nextColumns g W
+  let N := nextWidth g W
+  change carry e N = 0 → carry (nextColumns e N) N = 0 →
+    carry (nextColumns (nextColumns e N) N) N = 0 →
+    (∀ i, i < N → nextColumns (nextColumns (nextColumns e N) N) N i ≤ 9) → _
+  intro hc0 hc1 _hc2 _hlow
+  have hj : 5 < U-4 := by omega
+  have hx : q 5 ≤ 8 := by simpa only [h5] using (by decide : 7 ≤ 8)
+  have hpre : ∀ i, 4 ≤ i → i < 5 → q i = 9 := by
+    intro i hi hj
+    have hi4 : i = 4 := by omega
+    simpa only [hi4] using h4
+  obtain ⟨hcq, hW, qp, hcg, hNN, gp, he0, he1, he2, he3, he4, _, he5⟩ :=
+    ZeroGapMarkerSecondGrowth.first_marker_two_step_output
+      q U 5 ha h0 h1 h2 h3 (by decide) hj hx hpre
+  obtain ⟨_, _, hg5⟩ :=
+    ZeroGapMarkerOutput.first_marker_output_strip
+      q U 5 ha h0 h1 h2 h3 (by decide) hj hx hpre
+  change W = U+1 at hW
+  change N = U+2 at hNN
+  change carry g W = 1 at hcg
+  change g 5 = q 5+10 at hg5
+  change e 5 = q 5 at he5
+  have hg17 : g 5 = 17 := by simpa only [h5] using hg5
+  have he7 : e 5 = 7 := he5.trans h5
+  have ga : Admissible W g := NormalizationBridge.admissible_next q U ha
+  have ea : Admissible N e := NormalizationBridge.admissible_next g W ga
+  have ports := fixed_seven_ports e N ea (width_at_least_eight U N hU hNN)
+    hc0 hc1 he0 he1 he2 he3 he4 he7
+  exact ⟨hcq, hW, hcg, hNN,
+    qp 5 (by decide) (Nat.le_refl 5),
+    gp 5 (by decide) (Nat.le_refl 5), hg17,
+    ⟨he0, he1, he2, he3, he4, he7⟩, ports⟩
+
+#print axioms physical_empty_seven_marker_ports
+
+end P196.Actual196NongrowthAdjacency.ZeroGapEmptySevenMarkerNeighbours
