@@ -1,32 +1,35 @@
-# P196 neutral-nine checkpoint31
+# Neutral-nine checkpoint32
 
-**P196 remains unresolved. Accepted inventory: 140 post-v13 modules, 350 audited endpoint symbols, 304 immutable source/object pairs.**
+P196 remains unresolved. The fixed accepted snapshot is **145 post-v13 modules, 363 printed endpoint symbols, 和 309 immutable source/object pairs**. Accepted additions passed original strict compilation, same-object kernel replay, 和 imported endpoint axiom audits. Counts describe the inventory, including wrappers 和 scalar lemmas.
 
-## Verified mathematical progress
+## Accepted additions
 
-For every positive k, the stated ReturningRightCaps family of period 304*k cannot have original full-word or cap suffix [0,1,10,4]. The three supporting modules EightBulkTenTenTail, EightBulkElevenTenTail, EightBulkZeroOneTenFourTail completed strict compilation, official replay of the exact compiled objects, plus imported endpoint axiom checks. Their nine endpoints include the full/cap exclusion.
+Since checkpoint31, five original modules with thirteen endpoints were accepted: NineFiveFive, SixSixCorridor, CoherentMiddleSplice, ActualInterfaceSplice, 和 TwelveOneClosingArithmetic. Exact original sources, objects, stage receipts, logs, 和 root acceptance records are preserved. Earlier exclusion of the original suffix [0,1,10,4] for every positive-k 304*k return remains accepted.
 
-The original FourteenTenPredecessors/Alphabet pair also completed those three stages, adding six endpoints. The original closing group then failed at two definitional rewrite sites in FourteenTenClosingRows. Its failure remains recorded; seven successors were unattempted. A minimal independently reviewed successor source is pending compilation.
-
-## Original hosted execution
-
-Recovery01 run https://github.com/taco-jpg/p196-algorithm/actions/runs/51715795281 was activated exactly once from commit 52268e27ab7a70d970efbad8a7ef7d4b67b93fca. Never rerun this workflow. Its initial scope remains39 targets/104 endpoint prints, using the immutable299-pair input registry. Original closing/remainder results are preserved separately from the growing304-pair accepted registry. The remaining four groups were still active or queued at this snapshot.
-
-Root acceptance independently verifies all598 input bytes, target source/object hashes, the original stage receipts/logs, imported audit sources, axiom output, unchanged replayed objects, predecessor object bindings. Only complete original triples were accepted. The acceptance audit itself invokes no proof tool.
-
-Original artifacts are saved in Library:
-
-- P196_HostedRecovery01_Closing_Original.zip: libfile_bd1cf11bb200819198c315726989e989; SHA256 9193085556f77361aea12c526c688bd2944a8964dd27d5e7018fb1493d4f5ad2.
-- P196_HostedRecovery01_Remainder_Original.zip: libfile_b6b5782140f48191a63755643ef45a4e; SHA256 fadf3c7a7265d4ce48ac3ed9df1212618e08b7980a3a5df64fc1bec9c38561f9.
+Original failures retain their original outcomes. ThreeNines hit its heartbeat limit; FixedWidth reported elaboration errors; TwelveOpeningArithmetic hit the deterministic4,000,000-heartbeat limit. Separate successors preserve those diagnostics 和 repair provenance. The Twelve successor isolates15 arithmetic lemmas with at most3 numerical variables each; its public statements 和 limits are unchanged.
 
 ## Pending mathematics
 
-The catalog contains15 source-reviewed, uncompiled modules /29 endpoint prints: eight checkpoint30 modules, six later mathematical modules, plus the two-line ClosingRows repair. The third12 source-level domain is (x,s)=(16,1),(16,2),(17,10),(18,1),(18,2),(18,5) for suffix[s,x,12,1,4]. This finite domain is still pending strict verification; it asserts no return witness.
+The authoritative PENDING_SYMBOLIC_SOURCES.json contains26 unaccepted sources with56 printed endpoints. Eleven sources are new in this checkpoint. Earlier intake files retain their capture-time review status.
 
-Sources, exact reviews, original captures, frozen activation controls, accepted records, the current registry, plus the required earlier checkpoint are indexed in CURRENT_CHECKPOINT.json and PENDING_SYMBOLIC_SOURCES.json. Counts are inventories, not counts of independent ideas.
+The reviewed whole-[16,12,1,4] argument retains both possible predecessors1/2. Actual opening windows force phase5[1,2] with the same prefix exit1. Its actual phase4 precursor bounds the preceding coefficient by10, while the accepted continuation requires12 or16.
+
+The reviewed [2,18,12,1,4] argument transports the actual original prefixes. Its two phase5 cases contradict accepted first-crop-five or phase5-one-two predecessor conditions. The corrected source explicitly uses the accepted t<19 edge API at phases11/12.
+
+The new residual-eighteen profile remains source-review pending at this snapshot. Both predecessors1/5 yield phase3[6,15,0], phase4[13+c,10,1], phase5[5+c,2] with prefix exit0, phase6[10+2*c,4], 和 phase7[5+2*c] for c<=1. Three new SeventeenSixth sources also remain source-review pending. Every new branch result remains strict pending.
+
+Canonical new sources are in checkpoint32/publication_sources. Source hashes 和 exact review links are in the authoritative catalog. Historical drafts 和 original failed sources retain historical status.
+
+## Active verification
+
+Recovery01 is the original39-target run51715795281. Five group outcomes have root acceptance records. The original fourteen_one group has no root acceptance in this snapshot.
+
+Continuation02 was activated once at commit2d1d7c765b12bf5697c19f196f9d9352c030a69e, run51720408338, on research/2fda-hosted-registry-continuation02. Its fixed304 input pairs,12 targets, 和27 endpoint prints remain reserved. Later accepted pairs do not alter that gate.
 
 ## Recovery
 
-The predecessor is checkpoint30 commit17482611779bcdd1a73458b49f8da3e83fe59f97. Its Library archive P196_Neutral9_Checkpoint30_Increment.zip (libfile_4117feb0351881919cc8377c8cdc0f56) contains the complete299-pair bundle. Checkpoint31 adds the five accepted original pairs with exact stage evidence. Preserve original native03 failures/unobserved outcomes; never reconstruct lost evidence.
+The increment requires P196_Neutral9_Checkpoint31_Increment.zip, Library libfile_b00335e65aa88191920016e52240b16d, 和 that checkpoint's recorded bases. The increment includes five new accepted pairs with their original stage evidence, pending sources/reviews, original artifact Library bindings, 和 Continuation02 activation controls.
 
-No original196 entry theorem, arbitrary-cap exclusion, uniform period bound, or global conjecture verdict is claimed.
+Complete original artifacts are separately saved to Library. ORIGINAL_REPORT_BINDINGS.json pins exact Git report blobs checked against the original artifact root audits. Later accepted states require a later snapshot.
+
+Original196 orbit entry, arbitrary-cap exclusion, 和 a uniform period bound remain open. Source review establishes no accepted Lean theorem before its strict triple passes.
