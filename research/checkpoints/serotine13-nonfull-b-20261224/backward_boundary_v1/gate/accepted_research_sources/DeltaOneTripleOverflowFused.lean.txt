@@ -1,0 +1,106 @@
+import DeltaOneTripleOverflowWeights
+
+/-! A proof-producing streaming check avoids constructing the full
+Cartesian list of six-row intermediate paths during kernel reduction. -/
+namespace Direct196Overflow.DeltaOneTripleOverflow
+open Agent124.CodeCert
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+def fusedFeed : List FState → Nat → (Nat → List FState → Bool) → Bool
+  | [],a,test => test a []
+  | s :: ss,a,test => (nexts s a).all fun v =>
+      fusedFeed ss v.1 (fun y ts => test y (v.2 :: ts))
+
+theorem fusedFeed_sound : ∀ (ss : List FState) (a : Nat)
+    (test : Nat → List FState → Bool), fusedFeed ss a test = true →
+    ∀ (y : Nat) (ts : List FState), (y,ts) ∈ feed ss a → test y ts = true
+  | [],a,test,h,y,ts,hm => by
+      change (y,ts) ∈ [(a,[])] at hm
+      have he := List.mem_singleton.mp hm
+      cases he
+      exact h
+  | s :: ss,a,test,h,y,ts,hm => by
+      change ((nexts s a).all fun v =>
+        fusedFeed ss v.1 (fun z us => test z (v.2 :: us))) = true at h
+      simp only [feed,List.mem_flatMap,List.mem_map] at hm
+      obtain ⟨v,hv,w,hw,he⟩ := hm
+      have hf := fusedFeed_sound ss v.1 (fun z us => test z (v.2 :: us))
+        (List.all_eq_true.mp h v hv) w.1 w.2 hw
+      have hy : w.1 = y := congrArg Prod.fst he
+      have ht : v.2 :: w.2 = ts := congrArg Prod.snd he
+      simpa only [hy,ht] using hf
+
+def finalGood (tree : CodeTree) (s : Node) (y : Nat) (ps : List FState) : Bool :=
+  match nextG s.grammar y with
+  | none => true
+  | some g => if g = 8 then true else good tree ⟨ps,g⟩
+
+def fusedColumns (tree : CodeTree) (s : Node) : Bool :=
+  if s.grammar = 7 then true else
+    (List.range 19).all fun a => fusedFeed s.ports a (finalGood tree s)
+
+theorem finalGood_seven (tree : CodeTree) (s : Node) (hs : s.grammar = 7)
+    (y : Nat) (ps : List FState) : finalGood tree s y ps = true := by
+  unfold finalGood
+  rw [hs]
+  by_cases h11 : y = 11
+  · subst y; rfl
+  by_cases h0 : y = 0
+  · subst y; rfl
+  simp [nextG,h11,h0]
+
+theorem fusedColumns_sound (tree : CodeTree) (s : Node)
+    (h : fusedColumns tree s = true) : (successors s).all (good tree) = true := by
+  apply List.all_eq_true.mpr
+  intro t ht
+  simp only [successors,List.mem_flatMap,List.mem_filterMap] at ht
+  obtain ⟨a,ha,v,hv,he⟩ := ht
+  have hfin : finalGood tree s v.1 v.2 = true := by
+    by_cases h7 : s.grammar = 7
+    · exact finalGood_seven tree s h7 v.1 v.2
+    · have hh : ((List.range 19).all fun x =>
+          fusedFeed s.ports x (finalGood tree s)) = true := by
+        simpa only [fusedColumns,if_neg h7] using h
+      exact fusedFeed_sound s.ports a (finalGood tree s)
+        (List.all_eq_true.mp hh a ha) v.1 v.2 hv
+  cases hg : nextG s.grammar v.1 with
+  | none =>
+      simp only [hg,Option.bind] at he
+      cases he
+  | some g =>
+      by_cases h8 : g = 8
+      · simp only [hg,Option.bind,if_pos h8] at he
+        cases he
+      · simp only [hg,Option.bind,if_neg h8,Option.some.injEq] at he
+        rw [← he]
+        simpa only [finalGood,hg,if_neg h8] using hfin
+
+def fusedRow (tree : CodeTree) (c : Nat) : Bool :=
+  fusedColumns tree (decodeNode c) &&
+    (if (decodeNode c).grammar < 7 then true else !(canClose (decodeNode c)))
+
+theorem fusedRow_sound (tree : CodeTree) (c : Nat) (h : fusedRow tree c = true) :
+    rowOK tree c = true := by
+  simp only [fusedRow,Bool.and_eq_true] at h
+  simp only [rowOK,Bool.and_eq_true]
+  refine ⟨fusedColumns_sound tree (decodeNode c) h.1,?_⟩
+  by_cases hg : (decodeNode c).grammar < 7
+  · rw [canClose_low c hg]
+    rfl
+  · simpa only [if_neg hg] using h.2
+
+def allFused (tree : CodeTree) : CodeTree → Bool
+  | .empty => true
+  | .node c _ l r => allFused tree l && fusedRow tree c && allFused tree r
+
+theorem allFused_sound {tree : CodeTree} : ∀ {sub : CodeTree},
+    allFused tree sub = true → sub.All (fun c _ => rowOK tree c = true)
+  | .empty,_ => trivial
+  | .node c r l rt,h => by
+      simp only [allFused,Bool.and_eq_true] at h
+      exact ⟨allFused_sound h.1.1,fusedRow_sound tree c h.1.2,allFused_sound h.2⟩
+
+end Direct196Overflow.DeltaOneTripleOverflow

@@ -1,0 +1,79 @@
+import P196.Direct196Overflow.ZeroGapASecondActual
+
+/-! Retained terminal potentials for the SAME canonical original196 row.
+Source pending native compilation, replay and imported audit. -/
+namespace P196Research13.BOriginalTerminalWidthBounds
+open Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization
+open CarryHistory DecimalWidthGrowth
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem retained_lower (q : Nat → Nat) (L K : Nat) (ha : Admissible L q) :
+    lowerPotential ((iterPairs q L K).2 0)+K+4*L ≤ lowerPotential (q 0)+4*(iterPairs q L K).1 := by
+  have hp : ∀ k : Nat,
+      lowerPotential ((iterPairs q L k).2 0)+k+4*L ≤
+        lowerPotential (q 0)+4*(iterPairs q L k).1 := by
+    intro k
+    induction k with
+    | zero => simp [iterPairs]
+    | succ k ih =>
+      have hs := lower_potential_step (iterPairs q L k).2
+        (iterPairs q L k).1 (iterPairs_admissible q L k ha)
+      simp only [iterPairs]
+      omega
+  exact hp K
+
+private theorem retained_upper (q : Nat → Nat) (L K : Nat) (ha : Admissible L q) :
+    2*(iterPairs q L K).1+outerPotential ((iterPairs q L K).2 0) ≤ 2*L+K+outerPotential (q 0) := by
+  have hp : ∀ k : Nat,
+      outerPotential ((iterPairs q L k).2 0)+k ≤ outerPotential (q 0)+
+        2*noOverflowCount (fun t => (iterPairs q L t).2)
+          (fun t => (iterPairs q L t).1) k := by
+    intro k
+    induction k with
+    | zero => simp [iterPairs,noOverflowCount]
+    | succ k ih =>
+      have hs := outer_potential_step (iterPairs q L k).2
+        (iterPairs q L k).1 (iterPairs_admissible q L k ha)
+      simp only [iterPairs,noOverflowCount]
+      omega
+  have h := hp K
+  have hc := width_count_identity q L K
+  omega
+
+-- The canonical witness for the public digits196 is private in the foundation.
+private theorem seed_canonical : Canonical 196 digits196 3 := by
+  refine ⟨by decide,?_,by decide,by decide⟩
+  intro i hi
+  have he : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+  rcases he with rfl | rfl | rfl <;> decide
+
+theorem numeric196_terminal_width_bounds (s L : Nat) (d : Nat → Nat)
+    (hcan : Canonical (orbit 196 s) d L) :
+    s + 11 + lowerPotential (columnSum d L 0) ≤ 4 * L ∧
+      2 * L + outerPotential (columnSum d L 0) ≤ s + 7 := by
+  let q := columnSum digits196 3
+  have ha : Admissible 3 q :=
+    NormalizationBridge.canonical_admissible 196 digits196 3 seed_canonical
+  have hlo := retained_lower q 3 s ha
+  have hhi := retained_upper q 3 s ha
+  obtain ⟨e,he,hrep⟩ := iterPairs_representation 196 digits196 q 3 s
+    seed_canonical (fun _ _ => rfl)
+  obtain ⟨hW,hdigits⟩ := SevenColumnKernel.PalindromeBridge.canonical_unique he hcan
+  have hr0 := hrep 0 he.1
+  rw [hW] at hr0 hdigits
+  have hhead : (iterPairs q 3 s).2 0 = columnSum d L 0 := by
+    calc
+      (iterPairs q 3 s).2 0 = columnSum e L 0 := hr0.symm
+      _ = columnSum d L 0 := by
+        simp only [columnSum,reflected,Nat.sub_zero]
+        rw [hdigits 0 hcan.1,hdigits (L - 1) (by have := hcan.1; omega)]
+  have hlp : lowerPotential (q 0) = 1 := by decide
+  have hup : outerPotential (q 0) = 1 := by decide
+  rw [hW,hhead,hlp] at hlo
+  rw [hW,hhead,hup] at hhi
+  constructor <;> omega
+
+#print axioms numeric196_terminal_width_bounds
+end P196Research13.BOriginalTerminalWidthBounds
+
