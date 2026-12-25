@@ -174,8 +174,18 @@ jobs:
           python3 tools/audit_preservation.py --check
       -
         name: "Install pinned Lean launcher"
+        timeout-minutes: 10
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          set -euo pipefail
+          w20_elan_installer="$RUNNER_TEMP/w20-elan-init.sh"
+          curl --fail --show-error --silent --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 60 \
+            https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh --output "$w20_elan_installer"
+          test -s "$w20_elan_installer"
+          timeout 240s sh "$w20_elan_installer" -y --default-toolchain none
+          test -x "$HOME/.elan/bin/elan"
+          test -x "$HOME/.elan/bin/lake"
+          test -x "$HOME/.elan/bin/lean"
+          printf '%s  %s\n' '55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea' 'lean/lean-toolchain' | sha256sum --check --strict -
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       -
         name: "Plan immutable historical21 full dependency bootstrap"
