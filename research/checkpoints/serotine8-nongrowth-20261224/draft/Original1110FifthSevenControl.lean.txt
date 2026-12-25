@@ -1,0 +1,228 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+# A fifth-seven control with three actual incoming nongrowth steps
+
+INACTIVE SOURCE DRAFT: strict compilation, official same-object replay,
+and the complete imported type/axiom audit remain pending.
+
+Only the one supplied history beginning2527910000 is represented. Its
+target at time3 has paired profile18,1,1,1,7,7,1,1,1,18. The complete
+ordinary orbit, actual decimal widths, actual column-carry clock, modular
+conditions, and first palindrome at time7 are retained.
+
+Each ordinary addition is checked separately. Subsequent orbit facts use
+those step equalities. Widths follow from canonical representations;
+the clock certificate uses separate literal rows, not nested successors.
+No membership in the orbit of196 is asserted.
+-/
+
+namespace Direct196Nongrowth
+
+open DecimalDigits FoldedDecimal Lychrel196 DecimalQuantitativeMass
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 2000000
+set_option synthInstance.maxSize 4096
+
+private def fifthSevenRows : List Nat :=
+  [2527910000,2528107252,5055125504,9110341009,
+   18111771128,100229482309,1003514404310,1137558557311]
+
+private def fifthSevenWidths : List Nat := [10,10,10,10,11,12,13,13]
+
+private theorem fifthSevenStep0 :
+    step 2527910000 = 2528107252 := by decide +kernel
+private theorem fifthSevenStep1 :
+    step 2528107252 = 5055125504 := by decide +kernel
+private theorem fifthSevenStep2 :
+    step 5055125504 = 9110341009 := by decide +kernel
+private theorem fifthSevenStep3 :
+    step 9110341009 = 18111771128 := by decide +kernel
+private theorem fifthSevenStep4 :
+    step 18111771128 = 100229482309 := by decide +kernel
+private theorem fifthSevenStep5 :
+    step 100229482309 = 1003514404310 := by decide +kernel
+private theorem fifthSevenStep6 :
+    step 1003514404310 = 1137558557311 := by decide +kernel
+
+private theorem fifthSevenOrbitAt (t : Fin 8) :
+    orbit 2527910000 t.val = fifthSevenRows.getD t.val 0 := by
+  have ht := t.isLt
+  have hcases : t.val = 0 ∨ t.val = 1 ∨ t.val = 2 ∨ t.val = 3 ∨
+      t.val = 4 ∨ t.val = 5 ∨ t.val = 6 ∨ t.val = 7 := by omega
+  rcases hcases with h | h | h | h | h | h | h | h <;>
+    rw [h] <;>
+    simp only [orbit, fifthSevenStep0, fifthSevenStep1, fifthSevenStep2,
+      fifthSevenStep3, fifthSevenStep4, fifthSevenStep5, fifthSevenStep6] <;> rfl
+
+/-- Finite representation facts use the supplied rows directly. The
+unbounded digit-bound component is the standard remainder bound. -/
+private theorem fifthSevenCanonical (t : Fin 8) :
+    Canonical (fifthSevenRows.getD t.val 0)
+      (fun i => fifthSevenRows.getD t.val 0 / 10 ^ i % 10)
+      (fifthSevenWidths.getD t.val 0) := by
+  have hdata : ∀ s : Fin 8,
+      0 < fifthSevenWidths.getD s.val 0 ∧
+      0 < (fifthSevenRows.getD s.val 0 /
+        10 ^ (fifthSevenWidths.getD s.val 0 - 1)) % 10 ∧
+      value (fun i => fifthSevenRows.getD s.val 0 / 10 ^ i % 10)
+        (fifthSevenWidths.getD s.val 0) = fifthSevenRows.getD s.val 0 := by
+    decide +kernel
+  refine ⟨(hdata t).1, ?_, (hdata t).2.1, (hdata t).2.2⟩
+  intro i _
+  have hb := Nat.mod_lt (fifthSevenRows.getD t.val 0 / 10 ^ i)
+    (by decide : 0 < 10)
+  omega
+
+private theorem fifthSevenLengthAt (t : Fin 8) :
+    decimalLength (fifthSevenRows.getD t.val 0) =
+      fifthSevenWidths.getD t.val 0 :=
+  decimalLength_of_canonical _ _ _ (fifthSevenCanonical t)
+
+/-- Each source is one explicit ordinary row with its actual width.
+No nested nextColumns expression is evaluated by this certificate. -/
+private theorem fifthSevenCarryClock :
+    [carry (columnSum (fun i => 2527910000 / 10 ^ i % 10) 10) 10,
+     carry (columnSum (fun i => 2528107252 / 10 ^ i % 10) 10) 10,
+     carry (columnSum (fun i => 5055125504 / 10 ^ i % 10) 10) 10,
+     carry (columnSum (fun i => 9110341009 / 10 ^ i % 10) 10) 10,
+     carry (columnSum (fun i => 18111771128 / 10 ^ i % 10) 11) 11,
+     carry (columnSum (fun i => 100229482309 / 10 ^ i % 10) 12) 12,
+     carry (columnSum (fun i => 1003514404310 / 10 ^ i % 10) 13) 13] =
+      [0,0,0,1,1,1,0] := by
+  decide +kernel
+
+/-- One complete ordinary history reaches the surviving fifth-coordinate
+minimum7 after three genuine nongrowth steps, preserves the stated
+modular conditions, and first reaches a palindrome exactly at time7. -/
+theorem original1110_fifth_seven_three_incoming_control :
+    let n : Nat := 2527910000
+    let d : Nat → Nat := fun i => 9110341009 / 10 ^ i % 10
+    let r : Nat → Nat := fun i =>
+      if i = 0 ∨ i = 9 then 18 else if i = 4 ∨ i = 5 then 7 else 1
+    (List.range 8).map (orbit n) =
+      [2527910000,2528107252,5055125504,9110341009,
+       18111771128,100229482309,1003514404310,1137558557311] ∧
+    (List.range 8).map (fun t => decimalLength (orbit n t)) =
+      [10,10,10,10,11,12,13,13] ∧
+    (List.range 7).map (fun t =>
+      carry (columnSum (fun i => orbit n t / 10 ^ i % 10)
+        (decimalLength (orbit n t))) (decimalLength (orbit n t))) =
+      [0,0,0,1,1,1,0] ∧
+    (List.range 8).map (fun t => orbit n t % 9) = [8,7,5,1,2,4,8,7] ∧
+    (∀ t : Fin 8, orbit n t.val % 11 = 0 ∧ orbit n t.val % 3 ≠ 0) ∧
+    (∀ t : Fin 7, ¬ Palindrome (orbit n t.val)) ∧
+    Palindrome (orbit n 7) ∧
+    Canonical (orbit n 3) d 10 ∧
+    (∀ i, i < 10 → columnSum d 10 i = r i) ∧
+    r 4 = 7 := by
+  let n : Nat := 2527910000
+  let d : Nat → Nat := fun i => 9110341009 / 10 ^ i % 10
+  let r : Nat → Nat := fun i =>
+    if i = 0 ∨ i = 9 then 18 else if i = 4 ∨ i = 5 then 7 else 1
+
+  have htrace : (List.range 8).map (orbit n) =
+      [2527910000,2528107252,5055125504,9110341009,
+       18111771128,100229482309,1003514404310,1137558557311] := by
+    change [orbit n 0,orbit n 1,orbit n 2,orbit n 3,
+      orbit n 4,orbit n 5,orbit n 6,orbit n 7] = _
+    rw [fifthSevenOrbitAt (0 : Fin 8), fifthSevenOrbitAt (1 : Fin 8),
+      fifthSevenOrbitAt (2 : Fin 8), fifthSevenOrbitAt (3 : Fin 8),
+      fifthSevenOrbitAt (4 : Fin 8), fifthSevenOrbitAt (5 : Fin 8),
+      fifthSevenOrbitAt (6 : Fin 8), fifthSevenOrbitAt (7 : Fin 8)] <;> rfl
+
+  have hwidths : (List.range 8).map (fun t => decimalLength (orbit n t)) =
+      [10,10,10,10,11,12,13,13] := by
+    change [decimalLength (orbit n 0),decimalLength (orbit n 1),
+      decimalLength (orbit n 2),decimalLength (orbit n 3),
+      decimalLength (orbit n 4),decimalLength (orbit n 5),
+      decimalLength (orbit n 6),decimalLength (orbit n 7)] = _
+    rw [fifthSevenOrbitAt (0 : Fin 8), fifthSevenOrbitAt (1 : Fin 8),
+      fifthSevenOrbitAt (2 : Fin 8), fifthSevenOrbitAt (3 : Fin 8),
+      fifthSevenOrbitAt (4 : Fin 8), fifthSevenOrbitAt (5 : Fin 8),
+      fifthSevenOrbitAt (6 : Fin 8), fifthSevenOrbitAt (7 : Fin 8)] <;>
+    rw [fifthSevenLengthAt (0 : Fin 8), fifthSevenLengthAt (1 : Fin 8),
+      fifthSevenLengthAt (2 : Fin 8), fifthSevenLengthAt (3 : Fin 8),
+      fifthSevenLengthAt (4 : Fin 8), fifthSevenLengthAt (5 : Fin 8),
+      fifthSevenLengthAt (6 : Fin 8), fifthSevenLengthAt (7 : Fin 8)] <;> rfl
+
+  have hclock : (List.range 7).map (fun t =>
+      carry (columnSum (fun i => orbit n t / 10 ^ i % 10)
+        (decimalLength (orbit n t))) (decimalLength (orbit n t))) =
+      [0,0,0,1,1,1,0] := by
+    change
+      [carry (columnSum (fun i => orbit n 0 / 10 ^ i % 10)
+         (decimalLength (orbit n 0))) (decimalLength (orbit n 0)),
+       carry (columnSum (fun i => orbit n 1 / 10 ^ i % 10)
+         (decimalLength (orbit n 1))) (decimalLength (orbit n 1)),
+       carry (columnSum (fun i => orbit n 2 / 10 ^ i % 10)
+         (decimalLength (orbit n 2))) (decimalLength (orbit n 2)),
+       carry (columnSum (fun i => orbit n 3 / 10 ^ i % 10)
+         (decimalLength (orbit n 3))) (decimalLength (orbit n 3)),
+       carry (columnSum (fun i => orbit n 4 / 10 ^ i % 10)
+         (decimalLength (orbit n 4))) (decimalLength (orbit n 4)),
+       carry (columnSum (fun i => orbit n 5 / 10 ^ i % 10)
+         (decimalLength (orbit n 5))) (decimalLength (orbit n 5)),
+       carry (columnSum (fun i => orbit n 6 / 10 ^ i % 10)
+         (decimalLength (orbit n 6))) (decimalLength (orbit n 6))] = _
+    rw [fifthSevenOrbitAt (0 : Fin 8), fifthSevenOrbitAt (1 : Fin 8),
+      fifthSevenOrbitAt (2 : Fin 8), fifthSevenOrbitAt (3 : Fin 8),
+      fifthSevenOrbitAt (4 : Fin 8), fifthSevenOrbitAt (5 : Fin 8),
+      fifthSevenOrbitAt (6 : Fin 8)] <;>
+    rw [fifthSevenLengthAt (0 : Fin 8), fifthSevenLengthAt (1 : Fin 8),
+      fifthSevenLengthAt (2 : Fin 8), fifthSevenLengthAt (3 : Fin 8),
+      fifthSevenLengthAt (4 : Fin 8), fifthSevenLengthAt (5 : Fin 8),
+      fifthSevenLengthAt (6 : Fin 8)] <;>
+    exact fifthSevenCarryClock
+
+  have hmod9 : (List.range 8).map (fun t => orbit n t % 9) =
+      [8,7,5,1,2,4,8,7] := by
+    change ((List.range 8).map (orbit n)).map (fun m => m % 9) = _
+    rw [htrace] <;> decide +kernel
+
+  have hmodData : ∀ t : Fin 8,
+      fifthSevenRows.getD t.val 0 % 11 = 0 ∧
+      fifthSevenRows.getD t.val 0 % 3 ≠ 0 := by
+    decide +kernel
+  have hmods : ∀ t : Fin 8,
+      orbit n t.val % 11 = 0 ∧ orbit n t.val % 3 ≠ 0 := by
+    intro t
+    rw [fifthSevenOrbitAt t]
+    exact hmodData t
+
+  have hnonpalData : ∀ t : Fin 7,
+      ¬ Palindrome (fifthSevenRows.getD t.val 0) := by
+    decide +kernel
+  have hnonpal : ∀ t : Fin 7, ¬ Palindrome (orbit n t.val) := by
+    intro t
+    have ht := t.isLt
+    have he := fifthSevenOrbitAt (⟨t.val, by omega⟩ : Fin 8)
+    change orbit n t.val = fifthSevenRows.getD t.val 0 at he
+    rw [he]
+    exact hnonpalData t
+
+  have hpal : Palindrome (orbit n 7) := by
+    rw [fifthSevenOrbitAt (7 : Fin 8)] <;>
+      change Palindrome 1137558557311 <;> decide +kernel
+
+  have htarget : orbit n 3 = 9110341009 :=
+    fifthSevenOrbitAt (3 : Fin 8)
+  have hcan : Canonical (orbit n 3) d 10 := by
+    rw [htarget]
+    exact fifthSevenCanonical (3 : Fin 8)
+  have hrepFin : ∀ i : Fin 10, columnSum d 10 i.val = r i.val := by
+    dsimp [d, r]
+    decide +kernel
+  have hrep : ∀ i, i < 10 → columnSum d 10 i = r i := by
+    intro i hi
+    exact hrepFin ⟨i, hi⟩
+  have hfifth : r 4 = 7 := by decide
+
+  exact ⟨htrace,hwidths,hclock,hmod9,hmods,hnonpal,hpal,hcan,hrep,hfifth⟩
+
+#print axioms Direct196Nongrowth.original1110_fifth_seven_three_incoming_control
+
+end Direct196Nongrowth
