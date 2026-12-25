@@ -31,3 +31,7 @@ CG peer34 PASS5a3584fb002c277daaeb0cf1c183bbe4f40f6468; mechanical8dd196ffbe0c6d
 ## Actual196 attachment
 
 Source0e53 full25arg attachment remains pending85036→527f. F8 adapter168f already accepted146. Exact owner94 requests7991/8011/8067 and GitHub505/8070453484 remain unanswered.39 immutable input pins match; explicit native handoff is still required by recorded ownership. Do not duplicate85036 first native. Continue substantive research after checkpointing.
+
+## Growing pair activated
+
+This candidate binds onlybase_commit to clean158 94b866f9dc36dbe511f340e9f059f4ff6882c91a 和 activates exactaf76/477 modules, registry61e86 andworkflow6d96. Source75+12 review, CORE46 和 companion38 PASS. Exact2/2/2 with complete closed49/69 audits. Original result pending, accepted147 unchanged. Zero sole original collector. Root owns activation; CG prepares separate uniform1/1/2, Strip/Zero prepare fixed234f1/1/2. No accepted proof rerun.
