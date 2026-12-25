@@ -1,0 +1,7 @@
+import P196.NeutralNineCap.FrontierZeroCycle
+#print axioms NeutralNineCap.FrontierZeroCycle.four_prefix_steps
+#print axioms NeutralNineCap.FrontierZeroCycle.fourWalk
+#print axioms NeutralNineCap.FrontierZeroCycle.no_positive_depth_four_certificate
+#print axioms NeutralNineCap.FrontierZeroCycle.eight_port_return
+#print axioms NeutralNineCap.FrontierZeroCycle.eight_repeated_normalizations
+#print axioms NeutralNineCap.FrontierZeroCycle.eight_wire_steps

@@ -1,0 +1,61 @@
+import P196.NeutralNineCap.EightBulkDepthChainProduction.Depth4
+import P196.NeutralNineCap.RangeAssemblies.DepthTwoRetained
+
+/-! Bounded fresh private depth-four certificates joined into one interval.
+The public D2 inverse parameter and exact production predicate are preserved.
+This source remains uncompiled until its original native acceptance gate. -/
+namespace NeutralNineCap.DepthChainProduction.Depth4.Source226368Count001024
+
+open P196.PackedRankData
+open NeutralNineCap.EightBulkDepthChainProduction
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 12000000
+set_option maxRecDepth 1000
+
+private theorem checked_0 (hI : D2Inverse) :
+    rangeCheck (sourceCheck4 hI) 226368 256=true := by
+  change rangeCheck (sourceCheck4
+    (NeutralNineCap.EightBulkDepthTwoProduction.all_retained_inverse
+      NeutralNineCap.RangeAssemblies.DepthTwoRetained.full_range)) 226368 256 = true
+  decide +kernel
+
+private theorem checked_1 (hI : D2Inverse) :
+    rangeCheck (sourceCheck4 hI) 226624 256=true := by
+  change rangeCheck (sourceCheck4
+    (NeutralNineCap.EightBulkDepthTwoProduction.all_retained_inverse
+      NeutralNineCap.RangeAssemblies.DepthTwoRetained.full_range)) 226624 256 = true
+  decide +kernel
+
+private theorem checked_2 (hI : D2Inverse) :
+    rangeCheck (sourceCheck4 hI) 226880 256=true := by
+  change rangeCheck (sourceCheck4
+    (NeutralNineCap.EightBulkDepthTwoProduction.all_retained_inverse
+      NeutralNineCap.RangeAssemblies.DepthTwoRetained.full_range)) 226880 256 = true
+  decide +kernel
+
+private theorem checked_3 (hI : D2Inverse) :
+    rangeCheck (sourceCheck4 hI) 227136 256=true := by
+  change rangeCheck (sourceCheck4
+    (NeutralNineCap.EightBulkDepthTwoProduction.all_retained_inverse
+      NeutralNineCap.RangeAssemblies.DepthTwoRetained.full_range)) 227136 256 = true
+  decide +kernel
+
+private theorem left_half (hI : D2Inverse) :
+    ValidRange (sourceCheck4 hI) 226368 512 :=
+  ValidRange.join (sourceCheck4 hI) 226368 256 256
+    (rangeCheck_sound _ _ _ (checked_0 hI))
+    (rangeCheck_sound _ _ _ (checked_1 hI))
+
+private theorem right_half (hI : D2Inverse) :
+    ValidRange (sourceCheck4 hI) 226880 512 :=
+  ValidRange.join (sourceCheck4 hI) 226880 256 256
+    (rangeCheck_sound _ _ _ (checked_2 hI))
+    (rangeCheck_sound _ _ _ (checked_3 hI))
+
+theorem valid (hI : D2Inverse) : ValidRange (sourceCheck4 hI) 226368 1024 :=
+  ValidRange.join (sourceCheck4 hI) 226368 512 512 (left_half hI) (right_half hI)
+
+#print axioms valid
+end NeutralNineCap.DepthChainProduction.Depth4.Source226368Count001024

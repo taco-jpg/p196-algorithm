@@ -1,0 +1,186 @@
+name: E8 hosted native6 exact continuation
+
+on:
+  push:
+    branches: [research/e8-hosted-native6]
+    paths:
+      - .github/workflows/research-e8-hosted-native6.yml
+      - research/ci/e8_hosted_native6_wrapper_v1/**
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e8-hosted-native6-exclusive
+  cancel-in-progress: false
+
+jobs:
+  exact-continuation:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/research/e8-hosted-native6'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONHASHSEED: '0'
+      LEAN_NUM_THREADS: '1'
+      CONTROL_REL: research/ci/e8_hosted_native6_wrapper_v1
+      WRAPPER_PLAN_SHA256: PENDING_FINAL_WRAPPER_PLAN_SHA256
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 3
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Preserve actual job metadata and frozen controls
+        id: preflight
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JOB_ROOT="$RUNNER_TEMP/e8-hosted-native6"
+          test ! -e "$JOB_ROOT"
+          mkdir -m 700 "$JOB_ROOT"
+          mkdir "$JOB_ROOT/evidence"
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,shutil
+          root=pathlib.Path(os.environ['JOB_ROOT'])
+          controls=pathlib.Path(os.environ['GITHUB_WORKSPACE'])/os.environ['CONTROL_REL']
+          plan_path=controls/'wrapper_plan.json'
+          raw=plan_path.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()==os.environ['WRAPPER_PLAN_SHA256']
+          plan=json.loads(raw)
+          assert plan['binding_status']=='FROZEN_READY'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1'
+          saved=root/'evidence/controls';saved.mkdir()
+          entries=[plan['wrapper'],*plan['helpers'].values()]
+          for b in entries:
+              p=controls/b['path'];assert p.is_file() and not p.is_symlink()
+              assert p.stat().st_size==b['bytes'] and hashlib.sha256(p.read_bytes()).hexdigest()==b['sha256']
+              q=saved/b['path'];q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,q)
+          shutil.copyfile(plan_path,saved/'wrapper_plan.json')
+          job={k:os.environ[k] for k in ['GITHUB_REPOSITORY','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF_NAME']}
+          job['proof_gate_invoked']=False
+          (root/'evidence/JOB_STARTED.json').write_text(json.dumps(job,indent=2,sort_keys=True)+'\n')
+          PY
+
+      - name: Restore pinned decompressor package
+        id: decompressor
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --no-input --no-deps --target "$RUNNER_TEMP/e8-zstd" 'zstandard==0.25.0'
+
+      - name: First-attempt guard and exact original runtime transport
+        id: transport
+        timeout-minutes: 11
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$CONTROL_REL/hosted_native_wrapper.py" transport --controls "$GITHUB_WORKSPACE/$CONTROL_REL" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-native6"
+
+      - name: Restore exact runtime, source bundle and original243 ancestry
+        id: restore
+        timeout-minutes: 22
+        env:
+          PYTHONPATH: ${{ runner.temp }}/e8-zstd
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 1260s python3 "$CONTROL_REL/hosted_native_wrapper.py" restore --controls "$GITHUB_WORKSPACE/$CONTROL_REL" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-native6"
+
+      - name: Seven fresh targets through unchanged native b9fc gate
+        id: gate
+        timeout-minutes: 301
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$CONTROL_REL/hosted_native_wrapper.py" gate --controls "$GITHUB_WORKSPACE/$CONTROL_REL" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-native6"
+
+      - name: Preserve original successful or failed native result
+        id: package
+        if: always() && steps.restore.outcome == 'success' && steps.gate.outcome != 'skipped'
+        timeout-minutes: 11
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$CONTROL_REL/hosted_native_wrapper.py" package --controls "$GITHUB_WORKSPACE/$CONTROL_REL" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-native6"
+
+      - name: Upload complete new gate and preservation evidence
+        id: archive
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-hosted-native6-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 1
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/e8-hosted-native6/evidence/**
+            ${{ runner.temp }}/e8-hosted-native6/receipts/**
+            ${{ runner.temp }}/e8-hosted-native6/native_context.json
+            ${{ runner.temp }}/e8-hosted-native6/accepted243/RESTORATION_ACTION.json
+            ${{ runner.temp }}/e8-hosted-native6/accepted243/RESTORATION_FAILURE.json
+            ${{ runner.temp }}/e8-hosted-native6/history/**
+            ${{ runner.temp }}/e8-hosted-native6/result_packet/**
+
+      - name: Record actual archive identity and terminal outcome
+        id: terminal
+        if: always()
+        timeout-minutes: 1
+        env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+          PACKAGE_OUTCOME: ${{ steps.package.outcome }}
+          ARCHIVE_OUTCOME: ${{ steps.archive.outcome }}
+          ACTUAL_ARTIFACT_ID: ${{ steps.archive.outputs.artifact-id }}
+          ACTUAL_ARTIFACT_DIGEST: ${{ steps.archive.outputs.artifact-digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,pathlib,re
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-hosted-native6';(root/'evidence').mkdir(parents=True,exist_ok=True)
+          d={k:os.environ[k] for k in ['GATE_OUTCOME','PACKAGE_OUTCOME','ARCHIVE_OUTCOME','ACTUAL_ARTIFACT_ID','ACTUAL_ARTIFACT_DIGEST']}
+          retained=d['ARCHIVE_OUTCOME']=='success' and d['ACTUAL_ARTIFACT_ID'].isdigit() and bool(re.fullmatch(r'(sha256:)?[0-9a-f]{64}',d['ACTUAL_ARTIFACT_DIGEST']))
+          d.update(status='VERIFIED_NEW_GATE_RETAINED' if retained and d['GATE_OUTCOME']==d['PACKAGE_OUTCOME']=='success' else 'FAILED_OR_INCOMPLETE_PRESERVED_AS_AVAILABLE',original243_recompiled=False,original243_replayed=False)
+          (root/'evidence/ACTUAL_UPLOAD.json').write_text(json.dumps(d,indent=2,sort_keys=True)+'\n')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as s:s.write('```json\n'+json.dumps(d,indent=2,sort_keys=True)+'\n```\n')
+          PY
+
+      - name: Preserve small actual upload receipt
+        id: receipt_archive
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 1
+        with:
+          name: e8-hosted-native6-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 90
+          path: ${{ runner.temp }}/e8-hosted-native6/evidence/ACTUAL_UPLOAD.json
+
+      - name: Require gate, preservation and both archive actions
+        if: always()
+        timeout-minutes: 1
+        env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+          PACKAGE_OUTCOME: ${{ steps.package.outcome }}
+          ARCHIVE_OUTCOME: ${{ steps.archive.outcome }}
+          RECEIPT_OUTCOME: ${{ steps.receipt_archive.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GATE_OUTCOME" = success
+          test "$PACKAGE_OUTCOME" = success
+          test "$ARCHIVE_OUTCOME" = success
+          test "$RECEIPT_OUTCOME" = success
+          python3 - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-hosted-native6/evidence/ACTUAL_UPLOAD.json'
+          assert json.loads(p.read_text())['status']=='VERIFIED_NEW_GATE_RETAINED'
+          PY

@@ -1,0 +1,3 @@
+# D5–D7 calibration source preparation
+
+Six new uncompiled interval sources preserve the reviewed D4 calibration templates exactly except the depth identifier, source predicate 和 documentation label. Each depth has [0,64) 和 [64,1088), retains the universal D2Inverse, 和 uses the same closed inverse for its private kernel decisions. Actual316 supplies the already accepted generic/closed-inverse APIs; all higher data/tree/production prerequisites remain pending. Depth7 retains the original headGuardedRank through its unchanged production import. These sources are outside the current native9/native10 gates. No finite predicate, compiler, checker, intake or graph was invoked.

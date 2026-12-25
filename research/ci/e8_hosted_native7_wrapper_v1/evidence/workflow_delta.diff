@@ -1,0 +1,180 @@
+--- native6
++++ native7
+@@ -1,31 +1,31 @@
+-name: E8 hosted native6 exact continuation
++name: E8 hosted native7 exact continuation
+ 
+ on:
+   push:
+-    branches: [research/e8-hosted-native6]
++    branches: [research/e8-hosted-native7]
+     paths:
+-      - .github/workflows/research-e8-hosted-native6.yml
+-      - research/ci/e8_hosted_native6_wrapper_v1/**
++      - .github/workflows/research-e8-hosted-native7.yml
++      - research/ci/e8_hosted_native7_wrapper_v1/**
+ 
+ permissions:
+   contents: read
+   actions: read
+ 
+ concurrency:
+-  group: e8-hosted-native6-exclusive
++  group: e8-hosted-native7-exclusive
+   cancel-in-progress: false
+ 
+ jobs:
+   exact-continuation:
+-    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/research/e8-hosted-native6'
++    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/research/e8-hosted-native7'
+     runs-on: ubuntu-24.04
+     timeout-minutes: 360
+     env:
+       PYTHONDONTWRITEBYTECODE: '1'
+       PYTHONHASHSEED: '0'
+       LEAN_NUM_THREADS: '1'
+-      CONTROL_REL: research/ci/e8_hosted_native6_wrapper_v1
+-      WRAPPER_PLAN_SHA256: 43de401008c0451df513123c317a0748cda9983dca91b1cfcdbc617f167defdc
++      CONTROL_REL: research/ci/e8_hosted_native7_wrapper_v1
++      WRAPPER_PLAN_SHA256: e501e9c2e6fd3254ad67f4f535a2ca79d728c56c20da50cd8c118eca7dc2e1e5
+     steps:
+       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+         timeout-minutes: 3
+@@ -39,15 +39,15 @@
+         shell: bash
+         run: |
+           set -euo pipefail
+-          export JOB_ROOT="$RUNNER_TEMP/e8-hosted-native6"
++          export JOB_ROOT="$RUNNER_TEMP/e8-hosted-native7"
+           test ! -e "$JOB_ROOT"
+           mkdir -m 700 "$JOB_ROOT"
+           mkdir "$JOB_ROOT/evidence"
+           python3 - <<'PY'
+           import hashlib,json,os,pathlib,shutil
+           root=pathlib.Path(os.environ['JOB_ROOT'])
+-          controls=pathlib.Path(os.environ['GITHUB_WORKSPACE'])/os.environ['CONTROL_REL']
+-          plan_path=controls/'wrapper_plan.json'
++          controls=pathlib.Path(os.environ['GITHUB_WORKSPACE'])
++          plan_path=controls/os.environ['CONTROL_REL']/'wrapper_plan.json'
+           raw=plan_path.read_bytes()
+           assert hashlib.sha256(raw).hexdigest()==os.environ['WRAPPER_PLAN_SHA256']
+           plan=json.loads(raw)
+@@ -65,13 +65,14 @@
+           (root/'evidence/JOB_STARTED.json').write_text(json.dumps(job,indent=2,sort_keys=True)+'\n')
+           PY
+ 
+-      - name: Reconstruct exact intake ZIP from opaque repository parts
++      - name: Reconstruct exact base and delta ZIPs from opaque repository parts
+         id: reconstruct
+         timeout-minutes: 2
+         shell: bash
+         run: |
+           set -euo pipefail
+-          timeout --signal=TERM --kill-after=10s 90s python3 "$CONTROL_REL/reassemble_intake_parts.py" --manifest "$GITHUB_WORKSPACE/$CONTROL_REL/assets/intake243_parts/PARTS.json" --manifest-sha256 "6339a5832ef8eca343800c57ed0ee634876e08ed010c262e3d1f84de7b263a22" --output "$GITHUB_WORKSPACE/$CONTROL_REL/assets/intake243_content.zip" --receipt "$RUNNER_TEMP/e8-hosted-native6/evidence/intake_parts_reconstruction.json"
++          timeout --signal=TERM --kill-after=10s 90s python3 "research/ci/e8_hosted_native6_wrapper_v1/reassemble_intake_parts.py" --manifest "$GITHUB_WORKSPACE/research/ci/e8_hosted_native6_wrapper_v1/assets/intake243_parts/PARTS.json" --manifest-sha256 "6339a5832ef8eca343800c57ed0ee634876e08ed010c262e3d1f84de7b263a22" --output "$GITHUB_WORKSPACE/research/ci/e8_hosted_native6_wrapper_v1/assets/intake243_content.zip" --receipt "$RUNNER_TEMP/e8-hosted-native7/evidence/intake_parts_reconstruction.json"
++          timeout --signal=TERM --kill-after=10s 90s python3 "$CONTROL_REL/reassemble_delta_parts.py" --manifest "$GITHUB_WORKSPACE/$CONTROL_REL/assets/intake249_delta_parts/PARTS.json" --manifest-sha256 "35b2b1bbf5abb61a98d100cb37cfaa6866529b104ec4ce05df763ab67c4d9056" --output "$GITHUB_WORKSPACE/$CONTROL_REL/assets/intake249_delta_content.zip" --receipt "$RUNNER_TEMP/e8-hosted-native7/evidence/intake_delta_parts_reconstruction.json"
+ 
+       - name: Restore pinned decompressor package
+         id: decompressor
+@@ -89,9 +90,9 @@
+         shell: bash
+         run: |
+           set -euo pipefail
+-          python3 "$CONTROL_REL/hosted_native_wrapper.py" transport --controls "$GITHUB_WORKSPACE/$CONTROL_REL" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-native6"
++          python3 "$CONTROL_REL/hosted_native_wrapper.py" transport --controls "$GITHUB_WORKSPACE" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-native7"
+ 
+-      - name: Restore exact runtime, source bundle and original243 ancestry
++      - name: Restore exact runtime, source bundle and original249 ancestry
+         id: restore
+         timeout-minutes: 22
+         env:
+@@ -99,15 +100,15 @@
+         shell: bash
+         run: |
+           set -euo pipefail
+-          timeout --signal=TERM --kill-after=30s 1260s python3 "$CONTROL_REL/hosted_native_wrapper.py" restore --controls "$GITHUB_WORKSPACE/$CONTROL_REL" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-native6"
++          timeout --signal=TERM --kill-after=30s 1260s python3 "$CONTROL_REL/hosted_native_wrapper.py" restore --controls "$GITHUB_WORKSPACE" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-native7"
+ 
+-      - name: Seven fresh targets through unchanged native b9fc gate
++      - name: Thirty-three fresh targets through unchanged native b9fc gate
+         id: gate
+         timeout-minutes: 301
+         shell: bash
+         run: |
+           set -euo pipefail
+-          python3 "$CONTROL_REL/hosted_native_wrapper.py" gate --controls "$GITHUB_WORKSPACE/$CONTROL_REL" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-native6"
++          python3 "$CONTROL_REL/hosted_native_wrapper.py" gate --controls "$GITHUB_WORKSPACE" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-native7"
+ 
+       - name: Preserve original successful or failed native result
+         id: package
+@@ -116,7 +117,7 @@
+         shell: bash
+         run: |
+           set -euo pipefail
+-          python3 "$CONTROL_REL/hosted_native_wrapper.py" package --controls "$GITHUB_WORKSPACE/$CONTROL_REL" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-native6"
++          python3 "$CONTROL_REL/hosted_native_wrapper.py" package --controls "$GITHUB_WORKSPACE" --plan "$GITHUB_WORKSPACE/$CONTROL_REL/wrapper_plan.json" --plan-sha256 "$WRAPPER_PLAN_SHA256" --root "$RUNNER_TEMP/e8-hosted-native7"
+ 
+       - name: Upload complete new gate and preservation evidence
+         id: archive
+@@ -124,19 +125,19 @@
+         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+         timeout-minutes: 3
+         with:
+-          name: e8-hosted-native6-${{ github.run_id }}-${{ github.run_attempt }}
++          name: e8-hosted-native7-${{ github.run_id }}-${{ github.run_attempt }}
+           if-no-files-found: error
+           retention-days: 90
+           compression-level: 1
+           include-hidden-files: true
+           path: |
+-            ${{ runner.temp }}/e8-hosted-native6/evidence/**
+-            ${{ runner.temp }}/e8-hosted-native6/receipts/**
+-            ${{ runner.temp }}/e8-hosted-native6/native_context.json
+-            ${{ runner.temp }}/e8-hosted-native6/accepted243/RESTORATION_ACTION.json
+-            ${{ runner.temp }}/e8-hosted-native6/accepted243/RESTORATION_FAILURE.json
+-            ${{ runner.temp }}/e8-hosted-native6/history/**
+-            ${{ runner.temp }}/e8-hosted-native6/result_packet/**
++            ${{ runner.temp }}/e8-hosted-native7/evidence/**
++            ${{ runner.temp }}/e8-hosted-native7/receipts/**
++            ${{ runner.temp }}/e8-hosted-native7/native_context.json
++            ${{ runner.temp }}/e8-hosted-native7/accepted249/RESTORATION_ACTION.json
++            ${{ runner.temp }}/e8-hosted-native7/accepted249/RESTORATION_FAILURE.json
++            ${{ runner.temp }}/e8-hosted-native7/history/**
++            ${{ runner.temp }}/e8-hosted-native7/result_packet/**
+ 
+       - name: Record actual archive identity and terminal outcome
+         id: terminal
+@@ -153,10 +154,10 @@
+           set -euo pipefail
+           python3 - <<'PY'
+           import json,os,pathlib,re
+-          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-hosted-native6';(root/'evidence').mkdir(parents=True,exist_ok=True)
++          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-hosted-native7';(root/'evidence').mkdir(parents=True,exist_ok=True)
+           d={k:os.environ[k] for k in ['GATE_OUTCOME','PACKAGE_OUTCOME','ARCHIVE_OUTCOME','ACTUAL_ARTIFACT_ID','ACTUAL_ARTIFACT_DIGEST']}
+           retained=d['ARCHIVE_OUTCOME']=='success' and d['ACTUAL_ARTIFACT_ID'].isdigit() and bool(re.fullmatch(r'(sha256:)?[0-9a-f]{64}',d['ACTUAL_ARTIFACT_DIGEST']))
+-          d.update(status='VERIFIED_NEW_GATE_RETAINED' if retained and d['GATE_OUTCOME']==d['PACKAGE_OUTCOME']=='success' else 'FAILED_OR_INCOMPLETE_PRESERVED_AS_AVAILABLE',original243_recompiled=False,original243_replayed=False)
++          d.update(status='VERIFIED_NEW_GATE_RETAINED' if retained and d['GATE_OUTCOME']==d['PACKAGE_OUTCOME']=='success' else 'FAILED_OR_INCOMPLETE_PRESERVED_AS_AVAILABLE',original249_recompiled=False,original249_replayed=False)
+           (root/'evidence/ACTUAL_UPLOAD.json').write_text(json.dumps(d,indent=2,sort_keys=True)+'\n')
+           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as s:s.write('```json\n'+json.dumps(d,indent=2,sort_keys=True)+'\n```\n')
+           PY
+@@ -167,10 +168,10 @@
+         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+         timeout-minutes: 1
+         with:
+-          name: e8-hosted-native6-receipt-${{ github.run_id }}-${{ github.run_attempt }}
++          name: e8-hosted-native7-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+           if-no-files-found: error
+           retention-days: 90
+-          path: ${{ runner.temp }}/e8-hosted-native6/evidence/ACTUAL_UPLOAD.json
++          path: ${{ runner.temp }}/e8-hosted-native7/evidence/ACTUAL_UPLOAD.json
+ 
+       - name: Require gate, preservation and both archive actions
+         if: always()
+@@ -189,6 +190,6 @@
+           test "$RECEIPT_OUTCOME" = success
+           python3 - <<'PY'
+           import json,os,pathlib
+-          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-hosted-native6/evidence/ACTUAL_UPLOAD.json'
++          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-hosted-native7/evidence/ACTUAL_UPLOAD.json'
+           assert json.loads(p.read_text())['status']=='VERIFIED_NEW_GATE_RETAINED'
+           PY

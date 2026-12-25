@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkShiftOneHeadSupport
+#print axioms NeutralNineCap.EightBulkShiftOneHeadSupport.scalar_head_support
+#print axioms NeutralNineCap.EightBulkShiftOneHeadSupport.actual_head_support

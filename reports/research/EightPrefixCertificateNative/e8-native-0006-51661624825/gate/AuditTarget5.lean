@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkDepthChainProduction.Depth3
+#print axioms NeutralNineCap.EightBulkDepthChainProduction.inverse3
+#print axioms NeutralNineCap.EightBulkDepthChainProduction.checkAt_all
+#print axioms NeutralNineCap.EightBulkDepthChainProduction.all_source_checks3

@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkBaseDomainCache
+#print axioms NeutralNineCap.EightBulkBaseDomainCache.raw_eq
+#print axioms NeutralNineCap.EightBulkBaseDomainCache.cache
+#print axioms NeutralNineCap.EightBulkBaseDomainCache.ports

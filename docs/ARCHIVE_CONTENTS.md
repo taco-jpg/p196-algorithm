@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **144 compressed files** with **44,631 entries**, of which **44,517 are regular file members**, including **34,943 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **169 compressed files** with **46,696 entries**, of which **46,582 are regular file members**, including **35,522 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -128,6 +128,30 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [reports/research/AAECRightPrefix20Fourth/text_evidence.zip](<../reports/research/AAECRightPrefix20Fourth/text_evidence.zip>) | 39 | 4 | 449,287 |
 | [reports/research/AAECRightPrefixThree/text_evidence.zip](<../reports/research/AAECRightPrefixThree/text_evidence.zip>) | 11 | 2 | 128,770 |
 | [reports/research/AAECRightPrefixThreeOrbit/text_evidence.zip](<../reports/research/AAECRightPrefixThreeOrbit/text_evidence.zip>) | 35 | 3 | 458,437 |
+| [reports/research/EightPrefix304/51587737162_1/computation/graph/cyclic_states.json.gz](<../reports/research/EightPrefix304/51587737162_1/computation/graph/cyclic_states.json.gz>) | 1 | 0 | 52,527 |
+| [reports/research/EightPrefix304/51587737162_1/computation/graph/edges_csr.bin.gz](<../reports/research/EightPrefix304/51587737162_1/computation/graph/edges_csr.bin.gz>) | 1 | 0 | 3,087,280 |
+| [reports/research/EightPrefix304/51587737162_1/computation/graph/pruning_certificate.bin.gz](<../reports/research/EightPrefix304/51587737162_1/computation/graph/pruning_certificate.bin.gz>) | 1 | 0 | 1,097,440 |
+| [reports/research/EightPrefix304/51587737162_1/computation/graph/scc_components.bin.gz](<../reports/research/EightPrefix304/51587737162_1/computation/graph/scc_components.bin.gz>) | 1 | 0 | 877,952 |
+| [reports/research/EightPrefixCertificateNative/e8-native-0001/accepted-target0/accepted_target0.zip](<../reports/research/EightPrefixCertificateNative/e8-native-0001/accepted-target0/accepted_target0.zip>) | 20 | 2 | 560,967 |
+| [reports/research/EightPrefixCertificateNative/e8-native-0001/native_result.zip](<../reports/research/EightPrefixCertificateNative/e8-native-0001/native_result.zip>) | 168 | 33 | 33,156,462 |
+| [reports/research/EightPrefixCertificateNative/e8-native-0002/native_result.zip](<../reports/research/EightPrefixCertificateNative/e8-native-0002/native_result.zip>) | 126 | 19 | 36,688,546 |
+| [reports/research/EightPrefixCertificateNative/e8-native-0004/accepted-targets0-2/accepted_targets0-2.zip](<../reports/research/EightPrefixCertificateNative/e8-native-0004/accepted-targets0-2/accepted_targets0-2.zip>) | 40 | 6 | 924,162 |
+| [reports/research/EightPrefixCertificateNative/e8-native-0005/accepted-targets0-58/accepted_targets0-58.zip](<../reports/research/EightPrefixCertificateNative/e8-native-0005/accepted-targets0-58/accepted_targets0-58.zip>) | 605 | 118 | 4,556,529 |
+| [reports/research/EightPrefixCertificateNative/e8-native-0005/accepted-targets59-64/accepted_targets59-64.zip](<../reports/research/EightPrefixCertificateNative/e8-native-0005/accepted-targets59-64/accepted_targets59-64.zip>) | 75 | 12 | 2,620,466 |
+| [reports/research/EightPrefixCertificateNative/e8-native-0006-51661624825/result_packet/native_source/source_delta.zip](<../reports/research/EightPrefixCertificateNative/e8-native-0006-51661624825/result_packet/native_source/source_delta.zip>) | 185 | 87 | 31,284,817 |
+| [reports/research/EightPrefixCertificateNative/e8-native-0007-51669797786/result_packet/native_source/source_delta.zip](<../reports/research/EightPrefixCertificateNative/e8-native-0007-51669797786/result_packet/native_source/source_delta.zip>) | 261 | 122 | 32,584,611 |
+| [reports/research/EightPrefixCertificateNative/e8-native-0008-51676832276/result_packet/native_source/source_delta.zip](<../reports/research/EightPrefixCertificateNative/e8-native-0008-51676832276/result_packet/native_source/source_delta.zip>) | 324 | 159 | 34,124,990 |
+| [reports/research/EightPrefixContinuation/EightBulkDepthThreeCoherence56_verified.zip](<../reports/research/EightPrefixContinuation/EightBulkDepthThreeCoherence56_verified.zip>) | 32 | 2 | 947,365 |
+| [reports/research/EightPrefixContinuation/P196_EightBulkSplice66_Verified.zip](<../reports/research/EightPrefixContinuation/P196_EightBulkSplice66_Verified.zip>) | 29 | 3 | 2,298,832 |
+| [reports/research/EightPrefixContinuation/accepted_prefix_walk/EightBulkPrefixReturn_verified.zip](<../reports/research/EightPrefixContinuation/accepted_prefix_walk/EightBulkPrefixReturn_verified.zip>) | 54 | 5 | 1,420,152 |
+| [reports/research/EightPrefixContinuation/accepted_prefix_walk/EightBulkThreeColumnCycle_verified.zip](<../reports/research/EightPrefixContinuation/accepted_prefix_walk/EightBulkThreeColumnCycle_verified.zip>) | 52 | 4 | 1,951,505 |
+| [reports/research/EightPrefixContinuation/accepted_prefix_walk/EightBulkWidthDescent_verified.zip](<../reports/research/EightPrefixContinuation/accepted_prefix_walk/EightBulkWidthDescent_verified.zip>) | 27 | 2 | 751,749 |
+| [reports/research/EightPrefixContinuation/depth4_completed_evidence.zip](<../reports/research/EightPrefixContinuation/depth4_completed_evidence.zip>) | 43 | 1 | 23,764,865 |
+| [reports/research/EightPrefixLift/51595276499_1/computation/graph/cyclic_states.json.gz](<../reports/research/EightPrefixLift/51595276499_1/computation/graph/cyclic_states.json.gz>) | 1 | 0 | 185,140 |
+| [reports/research/EightPrefixLift/51595276499_1/computation/graph/edges_csr.bin.gz](<../reports/research/EightPrefixLift/51595276499_1/computation/graph/edges_csr.bin.gz>) | 1 | 0 | 1,211,456 |
+| [reports/research/EightPrefixLift/51595276499_1/computation/graph/pruning_certificate.bin.gz](<../reports/research/EightPrefixLift/51595276499_1/computation/graph/pruning_certificate.bin.gz>) | 1 | 0 | 394,820 |
+| [reports/research/EightPrefixLift/51595276499_1/computation/graph/scc_components.bin.gz](<../reports/research/EightPrefixLift/51595276499_1/computation/graph/scc_components.bin.gz>) | 1 | 0 | 315,856 |
+| [reports/research/EightPrefixLift/51595276499_1/computation/graph/vertices.json.gz](<../reports/research/EightPrefixLift/51595276499_1/computation/graph/vertices.json.gz>) | 1 | 0 | 1,182,333 |
 | [reports/research/W20ScalarT240FifthDomains/accepted-objects.zip](<../reports/research/W20ScalarT240FifthDomains/accepted-objects.zip>) | 117 | 0 | 10,925,152 |
 | [reports/research/W20ScalarT240Outer53Consequences/accepted-objects.tar.gz](<../reports/research/W20ScalarT240Outer53Consequences/accepted-objects.tar.gz>) | 13 | 3 | 1,305,262 |
 | [reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz](<../reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz>) | 9 | 2 | 883,821 |
@@ -139,6 +163,7 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [research/checkpoints/494839-w20-temporal-cuts/ports-intake/accepted-objects.tar.gz](<../research/checkpoints/494839-w20-temporal-cuts/ports-intake/accepted-objects.tar.gz>) | 13 | 3 | 1,305,262 |
 | [research/checkpoints/d64b-whole5-twelve856-main-20261223/twelve_edges856/original_artifact.zip](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/twelve_edges856/original_artifact.zip>) | 56 | 3 | 41,530,986 |
 | [research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/original_artifact.zip](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/original_artifact.zip>) | 57 | 4 | 34,534,484 |
+| [research/checkpoints/e8-prefix-certificate-recovery/retained-tree-transformation/retained_tree_transformation_v1_exact.zip](<../research/checkpoints/e8-prefix-certificate-recovery/retained-tree-transformation/retained_tree_transformation_v1_exact.zip>) | 15 | 4 | 4,386,507 |
 | [research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip](<../research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip>) | 5 | 0 | 621,982 |
 | [research/checkpoints/f86-spatial-three-right-root-eight-20261224/actual51604626425_1/complete_run.zip](<../research/checkpoints/f86-spatial-three-right-root-eight-20261224/actual51604626425_1/complete_run.zip>) | 5 | 0 | 2,155,119 |
 | [research/checkpoints/serotine1-nongrowth/continuation2_objects.zip](<../research/checkpoints/serotine1-nongrowth/continuation2_objects.zip>) | 2 | 0 | 261,384 |

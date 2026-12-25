@@ -1,5 +1,6 @@
 """Regression tests for complete, non-destructive catalog generation."""
 import copy
+import csv
 import gzip
 import hashlib
 import io
@@ -286,6 +287,85 @@ class InventoryCoverage(unittest.TestCase):
         path.write_text(contents)
         if name not in self.paths:
             self.paths.append(name)
+
+
+    def test_checkpoint_lean_copies_are_inventoried_but_not_active(self):
+        active_source = "import P196.Dependency\ntheorem fixture : True := True.intro\n"
+        self.write("lean/P196/Fixture.lean", active_source)
+        self.write("lean/P196/Dependency.lean", "import Std\n")
+        self.write("lean/registry.json", json.dumps({"projects": {
+            "Fixture": {"modules": ["P196.Fixture", "P196.Dependency"],
+                        "roots": ["P196.Fixture"], "endpoints": [],
+                        "scope": "Catalog boundary fixture."}}}))
+        copies = {
+            "research/checkpoints/fixture/sources/P196/Fixture.lean": active_source,
+            "reports/research/Fixture/Audit.lean": "import P196.SnapshotOnly\n",
+            "lean/all.lean": "import P196.Fixture\n",
+            "lean/P196-old/Old.lean": "import P196.OldOnly\n",
+        }
+        for name, contents in copies.items():
+            self.write(name, contents)
+        archive_path = "research/checkpoints/release.zip"
+        with zipfile.ZipFile(self.root / archive_path, "w") as archive:
+            archive.writestr("P196/Fixture.lean", active_source)
+        self.paths.append(archive_path)
+        outputs, summary = catalog.render()
+        rows = {row["path"]: row for row in
+                csv.DictReader(io.StringIO(outputs["docs/catalog/files.csv"]))}
+        self.assertEqual(summary["active_lean_modules"], 2)
+        self.assertEqual(summary["file_kind_counts"]["non-active-lean-source"], 4)
+        self.assertEqual(summary["repository_import_edges_checked"], 1)
+        for name, contents in copies.items():
+            with self.subTest(path=name):
+                self.assertEqual(rows[name]["kind"], "non-active-lean-source")
+                self.assertEqual(int(rows[name]["bytes"]), len(contents.encode()))
+                self.assertEqual(rows[name]["sha256"], hashlib.sha256(contents.encode()).hexdigest())
+                self.assertEqual(rows[name]["imports"], contents.splitlines()[0].split()[1])
+                self.assertEqual(rows[name]["registered_projects"], "")
+                self.assertEqual(rows[name]["evidence_status"], "non-active-lean-source-unverified")
+        self.assertEqual(rows["lean/P196/Fixture.lean"]["registered_projects"], "Fixture")
+        self.assertEqual(rows["lean/P196/Fixture.lean"]["kind"], "lean-source")
+        self.assertEqual(rows["lean/P196/Fixture.lean"]["evidence_status"], "registered-lean-source")
+        self.assertEqual(list(rows["lean/P196/Fixture.lean"]), catalog.FILE_FIELDS)
+        self.assertEqual(catalog.FILE_FIELDS,
+                         ["path", "kind", "entry_type", "bytes", "sha256",
+                          "registered_projects", "imports", "area", "evidence_status",
+                           "context_documents", "canonical_alias"])
+        self.assertIn("unverified by the active project", summary["verification_note"])
+        self.assertIn("unverified by the active project", outputs["docs/FILE_INDEX.md"])
+        archived = list(csv.DictReader(io.StringIO(
+            gzip.decompress(outputs["docs/catalog/archives.csv.gz"]).decode())))
+        self.assertEqual(len(archived), 1)
+        self.assertEqual(archived[0]["kind"], "lean-source")
+        self.assertEqual(summary["archive_lean_members"], 1)
+        self.assertEqual(archived[0]["identical_active_files"], "lean/P196/Fixture.lean")
+        duplicate = next(row for row in json.loads(outputs["docs/catalog/duplicates.json"])
+                         if row["sha256"] == hashlib.sha256(active_source.encode()).hexdigest())
+        self.assertEqual(duplicate["paths"], [
+            "lean/P196/Fixture.lean",
+            "research/checkpoints/fixture/sources/P196/Fixture.lean"])
+
+    def test_unregistered_active_lean_still_fails(self):
+        self.write("lean/P196/Drafts/Unregistered.lean", "import Std\n")
+        with self.assertRaisesRegex(ValueError, "Lean registry mismatch: unregistered="):
+            catalog.inventory()
+
+    def test_checkpoint_does_not_replace_missing_registered_module(self):
+        self.write("lean/registry.json", json.dumps({"projects": {
+            "Fixture": {"modules": ["P196.Fixture"], "roots": ["P196.Fixture"],
+                        "endpoints": [], "scope": "Catalog boundary fixture."}}}))
+        self.write("research/checkpoints/fixture/P196/Fixture.lean", "import Std\n")
+        with self.assertRaisesRegex(ValueError, "Lean registry mismatch:.*missing="):
+            catalog.inventory()
+
+    def test_active_import_cannot_resolve_to_checkpoint_only_module(self):
+        self.write("lean/P196/Fixture.lean", "import P196.SnapshotOnly\n")
+        self.write("reports/research/Fixture/P196/SnapshotOnly.lean", "import Std\n")
+        self.write("lean/registry.json", json.dumps({"projects": {
+            "Fixture": {"modules": ["P196.Fixture"], "roots": ["P196.Fixture"],
+                        "endpoints": [], "scope": "Catalog boundary fixture."}}}))
+        with self.assertRaisesRegex(ValueError, "Missing repository Lean imports:.*P196.SnapshotOnly"):
+            catalog.inventory()
 
 
     def test_explicitly_reviewed_log_is_indexed_without_promoting_other_logs(self):

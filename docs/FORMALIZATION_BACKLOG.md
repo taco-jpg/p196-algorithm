@@ -8,9 +8,9 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 2,079 research/guide documents and 1,394 plain-text records; 3,098 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 2,123 research/guide documents and 1,399 plain-text records; 3,147 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
-Frozen packages contain 34,943 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
+Frozen packages contain 35,522 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
 All non-Lean files, including programs and raw computational artifacts, have an evidence role and nearby context in [files.csv](catalog/files.csv); archive members have their own complete ledger. Artifact review means that statement ownership still needs mapping, not that the data assert a theorem or that the result is unproved. Maintenance receipts are explicitly distinguished from mathematical artifacts.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **3,098 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **3,147 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -32,13 +32,13 @@ Each of the **3,098 source records** appears in exactly one section below. These
 | [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 199 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 448 |
 | [Open problems](#coverage-open-problems) | 1 |
-| [Open or mixed research](#coverage-open-or-mixed-research) | 134 |
+| [Open or mixed research](#coverage-open-or-mixed-research) | 144 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 92 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 126 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 1,342 |
-| **[Total](#source-queue)** | **3,098** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 1,347 |
+| **[Total](#source-queue)** | **3,147** |
 
 ## Status meanings
 
@@ -1628,7 +1628,7 @@ Each of the **3,098 source records** appears in exactly one section below. These
 
 ### Open or mixed research
 
-**Coverage status:** `open-or-mixed-research`. **Source documents:** 134.
+**Coverage status:** `open-or-mixed-research`. **Source documents:** 144.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1735,12 +1735,22 @@ Each of the **3,098 source records** appears in exactly one section below. These
 | [reports/N06SpatialPumpExactCores.md](<../reports/N06SpatialPumpExactCores.md>) | Scope/open passages at source lines 14. | No candidate located |
 | [reports/RenewalContinuation20261221.md](<../reports/RenewalContinuation20261221.md>) | Scope/open passages at source lines 4, 42, 72, 74. | No candidate located |
 | [reports/UniformBandLeftEndsT24.md](<../reports/UniformBandLeftEndsT24.md>) | Scope/open passages at source lines 3, 41, 55. | No candidate located |
+| [reports/research/EightPrefixCertificateNative/e8-native-0004/completed/README.md](<../reports/research/EightPrefixCertificateNative/e8-native-0004/completed/README.md>) | Scope/open passages at source lines 16. Failure/correction mentions at source lines 62. | No candidate located |
+| [reports/research/EightPrefixContinuation/depth5_through7/README.md](<../reports/research/EightPrefixContinuation/depth5_through7/README.md>) | Scope/open passages at source lines 3. | No candidate located |
 | [reports/synthesis_2026-10-31/README.md](<../reports/synthesis_2026-10-31/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 8. | No candidate located |
+| [research/checkpoints/e8-eight-head-recovery/README.md](<../research/checkpoints/e8-eight-head-recovery/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 9. | No candidate located |
+| [research/checkpoints/e8-native10-reviewed-sources/README.md](<../research/checkpoints/e8-native10-reviewed-sources/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 12, 23. | No candidate located |
+| [research/checkpoints/e8-native10-source-continuation/README.md](<../research/checkpoints/e8-native10-source-continuation/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 14, 27, 44. | No candidate located |
+| [research/checkpoints/e8-prefix-certificate-recovery/NATIVE1_SOURCE_FREEZE.md](<../research/checkpoints/e8-prefix-certificate-recovery/NATIVE1_SOURCE_FREEZE.md>) | Scope/open passages at source lines 3, 15. Failure/correction mentions at source lines 15. | No candidate located |
+| [research/checkpoints/e8-range-source-continuation/README.md](<../research/checkpoints/e8-range-source-continuation/README.md>) | Scope/open passages at source lines 3, 9. Failure/correction mentions at source lines 18, 20. | No candidate located |
 | [research/checkpoints/serotine10-000-adjacent-20261224/MATHEMATICAL_NOTE.md](<../research/checkpoints/serotine10-000-adjacent-20261224/MATHEMATICAL_NOTE.md>) | Scope/open passages at source lines 43. | No candidate located |
 | [research/checkpoints/serotine11-first-hit/review/frontier_semantic_review.md](<../research/checkpoints/serotine11-first-hit/review/frontier_semantic_review.md>) | Scope/open passages at source lines 17, 29. | No candidate located |
 | [research/checkpoints/serotine11-first-hit/review/independent_final_semantic_review.md](<../research/checkpoints/serotine11-first-hit/review/independent_final_semantic_review.md>) | Scope/open passages at source lines 26, 59. Failure/correction mentions at source lines 47, 53. | No candidate located |
 | [research/checkpoints/serotine5-stationary-core/README.md](<../research/checkpoints/serotine5-stationary-core/README.md>) | Scope/open passages at source lines 3, 35. Failure/correction mentions at source lines 31. | No candidate located |
 | [research/checkpoints/serotine5-stationary-core/concrete/CONTINUATION.md](<../research/checkpoints/serotine5-stationary-core/concrete/CONTINUATION.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 13. | No candidate located |
+| [research/ci/e8_eight_head_recovery/README.md](<../research/ci/e8_eight_head_recovery/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 7, 9. | No candidate located |
+| [research/ci/e8_hosted_native7_wrapper_v1/README.md](<../research/ci/e8_hosted_native7_wrapper_v1/README.md>) | Scope/open passages at source lines 9. Failure/correction mentions at source lines 5. | No candidate located |
+| [research/ci/e8_hosted_native8_wrapper_v1/README.md](<../research/ci/e8_hosted_native8_wrapper_v1/README.md>) | Scope/open passages at source lines 7. | No candidate located |
 | [results/Agent10E2P24UniformCones.md](<../results/Agent10E2P24UniformCones.md>) | Scope/open passages at source lines 15. | No candidate located |
 | [results/Agent15F2FamilyP1724.md](<../results/Agent15F2FamilyP1724.md>) | Scope/open passages at source lines 3. | No candidate located |
 | [results/Agent3SevenCellSourceCycles.md](<../results/Agent3SevenCellSourceCycles.md>) | Scope/open passages at source lines 4. | No candidate located |
@@ -1794,7 +1804,7 @@ Each of the **3,098 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 92.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 126.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1808,6 +1818,14 @@ Each of the **3,098 source records** appears in exactly one section below. These
 | [reports/research/AAECRightPrefix205Successor/README.md](<../reports/research/AAECRightPrefix205Successor/README.md>) | Failure/correction mentions at source lines 29. | No candidate located |
 | [reports/research/AAECRightPrefix20Bound/README.md](<../reports/research/AAECRightPrefix20Bound/README.md>) | Failure/correction mentions at source lines 16. | No candidate located |
 | [reports/research/AAECRightPrefixThree/README.md](<../reports/research/AAECRightPrefixThree/README.md>) | Failure/correction mentions at source lines 25. | No candidate located |
+| [reports/research/EightPrefixCertificateNative/e8-native-0001/README.md](<../reports/research/EightPrefixCertificateNative/e8-native-0001/README.md>) | Scope/open passages at source lines 3, 23. Failure/correction mentions at source lines 21, 23. | No candidate located |
+| [reports/research/EightPrefixCertificateNative/e8-native-0005/accepted-targets0-58/README.md](<../reports/research/EightPrefixCertificateNative/e8-native-0005/accepted-targets0-58/README.md>) | Scope/open passages at source lines 5, 7. | No candidate located |
+| [reports/research/EightPrefixCertificateNative/e8-native-0005/accepted-targets59-64/README.md](<../reports/research/EightPrefixCertificateNative/e8-native-0005/accepted-targets59-64/README.md>) | Failure/correction mentions at source lines 40. | No candidate located |
+| [reports/research/EightPrefixCertificateNative/e8-native-0005/completed/README.md](<../reports/research/EightPrefixCertificateNative/e8-native-0005/completed/README.md>) | Scope/open passages at source lines 11. Failure/correction mentions at source lines 5, 61. | No candidate located |
+| [reports/research/EightPrefixCertificateNative/e8-native-0006-51661624825/README.md](<../reports/research/EightPrefixCertificateNative/e8-native-0006-51661624825/README.md>) | Scope/open passages at source lines 5. Failure/correction mentions at source lines 3, 5, 18, 35, 47, 51; 1 more in source record. | No candidate located |
+| [reports/research/EightPrefixCertificateNative/e8-native-0007-51669797786/README.md](<../reports/research/EightPrefixCertificateNative/e8-native-0007-51669797786/README.md>) | Scope/open passages at source lines 5. Failure/correction mentions at source lines 27, 45, 72, 74. | No candidate located |
+| [reports/research/EightPrefixCertificateNative/e8-native-0008-51676832276/README.md](<../reports/research/EightPrefixCertificateNative/e8-native-0008-51676832276/README.md>) | Failure/correction mentions at source lines 17, 27. | No candidate located |
+| [reports/research/EightPrefixCertificateNative/e8-native-0008-51676832276/publication_preparation/pre_scope_clarification/README.md](<../reports/research/EightPrefixCertificateNative/e8-native-0008-51676832276/publication_preparation/pre_scope_clarification/README.md>) | Failure/correction mentions at source lines 17. | No candidate located |
 | [research/checkpoints/4363-constructive-reviews/outer-third53-ports-82f900d3/SYMBOLIC_REVIEW.md](<../research/checkpoints/4363-constructive-reviews/outer-third53-ports-82f900d3/SYMBOLIC_REVIEW.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [research/checkpoints/4363-outer-third53-ports/ARGUMENT.md](<../research/checkpoints/4363-outer-third53-ports/ARGUMENT.md>) | Scope/open passages at source lines 61. | No candidate located |
 | [research/checkpoints/494839-fourth53-original-cache/README.md](<../research/checkpoints/494839-fourth53-original-cache/README.md>) | Failure/correction mentions at source lines 5, 11. | No candidate located |
@@ -1859,6 +1877,25 @@ Each of the **3,098 source records** appears in exactly one section below. These
 | [research/checkpoints/494839-w20-predecessor-gate/attempts/51629277338/README.md](<../research/checkpoints/494839-w20-predecessor-gate/attempts/51629277338/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 1, 5, 11. | No candidate located |
 | [research/checkpoints/494839-w20-predecessor-gate/retry-after-51629277338/README.md](<../research/checkpoints/494839-w20-predecessor-gate/retry-after-51629277338/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 5, 7. | No candidate located |
 | [research/checkpoints/494839-w20-temporal-cuts/CONTINUATION.md](<../research/checkpoints/494839-w20-temporal-cuts/CONTINUATION.md>) | Scope/open passages at source lines 3, 5. Failure/correction mentions at source lines 7. | No candidate located |
+| [research/checkpoints/e8-native10-reviewed-sources/packets/depth4_calibration_sources_v1/README.md](<../research/checkpoints/e8-native10-reviewed-sources/packets/depth4_calibration_sources_v1/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/e8-native10-reviewed-sources/packets/depth4_split_repair_v1/README.md](<../research/checkpoints/e8-native10-reviewed-sources/packets/depth4_split_repair_v1/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 3. | No candidate located |
+| [research/checkpoints/e8-native10-reviewed-sources/packets/native10_publication_payload/README.md](<../research/checkpoints/e8-native10-reviewed-sources/packets/native10_publication_payload/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/e8-native10-reviewed-sources/packets/native10_publication_payload/history/builder_v1_before_range_parameter_repair/README.md](<../research/checkpoints/e8-native10-reviewed-sources/packets/native10_publication_payload/history/builder_v1_before_range_parameter_repair/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/e8-native10-reviewed-sources/packets/native10_source_staging_v1/README.md](<../research/checkpoints/e8-native10-reviewed-sources/packets/native10_source_staging_v1/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/e8-native10-source-continuation/SOURCE_INDEX.md](<../research/checkpoints/e8-native10-source-continuation/SOURCE_INDEX.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/e8-native10-source-continuation/d3/emitter/EMITTER_README.md](<../research/checkpoints/e8-native10-source-continuation/d3/emitter/EMITTER_README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/e8-next32-after-native7-source/README.md](<../research/checkpoints/e8-next32-after-native7-source/README.md>) | Scope/open passages at source lines 14. Failure/correction mentions at source lines 23. | No candidate located |
+| [research/checkpoints/e8-next32-grouped-assembler-source/README.md](<../research/checkpoints/e8-next32-grouped-assembler-source/README.md>) | Scope/open passages at source lines 9, 16. | No candidate located |
+| [research/checkpoints/e8-owned-publication-integration/README.md](<../research/checkpoints/e8-owned-publication-integration/README.md>) | Scope/open passages at source lines 11. Failure/correction mentions at source lines 9, 22, 28, 32. | No candidate located |
+| [research/checkpoints/e8-owned-publication-integration/reference_context_repair/CONTRACT.md](<../research/checkpoints/e8-owned-publication-integration/reference_context_repair/CONTRACT.md>) | Failure/correction mentions at source lines 1, 11, 13, 17. | No candidate located |
+| [research/checkpoints/e8-prefix-certificate-recovery/NATIVE2_CONTINUATION.md](<../research/checkpoints/e8-prefix-certificate-recovery/NATIVE2_CONTINUATION.md>) | Scope/open passages at source lines 7. Failure/correction mentions at source lines 3, 9. | No candidate located |
+| [research/checkpoints/e8-range-source-continuation/SOURCE_INDEX.md](<../research/checkpoints/e8-range-source-continuation/SOURCE_INDEX.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/e8-range-source-continuation/packets/depth4_remaining_source_prototype_v1/README.md](<../research/checkpoints/e8-range-source-continuation/packets/depth4_remaining_source_prototype_v1/README.md>) | Scope/open passages at source lines 1, 3. | No candidate located |
+| [research/checkpoints/e8-range-source-continuation/packets/depth567_calibration_sources_v1/README.md](<../research/checkpoints/e8-range-source-continuation/packets/depth567_calibration_sources_v1/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/e8-range-source-continuation/packets/headrigid7_family_bridge_audit_v1/global_scope/README.md](<../research/checkpoints/e8-range-source-continuation/packets/headrigid7_family_bridge_audit_v1/global_scope/README.md>) | Failure/correction mentions at source lines 1. | No candidate located |
+| [research/checkpoints/e8-range-source-continuation/packets/headrigid7_family_bridge_audit_v1/publications/8035990796.md](<../research/checkpoints/e8-range-source-continuation/packets/headrigid7_family_bridge_audit_v1/publications/8035990796.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/e8-range-source-continuation/packets/headrigid7_family_bridge_audit_v1/publications/8036292467.md](<../research/checkpoints/e8-range-source-continuation/packets/headrigid7_family_bridge_audit_v1/publications/8036292467.md>) | Scope/open passages at source lines 7. Failure/correction mentions at source lines 18. | No candidate located |
+| [research/checkpoints/e8-range-source-continuation/packets/headrigid7_family_bridge_audit_v1/publications/8036423520.md](<../research/checkpoints/e8-range-source-continuation/packets/headrigid7_family_bridge_audit_v1/publications/8036423520.md>) | Scope/open passages at source lines 38. | No candidate located |
 | [research/checkpoints/serotine1-nongrowth/CHECKPOINT.md](<../research/checkpoints/serotine1-nongrowth/CHECKPOINT.md>) | Scope/open passages at source lines 3, 65. Failure/correction mentions at source lines 3, 63. | No candidate located |
 | [research/checkpoints/serotine1-nongrowth/CONTINUATION2.md](<../research/checkpoints/serotine1-nongrowth/CONTINUATION2.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 27. | [Drafts.Agent12FirstHitFour](DRAFT_INDEX.md#draftsagent12firsthitfour) |
 | [research/checkpoints/serotine1-nongrowth/review/four_step_control_review.md](<../research/checkpoints/serotine1-nongrowth/review/four_step_control_review.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
@@ -1890,6 +1927,13 @@ Each of the **3,098 source records** appears in exactly one section below. These
 | [research/checkpoints/serotine4-stationary-fourth-projection/README.md](<../research/checkpoints/serotine4-stationary-fourth-projection/README.md>) | Scope/open passages at source lines 3, 16. | No candidate located |
 | [research/checkpoints/serotine4-stationary-pathlift/README.md](<../research/checkpoints/serotine4-stationary-pathlift/README.md>) | Scope/open passages at source lines 9, 71. Failure/correction mentions at source lines 32, 60. | No candidate located |
 | [research/checkpoints/serotine5-stationary-core/review/finite-rank-and-producer-review.md](<../research/checkpoints/serotine5-stationary-core/review/finite-rank-and-producer-review.md>) | Scope/open passages at source lines 34. Failure/correction mentions at source lines 50. | No candidate located |
+| [research/ci/e8_hosted_native6_wrapper_v1/README.md](<../research/ci/e8_hosted_native6_wrapper_v1/README.md>) | Failure/correction mentions at source lines 19, 23. | No candidate located |
+| [research/ci/e8_hosted_native6_wrapper_v1/evidence/prior_versions/REVIEW_NOTES.md](<../research/ci/e8_hosted_native6_wrapper_v1/evidence/prior_versions/REVIEW_NOTES.md>) | Scope/open passages at source lines 13. Failure/correction mentions at source lines 27. | No candidate located |
+| [research/ci/e8_hosted_native8_wrapper_v1/evidence/builder_history/v1_7ba2/README.md](<../research/ci/e8_hosted_native8_wrapper_v1/evidence/builder_history/v1_7ba2/README.md>) | Scope/open passages at source lines 7. | No candidate located |
+| [research/ci/e8_hosted_native9_wrapper_v1/EXECUTION_SCOPE.md](<../research/ci/e8_hosted_native9_wrapper_v1/EXECUTION_SCOPE.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/ci/e8_hosted_native9_wrapper_v1/README.md](<../research/ci/e8_hosted_native9_wrapper_v1/README.md>) | Scope/open passages at source lines 7. | No candidate located |
+| [research/ci/e8_hosted_native9_wrapper_v1/evidence/builder_source/README.md](<../research/ci/e8_hosted_native9_wrapper_v1/evidence/builder_source/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/ci/e8_hosted_native9_wrapper_v1/evidence/wrapper_source/README.md](<../research/ci/e8_hosted_native9_wrapper_v1/evidence/wrapper_source/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 
 [Back to queue overview](#queue-overview)
 
@@ -1967,7 +2011,7 @@ Each of the **3,098 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 1,342.
+**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 1,347.
 
 | Source | Coverage status | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -2834,6 +2878,11 @@ Each of the **3,098 source records** appears in exactly one section below. These
 | [research/checkpoints/494839-w20-triple/P196/W20ScalarT240/TripleWitness.lean.txt](<../research/checkpoints/494839-w20-triple/P196/W20ScalarT240/TripleWitness.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). | [W20OuterTriple](RESEARCH_INDEX.md#w20outertriple), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/d64b-whole5-twelve856-main-20261223/completed/artifact_parts/archive_manifest.prepared.json.txt](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/completed/artifact_parts/archive_manifest.prepared.json.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/d64b-whole5-twelve856-main-20261223/completed/validate_artifact_pre_review.py.txt](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/completed/validate_artifact_pre_review.py.txt>) | plain-text-record-needs-review | Scope/open passages at source lines 148. | No candidate located |
+| [research/checkpoints/e8-owned-publication-integration/reference_context_repair/native_source_delta_extension.py.txt](<../research/checkpoints/e8-owned-publication-integration/reference_context_repair/native_source_delta_extension.py.txt>) | plain-text-record-needs-review | Failure/correction mentions at source lines 4. | No candidate located |
+| [research/checkpoints/e8-prefix-certificate-recovery/evidence/workflow_history/144_v1.yml.txt](<../research/checkpoints/e8-prefix-certificate-recovery/evidence/workflow_history/144_v1.yml.txt>) | plain-text-record-needs-review | Failure/correction mentions at source lines 94, 137, 209. | No candidate located |
+| [research/checkpoints/e8-prefix-certificate-recovery/evidence/workflow_history/144_v2.yml.txt](<../research/checkpoints/e8-prefix-certificate-recovery/evidence/workflow_history/144_v2.yml.txt>) | plain-text-record-needs-review | Failure/correction mentions at source lines 94, 137, 210, 259, 267, 270; 2 more in source record. | No candidate located |
+| [research/checkpoints/e8-prefix-certificate-recovery/evidence/workflow_history/144_v3_failed.yml.txt](<../research/checkpoints/e8-prefix-certificate-recovery/evidence/workflow_history/144_v3_failed.yml.txt>) | plain-text-record-needs-review | Failure/correction mentions at source lines 96, 139, 213, 262, 270, 273; 2 more in source record. | No candidate located |
+| [research/checkpoints/e8-prefix-certificate-recovery/evidence/workflow_history/144_v4_transport_only.yml.txt](<../research/checkpoints/e8-prefix-certificate-recovery/evidence/workflow_history/144_v4_transport_only.yml.txt>) | plain-text-record-needs-review | Failure/correction mentions at source lines 96, 145, 219, 268, 276, 279; 2 more in source record. | No candidate located |
 | [research/checkpoints/f86-cap-structural-repair2-20261224/failed_51590834083/RightRootDomain.lean.txt](<../research/checkpoints/f86-cap-structural-repair2-20261224/failed_51590834083/RightRootDomain.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Scope/open passages at source lines 43, 146. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228SpatialThreeBulk](RESEARCH_INDEX.md#n228spatialthreebulk), [PeriodicCapGluing](RESEARCH_INDEX.md#periodiccapgluing), [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [PeriodicCapRootRestrictions](RESEARCH_INDEX.md#periodiccaprootrestrictions) |
 | [research/checkpoints/f86-left-five-exclusion-20261224/prior/LeftFive.original_7471.lean.txt](<../research/checkpoints/f86-left-five-exclusion-20261224/prior/LeftFive.original_7471.lean.txt>) | corrected-source-do-not-formalize-original | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Open construction recorded separately from proof conversion. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228SpatialThreeBulk](RESEARCH_INDEX.md#n228spatialthreebulk), [PeriodicCapGluing](RESEARCH_INDEX.md#periodiccapgluing), [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [PeriodicLeftFiveExclusion](RESEARCH_INDEX.md#periodicleftfiveexclusion) |
 | [research/checkpoints/f86-left-five-exclusion-20261224/sources/LeftFive.lean.txt](<../research/checkpoints/f86-left-five-exclusion-20261224/sources/LeftFive.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Open construction recorded separately from proof conversion. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228SpatialThreeBulk](RESEARCH_INDEX.md#n228spatialthreebulk), [PeriodicCapGluing](RESEARCH_INDEX.md#periodiccapgluing), [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [PeriodicLeftFiveExclusion](RESEARCH_INDEX.md#periodicleftfiveexclusion) |

@@ -1,0 +1,320 @@
+name: research-e8-prefix-certificate-recovery
+on:
+  push:
+    branches: [research/e8-prefix-certificate-recovery]
+    paths:
+      - 'research/ci/e8_prefix_certificate_recovery/**'
+      - '.github/workflows/research-e8-prefix-certificate-recovery.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-e8-prefix-certificate-recovery
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/e8-prefix-certificate-recovery
+      PINS_SHA256: d974df00e36bbd41c840add37293348100dc7daacebf6bce44d615485a04cc82
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 10
+        with:
+          fetch-depth: 0
+      - name: Preserve exact source proposal before any compiler action
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import ast,hashlib,json,os,shutil
+          evidence=Path(os.environ["RUNNER_TEMP"])/"e8-prefix-certificate-recovery-evidence"
+          evidence.mkdir()
+          control=Path("research/ci/e8_prefix_certificate_recovery")
+          checkpoint=Path("research/checkpoints/e8-prefix-certificate-recovery")
+          for source in (control,checkpoint):
+              shutil.copytree(source,evidence/"source-inputs"/source)
+          workflow=Path(".github/workflows/research-e8-prefix-certificate-recovery.yml")
+          target=evidence/"source-inputs"/workflow
+          target.parent.mkdir(parents=True,exist_ok=True)
+          shutil.copyfile(workflow,target)
+          pins=control/"source_pins.json"
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert os.environ["GITHUB_REF_NAME"]==os.environ["EXPECTED_BRANCH"]
+          assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          assert digest(pins)==os.environ["PINS_SHA256"]
+          proposal=json.loads(pins.read_text())
+          assert proposal["branch"]==os.environ["EXPECTED_BRANCH"]
+          for stem in ("runner","intake","utility","supplement","legacy_intake"):
+              source=Path(proposal[stem+"_path"])
+              assert digest(source)==proposal[stem+"_sha256"]
+              target=evidence/"source-inputs"/source
+              target.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(source,target)
+          for item in list(proposal["modules"].values())+proposal["evidence"]+proposal["support_files"]:
+              source=Path(item["path"])
+              assert source.is_file() and not source.is_symlink()
+              assert source.stat().st_size==item["bytes"] and digest(source)==item["sha256"]
+          maintenance_pins={"tools/research_catalog.py":"63345cbe30796d954ae0979377c41a3af5cbfb14e4b9f593b590b3092e8d6d5a","tools/test_research_catalog.py":"3dfae4019504cf587873a8167be0a4fab1e869ff996ba9445b2606386540fc84"}
+          for name,expected in maintenance_pins.items():
+              source=Path(name)
+              assert digest(source)==expected
+              ast.parse(source.read_text())
+              target=evidence/"source-inputs"/source
+              target.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(source,target)
+          for script in control.glob("*.py"):ast.parse(script.read_text())
+          record={"status":"passed","source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"attempt":1,"pins_sha256":digest(pins),"workflow_sha256":digest(workflow),"scope":"Exact saved-input proof certificate recovery; no graph or normalization query."}
+          (evidence/"preflight.json").write_text(json.dumps(record,indent=2)+"\n")
+          PY
+      - name: Download exact prior artifact for its individually passed pairs
+        timeout-minutes: 10
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,subprocess,time,traceback
+          out=Path(os.environ["RUNNER_TEMP"])/"e8-prefix-certificate-recovery-evidence"/"transport"
+          out.mkdir()
+          archive=out/"accepted-imports.zip"
+          proposal=json.loads(Path("research/ci/e8_prefix_certificate_recovery/source_pins.json").read_text())
+          transport=proposal["transport_artifact"]
+          record={"status":"started","artifact_id":transport["artifact_id"],"run_id":transport["run_id"],"expected_bytes":transport["bytes"],"expected_sha256":transport["sha256"]}
+          start=time.monotonic()
+          try:
+              with archive.open("xb") as target,(out/"gh.stderr.log").open("xb") as err:
+                  result=subprocess.run(["gh","api","repos/taco-jpg/p196-algorithm/actions/artifacts/"+str(record["artifact_id"])+"/zip"],stdout=target,stderr=err,timeout=300)
+              record["exit_code"]=result.returncode
+              assert result.returncode==0
+              h=hashlib.sha256()
+              with archive.open("rb") as stream:
+                  for chunk in iter(lambda:stream.read(1048576),b""):h.update(chunk)
+              record.update(bytes=archive.stat().st_size,sha256=h.hexdigest())
+              assert record["bytes"]==record["expected_bytes"]
+              assert record["sha256"]==record["expected_sha256"]
+              record["status"]="passed"
+          except BaseException as error:
+              record.update(status="failed",error=repr(error),traceback=traceback.format_exc())
+              raise
+          finally:
+              record["seconds"]=time.monotonic()-start
+              (out/"download.json").write_text(json.dumps(record,indent=2)+"\n")
+          PY
+      - name: Restore156 accepted pairs without compilation or replay
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ci/e8_prefix_certificate_recovery/intake_recursive_targets.py --artifact "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/transport/accepted-imports.zip" --out "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/accepted_imports" --pins research/ci/e8_prefix_certificate_recovery/source_pins.json
+      - name: Install the pinned Lean release
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker cache
+        timeout-minutes: 10
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake/lean4checker
+          key: e8-prefix-certificate-checker-e11f65c6-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            e8-prefix-certificate-checker-e11f65c6-${{ runner.os }}-
+            e8-prefix-lift-checker-e11f65c6-${{ runner.os }}-
+            e8-prefix304-checker-e11f65c6-${{ runner.os }}-
+      - name: Bind official checker source and executable
+        id: runtime_bind
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,subprocess,time,traceback
+          out=Path(os.environ["RUNNER_TEMP"])/"e8-prefix-certificate-recovery-evidence"/"runtime"
+          out.mkdir()
+          checker=Path("lean/.lake/lean4checker").resolve()
+          expected_commit="e11f65c651edd58d68ba260015d2bfde5102cd7f"
+          expected_binary="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          record={"status":"started","expected_commit":expected_commit,"expected_binary_sha256":expected_binary}
+          def command(args,cwd=None):
+              return subprocess.run(args,cwd=cwd,check=True,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=600).stdout.strip()
+          start=time.monotonic()
+          try:
+              if not checker.exists():
+                  checker.parent.mkdir(parents=True,exist_ok=True)
+                  command(["git","clone","--depth","1","--branch","v4.19.0","https://github.com/leanprover/lean4checker",str(checker)])
+              record["commit"]=command(["git","rev-parse","HEAD"],checker)
+              record["origin"]=command(["git","remote","get-url","origin"],checker)
+              assert record["commit"]==expected_commit
+              assert record["origin"].removesuffix(".git")=="https://github.com/leanprover/lean4checker"
+              assert command(["git","status","--porcelain","--untracked-files=no"],checker)==""
+              binary=checker/".lake/build/bin/lean4checker"
+              record["checker_build_required"]=not binary.is_file()
+              if not binary.is_file():
+                  with (out/"checker-build.log").open("xb") as log:
+                      result=subprocess.run(["elan","run","leanprover/lean4:v4.19.0","lake","build","lean4checker"],cwd=checker,stdout=log,stderr=subprocess.STDOUT,timeout=600)
+                  record["checker_build_exit_code"]=result.returncode
+                  assert result.returncode==0
+              record["binary_sha256"]=digest(binary)
+              assert record["binary_sha256"]==expected_binary
+              compiler=Path(command(["elan","run","leanprover/lean4:v4.19.0","lean","--print-prefix"]))/"bin"/"lean"
+              record["compiler_sha256"]=digest(compiler)
+              assert record["compiler_sha256"]=="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+              with open(os.environ["GITHUB_ENV"],"a") as env:
+                  env.write("E8_COMPILER="+str(compiler)+"\nE8_CHECKER="+str(binary)+"\n")
+              record["status"]="passed"
+          except BaseException as error:
+              record.update(status="failed",error=repr(error),traceback=traceback.format_exc())
+              raise
+          finally:
+              record["seconds"]=time.monotonic()-start
+              (out/"runtime.json").write_text(json.dumps(record,indent=2)+"\n")
+          PY
+      - name: Strict build same-object replay and imported axiom audits
+        timeout-minutes: 140
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -c 0
+          set +e
+          timeout --signal=TERM --kill-after=20s 135m python3 -u research/ci/e8_prefix_certificate_recovery/gate_passed_targets.py --intake "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/accepted_imports" --out "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/gate" --pins research/ci/e8_prefix_certificate_recovery/source_pins.json --compiler "$E8_COMPILER" --checker "$E8_CHECKER" --source-commit "$GITHUB_SHA" 2>&1 | tee "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/gate-driver.log"
+          code=${PIPESTATUS[0]}
+          python3 - "$code" <<'PY'
+          from pathlib import Path
+          import json,os,sys
+          out=Path(os.environ["RUNNER_TEMP"])/"e8-prefix-certificate-recovery-evidence"
+          (out/"driver-exit.json").write_text(json.dumps({"exit_code":int(sys.argv[1]),"outer_wall_limit_minutes":135,"source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"]},indent=2)+"\n")
+          PY
+          exit "$code"
+      - name: Run repository maintenance checks on the source snapshot
+        id: maintenance
+        if: always() && steps.runtime_bind.outcome == 'success'
+        timeout-minutes: 30
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,resource,shutil,subprocess,time,traceback
+          root=Path(os.environ["RUNNER_TEMP"])/"e8-prefix-certificate-recovery-evidence"
+          out=root/"maintenance"
+          out.mkdir()
+          cpu=min(os.sched_getaffinity(0))
+          def limits():
+              os.sched_setaffinity(0,{cpu})
+              resource.setrlimit(resource.RLIMIT_AS,(8*1024**3,8*1024**3))
+              resource.setrlimit(resource.RLIMIT_CPU,(1200,1205))
+              resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+          base="f3a8130b47581bb2739e46d6356c0a3c96fe6d3b"
+          commands=[
+              ("tests",["python3","-m","unittest","discover","-s","tools","-p","test_*.py"]),
+              ("catalog-write",["python3","tools/research_catalog.py","--write"]),
+              ("catalog-check",["python3","tools/research_catalog.py","--check"]),
+              ("canonical-changed",["python3","tools/verify.py","--changed",base,"--report-json",str(out/"canonical-changed.json")])]
+          record={"status":"started","base_commit":base,"source_commit":os.environ["GITHUB_SHA"],"commands":[],"scope":"Repository maintenance and canonical changed-only rules. Checkpoint Lean sources are separately verified by the explicit proof gate."}
+          failed=False
+          for name,command in commands:
+              entry={"name":name,"command":command}
+              started=time.monotonic()
+              try:
+                  with (out/(name+".log")).open("xb") as log:
+                      result=subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,timeout=1210,preexec_fn=limits)
+                  entry["exit_code"]=result.returncode
+                  failed=failed or result.returncode!=0
+              except BaseException as error:
+                  entry.update(error=repr(error),traceback=traceback.format_exc())
+                  failed=True
+              entry["seconds"]=time.monotonic()-started
+              record["commands"].append(entry)
+              (out/"execution.json").write_text(json.dumps(record,indent=2)+"\n")
+          generated=("docs/catalog/files.csv","docs/catalog/sources.json","docs/catalog/projects.json","docs/catalog/archives.csv.gz","docs/catalog/duplicates.json","docs/catalog/summary.json","docs/RESEARCH_INDEX.md","docs/DRAFT_INDEX.md","docs/FORMALIZATION_BACKLOG.md","docs/FILE_INDEX.md","docs/ARCHIVE_CONTENTS.md","docs/COMPUTATION_INDEX.md")
+          inventory={}
+          for name in generated:
+              source=Path(name)
+              if not source.is_file():continue
+              target=out/"generated"/name
+              target.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(source,target)
+              inventory[name]={"bytes":source.stat().st_size,"sha256":hashlib.sha256(source.read_bytes()).hexdigest()}
+          (out/"generated-files.json").write_text(json.dumps(inventory,indent=2)+"\n")
+          record["status"]="failed" if failed else "passed"
+          (out/"execution.json").write_text(json.dumps(record,indent=2)+"\n")
+          raise SystemExit(1 if failed else 0)
+          PY
+      - name: Preserve accepted import closure and current proof evidence before report maintenance
+        id: proof_artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        timeout-minutes: 15
+        with:
+          name: e8-prefix-certificate-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/e8-prefix-certificate-recovery-evidence
+            !${{ runner.temp }}/e8-prefix-certificate-recovery-evidence/transport/*.zip
+            !${{ runner.temp }}/e8-prefix-certificate-recovery-evidence/accepted_imports/original/**
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+      - name: Preserve compact exact receipts on isolated research branch
+        if: always() && steps.proof_artifact.outcome == 'success'
+        timeout-minutes: 10
+        shell: bash
+        env:
+          PROOF_ARTIFACT_ID: ${{ steps.proof_artifact.outputs.artifact-id }}
+          PROOF_ARTIFACT_DIGEST: ${{ steps.proof_artifact.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,re,shutil
+          artifact_id=os.environ["PROOF_ARTIFACT_ID"]
+          artifact_digest=os.environ["PROOF_ARTIFACT_DIGEST"]
+          assert artifact_id.isdigit() and int(artifact_id)>0
+          assert re.fullmatch(r"[0-9a-f]{64}",artifact_digest)
+          root=Path(os.environ["RUNNER_TEMP"])/"e8-prefix-certificate-recovery-evidence"
+          report=Path("reports/research/EightPrefixCertificateRecovery")/(os.environ["GITHUB_RUN_ID"]+"_"+os.environ["GITHUB_RUN_ATTEMPT"])
+          report.mkdir(parents=True,exist_ok=False)
+          for source in root.rglob("*"):
+              if source.is_file() and source.suffix in (".json",".log") and source.stat().st_size<=8*1024*1024:
+                  rel=source.relative_to(root)
+                  if rel.parts[0] in ("accepted135","accepted_imports","source-inputs"):continue
+                  if rel.parts[:2]==("maintenance","generated"):continue
+                  target=report/rel
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copyfile(source,target)
+          for source in (root/"accepted_imports").glob("*"):
+              if source.is_file() and source.suffix in (".json",".log"):
+                  target=report/"accepted_imports"/source.name
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copyfile(source,target)
+          def observed(path):
+              if not path.is_file():return {"status":"not_observed"}
+              return json.loads(path.read_text())
+          accepted_inputs=observed(root/"accepted_imports/intake_receipt.json")
+          proof=observed(root/"gate/execution.json")
+          maintenance=observed(root/"maintenance/execution.json")
+          context={"source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"artifact_id":int(artifact_id),"artifact_digest":artifact_digest,"observed_statuses":{"accepted_input_intake":accepted_inputs.get("status"),"proof_gate":proof.get("status"),"maintenance":maintenance.get("status")},"reused_pairs":accepted_inputs.get("pairs"),"completed_targets":proof.get("completed_targets",[]),"artifact_name":"e8-prefix-certificate-recovery-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"],"scope":"Only individually accepted source/object pairs are reused. Actual intake, target and maintenance outcomes are recorded separately; missing stages are not accepted. Every proof target requires strict same-object replay and endpoint axiom audits. Exact allowlisted literal-data targets require strict build, same-object replay and import-only audit with zero mathematical credit. The full accepted-input payload, recursive base144 evidence, proof_basis and current proof inputs, objects and logs remain in the artifact. Only transport ZIP duplicates and the redundant accepted_imports/original extraction are omitted. Complete finite certificates, HeadRigid7 and P196 remain separate obligations."}
+          (report/"run-context.json").write_text(json.dumps(context,indent=2)+"\n")
+          manifest={p.relative_to(report).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in report.rglob("*") if p.is_file()}
+          (report/"report-files.json").write_text(json.dumps(manifest,indent=2)+"\n")
+          PY
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "reports/research/EightPrefixCertificateRecovery/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md
+          git commit -m "Preserve prefix certificate recovery proof receipts"
+          git push origin "HEAD:refs/heads/$EXPECTED_BRANCH"

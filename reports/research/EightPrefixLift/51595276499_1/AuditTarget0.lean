@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkPrefixLift
+#print axioms NeutralNineCap.EightBulkPrefixLift.prefixFrame_take_append
+#print axioms NeutralNineCap.EightBulkPrefixLift.actual_prefix_step
+#print axioms NeutralNineCap.EightBulkPrefixLift.erase_last_cell
+#print axioms NeutralNineCap.EightBulkPrefixLift.two_cell_step_iff
