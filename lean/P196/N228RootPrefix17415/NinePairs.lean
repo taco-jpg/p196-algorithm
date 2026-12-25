@@ -27,6 +27,29 @@ private theorem closing_pair_cover_checked : ∀ a b : Fin 19,
     (a.val=14 → 8<b.val) →
     (a.val=18 → 12<b.val) →
     (a.val,b.val) ∈ closingCompatiblePairs := by
+  let P (a b : Fin 19) : Prop :=
+    (a.val,b.val) ∈ allowedFifthPairs →
+    (a.val=13 → b.val≤9) →
+    (a.val=5 → b.val=0 ∨ b.val=1 ∨ b.val=9) →
+    (a.val=14 → 8<b.val) →
+    (a.val=18 → 12<b.val) →
+    (a.val,b.val) ∈ closingCompatiblePairs
+  change ∀ a b : Fin 19, P a b
+  let impD {p q : Prop} (dp : Decidable p) (dq : Decidable q) :
+      Decidable (p → q) :=
+    match dp, dq with
+    | .isFalse hp, _ => .isTrue (fun hp' => False.elim (hp hp'))
+    | .isTrue _, .isTrue hq => .isTrue (fun _ => hq)
+    | .isTrue hp, .isFalse hq => .isFalse (fun f => hq (f hp))
+  let pointwise (a b : Fin 19) : Decidable (P a b) :=
+    impD (inferInstance)
+      (impD (impD (inferInstance) (inferInstance))
+        (impD (impD (inferInstance) (inferInstance))
+          (impD (impD (inferInstance) (inferInstance))
+            (impD (impD (inferInstance) (inferInstance)) (inferInstance)))))
+  letI : Decidable (∀ a b : Fin 19, P a b) :=
+    @Nat.decidableForallFin 19 _ (fun a =>
+      @Nat.decidableForallFin 19 _ (pointwise a))
   decide +kernel
 
 theorem first228_fifth_pair_mem_nine (Q : Nat → List Nat)
