@@ -1,0 +1,34 @@
+name: 13b original10 exact ZIP-backed data restoration
+on:
+  push:
+    branches: ['@RESTORE_BRANCH@']
+permissions:
+  contents: read
+concurrency:
+  group: 13b-original10-data-restore
+  cancel-in-progress: false
+jobs:
+  restore:
+    if: ${{ github.event_name == 'push' && github.event.created == true && github.run_attempt == 1 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Restore exact original10 data without evaluating source
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/13b-hosted-v18-production/recovery/ordinal10_publication/future/restore01/restore_original10.py research/checkpoints/13b-hosted-v18-production/recovery/ordinal10_publication/future/restore01/PLAN.json '@PLAN_SHA256@'
+      - name: Preserve data-only restoration receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: P196_Original10_Data_Restore_${{ github.run_id }}_${{ github.run_attempt }}
+          path: |
+            /home/runner/work/_temp/p196_original10_zip_restore01/PLAN.json
+            /home/runner/work/_temp/p196_original10_zip_restore01/RESTORE_PROGRESS.jsonl
+            /home/runner/work/_temp/p196_original10_zip_restore01/RESTORE_RECEIPT.json
+            /home/runner/work/_temp/p196_original10_zip_restore01/RESTORE_FAILURE.json
+          if-no-files-found: warn
+          retention-days: 30
