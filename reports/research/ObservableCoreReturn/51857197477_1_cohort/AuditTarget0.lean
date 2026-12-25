@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.First228VisibleCoreIndexReturn
+#print axioms UniformSixRelaxationProbe.First228VisibleCoreIndexReturn.normalized_phase_return
+#print axioms UniformSixRelaxationProbe.First228VisibleCoreIndexReturn.observed_code_return
+#print axioms UniformSixRelaxationProbe.First228VisibleCoreIndexReturn.supplied_core_index_return
