@@ -1,0 +1,273 @@
+"""Prepare exact existing proof bytes and isolated controls; never invoke Lean or a model."""
+from pathlib import Path
+import ast, copy, fnmatch, hashlib, json, re
+
+D=Path('/workspace/library-files/.scratch-d64b-whole1741518-composition')
+N=Path('/workspace/library-files/.scratch-d64b-ninepairs-repair04-intake')
+J=Path('/workspace/library-files/.scratch-d64b-closing174151815-direct/ci')
+E=Path('/workspace/library-files/.scratch-d64b-closing174151816-exclusion/repair02')
+T=J/'payload'
+OLD='closing174151815-direct'
+LANE='whole1741518'
+BASE='57a7eed70d55b0abfce9128261210f56eee117ad'
+TREE='2540b86596eb2696fb806af981a984e2063f222b'
+BRANCH='research/d64b-'+LANE
+CONTROL='research/checkpoints/d64b-'+LANE+'-gates'
+OLD_CONTROL='research/checkpoints/d64b-'+OLD+'-gates'
+WORKFLOW='.github/workflows/research-d64b-'+LANE+'.yml'
+ROOT_MODULE='P196.N228RootPrefix17415.EighteenExclusion'
+ENDPOINT='N228RootPrefix17415.first228_no_prefix1741518'
+
+def encode(x): return (json.dumps(x,indent=2,ensure_ascii=False)+'\n').encode()
+def identity(b):
+    return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),
+            'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def read_json(p): return json.loads(Path(p).read_text())
+def check(b,row):
+    z=identity(b)
+    for k in ['bytes','sha256','git_blob']:
+        if k in row: assert z[k]==row[k],(k,z[k],row[k])
+    return z
+
+prospective=read_json(D/'prospective_unified_closure.json')
+parent=read_json(D/'prospective_parent_readback.json')
+paths=read_json(D/'parent_input_paths.json')
+assert parent['base_commit']==BASE and parent['base_tree']==TREE
+assert len(parent['actual_path_identities'])==173
+assert len(parent['workflows'])==28
+selected=sorted(prospective['selected'])
+assert len(selected)==12 and ROOT_MODULE in selected
+modules={};raw_sources={};imports={}
+for mod,original in prospective['modules'].items():
+    b=Path(original['physical_source']).read_bytes();check(b,original)
+    row=copy.deepcopy(original);row.pop('physical_source')
+    actual_imports=[]
+    for line in b.decode().splitlines():
+        if line.startswith('import '):actual_imports.extend(line[7:].split('--',1)[0].strip().split())
+    assert actual_imports==row['imports'],mod
+    was=row.pop('present_in_pinned_base',None)
+    present=mod not in selected
+    row['present_in_pinned_base']=present
+    row['component_manifest_present_in_its_own_base']=was
+    if present:
+        assert parent['actual_path_identities'][row['path']]['sha']==row['git_blob'],mod
+        assert paths['paths'][row['path']]==row['git_blob'],mod
+    else:
+        assert parent['new_source_paths_absent'][row['path']] is True,mod
+    modules[mod]=row;raw_sources[row['path']]=b;imports[mod]=actual_imports
+assert len(modules)==175
+active=set();done=set();topological=[];external=set()
+def visit(mod):
+    if mod in done:return
+    assert mod not in active,mod
+    active.add(mod)
+    for dep in imports[mod]:
+        if dep.startswith('P196.'):
+            assert dep in modules,(mod,dep);visit(dep)
+        else:external.add(dep)
+    active.remove(mod);done.add(mod);topological.append(mod)
+visit(ROOT_MODULE)
+assert set(topological)==set(modules),sorted(set(modules)-set(topological))
+baseline=[mod for mod in topological if mod not in selected]
+assert len(baseline)==163
+
+binding_path=D/'component_acceptance_binding.json'
+if binding_path.exists():
+    binding=read_json(binding_path)
+    assert binding['status']=='PASS_EXACT_COMPONENT_ACCEPTANCE_BINDING'
+    assert binding['base_commit']==BASE
+    assert binding['component1816']['source_commit']=='4de30bfd9db65288eef66981f32eacbfb1408b23'
+    assert binding['component1816']['fresh']==8 and binding['component1816']['accepted_unchanged']==0
+    stage='final'
+else:
+    binding={'schema':'p196-whole18-component-acceptance-binding-v1',
+      'status':'HOLD_PENDING_ROOT_1816_INDEPENDENT_ACTUAL_ARTIFACT_ACCEPTANCE',
+      'base_commit':BASE,'component1815':{'source_commit':'411748de322aecd177eec399be4fbe614e0ec7cc',
+       'status':'FULLY_REVIEWED_AND_PUBLISHED','fresh':1,'accepted_unchanged':0,'audits':2},
+      'component1816':{'source_commit':'4de30bfd9db65288eef66981f32eacbfb1408b23',
+       'run_id':51711167750,'artifact_id':17818319822,
+       'artifact_sha256':'c1be9d966cb2839a0eea020c0bbf4398a2a502ffefa5def7c701537cba53ae4e',
+       'observed_canonical_fresh':8,'observed_canonical_accepted_unchanged':0,'observed_audits':29,
+       'historical_collector_expected_fresh':5,'historical_collector_expected_reuse':3,
+       'status':'CANONICAL_VERIFIER_PASSED_COLLECTOR_COUNT_FAILURE_RETAINED_INTAKE_PENDING'},
+      'activation_authorized_at_this_stage':False}
+    stage='preacceptance'
+OUT=D/'ci'/stage;PAY=OUT/'payload'
+assert not OUT.exists(),str(OUT)
+PAY.mkdir(parents=True)
+added={};payload={}
+def put(path,b,add=True):
+    if path in payload:assert payload[path]==identity(b),('conflicting payload write',path)
+    p=PAY/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
+    payload[path]=identity(b)
+    if add:added[path]=identity(b)
+    return identity(b)
+for mod in topological:
+    path=modules[mod]['path'];put(path,raw_sources[path],mod in selected)
+
+registries={}
+registry_inputs=[
+ D/'component_inputs/N228ClosingPrefix17415FourteenEarlier.json',
+ E/'payload/lean/registry.d/N228ClosingPrefix17415EighteenFourteenExclusion.json',
+ E/'payload/lean/registry.d/N228ClosingPrefix17415EighteenSixteenExclusion.json',
+ T/'lean/registry.d/N228ClosingPrefix17415EighteenFifteenClosingExclusion.json']
+for src in registry_inputs:
+    b=src.read_bytes();wrapped=json.loads(b);assert len(wrapped)==1
+    project,entry=next(iter(wrapped.items()));path='lean/registry.d/'+src.name
+    assert entry['id']==project
+    assert set(entry['modules'])<=set(selected),project
+    assert set(entry['endpoint_modules'])==set(entry['endpoints']),project
+    assert all(v in entry['modules'] for v in entry['endpoint_modules'].values())
+    registries[path]={'project':project,'entry':entry,**put(path,b)}
+project='N228RootPrefix17415EighteenExclusion'
+scope=('At each independent original First228 lap root, the physical fifth supplied by the checked '
+       'NinePairs cover lies in 14,15,16 after prefix1741518. The three checked closing-chain '
+       'exclusions remove those alternatives on the same Q, k and finite suffix. No additional '
+       'width, equal-root, relaxed-path attainability or new finite-search hypothesis is used.')
+entry={'id':project,'title':'Whole original prefix1741518 exclusion from the physical pair cover',
+       'scope':scope,'modules':[ROOT_MODULE],'roots':[ROOT_MODULE],
+       'endpoints':[ENDPOINT],'endpoint_modules':{ENDPOINT:ROOT_MODULE}}
+path='lean/registry.d/'+project+'.json'
+registries[path]={'project':project,'entry':entry,**put(path,encode({project:entry}))}
+assert len(registries)==5
+assert sum(len(row['entry']['endpoints']) for row in registries.values())==43
+assert set().union(*(set(row['entry']['modules']) for row in registries.values()))==set(selected)
+
+template_manifest=read_json(T/OLD_CONTROL/'manifest.json')
+exact_tools=read_json(D/'component_inputs/exact_tools_and_inputs.json')['files']
+for name,git in template_manifest['unchanged_tools_git_blobs'].items():
+    path='tools/'+name;assert parent['actual_path_identities'][path]['sha']==git
+    b=exact_tools[path]['raw'].encode();check(b,exact_tools[path]);assert identity(b)['git_blob']==git;put(path,b,False)
+for name,git in template_manifest['unchanged_lean_inputs_git_blobs'].items():
+    path='lean/'+name;assert parent['actual_path_identities'][path]['sha']==git
+    b=exact_tools[path]['raw'].encode();check(b,exact_tools[path]);assert identity(b)['git_blob']==git;put(path,b,False)
+assert payload['tools/verify.py']['sha256']==template_manifest['canonical_verifier_sha256']
+
+workflow_isolation=[]
+for path,row in parent['workflows'].items():
+    body=row['body'];assert identity(body.encode())['git_blob']==row['sha'],path
+    # All actual parent workflows expose an explicit literal push branch list.
+    match=re.search(r'(?m)^  push:\s*\n    branches: \[([^\]]+)\]',body)
+    assert match,path
+    patterns=[x.strip().strip('\"\'') for x in match.group(1).split(',')]
+    matches=[p for p in patterns if fnmatch.fnmatchcase(BRANCH,p)]
+    assert not matches,(path,matches)
+    workflow_isolation.append({'path':path,'git_blob':row['sha'],'push_branches':patterns,
+                               'triggers_new_branch':False})
+
+retained={}
+def evidence(relative,src):
+    b=Path(src).read_bytes();key=CONTROL+'/'+relative
+    retained[key]=put(key,b);return retained[key]
+evidence('source_preparation.json',D/'source_preparation.json')
+evidence('reviews/source_semantics.json',D/'source_semantic_review.json')
+evidence('preparation/prospective_unified_closure.json',D/'prospective_unified_closure.json')
+evidence('base_identity_readback.json',D/'prospective_parent_readback.json')
+evidence('preparation/parent_input_paths.json',D/'parent_input_paths.json')
+evidence('preparation/prepare_canonical.py.txt',Path(__file__))
+for label,root in [('nine_pairs',N),('direct1815',J/'completed')]:
+    for name in ['validated_gate.json','independent_actual_artifact_review.json','validation_execution.json']:
+        evidence('prior/'+label+'/'+name,root/name)
+    pubroot=root/'completed' if label=='nine_pairs' else root
+    for name in ['frozen_manifest.json','publication_receipt.json']:
+        evidence('prior/'+label+'/'+name,pubroot/name)
+prior1814=T/OLD_CONTROL/'prior'
+for name in ['base_gate.json','independent_actual_artifact_review.json','frozen_manifest.json']:
+    evidence('prior/closing1814/'+name,prior1814/name)
+evidence('prior/closing1816/manifest.json',E/'payload/research/checkpoints/d64b-closing174151816-exclusion-gates/manifest.json')
+evidence('prior/closing1816/canonical_controls_review.json',E/'independent_controls_review.json')
+if stage=='final':
+    for relative,row in binding['retained_final_files'].items():
+        b=Path(row['physical_path']).read_bytes();check(b,row)
+        evidence('prior/closing1816/'+relative,row['physical_path'])
+key=CONTROL+'/component_acceptance_binding.json';retained[key]=put(key,encode(binding))
+isolation={'schema':'p196-whole18-parent-workflow-isolation-v1','base_commit':BASE,
+           'base_tree':TREE,'branch':BRANCH,'workflows':workflow_isolation,
+           'all_existing_workflows_exclude_branch':True}
+key=CONTROL+'/base_workflow_isolation.json';retained[key]=put(key,encode(isolation))
+closure={'schema':'p196-whole18-exact-source-closure-v1','roots':[ROOT_MODULE],
+         'modules':modules,'topological_order':topological,'external_imports':sorted(external),
+         'new_modules':selected,'baseline_modules':baseline,'shared_source_conflicts':0,
+         'base_commit':BASE,'base_tree':TREE}
+key=CONTROL+'/source_closure.json';retained[key]=put(key,encode(closure))
+closure_identity=retained[key]
+readme=('# Whole1741518 canonical integration\n\n'+scope+'\n\n'
+        'One new composition and eleven exact previously reviewed components; '
+        'twelve selected sources, forty-three endpoint audits. '
+        'This stage remains blocked until the exact component-acceptance record passes. '
+        'P196 remains unresolved.\n')
+key=CONTROL+'/README.md';retained[key]=put(key,readme.encode())
+
+transforms={};templates={}
+def transform(name,raw,edits):
+    original=raw;records=[]
+    for old,new in edits:
+        count=raw.count(old);assert count>0,(name,old)
+        raw=raw.replace(old,new);records.append({'old':old,'new':new,'count':count})
+    inverse=raw
+    for e in reversed(records):
+        assert inverse.count(e['new'])==e['count'],(name,e['new'])
+        inverse=inverse.replace(e['new'],e['old'])
+    assert inverse==original,name
+    templates[name]={'source_commit':'411748de322aecd177eec399be4fbe614e0ec7cc',
+                     **identity(original.encode())}
+    transforms[name]=records;return raw
+
+workflow_old=(T/('.github/workflows/research-d64b-'+OLD+'.yml')).read_text()
+old_cache='\n'.join(workflow_old.split('          restore-keys: |\n',1)[1].split('      - name:',1)[0].splitlines())+'\n'
+new_cache=''.join('            '+key+"-${{ hashFiles('lean/lean-toolchain') }}-\n" for key in [
+ 'd64b-'+LANE,'d64b-closing17415-nine-pairs','d64b-third17415-kernel',
+ 'd64b-closing174151816-exclusion','d64b-closing174151815-direct',
+ 'd64b-closing174151814-exclusion','d64b-closing1741513','d64b-carry','lake'])
+# The complete cache substitution is last; its inverse restores the renamed template first.
+workflow=transform('workflow',workflow_old,[(OLD,LANE),
+ ('56432bcea53d0479d771f02a344fc6c377db8dda',BASE),
+ (old_cache.replace(OLD,LANE),new_cache)])
+assert workflow.count('          key:')==2
+assert len([l for l in workflow.split('restore-keys: |\n')[1].split('      - name:',1)[0].splitlines() if l.strip()])==9
+collector_old=(T/OLD_CONTROL/'collect.py').read_text()
+collector=transform('collector',collector_old,[(OLD,LANE),
+ ('replay[\'requested_replay_count\']==1','replay[\'requested_replay_count\']==12'),
+ ('r[\'phases\'][\'build\'][\'selected_module_count\']==1','r[\'phases\'][\'build\'][\'selected_module_count\']==12'),
+ ('r[\'phases\'][\'axioms\'][\'endpoint_entries_checked\']==2','r[\'phases\'][\'axioms\'][\'endpoint_entries_checked\']==43')])
+put(WORKFLOW,workflow.encode());put(CONTROL+'/collect.py',collector.encode())
+
+m={k:copy.deepcopy(template_manifest[k]) for k in ['repository','toolchain','allowed_axioms',
+ 'unchanged_tools_git_blobs','unchanged_lean_inputs_git_blobs','canonical_verifier_sha256']}
+m.update(schema='p196-whole1741518-canonical-manifest-v1',status='PREPARED_COMPONENT_AND_CANONICAL_ACCEPTANCE_REQUIRED',
+ P196_status='UNRESOLVED',base_commit=BASE,base_tree_sha=TREE,expected_branch_parent=BASE,
+ branch=BRANCH,control_path=CONTROL,requested_lane_roots=[ROOT_MODULE],modules=modules,
+ topological_order=topological,new_modules=selected,baseline_modules=baseline,
+ mathematically_new_modules=[ROOT_MODULE],external_imports=sorted(external),registry_fragments=registries,
+ required_final_endpoints=[ENDPOINT],retained_evidence=retained,scope=scope,selected_modules=12,
+ required_fresh_replays=12,accepted_unchanged_replays=0,endpoint_audits=43,
+ source_closure_bundle_sha256=closure_identity['sha256'],collector_sha256=identity(collector.encode())['sha256'],
+ workflow_sha256=identity(workflow.encode())['sha256'],cache_key_count_including_primary=10,
+ existing_parent_workflow_count=28,existing_parent_workflows_trigger_new_branch=0,
+ completed_new_probe_evaluations=0,generator_transition_evaluations=0,old_finite_probe_reruns=0,
+ original_queries=0,local_Lean_launches=0,main_branch_mutations=0,new_scalar_assignments_planned=0,
+ prerequisite_binding=binding,controls_templates=templates)
+manifest_id=put(CONTROL+'/manifest.json',encode(m))
+preflight_old=(T/OLD_CONTROL/'preflight.py').read_text()
+preflight=transform('preflight',preflight_old,[(OLD,LANE),
+ (identity((T/OLD_CONTROL/'manifest.json').read_bytes())['sha256'],manifest_id['sha256']),
+ ("    m=json.loads(MANIFEST.read_text())\n", "    m=json.loads(MANIFEST.read_text())\n    assert m['prerequisite_binding']['status']=='PASS_EXACT_COMPONENT_ACCEPTANCE_BINDING'\n")])
+put(CONTROL+'/preflight.py',preflight.encode())
+ast.parse(preflight);ast.parse(collector)
+assert len([p for p in added if p.endswith('.lean')])==12
+assert not any('/history/' in p and p.endswith('.lean') for p in added)
+assert all(p in added for p in registries)
+assert all(payload[p]['git_blob']==row['git_blob'] for p,row in retained.items())
+prepared={'schema':'p196-whole18-prepared-canonical-payload-v1','status':'INERT_COMPONENT_ACCEPTANCE_HOLD' if stage!='final' else 'INERT_INDEPENDENT_CONTROLS_REVIEW_REQUIRED',
+ 'stage':stage,'base_commit':BASE,'base_tree':TREE,'expected_parent':BASE,'branch':BRANCH,
+ 'manifest':manifest_id,'manifest_path':CONTROL+'/manifest.json','source_closure':closure_identity,
+ 'source_semantic_review':identity((D/'source_semantic_review.json').read_bytes()),
+ 'source_preparation':identity((D/'source_preparation.json').read_bytes()),'added_paths':added,
+ 'physical_payload_paths':payload,'controls_templates':templates,'exact_control_transformations':transforms,
+ 'expected_counts':{'closure':175,'baseline':163,'selected':12,'fresh':12,'accepted_unchanged':0,'audits':43},
+ 'proof_source_bytes_unchanged_from_prospective_closure':True,'new_math_modules':1,'ported_component_modules':11,
+ 'no_existing_base_file_modifications':True,'source_generator_or_transition_evaluations':0,
+ 'compiler_invocations':0,'original_queries':0,'ref_mutations':0}
+(OUT/'prepared_payload.json').write_bytes(encode(prepared))
+print(json.dumps({'stage':stage,'output':str(OUT),'additions':len(added),'manifest':manifest_id,
+                  'closure':175,'baseline':163,'selected':12,'audits':43,'activation_held':True}))
