@@ -1,0 +1,300 @@
+name: f86-k3-high-second-exclusion-retry2
+on:
+  push:
+    branches: [research/f86-k3-high-second-exclusion-retry2-20261225]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-k3-high-second-exclusion-retry2
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      LEAN_NUM_THREADS: "1"
+      P196_K3_PACKET: research/checkpoints/f86-k3-high-second-exclusion-native-20261225
+      P196_R71_RUNTIME_ROOT: /workspace/scratch/ffba608bf883/native_runtime
+      P196_GLOBAL39_RUNTIME_ROOT: /workspace/scratch/ffba608bf883/native_runtime/runtime
+      LEAN_SYSROOT: /workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain
+      P196_GLOBAL39_CHECKER: /workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/f86-k3-high-second-exclusion-native-20261225
+            .github/workflows
+      - name: Preserve and verify exact HighSecond242 bootstrap inputs
+        shell: bash
+        run: |
+          exec > "$RUNNER_TEMP/r64-k3-bootstrap.log" 2>&1
+          cp -a "$P196_K3_PACKET" "$RUNNER_TEMP/r64-k3-bootstrap"
+          python3 - <<'PY'
+          import ast,hashlib,json,os,re,sys
+          from pathlib import Path
+          packet=Path(os.environ['P196_K3_PACKET'])
+          pins=json.loads((packet/'gate_pins.json').read_text())
+          if (os.environ.get('GITHUB_EVENT_NAME')!='push' or os.environ.get('GITHUB_RUN_ATTEMPT')!='1'
+                  or os.environ.get('GITHUB_REPOSITORY')!='taco-jpg/p196-algorithm'
+                  or os.environ.get('GITHUB_REF')!='refs/heads/research/f86-k3-high-second-exclusion-retry2-20261225'):
+              raise SystemExit('Exact first-attempt owned push route required')
+          if pins.get('enabled') is not True or pins.get('schema')!=1 or pins.get('toolchain')!='leanprover/lean4:v4.19.0':
+              raise SystemExit('Disabled or mismatched K3 gate')
+          targets=pins['targets']
+          exact=('P196.Direct196Nongrowth.K3NotNineHighSecondAncestry','P196.Direct196Nongrowth.K3NotNineHighSecondExclusion')
+          if tuple(t['module'] for t in targets)!=exact or tuple(len(t['endpoints']) for t in targets)!=(4,1):
+              raise SystemExit('Frozen HighSecond242 two-module/five-endpoint scope differs')
+          required={'run_gate.py','restore_imports.py','consumer_runtime_hydrate.py',pins['closure']['file'],pins['dependency_bindings']['file'],pins['runtime']['inventory']['file'],'additional_imports.py',pins['additional_imports']['file'],'future_imports.py','FUTURE_INPUTS.json','PREREQUISITE_RESOLUTION.json','PREREQUISITE_MATERIALIZATION.json','incoming_imports.py','trace_boundary.py','materialize_originals.py','CURRENT212_INPUT_BINDINGS.json','scalar_import.py','scalar_original_validator.py','SCALAR_INPUT.json','EXACT_SOURCE_CLOSURE.json','INDEPENDENT_SOURCE_REVIEW.json','ACTUAL_NATIVE_CLAIM.json','WORKFLOW.yml'}
+          required.update(t[key] for t in targets for key in ('source_file','audit_file'))
+          if not required.issubset(pins['files']):
+              raise SystemExit('Required frozen K3 inputs are missing')
+          if pins['files']['consumer_runtime_hydrate.py']!='801f30263b990f5135886bec4e8a0e36933c9aebaa37c5d94504869050495867':
+              raise SystemExit('Previously reviewed runtime hydrator changed')
+          for name,expected in pins['files'].items():
+              rel=Path(name)
+              if rel.is_absolute() or '..' in rel.parts or not isinstance(expected,str) or not re.fullmatch('[0-9a-f]{64}',expected):
+                  raise SystemExit('Invalid frozen input pin: '+name)
+              path=packet/rel
+              if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
+                  raise SystemExit('Exact input mismatch: '+name)
+          scope={'accepted_inputs':242,'new_modules':2,'new_endpoints':5,'native_stages':6}
+          limits={'memory_bytes':8589934592,'cpu_seconds':1200,'wall_seconds':1200,'cpus':1,'stack_bytes':67108864}
+          if pins.get('new_scope')!=scope or pins.get('limits')!=limits or pins.get('activation_blockers')!=[]:
+              raise SystemExit('Scope/resource/readiness binding differs')
+          if pins['closure'].get('expected_import_count')!=207 or pins['additional_imports'].get('expected_import_count')!=5 or pins['future_imports'].get('expected_import_count')!=27 or pins['incoming_imports'].get('expected_import_count')!=2 or pins['scalar_import'].get('expected_import_count')!=1:
+              raise SystemExit('Historical207 plus separate5 plus Scalar1 plus actual27 plus original2 counts differ')
+          live=Path('.github/workflows/research-f86-k3-high-second-exclusion-retry2-20261225.yml')
+          if live.is_symlink() or live.read_bytes()!=(packet/'WORKFLOW.yml').read_bytes():
+              raise SystemExit('Active workflow differs from reviewed frozen bytes')
+          review_spec=pins.get('control_review')
+          if not isinstance(review_spec,dict) or review_spec.get('file')!='INDEPENDENT_CONTROL_REVIEW.json':
+              raise SystemExit('Independent controller/runtime/workflow review is missing')
+          if pins['files'].get(review_spec['file'])!=review_spec.get('sha256'):
+              raise SystemExit('Independent review is not frozen with inputs')
+          review=json.loads((packet/review_spec['file']).read_text())
+          approved={name:pins['files'][name] for name in
+              ('run_gate.py','future_imports.py','restore_imports.py','additional_imports.py','consumer_runtime_hydrate.py','scalar_import.py','scalar_original_validator.py','incoming_imports.py','trace_boundary.py','materialize_originals.py')}
+          if (review.get('status')!='PASS_K3_HIGH_SECOND242_SOURCE_CONTROL_REVIEW_INACTIVE'
+                  or review.get('approved_runtime_sha256')!=approved
+                  or review.get('approved_scope')!=scope
+                  or review.get('approved_workflow_sha256')!=pins['files']['WORKFLOW.yml']):
+              raise SystemExit('Independent exact source/control scope is not approved')
+          for name in ('run_gate.py','future_imports.py','restore_imports.py','additional_imports.py','consumer_runtime_hydrate.py','scalar_import.py','scalar_original_validator.py','incoming_imports.py','trace_boundary.py','materialize_originals.py'):
+              ast.parse((packet/name).read_text(),filename=str(packet/name))
+          sys.path.insert(0,str(packet.resolve()))
+          from scalar_import import preflight_scalar_requirement
+          scalar,_,_=preflight_scalar_requirement(packet,pins)
+          from future_imports import require_resolution
+          upstream,resolution=require_resolution(packet,pins)
+          if (review.get('approved_scalar_manifest_sha256')!=pins['scalar_import']['sha256']
+                  or review.get('approved_scalar_audit_run_sha256')!=scalar['audit_authority']['run_sha256']
+                  or review.get('approved_future_manifest_sha256')!=pins['future_imports']['sha256']
+                  or review.get('prerequisite_resolution_sha256')!=upstream['prerequisite_resolution']['sha256']
+                  or review.get('runtime_compatibility_review_sha256')!=upstream['source_runtime_compatibility_review']['sha256']):
+              raise SystemExit('Independent accepted-input authority binding differs')
+          claim=json.loads((packet/'ACTUAL_NATIVE_CLAIM.json').read_text())['task']
+          if (claim.get('taskId')!='p196-r64-k3-high-second-exclusion-native-242-2-5'
+                  or claim.get('agentNumber')!=64 or claim.get('owner')!='bowen'
+                  or type(pins.get('native_claim_fence')) is not int or pins['native_claim_fence']<=0
+                  or claim.get('fence')!=pins['native_claim_fence']):
+              raise SystemExit('Frozen executor task/fence differs')
+          PY
+          mkdir "$RUNNER_TEMP/r64-k3-high-second-exclusion-cache"
+      - name: Restore the exact previously exported runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          sudo mkdir -p /workspace/scratch/ffba608bf883 > "$RUNNER_TEMP/r64-k3-runtime-parent.log" 2>&1
+          export P196_R71_PARENT_STATUS=$?
+          if [ "$P196_R71_PARENT_STATUS" -eq 0 ]; then
+            sudo chown "$(id -u):$(id -g)" /workspace/scratch/ffba608bf883 >> "$RUNNER_TEMP/r64-k3-runtime-parent.log" 2>&1
+            export P196_R71_PARENT_STATUS=$?
+          fi
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip > "$RUNNER_TEMP/r64-k3-runtime-original.zip" 2> "$RUNNER_TEMP/r64-k3-runtime-download.log"
+          export P196_R71_DOWNLOAD_STATUS=$?
+          export P196_R71_HYDRATION_STATUS=125
+          if [ "$P196_R71_DOWNLOAD_STATUS" -eq 0 ] && [ "$P196_R71_PARENT_STATUS" -eq 0 ]; then
+            python3 "$P196_K3_PACKET/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/r64-k3-runtime-original.zip" --receipt "$RUNNER_TEMP/r64-k3-runtime-hydration.json" > "$RUNNER_TEMP/r64-k3-runtime-hydration.log" 2>&1
+            export P196_R71_HYDRATION_STATUS=$?
+          fi
+          python3 - <<'PY'
+          import hashlib,json,os,sys
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          row={'parent_exit':int(os.environ['P196_R71_PARENT_STATUS']),'download_exit':int(os.environ['P196_R71_DOWNLOAD_STATUS']),'hydration_exit':int(os.environ['P196_R71_HYDRATION_STATUS']),'native_processes_started':0}
+          row['status']='passed' if row['parent_exit']==row['download_exit']==row['hydration_exit']==0 else 'failed'
+          row['files']={}
+          for name in ('r64-k3-runtime-original.zip','r64-k3-runtime-parent.log','r64-k3-runtime-download.log','r64-k3-runtime-hydration.log'):
+              path=root/name
+              if path.is_file():
+                  with path.open('rb') as f: value=hashlib.file_digest(f,'sha256').hexdigest()
+                  row['files'][name]={'bytes':path.stat().st_size,'sha256':value}
+          (root/'r64-k3-runtime-bootstrap-status.json').write_text(json.dumps(row,indent=2)+'\n')
+          sys.exit(0 if row['status']=='passed' else 1)
+          PY
+          P196_R71_BOOTSTRAP_STATUS=$?
+          if [ "$P196_R71_BOOTSTRAP_STATUS" -ne 0 ]; then exit "$P196_R71_BOOTSTRAP_STATUS"; fi
+          set -e
+          echo "P196_GLOBAL39_IMPORT_ROOT=$RUNNER_TEMP/r64-k3-high-second-exclusion-imports" >> "$GITHUB_ENV"
+          echo "P196_GLOBAL39_CACHE_ROOT=$RUNNER_TEMP/r64-k3-high-second-exclusion-cache" >> "$GITHUB_ENV"
+          echo "P196_K3_ADDITIONAL_ROOT=$RUNNER_TEMP/r64-k3-additional-imports" >> "$GITHUB_ENV"
+          echo "P196_K3_SCALAR_ROOT=$RUNNER_TEMP/r64-k3-high-second-exclusion-import" >> "$GITHUB_ENV"
+          echo "P196_K3_FUTURE_ROOT=$RUNNER_TEMP/r64-k3-future27-imports" >> "$GITHUB_ENV"
+          echo "P196_K3_INCOMING_ROOT=$RUNNER_TEMP/r64-k3-incoming2-imports" >> "$GITHUB_ENV"
+          echo "P196_K3_RESIDUAL_EXTRACTED_ROOT=$RUNNER_TEMP/r64-k3-original35-raw" >> "$GITHUB_ENV"
+          echo "P196_K3_PREREQUISITE_PAYLOAD_ROOT=$RUNNER_TEMP/r64-k3-actual-three-payload" >> "$GITHUB_ENV"
+          echo "P196_K3_INCOMING_PAYLOAD_ROOT=$RUNNER_TEMP/r64-k3-original-two-payload" >> "$GITHUB_ENV"
+          echo "$LEAN_SYSROOT/bin" >> "$GITHUB_PATH"
+      - name: Verify exactly two frozen HighSecond modules
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          python3 "$P196_K3_PACKET/run_gate.py" "$P196_K3_PACKET" "$RUNNER_TEMP/r64-k3-high-second-exclusion" > "$RUNNER_TEMP/r64-k3-high-second-exclusion-controller.log" 2>&1
+          P196_GLOBAL39_CONTROLLER_STATUS=$?
+          cat "$RUNNER_TEMP/r64-k3-high-second-exclusion-controller.log"
+          exit "$P196_GLOBAL39_CONTROLLER_STATUS"
+      - name: Preserve every actual K3 input and diagnostic
+        if: always()
+        env:
+          P196_R71_JOB_STATUS: ${{ job.status }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,zipfile
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          allowed_objects={'r64-k3-high-second-exclusion/objects/P196/Direct196Nongrowth/'+name+'.olean' for name in ('K3NotNineHighSecondAncestry','K3NotNineHighSecondExclusion')}
+          paths={}
+          omitted=[]
+          def add(path,name):
+              if path.is_symlink() or not path.is_file():
+                  return
+              if '__pycache__' in path.parts or path.suffix in ('.pyc','.pyo'):
+                  omitted.append({'path':name,'reason':'python_cache'})
+                  return
+              if path.suffix=='.olean' and name not in allowed_objects:
+                  omitted.append({'path':name,'reason':'not_one_of_the_two_new_objects'})
+                  return
+              if name in paths:
+                  raise RuntimeError('Duplicate evidence member: '+name)
+              paths[name]=path
+          for name in ('r64-k3-bootstrap','r64-k3-high-second-exclusion'):
+              base=root/name
+              if base.is_dir() and not base.is_symlink():
+                  for path in base.rglob('*'):
+                      add(path,path.relative_to(root).as_posix())
+          for name in ('r64-k3-bootstrap.log','r64-k3-high-second-exclusion-controller.log','r64-k3-runtime-hydration.json','r64-k3-runtime-bootstrap-status.json','r64-k3-runtime-parent.log','r64-k3-runtime-download.log','r64-k3-runtime-hydration.log'):
+              add(root/name,name)
+          runtime=Path(os.environ['P196_R71_RUNTIME_ROOT'])/'export_evidence'
+          for name in ('runtime_manifest.json','export_receipt.json','job_outcomes.json'):
+              add(runtime/name,'runtime-evidence/'+name)
+          manifest={'schema':'p196-r64-k3-high-second242-evidence-export-v1','job_status':os.environ['P196_R71_JOB_STATUS'],
+          'old_import_roots_exported':False,'provider_cache_exported':False,'runtime_binary_archive_exported':False,
+          'allowed_new_objects':sorted(allowed_objects),'omitted_regular_files':omitted,'members':{}}
+          for name,path in sorted(paths.items()):
+              with path.open('rb') as stream:
+                  digest=hashlib.file_digest(stream,'sha256').hexdigest()
+              manifest['members'][name]={'bytes':path.stat().st_size,'sha256':digest}
+          export_manifest=root/'r64-k3-high-second-exclusion-export-manifest.json'
+          export_manifest.write_text(json.dumps(manifest,indent=2)+'\n')
+          paths[export_manifest.name]=export_manifest
+          out=root/'r64-k3-high-second-exclusion-evidence.zip'
+          with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as archive:
+              for name,path in sorted(paths.items()):
+                  archive.write(path,name)
+          with out.open('rb') as stream:
+              digest=hashlib.file_digest(stream,'sha256').hexdigest()
+          print('R64_K3_EVIDENCE_SHA256='+digest)
+          print('R64_K3_EVIDENCE_BYTES='+str(out.stat().st_size))
+          # Data-only projection reads selected bytes from the sealed original archive.
+          import base64,stat
+          object_members={name for name in allowed_objects}
+          byte_targets={
+              "r64-k3-bootstrap.log": None,
+              "r64-k3-high-second-exclusion/lean/P196/Direct196Nongrowth/K3NotNineHighSecondAncestry.lean": {
+                  "bytes": 54958,
+                  "sha256": "6b7a9a7aebeb092d11a2ec346bc62fa4a406610a8a0fdb9b906bfb64e4329d0b"
+              },
+              "r64-k3-high-second-exclusion/lean/Audits/K3NotNineHighSecondAncestry.lean": {
+                  "bytes": 10775,
+                  "sha256": "1b1fbe5ff56cccdef1f0086aa335f3efab914684000c92b38282e74237afe7d5"
+              },
+              "r64-k3-high-second-exclusion/objects/P196/Direct196Nongrowth/K3NotNineHighSecondAncestry.olean": None,
+              "r64-k3-high-second-exclusion/evidence/K3NotNineHighSecondAncestry.compile.log": None,
+              "r64-k3-high-second-exclusion/evidence/K3NotNineHighSecondAncestry.official_replay.log": None,
+              "r64-k3-high-second-exclusion/evidence/K3NotNineHighSecondAncestry.imported_audit.log": None,
+              "r64-k3-high-second-exclusion/lean/P196/Direct196Nongrowth/K3NotNineHighSecondExclusion.lean": {
+                  "bytes": 8544,
+                  "sha256": "fe9660fd494099c874afa4014f4b939e8202d1e98f5ba7449ad060e382ae72be"
+              },
+              "r64-k3-high-second-exclusion/lean/Audits/K3NotNineHighSecondExclusion.lean": {
+                  "bytes": 3000,
+                  "sha256": "8df228b0deddf8896d38cef9ee1f157a15a2eece5753d8527b65e1fa93b9d1c2"
+              },
+              "r64-k3-high-second-exclusion/objects/P196/Direct196Nongrowth/K3NotNineHighSecondExclusion.olean": None,
+              "r64-k3-high-second-exclusion/evidence/K3NotNineHighSecondExclusion.compile.log": None,
+              "r64-k3-high-second-exclusion/evidence/K3NotNineHighSecondExclusion.official_replay.log": None,
+              "r64-k3-high-second-exclusion/evidence/K3NotNineHighSecondExclusion.imported_audit.log": None,
+              "r64-k3-high-second-exclusion/evidence/run.json": None,
+              "r64-k3-high-second-exclusion-export-manifest.json": None
+          }
+          try:
+              payloads={}
+              missing=[]
+              total=0
+              export_spec={'bytes':export_manifest.stat().st_size,'sha256':hashlib.sha256(export_manifest.read_bytes()).hexdigest()}
+              with zipfile.ZipFile(out,'r') as saved:
+                  names=saved.namelist()
+                  for name,expected in sorted(byte_targets.items()):
+                      meta=export_spec if name==export_manifest.name else manifest['members'].get(name)
+                      if meta is None:
+                          missing.append({'path':name,'reason':'absent_from_preserved_original'})
+                          continue
+                      if type(meta['bytes']) is not int or not 0<=meta['bytes']<=8*1024*1024:
+                          raise RuntimeError('Per-file byte projection bound: '+name)
+                      total+=meta['bytes']
+                      if total>24*1024*1024:
+                          raise RuntimeError('Total byte projection bound')
+                      if expected is not None and meta!=expected:
+                          raise RuntimeError('Frozen source/audit identity mismatch: '+name)
+                      if names.count(name)!=1:
+                          raise RuntimeError('Preserved selected member cardinality: '+name)
+                      info=saved.getinfo(name)
+                      mode=info.external_attr>>16
+                      if info.is_dir() or not stat.S_ISREG(mode) or info.file_size!=meta['bytes']:
+                          raise RuntimeError('Preserved selected member metadata mismatch: '+name)
+                      raw=saved.read(info)
+                      if {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}!=meta:
+                          raise RuntimeError('Preserved selected content mismatch: '+name)
+                      if name not in object_members:
+                          raw.decode('utf-8')
+                      payloads[name]=(raw,mode)
+              index=[]
+              for name,(raw,mode) in sorted(payloads.items()):
+                  count=max(1,(len(raw)+24575)//24576)
+                  rec={'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'chunks':count,'archive_mode':mode,'binary':name in object_members}
+                  index.append(rec)
+                  print('P196_EVIDENCE_JSON '+json.dumps({'kind':'file',**rec},separators=(',',':')),flush=True)
+                  for i in range(count):
+                      chunk=raw[i*24576:(i+1)*24576]
+                      print('P196_EVIDENCE_JSON '+json.dumps({'kind':'chunk','path':name,'index':i,'offset':i*24576,'bytes':len(chunk),'sha256':hashlib.sha256(chunk).hexdigest(),'base64':base64.b64encode(chunk).decode('ascii')},separators=(',',':')),flush=True)
+              print('P196_EVIDENCE_JSON '+json.dumps({'kind':'complete','scope':'POST_PRESERVATION_HIGH_SECOND242_BYTE_PROJECTION','files':index,'expected_paths':sorted(byte_targets),'missing_files':missing,'transport_complete':True,'all_expected_members_present':not missing,'original_inner_archive':{'bytes':out.stat().st_size,'sha256':digest},'recorded_job_status':os.environ['P196_R71_JOB_STATUS'],'projection_native_processes':0,'extractor_network_requests':0,'hosted_same_artifact_downloads':0,'original_provider_acquisition_requests':0,'acceptance_authority':'original_run_json_and_six_stage_receipts_only'},separators=(',',':')),flush=True)
+          except Exception as exc:
+              # A projection error leaves the sealed artifact and native result unchanged.
+              print('P196_EVIDENCE_JSON '+json.dumps({'kind':'projection_error','scope':'POST_PRESERVATION_HIGH_SECOND242_BYTE_PROJECTION','transport_complete':False,'error_type':type(exc).__name__,'message':str(exc),'original_inner_archive':{'bytes':out.stat().st_size,'sha256':digest},'projection_native_processes':0,'extractor_network_requests':0,'hosted_same_artifact_downloads':0,'original_provider_acquisition_requests':0},separators=(',',':')),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f86-k3-high-second-exclusion-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r64-k3-high-second-exclusion-evidence.zip
+          if-no-files-found: error
+          retention-days: 30
