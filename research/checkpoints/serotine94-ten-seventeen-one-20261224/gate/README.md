@@ -1,35 +1,25 @@
-# R94 surviving fourth-four: seven modules, nine endpoints
+# R94 surviving fourth-four: required native target-name repair
 
-This prepared packet verifies exactly seven excluded checkpoint modules through direct official Lean compilation, same-object official checker replay, and nine complete imported-type/axiom audits containing 94 explicit arguments. It does not integrate these sources into the active canonical tree.
+This packet preserves the exact seven fresh modules, nine complete endpoint types, ninety-four explicit audit arguments, and seven genuine original imports of the reviewed seven/nine packet.
 
-## Exact scope
+## Actual original failure and narrow repair
 
-| Order | Module suffix | Endpoints | Explicit arguments |
-| --- | --- | ---: | ---: |
-| 1 | TenSeventeenSixSevenOneNineEightSeventeenIncoming | 1 | 8 |
-| 2 | TenSeventeenSixSevenOneNineTwoSevenSevenTenIncoming | 2 | 17 |
-| 3 | TenSeventeenSixSevenOneNineTwoFourSeventeenFifteenIncoming | 1 | 8 |
-| 4 | TenSeventeenSixSevenOneNineNineNineElevenFourthFourHistory | 1 | 9 |
-| 5 | TenSeventeenSixSevenOneNineElevenGrowthIncoming | 1 | 11 |
-| 6 | TenSeventeenSixSevenOneNineElevenHeadPastClock | 2 | 32 |
-| 7 | TenSeventeenSixSevenOneNineNineNineElevenFourthFourAfterSeven | 1 | 9 |
+Original push run 51777357607, source f5953103152eaae4d21384862eac293b8dcf2973, stopped during accepted-input restoration with KeyError 'name'. The unchanged controller accesses target['name'] when locating per-target acceptance files and assigning native stages. The prior manifest omitted that required field from all seven native target records. Toolchain installation, checker build, and every fresh compile/replay/audit were skipped. No fresh module was accepted; import-postcheck.json remains failed.
 
-## Original input custody
+The correction adds name=module.split('.').pop() to the seven native target records. Removing only those fields recovers the previous native target records exactly. Frozen DATA human labels, all source/audit bytes, nine full types, ninety-four audit arguments, source options, and existing original input identities remain unchanged. The resolved source inventory and its dependency-descriptor pointer are rebound to this same correction.
 
-The seven restored imports are three original canonical-report modules and four original direct-checker modules. Their exact source/object/receipt identities, archives, report keys where genuinely present, and original runtime context are bound by dependency-carriers.json. The original f9 module reuses the existing prefix-foundation carrier and its original canonical report. Incoming9911, FourNineFifteen, and SmallIncomingObstructions reuse their actual successful products from run 51772936476. The other two successful products of that run remain outside this selected closure.
+Actual failed evidence base: 2e543de67118739f53c5d6b1db8087ea95311dd8. Tree: a49954979fcb300de6615b2f85e2434fba4a75e0. The complete original failure intake is 7b83cdb97fbc6125a9dfa4c54eb8b24a3a9f35fe; exact restore receipt 469e2c5b434f12bb0d8752a57683eff229738497 and original full job log adb8cbc7c2846af47f22bd8616f572531cff7a06 remain preserved. The failure archive is retained byte-for-byte by its published descriptor; this preparer did not download it.
 
-The preceding successful evidence commit is d45300f1f86eb0c5f065d5c9dc360d74158bbc8d, tree e68796d4b95174c6e81875f3aacdad5e012a9695. Its full normalized original intake is 894ae7dbbb109fd49f87a691520c4daa7b7bb3fc. Earlier failed-source receipts, null global acceptances, and all historical files remain preserved in ancestry and retained manifest inputs. No dependency is recompiled, replayed, or audited by this packet; no target trace or canonical key is invented.
+## Original custody and unchanged native contract
 
-## Native contract
+The seven original inputs remain three genuine canonical-report modules and four original same-object direct-checker modules. Original f9 uses its existing prefix-foundation carrier, source/object/trace identities and canonical key. Incoming9911, FourNineFifteen and Small reuse genuine products from run 51772936476. Their current failed consumer attempt does not alter or recreate those original acceptances.
 
-Each fresh target is compiled once with strict warnings, checked by the pinned official checker against that same object, and audited for its exact intended imported types and axioms. The unchanged per-process limits are one CPU, one Lean thread, 8 GiB address space, 64 MiB stack, and 1200 seconds. The workflow keeps its 355-minute job and 305-minute native-stage bounds. Lean 4.19 and the original checker commit, source parser, policy file, and publisher are unchanged.
+The runner changes only its comparison-base literal. The workflow changes only BASE_COMMIT and the expected manifest digest. All helpers, strict warnings, import guards, source triggers, runtime/checker pins, parser, policy and same finite publisher remain unchanged. Caps remain one CPU/thread, 8 GiB address space, 64 MiB stack, 1200 seconds per native process, 355 minutes per job and 305 minutes for the native stage. Accepted inputs receive zero rebuilds, replays or audit reruns.
 
-Original archive/member and receipt validation finishes before new proof processes. Completed module acceptances survive a later failure; failed and unattempted targets retain their actual status. The same finite publisher preserves complete evidence on the existing finite branch with nonforce publication. Historical prose inside the unchanged publisher policy describes an earlier packet; the current manifest, registry, and this README define this seven/nine scope.
+## Reviewable prepared controls
 
-## Prepared controls and excluded context
+Minimal CORE: 3f1eb6706491a7b88842d984cc40d73d618521d0. Root exact metadata repair: b355dad6486f17815607e024201e07502e0be377. Independent 18-check repair review: d6b0623ca267420a730ce6b712954097c42fb515. The full reversible source-inventory/dependency/runner delta and prior completed CORE/FINAL reviews are bound by this packet.
 
-CORE: 2140dc1dd7db68c3a9912ba2c7c946601cc818f4. Root CORE review: 228092c057542bdb1965c5c5de067ef012dfc564. Independent CORE review: a55df3a4ca13de7e1cc9cdde7c89b409e5051b38. Source-review and complete type bindings are explicit in the final-bindings record.
+All 559 previous manifest pins are retained except the two active runner/dependency replacements. The new manifest has 590 pins. The complete 502-entry checkpoint57 overlay remains excluded research context. Candidate/ref/launch authority stays with root; no launch or new proof process occurred during preparation.
 
-All 517 earlier manifest file pins are retained except the three declared active controller replacements. The new manifest contains 559 pins. The complete 476-entry checkpoint56 overlay is excluded research context; it does not add targets or accepted imports. The actual native comparison base remains the successful evidence commit above, not checkpoint56.
-
-The seven fresh object, receipt, replay, and acceptance fields are null at preparation. Final review and activation belong to the parent. This preparation performs no native proof processes, ref changes, tree changes, or launches. TARGET_ONLY acceptance cannot be reported as canonical active integration. P196 remains unresolved.
+Fresh target objects, receipts and acceptances remain null. Only TARGET_ONLY acceptance may follow a genuine successful run; canonical active integration remains a separate blocked gate. P196 remains unresolved.
