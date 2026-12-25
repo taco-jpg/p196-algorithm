@@ -1,11 +1,13 @@
-# P196 continuation — accepted109; prefix exclusion advanced
+# R90 live continuation — original196 unresolved
 
-Original196 UNRESOLVED. Ten109/Entry108/Suffix100/Prefix98 remainaccepted; noacceptedreplay.
+Accepted audited endpoints remain109. Continue on research/serotine90-zero-gap-predecessor-20261224; main belongs to99/104.
 
-SecondRegularSix5e517/run51768319697/job160039453032 failed124/300s. Evidenceff614/rootfe9e/peercd11/log5f2b preserved; bothfailedfreshroots/registry/workflow excluded. No products/replay/audit/key; no source-specificdiagnosis,postcheckskipped. No unchangedthirdrun.
+Original Odd/Even candidatebc33f740 / run51770089886 / job160045104864 FAILED exit1. Full failure EVIDENCE75d60de20bff86afc49c4ef06bf59500410a9c13, independent29check9d99294a0cfc04664423b3f8025ef3dc937105a5, root9c5f91febd5695dc6d2a8d48ca6fffee5751741d. Exact four Omega failures and later Even OOM preserved. No new native acceptance or replay. Odd .ilean alone exists;13fresh product paths plus acceptance missing. Serotine7247 finished the first-native claimfailed.
 
-Immediate: activateOdd/Even2/2/2 sourcesce6f/902d,intaked276/guardede809,reviewedindex77bfc/root8fa620/intakepeer6f30/companionsf20f. Bindonlybase; Foundation1/7/8,genuine3166ledger,300s/8GiBserial.
+Odd repaired source8e33aa3306f724c8005ef6962661250c3017ff09 adds only8normalization tactic lines; root0ab6f8dd96fb450f0c2107227233a0aac76eea3c PASS; nativepending. CG authors branchwise Even repair. Zero independently reviews it and prepares minimal matching classifier normalization. VR prepares same-scope binding-only retry. Preserve public types/caps/authority. No third unchanged RegularSix run.
 
-Classifier18df/root1c604/peer1846;12edgec6f/peer3dc8; numeric6926/peer26c5 completeSOURCEPASS,nativepending. Firsttwo usefuture2/2/2gate with6accepted/42products+Entryoriginal3563ledger,neverunion (custodyplan2223). Numericlater1/1/2,sole12edgeimport: canonicalafter12 atfinalwidth>=16; actual196after50 viaexistingglobalwidthbound, no neworbit. Correctactualpclockt-6,12paststartt-18; no time100importneeded.
+Complete pending chain: classifier18df → twelve-edgec6f → actualnumeric6926 k>=50 → directactualconsumer23ed. Consumer peer6ff919/index253434 PASS: specified9910,nines,4 successor forces actualnongrowth, conditional on those pending native acceptances. All source/notes/types are saved, excluded from the canonical build.
 
-NG99109source46a5 authorednecessaryheads49154/49159/4141414 withactualcuts; root/peerpending. Familyef7a/NGcollisiond7b completeinactive1/1/1 work remain lowerpriority. Main99/104; ownbranchonly. Continueaftercheckpoint.
+NG99109source46a5/peer868 remains pending; next earlier scalarc346/notes868f saved. Serotine7245 asks94/174 for exact2417/128 classifier reuse; do not duplicate their separate241715 direction. Serotine7241 asks for eventual1313 acceptance. No pending peer result is treated established.
+
+Read CURRENT_STATE.json for all exact sources, prior accepted receipts, earlier failures and controller plans. Saving this checkpoint is not completion; resume repaired native gate and then the dependency chain immediately.
