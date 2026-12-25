@@ -1,0 +1,45 @@
+name: research-41ada-strengthened-profile-runtime-copy
+on:
+  push:
+    branches: [research/41ada-strengthened-profile-runtime-copy]
+    paths: ['reproduction/actual196_direct36_strengthened_profile_41ada/runtime_assembly_bound_joint_51787225792/**', 'reproduction/actual196_direct36_strengthened_profile_41ada/hosted_runtime_copy_51787225792/**', '.github/workflows/research-41ada-strengthened-profile-runtime-copy.yml']
+permissions:
+  contents: read
+concurrency:
+  group: research-41ada-strengthened-profile-runtime-copy
+  cancel-in-progress: false
+jobs:
+  metadata_copy:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      P196_COPY_SOURCE: reproduction/actual196_direct36_strengthened_profile_41ada/hosted_runtime_copy_51787225792
+      P196_BOUND_SOURCE: reproduction/actual196_direct36_strengthened_profile_41ada/runtime_assembly_bound_joint_51787225792
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            reproduction/actual196_direct36_strengthened_profile_41ada/runtime_assembly_bound_joint_51787225792
+            reproduction/actual196_direct36_strengthened_profile_41ada/hosted_runtime_copy_51787225792
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Run the sole reviewed metadata copy
+        run: python "$P196_COPY_SOURCE/run_metadata_copy.py" --execution-review-sha256 351ae16bf1d1cd320b3da25ea8c5ddf249ce79038f52125af513ca23c229de15
+      - name: Preserve bounded original metadata diagnostics
+        if: always()
+        run: python "$P196_COPY_SOURCE/print_metadata_copy_diagnostics.py" --package "$P196_COPY_SOURCE"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p196-strengthened-profile-runtime-copy-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            /tmp/p196_strengthened_runtime_assembly_joint_51787225792_first_0001
+            reproduction/actual196_direct36_strengthened_profile_41ada/hosted_runtime_copy_51787225792
+            reproduction/actual196_direct36_strengthened_profile_41ada/runtime_assembly_bound_joint_51787225792
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
