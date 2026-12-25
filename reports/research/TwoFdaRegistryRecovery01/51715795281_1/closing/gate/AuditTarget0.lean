@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkFourteenTenPredecessors
+#print axioms NeutralNineCap.EightBulkFourteenTenPredecessors.returning_full_fourteen_ten_predecessor_options
+#print axioms NeutralNineCap.EightBulkFourteenTenPredecessors.returning_cap_fourteen_ten_predecessor_options
