@@ -1,0 +1,117 @@
+import P196.Direct196Overflow.ZeroGapBSecondActual
+
+/-!
+The zero four-digit middle is transported to the SAME actual second
+predecessor, retaining its accepted prefix language and complete successor
+identity. The generic zero-interval inverse is consumed from DecimalZeroGap.
+The finite prefix controls make no claim of actual196 orbit membership.
+-/
+
+namespace P196Research57.BWideZeroMiddleAncestry
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open Direct196Overflow
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The full original wide-B tuple with its zero middle forces an exact
+zero-or-nine middle on the SAME second predecessor, with both boundary bits. -/
+theorem actual_second_zero_middle_cases
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 110 ≤ t) (_hm : 4 ≤ m)
+    (hml : m+4 ≤ L) (_hwide : 2*m+10 ≤ L)
+    (_hcan : Canonical (orbit 196 t) d L)
+    (_hov : carry (columnSum d L) L = 1)
+    (_hfirst : ∀ s, s ≤ t → ¬ Palindrome (orbit 196 s))
+    (_hpal : Palindrome (orbit 196 (t+1)))
+    (_hp : wordPrefix (columnSum d L) (m+4) = ZeroGapB.target m 11)
+    (he : Canonical (orbit 196 (t-1)) e L)
+    (_hce : carry (columnSum e L) L = 0)
+    (hsource : wordPrefix (columnSum e L) (m+4) = ZeroGapB.source m)
+    (hL : L = 2*(m+4)+4)
+    (hzero : wordPrefix (fun i => columnSum e L (m+4+i)) 4 = [0,0,0,0]) :
+    ∃ (f : Nat → Nat) (w : List Nat),
+      Canonical (orbit 196 (t-2)) f L ∧
+      carry (columnSum f L) L = 0 ∧
+      w ∈ ZeroGapBSecond.language m ZeroGapBSecond.State.s11 ∧
+      wordPrefix (columnSum f L) (m+4) = 2 :: 17 :: w ∧
+      (∀ i, i < L → output (columnSum f L) i = e i) ∧
+      (∀ i, i < L → nextColumns (columnSum f L) L i = columnSum e L i) ∧
+      ((carry (columnSum f L) (m+4) = 0 ∧
+        carry (columnSum f L) (m+4+4) = 0 ∧
+        wordPrefix (fun i => columnSum f L (m+4+i)) 4 = [0,0,0,0]) ∨
+       (carry (columnSum f L) (m+4) = 1 ∧
+        carry (columnSum f L) (m+4+4) = 1 ∧
+        wordPrefix (fun i => columnSum f L (m+4+i)) 4 = [9,9,9,9])) := by
+  obtain ⟨f, hf, hcf, w, hw, hpf⟩ :=
+    ZeroGapBSecondActual.previous_source_prefix (t-1) L m e
+      (by omega) he hml hsource
+  rw [show (t-1)-1=t-2 by omega] at hf
+  let r := m+4
+  let P := columnSum f L
+  have ha : Admissible L P := NormalizationBridge.canonical_admissible _ _ _ hf
+  have hrl : r+4 ≤ L := by dsimp [r]; omega
+  have hnext := canonical_next_no_overflow (orbit 196 (t-2)) f L hf hcf
+  change Canonical (orbit 196 (t-2+1)) (output P) L at hnext
+  rw [show t-2+1=t-1 by omega] at hnext
+  have hdigits : ∀ i, i < L → output P i = e i :=
+    (SevenColumnKernel.PalindromeBridge.canonical_unique hnext he).2
+  have hcols : ∀ i, i < L → nextColumns P L i = columnSum e L i := by
+    intro i hi
+    simp only [nextColumns, hcf, if_true, columnSum, reflected]
+    rw [hdigits i hi, hdigits (L-1-i) (by omega)]
+  have hezero (i : Nat) (hi : i < 4) : columnSum e L (r+i) = 0 := by
+    have h := ZeroGapBWhole.prefix_value
+      (fun j => columnSum e L (r+j)) 4 [0,0,0,0] hzero i hi
+    have hic : i=0 ∨ i=1 ∨ i=2 ∨ i=3 := by omega
+    rcases hic with rfl | rfl | rfl | rfl <;> simpa using h
+  have hboth : ∀ i, r ≤ i → i < r+4 →
+      output P i = 0 ∧ DecimalZeroGap.backOutput P L i = 0 := by
+    intro i hia hik
+    have hind : r+(i-r)=i := by omega
+    have hz : nextColumns P L i = 0 :=
+      (hcols i (by omega)).trans
+        (by simpa only [hind] using hezero (i-r) (by omega))
+    exact DecimalZeroGap.next_zero_no_overflow P L i hcf hz
+  have hmiddle := DecimalZeroGap.simultaneous_zero_interval P L r 4
+    ha (by decide) hrl hboth
+  have hout0 := (hboth r (by omega) (by omega)).1
+  have hout3 := (hboth (r+3) (by omega) (by omega)).1
+  have hbound0 := carry_bounded P L ha.2.2.1 r (by omega)
+  have hbound3 := carry_bounded P L ha.2.2.1 (r+3) (by omega)
+  have heq0 := column_equation P r
+  have heq3 := column_equation P (r+3)
+  rw [show (r+3)+1=r+4 by omega] at heq3
+  refine ⟨f, w, hf, hcf, hw, hpf, hdigits, hcols, ?_⟩
+  rcases hmiddle with hz | hn
+  · have hp0 := hz r (by omega) (by omega)
+    have hp1 := hz (r+1) (by omega) (by omega)
+    have hp2 := hz (r+2) (by omega) (by omega)
+    have hp3 := hz (r+3) (by omega) (by omega)
+    left
+    refine ⟨by omega, by omega, ?_⟩
+    change [P r,P (r+1),P (r+2),P (r+3)]=[0,0,0,0]
+    rw [hp0, hp1, hp2, hp3]
+  · have hp0 := hn r (by omega) (by omega)
+    have hp1 := hn (r+1) (by omega) (by omega)
+    have hp2 := hn (r+2) (by omega) (by omega)
+    have hp3 := hn (r+3) (by omega) (by omega)
+    right
+    refine ⟨by omega, by omega, ?_⟩
+    change [P r,P (r+1),P (r+2),P (r+3)]=[9,9,9,9]
+    rw [hp0, hp1, hp2, hp3]
+
+/-- Two exact paths in the already accepted prefix language have different
+middle input carries. Neither path is asserted to occur on the196 orbit. -/
+theorem prefix_language_has_both_middle_carries :
+    [14,4,4,14,17,2] ∈ ZeroGapBSecond.language 4 ZeroGapBSecond.State.s11 ∧
+    carry (fun i => [2,17,14,4,4,14,17,2].getD i 0) 8 = 0 ∧
+    [14,9,9,4,7,12] ∈ ZeroGapBSecond.language 4 ZeroGapBSecond.State.s11 ∧
+    carry (fun i => [2,17,14,9,9,4,7,12].getD i 0) 8 = 1 := by
+  decide +kernel
+
+end P196Research57.BWideZeroMiddleAncestry
+
+#print axioms P196Research57.BWideZeroMiddleAncestry.actual_second_zero_middle_cases
+#print axioms P196Research57.BWideZeroMiddleAncestry.prefix_language_has_both_middle_carries
