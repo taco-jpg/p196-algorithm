@@ -1,39 +1,39 @@
-# P196 checkpoint72
+# P196 continuation — checkpoint73
 
-P196 remains undecided. Ordinary196 entry is unproved. Original W20/scalarT240, independent b=0/80/160, the SAME physical rows/carries and actual239-to-0 edge remain unchanged.
+P196 is UNDECIDED. The original ordinary196 entry bridge remains unproved. Preserve the original W20/scalarT240 specification, independent offsets0/80/160, SAME rows and carry witnesses, and closing239→0 edge. Source review is not native acceptance.
 
-## Actual mathematical source progress
+## Actual native execution
 
-A1Backward source4a37fcc5f7fd23cae58231d0e1b16a5c7ecf7ad9 now has full independent PASS13b7658e58e0d3a2d92adce79c262f4eb51910d6 and final72cbf5ffb52d0eabb2e24d5695243c5db46cc553. It retains all three paired21/22 histories.
+The frozen34-module/44-endpoint gate is active at source576eb99ee028459eeb21fe38e5268fd9391ec326, tree5dd4618c9d163830ab8beeefc8e4e3506957e209, branch ci/494839-w23-post14-34. Run51787931614/job160102310899/attempt1 was in progress when recorded. Runtime_setup is the sole outcome and custody owner. Root performed only ready=false→true and the dependent workflow INPUTS digest, following independent closed review706374bcbd0b1a55997b4142601d453d0ede1677 (106 checks, no source blockers). Activation receiptf1dfee395c51eae67cfd579e8b7c54334678dd78 records the exact expected lease and successful ref readback.
 
-New original20 leaf source914e7feb1dfbd8fccd96cd7f9fb43a2d5b275f95, manifesteadc1c8f318830cf2ea31077a551b3054e18f4e6, has generic endpoint Terminal20ThreeTwelveNineTwoCut.caps_phase20_prefix_ne_three_twelve_nine_two. Original caps alone exclude actual20.take7=[12,15,9,3,12,9,2]. All actual19 inverse branches are retained before the same18/17/16 contradiction. Source complete, frontier independent review pending, native pending.
+Reuse31 preserved successful objects, compile only3 repaired/blocked modules, then perform34 first canonical SAME-object replays and44 axiom audits. All81 mandatory hosted fixture cases precede native work. Genuine accepted foundations remain157;188 is the accepted-plus-unreplayed preserved-object total. Ledger6605→6639 only on actual complete success. Limits6GiB/1200s are unchanged. Do not infer acceptance from source reviews, activate another run, reacquire an original archive, recompute its original keys, or repeat a successful compile/accepted replay.
 
-New A1 consumer source1eae59c633b2251d3efb5d3cf8faf5a80737f6be, pending manifesteea7abc3e0925de8c109457208c88f91bc23cb54, has full root source-review PASS050ba2f5261ddf508381fea167fbea8c8ee215b8. Its generic actual21.take6=[9,5,13,6,2,12] obstruction derives width7 and the SAME20 forbidden prefix, then invokes the new leaf. The thin originalA1 endpoint keeps only:
-- Q21[9,5,13,6,7,7,2],H215/H216/H217=0/0/0,Q22[18,11,6,13,14,14,4].
-- Q21[9,5,13,6,7,7,6],carries0/0/1,Q22[18,11,6,13,14,14,13].
-Semantic is formalizing the first remaining seventh2 arm using an actual moving-nine obstruction. It is not yet claimed excluded here.
+Original12 permanent custody remains1c6a5c0596eac98abcf10da0dc0df16d02997f0f, exact656 files, root reviewb727191646a78182d82e18af466d1201eef04577. All prior6+13+12 costs stay attached to their actual objects. Prior failure/recovery details are preserved in checkpoint72 and CURRENT_STATE.
 
-New A3 selected R6/eighth4 ninth sourcefb303ab6a87c3159196d626f79b8ed1d496a7ff8, manifest1ad3c026a56295f864cb0199e877fa533f81559a, endpoint Terminal31AThirdFourNinth.caps_phase31_ten_nine_thirteen_A_third_six_four_ninth_history, derives actual20 ninth9/H2090 or18, width>=10, and21 eighth16/H2181. Five complete helpers and the saved b5ae scalar are exact; the actual adapter is new. An author correction restored the three namespace opens and maxRecDepth10000, leaving all seven declarations unchanged. Original e59a source/72c027 manifest/supports are archived. Full review and native pending.
+## New completed source work
 
-Root also tested the next shrinking observed-prefix cone. The corrected depth10 original20-to53 relaxation is NONEMPTY. The actual program, all computed edge layers, one coherent witness and its complete Lean observed-edge witness source are preserved under phase31-a-third-four-ninth/probe/. This is a failure of that relaxation to exclude the selected branch, not a cap construction, ordinary196 orbit or P196 counterexample. The first experimental guessed26 prefix was corrected to actual[17,5,1,12,3,4]; no conclusion uses the rejected guess. ObservedPrefixControl.lean.txt is not in the canonical inventory and remains uncompiled.
+Original20 generic cut914e7feb1dfbd8fccd96cd7f9fb43a2d5b275f95 now has full independent reviewfe812b643fd4710b112ab46b765e65cc61cd7b9a and final descriptor289a06ed97f45a272ed44d72d83baeef9943c4f0. It excludes Q20.take7=[12,15,9,3,12,9,2] on original caps. All three actual19 histories are retained before the earlier16–18 argument. Source16 coefficient0 does not silently choose H16(7).
 
-Frontier's disjoint R5 argumente87a67fef834d9675d80aa7bb4046a6720e0c766 further pairs actual21–27 eighth/seventh data, excludes23eighth18/H2380 and forcesH2571 in23eighth14. Actual adapter in progress. Do not duplicate this direction.
+The unchanged A1 two-prior consumer1eae59c633b2251d3efb5d3cf8faf5a80737f6be now has descriptor56a2c00ee480fb6c94d75558ec5a873f51183659 binding that reviewed original20 dependency.
 
-## Native verification and completed preservation
+New Terminal31AFirstUniquePriorHistory source85c545af7b1678f262d10cb6a9a10cd48ecca628, finala4e2c5e837cb63f78417e09dc5a3dc8f94571b0d, root reviewbacbdb6856107bb75009bff7f40d5c820a78d1e5, removes original21 prefix[9,5,13,6,7,7,2] with H21(7)=0 using the accepted moving-nine API on the SAME original20→21 edge at depth8. Width8 is derived internally. Its original A1 consumer now retains Q21.take7=[9,5,13,6,7,7,6], carries H21(5,6,7)=(0,0,1), and Q22.take7=[18,11,6,13,14,14,13]. It adds neither H26(6) nor H22(7) assumptions. This is not a whole-A1 exclusion.
 
-The original34/44 run51777016586 remains a failed prebuild:14 invocations,12 successful new objects,2 source errors,1 blocked complement,0 canonical runs. Two exact repaired sources are ea4d01512a36a2d2052923c854adf6d1e9191edd andbb75a059adc3bdb26d889337a4f5b2bd39344cfa, each full source-reviewed.
+A3 selected R6/eighth4 ninth sourcefb303ab6a87c3159196d626f79b8ed1d496a7ff8 now has final934df62743e62d046ea3ef182ceb7d6b0547e27d and independent reviewe041fe9ab2a6ad41a0eca9d95c805fecaea0a8b2. Actual20 ninth is9 with H20(9)=0, or18; actual21 eighth16/H21(8)=1; width≥10 follows from the original20 tail. No branch exclusion is claimed.
 
-Publication recovery2 run51783800148/job160089137308/sourcea5c6b1712c47d7880b5740b913943842b5beaeab SUCCEEDED. Original permanent custody is commit1c6a5c0596eac98abcf10da0dc0df16d02997f0f/tree db04c8420f857b9747b3e671194eedaf37fbfb76/ownedtree05c21f38d8ff3554695bbdd0e489f70e69c104e7. Exact656 files, original manifestd8d58ce4cd49be5b5affe35ec7da4d44289655b8. Earlier260 readbacks reused;396 completed. No original archive reacquisition, inner pass, key recomputation or native repetition. Original403 cause remains unknown; preceding33a161 local mapping failure remains recorded.
+All these new source scripts are UNCOMPILED/UNREPLAYED. Their source review and actual native status remain separate. Frozen34 is unchanged. Runtime has mapped the later minimal A1/A3 closure; exact85c545 extends the previously mapped24-module closure by one module/two endpoints. Existing24 source/import records need not be reread.
 
-Final current12 intakec1176b1545ddfe15574e77226cd98bad3b9852e1, final31 object/import guardfa659ba5d332efe7a8bd2ee878981434a9bd5521 and root scoped custodyb727191646a78182d82e18af466d1201eef04577 bind188 objects:157 accepted foundations plus31 original unreplayed successes from6+13+12 origins. All176 prior records and all31 original costs remain exact.
+## Incomplete actual mathematical work
 
-The frozen same34/44 continuation has final REPAIR2 map54ba719dcaa27c6cfbcfa4427326281b85695835, selective fragment3c37908854e6bb043b21ae1d959078ec53681142 and source stagec2cb81be991ecef2a73277ef20c9fe79aaeb323c/tree8f93eb8e2ff355f726e9a140291c451bf5178ee9. Only two repairs, two reports and REPAIR2 changed from1c6a. Final constant-only driver/producer/fixture binding reviews remain underway. Runtime owns the map and actual outcomes. Root alone activates refs. Preserve31 successful objects, build only three remaining targets, then34 first SAME-object canonical replays/44 endpoint audits. Ledger6605->6639 only after actual success; limits6GiB/1200s unchanged; same81 hosted checks required.
+Semantic owns the surviving A1 seventh6/H21(7)=1 branch. Actual saved argumente3417b8f43ed65a88adb39cc1ccf8868c72f8ff2 derives a seven-case actual23–25 history and six-case21–23 eighth history, preserving unspecified H26(6). Original-row Lean adapters are in progress.
 
-## Recovery ownership and pending work
+Frontier owns the R5 eighth13/14/17/18 refinement. Saved argumente87a67fef834d9675d80aa7bb4046a6720e0c766 remains available; a complete actual-row adapter is in progress. Do not duplicate this lane.
 
-Root: activate the exact reviewed same34 gate; finish checkpoint/publication; continue A3 selected R6/eighth4 actual-row restrictions only where the new observed control does not already show the relaxation insufficient.
-Semantic: A1 seventh2 actual moving-nine cut, then remaining seventh6 history.
-Frontier: native final binding priority, original20 full review, A3 ninth full review, R5 actual refinement.
-Runtime: original custody is complete; final exact same34 bindings, sole outcome observation, then minimal new A1/A3 dependency closure. Do not expand the frozen34 cohort or repeat accepted work.
+Root owns R6/eighth8 or9. PARTIAL.lean.txt7aed16f6e172c16289f97d05c0152d61faafcf92 contains six exact structural helpers and three complete new scalar proofs. Argumentcc4d2ff61ddd6cc5d7ff719097cf1dd4ab612c28 records the actual-row obligations still to author. The intended result gives three correlated original21/22 eighth histories, original20 ninth0/9/1/10, and width≥10 without selecting the first two H22(8) values. This draft is excluded from the canonical source inventory.
 
-Inventory136 modules/groups,186 endpoints,408 canonical previews is source inventory. All new research sources retain their separate native-pending status. The verified source tree is unchanged by this checkpoint.
+The saved A3 R6/eighth4 observed-prefix controls at depths10 and11 remain NONEMPTY. They are observed-chain relaxations, not actual cap realizations or196 counterexamples. Do not repeat those same controls or claim an exclusion. The complete depth10 program/results/Lean witness are in checkpoint72.
+
+## External coordination boundaries
+
+The direct OuterSix53/OuterFifth53 sources in issue481 are still native-pending; their stronger pair exclusions may matter after verification. Root requested exact source pins/acceptance ownership rather than duplicate finite checks. Manager82 prefix11 endpoint requires an actual Canonical(orbit196 s) witness; it cannot be inserted into arbitrary W20 caps without a bridge. Original196 entry remains open.
+
+Root alone mutates refs. Continue productive source mathematics while runtime observes the one gate. Checkpoint after substantive advancement or15–20min; keep complete actual drafts and exact errors outside the verified tree. Source inventory137 modules/groups,188 endpoints,411 canonical previews is not an acceptance count.

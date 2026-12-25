@@ -10,4 +10,4 @@ Independent full source/math/API/metadata review by root: 050ba2f5261ddf508381fe
 
 Original pending descriptor eea7abc3e0925de8c109457208c88f91bc23cb54 和 original report fda163da14e79e255e09acb63f8de8d78b0bdb92 are preserved without changes. The source, registry, helper identity 和 mathematical argument remain exact.
 
-The original20 leaf914e remains separately source-review/native pending. Whole-A1 exclusion, native compilation, replay, endpoint audit 和 acceptance are not claimed.
+The unchanged original20 leaf914e now has full independent source PASS fe812b643fd4710b112ab46b765e65cc61cd7b9a, with final descriptor 289a06ed97f45a272ed44d72d83baeef9943c4f0; all native compilation/replay obligations remain pending. Whole-A1 exclusion, native compilation, replay, endpoint audit 和 acceptance are not claimed.
