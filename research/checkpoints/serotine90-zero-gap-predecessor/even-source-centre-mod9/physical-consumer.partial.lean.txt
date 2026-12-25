@@ -1,0 +1,69 @@
+/-- Preserve the SAME accepted first-exit witness and all existing clauses;
+exclude its even original source centre using complete-value nondivisibility. -/
+theorem physical_four_marker_even_source_centre_excluded_mod_three
+    (q : Nat → Nat) (L j : Nat) (ha : Admissible L q)
+    (h0 : q 0 = 9) (h1 : q 1 = 9) (h2 : q 2 = 10) (h3 : q 3 = 9)
+    (hj0 : 6 ≤ j) (hj : j < L-4) (hx : q j ≤ 8)
+    (hpre : ∀ i, 4 ≤ i → i < j → q i = 9)
+    (hfour : q j = 4) (hnot3 : ¬ 3 ∣ DecimalDigits.value q L) :
+    let g := nextColumns q L
+    let W := nextWidth q L
+    let e := nextColumns g W
+    let N := nextWidth g W
+    carry e N = 0 →
+    carry (nextColumns e N) N = 0 →
+    carry (nextColumns (nextColumns e N) N) N = 0 →
+    (∀ i, i < N → nextColumns (nextColumns (nextColumns e N) N) N i ≤ 9) →
+    e (j+1) = 4 →
+    ∃ v, j+2 ≤ v ∧ 2*v ≤ L ∧ e v ≠ 9 ∧
+      (∀ i, j+2 ≤ i → i < v → e i = 9) ∧
+      (∀ i, j+2 ≤ i → i ≤ v → State21Ports e N i) ∧
+      (∀ i, j+2 ≤ i → i < v →
+        nextColumns e N i = 9 ∧
+        nextColumns (nextColumns e N) N i = 9 ∧
+        nextColumns (nextColumns (nextColumns e N) N) N i = 9) ∧
+      (e v = 14 ∨ e v = 17 ∨ e v = 18) ∧
+      (∀ i, j+1 ≤ i → i < v → g i = 9) ∧
+      (∀ i, j+2 ≤ i → i ≤ v → carry g i = 1 ∧ carry g (W-i) = 0) ∧
+      (∀ i, j ≤ i → i < v →
+        q i = (if (i-j)%2 = 0 then 4 else 5)+9*carry q (i+1) ∧
+        carry q (i+1) = carry q (L-i)) ∧
+      (carry g (v+1) = 0 ∧ e v = g v+10 ∧
+        (g v = 4 ∨ g v = 7 ∨ g v = 8)) ∧
+      carry q v = carry q (L-v+1) ∧
+      g v+10*carry q (v+1) =
+        q v+(if (v-1-j)%2 = 0 then 4 else 5)+carry q (L-v) ∧
+      SourceExitSupport (if (v-1-j)%2 = 0 then 4 else 5)
+        (g v) (q v) (carry q v) (carry q (L-v)) (carry q (v+1)) ∧
+      (L = 2*v+2 → (v-1-j)%2 = 1 ∧
+        (q v = 2 ∨ q v = 11) ∧ EvenSourceCentreProfile e N v) ∧
+      L ≠ 2*v+2 := by
+  dsimp only
+  let g := nextColumns q L
+  let W := nextWidth q L
+  let e := nextColumns g W
+  let N := nextWidth g W
+  let h := nextColumns e N
+  let k := nextColumns h N
+  let m := nextColumns k N
+  change carry e N = 0 → carry h N = 0 → carry k N = 0 →
+    (∀ i, i < N → m i ≤ 9) → e (j+1) = 4 → _
+  intro hc0 hc1 hc2 hsmall hnext
+  obtain ⟨v, hv0, hvL, hvNon, hstripE, hports, hstripHKM, hcases,
+      hstripG, hgports, hstripQ, hgexit, hqmatch, heq, hsupport, hcentre⟩ :=
+    ZeroGapMarkerState21EvenSourceCentre.physical_four_marker_even_source_centre_exit
+      q L j ha h0 h1 h2 h3 hj0 hj hx hpre hfour
+      hc0 hc1 hc2 hsmall hnext
+  refine ⟨v, hv0, hvL, hvNon, hstripE, hports, hstripHKM, hcases,
+    hstripG, hgports, hstripQ, hgexit, hqmatch, heq, hsupport, hcentre, ?_⟩
+  intro hL
+  obtain ⟨hparity, hmiddle, _⟩ := hcentre hL
+  have hres : DecimalDigits.value q L % 9 = 6 :=
+    even_source_centre_value_mod_nine q L j v hj0 hv0 hL ha.2.2.2.1
+      h0 h1 h2 h3 hpre (fun i hi hiv => (hstripQ i hi hiv).1)
+      hparity hmiddle
+  have hres3 := congrArg (fun n : Nat => n % 3) hres
+  rw [Nat.mod_mod_of_dvd _ (by decide : 3 ∣ 9)] at hres3
+  have hzero : DecimalDigits.value q L % 3 = 0 := by
+    simpa only [Nat.reduceMod] using hres3
+  exact hnot3 (Nat.dvd_of_mod_eq_zero hzero)

@@ -1,0 +1,121 @@
+name: Verify Serotine90 seven marker nearest centre
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-seven-marker-nearest-centre-exact-source
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Require both successful producers and exact SevenCentre scope
+        id: input_pins
+        run: |
+          python3 -B - <<'PY'
+          import importlib.util, json, os, re
+          from pathlib import Path
+          packet=Path('research/checkpoints/serotine90-zero-gap-predecessor/seven-marker-nearest-centre')
+          m=json.loads((packet/'candidate-inputs.json').read_text())
+          spec=importlib.util.spec_from_file_location('seven_centre_intake',packet/'restore_inputs.py')
+          assert spec is not None and spec.loader is not None
+          t=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(t)
+          t.require_seven_producer_pins()
+          t.require_seven_target_pins()
+          assert isinstance(m['base_commit'],str) and re.fullmatch('[0-9a-f]{40}',m['base_commit'])
+          assert len(m['targets'])==1 and len(m['endpoints'])==2
+          assert [row['module'] for row in m['targets']]==t.TARGET_MODULES
+          assert m['endpoints']==t.ENDPOINTS
+          assert m['expected_fresh_modules']==m['expected_fresh_replays']==1
+          assert m['expected_audited_endpoints']==2
+          assert m['expected_imported_project_modules']==27
+          assert len(m['accepted_dependencies'])==27 and len(m['ownership_file_blobs'])==31
+          assert m['accepted_dependencies']==t.SEVEN_KEYS
+          assert m['dependency_donors']==t.SEVEN_DEPENDENCY_DONORS
+          for target in m['targets']:
+              module=target['module']
+              assert target['source_git_blob']==t.TARGET_BLOBS[module]
+              assert target['imports']==t.TARGET_IMPORTS[module]
+              assert target['endpoints']==t.TARGET_ENDPOINTS[module]
+          donors=t.seven_donor_metadata()
+          assert m['donors']==donors
+          by_tag={d['tag']:d for d in donors}
+          assert len(donors)==2 and set(by_tag)=={'nonempty','centre'}
+          nonempty=by_tag['nonempty']
+          centre=by_tag['centre']
+          assert nonempty['expected_fresh_modules']==nonempty['expected_fresh_replays']==2
+          assert nonempty['expected_audited_endpoints']==3
+          assert nonempty['accepted_replay_keys']==t.NONEMPTY_ACCEPTED
+          assert set(nonempty['source_git_blobs'])==set(t.NONEMPTY_PRODUCER_MODULES)
+          assert centre['expected_fresh_modules']==centre['expected_fresh_replays']==1
+          assert centre['expected_audited_endpoints']==1
+          assert centre['accepted_replay_keys']=={t.MARKER_CENTRE:t.CENTRE_ACCEPTED_KEY}
+          authority=t.load_centre_authority()
+          assert centre['id']==authority.PRODUCER_ARTIFACT_ID
+          assert centre['run_id']==authority.PRODUCER_RUN_ID
+          assert centre['zip_bytes']==authority.PRODUCER_ZIP_BYTES
+          assert centre['sha256']==authority.PRODUCER_ZIP_SHA256
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('BASE_COMMIT='+m['base_commit']+'\nEXPECTED_PARENT='+m['base_commit']+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('nonempty_name='+nonempty['name']+'\nnonempty_run='+str(nonempty['run_id'])+'\n')
+          print('Exact SevenCentre 1/2 scope; successful Nonempty 2/3 and original Centre 1/1 authority required.')
+          PY
+      - name: Check exact new source additions and unchanged canonical controls
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/seven-marker-nearest-centre/preflight.py
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download the original successful Nonempty producer
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.input_pins.outputs.nonempty_name }}
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: ${{ steps.input_pins.outputs.nonempty_run }}
+          path: ${{ runner.temp }}/serotine90-seven-marker-nearest-centre-nonempty-donor
+      - name: Download and authenticate the complete original Centre ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/seven-marker-nearest-centre/download_original.py "$RUNNER_TEMP/serotine90-seven-marker-nearest-centre-centre.zip"
+      - name: Restore 27 accepted inputs without compiling or replaying them
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/seven-marker-nearest-centre/restore_inputs.py "$RUNNER_TEMP/serotine90-seven-marker-nearest-centre-nonempty-donor" "$RUNNER_TEMP/serotine90-seven-marker-nearest-centre-centre.zip" "$RUNNER_TEMP/serotine90-seven-marker-nearest-centre-intake.json"
+      - name: Run unchanged canonical verifier on the one SevenCentre module
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/serotine90-seven-marker-nearest-centre-verification.json" 2>&1 | tee "$RUNNER_TEMP/serotine90-seven-marker-nearest-centre-verification.log"
+      - name: Bind one first replay two audits and all original input identities
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/seven-marker-nearest-centre/check_result.py
+      - name: Preserve actual sources objects and complete producer receipts
+        if: always()
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/seven-marker-nearest-centre/collect_evidence.py
+      - name: Upload actual SevenCentre verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-seven-marker-nearest-centre-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-seven-marker-nearest-centre-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
