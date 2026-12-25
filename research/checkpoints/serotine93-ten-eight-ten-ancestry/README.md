@@ -4,13 +4,17 @@ Original decimal196 remains **UNRESOLVED**. Canonical-main integration remains P
 
 ## Accepted frontier
 
-57 endpoints in19 modules:44 ancestry 和13 controls; peer59 credit separate. status.json contains every original source/object pin, endpoint, axiom result 和 execution origin. Latest accepted clock: source676db171/run51689750488/evidencec9bb4479; preceding eight-case inverse: source59aa1afe/run51688637893/evidenced3e2375d. Both passed strict compilation, same-object official replay 和 full imported statement audits, with zero old native proof reruns.
+58 endpoints in20 modules:45 ancestry 和13 controls; peer59 credit separate. status.json contains every original source/object pin, endpoint, axiom result 和 execution origin. Latest accepted clock: source676db171/run51689750488/evidencec9bb4479; preceding eight-case inverse: source59aa1afe/run51688637893/evidenced3e2375d. Both passed strict compilation, same-object official replay 和 full imported statement audits, with zero old native proof reruns.
 
-## Current verification
+## Latest accepted composition
 
-EarlierHistory1 source109bed2b/auditd922ffba passed source review7ca8009d 和 seven-import control reviewc96a4aa6. Both producer objects are accepted; one new3stage gate is ready.
+EarlierHistory1 source109bed2b/auditd922ffba passed source review7ca8009d 和 seven-import control reviewc96a4aa6. Both producer objects are accepted; all3 actualstages now PASS at run51691842709/evidencec676e14b.
 
 NongrowingEarlierProfile2 run51691087469 failed compilation with an out-of-memory panic under the unchanged8GiB limit; zero new endpoints accepted. Original failure3619603b is retained. Sourcee371bf80 replaces only the two largest private enumerator proofs with bitcases/omega; all theorem statements 和 audit stay unchanged. Repairf7629717 awaits review before retry.
+
+## Current raw-profile gate
+
+IncomingSixTwelveProfileGrowth1 source967721c8/audit67a04c56 has full independent reviewfc19b951 PASS_STATIC. Foundation-only3stage gate is ready; only001 can have an incoming growingedge, with sourcewidth≥9/all8cuts. Native acceptance pending.
 
 ## Saved continuation
 
