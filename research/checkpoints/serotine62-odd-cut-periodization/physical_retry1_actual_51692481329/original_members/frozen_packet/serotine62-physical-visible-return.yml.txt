@@ -1,0 +1,46 @@
+name: Serotine62 physical visible-return selective retry
+on:
+  push:
+    branches:
+      - research/serotine62-periodic-core-verify-20261224
+    paths:
+      - .github/workflows/serotine62-physical-visible-return.yml
+      - research/checkpoints/serotine62-odd-cut-periodization/physical_visible_return_retry1_held/**
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine62-periodic-core-verify-20261224
+  cancel-in-progress: false
+jobs:
+  exact-physical-remaining-two:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Check out the frozen consumer packet
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/serotine62-odd-cut-periodization/physical_visible_return_retry1_held
+          sparse-checkout-cone-mode: true
+      - name: Reuse accepted physical prefix and verify the two remaining consumers
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GATE_PACKET: research/checkpoints/serotine62-odd-cut-periodization/physical_visible_return_retry1_held
+          GATE_WORK: ${{ runner.temp }}/p196-r62-physical-visible-return-work
+          GATE_EVIDENCE: ${{ runner.temp }}/p196-r62-physical-visible-return-evidence
+        run: |
+          python3 "$GATE_PACKET/controller.py" \
+            --pins "$GATE_PACKET/pins.json" \
+            --work "$GATE_WORK" \
+            --output "$GATE_EVIDENCE"
+      - name: Preserve actual source, object, receipts, and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-r62-physical-visible-return-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r62-physical-visible-return-evidence
+          if-no-files-found: error
+          retention-days: 30
