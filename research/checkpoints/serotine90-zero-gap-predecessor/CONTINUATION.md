@@ -1,13 +1,13 @@
-# R90 live continuation — original196 unresolved
+# R90 complete NG source chain — original196 unresolved
 
-Accepted audited endpoints remain109. Continue on research/serotine90-zero-gap-predecessor-20261224; main belongs to99/104.
+Accepted audited endpoints109 unchanged. All new sources remain uncompiled. Own branch research/serotine90-zero-gap-predecessor-20261224; main99/104.
 
-Original Odd/Even candidatebc33f740 / run51770089886 / job160045104864 FAILED exit1. Full failure EVIDENCE75d60de20bff86afc49c4ef06bf59500410a9c13, independent29check9d99294a0cfc04664423b3f8025ef3dc937105a5, root9c5f91febd5695dc6d2a8d48ca6fffee5751741d. Exact four Omega failures and later Even OOM preserved. No new native acceptance or replay. Odd .ilean alone exists;13fresh product paths plus acceptance missing. Serotine7247 finished the first-native claimfailed.
+Original OddEven failurebc33/run51770089886 remains fully preserved at950047. Odd8e33 exact8-line normalization repair/root0ab6 is ready. CG continues Even explicit arithmetic cases; its partial checkpoint was requested before additional extended reasoning. Preserve same publictypes,2/2/2,300s/8GiBserial.
 
-Odd repaired source8e33aa3306f724c8005ef6962661250c3017ff09 adds only8normalization tactic lines; root0ab6f8dd96fb450f0c2107227233a0aac76eea3c PASS; nativepending. CG authors branchwise Even repair. Zero independently reviews it and prepares minimal matching classifier normalization. VR prepares same-scope binding-only retry. Preserve public types/caps/authority. No third unchanged RegularSix run.
+New independent NG-history3/3/3 native scope is claimed (Serotine7270,fence1):46a5 first-entry/peer868; f9e170 complete SAME-two-edge adapter/rootb7527;5d74 complete1359 predecessor/rootauthored+independent21-checkd0893. Full actual sources/types/notes saved. VR prepares one single-Control/Foundation1/7+genuine3166ledger8 gate; Zero authors/reviews companion support. Root alone chooses serial activation; no native run yet.
 
-Complete pending chain: classifier18df → twelve-edgec6f → actualnumeric6926 k>=50 → directactualconsumer23ed. Consumer peer6ff919/index253434 PASS: specified9910,nines,4 successor forces actualnongrowth, conditional on those pending native acceptances. All source/notes/types are saved, excluded from the canonical build.
+The direct actual196 route remains: repairedclassifier76ea → twelve-edgec6f → numeric6926(k>=50) → actualconsumer23ed. Complete inactive Twelve controllerbaf5/a6e5/indexe887/root36db/companionpeerd677 saved; futureOddEven acceptance leaves remain null. Numeric core2546/38cf/indexd642 is saved but companions/independent review remain pending. No synthetic ledger union or accepted proof rebuild/replay.
 
-NG99109source46a5/peer868 remains pending; next earlier scalarc346/notes868f saved. Serotine7245 asks94/174 for exact2417/128 classifier reuse; do not duplicate their separate241715 direction. Serotine7241 asks for eventual1313 acceptance. No pending peer result is treated established.
+NG support is necessary same-edge structure, not occurrence or exclusion. Peer94 exact095e source excludes1313 afterone but only bounds128fourth<=17. Its public2417 classifiersc596/9cd6 need fourth15/17 and do not directly cover our11/14. Peer94 five-module run failed before acceptance; its retry is pending. Do not invent a1313/128 accepted dependency.
 
-Read CURRENT_STATE.json for all exact sources, prior accepted receipts, earlier failures and controller plans. Saving this checkpoint is not completion; resume repaired native gate and then the dependency chain immediately.
+Read CURRENT_STATE.json for exact blobs and all prior accepted/failure receipts. Immediately resume the original verification queue and mathematical continuation; this checkpoint is not task completion.
