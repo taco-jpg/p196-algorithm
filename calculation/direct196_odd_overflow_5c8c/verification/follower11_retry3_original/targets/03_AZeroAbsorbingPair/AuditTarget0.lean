@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroAbsorbingPair
+#print axioms Direct196Overflow.AZeroAbsorbingPair.trapped_step
+#print axioms Direct196Overflow.AZeroAbsorbingPair.trapped_path
+#print axioms Direct196Overflow.AZeroAbsorbingPair.no_finite_matching_path

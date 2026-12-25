@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroActualFETrap
+#print axioms Direct196Overflow.AZeroActualFETrap.physical_successor_avoids_trap
+#print axioms Direct196Overflow.AZeroActualFETrap.same_selected_F_E_avoids_trap

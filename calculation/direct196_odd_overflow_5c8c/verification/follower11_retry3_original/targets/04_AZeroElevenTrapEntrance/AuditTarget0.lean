@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroElevenTrapEntrance
+#print axioms Direct196Overflow.AZeroElevenTrapEntrance.five_nine_five_fifteen_enters_trap
