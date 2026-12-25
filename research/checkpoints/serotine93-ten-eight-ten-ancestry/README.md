@@ -33,3 +33,5 @@ The exact one-ray continuation queried four new complete rows, then stopped at t
 IncomingFifteenSixFifteenNine is an uncompiled Foundation-only source draft for the next SAME F→G nongrowing profile. It yields F[7,13+4e,7+10e,4+5z], z≤e≤1, with low cuts[0,1,e,z] 和 high cuts[1,e,0,1−e]. Full source, expanded audit, finite scalar argument 和 duplication claim8052117162 are preserved; independent review is pending.
 
 FourCases acceptance: sourceb8fbe037, one exact ordinary-history endpoint, all three native stages passed with standard3axioms. The complete result is in acceptance/growing-thirteen-four-cases.json. WidthTen consumes its original object; no accepted producer is replayed.
+
+WidthTen43 failed only private adjacent_middle_digit at run51702796251/evidence811843b4. Repaired source988284de replaces its omega body with a closed38-case Fin19×Fin2 proof, preserving the public type 和 all other source. Native verification remains pending; accepted total stays65.

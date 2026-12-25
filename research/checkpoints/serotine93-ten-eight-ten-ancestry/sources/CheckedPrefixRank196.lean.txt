@@ -1,0 +1,102 @@
+import P196.Sprint.Agent02.Long196
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+
+/-!
+Source-only actual-196 interface for an arbitrary finite prefix-rank bound.
+The existing long-trajectory rank theorem and finite-check soundness are reused.
+No certificate closure, root lookup, new finite computation, or P196 conclusion
+is asserted by this module.
+-/
+namespace P196.Actual196NongrowthAdjacency.CheckedPrefixRank196
+
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization
+open NormalizationBridge CarryHistory SevenColumnProjection
+open SevenColumn SevenColumn.Certificate
+open Agent124.PrefixK Agent124.PrefixR Agent124.Forward
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 1000
+set_option maxHeartbeats 100000
+
+private theorem rows_of_checked (k : Nat) (tree : RankTree)
+    (hrows : CheckedRows tree prefixPredecessors) :
+    RowsClosed k (lookup tree) := by
+  intro w r _hbounded hr q hq
+  have hm : q ∈ prefixPredecessors w := by
+    unfold longPred at hq
+    split at hq
+    · exact hq
+    · simp at hq
+  exact checkedRows_closed hrows hr hm
+
+/-- The same canonical actual row has ordinary time at most anchor plus rank. -/
+private theorem actual_time_le (tree : RankTree) (k a L r : Nat)
+    (hk : 0 < k) (hrows : CheckedRows tree prefixPredecessors)
+    (d : Nat → Nat) (hd : Canonical (orbit 196 a) d L) (hkL : k ≤ L)
+    (t : Nat) (p : Nat → Nat) (W : Nat)
+    (hp : Canonical (orbit 196 t) p W)
+    (hrank : lookup tree (wordPrefix (columnSum p W) k) = some r) :
+    t ≤ a + r := by
+  by_cases hbefore : t < a
+  · omega
+  · have hat : a ≤ t := Nat.le_of_not_gt hbefore
+    let s : Nat := t - a
+    have htime : a + s = t := Nat.add_sub_of_le hat
+    let q : Nat → Nat := columnSum d L
+    have hadm : Admissible L q := canonical_admissible (orbit 196 a) d L hd
+    obtain ⟨e, he, hrep⟩ :=
+      iterPairs_representation (orbit 196 a) d q L s hd (fun _ _ => rfl)
+    have horbit : orbit (orbit 196 a) s = orbit 196 t := by
+      rw [← LychrelCertificates.orbit_add, htime]
+    rw [horbit] at he
+    obtain ⟨hW, hcols⟩ :=
+      DecimalPrefixObstruction.canonical_columns_agree
+        (orbit 196 t) p e W (iterPairs q L s).1 hp he
+    have hlong : k ≤ (iterPairs q L s).1 :=
+      Nat.le_trans hkL (iterPairs_width_ge q L s)
+    have hkW : k ≤ W := hW.symm ▸ hlong
+    have hjoin : ∀ i, i < W →
+        columnSum p W i = (iterPairs q L s).2 i := by
+      intro i hi
+      exact (hcols i hi).trans (hrep i (hW ▸ hi))
+    have hproj :=
+      projectK_congr k (columnSum p W) (iterPairs q L s).2 W hjoin
+    have hword : wordPrefix (columnSum p W) k =
+        wordPrefix (iterPairs q L s).2 k := by
+      simpa only [projectK, Nat.min_eq_right hkW] using hproj
+    rw [hword] at hrank
+    have htail : s ≤ r :=
+      Sprint.Agent02.rank_long hk (rows_of_checked k tree hrows)
+        q L hadm hkL s r hrank
+    dsimp only [s] at htail
+    omega
+
+/-- Existing finite avoidance may be supplied directly; its horizon is exact. -/
+theorem actual196_future_palindrome_excluded_of_bounded_avoidance
+    (tree : RankTree) (k a L r gap : Nat)
+    (hk : 0 < k) (hrows : CheckedRows tree prefixPredecessors)
+    (d : Nat → Nat) (hd : Canonical (orbit 196 a) d L) (hkL : k ≤ L)
+    (hfinite : ∀ u, u ≤ a + r + gap → ¬ Palindrome (orbit 196 u))
+    (t : Nat) (p : Nat → Nat) (W : Nat)
+    (hp : Canonical (orbit 196 t) p W)
+    (hrank : lookup tree (wordPrefix (columnSum p W) k) = some r) :
+    ¬ Palindrome (orbit 196 (t + gap)) := by
+  have ht := actual_time_le tree k a L r hk hrows d hd hkL t p W hp hrank
+  exact hfinite (t + gap) (Nat.add_le_add_right ht gap)
+
+/-- The Boolean finite checker supports any supplied finite rank and horizon. -/
+theorem actual196_future_palindrome_excluded_of_finite_check
+    (tree : RankTree) (k a L r gap : Nat)
+    (hk : 0 < k) (hrows : CheckedRows tree prefixPredecessors)
+    (d : Nat → Nat) (hd : Canonical (orbit 196 a) d L) (hkL : k ≤ L)
+    (hfinite : noPalindromeFor (a + r + gap + 1) 196 = true)
+    (t : Nat) (p : Nat → Nat) (W : Nat)
+    (hp : Canonical (orbit 196 t) p W)
+    (hrank : lookup tree (wordPrefix (columnSum p W) k) = some r) :
+    ¬ Palindrome (orbit 196 (t + gap)) := by
+  have ht := actual_time_le tree k a L r hk hrows d hd hkL t p W hp hrank
+  exact noPalindromeFor_sound (a + r + gap + 1) 196 hfinite
+    (t + gap) (by omega)
+
+end P196.Actual196NongrowthAdjacency.CheckedPrefixRank196

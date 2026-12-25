@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingThirteenWidthTen","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/GrowingThirteenWidthTen.lean.txt","bytes":8602,"sha256":"2b72560b865c1ebe4015c8a0aa190ee125bdc14a2d4ed57b875e7fe94c86e94c","audit":{"path":"audits/GrowingThirteenWidthTen.lean","bytes":849,"sha256":"7bcfbea774b083faaf4ca4c2249fe560c1e91f979c5c3d1e560692c690a98126"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingThirteenWidthTen.numeric_after_six_growing_thirteen_width_ten"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingThirteenWidthTen","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/GrowingThirteenWidthTen.lean.txt","bytes":8804,"sha256":"097257d6d2459a5e7073521ffad913665f15cfe008efd7c84183cdfc36ddcf44","audit":{"path":"audits/GrowingThirteenWidthTen.lean","bytes":849,"sha256":"7bcfbea774b083faaf4ca4c2249fe560c1e91f979c5c3d1e560692c690a98126"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingThirteenWidthTen.numeric_after_six_growing_thirteen_width_ten"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
