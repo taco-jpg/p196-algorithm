@@ -66,7 +66,12 @@ theorem physical_delay_two_binary_tail_impossible_at_centre
       simpa only [nextState,currentLow,Nat.add_zero,nextLow] using hx.symm
     have qmod : (a 0+1)%10 = 0 := by
       have hx := congrArg (fun v : State => v.delay.toNat) stepH.2.2.2.2
-      simpa [nextState,currentGrow,nextHigh,nextDelay] using hx.symm
+      change (t 0).delay.toNat =
+        (if (s 0).overflow = 0 then (-1 : Int)
+          else Int.ofNat ((a 0+(t 0).high)%10)).toNat at hx
+      rw [currentGrow] at hx
+      change (t 0).delay.toNat = (a 0+(t 0).high)%10 at hx
+      simpa only [nextHigh,nextDelay] using hx.symm
     have inputNine : a 0 = 9 := by omega
     have currentHigh : (s 0).high = 1 := by
       have hx := stepH.2.2.2.1
@@ -74,9 +79,10 @@ theorem physical_delay_two_binary_tail_impossible_at_centre
     have widths : W 6 = 2*j ∨ W 6 = 2*j+1 := by omega
     rcases widths with heven | hodd
     · have hmeet : (s 0).low = (s 0).high := by
-        dsimp only [s,actualState]
-        congr 1
-        omega
+        change DecimalDigits.carry (q 6) j =
+          DecimalDigits.carry (q 6) (W 6-j)
+        have hindex : W 6-j = j := by omega
+        rw [hindex]
       omega
     · have hparity := (ha 6 (by decide)).2.2.2.2 j
         (hfit 6 (by decide) (by decide)) (by omega)

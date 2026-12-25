@@ -1,0 +1,567 @@
+#!/usr/bin/env python3
+"""Reuse eighteen original contracts across four preserved native attempts; run no Lean."""
+import argparse, hashlib, importlib.util, json, os, shutil, subprocess, sys, zipfile
+from pathlib import Path
+sys.dont_write_bytecode = True
+PRIOR_MODULES = (
+    "P196.Direct196Overflow.AZeroHighGBinaryTail",
+    "P196.Direct196Overflow.AZeroHighGBinaryTailActual",
+    "P196.Direct196Overflow.AZeroLowFBinaryTail",
+    "P196.Direct196Overflow.AZeroLowFBinaryTailActual",
+    "P196.Direct196Overflow.AZeroBinaryThirteen",
+    "P196.Direct196Overflow.AZeroBinaryThirteenActual",
+    "P196.Direct196Overflow.AZeroHighGTrapEntry",
+    "P196.Direct196Overflow.AZeroHighGTrapEntryActual",
+    "P196.Direct196Overflow.AZeroLowGSuccessorControl",
+    "P196.Direct196Overflow.AZeroHighHFourColumn",
+    "P196.Direct196Overflow.AZeroHighHFourColumnActual",
+    "P196.Direct196Overflow.AZeroLowGControlContinuation",
+    "P196.Direct196Overflow.AZeroLowGControlContinuationActual",
+    "P196.Direct196Overflow.AZeroLowHRepeatedNine",
+    "P196.Direct196Overflow.AZeroLowHRepeatedNineActual",
+    "P196.Direct196Overflow.AZeroLowHUpperStrip",
+)
+FRESH_ORIGINAL_MODULES = (
+    "P196.Direct196Overflow.AZeroLowGThirdHigh",
+    "P196.Direct196Overflow.AZeroLowGThirdHighActual",
+)
+MODULES = PRIOR_MODULES + FRESH_ORIGINAL_MODULES
+CONTROL = "calculation/direct196_odd_overflow_5c8c/isolated/suffix"
+READER = "calculation/x07_adaptive_collision/restore_accepted_objects.py"
+READER_SHA = "b273c59a22028db0eb28eea855e3b1abfd294a002f6d4cd94a1aef0daba8a11b"
+META = ("artifact.original.json", "run.original.json", "job.original.json", "receipt.json")
+PHASE_LOGS = {
+    "build": "strict-build-0.log",
+    "replay": "official-same-object-replay-0.log",
+    "endpoint_audit": "audit-imported-endpoints-0.log",
+}
+SOURCE_REPAIR = {
+    "module": "P196.Direct196Overflow.AZeroHighGTrapBoundary",
+    "old_sha256": "9723bc8ff7d3d8c4a893817cfaa0fb800c289b3f5b858d2da818891b67c1ad62",
+    "new_sha256": "c71daf87ba174fa72295c94a5b821f883ea2f1058b18677a6bcfae6934d1a6af",
+}
+PREVIOUS = CONTROL + "/resume_sixteen.py"
+PREVIOUS_SHA = "ab1ba92944cacdd2ee78908b3811d03e3e73baf91e53c009aac6d2edd58509be"
+PACKAGES = "calculation/direct196_odd_overflow_5c8c/isolated/ten_layer/accepted_packages.py"
+PACKAGES_SHA = "600af0399636791a3e92071b005ae7445a9becd0106ae7e1becd76dc660f1bf6"
+TRANSPORT_BYTES = 5920993
+TRANSPORT_SHA = "5a2b3708c22a8442414d9e1364a81b566779a23ce25476617811d2e4284dc0f1"
+
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def sha(path):
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1048576), b""):
+            h.update(block)
+    return h.hexdigest()
+
+def read_json(path):
+    return json.loads(path.read_bytes())
+
+def load_pinned(root, rel, wanted, label):
+    path = root / rel
+    need(path.is_file() and not path.is_symlink() and sha(path) == wanted,
+         "pinned helper: " + label)
+    spec = importlib.util.spec_from_file_location(label, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+def check_api(a, r, j, expected):
+    need(a["id"] == expected["artifact_id"] and a["name"] == expected["artifact_name"] and
+         a["size_in_bytes"] == expected["artifact_bytes"] and
+         a["digest"] == "sha256:" + expected["artifact_sha256"] and not a["expired"] and
+         a["workflow_run"]["id"] == expected["run_id"] and
+         a["workflow_run"]["head_sha"] == expected["source_commit"], "exact artifact origin")
+    need(r["id"] == expected["run_id"] and r["head_sha"] == expected["source_commit"] and
+         r["run_attempt"] == 1 and r["status"] == "completed" and
+         r["conclusion"] == expected["conclusion"], "exact original run")
+    need(j["id"] == expected["job_id"] and j["run_id"] == expected["run_id"] and
+         j["status"] == "completed" and j["conclusion"] == expected["conclusion"], "exact original job")
+
+def check_transport_spec(spec):
+    need(spec["artifact_bytes"] == TRANSPORT_BYTES and
+         spec["artifact_sha256"] == TRANSPORT_SHA,
+         "fixed reviewed transport size and digest")
+
+def load_previous(root, policy):
+    need(policy["program_sha256"][PREVIOUS] == PREVIOUS_SHA, "unchanged sixteen-contract validator")
+    return load_pinned(root, PREVIOUS, PREVIOUS_SHA, "original_sixteen_contract_validator")
+
+def validate_contracts(records, old_policy, runtime, policy, prior_records, previous,
+                       earlier_records, earlier, earliest_records, earliest):
+    r = policy["resume_eighteen"]
+    order = list(MODULES)
+    need(r["modules"] == order and policy["target_order"][:18] == order,
+         "exact eighteen completed first targets")
+    need(r["source_repair"] == SOURCE_REPAIR, "only declared remaining-source repair")
+    full = records["execution.json"]
+    need(full["source_commit"] == r["original"]["source_commit"] and
+         str(full["run_id"]) == str(r["original"]["run_id"]) and full["run_attempt"] == 1 and
+         full["policy_sha256"] == r["original_policy_sha256"] and
+         full["status"] == "FAILED_INCOMPLETE" and
+         full["active_target"] == policy["target_order"][18],
+         "retain original later-target failure and identity")
+    need(full["target_order"] == policy["target_order"] and
+         full["completed_targets"] == order and full["completed_full_type_audits"] == order and
+         set(full["targets"]) == set(order) and
+         full["reused_native_modules"] == list(PRIOR_MODULES) and
+         full["fresh_native_modules"] == list(FRESH_ORIGINAL_MODULES) and
+         full["targets"] == r["expected_original_targets"],
+         "sixteen reused and two fresh original complete contracts")
+    need(full["accepted_inputs"] == 11 and
+         full["accepted_provenance_counts"] == {
+             "original_history_native_ledger":4,
+             "original_Follower11_isolated_contract":2,
+             "original_Local18_isolated_contract":4,
+             "original_CentreLoop_isolated_contract":1} and
+         full["utility_sha256"] == policy["utility_sha256"] and
+         full["canonical_full_gate_pass"] is False and
+         full["native_ledger_entries_created"] is False and
+         full["accepted_dependency_compilation"] is False and
+         full["accepted_dependency_replay"] is False, "same original isolated contract")
+    need(full["new_mathematical_targets"] == policy["new_mathematical_modules"] and
+         full["context_revalidation_targets"] == policy["context_revalidation_modules"],
+         "same mathematical and context accounting")
+    need(runtime["status"] == "passed" and
+         runtime["compiler_sha256"] == policy["runtime"]["compiler_sha256"] and
+         runtime["checker_sha256"] == policy["runtime"]["checker_sha256"],
+         "same original compiler and official checker")
+    for key in ("utility_sha256", "original", "global_original", "prior_acceptance",
+                "runtime", "limits", "required_original_modules", "required_history_modules",
+                "required_follower_modules", "required_local_modules", "local_carry_package",
+                "local_carry_helper_path", "isolated_packages", "scope", "target_order",
+                "required_centre_modules", "centre_loop_helper_path", "centre_loop_package",
+                "new_mathematical_modules", "context_revalidation_modules", "audit_contract",
+                "resume_completed", "resume_final", "resume_sixteen"):
+        need(old_policy[key] == policy[key], "same original proof environment: " + key)
+    old_targets = {name:dict(binding) for name,binding in old_policy["targets"].items()}
+    repaired = SOURCE_REPAIR["module"]
+    need(old_targets[repaired]["source_sha256"] == SOURCE_REPAIR["old_sha256"] and
+         policy["targets"][repaired]["source_sha256"] == SOURCE_REPAIR["new_sha256"],
+         "declared exact unaccepted-source change")
+    old_targets[repaired]["source_sha256"] = SOURCE_REPAIR["new_sha256"]
+    need(old_targets == policy["targets"], "all nineteen source/type contracts unchanged except repair")
+    for path, wanted in old_policy["program_sha256"].items():
+        if path != CONTROL + "/run.py":
+            need(policy["program_sha256"][path] == wanted, "unchanged prior control input")
+    prior = previous.validate_contracts(prior_records, prior_records["policy.json"],
+        prior_records["runtime.json"], old_policy, earlier_records, earlier,
+        earliest_records, earliest)
+    need(list(prior) == list(PRIOR_MODULES), "exact earlier original contract")
+    leaves = {}
+    for name in PRIOR_MODULES:
+        pin = r["targets"][name]
+        need(pin == old_policy["resume_sixteen"]["targets"][name],
+             "same earlier source object type and original-origin pins")
+        leaf = prior[name]
+        expected = dict(leaf, native_verification="original_four_actions_reused",
+            original_run=leaf.get("original_run", old_policy["resume_sixteen"]["original"]["run_id"]),
+            receipt="complete_resume/original/" + leaf["receipt"])
+        need(full["targets"][name] == expected, "earlier original actions were reused exactly")
+        leaves[name] = expected
+    for index, name in enumerate(FRESH_ORIGINAL_MODULES, start=16):
+        b, pin = policy["targets"][name], r["targets"][name]
+        need(pin["origin"] == "current_two", "exact newer native origin")
+        short = name.rsplit(".",1)[1]
+        prefix = "targets/" + str(index).zfill(2) + "_" + short + "/"
+        need(pin["target_receipt"] == prefix + "target-0.json" and
+             pin["local_receipt"] == prefix + "execution.json" and
+             pin["source_member"] == "payload/" + b["source"] and
+             pin["object_member"] == "payload/" + b["object"] and
+             pin["audit_source"] == "audits/" + short + ".lean" and
+             pin["audit_log"] == prefix + "explicit-full-type-and-axiom-audit.log",
+             "fixed original target member paths")
+        target, local = records[pin["target_receipt"]], records[pin["local_receipt"]]
+        need(target["module"] == name and target["status"] == "passed" and
+             target["stage"] == "complete", "original three native phases passed")
+        need(target["source_sha256"] == b["source_sha256"] == pin["source_sha256"] and
+             target["object_sha256"] == pin["object_sha256"] and
+             b["audit_sha256"] == pin["audit_sha256"], "same source/object/full-type audit")
+        need(target["endpoints"] == b["endpoints"] and
+             target["completed_predecessors"] == [] and target["predecessor_objects"] == {},
+             "exact original single-target utility scope")
+        for flag in ("source_unchanged", "object_unchanged", "object_unchanged_after_replay",
+                     "strict_object_and_replayed_object_identical"):
+            need(target[flag] is True, "original immutable object: " + flag)
+        need(target["axioms"] == target["build_axioms"] == pin["expected_axioms"] and
+             set(target["axioms"]) == set(b["endpoints"]) and
+             all(set(v) <= {"propext","Classical.choice","Quot.sound"}
+                 for v in target["axioms"].values()), "original standard axiom map")
+        need(local["status"] == "ISOLATED_ACCEPTANCE" and
+             local["completed_targets"] == [name] and local["targets"] == {name:target} and
+             local["actions"] == [target["build"],target["replay"],target["endpoint_audit"]],
+             "original same-object three-action sequence")
+        actions = [(key, prefix + filename, target[key]) for key,filename in PHASE_LOGS.items()]
+        actions.append(("full_type_audit", pin["audit_log"], local["full_type_audit"]))
+        original_out = Path(target["source"]).parents[4]
+        need(target["source"] == str(original_out / "payload" / b["source"]) and
+             target["object"] == str(original_out / "payload" / b["object"]),
+             "one original physical payload")
+        for key, logname, action in actions:
+            need(action["name"] == Path(logname).stem and
+                 action["status"] == "passed" and action["exit_code"] == 0 and
+                 action["wall_timeout"] is False and action["LEAN_NUM_THREADS"] == "1" and
+                 action["cpu_limit_seconds"] == 1200 and action["wall_limit_seconds"] == 1200 and
+                 action["address_space_limit_bytes"] == 8589934592 and
+                 len(action["cpu_affinity"]) == 1, "original bounded successful action: " + key)
+            need(action["cwd"] == str(original_out / "payload/sources") and
+                 action["LEAN_PATH"] == str(original_out / "payload/lib") and
+                 action["log"] == str(original_out / logname) and
+                 action["log_sha256"] == r["files"][logname]["sha256"],
+                 "same original action environment and log")
+        need(target["build"]["command"] == [runtime["compiler"],"-j1",
+             "-DwarningAsError=true","-o",target["object"],target["source"]] and
+             target["replay"]["command"] == [runtime["checker"],name] and
+             target["endpoint_audit"]["command"] == [runtime["compiler"],"-j1",
+             "-DwarningAsError=true",str(original_out / prefix / "AuditTarget0.lean")] and
+             local["full_type_audit"]["command"] == [runtime["compiler"],"-j1",
+             "-DwarningAsError=true",str(original_out / pin["audit_source"])],
+             "original strict/replay/imported/full-type commands")
+        leaf = full["targets"][name]
+        need(leaf == {"status":"ISOLATED_ACCEPTANCE",
+            "verification_role":b["verification_role"],
+            "new_mathematical_credit":name in policy["new_mathematical_modules"],
+            "source_sha256":pin["source_sha256"],"object_sha256":pin["object_sha256"],
+            "endpoints":b["endpoints"],"axioms":pin["expected_axioms"],
+            "full_type_audit_sha256":pin["audit_sha256"],"receipt":pin["local_receipt"],
+            "receipt_sha256":r["files"][pin["local_receipt"]]["sha256"]},
+            "exact completed leaf receipt and accounting")
+        leaves[name] = leaf
+    return leaves
+
+def fixed_members():
+    text = {
+        "targets/18_AZeroHighGTrapBoundary/strict-build-0.log",
+        "execution.json",
+        "accepted_inputs.json",
+        "policy.json",
+        "intake.json",
+        "accepted_input_origin_receipt.json",
+        "runtime.json",
+        "original_pins.json",
+        "parsed_imports.json",
+        "complete_resume/receipt.json",
+    }
+    binary = {"complete_resume/original-outputs.zip"}
+    for index, name in enumerate(FRESH_ORIGINAL_MODULES, start=16):
+        short = name.rsplit(".",1)[1]
+        prefix = "targets/" + str(index).zfill(2) + "_" + short + "/"
+        for filename in ("target-0.json","execution.json","strict-build-0.log",
+                         "official-same-object-replay-0.log","audit-imported-endpoints-0.log",
+                         "AuditTarget0.lean","explicit-full-type-and-axiom-audit.log"):
+            text.add(prefix + filename)
+        text.add("audits/" + short + ".lean")
+        text.add("payload/sources/" + name.replace(".","/") + ".lean")
+        binary.add("payload/lib/" + name.replace(".","/") + ".olean")
+    return text, binary
+
+def load_packages(root, policy):
+    need(policy["program_sha256"][PACKAGES] == PACKAGES_SHA,
+         "unchanged original-package parser")
+    return load_pinned(root, PACKAGES, PACKAGES_SHA, "unchanged_native_package_parser")
+
+def export_config(spec):
+    return {"original":spec["original"], "files":spec["files"],
+        "prefix":"suffix19-isolated/", "export_status":"EXACT_PARTIAL_RUN_OUTPUTS_EXTRACTED"}
+
+def check_saved_api(base, label, spec):
+    check_api(read_json(base / ("api-" + label + "-artifact.json")),
+        read_json(base / ("api-" + label + "-run.json")),
+        read_json(base / ("api-" + label + "-job.json")), spec)
+
+def validate_saved(root, out, policy, object_required=True):
+    r = policy["resume_eighteen"]
+    base, original = out / "complete_resume", out / "complete_resume/original"
+    archive = base / "original-outputs.zip"
+    check_transport_spec(r["transport"])
+    need(archive.is_file() and not archive.is_symlink() and
+         archive.stat().st_size == TRANSPORT_BYTES and sha(archive) == TRANSPORT_SHA,
+         "exact authenticated eighteen-contract transport")
+    text, binary = fixed_members()
+    need(len(text) == 28 and len(binary) == 3 and set(r["files"]) == text | binary,
+         "fixed two-contract and prior-sixteen archive inputs")
+    packages = load_packages(root, policy)
+    records = packages.unpack_fixed(archive, original, r["files"], False)
+    packages.validate_export(original, export_config(r), check_api)
+    old_policy = records["policy.json"]
+    need(sha(original / "policy.json") == r["original_policy_sha256"] and
+         sha(original / "execution.json") == r["original_execution_sha256"],
+         "exact immediate original policy and failure record")
+    previous = load_previous(root, policy)
+    earlier = previous.load_previous(root, policy)
+    earliest = earlier.load_previous(root, policy)
+    prior_spec = old_policy["resume_sixteen"]
+    need(prior_spec == policy["resume_sixteen"], "unchanged original-sixteen descriptor")
+    prior_archive = original / "complete_resume/original-outputs.zip"
+    prior_dir = original / "complete_resume/original"
+    need(prior_archive.is_file() and not prior_archive.is_symlink() and
+         prior_archive.stat().st_size == prior_spec["transport"]["artifact_bytes"] and
+         sha(prior_archive) == prior_spec["transport"]["artifact_sha256"],
+         "same nested original-sixteen ZIP")
+    prior_text, prior_binary = previous.fixed_members()
+    need(len(prior_text) == 73 and len(prior_binary) == 8 and
+         set(prior_spec["files"]) == prior_text | prior_binary,
+         "fixed original-sixteen inputs")
+    prior_records = packages.unpack_fixed(prior_archive, prior_dir, prior_spec["files"], False)
+    need(sha(prior_dir / "policy.json") == prior_spec["original_policy_sha256"] and
+         sha(prior_dir / "execution.json") == prior_spec["original_execution_sha256"],
+         "exact prior-sixteen original metadata")
+    packages.validate_export(prior_dir, export_config(prior_spec), check_api)
+    earlier_spec = prior_records["policy.json"]["resume_final"]
+    need(earlier_spec == old_policy["resume_final"] == policy["resume_final"],
+         "unchanged original-nine descriptor")
+    earlier_archive = prior_dir / "complete_resume/original-outputs.zip"
+    earlier_dir = prior_dir / "complete_resume/original"
+    need(earlier_archive.is_file() and not earlier_archive.is_symlink() and
+         earlier_archive.stat().st_size == earlier_spec["transport"]["artifact_bytes"] and
+         sha(earlier_archive) == earlier_spec["transport"]["artifact_sha256"],
+         "same nested original-nine ZIP")
+    earlier_text, earlier_binary = earlier.fixed_members()
+    need(len(earlier_text) == 28 and len(earlier_binary) == 3 and
+         set(earlier_spec["files"]) == earlier_text | earlier_binary,
+         "fixed original-nine inputs")
+    earlier_records = packages.unpack_fixed(earlier_archive, earlier_dir,
+                                             earlier_spec["files"], False)
+    need(sha(earlier_dir / "policy.json") == earlier_spec["original_policy_sha256"] and
+         sha(earlier_dir / "execution.json") == earlier_spec["original_execution_sha256"],
+         "exact earlier-nine original metadata")
+    packages.validate_export(earlier_dir, export_config(earlier_spec), check_api)
+    earliest_spec = earlier_records["policy.json"]["resume_completed"]
+    need(earliest_spec == prior_records["policy.json"]["resume_completed"] ==
+         old_policy["resume_completed"] == policy["resume_completed"],
+         "unchanged earliest-seven descriptor")
+    earliest_archive = earlier_dir / "complete_resume/original-outputs.zip"
+    earliest_dir = earlier_dir / "complete_resume/original"
+    need(earliest_archive.is_file() and not earliest_archive.is_symlink() and
+         earliest_archive.stat().st_size == earliest_spec["transport"]["artifact_bytes"] and
+         sha(earliest_archive) == earliest_spec["transport"]["artifact_sha256"],
+         "same nested earliest-seven ZIP")
+    earliest_text, earliest_binary = earliest.fixed_members()
+    need(len(earliest_text) == 72 and len(earliest_binary) == 7 and
+         set(earliest_spec["files"]) == earliest_text | earliest_binary,
+         "fixed earliest-seven inputs")
+    earliest_records = packages.unpack_fixed(earliest_archive, earliest_dir,
+                                             earliest_spec["files"], False)
+    need(sha(earliest_dir / "policy.json") == earliest_spec["original_policy_sha256"],
+         "exact earliest original policy")
+    packages.validate_export(earliest_dir, export_config(earliest_spec), check_api)
+    for label, spec in (("original",r["original"]), ("transport",r["transport"]),
+                        ("prior-original",prior_spec["original"]),
+                        ("prior-transport",prior_spec["transport"]),
+                        ("earlier-original",earlier_spec["original"]),
+                        ("earlier-transport",earlier_spec["transport"]),
+                        ("earliest-original",earliest_spec["original"]),
+                        ("earliest-transport",earliest_spec["transport"])):
+        check_saved_api(base, label, spec)
+    need((original / "accepted_inputs.json").read_bytes() ==
+         (prior_dir / "accepted_inputs.json").read_bytes() ==
+         (earlier_dir / "accepted_inputs.json").read_bytes() ==
+         (earliest_dir / "accepted_inputs.json").read_bytes() ==
+         (out / "accepted_inputs.json").read_bytes(), "same eleven original dependency inputs")
+    leaves = validate_contracts(records, old_policy, records["runtime.json"], policy,
+        prior_records, previous, earlier_records, earlier, earliest_records, earliest)
+    expected_stage = previous.stage_record(old_policy, leaves)
+    expected_stage["source_commit"] = r["original"]["source_commit"]
+    expected_stage["policy_sha256"] = r["original_policy_sha256"]
+    need(records["complete_resume/receipt.json"] == expected_stage,
+         "exact original-sixteen staging receipt with unchanged original origins")
+    expected_earlier_stage = earlier.stage_record(prior_records["policy.json"], leaves)
+    expected_earlier_stage["source_commit"] = prior_spec["original"]["source_commit"]
+    expected_earlier_stage["policy_sha256"] = prior_spec["original_policy_sha256"]
+    need(prior_records["complete_resume/receipt.json"] == expected_earlier_stage,
+         "exact original-nine staging receipt")
+    earliest_leaves = earliest.validate_contracts(earliest_records,
+        earliest_records["policy.json"], earliest_records["runtime.json"],
+        earlier_records["policy.json"])
+    expected_earliest_stage = earliest.stage_record(earlier_records["policy.json"], earliest_leaves)
+    expected_earliest_stage["source_commit"] = earlier_spec["original"]["source_commit"]
+    expected_earliest_stage["policy_sha256"] = earlier_spec["original_policy_sha256"]
+    need(earlier_records["complete_resume/receipt.json"] == expected_earliest_stage,
+         "exact original-seven staging receipt")
+    utility = load_pinned(root, policy["utility_path"], policy["utility_sha256"],
+                          "unchanged_3207_original_contract_audit")
+    for name in MODULES:
+        binding, pin = policy["targets"][name], r["targets"][name]
+        if name in earliest.MODULES:
+            view, original_records = earliest_dir, earliest_records
+        elif name in earlier.MODULES:
+            view, original_records = earlier_dir, earlier_records
+        elif name in PRIOR_MODULES:
+            view, original_records = prior_dir, prior_records
+        else:
+            view, original_records = original, records
+        original_policy = original_records["policy.json"]
+        native = original_records[pin["target_receipt"]]
+        local = original_records[pin["local_receipt"]]
+        axioms = packages.native_actions(name, native, local, original_policy,
+                                          original_records["runtime.json"], view, utility)
+        need(axioms == pin["expected_axioms"] == leaves[name]["axioms"] and
+             sha(view / pin["local_receipt"]) == leaves[name]["receipt_sha256"],
+             "exact original local four-action receipt and axiom map")
+        source, audit = out / "payload" / binding["source"], out / pin["audit_source"]
+        need(source.is_file() and not source.is_symlink() and
+             source.read_bytes() == (view / pin["source_member"]).read_bytes() and
+             sha(source) == sha(root / binding["source_file"]) == pin["source_sha256"],
+             "same current source as original native proof")
+        need(audit.is_file() and not audit.is_symlink() and
+             audit.read_bytes() == (view / pin["audit_source"]).read_bytes() and
+             sha(audit) == sha(root / binding["audit_file"]) == pin["audit_sha256"],
+             "same complete expected-type audit")
+        need(sha(view / pin["object_member"]) == pin["object_sha256"] ==
+             leaves[name]["object_sha256"], "exact original compiled object")
+        if object_required:
+            obj = out / "payload" / binding["object"]
+            need(obj.is_file() and not obj.is_symlink() and sha(obj) == pin["object_sha256"],
+                 "same staged original object")
+    return leaves
+
+def stage_record(policy, leaves):
+    r = policy["resume_eighteen"]
+    return {"status":"ORIGINAL_COMPLETE_TARGETS_STAGED_NO_LEAN",
+        "source_commit":os.environ["GITHUB_SHA"],"policy_sha256":os.environ["PINS_SHA256"],
+        "modules":list(MODULES),"bindings":{name:{
+            "source_sha256":leaves[name]["source_sha256"],
+            "object_sha256":leaves[name]["object_sha256"],
+            "audit_sha256":leaves[name]["full_type_audit_sha256"],
+            "original_receipt_sha256":leaves[name]["receipt_sha256"],
+            "original_native_run":leaves[name].get("original_run",r["original"]["run_id"])}
+            for name in MODULES},
+        "original_run":r["original"]["run_id"],"transport_run":r["transport"]["run_id"],
+        "original_whole_gate_status":"FAILED_INCOMPLETE",
+        "current_accepted_dependency_count":11,"original_completed_actions":72,
+        "earlier_original_actions":64,"newer_original_actions":8,
+        "native_phases_repeated":False,"full_type_audits_repeated":False,
+        "Lean_invocations":0,"ledger_writes":0,"traces_created":False,
+        "new_mathematical_acceptance_claimed":False}
+
+def validate_staged(root, out, policy):
+    leaves = validate_saved(root,out,policy)
+    need(read_json(out / "complete_resume/receipt.json") == stage_record(policy,leaves),
+         "exact current read-only complete-contract staging")
+    return leaves
+
+def fixed_inputs(out):
+    return {p:sha(p) for p in (out / "complete_resume").rglob("*") if p.is_file()}
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--policy",required=True)
+    parser.add_argument("--out",required=True)
+    args = parser.parse_args()
+    root, out = Path.cwd().resolve(), Path(args.out).resolve()
+    policy_path = Path(args.policy).resolve()
+    policy = read_json(policy_path)
+    need(os.environ["GITHUB_REPOSITORY"] == policy["repository"] and
+         os.environ["GITHUB_REF_NAME"] == policy["branch"] and
+         os.environ["GITHUB_RUN_ATTEMPT"] == "1" and
+         subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip() ==
+             os.environ["GITHUB_SHA"], "exact current workflow")
+    need(out.is_relative_to(Path(os.environ["RUNNER_TEMP"]).resolve()) and
+         not out.is_relative_to(root), "isolated original-contract root")
+    need(sha(policy_path) == os.environ["PINS_SHA256"] == sha(out / "policy.json"),
+         "frozen current policy")
+    intake = read_json(out / "intake.json")
+    need(intake["status"] == "EXACT_ORIGINAL_INPUTS_PREPARED_NO_LEAN" and
+         intake["source_commit"] == os.environ["GITHUB_SHA"] and
+         intake["policy_sha256"] == os.environ["PINS_SHA256"],
+         "current original dependency intake completed")
+    need(sha(Path(__file__)) == policy["program_sha256"][CONTROL + "/resume_eighteen.py"],
+         "pinned complete-contract staging program")
+    reader = load_pinned(root,READER,READER_SHA,"unchanged_complete_contract_reader")
+    base = out / "complete_resume"
+    need(not base.exists(), "fresh original completed-contract staging")
+    base.mkdir()
+    r = policy["resume_eighteen"]
+    api = "https://api.github.com/repos/" + policy["repository"]
+    origins = {"original":r["original"], "transport":r["transport"],
+        "prior-original":policy["resume_sixteen"]["original"],
+        "prior-transport":policy["resume_sixteen"]["transport"],
+        "earlier-original":policy["resume_final"]["original"],
+        "earlier-transport":policy["resume_final"]["transport"],
+        "earliest-original":policy["resume_completed"]["original"],
+        "earliest-transport":policy["resume_completed"]["transport"]}
+    for kind, cfg in origins.items():
+        got = {}
+        for label, path in (("artifact","/actions/artifacts/" + str(cfg["artifact_id"])),
+                            ("run","/actions/runs/" + str(cfg["run_id"])),
+                            ("job","/actions/jobs/" + str(cfg["job_id"]))):
+            raw = reader.get(api + path)
+            (base / ("api-" + kind + "-" + label + ".json")).write_bytes(raw)
+            got[label] = json.loads(raw)
+        check_api(got["artifact"],got["run"],got["job"],cfg)
+    cfg = r["transport"]
+    check_transport_spec(cfg)
+    raw = reader.get(api + "/actions/artifacts/" + str(cfg["artifact_id"]) + "/zip")
+    need(len(raw) == cfg["artifact_bytes"] and hashlib.sha256(raw).hexdigest() ==
+         cfg["artifact_sha256"], "complete authenticated transport bytes")
+    archive = base / "original-outputs.zip"
+    archive.write_bytes(raw)
+    del raw
+    original = base / "original"
+    original.mkdir()
+    text, binary = fixed_members()
+    need(set(r["files"]) == text | binary, "fixed original-file scope")
+    packages = load_packages(root, policy)
+    records = packages.unpack_fixed(archive, original, r["files"], True)
+    need(sha(original / "policy.json") == r["original_policy_sha256"] and
+         sha(original / "execution.json") == r["original_execution_sha256"],
+         "exact immediate original metadata before nested import")
+    prior_spec = policy["resume_sixteen"]
+    need(records["policy.json"]["resume_sixteen"] == prior_spec,
+         "same immutable prior-sixteen descriptor")
+    prior_archive = original / "complete_resume/original-outputs.zip"
+    need(prior_archive.stat().st_size == prior_spec["transport"]["artifact_bytes"] and
+         sha(prior_archive) == prior_spec["transport"]["artifact_sha256"],
+         "exact prior-sixteen archive before import")
+    prior_dir = original / "complete_resume/original"
+    prior_dir.mkdir()
+    prior_records = packages.unpack_fixed(prior_archive, prior_dir, prior_spec["files"], True)
+    earlier_spec = policy["resume_final"]
+    need(prior_records["policy.json"]["resume_final"] == earlier_spec,
+         "same immutable earlier-nine descriptor")
+    earlier_archive = prior_dir / "complete_resume/original-outputs.zip"
+    need(earlier_archive.stat().st_size == earlier_spec["transport"]["artifact_bytes"] and
+         sha(earlier_archive) == earlier_spec["transport"]["artifact_sha256"],
+         "exact earlier-nine archive before import")
+    earlier_dir = prior_dir / "complete_resume/original"
+    earlier_dir.mkdir()
+    earlier_records = packages.unpack_fixed(earlier_archive, earlier_dir,
+                                             earlier_spec["files"], True)
+    earliest_spec = policy["resume_completed"]
+    need(earlier_records["policy.json"]["resume_completed"] == earliest_spec,
+         "same immutable earliest-seven descriptor")
+    earliest_archive = earlier_dir / "complete_resume/original-outputs.zip"
+    need(earliest_archive.stat().st_size == earliest_spec["transport"]["artifact_bytes"] and
+         sha(earliest_archive) == earliest_spec["transport"]["artifact_sha256"],
+         "exact earliest-seven archive before import")
+    earliest_dir = earlier_dir / "complete_resume/original"
+    earliest_dir.mkdir()
+    packages.unpack_fixed(earliest_archive, earliest_dir, earliest_spec["files"], True)
+    previous = load_previous(root, policy)
+    earlier = previous.load_previous(root, policy)
+    earliest = earlier.load_previous(root, policy)
+    leaves = validate_saved(root,out,policy,object_required=False)
+    for name in MODULES:
+        pin, binding = r["targets"][name], policy["targets"][name]
+        obj = out / "payload" / binding["object"]
+        need(not obj.exists() and not obj.is_symlink(), "never replace any original object")
+        obj.parent.mkdir(parents=True,exist_ok=True)
+        view = (earliest_dir if name in earliest.MODULES else
+                earlier_dir if name in earlier.MODULES else
+                prior_dir if name in PRIOR_MODULES else original)
+        with (view / pin["object_member"]).open("rb") as source, obj.open("xb") as target:
+            shutil.copyfileobj(source,target,length=1048576)
+        need(sha(obj) == pin["object_sha256"], "exact completed object copied")
+        obj.chmod(0o444)
+    record = stage_record(policy,leaves)
+    (base / "receipt.json").write_text(json.dumps(record,indent=2,sort_keys=True) + "\n")
+    validate_staged(root,out,policy)
+    print(json.dumps(record,sort_keys=True),flush=True)
+
+if __name__ == "__main__":
+    main()
