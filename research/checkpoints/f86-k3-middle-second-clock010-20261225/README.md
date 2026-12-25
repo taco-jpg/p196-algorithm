@@ -1,0 +1,11 @@
+# Actual K3 middle-second predecessor clock — uncompiled source
+
+Under the same original eleven-premise leaf, the new conditional endpoint forces carries010 at the actual times t−6,t−5,t−4 whenever G0=11 和 G1 is3,4,or5. One joined tuple supplies the three canonical rows, widths K,K,K+1, heads7,14,5, 和 all three active-column transitions ending at the original g. It retains the original HeadCases 和 forward consequence. It removes no additional head case.
+
+The existing predecessor theorem first forces A0=5, A1 in{11,12}, 和 nongrowth at t−4. If B at t−5 were nongrowing, the actual symmetric carry equations would force B0=2 和 B1≥15. A growing C could emit second coefficient at most11 when its successor head is2, so C would also be nongrowing. The actual three-zero history, followed by the supplied growth 和 three later nongrowth carries, then meets the original owner92 residual at t−6. Its second-coordinate alternatives0,2,9 contradict3,4,5. Therefore B grows. The actual growth equation forces B0=14; a growing C cannot emit head14, so C is nongrowing with head7.
+
+This conclusion constrains the remaining cases; it does not exclude them. Existing owner95 G1=9 history work is credited without repetition. The original owner92 residual is applied through its exact API. Its original three native stages passed, while later publication failed; it is not relabelled as part of the current212-input ledger.
+
+The source extends the existing uncompiled Ancestry module with one import 和 one appended section. Removing those two additions recovers the original0c8a source exactly. All four original private helpers 和 the original public theorem remain byte-identical. The existing next_actual_zero helper is copied exactly from the reviewed four-case caller. No private mangled names or cyclic imports are introduced. There is one additional public endpoint 和 zero additional canonical modules.
+
+The packet contains the complete new literal-type audit 和 the unchanged original ancestry audit. No Lean, native proof, numerical enumeration, artifact acquisition, workflow, ref, or claim action was performed. No compilation failure or success is inferred. Future dependency binding, independent source review, strict compilation, same-object replay, 和 complete type/axiom audits remain required.
