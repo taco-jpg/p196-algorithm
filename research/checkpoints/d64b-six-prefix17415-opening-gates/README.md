@@ -1,5 +1,7 @@
-# Six exact original-root prefix exclusions
+# Six original-root exclusions: saved-layer repair
 
-Seven reviewed sources retain the checked opening Engine and First228 adapter. Six closed kernel obligations use depths23,23,18,16,16,16 for the exact listed seeds. The aggregate theorem file retains each actual same-Q opening chain and every independent root with an arbitrary finite tail.
+The original seven-module attempt failed before any official replay. A separately reviewed bounded diagnostic captured `INTERNAL PANIC: out of memory` for the unchanged FourEighteenSeventeen leaf; it did not certify the predicate.
 
-The one completed Python discovery is preserved as evidence, including its exclusive intent and full journal. Preparation does not rerun it. The prospective canonical gate must compile seven modules, freshly replay all seven, and audit twelve exact endpoints. No original search query or live pruning occurs here. P196 remains UNRESOLVED.
+The successor preserves the exact public exhaustion statement and actual-root consumer. One new generic membership-cover helper and84 bounded checks over24 existing recorded layers replace only that monolithic proof. All1739 source rows, both original suffix carries and every original candidate remain obligations of Lean's kernel. No discovery or original query is repeated.
+
+The pending canonical gate requires8 fresh official replays,0 unchanged target skips and15 endpoint audits with the original verifier and resource limits. All failed source/control bytes and actual diagnostic evidence remain in history. P196 remains UNRESOLVED.
