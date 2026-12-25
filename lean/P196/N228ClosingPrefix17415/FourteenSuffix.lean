@@ -136,6 +136,19 @@ private structure SourceData (P M : List Nat) (s : Nat) where
       [if exitCarry tail ((f+(e+(d+c/10)/10)/10)/10)=0 then 0 else 1]
       [(f+exitCarry tail.reverse 1)%10] []=M++[2]
 
+private theorem source_pair_bound (a b : Nat) (ha : a≤18) (hb : b≤18) :
+    (b+a/10)/10≤1 := by
+  have ha' : a/10≤1 := by omega
+  exact one_carry b (a/10) hb ha'
+
+private theorem source_third_stable (c u : Nat)
+    (hc : c=5 ∨ c=14) (hu : u≤1) : (c+u)/10=c/10 := by
+  rcases hc with rfl|rfl <;> omega
+
+private theorem source_fourth_bound (c d : Nat)
+    (hc : c=5 ∨ c=14) (hd : d≤18) : (d+c/10)/10≤1 := by
+  rcases hc with rfl|rfl <;> omega
+
 private theorem actual_source_data (P M : List Nat) (s : Nat)
     (h : Accept closingEven P (6::8::12::7::7::s::M)) : Nonempty (SourceData P M s) := by
   obtain ⟨a,b,c,A,rfl,_,_,hc⟩ := phase74_prefix6812_source P (7::7::s::M) h
@@ -158,11 +171,10 @@ private theorem actual_source_data (P M : List Nat) (s : Nat)
         have bF : bounded F := fun x hx => h.1 x (by simp [hx])
         have hk : exitCarry F.reverse 1≤1 := exit_bound _ 1 (by decide)
           (fun x hx => bF x (List.mem_reverse.mp hx))
-        have hab : (b+a/10)/10≤1 := by omega
-        have hlow : (c+(b+a/10)/10)/10=c/10 := by
-          rcases hc with hc|hc <;> omega
-        have hld : (d+c/10)/10≤1 := by
-          rcases hc with hc|hc <;> omega
+        have hab : (b+a/10)/10≤1 := source_pair_bound a b ha hb
+        have hlow : (c+(b+a/10)/10)/10=c/10 :=
+          source_third_stable c ((b+a/10)/10) hc hab
+        have hld : (d+c/10)/10≤1 := source_fourth_bound c d hc hd
         have hp := take_window_prefix closingEven [a,b,c,d,e,f] F
         have hw := h.2.2.1
         change frameWindow closingEven ([a,b,c,d,e,f]++F) =
@@ -199,9 +211,9 @@ private theorem actual_source_data (P M : List Nat) (s : Nat)
           simp only [exitCarry,Nat.add_zero]
           rw [hlow]
         simp only [L,hlexit] at hdrop
-        have hlength : F.length=M.length := by
-          simp only [List.length_cons] at hlen
-          omega
+        have hlength : F.length=M.length :=
+          Nat.succ.inj (Nat.succ.inj (Nat.succ.inj
+            (Nat.succ.inj (Nat.succ.inj (Nat.succ.inj hlen.symm)))))
         exact ⟨⟨a,b,c,d,e,f,F,rfl,bF,hlength,hc,hd,he,hf,hld,hk,
           hform.1.symm,hform.2.1.symm,hform.2.2.1.symm,hdrop⟩⟩
 

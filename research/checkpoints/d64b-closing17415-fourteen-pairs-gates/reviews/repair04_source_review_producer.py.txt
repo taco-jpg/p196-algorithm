@@ -1,0 +1,66 @@
+from pathlib import Path
+import hashlib,json,re
+D=Path('/workspace/library-files/.scratch-d64b-carry-new-math/fourteen_suffix_repair04')
+sha=lambda b:hashlib.sha256(b).hexdigest()
+def bind(p):
+ b=Path(p).read_bytes();return {'path':str(p),'bytes':len(b),'sha256':sha(b),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+prep_path=D/'source_preparation.json';p=json.loads(prep_path.read_text())
+for key in ['old_source','new_source','preserved_old_source']:
+ assert bind(p[key]['path'])==p[key],key
+old=Path(p['old_source']['path']).read_text();new=Path(p['new_source']['path']).read_text()
+fwd=old
+for edit in p['exact_forward_inverse_edits']:
+ assert fwd.count(edit['old'])==edit['count']==1
+ fwd=fwd.replace(edit['old'],edit['new'])
+assert fwd==new and len(p['exact_forward_inverse_edits'])==5
+rev=new
+for edit in reversed(p['exact_forward_inverse_edits']):
+ assert rev.count(edit['new'])==edit['count']==1
+ rev=rev.replace(edit['new'],edit['old'])
+assert rev==old
+def statement(s):
+ start=s.index('private theorem actual_source_data ')
+ return s[start:s.index(':= by',start)]
+assert statement(old)==statement(new)
+suffix='/-- The retained state concerns the same finite phase74 suffix and its physical border. -/'
+assert old[old.index(suffix):]==new[new.index(suffix):]
+assert sha(new.split(suffix,1)[1].encode())==p['unchanged_public_suffix_sha256']
+assert old.split('private theorem actual_source_data ')[0] in new
+assert not re.search(r'\b(?:sorry|admit|axiom|native_decide|unsafe)\b',new)
+diag=p['actual_diagnostic']
+for key in ['archive','execution','full_output','markers','materialization']:
+ assert bind(diag[key]['path'])==diag[key],key
+execution=json.loads(Path(diag['execution']['path']).read_text())
+markers=Path(diag['markers']['path']).read_text().splitlines()
+assert markers==diag['markers_seen']==execution['markers_seen'] and len(markers)==27
+for i in range(13):
+ a=markers[2*i].split('|');b=markers[2*i+1].split('|')
+ assert a[0]=='D64B_DECL_ENTER' and b[0]=='D64B_DECL_EXIT'
+ assert a[1:]==b[1:] and int(a[1])==i+1 and a[3]==p['old_source']['sha256'][:16]
+assert markers[-1]=='D64B_DECL_ENTER|14|actual_source_data|'+p['old_source']['sha256'][:16]
+assert execution['actual_returncode']==137 and execution['timed_out'] is False
+assert execution['target_compiler_invocations']==1 and execution['dependency_build_invocations']==0
+assert execution['official_replay_invocations']==execution['transition_evaluations']==execution['original_queries']==0
+length_source=Path('/workspace/library-files/.scratch-d64b-low17416-opening-once/ci/payload/lean/P196/N152CarrySeparation/RenewalPrefixBarrier.lean')
+length_text=length_source.read_text()
+assert 'theorem accepted_length (f : Frame) (Q Z : List Nat) (g : Geometry f)\n    (h : Accept f Q Z) : Z.length=Q.length := by' in length_text
+review={
+ 'schema':'p196-fourteen-suffix-repair04-independent-source-review-v1','status':'PASS','reviewer':'root',
+ 'qualification':'Source review only; compilation, official kernel replay and endpoint audits of the repaired exact source remain required.',
+ 'source':p['new_source'],'prior_source':p['old_source'],'preparation':bind(prep_path),'producer':bind(Path(__file__)),
+ 'exact_forward_and_inverse_edits':5,'actual_source_data_statement_unchanged':True,
+ 'public_suffix_byte_identical':True,'imports_resource_limits_and_existing_finite_predicates_unchanged':True,
+ 'scalar_helpers':[
+  'source_pair_bound: a<=18 implies a/10<=1; existing one_carry applied to b<=18 gives (b+a/10)/10<=1.',
+  'source_third_stable: c=5 or14 and u<=1 keep c+u in the same decimal quotient interval as c.',
+  'source_fourth_bound: c=5 or14 makes c/10 at most1; d<=18 therefore gives (d+c/10)/10<=1.'
+ ],
+ 'length_transport':{'accepted_length_source':bind(length_source),'orientation':'accepted_length yields target.length=source.length. After the three tail constructors, its symmetry has six common successors; six Nat.succ.inj applications yield F.length=M.length.'},
+ 'diagnostic_binding':{'source_commit':diag['source_commit'],'run_id':diag['run_id'],'job_id':diag['job_id'],'execution':diag['execution'],'markers':diag['markers'],'actual_returncode':137,'timed_out':False,'localized_declaration':'actual_source_data','qualification':'The marker prefix identifies the active declaration only; it does not establish a particular sub-tactic or memory cause.'},
+ 'whole15_rebind_required':'Use the eventually accepted repaired FourteenSuffix bytes in the whole14 and whole15 source closures; old draft source identities cannot substitute for this source.',
+ 'Lean_invocations':0,'candidate_evaluations':0,'new_finite_predicates':0,'original_queries':0,'ref_mutations':0,'P196_status':'UNRESOLVED'
+}
+out=D/'independent_source_review.json'
+assert not out.exists()
+with out.open('x') as f:f.write(json.dumps(review,indent=2)+'\n')
+print(json.dumps({'status':'PASS','review':bind(out),'source':p['new_source'],'compiler_invocations':0}))

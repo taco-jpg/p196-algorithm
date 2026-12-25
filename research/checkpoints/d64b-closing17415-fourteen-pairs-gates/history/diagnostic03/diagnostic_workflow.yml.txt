@@ -1,0 +1,47 @@
+name: research-d64b-fourteen-suffix-diagnostic03
+on:
+  push:
+    branches: [research/d64b-closing17415-fourteen-pairs]
+permissions:
+  contents: read
+concurrency:
+  group: d64b-fourteen-suffix-diagnostic03
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: "1"
+      PYTHONUNBUFFERED: "1"
+      EXPECTED_MANIFEST_SHA256: "38d07e90b97d6e257f278f957031f3d519456ad8c24d6946161f93d39e60946a"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Install exact official Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore exact failed-source cache
+        id: restore
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d64b-closing17415-fourteen-pairs-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-82bc3d19d51bed05f280eaa5fed3738107dda580-51712889235-1
+          fail-on-cache-miss: true
+      - name: Capture one declaration diagnostic
+        env:
+          CACHE_EXACT_HIT: ${{ steps.restore.outputs.cache-hit }}
+          CACHE_MATCHED_KEY: ${{ steps.restore.outputs.cache-matched-key }}
+        run: python3 research/checkpoints/d64b-fourteen-suffix-diagnostic03/diagnose.py
+      - name: Preserve complete diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-fourteen-suffix-diagnostic03-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d64b-fourteen-suffix-diagnostic03
+          if-no-files-found: error
+          retention-days: 30
