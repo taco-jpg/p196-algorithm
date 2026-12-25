@@ -1,0 +1,6 @@
+import P196.FoldedDFAMonitor.Native22Refutation.SavedRup20282Original
+#print axioms Agent104.DFASafety.Native22Refutation.SavedRup20282Original.formula_exact
+#print axioms Agent104.DFASafety.Native22Refutation.SavedRup20282Original.local_unsat
+#print axioms Agent104.DFASafety.Native22Refutation.SavedRup20282Original.hint_indices_exact
+#print axioms Agent104.DFASafety.Native22Refutation.SavedRup20282Original.hint_indices_initial
+#print axioms Agent104.DFASafety.Native22Refutation.SavedRup20282Original.compactCore_entails

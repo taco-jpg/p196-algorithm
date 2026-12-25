@@ -1,0 +1,125 @@
+"""Preserve verified original artifacts without proof execution or source mutation."""
+from pathlib import Path
+import hashlib
+import json
+import os
+
+R = Path('/workspace/scratch/41adaf5a294f/post_v13_defect_delta/saved20281_binding')
+O = R/'result_artifact'
+P = O/'publication'
+
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def sh(p):
+    with p.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def retain(source, name):
+    target = P/name
+    need(source.is_file() and not source.is_symlink(), 'Exact regular input required')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    need(not target.exists(), 'Preserve an existing publication payload')
+    os.link(source, target)
+    need(sh(source) == sh(target), 'Retained payload identity')
+
+
+need(not P.exists(), 'Publication has already been prepared')
+need(sh(O/'readback.json') == '9651be6d30f1c0d1836b5a84de1a375fe9117872753a286f841688627880faf7',
+     'Exact actual readback')
+rb = json.loads((O/'readback.json').read_bytes())
+need(rb['status'] == 'PASS_ORIGINAL_ONE_MODULE_FIVE_ENDPOINT_ACCEPTANCE' and
+     rb['new_modules'] == 1 and rb['new_endpoint_audits'] == 5 and rb['new_saved_ids'] == [20281],
+     'Actual new proof scope')
+need(sh(O/'verified_evidence/primary_receipt.json') == rb['primary_receipt_sha256'] ==
+     '5b40c66823bc6f0fb32feef0dcd291e0b6b9d5f27709cfa39355789c91e1fdf7', 'Exact primary receipt')
+row = rb['modules'][0]
+module = row['module']
+short = module.rsplit('.', 1)[1]
+v = O/'verified_evidence'
+source = v/'workspace/scratch/41adaf5a294f/post_v13_defect_delta/local_lean'/Path(*module.split('.'))
+retain(source.with_suffix('.lean'), short+'/source.lean')
+retain(source.with_suffix('.olean'), short+'/module.olean')
+for kind in ['compile', 'official']:
+    path = v/row[kind+'_receipt'].lstrip('/')
+    need(sh(path) == row[kind+'_receipt_sha256'], 'Original stage receipt')
+    for file in sorted(path.parent.iterdir()):
+        if file.is_file() and file.name != 'module.olean':
+            retain(file, short+'/'+kind+'/'+file.name)
+retain(O/'verified_evidence/primary_receipt.json', 'primary_receipt.json')
+for name in ['readback.json', 'artifact_inventory.json', 'artifact_metadata.json',
+             'run_metadata.completed.json', 'job_metadata.completed.json', 'original_job.log',
+             'verify_original_artifact.py', 'readback_derivation.json', 'library_receipt.json',
+             'library_metadata_readback.json', 'library_metadata_readback.tool.json']:
+    retain(O/name, name)
+retain(O/'verify_saved20280_original.py.txt', 'history/verify_saved20280_original.py.txt')
+for name in ['prepare_artifact_readback.py', 'prepare_result_publication.py',
+             'launch_receipt.json', 'final_dispatch_readback.json']:
+    retain(R/name, 'preparation/'+name)
+retain(R/'packet/independent_review.json', 'reviews/operational_review.json')
+retain(R/'packet/reviews/source_independent_review.json', 'reviews/source_review.json')
+retain(O/'publication_preparer_derivation.json', 'preparation/publication_preparer_derivation.json')
+retain(O/'original_download_receipt.json', 'original_download_receipt.json')
+for file in sorted((O/'publication_preparation_history').iterdir()):
+    if file.is_file():
+        retain(file, 'history/publication_preparation/'+file.name)
+readme = '''# Original saved action 20281 — first verification accepted
+
+One new Lean module and five exact endpoint audits passed in original run
+51707104049, job159842077421, attempt1, source29c0f30662a7500b6805ca883fbaf406ce7543f1.
+The strict compile, same-object official kernel replay, and imported axiom audit
+all returned0. Only propext and Quot.sound occur in the five endpoint audits.
+
+The theorem binds original saved action20281, learned index818, to the exact
+original compactCore. It retains all185 original ordered initial hints, the
+original learned clause and deletion record. The accepted20279 literal theorem
+is transported by the exact two-variable renaming, without another literal or
+RUP proof. The46 protected accepted source/object pairs stayed unchanged; the
+new target's logical closure contains36 imports plus the one new module.
+
+Exported namespace:
+`Agent104.DFASafety.Native22Refutation.SavedRup20281Original`
+
+- formula_exact
+- local_unsat
+- hint_indices_exact
+- hint_indices_initial
+- compactCore_entails
+
+The original artifact is retained unchanged in Library
+libfile_50aa6232f7348191adc13bfec63dced5 version0 as
+P196_Saved20281_First_Gate_51707104049.zip,9035118 bytes,
+SHA256321b03a10d51f3e2d609e4f6c02f8d17cdda131b187a3b970da8116df7979e90.
+The original-artifact intake read only bytes, receipts, hashes and logs.
+No accepted proof replay, solver query, trajectory or shape census was repeated.
+
+The full original saved Native22 refutation remains UNPROVED. P196 remains
+UNRESOLVED. This isolated accepted result makes no new generic state bound or
+canonical-main publication claim. The original comment-index correction remains
+in the frozen dispatch's history; no new proof stage failed.
+'''
+(P/'README.md').write_text(readme)
+files = []
+for p in sorted(P.rglob('*')):
+    if p.is_file():
+        raw = p.read_bytes()
+        files.append({'path': str(p.relative_to(P)), 'bytes': len(raw), 'sha256': sh(p),
+                      'git_blob': hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),
+                      'encoding': 'base64' if p.suffix == '.olean' else 'utf-8'})
+manifest = {'schema': 'p196-saved20281-accepted-result-publication-v1',
+            'status': 'FULL_PASS_ONE_MODULE_FIVE_ENDPOINTS',
+            'verification_source': rb['source_commit'], 'original_run_id': rb['run_id'],
+            'original_artifact_id': rb['artifact_id'], 'primary_receipt_sha256': rb['primary_receipt_sha256'],
+            'readback_sha256': sh(O/'readback.json'), 'library': json.loads((O/'library_metadata_readback.json').read_bytes()),
+            'files': files, 'full_saved_refutation': 'UNPROVED', 'p196_status': 'UNRESOLVED',
+            'old_proof_replays': 0, 'new_RUP_checks': 0, 'local_proof_calls': 0}
+with (O/'publication_manifest.json').open('x') as f:
+    f.write(json.dumps(manifest, indent=2, sort_keys=True)+'\n')
+retain(O/'publication_manifest.json', 'publication_manifest.json')
+print(json.dumps({'status': manifest['status'], 'files': len(files)+1,
+                  'payload_bytes': sum(x['bytes'] for x in files)+(P/'publication_manifest.json').stat().st_size,
+                  'manifest_sha256': sh(O/'publication_manifest.json'), 'proof_calls': 0}))
