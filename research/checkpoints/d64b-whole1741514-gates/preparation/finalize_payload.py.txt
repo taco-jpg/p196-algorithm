@@ -1,0 +1,119 @@
+"""Finalize whole14 only after the exact foundation gate and publication are accepted."""
+from pathlib import Path
+import json,hashlib,os
+D=Path(__file__).resolve().parent
+C=D/'ci';OUT=C/'payload';CP='research/checkpoints/d64b-whole1741514-gates';CONTROL=OUT/CP
+ORIGINAL=D.parent/'whole1741514_ci_prepared'
+BASE='57a7eed70d55b0abfce9128261210f56eee117ad'
+FOUNDATION='bacb6e4e62ee955183fbef52de2d5493689c49c6'
+def raw(p):return Path(p).read_bytes()
+def h(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def load(p):return json.loads(raw(p))
+def js(x):return (json.dumps(x,indent=2)+'\n').encode()
+def save(p,b):
+ p.parent.mkdir(parents=True,exist_ok=True)
+ with p.open('xb') as f:f.write(b);f.flush();os.fsync(f.fileno())
+def checked(r):
+ b=raw(r['path']);assert h(b)=={k:r[k] for k in ['bytes','sha256','git_blob']},r['path'];return b
+assert not (CONTROL/'manifest.json').exists() and not (CONTROL/'preflight.py').exists()
+assert not (C/'prepared_payload.json').exists()
+accepted=load(D/'accepted_foundation_inputs.json')
+assert accepted['status']=='FOUNDATION_CANONICAL_ARTIFACT_AND_PUBLICATION_ACCEPTED'
+assert accepted['source_commit']==FOUNDATION
+proofs={k:checked(v) for k,v in accepted['files'].items()}
+assert set(proofs)=={'gate','execution','independent_actual_review','frozen_manifest','publication_receipt','canonical_manifest'}
+g=json.loads(proofs['gate']);pub=json.loads(proofs['publication_receipt'])
+assert g['status']=='PASS_EXACT_REMOTE_CANONICAL_BUILD_REPLAY_AND_AXIOMS' and g['source_commit']==FOUNDATION
+assert (g['fresh_official_replays'],g['accepted_unchanged_official_replays'],g['endpoints_audited'],g['closure_source_byte_bindings_checked'])==(3,0,11,84)
+assert g['modules']['P196.N228ClosingPrefix17415.FourteenSuffix']['source_sha256']=='484d3922b1bd412cf2f6cb5cdf632dec771ebac20f61788f1551e4b364a2d134'
+assert g['modules']['P196.N228ClosingPrefix17415.FourthFourteenFifthNine']['source_sha256']=='18b0cd7fa15f315e3ee4fc83eef2d12a38549d6d7330ed957220d21516e8333d'
+assert h(proofs['canonical_manifest'])['git_blob']=='203046ac48185f989d0dbcc27ab8ee7ce28b20e7'
+assert g['source_closure_manifest']['sha256']==h(proofs['canonical_manifest'])['sha256']
+execution=json.loads(proofs['execution']);review=json.loads(proofs['independent_actual_review'])
+assert execution['status']=='PASS' and execution['source_commit']==FOUNDATION
+assert execution['validator_returncode']==0 and execution['validator_runs']==1
+assert execution['gate']['sha256']==h(proofs['gate'])['sha256']
+assert execution['validator']['sha256']=='dca74aa5d8053cf5b685a2dfbe5ac665db64cfcf8d47f1eaf2b36d278ff47fed'
+assert execution['producer']['sha256']=='ebfd6383468980b3d17b6824c957b1ceb5e7a40a42fee904ba64f7279de9ccf3'
+for ek,gk in [('canonical_run_id','run_id'),('canonical_job_id','job_id'),('canonical_artifact_id','artifact_id')]:assert execution[ek]==g[gk]
+assert execution['input_pins']['payload/research/checkpoints/d64b-closing17415-fourteen-pairs-gates/manifest.json']==h(proofs['canonical_manifest'])['sha256']
+assert review['status']=='PASS' and review['source_commit']==FOUNDATION
+assert review['validated_gate_sha256']==h(proofs['gate'])['sha256']
+assert review['validation_execution_sha256']==h(proofs['execution'])['sha256']
+frozen=json.loads(proofs['frozen_manifest'])
+assert frozen['status']=='CANONICAL_AND_ACTUAL_ARTIFACT_INDEPENDENTLY_VERIFIED' and frozen['source_commit']==FOUNDATION
+for k,pk in [('validated_gate','gate'),('validation_execution','execution'),('independent_actual_artifact_review','independent_actual_review'),('canonical_manifest','canonical_manifest')]:assert frozen[k]['sha256']==h(proofs[pk])['sha256']
+assert pub['status']=='PUBLISHED_FULL_SOURCES_REGISTRY_AND_ACTUAL_GATE_EXACT_READBACK' and pub['source_commit']==FOUNDATION
+for k,pk in [('validated_gate','gate'),('validation_execution','execution'),('frozen_manifest','frozen_manifest'),('independent_actual_artifact_review','independent_actual_review')]:assert pub[k]['sha256']==h(proofs[pk])['sha256']
+for k,gk in [('canonical_run_id','run_id'),('canonical_job_id','job_id'),('canonical_artifact_id','artifact_id')]:assert frozen[k]==pub[k]==g[gk]
+blue=load(C/'blueprint.json');clraw=raw(CONTROL/'source_closure.json');cl=json.loads(clraw)
+assert h(clraw)['sha256']=='5352bb1612f484af6cd7c02116615a3f53e30d568332c44822680379eb0b1722'
+selected=blue['selected_modules'];order=cl['topological_order']
+assert len(cl['modules'])==len(order)==len(set(order))==175 and len(selected)==12
+assert cl['selected_modules']==selected
+for n,r in cl['modules'].items():assert h(raw(OUT/r['path']))=={k:r[k] for k in ['bytes','sha256','git_blob']},n
+position={n:i for i,n in enumerate(order)}
+for n,r in cl['modules'].items():
+ for dep in r['imports']:
+  if dep.startswith('P196.'):assert dep in position and position[dep]<position[n],(n,dep)
+registry_path=blue['registry_path'];regraw=raw(OUT/registry_path);reg=json.loads(regraw)
+assert set(reg)=={blue['project']};entry=reg[blue['project']]
+assert entry['modules']==selected and len(entry['endpoints'])==len(set(entry['endpoints']))==49
+assert set(entry['endpoint_modules'])==set(entry['endpoints'])
+assert set(entry['endpoint_modules'].values())<=set(selected)
+assert set(blue['required_final_endpoints'])<=set(entry['endpoints'])
+for name,b in proofs.items():save(CONTROL/'prior'/('foundation06_'+name+'.json'),b)
+save(CONTROL/'preparation/foundation06_accepted_inputs.json',raw(D/'accepted_foundation_inputs.json'))
+save(CONTROL/'preparation/finalize_payload.py.txt',raw(Path(__file__)))
+m=load(CONTROL/'prior/nine_pairs_manifest.json')
+for k in ['additional_parent_commit','ordered_expected_parents','repair','repair_history','retained_diagnostic_paths']:m.pop(k,None)
+checked_modules=[selected[i] for i in [0,1,3,4,5,9]]
+new_math=[n for n in selected if n not in checked_modules]
+baseline=[n for n in order if n not in selected]
+assert len(baseline)==163 and len(checked_modules)==len(new_math)==6
+assert all(cl['modules'][n]['present_in_pinned_base'] for n in baseline)
+assert all(not cl['modules'][n]['present_in_pinned_base'] for n in selected)
+m.update(status='PREPARED_NOT_COMPILED_NOT_A_PROOF_CLAIM',
+ base_commit=BASE,base_tree_sha=blue['base_tree'],expected_branch_parent=BASE,
+ branch=blue['branch'],control_path=CP,requested_lane_roots=entry['roots'],
+ topological_order=order,modules=cl['modules'],new_modules=selected,
+ mathematically_new_modules=new_math,reintroduced_checked_modules=checked_modules,
+ baseline_modules=baseline,external_imports=cl['external_imports'],
+ registry_fragments={registry_path:{'project':blue['project'],'entry':entry,**h(regraw)}},
+ required_final_endpoints=blue['required_final_endpoints'],
+ source_closure_bundle_sha256=h(clraw)['sha256'],
+ collector_sha256=h(raw(CONTROL/'collect.py'))['sha256'],
+ workflow_sha256=h(raw(OUT/blue['workflow_path']))['sha256'],
+ cache_key_count_including_primary=5,scope=entry['scope'],
+ prior_dependency_gate_status='Foundation06, Earlier and shared scalar dependencies have complete independent canonical/artifact/publication acceptance. Six new or extended modules and six exact checked dependency modules require this 12-fresh/49-audit gate.',
+ prior_successful_base_gate=h(raw(CONTROL/'prior/nine_pairs_gate.json')),
+ prior_independent_artifact_review=h(raw(CONTROL/'prior/nine_pairs_review.json')),
+ prior_publication=h(raw(CONTROL/'prior/nine_pairs_publication.json')),
+ controls_templates={'source_commit':BASE,**{k+'_sha256':v['sha256'] for k,v in blue['template'].items()}},
+ existing_parent_workflow_count=28,existing_parent_workflows_trigger_new_branch=0,
+ endpoint_audits=49,selected_modules=12,required_fresh_replays=12,accepted_unchanged_replays=0,
+ source_reviews=[h(raw(p)) for p in sorted((CONTROL/'reviews').rglob('*.json'))],
+ foundation_acceptance={'source_commit':FOUNDATION,'run_id':g['run_id'],'job_id':g['job_id'],'artifact_id':g['artifact_id'],'gate':h(proofs['gate']),'actual_review':h(proofs['independent_actual_review']),'publication':h(proofs['publication_receipt'])},
+ completed_new_probe_evaluations=0,generator_transition_evaluations=0,old_finite_probe_reruns=0,
+ original_queries=0,local_Lean_launches=0,main_branch_mutations=0)
+m['retained_evidence']={p.relative_to(OUT).as_posix():h(raw(p)) for p in sorted(CONTROL.rglob('*')) if p.is_file() and p.name not in ['manifest.json','preflight.py','collect.py']}
+mr=js(m);save(CONTROL/'manifest.json',mr)
+pre=raw(ORIGINAL/'template_preflight_before_manifest_pin.py.txt').decode()
+old="EXPECTED_MANIFEST='7caacb822a1bc99cc6a11115ab60d3909dd50e368dbba60e7e3843ac1f0ae36b'"
+assert pre.count(old)==1
+pre=pre.replace(old,"EXPECTED_MANIFEST='"+h(mr)['sha256']+"'")
+save(CONTROL/'preflight.py',pre.encode())
+files=[cl['modules'][n]['path'] for n in selected]+[registry_path,blue['workflow_path']]
+files+=sorted(p.relative_to(OUT).as_posix() for p in CONTROL.rglob('*') if p.is_file())
+assert len(files)==len(set(files))
+record={'schema':'p196-whole1741514-prepared-canonical-payload-v1',
+ 'status':'PREPARED_EXACT_PAYLOAD_INDEPENDENT_CONTROLS_REVIEW_REQUIRED',
+ 'repository':'taco-jpg/p196-algorithm','branch':blue['branch'],
+ 'base_commit':BASE,'base_tree':blue['base_tree'],'expected_sole_parent':BASE,
+ 'control_path':CP,'physical_payload':str(OUT),'files':[{'path':p,**h(raw(OUT/p))} for p in files],
+ 'manifest':h(mr),'source_closure':h(clraw),
+ 'counts':{'closure':175,'baseline':163,'selected':12,'fresh':12,'accepted_unchanged':0,'audits':49,'new_or_extended_math_modules':6,'reintroduced_checked_modules':6},
+ 'foundation_acceptance':m['foundation_acceptance'],'same_canonical_tools_resources':True,
+ 'compiler_invocations':0,'original_queries':0,'ref_mutations':0,'P196_status':'UNRESOLVED'}
+save(C/'prepared_payload.json',js(record))
+print(json.dumps(record))
