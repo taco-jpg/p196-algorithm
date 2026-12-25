@@ -1,7 +1,9 @@
-# Continuous P196 research
+# P196 continuation — accepted100
 
-Original196 UNRESOLVED. CURRENT_STATE.json preserves full prior results plus exact original Suffix failure7402/peer4c05 and reviewed repair51bc/intake df856/guardedmanifest e192/rootd585/peer9cdc. Original run51760623873 FAILED; no new replay/audit/key. Bind only the next clean base, exact9-path and ref/run guards, activate repaired1/1/2 once. Accepted Prefix98 remains unchanged.
+Original196 UNRESOLVED. Suffix source51bc is accepted from original retry5bfc/run51762767228/job160021596246, event7158, exact1/1/2. Complete evidence0cd055/root94c949/peerb3e0 retained; old failure7402 remains rejected. All accepted sources/registries stay unchanged. Retire completed Suffix workflow only.
 
-Ready EntryParity3/3/8 follows. Separate RegularSix2/2/2 packetd88c has full peer PASS; root review remains required. Incomplete literal five-layer Lean familye032 is saved excluded .lean.txt; reuse existing Foundation traces and generic pumping. Actual width report678fdd makes short-j exclusions redundant; earlier actual growth is still conditional. New [10,1,18] output obstruction is preliminary, not accepted.
+Immediately activate the already fully reviewed EntryParity3/3/8, then RegularSix2/2/2 (root0cb657). Use only exact original Control/Foundation7+genuine3166ledger8 and unchanged canonical verifier; no old replay. Fresh bases must be genuine direct clean parents.
 
-Continue immediately after checkpoint. Main99/104 unchanged. Own branch only, no force, no old proof replay, no synthetic ledger, unchanged300s/8GiB limits. Issue481/comment8045203297 and Serotine90 coordinate sources, failures, dependencies and original acceptance.
+TenOneEighteen sourcebe2 has root935411/peer53df PASS; inactive1/1/1 controller459181 is complete but controller review remains pending. Complete five-layer familyef7a/index8a3e is saved excluded and under independent review; use alternate odd10,10,18 base35cf. No native family acceptance. Saved initial-state propagation64c235 shows both parity families survive. New exact NG predecessor witness6a401d maps to accepted Collision93 literal target; formalization pending, no repeated later edges. Thus physical suffix alone cannot force preceding growth; actual196 occurrence is still unknown.
+
+CURRENT_STATE.json preserves complete prior proofs, experiments, errors, immutable evidence and exact tasks. Root90 branch only; main99/104. Continue mathematical work after every checkpoint.
