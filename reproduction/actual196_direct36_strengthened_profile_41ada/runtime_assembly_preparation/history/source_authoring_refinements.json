@@ -1,0 +1,17 @@
+{
+  "schema": "p196-runtime-assembly-source-authoring-refinements-v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "edits": [
+    {
+      "label": "reuse complete no-symlink descriptor read for final unchanged-input check",
+      "before": "    def readback(self):\n        result = {}\n        for path, record in sorted(self.reads.items()):\n            p = Path(path)\n            before = os.lstat(p)\n            need(stat.S_ISREG(before.st_mode) and not stat.S_ISLNK(before.st_mode),\n                 \"Original input changed type\")\n            with p.open(\"rb\") as stream:\n                raw = stream.read(record[\"entry\"][\"bytes\"] + 1)\n            after = os.lstat(p)\n            need((before.st_dev, before.st_ino, before.st_size,\n                  before.st_mtime_ns, before.st_ctime_ns) ==\n                 (after.st_dev, after.st_ino, after.st_size,\n                  after.st_mtime_ns, after.st_ctime_ns) and\n                 raw == record[\"raw\"], \"Original input bytes changed\")\n            result[path] = {\"bytes\": len(raw), \"sha256\": sha(raw)}\n        return result\n",
+      "after": "    def readback(self):\n        result = {}\n        fresh = Inputs()\n        for path, record in sorted(self.reads.items()):\n            raw = fresh.read(record[\"root\"], record[\"entry\"])\n            need(raw == record[\"raw\"], \"Original input bytes changed\")\n            result[path] = {\"bytes\": len(raw), \"sha256\": sha(raw)}\n        return result\n"
+    },
+    {
+      "label": "fixed separate independent review destination",
+      "before": "    raw = inputs.material(carrier_root, entry[\"file\"])\n    data = strict_json(raw)\n",
+      "after": "    need(entry[\"file\"].get(\"path\") == \"acceptance/joint_independent_review.json\",\n         \"Separate fixed independent acceptance-review path required\")\n    raw = inputs.material(carrier_root, entry[\"file\"])\n    data = strict_json(raw)\n"
+    }
+  ],
+  "target_calls": 0
+}
