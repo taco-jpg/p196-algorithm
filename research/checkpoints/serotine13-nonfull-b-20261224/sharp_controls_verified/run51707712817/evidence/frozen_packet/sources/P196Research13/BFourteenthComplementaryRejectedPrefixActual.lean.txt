@@ -1,0 +1,147 @@
+import P196Research13.BFourteenthComplementaryRejectedPrefixDefs
+import P196.Direct196Overflow.ZeroGapBWhole
+
+/-! Four rejected complementary growth prefixes are bound to fourteen complete original rows.
+All emissions use the original q(j+1), through the supplied successor-column
+equalities. Width at least eight puts all four paired columns before each
+source centre. No centre condition, parity restriction, or congruence is used.
+
+Pending source: no compilation or replay result is asserted by this file.
+-/
+namespace P196Research13.BFourteenthComplementaryRejectedPrefix
+
+open DecimalDigits FoldedDecimal SevenColumnProjection
+open Agent107.FoldedTransducer
+open Direct196Overflow
+open Direct196Overflow.DeltaOneTripleOverflow
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+private def state14 (L : Nat → Nat) (q : Nat → Nat → Nat) (j i : Nat) : FState :=
+  actualState (L j) (q j) i
+
+private def ports14 (L : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat) : List FState :=
+  [state14 L q 0 i,state14 L q 1 i,state14 L q 2 i,state14 L q 3 i,
+   state14 L q 4 i,state14 L q 5 i,state14 L q 6 i,state14 L q 7 i,
+   state14 L q 8 i,state14 L q 9 i,state14 L q 10 i,state14 L q 11 i,state14 L q 12 i,state14 L q 13 i]
+
+private def node14 (L : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat) : Node :=
+  ⟨ports14 L q i,i⟩
+
+private theorem initial14_actual (L : Nat → Nat) (q : Nat → Nat → Nat)
+    (ha : ∀ j, j < 14 → Admissible (L j) (q j))
+    (hc : ∀ j, j < 14 → carry (q j) (L j) = overflow14 j) :
+    node14 L q 0 = initial14 := by
+  have h (j : Nat) (hj : j < 14) :
+      state14 L q j 0 = initial (overflow14 j) := by
+    unfold state14
+    rw [actual_initial (L j) (q j) (ha j hj),hc j hj]
+  simp only [node14,ports14,h 0 (by decide),h 1 (by decide),h 2 (by decide),
+    h 3 (by decide),h 4 (by decide),h 5 (by decide),h 6 (by decide),
+    h 7 (by decide),h 8 (by decide),h 9 (by decide),h 10 (by decide),h 11 (by decide),h 12 (by decide),h 13 (by decide)]
+  rfl
+
+private theorem actual14_step (L : Nat → Nat) (q : Nat → Nat → Nat)
+    (hwide : ∀ j, j ≤ 14 → 8 ≤ L j)
+    (ha : ∀ j, j < 14 → Admissible (L j) (q j))
+    (hn : ∀ j, j < 14 → ∀ i, i < L (j + 1) →
+      nextColumns (q j) (L j) i = q (j + 1) i)
+    (i : Nat) (hi : i < 4) :
+    PhysicalStep (ports14 L q i) (q 0 i) (ports14 L q (i + 1)) (q 14 i) := by
+  have hb (j : Nat) (hj : j < 14) : i < L j / 2 := by
+    have := hwide j (by omega)
+    omega
+  have ht (j : Nat) (hj : j < 14) :
+      Transition (state14 L q j i) (q j i) (state14 L q j (i + 1)) :=
+    actual_transition (L j) (q j) (ha j hj) i (hb j hj)
+  have he (j : Nat) (hj : j < 14) :
+      emit (state14 L q j i) (q j i) (state14 L q j (i + 1)).high =
+        q (j + 1) i :=
+    (actual_emit (L j) (q j) (ha j hj) i (hb j hj)).trans
+      (hn j hj i (by have := hwide (j + 1) (by omega); omega))
+  simp only [ports14,PhysicalStep,he 0 (by decide),he 1 (by decide),
+    he 2 (by decide),he 3 (by decide),he 4 (by decide),he 5 (by decide),
+    he 6 (by decide),he 7 (by decide),he 8 (by decide),he 9 (by decide),he 10 (by decide),he 11 (by decide),he 12 (by decide),he 13 (by decide)]
+  exact ⟨ht 0 (by decide),ht 1 (by decide),ht 2 (by decide),ht 3 (by decide),
+    ht 4 (by decide),ht 5 (by decide),ht 6 (by decide),ht 7 (by decide),
+    ht 8 (by decide),ht 9 (by decide),ht 10 (by decide),ht 11 (by decide),ht 12 (by decide),ht 13 (by decide),trivial⟩
+
+private theorem actual14_input (L : Nat → Nat) (q : Nat → Nat → Nat)
+    (hwide : 8 ≤ L 0) (ha : Admissible (L 0) (q 0))
+    (hp : wordPrefix (q 0) 3 ∈ source14Prefixes)
+    (i : Nat) (hi : i < 4) : q 0 i ∈ inputs14 i := by
+  have hb : q 0 i ≤ 18 := ha.2.2.1 i (by omega)
+  have hall : source14Prefixes.all (fun w =>
+      decide (w.getD 0 0 = 9 ∧ w.getD 1 0 = 15 ∧
+        w.getD 2 0 ∈ [1,10,3,12])) = true := by
+    decide +kernel
+  have hh := of_decide_eq_true (List.all_eq_true.mp hall _ hp)
+  have hv0 : q 0 0 = 9 :=
+    (ZeroGapBWhole.prefix_value (q 0) 3 (wordPrefix (q 0) 3)
+      rfl 0 (by decide)).trans hh.1
+  have hv1 : q 0 1 = 15 :=
+    (ZeroGapBWhole.prefix_value (q 0) 3 (wordPrefix (q 0) 3)
+      rfl 1 (by decide)).trans hh.2.1
+  have hv2 : q 0 2 ∈ [1,10,3,12] := by
+    rw [ZeroGapBWhole.prefix_value (q 0) 3 (wordPrefix (q 0) 3)
+      rfl 2 (by decide)]
+    exact hh.2.2
+  by_cases h0 : i = 0
+  · subst i
+    simp [inputs14,hv0]
+  by_cases h1 : i = 1
+  · subst i
+    simp [inputs14,hv1]
+  by_cases h2 : i = 2
+  · subst i
+    simpa [inputs14] using hv2
+  simp only [inputs14,if_neg h0,if_neg h1,if_neg h2,List.mem_range]
+  omega
+
+private theorem target14_step (q : Nat → Nat → Nat)
+    (hp : wordPrefix (q 14) 4 = [11,11,0,0]) (i : Nat) (hi : i < 4) :
+    nextG i (q 14 i) = some (i + 1) := by
+  have hv := ZeroGapBWhole.prefix_value (q 14) 4 [11,11,0,0] hp i hi
+  rw [hv]
+  by_cases h0 : i = 0
+  · subst i
+    decide
+  by_cases h1 : i = 1
+  · subst i
+    decide
+  by_cases h2 : i = 2
+  · subst i
+    decide
+  have h3 : i = 3 := by omega
+  subst i
+  decide
+
+theorem fourteen_rows_prefix_impossible
+    (L : Nat → Nat) (q : Nat → Nat → Nat)
+    (hwide : ∀ j, j ≤ 14 → 8 ≤ L j)
+    (ha : ∀ j, j < 14 → Admissible (L j) (q j))
+    (hc : ∀ j, j < 14 → carry (q j) (L j) = overflow14 j)
+    (hn : ∀ j, j < 14 → ∀ i, i < L (j + 1) →
+      nextColumns (q j) (L j) i = q (j + 1) i)
+    (hsource : wordPrefix (q 0) 3 ∈ source14Prefixes)
+    (htarget : wordPrefix (q 14) 4 = [11,11,0,0]) : False := by
+  have hr : ∀ i, i ≤ 4 → Reach14 i (node14 L q i) := by
+    intro i hi
+    induction i with
+    | zero =>
+        rw [initial14_actual L q ha hc]
+        exact Reach14.start
+    | succ i ih =>
+        exact Reach14.step (ih (by omega))
+          (actual14_input L q (hwide 0 (by decide)) (ha 0 (by decide))
+            hsource i (by omega))
+          (actual14_step L q hwide ha hn i (by omega))
+          (target14_step q htarget i (by omega)) (by simp [node14]; omega)
+  exact no_four_steps (node14 L q 4) (hr 4 (by decide))
+
+#print axioms fourteen_rows_prefix_impossible
+
+end P196Research13.BFourteenthComplementaryRejectedPrefix
