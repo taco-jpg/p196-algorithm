@@ -36,6 +36,49 @@ MAX_FILES=296
 MAX_API=16*1024**2
 CHUNK=2*1024**2
 BUDGET=1200
+STORAGE_SCHEMA="p196-boundary-chunk-only-storage-v1"
+RECOVERY={
+    "schema": "p196-boundary-original-artifact-recovery-provenance-v1",
+    "prior_transport": {
+        "run_id": 51846648827,
+        "job_id": 160289627001,
+        "activation_head": "9d121df94cd02e0aa612547df6b5cca6a836813d",
+        "conclusion": "failure",
+        "error": "API_HTTP_422",
+        "stage": "preserve-original-archive",
+        "original_zip_verified": True,
+        "original_artifact_download_attempts": 1,
+        "created_git_blob_count": 0,
+        "carrier_commit": None,
+        "receipt": {
+            "commit": "c2620f86bd6f683e1f53fbaab97c2730cdcf3aef",
+            "path": "research/checkpoints/serotine95-classifier-transport-failure-inspection/boundary-case/evidence/run-51849625545-1/members/RECEIPT.json",
+            "bytes": 1343,
+            "sha256": "89ef501ad4a142f44ca3a98a1a9d25e3c67d0c685ed730649d357d6c7820bfcf",
+            "git_blob": "5fbe3f14fa59300bfd09c53a13e4bcf928c0ee13"
+        },
+        "partial_blobs": {
+            "commit": "c2620f86bd6f683e1f53fbaab97c2730cdcf3aef",
+            "path": "research/checkpoints/serotine95-classifier-transport-failure-inspection/boundary-case/evidence/run-51849625545-1/members/PARTIAL_BLOBS.json",
+            "bytes": 507,
+            "sha256": "4336014871ae696d7e1e09ecbf068cb17412f3df8877ae47be18d1ff74846924",
+            "git_blob": "0cffdf26fcced7501a6ae13faac4a7b61df5688a"
+        }
+    },
+    "inspection": {
+        "commit": "c2620f86bd6f683e1f53fbaab97c2730cdcf3aef",
+        "path": "research/checkpoints/serotine95-classifier-transport-failure-inspection/boundary-case/evidence/run-51849625545-1/ORIGINAL_INSPECTION.json",
+        "bytes": 252553,
+        "sha256": "e203e9c6ed487131dadf953e32a2cc27020f2405febcba67f606af4cfd2d0692",
+        "git_blob": "f1f917c852e7d6ec5dfa0e8ab2672c065c962ae7"
+    },
+    "authorized_acquisitions": {
+        "prior": 1,
+        "current": 1,
+        "total": 2
+    },
+    "reason": "The same original ZIP was acquired and digest-verified once, but its first whole-file Git blob POST failed with API_HTTP_422. No original blob or chunk was recorded. This authorizes one bounded reacquisition and chunk-only preservation."
+}
 
 class Stop(Exception):
     pass
@@ -64,10 +107,14 @@ def hex_id(value,length):
     return isinstance(value,str) and re.fullmatch("[0-9a-f]{"+str(length)+"}",value) is not None
 
 def validate_request(value):
-    need(value.get("schema")=="p196-r95-fixed-original-archive-request-v1","REQUEST_SCHEMA")
+    need(value.get("schema")=="p196-r95-fixed-original-chunk-recovery-request-v1","REQUEST_SCHEMA")
     need(value.get("status")=="FROZEN" and value.get("root_control_review")=="PASS","UNFROZEN_REQUEST")
     need(value.get("repository")==REPO and value.get("branch")==BRANCH,"REQUEST_REPOSITORY_OR_BRANCH")
     need(value.get("original")==ORIGINAL,"ORIGINAL_IDENTITY_CHANGED")
+    need(value.get("storage_schema")==STORAGE_SCHEMA,"STORAGE_SCHEMA_CHANGED")
+    need(value.get("recovery_provenance")==RECOVERY,"RECOVERY_PROVENANCE_CHANGED")
+    need(value.get("original_artifact_acquisitions")=={"prior":1,"current":1,"total":2},
+        "RECOVERY_ACQUISITION_SCOPE_CHANGED")
     need(value.get("carrier_prefix")==CARRIER and value.get("workflow")==WORKFLOW,"WRITE_SCOPE_CHANGED")
     need(value.get("proof_native_commands")==0 and value.get("artifact_download_attempts")==1,"EXECUTION_SCOPE_CHANGED")
     need(value.get("publish_mode")=="expected-head-nonforce-single-ref","PUBLICATION_MODE_CHANGED")
@@ -92,10 +139,13 @@ class Export:
         self.created={}
         self.metadata={}
         self.carrier_sha=None
-        self.receipt={"schema":"p196-original-byte-carrier-receipt-v1","status":"IN_PROGRESS",
+        self.receipt={"schema":"p196-original-byte-carrier-receipt-v2","status":"IN_PROGRESS",
             "original":ORIGINAL,"carrier_prefix":CARRIER,"proof_native_commands":0,
             "artifact_download_attempts":0,"mathematical_acceptance":None,
-            "ref_update_status":"NOT_ATTEMPTED"}
+            "storage_schema":STORAGE_SCHEMA,"recovery_provenance":RECOVERY,
+            "original_zip_git_blob":None,"original_zip_path":None,"original_zip_git_blob_status":"ABSENT",
+            "computed_original_zip_git_blob":None,"computed_original_zip_git_blob_status":"PENDING",
+            "original_zip_expected_chunk_count":27,"ref_update_status":"NOT_ATTEMPTED"}
         self.opener=urllib.request.build_opener(NoRedirect())
         self.write_receipt()
 
@@ -105,6 +155,9 @@ class Export:
         return max(1,min(45,remaining))
 
     def write_receipt(self):
+        self.receipt["original_artifact_acquisitions"]={"prior":1,
+            "current":self.receipt["artifact_download_attempts"],
+            "total":1+self.receipt["artifact_download_attempts"]}
         self.receipt["stage"]=self.stage
         self.receipt["created_git_blob_count"]=len(self.created)
         self.receipt["elapsed_seconds"]=round(time.monotonic()-self.started,3)
@@ -317,7 +370,16 @@ class Export:
 
     def preserve_archive(self,raw):
         self.stage="preserve-original-archive"
-        whole=self.blob("original-artifact.zip",raw,"unchanged-original-artifact-zip")
+        need(len(raw)==ORIGINAL["artifact_bytes"] and sha(raw)==ORIGINAL["artifact_sha256"],
+            "RECOVERY_ARCHIVE_IDENTITY_MISMATCH")
+        need(self.receipt["artifact_download_attempts"]==1
+            and self.receipt["original_artifact_acquisitions"]=={"prior":1,"current":1,"total":2},
+            "RECOVERY_ACQUISITION_COUNT_MISMATCH")
+        need("original-artifact.zip" not in self.entries,"WHOLE_ZIP_STORAGE_FORBIDDEN")
+        computed_whole=git_blob(raw)
+        self.receipt.update({"computed_original_zip_git_blob":computed_whole,
+            "computed_original_zip_git_blob_status":"COMPUTED_ONLY"})
+        self.write_receipt()
         chunks=[]
         for index,offset in enumerate(range(0,len(raw),CHUNK)):
             part=raw[offset:offset+CHUNK]
@@ -325,10 +387,19 @@ class Export:
             blob=self.blob(path,part,"unchanged-consecutive-original-zip-bytes")
             chunks.append({"index":index,"offset":offset,"path":path,"bytes":len(part),
                 "sha256":sha(part),"git_blob":blob})
-        manifest={"schema":"p196-exact-consecutive-zip-chunks-v1","original":ORIGINAL,
-            "original_zip_git_blob":whole,"bytes":len(raw),"sha256":sha(raw),"chunks":chunks}
-        self.blob("archive_parts/CHUNKS.json",json_bytes(manifest),"transport-chunk-map")
-        self.receipt.update({"original_zip_git_blob":whole,"original_zip_chunk_count":len(chunks)})
+        need(len(chunks)==27 and chunks[-1]["bytes"]==155944,"FIXED_CHUNK_LAYOUT_MISMATCH")
+        manifest={"schema":"p196-exact-consecutive-zip-chunks-v2","storage_schema":STORAGE_SCHEMA,
+            "original":ORIGINAL,"original_zip_git_blob":None,"original_zip_path":None,
+            "original_zip_git_blob_status":"ABSENT","computed_original_zip_git_blob":computed_whole,
+            "computed_original_zip_git_blob_status":"COMPUTED_ONLY",
+            "bytes":len(raw),"sha256":sha(raw),"chunk_bytes":CHUNK,"chunk_count":27,
+            "original_artifact_acquisitions":dict(self.receipt["original_artifact_acquisitions"]),
+            "recovery_provenance":RECOVERY,"chunks":chunks}
+        manifest_raw=json_bytes(manifest)
+        manifest_blob=self.blob("archive_parts/CHUNKS.json",manifest_raw,"transport-chunk-map")
+        self.receipt.update({"original_zip_chunk_count":len(chunks),"original_zip_chunk_map":{
+            "path":"archive_parts/CHUNKS.json","bytes":len(manifest_raw),
+            "sha256":sha(manifest_raw),"git_blob":manifest_blob}})
         self.write_receipt()
 
 
@@ -396,9 +467,14 @@ class Export:
         for path in (REQUEST_PATH,PACKET+"/archive_original.py",PACKET+"/expected_head_hook.py",TEMPLATE):
             self.blob("transport/"+PurePosixPath(path).name,(ROOT/path).read_bytes(),
                 "exact-archival-activation-control")
-        inventory={"schema":"p196-carrier-file-inventory-v1","original":ORIGINAL,
+        need("original-artifact.zip" not in self.entries,"WHOLE_ZIP_STORAGE_FORBIDDEN")
+        storage_keys=("storage_schema","original_zip_git_blob","original_zip_path","original_zip_git_blob_status",
+            "computed_original_zip_git_blob","computed_original_zip_git_blob_status",
+            "original_archive_bytes","original_archive_sha256","original_zip_chunk_count",
+            "original_zip_chunk_map","original_artifact_acquisitions","recovery_provenance")
+        inventory={"schema":"p196-carrier-file-inventory-v2","original":ORIGINAL,
             "files":dict(self.entries),"excludes":["FILE_MANIFEST.json","TRANSPORT_RECEIPT.json"],
-            "mathematical_acceptance":None}
+            "mathematical_acceptance":None,**{key:self.receipt[key] for key in storage_keys}}
         self.blob("FILE_MANIFEST.json",json_bytes(inventory),"complete-transport-file-inventory")
         receipt=dict(self.receipt)
         receipt.update({"status":"ORIGINAL_BYTES_VERIFIED_FOR_IMMUTABLE_CARRIER",
@@ -566,7 +642,9 @@ def self_test():
     huge=regular("huge")
     huge.file_size=MAX_MEMBER+1
     no(lambda:validate_infos([huge]))
-    request={"schema":"p196-r95-fixed-original-archive-request-v1",
+    request={"schema":"p196-r95-fixed-original-chunk-recovery-request-v1",
+        "storage_schema":STORAGE_SCHEMA,"recovery_provenance":RECOVERY,
+        "original_artifact_acquisitions":{"prior":1,"current":1,"total":2},
         "status":"FROZEN","root_control_review":"PASS","repository":REPO,"branch":BRANCH,
         "original":dict(ORIGINAL),"carrier_prefix":CARRIER,"workflow":WORKFLOW,
         "proof_native_commands":0,"artifact_download_attempts":1,
@@ -575,7 +653,9 @@ def self_test():
     yes(lambda:validate_request(request))
     for change in ({"status":"UNFROZEN"},{"root_control_review":None},{"branch":"main"},
                    {"proof_native_commands":1},{"artifact_download_attempts":2},
-                   {"expected_activation_parent_sha":None},{"controller_sha256":None}):
+                   {"expected_activation_parent_sha":None},{"controller_sha256":None},
+                   {"storage_schema":"whole-zip"},{"recovery_provenance":None},
+                   {"original_artifact_acquisitions":{"prior":0,"current":1,"total":1}}):
         no(lambda change=change:validate_request(dict(request,**change)))
     changed=dict(request)
     changed["original"]=dict(ORIGINAL,artifact_id=ORIGINAL["artifact_id"]+1)
