@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.EvenFourSixEighteenRules
+#print axioms UniformSixRelaxationProbe.EvenFourSixEighteenTurn.highs_forced
