@@ -1,27 +1,23 @@
-# R93 — same-history99017 research
+# R93 — same-history 99017 research
 
 Original decimal196 remains **UNRESOLVED**. Canonical-main integration remains PENDING.
 
 ## Accepted frontier
 
-58 endpoints in20 modules:45 ancestry 和13 controls; peer59 credit separate. status.json contains every original source/object pin, endpoint, axiom result 和 execution origin. Latest accepted clock: source676db171/run51689750488/evidencec9bb4479; preceding eight-case inverse: source59aa1afe/run51688637893/evidenced3e2375d. Both passed strict compilation, same-object official replay 和 full imported statement audits, with zero old native proof reruns.
+58 endpoints in20 modules:45 ancestry 和13 controls; peer59 credit separate. status.json preserves every original source/object pin, endpoint, axiom result 和 execution origin. Latest accepted EarlierHistory1: sourceb5a28ae2/run51691842709/evidencec676e14b. Strict compilation, same-object official replay 和 full imported statement audit all passed. Seven original accepted imports/161 assertions were restored; zero accepted proof reruns.
 
-## Latest accepted composition
+## Preserved compilation failures 和 repairs
 
-EarlierHistory1 source109bed2b/auditd922ffba passed source review7ca8009d 和 seven-import control reviewc96a4aa6. Both producer objects are accepted; all3 actualstages now PASS at run51691842709/evidencec676e14b.
+NongrowingEarlierProfile2 run51691087469/evidence3619603b 和 IncomingSixTwelveProfileGrowth1 run51692306445/evidence074eb46c both failed at compile with the actual30B out-of-memory log, under unchanged8GiB/1200sec limits. Neither produced an accepted object, replay, audit or new endpoint. These runs remain FAILED.
 
-NongrowingEarlierProfile2 run51691087469 failed compilation with an out-of-memory panic under the unchanged8GiB limit; zero new endpoints accepted. Original failure3619603b is retained. Sourcee371bf80 replaces only the two largest private enumerator proofs with bitcases/omega; all theorem statements 和 audit stay unchanged. Repairf7629717 awaits review before retry.
+Final sourcee1e9c0a5 replaces all6 NG finite-table proofs; sourced8dae167 replaces all3 Growth finite-table proofs. Explicit Fin bounds, bit cases 和 omega replace exhaustive decide terms. Seven diagnostic #checks record completed groups. All statements, public proofs, audits, imports 和 resource options are unchanged. Independent review1c571fa1 passes; full work/deltas/failure receipts are in research/two-raw-profile-symbolic-repair.json. Historical two-body repaire371/c534 was never run 和 remains superseded.
 
-## Current raw-profile gate
+## Saved mathematical continuation
 
-IncomingSixTwelveProfileGrowth1 source967721c8/audit67a04c56 has full independent reviewfc19b951 PASS_STATIC. Foundation-only3stage gate is ready; only001 can have an incoming growingedge, with sourcewidth≥9/all8cuts. Native acceptance pending.
+GrowingThirteenFourCases sourceb8fbe037/audit17e69867/reviewe86ef750 is complete/uncompiled. It combines the accepted same-orbit F/G/H history with both pending raw producers to retain exactly001/010/011/111 和 width>=9. Refined99017 source66801595/audit3d0c1ffc/review7dad3eb3 is complete/uncompiled; it preserves the original three actual predecessors, all joins/cuts 和 the nongrowing24153 branch.
 
-## Saved continuation
+GrowingThirteenWidthTen sourcebbc48941/audit0e7135b3 is separately complete/uncompiled, under independent review. Its width9 middle-coefficient contradiction strengthens the same prefix premise to width>=10. Width10/11 continuation first checks prior work; R5 exactwidth12case010 feasibility remains separately owned.
 
-EarlierHistory1 source109bed2b/auditd922ffba retains F/G/H/P from the same ordinary history, t≥6, all17 Hclauses, all3 edges/widths 和 exact10/01clock. Both producers accepted; separate seven-import gate under review.
+The frozen fixed54 integration packet retains179 original receipt checks 和44 closure modules/57edges. Later A/B/C results remain outside that fixed packet. FullCopies3 remains uncompiled pending R5 original dependencies. Ordinary control histories do not establish actual196 membership.
 
-Growing-only profile source967721c8/audit67a04c56 is complete/uncompiled: only001 admits an incoming growth, with sourcewidth≥9. New numericfour-case composition is under construction, intended to derive width≥9 and001/010/011/111 at t≥6. No existence claim for survivingprofiles.
-
-canonical-integration-54-addendum.json 和 its Markdown handoff retain the immutable fixed54 subset,179 originalreceipt checks,44 closuremodules/57edges. LaterA/B results remain separate. FullCopies3 remains uncompiled pending R5originalcopy dependencies; R5 owns exactwidth12case010 wholewordfeasibility. The accepted ordinarycontrols do not imply actual196membership.
-
-Researcher93 identity retained; Serotineprivate-session recovery8048579705 pending. Latest publications8050044136 和8050106967 in issue481. All actual Lean sources, audits, calculations, reviews 和 failures remain in this checkpoint.
+Researcher93 identity retained; Serotine private-session recovery8048579705 remains pending. All actual Lean sources, full audits, calculations, reviews 和 failures are preserved in this GitHub checkpoint.
