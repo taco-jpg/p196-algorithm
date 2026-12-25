@@ -65,6 +65,32 @@ private theorem aligned_window (A : List Nat) (l h L R : Nat) :
   rw [List.zipWith_append (by simp [digits_length])]
   rfl
 
+private theorem first_three_middle_scalar (s x j p : Nat)
+    (hs4 : 4≤s) (hj : j≤1) (hp : p≤1)
+    (hx : x=2*s+j) (bx : x≤18)
+    (hr : (x+p)/10+(x+1)%10=2) : s=5 := by
+  have hx8 : 8≤x := by omega
+  have hx10 : x=10 := by
+    by_cases hlt : x<10
+    · have hc : x=8 ∨ x=9 := by omega
+      rcases hc with rfl|rfl <;>
+        simp only [Nat.reduceAdd,Nat.reduceMod] at hr <;> omega
+    · have hq : (x+p)/10=1 := by omega
+      rw [hq] at hr
+      omega
+  omega
+
+private theorem first_three_root_scalar (u d : Nat)
+    (hu : u≤18) (hd : d≤1)
+    (h : 4+(u+d)/10+u%10=5) : u=1 ∨ u=10 := by
+  have hq : (u+d)/10≤1 := by omega
+  by_cases hz : (u+d)/10=0
+  · have hu1 : u=1 := by omega
+    exact Or.inl hu1
+  · have hq1 : (u+d)/10=1 := by omega
+    have hu10 : u=10 := by omega
+    exact Or.inr hu10
+
 /-- The three original outgoing right-border equations are coupled through
 their actual intermediate words, including the carry entering each last cell. -/
 private theorem first_three_tail (B Q1 Q2 Q3 : List Nat) (c : Nat)
@@ -128,10 +154,10 @@ private theorem first_three_tail (B Q1 Q2 Q3 : List Nat) (c : Nat)
   have hr : (x+exitCarry F 0)/10+(x+1)%10=2 := by
     simpa only [exit_append,exitCarry] using p2.2
   have hs4 : 4≤s := by dsimp [s]; omega
-  have hs5 : s=5 := by omega
-  have hu : u=1 ∨ u=10 := by
-    dsimp [s,k0,j0] at hs5
-    omega
+  have hs5 : s=5 := first_three_middle_scalar
+    s x (exitCarry E 1) (exitCarry F 0) hs4 hj hp hx bx hr
+  have hu : u=1 ∨ u=10 := first_three_root_scalar
+    u (exitCarry D 1) bu hd (by simpa only [s,k0,j0] using hs5)
   exact ⟨rfl,D,u,rfl,hu⟩
 
 /-- Coupled original closing and outgoing edges retain both possible
