@@ -7,7 +7,7 @@ function verifyNineTailPreparation(input,U,G){
  const sha=t=>U.sha256(U.utf8encode(t));
  function apply(t,ps,inv){for(const p of inv?[...ps].reverse():ps){const a=inv?p.after:p.before,b=inv?p.before:p.after,bytes=U.utf8encode(t),n=U.utf8encode(a).length;ck(p.id+":"+(inv?"inverse":"forward"),U.utf8decode(bytes.slice(p.offset,p.offset+n))===a);t=U.utf8decode(bytes.slice(0,p.offset))+b+U.utf8decode(bytes.slice(p.offset+n));}return t;}
  for(const kind of ["controller","workflow"]){ck(kind+"_forward",apply(r["baseline_"+kind].content,c[kind+"Patches"],false)===c[kind]);ck(kind+"_inverse",apply(c[kind],c[kind+"Patches"],true)===r["baseline_"+kind].content);}
- ck("23_controller_4_workflow_edits",c.controllerPatches.length===23&&c.workflowPatches.length===4);
+ ck("23_controller_5_workflow_edits",c.controllerPatches.length===23&&c.workflowPatches.length===5);
  ck("exact_2_5_6_7_scope",eq([m.scope.new_module_count,m.scope.new_endpoint_count,m.scope.new_native_stages,m.scope.old_module_count],[2,5,6,7]));
  ck("unfrozen_null_bindings",m.scope.status==="UNFROZEN"&&m.scope.source_commit===null&&m.scope.activation_base===null&&m.scope.root_control_review===null&&m.scope.independent_control_review===null);
  ck("isolated_branch",m.scope.activation_branch===cfg.activation_branch&&c.controller.includes('BRANCH="'+cfg.activation_branch+'"')&&c.workflow.includes("branches: ["+cfg.activation_branch+"]"));
@@ -53,6 +53,9 @@ function verifyNineTailPreparation(input,U,G){
  ck("baseline_regex_accepts_same_line_colon",c.controller.includes('re.finditer(r"(?m)^theorem ([A-Za-z0-9_]+)\\b",body)'));
  ck("local_nonclosure_same_line_marker",r.local_source.content.includes("theorem local_nine_tail_nonclosure :\n"));
  ck("complete_leading_colon_type_retained",m.typeInventory.types["P196.Actual196NongrowthAdjacency.NineTailLocalClosureObstruction.local_nine_tail_nonclosure"].startsWith(":\n"));
+ ck("shallow_checkout_two_commits",c.workflow.includes("fetch-depth: 2")&&!c.workflow.includes("fetch-depth: 0"));
+ ck("missing_supplier_commits_fetched_exactly",c.controller.includes('["git","-C",str(ROOT),"fetch","--no-tags","--depth=1","origin",commit]'));
+ ck("base_ancestry_check_unchanged",c.controller.includes('assert git("merge-base","--is-ancestor",base,"HEAD")==b""'));
  return{schema:"p196-nine-tail-native2-static-preparation-checks-v1",status:"PASS",checks_passed:checks.length,checks_failed:0,checks,command_contract_fixtures:fixtures,fixture_count:fixtures.length,fixture_execution:"JavaScript model of exact fixed-source command assertions; no Python or Lean execution.",protected_function_count:f.functions.filter(x=>x.unchanged).length,original_body_requests:0,original_log_requests:0,original_intake_validator_invocations:0,native_proof_commands:0,python_execution:false,activation:false,root_ref_mutations:0};
 }
 
