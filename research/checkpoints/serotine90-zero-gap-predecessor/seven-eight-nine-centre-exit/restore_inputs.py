@@ -2320,7 +2320,7 @@ NINE_CENTRE_KEYS = {
     "P196.Actual196NongrowthAdjacency.ZeroGapFourMarkerNextSevenEight": "785e7a56cea62acf9dd34e86d920b3ca234a6765b75126ee2e1a7d9c043c7d3f",
     "P196.Actual196NongrowthAdjacency.ZeroGapFourMarkerNearestCentre": "6f677007b69cd80ed277d649a5fedf719d0ebe3e28e51b71f7a7940570dba574",
     "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightNextNine": "2407ee30d84bfd0fe5e417a83d216b27b21d9556cfaabae741d01d278389b303",
-    "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightNineStrip": None
+    "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightNineStrip": "b0b61d0ff1450cddc8b204cd0e237a818e5fa48ebd1dc06659197c9128b05f6f"
 }
 NINE_CENTRE_SOURCE_BLOBS = {
     "P196.Drafts.Agent3TwoHistory.InverseFibers": "cade8ace6359fe8246a29ec781859e3a39b00e11",
@@ -2359,7 +2359,7 @@ NINE_CENTRE_SOURCE_BLOBS = {
     "P196.Actual196NongrowthAdjacency.ZeroGapFourMarkerNextSevenEight": "e7a7648e07e6e864ac50ecd7aa5174eb8fd8cb1d",
     "P196.Actual196NongrowthAdjacency.ZeroGapFourMarkerNearestCentre": "648d1fe6fe8b7b8195d8be2c6c636880fc031bb3",
     "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightNextNine": "8597daf757136e093cf55c521ca057d76989a5db",
-    "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightNineStrip": None
+    "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightNineStrip": "ccc7fd7fea7ef97863b395037405b06bd1c5a2d5"
 }
 NINE_CENTRE_MODULE_DONORS = {
     "P196.Drafts.Agent3TwoHistory.InverseFibers": "nearest",
@@ -2491,53 +2491,53 @@ STRIP_PRODUCER_REPORT = "serotine90-seven-eight-nine-strip-verification.json"
 STRIP_PRODUCER_ACCEPTANCE = "serotine90-seven-eight-nine-strip-acceptance.json"
 STRIP_PRODUCER_INTAKE = "serotine90-seven-eight-nine-strip-intake.json"
 STRIP_PRODUCER_MODULES = list(STRIP_MODULES)
-STRIP_PRODUCER_BLOBS = {SEVEN_EIGHT_NINE_STRIP: None}
-STRIP_PRODUCER_KEYS = {SEVEN_EIGHT_NINE_STRIP: None}
+STRIP_PRODUCER_BLOBS = {SEVEN_EIGHT_NINE_STRIP: "ccc7fd7fea7ef97863b395037405b06bd1c5a2d5"}
+STRIP_PRODUCER_KEYS = {SEVEN_EIGHT_NINE_STRIP: "b0b61d0ff1450cddc8b204cd0e237a818e5fa48ebd1dc06659197c9128b05f6f"}
 STRIP_PRODUCER_METADATA = {
     "tag": "strip",
-    "id": None,
-    "run_id": None,
-    "run_attempt": None,
-    "name": None,
-    "source_commit": None,
-    "base_commit": None,
-    "zip_bytes": None,
-    "sha256": None,
-    "binding_count": None,
+    "id": 17824416901,
+    "run_id": 51724347850,
+    "run_attempt": 1,
+    "name": "serotine90-seven-eight-nine-strip-evidence-51724347850-1",
+    "source_commit": "3528f481b244dbf903d61c2bca39644c3f75249e",
+    "base_commit": "4755cf3d2ebe8c7c941fb0ae8cffe0b828f0c873",
+    "zip_bytes": 122234677,
+    "sha256": "beb6db83665fd3f979605cfc0b6dfa37a0fbfe28e7e05f6484adc059e3793685",
+    "binding_count": 1951,
     "binding_pin": {
-        "bytes": None,
-        "sha256": None
+        "bytes": 491251,
+        "sha256": "7d863e35a87317f8f19c20dce3ed6c09ffaf9f2095db0aeb7ada560788b3c446"
     },
     "report_pin": {
-        "bytes": None,
-        "sha256": None
+        "bytes": 810156,
+        "sha256": "98c718ce8c1cbb27b46174b1b3fd97182e8300755037fbe2f245aa473c51008b"
     },
     "acceptance_pin": {
-        "bytes": None,
-        "sha256": None
+        "bytes": 23730,
+        "sha256": "f12f379b7e80ac9e1d135f3c1f42b08f95ac858d30f52ccbdb6c6ba18d9a4d4a"
     },
     "ledger_pin": {
-        "bytes": None,
-        "sha256": None
+        "bytes": 3831,
+        "sha256": "e1b6419afe425f9047945f74e18da094a5fa2f79b0e309a8be9fad47528799bd"
     },
     "source_git_blobs": {
-        "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightNineStrip": None
+        "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightNineStrip": "ccc7fd7fea7ef97863b395037405b06bd1c5a2d5"
     },
     "accepted_replay_keys": {
-        "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightNineStrip": None
+        "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightNineStrip": "b0b61d0ff1450cddc8b204cd0e237a818e5fa48ebd1dc06659197c9128b05f6f"
     },
     "expected_fresh_modules": 1,
     "expected_fresh_replays": 1,
     "expected_audited_endpoints": 2
 }
 STRIP_PRODUCER_FIXED_FILES = {
-    STRIP_PACKET + "/restore_inputs.py": None,
-    STRIP_PACKET + "/preflight.py": None,
-    STRIP_PACKET + "/check_result.py": None,
-    STRIP_PACKET + "/collect_evidence.py": None,
-    STRIP_PACKET + "/candidate-inputs.json": None,
-    ".github/workflows/research-serotine90-seven-eight-nine-strip.yml": None,
-    "lean/registry.d/Actual196ZeroGapSevenEightNineStrip.json": None,
+    STRIP_PACKET + "/restore_inputs.py": "bfba15f34f20fdbf3c39f1fe5fa911093ab46ff2",
+    STRIP_PACKET + "/preflight.py": "8a15d49fc868dd64ad9e1414757f64a111f7a9ca",
+    STRIP_PACKET + "/check_result.py": "0c5d6183b5be962148a8d736141950941e470e52",
+    STRIP_PACKET + "/collect_evidence.py": "ef44857600ece70577fb8122dad852368bec302d",
+    STRIP_PACKET + "/candidate-inputs.json": "510522b7613df0f293c9222d758d3a853965f65e",
+    ".github/workflows/research-serotine90-seven-eight-nine-strip.yml": "6c75643a60c7694724640e0e51ff8a467d5fca69",
+    "lean/registry.d/Actual196ZeroGapSevenEightNineStrip.json": "3fd3669b4e7ccc73b5300321e548cdb18cc87202",
 }
 STRIP_COMPLETE_MODULES = STRIP_ACCEPTED_MODULES + STRIP_PRODUCER_MODULES
 NEXT_NINE_PREFIX = "original/next_nine/"
