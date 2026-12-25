@@ -1,0 +1,302 @@
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.InactiveTailNativeWitness
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.IncomingProfileQuotientTable
+
+/-! Supported witnesses for the exact native incoming-profile quotient.
+The accepted row translations and singleton aliases are reused. Every original
+finish remains in Quotient.Rows; no DIMACS identifier map is asserted here. -/
+namespace Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness
+open Agent107.FoldedDFA
+open NativeVendor NativeEncodingCompleteness FinitePrefixCertificate
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def restrictZ {N : Nat} (K : Nat)
+    (z : List Nat → Nat → Fin N → Fin N → Prop) :
+    List Nat → Nat → Fin N → Fin N → Prop :=
+  fun sources out a b => a.val < K ∧ b.val < K ∧ z sources out a b
+
+def restrictLast {N : Nat} (K : Nat)
+    (last : Nat → Nat → Fin N → Prop) : Nat → Nat → Fin N → Prop :=
+  fun out slot b => b.val < K ∧ last out slot b
+
+structure ProfileSupport {N : Nat} (K : Nat)
+    (rc : Nat → Fin N → Fin N → Prop)
+    (group : List Nat → Fin N → Fin N → Prop)
+    (z : List Nat → Nat → Fin N → Fin N → Prop)
+    (y : Nat → Nat → Fin N → Fin N → Prop)
+    (last : Nat → Nat → Fin N → Prop) : Prop where
+  rc_active : ∀ i a b, rc i a b → a.val < K ∧ b.val < K
+  group_active : ∀ sources a b, group sources a b → a.val < K ∧ b.val < K
+  z_active : ∀ sources out a b, z sources out a b → a.val < K ∧ b.val < K
+  y_active : ∀ target letter a b, y target letter a b → a.val < K ∧ b.val < K
+  last_active : ∀ out slot b, last out slot b → b.val < K
+
+/-- Native representative selection and restriction of the two DFA coordinates
+commute definitionally. The native-state index is not a DFA coordinate. -/
+theorem restrict_rep_alias {N : Nat} (K : Nat) (rep : Nat → Nat)
+    (rc : Nat → Fin N → Fin N → Prop) (i : Nat) (a b : Fin N) :
+    NativeWitness.restrictRc K (fun j => rc (rep j)) i a b ↔
+      NativeWitness.restrictRc K rc (rep i) a b := Iff.rfl
+
+theorem restrict_group {N : Nat} (K : Nat)
+    (rc : Nat → Fin N → Fin N → Prop) (sources : List Nat) (a b : Fin N) :
+    SourceUnion.groupFromRc (NativeWitness.restrictRc K rc) sources a b ↔
+      a.val < K ∧ b.val < K ∧ SourceUnion.groupFromRc rc sources a b := by
+  constructor
+  · rintro ⟨i, hi, ha, hb, hrc⟩
+    exact ⟨ha, hb, i, hi, hrc⟩
+  · rintro ⟨ha, hb, i, hi, hrc⟩
+    exact ⟨i, hi, ha, hb, hrc⟩
+
+theorem restrict_route {N : Nat} (K : Nat) (rep : Nat → Nat)
+    (z : List Nat → Nat → Fin N → Fin N → Prop)
+    (target letter : Nat) (a b : Fin N) :
+    IncomingProfile.Quotient.routesFromZ rep (restrictZ K z) target letter a b ↔
+      a.val < K ∧ b.val < K ∧
+        IncomingProfile.Quotient.routesFromZ rep z target letter a b := by
+  constructor
+  · rintro ⟨out, ht, ha, hb, hz⟩
+    exact ⟨ha, hb, out, ht, hz⟩
+  · rintro ⟨ha, hb, out, ht, hz⟩
+    exact ⟨out, ht, ha, hb, hz⟩
+
+theorem restricted_group_singleton {N : Nat} (K : Nat)
+    (rc : Nat → Fin N → Fin N → Prop) (sources : List Nat) (i : Nat)
+    (h : sources = [i]) (a b : Fin N) :
+    SourceUnion.groupFromRc (NativeWitness.restrictRc K rc) sources a b ↔
+      NativeWitness.restrictRc K rc i a b :=
+  SourceUnion.Table.group_singleton_eq (NativeWitness.restrictRc K rc)
+    sources i a b h
+
+theorem restricted_route_singleton {N : Nat} (K : Nat)
+    (z : List Nat → Nat → Fin N → Fin N → Prop)
+    (target letter out : Nat) (sources : List Nat)
+    (h : IncomingProfile.Quotient.Table.targetApplications (target, letter) =
+      [(sources, out)]) (a b : Fin N) :
+    IncomingProfile.Quotient.routesFromZ IncomingProfile.Quotient.Table.rep
+        (restrictZ K z) target letter a b ↔ restrictZ K z sources out a b :=
+  IncomingProfile.Quotient.Table.route_singleton_eq (restrictZ K z)
+    target letter out sources h a b
+
+/-- Once Rc has active support, the original quotient rows supply supported
+output witnesses. Their right-coordinate support follows from the existing
+route and input rows, so no finite output-table fact is recomputed. -/
+theorem guarded_collectors {N K : Nat} (M : DFA N) (rep : Nat → Nat)
+    (rc : Nat → Fin N → Fin N → Prop)
+    (group : List Nat → Fin N → Fin N → Prop)
+    (z : List Nat → Nat → Fin N → Fin N → Prop)
+    (y : Nat → Nat → Fin N → Fin N → Prop)
+    (last : Nat → Nat → Fin N → Prop)
+    (h : IncomingProfile.Quotient.Rows M rep rc group z y last)
+    (hrc : ∀ i a b, rc i a b → a.val < K ∧ b.val < K) :
+    IncomingProfile.Quotient.Rows M rep rc (SourceUnion.groupFromRc rc)
+        (restrictZ K z)
+        (IncomingProfile.Quotient.routesFromZ rep (restrictZ K z))
+        (restrictLast K last) ∧
+      ProfileSupport K rc (SourceUnion.groupFromRc rc) (restrictZ K z)
+        (IncomingProfile.Quotient.routesFromZ rep (restrictZ K z))
+        (restrictLast K last) := by
+  have hc := IncomingProfile.Quotient.canonical_collectors
+    M rep rc group z y last h
+  constructor
+  · refine ⟨hc.initial, hc.collect_sources, ?_, ?_, ?_, hc.short, ?_, ?_⟩
+    · intro sources out happ a b p' hg hd
+      have ha : a.val < K := by
+        rcases hg with ⟨i, hi, hri⟩
+        exact (hrc i a b hri).1
+      have hz := hc.output sources out happ a b p' hg hd
+      obtain ⟨target, letter, ht, hs⟩ := happ
+      have hz' : z (IncomingProfile.Quotient.qSourceSet rep target letter out)
+          out a p' := by
+        rw [← hs]
+        exact hz
+      have hy := hc.route target letter out ht a p' hz'
+      have hn := hc.input target letter ⟨out, ht⟩ a (M.step a letter) p' hy rfl
+      exact ⟨ha, (hrc target (M.step a letter) p' hn).2, hz⟩
+    · intro target letter out ht a p' hz
+      exact ⟨out, ht, hz⟩
+    · intro target letter ht a p p' hy hd
+      rcases hy with ⟨out, htr, hz⟩
+      exact hc.input target letter ht a p p' ⟨out, htr, hz.2.2⟩ hd
+    · intro i hi slot hs row hrow out he a b hri hf
+      exact ⟨(hrc (rep i) a b hri).2,
+        hc.long i hi slot hs row hrow out he a b hri hf⟩
+    · intro out slot ht b p hl hd
+      exact hc.last_output out slot ht b p hl.2 hd
+  · refine ⟨hrc, ?_, ?_, ?_, ?_⟩
+    · intro sources a b hg
+      rcases hg with ⟨i, hi, hri⟩
+      exact hrc i a b hri
+    · intro sources out a b hz
+      exact ⟨hz.1, hz.2.1⟩
+    · intro target letter a b hy
+      rcases hy with ⟨out, ht, hz⟩
+      exact ⟨hz.1, hz.2.1⟩
+    · intro out slot b hl
+      exact hl.1
+
+/-- Transport an arbitrary original quotient witness through the accepted
+native Rc/X restriction, then rebuild only its existential collectors. The
+same N, K and representative map are retained. -/
+theorem profile_rows_reset_tail {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) (rep : Nat → Nat)
+    (hp : IncomingProfile.Compatible rep)
+    (hr : IncomingProfile.Quotient.Retraction rep)
+    (rc : Nat → Fin N → Fin N → Prop)
+    (group : List Nat → Fin N → Fin N → Prop)
+    (z : List Nat → Nat → Fin N → Fin N → Prop)
+    (y : Nat → Nat → Fin N → Fin N → Prop)
+    (last : Nat → Nat → Fin N → Prop)
+    (h : IncomingProfile.Quotient.Rows M rep rc group z y last) :
+    ∃ z' : List Nat → Nat → Fin N → Fin N → Prop,
+    ∃ last' : Nat → Nat → Fin N → Prop,
+      IncomingProfile.Quotient.Rows (resetTail M K) rep
+        (NativeWitness.restrictRc K rc)
+        (SourceUnion.groupFromRc (NativeWitness.restrictRc K rc))
+        z' (IncomingProfile.Quotient.routesFromZ rep z') last' ∧
+      ProfileSupport K (NativeWitness.restrictRc K rc)
+        (SourceUnion.groupFromRc (NativeWitness.restrictRc K rc))
+        z' (IncomingProfile.Quotient.routesFromZ rep z') last' := by
+  obtain ⟨oldGroup, oldZ, oldY, hold⟩ :=
+    IncomingProfile.Quotient.source_union_of_rows
+      M rep hp hr rc group z y last h
+  obtain ⟨x, hx⟩ :=
+    (SourceUnion.native_iff_source_union M (fun i => rc (rep i))).2
+      ⟨oldGroup, oldZ, oldY, last, hold⟩
+  have hx' : NativeClosureRows (resetTail M K)
+      (fun i => NativeWitness.restrictRc K rc (rep i))
+      (NativeWitness.restrictX K x) :=
+    NativeWitness.native_rows_reset_tail M hn (fun i => rc (rep i)) x hx
+  obtain ⟨group', z', y', last', hrows⟩ :=
+    (SourceUnion.native_iff_source_union (resetTail M K)
+      (fun i => NativeWitness.restrictRc K rc (rep i))).1
+        ⟨NativeWitness.restrictX K x, hx'⟩
+  have hd := IncomingProfile.direct_of_source_union (resetTail M K)
+    (fun i => NativeWitness.restrictRc K rc (rep i))
+    group' z' y' last' hrows
+  obtain ⟨qz, hq⟩ := IncomingProfile.Quotient.rows_of_direct
+    (resetTail M K) rep (NativeWitness.restrictRc K rc) last' hd
+  have hs : ∀ i a b, NativeWitness.restrictRc K rc i a b →
+      a.val < K ∧ b.val < K := by
+    intro i a b hri
+    exact ⟨hri.1, hri.2.1⟩
+  have hg := guarded_collectors (resetTail M K) rep
+    (NativeWitness.restrictRc K rc)
+    (SourceUnion.groupFromRc (NativeWitness.restrictRc K rc)) qz
+    (IncomingProfile.Quotient.routesFromZ rep qz) last' hq hs
+  exact ⟨restrictZ K qz, restrictLast K last', hg⟩
+
+/-- The semantic value of an added binary clause `active(q) OR NOT witness`.
+This definition does not assign an integer DIMACS identifier. -/
+def CutoffGuard {N : Nat} (K : Nat) (q : Fin N) (witness : Prop) : Prop :=
+  q.val < K ∨ ¬ witness
+
+structure ProfileGuards {N : Nat} (K : Nat)
+    (rc : Nat → Fin N → Fin N → Prop)
+    (group : List Nat → Fin N → Fin N → Prop)
+    (z : List Nat → Nat → Fin N → Fin N → Prop)
+    (y : Nat → Nat → Fin N → Fin N → Prop)
+    (last : Nat → Nat → Fin N → Prop) : Prop where
+  rc_guard : ∀ i a b,
+    CutoffGuard K a (rc i a b) ∧ CutoffGuard K b (rc i a b)
+  group_guard : ∀ sources a b,
+    CutoffGuard K a (group sources a b) ∧ CutoffGuard K b (group sources a b)
+  z_guard : ∀ sources out a b,
+    CutoffGuard K a (z sources out a b) ∧ CutoffGuard K b (z sources out a b)
+  y_guard : ∀ target letter a b,
+    CutoffGuard K a (y target letter a b) ∧ CutoffGuard K b (y target letter a b)
+  last_guard : ∀ out slot b, CutoffGuard K b (last out slot b)
+
+private theorem guard_of_support {N K : Nat} (q : Fin N) (p : Prop)
+    (h : p → q.val < K) : CutoffGuard K q p := by
+  by_cases hq : q.val < K
+  · exact Or.inl hq
+  · exact Or.inr (fun hp => hq (h hp))
+
+theorem guards_of_support {N K : Nat}
+    (rc : Nat → Fin N → Fin N → Prop)
+    (group : List Nat → Fin N → Fin N → Prop)
+    (z : List Nat → Nat → Fin N → Fin N → Prop)
+    (y : Nat → Nat → Fin N → Fin N → Prop)
+    (last : Nat → Nat → Fin N → Prop)
+    (raw : Fin N → MonitorState → Bool)
+    (h : ProfileSupport K rc group z y last)
+    (hs : ∀ a m, raw a m = true → a.val < K) :
+    ProfileGuards K rc group z y last ∧
+      ∀ a m, CutoffGuard K a (raw a m = true) := by
+  constructor
+  · constructor
+    · intro i a b
+      exact ⟨guard_of_support a _ (fun hp => (h.rc_active i a b hp).1),
+        guard_of_support b _ (fun hp => (h.rc_active i a b hp).2)⟩
+    · intro sources a b
+      exact ⟨guard_of_support a _ (fun hp => (h.group_active sources a b hp).1),
+        guard_of_support b _ (fun hp => (h.group_active sources a b hp).2)⟩
+    · intro sources out a b
+      exact ⟨guard_of_support a _ (fun hp => (h.z_active sources out a b hp).1),
+        guard_of_support b _ (fun hp => (h.z_active sources out a b hp).2)⟩
+    · intro target letter a b
+      exact ⟨guard_of_support a _ (fun hp => (h.y_active target letter a b hp).1),
+        guard_of_support b _ (fun hp => (h.y_active target letter a b hp).2)⟩
+    · intro out slot b
+      exact guard_of_support b _ (h.last_active out slot b)
+  · intro a m
+    exact guard_of_support a _ (hs a m)
+
+/-- A witness for the fixed 27-profile representation and original four-state
+safety checker, on the same N-state reset DFA. The canonical collectors retain
+the accepted singleton eliminations. Original Closed and Safe are the only
+language premises; no concrete solver result is assumed. -/
+theorem concrete_profile_witness {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) (hc : Closed M) (hs : Safe M) :
+    CanonicalTail (resetTail M K) K ∧
+    ∃ rc : Nat → Fin N → Fin N → Prop,
+    ∃ z : List Nat → Nat → Fin N → Fin N → Prop,
+    ∃ last : Nat → Nat → Fin N → Prop,
+    ∃ raw : Fin N → MonitorState → Bool,
+      IncomingProfile.Quotient.Rows (resetTail M K)
+        IncomingProfile.Quotient.Table.rep rc (SourceUnion.groupFromRc rc)
+        z (IncomingProfile.Quotient.routesFromZ IncomingProfile.Quotient.Table.rep z)
+        last ∧
+      ProfileSupport K rc (SourceUnion.groupFromRc rc) z
+        (IncomingProfile.Quotient.routesFromZ IncomingProfile.Quotient.Table.rep z)
+        last ∧
+      checkSafetyRows (booleanOfDFA (resetTail M K)) raw = true ∧
+      ProfileGuards K rc (SourceUnion.groupFromRc rc) z
+        (IncomingProfile.Quotient.routesFromZ IncomingProfile.Quotient.Table.rep z)
+        last ∧
+      ∀ a m, CutoffGuard K a (raw a m = true) := by
+  obtain ⟨rc, z, last, hrows⟩ := IncomingProfile.Quotient.closed_witness M hc
+    IncomingProfile.Quotient.Table.rep IncomingProfile.Table.compatible
+  obtain ⟨z', last', hrows', hsupport⟩ := profile_rows_reset_tail M hn
+    IncomingProfile.Quotient.Table.rep IncomingProfile.Table.compatible
+    IncomingProfile.Quotient.Table.rep_retraction rc
+    (SourceUnion.groupFromRc rc) z
+    (IncomingProfile.Quotient.routesFromZ IncomingProfile.Quotient.Table.rep z)
+    last hrows
+  obtain ⟨raw, hraw⟩ := safe_exists_boolean_safety M hs
+  have hraw' := NativeWitness.safety_rows_reset_tail M hn raw hraw
+  have hsupported : ∀ a m, NativeWitness.restrictSafety K raw a m = true →
+      a.val < K := by
+    intro a m h
+    change (decide (a.val < K) && raw a m) = true at h
+    exact of_decide_eq_true (Bool.and_eq_true_iff.mp h).1
+  have hguards := guards_of_support (NativeWitness.restrictRc K rc)
+    (SourceUnion.groupFromRc (NativeWitness.restrictRc K rc)) z'
+    (IncomingProfile.Quotient.routesFromZ IncomingProfile.Quotient.Table.rep z')
+    last' (NativeWitness.restrictSafety K raw) hsupport hsupported
+  exact ⟨reset_tail_canonical M K, NativeWitness.restrictRc K rc, z', last',
+    NativeWitness.restrictSafety K raw, hrows', hsupport, hraw',
+    hguards.1, hguards.2⟩
+
+#print axioms restrict_rep_alias
+#print axioms restrict_group
+#print axioms restrict_route
+#print axioms restricted_group_singleton
+#print axioms restricted_route_singleton
+#print axioms guarded_collectors
+#print axioms profile_rows_reset_tail
+#print axioms guards_of_support
+#print axioms concrete_profile_witness
+end Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness
