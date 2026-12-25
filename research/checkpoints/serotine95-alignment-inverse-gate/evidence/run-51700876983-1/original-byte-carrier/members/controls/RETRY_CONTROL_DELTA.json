@@ -1,0 +1,223 @@
+{
+  "schema": "p196-alignment-inverse-exact-retry-control-delta-v1",
+  "status": "EXCLUDED_UNFROZEN_ROOT_REVIEW_PENDING",
+  "original_engine": {
+    "commit": "c474c3db34688dae86d83b78a96b214fc32f196b",
+    "path": "research/checkpoints/serotine95-alignment-inverse-gate/prepare_alignment_inverse_gate.py",
+    "git_blob": "6d590304a4a188ca8540859039edd90225e5df9f",
+    "bytes": 40591,
+    "sha256": "3c174bdda316423fce1d8f2c89a2e0ed67662d91c764df2b008dc46724ff4d5c"
+  },
+  "retry_engine": {
+    "bytes": 48454,
+    "sha256": "e6140f987870be0592031f6a191ae1f38eef2bc1996dce5ff50cf691a3e19623"
+  },
+  "exact_patch_reconstruction_pass": true,
+  "replacements": [
+    {
+      "label": "add narrowly pinned repair checker",
+      "before": "def load_scope(armed=True):",
+      "after": "ORIGINAL_INSTRUMENTED_COMMIT=\"aacdab9da3e8e056221f3319e374218ec8b41be9\"\nREPAIRED_SOURCE_COMMIT=\"c4042e38f25b945cc4b9e263ea78a35154aa6ef1\"\nORIGINAL_ALIGNMENT_SOURCE={\n \"path\":\"research/checkpoints/serotine95-alignment-inverse-instrumentation/sources/OuterElevenNine010aThirdAlignment.lean.txt\",\n \"bytes\":15197,\"git_blob\":\"72e1bd6c4d4815bcfa53a8a648be55a1281bb829\",\n \"sha256\":\"638c058b3e97d0e7afefd9e25f63bb652e618cee26967ed65856bb57579f65d9\"}\nREPAIRED_ALIGNMENT_SOURCE={\n \"path\":\"research/checkpoints/serotine126-alignment-original-error-repair-20261224/sources/OuterElevenNine010aThirdAlignment.lean.txt\",\n \"bytes\":15750,\"git_blob\":\"b7fcf481f2688ccf9e943c21740903b9dc7cc2bb\",\n \"sha256\":\"9835eb35d033088129c7b0aee2a9352149a744573b21f6427b4fca40462b980a\"}\nREPAIR_RECORD_PINS={\n \"delta\":\"7f396cc19149c019211163004b0bfbe86de749a367dbfdbf974100690210e978\",\n \"author_review\":\"24763f9fc19055208bf19899267e8eb63122b29f3c75c9a7d2d81553cedd65b3\",\n \"failure_result\":\"7b7d43a42048a73ea0501aee8cfb6c39913a2db4bdcff0408b7d88d1371b87d4\",\n \"failure_stage\":\"53939f50a99d50653842769415d37b1519cf66a5ab11584b3d59a49869e664a7\",\n \"failure_log\":\"d481051ea17efab5f7436f0542f28591f3910ccfafc2c488948d47db1cd5abfd\",\n \"failure_review\":\"031818cbed35d1e8b14ea0baa0ac9d73c511eb8547eb0747e52f68a8e15a11d9\"}\n\ndef repair_record(binding):\n    assert isinstance(binding,dict)\n    assert is_hex(binding[\"commit\"],40) and is_hex(binding[\"git_blob\"],40)\n    assert is_hex(binding[\"sha256\"],64) and type(binding[\"bytes\"]) is int\n    path=HERE/relative(binding[\"local_file\"])\n    check(path,binding[\"sha256\"],binding[\"bytes\"])\n    origin=binding[\"commit\"]+\":\"+str(relative(binding[\"path\"]))\n    data=git(\"show\",origin)\n    assert data==path.read_bytes()\n    assert git(\"rev-parse\",origin).decode().strip()==binding[\"git_blob\"]\n    return data\n\ndef apply_alignment_source_repair(original,target,scope):\n    config=scope[\"alignment_source_repair\"]\n    assert scope[\"source_commit\"]==REPAIRED_SOURCE_COMMIT\n    assert config[\"module\"]==EXPECTED_MODULES[0]\n    assert config[\"original_instrumentation_commit\"]==ORIGINAL_INSTRUMENTED_COMMIT\n    assert config[\"repair_source_commit\"]==REPAIRED_SOURCE_COMMIT\n    assert len(original)==ORIGINAL_ALIGNMENT_SOURCE[\"bytes\"]\n    assert sha(original)==ORIGINAL_ALIGNMENT_SOURCE[\"sha256\"]\n    for field in (\"bytes\",\"sha256\",\"git_blob\"):\n        assert target[\"source_\"+field]==REPAIRED_ALIGNMENT_SOURCE[field]\n    assert target[\"source_origin_path\"]==REPAIRED_ALIGNMENT_SOURCE[\"path\"]\n    records={}\n    for role,pin in REPAIR_RECORD_PINS.items():\n        assert config[role][\"sha256\"]==pin\n        records[role]=repair_record(config[role])\n    delta=json.loads(records[\"delta\"])\n    assert delta[\"scope\"]==\"EIGHT_EXPLICIT_EXPECTED_LOCAL_TYPES_ONLY\"\n    assert delta[\"old_source_commit\"]==ORIGINAL_INSTRUMENTED_COMMIT\n    assert delta[\"original_active_source_commit\"]==\"c474c3db34688dae86d83b78a96b214fc32f196b\"\n    assert delta[\"all_other_source_characters_identical\"] is True\n    edits=delta[\"changes\"]\n    assert len(edits)==8\n    assert [e[\"old_line\"] for e in edits]==[60,63,76,88,98,110,126,128]\n    before=original.decode(\"utf-8\")\n    cursor=0\n    parts=[]\n    for edit in edits:\n        offset=edit[\"offset\"]\n        old,new=edit[\"old\"],edit[\"new\"]\n        assert type(offset) is int and cursor<=offset\n        assert before[offset:offset+len(old)]==old\n        assert before[:offset].count(\"\\n\")+1==edit[\"old_line\"]\n        parts.extend((before[cursor:offset],new))\n        cursor=offset+len(old)\n    parts.append(before[cursor:])\n    after=\"\".join(parts)\n    # All eight edits are inside private proof bodies. Preserve every declaration type,\n    # the original generic API prefix, and the complete public/canonical proof suffix.\n    headers=r\"(?ms)^(private theorem\\b.*?)(?=:= by)\"\n    assert re.findall(headers,before)==re.findall(headers,after)\n    first=\"\\nprivate theorem nongrowth74_third \"\n    tail=\"\\nprivate theorem iter_width_ge \"\n    assert before[:before.index(first)]==after[:after.index(first)]\n    assert before[before.index(tail):]==after[after.index(tail):]\n    assert re.findall(r\"(?m)^#print axioms (.+)$\",before)==target[\"endpoints\"]\n    assert re.findall(r\"(?m)^#print axioms (.+)$\",after)==target[\"endpoints\"]\n    result=after.encode(\"utf-8\")\n    assert len(result)==REPAIRED_ALIGNMENT_SOURCE[\"bytes\"]\n    assert sha(result)==REPAIRED_ALIGNMENT_SOURCE[\"sha256\"]\n    assert git(\"show\",REPAIRED_SOURCE_COMMIT+\":\"+REPAIRED_ALIGNMENT_SOURCE[\"path\"])==result\n    assert git(\"rev-parse\",REPAIRED_SOURCE_COMMIT+\":\"+REPAIRED_ALIGNMENT_SOURCE[\"path\"]).decode().strip()==REPAIRED_ALIGNMENT_SOURCE[\"git_blob\"]\n    author=json.loads(records[\"author_review\"])\n    assert author[\"status\"]==\"COMPLETE_ERROR_DIRECTED_SOURCE_REPAIR_NATIVE_PENDING\"\n    assert author[\"original_source\"][\"sha256\"]==ORIGINAL_ALIGNMENT_SOURCE[\"sha256\"]\n    assert author[\"repaired_source\"][\"sha256\"]==REPAIRED_ALIGNMENT_SOURCE[\"sha256\"]\n    assert author[\"change_scope\"][\"local_expected_type_annotations\"]==8\n    assert author[\"change_scope\"][\"public_headers_changed\"]==0\n    assert author[\"change_scope\"][\"public_proof_bodies_changed\"]==0\n    assert author[\"change_scope\"][\"private_helper_contracts_changed\"]==0\n    assert author[\"change_scope\"][\"audit_bytes_changed\"]==0\n    assert author[\"change_scope\"][\"axiom_queries_changed\"]==0\n    assert author[\"change_scope\"][\"imports_changed\"]==0\n    assert author[\"change_scope\"][\"inverse_source_changed\"]==0\n    review=json.loads(repair_record(config[\"independent_review\"]))\n    assert review[\"status\"]==\"SOURCE_API_PASS_NATIVE_PENDING\"\n    for identity in (REPAIRED_SOURCE_COMMIT,ORIGINAL_ALIGNMENT_SOURCE[\"sha256\"],\n                     REPAIRED_ALIGNMENT_SOURCE[\"sha256\"],EXPECTED_MODULES[0]):\n        assert contains_node(review,identity)\n    for endpoint in target[\"endpoints\"]: assert contains_node(review,endpoint)\n    failure=json.loads(records[\"failure_result\"])\n    stage=json.loads(records[\"failure_stage\"])\n    intake=json.loads(records[\"failure_review\"])\n    assert failure[\"status\"]==\"FAILED\" and failure[\"native_stage_count\"]==1\n    assert failure[\"completed_modules\"]==[] and failure[\"produced_objects\"]=={}\n    assert stage[\"status\"]==\"FAILED\" and stage[\"kind\"]==\"compile\" and stage[\"returncode\"]==1\n    assert stage[\"module\"]==EXPECTED_MODULES[0]\n    assert all(v is None for v in stage[\"object_hashes_before\"].values())\n    assert all(v is None for v in stage[\"object_hashes_after\"].values())\n    assert stage[\"log_sha256\"]==sha(records[\"failure_log\"])\n    assert intake[\"status\"]==\"ORIGINAL_NATIVE_FAILURE_COMPLETE_EVIDENCE_BOUND\"\n    assert intake[\"original\"][\"run_id\"]==51693926457\n    assert intake[\"original\"][\"head_sha\"]==\"c474c3db34688dae86d83b78a96b214fc32f196b\"\n    assert intake[\"actual_native\"][\"passed_stages\"]==0\n    assert intake[\"actual_native\"][\"compiled_objects\"]==0\n    return result\n\ndef load_scope(armed=True):"
+    },
+    {
+      "label": "require completed independent repair binding",
+      "before": "    review=scope[\"original_source_review\"]\n    old_reviews=scope[\"original_full_source_reviews\"]",
+      "after": "    review=scope[\"original_source_review\"]\n    repair=scope[\"alignment_source_repair\"]\n    assert isinstance(repair[\"independent_review\"],dict), \"BLOCKED: independent repair review is pending\"\n    old_reviews=scope[\"original_full_source_reviews\"]"
+    },
+    {
+      "label": "fetch exact original repair/failure/review commits",
+      "before": "    commits={scope[\"source_commit\"],scope[\"activation_base\"],review[\"commit\"]}",
+      "after": "    commits={scope[\"source_commit\"],scope[\"activation_base\"],review[\"commit\"],ORIGINAL_INSTRUMENTED_COMMIT}\n    commits.update(repair[role][\"commit\"] for role in (*REPAIR_RECORD_PINS,\"independent_review\"))"
+    },
+    {
+      "label": "retain old printing-only addendum provenance",
+      "before": "    assert reviewed[\"reviewed_commit\"]==scope[\"source_commit\"]",
+      "after": "    assert reviewed[\"reviewed_commit\"]==ORIGINAL_INSTRUMENTED_COMMIT"
+    },
+    {
+      "label": "bind old original source review separately from repaired source",
+      "before": "            assert rt[role][\"path\"]==target[role+\"_origin_path\"]\n            for field in (\"bytes\",\"sha256\",\"git_blob\"):\n                assert rt[role][field]==target[role+\"_\"+field]\n        assert rt[\"source\"][\"commit\"]==scope[\"source_commit\"]",
+      "after": "            reviewed_input=(ORIGINAL_ALIGNMENT_SOURCE if index==0 and role==\"source\" else\n                {\"path\":target[role+\"_origin_path\"],**{field:target[role+\"_\"+field]\n                    for field in (\"bytes\",\"sha256\",\"git_blob\")}})\n            assert rt[role][\"path\"]==reviewed_input[\"path\"]\n            for field in (\"bytes\",\"sha256\",\"git_blob\"):\n                assert rt[role][field]==reviewed_input[field]\n        assert rt[\"source\"][\"commit\"]==ORIGINAL_INSTRUMENTED_COMMIT"
+    },
+    {
+      "label": "exact old mathematical source to original instrumented to repaired reconstruction",
+      "before": "        expected=old_source[:-len(marker)]+insertion+marker\n        assert (ROOT/target[\"source_path\"]).read_bytes()==expected",
+      "after": "        expected=old_source[:-len(marker)]+insertion+marker\n        if index==0:\n            expected=apply_alignment_source_repair(expected,target,scope)\n        assert (ROOT/target[\"source_path\"]).read_bytes()==expected"
+    },
+    {
+      "label": "retain explicit repair and original failure bindings in preflight evidence",
+      "before": "        \"original_full_source_reviews\":old_reviews,\n        \"new_modules\":EXPECTED_MODULES",
+      "after": "        \"original_full_source_reviews\":old_reviews,\"alignment_source_repair\":repair,\n        \"new_modules\":EXPECTED_MODULES"
+    },
+    {
+      "label": "retain actual repair review and complete failure provenance",
+      "before": " \"scope.json\",\n \"INTAKE.json\",",
+      "after": " \"scope.json\",\n \"SOURCE_REPAIR_DELTA.json\",\n \"SOURCE_REPAIR_AUTHOR_REVIEW.json\",\n \"SOURCE_REPAIR_REVIEW.json\",\n \"ORIGINAL_NATIVE_FAILURE_RESULT.json\",\n \"ORIGINAL_NATIVE_FAILURE_STAGE.json\",\n \"ORIGINAL_NATIVE_FAILURE_LOG.txt\",\n \"ORIGINAL_NATIVE_FAILURE_REVIEW.json\",\n \"RETRY_CONTROL_DELTA.json\",\n \"RETRY_TRANSPORT_DELTA.json\",\n \"RETRY_READINESS.json\",\n \"INTAKE.json\","
+    },
+    {
+      "label": "remove only bulk TAR base64 console emission",
+      "before": "    encoded=base64.b64encode(raw).decode()\n    for i in range(0,len(encoded),6000):\n        print(\"R95_HEAD117_B64 \"+encoded[i:i+6000],flush=True)\n",
+      "after": ""
+    },
+    {
+      "label": "preserve explicit original audit/inverse origins absent from selective repair ancestry",
+      "before": "            origin=scope[\"source_commit\"]+\":\"+target[role+\"_origin_path\"]",
+      "after": "            origin_commit=target.get(role+\"_origin_commit\",scope[\"source_commit\"])\n            assert origin_commit in (scope[\"source_commit\"],ORIGINAL_INSTRUMENTED_COMMIT)\n            origin=origin_commit+\":\"+target[role+\"_origin_path\"]"
+    }
+  ],
+  "changed_original_top_level_blocks": [
+    "preflight",
+    "collect"
+  ],
+  "unchanged_original_top_level_blocks": [
+    {
+      "name": "sha",
+      "bytes": 59,
+      "sha256": "4e627faf4b903521e935f7c6f3ae93545856f821d0e2565ba7ea6cf97d3d0e6c"
+    },
+    {
+      "name": "digest",
+      "bytes": 186,
+      "sha256": "a436208d6ac263d2811ca6874a176596ad3a1ed950ad3bf314f65fcff89fc5bb"
+    },
+    {
+      "name": "git",
+      "bytes": 81,
+      "sha256": "14feb965ffdf1cd530099a4a8bba6fa1bf10172d665f4b0fdd875a5274ed9cec"
+    },
+    {
+      "name": "is_hex",
+      "bytes": 123,
+      "sha256": "58a48c7a931743cf1170a07b5cc4d90443510ec43e2657eed4b633a34a326e7b"
+    },
+    {
+      "name": "relative",
+      "bytes": 206,
+      "sha256": "52f83eb75629df9d2eeea96ccd731e3108aeb96058d9ee3bbf70023dcb314189"
+    },
+    {
+      "name": "put",
+      "bytes": 242,
+      "sha256": "01f7c725f40b566351b94a156f66bd18b9d42c8dbe74486a34d88fbbb2b26951"
+    },
+    {
+      "name": "record",
+      "bytes": 115,
+      "sha256": "a25a2d40979810f5077c25c07d4d72f906c65344ea3a7c967ba493faa9ac2c56"
+    },
+    {
+      "name": "check",
+      "bytes": 210,
+      "sha256": "ffaa1ca7f8768c571f67b13e0aed419e7397c18e88fe0824587a282af6bef7b8"
+    },
+    {
+      "name": "file_binding",
+      "bytes": 93,
+      "sha256": "1c1e4dce24897976aa3d8705e390e3f7cccab5d54c0ed7bbef5a234dc5a5e2e4"
+    },
+    {
+      "name": "module_path",
+      "bytes": 175,
+      "sha256": "2eba3d4a7b50166fe0c456e0ad575a06012f1e1a6b1ed6bd93c5e9bef1d78210"
+    },
+    {
+      "name": "contains_node",
+      "bytes": 257,
+      "sha256": "d70c5ed0c2fe52ec2717a6abdbef57242352a3766d80248fe519bfc19b460ddf"
+    },
+    {
+      "name": "load_scope",
+      "bytes": 898,
+      "sha256": "137a14e2d4120432546328ae3783d7a236ef9c48cd4f3f7fcdc371a18735ec88"
+    },
+    {
+      "name": "provider_module",
+      "bytes": 286,
+      "sha256": "776e1dc7c6d1145bbfef6adf796bbe5c8b568ef0b837f862095af348c986c9c9"
+    },
+    {
+      "name": "restore_original_imports",
+      "bytes": 5454,
+      "sha256": "0b23e146fbcb500cbbb14d7bfa6e4ac52c9dc056c4c0c791f45591f6c919bada"
+    },
+    {
+      "name": "prepare",
+      "bytes": 3498,
+      "sha256": "2eab4a88f0e7e551e04d452d1e5660a2ab9d174e3c6f5aeaf527db6b541cd23d"
+    },
+    {
+      "name": "native_limits",
+      "bytes": 351,
+      "sha256": "588340559622d5558d6d9bbeb32c5a0cf27a2274f10cb06f105228a5dec7dc63"
+    },
+    {
+      "name": "child_limits",
+      "bytes": 184,
+      "sha256": "d01448a9bf06970b8685a9cffc9ea11c4a29033d057c67daa944aa8cb93caece"
+    },
+    {
+      "name": "observed_axioms",
+      "bytes": 539,
+      "sha256": "b2d742e68e36a787a30c224a8382258ce4bcc49bb5a9c8006607966a5fc24025"
+    },
+    {
+      "name": "NativeGate",
+      "bytes": 11492,
+      "sha256": "211fc55cadd997111946b40c1d81edf60ef951eb37bbff51b4923187516ffb4a"
+    },
+    {
+      "name": "execute",
+      "bytes": 694,
+      "sha256": "9baf8ace4484bcc49e39d8e0c1673d55bf5f2528cdbe1987bd72acc40cf55c91"
+    },
+    {
+      "name": "main",
+      "bytes": 604,
+      "sha256": "eff90254d0e4b75d3e1825ca2be90ea54162ff8b483dc99d389c0c67e0ad7c0c"
+    }
+  ],
+  "native_gate_and_execute_span": {
+    "bytes": 12187,
+    "sha256": "92b7f57896c4d397498e2ba91ba9ce44877805f04c277d0026f9b339c21c7166",
+    "byte_identical": true
+  },
+  "source_delta": {
+    "commit": "c4042e38f25b945cc4b9e263ea78a35154aa6ef1",
+    "delta_sha256": "7f396cc19149c019211163004b0bfbe86de749a367dbfdbf974100690210e978",
+    "before_bytes": 15197,
+    "before_sha256": "638c058b3e97d0e7afefd9e25f63bb652e618cee26967ed65856bb57579f65d9",
+    "after_bytes": 15750,
+    "after_sha256": "9835eb35d033088129c7b0aee2a9352149a744573b21f6427b4fca40462b980a",
+    "expected_type_annotations": 8,
+    "exact_reconstruction_pass": true,
+    "private_declaration_types_unchanged": true,
+    "generic_helper_prefix_unchanged": true,
+    "complete_public_canonical_proof_suffix_unchanged": true,
+    "independent_source_review_binding": null
+  },
+  "native_limits": {
+    "cpu": 1,
+    "address_space_bytes": 8589934592,
+    "aggregate_wall_seconds": 1200
+  },
+  "fixed_scope": {
+    "new_modules": 2,
+    "new_endpoints": 3,
+    "old_modules": 2,
+    "native_stages": 6,
+    "old_builds": 0,
+    "old_replays": 0,
+    "accepted_new_stages_from_original_run": 0,
+    "accepted_new_objects_from_original_run": 0
+  },
+  "unchanged_inverse_and_audits": true,
+  "original_full_reviews_retained": true,
+  "original_complete_failure_preserved": true,
+  "actual_lean_commands": 0,
+  "ref_updates": 0,
+  "active_workflow_changes": 0,
+  "pending": [
+    "Root's actual independent repair review receipt",
+    "Final root control review and freeze"
+  ]
+}
