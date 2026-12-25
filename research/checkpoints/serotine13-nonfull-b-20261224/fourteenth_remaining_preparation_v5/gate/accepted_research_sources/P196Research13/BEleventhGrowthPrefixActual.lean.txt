@@ -1,0 +1,156 @@
+import P196Research13.BEleventhGrowthPrefixDefs
+import P196.Direct196Overflow.ZeroGapBWhole
+
+/-! The finite prefix obstruction is bound to eleven complete original rows.
+All emissions use the original q(j+1), through the supplied successor-column
+equalities. Width at least eight puts all four paired columns before each
+source centre. No centre condition, parity restriction, or congruence is used.
+
+Pending source: no compilation or replay result is asserted by this file.
+-/
+namespace P196Research13.BEleventhGrowthPrefix
+
+open DecimalDigits FoldedDecimal SevenColumnProjection
+open Agent107.FoldedTransducer
+open Direct196Overflow
+open Direct196Overflow.DeltaOneTripleOverflow
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+private def state11 (L : Nat → Nat) (q : Nat → Nat → Nat) (j i : Nat) : FState :=
+  actualState (L j) (q j) i
+
+private def ports11 (L : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat) : List FState :=
+  [state11 L q 0 i,state11 L q 1 i,state11 L q 2 i,state11 L q 3 i,
+   state11 L q 4 i,state11 L q 5 i,state11 L q 6 i,state11 L q 7 i,
+   state11 L q 8 i,state11 L q 9 i,state11 L q 10 i]
+
+private def node11 (L : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat) : Node :=
+  ⟨ports11 L q i,i⟩
+
+private theorem initial11_actual (L : Nat → Nat) (q : Nat → Nat → Nat)
+    (ha : ∀ j, j < 11 → Admissible (L j) (q j))
+    (hc : ∀ j, j < 11 → carry (q j) (L j) = overflow11 j) :
+    node11 L q 0 = initial11 := by
+  have h (j : Nat) (hj : j < 11) :
+      state11 L q j 0 = initial (overflow11 j) := by
+    unfold state11
+    rw [actual_initial (L j) (q j) (ha j hj),hc j hj]
+  simp only [node11,ports11,h 0 (by decide),h 1 (by decide),h 2 (by decide),
+    h 3 (by decide),h 4 (by decide),h 5 (by decide),h 6 (by decide),
+    h 7 (by decide),h 8 (by decide),h 9 (by decide),h 10 (by decide)]
+  rfl
+
+private theorem actual11_step (L : Nat → Nat) (q : Nat → Nat → Nat)
+    (hwide : ∀ j, j ≤ 11 → 8 ≤ L j)
+    (ha : ∀ j, j < 11 → Admissible (L j) (q j))
+    (hn : ∀ j, j < 11 → ∀ i, i < L (j + 1) →
+      nextColumns (q j) (L j) i = q (j + 1) i)
+    (i : Nat) (hi : i < 4) :
+    PhysicalStep (ports11 L q i) (q 0 i) (ports11 L q (i + 1)) (q 11 i) := by
+  have hb (j : Nat) (hj : j < 11) : i < L j / 2 := by
+    have := hwide j (by omega)
+    omega
+  have ht (j : Nat) (hj : j < 11) :
+      Transition (state11 L q j i) (q j i) (state11 L q j (i + 1)) :=
+    actual_transition (L j) (q j) (ha j hj) i (hb j hj)
+  have he (j : Nat) (hj : j < 11) :
+      emit (state11 L q j i) (q j i) (state11 L q j (i + 1)).high =
+        q (j + 1) i :=
+    (actual_emit (L j) (q j) (ha j hj) i (hb j hj)).trans
+      (hn j hj i (by have := hwide (j + 1) (by omega); omega))
+  simp only [ports11,PhysicalStep,he 0 (by decide),he 1 (by decide),
+    he 2 (by decide),he 3 (by decide),he 4 (by decide),he 5 (by decide),
+    he 6 (by decide),he 7 (by decide),he 8 (by decide),he 9 (by decide),he 10 (by decide)]
+  exact ⟨ht 0 (by decide),ht 1 (by decide),ht 2 (by decide),ht 3 (by decide),
+    ht 4 (by decide),ht 5 (by decide),ht 6 (by decide),ht 7 (by decide),
+    ht 8 (by decide),ht 9 (by decide),ht 10 (by decide),trivial⟩
+
+private theorem actual11_input (L : Nat → Nat) (q : Nat → Nat → Nat)
+    (hwide : 8 ≤ L 0) (ha : Admissible (L 0) (q 0))
+    (hp : wordPrefix (q 0) 3 ∈ source11Prefixes)
+    (i : Nat) (hi : i < 4) : q 0 i ∈ inputs11 i := by
+  have hb : q 0 i ≤ 18 := ha.2.2.1 i (by omega)
+  have hv : q 0 0 = 14 ∧ (q 0 1 = 1 ∨ q 0 1 = 10) ∧
+      (q 0 2 = 8 ∨ q 0 2 = 17) := by
+    simp only [source11Prefixes,List.mem_cons,List.not_mem_nil,or_false] at hp
+    rcases hp with hp | hp | hp | hp
+    · have h0 := ZeroGapBWhole.prefix_value (q 0) 3 [14,1,8] hp 0 (by decide)
+      have h1 := ZeroGapBWhole.prefix_value (q 0) 3 [14,1,8] hp 1 (by decide)
+      have h2 := ZeroGapBWhole.prefix_value (q 0) 3 [14,1,8] hp 2 (by decide)
+      exact ⟨by simpa using h0,Or.inl (by simpa using h1),
+        Or.inl (by simpa using h2)⟩
+    · have h0 := ZeroGapBWhole.prefix_value (q 0) 3 [14,1,17] hp 0 (by decide)
+      have h1 := ZeroGapBWhole.prefix_value (q 0) 3 [14,1,17] hp 1 (by decide)
+      have h2 := ZeroGapBWhole.prefix_value (q 0) 3 [14,1,17] hp 2 (by decide)
+      exact ⟨by simpa using h0,Or.inl (by simpa using h1),
+        Or.inr (by simpa using h2)⟩
+    · have h0 := ZeroGapBWhole.prefix_value (q 0) 3 [14,10,8] hp 0 (by decide)
+      have h1 := ZeroGapBWhole.prefix_value (q 0) 3 [14,10,8] hp 1 (by decide)
+      have h2 := ZeroGapBWhole.prefix_value (q 0) 3 [14,10,8] hp 2 (by decide)
+      exact ⟨by simpa using h0,Or.inr (by simpa using h1),
+        Or.inl (by simpa using h2)⟩
+    · have h0 := ZeroGapBWhole.prefix_value (q 0) 3 [14,10,17] hp 0 (by decide)
+      have h1 := ZeroGapBWhole.prefix_value (q 0) 3 [14,10,17] hp 1 (by decide)
+      have h2 := ZeroGapBWhole.prefix_value (q 0) 3 [14,10,17] hp 2 (by decide)
+      exact ⟨by simpa using h0,Or.inr (by simpa using h1),
+        Or.inr (by simpa using h2)⟩
+  by_cases h0 : i = 0
+  · subst i
+    simp [inputs11,hv.1]
+  by_cases h1 : i = 1
+  · subst i
+    simpa [inputs11] using hv.2.1
+  by_cases h2 : i = 2
+  · subst i
+    simpa [inputs11] using hv.2.2
+  simp only [inputs11,if_neg h0,if_neg h1,if_neg h2,List.mem_range]
+  omega
+
+private theorem target11_step (q : Nat → Nat → Nat)
+    (hp : wordPrefix (q 11) 4 = [11,11,0,0]) (i : Nat) (hi : i < 4) :
+    nextG i (q 11 i) = some (i + 1) := by
+  have hv := ZeroGapBWhole.prefix_value (q 11) 4 [11,11,0,0] hp i hi
+  rw [hv]
+  by_cases h0 : i = 0
+  · subst i
+    decide
+  by_cases h1 : i = 1
+  · subst i
+    decide
+  by_cases h2 : i = 2
+  · subst i
+    decide
+  have h3 : i = 3 := by omega
+  subst i
+  decide
+
+theorem eleven_rows_prefix_impossible
+    (L : Nat → Nat) (q : Nat → Nat → Nat)
+    (hwide : ∀ j, j ≤ 11 → 8 ≤ L j)
+    (ha : ∀ j, j < 11 → Admissible (L j) (q j))
+    (hc : ∀ j, j < 11 → carry (q j) (L j) = overflow11 j)
+    (hn : ∀ j, j < 11 → ∀ i, i < L (j + 1) →
+      nextColumns (q j) (L j) i = q (j + 1) i)
+    (hsource : wordPrefix (q 0) 3 ∈ source11Prefixes)
+    (htarget : wordPrefix (q 11) 4 = [11,11,0,0]) : False := by
+  have hr : ∀ i, i ≤ 4 → Reach11 i (node11 L q i) := by
+    intro i hi
+    induction i with
+    | zero =>
+        rw [initial11_actual L q ha hc]
+        exact Reach11.start
+    | succ i ih =>
+        exact Reach11.step (ih (by omega))
+          (actual11_input L q (hwide 0 (by decide)) (ha 0 (by decide))
+            hsource i (by omega))
+          (actual11_step L q hwide ha hn i (by omega))
+          (target11_step q htarget i (by omega)) (by simp [node11]; omega)
+  exact no_four_steps (node11 L q 4) (hr 4 (by decide))
+
+#print axioms eleven_rows_prefix_impossible
+
+end P196Research13.BEleventhGrowthPrefix
