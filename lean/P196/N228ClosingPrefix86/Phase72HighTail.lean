@@ -25,6 +25,15 @@ private theorem phase72_three_formula (a b c k : Nat)
   rcases hh with hh|hh <;>
     simp [prefixFrame,closing72,digits,exitCarry,hh]
 
+private theorem phase72_head14_inverse (a g : Nat)
+    (ha : a≤18) (hg : g≤1)
+    (h : (a+1)%10+(8+(a+g)/10)=14) : a=5 ∨ a=14 := by
+  have hg_cases : g=0 ∨ g=1 := by omega
+  rcases hg_cases with rfl | rfl
+  · simp only [Nat.add_zero] at h
+    omega
+  · omega
+
 private theorem phase72_14159_inverse (a b c k : Nat)
     (ha : a≤18) (hb : b≤18) (hc : c≤18) (hk : k≤1)
     (h0 : (a+1)%10+(8+(a+(b+(c+k)/10)/10)/10)=14)
@@ -35,10 +44,8 @@ private theorem phase72_14159_inverse (a b c k : Nat)
   have hg : (b+(c+k)/10)/10≤1 := by omega
   have hg_cases : (b+(c+k)/10)/10=0 ∨
       (b+(c+k)/10)/10=1 := by omega
-  have ha_cases : a=5 ∨ a=14 := by
-    rcases hg_cases with hz | hz
-    all_goals rw [hz] at h0
-    all_goals omega
+  have ha_cases : a=5 ∨ a=14 :=
+    phase72_head14_inverse a _ ha hg h0
   rcases ha_cases with ha5 | ha14
   · subst a
     have hg1 : (b+(c+k)/10)/10=1 := by omega

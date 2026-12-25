@@ -1,0 +1,93 @@
+function preparePhases7273Repair01(i,id){
+ const clone=x=>JSON.parse(JSON.stringify(x)),json=x=>JSON.stringify(x,null,2)+"\n",checks=[];
+ const assert=(ok,label)=>{checks.push({label,pass:!!ok});if(!ok)throw Error(label)};
+ const pin=x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob});
+ const eq=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+ const o=i.original,c=o.preparation.control_path,hist=c+"/history/canonical_attempt01",rp=c+"/repair01";
+ const module="P196.N228ClosingPrefix86.Phase72HighTail",sourcePath=o.manifest.modules[module].path;
+ const parent="ec4db8c11c59f3690841990ce91f9a9c31369b9e",tree="43bc14cf5efdfd5d5a8d17018f77a3602bb10308";
+ const base="a4468c36d819f16af0fd1116a6704607dcb5b2d6",baseTree="6b8a2cc2f951fcd8acb0017d580e70e063326c0a";
+ assert(i.parentCommit.sha===parent&&i.parentCommit.tree.sha===tree&&i.parentCommit.parents.length===1&&i.parentCommit.parents[0].sha===base,"exact failed parent ancestry");
+ assert(o.manifest.base_commit===base&&o.manifest.base_tree_sha===baseTree,"original accepted changed-source base");
+ assert(i.sourceReview.status==="PASS"&&i.sourceReview.source.git_blob===i.sourceIdentity.git_blob&&eq(i.sourceReview.source,i.sourceIdentity),"exact independent repaired source PASS");
+ assert(i.sourceReview.failed_source.git_blob===o.files[sourcePath].git_blob&&i.sourceReview.packet.sha256===i.sourcePacketIdentity.sha256,"review old source and packet binding");
+ assert(eq(id(i.source),i.sourceIdentity)&&eq(id(i.sourceReviewRaw),i.sourceReviewIdentity),"repaired raw bodies");
+ assert(i.failure.status==="FAILED_CANONICAL_BUILD_NO_OFFICIAL_ACCEPTANCE"&&i.failure.source_commit===parent&&i.failure.run_id===51771745806&&i.failure.job_id===160050490547,"exact failed canonical delivery");
+ assert(i.report.status==="failed"&&i.report.phases.build.returncode===1&&!i.report.phases.kernel_replay&&!i.report.phases.axioms&&i.receipt.status==="INCOMPLETE_OR_FAILED","no prior package acceptance");
+ let inverse=i.source;for(const e of [...i.edits].reverse()){assert(inverse.split(e.new).length-1===e.count,"source inverse occurrence");inverse=inverse.split(e.new).join(e.old)}
+ assert(inverse===o.files[sourcePath].body,"exact two source edits invert");
+ const boundary="/-- A complete actual phase72 edge";
+ assert(i.source.slice(i.source.indexOf(boundary))===o.files[sourcePath].body.slice(o.files[sourcePath].body.indexOf(boundary)),"all public source bytes unchanged");
+ for(const [path,v]of Object.entries(o.files))assert(eq(id(v.body),v),"exact prior file "+path);
+ for(const [n,row]of Object.entries(o.manifest.modules)){
+  assert(i.parentPaths[row.path].git_blob===row.git_blob,"actual failed parent source "+n);
+  assert(i.report.source_modules_sha256[n]===row.sha256,"failed report source "+n);
+ }
+ for(const [n,sha]of Object.entries(o.manifest.unchanged_tools_git_blobs))assert(i.parentPaths["tools/"+n].git_blob===sha,"unchanged actual tool "+n);
+ for(const [n,sha]of Object.entries(o.manifest.unchanged_lean_inputs_git_blobs))assert(i.parentPaths["lean/"+n].git_blob===sha,"unchanged actual Lean input "+n);
+ assert(Object.values(i.newPathAbsences).every(x=>x.status==="ABSENT"),"new history and repair roots absent");
+ const files={},put=(path,body)=>{assert(!files[path],"unique successor path "+path);files[path]={body,...id(body)};return files[path]};
+ const oldPaths=[sourcePath,c+"/source_reviews/phase72.json",c+"/source_preparation.json",c+"/source_closure.json",c+"/raw_source_readback.json",c+"/component_acceptance_binding.json",c+"/actual_parent_identity_audit.json",c+"/existing_workflow_isolation.json",c+"/manifest.json",c+"/preflight.py",c+"/controls_transformations.json",c+"/preparation.json"];
+ for(const path of oldPaths){const relative=path===sourcePath?"Phase72HighTail.lean.txt":path.slice(c.length+1);put(hist+"/"+relative,o.files[path].body)}
+ for(const [name,v]of Object.entries(i.failureEvidence)){assert(eq(id(v.raw),v.identity),"retained failed evidence "+name);put(hist+"/"+name,v.raw)}
+ put(rp+"/source_review_packet.json",i.sourcePacketRaw);
+ put(rp+"/independent_source_review.json",i.sourceReviewRaw);
+ put(rp+"/source_delta.json",json({schema:"p196-prefix86-phase72-repair01-exact-source-delta-v1",before:pin(o.files[sourcePath]),after:i.sourceIdentity,edits:i.edits,forward_inverse_exact:true,public_suffix_unchanged:true,repaired_compiler_invocations:0}));
+ put(c+"/prepare_repair01.js.txt",i.producerRaw);
+ put(sourcePath,i.source);
+ put(c+"/source_reviews/phase72.json",i.sourceReviewRaw);
+ const sourcePrep=JSON.parse(o.files[c+"/source_preparation.json"].body);
+ sourcePrep.sources=sourcePrep.sources.map(r=>r.module===module?{...r,...i.sourceIdentity}:r);
+ sourcePrep.source_packets.phase72=i.sourcePacketIdentity;sourcePrep.source_reviews.phase72=i.sourceReviewIdentity;
+ sourcePrep.repair01={failed_source:pin(o.files[sourcePath]),new_source:i.sourceIdentity,exact_two_edits:true,old_canonical_attempt:i.failureIdentity,public_suffix_unchanged:true,repaired_compiler_invocations:0};
+ put(c+"/source_preparation.json",json(sourcePrep));
+ const modules=clone(o.manifest.modules);
+ modules[module]={...modules[module],...i.sourceIdentity,origin:{kind:"new_symbolic_source_reviewed_after_failed_head_subproof",review:i.sourceReviewIdentity,previous_source:pin(o.files[sourcePath]),previous_source_review:modules[module].origin.review}};
+ const closure=clone(o.source_closure);
+ closure.modules=modules;closure.canonical_parent=parent;closure.canonical_parent_tree=tree;closure.canonical_base=base;closure.canonical_base_tree=baseTree;
+ closure.baseline_definition="84 exact sources in accepted changed-source base a4468c36, distinct from the failed immediate parent containing all93.";
+ closure.repair01={module,source:i.sourceIdentity,independent_review:i.sourceReviewIdentity,failed_canonical:i.failureIdentity};
+ const closureFile=put(c+"/source_closure.json",json(closure));
+ const rawChecks=JSON.parse(o.files[c+"/raw_source_readback.json"].body);
+ rawChecks.sources=rawChecks.sources.map(r=>r.module===module?{...r,...i.sourceIdentity}:r);
+ rawChecks.repaired_source_independently_read_back=true;
+ put(c+"/raw_source_readback.json",json(rawChecks));
+ const component=clone(o.component_binding);
+ component.new_source_reviews[module]=i.sourceReviewIdentity;
+ component.failed_canonical_attempt=i.failureIdentity;
+ component.repaired_source={module,source:i.sourceIdentity,source_review:i.sourceReviewIdentity,source_packet:i.sourcePacketIdentity,canonical_gates_pending:true};
+ put(c+"/component_acceptance_binding.json",json(component));
+ const parentAudit={schema:"p196-prefix86-phases7273-repair01-parent-identity-audit-v1",status:"PASS_EXACT_IMMUTABLE_FAILED_PARENT",source_commit:parent,source_tree:tree,accepted_changed_base:base,accepted_changed_base_tree:baseTree,paths:i.parentPaths,actual_tree_ids:i.parentTreeIds,current_parent_source_count:93,baseline_source_count_against_accepted_base:84,selected_count_against_accepted_base:9,new_output_absences:i.newPathAbsences,compiler_invocations:0,original_queries:0};
+ put(c+"/actual_parent_identity_audit.json",json(parentAudit));
+ const oldIsolation=JSON.parse(o.files[c+"/existing_workflow_isolation.json"].body);
+ assert(oldIsolation.workflow_count===33&&oldIsolation.new_branch_trigger_count===0,"all33 other workflows still exclude branch");
+ const workflowPath=Object.keys(o.files).find(p=>p.startsWith(".github/")&&p.endsWith(".yml"));
+ const isolation={schema:"p196-prefix86-phases7273-repair01-inherited-workflow-isolation-v1",status:"PASS_EXACTLY_ONE_INHERITED_OWNED_CANONICAL_WORKFLOW",source_commit:parent,source_tree:tree,branch:o.manifest.branch,workflow_count:34,new_branch_trigger_count:1,owned_canonical_workflow:{path:workflowPath,...pin(o.files[workflowPath]),body:o.files[workflowPath].body,unchanged:true,triggers_owned_branch:true},other_workflow_count:33,other_workflows_trigger_count:0,other_workflows:oldIsolation,compiler_invocations:0,original_queries:0};
+ put(c+"/existing_workflow_isolation.json",json(isolation));
+ const m=clone(o.manifest);
+ m.status="REPAIR01_SOURCE_REVIEWED_CANONICAL_GATES_PENDING";
+ m.expected_branch_parent=parent;m.immediate_parent_tree=tree;m.modules=modules;m.source_closure_bundle_sha256=closureFile.sha256;m.accepted_components=component;
+ m.existing_parent_workflow_count=34;m.existing_parent_workflows_trigger_new_branch=1;m.inherited_owned_canonical_workflow=workflowPath;m.other_parent_workflow_count=33;m.other_parent_workflows_trigger_new_branch=0;
+ m.repair01={source:i.sourceIdentity,source_review:i.sourceReviewIdentity,source_packet:i.sourcePacketIdentity,failed_canonical:i.failureIdentity,source_change_count:1,other92_sources_unchanged:true,public_source_suffix_unchanged:true,workflow_collector_registry_tools_limits_unchanged:true,required_fresh_modules:m.required_fresh_modules};
+ for(const [path,v]of Object.entries(files))if(path!==sourcePath)m.retained_evidence[path]=pin(v);
+ assert(m.base_commit===base&&m.base_tree_sha===baseTree&&m.selected_modules===9&&m.minimum_fresh_replays===3&&m.endpoint_audits===11&&m.required_fresh_modules.length===3,"unchanged canonical acceptance scope");
+ const mf=put(c+"/manifest.json",json(m)),oldMf=pin(o.files[c+"/manifest.json"]);
+ let preflight=o.files[c+"/preflight.py"].body;
+ assert(preflight.split(oldMf.sha256).length-1===1,"one preflight manifest pin");
+ preflight=preflight.replace(oldMf.sha256,mf.sha256);
+ assert(preflight.replace(mf.sha256,oldMf.sha256)===o.files[c+"/preflight.py"].body,"preflight pin inverse");
+ const pf=put(c+"/preflight.py",preflight);
+ const transformations={schema:"p196-prefix86-phases7273-repair01-controls-transformations-v1",status:"PASS_SOURCE_AND_PIN_ONLY_DELTA",immediate_parent:parent,original_successful_template_source_commit:base,original_transforms:o.transformations,preflight:{before:pin(o.files[c+"/preflight.py"]),after:pin(pf),edits:[{from:oldMf.sha256,to:mf.sha256,count:1}],inverse_exact:true},workflow_unchanged:pin(o.files[workflowPath]),collector_unchanged:pin(o.files[c+"/collect.py"]),registry_unchanged:o.manifest.registry_fragments,verifier_unchanged:m.canonical_verifier_sha256,source_edits:i.edits,resource_limits_unchanged:true,new_finite_predicates:0,compiler_invocations:0,original_queries:0};
+ put(c+"/controls_transformations.json",json(transformations));
+ const prep=clone(o.preparation);
+ prep.schema="p196-prefix86-phases7273-repair01-canonical-preparation-v1";prep.status="INERT_REPAIR01_INDEPENDENT_FINAL_CONTROLS_REQUIRED";prep.parent_commit=parent;prep.parent_tree=tree;prep.canonical_changed_source_base=base;prep.canonical_base_tree=baseTree;prep.manifest=pin(mf);prep.source_closure=pin(closureFile);prep.preflight=pin(pf);prep.current_preflight_pin_edits=1;prep.existing_workflow_count=34;prep.existing_workflow_trigger_count=1;prep.other_workflow_count=33;prep.other_workflow_trigger_count=0;prep.failed_canonical_attempt=i.failureIdentity;prep.source_review=i.sourceReviewIdentity;prep.source_change_count=1;prep.other92_sources_unchanged=true;prep.prior_canonical_attempts=1;prep.repaired_compiler_invocations=0;
+ put(c+"/preparation.json",json(prep));
+ const allowedModified=new Set(oldPaths);
+ for(const [path,v]of Object.entries(files)){
+  if(o.files[path])assert(allowedModified.has(path),"allowed modified path "+path);
+  else assert(path.startsWith(hist+"/")||path.startsWith(rp+"/")||path===c+"/prepare_repair01.js.txt","allowed added path "+path);
+ }
+ for(const n of Object.keys(m.modules))if(n!==module)assert(JSON.stringify(m.modules[n])===JSON.stringify(o.manifest.modules[n]),"unchanged other source row "+n);
+ assert(Object.keys(m.modules).length===93&&m.baseline_modules.length===84&&m.new_modules.length===9,"93/84/9 retained partition");
+ return{files,full_files:{...o.files,...files},manifest:m,source_closure:closure,component_binding:component,preparation:prep,transformations,checks};
+}
