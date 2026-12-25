@@ -1,0 +1,276 @@
+name: Prepare the exact mathematical source migration
+
+on:
+  push:
+    branches:
+      - maintenance/subject-migration-final-continuation-20261225
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: p196-subject-migration-source-preparation-20261225
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -e -o pipefail {0}
+
+jobs:
+  final_prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 160
+    env:
+      PYTHONOPTIMIZE: "0"
+      PYTHONDONTWRITEBYTECODE: "1"
+      GIT_OPTIONAL_LOCKS: "0"
+      GIT_NO_LAZY_FETCH: "1"
+      P196_ROOT: /workspace/library-files/.p196-review104
+      P196_WORK: /workspace/library-files/.p196-review104/continuation_preparation_01
+      P196_CONTROL: ${{ github.workspace }}/.continuation-control
+      P196_OUTPUT: ${{ runner.temp }}/p196-source-preparation-output
+    steps:
+      - name: Initialize the owned source preparation workspace
+        id: initialize
+        timeout-minutes: 1
+        run: |
+          test ! -e "$P196_ROOT"
+          test ! -L "$P196_ROOT"
+          sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" "$P196_ROOT"
+          mkdir -m 700 "$P196_OUTPUT"
+          /usr/bin/python3 -I -B - <<'PY'
+          import json, os, platform, shutil, sys, time
+          from pathlib import Path
+          root = Path(os.environ["P196_ROOT"])
+          if root.resolve(strict=True) != root:
+              raise SystemExit("Noncanonical isolated source workspace")
+          disk = shutil.disk_usage(root)
+          storage = {"total": disk.total, "used": disk.used, "free": disk.free,
+                     "required_initial_free_bytes": 12 * 1024**3,
+                     "scope": "source ZIPs, extraction, Git stores, worktree, prepared components and archive"}
+          record = {
+              "schema": "p196.source-preparation-workflow-context.v1",
+              "controller_commit": os.environ["GITHUB_SHA"],
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "ref": os.environ["GITHUB_REF"], "job": os.environ["GITHUB_JOB"],
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "event": os.environ["GITHUB_EVENT_NAME"],
+              "started_unix_seconds": time.time(),
+              "python": {"executable": sys.executable, "version": sys.version,
+                         "optimization": sys.flags.optimize, "platform": platform.platform()},
+              "storage": storage,
+              "source_only": True, "canonical_applications": 0,
+              "native_verification": "not-run", "main_updated": False}
+          if (record["repository"] != "taco-jpg/p196-algorithm"
+                  or record["ref"] != "refs/heads/maintenance/subject-migration-final-continuation-20261225"
+                  or record["job"] != "final_prepare" or record["event"] != "push"
+                  or sys.flags.optimize != 0):
+              raise SystemExit("Unexpected actual source preparation context")
+          (Path(os.environ["P196_OUTPUT"]) / "context.json").write_text(
+              json.dumps(record, indent=2) + "\n")
+          if disk.free < storage["required_initial_free_bytes"]:
+              raise SystemExit("Insufficient initial storage for the source continuation")
+          PY
+
+      - name: Check out the exact reviewed source controls
+        id: checkout
+        timeout-minutes: 2
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .continuation-control
+          fetch-depth: 1
+          persist-credentials: false
+          show-progress: false
+
+      - name: Verify and materialize the complete pinned controls
+        id: bootstrap
+        timeout-minutes: 4
+        run: |
+          /usr/bin/python3 -I -B - <<'PY'
+          import hashlib, json, os, subprocess, sys
+          from pathlib import Path
+          control = Path(os.environ["P196_CONTROL"])
+          pins = {
+              "bootstrap.py": ("26cc2e0aa046aaa97adfbb0ba2109bf3c3db251c", 11321),
+              "bootstrap-manifest.json": ("840475352e7226ec2ca59581e7a8e7203985c6a0", 55181)}
+          observations = {}
+          for name, (oid, size) in pins.items():
+              path = control / name
+              if path.is_symlink() or path.resolve(strict=True) != path:
+                  raise SystemExit("Noncanonical reviewed control")
+              raw = path.read_bytes()
+              actual = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                        "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+              if actual["git_blob"] != oid or actual["bytes"] != size:
+                  raise SystemExit("Exact reviewed control source differs")
+              observations[name] = actual
+          (Path(os.environ["P196_OUTPUT"]) / "bootstrap-source-identities.json").write_text(
+              json.dumps(observations, indent=2) + "\n")
+          argv = [sys.executable, "-B", str(control / "bootstrap.py"),
+                  "--controller-root", str(control),
+                  "--manifest", str(control / "bootstrap-manifest.json"),
+                  "--manifest-sha256", observations["bootstrap-manifest.json"]["sha256"]]
+          result = subprocess.run(argv, timeout=210, check=False)
+          raise SystemExit(result.returncode)
+          PY
+
+      - name: Bind the source intake to the actual controller
+        id: intake_binding
+        timeout-minutes: 1
+        run: |
+          /usr/bin/python3 -B "$P196_WORK/controls/bind_intake_request.py"
+
+      - name: Acquire and verify the two original source artifacts
+        id: intake
+        timeout-minutes: 22
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          P196_REQUEST="$P196_WORK/intake_request_binding/request.actual.json"
+          P196_REQUEST_SHA=$(/usr/bin/python3 -I -B -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$P196_REQUEST")
+          /usr/bin/timeout --signal=TERM --kill-after=10s 1260s \
+            /usr/bin/python3 -B "$P196_WORK/controls/run_phase.py" \
+            --evidence-dir "$P196_WORK/phases" --timeout 1230 source-artifact-intake -- \
+            /usr/bin/python3 -B "$P196_WORK/controls/artifact_intake.py" \
+            --request "$P196_REQUEST" --request-sha256 "$P196_REQUEST_SHA" \
+            --output "$P196_WORK/intake"
+
+      - name: Bind the actual source materialization request
+        id: materialization_binding
+        timeout-minutes: 3
+        run: |
+          /usr/bin/python3 -I -B "$P196_WORK/controls/bind_caller_requests.py" --kind materializer
+          P196_REQUEST="$P196_WORK/caller_requests/materializer.request.json"
+          P196_REQUEST_SHA=$(/usr/bin/python3 -I -B -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$P196_REQUEST")
+          /usr/bin/timeout --signal=TERM --kill-after=10s 150s \
+            /usr/bin/python3 -I -B "$P196_ROOT/source_materialization_bindings_01/bind_source_materialization.py" \
+            --request "$P196_REQUEST" --request-sha256 "$P196_REQUEST_SHA"
+
+      - name: Materialize the exact recovered mathematical source tree
+        id: materialization
+        timeout-minutes: 32
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          P196_REQUEST="$P196_WORK/source_bindings/materializer-request.json"
+          P196_REQUEST_SHA=$(/usr/bin/python3 -I -B -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$P196_REQUEST")
+          /usr/bin/timeout --signal=TERM --kill-after=10s 1860s \
+            /usr/bin/python3 -B "$P196_WORK/controls/run_phase.py" \
+            --evidence-dir "$P196_WORK/phases" --timeout 1830 genuine-source-materialization -- \
+            /usr/bin/python3 -B "$P196_ROOT/source_artifact_materializer_01/materialize_source_artifact.py" \
+            --request "$P196_REQUEST" --request-sha256 "$P196_REQUEST_SHA" \
+            --output "$P196_WORK/materialization"
+
+      - name: Record the actual current historical source requirements
+        id: history_list
+        timeout-minutes: 9
+        run: |
+          /usr/bin/python3 -I -B "$P196_WORK/controls/bind_caller_requests.py" --kind history
+          P196_REQUEST="$P196_WORK/caller_requests/history.request.json"
+          P196_REQUEST_SHA=$(/usr/bin/python3 -I -B -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$P196_REQUEST")
+          /usr/bin/timeout --signal=TERM --kill-after=10s 60s \
+            /usr/bin/python3 -I -B "$P196_ROOT/source_materialization_bindings_01/current_history_guard.py" \
+            --stage before --request "$P196_REQUEST" --request-sha256 "$P196_REQUEST_SHA"
+          /usr/bin/python3 -I -B - <<'PY'
+          import hashlib, json, os, subprocess, sys
+          from pathlib import Path
+          root = Path(os.environ["P196_ROOT"])
+          work = Path(os.environ["P196_WORK"])
+          history = work / "current_history"
+          before = json.loads((history / "before.json").read_bytes())
+          request = history / "collector-request.json"
+          argv = [sys.executable, "-I", "-B",
+                  str(root / "source_materialization_bindings_01/verified_current_history_cli.py"),
+                  "--request", str(request), "--request-sha256",
+                  hashlib.sha256(request.read_bytes()).hexdigest()]
+          if before["argv"] != argv or before["cwd"] != str(root / "final_union"):
+              raise SystemExit("Actual reviewed current-history argv differs")
+          command = ["/usr/bin/timeout", "--signal=TERM", "--kill-after=10s", "330s",
+                     sys.executable, "-B", str(work / "controls/run_phase.py"),
+                     "--evidence-dir", str(history / "phases"), "--timeout", "300",
+                     "current-history-list-only", "--", *argv]
+          result = subprocess.run(command, cwd=root / "final_union", timeout=345, check=False)
+          raise SystemExit(result.returncode)
+          PY
+          P196_BEFORE_SHA=$(/usr/bin/python3 -I -B -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$P196_WORK/current_history/before.json")
+          /usr/bin/timeout --signal=TERM --kill-after=10s 60s \
+            /usr/bin/python3 -I -B "$P196_ROOT/source_materialization_bindings_01/current_history_guard.py" \
+            --stage after --request "$P196_REQUEST" --request-sha256 "$P196_REQUEST_SHA" \
+            --before-sha256 "$P196_BEFORE_SHA"
+
+      - name: Prepare the capture and reviewed source components
+        id: components
+        timeout-minutes: 45
+        run: |
+          /usr/bin/timeout --signal=TERM --kill-after=10s 2600s \
+            /usr/bin/python3 -B "$P196_WORK/controls/prepare_source_components.py"
+
+      - name: Retain the actual workspace and every completed preparation
+        id: workspace_export
+        if: always() && steps.bootstrap.outcome == 'success'
+        timeout-minutes: 16
+        run: |
+          /usr/bin/timeout --signal=TERM --kill-after=10s 930s \
+            /usr/bin/python3 -B "$P196_WORK/controls/export_workspace.py" \
+            --output "$P196_OUTPUT/checkpoint"
+
+      - name: Preserve the actual workflow outcomes
+        id: outcomes
+        if: always()
+        timeout-minutes: 1
+        env:
+          INITIALIZE: ${{ steps.initialize.outcome }}
+          CHECKOUT: ${{ steps.checkout.outcome }}
+          BOOTSTRAP: ${{ steps.bootstrap.outcome }}
+          INTAKE_BINDING: ${{ steps.intake_binding.outcome }}
+          INTAKE: ${{ steps.intake.outcome }}
+          MATERIALIZATION_BINDING: ${{ steps.materialization_binding.outcome }}
+          MATERIALIZATION: ${{ steps.materialization.outcome }}
+          HISTORY_LIST: ${{ steps.history_list.outcome }}
+          COMPONENTS: ${{ steps.components.outcome }}
+          WORKSPACE_EXPORT: ${{ steps.workspace_export.outcome }}
+        run: |
+          /usr/bin/python3 -I -B - <<'PY'
+          import hashlib, json, os, shutil, time
+          from pathlib import Path
+          output = Path(os.environ["P196_OUTPUT"])
+          output.mkdir(mode=0o700, parents=True, exist_ok=True)
+          phases = ("INITIALIZE", "CHECKOUT", "BOOTSTRAP", "INTAKE_BINDING", "INTAKE",
+                    "MATERIALIZATION_BINDING", "MATERIALIZATION", "HISTORY_LIST",
+                    "COMPONENTS", "WORKSPACE_EXPORT")
+          record = {"schema": "p196.source-preparation-workflow-outcomes.v1",
+                    "observed_unix_seconds": time.time(),
+                    "controller_commit": os.environ.get("GITHUB_SHA"),
+                    "run_id": os.environ.get("GITHUB_RUN_ID"),
+                    "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+                    "steps": {key: os.environ.get(key) for key in phases},
+                    "source_only": True, "canonical_applications": 0,
+                    "native_verification": "not-run", "main_updated": False,
+                    "final_acceptance": False}
+          work = Path(os.environ["P196_WORK"])
+          bootstrap = work / "bootstrap" / "receipt.json"
+          if bootstrap.is_file() and not bootstrap.is_symlink():
+              shutil.copyfile(bootstrap, output / "bootstrap-receipt.json")
+          source_phases = work / "phases"
+          if source_phases.is_dir() and not source_phases.is_symlink():
+              shutil.copytree(source_phases, output / "phases")
+          (output / "workflow-outcomes.json").write_text(json.dumps(record, indent=2) + "\n")
+          print("P196_SOURCE_PREPARATION_OUTCOMES_BEGIN")
+          print(json.dumps(record, indent=2))
+          print("P196_SOURCE_PREPARATION_OUTCOMES_END")
+          PY
+
+      - name: Upload the original preparation checkpoint
+        if: always()
+        timeout-minutes: 12
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-source-preparation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-source-preparation-output/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 14
