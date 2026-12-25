@@ -1,0 +1,27 @@
+"""Bind the new analytical source and exact shared dependencies without evaluating predicates."""
+from pathlib import Path
+import hashlib,json,os,re
+D=Path(__file__).resolve().parent
+C=Path('/workspace/library-files/.scratch-d64b-carry-new-math/closing17415149_exclusion')
+sha=lambda b:hashlib.sha256(b).hexdigest()
+blob=lambda b:hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+row=lambda b:{'bytes':len(b),'sha256':sha(b),'git_blob':blob(b)}
+def save(p,b):
+ if p.exists():assert p.read_bytes()==b,str(p);return
+ p.parent.mkdir(parents=True,exist_ok=True)
+ with p.open('xb') as f:f.write(b);f.flush();os.fsync(f.fileno())
+shared={
+ 'FourteenNineScalars':C/'repair02/FourteenNineScalars.lean',
+ 'FourteenNineEven':C/'source/lean/P196/N228ClosingPrefix17415/FourteenNineEven.lean'}
+for n,p in shared.items():save(D/('source/lean/P196/N228ClosingPrefix17415/'+n+'.lean'),p.read_bytes())
+rows={}
+for p in sorted((D/'source').rglob('*.lean')):
+ raw=p.read_bytes();s=raw.decode();module=str(p.relative_to(D/'source/lean')).removesuffix('.lean').replace('/','.')
+ assert not re.search(r'\b(sorry|admit|native_decide|axiom)\b',s),module
+ ns=re.search(r'^namespace (\S+)$',s,re.M).group(1)
+ endpoints=[ns+'.'+x for x in re.findall(r'^#print axioms (\w+)$',s,re.M)]
+ rows[module]={'path':str(p.relative_to(D/'source')),**row(raw),'imports':[x for ln in s.splitlines() if ln.startswith('import ') for x in ln.split()[1:]],'endpoints':endpoints,'origin':'exact_previously_reviewed_shared_dependency' if module.rsplit('.',1)[-1] in shared else 'new_analytical_proof_draft'}
+assert len(rows)==5 and sum(len(x['endpoints']) for x in rows.values())==23
+packet={'schema':'p196-whole174151814-analytical-source-preparation-v1','status':'COMPLETE_SOURCE_DRAFT_NOT_YET_COMPILED','repository':'taco-jpg/p196-algorithm','P196_status':'UNRESOLVED','sources':rows,'mathematically_new_modules':3,'shared_uncompiled_dependency_modules':2,'expected_selected_modules':5,'expected_endpoint_audits':23,'proposed_base_commit':'9a016321af703475c086dfddb449c02cd7dc2099','proposed_base_tree':'3121791dffebb9680604e888d2c312f89481cf86','scope':'All finite tails at all three independent original First228 lap roots are excluded for prefix[17,4,15,18,14]. Four consecutive actual edges72,73,74,75 of the same Q preserve the physical words and correlated suffix carries. No width bound, equal-root assumption or surviving-model existence is introduced. This is a draft until canonical compilation, official replay and exact axiom audit succeed.','new_finite_kernel_obligations':[{'name':'odd_low_one_large_checked','assignments':76},{'name':'odd_high_zero_small_checked','assignments':76},{'name':'odd_one_zero_impossible_checked','assignments':38}],'new_scalar_assignments_planned':190,'reused_checked_odd_classification':'EarlierFinite.odd_second_restricted','dependency_exclusions':['FourteenSuffix','LayerCertificate'],'completed_searches_replayed':0,'original_queries':0,'finite_predicate_evaluations_outside_Lean':0,'transition_evaluations':0,'Lean_invocations':0}
+b=(json.dumps(packet,indent=2)+'\n').encode();save(D/'source_preparation.json',b)
+print(json.dumps({'status':packet['status'],'packet':row(b),'source_count':len(rows),'audits':23,'sources':{m:{k:v for k,v in r.items() if k in ['bytes','sha256','git_blob']} for m,r in rows.items()}}))
