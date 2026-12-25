@@ -1,0 +1,87 @@
+function validateThreeRows(files,input,H) {
+ const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const ok=(id,v)=>{checks.push({id,pass:!!v});if(!v)throw Error(id);};
+ for(const r of input.members){
+  const s=files[r.path];ok("file:"+r.path,typeof s==="string");
+  ok("sha:"+r.path,H.sha256(s)===r.sha256);
+  ok("bytes:"+r.path,H.utf8(s).length===r.utf8_bytes);
+  ok("blob:"+r.path,H.gitBlobOfText(s,H.utf8)===r.git_blob);
+ }
+ const reg=JSON.parse(files["registry.json"]),dep=JSON.parse(files["dependency_bindings.json"]),headers=JSON.parse(files["complete_headers.json"]);
+ const source=files[reg.filename],p=H.inspectLeanSource(source);
+ ok("source_sha",H.sha256(source)===reg.sha256);
+ ok("source_blob",H.gitBlobOfText(source,H.utf8)===reg.git_blob);
+ ok("source_bytes",H.utf8(source).length===reg.utf8_bytes);
+ ok("two_endpoints",p.audits.length===2&&eq(p.audits,reg.endpoints));
+ ok("two_headers",Object.keys(p.declarations).length===2);
+ ok("headers_exact",eq(p.declarations,headers.declarations));
+ ok("imports_exact",eq(p.imports,reg.imports)&&eq(p.imports,dep.direct_imports));
+ const core=JSON.parse(files[dep.accepted_context.core_path]);
+ ok("retained_core537",core.accepted_count===537&&core.pairs.length===537&&H.sha256(files[dep.accepted_context.core_path])===dep.accepted_context.core_sha256);
+ ok("unique537",new Set(core.pairs.map(r=>r.module)).size===537);
+ const byModule=new Map(core.pairs.map(r=>[r.module,r]));
+ ok("sixteen_accepted_supports",dep.accepted_supports.length===16);
+ for(const r of dep.accepted_supports){
+  ok("support_sha:"+r.module,H.sha256(files[r.path])===r.source_sha256);
+  ok("support_blob:"+r.module,H.gitBlobOfText(files[r.path],H.utf8)===r.git_blob);
+  ok("support_bytes:"+r.module,H.utf8(files[r.path]).length===r.utf8_bytes);
+  ok("support_imports:"+r.module,eq(H.inspectLeanSource(files[r.path]).imports,r.imports));
+  ok("support_tuple:"+r.module,eq(r.tuple,byModule.get(r.module)));
+ }
+ const old=dep.direct_dependencies[0],generic=dep.direct_dependencies[1];
+ ok("old_direct_tuple",eq(old.tuple,byModule.get(old.module)));
+ ok("generic_native_status",generic.status==="ORIGINAL_NATIVE_PASS_WITH_EXACT_RECEIPT_AND_INDEPENDENT_PEER");
+ ok("generic_source_sha",H.sha256(files[generic.source_path])===generic.sha256);
+ ok("generic_imports",eq(H.inspectLeanSource(files[generic.source_path]).imports,generic.tuple.imports));
+ ok("generic_source_object_tuple",generic.tuple.source_sha256===generic.sha256);
+ const env=JSON.parse(files[generic.independent_peer.path]);
+ ok("generic_full_peer_sha",H.sha256(files[generic.independent_peer.path])===generic.independent_peer.sha256);
+ ok("generic_full_peer_pass",env.status==="PASS_STATIC_SOURCE_MATHEMATICS_AND_API"&&env.subject.source_sha256===generic.sha256);
+ ok("generic_old_author_packet_source",files[generic.source_path]===files["evidence/original_phase33_nine/source.lean"]);
+ const gr=JSON.parse(files[generic.native_receipt.path]);
+ ok("generic_receipt_sha",H.sha256(files[generic.native_receipt.path])===generic.native_receipt.sha256);
+ ok("generic_receipt_source",gr.source_sha256===generic.sha256&&gr.module===generic.module);
+ ok("generic_receipt_object",gr.olean_sha256===generic.tuple.object_sha256);
+ ok("generic_original_pass",gr.passed===true&&gr.source_unchanged===true&&gr.axiom_audit_passed===true);
+ ok("generic_original_steps",gr.steps.length===2&&gr.steps.every(r=>r.exit_code===0));
+ ok("generic_original_three_audits",Object.keys(gr.axioms).length===3&&Object.values(gr.axioms).every(xs=>xs.every(x=>["propext","Classical.choice","Quot.sound"].includes(x))));
+ for(const r of gr.steps)ok("generic_log:"+r.name,H.sha256(files["evidence/original_phase33_nine/"+r.log.split("/").pop()])===r.log_sha256);
+ const gor=JSON.parse(files[generic.native_result_path]);
+ ok("generic_original_result_receipt",gor.receipt_sha256===generic.native_receipt.sha256);
+ ok("generic_original_context",eq(gor.accepted_context,generic.native_execution_context)&&gor.accepted_context.count===543);
+ const er=JSON.parse(files[old.original_receipt_path]);
+ ok("e655_original_source",er.source_sha256===old.tuple.source_sha256);
+ ok("e655_original_object",er.olean_sha256===old.tuple.object_sha256);
+ ok("e655_original_pass",er.passed===true&&er.source_unchanged===true&&er.axiom_audit_passed===true&&er.steps.every(r=>r.exit_code===0));
+ ok("e655_original_snapshot",files["evidence/original_e655/source.lean"]===files[old.source_path]);
+ for(const r of er.steps)ok("e655_log:"+r.name,H.sha256(files["evidence/original_e655/"+r.log.split("/").pop()])===r.log_sha256);
+ ok("e655_full_cap_peer",H.sha256(files[old.review_path])==="33dd43b1f4202a2ac1a8c66dae4e2cb7793925aa2cb6b90862d5dbf7ef56d240");
+ const inherited=headers.inherited_physical,op=H.inspectLeanSource(files[inherited.path]);
+ ok("old_complete_header",op.declarations[inherited.name]?.header===inherited.complete_header);
+ ok("literal_old_type_prefix",p.declarations[inherited.new_name].header.startsWith(inherited.exact_renamed_prefix+" ∧"));
+ ok("generic_complete_header",H.inspectLeanSource(files[generic.source_path]).declarations["UniformCapLeftTailDynamics.PhaseThirtyThreeNineExclusion.returning_phase33_head_ne_nine"].header===headers.generic_physical.header);
+ const oldRows=[[0,0,7,1,7],[0,1,8,0,8],[1,1,5,0,2],[1,1,5,1,3]];
+ const headStates=[[2,1,9],[7,0,9],[3,0,10],[7,1,10],[4,0,12],[8,1,12]];
+ const compact=s=>s.replace(/\s+/g,"");
+ const clause=(names,row)=>"("+names.map((n,i)=>n+"="+row[i]).join("∧")+")";
+ const oldNames=["k23","k27","v29","c29","a31"],newNames=[...oldNames,"c31","a33"];
+ ok("old_rows_exact_source",compact(files[old.source_path]).includes(oldRows.map(r=>clause(oldNames,r)).join("∨")));
+ ok("head_states_exact_source",compact(files["generic_author_packet/support/RootEightPhaseThirtyOneHeads.lean"]).includes("["+headStates.map(r=>"("+r.join(",")+")").join(",")+"]"));
+ ok("new_rows_exact_source",compact(source).includes([[0,0,7,1,7,1,10],[0,1,8,0,8,1,12],[1,1,5,1,3,0,10]].map(r=>clause(newNames,r)).join("∨")));
+ const joined=[];
+ for(const r of oldRows)for(const h of headStates)if(r[4]===h[0]&&h[2]!==9)joined.push([...r,h[1],h[2]]);
+ ok("finite_existing_state_join",eq(joined,[[0,0,7,1,7,1,10],[0,1,8,0,8,1,12],[1,1,5,1,3,0,10]]));
+ ok("all_three_complement",joined.every(r=>r[0]+r[5]===1));
+ ok("actual_k23",source.includes("exitCarry (Q 23).tail.tail.reverse 1"));
+ ok("actual_c31",source.includes("exitCarry (Q 31).tail.reverse 0"));
+ ok("same_generic_Q",source.includes("returning_phase33_head_ne_nine Q h"));
+ ok("same_original_B_call",source.includes("returning_nine_nine_seventeen_carry_rows Q h P hrow12 V B J htrace hlater hBword"));
+ ok("same_old_constructor_prefix",source.includes("h27,hports,hcells,hcorrelated,h31trace"));
+ ok("empty_membership_cleanup",source.includes("List.mem_nil_iff")&&source.includes("or_false"));
+ for(const opt of ["autoImplicit false","Elab.async false","maxRecDepth 10000","maxHeartbeats 4000000"])
+  ok("option:"+opt,source.includes("set_option "+opt));
+ ok("no_placeholder_proof",!/\b(?:sorry|admit|axiom|unsafe|native_decide|by_contra)\b/.test(source));
+ ok("no_reduce_procedure_rw",!/\b(?:rw|rewrite)\s*\[[^\]]*Nat\.reduce(?:Mod|Div|Add)/s.test(source));
+ ok("own_native_pending",JSON.parse(files["author_source_report.json"]).native_status==="OWN_SOURCE_PENDING");
+ return {schema:"p196-phase23-seventeen-three-rows-author-validation/v1",status:"PASS_TEXT_HASH_HEADER_IMPORT_AND_ORIGINAL_EVIDENCE_BINDINGS",checks_passed:checks.length,checks,finite_supplied_state_join:joined,execution_context:"CLOUD_V8_TEXT_HASH_AND_METADATA_ONLY",own_native_execution:false,new_accepted_union_created:false};
+}
