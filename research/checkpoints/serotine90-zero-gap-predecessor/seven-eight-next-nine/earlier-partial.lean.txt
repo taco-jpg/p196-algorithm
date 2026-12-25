@@ -1,0 +1,123 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapFourMarkerNextSevenEight
+
+/-!
+A literal actual nine with E-low zero and H-low one transports one of two
+correlated carry families. The source-four / next-seven-or-eight wrapper
+retains its original support and the E7 transient. Source-only checkpoint.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapSevenEightNextNine
+
+open DecimalDigits FoldedDecimal ZeroGapFourMarkerNextSevenEight
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+/-- Joint outputs and next-cut carries of the SAME three nongrowth rows.
+The current K-low carry is retained literally, including zero. -/
+def NextNineTransfer (e : Nat → Nat) (N u : Nat) : Prop :=
+  let h := nextColumns e N
+  let k := nextColumns h N
+  let m := nextColumns k N
+  carry e u = 0 ∧ carry h u = 1 ∧ carry e (N-u) = 1 ∧ h u = 9 ∧
+  carry e (u+1) = 0 ∧ carry h (u+1) = 1 ∧
+  carry e (N-(u+1)) = 1 ∧
+  ((carry h (N-u) = 0 ∧ k u = 9 ∧
+      m u = 9*(1-carry k u)+9*(1-carry k (N-u)) ∧
+      carry k (u+1) = carry k u ∧
+      carry h (N-(u+1)) = 0 ∧
+      carry k (N-(u+1)) = carry k (N-u) ∧
+      1 ≤ carry k u+carry k (N-u)) ∨
+   (carry h (N-u) = 1 ∧ carry k (N-u) = 0 ∧
+      k u = 0 ∧ m u = carry k u+carry k (N-(u+1)) ∧
+      carry k (u+1) = 0 ∧ carry h (N-(u+1)) = 1))
+
+private theorem bit_cases (a : Nat) (ha : a ≤ 1) : a = 0 ∨ a = 1 := by
+  omega
+
+private theorem nine_carry_reset (d t : Nat) (ht : t ≤ 1)
+    (hd : d = (9+t)/10) : d = t := by
+  omega
+
+private theorem eighteen_output_cases (K t : Nat) (ht : t ≤ 1)
+    (hK : K = (18+1)%10+(18+t)%10) : K = 17 ∨ K = 18 := by
+  omega
+
+private theorem large_output (K c t : Nat) (hK : K = 17 ∨ K = 18)
+    (hc : c ≤ 1) (ht : t ≤ 1) :
+    9 < (K+c)%10+(K+t)%10 := by
+  omega
+
+private theorem nine_bit_output (c z : Nat) (hc : c ≤ 1) (hz : z ≤ 1) :
+    (9+c)%10+(9+z)%10 = 9*(1-c)+9*(1-z) := by
+  omega
+
+private theorem zero_bit_output (c z : Nat) (hc : c ≤ 1) (hz : z ≤ 1) :
+    (0+c)%10+(0+z)%10 = c+z := by
+  omega
+
+private theorem bit_div_ten (t : Nat) (ht : t ≤ 1) : t/10 = 0 := by
+  omega
+
+private theorem nine_small_ports (c z : Nat) (hc : c ≤ 1) (hz : z ≤ 1)
+    (hsmall : 9*(1-c)+9*(1-z) ≤ 9) : 1 ≤ c+z := by
+  omega
+
+private theorem next_nine_scalar
+    (c delta epsilon zeta H K M d t z : Nat)
+    (hc : c ≤ 1) (hdelta : delta ≤ 1)
+    (hepsilon : epsilon ≤ 1) (hzeta : zeta ≤ 1)
+    (hd : d ≤ 1) (ht : t ≤ 1) (hz : z ≤ 1)
+    (hbackE : delta = (9+d)/10)
+    (hbackH : epsilon = (H+t)/10)
+    (hbackK : zeta = (K+z)/10)
+    (hH : H = 9+(9+d)%10)
+    (hK : K = (H+1)%10+(H+t)%10)
+    (hM : M = (K+c)%10+(K+z)%10) (hsmall : M ≤ 9) :
+    delta = 1 ∧ d = 1 ∧ H = 9 ∧
+    ((epsilon = 0 ∧ t = 0 ∧ z = zeta ∧ K = 9 ∧
+        M = 9*(1-c)+9*(1-zeta) ∧ 1 ≤ c+zeta) ∨
+     (epsilon = 1 ∧ t = 1 ∧ zeta = 0 ∧ K = 0 ∧ M = c+z)) := by
+  have hreset : delta = d := nine_carry_reset delta d hd hbackE
+  have hdelta1 : delta = 1 := by
+    rcases bit_cases delta hdelta with hd0 | hd1
+    · have hd0' : d = 0 := hreset.symm.trans hd0
+      have hH18 : H = 18 := by simpa only [hd0'] using hH
+      have hKlarge : K = 17 ∨ K = 18 :=
+        eighteen_output_cases K t ht (by simpa only [hH18] using hK)
+      have hbad : 9 < M := by
+        rw [hM]
+        exact large_output K c z hKlarge hc hz
+      exact False.elim (Nat.not_lt_of_ge hsmall hbad)
+    · exact hd1
+  have hd1 : d = 1 := hreset.symm.trans hdelta1
+  have hH9 : H = 9 := by simpa only [hd1] using hH
+  have he_reset : epsilon = t :=
+    nine_carry_reset epsilon t ht (by simpa only [hH9] using hbackH)
+  refine ⟨hdelta1, hd1, hH9, ?_⟩
+  rcases bit_cases epsilon hepsilon with he0 | he1
+  · have ht0 : t = 0 := he_reset.symm.trans he0
+    have hK9 : K = 9 := by simpa only [hH9, ht0] using hK
+    have hz_reset : zeta = z :=
+      nine_carry_reset zeta z hz (by simpa only [hK9] using hbackK)
+    have hM9 : M = 9*(1-c)+9*(1-zeta) := by
+      have hh : M = (9+c)%10+(9+zeta)%10 := by
+        simpa only [hK9, hz_reset.symm] using hM
+      exact hh.trans (nine_bit_output c zeta hc hzeta)
+    have hports : 1 ≤ c+zeta :=
+      nine_small_ports c zeta hc hzeta (by simpa only [← hM9] using hsmall)
+    exact Or.inl ⟨he0, ht0, hz_reset.symm, hK9, hM9, hports⟩
+  · have ht1 : t = 1 := he_reset.symm.trans he1
+    have hK0 : K = 0 := by simpa only [hH9, ht1] using hK
+    have hz0 : zeta = 0 := by
+      have hh : zeta = z/10 := by
+        simpa only [hK0, Nat.zero_add] using hbackK
+      exact hh.trans (bit_div_ten z hz)
+    have hM0 : M = c+z := by
+      have hh : M = (0+c)%10+(0+z)%10 := by
+        simpa only [hK0] using hM
+      exact hh.trans (zero_bit_output c z hc hz)
+    exact Or.inr ⟨he1, ht1, hz0, hK0, hM0⟩
+
+end P196.Actual196NongrowthAdjacency.ZeroGapSevenEightNextNine
