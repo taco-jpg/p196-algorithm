@@ -30,7 +30,7 @@ The first four audits use only propext 和 Quot.sound; the physical audit also u
 
 Source SHA341e57d90975201d697110ce55cd98967738b2904380f898006896c5030d3686 (17017 bytes). Original object SHA87e72028a329018213901188c138285bfb21aa5d42b7f6941417d61911e2eba4. Original receipt SHAc410f38e5d0d9b58b4fe5fb26366d2d302f31e751d9ede85e9ad268db9d4a736. Compile19.836728s; official replay3.072893s, both exit0. All source/object dependencies remained unchanged. The runtime tools 和 trusted builder are identical to the prior verified pair at6ef0f5b02b98e8475b4f852d8681529475874cd6.
 
-The unexecuted b1a7 source is preserved in history. Independent preflight identified a missing namespace opening; the sole source delta added open N76UniformCapAccounting. All ten theorem headers 和 five audit declarations were unchanged. The corrected source passed its first native attempt.
+The unexecuted b1a7 source is preserved in history. Independent preflight identified a missing namespace opening; the sole source delta added open N76UniformCapAccounting. All nine theorem headers 和 five audit declarations were unchanged. The corrected source passed its first native attempt.
 
 ## Continuation boundary
 
