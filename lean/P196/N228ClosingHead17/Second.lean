@@ -34,14 +34,27 @@ private theorem prefix68_arithmetic (a b d k : Nat)
     (h0 : a%10+(5+(a+(b+(d+k)/10)/10)/10)=6)
     (h1 : (b+a/10)%10+(a+(b+(d+k)/10)/10)%10=8) :
     (d+(b+a/10)/10)%10+(b+(d+k)/10)%10≤17 := by
-  have hq : (d+k)/10≤1 := by omega
-  have he : (b+(d+k)/10)/10≤1 := by omega
+  -- Keep each actual quotient equation while exposing only unnested arithmetic.
+  generalize hq_def : (d+k)/10=q at *
+  have hq : q≤1 := by omega
+  generalize he_def : (b+q)/10=e at *
+  have he : e≤1 := by omega
+  generalize hr_def : (a+e)/10=r at *
+  have hr : r≤1 := by omega
+  generalize hi_def : a/10=i at *
+  have hi : i≤1 := by omega
+  generalize hj_def : (b+i)/10=j at *
+  have hj : j≤1 := by omega
   have ha' : a=1 ∨ a=10 := by omega
   rcases ha' with rfl|rfl
-  · have hb' : b=7 ∨ b=16 := by omega
-    rcases hb' with rfl|rfl <;> omega
-  · have hb' : b=7 ∨ b=16 := by omega
-    rcases hb' with rfl|rfl <;> omega
+  · simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at *
+    have hb' : b=7 ∨ b=16 := by omega
+    rcases hb' with rfl|rfl <;>
+      simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at * <;> omega
+  · simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at *
+    have hb' : b=7 ∨ b=16 := by omega
+    rcases hb' with rfl|rfl <;>
+      simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at * <;> omega
 
 /-- The same phase74 source producing 6,8,c has c at most seventeen. -/
 theorem phase74_prefix68_third_upper (P T : List Nat) (c : Nat)

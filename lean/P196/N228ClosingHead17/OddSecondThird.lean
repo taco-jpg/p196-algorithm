@@ -43,14 +43,36 @@ private theorem odd_second_middle_preimages (a b d k v : Nat)
     (h1 : (b+a/10)%10+(a+(b+(d+k)/10)/10)%10=8)
     (h2 : (d+(b+a/10)/10)%10+(b+(d+k)/10)%10=v+10) :
     d=v+3 ∨ d=v+12 := by
-  have hq : (d+k)/10≤1 := by omega
-  have he : (b+(d+k)/10)/10≤1 := by omega
+  -- Keep each actual quotient equation while exposing only unnested arithmetic.
+  generalize hq_def : (d+k)/10=q at *
+  have hq : q≤1 := by omega
+  generalize he_def : (b+q)/10=e at *
+  have he : e≤1 := by omega
+  generalize hr_def : (a+e)/10=r at *
+  have hr : r≤1 := by omega
+  generalize hi_def : a/10=i at *
+  have hi : i≤1 := by omega
+  generalize hj_def : (b+i)/10=j at *
+  have hj : j≤1 := by omega
   have ha' : a=1 ∨ a=10 := by omega
   rcases ha' with rfl|rfl
-  · have hb' : b=7 ∨ b=16 := by omega
-    rcases hb' with rfl|rfl <;> omega
-  · have hb' : b=7 ∨ b=16 := by omega
-    rcases hb' with rfl|rfl <;> omega
+  · simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at *
+    have hb' : b=7 ∨ b=16 := by omega
+    rcases hb' with rfl|rfl <;>
+      simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at * <;> omega
+  · simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at *
+    have hb' : b=7 ∨ b=16 := by omega
+    rcases hb' with rfl|rfl <;>
+      simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at * <;> omega
+
+private theorem odd_second_remainder_upper (d q v : Nat)
+    (hq : q≤1) (hd : d=v+3 ∨ d=v+12) : (d+q)%10≤v+4 := by
+  rcases hd with rfl|rfl
+  · exact Nat.le_trans (Nat.mod_le _ _) (by omega)
+  · have hsplit : v+12+q=10+(v+2+q) := by omega
+    rw [hsplit,Nat.add_mod]
+    simp only [Nat.reduceMod,Nat.zero_add,Nat.mod_mod]
+    exact Nat.le_trans (Nat.mod_le _ _) (by omega)
 
 /-- The fourth coefficient of this same intermediate word has a symbolic
 upper bound. The suffix contributes its actual reverse exit. -/
@@ -108,8 +130,8 @@ theorem phase74_prefix68_middle_fourth_upper (P T : List Nat) (v f : Nat)
             (d+(g+exitCarry A.reverse 1)/10)%10 at hf
           have hq : (g+exitCarry A.reverse 1)/10≤1 := by omega
           have hlo : (g+(d+(b+a/10)/10)/10)%10≤9 := by omega
-          have hhi : (d+(g+exitCarry A.reverse 1)/10)%10≤v+4 := by
-            rcases hd' with hd'|hd' <;> omega
+          have hhi : (d+(g+exitCarry A.reverse 1)/10)%10≤v+4 :=
+            odd_second_remainder_upper d _ v hq hd'
           omega
 
 /-- The same two original incoming edges bound the third root coefficient
