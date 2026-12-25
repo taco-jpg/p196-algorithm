@@ -89,10 +89,13 @@ theorem physical_even_H_balance_four_impossible
     (fun r => q (r+7) k) ht he hG hF hE hbinary
   rcases hcases with h4 | h6 | h9
   · have hx := h4.1
+    change q 7 k = 4 at hx
     omega
   · have hx := h6.1
+    change q 7 k = 6 at hx
     omega
   · have hx := h9.1
+    change q 7 k = 9 at hx
     omega
 
 #print axioms physical_even_H_balance_four_impossible
