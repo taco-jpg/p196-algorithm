@@ -219,7 +219,7 @@ def main():
             "prefix916119_four_five_growth": [name for row in accepted if row["module"] == MODULES[0]
                                               for name in row["endpoints"]],
         },
-        "scope": "Complete saved sixteen-source inverse fork before [1,3,10,13,11]; existing five-rank families remove none, and a SAME supplied canonical predecessor has width at least nine and growth carry one. No realization, whole focused-root exclusion or P196 verdict.",
+        "scope": "Raw [4,18,5,4,12] inverse plus positive-orbit exclusion after three steps; a SAME supplied canonical predecessor of [9,16,11,9,r], r=4 or5, grows after four positive steps and for actual196 with no age premise. No first-hit, whole-prefix classification or P196 verdict.",
         "files": {str(path.relative_to(target)): {"bytes": path.stat().st_size, "sha256": sha(path)}
                   for path in sorted(target.rglob("*")) if path.is_file()},
     }
