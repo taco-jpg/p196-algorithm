@@ -1,0 +1,61 @@
+name: AAEC phase-eight-residual-cuts original evidence shard delivery
+
+on:
+  push:
+    branches: ['research/aaec-right-phase-eight-residual-cuts-sharded-export-01']
+    paths:
+      - '.github/workflows/research-aaec-right-phase-eight-residual-cuts-sharded-export.yml'
+      - 'reports/research/AAECRightPhaseEightResidualCutsShardedExport/**'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: aaec-phase-eight-residual-cuts-sharded-export-51796322137-1
+  cancel-in-progress: false
+
+jobs:
+  export-immutable-evidence:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      EXPECTED_EXPORTER_SHA256: 'f46d10d13b5192a95bd5142048af14a5371710e21781360d1b763295acb358ae'
+      EXPECTED_EXPORT_MANIFEST_SHA256: '331d1956df60c3d00218442eeb409a7174d9ccc97f5543820168671158ad77e2'
+    steps:
+      - name: Checkout only the reviewed export controls
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            /.github/workflows/research-aaec-right-phase-eight-residual-cuts-sharded-export.yml
+            /reports/research/AAECRightPhaseEightResidualCutsShardedExport/export_manifest.json
+            /reports/research/AAECRightPhaseEightResidualCutsShardedExport/export_evidence.py
+            /reports/research/AAECRightPhaseEightResidualCutsShardedExport/README.md
+          sparse-checkout-cone-mode: false
+
+      - name: Validate and export immutable original artifact bytes
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B reports/research/AAECRightPhaseEightResidualCutsShardedExport/export_evidence.py reports/research/AAECRightPhaseEightResidualCutsShardedExport/export_manifest.json ${{ matrix.shard }}
+
+      - name: Retain the transport manifest without copying the proof artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aaec-phase-eight-residual-cuts-shard-record-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/aaec-phase-eight-residual-cuts-evidence-export/EXPORT_MANIFEST.json
+            ${{ runner.temp }}/aaec-phase-eight-residual-cuts-evidence-export/EXPORT_CONFIG.json
+            ${{ runner.temp }}/aaec-phase-eight-residual-cuts-evidence-export/SHARD_RECEIPT.json
+          if-no-files-found: warn
+          retention-days: 30
