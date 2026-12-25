@@ -1,0 +1,3 @@
+# Three sixth-column physical consumers: immutable input snapshot
+
+Exactly three uncompiled physical consumers and their complete existing reviews/audits are copied unchanged. The old context is exactly eight genuinely accepted original modules. The original artifact ZIPs and intake reports are referenced by their existing Git blobs; no payload was fetched or executed during preparation. The native controller remains a later inactive adaptation. This scope is UNFROZEN; activation base, independent control review and new native results are null. TwoSixPhysical's actual failed source and pending repair remain outside this cohort.
