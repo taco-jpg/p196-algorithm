@@ -1,0 +1,41 @@
+def validate_source_tree(work, tree, plan):
+    require(tree["schema"] == "p196-completion27-source-immutable-tree-binding/v1"
+            and tree["status"] == "ALL129_EXACT_ACTUAL_TREE_BINDINGS_PASS"
+            and tree["aggregate_review_sha256"] == file_pin("source_interface_review.json")
+            and tree["manifest_sha256"] == file_pin("target_manifest.json")
+            and tree["registry_sha256"] == file_pin("registry.json")
+            and tree["accepted394_core_sha256"] == CORE394_SHA
+            and tree["source_commit"] == plan["source_commit"] == "a7dd5ce4580085ee7643b25496d6382800ebe9ab"
+            and tree["actual_tree"] == plan["source_tree"] == "2f8fcbf9c0b3b79918fae886635937b112fac0dc"
+            and tree["sole_parent"] == "dfd22ed920e0edc7e651779c91877e94f33c7c58"
+            and tree["base_tree"] == "7394da8449857068756c85d5b5d9e1e8cb67f237"
+            and tree["frozen_file_count"] == len(tree["actual_tree_file_readbacks"]) == 129
+            and tree["frozen_utf8_bytes"] == 1313634
+            and tree["accepted_pairs"] == 394 and tree["new_module_count"] == 28
+            and tree["new_endpoint_audit_count"] == 56 and tree["new_registry_roots"] == 6
+            and tree["accepted_direct_dependencies"] == 17 and tree["accepted_modules_selected"] == 0
+            and tree["commit_parent_and_tree_fetched_exactly"] is True
+            and tree["branch_or_ref_updated"] is False and tree["source_frozen_bytes_modified"] is False
+            and tree["all_selected_proof_checks"] == "PENDING"
+            and all(tree[k] == 0 for k in ["compiler_calls","checker_calls","numeric_queries",
+                "intake_calls","accepted_object_reads","accepted_proof_reruns"]),
+            "Original immutable source-tree binding differs")
+    prefix = tree["source_prefix"]+"/"
+    names, total_bytes = [], 0
+    for bound in tree["actual_tree_file_readbacks"]:
+        require(bound["path"].startswith(prefix) and bound["exact"] is True,
+                "Original source-tree path or result differs")
+        name = "source_publication/"+bound["path"][len(prefix):]
+        require(name in COHORT["files"]
+                and COHORT["files"][name]["sha256"] == bound["source_sha256"]
+                and COHORT["files"][name]["bytes"] == bound["utf8_bytes"],
+                "Preserved source-publication pin differs")
+        raw = pinned(history(work)/name, bound["source_sha256"])
+        require(len(raw) == bound["utf8_bytes"]
+                and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest() == bound["git_blob_sha"],
+                "Original source Git blob differs")
+        names.append(name); total_bytes += len(raw)
+    require(len(names) == len(set(names)) == 129 and total_bytes == 1313634
+            and set(names) == {n for n in COHORT["files"] if n.startswith("source_publication/")},
+            "Original complete129 publication differs")
+
