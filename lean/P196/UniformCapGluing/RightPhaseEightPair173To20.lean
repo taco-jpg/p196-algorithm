@@ -430,7 +430,7 @@ theorem right228_phase8_17_3_third_options
   rw [row11] at edge11
   have e11 := actual_low_value (tableFrame 11) [10,10] (coeff (R 11) 2::T11)
     ([2,2]++R 12) 10 9 1 1 2 2
-    (by rfl) (by rfl) (by have hz := zlen (12 : Fin 228) 2; omega) edge11
+    (by rfl) (by rfl) (by have hz : 4<([2,2]++R (12 : Nat)).length := zlen (12 : Fin 228) 2; omega) edge11
   rw [reverse_exit] at e11
   change lowJointValue 10 9 1 ((coeff (R 11) 2+k11)/10)=
     (coeff (R 12) 0,coeff (R 12) 1) at e11
