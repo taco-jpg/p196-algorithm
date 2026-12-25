@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkLocalColumns
+#print axioms NeutralNineCap.EightBulkLocalColumns.right_cap_interior_step
+#print axioms NeutralNineCap.EightBulkLocalColumns.returning_local_stencil
