@@ -1,0 +1,163 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+A local obstruction for the SAME growth, nongrowth, nongrowth, nongrowth
+history. Adjacent coefficients eighteen at positions three and four force
+the last predecessor's fourth coefficient above nine.
+SOURCE ONLY: original compilation, kernel replay and imported audit pending.
+-/
+namespace P196.Direct196Nongrowth.FourteenFutureFifthObstruction
+
+open DecimalDigits FoldedDecimal Lychrel196
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem nat_eighteen_carry (c : Nat) (hc : c ≤ 1) :
+    (18 + c) / 10 = 1 := by
+  omega
+
+private theorem nat_fifth_indices (L : Nat) (hL : 5 ≤ L) :
+    L - 4 + 1 = L - 3 := by
+  omega
+
+private theorem nat_growth_eighteen (x : Nat)
+    (he : x + 10 * (1 + 1) = 18 + 18 + 1 + 1) : x = 18 := by
+  omega
+
+private theorem nat_next_lower (x y l r a b : Nat)
+    (ha : a ≤ 1) (hb : b ≤ 1)
+    (he : y + 10 * (a + b) = 2 * x + l + r) :
+    2 * x ≤ y + 20 := by
+  omega
+
+private theorem nat_two_next_large (x y z : Nat)
+    (hx : x = 18) (hxy : 2 * x ≤ y + 20)
+    (hyz : 2 * y ≤ z + 20) : 12 ≤ z := by
+  omega
+
+private theorem nat_large_not_low (x : Nat) (hlarge : 12 ≤ x)
+    (hlow : x ≤ 9) : False := by
+  omega
+
+private theorem physical_next_lower
+    (q : Nat → Nat) (L i : Nat) (hi : i < L)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hsym : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc : carry q L = 0) :
+    2 * q i ≤ nextColumns q L i + 20 := by
+  exact nat_next_lower (q i) (nextColumns q L i)
+    (carry q i) (carry q (L - 1 - i))
+    (carry q (i + 1)) (carry q (L - i))
+    (carry_bounded q L hbound (i + 1) (Nat.succ_le_of_lt hi))
+    (carry_bounded q L hbound (L - i) (Nat.sub_le L i))
+    (next_column_no_overflow q L i hi hsym hc)
+
+private theorem growth_adjacent_eighteens
+    (q : Nat → Nat) (L : Nat) (hL : 5 ≤ L)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hsym : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc : carry q L = 1) (h3 : q 3 = 18) (h4 : q 4 = 18) :
+    nextColumns q L 4 = 18 := by
+  have hi3 : 3 < L := Nat.lt_of_lt_of_le (by decide : 3 < 5) hL
+  have hi4 : 4 < L := Nat.lt_of_lt_of_le (by decide : 4 < 5) hL
+  have low4 : carry q 4 = 1 := by
+    change (q 3 + carry q 3) / 10 = 1
+    rw [h3]
+    exact nat_eighteen_carry _ (carry_bounded q L hbound 3 (Nat.le_of_lt hi3))
+  have low5 : carry q 5 = 1 := by
+    change (q 4 + carry q 4) / 10 = 1
+    rw [h4]
+    exact nat_eighteen_carry _ (carry_bounded q L hbound 4 (Nat.le_of_lt hi4))
+  have high3 : carry q (L - 3) = 1 := by
+    rw [(folded_carry_transition q L 3 hi3 hsym).2, h3]
+    exact nat_eighteen_carry _
+      (carry_bounded q L hbound (L - 1 - 3)
+        (Nat.le_trans (Nat.sub_le (L - 1) 3) (Nat.sub_le L 1)))
+  have high4 : carry q (L - 4) = 1 := by
+    rw [(folded_carry_transition q L 4 hi4 hsym).2, h4]
+    exact nat_eighteen_carry _
+      (carry_bounded q L hbound (L - 1 - 4)
+        (Nat.le_trans (Nat.sub_le (L - 1) 4) (Nat.sub_le L 1)))
+  apply nat_growth_eighteen
+  simpa only [show 4 + 1 = 5 from rfl, show 4 - 1 = 3 from rfl,
+    nat_fifth_indices L hL, h3, h4, low4, low5, high3, high4]
+    using next_column_overflow_interior q L 4 (by decide) hi4 hsym hc
+
+/-- All rows and widths are the literal successors of one canonical integer.
+No independent carry choice, predecessor, time, or palindrome is introduced. -/
+theorem canonical_1000_no_adjacent_eighteens
+    (n : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical n d L) (hL : 5 ≤ L)
+    (h3 : columnSum d L 3 = 18) (h4 : columnSum d L 4 = 18)
+    (hg : carry (columnSum d L) L = 1)
+    (h0 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (h1 : carry (nextColumns (nextColumns (columnSum d L) L)
+      (L + 1)) (L + 1) = 0)
+    (h2 : carry (nextColumns (nextColumns (nextColumns (columnSum d L) L)
+      (L + 1)) (L + 1)) (L + 1) = 0)
+    (hpal : Palindrome (step (step (step (step n))))) : False := by
+  let q := columnSum d L
+  let b := extended q L
+  let B := columnSum b (L + 1)
+  have hBnext : nextColumns q L = B := by
+    funext i
+    simp only [nextColumns, show carry q L = 1 from hg,
+      Nat.one_ne_zero, if_false, B, b]
+  have hBcan : Canonical (step n) b (L + 1) :=
+    canonical_next_overflow n d L hcan hg
+  have hBzero : carry B (L + 1) = 0 := by
+    change carry (nextColumns q L) (L + 1) = 0 at h0
+    rw [hBnext] at h0
+    exact h0
+  let c := output B
+  let C := columnSum c (L + 1)
+  have hCnext : nextColumns B (L + 1) = C := by
+    funext i
+    simp only [nextColumns, hBzero, if_true, C, c]
+  have hCcan : Canonical (step (step n)) c (L + 1) :=
+    canonical_next_no_overflow (step n) b (L + 1) hBcan hBzero
+  have hCzero : carry C (L + 1) = 0 := by
+    change carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0 at h1
+    rw [hBnext, hCnext] at h1
+    exact h1
+  let e := output C
+  let D := columnSum e (L + 1)
+  have hDnext : nextColumns C (L + 1) = D := by
+    funext i
+    simp only [nextColumns, hCzero, if_true, D, e]
+  have hDcan : Canonical (step (step (step n))) e (L + 1) :=
+    canonical_next_no_overflow (step (step n)) c (L + 1) hCcan hCzero
+  have hDzero : carry D (L + 1) = 0 := by
+    change carry (nextColumns (nextColumns (nextColumns q L) (L + 1))
+      (L + 1)) (L + 1) = 0 at h2
+    rw [hBnext, hCnext, hDnext] at h2
+    exact h2
+  have hB4 : B 4 = 18 := by
+    rw [← hBnext]
+    exact growth_adjacent_eighteens q L hL
+      (columnSum_bounded d L hcan.2.1) (columnSum_symmetric d L) hg h3 h4
+  have hi : 4 < L + 1 :=
+    Nat.lt_trans (Nat.lt_of_lt_of_le (by decide : 4 < 5) hL) (Nat.lt_succ_self L)
+  have hBC : 2 * B 4 ≤ C 4 + 20 := by
+    rw [← hCnext]
+    exact physical_next_lower B (L + 1) 4 hi
+      (columnSum_bounded b (L + 1) hBcan.2.1)
+      (columnSum_symmetric b (L + 1)) hBzero
+  have hCD : 2 * C 4 ≤ D 4 + 20 := by
+    rw [← hDnext]
+    exact physical_next_lower C (L + 1) 4 hi
+      (columnSum_bounded c (L + 1) hCcan.2.1)
+      (columnSum_symmetric c (L + 1)) hCzero
+  have hlarge : 12 ≤ D 4 := nat_two_next_large (B 4) (C 4) (D 4) hB4 hBC hCD
+  have hp : Palindrome (step (value e (L + 1))) := by
+    rw [hDcan.2.2.2]
+    exact hpal
+  have hlow : ∀ i, i < L + 1 → D i ≤ 9 :=
+    (step_palindrome_iff_no_overflow e (L + 1) hDcan.1 hDcan.2.1
+      hDcan.2.2.1 hDzero).mp hp
+  exact nat_large_not_low (D 4) hlarge (hlow 4 hi)
+
+#print axioms canonical_1000_no_adjacent_eighteens
+end P196.Direct196Nongrowth.FourteenFutureFifthObstruction
