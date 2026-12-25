@@ -1,0 +1,483 @@
+import P196.Direct196Overflow.AZeroI14UpperObstruction
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The current I14 cuts alone force the two exact terminal0/11 successor
+profiles. No earlier state, earlier column, or PB7 family is an input.
+The physical endpoint supplies the current transitions from actual
+columns and invokes the existing upper obstruction at the successor.
+Its only explicit fits concern current rows2..10; current P.high=1
+derives the missing P fit. No next-column binary premise is used.
+-/
+namespace Direct196Overflow.AZeroI14CurrentObstruction
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroI14UpperObstruction
+set_option autoImplicit false
+set_option Elab.async false
+
+def CurrentGrowthCut (s : State) (lo hi d : Nat) : Prop :=
+  s.overflow=1 ∧ s.low=lo ∧ s.high=hi ∧ s.delay.toNat=d
+
+def I14CurrentProfile (s : Nat → State) : Prop :=
+  CurrentGrowthCut (s 1) 0 1 0 ∧
+  UpperNongrowthCut (s 2) 1 0 ∧
+  UpperNongrowthCut (s 3) 1 0 ∧
+  UpperNongrowthCut (s 4) 0 1 ∧
+  UpperNongrowthCut (s 5) 1 1 ∧
+  CurrentGrowthCut (s 6) 1 1 0 ∧
+  UpperNongrowthCut (s 7) 0 0 ∧
+  CurrentGrowthCut (s 8) 1 1 0 ∧
+  UpperNongrowthCut (s 9) 0 0
+
+def I14CurrentZeroNext (t : Nat → State) (a : Nat → Nat) : Prop :=
+  (a 1=13 ∧ a 2=3 ∧ a 3=8 ∧ a 4=18 ∧ a 5=16 ∧
+   a 6=13 ∧ a 7=4 ∧ a 8=9 ∧ a 9=0 ∧ a 10=0) ∧
+  I14ZeroUpperProfile t
+
+def I14CurrentElevenNext (t : Nat → State) (a : Nat → Nat) : Prop :=
+  (a 1=13 ∧ a 2=3 ∧ a 3=8 ∧ a 4=18 ∧ a 5=17 ∧
+   a 6=16 ∧ a 7=7 ∧ a 8=14 ∧ a 9=5 ∧ a 10=11) ∧
+  I14ElevenUpperProfile t
+
+def I14CurrentContinuation (t : Nat → State) (a : Nat → Nat) : Prop :=
+  I14CurrentZeroNext t a ∨ I14CurrentElevenNext t a
+
+
+private theorem emit_nongrowth
+    (s t : State) (q z lo : Nat) (_he : emit s q t.high = z)
+    (_hg : s.overflow = 0) (_hl : s.low = lo) :
+    (q+lo)%10+(q+t.high)%10 = z := by
+  simpa only [emit,_hg,if_true,_hl] using _he
+
+private theorem emit_growing
+    (s t : State) (q z lo d : Nat) (_he : emit s q t.high = z)
+    (_hg : s.overflow = 1) (_hl : s.low = lo) (_hd : s.delay.toNat = d) :
+    (q+lo)%10+d = z := by
+  simpa only [emit,_hg,Nat.one_ne_zero,if_false,_hl,_hd] using _he
+
+private theorem high_one_input_ge_nine
+    (q b : Nat) (_hb : b≤1) (_hq : (q+b)/10=1) : 9≤q := by
+  omega
+
+private theorem zero_zero_output_large
+    (q b z : Nat) (hb : b≤1) (hq : (q+b)/10=0)
+    (he : q%10+(q+b)%10=z) (hz : 9≤z) : 4≤q := by
+  have hq10 : q<10 := by omega
+  have hqb10 : q+b<10 := by omega
+  rw [Nat.mod_eq_of_lt hq10,Nat.mod_eq_of_lt hqb10] at he
+  omega
+
+private theorem growth_one_output_large
+    (q b z : Nat) (hq : q≤18) (hb : b≤1) (hquot : (q+b)/10=1)
+    (he : (q+1)%10=z) (hz : 4≤z) : 13≤q := by
+  have hq9 := high_one_input_ge_nine q b hb hquot
+  by_cases h9 : q=9
+  · have hz0 : 0=z := by
+      simpa only [h9,Nat.reduceAdd,(show (10 : Nat)%10=0 by decide)] using he
+    omega
+  · have hq10 : 10≤q := by omega
+    have hm : (q+1)%10=q+1-10 := by omega
+    rw [hm] at he
+    omega
+
+private theorem one_one_output_large
+    (q b z : Nat) (hq : q≤18) (hb : b≤1) (hquot : (q+b)/10=1)
+    (he : (q+1)%10+(q+b)%10=z) (hz : 13≤z) : 16≤q := by
+  have hq9 := high_one_input_ge_nine q b hb hquot
+  by_cases h9 : q=9
+  · have hb1 : b=1 := by omega
+    have hz0 : 0=z := by
+      simpa only [h9,hb1,Nat.reduceAdd,(show (9 : Nat)%10=9 by decide),
+        (show (10 : Nat)%10=0 by decide),Nat.add_zero,Nat.zero_add] using he
+    omega
+  · have hq10 : 10≤q := by omega
+    have hm1 : (q+1)%10=q+1-10 := by omega
+    have hm2 : (q+b)%10=q+b-10 := by omega
+    rw [hm1,hm2] at he
+    omega
+
+private theorem zero_one_output_large
+    (q b z : Nat) (hq : q≤18) (hb : b≤1) (hquot : (q+b)/10=1)
+    (he : q%10+(q+b)%10=z) (hz : 16≤z) : q=18 := by
+  have hq9 := high_one_input_ge_nine q b hb hquot
+  by_cases h9 : q=9
+  · have hb1 : b=1 := by omega
+    have hz9 : 9=z := by
+      simpa only [h9,hb1,Nat.reduceAdd,(show (9 : Nat)%10=9 by decide),
+        (show (10 : Nat)%10=0 by decide),Nat.add_zero,Nat.zero_add] using he
+    omega
+  · have hq10 : 10≤q := by omega
+    have hm1 : q%10=q-10 := by omega
+    have hm2 : (q+b)%10=q+b-10 := by omega
+    rw [hm1,hm2] at he
+    omega
+
+private theorem one_zero_output_eighteen
+    (q b : Nat) (hb : b≤1) (hquot : (q+b)/10=0)
+    (he : (q+1)%10+(q+b)%10=18) : q=8 ∧ b=1 := by
+  have hq9 : q≤9 := by omega
+  by_cases h9 : q=9
+  · have hb0 : b=0 := by omega
+    have hbad : (9 : Nat)=18 := by
+      simpa only [h9,hb0,Nat.reduceAdd,(show (9 : Nat)%10=9 by decide),
+        (show (10 : Nat)%10=0 by decide),Nat.add_zero,Nat.zero_add] using he
+    omega
+  · have hq8 : q≤8 := by omega
+    have hq1 : q+1<10 := by omega
+    have hqb : q+b<10 := by omega
+    rw [Nat.mod_eq_of_lt hq1,Nat.mod_eq_of_lt hqb] at he
+    omega
+
+private theorem one_zero_output_eight
+    (q b : Nat) (hb : b≤1) (hquot : (q+b)/10=0)
+    (he : (q+1)%10+(q+b)%10=8) : q=3 ∧ b=1 := by
+  have hq9 : q≤9 := by omega
+  by_cases h9 : q=9
+  · have hb0 : b=0 := by omega
+    have hbad : (9 : Nat)=8 := by
+      simpa only [h9,hb0,Nat.reduceAdd,(show (9 : Nat)%10=9 by decide),
+        (show (10 : Nat)%10=0 by decide),Nat.add_zero,Nat.zero_add] using he
+    omega
+  · have hq8 : q≤8 := by omega
+    have hq1 : q+1<10 := by omega
+    have hqb : q+b<10 := by omega
+    rw [Nat.mod_eq_of_lt hq1,Nat.mod_eq_of_lt hqb] at he
+    omega
+
+private theorem growth_zero_output_three
+    (q b : Nat) (hq : q≤18) (hb : b≤1) (hquot : (q+b)/10=1)
+    (he : q%10=3) : q=13 := by
+  have hq9 := high_one_input_ge_nine q b hb hquot
+  by_cases h9 : q=9
+  · have hbad : (9 : Nat)=3 := by
+      simpa only [h9,(show (9 : Nat)%10=9 by decide)] using he
+    omega
+  · have hq10 : 10≤q := by omega
+    have hm : q%10=q-10 := by omega
+    rw [hm] at he
+    omega
+
+private theorem ng00 (q b z : Nat) (_hc : (q+b)/10=0)
+    (he : q%10+(q+b)%10=z) : 2*q+b=z := by
+  have hq : q<10 := by omega
+  have hqb : q+b<10 := by omega
+  rw [Nat.mod_eq_of_lt hq,Nat.mod_eq_of_lt hqb] at he
+  omega
+
+private theorem next_low (s t : State) (q : Nat) (ht : Transition s q t) :
+    t.low = (q+s.low)/10 := by
+  have hx := congrArg State.low ht.2.2.2.2
+  simpa only [nextState] using hx
+
+private theorem next_growth (s t : State) (q : Nat) (ht : Transition s q t) :
+    t.overflow = s.overflow := by
+  have hx := congrArg State.overflow ht.2.2.2.2
+  simpa only [nextState] using hx
+
+private theorem next_delay (s t : State) (q : Nat)
+    (ht : Transition s q t) (hg : s.overflow = 1) :
+    t.delay.toNat = (q+t.high)%10 := by
+  have hx := congrArg (fun v : State => v.delay.toNat) ht.2.2.2.2
+  change t.delay.toNat =
+    (if s.overflow = 0 then (-1 : Int) else Int.ofNat ((q+t.high)%10)).toNat at hx
+  rw [hg] at hx
+  change t.delay.toNat = (q+t.high)%10 at hx
+  exact hx
+
+private theorem terminal_zero_tail
+    (e f g be bg : Nat) (_be : be≤1) (_bg : bg≤1)
+    (_he : 0=2*e+be) (_hf : f=e+9) (_hg : f=2*g+bg) :
+    e=0 ∧ f=9 ∧ g=4 ∧ bg=1 ∧ be=0 := by
+  exact ⟨by omega,by omega,by omega,by omega,by omega⟩
+
+private theorem terminal_eleven_tail
+    (e f g be bg : Nat) (_be : be≤1) (_bg : bg≤1)
+    (_he : 11=2*e+be) (_hf : f=e+9) (_hg : f=2*g+bg) :
+    e=5 ∧ f=14 ∧ g=7 ∧ bg=0 ∧ be=1 := by
+  exact ⟨by omega,by omega,by omega,by omega,by omega⟩
+
+private theorem growth_one_relation
+    (q b z : Nat) (_hq : q≤18) (_hb : b≤1) (_hquot : (q+b)/10=1)
+    (he : (q+1)%10=z) : q=z+9 := by
+  have hdiv : (q+1)/10=1 := by omega
+  have hm := Nat.mod_add_div (q+1) 10
+  rw [hdiv] at hm
+  omega
+
+private theorem eighteen_zero_one_emits
+    (b z : Nat) (_hb : b≤1) (he : 18%10+(18+b)%10=z) :
+    z=16+b := by
+  have hm : (18+b)%10=8+b := by omega
+  have h18 : (18 : Nat)%10=8 := by decide
+  rw [h18,hm] at he
+  omega
+
+private theorem i14_upper_relation
+    (i bj bi h : Nat) (_hbj : bj≤1) (_hbi : bi≤1)
+    (_hi : i=16+bj) (he : (i+1)%10+(i+bi)%10=h) :
+    h=13+2*bj+bi := by
+  have hdiv1 : (i+1)/10=1 := by omega
+  have hdiv2 : (i+bi)/10=1 := by omega
+  have hm1 := Nat.mod_add_div (i+1) 10
+  have hm2 := Nat.mod_add_div (i+bi) 10
+  rw [hdiv1] at hm1
+  rw [hdiv2] at hm2
+  omega
+
+private theorem i14_zero_upper
+    (i bj bi : Nat) (_hi : i=16+bj) (_he : 13=13+2*bj+bi) :
+    i=16 ∧ bj=0 ∧ bi=0 := by
+  exact ⟨by omega,by omega,by omega⟩
+
+private theorem i14_eleven_upper
+    (i bj bi : Nat) (_hbj : bj≤1) (_hbi : bi≤1)
+    (_hi : i=16+bj) (_he : 16=13+2*bj+bi) :
+    i=17 ∧ bj=1 ∧ bi=1 := by
+  exact ⟨by omega,by omega,by omega⟩
+
+private theorem high_digit_next_values
+    (q lo b B : Nat) (_hlo : lo≤1) (_hb : b≤1)
+    (_hB : 1≤B) (_hB9 : B≤9) (_hq : q=B+9) :
+    (q+lo)/10=1 ∧ (q+b)%10+1=B+b := by
+  exact ⟨by omega,by omega⟩
+
+private theorem next_nongrowth_cut
+    (s t : State) (q lo hi : Nat) (ht : Transition s q t)
+    (hg : s.overflow=0) (hl : (q+s.low)/10=lo) (hh : t.high=hi) :
+    UpperNongrowthCut t lo hi :=
+  ⟨(next_growth s t q ht).trans hg,(next_low s t q ht).trans hl,hh⟩
+
+private theorem next_four_one_balance
+    (s t : State) (q lo : Nat) (ht : Transition s q t)
+    (hg : s.overflow=1) (hl : s.low=lo) (hlo : lo≤1)
+    (hq : q=13) : FourOneBalance t := by
+  have vals := high_digit_next_values q lo t.high 4 hlo ht.2.2.1
+    (by decide) (by decide) (by simpa only [Nat.reduceAdd] using hq)
+  have low : t.low=1 :=
+    (next_low s t q ht).trans (by simpa only [hl] using vals.1)
+  have delay : t.delay.toNat+1=4+t.high := by
+    rw [next_delay s t q ht hg]
+    exact vals.2
+  exact ⟨(next_growth s t q ht).trans hg,low,ht.2.2.1,delay⟩
+
+private theorem current_forces_upper
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<10 → emit (s r) (a r) (t r).high=a (r+1))
+    (hprofile : I14CurrentProfile s) :
+    a 1=13 ∧ a 2=3 ∧ a 3=8 ∧ a 4=18 ∧
+    (t 2).high=1 ∧ (t 3).high=1 := by
+  rcases hprofile with ⟨pc,lc,kc,jc,ic,hc,gc,fc,_⟩
+  have tf := ht 8 (by decide) (by decide)
+  have hf : 9≤a 8 := high_one_input_ge_nine (a 8) (t 8).high
+    tf.2.2.1 (tf.2.2.2.1.trans fc.2.2.1)
+  have tg := ht 7 (by decide) (by decide)
+  have eg : (a 7)%10+(a 7+(t 7).high)%10=a 8 := by
+    simpa only [Nat.add_zero] using
+      emit_nongrowth (s 7) (t 7) (a 7) (a 8) 0
+        (he 7 (by decide) (by decide)) gc.1 gc.2.1
+  have hg : 4≤a 7 := zero_zero_output_large (a 7) (t 7).high (a 8)
+    tg.2.2.1 (tg.2.2.2.1.trans gc.2.2) eg hf
+  have th := ht 6 (by decide) (by decide)
+  have eh : (a 6+1)%10=a 7 := by
+    simpa only [Nat.add_zero] using
+      emit_growing (s 6) (t 6) (a 6) (a 7) 1 0
+        (he 6 (by decide) (by decide)) hc.1 hc.2.1 hc.2.2.2
+  have hh : 13≤a 6 := growth_one_output_large (a 6) (t 6).high (a 7)
+    th.1 th.2.2.1 (th.2.2.2.1.trans hc.2.2.1) eh hg
+  have ti := ht 5 (by decide) (by decide)
+  have ei := emit_nongrowth (s 5) (t 5) (a 5) (a 6) 1
+    (he 5 (by decide) (by decide)) ic.1 ic.2.1
+  have hi : 16≤a 5 := one_one_output_large (a 5) (t 5).high (a 6)
+    ti.1 ti.2.2.1 (ti.2.2.2.1.trans ic.2.2) ei hh
+  have tj := ht 4 (by decide) (by decide)
+  have ej : (a 4)%10+(a 4+(t 4).high)%10=a 5 := by
+    simpa only [Nat.add_zero] using
+      emit_nongrowth (s 4) (t 4) (a 4) (a 5) 0
+        (he 4 (by decide) (by decide)) jc.1 jc.2.1
+  have hj : a 4=18 := zero_one_output_large (a 4) (t 4).high (a 5)
+    tj.1 tj.2.2.1 (tj.2.2.2.1.trans jc.2.2) ej hi
+  have tk := ht 3 (by decide) (by decide)
+  have ek : (a 3+1)%10+(a 3+(t 3).high)%10=18 :=
+    (emit_nongrowth (s 3) (t 3) (a 3) (a 4) 1
+      (he 3 (by decide) (by decide)) kc.1 kc.2.1).trans hj
+  have hk := one_zero_output_eighteen (a 3) (t 3).high
+    tk.2.2.1 (tk.2.2.2.1.trans kc.2.2) ek
+  have tl := ht 2 (by decide) (by decide)
+  have el : (a 2+1)%10+(a 2+(t 2).high)%10=8 :=
+    (emit_nongrowth (s 2) (t 2) (a 2) (a 3) 1
+      (he 2 (by decide) (by decide)) lc.1 lc.2.1).trans hk.1
+  have hl := one_zero_output_eight (a 2) (t 2).high
+    tl.2.2.1 (tl.2.2.2.1.trans lc.2.2) el
+  have tp := ht 1 (by decide) (by decide)
+  have ep : (a 1)%10=3 := by
+    simpa only [Nat.add_zero] using
+      (emit_growing (s 1) (t 1) (a 1) (a 2) 0 0
+        (he 1 (by decide) (by decide)) pc.1 pc.2.1 pc.2.2.2).trans hl.1
+  have hp : a 1=13 := growth_zero_output_three (a 1) (t 1).high
+    tp.1 tp.2.2.1 (tp.2.2.2.1.trans pc.2.2.1) ep
+  exact ⟨hp,hl.1,hk.1,hj,hl.2,hk.2⟩
+
+
+theorem i14_current_successors
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<10 → emit (s r) (a r) (t r).high=a (r+1))
+    (hprofile : I14CurrentProfile s)
+    (hbinary : a 10=0 ∨ a 10=11) :
+    I14CurrentProfile s ∧ I14CurrentContinuation t a := by
+  refine ⟨hprofile,?_⟩
+  have head := current_forces_upper s t a ht he hprofile
+  rcases head with ⟨hP,hL,hK,hJ,bL,bK⟩
+  rcases hprofile with ⟨pc,lc,kc,jc,ic,hc,gc,fc,ec⟩
+  have tp := ht 1 (by decide) (by decide)
+  have tl := ht 2 (by decide) (by decide)
+  have tk := ht 3 (by decide) (by decide)
+  have tj := ht 4 (by decide) (by decide)
+  have ti := ht 5 (by decide) (by decide)
+  have th := ht 6 (by decide) (by decide)
+  have tg := ht 7 (by decide) (by decide)
+  have tf := ht 8 (by decide) (by decide)
+  have te := ht 9 (by decide) (by decide)
+  have ej : (18 : Nat)%10+(18+(t 4).high)%10=a 5 := by
+    simpa only [hJ,Nat.add_zero] using
+      emit_nongrowth (s 4) (t 4) (a 4) (a 5) 0
+        (he 4 (by decide) (by decide)) jc.1 jc.2.1
+  have hI := eighteen_zero_one_emits (t 4).high (a 5) tj.2.2.1 ej
+  have ei := emit_nongrowth (s 5) (t 5) (a 5) (a 6) 1
+    (he 5 (by decide) (by decide)) ic.1 ic.2.1
+  have hHI := i14_upper_relation (a 5) (t 4).high (t 5).high (a 6)
+    tj.2.2.1 ti.2.2.1 hI ei
+  have eh : (a 6+1)%10=a 7 := by
+    simpa only [Nat.add_zero] using
+      emit_growing (s 6) (t 6) (a 6) (a 7) 1 0
+        (he 6 (by decide) (by decide)) hc.1 hc.2.1 hc.2.2.2
+  have hHG := growth_one_relation (a 6) (t 6).high (a 7)
+    th.1 th.2.2.1 (th.2.2.2.1.trans hc.2.2.1) eh
+  have eg : (a 7)%10+(a 7+(t 7).high)%10=a 8 := by
+    simpa only [Nat.add_zero] using
+      emit_nongrowth (s 7) (t 7) (a 7) (a 8) 0
+        (he 7 (by decide) (by decide)) gc.1 gc.2.1
+  have hGF := ng00 (a 7) (t 7).high (a 8)
+    (tg.2.2.2.1.trans gc.2.2) eg
+  have ef : (a 8+1)%10=a 9 := by
+    simpa only [Nat.add_zero] using
+      emit_growing (s 8) (t 8) (a 8) (a 9) 1 0
+        (he 8 (by decide) (by decide)) fc.1 fc.2.1 fc.2.2.2
+  have hEF := growth_one_relation (a 8) (t 8).high (a 9)
+    tf.1 tf.2.2.1 (tf.2.2.2.1.trans fc.2.2.1) ef
+  have ee : (a 9)%10+(a 9+(t 9).high)%10=a 10 := by
+    simpa only [Nat.add_zero] using
+      emit_nongrowth (s 9) (t 9) (a 9) (a 10) 0
+        (he 9 (by decide) (by decide)) ec.1 ec.2.1
+  have hED := ng00 (a 9) (t 9).high (a 10)
+    (te.2.2.2.1.trans ec.2.2) ee
+  have pbal : FourOneBalance (t 1) :=
+    next_four_one_balance (s 1) (t 1) (a 1) 0 tp pc.1 pc.2.1 (by decide) hP
+  have lcut : UpperNongrowthCut (t 2) 0 1 :=
+    next_nongrowth_cut (s 2) (t 2) (a 2) 0 1 tl lc.1
+      (by simp only [hL,lc.2.1]) bL
+  have kcut : UpperNongrowthCut (t 3) 0 1 :=
+    next_nongrowth_cut (s 3) (t 3) (a 3) 0 1 tk kc.1
+      (by simp only [hK,kc.2.1]) bK
+  rcases hbinary with hD | hD
+  · have tail := terminal_zero_tail (a 9) (a 8) (a 7) (t 9).high (t 7).high
+      te.2.2.1 tg.2.2.1 (by simpa only [hD] using hED.symm) hEF hGF.symm
+    rcases tail with ⟨hE,hF,hG,bG,_⟩
+    have hH : a 6=13 := by simpa only [hG,Nat.reduceAdd] using hHG
+    have upper := i14_zero_upper (a 5) (t 4).high (t 5).high hI
+      (by simpa only [hH] using hHI)
+    rcases upper with ⟨hI0,bJ,bI⟩
+    have hbal : FourOneBalance (t 6) :=
+      next_four_one_balance (s 6) (t 6) (a 6) 1 th hc.1 hc.2.1 (by decide) hH
+    have jcut : UpperNongrowthCut (t 4) 1 0 :=
+      next_nongrowth_cut (s 4) (t 4) (a 4) 1 0 tj jc.1
+        (by simp only [hJ,jc.2.1]) bJ
+    have icut : UpperNongrowthCut (t 5) 1 0 :=
+      next_nongrowth_cut (s 5) (t 5) (a 5) 1 0 ti ic.1
+        (by simp only [hI0,ic.2.1]) bI
+    exact Or.inl ⟨⟨hP,hL,hK,hJ,hI0,hH,hG,hF,hE,hD⟩,
+      ⟨pbal,lcut,kcut,jcut,icut,hbal,bG⟩⟩
+  · have tail := terminal_eleven_tail (a 9) (a 8) (a 7) (t 9).high (t 7).high
+      te.2.2.1 tg.2.2.1 (by simpa only [hD] using hED.symm) hEF hGF.symm
+    rcases tail with ⟨hE,hF,hG,_,_⟩
+    have hH : a 6=16 := by simpa only [hG,Nat.reduceAdd] using hHG
+    have upper := i14_eleven_upper (a 5) (t 4).high (t 5).high
+      tj.2.2.1 ti.2.2.1 hI (by simpa only [hH] using hHI)
+    rcases upper with ⟨hI1,bJ,bI⟩
+    have jcut : UpperNongrowthCut (t 4) 1 1 :=
+      next_nongrowth_cut (s 4) (t 4) (a 4) 1 1 tj jc.1
+        (by simp only [hJ,jc.2.1]) bJ
+    exact Or.inr ⟨⟨hP,hL,hK,hJ,hI1,hH,hG,hF,hE,hD⟩,
+      ⟨pbal,lcut,kcut,jcut,bI⟩⟩
+
+
+private theorem row_source_lt (r : Nat) (_hr : r<10) : r<11 := by omega
+
+private theorem row_next_lower (r : Nat) : 1≤r+1 := by omega
+
+private theorem row_next_upper (r : Nat) (_hr : r<10) : r+1<11 := by omega
+
+private theorem actual_high_one_fits
+    (L i : Nat) (q : Nat → Nat)
+    (hh : (actualState L q i).high=1) : i<L := by
+  change carry q (L-i)=1 at hh
+  by_cases hi : i<L
+  · exact hi
+  · have hs : L-i=0 := by omega
+    rw [hs] at hh
+    change (0 : Nat)=1 at hh
+    omega
+
+private theorem row_two_of_ne_one
+    (r : Nat) (_hr : 1≤r) (_h1 : r≠1) : 2≤r := by omega
+
+theorem physical_avoids_i14_current
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ i, i<W (r+1) →
+      q (r+1) i=nextColumns (q r) (W r) i)
+    (hfit : ∀ r, 2≤r → r<11 → j<W r)
+    (hbinary : q 10 j=0 ∨ q 10 j=11) :
+    ¬ I14CurrentProfile (fun r => actualState (W r) (q r) j) := by
+  intro hprofile
+  have fitP := actual_high_one_fits (W 1) j (q 1) hprofile.1.2.2.1
+  have fitAll : ∀ r, 1≤r → r<11 → j<W r := by
+    intro r hr h11
+    by_cases h1 : r=1
+    · simpa only [h1] using fitP
+    · exact hfit r (row_two_of_ne_one r hr h1) h11
+  let s := fun r => actualState (W r) (q r) j
+  let t := fun r => actualState (W r) (q r) (j+1)
+  let a := fun r => q r j
+  have ht : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r) := by
+    intro r hr h10
+    exact actual_transition_full (W r) (q r) (ha r (row_source_lt r h10)) j
+      (fitAll r hr (row_source_lt r h10))
+  have he : ∀ r, 1≤r → r<10 →
+      emit (s r) (a r) (t r).high=a (r+1) := by
+    intro r hr h10
+    exact (actual_emit_full (W r) (q r) (ha r (row_source_lt r h10)) j
+      (fitAll r hr (row_source_lt r h10))).trans
+      (hcols r h10 j
+        (fitAll (r+1) (row_next_lower r) (row_next_upper r h10))).symm
+  have hnext := i14_current_successors s t a ht he hprofile hbinary
+  rcases hnext.2 with hz | hEleven
+  · have hle : j+1≤W 4 ∧ j+1≤W 5 :=
+      ⟨Nat.succ_le_of_lt (hfit 4 (by decide) (by decide)),
+       Nat.succ_le_of_lt (hfit 5 (by decide) (by decide))⟩
+    exact physical_avoids_i14_zero_upper W q (j+1)
+      (fun r hr => ha r (Nat.lt_trans hr (by decide : (8 : Nat)<11)))
+      (fun r hr i hi =>
+        hcols r (Nat.lt_trans hr (by decide : (7 : Nat)<10)) i hi)
+      hle hz.2
+  · exact physical_avoids_i14_eleven_upper W q (j+1)
+      (fun r hr => ha r (Nat.lt_trans hr (by decide : (6 : Nat)<11)))
+      (fun r hr i hi =>
+        hcols r (Nat.lt_trans hr (by decide : (5 : Nat)<10)) i hi)
+      hEleven.2
+
+#print axioms i14_current_successors
+#print axioms physical_avoids_i14_current
+end Direct196Overflow.AZeroI14CurrentObstruction
