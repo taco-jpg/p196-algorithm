@@ -1,0 +1,52 @@
+from pathlib import Path
+import json,hashlib,re,difflib
+B=Path('/tmp/p196_completion24_root_repairs')
+E=Path('/tmp/p196_completion24_terminal_51707429543/failures')
+T=Path('/tmp/p196_completion24_root_terminal')
+O=Path('/tmp/p196_completion24_root_delta_static_review_bb97_28aa')
+O.mkdir(exist_ok=True)
+def sh(x):return hashlib.sha256(x).hexdigest()
+def pin(x):return dict(sha256=sh(x),bytes=len(x))
+def savej(p,x):p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+def headers(s):
+ out=[]
+ for m in re.finditer(r'(?m)^(?:private )?theorem\b',s):
+  p=s[m.start():];e=re.search(r' :=(?= by\n|\n)',p);assert e
+  out.append(p[:e.end()])
+ return out
+graw=(T/'original_gate.json').read_bytes();g=json.loads(graw)
+rs=json.loads((T/'original_full_receipts.json').read_bytes())
+out=[]
+for m in ['RootEightClosingOpeningHeadControls','RootEightClosingSixEighteenPhaseFivePredecessor']:
+ old=(B/(m+'.original.lean')).read_bytes();new=(B/(m+'.lean')).read_bytes()
+ assert old==(E/m/'source.lean').read_bytes()
+ a=old.decode();b=new.decode()
+ if m=='RootEightClosingOpeningHeadControls':
+  x='  simp [Control,bounded,openingPrefix,aligned,digits,exitCarry]'
+  y='  simp [Control,bounded,openingPrefix,\n    N152CarrySeparation.NeutralRunInverse.aligned,digits,exitCarry]'
+  assert a.count(x)==b.count(y)==3 and b.replace(y,x)==a
+ else:
+  i=b.index('  intro b v k l a\n');j=b.index('\n\nprivate theorem phase5_sixteen_predecessor_numeric',i)
+  body=b[i:j]
+  back=b[:i]+'  unfold PhaseEightFourthDomain PhaseFiveSixteenPredecessor\n  decide +kernel'+b[j:]
+  for t in [5,7]:back=back.replace(f'returning_four_tail 0 Q h (by omega) {t} (by decide)',f'returning_four_tail 0 Q h hw {t} (by decide)')
+  assert back==a
+  for v,n in [('b',2),('v',19),('k',2),('l',2),('a',2)]:
+   assert ' ∨ '.join(f'{v}.val={z}' for z in range(n)) in body
+   assert f'have hh := {v}.isLt' in body
+  assert body.endswith('simp_all [PhaseEightFourthDomain,PhaseFiveSixteenPredecessor]')
+ assert headers(a)==headers(b)
+ assert [l for l in a.splitlines() if l.startswith(('import ','set_option '))]==[l for l in b.splitlines() if l.startswith(('import ','set_option '))]
+ rec=(E/m/'receipt.json').read_bytes();log=(E/m/'compile.log').read_bytes()
+ r=json.loads(rec);tar=next(x for x in g['targets'] if x['module'].endswith('.'+m))
+ assert r['source_sha256']==sh(old) and r['passed'] is False
+ assert tar['status']=='FAILED_NOT_ACCEPTED' and tar['builder_receipt_sha256']==sh(rec)
+ assert len(r['steps'])==1 and r['steps'][0]['log_sha256']==sh(log)
+ assert next(x for x in rs if x['sha256']==sh(rec))['raw'].encode()==rec
+ d=O/m;d.mkdir(exist_ok=True)
+ data={'source_before.lean':old,'source_successor.lean':new,'receipt.json':rec,'compile.log':log,
+ 'proof_only.diff':''.join(difflib.unified_diff(a.splitlines(True),b.splitlines(True),fromfile='source_before.lean',tofile='source_successor.lean')).encode()}
+ for name,val in data.items():(d/name).write_bytes(val)
+ out.append(dict(module=tar['module'],pins={k:pin(v) for k,v in data.items()},target=tar,all_headers=headers(a),exact_reverse_delta=True,imports_options_unchanged=True))
+savej(O/'actual_repair_validation.json',dict(original_gate=pin(graw),repairs=out,proof_calls=0,query_calls=0))
+print(json.dumps(out,ensure_ascii=False))
