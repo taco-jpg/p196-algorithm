@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroUpperResetExclusion
+#print axioms Direct196Overflow.AZeroUpperResetExclusion.low_I_reset_binary_impossible
+#print axioms Direct196Overflow.AZeroUpperResetExclusion.physical_low_I_reset_binary_impossible

@@ -1,0 +1,2 @@
+import P196.Direct196Overflow.AZeroLowGUpperSixCorrelatedActual
+#print axioms Direct196Overflow.AZeroLowGUpperSixCorrelatedActual.physical_first_arm_low_H_four_columns

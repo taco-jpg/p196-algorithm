@@ -67,6 +67,124 @@ private theorem next_nongrowth (s t : State) (a l h : Nat)
   ⟨(next_overflow s t a ht).trans hg,
     (next_low s t a ht).trans hl,hh⟩
 
+private theorem upper_emit00 (q b z : Nat) (_hq : (q+b)/10 = 0)
+    (he : q%10+(q+b)%10 = z) : 2*q+b = z := by
+  have hq0 : q < 10 := by omega
+  have hqb : q+b < 10 := by omega
+  rw [Nat.mod_eq_of_lt hq0,Nat.mod_eq_of_lt hqb] at he
+  omega
+
+private theorem upper_emit10 (q b z : Nat) (_hb : b ≤ 1)
+    (_hquot : (q+b)/10 = 0) (he : (q+1)%10+(q+b)%10 = z) :
+    (q = 9 ∧ b = 0 ∧ z = 9) ∨ 2*q+1+b = z := by
+  by_cases h9 : q = 9
+  · have b0 : b = 0 := by omega
+    have z9 : z = 9 := by
+      simpa only [h9,b0,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod,Nat.zero_add]
+        using he.symm
+    exact Or.inl ⟨h9,b0,z9⟩
+  · have hq0 : q+1 < 10 := by omega
+    have hqb : q+b < 10 := by omega
+    rw [Nat.mod_eq_of_lt hq0,Nat.mod_eq_of_lt hqb] at he
+    exact Or.inr (by omega)
+
+private theorem upper_emit01 (q b z : Nat) (_hq : q ≤ 18) (_hb : b ≤ 1)
+    (hquot : (q+b)/10 = 1) (he : q%10+(q+b)%10 = z) :
+    (q = 9 ∧ b = 1 ∧ z = 9) ∨ 2*q+b = z+20 := by
+  by_cases h9 : q = 9
+  · have b1 : b = 1 := by omega
+    have z9 : z = 9 := by
+      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using he.symm
+    exact Or.inl ⟨h9,b1,z9⟩
+  · have hd : q/10 = 1 := by omega
+    have hm0 := Nat.mod_add_div q 10
+    have hm1 := Nat.mod_add_div (q+b) 10
+    rw [hd] at hm0
+    rw [hquot] at hm1
+    exact Or.inr (by omega)
+
+private theorem upper_emit11 (q b z : Nat) (_hq : q ≤ 18) (_hb : b ≤ 1)
+    (hquot : (q+b)/10 = 1) (he : (q+1)%10+(q+b)%10 = z) :
+    2*q+1+b = z+20 := by
+  have hd : (q+1)/10 = 1 := by omega
+  have hm0 := Nat.mod_add_div (q+1) 10
+  have hm1 := Nat.mod_add_div (q+b) 10
+  rw [hd] at hm0
+  rw [hquot] at hm1
+  omega
+
+private theorem upper_zero_quotient_bound (q b : Nat)
+    (hq : (q+b)/10 = 0) : q+b ≤ 9 := by
+  omega
+
+private theorem upper_linear_prefix
+    (l k j i h bl bk bj bi : Nat)
+    (_ll : 8 ≤ l) (_ksum : k+bk ≤ 9)
+    (el : (l = 9 ∧ bl = 0 ∧ k = 9) ∨ 2*l+1+bl = k)
+    (_ek : 2*k+bk = j)
+    (ej : (j = 9 ∧ bj = 1 ∧ i = 9) ∨ 2*j+bj = i+20)
+    (_ei : 2*i+1+bi = h+20) :
+    l = 9 ∧ k = 9 ∧ j = 18 ∧ i = 16+bj ∧
+      h = 13+2*bj+bi ∧ bl = 0 ∧ bk = 0 := by
+  have lv : l = 9 ∧ bl = 0 ∧ k = 9 := by
+    rcases el with corner | linear
+    · exact corner
+    · omega
+  have bkv : bk = 0 := by omega
+  have jv : j = 18 := by omega
+  have iv : i = 16+bj := by
+    rcases ej with corner | linear <;> omega
+  have hv : h = 13+2*bj+bi := by omega
+  exact ⟨lv.1,lv.2.2,jv,iv,hv,lv.2.1,bkv⟩
+
+private theorem upper_h_from_prefix
+    (h g bj bi bh eta : Nat)
+    (_bj : bj ≤ 1) (_bi : bi ≤ 1) (_bh : bh ≤ 1)
+    (_h : h = 13+2*bj+bi)
+    (hq : (h+bh)/10 = eta)
+    (he : h%10+(4+eta) = g)
+    (gc : g = 4 ∨ g = 6 ∨ g = 9) :
+    h = 14 ∧ g = 9 ∧ bj = 0 ∧ bi = 1 ∧ eta = 1 := by
+  have lower : 13 ≤ h := by omega
+  have upper : h ≤ 16 := by omega
+  have hd : h/10 = 1 := by omega
+  have hbd : (h+bh)/10 = 1 := by omega
+  have ve : eta = 1 := hq.symm.trans hbd
+  have hm := Nat.mod_add_div h 10
+  rw [hd] at hm
+  have relation : g+5 = h := by
+    rw [ve] at he
+    omega
+  clear hq he hd hbd hm
+  have vals : g = 9 ∧ bj = 0 ∧ bi = 1 := by
+    rcases gc with four | six | nine <;> omega
+  exact ⟨by omega,vals.1,vals.2.1,vals.2.2,ve⟩
+
+private theorem zero_upper_linear
+    (l k j i bl bk bj bi eta : Nat)
+    (_bl : bl ≤ 1) (_bk : bk ≤ 1) (_bj : bj ≤ 1)
+    (_bi : bi ≤ 1) (_eta : eta ≤ 1)
+    (el : (l = 9 ∧ bl = 0 ∧ k = 9) ∨ 2*l+1+bl = k)
+    (_ek : 2*k+bk = j)
+    (ej : (j = 9 ∧ bj = 0 ∧ i = 9) ∨ 2*j+1+bj = i)
+    (_ei : 2*i+1+bi = (4+9*eta)+20) :
+    l = eta ∧ k = 2+eta ∧ j = 5+2*eta ∧ i = 11+5*eta ∧
+      bl+eta = 1 ∧ bk = 1 ∧ bj = eta ∧ bi+eta = 1 := by
+  have ec : eta = 0 ∨ eta = 1 := by omega
+  have iv : i = 11+5*eta ∧ bi+eta = 1 := by
+    rcases ec with zero | one <;> omega
+  have jv : j = 5+2*eta ∧ bj = eta := by
+    rcases ec with zero | one
+    all_goals rcases ej with corner | linear
+    all_goals omega
+  have kv : k = 2+eta ∧ bk = 1 := by
+    rcases ec with zero | one <;> omega
+  have lv : l = eta ∧ bl+eta = 1 := by
+    rcases ec with zero | one
+    all_goals rcases el with corner | linear
+    all_goals omega
+  exact ⟨lv.1,kv.1,jv.1,iv.1,lv.2,kv.2,jv.2,iv.2⟩
+
 private theorem upper_numbers
     (l k j i h g bl bk bj bi bh eta : Nat)
     (_al : l ≤ 18) (_ak : k ≤ 18) (_aj : j ≤ 18)
@@ -84,27 +202,17 @@ private theorem upper_numbers
     (_ll : 8 ≤ l) (gc : g = 4 ∨ g = 6 ∨ g = 9) :
     l = 9 ∧ k = 9 ∧ j = 18 ∧ i = 16 ∧ h = 14 ∧ g = 9 ∧
       bl = 0 ∧ bk = 0 ∧ bj = 0 ∧ bi = 1 ∧ eta = 1 := by
-  have lc : l = 8 ∨ l = 9 := by omega
-  have vl : l = 9 := by
-    rcases lc with h8 | h9
-    · rw [h8] at el
-      omega
-    · exact h9
-  have bvl : bl = 0 := by omega
-  have vk : k = 9 := by
-    simpa only [vl,bvl,Nat.reduceAdd,Nat.reduceMod] using el.symm
-  have bvk : bk = 0 := by omega
-  have vj : j = 18 := by
-    simpa only [vk,bvk,Nat.reduceAdd,Nat.reduceMod] using ek.symm
-  have vi : i = 16+bj := by
-    rw [vj] at ej
-    omega
-  have vh : h = 13+2*bj+bi := by omega
-  have ve : eta = 1 := by omega
-  have vg : g = 8+2*bj+bi := by omega
-  have vals : g = 9 ∧ bj = 0 ∧ bi = 1 := by
-    rcases gc with g4 | g6 | g9 <;> omega
-  exact ⟨vl,vk,vj,by omega,by omega,vals.1,bvl,bvk,vals.2.1,vals.2.2,ve⟩
+  have ln := upper_emit10 l bl k _bl _ql el
+  have kn := upper_emit00 k bk j _qk ek
+  have jn := upper_emit01 j bj i _aj _bj _qj ej
+  have inn := upper_emit11 i bi h _ai _bi _qi ei
+  have ksum := upper_zero_quotient_bound k bk _qk
+  obtain ⟨vl,vk,vj,vi,vh,bvl,bvk⟩ :=
+    upper_linear_prefix l k j i h bl bk bj bi _ll ksum ln kn jn inn
+  obtain ⟨hv,gv,bjv,biv,ve⟩ :=
+    upper_h_from_prefix h g bj bi bh eta _bj _bi _bh vh _qh eh gc
+  exact ⟨vl,vk,vj,by simpa only [bjv,Nat.add_zero] using vi,
+    hv,gv,bvl,bvk,bjv,biv,ve⟩
 
 /-- All nine original row transitions share the same next tuple. -/
 theorem upper_balance_nine_forces_nine
@@ -237,40 +345,12 @@ private theorem zero_upper_numbers
     (ei : (i+1)%10+(i+bi)%10 = 4+9*eta) :
     l = eta ∧ k = 2+eta ∧ j = 5+2*eta ∧ i = 11+5*eta ∧
       bl+eta = 1 ∧ bk = 1 ∧ bj = eta ∧ bi+eta = 1 := by
-  have ec : eta = 0 ∨ eta = 1 := by omega
-  have idiv : (i+1)/10 = 1 := by omega
-  have ir1 := Nat.mod_add_div (i+1) 10
-  have ir2 := Nat.mod_add_div (i+bi) 10
-  rw [idiv] at ir1
-  rw [_qi] at ir2
-  have iv : i = 11+5*eta ∧ bi+eta = 1 := by
-    rcases ec with e0 | e1 <;> omega
-  have jn9 : j ≠ 9 := by
-    intro hj9
-    have bj0 : bj = 0 := by omega
-    simp only [hj9,bj0,Nat.reduceAdd,Nat.reduceMod] at ej
-    rcases ec with e0 | e1 <;> omega
-  have jl1 : j+1 < 10 := by omega
-  have jlb : j+bj < 10 := by omega
-  rw [Nat.mod_eq_of_lt jl1,Nat.mod_eq_of_lt jlb] at ej
-  have jv : j = 5+2*eta ∧ bj = eta := by
-    rcases ec with e0 | e1 <;> omega
-  have kl0 : k < 10 := by omega
-  have klb : k+bk < 10 := by omega
-  rw [Nat.mod_eq_of_lt kl0,Nat.mod_eq_of_lt klb] at ek
-  have kv : k = 2+eta ∧ bk = 1 := by
-    rcases ec with e0 | e1 <;> omega
-  have ln9 : l ≠ 9 := by
-    intro hl9
-    have bl0 : bl = 0 := by omega
-    simp only [hl9,bl0,Nat.reduceAdd,Nat.reduceMod] at el
-    rcases ec with e0 | e1 <;> omega
-  have ll1 : l+1 < 10 := by omega
-  have llb : l+bl < 10 := by omega
-  rw [Nat.mod_eq_of_lt ll1,Nat.mod_eq_of_lt llb] at el
-  have lv : l = eta ∧ bl+eta = 1 := by
-    rcases ec with e0 | e1 <;> omega
-  exact ⟨lv.1,kv.1,jv.1,iv.1,lv.2,kv.2,jv.2,iv.2⟩
+  have ln := upper_emit10 l bl k _bl _ql el
+  have kn := upper_emit00 k bk j _qk ek
+  have jn := upper_emit10 j bj i _bj _qj ej
+  have inn := upper_emit11 i bi (4+9*eta) _ai _bi _qi ei
+  exact zero_upper_linear l k j i bl bk bj bi eta
+    _bl _bk _bj _bi _eta ln kn jn inn
 
 theorem upper_zero_nine_transports
     (s t : Nat → State) (a : Nat → Nat)

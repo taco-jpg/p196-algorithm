@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroBalanceZeroNext
+#print axioms Direct196Overflow.AZeroBalanceZeroNext.balance_zero_binary_tail_next_cases
+#print axioms Direct196Overflow.AZeroBalanceZeroNext.actual_first_four_has_even_prefix_and_next_cases
