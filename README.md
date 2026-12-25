@@ -1,41 +1,34 @@
-# P196 research verification archive
+# Verified P196 research archive
 
-**P196 remains undecided.** Original196 entry, a First228 witness, 和 physical realization remain unproved.
+This reports-only branch preserves exact research artifacts from the ongoing P196 formalization. The current root snapshot is checkpoint `efab0c793b82040ba553c2edf657b831683a33d1`; its complete original state is [STATE.json](STATE.json). [CURRENT_CHECKPOINT.json](CURRENT_CHECKPOINT.json) identifies the original checkpoint, accepted custody, Query15 result, 和 later preparation records.
 
-Current snapshot: [checkpoint 747e57ed](https://github.com/taco-jpg/p196-algorithm/commit/747e57ed463ad746102af7f4a9100900cbadad95), [STATE.json](STATE.json), 和 [Issue481 dialogue](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8036803738). The existing continuation task follows the newer root checkpoint. Consumed native, query, formatting, 和 intake guards remain authoritative.
+## Current preserved outcomes
 
-## Newly accepted mathematics
-
-| Result | Verified scope | Original evidence |
+| Record | Original status | Archive |
 | --- | --- | --- |
-| EightEight SOURCE02 | The even-start actual column word8,8,17,16,14,9,0,0,0,7 with source inlets0,0,0,1,0,1,0,0,0 is impossible under its finite Fields laws, width, 和 origin margins. Final target inlet is free. | [Run51765578440](https://github.com/taco-jpg/p196-algorithm/actions/runs/51765578440), strict/same-object replay/8 imported audits; [permanent records](https://github.com/taco-jpg/p196-algorithm/tree/eba29c967e3352b7bf07f892e9db00f413c39e12/research/results/d13-eight-eight-source02-run51765578440). |
-| Normalized nine interval | Normalized9,b,2b+1 at an even start,5≤b≤8, forces fourth value≥4b−17 when the SAME right-column values satisfy≤8 then≥10. Width, origin, 和 horizon conditions remain. | [Run51768377334](https://github.com/taco-jpg/p196-algorithm/actions/runs/51768377334), strict/same-object replay/3 imported audits; [permanent records](https://github.com/taco-jpg/p196-algorithm/tree/7a24676decafa0e549672b64b5544dbea63fd7a8/research/results/d13-normalized-nine-run51768377334). |
+| Query15 | One completed computational refinement; 2,969 nodes, 4,773 arrows, one word cut, residual 18-cycle. No rank certificate. | [Result](results/query15/RESULT.json), [terminal guard](results/query15/TERMINAL_GUARD.json), [execution summary](results/query15/EXECUTION_SUMMARY.json) |
+| Original four-history pilot SOURCE02 | All six original targets passed strict build, official same-object replay, 和 27 imported endpoint audits. | [Intake](original-results/original-four-pilot-source02/INTAKE.json), [selected253 context](original-results/original-four-pilot-source02/accepted_context253.json), [output group](original-results/original-four-pilot-source02/accepted_output_group.json) |
+| EightEight monitor plus literal exclusion | Four original targets accepted, 27 imported endpoint audits. | [Intake](original-results/eight-eight-monitor-literal/FULL_INTAKE.json), [selected262 context](original-results/eight-eight-monitor-literal/ACCEPTED_CONTEXT262.json) |
+| Normalized local ports | Two original targets accepted; later support target failed; final target unstarted in that original attempt. | [Partial intake](original-results/normalized-local-ports/FULL_PARTIAL_INTAKE.json), [selected253 context](original-results/normalized-local-ports/ACCEPTED_CONTEXT253.json) |
+| Remaining29 Query13 coverage | Thirteen original targets accepted; Certificate009 subsequently ran out of memory. | [Original partial intake](original-results/remaining29/FULL_PARTIAL_INTAKE.json) |
+| Original Catalog01–04 | Four exact frozen sources prepared for a separate native attempt, eight audits. This preparation record claims no acceptance. | [Preparation](native-preparation/original-four-catalog01-04/PREPARED.json), [final path review](native-preparation/original-four-catalog01-04/FINAL_PATHS.json) |
 
-Earlier accepted FourStep03, Envelope03, Literal18 relaxation certificate, 和 prior proof/failure records remain preserved.
+The two selected253 contexts above contain different module sets. Their full immutable records, original receipts, 和 hashes determine their scope; their counts alone do not identify an interchangeable context.
 
-## Sources awaiting native acceptance
+## Exact sources 和 review records
 
-Source/API peer PASS alone is not theorem acceptance.
+The [Query15 preparation](query-preparation/query15/PREPARED.json) binds its exact program, driver, eleven original inputs, five accepted prerequisites, 和 review records. Its [actual acceptance bundle](query-preparation/query15/ACTUAL_ACCEPTANCE_BUNDLE.json) stays separate from the computational result.
 
-- FullPorts is one of four new targets in original run51772303789, alongside OuterFourSix, OddThree, 和 FourSupport.
-- The exact First228 local-filter composition derives the original NecessaryFilters for the SAME five observations. Its four-history consumer preserves genuine First228, width/origin margins, actual uniform source columns, terminal uniformity, 和 actual four-readout return.
-- Concrete original saved-five entry source94f96d98 has independent peer8f419992/26 checks PASS. Imported finite certificates remove explicit table-certificate hypotheses. The conclusion names an original SeedId with exact observed five-row code 和 original retained arrow. All new certificate imports remain native pending.
-- The sparse original-arrow package preserves2,314 original source IDs 和2,911 original seed associations, including order 和 duplicates. Its13 sources/155 audits were formatted once. Finite block proofs remain pending.
-- Literal18 physical exclusion applies the accepted EightEight obstruction at offsets6–15. Its two endpoints are source/peer PASS, native pending; no entire-SCC exclusion or rank is claimed.
-- The [overlap-aware EightEight monitor source package](https://github.com/taco-jpg/p196-algorithm/tree/f4da34051fe393a50b8e6b8f824b752e6cc1bddd/research/sources/d13-eight-eight-ten-row-monitors-source01) has3 modules/25 audits. State10 records simultaneous prefixes{1,2}; arbitrary saved-state seams remain explicit.
+The [original certificate source index](source-packages/original-four-history-certificate/SOURCE_INDEX.json) preserves the sole formatting result's 42 modules. The [remaining plan](source-packages/original-four-history-certificate/REMAINING_PLAN02.json) excludes the accepted pilot prefix. All 2,314 original four-history IDs, transient rows, 2,911 seed IDs, 和 fixed catalog cases remain in their frozen source data. Final finite coverage assembly still requires its explicit dependencies.
 
-## Preserved failure 和 repair
+New source-only records include [SavedSixSuccessorCoverage](source-candidates/saved-six-successor/MANIFEST.json), [NormalizedSixSupport](source-candidates/normalized-six-support/MANIFEST.json), 和 the reviewed [NormalizedFourSupport SOURCE02 repair](source-candidates/normalized-four-support-source02/MANIFEST.json). Native acceptance must come from their original execution receipts.
 
-Original four-history pilot51770332827 failed strict target0 at the StrongFour decidability instance. Zero new targets were accepted; four later targets were unstarted. Its full failure intake 和 diagnostic are preserved under original-results/original-four-pilot-source01.
+[Helper version 5](research/tools/d13-cloud-custody-helpers-v5.json) is archived as exact source. The prior helper file remains unchanged at its original path.
 
-SOURCE02c5711d64 changes only that instance into eight local constructive leaf decisions followed by conjunction assembly. Every predicate, statement, theorem body, import, option, 和 seven audit names is unchanged. A distinct6-target successor includes the pending generic sparse-arrow interface.
+## Preservation 和 publication boundary
 
-## Computational continuation
+All 185 files from archive head `551c6549a9eb87a27f697f391be5ebc93cca2fcd` are preserved byte-for-byte. Its four refreshed root records are retained under [history/551c6549](history/551c6549); the other 181 files retain their original paths 和 blobs. Existing historical source-status labels remain historical records.
 
-Query14 remains consumed once:2,965 product nodes,4,763 transitions,one removed edge,an18-row residual cycle, 和 no rank. A surviving relaxation cycle is not a physical realization.
+This branch contains zero workflow files. The refresh stages existing Git blobs 和 documentation only. It performs no native activation, old proof replay, graph enumeration, mapper call, support search, formatter invocation, or object decode. Exact staging identities 和 preservation mappings are recorded in [REFRESH_INDEX.json](REFRESH_INDEX.json).
 
-Query15 source preparation is reserved for the new EightEight refinement of that exact returned graph. Invocation count is0. Native monitor acceptance, independent program review, 和 a durable consumed intent precede its sole future execution. No old query, support search, SCC computation, or formatter is to be repeated.
-
-## Preservation
-
-No workflow files are added. All120 earlier files remain unchanged or have exact historical copies under history/875b9812. Current top-level records are refreshed; immutable original source/object/failure identities remain. Native branches 和 permanent archives retain the full evidence.
+The global physical-entry argument, complete successor coverage, 和 final contradiction are not inferred from a surviving cycle or a source-only review. Their precise premises remain in the accepted theorem statements 和 pending finite certificates.

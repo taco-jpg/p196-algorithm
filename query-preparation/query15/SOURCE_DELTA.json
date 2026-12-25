@@ -1,0 +1,398 @@
+{
+  "schema": "p196-query15-exact-source-delta-v1",
+  "status": "SOURCE_ONLY_UNINVOKED",
+  "baseline_program": {
+    "blob": "8d9edf65cbe1471f8fa4383cc7e8e2061e6012e0",
+    "sha256": "9b1e34dd1ee45c38d74a883db5288feb8110989d77e6fbedd1534cb27acd5d7a",
+    "bytes": 53046
+  },
+  "program": {
+    "blob": "0672fb46b7a3295e7bd724a8d9921aa554b68ee0",
+    "sha256": "8b290967b0641e74efceb2b286695db3beddb6e4816919636240c18145977b72",
+    "bytes": 58578
+  },
+  "baseline_driver": {
+    "blob": "376a8c98f527f9e96f5d332d3ad8fb4e8c9d1254",
+    "sha256": "22431ad462042b290db6b9872906aaad7a78c0a79bbd5e895505579884d575c0",
+    "bytes": 2728
+  },
+  "driver": {
+    "blob": "d6e68afacb3b58b28b31e7b682a6c165c504b413",
+    "sha256": "015d616a8eefd2f0e78b01f365db52530bb1df9f2e674d5b787607828ff11ac2",
+    "bytes": 2840
+  },
+  "program_edits": [
+    {
+      "label": "sole new overlap component",
+      "old_text": "function tenRowGapMonitorCore() {\n  \"use strict\";\n  const WORD=Object.freeze([8,12,5,9,0,0,0,7,15,5]);\n  const LOW=Object.freeze([0,0,1,1,0,0,0,1,0]);\n  const need=(b,m)=>{if(!b)throw new Error(m);};\n  const nat=x=>Number.isSafeInteger(x)&&x>=0;\n  const validToken=x=>x&&nat(x.v)&&x.v<=18&&(x.l===0||x.l===1)&&nat(x.p)&&x.p<6;\n  // Exact FiniteTenRowGapMonitor.predicate on offsets0..9.\n  // Only the starting phase is constrained; the target inlet at9 is free.\n  function predicate(j,x){\n    need(nat(j)&&j<10&&validToken(x),\"ten-row predicate domain\");\n    return x.v===WORD[j]&&(j!==0||x.p%2===0)&&(j===9||x.l===LOW[j]);\n  }\n  // Fin14 carrier:0 is empty,1..9 are proper prefix lengths,\n  // and unused states10..13 decode to empty.\n  function decode(q,k){\n    need(nat(q)&&q<14&&nat(k),\"ten-row decoder domain\");\n    return k>0&&k<10&&k===q;\n  }\n  function step(q,x){\n    need(nat(q)&&q<14&&validToken(x),\"ten-row transition domain\");\n    const hit=q===9&&predicate(9,x)?1:0;\n    const next=predicate(0,x)?1:(q>0&&q<9&&predicate(q,x)?q+1:0);\n    return{next,hit};\n  }\n  function direct(tokens){\n    need(Array.isArray(tokens)&&tokens.length===10&&tokens.every(validToken),\"direct ten-row domain\");\n    return tokens.every((x,j)=>predicate(j,x))?1:0;\n  }\n  function scan(tokens,initial=0){\n    need(Array.isArray(tokens)&&nat(initial)&&initial<14,\"ten-row scan domain\");\n    let q=initial;\n    for(let i=0;i<tokens.length;i++){\n      const s=step(q,tokens[i]);\n      if(s.hit)return{hit_at:i,hit:1,state:s.next};\n      q=s.next;\n    }\n    return{hit_at:-1,hit:0,state:q};\n  }\n  // Defined here for the single reviewed invocation; never called in preparation.\n  function checkEncoding(){\n    let transitions=0,decoderIdentities=0,rejectionIdentities=0,unusedStates=0;\n    for(let q=0;q<14;q++)for(let v=0;v<19;v++)for(let l=0;l<2;l++)for(let p=0;p<6;p++){\n      const x={v,l,p},s=step(q,x);transitions++;\n      need(s.next>=0&&s.next<=9,\"all outputs are live\");\n      for(let k=0;k<=10;k++){\n        const logical=k>0&&k<10&&predicate(k-1,x)&&(k===1||decode(q,k-1));\n        need(decode(s.next,k)===logical,\"exact all-prefix decoder step\");\n        decoderIdentities++;\n      }\n      need(Boolean(s.hit)===(decode(q,9)&&predicate(9,x)),\"exact ten-row rejection\");\n      rejectionIdentities++;\n    }\n    for(let k=0;k<=10;k++)need(!decode(0,k),\"empty reset\");\n    for(let q=10;q<14;q++)for(let k=0;k<=10;k++){need(!decode(q,k),\"unused state decodes empty\");unusedStates++;}\n    return{transitions,decoderIdentities,rejectionIdentities,unusedStates,emptyReset:true};\n  }\n  return Object.freeze({WORD,LOW,predicate,decode,step,direct,scan,checkEncoding});\n}\n\nfunction seventeenTenRowGapMonitorCore() {\n  \"use strict\";\n  // Definitions only. Transition semantics delegate to the exact old Core10.\n  const base=tenRowGapMonitorCore();\n  const WORD=Object.freeze([17,12,5,9,0,0,0,7,15,5]),LOW=base.LOW;\n  const need=(b,m)=>{if(!b)throw new Error(m);};\n  const nat=x=>Number.isSafeInteger(x)&&x>=0;\n  const validToken=x=>x&&nat(x.v)&&x.v<=18&&(x.l===0||x.l===1)&&nat(x.p)&&x.p<6;\n  function swapToken(x){\n    need(validToken(x),\"seventeen token domain\");\n    return{v:x.v===8?17:x.v===17?8:x.v,l:x.l,p:x.p};\n  }\n  function predicate(j,x){return base.predicate(j,swapToken(x));}\n  function decode(q,k){return base.decode(q,k);}\n  function step(q,x){return base.step(q,swapToken(x));}\n  function direct(tokens){\n    need(Array.isArray(tokens)&&tokens.length===10,\"direct seventeen word domain\");\n    return base.direct(tokens.map(swapToken));\n  }\n  function scan(tokens,initial=0){\n    need(Array.isArray(tokens),\"seventeen scan domain\");\n    return base.scan(tokens.map(swapToken),initial);\n  }\n  // Evaluated only during the future sole reviewed invocation.\n  function checkEncoding(){\n    let transitions=0,decoderIdentities=0,rejectionIdentities=0,unusedStates=0;\n    for(let q=0;q<14;q++)for(let v=0;v<19;v++)for(let l=0;l<2;l++)for(let p=0;p<6;p++){\n      const x={v,l,p},s=step(q,x);transitions++;\n      need(s.next>=0&&s.next<=9,\"all outputs are live\");\n      for(let k=0;k<=10;k++){\n        const logical=k>0&&k<10&&predicate(k-1,x)&&(k===1||decode(q,k-1));\n        need(decode(s.next,k)===logical,\"transported all-prefix decoder step\");\n        decoderIdentities++;\n      }\n      need(Boolean(s.hit)===(decode(q,9)&&predicate(9,x)),\"transported ten-row rejection\");\n      rejectionIdentities++;\n    }\n    for(let k=0;k<=10;k++)need(!decode(0,k),\"empty reset\");\n    for(let q=10;q<14;q++)for(let k=0;k<=10;k++){need(!decode(q,k),\"unused state decodes empty\");unusedStates++;}\n    return{transitions,decoderIdentities,rejectionIdentities,unusedStates,emptyReset:true};\n  }\n  return Object.freeze({WORD,LOW,predicate,decode,step,direct,scan,checkEncoding});\n}\n\n",
+      "new_text": "function eightEightTenRowGapMonitorCore() {\n  \"use strict\";\n  const WORD=Object.freeze([8,8,17,16,14,9,0,0,0,7]);\n  const LOW=Object.freeze([0,0,0,1,0,1,0,0,0]);\n  const need=(b,m)=>{if(!b)throw new Error(m);};\n  const nat=x=>Number.isSafeInteger(x)&&x>=0;\n  const validToken=x=>x&&nat(x.v)&&x.v<=18&&(x.l===0||x.l===1)&&nat(x.p)&&x.p<6;\n  // Exact FiniteEightEightTenRowGapMonitor.predicate.\n  // Only offset0 requires even phase. The tenth-row inlet is free.\n  function predicate(j,x){\n    need(nat(j)&&j<10&&validToken(x),\"eight-eight predicate domain\");\n    return x.v===WORD[j]&&(j!==0||x.p%2===0)&&(j===9||x.l===LOW[j]);\n  }\n  // Fin14:0 is empty,1..9 are singleton proper prefixes,\n  // 10 is the simultaneous set{1,2}, and11..13 decode to empty.\n  function decode(q,k){\n    need(nat(q)&&q<14&&nat(k),\"eight-eight decoder domain\");\n    return k>0&&k<10&&(k===q||(q===10&&(k===1||k===2)));\n  }\n  function step(q,x){\n    need(nat(q)&&q<14&&validToken(x),\"eight-eight transition domain\");\n    const hit=q===9&&predicate(9,x)?1:0;\n    let next=0;\n    if(predicate(0,x))next=q===1||q===10?10:1;\n    else if(q===10){\n      if(predicate(1,x))next=2;\n      else if(predicate(2,x))next=3;\n    }else if(q>0&&q<9&&predicate(q,x))next=q+1;\n    return{next,hit};\n  }\n  function direct(tokens){\n    need(Array.isArray(tokens)&&tokens.length===10&&tokens.every(validToken),\"direct eight-eight domain\");\n    return tokens.every((x,j)=>predicate(j,x))?1:0;\n  }\n  function scan(tokens,initial=0){\n    need(Array.isArray(tokens)&&nat(initial)&&initial<14,\"eight-eight scan domain\");\n    let q=initial;\n    for(let i=0;i<tokens.length;i++){\n      const s=step(q,tokens[i]);\n      if(s.hit)return{hit_at:i,hit:1,state:s.next};\n      q=s.next;\n    }\n    return{hit_at:-1,hit:0,state:q};\n  }\n  // Definitions only during preparation; checked inside the sole future body.\n  function checkEncoding(){\n    let transitions=0,decoderIdentities=0,rejectionIdentities=0,unusedStates=0;\n    for(let q=0;q<14;q++)for(let v=0;v<19;v++)for(let l=0;l<2;l++)for(let p=0;p<6;p++){\n      const x={v,l,p},s=step(q,x);transitions++;\n      need(s.next>=0&&s.next<=10,\"all outputs are live\");\n      for(let k=0;k<=10;k++){\n        const logical=k>0&&k<10&&predicate(k-1,x)&&(k===1||decode(q,k-1));\n        need(decode(s.next,k)===logical,\"exact all-overlap decoder step\");\n        decoderIdentities++;\n      }\n      need(Boolean(s.hit)===(decode(q,9)&&predicate(9,x)),\"exact eight-eight rejection\");\n      rejectionIdentities++;\n    }\n    for(let k=0;k<=10;k++)need(!decode(0,k),\"empty reset\");\n    for(let q=11;q<14;q++)for(let k=0;k<=10;k++){need(!decode(q,k),\"unused state decodes empty\");unusedStates++;}\n    for(let k=0;k<=10;k++)need(decode(10,k)===(k===1||k===2),\"state10 retains both overlaps\");\n    return{transitions,decoderIdentities,rejectionIdentities,unusedStates,emptyReset:true,overlapState10:[1,2]};\n  }\n  return Object.freeze({WORD,LOW,predicate,decode,step,direct,scan,checkEncoding});\n}\n\n"
+    },
+    {
+      "label": "new factory name",
+      "old_text": "function savedThirteenthSeventeenTenRowModule(){",
+      "new_text": "function savedFourteenthEightEightTenRowModule(){"
+    },
+    {
+      "label": "exact returned Query14 input",
+      "old_text": "const PARENT13={\"blob\":\"6ed4540cea8d64ebe398c75e007e1032e61d12d4\",\"sha256\":\"f895079f7b14c7ce1b6798269b7e464c7a95374bf86b88a72dad7fbe225b3a42\",\"bytes\":1006843,\"nodes\":2961,\"edges\":4753};",
+      "new_text": "const PARENT13={\"blob\":\"6ed4540cea8d64ebe398c75e007e1032e61d12d4\",\"sha256\":\"f895079f7b14c7ce1b6798269b7e464c7a95374bf86b88a72dad7fbe225b3a42\",\"bytes\":1006843,\"nodes\":2961,\"edges\":4753};\nconst PARENT14={\"blob\":\"c06d261b044ca8065669f2c8d7f2b95441fc44b5\",\"sha256\":\"9ed8dd1df013dd0fcfb5a927920c3167ed4f655d83f87fc2d3f1b294dcdba36e\",\"bytes\":1092197,\"nodes\":2965,\"edges\":4763};"
+    },
+    {
+      "label": "five exact prerequisite sources",
+      "old_text": "const SOURCES=[{\"module\":\"P196.UniformSixRelaxationProbe.EvenSeventeenTwelveLowZeroTurn\",\"source_blob\":\"62352fb3293ee2ac70e7d224ea31f7d89d941dee\",\"source_sha256\":\"38f732ca992273513731a3490b7057cb65d30beef1669f02cff6aff561a0c738\",\"source_bytes\":9214,\"endpoints\":[\"UniformSixRelaxationProbe.EvenSeventeenTwelveLowZeroTurn.seventeen_reduction_rules\",\"UniformSixRelaxationProbe.EvenSeventeenTwelveLowZeroTurn.seventeen_stencil_excluded\",\"UniformSixRelaxationProbe.EvenSeventeenTwelveLowZeroTurn.no_even_seventeen_twelve_five_nine_zero_zero_zero_seven_fifteen_five\",\"UniformSixRelaxationProbe.EvenSeventeenTwelveLowZeroTurn.first228_no_even_seventeen_twelve_five_nine_zero_zero_zero_seven_fifteen_five\"]},{\"module\":\"P196.UniformSixRelaxationProbe.FiniteSeventeenTenRowGapMonitor\",\"source_blob\":\"90d792daa2889bb3871ba65021e01131c31ec9d0\",\"source_sha256\":\"074cc89053ea6850ccdfcdd66a1afdba2546bf6f98ab5d2e454ae2ba5da951b6\",\"source_bytes\":6216,\"endpoints\":[\"UniformSixRelaxationProbe.FiniteSeventeenTenRowGapMonitor.predicate_iff\",\"UniformSixRelaxationProbe.FiniteSeventeenTenRowGapMonitor.decode_step\",\"UniformSixRelaxationProbe.FiniteSeventeenTenRowGapMonitor.monitorOK_iff\",\"UniformSixRelaxationProbe.FiniteSeventeenTenRowGapMonitor.family_predicate_iff\",\"UniformSixRelaxationProbe.FiniteSeventeenTenRowGapMonitor.packed_decode_step\",\"UniformSixRelaxationProbe.FiniteSeventeenTenRowGapMonitor.packed_monitorOK_iff\",\"UniformSixRelaxationProbe.FiniteSeventeenTenRowGapMonitor.packed_scan_noWord_admissible\",\"UniformSixRelaxationProbe.FiniteSeventeenTenRowGapMonitor.packed_path_excludes_word\"]},{\"module\":\"P196.UniformSixRelaxationProbe.FinitePhysicalSeventeenTenRowGapMonitor\",\"source_blob\":\"474723b96993337302e18da1a8465e5a21d02b5f\",\"source_sha256\":\"69a043544cd2fa2c864370cc8c5ad19a0e54da3aa021f69d5881ed1e8aebe814\",\"source_bytes\":6692,\"endpoints\":[\"UniformSixRelaxationProbe.FinitePhysicalSeventeenTenRowGapMonitor.fields_no_ten_row_word\",\"UniformSixRelaxationProbe.FinitePhysicalSeventeenTenRowGapMonitor.fields_packed_monitorOK\",\"UniformSixRelaxationProbe.FinitePhysicalSeventeenTenRowGapMonitor.first228_packed_monitorOK\"]},{\"module\":\"P196.UniformSixRelaxationProbe.TenRowGapProductCycle\",\"source_blob\":\"58d68773c48b4e4d06ee3b0688bf51bcf7b9d8c8\",\"source_sha256\":\"e881edf9fdaee77e96050858a234f42b9d1092671ba080df7f84feb9f009ba5f\",\"source_bytes\":24995,\"endpoints\":[\"UniformSixRelaxationProbe.TenRowGapProductCycle.infinite_no_ten_row_gap\",\"UniformSixRelaxationProbe.TenRowGapProductCycle.literal_certificate\",\"UniformSixRelaxationProbe.TenRowGapProductCycle.infinite_certificate\",\"UniformSixRelaxationProbe.TenRowGapProductCycle.infinite_recorded_inlets\",\"UniformSixRelaxationProbe.TenRowGapProductCycle.infinite_row_bindings\",\"UniformSixRelaxationProbe.TenRowGapProductCycle.infinite_monitor_steps\",\"UniformSixRelaxationProbe.TenRowGapProductCycle.cycle_periodic\",\"UniformSixRelaxationProbe.TenRowGapProductCycle.recurrent_nonreference\",\"UniformSixRelaxationProbe.TenRowGapProductCycle.recurrent_relaxation_witness\"]},{\"module\":\"P196.UniformSixRelaxationProbe.FiniteNormalizedSeventeenTenRowGapMonitor\",\"source_blob\":\"c60b7f83f3645763a4fb7c7dd53e5329f469cdce\",\"source_sha256\":\"2392730c94de51d35a49bed88bb83c1c2be0f89c0a93172367c71b2813a998ef\",\"source_bytes\":12247,\"endpoints\":[\"UniformSixRelaxationProbe.FiniteNormalizedSeventeenTenRowGapMonitor.normalized_deep_rules\",\"UniformSixRelaxationProbe.FiniteNormalizedSeventeenTenRowGapMonitor.normalized_eight_stencil_excluded\",\"UniformSixRelaxationProbe.FiniteNormalizedSeventeenTenRowGapMonitor.normalized_seventeen_stencil_excluded\",\"UniformSixRelaxationProbe.FiniteNormalizedSeventeenTenRowGapMonitor.fields_no_normalized_ten_row_word\",\"UniformSixRelaxationProbe.FiniteNormalizedSeventeenTenRowGapMonitor.fields_normalized_packed_monitorOK\",\"UniformSixRelaxationProbe.FiniteNormalizedSeventeenTenRowGapMonitor.first228_normalized_packed_monitorOK\"]}];",
+      "new_text": "const SOURCES=[{\"module\":\"P196.UniformSixRelaxationProbe.EvenEightEightSeventeenTurn\",\"source_blob\":\"6e06daadcf458deb3729aec2030d4a05aad3baf8\",\"source_sha256\":\"afa57514381af3759c64d4dad7d8bf8010d5136853c53bfd4b25a49889d34814\",\"source_bytes\":38854,\"endpoints\":[\"UniformSixRelaxationProbe.EvenEightEightSeventeenTurn.stencil_excluded\",\"UniformSixRelaxationProbe.EvenEightEightSeventeenTurn.complement_rules\",\"UniformSixRelaxationProbe.EvenEightEightSeventeenTurn.normalized_rules\",\"UniformSixRelaxationProbe.EvenEightEightSeventeenTurn.fields_rules\",\"UniformSixRelaxationProbe.EvenEightEightSeventeenTurn.no_even_eight_eight_seventeen_sixteen_fourteen_nine_zero_zero_zero_seven\",\"UniformSixRelaxationProbe.EvenEightEightSeventeenTurn.first228_no_even_eight_eight_seventeen_sixteen_fourteen_nine_zero_zero_zero_seven\",\"UniformSixRelaxationProbe.EvenEightEightSeventeenTurn.fields_normalized_no_even_eight_eight_seventeen_sixteen_fourteen_nine_zero_zero_zero_seven\",\"UniformSixRelaxationProbe.EvenEightEightSeventeenTurn.first228_normalized_no_even_eight_eight_seventeen_sixteen_fourteen_nine_zero_zero_zero_seven\"]},{\"module\":\"P196.UniformSixRelaxationProbe.FiniteEightEightTenRowGapMonitor\",\"source_blob\":\"dd197157c28c004bf51087a3f5af4c9b04df1375\",\"source_sha256\":\"4838e2e27dc589bbb28daf7eec3ede7453dc172428057ed8e4f4526a8082bdff\",\"source_bytes\":8389,\"endpoints\":[\"UniformSixRelaxationProbe.FiniteEightEightTenRowGapMonitor.decode_reset\",\"UniformSixRelaxationProbe.FiniteEightEightTenRowGapMonitor.decode_step\",\"UniformSixRelaxationProbe.FiniteEightEightTenRowGapMonitor.monitorOK_iff\",\"UniformSixRelaxationProbe.FiniteEightEightTenRowGapMonitor.delta_live\",\"UniformSixRelaxationProbe.FiniteEightEightTenRowGapMonitor.unused_decode_empty\",\"UniformSixRelaxationProbe.FiniteEightEightTenRowGapMonitor.scan_decode_active\",\"UniformSixRelaxationProbe.FiniteEightEightTenRowGapMonitor.packed_decode_reset\",\"UniformSixRelaxationProbe.FiniteEightEightTenRowGapMonitor.packed_decode_step\",\"UniformSixRelaxationProbe.FiniteEightEightTenRowGapMonitor.packed_monitorOK_iff\",\"UniformSixRelaxationProbe.FiniteEightEightTenRowGapMonitor.packed_scan_noWord_admissible\",\"UniformSixRelaxationProbe.FiniteEightEightTenRowGapMonitor.packed_path_excludes_word\"]},{\"module\":\"P196.UniformSixRelaxationProbe.FinitePhysicalEightEightTenRowGapMonitor\",\"source_blob\":\"ef0a11c904f08aceb7a65c35a1cbd72ce8067e30\",\"source_sha256\":\"3f1933f2382c2914c8e90fa1b9adcbd7e36f46e80ce5499010015eea0f2672aa\",\"source_bytes\":8919,\"endpoints\":[\"UniformSixRelaxationProbe.FinitePhysicalEightEightTenRowGapMonitor.fields_no_normalized_ten_row_word\",\"UniformSixRelaxationProbe.FinitePhysicalEightEightTenRowGapMonitor.fields_normalized_packed_monitorOK\",\"UniformSixRelaxationProbe.FinitePhysicalEightEightTenRowGapMonitor.first228_normalized_packed_monitorOK\",\"UniformSixRelaxationProbe.FinitePhysicalEightEightTenRowGapMonitor.fields_no_ten_row_word\",\"UniformSixRelaxationProbe.FinitePhysicalEightEightTenRowGapMonitor.fields_packed_monitorOK\",\"UniformSixRelaxationProbe.FinitePhysicalEightEightTenRowGapMonitor.first228_packed_monitorOK\"]},{\"module\":\"P196.UniformSixRelaxationProbe.SeventeenTenRowGapProductCycle\",\"source_blob\":\"d6672a32360d53caa99b74432b604ee7767ccbfb\",\"source_sha256\":\"53a942ac5669eb25b77ed2f4c22041ba956a8fe9ae8e7d5397179c33258b6b6a\",\"source_bytes\":30429,\"endpoints\":[\"UniformSixRelaxationProbe.SeventeenTenRowGapProductCycle.infinite_no_seventeen_ten_row_gap\",\"UniformSixRelaxationProbe.SeventeenTenRowGapProductCycle.infinite_no_ten_row_gap\",\"UniformSixRelaxationProbe.SeventeenTenRowGapProductCycle.literal_certificate\",\"UniformSixRelaxationProbe.SeventeenTenRowGapProductCycle.infinite_certificate\",\"UniformSixRelaxationProbe.SeventeenTenRowGapProductCycle.infinite_recorded_inlets\",\"UniformSixRelaxationProbe.SeventeenTenRowGapProductCycle.infinite_row_bindings\",\"UniformSixRelaxationProbe.SeventeenTenRowGapProductCycle.infinite_monitor_steps\",\"UniformSixRelaxationProbe.SeventeenTenRowGapProductCycle.cycle_periodic\",\"UniformSixRelaxationProbe.SeventeenTenRowGapProductCycle.recurrent_nonreference\",\"UniformSixRelaxationProbe.SeventeenTenRowGapProductCycle.recurrent_relaxation_witness\"]},{\"module\":\"P196.UniformSixRelaxationProbe.FiniteEncodedEightEightTenRowGapMonitor\",\"source_blob\":\"855018c8439830baa7f5b30f09083ffd1ee490a3\",\"source_sha256\":\"a6d0bca2167ee3c54be02184945db3bbaadb5cd88491a5fe1cf1be061e6187c0\",\"source_bytes\":8115,\"endpoints\":[\"UniformSixRelaxationProbe.FiniteEncodedEightEightTenRowGapMonitor.code_family_predicate\",\"UniformSixRelaxationProbe.FiniteEncodedEightEightTenRowGapMonitor.code_decode_step\",\"UniformSixRelaxationProbe.FiniteEncodedEightEightTenRowGapMonitor.code_monitorOK_iff\",\"UniformSixRelaxationProbe.FiniteEncodedEightEightTenRowGapMonitor.code_path_excludes_word\",\"UniformSixRelaxationProbe.FiniteEncodedEightEightTenRowGapMonitor.fields_code_packed_monitorOK\",\"UniformSixRelaxationProbe.FiniteEncodedEightEightTenRowGapMonitor.first228_code_packed_monitorOK\",\"UniformSixRelaxationProbe.FiniteEncodedEightEightTenRowGapMonitor.fields_normalized_code_packed_monitorOK\",\"UniformSixRelaxationProbe.FiniteEncodedEightEightTenRowGapMonitor.first228_normalized_code_packed_monitorOK\"]}];"
+    },
+    {
+      "label": "fixed parent-scaled limits",
+      "old_text": "const LIMIT=Object.freeze({nodes:23688,edges:38024,transitions:38024,overall_ms:55000,result_bytes:16777216});",
+      "new_text": "const LIMIT=Object.freeze({nodes:23720,edges:38104,transitions:38104,overall_ms:55000,result_bytes:16777216});"
+    },
+    {
+      "label": "new parent cardinality",
+      "old_text": "B=2946,N=2957,N13=2961,RADIX=14,CODES=2744;",
+      "new_text": "B=2946,N=2957,N13=2961,N14=2965,RADIX=14,CODES=2744;"
+    },
+    {
+      "label": "new read-only parent mapper",
+      "old_text": "function accept(bundle){",
+      "new_text": "function mapFourteenthInputs(raws){\n need(Array.isArray(raws)&&raws.length===11,\"ten inherited inputs and exact fourteenth parent\");\n const prior=mapThirteenthInputs(raws.slice(0,10)),raw=raws[10];\n need(typeof raw===\"string\"&&bytes(raw)===PARENT14.bytes&&sha256Utf8(raw)===PARENT14.sha256,\"exact fourteenth raw bytes\");\n const parent=JSON.parse(raw),g=parent.graph;\n need(parent.schema===\"p196-saved-thirteenth-seventeen-ten-row-product-v1\"&&parent.status===\"COMPLETE_COMPUTATIONAL_ONLY_PENDING_LEAN\",\"completed fourteenth schema\");\n need(parent.product_nodes===N14&&parent.remaining_product_transitions===PARENT14.edges,\"exact fourteenth counts\");\n need(same(g.node_fields,[\"thirteenth_parent_id\",\"seventeen_ten_row_prefix_code\"])&&same(g.parent_graph,prior.g),\"entire exact thirteenth graph\");\n need(g.all_parent_ids_preserved===true&&g.original_numeric_ids_are_canonical_seed_ids===true,\"old fourteenth canonical parent preservation\");\n need(g.nodes.length===N14&&g.adjacency.length===N14,\"fourteenth payload size\");\n need(g.seed_product_ids_in_parent_order.length===N13&&g.seed_product_ids_in_parent_order.every((x,i)=>x===i),\"original fourteenth canonical seed IDs\");\n const keys=new Set();\n const base=g.nodes.map((n,i)=>{\n  need(Array.isArray(n)&&n.length===2&&nat(n[0])&&n[0]<N13&&nat(n[1])&&n[1]<CODES,\"saved seventeen monitor and parent domain\");\n  const key=n[0]*CODES+n[1];need(!keys.has(key),\"distinct saved fourteenth contexts\");keys.add(key);\n  if(i<N13)need(n[0]===i,\"all old thirteenth parent IDs preserved\");\n  return prior.base[n[0]];\n });\n let edges=0;\n for(let u=0;u<N14;u++){\n  need(Array.isArray(g.adjacency[u])&&new Set(g.adjacency[u]).size===g.adjacency[u].length,\"fourteenth unique saved arrows\");\n  edges+=g.adjacency[u].length;\n  for(const v of g.adjacency[u]){\n   need(nat(v)&&v<N14&&prior.g.adjacency[g.nodes[u][0]].includes(g.nodes[v][0]),\"fourteenth exact retained thirteenth edge\");\n   for(let j=0;j<4;j++)need(base[u].path[j+1]===base[v].path[j],\"fourteenth exact five-row overlap\");\n   need(prior.rows[base[v].path[4]].p===(prior.rows[base[u].path[4]].p+1)%6,\"fourteenth phase seam\");\n  }\n }\n need(edges===PARENT14.edges,\"exact4763 retained parent arrows\");\n need(parent.inherited_linked_cases.case_count===1776&&same(parent.inherited_linked_cases.source,CURRENT),\"unchanged linked provenance through fourteenth parent\");\n return{...prior,thirteenth:prior.parent,parent,g,base};\n}\nfunction accept(bundle){"
+    },
+    {
+      "label": "all-overlap synthetic control",
+      "old_text": " need(mon.WORD[0]===17&&mon.WORD.slice(1).every(x=>x!==17),\"unique starting coefficient\");",
+      "new_text": " need(same(mon.WORD.flatMap((x,j)=>x===8?[j]:[]),[0,1]),\"the two initial eight offsets are retained\");\n let overlap=mon.step(0,{v:8,l:0,p:0});need(overlap.next===1&&!overlap.hit,\"first eligible eight\");\n overlap=mon.step(overlap.next,{v:8,l:0,p:0});need(overlap.next===10&&!overlap.hit,\"simultaneous lengths1 and2\");\n overlap=mon.step(overlap.next,{v:8,l:0,p:0});need(overlap.next===10&&!overlap.hit,\"repeated eligible eight overlap\");\n overlap=mon.step(overlap.next,{v:8,l:0,p:1});need(overlap.next===2&&!overlap.hit,\"odd eight extends length1 without reset\");\n overlap=mon.step(overlap.next,{v:17,l:0,p:2});need(overlap.next===3&&!overlap.hit,\"overlap continuation to length3\");"
+    },
+    {
+      "label": "new one-shot body name",
+      "old_text": "need(!consumed,\"query14 already consumed\");consumed=true;",
+      "new_text": "need(!consumed,\"query15 already consumed\");consumed=true;"
+    },
+    {
+      "label": "new mapper invocation",
+      "old_text": "const accepted=accept(bundle),ctx=mapThirteenthInputs(raws),",
+      "new_text": "const accepted=accept(bundle),ctx=mapFourteenthInputs(raws),"
+    },
+    {
+      "label": "new deadline label",
+      "old_text": "\"fixed query14 deadline\"",
+      "new_text": "\"fixed query15 deadline\""
+    },
+    {
+      "label": "new monitor invocation",
+      "old_text": "const mon=seventeenTenRowGapMonitorCore(),controls=syntheticControls(mon);",
+      "new_text": "const mon=eightEightTenRowGapMonitorCore(),controls=syntheticControls(mon);"
+    },
+    {
+      "label": "live overlap state in compatibility",
+      "old_text": "Array.from(found).every(q=>q>=0&&q<=9)",
+      "new_text": "Array.from(found).every(q=>q>=0&&q<=10)"
+    },
+    {
+      "label": "long prefix excludes overlap encoding",
+      "old_text": "const long=Array.from(found).filter(q=>q>=6);",
+      "new_text": "const long=Array.from(found).filter(q=>q>=6&&q<=9);"
+    },
+    {
+      "label": "canonical short overlap allowed",
+      "old_text": "!reset.hit&&reset.state<=5&&found.has(reset.state)",
+      "new_text": "!reset.hit&&(reset.state<=5||reset.state===10)&&found.has(reset.state)"
+    },
+    {
+      "label": "copy count on exact new parent",
+      "old_text": "copies=Array(N13).fill(0);",
+      "new_text": "copies=Array(N14).fill(0);"
+    },
+    {
+      "label": "new product parent domain",
+      "old_text": "need(nat(p)&&p<N13&&nat(code)&&code<CODES,\"product coordinates\");",
+      "new_text": "need(nat(p)&&p<N14&&nat(code)&&code<CODES,\"product coordinates\");"
+    },
+    {
+      "label": "all active prefix parity",
+      "old_text": "   need(qs[c]===0||last.p%2===(qs[c]-1)%2,\"actual even-start prefix parity\");",
+      "new_text": "   for(let k=1;k<10;k++)if(mon.decode(qs[c],k))need(last.p%2===(k-1)%2,\"every active prefix has its actual even start\");"
+    },
+    {
+      "label": "seed all new parent IDs",
+      "old_text": "for(let p=0;p<N13;p++){\n  const qs=COL.map",
+      "new_text": "for(let p=0;p<N14;p++){\n  const qs=COL.map"
+    },
+    {
+      "label": "new retained parent label",
+      "old_text": "\"every edge retains exact query13 arrow\"",
+      "new_text": "\"every edge retains exact query14 arrow\""
+    },
+    {
+      "label": "exact returned eighteen-cycle and nonzero uniform control",
+      "old_text": " stage=\"saved_controls\";\n const oldCycle=parent.analysis.cycle;\n const expectedFields=[\"product_id\",\"twelfth_parent_id\",\"eleventh_parent_id\",\"tenth_parent_id\",\"ninth_parent_id\",\"dense_base_id\",\"original_base_id\",\"p\",\"w\",\"z\",\"x\",\"b\",\"low_z\",\"low_x\",\"high_w\",\"high_z\",\"high_x\",\"high_tail_prefix_code\",\"eight_word_prefix_code\",\"ten_row_gap_prefix_code\"];\n need(oldCycle&&oldCycle.length===12&&oldCycle.rows.length===12&&same(oldCycle.row_fields,expectedFields),\"exact saved query13 cycle schema\");\n const oldIds=oldCycle.rows.map(r=>r[0]),oldDense=oldCycle.rows.map(r=>r[5]);\n need(same(oldIds,[2,2929,1178,1963,2447,2605,601,917,1755,2069,2235,2738]),\"exact query13 cycle IDs\");\n need(same(oldDense,[127,139,26,49,89,107,114,148,0,41,60,100]),\"exact query13 dense rows\");\n for(let i=0;i<12;i++){\n  const p=oldIds[i],next=oldIds[(i+1)%12],r=oldCycle.rows[i],d=oldDense[i],x=rows[d];\n  const q12=g.nodes[p][0],q11=g.parent_graph.nodes[q12][0],q10=g.parent_graph.parent_graph.nodes[q11][0],old=g.parent_graph.parent_graph.parent_graph.nodes[q10];\n  need(base[p].path[4]===d&&q12===r[1]&&q11===r[2]&&q10===r[3]&&old[0]===r[4]&&old[1]===r[17]&&g.parent_graph.nodes[q12][1]===r[18]&&g.nodes[p][1]===r[19],\"saved complete parent contexts\");\n  need(same(r.slice(6,17),[input.original_ids[d],x.p,x.w,x.z,x.x,x.b,lows[d][1],lows[d][2],...highs[d]]),\"saved exact labels and actual ports\");\n  need(g.adjacency[p].includes(next),\"saved exact closing edge\");\n  for(let j=0;j<5;j++)need(base[p].path[j]===oldDense[((i-4+j)%12+12)%12],\"saved original five-row wraps\");\n }\n const oldMasks=oldDense.map((_,i)=>wordMask(Array.from({length:10},(_,j)=>oldDense[(i+j)%12])));\n need(oldMasks[4]===1&&oldMasks.every((m,i)=>i===4||m===0),\"only the exact phase2 w ten-row window is forbidden\");\n const oldRotations=[];\n for(let rotation=0;rotation<12;rotation++){\n  const p=oldIds[rotation];let qs=unpack(nodes[seed[p]][1]),history=base[p].path.slice(),rejection=null;\n  for(let step=1;step<=21;step++){\n   const p0=oldIds[(rotation+step-1)%12],p1=oldIds[(rotation+step)%12];\n   need(g.adjacency[p0].includes(p1),\"rotated actual parent edge\");\n   const d=base[p1].path[4];history.push(d);const out=qs.map((q,c)=>mon.step(q,token(d,c)));\n   let mask=0;for(let c=0;c<3;c++)if(out[c].hit)mask|=1<<c;\n   if(mask){need(history.length>=10&&wordMask(history.slice(-10))===mask,\"rotated full ten-row rejection\");rejection={rotation,appended_rows:step,column_mask:mask,dense_word:history.slice(-10)};break;}\n   qs=out.map(x=>x.next);\n  }\n  need(rejection!==null,\"all saved-cycle rotations rejected\");oldRotations.push(rejection);\n }\n const uniformParent=parent.controls.uniform_reference_six_cycle_product_ids;\n need(same(uniformParent,[70,827,1445,2122,2417,2784]),\"exact inherited uniform cycle\");\n const uniformProduct=uniformParent.map(p=>seed[p]);\n for(let i=0;i<6;i++){\n  const p=uniformParent[i],r=rows[base[p].path[4]],q=uniformProduct[i],v=uniformProduct[(i+1)%6];\n  need(r.w===U[r.p]&&r.z===U[r.p]&&r.x===U[r.p],\"uniform reference labels\");\n  need(unpack(nodes[q][1]).every(k=>k===0),\"uniform sequence never starts seventeen\");\n  need(adj[q].includes(v),\"uniform original seam retained\");\n  need(wordMask(Array.from({length:10},(_,j)=>base[uniformParent[(i+j)%6]].path[4]))===0,\"uniform ten-row windows retained\");\n }\n",
+      "new_text": " stage=\"saved_controls\";\n const oldCycle=parent.analysis.cycle;\n const expectedFields=[\"product_id\",\"thirteenth_parent_id\",\"twelfth_parent_id\",\"eleventh_parent_id\",\"tenth_parent_id\",\"ninth_parent_id\",\"dense_base_id\",\"original_base_id\",\"p\",\"w\",\"z\",\"x\",\"b\",\"low_z\",\"low_x\",\"high_w\",\"high_z\",\"high_x\",\"high_tail_prefix_code\",\"eight_word_prefix_code\",\"ten_row_gap_prefix_code\",\"seventeen_ten_row_prefix_code\"];\n need(oldCycle&&oldCycle.length===18&&oldCycle.rows.length===18&&same(oldCycle.row_fields,expectedFields),\"exact saved query14 cycle schema\");\n const oldIds=oldCycle.rows.map(r=>r[0]),oldDense=oldCycle.rows.map(r=>r[6]);\n need(same(oldIds,[2,2929,2931,1956,2433,2561,523,795,1305,1973,2451,2852,317,967,1840,2097,2379,2738]),\"exact query14 cycle IDs\");\n need(same(oldDense,[127,139,25,44,68,102,129,155,17,50,91,109,125,148,0,41,60,100]),\"exact query14 dense rows\");\n for(let i=0;i<18;i++){\n  const p=oldIds[i],next=oldIds[(i+1)%18],r=oldCycle.rows[i],d=oldDense[i],x=rows[d];\n  const q13=g.nodes[p][0],q12=g.parent_graph.nodes[q13][0],q11=g.parent_graph.parent_graph.nodes[q12][0],q10=g.parent_graph.parent_graph.parent_graph.nodes[q11][0],old=g.parent_graph.parent_graph.parent_graph.parent_graph.nodes[q10];\n  need(base[p].path[4]===d&&q13===r[1]&&q12===r[2]&&q11===r[3]&&q10===r[4]&&old[0]===r[5]&&old[1]===r[18]&&g.parent_graph.parent_graph.nodes[q12][1]===r[19]&&g.parent_graph.nodes[q13][1]===r[20]&&g.nodes[p][1]===r[21],\"saved complete parent contexts\");\n  need(same(r.slice(7,18),[input.original_ids[d],x.p,x.w,x.z,x.x,x.b,lows[d][1],lows[d][2],...highs[d]]),\"saved exact labels and actual ports\");\n  need(g.adjacency[p].includes(next),\"saved exact closing edge\");\n  for(let j=0;j<5;j++)need(base[p].path[j]===oldDense[((i-4+j)%18+18)%18],\"saved original five-row wraps\");\n }\n const oldMasks=oldDense.map((_,i)=>wordMask(Array.from({length:10},(_,j)=>oldDense[(i+j)%18])));\n need(oldMasks[8]===1&&oldMasks.every((m,i)=>i===8||m===0),\"only the exact phase0 w eight-eight window is forbidden\");\n const oldRotations=[];\n for(let rotation=0;rotation<18;rotation++){\n  const p=oldIds[rotation];let qs=unpack(nodes[seed[p]][1]),history=base[p].path.slice(),rejection=null;\n  for(let step=1;step<=27;step++){\n   const p0=oldIds[(rotation+step-1)%18],p1=oldIds[(rotation+step)%18];\n   need(g.adjacency[p0].includes(p1),\"rotated actual parent edge\");\n   const d=base[p1].path[4];history.push(d);const out=qs.map((q,c)=>mon.step(q,token(d,c)));\n   let mask=0;for(let c=0;c<3;c++)if(out[c].hit)mask|=1<<c;\n   if(mask){need(history.length>=10&&wordMask(history.slice(-10))===mask,\"rotated full ten-row rejection\");rejection={rotation,appended_rows:step,column_mask:mask,dense_word:history.slice(-10)};break;}\n   qs=out.map(x=>x.next);\n  }\n  need(rejection!==null,\"all saved-cycle rotations rejected\");oldRotations.push(rejection);\n }\n // This control alone may reject an inherited prefix before ten observed rows.\n // It asserts absence of an indefinitely admissible old cycle from any state;\n // such early control hits are never used as graph-cut evidence.\n let arbitraryInitialCycleRejections=0,maximumArbitraryInitialHit=0;\n for(let rotation=0;rotation<18;rotation++)for(let initial=0;initial<14;initial++){\n  let q=initial,firstHit=-1;\n  for(let at=0;at<27;at++){\n   const s=mon.step(q,token(oldDense[(rotation+at)%18],0));\n   if(s.hit){firstHit=at;break;}q=s.next;\n  }\n  need(firstHit>=0,\"old w cycle rejected from every saved monitor state without seam reset\");\n  arbitraryInitialCycleRejections++;maximumArbitraryInitialHit=Math.max(maximumArbitraryInitialHit,firstHit);\n }\n const uniformParent=parent.controls.uniform_reference_six_cycle_product_ids;\n need(same(uniformParent,[70,827,1445,2122,2417,2784]),\"exact inherited uniform cycle\");\n const uniformProduct=uniformParent.map(p=>seed[p]);\n for(let i=0;i<6;i++){\n  const p=uniformParent[i],r=rows[base[p].path[4]],q=uniformProduct[i],v=uniformProduct[(i+1)%6];\n  need(r.w===U[r.p]&&r.z===U[r.p]&&r.x===U[r.p],\"uniform reference labels\");\n  for(let c=0;c<3;c++)need(unpack(nodes[q][1])[c]===(mon.predicate(0,token(base[p].path[4],c))?1:0),\"uniform prefix is exactly the isolated eligible eight\");\n  need(adj[q].includes(v),\"uniform original seam retained\");\n  need(wordMask(Array.from({length:10},(_,j)=>base[uniformParent[(i+j)%6]].path[4]))===0,\"uniform ten-row windows retained\");\n }\n"
+    },
+    {
+      "label": "extra saved ancestor for Linked lookup",
+      "old_text": "  const q12u=g.nodes[pu][0],q12v=g.nodes[pv][0],q11u=g.parent_graph.nodes[q12u][0],q11v=g.parent_graph.nodes[q12v][0],e=edgeRecords.get(q11u+\",\"+q11v);",
+      "new_text": "  const q13u=g.nodes[pu][0],q13v=g.nodes[pv][0],q12u=g.parent_graph.nodes[q13u][0],q12v=g.parent_graph.nodes[q13v][0],q11u=g.parent_graph.parent_graph.nodes[q12u][0],q11v=g.parent_graph.parent_graph.nodes[q12v][0],e=edgeRecords.get(q11u+\",\"+q11v);"
+    },
+    {
+      "label": "complete result cycle field schema",
+      "old_text": "  row_fields:[\"product_id\",\"thirteenth_parent_id\",\"twelfth_parent_id\",\"eleventh_parent_id\",\"tenth_parent_id\",\"ninth_parent_id\",\"dense_base_id\",\"original_base_id\",\"p\",\"w\",\"z\",\"x\",\"b\",\"low_z\",\"low_x\",\"high_w\",\"high_z\",\"high_x\",\"high_tail_prefix_code\",\"eight_word_prefix_code\",\"ten_row_gap_prefix_code\",\"seventeen_ten_row_prefix_code\"],",
+      "new_text": "  row_fields:[\"product_id\",\"fourteenth_parent_id\",\"thirteenth_parent_id\",\"twelfth_parent_id\",\"eleventh_parent_id\",\"tenth_parent_id\",\"ninth_parent_id\",\"dense_base_id\",\"original_base_id\",\"p\",\"w\",\"z\",\"x\",\"b\",\"low_z\",\"low_x\",\"high_w\",\"high_z\",\"high_x\",\"high_tail_prefix_code\",\"eight_word_prefix_code\",\"ten_row_gap_prefix_code\",\"seventeen_ten_row_prefix_code\",\"eight_eight_ten_row_prefix_code\"],"
+    },
+    {
+      "label": "complete saved cycle ancestor and monitor values",
+      "old_text": "  rows:ids.map(u=>{const p=nodes[u][0],q12=g.nodes[p][0],q11=g.parent_graph.nodes[q12][0],q10=g.parent_graph.parent_graph.nodes[q11][0],old=g.parent_graph.parent_graph.parent_graph.nodes[q10],d=endRow(u),r=rows[d];return[u,p,q12,q11,q10,old[0],d,input.original_ids[d],r.p,r.w,r.z,r.x,r.b,lows[d][1],lows[d][2],...highs[d],old[1],g.parent_graph.nodes[q12][1],g.nodes[p][1],nodes[u][1]];}),",
+      "new_text": "  rows:ids.map(u=>{const p=nodes[u][0],q13=g.nodes[p][0],q12=g.parent_graph.nodes[q13][0],q11=g.parent_graph.parent_graph.nodes[q12][0],q10=g.parent_graph.parent_graph.parent_graph.nodes[q11][0],old=g.parent_graph.parent_graph.parent_graph.parent_graph.nodes[q10],d=endRow(u),r=rows[d];return[u,p,q13,q12,q11,q10,old[0],d,input.original_ids[d],r.p,r.w,r.z,r.x,r.b,lows[d][1],lows[d][2],...highs[d],old[1],g.parent_graph.parent_graph.nodes[q12][1],g.parent_graph.nodes[q13][1],g.nodes[p][1],nodes[u][1]];}),"
+    },
+    {
+      "label": "new cycle word flag",
+      "old_text": "all_new_seventeen_word_wraps:true",
+      "new_text": "all_new_eight_eight_word_wraps:true"
+    },
+    {
+      "label": "immutable current parent after body",
+      "old_text": "need(same(parent,JSON.parse(raws[9])),\"original query13 payload unchanged\");",
+      "new_text": "need(same(parent,JSON.parse(raws[10])),\"original query14 payload unchanged\");",
+      "occurrences": 1
+    },
+    {
+      "label": "new complete and incomplete result schemas",
+      "old_text": "schema:\"p196-saved-thirteenth-seventeen-ten-row-product-v1\"",
+      "new_text": "schema:\"p196-saved-fourteenth-eight-eight-ten-row-product-v1\"",
+      "occurrences": 2
+    },
+    {
+      "label": "complete original ancestor metadata",
+      "old_text": "  ancestor_inputs:INPUTS,tenth_input:PARENT,eleventh_input:CURRENT,twelfth_input:PARENT12,parent_input:PARENT13,accepted_prerequisites:accepted,",
+      "new_text": "  ancestor_inputs:INPUTS,tenth_input:PARENT,eleventh_input:CURRENT,twelfth_input:PARENT12,thirteenth_input:PARENT13,parent_input:PARENT14,accepted_prerequisites:accepted,\n  parent_execution:{\"program\":{\"blob\":\"8d9edf65cbe1471f8fa4383cc7e8e2061e6012e0\",\"sha256\":\"9b1e34dd1ee45c38d74a883db5288feb8110989d77e6fbedd1534cb27acd5d7a\",\"bytes\":53046},\"driver\":{\"blob\":\"376a8c98f527f9e96f5d332d3ad8fb4e8c9d1254\",\"sha256\":\"22431ad462042b290db6b9872906aaad7a78c0a79bbd5e895505579884d575c0\",\"bytes\":2728},\"plan\":{\"blob\":\"f3acc45ca3403f8f1a7023a7920ca2c4ade0ecbc\",\"sha256\":\"0350ecbc7fc0ab69fa540319ac6f6369046589c8e9e7324cf8f10b6224980f4e\",\"bytes\":37587},\"acceptance_bundle\":{\"blob\":\"61e2e19644836fb8a2dd5a8efae98a2ac92c66e1\",\"sha256\":\"749350711c9d47a3b5708c6c92be0bc9904ac3e015876979cbaded5a21233648\",\"bytes\":13717},\"terminal_guard\":{\"blob\":\"06c302a7ed87e9efcf07f8829bcddd6cfe043735\",\"sha256\":\"292fffcb5693c0ccb79a661b9e892d8a68907ce70172c7eae6422ed031aac4ac\",\"bytes\":2944},\"status\":\"RETURNED\",\"invocations\":1},",
+      "occurrences": 1
+    },
+    {
+      "label": "new monitor component identity",
+      "old_text": "  monitor_source:{\"blob\":\"5e9ca770cc8920c6c74458ec1bb7fa27e7442c99\",\"sha256\":\"1cc3c896d27835952b56c7bfc84f6c128126e293a42b7973f9f80e8e473deb48\",\"bytes\":4760},",
+      "new_text": "  monitor_source:{\"blob\":\"2ecb98f12dc9767ee5fa8695ded6ddcad491b790\",\"sha256\":\"c6e4e9e95e79c74752149efe05cd21914e52110297e984d184493eae34c94292\",\"bytes\":2972},",
+      "occurrences": 1
+    },
+    {
+      "label": "sole new predicate label",
+      "old_text": "name:\"SeventeenTwelveLowZeroTenRow\"",
+      "new_text": "name:\"EightEightSeventeenTenRow\"",
+      "occurrences": 1
+    },
+    {
+      "label": "current parent counts",
+      "old_text": "  parent_nodes:N13,parent_arrows:PARENT13.edges,product_nodes:count,",
+      "new_text": "  parent_nodes:N14,parent_arrows:PARENT14.edges,product_nodes:count,",
+      "occurrences": 1
+    },
+    {
+      "label": "new graph node schema",
+      "old_text": "graph:{node_fields:[\"thirteenth_parent_id\",\"seventeen_ten_row_prefix_code\"]",
+      "new_text": "graph:{node_fields:[\"fourteenth_parent_id\",\"eight_eight_ten_row_prefix_code\"]",
+      "occurrences": 1
+    },
+    {
+      "label": "new rejected target selector",
+      "old_text": "\"target_thirteenth_parent_id\"",
+      "new_text": "\"target_fourteenth_parent_id\"",
+      "occurrences": 1
+    },
+    {
+      "label": "overlap decoder result metadata",
+      "old_text": "  monitor_mapping:{radix:14,packed_code:\"qw+14*qz+196*qx\",token_map:\"Coefficient8<->17 only; original graph tokens are not changed\",states:{empty:0,prefix_lengths1_through9:[1,2,3,4,5,6,7,8,9],unused_empty_decoder_states:[10,11,12,13]},",
+      "new_text": "  monitor_mapping:{radix:14,packed_code:\"qw+14*qz+196*qx\",token_map:\"Identity: exact original phase, coefficient and low inlet\",states:{empty:0,prefix_lengths1_through9:[1,2,3,4,5,6,7,8,9],simultaneous_prefix_lengths:{10:[1,2]},unused_empty_decoder_states:[11,12,13]},",
+      "occurrences": 1
+    },
+    {
+      "label": "returned old-cycle control identities",
+      "old_text": "  controls:{...controls,direct_discovery_word_checks:directChecks,saved_query13_word_masks:oldMasks,saved_query13_all_rotations_rejected:oldRotations,",
+      "new_text": "  controls:{...controls,direct_discovery_word_checks:directChecks,saved_query14_word_masks:oldMasks,saved_query14_all_rotations_rejected:oldRotations,\n   saved_query14_w_arbitrary_initial_state_rejections:arbitraryInitialCycleRejections,maximum_arbitrary_initial_hit:maximumArbitraryInitialHit,",
+      "occurrences": 1
+    },
+    {
+      "label": "uniform short prefix retained",
+      "old_text": "   all_uniform_seams_retained:true,uniform_new_monitor_prefix_lengths_zero:true,all_parent_numeric_ids_preserved:true,original_parent_payload_unchanged:true},",
+      "new_text": "   all_uniform_seams_retained:true,uniform_new_monitor_codes:uniformProduct.map(u=>nodes[u][1]),uniform_new_monitor_prefix_lengths_at_most_one:true,all_parent_numeric_ids_preserved:true,original_parent_payload_unchanged:true},",
+      "occurrences": 1
+    },
+    {
+      "label": "exact stronger local origin margin",
+      "old_text": "   standalone_new_word:\"origin(u)+6<=K through all ten rows; even t; t+9<=T; target9 inlet unrestricted\",",
+      "new_text": "   standalone_new_word:\"origin(u)+4<=K through all ten rows; even t; t+9<=T; target9 inlet unrestricted\",",
+      "occurrences": 1
+    },
+    {
+      "label": "physical and fixed-rotation code scope",
+      "old_text": "   physical_monitor:\"FinitePhysicalSeventeenTenRowGapMonitor uses one actual row/parity/inlet stream over s+n<=T, with origin(u)+6<=K for s<=u<s+n.\",",
+      "new_text": "   physical_monitor:\"FinitePhysicalEightEightTenRowGapMonitor uses one actual row/parity/inlet stream over s+n<=T, with origin(u)+4<=K for s<=u<s+n.\",\n   normalized_code_monitor:\"FiniteEncodedEightEightTenRowGapMonitor requires one fixed-rotation normalizedEncodedRow equality for every observed source row; it preserves actual parity and all three low inlets. It supplies only this new monitor, not inherited parent membership or old monitor admissibility.\",",
+      "occurrences": 1
+    },
+    {
+      "label": "incomplete result exact current parent",
+      "old_text": "   parent_input:PARENT13,statistics:{candidate_product_transitions:evaluations},",
+      "new_text": "   parent_input:PARENT14,statistics:{candidate_product_transitions:evaluations},",
+      "occurrences": 1
+    }
+  ],
+  "driver_edits": [
+    {
+      "label": "new driver function",
+      "old_text": "function executeSeventeenTenRowOnce(){",
+      "new_text": "function executeEightEightTenRowOnce(){",
+      "occurrences": 1
+    },
+    {
+      "label": "new one-shot intent key",
+      "old_text": "\"history159_seventeen_ten_row_execution01\"",
+      "new_text": "\"history159_eight_eight_ten_row_execution01\"",
+      "occurrences": 1
+    },
+    {
+      "label": "isolated new artifact namespace",
+      "old_text": "p196_seventeen_ten_row_",
+      "new_text": "p196_eight_eight_ten_row_",
+      "occurrences": 7
+    },
+    {
+      "label": "source01 store alias",
+      "old_text": "query_source03_text",
+      "new_text": "query_source01_text",
+      "occurrences": 1
+    },
+    {
+      "label": "consumed attempt and no prior body",
+      "old_text": "if(!g||g.status!==\"CONSUMED_BEFORE_BODY\"||g.body_started||g.invocations!==0||!checkpoint?.exact)throw Error(\"durable consumed guard required\");",
+      "new_text": "if(!g||g.status!==\"CONSUMED_BEFORE_BODY\"||g.consumed!==true||g.attempts!==1||g.body_started||g.invocations!==0||!checkpoint?.exact)throw Error(\"durable consumed-one guard required\");",
+      "occurrences": 1
+    },
+    {
+      "label": "exact reviewed new program hash",
+      "old_text": "9b1e34dd1ee45c38d74a883db5288feb8110989d77e6fbedd1534cb27acd5d7a",
+      "new_text": "8b290967b0641e74efceb2b286695db3beddb6e4816919636240c18145977b72",
+      "occurrences": 2
+    },
+    {
+      "label": "exact reviewed new program size",
+      "old_text": "H(program).bytes!==53046",
+      "new_text": "H(program).bytes!==58578",
+      "occurrences": 1
+    },
+    {
+      "label": "new program label",
+      "old_text": "exact reviewed query14 program",
+      "new_text": "exact reviewed query15 program",
+      "occurrences": 1
+    },
+    {
+      "label": "new factory only",
+      "old_text": "savedThirteenthSeventeenTenRowModule()",
+      "new_text": "savedFourteenthEightEightTenRowModule()",
+      "occurrences": 1
+    },
+    {
+      "label": "eleventh exact raw input",
+      "old_text": "  load(\"p196_two_eight_actual_result_text\"),load(\"p196_ten_row_gap_actual_result_text\")",
+      "new_text": "  load(\"p196_two_eight_actual_result_text\"),load(\"p196_ten_row_gap_actual_result_text\"),\n  load(\"p196_seventeen_ten_row_actual_result_text\")",
+      "occurrences": 1
+    },
+    {
+      "label": "new interrupted status schema",
+      "old_text": "p196-seventeen-ten-row-query-driver-interruption-v1",
+      "new_text": "p196-eight-eight-ten-row-query-driver-interruption-v1",
+      "occurrences": 1
+    }
+  ],
+  "forward_exact": true,
+  "reverse_exact": true,
+  "reused_blocks": [
+    {
+      "name": "mapSixthInputs",
+      "sha256": "9f63b578ed8729602b3e6af2677feaee010daf03418b9993f7f97e728f5f9132",
+      "bytes": 2228,
+      "unchanged": true
+    },
+    {
+      "name": "mapSeventhInputs",
+      "sha256": "9b8342e47839fa8f4ea5ecb86b3cc77c96990da97855d501fd5df25a4eda789f",
+      "bytes": 1526,
+      "unchanged": true
+    },
+    {
+      "name": "mapEighthInputs",
+      "sha256": "815692493ae2e46c62dabd57e00fd1ab4aa90cdef76f8b12b22bacde3652a34b",
+      "bytes": 1565,
+      "unchanged": true
+    },
+    {
+      "name": "mapNinthInputs",
+      "sha256": "33f551412ae5f12cdcc6cfcca83ea0f615efda1d490af41a83757983c7016efd",
+      "bytes": 1585,
+      "unchanged": true
+    },
+    {
+      "name": "mapTenthInputs",
+      "sha256": "95ba2c589e0ce297016f0860831a83c01aa9e2c2c9a0506ffd3c8d862781d2f6",
+      "bytes": 2455,
+      "unchanged": true
+    },
+    {
+      "name": "mapEleventhInputs",
+      "sha256": "1890e7b005b9563c36c9e2fb2f9cd39413bffc65abb8ba777a6dd77606206ed7",
+      "bytes": 2752,
+      "unchanged": true
+    },
+    {
+      "name": "mapTwelfthInputs",
+      "sha256": "089a06e82b75e7a54427ccac4dcf097bfa0930f3965161785a0cbbd0eb1a713d",
+      "bytes": 2295,
+      "unchanged": true
+    },
+    {
+      "name": "mapThirteenthInputs",
+      "sha256": "e0835e860854a01b85ef1ce79d35040ee3559fefe4de0f185b29f1ccef3b6bd4",
+      "bytes": 2375,
+      "unchanged": true
+    },
+    {
+      "name": "content hashing",
+      "sha256": "844ff630288385852fc89ca5cbeedec552ef4d62141729d9ee8b2bc1a752c4ed",
+      "bytes": 2068,
+      "unchanged": true
+    },
+    {
+      "name": "actual acceptance checks",
+      "sha256": "24ab9569788f7191009e42b3c90c117bfb0c1963c7f9b8318678a300e58000fa",
+      "bytes": 1933,
+      "unchanged": true
+    },
+    {
+      "name": "iterative SCC",
+      "sha256": "149d4ecc049d9cb26c6452e9f3cc454315090528e2800608a226fe5ea0f2c5d8",
+      "bytes": 1266,
+      "unchanged": true
+    },
+    {
+      "name": "nonreference SCC and cycle selection",
+      "sha256": "0be27140ca26afc467953525fc2f92d029becf18a0df1bbfcaeb81e996e46b90",
+      "bytes": 1125,
+      "unchanged": true
+    },
+    {
+      "name": "rank branch",
+      "sha256": "3cd45f8bd75413a38e2103fc409630a5ed22bb610c1b20ec64f3811c0e207cda",
+      "bytes": 1203,
+      "unchanged": true
+    }
+  ],
+  "execution": {
+    "status": "STATIC_TEXT_REVIEW_ONLY",
+    "factory_calls": 0,
+    "monitor_calls": 0,
+    "preflight_calls": 0,
+    "query_calls": 0,
+    "SCC_calls": 0,
+    "solver_calls": 0,
+    "compiler_calls": 0,
+    "active_guard_reads": 0,
+    "active_guard_writes": 0,
+    "parser_execution": 0
+  }
+}
