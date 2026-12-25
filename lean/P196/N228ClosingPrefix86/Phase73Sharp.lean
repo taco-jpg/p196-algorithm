@@ -68,7 +68,13 @@ private theorem phase72_10514_inverse (a b c k : Nat)
   have hc9 : c=9 := by
     rcases ha_cases with ha1 | ha10
     all_goals subst a
-    all_goals omega
+    all_goals simp only [Nat.reduceAdd,Nat.reduceDiv,Nat.add_zero] at h2
+    all_goals
+      have hsmall : 4+(c+k)/10<10 := by omega
+      rw [Nat.mod_eq_of_lt hsmall] at h2
+      have hmod : c%10<10 := Nat.mod_lt _ (by decide)
+      have hdec := Nat.mod_add_div c 10
+      omega
   subst c
   have hk1 : k=1 := by
     rcases ha_cases with ha1 | ha10
