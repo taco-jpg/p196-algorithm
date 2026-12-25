@@ -861,7 +861,19 @@ def restore_additional_module(spec,closure,old):
         cohort=json.loads(checked_member(bodies,spec["cohort_receipt"]))
         assert cohort["status"]=="STANDALONE_ACCEPTED_ALL_TARGETS"
         assert cohort["source_commit"]==head
-        assert cohort["original_source_packet_commit"]==expected["original_source_packet_commit"]
+        if "original_source_packet_commits" in cohort:
+            assert "original_source_packet_commit" not in cohort
+            source_origins=cohort["original_source_packet_commits"]
+            assert isinstance(source_origins,dict)
+            assert set(source_origins)==set(cohort["modules"])
+            assert all(is_hex(origin,40) for origin in source_origins.values())
+            assert source_origins[module]==expected["original_source_packet_commit"]
+            for original_module,original_receipt in cohort["modules"].items():
+                assert original_receipt["original_source_packet_commit"]==source_origins[original_module]
+        else:
+            assert cohort["original_source_packet_commit"]==expected["original_source_packet_commit"]
+            for original_receipt in cohort["modules"].values():
+                assert original_receipt["original_source_packet_commit"]==cohort["original_source_packet_commit"]
         assert cohort["modules"][module]==accepted
         assert cohort["endpoint_count"]==cohort["explicit_imported_types"]
         assert cohort["endpoint_count"]==sum(len(v["endpoints"]) for v in cohort["modules"].values())
