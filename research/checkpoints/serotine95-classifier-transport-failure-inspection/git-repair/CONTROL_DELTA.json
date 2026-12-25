@@ -1,0 +1,112 @@
+{
+  "schema": "p196-r140-classifier-inspector-git-preflight-control-delta-v1",
+  "status": "INACTIVE_UNFROZEN",
+  "baseline": {
+    "commit": "549e6b9ed05f0efe6697a4357e035ac452f35780",
+    "path": "research/checkpoints/serotine95-classifier-transport-failure-inspection/inspect_failure.py",
+    "bytes": 19152,
+    "sha256": "de9a2dbe24f5d95878eb63c0b27acbcb301613d624d6063d76ec2437129abea7",
+    "git_blob": "778cea1cb7e02618b3019202fc55823d6684e416"
+  },
+  "original_failed_activation": "8c69f959b9ef487722c5cbdb9418fb2283bd8499",
+  "preparation_base": "4ce554912894cd59ad28ef55af179e3804f7ed3a",
+  "source_snapshot": "282201a33e91b38e3f3b22462e671c487f4d574c",
+  "revised": {
+    "commit": "282201a33e91b38e3f3b22462e671c487f4d574c",
+    "path": "research/checkpoints/serotine95-classifier-transport-failure-inspection/inspect_failure.py",
+    "bytes": 20816,
+    "sha256": "b97267f60b6fb397a94f6b54dd95f6e3298ce0d27d34614c3052ff3ecd1d1257",
+    "git_blob": "153c36eec942288186274289c6040845d6b0c338"
+  },
+  "controller_patch_count": 3,
+  "controller_patches": [
+    {
+      "label": "Add local diagnostic collection",
+      "old": "STARTED = time.monotonic()\n",
+      "new": "STARTED = time.monotonic()\nGIT_DIAGNOSTICS = []\n",
+      "offset": 1867
+    },
+    {
+      "label": "Preserve exact-workspace trust in isolated read-only Git and emit sanitized results",
+      "old": "def git(*args):\n    need(args and args[0] in (\"rev-parse\", \"rev-list\", \"show\", \"diff\", \"merge-base\"), \"GIT_MUTATION_FORBIDDEN\")\n    env = {key: os.environ[key] for key in (\"PATH\", \"LANG\", \"LC_ALL\") if key in os.environ}\n    env.update({\"GIT_TERMINAL_PROMPT\": \"0\", \"GIT_CONFIG_NOSYSTEM\": \"1\",\n        \"GIT_CONFIG_GLOBAL\": os.devnull, \"GIT_CONFIG_SYSTEM\": os.devnull,\n        \"GIT_TRACE\": \"0\", \"GIT_TRACE_CURL\": \"0\", \"GIT_CURL_VERBOSE\": \"0\"})\n    result = subprocess.run([\"git\", \"-C\", str(ROOT), *args], env=env,\n        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=remaining(), check=False)\n    need(result.returncode == 0, \"READ_ONLY_GIT_FAILED\")\n    return result.stdout\n",
+      "new": "def git(*args):\n    need(args and args[0] in (\"rev-parse\", \"rev-list\", \"show\", \"diff\", \"merge-base\"), \"GIT_MUTATION_FORBIDDEN\")\n    workspace = os.environ.get(\"GITHUB_WORKSPACE\", \"\")\n    need(workspace and Path(workspace).resolve() == ROOT, \"GIT_WORKSPACE_ROOT_MISMATCH\")\n    env = {key: os.environ[key] for key in (\"PATH\", \"LANG\", \"LC_ALL\") if key in os.environ}\n    env.update({\"GIT_TERMINAL_PROMPT\": \"0\", \"GIT_CONFIG_NOSYSTEM\": \"1\",\n        \"GIT_CONFIG_GLOBAL\": os.devnull, \"GIT_CONFIG_SYSTEM\": os.devnull,\n        \"GIT_TRACE\": \"0\", \"GIT_TRACE_CURL\": \"0\", \"GIT_CURL_VERBOSE\": \"0\"})\n    diagnostic = {\"call\": len(GIT_DIAGNOSTICS) + 1, \"verb\": args[0],\n        \"returncode\": None, \"classification\": \"started\"}\n    GIT_DIAGNOSTICS.append(diagnostic)\n    print(\"READ_ONLY_GIT_DIAGNOSTIC \" + json.dumps(diagnostic, sort_keys=True), flush=True)\n    result = subprocess.run([\"git\", \"-c\", \"safe.directory=\" + str(ROOT), \"-C\", str(ROOT), *args], env=env,\n        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=remaining(), check=False)\n    diagnostic.update({\"returncode\": result.returncode, \"classification\": \"ok\" if result.returncode == 0\n        else \"other_nonzero\", \"stderr_bytes\": len(result.stderr)})\n    if result.returncode != 0:\n        excerpt = result.stderr[:8192].lower()\n        for fragment, label in (\n                (b\"detected dubious ownership\", \"dubious_ownership\"),\n                (b\"cannot allocate memory\", \"memory_or_mapping\"),\n                (b\"out of memory\", \"memory_or_mapping\"),\n                (b\"mmap failed\", \"memory_or_mapping\"),\n                (b\"not a git repository\", \"not_repository\"),\n                (b\"not a valid object name\", \"missing_object\"),\n                (b\"bad object\", \"missing_object\"),\n                (b\"invalid object name\", \"missing_object\"),\n                (b\"unknown revision\", \"missing_object\")):\n            if fragment in excerpt:\n                diagnostic[\"classification\"] = label\n                break\n        if args[:2] == (\"merge-base\", \"--is-ancestor\") and result.returncode == 1:\n            diagnostic[\"classification\"] = \"not_ancestor\"\n    print(\"READ_ONLY_GIT_DIAGNOSTIC \" + json.dumps(diagnostic, sort_keys=True), flush=True)\n    need(result.returncode == 0, \"READ_ONLY_GIT_FAILED\")\n    return result.stdout\n",
+      "offset": 3261
+    },
+    {
+      "label": "Retain diagnostic records in the original inspection state",
+      "old": "        \"new_mathematical_acceptance\": None}\n",
+      "new": "        \"new_mathematical_acceptance\": None, \"git_diagnostics\": GIT_DIAGNOSTICS}\n",
+      "offset": 20229
+    }
+  ],
+  "whole_controller_forward_inverse_verified": true,
+  "workflow_changes": 0,
+  "workflow": {
+    "commit": "282201a33e91b38e3f3b22462e671c487f4d574c",
+    "path": "research/checkpoints/serotine95-classifier-transport-failure-inspection/research-serotine95-classifier-failure-inspection.yml.txt",
+    "bytes": 1503,
+    "sha256": "87508474e211249abe7e200ab0260759d86e9e94e2d2214a793b519644a441c9",
+    "git_blob": "bb11ad5911edf34edd3a88b16b45fd7b3074dc20"
+  },
+  "protected_definitions": [
+    "Stop",
+    "need",
+    "remaining",
+    "sha",
+    "git_blob",
+    "hex_id",
+    "json_bytes",
+    "unique_object",
+    "parse_json",
+    "relative",
+    "binding",
+    "check_binding",
+    "preflight",
+    "NoRedirect",
+    "signed_location",
+    "acquire_failure_zip",
+    "inspect_zip"
+  ],
+  "unchanged_caps": {
+    "memory_kib": 262144,
+    "cpu_seconds": 30,
+    "wall_seconds": 120,
+    "job_minutes": 10
+  },
+  "metadata_replacements": [
+    {
+      "path": "research/checkpoints/serotine95-classifier-transport-failure-inspection/REQUEST.json",
+      "old": "{\n  \"schema\": \"p196-fixed-failure-artifact-inspection-request-v1\",\n  \"status\": \"FROZEN\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"branch\": \"research/serotine95-classifier-failure-inspection-20261224\",\n  \"source_snapshot\": \"549e6b9ed05f0efe6697a4357e035ac452f35780\",\n  \"activation_base\": \"771a8b58eeafac73db16ddac2eec5beaa067910e\",\n  \"root_control_review\": {\n    \"commit\": \"771a8b58eeafac73db16ddac2eec5beaa067910e\",\n    \"path\": \"research/checkpoints/serotine95-classifier-transport-failure-inspection/ROOT_CONTROL_REVIEW.json\",\n    \"bytes\": 4092,\n    \"sha256\": \"9f47cdde383898ccbd8108dd26003079005869eaaead778c5a1a327b217af230\",\n    \"git_blob\": \"d26d5aeccdfcd926cd35cb9c60d403be45257df1\"\n  },\n  \"failure_artifact\": {\n    \"id\": 17859651595,\n    \"bytes\": 11085,\n    \"sha256\": \"14643bfaf4079bd779e908bc2125c28cac2f1aa77ff7724346085757fee519f8\",\n    \"run_id\": 51814156524,\n    \"job_id\": 160185799273,\n    \"head\": \"7be34f1e68232a7fb31fd690fa43871c78a741a6\"\n  },\n  \"original_identity_for_metadata_comparison_only\": {\n    \"run_id\": 51800149642,\n    \"run_attempt\": 1,\n    \"job_id\": 160141239906,\n    \"head_sha\": \"738ac8f704dc5c5f45a91f923ffa65089fc9e73d\",\n    \"conclusion\": \"failure\",\n    \"artifact_id\": 17855270025,\n    \"artifact_bytes\": 38850129,\n    \"artifact_sha256\": \"36b623324f37cef4a7f536b7e09a8e0b9e1802b8b2101cf14b610090bfeeea99\",\n    \"metadata_checkpoint\": \"84f0bb76a236987ea133a2d2f3dcc5718c83bb87\"\n  },\n  \"prior_connector_failure_artifact_acquisitions\": 1,\n  \"prior_connector_file_id\": \"file_00000000002492a7b943cbed3c7c8dcd\",\n  \"prior_connector_materialization_unpacked\": false,\n  \"planned_failure_artifact_acquisitions\": 1,\n  \"planned_new_failure_artifact_acquisition_reason\": \"The first connector acquisition returned a reusable file reference, but neither root nor reviewer has an execution environment able to unpack it. A fixed isolated reader will inspect only the same 11085-byte failure wrapper and expose the genuine metadata in its original log.\",\n  \"original_artifact_requests\": 0,\n  \"native_proof_commands\": 0,\n  \"git_mutations\": 0,\n  \"controller\": {\n    \"bytes\": 19152,\n    \"sha256\": \"de9a2dbe24f5d95878eb63c0b27acbcb301613d624d6063d76ec2437129abea7\",\n    \"git_blob\": \"778cea1cb7e02618b3019202fc55823d6684e416\"\n  },\n  \"workflow_template\": {\n    \"bytes\": 1503,\n    \"sha256\": \"87508474e211249abe7e200ab0260759d86e9e94e2d2214a793b519644a441c9\",\n    \"git_blob\": \"bb11ad5911edf34edd3a88b16b45fd7b3074dc20\"\n  }\n}\n",
+      "new": "{\n  \"schema\": \"p196-fixed-failure-artifact-inspection-request-v1\",\n  \"status\": \"UNFROZEN\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"branch\": \"research/serotine95-classifier-failure-inspection-20261224\",\n  \"source_snapshot\": \"282201a33e91b38e3f3b22462e671c487f4d574c\",\n  \"activation_base\": null,\n  \"root_control_review\": null,\n  \"failure_artifact\": {\n    \"id\": 17859651595,\n    \"bytes\": 11085,\n    \"sha256\": \"14643bfaf4079bd779e908bc2125c28cac2f1aa77ff7724346085757fee519f8\",\n    \"run_id\": 51814156524,\n    \"job_id\": 160185799273,\n    \"head\": \"7be34f1e68232a7fb31fd690fa43871c78a741a6\"\n  },\n  \"original_identity_for_metadata_comparison_only\": {\n    \"run_id\": 51800149642,\n    \"run_attempt\": 1,\n    \"job_id\": 160141239906,\n    \"head_sha\": \"738ac8f704dc5c5f45a91f923ffa65089fc9e73d\",\n    \"conclusion\": \"failure\",\n    \"artifact_id\": 17855270025,\n    \"artifact_bytes\": 38850129,\n    \"artifact_sha256\": \"36b623324f37cef4a7f536b7e09a8e0b9e1802b8b2101cf14b610090bfeeea99\",\n    \"metadata_checkpoint\": \"84f0bb76a236987ea133a2d2f3dcc5718c83bb87\"\n  },\n  \"prior_connector_failure_artifact_acquisitions\": 1,\n  \"prior_connector_file_id\": \"file_00000000002492a7b943cbed3c7c8dcd\",\n  \"prior_connector_materialization_unpacked\": false,\n  \"planned_failure_artifact_acquisitions\": 1,\n  \"planned_new_failure_artifact_acquisition_reason\": \"The first connector acquisition returned a reusable file reference, but neither root nor reviewer has an execution environment able to unpack it. A fixed isolated reader will inspect only the same 11085-byte failure wrapper and expose the genuine metadata in its original log.\",\n  \"original_artifact_requests\": 0,\n  \"native_proof_commands\": 0,\n  \"git_mutations\": 0,\n  \"controller\": {\n    \"bytes\": 20816,\n    \"sha256\": \"b97267f60b6fb397a94f6b54dd95f6e3298ce0d27d34614c3052ff3ecd1d1257\",\n    \"git_blob\": \"153c36eec942288186274289c6040845d6b0c338\"\n  },\n  \"workflow_template\": {\n    \"bytes\": 1503,\n    \"sha256\": \"87508474e211249abe7e200ab0260759d86e9e94e2d2214a793b519644a441c9\",\n    \"git_blob\": \"bb11ad5911edf34edd3a88b16b45fd7b3074dc20\"\n  }\n}\n",
+      "old_pin": {
+        "bytes": 2430,
+        "sha256": "c88cb29f3f9e115ffce653a970384f2024495a393186b2f58156dce5c09baebf",
+        "git_blob": "f113ca993eb605345e5d99701f8c4b4e22d0350f"
+      },
+      "new_pin": {
+        "bytes": 2063,
+        "sha256": "f953a05ed98d61099de8003b4fc6ed71ccf0a4235327741f77b34cb8bdd10f1b",
+        "git_blob": "7537c4c17e9af5a5c0479a8743a38f8d4d685018"
+      }
+    },
+    {
+      "path": "research/checkpoints/serotine95-classifier-transport-failure-inspection/CONTROL_REVIEW_CONTRACT.json",
+      "old": "{\n  \"schema\": \"p196-fixed-failure-inspection-control-review-contract-v1\",\n  \"required_review_schema\": \"p196-r95-classifier-failure-inspection-control-review-v1\",\n  \"required_status\": \"CONTROL_SOURCE_PASS_INSPECTION_PENDING\",\n  \"reviewed_commit\": \"549e6b9ed05f0efe6697a4357e035ac452f35780\",\n  \"failure_artifact\": {\n    \"id\": 17859651595,\n    \"bytes\": 11085,\n    \"sha256\": \"14643bfaf4079bd779e908bc2125c28cac2f1aa77ff7724346085757fee519f8\",\n    \"run_id\": 51814156524,\n    \"job_id\": 160185799273,\n    \"head\": \"7be34f1e68232a7fb31fd690fa43871c78a741a6\"\n  },\n  \"prior_connector_failure_artifact_acquisitions\": 1,\n  \"planned_failure_artifact_acquisitions\": 1,\n  \"original_artifact_requests\": 0,\n  \"native_proof_commands\": 0,\n  \"git_mutations\": 0,\n  \"controller\": {\n    \"path\": \"research/checkpoints/serotine95-classifier-transport-failure-inspection/inspect_failure.py\",\n    \"bytes\": 19152,\n    \"sha256\": \"de9a2dbe24f5d95878eb63c0b27acbcb301613d624d6063d76ec2437129abea7\",\n    \"git_blob\": \"778cea1cb7e02618b3019202fc55823d6684e416\"\n  },\n  \"workflow_template\": {\n    \"path\": \"research/checkpoints/serotine95-classifier-transport-failure-inspection/research-serotine95-classifier-failure-inspection.yml.txt\",\n    \"bytes\": 1503,\n    \"sha256\": \"87508474e211249abe7e200ab0260759d86e9e94e2d2214a793b519644a441c9\",\n    \"git_blob\": \"bb11ad5911edf34edd3a88b16b45fd7b3074dc20\"\n  },\n  \"blockers\": [],\n  \"actual_review_received\": false,\n  \"root_control_review\": null,\n  \"activation_base\": null,\n  \"required_final_freeze\": \"Root supplies an authentic current control-review pin and the actual activation parent; freeze changes exactly REQUEST.json plus the unchanged workflow template at its .github path.\"\n}\n",
+      "new": "{\n  \"schema\": \"p196-fixed-failure-inspection-control-review-contract-v1\",\n  \"required_review_schema\": \"p196-r95-classifier-failure-inspection-control-review-v1\",\n  \"required_status\": \"CONTROL_SOURCE_PASS_INSPECTION_PENDING\",\n  \"reviewed_commit\": \"282201a33e91b38e3f3b22462e671c487f4d574c\",\n  \"failure_artifact\": {\n    \"id\": 17859651595,\n    \"bytes\": 11085,\n    \"sha256\": \"14643bfaf4079bd779e908bc2125c28cac2f1aa77ff7724346085757fee519f8\",\n    \"run_id\": 51814156524,\n    \"job_id\": 160185799273,\n    \"head\": \"7be34f1e68232a7fb31fd690fa43871c78a741a6\"\n  },\n  \"prior_connector_failure_artifact_acquisitions\": 1,\n  \"planned_failure_artifact_acquisitions\": 1,\n  \"original_artifact_requests\": 0,\n  \"native_proof_commands\": 0,\n  \"git_mutations\": 0,\n  \"controller\": {\n    \"path\": \"research/checkpoints/serotine95-classifier-transport-failure-inspection/inspect_failure.py\",\n    \"bytes\": 20816,\n    \"sha256\": \"b97267f60b6fb397a94f6b54dd95f6e3298ce0d27d34614c3052ff3ecd1d1257\",\n    \"git_blob\": \"153c36eec942288186274289c6040845d6b0c338\"\n  },\n  \"workflow_template\": {\n    \"path\": \"research/checkpoints/serotine95-classifier-transport-failure-inspection/research-serotine95-classifier-failure-inspection.yml.txt\",\n    \"bytes\": 1503,\n    \"sha256\": \"87508474e211249abe7e200ab0260759d86e9e94e2d2214a793b519644a441c9\",\n    \"git_blob\": \"bb11ad5911edf34edd3a88b16b45fd7b3074dc20\"\n  },\n  \"blockers\": [],\n  \"actual_review_received\": false,\n  \"root_control_review\": null,\n  \"activation_base\": null,\n  \"required_final_freeze\": \"Root supplies an authentic current control-review pin and the actual activation parent; freeze changes exactly REQUEST.json plus the unchanged workflow template at its .github path.\"\n}\n",
+      "old_pin": {
+        "bytes": 1690,
+        "sha256": "613ec2da4fa2079fd31c0ae23aed64ade27e6f70e77ec552a819bf797b7a68e8",
+        "git_blob": "2ddb940eeb0abbd5a6e0c87f16aba8b10e5ad6a7"
+      },
+      "new_pin": {
+        "bytes": 1690,
+        "sha256": "d3632399e250b6601cbaa1f5a6562508c22466906185d63083531293022034ce",
+        "git_blob": "af5cda8b1204ca826691520496a2a4dc5d34e7c5"
+      }
+    }
+  ],
+  "required_root_freeze": "A new authentic current source/control review is required. Root supplies the actual activation parent and makes exactly the existing REQUEST plus unchanged workflow activation diff. Historical root approval is retained only as provenance.",
+  "actual_original_artifact_requests": 0,
+  "actual_failure_wrapper_acquisitions": 0,
+  "actual_native_proofs": 0
+}
