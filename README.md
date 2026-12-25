@@ -1,33 +1,36 @@
 # D13 verified research archive
 
-P196 remains **UNDECIDED**. No original196 entry or First228 witness has been constructed.
+**P196 remains UNDECIDED.** No original196 Entry, First228 witness, full physical return, or physical realization is supplied by this archive.
 
-This archive preserves 994 files. Every path from the prior 614-file archive remains. The five updated overview 和 coordination files have exact historical copies under `history/f3e34dc7c9a146e1e77c147301b26c00a396aa1f/`.
+## Current mathematical frontier
 
-## Current checkpoint
+The accepted shared-field theorem `EvenSeventeenSixteenFourteenSparseInlets.stencil_excluded` excludes the eight observations `[17,16,14,9,0,0,0,7]` with only source inlets `L(2,1)=0` 和 `L(6,1)=0`. Its four physical consumers retain the exact even start, fixed normalization, `t+11<=T`, `c+2<M` 和 uniform `origin(u)+7<=c` hypotheses. A separate t+7/origin+5 proposal is uncompiled 和 is not substituted into this accepted theorem.
 
-Exact checkpoint: `8cf272a5ecd025588854b04d0a1a3c76ec4912d9`; STATE: `a7db4ed6e9eefd3348e58616d367f244428ee373`. [STATE.json](STATE.json), [CURRENT_CHECKPOINT.json](CURRENT_CHECKPOINT.json), 和 the [complete checkpoint directory](checkpoints/8cf272a5ecd025588854b04d0a1a3c76ec4912d9/) retain current sources, original receipts, unresolved obligations 和 consumed execution guards.
+The original Query17 execution was consumed once. [Its exact first result](original-results/query17/RESULT.json) preserves2981 product nodes,4804 candidate arrows, one rejected W transition 和4803 retained arrows. A different18-cycle survives. This result is computational evidence pending the corresponding literal Lean extraction; no rank certificate follows.
 
-## Accepted concrete certificates
+Root is investigating the disjoint even-start prefix `[4,6,14,9,0,0,0,7,15,5,11,4]` under the SAME finite shared-field laws. A bounded search is prepared but uninvoked at this snapshot. Accepted `EvenFourSixTurn` has fourth value10 和 does not exclude this fourth-value9 branch.
 
-The final `SavedSixSuccessorCertificate.certificate : Certificate D S` is accepted from original run51809306563, receipt`e61d2cee9c32e8fb5007066d65238e1dbd319331`. Its strict compilation, official replay of the SAME object 和 four imported audits passed. The exact771768-byte object, sources 和 original logs are preserved in [the final-assembly intake](original-results/saved-six-final-assembly/INDEX.json). The proof uses the original46 accepted row blocks 和 seven accepted negative-support results.
+## Original verified records included in this refresh
 
-SparseLift13 is fully accepted from original run51806283200, receipt`254658e08643355ad5af776ca0ab4c295e82ab16`:13 new targets,155 imported audits 和 original13-object custody. Its complete original evidence is in [the sparse-lift intake](original-results/sparse-lift13/INDEX.json). `SavedFourSeedLift.retained_edge_has_saved_five` supplies a concrete original seed for each retained four-history arrow.
+| Evidence directory | Original result | Accepted targets / audited endpoints |
+| --- | --- | --- |
+| [Core SOURCE03 + Literal16](research/results/d13-core-literal16-source03-run51811221275/INDEX.json) | Original strict/replay/imported audit 和 byte custody passed | 2 / 17 |
+| [Original saved-six consumer prefix](research/results/d13-original-saved-six-consumers-run51813004538/INDEX.json) | First2 accepted; third failed; final2 unstarted | 2 / 3 |
+| [Leaf134 structural prefix](research/results/d13-query13-row134-factored-run51812988829/INDEX.json) | First17 accepted; final wrapper failed | 17 / 20 |
+| [Monitor4 original preflight failure](research/results/d13-seventeen-sixteen-fourteen-twelve-monitor4-run51815287158-failure/INDEX.json) | Failed before restoration; all four unstarted | 0 / 0 |
+| [Sparse eight-value obstruction](research/results/d13-sparse-inlet-prefix-run51817458266/INDEX.json) | Original strict/replay/imported audit 和 byte custody passed | 1 / 5 |
+| [Monitor4 status repair](research/results/d13-seventeen-sixteen-fourteen-twelve-monitors-status02-run51818405170/INDEX.json) | Original strict/replay/imported audit 和 byte custody passed | 4 / 29 |
+| [Leaf134 final wrapper repair](research/results/d13-query13-row134-compatibility-source02-run51818671209/INDEX.json) | Original strict/replay/imported audit 和 byte custody passed | 1 / 1 |
+| [Remaining saved-six consumers](research/results/d13-original-saved-six-remaining3-run51819610030/INDEX.json) | Original strict/replay/imported audit 和 byte custody passed | 3 / 5 |
 
-These certificates close the finite table premises in the physical entry chain. The five consumers/eight audits are being prepared using the actual accepted objects.
+These counts describe disjoint new modules within the listed original runs. They are not a percentage of P196 resolved. Each index binds the exact sources, original receipts, theorem audit names, object identities 和 preserved failures. Successful prefixes do not turn a failed whole run into a successful whole run. All accepted dependencies are reused without recompilation or repeated replay.
 
-## Current mathematical continuation
+The remaining saved-six consumer3 result provides a coherent path through the original2911 seed states, with actual observations 和 successive edge coherence. Its actual context588 preserves the prior585 pairs. It does not supply later-product IDs, an inherited reset scan, closing SeedId equality, or original196 entry. The original2911→later-product parent transport remains a separate obligation. Query13 Leaf135 preparation likewise supplies no completed global concrete certificate.
 
-The [coherent finite-path source](source-packages/original-saved-six-path/Source02.lean) extends a matching original seed throughout a supplied physical interval q+n+4≤N. It retains each observed five-row window, original outgoing arrow 和 shared HistoryId. Its36-check independent source/API review passed; native verification remains pending. The [manifest](source-packages/original-saved-six-path/MANIFEST.json) identifies both endpoints 和 exact dependencies. Closing seed identity 和 physical entry of196 remain unproved.
+## Recovery 和 coordination
 
-Original core+Literal16 run51807750672 failed before any target was accepted; Literal16 never started. [The complete failure](original-results/core-literal16-source02/ACTUAL_FAILURE.json) is preserved. Core SOURCE03 fixes seven exact elaboration/lint diagnostics while retaining the theorem statements 和 strict settings. Its distinct first native push is `819469c8e40da423ad98da74a004a07d96af4714`, two targets/seventeen audits, pending.
+[STATE.json](STATE.json) 和 [CURRENT_CHECKPOINT.json](CURRENT_CHECKPOINT.json) identify the current checkpoint. The complete D13 checkpoint tree is retained at [checkpoints/ae4a8bafdd3aba4ce6df26dce4918d1e747a9606/](checkpoints/ae4a8bafdd3aba4ce6df26dce4918d1e747a9606/). This is a D13 checkpoint, not a full repository checkout; its scope record preserves the preceding full-repository pointer.
 
-Query17 SOURCE02, its guarded driver 和 plan are saved but uninvoked. Independent program, driver, plan 和 source-identity reviews passed. Five actual source receipts 和42 imported audits are prerequisites for its sole future invocation.
+[Current Issue481 record](coordination/current-issue481.md) identifies the owners 和 unresolved dependencies. The previous mutable archive metadata is preserved under [history/8a72792606d7ed11c23f02c251152074a7fe1cf8/](history/8a72792606d7ed11c23f02c251152074a7fe1cf8/). All other prior995 file paths retain exact blobs. Existing source-only proposals 和 computational results remain explicitly qualified.
 
-Leaf134 has a reviewed structural decomposition into18 sources/21 audits. It preserves the exact original16 raw rows 和 RowBlock134, using opaque lookup equalities 和 separate transitions. Native verification is pending. Its original out-of-memory failure 和 unchanged resource limits remain documented.
-
-## Research history
-
-The archive retains earlier checkpoints, accepted 和 failed original outcomes, Lean sources, proof objects, independent reviews 和 Query16's sole returned result. Existing accepted proofs are copied without reproof. The earlier pending label on `FiniteTenRowProductEntry` has been corrected from its original accepted run51742025396; no new compilation was needed.
-
-This archive modifies the research archive branch only. Its root has no executable workflows.
+This data branch does not change organizer main or any other research owner's active files.
