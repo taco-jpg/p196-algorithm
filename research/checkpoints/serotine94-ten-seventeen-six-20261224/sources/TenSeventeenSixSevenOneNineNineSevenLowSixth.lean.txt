@@ -1,0 +1,245 @@
+import P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineSevenSixth
+
+/-!
+SOURCE_ONLY_UNCOMPILED. The original SAME future is retained.
+A low C47 history forces D's reflected sixth carry to zero and leaves
+exactly four necessary (Q4,Q5) pairs. No whole-word realizability is claimed.
+-/
+namespace Direct196TenSeventeenSix.SevenOneNineNineSevenLowSixth
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  OverflowCarryNormalization P196.Prefix10171.Branch1279Transport
+  Direct196TenSeventeenSix.SevenOneNineFourth
+  Direct196TenSeventeenSix.SevenOneNineEarlierFifth
+  Direct196TenSeventeenSix.SevenOneNineNineTailCuts
+  Direct196TenSeventeenSix.SevenOneNineNineSevenSixth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+private theorem finite_low_future_sixth :
+    ∀ (c d e f i j k : Fin 2),
+      let ee := ((8 + c.val) + 1) % 10 + ((8 + c.val) + d.val) % 10
+      let ff := (ee + 1) % 10 + (10 + (ee + e.val) / 10) % 10
+      let q4 := 1 + (ff + f.val) / 10
+      let q5 := ff % 10 + (ff + f.val) % 10
+      let ss := q5 % 10 + q4 + (q5 + i.val) / 10
+      let tt := (ss + 1) % 10 + (ss + j.val) % 10
+      c.val + d.val ≤ 1 →
+      tt % 10 + (tt + k.val) % 10 ≤ 9 →
+      d.val = 0 ∧
+      ((q4 = 1 ∧ (q5 = 0 ∨ q5 = 3 ∨ q5 = 18)) ∨
+       (q4 = 2 ∧ q5 = 9)) := by
+  decide
+
+private theorem actual_future_low_sixth
+    (q : Nat → Nat) (L : Nat) (ha : Admissible L q) (hL : 6 ≤ L)
+    (hg : carry q L = 1)
+    (h0 : carry (nextColumns q L) (L + 1) = 0)
+    (h1 : carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ i, i < L + 1 →
+      nextColumns (nextColumns (nextColumns q L) (L + 1)) (L + 1) i ≤ 9)
+    (hq4 : q 4 = 1 ∨ q 4 = 2) (hl5 : carry q 5 = 0)
+    (hs4 : nextColumns q L 4 = q 4 + 9) :
+    let qS := nextColumns q L
+    let qT := nextColumns qS (L + 1)
+    qS 5 = q 5 % 10 + q 4 + (q 5 + carry q (L - 6)) / 10 ∧
+    qT 5 = (qS 5 + 1) % 10 + (qS 5 + carry qS ((L + 1) - 6)) % 10 ∧
+    qT 5 % 10 + (qT 5 + carry qT ((L + 1) - 6)) % 10 ≤ 9 := by
+  let qS := nextColumns q L
+  let qT := nextColumns qS (L + 1)
+  let qU := nextColumns qT (L + 1)
+  change qS 5 = q 5 % 10 + q 4 + (q 5 + carry q (L - 6)) / 10 ∧
+    qT 5 = (qS 5 + 1) % 10 + (qS 5 + carry qS ((L + 1) - 6)) % 10 ∧
+    qT 5 % 10 + (qT 5 + carry qT ((L + 1) - 6)) % 10 ≤ 9
+  have hqS : PhysicalStep q qS L (L + 1) :=
+    ⟨by simp [nextWidth, hg], fun _ _ => rfl⟩
+  have hs0 : carry qS (L + 1) = 0 := h0
+  have hst : PhysicalStep qS qT (L + 1) (L + 1) :=
+    ⟨by simp [nextWidth, hs0], fun _ _ => rfl⟩
+  have ht0 : carry qT (L + 1) = 0 := h1
+  have htu : PhysicalStep qT qU (L + 1) (L + 1) :=
+    ⟨by simp [nextWidth, ht0], fun _ _ => rfl⟩
+  have haS := physical_step_admissible q qS L (L + 1) ha hqS
+  have haT := physical_step_admissible qS qT (L + 1) (L + 1) haS hst
+  have hqh5 := carry_bounded q L ha.2.2.1 (L - 5) (by omega)
+  have hquot : carry q (L - 5) = (q 5 + carry q (L - 6)) / 10 := by
+    simpa only [show L - 1 - 5 = L - 6 by omega] using
+      (local_facts q L 5 ha (by omega)).high_eq
+  have hmod : (q 4 + carry q (L - 5)) % 10 = q 4 + carry q (L - 5) :=
+    Nat.mod_eq_of_lt (by rcases hq4 with h | h <;> omega)
+  have heS := physical_growth_shifted q qS L (L + 1) 4 hqS ha hg (by omega)
+  change qS 5 = (q 5 + carry q 5) % 10 +
+    (q 4 + carry q (L - 5)) % 10 at heS
+  rw [hl5, Nat.add_zero, hmod, hquot] at heS
+  have hs4' : qS 4 = q 4 + 9 := hs4
+  have hsLow4 := carry_bounded qS (L + 1) haS.2.2.1 4 (by omega)
+  have hsHigh5 := carry_bounded qS (L + 1) haS.2.2.1 ((L + 1) - 5) (by omega)
+  have hsLow5 : carry qS 5 = 1 := by
+    change (qS 4 + carry qS 4) / 10 = 1
+    rw [hs4']
+    rcases hq4 with h | h <;> omega
+  have heT4 : qT 4 = (qS 4 + carry qS 4) % 10 +
+      (qS 4 + carry qS ((L + 1) - 5)) % 10 := by
+    simpa only [show (L + 1) - 1 - 4 = (L + 1) - 5 by omega] using
+      physical_nongrowth qS qT (L + 1) (L + 1) 4 hst haS hs0 (by omega)
+  have htFour : qT 4 ≤ 4 := by
+    rw [hs4'] at heT4
+    rcases hq4 with h | h <;> omega
+  have htLow4 := carry_bounded qT (L + 1) haT.2.2.1 4 (by omega)
+  have htLow5 : carry qT 5 = 0 := by
+    change (qT 4 + carry qT 4) / 10 = 0
+    omega
+  have heT : qT 5 = (qS 5 + 1) % 10 +
+      (qS 5 + carry qS ((L + 1) - 6)) % 10 := by
+    simpa only [show (L + 1) - 1 - 5 = (L + 1) - 6 by omega, hsLow5] using
+      physical_nongrowth qS qT (L + 1) (L + 1) 5 hst haS hs0 (by omega)
+  have heU : qU 5 = qT 5 % 10 + (qT 5 + carry qT ((L + 1) - 6)) % 10 := by
+    simpa only [show (L + 1) - 1 - 5 = (L + 1) - 6 by omega,
+      htLow5, Nat.add_zero] using
+      physical_nongrowth qT qU (L + 1) (L + 1) 5 htu haT ht0 (by omega)
+  have hu : qU 5 ≤ 9 := hsmall 5 (by omega)
+  rw [heU] at hu
+  refine ⟨?_, heT, hu⟩
+  simpa only [Nat.add_assoc] using heS
+
+theorem physical_eleven_step_nine_seven_low_sixth_pairs
+    (R S T U X A B C D E F Q : Nat → Nat)
+    (LR LS LT LU LX V : Nat)
+    (haR : Admissible LR R)
+    (hRS : PhysicalStep R S LR LS)
+    (hST : PhysicalStep S T LS LT)
+    (hTU : PhysicalStep T U LT LU)
+    (hUX : PhysicalStep U X LU LX)
+    (hXA : PhysicalStep X A LX V)
+    (hAB : PhysicalStep A B V V)
+    (hBC : PhysicalStep B C V (V + 1))
+    (hCD : PhysicalStep C D (V + 1) (V + 1))
+    (hDE : PhysicalStep D E (V + 1) (V + 1))
+    (hEF : PhysicalStep E F (V + 1) ((V + 1) + 1))
+    (hFQ : PhysicalStep F Q ((V + 1) + 1) ((V + 1) + 1))
+    (hgB : carry B V = 1)
+    (hp : EarlierHeads A B V)
+    (h : FourthConstraints C D E F Q (V + 1))
+    (hQ9 : Q 3 = 9) (hC3 : C 3 = 9) (hC4 : C 4 = 7)
+    (hg : carry Q ((V + 1) + 1) = 1)
+    (h0 : carry (nextColumns Q ((V + 1) + 1)) (((V + 1) + 1) + 1) = 0)
+    (h1 : carry (nextColumns (nextColumns Q ((V + 1) + 1))
+      (((V + 1) + 1) + 1)) (((V + 1) + 1) + 1) = 0)
+    (hsmall : ∀ i, i < ((V + 1) + 1) + 1 →
+      nextColumns (nextColumns (nextColumns Q ((V + 1) + 1))
+        (((V + 1) + 1) + 1)) (((V + 1) + 1) + 1) i ≤ 9)
+    (hq0 : Q 0 = 10) (hq1 : Q 1 = 17) (hq2 : Q 2 = 6)
+    (hs9 : nextColumns Q ((V + 1) + 1) 1 = 9)
+    (hQlow : Q 4 = 1 ∨ Q 4 = 2) :
+    carry D ((V + 1) - 6) = 0 ∧
+    ((Q 4 = 1 ∧ (Q 5 = 0 ∨ Q 5 = 3 ∨ Q 5 = 18)) ∨
+     (Q 4 = 2 ∧ Q 5 = 9)) := by
+  let W := V + 1
+  let L := (V + 1) + 1
+  have haS := physical_step_admissible R S LR LS haR hRS
+  have haT := physical_step_admissible S T LS LT haS hST
+  have haU := physical_step_admissible T U LT LU haT hTU
+  have haX := physical_step_admissible U X LU LX haU hUX
+  have haA := physical_step_admissible X A LX V haX hXA
+  have haB := physical_step_admissible A B V V haA hAB
+  have haC := physical_step_admissible B C V W haB hBC
+  have haD := physical_step_admissible C D W W haC hCD
+  have haE := physical_step_admissible D E W W haD hDE
+  have haF := physical_step_admissible E F W L haE hEF
+  have haQ := physical_step_admissible F Q L L haF hFQ
+  obtain ⟨hV, _, hLowIff, _, hLow⟩ :=
+    physical_eleven_step_nine_seven_future_sixth
+      R S T U X A B C D E F Q LR LS LT LU LX V
+      haR hRS hST hTU hUX hXA hAB hBC hCD hDE hEF hFQ hgB hp h hQ9 hC3 hC4
+      hg h0 h1 hsmall hq0 hq1 hq2 hs9
+  have hCh5 : carry C (W - 5) = 0 := hLowIff.mp hQlow
+  obtain ⟨_, _, _, _, _, hD5, hDh5, hcd⟩ := hLow hCh5
+  have hRaw := physical_nine_fifth_cuts C D E F Q W
+    haC hCD hDE hEF hFQ h hQ9 hC3
+  have hfour : D 4 = 15 ∧ E 4 = 10 ∧ F 4 = 0 ∧
+      Q 4 = 1 + carry F (L - 5) := by
+    rcases hRaw with
+      ⟨hc, hu, hv, hw, hz, hd, he, hf, hq⟩ |
+      ⟨hc, hu, hv, hw, hz, hd, he, hf, hq⟩ |
+      ⟨hc, hd, he, hf, hq⟩ |
+      ⟨hc, hd, he, hf, hq⟩ <;> omega
+  obtain ⟨hD4, hE4, hF4, hQ4⟩ := hfour
+  have hDl4 := carry_bounded D W haD.2.2.1 4 (by omega)
+  have hEl4 := carry_bounded E W haE.2.2.1 4 (by omega)
+  have hFl4 := carry_bounded F L haF.2.2.1 4 (by omega)
+  have hQl4 := carry_bounded Q L haQ.2.2.1 4 (by omega)
+  have hDl5 : carry D 5 = 1 := by
+    change (D 4 + carry D 4) / 10 = 1
+    rw [hD4]
+    omega
+  have hEl5 : carry E 5 = 1 := by
+    change (E 4 + carry E 4) / 10 = 1
+    rw [hE4]
+    omega
+  have hFl5 : carry F 5 = 0 := by
+    change (F 4 + carry F 4) / 10 = 0
+    rw [hF4]
+    omega
+  have hQl5 : carry Q 5 = 0 := by
+    change (Q 4 + carry Q 4) / 10 = 0
+    rcases hQlow with hq | hq <;> omega
+  have he5 : E 5 =
+      ((8 + carry C (W - 6)) + 1) % 10 +
+      ((8 + carry C (W - 6)) + carry D (W - 6)) % 10 := by
+    simpa only [show W - 1 - 5 = W - 6 by omega, hD5, hDl5] using
+      physical_nongrowth D E W W 5 hDE haD h.clock.2.1 (by omega)
+  have hEh5 : carry E (W - 5) = (E 5 + carry E (W - 6)) / 10 := by
+    simpa only [show W - 1 - 5 = W - 6 by omega] using
+      (local_facts E W 5 haE (by omega)).high_eq
+  have hf5 : F 5 = (E 5 + 1) % 10 +
+      (10 + (E 5 + carry E (W - 6)) / 10) % 10 := by
+    have he := physical_growth_shifted E F W L 4 hEF haE h.clock.2.2.1 (by omega)
+    change F 5 = (E 5 + carry E 5) % 10 +
+      (E 4 + carry E (W - 5)) % 10 at he
+    simpa only [hEl5, hE4, hEh5] using he
+  have hFh5 : carry F (L - 5) = (F 5 + carry F (L - 6)) / 10 := by
+    simpa only [show L - 1 - 5 = L - 6 by omega] using
+      (local_facts F L 5 haF (by omega)).high_eq
+  have hq4eq : Q 4 = 1 + (F 5 + carry F (L - 6)) / 10 := by
+    simpa only [hFh5] using hQ4
+  have hq5eq : Q 5 = F 5 % 10 + (F 5 + carry F (L - 6)) % 10 := by
+    simpa only [show L - 1 - 5 = L - 6 by omega, hFl5, Nat.add_zero] using
+      physical_nongrowth F Q L L 5 hFQ haF h.clock.2.2.2 (by omega)
+  obtain ⟨_, hSeven, _⟩ :=
+    physical_nine_future_fifth_cuts C D E F Q W
+      haC hCD hDE hEF hFQ h hQ9 hC3 hg h0 h1 hsmall hq0 hq1 hq2 hs9
+  have hs4 : nextColumns Q L 4 = Q 4 + 9 := (hSeven hC4).2.2.2.1
+  let qS := nextColumns Q L
+  let qT := nextColumns qS (L + 1)
+  have hqS : PhysicalStep Q qS L (L + 1) :=
+    ⟨by simp [nextWidth, hg], fun _ _ => rfl⟩
+  have hs0 : carry qS (L + 1) = 0 := h0
+  have hqT : PhysicalStep qS qT (L + 1) (L + 1) :=
+    ⟨by simp [nextWidth, hs0], fun _ _ => rfl⟩
+  have haqS := physical_step_admissible Q qS L (L + 1) haQ hqS
+  have haqT := physical_step_admissible qS qT (L + 1) (L + 1) haqS hqT
+  obtain ⟨hs5, ht5, hu5⟩ :=
+    actual_future_low_sixth Q L haQ (by omega) hg h0 h1 hsmall hQlow hQl5 hs4
+  have bc := carry_bounded C W haC.2.2.1 (W - 6) (by omega)
+  have bd := carry_bounded D W haD.2.2.1 (W - 6) (by omega)
+  have be := carry_bounded E W haE.2.2.1 (W - 6) (by omega)
+  have bf := carry_bounded F L haF.2.2.1 (L - 6) (by omega)
+  have bi := carry_bounded Q L haQ.2.2.1 (L - 6) (by omega)
+  have bj := carry_bounded qS (L + 1) haqS.2.2.1 ((L + 1) - 6) (by omega)
+  have bk := carry_bounded qT (L + 1) haqT.2.2.1 ((L + 1) - 6) (by omega)
+  have tab := finite_low_future_sixth
+    ⟨carry C (W - 6), Nat.lt_succ_of_le bc⟩
+    ⟨carry D (W - 6), Nat.lt_succ_of_le bd⟩
+    ⟨carry E (W - 6), Nat.lt_succ_of_le be⟩
+    ⟨carry F (L - 6), Nat.lt_succ_of_le bf⟩
+    ⟨carry Q (L - 6), Nat.lt_succ_of_le bi⟩
+    ⟨carry qS ((L + 1) - 6), Nat.lt_succ_of_le bj⟩
+    ⟨carry qT ((L + 1) - 6), Nat.lt_succ_of_le bk⟩
+  dsimp only at tab
+  have hresult := tab hcd (by
+    simpa only [ht5, hs5, hq5eq, hq4eq, hf5, he5] using hu5)
+  simpa only [← he5, ← hf5, ← hq4eq, ← hq5eq] using hresult
+
+#print axioms physical_eleven_step_nine_seven_low_sixth_pairs
+end Direct196TenSeventeenSix.SevenOneNineNineSevenLowSixth

@@ -1,27 +1,42 @@
-# Serotine94 selective five-module / fourteen-endpoint checkpoint gate
+# R94 frozen later six-module / ten-endpoint checkpoint gate
 
-This TARGET_ONLY packet continues the actual failed six/nineteen attempt from fixed comparison base ae24baf7852b755b23b46a4ad27df54cb81ca1cd, tree edbb1fb3c869d70d1e6f7f31bcd31662d130896b. The original run is 51699800767, source candidate 6fc5c996a082c81e27334aa9c7d963397e41d52c.
+This packet prepares exactly six excluded checkpoint modules. Their sources and full imported-type audits are unchanged from source inventory ed50e3a2ef950ed1179cf7cbb3257620ed4727d5. No new proof acceptance is claimed by preparing this packet.
 
-## Remaining fresh scope
+Comparison base: `3f10f73b0b8bf37f8e6c6ef21d7554171b14a81f`.
+Base tree: `0897507a6a4e8007cdd5581350a98798b7565fa1`.
+Finite publisher: `research/serotine94-ten-seventeen-one-verify-20261224`.
 
-- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineEightZero688Obstruction (6 exact imported type examples)
-- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineFifteenTwoOneObstruction (4 exact imported type examples)
-- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineEightZeroRefinement (1 exact imported type examples)
-- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineSixEightThreeElevenRefinement (2 exact imported type examples)
-- P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineEightCommonRefinement (1 exact imported type examples)
+## Fresh targets
 
-ShortRows completed all three original stages 和 all five endpoint audits. Its original source 36711c61 和 object 1179568 bytes/SHA256 ea2993f85c6055152b37e988a9e4964af808b8adaf82061e576f556f8f6fbadc are now imports only. The normalized original intake is 1b4bf48bbf3574c5dce79ce924009acc8c51b695. The original overall failed publication 和 null global acceptance remain unchanged.
+| Module suffix | Imported-type endpoints |
+| --- | ---: |
+| TenSeventeenSixSevenOneNineEightFourTailCuts | 1 |
+| TenSeventeenSixSevenOneNineEightTwoTailCuts | 2 |
+| TenSeventeenSixSevenOneNineEightZeroSixth | 2 |
+| TenSeventeenSixSevenOneNineNineCommonRefinement | 2 |
+| TenSeventeenSixSevenOneNineNineTailCuts | 2 |
+| TenSeventeenSixSevenOneNineSixEightThreeLargeFourthClock | 1 |
 
-Only the failed generalized688 source changes: repaired 1a2dfd1a adds two transparent Fin19 × Fin2 × Fin2 certificates 和 replaces the actual failed hq1/hq2 goals. The root 和 independent source reviews preserve all six public headers 和 the complete six-example audit d403e831. The other four source/audit pairs are unchanged.
+The registry order matches the exact audit files. The complete target statements and source/audit identities are in the unchanged original inventory and the current manifest.
 
-## Accepted inputs 和 native checks
+## Original accepted imports
 
-The exact dependency closure has thirteen accepted modules: three bound to original canonical reports 和 ten bound to original raw strict-compilation, same-object official-checker 和 imported-type-audit receipts. All twelve previous rows 和 their original carriers, reports 和 raw intake files remain byte-identical. The only new import is the genuine ShortRows product. No accepted proof is rebuilt or replayed, 和 no trace or key is invented.
+The closed source graph has 38 project modules: 32 accepted imports and the six new targets. Fourteen imports retain genuine original canonical report keys. Eighteen retain their original direct-object compile, official checker and imported-type audit receipts, with null Lake traces and null canonical keys. There are no compiled-cache-only imports and no missing producer acceptance.
 
-The complete graph has eighteen reachable project modules: thirteen old imports 和 five fresh targets. The runner differs from the preceding 47a785d5 controller in ten description/base/target/count lines. Its 22 helper bodies, verifier behavior 和 resource limits are unchanged: official Lean 4.19.0, official checker e11f65c651edd58d68ba260015d2bfde5102cd7f, one CPU, one Lean thread, 8 GiB address space, 64 MiB stack 和 1200 seconds per native stage.
+The original successful five-module/fourteen-endpoint run 51701491549 at source 905876f7a40b6cfa2506ddbf0478fa6aa23d7795 published evidence 3f10f73b0b8bf37f8e6c6ef21d7554171b14a81f. This gate selects the original 688, FifteenTwoOne, EightZero and SixEightThreeEleven objects from that run. Its accepted CommonEight object is outside this selected closure. The original partial ShortRows, No6318, StartSix and 3442 publications retain their genuine failed-parent metadata and successful individual receipts.
 
-Every fresh module must pass strict compilation, official replay of that exact object, then imported full intended types 和 the allowed-axiom audit. Accepted sources 和 objects are checked before 和 after use. Final counters must be 5 fresh compiles, 5 fresh replays 和 14 exact imported type audits.
+Source changes in earlier producers are explicit: StartSix uses accepted 4684; Past121129 uses accepted 54d5; FutureFifth uses accepted 3ad1; the generalized 688 provider uses accepted 1a2. Historical source-only and failed variants receive no acceptance credit. The full original normalized intakes, raw reports, archive descriptors and exact source/object identities are pinned by the dependency descriptor and manifest.
 
-The unchanged finite-branch publisher preserves actual sources, objects, original receipts, diagnostics 和 complete evidence on success or failure. It checks the exact branch head 和 never force-pushes, writes main or reruns proofs. Earlier failed source variants 和 complete original failure evidence remain in ancestry.
+## Execution boundary
 
-The historical six/nineteen source inventory 和 earlier accepted-input binding records remain unchanged as provenance. Explicit current repair 和 original ShortRows records describe this selective continuation. The later six/ten, C47 successors, C9, TailCuts 和 all other excluded drafts remain outside this gate. Canonical active integration requires its separate gate; fresh acceptance remains pending execution. P196 remains unresolved.
+Only the six listed targets may run new mathematical processes. Each is compiled with the pinned official Lean 4.19 release, replayed by the official checker at e11f65c651edd58d68ba260015d2bfde5102cd7f using the same object, and audited through its complete imported type examples and allowed axiom report. All original imported source/object bytes are verified before and after the run. Original imports are neither rebuilt nor replayed.
+
+The runner differs from the previously successful five/fourteen runner in exactly eleven description, target, base and count lines. Its other 698 lines and all 22 helper bodies are unchanged. The workflow has eight declared substitutions. The official runtime, one-CPU affinity, single Lean thread, 8 GiB address-space cap, 64 MiB stack and 1200-second per-stage wall limit are unchanged.
+
+## Evidence and publication
+
+The unchanged publisher preserves actual sources, objects, receipts and diagnostics on the same finite branch, requiring its tip to equal the executing source commit. It never writes main or forces a ref. It preserves each individually completed target before continuing. Failure remains visible in the original records and workflow conclusion.
+
+The complete archive preserves mathematical files and records the omission of only the duplicate official-checker executable. Existing chunked transport and bounded HTTP diagnostics are unchanged. Archive bytes and object members are checked by the runner before any new proof process; preparation has not redownloaded or rerun accepted binaries.
+
+This is TARGET_ONLY checkpoint verification. Canonical active integration requires its separate repository gate. P196 remains unresolved. C47 work, successors, FullFutureControl, CommonEight and all nonselected drafts remain outside the fresh target scope.
