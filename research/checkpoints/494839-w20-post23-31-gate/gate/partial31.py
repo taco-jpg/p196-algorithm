@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restore twenty-four actual, still-unreplayed outputs; never write the replay ledger."""
+"""Restore twenty-six actual, still-unreplayed outputs; never write the replay ledger."""
 import importlib.util
 import math
 import os
@@ -7,8 +7,9 @@ import runpy
 import sys
 from pathlib import Path
 
-ORIGINAL = "f7116d7c7f766c17a8cb2c17b2ae3c9c198814a9"
-PREVIOUS_ORIGINAL = "f2a638d144d56461ba2560e07eda7134eb601baf"
+ORIGINAL = "69ac5ed6ceccfd04adc85028034ec61e5da1b9fb"
+PREVIOUS_ORIGINAL = "f7116d7c7f766c17a8cb2c17b2ae3c9c198814a9"
+EARLIER_ORIGINAL = "f2a638d144d56461ba2560e07eda7134eb601baf"
 FIRST_ORIGINAL = "c1358f81037671b62473cb23d9722cb4cc7863ca"
 STATUS = "UNACCEPTED_PARTIAL_CANONICAL_OUTPUTS"
 REPORT = "w20-partial31-intake.json"
@@ -16,6 +17,7 @@ LEDGER = ".lake/kernel-replay-ok.json"
 REUSED = {
     'P196.W20ScalarT240.Head45EarlierSeconds',
     'P196.W20ScalarT240.Head9Third43Cut',
+    'P196.W20ScalarT240.Terminal42B14Boundary',
     'P196.W20ScalarT240.Terminal42FifthBounds',
     'P196.W20ScalarT240.Terminal43B14Control',
     'P196.W20ScalarT240.Terminal43FifthFinite',
@@ -23,6 +25,7 @@ REUSED = {
     'P196.W20ScalarT240.Terminal44B14Boundary',
     'P196.W20ScalarT240.Terminal48B14Back',
     'P196.W20ScalarT240.Terminal48B14BackFinite',
+    'P196.W20ScalarT240.Terminal48B14Head',
     'P196.W20ScalarT240.Terminal48C14Back',
     'P196.W20ScalarT240.Terminal48C14BackFinite',
     'P196.W20ScalarT240.Terminal48C5Back',
@@ -84,7 +87,7 @@ def repair_map(cfg, gate, safe):
          and (value["frozen_selected_modules"], value["frozen_groups"],
               value["frozen_endpoints"]) == (31, 21, 63), "Repair scope differs")
     revisions = {row["module"]: row for row in value["revisions"]}
-    need(len(revisions) == len(value["revisions"]) == 2 and not set(revisions) & REUSED,
+    need(len(revisions) == len(value["revisions"]) == 1 and not set(revisions) & REUSED,
          "Repair or reuse union differs")
     for module, row in revisions.items():
         need(row["path"] == "lean/" + module.replace(".", "/") + ".lean"
@@ -98,10 +101,10 @@ def repair_map(cfg, gate, safe):
 def authenticate(raw, pins, cfg, revisions, foundation, safe, temp):
     need((pins['schema'], pins['status'], pins['source_commit'], pins['run_id'],
           pins['job_id'], pins['run_attempt'], pins['artifact_id']) ==
-         ('p196-fixed31-twentyfour-unreplayed-intake-v1', STATUS, ORIGINAL,
-          51688092432, 159779531934, 1, 17809808543), 'Previous failed prebuild identity differs')
-    need(set(pins['reuse_modules']) == REUSED and len(pins['reuse_modules']) == 24,
-         'Selective twenty-four-object scope differs')
+         ('p196-fixed31-twentysix-unreplayed-intake-v1', STATUS, ORIGINAL,
+          51691965354, 159792320126, 1, 17810394918), 'Previous failed prebuild identity differs')
+    need(set(pins['reuse_modules']) == REUSED and len(pins['reuse_modules']) == 26,
+         'Selective twenty-six-object scope differs')
     files = foundation.zip_members(raw, pins['zip'], safe)
     for name, pin in pins['raw_pins'].items():
         safe['check_pin'](files[name], pin, name)
@@ -111,9 +114,9 @@ def authenticate(raw, pins, cfg, revisions, foundation, safe, temp):
          'Original partial label differs')
     env = meta['environment']
     need((env['GITHUB_RUN_ID'], env['GITHUB_RUN_ATTEMPT'], env['GITHUB_SHA'],
-          env['CANONICAL_OUTCOME']) == ('51688092432', '1', ORIGINAL, 'failure'),
+          env['CANONICAL_OUTCOME']) == ('51691965354', '1', ORIGINAL, 'failure'),
          'Actual previous run binding differs')
-    need(len(files) == 208 and len(meta['preserved_files']) == 206
+    need(len(files) == 194 and len(meta['preserved_files']) == 192
          and set(files) == set(meta['preserved_files']) | {'artifact-source.json','lake.tar.zst'},
          'Exact previous ZIP inventory differs')
     for name, pin in meta['preserved_files'].items():
@@ -124,12 +127,12 @@ def authenticate(raw, pins, cfg, revisions, foundation, safe, temp):
     cache = safe['json_data'](files['cache-files.json'])
     need(cache['schema'] == 1 and cache['status'] == STATUS
          and cache['archive_kind'] == 'partial-import-closure-builds-and-actual-ledger'
-         and cache['ledger'] == LEDGER and len(cache['files']) == 955, 'Exact955 cache inventory differs')
+         and cache['ledger'] == LEDGER and len(cache['files']) == 968, 'Exact968 cache inventory differs')
     temporary = 'w20-partial31-original.tar.zst'
     safe['atomic_write'](temp, temporary, files['lake.tar.zst'],
                          safe['read_regular'](temp, temporary, missing=True))
     members = foundation.scan_archive(temp / temporary, cache, safe)
-    need(sum(map(len,members.values())) == 104144468, 'Expanded archive size differs')
+    need(sum(map(len,members.values())) == 107867632, 'Expanded archive size differs')
     old = safe['json_data'](files['evidence/INPUTS.json'])
     binding = safe['json_data'](files['evidence/w20-downstream-input-binding.json'])
     bound = safe['json_data'](files['evidence/w20-downstream-cache-binding.json'])
@@ -137,18 +140,24 @@ def authenticate(raw, pins, cfg, revisions, foundation, safe, temp):
     resource = safe['json_data'](files['evidence/w20-resource-monitor.json'])
     old_intake = safe['json_data'](files['evidence/w20-partial31-intake.json'])
     prior_resource = safe['json_data'](files['evidence/w20-partial31-prior-resource.json'])
+    earlier_resource = safe['json_data'](files['evidence/w20-partial31-earlier-prebuild-resource.json'])
     original_resource = safe['json_data'](files['evidence/w20-partial31-original-resource.json'])
     historical = pins['historical_partial_retry']
-    first_historical = historical['historical_partial_retry']
+    earlier_historical = historical['historical_partial_retry']
+    first_historical = earlier_historical['historical_partial_retry']
     need(historical == old['partial_retry'] and historical['source_commit'] == PREVIOUS_ORIGINAL
-         and historical['run_id'] == 51682979957
+         and historical['run_id'] == 51688092432
+         and earlier_historical['source_commit'] == EARLIER_ORIGINAL
+         and earlier_historical['run_id'] == 51682979957
          and first_historical['source_commit'] == FIRST_ORIGINAL
          and first_historical['run_id'] == 51673925052
          and pins['diagnostic'] == first_historical['diagnostic'],
-         'Original fourteen-object and first seven-object provenance differs')
+         'Original twenty-four-object and earlier seven-plus-seven provenance differs')
     for current_name, old_name, original_pins in [
         ('evidence/w20-partial31-prior-resource.json','evidence/w20-resource-monitor.json',historical),
         ('evidence/w20-partial31-prior-prebuild.json','evidence/w20-prebuild-verification.json',historical),
+        ('evidence/w20-partial31-earlier-prebuild-resource.json','evidence/w20-resource-monitor.json',earlier_historical),
+        ('evidence/w20-partial31-earlier-prebuild-verification.json','evidence/w20-prebuild-verification.json',earlier_historical),
         ('evidence/w20-partial31-original-resource.json','evidence/w20-resource-monitor.json',first_historical),
         ('evidence/w20-partial31-prior-verification.json','evidence/w20-downstream-verification.json',first_historical)]:
         safe['check_pin'](files[current_name], original_pins['raw_pins'][old_name], current_name)
@@ -160,29 +169,54 @@ def authenticate(raw, pins, cfg, revisions, foundation, safe, temp):
     need(len(old_revisions) == 9 and old_map['source_changes_ready'] is True,
          'Historical original repair scope differs')
     prior_map_raw = files['evidence/retry-support/REPAIR5_MAP.json']
-    safe['check_pin'](prior_map_raw, old['repair_map'], 'Unchanged five-repair map')
+    safe['check_pin'](prior_map_raw, historical['raw_pins']['evidence/retry-support/REPAIR5_MAP.json'],
+                      'Unchanged five-repair map')
     prior_map = safe['json_data'](prior_map_raw)
     prior_revisions = {x['module']:x for x in prior_map['revisions']}
-    earlier_failed = safe['json_data'](files['evidence/w20-partial31-prebuild-failed-history.json'])
-    prior_prebuild = safe['json_data'](files['evidence/w20-partial31-prior-prebuild.json'])
+    earlier_failed = safe['json_data'](files['evidence/w20-partial31-earlier-prebuild-failed-history.json'])
+    earlier_prebuild = safe['json_data'](files['evidence/w20-partial31-earlier-prebuild-verification.json'])
     need(len(prior_revisions) == 5 and prior_map['source_changes_ready'] is True
-         and earlier_failed['source_commit'] == prior_resource['source_commit'] == PREVIOUS_ORIGINAL
+         and earlier_failed['source_commit'] == earlier_resource['source_commit'] == EARLIER_ORIGINAL
          and earlier_failed['run_id'] == 51682979957
          and earlier_failed['canonical_started'] is False and earlier_failed['acceptance_inferred'] is False
-         and earlier_failed['resource_sha256'] == safe['digest'](files['evidence/w20-partial31-prior-resource.json'])
-         and earlier_failed['modules'] == old_intake['failed_prebuild_source_history']
+         and earlier_failed['resource_sha256'] == safe['digest'](files['evidence/w20-partial31-earlier-prebuild-resource.json'])
+         and earlier_failed['modules'] == old_intake['earlier_failed_prebuild_source_history']
          and set(earlier_failed['modules']) == set(prior_revisions)
-         and prior_prebuild['source_commit'] == PREVIOUS_ORIGINAL
-         and prior_prebuild['canonical_started'] is False and prior_prebuild['prebuild_ledger_modified'] is False,
+         and earlier_prebuild['source_commit'] == EARLIER_ORIGINAL
+         and earlier_prebuild['canonical_started'] is False and earlier_prebuild['prebuild_ledger_modified'] is False,
          'Earlier five failed-source history differs')
     for module, row in prior_revisions.items():
-        seconds = cost(prior_resource['module_totals_seconds'][module])
+        seconds = cost(earlier_resource['module_totals_seconds'][module])
         expected_history = dict(source_pin=row['original'], observed_failed_compile_seconds=seconds,
             stdout=row['diagnostic']['stdout'], stderr=row['diagnostic']['stderr'],
             canonical_started=False, accepted_object_cost_claimed=False)
         need(earlier_failed['modules'][module] == expected_history
              and seconds == row['diagnostic']['actual_source_cost_seconds'],
              'Earlier failed-source cost or complete-log identity differs')
+    previous_map_raw = files['evidence/retry-support/REPAIR2_MAP.json']
+    safe['check_pin'](previous_map_raw, old['repair_map'], 'Unchanged two-repair map')
+    previous_map = safe['json_data'](previous_map_raw)
+    previous_revisions = {x['module']:x for x in previous_map['revisions']}
+    previous_failed = safe['json_data'](files['evidence/w20-partial31-prebuild-failed-history.json'])
+    previous_prebuild = safe['json_data'](files['evidence/w20-partial31-prior-prebuild.json'])
+    need(len(previous_revisions) == 2 and previous_map['source_changes_ready'] is True
+         and previous_failed['source_commit'] == prior_resource['source_commit'] == PREVIOUS_ORIGINAL
+         and previous_failed['run_id'] == 51688092432
+         and previous_failed['canonical_started'] is False and previous_failed['acceptance_inferred'] is False
+         and previous_failed['resource_sha256'] == safe['digest'](files['evidence/w20-partial31-prior-resource.json'])
+         and previous_failed['modules'] == old_intake['failed_prebuild_source_history']
+         and set(previous_failed['modules']) == set(previous_revisions)
+         and previous_prebuild['source_commit'] == PREVIOUS_ORIGINAL
+         and previous_prebuild['canonical_started'] is False and previous_prebuild['prebuild_ledger_modified'] is False,
+         'Previous two failed-source history differs')
+    for module, row in previous_revisions.items():
+        seconds = cost(prior_resource['module_totals_seconds'][module])
+        expected_history = dict(source_pin=row['original'], observed_failed_compile_seconds=seconds,
+            stdout=row['diagnostic']['stdout'], stderr=row['diagnostic']['stderr'],
+            canonical_started=False, accepted_object_cost_claimed=False)
+        need(previous_failed['modules'][module] == expected_history
+             and seconds == row['diagnostic']['actual_source_cost_seconds'],
+             'Previous failed-source cost or complete-log identity differs')
     closure = meta['current_import_closure_sha256']
     need(len(closure) == 143 and closure == old['preservation_import_closure_sha256']
          == binding['current_import_closure_sha256'] == bound['current_import_closure_sha256']
@@ -192,7 +226,7 @@ def authenticate(raw, pins, cfg, revisions, foundation, safe, temp):
          and old['projects'] == cfg['projects'] and old['registry_files'] == cfg['registry_files'],
          'Frozen31 registration differs')
     prior = set(historical['reuse_modules']); added = REUSED - prior
-    need(len(prior) == 14 and len(added) == 10 and prior <= REUSED, 'Actual fourteen-plus-ten origin split differs')
+    need(len(prior) == 24 and len(added) == 2 and prior <= REUSED, 'Actual twenty-four-plus-two origin split differs')
     need(receipt['source_commit'] == ORIGINAL
          and receipt['status'] == 'PREBUILD_FAILED_CANONICAL_NOT_RUN'
          and receipt['canonical_started'] is False and receipt['canonical_returncode'] is None
@@ -201,12 +235,12 @@ def authenticate(raw, pins, cfg, revisions, foundation, safe, temp):
          and 'evidence/w20-downstream-verification.json' not in files,
          'Unexpected canonical acceptance or invocation')
     rows = {x['module']:x for x in receipt['rows']}
-    need(len(rows) == len(receipt['rows']) == 17
+    need(len(rows) == len(receipt['rows']) == 7
          and {m for m,x in rows.items() if x['status']=='built-unreplayed'} == added
          and {m for m,x in rows.items() if x['status']=='prebuild-failed'} == set(revisions)
          and {m for m,x in rows.items() if x['status']=='blocked-not-invoked'} == selected-REUSED-set(revisions)
          and set(receipt['preserved_unreplayed_modules']) == prior,
-         'Exact actual10 success/2 failure/5 blocked scope differs')
+         'Exact actual2 success/1 failure/4 blocked scope differs')
     need(all(rows[m]['returncode']==0 for m in added)
          and all(rows[m]['returncode']==1 for m in revisions)
          and all(rows[m]['returncode'] is None for m in selected-REUSED-set(revisions)),
@@ -225,7 +259,7 @@ def authenticate(raw, pins, cfg, revisions, foundation, safe, temp):
          and resource['driver_receipt_sha256'] == safe['digest'](files['evidence/w20-prebuild-verification.json']),
          'Previous continuous monitor/driver binding differs')
     compiled = added | set(revisions)
-    need(len(resource['invocations']) == 12 and set(resource['module_totals_seconds']) == compiled
+    need(len(resource['invocations']) == 3 and set(resource['module_totals_seconds']) == compiled
          and {x['module'] for x in resource['invocations']} == compiled
          and all(x['kind']=='compile' for x in resource['invocations']),
          'Unexpected prior compiler/replay invocation scope')
@@ -241,7 +275,7 @@ def authenticate(raw, pins, cfg, revisions, foundation, safe, temp):
          and safe['digest'](ledger_raw) == receipt['ledger_before_sha256']
              == bound['prebuild_ledger_sha256'], 'Actual saved ledger differs')
     available = set(cfg['expected_existing112_sha256']) | REUSED
-    need(len(available) == 136, 'Previous136-object union differs')
+    need(len(available) == 138, 'Previous138-object union differs')
     exact_members = {LEDGER}
     for module, expected_hash in closure.items():
         source_name = 'sources/lean/'+module.replace('.','/')+'.lean'
@@ -268,15 +302,19 @@ def authenticate(raw, pins, cfg, revisions, foundation, safe, temp):
         objects[module] = obj
         if module in prior:
             need(obj == historical['objects'][module] == old_intake['objects'][module]
-                 == bound['unreplayed_reused_objects'][module], 'Original fourteen object identities differ')
+                 == bound['unreplayed_reused_objects'][module], 'Original twenty-four object identities differ')
             prior_row = old_intake['prior_object_resources'][module]
             origin = prior_row['original_source_commit']
             if module in first_historical['reuse_modules']:
                 need(origin == FIRST_ORIGINAL, 'First seven-object origin differs')
                 seconds = cost(original_resource['module_totals_seconds'][module])
                 resource_pin = first_historical['raw_pins']['evidence/w20-resource-monitor.json']['sha256']
+            elif module in earlier_historical['reuse_modules']:
+                need(origin == EARLIER_ORIGINAL, 'Second seven-object origin differs')
+                seconds = cost(earlier_resource['module_totals_seconds'][module])
+                resource_pin = earlier_historical['raw_pins']['evidence/w20-resource-monitor.json']['sha256']
             else:
-                need(origin == PREVIOUS_ORIGINAL, 'Second seven-object origin differs')
+                need(origin == PREVIOUS_ORIGINAL, 'Third ten-object origin differs')
                 seconds = cost(prior_resource['module_totals_seconds'][module])
                 resource_pin = historical['raw_pins']['evidence/w20-resource-monitor.json']['sha256']
         else:
@@ -289,19 +327,19 @@ def authenticate(raw, pins, cfg, revisions, foundation, safe, temp):
         if prior_row is not None:
             need(costs[module] == prior_row == bound['prior_unreplayed_object_resources'][module]
                  == historical['prior_object_resources'][module],
-                 'Original fourteen actual cost lineage differs')
+                 'Original twenty-four actual cost lineage differs')
         need(seconds == resource['known_prior_plus_current_module_seconds'][module],
              'Original same-object cost was reset')
     for name,pin in bound['foundation_output_files'].items():
         safe['check_pin'](members[name],pin,'Preserved foundation output')
     for name,pin in bound['unreplayed_output_files'].items():
-        safe['check_pin'](members[name],pin,'Preserved original fourteen output')
-    need(len(bound['foundation_output_files']) == 784 and len(bound['unreplayed_output_files']) == 98,
-         'Prior882 output scope differs')
+        safe['check_pin'](members[name],pin,'Preserved original twenty-four output')
+    need(len(bound['foundation_output_files']) == 784 and len(bound['unreplayed_output_files']) == 168,
+         'Prior952 output scope differs')
     expected_outputs = set().union(*(outputs(m) for m in REUSED))
     need(objects == pins['objects'] and costs == pins['prior_object_resources']
-         and len(expected_outputs) == 168 and set(pins['output_files']) == expected_outputs,
-         'Twenty-four actual object/cost/output pins differ')
+         and len(expected_outputs) == 182 and set(pins['output_files']) == expected_outputs,
+         'Twenty-six actual object/cost/output pins differ')
     for name,pin in pins['output_files'].items():
         need(pin == cache['files'][name], 'Pinned output record differs')
         safe['check_pin'](members[name],pin,name)
@@ -321,6 +359,7 @@ def authenticate(raw, pins, cfg, revisions, foundation, safe, temp):
         objects=objects,costs=costs,selected=selected,original_resource=original_resource,
         old_revisions=old_revisions,failed_prebuild_history=failed_history,
         earlier_failed_prebuild_history=earlier_failed['modules'],
+        previous_failed_prebuild_history=previous_failed['modules'],
         protected_files_sha256=binding['preserved_files_sha256'])
 
 
@@ -486,16 +525,19 @@ def main():
     _, revisions = repair_map(cfg, gate, safe)
     raw = safe["read_regular"](temp, "w20-partial31-original/closure.zip")
     bundle = authenticate(raw, pins, cfg, revisions, foundation, safe, temp)
-    diagnostic = diagnostics(cfg, pins["historical_partial_retry"]["historical_partial_retry"], bundle["old_revisions"],
+    diagnostic = diagnostics(cfg, pins["historical_partial_retry"]["historical_partial_retry"]["historical_partial_retry"], bundle["old_revisions"],
                              gate, safe, {"resource": bundle["original_resource"]})
     plan = bind_current(cfg, root, gate, safe, temp, bundle, revisions)
     for name, data in [
         ("w20-partial31-prior-resource.json", bundle["files"]["evidence/w20-resource-monitor.json"]),
         ("w20-partial31-prior-verification.json", bundle["files"]["evidence/w20-partial31-prior-verification.json"]),
         ("w20-partial31-original-resource.json", bundle["files"]["evidence/w20-partial31-original-resource.json"]),
-        ("w20-partial31-earlier-prebuild-resource.json", bundle["files"]["evidence/w20-partial31-prior-resource.json"]),
-        ("w20-partial31-earlier-prebuild-verification.json", bundle["files"]["evidence/w20-partial31-prior-prebuild.json"]),
-        ("w20-partial31-earlier-prebuild-failed-history.json", bundle["files"]["evidence/w20-partial31-prebuild-failed-history.json"]),
+        ("w20-partial31-earlier-prebuild-resource.json", bundle["files"]["evidence/w20-partial31-earlier-prebuild-resource.json"]),
+        ("w20-partial31-earlier-prebuild-verification.json", bundle["files"]["evidence/w20-partial31-earlier-prebuild-verification.json"]),
+        ("w20-partial31-earlier-prebuild-failed-history.json", bundle["files"]["evidence/w20-partial31-earlier-prebuild-failed-history.json"]),
+        ("w20-partial31-previous-prebuild-resource.json", bundle["files"]["evidence/w20-partial31-prior-resource.json"]),
+        ("w20-partial31-previous-prebuild-verification.json", bundle["files"]["evidence/w20-partial31-prior-prebuild.json"]),
+        ("w20-partial31-previous-prebuild-failed-history.json", bundle["files"]["evidence/w20-partial31-prebuild-failed-history.json"]),
         ("w20-partial31-prior-prebuild.json", bundle["files"]["evidence/w20-prebuild-verification.json"]),
         ("w20-partial31-diagnostic-resource.json", diagnostic["raw"]["resource-monitor.json"]),
         ("w20-partial31-failed-source-history.json", diagnostic["raw"]["failed-source-cost-history.json"])]:
@@ -514,8 +556,8 @@ def main():
     ledger_after = safe["read_regular"](repo / "lean", LEDGER)
     need(ledger_after == plan["ledger_raw"], "Ledger changed after selective restore")
     receipt = dict(
-        schema="p196-fixed31-twentyfour-unreplayed-intake-receipt-v1",
-        status="UNACCEPTED_TWENTYFOUR_OBJECTS_RESTORED",
+        schema="p196-fixed31-twentysix-unreplayed-intake-receipt-v1",
+        status="UNACCEPTED_TWENTYSIX_OBJECTS_RESTORED",
         source_commit=os.environ["GITHUB_SHA"], inputs_sha256=os.environ["INPUTS_SHA256"],
         helper_sha256=gate["sha"](root / "gate/partial31.py"),
         original_source_commit=ORIGINAL, original_run_id=pins["run_id"],
@@ -524,11 +566,12 @@ def main():
         retention_commit=pins["retention_commit"], raw_evidence=pins["raw_pins"],
         repair_map=cfg["repair_map"],
         objects=installed_objects(repo, bundle, safe), output_files=pins["output_files"],
-        outputs=actions, restored_module_count=24, restored_output_count=168,
+        outputs=actions, restored_module_count=26, restored_output_count=182,
         prior_object_resources=bundle["costs"], failed_source_history=diagnostic["history"],
         diagnostic_evidence=pins["diagnostic"],
         failed_prebuild_source_history=bundle["failed_prebuild_history"],
         earlier_failed_prebuild_source_history=bundle["earlier_failed_prebuild_history"],
+        previous_failed_prebuild_source_history=bundle["previous_failed_prebuild_history"],
         ledger_before_sha256=safe["digest"](plan["ledger_raw"]),
         ledger_after_sha256=safe["digest"](ledger_after), ledger_entries=6560,
         fourth_intake_sha256=plan["fourth_intake_sha256"],
@@ -536,9 +579,9 @@ def main():
         all_foundation_outputs_unchanged=True, archived_ledger_installed=False,
         acceptance_inferred=False, ledger_modified=False, new_replay_entries=0,
         compiler_or_checker_executed=False,
-        cost_policy="Carry actual twenty-four-object compilation costs from their three original runs into first official replay; retain all failed-source and diagnostic histories separately.")
+        cost_policy="Carry actual twenty-six-object compilation costs from their four original runs into first official replay; retain all failed-source and diagnostic histories separately.")
     safe["atomic_write"](temp, REPORT, safe["json_bytes"](receipt), None)
-    print("Twenty-four actual unreplayed objects restored;168 outputs exact;112 foundations and saved ledger unchanged.")
+    print("Twenty-six actual unreplayed objects restored;182 outputs exact;112 foundations and saved ledger unchanged.")
 
 
 if __name__ == "__main__":
