@@ -45,22 +45,32 @@ private theorem even_second_fourth_lower (a b d g k k3 v : Nat)
     (h1 : (b+a/10)%10+(a+(b+(d+k3)/10)/10)%10=8)
     (h2 : (d+(b+a/10)/10)%10+(b+(d+k3)/10)%10=v+10) :
     v+2≤(g+(d+(b+a/10)/10)/10)%10+(d+(g+k)/10)%10 := by
-  have hq : (d+k3)/10≤1 := by omega
-  have he : (b+(d+k3)/10)/10≤1 := by omega
-  have ha' : a=1 ∨ a=10 := by omega
-  rcases ha' with rfl|rfl
-  · have hb' : b=7 ∨ b=16 := by omega
-    rcases hb' with rfl|rfl
-    · have hd' : d=v+3 ∨ d=v+12 := by omega
-      rcases hd' with hd'|hd' <;> omega
-    · have hd' : d=v+3 ∨ d=v+12 := by omega
-      rcases hd' with hd'|hd' <;> omega
-  · have hb' : b=7 ∨ b=16 := by omega
-    rcases hb' with rfl|rfl
-    · have hd' : d=v+3 ∨ d=v+12 := by omega
-      rcases hd' with hd'|hd' <;> omega
-    · have hd' : d=v+3 ∨ d=v+12 := by omega
-      rcases hd' with hd'|hd' <;> omega
+  -- Isolate the second remainder; keep all actual quotient equations.
+  have hlower : v+2≤(d+k3)%10 := by
+    generalize hq_def : (d+k3)/10=q at *
+    have hq : q≤1 := by omega
+    generalize he_def : (b+q)/10=e at *
+    have he : e≤1 := by omega
+    generalize hr_def : (a+e)/10=r at *
+    have hr : r≤1 := by omega
+    generalize hi_def : a/10=i at *
+    have hi : i≤1 := by omega
+    generalize hj_def : (b+i)/10=j at *
+    have hj : j≤1 := by omega
+    have ha' : a=1 ∨ a=10 := by omega
+    have hq_cases : q=0 ∨ q=1 := by omega
+    have he_cases : e=0 ∨ e=1 := by omega
+    have hr_cases : r=0 ∨ r=1 := by omega
+    have hi_cases : i=0 ∨ i=1 := by omega
+    have hj_cases : j=0 ∨ j=1 := by omega
+    rcases ha' with ha1|ha10 <;>
+      rcases hq_cases with hq0|hq1 <;>
+      rcases he_cases with he0|he1 <;>
+      rcases hr_cases with hr0|hr1 <;>
+      rcases hi_cases with hi0|hi1 <;>
+      rcases hj_cases with hj0|hj1 <;> omega
+  rw [← hlink]
+  omega
 
 /-- The fourth coefficient of this same intermediate word has a symbolic
 lower bound. The suffix contributes its actual reverse exit. -/
@@ -141,15 +151,18 @@ private theorem even_second_terminal_preimages (a b d k v : Nat)
   generalize hj_def : (b+i)/10=j at *
   have hj : j≤1 := by omega
   have ha' : a=1 ∨ a=10 := by omega
-  rcases ha' with rfl|rfl
-  · simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at *
-    have hb' : b=7 ∨ b=16 := by omega
-    rcases hb' with rfl|rfl <;>
-      simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at * <;> omega
-  · simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at *
-    have hb' : b=7 ∨ b=16 := by omega
-    rcases hb' with rfl|rfl <;>
-      simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at * <;> omega
+  -- Split only the already bounded actual quotients; retain every defining equation.
+  have hq_cases : q=0 ∨ q=1 := by omega
+  have he_cases : e=0 ∨ e=1 := by omega
+  have hr_cases : r=0 ∨ r=1 := by omega
+  have hi_cases : i=0 ∨ i=1 := by omega
+  have hj_cases : j=0 ∨ j=1 := by omega
+  rcases ha' with ha1|ha10 <;>
+    rcases hq_cases with hq0|hq1 <;>
+    rcases he_cases with he0|he1 <;>
+    rcases hr_cases with hr0|hr1 <;>
+    rcases hi_cases with hi0|hi1 <;>
+    rcases hj_cases with hj0|hj1 <;> omega
 
 private theorem even_second_drop_three (a b d L B : Nat) (A : List Nat) :
     (window (a::b::d::A) 0 1 [L] [B] []).drop 3 =

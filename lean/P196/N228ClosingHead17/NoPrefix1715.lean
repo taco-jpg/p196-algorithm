@@ -48,15 +48,18 @@ private theorem source6817 (a b d k : Nat)
   generalize hj_def : (b+i)/10=j at *
   have hj : j≤1 := by omega
   have ha' : a=1 ∨ a=10 := by omega
-  rcases ha' with rfl|rfl
-  · simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at *
-    have hb' : b=7 ∨ b=16 := by omega
-    rcases hb' with rfl|rfl <;>
-      simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at * <;> omega
-  · simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at *
-    have hb' : b=7 ∨ b=16 := by omega
-    rcases hb' with rfl|rfl <;>
-      simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero] at * <;> omega
+  -- Split only the already bounded actual quotients; retain every defining equation.
+  have hq_cases : q=0 ∨ q=1 := by omega
+  have he_cases : e=0 ∨ e=1 := by omega
+  have hr_cases : r=0 ∨ r=1 := by omega
+  have hi_cases : i=0 ∨ i=1 := by omega
+  have hj_cases : j=0 ∨ j=1 := by omega
+  rcases ha' with ha1|ha10 <;>
+    rcases hq_cases with hq0|hq1 <;>
+    rcases he_cases with he0|he1 <;>
+    rcases hr_cases with hr0|hr1 <;>
+    rcases hi_cases with hi0|hi1 <;>
+    rcases hj_cases with hj0|hj1 <;> omega
 
 private theorem no1715_drop_three (a b d L B : Nat) (A : List Nat) :
     (window (a::b::d::A) 0 1 [L] [B] []).drop 3 =
