@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroSevenRetainedTwoTrap
+#print axioms Direct196Overflow.AZeroSevenRetainedTwoTrap.seven_retained_two_forces_F_trap
+#print axioms Direct196Overflow.AZeroSevenRetainedTwoTrap.physical_seven_retained_two_impossible

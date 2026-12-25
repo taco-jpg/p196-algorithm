@@ -66,6 +66,7 @@ private instance (s t : Nat → State) (a : Nat → Nat) :
   infer_instance
 
 private theorem fixed_initial : SevenRetained (rowState 0) := by
+  unfold SevenRetained
   decide +kernel
 
 private theorem fixed_entry :

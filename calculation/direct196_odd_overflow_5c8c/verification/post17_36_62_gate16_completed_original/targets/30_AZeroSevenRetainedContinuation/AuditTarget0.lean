@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroSevenRetainedContinuation
+#print axioms Direct196Overflow.AZeroSevenRetainedContinuation.seven_retained_two_columns
+#print axioms Direct196Overflow.AZeroSevenRetainedContinuation.physical_seven_retained_two_columns
