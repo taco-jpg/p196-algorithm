@@ -12,8 +12,8 @@ import subprocess
 import sys
 
 REPOSITORY = "taco-jpg/p196-algorithm"
-ROOT = Path("/workspace/library-files/.p196-review104")
-TARGET = ROOT / "final_union"
+ROOT = Path("/workspace/library-files/.p196-continuation104")
+TARGET = Path("/workspace/library-files/.p196-review104")
 WORK = ROOT / "continuation_preparation_01"
 OUTPUT = WORK / "bootstrap"
 BRANCH = "refs/heads/maintenance/subject-migration-final-continuation-20261225"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bind the original two-source intake template to this actual controller."""
+"""Bind the original source-workspace intake template to this actual controller."""
 import argparse
 import hashlib
 import json
@@ -9,12 +9,12 @@ import re
 import stat
 import sys
 
-R = Path("/workspace/library-files/.p196-review104")
+R = Path("/workspace/library-files/.p196-continuation104")
 WORK = R / "continuation_preparation_01"
 TEMPLATE = WORK / "inputs" / "source-artifact-request.template.json"
 OUTPUT = WORK / "intake_request_binding"
-TEMPLATE_BLOB = "f731e9dfb5c6dc68ddb9b88e85d5b31cac0b925c"
-TEMPLATE_BYTES = 1325
+TEMPLATE_BLOB = "d06a265aba6327c7ffa6c066a2ee61c658aef919"
+TEMPLATE_BYTES = 823
 
 def need(value, message):
     if not value:
@@ -47,10 +47,10 @@ def main():
     raw = regular(TEMPLATE)
     before = identity(raw)
     need(before["bytes"] == TEMPLATE_BYTES and before["git_blob"] == TEMPLATE_BLOB,
-         "Exact reviewed two-source template differs")
+         "Exact reviewed source-workspace template differs")
     template = json.loads(raw)
     need(template["controller"]["commit"] is None, "Template actual controller was prefilled")
-    need([x["label"] for x in template["artifacts"]] == ["source-recovery", "new-eleven"],
+    need([x["label"] for x in template["artifacts"]] == ["source-workspace"],
          "Source-only input universe differs")
     bootstrap_path = WORK / "bootstrap" / "receipt.json"
     bootstrap_raw = regular(bootstrap_path)

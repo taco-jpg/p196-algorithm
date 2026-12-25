@@ -19,8 +19,8 @@ import zipfile
 REPOSITORY = "taco-jpg/p196-algorithm"
 ROOT = Path("/workspace/library-files/.p196-review104")
 TARGET = ROOT / "final_union"
-OUTPUT = ROOT / "continuation_preparation_01" / "intake"
-LABELS = {"source-recovery", "new-eleven"}
+OUTPUT = Path("/workspace/library-files/.p196-continuation104") / "intake"
+LABELS = {"source-workspace"}
 MAX_SECONDS = 1200
 MAX_ZIP = 2 * 1024**3
 MAX_ALL_EXTRACTED = 8 * 1024**3
