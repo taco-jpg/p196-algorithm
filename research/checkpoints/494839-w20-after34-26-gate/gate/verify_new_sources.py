@@ -14,7 +14,7 @@ import sys
 import time
 import types
 
-INVENTORY = {"git_blob": "07bdbf922761a78d31d03b6cc119fd98c753a5cc", "sha256": "237d9c21c6f68ff328000356a85fc5c1c7c5b7d247ae686743e4c06876be199c", "bytes": 188772}
+INVENTORY = {"git_blob": "72c1c87ace43e75a9f0e80c70c68c8dc0e7bbd3a", "sha256": "07e287acc39e4ebf1fc88351d682258920f723ecab51071d0369aa1118c1a851", "bytes": 191756}
 IDENTITY191 = {"git_blob": "a07e3960ba701879432fb1254417030afb61cc43", "sha256": "db4d5e1e8e3f72715bca2d8a0627de016cd85974d103abf08b966ba85a2b6fc5", "bytes": 159307}
 OFFICIAL_PARSER = {"git_blob": "e5be91155c1263d12742047dee17bfc1a831b411", "sha256": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764", "bytes": 2359}
 MAX_SECONDS = 120
