@@ -1,0 +1,48 @@
+--- unexecuted185d
++++ corrected5587
+@@ -21,6 +21,16 @@
+     require(type(n) is int and n >= 20, 'Invalid original DFA size')
+     return ({'source_reverse':12*n*n, 'route_reverse':58*n*n},
+             {'source_reverse':37*n*n, 'route_reverse':368*n*n})
++
++
++def exact_native_state(value):
++    return type(value) is tuple and (
++        (len(value)==1 and type(value[0]) is str and value[0]=='INIT') or
++        (len(value)==4 and all(type(component) is int for component in value)))
++
++
++def exact_sources(value):
++    return type(value) is tuple and all(type(component) is int for component in value)
+ 
+ 
+ def expected_collector_record(n):
+@@ -145,19 +155,23 @@
+         if type(key) is not tuple or not key or key[0] not in inventory:
+             continue
+         tag = key[0]
+-        require(len(key) == (4 if tag in ('Rc','SuGroup') else 5) and
++        require(type(tag) is str and len(key) == (4 if tag in ('Rc','SuGroup') else 5) and
+                 type(key[1]) is int and 0 <= key[1] < n and
+                 type(key[2]) is int and 0 <= key[2] < n,
+                 'Malformed original collector coordinate')
+         if tag == 'Rc':
+-            require(key[3] in rep_states, 'Nonrepresentative Rc key')
++            require(exact_native_state(key[3]) and key[3] in rep_states,
++                    'Malformed or nonrepresentative Rc key')
+         elif tag == 'SuGroup':
+-            require(key[3] in group_set, 'Unexpected or singleton source-group key')
++            require(exact_sources(key[3]) and key[3] in group_set,
++                    'Malformed, unexpected or singleton source-group key')
+         elif tag == 'SuZ':
+-            require((key[3],key[4]) in application_set,
++            require(exact_sources(key[3]) and type(key[4]) is int and
++                    (key[3],key[4]) in application_set,
+                     'Unexpected source-output application key')
+         else:
+-            require((key[3],key[4]) in route_set,
++            require(exact_native_state(key[3]) and type(key[4]) is int and
++                    (key[3],key[4]) in route_set,
+                     'Unexpected or singleton route key')
+         inventory[tag] += 1
+     require(inventory == {'Rc':27*n*n, 'SuGroup':12*n*n,
