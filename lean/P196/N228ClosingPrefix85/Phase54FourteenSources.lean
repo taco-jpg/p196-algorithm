@@ -47,7 +47,12 @@ theorem phase54_prefix14_pair_source
   rw [hmod] at hs
   have hcases :
       (u=11 ∧ (v=6 ∨ v=15)) ∨ (u=13 ∧ (v=8 ∨ v=17)) := by
-    rcases hu with hu11|hu13 <;> omega
+    have hvq : (v+1)/10=0 ∨ (v+1)/10=1 := by omega
+    have hd := Nat.mod_add_div (v+1) 10
+    rcases hu with hu11|hu13 <;> rcases hvq with hvq|hvq
+    all_goals
+      rw [hvq] at hd
+      omega
   have hreverse : exitCarry (14::v::F).reverse 1=1 := by
     simpa only [high_cons] using hhi
   have he : exitCarry (14::v::F) 1≤1 :=
@@ -56,9 +61,18 @@ theorem phase54_prefix14_pair_source
       exitCarry (14::v::F) 1=1 := by omega
   have hw : window (14::v::F) 1 1 [exitCarry (14::v::F) 1] [9] []=
       (14::u::T)++[2] := by
+    have hwindow := h54.2.2.1
+    change window (14::v::F) 1 1
+      (if exitCarry (14::v::F) 1=0 then [0] else [1])
+      (if exitCarry (14::v::F).reverse 1=0 then [8] else [9])
+      (if exitCarry (14::v::F) 1=0 then [] else [])=
+        (14::u::T)++[2] at hwindow
+    rw [hreverse] at hwindow
     rcases heCases with he0|he1
-    · simpa [frameWindow,closing54,hreverse,he0] using h54.2.2.1
-    · simpa [frameWindow,closing54,hreverse,he1] using h54.2.2.1
+    · rw [he0] at hwindow
+      simpa [he0] using hwindow
+    · rw [he1] at hwindow
+      simpa [he1] using hwindow
   rw [NeutralEvenBarrier.window_cons,NeutralEvenBarrier.window_cons] at hw
   have hlo : exitCarry (14::v::F) 1=exitCarry F ((v+1)/10) := by
     simp only [exitCarry,Nat.reduceAdd,Nat.reduceDiv]
@@ -99,7 +113,7 @@ theorem first228_phase55_prefix14_source
     have hn := accepted_length closing54 (Q s) (14::u::T) (by decide) hedge
     cases he : Q s with
     | nil => simp [he] at hn
-    | cons a S => exact ⟨a,S,he⟩
+    | cons a S => exact ⟨a,S,rfl⟩
   have hindex : Q ((76*k.val+206)%228)=a::S := by
     simpa only [s] using hsource
   have ha10 := first228_phase54_head_ge_ten Q h k S a hindex
