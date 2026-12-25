@@ -1,0 +1,171 @@
+import P196.Direct196Nongrowth.ElevenSixFourteenAfterFirstFour
+
+namespace P196.Direct196Nongrowth.ElevenSixFourteenAfterFirstFourCenterGap
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory
+open DecimalPrefixObstruction
+open P196.Direct196Nongrowth.ElevenSixFourteenUniformNineRun
+open P196.Direct196Nongrowth.ElevenSixFourteenUniformFirstFourTransition
+open P196.Direct196Nongrowth.ElevenSixFourteenAfterFirstFour
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem even_width_outgoing_impossible
+    (u : Nat → Nat) (L z : Nat)
+    (hWidth : L=2*(z+1))
+    (hOut : AfterFourOutgoingProfile u L z) : False := by
+  have hIndex : L-(z+1)=z+1 := by omega
+  obtain ⟨_hcover,hUL,hCases⟩ := hOut
+  rcases hCases with h | h | h | h | h | h | h
+  all_goals
+    obtain ⟨_hu,_ht,_hr,_hq,hEta,hTheta,hPhi,hTL,hRL⟩ := h
+    simp only [hIndex] at hEta hTheta hPhi
+    omega
+
+private theorem even_e_center_value
+    (e u : Nat → Nat) (E L z : Nat)
+    (he : Admissible E e) (hEL : L=E+1)
+    (heg : carry e E=1)
+    (heu : ∀ j, j<L → nextColumns e E j=u j)
+    (hWidth : E=2*(z+1)) (hLow : carry e z=1) :
+    u (z+1)=2*((e z+(e z+1)/10)%10) := by
+  have hwE : z+1<E := by omega
+  have hwL : z+1<L := by omega
+  have hRefIndex : E-1-(z+1)=z := by omega
+  have hMirror : e (z+1)=e z := by
+    simpa only [hRefIndex] using he.2.2.2.1 (z+1) hwE
+  have hLowNext : carry e (z+1)=(e z+1)/10 := by
+    change (e z+carry e z)/10=(e z+1)/10
+    rw [hLow]
+  have hCenter0 := even_center_overflow e (z+1)
+    (by simpa only [hWidth] using heg)
+  have hCenter : nextColumns e E (z+1)=2*extended e E (z+1) := by
+    simpa only [← hWidth] using hCenter0
+  have hExt : extended e E (z+1)=(e z+(e z+1)/10)%10 := by
+    simp only [extended,if_pos hwE,output,hMirror,hLowNext]
+  rw [heu (z+1) hwL,hExt] at hCenter
+  exact hCenter
+
+private theorem odd_width_after_four_impossible
+    (e u : Nat → Nat) (E L z : Nat)
+    (he : Admissible E e) (hEL : L=E+1)
+    (heg : carry e E=1)
+    (heu : ∀ j, j<L → nextColumns e E j=u j)
+    (hU0 : carry u L=0)
+    (hWidth : E=2*(z+1)) (hLow : carry e z=1)
+    (hOut : AfterFourOutgoingProfile u L z)
+    (hEP : AfterFourEProfile e u E z) : False := by
+  let T := nextColumns u L
+  have hCenter := even_e_center_value e u E L z he hEL heg heu hWidth hLow
+  have hC4 : u z=4 → u (z+1)=0 := by
+    intro h4
+    have he9 := (hEP.1 h4).1
+    simpa only [he9] using hCenter
+  have hC7 : u z=7 → u (z+1)=4 := by
+    intro h7
+    rcases hEP.2.1 h7 with h2 | h11
+    · simpa only [h2.1] using hCenter
+    · simpa only [h11.1] using hCenter
+  have hC8 : u z=8 → u (z+1)=6 := by
+    intro h8
+    rcases hEP.2.2 h8 with h3 | h12
+    · simpa only [h3.1] using hCenter
+    · simpa only [h12.1] using hCenter
+  obtain ⟨hCover,hUL,hCases⟩ := hOut
+  have hUBound : u (z+1)≤6 := by
+    rcases hCover with h4 | h7 | h8
+    · simpa only [hC4 h4] using (by decide : (0 : Nat)≤6)
+    · simpa only [hC7 h7] using (by decide : (4 : Nat)≤6)
+    · simpa only [hC8 h8] using (by decide : (6 : Nat)≤6)
+  have hLWidth : L=2*(z+1)+1 := by omega
+  have hIndex : L-(z+1)=(z+1)+1 := by omega
+  have hEta0 : carry u (L-(z+1))=0 := by
+    rw [hIndex]
+    change (u (z+1)+carry u (z+1))/10=0
+    rw [hUL]
+    omega
+  have hTCenter : T (z+1)=2*((u (z+1)+carry u (z+1))%10) := by
+    have h := odd_center_no_overflow u (z+1)
+      (by simpa only [hLWidth] using hU0)
+    simpa only [← hLWidth,T] using h
+  have hBad7 : u z=7 → carry T (z+1)=1 →
+      carry T (L-(z+1))=1 → False := by
+    intro h7 hTL hTheta
+    have hTC : T (z+1)=8 := by
+      simpa only [hC7 h7,hUL] using hTCenter
+    have hTheta0 : carry T (L-(z+1))=0 := by
+      rw [hIndex]
+      change (T (z+1)+carry T (z+1))/10=0
+      simp only [hTC,hTL]
+    exact (by decide : (0 : Nat)≠1) (hTheta0.symm.trans hTheta)
+  have hBad8 : u z=8 → carry T (z+1)=1 →
+      carry T (L-(z+1))=0 → False := by
+    intro h8 hTL hTheta
+    have hTC : T (z+1)=12 := by
+      simpa only [hC8 h8,hUL] using hTCenter
+    have hTheta1 : carry T (L-(z+1))=1 := by
+      rw [hIndex]
+      change (T (z+1)+carry T (z+1))/10=1
+      simp only [hTC,hTL]
+    exact (by decide : (1 : Nat)≠0) (hTheta1.symm.trans hTheta)
+  rcases hCases with h | h | h | h | h | h | h
+  · obtain ⟨_hu,_ht,_hr,_hq,hEta,_hTheta,_hPhi,_hTL,_hRL⟩ := h
+    omega
+  · obtain ⟨h7,_ht,_hr,_hq,_hEta,hTheta,_hPhi,hTL,_hRL⟩ := h
+    exact hBad7 h7 hTL hTheta
+  · obtain ⟨_hu,_ht,_hr,_hq,hEta,_hTheta,_hPhi,_hTL,_hRL⟩ := h
+    omega
+  · obtain ⟨_hu,_ht,_hr,_hq,hEta,_hTheta,_hPhi,_hTL,_hRL⟩ := h
+    omega
+  · obtain ⟨_hu,_ht,_hr,_hq,hEta,_hTheta,_hPhi,_hTL,_hRL⟩ := h
+    omega
+  · obtain ⟨h8,_ht,_hr,_hq,_hEta,hTheta,_hPhi,hTL,_hRL⟩ := h
+    exact hBad8 h8 hTL hTheta
+  · obtain ⟨_hu,_ht,_hr,_hq,hEta,_hTheta,_hPhi,_hTL,_hRL⟩ := h
+    omega
+
+theorem same_rows_first_four_center_gap
+    (a e u : Nat → Nat) (A E L i k : Nat)
+    (ha : Admissible A a) (he : Admissible E e) (hu : Admissible L u)
+    (hAE : E = A+1) (hEL : L = E+1)
+    (hag : carry a A = 1) (heg : carry e E = 1)
+    (hae : ∀ j, j < E → nextColumns a A j = e j)
+    (heu : ∀ j, j < L → nextColumns e E j = u j)
+    (hU0 : carry u L = 0)
+    (hT0 : carry (nextColumns u L) L = 0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L = 0)
+    (hroom : i+1 < A)
+    (hstate : NineRunState a e u A E L i k)
+    (hFour : u (i+1) = 4)
+    (hhalf : i+1<A/2)
+    (hNextRoom : (i+1)+1<A)
+    (hNextQ : let Q := nextColumns (nextColumns (nextColumns u L) L) L
+      Q ((i+1)+1)=0 ∨ Q ((i+1)+1)=1 ∨ Q ((i+1)+1)=2 ∨
+      Q ((i+1)+1)=4 ∨ Q ((i+1)+1)=9) :
+    (
+    (NineRunState a e u A E L i k ∧
+    OutgoingNineProfile u L (i+1) ∧
+    FirstFourPhaseProfile a e A E i k) ∧
+    AfterFourOutgoingProfile u L ((i+1)+1) ∧
+    AfterFourEProfile e u E ((i+1)+1) ∧
+    AfterFourAProfile a e u A i k
+    ) ∧ (i+1)+1<A/2 := by
+  have hParent := same_rows_after_first_four_with_ordinary_cover a e u A E L i k
+    ha he hu hAE hEL hag heg hae heu hU0 hT0 hR0 hroom hstate hFour
+    hNextRoom hNextQ
+  refine ⟨hParent,?_⟩
+  by_cases hGap : (i+1)+1<A/2
+  · exact hGap
+  have hCenter : (i+1)+1=A/2 := by omega
+  have hParity : A=2*((i+1)+1) ∨ A=2*((i+1)+1)+1 := by omega
+  rcases hParity with hEven | hOdd
+  · exact False.elim (even_width_outgoing_impossible u L ((i+1)+1)
+      (by omega) hParent.2.1)
+  · exact False.elim (odd_width_after_four_impossible e u E L ((i+1)+1)
+      he hEL heg heu hU0 (by omega) hParent.1.2.2.2.1 hParent.2.1
+      hParent.2.2.1)
+
+#print axioms same_rows_first_four_center_gap
+
+end P196.Direct196Nongrowth.ElevenSixFourteenAfterFirstFourCenterGap
