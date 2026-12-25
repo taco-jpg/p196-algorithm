@@ -294,6 +294,7 @@ def run_native():
         require_success(rec, "pinned toolchain install")
         env = dict(os.environ)
         env.pop("LEAN_SYSROOT", None)
+        env["ELAN_TOOLCHAIN"] = TOOLCHAIN
         library = ROOT / "work/lib/lean"
         library.mkdir(parents=True)
         env["LEAN_PATH"], env["LEAN_NUM_THREADS"] = str(library), "1"
@@ -302,21 +303,14 @@ def run_native():
         require_success(rec, "Lean version")
         need(b"version 4.19.0" in version and b"6caaee842e94" in version, "reported pinned Lean version differs")
 
-        resolver = (
-            "import hashlib,json,pathlib,shutil; "
-            "p=pathlib.Path(shutil.which('lean')).resolve(); b=p.read_bytes(); "
-            "print(json.dumps({'path':str(p),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()},sort_keys=True))")
         rec, compiler_raw, _ = command("compiler-provenance",
-            [str(elan), "run", TOOLCHAIN, "python3", "-c", resolver], repo, 120, env)
+            [str(elan), "which", "lean"], repo, 120, env)
         require_success(rec, "installed compiler provenance")
-        compiler = json.loads(compiler_raw)
-        compiler_path = Path(compiler["path"])
-        need(compiler_path.name == "lean"
+        compiler_path = Path(compiler_raw.decode("utf-8").strip()).resolve()
+        need(compiler_path.name == "lean" and compiler_path.is_file()
              and compiler_path.is_relative_to((Path.home() / ".elan/toolchains").resolve()),
              "compiler is not from the installed pinned toolchain")
         compiler_before = pin(compiler_path.read_bytes())
-        need(compiler_before["bytes"] == compiler["bytes"] and compiler_before["sha256"] == compiler["sha256"],
-             "installed compiler bytes differ")
         retain("COMPILER_PROVENANCE.json", encoded({
             "toolchain": TOOLCHAIN, "toolchain_file": pin(toolchain_raw),
             "installer": FILES["elan-init.sh"], "version_stdout": FILES["logs/lean-version.stdout"],
