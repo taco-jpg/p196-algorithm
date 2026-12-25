@@ -1,7 +1,7 @@
-# Joint first same-object official verification
+Joint first same-object official replay: isolated-runtime repair preparation
 
-This source-only packet restores the exact original compiled Joint object and all accepted source/object evidence. It prepares one new official replay and one fresh imported endpoint audit. The 1,253 prior inputs, all 211 original compile-artifact members, and every prior proof protection remain pinned.
+The original hosted operation stopped during exact-byte restoration, before metadata freezer or official-wrapper dispatch. Its fresh runtime READY receipt collided with the protected original compile receipt at the same path; only the dynamic-link address output differed. The original failure, complete original archive reference, raw receipts, source correspondence, and all prior source bytes remain retained.
 
-The metadata freezer must reproduce the exact reviewed 1,537-file plan and wrapper before the official helper can run. The final invocation retains 1,701 protection keys, including all 164 absolute imported-pair keys. No target source or accepted dependency is recompiled.
+The new runtime writes only under first_compile/hosted_official_runtime. Every one of the original 1556 destination pins and 848 payloads remains unchanged. The original target source/object, 82 imported pairs, 1254 compile protection entries, 1537 strict-plan files, and complete 1701 official protection entries remain bound to the same reviewed freezer, wrapper, and checker. Only one missing first official replay and one imported endpoint audit may run after independent review and a fresh owned repair activation.
 
-An independent concrete execution review and a separate Root-owned activation are required. P196 remains unresolved.
+The always-run diagnostics read 20 fixed existing paths with the accepted regular-file, no-symlink, size and byte-integrity guards. They invoke no proof, archive, network or restoration helper. Complete original files remain in the always-upload artifact. This source packet has invoked no runtime, freezer, wrapper, compiler, checker, control or query. P196 remains unresolved.

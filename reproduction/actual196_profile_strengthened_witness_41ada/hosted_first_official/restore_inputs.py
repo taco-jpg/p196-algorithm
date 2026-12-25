@@ -205,7 +205,7 @@ class Restorer:
     def restore_runtime(self):
         source = checked(self.package / 'helpers/restore_runtime_portable.py', RUNTIME_RESTORER_SHA)
         row = next(x for x in self.requirements['artifacts'] if x['artifact_id'] == 17786433755)
-        destination = ROOT / 'profile_strengthened_witness/first_compile/hosted_runtime'
+        destination = ROOT / 'profile_strengthened_witness/first_compile/hosted_official_runtime'
         need(not destination.exists() and not SDK.exists() and not CHECKER.exists(), 'Fresh runtime roots')
         command = [sys.executable, '-B', '-E', str(source), '--artifact',
                    str(self.artifacts / row['file_name']), '--artifact-sha256', row['sha256'],

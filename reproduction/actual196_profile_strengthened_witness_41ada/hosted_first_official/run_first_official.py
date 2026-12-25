@@ -18,7 +18,7 @@ STATE = D / 'hosted_first_official'
 BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
-PLAN_SHA = 'fea1398af4d1b7c0abad15e587561e16585525d305f3d1250fbba87e3c57ae89'
+PLAN_SHA = '8ede6677b2b90da3607ab64ef285791d3db26b67d9247df3b74ce1f351d1c5f5'
 MODULE = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileStrengthenedWitness'
 GROUP = 'ProfileStrengthenedWitness'
 TARGET = BASE.joinpath(*MODULE.split('.')).with_suffix('.lean')
@@ -188,6 +188,32 @@ def context(package, plan, evidence):
          len(manifest['files']) == len({row['path'] for row in manifest['files']}), 'Exact source manifest')
     for row in manifest['files']:
         checked(package / safe_relative(row['path']), row['sha256'], row['bytes'])
+    prior = load_json(package / 'history/restoration_collision_0001/original_coordinator_failure.json',
+                      plan['repair']['original_failure_sha256'])
+    need(prior['phase'] == 'EXACT_ACCEPTED_AND_COMPILED_BYTE_RESTORATION' and
+         prior['status'] == 'INCOMPLETE_REQUIRES_EXPLICIT_REVIEW' and
+         all(type(prior[key]) is int and prior[key] == 0 for key in
+             ('target_source_compilations', 'metadata_freezer_invocations', 'official_wrapper_invocations',
+              'old_import_compiles', 'old_proof_replays')) and prior['no_automatic_retry'] is True,
+         'Original failed hosted operation dispatched no proof stage')
+    prior_context = load_json(package / 'history/restoration_collision_0001/original_context.json',
+                              plan['repair']['original_context_sha256'])
+    need(prior_context['source_commit']['sha'] == plan['repair']['original_failed_hosted_source'] and
+         prior_context['original_run']['head_sha'] == plan['repair']['original_failed_hosted_source'] and
+         prior_context['original_run']['id'] == plan['repair']['original_failed_hosted_run'] and
+         prior_context['compiler_helper_invocations'] == prior_context['official_replays'] == 0,
+         'Retained original failure belongs to the exact failed hosted source and run')
+    checked(package / 'history/restoration_collision_0001/source_data_readback.json',
+            plan['repair']['diagnosis_sha256'])
+    checked(package / 'history/restoration_collision_0001/original_compile_runtime_ready.json',
+            plan['repair']['original_protected_runtime_ready_sha256'], 3983)
+    checked(package / 'print_retained_diagnostics.py', plan['repair']['diagnostics_sha256'])
+    current_runtime = D / 'hosted_official_runtime'
+    need(plan['repair']['new_runtime_directory'] == str(current_runtime),
+         'Exact separate fresh runtime directory')
+    requirements = load_json(package / 'requirements.json', plan['requirements_sha256'])
+    need(all(not Path(row['path']).is_relative_to(current_runtime) for row in requirements['destinations']),
+         'Fresh runtime writes cannot replace any original protected input')
     parent_inventory = load_json(package / 'history/parent_source_inventory.json',
                                  plan['parent_source_inventory_sha256'])
     need(parent_inventory['commit'] == plan['compile_preparation_commit'] and
