@@ -4767,7 +4767,7 @@ SUFFIX_MODULES = [
     "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightSeventhBoundarySuffix"
 ]
 SUFFIX_BLOBS = {
-    "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightSeventhBoundarySuffix": "67079aa508f704ddc540269ace965429949d290b"
+    "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightSeventhBoundarySuffix": "51bc57c08a2da26ca29ee11d0862baf62add420a"
 }
 SUFFIX_IMPORTS = {
     "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightSeventhBoundarySuffix": [
