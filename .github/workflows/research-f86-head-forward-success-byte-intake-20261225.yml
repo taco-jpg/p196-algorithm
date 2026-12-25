@@ -1,0 +1,130 @@
+name: f86-head-forward-success-byte-intake
+on:
+  push:
+    branches: [research/f86-head-forward-success-byte-intake-20261225]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-head-forward-success-byte-intake
+  cancel-in-progress: false
+jobs:
+  extract:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      P196_DATA_PACKET: research/checkpoints/f86-head-forward-success-byte-intake-20261225
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Authenticate reviewed data-only source and exact additive route
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import ast,hashlib,json,os,subprocess
+          from pathlib import Path
+          root=Path(os.environ["P196_DATA_PACKET"])
+          cfg=json.loads((root/"INPUTS.json").read_text())
+          assert cfg["enabled"] is True
+          assert os.environ["GITHUB_REPOSITORY"] == cfg["repository"] == "taco-jpg/p196-algorithm"
+          assert os.environ["GITHUB_EVENT_NAME"] == "push" and os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+          assert os.environ["GITHUB_REF"] == "refs/heads/"+cfg["proposed_branch"]
+          assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip() == os.environ["GITHUB_SHA"]
+          parents=subprocess.check_output(["git","rev-list","--parents","-n","1","HEAD"],text=True).split()
+          assert parents[1:] == [cfg["bootstrap_parent"]]
+          rows=subprocess.check_output(["git","diff","--no-renames","--name-status",cfg["bootstrap_parent"],"HEAD"],text=True).splitlines()
+          delta={r.split("\t",1)[1]:r.split("\t",1)[0] for r in rows}
+          assert len(rows) == len(delta) and delta == cfg["bootstrap_delta"]
+          assert all(s == "A" for s in delta.values())
+          assert {p for p in delta if p.startswith(".github/workflows/")} == {cfg["workflow"]}
+          assert all(p.startswith(str(root)+"/") or p == cfg["workflow"] for p in delta)
+          subprocess.run(["git","diff","--quiet"],check=True)
+          subprocess.run(["git","diff","--cached","--quiet"],check=True)
+          prior=subprocess.check_output(["git","show",cfg["bootstrap_parent"]+":"+cfg["original_workflow"]])
+          assert hashlib.sha256(prior).hexdigest() == cfg["original_workflow_sha256"]
+          assert prior == (root/"prior/native_WORKFLOW.yml").read_bytes()
+          review_raw=(root/cfg["review"]["file"]).read_bytes()
+          assert hashlib.sha256(review_raw).hexdigest() == cfg["review"]["sha256"]
+          review=json.loads(review_raw)
+          projection={k:v for k,v in cfg.items() if k not in ("enabled","review")}
+          projected=hashlib.sha256(json.dumps(projection,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
+          assert review["status"] == "PASS_HEAD_FORWARD_SUCCESS_DATA_ONLY_REVIEW"
+          assert review["approved_input_projection_sha256"] == projected
+          assert review["approved_immutable_input_sha256"] == cfg["immutable_files"]
+          assert review["data_only_intake_approved"] is True
+          assert review["native_proof_execution_approved"] is False
+          assert cfg["new_native_proof_processes"] == 0 and cfg["hosted_carrier_reads_per_attempt"] == 1
+          for name,expected in cfg["immutable_files"].items():
+              path=Path(name)
+              assert not path.is_symlink() and path.is_file()
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == expected,name
+          syntax=ast.parse((root/"read.py").read_text())
+          allowed={"base64","hashlib","io","json","os","pathlib","re","stat","sys","zipfile"}
+          for node in ast.walk(syntax):
+              if isinstance(node,ast.Import):
+                  assert all(a.name in allowed for a in node.names)
+              if isinstance(node,ast.ImportFrom):
+                  assert node.level == 0 and node.module in allowed
+              if isinstance(node,ast.Call):
+                  if isinstance(node.func,ast.Name):
+                      assert node.func.id not in {"eval","exec","compile","__import__"}
+                  if isinstance(node.func,ast.Attribute):
+                      assert node.func.attr not in {"system","popen","spawnl","spawnv","execv","fork","execve"}
+          print(json.dumps({"status":"PASS_EXACT_DATA_ONLY_BOOTSTRAP",
+              "input_projection_sha256":projected,"new_native_proof_processes":0}))
+          PY
+      - name: Read original provider metadata and the one immutable carrier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/head-forward-success-data-inputs"
+          gh api repos/taco-jpg/p196-algorithm/actions/runs/51772527231 > "$RUNNER_TEMP/head-forward-success-data-inputs/provider_run.json"
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17842938259 > "$RUNNER_TEMP/head-forward-success-data-inputs/provider_artifact.json"
+          python3 -I -B - <<'PY'
+          import json,os
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])/"head-forward-success-data-inputs"
+          cfg=json.loads((Path(os.environ["P196_DATA_PACKET"])/"INPUTS.json").read_text())
+          run=json.loads((root/"provider_run.json").read_text())
+          artifact=json.loads((root/"provider_artifact.json").read_text())
+          assert run["id"] == cfg["original_run_id"] and run["run_attempt"] == 1
+          assert run["head_sha"] == cfg["original_bootstrap"] and run["event"] == "push"
+          assert run["status"] == "completed" and run["conclusion"] == "success"
+          assert run["head_branch"] == cfg["original_branch"]
+          assert run["workflow_id"] == cfg["original_workflow_id"]
+          assert artifact["id"] == cfg["original_artifact_id"] and artifact["expired"] is False
+          assert artifact["size_in_bytes"] == cfg["outer"]["bytes"]
+          assert artifact["digest"] == "sha256:"+cfg["outer"]["sha256"]
+          assert artifact["workflow_run"]["id"] == cfg["original_run_id"]
+          PY
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17842938259/zip > "$RUNNER_TEMP/head-forward-success-data-inputs/ORIGINAL_ARTIFACT.zip"
+      - name: Authenticate complete ZIPs and emit original receipt, logs, source and object bytes
+        shell: bash
+        run: |
+          set +e
+          timeout --signal=TERM --kill-after=15 300 python3 -I -B "$P196_DATA_PACKET/read.py" "$P196_DATA_PACKET" \
+            "$RUNNER_TEMP/head-forward-success-data-inputs/ORIGINAL_ARTIFACT.zip" \
+            "$RUNNER_TEMP/head-forward-success-data-inputs/provider_run.json" \
+            "$RUNNER_TEMP/head-forward-success-data-inputs/provider_artifact.json" \
+            "$RUNNER_TEMP/head-forward-success-data-output" > "$RUNNER_TEMP/head-forward-success-data-intake.log" 2>&1
+          P196_HEAD_DATA_STATUS=$?
+          cat "$RUNNER_TEMP/head-forward-success-data-intake.log"
+          exit "$P196_HEAD_DATA_STATUS"
+      - name: Retain original carrier and every actual data-intake diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-head-forward-success-byte-intake-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/head-forward-success-data-inputs
+            ${{ runner.temp }}/head-forward-success-data-output
+            ${{ runner.temp }}/head-forward-success-data-intake.log
+          if-no-files-found: error
+          retention-days: 30
