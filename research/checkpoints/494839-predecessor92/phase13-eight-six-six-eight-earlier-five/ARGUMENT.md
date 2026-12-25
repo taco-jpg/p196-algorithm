@@ -1,6 +1,6 @@
 # Original13 [8,6,6,8]: earlier original10–12 five-prefix refinement
 
-Status: complete Lean source saved with exact remote readback; independent full source review, native compilation, official replay, and endpoint audit remain pending. No native elaboration, scalar enumeration, solver/census, archive or ref action.
+Status: complete Lean source and independent full source/math/API review pass with exact remote readbacks. Review4ed132558f50359fa20d034c703e71e217a9c38b and comparison a0edf2de7631892e909d5170c6b75b0707d3020f are bound in the current package. Native compilation, official replay, and endpoint audit remain pending. No native elaboration, scalar enumeration, solver/census, archive or ref action.
 
 Only original caps, b in {0,80,160}, and SAME actual13.take4=[8,6,6,8] are assumed. The exact current793519 Generic13 predecessor supplies SAME12.take3=[3,14,10], SAME11.take3=[1,7,5], H11(2)=H11(3)=0. Existing caps_width_six supplies all required depth5 room internally.
 
