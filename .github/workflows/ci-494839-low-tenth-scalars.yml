@@ -1,0 +1,62 @@
+name: Isolated LowTenth finite scalar check
+
+on:
+  push:
+    branches:
+      - ci/494839-low-tenth-scalars
+
+permissions:
+  contents: write
+
+concurrency:
+  group: p196-isolated-low-tenth-scalars
+  cancel-in-progress: false
+
+jobs:
+  isolated:
+    if: ${{ github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      INPUTS_SHA256: 8f1deb1725c9b1287376f67d7722c64af1e0c4a6a589bee2aec9782e193d218e
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Check out the exact activated source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Compile the three new finite lemmas and audit the same object
+        id: native
+        timeout-minutes: 61
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/494839-low-tenth-native/controller.py run
+
+      - name: Permanently retain original captures and object bytes
+        id: retain
+        if: ${{ always() }}
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/494839-low-tenth-native/controller.py publish
+
+      - name: Keep the full confined recovery copy
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-low-tenth-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/494839-low-tenth-native
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 1
+
+      - name: Require the original checks and permanent retention
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/494839-low-tenth-native/controller.py finish
