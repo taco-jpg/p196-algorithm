@@ -1,0 +1,82 @@
+{
+  "checker_calls": 0,
+  "compiler_calls": 0,
+  "conclusion": "Absent live marker text cannot localize the stalled theorem or prove the first marker was not reached. No timeout or process outcome is inferred.",
+  "findings": [
+    "The Python builder redirects subprocess stdout and stderr directly to compile.log; its own status print occurs only after subprocess.run returns. It does not use PIPE capture.",
+    "The instrumentation uses #eval. BuiltinEvalCommand wraps evaluation in withIsolatedStreams and calls logInfoAt with captured output afterward.",
+    "withIsolatedStreams defaults isolateStderr=true and uses Stream.ofBuffer, whose flush is pure (). The marker flush does not flush operating-system stderr.",
+    "The CLI reports snapshots incrementally to stdout. The examined reporting code does not explicitly flush stdout. It does not require whole-file deferral."
+  ],
+  "independent_reviewer": "environment_recovery",
+  "instrumented_source": {
+    "path": "/workspace/scratch/ffba608bf883/p196-runtime/root43/heads_instrumented_projection/RootEightPhaseTenTwelveOneThirteenTwelveHeads.lean",
+    "sha256": "bc9196993e28c2592e9ffcaa0d95c033097be9c87bc4ca12bbc70b9844e6fe5c"
+  },
+  "object_reads": 0,
+  "process_or_session_queries": 0,
+  "schema": "p196-heads-marker-source-review/v1",
+  "source_changes": 0,
+  "source_references": [
+    {
+      "path": "/workspace/library-files/.p196-ffba-runtime39-private/runtime36/lean4/src/lean/Lean/Elab/BuiltinEvalCommand.lean",
+      "ranges": [
+        {
+          "first": 208,
+          "last": 229,
+          "text": "      -- `evalConst` may emit IO, but this is collected by `withIsolatedStreams` below.\n      let r ← toMessageData <$> evalConst t declName\n      return { eval := pure r, printVal := some (← inferType e) }\n  let (output, exOrRes) ← IO.FS.withIsolatedStreams do\n    try\n      -- Generate an action without executing it. We use `withoutModifyingEnv` to ensure\n      -- we don't pollute the environment with auxiliary declarations.\n      let act : EvalAction ← liftTermElabM do Term.withDeclName declName do withoutModifyingEnv do\n        let e ← elabTermForEval term expectedType?\n        -- If there is an elaboration error, don't evaluate!\n        if e.hasSyntheticSorry then throwAbortTerm\n        -- We want `#eval` to work even in the core library, so if `ofFormat` isn't available,\n        -- we fall back on a `Format`-based approach.\n        if (← getEnv).contains ``Lean.MessageData.ofFormat then\n          mkAct id (mkMessageData ·) e\n        else\n          mkAct Lean.MessageData.ofFormat (mkFormat ·) e\n      let res ← act.eval\n      return Sum.inr (res, act.printVal)\n    catch ex =>\n      return Sum.inl ex\n  if !output.isEmpty then logInfoAt tk output\n"
+        }
+      ],
+      "sha256": "e0ed15983360bd60e24048713e0721a3c7d1e628ebaa6eb1cfb3b514de0ae508"
+    },
+    {
+      "path": "/workspace/library-files/.p196-ffba-runtime39-private/runtime36/lean4/src/lean/Init/System/IO.lean",
+      "ranges": [
+        {
+          "first": 1195,
+          "last": 1204,
+          "text": "def eprint [ToString α] (s : α) : IO Unit := do\n  let out ← getStderr\n  out.putStr <| toString s\n\n/--\nConverts `s` to a string using its `ToString α` instance, and prints it with a trailing newline to\nthe current standard error (as determined by `IO.getStderr`).\n-/\ndef eprintln [ToString α] (s : α) : IO Unit :=\n  eprint <| toString s |>.push '\\n'\n"
+        },
+        {
+          "first": 1621,
+          "last": 1622,
+          "text": "def ofBuffer (r : Ref Buffer) : Stream where\n  flush   := pure ()\n"
+        },
+        {
+          "first": 1650,
+          "last": 1660,
+          "text": "def withIsolatedStreams [Monad m] [MonadFinally m] [MonadLiftT BaseIO m] (x : m α)\n    (isolateStderr := true) : m (String × α) := do\n  let bIn ← mkRef { : Stream.Buffer }\n  let bOut ← mkRef { : Stream.Buffer }\n  let r ← withStdin (Stream.ofBuffer bIn) <|\n    withStdout (Stream.ofBuffer bOut) <|\n      (if isolateStderr then withStderr (Stream.ofBuffer bOut) else id) <|\n        x\n  let bOut ← liftM (m := BaseIO) bOut.get\n  let out := String.fromUTF8! bOut.data\n  pure (out, r)\n"
+        }
+      ],
+      "sha256": "f1f76ef61e3dd36d885e371121bdd7629336230befbe4215f9aafa3098836635"
+    },
+    {
+      "path": "/workspace/library-files/.p196-ffba-runtime39-private/runtime36/lean4/src/lean/Lean/Elab/Frontend.lean",
+      "ranges": [
+        {
+          "first": 149,
+          "last": 157,
+          "text": "  let opts := Lean.internal.cmdlineSnapshots.setIfNotSet opts true\n  -- default to async elaboration; see also `Elab.async` docs\n  let opts := Elab.async.setIfNotSet opts true\n  let ctx := { inputCtx with }\n  let processor := Language.Lean.process\n  let snap ← processor (fun _ => pure <| .ok { mainModuleName, opts, trustLevel, plugins }) none ctx\n  let snaps := Language.toSnapshotTree snap\n  let severityOverrides := errorOnKinds.foldl (·.insert · .error) {}\n  let hasErrors ← snaps.runAndReport opts jsonOutput severityOverrides\n"
+        }
+      ],
+      "sha256": "dc10f8d9b4c39e241dbac1d6cc5ac128c8df61c9d49dd0235e3ae088ea1f6ccf"
+    },
+    {
+      "path": "/workspace/library-files/.p196-ffba-runtime39-private/runtime36/lean4/src/lean/Lean/Language/Basic.lean",
+      "ranges": [
+        {
+          "first": 281,
+          "last": 308,
+          "text": "def reportMessages (msgLog : MessageLog) (opts : Options)\n    (json := false) (severityOverrides : NameMap MessageSeverity := {}) : IO Bool := do\n  let includeEndPos := printMessageEndPos.get opts\n  msgLog.unreported.foldlM (init := false) fun hasErrors msg => do\n    let msg : Message :=\n      if let some severity := severityOverrides.find? msg.kind then\n        {msg with severity}\n      else\n        msg\n    unless msg.isSilent do\n      if json then\n        let j ← msg.toJson\n        IO.println j.compress\n      else\n        let s ← msg.toString includeEndPos\n        IO.print s\n    return hasErrors || msg.severity matches .error\n\n/--\n  Runs a tree of snapshots to conclusion and incrementally report messages on stdout. Messages are\n  reported in tree preorder. Returns whether any errors were reported.\n  This function is used by the cmdline driver; see `Lean.Server.FileWorker.reportSnapshots` for how\n  the language server reports snapshots asynchronously.  -/\ndef SnapshotTree.runAndReport (s : SnapshotTree) (opts : Options)\n    (json := false) (severityOverrides : NameMap MessageSeverity := {}) : IO Bool := do\n  s.foldM (init := false) fun e snap => do\n    let e' ← reportMessages snap.diagnostics.msgLog opts json severityOverrides\n    return strictOr e e'\n"
+        }
+      ],
+      "sha256": "2b36e83f405c663fc71509e4eba43375c1eb40ce4d1a043f6135dbc1fce49a00"
+    }
+  ],
+  "status": "SOURCE_ONLY_FINDING",
+  "supporting_source_review": "left_tail_research",
+  "trusted_builder": {
+    "path": "/workspace/library-files/.p196-ffba-runtime39-private/continuation40/trusted_build.py",
+    "sha256": "28f90c67b419bb7fea24973899fc798303a65dd1119b46c562b7faac0beadc00"
+  }
+}

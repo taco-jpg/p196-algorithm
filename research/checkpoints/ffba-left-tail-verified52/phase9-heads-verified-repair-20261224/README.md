@@ -1,0 +1,13 @@
+# Phase9 third coefficient: verified Heads repair
+
+P196 remains UNDECIDED. Module P196.UniformCapLeftTailDynamics.RootEightPhaseTenTwelveOneThirteenTwelveHeads proves the actual phase9 third coefficient lies in {10,11,12,13,15} under the original ReturningLeftCap0Q, selected phase10 word R++[z,14] with z5/14, PhaseTenTwelveOneTwoFourTrace Q V B, 和 phase7 second/third13/12 premises. The physical endpoint retains every preceding original witness, terminal/residual equation, actual carry port 和 D=(Q9).tail.tail.
+
+Public endpoints under UniformCapLeftTailDynamics: PhaseTenTwelveOneThirteenTwelveHeads.phase8_six_residual_head_upper; PhaseTenTwelveOneThirteenTwelveHeads.aligned_one_residual_eight_head_filter; returning_phase10_twelve_one_thirteen_twelve_phase9_heads. The complete exact statements are in the Lean source. No whole-cap exclusion or original196 result is inferred.
+
+Current0a686 adds three private arithmetic helpers to the preceding65d539 proof. They derive9≤d from c≤1 和 (d+c)/10=1, reduce the complement of NineHeadSet on9..16 to {9,14,16}, 和 split a bounded natural bit into0/1. Six early scalar omega calls become helper applications, isolating irrelevant arithmetic/state assumptions. Every public statement/body, remaining scalar case split, import, option 和 limit stays unchanged from65. Exact inverse 和 Root's independent mathematical review are preserved. The source-only author review is historical; the actual native result below supersedes its unexecuted label.
+
+Original43262 was collected exit0. Compile15.600313237s, official SAME-object kernel replay1.512892942s, three in-module axiom audits passed. The two generic endpoints use propext/Quot.sound; the physical endpoint additionally uses Classical.choice. The258 accepted imports were reused without recompilation/replay. No separate imported audit is claimed. Source0a686/object06b0421a/receipt3be4c4be are exact.
+
+Earlier723 exhausted1200seconds; its original source, receipt 和 empty log remain. Diagnostic8b4 和 instrumentedbc919 were interrupted by the offline executor without final receipts; they remain unaccepted. Pure65 original83527 was deliberately interrupted after current0a686 passed; terminal exit130 is collected, 和 its source/log/cancellation record remain. It is superseded, not a mathematical failure. Empty live marker output does not localize a theorem because #eval uses isolated streams; the exact installed-source investigation remains here.
+
+This removes the missing import obligation for the existing36-module/78-endpoint continuation. That continuation remains a separate native gate. No accepted module is selected for rebuilding. All earlier attempts 和 current physical scope remain explicit.
