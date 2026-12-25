@@ -18,16 +18,32 @@ set_option Elab.async false
 def Port (s : State) (g l h d : Nat) : Prop :=
   s.overflow = g ∧ s.low = l ∧ s.high = h ∧ s.delay.toNat = d
 
+/-- The original eight-row L..E tail, independent of R and P ports. -/
+def TailFamily (s : Nat → State) : Prop :=
+  Port (s 2) 0 1 0 0 ∧ Port (s 3) 0 0 1 0 ∧
+  Port (s 4) 0 1 0 0 ∧ Port (s 5) 0 1 0 0 ∧
+  Port (s 6) 1 0 0 9 ∧ Port (s 7) 0 1 1 0 ∧
+  Port (s 8) 1 1 1 0 ∧ Port (s 9) 0 0 0 0
+
+private def TailZero (a : Nat → Nat) (t : Nat → State) : Prop :=
+  a 4 = 0 ∧ a 5 = 2 ∧ a 6 = 5 ∧ a 7 = 14 ∧
+  a 8 = 9 ∧ a 9 = 0 ∧ a 10 = 0 ∧
+  (t 3).high = 0 ∧ (t 4).high = 1 ∧ (t 5).high = 0 ∧
+  (t 7).high = 0 ∧ (t 8).high = 1 ∧ (t 9).high = 0
+
+private def TailEleven (a : Nat → Nat) (t : Nat → State) : Prop :=
+  a 4 = 1 ∧ a 5 = 3 ∧ a 6 = 7 ∧ a 7 = 16 ∧
+  a 8 = 14 ∧ a 9 = 5 ∧ a 10 = 11 ∧
+  (t 3).high = 1 ∧ (t 4).high = 0 ∧ (t 5).high = 0 ∧
+  (t 7).high = 1 ∧ (t 9).high = 1
+
 /-- Saved R,P,L,K,J,I,H,G,F,E family with the same exact L..E tail.
 R retains its growth flag. P112 and P013 have the same forced successor.
 No-growth delay records the original sentinel's toNat value. -/
 def ExitFamily (s : Nat → State) : Prop :=
   (s 0).overflow = 1 ∧
   (Port (s 1) 1 1 1 2 ∨ Port (s 1) 1 0 1 3) ∧
-  Port (s 2) 0 1 0 0 ∧ Port (s 3) 0 0 1 0 ∧
-  Port (s 4) 0 1 0 0 ∧ Port (s 5) 0 1 0 0 ∧
-  Port (s 6) 1 0 0 9 ∧ Port (s 7) 0 1 1 0 ∧
-  Port (s 8) 1 1 1 0 ∧ Port (s 9) 0 0 0 0
+  TailFamily s
 
 /-- All meaningful next ports in the first-output-zero arm. -/
 def ZeroAfter (t : Nat → State) : Prop :=
@@ -141,24 +157,22 @@ private theorem sixteen_tail
     x = 14 ∧ y = 5 ∧ z = 11 ∧ bg = 1 ∧ be = 1 := by
   omega
 
-/-- The exact exit has only these two correlated original next-port tuples.
-The first binary output remains correlated with its entire successor. -/
-theorem exit_next_port_cases
+private theorem tail_forcing
     (s t : Nat → State) (a : Nat → Nat)
     (ht : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
     (he : ∀ r, 1 ≤ r → r < 10 →
       emit (s r) (a r) (t r).high = a (r+1))
-    (hp : ExitFamily s) (hb : a 10 = 0 ∨ a 10 = 11) :
-    (a 10 = 0 ∧ ZeroAfter t) ∨ (a 10 = 11 ∧ ElevenAfter t) := by
-  have p := hp.2.1
-  have l := hp.2.2.1
-  have k := hp.2.2.2.1
-  have j := hp.2.2.2.2.1
-  have i := hp.2.2.2.2.2.1
-  have h := hp.2.2.2.2.2.2.1
-  have g := hp.2.2.2.2.2.2.2.1
-  have f := hp.2.2.2.2.2.2.2.2.1
-  have e := hp.2.2.2.2.2.2.2.2.2
+    (hp : TailFamily s) (hb : a 10 = 0 ∨ a 10 = 11) :
+    a 2 = 4 ∧ a 3 = 10 ∧ (t 2).high = 1 ∧
+      (TailZero a t ∨ TailEleven a t) := by
+  have l := hp.1
+  have k := hp.2.1
+  have j := hp.2.2.1
+  have i := hp.2.2.2.1
+  have h := hp.2.2.2.2.1
+  have g := hp.2.2.2.2.2.1
+  have f := hp.2.2.2.2.2.2.1
+  have e := hp.2.2.2.2.2.2.2
   have ha7 : a 7 = 14 ∨ a 7 = 16 :=
     terminal_three_inputs_public (s 7) (s 8) (s 9) (t 7) (t 8) (t 9)
       (a 7) (a 8) (a 9) (a 10)
@@ -208,17 +222,9 @@ theorem exit_next_port_cases
       using he 2 (by decide) (by decide)
   obtain ⟨ha2,hh2⟩ := low_one_output_ten (a 2) (t 2).high
     (ht 2 (by decide) (by decide)).2.2.1 hq2 he2
-  have hb1 := (ht 1 (by decide) (by decide)).2.2.1
-  obtain ⟨_ha1,np⟩ := first_P_successor (s 1) (t 1) (a 1)
-    (ht 1 (by decide) (by decide)) p
-    (by simpa only [ha2] using he 1 (by decide) (by decide))
-  have hb6 := (ht 6 (by decide) (by decide)).2.2.1
   have hb7 := (ht 7 (by decide) (by decide)).2.2.1
   have hb8 := (ht 8 (by decide) (by decide)).2.2.1
   have hb9 := (ht 9 (by decide) (by decide)).2.2.1
-  have nl : Port (t 2) 0 0 1 0 := by
-    simpa [ha2,hh2] using next_port (s 2) (t 2) (a 2) 0 1 0 0
-      (ht 2 (by decide) (by decide)) l
   have he8 : a 9 = (a 8+1)%10 := by
     simpa only [emit,f.1,Nat.one_ne_zero,if_false,f.2.1,f.2.2.2,
       Nat.add_zero] using (he 8 (by decide) (by decide)).symm
@@ -242,6 +248,53 @@ theorem exit_next_port_cases
     have h4 : a 4 = 0 := by omega
     have hh4 : (t 4).high = 1 := by omega
     have hh3 : (t 3).high = 0 := by omega
+    exact ⟨ha2,ha3,hh2,Or.inl ⟨h4,h5,h6,h7,ha8,ha9,ha10,hh3,hh4,hh5,hh7,hh8,hh9⟩⟩
+  · have hm7 : (16+(t 7).high)%10 = 6+(t 7).high := by omega
+    have he7 : a 8 = 13+(t 7).high := by
+      have hx := (he 7 (by decide) (by decide)).symm
+      simp only [emit,g.1,if_true,g.2.1,h7,Nat.reduceAdd,Nat.reduceMod,hm7] at hx
+      omega
+    obtain ⟨ha8,ha9,ha10,hh7,hh9⟩ :=
+      sixteen_tail (t 7).high (t 9).high (a 8) (a 9) (a 10)
+        hb7 hb9 he7 he8 he9 hb
+    have h6 : a 6 = 7 := by omega
+    have h5 : a 5 = 3 := by omega
+    have hh5 : (t 5).high = 0 := by omega
+    have h4 : a 4 = 1 := by omega
+    have hh4 : (t 4).high = 0 := by omega
+    have hh3 : (t 3).high = 1 := by omega
+    exact ⟨ha2,ha3,hh2,Or.inr ⟨h4,h5,h6,h7,ha8,ha9,ha10,hh3,hh4,hh5,hh7,hh9⟩⟩
+
+/-- The exact exit has only these two correlated original next-port tuples.
+The first binary output remains correlated with its entire successor. -/
+theorem exit_next_port_cases
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1 ≤ r → r < 10 →
+      emit (s r) (a r) (t r).high = a (r+1))
+    (hp : ExitFamily s) (hb : a 10 = 0 ∨ a 10 = 11) :
+    (a 10 = 0 ∧ ZeroAfter t) ∨ (a 10 = 11 ∧ ElevenAfter t) := by
+  have p := hp.2.1
+  have l := hp.2.2.1
+  have k := hp.2.2.2.1
+  have j := hp.2.2.2.2.1
+  have i := hp.2.2.2.2.2.1
+  have h := hp.2.2.2.2.2.2.1
+  have g := hp.2.2.2.2.2.2.2.1
+  have f := hp.2.2.2.2.2.2.2.2.1
+  have e := hp.2.2.2.2.2.2.2.2.2
+  obtain ⟨ha2,ha3,hh2,hcases⟩ := tail_forcing s t a ht he hp.2.2 hb
+  have hb1 := (ht 1 (by decide) (by decide)).2.2.1
+  obtain ⟨_ha1,np⟩ := first_P_successor (s 1) (t 1) (a 1)
+    (ht 1 (by decide) (by decide)) p
+    (by simpa only [ha2] using he 1 (by decide) (by decide))
+  have hb6 := (ht 6 (by decide) (by decide)).2.2.1
+  have hb8 := (ht 8 (by decide) (by decide)).2.2.1
+  have nl : Port (t 2) 0 0 1 0 := by
+    simpa [ha2,hh2] using next_port (s 2) (t 2) (a 2) 0 1 0 0
+      (ht 2 (by decide) (by decide)) l
+  rcases hcases with hz | ho
+  · rcases hz with ⟨h4,h5,h6,h7,ha8,ha9,ha10,hh3,hh4,hh5,hh7,hh8,hh9⟩
     have hmH : (5+(t 6).high)%10 = 5+(t 6).high :=
       Nat.mod_eq_of_lt (by omega)
     refine Or.inl ⟨ha10,hb1,np,nl,?_,?_,?_,hb6,?_,?_,?_,?_⟩
@@ -259,20 +312,7 @@ theorem exit_next_port_cases
         (ht 8 (by decide) (by decide)) f
     · simpa [ha9,hh9] using next_port (s 9) (t 9) (a 9) 0 0 0 0
         (ht 9 (by decide) (by decide)) e
-  · have hm7 : (16+(t 7).high)%10 = 6+(t 7).high := by omega
-    have he7 : a 8 = 13+(t 7).high := by
-      have hx := (he 7 (by decide) (by decide)).symm
-      simp only [emit,g.1,if_true,g.2.1,h7,Nat.reduceAdd,Nat.reduceMod,hm7] at hx
-      omega
-    obtain ⟨ha8,ha9,ha10,hh7,hh9⟩ :=
-      sixteen_tail (t 7).high (t 9).high (a 8) (a 9) (a 10)
-        hb7 hb9 he7 he8 he9 hb
-    have h6 : a 6 = 7 := by omega
-    have h5 : a 5 = 3 := by omega
-    have hh5 : (t 5).high = 0 := by omega
-    have h4 : a 4 = 1 := by omega
-    have hh4 : (t 4).high = 0 := by omega
-    have hh3 : (t 3).high = 1 := by omega
+  · rcases ho with ⟨h4,h5,h6,h7,ha8,ha9,ha10,hh3,hh4,hh5,hh7,hh9⟩
     have hmH : (7+(t 6).high)%10 = 7+(t 6).high :=
       Nat.mod_eq_of_lt (by omega)
     have hmF : (14+(t 8).high)%10 = 4+(t 8).high := by omega
@@ -437,6 +477,35 @@ theorem exit_two_columns_impossible
   · exact no_zero_after_column t u b ht' he' hz
   · exact no_eleven_after_column t u b ht' he' ho
 
+/-- The separate P101 branch is already impossible in one original column.
+The same binary L..E suffix forces L4, hence P2. A growing R with delay
+at least7 cannot emit that same P input. -/
+theorem root_delay_one_column_impossible
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, r < 10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, r < 10 → emit (s r) (a r) (t r).high = a (r+1))
+    (hr : (s 0).overflow = 1)
+    (hd : 7 ≤ (s 0).delay.toNat)
+    (hp : Port (s 1) 1 1 0 1)
+    (hTail : TailFamily s)
+    (hb : a 10 = 0 ∨ a 10 = 11) : False := by
+  have ha2 := (tail_forcing s t a
+    (by intro r _hr hr10; exact ht r hr10)
+    (by intro r _hr hr10; exact he r hr10) hTail hb).1
+  have hq1 : (a 1+(t 1).high)/10 = 0 :=
+    (ht 1 (by decide)).2.2.2.1.trans hp.2.2.1
+  have he1 : (a 1+1)%10+1 = 4 := by
+    simpa only [emit,hp.1,Nat.one_ne_zero,if_false,hp.2.1,hp.2.2.2,ha2]
+      using he 1 (by decide)
+  have ha1 : a 1 = 2 := by
+    have hm := Nat.mod_add_div (a 1+1) 10
+    omega
+  have he0 : a 1 = (a 0+(s 0).low)%10+(s 0).delay.toNat := by
+    simpa only [emit,hr,Nat.one_ne_zero,if_false]
+      using (he 0 (by decide)).symm
+  omega
+
 #print axioms exit_next_port_cases
 #print axioms exit_two_columns_impossible
+#print axioms root_delay_one_column_impossible
 end Direct196Overflow.AZeroSavedExitTwoColumn
