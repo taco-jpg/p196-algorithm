@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.SavedFourSeedLiftDefinitions
+
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.liftRows
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.RowCertified
+#print axioms UniformSixRelaxationProbe.SavedFourSeedLift.raw_seed_exact
