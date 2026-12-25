@@ -55,13 +55,13 @@ theorem caps_phase48_b_fourteen_seven_fifth_choices
     have hw5 := caps_width_five width rows hc
     have hlen : Q.length=width :=
       (caps_head_data width rows hc (b+43) (by omega)).source_length
-    have prefix : Q.take 5=[11,12,10,5,2] := by
+    have hprefix : Q.take 5=[11,12,10,5,2] := by
       rw [take_succ_getD Q 4 (by omega),take_succ_getD Q 3 (by omega),
         take_succ_getD Q 2 (by omega),header]
       change [11,12,a,x,y]=[11,12,10,5,2]
       rw [ha,hx,hy]
     exact Terminal43NineCut.caps_phase43_ten_five_two_zero_inlet_excluded
-      width rows hc b hb prefix hc0
+      width rows hc b hb hprefix hc0
   unfold FifthChoices at eight
   unfold SevenFifthChoices
   rcases eight with ⟨ha,hx,hcase⟩ | hB | hC | hE | hF
