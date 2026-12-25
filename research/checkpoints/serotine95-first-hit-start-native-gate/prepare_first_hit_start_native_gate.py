@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Excluded preparation: actual first-hit initial-high adapter, one endpoint."""
+"""Excluded preparation: actual first-hit prior rows, one module and two endpoints."""
 from pathlib import Path, PurePosixPath
 import base64, hashlib, importlib.util, io, json, os, re, resource, shutil
 import signal, subprocess, sys, tarfile, time, traceback, zipfile
@@ -20,8 +20,8 @@ PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
 TEMPORAL="P196.Agent119EightFamilies.TemporalResidues"
 CONTROL4="P196.Actual196NongrowthAdjacency.OuterElevenNineHundredControls"
 EXPECTED_MODULES=["P196.Actual196NongrowthAdjacency.OuterElevenNineActualFirstHitStart"]
-EXPECTED_ENDPOINTS=["P196.Actual196NongrowthAdjacency.OuterElevenNineActualFirstHitStart.actual_first_hit_nine_step_start_high"]
-EXPECTED_SOURCE_COMMITS={"P196.Actual196NongrowthAdjacency.OuterElevenNineActualFirstHitStart":"cda5348543dcbdd305def0508a761b5c6e89ac64"}
+EXPECTED_ENDPOINTS=["P196.Actual196NongrowthAdjacency.OuterElevenNineActualFirstHitStart.actual_first_hit_nine_step_start_high","P196.Actual196NongrowthAdjacency.OuterElevenNineActualFirstHitStart.actual_first_hit_nine_step_prior_rows_high"]
+EXPECTED_SOURCE_COMMITS={"P196.Actual196NongrowthAdjacency.OuterElevenNineActualFirstHitStart":"ad0906f29ad8535426c2c16b42be3a4815291dcb"}
 EXPECTED_IMPORTS={"P196.Actual196NongrowthAdjacency.OuterElevenNineActualFirstHitStart":["P196.Foundations.LychrelDigitSums"]}
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 FLAGS=["-j1","-DautoImplicit=false","-DElab.async=false","-DwarningAsError=true"]
@@ -111,7 +111,7 @@ def load_scope(armed=True):
     scope=json.loads(SCOPE.read_text())
     assert [t["module"] for t in scope["targets"]]==EXPECTED_MODULES
     assert [e for t in scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
-    assert scope["new_module_count"]==1 and scope["new_endpoint_count"]==1
+    assert scope["new_module_count"]==1 and scope["new_endpoint_count"]==2
     assert scope["source_commits"]==EXPECTED_SOURCE_COMMITS
     assert {t["module"]:t["source_commit"] for t in scope["targets"]}==EXPECTED_SOURCE_COMMITS
     assert scope["old_module_count"]==4 and scope["pending119_dependencies"]==[]
@@ -175,7 +175,7 @@ def preflight():
         imports=[s.strip()[7:] for s in body.splitlines() if s.strip().startswith("import ")]
         assert imports==target["imports"]==EXPECTED_IMPORTS[target["module"]]
         audit=(ROOT/target["audit_path"]).read_text()
-        assert len(re.findall(r"(?m)^example\b",audit))==1
+        assert len(re.findall(r"(?m)^example\b",audit))==2
         assert re.findall(r"(?m)^#print axioms (.+)$",audit)==target["endpoints"]
         assert re.findall(r"(?m)^#print axioms (.+)$",body)==target["endpoints"]
         review_path=HERE/relative(review["local_file"])
@@ -903,7 +903,7 @@ class NativeGate:
             "mode":"standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit",
             "source_commit":git("rev-parse","HEAD").decode().strip(),
             "original_source_packet_commits":self.scope["source_commits"],
-            "modules":self.accepted,"endpoint_count":1,"explicit_imported_types":1,
+            "modules":self.accepted,"endpoint_count":2,"explicit_imported_types":2,
             "strict_compilations":1,"official_same_object_replays":1,"native_processes":3,
             "old_source_object_files_unchanged":8,"old_module_builds":0,"old_module_replays":0,
             "old_mathematical_credit":0,"new_tool_builds":0,"canonical_verifier_invoked":False,
