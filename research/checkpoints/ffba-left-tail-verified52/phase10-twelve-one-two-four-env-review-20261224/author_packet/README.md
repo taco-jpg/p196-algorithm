@@ -1,0 +1,3 @@
+# Same-witness B12 two-four composition
+
+Source only, outside frozen Completion29. This module joins the reviewed phase10 head6/second14 exclusion with the reviewed head2/second4 prefix theorem. The original B is selected once by the existing producer. The new head12 implication retains both earlier row equalities, every original trace, the full nonempty T remainder, its actual reverse inlet1 outlet1, plus four correlated third-cell states. The existing head10 alternative remains. No new scalar classification, returning witness, or global P196 conclusion is asserted. Independent review 和 all own/transitive Lean gates remain pending.
