@@ -59,34 +59,39 @@ def rejectedCases : List (Nat × Ports) :=
   Batch22.rejectedCases ++
   Batch23.rejectedCases
 
+private theorem append_search_false {xs ys : List (Nat × Ports)}
+    (hx : ∀ q, q ∈ xs → search q.2 = false)
+    (hy : ∀ q, q ∈ ys → search q.2 = false)
+    (q : Nat × Ports) (hq : q ∈ xs ++ ys) :
+    search q.2 = false := by
+  exact Or.elim (List.mem_append.mp hq) (hx q) (hy q)
+
 theorem all_search_false (q : Nat × Ports) (hq : q ∈ rejectedCases) :
     search q.2 = false := by
-  simp only [rejectedCases, List.mem_append] at hq
-  rcases hq with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · exact Batch00.all_search_false q h
-  · exact Batch01.all_search_false q h
-  · exact Batch02.all_search_false q h
-  · exact Batch03.all_search_false q h
-  · exact Batch04.all_search_false q h
-  · exact Batch05.all_search_false q h
-  · exact Batch06.all_search_false q h
-  · exact Batch07.all_search_false q h
-  · exact Batch08.all_search_false q h
-  · exact Batch09.all_search_false q h
-  · exact Batch10.all_search_false q h
-  · exact Batch11.all_search_false q h
-  · exact Batch12.all_search_false q h
-  · exact Batch13.all_search_false q h
-  · exact Batch14.all_search_false q h
-  · exact Batch15.all_search_false q h
-  · exact Batch16.all_search_false q h
-  · exact Batch17.all_search_false q h
-  · exact Batch18.all_search_false q h
-  · exact Batch19.all_search_false q h
-  · exact Batch20.all_search_false q h
-  · exact Batch21.all_search_false q h
-  · exact Batch22.all_search_false q h
-  · exact Batch23.all_search_false q h
+  exact (append_search_false Batch00.all_search_false
+    (append_search_false Batch01.all_search_false
+      (append_search_false Batch02.all_search_false
+        (append_search_false Batch03.all_search_false
+          (append_search_false Batch04.all_search_false
+            (append_search_false Batch05.all_search_false
+              (append_search_false Batch06.all_search_false
+                (append_search_false Batch07.all_search_false
+                  (append_search_false Batch08.all_search_false
+                    (append_search_false Batch09.all_search_false
+                      (append_search_false Batch10.all_search_false
+                        (append_search_false Batch11.all_search_false
+                          (append_search_false Batch12.all_search_false
+                            (append_search_false Batch13.all_search_false
+                              (append_search_false Batch14.all_search_false
+                                (append_search_false Batch15.all_search_false
+                                  (append_search_false Batch16.all_search_false
+                                    (append_search_false Batch17.all_search_false
+                                      (append_search_false Batch18.all_search_false
+                                        (append_search_false Batch19.all_search_false
+                                          (append_search_false Batch20.all_search_false
+                                            (append_search_false Batch21.all_search_false
+                                              (append_search_false Batch22.all_search_false
+                                                (Batch23.all_search_false)))))))))))))))))))))))) q hq
 
 theorem all_not_supported (q : Nat × Ports) (hq : q ∈ rejectedCases) :
     ¬ SupportedFor q.2 :=
