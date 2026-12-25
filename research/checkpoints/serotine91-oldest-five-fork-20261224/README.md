@@ -1,6 +1,6 @@
 # Oldest five-prefix fork: bounded reuse inspection
 
-Status: complete excluded Lean source R1, independent root source/API/full2type/original32port review PASS; UNCOMPILED. The sixteen candidates come only from the saved32-port row before[1,3,10,13,11]; no new inverse or orbit query occurred.
+Status: complete source R2, corrected qualified API; original native R1 FAILED 和 is preserved. Corrected source is UNCOMPILED. The sixteen candidates come only from the saved32-port row before[1,3,10,13,11]; no new inverse or orbit query occurred.
 
 The direct accepted-rank comparison removes none of them. Every candidate has no lookup in the accepted194-node tree or EarlierFive101 tree, and none is a Growth5 cut root. The candidates also do not match the specific accepted10,6 or10,15 raw ancestry families. This does not establish their full ancestry or ordinary-orbit realizability, and it does not claim that every other existing theorem is inapplicable.
 
@@ -10,4 +10,6 @@ numeric_predecessor retains the supplied actual canonical predecessor at t-1 and
 
 Applied after an accepted SAME history reaching[1,3,10,13,11], this interface can prepend one older growing edge. The current checkpoint does not compose that eight-edge history or claim a new actual196 exclusion. Both new full intended types are expanded in the audit, including every candidate. All computations and comparisons are saved; independent source review passed. Native verification remains pending through the parent-controlled route.
 
-R1 replaces the private outer10 carry reproof with the accepted `NormalizationBridge.outer_large_overflow` theorem. Both public statements 和 the expanded audit are unchanged.
+R1 replaces the private outer10 carry reproof with the accepted `OverflowNormalizationNine.outer_large_overflow` theorem. Both public statements 和 the expanded audit are unchanged.
+
+The original R1 run51709200142 failed on the wrong namespace at line103. Evidenceb6cddffc retains the actual failed compilation; zero endpoints were accepted, with no replay or audit. R2 changes only the qualified theorem name after checking the original accepted Foundation namespace. Both public types 和 the audit remain byte-identical.
