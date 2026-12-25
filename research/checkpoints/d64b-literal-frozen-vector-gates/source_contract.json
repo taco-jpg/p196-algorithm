@@ -1,0 +1,253 @@
+{
+  "schema": "p196-frozen-vector-indexing-source-preparation-v1",
+  "status": "PREPARED_UNCOMPILED_REQUIRES_INDEPENDENT_SOURCE_REVIEW",
+  "owner": "carry_invariant",
+  "repository": "taco-jpg/p196-algorithm",
+  "source_path": "lean/P196/N76LiteralBridge/FrozenVector.lean",
+  "source": {
+    "bytes": 5380,
+    "sha256": "d52dcd22d3823f2d90a3f9ef030de21711657ab074ff0f76d01658728bebec11",
+    "git_blob": "246303b19a7d6a57d3188d3d9c4d2afcfd272b67"
+  },
+  "source_text": "import P196.N76LiteralBridge.IntegerRows\n\n/-! A finite-vector word interface for the frozen width64/period228 region.\nOnly the original leading q block is decoded. The complete vector may also\ncontain carries and auxiliary variables. All row hypotheses below concern\nthese same decoded words; no Python, array, solver or search semantics are\nasserted. The owned assignment literal is retained in its original order. -/\nnamespace N76LiteralBridge.FrozenVector\n\nopen N76LiteralBridge.IntegerRows\n\nset_option Elab.async false\nset_option maxHeartbeats 8000000\n\n/-- The exact q-column formula from the frozen integer formulation. -/\ndef qIndex (t j : Nat) : Nat := (t % 228) * 64 + j\n\n/-- A complete, finite word slice in original column order. -/\ndef word64 (v : List Nat) (t : Nat) : List Nat :=\n  (v.drop ((t % 228) * 64)).take 64\n\n/-- The eight owned root-column assignments, without dropping the six\nconstraints that are additional to the leading pair17,4. -/\ndef ownedAssignments : List (Nat × Nat) :=\n  [(62,1),(0,17),(61,5),(59,5),(58,10),(57,14),(56,9),(1,4)]\n\ndef Owned174 (v : List Nat) : Prop :=\n  ∀ p ∈ ownedAssignments, v[p.1]? = some p.2\n\n/-- The first228 words occupy the first14592 cells. The remaining cells\nare unrestricted by this word interface. LinearRows retains its complete\ncarry witnesses, affine pads, both gates and both border equalities. -/\ndef VectorRows228 (v : List Nat) : Prop :=\n  14592 ≤ v.length ∧\n  ∀ t, t < 228 →\n    LinearRows (tableFrame (t % 76)) (word64 v t) (word64 v (t + 1))\n\nprivate theorem word64_mod (v : List Nat) (t : Nat) :\n    word64 v (t % 228) = word64 v t := by\n  have ht : t % 228 < 228 := Nat.mod_lt t (by decide)\n  unfold word64\n  rw [Nat.mod_eq_of_lt ht]\n\n/-- Every requested column is the exact original q address. Optional\nlookup keeps invalid indices visible instead of introducing a default. -/\ntheorem word64_slot (v : List Nat) (t j : Nat) (hj : j < 64) :\n    (word64 v t)[j]? = v[qIndex t j]? := by\n  unfold word64 qIndex\n  rw [List.getElem?_take_of_lt hj, List.getElem?_drop]\n\ntheorem qIndex_in_seam_block (t j : Nat) (hj : j < 64) :\n    qIndex t j < 14592 := by\n  have ht : t % 228 < 228 := Nat.mod_lt _ (by decide)\n  unfold qIndex\n  omega\n\n/-- The supplied finite vector contains every full width64 word. -/\ntheorem word64_length (v : List Nat) (hv : 14592 ≤ v.length) (t : Nat) :\n    (word64 v t).length = 64 := by\n  have ht : t % 228 < 228 := Nat.mod_lt _ (by decide)\n  simp only [word64, List.length_take, List.length_drop]\n  omega\n\n/-- The three lap roots use separate q blocks at offsets0,4864,9728.\nNo equality between the three words is introduced. -/\ntheorem qIndex_lap (k : Fin 3) (j : Nat) :\n    qIndex (76 * k.val) j = 4864 * k.val + j := by\n  have hk : 76 * k.val < 228 := by\n    have h := k.isLt\n    omega\n  simp only [qIndex, Nat.mod_eq_of_lt hk]\n  omega\n\ntheorem vector_rows_integer_rows (v : List Nat) (h : VectorRows228 v) :\n    IntegerRows228 (word64 v) := by\n  intro t ht\n  simpa only [word64_mod] using h.2 t ht\n\n/-- The final row retains the actual phase75 edge into the same root word. -/\ntheorem vector_rows_last_edge (v : List Nat) (h : VectorRows228 v) :\n    LinearRows (tableFrame 75) (word64 v 227) (word64 v 0) := by\n  exact h.2 227 (by decide)\n\nprivate theorem root_prefix_of_two_slots (v : List Nat)\n    (h0 : v[0]? = some 17) (h1 : v[1]? = some 4) :\n    ∃ T : List Nat, word64 v 0 = [17,4] ++ T := by\n  cases v with\n  | nil => simp at h0\n  | cons a v =>\n    cases v with\n    | nil => simp at h1\n    | cons b v =>\n      have ha : a = 17 := by\n        simpa only [List.getElem?_cons_zero, Option.some.injEq] using h0\n      have hb : b = 4 := by\n        simpa only [List.getElem?_cons_succ, List.getElem?_cons_zero,\n          Option.some.injEq] using h1\n      subst a\n      subst b\n      exact ⟨v.take 62, rfl⟩\n\n/-- The original eight assignments imply the leading pair on that same\ndecoded root, with its actual62-cell finite tail. -/\ntheorem owned_root_prefix (v : List Nat) (hv : 14592 ≤ v.length)\n    (hown : Owned174 v) :\n    ∃ T : List Nat, T.length = 62 ∧ word64 v 0 = [17,4] ++ T := by\n  have h0 : v[0]? = some 17 :=\n    hown (0,17) (by simp [ownedAssignments])\n  have h1 : v[1]? = some 4 :=\n    hown (1,4) (by simp [ownedAssignments])\n  obtain ⟨T, hT⟩ := root_prefix_of_two_slots v h0 h1\n  have hl := word64_length v hv 0\n  rw [hT] at hl\n  have ht : T.length = 62 := by\n    simp only [List.length_append, List.length_cons, List.length_nil] at hl\n    omega\n  exact ⟨T, ht, hT⟩\n\n/-- Shared mathematical rows and the exact owned assignments give the\noriginal First228 predicate and prefix on one and the same word function.\nThis is a conditional interface, not an existence or search result. -/\ntheorem owned_vector_first228_prefix (v : List Nat)\n    (hrows : VectorRows228 v) (hown : Owned174 v) :\n    N228Construction.First228 (word64 v) ∧\n      ∃ T : List Nat, T.length = 62 ∧ word64 v 0 = [17,4] ++ T := by\n  exact ⟨integer_rows228_original (word64 v)\n      (vector_rows_integer_rows v hrows),\n    owned_root_prefix v hrows.1 hown⟩\n\n#print axioms word64_slot\n#print axioms qIndex_in_seam_block\n#print axioms word64_length\n#print axioms qIndex_lap\n#print axioms vector_rows_integer_rows\n#print axioms vector_rows_last_edge\n#print axioms owned_root_prefix\n#print axioms owned_vector_first228_prefix\n\nend N76LiteralBridge.FrozenVector\n",
+  "endpoints": [
+    "N76LiteralBridge.FrozenVector.word64_slot",
+    "N76LiteralBridge.FrozenVector.qIndex_in_seam_block",
+    "N76LiteralBridge.FrozenVector.word64_length",
+    "N76LiteralBridge.FrozenVector.qIndex_lap",
+    "N76LiteralBridge.FrozenVector.vector_rows_integer_rows",
+    "N76LiteralBridge.FrozenVector.vector_rows_last_edge",
+    "N76LiteralBridge.FrozenVector.owned_root_prefix",
+    "N76LiteralBridge.FrozenVector.owned_vector_first228_prefix"
+  ],
+  "endpoint_statement_hashes": {
+    "word64_slot": {
+      "bytes": 100,
+      "sha256": "cb2e6425bca1fd41e15e7b0eaaa0b194789e69b650ffc387d48e587d29e48f4a",
+      "git_blob": "857b92e7f800c2b4e9b3488af88806228fa9b801"
+    },
+    "qIndex_in_seam_block": {
+      "bytes": 79,
+      "sha256": "026b720279e95db59da955ac9186f08241590c4fe0426fee4952fed6e8ef748b",
+      "git_blob": "79f1d8a71e31552f017e9cbc5635b4e5a66dbd3a"
+    },
+    "word64_length": {
+      "bytes": 103,
+      "sha256": "51a7f86bfd122a2c6e784d18b3186636a360c53d8ef40ac70492deaacac74766",
+      "git_blob": "e528ca8bfbbb30a2044793a88eeeb8ac86950eb2"
+    },
+    "qIndex_lap": {
+      "bytes": 87,
+      "sha256": "3f6b6698de3f50224caf9895cd577fa7a96d0b68d10238ecf98b266b9d3ce927",
+      "git_blob": "44e1b5d97d104ceb9895c8ae2144d74802d4f33c"
+    },
+    "vector_rows_integer_rows": {
+      "bytes": 101,
+      "sha256": "6c3fa654ccfd8c7adae231e9519c7d2af819665c2de241e4881584a86d809dee",
+      "git_blob": "898f87851db12f01740d432d87b67a8ec0ab507f"
+    },
+    "vector_rows_last_edge": {
+      "bytes": 127,
+      "sha256": "53205d3c51d4bd12495014721fc3665691930a9a5a02340857e7d26b8188c85e",
+      "git_blob": "45fd2758660c30af8d25ba000ab4595bb3e54785"
+    },
+    "owned_root_prefix": {
+      "bytes": 157,
+      "sha256": "6fd72c4b335a2f137f29c24689acbd18e1198b0f485c1cdd64949e1718c0b511",
+      "git_blob": "2fafc8e7cf3b928e7a30441b82bafa625dadbd6f"
+    },
+    "owned_vector_first228_prefix": {
+      "bytes": 215,
+      "sha256": "5968814cae3ace943bc225d46a480f84491669dfcb73a39993450e72943c897a",
+      "git_blob": "8df0a5074f25e7031d0a89559ac815c7921c710a"
+    }
+  },
+  "direct_dependency": {
+    "path": "lean/P196/N76LiteralBridge/IntegerRows.lean",
+    "source": {
+      "bytes": 9337,
+      "sha256": "c425169b9dee392f9c43f8c3774424d7c77499e0b6937f0f1f9fc2d4fc4f9168",
+      "git_blob": "eb75bfda7b311186e43ad95a02680fe559b4e673"
+    },
+    "source_text": "import P196.N76LiteralBridge.CroppedStep\n\n/-! Soundness of the exact integer normalization rows used by the frozen\nliteral228 model. Both full carry streams, the affine padding, both Boolean\ngates, and the complete border equation are retained. This is a mathematical\nrow interface, not a formal semantics of Python, NumPy, SciPy, or a solver. -/\nnamespace N76LiteralBridge.IntegerRows\n\nopen N152CarrySeparation\nopen N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\n\nset_option Elab.async false\nset_option maxHeartbeats 8000000\n\ndef castWord (A : List Nat) : List Int := A.map (fun (a : Nat) => (a : Int))\n\n/-- Each residual is exactly q+c-10*cNext, with the source carry included.\nA complete width-n stream has n+1 carries; empty or truncated streams fail. -/\ndef CarryRows : List Nat → List Nat → Prop\n  | [], [_] => True\n  | q :: Q, c :: d :: C =>\n      0 ≤ (q : Int) + (c : Int) - 10 * (d : Int) ∧\n      (q : Int) + (c : Int) - 10 * (d : Int) ≤ 9 ∧\n      CarryRows Q (d :: C)\n  | _, _ => False\n\ndef residuals : List Nat → List Nat → List Int\n  | q :: Q, c :: d :: C =>\n      ((q : Int) + (c : Int) - 10 * (d : Int)) :: residuals Q (d :: C)\n  | _, _ => []\n\n/-- Integer digit bounds determine every actual carry and normalized digit.\nNo independent carry choice remains after this implication. -/\ntheorem carry_rows_sound (Q : List Nat) (c : Nat) (C : List Nat)\n    (h : CarryRows Q (c :: C)) :\n    c :: C = trace Q c ∧ residuals Q (c :: C) = castWord (digits Q c) := by\n  induction Q generalizing c C with\n  | nil =>\n    cases C with\n    | nil => exact ⟨rfl, rfl⟩\n    | cons d C => simp [CarryRows] at h\n  | cons q Q ih =>\n    cases C with\n    | nil => simp [CarryRows] at h\n    | cons d C =>\n      obtain ⟨h0, h9, ht⟩ := h\n      have hd : (q + c) / 10 = d := by omega\n      have hr : (q : Int) + (c : Int) - 10 * (d : Int) =\n          (((q + c) % 10 : Nat) : Int) := by omega\n      obtain ⟨hc, hh⟩ := ih d C ht\n      constructor\n      · change c :: d :: C = c :: trace Q ((q + c) / 10)\n        rw [hd, hc]\n      · change ((q : Int) + (c : Int) - 10 * (d : Int)) ::\n          residuals Q (d :: C) =\n          (((q + c) % 10 : Nat) : Int) ::\n            castWord (digits Q ((q + c) / 10))\n        rw [hd, hr, hh]\n\nprivate theorem rows_empty_impossible (Q : List Nat)\n    (h : CarryRows Q []) : False := by\n  cases Q <;> simp [CarryRows] at h\n\n/-- The frozen model's two conditional bounds on a binary exit carry. -/\ndef GateRows (b0 b1 : Bool) (c : Nat) : Prop :=\n  (b0 = false → c = 1) ∧ (b1 = false → c = 0)\n\nprivate theorem gate_rows_sound (b0 b1 : Bool) (c : Nat)\n    (hc : c ≤ 1) (h : GateRows b0 b1 c) :\n    (if c = 0 then b0 else b1) = true := by\n  cases b0 <;> cases b1 <;> simp_all [GateRows] <;> omega\n\n/-- The affine interpolation used by the original integer matrix. -/\ndef linearPadding (A B : List Nat) (c : Nat) : List Int :=\n  List.zipWith (fun (a b : Nat) => (a : Int) + ((b : Int) - (a : Int)) * (c : Int)) A B\n\nprivate theorem affine_cell (a b c : Nat) (hc : c ≤ 1) :\n    (a : Int) + ((b : Int) - (a : Int)) * (c : Int) =\n      ((if c = 0 then a else b : Nat) : Int) := by\n  have hb : c = 0 ∨ c = 1 := by omega\n  rcases hb with rfl | rfl <;> simp <;> omega\n\nprivate theorem linear_padding_eq (A B : List Nat) (c : Nat)\n    (hc : c ≤ 1) (hl : A.length = B.length) :\n    linearPadding A B c = castWord (if c = 0 then A else B) := by\n  induction A generalizing B with\n  | nil =>\n    cases B with\n    | nil => by_cases hz : c = 0 <;> simp [linearPadding, castWord, hz]\n    | cons b B => simp at hl\n  | cons a A ih =>\n    cases B with\n    | nil => simp at hl\n    | cons b B =>\n      have hlen : A.length = B.length := by simpa using hl\n      change ((a : Int) + ((b : Int) - (a : Int)) * (c : Int)) ::\n          linearPadding A B c = castWord (if c = 0 then a :: A else b :: B)\n      rw [affine_cell a b c hc, ih B hlen]\n      by_cases hz : c = 0 <;> simp [hz, castWord]\n\nprivate theorem cast_zip_add (A B : List Nat) :\n    castWord (List.zipWith (· + ·) A B) =\n      List.zipWith (· + ·) (castWord A) (castWord B) := by\n  induction A generalizing B with\n  | nil => rfl\n  | cons a A ih =>\n    cases B with\n    | nil => rfl\n    | cons b B =>\n      simpa only [castWord, List.map_cons, List.zipWith_cons_cons,\n        Int.natCast_add] using\n          congrArg (List.cons ((a : Int) + (b : Int))) (ih B)\n\nprivate theorem cast_injective (A B : List Nat)\n    (h : castWord A = castWord B) : A = B := by\n  induction A generalizing B with\n  | nil =>\n    cases B with\n    | nil => rfl\n    | cons b B => simp [castWord] at h\n  | cons a A ih =>\n    cases B with\n    | nil => simp [castWord] at h\n    | cons b B =>\n      have hh : (a : Int) = (b : Int) ∧ castWord A = castWord B := by\n        simpa only [castWord, List.map_cons, List.cons.injEq] using h\n      have hab : a = b := by omega\n      subst b\n      exact congrArg (List.cons a) (ih B hh.2)\n\ndef PaddingShape (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) : Prop :=\n  f.lowHead0.length = f.lowHead1.length ∧\n  f.highLeft0.length = f.highLeft1.length ∧\n  f.highRight0.length = f.highRight1.length\n\ndef linearWindow (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (Q L H : List Nat) : List Int :=\n  List.zipWith (· + ·)\n    (residuals Q L ++ linearPadding f.lowHead0 f.lowHead1 (L.getLastD 0))\n    (linearPadding f.highLeft0 f.highLeft1 (H.getLastD 0) ++\n      ((residuals Q.reverse H).reverse ++\n        linearPadding f.highRight0 f.highRight1 (L.getLastD 0)))\n\n/-- Full mathematical integer rows for one original table frame.\nHigh carries are listed in reverse-source normalization order. The target\nword is shared by the complete border equation, including every column. -/\ndef LinearRows (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (Q Z : List Nat) : Prop :=\n  bounded Q ∧ ∃ L H : List Nat,\n    L.headD 0 = f.lowIn ∧ H.headD 0 = f.highIn ∧\n    CarryRows Q L ∧ CarryRows Q.reverse H ∧\n    (∀ c ∈ L, c ≤ 1) ∧ (∀ c ∈ H, c ≤ 1) ∧\n    GateRows f.prefix0 f.prefix1 (H.getLastD 0) ∧\n    GateRows f.suffix0 f.suffix1 (L.getLastD 0) ∧\n    linearWindow f Q L H = castWord (f.targetLeft ++ Z ++ f.targetRight)\n\n/-- The affine integer rows imply the original literal acceptance relation. -/\ntheorem linear_rows_accept (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (Q Z : List Nat)\n    (hshape : PaddingShape f) (h : LinearRows f Q Z) : Accept f Q Z := by\n  obtain ⟨hb, L, H, hlhead, hhhead, hlrows, hhrows, hlbits, hhbits,\n    hp, hs, hw⟩ := h\n  cases L with\n  | nil => exact False.elim (rows_empty_impossible Q hlrows)\n  | cons li L =>\n    cases H with\n    | nil => exact False.elim (rows_empty_impossible Q.reverse hhrows)\n    | cons hi H =>\n      change li = f.lowIn at hlhead\n      change hi = f.highIn at hhhead\n      subst li\n      subst hi\n      have low := carry_rows_sound Q f.lowIn L hlrows\n      have high := carry_rows_sound Q.reverse f.highIn H hhrows\n      have elo : (f.lowIn :: L).getLastD 0 = exitCarry Q f.lowIn := by\n        rw [low.1]\n        exact traceExit_eq Q f.lowIn\n      have ehi : (f.highIn :: H).getLastD 0 = exitCarry Q.reverse f.highIn := by\n        rw [high.1]\n        exact traceExit_eq Q.reverse f.highIn\n      have loBound : exitCarry Q f.lowIn ≤ 1 :=\n        exit_bound Q f.lowIn (hlbits _ (by simp)) hb\n      have hiBound : exitCarry Q.reverse f.highIn ≤ 1 :=\n        exit_bound Q.reverse f.highIn (hhbits _ (by simp))\n          (fun a ha => hb a (List.mem_reverse.mp ha))\n      have hwindow : linearWindow f Q (f.lowIn :: L) (f.highIn :: H) =\n          castWord (frameWindow f Q) := by\n        unfold linearWindow frameWindow window\n        rw [low.2, high.2, elo, ehi]\n        rw [linear_padding_eq _ _ _ loBound hshape.1,\n          linear_padding_eq _ _ _ hiBound hshape.2.1,\n          linear_padding_eq _ _ _ loBound hshape.2.2]\n        rw [cast_zip_add]\n        simp only [castWord, List.map_append, List.map_reverse]\n      have hp' : (if exitCarry Q.reverse f.highIn = 0\n          then f.prefix0 else f.prefix1) = true := by\n        rw [ehi] at hp\n        exact gate_rows_sound _ _ _ hiBound hp\n      have hs' : (if exitCarry Q f.lowIn = 0\n          then f.suffix0 else f.suffix1) = true := by\n        rw [elo] at hs\n        exact gate_rows_sound _ _ _ loBound hs\n      exact ⟨hb, hp', cast_injective _ _ (hwindow.symm.trans hw), hs'⟩\n\nprivate theorem table_padding_shape (t : Nat) (ht : t < 76) :\n    PaddingShape (tableFrame t) := by\n  have hall : ∀ i : Fin 76, PaddingShape (tableFrame i.val) := by\n    unfold PaddingShape\n    decide\n  exact hall ⟨t, ht⟩\n\n/-- Exactly228 shared successor rows, with the actual227-to-0 edge. -/\ndef IntegerRows228 (Q : Nat → List Nat) : Prop :=\n  ∀ t, t < 228 → LinearRows (tableFrame (t % 76))\n    (Q (t % 228)) (Q ((t + 1) % 228))\n\ntheorem integer_rows228_original (Q : Nat → List Nat)\n    (h : IntegerRows228 Q) : N228Construction.First228 Q := by\n  apply (literal_first228_iff_original Q).mp\n  intro t ht\n  exact linear_rows_accept _ _ _\n    (table_padding_shape (t % 76) (Nat.mod_lt _ (by decide))) (h t ht)\n\n#print axioms carry_rows_sound\n#print axioms linear_rows_accept\n#print axioms integer_rows228_original\n\nend N76LiteralBridge.IntegerRows\n",
+    "status": "REPAIR01_SOURCE_REVIEWED_CANONICAL_ACCEPTANCE_PENDING",
+    "source_peer": {
+      "git_blob": "03e5ea57e49d600b0d09a3c307ee92fab778e578",
+      "sha256": "349bf4fe4dab38920ce858e0d1fe3932492beed85ae4b4a1f8a598eb97ae4ef9",
+      "bytes": 4637
+    }
+  },
+  "author_audit": {
+    "bytes": 31831,
+    "sha256": "8091094e65291a28d990992d14e16ffff430cbfa728c80467b483d8ae6ca2f0b",
+    "git_blob": "ebed67a88bd2044392a253647e1271b6004f3c0e"
+  },
+  "scoped_dedup": {
+    "bytes": 26064,
+    "sha256": "76d5bb1a303dff7a4fc84ddbded5497b93f0fb1dae38259065b194c3cc9c006e",
+    "git_blob": "500095a48ac3b924343217f6e40b485f98ccea7b"
+  },
+  "original_inputs": {
+    "exact_model": {
+      "git_blob": "404f43bf4fcda54a5b79fd82245febdc7e15d0ff",
+      "sha256": "7eb4dfbf51c0dcdacfcabda07173d5f15f85c66baf173998fb6bb2977d7b8c5f",
+      "bytes": 4786
+    },
+    "exact_domains": {
+      "bytes": 9408,
+      "sha256": "3a2ae4325a07a07af2124d2e1c9cf72137d313d14444a74d8917ba4b7b62c467",
+      "git_blob": "f877b3cd18e20f610e6a943c0d9536c48f2f26ac"
+    },
+    "frozen_driver": {
+      "bytes": 40528,
+      "sha256": "c1b6e673f13a3b3b6e625cc3d0981de1cbdf5e6d3e4d8953a47ebb6470ea338c",
+      "git_blob": "f588b4256a8e6fd822179e1cdf2ac7974a6756da"
+    },
+    "owned_inventory": {
+      "bytes": 8446,
+      "sha256": "c674268bf1654e404062d5272ee6e9ee108e9391ae17109f8d3a60e23bd29181",
+      "git_blob": "c847d045a7c7521797f4516d96f7da964518f6f1"
+    },
+    "exact_evidence": {
+      "bytes": 122808,
+      "sha256": "7e47da31098c6d4f0816b67669b33dd6da88dc0746bc8813ad5844f52284456f",
+      "git_blob": "59c7f1a7282165361642c8bb36c0beae075651fc"
+    },
+    "original_manifest": {
+      "path": "/workspace/scratch/d64b00a14a2d/head17/pair174_fork/manifest.json",
+      "sha256": "dd21042e70ee6bdc007ab5dfd1128ee8f1111d4e84c4c6e64b835ce10e34a681",
+      "bytes": 43641
+    },
+    "original_reservation": {
+      "path": "/workspace/scratch/d64b00a14a2d/head17/pair174_fork/reservation.json",
+      "sha256": "6e207da7e3e784465fee1ce3b50a226513ba4a12dcb881d0fc7f685621276512",
+      "bytes": 3270
+    }
+  },
+  "official_Lean_API_sources": {
+    "repository": "leanprover/lean4",
+    "ref": "v4.19.0",
+    "files": [
+      {
+        "path": "src/Init/Data/List/TakeDrop.lean",
+        "pin": {
+          "bytes": 16828,
+          "sha256": "8f08c29e2597f3428ec05f2d183804b151c0a264564828f28804c62b322e9ebe",
+          "git_blob": "ce1077b2d22b4a78b3232b2004d9d26bb8be6718"
+        },
+        "identifiers": [
+          "getElem?_take_of_lt",
+          "length_drop"
+        ]
+      },
+      {
+        "path": "src/Init/Data/List/Nat/TakeDrop.lean",
+        "pin": {
+          "bytes": 23640,
+          "sha256": "efde6978ba539f9ff716caf8e85c23bf25d6e8f376d19d333e904b9eb288ef32",
+          "git_blob": "fb12d4c6612a081546455a00f56172fd77a14140"
+        },
+        "identifiers": [
+          "getElem?_drop",
+          "length_take"
+        ]
+      },
+      {
+        "path": "src/Init/Data/List/Lemmas.lean",
+        "pin": {
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+        },
+        "identifiers": [
+          "getElem?_cons_zero",
+          "getElem?_cons_succ"
+        ]
+      },
+      {
+        "path": "src/Init/Data/Nat/Div/Basic.lean",
+        "pin": {
+          "bytes": 21294,
+          "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f",
+          "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf"
+        },
+        "identifiers": [
+          "mod_lt",
+          "mod_eq_of_lt"
+        ]
+      }
+    ]
+  },
+  "requested_review_scope": [
+    "Exact modulo228 row/column q address and drop/take orientation in the finite width64 leading block.",
+    "The complete eight original assignments and their source correspondence to the retained driver and owned manifest.",
+    "Actual227-to0 successor edge and independent Fin3 lap addresses.",
+    "All eight public proofs, especially optional lookup, full finite width, modulo simplification, and same-word First228 composition.",
+    "No formal Python/NumPy/bitmask semantics, existence claim, original196 entry assertion, or search-scope retirement."
+  ],
+  "retained_uncompiled_history": [
+    {
+      "prior": {
+        "bytes": 5317,
+        "sha256": "b6c7cd2b1e3f12b389094800aaf9db22ea3caae1906eab06d9378df225adc391",
+        "git_blob": "98ba8b154de6316485cbf5003bc18d1bec23ac8d"
+      },
+      "current": {
+        "bytes": 5350,
+        "sha256": "ef8ae7678f684125357ef537e24a3dddcb89ba6f7a573e01b67af395529903ac",
+        "git_blob": "c287634ba4fb9e0443e797c7b711a48ea7336faa"
+      },
+      "edit": {
+        "old": "  simp only [word64, Nat.mod_mod]\n",
+        "new": "  unfold word64\n  rw [Nat.mod_eq_of_lt (Nat.mod_lt t (by decide))]\n",
+        "count": 1
+      },
+      "forward_exact": true,
+      "inverse_exact": true,
+      "reason": "Use the directly inspected Nat.mod_eq_of_lt and Nat.mod_lt APIs for the sole modulo normalization, avoiding an unnecessary unverified mod_mod identifier. No statement or mathematical predicate changes.",
+      "compiler_invocations": 0
+    },
+    {
+      "prior": {
+        "bytes": 5350,
+        "sha256": "ef8ae7678f684125357ef537e24a3dddcb89ba6f7a573e01b67af395529903ac",
+        "git_blob": "c287634ba4fb9e0443e797c7b711a48ea7336faa"
+      },
+      "current": {
+        "bytes": 5380,
+        "sha256": "d52dcd22d3823f2d90a3f9ef030de21711657ab074ff0f76d01658728bebec11",
+        "git_blob": "246303b19a7d6a57d3188d3d9c4d2afcfd272b67"
+      },
+      "edit": {
+        "before": "  unfold word64\n  rw [Nat.mod_eq_of_lt (Nat.mod_lt t (by decide))]\n",
+        "after": "  have ht : t % 228 < 228 := Nat.mod_lt t (by decide)\n  unfold word64\n  rw [Nat.mod_eq_of_lt ht]\n",
+        "count": 1
+      },
+      "forward_exact": true,
+      "inverse_exact": true,
+      "reason": "Give the sole modulo bound an explicit Nat type before applying the previously inspected rewrite theorem; this prevents the tactic proof of the positive modulus from depending on delayed metavariable inference. Statements and mathematical conditions are unchanged.",
+      "compiler_invocations": 0
+    }
+  ],
+  "static_author_checks": {
+    "passed": 65,
+    "failed": 0,
+    "executed_as": "Text, identity and constant-index metadata checks only; no Lean or model evaluation."
+  },
+  "activation_or_execution_authorized_by_this_packet": false,
+  "new_source_compiler_invocations": 0,
+  "new_source_official_replays": 0,
+  "model_imports": 0,
+  "model_evaluations": 0,
+  "finite_candidate_evaluations": 0,
+  "validator_invocations": 0,
+  "original_queries": 0,
+  "scope_mutations": 0,
+  "ref_mutations": 0,
+  "preservation": {
+    "source_and_metadata_immutable_Git": true,
+    "host": "OFFLINE",
+    "local_write_attempts": 0
+  },
+  "P196_status": "UNRESOLVED"
+}
