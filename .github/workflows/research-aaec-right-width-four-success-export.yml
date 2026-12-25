@@ -1,0 +1,55 @@
+name: AAEC width-four successful artifact evidence export
+
+on:
+  push:
+    branches: ['research/aaec-right-width-four-success-export-01']
+    paths:
+      - '.github/workflows/research-aaec-right-width-four-success-export.yml'
+      - 'reports/research/AAECRightWidthFourSuccessExport/**'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: aaec-width-four-success-export-51752323501-1
+  cancel-in-progress: false
+
+jobs:
+  export-immutable-evidence:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      EXPECTED_EXPORTER_SHA256: '1fb71fcd1c5db77447d52d0d58f9344ad6f41e6d26908fb1645ff0afbae10ebc'
+      EXPECTED_EXPORT_MANIFEST_SHA256: '29a5a65c0d4a170c03fe1dbcab43193ebc1643369e7bcace60704655b02008d6'
+    steps:
+      - name: Checkout only the reviewed export controls
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            /.github/workflows/research-aaec-right-width-four-success-export.yml
+            /reports/research/AAECRightWidthFourSuccessExport/export_manifest.json
+            /reports/research/AAECRightWidthFourSuccessExport/export_evidence.py
+            /reports/research/AAECRightWidthFourSuccessExport/README.md
+          sparse-checkout-cone-mode: false
+
+      - name: Validate and export immutable original artifact bytes
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B reports/research/AAECRightWidthFourSuccessExport/export_evidence.py reports/research/AAECRightWidthFourSuccessExport/export_manifest.json
+
+      - name: Retain the transport manifest without copying the proof artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aaec-width-four-export-record-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/aaec-width-four-evidence-export/EXPORT_MANIFEST.json
+            ${{ runner.temp }}/aaec-width-four-evidence-export/EXPORT_CONFIG.json
+          if-no-files-found: warn
+          retention-days: 30
