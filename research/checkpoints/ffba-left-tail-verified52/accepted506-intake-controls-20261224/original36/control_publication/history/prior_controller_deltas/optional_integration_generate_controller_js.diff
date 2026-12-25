@@ -1,0 +1,55 @@
+--- before/generate_controller.js
++++ current/generate_controller.js
+@@ -5,7 +5,7 @@
+  let s=p.baseline;
+  s=one(s,'"""Reuse exact488; check29 pending sources and64 endpoints."""','"""Reuse exact501; check'+p.moduleCount+' pending sources and'+p.endpointCount+' endpoints."""');
+  s=s.replaceAll("completion35","completion36").replaceAll("Completion35","Completion36").replaceAll("completion34","completion35").replaceAll("Completion34","Completion35");
+- for(const[a,b]of[["accepted488","accepted501"],["Reviewed488","Reviewed488"],["exact488","exact501"],["core488","core501"],["CORE488_SHA","CORE501_SHA"],["intake_reuse488.py","intake_reuse501.py"]])s=s.replaceAll(a,b);
++ for(const[a,b]of[["accepted488","accepted501"],["Reviewed488","Reviewed501"],["exact488","exact501"],["core488","core501"],["CORE488_SHA","CORE501_SHA"],["intake_reuse488.py","intake_reuse501.py"]])s=s.replaceAll(a,b);
+  for(const[k,v]of Object.entries({INTAKE_ADAPTER_SHA:p.intakeAdapterSha,INTAKE_REVIEW_SHA:p.intakeReviewSha,SOURCE_REVIEW_SHA:p.sourceReviewSha,MANIFEST_SHA:p.manifestSha,REGISTRY_SHA:p.registrySha,SOURCE_TREE_BINDING_SHA:p.sourceBindingSha,SOURCE_COMMIT:p.sourceCommit,SOURCE_TREE:p.sourceTree,SOURCE_PREFIX:p.sourcePrefix}))s=set(s,k,JSON.stringify(v));
+  s=one(s,"ACCEPTED_COUNT,NEW_MODULES,NEW_ENDPOINTS = 488,29,64","ACCEPTED_COUNT,NEW_MODULES,NEW_ENDPOINTS = 501,"+p.moduleCount+","+p.endpointCount);
+  s=set(s,"ACCEPTED_CONTEXT",pyj(p.acceptedContext));s=set(s,"TARGET_SCOPE",pyj(p.targetScope));s=set(s,"REVIEWED_TARGET_ROWS",pyj(p.targets));
+@@ -58,10 +58,42 @@
+  return s;
+ }
+ 
++function buildCompletion36OptionalValidator(p){
++ const one=(s,a,b)=>{if(s.split(a).length!==2)throw Error("Unique optional-validator replacement: "+a);return s.replace(a,b);};
++ const t=p.optionalToolkit;
++ if(!t||!/^([0-9a-f]{64})$/.test(t.exporterSha)||!/^([0-9a-f]{64})$/.test(t.suffixSha))throw Error("Incomplete optional-toolkit pins");
++ const helper=[
++  "def original_workflow_from_exact_optional(candidate):",
++  " suffix="+JSON.stringify(t.suffix),
++  " marker=\"      - name: Save original closure and all proof and failure records\\n\"",
++  " identifier=\"        id: original_proof_artifact\\n\"",
++  " assert sha(suffix.encode())=="+JSON.stringify(t.suffixSha),
++  " assert len(re.findall(r\"^      - name:\",suffix,re.M))==2",
++  " assert candidate.endswith(suffix),\"Optional output steps differ from the exact reviewed suffix\"",
++  " prefix=candidate[:-len(suffix)]",
++  " assert prefix.count(marker+identifier)==1,\"Original evidence upload identifier differs\"",
++  " assert prefix.count(identifier)==1,\"Unexpected original evidence upload identifier\"",
++  " return prefix.replace(marker+identifier,marker)",
++  ""
++ ].join("\n");
++ let s=buildCompletion36Validator(p);
++ s=one(s,"def main():",helper+"\ndef main():");
++ s=one(s,' wf=workflow.decode("utf-8")',[
++  ' candidate_wf=workflow.decode("utf-8")',
++  ' wf=original_workflow_from_exact_optional(candidate_wf)',
++  ' optional_exporter_relative='+JSON.stringify(t.relativePath),
++  ' optional_exporter=frozen(ROOT/optional_exporter_relative,'+JSON.stringify(t.exporterSha)+')',
++  ' assert any(r["path"]==optional_exporter_relative and r["sha256"]=='+JSON.stringify(t.exporterSha)+' and r["bytes"]==len(optional_exporter) for r in rows)',
++ ].join("\n"));
++ s=one(s,'"workflow_sha256":sha(workflow),','"workflow_sha256":sha(workflow),"original_workflow_after_optional_inverse_sha256":sha(wf.encode()),"exact_optional_output_steps":2,"optional_exporter_sha256":'+JSON.stringify(t.exporterSha)+',');
++ return s;
++}
++
+ function buildCompletion36ControlManifest(p){
+  const rows=[...p.sourceRows,...p.intakeRows,...p.controlRows,p.downloader].sort((a,b)=>a.path.localeCompare(b.path));
+  if(new Set(rows.map(x=>x.path)).size!==rows.length)throw Error("Duplicate execution input");
+- if(p.sourceRows.length!==p.sourceCount||p.intakeRows.length!==p.intakeCount||p.controlRows.length!==8)throw Error("Partition differs");
++ if(p.sourceRows.length!==p.sourceCount||p.intakeRows.length!==p.intakeCount||p.controlRows.length!==(8+(p.optionalToolkit?1:0)))throw Error("Partition differs");
++ if(p.optionalToolkit&&p.controlRows.filter(r=>r.path===p.optionalToolkit.path&&r.sha256===p.optionalToolkit.sha256&&r.bytes===p.optionalToolkit.bytes).length!==1)throw Error("Missing exact optional exporter execution input");
+  if(rows.some(r=>!/^([0-9a-f]{64})$/.test(r.sha256)||!Number.isInteger(r.bytes)||r.bytes<0))throw Error("Incomplete execution pin");
+  return{schema:"p196-exact501-completion36-controls/v1",status:p.final?"STATIC_INPUTS_ONLY_PROOF_GATE_PENDING":"DRAFT_UNBOUND_INTAKE_AND_PUBLICATION_PINS",prior_terminal_run:51802970569,prior_gate_receipt_sha256:"ef4491c5587ffdd19d157fe715fcfc81e1e99d5a4e68d742aa179c604b7ad3ca",scope:p.moduleCount+" reviewed sources and"+p.endpointCount+" imported endpoints; exact501 original accepted source/object/import tuples reused with no accepted proof execution",accepted_pairs:501,new_modules:p.moduleCount,new_endpoint_audits:p.endpointCount,accepted_source_compilations:0,accepted_object_replays:0,new_queries:0,source_commit:p.sourceCommit,source_tree:p.sourceTree,source_tree_binding_sha256:p.sourceBindingSha,blocking_hosted_static_validation:true,hosted_static_validator_sha256:p.validatorSha,native_validator_execution:"FIRST_CURRENT_CONTROLLER_EXECUTION_IN_BLOCKING_HOSTED_COMPLETION36_STATIC_STEP",files:rows,p196_decided:false};
+ }

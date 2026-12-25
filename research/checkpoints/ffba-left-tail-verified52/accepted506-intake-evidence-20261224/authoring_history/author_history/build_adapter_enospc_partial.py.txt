@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Assemble the compact checkpoint adapter, preserving reviewed operational bodies."""
+import ast,hashlib,json
+from pathlib import Path
+HERE=Path(__file__).resolve().parent
+F=HERE/'frozen'
+def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+def function(text,name):
+    node=next(n for n in ast.parse(text).body if isinstance(n,ast.FunctionDef) and n.name==name)
+    return ast.get_source_segment(text,node)+'\n'
+def main():
+    baseline=(F/'baseline501/intake_reuse501.py').read_text()
+    config=json.loads((F/'cohort_binding.json').read_bytes())
+    header='''#!/usr/bin/env python3
+"""Reuse exact506 original pairs from one pinned terminal archive, without proof calls."""
+import argparse
+import copy
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import zipfile
+
+HERE = Path(__file__).resolve().parent
+'''
+    constants={'CONFIG_SHA':sha(F/'cohort_binding.json'),'CORE501_SHA':sha(F/'accepted501_core.json'),
+        'CORE506_SHA':sha(F/'accepted506_core.json'),'BASE501_ADAPTER_SHA':sha(F/'baseline501/intake_reuse501.py'),
+        'BASE501_CONFIG_SHA':sha(F/'baseline501/cohort_binding.json'),
+        'GATE_SHA':config['cohort']['files']['gate_receipt.json']['sha256'],
+        'ARTIFACT_ID':17860712870,'ARTIFACT_BYTES':153528871,'ARTIFACT_SHA':config['artifact']['sha256'],
+        'PARSER_RELATIVE':'helpers/lean_source.py','BUILDER_RELATIVE':'helpers/build.py',
+        'ORIGINAL_BINDINGS_SHA':sha(F/'original_completion36_bindings.json')}
+    for key,value in constants.items():header+=key+' = '+repr(value)+'\n'
+    header+='\n'+function(baseline,'bootstrap_pin')+'\n'
+    header+='''CONFIG = json.loads(bootstrap_pin(HERE/"cohort_binding.json", CONFIG_SHA))
+for _relative, _pin in CONFIG["evidence_files"].items():
+    bootstrap_pin(HERE/_relative, _pin["sha256"], _pin["bytes"])
+_path = HERE/"helpers/cohort_history.py"
+_spec = importlib.util.spec_from_file_location("p196_accepted506_history_helpers", _path)
+history_helpers = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(history_helpers)
+helpers = history_helpers.helpers
+prior = helpers
+original = helpers.original
+sha, digest, require, pinned = helpers.sha, helpers.digest, helpers.require, helpers.pinned
+put, atomic_json, timestamp = helpers.put, helpers.atomic_json, helpers.timestamp
+exact_zip_bytes, validate_imports = helpers.exact_zip_bytes, helpers.validate_imports
+BUILD_SHA, PARSER_SHA, LIMITS = helpers.BUILD_SHA, helpers.PARSER_SHA, helpers.LIMITS
+LEAN_SHA, CHECKER_SHA = helpers.LEAN_SHA, helpers.CHECKER_SHA
+COHORT = CONFIG["cohort"]
+FIELDS = ["module", "source_sha256", "object_sha256", "imports"]
+require(CONFIG["schema"] == "p196-exact506-checkpoint-cohort-bindings/v1"
+        and CONFIG["artifact"] == {"id":ARTIFACT_ID,"bytes":ARTIFACT_BYTES,"sha256":ARTIFACT_SHA}
+        and CONFIG["run"] == 51818078399 and CONFIG["job"] == 160198367334
+        and CONFIG["source_commit"] == "e93ebf8f64f29fc8703b26f482e685a881cb9adc"
+        and CONFIG["core506_sha256"] == CORE506_SHA and CONFIG["core501_sha256"] == CORE501_SHA
+        and CONFIG["prior501_adapter_sha256"] == BASE501_ADAPTER_SHA and CONFIG["prior501_config_sha256"] == BASE501_CONFIG_SHA
+        and CONFIG["preserved_original_bindings_sha256"] == ORIGINAL_BINDINGS_SHA
+        and CONFIG["checkpoint_manifest_sha256"] == COHORT["files"]["accepted501.json"]["sha256"]
+        and len(CONFIG["prior_history_members"]) == 6 and len(CONFIG["evidence_files"]) == 173
+        and COHORT["label"] == "completion36" and len(COHORT["files"]) == 98
+        and (COHORT["new_modules"],COHORT["new_endpoints"],len(COHORT["passed"]),COHORT["passed_endpoints"],len(COHORT["failed"]),len(COHORT["blocked"])) == (24,61,5,13,2,17)
+        and COHORT["files"]["gate_receipt.json"]["sha256"] == GATE_SHA,
+        "Frozen compact exact506 checkpoint scope differs")
+'''
+    for name in ('json_pin','history','file_pin','copy_prior_history','verify_prior_history'):
+        text=function(baseline,name).replace('completion35','completion36').replace('prior488','prior501')
+        hea
