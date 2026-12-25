@@ -1,26 +1,32 @@
-# Checkpoint30: original prefix restrictions 和 exact recovery inputs
+# P196 neutral-nine checkpoint31
 
-P196 remains unresolved. Accepted inventory remains **135 post-v13 modules, 335 audited endpoint symbols, 和 299 immutable source/object pairs**. The 8 source modules in this increment contribute 16 printed endpoints; none has passed the new strict gate.
+**P196 remains unresolved. Accepted inventory: 140 post-v13 modules, 350 audited endpoint symbols, 304 immutable source/object pairs.**
 
-## New original-root restrictions
+## Verified mathematical progress
 
-| Original full/free root suffix | Source-level conclusion | Verification |
-| --- | --- | --- |
-| `[s,16,12,1,4]` | `s=1 or s=2` | Independent source/API review passed; strict pending |
-| `[s,18,12,1,4]` | `s=1 or s=2 or s=5` | Independent source/API review passed; strict pending |
-| `[x,13,12,13,10,1,4]` | `x=9`, with the stated original prefix carry | Independent source/API review passed; strict pending |
-| `[z,9,13,12,13,10,1,4]` | `z=0 or z=1 or z=5` | Source review 和 strict gate pending |
+For every positive k, the stated ReturningRightCaps family of period 304*k cannot have original full-word or cap suffix [0,1,10,4]. The three supporting modules EightBulkTenTenTail, EightBulkElevenTenTail, EightBulkZeroOneTenFourTail completed strict compilation, official replay of the exact compiled objects, plus imported endpoint axiom checks. Their nine endpoints include the full/cap exclusion.
 
-The first restriction combines the actual closing predecessor bound with the original phase1/3 prefix carries. The second continues through 7 actual opening windows 和 the first moving crop. It retains the phase6 terminal alternatives 和 the original cut-zero physical edges. The third retains the repaired contradiction syntax 和 its reviewed predecessor statement. The fourth extends that same original suffix by another actual coefficient.
+The original FourteenTenPredecessors/Alphabet pair also completed those three stages, adding six endpoints. The original closing group then failed at two definitional rewrite sites in FourteenTenClosingRows. Its failure remains recorded; seven successors were unattempted. A minimal independently reviewed successor source is pending compilation.
 
-The closing modules record the complete final rows, not only scalar possibilities. The same actual middle prefix supplies the carry used in the last window. Full-root 和 free-cap wrappers retain the unchanged original bulk 和 the same positive `304*k` return.
+## Original hosted execution
 
-## Recovery data
+Recovery01 run https://github.com/taco-jpg/p196-algorithm/actions/runs/51715795281 was activated exactly once from commit 52268e27ab7a70d970efbad8a7ef7d4b67b93fca. Never rerun this workflow. Its initial scope remains39 targets/104 endpoint prints, using the immutable299-pair input registry. Original closing/remainder results are preserved separately from the growing304-pair accepted registry. The remaining four groups were still active or queued at this snapshot.
 
-The complete 299-pair registry is now saved as one exact data bundle: 598 source/object members, 170,826,380 raw bytes, distributed across 36 immutable Git parts. Each part was read back byte-exact; the accepted persistent originals were rehashed before 和 after packaging with their modes 和 inodes unchanged. This packaging executed zero proofs.
+Root acceptance independently verifies all598 input bytes, target source/object hashes, the original stage receipts/logs, imported audit sources, axiom output, unchanged replayed objects, predecessor object bindings. Only complete original triples were accepted. The acceptance audit itself invokes no proof tool.
 
-A fresh hosted gate remains frozen at **39 targets / 104 endpoint prints / 6 groups**. Its full controls are still being assembled 和 reviewed. The source modules in this increment are outside that frozen scope. The original native03 failed 和 unobserved outcomes remain recorded in checkpoint29; missing original output bytes are not reconstructed.
+Original artifacts are saved in Library:
 
-The Library increment includes the complete accepted299 data bundle plus these new sources 和 reviews. Restore checkpoint29 和 its recorded bases for the preceding provenance, runtime information, 和 historical failed attempts.
+- P196_HostedRecovery01_Closing_Original.zip: libfile_bd1cf11bb200819198c315726989e989; SHA256 9193085556f77361aea12c526c688bd2944a8964dd27d5e7018fb1493d4f5ad2.
+- P196_HostedRecovery01_Remainder_Original.zip: libfile_b6b5782140f48191a63755643ef45a4e; SHA256 fadf3c7a7265d4ce48ac3ed9df1212618e08b7980a3a5df64fc1bec9c38561f9.
 
-Decimal196 entry into this family, arbitrary-cap exclusion, a uniform period bound, 和 a complete P196 verdict remain open. Inventory counts describe files 和 declarations, not independent mathematical discoveries.
+## Pending mathematics
+
+The catalog contains15 source-reviewed, uncompiled modules /29 endpoint prints: eight checkpoint30 modules, six later mathematical modules, plus the two-line ClosingRows repair. The third12 source-level domain is (x,s)=(16,1),(16,2),(17,10),(18,1),(18,2),(18,5) for suffix[s,x,12,1,4]. This finite domain is still pending strict verification; it asserts no return witness.
+
+Sources, exact reviews, original captures, frozen activation controls, accepted records, the current registry, plus the required earlier checkpoint are indexed in CURRENT_CHECKPOINT.json and PENDING_SYMBOLIC_SOURCES.json. Counts are inventories, not counts of independent ideas.
+
+## Recovery
+
+The predecessor is checkpoint30 commit17482611779bcdd1a73458b49f8da3e83fe59f97. Its Library archive P196_Neutral9_Checkpoint30_Increment.zip (libfile_4117feb0351881919cc8377c8cdc0f56) contains the complete299-pair bundle. Checkpoint31 adds the five accepted original pairs with exact stage evidence. Preserve original native03 failures/unobserved outcomes; never reconstruct lost evidence.
+
+No original196 entry theorem, arbitrary-cap exclusion, uniform period bound, or global conjecture verdict is claimed.
