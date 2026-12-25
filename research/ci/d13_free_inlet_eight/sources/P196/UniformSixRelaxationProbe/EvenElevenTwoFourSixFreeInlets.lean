@@ -63,7 +63,8 @@ private theorem even_four_cases (l v k : Nat) (_hl : l≤1)
   rw [Nat.mod_eq_of_lt (by omega : 4+l<10)] at _he
   have hd := Nat.mod_add_div v 10
   have hkd := Nat.mod_add_div (v+k) 10
-  omega
+  have hbit : l=0 ∨ l=1 := by omega
+  rcases hbit with rfl | rfl <;> omega
 
 private theorem even_fourteen_cases (l v k : Nat) (_hl : l≤1)
     (_hv : v≤18) (_hk : k≤1) (_hq : (v+k)/10=l)
@@ -73,7 +74,8 @@ private theorem even_fourteen_cases (l v k : Nat) (_hl : l≤1)
   rw [hm] at _he
   have hd := Nat.mod_add_div (v+1) 10
   have hkd := Nat.mod_add_div (v+k) 10
-  omega
+  have hbit : l=0 ∨ l=1 := by omega
+  rcases hbit with rfl | rfl <;> omega
 
 private theorem even_two_residue_upper (v k r z : Nat)
     (_hv : v=2 ∨ v=11) (_hk : k≤1)
@@ -138,7 +140,8 @@ private theorem two_to_twelve (k n j : Nat) (_hk : k≤1)
   rw [Nat.mod_eq_of_lt (by omega : 2+k<10)] at _he
   have hm := Nat.mod_add_div n 10
   have hjm := Nat.mod_add_div (n+j) 10
-  omega
+  have hbit : k=0 ∨ k=1 := by omega
+  rcases hbit with rfl | rfl <;> omega
 
 private theorem four_to_nine (k n j : Nat) (_hk : k≤1)
     (_hn : n≤18) (_hj : j≤1) (_hq : (n+j)/10=k)
@@ -146,7 +149,8 @@ private theorem four_to_nine (k n j : Nat) (_hk : k≤1)
   rw [Nat.mod_eq_of_lt (by omega : 4+k<10)] at _he
   have hm := Nat.mod_add_div n 10
   have hjm := Nat.mod_add_div (n+j) 10
-  omega
+  have hbit : k=0 ∨ k=1 := by omega
+  rcases hbit with rfl | rfl <;> omega
 
 private theorem odd_tail_cases (n j z : Nat) (_hj : j≤1)
     (_hq : (n+j)/10=0) (_hz : z=5 ∨ z=14)
@@ -180,7 +184,8 @@ private theorem first_deep_cases (p e j : Nat) (_hp : p≤18)
   rw [hjmod] at _hu
   have hm := Nat.mod_add_div (p+1) 10
   have hem := Nat.mod_add_div (p+e) 10
-  omega
+  have hbit : j=0 ∨ j=1 := by omega
+  rcases hbit with rfl | rfl <;> omega
 
 private theorem deep_even_upper (p e r z : Nat)
     (_hp : p=3 ∨ p=12) (_he : e≤1)
