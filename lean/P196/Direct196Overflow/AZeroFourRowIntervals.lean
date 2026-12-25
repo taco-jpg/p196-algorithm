@@ -118,7 +118,7 @@ theorem high_ports_low_middle_delay_lower
     (hlhigh : l.high = 0) (hkhigh : k.high = 1) :
     4 ≤ r.delay.toNat + p.delay.toNat := by
   have hc := low_middle_high_input l k l' k' c d hl hk hlk hlg hllow hlhigh hkhigh
-  exact le_trans hc.1 (growing_high_comparison r p r' p' a b c hp hrp hpl hrg hpg hplow hphigh)
+  exact Nat.le_trans hc.1 (growing_high_comparison r p r' p' a b c hp hrp hpl hrg hpg hplow hphigh)
 
 /-- Low/low P,L,K, with low L input carry, requires total growing delay at most four. -/
 theorem low_ports_low_middle_delay_upper
@@ -133,7 +133,7 @@ theorem low_ports_low_middle_delay_upper
     (hlg : l.overflow = 0) (hllow : l.low = 0)
     (hlhigh : l.high = 0) (hkhigh : k.high = 0) :
     r.delay.toNat + p.delay.toNat ≤ 4 := by
-  exact le_trans
+  exact Nat.le_trans
     (growing_low_comparison r p r' p' a b c hp hrp hpl hrg hpg hplow hphigh)
     (low_middle_low_input l k l' k' c d hl hk hlk hlg hllow hlhigh hkhigh)
 
@@ -150,7 +150,7 @@ theorem low_ports_high_middle_delay_upper
     (hlg : l.overflow = 0) (hllow : l.low ≤ 1)
     (hlhigh : l.high = 1) (hkhigh : k.high = 0) :
     r.delay.toNat + p.delay.toNat ≤ 14 := by
-  exact le_trans
+  exact Nat.le_trans
     (growing_low_comparison r p r' p' a b c hp hrp hpl hrg hpg hplow hphigh)
     (high_middle_low_input l k l' k' c d hl hk hlk hlg hllow hlhigh hkhigh)
 
