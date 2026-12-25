@@ -1,27 +1,35 @@
-# P196 W20 checkpoint47
+# P196 W20 checkpoint48
 
-P196 remains unresolved. This checkpoint preserves complete research sources and final typed proof repair; it does not claim native acceptance for them.
+P196 remains unresolved. Source review is not Lean compilation or official replay. Original caps, SAME physical rows/carries, independent offsets0/80/160 and closure239→0 remain unchanged. The ordinary196 orbit-entry bridge remains unproved.
 
-## Original native8 and the inert retry
+## Actual verification
 
-The original failure is unchanged: sourcea395/run51714470701/job159866076631 produced3 compiled-unreplayed objects,1 source error,1 timeout and3 uninvoked targets. All146 actual objects,1022 outputs, original143 cost records,3 new original compile costs and6591 ledger entries remain bound. No official replay or canonical invocation occurred. The exact original archives remain retained under parent checkpoint46; no second extraction occurred.
+Original native8 sourcea395/run51714470701 remains failed: three genuine compiled-unreplayed objects, one source error, one1200.2998s timeout, three uninvoked targets, zero official replays. Its143 accepted foundation objects, three new objects,1022 outputs, original costs and6591 ledger are retained.
 
-The same8 retry remains inert. Source stage71d6d666847c1f2c195c1bcaa77101ac243ed0c6/tree989a09f182b1ca23e9d9141d4a330fa15a37a27c binds ThirdNine1feac and final Earlierb592. Active-only uniona109 excludes generic31. Earlier typed delta5492 and independent reviewe2fd replace one implicit rewrite with an explicitly typed modulus10 premise; full isolation56040/mapf2a/reviewd4b remains preserved. Final packet9a49 and report1289 bind both revisions. This is elaboration hardening, not a new diagnosed failure.
+First repaired retrye838/run51722605818 failed before native execution:31 foundation tests passed, selective fixture setUpClass failed before running any cases. Original raw receipts/log/archive remain preserved in attempts/51722605818. The exact historical argv-template expansion was repaired by helper1d3e/tests d071, independently reviewedaf059, and all16 actual local fixtures passed. Final inert297c/root review91e52 was activated as829f.
 
-The first3-reuse/5-prebuild component2da490/cf3c/e433 passed independent reviewf48 and all17 actual Python fixtures in0.093s, with no Lean/cache/ledger action. Its exact original source and evidence are saved. Pin-only rebind to the final a109 union, producer/consumer binding, final integration review and mandatory16 actual selective-archive fixtures are still required before one native retry. Original1200s/6GiB/one-worker controls and canonical verifier remain unchanged.
+Actual retry829f/run51724162737/job159897703361 passed all31+16+17 hosted fixture stages, historical dependency installation and146-object binding. It subsequently failed in Terminal32FourFifteenBound source02d2118aeb7782a69a3f8bca12c28eaa4192e298: omega163:18/27 and getD rewrites347:8/356:8 against local a alias. Full original log13167280f806943e061237f017655d62408a5db5 is saved. Runtime owns original partial17825041378/evidence17825205064 intake; exact new-object counts/costs are not inferred. Semantic owns narrow source repairs. No duplicate native launch.
 
-## Two completed reviewed earlier histories
+## New original-row restrictions
 
-Third13: source17233/manifest49dd/root review8185. Actual31third13 forces30[15,13,18],29[17,16,8]/H3=1,28[9,7,18,9]/H4=0 and27[14,13,8,9]/H4=1. The SAME26 bound removes the candidate fourth27=14; fourth9 remains. Clock27=0 is retained.
+Aggregate63, blob8594bf36ff4af944530c110af85b24c98c461cd3, contains63 modules/groups,93 endpoints and189 proposed canonical paths. Five new finalized source packets:
+- Original25..28 second coefficients12,5,13,7 and actualH25(2)=1,H27(2)=0: c04b/bb19.
+- Original25/26 third/carry profile:52d4/7f4c, three endpoints. First two need only original caps. Third explicitly assumes actual28third13 or18 and gives four correlated histories.
+- Original27third>=5 and28third!=10:a425/f7f.
+- Original28third=13 or18 without an added external premise:950086/fad49, four pending research imports.
+- Actual34[1,7,4,6] implies fifth>=4;[1,7,13,6] implies fifth9 or>=17:2f7b/668f.
 
-Third10: source2eac/manifest34513/review8246. Actual31third10 forces30[15,4,6],29[17,11,12]/H3=1, then either28[9,7,13,8] with27[14,13,6,4]/H4=0, or28[9,7,13,17] with27[14,13,6,8]/H4=1. H28(4) remains unspecified. These are necessary histories, not exclusions of third10/13.
+Complete thin sourcee314305e9279f77ac9deb35bf1e5a908010ce4f9 composes52d4 with950086. It eliminates the explicit28 premise and gives four actual correlated histories:
+(25third,H25(3),26third,27third,H27(3),28third)
+=(10,0,1,6,0,13),(14,1,10,6,0,13),(11,0,3,8,1,18),(15,1,12,8,1,18).
+Its source is saved outside aggregate63; metadata and independent composition review remain pending. No new inverse argument is duplicated.
 
-The complete aggregate58 has58 modules/groups,83 endpoints and174 canonical-preview paths. Original8 statuses remain separate;50 later aggregate modules have never been invoked.
+Residual36 source5cb7/pendingd26e gives actual36[13,17,3,1,15]→same35[6,8,11,10,7]/H35(5)=0 and five correlated34 profiles. Mathematics/API reviewed; two pending dependency by_contra sites have minimal by_cases successorsb25ca/ca309, map4e508 and independent reviewed49. These remain excluded from active8 and frozen43. Final dependency binding remains pending.
 
-## New phase25 core saved outside the reviewed aggregate
+## Ownership and recovery
 
-Complete sourcec04b9e4186824574f7ebc7e273e4579923cd5171 and packet924e15d57f2a7d7dbca2ac2deec9c8d98cfa7ecd contain three endpoints using only four accepted public foundations. Moving24 bounds actual25second≤13; stationary25 excludes actual26second14. Composing the SAME28/27/26/25 depth2 edges then forces actual second coefficients12/5/13/7 and H25(2)=1,H27(2)=0. All actual source, registry, argument, report and nine helper identities are saved. Independent full source review8c1deb7a9ec0a3aacbeee09773aa4accd0e42e3d passed after aggregate58 froze; final report/argument/manifest binding remains pending. No native acceptance is claimed. The existing accepted OuterSecond source59ad7ca was checked and contains generic physical interfaces, not this specialized phase conclusion.
+CURRENT_STATE.json records exact full pins, statuses, prior failures and dependencies. The checkpoint has parent47 and active829f, preserving both source ancestry and actual retry tooling without replacing the main verified source tree. All current tree edits are research paths.
 
-## Resume without reconstruction
-
-Runtime finishes the exact inert retry; semantic independently reviews the full final source/config/workflow integration; root alone activates after exact checks. Frontier resumes residual36; root binds the completed phase25 source review into final metadata. The two history packets and phase25 source are actual complete Lean work, not prose-only checkpoints. Their pending dependencies and original-source history are explicit in their manifests. Continue research after this checkpoint.
+Runtime retains actual retry evidence, then proposes one reviewed continuation using genuine saved objects/costs. Inert four-module/nine-endpoint planb62c8302f53f9d207f9d98a967700573e8c2ba01 binds core25,ThirdProfile,compact27 andSevenSix; no assumed native acceptance.
+Semantic fixes actual FourFifteen errors. Frontier owns residual SAME33→32→31 correlations. Root finishes thin composition metadata and disjoint earlier25/24 restrictions.
+Issue481/comment8036312209 is the shared checkpoint reference. No accepted-foundation recompilation, official replays without exact objects, historical receipt rewriting or relaxed resource limits. Limits remain1200s per invocation AND same-object compile+replay,6GiB,one worker.

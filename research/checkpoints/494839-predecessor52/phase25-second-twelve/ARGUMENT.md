@@ -1,6 +1,6 @@
 # Original25 through28: forced second coefficients
 
-Status: complete source, independent review and native verification pending.
+Status: complete source, independent source review PASS; native verification pending.
 
 ## First bound from moving24
 
@@ -26,4 +26,4 @@ Thus the joint statement is a25=12,H25(2)=1,a26=5,a27=13,H27(2)=0,a28=7. Each a 
 
 This removes a surviving original26 branch used in the earlier necessary-history analyses. It can shorten the source31third13 fourth-bound argument and later backward refinements. It does not decide the construction or ordinary196. The direct public imports PrefixWindowCaps,ExceptionalHead,WidthSix,JointPhysical are accepted foundations; copied private helper provenance does not introduce a pending theorem dependency.
 
-Original WidthSix supplies physical depths2/3. Exact moving/stationary equations are reduced from the original partialEdgeB predicate; there is no finite-census shortcut or independently chosen inward carry. All five new scalar proofs and all three public adapters are included in sourcec04b9e4186824574f7ebc7e273e4579923cd5171. Independent source review, actual Lean compilation, official kernel replay and endpoint audits remain required.
+Original WidthSix supplies physical depths2/3. Exact moving/stationary equations are reduced from the original partialEdgeB predicate; there is no finite-census shortcut or independently chosen inward carry. All five new scalar proofs and all three public adapters are included in sourcec04b9e4186824574f7ebc7e273e4579923cd5171. Independent source review8c1deb7a9ec0a3aacbeee09773aa4accd0e42e3d passed. Actual Lean compilation, official kernel replay 和 endpoint audits remain required.
