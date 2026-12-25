@@ -1,0 +1,222 @@
+from pathlib import Path,PurePosixPath
+import datetime,hashlib,json,re,stat,time,zipfile
+N=Path("/workspace/library-files/.scratch-e8e69f9d0f3e-native")
+OUT=N/"tooling/r24_original_pair_custody_review_v1"
+ZIP=N/"recovery/r24_two_missing_pairs_8053872873/P196_R24_E8_Two_Missing_Pairs_Custody.zip"
+def need(x,m):
+ if not x:raise ValueError(m)
+def sha(b):return hashlib.sha256(b).hexdigest()
+def parse(b):
+ def unique(items):
+  d={}
+  for k,v in items:
+   need(k not in d,"Duplicate JSON key");d[k]=v
+  return d
+ return json.loads(b,object_pairs_hook=unique)
+def enc(v):return (json.dumps(v,indent=2,sort_keys=True)+"\n").encode()
+def local(path,wanted=None):
+ b=Path(path).read_bytes()
+ need(wanted is None or sha(b)==wanted,"Changed local input: "+str(path))
+ return b
+start=time.monotonic()
+expected=parse(local(OUT/"EXPECTED_BINDINGS.json","c3692a21f07761a24e16355c1e2f70f073c8900e9f0070a1befbe76f91f32ae3"))
+prior=parse(local(OUT/"PRIOR_RECONCILIATION.json","ba47bc868c77b33c47060a8e15e82dfbfd1e8f22c4948cde07060a2884a74b50"))
+old_pairs=parse(local(N/"tooling/r24_forced3_map_reconciliation_v1/PAIR_BINDINGS.json","f82c4051a89514b9e5efe095d60c613224e03df4ad5b3e1dfaae46f858b2fd77"))
+old_dependencies=parse(local(N/"tooling/r24_forced3_map_reconciliation_v1/DEPENDENCY_LEDGER.json","8aa837888ba084de46a161c70e67d0f211fd9a125e1e265785783deed6cd28c6"))
+current_bytes=local(N/"intakes/native516/modules.json",expected["current516"]["modules_sha256"])
+current=parse(current_bytes)
+need(len(current)==516,"Actual historical516 map differs")
+zipbytes=local(ZIP,expected["custody_zip"]["sha256"])
+need(len(zipbytes)==expected["custody_zip"]["bytes"],"ZIP length differs")
+raw={}
+with zipfile.ZipFile(ZIP) as z:
+ infos=z.infolist();need(len(infos)==160 and len({i.filename for i in infos})==160,"ZIP member count/duplicates")
+ for i in infos:
+  q=PurePosixPath(i.filename);mode=i.external_attr>>16
+  need(q.as_posix()==i.filename and not q.is_absolute() and "\\" not in i.filename
+       and all(p not in ("",".","..") for p in i.filename.split("/")),"ZIP member path")
+  need(not i.is_dir() and not stat.S_ISLNK(mode) and not(i.flag_bits&1)
+       and i.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED),"ZIP member type")
+  b=z.read(i);need(len(b)==i.file_size,"ZIP member length")
+  raw[i.filename]=b # ZipFile.read verifies each original CRC.
+custody=parse(raw["CUSTODY_MANIFEST.json"])
+need(custody["status"]=="CUSTODY_ONLY_NOT_OWNER_INTAKE"
+     and custody["original_artifact"]==17804935987
+     and custody["original_zip_sha256"]==expected["original_carrier"]["sha256"],"Original carrier/custody status")
+need(set(custody["members"])==set(raw)-{"CUSTODY_MANIFEST.json"} and len(custody["members"])==159,"Custody selected-member set")
+member_pins={}
+for name,b in raw.items():
+ rec={"bytes":len(b),"sha256":sha(b)}
+ if name!="CUSTODY_MANIFEST.json":need(custody["members"][name]==rec,"Custody member changed: "+name)
+ member_pins[name]=rec
+artifact=parse(raw["artifact_manifest.json"])
+need(artifact["github_run_id"]=="51675775164" and artifact["github_run_attempt"]=="1"
+     and artifact["github_sha"]==prior["original_forced3"]["original_source_commit"],"Original artifact metadata")
+need(artifact["old113_import_library_included"] is False and artifact["runtime_included"] is False,"Original carrier scope")
+afile={x["snapshot"]:x for x in artifact["files"]}
+need(len(afile)==len(artifact["files"])==422,"Original artifact file inventory duplicates")
+projection={}
+for name,rec in custody["members"].items():
+ if name=="artifact_manifest.json":continue
+ need(name in afile and all(afile[name][k]==rec[k] for k in ("bytes","sha256")),"Original manifest projection mismatch: "+name)
+ projection[name]={"original_path":afile[name]["original"],**rec}
+need(len(projection)==158,"Original selected payload projection count")
+wanted={x["module"]:x for x in expected["expected_pairs"]}
+need({x["module"] for x in custody["modules"]}==set(wanted) and len(custody["modules"])==2,"Pair inventory")
+pairs={}
+stage_rows=[]
+ALLOWED={"propext","Quot.sound","Classical.choice"}
+RUNTIME={"lean_sha256":"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+         "checker_sha256":"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"}
+for item in custody["modules"]:
+ name=item["module"];want=wanted[name]
+ need(item["receipt_sha256"]==want["receipt_sha256"] and item["original_run"]==str(want["original_run_id"])
+      and item["original_commit"]==want["original_source_commit"],"Historical pair provenance")
+ for role in ("source","object"):
+  p=item["files"][role];need(p["path"] in raw and p["bytes"]==want[role+"_bytes"]
+       and p["sha256"]==want[role+"_sha256"] and member_pins[p["path"]]=={"bytes":p["bytes"],"sha256":p["sha256"]},
+       "Selected actual pair bytes changed")
+ receipt_path=item["receipt_path"];receipt=parse(raw[receipt_path])
+ need(sha(raw[receipt_path])==want["receipt_sha256"] and receipt["status"]=="FULL_GATE_PASS"
+      and receipt["module"]==name and receipt["source_sha256"]==want["source_sha256"]
+      and receipt["object_sha256"]==want["object_sha256"]
+      and receipt["github_run_id"]==item["original_run"] and receipt["github_sha"]==item["original_commit"],
+      "Original full-gate tuple differs")
+ need(receipt["old_proofs_rebuilt"]==receipt["old_proofs_replayed"]==0 and receipt["p196_status"]=="UNRESOLVED",
+      "Original acceptance scope differs")
+ imports=re.findall(r"^\s*import\s+(\S+)\s*$",raw[item["files"]["source"]["path"]].decode(),re.M)
+ prefix=receipt_path.rsplit("/",1)[0]
+ candidate=prefix+"/attempts/compile/attempt001/candidate.olean"
+ need(raw[candidate]==raw[item["files"]["object"]["path"]],"Original emitted/promoted object differs")
+ stages={}
+ audits={}
+ for stage,pin in receipt["receipts"].items():
+  rp=prefix+"/attempts/"+stage+"/attempt001/final.json"
+  need(pin["path"].endswith("/attempts/"+stage+"/attempt001/final.json") and sha(raw[rp])==pin["sha256"],
+       "Original stage locator/hash")
+  r=parse(raw[rp]);base=rp.rsplit("/",1)[0]
+  need(r["stage"]==stage and r["module"]==name and r["status"]=="PASS" and r["returncode"]==0
+       and r["timed_out"] is False and r["execution_error"] is None
+       and r["verification_errors"]==[] and r["native_processes_started"]==1,"Original stage outcome")
+  need(r["acceptance"]=="PROVISIONAL_UNTIL_TIMELY_POST_SEAL_OBSERVATION","Original provisional marker changed")
+  need(all(r[k] is False for k in ("deadline_overrun","collection_deadline_overrun","postcheck_deadline_overrun")),"Original deadline flag")
+  need(r["controller_sha256"]==receipt["controller_sha256"] and r["limits"]==receipt["limits"],"Original control/limits")
+  need(all(r["toolchain"][k]==v for k,v in RUNTIME.items()),"Original toolchain hashes")
+  need(r["source_before_sha256"]==r["source_after_sha256"]==want["source_sha256"]
+       and r["snapshot_before_sha256"]==r["snapshot_after_sha256"]==want["source_sha256"]
+       and r["object_sha256"]==want["object_sha256"],"Original source/object boundary")
+  if stage!="compile":
+   need(r["object_before_sha256"]==r["object_after_sha256"]==want["object_sha256"],"Same-object stage")
+  need(sha(raw[base+"/native.log"])==r["log_sha256"],"Original stage log")
+  for key,filename in (("inputs_before","inputs.before.json"),("inputs_after","inputs.after.json"),
+                       ("started_receipt","started.json"),("child_receipt","child.json")):
+   need(r[key]["path"].endswith("/"+filename) and sha(raw[base+"/"+filename])==r[key]["sha256"],
+        "Original stage evidence changed: "+key)
+  need(r["inputs_before"]["sha256"]==r["inputs_after"]["sha256"]==receipt["input_snapshot_sha256"],
+       "Original input snapshot changed")
+  child=parse(raw[base+"/child.json"]);completion=parse(raw[base+"/completion.json"])
+  if stage.startswith("audit"):
+   need(sha(raw[base+"/audit.lean.txt"])==r["audit_source_sha256"],"Original typed audit source")
+   need(set(r["axioms"])==set(r["symbols"]),"Original audit symbol/axiom inventory")
+   for symbol,axioms in r["axioms"].items():
+    need(set(axioms)<=ALLOWED,"Disallowed original axiom")
+    need(symbol not in audits,"Repeated imported audit endpoint")
+    audits[symbol]=axioms
+  elif stage=="compile":
+   need(set(r["axioms"])==set(r["symbols"]) and all(set(x)<=ALLOWED for x in r["axioms"].values()),"Compile printed axioms")
+  row={"module":name,"stage":stage,"receipt":{"path":rp,**member_pins[rp]},
+       "status":r["status"],"returncode":r["returncode"],"elapsed_seconds":r["elapsed_seconds"],
+       "object_sha256":r["object_sha256"],"source_sha256":r["source_after_sha256"],
+       "input_snapshot_sha256":r["inputs_after"]["sha256"],"log_sha256":r["log_sha256"],
+       "original_acceptance_marker":r["acceptance"],"completion_record":member_pins[base+"/completion.json"],
+       "child_record":member_pins[base+"/child.json"],"command":r["command"],"limits":r["limits"]}
+  stages[stage]=row;stage_rows.append(row)
+ need(set(audits)==set(receipt["endpoints"]) and len(audits)==len(receipt["endpoints"]),"Full imported endpoint coverage")
+ need(receipt["accepted_stage_count"]==len(stages)
+      and receipt["accepted_compile_stages"]==receipt["accepted_same_object_replay_stages"]==1
+      and receipt["accepted_audit_groups"]==sum(x.startswith("audit") for x in stages),"Original stage counts")
+ pairs[name]={"source":item["files"]["source"],"object":item["files"]["object"],
+              "original_full_gate_receipt":{"path":receipt_path,**member_pins[receipt_path]},
+              "original_run_id":item["original_run"],"original_source_commit":item["original_commit"],
+              "imports":imports,"endpoints":receipt["endpoints"],"audit_axioms":audits,
+              "original_stage_count":len(stages),"original_stage_outcomes_checked":True,
+              "same_original_emitted_object":True,"owner_intake_performed_here":False}
+deps=parse(raw["controls/dependencies.json"]);inputs=parse(raw["controls/forced/input_manifest.json"])
+for path,key in (("controls/dependencies.json","forced_dependencies"),("controls/forced/input_manifest.json","forced_input_manifest"),
+                 ("controls/forced/source_manifest.json","forced_source_manifest")):
+ need(sha(raw[path])==expected["original_metadata_pins"][key],"Original known metadata preimage differs")
+need(deps["accepted_pair_count"]==inputs["accepted_old_import_count"]==inputs["regular_file_import_pair_count"]==113,
+     "Original113 input counts")
+di={x["module"]:x for x in deps["accepted_imports"]}
+ii={x["module"]:x for x in inputs["imports"]}
+old={x["module"]:x for x in old_pairs["pair_rows"]}
+need(len(di)==len(ii)==len(old)==113 and set(di)==set(ii)==set(old),"Original113 identities differ")
+comparison=[]
+reused=[];missing=[]
+for name,d in di.items():
+ inp=ii[name];prior_row=old[name];loc=prior_row["original_locator_pair"]
+ need(all(d[k]==inp[k] for k in ("source_sha256","object_sha256","imports")),"Raw input/dependency pair mismatch")
+ need(d["source_sha256"]==loc["source"]["expected_sha256"]
+      and d["object_sha256"]==loc["object"]["expected_sha256"],"Raw manifest differs from prior locator reconciliation")
+ need(d["imports"]==old_dependencies["original113_imports"][name],"Raw import header mapping differs")
+ need(not [dep for dep in d["imports"] if dep.startswith("P196.") and dep not in di],"Original dependency closure missing")
+ if name in current:
+  b=current[name]
+  need(all(d[k]==b[k] for k in ("source_sha256","object_sha256","imports")),"Existing516 source/object/import conflict")
+  need(b==prior_row["current516_record"],"Original/current receipt provenance replaced")
+  reused.append(name);state="EXACT_EXISTING516_PAIR_METADATA_REUSED_NO_OBJECT_RESCAN"
+ else:
+  need(name in pairs and prior_row["current516_record"] is None,"Unexpected absent original input")
+  need(d["source_sha256"]==pairs[name]["source"]["sha256"] and d["object_sha256"]==pairs[name]["object"]["sha256"],"Recovered missing input mismatch")
+  missing.append(name);state="ORIGINAL_PAIR_BYTES_NOW_IN_CUSTODY_OWNER_INTAKE_PENDING"
+ comparison.append({"module":name,"source_sha256":d["source_sha256"],"object_sha256":d["object_sha256"],"imports":d["imports"],"status":state})
+need(len(reused)==112 and missing==[prior["original_widthtwo"]["module"]],"112/113 reconciliation changed")
+forced=prior["original_forced3"]["module"]
+need(forced not in current and pairs[forced]["imports"]==prior["original_forced3"]["imports"],"Forced3 current status/import change")
+width=prior["original_widthtwo"]["module"]
+need(pairs[width]["imports"]==["P196.NeutralNineCap.EightBulkBaseDomainCache"],"WidthTwo import change")
+original103=parse(raw["prior-accepted/snapshot/gate/acceptance/modules.json"])
+need(len(original103)==103,"Original WidthTwo103 map count")
+for name,b in original103.items():
+ need(name in di and all(b[k]==di[name][k] for k in ("source_sha256","object_sha256","imports")),
+      "Original WidthTwo dependency pair differs from Forced3 map")
+need(inputs["target"]["module"]==forced and inputs["target"]["source_sha256"]==pairs[forced]["source"]["sha256"]
+     and inputs["target"]["endpoints"]==pairs[forced]["endpoints"],"Forced input target/endpoints")
+snapshot=parse(raw["controls/forced/attempts/compile/attempt001/inputs.before.json"])
+report={
+ "schema":"p196-e8-r24-two-original-pair-custody-review-v1",
+ "status":"PASS_BYTE_CUSTODY_ORIGINAL_RECEIPT_AND_DEPENDENCY_RECONCILIATION_NO_OWNER_INTAKE",
+ "zip":{"path":str(ZIP),"sha256":sha(zipbytes),"bytes":len(zipbytes),"members":len(raw),"uncompressed_bytes":sum(map(len,raw.values()))},
+ "custody_manifest":{"path":"CUSTODY_MANIFEST.json",**member_pins["CUSTODY_MANIFEST.json"],"status":custody["status"]},
+ "original_carrier":expected["original_carrier"],
+ "original_carrier_limit":"The full18,446,183-byte original artifact was not downloaded or re-expanded in this lane.158 selected payloads match its included original422-file manifest; the original manifest itself is additionally bound by the new custody manifest. Pre-existing independent source/object/full-gate/dependency/input hashes match exactly.",
+ "selected_original_members":159,"selected_original_payloads_matched_in_original_manifest":158,"new_custody_manifests":1,
+ "all160_member_crc_and_hash_reads_completed":True,"member_pins":member_pins,
+ "pairs":pairs,"original_stage_records":stage_rows,
+ "original_stage_count":len(stage_rows),
+ "original_full_gate_status_preserved":True,
+ "stage_acceptance_boundary":"Original per-stage provisional-until-observation markers remain unchanged. This review binds them to the unchanged original FULL_GATE_PASS receipts and their preserved stage evidence; it does not create a new execution or owner intake.",
+ "raw_original_metadata":{"dependencies":member_pins["controls/dependencies.json"],"input_manifest":member_pins["controls/forced/input_manifest.json"],
+                          "source_manifest":member_pins["controls/forced/source_manifest.json"],"widthtwo103_map":member_pins["prior-accepted/snapshot/gate/acceptance/modules.json"]},
+ "current516":{"path":str(N/"intakes/native516/modules.json"),"sha256":sha(current_bytes),"bytes":len(current_bytes),"pairs":len(current)},
+ "compatibility":{"original113_inputs":113,"reused_exact_pairs":112,"recovered_original_input_pairs":missing,
+                  "forced_original_addition":forced,"source_object_import_conflicts":[],"original103_subset_consistent":True,
+                  "original113_import_closure_complete":True,"original_and_current_receipt_provenance_kept_distinct":True,
+                  "pair_comparison":comparison},
+ "unchanged39082":{"module":"P196.NeutralNineCap.EightBulkThirdCoefficientMismatch",
+                  "source_sha256":"39082dc4f1c929318f6e9e05ff407ea567084d06cfb7b21e57614a20f7a322f6",
+                  "status":"SOURCE_ONLY_UNCOMPILED_NO_DUPLICATE_PROOF",
+                  "dependency_order":["Reuse existing112 exact inputs and existing PeriodicPrefixErasure",
+                                      width,forced,"Original39082 consumer only under its existing owner"],
+                  "requires_owner_intake_before_new_consumer_use":True,"no_arbitrary_width_inlet_identity_added":True},
+ "original_source_only_metadata_preserved":{"input_manifest_prospective_only":inputs["prospective_only"],
+                                           "source_manifest_proof_status":parse(raw["controls/forced/source_manifest.json"])["proof_status"]},
+ "operations":{"new_downloads":0,"archive_extractions_to_filesystem":0,"existing516_object_files_opened":0,
+               "producer_or_gate_helper_imports":0,"proof_or_checker_calls":0,"intake_invocations":0,
+               "ref_or_activation_mutations":0,"new_mathematical_credit":0},
+ "completed_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"elapsed_seconds":time.monotonic()-start
+}
+b=enc(report)
+with (OUT/"CUSTODY_REVIEW.json").open("xb") as f:f.write(b)
+need((OUT/"CUSTODY_REVIEW.json").read_bytes()==b,"Review readback")
+print(json.dumps({"status":report["status"],"path":str(OUT/"CUSTODY_REVIEW.json"),"sha256":sha(b),"bytes":len(b),"pairs":list(pairs),"original_stage_records":len(stage_rows),"reused113":len(reused),"missing_input_bytes_now_present":missing,"new_owner_intake":False,"elapsed_seconds":report["elapsed_seconds"]}))
