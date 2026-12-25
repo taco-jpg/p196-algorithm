@@ -41,7 +41,10 @@ private theorem coordinates45nine (a z x c : Nat) (dst : List Nat)
     dst.getD 3 0 = (x+(z+(a+1)/10)/10)%10+(x+c)%10 := by
   have hout := stationary_output 45 [9,a,z,x] dst c (by decide) he
   rw [←hout]
-  exact ⟨rfl,rfl,rfl,rfl⟩
+  refine ⟨?_,rfl,rfl,rfl⟩
+  change 0+(9+(a+(z+(x+c)/10)/10)/10)%10 =
+    (9+(a+(z+(x+c)/10)/10)/10)%10
+  exact Nat.zero_add _
 
 private theorem phase45_head_nine_predecessor
     (a z x c u v : Nat)
@@ -107,18 +110,27 @@ private theorem phase44_sixteen_forces_dual_nine (a b c d k : Nat)
   change 7=(b+a/10)%10+(a+(b+(c+(d+k)/10)/10)/10)%10 at e1
   change 7=(c+(b+a/10)/10)%10+(b+(c+(d+k)/10)/10)%10 at e2
   change 16=(d+(c+(b+a/10)/10)/10)%10+(c+(d+k)/10)%10 at e3
-  have ha' : a=6 ∨ a=15 := by omega
+  have ha' : a=6 ∨ a=15 := by
+    have bits : (a+(b+(c+(d+k)/10)/10)/10)/10=0 ∨
+        (a+(b+(c+(d+k)/10)/10)/10)/10=1 := by omega
+    rcases bits with bit | bit <;> simp only [bit] at e0 <;> omega
   have hb' : b=1 ∨ b=10 := by
-    rcases ha' with rfl | rfl <;> omega
+    have bits : (b+(c+(d+k)/10)/10)/10=0 ∨
+        (b+(c+(d+k)/10)/10)/10=1 := by omega
+    rcases ha' with rfl | rfl <;> rcases bits with bit | bit <;>
+      simp only [bit] at e1 <;> omega
   have hc' : c=6 ∨ c=15 := by
-    rcases ha' with rfl | rfl <;>
-      rcases hb' with rfl | rfl <;> omega
+    have bits : (c+(d+k)/10)/10=0 ∨ (c+(d+k)/10)/10=1 := by omega
+    rcases ha' with rfl | rfl <;> rcases hb' with rfl | rfl <;>
+      rcases bits with bit | bit <;> simp only [bit] at e2 <;> omega
   have hlow2 : a/10≤1 := by omega
   have hlow3 : (b+a/10)/10≤1 := by omega
   rcases hc' with rfl | rfl
   · have hlow4 : (6+(b+a/10)/10)/10=0 := by omega
     rw [hlow4] at e3
-    exact ⟨rfl,by omega,by omega⟩
+    have bits : (d+k)/10=0 ∨ (d+k)/10=1 := by omega
+    rcases bits with bit | bit <;> simp only [bit] at e3 <;>
+      exact ⟨rfl,by omega,by omega⟩
   · have hhi : (15+(d+k)/10)%10≤6 := by omega
     have hlo : (d+(15+(b+a/10)/10)/10)%10<10 := Nat.mod_lt _ (by decide)
     omega
@@ -227,7 +239,7 @@ theorem caps_phase48_b_fourteen_head_nine_profile
       (g44.1 _ (by simp)) (g44.1 _ (by simp))
       (g44.1 _ (by simp)) (g44.1 _ (by simp)) g44.2 e44
     have hp : clock (b+44)=1 ∧ advance (b+44)=1 ∧
-        leftLow (b+44) (cut (b+44))=0 := by
+        leftLow (b+44) (cut (b+44))=1 := by
       rcases hb with rfl | rfl | rfl <;> decide +kernel
     have hlow : lowCarry (b+44) (Q 44) 5=0 := by
       unfold lowCarry
