@@ -28,7 +28,7 @@ Existing proof-input commits 和 large accepted source/object carriers stay refe
 
 This candidate adds report files only under reports/research/AAECContinuationCheckpoint. P196_decided remains false. Historical failures, unknown interrupted results 和 saved frontiers retain their recorded scopes.
 
-The [trigger/lifecycle review](reviews/Checkpoint_Trigger_Plan.json) binds the original 12dc baseline 和 proposed temporary publication branch. The new forward revision does not update that branch. During this preparation, the existing PR504 still points to parent c4bf1085bbab5dd16661cccd73071889ec30e769. Root must refresh lifecycle guards 和 review the exact forward candidate before an expected-head update. PR502, PR503 和 proof branches retain their separate frozen inputs. Required publication metadata checks remain pending; this checkpoint does not claim those gates passed.
+The [trigger/lifecycle review](reviews/Checkpoint_Trigger_Plan.json) binds the original 12dc baseline 和 proposed temporary publication branch. This forward storage revision has exact parent 8e78ccc4bb867b9e6e4c90d1a6b718b4c8d430e4 和 leaves the live branch unchanged. The actual PR504 readback during preparation is open at that parent. Root must review this exact candidate 和 refresh lifecycle guards before an expected-head update. The parent metadata run failed as recorded below; no publication gate PASS is claimed. Other PRs 和 proof branches retain their separate inputs.
 
 ## Width-four raw acceptance override
 
@@ -46,10 +46,20 @@ The new [RootTwoTwoClosing source](sources/phase8/RightRoot22Closing.lean.txt), 
 
 ## Historical manifest storage
 
-This revision has exact parent c4bf1085bbab5dd16661cccd73071889ec30e769. Four historical manifests keep their original Git blobs, SHA256 values 和 byte counts under a .json.raw suffix. This suffix is retained data under the existing catalog; the unchanged checkpoint audit selects .json manifest files, 和 the unchanged reference audit does not parse .raw as prose. No classifier, verifier, policy or source is edited.
+The preserved earlier storage revision 8e78 had exact parent c4bf1085bbab5dd16661cccd73071889ec30e769. Four historical manifests keep their original Git blobs, SHA256 values 和 byte counts under a .json.raw suffix. This suffix is retained data under the existing catalog; the unchanged checkpoint audit selects .json manifest files, 和 the unchanged reference audit does not parse .raw as prose. No classifier, verifier, policy or source is edited.
 
 The two original input manifests remain available as [WidthFour raw input](width4/raw_artifact/input/reports/research/AAECRightWidthFourHosted/input_manifest.json.raw) 和 [HeadGuards raw input](headguards/raw_artifact/input/reports/research/AAECRightUniformHeadGuardsHosted/input_manifest.json.raw). Their RAW_MEMBER_PATHS records retain the original artifact member names 和 identify the new storage paths. The two export-manifest links above likewise retain exact original transport bytes. Their internal paths describe their historical inputs, not this report's active source tree.
 
-The outer manifest.json continues to hash every retained file, including these four raw records. All135 original raw members, acceptance records, failures, logs, source snapshots 和 prior state snapshots remain byte-identical. Only the four storage names 和 five current storage/index documents change.
+The outer manifest.json continues to hash every retained file, including these four raw records. All135 original raw members, acceptance records, failures, logs, source snapshots 和 prior state snapshots remain byte-identical. That earlier revision changed only the four storage names 和 five storage/index documents.
 
-The prior data-only CI candidate e698bbccbc26baa08143904d1e351d42407adadf remains unactivated history. Its static path mismatch was discovered before any metadata job; no actual gate failure is claimed. A corresponding reviewed CI input must target this repaired report tree. Publication metadata gates remain pending.
+The prior data-only CI candidate e698bbccbc26baa08143904d1e351d42407adadf remains unactivated history. Its static path mismatch was discovered before any metadata job; no actual failure is attributed to that candidate. A later distinct CI input2899 executed against report8e78 和 produced the actual failure below.
+
+## Actual metadata failure 和 result-note storage repair
+
+Run51773626635, job160056662172, executed the unchanged metadata plan against exact report8e78. Historical-snapshot fetch, all554 tests, catalog generation 和 catalog consistency check returned0. The reference check returned1 for two historical result-note links to active source locations absent from that report tree. Checkpoint, preservation 和 alert checks did not run. No proposed publication tree was produced.
+
+The complete49-file authenticated export, original result, every original receipt 和 the raw job log remain bound by Git f99215f15d8630c402cea5d703b06cea47ac7d1e. The exact failure review is Git f953f58a739411a89f38f11fe7dbfb79c0548094. All8 changed generated catalogs are retained as failed-gate outputs. Retention's nonzero return reflects the metadata failure; the framed transport itself completed.
+
+This revision changes only the two archived result-note storage names to .md.raw: [HeadGuards original note](headguards/raw_artifact/input/results/UniformCapRightUniformHeadGuards.md.raw) 和 [WidthFour original note](width4/raw_artifact/input/results/UniformCapRightWidthFour.md.raw). Their Git blobs, SHA256 hashes, byte counts, text 和 original artifact member names stay identical. Both RAW_MEMBER_PATHS maps 和 the outer manifest bind the selected storage names. Earlier .json.raw manifest storage stays unchanged.
+
+The existing reference checker does not parse .raw as prose; the existing catalog still inventories 和 hashes these exact files. No classifier, policy, verifier or source changes. All mathematical status text above belongs to the retained state snapshot; this revision adds only the actual metadata outcome 和 custody correction. The new candidate itself has not run metadata checks. Root review 和 a distinct input bound to this new tree remain required before another gate.
