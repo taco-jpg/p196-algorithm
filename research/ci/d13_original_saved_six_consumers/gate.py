@@ -1,32 +1,23 @@
 #!/usr/bin/env python3
-"""Five finite original saved-five/six consumers, with all583 accepted dependencies copied exactly."""
+"""Three remaining original saved-six consumers; all585 accepted dependencies copied exactly."""
 from pathlib import Path, PurePosixPath
 import datetime, hashlib, json, os, re, resource, signal, stat, subprocess, sys, time, traceback, zipfile
 import urllib.request, urllib.error, urllib.parse
 import runpy
 REPO = Path.cwd().resolve()
 DIR = REPO / 'research/ci/d13_original_saved_six_consumers'
-CONTEXT_SHA = '59c58eafe21846f2921560714218789d1ec8a503a9388f6944562db959c7cad3'
+CONTEXT_SHA = 'cbf7bd55ce3340a0ea342ac347bdd488a083f1ad5300286cef4684ed46ee0747'
 COMPILER_SHA = '92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'
 CHECKER_SHA = '4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9'
 CHECKER_COMMIT = 'e11f65c651edd58d68ba260015d2bfde5102cd7f'
 PUBLICATION_HELPER_SHA = 'bbc69e609a9b98519cda5af1b029ab442c354934fc5405326d55a2ffef72c7f2'
 ALLOWED_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 TARGET_SOURCE_PINS = {
-  "P196.UniformSixRelaxationProbe.First228OriginalSavedFiveEntry": "753168c45af5c2cd85fd983b39726cd76dd6f29b9694c64646bfc70a8489c290",
-  "P196.UniformSixRelaxationProbe.SavedSixSuccessorFromFilters": "ceff13f8d352b7e8e264aa5e1bf89f3dfdca8f8d27cd89d4cce9d72300505d62",
-  "P196.UniformSixRelaxationProbe.NormalizedSavedSixPorts": "2c6fabb400fc71230775fe13952179ee3241485442e41699494080f1a36e362d",
+  "P196.UniformSixRelaxationProbe.NormalizedSavedSixPorts": "a7e8d065f1ae7dfd26f4added1d2e2fb747e0289dae2839675d31052e828a83a",
   "P196.UniformSixRelaxationProbe.First228OriginalSavedSixEntry": "4fe1faa0d7cbf1a460d58e7e87e9c0fea9516ce7d62b0b0e2d822bf8f3606834",
   "P196.UniformSixRelaxationProbe.First228OriginalSavedSixPath": "55ed524544af08da9bad7b1be60b3130f626fd9bc8f95dfc76d3f92a4656bfa8"
 }
 TARGET_ENDPOINTS = {
-  "P196.UniformSixRelaxationProbe.First228OriginalSavedFiveEntry": [
-    "UniformSixRelaxationProbe.First228OriginalSavedFiveEntry.first228_visible_return_original_saved_five"
-  ],
-  "P196.UniformSixRelaxationProbe.SavedSixSuccessorFromFilters": [
-    "UniformSixRelaxationProbe.SavedSixSuccessorFromFilters.retained_four_successor_of_filters",
-    "UniformSixRelaxationProbe.SavedSixSuccessorFromFilters.saved_six_successor_of_filters"
-  ],
   "P196.UniformSixRelaxationProbe.NormalizedSavedSixPorts": [
     "UniformSixRelaxationProbe.NormalizedSavedSixPorts.first228_original_six_support"
   ],
@@ -41,8 +32,6 @@ TARGET_ENDPOINTS = {
 }
 LANE_TARGETS = {
   "cohort": [
-    "P196.UniformSixRelaxationProbe.First228OriginalSavedFiveEntry",
-    "P196.UniformSixRelaxationProbe.SavedSixSuccessorFromFilters",
     "P196.UniformSixRelaxationProbe.NormalizedSavedSixPorts",
     "P196.UniformSixRelaxationProbe.First228OriginalSavedSixEntry",
     "P196.UniformSixRelaxationProbe.First228OriginalSavedSixPath"
@@ -213,7 +202,7 @@ def validate_plan(c, repo):
     context_file = repo / c['accepted_context']['path']
     assert sha(context_file) == c['accepted_context']['sha256'] == CONTEXT_SHA
     context = json.loads(context_file.read_text())
-    assert c['modules'] == context['modules'] and len(c['modules']) == c['verified_dependency_count'] == 583
+    assert c['modules'] == context['modules'] and len(c['modules']) == c['verified_dependency_count'] == 585
     assert c['artifact']['artifact_id'] == 17797994107
     for member, pin in c['public_files'].items():
         rel = PurePosixPath(member)
@@ -275,7 +264,7 @@ def main():
     lane, out_arg, expected_manifest = sys.argv[1:4]
     assert lane in LANE_TARGETS
     out = Path(out_arg).resolve()
-    assert out == (Path(os.environ['RUNNER_TEMP']) / ('d13-original-saved-six-consumers-' + lane)).resolve()
+    assert out == (Path(os.environ['RUNNER_TEMP']) / ('d13-original-saved-six-consumers-remaining3-' + lane)).resolve()
     out.mkdir(parents=True, exist_ok=True)
     manifest = DIR / ('source_pins_' + lane + '.json')
     receipt = out / 'strict-object-verification.json'
@@ -305,7 +294,7 @@ def main():
         with (out / 'EXECUTION_GUARD.json').open('x') as f:
             f.write(json.dumps(intent, indent=2) + '\n'); f.flush(); os.fsync(f.fileno())
         atomic(out / 'RUNNING_INTENT.json', intent)
-        helper = runpy.run_path(str(REPO / c['restoration_helper']['path']), run_name='copy_only_accepted583')
+        helper = runpy.run_path(str(REPO / c['restoration_helper']['path']), run_name='copy_only_accepted585')
         payload, archive_path, recovery, original_unchanged = helper['restore'](
             c, REPO, out, download_pinned_artifact, sha)
         generated = {}
@@ -318,11 +307,11 @@ def main():
             original_unchanged()
         check_inputs()
         record.update(manifest_sha256=expected_manifest, modules=c['modules'], target_order=c['target_order'],
-                      target_source_bindings=c['targets'], accepted583_recovery=recovery,
+                      target_source_bindings=c['targets'], accepted585_recovery=recovery,
                       interrupted_native_attempts=c['interrupted_native_attempts'],
                       target_reachable_project_dependency_count=c['target_reachable_project_dependency_count'])
         atomic(out / 'preflight.json', {'status': 'passed', 'manifest_sha256': expected_manifest,
-               'verified_dependency_count': 583, 'input_files': len(c['files']),
+               'verified_dependency_count': 585, 'input_files': len(c['files']),
                'target_order': c['target_order'], 'initial_reachable': c['target_reachable_project_dependency_count'],
                'source_commit': os.environ['GITHUB_SHA'], 'lane': lane,
                'original_partial_master_preserved': True, 'future_imports_rejected': True})

@@ -12,7 +12,7 @@ No saved-table membership, hidden period or original196 entry is assumed.
 -/
 namespace UniformSixRelaxationProbe.NormalizedSavedSixPorts
 open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
-open N228Construction N76UniformTwoCap N76PhysicalBridge
+open N228Construction N76UniformTwoCap N76PhysicalBridge N76UniformCapGluing
 open SpatialFourRigidity.PeriodFree StationaryTripleCycle
 open StationaryGraphCertificate StationaryTripleRankData
 open SavedFiveHistorySeedCoverage SavedSixSuccessorCoverage
@@ -53,8 +53,13 @@ theorem first228_original_six_support
     have hor : origin (t+j)+1≤K := by
       have hm := ho (t+j) (by omega) (by omega)
       omega
-    exact fields_observed_code_ports E laws rotation (t+j) K
+    have pp := fields_observed_code_ports E laws rotation (t+j) K
       (by omega) hK hor
+    refine ⟨pp.1,?_⟩
+    intro k
+    rcases k with ⟨kv,hkv⟩
+    have hkcases : kv=0 ∨ kv=1 ∨ kv=2 := by omega
+    rcases hkcases with rfl | rfl | rfl <;> exact pp.2 ⟨_,hkv⟩
   have highPorts (j : Nat) (hj : j≤4) (k : Fin 3) :
       Codes.high (code j) k=H j k := by
     have hor : origin (t+j)+1≤K := by
