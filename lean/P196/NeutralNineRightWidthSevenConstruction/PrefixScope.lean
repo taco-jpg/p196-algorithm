@@ -35,10 +35,8 @@ theorem unshifted_neutral_prefix_window (f : CapFrame) (c : Nat)
     rcases hb with rfl|rfl
     · have he : h=1 := by dsimp [h]; omega
       rw [he]
-      decide
     · have he : h=0 := by dsimp [h]; omega
       rw [he]
-      decide
   have hhi : (digits (9::Q).reverse f.highIn).reverse =
       (9+h)%10 :: (digits Q.reverse f.highIn).reverse := by
     simp only [List.reverse_cons,digits_append,digits,List.reverse_append,

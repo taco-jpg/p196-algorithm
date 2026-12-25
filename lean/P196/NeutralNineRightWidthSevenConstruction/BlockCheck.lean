@@ -73,7 +73,7 @@ theorem rejected_block_checkRoot_false
   have hecheck := (List.all_eq_true.mp hqcheck) e (List.mem_range.mpr he)
   have hdcheck := (List.all_eq_true.mp hecheck) d hd
   have hucheck := (List.all_eq_true.mp hdcheck) u hu
-  have hneg : !(checkEither [a, b, q, e, d, u, 4]) = true := by
+  have hneg : Bool.not (checkEither [a, b, q, e, d, u, 4]) = true := by
     simpa only [if_pos hres] using hucheck
   cases hroot : checkRoot offset [a, b, q, e, d, u, 4] with
   | false => rfl
@@ -105,9 +105,10 @@ theorem rejected_block_no_returning
       RootCertificate (fixedCarry offset) [a, b, q, e, d, u, 4] := by
     simpa only [hroot] using certificate_of_returning (fixedCarry offset) R hR
   have hchecked : checkRoot offset [a, b, q, e, d, u, 4] = true := by
-    unfold checkRoot
-    apply decide_eq_true
-    exact ⟨rfl, hcertificate⟩
+    simpa only [checkRoot, decide_eq_true_eq] using
+      (show [a, b, q, e, d, u, 4].length = 7 ∧
+        RootCertificate (fixedCarry offset) [a, b, q, e, d, u, 4] from
+        ⟨rfl, hcertificate⟩)
   have hrejected := rejected_block_checkRoot_false
     a b q e d u offset hblock hq he hd hu hres hoffset
   rw [hrejected] at hchecked
