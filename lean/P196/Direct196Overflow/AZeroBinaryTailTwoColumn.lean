@@ -43,7 +43,8 @@ private theorem next_low (s t : State) (q : Nat)
 
 private theorem next_overflow (s t : State) (q : Nat)
     (ht : Transition s q t) : t.overflow = s.overflow := by
-  exact congrArg (fun z : State => z.overflow) ht.2.2.2.2
+  have hx := congrArg (fun z : State => z.overflow) ht.2.2.2.2
+  simpa only [nextState] using hx
 
 private theorem next_delay (s t : State) (q : Nat)
     (ht : Transition s q t) (hg : s.overflow = 1) :
@@ -117,7 +118,9 @@ private theorem first_profile
         intro r hr
         simpa only [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
           using he (r+2) (by omega))
-      hL hK hJ hI hH hG hF hE (by omega)
+      hL hK hJ hI hH hG hF hE (by
+        change a 10 = 0 ∨ a 10 = 11
+        omega)
     simpa only [Nat.reduceAdd] using h
   rcases hP with ⟨pg,pl,ph,pd⟩
   rcases hL with ⟨lg,ll,lh⟩
@@ -135,6 +138,7 @@ private theorem first_profile
     have hlq := next_low (s 9) (t 9) (a 9) (ht 9 (by decide))
     have hacc := no_growth_account (s 9) (t 9) (a 9) (a 10)
       (ht 9 (by decide)) (he 9 (by decide)) eg
+    simp only [el,eh,Nat.add_zero] at hhq hlq hacc
     omega
   rcases heq with ⟨ha9,hb9⟩
   have ha8 : a 8 = 9+5*z := by
@@ -152,6 +156,7 @@ private theorem first_profile
     have hlq := next_low (s 7) (t 7) (a 7) (ht 7 (by decide))
     have hacc := no_growth_account (s 7) (t 7) (a 7) (a 8)
       (ht 7 (by decide)) (he 7 (by decide)) gg
+    simp only [gl,gh] at hhq hlq hacc
     omega
   rcases hgq with ⟨ha7,hb7⟩
   have ha6 : a 6 = 5+2*z := by
@@ -228,7 +233,14 @@ private theorem no_growth_nine_image (s t : State) (q c : Nat)
   have hquot := ht.2.2.2.1
   have hlo := next_low s t q ht
   have hacc := no_growth_account s t q c ht he hg
-  omega
+  have hcases : s.low = 0 ∨ s.low = 1 := by omega
+  rcases hcases with hzero | hone
+  · have hhigh : s.high = 1 := by omega
+    simp only [hq,hzero,hhigh,Nat.reduceAdd,Nat.reduceDiv] at hquot hlo hacc
+    omega
+  · have hhigh : s.high = 0 := by omega
+    simp only [hq,hone,hhigh,Nat.reduceAdd,Nat.reduceDiv] at hquot hlo hacc
+    omega
 
 private theorem zero_has_no_second_column
     (s t u : Nat → State) (a b : Nat → Nat)
