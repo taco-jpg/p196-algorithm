@@ -1,0 +1,125 @@
+--- native10_5386.py
++++ native_d4_cohort.py
+@@ -2,7 +2,7 @@
+ """Isolated hosted invocation; accepted b9fc/b00/3207 controls remain unchanged."""
+ from pathlib import Path
+ from types import SimpleNamespace
+-import argparse, hashlib, importlib.util, json, os, resource, shutil, signal
++import argparse, hashlib, importlib.util, json, os, re, resource, shutil, signal
+ import subprocess, sys, time, urllib.parse, urllib.request
+ 
+ REPO = "taco-jpg/p196-algorithm"
+@@ -51,11 +51,16 @@
+     controls = Path(a.controls).resolve(); pp = Path(a.plan).resolve()
+     assert pp.is_relative_to(controls) and sha(pp) == a.plan_sha256
+     p = json.loads(pp.read_text())
+-    assert p["schema"] == "e8-hosted-native10-wrapper-plan-v1" and p["binding_status"] == "FROZEN_READY"
++    assert p["schema"] == "e8-hosted-native-d4-cohort-wrapper-plan-v1" and p["binding_status"] == "FROZEN_READY"
+     assert p["repository"] == REPO and p["proof"]["base_commit"] == BASE
+     assert p["proof"]["controller_sha256"] == GATE and p["proof"]["intake_sha256"] == INTAKE
+     assert p["proof"]["utility_sha256"] == UTILITY
+-    assert p["proof"]["accepted_input_pairs"] == 516 and p["proof"]["target_count"] == 102
++    assert type(p["proof"]["accepted_input_pairs"]) is int and p["proof"]["accepted_input_pairs"] > 0
++    assert p["proof"]["accepted_input_pairs"] == p["accepted_input"]["pairs"]
++    assert type(p["proof"]["target_count"]) is int and 1 <= p["proof"]["target_count"] <= 239
++    assert p["proof"]["target_count"] == len(p["proof"]["target_order"])
++    assert len(set(p["proof"]["target_order"])) == len(p["proof"]["target_order"])
++    assert isinstance(p["cohort_id"], str) and re.fullmatch(r"[a-z][a-z0-9_]{0,31}", p["cohort_id"])
+     assert p["runtime_artifact"] == {"id":17787232837,"run_id":51633570641,"bytes":RUNTIME_BYTES,"sha256":RUNTIME_SHA}
+     assert sha(Path(__file__)) == p["wrapper"]["sha256"]
+     for b in [p["wrapper"], *p["helpers"].values(), p["intake_transport"]["archive"], p["intake_transport"]["delta_archive"], p["proof"]["source_bundle"]]: pinned(controls, b)
+@@ -86,7 +91,7 @@
+         signal.signal(signal.SIGALRM, alarm); signal.setitimer(signal.ITIMER_REAL, 600)
+         def api(suffix):
+             req = urllib.request.Request("https://api.github.com/repos/" + REPO + suffix,
+-                headers={"Authorization":"Bearer " + token,"Accept":"application/vnd.github+json","User-Agent":"e8-hosted-native10","X-GitHub-Api-Version":"2022-11-28"})
++                headers={"Authorization":"Bearer " + token,"Accept":"application/vnd.github+json","User-Agent":"e8-hosted-native-d4-cohort","X-GitHub-Api-Version":"2022-11-28"})
+             with opener.open(req, timeout=30) as response:
+                 assert response.status == 200; raw = response.read(2097153)
+             assert len(raw) <= 2097152; return json.loads(raw)
+@@ -163,7 +168,7 @@
+         repo, proof_plan = native_bundle(old,root,controls,plan)
+         assert proof_plan["runner_sha256"] == GATE and proof_plan["intake_sha256"] == INTAKE
+         assert proof_plan["utility_sha256"] == UTILITY and proof_plan["native_input"] == plan["accepted_input"]
+-        assert len(proof_plan["target_order"]) == 102 and proof_plan["target_order"] == plan["proof"]["target_order"]
++        assert len(proof_plan["target_order"]) == plan["proof"]["target_count"] and proof_plan["target_order"] == plan["proof"]["target_order"]
+         b = plan["helpers"]["content_transport"]
+         assert b["sha256"] == "dd5e2dd17d8c143638f5835a2f5cf7b3b495991baa64918123296fd43cac3e03"
+         cas = load("exact_delta_intake_content_transport",pinned(controls,b),b["sha256"])
+@@ -172,7 +177,7 @@
+         base_helper_path = pinned(controls,base_helper)
+         archive = pinned(controls,plan["intake_transport"]["archive"])
+         delta_archive = pinned(controls,plan["intake_transport"]["delta_archive"])
+-        contract = plan["accepted_input"]; assert contract["pairs"] == 516
++        contract = plan["accepted_input"]; assert contract["pairs"] == plan["proof"]["accepted_input_pairs"]
+         cas.restore(SimpleNamespace(
+             base_archive=str(archive),base_archive_bytes=archive.stat().st_size,
+             base_archive_sha256=plan["intake_transport"]["archive"]["sha256"],
+@@ -183,8 +188,8 @@
+             delta_manifest_sha256=plan["intake_transport"]["delta_manifest_sha256"],
+             accepted_pairs=contract["pairs"],source_plan_sha256=contract["source_plan_sha256"],
+             intake_receipt_sha256=contract["intake_receipt_sha256"],
+-            modules_sha256=contract["modules_sha256"],output=str(root/"accepted516")))
+-        accepted = root / "accepted516/intake"
++            modules_sha256=contract["modules_sha256"],output=str(root/"accepted_parent")))
++        accepted = root / "accepted_parent/intake"
+         for name,key in [("source_pins.json","source_plan_sha256"),("modules.json","modules_sha256"),("intake_receipt.json","intake_receipt_sha256")]:
+             assert sha(accepted/name) == contract[key]
+         os.chdir(repo)
+@@ -192,7 +197,7 @@
+         input_plan = json.loads((accepted/"source_pins.json").read_text())
+         utility = helper.utility(repo,input_plan)
+         recovered = helper.recovered(accepted,input_plan,utility)
+-        assert len(recovered["modules"]) == 516 and set(recovered["modules"]).isdisjoint(proof_plan["modules"])
++        assert len(recovered["modules"]) == contract["pairs"] and set(recovered["modules"]).isdisjoint(proof_plan["modules"])
+         assert sha(recovered["receipt_path"]) == contract["intake_receipt_sha256"]
+         history = root / "history"; history.mkdir()
+         prior = {}
+@@ -203,7 +208,7 @@
+             shutil.copyfile(p,target); assert sha(target) == digest; prior[digest] = str(p.relative_to(accepted))
+         atomic(root/"evidence/PRIOR_EXECUTION_BINDINGS.json",prior)
+         assert old.git_command("restored-final-clean",["status","--porcelain=v1","--untracked-files=all"],repo) == ""
+-        rec.update(status="EXACT_RUNTIME_SOURCE_AND516_RESTORED",runtime=runtime,checker=checker,
++        rec.update(status="EXACT_RUNTIME_SOURCE_AND_PARENT_RESTORED",runtime=runtime,checker=checker,
+             accepted_input=contract,original_intake_validator_sha256=INTAKE,original_recovered_invoked=True,
+             original_receipts_rewritten=False,prior_unique_masters=len(prior),
+             compiler_invocations=0,checker_invocations=0,source_commit=plan["proof"]["source_commit"],source_tree=plan["proof"]["source_tree"])
+@@ -232,9 +237,9 @@
+ 
+ def gate(a):
+     controls, plan, root, ctx = common(a); receipt = begin(root,"gate_wrapper",ctx)
+-    assert json.loads((root/"evidence/restore.json").read_text())["status"] == "EXACT_RUNTIME_SOURCE_AND516_RESTORED"
++    assert json.loads((root/"evidence/restore.json").read_text())["status"] == "EXACT_RUNTIME_SOURCE_AND_PARENT_RESTORED"
+     assert plan["limits"]["gate_outer_wall_seconds"] == 18000
+-    run_id = "e8-native-0010-" + ctx["run_id"]
++    run_id = "e8-native-d4-" + plan["cohort_id"] + "-" + ctx["run_id"]
+     history = root/"history"; out = history/run_id; assert not out.exists()
+     proof = plan["proof"]; repo = root/"repo"; pins = repo/proof["plan_path"]
+     assert sha(pins) == proof["plan_sha256"]
+@@ -245,7 +250,7 @@
+         "native_history_root":str(history),"source_plan_sha256":proof["plan_sha256"],
+         "controller_sha256":GATE,"source_bundle_sha256":proof["source_bundle"]["sha256"],"source_bundle_base_commit":BASE}
+     context_path = root/"native_context.json"; assert not context_path.exists(); atomic(context_path,native)
+-    argv = [sys.executable,str(runner),"--intake",str(root/"accepted516/intake"),"--out",str(out),
++    argv = [sys.executable,str(runner),"--intake",str(root/"accepted_parent/intake"),"--out",str(out),
+         "--pins",str(pins),"--compiler",str(root/"runtime/lean-4.19.0-linux/bin/lean"),
+         "--checker",str(root/"runtime/bin/lean4checker"),"--source-commit",proof["source_commit"],
+         "--pins-sha256",proof["plan_sha256"],"--context",str(context_path),"--context-sha256",sha(context_path),
+@@ -266,7 +271,7 @@
+ 
+ def package(a):
+     controls,plan,root,ctx = common(a); receipt = begin(root,"package",ctx)
+-    gate_root = root/"history"/("e8-native-0010-"+ctx["run_id"])
++    gate_root = root/"history"/("e8-native-d4-"+plan["cohort_id"]+"-"+ctx["run_id"])
+     master,manifest = gate_root/"execution.json",gate_root/"artifact_files.json"
+     if not master.is_file() or not manifest.is_file():
+         atomic(receipt,{"status":"INCOMPLETE_GATE_RAW_EVIDENCE_ONLY","job_provenance":ctx})
+@@ -275,7 +280,7 @@
+     assert helper["sha256"] == "4463617004e88746920cd2e6eb0ebd288611abf4c7158d515d51a958c1381a07"
+     argv = [sys.executable,str(packer),"--repo",str(root/"repo"),"--gate",str(gate_root),
+         "--gate-manifest-sha256",sha(manifest),"--execution-sha256",sha(master),
+-        "--parent-intake",str(root/"accepted516/intake"),"--source-plan-path",plan["proof"]["plan_path"],
++        "--parent-intake",str(root/"accepted_parent/intake"),"--source-plan-path",plan["proof"]["plan_path"],
+         "--source-bundle",str(pinned(controls,plan["proof"]["source_bundle"])),"--out",str(root/"result_packet")]
+     result = process(argv,root/"repo",root/"evidence/packer.log",600)
+     result.update(job_provenance=ctx,status="PACKER_PASSED" if result["exit_code"]==0 and not result["outer_wall_timeout"] else "PACKER_FAILED_RAW_EVIDENCE_RETAINED")
