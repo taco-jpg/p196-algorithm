@@ -240,7 +240,7 @@ theorem phase74_prefix6812774_suffix (P M : List Nat)
   have hl' : (14+(d.d+d.c/10)/10)/10=1 := by simpa [he] using hl
   simp only [hl',Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at hw
   exact ⟨[d.a,d.b,d.c,d.d,d.e,d.f],d.tail,
-    if exitCarry d.tail 1=0 then 0 else 1,d.source_eq,by decide,d.bounded_tail,hk,hw⟩
+    if exitCarry d.tail 1=0 then 0 else 1,d.source_eq,by rfl,d.bounded_tail,hk,hw⟩
 
 theorem phase74_prefix6812775_suffix (P M : List Nat)
     (h : Accept closingEven P (6::8::12::7::7::5::M)) :
@@ -248,7 +248,7 @@ theorem phase74_prefix6812775_suffix (P M : List Nat)
   obtain ⟨d⟩ := actual_source_data P M 5 h
   have hc := source_five d.c d.d d.e d.f (exitCarry d.tail.reverse 1)
     d.third d.d_bound d.e_bound d.f_bound d.high_bound d.output_u d.output_v d.output_s
-  refine ⟨[d.a,d.b,d.c,d.d,d.e,d.f],d.tail,d.source_eq,by decide,
+  refine ⟨[d.a,d.b,d.c,d.d,d.e,d.f],d.tail,d.source_eq,by rfl,
     d.bounded_tail,d.tail_length,?_⟩
   rcases hc with hf|⟨he,hf,hk⟩
   · have hl : (d.e+(d.d+d.c/10)/10)/10≤1 := by

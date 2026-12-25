@@ -1,0 +1,81 @@
+from pathlib import Path
+import hashlib, json, re
+
+D = Path('/workspace/library-files/.scratch-d64b-carry-new-math/fourteen_suffix_repair05')
+F = D.parent / 'fourteen_suffix_repair04/ci/attempt04_failed'
+
+def bind(path):
+    p = Path(path)
+    b = p.read_bytes()
+    return {'path': str(p), 'bytes': len(b), 'sha256': hashlib.sha256(b).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(b)).encode() + b'\0' + b).hexdigest()}
+
+packet_path = D / 'source_preparation.json'
+p = json.loads(packet_path.read_text())
+assert bind(packet_path)['git_blob'] == '8af2bd31e30635c299dbc77ce222e675a06b4a4b'
+for key in ['old_source', 'new_source', 'preserved_old_source']:
+    assert bind(p[key]['path']) == p[key], key
+old = Path(p['old_source']['path']).read_text()
+new = Path(p['new_source']['path']).read_text()
+assert old == Path(p['preserved_old_source']['path']).read_text()
+assert p['exact_edits'] == [{'old': 'd.source_eq,by decide', 'new': 'd.source_eq,by rfl', 'count': 2}]
+assert old.count('d.source_eq,by decide') == 2
+assert new.count('d.source_eq,by rfl') == 2
+assert old.replace('d.source_eq,by decide', 'd.source_eq,by rfl') == new
+assert new.replace('d.source_eq,by rfl', 'd.source_eq,by decide') == old
+assert bind(p['new_source']['path'])['git_blob'] == '40751dab846c2ba16b3e25ac1fa5ce1f0691dacf'
+assert not re.search(r'\b(?:sorry|admit|axiom|native_decide|unsafe)\b', new)
+
+for name, expected in p['unchanged_public_statement_hashes'].items():
+    def statement(text):
+        start = text.index('theorem ' + name + ' ')
+        return text[start:text.index(':= by', start)]
+    assert statement(old) == statement(new), name
+    assert hashlib.sha256(statement(new).encode()).hexdigest() == expected, name
+
+failure = p['actual_failure']
+actual_paths = {'full_job_log': F / 'full_job.log',
+                'canonical_report': F / 'logged_canonical_report.json',
+                'source_bound_receipt': F / 'logged_source_bound_receipt.json'}
+for key, path in actual_paths.items():
+    actual = bind(path)
+    assert {k: actual[k] for k in ['bytes', 'sha256', 'git_blob']} == failure[key], key
+report = json.loads(actual_paths['canonical_report'].read_text())
+receipt = json.loads(actual_paths['source_bound_receipt'].read_text())
+assert report['source_commit'] == receipt['source_commit'] == failure['source_commit']
+assert report['phases']['build']['returncode'] == 1
+assert receipt['status'] == 'INCOMPLETE_OR_FAILED'
+log = (F / 'exact_artifact/verification.log').read_text()
+errors = re.findall(r'^error: .*FourteenSuffix\.lean:(\d+):(\d+): ([^\n]+)', log, re.M)
+assert errors == [('243', '57', 'expected type must not contain free variables'),
+                  ('251', '58', 'expected type must not contain free variables')]
+assert log.count('[d.a, d.b, d.c, d.d, d.e, d.f].length = 6') == 2
+assert 'error: Lean exited with code 1' in log
+assert 'sorryAx' in log
+for line in [243, 251]:
+    assert 'd.source_eq,by decide' in old.splitlines()[line-1]
+    assert 'd.source_eq,by rfl' in new.splitlines()[line-1]
+
+review = {
+    'schema': 'p196-fourteen-suffix-repair05-independent-source-review-v1',
+    'status': 'PASS', 'reviewer': 'root',
+    'qualification': 'Source review only. The exact repaired source still requires successful canonical compilation, official kernel replay and endpoint axiom audits.',
+    'source': p['new_source'], 'prior_source': p['old_source'],
+    'preparation': bind(packet_path), 'producer': bind(Path(__file__)),
+    'exact_replacements': 2, 'forward_and_inverse_byte_identity': True,
+    'unchanged_public_statement_hashes': p['unchanged_public_statement_hashes'],
+    'all_other_source_bytes_unchanged': True,
+    'proof_reason': 'List.length reduces through six literal cons constructors to six independently of their elements. Reflexivity proves both length equalities without evaluating variable record fields.',
+    'actual_failure_evidence': {k: bind(v) for k, v in actual_paths.items()},
+    'actual_failure': {'source_commit': failure['source_commit'], 'run_id': failure['run_id'],
+                       'job_id': failure['job_id'], 'Lean_returncode': 1, 'errors': failure['errors'],
+                       'error_recovery_sorryAx_rejected': True},
+    'canonical_acceptance_claimed': False, 'Lean_invocations': 0,
+    'predicate_evaluations': 0, 'diagnostic_reruns': 0, 'original_queries': 0,
+    'ref_mutations': 0, 'P196_status': 'UNRESOLVED'
+}
+out = D / 'independent_source_review.json'
+with out.open('x') as f:
+    f.write(json.dumps(review, indent=2) + '\n')
+print(json.dumps({'status': 'PASS', 'review': bind(out), 'source': p['new_source'],
+                  'Lean_invocations': 0}))
