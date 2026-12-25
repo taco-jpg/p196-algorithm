@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preserve actual odd/even ancestry output and the complete original Control authority."""
+"""Preserve actual odd/even output, original Control authority, and consumed pending Even custody."""
 import hashlib
 import importlib.util
 import json
@@ -37,7 +37,8 @@ for module in [*[row["module"] for row in manifest["targets"]],
 paths += [path.as_posix() for path in packet.rglob("*") if path.is_file()]
 for name in sorted(set(paths)):
     copy(root / name, name)
-for suffix in ("verification.json", "verification.log", "intake.json", "acceptance.json"):
+for suffix in ("verification.json", "verification.log", "intake.json", "acceptance.json",
+               "pending-even.json", "pending-even-postcheck.json"):
     name = "serotine90-odd-even-ancestry-exclusions-" + suffix
     copy(tmp / name, name)
 
@@ -67,13 +68,35 @@ for name, identity in consumed.items():
     assert copied.get("original/control/" + name) == identity, (
         "Consumed original Control authority was not retained exactly", name)
 
+pending_donor = tmp / "serotine90-odd-even-ancestry-exclusions-pending-even-donor"
+pending_consumed = {}
+for suffix, mode in (("pending-even.json", "restore"),
+                     ("pending-even-postcheck.json", "check")):
+    pending_receipt_path = tmp / ("serotine90-odd-even-ancestry-exclusions-" + suffix)
+    if pending_receipt_path.is_file() and not pending_receipt_path.is_symlink():
+        pending_receipt = json.loads(pending_receipt_path.read_text())
+        assert pending_receipt["schema"] == "serotine90-original-pending-even-seven-v1"
+        assert pending_receipt["mode"] == mode
+        assert pending_receipt["carrier_commit"] == os.environ["GITHUB_SHA"]
+        used = pending_receipt["used_original_files"]
+        assert isinstance(used, dict)
+        for name, identity in used.items():
+            assert name not in pending_consumed or pending_consumed[name] == identity, (
+                "Pending Even helper receipts disagree on an original input", name)
+            pending_consumed[name] = identity
+for name in sorted(pending_consumed):
+    copy(t.safe_path(pending_donor, name), "original/compiled-even/" + name)
+for name, identity in pending_consumed.items():
+    assert copied.get("original/compiled-even/" + name) == identity, (
+        "Consumed original pending Even input was not retained exactly", name)
+
 binding = {
     "source_commit": os.environ["GITHUB_SHA"],
     "run_id": os.environ["GITHUB_RUN_ID"],
     "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
     "files": copied,
     "missing": sorted(set(missing)),
-    "scope": "Actual copies only. Two fresh odd/even ancestry modules, two first official SAME-object replays, two ordered endpoint audits. One accepted Foundation import and seven original products remain unchanged. Original Control source/products are provenance only. Its complete successful1/1/1 packet and Growth2/3, Neighbour3/5, and92af Foundation custody are retained under original/control. No synthetic ledger entry or actual196 occurrence is asserted.",
+    "scope": "Actual copies only. Two changed odd/even ancestry targets, one fresh Odd compilation, seven original pending Even products reused from failed run51782404112, two first official SAME-object replays, and two ordered endpoint audits. One accepted Foundation import and seven original products remain unchanged. Original Control source/products are provenance only. Its complete successful1/1/1 packet and Growth2/3, Neighbour3/5, and92af Foundation custody are retained under original/control. Only helper-authenticated original pending Even inputs are retained under original/compiled-even, with both actual helper receipts; no complete failed-artifact copy is made. No synthetic ledger entry or actual196 occurrence is asserted.",
 }
 (out / "artifact-bindings.json").write_text(json.dumps(binding, indent=2) + "\n")
 print(json.dumps({"copied_files": len(copied), "missing": binding["missing"]}))
