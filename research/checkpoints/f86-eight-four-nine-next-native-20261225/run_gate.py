@@ -27,11 +27,11 @@ ORIGINAL38_TARGETS = (
 ORIGINAL38_SCOPE = {"accepted_inputs": 38, "new_modules": 2, "new_endpoints": 2, "native_stages": 6}
 EXACT_TARGETS = (
     ('P196.Actual196NongrowthAdjacency.OuterElevenTenEightFourNineNext',
-     '72bbe4350a57783304fdcbcba420078723afb37e4e5529f848e6191bc1010f20',
+     '3958670674a0c3f9eaa7baebaed5c886ff5e1d3f4843d21acdee75f3c739021c',
      'f956eb5278430cd5e40943ce81867596d200cda689c0bce9311ca3cc453113d6'),
 )
 EXACT_ENDPOINTS = {'P196.Actual196NongrowthAdjacency.OuterElevenTenEightFourNineNext': 'P196.Actual196NongrowthAdjacency.OuterElevenTenEightFourNineNext.actual196_0001000_ten_eight_four_nine_next'}
-EXACT_SOURCE_AUTHORITIES = {'P196.Actual196NongrowthAdjacency.OuterElevenTenEightFourNineNext': {'file': 'source_reviews/OuterElevenTenEightFourNineNext.json', 'bytes': 10177, 'sha256': 'b886eb2b29f33c1b6813449fbbf8cab2d60571ac265a582b22bd603d13f5e6c7', 'review_commit': '35e69972e3c8618c863b7b8a176100af6d2c25ec', 'candidate_commit': 'c2da06e98eeb635d6d8e996296760785c8999696'}}
+EXACT_SOURCE_AUTHORITIES = {'P196.Actual196NongrowthAdjacency.OuterElevenTenEightFourNineNext': {'file': 'source_reviews/OuterElevenTenEightFourNineNext.json', 'bytes': 10773, 'sha256': 'e80fc3a542ee1157f0f53cbc293bedfff0601401eda0d35cd1698602dcf3b0db', 'review_commit': '2465a2f1b1a5fc0e3fd91014c8cd0e6dd4f1fae7', 'candidate_commit': '317fe7cd8a85cec7da572cc311bfff54b411a808'}}
 
 EXACT_TEN_HISTORY = "P196.Direct196Nongrowth.TenFifthSamePredecessors"
 EXACT_ADDITIONAL2 = (
@@ -39,7 +39,7 @@ EXACT_ADDITIONAL2 = (
     "P196.Direct196Nongrowth.Prefix1715SamePredecessor",
 )
 TASK = "p196-r64-eight-four-nine-next-native-42-1-1"
-BRANCH = "research/f86-eight-four-nine-next-native-20261225"
+BRANCH = "research/f86-eight-four-nine-next-retry1-native-20261225"
 SCOPE = {'accepted_inputs': 42, 'new_modules': 1, 'new_endpoints': 1, 'native_stages': 3}
 LIMITS = {"memory_bytes": 8589934592, "cpu_seconds": 1200,
           "wall_seconds": 1200, "cpus": 1, "stack_bytes": 67108864}
@@ -1023,11 +1023,14 @@ def preflight(packet, pins):
              and source_review["original_telescope_premises"] == 14
              and source_review["exact_source_scope"] ==
                   {"accepted_inputs": 42, "new_modules": 1, "endpoints": 1}
-             and source_review["accepted_graph"] ==
-                  {"nodes": 43, "project_edges": 79, "standard_edges": 5,
-                   "sole_direct_import": "P196.Actual196NongrowthAdjacency.OuterElevenTenNinthEightContinuation"}
-             and source_review["native_processes_started"] == 0
-             and source_review["old_compiles"] == source_review["old_replays"] == 0,
+             and source_review["preservation"]["full_forward_inverse_exact"] is True
+             and source_review["preservation"]["source_audit_literal_type_exact"] is True
+             and source_review["preservation"]["imports_exact"] is True
+             and source_review["preservation"]["options_exact"] is True
+             and source_review["static_verification"]["all_pass"] is True
+             and source_review["limitations"]["source_compilation_performed"] is False
+             and source_review["limitations"]["old_finite_evaluation_performed"] is False
+             and source_review["limitations"]["full_module_native_acceptance"] is False,
              "Genuine exact continuation source/type review missing")
         source_text = (packet / target["source_file"]).read_text()
         audit_text = (packet / target["audit_file"]).read_text()
@@ -1042,9 +1045,7 @@ def preflight(packet, pins):
              and endpoint["audit_literal_type_sha256"] == hashlib.sha256(audit_literal.encode()).hexdigest()
              and endpoint["original_binders"] == 17 and endpoint["original_premises"] == 14
              and endpoint["predicate_expansion"] is None and literal == "\n" + audit_literal
-             and literal == source_review["literal_full_public_type"]
-             and audit_literal == source_review["literal_imported_example_type"]
-             and hashlib.sha256(literal.encode()).hexdigest() == source_review["literal_type_sha256"],
+             and literal == source_review["literal_full_type"],
              "Exact reviewed full17/14 literal source/audit type differs")
     handoff, manifest, modules, graph = validate_original_authority(packet, pins, helper, restore)
     need({t["module"]: t["source_imports"] for t in targets} == handoff["target_graph"]
