@@ -1,15 +1,47 @@
-# CP82 continuation
+# CP83 continuation
 
-P196 and ordinary196 entry remain unresolved. The new aggregate records163 source modules/groups,223 endpoints and489 canonical previews; it is not whole-aggregate Lean acceptance.
+P196 and ordinary196 entry remain unresolved.
 
-Three complete source-reviewed packets are added: Terminal16BadFourCells excludes actual16 four-prefixes[17,2,14,10] and[17,11,5,1]; Terminal16TwoFourteenThreeTailCut excludes[17,2,14,1,3,u,v] for u,v in{3,12}; Terminal31Phase36FifteenProfile gives the four correlated actual31-to36 histories under actual36 fifth15. All retain original caps,b0/80/160,the same rows/carries and the actual239-to0 edge. Compilation,replay and endpoint axiom audits remain pending. The bad-four and shared-profile pending histories have their complete original relative siblings preserved together.
+{
+  "recorded_utc": "2026-12-25 16:52:05 UTC",
+  "parent": "a84821c8a2f2c2dc837c42b0d705c72517c77846",
+  "counts": {
+    "modules": 166,
+    "groups": 166,
+    "endpoints": 226,
+    "canonical_files": 498
+  },
+  "aggregate": "ba852bb65da4b66dbbac1bf4d461c4e8b69e8450",
+  "new_reviewed": [
+    {
+      "project": "W20Terminal14SecondLowerBound",
+      "manifest": "30730b271f196ccd1a2591e0b6f96b575ed57641"
+    },
+    {
+      "project": "W20Terminal16ElevenFourteenTwelveCut",
+      "manifest": "6a7a2b230a6e676d1bffcbcc91d9af1eedf6cf4d"
+    },
+    {
+      "project": "W20Terminal16ElevenFiveTwelveTailCut",
+      "manifest": "5296f5d2ce60eca1148ee347ff4b2574d4df9775"
+    }
+  ],
+  "complete_pending": [
+    {
+      "project": "W20Terminal16ElevenFiveThreeCut",
+      "manifest": "e404be151d01ae837e172a7394a22b606aa36a38"
+    },
+    {
+      "project": "W20Terminal31AThirdFiveTwoHighCut",
+      "manifest": "3c306a6be9ac0dca7cd21b64179aafc4fed11442"
+    }
+  ],
+  "next_full_argument": "3e68f9bb404ab35fce60e62ab38e9f6221a38f84",
+  "resume": {
+    "current": "Runtime owns native26 sourcee95a/run51816637803/job160193773267. Actual81 fixtures, whole maintenance audit and191 adoption passed; native step24 is active. Preserve genuine results once. Fresh4 inert candidate f3cb is ready for final closed review/root activation; do not change cohort.",
+    "math": "Root formalizes original16 [17,11,14,1] using actual12 regular-nine. Fifth3 b679 complete source/11 scalar diagnostics, semantic reviews after Fresh4. Fifth12 b344 peereda248 passes. Frontier reviews R5-two-high b2a0, then residual [17,2,14,1,12].",
+    "checkpoint": "Complete actual source packets and intermediate arguments are preserved separately from native acceptance. No P196 or ordinary196 verdict."
+  }
+}
 
-Two further complete sources are saved outside the aggregate: actual14 second>=8 (849c89e656da1a21d35d46f5c863705cb2975450) and the actual16 five-prefix[17,11,14,10,12] exclusion (194a530d17a9dfbd447e0f442ef2a604b3aea6a3). Durable independent reviews are pending at this snapshot. Their scalar/port diagnostics are not Lean acceptance.
-
-The actual corrected seven-cell proof keeps sixth pairs(output,coefficient,carry)=(3,1,0) or(12,5,1); it uses actual14 to exclude coefficient1 before taking carry1. Preserve SCALAR_CORRECTION.md and the full17-declaration source7e26. The saved new11,5,10-arm argument uses actual12 moving dual-nine at depth6/target5 for fifth3, and an actual14 high-digit lower bound for fifth12. Its full Lean adapters are not yet written. The R5-two-high argument is also saved, source pending.
-
-Actual26 second activation a7e45ee436a757b4b98a92705dfaeccce6bf2039,run51813234599/job160182868383, passed all81 hosted fixtures and147 maintenance unittests, then failed34 checkpoint-descriptor checks before the launcher, cache installation or native work. The original complete log068dc0b15715c794aafb7f29d474f2eb5c4e8de9 and original custody commit0a19e01e1e3345ac180f192d9975d41af58b3c23 are preserved. Semantic's exact metadata plan b07b9da90561f3a7d0bae27f8f48c52695d036e8 is under frontier review. Do not weaken the auditor or relabel changed bytes as old accepted proof objects. Runtime remains the sole original-evidence and actual-run observer.
-
-Separate leaf4 remains b15ba/39bb/28b6/e6a2,4 modules/4 endpoints/54 closure/195 preservation, independent of pending26. Its one bounded lexical pass succeeded; core integration review and native activation remain pending. Original191 custody and34 accepted replays remain established independently of these new failures.
-
-Coordination remains issue481 owned comment8036312209. Root continues actual12-16 mathematics; semantic handles the concrete26 metadata repair and then R5; frontier reviews the repair and the two complete new leaves; runtime integrates/observes native runs. Do not repeat accepted foundations, original archives or already completed scalar diagnostics. Continue from the actual sources and explicit pending arguments saved here.
+All actual source packets, historical siblings, scalar diagnostics and original scoped-auditor evidence are saved. Source-only work stays outside the verified build. Preserve original W20/scalarT240, independent b=0/80/160, SAME full rows/carries and239-to0. Runtime owns sole original native outcome/log/artifact custody.
