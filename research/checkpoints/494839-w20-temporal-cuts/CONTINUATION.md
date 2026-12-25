@@ -1,29 +1,21 @@
-# CP104 — initial original N14 carry supplied from phase27
+# CP105 continuation
 
 P196 和 original196 remain UNRESOLVED.
 
-Two new mathematical modules compile on their first attempts. Nine public theorems: four finite zero-axiom lemmas 和 five actual-row standard3 theorems. Three separately labeled exploratory Lean probes retain the original calculations; they are not counted as proved results. Exact source, object, logs, harnesses 和 full types are retained.
+Latest mathematical delta: three root modules 和 two frontier modules passed qualified local Lean. They add18 public theorems (8 finite zero-axiom,10 actual standard-three-axiom) plus4 private linear helpers. Original objects, sources, logs, harnesses, 和 both failed histories are preserved. No old proof compile/replay or accepted-count change.
 
-## New main implication
+## Actual frontier
 
-`Terminal21FourteenPhase27Guard.caps_phase20_low_fourteen_phase27_zero_carries`
+The SAME Q22 prefix [18,11,6,13,16,15,9,7,9,9], width>=10, 和 Q36[4]=15 force H22(10)=0 和 Q23take10=[16,11,8,10,11,13,5,17,16,18]. The alternative high-carry branch first forces H23(10)=0 by the existing physical stationary-nine theorem, then Q24take10=[14,3,18,1,4,7,12,15,15,9]. New actual forward blocks give Q28take8 ending10/11, Q32take6=[18,1,2,0,7,1], 和 5<=Q36[4]<=8, contradicting15. No phase27/31 filter is needed for this exclusion.
 
-Original R5/LOW, Q20[8]=15, Q21[8]=14, width≥12, 和 Q27[6]≠10 imply H21(9)=H21(10)=0.
+The Q22 prefix ending17 is a separate active component assigned to semantic_review. Its focused computation excludes15; its actual-row theorem must pass before composition with CP104's two-case phase20-to22 theorem. ActualPrefixForward generic adapter has passed; source833866648ac7576893da7d2960736e2f97e4bd41. Do not rerun the earlier census.
 
-The existing A3 hypothesis Q27[6]=2 meets the guard. This supplies the initial zero carry through a smaller direct actual-edge proof, without relying on uncompiled general A3 supplier b4a20dd0.
+The E15/Z9 moving-output8 source now forces the phase16 twelfth source0, or the physical9 corner with its correlated carries. E6 depth13 separately gives the complete permitted Q17[11]/H17(12) corners under explicit H21(9)=0; both original Q20[10] arms remain. The later phase27 guard can supply that initial zero carry when its premise is present.
 
-Its actual high-carry obstruction is stronger: width≥10, Q20take10=[12,15,9,3,3,14,2,16,15,8], H21(9)=1 force Q25take7=[8,12,10,5,11,10,8] 和 Q27take7=[14,13,6,4,6,4,10].
+## Native custody
 
-The other new module propagates the original zero-carry result to exact ten-entry prefixes at21 和22: Q20[10]=0 gives Q21[9]=8,Q22[9]=17; Q20[10]=1or10 gives Q21[9]=9,Q22[9]=9. Full prefixes appear in MATH_RESULTS.json.
+Next8 exact ready/hash childf1672fb9dffc930eb4d101c0a3d14687264724b1 is activated on ci/494839-w23-after34-next8, after closed final peer4887f9f. Only the two reviewed fields changed; full committed text 和 nonforce ref readback passed. No duplicate dispatch. runtime_setup alone owns original resulting logs/artifacts. Scope remains5 reused objects,3 fresh builds,8 first official replays,97 mandatory cases, ledger6639->6647 only on success.
 
-## Exact verification status
+Fresh4's original four replays/audits 和 one new build passed; its sole compact inner pass is authenticated in59a73cfd/60180f16. Permanent custody 和 catalog-only completion remain active. Do not repeat those successful proofs.
 
-First unchanged local successful compile times: forward prefix6.698421376s; phase27 guard6.454700618s. Original proof objects total660,256B. Three probe objects total52,752B. No old proof recompilation/replay. No sorry, admit, custom/unjustified axioms, or native_decide. Complete local distribution provenance remains qualified as documented in CP103; no canonical project counts are advanced.
-
-The E15 two-source peer is closed with100source/API/metadata checks, review3226ef53/comparison87d8f6c3. CP103 coherent peer is closing. CP104 source peer is pending.
-
-## Active work after saving
-
-Semantic explores new Q22 prefixes through actual phases22..36 with original A3 filters Q27[6]=2,Q31take5=[8,10,10,9,13],Q36[4]=15. This is a new forward restriction, distinct from the retained original16..20census. Frontier extends the E6 depth13 actual source. Root integrates the smaller carry supplier. Runtime completes native successful-evidence custody 和 catalog-only recovery without repeating successful proofs.
-
-These results do not yet exclude every cap, prove a seed196 entry theorem, or decide P196.
+All checkpoint Lean source copies use .lean.txt outside the verified source tree. Restore the suffix for compilation. Shared-library provenance remains qualified; official canonical acceptance is separate. Global seed196 entry 和 the overall conjecture remain unresolved.
