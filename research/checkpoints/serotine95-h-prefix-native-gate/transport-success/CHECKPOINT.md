@@ -1,0 +1,11 @@
+# Original accepted H2 custody: inactive exact-case preparation
+
+Original H2 run51787566354/job160101142417 at62a4d58607a1311879f64b13ce9e104aea99827f accepted P196.Direct196Overflow.HPrefixFourteenRoom with two endpoints 和 three strict native stages. The original4477-byte source 和1120-byte expanded audit are copied unchanged. Its230392-byte object has SHA2569ed7879514d2d16a54170ff2657ced1d37867e2b7c838875a37cea6befa440a9. This preparation does not rerun the accepted theorem or provider proofs.
+
+The fixed direct evidenceZIP17849860811 contains8718045 bytes, SHA25650dbf39fc5a32b12e1e01ce0982a1ba5767aa6d743197c0adbd0c4636d40eb46. The original native branch is research/serotine95-h-prefix-native-reviewed-20261224; archival execution uses research/serotine95-h2-custody-20261224. These identities remain separate. The completed original H2 workflow is retired in preparation BASE9a175c5c461ba5c6ae0f746e984ece55d538086c.
+
+The successful Final2 archival route is adapted by exactly9 controller/1 hook/11 workflow case substitutions, fully reversible. All12 protected top-level definitions 和15 Export methods are byte-identical; the other three methods change only temporary label, historical branch literal, or original-run commit message. Every cap, ZIP/member check, credential-isolated single download, exact activation guard 和 nonforce expected-head ref guard is retained. No large-object adapter is needed.
+
+96 actual author checks pass. The unchanged Python fixtures remain pending runtime execution; their prior shape is6accepted/32rejected. The fresh bounded coordination read inspected87 latest Issue481 comments plus both root-owned coordination comments; no competing original H2 custody claim was found in that set. Direct1968066563772 explicitly retained root95 ownership.
+
+Status:UNFROZEN. Root review 和 activation parent remain null. Only this separate preparation branch is written; no active workflow, artifact payload, original validator, native command, or root-owned ref mutation occurred. The actual artifact member count, original member/Git bindings 和 reusable descriptor remain pending one authentic transport followed by independent intake. Complete acceptance, original collector, exact full types, controls, delta 和 original baseline review are retained here.
