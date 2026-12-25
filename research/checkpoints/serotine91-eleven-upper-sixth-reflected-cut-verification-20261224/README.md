@@ -1,7 +1,7 @@
-# Upper sixth reflected carry: isolated verification packet
+# Upper sixth reflected carry: R1 verification packet
 
-The frozen 0b6a source proves two exact statements: the admissible inward-induction carry lemma and its SAME-current actual196 upper-sixth endpoint consequence. Both full imported types are audited. The independent source/API review is preserved unchanged.
+This successor binds the independently reviewed source62ae4731d1d837eb6f66bd482245953436ff39a7. The only proof change explicitly unfolds carry(q,6) before simplifying q5=9 and carry(q,5)=0. Both public types and the complete two-example audit remain byte-identical.
 
-The sole project import is the genuinely accepted ElevenIncomingSixthCorridor. Its original12 context and all15 original descriptors are copied exactly, then its source/object are restored without prior compilation or replay. The resulting import union has13 old modules and closure14 including this target. The original Support mixed-stage histories remain unchanged.
+The original51c6c76234773b67d872191c725ca4eace589e78 attempt remains failed: one compile process, zero accepted modules, no object, replay or audit. Its complete independent failure ledger and all five original publication/result/receipt/log identities are retained under original-intakes and history/original-failure. The original source and source review remain preserved separately.
 
-The accepted a9e2 verification harness is retained through bounded literal substitutions and one copy-only parent adapter. Thirteen inherited preparer functions, native1015, runtime, helpers, limits and original receipt validators are byte-identical. The target receives exactly one strict compilation, one SAME-object official replay and one imported full-type/axiom audit when root activates the independently reviewed workflow. Author native and activating ref actions remain zero.
+Only the two target identity literals in prepare_packet.py change. Driver, publisher, copy-only parent adapters, original thirteen dependency identities, runtime, resource limits, and the1015-byte native-stage block remain unchanged. The workflow changes only its payload-manifest pin. Root owns activation after independent narrow controller review. No proof process or ref mutation occurred during preparation.
