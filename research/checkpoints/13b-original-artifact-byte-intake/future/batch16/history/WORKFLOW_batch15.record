@@ -1,0 +1,46 @@
+name: 13b preserve one pinned CountReturn failed original artifact
+on:
+  push:
+    branches: [maintenance/13b-original-artifact-intake-20261223-15]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: 13b-original-artifact-intake-batch15
+  cancel-in-progress: false
+jobs:
+  original-byte-intake:
+    if: github.event_name == 'push' && github.event.created == true && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact data-only collector source
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          base = Path("research/checkpoints/13b-original-artifact-byte-intake/future/batch15/")
+          pins = [["count_return_failed01","180c3b02acc13046d5330ad76ff81b8885ee7b3b42fed800890b67f75120958e"]]
+          for tag, intent_sha in pins:
+              root = base / tag
+              assert hashlib.sha256((root / "intake.py").read_bytes()).hexdigest() == "baa9b38687de0f503c1a64a913e361d8d28c72716b9216e139b721aeab9cb66a"
+              assert hashlib.sha256((root / "INTENT.json").read_bytes()).hexdigest() == intent_sha
+              ast.parse((root / "intake.py").read_text())
+          PY
+      - name: Preserve exact original bytes count_return_failed01
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_INTENT_SHA256: 180c3b02acc13046d5330ad76ff81b8885ee7b3b42fed800890b67f75120958e
+        run: python3 research/checkpoints/13b-original-artifact-byte-intake/future/batch15/count_return_failed01/intake.py
+      - name: Retain original bytes and partial publication journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 13b-original-byte-intake15-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/13b-original-byte-intake
+          if-no-files-found: warn
+          retention-days: 30
