@@ -3,6 +3,8 @@ import P196.UniformCapLeftTailDynamics.RootEightPhaseThirtyEightPhysical
 import P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyEightPhysical
 import P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenEnds
 import P196.UniformCapLeftTailDynamics.DomainCertificate
+import P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenPenultimate
+import Lean.PrivateName
 
 /-! Pair the existing phase33/34 last-cell domains with the actual preceding
 carry, then pull that pair through the same phase32 interior word. -/
@@ -15,6 +17,11 @@ set_option autoImplicit false
 set_option Elab.async false
 set_option maxRecDepth 10000
 set_option maxHeartbeats 5000000
+
+macro "phase33_aligned_previous_inverse" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenPenultimate
+    `UniformCapLeftTailDynamics.PhaseFourteenPenultimate.aligned_previous_inverse))
 
 abbrev PhaseThirtyThreeTerminalPair (a b : Nat) : Prop :=
   (a=12 ∧ b=0) ∨ (a=16 ∧ b=1)
@@ -139,44 +146,34 @@ theorem phase32_interior_terminal_pullback
     · exact Or.inr h16.1
   have hpre := interior_last_preimage (Y.getLastD 0) (exitCarry Y.dropLast 1)
     c (A.getLastD 0) hy hg hc hlast ha
-  have hy9 : Y.getLastD 0≠9 := by
-    rcases hpre with ⟨_,h4|h13⟩|⟨_,h8|h17⟩ <;> omega
-  have hlinear : Y.getLastD 0+20*c=2*X.getLastD 0+exitCarry X.dropLast 0 := by
-    by_cases h0 : c=0
-    · have hx10 : X.getLastD 0<10 := by omega
-      have hxb10 : X.getLastD 0+exitCarry X.dropLast 0<10 := by omega
-      rw [Nat.mod_eq_of_lt hxb10,Nat.mod_eq_of_lt hx10] at halign
-      omega
-    · have h1 : c=1 := by omega
-      have hx9 : 9≤X.getLastD 0 := by omega
-      by_cases heq9 : X.getLastD 0=9
-      · have hb1 : exitCarry X.dropLast 0=1 := by omega
-        have hyis9 : Y.getLastD 0=9 := by
-          simpa only [heq9,hb1,Nat.reduceAdd,Nat.reduceMod] using halign
-        exact False.elim (hy9 hyis9)
-      · have hx10 : 10≤X.getLastD 0 := by omega
-        have hm : X.getLastD 0%10=X.getLastD 0-10 := by omega
-        have hmb : (X.getLastD 0+exitCarry X.dropLast 0)%10=
-            X.getLastD 0+exitCarry X.dropLast 0-10 := by omega
-        rw [hm,hmb] at halign
-        omega
+  have hc01 : c=0 ∨ c=1 := by omega
   rcases hpair with ⟨ha12,hb0⟩|⟨ha16,hb1⟩
   · have hys : Y.getLastD 0=4 ∨ Y.getLastD 0=13 := by
       rcases hpre with ⟨_,hs⟩|⟨ha16,_⟩
       · exact hs
       · omega
+    have hv : (X.getLastD 0+exitCarry X.dropLast 0)%10+X.getLastD 0%10=4 ∨
+        (X.getLastD 0+exitCarry X.dropLast 0)%10+X.getLastD 0%10=4+9 := by
+      rcases hys with h4|h13
+      · exact Or.inl (halign.symm.trans h4)
+      · exact Or.inr (halign.symm.trans h13)
+    have hi := phase33_aligned_previous_inverse (X.getLastD 0)
+      (exitCarry X.dropLast 0) c 4 hx hb hc01 (Or.inl rfl) hXq hv
     refine Or.inl ⟨ha12,hb0,?_⟩
-    rcases hys with h4|h13
-    · exact Or.inl ⟨by omega,by omega⟩
-    · exact Or.inr ⟨by omega,by omega⟩
+    simpa only [Nat.reduceDiv,Nat.reduceAdd] using hi
   · have hys : Y.getLastD 0=8 ∨ Y.getLastD 0=17 := by
       rcases hpre with ⟨ha12,_⟩|⟨_,hs⟩
       · omega
       · exact hs
+    have hv : (X.getLastD 0+exitCarry X.dropLast 0)%10+X.getLastD 0%10=8 ∨
+        (X.getLastD 0+exitCarry X.dropLast 0)%10+X.getLastD 0%10=8+9 := by
+      rcases hys with h8|h17
+      · exact Or.inl (halign.symm.trans h8)
+      · exact Or.inr (halign.symm.trans h17)
+    have hi := phase33_aligned_previous_inverse (X.getLastD 0)
+      (exitCarry X.dropLast 0) c 8 hx hb hc01 (Or.inr rfl) hXq hv
     refine Or.inr ⟨ha16,hb1,?_⟩
-    rcases hys with h8|h17
-    · exact Or.inl ⟨by omega,by omega⟩
-    · exact Or.inr ⟨by omega,by omega⟩
+    simpa only [Nat.reduceDiv,Nat.reduceAdd] using hi
 
 #print axioms phase33_aligned_terminal_pair
 #print axioms returning_phase33_terminal_pair
