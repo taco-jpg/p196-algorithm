@@ -1,0 +1,168 @@
+--- mirrored_nongrowth_three_tail_hosted/controller.py
++++ mirrored_nongrowth_three_tail_repair1_held/controller.py
+@@ -23,6 +23,8 @@
+ SUPPORT_KEYS = {"P196.Actual196NongrowthAdjacency.OuterElevenSupport":"438c4ad9dd302e09a05ea9dab08ab6c6a4dd080f44643535e9dd3cd669e87449","P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix":"ca4741a42e6b873391298588f88a3cf6fcbb4bc64081b2326509496b0daa4da3","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction":"f6bfa0ed8501ca1a0ae8cf7c14e50037993b3546423deef0e2d52b317625b0a9","P196.Foundations.LychrelDigitSums":"24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"}
+ SUPPORT_EVIDENCE_PINS = {"support_evidence/ImportedAudit.lean.txt":"79f9aca573661196231d6c04ceb445240d69650013be2fdd9099ab17f0447ba4","support_evidence/SHA256SUMS.json":"60a11122a9501e4ad8a7dcb140b22571459a5a16143f2df1b8c761bf5b06c4dd","support_evidence/acceptance.json":"f9663e02fbb5faccaa930a6144fb36be4300d88eb4bd41441a216c9490e5ab17","support_evidence/accepted_carrier_handoff.json":"5af9a41f87bc5f73f08e5f9d27532585000c767e3065244348155ee55d0c7453","support_evidence/archive_selection.json":"43e4190ac946c6bdce7b0f4d5495821c74123b0d700194549687543947ab4422","support_evidence/dependency-acceptance.json":"0a1fc50f1110f901b99440817f3a845f1ac7154668100ce66dde0ff56f510aad","support_evidence/four_pair_delta.json":"2e20f75eaa0e7854ec956b086126c8ef6d146521894801c03da7eb5daf9f603d","support_evidence/import-intake.json":"b065b82664799f8299272a4bb8c719f5732e7e52f1ba39d3959a211418cdc77b","support_evidence/incoming-acceptance.json":"cfc0e597a13413d718897de4652330d61aaa734f36808ca5b48c87a0a9f833e9","support_evidence/official-checker-identity.json":"9f0dffdd8cecd078af1e276a6c65b762d85e9715b9be7ca996847e9983407dcf","support_evidence/prebuilt-progress.json":"6d38c7fa73fee500afc615d66dae2d168e43e1bd14e9b9a9e65044ba83b3adce","support_evidence/verification.json":"0877455831ab1b4665bee71b770a8cda46c10f282ed747e2bceb8bbd342f16a3","support_evidence/original_verify.py.txt":"825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"}
+ 
++FOUNDATION_EVIDENCE_PINS = {'foundation_evidence/independent_review.json': '46a33894b36cd1358310440aac36117157820d70407d5c6d1c5e353b0eccfbf0', 'foundation_evidence/kernel-replay-ok.json': '5bfeef6ca0a1637578a6caf939224301fd450e5e626313f63ac3121ccde78d09', 'foundation_evidence/lean/P196/Foundations/LychrelDigitSums.lean': 'ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57', 'foundation_evidence/lean/P196/Foundations/LychrelDigitSums.trace': '9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea', 'foundation_evidence/lean/lean-toolchain': '55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea', 'foundation_evidence/manifest.json': '15bf3c147a4502a6e533c18ecfb3e73bf8c775b5ba72e84f059cc15e1bcc3bf1', 'foundation_evidence/native_replay_ledger_binding.json': '2282659c4ea2c7ca21fb07786578bb902efb135052998daccf70fa40b873e758', 'foundation_evidence/original_92af_verification.json': '8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d', 'foundation_evidence/original_incoming_only_ledger.json': 'b2f3bf6a3a48d9f00bc5d783cc8b966ac3ccad65f7a384a9d81942cea8c67a00', 'foundation_evidence/original_recovery_receipt.json': '8a52a2fa64973206f43828c9ffae7ab92604f022b3a58b04e5a42234aa424bcd', 'foundation_evidence/verification.json': 'b0d7eb17c7a4ec0ab2b81cf290c934ccad78d5034703c3799f5c6962500c7b81'}
++
+ class MirroredNongrowthThreeTailGate(reviewed.Gate):
+     def frozen_json(self, name):
+         data = self.packet_file(name).read_bytes()
+@@ -53,6 +55,7 @@
+         require(self.p['dependency_compilations']==self.p['dependency_replays']==0, 'no dependency proof actions')
+         self.validate_accepted_context()
+         self.validate_support_acceptance()
++        self.validate_foundation_original_acceptance()
+         self.sources={}
+         audit_spec=self.frozen_json('intended_types.json')
+         require(list(audit_spec['modules'])==MODULES, 'ordered full intended-type audit specifications')
+@@ -284,6 +287,117 @@
+             'transport_preparation_limitation':'Normal fetch_file encoding=base64 returned Transport closed twice; no archive bytes recovered locally',
+             'qualification':handoff['qualifications']}
+ 
++    def validate_foundation_original_acceptance(self):
++        transport=self.frozen_json('foundation_original_transport.json')
++        require(file_sha(self.packet_file('foundation_original_transport.json'))==
++                self.p['foundation_original_transport_sha256'], 'exact original Foundation evidence transport')
++        require(transport['schema']=='p196-r62-original-foundation-A6-and-92af-binding-v1' and
++                transport['new_native_calls']==0 and not transport['original_records_rewritten'],
++                'original Foundation acceptance is reused without a new proof action')
++        for name,h in FOUNDATION_EVIDENCE_PINS.items():
++            data=self.packet_file(name).read_bytes(); entry=transport['files'][name]
++            require(digest(data)==h==entry['sha256'] and len(data)==entry['bytes'] and
++                    hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()==entry['git_blob'],
++                    'exact original Foundation evidence bytes and Git identity')
++        foundation='P196.Foundations.LychrelDigitSums'
++        incoming='P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix'
++        ledger=self.frozen_json('foundation_evidence/kernel-replay-ok.json')
++        binding=self.frozen_json('foundation_evidence/native_replay_ledger_binding.json')
++        manifest=self.frozen_json('foundation_evidence/manifest.json')
++        report=self.frozen_json('foundation_evidence/verification.json')
++        original=self.frozen_json('foundation_evidence/original_92af_verification.json')
++        recovery=self.frozen_json('foundation_evidence/original_recovery_receipt.json')
++        toolchain=self.packet_file('foundation_evidence/lean/lean-toolchain').read_bytes()
++        require(toolchain.decode().strip()==self.p['toolchain'] and len(ledger)==6981 and
++                ledger[foundation]==SUPPORT_KEYS[foundation], 'genuine original A6 Foundation ledger entry')
++        require(binding=={
++            'accepted_selected_modules':16,'entries_created_or_modified':False,
++            'ledger_sha256':'5bfeef6ca0a1637578a6caf939224301fd450e5e626313f63ac3121ccde78d09',
++            'report_sha256':'b0d7eb17c7a4ec0ab2b81cf290c934ccad78d5034703c3799f5c6962500c7b81',
++            'run_id':'51635700482','source_commit':'b22aec9e3fb24a372f956535e3ce1804ea1648ae',
++            'status':'EXACT_OFFICIAL_LEDGER_COPY'}, 'unchanged original A6 ledger/report binding')
++        require(report['status']=='passed' and not report['errors'] and
++                report['source_commit']==binding['source_commit'] and
++                report['toolchain']==self.p['toolchain'] and
++                report['compiler_version']==self.p['compiler_version'] and
++                report['verification_script_sha256']==
++                '825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9',
++                'original A6 report identity and unchanged canonical verifier')
++        selected=report['phases']['kernel_replay']
++        require(selected['status']=='passed' and not selected['errors'] and
++                selected['module_count']==16 and selected['requested_replay_count']==15 and
++                selected['accepted_unchanged_count']==1 and selected['incomplete_count']==0 and
++                len(selected['accepted_module_keys'])==16 and
++                all(ledger[m]==key for m,key in selected['accepted_module_keys'].items()) and
++                foundation not in selected['accepted_module_keys'] and
++                foundation not in report['requested_build_modules'],
++                'A6 selected sixteen remain distinct from inherited Foundation acceptance')
++        require(original['status']=='passed' and original['mode']=='full' and not original['errors'] and
++                original['source_commit']=='92af573a93dc23479019fd189ca711318fb086a1' and
++                original['toolchain']==self.p['toolchain'] and
++                original['compiler_version']==self.p['compiler_version'] and
++                original['verification_script_sha256']==report['verification_script_sha256'] and
++                foundation in original['requested_build_modules'] and
++                all(original['phases'][p]['status']=='passed' for p in ['rules','build','kernel_replay','axioms']),
++                'genuine original full report explicitly selected Foundation')
++        original_replay=original['phases']['kernel_replay']
++        require(not original_replay['errors'] and original_replay['incomplete_count']==0 and
++                original_replay['module_count']==6784 and original_replay['requested_replay_count']==463 and
++                original_replay['accepted_unchanged_count']==6321 and
++                original_replay['accepted_module_keys'][foundation]==ledger[foundation],
++                'original 92af accepted Foundation key, without claiming its replay was fresh in that run')
++        require(manifest['source_commit']==manifest['github_sha']==manifest['report_source_commit']==binding['source_commit'] and
++                manifest['run_id']==binding['run_id'] and manifest['run_attempt']=='1' and
++                manifest['gate_status']==manifest['reported_gate_status']=='passed' and
++                manifest['report_sha256']==binding['report_sha256'] and
++                manifest['toolchain']==self.p['toolchain'] and
++                manifest['toolchain_file_sha256']==digest(toolchain), 'original A6 manifest identity')
++        candidates=[r for r in manifest['modules'] if r['module']==foundation]
++        require(len(candidates)==1, 'exactly one original Foundation manifest record')
++        old=candidates[0]; row=self.context_rows[foundation]
++        require(old['computed_kernel_key']==row['accepted_key']==ledger[foundation] and
++                old['current_gate_kernel_acceptance'] is False and old['selected_by_report'] is False and
++                old['reported_kernel_key'] is None and old['fresh_replay_status']=='not_claimed' and
++                old['verification_status']=='present_unselected_cache_object' and
++                old['source_matches_report'] is True and old['imports']==row['imports']==[],
++                'preserve original unselected A6 cache qualification')
++        files={x['path']:x for x in old['files']}
++        for kind, suffix in [('lean','.lean'),('olean','.olean'),('trace','.trace')]:
++            path='lean/P196/Foundations/LychrelDigitSums'+suffix
++            require(files[path]=={'path':path,'bytes':row[kind]['bytes'],'sha256':row[kind]['sha256']},
++                    'A6 and Support exact Foundation source/object/trace identities agree')
++        require(report['source_modules_sha256'][foundation]==original['source_modules_sha256'][foundation]==
++                old['source_sha256']==row['lean']['sha256'] and old['olean_sha256']==row['olean']['sha256'],
++                'both original reports bind the same Foundation source and object identity')
++        require(self.packet_file('foundation_evidence/lean/P196/Foundations/LychrelDigitSums.lean').read_bytes()==
++                self.packet_file(row['source_file']).read_bytes() and
++                file_sha(self.packet_file('foundation_evidence/lean/P196/Foundations/LychrelDigitSums.trace'))==
++                row['trace']['sha256'], 'exact original A6 source and trace retained')
++        require(recovery['actual_run']==51635700482 and recovery['artifact_id']==17788453198 and
++                recovery['archive_sha256']=='a7431d38d9f5f0aebbcb41a44ada8553a16804954890d4e4ab02ab96664376a1' and
++                recovery['archive_bytes']==22153212 and recovery['archive_members']==426 and
++                recovery['computed_original_object_trace_key']==recovery['foundation_original_ledger_key']==ledger[foundation] and
++                recovery['foundation_is_fresh_target_of_A6'] is False and
++                recovery['new_native_calls']==recovery['new_mathematical_credit']==0 and
++                recovery['original_ledger_rewritten'] is False, 'data-only exact original A6 artifact recovery')
++        one_target=self.packet_file('foundation_evidence/original_incoming_only_ledger.json').read_bytes()
++        require(digest(one_target)==self.support_sums['original-kernel-replay-ok.json']['sha256'] and
++                len(one_target)==self.support_sums['original-kernel-replay-ok.json']['bytes'] and
++                json.loads(one_target)=={incoming:SUPPORT_KEYS[incoming]},
++                'original Incoming ledger remains one-target evidence without a Foundation insertion')
++        self.foundation_original_key=ledger[foundation]
++        self.report['support_input_reuse'].update(
++            foundation_original_key_and_ledger_reference_only=False,
++            foundation_acceptance={
++                'status':'ORIGINAL_92AF_REPORT_AND_INHERITED_A6_LEDGER_BOUND',
++                'original_report_source':'92af573a93dc23479019fd189ca711318fb086a1',
++                'original_report_sha256':digest(self.packet_file('foundation_evidence/original_92af_verification.json').read_bytes()),
++                'A6_run':51635700482,'A6_source':binding['source_commit'],
++                'A6_ledger_sha256':binding['ledger_sha256'],'key':ledger[foundation],
++                'fresh_replay_in_A6_claimed':False,'fresh_replay_in_92af_claimed':False,
++                'new_native_actions':0,'original_ledgers_rewritten':False})
++        self.save()
++
+     def restore_support_inputs(self):
+         archive=self.fetch_blob(SUPPORT_ARCHIVE,'original immutable Support evidence archive')
+         archive_path=self.work/'original_support_actual_evidence.tar.gz'
+@@ -321,8 +435,18 @@
+         support='P196.Actual196NongrowthAdjacency.OuterElevenSupport'
+         original_ledger=json.loads(captured['original-kernel-replay-ok.json'])
+         actual_ledger=json.loads(captured['actual-kernel-replay-ok.json'])
+-        require(original_ledger[foundation]==SUPPORT_KEYS[foundation] and
+-                actual_ledger[support]==SUPPORT_KEYS[support], 'original and later actual accepted ledgers')
++        incoming='P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix'
++        require(captured['original-kernel-replay-ok.json']==
++                self.packet_file('foundation_evidence/original_incoming_only_ledger.json').read_bytes() and
++                original_ledger=={incoming:SUPPORT_KEYS[incoming]} and
++                actual_ledger[support]==SUPPORT_KEYS[support],
++                'original Incoming-only ledger and later actual Support ledger retain distinct scopes')
++        foundation_row=self.context_rows[foundation]
++        require(captured[foundation_row['lean']['archive_member']]==
++                self.packet_file('foundation_evidence/lean/P196/Foundations/LychrelDigitSums.lean').read_bytes() and
++                captured[foundation_row['trace']['member']]==
++                self.packet_file('foundation_evidence/lean/P196/Foundations/LychrelDigitSums.trace').read_bytes(),
++                'Support materialization retains exact original A6 Foundation source and trace')
+         original_keys={}
+         for module in self.dependency_order:
+             row=self.rows[module]
+@@ -335,6 +459,9 @@
+             h=hashlib.sha256(self.p['toolchain'].strip().encode());h.update(obj);h.update(trace)
+             require(h.hexdigest()==row['accepted_key']==SUPPORT_KEYS[module],
+                     'original accepted replay key from exact old object and trace; no replay')
++            if module==foundation:
++                require(h.hexdigest()==self.foundation_original_key,
++                        'restored Foundation object and trace match original92af/A6 acceptance')
+             original_keys[module]=h.hexdigest()
+             self.save_dependency_file(row['lean'],source)
+             self.save_dependency_file(row['olean'],obj)
