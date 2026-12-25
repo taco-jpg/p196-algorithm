@@ -204,6 +204,15 @@ def read_selected(zf, inventory, prefix, index, config):
             require(expected is not None and len(raw) == expected["bytes"]
                     and digest(raw) == expected["sha256"], "INDEX_MEMBER_IDENTITY")
         selected[relative] = raw
+    missing_required = sorted(set(config["required_members"]) - set(selected))
+    if missing_required:
+        emit({"type": "REQUIRED_MEMBER_DIAGNOSTIC",
+              "missing_required": [name[:512] for name in missing_required[:128]],
+              "missing_required_count": len(missing_required),
+              "present_selected": [name[:512] for name in sorted(selected)[:128]],
+              "present_selected_count": len(selected),
+              "diagnostic_name_limit": 128, "diagnostic_name_characters": 512,
+              "proof_acceptance_claimed_here": False})
     require(set(config["required_members"]) <= set(selected), "REQUIRED_MEMBER_ABSENT")
     for relative, expected in config["input_pins"].items():
         require(relative in selected, "INPUT_COPY_ABSENT")
