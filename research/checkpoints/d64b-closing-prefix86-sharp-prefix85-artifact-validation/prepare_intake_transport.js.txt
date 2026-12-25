@@ -1,0 +1,45 @@
+function prepareSharp85IntakeTransport(i,c,H,S) {
+ const id=raw=>{const bytes=unescape(encodeURIComponent(raw)).length;return {bytes,sha256:H(raw),git_blob:S("blob "+bytes+"\0"+raw)};};
+ const enc=o=>JSON.stringify(o,null,2)+"\n",ledgers={...c.ledgers};
+ const edit=(name,old,es)=>{let raw=old,rows=[];for(const [from,to,wanted]of es){const count=raw.split(from).length-1;if(!count||(wanted!==undefined&&count!==wanted))throw Error(name+" edit "+from.slice(0,90));raw=raw.split(from).join(to);rows.push({from,to,count});}let inverse=raw;for(const e of [...rows].reverse()){if(inverse.split(e.to).length-1!==e.count)throw Error(name+" inverse "+e.to.slice(0,90));inverse=inverse.split(e.to).join(e.from);}if(inverse!==old)throw Error(name+" inverse bytes");ledgers[name]={template:id(old),successor:id(raw),edits:rows,exact_forward:true,exact_inverse:true};return raw;};
+ const m=i.manifest,t=i.template_contract,selected=c.contract.expected_selected_modules_sorted,oldLane="d64b-closing-prefix86-phases7273";
+ const required=["preflight.json","verification.json","source_bound_receipt.json","verification_exit_code.txt","kernel-replay-ok.json","kernel-replay-before.json","control/manifest.json","control/source_closure.json",...Object.keys(m.registry_fragments).map(p=>"source/"+p),...selected.flatMap(n=>["lake_traces/"+n+".trace","source/"+m.modules[n].path])];
+ const oldRequired=i.templates.transport.match(/required = \{[\s\S]*?\n\}\nuncompressed_bytes = 0/)[0];
+ const newRequired="required = {\n"+required.map(x=>"    "+JSON.stringify(x)+",").join("\n")+"\n}\nuncompressed_bytes = 0";
+ const transport=edit("transport",i.templates.transport,[
+ ["Prefix86 phases72/73 artifact","Prefix86 Sharp+85 artifact",1],
+ [oldLane,i.lane],
+ ["p196-prefix86-phases7273","p196-prefix86-sharp85",3],
+ [t.canonical_source,i.source_commit],[t.canonical_tree,i.source_tree],
+ [String(t.canonical_run),String(i.run_id)],[String(t.canonical_job),String(i.job_id)],[String(t.canonical_artifact),String(i.artifact.id)],
+ [String(t.archive_bytes),String(i.artifact.size_in_bytes)],
+ [t.archive_sha256,c.contract.archive_sha256],
+ [t.input_pins["exact_artifact/verification.json"],c.contract.input_pins["exact_artifact/verification.json"]],
+ [t.input_pins["exact_artifact/source_bound_receipt.json"],c.contract.input_pins["exact_artifact/source_bound_receipt.json"]],
+ [id(enc(t)).sha256,c.contract_identity.sha256],
+ [i.template_identities.validator.sha256,c.validator_identity.sha256,1],
+ [i.template_identities.launcher.sha256,c.launcher_identity.sha256,1],
+ [t.delivery.sha256,c.delivery_identity.sha256,1],
+ ["== (93, 84, 9, 3, 6, 11)","== (95, 93, 2, 2, 0, 8)",1],
+ [oldRequired,newRequired,1],
+ ["contract['expected_archive_member_count'] == 130","contract['expected_archive_member_count'] == 86",1],
+ ["contract['expected_receipt_file_count'] == 114","contract['expected_receipt_file_count'] == 70",1],
+ ["assert gate['fresh_official_replays'] == 3 and gate['accepted_unchanged_official_replays'] == 6","assert gate['fresh_official_replays'] == 2 and gate['accepted_unchanged_official_replays'] == 0",1],
+ ["assert gate['endpoints_audited'] == 11 and gate['closure_source_byte_bindings_checked'] == 93","assert gate['endpoints_audited'] == 8 and gate['closure_source_byte_bindings_checked'] == 95",1],
+ ["assert gate['fresh_selected_modules'] == contract['required_fresh_modules']","assert gate['fresh_selected_modules'] == sorted(contract['required_fresh_modules'])",1],
+ ["assert len(gate['accepted_unchanged_selected_modules']) == 6","assert len(gate['accepted_unchanged_selected_modules']) == 0",1]
+ ]);
+ const ti=id(transport),workflow=edit("workflow",i.templates.workflow,[[oldLane,i.lane],[i.template_identities.transport.sha256,ti.sha256,1]]);
+ const workflows=i.prior_workflows.map(r=>({...r,new_branch_triggered:false}));
+ workflows.push({path:i.canonical_workflow_path,...id(i.canonical_workflow_raw),push_branches:[i.canonical_branch],new_branch_triggered:false,body:i.canonical_workflow_raw});
+ if(workflows.length!==34)throw Error("workflow count");
+ for(const r of workflows){if(id(r.body).git_blob!==r.git_blob)throw Error("workflow identity "+r.path);const match=r.body.match(/\n\s+push:\n\s+branches:\s*\[([^\]]+)\]/);if(!match)throw Error("nonliteral workflow "+r.path);const parsed=match[1].split(",").map(x=>x.trim().replace(/^['"]|['"]$/g,""));if(JSON.stringify(parsed)!==JSON.stringify(r.push_branches)||parsed.some(b=>/[*?![\]]/.test(b)||b===i.intake_branch))throw Error("workflow trigger "+r.path);}
+ const isolation={schema:"p196-sharp85-intake-existing-workflow-isolation-v1",source_commit:i.source_commit,source_tree:i.source_tree,branch:i.intake_branch,workflow_count:34,new_branch_trigger_count:0,workflows,evidence:"All33 inherited other workflows plus the actual successful Sharp85 canonical workflow exclude the intake branch. Exact actual tree identity comparison is required before activation.",compiler_invocations:0,original_queries:0};
+ const files={},C=i.intake_control,add=(path,body)=>{if(path in files)throw Error("duplicate "+path);files[path]={body,...id(body)};};
+ add(i.workflow_path,workflow);add(C+"/validate_artifact.py",c.validator);add(C+"/run_validator_once.py",c.launcher);add(C+"/run_intake.py",transport);add(C+"/input_contract.json",c.contract_raw);add(C+"/delivery.json",c.delivery_raw);add(C+"/exact_template_transformations.json",enc(ledgers));add(C+"/canonical_delivery_binding.json",i.canonical_outcome_raw);add(C+"/existing_workflow_isolation.json",enc(isolation));add(C+"/canonical_controls_review.json",i.canonical_controls_review_raw);
+ for(const[k,body]of Object.entries(i.templates))add(C+"/history/phases7273_"+({validator:"validate_artifact.py.txt",launcher:"run_validator_once.py.txt",transport:"run_intake.py.txt",workflow:"workflow.yml.txt"}[k]),body);
+ for(const[n,body]of Object.entries(i.template_acceptance_raw))add(C+"/history/phases7273_"+n,body);
+ const preparation={schema:"p196-sharp85-first-remote-owner-intake-preparation-v1",status:"INERT_INDEPENDENT_CONTROLS_REVIEW_REQUIRED",repository:i.repository,owner:"/root/entry_construction",branch:i.intake_branch,expected_sole_parent:i.source_commit,base_tree:i.source_tree,canonical_immediate_parent:i.immediate_parent,canonical_changed_base:i.base_commit,input_contract:c.contract_identity,delivery:c.delivery_identity,validator:c.validator_identity,launcher:c.launcher_identity,transport:ti,workflow:id(workflow),recorded_canonical_outcome:id(i.canonical_outcome_raw),template_identities:i.template_identities,exact_template_edit_counts:Object.fromEntries(Object.entries(ledgers).map(([k,v])=>[k,v.edits.length])),payload_file_pins:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,id(v.body)])),scope:m.scope,execution_plan:{original_archive_downloads_maximum:1,owner_launcher_invocations_maximum:1,owner_validator_invocations_maximum:1,canonical_gate_invocations:0,artifact_downloaded_before_activation:false,source_payload_file_pins:Object.keys(c.contract.payload_files).length,additional_canonical_tool_and_Lean_input_Git_pins:9,immutable_run_attempt:1,workflow_timeout_minutes:15,Python_memory_bytes:536870912,Python_cpu_seconds:60,validator_wall_seconds:300,outer_launcher_wall_seconds:330,contents_permission:"read",actions_permission:"read",retention_include_hidden_files:true},activation_contract:{fresh_ref_absent:true,fresh_unencoded_branch_absent:true,exact_branch_search_empty:true,matching_candidate_push_runs_zero:true,actual_inert_commit_and_sole_parent_tree_readback_required:true,immutable_intent_before_single_atomic_create:true,any_existing_ref_blocks:true,retries_or_ref_recreation_authorized:false},actual_partition:{closure:95,baseline:93,selected:2,fresh:2,reuse:0,audits:8,finals:2},required_new_fresh_modules:m.required_fresh_modules,pre_replay_ledger_guard:"Both actual selected replay keys must be the two named new modules fresh, with zero unchanged selected keys. Both exact old and current ledgers are required.",limitations:["Host is offline. Original ZIP transport and owner validator invocation are both zero at preparation.","Expected86 names derive from70 logged receipt paths plus16 canonical workflow outputs; upload log confirms86. ZIP contents and total uncompressed bytes remain unobserved until bounded transport.","Both original failed canonical attempts remain preserved in the successful source and artifact; intake does not repeat them.","Independent actual-output review is required before final publication."],compiler_invocations:0,validator_invocations:0,original_queries:0,P196_status:"UNRESOLVED"};
+ add(C+"/preparation.json",enc(preparation));
+ return {files,contract:c.contract,ledgers,preparation,outcome:i.canonical_outcome,isolation,transport,workflow};
+}
