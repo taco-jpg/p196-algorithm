@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.EvenNineIntervalTurn
+#print axioms UniformSixRelaxationProbe.EvenNineIntervalTurn.even_nine_interval_forces_rise
+#print axioms UniformSixRelaxationProbe.EvenNineIntervalTurn.first228_even_nine_interval_forces_rise
