@@ -203,6 +203,14 @@ def _w20_partial_bundle():
             "w20-prebuild-fixtures.log",
             "w20-prebuild-fixtures-execution.json",
             "w20-prebuild-verification.json",
+            "w20-partial-retry-intake.json",
+            "w20-partial-retry-prior-resource.json",
+            "w20-partial-retry-prior-prebuild.json",
+            "w20-partial-retry-failed-source-history.json",
+            "w20-partial-retry-fixtures.json",
+            "w20-partial-retry-fixtures.log",
+            "w20-partial-retry-fixture-execution.json",
+            "w20-post14-34-partial-original/MATERIALIZED.json",
         )
     ] + [
         (lake / "verification-build.log", lake, "evidence/verification-build.log"),
@@ -217,6 +225,7 @@ def _w20_partial_bundle():
     for name in ("SOURCE_PACKET.json", "SOURCE_IDENTITY.json", "PARSER_COVERAGE.json",
                  "REPORT_PREPARATION.json", "FOUNDATION157_INPUTS.json",
                  "FOUNDATION157_COMPOSITION.json", "FOUNDATION157_CONTRACT.json",
+                 "REPAIR1_MAP.json", "PARTIAL_RETRY_INPUTS.json",
                  "foundation157/COMPOSED_LEDGER.json", "foundation157/OBJECT_INVENTORY.json",
                  "foundation157/OBJECT_RESOURCES.json", "foundation157/OUTPUT_FILES.json",
                  "foundation157/original143/LEDGER.json",
@@ -224,6 +233,7 @@ def _w20_partial_bundle():
                  "foundation157/original143/OBJECT_RESOURCES.json",
                  "gate/prebuild_verify.py", "gate/prebuild_monitor.py", "gate/resource_monitor.py",
                  "gate/foundation31.py", "gate/foundation157.py", "gate/test_foundation157.py",
+                 "gate/partial_retry.py", "gate/test_partial_retry.py",
                  "gate/gate.py"):
         evidence.append((repo / gate_root / name, repo, "evidence/gate-support/" + name))
     for path, scope, name in evidence:
