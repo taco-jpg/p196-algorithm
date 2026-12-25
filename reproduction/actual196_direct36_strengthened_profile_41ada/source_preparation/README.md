@@ -22,17 +22,17 @@ The existing repaired reverse-collector call still receives closure_extension. I
 
 ## Proof and control boundary
 
-Cutoff1/8 and Rc1/8 have genuine accepted evidence. Z has one observed successful compiled-only hosted run; its original intake and official verification are separately owned. Z1/8 official verification, Route1/4, Joint1/1, and genuine new controls remain pending at this freeze.
+Cutoff1/8 and Rc1/8 have genuine accepted evidence. Z has one observed successful compiled-only hosted run; its original intake and official verification are separately owned. Z1/8 official verification, Route1/4, Joint1/1, and the shared Z/Rc projection controls remain pending. Cutoff21/INIT controls already passed once in run 51739783379; their exact source, plan, original receipt/invocation/provider metadata and three reviews are retained in accepted_controls/cutoff_init. They must not be repeated.
 
 The simultaneous endpoint is concrete_strengthened_witness, source 470cfcae189c67c674eab2c7a2b1ce98e93c1d9ec64a1b96d440346f4338baca. All new conditions must use that same DFA, least Rc, Z, rebuilt Y, raw safety witness, and cutoff. The two projections are one-way necessary clauses; no converse, transition-conjunction encoding, cycle elimination or full numeric-CNF equivalence is claimed.
 
 profile_strengthened_gate.py has no successful branch. Its check, copy and run-readback APIs always refuse. Changing JSON to PASS cannot enable it. Actual source/object/closure/compile/replay/ordered-axiom evidence, genuine new controls and a copy/readback must be bound in a separately reviewed replacement guard. Pending receipts remain null.
 
-Root owns new Cutoff21/INIT controls. Frontier owns the shared Z/Rc control fixture and source. This packet supplies no duplicate control program and runs no old controls.
+Root owns the completed Cutoff21/INIT controls. This packet binds their accepted evidence and prohibits another invocation; the preserved controls.py.txt is an inert exact source snapshot. Frontier owns the shared Z/Rc control fixture and source. This packet supplies no duplicate control program and runs no old controls.
 
 ## Preserved original obligations
 
-All six inherited gate values and 211 separate proof bindings are exact. Full original closure, all 45 finish sources, global safety, 6,805 completed refinements, 213 prefix exclusions, sample/cache/cursor pins, native proof capture and every original candidate check remain.
+All six inherited gate values and the inherited scoped counter of 211 separate proof bindings are exact. This counter is retained under its original scope; it is not a recursive count of all nested gate-file references. Full original closure, all 45 finish sources, global safety, 6,805 completed refinements, 213 prefix exclusions, sample/cache/cursor pins, native proof capture and every original candidate check remain.
 
 The candidate-validation source region and checked_terminal body are byte-identical. The 13 driver, four record and one prefix edits invert exactly to the parent sources. The binding JSON has an exact inverse too.
 

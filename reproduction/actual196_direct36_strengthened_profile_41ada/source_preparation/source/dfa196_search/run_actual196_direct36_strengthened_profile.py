@@ -76,7 +76,7 @@ SOURCES = {
     'direct_bound_2': ('dfa196_search/prefix_exclusion_direct36_strengthened_profile.py', '7bb2d3294ffb3bb87d7a2dad877924ecd7c12af330a569354b48568807ec7ece'),
     'direct_bound_3': ('dfa196_search/direct36_strengthened_profile_records.py', '08cc2a3bcd757828b9689a7b29e11326689e82839c1755c12b3f9527b6f274e3'),
     'direct_bound_4': ('dfa196_search/direct_query_stream.py', 'cd8705043569d198609f58cae9ca162191fb44b502f200a9da300ab1b1989df5'),
-    'direct_bound_5': ('dfa196_search/direct36_strengthened_profile_binding.json', 'e933e313d7df675dbb4812103af54651ad56dfd8bf81cae4938d11127ea196f3'),
+    'direct_bound_5': ('dfa196_search/direct36_strengthened_profile_binding.json', '7b0722f03eb47895cd8aea0bcf82a5bb8a4658a8795fac25414669e4840fb3a9'),
     'direct_bound_6': ('dfa196_search/vendor/synth.py', '71c850dadc462113ff38415276a8288ef30c8e927ac924c3e9e0b4d0212a8754'),
     'direct_bound_7': ('native_artifact_recovery/continuation/actual196_after_actions4589_short19_samples.json', '2e1c52854d1b51219c3d731efc3bc835ac20eecef5ef797794ba0848ef1b47c8'),
     'prefix_exclusion_adapter': ('dfa196_search/prefix_exclusion_continuation.py',

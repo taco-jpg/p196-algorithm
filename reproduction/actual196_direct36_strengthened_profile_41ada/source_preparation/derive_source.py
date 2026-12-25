@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-DERIVATION_SHA256 = '58212183435b9acd54da66a6749309f41ee563405d2d4eeb5f223499c95488ac'
+DERIVATION_SHA256 = '3918fe3df0159f9001ee696dd5c907e988ec9830e1d1a2800c8e701cd78d89b3'
 
 
 def need(ok, message):
