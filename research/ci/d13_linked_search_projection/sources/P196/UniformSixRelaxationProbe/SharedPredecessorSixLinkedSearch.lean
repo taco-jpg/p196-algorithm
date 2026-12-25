@@ -119,6 +119,10 @@ theorem mem_allPairs (q : Pair) :
 def interval (before q : Pair) : Prop :=
   (before.1+before.2)%10≤q.1 ∧ q.1≤(before.1+before.2)%10+9
 
+private instance (before q : Pair) : Decidable (interval before q) := by
+  unfold interval
+  infer_instance
+
 def evenPairs (a next low high : Nat) : List Pair :=
   allPairs.filter fun q =>
     decide (low=(q.1+q.2)/10 ∧
