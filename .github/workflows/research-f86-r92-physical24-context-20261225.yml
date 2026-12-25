@@ -1,0 +1,191 @@
+name: f86-r92-physical24-current-context
+on:
+  push:
+    branches: [research/f86-r92-physical24-context-20261225]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-r92-physical24-current-context
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: "1"
+      P196_R64_R92_PACKET: research/checkpoints/f86-r92-context24-native-20261225
+      P196_R64_R92_RUNTIME_PARENT: /workspace/scratch/ffba608bf883/native_runtime
+      P196_R64_R92_RUNTIME_ROOT: /workspace/scratch/ffba608bf883/native_runtime/runtime
+      LEAN_SYSROOT: /workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain
+      P196_R64_R92_CHECKER: /workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/f86-r92-context24-native-20261225
+            .github/workflows
+      - name: Preserve and authenticate the exact reviewed context gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > "$RUNNER_TEMP/r64-r92-bootstrap.log" 2>&1
+          cp -a "$P196_R64_R92_PACKET" "$RUNNER_TEMP/r64-r92-bootstrap"
+          python3 -B - <<'PY'
+          import ast,hashlib,importlib.util,json,os,subprocess,sys
+          from pathlib import Path
+          packet=Path(os.environ['P196_R64_R92_PACKET']).resolve(strict=True)
+          pins=json.loads((packet/'gate_pins.json').read_bytes())
+          assert os.environ.get('GITHUB_EVENT_NAME')=='push' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1'
+          assert os.environ.get('GITHUB_REPOSITORY')=='taco-jpg/p196-algorithm'
+          assert os.environ.get('GITHUB_REF')=='refs/heads/research/f86-r92-physical24-context-20261225'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==os.environ['GITHUB_SHA']
+          assert pins['enabled'] is True and pins['activation_blockers']==[]
+          assert pins['proposed_branch']=='research/f86-r92-physical24-context-20261225'
+          workflow=pins['workflow']
+          assert workflow['file']=='WORKFLOW.yml' and workflow['path']=='.github/workflows/research-f86-r92-physical24-context-20261225.yml'
+          mirror,live=packet/workflow['file'],Path(workflow['path'])
+          assert mirror.is_file() and not mirror.is_symlink() and live.is_file() and not live.is_symlink()
+          body=mirror.read_bytes()
+          assert len(body)==workflow['bytes'] and hashlib.sha256(body).hexdigest()==workflow['sha256']
+          assert live.read_bytes()==body
+          review=json.loads((packet/'INDEPENDENT_CONTROL_REVIEW.json').read_bytes())
+          assert review['approved_workflow_sha256']==workflow['sha256']
+          assert review['approved_original_archive']==pins['original_archive']
+          exact_limits={'memory_bytes':8589934592,'cpu_seconds':1200,'wall_seconds':1200,'cpus':1,'stack_bytes':67108864}
+          assert pins['limits']==exact_limits
+          code=('run_context.py','runtime_helpers.py','restore_imports.py','consumer_runtime_hydrate.py')
+          for name in code:
+              p=packet/name
+              assert p.is_file() and not p.is_symlink()
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==pins['files'][name]
+              ast.parse(p.read_text(),filename=name)
+          spec=importlib.util.spec_from_file_location('r64_r92_context_bootstrap',packet/'run_context.py')
+          module=importlib.util.module_from_spec(spec);sys.modules[spec.name]=module;spec.loader.exec_module(module)
+          helper,restorer,manifest,frozen=module.prepare(packet,pins)
+          assert helper.MEMORY_BYTES==exact_limits['memory_bytes'] and helper.WALL_SECONDS==exact_limits['wall_seconds']
+          assert helper.STACK_BYTES==exact_limits['stack_bytes']
+          receipt={'status':'EXACT_SOURCE_AND_SYNTAX_PASS_BEFORE_NATIVE','source_commit':os.environ['GITHUB_SHA'],
+                   'gate_pins_sha256':hashlib.sha256((packet/'gate_pins.json').read_bytes()).hexdigest(),
+                   'workflow_sha256':workflow['sha256'],'code_sha256':{n:pins['files'][n] for n in code},
+                   'scope':pins['native_scope'],'native_processes_started':0,'source_compilations':0}
+          (Path(os.environ['RUNNER_TEMP'])/'r64-r92-bootstrap-status.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          print(json.dumps(receipt))
+          PY
+      - name: Restore the exact previously exported runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          sudo mkdir -p /workspace/scratch/ffba608bf883 > "$RUNNER_TEMP/r64-r92-runtime-parent.log" 2>&1
+          export P196_R64_R92_PARENT_STATUS=$?
+          if [ "$P196_R64_R92_PARENT_STATUS" -eq 0 ]; then
+            sudo chown "$(id -u):$(id -g)" /workspace/scratch/ffba608bf883 >> "$RUNNER_TEMP/r64-r92-runtime-parent.log" 2>&1
+            export P196_R64_R92_PARENT_STATUS=$?
+          fi
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip > "$RUNNER_TEMP/r64-r92-runtime-original.zip" 2> "$RUNNER_TEMP/r64-r92-runtime-download.log"
+          export P196_R64_R92_DOWNLOAD_STATUS=$?
+          export P196_R64_R92_HYDRATION_STATUS=125
+          if [ "$P196_R64_R92_DOWNLOAD_STATUS" -eq 0 ] && [ "$P196_R64_R92_PARENT_STATUS" -eq 0 ]; then
+            python3 "$P196_R64_R92_PACKET/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/r64-r92-runtime-original.zip" --receipt "$RUNNER_TEMP/r64-r92-runtime-hydration.json" > "$RUNNER_TEMP/r64-r92-runtime-hydration.log" 2>&1
+            export P196_R64_R92_HYDRATION_STATUS=$?
+          fi
+          python3 - <<'PY'
+          import hashlib,json,os,sys
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          row={'parent_exit':int(os.environ['P196_R64_R92_PARENT_STATUS']),'download_exit':int(os.environ['P196_R64_R92_DOWNLOAD_STATUS']),'hydration_exit':int(os.environ['P196_R64_R92_HYDRATION_STATUS']),'native_processes_started':0}
+          row['status']='passed' if row['parent_exit']==row['download_exit']==row['hydration_exit']==0 else 'failed'
+          row['files']={}
+          for name in ('r64-r92-runtime-original.zip','r64-r92-runtime-parent.log','r64-r92-runtime-download.log','r64-r92-runtime-hydration.log'):
+              path=root/name
+              if path.is_file():
+                  with path.open('rb') as f: value=hashlib.file_digest(f,'sha256').hexdigest()
+                  row['files'][name]={'bytes':path.stat().st_size,'sha256':value}
+          (root/'r64-r92-runtime-bootstrap-status.json').write_text(json.dumps(row,indent=2)+'\n')
+          sys.exit(0 if row['status']=='passed' else 1)
+          PY
+          P196_R64_R92_BOOTSTRAP_STATUS=$?
+          if [ "$P196_R64_R92_BOOTSTRAP_STATUS" -ne 0 ]; then exit "$P196_R64_R92_BOOTSTRAP_STATUS"; fi
+          set -e
+          echo "P196_R64_R92_IMPORT_ROOT=$RUNNER_TEMP/r64-r92-compatibility-imports" >> "$GITHUB_ENV"
+          echo "P196_R64_R92_RUNTIME_MANIFEST=$P196_R64_R92_RUNTIME_PARENT/export_evidence/runtime_manifest.json" >> "$GITHUB_ENV"
+          echo "$LEAN_SYSROOT/bin" >> "$GITHUB_PATH"
+      - name: Acquire the exact original residual artifact for this context
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17807318139/zip > "$RUNNER_TEMP/r64-r92-original.zip" 2> "$RUNNER_TEMP/r64-r92-original-download.log"
+          export P196_R64_R92_ORIGINAL_DOWNLOAD_STATUS=$?
+          python3 -B - <<'PY'
+          import hashlib,json,os,sys
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP']);p=root/'r64-r92-original.zip'
+          row={'download_exit':int(os.environ['P196_R64_R92_ORIGINAL_DOWNLOAD_STATUS']),'native_processes_started':0,'source_compilations':0}
+          if p.is_file():
+              with p.open('rb') as f: row['sha256']=hashlib.file_digest(f,'sha256').hexdigest()
+              row['bytes']=p.stat().st_size
+          row['status']='passed' if row['download_exit']==0 and row.get('bytes')==35220883 and row.get('sha256')=='0a703480e0a3326db74a280ed80350b461f113af792927c1037608ba4bf7917f' else 'failed'
+          (root/'r64-r92-original-download-status.json').write_text(json.dumps(row,indent=2)+'\n')
+          sys.exit(0 if row['status']=='passed' else 1)
+          PY
+          P196_R64_R92_ORIGINAL_CHECK_STATUS=$?
+          if [ "$P196_R64_R92_ORIGINAL_CHECK_STATUS" -ne 0 ]; then exit "$P196_R64_R92_ORIGINAL_CHECK_STATUS"; fi
+          set -e
+          echo "P196_R64_R92_ORIGINAL_ARCHIVE=$RUNNER_TEMP/r64-r92-original.zip" >> "$GITHUB_ENV"
+      - name: Replay exactly the 24 original objects in the pinned current context
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_R64_R92_PACKET/run_context.py" "$P196_R64_R92_PACKET" "$RUNNER_TEMP/r64-r92-context" > "$RUNNER_TEMP/r64-r92-context-controller.log" 2>&1
+      - name: Preserve complete original objects, actual receipts and failures
+        if: always()
+        shell: bash
+        run: |
+          python3 -B - <<'PY'
+          import hashlib,json,os,stat,zipfile
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP']);paths=[]
+          for name in ('r64-r92-bootstrap','r64-r92-context','r64-r92-compatibility-imports'):
+              p=root/name
+              if p.exists():
+                  paths.extend((q,q.relative_to(root).as_posix()) for q in p.rglob('*') if q.is_file() and not q.is_symlink())
+          names=('r64-r92-bootstrap.log','r64-r92-bootstrap-status.json','r64-r92-runtime-hydration.json',
+                 'r64-r92-runtime-bootstrap-status.json','r64-r92-runtime-parent.log','r64-r92-runtime-download.log',
+                 'r64-r92-runtime-hydration.log','r64-r92-original.zip','r64-r92-original-download.log',
+                 'r64-r92-original-download-status.json','r64-r92-context-controller.log')
+          for name in names:
+              p=root/name
+              if p.is_file() and not p.is_symlink(): paths.append((p,p.name))
+          runtime=Path(os.environ['P196_R64_R92_RUNTIME_PARENT'])/'export_evidence'
+          if runtime.is_dir():
+              paths.extend((q,'runtime-evidence/'+q.name) for q in runtime.iterdir() if q.is_file() and not q.is_symlink())
+          names=[n for p,n in paths]
+          if len(names)!=len(set(names)): raise RuntimeError('Duplicate evidence member path')
+          manifest={'schema':'p196-r64-r92-context-export-v1','source_commit':os.environ.get('GITHUB_SHA'),
+                    'run_id':os.environ.get('GITHUB_RUN_ID'),'run_attempt':os.environ.get('GITHUB_RUN_ATTEMPT'),
+                    'new_theorem_credit':0,'canonical_key_updates':0,'members':{}}
+          for p,name in sorted(paths,key=lambda x:x[1]):
+              with p.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+              manifest['members'][name]={'bytes':p.stat().st_size,'sha256':digest,'mode':stat.S_IMODE(p.stat().st_mode)}
+          raw=json.dumps(manifest,indent=2)+'\n';out=root/'r64-r92-context-evidence.zip'
+          with zipfile.ZipFile(out,'x',zipfile.ZIP_DEFLATED) as z:
+              for p,name in sorted(paths,key=lambda x:x[1]): z.write(p,name)
+              z.writestr('EXPORT_MANIFEST.json',raw)
+          with out.open('rb') as f: sha=hashlib.file_digest(f,'sha256').hexdigest()
+          print(json.dumps({'evidence_sha256':sha,'bytes':out.stat().st_size,'manifest_sha256':hashlib.sha256(raw.encode()).hexdigest(),
+                            'member_count':len(paths),'native_acceptance_inferred':False}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f86-r92-context24-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r64-r92-context-evidence.zip
+          if-no-files-found: error
+          retention-days: 30
