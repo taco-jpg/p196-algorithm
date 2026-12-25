@@ -1,0 +1,219 @@
+name: f86-k3-predecessor-scalar
+on:
+  push:
+    branches: [research/f86-k3-predecessor-scalar-20261225]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-k3-predecessor-scalar
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      LEAN_NUM_THREADS: "1"
+      P196_K3_PACKET: research/checkpoints/f86-k3-predecessor-scalar-native-20261225
+      P196_R71_RUNTIME_ROOT: /workspace/scratch/ffba608bf883/native_runtime
+      P196_GLOBAL39_RUNTIME_ROOT: /workspace/scratch/ffba608bf883/native_runtime/runtime
+      LEAN_SYSROOT: /workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain
+      P196_GLOBAL39_CHECKER: /workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/f86-k3-predecessor-scalar-native-20261225
+            .github/workflows
+      - name: Preserve and verify exact predecessor bootstrap inputs
+        shell: bash
+        run: |
+          exec > "$RUNNER_TEMP/r64-k3-bootstrap.log" 2>&1
+          cp -a "$P196_K3_PACKET" "$RUNNER_TEMP/r64-k3-bootstrap"
+          python3 - <<'PY'
+          import ast,hashlib,json,os,re,sys
+          from pathlib import Path
+          packet=Path(os.environ['P196_K3_PACKET'])
+          pins=json.loads((packet/'gate_pins.json').read_text())
+          if (os.environ.get('GITHUB_EVENT_NAME')!='push' or os.environ.get('GITHUB_RUN_ATTEMPT')!='1'
+                  or os.environ.get('GITHUB_REPOSITORY')!='taco-jpg/p196-algorithm'
+                  or os.environ.get('GITHUB_REF')!='refs/heads/research/f86-k3-predecessor-scalar-20261225'):
+              raise SystemExit('Exact first-attempt owned push route required')
+          if pins.get('enabled') is not True or pins.get('schema')!=1 or pins.get('toolchain')!='leanprover/lean4:v4.19.0':
+              raise SystemExit('Disabled or mismatched K3 gate')
+          targets=pins['targets']
+          exact=('P196.Direct196Nongrowth.K3NotNinePredecessorRefinement',)
+          if tuple(t['module'] for t in targets)!=exact or tuple(len(t['endpoints']) for t in targets)!=(1,):
+              raise SystemExit('Frozen predecessor one-module/one-endpoint scope differs')
+          required={'run_gate.py','restore_imports.py','consumer_runtime_hydrate.py',pins['closure']['file'],pins['dependency_bindings']['file'],pins['runtime']['inventory']['file'],'additional_imports.py',pins['additional_imports']['file'],'prior_k3_imports.py',pins['prior_k3_imports']['file'],'scalar_import.py','scalar_original_validator.py','SCALAR_INPUT.json','prior_two/gate_pins.json','prior_two/run_gate.py','EXACT_SOURCE_CLOSURE.json','INDEPENDENT_SOURCE_REVIEW.json','ACTUAL_NATIVE_CLAIM.json','WORKFLOW.yml'}
+          required.update(t[key] for t in targets for key in ('source_file','audit_file'))
+          if not required.issubset(pins['files']):
+              raise SystemExit('Required frozen K3 inputs are missing')
+          if pins['files']['consumer_runtime_hydrate.py']!='801f30263b990f5135886bec4e8a0e36933c9aebaa37c5d94504869050495867':
+              raise SystemExit('Previously reviewed runtime hydrator changed')
+          for name,expected in pins['files'].items():
+              rel=Path(name)
+              if rel.is_absolute() or '..' in rel.parts or not isinstance(expected,str) or not re.fullmatch('[0-9a-f]{64}',expected):
+                  raise SystemExit('Invalid frozen input pin: '+name)
+              path=packet/rel
+              if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
+                  raise SystemExit('Exact input mismatch: '+name)
+          scope={'accepted_inputs':215,'new_modules':1,'new_endpoints':1,'native_stages':3}
+          limits={'memory_bytes':8589934592,'cpu_seconds':1200,'wall_seconds':1200,'cpus':1,'stack_bytes':67108864}
+          if pins.get('new_scope')!=scope or pins.get('limits')!=limits or pins.get('activation_blockers')!=[]:
+              raise SystemExit('Scope/resource/readiness binding differs')
+          if pins['closure'].get('expected_import_count')!=207 or pins['additional_imports'].get('expected_import_count')!=5 or pins['prior_k3_imports'].get('expected_import_count')!=2 or pins['scalar_import'].get('expected_import_count')!=1:
+              raise SystemExit('Historical207 plus separate5 plus Scalar1 plus accepted2 counts differ')
+          live=Path('.github/workflows/research-f86-k3-predecessor-scalar-20261225.yml')
+          if live.is_symlink() or live.read_bytes()!=(packet/'WORKFLOW.yml').read_bytes():
+              raise SystemExit('Active workflow differs from reviewed frozen bytes')
+          review_spec=pins.get('control_review')
+          if not isinstance(review_spec,dict) or review_spec.get('file')!='INDEPENDENT_CONTROL_REVIEW.json':
+              raise SystemExit('Independent controller/runtime/workflow review is missing')
+          if pins['files'].get(review_spec['file'])!=review_spec.get('sha256'):
+              raise SystemExit('Independent review is not frozen with inputs')
+          review=json.loads((packet/review_spec['file']).read_text())
+          approved={name:pins['files'][name] for name in
+              ('run_gate.py','additional_imports.py','prior_k3_imports.py','restore_imports.py','consumer_runtime_hydrate.py','scalar_import.py','scalar_original_validator.py')}
+          if (review.get('status')!='PASS_K3_PREDECESSOR_SOURCE_CONTROL_REVIEW_INACTIVE'
+                  or review.get('approved_runtime_sha256')!=approved
+                  or review.get('approved_scope')!=scope
+                  or review.get('approved_workflow_sha256')!=pins['files']['WORKFLOW.yml']):
+              raise SystemExit('Independent exact source/control scope is not approved')
+          for name in ('run_gate.py','additional_imports.py','prior_k3_imports.py','restore_imports.py','consumer_runtime_hydrate.py','scalar_import.py','scalar_original_validator.py'):
+              ast.parse((packet/name).read_text(),filename=str(packet/name))
+          sys.path.insert(0,str(packet.resolve()))
+          from scalar_import import preflight_scalar_requirement
+          scalar,_,_=preflight_scalar_requirement(packet,pins)
+          from prior_k3_imports import validate_manifest
+          upstream=validate_manifest(packet,pins)
+          if (review.get('approved_scalar_manifest_sha256')!=pins['scalar_import']['sha256']
+                  or review.get('approved_scalar_audit_run_sha256')!=scalar['audit_authority']['run_sha256']
+                  or review.get('approved_prior_two_manifest_sha256')!=pins['prior_k3_imports']['sha256']
+                  or review.get('approved_prior_two_bootstrap')!=upstream['authority']['bootstrap']):
+              raise SystemExit('Independent accepted-input authority binding differs')
+          claim=json.loads((packet/'ACTUAL_NATIVE_CLAIM.json').read_text())['task']
+          if (claim.get('taskId')!='p196-r64-k3-predecessor-scalar-full-same-tuple-native-1-1'
+                  or claim.get('agentNumber')!=64 or claim.get('owner')!='bowen'
+                  or type(pins.get('native_claim_fence')) is not int or pins['native_claim_fence']<=0
+                  or claim.get('fence')!=pins['native_claim_fence']):
+              raise SystemExit('Frozen executor task/fence differs')
+          PY
+          mkdir "$RUNNER_TEMP/r64-k3-predecessor-scalar-cache"
+      - name: Restore the exact previously exported runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          sudo mkdir -p /workspace/scratch/ffba608bf883 > "$RUNNER_TEMP/r64-k3-runtime-parent.log" 2>&1
+          export P196_R71_PARENT_STATUS=$?
+          if [ "$P196_R71_PARENT_STATUS" -eq 0 ]; then
+            sudo chown "$(id -u):$(id -g)" /workspace/scratch/ffba608bf883 >> "$RUNNER_TEMP/r64-k3-runtime-parent.log" 2>&1
+            export P196_R71_PARENT_STATUS=$?
+          fi
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip > "$RUNNER_TEMP/r64-k3-runtime-original.zip" 2> "$RUNNER_TEMP/r64-k3-runtime-download.log"
+          export P196_R71_DOWNLOAD_STATUS=$?
+          export P196_R71_HYDRATION_STATUS=125
+          if [ "$P196_R71_DOWNLOAD_STATUS" -eq 0 ] && [ "$P196_R71_PARENT_STATUS" -eq 0 ]; then
+            python3 "$P196_K3_PACKET/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/r64-k3-runtime-original.zip" --receipt "$RUNNER_TEMP/r64-k3-runtime-hydration.json" > "$RUNNER_TEMP/r64-k3-runtime-hydration.log" 2>&1
+            export P196_R71_HYDRATION_STATUS=$?
+          fi
+          python3 - <<'PY'
+          import hashlib,json,os,sys
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          row={'parent_exit':int(os.environ['P196_R71_PARENT_STATUS']),'download_exit':int(os.environ['P196_R71_DOWNLOAD_STATUS']),'hydration_exit':int(os.environ['P196_R71_HYDRATION_STATUS']),'native_processes_started':0}
+          row['status']='passed' if row['parent_exit']==row['download_exit']==row['hydration_exit']==0 else 'failed'
+          row['files']={}
+          for name in ('r64-k3-runtime-original.zip','r64-k3-runtime-parent.log','r64-k3-runtime-download.log','r64-k3-runtime-hydration.log'):
+              path=root/name
+              if path.is_file():
+                  with path.open('rb') as f: value=hashlib.file_digest(f,'sha256').hexdigest()
+                  row['files'][name]={'bytes':path.stat().st_size,'sha256':value}
+          (root/'r64-k3-runtime-bootstrap-status.json').write_text(json.dumps(row,indent=2)+'\n')
+          sys.exit(0 if row['status']=='passed' else 1)
+          PY
+          P196_R71_BOOTSTRAP_STATUS=$?
+          if [ "$P196_R71_BOOTSTRAP_STATUS" -ne 0 ]; then exit "$P196_R71_BOOTSTRAP_STATUS"; fi
+          set -e
+          echo "P196_GLOBAL39_IMPORT_ROOT=$RUNNER_TEMP/r64-k3-predecessor-scalar-imports" >> "$GITHUB_ENV"
+          echo "P196_GLOBAL39_CACHE_ROOT=$RUNNER_TEMP/r64-k3-predecessor-scalar-cache" >> "$GITHUB_ENV"
+          echo "P196_K3_ADDITIONAL_ROOT=$RUNNER_TEMP/r64-k3-additional-imports" >> "$GITHUB_ENV"
+          echo "P196_K3_SCALAR_ROOT=$RUNNER_TEMP/r64-k3-predecessor-scalar-import" >> "$GITHUB_ENV"
+          echo "P196_K3_PRIOR_TWO_ROOT=$RUNNER_TEMP/r64-k3-prior-two-imports" >> "$GITHUB_ENV"
+          echo "$LEAN_SYSROOT/bin" >> "$GITHUB_PATH"
+      - name: Verify exactly one frozen predecessor module
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          python3 "$P196_K3_PACKET/run_gate.py" "$P196_K3_PACKET" "$RUNNER_TEMP/r64-k3-predecessor-scalar" > "$RUNNER_TEMP/r64-k3-predecessor-scalar-controller.log" 2>&1
+          P196_GLOBAL39_CONTROLLER_STATUS=$?
+          cat "$RUNNER_TEMP/r64-k3-predecessor-scalar-controller.log"
+          exit "$P196_GLOBAL39_CONTROLLER_STATUS"
+      - name: Preserve every actual K3 input and diagnostic
+        if: always()
+        env:
+          P196_R71_JOB_STATUS: ${{ job.status }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,zipfile
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          allowed_objects={'r64-k3-predecessor-scalar/objects/P196/Direct196Nongrowth/'+name+'.olean' for name in ('K3NotNinePredecessorRefinement',)}
+          paths={}
+          omitted=[]
+          def add(path,name):
+              if path.is_symlink() or not path.is_file():
+                  return
+              if '__pycache__' in path.parts or path.suffix in ('.pyc','.pyo'):
+                  omitted.append({'path':name,'reason':'python_cache'})
+                  return
+              if path.suffix=='.olean' and name not in allowed_objects:
+                  omitted.append({'path':name,'reason':'not_the_one_new_object'})
+                  return
+              if name in paths:
+                  raise RuntimeError('Duplicate evidence member: '+name)
+              paths[name]=path
+          for name in ('r64-k3-bootstrap','r64-k3-predecessor-scalar'):
+              base=root/name
+              if base.is_dir() and not base.is_symlink():
+                  for path in base.rglob('*'):
+                      add(path,path.relative_to(root).as_posix())
+          for name in ('r64-k3-bootstrap.log','r64-k3-predecessor-scalar-controller.log','r64-k3-runtime-hydration.json','r64-k3-runtime-bootstrap-status.json','r64-k3-runtime-parent.log','r64-k3-runtime-download.log','r64-k3-runtime-hydration.log'):
+              add(root/name,name)
+          runtime=Path(os.environ['P196_R71_RUNTIME_ROOT'])/'export_evidence'
+          for name in ('runtime_manifest.json','export_receipt.json','job_outcomes.json'):
+              add(runtime/name,'runtime-evidence/'+name)
+          manifest={'schema':'p196-r64-k3-predecessor-scalar-evidence-export-v1','job_status':os.environ['P196_R71_JOB_STATUS'],
+          'old_import_roots_exported':False,'provider_cache_exported':False,'runtime_binary_archive_exported':False,
+          'allowed_new_objects':sorted(allowed_objects),'omitted_regular_files':omitted,'members':{}}
+          for name,path in sorted(paths.items()):
+              with path.open('rb') as stream:
+                  digest=hashlib.file_digest(stream,'sha256').hexdigest()
+              manifest['members'][name]={'bytes':path.stat().st_size,'sha256':digest}
+          export_manifest=root/'r64-k3-predecessor-scalar-export-manifest.json'
+          export_manifest.write_text(json.dumps(manifest,indent=2)+'\n')
+          paths[export_manifest.name]=export_manifest
+          out=root/'r64-k3-predecessor-scalar-evidence.zip'
+          with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as archive:
+              for name,path in sorted(paths.items()):
+                  archive.write(path,name)
+          with out.open('rb') as stream:
+              digest=hashlib.file_digest(stream,'sha256').hexdigest()
+          print('R64_K3_EVIDENCE_SHA256='+digest)
+          print('R64_K3_EVIDENCE_BYTES='+str(out.stat().st_size))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f86-k3-predecessor-scalar-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r64-k3-predecessor-scalar-evidence.zip
+          if-no-files-found: error
+          retention-days: 30
