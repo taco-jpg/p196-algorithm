@@ -1,11 +1,9 @@
-# Q arbitrary-nine completion: repaired-source native gate
+# Q1127 arbitrary nine-run completion: R2
 
-State: inactive, final independent controller review pending. P196 remains UNDECIDED.
+Source-only R2 and complete full1 audit are independently reviewed. Activation requires final independent controller review and fresh exact-head/ref checks. Ordinary decimal196 remains unresolved.
 
-Source owner73d6dd21e92817cd30def8293f44d9d40c8ee3a7, source13524/SHA24519e0bea797da96f8042a297b03c115ecf0ab64c85a9cc5180e88d45ff7e62. Original full1 audit1054/SHA03005ed0db313915e46ecb209deec22877b32996ed134086b1b28d7af1de8147 is unchanged. Independent exact three-site source repair review passed. One new module/one endpoint/three stages; copied old6/native0, closure7.
+Original1d3 compile failed with six elaboration errors at5032. R1candidate0b2 then failed atb5c with an actual stack overflow after93.929645625 seconds, exit−6; its raw log supplies no declaration location. Both failures remain preserved. No resource limit or runtime changes are made.
 
-The same universal arbitrary-start statement supplies width2k+9, prefix[11,2,7], k+1 nines, central10, same actual canonical rows1..3 of width2k+10, terminal carries1000, nonpalindromes before4 和 palindrome at4. No general modulo11 or196 reachability claim.
+The R2 source narrows the forty bounded arithmetic-macro rounds to six logical-constant simp lemmas with omega and adds27 ordinary #check declaration markers. All mathematical profiles, public statement, full imported audit and other proof sites are unchanged. No claim identifies the unknown stack failure cause. The source remains uncompiled until this gate records actual stages.
 
-Original1d3f32cc/run51728656084 failed compilation after32.769517459s, native1/accepted0. Exact failure files are copied under prior-failure and remain at5032ea534c973f6cfa24cd7eeba7ccc29c86aff1. This retry simplifies contradictory logical branches, avoids unfolding symbolic carry in the last column, 和 removes redundant hw0 omega. Profiles/public type/full audit unchanged.
-
-Only the two original source-owner/hash literals change in executable preparation code. All13 other preparer functions, complete driver/native block, source guard, runtime, six original import contexts 和 caps remain unchanged. Workflow changes only the manifest pin. retry_delta.json records exact reconstruction and unchanged function hashes. Root owns activation after independent final review; no native result is predicted.
+The controller changes exactly two preparer source-owner/hash literals plus corresponding frozen source/review/manifest metadata. All13 other preparer functions, original6 imported objects/receipts, official native block, checker/runtime/caps, publisher and shared guards remain unchanged. Scope: one module, one full endpoint, three native stages; zero old native calls.
