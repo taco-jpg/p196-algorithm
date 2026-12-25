@@ -1,0 +1,52 @@
+name: 13b preserve three pinned original artifact packets
+on:
+  push:
+    branches: [maintenance/13b-original-artifact-intake-20261223-03]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: 13b-original-artifact-intake-batch03
+  cancel-in-progress: false
+jobs:
+  original-byte-intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact data-only collector source
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          base = Path("research/checkpoints/13b-original-artifact-byte-intake/future/batch03/")
+          pins = [["width5_failed01","035f49e9617aa6cad3a5585e4e1cb62093325a352283213460eddb9ade8412c2"],["fourth_last_accepted02","b633c32bb5838040ce1339fcb836fd15819805452fc764bab3db673b9c4b6f4d"],["width5_accepted02","847f3d4a848fe089d83b1b74b468024795985430d672f5ebf6f4beb9990c3c73"]]
+          for tag, intent_sha in pins:
+              root = base / tag
+              assert hashlib.sha256((root / "intake.py").read_bytes()).hexdigest() == "a94e2db3ec90a1fb85e75fca7aac238740166ee165615eab8a2ff360a34862f6"
+              assert hashlib.sha256((root / "INTENT.json").read_bytes()).hexdigest() == intent_sha
+              ast.parse((root / "intake.py").read_text())
+          PY
+      - name: Preserve exact original bytes width5_failed01
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/13b-original-artifact-byte-intake/future/batch03/width5_failed01/intake.py
+      - name: Preserve exact original bytes fourth_last_accepted02
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/13b-original-artifact-byte-intake/future/batch03/fourth_last_accepted02/intake.py
+      - name: Preserve exact original bytes width5_accepted02
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/13b-original-artifact-byte-intake/future/batch03/width5_accepted02/intake.py
+      - name: Retain original bytes and partial publication journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 13b-original-byte-intake03-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/13b-original-byte-intake
+          if-no-files-found: warn
+          retention-days: 30
