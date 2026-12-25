@@ -1,0 +1,40 @@
+name: d64b Head1816 Predecessors first artifact intake
+on:
+  push:
+    branches: [research/d64b-closingpair1816-predecessors-artifact-validation]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d64b-head1816-predecessors-first-artifact-intake
+  cancel-in-progress: false
+jobs:
+  validate-artifact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Bound Git pack mapping windows before proof preflight
+        run: |
+          set -euo pipefail
+          git config --local core.packedGitWindowSize 16m
+          git config --local core.packedGitLimit 128m
+          test "$(git config --type=int --get core.packedGitWindowSize)" = "16777216"
+          test "$(git config --type=int --get core.packedGitLimit)" = "134217728"
+      - name: Run the single reviewed artifact validator with bounded transport
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PYTHONUNBUFFERED: '1'
+        run: python3 research/checkpoints/d64b-closingpair1816-predecessors-artifact-validation/remote_recovery.py
+      - name: Preserve original archive and actual intake outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-head1816-predecessors-artifact-intake-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d64b_head1816_predecessors_first_intake/retention
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
