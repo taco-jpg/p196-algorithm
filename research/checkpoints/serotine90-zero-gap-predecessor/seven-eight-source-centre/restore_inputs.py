@@ -2855,7 +2855,7 @@ SOURCE_CENTRE_PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/sev
 SOURCE_CENTRE_PROJECT = "Actual196ZeroGapSevenEightSourceCentre"
 SOURCE_CENTRE_SUCCESS = "EXACT_ACCEPTED_SEVEN_EIGHT_SOURCE_CENTRE_IMPORTS_READY"
 SOURCE_CENTRE_MODULES = [SOURCE_CENTRE]
-SOURCE_CENTRE_BLOBS = {SOURCE_CENTRE: None}
+SOURCE_CENTRE_BLOBS = {SOURCE_CENTRE: "2f7c8c3c6a5d8f9faaf0ae592087d4100cad7898"}
 SOURCE_CENTRE_IMPORTS = {SOURCE_CENTRE: [
     "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightSourceEntranceLift",
     "P196.Actual196NongrowthAdjacency.ZeroGapSevenEightGrowthNineStrip",
