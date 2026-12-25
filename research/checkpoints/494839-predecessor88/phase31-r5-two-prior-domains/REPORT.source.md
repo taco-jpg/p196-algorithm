@@ -1,12 +1,12 @@
 # R5 prior eighth paired domains
 
-Status: COMPLETE_SOURCE_PENDING_INDEPENDENT_REVIEW_UNCOMPILED_UNREPLAYED.
+Status: PASS_SOURCE_ONLY_UNCOMPILED_UNREPLAYED.
 
 Endpoint: `W20ScalarT240.Terminal31AThirdFiveTwoPriorDomains.caps_phase31_ten_nine_thirteen_A_third_five_two_prior_domains`.
 
 # Original R5: paired prior eighth domains
 
-COMPLETE_SOURCE_PENDING_INDEPENDENT_REVIEW_UNCOMPILED_UNREPLAYED.
+PASS_SOURCE_ONLY_UNCOMPILED_UNREPLAYED.
 
 The endpoint retains exactly original caps, independent b=0/80/160, Q31.take5=[8,10,10,9,13], Q27.take5=[14,13,6,4,6], Q25.take5=[8,12,10,5,11], Q23 seventh5, Q36 fifth15 和 Q27 seventh2.
 
@@ -26,3 +26,5 @@ Second history: Q22 eighth7 gives Z=Y%10+(7+floor((Y+f)/10))%10<=17. Q23 eighth1
 The output preserves each history paired with its own U-domain. No row or carry is selected independently. All depth requirements follow from existing width>=10. Eight complete helpers are exact copies of reviewed sourcea068; nine new private lemmas use small scalar/profile contexts. The public actual-row adapter contains no omega invocation.
 
 The scalar diagnostic checks only these formulas. It is not a cap census, a physical realization, a Lean compile or kernel acceptance. Phase23 has clock0; clock1 nine-tail exclusions cannot be applied there. P196, original196 entry 和 the whole R5 branch remain unresolved.
+
+Complete independent review94cc0c5967e49abcb705664cabf0624c3662e4e2 covers all18 declarations, eight exact helper copies, seven imports 和 all seven original files. Lean compilation, official replay 和 endpoint audit remain pending.
