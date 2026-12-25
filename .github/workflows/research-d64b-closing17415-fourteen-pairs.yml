@@ -1,100 +1,47 @@
-name: research-d64b-closing17415-fourteen-pairs-gates
+name: research-d64b-fourteen-suffix-diagnostic03
 on:
   push:
     branches: [research/d64b-closing17415-fourteen-pairs]
 permissions:
   contents: read
 concurrency:
-  group: research-d64b-closing17415-fourteen-pairs-gates-896e35f3
+  group: d64b-fourteen-suffix-diagnostic03
   cancel-in-progress: false
 jobs:
-  verify:
+  diagnose:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 45
     env:
       LEAN_NUM_THREADS: "1"
-      KERNEL_REPLAY_JOBS: "1"
-      KERNEL_REPLAY_BATCH_SIZE: "1"
-      KERNEL_REPLAY_BUDGET_MIN: "90"
       PYTHONUNBUFFERED: "1"
+      EXPECTED_MANIFEST_SHA256: "38d07e90b97d6e257f278f957031f3d519456ad8c24d6946161f93d39e60946a"
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           persist-credentials: false
-      - name: Bind exact branch, sources, registry, and unchanged verifier
-        id: preflight
-        run: python3 research/checkpoints/d64b-closing17415-fourteen-pairs-gates/preflight.py
-      - name: Install pinned Lean
+      - name: Install exact official Lean toolchain
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Restore canonical build and replay progress
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore exact failed-source cache
+        id: restore
         uses: actions/cache/restore@v4
         with:
           path: lean/.lake
-          key: d64b-closing17415-fourteen-pairs-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            d64b-closing17415-fourteen-pairs-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-closing17415-constraints-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-closing1741513-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-prefix174135-whole-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-prefix1741314-whole-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-closing174-five-residual-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-prefix1741359-${{ hashFiles('lean/lean-toolchain') }}-
-            d64b-carry-${{ hashFiles('lean/lean-toolchain') }}-
-            lake-${{ hashFiles('lean/lean-toolchain') }}-
-      - name: Generate and check catalog and local references
-        id: catalog
-        timeout-minutes: 20
-        run: |
-          set -euo pipefail
-          receipt_dir="$RUNNER_TEMP/d64b-closing17415-fourteen-pairs-gates"
-          mkdir -p "$receipt_dir"
-          python3 tools/research_catalog.py --write 2>&1 | tee "$receipt_dir/catalog-write.log"
-          python3 tools/research_catalog.py --check 2>&1 | tee "$receipt_dir/catalog-check.log"
-          python3 tools/check_references.py --check 2>&1 | tee "$receipt_dir/references-check.log"
-      - name: Canonical changed-source compilation, official replay, and endpoint audit
-        id: verification
-        timeout-minutes: 140
-        run: |
-          set -uo pipefail
-          ulimit -v 8388608
-          ulimit -t 1200
-          receipt_dir="$RUNNER_TEMP/d64b-closing17415-fourteen-pairs-gates"
-          mkdir -p "$receipt_dir"
-          set +e
-          python3 tools/verify.py --changed 02783871c2121933179b42aa443fe6b331f754df --report-json "$receipt_dir/verification.json" 2>&1 | tee "$receipt_dir/verification.log"
-          verify_status=${PIPESTATUS[0]}
-          printf '%s\n' "$verify_status" > "$receipt_dir/verification_exit_code.txt"
-          exit "$verify_status"
-      - name: Bind and preserve completed or partial outcomes
-        if: always()
+          key: d64b-closing17415-fourteen-pairs-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-82bc3d19d51bed05f280eaa5fed3738107dda580-51712889235-1
+          fail-on-cache-miss: true
+      - name: Capture one declaration diagnostic
         env:
-          PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}
-          CATALOG_OUTCOME: ${{ steps.catalog.outcome }}
-          VERIFICATION_OUTCOME: ${{ steps.verification.outcome }}
-        run: python3 research/checkpoints/d64b-closing17415-fourteen-pairs-gates/collect.py
-      - name: Preserve generated catalog without a repository write
-        if: always()
-        run: |
-          receipt_dir="$RUNNER_TEMP/d64b-closing17415-fourteen-pairs-gates"
-          mkdir -p "$receipt_dir"
-          git diff --binary -- docs > "$receipt_dir/catalog.patch"
-          if test -d docs/catalog; then
-            tar -czf "$receipt_dir/generated-catalog.tar.gz" docs/catalog docs/RESEARCH_INDEX.md docs/FILE_INDEX.md
-          fi
-      - name: Upload exact sources, receipts, traces, and diagnostics
+          CACHE_EXACT_HIT: ${{ steps.restore.outputs.cache-hit }}
+          CACHE_MATCHED_KEY: ${{ steps.restore.outputs.cache-matched-key }}
+        run: python3 research/checkpoints/d64b-fourteen-suffix-diagnostic03/diagnose.py
+      - name: Preserve complete diagnostic evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: d64b-closing17415-fourteen-pairs-gates-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/d64b-closing17415-fourteen-pairs-gates
+          name: d64b-fourteen-suffix-diagnostic03-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d64b-fourteen-suffix-diagnostic03
           if-no-files-found: error
           retention-days: 30
-      - name: Save reusable canonical build and replay progress
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: lean/.lake
-          key: d64b-closing17415-fourteen-pairs-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
