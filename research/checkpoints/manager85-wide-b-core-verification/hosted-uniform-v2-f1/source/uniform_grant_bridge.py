@@ -4,7 +4,7 @@ import sys
 sys.dont_write_bytecode = True
 import argparse, copy, hashlib, importlib.util, json, os, re, signal, stat, time
 from pathlib import Path
-COMMON_SHA = "2b1d326d71a8b945d849e7e02417867d8518c8d47fc586434d3c4a6efbec50f1"
+COMMON_SHA = "e441087d0da5a033072234b979dd742ce3c335145d158a944af24db10256349c"
 def load_common():
     path = Path(__file__).resolve().with_name("uniform_transport_common.py")
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -21,7 +21,7 @@ def load_common():
     return module
 c = load_common()
 
-GUARD_SHA="b4180106c2c054724cd7c72d70f38e735f9faf2e71eef28478824d7cef34c1b1"
+GUARD_SHA="b5e93ad1e7313c9c6248aa8b3e36eb3cca692e918aba198f0d3c922f7eeafe8d"
 
 def source_record(path, expected=None):
     raw=c.read_file(path,expected)
@@ -142,7 +142,29 @@ def original_source_reviews(options,config):
            and e["status"]=="PASS_SOURCE_ONLY_EXACT_SUCCESSOR_AUTHORITY_DELTA_EXECUTOR_PENDING"
            and e["failed_checks"]==0 and e["blockers"]==[],
            "Exact independent current181 authority review required")
-    return first,second,third,fourth
+    fifth=c.exact_record(Path(options.proof_repair_review),future["independent_proof_repair_review"])
+    f=c.decode_json(fifth)
+    c.need(c.digest(fifth)==c.PROOF_REPAIR_REVIEW_SHA
+           and f["schema"]=="manager181-uniform-private-append-repair-control-review-v1"
+           and f["status"]=="PASS_SOURCE_ONLY_EXACT_PROOF_REPAIR_CONTROL_DELTA_EXECUTOR_PENDING"
+           and f["failed_checks"]==0 and f["blockers"]==[]
+           and f["executable_guard_checks_completed"] is False and f["native_calls"]==0
+           and f["prior_current_authority_review_sha256"]==c.SUCCESSOR_AUTHORITY_REVIEW_SHA
+           and f["prior_proof_repair_review_sha256"]==c.PREVIOUS_PROOF_REPAIR_REVIEW_SHA
+           and f["original"]["gate"]["sha256"]==e["corrected"]["gate"]["sha256"]
+           and f["original"]["overlay"]["sha256"]==e["corrected"]["overlay"]["sha256"]
+           and f["original"]["inactive_manifest"]["sha256"]==e["corrected"]["inactive_manifest"]["sha256"]
+           and f["corrected"]["gate"]["sha256"]==c.GATE_SHA
+           and f["corrected"]["overlay"]["sha256"]==c.SUCCESSOR_OVERLAY_SHA
+           and f["corrected"]["source"]["sha256"]==c.REPAIR_SOURCE_SHA
+           and f["corrected"]["companion_source"]["sha256"]==c.COMPANION_REPAIR_SOURCE_SHA
+           and f["corrected"]["input_contract"]["sha256"]==c.REPAIR_CONTRACT_SHA
+           and f["corrected"]["inactive_manifest"]["sha256"]==future["reviewed_inactive_manifest_sha256"]
+           and f["native_scope_sha256"]==c.REPAIR_SCOPE_SHA
+           and f["actual_execution_authority"]==future["execution_authority"]
+           and all(f["actual_allocation"][k]==future["allocation_record"][k] for k in ("bytes","sha256")),
+           "Exact independent proof-only repair/current7601 lineage required")
+    return first,second,third,fourth,fifth
 
 def actual_staging_evidence(root,pre,pre_raw):
     names=("workflow/source-acquisition-result.json",
@@ -183,7 +205,24 @@ def actual_staging_evidence(root,pre,pre_raw):
            and overlay["controller_sha256"]==c.GATE_SHA
            and overlay["authority_sha256"]==c.SUCCESSOR_AUTHORITY_SHA
            and overlay["original_closed_member_count"]==184 and overlay["new_closed_member_count"]==188
-           and len(overlay["exact_replacements"])==2 and len(overlay["exact_additions"])==4
+           and len(overlay["exact_replacements"])==5 and len(overlay["exact_additions"])==4
+           and sorted(r["path"] for r in overlay["exact_replacements"])==[
+               "evidence/input-contract.json","gate.py","native_authority_adapter.py",
+               "sources/P196Research82.BWideCFourGrammarTerminal.lean.txt",
+               "sources/P196Research82.BWideCFourUniformGrammarResidue.lean.txt"]
+           and overlay["native_scope_sha256"]==c.REPAIR_SCOPE_SHA
+           and overlay["proof_only_source_repair"]["corrected_source"]["sha256"]==c.REPAIR_SOURCE_SHA
+           and overlay["proof_only_source_repair"]["corrected_contract"]["sha256"]==c.REPAIR_CONTRACT_SHA
+           and overlay["proof_only_source_repair"]["corrected_scope_sha256"]==c.REPAIR_SCOPE_SHA
+           and overlay["proof_only_source_repair"]["original_assembly_modified"] is False
+           and overlay["proof_only_source_repair"]["public_types_and_audits_unchanged"] is True
+           and overlay["proof_only_source_repair"]["accepted97_unchanged"] is True
+           and overlay["companion_source_repair"]["source_path"]=="sources/P196Research82.BWideCFourUniformGrammarResidue.lean.txt"
+           and overlay["companion_source_repair"]["corrected_source"]["sha256"]==c.COMPANION_REPAIR_SOURCE_SHA
+           and overlay["companion_source_repair"]["owner_source_git_blob"]=="43c835e3970cf099b1931b27d95d4b00ee33c2c9"
+           and overlay["companion_source_repair"]["source_owner"]==82
+           and overlay["companion_source_repair"]["new_source_compiled"] is False
+           and overlay["companion_source_repair"]["new_proof_acceptance"] is False
            and overlay["post_manifest"]["sha256"]==pre["inactive_manifest_sha256"]
            and overlay["full_manifest_inverse_passed"] is True
            and overlay["changed_member_readbacks_passed"] is True
@@ -212,6 +251,7 @@ def resolve_executable_review(delivery,ready,readiness_raw,authorization,manifes
            and review["status_delta_review_sha256"]==c.STATUS_REVIEW_SHA
            and review["carrier_status_delta_review_sha256"]==c.CARRIER_STATUS_REVIEW_SHA
            and review["successor_authority_review_sha256"]==c.SUCCESSOR_AUTHORITY_REVIEW_SHA
+           and review["proof_repair_review_sha256"]==c.PROOF_REPAIR_REVIEW_SHA
            and review["actual_hosted_run"]==c.public_run(ready["actual_hosted_run"])
            and review["readiness_sha256"]==c.digest(readiness_raw)
            and review["fresh_census_sha256"]==ready["fresh_census_sha256"]
@@ -249,7 +289,7 @@ def prepare(options):
     gate,args,manifest,admission,manifest_raw=current_packet(options,config,state,attempt)
     c.need(not args.inputs.parent.exists(),"No previous Uniform attempt may be reused")
     future=config["future"]
-    source_review_raw,status_review_raw,carrier_status_review_raw,successor_authority_review_raw=original_source_reviews(options,config)
+    source_review_raw,status_review_raw,carrier_status_review_raw,successor_authority_review_raw,proof_repair_review_raw=original_source_reviews(options,config)
     pre_raw=c.read_file(Path(options.preflight))
     pre=c.decode_json(pre_raw)
     c.need(pre["schema"]=="manager85-hosted-uniform-preflight-v1"
@@ -273,6 +313,7 @@ def prepare(options):
         source_record(Path(options.status_review),c.STATUS_REVIEW_SHA),
         source_record(Path(options.carrier_status_review),c.CARRIER_STATUS_REVIEW_SHA),
         source_record(Path(options.successor_authority_review),c.SUCCESSOR_AUTHORITY_REVIEW_SHA),
+        source_record(Path(options.proof_repair_review),c.PROOF_REPAIR_REVIEW_SHA),
         source_record(Path(options.preflight),c.digest(pre_raw))]
     for target in manifest["targets"]:
         records += [source_record(args.packet/target["packet_source_path"],target["source_sha256"]),
@@ -314,6 +355,7 @@ def prepare(options):
     c.write_new(state,"independent_status_delta_review.json",status_review_raw)
     c.write_new(state,"independent_carrier_status_delta_review.json",carrier_status_review_raw)
     c.write_new(state,"independent_successor_authority_review.json",successor_authority_review_raw)
+    c.write_new(state,"independent_proof_repair_review.json",proof_repair_review_raw)
     handoff_pin=c.write_new(state,"serialized_handoff.json",c.canonical(handoff))
     measured=c.local_census()
     c.need(measured["conflicts"]==[] and measured["errors"]==[],"Current local native conflicts/errors")
@@ -371,6 +413,7 @@ def prepare(options):
         "independent_status_delta_review":review_envelope(status_review_raw),
         "independent_carrier_status_delta_review":review_envelope(carrier_status_review_raw),
         "independent_successor_authority_review":review_envelope(successor_authority_review_raw),
+        "independent_proof_repair_review":review_envelope(proof_repair_review_raw),
         "actual_staging_evidence":staging,
         "actual_guard_names":[row["name"] for row in pre["guard_result"]["checks"]],
         "authorization_template_sha256":c.digest(c.canonical(authorization)),
@@ -500,12 +543,12 @@ def main():
     for name in ("state-dir","config"):
         p.add_argument("--"+name,required=True)
     p.add_argument("--expected-config",required=True);p.add_argument("--expected-self",required=True)
-    for name in ("packet","review","status-review","carrier-status-review","successor-authority-review","preflight","data-output","expected-readiness"):
+    for name in ("packet","review","status-review","carrier-status-review","successor-authority-review","proof-repair-review","preflight","data-output","expected-readiness"):
         p.add_argument("--"+name)
     options=p.parse_args()
     try:
         if options.mode=="prepare":
-            c.need(all((options.packet,options.review,options.status_review,options.carrier_status_review,options.successor_authority_review,options.preflight,options.data_output)),
+            c.need(all((options.packet,options.review,options.status_review,options.carrier_status_review,options.successor_authority_review,options.proof_repair_review,options.preflight,options.data_output)),
                    "Prepare requires exact packet/review/current DATA/preflight")
             prepare(options)
         else:

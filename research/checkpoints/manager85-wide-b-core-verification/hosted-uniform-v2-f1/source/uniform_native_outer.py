@@ -70,14 +70,14 @@ try:
         ("checker", str(runtime / "checker/.lake/build/bin/lean4checker")),
         ("runtime-receipt", str(packet / "evidence/runtime_fresh_intake.json")),
         ("output", str(attempt / "evidence")), ("authorization", str(auth_path)),
-        ("expected-manifest", "1bc07bde87ce77025970f8f6f4858b70578383b114f71b6f56c480b1bc7f9b83"),
+        ("expected-manifest", "d5de25abcce6583efaf4e4af75c8ef79eb36e5b64b9455c15532784346585ae2"),
         ("expected-runtime-receipt", "0412d1f1c6cd840a44ffbef95d466d5385baea48f5b59197b7451b32ecb83d1f"),
         ("expected-authorization", auth_sha)]
     expected = [sys.executable, "-I", "-B", str(packet / "gate.py")]
     for key, value in pairs:
         expected.extend(["--" + key, value])
     need(result["controller_argv"] == expected, "Entire validated original argv differs")
-    need(body(packet / "gate.py", 30691)[1] == "b2a1a7d3cebd65659be407be1f039f71d5605d8cbcb4b5c17ac3f2621f0d04c6"
+    need(body(packet / "gate.py", 30691)[1] == "9d00afd5b97ec133ecdb437507cee82625444fd157cbafca094748d6ac222e91"
          and body(packet / "input-manifest.json", 303345)[1] == pairs[7][1],
          "Native control bytes changed")
     record.update(controller_argv=expected, attempt_id=label, attempt_directory=str(attempt),

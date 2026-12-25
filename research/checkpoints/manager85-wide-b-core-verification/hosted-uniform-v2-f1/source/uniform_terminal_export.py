@@ -98,6 +98,7 @@ def main():
             "state/authorization.json","state/claim.json","state/independent_review.json",
             "state/independent_source_review.json","state/independent_status_delta_review.json",
             "state/independent_carrier_status_delta_review.json","state/independent_successor_authority_review.json",
+            "state/independent_proof_repair_review.json",
             "state/fresh_census.json","state/serialized_handoff.json","state/final_grant.json",
             "state/root-public-inputs.json","state/actual-grant-delivery.json",
             "state/pre-invocation-local-census.json","state/grant-bridge-result.json",

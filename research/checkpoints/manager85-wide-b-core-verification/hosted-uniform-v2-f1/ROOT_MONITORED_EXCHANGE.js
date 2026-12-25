@@ -11,16 +11,18 @@ async function runHostedUniform(tools,load,store,notify) {
  function require(ok,msg){if(!ok)throw Error(msg);}
  function sc(r){require(r&&!r.isError,"Tool reported an error");return r.structuredContent;}
  function doc(r){const s=sc(r);require(typeof s.content==="string","Missing complete fetched body");return JSON.parse(s.content);}
- function evidence(key,v){store("manager181_hosted_uniform_successor2_"+key,v);return v;}
+ function evidence(key,v){store("manager181_hosted_uniform_successor3_"+key,v);return v;}
  const traces=[];let lastNotice=0;
  function progress(stage,extra={}){const p={stage,observed_at:new Date().toISOString(),...extra};traces.push(p);evidence("progress",traces);if(Date.now()-lastNotice>20000||stage==="GRANT_DELIVERED"){notify(p);lastNotice=Date.now();}}
  try {
 
 
  const candidate=load("manager85_uniform_activation_candidate"),attempt=1,commit=candidate.commit_sha;
- require(candidate.transport_review_passed===true&&candidate.native_task_id===G1&&candidate.native_fence===3&&candidate.native_allocation_event===7425,"Exact reviewed Uniform candidate required");
+ require(candidate.transport_review_passed===true&&candidate.native_task_id===G1&&candidate.native_fence===3&&candidate.native_allocation_event===7601,"Exact reviewed Uniform candidate required");
  require(load("manager85_g1_actual_finish_result")?.structuredContent?.task?.resultEventId===7212,"Actual accepted G1 task completion missing");
- require(!load("manager181_hosted_uniform_successor2_activation_requested"),"This Uniform activation was already requested; inspect actual state");
+ const prior=load("manager181_f3_original_terminal_verified");
+ require(prior?.run_id===51790601250&&prior.source_commit==="7aa894a641fbeb5dceacbc6206b1fbe051ed9c0c"&&prior.original_controller_receipt_verified===true&&prior.cleanup_verified===true&&prior.terminal_release_event>7503,"Original failed Uniform terminal/cleanup evidence is required before corrected activation");
+ require(!load("manager181_hosted_uniform_successor3_activation_requested"),"This Uniform activation was already requested; inspect actual state");
  const ref=doc(evidence("pre_activation_ref",await tools.mcp__codex_apps__github_fetch({url:"https://api.github.com/repos/"+repo+"/git/ref/heads/"+branch})));
  require(ref.object.sha===candidate.parent_sha,"Uniform branch parent changed");
  evidence("activation_requested",true);

@@ -362,11 +362,17 @@ def read_public_grant(ready, timeout):
 
 
 CONFIG_SCHEMA = "manager85-disabled-hosted-uniform-transport-config-v1"
-GATE_SHA = "b2a1a7d3cebd65659be407be1f039f71d5605d8cbcb4b5c17ac3f2621f0d04c6"
+GATE_SHA = "9d00afd5b97ec133ecdb437507cee82625444fd157cbafca094748d6ac222e91"
 LEGACY_GATE_SHA = "01e757018277fc07108639daa44fcd5e564f9ac4f1ebcc7a62cf8fad372a2971"
 SUCCESSOR_AUTHORITY_SHA = "a6ec5f39053caeef661934a74edd7aa4d38ca020b576d1f373fb56c0a06f9e67"
-SUCCESSOR_OVERLAY_SHA = "a9c97608fbe5e4b17884055b54ac9da165d8f7dc927ff9f4ee07b65a11194ae4"
+SUCCESSOR_OVERLAY_SHA = "3b46b4bd5157357315d71038c9fbbbd1bde921971fe3ab8feb32ed60d2fef10b"
 SUCCESSOR_AUTHORITY_REVIEW_SHA = "336061fe36fa8f6e55c8ac7fd0c7afd99ff221168c824544a5d2f2352b9064a8"
+PROOF_REPAIR_REVIEW_SHA = "c340ba4eac72c9d6a0dc1cd6239f57b7dff3fbf05dadd2a0487d390899979efc"
+REPAIR_SOURCE_SHA = "2114bd9b646b4571f222fad740c93bac499fc81555a3c4d6a3ff29d89a56cd0d"
+COMPANION_REPAIR_SOURCE_SHA = "4ea7eff25ac01cd6645546dfbcf4698e542316419a74734ce0a14273ecc7754b"
+PREVIOUS_PROOF_REPAIR_REVIEW_SHA = "d28f7658e55fe08da4f196c766a40cb8d46db24fe78a6ac02b9605d8f65c8624"
+REPAIR_CONTRACT_SHA = "71f8197c61bca01e64355b755b1d194606fb166f0494d9d4644bfbb82d6ddb3f"
+REPAIR_SCOPE_SHA = "48c2bfb49f09913fc6829edaca5e80dc995aff8a564176b36e6c2af00928508e"
 HISTORICAL_ALLOCATION_SHA = "2c52cf51e7fd99754ab5c6f206df93e8d820593068cf35f3c43cb6ea999fedf4"
 ASSEMBLER_SHA = "3655ac4bb062c8d5910874705d3aa3f4307d556cc733fcba9aa4d6793d21f859"
 ASSEMBLY_BUNDLE_SHA = "89ce19bd6345952d0709879586767319c72dc8b81b27a06eaf993278716adb9c"
@@ -414,7 +420,7 @@ def load_config(path, expected, require_ready=False):
     required = {"companion_carrier", "allocation_record", "execution_authority",
                 "reviewed_inactive_manifest_sha256", "independent_source_review",
                 "independent_status_delta_review", "independent_carrier_status_delta_review",
-                "independent_successor_authority_review",
+                "independent_successor_authority_review", "independent_proof_repair_review",
                 "workflow_source_head", "preflight_guard_program_sha256"}
     need(set(future) == required, "Incomplete or additional future authority field")
     if require_ready:

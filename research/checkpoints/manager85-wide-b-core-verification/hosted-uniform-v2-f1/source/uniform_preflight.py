@@ -4,7 +4,7 @@ import sys
 sys.dont_write_bytecode = True
 import argparse, copy, hashlib, importlib.util, json, os, signal, stat, subprocess, time
 from pathlib import Path
-COMMON_SHA = "2b1d326d71a8b945d849e7e02417867d8518c8d47fc586434d3c4a6efbec50f1"
+COMMON_SHA = "e441087d0da5a033072234b979dd742ce3c335145d158a944af24db10256349c"
 def load_common():
     path = Path(__file__).resolve().with_name("uniform_transport_common.py")
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -21,7 +21,7 @@ def load_common():
     return module
 c = load_common()
 
-GUARD_SHA="b4180106c2c054724cd7c72d70f38e735f9faf2e71eef28478824d7cef34c1b1"
+GUARD_SHA="b5e93ad1e7313c9c6248aa8b3e36eb3cca692e918aba198f0d3c922f7eeafe8d"
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
