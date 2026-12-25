@@ -1,0 +1,34 @@
+function makeSixSixControl(r, finite) {
+ const edge=a=>{const cuts=[0],digits=[];for(const x of a){const y=x+cuts[cuts.length-1];digits.push(y%10);cuts.push(Math.floor(y/10));}const clock=cuts[cuts.length-1];if(clock)digits.push(clock);return {cuts,digits,clock,width:digits.length,next:digits.map((x,i)=>x+digits[digits.length-1-i])};};
+ const edges=r.rows.map(edge),names=["S","R","H","Q","A","B"],widths=r.rows.map(x=>x.length),fields=[];
+ const add=(statement,proof,kind,data)=>fields.push({field:fields.length+1,statement,proof,kind,data});
+ for(let i=0;i<6;i++)add("Admissible "+widths[i]+" sixControl"+names[i],"h"+names[i],"admissible",{row:i});
+ for(let i=0;i<6;i++)add("carry sixControl"+names[i]+" "+widths[i]+" = "+edges[i].clock,"by decide","clock",{row:i,value:edges[i].clock});
+ for(let i=0;i<6;i++)add("nextWidth sixControl"+names[i]+" "+widths[i]+" = "+edges[i].width,"by decide","width",{row:i,value:edges[i].width});
+ const joins=["hSR","hRH","hHQ","hQA","hAB"];
+ for(let i=0;i<5;i++)add("(∀ i, i < "+widths[i+1]+" → nextColumns sixControl"+names[i]+" "+widths[i]+" i = sixControl"+names[i+1]+" i)",joins[i],"join",{row:i});
+ for(const i of [1,3,4,5])for(let j=0;j<4;j++)add("sixControl"+names[i]+" "+j+" = "+r.rows[i][j],"by decide","coefficient",{row:i,column:j,value:r.rows[i][j]});
+ add("RetainedNineAncestry sixControlR sixControlH sixControlQ sixControlA "+widths.slice(1,5).join(" "),"hFull.1","retained_profile",{});
+ add("SixSixRProfile sixControlR "+widths[1],"by decide","r_profile",{});
+ add("SixSixNongrowthIncoming sixControlS "+widths[0]+" sixControlR "+widths[1],"by decide","incoming_profile",{});
+ for(let i=0;i<6;i++)add("value sixControl"+names[i]+" "+widths[i]+" = "+r.rowValues[i].value,"by decide","row_value",{row:i,value:r.rowValues[i].value});
+ for(let i=0;i<6;i++)add("value sixControl"+names[i]+" "+widths[i]+" % 11 = 0","by decide","row_mod11",{row:i});
+ for(let i=0;i<6;i++)add("value sixControl"+names[i]+" "+widths[i]+" % 3 = "+r.rowValues[i].mod3,"by decide","row_mod3",{row:i,value:r.rowValues[i].mod3});
+ add("Canonical "+r.numbers[0].value+" sixSeedDigits "+widths[0],"hSeed","seed_canonical",{});
+ for(let i=0;i<6;i++)add("Canonical "+r.numbers[i+1].value+" (output sixControl"+names[i]+") "+edges[i].width,"hCan"+names[i],"output_canonical",{row:i,value:r.numbers[i+1].value,width:edges[i].width});
+ add("(∀ i, i < "+widths[0]+" → columnSum sixSeedDigits "+widths[0]+" i = sixControlS i)","checked_finite "+widths[0]+" (fun i => columnSum sixSeedDigits "+widths[0]+" i = sixControlS i) (by decide)","seed_pair",{});
+ for(let i=0;i<6;i++)add("Lychrel196.step "+r.numbers[i].value+" = "+r.numbers[i+1].value,"by decide","numeric_step",{from:r.numbers[i].value,to:r.numbers[i+1].value});
+ add(r.numbers[0].value+" % 11 = 0","by decide","seed_mod11",{});
+ add(r.numbers[0].value+" % 3 = "+r.numbers[0].mod3,"by decide","seed_mod3",{value:r.numbers[0].mod3});
+ for(const n of r.numbers)add("(¬ Lychrel196.Palindrome "+n.value+")","by decide","nonpalindrome",{value:n.value});
+ let prep="";
+ for(let i=0;i<6;i++)prep+="  have h"+names[i]+" : Admissible "+widths[i]+" sixControl"+names[i]+" :=\n    admissible_checked "+widths[i]+" sixControl"+names[i]+" (by decide) (by decide) (by decide)\n";
+ for(let i=0;i<5;i++)prep+="  have "+joins[i]+" : ∀ i, i < "+widths[i+1]+" →\n      nextColumns sixControl"+names[i]+" "+widths[i]+" i = sixControl"+names[i+1]+" i :=\n    checked_finite "+widths[i+1]+"\n      (fun i => nextColumns sixControl"+names[i]+" "+widths[i]+" i = sixControl"+names[i+1]+" i) (by decide)\n";
+ prep+="  have hFull := surviving_nine_ancestry_full_incoming_entry\n    sixControlS sixControlR sixControlH sixControlQ sixControlA\n    "+widths.slice(0,5).join(" ")+" hS hR hH hQ hA (by decide)\n    (by decide) hSR (by decide) hRH (by decide) hHQ (by decide) hQA\n    (by decide) (by decide) (by decide) (by decide) (Or.inl (by decide))\n";
+ prep+="  have hSeed : Canonical "+r.numbers[0].value+" sixSeedDigits "+widths[0]+" := by\n    refine ⟨by decide, ?_, by decide, by decide⟩\n    exact checked_finite "+widths[0]+" (fun i => sixSeedDigits i ≤ 9) (by decide)\n";
+ for(let i=0;i<6;i++)prep+="  have hCan"+names[i]+" : Canonical "+r.numbers[i+1].value+"\n      (output sixControl"+names[i]+") "+edges[i].width+" := by\n    refine ⟨by decide, ?_, by decide, by decide⟩\n    intro i hi\n    exact output_bounded sixControl"+names[i]+" i\n";
+ const theorem="/-- A complete residual r1=6 control: six admissible rows, five full\nphysical joins, seven canonical nonpalindromes divisible by11 and nonzero\nmod3, and the exact SAME ancestry/prefix conditions. -/\ntheorem physical_six_six_two_incoming_div11_control :\n    "+fields.map(x=>x.statement).join(" ∧\n    ")+" := by\n"+prep+"  exact ⟨"+fields.map(x=>x.proof).join(",\n    ")+"⟩\n\n#print axioms surviving_nine_ancestry_full_incoming_entry\n#print axioms physical_six_six_two_incoming_div11_control\n\nend P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNineSixSixIncoming\n";
+ const functions=[["sixSeedDigits",r.seedDigits],...names.map((n,i)=>["sixControl"+n,r.rows[i]])];
+ const literals=functions.map(([name,a])=>"def "+name+" : Nat → Nat\n"+a.map((x,i)=>"  | "+i+" => "+x+"\n").join("")+"  | _ => 0\n").join("\n")+"\n"+finite;
+ return {literals,theorem,fields,edges,functions};
+}

@@ -1,0 +1,770 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNineEarlierIncoming
+
+/-!
+SOURCE_ONLY_NATIVE_PENDING.
+The remaining r1=6 alternative is refined on the SAME supplied four
+predecessor edges. The r1=1 result is retained by a single public call
+to EarlierIncoming. A complete six-row control shows that the residual
+nongrowing alternative still occurs with divisibility by11.
+No original196 membership or F8/minimum-gap geometry is asserted.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNineSixSixIncoming
+
+open DecimalDigits FoldedDecimal
+open P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor
+open P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNineNongrowthAncestry
+open P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNineEarlierIncoming
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+private structure NongrowthCell (x l u h z y : Nat) : Prop where
+  coefficient_bound : x ≤ 18
+  low_bound : l ≤ 1
+  next_low_bound : u ≤ 1
+  high_bound : h ≤ 1
+  next_high_bound : z ≤ 1
+  low_equation : u = (x+l)/10
+  high_equation : h = (x+z)/10
+  emission : y = (x+l)%10+(x+z)%10
+
+private theorem actual_nongrowth_cell
+    (a : Nat → Nat) (L i : Nat) (ha : Admissible L a)
+    (hi : i < L) (hc : carry a L = 0) :
+    NongrowthCell (a i) (carry a i) (carry a (i+1))
+      (carry a (L-i)) (carry a (L-(i+1))) (nextColumns a L i) := by
+  have hb := carry_bounded a L ha.2.2.1
+  have hr : L-1-i = L-(i+1) := by omega
+  have ht := folded_carry_transition a L i hi ha.2.2.2.1
+  refine ⟨ha.2.2.1 i hi, hb i (by omega), hb (i+1) (by omega),
+    hb (L-i) (by omega), hb (L-(i+1)) (by omega), ht.1, ?_, ?_⟩
+  · simpa only [hr] using ht.2
+  · simpa only [hr] using
+      folded_emission_no_overflow a L i hi ha.2.2.2.1 hc
+
+private theorem growing_interior_emission
+    (r : Nat → Nat) (L i : Nat) (hr : Admissible L r)
+    (hi0 : 1 ≤ i) (hi : i < L) (hc : carry r L = 1) :
+    nextColumns r L i =
+      (r i+carry r i)%10+(r (i-1)+carry r (L-i))%10 := by
+  have hidx : L-i < L := by omega
+  have hiSym : L-1-(i-1) = L-i := by omega
+  have hsym : r (L-i) = r (i-1) := by
+    rw [← hiSym]
+    exact (hr.2.2.2.1 (i-1) (by omega)).symm
+  simpa only [extended, if_pos hidx, output, hsym] using
+    folded_emission_overflow r L i hi hc
+
+private structure GrowingCell (p x l u h z y : Nat) : Prop where
+  coefficient_bound : x ≤ 18
+  low_bound : l ≤ 1
+  next_low_bound : u ≤ 1
+  high_bound : h ≤ 1
+  next_high_bound : z ≤ 1
+  low_equation : u = (x+l)/10
+  high_equation : h = (x+z)/10
+  emission : y = (x+l)%10+(p+h)%10
+
+private theorem actual_growing_cell
+    (a : Nat → Nat) (L i : Nat) (ha : Admissible L a)
+    (hi0 : 1 ≤ i) (hi : i < L) (hc : carry a L = 1) :
+    GrowingCell (a (i-1)) (a i) (carry a i) (carry a (i+1))
+      (carry a (L-i)) (carry a (L-(i+1))) (nextColumns a L i) := by
+  have hb := carry_bounded a L ha.2.2.1
+  have hr : L-1-i = L-(i+1) := by omega
+  have ht := folded_carry_transition a L i hi ha.2.2.2.1
+  refine ⟨ha.2.2.1 i hi, hb i (by omega), hb (i+1) (by omega),
+    hb (L-i) (by omega), hb (L-(i+1)) (by omega), ht.1, ?_, ?_⟩
+  · simpa only [hr] using ht.2
+  · exact growing_interior_emission a L i ha hi0 hi hc
+
+/-- The four correlated r prefixes surviving the r1=6 branch. -/
+def SixSixRProfile (r : Nat → Nat) (R : Nat) : Prop :=
+  carry r R = 0 ∧ r 0 = 6 ∧ r 1 = 6 ∧
+  carry r 1 = 0 ∧ carry r 2 = 0 ∧
+  carry r (R-1) = 0 ∧ carry r (R-2) = 0 ∧
+  ((r 2 = 2 ∧ r 3 = 0 ∧ carry r 3 = 0 ∧ carry r 4 = 0 ∧
+      carry r (R-3) = 0 ∧ carry r (R-4) = 0) ∨
+   (r 2 = 6 ∧ carry r 3 = 0 ∧ carry r (R-3) = 1 ∧
+     ((r 3 = 10 ∧ carry r 4 = 1 ∧ carry r (R-4) = 0) ∨
+      (r 3 = 9 ∧ carry r 4 = 0 ∧ carry r (R-4) = 1) ∨
+      (r 3 = 14 ∧ carry r 4 = 1 ∧ carry r (R-4) = 1))))
+
+/-- Exact local nongrowing incoming possibilities, including every first
+four low/reflected cut. -/
+def SixSixNongrowthIncoming
+    (s : Nat → Nat) (S : Nat) (r : Nat → Nat) (R : Nat) : Prop :=
+  carry s S = 0 ∧ S = R ∧ s 0 = 3 ∧ s 1 = 3 ∧
+  carry s 1 = 0 ∧ carry s 2 = 0 ∧ carry s 3 = 0 ∧ carry s 4 = 0 ∧
+  carry s (S-1) = 0 ∧ carry s (S-2) = 0 ∧ carry s (S-3) = 0 ∧
+  ((r 2 = 2 ∧ r 3 = 0 ∧ s 2 = 1 ∧ s 3 = 0 ∧ carry s (S-4) = 0) ∨
+   (r 2 = 6 ∧ r 3 = 10 ∧ s 2 = 3 ∧ s 3 = 5 ∧ carry s (S-4) = 0) ∨
+   (r 2 = 6 ∧ r 3 = 9 ∧ s 2 = 3 ∧ s 3 = 4 ∧ carry s (S-4) = 1) ∨
+   (r 2 = 6 ∧ r 3 = 14 ∧ s 2 = 3 ∧ s 3 = 7 ∧ carry s (S-4) = 0))
+
+/-- Exact first three growing source coefficients/cuts. The fourth
+coefficient is tied to the actual target coefficient and reflected cut;
+the following reflected cut is not constrained beyond admissibility. -/
+def SixSixGrowingIncoming
+    (s : Nat → Nat) (S : Nat) (r : Nat → Nat) (R : Nat) : Prop :=
+  carry s S = 1 ∧ R = S+1 ∧ s 0 = 15 ∧ carry s 1 = 1 ∧ r 2 = 6 ∧
+  (((s 1 = 0 ∧ carry s 2 = 0 ∧ carry s (S-1) = 0) ∧
+       ((s 2 = 6 ∧ carry s 3 = 0 ∧ carry s (S-2) = 0) ∨
+        (s 2 = 15 ∧ carry s 3 = 1 ∧ carry s (S-2) = 1))) ∨
+   (s 1 = 9 ∧ carry s 2 = 1 ∧ carry s (S-1) = 1 ∧
+      s 2 = 15 ∧ carry s 3 = 1 ∧ carry s (S-2) = 1)) ∧
+  s 3+6 = r 3+9*carry s (S-3) ∧
+  carry s 4 = carry s (S-3)
+
+def SixSixIncomingEntry
+    (s : Nat → Nat) (S : Nat) (r : Nat → Nat) (R : Nat) : Prop :=
+  SixSixNongrowthIncoming s S r R ∨ SixSixGrowingIncoming s S r R
+
+private theorem six_six_r_profile
+    (r h : Nat → Nat) (R H : Nat)
+    (hr : Admissible R r) (hh : Admissible H h)
+    (hR : 4 ≤ R) (hRH : R = H) (hrNG : carry r R = 0)
+    (hrh : ∀ i, i < H → nextColumns r R i = h i)
+    (hEntry : ThreeSixSevenGrowingEntry h H)
+    (hThree : nextColumns h H 3 = 4) (hr1 : r 1 = 6) :
+    SixSixRProfile r R := by
+  have hH : 4 ≤ H := by omega
+  have hhG : carry h H = 1 := hEntry.1
+  have hh0 : h 0 = 12 := hEntry.2.2.1
+  have hFirst := hEntry.2.2.2.2.1
+  have hSecond := hEntry.2.2.2.2.2.1
+  have he0 := hrh 0 (by omega)
+  have he1 := hrh 1 (by omega)
+  have he2 := hrh 2 (by omega)
+  have he3 := hrh 3 (by omega)
+  have c0 := actual_nongrowth_cell r R 0 hr hr.1 hrNG
+  change NongrowthCell (r 0) 0 (carry r 1) (carry r R)
+    (carry r (R-1)) (nextColumns r R 0) at c0
+  rw [hrNG, he0, hh0] at c0
+  have h0 : r 0 = 6 ∧ carry r 1 = 0 ∧ carry r (R-1) = 0 := by
+    rcases c0 with ⟨hx, _, huB, _, hz, hu, hh0', he⟩
+    omega
+  obtain ⟨hr0, hl1, hd1⟩ := h0
+  have c1 := actual_nongrowth_cell r R 1 hr (by omega) hrNG
+  change NongrowthCell (r 1) (carry r 1) (carry r 2)
+    (carry r (R-1)) (carry r (R-2)) (nextColumns r R 1) at c1
+  rw [hr1, hl1, hd1, he1] at c1
+  have h1 : h 1 = 12 ∧ carry r 2 = 0 ∧ carry r (R-2) = 0 := by
+    rcases c1 with ⟨hx, _, huB, _, hz, hu, hh1', he⟩
+    rcases hFirst with ⟨hf, _, _⟩ | ⟨hf, _, _⟩ <;> omega
+  obtain ⟨hh1, hl2, hd2⟩ := h1
+  have hFourthCases :
+      (h 2 = 4 ∧ h 3 = 0) ∨
+      (h 2 = 13 ∧ (h 3 = 0 ∨ h 3 = 9)) := by
+    have hx3 := hh.2.2.1 3 (by omega)
+    have hb3 := carry_bounded h H hh.2.2.1 (H-3) (by omega)
+    have hb4 := carry_bounded h H hh.2.2.1 (H-4) (by omega)
+    have he := growing_interior_emission h H 3 hh (by decide) (by omega) hhG
+    have hhigh : carry h (H-3) = (h 3+carry h (H-4))/10 := by
+      have hi : H-1-3 = H-4 := by omega
+      simpa only [hi] using
+        (folded_carry_transition h H 3 (by omega) hh.2.2.2.1).2
+    rcases hSecond with ⟨hh2, hlh3, hdh2⟩ | ⟨hh2, hlh3, hdh2⟩
+    · rw [hThree, hh2, hlh3] at he
+      exact Or.inl ⟨hh2, by omega⟩
+    · rw [hThree, hh2, hlh3] at he
+      exact Or.inr ⟨hh2, by omega⟩
+  have c2 := actual_nongrowth_cell r R 2 hr (by omega) hrNG
+  change NongrowthCell (r 2) (carry r 2) (carry r 3)
+    (carry r (R-2)) (carry r (R-3)) (nextColumns r R 2) at c2
+  rw [hl2, hd2, he2] at c2
+  have c3 := actual_nongrowth_cell r R 3 hr (by omega) hrNG
+  change NongrowthCell (r 3) (carry r 3) (carry r 4)
+    (carry r (R-3)) (carry r (R-4)) (nextColumns r R 3) at c3
+  rw [he3] at c3
+  refine ⟨hrNG, hr0, hr1, hl1, hl2, hd1, hd2, ?_⟩
+  rcases hFourthCases with ⟨hh2, hh3⟩ | ⟨hh2, hCases⟩
+  · rw [hh2] at c2
+    have h2 : r 2 = 2 ∧ carry r 3 = 0 ∧ carry r (R-3) = 0 := by
+      rcases c2 with ⟨hx, _, huB, _, hz, hu, hh2', he⟩
+      omega
+    obtain ⟨hr2, hl3, hd3⟩ := h2
+    rw [hl3, hd3, hh3] at c3
+    rcases c3 with ⟨hx, _, huB, _, hz, hu, hh3', he⟩
+    exact Or.inl ⟨hr2, by omega, hl3, by omega, hd3, by omega⟩
+  · rw [hh2] at c2
+    have h2 : r 2 = 6 ∧ carry r 3 = 0 ∧ carry r (R-3) = 1 := by
+      rcases c2 with ⟨hx, _, huB, _, hz, hu, hh2', he⟩
+      omega
+    obtain ⟨hr2, hl3, hd3⟩ := h2
+    rw [hl3, hd3] at c3
+    rcases c3 with ⟨hx, _, huB, _, hz, hu, hh3', he⟩
+    refine Or.inr ⟨hr2, hl3, hd3, ?_⟩
+    rcases hCases with hh30 | hh39
+    · exact Or.inl ⟨by omega, by omega, by omega⟩
+    · exact Or.inr (by omega)
+
+private theorem six_six_width
+    (r : Nat → Nat) (R : Nat) (hr : Admissible R r)
+    (hR : 4 ≤ R) (hp : SixSixRProfile r R) : 5 ≤ R := by
+  rcases hp with ⟨_, hr0, _, _, _, _, _, hCases⟩
+  apply Classical.byContradiction
+  intro hsmall
+  have heR : R = 4 := by omega
+  have hidx : R-1-0 = 3 := by omega
+  have he := hr.2.2.2.1 0 (by omega)
+  rw [hidx] at he
+  rcases hCases with ⟨_, hr3, _, _, _, _⟩ | ⟨_, _, _, hCases⟩
+  · omega
+  · rcases hCases with ⟨hr3, _, _⟩ | ⟨hr3, _, _⟩ | ⟨hr3, _, _⟩ <;> omega
+
+private theorem six_six_incoming_entry
+    (s r : Nat → Nat) (S R : Nat)
+    (hs : Admissible S s) (hr : Admissible R r) (hR : 4 ≤ R)
+    (hsr : ∀ i, i < R → nextColumns s S i = r i)
+    (hp : SixSixRProfile r R) (hOuter : SixIncomingOuter s S R) :
+    SixSixIncomingEntry s S r R := by
+  have hR5 := six_six_width r R hr hR hp
+  rcases hp with ⟨hrNG, hr0, hr1, hrl1, hrl2, hrd1, hrd2, rCases⟩
+  have hr2Cases : r 2 = 2 ∨ r 2 = 6 := by
+    rcases rCases with ⟨he, _, _, _, _, _⟩ | ⟨he, _, _, _⟩
+    · exact Or.inl he
+    · exact Or.inr he
+  have he1 := hsr 1 (by omega)
+  have he2 := hsr 2 (by omega)
+  have he3 := hsr 3 (by omega)
+  rcases hOuter with ⟨hsNG, hSR, hs0, hl1, hd1⟩ | ⟨hsG, hRS, hs0, hl1⟩
+  · have hS : 5 ≤ S := by omega
+    have c1 := actual_nongrowth_cell s S 1 hs (by omega) hsNG
+    change NongrowthCell (s 1) (carry s 1) (carry s 2)
+      (carry s (S-1)) (carry s (S-2)) (nextColumns s S 1) at c1
+    rw [hl1, hd1, he1, hr1] at c1
+    have h1 : s 1 = 3 ∧ carry s 2 = 0 ∧ carry s (S-2) = 0 := by
+      rcases c1 with ⟨hx, _, huB, _, hz, hu, hh, he⟩
+      omega
+    obtain ⟨hs1, hl2, hd2⟩ := h1
+    have c2 := actual_nongrowth_cell s S 2 hs (by omega) hsNG
+    change NongrowthCell (s 2) (carry s 2) (carry s 3)
+      (carry s (S-2)) (carry s (S-3)) (nextColumns s S 2) at c2
+    rw [hl2, hd2, he2] at c2
+    have h2 : carry s 3 = 0 ∧ carry s (S-3) = 0 ∧ 2*s 2 = r 2 := by
+      rcases c2 with ⟨hx, _, huB, _, hz, hu, hh, he⟩
+      rcases hr2Cases with htwo | hsix <;> omega
+    obtain ⟨hl3, hd3, hs2eq⟩ := h2
+    have c3 := actual_nongrowth_cell s S 3 hs (by omega) hsNG
+    change NongrowthCell (s 3) (carry s 3) (carry s 4)
+      (carry s (S-3)) (carry s (S-4)) (nextColumns s S 3) at c3
+    rw [hl3, hd3, he3] at c3
+    rcases c3 with ⟨hx3, _, hu3B, _, hz3, hu3, hh3, he3'⟩
+    have hl4 : carry s 4 = 0 := by omega
+    refine Or.inl ⟨hsNG, hSR, hs0, hs1, hl1, hl2, hl3, hl4,
+      hd1, hd2, hd3, ?_⟩
+    rcases rCases with ⟨hr2, hr3, _, _, _, _⟩ | ⟨hr2, _, _, rFourth⟩
+    · exact Or.inl ⟨hr2, hr3, by omega, by omega, by omega⟩
+    · rcases rFourth with ⟨hr3, _, _⟩ | ⟨hr3, _, _⟩ | ⟨hr3, _, _⟩
+      · exact Or.inr (Or.inl ⟨hr2, hr3, by omega, by omega, by omega⟩)
+      · exact Or.inr (Or.inr (Or.inl ⟨hr2, hr3, by omega, by omega, by omega⟩))
+      · exact Or.inr (Or.inr (Or.inr ⟨hr2, hr3, by omega, by omega, by omega⟩))
+  · have hS : 4 ≤ S := by omega
+    have c1 := actual_growing_cell s S 1 hs (by decide) (by omega) hsG
+    change GrowingCell (s 0) (s 1) (carry s 1) (carry s 2)
+      (carry s (S-1)) (carry s (S-2)) (nextColumns s S 1) at c1
+    rw [hs0, hl1, he1, hr1] at c1
+    have hFirst :
+        (s 1 = 0 ∧ carry s 2 = 0 ∧ carry s (S-1) = 0) ∨
+        (s 1 = 9 ∧ carry s 2 = 1 ∧ carry s (S-1) = 1 ∧
+          carry s (S-2) = 1) := by
+      rcases c1 with ⟨hx, _, huB, hhB, hz, hu, hh, he⟩
+      omega
+    have c2 := actual_growing_cell s S 2 hs (by decide) (by omega) hsG
+    change GrowingCell (s 1) (s 2) (carry s 2) (carry s 3)
+      (carry s (S-2)) (carry s (S-3)) (nextColumns s S 2) at c2
+    rw [he2] at c2
+    have c3 := actual_growing_cell s S 3 hs (by decide) (by omega) hsG
+    change GrowingCell (s 2) (s 3) (carry s 3) (carry s 4)
+      (carry s (S-3)) (carry s (S-4)) (nextColumns s S 3) at c3
+    rw [he3] at c3
+    have hNoTwo : r 2 ≠ 2 := by
+      intro hr2
+      have hr3 : r 3 = 0 := by
+        rcases rCases with ⟨_, he, _, _, _, _⟩ | ⟨he, _, _, _⟩
+        · exact he
+        · omega
+      have hs2 : s 2 = 2 ∨ s 2 = 11 := by
+        rcases hFirst with ⟨hs1, hl2, hd1⟩ | ⟨hs1, hl2, hd1, hd2⟩
+        · rw [hs1, hl2, hr2] at c2
+          rcases c2 with ⟨hx, _, huB, hhB, hz, hu, hh, he⟩
+          omega
+        · rw [hs1, hl2, hd2, hr2] at c2
+          rcases c2 with ⟨hx, _, huB, hhB, hz, hu, hh, he⟩
+          omega
+      rcases c3 with ⟨hx, hlB, huB, hhB, hz, hu, hh, he⟩
+      rcases hs2 with htwo | heleven <;> omega
+    have hr2 : r 2 = 6 := by
+      rcases hr2Cases with htwo | hsix
+      · exact False.elim (hNoTwo htwo)
+      · exact hsix
+    rw [hr2] at c2
+    have hThird :
+        (((s 1 = 0 ∧ carry s 2 = 0 ∧ carry s (S-1) = 0) ∧
+          ((s 2 = 6 ∧ carry s 3 = 0 ∧ carry s (S-2) = 0) ∨
+           (s 2 = 15 ∧ carry s 3 = 1 ∧ carry s (S-2) = 1))) ∨
+         (s 1 = 9 ∧ carry s 2 = 1 ∧ carry s (S-1) = 1 ∧
+          s 2 = 15 ∧ carry s 3 = 1 ∧ carry s (S-2) = 1)) := by
+      rcases hFirst with ⟨hs1, hl2, hd1⟩ | ⟨hs1, hl2, hd1, hd2⟩
+      · rw [hs1, hl2] at c2
+        rcases c2 with ⟨hx, _, huB, hhB, hz, hu, hh, he⟩
+        refine Or.inl ⟨⟨hs1, hl2, hd1⟩, ?_⟩
+        omega
+      · rw [hs1, hl2, hd2] at c2
+        rcases c2 with ⟨hx, _, huB, hhB, hz, hu, hh, he⟩
+        exact Or.inr ⟨hs1, hl2, hd1, by omega, by omega, hd2⟩
+    have hr3Cases : r 3 = 10 ∨ r 3 = 9 ∨ r 3 = 14 := by
+      rcases rCases with ⟨he, _, _, _, _, _⟩ | ⟨_, _, _, cases⟩
+      · omega
+      · rcases cases with ⟨he, _, _⟩ | ⟨he, _, _⟩ | ⟨he, _, _⟩
+        · exact Or.inl he
+        · exact Or.inr (Or.inl he)
+        · exact Or.inr (Or.inr he)
+    have hLast : s 3+6 = r 3+9*carry s (S-3) ∧
+        carry s 4 = carry s (S-3) := by
+      rcases hThird with ⟨_, hThird⟩ | ⟨_, _, _, hs2, hl3, _⟩
+      · rcases hThird with ⟨hs2, hl3, _⟩ | ⟨hs2, hl3, _⟩
+        · rw [hs2, hl3] at c3
+          rcases c3 with ⟨hx, _, huB, hhB, hz, hu, hh, he⟩
+          rcases hr3Cases with ht | hn | hf <;> omega
+        · rw [hs2, hl3] at c3
+          rcases c3 with ⟨hx, _, huB, hhB, hz, hu, hh, he⟩
+          rcases hr3Cases with ht | hn | hf <;> omega
+      · rw [hs2, hl3] at c3
+        rcases c3 with ⟨hx, _, huB, hhB, hz, hu, hh, he⟩
+        rcases hr3Cases with ht | hn | hf <;> omega
+    exact Or.inr ⟨hsG, hRS, hs0, hl1, hr2, hThird, hLast.1, hLast.2⟩
+
+/-- Complete local incoming classification on the SAME supplied history.
+The earlier r1=1 result is preserved, while r1=6 now has four correlated
+target prefixes and exact nongrowing/growing incoming restrictions. -/
+theorem surviving_nine_ancestry_full_incoming_entry
+    (s r h q a : Nat → Nat) (S R H Q A : Nat)
+    (hs : Admissible S s)
+    (hr : Admissible R r) (hh : Admissible H h)
+    (hq : Admissible Q q) (ha : Admissible A a) (hA : 5 ≤ A)
+    (hwSR : nextWidth s S = R)
+    (hsr : ∀ i, i < R → nextColumns s S i = r i)
+    (hwRH : nextWidth r R = H)
+    (hrh : ∀ i, i < H → nextColumns r R i = h i)
+    (hwHQ : nextWidth h H = Q)
+    (hhq : ∀ i, i < Q → nextColumns h H i = q i)
+    (hwQA : nextWidth q Q = A)
+    (hqa : ∀ i, i < A → nextColumns q Q i = a i)
+    (hqNG : carry q Q = 0)
+    (h0 : nextColumns a A 0 = 13)
+    (h1 : nextColumns a A 1 = 5)
+    (h2 : nextColumns a A 2 = 9)
+    (h3 : nextColumns a A 3 = 9 ∨ nextColumns a A 3 = 14) :
+    RetainedNineAncestry r h q a R H Q A ∧
+    r 0 = 6 ∧ SixIncomingOuter s S R ∧
+    ((SixOneSixteenRProfile r R ∧ SixOneSixteenIncomingEntry s S r R) ∨
+     (SixSixRProfile r R ∧ SixSixIncomingEntry s S r R)) := by
+  have hBase := one_more_incoming_surviving_nine_ancestry_entry
+    s r h q a S R H Q A hs hr hh hq ha hA hwSR hsr hwRH hrh hwHQ hhq
+    hwQA hqa hqNG h0 h1 h2 h3
+  rcases hBase with ⟨hRetained, hr0, hOuter, hBranches⟩
+  refine ⟨hRetained, hr0, hOuter, ?_⟩
+  rcases hBranches with hr1 | hOne
+  · have hCopy := hRetained
+    rcases hCopy with ⟨haEntry, hqEntry, hhEntry, hrNG, hRH, hAQ, hQH,
+      haOut3, ha3, hq3, hal4, har4, hql4, hqr4⟩
+    have hR : 4 ≤ R := by omega
+    have hThree : nextColumns h H 3 = 4 := (hhq 3 (by omega)).trans hq3
+    have hProfile := six_six_r_profile
+      r h R H hr hh hR hRH hrNG hrh hhEntry hThree hr1
+    exact Or.inr ⟨hProfile,
+      six_six_incoming_entry s r S R hs hr hR hsr hProfile hOuter⟩
+  · exact Or.inl hOne
+
+def sixSeedDigits : Nat → Nat
+  | 0 => 1
+  | 1 => 1
+  | 2 => 0
+  | 3 => 0
+  | 4 => 1
+  | 5 => 2
+  | 6 => 7
+  | 7 => 7
+  | 8 => 3
+  | 9 => 1
+  | 10 => 0
+  | 11 => 1
+  | 12 => 2
+  | 13 => 2
+  | _ => 0
+
+def sixControlS : Nat → Nat
+  | 0 => 3
+  | 1 => 3
+  | 2 => 1
+  | 3 => 0
+  | 4 => 2
+  | 5 => 5
+  | 6 => 14
+  | 7 => 14
+  | 8 => 5
+  | 9 => 2
+  | 10 => 0
+  | 11 => 1
+  | 12 => 3
+  | 13 => 3
+  | _ => 0
+
+def sixControlR : Nat → Nat
+  | 0 => 6
+  | 1 => 6
+  | 2 => 2
+  | 3 => 0
+  | 4 => 4
+  | 5 => 11
+  | 6 => 9
+  | 7 => 9
+  | 8 => 11
+  | 9 => 4
+  | 10 => 0
+  | 11 => 2
+  | 12 => 6
+  | 13 => 6
+  | _ => 0
+
+def sixControlH : Nat → Nat
+  | 0 => 12
+  | 1 => 12
+  | 2 => 4
+  | 3 => 0
+  | 4 => 9
+  | 5 => 3
+  | 6 => 0
+  | 7 => 0
+  | 8 => 3
+  | 9 => 9
+  | 10 => 0
+  | 11 => 4
+  | 12 => 12
+  | 13 => 12
+  | _ => 0
+
+def sixControlQ : Nat → Nat
+  | 0 => 3
+  | 1 => 6
+  | 2 => 7
+  | 3 => 4
+  | 4 => 9
+  | 5 => 12
+  | 6 => 3
+  | 7 => 0
+  | 8 => 3
+  | 9 => 12
+  | 10 => 9
+  | 11 => 4
+  | 12 => 7
+  | 13 => 6
+  | 14 => 3
+  | _ => 0
+
+def sixControlA : Nat → Nat
+  | 0 => 6
+  | 1 => 12
+  | 2 => 14
+  | 3 => 9
+  | 4 => 9
+  | 5 => 4
+  | 6 => 7
+  | 7 => 0
+  | 8 => 7
+  | 9 => 4
+  | 10 => 9
+  | 11 => 9
+  | 12 => 14
+  | 13 => 12
+  | 14 => 6
+  | _ => 0
+
+def sixControlB : Nat → Nat
+  | 0 => 13
+  | 1 => 5
+  | 2 => 9
+  | 3 => 9
+  | 4 => 9
+  | 5 => 9
+  | 6 => 14
+  | 7 => 0
+  | 8 => 14
+  | 9 => 9
+  | 10 => 9
+  | 11 => 9
+  | 12 => 9
+  | 13 => 5
+  | 14 => 13
+  | _ => 0
+
+private theorem checked_finite (M : Nat) (P : Nat → Prop) [DecidablePred P]
+    (h : (List.range M).all (fun i => decide (P i)) = true) :
+    ∀ i, i < M → P i := by
+  intro i hi
+  exact of_decide_eq_true ((List.all_eq_true.mp h) i (List.mem_range.mpr hi))
+
+private theorem admissible_checked
+    (M : Nat) (s : Nat → Nat) (hM : 0 < M) (h0 : 0 < s 0)
+    (hc : (List.range M).all (fun i => decide
+      (s i ≤ 18 ∧ s i = s (M-1-i) ∧ (i = M-1-i → s i % 2 = 0))) = true) :
+    Admissible M s := by
+  have hall := checked_finite M
+    (fun i => s i ≤ 18 ∧ s i = s (M-1-i) ∧ (i = M-1-i → s i % 2 = 0)) hc
+  refine ⟨hM, h0, ?_, ?_, ?_⟩
+  · intro i hi
+    exact (hall i hi).1
+  · intro i hi
+    exact (hall i hi).2.1
+  · intro i hi he
+    exact (hall i hi).2.2 he
+
+/-- A complete residual r1=6 control: six admissible rows, five full
+physical joins, seven canonical nonpalindromes divisible by11 and nonzero
+mod3, and the exact SAME ancestry/prefix conditions. -/
+theorem physical_six_six_two_incoming_div11_control :
+    Admissible 14 sixControlS ∧
+    Admissible 14 sixControlR ∧
+    Admissible 14 sixControlH ∧
+    Admissible 15 sixControlQ ∧
+    Admissible 15 sixControlA ∧
+    Admissible 15 sixControlB ∧
+    carry sixControlS 14 = 0 ∧
+    carry sixControlR 14 = 0 ∧
+    carry sixControlH 14 = 1 ∧
+    carry sixControlQ 15 = 0 ∧
+    carry sixControlA 15 = 0 ∧
+    carry sixControlB 15 = 1 ∧
+    nextWidth sixControlS 14 = 14 ∧
+    nextWidth sixControlR 14 = 14 ∧
+    nextWidth sixControlH 14 = 15 ∧
+    nextWidth sixControlQ 15 = 15 ∧
+    nextWidth sixControlA 15 = 15 ∧
+    nextWidth sixControlB 15 = 16 ∧
+    (∀ i, i < 14 → nextColumns sixControlS 14 i = sixControlR i) ∧
+    (∀ i, i < 14 → nextColumns sixControlR 14 i = sixControlH i) ∧
+    (∀ i, i < 15 → nextColumns sixControlH 14 i = sixControlQ i) ∧
+    (∀ i, i < 15 → nextColumns sixControlQ 15 i = sixControlA i) ∧
+    (∀ i, i < 15 → nextColumns sixControlA 15 i = sixControlB i) ∧
+    sixControlR 0 = 6 ∧
+    sixControlR 1 = 6 ∧
+    sixControlR 2 = 2 ∧
+    sixControlR 3 = 0 ∧
+    sixControlQ 0 = 3 ∧
+    sixControlQ 1 = 6 ∧
+    sixControlQ 2 = 7 ∧
+    sixControlQ 3 = 4 ∧
+    sixControlA 0 = 6 ∧
+    sixControlA 1 = 12 ∧
+    sixControlA 2 = 14 ∧
+    sixControlA 3 = 9 ∧
+    sixControlB 0 = 13 ∧
+    sixControlB 1 = 5 ∧
+    sixControlB 2 = 9 ∧
+    sixControlB 3 = 9 ∧
+    RetainedNineAncestry sixControlR sixControlH sixControlQ sixControlA 14 14 15 15 ∧
+    SixSixRProfile sixControlR 14 ∧
+    SixSixNongrowthIncoming sixControlS 14 sixControlR 14 ∧
+    value sixControlS 14 = 33102654520133 ∧
+    value sixControlR 14 = 66205200140266 ∧
+    value sixControlH 14 = 132409300390532 ∧
+    value sixControlQ 15 = 367502304294763 ∧
+    value sixControlA 15 = 734994707500526 ∧
+    value sixControlB 15 = 1360000414999963 ∧
+    value sixControlS 14 % 11 = 0 ∧
+    value sixControlR 14 % 11 = 0 ∧
+    value sixControlH 14 % 11 = 0 ∧
+    value sixControlQ 15 % 11 = 0 ∧
+    value sixControlA 15 % 11 = 0 ∧
+    value sixControlB 15 % 11 = 0 ∧
+    value sixControlS 14 % 3 = 2 ∧
+    value sixControlR 14 % 3 = 1 ∧
+    value sixControlH 14 % 3 = 2 ∧
+    value sixControlQ 15 % 3 = 1 ∧
+    value sixControlA 15 % 3 = 2 ∧
+    value sixControlB 15 % 3 = 1 ∧
+    Canonical 22101377210011 sixSeedDigits 14 ∧
+    Canonical 33102654520133 (output sixControlS) 14 ∧
+    Canonical 66205200140266 (output sixControlR) 14 ∧
+    Canonical 132409300390532 (output sixControlH) 15 ∧
+    Canonical 367502304294763 (output sixControlQ) 15 ∧
+    Canonical 734994707500526 (output sixControlA) 15 ∧
+    Canonical 1360000414999963 (output sixControlB) 16 ∧
+    (∀ i, i < 14 → columnSum sixSeedDigits 14 i = sixControlS i) ∧
+    Lychrel196.step 22101377210011 = 33102654520133 ∧
+    Lychrel196.step 33102654520133 = 66205200140266 ∧
+    Lychrel196.step 66205200140266 = 132409300390532 ∧
+    Lychrel196.step 132409300390532 = 367502304294763 ∧
+    Lychrel196.step 367502304294763 = 734994707500526 ∧
+    Lychrel196.step 734994707500526 = 1360000414999963 ∧
+    22101377210011 % 11 = 0 ∧
+    22101377210011 % 3 = 1 ∧
+    (¬ Lychrel196.Palindrome 22101377210011) ∧
+    (¬ Lychrel196.Palindrome 33102654520133) ∧
+    (¬ Lychrel196.Palindrome 66205200140266) ∧
+    (¬ Lychrel196.Palindrome 132409300390532) ∧
+    (¬ Lychrel196.Palindrome 367502304294763) ∧
+    (¬ Lychrel196.Palindrome 734994707500526) ∧
+    (¬ Lychrel196.Palindrome 1360000414999963) := by
+  have hS : Admissible 14 sixControlS :=
+    admissible_checked 14 sixControlS (by decide) (by decide) (by decide)
+  have hR : Admissible 14 sixControlR :=
+    admissible_checked 14 sixControlR (by decide) (by decide) (by decide)
+  have hH : Admissible 14 sixControlH :=
+    admissible_checked 14 sixControlH (by decide) (by decide) (by decide)
+  have hQ : Admissible 15 sixControlQ :=
+    admissible_checked 15 sixControlQ (by decide) (by decide) (by decide)
+  have hA : Admissible 15 sixControlA :=
+    admissible_checked 15 sixControlA (by decide) (by decide) (by decide)
+  have hB : Admissible 15 sixControlB :=
+    admissible_checked 15 sixControlB (by decide) (by decide) (by decide)
+  have hSR : ∀ i, i < 14 →
+      nextColumns sixControlS 14 i = sixControlR i :=
+    checked_finite 14
+      (fun i => nextColumns sixControlS 14 i = sixControlR i) (by decide)
+  have hRH : ∀ i, i < 14 →
+      nextColumns sixControlR 14 i = sixControlH i :=
+    checked_finite 14
+      (fun i => nextColumns sixControlR 14 i = sixControlH i) (by decide)
+  have hHQ : ∀ i, i < 15 →
+      nextColumns sixControlH 14 i = sixControlQ i :=
+    checked_finite 15
+      (fun i => nextColumns sixControlH 14 i = sixControlQ i) (by decide)
+  have hQA : ∀ i, i < 15 →
+      nextColumns sixControlQ 15 i = sixControlA i :=
+    checked_finite 15
+      (fun i => nextColumns sixControlQ 15 i = sixControlA i) (by decide)
+  have hAB : ∀ i, i < 15 →
+      nextColumns sixControlA 15 i = sixControlB i :=
+    checked_finite 15
+      (fun i => nextColumns sixControlA 15 i = sixControlB i) (by decide)
+  have hFull := surviving_nine_ancestry_full_incoming_entry
+    sixControlS sixControlR sixControlH sixControlQ sixControlA
+    14 14 14 15 15 hS hR hH hQ hA (by decide)
+    (by decide) hSR (by decide) hRH (by decide) hHQ (by decide) hQA
+    (by decide) (by decide) (by decide) (by decide) (Or.inl (by decide))
+  have hSeed : Canonical 22101377210011 sixSeedDigits 14 := by
+    refine ⟨by decide, ?_, by decide, by decide⟩
+    exact checked_finite 14 (fun i => sixSeedDigits i ≤ 9) (by decide)
+  have hCanS : Canonical 33102654520133
+      (output sixControlS) 14 := by
+    refine ⟨by decide, ?_, by decide, by decide⟩
+    intro i hi
+    exact output_bounded sixControlS i
+  have hCanR : Canonical 66205200140266
+      (output sixControlR) 14 := by
+    refine ⟨by decide, ?_, by decide, by decide⟩
+    intro i hi
+    exact output_bounded sixControlR i
+  have hCanH : Canonical 132409300390532
+      (output sixControlH) 15 := by
+    refine ⟨by decide, ?_, by decide, by decide⟩
+    intro i hi
+    exact output_bounded sixControlH i
+  have hCanQ : Canonical 367502304294763
+      (output sixControlQ) 15 := by
+    refine ⟨by decide, ?_, by decide, by decide⟩
+    intro i hi
+    exact output_bounded sixControlQ i
+  have hCanA : Canonical 734994707500526
+      (output sixControlA) 15 := by
+    refine ⟨by decide, ?_, by decide, by decide⟩
+    intro i hi
+    exact output_bounded sixControlA i
+  have hCanB : Canonical 1360000414999963
+      (output sixControlB) 16 := by
+    refine ⟨by decide, ?_, by decide, by decide⟩
+    intro i hi
+    exact output_bounded sixControlB i
+  exact ⟨hS,
+    hR,
+    hH,
+    hQ,
+    hA,
+    hB,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    hSR,
+    hRH,
+    hHQ,
+    hQA,
+    hAB,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    hFull.1,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    hSeed,
+    hCanS,
+    hCanR,
+    hCanH,
+    hCanQ,
+    hCanA,
+    hCanB,
+    checked_finite 14 (fun i => columnSum sixSeedDigits 14 i = sixControlS i) (by decide),
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide,
+    by decide⟩
+
+#print axioms surviving_nine_ancestry_full_incoming_entry
+#print axioms physical_six_six_two_incoming_div11_control
+
+end P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNineSixSixIncoming
