@@ -1,0 +1,79 @@
+name: Diagnose bounded unaccepted Serotine90 TwoInverses source
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-isolated-unaccepted-two-inverses
+  cancel-in-progress: false
+jobs:
+  diagnose-two-inverses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LEAN_NUM_THREADS: "1"
+      BASE_COMMIT: "BASE_COMMIT_PENDING"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Require the reviewed future base and original diagnostic sources
+        run: |
+          python3 -B - <<'PY'
+          import hashlib, os, re, subprocess
+          from pathlib import Path
+          base=os.environ['BASE_COMMIT']
+          assert re.fullmatch(r'[0-9a-f]{40}',base), 'Diagnostic base remains pending'
+          assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()==base
+          changed=subprocess.check_output(['git','diff','--name-only',base,'HEAD'],text=True).splitlines()
+          workflow='.github/workflows/research-serotine90-isolated-two-inverses.yml'
+          prefix='research/checkpoints/serotine90-zero-gap-predecessor/'
+          assert all(name==workflow or (name.startswith(prefix) and not name.endswith('.lean')) for name in changed), changed
+          protected=['tools/verify.py','tools/lean_source.py','lean/lean-toolchain','lean/lakefile.toml',
+                     'lean/lake-manifest.json','lean/registry.json','lean/registry_policy.json',
+                     '.github/workflows/verify.yml','AGENTS.md']
+          subprocess.run(['git','diff','--exit-code',base,'HEAD','--',*protected],check=True)
+          packet=Path('research/checkpoints/serotine90-zero-gap-predecessor/nongrowth-control-ancestors')
+          for name,wanted in [
+              ('restore_inputs.py','b672d6056c8d3305aff4567de84eea52c936f58e'),
+              ('ZeroGapNonemptyControlsTwoInverses.lean.txt','04845735edddd48f77c8e2bd3eda99c70fd376c1')]:
+              data=(packet/name).read_bytes()
+              assert hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()==wanted, name
+          print('Concrete diagnostic base and unchanged original source confirmed; no proof has run.')
+          PY
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download the original accepted three-module five-audit producer
+        uses: actions/download-artifact@v4
+        with:
+          name: serotine90-marker-neighbours-evidence-51690396111-1
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: 51690396111
+          path: ${{ runner.temp }}/serotine90-isolated-two-inverses-accepted-donor
+      - name: Download the original failed controls report and pending ThreeInverses products
+        uses: actions/download-artifact@v4
+        with:
+          name: serotine90-nongrowth-control-ancestors-evidence-51692500676-1
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: 51692500676
+          path: ${{ runner.temp }}/serotine90-isolated-two-inverses-failed-donor
+      - name: Copy two accepted inputs and profile only the controlled TwoInverses source
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          python3 -B research/checkpoints/serotine90-zero-gap-predecessor/nongrowth-control-ancestors/diagnose_two_inverses.py
+      - name: Upload original receipts and full isolated diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-isolated-two-inverses-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-isolated-two-inverses-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30

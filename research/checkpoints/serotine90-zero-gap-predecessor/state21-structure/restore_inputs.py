@@ -176,22 +176,22 @@ PRODUCER_PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/state21-
 PRODUCER_REPORT = "serotine90-state21-next-column-verification.json"
 PRODUCER_ACCEPTANCE = "serotine90-state21-next-column-acceptance.json"
 PRODUCER_INTAKE = "serotine90-state21-next-column-intake.json"
-PRODUCER_BASE = None
+PRODUCER_BASE = "5afdb0213d7e49c4b5e34db1c2847ae1605c9a9e"
 
 # Bind only from a successful original State21 2/4 producer; no candidate is authority.
-PRODUCER_COMMIT = None
-PRODUCER_RUN_ID = None
-PRODUCER_RUN_ATTEMPT = None
-PRODUCER_ARTIFACT_ID = None
-PRODUCER_ARTIFACT_NAME = None
-PRODUCER_ZIP_BYTES = None
-PRODUCER_ZIP_SHA256 = None
-PRODUCER_BINDING_COUNT = None
-PRODUCER_BINDING_PIN = None
-PRODUCER_REPORT_PIN = None
-PRODUCER_ACCEPTANCE_PIN = None
-PRODUCER_LEDGER_PIN = None
-PRODUCER_ACCEPTED_KEYS = {NEXT_COLUMN: None, SOURCE_NEIGHBOURS: None}
+PRODUCER_COMMIT = "f56c810601c74de4d52c3e2c8f47c3ce698a9fb4"
+PRODUCER_RUN_ID = 51693581066
+PRODUCER_RUN_ATTEMPT = 1
+PRODUCER_ARTIFACT_ID = 17812281188
+PRODUCER_ARTIFACT_NAME = "serotine90-state21-next-column-evidence-51693581066-1"
+PRODUCER_ZIP_BYTES = 70100578
+PRODUCER_ZIP_SHA256 = "c7197e3ad3eea3b8727e5cc50b545cfdbe1ce2c4727f55ce4f43ffe3802367bb"
+PRODUCER_BINDING_COUNT = 792
+PRODUCER_BINDING_PIN = [162800,"b4ee918abed8e4893d34f3077f612e0e2997f682f558d1dedcf9fe370d50e19f"]
+PRODUCER_REPORT_PIN = [808152,"af212b2f55afde00aceac1f76221d6ceee31f781f52773fdf9f97e22e2a9f63f"]
+PRODUCER_ACCEPTANCE_PIN = [10575,"6ce26fc7c2df3f16aee429f2f4e034c951a2d90de2af0a33cf8bf2a059f4c1b7"]
+PRODUCER_LEDGER_PIN = [3023,"2a4cba52367f5fef537d9b64f2be490b88f84fae5b5e59665bfe1af86ffdf209"]
+PRODUCER_ACCEPTED_KEYS = {NEXT_COLUMN: "f2d3e15322e6743e994eb7cfe5f417c86bb1618ff466a86d939ef9f1c1684ab3", SOURCE_NEIGHBOURS: "d54d7c232529abf7a0490a4e4e8bd6476c64e58dfec5946e1493ae4249cd2e90"}
 
 TRANSPORT_ROWS = [
     {
@@ -542,13 +542,13 @@ def install_exact(root, relative, data):
 
 
 PRODUCER_FIXED_FILES = {
-    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/restore_inputs.py": None,
-    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/preflight.py": None,
-    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/check_result.py": None,
-    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/collect_evidence.py": None,
-    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/candidate-inputs.json": None,
-    ".github/workflows/research-serotine90-state21-next-column.yml": None,
-    "lean/registry.d/Actual196ZeroGapMarkerState21.json": None
+    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/restore_inputs.py": "647c223dcac4f222a6683413869385ec9a5ff7a8",
+    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/preflight.py": "c11a1a3207ee763879a2a3150649530d987fb04a",
+    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/check_result.py": "086bb8e5e60b60b970587a0dd3bf4ae7f3be62f3",
+    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/collect_evidence.py": "a5022e6befa564f4ce7411d42d9a7158babe8da5",
+    "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/candidate-inputs.json": "659034a90ef1aef8ffc46426d338d08167b8001a",
+    ".github/workflows/research-serotine90-state21-next-column.yml": "a7ced4f13bc993cc6f967bc73724c8275a81daed",
+    "lean/registry.d/Actual196ZeroGapMarkerState21.json": "950443daef1a1e664dbd2f339633930226a310e6"
 }
 
 def require_producer_acceptance_pins():
