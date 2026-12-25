@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Two new direct196 callers; never builds or replays accepted imports."""
+"""Archival Cycle61 audit-only repair; original compile/replay and failed run stay unchanged."""
 import argparse,hashlib,importlib.util,io,json,os,re,resource,signal,stat,subprocess,sys,tarfile,time,zipfile
 from pathlib import Path,PurePosixPath
 SOURCE_COMMIT=os.environ["GITHUB_SHA"]
@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.OneNinePriorElevenThirdResidual","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/OneNinePriorElevenThirdResidual.lean.txt","bytes":14338,"sha256":"458ab3c1c96027244bf5bf59f9f828662f13079285401a2ef75e977f9472bea2","audit":{"path":"audits/OneNinePriorElevenThirdResidual.lean","bytes":6647,"sha256":"88e04e8d5b6905f4a9510a50de4327e7e81b047ed9dd3fc3bc5b816c57367352"},"endpoints":["P196.Actual196NongrowthAdjacency.OneNinePriorElevenThirdResidual.first_hit_same_tuple_prior_eleven_third_residual"]},{"module":"P196.Actual196NongrowthAdjacency.OneNinePriorElevenEarlierClock","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/OneNinePriorElevenEarlierClock.lean.txt","bytes":17544,"sha256":"49c81c506c12740085f60abf2ebe4ad9b68b4bad4e8a5c11c51f42ed37ed5525","audit":{"path":"audits/OneNinePriorElevenEarlierClock.lean","bytes":9854,"sha256":"3ad5c6f8b9b112575369e906377d7c08262d5787c48332c40df2f58f488308b5"},"endpoints":["P196.Actual196NongrowthAdjacency.OneNinePriorElevenEarlierClock.first_hit_same_tuple_prior_eleven_earlier_clock"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.TenEightTenFiveCycleExits","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/TenEightTenFiveCycleExits.lean.txt","bytes":32537,"sha256":"b443a8a68f7091efa33793600c1f5b4f71e9f64e527b9d2d79bfaabce0605bf7","audit":{"path":"audits/TenEightTenFiveCycleExits.lean","bytes":10105,"sha256":"5a06a1345b10e4d5230d5b6d773892b4c3b9d95b5ce9285307a2e229ef81b7cd"},"endpoints":["P196.Actual196NongrowthAdjacency.TenEightTenFiveCycleExits.saved_cycle_exit_certificate"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -93,31 +93,22 @@ def main():
     need(not out.exists() and not out.is_symlink() and
          all(not out.is_relative_to(p) for p in (a.packet,a.source_root,a.carrier_root)),"Fresh external output required")
     out.mkdir(parents=True);frozen={};carriers={}
-    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":2,
+    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":1,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Two new direct196 residual/earlier-clock callers only: 243 authenticated original imports from accepted run59, two explicit endpoints, six new native stages; original contexts and keys retained; P196 unresolved."}
+            "native_compile_invocations":0,"native_replay_invocations":0,"native_audit_invocations":0,
+            "scope":"Archival Cycle61 audit-only completion; original failed run61 remains FAILED; one corrected imported audit and no source compile or replay; P196 unresolved."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
             for path,digest in frozen.items():need(sha(read(path))==digest,"Bound file changed: "+str(path))
         raw=remember(a.packet/"inputs.json",read(a.packet/"inputs.json"))
         need(sha(raw)==a.expected_inputs,"Input manifest identity mismatch");control=js(raw)
-        need(control["schema"]=="r93-archival-inputs-v1" and len(control["import_manifests"])==3,"Input scope mismatch")
+        need(control["schema"]=="r93-archival-inputs-v1" and len(control["import_manifests"])==1 and
+             set(control)=={"schema","carriers","import_manifests","audit_resume"} and
+             set(control["carriers"])=={"run61"} and len(CANDIDATES)==1,"Audit-only input scope mismatch")
         result["inputs_sha256"]=sha(raw);result["controller_sha256"]=sha(read(Path(__file__)))
         write(out/"controls/inputs.json",raw);write(out/"controls/strict_gate.py",read(Path(__file__)))
-        selection_ref=control["selection_plan"]
-        need(selection_ref["path"]=="direct196-selection.json","Unexpected selection-plan path")
-        selected_raw=pin(remember(a.packet/selection_ref["path"],read(a.packet/selection_ref["path"])),selection_ref)
-        selection=js(selected_raw)
-        need(selection["schema"]=="r93-direct196-new-callers-original-selection-v1" and
-             selection["status"]=="BOUND_ORIGINAL_ACCEPTED_IMPORTS" and
-             selection["expected_accepted_import_count"]==243 and
-             selection["old_dependency_builds"]==0 and selection["old_dependency_replays"]==0,
-             "Original selected-import scope changed")
-        write(out/"controls/direct196-selection.json",selected_raw)
-        result["selection_plan_sha256"]=sha(selected_raw)
-
         policy_path=a.packet/"lean_source.py";policy_raw=remember(policy_path,read(policy_path))
         need(sha(policy_raw)==POLICY_SHA,"Unchanged shared source policy required")
         write(out/"controls/lean_source.py",policy_raw)
@@ -171,12 +162,9 @@ def main():
             write(out/"controls"/safe(entry["path"]),raw);manifest=js(raw)
             need(manifest["schema"]=="r93-accepted-imports-v1" and manifest["modules"],"Invalid import manifest")
             for row in manifest["modules"]:
-                module=row["module"];need(re.fullmatch(r"(?:P196|P196Research13)(?:\.[A-Za-z0-9_]+)+",module) is not None,"Invalid module")
+                module=row["module"];need(re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+",module) is not None,"Invalid module")
                 stem=module.replace(".","/")
-                source_name=row["source"].get("member",row["source"].get("path"))
-                object_name=row["object"].get("member",row["object"].get("path"))
-                need(isinstance(source_name,str) and isinstance(object_name,str) and
-                     source_name.endswith(stem+".lean") and object_name.endswith(stem+".olean"),
+                need(row["source"]["member"].endswith(stem+".lean") and row["object"]["member"].endswith(stem+".olean"),
                      "Module filename mismatch")
                 source,obj=input_file(row["source"]),input_file(row["object"])
                 trace=input_file(row["trace"]) if "trace" in row else None
@@ -196,32 +184,11 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        expected_imports={"P196.Actual196NongrowthAdjacency.Basic","P196.Actual196NongrowthAdjacency.FullWordPath","P196.Actual196NongrowthAdjacency.GrowingThirteenClockZeroOneProfile","P196.Actual196NongrowthAdjacency.GrowingThirteenEarlierHistory","P196.Actual196NongrowthAdjacency.GrowingThirteenFourCases","P196.Actual196NongrowthAdjacency.GrowingThirteenLateWidthEleven","P196.Actual196NongrowthAdjacency.GrowingThirteenNongrowingEarlierProfile","P196.Actual196NongrowthAdjacency.GrowingThirteenPredecessor","P196.Actual196NongrowthAdjacency.GrowingThirteenSecondHighWidthTwelve","P196.Actual196NongrowthAdjacency.GrowingThirteenWidthTen","P196.Actual196NongrowthAdjacency.Incoming1000MaximalNine","P196.Actual196NongrowthAdjacency.Incoming1000NineBoundary","P196.Actual196NongrowthAdjacency.Incoming1000Prefix","P196.Actual196NongrowthAdjacency.IncomingFifteenSixFifteenNine","P196.Actual196NongrowthAdjacency.IncomingFourNineTenEight","P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeen","P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeenReachable","P196.Actual196NongrowthAdjacency.IncomingNineParity","P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix","P196.Actual196NongrowthAdjacency.IncomingResidualFourth","P196.Actual196NongrowthAdjacency.IncomingSixTwelveProfileGrowth","P196.Actual196NongrowthAdjacency.NineNineZeroSeventeenRefinedAncestry","P196.Actual196NongrowthAdjacency.NineNineZeroSeventeenThreeStepAncestry","P196.Actual196NongrowthAdjacency.NineRuns","P196.Actual196NongrowthAdjacency.NongrowthPrefix","P196.Actual196NongrowthAdjacency.OneNineGrowthHead","P196.Actual196NongrowthAdjacency.OneNineNextColumn","P196.Actual196NongrowthAdjacency.OneNinePriorElevenLateWidth","P196.Actual196NongrowthAdjacency.OneNinePriorElevenRefinement","P196.Actual196NongrowthAdjacency.OneNineResidual","P196.Actual196NongrowthAdjacency.OneNineTwoNongrowth","P196.Actual196NongrowthAdjacency.PriorClockTen","P196.Actual196NongrowthAdjacency.PriorClockTenNoEight","P196.Actual196NongrowthAdjacency.Profiles","P196.Actual196NongrowthAdjacency.SixTwelveSeventeenAncestryClock","P196.Actual196NongrowthAdjacency.SuccessorPrefix16410","P196.Actual196NongrowthAdjacency.TenEightTenAncestry","P196.Actual196NongrowthAdjacency.TenEightTenFourthAncestry","P196.Actual196NongrowthAdjacency.TenEightTenFourthBound","P196.Actual196NongrowthAdjacency.TenEightTenFutureFourth","P196.Actual196NongrowthAdjacency.TenEightTenGrowth","P196.Actual196NongrowthAdjacency.TenEightTenThirdAncestry","P196.Actual196NongrowthAdjacency.TwoNongrowthHead","P196.Agent104P620Witness.ActualPrefix","P196.Agent104P620Witness.Agent124PrefixK","P196.Agent104P620Witness.FastInverse","P196.Agent104P620Witness.FastRowsBase","P196.Agent104P620Witness.LongRowsBase","P196.Agent104P620Witness.PalindromeBridge","P196.Agent104P620Witness.PrefixCertificate","P196.Agent104P620Witness.PrefixInverse","P196.Agent104P620Witness.ShortBoundary","P196.Agent105NumericDecoder.Agent105DecoderLocal9df76b","P196.Agent107FoldedTransducer.Agent107TransducerDefs","P196.Agent107FoldedTransducer.Agent107TransducerOutput","P196.Agent107FoldedTransducer.Agent107TransducerPath","P196.Agent117P2641.Agent124CodeCert","P196.Agent117P2641.Agent124FastPred","P196.Agent117P2641.Agent124LeadOne","P196.Agent117P2641.Agent124PrefixL","P196.Agent117P2641.Agent124PrefixR","P196.Agent124ForwardInvariant.A124W3Branch","P196.Agent124ForwardInvariant.A124W3Data000","P196.Agent124ForwardInvariant.A124W3Data001","P196.Agent124ForwardInvariant.A124W3Final","P196.Agent124ForwardInvariant.A124W3Fwd000","P196.Agent124ForwardInvariant.A124W3Fwd001","P196.Agent124ForwardInvariant.A124W3Fwd002","P196.Agent124ForwardInvariant.A124W3Fwd003","P196.Agent124ForwardInvariant.A124W3Tree","P196.Agent124ForwardInvariant.Agent124Forward","P196.Agent1PeriodicEighteenReturn.RunAncestry","P196.Agent2OverflowFibers.Agent2OverflowActual","P196.Agent2SaturatedProfile.TemplateStep","P196.Direct196History100.Actual","P196.Direct196History100.Criterion","P196.Direct196History100.Physical","P196.Direct196History100.Scalar","P196.Direct196Nongrowth.Actual","P196.Direct196Nongrowth.ActualFour","P196.Direct196Nongrowth.ActualTwo","P196.Direct196Nongrowth.Double","P196.Direct196Nongrowth.DoubleProfiles","P196.Direct196Nongrowth.EntryFrontier","P196.Direct196Nongrowth.FirstHitReduction","P196.Direct196Nongrowth.FourEntry","P196.Direct196Nongrowth.FourEntryPrefix","P196.Direct196Nongrowth.FourEntryPrevious","P196.Direct196Nongrowth.FourEntrySecond","P196.Direct196Nongrowth.FourEntryStrong","P196.Direct196Nongrowth.FullProfiledFrontier","P196.Direct196Nongrowth.GlobalFrontier","P196.Direct196Nongrowth.IncomingEighteenPair","P196.Direct196Nongrowth.IncomingNineEighteen","P196.Direct196Nongrowth.IncomingNineNine","P196.Direct196Nongrowth.LastGrowthWindow","P196.Direct196Nongrowth.OneNineClockFrontier","P196.Direct196Nongrowth.OneNineEntryFrontier","P196.Direct196Nongrowth.OuterOneSupport","P196.Direct196Nongrowth.OuterOneSupportScalar","P196.Direct196Nongrowth.OuterOneSupportWitness","P196.Direct196Nongrowth.OverflowEntryPrefix","P196.Direct196Nongrowth.ProfiledFrontier","P196.Direct196Nongrowth.Profiles","P196.Direct196Nongrowth.Scalar","P196.Direct196Nongrowth.StrongEntryFrontier","P196.Direct196Nongrowth.ThreeEntryEarlierGrowth","P196.Direct196Nongrowth.Triple","P196.Direct196Nongrowth.TripleProduct","P196.Direct196Nongrowth.TripleProductConstraints","P196.Direct196Nongrowth.TripleProductProfiles","P196.Direct196Nongrowth.TripleProfiles","P196.Direct196Overflow.AFirstHitReducedCoverage","P196.Direct196Overflow.AFourthColumnObstruction","P196.Direct196Overflow.ANongrowthEntry","P196.Direct196Overflow.AOddSourceExclusion","P196.Direct196Overflow.AOddSourceHistory","P196.Direct196Overflow.AOddSourcePrefix","P196.Direct196Overflow.BFifthActual","P196.Direct196Overflow.BFourthActual","P196.Direct196Overflow.BFullExclusion","P196.Direct196Overflow.BTwoOverflowActual","P196.Direct196Overflow.BTwoOverflowObstruction","P196.Direct196Overflow.Boundary","P196.Direct196Overflow.DigitBoundary","P196.Direct196Overflow.Finite110","P196.Direct196Overflow.FirstHitNonfullCoverage","P196.Direct196Overflow.ForwardPrefix","P196.Direct196Overflow.Prefix101001Seventh","P196.Direct196Overflow.Prefix101001SeventhData","P196.Direct196Overflow.Prefix101001SeventhRows0","P196.Direct196Overflow.Prefix101001SeventhRows1","P196.Direct196Overflow.Prefix101001SeventhRows10","P196.Direct196Overflow.Prefix101001SeventhRows11","P196.Direct196Overflow.Prefix101001SeventhRows12","P196.Direct196Overflow.Prefix101001SeventhRows13","P196.Direct196Overflow.Prefix101001SeventhRows14","P196.Direct196Overflow.Prefix101001SeventhRows15","P196.Direct196Overflow.Prefix101001SeventhRows2","P196.Direct196Overflow.Prefix101001SeventhRows3","P196.Direct196Overflow.Prefix101001SeventhRows4","P196.Direct196Overflow.Prefix101001SeventhRows5","P196.Direct196Overflow.Prefix101001SeventhRows6","P196.Direct196Overflow.Prefix101001SeventhRows7","P196.Direct196Overflow.Prefix101001SeventhRows8","P196.Direct196Overflow.Prefix101001SeventhRows9","P196.Direct196Overflow.Prefix101001SeventhShort","P196.Direct196Overflow.Prefix101001SeventhShortBase","P196.Direct196Overflow.Prefix101001SeventhShortSlices0","P196.Direct196Overflow.Prefix101001SeventhShortSlices1","P196.Direct196Overflow.Prefix101001SeventhShortSlices2","P196.Direct196Overflow.Prefix101001SeventhShortSlices3","P196.Direct196Overflow.Prefix101001SeventhShortSlices4","P196.Direct196Overflow.Prefix101001SeventhShortSlices5","P196.Direct196Overflow.Prefix101001SeventhShortSlices6","P196.Direct196Overflow.Prefix101001SeventhShortSlices7","P196.Direct196Overflow.Prefix101001SeventhShortSlices8","P196.Direct196Overflow.Prefix101001SeventhShortSlices9","P196.Direct196Overflow.Prefix10101Sixth","P196.Direct196Overflow.Prefix10101SixthData","P196.Direct196Overflow.Prefix10101SixthRows0","P196.Direct196Overflow.Prefix10101SixthRows1","P196.Direct196Overflow.Prefix10101SixthRows2","P196.Direct196Overflow.Prefix10101SixthRows3","P196.Direct196Overflow.Prefix10101SixthShort","P196.Direct196Overflow.Prefix1011Fifth","P196.Direct196Overflow.Prefix1100Sixth","P196.Direct196Overflow.Prefix11011","P196.Direct196Overflow.ReflectedANine","P196.Direct196Overflow.ReflectedANineActual","P196.Direct196Overflow.ReflectedANineEntrance","P196.Direct196Overflow.ReflectedANineGuarded","P196.Direct196Overflow.ReflectedRun","P196.Direct196Overflow.RegularFullOddOverflow","P196.Direct196Overflow.RegularInverse","P196.Direct196Overflow.RegularPrefixGuard","P196.Direct196Overflow.RegularQuotient","P196.Direct196Overflow.SeventhBoundary","P196.Direct196Overflow.SixthBoundary","P196.Direct196Overflow.ZeroGap196","P196.Direct196Overflow.ZeroGap196Strong","P196.Direct196Overflow.ZeroGapA","P196.Direct196Overflow.ZeroGapAActual","P196.Direct196Overflow.ZeroGapAFirstHit","P196.Direct196Overflow.ZeroGapAFull","P196.Direct196Overflow.ZeroGapAImageWidth","P196.Direct196Overflow.ZeroGapANine","P196.Direct196Overflow.ZeroGapASecond","P196.Direct196Overflow.ZeroGapASecondActual","P196.Direct196Overflow.ZeroGapAValue","P196.Direct196Overflow.ZeroGapAWhole","P196.Direct196Overflow.ZeroGapB","P196.Direct196Overflow.ZeroGapBActual","P196.Direct196Overflow.ZeroGapBFull","P196.Direct196Overflow.ZeroGapBImageWidth","P196.Direct196Overflow.ZeroGapBSecond","P196.Direct196Overflow.ZeroGapBSecondActual","P196.Direct196Overflow.ZeroGapBThirdActual","P196.Direct196Overflow.ZeroGapBValue","P196.Direct196Overflow.ZeroGapBWhole","P196.Direct196Overflow.ZeroGapCoverage","P196.Drafts.Agent106RunBirths.ModuleAttempt01","P196.Drafts.Agent106RunBirths.OverflowBirths","P196.Drafts.Agent19Session8ff2acAgent19Session8ff2ac.ResidualFivePredecessorFilter","P196.Drafts.Agent3PrefixContraction.PathCounts","P196.Drafts.Agent3TwoHistory.ActualWords","P196.Drafts.Agent3TwoHistory.InverseFibers","P196.Drafts.Agent3TwoHistory.WordBridge","P196.Drafts.Agent7OddNooverflowFibers.SharpMaximum","P196.Drafts.Agent7RunPopulationRenewal.AncestryExtinction","P196.Drafts.Agent9NooverflowHorizon.Agent9HorizonCounts","P196.Drafts.Agent9NooverflowHorizon.Agent9HorizonDefinitions","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Foundations.ActualWordBridge","P196.Foundations.Agent1PeriodicCenterStrip","P196.Foundations.Agent1PeriodicDigits","P196.Foundations.Agent1PeriodicGuard","P196.Foundations.Agent1PeriodicGuardFacts","P196.Foundations.Agent1PeriodicOuterStrip","P196.Foundations.Agent1PeriodicParity","P196.Foundations.Agent1PeriodicPositivity","P196.Foundations.Agent1PeriodicQuotient","P196.Foundations.Agent1PeriodicSlices","P196.Foundations.Agent1PeriodicValidity","P196.Foundations.Agent1PeriodicZeroNumeric","P196.Foundations.Agent1PeriodicZeroPeriod","P196.Foundations.Agent1RepeatedBlock","P196.Foundations.Agent1RepeatedBlockContext","P196.Foundations.IncomingCarry","P196.Foundations.LychrelDigitSums","P196.Foundations.PeriodObstructions","P196.Foundations.PrefixSemantics","P196.N152CarrySeparation.CarrySeparation","P196.N152CarrySeparation.NeutralRunInverse","P196.N152CarrySeparation.TraceExit","P196.PaperEvenProfiles.Main","P196.PaperLowCenters.CentralAncestry","P196.PaperLowCenters.Quantitative","P196.PaperLowCenters.Recurrence","P196.PaperLowCenters.Step","P196Research13.BNonfullMinimumWidth","P196Research13.BNonfullSuffix","P196Research13.BNonfullSuffixNumeric"}
-        need(set(imported)==expected_imports,"Exactly 243 accepted caller imports required")
-        expected=dict(selection["selected_export_modules"])
-        need(len(expected)==238 and len(selection["late_width"]["module_rows"])==3 and
-             len(selection["accepted_callers"])==2,
-             "Original context selection count changed")
-        for row in selection["late_width"]["module_rows"]+selection["accepted_callers"]:
-            module=row["module"];need(module not in expected,"Repeated selected original module")
-            expected[module]=row
-        need(set(expected)==expected_imports,"Selection plan differs from fixed caller closure")
-        for module,row in expected.items():
-            trace=row.get("trace")
-            identity=(row["source"]["sha256"],row["object"]["sha256"],trace["sha256"] if trace else None)
-            need(imported[module]["identity"]==identity and
-                 imported[module]["accepted_key"]==row.get("accepted_key"),
-                 "Original selected source/object/trace/key identity changed")
-        research13={"P196Research13.BNonfullMinimumWidth","P196Research13.BNonfullSuffix",
-                    "P196Research13.BNonfullSuffixNumeric"}
-        need({n for n in imported if n.startswith("P196Research13.")}==research13,
-             "Unexpected original P196Research13 module")
-        for module,source_sha,object_sha in (
-            ("P196.Agent1PeriodicEighteenReturn.RunAncestry","d3728fa7a54007de9d698a5810fb4e5275215f438595c6510e2bbaab50eb7781","172e717a0ebb6af04ff14634b727a95867a9973236606f6b6bdc4ea2ff291cf2"),
-            ("P196.Drafts.Agent106RunBirths.OverflowBirths","3b58692a71b0ab3e7ae32dac6cb255f994c5fd2a70435a38a876007f0c4f4709","af4493ef576ed0a40ab7bad99da4bb8a0353cf2009cc2d873252512c5a05007a")):
-            need(imported[module]["identity"]==(source_sha,object_sha,None) and
-                 imported[module]["accepted_key"] is None,
-                 "Selected original Global207 variant acquired another context identity")
+        expected_imports=json.loads(r'''{"P196.Actual196NongrowthAdjacency.TenEightTenFiveCycleSixthLift":{"accepted_key":null,"object_sha256":"bddd31477e763eb5d796cf9f5a81930d1c56bfa48629fb1eb7f3e4b2b0c2e820","source_sha256":"3ec8832f2ca6761a60c5046f6c1397754b3f2dfc1f8dc3ee11cfd5f56e0bdc36","trace_sha256":null},"P196.Agent104P620Witness.PrefixCertificate":{"accepted_key":"46775de1b3a2808ee09a9c38b828558be619af62528c10491f20cfbb24f92be9","object_sha256":"3e3da072918e47138b09d3844b06d6d8945620805b5516a47c3ccdc1bcc11278","source_sha256":"2b125b95c61604da41821eee4e58ce9a50f4039a7e43117a42194e6560adfca9","trace_sha256":"96393d7016d24c7c55325d32040f1747770d4fe8d5602702fd22687c5af28f5f"},"P196.Agent104P620Witness.PrefixInverse":{"accepted_key":"aad7008aab415789415c78eda6a656eae79acb4a4727cda7b91bc15cbd95f963","object_sha256":"d779a5706f135900b3e3020bfa39db83b1a95714706f1433af64befa24ed95cc","source_sha256":"0a93622752fa22cf6c8de2efc8500dc313498d59831bb0e5381b3b351e0ab03e","trace_sha256":"72eeecb87d084a2c3d7bd2158643fdc8a50019a8cc3fc5387d51305f02124389"}}''')
+        need(set(imported)==set(expected_imports),"Exactly three original accepted Cycle61 imports required")
+        for name,pinrow in expected_imports.items():
+            need(imported[name]["identity"]==(pinrow["source_sha256"],pinrow["object_sha256"],pinrow["trace_sha256"]) and
+                 imported[name]["accepted_key"]==pinrow["accepted_key"],"Original Cycle61 import identity changed")
         new={}
         for row in CANDIDATES:
             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")
@@ -237,7 +204,7 @@ def main():
         work=out/"work";work.mkdir();external=set()
         for module,src in sources.items():
             for dep in policy.imports(src.decode("utf-8")):
-                if dep.startswith(("P196.","P196Research13.")):need(dep in sources,"Unbound project import: "+dep)
+                if dep.startswith("P196."):need(dep in sources,"Unbound P196 import: "+dep)
                 else:
                     need(dep.split(".")[0] in {"Init","Std","Lean","Lake"},"Unexpected external import");external.add(dep)
             dest=work/(module.replace(".","/")+".lean");write(dest,src);remember(dest,src)
@@ -249,7 +216,85 @@ def main():
             path=out/safe(row["audit"]["path"]);write(path,new[row["module"]]["audit"]);remember(path,new[row["module"]]["audit"])
         result["imports"]={n:{"source_sha256":r["identity"][0],"object_sha256":r["identity"][1],
                               "trace_sha256":r["identity"][2],"accepted_key":r["accepted_key"]} for n,r in sorted(imported.items())}
-        result["status"]="PREFLIGHT_INPUTS_BOUND";save(out/"result.json",result)
+
+        entry=control["audit_resume"];path=a.packet/safe(entry["path"])
+        resume_raw=pin(remember(path,read(path)),entry);resume=js(resume_raw)
+        write(out/"controls"/safe(entry["path"]),resume_raw)
+        row=CANDIDATES[0];module=row["module"];origin=resume["original_run"]
+        need(resume["schema"]=="r93-audit-only-resume-v1" and resume["module"]==module and
+             origin["workflow_run_id"]==51719541818 and origin["job_id"]==159882618432 and origin["attempt"]==1 and
+             origin["source_commit"]=="3ca58065909bca85097f6cc34443254586c66ab8" and
+             origin["evidence_commit"]=="7e7f5a7cd4c5978148d61bd950b72d9c9031a9f1",
+             "Exact original failed run61 required")
+        original_raw=input_file(origin["result"]);original=js(original_raw)
+        need(original==origin["expected_result"] and original["status"]=="FAILED" and
+             original["source_commit"]==origin["source_commit"] and original["expected_endpoint_count"]==1 and
+             original["native_proof_invocations"]==3 and original["old_dependency_builds"]==0 and
+             original["old_dependency_replays"]==0 and original["imports"]==result["imports"] and
+             original["axioms"]=={},"Original failed execution or import map changed")
+        need(origin["result"]["bytes"]==6709 and
+             sha(original_raw)=="9b6ff0ff2ebccdb3babe4fedbfa805c5c525ce34ffce0fa9acfa40400fe1f07f",
+             "Original result identity changed")
+        source_raw=input_file(resume["source"]);object_raw=input_file(resume["object"])
+        original_audit=input_file(resume["original_audit"])
+        need(source_raw==new[module]["source"] and sha(source_raw)==row["sha256"] and
+             len(object_raw)==1058368 and sha(object_raw)=="f8284f674c4d132afbfa0c49964af34b984d3aeb381ea31ffccbb59504c3525c",
+             "Original compiled source/object mismatch")
+        need(len(original_audit)==10045 and sha(original_audit)=="2a2bbc1c3ef662483b5e15f03d7b4ed5ac034bc83120c87f243c5fbfde52f862",
+             "Original failed audit changed")
+        records=original["records"]
+        need(len(records)==3 and [r["stage"] for r in records]==["compile","replay","audit"] and
+             [r["status"] for r in records]==["PASS","PASS","FAIL"] and
+             [r["exit_code"] for r in records]==[0,0,1],"Original stage sequence changed")
+        need([r["stage"] for r in resume["logs"]]==["compile","replay","audit"],"Original log scope changed")
+        for index,record in enumerate(records):
+            need(record["module"]==module and record["source_sha256"]==row["sha256"] and
+                 record["audit_source_sha256"]==sha(original_audit) and
+                 record["object_sha256"]==sha(object_raw) and record["object_bytes"]==len(object_raw) and
+                 record["input_object_sha256"]==(None if index==0 else sha(object_raw)) and
+                 record["timed_out"] is False and record["parent_reaped"] is True and
+                 record["process_group_gone"] is True and record["LEAN_NUM_THREADS"]=="1",
+                 "Original source/object/process binding changed")
+        original_dir=out/"original/run-51719541818-1"
+        for name,raw in (("result.json",original_raw),("failed-audit.lean",original_audit)):
+            path=original_dir/name;write(path,raw);remember(path,raw)
+        original_logs={}
+        for spec,record in zip(resume["logs"],records):
+            raw=input_file(spec["file"])
+            need(sha(raw)==record["log_sha256"] and len(raw)==record["log_bytes"] and
+                 spec["file"]["member"].endswith("/"+record["log"]),"Original stage log mismatch")
+            path=original_dir/record["log"];write(path,raw);remember(path,raw)
+            original_logs[spec["stage"]]=raw.decode("utf-8")
+        need(re.findall(r"(?m)^replaying\s+(\S+)\s*$",original_logs["replay"])==[module],
+             "Original official replay marker mismatch")
+        original_axioms={}
+        for endpoint,axioms in AX.findall(original_logs["compile"].replace("\n "," ")):
+            need(endpoint not in original_axioms,"Repeated original axiom result")
+            original_axioms[endpoint]=[v.strip() for v in axioms.split(",") if v.strip()]
+        need(original_axioms==resume["expected_original_axioms"]==
+             {endpoint:["propext","Classical.choice","Quot.sound"] for endpoint in row["endpoints"]},
+             "Original compiled endpoint axiom map changed")
+        original_rr=input_file(origin["runtime_receipt"]);original_rt=js(original_rr)
+        need(sha(original_rr)==original["runtime_receipt_sha256"] and
+             original_rt["lean_binary"]["sha256"]==LEAN_SHA and
+             original_rt["checker_source_commit"]==CHECKER_COMMIT and
+             original_rt["install_provenance"]["archive_sha256"]==ARCHIVE_SHA,
+             "Original official runtime provenance mismatch")
+        flags=["-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false","-j1"]
+        old_work=records[0]["cwd"];old_stem=old_work+"/"+module.replace(".","/")
+        need(records[0]["command"]==[original_rt["lean_binary"]["path"],*flags,"-o",old_stem+".olean",old_stem+".lean"] and
+             records[1]["command"]==[original_rt["checker_binary"]["path"],"-v",module],
+             "Original compile/replay command changed")
+        path=original_dir/"runtime-receipt.json";write(path,original_rr);remember(path,original_rr)
+        obj=work/(module.replace(".","/")+".olean");write(obj,object_raw);remember(obj,object_raw)
+        result["original_execution"]={"workflow_run_id":origin["workflow_run_id"],"job_id":origin["job_id"],
+            "attempt":origin["attempt"],"source_commit":origin["source_commit"],"evidence_commit":origin["evidence_commit"],
+            "result_sha256":sha(original_raw),"result":original,
+            "original_runtime_receipt_sha256":sha(original_rr),"original_logs":resume["logs"]}
+        result["reused_candidate"]={"module":module,"source_sha256":sha(source_raw),
+            "object_sha256":sha(object_raw),"object_bytes":len(object_raw),
+            "status":"ORIGINAL_COMPILE_REPLAY_PASSED_CORRECTED_AUDIT_PENDING"}
+        result["status"]="PREFLIGHT_AUDIT_ONLY_INPUTS_BOUND";save(out/"result.json",result)
         if a.prepare_only:snapshot();return 0
 
         need(all((a.lean,a.checker,a.runtime_receipt,a.expected_runtime_receipt)),"Pinned runtime required")
@@ -261,48 +306,48 @@ def main():
              rt["install_provenance"]["archive_sha256"]==ARCHIVE_SHA,"Official runtime provenance mismatch")
         need(Path(rt["lean_binary"]["path"])==a.lean and Path(rt["checker_binary"]["path"])==a.checker,"Runtime path mismatch")
         remember(a.lean,lean_raw);remember(a.checker,checker_raw);toolchain=a.lean.parent.parent
-        need(all(not (toolchain/"lib/lean"/root).exists() for root in ("P196","P196Research13")),"Runtime project shadowing")
+        need(not (toolchain/"lib/lean/P196").exists(),"Runtime P196 shadowing")
         for dep in external:
             need((toolchain/"lib/lean"/(dep.replace(".","/")+".olean")).is_file(),"Missing external runtime import: "+dep)
         write(out/"controls/runtime-receipt.json",rr);result["runtime_receipt_sha256"]=sha(rr)
         env={k:os.environ[k] for k in ("HOME","USER","LANG","TMPDIR") if k in os.environ}
         env.update(PATH=str(toolchain/"bin")+os.pathsep+os.defpath,LEAN_PATH=str(work),LEAN_SYSROOT=str(toolchain),LEAN_NUM_THREADS="1")
-        for row in CANDIDATES:
-            module=row["module"];src=work/(module.replace(".","/")+".lean");obj=src.with_suffix(".olean")
-            audit=out/safe(row["audit"]["path"])
-            for stage in ("compile","replay","audit"):
-                snapshot();need(stage!="compile" or not obj.exists(),"Candidate object must be fresh")
-                command=([str(a.lean),"-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false","-j1","-o",str(obj),str(src)] if stage=="compile" else
-                         [str(a.checker),"-v",module] if stage=="replay" else
-                         [str(a.lean),"-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false","-j1",str(audit)])
-                before=sha(read(obj)) if obj.exists() else None
-                log=out/(module.rsplit(".",1)[1]+"-"+stage+".log")
-                result["status"]="RUNNING_"+stage.upper();result["pending"]={"module":module,"command":command,"log":log.name}
-                save(out/"result.json",result)
-                rec=native(command,work,env,log)
-                rec.update(module=module,stage=stage,source_sha256=row["sha256"],
-                           audit_source_sha256=row["audit"]["sha256"],input_object_sha256=before)
-                result["native_proof_invocations"]+=1
-                if obj.exists():rec.update(object_sha256=sha(read(obj)),object_bytes=obj.stat().st_size)
-                result["records"].append(rec);save(out/"result.json",result);snapshot()
-                need(rec["status"]=="PASS","Native stage failed: "+module+":"+stage)
-                need(obj.is_file(),"Missing candidate object")
-                if stage=="compile":remember(obj,read(obj))
-                else:need(rec["object_sha256"]==before,"Candidate object changed")
-                text=read(log).decode("utf-8")
-                if stage=="replay":
-                    need(re.findall(r"(?m)^replaying\s+(\S+)\s*$",text)==[module],"Official replay marker mismatch")
-                if stage=="audit":
-                    found={}
-                    for ep,axioms in AX.findall(text.replace("\n "," ")):
-                        need(ep not in found,"Repeated axiom result")
-                        found[ep]=[x.strip() for x in axioms.split(",") if x.strip()]
-                    need(set(found)==set(row["endpoints"]),"Missing or extra imported axiom result")
-                    need(all(set(v)<=ALLOWED for v in found.values()),"Unapproved axiom")
-                    result["axioms"].update(found)
-                save(out/"result.json",result)
-        snapshot();need(result["native_proof_invocations"]==6 and len(result["axioms"])==2,"Incomplete gate scope")
-        result.pop("pending",None);result["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
+        row=CANDIDATES[0];module=row["module"]
+        obj=work/(module.replace(".","/")+".olean");audit=out/safe(row["audit"]["path"])
+        snapshot();before=sha(read(obj))
+        need(before==result["reused_candidate"]["object_sha256"] and result["native_proof_invocations"]==0,
+             "Audit-only candidate changed or native scope already consumed")
+        command=[str(a.lean),"-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false","-j1",str(audit)]
+        log=out/(module.rsplit(".",1)[1]+"-audit.log")
+        result["status"]="RUNNING_IMPORTED_TYPED_AUDIT_ONLY"
+        result["pending"]={"module":module,"stage":"audit","command":command,"log":log.name}
+        save(out/"result.json",result)
+        rec=native(command,work,env,log)
+        rec.update(module=module,stage="audit",source_sha256=row["sha256"],
+                   audit_source_sha256=row["audit"]["sha256"],input_object_sha256=before,
+                   object_sha256=sha(read(obj)),object_bytes=obj.stat().st_size)
+        result["native_proof_invocations"]+=1;result["native_audit_invocations"]+=1
+        result["records"].append(rec);save(out/"result.json",result);snapshot()
+        need(rec["status"]=="PASS" and rec["object_sha256"]==before,"Corrected imported audit failed or object changed")
+        found={}
+        for endpoint,axioms in AX.findall(read(log).decode("utf-8").replace("\n "," ")):
+            need(endpoint not in found,"Repeated axiom result")
+            found[endpoint]=[v.strip() for v in axioms.split(",") if v.strip()]
+        need(found==resume["expected_original_axioms"] and set(found)==set(row["endpoints"]),
+             "Corrected audit endpoint/axiom map differs from original compiled source")
+        need(all(set(v)<=ALLOWED for v in found.values()),"Unapproved axiom")
+        result["axioms"].update(found);snapshot()
+        need(result["native_proof_invocations"]==1 and result["native_audit_invocations"]==1 and
+             result["native_compile_invocations"]==0 and result["native_replay_invocations"]==0 and
+             len(result["records"])==1 and len(result["axioms"])==1 and
+             result["original_execution"]["result"]["status"]=="FAILED","Incomplete audit-only composite scope")
+        result.pop("pending",None)
+        result["reused_candidate"]["status"]="COMPOSITE_ACCEPTED_WITH_ORIGINAL_COMPILE_REPLAY_AND_NEW_AUDIT"
+        result["composite_acceptance"]={"compile_record":"/original_execution/result/records/0",
+            "replay_record":"/original_execution/result/records/1","audit_record":"/records/0",
+            "original_overall_status":"FAILED","new_native_stage_count":1,"module":module,
+            "source_sha256":row["sha256"],"object_sha256":before,"audit_source_sha256":row["audit"]["sha256"]}
+        result["status"]="COMPOSITE_ORIGINAL_COMPILE_REPLAY_CORRECTED_IMPORTED_TYPED_AUDIT_PASS"
         save(out/"result.json",result);return 0
     except BaseException as error:
         result["status"]="FAILED";result["errors"].append({"type":type(error).__name__,"message":str(error)})
