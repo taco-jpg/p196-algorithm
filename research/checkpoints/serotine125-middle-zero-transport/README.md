@@ -1,3 +1,7 @@
+# Released middle-four zero transport gate
+
+This release enables exactly one new module, one endpoint, 和 three sequential native target stages after independent source/controller review. All source, audit, controller, loader, helper, workflow, accepted-input, 和 runtime bytes remain frozen. Actual Lean acceptance is pending. The original held preparation record follows.
+
 # Held middle-four zero transport gate
 
 This packet prepares exactly one new module, `P196Research70.BMiddleFourZeroTransport`, and one public endpoint, `middle_four_zero_current`. It is held. Source inspection and byte-identity checks do not constitute Lean acceptance.
