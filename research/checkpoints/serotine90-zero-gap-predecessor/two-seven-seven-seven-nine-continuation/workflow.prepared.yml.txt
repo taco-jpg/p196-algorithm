@@ -1,0 +1,108 @@
+name: Verify Serotine90 two-seven-seven-seven nine continuation
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-two-seven-seven-seven-nine-continuation-exact-source
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Require one fresh continuation audit and complete original PROFILE authority
+        id: input_pins
+        run: |
+          python3 -B - <<'PY'
+          import importlib.util, json, os, re
+          from pathlib import Path
+          packet=Path('research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-nine-continuation')
+          m=json.loads((packet/'candidate-inputs.json').read_text())
+          spec=importlib.util.spec_from_file_location('continuation_intake',packet/'restore_inputs.py')
+          assert spec is not None and spec.loader is not None
+          t=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(t)
+          t.require_profile_producer_pins()
+          t.require_continuation_target_pins()
+          assert isinstance(m['base_commit'],str) and re.fullmatch('[0-9a-f]{40}',m['base_commit'])
+          assert m['restorer_source_git_blob']==t.git_blob((packet/'restore_inputs.py').read_bytes())
+          assert m['registry_key']==t.CONTINUATION_PROJECT
+          assert m['registry_path']=='lean/registry.d/'+t.CONTINUATION_PROJECT+'.json'
+          assert m['workflow_path']==t.CONTINUATION_WORKFLOW
+          assert len(m['targets'])==1 and len(m['endpoints'])==1
+          assert [row['module'] for row in m['targets']]==t.CONTINUATION_MODULES
+          assert m['endpoints']==t.CONTINUATION_AUDITS
+          assert m['expected_fresh_modules']==m['expected_fresh_replays']==1
+          assert m['expected_audited_endpoints']==len(t.CONTINUATION_AUDITS)==1
+          assert m['expected_imported_project_modules']==4
+          assert m['accepted_dependencies']==t.CONTINUATION_ACCEPTED_KEYS
+          assert m['dependency_donors']=={k:'profiles' for k in t.CONTINUATION_ACCEPTED_MODULES}
+          assert m['ownership_file_blobs']==t.CONTINUATION_OWNER_PINS and len(t.CONTINUATION_OWNER_PINS)==3
+          assert m['provenance_only_modules']==t.CONTINUATION_PROVENANCE_ONLY_MODULES
+          assert m['live_ledger_donor']=='profiles'
+          assert m['absent_accepted_ledger_keys']==t.CONTINUATION_ABSENT_IMPORTS
+          for target in m['targets']:
+              module=target['module']
+              assert target['source_git_blob']==t.CONTINUATION_BLOBS[module]
+              assert target['imports']==t.CONTINUATION_IMPORTS[module]
+              assert target['endpoints']==t.CONTINUATION_ENDPOINTS[module]
+          d=t.profile_producer_metadata()
+          assert m['donors']==[d]
+          assert d['expected_fresh_modules']==d['expected_fresh_replays']==5
+          assert d['expected_audited_endpoints']==5
+          assert d['accepted_replay_keys']==t.PROFILE_PRODUCER['keys']
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('BASE_COMMIT='+m['base_commit']+'\nEXPECTED_PARENT='+m['base_commit']+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('profiles_name='+d['name']+'\nprofiles_run='+str(d['run_id'])+'\n')
+          print('Four original imports; nine-continuation 1/1/1; complete original PROFILE 5/5/5 authority required.')
+          PY
+      - name: Check exact source additions and unchanged canonical controls
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-nine-continuation/preflight.py
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download the single original successful PROFILE producer
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.input_pins.outputs.profiles_name }}
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: ${{ steps.input_pins.outputs.profiles_run }}
+          path: ${{ runner.temp }}/serotine90-two-seven-seven-seven-nine-continuation-donor
+      - name: Restore 28 original import products and the genuine PROFILE partial ledger
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-nine-continuation/restore_inputs.py "$RUNNER_TEMP/serotine90-two-seven-seven-seven-nine-continuation-donor" "$RUNNER_TEMP/serotine90-two-seven-seven-seven-nine-continuation-intake.json"
+      - name: Run unchanged canonical verifier on the fresh nine-continuation module
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/serotine90-two-seven-seven-seven-nine-continuation-verification.json" 2>&1 | tee "$RUNNER_TEMP/serotine90-two-seven-seven-seven-nine-continuation-verification.log"
+      - name: Bind one first replay one audit and 28 unchanged imported products
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-nine-continuation/check_result.py
+      - name: Preserve actual results and complete original authority
+        if: always()
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-nine-continuation/collect_evidence.py
+      - name: Upload actual 2777 nine-continuation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-two-seven-seven-seven-nine-continuation-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-two-seven-seven-seven-nine-continuation-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
