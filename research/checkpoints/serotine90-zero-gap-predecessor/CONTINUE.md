@@ -1,3 +1,7 @@
+# First nine-fifteen positive-control native candidate
+
+Base55e6c3bc128e237feab1bd95316cd5fdf4c8d1e5. c444source 和 completepeer34controller2a22 activated with exactbase-only manifest binding. First1/1/1 fulloneBool69field audit pending. Zero sole original terminalcollector. Root peer75757source; Strip newfixedtarget no-fourth source378e/bf93 awaits peer/native afterc444. CG samepair incomingNG witness72a558 is computational 和 beingformalized. No original196 conclusion.
+
 # R179 continuation — checkpoint156
 
 Original decimal196 UNRESOLVED. Accepted audited endpoints146. Direct parent acceptedF8candidate87ba17052adf57e5e749b876bd0ef59e2f724b85/tree38bed0406a7bdbbc88c9dd62d55924d1ce752b93; previousclean15567d2a5f80da203f80b8606b949cb49f039fb1d61. Completed F8 workflow is retired here; accepted source168f 和 registry70a118 remain exact.
