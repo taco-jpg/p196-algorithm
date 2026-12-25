@@ -1,0 +1,125 @@
+--- a/calculation/direct196_odd_overflow_5c8c/publication/publish_checked_catalog.py
++++ b/calculation/direct196_odd_overflow_5c8c/publication/publish_checked_catalog.py
+@@ -10,6 +10,7 @@
+ import re
+ import subprocess
+ import sys
++import tempfile
+ import time
+ 
+ ROOT = Path(__file__).resolve().parents[3]
+@@ -106,6 +107,43 @@
+              "obsolete output remains in the written tree")
+ 
+ 
++def atomic_save_receipt(path, receipt):
++    """Keep the last complete receipt if this process is interrupted."""
++    temporary = None
++    try:
++        with tempfile.NamedTemporaryFile(
++                mode="w", encoding="utf-8", dir=path.parent,
++                prefix=path.name + ".", suffix=".tmp", delete=False) as stream:
++            temporary = Path(stream.name)
++            json.dump(receipt, stream, indent=2, sort_keys=True)
++            stream.write("\n")
++            stream.flush()
++            os.fsync(stream.fileno())
++        os.replace(temporary, path)
++    finally:
++        if temporary is not None:
++            temporary.unlink(missing_ok=True)
++
++
++def record_transport_error(receipt, phase, error, directory):
++    """Record an unknown transport outcome without exposing credentials."""
++    receipt[phase + "_error_type"] = type(error).__name__
++    if isinstance(error, subprocess.TimeoutExpired):
++        receipt[phase + "_timed_out"] = True
++        receipt[phase + "_timeout_seconds"] = error.timeout
++    if isinstance(error, OSError):
++        receipt[phase + "_errno"] = error.errno
++    # File-backed subprocess output normally leaves these fields empty. Keep
++    # any supplied captured bytes separately, without duplicating the live log.
++    for attribute, suffix in (("output", "stdout"), ("stderr", "stderr")):
++        raw = getattr(error, attribute, None)
++        if raw is not None:
++            path = directory / ("main-" + phase + ".exception." + suffix + ".original.log")
++            with path.open("xb") as stream:
++                stream.write(raw.encode("utf-8") if isinstance(raw, str) else raw)
++            receipt[phase + "_exception_" + suffix + "_log"] = path.name
++
++
+ def main():
+     parser = argparse.ArgumentParser()
+     parser.add_argument("--plan", type=Path, required=True)
+@@ -120,7 +158,7 @@
+                "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+                "proof_calls": 0, "catalog_calls": 0, "main_updates": 0}
+     def save():
+-        args.out.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
++        atomic_save_receipt(args.out, receipt)
+     save()
+     need(os.environ["GITHUB_REF"] == "refs/heads/" + BRANCH
+          and head == source and re.fullmatch(r"[0-9a-f]{40}", source), "exact owned CI checkout")
+@@ -216,29 +254,47 @@
+     save()
+     # The exact expected-object lease publishes only the checked descendant.
+     # No history rewrite or unchecked fallback is permitted.
+-    receipt.update(status="PUSH_OUTCOME_UNCONFIRMED", main_update_attempts=1, main_updates=None)
+-    save()
+-    pushed = subprocess.run(
+-        ["git", "push", "--porcelain", "--force-with-lease=refs/heads/main:" + expected_main,
+-         remote, commit + ":refs/heads/main"], cwd=ROOT, env=environment,
+-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45)
+-    (args.out.parent / "main-push.original.log").write_bytes(pushed.stdout)
+-    receipt["push_returncode"] = pushed.returncode
+-    confirmed = pushed.returncode == 0
++    push_log_path = args.out.parent / "main-push.original.log"
++    # Open evidence before the write. Never overwrite another attempt's log.
++    with push_log_path.open("xb") as push_log:
++        receipt.update(status="PUSH_OUTCOME_UNCONFIRMED", main_update_attempts=1,
++                       main_updates=None, push_returncode=None,
++                       push_log=push_log_path.name)
++        save()
++        try:
++            pushed = subprocess.run(
++                ["git", "push", "--porcelain", "--force-with-lease=refs/heads/main:" + expected_main,
++                 remote, commit + ":refs/heads/main"], cwd=ROOT, env=environment,
++                stdout=push_log, stderr=subprocess.STDOUT, timeout=45)
++            receipt["push_returncode"] = pushed.returncode
++        except (OSError, subprocess.TimeoutExpired) as error:
++            record_transport_error(receipt, "push", error, args.out.parent)
++    confirmed = receipt["push_returncode"] == 0
+     if confirmed:
+         receipt.update(status="PUBLISHED_EXACT_FAST_FORWARD_LEASE", main_updates=1)
+-    else:
++    # Persist the actual push outcome before a potentially interrupted readback.
++    save()
++    if not confirmed:
+         # A transport error can follow server acceptance. Never infer that the
+         # update did not happen and never retry the write automatically.
++        readback_log_path = args.out.parent / "main-readback.original.log"
++        receipt.update(readback_returncode=None, readback_log=readback_log_path.name)
++        save()
+         try:
+-            observed_main = git("ls-remote", "--exit-code", remote, "refs/heads/main",
+-                                environment=environment).decode().split()
++            with readback_log_path.open("xb") as readback_log:
++                observed = subprocess.run(
++                    ["git", "ls-remote", "--exit-code", remote, "refs/heads/main"],
++                    cwd=ROOT, env=environment, stdout=readback_log,
++                    stderr=subprocess.STDOUT, timeout=45)
++                receipt["readback_returncode"] = observed.returncode
++                observed.check_returncode()
++            observed_main = readback_log_path.read_bytes().decode().split()
+             receipt["main_readback_after_push_error"] = observed_main
+             confirmed = observed_main == [commit, "refs/heads/main"]
+             if confirmed:
+                 receipt.update(status="PUBLISHED_CONFIRMED_AFTER_TRANSPORT_ERROR", main_updates=1)
+-        except (OSError, subprocess.SubprocessError) as error:
+-            receipt["readback_error_type"] = type(error).__name__
++        except (OSError, subprocess.SubprocessError, UnicodeError) as error:
++            record_transport_error(receipt, "readback", error, args.out.parent)
+     save()
+     need(confirmed, "push outcome unconfirmed; read-only reconciliation is required")
+     print(json.dumps(receipt, sort_keys=True), flush=True)
