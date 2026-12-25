@@ -1,0 +1,62 @@
+name: research-d64b-layercertificate-helper02-diagnostic
+on:
+  push:
+    branches: [research/d64b-layercertificate-helper02-diagnostic]
+permissions:
+  contents: read
+concurrency:
+  group: d64b-layercertificate-helper02-diagnostic
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LEAN_NUM_THREADS: "1"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Bind unchanged failed source and diagnostic-only tree
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('research/checkpoints/d64b-layercertificate-helper02-diagnostic/run.py')
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='d1d25fcba399118f5127783da35cfcef8000ae574a8f1f3dcdc6743eb25d74d9'
+          PY
+          python3 research/checkpoints/d64b-layercertificate-helper02-diagnostic/run.py preflight
+      - name: Install pinned official Lean
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean/lean-toolchain)"
+      - name: Restore compatible default-branch dependency cache if present
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d64b-layercertificate-helper02-diagnostic-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Capture full dependency and unchanged failed-target diagnostics
+        env:
+          CACHE_MATCHED_KEY: ${{ steps.cache.outputs.cache-matched-key }}
+          CACHE_EXACT_HIT: ${{ steps.cache.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          python3 research/checkpoints/d64b-layercertificate-helper02-diagnostic/run.py diagnose
+      - name: Preserve all actual or interrupted diagnostic outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-layercertificate-full-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d64b-layercertificate-helper02-diagnostic
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
