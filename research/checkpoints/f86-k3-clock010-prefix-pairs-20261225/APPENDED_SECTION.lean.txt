@@ -1,0 +1,167 @@
+/-! SOURCE_ONLY_UNCOMPILED extension.
+The three actual predecessors in the existing 010 witness are kept joined.
+Their second columns and two deeper carry bits satisfy six exact tuples.
+This is a necessary refinement of the original leaf, not an exclusion. -/
+
+/-- Six joined tuples for (U1,V1,R1,G1,highU,highR). -/
+def MiddleSecondCases (a b c z du dr : Nat) : Prop :=
+  (c = 11 ∧ z = 3 ∧ dr = 1 ∧
+    ((a = 3 ∧ b = 6 ∧ du = 0) ∨
+     (a = 7 ∧ b = 15 ∧ du = 1))) ∨
+  (c = 12 ∧ ((z = 4 ∧ dr = 0) ∨ (z = 5 ∧ dr = 1)) ∧
+    ((a = 3 ∧ b = 7 ∧ du = 1) ∨
+     (a = 8 ∧ b = 16 ∧ du = 0)))
+
+private theorem scalar_middle_second_cases
+    (a b c z du dv dr : Nat)
+    (hb : b ≤ 18) (hdu : du ≤ 1) (hdv : dv ≤ 1) (hdr : dr ≤ 1)
+    (hc : c = 11 ∨ c = 12) (hz : z = 3 ∨ z = 4 ∨ z = 5)
+    (hu : b = 2 * a + du)
+    (hv : c + 10 * ((b + 1) / 10 + 1) = b + 14 + 1 + (b + dv) / 10)
+    (hr : z = c % 10 + (c + dr) % 10) :
+    MiddleSecondCases a b c z du dr := by
+  have hbc : (c = 11 ∧ (b = 6 ∨ b = 15)) ∨
+      (c = 12 ∧ (b = 7 ∨ b = 16)) := by
+    by_cases h8 : b ≤ 8
+    · have hq1 : (b + 1) / 10 = 0 := by omega
+      have hq2 : (b + dv) / 10 = 0 := by omega
+      rw [hq1, hq2] at hv
+      rcases hc with h11 | h12
+      · exact Or.inl ⟨h11, Or.inl (by omega)⟩
+      · exact Or.inr ⟨h12, Or.inl (by omega)⟩
+    · by_cases h9 : b = 9
+      · have hq1 : (b + 1) / 10 = 1 := by omega
+        have hq2 : (b + dv) / 10 ≤ 1 := by omega
+        rw [hq1] at hv
+        rcases hc with h11 | h12 <;> omega
+      · have hq1 : (b + 1) / 10 = 1 := by omega
+        have hq2 : (b + dv) / 10 = 1 := by omega
+        rw [hq1, hq2] at hv
+        rcases hc with h11 | h12
+        · exact Or.inl ⟨h11, Or.inr (by omega)⟩
+        · exact Or.inr ⟨h12, Or.inr (by omega)⟩
+  unfold MiddleSecondCases
+  rcases hbc with ⟨h11, hbcase⟩ | ⟨h12, hbcase⟩
+  · have hzr : z = 3 ∧ dr = 1 := by
+      rw [h11] at hr
+      omega
+    refine Or.inl ⟨h11, hzr.1, hzr.2, ?_⟩
+    rcases hbcase with h6 | h15
+    · exact Or.inl ⟨by omega, h6, by omega⟩
+    · exact Or.inr ⟨by omega, h15, by omega⟩
+  · have hzr : (z = 4 ∧ dr = 0) ∨ (z = 5 ∧ dr = 1) := by
+      rw [h12] at hr
+      omega
+    refine Or.inr ⟨h12, hzr, ?_⟩
+    rcases hbcase with h7 | h16
+    · exact Or.inl ⟨by omega, h7, by omega⟩
+    · exact Or.inr ⟨by omega, h16, by omega⟩
+
+#check scalar_middle_second_cases
+
+private theorem middle_second_columns
+    (U V R G : Nat → Nat) (K W : Nat)
+    (hK : 3 ≤ K) (hW : W = K + 1)
+    (hUa : Admissible K U) (hVa : Admissible K V) (hRa : Admissible W R)
+    (hUz : carry U K = 0) (hVg : carry V K = 1) (hRz : carry R W = 0)
+    (hU0 : U 0 = 7) (hV0 : V 0 = 14)
+    (hR1 : R 1 = 11 ∨ R 1 = 12)
+    (hG1 : G 1 = 3 ∨ G 1 = 4 ∨ G 1 = 5)
+    (hUV : ∀ i, i < K → nextColumns U K i = V i)
+    (hVR : ∀ i, i < W → nextColumns V K i = R i)
+    (hRG : ∀ i, i < W → nextColumns R W i = G i) :
+    MiddleSecondCases (U 1) (V 1) (R 1) (G 1)
+      (carry U (K - 2)) (carry R (W - 2)) := by
+  obtain ⟨_, hUout, hUemit, hUpen⟩ :=
+    nongrowth_front U K hUa (by omega) hUz
+  rw [hUV 0 (by omega), hU0, hV0] at hUout
+  have hUhigh : carry U (K - 1) = 0 := by omega
+  have hUrange : U 1 + carry U (K - 2) < 10 := by omega
+  have hUmod : U 1 % 10 = U 1 := Nat.mod_eq_of_lt (by omega)
+  have hUmod' : (U 1 + carry U (K - 2)) % 10 = U 1 + carry U (K - 2) :=
+    Nat.mod_eq_of_lt hUrange
+  rw [hUV 1 (by omega), hUmod, hUmod'] at hUemit
+  have hUlinear : V 1 = 2 * U 1 + carry U (K - 2) := by omega
+  have hVlow : carry V 1 = 1 := by
+    simp only [carry, Nat.add_zero, hV0]
+  have hVtwo : carry V 2 = (V 1 + 1) / 10 := by
+    change (V 1 + carry V 1) / 10 = _
+    rw [hVlow]
+  have hVpen := (folded_carry_transition V K 1 (by omega) hVa.2.2.2.1).2
+  have hidx : K - 1 - 1 = K - 2 := by omega
+  rw [hidx] at hVpen
+  have hVemit := next_column_overflow_interior V K 1
+    (by decide) (by omega) hVa.2.2.2.1 hVg
+  have hlast : K - 1 + 1 = K := by omega
+  simp only [Nat.sub_self, hlast, hVtwo, hVg, hVlow, hV0,
+    hVpen, hVR 1 (by omega)] at hVemit
+  obtain ⟨_, _, hRemit, _⟩ := nongrowth_front R W hRa (by omega) hRz
+  rw [hRG 1 (by omega)] at hRemit
+  exact scalar_middle_second_cases (U 1) (V 1) (R 1) (G 1)
+    (carry U (K - 2)) (carry V (K - 2)) (carry R (W - 2))
+    (hVa.2.2.1 1 (by omega))
+    (carry_bounded U K hUa.2.2.1 (K - 2) (by omega))
+    (carry_bounded V K hVa.2.2.1 (K - 2) (by omega))
+    (carry_bounded R W hRa.2.2.1 (W - 2) (by omega))
+    hR1 hG1 hUlinear hVemit hRemit
+
+#check middle_second_columns
+
+theorem full_leaf_middle_second_clock010_prefix_pairs
+    (t L W : Nat) (d e g : Nat → Nat)
+    (ht : 110 ≤ t)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hfirst : ∀ s, s ≤ t → ¬ Palindrome (orbit 196 s))
+    (hpal : Palindrome (orbit 196 (t + 1)))
+    (hfinal : carry (columnSum d L) L = 0)
+    (hlow : ∀ i, i < L → columnSum d L i ≤ 9)
+    (hg : Canonical (orbit 196 (t - 3)) g W)
+    (hgrow : carry (columnSum g W) W = 1)
+    (hlater : ∀ s, t - 3 < s → s ≤ t →
+      ∀ (f : Nat → Nat) (K : Nat), Canonical (orbit 196 s) f K →
+        carry (columnSum f K) K = 0)
+    (hfull : OneNineClockProfiledRun t L 3 W d e g)
+    (hnine : columnSum e L 1 ≠ 9) :
+    HeadCases (columnSum g W 0) (columnSum g W 1)
+      (columnSum e L 0) (columnSum e L 1) (columnSum d L 0) ∧
+    (columnSum e L 0 = 2 → columnSum e L 1 = 4 →
+      (columnSum g W 2 = 7 ∨ columnSum g W 2 = 16) ∧ columnSum e L 2 = 9) ∧
+    ((columnSum g W 0 = 11 ∧
+      (columnSum g W 1 = 3 ∨ columnSum g W 1 = 4 ∨ columnSum g W 1 = 5)) →
+      ∃ (u v r : Nat → Nat) (K : Nat),
+        3 ≤ K ∧ W = K + 1 ∧
+        Canonical (orbit 196 (t - 6)) u K ∧
+        Canonical (orbit 196 (t - 5)) v K ∧
+        Canonical (orbit 196 (t - 4)) r W ∧
+        carry (columnSum u K) K = 0 ∧
+        carry (columnSum v K) K = 1 ∧
+        carry (columnSum r W) W = 0 ∧
+        columnSum u K 0 = 7 ∧ columnSum v K 0 = 14 ∧ columnSum r W 0 = 5 ∧
+        (columnSum r W 1 = 11 ∨ columnSum r W 1 = 12) ∧
+        (∀ i, i < K →
+          nextColumns (columnSum u K) K i = columnSum v K i) ∧
+        (∀ i, i < W →
+          nextColumns (columnSum v K) K i = columnSum r W i) ∧
+        (∀ i, i < W →
+          nextColumns (columnSum r W) W i = columnSum g W i) ∧
+        MiddleSecondCases (columnSum u K 1) (columnSum v K 1)
+          (columnSum r W 1) (columnSum g W 1)
+          (carry (columnSum u K) (K - 2)) (carry (columnSum r W) (W - 2))) := by
+  obtain ⟨hheads, hforward, hhistory⟩ :=
+    full_leaf_middle_second_clock010 t L W d e g
+      ht hcan hfirst hpal hfinal hlow hg hgrow hlater hfull hnine
+  refine ⟨hheads, hforward, ?_⟩
+  intro hguard
+  obtain ⟨u, v, r, K, hK, hW, hu, hv, hr, hUz, hVg, hRz,
+    hU0, hV0, hR0, hR1, hUV, hVR, hRG⟩ := hhistory hguard
+  have hUa := NormalizationBridge.canonical_admissible (orbit 196 (t - 6)) u K hu
+  have hVa := NormalizationBridge.canonical_admissible (orbit 196 (t - 5)) v K hv
+  have hRa := NormalizationBridge.canonical_admissible (orbit 196 (t - 4)) r W hr
+  have hjoined := middle_second_columns
+    (columnSum u K) (columnSum v K) (columnSum r W) (columnSum g W) K W
+    hK hW hUa hVa hRa hUz hVg hRz hU0 hV0 hR1 hguard.2 hUV hVR hRG
+  exact ⟨u, v, r, K, hK, hW, hu, hv, hr, hUz, hVg, hRz,
+    hU0, hV0, hR0, hR1, hUV, hVR, hRG, hjoined⟩
+
+#print axioms full_leaf_middle_second_clock010_prefix_pairs
+
