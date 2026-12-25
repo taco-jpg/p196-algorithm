@@ -1,12 +1,12 @@
 # Omitted physical edge in the old lattice-wall graph
 
-Recovered in the 2026-10-31 synthesis audits, then independently reproduced during publication using literal decimal integers 和 a separate schoolbook-carry calculation.
+Recovered in the 2026-10-31 synthesis audits, then independently reproduced during publication using literal decimal integers and a separate schoolbook-carry calculation.
 
 **Status: COMPUTED physical counterexample to completeness of the old graph; PAPER PROOF scope correction. No stationary cycle or decimal Lychrel certificate follows.**
 
 ## Exact omitted edge
 
-Use phase-0 B34/W9 from [lat_p12m9.txt](https://github.com/taco-jpg/p196-algorithm/blob/95edd48c10119b35ba9d4775d790f815596afde3/calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt). Set the zero-based cut to `c=79`. Let `A=B0++W0^5++[10,0,0,0,0]` 和 form the odd symmetric pairword `P=A++reverse(A[:-1])`. Split mirrored coefficients into legal decimal digits, with an even midpoint.
+Use phase-0 B34/W9 from [lat_p12m9.txt](https://github.com/taco-jpg/p196-algorithm/blob/95edd48c10119b35ba9d4775d790f815596afde3/calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt). Set the zero-based cut to `c=79`. Let `A=B0++W0^5++[10,0,0,0,0]` and form the odd symmetric pairword `P=A++reverse(A[:-1])`. Split mirrored coefficients into legal decimal digits, with an even midpoint.
 
 | Quantity | Exact result |
 |---|---|
@@ -25,7 +25,7 @@ if (1 if v0 + din0 >= b else 0) != G[t]: continue
 
 rejects the genuine edge. With `v0=10,v1=0`, the descending carry out of `v0` equals 1, whereas the periodic bulk requires `G[0]=0`. Nevertheless all lower lattice coefficients remain exact after the physical step.
 
-At overflow, the mirror digit shifts by one position. A non-nine coefficient below the cut can reset the carry discrepancy while its changed digit contributes to the first defect cell. Therefore preservation of the lower lattice does 不 imply unconditional equality of the two cut carries.
+At overflow, the mirror digit shifts by one position. A non-nine coefficient below the cut can reset the carry discrepancy while its changed digit contributes to the first defect cell. Therefore preservation of the lower lattice does not imply unconditional equality of the two cut carries.
 
 ## Scope requiring correction
 
@@ -35,12 +35,12 @@ The existing [corrected boundary implementation](https://github.com/taco-jpg/p19
 
 - The 167-digit example establishes a missing physical edge, without establishing a stationary wall cycle.
 - The neutral-nine wire still requires complementary carries; a carry discrepancy propagates through nines.
-- The newer [EdgeRelaxW9NoCentre](https://github.com/taco-jpg/p196-algorithm/blob/95edd48c10119b35ba9d4775d790f815596afde3/results/EdgeRelaxW9NoCentre.md) uses a different physical relation 和 retains its own bounded-centre scope. The old-graph defect does 不 refute that later result.
-- Moving/growing interiors 和 physical root reachability remain separate obligations.
+- The newer [EdgeRelaxW9NoCentre](https://github.com/taco-jpg/p196-algorithm/blob/95edd48c10119b35ba9d4775d790f815596afde3/results/EdgeRelaxW9NoCentre.md) uses a different physical relation and retains its own bounded-centre scope. The old-graph defect does not refute that later result.
+- Moving/growing interiors and physical root reachability remain separate obligations.
 
 ## Standalone reproduction
 
-The following Python arithmetic ran successfully during publication. The whole-integer calculation 和 independently calculated carry vector agreed; a separate JavaScript BigInt implementation also agreed.
+The following Python arithmetic ran successfully during publication. The whole-integer calculation and independently calculated carry vector agreed; a separate JavaScript BigInt implementation also agreed.
 
 ```python
 B0=[10,4,6,6,7,12,9,16,16,13,0,2,10,17,7,0,18,6,5,18,4,18,14,9,14,8,12,17,10,4,6,4,0,5]
@@ -68,4 +68,4 @@ assert c[len(P)-79]==1
 assert W0[0]==5  # nominal descending carry resets to 0
 ```
 
-The publication adds documentation 和 small Python controls. No Lean source changed; no fresh Lean verification claim.
+The publication adds documentation and small Python controls. No Lean source changed; no fresh Lean verification claim.

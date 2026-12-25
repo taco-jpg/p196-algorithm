@@ -26,6 +26,9 @@ import zipfile
 
 import lean_source
 import source_coverage
+from check_documentation_language import (
+    EXCEPTION_MANIFEST, english_registry_document, validate_exceptions,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUTS = ('docs/catalog/files.csv', 'docs/catalog/sources.json',
@@ -258,18 +261,20 @@ def module_path(module):
     return 'lean/' + module.replace('.', '/') + '.lean'
 
 def load_registry():
-    data = json.loads((ROOT / 'lean/registry.json').read_text())
+    data = english_registry_document(
+        ROOT, 'lean/registry.json', json.loads((ROOT / 'lean/registry.json').read_text()))
     projects = dict(data['projects'])
     origins = {name: 'lean/registry.json' for name in projects}
     for path in sorted((ROOT / 'lean/registry.d').glob('*.json')):
-        fragment = json.loads(path.read_text())
+        relative = path.relative_to(ROOT).as_posix()
+        fragment = english_registry_document(ROOT, relative, json.loads(path.read_text()))
         if list(fragment) != [path.stem]:
             raise ValueError(f'{path}: fragment must contain its own project')
         for name, entry in fragment.items():
             if name in projects:
                 raise ValueError(f'Duplicate registered project: {name}')
             projects[name] = entry
-            origins[name] = path.relative_to(ROOT).as_posix()
+            origins[name] = relative
     return projects, origins
 
 def kind(path):
@@ -334,7 +339,7 @@ def group_backlog(backlog, group_plain_text=False):
 
 def source_review_description(source):
     """Compact links in Markdown; complete scopes and passages remain in JSON."""
-    parts, locations = [], collections.defaultdict(set)
+    parts, presentation, locations = [], [], collections.defaultdict(set)
     for row in source.get('audit_rows', []):
         locations[row['audit']].add(row['line'])
     for row in source.get('existing_coverage_assessments', []):
@@ -344,6 +349,12 @@ def source_review_description(source):
         locations[primary['evidence']].add(primary['line'])
     if source.get('canonical_source'):
         parts.append('Canonical source: ' + link(source['canonical_source']) + '.')
+    if source.get('text_source_path'):
+        presentation.append('English reading copy: ' + link(source['text_source_path']) +
+                            '. Displayed passages cite that copy; the original source identity is retained.')
+    if source.get('content_type') == 'lean-source-snapshot':
+        presentation.append('Preserved Lean source snapshot; code-comment excerpts are omitted. '
+                            'Existing source status and evidence are retained.')
     for audit, numbers in sorted(locations.items()):
         parts.append(link(audit, Path(audit).name) + ' lines ' + ', '.join(map(str, sorted(numbers))) + '.')
     review = source.get('curated_review', {})
@@ -363,7 +374,7 @@ def source_review_description(source):
                              ('failure_and_correction_passages', 'Failure/correction mentions')):
         rows = source.get(key, [])
         if rows:
-            numbers = sorted({row['line'] for row in rows})
+            numbers = sorted({row.get('text_source_line', row['line']) for row in rows})
             shown = ', '.join(map(str, numbers[:6]))
             if len(numbers) > 6: shown += f'; {len(numbers) - 6} more in source record'
             parts.append(description + ' at source lines ' + shown + '.')
@@ -376,13 +387,13 @@ def source_review_description(source):
         # complete assessment and clauses, rather than lose them during grouping.
         if (primary.get('assessment') or source.get('specific_remaining_obligations')
                 or source.get('existing_coverage_assessments')):
-            return source_coverage.coverage_summary(source)
+            return ' '.join(presentation + [source_coverage.coverage_summary(source)])
         if source['status'] == 'historical-research-record':
-            return 'Historical tasks require reconciliation with current checkpoints.'
+            return ' '.join(presentation + ['Historical tasks require reconciliation with current checkpoints.'])
         if source.get('record_kind') == 'plain-text-record':
-            return 'Raw record: bound, experiment and report need review.'
-        return 'Review exact claims and candidate endpoints; source correspondence remains unresolved.'
-    return ' '.join(parts)
+            return ' '.join(presentation + ['Raw record: bound, experiment and report need review.'])
+        return ' '.join(presentation + ['Review exact claims and candidate endpoints; source correspondence remains unresolved.'])
+    return ' '.join(presentation + parts)
 
 
 def render_backlog_queue(backlog, group_plain_text=False):
@@ -646,6 +657,84 @@ def source_passages(text, pattern):
     """Keep exact line evidence; a mention is not a judgment about every claim."""
     return [{'line': number, 'text': line.strip()}
             for number, line in enumerate(text.splitlines(), 1) if pattern.search(line)]
+
+
+def english_source_documents(texts):
+    """Return only validated frozen-document to English-companion mappings.
+
+    The byte inventory and classification continue to use original sources.
+    This mapping affects readable catalog text, never mathematical ownership or
+    proof status. Small standalone catalog fixtures need no exceptions manifest.
+    """
+    manifest = ROOT / EXCEPTION_MANIFEST
+    if not manifest.exists() and not manifest.is_symlink():
+        return {}
+    allowed, errors = validate_exceptions(ROOT, sorted(texts), [])
+    if errors:
+        raise ValueError('Invalid English source mapping: ' +
+                         '; '.join(error.format() for error in errors))
+    rows = json.loads(manifest.read_text())['exceptions']
+    return {row['path']: row['english_companion'] for row in rows if row['path'] in allowed}
+
+
+def readable_source_fields(source, original, companion, companion_path, companion_sha256):
+    """Route prose to a line-preserving reading copy after classification.
+
+    Original line numbers remain available for the byte-bound source. Additional
+    text_source_line values locate the displayed English strings in the reading
+    copy. No source status, labels, project ownership or proof fields are changed.
+    """
+    lines = companion.splitlines()
+    offset = 0
+    if lines and lines[0].startswith('> **English reading copy.**'):
+        offset = 1
+        while offset < len(lines) and not lines[offset].strip():
+            offset += 1
+    display_lines = lines[offset:]
+    original_lines = original.splitlines()
+    if len(display_lines) != len(original_lines):
+        raise ValueError('English companion must preserve source body line correspondence: ' + companion_path)
+    heading = re.search(r'^#{1,3}\s+(.+)', '\n'.join(display_lines), re.M)
+    source['title'] = heading.group(1).strip() if heading else Path(source['path']).stem
+    source['text_source_path'] = companion_path
+    source['text_source_sha256'] = companion_sha256
+    source['prose_extracted'] = True
+    # Coverage enrichment removes its generated annotation banner before
+    # numbering label/claim evidence. Preserve that existing numbering contract.
+    original_body = source_coverage.BANNER.sub('', original).splitlines()
+    display_body = source_coverage.BANNER.sub('', '\n'.join(display_lines)).splitlines()
+    if len(original_body) != len(display_body):
+        raise ValueError('English companion changes the annotated source body: ' + companion_path)
+    body_line_map = []
+    body_cursor = 0
+    for number, line in enumerate(display_lines, 1):
+        if body_cursor < len(display_body) and line == display_body[body_cursor]:
+            body_line_map.append(number + offset)
+            body_cursor += 1
+    if len(body_line_map) != len(display_body):
+        raise ValueError('Cannot locate English companion body lines: ' + companion_path)
+    for key, line_key in (('scope_and_open_passages', 'line'),
+                          ('failure_and_correction_passages', 'line'),
+                          ('label_evidence', 'line_in_original_body'),
+                          ('claim_headings', 'line_in_original_body')):
+        for row in source.get(key, []):
+            index = row[line_key] - 1
+            old_lines, new_lines = ((original_lines, display_lines) if line_key == 'line'
+                                    else (original_body, display_body))
+            if not 0 <= index < len(old_lines) or row['text'] != old_lines[index].strip():
+                raise ValueError('Source excerpt does not match its original line: ' + source['path'])
+            row['text'] = new_lines[index].strip()
+            row['text_source_line'] = index + 1 + offset if line_key == 'line' else body_line_map[index]
+
+
+def suppress_source_code_excerpts(source):
+    """Inventory source snapshots without presenting code comments as prose."""
+    source['content_type'] = 'lean-source-snapshot'
+    source['prose_extracted'] = False
+    source['title'] = Path(source['path']).stem
+    for key in ('scope_and_open_passages', 'failure_and_correction_passages',
+                'label_evidence', 'claim_headings'):
+        source[key] = []
 
 
 def directory_context_index(source_paths):
@@ -981,12 +1070,19 @@ def inventory():
     # Every source record identifies the original file bytes. In particular,
     # unextracted PDFs must not inherit the digest of their empty text projection.
     source_hashes = {row['path']: row['sha256'] for row in files}
+    english_sources = english_source_documents(texts)
     source_paths = set(texts)
     contexts = directory_context_index(source_paths)
     for source in sources:
         source['source_sha256'] = source_hashes[source['path']]
         if not source['source_sha256']:
             raise ValueError(f'Source record has no original-byte fingerprint: {source["path"]}')
+        if source['path'] in english_sources:
+            companion = english_sources[source['path']]
+            readable_source_fields(source, texts[source['path']], texts[companion], companion,
+                                   source_hashes[companion])
+        if source['path'].lower().endswith('.lean.txt'):
+            suppress_source_code_excerpts(source)
         if source['path'] in aliases:
             source['status'] = 'source-cross-reference'
             source['canonical_source'] = aliases[source['path']]

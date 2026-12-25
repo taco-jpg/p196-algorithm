@@ -1,6 +1,6 @@
 # C4-back source checkpoint
 
-Status: SOURCE COMPLETE; canonical compilation, official replay, 和 axiom audits pending.
+Status: SOURCE COMPLETE; canonical compilation, official replay, and axiom audits pending.
 
 This packet contains two complete Lean sources,2modules/6endpoints. Checkpoint copies use .lean.txt outside the active build. REPORT.md preserves the full shared-row argument.
 
@@ -14,4 +14,4 @@ The parent owns the remaining B13 branch; this packet does not duplicate that an
 
 The finite phase51/50 coordinate helpers are private attributed copies. The phase49 five-coordinate identity is a definitional consequence of the existing partialRaw equation. All arithmetic coefficients beyond existing terminal triples remain symbolic.
 
-Remaining obligations: independent source review, canonical compilation, fixing actual elaboration errors without weakening claims, official same-object replay, 和 six endpoint audits. The exact-twelve B13 candidates remain necessary possibilities until the parent's separate argument is verified. No source-only result is called Lean-verified.
+Remaining obligations: independent source review, canonical compilation, fixing actual elaboration errors without weakening claims, official same-object replay, and six endpoint audits. The exact-twelve B13 candidates remain necessary possibilities until the parent's separate argument is verified. No source-only result is called Lean-verified.

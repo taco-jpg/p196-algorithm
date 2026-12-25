@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **222 compressed files** with **48,535 entries**, of which **48,421 are regular file members**, including **36,222 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **223 compressed files** with **48,634 entries**, of which **48,520 are regular file members**, including **36,222 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -79,6 +79,7 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [docs/audit/history/composed_active_fb4abfd.tar.gz](<../docs/audit/history/composed_active_fb4abfd.tar.gz>) | 3 | 0 | 1,493,441 |
 | [docs/audit/history/curation_source_history_dd106.tar.gz](<../docs/audit/history/curation_source_history_dd106.tar.gz>) | 13 | 0 | 394,335 |
 | [docs/audit/history/dfa_padding_5edea03_artifact.zip](<../docs/audit/history/dfa_padding_5edea03_artifact.zip>) | 7 | 1 | 948,581 |
+| [docs/audit/history/documentation_originals_2e2c3125.tar.gz](<../docs/audit/history/documentation_originals_2e2c3125.tar.gz>) | 99 | 0 | 404,446 |
 | [docs/audit/history/extension_56820e9_artifact.zip](<../docs/audit/history/extension_56820e9_artifact.zip>) | 3 | 0 | 2,297,282 |
 | [docs/audit/history/extension_cfa00c6_artifact.zip](<../docs/audit/history/extension_cfa00c6_artifact.zip>) | 3 | 0 | 2,292,013 |
 | [docs/audit/history/fb4_recovery_validation_artifact.zip](<../docs/audit/history/fb4_recovery_validation_artifact.zip>) | 2 | 0 | 734,849 |

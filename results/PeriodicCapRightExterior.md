@@ -1,8 +1,8 @@
 # Physical spatial-three RIGHT exterior restrictions
 
-## Current formalization 和 exact ownership
+## Current formalization and exact ownership
 
-The [current registry](../lean/registry.d/PeriodicCapRightExterior.json) owns nine adapter endpoints in [RightExterior.lean](../lean/P196/PeriodicCapReturn/RightExterior.lean) 和 [RightRoot114.lean](../lean/P196/PeriodicCapReturn/RightRoot114.lean). All require the original complete `RightCaps 684 (fun t => tile t s) R`, with arbitrary natural cut `s` 和 the explicitly stated root suffix. Rows remain independently indexed; the true 683-to-0 edge is retained. Constant width 和 a shorter cap-row period are not additional premises.
+The [current registry](../lean/registry.d/PeriodicCapRightExterior.json) owns nine adapter endpoints in [RightExterior.lean](../lean/P196/PeriodicCapReturn/RightExterior.lean) and [RightRoot114.lean](../lean/P196/PeriodicCapReturn/RightRoot114.lean). All require the original complete `RightCaps 684 (fun t => tile t s) R`, with arbitrary natural cut `s` and the explicitly stated root suffix. Rows remain independently indexed; the true 683-to-0 edge is retained. Constant width and a shorter cap-row period are not additional premises.
 
 | Exact endpoint suffix | Consequence under its stated suffix premise |
 | --- | --- |
@@ -12,9 +12,9 @@ The [current registry](../lean/registry.d/PeriodicCapRightExterior.json) owns ni
 | `returning_right_full_third684`, `returning_right_root_tail684` | For an explicit three-cell suffix: third coefficient in `[1,3,5,10,12,14]`, penultimate1/10, terminal4. |
 | `RightRoot114.returning_right_full_root_options684`, `RightRoot114.returning_right_root_options684` | A full/free suffix `[d,1,1,4]` requires `d∈[0,4,5,13,14]`. The consequence uses actual opening edges0 through6. |
 
-The first seven endpoint suffixes use namespace `PeriodicCapReturn.RightExterior`; the last two use `PeriodicCapReturn.RightRoot114`. Their finite domains 和 actual-carry window facts reuse 21 earlier source modules. The [dependency/publication map](../research/checkpoints/f86-right-exterior-source-closure-20261224/README.md) identifies each source without counting it as a new discovery. The complete operative RIGHT intake is [repair3/intake.json](../research/checkpoints/f86-right-exterior-repair3-20261224/intake.json); earlier detached helper copies are historical.
+The first seven endpoint suffixes use namespace `PeriodicCapReturn.RightExterior`; the last two use `PeriodicCapReturn.RightRoot114`. Their finite domains and actual-carry window facts reuse 21 earlier source modules. The [dependency/publication map](../research/checkpoints/f86-right-exterior-source-closure-20261224/README.md) identifies each source without counting it as a new discovery. The complete operative RIGHT intake is [repair3/intake.json](../research/checkpoints/f86-right-exterior-repair3-20261224/intake.json); earlier detached helper copies are historical.
 
-The [original source 8f receipt](../reports/research/PeriodicCapRightExterior/verification.json) records successful verification of all 25 added active modules, three registry groups 和 17 endpoint audits with 25 fresh official replays. The [current source-bound receipt](../docs/audit/lean_ci_verification.json) records the exact accepted union separately. Earlier failed, blocked 和 source-only stages remain historical; importing these necessary restrictions supplies no cap witness or P196 verdict.
+The [original source 8f receipt](../reports/research/PeriodicCapRightExterior/verification.json) records successful verification of all 25 added active modules, three registry groups and 17 endpoint audits with 25 fresh official replays. The [current source-bound receipt](../docs/audit/lean_ci_verification.json) records the exact accepted union separately. Earlier failed, blocked and source-only stages remain historical; importing these necessary restrictions supplies no cap witness or P196 verdict.
 
 ## Original result note (preserved publication stage)
 

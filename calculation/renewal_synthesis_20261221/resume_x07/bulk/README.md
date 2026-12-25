@@ -2,9 +2,9 @@
 
 **Both completed predicates remain UNKNOWN. No bulk witness, decimal return, or exclusion theorem was obtained.**
 
-This follow-up isolates the periodic interior conditions before choosing another finite collar. It reuses the exact CNF arithmetic in `../pairword_cnf.py` 和 the conflict-budget policy in `../cadical_swap.py`.
+This follow-up isolates the periodic interior conditions before choosing another finite collar. It reuses the exact CNF arithmetic in `../pairword_cnf.py` and the conflict-budget policy in `../cadical_swap.py`.
 
-## Target 和 restrictions
+## Target and restrictions
 
 The latent words remain
 
@@ -13,9 +13,9 @@ B0(m,n) = A U^m J V^n C
 B1(n,m) = D W^n E Z^m F
 ```
 
-Their band lengths are `|U|=|Z|=3`, `|V|=|W|=5`; the middle collar lengths are `J=3`, `E=6`; the outer collars have equal lengths. The clocks are `101010101010` 和 `10101010101010101010`. The second leg returns to mode 0 with `(m,n)->(m+1,n+1)`.
+Their band lengths are `|U|=|Z|=3`, `|V|=|W|=5`; the middle collar lengths are `J=3`, `E=6`; the outer collars have equal lengths. The clocks are `101010101010` and `10101010101010101010`. The second leg returns to mode 0 with `(m,n)->(m+1,n+1)`.
 
-The selected cell requires a **spatially nonconstant outer cross-field**. Constant outer fields, including neutral-nine or spatially constant absorbing fields, are outside its coverage. No odd-coefficient or digit-sum restriction is imposed on a periodic field. Exterior reachability, a finite centre, interface repair, 和 the safety of a full decimal orbit are not modeled here.
+The selected cell requires a **spatially nonconstant outer cross-field**. Constant outer fields, including neutral-nine or spatially constant absorbing fields, are outside its coverage. No odd-coefficient or digit-sum restriction is imposed on a periodic field. Exterior reachability, a finite centre, interface repair, and the safety of a full decimal orbit are not modeled here.
 
 ## Exact periodic transition
 
@@ -31,9 +31,9 @@ hi[i] = P[i] + b[i+1] - 10*b[i]
 Q[i] = lo[i] + hi[(i-g) mod L]
 ```
 
-Here `g` is the prescribed growth bit for that time step. The low 和 high inlet bits are independent. Neither cyclic inlet is identified with the global overflow bit. This retains the neutral-nine inlet choices. A non-nine coefficient resets its incoming carry, so a nonconstant periodic row contains a carry reset; constant self-overlap rows remain allowed.
+Here `g` is the prescribed growth bit for that time step. The low and high inlet bits are independent. Neither cyclic inlet is identified with the global overflow bit. This retains the neutral-nine inlet choices. A non-nine coefficient resets its incoming carry, so a nonconstant periodic row contains a carry reset; constant self-overlap rows remain allowed.
 
-The `i-g` shift accounts for the extra leading digit in a genuine growth step. The formula is applied only to periodic interior columns, away from the physical outermost digit. `check_bulk_step.py` compares it with ordinary whole-integer decimal additions in 300 independent controls, with period lengths 1..12 和 eight repeated copies. It checks the middle four copies, separated from each seam by two copies. Every tested word contains a non-nine reset. All controls passed; they validate the local offset/carry implementation, not an infinite orbit.
+The `i-g` shift accounts for the extra leading digit in a genuine growth step. The formula is applied only to periodic interior columns, away from the physical outermost digit. `check_bulk_step.py` compares it with ordinary whole-integer decimal additions in 300 independent controls, with period lengths 1..12 and eight repeated copies. It checks the middle four copies, separated from each seam by two copies. Every tested word contains a non-nine reset. All controls passed; they validate the local offset/carry implementation, not an infinite orbit.
 
 ## Fields imposed
 
@@ -44,7 +44,7 @@ P0[i] = 9 + U[i] - V[-1-i]
 P1[i] = 9 + W[i] - Z[-1-i]
 ```
 
-They must satisfy the 12-step 和 20-step returns. The model requires nonconstancy at every outer layer. Given a closed nonconstant cycle this adds no restriction: a spatially constant periodic row maps only to another constant row, including when the row is neutral nine.
+They must satisfy the 12-step and 20-step returns. The model requires nonconstancy at every outer layer. Given a closed nonconstant cycle this adds no restriction: a spatially constant periodic row maps only to another constant row, including when the row is neutral nine.
 
 In the n-dominant region, the unbounded self-overlap fields have period 5:
 
@@ -68,7 +68,7 @@ These use all three residues `n mod 3`. Every individual field retains separate 
 
 The first experiment imposed both self-overlap chambers, which is appropriate for a candidate family claimed throughout an unbounded independent-counter quadrant. An infinite construction need not use that whole quadrant.
 
-The second experiment retains only the outer field 和 the n-dominant period-5 fields. The cone `5n-3m >= buffer` is preserved by the proposed counter update because
+The second experiment retains only the outer field and the n-dominant period-5 fields. The cone `5n-3m >= buffer` is preserved by the proposed counter update because
 
 ```text
 5(n+1)-3(m+1) = (5n-3m)+2.
@@ -76,7 +76,7 @@ The second experiment retains only the outer field 和 the n-dominant period-5 f
 
 Thus excluding the opposite chamber is a constructive relaxation with a possible invariant parameter domain. No concrete buffer, physical interface, or all-parameter return has been established here.
 
-The swapped latent bands should not be confused with a physical macroscopic seam reversal. The folded pairword has seam locations near the same two positions `a+3m` 和 `a+5n`; their contributing digit words exchange roles. Carry-reset 和 chamber compatibility still require proof in any finite realization.
+The swapped latent bands should not be confused with a physical macroscopic seam reversal. The folded pairword has seam locations near the same two positions `a+3m` and `a+5n`; their contributing digit words exchange roles. Carry-reset and chamber compatibility still require proof in any finite realization.
 
 ## Completed computations
 
@@ -85,7 +85,7 @@ The swapped latent bands should not be confused with a physical macroscopic seam
 | Outer + both self-overlap chambers | 18 | 65,023 | 261,737 | 100,000 | UNKNOWN at cap | 10.978 s |
 | Outer + invariant n-dominant chamber | 12 | 53,488 | 215,438 | 200,000 | UNKNOWN at cap | 88.782 s |
 
-Both used CaDiCaL 1.9.5. Each command also had an external 90-second process guard. Both processes ended normally with a JSON result; the solver reported conflict-budget exhaustion. Peak RSS was 103,496 KiB 和 108,116 KiB respectively.
+Both used CaDiCaL 1.9.5. Each command also had an external 90-second process guard. Both processes ended normally with a JSON result; the solver reported conflict-budget exhaustion. Peak RSS was 103,496 KiB and 108,116 KiB respectively.
 
 Ordered clause-stream SHA-256 values:
 
@@ -97,9 +97,9 @@ n-dominant chamber:
 8b6d36bafde661890708d0cf01dc8be437ca7a7f2f456f49514c89c692845f20
 ```
 
-UNKNOWN provides no exclusion. A future SAT result would be a periodic subsystem only; it would still need compatible finite exterior/centre data, actual whole-integer transitions, 和 a uniform nonpalindromic return.
+UNKNOWN provides no exclusion. A future SAT result would be a periodic subsystem only; it would still need compatible finite exterior/centre data, actual whole-integer transitions, and a uniform nonpalindromic return.
 
-## Source versions 和 reproduction
+## Source versions and reproduction
 
 `bulk_compatibility_v1.py` is the exact source bytes used for the first run, preserved before adding the chamber option. `bulk_compatibility.py` is the exact source used for the second run. Their periodic-step functions are identical. The option-only revision leaves the both-chambers mathematical predicate unchanged, but the first run is associated with its preserved source hash.
 
@@ -111,4 +111,4 @@ timeout 90s python3 bulk_compatibility_v1.py --conflicts 100000 --output bulk_no
 timeout 90s python3 bulk_compatibility.py --chamber n-dominant --conflicts 200000 --output bulk_n_dominant_200k.json
 ```
 
-The first executed command originally used the unversioned filename before preservation; `completed_runs.json` records both that command 和 the reproduction filename. Dependency: the parent tranche's `python-sat` environment. No searches remain running.
+The first executed command originally used the unversioned filename before preservation; `completed_runs.json` records both that command and the reproduction filename. Dependency: the parent tranche's `python-sat` environment. No searches remain running.

@@ -1,7 +1,7 @@
 # DecimalColumnEncoding
-- Kernel-proved equivalence between bounded five-bit normalization 和 actual decimal carries/digits.
-- Both carry directions, overflow lag, cyclic time, 和 positive first-column conditions are explicit.
-- Generic width induction requires proved initiation, preservation, 和 target exclusion.
+- Kernel-proved equivalence between bounded five-bit normalization and actual decimal carries/digits.
+- Both carry directions, overflow lag, cyclic time, and positive first-column conditions are explicit.
+- Generic width induction requires proved initiation, preservation, and target exclusion.
 - The known period72 column `[10,1,2,5]^18` is formally reachable from the physical root.
 - Every valid inductive invariant must accept that control destination.
 - Nineteen endpoints are registered across five Lean modules.

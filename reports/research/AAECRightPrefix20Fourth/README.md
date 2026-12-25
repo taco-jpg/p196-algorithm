@@ -59,6 +59,6 @@ This is a necessary cap restriction. No complete cap has been produced; P196 rem
 
 Complete proof bundle: [P196_RightPrefix20_FourthConstraint_Verified_000001.tar.gz](https://chatgpt.com/library?file_id=libfile_56a950151e648191a162bab596a1758d&account_id=personal).
 
-Archive SHA-256: `8f93536d728b3794c15b1c9c3656f153c570504f1ed1718fb3ba4ce745aaa2be`; 15,600,067 bytes; 38 outer entries 和 214 dependency entries. The public `text_evidence.zip` preserves all textual provenance streams, including failed attempts 和 recovery receipts. Text ZIP SHA-256: `0301709831432b279459c7f0799c2734039739f63ac43160555cfadddce0214a`.
+Archive SHA-256: `8f93536d728b3794c15b1c9c3656f153c570504f1ed1718fb3ba4ce745aaa2be`; 15,600,067 bytes; 38 outer entries and 214 dependency entries. The public `text_evidence.zip` preserves all textual provenance streams, including failed attempts and recovery receipts. Text ZIP SHA-256: `0301709831432b279459c7f0799c2734039739f63ac43160555cfadddce0214a`.
 
-The accepted source is reproduced verbatim in `RightPrefix205Successor.lean.txt`. The complete Library archive also contains the actual accepted object 和 frozen dependency objects. This publication adds a report; canonical repository integration is tracked separately. P196 remains unresolved.
+The accepted source is reproduced verbatim in `RightPrefix205Successor.lean.txt`. The complete Library archive also contains the actual accepted object and frozen dependency objects. This publication adds a report; canonical repository integration is tracked separately. P196 remains unresolved.

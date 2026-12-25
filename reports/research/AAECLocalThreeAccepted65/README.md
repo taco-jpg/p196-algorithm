@@ -1,36 +1,36 @@
 # 65 retained local-three continuation targets
 
-This archive publishes 65 previously accepted standalone Lean targets with 130 successful native compile/replay steps 和 69 printed endpoint inventories. It selects all 53 targets from the completed single-q continuation, three local consumers accepted across two Gate35 attempts, 和 nine forward-envelope targets. The earlier seven-target checkpoint is included inside the 53-target batch; it is not counted again.
+This archive publishes 65 previously accepted standalone Lean targets with 130 successful native compile/replay steps and 69 printed endpoint inventories. It selects all 53 targets from the completed single-q continuation, three local consumers accepted across two Gate35 attempts, and nine forward-envelope targets. The earlier seven-target checkpoint is included inside the 53-target batch; it is not counted again.
 
 ## Mathematical scope
 
-The 53-target continuation supplies 44 finite single-q leaves, two fixed-first-coefficient assemblies, complete kind assemblies 098 和 104, 和 five finite rank bounds at actual phases 000, 001, 002, 226, 和 227. The earlier 47-target archival publication stays unchanged.
+The 53-target continuation supplies 44 finite single-q leaves, two fixed-first-coefficient assemblies, complete kind assemblies 098 and 104, and five finite rank bounds at actual phases 000, 001, 002, 226, and 227. The earlier 47-target archival publication stays unchanged.
 
-The three local consumers combine selected accepted kinds with the five bounds. Their final theorem concerns the original Right228 root row R0, with all relevant widths at least five, 和 excludes the three first-cell pairs `(2, 5)`, `(2, 7)`, 和 `(4, 14)`. Its final statement has no global RankChecked3 premise. It does not provide a cap witness or decide P196.
+The three local consumers combine selected accepted kinds with the five bounds. Their final theorem concerns the original Right228 root row R0, with all relevant widths at least five, and excludes the three first-cell pairs `(2, 5)`, `(2, 7)`, and `(4, 14)`. Its final statement has no global RankChecked3 premise. It does not provide a cap witness or decide P196.
 
-The nine Forward41 targets add six finite bounds at actual phases 003 through 008, a cyclic-window lemma, selected edge checks, 和 the resulting rank-zero statement at phases 0 through 8. The final statement preserves original Right228, root row R0, 和 widths at least four. This archival selection does not certify every one of the 105 kinds.
+The nine Forward41 targets add six finite bounds at actual phases 003 through 008, a cyclic-window lemma, selected edge checks, and the resulting rank-zero statement at phases 0 through 8. The final statement preserves original Right228, root row R0, and widths at least four. This archival selection does not certify every one of the 105 kinds.
 
-The source copies use `.lean.txt` names 和 remain outside the active Lean build. No active module, registry entry, physical predicate, solver model, or search frontier changes in this publication.
+The source copies use `.lean.txt` names and remain outside the active Lean build. No active module, registry entry, physical predicate, solver model, or search frontier changes in this publication.
 
-## Exact native acceptance 和 failed containers
+## Exact native acceptance and failed containers
 
-The completed single-q report is preserved byte-for-byte. Both native compile 和 official same-object replay returned zero for each of its 53 selected targets. Every exact object, source, receipt, log, endpoint inventory, input manifest, 和 independent actual review is retained.
+The completed single-q report is preserved byte-for-byte. Both native compile and official same-object replay returned zero for each of its 53 selected targets. Every exact object, source, receipt, log, endpoint inventory, input manifest, and independent actual review is retained.
 
-Gate35 attempt01 is a failed container. Its Window target completed both native steps, while its following LocalChecked target failed compilation. Only the independently reviewed Window acceptance is selected from that report. The failed target, diagnostic output, error-recovery object, 和 original whole-container failure stay in history with no acceptance credit.
+Gate35 attempt01 is a failed container. Its Window target completed both native steps, while its following LocalChecked target failed compilation. Only the independently reviewed Window acceptance is selected from that report. The failed target, diagnostic output, error-recovery object, and original whole-container failure stay in history with no acceptance credit.
 
-Gate35 attempt02 failed LocalChecked compilation again 和 supplied no selected target. Its original report, source, object, receipt, 和 logs remain a separate failed-history ZIP. Gate35 attempt03 then accepted the repaired LocalChecked 和 final Verified targets, preserving the earlier Window pair as an unchanged import. The Window has two endpoint inventories; the final two targets have three. The selected count therefore totals 69 inventories, including empty axiom inventories.
+Gate35 attempt02 failed LocalChecked compilation again and supplied no selected target. Its original report, source, object, receipt, and logs remain a separate failed-history ZIP. Gate35 attempt03 then accepted the repaired LocalChecked and final Verified targets, preserving the earlier Window pair as an unchanged import. The Window has two endpoint inventories; the final two targets have three. The selected count therefore totals 69 inventories, including empty axiom inventories.
 
-Forward41 is a separate successful nine-target container with eleven inventories. All four original actual-review schemas retain their exact source/object/native-log bindings. No successful report replaces a failed container, 和 no original global report is reconstructed.
+Forward41 is a separate successful nine-target container with eleven inventories. All four original actual-review schemas retain their exact source/object/native-log bindings. No successful report replaces a failed container, and no original global report is reconstructed.
 
 ## Bounded archive representation
 
-The accepted evidence occupies six ZIP parts across four snapshots, plus one ZIP for the second failed Gate35 attempt. Each part has at most 128 members; the existing eight-MiB expanded limit applies to each complete snapshot. Every stored member has a byte-count 和 SHA-256 pin.
+The accepted evidence occupies six ZIP parts across four snapshots, plus one ZIP for the second failed Gate35 attempt. Each part has at most 128 members; the existing eight-MiB expanded limit applies to each complete snapshot. Every stored member has a byte-count and SHA-256 pin.
 
-Byte-identical source copies originally present under authored, overlay, 和 review paths are represented by explicit SOURCE_ALIASES entries pointing to the retained source member. Each original source path keeps its original expected hash. Alias reconstruction checks that hash before use. Compiled objects, logs, native receipts, input manifests, 和 actual reviews retain their original byte streams. This storage adaptation preserves the existing archive limits.
+Byte-identical source copies originally present under authored, overlay, and review paths are represented by explicit SOURCE_ALIASES entries pointing to the retained source member. Each original source path keeps its original expected hash. Alias reconstruction checks that hash before use. Compiled objects, logs, native receipts, input manifests, and actual reviews retain their original byte streams. This storage adaptation preserves the existing archive limits.
 
-The four exact prior-object carriers were independently read-only rehashed: 158 pairs for the single-q continuation, 365 pairs for Gate35 attempt01, 366 pairs for its final retry, 和 241 pairs for Forward41. These counts describe separate historical gates, not a union or new build.
+The four exact prior-object carriers were independently read-only rehashed: 158 pairs for the single-q continuation, 365 pairs for Gate35 attempt01, 366 pairs for its final retry, and 241 pairs for Forward41. These counts describe separate historical gates, not a union or new build.
 
-The publication helper checks existing evidence, reconciles current main, runs the unchanged eight metadata commands, 和 retains an unreferenced candidate with a verified incremental Git pack. Actual metadata execution 和 any later expected-SHA main update are separate records. This input does not claim a metadata result.
+The publication helper checks existing evidence, reconciles current main, runs the unchanged eight metadata commands, and retains an unreferenced candidate with a verified incremental Git pack. Actual metadata execution and any later expected-SHA main update are separate records. This input does not claim a metadata result.
 
 ## Selected exact pairs
 

@@ -1,6 +1,6 @@
 # Original early-phase entry limits
 
-**LEAN-VERIFIED:** 11 new modules /34 audited endpoints. Compilation, official kernel replay, independent semantic review, 和 the unchanged repository gate passed.
+**LEAN-VERIFIED:** 11 new modules /34 audited endpoints. Compilation, official kernel replay, independent semantic review, and the unchanged repository gate passed.
 
 ## Result
 
@@ -57,4 +57,4 @@ These results concern specific original checker phases and terminal coefficient 
 
 ## Original repository gate
 
-`python3 tools/verify.py --changed 2b6b9e90d0172343f11fbcccf5ff850c681c9ca5` passed: 11 builds/11 fresh official kernel replays/34 audits;82.954620seconds wall,81.856133seconds CPU,543816KiB peak RSS,one CPU/8GiB. Source 和 registry bytes match the frozen reviewed candidate.
+`python3 tools/verify.py --changed 2b6b9e90d0172343f11fbcccf5ff850c681c9ca5` passed: 11 builds/11 fresh official kernel replays/34 audits;82.954620seconds wall,81.856133seconds CPU,543816KiB peak RSS,one CPU/8GiB. Source and registry bytes match the frozen reviewed candidate.

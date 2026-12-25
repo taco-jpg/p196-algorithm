@@ -6,14 +6,14 @@ Source artifact: Terminal53Branch16.lean.txt.
 Intended canonical module: P196.W20ScalarT240.Terminal53Branch16.
 Source blob4cc5e736954fa6044576714d77f27668224ddd3d, SHA25624638b5e20f8aff4643e2539c02aa586e293f199098f57a1cddb0023c16ccd84,3938UTF-8 bytes.
 
-This source-only1module/2endpoint package is kept outside the active41-module gate. It imports the exact pending peer OuterFourth53 interface only in this excluded candidate. Root owns integration after both the predecessor 和 peer source-bound gates pass, followed by the wrapper's own canonical verification. No acceptance, source-object reuse, or main installation is inferred from source review.
+This source-only1module/2endpoint package is kept outside the active41-module gate. It imports the exact pending peer OuterFourth53 interface only in this excluded candidate. Root owns integration after both the predecessor and peer source-bound gates pass, followed by the wrapper's own canonical verification. No acceptance, source-object reuse, or main installation is inferred from source review.
 
-The exact peer endpoint requires width>=4, original capsB, k:Fin3, beta:Fin2, 和 actual third=6+10*beta. Its result is SixFourth beta actualFourth AND BoundaryBits on actual H53(4)/H55(4). BoundaryBits is a conclusion, not an added premise. The candidate derives width4, uses beta1, 和 projects only SixFourth to establish the same actual fourth>=11.
+The exact peer endpoint requires width>=4, original capsB, k:Fin3, beta:Fin2, and actual third=6+10*beta. Its result is SixFourth beta actualFourth AND BoundaryBits on actual H53(4)/H55(4). BoundaryBits is a conclusion, not an added premise. The candidate derives width4, uses beta1, and projects only SixFourth to establish the same actual fourth>=11.
 
-That lower bound discharges the existing ordinary premise of Terminal53PredecessorFive.caps_phase53_third_ne_sixteen_of_lower_bound. The second endpoint intersects the accepted JointPair lists with existing1..16 bounds 和 no16. It produces11 literal second/third pairs by simp/omega only. No new finite checker, census, physical-edge argument, or owner arithmetic is repeated.
+That lower bound discharges the existing ordinary premise of Terminal53PredecessorFive.caps_phase53_third_ne_sixteen_of_lower_bound. The second endpoint intersects the accepted JointPair lists with existing1..16 bounds and no16. It produces11 literal second/third pairs by simp/omega only. No new finite checker, census, physical-edge argument, or owner arithmetic is repeated.
 
 Original rows53,133,213 remain separately identified by explicit Fin3 witnesses. No mask, unknown-row period, selected carry, cap witness, or P196 decision is introduced.
 
-Required pending sources are pinned in the manifest: our91be actual consumer 和49da finite certificate; peer e590 actual consumer 和48a519 finite source; peer depth3 Ports25ac 和 finite8653. The unchanged common accepted sources are anchored to observed main1ee8e0cb.
+Required pending sources are pinned in the manifest: our91be actual consumer and 49da finite certificate; peer e590 actual consumer and 48a519 finite source; peer depth3 Ports25ac and finite8653. The unchanged common accepted sources are anchored to observed main1ee8e0cb.
 
-No compiler, replay, solver, propagation, ref update, workflow modification, or live constructor action was run by the candidate author. Registry 和 report are excluded handoff files as well.
+No compiler, replay, solver, propagation, ref update, workflow modification, or live constructor action was run by the candidate author. Registry and report are excluded handoff files as well.

@@ -8,34 +8,34 @@ Agent #202 · Direction 2 · 2026-10-22
 
 ## Answer in one paragraph
 
-**THEOREM / outcome.** Decimal Lychrel existence remains unresolved by 这个 report. A complete obstruction does hold for the class with exactly 2 complementary nonneutral column-sum values throughout the entire word: in base $b\ge3$, every such profile leaves 那 class within $\lceil\log_2 b\rceil$ reverse 和 add steps, 和 这个 bound is sharp; the decimal bound is 4. The only transitions remaining inside 那 class come from words $(c,H,H,c)^r$, where $H=2(b-1)-c$, 和 follow the exact affine rule $c\mapsto2c+1$ until a neutral value or an overflowing interface appears. For long bands with arbitrary bounded interface blocks, the bulk condition instead 是 multiplication by 2 modulo $2(b-1)$; decimal admits a 6-cycle 和 a 2-cycle, so 这 arithmetic supplies no universal decimal obstruction. The regular power-of-2 construction 有 a different exact condition: its doubling phase must hit $2t=b$; decimal overshoots, 和 the smallest displayed decimal transplant reaches a palindrome at step 10. The opened base-11, base-17, 和 base-26 examples use neutral column-sum bands, outside the nonneutral ansatz. Complete carry proofs, source links, executable checks, actual outputs, 和 the remaining global question follow.
+**THEOREM / outcome.** Decimal Lychrel existence remains unresolved by this report. A complete obstruction does hold for the class with exactly 2 complementary nonneutral column-sum values throughout the entire word: in base $b\ge3$, every such profile leaves that class within $\lceil\log_2 b\rceil$ reverse and add steps, and this bound is sharp; the decimal bound is 4. The only transitions remaining inside that class come from words $(c,H,H,c)^r$, where $H=2(b-1)-c$, and follow the exact affine rule $c\mapsto2c+1$ until a neutral value or an overflowing interface appears. For long bands with arbitrary bounded interface blocks, the bulk condition instead is multiplication by 2 modulo $2(b-1)$; decimal admits a 6-cycle and a 2-cycle, so this arithmetic supplies no universal decimal obstruction. The regular power-of-2 construction has a different exact condition: its doubling phase must hit $2t=b$; decimal overshoots, and the smallest displayed decimal transplant reaches a palindrome at step 10. The opened base-11, base-17, and base-26 examples use neutral column-sum bands, outside the nonneutral ansatz. Complete carry proofs, source links, executable checks, actual outputs, and the remaining global question follow.
 
-## Status, scope, 和 notation
+## Status, scope, and notation
 
-**THEOREM** labels below denote complete paper proofs. No new **LEAN-VERIFIED** claim is made. The repository changes consist of 这个 report 和 its catalog link; no Lean source or certificate instance is added.
+**THEOREM** labels below denote complete paper proofs. No new **LEAN-VERIFIED** claim is made. The repository changes consist of this report and its catalog link; no Lean source or certificate instance is added.
 
-Throughout Sections 1–4, digits 和 column sums are indexed from the units end. Set
+Throughout Sections 1–4, digits and column sums are indexed from the units end. Set
 $$
 B=b-1,\qquad M=2B,\qquad
 q_i=d_i+d_{L-1-i}.
 $$
-A positive canonical numeral gives a symmetric word $q$, with $0\le q_i\le M$, $q_0>0$, 和 an even middle coefficient when $L$ is odd. The exact addition uses
+A positive canonical numeral gives a symmetric word $q$, with $0\le q_i\le M$, $q_0>0$, and an even middle coefficient when $L$ is odd. The exact addition uses
 $$
 \kappa_0=0,\qquad
 \kappa_{i+1}=\left\lfloor\frac{q_i+\kappa_i}{b}\right\rfloor,\qquad
 e_i=q_i+\kappa_i-b\kappa_{i+1}.
 \tag{1}
 $$
-The carry belongs to $\{0,1\}$. If $\kappa_L=0$, then $L'=L$; if $\kappa_L=1$, append $e_L=1$ 和 use $L'=L+1$. The next column-sum word 是
+The carry belongs to $\{0,1\}$. If $\kappa_L=0$, then $L'=L$; if $\kappa_L=1$, append $e_L=1$ and use $L'=L+1$. The next column-sum word is
 $$q'_i=e_i+e_{L'-1-i}.$$
-这 includes the change of reflection axis after overflow.
+This includes the change of reflection axis after overflow.
 
 A **pure complementary profile** means a symmetric word whose set of occurring values is exactly
 $$
 \{c,H\},\qquad 1\le c<B,\qquad H=2B-c.
 \tag{2}
 $$
-The values 都 must occur. In particular, no boundary or center coefficients outside 这 pair are allowed. Write $\mathcal P_b$ for 这个 class. It is narrower than the repository template, which permits arbitrary bounded exterior, interface, 和 center blocks.
+The values both must occur. In particular, no boundary or center coefficients outside this pair are allowed. Write $\mathcal P_b$ for this class. It is narrower than the repository template, which permits arbitrary bounded exterior, interface, and center blocks.
 
 The term **bulk** means positions remaining inside a long constant run, away from the bounded interface regions. A bulk-cycle claim concerns these interior values only.
 
@@ -45,7 +45,7 @@ Assume $q_i\ne B$ at every position. Define
 $$
 x_i=\mathbf1_{\{q_i>B\}},\qquad p_i=q_i-Bx_i.
 $$
-Symmetry gives $x_i=x_{L-1-i}$. Every carry leaving a column is determined by 那 column:
+Symmetry gives $x_i=x_{L-1-i}$. Every carry leaving a column is determined by that column:
 $$\kappa_{i+1}=x_i.$$
 
 ### Proof of the carry assertion
@@ -62,16 +62,16 @@ e_0=q_0-bx_0,\qquad
 e_i=q_i-bx_i+x_{i-1}\quad(1\le i<L).
 \tag{3}
 $$
-The final carry 是 $x_{L-1}=x_0$.
+The final carry is $x_{L-1}=x_0$.
 
 ### Case A: no overflow, $x_0=0$
 
-Pad with $x_{-1}=x_L=0$. Equation (3), symmetry, 和 the unchanged reflection axis give, at every position including the 2 endpoints,
+Pad with $x_{-1}=x_L=0$. Equation (3), symmetry, and the unchanged reflection axis give, at every position including the 2 endpoints,
 $$
 \boxed{q'_i=2q_i-2b\,x_i+x_{i-1}+x_{i+1}.}
 \tag{4}
 $$
-At $i=0$ 这是 $q'_0=2q_0+x_1$; the opposite endpoint gives the same value. For $L=1$, both padded neighbors are 0, giving $q'_0=2q_0$.
+At $i=0$ this is $q'_0=2q_0+x_1$; the opposite endpoint gives the same value. For $L=1$, both padded neighbors are 0, giving $q'_0=2q_0$.
 
 ### Case B: overflow, $x_0=1$
 
@@ -81,7 +81,7 @@ $$
 \tag{5}
 $$
 For $1\le i\le L-1$, the reflected partner is $L-i$. Since
-$q_{L-i}=q_{i-1}$, $x_{L-i}=x_{i-1}$, 和 $x_{L-i-1}=x_i$,
+$q_{L-i}=q_{i-1}$, $x_{L-i}=x_{i-1}$, and $x_{L-i-1}=x_i$,
 $$
 \begin{aligned}
 q'_i
@@ -92,7 +92,7 @@ q'_i
 \end{aligned}
 \tag{6}
 $$
-For $L=1$, the interior range is empty 和 (5) supplies the entire new word.
+For $L=1$, the interior range is empty and (5) supplies the entire new word.
 
 At a complementary interface the values of $p$ are
 $$p(c)=c,\qquad p(H)=B-c.$$
@@ -101,12 +101,12 @@ $$\boxed{c+(B-c)=B.}\tag{7}$$
 
 ## 2. THEOREM — Complete characterization of pure-to-pure transitions
 
-Let $q\in\mathcal P_b$. Its successor $q'$ belongs to $\mathcal P_b$ **exactly when** there are integers $r\ge1$ 和 $1\le c<B$ such that
+Let $q\in\mathcal P_b$. Its successor $q'$ belongs to $\mathcal P_b$ **exactly when** there are integers $r\ge1$ and $1\le c<B$ such that
 $$
 q=(c,H,H,c)^r,\qquad H=2B-c,\qquad 2c+1\ne B.
 \tag{8}
 $$
-In 那 case there is no overflow, 和 the full successor is
+In that case there is no overflow, and the full successor is
 $$
 \boxed{
 q'=(2c+1,\ 2B-2c-1,\ 2B-2c-1,\ 2c+1)^r.
@@ -117,51 +117,51 @@ The new endpoints may be the high member of their pair.
 
 ### Necessity: the overflowing case
 
-If $q_0=H$, the step overflows. 因为 both $c$ 和 $H$ occur, at least one adjacent pair changes value. Equation (7) gives a coefficient $B$ in $q'$. A member of $\mathcal P_b$ 没有 $B$. Therefore an overflowing pure profile cannot 有 a pure successor.
+If $q_0=H$, the step overflows. Because both $c$ and $H$ occur, at least one adjacent pair changes value. Equation (7) gives a coefficient $B$ in $q'$. A member of $\mathcal P_b$ does not contain $B$. Therefore an overflowing pure profile cannot have a pure successor.
 
 ### Necessity: the nonoverflowing case
 
-It remains to consider $q_0=c$, so $x_0=x_{L-1}=0$. Let $j$ be the first high position. It exists 因为 $q$ is nonconstant, 和 $j\ge1$. At $i=j-1$, both $x_i$ 和 $x_{i-1}$ are 0, while $x_{i+1}=1$; for $j=1$, the left value is the padded $x_{-1}=0$. Equation (4) gives
+It remains to consider $q_0=c$, so $x_0=x_{L-1}=0$. Let $j$ be the first high position. It exists because $q$ is nonconstant, and $j\ge1$. At $i=j-1$, both $x_i$ and $x_{i-1}$ are 0, while $x_{i+1}=1$; for $j=1$, the left value is the padded $x_{-1}=0$. Equation (4) gives
 $$q'_{j-1}=2c+1,$$
 an odd coefficient.
 
-The members of a complementary output pair sum to $2B$, an even number, so they 有 the same parity. If $q'$ uses exactly 那 pair, every coefficient of $q'$ must therefore be odd. Equation (4) then requires
+The members of a complementary output pair sum to $2B$, an even number, so they have the same parity. If $q'$ uses exactly that pair, every coefficient of $q'$ must therefore be odd. Equation (4) then requires
 $$
 x_{i-1}+x_{i+1}\equiv1\pmod2
 \quad(0\le i<L).
 $$
-The summands 都 are bits, so the exact relation is
+The summands both are bits, so the exact relation is
 $$x_{i+1}=1-x_{i-1}.\tag{10}$$
 Starting from $x_{-1}=x_0=0$, the recurrence forces
 $$
 x_0,x_1,x_2,x_3,x_4,\ldots
 =0,1,1,0,0,1,1,0,\ldots.
 $$
-The right endpoint conditions are $x_{L-1}=x_L=0$. In 这个 period-4 sequence, consecutive zeros occur at indices congruent to $(3,0)$ modulo 4. Hence $L=4r$. 这 excludes every odd length 和 length 2 without suppressing a boundary case. The resulting input 是 precisely $(c,H,H,c)^r$.
+The right endpoint conditions are $x_{L-1}=x_L=0$. In this period-4 sequence, consecutive zeros occur at indices congruent to $(3,0)$ modulo 4. Hence $L=4r$. This excludes every odd length and length 2 without suppressing a boundary case. The resulting input is precisely $(c,H,H,c)^r$.
 
-### Sufficiency 和 the neutral exception
+### Sufficiency and the neutral exception
 
 For the forced bit pattern, $x_{i-1}+x_{i+1}=1$ at every position. At a low column, (4) gives $2c+1$. At a high column it gives
 $$
 2H-2b+1=2B-2c-1.
 $$
-The values 都 lie in $[1,2B-1]$, 和 their sum is $2B$. They are distinct 和 nonneutral exactly when $2c+1\ne B$, proving (9).
+The values both lie in $[1,2B-1]$, and their sum is $2B$. They are distinct and nonneutral exactly when $2c+1\ne B$, proving (9).
 
-If $2c+1=B$, the output values 都 equal $B$. The successor leaves $\mathcal P_b$ 因为 it is constant neutral. 这 exception occurs in some bases 和 must be retained.
+If $2c+1=B$, the output values both equal $B$. The successor leaves $\mathcal P_b$ because it is constant neutral. This exception occurs in some bases and must be retained.
 
-**THEOREM / immediate consequence.** A pure profile with a constant run of length at least 3 cannot 有 a pure successor. Every admissible word in (8) 有 maximal constant-run length at most 2.
+**THEOREM / immediate consequence.** A pure profile with a constant run of length at least 3 cannot have a pure successor. Every admissible word in (8) has maximal constant-run length at most 2.
 
 ## 3. THEOREM — Sharp escape bound in every base
 
 For $b\ge3$, define
 $$K=\min\{j\in\mathbb N:2^j\ge b\}=\lceil\log_2 b\rceil.$$
-Every orbit starting with a profile in $\mathcal P_b$ leaves $\mathcal P_b$ at some step $E\le K$. 这 concerns departure from the profile class; it makes no claim that the departure itself produces a palindrome.
+Every orbit starting with a profile in $\mathcal P_b$ leaves $\mathcal P_b$ at some step $E\le K$. This concerns departure from the profile class; it makes no claim that the departure itself produces a palindrome.
 
-### Proof 和 exact exit time
+### Proof and exact exit time
 
-An initially high endpoint, or any word 不 of the form $(c,H,H,c)^r$, exits at the first step. For a word of 那 form, the following formula includes the neutral exception.
+An initially high endpoint, or any word not of the form $(c,H,H,c)^r$, exits at the first step. For a word of that form, the following formula includes the neutral exception.
 
-While the endpoint remains low 和 the successor remains pure, (9) gives
+While the endpoint remains low and the successor remains pure, (9) gives
 $$a_{t+1}=2a_t+1,\qquad a_0=c,$$
 hence
 $$a_t=2^t(c+1)-1.\tag{11}$$
@@ -173,11 +173,11 @@ There are 2 separate cases.
 - If $2^k(c+1)=b$, then $a_k=B$. Section 2's neutral exception occurs at step $k$, so $E=k$.
 - If $2^k(c+1)>b$, then $a_k>B$. The profile at step $k$ still uses a nonneutral complementary pair, with its high member at both ends. It therefore exits at the next overflowing step by (7), so $E=k+1$.
 
-因为 $c+1\ge2$ 和 $2^K\ge b$, $k\le K-1$ follows, giving $E\le K$ in either case.
+Because $c+1\ge2$ and $2^K\ge b$, $k\le K-1$ follows, giving $E\le K$ in either case.
 
 ### Sharpness, with ordinary integer witnesses
 
-If $b\ge3$ 不是 a power of 2, choose $c=1$. Then $k=K-1$ 和 the threshold is strict, so $E=K$.
+If $b\ge3$ is not a power of 2, choose $c=1$. Then $k=K-1$ and the threshold is strict, so $E=K$.
 
 If $b=2^K$ with $K\ge2$, choose $c=2$. The inequalities
 $$3\cdot2^{K-2}<b<3\cdot2^{K-1}$$
@@ -185,7 +185,7 @@ give $k=K-1$ with a strict threshold, again $E=K$.
 
 For $r=1$, the 4-digit canonical numeral
 $$[c,B,B-c,0]_b$$
-realizes the required column word $(c,2B-c,2B-c,c)$. Thus sharpness concerns actual integer trajectories, 不 merely abstract symmetric words. For $b=2$, $\mathcal P_b$ is empty.
+realizes the required column word $(c,2B-c,2B-c,c)$. Thus sharpness concerns actual integer trajectories, not merely abstract symmetric words. For $b=2$, $\mathcal P_b$ is empty.
 
 ### Decimal specialization
 
@@ -199,11 +199,11 @@ $$
 \end{aligned}
 \tag{12}
 $$
-The first 4 profiles are pure complementary profiles; the fifth 有 9. The ordinary witness 是
+The first 4 profiles are pure complementary profiles; the fifth has 9. The ordinary witness is
 $$1980\to2871\to4653\to8217\to15345\to69696.$$
-Its first palindrome occurs at step 5. It is an escape-bound witness, 不是 a proposed Lychrel number.
+Its first palindrome occurs at step 5. It is an escape-bound witness, not a proposed Lychrel number.
 
-The concrete decimal period-4 block transitions already appear in the repository's [phase catalog][R3]. The general finite-word characterization 和 sharp exit theorem for every base above are presented with a direct proof; no claim of exhaustive literature novelty is made.
+The concrete decimal period-4 block transitions already appear in the repository's [phase catalog][R3]. The general finite-word characterization and sharp exit theorem for every base above are presented with a direct proof; no claim of exhaustive literature novelty is made.
 
 ## 4. THEOREM — Exact arithmetic of recurrent nonneutral bulk bands
 
@@ -223,11 +223,11 @@ G_B(s)=
 $$
 For $s\ne B$, write $F_B(s)$ for its unique output.
 
-**Proof.** A low column forces outgoing carry 0, so every interior digit after the first position of its run is $s$. A high column forces outgoing carry 1, so every such digit is $s+1-b=s-B$. Each reflected pair gives the stated doubled value. For a neutral column, entering carry 0 yields digit $B$ 和 outgoing carry 0; entering carry 1 yields digit 0 和 outgoing carry 1. Each run therefore retains its entering carry. Reflected neutral runs give pair sums 0, $B$, or $2B$.
+**Proof.** A low column forces outgoing carry 0, so every interior digit after the first position of its run is $s$. A high column forces outgoing carry 1, so every such digit is $s+1-b=s-B$. Each reflected pair gives the stated doubled value. For a neutral column, entering carry 0 yields digit $B$ and outgoing carry 0; entering carry 1 yields digit 0 and outgoing carry 1. Each run therefore retains its entering carry. Reflected neutral runs give pair sums 0, $B$, or $2B$.
 
-Overflow shifts a reflection partner by one position. Removing a bounded boundary strip keeps both partners inside the corresponding constant runs. Iterating for any fixed number of steps still discards only bounded strips. Thus these formulas impose necessary conditions on returns with arbitrarily long runs; they 不 claim full-word closure.
+Overflow shifts a reflection partner by one position. Removing a bounded boundary strip keeps both partners inside the corresponding constant runs. Iterating for any fixed number of steps still discards only bounded strips. Thus these formulas impose necessary conditions on returns with arbitrarily long runs; they do not claim full-word closure.
 
-The set $\{0,B,2B\}$ is closed under these interior transitions: 0 和 $2B$ are fixed, while $B$ maps only into 这个 set. Therefore an interior nonneutral returning bulk cannot pass through the neutral value.
+The set $\{0,B,2B\}$ is closed under these interior transitions: 0 and $2B$ are fixed, while $B$ maps only into this set. Therefore an interior nonneutral returning bulk cannot pass through the neutral value.
 
 For $0<c<M$, $c\ne B$,
 $$
@@ -236,7 +236,7 @@ F_B(M-c)=M-F_B(c).
 \tag{14}
 $$
 
-### Recurrent symbols 和 periods
+### Recurrent symbols and periods
 
 Factor
 $$M=2^v u,\qquad u\text{ odd},\qquad v\ge1.$$
@@ -244,18 +244,18 @@ An interior nonneutral symbol is periodic exactly when
 $$\boxed{2^v\mid c.}\tag{15}$$
 For such a symbol, set
 $$d=\frac{M}{\gcd(M,c)}.$$
-Then $d>1$ is odd. Its primitive labeled period 是
+Then $d>1$ is odd. Its primitive labeled period is
 $$\boxed{\operatorname{ord}_d(2),}\tag{16}$$
-while the unordered complementary pair 有 primitive period
+while the unordered complementary pair has primitive period
 $$\boxed{\min\{m\ge1:2^m\equiv\pm1\pmod d\}.}\tag{17}$$
 
-**Proof.** A labeled return requires $M\mid(2^m-1)c$. 因为 $2^m-1$ is odd, $2^v\mid c$ is necessary. Under 那 divisibility, division by $\gcd(M,c)$ reduces the condition exactly to $2^m\equiv1\pmod d$. The residue 2 is invertible modulo the odd integer $d$, giving a finite period 和 the exact minimum (16). A return swapping the labels replaces $1$ by $-1$, giving (17); the factor $2^m+1$ is also odd. These cycles avoid 0 和 $B$, 因为 every cycle value is divisible by $2^v$, while $B=2^{v-1}u$ is 不, 和 a nonzero residue cannot reach 0 under an invertible map modulo $d$.
+**Proof.** A labeled return requires $M\mid(2^m-1)c$. Because $2^m-1$ is odd, $2^v\mid c$ is necessary. Under that divisibility, division by $\gcd(M,c)$ reduces the condition exactly to $2^m\equiv1\pmod d$. The residue 2 is invertible modulo the odd integer $d$, giving a finite period and the exact minimum (16). A return swapping the labels replaces $1$ by $-1$, giving (17); the factor $2^m+1$ is also odd. These cycles avoid 0 and $B$, because every cycle value is divisible by $2^v$, while $B=2^{v-1}u$ is not, and a nonzero residue cannot reach 0 under an invertible map modulo $d$.
 
-Consequently a nontrivial recurrent interior band exists exactly when $u>1$, equivalently when $b-1$ 不是 a power of 2. If $u=1$, the only multiples of $2^v=M$ in $[0,M]$ are the endpoints. If $u>1$, the choice $c=2^v$ gives an interior recurrent symbol.
+Consequently a nontrivial recurrent interior band exists exactly when $u>1$, equivalently when $b-1$ is not a power of 2. If $u=1$, the only multiples of $2^v=M$ in $[0,M]$ are the endpoints. If $u>1$, the choice $c=2^v$ gives an interior recurrent symbol.
 
 ### Comparison with the requested bases
 
-The periods in 这个 table concern **bulk values**, 不 entire integer trajectories.
+The periods in this table concern **bulk values**, not entire integer trajectories.
 
 | Base $b$ | $M$ | Recurrent interior values | Primitive labeled periods | Primitive unordered-pair periods |
 |---|---:|---|---|---|
@@ -277,11 +277,11 @@ $$
 $$
 Thus a labeled return retaining the bulk phase requires $6\mid m$ on the first cycle or $2\mid m$ on the second. Allowing a swap of the complementary band labels reduces these conditions to $3\mid m$ or no additional positive-period restriction. Existing decimal phase restrictions are already present in [CertificatePhases.lean][R2]; the general-base classification explains their arithmetic.
 
-**THEOREM / scope conclusion.** Bulk arithmetic alone supplies no obstruction excluding decimal. Base 17, rather than base 10, 有 no recurrent interior nonneutral bulk under (13). 这 不 contradict a base-17 construction using neutral bands.
+**THEOREM / scope conclusion.** Bulk arithmetic alone supplies no obstruction excluding decimal. Base 17, rather than base 10, has no recurrent interior nonneutral bulk under (13). This does not contradict a base-17 construction using neutral bands.
 
 ## 5. THEOREM — The regular doubling/reset itinerary requires a power-of-2 base
 
-这 section reconstructs the known regular family from [Seal's posting][S1] 和 derives the exact obstruction to its displayed itinerary. Words in 这个 section are **most-significant first**, 和 an exponent on a digit denotes repetition. Set $U=b-1$, $k\ge2$, 和 define
+This section reconstructs the known regular family from [Seal's posting][S1] and derives the exact obstruction to its displayed itinerary. Words in this section are **most-significant first**, and an exponent on a digit denotes repetition. Set $U=b-1$, $k\ge2$, and define
 $$
 N_k=10\,U^k(b-2)U\,0^k,\qquad Q_k=N_k0.
 $$
@@ -302,7 +302,7 @@ C_t=
 $$
 Parenthesized expressions each denote one digit.
 
-The exact transitions 是
+The exact transitions are
 $$
 T(N_k)=P_1,\qquad T(Q_k)=R_1,
 $$
@@ -315,22 +315,22 @@ $$
 \bigl(T(P_t)=Q_k\ \land\ T(R_t)=N_{k+1}\bigr).
 \tag{19}
 $$
-Appendix A gives the complete carry calculations, including the cases $b=2$, $4t\ge b$, 和 $2t>b$.
+Appendix A gives the complete carry calculations, including the cases $b=2$, $4t\ge b$, and $2t>b$.
 
 For $b=2^a$, these transitions give the known identity
 $$
 \boxed{T^{2a+2}(N_k)=N_{k+1}.}
 \tag{20}
 $$
-Every intermediate word is nonpalindromic: $N,Q$ begin with 1 和 end with 0; $P,R$ begin with $tt$ 和 end with $(t-1)t$. Thus (20), with induction on the cycles, gives an infinite nonpalindromic orbit in these bases.
+Every intermediate word is nonpalindromic: $N,Q$ begin with 1 and end with 0; $P,R$ begin with $tt$ and end with $(t-1)t$. Thus (20), with induction on the cycles, gives an infinite nonpalindromic orbit in these bases.
 
 ### Exact failure in every nonpower base
 
 The first reset requires
 $$\boxed{2t=b.}\tag{21}$$
-Necessity already follows from the units digit: $P_t$ 有 units digit $t$, so the next units digit is $2t\bmod b$. A reset to $Q_k$ requires units digit 0. 因为 $2\le2t\le2b-2$, the only possible positive multiple of $b$ is $b$.
+Necessity already follows from the units digit: $P_t$ has units digit $t$, so the next units digit is $2t\bmod b$. A reset to $Q_k$ requires units digit 0. Because $2\le2t\le2b-2$, the only possible positive multiple of $b$ is $b$.
 
-The parameter starts at 1 和 doubles. Let $j$ be minimal with $2^j\ge b$. If $b$ 不是 a power of 2, the first threshold is a strict overshoot. Write $s=2^j-b$, so $1\le s\le b-2$. Appendix A gives the exact overshoot word
+The parameter starts at 1 and doubles. Let $j$ be minimal with $2^j\ge b$. If $b$ is not a power of 2, the first threshold is a strict overshoot. Write $s=2^j-b$, so $1\le s\le b-2$. Appendix A gives the exact overshoot word
 $$
 1(s+1)(s-1)\,U^{k-2}
 (b-s-1)(b-s-2)^2(b-s)\,0^{k-2}ss.
@@ -338,7 +338,7 @@ $$
 $$
 It begins with unequal nonzero digits $1,s+1$. Every $N$ or $Q$ begins with $10$, while every $P$ or $R$ begins with equal digits. Thus (22) belongs to none of these 4 regular phase families, for any admissible parameters.
 
-这 establishes the exact obstruction for the displayed itinerary. A later excursion returning to the family, or a different bounded interface construction, remains outside 这个 theorem.
+This establishes the exact obstruction for the displayed itinerary. A later excursion returning to the family, or a different bounded interface construction, remains outside this theorem.
 
 ### Decimal counterexample
 
@@ -354,32 +354,32 @@ $$
 \end{aligned}
 \tag{23}
 $$
-The final number is a palindrome, 和 the preceding 10 displayed states are nonpalindromic. Thus the naive claim that 这个 entire regular family gives decimal Lychrel numbers is false. Equation (23) 不 establish termination for every other $k$.
+The final number is a palindrome, and the preceding 10 displayed states are nonpalindromic. Thus the naive claim that this entire regular family gives decimal Lychrel numbers is false. Equation (23) does not establish termination for every other $k$.
 
-## 6. Source comparison 和 repository implications
+## 6. Source comparison and repository implications
 
-**THEOREM / source-template distinction.** In the explicit base-11, base-17, 和 base-26 examples from [Seal's cycle tables][S2], the growing digit runs are 0 和 $b-1$ in mirrored locations. Their column-sum bulk is therefore $0+(b-1)=b-1$, neutral. Consequently these examples are outside both $\mathcal P_b$ 和 the repository's nonneutral bulk-phase restriction.
+**THEOREM / source-template distinction.** In the explicit base-11, base-17, and base-26 examples from [Seal's cycle tables][S2], the growing digit runs are 0 and $b-1$ in mirrored locations. Their column-sum bulk is therefore $0+(b-1)=b-1$, neutral. Consequently these examples are outside both $\mathcal P_b$ and the repository's nonneutral bulk-phase restriction.
 
-**IDEA / evidence boundary.** The same opened posting reports a base-20 construction but omits its more-than-200-digit witness. 这个 report independently checks the base-20 bulk arithmetic, but supplies no reconstructed base-20 template or 1000-step base-20 construction test. The explicit sporadic templates at bases 4, 11, 17, 和 26 were each tested for 1000 steps, including every completed return identity. These finite checks are reported as validation of the transcribed templates; no infinite conclusion for those sporadic examples is inferred solely from a finite run.
+**IDEA / evidence boundary.** The same opened posting reports a base-20 construction but omits its more-than-200-digit witness. This report independently checks the base-20 bulk arithmetic, but supplies no reconstructed base-20 template or 1000-step base-20 construction test. The explicit sporadic templates at bases 4, 11, 17, and 26 were each tested for 1000 steps, including every completed return identity. These finite checks are reported as validation of the transcribed templates; no infinite conclusion for those sporadic examples is inferred solely from a finite run.
 
-The regular family is known mathematics. The repository already 有 a general neutral-template checker 和 concrete power-of-2 instances in [A120Template.lean][R4], [A120Certificate.lean][R5], 和 [A120PowerTwo.lean][R6]. Its concrete instances cover bases 2, 4, 8, 16, 和 32. No new neutral checker is needed for 这个 report.
+The regular family is known mathematics. The repository already has a general neutral-template checker and concrete power-of-2 instances in [A120Template.lean][R4], [A120Certificate.lean][R5], and [A120PowerTwo.lean][R6]. Its concrete instances cover bases 2, 4, 8, 16, and 32. No new neutral checker is needed for this report.
 
 **THEOREM / certificate scope.** [ReturnCertificate.lean][R1] permits bounded finite blocks in a shape
 $$
 B_{\rm ext}\,c^g\,A\,(18-c)^h\,C\,
 (18-c)^h\,A^{\rm rev}\,c^g\,B_{\rm ext}^{\rm rev}.
 $$
-Its phase condition is $1\le c\le17$, $c\ne9$. Sections 2–3 forbid every coefficient outside the complementary pair throughout the full word, a restriction absent from 这个 checker. The obstruction therefore supplies no contradiction to its satisfiability. The neutral-band source examples also 不 instantiate 那 particular checker; the separate A120 framework handles neutral bands.
+Its phase condition is $1\le c\le17$, $c\ne9$. Sections 2–3 forbid every coefficient outside the complementary pair throughout the full word, a restriction absent from this checker. The obstruction therefore supplies no contradiction to its satisfiability. The neutral-band source examples also do not instantiate that particular checker; the separate A120 framework handles neutral bands.
 
 ## 7. Reproducible verification
 
-The complete code 和 its output are embedded in Appendix B. It uses direct integer digit addition, an independent whole-integer arithmetic cross-check, small scalar cycles, 和 a bounded check of the pure-profile theorem. It performs no long-orbit candidate search.
+The complete code and its output are embedded in Appendix B. It uses direct integer digit addition, an independent whole-integer arithmetic cross-check, small scalar cycles, and a bounded check of the pure-profile theorem. It performs no long-orbit candidate search.
 
-The 1000-step construction checks test both palindrome avoidance at every observed state 和 the exact return word at every completed cycle. For the refuted decimal examples, execution continues after the first palindrome only to record the requested 1000 additions; the proposed nonpalindromic property already fails at 那 first hit.
+The 1000-step construction checks test both palindrome avoidance at every observed state and the exact return word at every completed cycle. For the refuted decimal examples, execution continues after the first palindrome only to record the requested 1000 additions; the proposed nonpalindromic property already fails at that first hit.
 
-Observed results: 2,508 realizable pure profiles, 146 pure-to-pure transitions, zero classification mismatches; 492 regular-family identities 和 192 overshoot identities passed. The 9 nondecimal construction tests each completed 1,000 additions. The decimal sharpness witness first reached a palindrome at step 5; the regular-family transplant first reached one at step 10.
+Observed results: 2,508 realizable pure profiles, 146 pure-to-pure transitions, zero classification mismatches; 492 regular-family identities and 192 overshoot identities passed. The 9 nondecimal construction tests each completed 1,000 additions. The decimal sharpness witness first reached a palindrome at step 5; the regular-family transplant first reached one at step 10.
 
-The finite validation cannot promote an unproved infinite claim. Sections 1–5 supply the relevant complete proofs; the computations test transcription, boundary cases, 和 explicit counterexamples.
+The finite validation cannot promote an unproved infinite claim. Sections 1–5 supply the relevant complete proofs; the computations test transcription, boundary cases, and explicit counterexamples.
 
 ## 8. IDEA — Sharpest remaining question
 
@@ -389,9 +389,9 @@ c=6\leftrightarrow12
 \quad\text{or}\quad
 c=2\to4\to8\to16\to14\to10\to2,
 $$
-with compatible center behavior, nonnegative cumulative increments for every long band, 和 the checker's nonpalindrome condition at each phase?
+with compatible center behavior, nonnegative cumulative increments for every long band, and the checker's nonpalindrome condition at each phase?
 
-Equivalently, can the exact interface defects forced by (4)–(7) be absorbed into bounded blocks that return while the runs grow? The pure-profile theorem requires those blocks to play an essential role. It gives no upper bound on their necessary size 和 no proof that they cannot return.
+Equivalently, can the exact interface defects forced by (4)–(7) be absorbed into bounded blocks that return while the runs grow? The pure-profile theorem requires those blocks to play an essential role. It gives no upper bound on their necessary size and no proof that they cannot return.
 
 A separate open route uses neutral decimal bands in the existing A120 framework. The regular power-of-2 reset fails there, but the sporadic constructions in other bases demonstrate that different finite blocks can support different itineraries. No claim of a general arithmetic characterization of bases admitting Lychrel numbers is made.
 
@@ -401,11 +401,11 @@ A separate open route uses neutral decimal bands in the existing A120 framework.
 
 ### Carry proof of $N_k\to P_1$
 
-Carry processing is from the units end. Its column-sum word, in 那 order, is
+Carry processing is from the units end. Its column-sum word, in that order, is
 
 $$1,0,U^{k-2},2U,2U-1,2U-1,2U,U^{k-2},0,1.$$
 
-Incoming carry is initially 0. The first 2 columns output 1,0 和 carry 0. Each first-band $U$ outputs $U$ 和 preserves carry 0. The 4 central-column totals are $2b-2,2b-2,2b-2,2b-1$, 因为 the first creates carry 1 和 the next three receive it. Their outputs are $(b-2),(b-2),(b-2),U$, each with outgoing carry 1. Each second-band $U$ receives carry 1, outputs 0 和 preserves carry 1. The penultimate column 有 sum $0+1$, outputs 1 和 clears the carry. The last column outputs 1 with no overflow. Reversing the resulting output word gives $P_1$. Empty bands at $k=2$ preserve the entering carry.
+Incoming carry is initially 0. The first 2 columns output 1,0 and carry 0. Each first-band $U$ outputs $U$ and preserves carry 0. The 4 central-column totals are $2b-2,2b-2,2b-2,2b-1$, because the first creates carry 1 and the next three receive it. Their outputs are $(b-2),(b-2),(b-2),U$, each with outgoing carry 1. Each second-band $U$ receives carry 1, outputs 0 and preserves carry 1. The penultimate column has sum $0+1$, outputs 1 and clears the carry. The last column outputs 1 with no overflow. Reversing the resulting output word gives $P_1$. Empty bands at $k=2$ preserve the entering carry.
 
 ### Carry proof of $P_t$ transitions
 
@@ -415,15 +415,15 @@ $$2t,2t-1,U^{k-2},A,B,B,A,U^{k-2},2t-1,2t,$$
 
 where $A=2b-2t-1$, $B=2b-2t-2$.
 
-**Case $2t<b$.** The first 2 outputs are $2t,2t-1$, with carry 0. Each first-band $U$ outputs $U$, carry 0. The four center totals are $A,B+1,B+1,A+1$; each is at least $b$. Their outputs are $(b-2t-1)^3,(b-2t)$, each with carry 1. Each second-band $U$ outputs 0 with carry 1. The penultimate total is $(2t-1)+1=2t<b$, so it outputs $2t$ 和 clears the carry. The last column outputs $2t$ with no overflow. 这是 precisely $P_{2t}$.
+**Case $2t<b$.** The first 2 outputs are $2t,2t-1$, with carry 0. Each first-band $U$ outputs $U$, carry 0. The four center totals are $A,B+1,B+1,A+1$; each is at least $b$. Their outputs are $(b-2t-1)^3,(b-2t)$, each with carry 1. Each second-band $U$ outputs 0 with carry 1. The penultimate total is $(2t-1)+1=2t<b$, so it outputs $2t$ and clears the carry. The last column outputs $2t$ with no overflow. This is precisely $P_{2t}$.
 
-**Case $2t=b$.** The first column outputs 0 with carry 1. The second column 和 first $U$ band output 0 with carry 1. The four center sums are $b-1,b-2,b-2,b-1$. Their successive (incoming carry, output, outgoing carry) triples are
+**Case $2t=b$.** The first column outputs 0 with carry 1. The second column and first $U$ band output 0 with carry 1. The four center sums are $b-1,b-2,b-2,b-1$. Their successive (incoming carry, output, outgoing carry) triples are
 
 $$ (1,0,1),\quad(1,b-1,0),\quad(0,b-2,0),\quad(0,b-1,0). $$
 
 The second $U$ band outputs $U$ with carry 0. The penultimate column outputs $U$ with carry 0. The last column outputs 0 with carry 1, producing an additional leading 1. The resulting most-significant-first word is exactly $Q_k$.
 
-**Case $2t>b$.** Put $s=2t-b$, so $1\le s\le b-2$. The first 2 columns output $s,s$ with carry 1. The first $U$ band outputs zeros with carry 1. The four central sum values before incoming carry are $b-s-1,b-s-2,b-s-2,b-s-1$. The first receives carry 1, outputs $b-s$, 和 clears carry; the next three output $b-s-2,b-s-2,b-s-1$ with carry 0. The second $U$ band outputs $U$ with carry 0. The penultimate column outputs $s-1$ with carry 1; the last outputs $s+1$ with carry 1 和 appends a leading 1. Thus
+**Case $2t>b$.** Put $s=2t-b$, so $1\le s\le b-2$. The first 2 columns output $s,s$ with carry 1. The first $U$ band outputs zeros with carry 1. The four central sum values before incoming carry are $b-s-1,b-s-2,b-s-2,b-s-1$. The first receives carry 1, outputs $b-s$, and clears carry; the next three output $b-s-2,b-s-2,b-s-1$ with carry 0. The second $U$ band outputs $U$ with carry 0. The penultimate column outputs $s-1$ with carry 1; the last outputs $s+1$ with carry 1 and appends a leading 1. Thus
 
 $$T(P_t)=1(s+1)(s-1)\,U^{k-2}\,(b-s-1)(b-s-2)^2(b-s)\,0^{k-2}\,ss.$$
 
@@ -435,12 +435,12 @@ The units-first column sums are
 
 $$1,0,U^{k-1},2U,2U-2,2U,U^{k-1},0,1.$$
 
-The initial 1,0 和 first $U$ band emit those same digits with carry 0. The first central column outputs $b-2$ 和 sets carry 1.
+The initial 1,0 and first $U$ band emit those same digits with carry 0. The first central column outputs $b-2$ and sets carry 1.
 
 - If $b\ge3$, the middle total is $2b-3\ge b$, output $b-3$, carry 1. The last central total is $2b-1$, output $U$, carry 1.
 - If $b=2$, the middle total is 1, output 1, carry 0. The last central total is 2, output 0, carry 1.
 
-The second $U$ band outputs zeros with carry 1. The penultimate column outputs 1 和 clears the carry. The last column outputs 1. These are exactly the 2 branches of $R_1$.
+The second $U$ band outputs zeros with carry 1. The penultimate column outputs 1 and clears the carry. The last column outputs 1. These are exactly the 2 branches of $R_1$.
 
 ### Carry proof of $R_t\to R_{2t}$ when $2t<b$
 
@@ -448,24 +448,24 @@ The input uses the first center branch. Its units-first column sums are
 
 $$2t,2t-1,U^{k-1},A,D,A,U^{k-1},2t-1,2t,$$
 
-with $A=2b-2t-1$ 和 $D=2b-4t-2$. The first 2 columns 和 first band emit $2t,2t-1,U^{k-1}$ with carry 0. The first center column emits $b-2t-1$, carry 1.
+with $A=2b-2t-1$ and $D=2b-4t-2$. The first 2 columns and first band emit $2t,2t-1,U^{k-1}$ with carry 0. The first center column emits $b-2t-1$, carry 1.
 
 - If $4t<b$, the middle total $D+1=2b-4t-1$ is at least $b$, so its output is $b-4t-1$, carry 1. The last center output is $b-2t$, carry 1.
-- If $4t\ge b$, the middle total $2b-4t-1$ is below $b$ 和 nonnegative, so it outputs 那 value 和 clears carry. The last center column emits $b-2t-1$, carry 1.
+- If $4t\ge b$, the middle total $2b-4t-1$ is below $b$ and nonnegative, so it outputs that value and clears carry. The last center column emits $b-2t-1$, carry 1.
 
-The second band emits zeros, carry 1. The penultimate total $2t$ emits $2t$ 和 clears carry. The last column emits $2t$ without overflow. The 2 center-output cases give exactly the respective branches of $R_{2t}$.
+The second band emits zeros, carry 1. The penultimate total $2t$ emits $2t$ and clears carry. The last column emits $2t$ without overflow. The 2 center-output cases give exactly the respective branches of $R_{2t}$.
 
 ### Carry proof of $R_t\to N_{k+1}$ when $2t=b$
 
-Here $t=b/2$ 和 the center is $(t-1)U(t-1)$. The units-first column sums are
+Here $t=b/2$ and the center is $(t-1)U(t-1)$. The units-first column sums are
 
 $$b,b-1,U^{k-1},b-2,2b-2,b-2,U^{k-1},b-1,b.$$
 
-The first 2 columns 和 first band output zeros with carry 1. The first center total is $b-1$, output $U$, carry 0. The middle total is $2b-2$, output $b-2$, carry 1. The last center total is $b-1$, output $U$, carry 0. The second band 和 penultimate column output $U$ with carry 0. The last column outputs 0 with overflow 1. 这是 $N_{k+1}$.
+The first 2 columns and first band output zeros with carry 1. The first center total is $b-1$, output $U$, carry 0. The middle total is $2b-2$, output $b-2$, carry 1. The last center total is $b-1$, output $U$, carry 0. The second band and penultimate column output $U$ with carry 0. The last column outputs 0 with overflow 1. This is $N_{k+1}$.
 
-## Appendix B — Complete code 和 actual output
+## Appendix B — Complete code and actual output
 
-Save the following code as `agent202_checks.py`, then run `python3 agent202_checks.py`. Python 3 和 its standard library suffice.
+Save the following code as `agent202_checks.py`, then run `python3 agent202_checks.py`. Python 3 and its standard library suffice.
 
 ```python
 """Direct digit checks of published Seal templates; no seed search.
@@ -871,7 +871,7 @@ bulk_cycles 32 [[2, 4, 8, 16, 32], [6, 12, 24, 48, 34], [10, 20, 40, 18, 36], [1
 [R5]: https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Drafts/Agent120NeutralBandCalibration/A120Certificate.lean
 [R6]: https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Drafts/Agent120NeutralBandCalibration/A120PowerTwo.lean
 
-- **[S1][S1]:** David J. Seal's January 1996 posting, reproduced at p196.org; regular power-of-2 family 和 sporadic examples. The posting itself describes its original transcription as preliminary.
-- **[S2][S2]:** David J. Seal's sporadic examples 和 displayed cycle tables, reproduced at MathPages.
-- **R1–R6:** Repository sources at commit `c6902ac6c366ce018e68a810f58b400dda07145a`. These identify existing scope 和 prior decimal phase edges. Source inspection is distinct from recompiling their Lean theorems.
+- **[S1][S1]:** David J. Seal's January 1996 posting, reproduced at p196.org; regular power-of-2 family and sporadic examples. The posting itself describes its original transcription as preliminary.
+- **[S2][S2]:** David J. Seal's sporadic examples and displayed cycle tables, reproduced at MathPages.
+- **R1–R6:** Repository sources at commit `c6902ac6c366ce018e68a810f58b400dda07145a`. These identify existing scope and prior decimal phase edges. Source inspection is distinct from recompiling their Lean theorems.
 

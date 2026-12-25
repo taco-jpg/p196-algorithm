@@ -22,8 +22,8 @@ The original `ff75554c` attempt returned compiler exit1 at two unreduced lambda 
 
 ## Persistent evidence
 
-[RightPrefixThree.lean.txt](RightPrefixThree.lean.txt) is the exact accepted source snapshot. The [text evidence archive](text_evidence.zip) retains the nine original handoff byte streams, including the source, both attempt reports, the failed compiler log, the exact proof repair, the object recovery representation, 和 the original README. It also retains the hash-verified inverse reconstruction of the failed source. Its manifest records every original Git blob, byte count, 和 SHA-256 digest.
+[RightPrefixThree.lean.txt](RightPrefixThree.lean.txt) is the exact accepted source snapshot. The [text evidence archive](text_evidence.zip) retains the nine original handoff byte streams, including the source, both attempt reports, the failed compiler log, the exact proof repair, the object recovery representation, and the original README. It also retains the hash-verified inverse reconstruction of the failed source. Its manifest records every original Git blob, byte count, and SHA-256 digest.
 
-The archive SHA-256 is `88242f7aa53af7f996e171339887219b6a9cf8fe080b3969e44eb242a7d5dcda`. The complete accepted import closure 和 both attempt histories remain in [P196_RightPrefixThree_Accepted_MinimalClosure.tar.gz](https://chatgpt.com/library?file_id=libfile_5d97b76a4b08819198e004e4e37e3a52&account_id=personal), version0, archive SHA-256 `9c14903db603f057200df1a9b6f6807c458b57829a767aeb8d4a50f46a0d4ad3`.
+The archive SHA-256 is `88242f7aa53af7f996e171339887219b6a9cf8fe080b3969e44eb242a7d5dcda`. The complete accepted import closure and both attempt histories remain in [P196_RightPrefixThree_Accepted_MinimalClosure.tar.gz](https://chatgpt.com/library?file_id=libfile_5d97b76a4b08819198e004e4e37e3a52&account_id=personal), version0, archive SHA-256 `9c14903db603f057200df1a9b6f6807c458b57829a767aeb8d4a50f46a0d4ad3`.
 
 This report preserves standalone acceptance. It does not activate a new canonical Lean module or claim a fresh whole-repository proof gate.

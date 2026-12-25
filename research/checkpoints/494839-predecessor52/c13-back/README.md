@@ -1,8 +1,8 @@
 # C13 actual-history checkpoint
 
-Status: SOURCE COMPLETE; compiler, official replay, 和 endpoint audits pending.
+Status: SOURCE COMPLETE; compiler, official replay, and endpoint audits pending.
 
-Two complete Lean files preserve2modules/9endpoints. Files use .lean.txt outside the active source tree. REPORT.md records the whole argument, including the five remaining actual48 candidates 和 the unresolved boundary.
+Two complete Lean files preserve2modules/9endpoints. Files use .lean.txt outside the active source tree. REPORT.md records the whole argument, including the five remaining actual48 candidates and the unresolved boundary.
 
 ## Reuse
 

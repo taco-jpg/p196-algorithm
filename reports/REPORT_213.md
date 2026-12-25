@@ -1,4 +1,4 @@
-# REPORT_213 — Known-base constructions 和 exact center rigidity
+# REPORT_213 — Known-base constructions and exact center rigidity
 
 <!-- organization:coverage start -->
 > **Coverage cross-reference:** Mapped subsets and supporting results: [Agent213KnownBaseMechanisms](../lean/registry.json), [Paper213](../lean/registry.d/Paper213.json). See the [statement-level coverage evidence](PaperProofLegacyAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
@@ -8,16 +8,16 @@ Agent: **213**. Direction: **3**. Date: **2026-10-22**.
 
 ## Answer in one paragraph
 
-**THEOREM:** The displayed David Seal constructions in bases \(11,17,26\) admit complete finite carry proofs: their return periods equal \(6,6,4\), respectively, each return increases both complementary digit-run lengths by one, 和 every intermediate phase avoids palindromes. Their unbounded column-sum bands equal \(b-1\), so their common mechanism remains arithmetically available at the decimal value \(q=9\). **THEOREM:** The particular four-phase center itinerary underlying the base-\(26\) example, with center lengths \(4,4,5,5\), specified alignment changes, 和 carry words `01001`, `10110`, `011111`, `110000`, forces \(b=26\), even when its center digits vary; consequently base \(10\) cannot realize that itinerary. **LEAN-VERIFIED:** Explicit neutral certificates establish Lychrel template values 和 concrete seeds in bases \(11,17,26\); separate formal theorems establish the center-equation rigidity 和 its decimal contradiction. Each reconstructed family 和 each exact formal seed passes \(1000\) consecutive reverse-add steps, with an independent integer-arithmetic cross-check at each step. The opened original source explicitly omits its base-\(20\) witness, so its proof remains a reconstruction gap here. Decimal existence remains unresolved; the delivered obstruction excludes one precisely defined center itinerary, while the report identifies the existing neutral-band certificate framework as the appropriate setting for further work.
+**THEOREM:** The displayed David Seal constructions in bases \(11,17,26\) admit complete finite carry proofs: their return periods equal \(6,6,4\), respectively, each return increases both complementary digit-run lengths by one, and every intermediate phase avoids palindromes. Their unbounded column-sum bands equal \(b-1\), so their common mechanism remains arithmetically available at the decimal value \(q=9\). **THEOREM:** The particular four-phase center itinerary underlying the base-\(26\) example, with center lengths \(4,4,5,5\), specified alignment changes, and carry words `01001`, `10110`, `011111`, `110000`, forces \(b=26\), even when its center digits vary; consequently base \(10\) cannot realize that itinerary. **LEAN-VERIFIED:** Explicit neutral certificates establish Lychrel template values and concrete seeds in bases \(11,17,26\); separate formal theorems establish the center-equation rigidity and its decimal contradiction. Each reconstructed family and each exact formal seed passes \(1000\) consecutive reverse-add steps, with an independent integer-arithmetic cross-check at each step. The opened original source explicitly omits its base-\(20\) witness, so its proof remains a reconstruction gap here. Decimal existence remains unresolved; the delivered obstruction excludes one precisely defined center itinerary, while the report identifies the existing neutral-band certificate framework as the appropriate setting for further work.
 
-## 1. Sources opened 和 attribution
+## 1. Sources opened and attribution
 
-The starting strings come from David Seal's January 1996 announcement; the representative phase tables appear in the MathPages transcription [S2]. The proofs, complete carry transcripts, symbolic checker, 和 restricted center elimination below were reconstructed in this task.
+The starting strings come from David Seal's January 1996 announcement; the representative phase tables appear in the MathPages transcription [S2]. The proofs, complete carry transcripts, symbolic checker, and restricted center elimination below were reconstructed in this task.
 
-1. **[S1]** [David Seal, original `rec.puzzles` post, 16 January 1996](https://groups.google.com/g/rec.puzzles/c/QFHJ2AJq4gw). The relevant post gives the starting strings, return periods, a transcription qualification, 和 the omission of the base-\(20\) string.
-2. **[S2]** [MathPages, David Seal transcript 和 representative phase tables](https://www.mathpages.com/home/dseal.htm). The tables supply every displayed phase for bases \(11,17,26\).
-3. **[S3]** [Fuller reproduction of Seal's announcement](https://www.p196.org/html/papers1.html). Its base-\(20\) paragraph gives only a size statement, \(>200\) digits; it withholds the digits 和 phase table.
-4. **[S4]** [2016 announcement of *Search for and classification of Lychrel numbers*](https://www.p196.creationeer.co.uk/html/news.html), linking [the public research archive](https://www.p196.creationeer.co.uk/files/lychrel842.zip). The archive was downloaded, 和 its `ReverseAndAdd-ver3.tex` source was opened directly. Its introduction 和 implementation section reconstruct examples in bases \(11,26\), but leave unspecified the missing base-\(20\) witness. The source explicitly releases its contents into the public domain. Its search program was **never run** for this task.
+1. **[S1]** [David Seal, original `rec.puzzles` post, 16 January 1996](https://groups.google.com/g/rec.puzzles/c/QFHJ2AJq4gw). The relevant post gives the starting strings, return periods, a transcription qualification, and the omission of the base-\(20\) string.
+2. **[S2]** [MathPages, David Seal transcript and representative phase tables](https://www.mathpages.com/home/dseal.htm). The tables supply every displayed phase for bases \(11,17,26\).
+3. **[S3]** [Fuller reproduction of Seal's announcement](https://www.p196.org/html/papers1.html). Its base-\(20\) paragraph gives only a size statement, \(>200\) digits; it withholds the digits and phase table.
+4. **[S4]** [2016 announcement of *Search for and classification of Lychrel numbers*](https://www.p196.creationeer.co.uk/html/news.html), linking [the public research archive](https://www.p196.creationeer.co.uk/files/lychrel842.zip). The archive was downloaded, and its `ReverseAndAdd-ver3.tex` source was opened directly. Its introduction and implementation section reconstruct examples in bases \(11,26\), but leave unspecified the missing base-\(20\) witness. The source explicitly releases its contents into the public domain. Its search program was **never run** for this task.
 
 The mathematical existence claims established below rely on the complete carry identities, rather than on the announcement's authority. No claim of historical novelty accompanies these known-base examples. The restricted center-rigidity result concerns the specified equations only; historical priority for that observation remains unassessed.
 
@@ -40,7 +40,7 @@ q_i+c_i=e_i+b c_{i+1},\qquad 0\le e_i<b.
 
 Since \(0\le q_i\le2b-2\), induction gives \(c_i\in\{0,1\}\). The final carry contributes a leading `1` exactly when \(c_L=1\). Leading zeros in the reversed summand cause no change to this arithmetic.
 
-### Statement 和 proof
+### Statement and proof
 
 For any \(b\ge2\), a column sum \(q=b-1\) transmits its entering carry unchanged:
 
@@ -71,7 +71,7 @@ Reflection pairs each position of the left run with a position of the right run.
 \operatorname{zipAdd}(A_j^R,Z_j).
 \]
 
-Consequently only the three fixed blocks require finite arithmetic. The previous fixed block's exit carry passes unchanged through the intervening neutral run into the next fixed block. This accounts for every fixed digit, every run digit, every boundary, the center, 和 the final overflow. The number of arithmetic cases remains independent of \(n\).
+Consequently only the three fixed blocks require finite arithmetic. The previous fixed block's exit carry passes unchanged through the intervening neutral run into the next fixed block. This accounts for every fixed digit, every run digit, every boundary, the center, and the final overflow. The number of arithmetic cases remains independent of \(n\).
 
 For the actual examples, \(\{x_j,y_j\}=\{0,b-1\}\). The long digit runs differ; each long **column-sum** run equals \(b-1\). Confusing these representations would conceal the carry mechanism.
 
@@ -103,7 +103,7 @@ A_n\longmapsto B_n\longmapsto C_n\longmapsto D_n\longmapsto A_{n+1}.
 
 ### Every finite carry column
 
-In this table, column sums, carries, 和 output digits run **least significant first**. A carry string includes its entry carry 和 its exit carry. Each column asserts \(q_i+c_i=e_i+26c_{i+1}\).
+In this table, column sums, carries, and output digits run **least significant first**. A carry string includes its entry carry and its exit carry. Each column asserts \(q_i+c_i=e_i+26c_{i+1}\).
 
 | Block | Column sums | Complete carry word | Output digits |
 |---|---|---|---|
@@ -143,7 +143,7 @@ The final carry equals zero. Reversal gives \(B_n\).
 \texttt{P}^{n}\,\texttt{PC6ALE5N}.
 \]
 
-Including the final `1` 和 reversing yields
+Including the final `1` and reversing yields
 
 \[
 U\,\texttt{P}\,\texttt{P}^{n}\,\texttt{DGFD}\,\texttt{0}^{n}V
@@ -166,7 +166,7 @@ The final carry equals zero. Reversal gives \(D_n\).
 \texttt{P}^{n}\,\texttt{PC6ALE5N}.
 \]
 
-Including the final `1` 和 reversing yields
+Including the final `1` and reversing yields
 
 \[
 U\,\texttt{P}\,\texttt{P}^{n}\,\texttt{P6E70}\,\texttt{0}^{n}V
@@ -175,11 +175,11 @@ U\,\texttt{P}\,\texttt{P}^{n}\,\texttt{P6E70}\,\texttt{0}^{n}V
 
 Thus the overflow supplies the additional left-run digit, while the center supplies the additional right-run digit. These equalities remain valid at \(n=0\).
 
-Every displayed digit belongs to \(\{0,\ldots,25\}\). Each leading digit differs from zero. The first 和 last digits of \(A_n,C_n\) equal \(1,23\); those of \(B_n,D_n\) equal \(25,24\). Hence every phase avoids palindromes. Induction over complete cycles 和 their four possible phases proves the Lychrel property of each \(A_n\). This establishes the theorem.
+Every displayed digit belongs to \(\{0,\ldots,25\}\). Each leading digit differs from zero. The first and last digits of \(A_n,C_n\) equal \(1,23\); those of \(B_n,D_n\) equal \(25,24\). Hence every phase avoids palindromes. Induction over complete cycles and their four possible phases proves the Lychrel property of each \(A_n\). This establishes the theorem.
 
-## 4. THEOREM — base-11 和 base-17 reconstructions
+## 4. THEOREM — base-11 and base-17 reconstructions
 
-For these longer examples, the complete phase definitions appear as the literal tuples `P11` 和 `P17` in Appendix A. Each tuple means exactly \((A_j,x_j,M_j,y_j,Z_j)\) in the notation of Section 2. Appendix B supplies **every** finite column sum, complete carry string, emitted digit, 和 symbolic output for each phase; no different middle-block case has been suppressed.
+For these longer examples, the complete phase definitions appear as the literal tuples `P11` and `P17` in Appendix A. Each tuple means exactly \((A_j,x_j,M_j,y_j,Z_j)\) in the notation of Section 2. Appendix B supplies **every** finite column sum, complete carry string, emitted digit, and symbolic output for each phase; no different middle-block case has been suppressed.
 
 For either \(b=11\) or \(b=17\), these definitions satisfy
 
@@ -190,7 +190,7 @@ T_b(W_5(n))=W_0(n+1),\qquad n\ge0.
 
 ### Complete control data
 
-The triple in the last column consists of the carry after the right fixed block, the carry after the center, 和 the terminal carry after the left fixed block. Those values determine the output runs through Section 2.
+The triple in the last column consists of the carry after the right fixed block, the carry after the center, and the terminal carry after the left fixed block. Those values determine the output runs through Section 2.
 
 | Base | Phase | Outer block length | Center length | Carry triple |
 |---:|---:|---:|---:|---|
@@ -209,13 +209,13 @@ The triple in the last column consists of the carry after the right fixed block,
 
 ### Proof of the exact returns
 
-For every row, the full fixed-block transcript in Appendix B satisfies \(q_i+c_i=e_i+bc_{i+1}\), with valid base digits 和 the displayed entering carries. Section 2 extends those finite calculations through arbitrary run lengths. The transcript's `symbolic_output` tuple gives \((\text{overflow},A,x,M,y,Z)\), meaning the full word \(\text{overflow}\,A x^n M y^n Z\).
+For every row, the full fixed-block transcript in Appendix B satisfies \(q_i+c_i=e_i+bc_{i+1}\), with valid base digits and the displayed entering carries. Section 2 extends those finite calculations through arbitrary run lengths. The transcript's `symbolic_output` tuple gives \((\text{overflow},A,x,M,y,Z)\), meaning the full word \(\text{overflow}\,A x^n M y^n Z\).
 
 In base \(11\), phases \(0,1,3,4\) produce the next tuple directly. Phase \(2\) produces the prefix `1` followed by `246277A`, hence `1246277A`; the extra `A` moves across the adjacent `A` run to become the first digit of phase \(3\)'s center. Phase \(5\) produces that prefix again, while its center equals phase \(0\)'s center followed by `0`. Absorbing those adjacent digits increases both run lengths by one.
 
-In base \(17\), phases \(1,2,3,4\) produce their next tuples directly. Phase \(0\) produces the prefix `1` followed by `0025F52C00F41AFCFDB0AC544020G`; its extra final `G` moves across the adjacent `G` run into the front of phase \(1\)'s center. Phase \(5\) produces phase \(0\)'s prefix followed by `0`, while its center equals phase \(0\)'s center followed by `G`. Absorbing those digits increases the left `0` run 和 right `G` run by one.
+In base \(17\), phases \(1,2,3,4\) produce their next tuples directly. Phase \(0\) produces the prefix `1` followed by `0025F52C00F41AFCFDB0AC544020G`; its extra final `G` moves across the adjacent `G` run into the front of phase \(1\)'s center. Phase \(5\) produces phase \(0\)'s prefix followed by `0`, while its center equals phase \(0\)'s center followed by `G`. Absorbing those digits increases the left `0` run and right `G` run by one.
 
-These word identities prove the recurrence for arbitrary \(n\). The `canonical` routine in Appendix A checks exactly this regrouping: it moves adjacent equal digits from a fixed block into its symbolic run, storing the added count as an integer offset. Equality of the resulting fixed words, run symbols, 和 offsets proves equality for every \(n\), including zero. The symbolic word equality supplies the infinite quantifier directly.
+These word identities prove the recurrence for arbitrary \(n\). The `canonical` routine in Appendix A checks exactly this regrouping: it moves adjacent equal digits from a fixed block into its symbolic run, storing the added count as an integer offset. Equality of the resulting fixed words, run symbols, and offsets proves equality for every \(n\), including zero. The symbolic word equality supplies the infinite quantifier directly.
 
 ### Permanent palindrome exclusions
 
@@ -240,9 +240,9 @@ Each mismatch lies inside fixed outer blocks, so it persists independently of \(
 
 ## 5. THEOREM — the selected center itinerary forces base 26
 
-This theorem permits different outer guards 和 variable center digits. Its restrictions concern **the specified center lengths, carry words, 和 alignment operations**. Other itineraries remain outside its scope.
+This theorem permits different outer guards and variable center digits. Its restrictions concern **the specified center lengths, carry words, and alignment operations**. Other itineraries remain outside its scope.
 
-Let \(b\ge2\), set \(p=b-1\), 和 choose base-\(b\) digits \(a,c,d\). For an MSB-first center \(W\), let \(E_b(W,\epsilon)\) denote the **LSD-first** output of adding that center to its reversal with entry carry \(\epsilon\), retaining exactly \(|W|\) output digits.
+Let \(b\ge2\), set \(p=b-1\), and choose base-\(b\) digits \(a,c,d\). For an MSB-first center \(W\), let \(E_b(W,\epsilon)\) denote the **LSD-first** output of adding that center to its reversal with entry carry \(\epsilon\), retaining exactly \(|W|\) output digits.
 
 Assume
 
@@ -262,7 +262,7 @@ The center lengths equal \(4,4,5,5\). Assume their complete carry words, from th
 01001,\quad10110,\quad011111,\quad110000.
 \]
 
-The first bit gives the entry carry; the last bit gives the exit carry. The inserted leading \(p\) 和 absorbed terminal zero encode the exact boundary regrouping in Section 3. Equal exterior lengths on both sides keep each center aligned with its reversal.
+The first bit gives the entry carry; the last bit gives the exit carry. The inserted leading \(p\) and absorbed terminal zero encode the exact boundary regrouping in Section 3. Equal exterior lengths on both sides keep each center aligned with its reversal.
 
 Then
 
@@ -296,7 +296,7 @@ After the prescribed leading \(p\),
 W_2=[p,2d-1,2s+2-b,2s+1-b,2d-1].
 \]
 
-Define \(h=2d+2s-2b+1\) 和 \(k=4s+5-3b\). For phase \(2\):
+Define \(h=2d+2s-2b+1\) and \(k=4s+5-3b\). For phase \(2\):
 
 | \(i\) | \(q_i\) | \(c_i\) | \(e_i\) | \(c_{i+1}\) |
 |---:|---|---:|---|---:|
@@ -336,7 +336,7 @@ Substitute these expressions into the defining equations for \(h,k\). Eliminatin
 4c-9a=2,\qquad 7c-16a=2.
 \]
 
-Multiply the first equation by \(7\), the second by \(4\), 和 subtract:
+Multiply the first equation by \(7\), the second by \(4\), and subtract:
 
 \[
 (28c-63a)-(28c-64a)=14-8,
@@ -349,7 +349,7 @@ Thus \(c=14,d=7,b=26\). Conversely, these values yield
 p=25,\quad s=20,\quad h=3,\quad k=7,
 \]
 
-和 the four center words `P6E7`, `6KL6`, `PDGFD`, `D373C`. Section 3 checks every digit bound 和 carry at these values. This completes the proof.
+and the four center words `P6E7`, `6KL6`, `PDGFD`, `D373C`. Section 3 checks every digit bound and carry at these values. This completes the proof.
 
 ### Exact decimal contradiction
 
@@ -363,7 +363,7 @@ Thus **this center itinerary cannot occur in base 10**, including with altered e
 
 ## 6. THEOREM — narrower direct-transplant obstructions
 
-For the base-\(11\) table, preserve symbols `0,...,9` 和 replace `A` by \(b-1\). Units column \(i=5\) of the first prescribed transition requires
+For the base-\(11\) table, preserve symbols `0,...,9` and replace `A` by \(b-1\). Units column \(i=5\) of the first prescribed transition requires
 
 \[
 8+7+0=4+b\cdot1.
@@ -371,13 +371,13 @@ For the base-\(11\) table, preserve symbols `0,...,9` 和 replace `A` by \(b-1\)
 
 Hence the transported table forces \(b=11\). In base \(10\), this column emits digit \(5\), whereas the prescribed table requires \(4\).
 
-For the base-\(17\) table, preserve symbols `0,...,9` 和 interpret `A=b-7,...,G=b-1`. Units column \(i=5\) of the first prescribed transition requires
+For the base-\(17\) table, preserve symbols `0,...,9` and interpret `A=b-7,...,G=b-1`. Units column \(i=5\) of the first prescribed transition requires
 
 \[
 (b-6)+(b-7)+0=4+b\cdot1.
 \]
 
-Hence that transported table forces \(b=17\). In base \(10\), this column emits digit \(7\) with carry zero, whereas the prescribed table requires \(4\) with carry one. Appendix A executes both decimal transplantation checks 和 reports their failures.
+Hence that transported table forces \(b=17\). In base \(10\), this column emits digit \(7\) with carry zero, whereas the prescribed table requires \(4\) with carry one. Appendix A executes both decimal transplantation checks and reports their failures.
 
 These statements concern the explicitly defined substitutions. They impose no general obstruction on freely redesigned decimal templates.
 
@@ -385,7 +385,7 @@ These statements concern the explicitly defined substitutions. They impose no ge
 
 Consider a family of coefficient words containing \(2n\) occurrences of the neutral symbol \(9\), with \(n\) unbounded. Suppose a proposed representation uses only unbounded constant runs whose symbols differ from \(9\), together with fixed blocks of total length at most \(K\). Every occurrence of \(9\) must lie in a fixed block, so the representation requires \(2n\le K\). Choosing \(n>K/2\) contradicts that requirement. Therefore this class of representations cannot encode the family with bounded blocks.
 
-In particular, the supplied decimal saturated format uses bulk symbols \(c,18-c\), with \(c\ne9\); both differ from \(9\). The analogous restriction in base \(b\) excludes the unbounded \(b-1\) column-sum runs of Sections 3–4. The obstruction concerns a bounded-block representation of these families; the checker’s soundness 和 satisfiability remain separate questions.
+In particular, the supplied decimal saturated format uses bulk symbols \(c,18-c\), with \(c\ne9\); both differ from \(9\). The analogous restriction in base \(b\) excludes the unbounded \(b-1\) column-sum runs of Sections 3–4. The obstruction concerns a bounded-block representation of these families; the checker’s soundness and satisfiability remain separate questions.
 
 ### Existing neutral framework
 
@@ -400,13 +400,13 @@ Its coefficient template, from the units end, equals
 B\,(b-1)^g\,C\,(b-1)^g\,B^R.
 \]
 
-Its edge checker verifies exact interface equalities 和 different carries through the opposite bands. Each edge updates
+Its edge checker verifies exact interface equalities and different carries through the opposite bands. Each edge updates
 
 \[
 g\longmapsto g-\gamma+u+v,
 \]
 
-where \(\gamma\) records the final carry, 和 \(u,v\) count neutral coefficients absorbed from the fixed interfaces. The existing `lychrel_of_cycle` theorem applies to a closed nonempty checked cycle with
+where \(\gamma\) records the final carry, and \(u,v\) count neutral coefficients absorbed from the fixed interfaces. The existing `lychrel_of_cycle` theorem applies to a closed nonempty checked cycle with
 
 \[
 \sum\gamma\le\sum(u+v),\qquad g\ge2+\sum\gamma.
@@ -418,7 +418,7 @@ The definition admits \(b=10\). Thus further exploration of neutral bands can us
 
 Seal's opened announcement asserts a base-\(20\) construction with more than \(200\) digits but explicitly omits its digit string. The phase-table transcription repeats that omission. The subsequently opened 2016 TeX report supplies examples for bases \(11,26\), without supplying that missing base-\(20\) witness.
 
-Consequently this report contains **no reconstructed base-20 theorem**, no claimed base-20 carry certificate, 和 no invented base-20 numerical test. The unresolved source task requires recovering a complete witness together with its claimed phase return, then apply the finite carry reduction in Section 2. The gap concerns the evidence recovered in this task; the announced existence claim remains unrefuted here.
+Consequently this report contains **no reconstructed base-20 theorem**, no claimed base-20 carry certificate, and no invented base-20 numerical test. The unresolved source task requires recovering a complete witness together with its claimed phase return, then apply the finite carry reduction in Section 2. The gap concerns the evidence recovered in this task; the announced existence claim remains unrefuted here.
 
 ## 9. IDEA — sharpest remaining mathematical question
 
@@ -428,13 +428,13 @@ Does the existing neutral checker admit a decimal cycle of finite interfaces \((
 \sum_j(u_j+v_j-\gamma_j)>0?
 \]
 
-Such a cycle must satisfy the checker's finite carry-flip conditions at every phase. It would produce a decimal Lychrel number through the already established certificate implication. The particular center itinerary in Section 5 cannot provide that cycle. The neutral column sum \(9\) itself remains available; another center itinerary, compatible exterior interfaces, 和 positive net growth remain the concrete missing construction.
+Such a cycle must satisfy the checker's finite carry-flip conditions at every phase. It would produce a decimal Lychrel number through the already established certificate implication. The particular center itinerary in Section 5 cannot provide that cycle. The neutral column sum \(9\) itself remains available; another center itinerary, compatible exterior interfaces, and positive net growth remain the concrete missing construction.
 
 The weaker condition of nonnegative total gain suffices for the existing theorem, while strict gain matches the growing-template goal of this task. No conjectured decimal witness accompanies this question.
 
 ## 10. Numerical verification summary
 
-The executed check uses the initial run length \(n=2\) in each base. It first verifies the finite symbolic word identities, then checks boundary values \(n=0,1,2,3\), then follows each orbit for \(1000\) consecutive steps. Every step receives both a column-addition calculation 和 an independent integer sum \(N+\operatorname{rev}_b(N)\).
+The executed check uses the initial run length \(n=2\) in each base. It first verifies the finite symbolic word identities, then checks boundary values \(n=0,1,2,3\), then follows each orbit for \(1000\) consecutive steps. Every step receives both a column-addition calculation and an independent integer sum \(N+\operatorname{rev}_b(N)\).
 
 | Base | Period | Finite phase-column checks | Consecutive steps | Checked states | Palindromes | Final phase | Final run length | Final digits |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -442,9 +442,9 @@ The executed check uses the initial run length \(n=2\) in each base. It first ve
 | 17 | 6 | 473 | 1000 | 1001 | 0 | 4 | 168 | 415 |
 | 26 | 4 | 82 | 1000 | 1001 | 0 | 0 | 252 | 524 |
 
-The base-\(26\) count repeats exterior rows at different phases; Section 3 displays its \(50\) distinct fixed-block columns. The infinite conclusions follow from the symbolic identities 和 permanent mismatches. The numerical calculations test transcription 和 implementation consistency.
+The base-\(26\) count repeats exterior rows at different phases; Section 3 displays its \(50\) distinct fixed-block columns. The infinite conclusions follow from the symbolic identities and permanent mismatches. The numerical calculations test transcription and implementation consistency.
 
-The exact formal seeds use gap \(g=4\) 和 the positional value of the phase-zero coefficient word. Each equals \(T_b(W_0(4))=W_1(4)\); coefficients can exceed the largest base digit, so the coefficient word itself must never be confused with a canonical numeral. Their separate numerical tests follow \(1000\) steps from those exact values:
+The exact formal seeds use gap \(g=4\) and the positional value of the phase-zero coefficient word. Each equals \(T_b(W_0(4))=W_1(4)\); coefficients can exceed the largest base digit, so the coefficient word itself must never be confused with a canonical numeral. Their separate numerical tests follow \(1000\) steps from those exact values:
 
 | Base | Initial phase | Initial gap | Checked states | Palindromes | Final digits |
 |---:|---:|---:|---:|---:|---:|
@@ -464,7 +464,7 @@ The new module `P196.Agent213KnownBaseMechanisms.KnownBases` imports the existin
 | 17 | 6 | 2 | 3 | 1 |
 | 26 | 4 | 2 | 3 | 1 |
 
-For each listed base, the module verifies the certificate, overflow count, 和 gain count by kernel reduction. It then establishes the Lychrel property of the associated template value for every \(g\ge4\), a concrete seed at \(g=4\), 和 existence in that base. Names include
+For each listed base, the module verifies the certificate, overflow count, and gain count by kernel reduction. It then establishes the Lychrel property of the associated template value for every \(g\ge4\), a concrete seed at \(g=4\), and existence in that base. Names include
 
 ```lean
 Agent213.KnownBases.lychrel11_template
@@ -475,13 +475,13 @@ Agent213.KnownBases.exists_lychrel17
 Agent213.KnownBases.exists_lychrel26
 ```
 
-The module `P196.Agent213KnownBaseMechanisms.CenterRigidity` proves `Agent213.center_rigidity` 和 `Agent213.center_base10_impossible`. These endpoints concern the six integer equations in Section 5. The derivation of those equations from the explicitly specified carry itinerary remains the complete paper proof in that section; the formal theorem's statement does not itself define the carry itinerary.
+The module `P196.Agent213KnownBaseMechanisms.CenterRigidity` proves `Agent213.center_rigidity` and `Agent213.center_base10_impossible`. These endpoints concern the six integer equations in Section 5. The derivation of those equations from the explicitly specified carry itinerary remains the complete paper proof in that section; the formal theorem's statement does not itself define the carry itinerary.
 
-Both modules compile under **Lean 4.19.0**, with `Std` 和 the existing repository modules, without Mathlib. The certificate arithmetic endpoints depend on no axioms. The orbit theorems 和 center-rigidity endpoints use only the allowed standard axioms `propext`, `Classical.choice`, `Quot.sound`. Appendices C–E contain the complete new source 和 the actual compilation/audit output. The result registers \(20\) endpoints across \(2\) new modules.
+Both modules compile under **Lean 4.19.0**, with `Std` and the existing repository modules, without Mathlib. The certificate arithmetic endpoints depend on no axioms. The orbit theorems and center-rigidity endpoints use only the allowed standard axioms `propext`, `Classical.choice`, `Quot.sound`. Appendices C–E contain the complete new source and the actual compilation/audit output. The result registers \(20\) endpoints across \(2\) new modules.
 
 The formal template theorem uses the conservative bound \(g\ge4\); the direct digit-word carry proofs in Sections 3–4 cover every \(n\ge0\). Those scopes should remain distinct.
 
-## Appendix A — complete executable carry 和 numerical verifier
+## Appendix A — complete executable carry and numerical verifier
 
 Save the following block as `verify_agent213.py`, then run `python3 verify_agent213.py`. It uses only Python standard-library integer arithmetic. The finite carry tables supply the exact symbolic proof data; the subsequent 1000-step checks serve as independent consistency tests.
 
@@ -976,7 +976,7 @@ end Agent213.KnownBases
 #print axioms Agent213.KnownBases.exists_lychrel17
 ```
 
-## Appendix E — actual Lean compilation 和 repository audit
+## Appendix E — actual Lean compilation and repository audit
 
 ### Center-rigidity compilation
 
@@ -1028,7 +1028,7 @@ Executed from the repository root against main commit `c6902ac6c366ce018e68a810f
 LEAN_NUM_THREADS=1 python3 tools/verify.py --changed
 ```
 
-The runtime was Lean 4.19.0; execution used one Lean thread 和 an 8 GiB address-space limit. The unmodified repository verifier checks repository rules globally, builds changed modules, 和 audits the affected project's endpoints. Its build-log excerpt intentionally retains only the final 4000 characters, so the first excerpt line may begin mid-line.
+The runtime was Lean 4.19.0; execution used one Lean thread and an 8 GiB address-space limit. The unmodified repository verifier checks repository rules globally, builds changed modules, and audits the affected project's endpoints. Its build-log excerpt intentionally retains only the final 4000 characters, so the first excerpt line may begin mid-line.
 
 ```text
 [rules] 4825 Lean files, 288 projects, OK

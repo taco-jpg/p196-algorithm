@@ -1,6 +1,6 @@
-# Actual temporal tuples 和 two fifth-cell exclusions
+# Actual temporal tuples and two fifth-cell exclusions
 
-Status: SOURCE-COMPLETE, NOT YET COMPILED. Three new Lean modules,13 registered endpoints, exact sources 和 independent reviews are preserved here with .lean.txt suffixes outside the main build.
+Status: SOURCE-COMPLETE, NOT YET COMPILED. Three new Lean modules,13 registered endpoints, exact sources and independent reviews are preserved here with .lean.txt suffixes outside the main build.
 
 Current accepted finite source:3c80d653, sourcec479ac69, receipt994dc301, run51541557496. Six builds,six fresh official replays,24 endpoint audits passed.
 Current dependency gate: sourcee3daa7fa on research/494839-w20-window-profile, run51552516458, job159327774127. At this checkpoint it is still in progress; do not cancel or duplicate it. The active finite source is unchanged.

@@ -1,4 +1,4 @@
-# REPORT_203 — Seal constructions, exact carries, 和 the decimal obstruction
+# REPORT_203 — Seal constructions, exact carries, and the decimal obstruction
 
 <!-- organization:coverage start -->
 > **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../lean/registry.json), [Paper213](../lean/registry.d/Paper213.json), [PaperRegularFamily](../lean/registry.d/PaperRegularFamily.json), [PaperSealFamilies](../lean/registry.d/PaperSealFamilies.json). See the [statement-level coverage evidence](PaperProofLegacyAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
@@ -8,23 +8,23 @@ Agent **203**, direction **3**. Date: **2026-10-22**. Manuscript proofs; Lean ve
 
 ## Answer in one paragraph
 
-**THEOREM.** The published base-11, base-17, 和 base-26 families admit complete carry proofs with return periods \(6,6,4\), respectively, each increasing both displayed run lengths by one while every intermediate phase remains nonpalindromic. Their common mechanism uses complementary digit runs whose column sum equals \(b-1\); that rule 也 works in decimal. The standard power-of-two family instead requires an exact doubling reset \(2\cdot2^j=b\), which base 10 fails; its decimal specialization \(10998900\) reaches a palindrome after ten steps. A separate counting obstruction shows that any finite collection of the repository's saturated states, which exclude coefficient \(9\), 有 a uniform bound on its number of \(9\)-coefficients; it therefore cannot represent a decimal version of the growing critical-band mechanism. **IDEA / unresolved reconstruction:** the opened original source reports a base-20 example longer than 200 digits but omits the witness, so 这 report supplies no reconstructed base-20 proof. Decimal existence remains open. Complete symbolic proofs, reproducible 1000-step checks, the source limitation, 和 a precise next question follow.
+**THEOREM.** The published base-11, base-17, and base-26 families admit complete carry proofs with return periods \(6,6,4\), respectively, each increasing both displayed run lengths by one while every intermediate phase remains nonpalindromic. Their common mechanism uses complementary digit runs whose column sum equals \(b-1\); that rule also works in decimal. The standard power-of-two family instead requires an exact doubling reset \(2\cdot2^j=b\), which base 10 fails; its decimal specialization \(10998900\) reaches a palindrome after ten steps. A separate counting obstruction shows that any finite collection of the repository's saturated states, which exclude coefficient \(9\), has a uniform bound on its number of \(9\)-coefficients; it therefore cannot represent a decimal version of the growing critical-band mechanism. **IDEA / unresolved reconstruction:** the opened original source reports a base-20 example longer than 200 digits but omits the witness, so this report supplies no reconstructed base-20 proof. Decimal existence remains open. Complete symbolic proofs, reproducible 1000-step checks, the source limitation, and a precise next question follow.
 
-## Scope 和 source record
+## Scope and source record
 
-The mathematical statements labeled **THEOREM** below 有 full arithmetic proofs in 这 report. Numerical checks audit their transcription. **IDEA** labels proposed extensions or an unresolved reconstruction. 没有 **LEAN-VERIFIED** claim for 这 report. 没有 claim concerns a particular decimal orbit other than the explicitly displayed counterexample.
+The mathematical statements labeled **THEOREM** below have full arithmetic proofs in this report. Numerical checks audit their transcription. **IDEA** labels proposed extensions or an unresolved reconstruction. There is no **LEAN-VERIFIED** claim for this report. No claim concerns a particular decimal orbit other than the explicitly displayed counterexample.
 
-The primary record 是 David Seal's post of January 16, 1996, in the `rec.puzzles` discussion **Numeric Palindromes** [S1]. MathPages reproduces the sporadic seeds 和 representative phase tables [S2]. A longer reproduction includes the regular power-of-two family 和 the author's original caution about preliminary, hand-transcribed results [S3]. The carry proofs below were independently reconstructed from the digit data; the original caution 是 a reason to check every column.
+The primary record is David Seal's post of January 16, 1996, in the `rec.puzzles` discussion **Numeric Palindromes** [S1]. MathPages reproduces the sporadic seeds and representative phase tables [S2]. A longer reproduction includes the regular power-of-two family and the author's original caution about preliminary, hand-transcribed results [S3]. The carry proofs below were independently reconstructed from the digit data; the original caution is a reason to check every column.
 
 | Base | Source supplies | Reconstruction here | Executed orbit audit |
 |---:|---|---|---|
-| 11 | Seed family 和 six phases | Complete, every \(n\ge0\) | 1000 steps for each \(n_0=0,1,2\) |
-| 17 | Seed family 和 six phases | Complete, every \(n\ge0\) | 1000 steps for each \(n_0=0,1,2\) |
-| 20 | Existence report; digits omitted | Unresolved source gap | 没有 claimed witness to test |
-| 26 | Seed family 和 four phases | Complete, every \(n\ge0\) | 1000 steps for each \(n_0=0,1,2\) |
+| 11 | Seed family and six phases | Complete, every \(n\ge0\) | 1000 steps for each \(n_0=0,1,2\) |
+| 17 | Seed family and six phases | Complete, every \(n\ge0\) | 1000 steps for each \(n_0=0,1,2\) |
+| 20 | Existence report; digits omitted | Unresolved source gap | No claimed witness to test |
+| 26 | Seed family and four phases | Complete, every \(n\ge0\) | 1000 steps for each \(n_0=0,1,2\) |
 | \(2^k\) | Regular family | Complete symbolic proof, \(k\ge1\) | 1000 steps each for \(2,4,8,16,32\) |
 
-**Notation.** Digit words run from most significant digit to units, unless a carry table explicitly says otherwise. A repeated symbol such as \(x^n\) denotes \(n\) copies of a digit; it 不是 exponentiation of its numerical value. Parenthesized expressions in digit strings denote single digits. Alphabet `0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ` assigns `A=10`, through `Z=35`. Let \(T_b(w)\) denote ordinary base-\(b\) reversal 和 addition, discarding only leading zeroes of the reversed addend. Every arithmetic operation preserves the actual number's units zeroes.
+**Notation.** Digit words run from most significant digit to units, unless a carry table explicitly says otherwise. A repeated symbol such as \(x^n\) denotes \(n\) copies of a digit; it is not exponentiation of its numerical value. Parenthesized expressions in digit strings denote single digits. Alphabet `0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ` assigns `A=10`, through `Z=35`. Let \(T_b(w)\) denote ordinary base-\(b\) reversal and addition, discarding only leading zeroes of the reversed addend. Every arithmetic operation preserves the actual number's units zeroes.
 
 For units-first indices, the complete local rule is
 
@@ -42,27 +42,27 @@ Let base $b\ge2$. Let $A,B,C$ be finite base-$b$ digit strings, with $|A|=|C|=p$
 
 Use fixed-width addition on these three blocks, always from units toward the leading end:
 
-1. Add $C+\operatorname{rev}(A)$ with initial carry $0$, yielding width-$p$ output $S$ 和 terminal carry $\alpha$.
-2. Add $B+\operatorname{rev}(B)$ with initial carry $\alpha$, yielding width-$|B|$ output $M$ 和 terminal carry $\beta$.
-3. Add $A+\operatorname{rev}(C)$ with initial carry $\beta$, yielding width-$p$ output $U$ 和 terminal carry $\gamma$. Define $P=U$ when $\gamma=0$, 和 $P=1U$ when $\gamma=1$.
+1. Add $C+\operatorname{rev}(A)$ with initial carry $0$, yielding width-$p$ output $S$ and terminal carry $\alpha$.
+2. Add $B+\operatorname{rev}(B)$ with initial carry $\alpha$, yielding width-$|B|$ output $M$ and terminal carry $\beta$.
+3. Add $A+\operatorname{rev}(C)$ with initial carry $\beta$, yielding width-$p$ output $U$ and terminal carry $\gamma$. Define $P=U$ when $\gamma=0$, and $P=1U$ when $\gamma=1$.
 
-Define $r=b-1$ when $\alpha=0$ 和 $r=0$ when $\alpha=1$; define $\ell=b-1$ when $\beta=0$ 和 $\ell=0$ when $\beta=1$. Then
+Define $r=b-1$ when $\alpha=0$ and $r=0$ when $\alpha=1$; define $\ell=b-1$ when $\beta=0$ and $\ell=0$ when $\beta=1$. Then
 
 $$T_b(W(n))=P\ell^n M r^n S.$$
 
-Proof: Since equal-length outer blocks align under reversal, both variable runs consist entirely of columns with sum $x+y=b-1$. Incoming carry $0$ gives output $b-1$ 和 carry $0$; incoming carry $1$ gives output $0$ 和 carry $1$. These exhaust the possible carry cases, 因为 a sum of 两个 digits plus an incoming binary carry is at most $2b-1$. Iterating the applicable case through each run transmits its carry unchanged. The suffix calculation determines $\alpha$; the right run transmits $\alpha$; the middle calculation determines $\beta$; the left run transmits $\beta$; the prefix calculation determines $\gamma$. The possible final carry appears as the leading digit $1$. 这 gives the displayed equality for every $n$, including $0$.
+Proof: Since equal-length outer blocks align under reversal, both variable runs consist entirely of columns with sum $x+y=b-1$. Incoming carry $0$ gives output $b-1$ and carry $0$; incoming carry $1$ gives output $0$ and carry $1$. These exhaust the possible carry cases, because a sum of two digits plus an incoming binary carry is at most $2b-1$. Iterating the applicable case through each run transmits its carry unchanged. The suffix calculation determines $\alpha$; the right run transmits $\alpha$; the middle calculation determines $\beta$; the left run transmits $\beta$; the prefix calculation determines $\gamma$. The possible final carry appears as the leading digit $1$. This gives the displayed equality for every $n$, including $0$.
 
-The lemma 也 works in base 10: complementary digits $0,9$ produce column sum $9$, transmitting incoming carry unchanged. The lemma itself supplies no arithmetic obstruction to decimal examples.
+The lemma also works in base 10: complementary digits $0,9$ produce column sum $9$, transmitting incoming carry unchanged. The lemma itself supplies no arithmetic obstruction to decimal examples.
 
 ## Definitions for the explicit constructions
 
-Letters `A,...,G` denote digits `10,...,16`. Digit strings below 都 run most-significant first. For each base, define $W_j(n)=A_j x_j^n B_j y_j^n C_j$. Parameters $n\ge0$ are valid. Phase index is $j=0,\ldots,5$.
+Letters `A,...,G` denote digits `10,...,16`. Digit strings below all run most-significant first. For each base, define $W_j(n)=A_j x_j^n B_j y_j^n C_j$. Parameters $n\ge0$ are valid. Phase index is $j=0,\ldots,5$.
 
 ## THEOREM: base 11 six-step return
 
 $$T_{11}^6(W_0(n))=W_0(n+1).$$
 
-Every intermediate phase 不是 palindrome. Therefore every $W_0(n)$ 是 base-11 Lychrel number.
+Every intermediate phase is not a palindrome. Therefore every $W_0(n)$ is a base-11 Lychrel number.
 
 | Phase | $A_j$ | $x_j$ | $B_j$ | $y_j$ | $C_j$ |
 |---|---|---|---|---|---|
@@ -99,7 +99,7 @@ For each row, $S,M,P$ are the outputs in the lemma. The carry strings list **out
 
 - Phase0: raw output is exactly $W_1(n)$.
 - Phase1: raw output is exactly $W_2(n)$.
-- Phase2: $P=A_3\mathtt{A}$ 和 $B_3=\mathtt{A}M$; hence $P\mathtt{A}^nM=A_3\mathtt{A}^nB_3$, giving $W_3(n)$.
+- Phase2: $P=A_3\mathtt{A}$ and $B_3=\mathtt{A}M$; hence $P\mathtt{A}^nM=A_3\mathtt{A}^nB_3$, giving $W_3(n)$.
 - Phase3: raw output is exactly $W_4(n)$.
 - Phase4: raw output is exactly $W_5(n)$.
 - Phase5: $P=A_0\mathtt{A}$, $M=B_0\mathtt{0}$, $S=C_0$; therefore output is $A_0\mathtt{A}^{n+1}B_0\mathtt{0}^{n+1}C_0=W_0(n+1)$.
@@ -107,7 +107,7 @@ For each row, $S,M,P$ are the outputs in the lemma. The carry strings list **out
 
 ### Nonpalindrome witnesses valid for every run length
 
-Index $k$ is zero-based from the leading end, compared with index $k$ from the trailing end. Listed positions 都 lie inside the fixed outer blocks, hence are independent of $n$.
+Index $k$ is zero-based from the leading end, compared with index $k$ from the trailing end. Listed positions all lie inside the fixed outer blocks, hence are independent of $n$.
 
 | Phase | $k$ | leading-side digit | trailing-side digit |
 |---|---|---|---|
@@ -118,13 +118,13 @@ Index $k$ is zero-based from the leading end, compared with index $k$ from the t
 | 4 | 4 | `A` | `9` |
 | 5 | 0 | `7` | `6` |
 
-Induction through the six explicit transitions gives the return equality for all $n$. The witness table rules out a palindrome at every phase of every return cycle. 这 是 complete arithmetic proof, independent of the finite numerical test. Lean verification remains absent.
+Induction through the six explicit transitions gives the return equality for all $n$. The witness table rules out a palindrome at every phase of every return cycle. This is a complete arithmetic proof, independent of the finite numerical test. Lean verification remains absent.
 
 ## THEOREM: base 17 six-step return
 
 $$T_{17}^6(W_0(n))=W_0(n+1).$$
 
-Every intermediate phase 不是 palindrome. Therefore every $W_0(n)$ 是 base-17 Lychrel number.
+Every intermediate phase is not a palindrome. Therefore every $W_0(n)$ is a base-17 Lychrel number.
 
 | Phase | $A_j$ | $x_j$ | $B_j$ | $y_j$ | $C_j$ |
 |---|---|---|---|---|---|
@@ -159,7 +159,7 @@ For each row, $S,M,P$ are the outputs in the lemma. The carry strings list **out
 
 ### Explicit alignment in every transition
 
-- Phase0: $P=A_1\mathtt{G}$ 和 $B_1=\mathtt{G}M$; hence $P\mathtt{G}^nM=A_1\mathtt{G}^nB_1$, giving $W_1(n)$.
+- Phase0: $P=A_1\mathtt{G}$ and $B_1=\mathtt{G}M$; hence $P\mathtt{G}^nM=A_1\mathtt{G}^nB_1$, giving $W_1(n)$.
 - Phase1: raw output is exactly $W_2(n)$.
 - Phase2: raw output is exactly $W_3(n)$.
 - Phase3: raw output is exactly $W_4(n)$.
@@ -169,7 +169,7 @@ For each row, $S,M,P$ are the outputs in the lemma. The carry strings list **out
 
 ### Nonpalindrome witnesses valid for every run length
 
-Index $k$ is zero-based from the leading end, compared with index $k$ from the trailing end. Listed positions 都 lie inside the fixed outer blocks, hence are independent of $n$.
+Index $k$ is zero-based from the leading end, compared with index $k$ from the trailing end. Listed positions all lie inside the fixed outer blocks, hence are independent of $n$.
 
 | Phase | $k$ | leading-side digit | trailing-side digit |
 |---|---|---|---|
@@ -180,12 +180,12 @@ Index $k$ is zero-based from the leading end, compared with index $k$ from the t
 | 4 | 2 | `9` | `8` |
 | 5 | 1 | `9` | `8` |
 
-Induction through the six explicit transitions gives the return equality for all $n$. The witness table rules out a palindrome at every phase of every return cycle. 这 是 complete arithmetic proof, independent of the finite numerical test. Lean verification remains absent.
+Induction through the six explicit transitions gives the return equality for all $n$. The witness table rules out a palindrome at every phase of every return cycle. This is a complete arithmetic proof, independent of the finite numerical test. Lean verification remains absent.
 
 
 ## THEOREM 26: complete reconstruction of the published period-4 family
 
-Use base-26 digits `0123456789ABCDEFGHIJKLMNOP`, with `A=10,...,P=25`, 和 write words most significant digit first. Define, for every integer \(n\ge0\),
+Use base-26 digits `0123456789ABCDEFGHIJKLMNOP`, with `A=10,...,P=25`, and write words most significant digit first. Define, for every integer \(n\ge0\),
 
 \[
 \begin{aligned}
@@ -196,11 +196,11 @@ X_3(n)&=\texttt{P2KB4FJD}\,\texttt0^n\,\texttt{D373C}\,\texttt P^n\,\texttt{CJG5
 \end{aligned}
 \]
 
-Then \(T_{26}X_j(n)=X_{j+1}(n)\) for \(j=0,1,2\), while \(T_{26}X_3(n)=X_0(n+1)\). None of these words 是 a palindrome: phases 0 和 2 有 unequal outer digits \(1,23\), while phases 1 和 3 有 unequal outer digits \(25,24\). Therefore every \(X_0(n)\) 是 a base-26 Lychrel number.
+Then \(T_{26}X_j(n)=X_{j+1}(n)\) for \(j=0,1,2\), while \(T_{26}X_3(n)=X_0(n+1)\). None of these words is a palindrome: phases 0 and 2 have unequal outer digits \(1,23\), while phases 1 and 3 have unequal outer digits \(25,24\). Therefore every \(X_0(n)\) is a base-26 Lychrel number.
 
 ### Complete carry proof
 
-All table strings below run **from units toward the most significant digit**. Every input template consists of an eight-digit left block, an \(n\)-digit band, a four- or five-digit center, another \(n\)-digit band, 和 an eight-digit right block. Thus the five table regions cover every column without overlap. Each carry string contains the entering carry followed by the outgoing carry after each column. Each row satisfies \(q_i+c_i=e_i+26c_{i+1}\) directly.
+All table strings below run **from units toward the most significant digit**. Every input template consists of an eight-digit left block, an \(n\)-digit band, a four- or five-digit center, another \(n\)-digit band, and an eight-digit right block. Thus the five table regions cover every column without overlap. Each carry string contains the entering carry followed by the outgoing carry after each column. Each row satisfies \(q_i+c_i=e_i+26c_{i+1}\) directly.
 
 Use the following fixed column-sum lists:
 
@@ -209,7 +209,7 @@ E=(24,28,19,36,30,15,19,12),\qquad
 F=(49,4,40,21,9,31,38,25).
 \]
 
-The right edge 有 column-sum list \(E\) in phases 0 和 2, list \(F\) in phases 1 和 3. The left edge 有 the corresponding reversed list. Every band column 有 sum \(25\). For arbitrary \(n\), a band entered with carry 0 emits \(\texttt P^n\) 和 leaves carry 0; a band entered with carry 1 emits \(\texttt0^n\) 和 leaves carry 1. 这 includes \(n=0\).
+The right edge has column-sum list \(E\) in phases 0 and 2, list \(F\) in phases 1 and 3. The left edge has the corresponding reversed list. Every band column has sum \(25\). For arbitrary \(n\), a band entered with carry 0 emits \(\texttt P^n\) and leaves carry 0; a band entered with carry 1 emits \(\texttt0^n\) and leaves carry 1. This includes \(n=0\).
 
 | Phase | Region | Column sums, in carry order | Carry string | Output digits, in carry order |
 |---:|---|---|---|---|
@@ -234,12 +234,12 @@ The right edge 有 column-sum list \(E\) in phases 0 和 2, list \(F\) in phases
 | 3 | Left band | \(25^n\) | \(0^{n+1}\) | \(\texttt P^n\) |
 | 3 | Left edge | \((25,38,31,9,21,40,4,49)\) | `001100101` | `PC6ALE5N` |
 
-Phases 0 和 2 finish with carry 0, so reversing the table output directly gives \(X_1(n)\) 和 \(X_3(n)\), respectively. Phase 1 finishes with carry 1; its most significant output is `1N5ELA6CP`, followed by \(\texttt P^n\), `DGFD`, \(\texttt0^n\), 和 `0D59ME5N`. Write \(A=\texttt{1N5ELA6C}\). The exact identity \(A\texttt P\texttt P^n\texttt{DGFD}=A\texttt P^n\texttt{PDGFD}\) gives \(X_2(n)\). Phase 3 finishes with carry 1; its output is `1N5ELA6CP`, \(\texttt P^n\), `P6E70`, \(\texttt0^n\), 和 `0D59ME5N`. Regrouping gives \(\texttt{1N5ELA6C}\,\texttt P^{n+1}\,\texttt{P6E7}\,\texttt0^{n+1}\,\texttt{0D59ME5N}=X_0(n+1)\). 这 proves all four identities for every \(n\ge0\), hence the theorem by induction.
+Phases 0 and 2 finish with carry 0, so reversing the table output directly gives \(X_1(n)\) and \(X_3(n)\), respectively. Phase 1 finishes with carry 1; its most significant output is `1N5ELA6CP`, followed by \(\texttt P^n\), `DGFD`, \(\texttt0^n\), and `0D59ME5N`. Write \(A=\texttt{1N5ELA6C}\). The exact identity \(A\texttt P\texttt P^n\texttt{DGFD}=A\texttt P^n\texttt{PDGFD}\) gives \(X_2(n)\). Phase 3 finishes with carry 1; its output is `1N5ELA6CP`, \(\texttt P^n\), `P6E70`, \(\texttt0^n\), and `0D59ME5N`. Regrouping gives \(\texttt{1N5ELA6C}\,\texttt P^{n+1}\,\texttt{P6E7}\,\texttt0^{n+1}\,\texttt{0D59ME5N}=X_0(n+1)\). This proves all four identities for every \(n\ge0\), hence the theorem by induction.
 
 
 ## THEOREM R: complete regular-family cycle
 
-Digits below are written most significant first. A parenthesized expression denotes one digit. Let \(b=2^k\), \(k\ge1\), \(h=b-1\), 和 \(r\ge2\). Define
+Digits below are written most significant first. A parenthesized expression denotes one digit. Let \(b=2^k\), \(k\ge1\), \(h=b-1\), and \(r\ge2\). Define
 
 \[
 W_r=10\,h^r\,(b-2)h\,0^r,
@@ -265,7 +265,7 @@ Finally, with \(a=b/2\), define
 H(r)=aa\,0^{r-1}\,(a-1)h(a-1)\,h^{r-1}\,(a-1)a.
 \]
 
-Displayed digits 都 lie in \([0,b-1]\) under their stated domains. The parameter \(a\) runs through powers of two in each half. With the first sequence indexed by \(a=2^j\), \(0\le j<k\), 和 the second by \(0\le j<k-1\), the exact phase sequence reads
+Displayed digits all lie in \([0,b-1]\) under their stated domains. The parameter \(a\) runs through powers of two in each half. With the first sequence indexed by \(a=2^j\), \(0\le j<k\), and the second by \(0\le j<k-1\), the exact phase sequence reads
 
 \[
 W_r\to \bigl(V_{2^j}(r)\bigr)_{j=0}^{k-1}
@@ -280,11 +280,11 @@ For \(b=2\), omit the \(U\)-terms: \(W'_r\to H\). Hence
 T_b^{2(k+1)}(W_r)=W_{r+1}.
 \]
 
-Every phase fails palindromicity: \(W_r,W'_r\) start with 1 和 end with 0; every \(V,U,H\) phase 有 second digit \(a\) from the left 和 second digit \(a-1\) from the right. Thus every \(W_r\) 有 a palindrome-free forward orbit.
+Every phase fails palindromicity: \(W_r,W'_r\) start with 1 and end with 0; every \(V,U,H\) phase has second digit \(a\) from the left and second digit \(a-1\) from the right. Thus every \(W_r\) has a palindrome-free forward orbit.
 
 ### Full carry convention
 
-The tables 都 scan **units to most significant digit**. Each entry \(z/c\) records output digit \(z\) 和 outgoing carry \(c\); the incoming carry comes from the preceding row, initially zero. For a row \(h^t\), each of the \(t\) columns repeats the displayed transition. Such a row may be empty; its incoming carry then passes unchanged. The table therefore covers \(r=2\) without an omitted boundary case.
+The tables all scan **units to most significant digit**. Each entry \(z/c\) records output digit \(z\) and outgoing carry \(c\); the incoming carry comes from the preceding row, initially zero. For a row \(h^t\), each of the \(t\) columns repeats the displayed transition. Such a row may be empty; its incoming carry then passes unchanged. The table therefore covers \(r=2\) without an omitted boundary case.
 
 ### Transition W to V
 
@@ -303,9 +303,9 @@ Put \(t=r-2\). The exact symmetric column-sum blocks for \(W_r\), in scan order,
 | \(0\) | \(1/0\) |
 | \(1\) | \(1/0\) |
 
-Reading the output in reverse order gives \(V_1(r)\), with 没有 overflow.
+Reading the output in reverse order gives \(V_1(r)\), with no overflow.
 
-### V doubling, exact reset, 和 strict overshoot
+### V doubling, exact reset, and strict overshoot
 
 For arbitrary \(1\le a<b\), the exact column sums of \(V_a(r)\) are
 
@@ -330,7 +330,7 @@ The following table covers every regime. In the last column put \(\delta=2a-b\),
 | \(2a\) | \(2a/0\) | \(0/1\) | \((\delta+1)/1\) |
 | Extra leading digit | none | \(1\) | \(1\) |
 
-Thus \(T_b(V_a)=V_{2a}\) when \(2a<b\), whereas \(T_b(V_{b/2})=W'_r\). The strict-overshoot output, valid for every base 和 every \(b/2<a<b\), reads
+Thus \(T_b(V_a)=V_{2a}\) when \(2a<b\), whereas \(T_b(V_{b/2})=W'_r\). The strict-overshoot output, valid for every base and every \(b/2<a<b\), reads
 
 \[
 1(\delta+1)(\delta-1)h^{r-2}
@@ -359,7 +359,7 @@ Put \(s=r-1\). The column sums of \(W'_r\) are
 | \(0\) | \(1/0\) | \(1/0\) |
 | \(1\) | \(1/0\) | \(1/0\) |
 
-这 gives \(U_1\) for \(b\ge4\), 和 \(H\) for \(b=2\).
+This gives \(U_1\) for \(b\ge4\), and \(H\) for \(b=2\).
 
 ### U doubling, including the middle carry change
 
@@ -381,7 +381,7 @@ In the power-of-two orbit, a phase \(U_a\) satisfies either \(4a<b\) or \(4a=b\)
 | \(2a-1\) | \(2a/0\) | \(2a/0\) |
 | \(2a\) | \(2a/0\) | \(2a/0\) |
 
-The outputs are respectively \(U_{2a}\) 和 \(H\). 没有 overflow occurs.
+The outputs are respectively \(U_{2a}\) and \(H\). No overflow occurs.
 
 ### Final H reset
 
@@ -406,15 +406,15 @@ b,h,h^s,b-2,2h,b-2,h^s,h,b.
 
 Reading the output yields \(W_{r+1}\). The tables establish the entire cycle for all \(r\ge2\).
 
-## THEOREM O: exact obstruction to 这 reset recipe
+## THEOREM O: exact obstruction to this reset recipe
 
-现在 let \(b\ge2\) be arbitrary. Starting from \(W_r\), the orbit reaches \(V_1,V_2,V_4,\ldots\), until the first \(a=2^j\) with \(2a\ge b\). If \(2a=b\), the exact reset occurs. If \(2a>b\), formula (O) 有 second digit \(\delta+1\ge2\), whereas every \(W'_r\) 有 second digit 0. Therefore the unchanged first-overflow reset occurs **if 和 only if** \(b\) 是 power of two.
+Now let \(b\ge2\) be arbitrary. Starting from \(W_r\), the orbit reaches \(V_1,V_2,V_4,\ldots\), until the first \(a=2^j\) with \(2a\ge b\). If \(2a=b\), the exact reset occurs. If \(2a>b\), formula (O) has second digit \(\delta+1\ge2\), whereas every \(W'_r\) has second digit 0. Therefore the unchanged first-overflow reset occurs **if and only if** \(b\) is a power of two.
 
-For decimal, the successive parameters are \(a=1,2,4,8\). The last transition 有 \(\delta=6\), hence the second digit becomes 7. It cannot be the required reset. 这 theorem identifies the exact arithmetic hypothesis violated by base 10: the required equality \(2\cdot2^j=b\). It 不 assert that no later return can exist.
+For decimal, the successive parameters are \(a=1,2,4,8\). The last transition has \(\delta=6\), hence the second digit becomes 7. It cannot be the required reset. This theorem identifies the exact arithmetic hypothesis violated by base 10: the required equality \(2\cdot2^j=b\). It does not assert that no later return can exist.
 
 ## THEOREM C: explicit decimal counterexample
 
-The decimal specialization with \(r=2\) follows 这 exact integer sequence:
+The decimal specialization with \(r=2\) follows this exact integer sequence:
 
 ```text
 0 10998900
@@ -430,12 +430,12 @@ The decimal specialization with \(r=2\) follows 这 exact integer sequence:
 10 49985258994 (palindrome)
 ```
 
-Thus direct substitution of \(b=10\) into the starting family 不 supply an unconditional Lychrel construction. It would be false to infer that every longer-run specialization terminates: tests below 不 establish that.
+Thus direct substitution of \(b=10\) into the starting family does not supply an unconditional Lychrel construction. It would be false to infer that every longer-run specialization terminates: tests below do not establish that.
 
 
 ## THEOREM F: bounded critical coefficients in the saturated framework
 
-这 section concerns the exact definitions at repository snapshot `c6902ac6c366ce018e68a810f58b400dda07145a`, especially `Agent109.template`, `Phase`, 和 `norm_band` [R1], together with `LocalOK` 和 the actual-step invariant of the return checker [R2]. It establishes a representational obstruction; it makes no claim that all certificates are unsatisfiable.
+This section concerns the exact definitions at repository snapshot `c6902ac6c366ce018e68a810f58b400dda07145a`, especially `Agent109.template`, `Phase`, and `norm_band` [R1], together with `LocalOK` and the actual-step invariant of the return checker [R2]. It establishes a representational obstruction; it makes no claim that all certificates are unsatisfiable.
 
 For a coefficient word \(q\), let \(N_9(q)\) count its entries equal to \(9\). The repository's saturated shape is
 
@@ -443,7 +443,7 @@ For a coefficient word \(q\), let \(N_9(q)\) count its entries equal to \(9\). T
 Q(c,B,A,C,g,h)=B\,c^g\,A\,(18-c)^h\,C\,(18-c)^h\,A^R\,c^g\,B^R,
 \]
 
-with \(1\le c\le17\) 和 \(c\ne9\). Then
+with \(1\le c\le17\) and \(c\ne9\). Then
 
 \[
 \boxed{N_9(Q)=2N_9(B)+2N_9(A)+N_9(C)
@@ -451,7 +451,7 @@ with \(1\le c\le17\) 和 \(c\ne9\). Then
 \tag{F1}
 \]
 
-**Proof.** Each entry of either \(c\)-run differs from \(9\) by the phase hypothesis. Each entry of either \((18-c)\)-run differs from \(9\), 因为 \(18-c=9\) would imply \(c=9\). Thus the four variable runs 都 contribute zero to \(N_9\). Counts add under concatenation, 和 reversal preserves counts. The fixed blocks therefore give exactly the displayed sum. A count cannot exceed its block length, giving the inequality. 这 proves every case, including zero-length runs.
+**Proof.** Each entry of either \(c\)-run differs from \(9\) by the phase hypothesis. Each entry of either \((18-c)\)-run differs from \(9\), because \(18-c=9\) would imply \(c=9\). Thus the four variable runs all contribute zero to \(N_9\). Counts add under concatenation, and reversal preserves counts. The fixed blocks therefore give exactly the displayed sum. A count cannot exceed its block length, giving the inequality. This proves every case, including zero-length runs.
 
 For any finite nonempty set of permitted states, define
 
@@ -459,7 +459,7 @@ For any finite nonempty set of permitted states, define
 K_{\max}=\max_s\{2|B_s|+2|A_s|+|C_s|\}.
 \]
 
-Every coefficient word represented by those states 有 \(N_9\le K_{\max}\), independent of its run lengths, phase, or segmentation.
+Every coefficient word represented by those states has \(N_9\le K_{\max}\), independent of its run lengths, phase, or segmentation.
 
 Now consider any canonical decimal digit family
 
@@ -468,18 +468,18 @@ Z(n)=P\,x^n\,M\,y^n\,R,
 \qquad |P|=|R|,\quad x+y=9.
 \]
 
-Its reflected digit sums contain the 两个 bands \(9^n\), hence
+Its reflected digit sums contain the two bands \(9^n\), hence
 
 \[
 \boxed{N_9(\operatorname{pair}(Z(n)))\ge2n.}
 \tag{F2}
 \]
 
-**Proof.** Equal outer-block lengths align the left variable run exactly with the reversed right variable run. Each aligned pair sums to \(x+y=9\). The other variable run gives another disjoint block of \(n\) such columns. Their combined contribution is \(2n\); the fixed blocks can only add more. For \(2n>K_{\max}\), (F1) 和 (F2) contradict any proposed representation in that finite state set.
+**Proof.** Equal outer-block lengths align the left variable run exactly with the reversed right variable run. Each aligned pair sums to \(x+y=9\). The other variable run gives another disjoint block of \(n\) such columns. Their combined contribution is \(2n\); the fixed blocks can only add more. For \(2n>K_{\max}\), (F1) and (F2) contradict any proposed representation in that finite state set.
 
-Consequently, an actual orbit with an unbounded number of critical \(9\)-coefficients cannot remain in finitely many saturated states of 这 form. The growing critical-band mechanism reconstructed above would 有 exactly 这 obstruction in a decimal realization. Changing the state index or moving the segment boundaries 不 affect the count argument.
+Consequently, an actual orbit with an unbounded number of critical \(9\)-coefficients cannot remain in finitely many saturated states of this form. The growing critical-band mechanism reconstructed above would have exactly this obstruction in a decimal realization. Changing the state index or moving the segment boundaries does not affect the count argument.
 
-**Checker scope.** `LocalOK` requires `Phase s.c`. Its actual-step bridge represents the next actual pair word by the next listed state's template, so any orbit covered by the finite return certificate inherits the eventual bound above. The existential predecessor in the invariant 不 evade the argument: after an invariant step, the current integer supplies the predecessor 和 its actual pair word is represented. 这 excludes a particular mechanism from the present finite framework; other bounded-\(N_9\) mechanisms remain possible.
+**Checker scope.** `LocalOK` requires `Phase s.c`. Its actual-step bridge represents the next actual pair word by the next listed state's template, so any orbit covered by the finite return certificate inherits the eventual bound above. The existential predecessor in the invariant does not evade the argument: after an invariant step, the current integer supplies the predecessor and its actual pair word is represented. This excludes a particular mechanism from the present finite framework; other bounded-\(N_9\) mechanisms remain possible.
 
 ## THEOREM G: admitting coefficient 9 requires a different carry rule
 
@@ -489,7 +489,7 @@ The existing saturated-band formula resets the carry to `kOf x`, where `kOf 9 = 
 \operatorname{norm}([9],1)=([0],1),
 \]
 
-whereas the unrestricted existing conclusion would give \(([10],0)\). The first equality follows from \(9+1=0+10\cdot1\); the second follows by substituting \(x=9,m=0,e=1\) into the claimed saturated formula. Both the output digit 和 outgoing carry would be wrong.
+whereas the unrestricted existing conclusion would give \(([10],0)\). The first equality follows from \(9+1=0+10\cdot1\); the second follows by substituting \(x=9,m=0,e=1\) into the claimed saturated formula. Both the output digit and outgoing carry would be wrong.
 
 The correct critical branch, for \(e\in\{0,1\}\), is
 
@@ -499,33 +499,33 @@ The correct critical branch, for \(e\in\{0,1\}\), is
 \tag{G}
 \]
 
-**Proof.** For \(m=0\), the output block is empty 和 the carry stays \(e\). For a nonempty block, incoming \(0\) yields \(9+0=9+10\cdot0\); incoming \(1\) yields \(9+1=0+10\cdot1\). Each transition preserves its entering carry. Induction on the remaining columns proves the formula. 这两个 cases exhaust the binary carry domain.
+**Proof.** For \(m=0\), the output block is empty and the carry stays \(e\). For a nonempty block, incoming \(0\) yields \(9+0=9+10\cdot0\); incoming \(1\) yields \(9+1=0+10\cdot1\). Each transition preserves its entering carry. Induction on the remaining columns proves the formula. These two cases exhaust the binary carry domain.
 
 ## THEOREM H: the center condition in the sporadic mechanism
 
-In the insertion lemma, the 两个 emitted bulk digits are \(\ell=(b-1)(1-\beta)\) 和 \(r=(b-1)(1-\alpha)\). They remain complementary precisely when
+In the insertion lemma, the two emitted bulk digits are \(\ell=(b-1)(1-\beta)\) and \(r=(b-1)(1-\alpha)\). They remain complementary precisely when
 
 \[
 \ell+r=b-1\quad\Longleftrightarrow\quad\alpha+\beta=1.
 \]
 
-**Proof.** Their sum equals \((b-1)(2-\alpha-\beta)\). Since \(b-1>0\), equality to \(b-1\) is equivalent to the stated binary-carry equation. 这 proves all four possible carry pairs at once by an exact identity: \((0,0)\) yields \(2b-2\), \((0,1)\) yields \(b-1\), \((1,0)\) yields \(b-1\), 和 \((1,1)\) yields \(0\). Every listed sporadic transition satisfies the middle 两个 cases. A bounded regrouping of fixed blocks cannot alter the bulk digit in an arbitrarily long run.
+**Proof.** Their sum equals \((b-1)(2-\alpha-\beta)\). Since \(b-1>0\), equality to \(b-1\) is equivalent to the stated binary-carry equation. This proves all four possible carry pairs at once by an exact identity: \((0,0)\) yields \(2b-2\), \((0,1)\) yields \(b-1\), \((1,0)\) yields \(b-1\), and \((1,1)\) yields \(0\). Every listed sporadic transition satisfies the middle two cases. A bounded regrouping of fixed blocks cannot alter the bulk digit in an arbitrarily long run.
 
-Thus the finite center must send the particular carry arriving from the right band to the opposite carry for the left band. 这 condition, together with the endpoint blocks, overflow, 和 exact phase closure, isolates the mechanism. Its algebra 不 single out base 10.
+Thus the finite center must send the particular carry arriving from the right band to the opposite carry for the left band. This condition, together with the endpoint blocks, overflow, and exact phase closure, isolates the mechanism. Its algebra does not single out base 10.
 
 ## IDEA: what can be transferred to decimal
 
-The power-of-two proof needs the special equality \(b=2^{j+1}\). The sporadic proofs need a complete cycle of the finite block additions in the insertion lemma, with \(\alpha+\beta=1\), consistent overflow, growing runs, 和 a nonpalindrome witness at every phase. Base 10 satisfies the neutral-band identity; a decimal instance of the latter finite closure remains missing. The absence of a known instance supplies no impossibility theorem.
+The power-of-two proof needs the special equality \(b=2^{j+1}\). The sporadic proofs need a complete cycle of the finite block additions in the insertion lemma, with \(\alpha+\beta=1\), consistent overflow, growing runs, and a nonpalindrome witness at every phase. Base 10 satisfies the neutral-band identity; a decimal instance of the latter finite closure remains missing. The absence of a known instance supplies no impossibility theorem.
 
-A sound extension of the saturated checker would retain the actual incoming carry through each critical-\(9\) band, derive new fixed-block 和 re-folding transitions from that carry, 和 only then establish the enlarged return checker's soundness. Deleting `c != 9` alone cannot work, as Theorem G shows. 这是 an extension proposal; it 不是 completed formalization.
+A sound extension of the saturated checker would retain the actual incoming carry through each critical-\(9\) band, derive new fixed-block and re-folding transitions from that carry, and only then establish the enlarged return checker's soundness. Deleting `c != 9` alone cannot work, as Theorem G shows. This is an extension proposal; it is not a completed formalization.
 
 ## IDEA: base-20 source limitation
 
-The original author explicitly reports a growing base-20 word longer than 200 digits while withholding its digit string [S1]. Both opened reproductions preserve that omission [S2, S3]. Targeted searches found repetitions of 这 report, without an additional explicit witness. Therefore base 20 remains an unresolved reconstruction in 这 document: neither a seed, a return period, a carry table, nor a 1000-step verification is supplied. 这 是 limitation of the located evidence, not a disproof of the reported base-20 construction.
+The original author explicitly reports a growing base-20 word longer than 200 digits while withholding its digit string [S1]. Both opened reproductions preserve that omission [S2, S3]. Targeted searches found repetitions of this report, without an additional explicit witness. Therefore base 20 remains an unresolved reconstruction in this document: neither a seed, a return period, a carry table, nor a 1000-step verification is supplied. This is a limitation of the located evidence, not a disproof of the reported base-20 construction.
 
-## Numerical audit: reproducible code 和 actual output
+## Numerical audit: reproducible code and actual output
 
-The following single Python program contains all data needed for the displayed sporadic families, the regular-family checks, the decimal counterexample, 和 the critical-band check. It performs no search for seeds. Each addition is checked independently against integer evaluation. The infinite statements follow from the symbolic carry proofs; the finite run 是 transcription audit. The decimal output `None` means only that no palindrome appeared in the tested 1000 steps. The base-20 entry in the short branch sample checks a regular-family algebraic identity only; it 不是 base-20 Lychrel witness.
+The following single Python program contains all data needed for the displayed sporadic families, the regular-family checks, the decimal counterexample, and the critical-band check. It performs no search for seeds. Each addition is checked independently against integer evaluation. The infinite statements follow from the symbolic carry proofs; the finite run is a transcription audit. The decimal output `None` means only that no palindrome appeared in the tested 1000 steps. The base-20 entry in the short branch sample checks a regular-family algebraic identity only; it is not a base-20 Lychrel witness.
 
 Save the block as `verify_agent203.py`, then run `python3 verify_agent203.py`.
 
@@ -761,7 +761,7 @@ Z_j(n)=A_j x_j^n B_j y_j^n C_j,
 \qquad |A_j|=|C_j|,\quad \{x_j,y_j\}=\{0,9\},
 \]
 
-nonnegative integers \(\delta_j\), 和 a threshold \(n_*\), such that
+nonnegative integers \(\delta_j\), and a threshold \(n_*\), such that
 
 \[
 T_{10}(Z_j(n))=Z_{j+1\pmod m}(n+\delta_j)
@@ -771,15 +771,15 @@ T_{10}(Z_j(n))=Z_{j+1\pmod m}(n+\delta_j)
 
 with a fixed unequal reflected digit pair at every phase?
 
-The insertion lemma makes every proposed transition an explicit finite block/carry identity plus a run-regrouping identity. Theorem F shows why 这 exact question requires a critical-band extension beyond the current saturated phase domain. A positive instance would give some decimal Lychrel number by induction; a complete impossibility proof for 这 stated class would 也 be a precise result. Neither direction is established here. Recovering the omitted base-20 witness remains a separate source question.
+The insertion lemma makes every proposed transition an explicit finite block/carry identity plus a run-regrouping identity. Theorem F shows why this exact question requires a critical-band extension beyond the current saturated phase domain. A positive instance would give some decimal Lychrel number by induction; a complete impossibility proof for this stated class would also be a precise result. Neither direction is established here. Recovering the omitted base-20 witness remains a separate source question.
 
-## References opened 和 repository definitions inspected
+## References opened and repository definitions inspected
 
-- **[S1]** David Seal, original post, January 16, 1996, in [Numeric Palindromes, rec.puzzles](https://groups.google.com/g/rec.puzzles/c/QFHJ2AJq4gw). Primary record for the family announcements 和 explicit base-20 omission.
-- **[S2]** [David Seal's sporadic constructions, reproduced by MathPages](https://www.mathpages.com/home/dseal.htm). Contains the base-11, base-17, 和 base-26 seed templates 和 phase tables.
-- **[S3]** [Longer reproduction of Seal's post](https://www.p196.org/html/papers1.html). Contains the regular-family examples, author caveat, 和 the same base-20 omission.
+- **[S1]** David Seal, original post, January 16, 1996, in [Numeric Palindromes, rec.puzzles](https://groups.google.com/g/rec.puzzles/c/QFHJ2AJq4gw). Primary record for the family announcements and explicit base-20 omission.
+- **[S2]** [David Seal's sporadic constructions, reproduced by MathPages](https://www.mathpages.com/home/dseal.htm). Contains the base-11, base-17, and base-26 seed templates and phase tables.
+- **[S3]** [Longer reproduction of Seal's post](https://www.p196.org/html/papers1.html). Contains the regular-family examples, author caveat, and the same base-20 omission.
 - **[S4]** Kevin Brown, [Digit Reversal Sums Leading to Palindromes](https://www.mathpages.com/home/kmath004/kmath004.htm). Context for the power-of-two period; the proof here uses the explicit column arithmetic above.
 - **[R1]** [`TemplateStep.lean`, inspected snapshot](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/TemplateStep.lean). Definitions `template`, `Phase`, `norm`, `kOf`, `tOf`; the hypothesis of `norm_band`.
-- **[R2]** [`ReturnCertificate.lean`, inspected snapshot](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/ReturnCertificate.lean). Definitions `State`, `LocalOK`, `check`, 和 the actual-orbit invariant/step bridge.
+- **[R2]** [`ReturnCertificate.lean`, inspected snapshot](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/ReturnCertificate.lean). Definitions `State`, `LocalOK`, `check`, and the actual-orbit invariant/step bridge.
 
-The source digit templates are mathematical data. The carry proofs, complete case analysis, count obstruction, 和 numerical audits in 这 report reconstruct 和 check those data. Novelty remains unclaimed for the historical constructions or the elementary carry identities.
+The source digit templates are mathematical data. The carry proofs, complete case analysis, count obstruction, and numerical audits in this report reconstruct and check those data. Novelty remains unclaimed for the historical constructions or the elementary carry identities.

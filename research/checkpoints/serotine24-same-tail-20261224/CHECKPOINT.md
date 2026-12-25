@@ -22,7 +22,7 @@ All94 original repository dependency pairs match their historical accepted sourc
 
 ## Continuing work
 
-`EightBulkCompleteWidthBridge` also passed strict Lean4.19 compilation:3 endpoints in61.872 seconds, source2aacc33c/objectf523aa7a, using only propext/Quot.sound. Against original Geometry, equal source/target lengths reconstruct complete Accept from the exact prefix equation 和 final coefficient, retaining source bounds 和 BOTH original Boolean guards. Official same-object replay 和 imported audit remain pending. Resume only missing verification stages, using successful source/object receipts unchanged.
+`EightBulkCompleteWidthBridge` also passed strict Lean4.19 compilation:3 endpoints in61.872 seconds, source2aacc33c/objectf523aa7a, using only propext/Quot.sound. Against original Geometry, equal source/target lengths reconstruct complete Accept from the exact prefix equation and final coefficient, retaining source bounds and BOTH original Boolean guards. Official same-object replay and imported audit remain pending. Resume only missing verification stages, using successful source/object receipts unchanged.
 
 Central claim: https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8042072050
 Original question: https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8041721365
@@ -33,4 +33,4 @@ New sources remain excluded from the active verified tree. No conjecture verdict
 
 ## Snapshot storage
 
-Every saved Lean source, including failed 和 audit snapshots, uses `.lean.txt` to keep this checkpoint outside active source discovery. Restore the `.lean` suffix only inside an isolated reproduction directory before compilation. Historical commands 和 original dependency paths in receipts remain unchanged. `new-target-objects.zip` preserves all four exact new objects; `OBJECTS.json` binds their source/object hashes without claiming a completed verification gate.
+Every saved Lean source, including failed and audit snapshots, uses `.lean.txt` to keep this checkpoint outside active source discovery. Restore the `.lean` suffix only inside an isolated reproduction directory before compilation. Historical commands and original dependency paths in receipts remain unchanged. `new-target-objects.zip` preserves all four exact new objects; `OBJECTS.json` binds their source/object hashes without claiming a completed verification gate.

@@ -1,14 +1,14 @@
 # Accepted local-four proof evidence
 
-Frozen selection: 133 accepted targets, 133 printed endpoint inventories, three exact native report snapshots. Every selected target completed strict compilation 和 official replay of the same object with native exit 0/0. Publication rechecks retained evidence without new Lean compilation, kernel replay, finite evaluation, or search.
+Frozen selection: 133 accepted targets, 133 printed endpoint inventories, three exact native report snapshots. Every selected target completed strict compilation and official replay of the same object with native exit 0/0. Publication rechecks retained evidence without new Lean compilation, kernel replay, finite evaluation, or search.
 
 ## Mathematical scope
 
-`RightPrefixFourLocalCutData` establishes the conditional five-state local-path implication. Gate33 discharges 95 finite cover slices, five cover assemblies, 26 left-inner source slices, four physical-edge checks, 和 the root-choice check. The namespace-corrected Gate36 application combines these accepted prerequisites with original `Right228 R 0`, width at least five for every row, 和 the explicit complete `RankChecked3 rank incoming` premise.
+`RightPrefixFourLocalCutData` establishes the conditional five-state local-path implication. Gate33 discharges 95 finite cover slices, five cover assemblies, 26 left-inner source slices, four physical-edge checks, and the root-choice check. The namespace-corrected Gate36 application combines these accepted prerequisites with original `Right228 R 0`, width at least five for every row, and the explicit complete `RankChecked3 rank incoming` premise.
 
 Under those premises, the first two coefficients of row 0 cannot be `(2,5)`, `(2,7)`, or `(4,14)`. The physical chain uses the actual edges `226 → 227 → 0 → 1 → 2`, including the original closing edge. Independent rows remain independent.
 
-The complete global rank premise remains explicit. The selection does not establish all105 rank kinds, an unconditional exclusion of those pairs, a cap witness, or a resolution of P196. Later local-rank replacements 和 unfinished gates remain outside this frozen selection.
+The complete global rank premise remains explicit. The selection does not establish all105 rank kinds, an unconditional exclusion of those pairs, a cap witness, or a resolution of P196. Later local-rank replacements and unfinished gates remain outside this frozen selection.
 
 ## Exact native selection
 
@@ -20,7 +20,7 @@ The complete global rank premise remains explicit. The selection does not establ
 
 ## Preserved unsuccessful history
 
-- Gate30 attempt01: the exact failed Data source, report, native receipt, log, manifest, 和 launch records remain in the historical ZIP. The repaired Data source has a distinct accepted receipt.
+- Gate30 attempt01: the exact failed Data source, report, native receipt, log, manifest, and launch records remain in the historical ZIP. The repaired Data source has a distinct accepted receipt.
 - Gate30 selected container: Data completed native0/0; the following original Cover000 compilation returned−9 with an empty log. Its cause remains unobserved. No Cover000 object or replay from that attempt is accepted; later targets were unattempted.
 - Gate33: 131 selected targets completed native0/0. The old conditional Application then failed strict compilation because `bounded` was not in scope. Its log includes elaboration recovery output; that failed source/object is not accepted.
 - Gate36: adding the required existing namespace opening preserved the theorem statement. The repaired Application completed native0/0 with its own source/object/report/receipt/log bindings.
@@ -163,8 +163,8 @@ The complete global rank premise remains explicit. The selection does not establ
 | `RightPrefixFourLocalCutRootChoice` | finite_local_edge_or_root_table | 1 | [RightPrefixFourLocalCutRootChoice.lean.txt](sources/RightPrefixFourLocalCutRootChoice.lean.txt) |
 | `RightPrefixFourLocalCutApplication` | conditional_original_Right228_application | 1 | [RightPrefixFourLocalCutApplication.lean.txt](sources/RightPrefixFourLocalCutApplication.lean.txt) |
 
-## Retention 和 review
+## Retention and review
 
-Text snapshots use `.lean.txt`; exact native `.lean` 和 `.olean` bytes remain archival ZIP members. They are not active build additions. The three evidence snapshots share compact archive maps, with every selected target bound separately. Each ZIP has at most128 members; each complete snapshot has at most8 MiB of raw members. Gate33 uses six parts without increasing either per-part or aggregate limits.
+Text snapshots use `.lean.txt`; exact native `.lean` and `.olean` bytes remain archival ZIP members. They are not active build additions. The three evidence snapshots share compact archive maps, with every selected target bound separately. Each ZIP has at most128 members; each complete snapshot has at most8 MiB of raw members. Gate33 uses six parts without increasing either per-part or aggregate limits.
 
-[RETENTION.json](RETENTION.json) identifies the original Library carriers 和 exact prior import archives. The publication helper checks all requested source bytes, every attempted target receipt/log, selected objects, endpoint inventories, independent actual reviews, 和 dependencies. Gate30/33 retain their failed-container status. Existing canonical source trees, registries, shared tools, workflows, 和 validation rules remain unchanged.
+[RETENTION.json](RETENTION.json) identifies the original Library carriers and exact prior import archives. The publication helper checks all requested source bytes, every attempted target receipt/log, selected objects, endpoint inventories, independent actual reviews, and dependencies. Gate30/33 retain their failed-container status. Existing canonical source trees, registries, shared tools, workflows, and validation rules remain unchanged.
