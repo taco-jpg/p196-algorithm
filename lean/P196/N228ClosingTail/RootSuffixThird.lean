@@ -156,7 +156,8 @@ private theorem suffix3_middle_tail_ten (G Q3 Q4 Q5 : List Nat) (v : Nat)
     v=4 ∨ (v=9 ∧ exitCarry G 0=0) ∨ v=13 := by
   have bv : v≤18 := h2.1 v (by simp)
   have bG : bounded G := fun x hx => h2.1 x (by simp [hx])
-  have bGv : bounded (G++[v]) := fun x hx => h2.1 x (by simp [hx])
+  have bGv : bounded (G++[v]) := fun x hx =>
+    h2.1 x (List.mem_append.mpr (Or.inl hx))
   have hp := exit_bound G 0 (by decide) bG
   have hk := exit_bound (G++[v]) 0 (by decide) bGv
   have hmod : (10+exitCarry (G++[v]) 0)%10=exitCarry (G++[v]) 0 := by omega
@@ -208,7 +209,8 @@ private theorem suffix3_next_four_tail (D Q2 Q3 Q4 Q5 : List Nat) (r : Nat)
     (h2 : Accept f2 Q2 Q3) (h3 : Accept f3 Q3 Q4)
     (h4 : Accept f4 Q4 Q5) :
     r=2 ∨ r=4 ∨ r=6 := by
-  have bDr : bounded (D++[r]) := fun x hx => h1.1 x (by simp [hx])
+  have bDr : bounded (D++[r]) := fun x hx =>
+    h1.1 x (List.mem_append.mpr (Or.inl hx))
   have bD : bounded D := fun x hx => h1.1 x (by simp [hx])
   have hc := exit_bound (D++[r]) 1 (by decide) bDr
   have hj := exit_bound D 1 (by decide) bD
@@ -257,8 +259,10 @@ private theorem suffix3_first_five (A Q1 Q2 Q3 Q4 Q5 : List Nat) (d u : Nat)
     d=1 ∨ d=3 ∨ d=5 ∨ d=10 ∨ d=12 ∨ d=14 := by
   have bd : d≤18 := h0.1 d (by simp)
   have bA : bounded A := fun x hx => h0.1 x (by simp [hx])
-  have bD : bounded (A++[d]) := fun x hx => h0.1 x (by simp [hx])
-  have bDu : bounded ((A++[d])++[u]) := fun x hx => h0.1 x (by simp [hx])
+  have bD : bounded (A++[d]) := fun x hx =>
+    h0.1 x (List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inl hx))))
+  have bDu : bounded ((A++[d])++[u]) := fun x hx =>
+    h0.1 x (List.mem_append.mpr (Or.inl hx))
   have hp := exit_bound A 1 (by decide) bA
   have hk := exit_bound (A++[d]) 1 (by decide) bD
   have ht := exit_bound ((A++[d])++[u]) 1 (by decide) bDu
