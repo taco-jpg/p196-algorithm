@@ -187,6 +187,17 @@ def read_selected(zf, inventory, prefix, index, config):
         require(isinstance(row, dict) and re.fullmatch(r"[0-9a-f]{64}", row.get("sha256", ""))
                 and type(row.get("bytes")) is int and 0 <= row["bytes"] <= MAX_FILE,
                 "ARTIFACT_INDEX_RECORD")
+    unindexed_inputs = config["unindexed_input_members"]
+    require(unindexed_inputs == {
+        "input/reports/research/AAECRightPhaseEightContinuationsHosted/history/attempt01/ARTIFACT_INDEX.json": {
+            "sha256": "44fadd93ad595afe3c79d71496d62469a077f2007e215b64cacd6fce5c3d04b7", "bytes": 20442
+        }
+    }, "UNINDEXED_INPUT_SCOPE")
+    for relative, expected in unindexed_inputs.items():
+        require(relative in config["required_members"]
+                and config["input_pins"].get(relative) == expected
+                and relative not in files,
+                "UNINDEXED_INPUT_SOURCE_PIN_OR_INDEX:" + relative)
     selected = {}
     missing = []
     total = 0
@@ -201,9 +212,13 @@ def read_selected(zf, inventory, prefix, index, config):
         require(total <= MAX_SELECTED, "SELECTED_BYTES_BOUND")
         require(len(raw) == inventory[name].file_size, "SELECTED_MEMBER_LENGTH")
         if relative != "ARTIFACT_INDEX.json":
-            expected = files.get(relative)
+            expected = (unindexed_inputs[relative] if relative in unindexed_inputs
+                        else files.get(relative))
+            if relative in unindexed_inputs:
+                require(stat.S_ISREG(inventory[name].external_attr >> 16),
+                        "UNINDEXED_INPUT_NOT_REGULAR:" + relative)
             require(expected is not None and len(raw) == expected["bytes"]
-                    and digest(raw) == expected["sha256"], "INDEX_MEMBER_IDENTITY")
+                    and digest(raw) == expected["sha256"], "INDEX_MEMBER_IDENTITY:" + relative)
         selected[relative] = raw
     require(set(config["required_members"]) <= set(selected), "REQUIRED_MEMBER_ABSENT")
     for relative, expected in config["input_pins"].items():
@@ -416,6 +431,7 @@ def main():
         "downloaded_zip": archive_identity,
         "artifact_member_prefix": prefix,
         "external_zip_members": sorted(config["external_members"]),
+        "unindexed_original_input_members": sorted(config["unindexed_input_members"]),
         "artifact_index_sha256": digest(index_raw),
         "exporter_sha256": own_sha,
         "export_config_sha256": digest(config_raw),
