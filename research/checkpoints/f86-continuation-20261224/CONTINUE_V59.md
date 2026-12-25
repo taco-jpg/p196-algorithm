@@ -1,0 +1,3 @@
+# P196 V59 continuous recovery
+
+P196 UNDECIDED. STATE.json latest_v59 supersedes V58 status. Row129 actual7/7/1 accepted with complete originals. Scalar repair1 run51734759374/job159931729616 is active once; uniform solely collects. Row128 complete13/10 source is independently reviewed and uncompiled; cap prepares its separate gate on genuine352/raw244 inputs and exact116 closure. A detached exact e24 source-tree base may be materialized from the existing original bundle without main/ref changes. HeadForward213 awaits genuine Scalar acceptance. Keep all failures and ownership; continue mathematical work.
