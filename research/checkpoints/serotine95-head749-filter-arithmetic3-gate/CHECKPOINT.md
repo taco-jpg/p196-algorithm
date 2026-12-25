@@ -1,11 +1,17 @@
-# Inactive Head749 scalar / finite34 arithmetic cohort
+# Scalar tactic-only retry preparation
 
-This packet prepares two existing, independently reviewed source modules and their three full imported endpoints for six strict native stages. It executes no native stage during preparation. The original seven-module import context is retained exactly, including six project modules unused directly by these two targets. RunAncestry retains its original compiled-cache provenance; it is not assigned new standalone acceptance.
+Status: UNFROZEN; native verification pending. Root control review, optional current peer review, activation BASE, new run, and new objects are null.
 
-The original source and expanded audit bytes at 673bcc1382bd4cac4e66d4f41023bf9f8de07cb4 and a20234c11bcc26421adab1a6808f1c58096f0cb1 are unchanged. The scalar review uses its actual reviewer-authored metadata successor e55265b95a574242f68f7a482cd9ab6d778d5569; its original 45 findings are unchanged. The finite source uses root's genuine e27713262e0c50b6391d1a132cddb8c791b46095 review.
+The exact runtime-input snapshot is 5e06c8070d86f5e335612db14273414ea6a99e86, on research/serotine140-head749-scalar-tactic-retry-20261224, based on 993d8fc2b7b59c08f0dd8ff626b99e8e28ac8b6f. The fixed scope remains two modules, three endpoints, six strict stages, and seven restored original imports.
 
-The baseline is the immutable 51155da69804ec56c2801c2683727ee9999b4e63 Head749 packet. CONTROL_DELTA.json contains all 27 controller and 7 workflow substitutions, full forward/inverse bindings and metadata field differences. The strict stage body, original object restoration, runtime restoration, official checker, process controls and resource limits are unchanged. The sole dependency-handling extension is root-authorized: genuine `import Std` binds the fixed restored runtime `Std.olean` hash and path, preserving the old/new project branches and performing no Std build or replay.
+The scalar source is the genuine repaired pair 9c4fd23ad0d188e88d04f79f9be2c8e136efe066; source5425 bytes, audit1378 bytes. Its authentic independent source/API review is 20b90e95c13af1ef61acb9562303b94b65e8ebf0, with49 fresh checks and8 findings. The only proof change from the failed source removes two redundant `; rfl` fragments. Both public proof bodies and the full imported audit are unchanged. Finite34 remains the exact original a202 source/audit/review triple and was unattempted in the original failed run.
 
-The complete 59-leaf original custody contract is retained through exact original Git objects. Its historical source/audit/review copies are unselected and have no native credit in this new packet. The four previous Head749 targets and all pending physical/actual196 wrappers are absent from the target list. The original 419-check and 114-check control reviews are historical provenance, not approval of this new cohort.
+The controller differs from the actual failed-attempt baseline by one64-character target-descriptor hash. All26 top-level callable/class spans and all7 NativeGate methods are byte-identical. The workflow, strict flags,1CPU/8GiB/1200-second controls, official same-object checker, original restoration routines, and authorized Std-object binding remain unchanged.
 
-Scope is UNFROZEN. Source snapshot, activation BASE, root/peer control review and native results remain null. Only the separate preparation branch is written. No active workflow, root-owned branch, accepted proof, artifact payload or original intake validator is touched. Root retains native activation authority.
+The current target descriptor is 5bc87f32ed01172554a5b4e3e9295801b16721dee201b7edce50efcd99764bc4. All59 original grafts and three original archive blobs are inherited unchanged. No artifact payload was downloaded, no original validator or accepted proof was rerun, and no native command was executed during preparation.
+
+The complete original run51813272164 failure remains inherited, with zero accepted targets and zero target objects. Old root/peer control reports are historical only. Current truthful provenance and every exact controller/scope/manifest delta are in TACTIC_REPAIR_CONTROL_DELTA.json, TACTIC_RETRY_STATIC_CHECKS.json, and the current preparation manifest.
+
+The existing target_sources_unchanged/source_audit_changed/source_or_audit_edited booleans mean exact, unedited gate copies of the currently authenticated source and audit origins. They do not deny the separately documented 10-byte correction from the failed673bcc source to repaired9c4 source.
+
+Root owns final control review, fresh transport/ancestry checks, freeze, and activation. No workflow or root-owned ref was changed by this preparation.
