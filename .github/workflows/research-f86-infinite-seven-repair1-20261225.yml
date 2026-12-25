@@ -1,0 +1,241 @@
+name: Original infinite-cap source with separately accepted imports
+on:
+  push:
+    branches: [research/f86-infinite-seven-repair1-20261225]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research/f86-infinite-seven-repair1-20261225
+  cancel-in-progress: false
+jobs:
+  verify_infinite7:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require activation and pin every runtime file before imports
+        id: activation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib,json,os,stat,subprocess,sys,traceback
+          from pathlib import Path
+          repo=Path.cwd().resolve()
+          config_path=repo/"research/checkpoints/f86-infinite7-new-carrier-host-20261225/ACTIVATION.json"
+          config=json.loads(config_path.read_bytes())
+          out=Path("/tmp/f86-infinite-seven-repair1-20261225")
+          runtime=repo/"research/checkpoints/f86-infinite7-new-carrier-intake-20261225/runtime"
+          expected=json.loads("{\"control.py\":{\"sha256\":\"bf622efa712a9a0ab1cec04f1a8712fb63bcdd9e71ee7e00971779c837bd5eaa\",\"bytes\":25138},\"cache_import.py\":{\"sha256\":\"0a370c8e3c83aaa7388dc5a825cd4baa343a71940dd775b8d3ac89c1e8111ee0\",\"bytes\":17665},\"fresh11_imports.py\":{\"sha256\":\"a4df37c63eec755e93cb01afed3df0d0d03198a9d7d1da44de523f9d41cfe0d8\",\"bytes\":27854},\"process_capture.py\":{\"sha256\":\"d9d3137691f6b2a1832665cfddc2d62664269078920bd991affb677177b46bb0\",\"bytes\":5864},\"preserve_accepted_objects.py\":{\"sha256\":\"d6fdb55a0441c261b8201f58bc2405c9086ec4093faaa0aa09a33ea8e2363fea\",\"bytes\":14063}}")
+          def pin_runtime():
+              assert runtime.is_dir() and not runtime.is_symlink()
+              observed=set()
+              for p in runtime.rglob("*"):
+                  assert not p.is_symlink()
+                  assert p.is_file(), "Unexpected runtime directory or bytecode"
+                  observed.add(p.relative_to(runtime).as_posix())
+              assert observed==set(expected), "Unexpected runtime module or bytecode"
+              for rel,pin in expected.items():
+                  p=runtime/rel;b=p.read_bytes()
+                  assert stat.S_IMODE(p.stat().st_mode)==0o644
+                  assert len(b)==pin["bytes"] and hashlib.sha256(b).hexdigest()==pin["sha256"]
+          pin_runtime()
+          assert config["ready"] is True and config["upstream"]["ready"] is True
+          n=config["upstream"]["new_fresh11_carrier"]
+          assert n["ready"] is True
+          assert config["repository"]==os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
+          assert os.environ["GITHUB_EVENT_NAME"]=="push" and os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          assert os.environ["GITHUB_REF"]=="refs/heads/"+config["branch"]
+          assert config["branch"]=="research/f86-infinite-seven-repair1-20261225"
+          head=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          assert head==os.environ["GITHUB_SHA"]
+          assert subprocess.check_output(["git","show","-s","--format=%P",head],text=True).strip()==config["source_equivalent_base"]
+          assert config["source_equivalent_base"]=="2330d30ef6ed6e7baf95035ad86601f364eaec0b"
+          assert n["carrier_directory"]==str(out/"new11/fresh11_objects")
+          assert not out.exists() and not out.is_symlink()
+          out.mkdir(parents=True)
+          intent={"status":"INTENT_BEFORE_TWO_ORIGINAL_ARTIFACT_DOWNLOADS","source_commit":head,"run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":1,"configuration_sha256":hashlib.sha256(config_path.read_bytes()).hexdigest(),"runtime_pins_checked_before_import":expected,"ready":True,"new_source_compilation":False}
+          (out/"HOST_INPUT_INTENT.json").write_text(json.dumps(intent,sort_keys=True,indent=2)+"\n")
+          a=config["upstream"]["artifact"]
+          assert a["id"]==17815636656 and a["run_id"]==51701920970
+          assert n["authority"]["artifact_id"]==17813352859 and n["authority"]["run_id"]=="51698084399"
+          with open(os.environ["GITHUB_OUTPUT"],"a") as h:
+              h.write("physical_artifact_id="+str(a["id"])+"\n")
+              h.write("physical_run_id="+str(a["run_id"])+"\n")
+              h.write("new11_artifact_id="+str(n["authority"]["artifact_id"])+"\n")
+              h.write("new11_run_id="+str(n["authority"]["run_id"])+"\n")
+          PY
+      - name: Download the exact accepted physical export
+        uses: actions/download-artifact@v4
+        with:
+          repository: taco-jpg/p196-algorithm
+          artifact-ids: ${{ steps.activation.outputs.physical_artifact_id }}
+          run-id: ${{ steps.activation.outputs.physical_run_id }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: /tmp/f86-infinite-seven-repair1-20261225/physical
+      - name: Download the separate genuine NEW11 artifact
+        uses: actions/download-artifact@v4
+        with:
+          repository: taco-jpg/p196-algorithm
+          artifact-ids: ${{ steps.activation.outputs.new11_artifact_id }}
+          run-id: ${{ steps.activation.outputs.new11_run_id }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: /tmp/f86-infinite-seven-repair1-20261225/new11
+      - name: Bind completed NEW11 metadata and preserve the original input inventory
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib,json,os,stat,subprocess,sys,traceback
+          from pathlib import Path
+          repo=Path.cwd().resolve()
+          config_path=repo/"research/checkpoints/f86-infinite7-new-carrier-host-20261225/ACTIVATION.json"
+          config=json.loads(config_path.read_bytes())
+          out=Path("/tmp/f86-infinite-seven-repair1-20261225")
+          runtime=repo/"research/checkpoints/f86-infinite7-new-carrier-intake-20261225/runtime"
+          expected=json.loads("{\"control.py\":{\"sha256\":\"bf622efa712a9a0ab1cec04f1a8712fb63bcdd9e71ee7e00971779c837bd5eaa\",\"bytes\":25138},\"cache_import.py\":{\"sha256\":\"0a370c8e3c83aaa7388dc5a825cd4baa343a71940dd775b8d3ac89c1e8111ee0\",\"bytes\":17665},\"fresh11_imports.py\":{\"sha256\":\"a4df37c63eec755e93cb01afed3df0d0d03198a9d7d1da44de523f9d41cfe0d8\",\"bytes\":27854},\"process_capture.py\":{\"sha256\":\"d9d3137691f6b2a1832665cfddc2d62664269078920bd991affb677177b46bb0\",\"bytes\":5864},\"preserve_accepted_objects.py\":{\"sha256\":\"d6fdb55a0441c261b8201f58bc2405c9086ec4093faaa0aa09a33ea8e2363fea\",\"bytes\":14063}}")
+          def pin_runtime():
+              assert runtime.is_dir() and not runtime.is_symlink()
+              observed=set()
+              for p in runtime.rglob("*"):
+                  assert not p.is_symlink()
+                  assert p.is_file(), "Unexpected runtime directory or bytecode"
+                  observed.add(p.relative_to(runtime).as_posix())
+              assert observed==set(expected), "Unexpected runtime module or bytecode"
+              for rel,pin in expected.items():
+                  p=runtime/rel;b=p.read_bytes()
+                  assert stat.S_IMODE(p.stat().st_mode)==0o644
+                  assert len(b)==pin["bytes"] and hashlib.sha256(b).hexdigest()==pin["sha256"]
+          pin_runtime()
+          intent=json.loads((out/"HOST_INPUT_INTENT.json").read_bytes())
+          assert intent["configuration_sha256"]==hashlib.sha256(config_path.read_bytes()).hexdigest()
+          head=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          assert head==intent["source_commit"]==os.environ["GITHUB_SHA"]
+          sys.path.insert(0,str(runtime))
+          from process_capture import run_once
+          def inventory(folder):
+              assert folder.is_dir() and not folder.is_symlink()
+              rows={}
+              for p in sorted(folder.rglob("*")):
+                  assert not p.is_symlink(), "Symlink in original NEW11 artifact"
+                  if p.is_file():
+                      b=p.read_bytes()
+                      rows[p.relative_to(folder).as_posix()]={"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"mode":stat.S_IMODE(p.stat().st_mode)}
+              assert rows, "Empty original NEW11 artifact"
+              return rows
+          try:
+              for name,endpoint in (("artifact","repos/taco-jpg/p196-algorithm/actions/artifacts/17813352859"),("run","repos/taco-jpg/p196-algorithm/actions/runs/51698084399")):
+                  run_once(["gh","api",endpoint],repo,out/"host_new11_metadata"/name,"read_new11_"+name,head,120)
+              artifact=json.loads((out/"host_new11_metadata/artifact/output.log").read_bytes())
+              run=json.loads((out/"host_new11_metadata/run/output.log").read_bytes())
+              assert artifact["id"]==17813352859 and artifact["name"]=="f86-original-eleven-fresh-51698084399-1"
+              assert artifact["size_in_bytes"]==7230923 and artifact["digest"]=="sha256:7b0aec7d4ec87336c08595f40355912fdadff764091111600338036552d42435"
+              assert artifact["expired"] is False
+              assert artifact["workflow_run"]["id"]==run["id"]==51698084399
+              assert artifact["workflow_run"]["head_sha"]==run["head_sha"]=="8ae51798d37a8c2b3261a51d70632739a2b610d5"
+              assert run["status"]=="completed" and run["conclusion"]=="success" and run["run_attempt"]==1 and run["event"]=="push"
+              rows=inventory(out/"new11")
+              (out/"NEW11_ARTIFACT_BEFORE.json").write_text(json.dumps({"status":"ORIGINAL_NEW11_METADATA_AUTHENTICATED_CONTENT_VALIDATION_REMAINS_WITH_REVIEWED_HELPER","files":rows,"artifact":artifact,"run_id":run["id"],"source_commit":run["head_sha"],"compressed_zip_digest_independently_checked_by_this_inline_step":False,"new_consumer_acceptance":False},sort_keys=True,indent=2)+"\n")
+          except BaseException as exc:
+              (out/"HOST_NEW11_AUTH_FAILURE.json").write_text(json.dumps({"status":"ACTUAL_NEW11_INPUT_AUTHENTICATION_FAILURE","type":type(exc).__name__,"error":str(exc),"traceback":traceback.format_exc(),"retry_authorized":False},sort_keys=True,indent=2)+"\n")
+              raise
+          PY
+      - name: Install only the pinned Lean toolchain manager
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Run the unchanged official changed gate for the seven endpoints once
+        timeout-minutes: 345
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib,json,os,stat,subprocess,sys,traceback
+          from pathlib import Path
+          repo=Path.cwd().resolve()
+          config_path=repo/"research/checkpoints/f86-infinite7-new-carrier-host-20261225/ACTIVATION.json"
+          config=json.loads(config_path.read_bytes())
+          out=Path("/tmp/f86-infinite-seven-repair1-20261225")
+          runtime=repo/"research/checkpoints/f86-infinite7-new-carrier-intake-20261225/runtime"
+          expected=json.loads("{\"control.py\":{\"sha256\":\"bf622efa712a9a0ab1cec04f1a8712fb63bcdd9e71ee7e00971779c837bd5eaa\",\"bytes\":25138},\"cache_import.py\":{\"sha256\":\"0a370c8e3c83aaa7388dc5a825cd4baa343a71940dd775b8d3ac89c1e8111ee0\",\"bytes\":17665},\"fresh11_imports.py\":{\"sha256\":\"a4df37c63eec755e93cb01afed3df0d0d03198a9d7d1da44de523f9d41cfe0d8\",\"bytes\":27854},\"process_capture.py\":{\"sha256\":\"d9d3137691f6b2a1832665cfddc2d62664269078920bd991affb677177b46bb0\",\"bytes\":5864},\"preserve_accepted_objects.py\":{\"sha256\":\"d6fdb55a0441c261b8201f58bc2405c9086ec4093faaa0aa09a33ea8e2363fea\",\"bytes\":14063}}")
+          def pin_runtime():
+              assert runtime.is_dir() and not runtime.is_symlink()
+              observed=set()
+              for p in runtime.rglob("*"):
+                  assert not p.is_symlink()
+                  assert p.is_file(), "Unexpected runtime directory or bytecode"
+                  observed.add(p.relative_to(runtime).as_posix())
+              assert observed==set(expected), "Unexpected runtime module or bytecode"
+              for rel,pin in expected.items():
+                  p=runtime/rel;b=p.read_bytes()
+                  assert stat.S_IMODE(p.stat().st_mode)==0o644
+                  assert len(b)==pin["bytes"] and hashlib.sha256(b).hexdigest()==pin["sha256"]
+          pin_runtime()
+          intent=json.loads((out/"HOST_INPUT_INTENT.json").read_bytes())
+          assert intent["configuration_sha256"]==hashlib.sha256(config_path.read_bytes()).hexdigest()
+          assert intent["source_commit"]==os.environ["GITHUB_SHA"]
+          assert (out/"NEW11_ARTIFACT_BEFORE.json").is_file()
+          PY
+          python3 -B research/checkpoints/f86-infinite7-new-carrier-intake-20261225/runtime/control.py \
+            research/checkpoints/f86-infinite7-new-carrier-host-20261225/ACTIVATION.json /tmp/f86-infinite-seven-repair1-20261225/physical /tmp/f86-infinite-seven-repair1-20261225 \
+            2>&1 | tee "/tmp/f86-infinite-seven-repair1-20261225/controller.log"
+      - name: Preserve NEW11 immutability even after a controller failure
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib,json,os,stat,traceback
+          from pathlib import Path
+          out=Path("/tmp/f86-infinite-seven-repair1-20261225")
+          if not (out/"HOST_INPUT_INTENT.json").is_file():
+              print("No authenticated host intent; controller was not authorized.")
+              raise SystemExit(0)
+          intent=json.loads((out/"HOST_INPUT_INTENT.json").read_bytes())
+          assert intent["source_commit"]==os.environ["GITHUB_SHA"] and intent["run_id"]==os.environ["GITHUB_RUN_ID"]
+          def inventory(folder):
+              assert folder.is_dir() and not folder.is_symlink()
+              rows={}
+              for p in sorted(folder.rglob("*")):
+                  assert not p.is_symlink(), "Symlink in original NEW11 artifact"
+                  if p.is_file():
+                      b=p.read_bytes()
+                      rows[p.relative_to(folder).as_posix()]={"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"mode":stat.S_IMODE(p.stat().st_mode)}
+              assert rows, "Empty original NEW11 artifact"
+              return rows
+          before=out/"NEW11_ARTIFACT_BEFORE.json"
+          if not before.is_file():
+              (out/"NEW11_ARTIFACT_AFTER.json").write_text(json.dumps({"status":"NOT_REACHED_NO_AUTHENTICATED_NEW11_PREIMAGE","new_consumer_acceptance":False},sort_keys=True,indent=2)+"\n")
+          else:
+              try:
+                  original=json.loads(before.read_bytes())["files"]
+                  current=inventory(out/"new11")
+                  receipt={"status":"ORIGINAL_NEW11_BYTES_AND_MODES_UNCHANGED" if current==original else "ORIGINAL_NEW11_CHANGED","files":current,"unchanged":current==original,"new_consumer_acceptance":False}
+                  (out/"NEW11_ARTIFACT_AFTER.json").write_text(json.dumps(receipt,sort_keys=True,indent=2)+"\n")
+                  assert current==original, "Original NEW11 artifact changed"
+              except BaseException as exc:
+                  (out/"HOST_NEW11_PRESERVATION_FAILURE.json").write_text(json.dumps({"status":"ACTUAL_NEW11_PRESERVATION_FAILURE","type":type(exc).__name__,"error":str(exc),"traceback":traceback.format_exc(),"retry_authorized":False},sort_keys=True,indent=2)+"\n")
+                  raise
+          PY
+      - name: Preserve both original artifacts and every actual outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-infinite-seven-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/f86-infinite-seven-repair1-20261225/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 1
