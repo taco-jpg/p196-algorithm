@@ -1,0 +1,121 @@
+{
+  "schema": "p196-low-six-zero-source03-complete-delta.v1",
+  "status": "EXACT_FORWARD_AND_POSITIONAL_REVERSE_PASS_SOURCE_ONLY",
+  "generator": {
+    "schema": "p196-low-six-zero-factored-generator-delta.v1",
+    "status": "EXACT_FORWARD_REVERSE_SOURCE_ONLY",
+    "before": {
+      "blob": "58b652c9710b12f5d7c357972cd0f7c6cc198701",
+      "sha256": "ac615f86107f3685cc427a714729e886ea73f0e4f74d2c362614f9b927816ff8",
+      "bytes": 35576
+    },
+    "after": {
+      "blob": "7df8446fc966ed5fd65c61b936cb6a10e9b67552",
+      "sha256": "8df3e59f9f574a8a096ac76fe3544bf1d3584dd994ede33dbfa3d11b9f7f4800",
+      "bytes": 41410
+    },
+    "edits": [
+      {
+        "label": "free-record dependency factoring",
+        "offset": 20361,
+        "before": "for(const n of proofNodes)mark(n.empty?n.empty.proof:n.split.proof);\n",
+        "after": "for(const n of proofNodes)mark(n.empty?n.empty.proof:n.split.proof);\nconst nodeFree=new Array(203),nodeLocal=new Array(203),nodePostorder=[];\nconst factored=new Set();\nfunction factorNode(id){\n const n=proofNodes[id];check(n&&!factored.has(id),\"unique saved node factoring\");\n factored.add(id);\n const localIDs=n.reductions.filter(recID=>needed.has(recID)),local=new Set(localIDs),used=new Set();\n for(const recID of localIDs){\n  const rec=records[recID],co=c.constraints[rec.constraint];\n  check(rec.owner===id&&rec.kind===\"reduction\",\"node emits only its own retained reductions\");\n  rec.premise_proofs.forEach((p,k)=>{if(rec.premises[k]!==full(co.vars[k]))used.add(p);});\n }\n if(n.empty)used.add(n.empty.proof);\n else{\n  used.add(n.split.proof);\n  for(const childID of n.split.children){\n   factorNode(childID);\n   const child=proofNodes[childID];\n   for(const p of nodeFree[childID])if(p!==child.decision)used.add(p);\n  }\n }\n const free=[...used].filter(p=>!local.has(p)).sort((a,b)=>a-b),ancestors=new Set();\n for(let parent=n.parent;parent!==null;parent=proofNodes[parent].parent)ancestors.add(parent);\n for(const p of free){\n  const rec=records[p];check(rec&&needed.has(p),\"needed free record proof\");\n  check(rec.owner===null||ancestors.has(rec.owner)||(rec.owner===id&&rec.kind===\"decision\"&&p===n.decision),\"free proof comes from initial facts, ancestors, or this node's decision\");\n  check(!local.has(p),\"local reduction is not a parameter\");\n }\n const available=new Set(free);\n for(const recID of localIDs){\n  const rec=records[recID],co=c.constraints[rec.constraint];\n  rec.premise_proofs.forEach((p,k)=>{if(rec.premises[k]!==full(co.vars[k]))check(available.has(p),\"node-local proof order supplies every non-full premise\");});\n  available.add(recID);\n }\n if(n.empty)check(available.has(n.empty.proof),\"node-local contradiction is available\");\n else{\n  check(available.has(n.split.proof),\"node-local exhaustive split proof is available\");\n  for(const childID of n.split.children){\n   const child=proofNodes[childID];\n   for(const p of nodeFree[childID])check(p===child.decision||available.has(p),\"child free parameter is parent-local, parent-free, or its own branch decision\");\n  }\n }\n nodeFree[id]=free;nodeLocal[id]=localIDs;nodePostorder.push(id);\n}\nfactorNode(0);\ncheck(factored.size===203&&nodePostorder.length===203&&new Set(nodePostorder).size===203,\"all203 original nodes factored exactly once\");\ncheck(nodePostorder[nodePostorder.length-1]===0,\"root is last in postorder\");\ncheck(nodeFree[0].every(id=>records[id].kind===\"initial\"&&records[id].owner===null),\"root free proofs are only original initial facts\");\nconst postorderIndex=new Map(nodePostorder.map((id,k)=>[id,k]));\nfor(const n of proofNodes)if(n.split)for(const child of n.split.children)check(postorderIndex.get(child)<postorderIndex.get(n.id),\"every called child lemma precedes its parent\");\n"
+      },
+      {
+        "label": "postorder node modules and small root composition",
+        "offset": 30114,
+        "before": "const reusedModules=[...new Set([...reused.values()].map(x=>x.module))].sort();\nconst module=PREFIX+\"ThirteenSixEighteenLowSixZero\";\nlet source=\"import \"+PREFIX+\"ThirteenSixEighteenRules\\n\"+[...reusedModules,...sources.map(s=>s.module)].map(m=>\"import \"+m+\"\\n\").join(\"\")+\"\\n/-! Direct transcription of the original203-node saved tree. Matching finite\\nimplications reuse original accepted support objects; only new implications\\nare emitted. The only observed inlet is L6,1=0. No solver, propagation,\\nnew branching, hidden periodicity or physical realization is assumed. -/\\nnamespace \"+NS+\"\\n\"+opts+\n\"theorem stencil_excluded_low_six_zero (A L H : Nat → Nat → Nat)\\n    (r : Rules A L H) (values : Values A) (lowSix : L 6 1=0) : False := by\\n\";\nconst emit=(indent,line)=>{source+=\" \".repeat(indent)+line+\"\\n\";};\nfunction term(variable){const v=c.vars[variable];return v.kind+\" \"+v.i+\" \"+v.d;}\nfunction bound(variable){\n const v=c.vars[variable];check(v.i<=16,\"no terminal source-bound use\");\n const projection=v.kind===\"A\"?\".1\":v.kind===\"L\"?\".2.1\":\".2.2\";\n return \"((r.bounds \"+v.i+\" (by decide) \"+v.d+\")\"+projection+\")\";\n}\nfunction finite(variable){check(c.vars[variable].i<=16,\"finite law inputs are source rows\");return \"⟨\"+term(variable)+\",Nat.lt_succ_of_le \"+bound(variable)+\"⟩\";}\nfunction equation(co){\n const terms=co.vars.map(v=>\"(\"+term(v)+\")\"),last=terms.length-1;\n return term(co.vars[last])+\" = \"+form(co.type,terms.slice(0,last));\n}\nfor(const rec of records){\n if(rec.kind!==\"initial\"||!needed.has(rec.id))continue;\n const v=c.vars[rec.variable];\n emit(2,\"have h\"+rec.id+\" : \"+dom(rec.mask,term(rec.variable))+\" := by\");\n if(rec.reason.reason===\"Values\")emit(4,\"simpa [word] using (values ⟨\"+v.i+\",by decide⟩)\");\n else if(rec.reason.reason===\"observed_low_six_zero_only\")emit(4,\"simpa using lowSix\");\n else if(rec.reason.reason===\"even_output_mod_bound\"){\n  check(v.kind===\"A\"&&v.i===17,\"terminal coefficient bound only\");\n  const co=c.constraints.find(x=>x.type===\"even\"&&x.i===16&&x.d===v.d);check(co,\"final even update exists\");\n  emit(4,\"have he : \"+equation(co)+\" := r.even 16 (by decide) (by decide) \"+v.d+\" (by decide) (by decide)\");\n  emit(4,\"have hm0 : (A 16 \"+v.d+\"+L 16 \"+v.d+\")%10<10 := Nat.mod_lt _ (by decide)\");\n  emit(4,\"have hm1 : (A 16 \"+(v.d+1)+\"+H 16 \"+v.d+\")%10<10 := Nat.mod_lt _ (by decide)\");\n  emit(4,\"have hb : A 17 \"+v.d+\"≤18 := by omega\");\n  emit(4,\"change A 17 \"+v.d+\" ∈ List.range 19\");\n  emit(4,\"exact List.mem_range.mpr (Nat.lt_succ_of_le hb)\");\n }else{\n  emit(4,\"change \"+term(rec.variable)+\" ∈ List.range \"+(v.max+1));\n  emit(4,\"exact List.mem_range.mpr (Nat.lt_succ_of_le \"+bound(rec.variable)+\")\");\n }\n}\nfunction emitNode(id,indent){\n const n=proofNodes[id];\n for(const recID of n.reductions){\n  if(!needed.has(recID))continue;\n  const rec=records[recID],co=c.constraints[rec.constraint],last=co.vars.length-1;\n  emit(indent,\"have h\"+rec.id+\" : \"+dom(rec.after,term(rec.variable))+\" := by\");\n  const parity=co.type===\"even\"||co.type===\"odd\"?\" (by decide)\":\"\";\n  emit(indent+2,\"have he : \"+equation(co)+\" := r.\"+co.type+\" \"+co.i+\" (by decide)\"+parity+\" \"+co.d+\" (by decide) (by decide)\");\n  let call=lemmaFor[rec.id].name+\" \"+co.vars.slice(0,last).map(finite).join(\" \");\n  for(let k=0;k<co.vars.length;k++){\n   if(rec.premises[k]===full(co.vars[k]))continue;\n   check(needed.has(rec.premise_proofs[k]),\"retained prerequisite proof\");\n   call+=\" \"+(k===last?\"(by simpa only [he] using h\"+rec.premise_proofs[k]+\")\":\"h\"+rec.premise_proofs[k]);\n  }\n  emit(indent+2,\"have hs := \"+call);\n  emit(indent+2,rec.slot===last&&rec.after!==0?\"simpa only [he] using hs\":\"exact hs\");\n }\n if(n.empty){emit(indent,\"exact h\"+n.empty.proof);return;}\n const variable=n.split.variable,[a,b]=n.split.values;\n emit(indent,\"have cases\"+n.id+\" : \"+term(variable)+\"=\"+a+\" ∨ \"+term(variable)+\"=\"+b+\" := by\");\n emit(indent+2,\"simpa only [List.mem_cons,List.not_mem_nil,or_false] using h\"+n.split.proof);\n emit(indent,\"rcases cases\"+n.id+\" with hc\"+n.id+\" | hc\"+n.id);\n for(let j=0;j<2;j++){\n  emit(indent,\"·\");\n  const child=proofNodes[n.split.children[j]],decision=records[child.decision];\n  check(decision.variable===variable&&decision.value===n.split.values[j],\"exact emitted saved branch\");\n  emit(indent+2,\"have h\"+decision.id+\" : \"+dom(decision.mask,term(variable))+\" := by simpa using hc\"+n.id);\n  emitNode(child.id,indent+2);\n }\n}\nemitNode(0,2);\n",
+        "after": "const reusedModules=[...new Set([...reused.values()].map(x=>x.module))].sort();\nconst finiteModules=sources.map(s=>s.module),nodeModules=[];\nconst nodeNamespace=NS+\".LowSixZeroNodes\";\nconst nodeName=id=>\"node_\"+String(id).padStart(3,\"0\");\nfunction term(variable){const v=c.vars[variable];return v.kind+\" \"+v.i+\" \"+v.d;}\nfunction recordMask(rec){return rec.kind===\"reduction\"?rec.after:rec.mask;}\nfunction bound(variable){\n const v=c.vars[variable];check(v.i<=16,\"no terminal source-bound use\");\n const projection=v.kind===\"A\"?\".1\":v.kind===\"L\"?\".2.1\":\".2.2\";\n return \"((r.bounds \"+v.i+\" (by decide) \"+v.d+\")\"+projection+\")\";\n}\nfunction finite(variable){check(c.vars[variable].i<=16,\"finite law inputs are source rows\");return \"⟨\"+term(variable)+\",Nat.lt_succ_of_le \"+bound(variable)+\"⟩\";}\nfunction equation(co){\n const terms=co.vars.map(v=>\"(\"+term(v)+\")\"),last=terms.length-1;\n return term(co.vars[last])+\" = \"+form(co.type,terms.slice(0,last));\n}\nfunction emitReduction(emit,recID,indent){\n const rec=records[recID],co=c.constraints[rec.constraint],last=co.vars.length-1;\n emit(indent,\"have h\"+rec.id+\" : \"+dom(rec.after,term(rec.variable))+\" := by\");\n const parity=co.type===\"even\"||co.type===\"odd\"?\" (by decide)\":\"\";\n emit(indent+2,\"have he : \"+equation(co)+\" := r.\"+co.type+\" \"+co.i+\" (by decide)\"+parity+\" \"+co.d+\" (by decide) (by decide)\");\n let call=NS+\".\"+lemmaFor[rec.id].name+\" \"+co.vars.slice(0,last).map(finite).join(\" \");\n for(let k=0;k<co.vars.length;k++){\n  if(rec.premises[k]===full(co.vars[k]))continue;\n  check(needed.has(rec.premise_proofs[k]),\"retained prerequisite proof\");\n  call+=\" \"+(k===last?\"(by simpa only [he] using h\"+rec.premise_proofs[k]+\")\":\"h\"+rec.premise_proofs[k]);\n }\n emit(indent+2,\"have hs := \"+call);\n emit(indent+2,rec.slot===last&&rec.after!==0?\"simpa only [he] using hs\":\"exact hs\");\n}\nfunction nodeDeclaration(id){\n const n=proofNodes[id],free=nodeFree[id];\n let out=\"theorem \"+nodeName(id)+\" (A L H : Nat → Nat → Nat)\\n    (r : Rules A L H)\";\n for(const p of free){const rec=records[p];out+=\"\\n    (h\"+p+\" : \"+dom(recordMask(rec),term(rec.variable))+\")\";}\n out+=\" : False := by\\n\";\n const emit=(indent,line)=>{out+=\" \".repeat(indent)+line+\"\\n\";};\n for(const recID of nodeLocal[id])emitReduction(emit,recID,2);\n if(n.empty)emit(2,\"exact h\"+n.empty.proof);\n else{\n  const variable=n.split.variable,[a,b]=n.split.values;\n  emit(2,\"have cases\"+id+\" : \"+term(variable)+\"=\"+a+\" ∨ \"+term(variable)+\"=\"+b+\" := by\");\n  emit(4,\"simpa only [List.mem_cons,List.not_mem_nil,or_false] using h\"+n.split.proof);\n  const branchNames=n.split.children.map((childID,j)=>(nodeFree[childID].includes(proofNodes[childID].decision)?\"hc\":\"_hc\")+id+\"_\"+j);\n  emit(2,\"rcases cases\"+id+\" with \"+branchNames.join(\" | \"));\n  for(let j=0;j<2;j++){\n   emit(2,\"·\");\n   const child=proofNodes[n.split.children[j]],decision=records[child.decision];\n   check(decision.variable===variable&&decision.value===n.split.values[j],\"exact emitted saved branch\");\n   if(nodeFree[child.id].includes(decision.id))emit(4,\"have h\"+decision.id+\" : \"+dom(decision.mask,term(variable))+\" := by simpa using \"+branchNames[j]);\n   emit(4,\"exact \"+nodeNamespace+\".\"+nodeName(child.id)+\" A L H r\"+nodeFree[child.id].map(p=>\" h\"+p).join(\"\"));\n  }\n }\n return out+\"\\n\";\n}\nfor(let start=0;start<nodePostorder.length;start+=16){\n const end=Math.min(start+16,nodePostorder.length),part=String(nodeModules.length).padStart(3,\"0\");\n const nodeModule=PREFIX+\"ThirteenSixEighteenLowSixZeroNodes.Part\"+part,ids=nodePostorder.slice(start,end);\n const imports=start===0?[PREFIX+\"ThirteenSixEighteenRules\",...reusedModules,...finiteModules]:[nodeModules[nodeModules.length-1]];\n const names=ids.map(nodeName),endpoints=names.map(n=>nodeNamespace+\".\"+n);\n const nodeSource=imports.map(m=>\"import \"+m+\"\\n\").join(\"\")+\"\\nnamespace \"+nodeNamespace+\"\\n\"+opts+ids.map(nodeDeclaration).join(\"\")+names.map(n=>\"#print axioms \"+n+\"\\n\").join(\"\")+\"end \"+nodeNamespace+\"\\n\";\n const nodeAudit=\"import \"+nodeModule+\"\\n\"+endpoints.map(n=>\"#print axioms \"+n+\"\\n\").join(\"\");\n sources.push({module:nodeModule,source:nodeSource,audit:nodeAudit,endpoints,node_ids:ids,postorder_range:[start,end],role:\"factored_original_saved_nodes_only\",status:\"SOURCE_ONLY_NATIVE_PENDING\"});\n nodeModules.push(nodeModule);\n}\ncheck(nodeModules.length===13,\"203 original node lemmas partition into thirteen modules of at most sixteen\");\nconst module=PREFIX+\"ThirteenSixEighteenLowSixZero\";\nlet source=\"import \"+nodeModules[nodeModules.length-1]+\"\\n\\n/-! Root composition of the original203-node saved proof tree. Every node is\\nan individually audited lemma with exactly its free record-proof parameters.\\nOnly original initial facts are supplied here. Matching finite implications\\nreuse accepted support objects; no solver, propagation, new branching,\\nhidden periodicity or physical realization is assumed. -/\\nnamespace \"+NS+\"\\n\"+opts+\n\"theorem stencil_excluded_low_six_zero (A L H : Nat → Nat → Nat)\\n    (r : Rules A L H) (values : Values A) (lowSix : L 6 1=0) : False := by\\n\";\nconst emit=(indent,line)=>{source+=\" \".repeat(indent)+line+\"\\n\";};\nfor(const recID of nodeFree[0]){\n const rec=records[recID],v=c.vars[rec.variable];check(rec.kind===\"initial\",\"main builds only initial free facts\");\n emit(2,\"have h\"+rec.id+\" : \"+dom(rec.mask,term(rec.variable))+\" := by\");\n if(rec.reason.reason===\"Values\")emit(4,\"simpa [word] using (values ⟨\"+v.i+\",by decide⟩)\");\n else if(rec.reason.reason===\"observed_low_six_zero_only\")emit(4,\"simpa using lowSix\");\n else if(rec.reason.reason===\"even_output_mod_bound\"){\n  check(v.kind===\"A\"&&v.i===17,\"terminal coefficient bound only\");\n  const co=c.constraints.find(x=>x.type===\"even\"&&x.i===16&&x.d===v.d);check(co,\"final even update exists\");\n  emit(4,\"have he : \"+equation(co)+\" := r.even 16 (by decide) (by decide) \"+v.d+\" (by decide) (by decide)\");\n  emit(4,\"have hm0 : (A 16 \"+v.d+\"+L 16 \"+v.d+\")%10<10 := Nat.mod_lt _ (by decide)\");\n  emit(4,\"have hm1 : (A 16 \"+(v.d+1)+\"+H 16 \"+v.d+\")%10<10 := Nat.mod_lt _ (by decide)\");\n  emit(4,\"have hb : A 17 \"+v.d+\"≤18 := by omega\");\n  emit(4,\"change A 17 \"+v.d+\" ∈ List.range 19\");\n  emit(4,\"exact List.mem_range.mpr (Nat.lt_succ_of_le hb)\");\n }else{\n  emit(4,\"change \"+term(rec.variable)+\" ∈ List.range \"+(v.max+1));\n  emit(4,\"exact List.mem_range.mpr (Nat.lt_succ_of_le \"+bound(rec.variable)+\")\");\n }\n}\nemit(2,\"exact \"+nodeNamespace+\".\"+nodeName(0)+\" A L H r\"+nodeFree[0].map(p=>\" h\"+p).join(\"\"));\n"
+      },
+      {
+        "label": "main role accurately describes factored source",
+        "offset": 38444,
+        "before": "role:\"saved_tree_single_inlet_exclusion_and_same_fields\"",
+        "after": "role:\"factored_saved_tree_single_inlet_exclusion_and_same_fields\""
+      },
+      {
+        "label": "explicit existing32-cap native cohort plan",
+        "offset": 38549,
+        "before": "for(const s of sources){\n check(!/\\bsorry\\b|\\badmit\\b|^\\s*axiom\\s/m.test(s.source),\"no proof placeholders\");\n s.source_identity=hashText(s.source);s.audit_identity=hashText(s.audit);\n}\n",
+        "after": "for(const s of sources){\n check(!/\\bsorry\\b|\\badmit\\b|^\\s*axiom\\s/m.test(s.source),\"no proof placeholders\");\n s.source_identity=hashText(s.source);s.audit_identity=hashText(s.audit);\n}\ncheck(sources.length===finiteModules.length+14,\"fresh finite parts plus thirteen node parts and one main\");\nconst nativeCohorts=[];\nfor(let start=0;start<sources.length;start+=32){\n const rows=sources.slice(start,start+32);\n nativeCohorts.push({index:nativeCohorts.length,modules:rows.map(s=>s.module),target_count:rows.length,audit_count:rows.reduce((n,s)=>n+s.endpoints.length,0),requires_actual_acceptance_of_previous_cohorts:nativeCohorts.length>0,status:\"SOURCE_ONLY_NATIVE_NOT_PREPARED\"});\n}\ncheck(nativeCohorts.every(x=>x.target_count<=32),\"existing native publication cap is never increased\");\n"
+      },
+      {
+        "label": "expose exact factored proof dependencies",
+        "offset": 39575,
+        "before": "records,proof_nodes:proofNodes,\n",
+        "after": "records,proof_nodes:proofNodes,\n node_free_records:nodeFree,node_local_reductions:nodeLocal,node_postorder:nodePostorder,\n root_free_records:nodeFree[0],node_modules:nodeModules,native_cohorts:nativeCohorts,\n"
+      },
+      {
+        "label": "count fresh implications and all203 audited node lemmas",
+        "offset": 39937,
+        "before": " counts:{original_variables:346,original_laws:289,original_observations:19,recorded_nodes:203,recorded_decisions:202,recorded_reductions:3835,recorded_empty_leaves:102,recorded_binary_splits:101,transcribed_records:4383,retained_initial:records.filter(r=>r.kind===\"initial\"&&needed.has(r.id)).length,retained_reductions:records.filter(r=>r.kind===\"reduction\"&&needed.has(r.id)).length,reused_unique_finite_lemmas:reused.size,fresh_unique_finite_lemmas:freshSpecs.length,new_support_modules:sources.length-1,source_modules:sources.length,audited_new_endpoints:freshSpecs.length+4,accepted_support_modules:8,accepted_prerequisite_endpoints:503,finite_lemma_partition_cap:64},",
+        "after": " counts:{original_variables:346,original_laws:289,original_observations:19,recorded_nodes:203,recorded_decisions:202,recorded_reductions:3835,recorded_empty_leaves:102,recorded_binary_splits:101,transcribed_records:4383,retained_initial:nodeFree[0].length,retained_reductions:records.filter(r=>r.kind===\"reduction\"&&needed.has(r.id)).length,reused_unique_finite_lemmas:reused.size,fresh_unique_finite_lemmas:freshSpecs.length,new_finite_support_modules:finiteModules.length,factored_node_lemmas:203,factored_node_modules:nodeModules.length,node_lemma_partition_cap:16,new_support_modules:finiteModules.length+nodeModules.length,source_modules:sources.length,audited_new_endpoints:freshSpecs.length+207,accepted_support_modules:8,accepted_prerequisite_endpoints:503,finite_lemma_partition_cap:64,native_cohort_target_cap:32,native_cohorts:nativeCohorts.length},"
+      }
+    ],
+    "source02_was_invoked": false,
+    "source03_was_invoked": false,
+    "unchanged": "Acceptance/input/node-schema validation, all original trace records, finite proposition renderer/catalogue matches, finite proof recipe, and four public endpoint types/wrappers.",
+    "factoring": "Exactly203 saved nodes; max16 public individually audited node lemmas per module; exactly free record-proof parameters; postorder child calls; root accepts only initial facts.",
+    "source_body_evaluations": 0,
+    "trace_transcriptions": 0,
+    "solver_calls": 0,
+    "native_calls": 0
+  },
+  "driver": {
+    "schema": "p196-low-six-zero-factored-driver-delta.v1",
+    "status": "EXACT_IDENTITY_ONLY_REBIND",
+    "before": {
+      "blob": "90633e9973d452fcf597b6cd3fc7ae291beacf1d",
+      "sha256": "d9cd83eb96d371c914c8de7541e2cc004d12c3a674d413e01b37c164f8d28b02",
+      "bytes": 3685
+    },
+    "after": {
+      "blob": "2d229bc43090e469090efa57e5b30a3b7cc5dd64",
+      "sha256": "794768f170c93d96e5b2e3ec408e7f7053f97bfbccbac4c4e41e0c77beca00ef",
+      "bytes": 3685
+    },
+    "edits": [
+      {
+        "label": "generator storage key",
+        "offset": 841,
+        "before": "load(\"p196_query18_column_low6_zero_generator02_text\")",
+        "after": "load(\"p196_query18_column_low6_zero_generator03_text\")"
+      },
+      {
+        "label": "generator text identity",
+        "offset": 1402,
+        "before": "exact(src,\"ac615f86107f3685cc427a714729e886ea73f0e4f74d2c362614f9b927816ff8\",35576,\"reviewed generator\");",
+        "after": "exact(src,\"8df3e59f9f574a8a096ac76fe3544bf1d3584dd994ede33dbfa3d11b9f7f4800\",41410,\"reviewed generator\");"
+      },
+      {
+        "label": "consumed generator identity",
+        "offset": 1509,
+        "before": "if(g.generator?.blob!==\"58b652c9710b12f5d7c357972cd0f7c6cc198701\"||g.generator?.sha256!==\"ac615f86107f3685cc427a714729e886ea73f0e4f74d2c362614f9b927816ff8\"||g.generator?.bytes!==35576)",
+        "after": "if(g.generator?.blob!==\"7df8446fc966ed5fd65c61b936cb6a10e9b67552\"||g.generator?.sha256!==\"8df3e59f9f574a8a096ac76fe3544bf1d3584dd994ede33dbfa3d11b9f7f4800\"||g.generator?.bytes!==41410)"
+      }
+    ],
+    "unchanged": "Guard key, actual nine-entry gate, three immutable input gates, consume-before-body rules, first-result capture order and no-retry behavior.",
+    "body_invocations": 0,
+    "guards_created": 0
+  },
+  "original_exclusion_failure": {
+    "blob": "8adb6022e85af52007ae8cc9ff30cf38d1f49914",
+    "sha256": "4b6dd00f50b0dd53b4b7cf00a58e8a8fa6b6bc3026c0bfd6f90fd9f1bf0bf97e",
+    "bytes": 3620,
+    "path": "research/results/d13-query18-column-run51858208912/FAILURE.json",
+    "role": "original diagnostic"
+  },
+  "source02_review_history": {
+    "blob": "90edcd77353b7bebce66334282bced1cc504f643",
+    "sha256": "494d9bbf570bd15e8c032284e07d9e8e87e74203a9a868ab60764e7eed3bbbc8",
+    "bytes": 2303
+  },
+  "history": "SOURCE01 and SOURCE02 generator/driver bodies were never invoked. The concrete original monolithic ThirteenSixEighteenExclusion strict compile reached1200 CPU with no diagnostic output. Only proof emission structure is factored here; no recorded trace or finite implication is reevaluated.",
+  "operations": {
+    "generator_invocations": 0,
+    "trace_transcriptions": 0,
+    "solver_calls": 0,
+    "native_calls": 0,
+    "guards_created": 0
+  }
+}
