@@ -62,12 +62,12 @@ if report.exists() and exitfile.exists():
         assert all(r['phases'][phase]['status']=='passed' for phase in ['rules','build','kernel_replay','axioms'])
         assert set(m['new_modules'])==set(r['requested_build_modules'])
         replay=r['phases']['kernel_replay']
-        assert replay['module_count']==replay['requested_replay_count']==15
+        assert replay['module_count']==replay['requested_replay_count']==16
         assert replay['accepted_unchanged_count']==replay['incomplete_count']==0
         assert set(replay['accepted_module_keys'])==set(m['new_modules'])
         assert r['phases']['build']['returncode']==0
-        assert r['phases']['build']['selected_module_count']==15
-        assert r['phases']['axioms']['endpoint_entries_checked']==24
+        assert r['phases']['build']['selected_module_count']==16
+        assert r['phases']['axioms']['endpoint_entries_checked']==27
         for module,row in m['modules'].items():
             assert r['source_modules_sha256'][module]==row['sha256'],module
         for row in m['registry_fragments'].values():

@@ -1,3 +1,3 @@
-# Whole original-root1741549 exclusion
+# Whole1741549 focused proof repair
 
-Eleven new mathematical sources combine ten closed opening certificates with the checked physical sixth bound. Four exact checked closing modules are reintroduced at their unchanged original paths. The canonical gate requires15 fresh replays and24 audits. The completed discovery and all prior cached transitions are retained; preparation repeats none. P196 remains unresolved.
+Five failed recursive-normalization leaf proofs are replaced by bounded saved-layer certificates. Every public statement, seed, and depth is unchanged. The other five leaves and composition are byte-identical. The exact initial failure is retained; its diagnostic did not report the cause. This gate requires16 fresh official replays and27 endpoint audits, including the shared helper. No discovery is repeated. P196 remains unresolved.

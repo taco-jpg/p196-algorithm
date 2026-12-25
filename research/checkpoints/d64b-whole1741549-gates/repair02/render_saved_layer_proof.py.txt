@@ -1,0 +1,71 @@
+"""Render only recorded layer literals and Lean proof obligations; never compute candidates."""
+from pathlib import Path
+import argparse,hashlib,json,os,re
+sha=lambda b:hashlib.sha256(b).hexdigest()
+def identity(b):
+ return {'bytes':len(b),'sha256':sha(b),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def literal(rows):
+ return '['+','.join('['+','.join(map(str,p))+']' for p in rows)+']'
+def left_join(xs):
+ out=xs[0]
+ for x in xs[1:]:out='('+out+' ++ '+x+')'
+ return out
+def render(record,name):
+ seed=record['seed'];n=record['first_empty_depth'];all_layers=record['layers']
+ assert isinstance(n,int) and 0<n<=record['depth']
+ assert re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*',name)
+ assert isinstance(seed,list) and seed and all(type(x)is int and 0<=x<=18 for x in seed)
+ layers=[]
+ for t in range(n+1):
+  item=all_layers[t];assert item['depth']==t
+  states=item['states'];assert isinstance(states,list)
+  assert all(isinstance(p,list) and all(type(x)is int and 0<=x<=18 for x in p) for p in states)
+  assert len({tuple(p) for p in states})==len(states)
+  layers.append(states)
+ assert layers[0]==[seed] and layers[n]==[] and all(layers[t] for t in range(n))
+ out=['import P196.N228RootPrefix17415.LayerCertificate','','namespace N228RootPrefix17415','open LayerCertificate','set_option Elab.async false','set_option maxHeartbeats 8000000','set_option maxRecDepth 100000','']
+ for t,states in enumerate(layers):
+  out+=['private def saved'+str(t).zfill(2)+' : List (List Nat) := '+literal(states),'']
+ blocks=[]
+ for t in range(n):
+  sources=layers[t];target='saved'+str(t+1).zfill(2);names=[];proofs=[]
+  for j,start in enumerate(range(0,len(sources),24)):
+   b=sources[start:start+24];tag=str(t).zfill(2)+'_'+str(j).zfill(2)
+   bname='source'+tag;proof='checked'+tag;names.append(bname);proofs.append(proof)
+   out+=['private def '+bname+' : List (List Nat) := '+literal(b),
+    'private theorem '+proof+' : check '+str(t)+' '+bname+' '+target+' = true := by','  decide +kernel','']
+   blocks.append({'depth':t,'block':j,'start':start,'count':len(b),'source_rows':b})
+  term=proofs[0]
+  for proof in proofs[1:]:term='(check_append '+str(t)+' _ _ _ '+term+' '+proof+')'
+  out+=['private theorem checkedLayer'+str(t).zfill(2)+' : check '+str(t)+' saved'+str(t).zfill(2)+' '+target+' = true := by',
+    '  change check '+str(t)+' '+left_join(names)+' '+target+' = true','  exact '+term,'']
+ out+=['/-- A closed prefix certificate retaining arbitrary suffix carries through','the existing checked Engine. -/',
+   'theorem '+name+' : layers '+literal([seed])+' '+str(n)+' = [] := by',
+   '  have h00 : ∀ P, P ∈ layers '+literal([seed])+' 0 → P ∈ saved00 := by','    intro P hP','    exact hP']
+ for t in range(n):
+  tt=str(t).zfill(2);nt=str(t+1).zfill(2)
+  out+=['  have h'+nt+' := cover_succ '+literal([seed])+' '+str(t)+' saved'+tt+' saved'+nt+' h'+tt+' checkedLayer'+tt]
+ out+=['  apply List.eq_nil_iff_forall_not_mem.mpr','  intro P hP',
+  '  have hn : P ∈ ([] : List (List Nat)) := h'+str(n).zfill(2)+' P hP','  exact List.not_mem_nil hn',
+  '','#print axioms '+name,'end N228RootPrefix17415','']
+ return '\n'.join(out),blocks,[len(x) for x in layers]
+def main():
+ ap=argparse.ArgumentParser()
+ ap.add_argument('--input',type=Path,required=True);ap.add_argument('--input-sha256',required=True)
+ ap.add_argument('--theorem',required=True);ap.add_argument('--expected-seed',required=True);ap.add_argument('--output',type=Path,required=True)
+ a=ap.parse_args();raw=a.input.read_bytes();assert sha(raw)==a.input_sha256
+ rec=json.loads(raw);assert rec['seed']==json.loads(a.expected_seed)
+ body,blocks,counts=render(rec,a.theorem);b=body.encode();out=a.output
+ assert not out.exists() and not out.with_suffix('.provenance.json').exists()
+ out.parent.mkdir(parents=True,exist_ok=True)
+ with out.open('xb') as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())
+ meta={'schema':'p196-saved-layer-certificate-rendering-v1','status':'SOURCE_ONLY_KERNEL_CERTIFICATES_NOT_COMPILED',
+ 'input':{'path':str(a.input),**identity(raw)},'renderer':identity(Path(__file__).read_bytes()),'source':{'path':str(out),**identity(b)},
+ 'seed':rec['seed'],'first_empty_depth':rec['first_empty_depth'],'layer_counts':counts,'blocks':blocks,
+ 'block_bound':24,'block_count':len(blocks),'recorded_source_rows':sum(counts[:-1]),
+ 'new_python_transition_evaluations':0,'original_queries':0,'Lean_invocations':0,
+ 'semantics':'Every original Engine candidate of each recorded source block must belong to the next recorded layer. No list-order equality is assumed. Generic membership transport proves the unchanged layers-equals-empty endpoint.'}
+ mb=(json.dumps(meta,indent=2)+'\n').encode()
+ with out.with_suffix('.provenance.json').open('xb') as f:f.write(mb);f.flush();os.fsync(f.fileno())
+ print(json.dumps({'source':identity(b),'provenance':identity(mb),'layer_counts':counts,'block_count':len(blocks),'recorded_source_rows':sum(counts[:-1]),'transition_evaluations':0}))
+if __name__=='__main__':main()
