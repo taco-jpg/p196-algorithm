@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.SavedQuery13ProductCoveragePieces.Certificate009Leaf134
+
+#check UniformSixRelaxationProbe.SavedQuery13ProductCoverage.Certificate009Leaf134.row_block_134
+#print axioms UniformSixRelaxationProbe.SavedQuery13ProductCoverage.Certificate009Leaf134.row_block_134
