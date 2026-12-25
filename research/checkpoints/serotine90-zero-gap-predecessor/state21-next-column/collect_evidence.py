@@ -43,6 +43,24 @@ for tag,path in donors.items():
  for source in sorted((path/"original").rglob("*")):
   if source.is_file(): copy(source,"original/"+tag+"/"+str(source.relative_to(path)))
 copy(donors["collar"]/"research/checkpoints/serotine90-zero-gap-predecessor/product/original-basic-report.json","original/original-basic-report.json")
+
+# Preserve the failed producer only as original compiled-cache provenance.
+# Its partial SourceNeighbours .ilean and all other failed outputs are excluded.
+compiled=tmp/"serotine90-state21-next-column-compiled-donor"
+next_module="P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NextColumn"
+next_rel=next_module.replace(".","/")
+compiled_paths=[
+ "artifact-bindings.json","lean/.lake/kernel-replay-ok.json",
+ "serotine90-state21-next-column-verification.json",
+ "serotine90-state21-next-column-intake.json",
+ "research/checkpoints/serotine90-zero-gap-predecessor/state21-next-column/candidate-inputs.json",
+ "lean/"+next_rel+".lean",
+ "lean/P196/Actual196NongrowthAdjacency/ZeroGapMarkerState21SourceNeighbours.lean",
+]
+compiled_paths += ["lean/.lake/build/lib/lean/"+next_rel+s for s in [".olean",".olean.hash",".ilean",".ilean.hash",".trace"]]
+compiled_paths += ["lean/.lake/build/ir/"+next_rel+s for s in [".c",".c.hash"]]
+for name in compiled_paths:
+ copy(compiled/name,"original/next_column_compiled/"+name)
 binding={"source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
  "run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],"files":copied,"missing":missing,
  "scope":"Actual copies only. Acceptance requires original reports, current objects/traces, ledger and imported audits. All physical hypotheses are retained; no actual196 reachability or all-time conclusion."}

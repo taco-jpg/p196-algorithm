@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Pending template: restore 28 exact accepted imports for two State21 modules.
+"""Restore 28 accepted imports and one original unaccepted State21 target cache.
 
 Usage from repository root:
-  python3 -B restore_inputs.py PRODUCT_DONOR OWN_DONOR COLLAR_DONOR CLASSIFICATION_DONOR NONEMPTY_DONOR NEIGHBOUR_DONOR RECEIPT
+  python3 -B restore_inputs.py PRODUCT_DONOR OWN_DONOR COLLAR_DONOR CLASSIFICATION_DONOR NONEMPTY_DONOR NEIGHBOUR_DONOR STATE21_COMPILED_DONOR RECEIPT
 
-Only 196 original Lake products and the unchanged accepted Neighbour donor ledger
-are installed. The other five original ledgers are preserved as provenance.
+196 original accepted Lake products and the unchanged accepted Neighbour ledger
+remain a separate 197-file accepted map. Seven original NextColumn products are
+restored as unaccepted material awaiting first official replay and imported audits.
+Only SourceNeighbours has absent products; its failed partial outputs are not copied.
+The other five original accepted ledgers are preserved as provenance.
 The full three-module/five-audit Neighbour producer receipt is validated; its
 OneInverse module is provenance only and is never installed as an import.
 The earlier Nonempty Controls provenance and all original acceptance checks remain.
@@ -60,7 +63,7 @@ NEIGHBOUR_PHYSICAL_ACCEPTED_KEY = "511cfb03a179725b42670e01da20ec85d833764eb009d
 NEIGHBOUR_ONE_INVERSE_ACCEPTED_KEY = "3c23d6846126ac5ffb73cc5e892de54abd632603afc295e13eedc4a949774f88"
 NEXT_COLUMN = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21NextColumn"
 SOURCE_NEIGHBOURS = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerState21SourceNeighbours"
-SOURCE_NEIGHBOURS_SOURCE_BLOB = "5808d6c9e8c64bf4f4c779aa2fe6633d45d5de96"
+SOURCE_NEIGHBOURS_SOURCE_BLOB = "1a697e7d6fec2473d9a9340e5da396d29e63c88d"
 SOURCE_NEIGHBOURS_IMPORTS = [NEXT_COLUMN]
 SOURCE_NEIGHBOURS_ENDPOINTS = [
     SOURCE_NEIGHBOURS + ".source_two_neighbour_restriction",
@@ -407,6 +410,45 @@ DONOR_METADATA["neighbour"] = {
     "expected_bound_files": NEIGHBOUR_BINDING_COUNT,
     "expected_missing": [],
 }
+
+
+NEXT_COLUMN_COMPILED_REPORT = "serotine90-state21-next-column-verification.json"
+NEXT_COLUMN_COMPILED_INTAKE = "serotine90-state21-next-column-intake.json"
+NEXT_COLUMN_COMPILED_COMMIT = "9771033e0caa78fd8c83c2bf20677f4b4bb3cafc"
+NEXT_COLUMN_COMPILED_MANIFEST = (
+    "research/checkpoints/serotine90-zero-gap-predecessor/"
+    "state21-next-column/candidate-inputs.json"
+)
+NEXT_COLUMN_COMPILED_BINDING_PIN = (
+    154920, "d69ba278f76e0cdc038e2fba0e7e9c7510ca087cf18b6a415f7c327d29a6c3ac",
+)
+NEXT_COLUMN_COMPILED_REPORT_PIN = (
+    814694, "aece4dc472f315bcfee0f64d622ca83c8c480e215550261d438b27377b1de2f1",
+)
+NEXT_COLUMN_COMPILED_LEDGER_PIN = (
+    2747, "9fe824c5203c9579feee7dc04b94eca459e257bb9bd4b86e13005b04cb971c4f",
+)
+NEXT_COLUMN_COMPILED_METADATA = {
+    "artifact_id": 17810916914,
+    "artifact_name": "serotine90-state21-next-column-evidence-51691528935-1",
+    "run_id": 51691528935,
+    "run_attempt": 1,
+    "source_commit": NEXT_COLUMN_COMPILED_COMMIT,
+    "source_git_blob": "461de314dce4a4146e6821100432f2be61725c3f",
+    "expected_zip_bytes": 68997595,
+    "expected_zip_sha256":
+        "462fc2ca1b4ef328c3318c8c7c8cc30e91408c1db12e97eb03c0fbd6b914fd2e",
+    "official_acceptance": False,
+}
+NEXT_COLUMN_COMPILED_MISSING = [
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapMarkerState21SourceNeighbours.c",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapMarkerState21SourceNeighbours.c.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapMarkerState21SourceNeighbours.ilean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapMarkerState21SourceNeighbours.olean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapMarkerState21SourceNeighbours.olean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapMarkerState21SourceNeighbours.trace",
+    "serotine90-state21-next-column-acceptance.json",
+]
 
 
 def require(condition, message):
@@ -836,10 +878,151 @@ def read_donor(directory, kind):
 
 
 
+def installed_file_fingerprint(root, name):
+    path = safe_path(root, name)
+    require(path.is_file(), "Missing installed pending product: " + name)
+    stat = path.stat()
+    return {
+        "inode": stat.st_ino,
+        "mtime_ns": stat.st_mtime_ns,
+        "ctime_ns": stat.st_ctime_ns,
+    }
+
+
+def read_unaccepted_next_column(directory, root, payloads, parser):
+    raw = regular_bytes(directory, "artifact-bindings.json")
+    check_pin(raw, NEXT_COLUMN_COMPILED_BINDING_PIN,
+              "Original failed State21 packet bindings")
+    binding = parse_json(raw, "Original failed State21 bindings")
+    require(binding["source_commit"] == NEXT_COLUMN_COMPILED_COMMIT
+            and str(binding["run_id"]) == "51691528935"
+            and str(binding["run_attempt"]) == "1"
+            and isinstance(binding["files"], dict)
+            and len(binding["files"]) == 754
+            and binding["missing"] == NEXT_COLUMN_COMPILED_MISSING,
+            "Wrong original failed State21 artifact")
+    # The failed SourceNeighbours .ilean exists. It is neither consumed nor copied.
+    names = CONTROLS + [
+        LEDGER, NEXT_COLUMN_COMPILED_REPORT, NEXT_COLUMN_COMPILED_INTAKE,
+        NEXT_COLUMN_COMPILED_MANIFEST, source_path(SOURCE_NEIGHBOURS),
+    ]
+    for module in [*MODULES, NEXT_COLUMN]:
+        names += [source_path(module)] + build_paths(module)
+    payload = {}
+    for name in sorted(set(names)):
+        require(name not in binding["missing"], "Missing original NextColumn input: " + name)
+        data = regular_bytes(directory, name)
+        check_record(data, binding["files"][name], name)
+        payload[name] = data
+    check_pin(payload[NEXT_COLUMN_COMPILED_REPORT], NEXT_COLUMN_COMPILED_REPORT_PIN,
+              "Original failed State21 canonical report")
+    check_pin(payload[LEDGER], NEXT_COLUMN_COMPILED_LEDGER_PIN,
+              "Original failed State21 unchanged ledger")
+    report = parse_json(payload[NEXT_COLUMN_COMPILED_REPORT], "Original failed State21 report")
+    require(report["schema"] == 1
+            and report["source_commit"] == NEXT_COLUMN_COMPILED_COMMIT
+            and report["toolchain"] == TOOLCHAIN
+            and report["status"] != "passed"
+            and not report.get("endpoint_audits"),
+            "Failed State21 packet must not be treated as accepted")
+    replayed = report.get("phases", {}).get("kernel_replay", {}).get("accepted_module_keys", {})
+    require(all(module not in replayed for module in TARGET_MODULES),
+            "Original failed State21 packet records a target acceptance")
+    if "requested_build_modules" in report:
+        require(report["requested_build_modules"] == sorted(TARGET_MODULES),
+                "Failed State21 producer target scope mismatch")
+    if "requested_audit_projects" in report:
+        require(report["requested_audit_projects"] == [TARGET_PROJECT],
+                "Failed State21 producer audit project mismatch")
+    require(report["verification_script_sha256"] == CONTROL_PINS["tools/verify.py"]
+            and report["verification_support_sha256"]["lean_source.py"]
+            == CONTROL_PINS["tools/lean_source.py"]
+            and set(report["allowed_axioms"]) == AXIOMS,
+            "Failed State21 producer canonical control mismatch")
+    for name in CONTROLS:
+        require(payload[name] == payloads["product"][name],
+                "NextColumn compiled-target control mismatch: " + name)
+    for module in MODULES:
+        accepted = payloads[DEPENDENCY_DONORS[module]]
+        for name in [source_path(module)] + build_paths(module):
+            require(payload[name] == accepted[name],
+                    "NextColumn original accepted import mismatch: " + name)
+        require(report["source_modules_sha256"][module] == sha(accepted[source_path(module)]),
+                "NextColumn producer accepted-source hash mismatch: " + module)
+    source = payload[source_path(NEXT_COLUMN)]
+    require(git_blob(source) == NEXT_COLUMN_COMPILED_METADATA["source_git_blob"]
+            and TARGET_BLOBS[NEXT_COLUMN] == NEXT_COLUMN_COMPILED_METADATA["source_git_blob"]
+            and regular_bytes(root, source_path(NEXT_COLUMN)) == source
+            and parser.imports(source.decode()) == [PHYSICAL]
+            and report["source_modules_sha256"][NEXT_COLUMN] == sha(source),
+            "Original NextColumn source or import identity mismatch")
+    failed_source = payload[source_path(SOURCE_NEIGHBOURS)]
+    require(git_blob(failed_source) == "5808d6c9e8c64bf4f4c779aa2fe6633d45d5de96"
+            and report["source_modules_sha256"][SOURCE_NEIGHBOURS] == sha(failed_source),
+            "Original failed SourceNeighbours provenance mismatch")
+    old_manifest_raw = payload[NEXT_COLUMN_COMPILED_MANIFEST]
+    require(git_blob(old_manifest_raw) == "39a6ca7c3a0a270f79904ecfea874cef53c35407",
+            "Original failed State21 manifest mismatch")
+    old_manifest = parse_json(old_manifest_raw, "Original failed State21 manifest")
+    require(old_manifest["base_commit"] == "432ab0f5e4ca5c929eedbcb3588f98d411f3b186"
+            and old_manifest["accepted_dependencies"] == KEYS
+            and old_manifest["dependency_donors"] == DEPENDENCY_DONORS
+            and old_manifest["endpoints"] == ENDPOINTS
+            and [row["module"] for row in old_manifest["targets"]] == TARGET_MODULES,
+            "Original failed State21 selected scope mismatch")
+    require(payload[LEDGER] == payloads["neighbour"][LEDGER],
+            "Failed State21 packet changed the original accepted Neighbour ledger")
+    ledger = parse_json(payload[LEDGER], "Original failed State21 ledger")
+    require(all(module not in ledger for module in TARGET_MODULES),
+            "A target already has an original failed State21 ledger entry")
+    original_install = {}
+    for module in MODULES:
+        accepted = payloads[DEPENDENCY_DONORS[module]]
+        for name in build_paths(module):
+            original_install[name] = record(accepted[name])
+    original_install[LEDGER] = record(payloads["neighbour"][LEDGER])
+    require(len(original_install) == 197, "Wrong original State21 accepted import count")
+    intake = parse_json(payload[NEXT_COLUMN_COMPILED_INTAKE], "Original failed State21 intake")
+    require(intake["status"] == "EXACT_ACCEPTED_STATE21_IMPORTS_READY"
+            and intake["carrier_commit"] == NEXT_COLUMN_COMPILED_COMMIT
+            and intake["accepted_module_keys"] == KEYS
+            and intake["dependency_donors"] == DEPENDENCY_DONORS
+            and intake["target_modules"] == TARGET_MODULES
+            and intake["requested_new_audits"] == ENDPOINTS
+            and intake["installed_original_files"] == intake["validated_install_plan"]
+            == original_install
+            and intake["target_ledger_entry_absent"] is True
+            and intake["target_products_absent"]
+            == [name for module in TARGET_MODULES for name in build_paths(module)]
+            and all(intake[name] == 0 for name in (
+                "compiler_invocations", "lake_build_invocations",
+                "kernel_replay_invocations", "ledger_entries_synthesized")),
+            "Original failed State21 accepted-import intake mismatch")
+    products = {name: payload[name] for name in build_paths(NEXT_COLUMN)}
+    require(len(products) == 7, "Wrong original NextColumn product count")
+    evidence = {
+        **NEXT_COLUMN_COMPILED_METADATA,
+        "module": NEXT_COLUMN,
+        "original_report_status": report["status"],
+        "kernel_replay_pending": True,
+        "imported_endpoint_audit_pending": True,
+        "ledger_installed_from_failed_packet": False,
+        "failed_source_neighbours_products_installed": 0,
+        "original_accepted_import_file_count": len(original_install),
+        "expected_first_replay_key": replay_key(
+            products[object_stem(NEXT_COLUMN) + ".olean"],
+            products[object_stem(NEXT_COLUMN) + ".trace"]),
+        "bindings": record(raw),
+        "used_files": {name: record(data) for name, data in payload.items()},
+    }
+    return products, evidence
+
+
 def main():
-    require(len(sys.argv) == 8,
-            "Usage: restore_inputs.py PRODUCT_DONOR OWN_DONOR COLLAR_DONOR CLASSIFICATION_DONOR NONEMPTY_DONOR NEIGHBOUR_DONOR RECEIPT")
-    product_arg, own_arg, collar_arg, classification_arg, nonempty_arg, neighbour_arg, receipt = map(Path, sys.argv[1:])
+    require(len(sys.argv) == 9,
+            "Usage: restore_inputs.py PRODUCT_DONOR OWN_DONOR COLLAR_DONOR CLASSIFICATION_DONOR NONEMPTY_DONOR NEIGHBOUR_DONOR STATE21_COMPILED_DONOR RECEIPT")
+    (product_arg, own_arg, collar_arg, classification_arg, nonempty_arg,
+     neighbour_arg, compiled_arg, receipt) = map(Path, sys.argv[1:])
     donor_args = {"product": product_arg, "own": own_arg, "collar": collar_arg,
                   "classification": classification_arg, "nonempty": nonempty_arg,
                   "neighbour": neighbour_arg}
@@ -849,6 +1032,10 @@ def main():
     require(all(path.is_dir() for path in directories.values())
             and len(set(directories.values())) == 6,
             "Six distinct extracted artifact directories required")
+    require(not compiled_arg.is_symlink(), "Compiled NextColumn donor is a symlink")
+    compiled_directory = compiled_arg.resolve(strict=True)
+    require(compiled_directory.is_dir() and compiled_directory not in directories.values(),
+            "Separate original compiled NextColumn donor directory required")
     root = Path.cwd().resolve(strict=True)
     packet = Path(__file__).resolve(strict=True).parent
     packet_relative = packet.relative_to(root).as_posix()
@@ -867,6 +1054,7 @@ def main():
         "compiler_invocations": 0, "lake_build_invocations": 0,
         "kernel_replay_invocations": 0, "new_mathematical_results": 0,
         "donors": {kind: dict(value) for kind, value in DONOR_METADATA.items()},
+        "compiled_next_column_donor": dict(NEXT_COLUMN_COMPILED_METADATA),
         "download_integrity_scope":
             "ZIP expectations are provenance; this script validates extracted bytes. "
             "The workflow must download the specified immutable artifacts.",
@@ -910,6 +1098,17 @@ def main():
                 ("expected_audited_endpoints", 4), ("expected_imported_project_modules", 28)):
             if name in manifest:
                 require(manifest[name] == wanted, "Candidate scope mismatch: " + name)
+        expected_compiled_metadata = {
+            **NEXT_COLUMN_COMPILED_METADATA,
+            "module": NEXT_COLUMN,
+            "binding_pin": dict(zip(("bytes", "sha256"), NEXT_COLUMN_COMPILED_BINDING_PIN)),
+            "report_pin": dict(zip(("bytes", "sha256"), NEXT_COLUMN_COMPILED_REPORT_PIN)),
+            "ledger_pin": dict(zip(("bytes", "sha256"), NEXT_COLUMN_COMPILED_LEDGER_PIN)),
+            "binding_count": 754,
+            "expected_missing": NEXT_COLUMN_COMPILED_MISSING,
+        }
+        require(manifest.get("compiled_unaccepted_next_column") == expected_compiled_metadata,
+                "Candidate original unaccepted NextColumn provenance mismatch")
         state["target_modules"] = list(TARGET_MODULES)
         state["requested_new_audits"] = list(ENDPOINTS)
         state["candidate_manifest"] = record(manifest_raw)
@@ -1381,9 +1580,11 @@ def main():
             if path.exists():
                 protected[name] = regular_bytes(root, name)
 
-        target_outputs = [name for module in TARGET_MODULES for name in build_paths(module)]
-        require(len(target_outputs) == 14 and len(set(target_outputs)) == 14,
-                "Unexpected new-target product count")
+        compiled_products, compiled_evidence = read_unaccepted_next_column(
+            compiled_directory, root, payloads, parser)
+        target_outputs = build_paths(SOURCE_NEIGHBOURS)
+        require(len(target_outputs) == 7 and len(set(target_outputs)) == 7,
+                "Unexpected uncached SourceNeighbours product count")
         for name in target_outputs:
             require(not safe_path(root, name).exists(), "New target product already exists: " + name)
         install = {}
@@ -1402,6 +1603,11 @@ def main():
             if dest.exists():
                 require(dest.is_file() and dest.read_bytes() == data,
                         "Different preexisting destination: " + name)
+        for name, data in compiled_products.items():
+            dest = safe_path(root, name)
+            if dest.exists():
+                require(dest.is_file() and dest.read_bytes() == data,
+                        "Different preexisting pending NextColumn product: " + name)
         provenance_paths = {}
         for kind, name in provenance_names.items():
             path = safe_path(receipt.parent, name)
@@ -1431,6 +1637,10 @@ def main():
         state["acceptance_authorities"] = authorities
         state["protected_checkout_files"] = {name: record(data) for name, data in protected.items()}
         state["validated_install_plan"] = {name: record(data) for name, data in install.items()}
+        state["unaccepted_next_column_target"] = compiled_evidence
+        state["unaccepted_next_column_install_plan"] = {
+            name: record(data) for name, data in compiled_products.items()
+        }
         state["preserved_original_ledgers"] = {
             kind: {"path": str(provenance_paths[kind]), **record(payloads[kind][LEDGER]),
                    "installed_as_live_ledger": False}
@@ -1449,6 +1659,8 @@ def main():
             install_exact(receipt.parent, name, payloads[kind][LEDGER])
         for name, data in install.items():
             install_exact(root, name, data)
+        for name, data in compiled_products.items():
+            install_exact(root, name, data)
         for name, data in install.items():
             require(regular_bytes(root, name) == data, "Restored bytes changed: " + name)
         for name, data in protected.items():
@@ -1462,13 +1674,28 @@ def main():
                 "Live ledger changed or contains a new target")
         for name in target_outputs:
             require(not safe_path(root, name).exists(), "Intake created a new target product: " + name)
+        for name, data in compiled_products.items():
+            require(regular_bytes(root, name) == data,
+                    "Restored pending NextColumn bytes changed: " + name)
+        state["installed_unaccepted_next_column_files"] = dict(
+            state["unaccepted_next_column_install_plan"])
+        state["unaccepted_next_column_stat_fingerprints"] = {
+            name: installed_file_fingerprint(root, name) for name in compiled_products
+        }
         state["installed_original_files"] = dict(state["validated_install_plan"])
+        state["original_input_file_count"] = len(install) + len(compiled_products)
+        require(state["original_input_file_count"] == 204,
+                "Wrong accepted plus pending original-input file count")
         state["status"] = "EXACT_ACCEPTED_STATE21_IMPORTS_READY"
         write_receipt(receipt, state)
         print(json.dumps({
             "status": state["status"], "receipt": str(receipt),
             "target_modules": TARGET_MODULES, "accepted_dependency_modules": 28,
             "installed_build_products": 196, "installed_original_files": len(install),
+            "installed_unaccepted_next_column_products": len(compiled_products),
+            "unaccepted_next_column_target": NEXT_COLUMN,
+            "compiled_target_official_acceptance": False,
+            "original_input_file_count": state["original_input_file_count"],
             "live_ledger_donor": "neighbour",
             "preserved_original_ledgers": {k: str(v) for k, v in provenance_paths.items()},
             "compiler_invocations": 0, "lake_build_invocations": 0,
