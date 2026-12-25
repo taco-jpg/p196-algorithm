@@ -1,0 +1,15 @@
+# Actual Eleven ninth-coordinate exclusions
+
+Status: complete inactive packet for independent controller review. The new target is UNCOMPILED; all imported mathematical modules have genuine original acceptance.
+
+Under the original outgoing0001000 carry clock and Palindrome(orbit196(t+7)), the SAME supplied canonical current row of orbit196 with width at least six cannot have eight-prefix [1,7,15,11,4,5,13,6] or [1,7,15,11,4,6,6,4]. The accepted SAME predecessor and derived nine-coordinate future family are retained. The two public types add no age, first-hit or width-nine premise and make no broader residual-coverage or P196 claim.
+
+The corrected source owner is d25706248c3ebdf15b59b358b69974439fc97834; source4941 B/SHA256 9e57afa278fcc136e0729dabf4200f39c4e5c4e5370bcee4b3c38ab19f245a86. The original full-two-type audit is 2643 B/SHA256 3476a640ea5b848539daf396bda17c4ce7dc1966aaa28951fa6ed2e5f2e7280e at8ed419cd899412a68a9fe19d95e0db945dff6c64. The sole private header replaces Word with explicit List Nat. Both public propositions, all proof bodies and original audit bytes remain unchanged. No actual target failure or native acceptance is inferred from this static correction.
+
+Scope:1new module/2public endpoints/3strict native stages,34copied old imports/0old native,reachable closure35. The accepted Eleven7 controller1d4d10f5 retains its complete original29 import setup. One additive copy-only validator imports accepted Eleven7, Future2, EightTransport, GenericClock and Ninth2 in that order, preserving their complete original context sizes29,5,5,6,7 and75 original file descriptors. The five original carrier identities are818814de,35b33a11,cc33f215,c2846917 and37760603. Ninth2 was bound only after genuine original run51726494819 passed all three stages/full two types/same-object intake.
+
+The current source imports only GenericClockFamily, IncomingFutureElevenNinth and FocusedElevenSevenLiftHistory. It adds no dependency on finite57 terminal tables, coarse bounds, actualTerminal2 or the paused heavy Core8 target.
+
+controller_delta.json records every ordered transformation from1d4d10f5 and14 exact substitutions deriving the new receipt validator from its accepted restore_extended_clock_acceptances. All 17 inherited preparation functions, the 1015-byte native block, compiler/checker, runtime hydration and 8 GiB/1200 second/one-thread per-stage limits remain byte-identical. The target source-guard values change only to the reviewed source owner and SHA256. Original receipts and copied objects are validated without any old proof launch.
+
+Manifest/source-owner/audit guards remain fail-closed. The source is prepared only with all genuine original dependencies present. Publisher validation retains actual failures and separately completed acceptance, never manufacturing traces or rewriting original outcomes. This immutable checkpoint creates no reference and launches no native stage. Root alone activates the isolated branch after independent controller review.
