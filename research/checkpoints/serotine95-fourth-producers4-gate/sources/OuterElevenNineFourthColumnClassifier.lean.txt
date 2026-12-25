@@ -82,18 +82,6 @@ def candidate (x code : Nat) : Option Nat := do
     some q6.d
   else none
 
-private def Classified (x code : Nat) : Prop :=
-  match candidate x code with
-  | none => True
-  | some u =>
-      (x = 2 ∨ x = 4 ∨ x = 6 ∨ x = 8 ∨ x = 9) ∧
-      (u = 4 ∨ u = 5 ∨ u = 6 ∨ u = 7 ∨ u = 9)
-
-private instance (x code : Nat) : Decidable (Classified x code) := by
-  unfold Classified
-  split <;> infer_instance
-
-
 /-!
 Symbolic proof repair.  Each arithmetic lemma has only its necessary scalar
 variables.  The original Quad/cut/step/withPrefix/candidate definitions are
@@ -358,77 +346,206 @@ private theorem cut_le_one (code i : Nat) : cut code i ≤ 1 := by
   have h := Nat.mod_lt (code / 2 ^ i) (by decide : 0 < 2)
   omega
 
+/-!
+The candidate's original program is retained verbatim above.  These private
+continuations expose one bind at a time, so later rows stay named during
+extraction.  No decimal transition or finite candidate is evaluated here.
+-/
+
+private def runAfterEight (code ret : Nat) (q8 : Quad) : Option Nat := do
+  let q9 ← step q8 0 (cut code 8)
+  if q9.a ≤ 9 ∧ q9.b ≤ 9 ∧ q9.c ≤ 9 ∧ q9.d ≤ 9 then
+    some ret
+  else none
+
+private def runAfterSeven (code ret : Nat) (q7 : Quad) : Option Nat := do
+  let q8 ← step q7 0 (cut code 7)
+  runAfterEight code ret q8
+
+private def runAfterSix (code : Nat) (q6 : Quad) : Option Nat := do
+  let q7 ← step q6 1 (cut code 6)
+  runAfterSeven code q6.d q7
+
+private def runAfterFive (code : Nat) (q5 : Quad) : Option Nat := do
+  let q6 ← step q5 0 (cut code 5)
+  let q6 ← withPrefix q6 11 9 9
+  runAfterSix code q6
+
+private def runAfterFour (code : Nat) (q4 : Quad) : Option Nat := do
+  let q5 ← step q4 0 (cut code 4)
+  let q5 ← withPrefix q5 5 9 9
+  runAfterFive code q5
+
+private def runAfterThree (code : Nat) (q3 : Quad) : Option Nat := do
+  let q4 ← step q3 1 (cut code 3)
+  let q4 ← withPrefix q4 2 9 14
+  runAfterFour code q4
+
+private def runAfterTwo (code : Nat) (q2 : Quad) : Option Nat := do
+  let q3 ← step q2 0 (cut code 2)
+  let q3 ← withPrefix q3 11 7 16
+  runAfterThree code q3
+
+private def runAfterOne (code : Nat) (q1 : Quad) : Option Nat := do
+  let q2 ← step q1 1 (cut code 1)
+  let q2 ← withPrefix q2 5 13 17
+  runAfterTwo code q2
+
+private def runAfterZero (code : Nat) (q0 : Quad) : Option Nat := do
+  let q1 ← step q0 0 (cut code 0)
+  let q1 ← withPrefix q1 14 8 18
+  runAfterOne code q1
+
+private theorem candidate_run (x code : Nat) :
+    candidate x code = runAfterZero code ⟨7, 4, 9, x⟩ := rfl
+
+private def RowsFromEight (code ret u : Nat) (q8 : Quad) : Prop :=
+  ∃ q9 : Quad, step q8 0 (cut code 8) = some q9 ∧
+    q9.c ≤ 9 ∧ q9.d ≤ 9 ∧ ret = u
+
+private def RowsFromSeven (code ret u : Nat) (q7 : Quad) : Prop :=
+  ∃ q8 : Quad, step q7 0 (cut code 7) = some q8 ∧
+    RowsFromEight code ret u q8
+
+private def RowsFromSix (code x6 u : Nat) : Prop :=
+  ∃ q7 : Quad, step ⟨11, 9, 9, x6⟩ 1 (cut code 6) = some q7 ∧
+    RowsFromSeven code x6 u q7
+
+private def RowsFromFive (code x5 u : Nat) : Prop :=
+  ∃ x6 : Nat, step ⟨5, 9, 9, x5⟩ 0 (cut code 5) =
+    some ⟨11, 9, 9, x6⟩ ∧ RowsFromSix code x6 u
+
+private def RowsFromFour (code x4 u : Nat) : Prop :=
+  ∃ x5 : Nat, step ⟨2, 9, 14, x4⟩ 0 (cut code 4) =
+    some ⟨5, 9, 9, x5⟩ ∧ RowsFromFive code x5 u
+
+private def RowsFromThree (code x3 u : Nat) : Prop :=
+  ∃ x4 : Nat, step ⟨11, 7, 16, x3⟩ 1 (cut code 3) =
+    some ⟨2, 9, 14, x4⟩ ∧ RowsFromFour code x4 u
+
+private def RowsFromTwo (code x2 u : Nat) : Prop :=
+  ∃ x3 : Nat, step ⟨5, 13, 17, x2⟩ 0 (cut code 2) =
+    some ⟨11, 7, 16, x3⟩ ∧ RowsFromThree code x3 u
+
+private def RowsFromOne (code x1 u : Nat) : Prop :=
+  ∃ x2 : Nat, step ⟨14, 8, 18, x1⟩ 1 (cut code 1) =
+    some ⟨5, 13, 17, x2⟩ ∧ RowsFromTwo code x2 u
+
+private def RowsFromZero (code x0 u : Nat) : Prop :=
+  ∃ x1 : Nat, step ⟨7, 4, 9, x0⟩ 0 (cut code 0) =
+    some ⟨14, 8, 18, x1⟩ ∧ RowsFromOne code x1 u
+
+private theorem checked_bind_scalar {α : Type} {q : Quad}
+    {g boundary a b c : Nat} {f : Quad → Option α} {z : α}
+    (h : (step q g boundary >>= fun r => withPrefix r a b c >>= f) = some z) :
+    ∃ d : Nat, step q g boundary = some ⟨a, b, c, d⟩ ∧
+      f ⟨a, b, c, d⟩ = some z := by
+  obtain ⟨r, he, hp, hf⟩ := checked_bind_some h
+  cases r with
+  | mk r0 r1 r2 d =>
+    rcases hp with ⟨ha, hb, hc⟩
+    change r0 = a at ha
+    change r1 = b at hb
+    change r2 = c at hc
+    subst r0
+    subst r1
+    subst r2
+    exact ⟨d, he, hf⟩
+
+private theorem runAfterEight_rows (code ret u : Nat) (q8 : Quad)
+    (h : runAfterEight code ret q8 = some u) :
+    RowsFromEight code ret u q8 := by
+  change (step q8 0 (cut code 8) >>= fun q9 =>
+    if q9.a ≤ 9 ∧ q9.b ≤ 9 ∧ q9.c ≤ 9 ∧ q9.d ≤ 9
+    then some ret else none) = some u at h
+  obtain ⟨q9, he8, hend⟩ := bind_some h
+  split at hend
+  · rename_i ht
+    exact ⟨q9, he8, ht.2.2.1, ht.2.2.2, Option.some.inj hend⟩
+  · cases hend
+
+private theorem runAfterSeven_rows (code ret u : Nat) (q7 : Quad)
+    (h : runAfterSeven code ret q7 = some u) :
+    RowsFromSeven code ret u q7 := by
+  change (step q7 0 (cut code 7) >>= runAfterEight code ret) = some u at h
+  obtain ⟨q8, he7, hnext⟩ := bind_some h
+  exact ⟨q8, he7, runAfterEight_rows code ret u q8 hnext⟩
+
+private theorem runAfterSix_rows (code x6 u : Nat)
+    (h : runAfterSix code ⟨11, 9, 9, x6⟩ = some u) :
+    RowsFromSix code x6 u := by
+  change (step ⟨11, 9, 9, x6⟩ 1 (cut code 6) >>=
+    runAfterSeven code x6) = some u at h
+  obtain ⟨q7, he6, hnext⟩ := bind_some h
+  exact ⟨q7, he6, runAfterSeven_rows code x6 u q7 hnext⟩
+
+private theorem runAfterFive_rows (code x5 u : Nat)
+    (h : runAfterFive code ⟨5, 9, 9, x5⟩ = some u) :
+    RowsFromFive code x5 u := by
+  change (step ⟨5, 9, 9, x5⟩ 0 (cut code 5) >>= fun r =>
+    withPrefix r 11 9 9 >>= runAfterSix code) = some u at h
+  obtain ⟨x6, he5, hnext⟩ := checked_bind_scalar h
+  exact ⟨x6, he5, runAfterSix_rows code x6 u hnext⟩
+
+private theorem runAfterFour_rows (code x4 u : Nat)
+    (h : runAfterFour code ⟨2, 9, 14, x4⟩ = some u) :
+    RowsFromFour code x4 u := by
+  change (step ⟨2, 9, 14, x4⟩ 0 (cut code 4) >>= fun r =>
+    withPrefix r 5 9 9 >>= runAfterFive code) = some u at h
+  obtain ⟨x5, he4, hnext⟩ := checked_bind_scalar h
+  exact ⟨x5, he4, runAfterFive_rows code x5 u hnext⟩
+
+private theorem runAfterThree_rows (code x3 u : Nat)
+    (h : runAfterThree code ⟨11, 7, 16, x3⟩ = some u) :
+    RowsFromThree code x3 u := by
+  change (step ⟨11, 7, 16, x3⟩ 1 (cut code 3) >>= fun r =>
+    withPrefix r 2 9 14 >>= runAfterFour code) = some u at h
+  obtain ⟨x4, he3, hnext⟩ := checked_bind_scalar h
+  exact ⟨x4, he3, runAfterFour_rows code x4 u hnext⟩
+
+private theorem runAfterTwo_rows (code x2 u : Nat)
+    (h : runAfterTwo code ⟨5, 13, 17, x2⟩ = some u) :
+    RowsFromTwo code x2 u := by
+  change (step ⟨5, 13, 17, x2⟩ 0 (cut code 2) >>= fun r =>
+    withPrefix r 11 7 16 >>= runAfterThree code) = some u at h
+  obtain ⟨x3, he2, hnext⟩ := checked_bind_scalar h
+  exact ⟨x3, he2, runAfterThree_rows code x3 u hnext⟩
+
+private theorem runAfterOne_rows (code x1 u : Nat)
+    (h : runAfterOne code ⟨14, 8, 18, x1⟩ = some u) :
+    RowsFromOne code x1 u := by
+  change (step ⟨14, 8, 18, x1⟩ 1 (cut code 1) >>= fun r =>
+    withPrefix r 5 13 17 >>= runAfterTwo code) = some u at h
+  obtain ⟨x2, he1, hnext⟩ := checked_bind_scalar h
+  exact ⟨x2, he1, runAfterTwo_rows code x2 u hnext⟩
+
+private theorem runAfterZero_rows (code x0 u : Nat)
+    (h : runAfterZero code ⟨7, 4, 9, x0⟩ = some u) :
+    RowsFromZero code x0 u := by
+  change (step ⟨7, 4, 9, x0⟩ 0 (cut code 0) >>= fun r =>
+    withPrefix r 14 8 18 >>= runAfterOne code) = some u at h
+  obtain ⟨x1, he0, hnext⟩ := checked_bind_scalar h
+  exact ⟨x1, he0, runAfterOne_rows code x1 u hnext⟩
+
+private theorem candidate_rows (x code u : Nat)
+    (h : candidate x code = some u) : RowsFromZero code x u := by
+  rw [candidate_run] at h
+  exact runAfterZero_rows code x u h
+
 private theorem candidate_support_nat
     (x code u : Nat) (hx : x ≤ 18)
     (h : candidate x code = some u) :
     (x = 2 ∨ x = 4 ∨ x = 6 ∨ x = 8 ∨ x = 9) ∧
     (u = 4 ∨ u = 5 ∨ u = 6 ∨ u = 7 ∨ u = 9) := by
-  unfold candidate at h
-  obtain ⟨q1, he0, hp1, hh1⟩ := checked_bind_some h
-  rcases q1 with ⟨a1, b1, c1, x1⟩
-  rcases hp1 with ⟨ha1, hb1, hc1⟩
-  change a1 = 14 at ha1
-  change b1 = 8 at hb1
-  change c1 = 18 at hc1
-  subst a1
-  subst b1
-  subst c1
-  obtain ⟨q2, he1, hp2, hh2⟩ := checked_bind_some hh1
-  rcases q2 with ⟨a2, b2, c2, x2⟩
-  rcases hp2 with ⟨ha2, hb2, hc2⟩
-  change a2 = 5 at ha2
-  change b2 = 13 at hb2
-  change c2 = 17 at hc2
-  subst a2
-  subst b2
-  subst c2
-  obtain ⟨q3, he2, hp3, hh3⟩ := checked_bind_some hh2
-  rcases q3 with ⟨a3, b3, c3, x3⟩
-  rcases hp3 with ⟨ha3, hb3, hc3⟩
-  change a3 = 11 at ha3
-  change b3 = 7 at hb3
-  change c3 = 16 at hc3
-  subst a3
-  subst b3
-  subst c3
-  obtain ⟨q4, he3, hp4, hh4⟩ := checked_bind_some hh3
-  rcases q4 with ⟨a4, b4, c4, x4⟩
-  rcases hp4 with ⟨ha4, hb4, hc4⟩
-  change a4 = 2 at ha4
-  change b4 = 9 at hb4
-  change c4 = 14 at hc4
-  subst a4
-  subst b4
-  subst c4
-  obtain ⟨q5, he4, hp5, hh5⟩ := checked_bind_some hh4
-  rcases q5 with ⟨a5, b5, c5, x5⟩
-  rcases hp5 with ⟨ha5, hb5, hc5⟩
-  change a5 = 5 at ha5
-  change b5 = 9 at hb5
-  change c5 = 9 at hc5
-  subst a5
-  subst b5
-  subst c5
-  obtain ⟨q6, he5, hp6, hh6⟩ := checked_bind_some hh5
-  rcases q6 with ⟨a6, b6, c6, x6⟩
-  rcases hp6 with ⟨ha6, hb6, hc6⟩
-  change a6 = 11 at ha6
-  change b6 = 9 at hb6
-  change c6 = 9 at hc6
-  subst a6
-  subst b6
-  subst c6
-  obtain ⟨q7, he6, hh7⟩ := bind_some hh6
-  obtain ⟨q8, he7, hh8⟩ := bind_some hh7
-  obtain ⟨q9, he8, hh9⟩ := bind_some hh8
-  change (if q9.a ≤ 9 ∧ q9.b ≤ 9 ∧ q9.c ≤ 9 ∧ q9.d ≤ 9
-    then some x6 else none) = some u at hh9
-  have hfinal :
-      (q9.a ≤ 9 ∧ q9.b ≤ 9 ∧ q9.c ≤ 9 ∧ q9.d ≤ 9) ∧ x6 = u := by
-    split at hh9
-    next ht => exact ⟨ht, Option.some.inj hh9⟩
-    next ht => cases hh9
-  rcases hfinal with ⟨⟨_, _, h9c, h9d⟩, hret⟩
+  obtain ⟨x1, he0, hr1⟩ := candidate_rows x code u h
+  obtain ⟨x2, he1, hr2⟩ := hr1
+  obtain ⟨x3, he2, hr3⟩ := hr2
+  obtain ⟨x4, he3, hr4⟩ := hr3
+  obtain ⟨x5, he4, hr5⟩ := hr4
+  obtain ⟨x6, he5, hr6⟩ := hr5
+  obtain ⟨q7, he6, hr7⟩ := hr6
+  obtain ⟨q8, he7, hr8⟩ := hr7
+  obtain ⟨q9, he8, h9c, h9d, hret⟩ := hr8
   have h0 := from_749 x (cut code 0) x1 hx (cut_le_one code 0) he0
   have h1 := from_14818 x1 (cut code 1) x2
     (step_fourth_le he0) (cut_le_one code 1) he1
@@ -455,17 +572,6 @@ private theorem candidate_support_nat
   rw [← hret]
   exact ht
 
-/-- Symbolic proof over the original finite interface; no finite table is reduced. -/
-private theorem classified_all :
-    ∀ x : Fin 19, ∀ code : Fin 512, Classified x.val code.val := by
-  intro x code
-  cases hc : candidate x.val code.val with
-  | none => simp only [Classified, hc]
-  | some u =>
-      have hx : x.val ≤ 18 := by omega
-      have hs := candidate_support_nat x.val code.val u hx hc
-      simpa only [Classified, hc] using hs
-
 /-- Necessary support for every accepted direct scalar candidate.
 This has no converse assertion about a complete word or the orbit of196. -/
 theorem candidate_support
@@ -473,8 +579,8 @@ theorem candidate_support
     (h : candidate x.val code.val = some u) :
     (x.val = 2 ∨ x.val = 4 ∨ x.val = 6 ∨ x.val = 8 ∨ x.val = 9) ∧
     (u = 4 ∨ u = 5 ∨ u = 6 ∨ u = 7 ∨ u = 9) := by
-  have hc := classified_all x code
-  simpa only [Classified, h] using hc
+  exact candidate_support_nat x.val code.val u
+    (Nat.le_of_lt_succ x.isLt) h
 
 #print axioms candidate_support
 
