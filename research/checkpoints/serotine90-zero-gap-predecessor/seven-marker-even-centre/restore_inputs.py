@@ -538,7 +538,7 @@ SEVEN_CENTRE_PREFIX = "original/centre/"
 
 SEVEN_EVEN = "P196.Actual196NongrowthAdjacency.ZeroGapSevenMarkerEvenCentre"
 SEVEN_EVEN_MODULES = [SEVEN_EVEN]
-SEVEN_EVEN_BLOBS = {SEVEN_EVEN: None}
+SEVEN_EVEN_BLOBS = {SEVEN_EVEN: "4709d7148ca32c153d3c3b85285f0e57056e0fc4"}
 SEVEN_EVEN_IMPORTS = {SEVEN_EVEN: [SEVEN_CENTRE]}
 SEVEN_EVEN_ENDPOINTS = {SEVEN_EVEN: [
     SEVEN_EVEN + ".physical_seven_marker_even_centre_middle_cases",
