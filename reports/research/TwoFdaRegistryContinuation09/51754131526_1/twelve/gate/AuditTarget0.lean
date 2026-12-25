@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkPhaseFiveOneTwoPrecursor
+#print axioms NeutralNineCap.EightBulkPhaseFiveOneTwoPrecursor.phase5_one_two_impossible
