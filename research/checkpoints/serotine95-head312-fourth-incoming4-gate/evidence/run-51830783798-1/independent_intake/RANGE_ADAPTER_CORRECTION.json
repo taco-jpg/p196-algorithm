@@ -1,0 +1,64 @@
+{
+  "delta": {
+    "schema": "p196-bounded-zip-outer-traversal-correction-v1",
+    "cause": "Signature scanning observed a nested ZIP local header while processing retained chunk1. Original artifact endpoints were never called. Whole-stream digest state remained at completed chunk0.",
+    "patches": [
+      {
+        "before": "headers:{},selected:Object.fromEntries(selected.map(p=>[p,{expected:map.members[p],parts:[],received:0}])),central:null,finished:false",
+        "after": "headers:{},cursor:{phase:\"header\",offset:0},verified_data_descriptors:[],selected:Object.fromEntries(selected.map(p=>[p,{expected:map.members[p],parts:[],received:0}])),central:null,finished:false"
+      },
+      {
+        "before": "  for(let i=0;i+30<=joined.length;i++){\n   if(u32(i)!==0x04034b50)continue;\n   const flags=u16(i+6),method=u16(i+8),nl=u16(i+26),el=u16(i+28),end=i+30+nl+el;\n   if(nl===0||end>joined.length)continue;\n   let name;try{name=U.utf8decode(joined.subarray(i+30,i+30+nl));}catch{continue;}\n   const expected=map.members[name];if(!expected)continue;\n   need(safe(name)&&!(flags&1)&&[0,8].includes(method)&&method===expected.compression,\"LOCAL_HEADER_ENCODING\");\n   const offset=start+i,entry={path:name,local_offset:offset,data_offset:start+end,flags,method,local_crc32:u32(i+14).toString(16).padStart(8,\"0\"),local_compressed_bytes:u32(i+18),local_bytes:u32(i+22)};\n   if(!(flags&8))need(entry.local_crc32===expected.crc32&&entry.local_compressed_bytes===expected.compressed_bytes&&entry.local_bytes===expected.bytes,\"LOCAL_HEADER_COMPLETE_VALUES\");\n   if(state.headers[name])need(JSON.stringify(state.headers[name])===JSON.stringify(entry),\"AMBIGUOUS_LOCAL_HEADER\");\n   else{state.headers[name]=entry;need(Object.keys(state.headers).length<=MAX_MEMBERS,\"HEADER_COUNT_BOUND\");}\n  }\n",
+        "after": "  while(state.cursor.phase!==\"central\"){\n   const cursor=state.cursor;\n   if(cursor.offset>=base+bytes.length)break;\n   need(cursor.offset>=start,\"OUTER_HEADER_RANGE_GAP\");\n   const i=cursor.offset-start;\n   if(cursor.phase===\"descriptor\"){\n    if(i+16>joined.length)break;\n    const e=map.members[cursor.path],signature=u32(i)===0x08074b50,at=i+(signature?4:0);\n    need(u32(at).toString(16).padStart(8,\"0\")===e.crc32&&u32(at+4)===e.compressed_bytes&&u32(at+8)===e.bytes,\"DATA_DESCRIPTOR_BINDING\");\n    state.verified_data_descriptors.push({path:cursor.path,offset:cursor.offset,bytes:signature?16:12});\n    state.cursor={phase:\"header\",offset:cursor.offset+(signature?16:12)};\n    continue;\n   }\n   need(cursor.phase===\"header\",\"OUTER_CURSOR_PHASE\");\n   if(i+4>joined.length)break;\n   if(u32(i)===0x02014b50){state.cursor={phase:\"central\",offset:cursor.offset};break;}\n   if(i+30>joined.length)break;\n   need(u32(i)===0x04034b50,\"OUTER_LOCAL_HEADER_SIGNATURE\");\n   const flags=u16(i+6),method=u16(i+8),nl=u16(i+26),el=u16(i+28),end=i+30+nl+el;\n   need(nl>0,\"EMPTY_LOCAL_NAME\");\n   if(end>joined.length)break;\n   const name=U.utf8decode(joined.subarray(i+30,i+30+nl)),expected=map.members[name];\n   need(expected&&safe(name)&&!(flags&1)&&[0,8].includes(method)&&method===expected.compression,\"LOCAL_HEADER_ENCODING\");\n   need(!state.headers[name],\"DUPLICATE_OUTER_MEMBER\");\n   const entry={path:name,local_offset:cursor.offset,data_offset:start+end,flags,method,local_crc32:u32(i+14).toString(16).padStart(8,\"0\"),local_compressed_bytes:u32(i+18),local_bytes:u32(i+22)};\n   if(!(flags&8))need(entry.local_crc32===expected.crc32&&entry.local_compressed_bytes===expected.compressed_bytes&&entry.local_bytes===expected.bytes,\"LOCAL_HEADER_COMPLETE_VALUES\");\n   state.headers[name]=entry;need(Object.keys(state.headers).length<=MAX_MEMBERS,\"HEADER_COUNT_BOUND\");\n   state.cursor={phase:flags&8?\"descriptor\":\"header\",offset:entry.data_offset+expected.compressed_bytes,path:name};\n  }\n"
+      },
+      {
+        "before": "need(central>=base,\"CENTRAL_DIRECTORY_NOT_IN_FINAL_BOUNDED_PART\");",
+        "after": "need(central>=base,\"CENTRAL_DIRECTORY_NOT_IN_FINAL_BOUNDED_PART\");\n   need(state.cursor.phase===\"central\"&&state.cursor.offset===central,\"OUTER_CENTRAL_JOIN\");"
+      }
+    ],
+    "prior_range_adapter_completed": false,
+    "native_receipt_validator_invoked": false,
+    "original_artifact_requests": 0,
+    "retained_chunk_index": 1,
+    "confirmed_stream_bytes": 2097152,
+    "original": {
+      "bytes": 7705,
+      "sha256": "82699673c4649fc71045a61cf20b2a243127f4207f76c55bfa1ba8d19bf0d02b",
+      "git_blob": "4c045d58c456c0bd83f55a68e443d48bc704c70f"
+    },
+    "corrected": {
+      "bytes": 8765,
+      "sha256": "811687317e7dfc54835a8d67acf30ebff8859a23d5b65b794448cade2ca4bd18",
+      "git_blob": "15c2d1243c0975e8990967316c918b7e59ed0acf"
+    },
+    "complete_forward_inverse": true,
+    "previous_prefix": {
+      "count": 173,
+      "retained_first_chunk_sha": "8c4a2165d5de022d041ec75e2c33a705642a7a6cd32f952b36f0290f1bc0a06b",
+      "outer_header_adjacencies_checked": 172,
+      "data_descriptor_bytes_not_reparsed": true
+    }
+  },
+  "observations": [
+    {
+      "step": "first existing carrier Git blob request",
+      "index": 0,
+      "endpoint_kind": "repository Git blob",
+      "error": "Unexpected existing Git blob response",
+      "digest_state_advanced": false,
+      "raw_response_retained": false,
+      "original_artifact_requests": 0,
+      "original_job_log_requests": 0
+    },
+    {
+      "step": "bounded range adapter",
+      "error": "AMBIGUOUS_LOCAL_HEADER",
+      "chunk_index": 1,
+      "old_adapter_commit": "8ac2bfbb1453b27754df9fb21b539a1955013457",
+      "chunk_bytes_retained": true,
+      "stream_state_advanced": false,
+      "continued_from_original_verified_prefix": true,
+      "native_receipt_validator_invoked": false
+    }
+  ]
+}
