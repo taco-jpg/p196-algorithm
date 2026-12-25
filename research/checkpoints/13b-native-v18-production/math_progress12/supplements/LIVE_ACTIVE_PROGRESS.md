@@ -8,7 +8,7 @@ FixedCarryHead remains accepted at `3c524baebc83d03b3bd901e0c7106f42b34e12eb`. B
 
 ### Current Lean work
 
-The original Second/OpeningTrace run51815934058/job160191508087 failed at four OpeningTrace sites27/331/340/349. Complete original evidence at `574a6e42b371a9e80b6b667b1ea41d1c33e82c37` confirms only those four errors. The Second object alone does not establish acceptance. Four source repairs at `8001b54c98d27cd2dbe52b6ca8301e39b853c3f4` have independent21-check peer7cf41c34. Fresh transport6bce9995 retains196 accepted parents,198 sources 和 ten audits; kernel acceptance remains pending.
+The original Second/OpeningTrace run51815934058/job160191508087 failed at four OpeningTrace sites27/331/340/349. Complete original evidence at `574a6e42b371a9e80b6b667b1ea41d1c33e82c37` confirms only those four errors. The Second object alone does not establish acceptance. Four source repairs at `8001b54c98d27cd2dbe52b6ca8301e39b853c3f4` have independent21-check peer7cf41c34. Fresh transport6bce9995 retains196 accepted parents,198 sources 和 ten audits. Independent32-check peer46254e01 passed; publisher activated d18433df once. Kernel acceptance remains pending.
 
 | Draft | Immutable source | Status |
 |---|---|---|
@@ -17,12 +17,12 @@ The original Second/OpeningTrace run51815934058/job160191508087 failed at four O
 | FirstDefect after arbitrary leading nines | d204977d27d4753f611d7df98a22177ae891e0e8 | Independent38-check peer; kernel pending |
 | MovingPair | 4d0f86d5c0fb84c7578ab4d71d79803c490b6fba | Independent25-check peer; kernel pending |
 | MovingThird | 44ea47b0b6c2f268a09493d3c11cdb564e2be87b | Independent23-check peer; kernel pending |
-| FirstDefectPairs at arbitrary prefix depth | 07c170a9930c393112ba8c7b73cc93edcffe8a52 | Source frozen; peer 和 kernel pending |
-| RootTriple | dd9383bd1b089b418ccda55cd0f28ab4c43570c6 | Owner-frozen source; peer 和 kernel pending |
+| FirstDefectPairs at arbitrary prefix depth | 07c170a9930c393112ba8c7b73cc93edcffe8a52 | Independent39-check peer; kernel pending |
+| RootTriple | dd9383bd1b089b418ccda55cd0f28ab4c43570c6 | Independent31-check peer; kernel pending |
 
 FirstDefectPairs source26770B has SHA256 `2803569290330ebc966acc4402d45cddae297941ff0d753ea868b5237cbf04b5`. It proposes exclusion of `replicate n9 ++6::9::T` atoffset0 和 `replicate n9 ++12::9::T` atoffset2 for arbitrary n 和 T. Only actual rows0–7 are peeled; the actual moving edge7 和 row8 opposition remain explicit. Shortened tails are never assumed to return. These statements remain uncompiled.
 
-CountReturn run51789900164/job160108581491 remains in official verification at the owner's bounded poll37. Original log/artifact requests remain0; cap_search retains sole first-intake ownership.
+CountReturn run51789900164/job160108581491 remains in official verification at the owner's bounded poll39. Original log/artifact requests remain0; cap_search retains sole first-intake ownership.
 
 ### Physical continuation 和 transport
 
@@ -30,11 +30,13 @@ Last completed physical ordinal:12. Totals:`129486 /128223`, with`+990` decision
 
 Two distinct ordinal13 workflows failed before any physical child or permanent claim:51812956212/160181989789 和51819298241/160202239203. Their complete failures are retained at99d1d667 和3a65ab3c. Later exact GETs found both returned trees; the original failures remain unchanged. Both returned-tree POSTs 和 blocked failure-blob POSTs are nonrepeatable.
 
-Repair03 source9bd487f1 has root20-check source review `4fc8ad1a976d47d6a76246898caad7f082163c1f`, SHA256 `f1a929515b57e03621a3253b0ce2863b73781de8448d25816a4d327ed153c964`. Six inverses recover the preceding source. Forty-five other functions, complete19065B main,3821B physical loop 和 four transport bodies are identical. GET readiness extends to twelve rounds with71 seconds of deliberate bounded sleeps; POST retries remain0. Concrete preparation is ongoing. Physical13 remains uninvoked; root is sole physical activator.
+Repair03 source9bd487f1 has root20-check source review `4fc8ad1a976d47d6a76246898caad7f082163c1f`, SHA256 `f1a929515b57e03621a3253b0ce2863b73781de8448d25816a4d327ed153c964`. Six inverses recover the preceding source. Forty-five other functions, complete19065B main,3821B physical loop 和 four transport bodies are identical. GET readiness extends to twelve rounds with71 seconds of deliberate bounded sleeps; POST retries remain0. Root final21-check review659e3f6d passed. Root created branch-03 exactly once at f0428c08. Run51823731845/job160216412329 is in progress; completed original physical outcome remains unconfirmed. Root is sole physical activator 和 first-intake owner.
 
 ### Publication 和 exact recovery
 
-Accepted Head mathematics remains intact. Its canonical publication first failed on missing `inputs_sha256`; corrected retry51820123028/job160204882346 passed evidence preflight but failed `audit_checkpoints.py --check`. Publication was skipped. Exact failure manifest83f1035f is retained at574a; diagnostic capture is being prepared. Main remains `2e2c3125be9db7d813c7f10d55c2db8d5907b38f`.
+Accepted Head mathematics remains intact. Its canonical publication first failed on missing `inputs_sha256`; corrected retry51820123028/job160204882346 passed evidence preflight but failed `audit_checkpoints.py --check`. Publication was skipped. Exact failure manifest83f1035f is retained at574a. Complete original diagnostic at75327a4b shows79 missing paths:74 candidate-map keys 和 five upstream-manifest references. Narrow repair0515338b preserves all original bytes. Main remains `2e2c3125be9db7d813c7f10d55c2db8d5907b38f`.
+
+Blocks canonical candidateba9a remains inert. Root independently verified439 additions, all225 original Git identities 和 all199 source hashes. A static review of875 manifest references found five identical unresolved upstream paths. Exact-blob aliases can satisfy the existing reader while preserving its rules 和 all original evidence. Root path review SHA256:acfed1e003c8f3753f7a5007ca7174e34df3798686c1f17c664854b330c733f3.
 
 The supplemental state preserves every prior field 和 hold. RIGHT6, lost-query, Probe02, unknown-mutation 和 original-transfer restrictions remain unchanged. No uncompiled draft is an accepted physical filter.
 
