@@ -1,0 +1,76 @@
+name: E8 immutable original First23 repaired attempt result publication
+on:
+  push:
+    branches: [research/e8-first23-r03-native-artifact-publish]
+    paths:
+      - .github/workflows/research-e8-first23-r03-native-artifact-publish.yml
+      - research/ci/e8_first23_r03_result_artifact_publish_v1/**
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: e8-first23-r03-native-artifact-publish-exclusive
+  cancel-in-progress: false
+jobs:
+  preserve:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/research/e8-first23-r03-native-artifact-publish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONHASHSEED: '0'
+      PYTHONOPTIMIZE: '0'
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - name: Check out the fixed artifact publisher
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 3
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Validate and preserve original artifacts as immutable Git objects
+        id: publish
+        timeout-minutes: 22
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ast,hashlib,pathlib
+          p=pathlib.Path('research/ci/e8_first23_r03_result_artifact_publish_v1/publish_original_artifacts.py')
+          assert p.is_file() and not p.is_symlink()
+          ast.parse(p.read_text(encoding='utf-8'))
+          assert p.stat().st_size == 26670
+          assert hashlib.sha256(p.read_bytes()).hexdigest() == 'b33454821b652b980bc23698f41031ced0ff53515ed55e7a59ffc5cd44bfe800'
+          PY
+          timeout --signal=TERM --kill-after=30s 1260s python3 research/ci/e8_first23_r03_result_artifact_publish_v1/publish_original_artifacts.py
+      - name: Preserve the actual immutable-object publication receipt
+        id: receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-first23-r03-result-artifact-publication01-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 90
+          path: ${{ runner.temp }}/e8-first23-r03-result-artifact-publication01/PUBLICATION_RECEIPT.json
+      - name: Require successful immutable publication and receipt preservation
+        if: always()
+        timeout-minutes: 1
+        env:
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+          RECEIPT_OUTCOME: ${{ steps.receipt.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$PUBLISH_OUTCOME" = success
+          test "$RECEIPT_OUTCOME" = success
+          python3 - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-first23-r03-result-artifact-publication01/PUBLICATION_RECEIPT.json'
+          r=json.loads(p.read_text())
+          assert r['status']=='IMMUTABLE_ORIGINAL_ARTIFACT_TREE_CREATED_NO_PROOF'
+          assert r['commit_writes']==r['ref_writes']==r['proof_calls']==r['intake_calls']==r['source_helper_calls']==0
+          assert r['output_tree']==r['current_tree']
+          PY
