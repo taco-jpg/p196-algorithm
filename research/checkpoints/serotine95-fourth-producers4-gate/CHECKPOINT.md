@@ -1,15 +1,27 @@
-# Inactive four-producer retry
+# Fourth-producer kernel classifier overlay
 
-This packet contains the repaired classifier from 749a5d2aeb45893167f82b5e4049871fdc408a04 and the same three previously unstarted physical consumers. The scope remains UNFROZEN. There is no activation BASE, root control review, new run, or new accepted object.
+Status: **UNFROZEN — independent control review 和 native execution pending**.
 
-The original failed attempt is run 51755770285 / job 159999056372 at d0b9d3593d5961be334d61e87b073ceea9aa8665. Its first compile was interrupted at the aggregate limit; its diagnostic was empty. There were no accepted modules or produced objects. The remaining three targets were unstarted. The original failure checkpoint and all inherited evidence remain unchanged.
+The first target is the exact reviewed 88201-byte kernel-block classifier from 852925fb845942038931a8c50a76f620ec96aef9. Its source SHA-256 is 530b153d216a300548f7302573c8702e84b08f9e74b37d1bb850bc14b315e94b. The 639-byte expanded audit 和 full public declaration are unchanged. The original 100-check independent source/API review remains intact at 38c406f299e517c620813d9ae94ad9f237f947b8. The authentic successor 52c657ee331c67223ba252d908a112e64586e809 supplies only the existing parser's schema tag 和 a byte-identical public-type alias.
 
-The repaired 22097-byte source is copied exactly from the author's actual 749a5d snapshot. Its 639-byte imported audit, complete public type, target list, imports and endpoint remain unchanged. The authentic 8e1 independent review is retained at reviews/Classifier.ORIGINAL_8E1_REVIEW.json. The local combined review adds only the redundant checks_failed: 0 field under the explicit schema addendum, allowing the existing exact-type parser to be reused without editing any controller function.
+## Fixed scope
 
-Seven original accepted imports, four new targets, four endpoints and twelve strict native stages remain selected. Every native/restorer function, resource limit, official same-object replay operation and workflow-template byte is preserved. The controller's sole eventual edit is its 40-character SOURCE_PACKET_COMMIT pin. All old builds/replays remain zero.
+Four new modules, four public endpoints, twelve strict native stages, seven unchanged accepted providers. The sequence remains classifier, physical union, physical13, physical11. The other three source/audit/review inputs are unchanged 和 still unstarted. Every target object, receipt, trace 和 canonical replay key remains null in this preparation.
 
-Preparation uses research/serotine95-fourth-producers4-retry-20261224, descended only from bb707528373b52e5dc38b893be0e310fcf150c73. Root owns the fixed execution branch research/serotine95-mixed-prefix-20261224. Root must copy only the changed packet text files onto its current history, bind the actual final control review and BASE, then perform the existing two-path activation. No preparation write changes an active workflow, a Lean verified source tree, a canonical tool or the owned execution ref.
+The actual source/review/manifest snapshot is 3d8af405ac03b28455cfe51a00b3bfa08aa05147. The controller changes only its single SOURCE_PACKET_COMMIT literal from 7cd712e6291d9eb06b67b3bbbe47d038d22cde81 to this snapshot. All 32 function/class bodies, native flags, official same-object replay, imported type/axiom audit, 1 CPU, 8 GiB, 1200-second aggregate budget, restorers 和 workflow bytes are unchanged.
 
-READINESS.json and RETRY_OVERLAY_MANIFEST.json describe this retry. MANIFEST.json, ANCESTRY_BINDINGS.json, GRAFT_BINDINGS.json, AUTHOR_VALIDATION.json, POST_PUBLICATION_VERIFICATION.json, VALIDATE_PACKET.js and the inherited ROOT_CONTROL_REVIEW.json are preserved historical records of the original case. They are not asserted to be the final retry approval. The original controller and source failures remain recoverable at their exact immutable commits. Current forward/inverse changes are in CONTROL_DELTA.json; complete final readbacks are recorded in RETRY_PUBLICATION_READBACK.json.
+## Preserved original failures
 
-P196 remains unresolved. All four new targets await the single root-authorized retry; no measured performance improvement is claimed.
+Run51755770285 和 run51764412788 both failed in the first classifier compile near the existing aggregate limit. Each original compiler log is empty; neither result localizes the declaration-level bottleneck. No new object, replay, imported audit, or later target was produced. Both complete original records remain inherited under evidence/ with exact pins in KERNEL_FAILURE_BINDINGS.json.
+
+## Genuine input reuse
+
+All five existing original archive blobs, the original117 member tree, four additional intake descriptors, 和 the seven accepted provider bindings remain inherited unchanged from 0b4420f74793dc236e7f6521778489158b33744a. No original archive was downloaded, repacked, restored, or revalidated in this preparation; no accepted proof was executed. Accepted Final2, Q4, Finite111 和 FirstHit2 targets are outside this cohort.
+
+## Current records
+
+CONTROL_DELTA.json contains the complete reversible executable literal delta 和 exact scope/manifest JSON patches. KERNEL_UNCHANGED_INPUTS.json binds original binary placements 和 unchanged inputs. KERNEL_STATIC_CHECKS.json contains 177 author-side byte/schema/type checks, with zero failures; these are not a Lean acceptance result. KERNEL_ANCESTRY_BINDINGS.json records actual source publication provenance. KERNEL_OVERLAY_MANIFEST.json 和 KERNEL_PUBLICATION_READBACK.json bind the actual overlay.
+
+Earlier MANIFEST, ANCESTRY, GRAFT, RETRY_* 和 ROOT_CONTROL_REVIEW records remain historical. The scope keeps activation_base 和 root_control_review null. Root alone freezes 和 activates the unchanged two-path native route after independent review. This preparation uses only research/serotine95-fourth-producers4-kernel-retry-20261224; the owned execution branch is untouched.
+
+No Lean, original payload download, original evidence validator, native workflow, exact-object publisher, or root-owned ref operation was invoked here. P196 remains unresolved.
