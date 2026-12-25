@@ -522,7 +522,13 @@ theorem small_upper_zero_binary_impossible
       simpa only [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
         using he (r+6) (by omega))
     g f e hb
-  rcases tc with h4 | h6 | h9 <;> omega
+  rcases tc with h4 | h6 | h9
+  · have hg : a 6 = 4 := h4.1
+    omega
+  · have hg : a 6 = 6 := h6.1
+    omega
+  · have hg : a 6 = 9 := h9.1
+    omega
 
 #print axioms small_upper_zero_binary_impossible
 end Direct196Overflow.AZeroLowHUpperNine
