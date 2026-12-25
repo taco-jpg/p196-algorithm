@@ -1,11 +1,34 @@
-# Width19 terminal-exclusion inactive native packet
+# Width19 all-centers inactive native preparation
 
-Input snapshot: `503c953357b22c6bb627cc790e5b2867af1ef983`.
+## Scope
 
-The exact reviewed 5e08 source and imported audit select one new module with two endpoints and three strict native stages. The original seven-module context and 59 original Git bindings are inherited unchanged from the successful lower3 engine at 62c41e. Only Foundation is a direct import; six retained context modules receive zero native actions.
+The selected modules are `P196.Actual196NongrowthAdjacency.OuterElevenNineOtherCentersWidthNineteenExclusion` and `P196.Actual196NongrowthAdjacency.OuterElevenNineWidthNineteenExclusion`, in that order: 2 modules, 3 endpoints, 6 strict native stages. The existing 7 original context modules are preserved; the already accepted center16 module is an 8th restored input. Center16 has no new native action.
 
-The source/API review is the genuine b9f5 report, copied verbatim. Full public and imported types match without parser or report adaptation. The controller has 19 exact reversible substitutions; the workflow has five, including the root-authorized depth-two checkout. Twenty-seven callable spans, including restoration, native stages, direct dependency checks, runtime handling, limits and axiom checks, remain byte-identical.
+## Immutable inputs
 
-Executed preparation checks: 199 static controls and 206 actual metadata-reader key checks, all passing. This preparation executed no Python, Lean, checker, native replay, original artifact request, original log request, or intake validator. Scope is UNFROZEN; its source commit, activation base, root review and peer review remain null. Root alone owns activation on `research/serotine95-width19-sixteen-terminal-20261224`.
+- Baseline accepted center16 engine: `547d8d0a2788e67ec523115ac27c17c2e88b1efc`.
+- Current control/source snapshot: `49e531c54a6fc789573df47d6f9f60882d17e9eb`.
+- Exact source/audit pair: `79009a8b118c99ccaa2bb7af750092c19a8bc9c0`.
+- Genuine OtherCenters review: `c50edf8b908a8d4846b583b7847c8626f384929c`.
+- Genuine Complete review: `e99ba4d7f313058bab4c264b794231462fc25a7e`.
+- Published center16 intake contract: `18c6e703b80883b09b591859771db1fbbf60776f`.
+- Owned preparation branch: `research/serotine140-width19-all-centers-native-prep-20261224`.
+- Planned root activation branch: `research/serotine95-width19-all-centers-20261224`.
 
-`WIDTH19_CONTROL_DELTA.json` preserves complete controller/workflow inverses and complete metadata text/field inverses. The initial field-diff harness stopped on JSON object insertion order; sorted-key semantic comparison corrected that harness only. No production bytes changed for that correction. Original lower3 evidence and all prior source versions remain in the ancestry and tree.
+## Changes and preservation
+
+The complete controller has 44 sequential reversible substitutions; the workflow has 5. The strict native stage, direct dependency guard, same-object replay commands, resource limits, original source/object integrity checks, and all original restoration functions are unchanged. The external seven-input adapter remains byte-identical.
+
+The fixed center16 reader reuses the existing whole-ZIP restoration checks. It requires the exact original run, source, object, artifact metadata, all original receipt/log/started identities, and the genuine independent intake report. Its original ZIP/member/CRC tail and native receipt validation are byte-identical to the reviewed donor; the unused Boundary chunk-only dispatch and evidence-output branch are omitted.
+
+All three complete public types and imported examples match their genuine source reviews. The same parser is retained. Source/audit bytes were not edited.
+
+## Pending original custody
+
+The center16 original run `51861214952` is accepted, but this preparation has no actual archive, carrier, member map, object Git identity, intake report or bound descriptor. Those actual fields remain null. The published transport/contract only specifies their future shape. The scope is UNFROZEN, aggregate authentic receipt binding is false, and preflight rejects this pending state.
+
+Root must bind the genuine completed intake in a new reviewed source snapshot before freeze. The original acceptance record, historical scope/reviews and baseline documentary files remain preserved.
+
+## Verification
+
+162 source/metadata checks pass, including 78 actual metadata-reader keys, whole forward/inverse transformations, 25 unchanged callable spans, and complete type/audit equality. Python execution, original validators, native calls, original artifact/log requests, activation and root-ref mutations are all zero.
