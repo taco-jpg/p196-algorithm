@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nineteen-object retained-byte fixtures before cache installation; no archive or Lean."""
+"""Thirty-one-object retained-byte fixtures before cache installation; no archive or Lean."""
 import copy
 import hashlib
 import json
@@ -12,8 +12,8 @@ import traceback
 import unittest
 from pathlib import Path
 
-EXPECTED_HELPER_SHA256 = "4ca385987c2d5d04147686c4e315727f245b3146ca8f9a0628c9d1d4e4210d77"
-EXPECTED_MAP_SHA256 = "a5992d3cded480b749fc04a46163935b35e33d36f5ed6822b464f63457c83136"
+EXPECTED_HELPER_SHA256 = "5f455d0bbcbc253cb370aee997ff0686295f90f542dcd727e6df0d7d33b83ae1"
+EXPECTED_MAP_SHA256 = "ab27107c5ef2d00be9d8ba478d02f4d43df23103f12febd2cb3a7e4c25015e12"
 MEMORY_LIMIT = 2147483648
 WALL_LIMIT = 120
 TEST_COUNT = 16
@@ -26,7 +26,7 @@ def write_isolated(root, name, raw):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(raw)
 
-class NineteenRetainedObjects(unittest.TestCase):
+class ThirtyOneRetainedObjects(unittest.TestCase):
     original_retained_bytes_authenticated = False
     cfg_raw = b""
 
@@ -55,7 +55,7 @@ class NineteenRetainedObjects(unittest.TestCase):
         cls.original_retained_bytes_authenticated = True
         cls.marker = cls.safe["json_data"](cls.safe["read_regular"](
             cls.runner, cls.h["STAGING"] + "/MATERIALIZED.json"))
-        cls.isolated = tempfile.TemporaryDirectory(prefix="w20-selective19-fixtures-",
+        cls.isolated = tempfile.TemporaryDirectory(prefix="w20-selective31-fixtures-",
                                                     dir=cls.runner)
         cls.addClassCleanup(cls.isolated.cleanup)
         cls.base = Path(cls.isolated.name)
@@ -80,27 +80,35 @@ class NineteenRetainedObjects(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, message):
                 self.auth(raw, pins, cfg, revisions)
 
-    def test_actual_nineteen_objects_and_all_133_outputs(self):
+    def test_actual_thirtyone_objects_and_all_217_outputs(self):
         self.assertEqual(set(self.bundle["objects"]), self.h["REUSED"])
-        self.assertEqual(len(self.bundle["objects"]), 19)
-        self.assertEqual(len(self.h["PRIOR_REUSED"]), 6)
-        self.assertEqual(len(self.h["NEW_REUSED"]), 13)
-        self.assertTrue(self.h["PRIOR_REUSED"].isdisjoint(self.h["NEW_REUSED"]))
-        prior = set().union(*(self.h["outputs"](m) for m in self.h["PRIOR_REUSED"]))
-        current = set().union(*(self.h["outputs"](m) for m in self.h["NEW_REUSED"]))
-        expected = prior | current
-        self.assertEqual((len(prior), len(current), len(expected)), (42, 91, 133))
-        self.assertTrue(prior.isdisjoint(current))
+        self.assertEqual(len(self.bundle["objects"]), 31)
+        self.assertEqual((len(self.h["EARLIER_REUSED"]), len(self.h["MIDDLE_REUSED"]),
+                          len(self.h["NEW_REUSED"]), len(self.h["PRIOR_REUSED"])),
+                         (6, 13, 12, 19))
+        self.assertEqual(self.h["PRIOR_REUSED"],
+                         self.h["EARLIER_REUSED"] | self.h["MIDDLE_REUSED"])
+        cohorts = {"earlier": self.h["EARLIER_REUSED"],
+                   "prior": self.h["MIDDLE_REUSED"], "current": self.h["NEW_REUSED"]}
+        output_sets = {label: set().union(*(self.h["outputs"](m) for m in cohort))
+                       for label, cohort in cohorts.items()}
+        expected = set().union(*output_sets.values())
+        self.assertEqual((len(output_sets["earlier"]), len(output_sets["prior"]),
+                          len(output_sets["current"]), len(expected)), (42, 91, 84, 217))
+        for first, second in (("earlier", "prior"), ("earlier", "current"), ("prior", "current")):
+            self.assertTrue(cohorts[first].isdisjoint(cohorts[second]))
+            self.assertTrue(output_sets[first].isdisjoint(output_sets[second]))
         self.assertEqual(set(self.raw["members"]), expected | {self.h["LEDGER"]})
         self.assertEqual(set(self.pins["output_files"]), expected)
         plan = self.h["retained_plan"](self.pins)
-        self.assertEqual({n for n, p in plan.items() if p.get("origin", "current") == "prior"},
-                         {"members/" + n for n in prior})
+        for label in ("earlier", "prior"):
+            self.assertEqual({n for n, p in plan.items() if p.get("origin", "current") == label},
+                             {"members/" + n for n in output_sets[label]})
         self.assertTrue(all(plan["members/" + n].get("origin", "current") == "current"
-                            for n in current))
-        self.assertEqual(self.raw["manifest"]["original_source_commit"], self.h["ORIGINAL"])
-        self.assertEqual(self.raw["prior_manifest"]["original_source_commit"],
-                         self.h["PRIOR_ORIGINAL"])
+                            for n in output_sets["current"]))
+        for field, source in (("manifest", "ORIGINAL"), ("prior_manifest", "PRIOR_ORIGINAL"),
+                              ("earlier_manifest", "EARLIER_ORIGINAL")):
+            self.assertEqual(self.raw[field]["original_source_commit"], self.h[source])
         for module, obj in self.bundle["objects"].items():
             with self.subTest(module=module):
                 original = self.pins["authenticated_original_objects"][module]
@@ -125,12 +133,12 @@ class NineteenRetainedObjects(unittest.TestCase):
         self.assertTrue(self.bundle["selected"].isdisjoint(ledger))
         self.assertTrue(set(union["objects"]).isdisjoint(self.bundle["selected"]))
         self.assertEqual(len(self.bundle["selected"]), 34)
-        self.assertEqual(len(self.bundle["selected"] - self.h["REUSED"]), 15)
+        self.assertEqual(len(self.bundle["selected"] - self.h["REUSED"]), 3)
         self.assertEqual(len(self.bundle["closure"]), 191)
         self.assertTrue(set(union["outputs"]).isdisjoint(self.pins["output_files"]))
         inventory = self.safe["json_data"](self.raw["records"]["OBJECT_INVENTORY.json"])
-        prior = self.safe["json_data"](self.raw["records"]["prior163/OBJECT_INVENTORY.json"])
-        self.assertEqual((len(prior), len(inventory)), (163, 176))
+        prior = self.safe["json_data"](self.raw["records"]["prior176/OBJECT_INVENTORY.json"])
+        self.assertEqual((len(prior), len(inventory)), (176, 188))
         self.assertEqual({m: inventory[m] for m in union["objects"]}, union["objects"])
         self.assertEqual({m: inventory[m] for m in prior}, prior)
 
@@ -147,15 +155,17 @@ class NineteenRetainedObjects(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "repair/reuse scope"):
                     self.h["repair_map"](cfg, self.gate, self.safe)
         self.assertEqual(set(self.revisions), self.h["FAILED"])
-        self.assertEqual(len(self.revisions), 5)
+        self.assertEqual(len(self.revisions), 2)
         self.assertTrue(set(self.revisions).isdisjoint(self.h["REUSED"]))
 
     def test_materialized_marker_rejects_stale_or_installing_claims(self):
         changes = (
             ("source_commit", "0" * 40), ("inputs_sha256", "0" * 64),
             ("helper_sha256", "0" * 64), ("retention_commit", "0" * 40),
-            ("prior_retention_commit", "0" * 40), ("selected_output_count", 132),
-            ("prior_selected_output_count", 41), ("new_selected_output_count", 90),
+            ("prior_retention_commit", "0" * 40), ("earlier_retention_commit", "0" * 40),
+            ("selected_output_count", 216), ("prior_selected_output_count", 132),
+            ("new_selected_output_count", 83), ("earliest_selected_output_count", 41),
+            ("middle_selected_output_count", 90),
             ("materialized_file_count", self.marker["materialized_file_count"] - 1),
             ("original_zip_read", True), ("original_inner_archive_read", True),
             ("cache_installed", True))
@@ -169,7 +179,7 @@ class NineteenRetainedObjects(unittest.TestCase):
                                self.safe["json_bytes"](marker))
                 with self.assertRaisesRegex(RuntimeError, "materialized-byte binding"):
                     self.h["read_materialized"](self.cfg, self.safe, directory)
-        for field in ("retention_manifest", "prior_retention_manifest"):
+        for field in ("retention_manifest", "prior_retention_manifest", "earlier_retention_manifest"):
             with self.subTest(field=field):
                 marker = copy.deepcopy(self.marker)
                 marker[field]["sha256"] = "0" * 64
@@ -190,12 +200,12 @@ class NineteenRetainedObjects(unittest.TestCase):
                 pins = copy.deepcopy(self.pins)
                 pins[field] = value
                 self.reject_auth(pins=pins)
-        for cohort in (self.h["PRIOR_REUSED"], self.h["NEW_REUSED"]):
+        for cohort in (self.h["EARLIER_REUSED"], self.h["MIDDLE_REUSED"], self.h["NEW_REUSED"]):
             module = sorted(cohort)[0]
             with self.subTest(missing_reused_module=module):
                 pins = copy.deepcopy(self.pins)
                 pins["reuse_modules"].remove(module)
-                self.reject_auth(pins=pins, message="nineteen-object route")
+                self.reject_auth(pins=pins, message="thirty-one-object route")
 
     def test_missing_raw_record_or_selected_member_rejected(self):
         for group in ("files", "records", "members"):
@@ -203,12 +213,13 @@ class NineteenRetainedObjects(unittest.TestCase):
                 raw = self.raw_copy()
                 del raw[group][sorted(raw[group])[0]]
                 self.reject_auth(raw=raw, message="retained-byte inventory")
-        for name in ("NEW_OBJECTS.json", "prior163/NEW_OBJECTS.json"):
+        for name in ("NEW_OBJECTS.json", "UNREPLAYED_OBJECTS.json",
+                     "prior176/UNREPLAYED_OBJECTS.json"):
             with self.subTest(record=name):
                 raw = self.raw_copy()
                 del raw["records"][name]
                 self.reject_auth(raw=raw, message="retained-byte inventory")
-        for cohort in (self.h["PRIOR_REUSED"], self.h["NEW_REUSED"]):
+        for cohort in (self.h["EARLIER_REUSED"], self.h["MIDDLE_REUSED"], self.h["NEW_REUSED"]):
             module = sorted(cohort)[0]
             name = next(n for n in self.h["outputs"](module) if n.endswith(".olean"))
             with self.subTest(output=name):
@@ -222,15 +233,15 @@ class NineteenRetainedObjects(unittest.TestCase):
     def test_corrupt_retained_source_stream_record_and_output_rejected(self):
         source = next(n for n in self.raw["files"] if n.startswith("sources/"))
         stream = next(n for n in self.raw["files"] if n.endswith(".stderr.log"))
-        prior_output = next(n for n in self.h["outputs"](sorted(self.h["PRIOR_REUSED"])[0])
-                            if n.endswith(".c"))
-        new_output = next(n for n in self.h["outputs"](sorted(self.h["NEW_REUSED"])[0])
-                          if n.endswith(".c"))
-        checks = (("files", source), ("files", stream),
+        selected_outputs = [
+            next(n for n in self.h["outputs"](sorted(cohort)[0]) if n.endswith(".c"))
+            for cohort in (self.h["EARLIER_REUSED"], self.h["MIDDLE_REUSED"], self.h["NEW_REUSED"])]
+        checks = [("files", source), ("files", stream),
                   ("files", "evidence/w20-partial-retry-prior-resource.json"),
+                  ("files", "evidence/w20-partial-retry-earlier-resource.json"),
                   ("records", "AUTHENTICATION.json"),
-                  ("records", "prior163/NEW_OBJECTS.json"),
-                  ("members", prior_output), ("members", new_output))
+                  ("records", "prior176/UNREPLAYED_OBJECTS.json")]
+        checks.extend(("members", name) for name in selected_outputs)
         for group, name in checks:
             with self.subTest(group=group, name=name):
                 raw = self.raw_copy()
@@ -238,7 +249,7 @@ class NineteenRetainedObjects(unittest.TestCase):
                 self.reject_auth(raw=raw)
 
     def test_actual_object_key_or_source_identity_change_rejected(self):
-        for cohort in (self.h["PRIOR_REUSED"], self.h["NEW_REUSED"]):
+        for cohort in (self.h["EARLIER_REUSED"], self.h["MIDDLE_REUSED"], self.h["NEW_REUSED"]):
             module = sorted(cohort)[0]
             for field in ("actual_object_key", "source_sha256", "olean_sha256", "trace_sha256"):
                 with self.subTest(module=module, field=field):
@@ -250,15 +261,23 @@ class NineteenRetainedObjects(unittest.TestCase):
             raw["members"][name] += b"\nfixture-object-change"
             self.reject_auth(raw=raw, message="actual retained object identities")
 
-    def test_all_nineteen_actual_native_costs_bind_their_two_origins(self):
+    def test_all_thirtyone_actual_native_costs_bind_their_three_origins(self):
         for module in sorted(self.h["REUSED"]):
             with self.subTest(module=module):
                 row = self.bundle["costs"][module]
-                prior = module in self.h["PRIOR_REUSED"]
-                origin = self.bundle["earlier_resource"] if prior else self.bundle["resource"]
+                if module in self.h["EARLIER_REUSED"]:
+                    origin = self.bundle["earliest_resource"]
+                    name = "evidence/w20-partial-retry-earlier-resource.json"
+                    source, run_id, job_id = self.h["EARLIER_ORIGINAL"], 51757534685, 160004742143
+                elif module in self.h["MIDDLE_REUSED"]:
+                    origin = self.bundle["earlier_resource"]
+                    name = "evidence/w20-partial-retry-prior-resource.json"
+                    source, run_id, job_id = self.h["PRIOR_ORIGINAL"], 51769738906, 160043974554
+                else:
+                    origin = self.bundle["resource"]
+                    name = "evidence/w20-resource-monitor.json"
+                    source, run_id, job_id = self.h["ORIGINAL"], 51777016586, 160067409596
                 actual = origin["module_totals_seconds"][module]
-                name = ("evidence/w20-partial-retry-prior-resource.json" if prior
-                        else "evidence/w20-resource-monitor.json")
                 resource_pin = {k: self.pins["raw_pins"][name][k]
                                 for k in ("bytes", "sha256", "git_blob")}
                 self.assertEqual(row["compile_replay_seconds"], actual)
@@ -266,33 +285,35 @@ class NineteenRetainedObjects(unittest.TestCase):
                 self.assertEqual(self.bundle["resource"]["known_prior_plus_current_module_seconds"][module],
                                  actual)
                 self.assertEqual(row["raw_resource"], resource_pin)
-                self.assertEqual(row["original_source_commit"],
-                                 self.h["PRIOR_ORIGINAL"] if prior else self.h["ORIGINAL"])
-                self.assertEqual(row["original_run_id"], 51757534685 if prior else 51769738906)
-                self.assertEqual(row["original_job_id"], 160004742143 if prior else 160043974554)
+                self.assertEqual(row["original_source_commit"], source)
+                self.assertEqual(row["original_run_id"], run_id)
+                self.assertEqual(row["original_job_id"], job_id)
                 self.assertEqual(row["original_invocation"],
                                  next(x for x in origin["invocations"] if x["module"] == module))
                 self.assertFalse(row["prior_costs_replaced"])
                 self.assertFalse(row["failed_source_costs_applied"])
                 pins = copy.deepcopy(self.pins)
                 pins["prior_object_resources"][module]["compile_replay_seconds"] += 1
-                self.reject_auth(pins=pins, message="nineteen-object records")
+                self.reject_auth(pins=pins, message="thirty-one-object records")
 
     def test_completed_current_failures_and_prior_timeout_remain_separate(self):
         receipt = self.bundle["receipt"]
         history = self.bundle["failed_source_history"]
         failures = history["current_failures"]
         prior = self.bundle["prior_failed_source_history"]
-        earlier = self.bundle["earlier_prebuild"]
+        prior_receipt = self.bundle["earlier_prebuild"]
+        earliest = self.bundle["earliest_failed_source_history"]
+        interrupted = self.bundle["earliest_prebuild"]
         self.assertEqual(receipt["status"], "PREBUILD_FAILED_CANONICAL_NOT_RUN")
         self.assertEqual(receipt["phase"], "complete")
         self.assertEqual(receipt["errors"], [])
         self.assertIsNone(receipt["active_target"])
         self.assertFalse(receipt["canonical_started"])
         self.assertIsNone(receipt["canonical_returncode"])
-        self.assertEqual(len(receipt["rows"]), 28)
+        self.assertEqual(len(receipt["rows"]), 15)
         self.assertEqual(set(failures), self.h["FAILED"])
-        self.assertEqual(len(self.bundle["resource"]["invocations"]), 18)
+        self.assertEqual(len(failures), 2)
+        self.assertEqual(len(self.bundle["resource"]["invocations"]), 14)
         self.assertTrue(all(x["kind"] == "compile" for x in self.bundle["resource"]["invocations"]))
         for module, failed in failures.items():
             with self.subTest(failed_module=module):
@@ -304,37 +325,65 @@ class NineteenRetainedObjects(unittest.TestCase):
                 self.assertFalse(failed["failed_module_object_adopted"])
                 self.assertFalse(failed["canonical_started"])
                 self.assertFalse(failed["budget_reset"])
-        self.assertEqual(earlier["status"], "prebuilding")
-        self.assertEqual(earlier["errors"], [])
-        self.assertEqual(earlier["active_target"], prior["raw_active_target"])
-        self.assertEqual(earlier["active_target"]["status"], "running")
-        self.assertFalse(earlier["active_target"]["capture"]["full_capture"])
-        self.assertIsNone(earlier["active_target"]["capture"]["returncode"])
-        self.assertFalse(earlier["canonical_started"])
-        self.assertEqual(prior["status"], "TIMED_OUT_INTERRUPTED_NO_ACCEPTANCE")
-        self.assertEqual(prior["observed_compile_seconds"], 1200.234251417)
-        self.assertFalse(prior["failed_module_object_adopted"])
-        self.assertFalse(prior["budget_reset"])
-        self.assertTrue(history["prior_failed_history_preserved_exactly"])
-        self.assertFalse(history["failed_costs_applied_to_successful_objects"])
-        self.assertFalse(history["budget_reset"])
+        self.assertEqual(prior_receipt["status"], "PREBUILD_FAILED_CANONICAL_NOT_RUN")
+        self.assertEqual(prior_receipt["phase"], "complete")
+        self.assertEqual(prior_receipt["errors"], [])
+        self.assertIsNone(prior_receipt["active_target"])
+        self.assertFalse(prior_receipt["canonical_started"])
+        self.assertEqual(len(prior_receipt["rows"]), 28)
+        self.assertEqual(len(prior["current_failures"]), 5)
+        self.assertEqual(len(self.bundle["earlier_resource"]["invocations"]), 18)
+        prior_rows = {row["module"]: row for row in prior_receipt["rows"]}
+        for module, failed in prior["current_failures"].items():
+            with self.subTest(prior_failed_module=module):
+                self.assertEqual(failed["source_commit"], self.h["PRIOR_ORIGINAL"])
+                self.assertEqual(failed["original_driver_row"], prior_rows[module])
+                self.assertEqual(failed["observed_compile_seconds"],
+                                 self.bundle["earlier_resource"]["module_totals_seconds"][module])
+                self.assertFalse(failed["failed_module_object_adopted"])
+                self.assertFalse(failed["budget_reset"])
+        self.assertEqual(interrupted["status"], "prebuilding")
+        self.assertEqual(interrupted["errors"], [])
+        self.assertEqual(interrupted["active_target"], earliest["raw_active_target"])
+        self.assertEqual(interrupted["active_target"]["status"], "running")
+        self.assertFalse(interrupted["active_target"]["capture"]["full_capture"])
+        self.assertIsNone(interrupted["active_target"]["capture"]["returncode"])
+        self.assertFalse(interrupted["canonical_started"])
+        self.assertEqual(earliest["status"], "TIMED_OUT_INTERRUPTED_NO_ACCEPTANCE")
+        self.assertEqual(earliest["observed_compile_seconds"], 1200.234251417)
+        self.assertFalse(earliest["failed_module_object_adopted"])
+        self.assertFalse(earliest["budget_reset"])
+        for lineage in (history, prior):
+            self.assertTrue(lineage["prior_failed_history_preserved_exactly"])
+            self.assertFalse(lineage["failed_costs_applied_to_successful_objects"])
+            self.assertFalse(lineage["budget_reset"])
         self.assertNotIn("evidence/w20-downstream-verification.json", self.raw["files"])
         for field in ("budget_reset", "failed_costs_applied_to_successful_objects"):
             with self.subTest(history_field=field):
                 pins = copy.deepcopy(self.pins)
                 pins["failed_source_cost_history"][field] = True
-                self.reject_auth(pins=pins, message="two-attempt failed-source history")
+                self.reject_auth(pins=pins, message="three-attempt failed-source history")
         for module in sorted(self.h["FAILED"]):
             with self.subTest(changed_failed_cost=module):
                 pins = copy.deepcopy(self.pins)
                 pins["failed_source_cost_history"]["current_failures"][module]["observed_compile_seconds"] = 0
-                self.reject_auth(pins=pins, message="two-attempt failed-source history")
-        for field, value in (("observed_compile_seconds", 0), ("budget_reset", True),
-                             ("failed_module_object_adopted", True)):
+                self.reject_auth(pins=pins, message="three-attempt failed-source history")
+        for field in ("budget_reset", "failed_costs_applied_to_successful_objects"):
             with self.subTest(prior_history_field=field):
                 pins = copy.deepcopy(self.pins)
-                pins["prior_failed_source_cost_history"][field] = value
-                self.reject_auth(pins=pins, message="Earlier interrupted timeout")
+                pins["prior_failed_source_cost_history"][field] = True
+                self.reject_auth(pins=pins, message="Earlier completed failure history")
+        for module in sorted(prior["current_failures"]):
+            with self.subTest(prior_failed_cost=module):
+                pins = copy.deepcopy(self.pins)
+                pins["prior_failed_source_cost_history"]["current_failures"][module]["observed_compile_seconds"] = 0
+                self.reject_auth(pins=pins, message="Earlier completed failure history")
+        for field, value in (("observed_compile_seconds", 0), ("budget_reset", True),
+                             ("failed_module_object_adopted", True)):
+            with self.subTest(earliest_history_field=field):
+                pins = copy.deepcopy(self.pins)
+                pins["earlier_failed_source_cost_history"][field] = value
+                self.reject_auth(pins=pins, message="Earliest interrupted timeout")
 
     def test_output_scope_cannot_add_ledger_or_drop_selected_output(self):
         pins = copy.deepcopy(self.pins)
@@ -354,13 +403,22 @@ class NineteenRetainedObjects(unittest.TestCase):
         self.reject_auth(cfg=cfg, message="Byte identity differs")
         self.assertEqual(self.bundle["receipt"]["prior_foundation_object_resources"],
                          self.bundle["resource"]["prior_foundation_object_resources"])
-        prior_costs = self.safe["json_data"](self.raw["records"]["prior163/NEW_OBJECT_RESOURCES.json"])
+        prior_costs = self.safe["json_data"](
+            self.raw["records"]["prior176/UNREPLAYED_OBJECT_RESOURCES.json"])
         self.assertEqual(set(prior_costs), self.h["PRIOR_REUSED"])
+        self.assertEqual(len(prior_costs), 19)
         self.assertEqual(self.bundle["receipt"]["prior_unreplayed_object_resources"], prior_costs)
         self.assertEqual(self.bundle["resource"]["prior_unreplayed_object_resources"], prior_costs)
+        earliest_costs = {m: prior_costs[m] for m in self.h["EARLIER_REUSED"]}
+        self.assertEqual(len(earliest_costs), 6)
+        self.assertEqual(self.bundle["earlier_prebuild"]["prior_unreplayed_object_resources"],
+                         earliest_costs)
+        self.assertEqual(self.bundle["earlier_resource"]["prior_unreplayed_object_resources"],
+                         earliest_costs)
 
     def test_ledger_rewrite_or_selected_key_insertion_rejected(self):
-        choices = (None, sorted(self.h["PRIOR_REUSED"])[0], sorted(self.h["NEW_REUSED"])[0])
+        choices = (None, sorted(self.h["EARLIER_REUSED"])[0],
+                   sorted(self.h["MIDDLE_REUSED"])[0], sorted(self.h["NEW_REUSED"])[0])
         for module in choices:
             with self.subTest(selected_key_inserted=module):
                 raw = self.raw_copy()
@@ -436,7 +494,7 @@ def main():
                 raise RuntimeError("Fixture address-space ceiling is below the fixed contract")
             resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT, MEMORY_LIMIT))
             effective_limit = resource.getrlimit(resource.RLIMIT_AS)[0]
-            suite = unittest.defaultTestLoader.loadTestsFromTestCase(NineteenRetainedObjects)
+            suite = unittest.defaultTestLoader.loadTestsFromTestCase(ThirtyOneRetainedObjects)
             if suite.countTestCases() != TEST_COUNT:
                 raise RuntimeError("Frozen fixture method count differs")
             result = unittest.TextTestRunner(stream=log, verbosity=2).run(suite)
@@ -450,20 +508,20 @@ def main():
     skipped = len(result.skipped) if result is not None else 0
     passed = (result is not None and result.wasSuccessful() and tests_run == TEST_COUNT
               and errors == 0 and skipped == 0 and elapsed <= WALL_LIMIT
-              and NineteenRetainedObjects.original_retained_bytes_authenticated)
+              and ThirtyOneRetainedObjects.original_retained_bytes_authenticated)
     returncode = 0 if passed else 1
     directory = Path(__file__).resolve().parent
     receipt = dict(
-        schema="p196-post14-34-nineteen-unreplayed-python-fixtures-v1",
+        schema="p196-post14-34-thirtyone-unreplayed-python-fixtures-v1",
         status="passed" if passed else "failed", passed=passed,
         tests_run=tests_run, failures=failures, errors=errors, skipped=skipped,
         returncode=returncode, elapsed_seconds=elapsed,
         source_commit=os.environ.get("GITHUB_SHA"),
-        inputs_sha256=sha(NineteenRetainedObjects.cfg_raw) if NineteenRetainedObjects.cfg_raw else None,
+        inputs_sha256=sha(ThirtyOneRetainedObjects.cfg_raw) if ThirtyOneRetainedObjects.cfg_raw else None,
         helper_sha256=sha((directory / "partial_retry.py").read_bytes()),
         test_source_sha256=sha(Path(__file__).read_bytes()),
         log_sha256=sha(log_path.read_bytes()),
-        original_retained_bytes_authenticated=NineteenRetainedObjects.original_retained_bytes_authenticated,
+        original_retained_bytes_authenticated=ThirtyOneRetainedObjects.original_retained_bytes_authenticated,
         original_zip_read=False, original_inner_archive_read=False,
         process_virtual_memory_limit_bytes=effective_limit,
         command_wall_limit_seconds=WALL_LIMIT,
