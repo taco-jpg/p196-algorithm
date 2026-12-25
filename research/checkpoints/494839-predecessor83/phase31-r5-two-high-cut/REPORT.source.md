@@ -1,6 +1,6 @@
 # W20Terminal31AThirdFiveTwoHighCut
 
-Status: `SOURCE_COMPLETE_INDEPENDENT_REVIEW_PENDING_UNCOMPILED_UNREPLAYED`.
+Status: `PASS_SOURCE_ONLY_UNCOMPILED_UNREPLAYED`.
 
 One module, one project, one endpoint. Under the original A3 R5 hypotheses and actual36 fifth15, the endpoint excludes actual27 seventh2 together with its actual carry `H27(7)=1`.
 
@@ -14,3 +14,9 @@ This is a conditional source theorem, not a whole R5/A3 exclusion or a native ac
 - [Registry preview](../research/checkpoints/494839-predecessor83/phase31-r5-two-high-cut/registry-preview.json)
 
 Native elaboration, replay and endpoint audits remain pending.
+
+Independent full source review: `e95362ee49fcda45e9b3cd5da0d0efc45194ec1f` by frontier_audit. The review covers all 15 declarations and types, six complete copied helpers, eight scalar-stage bodies, five public APIs, thirteen actual edge bindings and the complete pending packet.
+
+- [Full independent review](../research/checkpoints/494839-predecessor83/phase31-r5-two-high-cut/FRONTIER_FULL_REVIEW.json)
+
+The complete prior reviewed-stage manifest and its exact relative siblings remain under `history/review-pending-3c306/`; the earlier pre-portable-report package remains intact. Source, registry, helper identities and mathematical premises are unchanged.

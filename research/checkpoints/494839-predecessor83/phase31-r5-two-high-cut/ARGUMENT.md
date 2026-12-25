@@ -1,6 +1,6 @@
 # Original R5 seventh-two high carry under phase36 fifth15
 
-Status: complete Lean source, independent source review pending, native elaboration/replay/audits pending.
+Status: complete Lean source, independent source review PASS_SOURCE_ONLY_UNCOMPILED_UNREPLAYED, native elaboration/replay/audits pending.
 
 The endpoint retains original caps, the independent offset `b=0`, `80` or `160`, actual31 prefix `[8,10,10,9,13]`, actual27 prefix `[14,13,6,4,6]`, actual25 prefix `[8,12,10,5,11]`, actual23 seventh coefficient5 and actual36 fifth coefficient15. It excludes only the conjunction of actual27 seventh coefficient2 and the actual inward carry `H27(7)=1`. It is not a whole R5 or A3 exclusion.
 
