@@ -1,0 +1,96 @@
+def gate_targets(args):
+    work,plan,builder = read_plan(args)
+    directory = work/"new_target_gate"
+    directory.mkdir(exist_ok=False)
+    receipt = {"schema":"p196-new-cohort-independent-target-gate/v1","status":"INCOMPLETE",
+               "plan_sha256":args.plan_sha256,"started_utc":timestamp(),
+               "intake_receipt_sha256":plan["intake_receipt_sha256"],
+               "prior_gate_receipt_sha256":PRIOR_GATE_SHA,
+               "accepted_dependency_compilations_in_this_gate":0,"accepted_dependency_replays":0,
+               "requested_new_modules":[r["module"] for r in plan["new_targets"]],
+               "requested_endpoint_audits":NEW_ENDPOINTS,"targets":[],"p196_decided":False}
+    atomic_json(directory/"receipt.json",receipt)
+    objects = {r["module"]:r["object_sha256"] for r in plan["accepted"]}
+    try:
+        check_sources(builder.ROOT,plan)
+        check_objects(builder.ROOT,objects)
+        for row in plan["new_targets"]:
+            name = row["module"]
+            target = builder.ROOT/(name.replace(".","/")+".olean")
+            require(not target.exists(),"New target already has an object; no silent restart")
+            record = {"module":name,"source_sha256":row["source_sha256"],
+                      "endpoints":row["endpoints"],"status":"INCOMPLETE"}
+            receipt["targets"].append(record)
+            missing = [d for d in row["imports"] if d.startswith("P196.") and d not in objects]
+            if missing:
+                record.update({"status":"BLOCKED_MISSING_ACCEPTED_IMPORTS","missing_imports":missing})
+                atomic_json(directory/"receipt.json",receipt)
+                print(json.dumps({"module":name,"status":record["status"],
+                                  "missing_imports":missing}),flush=True)
+                continue
+            atomic_json(directory/"receipt.json",receipt)
+            try:
+                builder.build(name)
+                built = retain_builder_record(builder,row,record)
+                require(built is not None and built["passed"] is True
+                        and built["source_unchanged"] is True
+                        and built["olean_sha256"] == sha(target)
+                        and set(built["axioms"]) == set(row["endpoints"]),
+                        "Strict build/replay or registered compile audit differs")
+                require([s["name"] for s in built["steps"]] == ["compile","official_kernel_replay"]
+                        and all(s["exit_code"] == 0 for s in built["steps"]),
+                        "Build/replay steps are incomplete")
+                object_sha = sha(target)
+                audit_source = directory/(name.replace(".","_")+"_audit.lean")
+                audit_source.write_text("import "+name+"\n"+
+                    "".join("#print axioms "+endpoint+"\n" for endpoint in row["endpoints"]),
+                    encoding="utf-8")
+                audit_log = audit_source.with_suffix(".log")
+                audit_step = run_process(builder,[str(builder.LEAN),"-j1",str(audit_source)],audit_log)
+                observed = parse_axioms(audit_log.read_text(encoding="utf-8"))
+                record.update({"object_sha256":object_sha,"imported_endpoint_audit":audit_step,
+                               "imported_endpoint_axioms":observed})
+                atomic_json(directory/"receipt.json",receipt)
+                require(audit_step["exit_code"] == 0 and set(observed) == set(row["endpoints"])
+                        and all(set(values) <= ALLOWED_AXIOMS for values in observed.values()),
+                        "Imported endpoint axiom audit failed")
+                require(sha(target) == object_sha,"New object changed during imported audit")
+                check_sources(builder.ROOT,plan)
+                check_objects(builder.ROOT,objects)
+                target.chmod(0o444)
+                objects[name] = object_sha
+                record["status"] = "PASSED"
+            except (Exception,SystemExit) as exc:
+                record.update({"status":"FAILED_NOT_ACCEPTED","error_class":type(exc).__name__,
+                               "error":str(exc)[:500]})
+                retain_builder_record(builder,row,record)
+                quarantine_target(target,directory,name,record)
+                require(name not in objects,"Failed object entered the accepted dependency set")
+                check_sources(builder.ROOT,plan)
+                check_objects(builder.ROOT,objects)
+            atomic_json(directory/"receipt.json",receipt)
+            print(json.dumps({"module":name,"status":record["status"],
+                              "builder_receipt_sha256":record.get("builder_receipt_sha256"),
+                              "object_sha256":record.get("object_sha256")}),flush=True)
+        check_sources(builder.ROOT,plan)
+        check_objects(builder.ROOT,objects)
+        passed = [r for r in receipt["targets"] if r["status"] == "PASSED"]
+        failed = [r["module"] for r in receipt["targets"] if r["status"] == "FAILED_NOT_ACCEPTED"]
+        blocked = [r["module"] for r in receipt["targets"] if r["status"] == "BLOCKED_MISSING_ACCEPTED_IMPORTS"]
+        audits = sum(len(r["imported_endpoint_axioms"]) for r in passed)
+        complete = len(receipt["targets"]) == len(passed) == NEW_MODULES and audits == NEW_ENDPOINTS
+        receipt.update({"status":"PASSED" if complete else "FAILED_INDIVIDUAL_RESULTS_PRESERVED",
+                        "accepted_object_pairs_unchanged":ACCEPTED_COUNT,"new_objects_checked":len(passed),
+                        "endpoint_audits_checked":audits,"failed_modules":failed,
+                        "blocked_modules":blocked,"finished_utc":timestamp()})
+        atomic_json(directory/"receipt.json",receipt)
+        print(json.dumps({"status":receipt["status"],"new_targets_passed":len(passed),
+                          "endpoint_audits":audits,"failed":failed,"blocked":blocked,
+                          "receipt_sha256":sha(directory/"receipt.json")}),flush=True)
+    except BaseException as exc:
+        receipt.update({"status":"ABORTED_NOT_WHOLE_GATE_ACCEPTED",
+                        "error_class":type(exc).__name__,"error":str(exc)[:500]})
+        atomic_json(directory/"receipt.json",receipt)
+        raise
+    if receipt["status"] != "PASSED":
+        raise SystemExit(1)
