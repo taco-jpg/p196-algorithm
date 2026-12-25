@@ -1,0 +1,111 @@
+name: Verify Serotine90 two-seven-seven-seven central minimum-gap exclusion
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-two-seven-seven-seven-central-minimum-gap-exact-source
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Require three complete central audits and original LookaheadStates authority
+        id: input_pins
+        run: |
+          python3 -B - <<'PY'
+          import importlib.util, json, os, re
+          from pathlib import Path
+          packet=Path('research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-central-minimum-gap')
+          m=json.loads((packet/'candidate-inputs.json').read_text())
+          spec=importlib.util.spec_from_file_location('central_minimum_gap_intake',packet/'restore_inputs.py')
+          assert spec is not None and spec.loader is not None
+          t=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(t)
+          t.require_lookahead_producer_pins()
+          t.require_central_target_pins()
+          assert isinstance(m['base_commit'],str) and re.fullmatch('[0-9a-f]{40}',m['base_commit'])
+          assert m['restorer_source_git_blob']==t.git_blob((packet/'restore_inputs.py').read_bytes())
+          assert m['registry_key']==t.CENTRAL_PROJECT
+          assert m['registry_path']=='lean/registry.d/'+t.CENTRAL_PROJECT+'.json'
+          assert m['workflow_path']==t.CENTRAL_WORKFLOW
+          assert len(m['targets'])==2 and len(m['endpoints'])==3
+          assert [row['module'] for row in m['targets']]==t.CENTRAL_MODULES
+          assert m['endpoints']==t.CENTRAL_AUDITS
+          assert m['expected_fresh_modules']==m['expected_fresh_replays']==2
+          assert m['expected_audited_endpoints']==len(t.CENTRAL_AUDITS)==3
+          assert m['expected_imported_project_modules']==6
+          assert m['expected_restored_project_modules']==11
+          assert m['accepted_dependencies']==t.CENTRAL_ACCEPTED_KEYS
+          assert m['imported_dependencies']==t.CENTRAL_IMPORTED_KEYS
+          assert len(t.CENTRAL_IMPORTED_MODULES)==len(t.CENTRAL_IMPORTED_KEYS)==6
+          assert m['dependency_donors']=={k:'lookahead' for k in t.CENTRAL_ACCEPTED_MODULES}
+          assert m['ownership_file_blobs']==t.CENTRAL_OWNER_PINS and len(t.CENTRAL_OWNER_PINS)==7
+          assert m['provenance_only_modules']==t.CENTRAL_PROVENANCE_ONLY_MODULES
+          assert m['live_ledger_donor']=='lookahead'
+          assert m['absent_accepted_ledger_keys']==t.CENTRAL_ABSENT_IMPORTS
+          for target in m['targets']:
+              module=target['module']
+              assert target['source_git_blob']==t.CENTRAL_BLOBS[module]
+              assert target['imports']==t.CENTRAL_IMPORTS[module]
+              assert target['endpoints']==t.CENTRAL_ENDPOINTS[module]
+          d=t.lookahead_producer_metadata()
+          assert m['donors']==[d]
+          assert d['expected_fresh_modules']==d['expected_fresh_replays']==2
+          assert d['expected_audited_endpoints']==3
+          assert d['accepted_replay_keys']==t.LOOKAHEAD_PRODUCER['keys']
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('BASE_COMMIT='+m['base_commit']+'\nEXPECTED_PARENT='+m['base_commit']+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('lookahead_name='+d['name']+'\nlookahead_run='+str(d['run_id'])+'\n')
+          print('Six actual imports; eleven restored originals; central minimum-gap2/2/3; complete original LookaheadStates2/2/3 authority required.')
+          PY
+      - name: Check exact source additions and unchanged canonical controls
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-central-minimum-gap/preflight.py
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download the single original successful LookaheadStates producer
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.input_pins.outputs.lookahead_name }}
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: ${{ steps.input_pins.outputs.lookahead_run }}
+          path: ${{ runner.temp }}/serotine90-two-seven-seven-seven-central-minimum-gap-donor
+      - name: Restore77 original products and the genuine LookaheadStates partial ledger
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-central-minimum-gap/restore_inputs.py "$RUNNER_TEMP/serotine90-two-seven-seven-seven-central-minimum-gap-donor" "$RUNNER_TEMP/serotine90-two-seven-seven-seven-central-minimum-gap-intake.json"
+      - name: Run unchanged canonical verifier on the two fresh central minimum-gap modules
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/serotine90-two-seven-seven-seven-central-minimum-gap-verification.json" 2>&1 | tee "$RUNNER_TEMP/serotine90-two-seven-seven-seven-central-minimum-gap-verification.log"
+      - name: Bind two first replays three complete audits and77 unchanged restored products
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-central-minimum-gap/check_result.py
+      - name: Preserve actual results and complete original authority
+        if: always()
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/two-seven-seven-seven-central-minimum-gap/collect_evidence.py
+      - name: Upload actual central minimum-gap evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-two-seven-seven-seven-central-minimum-gap-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-two-seven-seven-seven-central-minimum-gap-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
