@@ -1,0 +1,106 @@
+function verifyAllCenters(U,G){
+ const pin=t=>{const b=U.utf8encode(t);return{bytes:b.length,sha256:U.sha256(b),git_blob:G(b,U)};};
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const canonical=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canonical).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}";
+ const equal=(a,b)=>canonical(a)===canonical(b);
+ const checks=[],add=(name,status,detail={})=>{checks.push({name,status:!!status,detail});};
+ const m=load("all_centers_metadata"),r=load("all_centers_records"),w=load("all_centers_control_work"),cfg=load("all_centers_cfg");
+ const a=load("all_centers_baseline_spans"),b=load("all_centers_current_spans"),reuse=load("all_centers_reader_reuse_record");
+ const prior=load("width19_native_metadata"),slot=m.slot;
+ add("fixed new/endpoint/stage/old scope",eq([m.scope.new_module_count,m.scope.new_endpoint_count,m.scope.new_native_stages,m.scope.old_module_count],[2,3,6,8]));
+ add("inactive unfrozen scope",m.scope.status==="UNFROZEN");
+ for(const key of ["source_commit","activation_base","root_control_review","independent_control_review"])add("pending scope "+key,m.scope[key]===null);
+ add("separate root activation branch",m.scope.activation_branch===cfg.activation_branch&&m.scope.activation_branch!==cfg.branch);
+ add("no premature complete original receipt claim",m.scope.authentic_original_receipt_binding===false&&m.scope.legacy_original_receipt_binding===true);
+ add("center16 custody pending explicitly",m.scope.original_width19_custody_ready===false&&eq(m.scope.pending_original_custody_modules,[slot.module]));
+ for(const key of ["descriptor_binding","carrier_commit","archive","intake_review","intake_review_schema","intake_review_status","actual_member_descriptors"])add("actual slot remains null "+key,slot[key]===null);
+ add("pending slot status",slot.status==="PENDING_ORIGINAL_CUSTODY_AND_INDEPENDENT_INTAKE");
+ add("published expected dictionary exact",equal(slot.expected,r.width19_expected_contract.data));
+ add("published local names exact",equal(slot.planned_local_files,r.width19_intake_contract.data.planned_local_files));
+ add("published original metadata plan exact",equal(slot.planned_original_artifact_metadata,r.width19_intake_contract.data.planned_original_artifact_metadata));
+ add("planned report remains distinct from actual",slot.intake_review_schema===null&&slot.planned_review_schema===r.width19_intake_contract.data.planned_review_schema&&slot.planned_review_status===r.width19_intake_contract.data.planned_review_status);
+ add("original object identity from actual acceptance",slot.expected_object.bytes===311424&&slot.expected_object.sha256==="84a030cc275826d69ad74537ea699570b345089fdde3a405d32a8d8270e585e6");
+ add("original standalone source origin snapshot",slot.expected.source_commit==="8ea031deef3098ca62434be9bf831b03abeea616"&&slot.expected.original_source_packet_commit==="503c953357b22c6bb627cc790e5b2867af1ef983");
+ add("original run and attempt fixed",slot.expected.run_id===51861214952&&slot.expected.run_attempt===1);
+ add("original evidence exact fixed artifact",slot.original_acceptance_observation.artifact_id===17876609783&&slot.original_acceptance_observation.artifact_bytes===7974468&&slot.original_acceptance_observation.artifact_sha256==="13b0636dd7afab7494bcfe2a5ee90017cf44dae021c0d85ac71e3ddf39ab0c91");
+ add("old accepted center16 never selected",!m.modules.includes(slot.module)&&m.expected_old_modules.includes(slot.module));
+ add("original seven project text retained exactly",m.docs["ORIGINAL_SEVEN_PROJECT_CLOSURE.json"]===prior.texts.project);
+ add("original seven records retained",equal(m.project.old_modules.slice(0,7),prior.project.old_modules));
+ add("project order exact",eq(m.project.project_order,[...m.expected_old_modules,...m.modules]));
+ add("project fixed 8/2/3/6 counts",eq([m.project.old_module_count,m.project.new_module_count,m.project.new_endpoint_count,m.project.new_native_stages],[8,2,3,6]));
+ add("old center16 project pin",m.project.old_modules[7].object_bytes===slot.expected_object.bytes&&m.project.old_modules[7].object_sha256===slot.expected_object.sha256&&m.project.old_modules[7].source_sha256===slot.expected.source.sha256);
+ const seen=new Set();
+ for(const row of [...m.project.old_modules,...m.project.new_modules]){
+  const deps=row.imports.filter(n=>n.startsWith("P196."));
+  add("topological imports "+row.module,deps.every(n=>seen.has(n)));
+  add("exact project edges "+row.module,eq(m.project.project_edges[row.module],deps));
+  seen.add(row.module);
+ }
+ add("Complete uses original center16 and audited new OtherCenters",eq(m.targets[1].imports,[slot.module,m.targets[0].module]));
+ add("OtherCenters uses original Foundation only",eq(m.targets[0].imports,["P196.Foundations.LychrelDigitSums"]));
+ add("target descriptor canonical SHA",U.sha256(U.utf8encode(canonical(m.targets)))===m.descriptor_sha256&&w.controller.includes('TARGET_DESCRIPTOR_SHA="'+m.descriptor_sha256+'"'));
+ let total=0;
+ for(const [i,stem] of ["other","complete"].entries()){
+  const target=m.targets[i],source=r[stem+"_source"],audit=r[stem+"_audit"],review=r[stem+"_review"].data;
+  for(const role of ["source","audit"]){
+   const rr=r[stem+"_"+role];
+   add(stem+" "+role+" complete identity",rr.pin.bytes===target[role+"_bytes"]&&rr.pin.sha256===target[role+"_sha256"]&&rr.pin.git_blob===target[role+"_git_blob"]);
+   add(stem+" "+role+" actual paired origin",rr.commit===target[role+"_origin_commit"]&&rr.path===target[role+"_origin_path"]);
+   add(stem+" "+role+" preserved copy",m.docs[target[role+"_path"].slice(cfg.prefix.length+1)]===rr.content);
+   add(stem+" "+role+" genuine review entry",review[role].commit===rr.commit&&review[role].path===rr.path&&review[role].bytes===rr.pin.bytes&&review[role].sha256===rr.pin.sha256&&review[role].git_blob_sha1===rr.pin.git_blob);
+  }
+  add(stem+" source review exact unchanged body",m.docs[target.original_source_review.local_file]===r[stem+"_review"].content);
+  add(stem+" genuine source review status",review.schema==="p196-independent-source-api-review-v1"&&review.status==="SOURCE_API_PASS_NATIVE_PENDING"&&review.native_acceptance===false&&review.checks_failed===0&&eq(review.blockers,[]));
+  add(stem+" genuine source review ownership and endpoints",review.reviewed_commit===target.source_origin_commit&&review.module===target.module&&eq(review.endpoints,target.endpoints));
+  add(stem+" full audit equality flag",review.full_expanded_audit_matches_public_type_byte_for_byte===true);
+  const imports=source.content.split("\n").filter(z=>z.trim().startsWith("import ")).map(z=>z.trim().slice(7));
+  add(stem+" exact source imports",eq(imports,target.imports));
+  add(stem+" exact audit import",eq(audit.content.split("\n").filter(z=>z.trim().startsWith("import ")).map(z=>z.trim().slice(7)),[target.module]));
+  add(stem+" source full axiom commands",eq([...source.content.matchAll(/^#print axioms (.+)$/gm)].map(z=>z[1]),target.endpoints));
+  add(stem+" imported audit full axiom commands",eq([...audit.content.matchAll(/^#print axioms (.+)$/gm)].map(z=>z[1]),target.endpoints));
+  const declarations=[...source.content.matchAll(/^theorem ([A-Za-z0-9_]+)\b/gm)],examples=[...audit.content.matchAll(/^example\b/gm)],publicTypes={},expanded={};
+  add(stem+" exact declaration/example cardinalities",declarations.length===target.endpoints.length&&examples.length===target.endpoints.length);
+  for(const match of declarations){const name=target.module+"."+match[1],start=match.index+match[0].length,end=source.content.indexOf(":=",start);publicTypes[name]=source.content.slice(start,end).trim();}
+  examples.forEach((match,j)=>{const start=match.index+match[0].length,end=audit.content.indexOf(":=",start);expanded[target.endpoints[j]]=audit.content.slice(start,end).trim();});
+  add(stem+" complete public types exact genuine report",equal(publicTypes,review.full_public_types));
+  add(stem+" complete expanded types exact genuine report",equal(expanded,review.full_expanded_types));
+  add(stem+" unchanged exact parser yields same full types",equal(publicTypes,expanded));
+  for(const name of target.endpoints){total++;add("full exact type inventory "+name,publicTypes[name]===m.typeInventory.types[name],{utf8_bytes:pin(publicTypes[name]).bytes});}
+ }
+ add("all three full endpoint types checked",total===3);
+ const verify=(baseline,final,patches)=>{
+  let out=baseline;for(const p of patches){if(out.slice(p.offset_utf16,p.offset_utf16+p.before.length)!==p.before||pin(out.slice(0,p.offset_utf16)).bytes!==p.offset_utf8)return false;out=out.slice(0,p.offset_utf16)+p.after+out.slice(p.offset_utf16+p.before.length);}
+  if(out!==final)return false;
+  for(const p of [...patches].reverse()){if(out.slice(p.offset_utf16,p.offset_utf16+p.after.length)!==p.after)return false;out=out.slice(0,p.offset_utf16)+p.before+out.slice(p.offset_utf16+p.after.length);}
+  return out===baseline;
+ };
+ add("whole 44 controller forward and inverse",w.patches.length===44&&verify(r.baseline_controller.content,w.controller,w.patches));
+ add("whole five workflow forward and inverse",w.workflowPatches.length===5&&verify(r.baseline_workflow.content,w.workflow,w.workflowPatches));
+ for(const binding of load("all_centers_function_bindings").bindings.filter(x=>x.byte_identical))add("protected callable unchanged "+binding.name,a[binding.name]===b[binding.name]);
+ for(const row of reuse.exact_functions)add("original whole-file reader helper exact "+row.name,row.byte_identical);
+ add("complete original ZIP/member/CRC tail exact",reuse.protected_zip_tail.byte_identical);
+ add("complete original native/receipt/object check prefix exact",reuse.protected_original_receipt_prefix.byte_identical);
+ add("complete original restoration output suffix exact",reuse.protected_restoration_suffix.byte_identical);
+ add("whole-file-only dispatch explicit",b.width19_spec.includes('archive.get("storage_schema") is None')&&!b.original_standalone_zip.includes("BOUNDARY"));
+ add("exact seven planned artifact keys required",["artifact_id","bytes","sha256","run_id","job_id","source_commit","raw_payload_status"].every(k=>b.width19_spec.includes('"'+k+'"'))&&b.width19_spec.includes('"raw_payload_status":"VERIFIED_ORIGINAL_BYTES"'));
+ add("genuine review report exact future schema and status required",b.width19_spec.includes('slot["intake_review_schema"]=="p196-width19-original-byte-intake-review-v1"')&&b.width19_spec.includes('slot["intake_review_status"]=="ORIGINAL_BYTES_AND_THREE_NATIVE_RECEIPTS_VERIFIED"'));
+ add("preflight custody check before provider restoration",b.preflight.includes("    width19_spec(scope)")&&b.prepare.indexOf("restore_additional_module(width19_spec(scope),closure,old)")<b.prepare.indexOf("provider=provider_module()"));
+ add("original seven adapter receives exact original seven view",b.prepare.includes("adapter.restore(HERE,CONTEXT,EVIDENCE,original_project,legacy,"));
+ add("center16 restored once after exact original seven",b.prepare.includes("assert set(old)==set(ORIGINAL_OLD_MODULES)")&&b.prepare.includes('assert not (CONTEXT/module_path(WIDTH19,".olean")).exists()')&&b.prepare.includes("old[WIDTH19]=restore_additional_module(width19_spec(scope),closure,old)"));
+ add("new Complete can consume OtherCenters only after own audit",b["NativeGate.direct_dependencies"].includes('assert module in self.accepted, "new import has not completed its own expanded audit"')&&b["NativeGate.direct_dependencies"]===a["NativeGate.direct_dependencies"]);
+ add("strict native limits unchanged",b.native_limits===a.native_limits&&b.child_limits===a.child_limits&&w.controller.includes("CAP=8*1024**3")&&w.controller.includes("BUDGET=1200"));
+ add("strict global flags unchanged",w.controller.includes('FLAGS=["-j1","-DautoImplicit=false","-DElab.async=false","-DwarningAsError=true"]'));
+ add("native stage byte-identical",b["NativeGate.stage"]===a["NativeGate.stage"]);
+ add("same allowed axiom set",w.controller.includes('ALLOWED={"propext","Classical.choice","Quot.sound"}'));
+ add("metadata cannot activate branch",m.scope.status==="UNFROZEN"&&!Object.keys(m.docs).some(k=>k.startsWith(".github/")));
+ add("workflow depth two retained",w.workflow.includes("fetch-depth: 2")&&r.baseline_workflow.content.includes("fetch-depth: 2"));
+ for(const text of ["timeout-minutes: 40","ulimit -v 8388608","ulimit -s 65536","ulimit -t 1200","timeout --signal=TERM --kill-after=10s 1200","contents: read","actions: read","cancel-in-progress: false"])add("workflow protected control "+text,w.workflow.includes(text)&&r.baseline_workflow.content.includes(text));
+ add("original center16 native target absent",!m.modules.includes(slot.module)&&m.targets.every(t=>t.module!==slot.module));
+ add("all source and original inputs no new byte acquisition",slot.original_artifact_acquisitions_by_this_preparation===0&&slot.native_calls===0&&slot.old_builds===0&&slot.old_replays===0);
+ const input=load("all_centers_input_pins");
+ for(const [name,pp] of Object.entries(input)){
+  if(m.docs[name]){const actual=pin(m.docs[name]);add("current pinned input "+name,actual.bytes===pp.bytes&&actual.sha256===pp.sha256);}
+  else add("original pinned input unchanged "+name,w.controller.includes(pp.sha256)&&r.baseline_controller.content.includes(pp.sha256),{original_contract_reused:true});
+ }
+ return checks;
+}
