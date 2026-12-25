@@ -1,11 +1,9 @@
-# Disabled Middle compile-progress diagnostic
+# Disabled Middle progress diagnostic retry1
 
-This route permits exactly one compile of the still-failed Middle target. Its 125 builtin progress markers 和 one diagnostic option reverse to all 40,360 actual failed source bytes. All 37 theorem proofs have start/end markers, including separate boundaries for the nine-triple split, closed Fin table, expanded support disjunction, physical equations 和 canonical transport.
+The original diagnostic failed during bootstrap before runtime restoration or any native target. The recovered exact 1,769-byte log reports `RuntimeError: Operative review/closure bindings differ` at run_gate.py:350. The actual review descriptor is exact. The closure descriptor still named the older manifest hash, while the unchanged accepted_imports.json 和 its file pin agree on the current hash. This packet corrects that single descriptor.
 
-The original literal type/audit stays exact but is not executed here. No checker replay or imported audit runs. The receipt always retains empty accepted targets, zero replay/audit counts 和 no canonical key update. Even a successful diagnostic compile produces only UNACCEPTED_DIAGNOSTIC_BYTES.
+All original 35 module/provider records, proof sources, full literal audit, helper bodies, native functions, runtime 和 limits remain byte-identical. One controller branch literal 和 fresh workflow routing identify the new attempt. The post-preservation projection adds only the already sealed r64-middle-progress-bootstrap.log; its existing byte bounds, archive checks 和 transport remain unchanged.
 
-All 35 accepted source/object/trace/key/mode records, original current-context evidence 和 the full runtime remain pinned. The unchanged process-stage function keeps one CPU, 8 GiB, 1,200 CPU/wall seconds 和 64 MiB stack. No accepted old proof, Lower, FiveNine, Head, Forward or Predecessor is selected.
+The complete original failure, earlier source/control reviews 和 sole DATA recovery receipts are retained. Recovery transferred original artifact17857067262 once, preserved intact in wrapper17857392263, 和 executed zero Lean/checker/proof processes. This preparation performs no artifact acquisition.
 
-The original 30-byte OOM log is unlocalized. Markers identify tactic progress only; an end marker does not certify later declaration checking or module acceptance. The original failures remain in this packet's ancestry 和 complete frozen source provenance.
-
-Six bounded raw members can be projected after archive sealing: unaccepted object, source, retained audit, compile log, run receipt 和 export manifest. Missing partial output is recorded honestly. This packet is disabled; independent source/control review, exact publication/readback 和 root live preflight must precede activation.
+The gate remains disabled pending independent changed-section controls review 和 root final checks. After root activation it permits one new Middle compile, zero replay, zero imported audit 和 zero theorem acceptance. Any emitted object remains unaccepted diagnostic evidence. No source hotspot is claimed.

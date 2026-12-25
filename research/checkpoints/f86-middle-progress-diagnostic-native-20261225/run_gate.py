@@ -25,7 +25,7 @@ EXACT_ENDPOINTS = {
     EXACT_TARGETS[0][0]: EXACT_TARGETS[0][0] + ".actual196_0001000_eleven_middle_sixth_support",
 }
 TASK = "p196-r64-middle-progress-diagnostic-native-35-1-1"
-BRANCH = "research/f86-middle-progress-diagnostic-native-20261225"
+BRANCH = "research/f86-middle-progress-diagnostic-retry1-20261225"
 SCOPE = {"accepted_inputs": 35, "new_modules": 1, "new_endpoints": 1, "native_stages": 1}
 DIAGNOSTIC_POLICY = {"compile_only": True, "compile_processes": 1,
                      "official_replays": 0, "imported_audits": 0,
