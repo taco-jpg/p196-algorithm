@@ -1,0 +1,52 @@
+function prepareEarlierIntakeTransport(i,c,H,S) {
+ const ident=raw=>{const bytes=unescape(encodeURIComponent(raw)).length;return {bytes,sha256:H(raw),git_blob:S("blob "+bytes+"\0"+raw)};};
+ const enc=o=>JSON.stringify(o,null,2)+"\n",ledgers={...c.ledgers};
+ const edit=(name,old,es)=>{let raw=old,rows=[];for(const [from,to,wanted]of es){const count=raw.split(from).length-1;if(count===0||(wanted!==undefined&&count!==wanted))throw Error(name+":"+from.slice(0,80));raw=raw.split(from).join(to);rows.push({from,to,count});}let inverse=raw;for(const e of [...rows].reverse()){if(inverse.split(e.to).length-1!==e.count)throw Error(name+" inverse "+e.to.slice(0,80));inverse=inverse.split(e.to).join(e.from);}if(inverse!==old)throw Error(name+" inverse bytes");ledgers[name]={template:ident(old),successor:ident(raw),edits:rows,exact_forward:true,exact_inverse:true};return raw;};
+ const oldLane="d64b-closing-prefix86-shorttail-widthfive",m=i.manifest,selected=c.contract.expected_selected_modules_sorted;
+ const required=["preflight.json","verification.json","source_bound_receipt.json","verification_exit_code.txt","kernel-replay-ok.json","kernel-replay-before.json","control/manifest.json","control/source_closure.json",...Object.keys(m.registry_fragments).map(p=>"source/"+p),...selected.flatMap(n=>["lake_traces/"+n+".trace","source/"+m.modules[n].path])];
+ const oldRequired=i.templates.transport.match(/required = \{[\s\S]*?\n\}\nuncompressed_bytes = 0/)[0],newRequired="required = {\n"+required.map(x=>"    "+JSON.stringify(x)+",").join("\n")+"\n}\nuncompressed_bytes = 0";
+ const transport=edit("transport",i.templates.transport,[
+ ["Prefix86 strengthening artifact","Prefix86 EarlierStructure artifact",1],[oldLane,i.lane],
+ ["36b7cf0b443a424a8dc6bfec9f7337afeb62847f",i.source_commit],
+ ["0e18b7a4d2b3cd59d9615e6ca0265c7de10cb87e",i.source_tree],
+ ["51753915109",String(i.run_id)],["159992946880",String(i.job_id)],["17835203953",String(i.artifact.id)],
+ ["8903805",String(i.artifact.size_in_bytes)],
+ ["3ba5300b42812c1fb315a62981df7c2e512e17a83f32907228fa87d118131d45",c.contract.archive_sha256],
+ ["c4fc6d5cbe91630028a7aaed34f410682d8935d788e4e72bb5f71967026ef205",c.contract.input_pins["exact_artifact/verification.json"]],
+ ["6619e46bfe21ec5ecde33a8e90bfbe19187fe524add0360ddd0704841c852302",c.contract.input_pins["exact_artifact/source_bound_receipt.json"]],
+ ["005af3d131501869169cdc40610c693f5c85bcb43736b83a58075a74d4d23703",c.contract_identity.sha256],
+ [i.template_identities.validator.sha256,c.validator_identity.sha256,1],
+ [i.template_identities.launcher.sha256,c.launcher_identity.sha256,1],
+ ["bb87fb15dd4d2fde2b66aeb56320a1bcbf93aa632eb15b5948b45256730b3614",c.delivery_identity.sha256,1],
+ ["== (149, 146, 3, 3, 0, 3)","== (84, 78, 6, 1, 5, 3)",1],
+ [oldRequired,newRequired,1],
+ ["    assert z.testzip() is None\ninventory = {","    assert z.testzip() is None\nassert len(records) == contract['expected_archive_member_count'] == 65\nassert set(records) == set(contract['expected_archive_members'])\ninventory = {",1],
+ ["    receipted[name] = {'bytes': row['bytes'], 'sha256': row['sha256']}\n\nlauncher_path","    receipted[name] = {'bytes': row['bytes'], 'sha256': row['sha256']}\nassert len(receipted) == contract['expected_receipt_file_count'] == 49\n\nlauncher_path",1],
+ ["assert gate['fresh_official_replays'] == 3 and gate['accepted_unchanged_official_replays'] == 0","assert gate['fresh_official_replays'] == 1 and gate['accepted_unchanged_official_replays'] == 5",1],
+ ["assert gate['endpoints_audited'] == 3 and gate['closure_source_byte_bindings_checked'] == 149","assert gate['endpoints_audited'] == 3 and gate['closure_source_byte_bindings_checked'] == 84",1],
+ ["        assert gate['required_new_module_prior_keys_differ'] is True","        assert gate['required_new_module_prior_keys_differ'] is True\n        assert gate['fresh_selected_modules'] == contract['required_fresh_modules']\n        assert len(gate['accepted_unchanged_selected_modules']) == 5\n        assert sorted(gate['fresh_selected_modules'] + gate['accepted_unchanged_selected_modules']) == contract['expected_selected_modules_sorted']\n        assert gate['prior_and_current_replay_partition_verified'] is True",1]
+ ]);
+ const ti=ident(transport);
+ const workflow=edit("workflow",i.templates.workflow,[[oldLane,i.lane],[i.template_identities.transport.sha256,ti.sha256,1]]);
+ const workflows=i.prior_workflows.map(r=>({...r,new_branch_triggered:false}));
+ workflows.push({path:".github/workflows/research-"+i.lane+".yml",...ident(i.canonical_workflow_raw),push_branches:[i.canonical_branch],new_branch_triggered:false,body:i.canonical_workflow_raw});
+ for(const r of workflows){
+  if(ident(r.body).git_blob!==r.git_blob)throw Error("workflow hash "+r.path);
+  if(r.push_branches.some(b=>/[*?![\]]/.test(b)||b===i.intake_branch))throw Error("workflow scope "+r.path);
+  const match=r.body.match(/\n\s+push:\n\s+branches:\s*\[([^\]]+)\]/);
+  if(!match)throw Error("nonliteral push scope "+r.path);
+  const parsed=match[1].split(",").map(x=>x.trim().replace(/^['"]|['"]$/g,""));
+  if(JSON.stringify(parsed)!==JSON.stringify(r.push_branches))throw Error("workflow body scope "+r.path);
+ }
+ if(workflows.length!==33)throw Error("workflow count");
+ const isolation={schema:"p196-prefix86-earlier-intake-existing-workflow-isolation-v1",source_commit:i.source_commit,source_tree:i.source_tree,branch:i.intake_branch,workflow_count:33,new_branch_trigger_count:0,workflows,evidence:"Exact inherited32 workflow bodies plus actual canonical EarlierStructure workflow; each literal push branch excludes this intake branch. Actual parent tree comparison remains required.",compiler_invocations:0,original_queries:0};
+ const outcome={schema:"p196-prefix86-earlier-actual-canonical-outcome-v1",status:"CANONICAL_SUCCESS_EXACT_LOG_FOOTERS_ARTIFACT_INTAKE_PENDING",source_commit:i.source_commit,source_tree:i.source_tree,immediate_parent:i.base_commit,canonical_base:i.base_commit,run_id:i.run_id,job_id:i.job_id,run_attempt:1,full_job_log:i.canonical_full_job_log,canonical_report:ident(i.report_raw),source_bound_receipt:ident(i.receipt_raw),delivery:c.delivery_identity,artifact:i.artifact,counts:{closure:84,baseline:78,selected:6,fresh:1,reused:5,audits:3,finals:2},required_fresh_modules:m.required_fresh_modules,prior_ledger_in_receipt:c.contract.required_pre_replay_ledger,original_job_log_fetches:1,artifact_downloads:0,owner_validator_invocations:0,original_queries:0,scope:m.scope,qualification:"Canonical build/replay/axiom checks succeeded. Full original ZIP intake and independent actual-output review remain pending.",P196_status:"UNRESOLVED"};
+ const files={},C=i.intake_control,add=(path,body)=>{if(path in files)throw Error(path);files[path]={body,...ident(body)};};
+ add(i.workflow_path,workflow);add(C+"/validate_artifact.py",c.validator);add(C+"/run_validator_once.py",c.launcher);add(C+"/run_intake.py",transport);add(C+"/input_contract.json",c.contract_raw);add(C+"/delivery.json",c.delivery_raw);
+ add(C+"/exact_template_transformations.json",enc(ledgers));add(C+"/canonical_delivery_binding.json",enc(outcome));add(C+"/existing_workflow_isolation.json",enc(isolation));add(C+"/canonical_controls_review.json",i.canonical_controls_review_raw);
+ for(const [k,body]of Object.entries(i.templates))add(C+"/history/strengthening_"+({validator:"validate_artifact.py.txt",launcher:"run_validator_once.py.txt",transport:"run_intake.py.txt",workflow:"workflow.yml.txt"}[k]),body);
+ for(const [name,body]of Object.entries(i.template_acceptance_raw))add(C+"/history/strengthening_"+name,body);
+ const preparation={schema:"p196-prefix86-earlier-first-remote-owner-intake-preparation-v1",status:"INERT_INDEPENDENT_CONTROLS_REVIEW_REQUIRED",repository:i.repository,branch:i.intake_branch,expected_sole_parent:i.source_commit,base_tree:i.source_tree,canonical_immediate_parent:i.base_commit,canonical_changed_base:i.base_commit,input_contract:c.contract_identity,delivery:c.delivery_identity,validator:c.validator_identity,launcher:c.launcher_identity,transport:ti,workflow:ident(workflow),recorded_canonical_execution:outcome,template_identities:i.template_identities,exact_template_edit_counts:Object.fromEntries(Object.entries(ledgers).map(([k,v])=>[k,v.edits.length])),payload_file_pins:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,ident(v.body)])),scope:m.scope,execution_plan:{original_archive_downloads_maximum:1,owner_launcher_invocations_maximum:1,owner_validator_invocations_maximum:1,canonical_gate_invocations:0,artifact_downloaded_before_activation:false,source_payload_file_pins:Object.keys(c.contract.payload_files).length,additional_canonical_tool_and_Lean_input_Git_pins:9,immutable_run_attempt:1,workflow_timeout_minutes:15,Python_memory_bytes:536870912,Python_cpu_seconds:60,validator_wall_seconds:300,outer_launcher_wall_seconds:330,contents_permission:"read",actions_permission:"read",retention_include_hidden_files:true},activation_contract:{fresh_ref_absent:true,fresh_unencoded_branch_absent:true,exact_branch_search_empty:true,matching_candidate_push_runs_zero:true,actual_inert_commit_and_sole_parent_tree_readback_required:true,immutable_intent_before_single_atomic_create:true,any_existing_ref_blocks:true,retries_or_ref_recreation_authorized:false},actual_partition:{closure:84,baseline:78,selected:6,fresh:1,reuse:5,audits:3,finals:2},required_new_fresh_modules:m.required_fresh_modules,pre_replay_ledger_guard:"Exact six-key prior/current partition must be one fresh EarlierStructure plus five unchanged selected dependencies.",limitations:["Host is offline. Original ZIP transport and owner validator invocation are both zero at preparation.","Expected65 ZIP names derive from49 logged receipt paths plus16 workflow outputs; actual upload log confirms65 files. ZIP contents and total uncompressed bytes remain unobserved until bounded transport.","Publication requires independent actual-output review; preparation is not acceptance."],P196_status:"UNRESOLVED",compiler_invocations:0,validator_invocations:0,original_queries:0};
+ add(C+"/preparation.json",enc(preparation));
+ return {files,contract:c.contract,ledgers,preparation,outcome,isolation,transport,workflow};
+}

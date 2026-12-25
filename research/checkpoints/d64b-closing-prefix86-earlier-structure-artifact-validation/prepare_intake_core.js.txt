@@ -1,0 +1,49 @@
+function prepareEarlierIntakeCore(i,H,S) {
+ const ident=raw=>{const bytes=unescape(encodeURIComponent(raw)).length;return {bytes,sha256:H(raw),git_blob:S("blob "+bytes+"\0"+raw)};};
+ const enc=o=>JSON.stringify(o,null,2)+"\n",ledgers={};
+ const edit=(name,old,es)=>{let raw=old,rows=[];for(const [from,to,wanted]of es){const count=raw.split(from).length-1;if(count===0||(wanted!==undefined&&count!==wanted))throw Error(name+":"+from.slice(0,80));raw=raw.split(from).join(to);rows.push({from,to,count});}let inverse=raw;for(const e of [...rows].reverse()){if(inverse.split(e.to).length-1!==e.count)throw Error(name+" inverse");inverse=inverse.split(e.to).join(e.from);}if(inverse!==old)throw Error(name+" inverse bytes");ledgers[name]={template:ident(old),successor:ident(raw),edits:rows,exact_forward:true,exact_inverse:true};return raw;};
+ const m=i.manifest,report=JSON.parse(i.report_raw),receipt=JSON.parse(i.receipt_raw);
+ if(Object.keys(m.modules).length!==84||m.new_modules.length!==6||m.baseline_modules.length!==78)throw Error("source counts");
+ if(report.phases.kernel_replay.requested_replay_count!==1||report.phases.kernel_replay.accepted_unchanged_count!==5)throw Error("partition");
+ const endpoints=Object.values(m.registry_fragments).flatMap(r=>r.entry.endpoints),finals=m.required_final_endpoints;
+ const manifest=ident(i.manifest_raw),rp=ident(i.report_raw),sp=ident(i.receipt_raw),wf=ident(i.canonical_workflow_raw);
+ const delivery_raw=enc(i.delivery),delivery=ident(delivery_raw);
+ const oldLoop="    for module in required_fresh:\n        assert prior_ledger.get(module)!=replay['accepted_module_keys'][module]\n        assert ledger[module]==replay['accepted_module_keys'][module]\n    modules={}\n";
+ const newLoop=oldLoop.replace("    modules={}\n","    fresh_modules={module for module in new if prior_ledger.get(module)!=replay['accepted_module_keys'][module]}\n    unchanged_modules=new-fresh_modules\n    assert fresh_modules==required_fresh and len(unchanged_modules)==5\n    assert len(fresh_modules)==replay['requested_replay_count']\n    assert len(unchanged_modules)==replay['accepted_unchanged_count']\n    modules={}\n");
+ const validator=edit("validator",i.templates.validator,[
+ ["d64b-closing-prefix86-shorttail-widthfive",i.lane],
+ ["b36237605a7ef2b76a2ef2544fc1e790ec93432159fe35417ddcaa1a7134b295",manifest.sha256],
+ ["512a09daa7ec7a40f14c756455ea0cf610a77487",i.base_commit],
+ ['EXPECTED_ENDPOINTS=["N228ClosingPrefix86.phase74_no_exact643","N228ClosingPrefix86.first228_prefix86_tail_length","N228ClosingPrefix86.first228_prefix86_tail_length_three"]',"EXPECTED_ENDPOINTS="+JSON.stringify(endpoints),1],
+ ['EXPECTED_FINALS=["N228ClosingPrefix86.first228_prefix86_tail_length","N228ClosingPrefix86.first228_prefix86_tail_length_three"]',"EXPECTED_FINALS="+JSON.stringify(finals),1],
+ ["0a350151708c5fe60311cac66353a8a960abd9313bcc0768c1d92c58ca7aa3d9",wf.sha256,1],
+ ["c4fc6d5cbe91630028a7aaed34f410682d8935d788e4e72bb5f71967026ef205",rp.sha256,1],
+ ["6619e46bfe21ec5ecde33a8e90bfbe19187fe524add0360ddd0704841c852302",sp.sha256,1],
+ ["assert p['closure_modules']==len(m['modules'])==149 and p['existing_baseline_modules']==146","assert p['closure_modules']==len(m['modules'])==84 and p['existing_baseline_modules']==78",1],
+ ["new=set(m['new_modules']);assert len(new)==3","new=set(m['new_modules']);assert len(new)==6",1],
+ ["assert build['returncode']==0 and build['selected_module_count']==3","assert build['returncode']==0 and build['selected_module_count']==6",1],
+ ["assert replay['module_count']==3 and replay['incomplete_count']==0","assert replay['module_count']==6 and replay['incomplete_count']==0",1],
+ ["assert replay['accepted_unchanged_count']==0 and replay['requested_replay_count']==3","assert replay['accepted_unchanged_count']==5 and replay['requested_replay_count']==1",1],
+ ["assert required_fresh=={'P196.N228ClosingPrefix86.ShortTail','P196.N228ClosingPrefix86.MinimumWidthFive'}","assert required_fresh=={'P196.N228ClosingPrefix86.EarlierStructure'}",1],
+ [oldLoop,newLoop,1],
+ ["'fresh_for_all_selected_modules':replay['accepted_unchanged_count']==0},","'fresh_for_all_selected_modules':replay['accepted_unchanged_count']==0,\n            'fresh_for_module':module in fresh_modules,'accepted_unchanged_for_module':module in unchanged_modules},",1],
+ [JSON.stringify(i.template_contract.scope),JSON.stringify(m.scope),1],
+ ["'required_new_module_prior_keys_differ':True,","'required_new_module_prior_keys_differ':True,\n      'fresh_selected_modules':sorted(fresh_modules),'accepted_unchanged_selected_modules':sorted(unchanged_modules),\n      'prior_and_current_replay_partition_verified':True,",1],
+ ["'new_modules_built':3,'genuinely_new_math_modules':2,'shared_uncompiled_dependency_modules':0,'previously_checked_dependency_modules':1","'new_modules_built':6,'genuinely_new_math_modules':1,'shared_uncompiled_dependency_modules':0,'previously_checked_dependency_modules':5",1],
+ ["'closure_source_byte_bindings_checked':149","'closure_source_byte_bindings_checked':84",1],
+ ["'modules':3,'endpoints':3","'modules':6,'endpoints':3",1]
+ ]);
+ const vi=ident(validator),pins={"original_artifact.zip":i.artifact.digest.slice(7),"delivery.json":delivery.sha256,["payload/"+i.intake_control+"/validate_artifact.py"]:vi.sha256,["payload/"+i.canonical_control+"/manifest.json"]:manifest.sha256,"exact_artifact/verification.json":rp.sha256,"exact_artifact/source_bound_receipt.json":sp.sha256};
+ const inputLine=i.templates.launcher.split("\n").find(x=>x.startsWith("INPUTS = "));
+ const launcher=edit("launcher",i.templates.launcher,[
+ [inputLine,"INPUTS = "+JSON.stringify(pins),1],
+ ["VALIDATOR = ROOT / 'payload/research/checkpoints/d64b-closing-prefix86-shorttail-widthfive-artifact-validation/validate_artifact.py'","VALIDATOR = ROOT / 'payload/"+i.intake_control+"/validate_artifact.py'",1],
+ ["8903805",String(i.artifact.size_in_bytes),1],
+ ["36b7cf0b443a424a8dc6bfec9f7337afeb62847f",i.source_commit],
+ ["51753915109",String(i.run_id)],["159992946880",String(i.job_id)],["17835203953",String(i.artifact.id)]
+ ]);
+ const li=ident(launcher),payload_files=Object.fromEntries(Object.entries(i.payload_raw_files).map(([p,raw])=>[p,ident(raw)]));
+ const prior=receipt.files.find(x=>x.path==="kernel-replay-before.json");if(!prior)throw Error("no prior ledger");
+ const contract={schema:"p196-prefix86-earlier-structure-remote-intake-input-contract-v1",canonical_source:i.source_commit,canonical_tree:i.source_tree,immediate_parent:i.base_commit,canonical_base:i.base_commit,canonical_run:i.run_id,canonical_job:i.job_id,canonical_artifact:i.artifact.id,archive_bytes:i.artifact.size_in_bytes,archive_sha256:pins["original_artifact.zip"],payload_files,unchanged_tools_git_blobs:m.unchanged_tools_git_blobs,unchanged_lean_inputs_git_blobs:m.unchanged_lean_inputs_git_blobs,expected_closure_modules:84,expected_baseline_modules:78,expected_selected_modules:6,expected_fresh_replays:1,expected_unchanged_replays:5,expected_endpoint_audits:3,required_final_endpoints:finals,required_fresh_modules:m.required_fresh_modules,required_pre_replay_ledger:prior,expected_archive_member_count:65,expected_archive_members:i.expected_archive_members,expected_receipt_file_count:49,archive_member_count_basis:i.artifact_member_count_basis,expected_selected_modules_sorted:[...m.new_modules].sort(),validator:vi,launcher:li,delivery,input_pins:pins,scope:m.scope,canonical_source_review:i.canonical_source_review,canonical_controls_review:ident(i.canonical_controls_review_raw),source_qualified_as_necessary_conditions_only:true,owner_validator_preparation_only:true};
+ return {validator,launcher,validator_identity:vi,launcher_identity:li,delivery_raw,delivery_identity:delivery,contract,contract_raw:enc(contract),contract_identity:ident(enc(contract)),ledgers};
+}
