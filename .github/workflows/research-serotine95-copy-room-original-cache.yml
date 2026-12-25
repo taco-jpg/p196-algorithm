@@ -1,0 +1,89 @@
+name: recover-original-full92-copy7-room1-cache
+on:
+  push:
+    branches: [research/serotine95-copy-room-original-cache-20261224]
+    paths: [.github/workflows/research-serotine95-copy-room-original-cache.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine95-original-full92-copy-room-custody
+  cancel-in-progress: false
+jobs:
+  extract-original-cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ORIGINAL_CACHE_KEY: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-92af573a93dc23479019fd189ca711318fb086a1-51571338698-1
+    steps:
+      - name: Check out the reviewed custody activation
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Bind the frozen request and genuine root review
+        id: preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          path = Path("research/checkpoints/serotine126-finite-separated-copy-lift/custody/full92-original-cache/recover_original_cache.py")
+          raw = path.read_bytes()
+          assert len(raw) == 36940
+          assert hashlib.sha256(raw).hexdigest() == "a57ca5abea4da3acbb23de46f5eb39851de8cdb50acd729944f77b8e8ca7bb3a"
+          compile(raw, str(path), "exec")
+          PY
+          timeout 180s python3 -I -B research/checkpoints/serotine126-finite-separated-copy-lift/custody/full92-original-cache/recover_original_cache.py preflight
+      - name: Check out the immutable original proof source
+        uses: actions/checkout@v4
+        with:
+          ref: 92af573a93dc23479019fd189ca711318fb086a1
+          fetch-depth: 1
+          clean: true
+          persist-credentials: false
+      - name: Authenticate original full92 receipt and cache-saving job
+        id: binding
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          timeout 180s python3 -I -B "$RUNNER_TEMP/p196-copy-room-original-cache/controller.py" bind
+      - name: Restore only the exact original main-branch cache
+        id: original_cache
+        timeout-minutes: 10
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: ${{ env.ORIGINAL_CACHE_KEY }}
+          fail-on-cache-miss: false
+      - name: Preserve the outcome and require the exact original key
+        id: cache_status
+        if: always() && steps.preflight.outcome == 'success'
+        shell: bash
+        env:
+          CACHE_HIT: ${{ steps.original_cache.outputs.cache-hit }}
+          CACHE_PRIMARY_KEY: ${{ steps.original_cache.outputs.cache-primary-key }}
+          CACHE_MATCHED_KEY: ${{ steps.original_cache.outputs.cache-matched-key }}
+          BINDING_OUTCOME: ${{ steps.binding.outcome }}
+          RESTORE_OUTCOME: ${{ steps.original_cache.outcome }}
+        run: |
+          set -euo pipefail
+          timeout 60s python3 -I -B "$RUNNER_TEMP/p196-copy-room-original-cache/controller.py" status
+      - name: Authenticate and package only the selected original providers
+        if: steps.cache_status.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 300s python3 -I -B "$RUNNER_TEMP/p196-copy-room-original-cache/controller.py" export
+      - name: Retain original-byte custody evidence on every outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: copy7-room1-original-cache-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-copy-room-original-cache/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 90
