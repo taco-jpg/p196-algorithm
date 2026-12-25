@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""INACTIVE custody adapter: original24 plus pending3, after the accepted Scalar.
+"""INACTIVE custody adapter: original24 plus actual3, after the accepted Scalar.
 No downloader, subprocess, compiler, checker, ledger writer, or acceptance inference.
 Actual original24 context and all genuine prerequisite bodies are mandatory.
 """
@@ -117,6 +117,9 @@ def require_resolution(packet, pins):
          "Three authentic prerequisite acceptances remain unresolved")
     review = packet_record(packet, pins, pins["control_review"])
     need(review.get("status") == "PASS_K3_HIGH_SECOND242_SOURCE_CONTROL_REVIEW_INACTIVE"
+         and review.get("approved_immutable_input_sha256") == {
+             n: value for n, value in pins["files"].items()
+             if n != pins["control_review"]["file"]}
          and review.get("prerequisite_resolution_sha256") == manifest["prerequisite_resolution"]["sha256"]
          and review.get("runtime_compatibility_review_sha256") ==
              manifest["source_runtime_compatibility_review"]["sha256"]
