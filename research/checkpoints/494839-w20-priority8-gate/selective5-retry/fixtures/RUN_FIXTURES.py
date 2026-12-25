@@ -1,0 +1,15 @@
+import hashlib,json,os,pathlib,resource,subprocess,sys,time
+base=pathlib.Path("/dev/shm/p196_priority8_selective5")
+which=sys.argv[1]; assert which in ("16","17")
+temp=base/("runner"+which)
+test=base/"component/gate"/("test_partial_retry.py" if which=="16" else "test_prebuild_verify.py")
+env=os.environ.copy();raw=(base/"component/INPUTS.json").read_bytes()
+env.update(RUNNER_TEMP=str(temp),GITHUB_SHA="eae4773bee8dfa6c4575dd5be4ceb4a6c42f7afe",INPUTS_SHA256=hashlib.sha256(raw).hexdigest(),PARTIAL8_SOURCE_ROOT=str(base/"source"),PARTIAL8_INPUTS=str(base/"component/INPUTS.json"),PARTIAL8_ORIGINAL_ZIP="/dev/shm/p196_priority8_retry2_actual_51724162737/partial.zip")
+def limited():resource.setrlimit(resource.RLIMIT_AS,(2*1024**3,2*1024**3))
+started=time.monotonic()
+p=subprocess.run([sys.executable,"-B",str(test)],cwd=base/"source",env=env,capture_output=True,timeout=120,preexec_fn=limited)
+log=p.stdout+p.stderr;(base/("ACTUAL_"+which+".log")).write_bytes(log)
+receipt={"schema":"p196-bounded-python-only-fixture-execution-v1","returncode":p.returncode,"test_count_expected":int(which),"elapsed_seconds":time.monotonic()-started,"timeout_seconds":120,"memory_bytes":2*1024**3,"test_sha256":hashlib.sha256(test.read_bytes()).hexdigest(),"inputs_sha256":hashlib.sha256(raw).hexdigest(),"source_stage_commit":env["GITHUB_SHA"],"compiler_or_checker_executed":False,"live_cache_or_ledger_modified":False,"log_sha256":hashlib.sha256(log).hexdigest()}
+(base/("ACTUAL_"+which+"_EXECUTION.json")).write_text(json.dumps(receipt,sort_keys=True,indent=2)+"\n")
+print(json.dumps(receipt));print(log.decode())
+raise SystemExit(p.returncode)

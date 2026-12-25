@@ -194,6 +194,8 @@ def _w20_partial_bundle():
             "w20-partial-retry-fixtures-execution.json",
             "w20-partial-retry-prior-resource.json",
             "w20-partial-retry-prior-prebuild.json",
+            "w20-partial-retry-earlier-resource.json",
+            "w20-partial-retry-earlier-prebuild.json",
             "w20-partial-retry-failed-source-history.json",
             "w20-prebuild-verification.json",
         )
@@ -207,7 +209,7 @@ def _w20_partial_bundle():
         for path in sorted(log_root.iterdir()):
             need(path.is_file() and not path.is_symlink(), "nonregular compiler output")
             evidence.append((path, temp, "evidence/w20-prebuild-logs/" + path.name))
-    for name in ("REPAIR2_MAP.json", "gate/partial_retry.py", "gate/test_partial_retry.py", "SOURCE_REVISION_MAP.json", "SOURCE_IDENTITY.json", "gate/prebuild_verify.py", "gate/prebuild_monitor.py", "gate/resource_monitor.py", "gate/foundation31.py", "gate/gate.py"):
+    for name in ("REPAIR1_MAP.json", "REPAIR2_MAP.json", "gate/partial_retry.py", "gate/test_partial_retry.py", "SOURCE_REVISION_MAP.json", "SOURCE_IDENTITY.json", "gate/prebuild_verify.py", "gate/prebuild_monitor.py", "gate/resource_monitor.py", "gate/foundation31.py", "gate/gate.py"):
         evidence.append((repo / gate_root / name, repo, "evidence/gate-support/" + name))
     for path, scope, name in evidence:
         if path.exists() or path.is_symlink():

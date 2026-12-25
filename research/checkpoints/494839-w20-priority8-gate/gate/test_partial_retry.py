@@ -11,7 +11,7 @@ def write(root, name, raw):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(raw)
 
-class ThreeObjectIntake(unittest.TestCase):
+class FiveObjectIntake(unittest.TestCase):
     original_raw_archive_authenticated = False
     @classmethod
     def setUpClass(cls):
@@ -95,14 +95,15 @@ class ThreeObjectIntake(unittest.TestCase):
                                       cached, self.safe, self.temp)
 
     def test_actual_archive_objects_and_absent_keys(self):
-        self.assertEqual(len(self.bundle['members']), 1024)
-        self.assertEqual(len(self.bundle['objects']), 3)
+        self.assertEqual(len(self.bundle['members']), 1038)
+        self.assertEqual(len(self.bundle['objects']), 5)
         ledger = self.safe['ledger_data'](self.bundle['ledger_raw'])
         self.assertEqual(len(ledger), 6591)
         self.assertTrue(self.bundle['selected'].isdisjoint(ledger))
         self.assertTrue(set(self.bind()['reused_import_closure']).isdisjoint(self.revisions))
-        self.assertEqual({x['source_commit'] for x in self.bundle['costs'].values()}, {self.h['ORIGINAL']})
-        self.assertEqual(len(self.bundle['failed_source_history']), 2)
+        self.assertEqual({x['source_commit'] for x in self.bundle['costs'].values()}, {self.h['PRIOR_ORIGINAL'], self.h['ORIGINAL']})
+        self.assertEqual(len(self.bundle['failed_source_history']), 1)
+        self.assertEqual(len(self.bundle['previous_failed_source_history']), 2)
 
     def test_corrupt_zip_rejected(self):
         with self.assertRaises(Exception):
@@ -164,25 +165,32 @@ class ThreeObjectIntake(unittest.TestCase):
             with self.assertRaises(RuntimeError): self.bind()
 
     def test_actual_interrupted_timeout_history(self):
-        value = self.bundle['failed_source_history']
-        self.assertEqual(set(value), self.h['FAILED'])
+        current = self.bundle['failed_source_history']
+        value = self.bundle['previous_failed_source_history']
+        self.assertEqual(set(current), self.h['FAILED'])
+        self.assertEqual(set(value), self.h['NEW_REUSED'])
         self.assertEqual(value[self.h['TIMED_OUT']]['actual_attempt_seconds'], 1200.299836799)
-        self.assertEqual(self.bundle['receipt']['active_target']['status'], 'running')
-        self.assertFalse(self.bundle['receipt']['active_target']['capture']['full_capture'])
-        self.assertEqual(self.bundle['receipt']['status'], 'DRIVER_FAILED')
+        self.assertEqual(self.bundle['previous_receipt']['active_target']['status'], 'running')
+        self.assertFalse(self.bundle['previous_receipt']['active_target']['capture']['full_capture'])
+        self.assertEqual(self.bundle['previous_receipt']['status'], 'DRIVER_FAILED')
+        self.assertEqual(self.bundle['receipt']['status'], 'PREBUILD_FAILED_CANONICAL_NOT_RUN')
+        self.assertIsNone(self.bundle['receipt']['active_target'])
         self.assertFalse(self.bundle['receipt']['canonical_started'])
-        self.assertFalse(any(x['applied_to_successful_objects'] for x in value.values()))
+        self.assertFalse(any(x['applied_to_successful_objects'] for x in [*current.values(), *value.values()]))
 
     def test_changed_failed_source_cost_rejected(self):
-        pins = copy.deepcopy(self.pins)
-        pins['failed_source_cost_history'][self.h['TIMED_OUT']]['actual_attempt_seconds'] = 1200
-        with self.assertRaises(RuntimeError): self.negative_auth(pins)
+        for key in ('failed_source_cost_history', 'previous_failed_source_cost_history'):
+            for module in self.pins[key]:
+                pins = copy.deepcopy(self.pins)
+                pins[key][module]['actual_attempt_seconds'] += 1
+                with self.subTest(history=key, module=module):
+                    with self.assertRaises(RuntimeError): self.negative_auth(pins)
 
     def test_exact_selective_install_preserves_foundations_and_ledger(self):
         plan = self.bind()
         try:
             actions = self.h['install_outputs'](self.repo, self.pins, self.bundle, plan, self.safe)
-            self.assertEqual(len(actions), 21)
+            self.assertEqual(len(actions), 35)
             self.assertEqual(set(actions.values()), {'created'})
             for name in self.pins['output_files']:
                 self.assertEqual((self.repo / 'lean' / name).read_bytes(), self.bundle['members'][name])
@@ -226,16 +234,16 @@ class ThreeObjectIntake(unittest.TestCase):
 
 if __name__ == '__main__':
     started = time.monotonic()
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(ThreeObjectIntake)
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(FiveObjectIntake)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    receipt = dict(schema='p196-priority8-selective3-fixtures-v1',
+    receipt = dict(schema='p196-priority8-selective5-fixtures-v1',
         status='passed' if result.wasSuccessful() else 'failed', tests_run=result.testsRun,
         failures=len(result.failures), errors=len(result.errors), skipped=len(result.skipped),
         elapsed_seconds=time.monotonic()-started, tests_sha256=sha(Path(__file__).read_bytes()),
         helper_sha256=sha((Path(__file__).parent / 'partial_retry.py').read_bytes()),
-        inputs_sha256=sha(ThreeObjectIntake.cfg_raw), source_commit=os.environ.get('GITHUB_SHA'),
-        original_zip_sha256=ThreeObjectIntake.pins['zip']['sha256'],
-        original_raw_archive_authenticated=getattr(ThreeObjectIntake, 'original_raw_archive_authenticated', False),
+        inputs_sha256=sha(FiveObjectIntake.cfg_raw), source_commit=os.environ.get('GITHUB_SHA'),
+        original_zip_sha256=FiveObjectIntake.pins['zip']['sha256'],
+        original_raw_archive_authenticated=getattr(FiveObjectIntake, 'original_raw_archive_authenticated', False),
         compiler_or_checker_executed=False,
         live_cache_or_ledger_modified=False, synthetic_git_boundary=True)
     path = Path(os.environ['RUNNER_TEMP']) / 'w20-partial-retry-fixtures.json'
