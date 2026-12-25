@@ -1,0 +1,7 @@
+# Q9 original-byte custody: inactive chunk-preserving preparation
+
+Exact original run51785343977/job160094092615, headb46cca6756f55d4925c26d7aa4efa9bd9419a906, succeeded for one Q9 module, six endpoints 和 three native stages. Source origin13191d6e is a commit identifier; its actual source has29132 bytes. Original evidence ZIP17847833768 has15856036 bytes. The accepted object has24831688 bytes. This packet does not rerun any proof or include the three separately accepted raw4 targets.
+
+The successful Final2 transport at3e23e493 is reused with its unchanged parsing, total-byte/file/API/time caps, single original download, credential-isolated redirect, immutable Git publication, exact expected-head hook 和 nonforce ref guard. The bounded adapter preserves the unchanged whole selected object as a Git blob plus12 consecutive2MiB chunks. The unchanged original ZIP remains whole plus8 consecutive2MiB chunks. Later intake must read bounded parts sequentially; no25MB V8 object buffer is required.
+
+Current status: UNFROZEN. The actual controller has not run. No payload was downloaded, original validator invoked, native process launched, active workflow installed, or root-owned ref changed. The exact delta, streaming-intake contract 和 independent control review remain in preparation; this checkpoint preserves the actual complete draft controller before those remaining metadata checks. Root retains activation ownership.
