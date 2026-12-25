@@ -391,6 +391,31 @@ def byte_pin(value):
     return {key: value[key] for key in ("bytes", "sha256")}
 
 
+def check_current_committed(gate, path, raw, message):
+    ref = os.environ["GITHUB_SHA"]
+    root = Path(os.environ["GATE_ROOT"])
+    allowed = {str(root / "gate/partial_retry.py"),
+               str(root / "REPAIR1_TWOFIVE_MAP.json")}
+    allowed.update("lean/" + m.replace(".", "/") + ".lean" for m in REUSED | {FAILED})
+    need(re.fullmatch(r"[0-9a-f]{40}", ref) is not None
+         and path in allowed and isinstance(raw, bytes) and 0 < len(raw) <= 1048576,
+         "Invalid confined current-source Git read")
+    result = gate["git"](
+        "-c", "core.packedGitWindowSize=1048576",
+        "-c", "core.packedGitLimit=33554432",
+        "-c", "core.deltaBaseCacheLimit=8388608",
+        "show", ref + ":" + path, check=False)
+    evidence = dict(reference=ref, path=path, returncode=result.returncode,
+        stdout_bytes=len(result.stdout), stdout_sha256=hashlib.sha256(result.stdout).hexdigest(),
+        stderr_bytes=len(result.stderr), stderr_sha256=hashlib.sha256(result.stderr).hexdigest(),
+        stderr=result.stderr[:16384].decode("utf-8", "replace"),
+        stderr_truncated=len(result.stderr) > 16384,
+        packed_git_window_bytes=1048576, packed_git_limit_bytes=33554432,
+        delta_base_cache_limit_bytes=8388608)
+    need(result.returncode == 0, "Committed Git read failed: " + json.dumps(evidence, sort_keys=True))
+    need(result.stdout == raw, message + ": " + json.dumps(evidence, sort_keys=True))
+
+
 def runtime():
     root = Path(os.environ["GATE_ROOT"])
     gate = runpy.run_path(str(root / "gate/gate.py"))
@@ -405,8 +430,8 @@ def runtime():
     relative = str(root / "gate/partial_retry.py")
     raw = safe["read_regular"](Path.cwd(), relative)
     safe["check_pin"](raw, cfg["support_files"]["gate/partial_retry.py"], relative)
-    need(raw == gate["git_file"](os.environ["GITHUB_SHA"], relative),
-         "Selective helper differs from the current committed source")
+    check_current_committed(gate, relative, raw,
+                            "Selective helper differs from the current committed source")
     validate_inputs(cfg["partial_retry"])
     return cfg, root, gate, base, safe, temp
 
@@ -454,8 +479,7 @@ def repair_map(cfg, gate, safe):
          "Only the active REPAIR1_TWOFIVE map is permitted")
     raw = safe["read_regular"](Path.cwd(), pin["path"])
     safe["check_pin"](raw, pin, "single active source-repair map")
-    need(raw == gate["git_file"](os.environ["GITHUB_SHA"], pin["path"]),
-         "Repair map differs from committed bytes")
+    check_current_committed(gate, pin["path"], raw, "Repair map differs from committed bytes")
     value = safe["json_data"](raw)
     selected = {path[5:-5].replace("/", ".") for path in cfg["source_files"]}
     revisions = {row["module"]: row for row in value["replacements"]}
@@ -895,7 +919,7 @@ def bind_current(cfg, root, gate, safe, temp, bundle, revisions):
     for path, record in cfg["source_files"].items():
         current = safe["read_regular"](repo, path)
         safe["check_pin"](current, record, "Current selected source")
-        need(current == gate["git_file"](os.environ["GITHUB_SHA"], path), "Uncommitted selected source")
+        check_current_committed(gate, path, current, "Uncommitted selected source")
     old = bundle["original_inputs"]
     protected = bundle["original_binding"]["preserved_files_sha256"]
     for path in ("tools/verify.py", "tools/lean_source.py", "lean/lean-toolchain"):

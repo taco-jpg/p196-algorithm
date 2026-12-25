@@ -23,7 +23,7 @@ import tempfile
 import time
 import unittest
 
-HELPER_SHA256 = "54b28d848d7ca05b3705325ff417a9831daee4c8f7a94deac8798b74aec6a7ce"
+HELPER_SHA256 = "f03216ee69cbc4ff9b317ba0d90a9f46d6a4f476bdf5fe2ea27df611a8bb5d5f"
 EXPECTED_MAP_SHA256 = "68f604bf3f39a91355b38eae6ee01009975845933ed75f309edd270e7aa69470"
 EXPECTED_TESTS = 16
 MEMORY_LIMIT = 2147483648
@@ -314,6 +314,37 @@ class SelectiveThreeFixtures(unittest.TestCase):
                                lambda d: d.__setitem__("canonical_command", ["true"]))
         self.semantic_rejected("raw/INPUTS.json",
                                lambda d: d.__setitem__("canonical_command", ["true"]))
+        path = str(self.root / "gate/partial_retry.py")
+        expected = b"synthetic current committed source\n"
+        calls = []
+
+        def fake_git(stdout, stderr=b"", returncode=0):
+            def run(*args, check=True):
+                self.assertEqual(args, (
+                    "-c", "core.packedGitWindowSize=1048576",
+                    "-c", "core.packedGitLimit=33554432",
+                    "-c", "core.deltaBaseCacheLimit=8388608",
+                    "show", os.environ["GITHUB_SHA"] + ":" + path))
+                self.assertIs(check, False)
+                calls.append(args)
+                return type("GitResult", (), dict(
+                    stdout=stdout, stderr=stderr, returncode=returncode))()
+            return {"git": run}
+
+        self.f["check_current_committed"](fake_git(expected), path, expected, "Fixture byte mismatch")
+        with self.assertRaises(RuntimeError) as failed_read:
+            self.f["check_current_committed"](
+                fake_git(expected, b"fatal: synthetic read failure\n", 128),
+                path, expected, "Fixture byte mismatch")
+        self.assertIn('"returncode": 128', str(failed_read.exception))
+        self.assertIn("fatal: synthetic read failure", str(failed_read.exception))
+        with self.assertRaisesRegex(RuntimeError, "Fixture byte mismatch"):
+            self.f["check_current_committed"](
+                fake_git(b"different bytes"), path, expected, "Fixture byte mismatch")
+        with self.assertRaisesRegex(RuntimeError, "Invalid confined current-source Git read"):
+            self.f["check_current_committed"](
+                fake_git(expected), "../outside", expected, "Fixture byte mismatch")
+        self.assertEqual(len(calls), 3)
 
     def synthetic_install(self, fault=None):
         with tempfile.TemporaryDirectory(prefix="p196-selective-three-fixture-", dir=self.temp) as directory:
