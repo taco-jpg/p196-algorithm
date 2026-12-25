@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 
 sys.dont_write_bytecode = True
@@ -19,7 +20,7 @@ BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
 STAGING = Path('/tmp/p196_profile_reach_depth_compile_repair_0001_staging')
-PLAN_SHA = '7fc76d348a2f29a4408b286308902664c1c7fa5a9bb66daac18fc77e6768efb7'
+PLAN_SHA = '30ed59d2869eb3f19a34670e34b24c79947a5678dc85d72342c093778ad9e089'
 MODULE = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileReachDepth'
 GROUP = 'ProfileReachDepth'
 TARGET = BASE.joinpath(*MODULE.split('.')).with_suffix('.lean')
@@ -477,6 +478,7 @@ def main():
         dump(evidence / 'failure.json', {
             'status': 'INCOMPLETE_REQUIRES_EXPLICIT_REVIEW', **state,
             'error_class': type(error).__name__, 'official_replays': 0,
+            'http_status': error.code if isinstance(error, urllib.error.HTTPError) else None,
             'owned_validation_message': safe_owned_need_message(error),
             'old_import_compiles': 0, 'old_proof_replays': 0,
             'no_automatic_retry': True,
