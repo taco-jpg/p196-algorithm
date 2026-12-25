@@ -1,0 +1,452 @@
+{
+  "schema": "p196-r94-native-two-CORE-adapter-path-objection-v1",
+  "status": "SOURCE_CONTROL_REVIEW_BLOCKED_PENDING_NARROW_SUCCESSOR",
+  "reviewer": "proof_inventory",
+  "repository": "taco-jpg/p196-algorithm",
+  "core": {
+    "blob": "a6c5738b9597e1c96cc82f7d53d95db5043fce4b",
+    "bytes": 552979,
+    "sha256": "c402e9559d536b23afe6af85cd8722d18e9860d7504528cbc6346303210fc747",
+    "full_remote_readback": true
+  },
+  "adapter": {
+    "blob": "c3363f21c599b98d1cc116bd9f8c708815adc03d",
+    "bytes": 23258,
+    "sha256": "6678a773775eaf9216d4a2ae3d69f6dcb9584cf194a545ba5a313f81d5b80ce2",
+    "full_remote_readback": true
+  },
+  "runner": {
+    "blob": "cc1f282d692610322f1af8103d56bd7833cadbf0",
+    "bytes": 51679,
+    "sha256": "eb7ed6a6590b9823cbd0c772d9fb66ad5e41b398e58f30083e287490bd5f1bcf",
+    "full_remote_readback": true
+  },
+  "scope": {
+    "new_modules": 2,
+    "new_endpoints": 2,
+    "full_explicit_audit_arguments": 15,
+    "restored_original_modules": 7,
+    "closed_project_modules": 9,
+    "receipt_kinds": {
+      "original_history_native_ledger": 4,
+      "ISOLATED_ACCEPTANCE": 3
+    },
+    "accepted_rebuilds": 0,
+    "accepted_replays": 0
+  },
+  "finding": {
+    "classification": "Concrete static call-path incompatibility in new adapter; not an observed native failure.",
+    "original_function": "native_actions",
+    "preserved_original_function_origin": {
+      "name": "native_actions",
+      "origin": {
+        "commit": "4fe96d9d97d50d5f65476d967bccba878e4172dd",
+        "path": "calculation/direct196_odd_overflow_5c8c/isolated/ten_layer/accepted_packages.py",
+        "blob": "eb50176e639f7f2afe1fc88d164284e029c61617",
+        "bytes": 19674,
+        "sha256": "600af0399636791a3e92071b005ae7445a9becd0106ae7e1becd76dc660f1bf6"
+      },
+      "bytes": 3641,
+      "sha256": "d110edf9c9d53adcaa7bb2461e25dcb2587ef8dba6fcfb49a1be2a45e4407ce3"
+    },
+    "original_prefix_expression": "prefix = \"targets/\"+str(index).zfill(2)+\"_\"+name.rsplit(\".\",1)[1]+\"/\"",
+    "original_path_expression": "generated = dest/prefix/\"AuditTarget0.lean\"",
+    "new_path_view": "    def __truediv__(self, component):\n        value = str(component)\n        self.context.relative(value)\n        return OriginalMember(self.context, self.member + \"/\" + value)\n",
+    "unchanged_relative_guard": "def relative(name):\n    assert isinstance(name,str) and name and \"\\\\\" not in name\n    path=pathlib.PurePosixPath(name)\n    assert not path.is_absolute() and all(p not in (\"\",\".\",\"..\") for p in name.split(\"/\")),name\n    return path\n",
+    "consequence": "The prefix ends in '/'. relative(prefix) rejects the empty final component before the original isolated full-audit member can be read. Merely suppressing that assertion would leave a double slash in the concatenated inventory key.",
+    "affected_selected_modules": [
+      "P196.Direct196Overflow.AZeroAbsorbingHigh",
+      "P196.Direct196Overflow.AZeroAbsorbingPair",
+      "P196.Direct196Overflow.AZeroFullColumns"
+    ],
+    "corrected_author_action": "VR acknowledged and is preparing a source-only successor normalizing the joined prefix inside the new path-view adapter, retaining all five literal original function bodies and the strict member lookup.",
+    "history_preservation": "Keep R0 CORE/adapter bytes and this objection. No new native receipt is inferred."
+  },
+  "source_evidence": {
+    "adapter_complete": "#!/usr/bin/env python3\n\"\"\"Validate original custody schemas without executing accepted proof processes.\"\"\"\nimport hashlib, io, json\nfrom pathlib import Path, PurePosixPath\nfrom types import SimpleNamespace\n\nCHUNK = 1048576\nALLOWED = {\"propext\", \"Classical.choice\", \"Quot.sound\"}\nPHASE_LOGS = {\"build\":\"strict-build-0.log\", \"replay\":\"official-same-object-replay-0.log\",\n              \"endpoint_audit\":\"audit-imported-endpoints-0.log\"}\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\ndef digest(path):\n    h = hashlib.sha256()\n    with path.open(\"rb\") as stream:\n        for block in iter(lambda: stream.read(CHUNK), b\"\"):\n            h.update(block)\n    return h.hexdigest()\n\ndef native_actions(name, native, local, old_policy, runtime, dest, utility):\n    b = old_policy[\"targets\"][name]\n    need(native[\"module\"] == name and native[\"status\"] == \"passed\" and\n         native[\"stage\"] == \"complete\" and native[\"source_sha256\"] == b[\"source_sha256\"] and\n         native[\"endpoints\"] == b[\"endpoints\"] and native[\"completed_predecessors\"] == [] and\n         native[\"predecessor_objects\"] == {}, \"one original passed native target\")\n    for flag in (\"source_unchanged\",\"object_unchanged\",\"object_unchanged_after_replay\",\n                 \"strict_object_and_replayed_object_identical\"):\n        need(native[flag] is True, \"original same-object flag\")\n    need(native[\"axioms\"] == native[\"build_axioms\"] and\n         set(native[\"axioms\"]) == set(b[\"endpoints\"]) and\n         all(set(v) <= ALLOWED for v in native[\"axioms\"].values()), \"standard exact axiom map\")\n    original_out = Path(native[\"source\"]).parents[4]\n    need(native[\"source\"] == str(original_out/\"payload\"/b[\"source\"]) and\n         native[\"object\"] == str(original_out/\"payload\"/b[\"object\"]), \"one original payload\")\n    def verify_action(a, relative, command):\n        need(a[\"status\"] == \"passed\" and a[\"exit_code\"] == 0 and a[\"wall_timeout\"] is False and\n             a[\"LEAN_NUM_THREADS\"] == \"1\" and a[\"cpu_limit_seconds\"] == 1200 and\n             a[\"wall_limit_seconds\"] == 1200 and a[\"address_space_limit_bytes\"] == 8589934592 and\n             len(a[\"cpu_affinity\"]) == 1 and a[\"name\"] == Path(relative).stem and\n             a[\"cwd\"] == str(original_out/\"payload/sources\") and\n             a[\"LEAN_PATH\"] == str(original_out/\"payload/lib\") and\n             a[\"log\"] == str(original_out/relative) and a[\"command\"] == command and\n             digest(dest/relative) == a[\"log_sha256\"], \"exact bounded original action\")\n    index = old_policy[\"target_order\"].index(name)\n    prefix = \"targets/\"+str(index).zfill(2)+\"_\"+name.rsplit(\".\",1)[1]+\"/\"\n    commands = {\n        \"build\":[runtime[\"compiler\"],\"-j1\",\"-DwarningAsError=true\",\"-o\",\n                 native[\"object\"],native[\"source\"]],\n        \"replay\":[runtime[\"checker\"],name],\n        \"endpoint_audit\":[runtime[\"compiler\"],\"-j1\",\"-DwarningAsError=true\",\n                          str(original_out/prefix/\"AuditTarget0.lean\")]}\n    for key, filename in PHASE_LOGS.items():\n        verify_action(native[key], prefix+filename, commands[key])\n    generated = dest/prefix/\"AuditTarget0.lean\"\n    need(digest(generated) == native[\"audit_source_sha256\"] and\n         generated.read_text() == \"import \"+name+\"\\n\"+\n             \"\".join(\"#print axioms \"+e+\"\\n\" for e in b[\"endpoints\"]), \"original imported audit\")\n    for key in (\"build\",\"endpoint_audit\"):\n        need(utility.audit_axioms((dest/prefix/PHASE_LOGS[key]).read_text(),b[\"endpoints\"]) ==\n             native[\"axioms\"], \"original native axiom log\")\n    if local is not None:\n        need(local[\"status\"] == \"ISOLATED_ACCEPTANCE\" and local[\"completed_targets\"] == [name] and\n             local[\"targets\"] == {name:native} and local[\"actions\"] ==\n             [native[\"build\"],native[\"replay\"],native[\"endpoint_audit\"]], \"original ordered actions\")\n        audit = \"audits/\"+name.rsplit(\".\",1)[1]+\".lean\"\n        log = prefix+\"explicit-full-type-and-axiom-audit.log\"\n        verify_action(local[\"full_type_audit\"], log,\n                      [runtime[\"compiler\"],\"-j1\",\"-DwarningAsError=true\",str(original_out/audit)])\n        need(digest(dest/audit) == b[\"audit_sha256\"] and\n             utility.audit_axioms((dest/log).read_text(),b[\"endpoints\"]) == native[\"axioms\"],\n             \"original full expected-type audit\")\n    return native[\"axioms\"]\n\ndef require(ok, message):\n    if not ok:\n        raise ValueError(message)\n\ndef acceptance_source(name, row, ledger, prior_report, policy):\n    require(row[\"source_matches_report\"] is True, \"original report source: \" + name)\n    declared = policy[\"prior_acceptance\"][\"module_bindings\"]\n    if name not in declared:\n        require(name in ledger and ledger[name] == row[\"computed_kernel_key\"],\n                \"original native ledger key absent/mismatched: \" + name)\n        return \"original_history_native_ledger\"\n    require(name not in ledger, \"declared prior-only module unexpectedly in History ledger: \" + name)\n    pin = declared[name]\n    trace = next(item for item in row[\"files\"] if item[\"path\"].endswith(\".trace\"))\n    require(pin[\"source_sha256\"] == row[\"source_sha256\"]\n            and pin[\"object_sha256\"] == row[\"olean_sha256\"]\n            and pin[\"trace_sha256\"] == trace[\"sha256\"]\n            and pin[\"kernel_key\"] == row[\"computed_kernel_key\"],\n            \"declared original Gate12 binding mismatch: \" + name)\n    require(prior_report[\"source_modules_sha256\"].get(name) == row[\"source_sha256\"]\n            and prior_report[\"phases\"][\"kernel_replay\"][\"accepted_module_keys\"].get(name)\n                == row[\"computed_kernel_key\"], \"original Gate12 proof key/source mismatch: \" + name)\n    return \"original_Gate12_official_report\"\n\n\nclass OriginalMember:\n    \"\"\"Read-only view of an already authenticated original carrier member.\"\"\"\n    def __init__(self, context, member):\n        self.context = context\n        self.member = str(member)\n    def __truediv__(self, component):\n        value = str(component)\n        self.context.relative(value)\n        return OriginalMember(self.context, self.member + \"/\" + value)\n    def read_bytes(self):\n        return self.context.read(self.member)\n    def read_text(self):\n        return self.read_bytes().decode(\"utf-8\")\n    def open(self, mode):\n        need(mode == \"rb\", \"original member is read-only\")\n        return io.BytesIO(self.read_bytes())\n\nclass OriginalSchemas:\n    def __init__(self, deps, manifest, reports, read_original, audit, root, relative, match):\n        self.deps, self.manifest = deps, manifest\n        self.read_original, self.relative, self.match = read_original, relative, match\n        self.utility = SimpleNamespace(audit_axioms=audit)\n        self.cfg = deps[\"original_schema_adapter\"][\"context\"]\n        def local(pin):\n            path = root / relative(pin[\"path\"])\n            need(path.is_file() and not path.is_symlink(), \"pinned original metadata file\")\n            raw = path.read_bytes()\n            match(raw, pin, pin[\"path\"])\n            return json.loads(raw)\n        self.custody = local(self.cfg[\"custody_report\"])\n        publication = local(self.cfg[\"custody_publication\"])\n        self.policy = local(self.cfg[\"original_policy\"])\n        need(self.custody[\"status\"] == \"AUTHENTICATED_ORIGINAL_INPUTS_ONLY\" and\n             self.custody[\"verified_original_provider_count\"] == 7 and\n             self.custody[\"original_history_ledger_bytes_unchanged\"] is True and\n             self.custody[\"original_isolated_status_preserved\"] == \"ISOLATED_ACCEPTANCE\",\n             \"original custody validation status\")\n        need(all(self.custody[k] == 0 for k in (\"compiler_invocations\",\"checker_invocations\",\n             \"audit_processes\",\"fresh_native_modules\",\"ref_updates\")) and\n             self.custody[\"ledger_entries_created_or_modified\"] is False and\n             self.custody[\"receipt_kind_relabeling\"] is False and\n             self.custody[\"traces_created\"] is False and\n             self.custody[\"new_mathematical_acceptance\"] is None, \"custody has no new proof claim\")\n        need(publication[\"status\"] == \"ORIGINAL_PROVIDER_CUSTODY_PUBLISHED\" and\n             publication[\"source_commit\"] == self.cfg[\"custody_source_commit\"] and\n             str(publication[\"run_id\"]) == str(self.cfg[\"custody_run_id\"]) and\n             str(publication[\"run_attempt\"]) == \"1\" and publication[\"proof_processes\"] == 0 and\n             publication[\"new_mathematical_acceptance\"] is None and publication[\"ref_updates\"] == 0,\n             \"exact original custody publication\")\n        need(publication[\"report\"][\"canonical\"][\"sha256\"] == self.cfg[\"custody_report\"][\"sha256\"] and\n             publication[\"report\"][\"canonical\"][\"bytes\"] == self.cfg[\"custody_report\"][\"bytes\"] and\n             publication[\"bundle_sha256\"] == self.custody[\"bundle_sha256\"], \"published report identity\")\n        self.archive_id = self.cfg[\"archive_id\"]\n        archive = next(r for r in deps[\"archives\"] if r[\"id\"] == self.archive_id)\n        carrier = self.custody[\"carrier\"]\n        need(archive[\"format\"] == carrier[\"format\"] == publication[\"archive\"][\"format\"] == \"tar.gz\" and\n             archive[\"bytes\"] == carrier[\"bytes\"] == publication[\"archive\"][\"bytes\"] and\n             archive[\"sha256\"] == carrier[\"sha256\"] == publication[\"archive\"][\"sha256\"],\n             \"same original compact carrier\")\n        need(len(archive[\"parts\"]) == len(publication[\"archive\"][\"parts\"]) == 7 and\n             [{k:r[k] for k in (\"blob\",\"bytes\",\"sha256\",\"offset\")} for r in archive[\"parts\"]] ==\n             publication[\"archive\"][\"parts\"], \"same seven original carrier parts\")\n        self.members = {}\n        for row in carrier[\"members\"]:\n            relative(row[\"member\"])\n            need(row[\"member\"] not in self.members, \"unique original carrier members\")\n            self.members[row[\"member\"]] = dict(archive_id=self.archive_id, **row)\n        need(len(self.members) == 365, \"exact original carrier inventory\")\n        self.providers = self.custody[\"selected_original_providers\"]\n        need(set(self.providers) == {r[\"module\"] for r in deps[\"modules\"]} and len(self.providers) == 7,\n             \"exact selected original provider set\")\n        self.runtime = self.policy[\"runtime\"]\n        need(self.runtime[\"toolchain\"] == manifest[\"runtime\"][\"toolchain\"] and\n             self.runtime[\"compiler_sha256\"] == manifest[\"runtime\"][\"compiler_sha256\"] and\n             self.runtime[\"checker_commit\"] == manifest[\"runtime\"][\"checker_source_commit\"] and\n             self.runtime[\"checker_sha256\"] ==\n             \"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\",\n             \"same fixed native compiler and checker\")\n        history = self.cfg[\"history\"]\n        self.history_manifest = self.json_pin(history[\"manifest\"])\n        self.report = self.json_pin(history[\"report\"])\n        binding = self.json_pin(history[\"binding\"])\n        self.ledger = self.json_pin(history[\"ledger\"])\n        need(self.report == reports[history[\"original_report_id\"]] and\n             self.report[\"source_commit\"] == self.history_manifest[\"source_commit\"] ==\n             history[\"source_commit\"] and self.report[\"toolchain\"] == self.runtime[\"toolchain\"],\n             \"original report/source/toolchain\")\n        need(str(self.history_manifest[\"run_id\"]) == str(history[\"run_id\"]) and\n             str(self.history_manifest[\"run_attempt\"]) == str(history[\"run_attempt\"]) and\n             self.history_manifest[\"source_closure_complete\"] is True and\n             self.history_manifest[\"object_closure_complete\"] is True and\n             not self.history_manifest[\"missing_sources\"] and not self.history_manifest[\"missing_objects\"],\n             \"complete original History closure\")\n        need(binding[\"status\"] == \"EXACT_OFFICIAL_LEDGER_COPY\" and\n             binding[\"entries_created_or_modified\"] is False, \"literal original ledger copy\")\n        for field in (\"source_commit\",\"run_id\"):\n            need(str(binding[field]) == str(history[field]), \"original ledger identity\")\n        need(binding[\"ledger_sha256\"] == history[\"ledger\"][\"sha256\"] and\n             binding[\"report_sha256\"] == history[\"report\"][\"sha256\"], \"original ledger/report hashes\")\n        accepted = self.report[\"phases\"][\"kernel_replay\"][\"accepted_module_keys\"]\n        need(len(accepted) == binding[\"accepted_selected_modules\"] == history[\"selected_module_count\"] == 46 and\n             all(self.ledger.get(m) == key for m,key in accepted.items()), \"original selected report agrees with ledger\")\n        self.history_rows = {r[\"module\"]:r for r in self.history_manifest[\"modules\"]}\n        need(len(self.history_rows) == len(self.history_manifest[\"modules\"]) ==\n             self.history_manifest[\"module_count\"] == 289, \"unique original History rows\")\n        for row in deps[\"modules\"]:\n            self.check_metadata(row)\n        self.negative_checks = self.negative_guards()\n\n    def read(self, member):\n        self.relative(member)\n        need(member in self.members, \"member absent from authenticated custody inventory\")\n        return self.read_original(self.members[member])\n\n    def json_pin(self, pin):\n        need(pin == self.members[pin[\"member\"]], \"exact original metadata member pin\")\n        return json.loads(self.read(pin[\"member\"]))\n\n    def check_metadata(self, row):\n        module = row[\"module\"]\n        need(module in self.providers, \"unknown original provider\")\n        original = self.providers[module]\n        need(row[\"original_custody_provider\"] == original and row[\"new_proof_acceptance\"] is None,\n             \"literal original custody row\")\n        need(row[\"acceptance_kind\"] == original[\"proof_evidence_schema\"] in\n             {\"original_history_native_ledger\",\"ISOLATED_ACCEPTANCE\"}, \"preserve original receipt schema\")\n        need(row[\"source\"] == self.members[original[\"files\"][\"sources\"][\"member\"]] and\n             row[\"object\"] == self.members[original[\"files\"][\"lib\"][\"member\"]] and\n             row[\"direct_imports\"] == original[\"original_descriptor\"][\"imports\"],\n             \"same original source/object/import tuple\")\n        if row[\"acceptance_kind\"] == \"original_history_native_ledger\":\n            need(row[\"trace\"] == self.members[original[\"files\"][\"traces\"][\"member\"]] and\n                 row[\"replay_key\"] == original[\"original_ledger_key\"] and\n                 row[\"report_id\"] == self.cfg[\"history\"][\"original_report_id\"],\n                 \"original stored ledger/trace binding\")\n            old = original[\"original_history_row\"]\n            need(old == self.history_rows[module] and old[\"selected_by_report\"] is False and\n                 old[\"current_gate_kernel_acceptance\"] is False and old[\"reported_kernel_key\"] is None and\n                 old[\"fresh_replay_status\"] == \"not_claimed\" and\n                 old[\"verification_status\"] == \"present_unselected_cache_object\",\n                 \"preserve unselected History status\")\n            need(acceptance_source(module, old, self.ledger, self.report, self.policy) ==\n                 \"original_history_native_ledger\", \"original acceptance-source decision\")\n        else:\n            need(row[\"trace\"] is None and row[\"replay_key\"] is None and row[\"report_id\"] is None and\n                 original[\"trace\"] is None and original[\"canonical_ledger_key\"] is None and\n                 original[\"original_receipt_status\"] == \"ISOLATED_ACCEPTANCE\",\n                 \"isolated acceptance has no invented ledger key or trace\")\n\n    def negative_guards(self):\n        ledger = next(r for r in self.deps[\"modules\"] if r[\"acceptance_kind\"] == \"original_history_native_ledger\")\n        isolated = next(r for r in self.deps[\"modules\"] if r[\"acceptance_kind\"] == \"ISOLATED_ACCEPTANCE\")\n        trials = []\n        def trial(name, base, edit):\n            altered = json.loads(json.dumps(base))\n            edit(altered)\n            try:\n                self.check_metadata(altered)\n            except (AssertionError, ValueError):\n                trials.append({\"name\":name,\"status\":\"REJECTED_EXPECTED\"})\n            else:\n                raise AssertionError(\"negative schema guard accepted \" + name)\n        trial(\"receipt-kind-relabel\", isolated, lambda r:r.update(acceptance_kind=\"RAW_OFFICIAL_CHECKER_RECEIPTS\"))\n        trial(\"source-hash\", ledger, lambda r:r[\"source\"].update(sha256=\"0\"*64))\n        trial(\"object-length\", isolated, lambda r:r[\"object\"].update(bytes=r[\"object\"][\"bytes\"]+1))\n        trial(\"stored-ledger-key\", ledger, lambda r:r.update(replay_key=\"0\"*64))\n        trial(\"selected-report-relabel\", ledger,\n              lambda r:r[\"original_custody_provider\"][\"original_history_row\"].update(selected_by_report=True))\n        trial(\"isolated-status-relabel\", isolated,\n              lambda r:r[\"original_custody_provider\"].update(original_receipt_status=\"passed\"))\n        return trials\n\n    def bind(self, row, source, object_data, trace, key):\n        self.check_metadata(row)\n        module, original = row[\"module\"], row[\"original_custody_provider\"]\n        self.match(source, row[\"source\"], module+\" original source\")\n        self.match(object_data, row[\"object\"], module+\" original object\")\n        descriptor = original[\"original_descriptor\"]\n        need(descriptor[\"source_sha256\"] == hashlib.sha256(source).hexdigest() and\n             descriptor[\"object_sha256\"] == hashlib.sha256(object_data).hexdigest() and\n             descriptor[\"new_compilation\"] is False and descriptor[\"new_replay\"] is False,\n             \"original source/object identities\")\n        if row[\"acceptance_kind\"] == \"original_history_native_ledger\":\n            self.match(trace, row[\"trace\"], module+\" original trace\")\n            old = original[\"original_history_row\"]\n            need(key == hashlib.sha256(self.runtime[\"toolchain\"].encode()+object_data+trace).hexdigest() ==\n                 self.ledger[module] == row[\"replay_key\"] == old[\"computed_kernel_key\"] and\n                 self.report[\"source_modules_sha256\"][module] == row[\"source\"][\"sha256\"],\n                 \"existing original ledger key and source identity\")\n            old_files = {r[\"path\"]:r for r in old[\"files\"]}\n            for suffix, pin in ((\".lean\",row[\"source\"]),(\".olean\",row[\"object\"]),(\".trace\",row[\"trace\"])):\n                old_pin = old_files[\"lean/\"+module.replace(\".\",\"/\")+suffix]\n                need(old_pin[\"bytes\"] == pin[\"bytes\"] and old_pin[\"sha256\"] == pin[\"sha256\"],\n                     \"literal original History member tuple\")\n            return {\"proof_evidence_schema\":\"original_history_native_ledger\",\n                    \"original_ledger_key\":key,\"original_history_row\":old,\n                    \"current_report_selected\":False,\"new_proof_acceptance\":None,\n                    \"source_recompiled\":False,\"object_replayed\":False}\n        need(trace is None and key is None, \"isolated receipt must retain null trace/key\")\n        cfg = self.cfg[\"isolated\"][module]\n        local_raw = self.read(cfg[\"receipt\"][\"member\"])\n        local = self.json_pin(cfg[\"receipt\"])\n        full = self.json_pin(cfg[\"parent\"])\n        policy = self.json_pin(cfg[\"policy\"])\n        runtime = self.json_pin(cfg[\"runtime\"])\n        audit_raw = self.read(cfg[\"full_type_audit\"][\"member\"])\n        need(local_raw.decode(\"utf-8\") == original[\"original_receipt\"][\"raw\"] and\n             audit_raw.decode(\"utf-8\") == original[\"original_full_type_audit\"][\"raw\"],\n             \"literal original receipt and full type audit\")\n        summary = full[\"targets\"][module]\n        need(module in full[\"completed_targets\"] and module in full[\"completed_full_type_audits\"] and\n             full[\"status\"] == cfg[\"original_parent_status\"] == original[\"original_parent_status\"] and\n             str(full[\"run_id\"]) == str(cfg[\"original_native_run\"]) == str(original[\"original_native_run\"]) and\n             full[\"source_commit\"] == cfg[\"source_commit\"] and full[\"run_attempt\"] == cfg[\"run_attempt\"] == 1 and\n             full[\"canonical_full_gate_pass\"] is False, \"original completed module inside its original parent status\")\n        need(full[\"policy_sha256\"] == cfg[\"policy\"][\"sha256\"] and\n             full[\"utility_sha256\"] == policy[\"utility_sha256\"] == self.policy[\"utility_sha256\"] and\n             policy[\"runtime\"] == self.runtime and runtime[\"status\"] == \"passed\" and\n             runtime[\"compiler_sha256\"] == self.runtime[\"compiler_sha256\"] and\n             runtime[\"checker_sha256\"] == self.runtime[\"checker_sha256\"], \"same original strict runtime\")\n        for field,wanted in ((\"threads\",1),(\"cpu_affinity_count\",1),(\"address_space_bytes\",8589934592),\n                             (\"proof_action_cpu_seconds\",1200),(\"proof_action_wall_seconds\",1200)):\n            need(policy[\"limits\"][field] == wanted, \"original resource limit\")\n        need(summary[\"status\"] == local[\"status\"] == \"ISOLATED_ACCEPTANCE\" and\n             summary[\"receipt_sha256\"] == hashlib.sha256(local_raw).hexdigest() ==\n             original[\"original_receipt\"][\"pin\"][\"sha256\"] and\n             cfg[\"receipt\"][\"member\"] == cfg[\"root\"]+\"/\"+summary[\"receipt\"] and\n             summary[\"source_sha256\"] == row[\"source\"][\"sha256\"] and\n             summary[\"object_sha256\"] == row[\"object\"][\"sha256\"] and\n             summary[\"full_type_audit_sha256\"] == hashlib.sha256(audit_raw).hexdigest() ==\n             policy[\"targets\"][module][\"audit_sha256\"], \"original parent summary binds the complete target receipt\")\n        native = local[\"targets\"][module]\n        need(native[\"source_sha256\"] == row[\"source\"][\"sha256\"] and\n             native[\"object_sha256\"] == row[\"object\"][\"sha256\"] and\n             policy[\"targets\"][module][\"imports\"] == row[\"direct_imports\"],\n             \"same original isolated input bytes\")\n        axioms = native_actions(module, native, local, policy, runtime,\n                                OriginalMember(self,cfg[\"root\"]), self.utility)\n        need(axioms == summary[\"axioms\"] and native[\"endpoints\"] == summary[\"endpoints\"],\n             \"original full audited endpoint map\")\n        return {\"proof_evidence_schema\":\"ISOLATED_ACCEPTANCE\",\n                \"original_parent_status\":full[\"status\"],\"original_native_run\":full[\"run_id\"],\n                \"original_source_commit\":full[\"source_commit\"],\"original_receipt\":cfg[\"receipt\"],\n                \"original_full_type_audit\":cfg[\"full_type_audit\"],\"original_receipt_status\":local[\"status\"],\n                \"original_full_type_stage\":local[\"full_type_audit\"],\"original_axioms\":axioms,\n                \"canonical_ledger_key\":None,\"trace\":None,\"new_proof_acceptance\":None,\n                \"source_recompiled\":False,\"object_replayed\":False}\n\ndef prepare(deps, manifest, reports, read_original, audit, root, relative, match, save):\n    context = OriginalSchemas(deps,manifest,reports,read_original,audit,root,relative,match)\n    save(\"original-schema-adapter-validation.json\", {\n        \"status\":\"ORIGINAL_SCHEMA_METADATA_VALIDATED\",\n        \"selected_providers\":sorted(context.providers),\n        \"receipt_kinds\":{\"original_history_native_ledger\":4,\"ISOLATED_ACCEPTANCE\":3},\n        \"negative_guards\":context.negative_checks,\n        \"accepted_proof_processes\":0,\"ledger_writes\":0,\"receipt_kind_relabeling\":False,\n        \"original_history_current_selected_claim\":False,\"fresh_mathematical_acceptance\":None})\n    return context\n",
+    "runner_relative": "def relative(name):\n    assert isinstance(name,str) and name and \"\\\\\" not in name\n    path=pathlib.PurePosixPath(name)\n    assert not path.is_absolute() and all(p not in (\"\",\".\",\"..\") for p in name.split(\"/\")),name\n    return path\n"
+  },
+  "completed_bounded_checks": [
+    {
+      "id": "core_remote_exact",
+      "status": "PASS",
+      "evidence": "Complete selected R0 CORE read/hash."
+    },
+    {
+      "id": "component_runner",
+      "status": "PASS",
+      "evidence": {
+        "blob": "cc1f282d692610322f1af8103d56bd7833cadbf0",
+        "bytes": 51679,
+        "sha256": "eb7ed6a6590b9823cbd0c772d9fb66ad5e41b398e58f30083e287490bd5f1bcf",
+        "full_remote_readback": true
+      }
+    },
+    {
+      "id": "component_dependencies",
+      "status": "PASS",
+      "evidence": {
+        "blob": "6577f55175b199aa6c25244cbe21e2ece3727db3",
+        "bytes": 93086,
+        "sha256": "90715a41eedfb89430b1ccb21e2abbd6fa0278f7b88e3f9306bb0fdfdfccba67",
+        "full_remote_readback": true
+      }
+    },
+    {
+      "id": "component_registry",
+      "status": "PASS",
+      "evidence": {
+        "blob": "0b556023b37672e3193bb77d1d581d54804ba28a",
+        "bytes": 1062,
+        "sha256": "fb321c106b1f08e7fa2880da834c72086b57b9a234010bcdb91964655980f808",
+        "full_remote_readback": true
+      }
+    },
+    {
+      "id": "component_sourceInventory",
+      "status": "PASS",
+      "evidence": {
+        "blob": "e6f1f5f0ee1761333c34d54f75217a4f5c0a8ea5",
+        "bytes": 869792,
+        "sha256": "908db3d95ab1830f68e7085eaf2411797a48f2d5fedb8601082d89d28805e92a",
+        "full_remote_readback": true
+      }
+    },
+    {
+      "id": "component_adapter",
+      "status": "PASS",
+      "evidence": {
+        "blob": "c3363f21c599b98d1cc116bd9f8c708815adc03d",
+        "bytes": 23258,
+        "sha256": "6678a773775eaf9216d4a2ae3d69f6dcb9584cf194a545ba5a313f81d5b80ce2",
+        "full_remote_readback": true
+      }
+    },
+    {
+      "id": "component_delta",
+      "status": "PASS",
+      "evidence": {
+        "blob": "270ac20086c046c60dc337fcd735efc3ed8141f9",
+        "bytes": 660626,
+        "sha256": "8aef6c8a7eeebc427d94f5faaf7ede3a9d37c008a8d120cc36e116b437cf3c62",
+        "full_remote_readback": true
+      }
+    },
+    {
+      "id": "runner_17_span_forward",
+      "status": "PASS",
+      "evidence": [
+        {
+          "label": "scope caption",
+          "before_count": 1
+        },
+        {
+          "label": "fresh target module order",
+          "before_count": 1
+        },
+        {
+          "label": "actual completed native base",
+          "before_count": 1
+        },
+        {
+          "label": "preflight endpoint count",
+          "before_count": 1
+        },
+        {
+          "label": "restored provider count",
+          "before_count": 1
+        },
+        {
+          "label": "canonical report subset count",
+          "before_count": 1
+        },
+        {
+          "label": "old raw receipt subset count",
+          "before_count": 1
+        },
+        {
+          "label": "original schema kind counts",
+          "before_count": 1
+        },
+        {
+          "label": "explicit original schema preflight",
+          "before_count": 1
+        },
+        {
+          "label": "preflight receipt endpoint count",
+          "before_count": 1
+        },
+        {
+          "label": "pinned original schema adapter load",
+          "before_count": 1
+        },
+        {
+          "label": "schema provenance slot",
+          "before_count": 1
+        },
+        {
+          "label": "original ledger and isolated dispatch",
+          "before_count": 1
+        },
+        {
+          "label": "unrelabelled original schema evidence",
+          "before_count": 1
+        },
+        {
+          "label": "completed endpoint count",
+          "before_count": 1
+        },
+        {
+          "label": "global endpoint count",
+          "before_count": 1
+        },
+        {
+          "label": "original schema control collection",
+          "before_count": 1
+        }
+      ]
+    },
+    {
+      "id": "runner_17_span_reverse",
+      "status": "PASS",
+      "evidence": "Literal complete baseline restored."
+    },
+    {
+      "id": "runner_function_bindings",
+      "status": "PASS",
+      "evidence": [
+        {
+          "name": "sha",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "save",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "relative",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "match",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "module_path",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "source_parser",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "active_tree_unchanged",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "preflight",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "archive_index",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "read_member",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "accepted_report",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "original_bytes",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "original_stage",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "check_raw_runtime",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "original_raw_binding",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "original_cache_context",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "restore",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "check_dependencies",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "run",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "runtime",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "official_checker",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "proof_environment",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "audit_axioms",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "verify",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        },
+        {
+          "name": "collect",
+          "old_exact": true,
+          "new_exact": true,
+          "boundary_only": true
+        }
+      ]
+    },
+    {
+      "id": "runner_twenty_unchanged_functions",
+      "status": "PASS",
+      "evidence": "No runtime/process/checker/parser/archive functions changed."
+    },
+    {
+      "id": "literal_metadata_reverse_dependencies",
+      "status": "PASS",
+      "evidence": {
+        "component": "dependencies",
+        "operations": 42,
+        "priorValuesExact": true,
+        "rootOrdersExact": true,
+        "forwardExact": true,
+        "reverseExact": true
+      }
+    },
+    {
+      "id": "literal_metadata_reverse_registry",
+      "status": "PASS",
+      "evidence": {
+        "component": "registry",
+        "operations": 5,
+        "priorValuesExact": true,
+        "rootOrdersExact": true,
+        "forwardExact": true,
+        "reverseExact": true
+      }
+    },
+    {
+      "id": "five_original_function_copies",
+      "status": "PASS",
+      "evidence": [
+        {
+          "name": "need",
+          "origin": "eb50176e639f7f2afe1fc88d164284e029c61617",
+          "originExact": true,
+          "bodyExact": true,
+          "hashExact": true
+        },
+        {
+          "name": "digest",
+          "origin": "eb50176e639f7f2afe1fc88d164284e029c61617",
+          "originExact": true,
+          "bodyExact": true,
+          "hashExact": true
+        },
+        {
+          "name": "native_actions",
+          "origin": "eb50176e639f7f2afe1fc88d164284e029c61617",
+          "originExact": true,
+          "bodyExact": true,
+          "hashExact": true
+        },
+        {
+          "name": "require",
+          "origin": "4d1625197156c38d573eac6a88ca9af5da9c9124",
+          "originExact": true,
+          "bodyExact": true,
+          "hashExact": true
+        },
+        {
+          "name": "acceptance_source",
+          "origin": "4d1625197156c38d573eac6a88ca9af5da9c9124",
+          "originExact": true,
+          "bodyExact": true,
+          "hashExact": true
+        }
+      ]
+    }
+  ],
+  "operations": {
+    "github_immutable_reads": true,
+    "source_static_inspection": true,
+    "python_execution": false,
+    "original_validator_execution": false,
+    "compiler": false,
+    "checker": false,
+    "binary_archive_download": false,
+    "ref_mutation": false
+  },
+  "next": "Continue remaining independent R0 bindings and inspect exact corrected successor before any PASS."
+}

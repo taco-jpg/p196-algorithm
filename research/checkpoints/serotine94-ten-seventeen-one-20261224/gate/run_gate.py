@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Six-module/nine-endpoint profile continuation; restore thirty-four exact accepted imports without proof reruns."""
+"""Two-module/two-endpoint gate; restore seven exact original providers without proof reruns."""
 import argparse, hashlib, importlib.util, io, json, os, pathlib, re, resource, shutil, signal, stat, subprocess, tarfile, time, zipfile
 ROOT=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
 HERE=pathlib.Path(__file__).resolve().parent
@@ -11,7 +11,7 @@ AUDITS=WORK/"audits"
 OUT.mkdir(parents=True,exist_ok=True)
 MANIFEST=json.loads((HERE/"gate_manifest.json").read_text())
 DEPS=json.loads((HERE/"dependency-carriers.json").read_text())
-TARGETS=["P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineElevenHeadIncomingPProfiles","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineNineElevenFourthFourAfterSixteen","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineElevenHeadIncomingQProfiles","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineNineElevenFourthFourAfterSeventeen","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoSevenSevenGrowth","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoSixteenSevenObstruction"]
+TARGETS=["P196.Direct196Overflow.AZeroFullHighTrap","P196.Direct196Overflow.AZeroGrowingLargeColumnFit"]
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 TOOLCHAIN="leanprover/lean4:v4.19.0"
 CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
@@ -44,7 +44,7 @@ def source_parser():
     return module
 def active_tree_unchanged():
     base=MANIFEST["base_commit"]
-    assert base==os.environ["BASE_COMMIT"]=="352b65bb143b640f509ab1c16d399a4d71e53888"
+    assert base==os.environ["BASE_COMMIT"]=="260659aee7b5b3b36f732b97b85abd500f13e7b4"
     changed=subprocess.check_output(["git","diff","--name-only","--no-renames",base,"--","lean"],cwd=ROOT,text=True)
     assert not changed.strip(),"TARGET_ONLY gate cannot change the active Lean tree"
     assert not subprocess.check_output(["git","ls-files","--others","--exclude-standard","--","lean"],cwd=ROOT,text=True).strip()
@@ -60,7 +60,7 @@ def preflight():
     assert subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()==os.environ["GITHUB_SHA"]
     assert MANIFEST["verification_scope"]=="TARGET_ONLY"
     assert [r["module"] for r in MANIFEST["targets"]]==TARGETS
-    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==9
+    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==2
     registry=json.loads((HERE/"target-registry.json").read_text())
     assert registry["verification_scope"]=="TARGET_ONLY" and registry["active_registry_modified"] is False
     assert registry["modules"]==TARGETS and registry["roots"]==TARGETS
@@ -74,11 +74,13 @@ def preflight():
     active_tree_unchanged()
     assert DEPS["status"]=="READY_EXACT_ORIGINAL_INPUTS" and DEPS["modules"] and DEPS["archives"] and DEPS["reports"],"LAUNCH_BLOCKED: accepted import bindings are incomplete"
     modules={r["module"]:r for r in DEPS["modules"]}
-    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==34 and not set(TARGETS)&set(modules)
+    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==7 and not set(TARGETS)&set(modules)
     assert DEPS["requested_roots"]==sorted({m for r in MANIFEST["targets"] for m in r["imports"] if m not in TARGETS and m!="Std"})
-    assert sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==3
-    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==31
+    assert sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==0
+    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==0
     assert sum(r["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE" for r in modules.values())==0
+    assert sum(r["acceptance_kind"]=="original_history_native_ledger" for r in modules.values())==4
+    assert sum(r["acceptance_kind"]=="ISOLATED_ACCEPTANCE" for r in modules.values())==3
     for row in modules.values():
         assert row["source"] and row["object"],"LAUNCH_BLOCKED: missing accepted source/object"
         if row["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT":
@@ -87,6 +89,13 @@ def preflight():
         elif row["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS":
             assert row["trace"] is None and row["replay_key"] is None
             assert row.get("raw_provenance"),"LAUNCH_BLOCKED: missing original raw receipt"
+        elif row["acceptance_kind"]=="original_history_native_ledger":
+            assert row["trace"] and row["replay_key"] and row["report_id"]
+            assert row["original_custody_provider"]["proof_evidence_schema"]==row["acceptance_kind"]
+            assert re.fullmatch(r"[0-9a-f]{64}",row["replay_key"])
+        elif row["acceptance_kind"]=="ISOLATED_ACCEPTANCE":
+            assert row["trace"] is None and row["replay_key"] is None and row["report_id"] is None
+            assert row["original_custody_provider"]["original_receipt_status"]=="ISOLATED_ACCEPTANCE"
         else:
             assert row["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE"
             assert row["trace"] and row["replay_key"] is None and row["compiled_import_provenance"]["separate_official_replay_claim"] is False
@@ -111,7 +120,7 @@ def preflight():
     assert not WORK.exists(),"Fresh isolated object overlay required"
     assert "LEAN4CHECKER" not in os.environ
     save("preflight.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":9,"canonical_active_tree_changed":False,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":2,"canonical_active_tree_changed":False,
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def archive_index(ident):
     if ident in ARCHIVES: return ARCHIVES[ident]
@@ -442,6 +451,11 @@ def restore():
     for pin in DEPS["raw_intakes"]:
         raw=(ROOT/relative(pin["path"])).read_bytes();match(raw,pin,"original raw intake "+pin["id"])
         dest=OUT/"original-raw-intakes"/(pin["id"]+".json");dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(raw)
+    adapter_pin=DEPS["original_schema_adapter"]["pin"];adapter_path=ROOT/relative(adapter_pin["path"])
+    match(adapter_path.read_bytes(),adapter_pin,"original provider schema adapter")
+    adapter_spec=importlib.util.spec_from_file_location("r94_original_provider_schema_adapter",adapter_path)
+    adapter=importlib.util.module_from_spec(adapter_spec);adapter_spec.loader.exec_module(adapter)
+    schema_context=adapter.prepare(DEPS,MANIFEST,reports,original_bytes,audit_axioms,ROOT,relative,match,save)
     parser=source_parser();bindings={r["module"]:r for r in DEPS["modules"]}
     cache_rows={m:r for m,r in bindings.items() if r["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE"}
     if cache_rows:
@@ -461,7 +475,7 @@ def restore():
         row=bindings[module]
         source,source_pin=read_member(row["source"])
         object_data,object_pin=read_member(row["object"])
-        trace=None;trace_pin=None;digest=None;raw_receipt=None;compiled_receipt=None
+        trace=None;trace_pin=None;digest=None;raw_receipt=None;compiled_receipt=None;schema_receipt=None
         if row["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT":
             trace,trace_pin=read_member(row["trace"])
             report=reports[row["report_id"]]
@@ -475,6 +489,13 @@ def restore():
             computed=hashlib.sha256(TOOLCHAIN.encode()+object_data+trace).hexdigest()
             assert computed==row["computed_object_trace_key"]==compiled_context[module]["computed_object_trace_key"]
             compiled_receipt=compiled_context[module]
+        elif row["acceptance_kind"]=="original_history_native_ledger":
+            trace,trace_pin=read_member(row["trace"])
+            digest=hashlib.sha256(TOOLCHAIN.encode()+object_data+trace).hexdigest()
+            schema_receipt=schema_context.bind(row,source,object_data,trace,digest)
+        elif row["acceptance_kind"]=="ISOLATED_ACCEPTANCE":
+            schema_receipt=schema_context.bind(row,source,object_data,None,None)
+            raw_receipt=schema_receipt
         else:
             assert row["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS"
             assert row["trace"] is None and row["replay_key"] is None
@@ -493,7 +514,7 @@ def restore():
         provenance[module]={"source":source_pin,"object":object_pin,"original_trace":trace_pin,
           "direct_imports":imports,"original_report_id":row.get("report_id"),"original_accepted_key":digest,
           "acceptance_kind":row["acceptance_kind"],"original_raw_receipt":raw_receipt,
-          "original_compiled_cache_provenance":compiled_receipt,
+          "original_compiled_cache_provenance":compiled_receipt,"original_schema_binding":schema_receipt,
           "source_recompiled":False,"object_replayed":False}
     assert set(selected)==set(bindings),"Only the exact reachable accepted closure may be supplied"
     save("selected-dependency-intake.json",{"status":"EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE","requested_roots":sorted(requested),
@@ -659,10 +680,10 @@ def verify():
           "canonical_accepted_module_key":None,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0}
         save("acceptance-"+name+".json",result);accepted.append(result)
     active_tree_unchanged();check_dependencies()
-    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==9
+    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==2
     save("acceptance.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":9,
-      "fresh_target_compilations":6,"fresh_target_official_replays":6,"explicit_imported_type_audits":9,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":2,
+      "fresh_target_compilations":2,"fresh_target_official_replays":2,"explicit_imported_type_audits":2,
       "canonical_verifier_invoked":False,"canonical_active_integration":"BLOCKED_SEPARATE_GATE_REQUIRED",
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def collect():
@@ -670,6 +691,8 @@ def collect():
       ROOT/"AGENTS.md",ROOT/"tools/lean_source.py",ROOT/"tools/verify.py",
       ROOT/".github/workflows/serotine94-ten-seventeen-one.yml"]
     controls.extend(ROOT/relative(row["path"]) for row in DEPS["raw_intakes"])
+    controls.append(ROOT/relative(DEPS["original_schema_adapter"]["pin"]["path"]))
+    controls.extend(ROOT/relative(row["path"]) for row in DEPS["original_schema_adapter"]["metadata_files"])
     if DEPS["original_cache_provenance"] is not None:
         controls.extend(ROOT/relative(row["path"]) for row in DEPS["original_cache_provenance"]["files"])
     controls.extend(ROOT/relative(row[label]["path"]) for row in MANIFEST["targets"] for label in ["source","audit"])
