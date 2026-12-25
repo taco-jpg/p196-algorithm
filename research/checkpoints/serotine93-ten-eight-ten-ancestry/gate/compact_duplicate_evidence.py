@@ -29,7 +29,7 @@ def main():
         mr=read(packet/safe(p["path"]))
         need(len(mr)==p["bytes"] and sha(mr)==p["sha256"],"Manifest changed")
         rows.extend(json.loads(mr)["modules"])
-    need(len(rows)==241 and len({r["module"] for r in rows})==241,"Finite import scope changed")
+    need(len(rows)==243 and len({r["module"] for r in rows})==243,"Finite import scope changed")
     record={"schema":"r93-identical-import-evidence-dedup-v1","inputs_sha256":sha(raw),
             "old_proof_execution":0,"gate_results_modified":False,"retained":[],
             "packet_duplicates_omitted":[],"preflight_duplicates_removed":[],"unavailable_inputs":[]}

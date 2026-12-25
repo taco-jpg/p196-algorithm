@@ -73,7 +73,7 @@ function cycleExitProposition(data, expanded=false) {
     "        | "+(j===xs.length-1?"_":j)+" => "+render(x)).join("\n")+")";
   s=s.replace(/\bcycleWord i\b/g,match(data.phases,word));
   s=s.replace(/\bcycleNext i\b/g,match(data.phases.map((_,i)=>data.phases[(i+1)%9]),word));
-  s=s.replace(/\bphaseExits i\b/g,match(data.phaseExits,words));
+  s=s.replace(/\bphaseExits i\b/g,"("+match(data.phaseExits,words)+" : List (List Nat))");
   s=s.replace(/\bcycleWords\b/g,"("+words(data.phases)+" : List (List Nat))");
   s=s.replace(/\bclosedExitWords\b/g,"("+words(data.closed.map(r=>r.word))+" : List (List Nat))");
   s=s.replace(/\bfrontierWords\b/g,"("+words(data.frontier)+" : List (List Nat))");

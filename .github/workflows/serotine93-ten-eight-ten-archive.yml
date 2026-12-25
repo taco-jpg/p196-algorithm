@@ -1,4 +1,4 @@
-name: Serotine93 original Truncation object custody
+name: Serotine93 archival ten-eight-ten strict verification
 'on':
   push:
     branches: [research/serotine93-ten-eight-ten-archive-verify-20261224]
@@ -12,24 +12,28 @@ concurrency:
   group: serotine93-ten-eight-ten-archival
   cancel-in-progress: false
 jobs:
-  export:
+  verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 150
     env:
       PYTHONDONTWRITEBYTECODE: '1'
+      LEAN_NUM_THREADS: '1'
       P196_PACKET_PATH: research/checkpoints/serotine93-ten-eight-ten-ancestry/gate
-      P196_EXPECTED_EXPORTER_SHA256: c2f542d7266dd4e3b3ffc20af97260a3b30504086ebe6a1a12816c651b02021d
-      P196_EXPECTED_EXPORT_PLAN_SHA256: 91403000bd81339d1d6fc80492c4d45941afb6f1b10b4e0d9c0977bf3a09a99d
-      P196_EXPECTED_PUBLISHER_SHA256: 7efa8f57e787bb959952c5da5f077f9d4abe38d87ac948c678e3c1b4c574dc81
-      P196_EXACT_CACHE_KEY: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-92af573a93dc23479019fd189ca711318fb086a1-51571338698-1
+      P196_EXPECTED_INPUTS_SHA256: 092f923dc94b10539f62f82d91120b17a8983f0da67285b251145436b77dc06f
     steps:
-      - name: Initialize finite export evidence
+      - name: Initialize evidence and runtime paths
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/r93-evidence"
-          printf 'P196_EVIDENCE=%s/r93-evidence\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
-      - name: Check out immutable exporter and original report
+          {
+            printf 'P196_EVIDENCE=%s/r93-evidence\n' "$RUNNER_TEMP"
+            printf 'P196_CARRIERS=%s/r93-carriers\n' "$RUNNER_TEMP"
+            printf 'P196_TOOLCHAIN_ROOT=%s/serotine93-toolchain/lean-4.19.0-linux\n' "$RUNNER_TEMP"
+            printf 'P196_CHECKER_SOURCE=%s/serotine93-official-checker\n' "$RUNNER_TEMP"
+            printf 'P196_RUN_CPU=%s\n' "$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')"
+          } >> "$GITHUB_ENV"
+      - name: Check out the immutable candidate controls and archived source
         id: checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -39,13 +43,10 @@ jobs:
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /research/checkpoints/serotine93-ten-eight-ten-ancestry/gate/export_truncation_original.py
-            /research/checkpoints/serotine93-ten-eight-ten-ancestry/gate/truncation-original-export-plan.json
-            /research/checkpoints/serotine93-ten-eight-ten-ancestry/gate/persist_evidence.py
-            /research/checkpoints/serotine93-ten-eight-ten-ancestry/evidence/run-${{ github.run_id }}-${{ github.run_attempt }}/
+            /research/checkpoints/serotine93-ten-eight-ten-ancestry/
             /docs/audit/active_full_92af_verification.json
             /.github/workflows/serotine93-ten-eight-ten-archive.yml
-      - name: Bind exact controls and require an empty cache destination
+      - name: Bind immutable input controls
         id: scope
         shell: bash
         run: |
@@ -53,143 +54,128 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 -B - <<'PY'
           import hashlib,json,os,pathlib
-          branch='research/serotine93-ten-eight-ten-archive-verify-20261224'
-          if os.environ['GITHUB_REF_NAME']!=branch or os.environ['GITHUB_REF']!='refs/heads/'+branch:
-              raise SystemExit('Owned serial branch required')
           packet=pathlib.Path(os.environ['P196_PACKET_PATH'])
-          bindings={}
-          for filename,variable in (
-              ('export_truncation_original.py','P196_EXPECTED_EXPORTER_SHA256'),
-              ('truncation-original-export-plan.json','P196_EXPECTED_EXPORT_PLAN_SHA256'),
-              ('persist_evidence.py','P196_EXPECTED_PUBLISHER_SHA256')):
-              path=packet/filename
-              if path.is_symlink():raise SystemExit('Control symlink rejected')
-              raw=path.read_bytes();sha=hashlib.sha256(raw).hexdigest()
-              if sha!=os.environ[variable]:raise SystemExit('Exact control identity mismatch: '+filename)
-              bindings[filename]={'bytes':len(raw),'sha256':sha}
-          plan=json.loads((packet/'truncation-original-export-plan.json').read_text())
-          report=pathlib.Path(plan['report']['repository_path']).read_bytes()
-          if len(report)!=plan['report']['bytes'] or hashlib.sha256(report).hexdigest()!=plan['report']['sha256']:
-              raise SystemExit('Original report identity mismatch')
-          cache=pathlib.Path('lean/.lake')
-          if os.path.lexists(cache):raise SystemExit('Cache destination must be absent before exact restoration')
-          record={'status':'IMMUTABLE_EXPORT_INPUTS_BOUND','source_commit':os.environ['GITHUB_SHA'],
-                  'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],
-                  'bindings':bindings,'native_proof_invocations':0}
-          (pathlib.Path(os.environ['P196_EVIDENCE'])/'source-binding.json').write_text(json.dumps(record,indent=2)+'\n')
+          raw=(packet/'inputs.json').read_bytes();digest=hashlib.sha256(raw).hexdigest()
+          if digest!=os.environ['P196_EXPECTED_INPUTS_SHA256']:raise SystemExit('Input manifest identity mismatch')
+          record={'status':'INPUT_COMMIT_BOUND','workflow_commit':os.environ['GITHUB_SHA'],
+                  'source_commit':os.environ['GITHUB_SHA'],'inputs_sha256':digest,
+                  'workflow_run_id':os.environ['GITHUB_RUN_ID'],'workflow_run_attempt':os.environ['GITHUB_RUN_ATTEMPT']}
+          out=pathlib.Path(os.environ['P196_EVIDENCE'])
+          (out/'source-binding.json').write_text(json.dumps(record,indent=2)+'\n')
           PY
-      - name: Fetch only two immutable original provenance commits
-        id: provenance
-        shell: bash
-        run: |
-          set -euo pipefail
-          git fetch --filter=blob:none --no-tags --depth=1 origin 92af573a93dc23479019fd189ca711318fb086a1
-          git fetch --filter=blob:none --no-tags --depth=1 origin e37ca581684a8b267a10f718a521f71066d6233f
-      - name: Restore only the exact original accepted lake cache
-        id: cache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
-        with:
-          path: lean/.lake
-          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-92af573a93dc23479019fd189ca711318fb086a1-51571338698-1
-          fail-on-cache-miss: true
-          lookup-only: false
-          enableCrossOsArchive: false
-      - name: Preserve and require an exact successful cache hit
-        id: restore_receipt
-        if: always()
+      - name: Restore the original accepted run59 carrier without old proof execution
+        id: carriers
         env:
-          CACHE_OUTCOME: ${{ steps.cache.outcome }}
-          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
-          CACHE_PRIMARY_KEY: ${{ steps.cache.outputs.cache-primary-key }}
-          CACHE_MATCHED_KEY: ${{ steps.cache.outputs.cache-matched-key }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
+          python3 -B "$P196_PACKET_PATH/fetch_carriers.py" \
+            --packet "$P196_PACKET_PATH" --output "$P196_CARRIERS" \
+            2>&1 | tee "$P196_EVIDENCE/carrier-fetch.log"
           python3 -B - <<'PY'
-          import json,os,pathlib
-          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'r93-evidence'
-          out.mkdir(parents=True,exist_ok=True)
-          key=os.environ['P196_EXACT_CACHE_KEY']
-          record={'cache_outcome':os.environ['CACHE_OUTCOME'],'cache_hit':os.environ['CACHE_HIT'],
-                  'cache_primary_key':os.environ['CACHE_PRIMARY_KEY'],'cache_matched_key':os.environ['CACHE_MATCHED_KEY'],
-                  'requested_key':key,'restore_keys':[],
-                  'action':'actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830',
-                  'workflow_source_commit':os.environ['GITHUB_SHA'],
-                  'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT']}
-          (out/'cache-restore.json').write_text(json.dumps(record,indent=2)+'\n')
-          if not (record['cache_outcome']=='success' and record['cache_hit']=='true' and
-                  record['cache_primary_key']==key and record['cache_matched_key']==key):
-              raise SystemExit('Exact original cache restore failed; no build or restore-key fallback is allowed')
+          import hashlib,json,os,pathlib,shutil
+          root=pathlib.Path(os.environ['P196_CARRIERS'])
+          out=pathlib.Path(os.environ['P196_EVIDENCE'])
+          inputs=json.loads((pathlib.Path(os.environ['P196_PACKET_PATH'])/'inputs.json').read_bytes())
+          raw=(root/'restoration.json').read_bytes();receipt=json.loads(raw)
+          if receipt['status']!='ORIGINAL_ACCEPTED_RUN59_CARRIER_RESTORED_NO_PROOF_EXECUTION':
+            raise SystemExit('Original import selection did not complete')
+          if receipt['selection_plan_sha256']!=inputs['selection_plan']['sha256']:
+            raise SystemExit('Original provenance plan identity differs')
+          provenance=root/'original-provenance'
+          preserved=receipt['original_provenance_preservation']
+          mapping=(provenance/'payload-preservation.json').read_bytes()
+          if len(mapping)!=preserved['map_bytes'] or hashlib.sha256(mapping).hexdigest()!=preserved['map_sha256']:
+            raise SystemExit('Original provenance mapping differs')
+          if provenance.is_symlink() or any(p.is_symlink() for p in provenance.rglob('*')):
+            raise SystemExit('Linked original provenance')
+          shutil.copytree(provenance,out/'original-provenance')
+          (out/'original-import-selection.json').write_bytes(raw)
           PY
-      - name: Export the exact three accepted original objects without proof execution
-        id: export_objects
+      - name: Bind 243 original imports and two explicit types without Lean execution
+        id: preflight
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B "$P196_PACKET_PATH/export_truncation_original.py" \
-            --packet "$P196_PACKET_PATH" --repo-root "$GITHUB_WORKSPACE" \
-            --output "$P196_EVIDENCE/truncation-original-export" \
-            --restore-receipt "$P196_EVIDENCE/cache-restore.json" \
-            --expected-plan "$P196_EXPECTED_EXPORT_PLAN_SHA256" \
-            --expected-exporter "$P196_EXPECTED_EXPORTER_SHA256" \
-            2>&1 | tee "$P196_EVIDENCE/truncation-original-export.log"
-      - name: Preserve actual outcomes and the exact exporter controls
+          python3 -B "$P196_PACKET_PATH/strict_gate.py" \
+            --packet "$P196_PACKET_PATH" --source-root "$GITHUB_WORKSPACE" \
+            --carrier-root "$P196_CARRIERS" --expected-inputs "$P196_EXPECTED_INPUTS_SHA256" \
+            --output "$P196_EVIDENCE/preflight" --prepare-only \
+            2>&1 | tee "$P196_EVIDENCE/preflight.log"
+      - name: Install official Lean and build the pinned official checker
+        id: runtime
+        timeout-minutes: 35
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$P196_PACKET_PATH/runtime_setup.sh" 2>&1 | tee "$P196_EVIDENCE/runtime-setup.log"
+      - name: Strict compilation same-object replay and imported typed audits
+        id: gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_PACKET_PATH/strict_gate.py" \
+            --packet "$P196_PACKET_PATH" --source-root "$GITHUB_WORKSPACE" \
+            --carrier-root "$P196_CARRIERS" --expected-inputs "$P196_EXPECTED_INPUTS_SHA256" \
+            --lean "$P196_TOOLCHAIN_ROOT/bin/lean" --checker "$LEAN4CHECKER" \
+            --runtime-receipt "$P196_EVIDENCE/runtime-receipt.json" \
+            --expected-runtime-receipt "$P196_RUNTIME_RECEIPT_SHA256" \
+            --output "$P196_EVIDENCE/gate" 2>&1 | tee "$P196_EVIDENCE/gate.log"
+      - name: Preserve actual outcomes and reviewed controls
         if: always()
         env:
           CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
           SCOPE_OUTCOME: ${{ steps.scope.outcome }}
-          PROVENANCE_OUTCOME: ${{ steps.provenance.outcome }}
-          CACHE_OUTCOME: ${{ steps.cache.outcome }}
-          RESTORE_RECEIPT_OUTCOME: ${{ steps.restore_receipt.outcome }}
-          EXPORT_OUTCOME: ${{ steps.export_objects.outcome }}
+          CARRIERS_OUTCOME: ${{ steps.carriers.outcome }}
+          PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}
+          RUNTIME_OUTCOME: ${{ steps.runtime.outcome }}
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
         shell: bash
         run: |
           set -euo pipefail
           python3 -B - <<'PY'
           import json,os,pathlib,shutil
-          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'r93-evidence'
-          out.mkdir(parents=True,exist_ok=True)
-          controls=out/'published-controls';controls.mkdir(exist_ok=True)
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'r93-evidence';out.mkdir(exist_ok=True)
           packet=pathlib.Path(os.environ['P196_PACKET_PATH'])
-          for name in ('export_truncation_original.py','truncation-original-export-plan.json','persist_evidence.py'):
-              source=packet/name
-              if source.is_file() and not source.is_symlink():shutil.copyfile(source,controls/name)
+          if packet.is_dir():
+            import hashlib
+            inputs_raw=(packet/'inputs.json').read_bytes()
+            if hashlib.sha256(inputs_raw).hexdigest()!=os.environ['P196_EXPECTED_INPUTS_SHA256']:
+              raise SystemExit('Input identity changed before evidence preservation')
+            selected=json.loads(inputs_raw)['evidence_compactor']
+            if selected['path']!='compact_duplicate_evidence.py':
+              raise SystemExit('Unexpected evidence compactor path')
+            compactor=(packet/selected['path']).read_bytes()
+            if len(compactor)!=selected['bytes'] or hashlib.sha256(compactor).hexdigest()!=selected['sha256']:
+              raise SystemExit('Evidence compactor identity changed')
           workflow=pathlib.Path('.github/workflows/serotine93-ten-eight-ten-archive.yml')
-          if workflow.is_file() and not workflow.is_symlink():shutil.copyfile(workflow,controls/'workflow.yml')
+          if workflow.is_file():shutil.copyfile(workflow,out/'workflow.yml')
           record={'workflow_commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],
                   'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],
-                  'outcomes':{k:os.environ[k] for k in ('CHECKOUT_OUTCOME','SCOPE_OUTCOME','PROVENANCE_OUTCOME','CACHE_OUTCOME','RESTORE_RECEIPT_OUTCOME','EXPORT_OUTCOME')},
-                  'status':'EXPORT_PROCESS_COMPLETED' if os.environ['EXPORT_OUTCOME']=='success' else 'FAILED_OR_SKIPPED_EXPORT',
-                  'native_proof_invocations':0,'fresh_common_context_acceptance':False,
-                  'scope':'Original object custody only. The exporter result binds original acceptance; no proof was executed.'}
-          status=out/'export-status';status.mkdir(exist_ok=True)
-          (status/'result.json').write_text(json.dumps(record,indent=2)+'\n')
+                  'outcomes':{k:os.environ[k] for k in ('CHECKOUT_OUTCOME','SCOPE_OUTCOME','CARRIERS_OUTCOME','PREFLIGHT_OUTCOME','RUNTIME_OUTCOME','GATE_OUTCOME')},
+                  'scope':'Actual outcomes only. Gate result controls archival proof status.'}
+          (out/'job-outcomes.json').write_text(json.dumps(record,indent=2)+'\n')
           PY
-      - name: Upload only the finite exported closure and actual outcomes
+          python3 -B "$P196_PACKET_PATH/compact_duplicate_evidence.py" \
+            --packet "$P196_PACKET_PATH" --output "$P196_EVIDENCE"
+      - name: Upload all available sources objects logs and partial outcomes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: p196-serotine93-truncation-original-${{ github.run_id }}-${{ github.run_attempt }}
+          name: p196-serotine93-ancestry-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/r93-evidence
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 90
           compression-level: 6
-      - name: Preserve the sealed export in the owned finite Git branch
+      - name: Preserve exact evidence in the owned Git branch
         if: always() && steps.checkout.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B - <<'PY'
-          import hashlib,os,pathlib
-          path=pathlib.Path(os.environ['P196_PACKET_PATH'])/'persist_evidence.py'
-          if path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest()!=os.environ['P196_EXPECTED_PUBLISHER_SHA256']:
-              raise SystemExit('Unchanged reviewed publisher required')
-          PY
           python3 -B "$P196_PACKET_PATH/persist_evidence.py"
-      - name: Preserve export failure in the workflow conclusion
+      - name: Preserve failure in workflow conclusion
         if: always()
-        env:
-          EXPORT_OUTCOME: ${{ steps.export_objects.outcome }}
         shell: bash
-        run: test "$EXPORT_OUTCOME" = success
+        run: test "${{ steps.gate.outcome }}" = success
