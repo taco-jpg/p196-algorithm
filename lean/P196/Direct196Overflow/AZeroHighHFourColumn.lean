@@ -108,6 +108,82 @@ private theorem growth_next (s t : Nat → State) (a : Nat → Nat)
     (next_overflow _ _ _ (ht 7 (by decide))).trans g7,
     (next_overflow _ _ _ (ht 8 (by decide))).trans g8⟩
 
+private theorem zero_high_zero_emit (q b z : Nat)
+    (_hq : (q+b)/10 = 0)
+    (he : (q+0)%10+(q+b)%10 = z) : 2*q+b = z := by
+  have hqb : q+b < 10 := by omega
+  have hq : q < 10 := by omega
+  simp only [Nat.add_zero, Nat.mod_eq_of_lt hq, Nat.mod_eq_of_lt hqb] at he
+  omega
+
+private theorem zero_high_one_emit (q b z : Nat)
+    (_hq : (q+b)/10 = 0)
+    (he : (q+1)%10+(q+b)%10 = z) :
+    (q ≤ 8 ∧ 2*q+1+b = z) ∨ (q = 9 ∧ b = 0 ∧ z = 9) := by
+  have hqb : q+b < 10 := by omega
+  have hc : q ≤ 8 ∨ q = 9 := by omega
+  rcases hc with hsmall | hnine
+  · have hlow : q+1 < 10 := by omega
+    simp only [Nat.mod_eq_of_lt hlow, Nat.mod_eq_of_lt hqb] at he
+    exact Or.inl ⟨hsmall, by omega⟩
+  · have hb : b = 0 := by omega
+    have hz : z = 9 := by simpa [hnine, hb] using he.symm
+    exact Or.inr ⟨hnine, hb, hz⟩
+
+private theorem one_high_zero_emit (q b z : Nat)
+    (_cap : q ≤ 18) (_bit : b ≤ 1) (_hq : (q+b)/10 = 1)
+    (he : (q+0)%10+(q+b)%10 = z) :
+    (q = 9 ∧ b = 1 ∧ z = 9) ∨ (10 ≤ q ∧ 2*q+b = z+20) := by
+  have hc : q = 9 ∨ 10 ≤ q := by omega
+  rcases hc with hnine | hlarge
+  · have hb : b = 1 := by omega
+    have hz : z = 9 := by simpa [hnine, hb] using he.symm
+    exact Or.inl ⟨hnine, hb, hz⟩
+  · have hlow : q/10 = 1 := by omega
+    have hm0 := Nat.mod_add_div q 10
+    have hm1 := Nat.mod_add_div (q+b) 10
+    rw [hlow] at hm0
+    rw [_hq] at hm1
+    simp only [Nat.add_zero] at he
+    exact Or.inr ⟨hlarge, by omega⟩
+
+private theorem one_high_one_emit (q b z : Nat)
+    (_cap : q ≤ 18) (_bit : b ≤ 1) (_hq : (q+b)/10 = 1)
+    (he : (q+1)%10+(q+b)%10 = z) :
+    (q = 9 ∧ b = 1 ∧ z = 0) ∨ (10 ≤ q ∧ 2*q+1+b = z+20) := by
+  have hc : q = 9 ∨ 10 ≤ q := by omega
+  rcases hc with hnine | hlarge
+  · have hb : b = 1 := by omega
+    have hz : z = 0 := by simpa [hnine, hb] using he.symm
+    exact Or.inl ⟨hnine, hb, hz⟩
+  · have hlow : (q+1)/10 = 1 := by omega
+    have hm0 := Nat.mod_add_div (q+1) 10
+    have hm1 := Nat.mod_add_div (q+b) 10
+    rw [hlow] at hm0
+    rw [_hq] at hm1
+    exact Or.inr ⟨hlarge, by omega⟩
+
+private theorem one_high_overflow_one_emit (q b d z : Nat)
+    (_cap : q ≤ 18) (_bit : b ≤ 1) (_hq : (q+b)/10 = 1)
+    (_he : (q+1)%10+d = z) : q+1+d = z+10 := by
+  have hlow : (q+1)/10 = 1 := by omega
+  have hm := Nat.mod_add_div (q+1) 10
+  rw [hlow] at hm
+  omega
+
+private theorem zero_high_overflow_one_emit (q b d z : Nat)
+    (_hq : (q+b)/10 = 0) (he : (q+1)%10+d = z) :
+    (q ≤ 8 ∧ q+1+d = z) ∨ (q = 9 ∧ b = 0 ∧ d = z) := by
+  have hqb : q+b < 10 := by omega
+  have hc : q ≤ 8 ∨ q = 9 := by omega
+  rcases hc with hsmall | hnine
+  · have hlow : q+1 < 10 := by omega
+    rw [Nat.mod_eq_of_lt hlow] at he
+    exact Or.inl ⟨hsmall, he⟩
+  · have hb : b = 0 := by omega
+    have hz : d = z := by simpa [hnine] using he
+    exact Or.inr ⟨hnine, hb, hz⟩
+
 private def FirstNumbers (a b : Nat → Nat) : Prop :=
   (a 0 = 8 ∧ a 1 = 10 ∧ a 2 = 1 ∧ a 3 = 2 ∧ a 4 = 5 ∧ a 5 = 11 ∧ a 6 = 6 ∧ a 7 = 14 ∧ a 8 = 5 ∧ b 1 = 0 ∧ b 2 = 0 ∧ b 3 = 1 ∧ b 4 = 0 ∧ b 6 = 1 ∧ b 8 = 1) ∨
   (a 0 = 8 ∧ a 1 = 10 ∧ a 2 = 1 ∧ a 3 = 3 ∧ a 4 = 6 ∧ a 5 = 14 ∧ a 6 = 9 ∧ a 7 = 9 ∧ a 8 = 0 ∧ b 1 = 0 ∧ b 2 = 1 ∧ b 3 = 0 ∧ b 4 = 1 ∧ b 6 = 0 ∧ b 7 = 1 ∧ b 8 = 0) ∨
@@ -153,16 +229,72 @@ private theorem first_numbers (a b : Nat → Nat)
   have bc6 := bit 6 (by decide)
   have bc7 := bit 7 (by decide)
   have bc8 := bit 8 (by decide)
-  have hg : a 6 = 4 ∨ a 6 = 6 ∨ a 6 = 9 := by
+  have z0 := zero_high_overflow_one_emit (a 0) (b 0) 1 (a 1) _q0 _e0
+  have z1 := one_high_one_emit (a 1) (b 1) (a 2) ac1 bc1 _q1 _e1
+  have z2 := zero_high_zero_emit (a 2) (b 2) (a 3) _q2 _e2
+  have z3 := zero_high_zero_emit (a 3) (b 3) (a 4) _q3 _e3
+  have z4 := zero_high_one_emit (a 4) (b 4) (a 5) _q4 _e4
+  have z5 := one_high_overflow_one_emit (a 5) (b 5) 4 (a 6) ac5 bc5 _q5 _e5
+  have z6 := zero_high_one_emit (a 6) (b 6) (a 7) _q6 _e6
+  have z7 := one_high_overflow_one_emit (a 7) (b 7) 0 (a 8) ac7 bc7 _q7 _e7
+  have z8 := zero_high_zero_emit (a 8) (b 8) (a 9) _q8 _e8
+  have qb5 : 10 ≤ a 5+b 5 := by omega
+  have qb7 : 10 ≤ a 7+b 7 := by omega
+  clear cap bit _q0 _q1 _q2 _q3 _q4 _q5 _q6 _q7 _q8
+    _e0 _e1 _e2 _e3 _e4 _e5 _e6 _e7 _e8
+  have hE : (a 8 = 0 ∧ b 8 = 0) ∨ (a 8 = 5 ∧ b 8 = 1) := by
     rcases hd with hd | hd <;> omega
+  have hG : a 6 = 4 ∨ a 6 = 6 ∨ a 6 = 9 := by
+    rcases hE with hE | hE <;> rcases z6 with z6 | z6 <;> omega
   unfold FirstNumbers
-  rcases hg with hg | hg | hg
-  · have hi : a 4 = 4 ∨ a 4 = 9 := by omega
-    rcases hi with hi | hi
-    · exact Or.inr (Or.inr (Or.inl (by omega)))
-    · exact Or.inr (Or.inr (Or.inr (by omega)))
-  · exact Or.inl (by omega)
-  · exact Or.inr (Or.inl (by omega))
+  rcases hG with h4 | h6 | h9
+  · have hH : a 5 = 9 := by omega
+    have hI : (a 4 = 4 ∧ b 4 = 0) ∨ (a 4 = 9 ∧ b 4 = 0) := by
+      rcases z4 with z4 | z4 <;> omega
+    have htail : a 7 = 9 ∧ a 8 = 0 ∧ b 5 = 1 ∧
+        b 6 = 0 ∧ b 7 = 1 ∧ b 8 = 0 := by
+      rcases z6 with z6 | z6 <;> omega
+    rcases htail with ⟨v7,v8,hb5,hb6,hb7,hb8⟩
+    rcases hI with ⟨hI4,hb4⟩ | ⟨hI9,hb4⟩
+    · have hJ : a 3 = 2 ∧ b 3 = 0 := by omega
+      have hK : a 2 = 1 ∧ b 2 = 0 := by omega
+      have hL : a 1 = 10 ∧ b 1 = 0 := by
+        rcases z1 with z1 | z1 <;> omega
+      have hP : a 0 = 8 := by rcases z0 with z0 | z0 <;> omega
+      exact Or.inr (Or.inr (Or.inl
+        ⟨hP,hL.1,hK.1,hJ.1,hI4,hH,h4,v7,v8,hL.2,hK.2,hJ.2,hb4,hb5,hb6,hb7,hb8⟩))
+    · have hJ : a 3 = 4 ∧ b 3 = 1 := by omega
+      have hK : a 2 = 2 ∧ b 2 = 0 := by omega
+      have hL : a 1 = 10 ∧ b 1 = 1 := by
+        rcases z1 with z1 | z1 <;> omega
+      have hP : a 0 = 8 := by rcases z0 with z0 | z0 <;> omega
+      exact Or.inr (Or.inr (Or.inr
+        ⟨hP,hL.1,hK.1,hJ.1,hI9,hH,h4,v7,v8,hL.2,hK.2,hJ.2,hb4,hb5,hb6,hb7,hb8⟩))
+  · have hH : a 5 = 11 := by omega
+    have hI : a 4 = 5 ∧ b 4 = 0 := by
+      rcases z4 with z4 | z4 <;> omega
+    have hJ : a 3 = 2 ∧ b 3 = 1 := by omega
+    have hK : a 2 = 1 ∧ b 2 = 0 := by omega
+    have hL : a 1 = 10 ∧ b 1 = 0 := by
+      rcases z1 with z1 | z1 <;> omega
+    have hP : a 0 = 8 := by rcases z0 with z0 | z0 <;> omega
+    have htail : a 7 = 14 ∧ a 8 = 5 ∧ b 6 = 1 ∧ b 8 = 1 := by
+      rcases z6 with z6 | z6 <;> omega
+    rcases htail with ⟨v7,v8,hb6,hb8⟩
+    exact Or.inl ⟨hP,hL.1,hK.1,hJ.1,hI.1,hH,h6,v7,v8,hL.2,hK.2,hJ.2,hI.2,hb6,hb8⟩
+  · have hH : a 5 = 14 := by omega
+    have hI : a 4 = 6 ∧ b 4 = 1 := by
+      rcases z4 with z4 | z4 <;> omega
+    have hJ : a 3 = 3 ∧ b 3 = 0 := by omega
+    have hK : a 2 = 1 ∧ b 2 = 1 := by omega
+    have hL : a 1 = 10 ∧ b 1 = 0 := by
+      rcases z1 with z1 | z1 <;> omega
+    have hP : a 0 = 8 := by rcases z0 with z0 | z0 <;> omega
+    have htail : a 7 = 9 ∧ a 8 = 0 ∧ b 6 = 0 ∧ b 7 = 1 ∧ b 8 = 0 := by
+      rcases z6 with z6 | z6 <;> omega
+    rcases htail with ⟨v7,v8,hb6,hb7,hb8⟩
+    exact Or.inr (Or.inl
+      ⟨hP,hL.1,hK.1,hJ.1,hI.1,hH,h9,v7,v8,hL.2,hK.2,hJ.2,hI.2,hb6,hb7,hb8⟩)
 
 private theorem first_after (s t : Nat → State) (a : Nat → Nat)
     (ht : ∀ r, r < 9 → Transition (s r) (a r) (t r))
@@ -351,7 +483,12 @@ private theorem nine_after_impossible (s t : Nat → State) (a : Nat → Nat)
   have hD : 4 ≤ (s 5).delay.toNat := h.2
   have hcases : a 1 = 8 ∨ a 1 = 9 := by omega
   rcases hcases with h8 | h9
-  · omega
+  · have z1 := zero_high_one_emit (a 1) (t 1).high (a 2) q1 e1
+    have hK : 17 ≤ a 2 := by rcases z1 with z1 | z1 <;> omega
+    have z2 := one_high_zero_emit (a 2) (t 2).high (a 3)
+      (ht 2 (by decide)).1 b2 q2 e2
+    have hJ : 14 ≤ a 3 := by rcases z2 with z2 | z2 <;> omega
+    omega
   · have hK : a 2 = 9 := by omega
     have hJ : a 3 = 9 := by omega
     have hI : a 4 = 18 := by omega
@@ -406,16 +543,28 @@ private theorem second_numbers (a b : Nat → Nat) (beta : Nat)
   have bc6 := bit 6 (by decide)
   have bc7 := bit 7 (by decide)
   have bc8 := bit 8 (by decide)
-  have hG : a 6 = 4 ∨ a 6 = 7 := by
+  have z1 := one_high_one_emit (a 1) (b 1) (a 2) ac1 bc1 _q1 _e1
+  have z2 := zero_high_zero_emit (a 2) (b 2) (a 3) _q2 _e2
+  have z3 := one_high_zero_emit (a 3) (b 3) (a 4) ac3 bc3 _q3 _e3
+  have z4 := zero_high_one_emit (a 4) (b 4) (a 5) _q4 _e4
+  have z5 := one_high_overflow_one_emit (a 5) (b 5) 0 (a 6) ac5 bc5 _q5 _e5
+  have z6 := zero_high_zero_emit (a 6) (b 6) (a 7) _q6 _e6
+  have z7 := one_high_overflow_one_emit (a 7) (b 7) 0 (a 8) ac7 bc7 _q7 _e7
+  have z8 := zero_high_zero_emit (a 8) (b 8) (a 9) _q8 _e8
+  have qb7 : 10 ≤ a 7+b 7 := by omega
+  clear cap bit _q1 _q2 _q3 _q4 _q5 _q6 _q7 _q8
+    _e1 _e2 _e3 _e4 _e5 _e6 _e7 _e8
+  have hE : (a 8 = 0 ∧ b 8 = 0) ∨ (a 8 = 5 ∧ b 8 = 1) := by
     rcases hd with hd | hd <;> omega
-  have hH : a 5 = 13 ∨ a 5 = 16 := by
-    rcases hG with h4 | h7 <;> omega
+  have hG : a 6 = 4 ∨ a 6 = 7 := by
+    rcases hE with hE | hE <;> omega
+  have hH : a 5 = 13 ∨ a 5 = 16 := by omega
   have hI : a 4 = 6 ∨ a 4 = 7 := by
-    rcases hH with h13 | h16 <;> omega
+    rcases hH with h13 | h16 <;> rcases z4 with z4 | z4 <;> omega
   have hJ : a 3 = 13 := by
-    rcases hI with h6 | h7 <;> omega
+    rcases hI with h6 | h7 <;> rcases z3 with z3 | z3 <;> omega
   have hK : a 2 = 6 := by omega
-  have hL : a 1 = 12 := by omega
+  have hL : a 1 = 12 := by rcases z1 with z1 | z1 <;> omega
   have hP : (a 0 = 4 ∧ beta = 0) ∨ (a 0 = 13 ∧ beta = 1) := by
     have hb : beta = 0 ∨ beta = 1 := by omega
     rcases hb with h0 | h1
@@ -423,11 +572,13 @@ private theorem second_numbers (a b : Nat → Nat) (beta : Nat)
     · exact Or.inr (by omega)
   unfold SecondNumbers
   refine ⟨hP,hL,hK,hJ,?_,?_,?_⟩
-  · omega
+  · rcases z1 with z1 | z1 <;> omega
   · omega
   · rcases hG with h4 | h7
-    · exact Or.inl (by omega)
-    · exact Or.inr (by omega)
+    · have hi : a 4 = 6 := by rcases z4 with z4 | z4 <;> omega
+      exact Or.inl (by omega)
+    · have hi : a 4 = 7 := by rcases z4 with z4 | z4 <;> omega
+      exact Or.inr (by omega)
 
 private theorem second_after (s t : Nat → State) (a : Nat → Nat)
     (ht : ∀ r, r < 9 → Transition (s r) (a r) (t r))
@@ -795,8 +946,17 @@ private theorem four_after_next (s t : Nat → State) (a : Nat → Nat)
     simpa only [l.1] using next_low (s 1) (t 1) (a 1) (ht 1 (by decide))
   have nl2 : (t 2).low = (a 2+0)/10 := by
     simpa only [k.1] using next_low (s 2) (t 2) (a 2) (ht 2 (by decide))
-  simp only [FinalStrip,PortPair]
-  omega
+  change a 0 = 9 at v0
+  change a 1 = 14 at v1
+  change a 2 = 10 at v2
+  change (t 0).high = 1 at b0
+  change (t 1).high = 1 at b1
+  change (t 2).high = 0 at b2
+  change (t 3).high = 1 at b3
+  have hd0 : (t 0).delay.toNat = 0 := by simpa [v0,b0] using nd0
+  have hl1 : (t 1).low = 1 := by simpa [v1] using nl1
+  have hl2 : (t 2).low = 1 := by simpa [v2] using nl2
+  exact ⟨hd0,⟨hl1,b1⟩,⟨hl2,b2⟩,b3⟩
 
 /-- Four consecutive columns of the same original nine-row cascade.
 The fourth binary premise is retained with the uniform four-column API,
