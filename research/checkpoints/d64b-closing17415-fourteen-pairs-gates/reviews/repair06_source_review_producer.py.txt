@@ -1,0 +1,95 @@
+from pathlib import Path
+import hashlib, json, re
+
+D = Path('/workspace/library-files/.scratch-d64b-carry-new-math/fourteen_suffix_repair06')
+F = D.parent / 'fourteen_suffix_repair05/ci/attempt05_failed'
+
+def pin(path):
+    p = Path(path)
+    b = p.read_bytes()
+    return {'path': str(p), 'bytes': len(b), 'sha256': hashlib.sha256(b).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(b)).encode() + b'\0' + b).hexdigest()}
+
+def check(path, expected):
+    actual = pin(path)
+    for key in ['bytes', 'sha256', 'git_blob']:
+        if key in expected:
+            assert actual[key] == expected[key], (str(path), key)
+    return actual
+
+prep_path = D / 'source_preparation.json'
+p = json.loads(prep_path.read_text())
+assert pin(prep_path)['git_blob'] == 'c99bbd4de64fb98de5275c94d46fe5f708140fdd'
+new_path = D / 'source/lean/P196/N228ClosingPrefix17415/FourthFourteenFifthNine.lean'
+old_path = F / 'exact_artifact/source/lean/P196/N228ClosingPrefix17415/FourthFourteenFifthNine.lean'
+check(old_path, p['old_source'])
+check(new_path, p['new_source'])
+old, new = old_path.read_text(), new_path.read_text()
+assert p['exact_edits'] == [{'old': '(by simpa [bounded] using bV)',
+                             'new': '(by\n          intro x hx\n          exact bV x (List.mem_reverse.mp hx))',
+                             'count': 1}]
+edit = p['exact_edits'][0]
+assert old.count(edit['old']) == new.count(edit['new']) == 1
+assert old.replace(edit['old'], edit['new']) == new
+assert new.replace(edit['new'], edit['old']) == old
+assert not re.search(r'\b(?:sorry|admit|axiom|native_decide|unsafe)\b', new)
+for name, expected in p['unchanged_public_statements'].items():
+    def statement(text):
+        start = text.index('theorem ' + name + ' ')
+        return text[start:text.index(':= by', start) + len(':= by')]
+    assert statement(old) == statement(new), name
+    assert hashlib.sha256(statement(new).encode()).hexdigest() == expected, name
+
+foundation = D.parent / 'fourteen_suffix_repair05/source/lean/P196/N228ClosingPrefix17415/FourteenSuffix.lean'
+check(foundation, p['unchanged_foundation'])
+files = {'actual_failure': F / 'failure_preservation.json', 'full_job_log': F / 'full_job.log',
+         'canonical_report': F / 'logged_canonical_report.json',
+         'source_bound_receipt': F / 'logged_source_bound_receipt.json',
+         'archive': F / 'original_artifact.zip'}
+for name, path in files.items():
+    check(path, p[name])
+report = json.loads(files['canonical_report'].read_text())
+receipt = json.loads(files['source_bound_receipt'].read_text())
+assert report['source_commit'] == receipt['source_commit'] == p['failed_commit']
+assert report['phases']['build']['returncode'] == 1
+assert receipt['status'] == 'INCOMPLETE_OR_FAILED'
+log_path = F / 'exact_artifact/verification.log'
+log = log_path.read_text()
+errors = re.findall(r'^error: .*\.lean:(\d+):(\d+): ([^\n]+)', log, re.M)
+assert errors == [('81', '12', 'type mismatch, term')], errors
+assert p['actual_error'] in log
+assert 'Built P196.N228ClosingPrefix17415.FourteenSuffix' in log
+assert 'Built P196.N228ClosingPrefix17415.FourthFourteenFifthTen' in log
+assert 'sorryAx' in log and 'error: Lean exited with code 1' in log
+assert 'have bV : bounded V := fun x hx => bM x (by simp [hx])' in new
+assert 'have hk : k≤1 := exit_bound (v::H).reverse 0 (by decide)' in new
+
+review = {
+    'schema': 'p196-fourteen-pairs-repair06-independent-source-review-v1',
+    'status': 'PASS', 'reviewer': 'root',
+    'qualification': 'Exact source review only; the revised three-module canonical build, official kernel replay and endpoint audits remain required.',
+    'source': pin(new_path), 'prior_source': pin(old_path),
+    'preparation': pin(prep_path), 'producer': pin(Path(__file__)),
+    'changed_module': p['changed_module'], 'exact_edits': p['exact_edits'],
+    'forward_and_inverse_exact': True,
+    'unchanged_public_statement_hashes': p['unchanged_public_statements'],
+    'all_other_bytes_of_changed_module_unchanged': True,
+    'unchanged_foundation': pin(foundation),
+    'proof_reason': 'In the cons branch V is v::H and bV bounds every member of that same list. For x in (v::H).reverse, List.mem_reverse.mp hx supplies membership in v::H, so bV x applies directly.',
+    'actual_failure_evidence': {name: pin(path) for name, path in files.items()},
+    'actual_verification_log': pin(log_path),
+    'actual_failure': {'commit': p['failed_commit'], 'run_id': p['failed_run_id'],
+                       'job_id': p['failed_job_id'], 'Lean_returncode': 1,
+                       'only_reported_Lean_error': p['actual_error'],
+                       'FourteenSuffix_build_reported_pass': True,
+                       'FourthFourteenFifthTen_build_reported_pass': True,
+                       'official_replay_not_reached': True,
+                       'error_recovery_sorryAx_rejected': True},
+    'canonical_acceptance_claimed': False, 'Lean_invocations': 0,
+    'validator_invocations': 0, 'predicate_evaluations': 0,
+    'original_queries': 0, 'ref_mutations': 0, 'P196_status': 'UNRESOLVED',
+}
+out = D / 'independent_source_review.json'
+with out.open('x') as f:
+    f.write(json.dumps(review, indent=2) + '\n')
+print(json.dumps({'status': 'PASS', 'review': pin(out), 'source': pin(new_path)}))

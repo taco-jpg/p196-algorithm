@@ -78,7 +78,9 @@ theorem literal_closing_prefix17415149_shape (P Z T : List Nat)
       have hr : r≤1 := exit_bound H.reverse 0 (by decide)
         (by simpa [bounded] using bH)
       have hk : k≤1 := exit_bound (v::H).reverse 0 (by decide)
-        (by simpa [bounded] using bV)
+        (by
+          intro x hx
+          exact bV x (List.mem_reverse.mp hx))
       have hkr : k=(v+r)/10 := by
         dsimp [k,r]
         rw [N152CarrySeparation.TerminalPrefixProduct.high_cons]
