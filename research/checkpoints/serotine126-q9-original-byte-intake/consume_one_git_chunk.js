@@ -9,12 +9,15 @@ async function consumeOneOriginalChunk(kind, tools, load, store) {
   const A = new Function("D", load("q9CustodyReview_integrity") + "\nreturn makeQ9ChunkIntake(D);")(D);
   const decode = new Function(load("q9OriginalIntake_decoderSource") + "\nreturn decodeBase64Strict;")();
   store("q9OriginalIntake_binaryGetCount", load("q9OriginalIntake_binaryGetCount") + 1);
-  const response = await tools.mcp__codex_apps__github_fetch({
-    url: "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/" + part.git_blob
+  const response = await tools.mcp__codex_apps__github_fetch_file({
+    repository_full_name: "taco-jpg/p196-algorithm",
+    ref: load("q9OriginalIntake_carrier"),
+    path: load("q9OriginalIntake_prefix") + "/" + part.path,
+    encoding: "base64"
   });
   if (response.isError) throw Error("ORIGINAL_CHUNK_GET_FAILED: " + JSON.stringify(response));
-  const blob = JSON.parse(response.structuredContent.content);
-  if (blob.sha !== part.git_blob || blob.size !== part.bytes || blob.encoding !== "base64")
+  const blob = response.structuredContent;
+  if (blob.sha !== part.git_blob || blob.encoding !== "base64")
     throw Error("ORIGINAL_BLOB_METADATA");
   const bytes = decode(blob.content, part.bytes);
   const receipt = A.append(state, bytes);
