@@ -10,12 +10,24 @@ set_option Elab.async false
 set_option maxHeartbeats 8000000
 set_option maxRecDepth 100000
 
+private theorem upper_twelve_source_checked :
+    ∀ s : Fin 2, ∀ d e : Fin 19, ∀ k : Fin 2,
+    let c : Nat := if s.val=0 then 5 else 14
+    (d.val+c/10)%10+(c+(d.val+(e.val+k.val)/10)/10)%10=7 →
+    (e.val+(d.val+c/10)/10)%10+(d.val+(e.val+k.val)/10)%10=12 →
+      e.val=9 ∧ k.val=1 ∧ (d.val+c/10)/10=0 := by
+  decide +kernel
+
 private theorem upper_twelve_source (c d e k : Nat)
     (hc : c=5 ∨ c=14) (hd : d≤18) (he : e≤18) (hk : k≤1)
     (hu : (d+c/10)%10+(c+(d+(e+k)/10)/10)%10=7)
     (hv : (e+(d+c/10)/10)%10+(d+(e+k)/10)%10=12) :
     e=9 ∧ k=1 ∧ (d+c/10)/10=0 := by
-  rcases hc with rfl|rfl <;> omega
+  rcases hc with rfl|rfl
+  · exact upper_twelve_source_checked ⟨0,by decide⟩
+      ⟨d,by omega⟩ ⟨e,by omega⟩ ⟨k,by omega⟩ hu hv
+  · exact upper_twelve_source_checked ⟨1,by decide⟩
+      ⟨d,by omega⟩ ⟨e,by omega⟩ ⟨k,by omega⟩ hu hv
 
 private theorem strict_five_formula (a b c d e k : Nat) :
     (prefixFrame closingEven [a,b,c,d,e] k).drop 3 =
