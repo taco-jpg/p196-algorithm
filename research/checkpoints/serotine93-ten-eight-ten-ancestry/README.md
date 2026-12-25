@@ -4,7 +4,7 @@ Original decimal196 remains **UNRESOLVED**. Canonical-main integration is pendin
 
 ## Accepted mathematics
 
-**70 endpoints in 30 modules: 54 ancestry endpoints 和 16 controls.** Each accepted endpoint passed strict Lean compilation, official replay of the same object, 和 a full annotated imported type/axiom audit. Accepted dependency objects were neither rebuilt nor replayed. Peer59's work is credited separately.
+**71 endpoints in 31 modules: 55 ancestry endpoints 和 16 controls.** Each accepted endpoint passed strict Lean compilation, official replay of the same object, 和 a full annotated imported type/axiom audit. Accepted dependency objects were neither rebuilt nor replayed. Peer59's work is credited separately.
 
 The latest theorem `GrowingThirteenSecondHighWidthTwelve.numeric_after_six_growing_thirteen_second_high_width_twelve` preserves the same canonical ordinary-history row at time $t-2$: positive seed, $t\ge6$, $c\le1$, paired prefix `[13,5,14,3+9c]` imply $W\ge12$. Source `36b06cd5b612d000ec204741e77288a13af18657`; run `51706200342`; evidence `245152e01f5e1edd846b58370134aa6e99de6aef`. Exact source/object/report pins and all three stage receipts are in `acceptance/growing-thirteen-second-high-width-twelve.json`.
 
@@ -20,7 +20,7 @@ The five-prefix certificate `TenEightTenFiveRankCycle.reachable_cycle_blocks_che
 
 The restricted sixth-column continuation uses all saved ports of precisely that named cycle. Its 171-state/174-edge computational graph is acyclic, with maximum rank14 和 phase-zero maximum rank9. The proposed Lean certificate checks the static table against the original Lean predecessor enumerator. Intended scope: no ten-edge path following this fixed nine-phase cycle from `C ++ [x]`. Other six-prefix paths remain possible. Actual code, product data, 和 ranks are in `research/cycle-sixth-column-lift.*` 和 `research/cycle-sixth-column-ranks.json`; source9ab5f8ed/audit88a7f73f is complete 和 independently under review.
 
-The SAME-history Clock01 consumer preserves the complete earlier F/G/H tuple and all joins, then attaches the accepted F-profile only when that same G row grows. Source `cb6aa49072eb4d986a7be7e90c479ea5bfde7ecc` and audit `c352447431a013acea53ab80d905855875c76c45` are unchanged. Gate `0bbe32d8ea84f15e21e36a12fb68ce29d4f8e8bf`, independent control review `cebb73ceb6023f3f051162fc150dfc095422873b`. Native verification is pending.
+The ACCEPTED SAME-history Clock01 consumer preserves the complete earlier F/G/H tuple and all joins, then attaches the accepted F-profile only when that same G row grows. Source `cb6aa49072eb4d986a7be7e90c479ea5bfde7ecc` and audit `c352447431a013acea53ab80d905855875c76c45` are unchanged. Gate `0bbe32d8ea84f15e21e36a12fb68ce29d4f8e8bf`, independent control review `cebb73ceb6023f3f051162fc150dfc095422873b`. Strict compilation2.177161997s, SAME-object replay1.222534653s 和 full imported audit0.420760574s passed at run51708764232/evidence871b5f19; see `acceptance/clock-zero-one-profile.json`.
 
 The ACCEPTED refined99017 consumer retains the full nongrowing24153 alternative 和 all original history joins while strengthening its growing branch to width10, or width12 when the second bit is high. Source `87afecf8e5251bcfb116c09415c5cd0640c53d10`; audit `d8045280483fb71c9c86b233ca405f143b58a9e2`. The 22-import gate is now bound to actual accepted WidthTwelve48 evidence; independent controls review04e35b87 passed. Strict compilation0.628833311s, SAME-object replay0.276932004s 和 full imported audit0.477413604s passed at run51708168689/evidence1d0ba11a; exact receipt is `acceptance/refined99017-ancestry.json`.
 
@@ -37,3 +37,7 @@ Failed runs43,45,46 and all older failures remain failed and remotely accessible
 Every substantive computational pass, selected path, incomplete Lean source, independent review, and accepted native receipt is retained under this checkpoint. The earlier52/55 and161/164 path-only sources are archived; the stronger cycle certificate supersedes their proposed native runs. No additional inverse-graph query is authorized by the restricted sixth-column continuation.
 
 Only the owned finite verification branch may be activated, one bounded candidate at a time. Main publication ownership remains with the integration managers. Serotine identity remains researcher93; the pending session-recovery request is8048579705.
+
+## Later-time residue obligation
+
+The original exact W10 data99e42edb contains16 F profiles, all of width9, whose successor values have nonzero remainder modulo11. The accepted AstraModular six-step theorem forces the SAME successor G=orbit n(t-4) to have zero remainder for t>=10. A source author is proving coverage directly from accepted history/carry lemmas, with target W>=11 at t>=10. This is pending mathematics, not an accepted classification. Residue data40222185 is derived solely from saved rows; no inverse query was repeated. The separate minimal control6dd85b3d formalizes the existing seed399180470 counterexample at t=6, with no extra residue/future hypotheses.
