@@ -1,0 +1,284 @@
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.InactiveTail
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorWitness
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness
+
+/-! Exact original native closure and safety witnesses under the inactive-tail
+reset. Existing witnesses are restricted to active DFA coordinates. This
+does not assert a concrete DIMACS identifier map or a solver verdict. -/
+namespace Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.NativeWitness
+open Agent107.FoldedDFA Agent107.FoldedTransducer
+open NativeVendor NativeEncodingCompleteness
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def restrictRc {N : Nat} (K : Nat)
+    (rc : Nat → Fin N → Fin N → Prop) : Nat → Fin N → Fin N → Prop :=
+  fun i a b => a.val < K ∧ b.val < K ∧ rc i a b
+
+def restrictX {N : Nat} (K : Nat)
+    (x : Nat → Nat → Fin N → Fin N → Prop) :
+    Nat → Nat → Fin N → Fin N → Prop :=
+  fun i letter p b => p.val < K ∧ b.val < K ∧ x i letter p b
+
+def restrictSafety {N : Nat} (K : Nat) (raw : Fin N → MonitorState → Bool) :
+    Fin N → MonitorState → Bool :=
+  fun a m => decide (a.val < K) && raw a m
+
+private theorem start_active {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) : M.start.val < K := by
+  change 0 < K
+  have h := hn.lower
+  omega
+
+private theorem run_active {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) :
+    ∀ xs : List Nat, (∀ letter ∈ xs, letter < 19) →
+      ∀ q : Fin N, q.val < K → (M.run q xs).val < K := by
+  intro xs
+  induction xs with
+  | nil => intro _ q hq; exact hq
+  | cons letter xs ih =>
+      intro hx q hq
+      change (M.run (M.step q letter) xs).val < K
+      exact ih (fun a ha => hx a (List.mem_cons_of_mem letter ha))
+        (M.step q letter) (hn.step_closed q hq letter (hx letter List.mem_cons_self))
+
+private theorem source_delay_lt (i : Nat) (s : State)
+    (hs : s ∈ sourceViews i) : s.delay.toNat < 10 := by
+  by_cases hi : i = 0
+  · subst i
+    change s ∈ [initial 0, initial 1] at hs
+    rcases List.mem_cons.mp hs with hs | hs
+    · subst s
+      decide
+    · have he := List.mem_singleton.mp hs
+      subst s
+      decide
+  · have he : s = regularView i := by
+      simpa only [sourceViews, if_neg hi, List.mem_singleton] using hs
+    subst s
+    have hk : (i - 1) % 11 < 11 := Nat.mod_lt _ (by decide)
+    by_cases hz : (i - 1) % 11 = 0
+    · simp [regularView, raw, hz]
+    · have hp : (i - 1) % 11 - 1 < 10 := by omega
+      simpa [regularView, raw, hz] using hp
+
+private theorem native_output_lt (i letter : Nat) (hi : i < 45)
+    (hl : letter < 19) (row : Nat × Nat) (hr : row ∈ stepRows i letter) :
+    row.2 < 19 := by
+  obtain ⟨_, s, hs, _, ho⟩ := native_step_rows_sound i letter hi hl row hr
+  have hd := source_delay_lt i s hs
+  have hlow : (letter + s.low) % 10 < 10 := Nat.mod_lt _ (by decide)
+  have hhigh : (letter + (regularView row.1).high) % 10 < 10 :=
+    Nat.mod_lt _ (by decide)
+  rw [ho]
+  unfold emit
+  split <;> omega
+
+private theorem terminal_extra_letters (s : State) (c : Option Nat)
+    (hd : s.delay.toNat < 10) :
+    ∀ letter ∈ (terminalExtra s c).toList, letter < 19 := by
+  intro letter hm
+  by_cases hg : s.overflow = 0
+  · simp [terminalExtra, hg] at hm
+  · cases c with
+    | none => simp [terminalExtra, hg] at hm
+    | some v =>
+        simp only [terminalExtra, if_neg hg] at hm
+        change letter ∈ [(v + s.low) % 10 + s.delay.toNat] at hm
+        have he := List.mem_singleton.mp hm
+        subst letter
+        have hmod : (v + s.low) % 10 < 10 := Nat.mod_lt _ (by decide)
+        omega
+
+private theorem native_finish_letters (i z : Nat) (hi : i < 45)
+    (hz : z < 11) (row : FinishRow) (hr : row ∈ finishRows i z) :
+    ∀ letter ∈ row.extra.toList, letter < 19 := by
+  obtain ⟨_, s, hs, _, he, _⟩ := native_finish_rows_sound i z hi hz row hr
+  intro letter hm
+  rw [he] at hm
+  exact terminal_extra_letters s (slotCenter z) (source_delay_lt i s hs) letter hm
+
+/-- The exact original Rc/X predicates remain witnesses after both DFA
+coordinates are restricted to the same reachable prefix. Every original
+native finish row remains quantified, including its possible extra letter. -/
+theorem native_rows_reset_tail {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K)
+    (rc : Nat → Fin N → Fin N → Prop)
+    (x : Nat → Nat → Fin N → Fin N → Prop)
+    (hrows : NativeClosureRows M rc x) :
+    NativeClosureRows (resetTail M K) (restrictRc K rc) (restrictX K x) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · change M.start.val < K ∧ M.start.val < K ∧ rc 0 M.start M.start
+    exact ⟨start_active M hn, start_active M hn, hrows.initial⟩
+  · intro i hi letter hl hnon a b p hr hd
+    rcases hr with ⟨ha, hb, hr⟩
+    have hd' : M.step a letter = p := by
+      simpa only [resetTail, if_pos ha] using hd
+    have hp : p.val < K := by
+      rw [← hd']
+      exact hn.step_closed a ha letter hl
+    exact ⟨hp, hb, hrows.input i hi letter hl hnon a b p hr hd'⟩
+  · intro i hi letter hl row hrow p b p' hx hd
+    rcases hx with ⟨hp, hb, hx⟩
+    have hd' : M.step b row.2 = p' := by
+      simpa only [resetTail, if_pos hb] using hd
+    have hp' : p'.val < K := by
+      rw [← hd']
+      exact hn.step_closed b hb row.2 (native_output_lt i letter hi hl row hrow)
+    exact ⟨hp, hp', hrows.edge i hi letter hl row hrow p b p' hx hd'⟩
+  · intro i hi z hz row hrow a b hr hf
+    rcases hr with ⟨ha, hb, hr⟩
+    have hf' : M.final a (slotCenter z) = true := by
+      simpa only [resetTail, if_pos ha] using hf
+    have hletters := native_finish_letters i z hi hz row hrow
+    have hout : (M.run b row.extra.toList).val < K :=
+      run_active M hn row.extra.toList hletters b hb
+    have result := hrows.terminal i hi z hz row hrow a b hr hf'
+    rw [run_reset_tail_valid M hn row.extra.toList hletters b hb]
+    simpa only [resetTail, if_pos hout] using result
+
+private theorem center_valid_of_mem (c : Option Nat) (hc : c ∈ centerSymbols) :
+    Encoding.CenterValid c := by
+  rcases List.mem_cons.mp hc with hc | hc
+  · subst c
+    trivial
+  · obtain ⟨v, hv, he⟩ := List.mem_map.mp hc
+    have hb := List.mem_range.mp hv
+    subst c
+    change 2 * v < 19 ∧ (2 * v) % 2 = 0
+    constructor <;> omega
+
+/-- This transports the existing arbitrary Boolean safety witness through
+the original checkSafetyRows predicate. It does not replace that checker
+with a new safety definition or reconstruct a witness from Safe. -/
+theorem safety_rows_reset_tail {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) (raw : Fin N → MonitorState → Bool)
+    (hrows : checkSafetyRows (booleanOfDFA M) raw = true) :
+    checkSafetyRows (booleanOfDFA (resetTail M K)) (restrictSafety K raw) = true := by
+  have old := hrows
+  simp only [checkSafetyRows, Bool.and_eq_true, and_assoc] at old
+  rcases old with ⟨hstart, htrans, hterminal⟩
+  unfold checkSafetyRows
+  apply Bool.and_eq_true_iff.mpr
+  refine ⟨Bool.and_eq_true_iff.mpr ⟨?_, ?_⟩, ?_⟩
+  · change (decide (M.start.val < K) && raw M.start .m0) = true
+    exact Bool.and_eq_true_iff.mpr ⟨by
+      simpa only [decide_eq_true_eq] using start_active M hn, hstart⟩
+  · apply List.all_eq_true.mpr
+    intro a hamem
+    apply List.all_eq_true.mpr
+    intro m hmmem
+    apply List.all_eq_true.mpr
+    intro q hqmem
+    split
+    · rename_i hallowed
+      apply List.all_eq_true.mpr
+      intro b hbmem
+      apply (boolImplies_iff _ _).mpr
+      intro hab
+      have parts := Bool.and_eq_true_iff.mp hab
+      have rawparts := Bool.and_eq_true_iff.mp parts.1
+      have ha : a.val < K := of_decide_eq_true rawparts.1
+      have hd : (resetTail M K).step a q.val = b := of_decide_eq_true parts.2
+      have hd' : M.step a q.val = b := by
+        simpa only [resetTail, if_pos ha] using hd
+      have hb : b.val < K := by
+        rw [← hd']
+        exact hn.step_closed a ha q.val q.isLt
+      have olda := List.all_eq_true.mp htrans a hamem
+      have oldm := List.all_eq_true.mp olda m hmmem
+      have oldq := List.all_eq_true.mp oldm q hqmem
+      simp only [hallowed, if_true] at oldq
+      have oldb := List.all_eq_true.mp oldq b hbmem
+      have hdBool : (booleanOfDFA M).d a q b = true := by
+        simpa only [booleanOfDFA, decide_eq_true_eq] using hd'
+      have result := (boolImplies_iff _ _).mp oldb
+        (Bool.and_eq_true_iff.mpr ⟨rawparts.2, hdBool⟩)
+      change (decide (b.val < K) && raw b (monitorStep m q.val)) = true
+      exact Bool.and_eq_true_iff.mpr ⟨by simp only [decide_eq_true_eq]; exact hb, result⟩
+    · rfl
+  · apply List.all_eq_true.mpr
+    intro a hamem
+    apply List.all_eq_true.mpr
+    intro m hmmem
+    apply List.all_eq_true.mpr
+    intro c hcmem
+    apply (boolImplies_iff _ _).mpr
+    intro hab
+    have parts := Bool.and_eq_true_iff.mp hab
+    have rawparts := Bool.and_eq_true_iff.mp parts.1
+    have ha : a.val < K := of_decide_eq_true rawparts.1
+    have olda := List.all_eq_true.mp hterminal a hamem
+    have oldm := List.all_eq_true.mp olda m hmmem
+    have oldc := List.all_eq_true.mp oldm c hcmem
+    have result := (boolImplies_iff _ _).mp oldc
+      (Bool.and_eq_true_iff.mpr ⟨rawparts.2, parts.2⟩)
+    have hc := center_valid_of_mem c hcmem
+    have he : (booleanOfDFA (resetTail M K)).toDFA.final a c =
+        (booleanOfDFA M).toDFA.final a c := by
+      rw [booleanOfDFA_final (resetTail M K) a c hc, booleanOfDFA_final M a c hc]
+      simp only [resetTail, if_pos ha]
+    rw [he]
+    exact result
+
+theorem restricted_witnesses_active {N K : Nat}
+    (rc : Nat → Fin N → Fin N → Prop)
+    (x : Nat → Nat → Fin N → Fin N → Prop)
+    (raw : Fin N → MonitorState → Bool) :
+    (∀ (i : Nat) (a b : Fin N), a.val < K → b.val < K →
+      (restrictRc K rc i a b ↔ rc i a b)) ∧
+    (∀ (i letter : Nat) (p b : Fin N), p.val < K → b.val < K →
+      (restrictX K x i letter p b ↔ x i letter p b)) ∧
+    (∀ (a : Fin N) (m : MonitorState), a.val < K → restrictSafety K raw a m = raw a m) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i a b ha hb
+    simp only [restrictRc, ha, hb, true_and]
+  · intro i letter p b hp hb
+    simp only [restrictX, hp, hb, true_and]
+  · intro a m ha
+    simp [restrictSafety, ha]
+
+theorem restricted_witnesses_inactive {N K : Nat}
+    (rc : Nat → Fin N → Fin N → Prop)
+    (x : Nat → Nat → Fin N → Fin N → Prop)
+    (raw : Fin N → MonitorState → Bool) :
+    (∀ (i : Nat) (a b : Fin N),
+      (K ≤ a.val ∨ K ≤ b.val) → ¬ restrictRc K rc i a b) ∧
+    (∀ (i letter : Nat) (p b : Fin N),
+      (K ≤ p.val ∨ K ≤ b.val) → ¬ restrictX K x i letter p b) ∧
+    (∀ (a : Fin N) (m : MonitorState), K ≤ a.val → restrictSafety K raw a m = false) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i a b hout hin
+    rcases hin with ⟨ha, hb, _⟩
+    omega
+  · intro i letter p b hout hin
+    rcases hin with ⟨hp, hb, _⟩
+    omega
+  · intro a m ha
+    have hn : ¬ a.val < K := by omega
+    simp [restrictSafety, hn]
+
+/-- Explicit witnesses for a future original native constructor: the same
+N and K, canonical inactive transition/final rows, original full closure,
+and the original four-state global safety checker. -/
+theorem native_auxiliary_witness_reset_tail {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K)
+    (rc : Nat → Fin N → Fin N → Prop)
+    (x : Nat → Nat → Fin N → Fin N → Prop)
+    (raw : Fin N → MonitorState → Bool)
+    (hclosure : NativeClosureRows M rc x)
+    (hsafety : checkSafetyRows (booleanOfDFA M) raw = true) :
+    CanonicalTail (resetTail M K) K ∧
+    NativeClosureRows (resetTail M K) (restrictRc K rc) (restrictX K x) ∧
+    checkSafetyRows (booleanOfDFA (resetTail M K)) (restrictSafety K raw) = true :=
+  ⟨reset_tail_canonical M K, native_rows_reset_tail M hn rc x hclosure,
+    safety_rows_reset_tail M hn raw hsafety⟩
+
+#print axioms native_rows_reset_tail
+#print axioms safety_rows_reset_tail
+#print axioms restricted_witnesses_active
+#print axioms restricted_witnesses_inactive
+#print axioms native_auxiliary_witness_reset_tail
+end Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.NativeWitness
