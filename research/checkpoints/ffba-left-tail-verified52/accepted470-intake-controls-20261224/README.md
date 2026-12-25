@@ -1,0 +1,9 @@
+# Exact470 original32 intake controls
+
+This frozen packet preserves the exact ordered461 prior pairs plus nine individual original Completion32 passes, with21 imported endpoint audits. The original33-module gate failed: three targets failed and21 were blocked. No accepted source or object was recompiled or replayed while preparing this packet.
+
+The adapter uses the single original archive17844436344,422200168bytes,SHA25677a40f93258641836a6eabc4003abbcb9719b5189186d9bd47cc28145e4bf236. All794 prior intake files remain byte-identical below prior461/. Actual metadata from the separately reviewed successful run51778085178 supplies4653 prior history pins and217 aliases. The complete176-source and23-controller publications remain original archive evidence. Six activation review records plus three later acceptance/custody records are explicitly supplemental Git evidence, never invented archive members.
+
+Author validation performed6703 cloud data checks plus255 known literal metadata-path checks. Twelve reuse functions are unchanged after cohort identifier substitution. The initial source assertion drafts, the detected core-schema mismatch, and the exact corrections are preserved under preparation_history/. No Python AST, adapter import, prepare, read_intake, compiler, checker, or numerical query ran locally. The first current runtime validation and full intake belong to the separately reviewed Completion33 hosted gate.
+
+The entire original32 archive was transferred to backing file_00000000aac891fb95569612c6d8c75d once. The hosted metadata recovery independently verified its full SHA; individual object members were not opened. Library promotion remains pending native materialization. Exact metadata source, output, terminal, and independent review records are retained here and in their immutable Git publications.
