@@ -1,0 +1,88 @@
+import P196Research13.BThirteenthFixedWordObstruction
+
+/-! Exact single nongrowth predecessor query for the complete width33
+coefficient word of the new thirteen-clock control. Reuse the accepted
+single-port inverse enumerator and its completeness theorem. Native pending. -/
+namespace P196Research13.BFourteenthFixedWordQuerySpec
+open DecimalDigits FoldedDecimal SevenColumnProjection
+open Agent107.FoldedTransducer
+open Direct196Overflow.DeltaOneTripleOverflow
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def targetHalf : List Nat := [5,14,3,13,7,11,7,9,10,1,0,2,1,9,4,18]
+def targetCenter : Nat := 14
+
+def inverseLayers : Nat → List FState
+  | 0 => [norm (initial 0)]
+  | i + 1 => (inverseLayers i).flatMap fun s =>
+      BThirteenthFixedWordObstruction.inverseStep s (targetHalf.getD i 0)
+
+theorem image_inner_mem (q : Nat → Nat) (ha : Admissible 33 q)
+    (hc : carry q 33 = 0)
+    (hp : wordPrefix (nextColumns q 33) 16 = targetHalf) :
+    norm (actualState 33 q 16) ∈ inverseLayers 16 := by
+  have hmem : ∀ i, i ≤ 16 →
+      norm (actualState 33 q i) ∈ inverseLayers i := by
+    intro i
+    induction i with
+    | zero =>
+        intro _
+        rw [actual_initial 33 q ha,hc]
+        simp only [inverseLayers,List.mem_singleton]
+    | succ i ih =>
+        intro hi
+        have hit : i < 33 / 2 := by omega
+        have ht := actual_transition 33 q ha i hit
+        have he : emit (actualState 33 q i) (q i)
+            (actualState 33 q (i + 1)).high = targetHalf.getD i 0 := by
+          exact (actual_emit 33 q ha i hit).trans
+            (Direct196Overflow.ZeroGapBWhole.prefix_value
+              (nextColumns q 33) 16 targetHalf hp i (by omega))
+        change norm (actualState 33 q (i + 1)) ∈
+          (inverseLayers i).flatMap
+            (fun s => BThirteenthFixedWordObstruction.inverseStep s (targetHalf.getD i 0))
+        exact List.mem_flatMap.mpr
+          ⟨norm (actualState 33 q i),ih (by omega),
+            BThirteenthFixedWordObstruction.inverse_step_complete _ _ _ _ ht he⟩
+  exact hmem 16 (by decide)
+
+def zeroInlet : FState := ⟨0,0,1,-1,true⟩
+def oneInlet : FState := ⟨0,1,1,-1,true⟩
+
+theorem inverse_sixteen_exact : inverseLayers 16 = [zeroInlet,oneInlet] := by
+  decide +kernel
+
+/-- The original terminal predicate retains evenness of the source centre.
+Only the one-inlet branch closes, at source centre16. -/
+theorem terminal_options_exact :
+    (∀ c : Fin 19, ([],some 14) ∉ finishLayer zeroInlet [] (some c.val)) ∧
+    (∀ c : Fin 19, ([],some 14) ∈ finishLayer oneInlet [] (some c.val) ↔ c.val = 16) := by
+  decide +kernel
+
+theorem source_center_forced (q : Nat → Nat) (ha : Admissible 33 q)
+    (hc : carry q 33 = 0)
+    (hp : wordPrefix (nextColumns q 33) 16 = targetHalf)
+    (hcenter : nextColumns q 33 16 = 14) : q 16 = 16 := by
+  have hs := image_inner_mem q ha hc hp
+  rw [inverse_sixteen_exact] at hs
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hs
+  have ht := exported_odd_nongrowth_tail 16 q (fun _ => 14) ha hc hcenter
+  have hm := finishLayer_complete [] (actualState 33 q 16)
+    (some (q 16)) [] (some 14) ht
+  have hb : q 16 < 19 := by
+    have h := ha.2.2.1 16 (by decide)
+    omega
+  rcases hs with hzero | hone
+  · rw [hzero] at hm
+    exact False.elim (terminal_options_exact.1 ⟨q 16,hb⟩ hm)
+  · rw [hone] at hm
+    exact (terminal_options_exact.2 ⟨q 16,hb⟩).mp hm
+
+#print axioms image_inner_mem
+#print axioms inverse_sixteen_exact
+#print axioms terminal_options_exact
+#print axioms source_center_forced
+end P196Research13.BFourteenthFixedWordQuerySpec

@@ -1,0 +1,102 @@
+name: Serotine13 backward boundary two-proof repair
+
+on:
+  push:
+    branches:
+      - research/serotine13-nonfull-b-verify-20261224
+    paths:
+      - research/checkpoints/serotine13-nonfull-b-20261224/backward_boundary_repair_v2/**
+      - .github/workflows/serotine13-backward-boundary-repair-v2.yml
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: serotine13-backward-boundary-repair-v2-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  backward-boundary-repair-v2:
+    if: github.ref == 'refs/heads/research/serotine13-nonfull-b-verify-20261224'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out the coordinated source revision
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Materialize the exact reviewed packet
+        env:
+          GATE_ARCHIVE: research/checkpoints/serotine13-nonfull-b-20261224/backward_boundary_repair_v2/packet.tar.gz
+          GATE_PACKET: ${{ runner.temp }}/p196-backward-boundary-repair-v2-packet
+          GATE_EVIDENCE: ${{ runner.temp }}/p196-backward-boundary-repair-v2-evidence
+        run: |
+          python3 - <<'PY_PACKET'
+          import hashlib, json, os, tarfile
+          from pathlib import Path, PurePosixPath
+          archive = Path(os.environ['GATE_ARCHIVE'])
+          packet = Path(os.environ['GATE_PACKET'])
+          evidence = Path(os.environ['GATE_EVIDENCE'])
+          evidence.mkdir(parents=True, exist_ok=True)
+          receipt = {'status': 'PREPARING', 'expected_archive_sha256': 'bec754201a0382c758ed7160b6140f033e39ef0001bf47306128f7665f2bcb11',
+                     'expected_manifest_sha256': 'a1ff32631684a589dcee82306bef7712ae771b56d474828173ef4418be844833', 'native_processes_started': 0}
+          def save():
+              (evidence / 'packet_intake.json').write_text(json.dumps(receipt, indent=2) + '\n')
+          def require(test, message):
+              if not test:
+                  raise ValueError(message)
+          save()
+          try:
+              require(archive.stat().st_size == 1461585, 'exact packet byte count')
+              receipt['archive_sha256'] = hashlib.sha256(archive.read_bytes()).hexdigest()
+              require(receipt['archive_sha256'] == receipt['expected_archive_sha256'], 'exact packet digest')
+              packet.mkdir(parents=True, exist_ok=False)
+              with tarfile.open(archive, 'r:gz') as incoming:
+                  members = incoming.getmembers()
+                  require(len(members) == len({m.name for m in members}), 'unique archive names')
+                  for member in members:
+                      path = PurePosixPath(member.name)
+                      require(member.isfile() and not path.is_absolute() and '..' not in path.parts
+                              and '\\' not in member.name, 'regular relative archive entries')
+                      target = packet / Path(*path.parts)
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      stream = incoming.extractfile(member)
+                      require(stream is not None, 'complete archive file')
+                      target.write_bytes(stream.read())
+              manifest_file = packet / 'MANIFEST.json'
+              require(hashlib.sha256(manifest_file.read_bytes()).hexdigest() ==
+                      receipt['expected_manifest_sha256'], 'exact packet manifest')
+              manifest = json.loads(manifest_file.read_text())
+              require({m.name for m in members} == {r['path'] for r in manifest['files']} | {'MANIFEST.json'},
+                      'manifest covers every packet member')
+              for row in manifest['files']:
+                  data = (packet / row['path']).read_bytes()
+                  require(len(data) == row['bytes'] and hashlib.sha256(data).hexdigest() == row['sha256'],
+                          'frozen packet member: ' + row['path'])
+              receipt.update(status='EXACT_REVIEWED_PACKET_MATERIALIZED', member_count=len(members))
+              save()
+          except Exception as exc:
+              receipt.update(status='FAILED', error=type(exc).__name__ + ': ' + str(exc))
+              save()
+              raise
+          PY_PACKET
+      - name: Verify fifteen new modules 和 35 public endpoints
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GATE_PACKET: ${{ runner.temp }}/p196-backward-boundary-repair-v2-packet
+          GATE_WORK: ${{ runner.temp }}/p196-backward-boundary-repair-v2-work
+          GATE_EVIDENCE: ${{ runner.temp }}/p196-backward-boundary-repair-v2-evidence
+        run: |
+          python3 "$GATE_PACKET/runner.py" \
+            --pins "$GATE_PACKET/pins.json" \
+            --work "$GATE_WORK" \
+            --output "$GATE_EVIDENCE"
+      - name: Preserve actual evidence even after failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-serotine13-backward-boundary-repair-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-backward-boundary-repair-v2-evidence
+          if-no-files-found: error
+          retention-days: 30

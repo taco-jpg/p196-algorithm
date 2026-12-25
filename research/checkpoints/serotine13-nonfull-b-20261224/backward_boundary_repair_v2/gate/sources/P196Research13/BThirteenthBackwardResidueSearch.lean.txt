@@ -1,0 +1,55 @@
+import P196Research13.BThirteenthActualZeroWord
+import P196Research13.BThirteenthBackwardResidue
+
+/-! Complete residue-labelled inverse enumeration for the exact physical
+zero path. The source word is shared with the canonical numeral. No finite
+closure, saved-data completeness, or original196 exclusion is asserted.
+Native verification pending. -/
+namespace P196Research13.BThirteenthBackwardResidueSearch
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open Agent107.FoldedTransducer
+open Direct196Overflow.DeltaOneTripleOverflow
+open P196Research13.BTwelfthResidueSignature
+open P196Research13.BThirteenthBackwardZero
+open P196Research13.BThirteenthZeroWord
+open P196Research13.BThirteenthBackwardResidue
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+def backwardResidues : Nat → List State → Nat → List (List State × Nat)
+  | 0,ts,r => [(ts,r)]
+  | n + 1,ts,r => (backwardResidues n ts r).flatMap fun v =>
+      (inverseFeed v.1 0).map fun w => (w.2,residueStep v.2 w.1)
+
+/-- Reversing a labelled physical path retains its complete ordered residue. -/
+theorem inverse_residue_word_complete
+    (xs : List Nat) (ss ts : List State) (r : Nat)
+    (hp : BoundedZeroWordPath xs ss ts) :
+    (ss.map norm,rewindResidue xs r) ∈
+      backwardResidues xs.length (ts.map norm) r := by
+  induction hp with
+  | refl ss =>
+      simp only [List.length_nil,backwardResidues,rewindResidue,
+        List.foldr_nil,List.mem_singleton]
+  | @step a xs ss us ts hb hs hp ih =>
+      simp only [List.length_cons,backwardResidues,List.mem_flatMap,List.mem_map]
+      exact ⟨(us.map norm,rewindResidue xs r),ih,
+        (a,ss.map norm),inverse_feed_complete ss us a 0 hb hs,rfl⟩
+
+/-- The exact same suffix word supplies both physical and arithmetic data. -/
+theorem actual_late_residue_path_entry
+    (t h : Nat) (d : Nat → Nat) (xs : List Nat) (ss ts : List State)
+    (ht : 6 ≤ t) (hcan : Canonical (orbit 196 t) d (2 * h + 1))
+    (hprefix : wordPrefix (columnSum d (2 * h + 1)) h = [5,14] ++ xs)
+    (hp : BoundedZeroWordPath xs ss ts) :
+    (ss.map norm,2) ∈
+      backwardResidues xs.length (ts.map norm) ((11 - d h) % 11) := by
+  have hv := inverse_residue_word_complete xs ss ts ((11 - d h) % 11) hp
+  rw [actual_late_ordinary_rewind t h d xs ht hcan hprefix] at hv
+  exact hv
+
+#print axioms inverse_residue_word_complete
+#print axioms actual_late_residue_path_entry
+end P196Research13.BThirteenthBackwardResidueSearch

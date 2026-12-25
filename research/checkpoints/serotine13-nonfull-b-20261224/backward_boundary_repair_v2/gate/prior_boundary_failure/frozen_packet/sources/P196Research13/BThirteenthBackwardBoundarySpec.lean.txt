@@ -1,0 +1,137 @@
+import DeltaOneTripleOverflowDefs
+
+/-! Exact finite centre-boundary domains for the thirteen-row ordinary clock.
+The backward list is a semantic specification; the accompanying computation
+stores a layered DAG instead of materializing all state-vector paths.
+No reachability from196 or complete forward-graph exclusion is asserted. -/
+namespace P196Research13.BThirteenthBackwardBoundary
+open Agent107.FoldedTransducer
+open Direct196Overflow.DeltaOneTripleOverflow
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+abbrev Tail := List Nat × Option Nat
+structure RowType where
+  overflow : Nat
+  pairs : Nat
+  odd : Bool
+  deriving DecidableEq
+
+def rowTypes13 : List RowType :=
+  [⟨0,0,true⟩,⟨1,0,true⟩,⟨0,1,false⟩,⟨0,1,false⟩,
+   ⟨1,1,false⟩,⟨0,1,true⟩,⟨0,1,true⟩,⟨0,1,true⟩,
+   ⟨1,1,true⟩,⟨1,2,false⟩,⟨0,2,true⟩,⟨0,2,true⟩,⟨0,2,true⟩]
+
+def delays (h : Nat) : List Int :=
+  if h = 0 then [-1] else (List.range 10).map Int.ofNat
+def portStates (h : Nat) : List State :=
+  (List.range 2).flatMap fun lo => (List.range 2).flatMap fun hi =>
+    (delays h).map fun d => ⟨h,lo,hi,d,true⟩
+def boundedWords : Nat → List (List Nat)
+  | 0 => [[]]
+  | k + 1 => (List.range 19).flatMap fun a =>
+      (boundedWords k).map fun xs => a :: xs
+def centres (odd : Bool) : List (Option Nat) :=
+  if odd then (List.range 10).map (fun d => some (2*d)) else [none]
+def tailInputs (k : Nat) (odd : Bool) : List Tail :=
+  (boundedWords k).flatMap fun xs => (centres odd).map fun c => (xs,c)
+def boundaryEdges (ty : RowType) : List (State × Tail × Tail) :=
+  (portStates ty.overflow).flatMap fun s =>
+    (tailInputs ty.pairs ty.odd).flatMap fun x =>
+      (finishLayer s x.1 x.2).map fun y => (s,x,y)
+def incoming (ty : RowType) (y : Tail) : List (State × Tail) :=
+  (boundaryEdges ty).filterMap fun e =>
+    if e.2.2 = y then some (e.1,e.2.1) else none
+def backwardPaths : List RowType → Tail → List (List State × Tail)
+  | [],y => [([],y)]
+  | ty :: tys,y => (backwardPaths tys y).flatMap fun v =>
+      (incoming ty v.2).map fun w => (w.1 :: v.1,w.2)
+
+inductive TypedFlush : List RowType → List State → Tail → Tail → Prop
+  | nil (x : Tail) : TypedFlush [] [] x x
+  | cons {ty : RowType} {tys : List RowType} {s : State} {ss : List State}
+      {x mid y : Tail}
+      (hs : norm s ∈ portStates ty.overflow)
+      (hi : x ∈ tailInputs ty.pairs ty.odd)
+      (ht : PhysicalTail s x.1 x.2 mid.1 mid.2)
+      (hf : TypedFlush tys ss mid y) : TypedFlush (ty :: tys) (s :: ss) x y
+
+theorem bounded_port_mem (s : State) (h : Nat)
+    (hh : s.overflow = h) (hl : s.low ≤ 1) (hr : s.high ≤ 1)
+    (hd : if h = 0 then s.delay = -1 else 0 ≤ s.delay ∧ s.delay < 10) :
+    norm s ∈ portStates h := by
+  have hm : s.delay ∈ delays h := by
+    by_cases hz : h = 0
+    · simpa only [delays,if_pos hz,List.mem_singleton] using hd
+    · have hb : 0 ≤ s.delay ∧ s.delay < 10 := by simpa only [if_neg hz] using hd
+      simp only [delays,if_neg hz,List.mem_map]
+      refine ⟨s.delay.toNat,List.mem_range.mpr (by omega),?_⟩
+      omega
+  simp only [portStates,List.mem_flatMap,List.mem_map]
+  refine ⟨s.low,List.mem_range.mpr (by omega),s.high,
+    List.mem_range.mpr (by omega),s.delay,hm,?_⟩
+  cases s
+  simp_all only [norm]
+
+theorem bounded_words_mem : ∀ (xs : List Nat),
+    (∀ a, a ∈ xs → a ≤ 18) → xs ∈ boundedWords xs.length
+  | [],_ => by simp only [List.length_nil,boundedWords,List.mem_singleton]
+  | a :: xs,h => by
+      simp only [List.length_cons,boundedWords,List.mem_flatMap,List.mem_map]
+      refine ⟨a,List.mem_range.mpr (by have := h a (by simp); omega),
+        xs,bounded_words_mem xs (fun b hb => h b (by simp [hb])),rfl⟩
+
+theorem odd_tail_mem (xs : List Nat) (d : Nat)
+    (hx : ∀ a, a ∈ xs → a ≤ 18) (hd : d < 10) :
+    (xs,some (2*d)) ∈ tailInputs xs.length true := by
+  simp only [tailInputs,List.mem_flatMap,List.mem_map]
+  refine ⟨xs,bounded_words_mem xs hx,some (2*d),?_,rfl⟩
+  change some (2*d) ∈ (List.range 10).map (fun e => some (2*e))
+  exact List.mem_map.mpr ⟨d,List.mem_range.mpr hd,rfl⟩
+
+theorem even_tail_mem (xs : List Nat)
+    (hx : ∀ a, a ∈ xs → a ≤ 18) :
+    (xs,none) ∈ tailInputs xs.length false := by
+  simp only [tailInputs,List.mem_flatMap,List.mem_map]
+  refine ⟨xs,bounded_words_mem xs hx,none,?_,rfl⟩
+  simp [centres]
+
+theorem incoming_physical_complete (ty : RowType) (s : State) (x y : Tail)
+    (hs : norm s ∈ portStates ty.overflow)
+    (hi : x ∈ tailInputs ty.pairs ty.odd)
+    (ht : PhysicalTail s x.1 x.2 y.1 y.2) :
+    (norm s,x) ∈ incoming ty y := by
+  apply List.mem_filterMap.mpr
+  refine ⟨(norm s,x,y),?_,?_⟩
+  · simp only [boundaryEdges,List.mem_flatMap,List.mem_map]
+    exact ⟨norm s,hs,x,hi,y,finishLayer_complete x.1 s x.2 y.1 y.2 ht,rfl⟩
+  · simp only [if_pos rfl]
+
+theorem typed_flush_physical {tys : List RowType} {ss : List State}
+    {x y : Tail} (h : TypedFlush tys ss x y) :
+    PhysicalFlush ss x.1 x.2 y.1 y.2 := by
+  induction h with
+  | nil => exact ⟨rfl,rfl⟩
+  | @cons ty tys s ss x mid y hs hi ht hf ih =>
+      exact ⟨mid.1,mid.2,ht,ih⟩
+
+theorem typed_flush_backward_complete {tys : List RowType} {ss : List State}
+    {x y : Tail} (h : TypedFlush tys ss x y) :
+    (ss.map norm,x) ∈ backwardPaths tys y := by
+  induction h with
+  | nil => simp only [List.map_nil,backwardPaths,List.mem_singleton]
+  | @cons ty tys s ss x mid y hs hi ht hf ih =>
+      simp only [List.map_cons,backwardPaths,List.mem_flatMap,List.mem_map]
+      exact ⟨(ss.map norm,mid),ih,(norm s,x),
+        incoming_physical_complete ty s x mid hs hi ht,rfl⟩
+
+#print axioms bounded_port_mem
+#print axioms bounded_words_mem
+#print axioms odd_tail_mem
+#print axioms even_tail_mem
+#print axioms incoming_physical_complete
+#print axioms typed_flush_physical
+#print axioms typed_flush_backward_complete
+end P196Research13.BThirteenthBackwardBoundary

@@ -1,0 +1,83 @@
+import DeltaOneTripleOverflowDefs
+
+/-! Four paired columns exclude the original eleven-transition carry clock
+10100011000 with original source prefixes [14,1,8], [14,1,17], [14,10,8], [14,10,17] and target
+prefix [11,11,0,0]. The enumerator uses the already verified physical feed.
+Its closed four-step calculation is checked by the Lean kernel.
+
+Pending source: no compilation or replay result is asserted by this file.
+-/
+namespace P196Research13.BEleventhGrowthPrefix
+
+open Agent107.FoldedTransducer
+open Direct196Overflow.DeltaOneTripleOverflow
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+def clock11 : List Nat := [1,0,1,0,0,0,1,1,0,0,0]
+
+def overflow11 (j : Nat) : Nat :=
+  if j = 0 ∨ j = 2 ∨ j = 6 ∨ j = 7 then 1 else 0
+
+def initial11 : Node := ⟨clock11.map initial,0⟩
+
+def source11Prefixes : List (List Nat) :=
+  [[14,1,8],[14,1,17],[14,10,8],[14,10,17]]
+
+def inputs11 (g : Nat) : List Nat :=
+  if g = 0 then [14] else if g = 1 then [1,10]
+  else if g = 2 then [8,17] else List.range 19
+
+def next11 (s : Node) : List Node :=
+  (inputs11 s.grammar).flatMap fun a => (feed s.ports a).filterMap fun v =>
+    (nextG s.grammar v.1).bind fun g =>
+      if g = 8 then none else some ⟨v.2,g⟩
+
+theorem next11_complete (s t : Node) (a y : Nat)
+    (hi : a ∈ inputs11 s.grammar)
+    (hs : PhysicalStep s.ports a t.ports y)
+    (hg : nextG s.grammar y = some t.grammar) (ht : t.grammar ≠ 8) :
+    normalize t ∈ next11 (normalize s) := by
+  apply List.mem_flatMap.mpr
+  refine ⟨a,hi,?_⟩
+  apply List.mem_filterMap.mpr
+  refine ⟨(y,t.ports.map norm),feed_complete _ _ _ _ hs,?_⟩
+  change (nextG s.grammar y).bind _ = some (normalize t)
+  simp only [hg,Option.bind,if_neg ht,normalize]
+
+inductive Reach11 : Nat → Node → Prop where
+  | start : Reach11 0 initial11
+  | step {n : Nat} {s t : Node} {a y : Nat} :
+      Reach11 n s → a ∈ inputs11 s.grammar →
+      PhysicalStep s.ports a t.ports y →
+      nextG s.grammar y = some t.grammar → t.grammar ≠ 8 →
+      Reach11 (n + 1) t
+
+def layers11 : Nat → List Node
+  | 0 => [normalize initial11]
+  | n + 1 => (layers11 n).flatMap next11
+
+theorem reach11_mem (n : Nat) (s : Node) (hr : Reach11 n s) :
+    normalize s ∈ layers11 n := by
+  induction hr with
+  | start => simp only [layers11,List.mem_singleton]
+  | @step n s t a y hr hi hs hg ht ih =>
+      change normalize t ∈ (layers11 n).flatMap next11
+      exact List.mem_flatMap.mpr
+        ⟨normalize s,ih,next11_complete s t a y hi hs hg ht⟩
+
+theorem layer_four_empty : layers11 4 = [] := by
+  decide +kernel
+
+theorem no_four_steps (s : Node) (hr : Reach11 4 s) : False := by
+  simpa [layer_four_empty] using (reach11_mem 4 s hr)
+
+#print axioms next11_complete
+#print axioms reach11_mem
+#print axioms layer_four_empty
+#print axioms no_four_steps
+
+end P196Research13.BEleventhGrowthPrefix

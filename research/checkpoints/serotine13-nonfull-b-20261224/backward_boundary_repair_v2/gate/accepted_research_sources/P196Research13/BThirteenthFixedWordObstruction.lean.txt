@@ -1,0 +1,119 @@
+import DeltaOneTripleOverflowActual
+
+/-! Exact one-row obstruction for the complete m14 control's source word.
+This module tests one original nongrowth port over the fixed sixteen paired
+columns and the same central coefficient10. It does not expand the twelve-row
+product. All transducer completeness and actual-history semantics are reused.
+The finite statements and consumers are pending native verification. -/
+namespace P196Research13.BThirteenthFixedWordObstruction
+
+open DecimalDigits FoldedDecimal SevenColumnProjection
+open Agent107.FoldedTransducer
+open Direct196Overflow.DeltaOneTripleOverflow
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def targetHalf : List Nat := [11,8,8,6,7,2,16,9,0,3,0,4,2,9,0,8]
+
+def inverseStep (s : FState) (y : Nat) : List FState :=
+  (List.range 19).flatMap fun a =>
+    (nexts s a).filterMap fun v => if v.1 = y then some v.2 else none
+
+/-- Reuse the accepted original-transition enumerator; only the prescribed
+output filter is new. Normalization changes only the started flag. -/
+theorem inverse_step_complete (s t : FState) (a y : Nat)
+    (ht : Transition s a t) (he : emit s a t.high = y) :
+    norm t ∈ inverseStep (norm s) y := by
+  apply List.mem_flatMap.mpr
+  refine ⟨a,List.mem_range.mpr (by have := ht.1; omega),?_⟩
+  apply List.mem_filterMap.mpr
+  have hn := nexts_complete s t a ht
+  rw [he] at hn
+  exact ⟨(y,norm t),hn,by simp⟩
+
+def inverseLayers : Nat → List FState
+  | 0 => [norm (initial 0)]
+  | i + 1 => (inverseLayers i).flatMap fun s =>
+      inverseStep s (targetHalf.getD i 0)
+
+def finalState : FState := ⟨0,0,1,-1,true⟩
+
+/-- The entire fixed-word inverse has one final state. -/
+theorem inverse_sixteen_exact : inverseLayers 16 = [finalState] := by
+  decide +kernel
+
+/-- No bounded source centre, hence no admissible even source centre, has
+the required output coefficient10 at this exact final state. -/
+theorem no_terminal_match : ∀ c : Fin 19,
+    ([],some 10) ∉ finishLayer finalState [] (some c.val) := by
+  decide +kernel
+
+/-- The original same source is forced into the computed final state. -/
+theorem forced_inner_state (q : Nat → Nat) (ha : Admissible 33 q)
+    (hc : carry q 33 = 0)
+    (hp : wordPrefix (nextColumns q 33) 16 = targetHalf) :
+    norm (actualState 33 q 16) = finalState := by
+  have hmem : ∀ i, i ≤ 16 →
+      norm (actualState 33 q i) ∈ inverseLayers i := by
+    intro i
+    induction i with
+    | zero =>
+        intro _
+        rw [actual_initial 33 q ha,hc]
+        simp only [inverseLayers,List.mem_singleton]
+    | succ i ih =>
+        intro hi
+        have hit : i < 33 / 2 := by omega
+        have ht := actual_transition 33 q ha i hit
+        have he : emit (actualState 33 q i) (q i)
+            (actualState 33 q (i + 1)).high = targetHalf.getD i 0 := by
+          exact (actual_emit 33 q ha i hit).trans
+            (Direct196Overflow.ZeroGapBWhole.prefix_value
+              (nextColumns q 33) 16 targetHalf hp i (by omega))
+        change norm (actualState 33 q (i + 1)) ∈
+          (inverseLayers i).flatMap
+            (fun s => inverseStep s (targetHalf.getD i 0))
+        exact List.mem_flatMap.mpr
+          ⟨norm (actualState 33 q i),ih (by omega),
+            inverse_step_complete _ _ _ _ ht he⟩
+  have h := hmem 16 (by decide)
+  rw [inverse_sixteen_exact] at h
+  exact List.mem_singleton.mp h
+
+/-- No admissible original width33 nongrowth source can have this same
+sixteen-column image and central coefficient10. The complete source is
+retained throughout; no independent prefix completion is selected. -/
+theorem no_admissible_nongrowth_predecessor
+    (q : Nat → Nat) (ha : Admissible 33 q) (hc : carry q 33 = 0)
+    (hp : wordPrefix (nextColumns q 33) 16 = targetHalf)
+    (hcenter : nextColumns q 33 16 = 10) : False := by
+  have hs := forced_inner_state q ha hc hp
+  have ht := exported_odd_nongrowth_tail 16 q (fun _ => 10) ha hc hcenter
+  have hm := finishLayer_complete [] (actualState 33 q 16)
+    (some (q 16)) [] (some 10) ht
+  rw [hs] at hm
+  have hb : q 16 < 19 := by
+    have h := ha.2.2.1 16 (by decide)
+    omega
+  exact no_terminal_match ⟨q 16,hb⟩ hm
+
+/-- Canonical-number consumer of the same fixed-word obstruction. -/
+theorem no_canonical_nongrowth_predecessor
+    (n : Nat) (d : Nat → Nat) (hcan : Canonical n d 33)
+    (hc : carry (columnSum d 33) 33 = 0)
+    (hp : wordPrefix (nextColumns (columnSum d 33) 33) 16 = targetHalf)
+    (hcenter : nextColumns (columnSum d 33) 33 16 = 10) : False := by
+  exact no_admissible_nongrowth_predecessor (columnSum d 33)
+    (NormalizationBridge.canonical_admissible n d 33 hcan) hc hp hcenter
+
+#print axioms inverse_step_complete
+#print axioms inverse_sixteen_exact
+#print axioms no_terminal_match
+#print axioms forced_inner_state
+#print axioms no_admissible_nongrowth_predecessor
+#print axioms no_canonical_nongrowth_predecessor
+
+end P196Research13.BThirteenthFixedWordObstruction

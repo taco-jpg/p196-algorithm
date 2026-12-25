@@ -1,0 +1,181 @@
+import P196Research13.BDeltaOneFullWord
+
+/-! SOURCE-ONLY exact ordinary-number family for the nonfull B branch
+at width2m+9. The accepted short-block value formulas are reused unchanged.
+The current number is recovered from the SAME actual predecessor at time
+t-1, whose complete coefficient word is proved in this module's dependency. -/
+namespace P196Research13.BDeltaOneExactValue
+
+open Direct196Overflow Lychrel196 DecimalDigits FoldedDecimal
+open SevenColumnProjection ZeroGapBValue
+
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem wordValue_append (u v : List Nat) :
+    wordValue (u ++ v) = wordValue u + 10 ^ u.length * wordValue v := by
+  induction u with
+  | nil =>
+      change wordValue v = 0 + 10 ^ 0 * wordValue v
+      simp
+  | cons a u ih =>
+      rw [List.cons_append,wordValue_cons,ih,wordValue_cons,
+        List.length_cons,Nat.pow_succ]
+      simp only [Nat.mul_add,Nat.add_assoc,Nat.mul_assoc,
+        Nat.mul_comm,Nat.mul_left_comm]
+
+theorem wordValue_prefix (q : Nat → Nat) (r : Nat) :
+    wordValue (wordPrefix q r) = value q r := by
+  unfold wordValue
+  rw [prefix_length]
+  exact value_congr (fun i => (wordPrefix q r).getD i 0) q r
+    (fun i hi =>
+      (ZeroGapBWhole.prefix_value q r (wordPrefix q r) rfl i hi).symm)
+
+theorem padded_wordValue (w : List Nat) :
+    wordValue (w ++ [0] ++ w) = wordValue w * (10 ^ (w.length + 1) + 1) := by
+  rw [List.append_assoc,wordValue_append,List.cons_append,List.nil_append,
+    wordValue_cons,Nat.zero_add]
+  rw [Nat.pow_succ]
+  simp only [Nat.mul_add,Nat.mul_one,Nat.mul_assoc,
+    Nat.mul_comm,Nat.mul_left_comm,Nat.add_comm]
+  rw [Nat.add_mul,Nat.one_mul,Nat.mul_assoc]
+
+/-- Apply the accepted value ofS only after recovering its complete
+two-copy word, including the original zero centre. -/
+theorem source_full_value (q : Nat → Nat) (m : Nat)
+    (hp : wordPrefix q (m + 4) = ZeroGapB.source m)
+    (hfull : wordPrefix q (2 * m + 9) =
+      ZeroGapB.source m ++ [0] ++ ZeroGapB.source m) :
+    value q (2 * m + 9) =
+      (66 * 10 ^ (m + 2) + 55) * (10 ^ (m + 5) + 1) := by
+  have hs : wordValue (ZeroGapB.source m) = 66 * 10 ^ (m + 2) + 55 := by
+    rw [← hp,wordValue_prefix]
+    exact ZeroGapBValue.source_value q m hp
+  calc
+    value q (2 * m + 9) = wordValue (wordPrefix q (2 * m + 9)) :=
+      (wordValue_prefix q (2 * m + 9)).symm
+    _ = wordValue (ZeroGapB.source m ++ [0] ++ ZeroGapB.source m) := by rw [hfull]
+    _ = wordValue (ZeroGapB.source m) *
+        (10 ^ ((ZeroGapB.source m).length + 1) + 1) :=
+      padded_wordValue (ZeroGapB.source m)
+    _ = (66 * 10 ^ (m + 2) + 55) * (10 ^ (m + 5) + 1) := by
+      rw [hs,BDeltaOneFullWord.source_length,show m + 4 + 1 = m + 5 by omega]
+
+theorem target_full_value (q : Nat → Nat) (m : Nat)
+    (hp : wordPrefix q (m + 4) = ZeroGapB.target m 11)
+    (hfull : wordPrefix q (2 * m + 9) =
+      ZeroGapB.target m 11 ++ [0] ++ ZeroGapB.target m 11) :
+    value q (2 * m + 9) =
+      121 * (10 ^ (m + 2) + 1) * (10 ^ (m + 5) + 1) := by
+  have hs : wordValue (ZeroGapB.target m 11) = 121 * (10 ^ (m + 2) + 1) := by
+    rw [← hp,wordValue_prefix]
+    exact ZeroGapBValue.target_value q m hp
+  calc
+    value q (2 * m + 9) = wordValue (wordPrefix q (2 * m + 9)) :=
+      (wordValue_prefix q (2 * m + 9)).symm
+    _ = wordValue (ZeroGapB.target m 11 ++ [0] ++ ZeroGapB.target m 11) := by
+      rw [hfull]
+    _ = wordValue (ZeroGapB.target m 11) *
+        (10 ^ ((ZeroGapB.target m 11).length + 1) + 1) :=
+      padded_wordValue (ZeroGapB.target m 11)
+    _ = 121 * (10 ^ (m + 2) + 1) * (10 ^ (m + 5) + 1) := by
+      rw [hs,BDeltaOneFullWord.target_length,show m + 4 + 1 = m + 5 by omega]
+
+private theorem canonical_successor_columns (u K L : Nat) (e d : Nat → Nat)
+    (he : Canonical (orbit 196 u) e K)
+    (hd : Canonical (orbit 196 (u + 1)) d L) :
+    ∀ i, i < L →
+      nextColumns (columnSum e K) K i = columnSum d L i := by
+  obtain ⟨f,hnext,hrep⟩ :=
+    representation_next (orbit 196 u) e (columnSum e K) K he (fun _ _ => rfl)
+  change Canonical (orbit 196 (u + 1)) f
+    (nextWidth (columnSum e K) K) at hnext
+  obtain ⟨hW,hdigits⟩ := SevenColumnKernel.PalindromeBridge.canonical_unique hnext hd
+  rw [hW] at hrep hdigits
+  intro i hi
+  rw [← hrep i hi]
+  simp only [columnSum,reflected]
+  rw [hdigits i hi,hdigits (L - 1 - i) (by omega)]
+
+/-- Both complete coefficient words are attached to their original
+canonical ordinary196 rows. The complete predecessor-to-current join
+is returned alongside the recovered words. -/
+theorem actual196_delta_one_full_words (t m : Nat) (d : Nat → Nat)
+    (ht : 0 < t)
+    (hcan : Canonical (orbit 196 t) d (2 * m + 9))
+    (hp : wordPrefix (columnSum d (2 * m + 9)) (m + 4) = ZeroGapB.target m 11)
+    (hc : DecimalDigits.carry (columnSum d (2 * m + 9)) (2 * m + 9) = 1)
+    (hpal : Palindrome (orbit 196 (t + 1))) :
+    ∃ e : Nat → Nat,
+      Canonical (orbit 196 (t - 1)) e (2 * m + 9) ∧
+      DecimalDigits.carry (columnSum e (2 * m + 9)) (2 * m + 9) = 0 ∧
+      wordPrefix (columnSum e (2 * m + 9)) (m + 4) = ZeroGapB.source m ∧
+      wordPrefix (columnSum e (2 * m + 9)) (2 * m + 9) =
+        ZeroGapB.source m ++ [0] ++ ZeroGapB.source m ∧
+      (∀ i, i < 2 * m + 9 →
+        nextColumns (columnSum e (2 * m + 9)) (2 * m + 9) i =
+          columnSum d (2 * m + 9) i) ∧
+      wordPrefix (columnSum d (2 * m + 9)) (2 * m + 9) =
+        ZeroGapB.target m 11 ++ [0] ++ ZeroGapB.target m 11 := by
+  have ha := NormalizationBridge.canonical_admissible _ _ _ hcan
+  have hstep : Palindrome (step (value d (2 * m + 9))) := by
+    simpa only [hcan.2.2.2] using hpal
+  have hbinary := (step_palindrome_iff_overflow d (2 * m + 9) hcan.1
+    hcan.2.1 hcan.2.2.1 hc).mp hstep
+  have hbCentre := hbinary.2 (m + 4) (by omega)
+  have heven := ha.2.2.2.2 (m + 4) (by omega) (by omega)
+  have hz : columnSum d (2 * m + 9) (m + 4) = 0 := by omega
+  obtain ⟨_,e,he,hce,hpe,_⟩ :=
+    ZeroGap196.previous_B_prefix t (2 * m + 9) m 11 d ht hcan
+      (Or.inr rfl) (by omega) hp
+  have hcols := canonical_successor_columns (t - 1) (2 * m + 9) (2 * m + 9)
+    e d he (by simpa only [show t - 1 + 1 = t by omega] using hcan)
+  have hlast : columnSum d (2 * m + 9) (m + 3) = 11 :=
+    (ZeroGapBWhole.prefix_value (columnSum d (2 * m + 9)) (m + 4)
+      (ZeroGapB.target m 11) hp (m + 3) (by omega)).trans
+        (BDeltaOneFullWord.target_last m)
+  have hfullPrevious := BDeltaOneFullWord.source_full_word
+    (columnSum e (2 * m + 9)) m
+    (NormalizationBridge.canonical_admissible _ _ _ he) hce hpe
+    ((hcols (m + 3) (by omega)).trans hlast)
+    ((hcols (m + 4) (by omega)).trans hz)
+  have hfullCurrent := BDeltaOneFullWord.target_full_word
+    (columnSum d (2 * m + 9)) m ha hp hz
+  exact ⟨e,he,hce,hpe,hfullPrevious,hcols,hfullCurrent⟩
+
+/-- Exact nonfull delta-one values at the two original ordinary196 times.
+The current value uses its actual predecessor; it is not inferred from a
+column-sum prefix without a predecessor witness. -/
+theorem actual196_delta_one_values (t m : Nat) (d : Nat → Nat)
+    (ht : 0 < t)
+    (hcan : Canonical (orbit 196 t) d (2 * m + 9))
+    (hp : wordPrefix (columnSum d (2 * m + 9)) (m + 4) = ZeroGapB.target m 11)
+    (hc : DecimalDigits.carry (columnSum d (2 * m + 9)) (2 * m + 9) = 1)
+    (hpal : Palindrome (orbit 196 (t + 1))) :
+    orbit 196 t = (66 * 10 ^ (m + 2) + 55) * (10 ^ (m + 5) + 1) ∧
+      orbit 196 (t + 1) = 121 * (10 ^ (m + 2) + 1) * (10 ^ (m + 5) + 1) := by
+  obtain ⟨e,he,_,hpe,hfullPrevious,_,hfullCurrent⟩ :=
+    actual196_delta_one_full_words t m d ht hcan hp hc hpal
+  have hpreviousStep := step_eq_word_value (orbit 196 (t - 1)) e
+    (columnSum e (2 * m + 9)) (2 * m + 9) he (fun _ _ => rfl)
+  change orbit 196 ((t - 1) + 1) =
+    value (columnSum e (2 * m + 9)) (2 * m + 9) at hpreviousStep
+  rw [show (t - 1) + 1 = t by omega] at hpreviousStep
+  have hnext := step_eq_word_value (orbit 196 t) d
+    (columnSum d (2 * m + 9)) (2 * m + 9) hcan (fun _ _ => rfl)
+  change orbit 196 (t + 1) =
+    value (columnSum d (2 * m + 9)) (2 * m + 9) at hnext
+  exact ⟨hpreviousStep.trans
+      (source_full_value (columnSum e (2 * m + 9)) m hpe hfullPrevious),
+    hnext.trans (target_full_value (columnSum d (2 * m + 9)) m hp hfullCurrent)⟩
+
+#print axioms wordValue_append
+#print axioms wordValue_prefix
+#print axioms padded_wordValue
+#print axioms source_full_value
+#print axioms target_full_value
+#print axioms actual196_delta_one_full_words
+#print axioms actual196_delta_one_values
+
+end P196Research13.BDeltaOneExactValue

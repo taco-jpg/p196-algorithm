@@ -1,0 +1,283 @@
+import P196.Agent107FoldedTransducer.Agent107TransducerOutput
+import P196.Agent117P2641.Agent124CodeCert
+
+/-! A finite product for the delta-one B seam with three consecutive
+overflows and three following nongrowth steps. All six physical rows use
+the original folded transducer. The executable enumerator is proved
+complete for those original transitions and original centre predicates. -/
+namespace Direct196Overflow.DeltaOneTripleOverflow
+open Agent107.FoldedTransducer
+open Agent124.CodeCert
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+abbrev FState := Agent107.FoldedTransducer.State
+
+def norm (s : FState) : FState := { s with started := true }
+
+theorem norm_next (s : FState) (a b : Nat) :
+    norm (nextState s a b) = nextState (norm s) a b := by rfl
+
+theorem norm_emit (s : FState) (a b : Nat) :
+    emit (norm s) a b = emit s a b := by rfl
+
+theorem norm_terminal (s : FState) (c : Option Nat)
+    (h : Terminal s c) : Terminal (norm s) c := by
+  exact ⟨Or.inl rfl,h.2⟩
+
+def nexts (s : FState) (a : Nat) : List (Nat × FState) :=
+  [0,1].filterMap fun b =>
+    if a ≤ 18 ∧ (a + b) / 10 = s.high then
+      some (emit s a b,nextState s a b)
+    else none
+
+theorem nexts_complete (s t : FState) (a : Nat)
+    (h : Transition s a t) :
+    (emit s a t.high,norm t) ∈ nexts (norm s) a := by
+  rcases h with ⟨ha,_,hb,hcarry,ht⟩
+  apply List.mem_filterMap.mpr
+  refine ⟨t.high,?_,?_⟩
+  · simp only [List.mem_cons,List.mem_singleton]
+    omega
+  · have hh : a ≤ 18 ∧ (a + t.high) / 10 = (norm s).high := ⟨ha,hcarry⟩
+    simp only [if_pos hh,norm_emit,Option.some.injEq,Prod.mk.injEq]
+    refine ⟨trivial,?_⟩
+    rw [ht,norm_next]
+    rfl
+
+def feed : List FState → Nat → List (Nat × List FState)
+  | [],a => [(a,[])]
+  | s :: ss,a => (nexts s a).flatMap fun v =>
+      (feed ss v.1).map fun w => (w.1,v.2 :: w.2)
+
+def PhysicalStep : List FState → Nat → List FState → Nat → Prop
+  | [],a,[],y => a = y
+  | s :: ss,a,t :: ts,y =>
+      Transition s a t ∧ PhysicalStep ss (emit s a t.high) ts y
+  | _,_,_,_ => False
+
+theorem feed_complete : ∀ (ss ts : List FState) (a y : Nat),
+    PhysicalStep ss a ts y →
+    (y,ts.map norm) ∈ feed (ss.map norm) a
+  | [],[],a,y,h => by simpa only [PhysicalStep,feed,List.map_nil,
+      List.mem_singleton,Prod.mk.injEq,and_true] using h.symm
+  | [],_ :: _,_,_,h => False.elim h
+  | _ :: _,[],_,_,h => False.elim h
+  | s :: ss,t :: ts,a,y,h => by
+      change Transition s a t ∧ PhysicalStep ss (emit s a t.high) ts y at h
+      simp only [List.map_cons,feed,List.mem_flatMap,List.mem_map]
+      exact ⟨(emit s a t.high,norm t),nexts_complete s t a h.1,
+        (y,ts.map norm),feed_complete ss ts _ _ h.2,rfl⟩
+
+def nextG (g y : Nat) : Option Nat :=
+  if y ≠ 0 ∧ y ≠ 11 then none
+  else if g < 2 then if y = 11 then some (g + 1) else none
+  else if g < 6 then if y = 0 then some (g + 1) else none
+  else if g = 6 then if y = 0 then some 6 else some 7
+  else if g = 7 then if y = 11 then some 8 else none
+  else some 8
+
+def grammarTail : Nat → List Nat → Option Nat
+  | g,[] => some g
+  | g,y :: ys => if g = 8 then none else
+      (nextG g y).bind fun h => grammarTail h ys
+
+structure Node where
+  ports : List FState
+  grammar : Nat
+  deriving DecidableEq
+
+def normalize (s : Node) : Node := ⟨s.ports.map norm,s.grammar⟩
+
+def successors (s : Node) : List Node :=
+  (List.range 19).flatMap fun a => (feed s.ports a).filterMap fun v =>
+    (nextG s.grammar v.1).bind fun g =>
+      if g = 8 then none else some ⟨v.2,g⟩
+
+theorem successors_complete (s t : Node) (a y : Nat)
+    (ha : a ≤ 18) (hs : PhysicalStep s.ports a t.ports y)
+    (hg : nextG s.grammar y = some t.grammar) (ht : t.grammar ≠ 8) :
+    normalize t ∈ successors (normalize s) := by
+  apply List.mem_flatMap.mpr
+  refine ⟨a,List.mem_range.mpr (by omega),?_⟩
+  apply List.mem_filterMap.mpr
+  refine ⟨(y,t.ports.map norm),feed_complete _ _ _ _ hs,?_⟩
+  change (nextG s.grammar y).bind _ = some (normalize t)
+  simp only [hg,Option.bind,if_neg ht,normalize]
+
+def finishLayer : FState → List Nat → Option Nat →
+    List (List Nat × Option Nat)
+  | s,[],c => if Terminal s c then
+      [((terminalExtra s c).toList,terminalCenter s c)] else []
+  | s,a :: xs,c => (nexts s a).flatMap fun v =>
+      (finishLayer v.2 xs c).map fun w => (v.1 :: w.1,w.2)
+
+def PhysicalTail : FState → List Nat → Option Nat →
+    List Nat → Option Nat → Prop
+  | s,[],c,ys,d =>
+      Terminal s c ∧ ys = (terminalExtra s c).toList ∧ d = terminalCenter s c
+  | s,a :: xs,c,ys,d => ∃ t : FState, ∃ zs : List Nat,
+      Transition s a t ∧ ys = emit s a t.high :: zs ∧
+      PhysicalTail t xs c zs d
+
+theorem finishLayer_complete : ∀ (xs : List Nat) (s : FState)
+    (c : Option Nat) (ys : List Nat) (d : Option Nat),
+    PhysicalTail s xs c ys d → (ys,d) ∈ finishLayer (norm s) xs c
+  | [],s,c,ys,d,h => by
+      rcases h with ⟨ht,rfl,rfl⟩
+      simp only [finishLayer,if_pos (norm_terminal s c ht),
+        List.mem_singleton]
+      rfl
+  | a :: xs,s,c,ys,d,h => by
+      obtain ⟨t,zs,hstep,rfl,htail⟩ := h
+      simp only [finishLayer,List.mem_flatMap,List.mem_map]
+      exact ⟨(emit s a t.high,norm t),nexts_complete s t a hstep,
+        (zs,d),finishLayer_complete xs t c zs d htail,rfl⟩
+
+def flush : List FState → List Nat → Option Nat →
+    List (List Nat × Option Nat)
+  | [],xs,c => [(xs,c)]
+  | s :: ss,xs,c => (finishLayer s xs c).flatMap fun v => flush ss v.1 v.2
+
+def PhysicalFlush : List FState → List Nat → Option Nat →
+    List Nat → Option Nat → Prop
+  | [],xs,c,ys,d => xs = ys ∧ c = d
+  | s :: ss,xs,c,ys,d => ∃ zs : List Nat, ∃ e : Option Nat,
+      PhysicalTail s xs c zs e ∧ PhysicalFlush ss zs e ys d
+
+theorem flush_complete : ∀ (ss : List FState) (xs : List Nat)
+    (c : Option Nat) (ys : List Nat) (d : Option Nat),
+    PhysicalFlush ss xs c ys d → (ys,d) ∈ flush (ss.map norm) xs c
+  | [],xs,c,ys,d,h => by
+      rcases h with ⟨rfl,rfl⟩
+      simp only [List.map_nil,flush,List.mem_singleton]
+  | s :: ss,xs,c,ys,d,h => by
+      obtain ⟨zs,e,ht,hf⟩ := h
+      simp only [List.map_cons,flush,List.mem_flatMap]
+      exact ⟨(zs,e),finishLayer_complete xs s c zs e ht,
+        flush_complete ss zs e ys d hf⟩
+
+def canClose (s : Node) : Bool :=
+  (flush s.ports [] none).any fun v =>
+    decide (grammarTail s.grammar v.1 = some 8 ∧ v.2 = some 0)
+
+theorem canClose_complete (s : Node) (ys : List Nat)
+    (hf : PhysicalFlush s.ports [] none ys (some 0))
+    (hg : grammarTail s.grammar ys = some 8) :
+    canClose (normalize s) = true := by
+  apply List.any_eq_true.mpr
+  refine ⟨(ys,some 0),flush_complete _ _ _ _ _ hf,?_⟩
+  exact decide_eq_true ⟨hg,rfl⟩
+
+def clock : List Nat := [1,1,1,0,0,0]
+def initialNode : Node := ⟨clock.map initial,0⟩
+
+inductive OriginalReach : Node → Prop where
+  | start : OriginalReach initialNode
+  | step {s t : Node} {a y : Nat} : OriginalReach s → a ≤ 18 →
+      PhysicalStep s.ports a t.ports y →
+      nextG s.grammar y = some t.grammar → t.grammar ≠ 8 → OriginalReach t
+
+def portCode (s : FState) : Nat := s.low + 2 * s.high + 4 * s.delay.toNat
+def code (s : Node) : Nat :=
+  s.ports.foldr (fun p acc => portCode p + 40 * acc) s.grammar
+
+def decodePorts : List Nat → Nat → List FState
+  | [],_ => []
+  | g :: gs,c =>
+      ⟨g,c % 2,(c / 2) % 2,
+        if g = 0 then -1 else Int.ofNat ((c / 4) % 10),true⟩ ::
+      decodePorts gs (c / 40)
+
+def decodeNode (c : Nat) : Node := ⟨decodePorts clock c,c / 40^6⟩
+
+def samePorts : List FState → List FState → Bool
+  | [],[] => true
+  | p :: ps,t :: ts =>
+      (p.overflow == t.overflow) && (p.low == t.low) &&
+      (p.high == t.high) && (p.delay == t.delay) &&
+      (p.started == t.started) && samePorts ps ts
+  | _,_ => false
+
+theorem samePorts_sound : ∀ (ps ts : List FState),
+    samePorts ps ts = true → ps = ts
+  | [],[],_ => rfl
+  | [],_ :: _,h => False.elim (Bool.false_ne_true h)
+  | _ :: _,[],h => False.elim (Bool.false_ne_true h)
+  | p :: ps,t :: ts,h => by
+      simp only [samePorts,Bool.and_eq_true,beq_iff_eq] at h
+      have hp : p = t := by
+        cases p
+        cases t
+        simp_all
+      rw [hp,samePorts_sound ps ts h.2]
+
+def sameNode (s t : Node) : Bool :=
+  (s.grammar == t.grammar) && samePorts s.ports t.ports
+
+theorem sameNode_sound (s t : Node) (h : sameNode s t = true) : s = t := by
+  simp only [sameNode,Bool.and_eq_true,beq_iff_eq] at h
+  have hp := samePorts_sound s.ports t.ports h.2
+  cases s
+  cases t
+  simp_all
+
+def good (tree : CodeTree) (s : Node) : Bool :=
+  sameNode (decodeNode (code s)) s && (lookupC tree (code s)).isSome
+
+def rowOK (tree : CodeTree) (c : Nat) : Bool :=
+  (successors (decodeNode c)).all (good tree) && !(canClose (decodeNode c))
+
+def allRows (tree : CodeTree) : CodeTree → Bool
+  | .empty => true
+  | .node c _ l r => allRows tree l && rowOK tree c && allRows tree r
+
+theorem allRows_sound {tree : CodeTree} : ∀ {sub : CodeTree},
+    allRows tree sub = true → sub.All (fun c _ => rowOK tree c = true)
+  | .empty,_ => trivial
+  | .node c r l rt,h => by
+      simp only [allRows,Bool.and_eq_true] at h
+      exact ⟨allRows_sound h.1.1,h.1.2,allRows_sound h.2⟩
+
+theorem good_row (tree : CodeTree)
+    (hcheck : tree.All (fun c _ => rowOK tree c = true))
+    (s : Node) (hgood : good tree s = true) :
+    (successors s).all (good tree) = true ∧ canClose s = false := by
+  simp only [good,Bool.and_eq_true] at hgood
+  have hsame := sameNode_sound _ _ hgood.1
+  obtain ⟨r,hr⟩ := Option.isSome_iff_exists.mp hgood.2
+  have h := lookupC_all hcheck hr
+  unfold rowOK at h
+  rw [hsame] at h
+  simp only [Bool.and_eq_true] at h
+  rcases h with ⟨h1,h2⟩
+  refine ⟨h1,?_⟩
+  cases hcan : canClose s
+  · rfl
+  · simp [hcan] at h2
+
+theorem reachable_good (tree : CodeTree)
+    (hcheck : tree.All (fun c _ => rowOK tree c = true))
+    (hinit : good tree (normalize initialNode) = true)
+    (s : Node) (hr : OriginalReach s) : good tree (normalize s) = true := by
+  induction hr with
+  | start => exact hinit
+  | @step s t a y hr ha hs hg ht ih =>
+      exact List.all_eq_true.mp (good_row tree hcheck _ ih).1 _
+        (successors_complete s t a y ha hs hg ht)
+
+theorem checked_original_no_close (tree : CodeTree)
+    (hcheck : tree.All (fun c _ => rowOK tree c = true))
+    (hinit : good tree (normalize initialNode) = true)
+    (s : Node) (hr : OriginalReach s) (ys : List Nat)
+    (hf : PhysicalFlush s.ports [] none ys (some 0))
+    (hg : grammarTail s.grammar ys = some 8) : False := by
+  have hgood := reachable_good tree hcheck hinit s hr
+  have hn := (good_row tree hcheck _ hgood).2
+  have hp := canClose_complete s ys hf hg
+  rw [hn] at hp
+  exact Bool.false_ne_true hp
+
+end Direct196Overflow.DeltaOneTripleOverflow

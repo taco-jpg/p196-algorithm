@@ -1,0 +1,122 @@
+import DeltaOneTripleOverflowDefs
+
+/-! The pending centre has physical length2 per paired coefficient 和
+length1 per centre. Its length increases by exactly the overflow bit.
+These symbolic bounds avoid evaluating irrelevant centre closures. -/
+namespace Direct196Overflow.DeltaOneTripleOverflow
+open Agent107.FoldedTransducer
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+def tailWeight (xs : List Nat) (c : Option Nat) : Nat :=
+  2 * xs.length + c.toList.length
+def modeIncrement (s : FState) : Nat := if s.overflow = 0 then 0 else 1
+def totalIncrement (ss : List FState) : Nat := (ss.map modeIncrement).sum
+
+theorem nexts_overflow (s : FState) (a : Nat) (v : Nat × FState)
+    (h : v ∈ nexts s a) : v.2.overflow = s.overflow := by
+  simp only [nexts,List.mem_filterMap] at h
+  obtain ⟨b,_,he⟩ := h
+  split at he
+  · cases he
+    rfl
+  · cases he
+
+theorem finishLayer_weight : ∀ (xs : List Nat) (s : FState) (c : Option Nat)
+    (ys : List Nat) (d : Option Nat), (ys,d) ∈ finishLayer s xs c →
+    tailWeight ys d = tailWeight xs c + modeIncrement s
+  | [],s,c,ys,d,h => by
+      simp only [finishLayer] at h
+      split at h
+      · have he := List.mem_singleton.mp h
+        cases he
+        by_cases ho : s.overflow = 0 <;> cases c <;>
+          simp [tailWeight,modeIncrement,terminalExtra,terminalCenter,ho]
+      · cases h
+  | a :: xs,s,c,ys,d,h => by
+      simp only [finishLayer,List.mem_flatMap,List.mem_map] at h
+      obtain ⟨v,hv,w,hw,he⟩ := h
+      have ih := finishLayer_weight xs v.2 c w.1 w.2 hw
+      have hm : modeIncrement v.2 = modeIncrement s := by
+        simp only [modeIncrement,nexts_overflow s a v hv]
+      have hy : v.1 :: w.1 = ys := congrArg Prod.fst he
+      have hd : w.2 = d := congrArg Prod.snd he
+      rw [← hy,← hd]
+      simp only [tailWeight,List.length_cons] at ih ⊢
+      rw [hm] at ih
+      omega
+
+theorem flush_weight : ∀ (ss : List FState) (xs : List Nat) (c : Option Nat)
+    (ys : List Nat) (d : Option Nat), (ys,d) ∈ flush ss xs c →
+    tailWeight ys d = tailWeight xs c + totalIncrement ss
+  | [],xs,c,ys,d,h => by
+      have he := List.mem_singleton.mp h
+      cases he
+      simp [totalIncrement]
+  | s :: ss,xs,c,ys,d,h => by
+      simp only [flush,List.mem_flatMap] at h
+      obtain ⟨v,hv,hr⟩ := h
+      have hf := finishLayer_weight xs s c v.1 v.2 hv
+      have ih := flush_weight ss v.1 v.2 ys d hr
+      simp only [totalIncrement,List.map_cons,List.sum_cons]
+      unfold totalIncrement at ih
+      omega
+
+theorem decoded_increment (c : Nat) :
+    totalIncrement (decodeNode c).ports = 3 := by rfl
+
+theorem decoded_flush_one (c : Nat) (ys : List Nat)
+    (h : (ys,some 0) ∈ flush (decodeNode c).ports [] none) : ys.length = 1 := by
+  have hw := flush_weight (decodeNode c).ports [] none ys (some 0) h
+  rw [decoded_increment] at hw
+  simp only [tailWeight,List.length_nil,Option.toList_none,
+    Option.toList_some,List.length_singleton] at hw
+  omega
+
+theorem grammar_single_low (g a : Nat) (hg : g < 7) :
+    grammarTail g [a] ≠ some 8 := by
+  intro h
+  have h8 : g ≠ 8 := by omega
+  simp only [grammarTail,if_neg h8] at h
+  cases hn : nextG g a with
+  | none => simp only [hn,Option.bind] at h; cases h
+  | some v =>
+      simp only [hn,Option.bind,Option.some.injEq] at h
+      subst v
+      unfold nextG at hn
+      split at hn
+      · cases hn
+      · split at hn
+        · split at hn
+          · have he := Option.some.inj hn
+            omega
+          · cases hn
+        · split at hn
+          · split at hn
+            · have he := Option.some.inj hn
+              omega
+            · cases hn
+          · have h6 : g = 6 := by omega
+            rw [if_pos h6] at hn
+            split at hn <;> cases hn
+
+theorem canClose_low (c : Nat) (hg : (decodeNode c).grammar < 7) :
+    canClose (decodeNode c) = false := by
+  cases hc : canClose (decodeNode c)
+  · rfl
+  · have h := List.any_eq_true.mp hc
+    obtain ⟨⟨ys,d⟩,hf,ht⟩ := h
+    have ht' : grammarTail (decodeNode c).grammar ys = some 8 ∧ d = some 0 :=
+      of_decide_eq_true ht
+    rcases ht' with ⟨hgrammar,rfl⟩
+    have hlen := decoded_flush_one c ys hf
+    cases ys with
+    | nil => simp at hlen
+    | cons a xs =>
+        have hx : xs = [] := List.eq_nil_of_length_eq_zero (by simpa using hlen)
+        subst xs
+        exact False.elim (grammar_single_low (decodeNode c).grammar a hg hgrammar)
+
+end Direct196Overflow.DeltaOneTripleOverflow

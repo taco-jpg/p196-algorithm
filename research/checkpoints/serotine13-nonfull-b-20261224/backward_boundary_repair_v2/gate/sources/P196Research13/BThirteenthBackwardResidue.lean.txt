@@ -1,0 +1,65 @@
+import P196Research13.BTwelfthCanonicalResidue
+
+/-! Exact residue convention for saved backward physical edges.
+No new physical search or graph closure. Native verification pending. -/
+namespace P196Research13.BThirteenthBackwardResidue
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open P196Research13.BTwelfthResidueSignature
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+
+def rewindResidue (xs : List Nat) (r : Nat) : Nat :=
+  xs.foldr (fun a current => residueStep current a) r
+
+private theorem step_involution (r a : Nat) (hr : r < 11) :
+    residueStep (residueStep r a) a = r := by
+  have h1 := residueStep_cancel r a
+  have h2 := residueStep_cancel (residueStep r a) a
+  have hsmall := residueStep_small (residueStep r a) a
+  omega
+
+private theorem foldl_small (xs : List Nat) (r : Nat) (hr : r < 11) :
+    xs.foldl residueStep r < 11 := by
+  induction xs generalizing r with
+  | nil => exact hr
+  | cons a xs ih => exact ih (residueStep r a) (residueStep_small r a)
+
+private theorem rewind_foldl (xs : List Nat) (r : Nat) (hr : r < 11) :
+    rewindResidue xs (xs.foldl residueStep r) = r := by
+  induction xs generalizing r with
+  | nil => rfl
+  | cons a xs ih =>
+      change residueStep
+        (rewindResidue xs (xs.foldl residueStep (residueStep r a))) a = r
+      rw [ih (residueStep r a) (residueStep_small r a)]
+      exact step_involution r a hr
+
+/-- The saved ordinary entry residue is2; the terminal residue is minus d. -/
+theorem ordinary_half_rewind (xs : List Nat) (d : Nat) (hd : d < 10)
+    (hclose : (halfResidue ([5,14] ++ xs) + d) % 11 = 0) :
+    rewindResidue xs ((11 - d) % 11) = 2 := by
+  have hsmall : halfResidue ([5,14] ++ xs) < 11 :=
+    foldl_small ([5,14] ++ xs) 0 (by decide)
+  have hterminal : (11 - d) % 11 = halfResidue ([5,14] ++ xs) := by omega
+  have hprefix : halfResidue ([5,14] ++ xs) = xs.foldl residueStep 2 := rfl
+  rw [hterminal,hprefix]
+  exact rewind_foldl xs 2 (by decide)
+
+/-- The same original odd canonical numeral supplies the required closure.
+The displayed word equality retains every intervening source coefficient. -/
+theorem actual_late_ordinary_rewind
+    (t h : Nat) (d : Nat → Nat) (xs : List Nat) (ht : 6 ≤ t)
+    (hcan : Canonical (orbit 196 t) d (2 * h + 1))
+    (hprefix : wordPrefix (columnSum d (2 * h + 1)) h = [5,14] ++ xs) :
+    rewindResidue xs ((11 - d h) % 11) = 2 := by
+  have hd : d h < 10 := by
+    have hb := hcan.2.1 h (by omega)
+    omega
+  have hclose := BTwelfthCanonicalResidue.actual_late_odd_center t h d ht hcan
+  rw [hprefix] at hclose
+  exact ordinary_half_rewind xs (d h) hd hclose
+
+#print axioms ordinary_half_rewind
+#print axioms actual_late_ordinary_rewind
+end P196Research13.BThirteenthBackwardResidue

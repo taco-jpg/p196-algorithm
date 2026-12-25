@@ -1,0 +1,7 @@
+# Fourteenth history and filter verification packet
+
+This held independent gate verifies exactly21 new modules and43 complete-type public endpoints. Its required imports are exactly93 already accepted P196 modules,68 accepted research modules, the original7 phase-carried objects, and a separately accepted R70 guard. The seven previously pending thirteenth dependencies now have genuine source/object/three-stage acceptance from run51687877016; they are reused without any native repetition. The earlier Signature result is reused with its exact original full-type audit and failed aggregate preserved.
+
+Both formerly unused original provenance rows are now genuine required imports. The exception list and map are empty. The original7 phase objects retain their original evidence and resource limits; the separate R70 guard retains its own600-second/64MiB-stack evidence and exact249 prerequisite identities. No original proof is recompiled or replayed.
+
+Every new target receives strict Lean4.19 compilation, official same-object replay, and a separate complete-type imported audit. Runtime, native process limits, checker invocation, parser, and stop-on-failure behavior are unchanged. All source-only From100/Time113/window packets remain outside this fixed21/43 scope. This packet starts no native process before coordinated review and release. No unconditional branch exclusion or P196 resolution is asserted.

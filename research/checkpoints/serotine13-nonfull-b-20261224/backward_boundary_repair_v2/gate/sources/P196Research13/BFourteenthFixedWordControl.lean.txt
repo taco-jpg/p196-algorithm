@@ -1,0 +1,138 @@
+import P196Research13.BFourteenthFixedWordQuerySpec
+import P196Research13.BThirteenthCenterControl
+
+/-! A complete ordinary nongrowing predecessor of the SAME full coefficient
+word of the thirteen-clock control. Only the new incoming step is evaluated.
+The second-step merge follows from equal complete coefficient words, and all
+later iterates are transported from the existing control without reevaluation.
+This is not original196 membership. New sources remain native pending. -/
+namespace P196Research13.BFourteenthFixedWordControl
+open Direct196Overflow Lychrel196 DecimalDigits FoldedDecimal
+open SevenColumnProjection
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+def seed : Nat := 180046006000052989990100943996191
+def intermediate : Nat := 371745355001152979240101544636272
+def digits (n i : Nat) : Nat := n / 10^i % 10
+def sourceHalf : List Nat := [2,17,1,6,13,15,3,4,15,0,0,1,0,14,11,18]
+
+theorem first_two_canonical :
+    Canonical seed (digits seed) 33 ∧ Canonical intermediate (digits intermediate) 33 := by
+  constructor
+  · refine ⟨by decide,?_,by decide +kernel,by decide +kernel⟩
+    intro i hi
+    have h := Nat.mod_lt (seed / 10^i) (by decide : 0 < 10)
+    change seed / 10^i % 10 ≤ 9
+    omega
+  · refine ⟨by decide,?_,by decide +kernel,by decide +kernel⟩
+    intro i hi
+    have h := Nat.mod_lt (intermediate / 10^i) (by decide : 0 < 10)
+    change intermediate / 10^i % 10 ≤ 9
+    omega
+
+theorem exact_input_output_coefficients :
+    wordPrefix (columnSum (digits seed) 33) 33 =
+      sourceHalf ++ [16] ++ sourceHalf.reverse ∧
+    wordPrefix (columnSum (digits intermediate) 33) 33 =
+      BFourteenthFixedWordQuerySpec.targetHalf ++ [14] ++
+        BFourteenthFixedWordQuerySpec.targetHalf.reverse := by
+  decide +kernel
+
+theorem incoming_step : step seed = intermediate := by
+  decide +kernel
+
+theorem incoming_full_step :
+    carry (columnSum (digits seed) 33) 33 = 0 ∧
+    ∀ i, i < 33 → nextColumns (columnSum (digits seed) 33) 33 i =
+      columnSum (digits intermediate) 33 i := by
+  have hc : carry (columnSum (digits seed) 33) 33 = 0 := by decide +kernel
+  refine ⟨hc,?_⟩
+  obtain ⟨f,hnext,hrep⟩ := representation_next seed (digits seed)
+    (columnSum (digits seed) 33) 33 first_two_canonical.1 (fun _ _ => rfl)
+  have hw : nextWidth (columnSum (digits seed) 33) 33 = 33 := by
+    simp only [nextWidth,hc,if_true]
+  rw [hw] at hnext hrep
+  rw [incoming_step] at hnext
+  have hdigits := (SevenColumnKernel.PalindromeBridge.canonical_unique
+    hnext first_two_canonical.2).2
+  intro i hi
+  rw [← hrep i hi]
+  simp only [columnSum,reflected]
+  rw [hdigits i hi,hdigits (33 - 1 - i) (by omega)]
+
+theorem source_profile_and_residues :
+    wordPrefix (columnSum (digits seed) 33) 3 = [2,17,1] ∧
+    columnSum (digits seed) 33 16 = 16 ∧ seed % 11 = 0 ∧ seed % 9 = 2 := by
+  decide +kernel
+
+private theorem complete_image_word_same :
+    ∀ i, i < 33 → columnSum (BThirteenthCenterControl.digitAt 0) 33 i =
+      columnSum (digits intermediate) 33 i := by
+  have hold := BThirteenthCenterControl.exact_coefficients ⟨0,by decide⟩
+  change wordPrefix (columnSum (BThirteenthCenterControl.digitAt 0) 33) 33 =
+    BThirteenthCenterControl.coefficientRows.getD 0 [] at hold
+  have hword : BThirteenthCenterControl.coefficientRows.getD 0 [] =
+      BFourteenthFixedWordQuerySpec.targetHalf ++ [14] ++
+        BFourteenthFixedWordQuerySpec.targetHalf.reverse := by decide +kernel
+  rw [hword] at hold
+  have hnew := exact_input_output_coefficients.2
+  intro i hi
+  exact (ZeroGapBWhole.prefix_value _ 33 _ hold i hi).trans
+    (ZeroGapBWhole.prefix_value _ 33 _ hnew i hi).symm
+
+private theorem second_step_merge : step intermediate = step BThirteenthCenterControl.seed := by
+  have hold := BThirteenthCenterControl.all_canonical ⟨0,by decide⟩
+  change Canonical BThirteenthCenterControl.seed
+    (BThirteenthCenterControl.digitAt 0) 33 at hold
+  have hleft := step_eq_word_value intermediate (digits intermediate)
+    (columnSum (digits intermediate) 33) 33 first_two_canonical.2 (fun _ _ => rfl)
+  have hright := step_eq_word_value BThirteenthCenterControl.seed
+    (BThirteenthCenterControl.digitAt 0) (columnSum (digits intermediate) 33) 33
+    hold complete_image_word_same
+  exact hleft.trans hright.symm
+
+/-- Every later iterate is inherited from the SAME existing ordinary control.
+No numeric downstream trajectory is re-evaluated in this proof. -/
+theorem merged_tail (k : Nat) :
+    orbit seed (k + 2) = orbit BThirteenthCenterControl.seed (k + 1) := by
+  induction k with
+  | zero =>
+      change step (step seed) = step BThirteenthCenterControl.seed
+      rw [incoming_step]
+      exact second_step_merge
+  | succ k ih =>
+      change step (orbit seed (k + 2)) =
+        step (orbit BThirteenthCenterControl.seed (k + 1))
+      exact congrArg step ih
+
+theorem first_palindrome : Palindrome (orbit seed 15) ∧
+    ∀ k, k < 15 → ¬ Palindrome (orbit seed k) := by
+  have hold := BThirteenthCenterControl.first_palindrome
+  constructor
+  · rw [show 15 = 13 + 2 by decide,merged_tail]
+    exact hold.1
+  · intro k hk
+    by_cases h0 : k = 0
+    · subst k
+      change ¬ Palindrome seed
+      decide +kernel
+    by_cases h1 : k = 1
+    · subst k
+      change ¬ Palindrome (step seed)
+      rw [incoming_step]
+      decide +kernel
+    have he : k = (k - 2) + 2 := by omega
+    rw [he,merged_tail]
+    exact hold.2 ((k - 2) + 1) (by omega)
+
+#print axioms first_two_canonical
+#print axioms exact_input_output_coefficients
+#print axioms incoming_step
+#print axioms incoming_full_step
+#print axioms source_profile_and_residues
+#print axioms merged_tail
+#print axioms first_palindrome
+end P196Research13.BFourteenthFixedWordControl
