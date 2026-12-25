@@ -221,6 +221,7 @@ class Intake:
             need(0 < len(members) <= item["max_members"] <= MAX_MEMBERS, "Artifact member count exceeds bound")
             for info in members:
                 self.remaining()
+                need(info.orig_filename == info.filename, "Artifact member name was normalized or truncated")
                 name, relative = info.filename, PurePosixPath(info.filename)
                 canonical = relative.as_posix()
                 need(name and relative.parts and "\x00" not in name and "\\" not in name
@@ -236,6 +237,9 @@ class Intake:
                 path = destination.joinpath(*relative.parts)
                 need(path.is_relative_to(destination), "Artifact extraction escaped root")
                 if info.is_dir():
+                    need(info.file_size == 0 and info.CRC == 0, "Artifact directory has a nonempty body or CRC")
+                    with zipped.open(info, "r") as inp:
+                        need(inp.read(1) == b"", "Artifact directory body is not empty")
                     path.mkdir(parents=True, exist_ok=True, mode=0o700)
                     continue
                 declared += info.file_size

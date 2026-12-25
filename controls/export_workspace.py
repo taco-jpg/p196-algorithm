@@ -49,8 +49,107 @@ def fresh(path, raw):
     path.chmod(0o600)
     need(path.read_bytes() == raw, "Receipt readback differs")
 
+class ExportInterrupted(BaseException):
+    pass
+
 def changed(_signum, _frame):
-    raise RuntimeError("Source preparation export deadline or interruption")
+    raise ExportInterrupted("Source preparation export deadline or interruption")
+
+
+def process_stat(pid):
+    raw = (Path("/proc") / str(pid) / "stat").read_bytes()
+    close = raw.rfind(b")")
+    need(close >= 0, "Malformed process identity")
+    fields = raw[close + 2:].split()
+    need(len(fields) >= 20 and int(raw.split(b" ", 1)[0]) == pid, "Incomplete process identity")
+    return {"pid": pid, "state": fields[0].decode("ascii"), "ppid": int(fields[1]),
+            "session": int(fields[3]), "start_ticks": int(fields[19])}
+
+def same_process(left, right):
+    return left["pid"] == right["pid"] and left["start_ticks"] == right["start_ticks"]
+
+def preparation_writer_observation():
+    uid = os.geteuid()
+    need(uid == os.getuid() and Path("/proc").is_dir(), "Expected same-user Linux process view")
+    myself = process_stat(os.getpid())
+    excluded = {myself["pid"]}
+    ancestors = []
+    cursor = myself["ppid"]
+    while cursor > 0:
+        need(cursor not in excluded and len(ancestors) < 256, "Invalid exporter ancestor chain")
+        first = process_stat(cursor)
+        last = process_stat(cursor)
+        need(same_process(first, last) and first["ppid"] == last["ppid"],
+             "Exporter ancestor identity changed")
+        excluded.add(cursor)
+        ancestors.append(last)
+        cursor = last["ppid"]
+    after = process_stat(os.getpid())
+    need(same_process(myself, after) and myself["ppid"] == after["ppid"],
+         "Exporter parent changed during ancestry verification")
+    root = os.fsencode(str(ROOT))
+    blockers, unreadable = [], []
+    checked = 0
+    for entry in sorted(Path("/proc").iterdir(), key=lambda p: p.name):
+        if not entry.name.isdecimal():
+            continue
+        pid = int(entry.name)
+        if pid in excluded:
+            continue
+        first = None
+        try:
+            if entry.stat().st_uid != uid:
+                continue
+            first = process_stat(pid)
+            if first["state"] in ("Z", "X"):
+                continue
+            checked += 1
+            cwd = os.fsencode(os.readlink(entry / "cwd"))
+            with (entry / "cmdline").open("rb") as stream:
+                raw_argv = stream.read(4 * 1024**2 + 1)
+            need(len(raw_argv) <= 4 * 1024**2, "Process argument view exceeds bound")
+            last = process_stat(pid)
+            if not same_process(first, last):
+                unreadable.append({"pid": pid, "before_start_ticks": first["start_ticks"],
+                                   "after_start_ticks": last["start_ticks"],
+                                   "reason": "PROCESS_IDENTITY_CHANGED"})
+                continue
+            if last["state"] in ("Z", "X"):
+                continue
+            under_root = cwd == root or cwd.startswith(root + b"/")
+            root_argument = False
+            for argument in raw_argv.split(b"\0"):
+                candidates = [argument]
+                if b"=" in argument:
+                    candidates.append(argument.split(b"=", 1)[1])
+                if any(value == root or value.startswith(root + b"/") for value in candidates):
+                    root_argument = True
+                    break
+            if under_root or root_argument:
+                blockers.append({**last, "cwd_under_root": under_root,
+                                 "root_argument": root_argument,
+                                 "argv_sha256": hashlib.sha256(raw_argv).hexdigest()})
+        except (OSError, ValueError, RuntimeError) as error:
+            try:
+                current = process_stat(pid)
+            except (FileNotFoundError, ProcessLookupError):
+                continue
+            except (OSError, ValueError, RuntimeError):
+                try:
+                    os.kill(pid, 0)
+                except ProcessLookupError:
+                    continue
+                except PermissionError:
+                    pass
+                current = {"pid": pid, "start_ticks": None, "state": "UNKNOWN"}
+            if current.get("state") not in ("Z", "X"):
+                unreadable.append({**current, "reason": "LIVE_PROCESS_METADATA_UNAVAILABLE",
+                                   "error_type": type(error).__name__})
+    return {"uid": uid, "exporter": myself, "excluded_verified_ancestors": ancestors,
+            "checked_owned_processes": checked, "live_root_processes": blockers,
+            "unreadable_live_processes": unreadable,
+            "scope": "All observable live same-user processes, across sessions; canonical ROOT cwd or absolute ROOT argv.",
+            "processes_signalled_or_killed": 0}
 
 def main():
     need(sys.flags.optimize == 0, "Assertions must remain enabled")
@@ -93,7 +192,14 @@ def main():
         pending.chmod(0o600)
         os.replace(pending, output / "receipt.json")
     save()
+    def writer_gate(label):
+        observation = preparation_writer_observation()
+        receipt.setdefault("process_guards", []).append({"stage": label, **observation})
+        save()
+        need(not observation["live_root_processes"] and not observation["unreadable_live_processes"],
+             "Workspace checkpoint blocked by live or unobservable preparation processes")
     try:
+        writer_gate("before_inventory")
         records = []
         total = 0
         for path in sorted(ROOT.rglob("*"), key=lambda p: p.relative_to(ROOT).as_posix()):
@@ -192,6 +298,7 @@ def main():
         current_names = sorted(p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*"))
         need(current_names == [x["path"] for x in records], "Workspace membership changed during export")
         need(file_identity(archive) == archive_id, "Archive readback changed")
+        writer_gate("before_sealing")
         receipt.update(status="SOURCE_WORKSPACE_RETAINED_NOT_ACCEPTED",
                        archive={"path": archive.name, **archive_id},
                        manifest={"path": "workspace-members.json", **identity(manifest_raw)},

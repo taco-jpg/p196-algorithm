@@ -95,7 +95,7 @@ jobs:
           control = Path(os.environ["P196_CONTROL"])
           pins = {
               "bootstrap.py": ("26cc2e0aa046aaa97adfbb0ba2109bf3c3db251c", 11321),
-              "bootstrap-manifest.json": ("840475352e7226ec2ca59581e7a8e7203985c6a0", 55181)}
+              "bootstrap-manifest.json": ("548b5b1ca7534986d66627406643f30eb97aa56d", 55181)}
           observations = {}
           for name, (oid, size) in pins.items():
               path = control / name
@@ -254,9 +254,36 @@ jobs:
           bootstrap = work / "bootstrap" / "receipt.json"
           if bootstrap.is_file() and not bootstrap.is_symlink():
               shutil.copyfile(bootstrap, output / "bootstrap-receipt.json")
-          source_phases = work / "phases"
-          if source_phases.is_dir() and not source_phases.is_symlink():
-              shutil.copytree(source_phases, output / "phases")
+          snapshots = []
+          for relative, destination in (
+                  ("phases", "phases"),
+                  ("source_preparation/phases", "component-phases"),
+                  ("source_preparation/launchers", "component-launchers"),
+                  ("current_history/phases", "current-history-phases")):
+              origin = work / relative
+              if not origin.is_dir() or origin.is_symlink():
+                  continue
+              snapshot = {"source": relative, "destination": destination,
+                          "status": "DIAGNOSTIC_PARTIAL_SNAPSHOT",
+                          "terminal_acceptance": False, "files": []}
+              try:
+                  shutil.copytree(origin, output / destination)
+              except OSError as error:
+                  snapshot["copy_error"] = {"type": type(error).__name__, "message": str(error)}
+              target = output / destination
+              if target.is_dir():
+                  for path in sorted(target.rglob("*")):
+                      if path.is_file() and not path.is_symlink():
+                          raw = path.read_bytes()
+                          snapshot["files"].append({
+                              "path": path.relative_to(output).as_posix(),
+                              "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
+              snapshots.append(snapshot)
+          record["diagnostic_snapshots"] = snapshots
+          record["diagnostic_snapshot_scope"] = (
+              "Best-effort copies of observed phase and launcher bytes. A copied passing status "
+              "does not grant whole-job or workspace acceptance; a live writer may produce "
+              "an explicitly partial snapshot. Original files are not modified.")
           (output / "workflow-outcomes.json").write_text(json.dumps(record, indent=2) + "\n")
           print("P196_SOURCE_PREPARATION_OUTCOMES_BEGIN")
           print(json.dumps(record, indent=2))

@@ -13,8 +13,8 @@ WORK = ROOT / "continuation_preparation_01"
 CONTROLS = ROOT / "source_materialization_bindings_01"
 OUT = WORK / "caller_requests"
 TEMPLATES = {
-    "materializer": ("binder-request-template.json", "6e12fe9a374a4fbde88e6c9cd02c1a6e831f6d4e", 1282),
-    "history": ("history-request-template.json", "1f1a7f99f1916ed69564f45de407ef48f22e20a3", 1118),
+    "materializer": ("binder-request-template.json", "27096b839d0656ba9037867e306a4f7a4a644fa0", 1282),
+    "history": ("history-request-template.json", "1274bb39170537f7044ea4dca4c6fd121545ad82", 1118),
 }
 
 def need(value, message):
