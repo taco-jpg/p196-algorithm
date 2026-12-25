@@ -133,6 +133,45 @@ private def FirstNumbers (a b : Nat → Nat) (p : Nat) : Prop :=
   b 2 = 1 ∧ b 3 = 1 ∧ b 4 = 0 ∧ b 5 = 1 ∧
   b 7 = 1 ∧ b 8 = 1 ∧ b 9 = 0
 
+
+private theorem two_bit_even_fixed (q b n : Nat)
+    (_hb : b ≤ 1) (_eq : 2*q+b = 2*n) : q = n ∧ b = 0 := by
+  omega
+
+private theorem two_bit_odd_fixed (q b n : Nat)
+    (_hb : b ≤ 1) (_eq : 2*q+b = 2*n+1) : q = n ∧ b = 1 := by
+  omega
+
+private theorem one_after_eighteen (q b : Nat)
+    (_hb : b ≤ 1) (_eq : 2*q+b+1 = 18) : q = 8 ∧ b = 1 := by
+  omega
+
+private theorem first_head_input (q b p : Nat)
+    (_hq : q ≤ 18) (_hb : b ≤ 1) (_hp : p ≤ 1)
+    (_quot : (q+b)/10 = p) (hem : q%10+(5+p) = 8) :
+    (q = 3 ∧ p = 0) ∨ (q = 12 ∧ p = 1) := by
+  have hpbit : p = 0 ∨ p = 1 := by omega
+  rcases hpbit with p0 | p1
+  · have qlt : q < 10 := by omega
+    rw [Nat.mod_eq_of_lt qlt] at hem
+    exact Or.inl ⟨by omega,p0⟩
+  · have qn9 : q ≠ 9 := by
+      intro q9
+      simp only [q9,Nat.reduceMod] at hem
+      omega
+    have qdiv : q/10 = 1 := by omega
+    have qm := Nat.mod_add_div q 10
+    rw [qdiv] at qm
+    exact Or.inr ⟨by omega,p1⟩
+
+private theorem nine_high_bit (b : Nat)
+    (_hb : b ≤ 1) (_quot : (9+b)/10 = 1) : b = 1 := by
+  omega
+
+private theorem binary_zero_inlet (b d : Nat)
+    (_hb : b ≤ 1) (_eq : b = d) (hd : d = 0 ∨ d = 11) : b = 0 := by
+  rcases hd with d0 | d11 <;> omega
+
 private theorem first_numbers (a b : Nat → Nat) (p : Nat)
     (cap : ∀ r, 1 ≤ r → r < 10 → a r ≤ 18)
     (bit : ∀ r, 1 ≤ r → r < 10 → b r ≤ 1)
@@ -158,7 +197,6 @@ private theorem first_numbers (a b : Nat → Nat) (p : Nat)
     (hd : a 10 = 0 ∨ a 10 = 11) : FirstNumbers a b p := by
   have ac1 := cap 1 (by decide) (by decide)
   have bc1 := bit 1 (by decide) (by decide)
-  have ac2 := cap 2 (by decide) (by decide)
   have bc2 := bit 2 (by decide) (by decide)
   have ac3 := cap 3 (by decide) (by decide)
   have bc3 := bit 3 (by decide) (by decide)
@@ -179,25 +217,37 @@ private theorem first_numbers (a b : Nat → Nat) (p : Nat)
   obtain ⟨v6,v7⟩ := high_six (a 6) (b 6) (a 5) (b 5) (a 7)
     ac6 ac5 bc6 bc5 _q6 _q5 _e6 _e5 hG
   have ri := zero_one_large (a 5) (b 5) (a 6)
-    ac5 bc5 (by omega) _q5 _e5
-  have v5 : a 5 = 16 := by omega
+    ac5 bc5 (by rw [v6]; decide) _q5 _e5
+  obtain ⟨v5,bi⟩ := two_bit_odd_fixed (a 5) (b 5) 16 bc5
+    (by simpa only [v6,Nat.reduceAdd,Nat.reduceMul] using ri)
   have rj := zero_one_large (a 4) (b 4) (a 5)
-    ac4 bc4 (by omega) _q4 _e4
-  have v4 : a 4 = 18 := by omega
+    ac4 bc4 (by rw [v5]; decide) _q4 _e4
+  obtain ⟨v4,bj⟩ := two_bit_even_fixed (a 4) (b 4) 18 bc4
+    (by simpa only [v5,Nat.reduceAdd,Nat.reduceMul] using rj)
   have rk := one_one_image (a 3) (b 3) (a 4)
     ac3 bc3 _q3 _e3
-  have v3 : a 3 = 18 := by omega
+  obtain ⟨v3,bk⟩ := two_bit_odd_fixed (a 3) (b 3) 18 bc3
+    (by simpa only [v4,Nat.reduceAdd,Nat.reduceMul] using rk)
   have rl := one_zero_large (a 2) (b 2) (a 3)
-    bc2 (by omega) _q2 _e2
-  have v2 : a 2 = 8 := by omega
-  have hp : (a 1 = 3 ∧ p = 0) ∨ (a 1 = 12 ∧ p = 1) := by
-    have hpbit : p = 0 ∨ p = 1 := by omega
-    rcases hpbit with h0 | h1
-    · exact Or.inl (by omega)
-    · exact Or.inr (by omega)
-  unfold FirstNumbers
-  refine ⟨hp,?_⟩
-  omega
+    bc2 (by rw [v3]; decide) _q2 _e2
+  obtain ⟨v2,bl⟩ := one_after_eighteen (a 2) (b 2) bc2
+    (by simpa only [v3] using rl)
+
+  have hp := first_head_input (a 1) (b 1) p ac1 bc1 _hp _q1
+    (by simpa only [Nat.add_zero,v2] using _e1)
+  have bg := nine_high_bit (b 7) bc7
+    (by simpa only [v7] using _q7)
+  have v8 : a 8 = 9 := by
+    simpa only [v7,bg,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] using _e7.symm
+  have bf := nine_high_bit (b 8) bc8
+    (by simpa only [v8] using _q8)
+  have v9 : a 9 = 0 := by
+    simpa only [v8,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] using _e8.symm
+  have b9lt : b 9 < 10 := Nat.lt_of_le_of_lt bc9 (by decide)
+  have be := binary_zero_inlet (b 9) (a 10) bc9
+    (by simpa only [v9,Nat.add_zero,Nat.zero_add,Nat.zero_mod,
+      Nat.mod_eq_of_lt b9lt] using _e9) hd
+  exact ⟨hp,v2,v3,v4,v5,v6,v7,v8,v9,bl,bk,bj,bi,bg,bf,be⟩
 
 private theorem first_after (s t : Nat → State) (a : Nat → Nat)
     (ht : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
