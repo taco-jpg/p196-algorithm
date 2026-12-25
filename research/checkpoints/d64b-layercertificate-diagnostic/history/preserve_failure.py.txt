@@ -1,0 +1,64 @@
+"""Preserve the existing failed run without rerunning any verifier or compiler."""
+from pathlib import Path
+import hashlib
+import json
+import zipfile
+
+H = Path(__file__).resolve().parent
+P = H.parent / 'payload'
+C = 'research/checkpoints/d64b-six-prefix17415-opening-gates'
+
+def ident(b):
+    return {'bytes': len(b), 'sha256': hashlib.sha256(b).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+
+zraw = (H/'original_artifact.zip').read_bytes()
+assert len(zraw) == 5482224 and ident(zraw)['sha256'] == '11d5488d4f1ef4a5071de7e0a06926650da0886f2cbf64a6370cde1e84637105'
+report_raw = (H/'actual_canonical_report.json').read_bytes()
+receipt_raw = (H/'actual_source_bound_receipt.json').read_bytes()
+assert report_raw == (H/'exact_artifact/verification.json').read_bytes()
+assert receipt_raw == (H/'exact_artifact/source_bound_receipt.json').read_bytes()
+r, s = json.loads(report_raw), json.loads(receipt_raw)
+mraw = (P/C/'manifest.json').read_bytes()
+assert ident(mraw)['sha256'] == 'd547778c2072b25d62132fc04bbcfea1a20683ad46b856bdfff17df842aa6db6'
+m = json.loads(mraw)
+assert len(m['modules']) == 160
+for n, row in m['modules'].items():
+    b = (P/row['path']).read_bytes()
+    assert ident(b) == {k: row[k] for k in ('bytes','sha256','git_blob')}, n
+    assert r['source_modules_sha256'][n] == row['sha256'], n
+assert r['source_commit'] == s['source_commit'] == 'e430206a820319883901dbe2ac65406deaf2a51b'
+assert r['status'] == 'failed' and s['status'] == 'INCOMPLETE_OR_FAILED'
+assert r['phases']['build']['returncode'] == 1
+assert set(r['phases']) == {'build','rules'}
+tail = r['phases']['build']['diagnostic_tail']
+assert tail.split('Some required builds logged failures:\n')[-1] == '- P196.N228RootPrefix17415.LayerCertificate\nerror: build failed\n'
+target = 'P196.N228RootPrefix17415.LayerCertificate'
+assert s['module_objects'][target] == {}
+with zipfile.ZipFile(H/'original_artifact.zip') as z:
+    names = z.namelist()
+    assert len(names) == len(set(names))
+    for row in s['files']:
+        raw = z.read(row['path'])
+        assert len(raw) == row['bytes'] and hashlib.sha256(raw).hexdigest() == row['sha256']
+record = {
+    'schema':'p196-six-layer-helper-failure-preservation-v1',
+    'status':'ACTUAL_CANONICAL_FAILURE_PRESERVED_EXACT_HELPER_DIAGNOSTIC_UNAVAILABLE',
+    'source_commit':r['source_commit'], 'source_tree':'cf112835135fc9601277d5b168fd71f301235572',
+    'sole_parent':'fb41ed08218f90720984d4c1d3e0fe3bb59f14c3',
+    'canonical_base':m['base_commit'], 'run_id':51701335381, 'job_id':159823206564,
+    'artifact_id':17814683711, 'archive':ident(zraw), 'zip_members':len(names),
+    'receipted_files':len(s['files']), 'bound_source_count':160,
+    'full_job_log':ident((H/'actual_job.log').read_bytes()),
+    'canonical_report':ident(report_raw), 'source_bound_receipt':ident(receipt_raw),
+    'canonical_manifest':ident(mraw), 'failed_module':target,
+    'failed_module_source':m['modules'][target], 'failed_module_objects':{},
+    'actual_build_returncode':1, 'official_replay_reached':False,
+    'precise_declaration_error_available':False, 'failure_cause':'UNKNOWN_TRUNCATED_BUILD_DIAGNOSTIC',
+    'qualification':'The complete saved job log and artifact repeat a truncated build tail naming only LayerCertificate. No exact tactic, syntax, memory, or mathematical cause is asserted.',
+    'original_queries':0, 'transition_evaluations':0, 'compiler_invocations_here':0,
+    'owner_validator_reruns':0, 'P196_status':'UNRESOLVED'}
+raw = (json.dumps(record,indent=2)+'\n').encode()
+with (H/'failure_preservation.json').open('xb') as f:
+    assert f.write(raw) == len(raw)
+print(json.dumps({'status':record['status'],'zip_members':len(names),'files':len(s['files']),**ident(raw)}))
