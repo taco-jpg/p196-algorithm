@@ -42,7 +42,39 @@ private theorem phase72_one_four_third (A B : List Nat)
     have hcell := congrArg (fun L : List Nat => (L.drop 2).headD 0) hp'
     have hthird : c%10+(4+(c+exitCarry E.reverse 1)/10)=9 := by
       simpa using hcell
-    have choices : c=5 ∨ c=14 := by omega
+    have choices : c=5 ∨ c=14 := by
+      have arithmetic : ∀ (c k : Nat), c≤18 → k≤1 →
+          c%10+(4+(c+k)/10)=9 → c=5 ∨ c=14 := by
+        intro c k hc hk h
+        have hd := Nat.mod_add_div c 10
+        have hcq : c/10=0 ∨ c/10=1 := by omega
+        have hq : (c+k)/10=0 ∨ (c+k)/10=1 := by omega
+        rcases hcq with hcq | hcq
+        · rcases hq with hq | hq
+          · left
+            rw [hcq] at hd
+            rw [hq] at h
+            omega
+          · have hc4 : c=4 := by
+              rw [hcq] at hd
+              rw [hq] at h
+              omega
+            subst c
+            have hz : (4+k)/10=0 := Nat.div_eq_of_lt (by omega)
+            omega
+        · rcases hq with hq | hq
+          · have hc15 : c=15 := by
+              rw [hcq] at hd
+              rw [hq] at h
+              omega
+            subst c
+            have hp : (15+k)/10=1 := by omega
+            omega
+          · right
+            rw [hcq] at hd
+            rw [hq] at h
+            omega
+      exact arithmetic c (exitCarry E.reverse 1) hc hk hthird
     exact ⟨c,E,rfl,bE,choices⟩
 
 /-- Three shared incoming edges for an actual10,5,9 target retain only
