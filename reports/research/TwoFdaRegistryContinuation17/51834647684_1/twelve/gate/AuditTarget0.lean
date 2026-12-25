@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkTwelveOneOpening
+#print axioms NeutralNineCap.EightBulkTwelveOneOpening.returning_full_twelve_one_fourth_options
+#print axioms NeutralNineCap.EightBulkTwelveOneOpening.returning_cap_twelve_one_fourth_options
