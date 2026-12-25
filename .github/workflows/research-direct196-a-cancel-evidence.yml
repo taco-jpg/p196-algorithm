@@ -1,0 +1,45 @@
+name: Preserve exact original runtime6 cancellation archive
+on:
+  push:
+    branches: [research/direct196-a-runtime6-cancel-evidence-5c8c105226cc]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: direct196-a85-runtime6-cancellation-evidence
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check exact read-only exporter and rejection fixtures
+        run: |
+          set -euo pipefail
+          echo "3e9b32b163328ee93b57a482cbdad9428d877d5f90dee624f3bc1389a86172c1  calculation/direct196_odd_overflow_5c8c/recovery/runtime6_cancellation/export_original.py" | sha256sum --check
+          echo "a7de2b68f150662dbde567071710a23e06223cf052eb7bf2edbf153f97095084  calculation/direct196_odd_overflow_5c8c/recovery/runtime6_cancellation/test_export_original.py" | sha256sum --check
+          python3 -B calculation/direct196_odd_overflow_5c8c/recovery/runtime6_cancellation/test_export_original.py
+      - name: Authenticate and preserve only the fixed original archive
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 240
+          ulimit -c 0
+          timeout 270s python3 -B calculation/direct196_odd_overflow_5c8c/recovery/runtime6_cancellation/export_original.py
+      - name: Retain exact originals and any failure observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime6-cancellation-original-${{ github.run_id }}
+          path: ${{ runner.temp }}/runtime6-cancellation-original
+          if-no-files-found: error
+          retention-days: 90
