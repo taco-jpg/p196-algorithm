@@ -18,7 +18,7 @@ sys.dont_write_bytecode = True
 SCHEMA = "p196-r64-middle-repair-five-nine-native-v1"
 EXACT_TARGETS = (
     ("P196.Actual196NongrowthAdjacency.OuterElevenMiddleSixthSupport",
-     "93e4abbe9a5d32a96aaa3171fa1e3dc18d41056f8f7938ed8b34ea8abda4dae4",
+     "e53da135f855bc5e19b85e78836669c71292a48e4ee166ea235adcd6b2e02821",
      "6ff57ba3cb646c809761a907043698c8bfe4f8c663eea0908be442514f8ef9e0"),
     ("P196.Actual196NongrowthAdjacency.OuterElevenFiveNineFuture",
      "97e8d8ffe29c48a8909dcba7314316c0e64d523f00cabdd274a4af89517a21b1",
@@ -29,7 +29,7 @@ EXACT_ENDPOINTS = {
     EXACT_TARGETS[1][0]: EXACT_TARGETS[1][0] + ".actual196_0001000_eleven_five_nine_future",
 }
 TASK = "p196-r64-middle-repair-five-nine-native-35-2-2"
-BRANCH = "research/f86-middle-five-nine-repair-retry2-20261225"
+BRANCH = "research/f86-middle-five-nine-repair-retry3-20261225"
 SCOPE = {"accepted_inputs": 35, "new_modules": 2, "new_endpoints": 2, "native_stages": 6}
 LIMITS = {"memory_bytes": 8589934592, "cpu_seconds": 1200,
           "wall_seconds": 1200, "cpus": 1, "stack_bytes": 67108864}
@@ -337,6 +337,14 @@ def preflight(packet, pins):
         "source_reviews/MIDDLE_PROGRESS_INDEPENDENT_SOURCE_REVIEW.json",
         "source_reviews/MIDDLE_SCALAR_CONTEXT_INDEPENDENT_SOURCE_REVIEW.json",
         "source_reviews/MIDDLE_SCALAR_CONTEXT_INDEPENDENT_REVIEW_BINDINGS.json",
+        "source_reviews/MIDDLE_CONJUNCTION_LEAF_INDEPENDENT_SOURCE_REVIEW.json",
+        "source_reviews/MIDDLE_CONJUNCTION_LEAF_INDEPENDENT_BINDINGS.json",
+        "source_provenance/middle_conjunction_leaf/EXACT_SOURCE_DELTA.json",
+        "source_provenance/middle_conjunction_leaf/prior/OuterElevenMiddleSixthSupport.failed.lean.txt",
+        "source_provenance/middle_conjunction_leaf/draft/OuterElevenMiddleSixthSupport.lean.txt",
+        "actual_51821660472_1/OUTCOME.json",
+        "actual_51821660472_1/original/r64-middle-five-nine-native/evidence/run.json",
+        "actual_51821660472_1/original/r64-middle-five-nine-native/evidence/OuterElevenMiddleSixthSupport.compile.log",
         "source_reviews/MIDDLE_FINITE_QUANTIFIER_INDEPENDENT_SOURCE_REVIEW.json",
         "source_reviews/MIDDLE_FINITE_QUANTIFIER_INDEPENDENT_BINDINGS.json",
         "source_provenance/middle_finite_quantifier/EXACT_SOURCE_DELTA.json",
@@ -606,7 +614,8 @@ def preflight(packet, pins):
          and finite_review["schema"] == 1 and finite_review["status"] == "PASS_UNCOMPILED"
          and finite_review["candidate"]["commit"] == "3c20b4d7c56e9a4933e582029a76f390997b4484"
          and finite_review["source"]["module"] == EXACT_TARGETS[0][0]
-         and finite_review["source"]["sha256"] == EXACT_TARGETS[0][1]
+         and finite_review["source"]["sha256"] ==
+             "93e4abbe9a5d32a96aaa3171fa1e3dc18d41056f8f7938ed8b34ea8abda4dae4"
          and finite_review["source"]["bytes"] == 49569
          and finite_review["audit"]["sha256"] == EXACT_TARGETS[0][2]
          and finite_review["audit"]["bytes"] == 3285
@@ -639,7 +648,8 @@ def preflight(packet, pins):
          "Genuine current finite-quantifier source/type review differs")
     need(finite_delta["original"]["sha256"] == digest(context_path)
          and finite_delta["original"]["bytes"] == context_path.stat().st_size == 49405
-         and finite_delta["repaired"]["sha256"] == EXACT_TARGETS[0][1]
+         and finite_delta["repaired"]["sha256"] ==
+             "93e4abbe9a5d32a96aaa3171fa1e3dc18d41056f8f7938ed8b34ea8abda4dae4"
          and finite_delta["repaired"]["bytes"] == 49569
          and len(finite_delta["ordered_replacements"]) == 1
          and finite_delta["forward_unique"] is True and finite_delta["inverse_unique"] is True
@@ -653,7 +663,7 @@ def preflight(packet, pins):
          and finite_delta["failed_native_or_old_native_reexecuted"] is False,
          "Current finite-quantifier exact delta or original type preservation differs")
     finite_change = finite_delta["ordered_replacements"][0]
-    current_selected_text = (packet / targets[0]["source_file"]).read_text()
+    current_selected_text = (packet / "source_provenance/middle_conjunction_leaf/prior/OuterElevenMiddleSixthSupport.failed.lean.txt").read_text()
     need(selected_text.count(finite_change["old"]) == current_selected_text.count(finite_change["new"]) == 1
          and selected_text.replace(finite_change["old"], finite_change["new"], 1) == current_selected_text
          and current_selected_text.replace(finite_change["new"], finite_change["old"], 1) == selected_text
@@ -672,6 +682,75 @@ def preflight(packet, pins):
          and finite_review["actual_original_failure"]["new_object_accepted"] is False
          and finite_review["actual_original_failure"]["current_failure_is_memory_panic"] is False,
          "Authentic finite-decidability failure or no-acceptance qualification differs")
+    leaf_review = read_json(packet / "source_reviews/MIDDLE_CONJUNCTION_LEAF_INDEPENDENT_SOURCE_REVIEW.json")
+    leaf_delta = read_json(packet / "source_provenance/middle_conjunction_leaf/EXACT_SOURCE_DELTA.json")
+    leaf_path = packet / targets[0]["source_file"]
+    leaf_text = leaf_path.read_text()
+    need(files["source_reviews/MIDDLE_CONJUNCTION_LEAF_INDEPENDENT_SOURCE_REVIEW.json"] == "28fe7ad71298cd3453735d7d695d49bbd6b3889cb517f3a57c95815734dccbee"
+         and files["source_reviews/MIDDLE_CONJUNCTION_LEAF_INDEPENDENT_BINDINGS.json"] == "f576bed6287716f7d6f7933c5ec45468e0a302353355832895771f5815fbdf3c"
+         and leaf_review["schema"] == 1
+         and leaf_review["status"] == "PASS_UNCOMPILED"
+         and leaf_review["candidate"]["commit"] == "196ff72a848cfcdf46c7a3a80c7caf528e272dde"
+         and leaf_review["candidate"]["sole_parent"] == "2c042a4ed69c36f2855e6e44373b4fc80f3e3642"
+         and leaf_review["source"]["sha256"] == digest(leaf_path) == EXACT_TARGETS[0][1]
+         and leaf_review["source"]["bytes"] == leaf_path.stat().st_size == 49616
+         and leaf_review["audit"]["sha256"] == EXACT_TARGETS[0][2]
+         and leaf_review["audit"]["bytes"] == 3285
+         and leaf_review["endpoint"] == EXACT_ENDPOINTS[EXACT_TARGETS[0][0]]
+         and leaf_review["exact_source_scope"] == {"new_modules": 1, "endpoints": 1}
+         and leaf_review["change_scope"]["new_premises"] == 0
+         and leaf_review["change_scope"]["new_imports"] == 0
+         and leaf_review["change_scope"]["modified_private_proof_spans"] == 1
+         and leaf_review["authorship_and_independence"]["reviewer_authored_current_54_to101_replacement"] is False
+         and leaf_review["exact_repair"]["complete_forward_inverse"] is True
+         and leaf_review["exact_repair"]["all_other_source_bytes_exact"] is True
+         and leaf_review["exact_repair"]["delta_pin"]["sha256"] == files["source_provenance/middle_conjunction_leaf/EXACT_SOURCE_DELTA.json"]
+         and leaf_review["contract_preservation"]["exact_theorem_headers"] == 37
+         and leaf_review["contract_preservation"]["exact_predicate_bodies"] == 6
+         and leaf_review["contract_preservation"]["exact_progress_marker_lines"] == 128
+         and leaf_review["contract_preservation"]["public_suffix"]["bytes"] == 7128
+         and leaf_review["contract_preservation"]["complete_public_type_unchanged"] is True
+         and leaf_review["contract_preservation"]["literal_expanded_audit_unchanged"] is True
+         and leaf_review["contract_preservation"]["complete_audit_expansion_matches_public_type"] is True
+         and leaf_review["contract_preservation"]["imports_unchanged"] is True
+         and leaf_review["contract_preservation"]["options_unchanged"] is True
+         and leaf_review["contract_preservation"]["proof_limits_lowered_or_raised"] is False
+         and leaf_review["contract_preservation"]["FiveNine_source"]["sha256"] == EXACT_TARGETS[1][1]
+         and leaf_review["contract_preservation"]["FiveNine_audit"]["sha256"] == EXACT_TARGETS[1][2]
+         and leaf_review["integrity"]["complete_bindings"]["sha256"] == files["source_reviews/MIDDLE_CONJUNCTION_LEAF_INDEPENDENT_BINDINGS.json"]
+         and leaf_review["integrity"]["checks_failed"] == 0
+         and leaf_review["findings"]["blocking_defects"] == []
+         and leaf_review["findings"]["actual_source_execution"] is False
+         and leaf_review["actions"]["native_execution"] == 0
+         and leaf_review["actions"]["finite_table_evaluations"] == 0,
+         "Genuine current conjunction-leaf source/type review differs")
+    need(leaf_delta["status"] == "SOURCE_ONLY_UNCOMPILED"
+         and leaf_delta["kind"] == "ONE_PRIVATE_PROOF_SPAN"
+         and leaf_delta["original_source"]["sha256"] == "93e4abbe9a5d32a96aaa3171fa1e3dc18d41056f8f7938ed8b34ea8abda4dae4"
+         and leaf_delta["original_source"]["bytes"] == 49569
+         and leaf_delta["new_source"]["sha256"] == EXACT_TARGETS[0][1]
+         and leaf_delta["new_source"]["bytes"] == 49616
+         and len(leaf_delta["replacements"]) == 1
+         and leaf_delta["forward_match"] is True
+         and leaf_delta["inverse_match"] is True,
+         "Current conjunction-leaf exact source delta differs")
+    leaf_change = leaf_delta["replacements"][0]
+    need(current_selected_text.count(leaf_change["old"]) == leaf_text.count(leaf_change["new"]) == 1
+         and current_selected_text.replace(leaf_change["old"], leaf_change["new"], 1) == leaf_text
+         and leaf_text.replace(leaf_change["new"], leaf_change["old"], 1) == current_selected_text
+         and leaf_change["old_bytes"] == 54
+         and leaf_change["new_bytes"] == 101
+         and leaf_text == (packet / "source_provenance/middle_conjunction_leaf/draft/OuterElevenMiddleSixthSupport.lean.txt").read_text(),
+         "Current conjunction-leaf source forward/inverse comparison failed")
+    need(files["actual_51821660472_1/OUTCOME.json"] == "4444e95b0dbdb34fabd182bbc372db5837ed05eeeecb3e5182bc34e6fd52440a"
+         and files["actual_51821660472_1/original/r64-middle-five-nine-native/evidence/run.json"] == "7286cf23571eea1e2bfd080427eed3a40e9e07c46b58e2faf432c5c8c043ab42"
+         and files["actual_51821660472_1/original/r64-middle-five-nine-native/evidence/OuterElevenMiddleSixthSupport.compile.log"] == "f2fc0b49bea21928d61155aee5a3b97422ebce3b8d95edf4d14e5bb0d8b7b569"
+         and leaf_review["exact_original_failure"]["evidence_commit"] == "2c042a4ed69c36f2855e6e44373b4fc80f3e3642"
+         and leaf_review["exact_original_failure"]["run_id"] == 51821660472
+         and leaf_review["exact_original_failure"]["no_object_replay_or_imported_audit"] is True
+         and leaf_review["exact_original_failure"]["FiveNine_not_started"] is True
+         and leaf_review["exact_original_failure"]["log"]["sha256"] == files["actual_51821660472_1/original/r64-middle-five-nine-native/evidence/OuterElevenMiddleSixthSupport.compile.log"],
+         "Authentic expanded-conjunction failure or no-acceptance qualification differs")
     five_review = read_json(packet / "source_reviews/FIVE_NINE_INDEPENDENT_SOURCE_REVIEW.json")
     five_bindings = read_json(packet / "source_reviews/FIVE_NINE_INDEPENDENT_BINDINGS.json")
     five_type = read_json(packet / "authority/FIVE_NINE_PUBLIC_TYPE.json")
@@ -712,13 +791,13 @@ def preflight(packet, pins):
     need(bridge["status"] == "SOURCE_IDENTITY_BRIDGE_NOT_OBJECT_ACCEPTANCE"
          and bridge["original_pending_middle_source"] == original_middle_sha
          and bridge["selected_middle_source"] == EXACT_TARGETS[0][1]
-         and bridge["source_repair_candidate"] == finite_review["candidate"]["commit"]
+         and bridge["source_repair_candidate"] == leaf_review["candidate"]["commit"]
          and bridge["source_repair_review"]["sha256"] ==
-             files["source_reviews/MIDDLE_FINITE_QUANTIFIER_INDEPENDENT_SOURCE_REVIEW.json"]
+             files["source_reviews/MIDDLE_CONJUNCTION_LEAF_INDEPENDENT_SOURCE_REVIEW.json"]
          and bridge["genuine_five_nine_review"]["sha256"] ==
              files["source_reviews/FIVE_NINE_INDEPENDENT_SOURCE_REVIEW.json"]
          and bridge["exact_delta"]["sha256"] ==
-             files["source_provenance/middle_finite_quantifier/EXACT_SOURCE_DELTA.json"]
+             files["source_provenance/middle_conjunction_leaf/EXACT_SOURCE_DELTA.json"]
          and bridge["same_middle_public_type_audit_definitions_imports_and_mathematical_public_body"] is True
          and bridge["diagnostic_markers_in_public_body"] is True
          and bridge["old_acceptance_promoted"] is False
