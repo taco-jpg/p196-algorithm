@@ -1,7 +1,5 @@
-# Actual neutral head-eight bound: held protected candidate
+# Actual neutral head-eight bound: protected candidate
 
-UNLAUNCHED. The new source1299475b proposes head8 -> second>=5 for actual LeftCaps228 with arbitrary finite width/tail at independent0/76/152. Its mathematical semantic peer74649a3e is PASS; the protected-input peer remains required.
+UNLAUNCHED. The unchanged source1299475b proposes head8 -> second>=5 for actual LeftCaps228 with arbitrary finite width/tail at independent0/76/152. Semantic peer74649a3e and protected-input peerf604638a are complete. This metadata successor binds actual accepted StrictEven source d386, object31419d18, fresh replay4ff0a857, all three original inventories, manifest302f82de, intake792d99d6, final peer4c7681df and final PROOF4cb565b9. The initial upstream HOLD is preserved as historical metadata.
 
-The strict-even d386 source has reported official gate success at51694199887, but original object/report/replay/three-audit/final acceptance binding is still an explicit upstream HOLD. No source-level observation is promoted to kernel acceptance.
-
-Only one new module and two endpoints are selected. All128 prior source identities, six protected files, canonical runner and fixed resources remain unchanged; total closure129. The helper and pending workflow have output/task label substitutions only. No old finite table, query, graph, model, helper or control is run, and no branch or workflow is activated by this preparation.
+The only remaining mathematical acceptance is the new Head8 module itself. A final bounded upstream-metadata peer precedes the sole publisher launch. All129 source identities, one target/two audits, six protected files, helper, canonical runner, pending workflow and fixed resource settings are unchanged. No compiler, query, graph, physical model or control was executed by this staging. No branch/ref or workflow was activated.
