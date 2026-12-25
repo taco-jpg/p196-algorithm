@@ -1,27 +1,23 @@
-# R93 — same-history 99017 research
+# R93 — ordinary-history 99017 research
 
-Original decimal196 remains **UNRESOLVED**. Canonical-main integration remains PENDING.
+Original decimal196 remains UNRESOLVED; canonical-main integration is pending. Current status.json is the authoritative live checkpoint.
 
-## Accepted frontier
+## Accepted mathematics
 
-58 endpoints in20 modules:45 ancestry 和13 controls; peer59 credit separate. status.json preserves every original source/object pin, endpoint, axiom result 和 execution origin. Latest accepted EarlierHistory1: sourceb5a28ae2/run51691842709/evidencec676e14b. Strict compilation, same-object official replay 和 full imported statement audit all passed. Seven original accepted imports/161 assertions were restored; zero accepted proof reruns.
+58 endpoints in20 modules:45 ancestry 和13 controls, with peer59 credited separately. Latest accepted EarlierHistory1 is sourceb5a28ae2/run51691842709/evidencec676e14b. It retains the same F/G/H/P, all actual edges/cuts/widths 和 the10/01 clock. All accepted statements retain original source/object/log/type-audit receipts; zero accepted dependency reproofs.
 
-## Preserved compilation failures 和 repairs
+## Raw producer failure isolation
 
-NongrowingEarlierProfile2 run51691087469/evidence3619603b 和 IncomingSixTwelveProfileGrowth1 run51692306445/evidence074eb46c both failed at compile with the actual30B out-of-memory log, under unchanged8GiB/1200sec limits. Neither produced an accepted object, replay, audit or new endpoint. These runs remain FAILED.
+NG28 和 Growth30 original finite proofs, then NG31 和 Growth32 symbolic rewrites, failed with actual OOM logs. No new producer object or endpoint is accepted. Exact sources, commands, limits, logs 和 archives remain in their parent evidence commits.
 
-Final sourcee1e9c0a5 replaces all6 NG finite-table proofs; sourced8dae167 replaces all3 Growth finite-table proofs. Explicit Fin bounds, bit cases 和 omega replace exhaustive decide terms. Seven diagnostic #checks record completed groups. All statements, public proofs, audits, imports 和 resource options are unchanged. Independent review1c571fa1 passes; full work/deltas/failure receipts are in research/two-raw-profile-symbolic-repair.json. Historical two-body repaire371/c534 was never run 和 remains superseded.
+NG33 used stricter source limits1000/100000 and returned a caught7.086-second failure, evidenceb945e2eb: the final finite helper's omega proof failed, followed by a growing_profile_bits whnf timeout. The current proposed source59289b35 replaces that helper body with a stronger32-case summand inequality, adds diagnostics, 和 removes two redundant index conversions. All statements/full audits remain unchanged. The actual memory cause remains unlocalized. Generated sorryAx in failed diagnostic output is not an accepted dependency.
 
-## Saved mathematical continuation
+## Reviewed 和 pending mathematical continuation
 
-GrowingThirteenFourCases sourceb8fbe037/audit17e69867/reviewe86ef750 is complete/uncompiled. It combines the accepted same-orbit F/G/H history with both pending raw producers to retain exactly001/010/011/111 和 width>=9. Refined99017 source66801595/audit3d0c1ffc/review7dad3eb3 is complete/uncompiled; it preserves the original three actual predecessors, all joins/cuts 和 the nongrowing24153 branch.
+FourCasesb8fbe037, refined99017 source66801595, 和 WidthTenbbc48941 have complete independent source/type reviews but await producer objects. WidthTen derives W>=10 by a same-middle-coefficient contradiction at W9.
 
-GrowingThirteenWidthTen sourcebbc48941/audit0e7135b3 is separately complete/uncompiled, under independent review. Its width9 middle-coefficient contradiction strengthens the same prefix premise to width>=10. Width10/11 continuation first checks prior work; R5 exactwidth12case010 feasibility remains separately owned.
+SmallWidthControls source3926676a/auditc7b8f9aa has641 independent source/type/arithmetic checks and finite gate reviewe024b2d5. Its exact14-row ordinary histories realize W10/case111 和 W11/case001 at t6. Both terminal13 rows are nonpalindromes; no actual196 membership is claimed. Its Foundation-only native gate is prepared separately.
 
-The frozen fixed54 integration packet retains179 original receipt checks 和44 closure modules/57edges. Later A/B/C results remain outside that fixed packet. FullCopies3 remains uncompiled pending R5 original dependencies. Ordinary control histories do not establish actual196 membership.
+Conditional source9faa4334/audit12ccfb5f is complete/uncompiled: same positive history,t>=6,prefix13,5,14,3+9c implies W>=12. Full argumentf555575a and scalar calculationse3626d1a are preserved. The next mathematical obligation keeps the actual terminal-palindrome condition attached to the same earlier F→G edge and arbitrary core. R5 retains the distinct width12 G→H word lane.
 
-Researcher93 identity retained; Serotine private-session recovery8048579705 remains pending. All actual Lean sources, full audits, calculations, reviews 和 failures are preserved in this GitHub checkpoint.
-
-## Retry31 outcome
-
-Nongrowing final symbolic sourcee1e9 failed again at compile: actualrun51693901638/job159798779734, evidence358c20c99f4635a268585bfed65472dfb8269376. The same30B OOM log followed62.464499848seconds. No diagnostic messages, object, replay or audit were produced. The precise allocation site is not known; unchanged-statement source isolation is in progress. Accepted total remains58. The independently reviewed Growth symbolic repair d8dae/44e847 receives its own first bounded attempt next.
+The frozen54 integration handoff preserves its original179 checks/44-module closure. FullCopies3 still awaits original R5 transport. Researcher93 identity is retained; private-session recovery8048579705 remains pending. Every source candidate, calculation, review 和 original failed run is remotely preserved here.
