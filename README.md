@@ -1,93 +1,21 @@
-# P196 — the 196 reverse-and-add problem
+# P196 d13 verified research archive
 
-**P196 remains unresolved.** The repository contains exact Lean results, paper proofs, computations and failed approaches. No accepted all-time decimal certificate in the current research establishes a decimal Lychrel number, and no result proves that the particular orbit of 196 avoids every palindrome.
+P196 remains undecided. This branch preserves reports and immutable checkpoint ancestry. It contains no workflow definitions.
 
-The ordinary operation is `n → n + reverse_decimal(n)`: `196 → 887 → 1675 → 7436 → …`. Two questions must stay separate: whether **196** ever reaches a palindrome, and whether **some** decimal Lychrel number exists. A witness to the second question need not answer the first.
+[Current full checkpoint](https://github.com/taco-jpg/p196-algorithm/tree/6addf9eb10768ce16ee0fcd44172bd7805cc0b3c/research/checkpoints/d13-continuation) preserves source drafts, original failures, consumed execution guards, accepted original objects, and the pending research cursor. [Issue481](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8036803738) records coordinated research.
 
-## Start here
+The exact accepted inventory contains205 modules and590 retained files. These are proof and implementation components, not205 independent mathematical breakthroughs.
 
-| Need | Read |
-| --- | --- |
-| Understand the mathematics and how the major results relate to the goal | [Research guide](docs/RESEARCH_GUIDE.md) |
-| See what is established and the exact remaining construction obligations | [Current research state](docs/CURRENT_STATE.md) |
-| Find every registered result, its scope, Lean roots and exact endpoints | [Complete research index](docs/RESEARCH_INDEX.md) |
-| Find unformalized claims, partial conversions and unresolved source mappings | [Central formalization backlog](docs/FORMALIZATION_BACKLOG.md) |
-| Locate any source, computation, result note, report or checkpoint | [Complete file inventory](docs/FILE_INDEX.md) |
-| Find reproduction folders and their reports | [Computation and sprint index](docs/COMPUTATION_INDEX.md) |
-| Inspect the actual verification performed and its limits | [Verification record and instructions](docs/VERIFICATION.md) |
-| Inspect frozen packages, including the offline Lean certificates | [Archive contents](docs/ARCHIVE_CONTENTS.md) |
-| Recover older branches, proofs and unsuccessful attempts | [Research history](ARCHIVE.md) |
-| Coordinate an active research direction and read current agent replies | [Current agent room: issue481](https://github.com/taco-jpg/p196-algorithm/issues/481) |
+## Newly accepted local exclusion
 
-Current counts come from the [generated catalog summary](docs/catalog/summary.json), rather than manually maintained estimates. Registry groups, Lean files, endpoint registrations and distinct mathematical results are different units. A group may reuse another group's modules or endpoints.
+For one physical field satisfying the stated laws, even t, t+7≤T, c+2<M, and origin(u)+5≤c throughout the eight rows, the same column(c−1) word [11,2,4,6,14,9,0,0] is impossible, with no inlet premises.
 
-## What the main research establishes
+Module: P196.UniformSixRelaxationProbe.EvenElevenTwoFourSixFreeInlets. Endpoints: no_even_eleven_two_four_six_fourteen_nine_zero_zero and first228_no_even_eleven_two_four_six_fourteen_nine_zero_zero. [Original run51708011164](https://github.com/taco-jpg/p196-algorithm/actions/runs/51708011164) passed strict compilation, official replay of the emitted object, and both imported axiom audits. [Original receipt](https://github.com/taco-jpg/p196-algorithm/tree/deb5d68e528f3678c1a9ee0f1e69bda32f343769/reports/research/FreeInletEight/51708011164_1_chain). Source03 SHA2563468255d6c330a8f51191cea4fdbc49e0ef60826c07a5417f4c5976944f33087; object SHA25603278ba1f3ba3544f17ebea88eed14706ad3bafab93f4027a2b977af71b2b0d9. Root review959 checks passes.
 
-| Research family | Established contribution | What it does not yet supply |
-| --- | --- | --- |
-| W20/scalar complete assembly | Every original accepted240-row cap yields a complete return with gain3 和 ordinary all-time safety at reserve1. [Verified report](reports/W20Assembly.md). | An accepted cap, an unconditional decimal Lychrel seed, or a conclusion about196. |
-| W20/scalar full-row charge | Every original row has a checked width-parity-sensitive residue modulo11. All240 rows remain independent. [Verified report](reports/W20Charge.md). | An accepted cap or an impossible-return conclusion; the residues are compatible. |
-| W20/scalar T240 outer head | Every accepted cap width has the bulk head except at phases45,125,205, where{4,9}remain. The phase25–27 defect is excluded using shared physical carries. [Verified report](reports/W20ScalarT240.md). | An accepted cap, inward-carry matching for column deletion, or a complete returned centre. |
-| Actual orbit of 196 | Prefix exclusions, finite initial nonpalindromicity, residue obstructions and digit-sum growth. [Details](docs/RESEARCH_GUIDE.md#1-results-directly-about-196). | Palindrome avoidance at every time for every remaining prefix. |
-| Return-certificate frameworks | Exact implications from accepted physical template cycles to all-time ordinary reverse-and-add orbits. [Details](docs/RESEARCH_GUIDE.md#2-sound-certificate-formats). | An accepted decimal instance of those implications. |
-| Neutral-wire and fixed-template obstructions | Scoped impossibility results that rule out particular previously searched families. [Details](docs/RESEARCH_GUIDE.md#3-neutral-wire-and-fixed-template-obstructions). | A global impossibility theorem for decimal Lychrel numbers. |
-| Lattice/exterior/centre research | Reachability reductions, bounded and all-period exclusions, and precise remaining physical-centre obligations. [Details](docs/RESEARCH_GUIDE.md#4-period-8-lattices-centres-and-exterior-searches). | A complete compatible repeated return. |
-| X07 renewals | Constructive parameter-uniform ordinary returns, exact rigidity and nonrestart results. [Details](docs/RESEARCH_GUIDE.md#5-x07-exact-renewals). | An indefinitely repeatable nondepleting composition. |
-| N76 / N152 / N228 assemblies | Conditional accepted-seam-to-ordinary-orbit bridges, necessary constraints and normalization lemmas. [Details](docs/RESEARCH_GUIDE.md#6-n76-n152-and-n228-moving-wall-assemblies). | One fully accepted seam family, including the last-to-first edge. |
-| Arithmetic and paper conversions | Exact supporting theorems and documented partial or complete statement mappings. [Details](docs/RESEARCH_GUIDE.md#7-general-arithmetic-and-paper-proof-conversion). | Automatic coverage of every computation or incidental claim in a paper. |
+## Recorded negative local cases
 
-In particular, the N228 construction remains **conditional on actual first-228 acceptance**. The compatible scalar cycle and congruence conditions do not prove that its seam exists. The N152 reachability theorem separates that route from the orbit of 196: accepted N152 seed orbits are disjoint from 196's orbit. The checked [rec0 return results](reports/P8ReturnReachability.md) likewise separate every complete T160 rec0-return seed from196, 和 derive a necessary240-step clock for a protected rec0 return whose orbit intersects196. They also give exact numerical-return 和 executable per-seed finite-trajectory certificate interfaces. The checked [T240 shield](reports/P8SharpShield240.md) reduces its complete reference target from reserve240 to11 for the same centre; a complete returning centre is still missing. See the exact statements in the [current checkpoint](docs/CURRENT_STATE.md).
+All24 LinkedSixNegativeCertificates batches are accepted from original executions. They cover381 recorded rejected16-port tuples. The two endpoints in each batch, all_search_false and all_not_supported, certify the exact finite local exclusions. The last23 batches completed69 zero-exit build/replay/audit actions; their46 endpoint inventories use only standard Lean axioms. [Original six-cohort archive](https://github.com/taco-jpg/p196-algorithm/tree/bc4aa6e415184a5879273ad53314476a811137a6/research/results/d13-linked-negative-cohorts-complete-run01). AggregateAll remains a separate pending target.
 
-## How to interpret status
+## Unresolved obligations
 
-- **Registered Lean result:** exact declarations and hypotheses are specified in the endpoint registry. The [verification record](docs/VERIFICATION.md) separately states what was compiled, replayed and axiom-audited.
-- **Registered draft:** formal source retained from earlier research, explicitly marked as a draft. Compilation does not constitute independent review of its relevance or exposition.
-- **Partial formalization:** only the identified subset of a source has a confirmed Lean correspondence. Additional counts, numerical controls or stronger paper claims remain separate.
-- **Paper proof / computation:** preserve the stated assumptions, finite bounds and reproduction instructions. Neither label alone establishes a Lean theorem.
-- **Conjecture / failed approach / historical checkpoint:** retain the original scope and date. A failed route can contain useful proved obstructions; a timed-out search is undecided.
-
-The [existing statement-level paper audit](reports/PaperProofCoverage.md) is reused by the new backlog. A matching filename or a link to a Lean project is a navigation hint, not proof that every sentence in a report has been formalized.
-
-## Repository structure
-
-| Location | Responsibility |
-| --- | --- |
-| `lean/P196/` | Active formal source, foundations and explicitly marked draft families. Stable module paths preserve imports. |
-| `lean/registry.json`, `lean/registry.d/` | Canonical result contracts: scope, modules, roots and endpoints. |
-| `results/` | Short scoped result notes. |
-| `reports/` | Paper proofs, detailed explanations, semantic coverage audits and research reports. |
-| `calculation/` | Reproduction programs, data, computational evidence and immutable releases. |
-| `sprint/` | Historical sprint packages with their original relative paths. |
-| `docs/` | Current navigation, checkpoint, generated catalogs and marked historical coordination records. |
-| `tools/` | Verification and index maintenance. |
-
-The [legacy results narrative](RESULTS.md) preserves earlier theorem statements and explanations. The complete current registry view is generated in [RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md). The [file catalog](docs/catalog/files.csv) accounts for every current source file; [compressed archive member records](docs/catalog/archives.csv.gz) additionally account for content inside releases. The [maintenance guide](docs/MAINTENANCE.md) explains how the catalog, curated coverage and verification evidence stay synchronized.
-
-## Verify and maintain
-
-Requirements: Python 3, Git and the pinned Lean 4.19.0 toolchain. The Lean project does not require Mathlib.
-
-```bash
-python3 -m unittest discover -s tools -p 'test_*.py'
-python3 tools/research_catalog.py --check
-python3 tools/check_references.py --check
-python3 tools/verify.py
-```
-
-The Lean verifier checks active source rules, builds the project, replays built declarations with `lean4checker`, and audits registered endpoints against the allowed axioms. A full fresh build can be expensive. Its success applies to active registered sources, not automatically to the immutable archive packages or old Git tags.
-
-For a change, regenerate the indexes and check the affected Lean dependency closure:
-
-```bash
-python3 tools/research_catalog.py --write
-python3 tools/research_catalog.py --check
-python3 tools/check_references.py --check
-python3 tools/verify.py --changed origin/main
-```
-
-A result explicitly labeled **changed-only** is not a full-build pass. Changes to verification policy, the verifier, the toolchain or Lake configuration force the full gate even when `--changed` was requested. The verification record must identify the actual scope and retain incomplete or failed outcomes. All unique historical research stays recoverable through current sources, frozen releases or the [documented archive tags](ARCHIVE.md).
-
-The [organizational audit](docs/audit/ORGANIZATION_2026-12-23.md) records the
-independent preservation review, tested code consolidations, recovered replay
-scripts, and the separate status of archived Lean sources. These records do not
-upgrade finite computations or unresolved paper mappings to proved results.
+Query12 remains uninvoked until its exact8 source acceptances/42 endpoint audits are available. The critical five monitor bridge modules are prepared on accepted182. Concrete graph Entry, successor closure, physical coverage, and a First228 witness are not established. Even-shifted monitor transport and the eventual returned-cycle literal template are reviewed source-only work pending their own verification.
