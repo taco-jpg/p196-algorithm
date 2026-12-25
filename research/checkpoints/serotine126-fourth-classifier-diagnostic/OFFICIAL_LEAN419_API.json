@@ -1,0 +1,100 @@
+{
+  "schema": "p196-dag-diagnostic-official-api-v1",
+  "status": "SOURCE_INSPECTED_EXECUTION_PENDING",
+  "lean_version": "v4.19.0",
+  "primary_sources": [
+    {
+      "path": "src/Init/System/IO.lean",
+      "git_blob": "7eae7c1d2346ee79efe7951841969b212cfcb417",
+      "apis": [
+        "IO.monoNanosNow",
+        "IO.FS.Handle.mk",
+        "IO.FS.Handle.putStrLn",
+        "IO.FS.Handle.flush",
+        "IO.FS.withIsolatedStreams"
+      ],
+      "finding": "An explicit file handle writes to the actual file device; flushing the handle synchronizes pending output. Thread-local Stream redirection does not replace this explicit handle.",
+      "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/System/IO.lean"
+    },
+    {
+      "path": "src/Lean/Elab/BuiltinEvalCommand.lean",
+      "git_blob": "adefdfc186d452e2b2d7664bbcf331ac57014884",
+      "apis": [
+        "elabEvalCoreUnsafe",
+        "elabRunCmd"
+      ],
+      "finding": "#eval and run_cmd use an inner withIsolatedStreams call. Ordinary IO.getStderr output is captured there. The diagnostic therefore opens the explicit progress-file handle; it also writes /dev/stderr on the pinned Linux runner.",
+      "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Lean/Elab/BuiltinEvalCommand.lean"
+    },
+    {
+      "path": "src/Lean/CoreM.lean",
+      "git_blob": "916b78a9ad640cd36641d0dba157cc41a908edab",
+      "apis": [
+        "stderrAsMessages"
+      ],
+      "finding": "The option defaults true. Setting it false changes outer diagnostic routing only and does not remove #eval's inner capture.",
+      "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Lean/CoreM.lean"
+    },
+    {
+      "path": "src/Lean/Language/Lean.lean",
+      "git_blob": "9c61af74e4d23b877081f969b7bd8514b543a86a",
+      "finding": "Top-level command execution is wrapped withIsolatedStreams using stderrAsMessages. Explicit progress-file writes remain independent.",
+      "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Lean/Language/Lean.lean"
+    },
+    {
+      "path": "src/Lean/Elab/Command.lean",
+      "git_blob": "bc269ae522782f5fd11d256080ee988d978ac311",
+      "apis": [
+        "elabCommandTopLevel",
+        "runLintersAsync"
+      ],
+      "finding": "The command entry calls profileitM for elaboration. With the source's unchanged Elab.async=false, runLintersAsync runs the linter synchronously.",
+      "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Lean/Elab/Command.lean"
+    },
+    {
+      "path": "src/Lean/Util/Profile.lean",
+      "git_blob": "ea665a9dcd5516b1e363ca47124267fd33009d76",
+      "apis": [
+        "profiler",
+        "profiler.threshold",
+        "profileitM"
+      ],
+      "finding": "Official profiler is Boolean; its threshold is a Nat measured in milliseconds. Proposed flags enable it at10ms without changing proof options.",
+      "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Lean/Util/Profile.lean"
+    }
+  ],
+  "marker_contract": {
+    "relative_progress_file": "r95-fourth-classifier-progress.jsonl",
+    "physical_stderr": "/dev/stderr",
+    "requires_linux": true,
+    "flush_each_boundary": true,
+    "native_calibration_required": true,
+    "original_declarations": 334,
+    "axiom_query": 1,
+    "boundaries": 337,
+    "completed_means": "the next source boundary was reached after the original command returned; not kernel acceptance if errors were recovered",
+    "interval_meaning": "wall interval between marker timestamps includes parsing/elaboration/linting and marker overhead",
+    "absent_marker_meaning": "no boundary observation; absence alone gives no measured cause"
+  },
+  "proposed_flags": [
+    "-j1",
+    "-DautoImplicit=false",
+    "-DElab.async=false",
+    "-DwarningAsError=true",
+    "-DstderrAsMessages=false",
+    "-Dprofiler=true",
+    "-Dprofiler.threshold=10"
+  ],
+  "limits": {
+    "classifier_wall_seconds": 300,
+    "marker_calibration_wall_seconds": 15,
+    "cpu_count": 1,
+    "address_space_bytes": 8589934592,
+    "old_native_calls": 0,
+    "new_replays": 0,
+    "new_full_type_audits": 0,
+    "accepted_modules": []
+  },
+  "native_calibration": null,
+  "measured_hotspot": null
+}
