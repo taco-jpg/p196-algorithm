@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, traceback
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 MANIFEST=HERE/'manifest.json'
-EXPECTED_MANIFEST='e2c5688743a61060b20289cb530477d05030357aa2da367a35c7f6f35b8dad13'
+EXPECTED_MANIFEST='93e07a9feb99d5e56a954f3bea982d5873fe0f6a656aafdb02917c90d32de4d6'
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def git(*args):
     return subprocess.run(['git',*args],cwd=ROOT,check=True,capture_output=True,text=True).stdout.strip()
