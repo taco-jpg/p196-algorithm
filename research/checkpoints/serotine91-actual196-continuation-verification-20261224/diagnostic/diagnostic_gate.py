@@ -84,6 +84,37 @@ def main():
         h.validate_source(diagnostic, policy, ["P196.Foundations.LychrelDigitSums"])
         text = diagnostic.decode()
         options = config["instrumentation"]["options"]
+        # Erasure alone cannot detect a marker inserted inside an expression.
+        original_text = original.decode()
+        declarations = list(re.finditer(
+            r"^(?:private )?(?:def|theorem) ([A-Za-z_][A-Za-z_0-9]*)",
+            original_text, re.MULTILINE))
+        markers = config["instrumentation"]["markers"]
+        h.require(len(declarations) == len(markers) == 218, "Declaration-marker count differs")
+        pieces, cursor = [], 0
+        for index, (declaration, marker) in enumerate(zip(declarations, markers)):
+            name = declaration.group(1)
+            label = "R91_FINITE_BEFORE:" + str(index).zfill(3) + ":" + name
+            marker_text = '#check "' + label + '"\n\n'
+            h.require(marker["name"] == name and marker["label"] == label
+                      and marker["text"] == marker_text, "Marker name/order differs")
+            position = declaration.start()
+            opening = original_text.rfind("/-", 0, position)
+            closing = original_text.rfind("-/", 0, position)
+            if (opening >= 0 and original_text.startswith("/--", opening)
+                    and closing > opening and not original_text[closing + 2:position].strip()):
+                position = opening
+            h.require(position >= cursor and
+                      (position == 0 or original_text[position - 1] == "\n"),
+                      "Marker does not start at an ordered top-level command boundary")
+            pieces.append(original_text[cursor:position])
+            pieces.append(marker_text)
+            cursor = position
+        pieces.append(original_text[cursor:])
+        expected = "".join(pieces).replace(HEADER, HEADER + "\n" + options, 1)
+        expected += '\n#check "R91_FINITE_END"\n'
+        h.require(expected.encode() == diagnostic,
+                  "Diagnostic is not the exact command-boundary instrumentation")
         h.require(text.count(HEADER + "\n" + options) == 1, "Diagnostic option block differs")
         restored = text.replace(HEADER + "\n" + options, HEADER, 1)
         for marker in config["instrumentation"]["markers"]:
