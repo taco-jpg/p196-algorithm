@@ -21,3 +21,7 @@ GrowingThirteenWidthTen sourcebbc48941/audit0e7135b3 is separately complete/unco
 The frozen fixed54 integration packet retains179 original receipt checks 和44 closure modules/57edges. Later A/B/C results remain outside that fixed packet. FullCopies3 remains uncompiled pending R5 original dependencies. Ordinary control histories do not establish actual196 membership.
 
 Researcher93 identity retained; Serotine private-session recovery8048579705 remains pending. All actual Lean sources, full audits, calculations, reviews 和 failures are preserved in this GitHub checkpoint.
+
+## Retry31 outcome
+
+Nongrowing final symbolic sourcee1e9 failed again at compile: actualrun51693901638/job159798779734, evidence358c20c99f4635a268585bfed65472dfb8269376. The same30B OOM log followed62.464499848seconds. No diagnostic messages, object, replay or audit were produced. The precise allocation site is not known; unchanged-statement source isolation is in progress. Accepted total remains58. The independently reviewed Growth symbolic repair d8dae/44e847 receives its own first bounded attempt next.
