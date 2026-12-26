@@ -1,0 +1,41 @@
+function(){
+ const d=load("actual196FoundationSourceDelta"),old=load("actual196FoundationHelperBaselineBody"),cur=load("actual196FoundationHelperBody"),m=load("actual196CausalOriginalSubsetManifest"),r=load("actual196CausalOriginalRegistry"),orig=load("actual196FoundationOriginalMap"),prior=load("actual196FoundationPriorCausal44Registry"),h=eval("("+load("rootTextPinsFastHelper")+")"),pin=x=>({blob:x.blob,sha256:x.sha256,bytes:x.bytes}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass});
+ ck("exact-current-helper",eq(h(cur),load("actual196FoundationHelperPins"))&&eq(pin(d.current),load("actual196FoundationHelperPins")));
+ ck("exact-baseline-helper-authority",eq(h(old),load("actual196FoundationHelperBaselinePins"))&&eq(pin(d.baseline),load("actual196FoundationHelperBaselinePins"))&&eq(pin(load("actual196FoundationHelperBaselineReview").source),load("actual196FoundationHelperBaselinePins")));
+ let f="",at=0,delta=0;
+ for(const [j,b]of d.replacement_blocks.entries()){
+  ck("block"+j+":original-span",b.old_start>=at&&b.old_end_exclusive===b.old_start+b.old_text.length&&old.slice(b.old_start,b.old_end_exclusive)===b.old_text);
+  ck("block"+j+":new-span",b.new_start===b.old_start+delta&&b.new_end_exclusive===b.new_start+b.new_text.length&&cur.slice(b.new_start,b.new_end_exclusive)===b.new_text);
+  ck("block"+j+":old-raw-pin",eq(h(b.old_text),pin(b.old_text_pin)));
+  ck("block"+j+":new-raw-pin",eq(h(b.new_text),pin(b.new_text_pin)));
+  f+=old.slice(at,b.old_start)+b.new_text;at=b.old_end_exclusive;delta+=b.new_text.length-b.old_text.length;
+ }
+ f+=old.slice(at);ck("all7-blocks-exact-forward",d.replacement_blocks.length===7&&f===cur);
+ let back="",next=0;for(const b of d.replacement_blocks){back+=cur.slice(next,b.new_start)+b.old_text;next=b.new_end_exclusive;}back+=cur.slice(next);ck("all7-blocks-exact-reverse",back===old);
+ function declaration(body,name){const start=body.indexOf("\ndef "+name+"(");if(start<0)throw Error("Missing function "+name);const end=body.indexOf("\ndef ",start+1);return body.slice(start,end<0?body.length:end);}
+ ck("exact13-unchanged-safety-functions",d.unchanged_top_level_functions.length===13);
+ for(const name of d.unchanged_top_level_functions)ck("unchanged-function:"+name,declaration(old,name)===declaration(cur,name));
+ ck("fetch-function-only-user-agent",declaration(old,"fetch_blob").replace("p196-original-causal-dependencies40-data-hydration","p196-actual196-foundation1-data-hydration")===declaration(cur,"fetch_blob"));
+ ck("inventory-function-only-final-count",declaration(old,"input_inventory").replace("len(bindings)==80","len(bindings)==2")===declaration(cur,"input_inventory"));
+ ck("explicit-optimized-mode-rejection",cur.includes('if not __debug__:\n        raise RuntimeError("Assertions must remain enabled")'));
+ ck("exact-four-argument-API",cur.includes("def hydrate(manifest_path,registry_path,destination,receipt_path):"));
+ ck("fixed-manifest-and-registry",cur.includes('MANIFEST_SHA="'+load("actual196CausalOriginalSubsetManifestPins").sha256+'"')&&cur.includes('REGISTRY_SHA="'+load("actual196CausalOriginalRegistryPins").sha256+'"')&&cur.includes("MANIFEST_BYTES=17785")&&cur.includes("REGISTRY_BYTES=1266"));
+ ck("bounded-fetch-and-decode",cur.includes("MAX_FETCH_BYTES=2*1024**2")&&cur.includes("MAX_TOTAL_FETCH_BYTES=32*1024**2")&&cur.includes("MAX_RECORD_BYTES=64*1024**2")&&cur.includes("MAX_DECODED_BYTES=128*1024**2")&&cur.includes("assert stream.eof and not stream.unconsumed_tail and not stream.unused_data"));
+ ck("present-null-ledger-conflicts-rejected",cur.includes("present=name in ledger")&&cur.includes('assert observed["ledger_entry_present"] is present')&&cur.includes('assert ledger[name]==replay and observed["ledger_replay_key"]==replay')&&!cur.includes("present=bool(ledger"));
+ ck("original-full92-exact-fingerprint-before-ledger",cur.includes('replay=hashlib.sha256(TOOLCHAIN.encode("utf-8")+obj+trace).hexdigest()')&&cur.indexOf('assert replay==row["full92_replay_key"]')<cur.indexOf("present=name in ledger"));
+ ck("three-field-four-field-mode-adaptation-explicit",cur.includes('dict(subset_transport["original_full_raw_validation_authority"],mode=0o444)==authority["root_terminal_binding"]')&&cur.includes('dict(packet["original_restoration_map"],mode=0o444)==authority["restoration_map"]')&&cur.includes('dict(registry["original_restoration_map"],mode=0o444)==manifest["original39"]["restoration_map"]'));
+ ck("fresh-exclusive-0444-distinct-inodes",cur.includes("os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW")&&cur.includes("os.fchmod(stream.fileno(),0o444)")&&cur.includes("assert stamp[:2] not in inode_keys"));
+ ck("all-remote-validation-precedes-destination",cur.indexOf("bodies,pins,expected,fingerprints=collect_members")<cur.indexOf("destination.mkdir(mode=0o700)"));
+ ck("post-receipt-inventory-and-control-rechecks",cur.includes("exclusive_write(receipt_path,receipt)\n    final_bindings,final_identities,final_total=input_inventory(destination,expected,pins)")&&cur.includes("assert final_bindings==bindings and final_identities==written and final_total==total"));
+ ck("exact-one-pair-receipt-contract",cur.includes('"dependency_pairs":1,"members":bindings,"member_count":2')&&cur.includes('"proof_invocations":0,"accepted_proof_rebuilds":0,"acceptance_delta":0')&&cur.includes("RAW_MEMBER_BYTES=14141783"));
+ ck("no-project-import-or-proof-execution",!/^import\s+.*\b(?:subprocess|importlib)\b/m.test(cur)&&!/^from\s+(?:subprocess|importlib|P196)\b/m.test(cur)&&!/\b(?:eval|exec|compile)\s*\(/.test(cur));
+ const row=m.modules[0],oldrow=orig.modules.find(x=>x.module===row.module);
+ ck("exact-foundation-row-existing-original-map",m.modules.length===1&&!!oldrow&&["source","object","trace","imports"].every(k=>eq(row[k],oldrow[k]))&&row.full92_replay_key===oldrow.replay_key);
+ ck("exact-foundation-registry-existing44",r.count===1&&r.pairs.length===1&&eq(prior.pairs.filter(x=>x.module==="P196.Foundations.LychrelDigitSums"),r.pairs));
+ ck("exact-original-source-read-and-Std-only",eq(pin(row.source),load("actual196FoundationPins"))&&load("actual196FoundationBody").split("\n").filter(x=>x.startsWith("import ")).join("\n")==="import Std");
+ ck("exact-two-source-object-member-sum",row.source.bytes+row.object.bytes===14141783&&m.input_pairs===1&&m.input_members===2&&m.input_raw_bytes===14141783);
+ ck("exact-six-selected-record-scope",m.selected_records.length===6&&m.selected_records.reduce((n,v)=>n+v.bytes,0)===14024496&&m.selected_records.filter(x=>x.path.startsWith("context/")).length===4&&m.selected_records.filter(x=>x.path.startsWith("objects/")).length===2);
+ ck("runtime-contract-bound-to-current-helper-manifest",load("actual196CausalRuntimebootstrapBody").includes('ROOT/"hydrate_actual196_foundation1.py"')&&load("actual196CausalRuntimebootstrapBody").includes('assert len(result["members"])==result["member_count"]==2')&&load("actual196CausalRuntimeIntake").restoration_manifest.blob===load("actual196CausalOriginalSubsetManifestPins").blob);
+ const out={schema:"P196_ROOT_ACTUAL196_FOUNDATION1_SOURCE_API_AUDIT_V1",status:checks.every(x=>x.pass)?"PASS_SOURCE_API_SUBSET_DATA_REVIEW_SEPARATE":"FAIL",reviewer:"/root",checks,check_count:checks.length,source:load("actual196FoundationHelperPins"),baseline:load("actual196FoundationHelperBaselinePins"),baseline_review:load("actual196FoundationHelperBaselineReviewPins"),delta:load("actual196FoundationSourceDeltaPins"),intake:load("actual196FoundationSubsetIntakePins"),source_lines:cur.split("\n").length,source_blocks:7,unchanged_safety_functions:13,registry:load("actual196CausalOriginalRegistryPins"),manifest:load("actual196CausalOriginalSubsetManifestPins"),original_root_binary_authority:load("actual196FoundationOriginalRootBindingPins"),original_map:load("actual196FoundationOriginalMapPins"),subset_data_and_extraction_review:"CONSTRUCTION_IN_PROGRESS_ROOT_WILL_REUSE_EXACT_SEAL",subset_parts_read_by_Root:0,object_trace_decompressions_by_Root:0,native_or_AST_invocations:0,helper_invocations:0,proof_invocations:0,new_admissions:0};
+ store("actual196FoundationRootSourceAudit",out);if(out.status!=="PASS_SOURCE_API_SUBSET_DATA_REVIEW_SEPARATE")throw Error(JSON.stringify(checks.filter(x=>!x.pass)));return {status:out.status,checks:checks.length};
+}
