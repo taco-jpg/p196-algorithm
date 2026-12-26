@@ -130,7 +130,14 @@ theorem nine_step
       carry u (L-(i+1))=0 ∧ carry T (L-(i+1))=1 ∧
       carry R (L-(i+1))=1 := by
     rcases hRows with h | h | h | h | h | h | h
-    all_goals omega
+    · omega
+    · omega
+    · omega
+    · omega
+    · omega
+    · omega
+    · exact ⟨h.2.1,h.2.2.1,h.2.2.2.1,h.2.2.2.2.1,
+        h.2.2.2.2.2.1,h.2.2.2.2.2.2⟩
   obtain ⟨hT,hR,hQ,hUBack,hTBack,hRBack⟩ := hNineRows
   have hC0 : 1≤9-base := by omega
   have hC8 : 9-base≤8 := by omega
@@ -222,7 +229,7 @@ private theorem corridor_exit_aux
           (hCover i hStart (by omega))
         rw [hIsel] at hQ
         omega
-      refine ⟨i,base,le_refl i,by omega,hBase,hFrame,hNot,?_⟩
+      refine ⟨i,base,Nat.le_refl i,by omega,hBase,hFrame,hNot,?_⟩
       intro k hk hklt
       omega
   | succ gap ih =>
@@ -239,7 +246,7 @@ private theorem corridor_exit_aux
         by_cases hki : k=i
         · simpa only [hki] using hNine
         · exact hPrefix k (by omega) hklt
-      · refine ⟨i,base,le_refl i,by omega,hBase,hFrame,hNine,?_⟩
+      · refine ⟨i,base,Nat.le_refl i,by omega,hBase,hFrame,hNine,?_⟩
         intro k hk hklt
         omega
 
@@ -281,7 +288,7 @@ theorem first_non_nine_same_selected
   obtain ⟨j,b,hStartJ,hJSelected,hB,hF,hNot,hPrefix⟩ :=
     corridor_exit_aux e u E L selected he hu hEL heg heu hU0 hT0 hR0
       hSelectedRoom start hStart0 hCover hSelected (selected-start)
-      start 8 (le_refl start) (by omega) (Or.inr rfl) hFrame
+      start 8 (Nat.le_refl start) (by omega) (Or.inr rfl) hFrame
   have hJ0 : 0<j := by omega
   have hJRoom : j<E := by omega
   have hFrameJ := hF
