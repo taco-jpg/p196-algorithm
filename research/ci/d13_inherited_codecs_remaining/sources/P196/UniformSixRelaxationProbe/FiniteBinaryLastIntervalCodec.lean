@@ -104,7 +104,10 @@ theorem decode_step (q : State) (x : Token) (v : Variant) :
       else if common 0 x then 1 else 0) := by
     by_cases hlt : q.val<7
     · by_cases hc : common q.val x
-      · by_cases hlast : q.val=6 <;> simp [delta,hlt,hc,hlast]
+      · by_cases hlast : q.val=6
+        · have hc6 : common 6 x := by simpa only [hlast] using hc
+          simp [delta,hlt,hc,hlast,hc6]
+        · simp [delta,hlt,hc,hlast]
       · by_cases hs : common 0 x <;> simp [delta,reset,hlt,hc,hs]
     · by_cases hs : common 0 x <;> simp [delta,reset,hlt,hs]
   funext k
