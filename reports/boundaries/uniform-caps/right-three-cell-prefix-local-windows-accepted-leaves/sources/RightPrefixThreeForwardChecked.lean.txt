@@ -1,0 +1,70 @@
+import P196.UniformCapGluing.RightPrefixThreeForwardWindow
+import P196.UniformCapGluing.RightPrefixThreeLocalChecked
+import P196.UniformCapGluing.RightPrefixThreeCheck016
+import P196.UniformCapGluing.RightPrefixThreeCheck017
+import P196.UniformCapGluing.RightPrefixThreeCheck018
+import P196.UniformCapGluing.RightPrefixThreeCheck019
+
+namespace N76RightPrefixThree.Table
+open N76UniformCapGluing N76UniformCapPrefixGraph N76RightInteriorCoherence
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+def SelectedForwardKind3 (i : Nat) : Prop := i≤19 ∨ i=76 ∨ 92≤i
+instance (i : Nat) : Decidable (SelectedForwardKind3 i) := by
+  unfold SelectedForwardKind3
+  infer_instance
+
+/-- Extend the existing selected checks by exactly four previously accepted kinds. -/
+theorem selected_forward_kind_checked3 (i : Fin 105)
+    (hi : SelectedForwardKind3 i.val) : KindChecked (kinds.getD i.val default) := by
+  by_cases h : SelectedLocalKind3 i.val
+  · exact selected_local_kind_checked i h
+  · have hx : i.val=16 ∨ i.val=17 ∨ i.val=18 ∨ i.val=19 := by
+      unfold SelectedForwardKind3 at hi
+      unfold SelectedLocalKind3 at h
+      omega
+    rcases hx with hx | hx | hx | hx
+    · rw [hx]
+      exact check016
+    · rw [hx]
+      exact check017
+    · rw [hx]
+      exact check018
+    · rw [hx]
+      exact check019
+
+local macro "acceptedForwardKindClock3" : term =>
+  pure <| Lean.mkIdent <| Lean.mkPrivateNameCore
+    `P196.UniformCapGluing.RightPrefixThreeData
+    `N76RightPrefixThree.Table.kind_clock
+
+private theorem selected_forward_clock3 : ∀ t : Fin 228,
+    SelectedForwardPhase3 t →
+      SelectedForwardKind3 (kindSelectors.getD t.val 0) := by
+  decide +kernel
+
+theorem selected_forward_phase_checked3 (t : Fin 228)
+    (ht : SelectedForwardPhase3 t) : RankCheckedAt3 rank incoming t := by
+  intro a b q e beta
+  let i := kindSelectors.getD t.val 0
+  let k := kinds.getD i default
+  obtain ⟨hi,hH,hM,hU,hS,hT⟩ := acceptedForwardKindClock3 t
+  change k.high=Six.high t at hH
+  change k.moving=Six.moving t at hM
+  change k.value=sixValue 0 t.val at hU
+  change k.source=rowIndex t at hS
+  change k.target=rowIndex (nextPhase t) at hT
+  have he : e.val<(if k.moving then 19 else 1) := by
+    rw [hM]
+    exact e.isLt
+  have hs : SelectedForwardKind3 i := selected_forward_clock3 t ht
+  have hh := selected_forward_kind_checked3 ⟨i,hi⟩ hs a b q ⟨e.val,he⟩ beta
+  change KindStep k a b q e.val beta.val at hh
+  simpa only [KindStep,KindEdge,RankStep3,RankEdge3,rank,incoming,
+    hH,hM,hU,hS,hT,localStep3_eq_arithmetic] using hh
+
+#print axioms selected_forward_kind_checked3
+#print axioms selected_forward_phase_checked3
+end N76RightPrefixThree.Table
