@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.Query22FixedDepthEightBoundary
+#print axioms UniformSixRelaxationProbe.Query22FixedDepthEightBoundary.row4_forced
+#print axioms UniformSixRelaxationProbe.Query22FixedDepthEightBoundary.row6_forced
+#print axioms UniformSixRelaxationProbe.Query22FixedDepthEightBoundary.row5_forced
+#print axioms UniformSixRelaxationProbe.Query22FixedDepthEightBoundary.no_extension
