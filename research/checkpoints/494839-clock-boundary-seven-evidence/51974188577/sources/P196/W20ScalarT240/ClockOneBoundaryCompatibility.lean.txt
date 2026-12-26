@@ -1,0 +1,93 @@
+import P196.W20ScalarT240.MovingBoundaryCompatibility
+import P196.W20ScalarT240.StationaryNineTail
+
+namespace W20ScalarT240.ClockOneBoundaryCompatibility
+open JointChargeSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+/-- Necessary compatibility at either kind of clock-one edge.
+The physical low normalization is unchanged; the following actual inward
+carry is taken at source depth minus the actual advance. -/
+def boundaryCompatible (t : Nat) (q : List Nat) (inward following : Nat) : Bool :=
+  if clock t=1 then
+    decide (¬(q.getD (q.length-1) 0=9 ∧
+      (norm q (leftLow t (cut t))).2≠inward ∧ following=inward))
+  else true
+
+/-- Reuse the moving condition when the source advances, and the accepted
+stationary-nine obstruction otherwise. All carries belong to the SAME
+actual source and target words; no independent suffix is substituted. -/
+theorem edge_boundary_compatible
+    (width t u : Nat) (Q R : List Nat)
+    (he : edgeB width t Q R=true)
+    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :
+    boundaryCompatible t (Q.take k)
+      (highCarry t Q k) (highCarry u R (k-advance t))=true := by
+  by_cases hclock : clock t=1
+  · by_cases hmove : advance t=1
+    · have prior := MovingBoundaryCompatibility.edge_boundary_compatible
+        width t u Q R he k hk0 hkw
+      have gate : advance t=1 ∧ clock t=1 := ⟨hmove,hclock⟩
+      rw [MovingBoundaryCompatibility.boundaryCompatible,if_pos gate] at prior
+      rw [boundaryCompatible,if_pos hclock]
+      simpa only [hmove] using prior
+    · have hdiv : t%4≠0 := by
+        intro hdiv
+        apply hmove
+        simp only [advance,if_pos hdiv]
+      have hmove0 : advance t=0 := by
+        simp only [advance,if_neg hdiv]
+      have payload := he
+      simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at payload
+      rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,hQlen⟩,_⟩,hbQ⟩,_⟩,_⟩,_⟩,_⟩
+      have hQ : ∀ x∈Q, x≤18 := by
+        simpa only [List.all_eq_true,decide_eq_true_eq] using hbQ
+      have hkQ : k≤Q.length := by rw [hQlen]; exact hkw
+      have qlen : (Q.take k).length=k := by
+        rw [List.length_take,Nat.min_eq_left hkQ]
+      have digit : (Q.take k).getD (k-1) 0=Q.getD (k-1) 0 :=
+        (retainedLowTenth% getD_take_before) Q k (k-1) hkQ (by omega)
+      have lowBound : lowCarry t Q k≤1 :=
+        norm_carry_le_one (Q.take k) (leftLow t (cut t))
+          (fun x hx => hQ x (List.mem_of_mem_take hx)) (leftLow_le_one _ _)
+      have highBound : highCarry t Q k≤1 :=
+        norm_carry_le_one (Q.drop k).reverse (scalarCarry t)
+          (fun x hx => hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))
+          (scalarCarry_le_one t)
+      rw [boundaryCompatible,if_pos hclock,hmove0,Nat.sub_zero]
+      apply decide_eq_true
+      rintro ⟨lastNine,different,same⟩
+      rw [qlen,digit] at lastNine
+      change lowCarry t Q k≠highCarry t Q k at different
+      have bits : (lowCarry t Q k=1 ∧ highCarry t Q k=0) ∨
+          (lowCarry t Q k=0 ∧ highCarry t Q k=1) := by omega
+      rcases bits with ⟨lowOne,highZero⟩ | ⟨lowZero,highOne⟩
+      · exact StationaryNineTail.stationary_nine_tail_impossible
+          width t u Q R k he hclock hmove0 hk0 hkw lastNine
+          lowOne highZero (same.trans highZero)
+      · exact StationaryNineTail.stationary_nine_tail_dual_impossible
+          width t u Q R k he hclock hmove0 hk0 hkw lastNine
+          lowZero highOne (same.trans highOne)
+  · simp only [boundaryCompatible,if_neg hclock]
+
+/-- Both inward carries are the actual consecutive cap rows.
+The successor is explicitly unwrapped, as in the existing moving wrapper. -/
+theorem caps_boundary_compatible
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (t : Nat) (ht : t+1<240)
+    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :
+    boundaryCompatible t ((rows.getD t []).take k)
+      (highCarry t (rows.getD t []) k)
+      (highCarry (t+1) (rows.getD (t+1) []) (k-advance t))=true := by
+  have edge := Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge
+    width rows hc t (by omega)
+  rw [Nat.mod_eq_of_lt ht] at edge
+  exact edge_boundary_compatible width t (t+1)
+    (rows.getD t []) (rows.getD (t+1) []) edge k hk0 hkw
+
+#print axioms edge_boundary_compatible
+#print axioms caps_boundary_compatible
+end W20ScalarT240.ClockOneBoundaryCompatibility
