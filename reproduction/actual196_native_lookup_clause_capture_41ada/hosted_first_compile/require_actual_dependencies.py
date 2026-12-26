@@ -126,7 +126,7 @@ def require_dependencies(package, plan):
          source_inventory['all_import_module_count'] == 31 and
          source_inventory['target_closure_module_count'] == 32 and
          source_inventory['pending_modules'] == [] and
-         len(source_inventory['accepted_base_rows']) == 30 and
+         source_inventory['accepted_base_rows'] == 30 and
          source_inventory['source']['sha256'] == plan['source_sha256'] and
          source_inventory['source']['bytes'] == 22032 and
          source_inventory['prefix_full_acceptance']['sha256'] ==

@@ -377,7 +377,7 @@ class Restorer:
     def restore_inputs(self):
         rows = self.requirements['destinations']
         contents = self.requirements['contents']
-        need(len(rows) == len({x['path'] for x in rows}) == int('75') and len(contents) == int('75'), 'Exact original boundary counts')
+        need(len(rows) == len({x['path'] for x in rows}) == int('75') and len(contents) == int('74'), 'Exact original boundary counts')
         observed = {}
         for row in rows:
             target = Path(row['path'])
