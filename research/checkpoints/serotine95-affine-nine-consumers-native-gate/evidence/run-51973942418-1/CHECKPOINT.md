@@ -1,0 +1,9 @@
+# Original run51973942418 partial native result
+
+P196 remains UNDECIDED. Exact original run51973942418/job160694916550/attempt1 ataa4818a6696893faee5a1cfa507018c1ed2da15b completed with failure. The saved original terminal is CLOSED1:61285 bytes, SHA256410641cbc1251105370d63c6d5d01903365feedfd2924bde08496b799d46ef4d. The unchanged transcript verifier returns257 PASS,0 failures.
+
+Accepted OneNineSeven/full1 and TenSeventeenNine/full2 each passed strict compilation, official same-object kernel replay and complete imported audit. OneNine sourcepair657b is9591B/SHA0a50dbbb..., object989928B/SHA220af8346efd3c402aed61eb620930053c738a379006298612a3c4e4e3971e34. TenSeventeen sourcepair32eb is22589B/SHA4a4345f2..., object2521712B/SHA7123812e3b3f82e6559eed46bc2a3cf2dc4d3b84d62696083a42fd138ec4fbf7. Observed axioms are only propext, Quot.sound and Classical.choice. Twenty-two known accepted modules are now reuse-only.
+
+FourthPredecessor FAILED at the third compile: private ng_nine_with_wrap line145. `subst a` selected the earlier quotient equality instead of the explicit `ha : a=0`, so the resulting conjunction no longer had the expected literal-zero type. Root owns a minimal private proof repair using `rw [ha]`. The failed object's sorryAx diagnostic is retained and is not acceptance. Its public statement and audit must remain unchanged.
+
+Artifacts17922241229 evidence,17921978411 bundle,17921772367 context remainUNREAD0. No original endpoint will be reopened. This commit removes the active native workflow and preserves its exact activation as parent. Both earlier-six archive controls and current residual source work remain reachable through preparationbase9415cb and Recovery168. R134 prepares the next new-source cohort after receiving this inactive evidence base; old6 and111 grafts remain unchanged.
