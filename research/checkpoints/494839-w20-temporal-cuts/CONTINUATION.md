@@ -1,15 +1,23 @@
-# CP108 continuation
+# CP109 — guarded N14 excluded
 
-P196/original196 remain UNRESOLVED.
+P196/original196 remain UNRESOLVED. Previous publication: f369e67572daf8b973932444b6f7e4d58e01682c.
 
-Six new modules passed qualified local Lean diagnostics: four root Z14 modules and two E6 profile modules. The root chain excludes the actual coefficient2/zero-carry corner, classifies the original Z14 branch into three correlated profiles, and transports these to exact next-column lists of11/21/20 vectors on the SAME actual rows17..22. E6 has seven correlated next-column vectors. Full statements, original runs, successful axiom reports, failed source history and actual objects are preserved.
+## Established result
 
-Root Z14 adapter final source61233f30deb36de9d4e3458d2fd4262e9a8e300e passed5.080458494s. Host interruption1, concrete tactic failure2 and explicit unfinished-tactic interruption3 are retained. Attempt4 uses direct Nat inequalities; no successful prerequisite was rerun. Original object files survived the host recovery.
+`Terminal20FourteenGuardedCut.caps_phase20_low_fourteen_guarded_impossible` compiles under the SAME original R5/LOW/N14 cap rows, width>=12, Q27[6]!=10, Q36[4]=15. No E6/E15Z9/Z14 selector is required. Original source6c0a1e6e22cce0b22ee8ae18fa5ba6a6684930dd/object55f2444d5259fc0df53b1c644f2d8a7679c2ba82; first successful compilation2.101564125s; standard3 axioms.
 
-The compiler distribution remains unauthenticated as a whole. These are QUALIFIED_LOCAL_PASS results, not official native adoption. No canonical source, cache ledger or accepted-count change occurs here.
+The actual phase22→36 obstruction uses14 kernel-checked transition certificates over full retained prefixes. Source1470b92e3715163a009f4c508f43ffed098879fb/object0687ea4d5c41b0e6038771885655f38eca4a2c38; successful1.871086381s. Candidate sets are necessary overapproximations; membership at phase36 contradicts its empty list.
 
-Runtime: original Fresh4 catalog-only run51871281783 stopped at unchanged command1 with25 historical Git-read diagnostics; zero native work, no publication. Runtime owns the bounded child-Git-policy correction. Next8 three original new builds passed, zero replays; exact current-three inspector and Git diagnostic peers are closed. No duplicate original artifact acquisition.
+Eight new theorem modules/22 public theorems:1 axiom-free,15 propext+Quot.sound,6 standard3. One distinct depth11 probe is retained as computational evidence. No old5344/9012 or640-path census was repeated. Successful prerequisite objects were reused.
 
-Continue the actual phase20 ten/zero neutral-nine refinement now reported by frontier: under the exact phase20 prefix ending10 and Q21[10]=0, H21(11)=1, and the original zero-high constraints imply Q22[10]=2. Its complete packet will be incorporated next. Semantic is reviewing E6, then this Z14 chain.
+## Continuation ownership
 
-Do not repeat the previous5344/9012 or640-path censuses. Neither the complete R5 branch nor the original196 entry is resolved. New derivations must preserve identical rows, widths and physical carry positions.
+Root: continue original LOW/N12 or an exact existing guard-composition route. Frontier: inspect existing original R5/phase27/phase36 suppliers. Semantic: complete source/API receipts, then actual remaining interfaces. Runtime: sole corrected Fresh4 catalog intake 和 Next8 original-object retention.
+
+Keep the stated width 和 guards. Other R5 arms, full cap construction, 和 the ordinary196 bridge remain open. The narrower earlier E6/Z14 source packets remain valid historical results; do not repeat their proofs.
+
+## Recovery
+
+Read MATH_RESULTS.json for complete public statements, original execution records 和 source/object identities. Read RUNTIME.json for sole-invocation ownership. Working .lean.txt files, original .olean bytes, failed source versions, all logs 和 frozen harnesses are retained. The reported Lean4.19 distribution remains unauthenticated; official native adoption is pending. Do not relabel diagnostic passes as canonical ledger entries.
+
+Next8's clean-checkout Git capture succeeded with519 changed paths, zero untracked paths. The original failure cause remains UNESTABLISHED. Fresh4 catalog correction was activated once atc6ef21b0f45b86ef11062be260dd6510e4e82ea1; native compiles/replays0. No duplicate dispatch or original artifact intake.
