@@ -1,143 +1,156 @@
-# Read-only full-current source seal: checkout repair
+# Read-only source seal for the current244 native-verification candidate
 
-This controller obtains an original source seal for candidate
-d10729996a6029dd1923e1dff46e296ead11b665, tree
-a1c03f15463c5270875a1f341435c8176f9eafc0. The seal records the complete
-tracked inventory and the actual mathematical, native, module, registry and
-endpoint census. It does not establish a native or mathematical result.
+This source preparation binds the genuine immutable candidate
+0103aef8bfa7f5d153a4650076caad8e4dd0421c, tree
+1f39516095db96fee495babb636c531a8635f6f2, with ordered parents
+9efee64bcc5b7ff22183df860cf2d1847d2c70f4 and
+d10729996a6029dd1923e1dff46e296ead11b665. The complete commit metadata
+was read from GitHub after Root created it. Candidate source acceptance
+remains separate from this finite controller derivation.
 
-## Execution contract
+The candidate is the complete new9ef mathematical/native verification
+snapshot. Its non-native d107 context is intentionally retained. It is not
+asserted to be the completed canonical non-native or publication tree.
+The source seal still hashes every tracked candidate file, and every
+candidate byte remains fixed throughout CI. Later documentation, English
+and tooling integration remains separately owned. The accepted current FULL
+consumer compares complete current mathematical/native identity; it does
+not require all later canonical non-native files to equal the original
+candidate. No native or publication result is asserted by this source.
 
-The worker checks out the controller and candidate into separate fresh
-directories. Its controller must have the single approved parent
-145396124fa8b7e2d13843564c2523e72dd2b15e. The only controller changes are
-five modifications: the existing source-seal workflow, producer, request,
-this page and final-full-gate/workflow.yml.in. All fourteen other parent
-files remain byte- and mode-identical, including the FixedCarryHead workflow
-and six other package files. The template adds only step-local
-GIT_NO_LAZY_FETCH: "0" to the immutable control_checkout action. Its global
-GIT_NO_LAZY_FETCH: "1", all verification steps and the reviewed diagnostic
-observer remain unchanged.
+## Exact source controller and separate trigger
 
-The helper and request are authenticated before execution. The authentication
-step parses and compiles only the exact producer source and the hash-bound
-P196_OBSERVE_PY heredoc extracted from the reviewed workflow. It does not
-execute the observer or write bytecode. The original syntax receipt records
-both full source identities and actual success or failure. A failed syntax
-check blocks the candidate/seal steps. The helper then binds that receipt,
-checks the controller's actual tracked bytes and modes, verifies all seven
-package identities, and verifies the candidate's exact clean commit and tree.
-It invokes only the reviewed final_full_gate.py seal subcommand:
+The controller must have the sole parent
+b22a2e66251f715667824c328546ca2c623a9f63, whose root is
+3dfc389432dd0adf4350e4e65add27a45234937a. Exactly four existing 100644
+leaves change:
+
+- .github/workflows/subject-migration-source-seal.yml
+- docs/audit/migrations/source-seal/produce_source_seal.py
+- docs/audit/migrations/source-seal/source-seal-request.json
+- docs/audit/migrations/source-seal/README.md
+
+All fifteen other parent leaves remain byte- and mode-identical, including
+all seven final-full-gate package files and the inherited c1ff
+FixedCarryHead workflow. The producer rehashes all actual tracked controller
+files and requires exactly this four-path modification set.
+
+The source push branch is maintenance/subject-migration-source-seal-current244-20261225.
+The inherited FixedCarryHead workflow names only
+maintenance/subject-migration-changed-native-20261225, so this new branch
+does not satisfy its trigger. Source concurrency remains
+p196-full-current-source-seal with cancel-in-progress: false.
+No branch or controller has been created by this source author. Root must
+verify actual parent/tree/branch state and complete source correspondence
+before any activation. Default-branch lifecycle hooks are outside this
+bounded trigger comparison.
+
+The earlier unbound preparation is preserved separately. Its null candidate
+fields, invalid checkout marker and false job condition are removed only in
+this explicit bound successor. That removal is source preparation for
+independent review, not an activation or runtime-approval claim.
+
+## Unchanged metadata execution contract
+
+Controller and candidate are checked out into distinct fresh directories
+with persist-credentials: false. Contents permission stays read-only.
+Authentication checks exact producer/request/README and all seven package
+bodies. It parses and compiles only the pinned producer and exact
+P196_OBSERVE_PY heredoc; it does not execute observer code or write bytecode.
+
+The producer invokes only the unchanged ced5 seal subcommand:
 
     python3 -B final_full_gate.py seal --root <isolated-candidate> \
-      --commit d10729996a6029dd1923e1dff46e296ead11b665 \
-      --tree a1c03f15463c5270875a1f341435c8176f9eafc0 \
+      --commit 0103aef8bfa7f5d153a4650076caad8e4dd0421c \
+      --tree 1f39516095db96fee495babb636c531a8635f6f2 \
       --output <owned-evidence>/final-binding.json --cache-epoch initial
 
-The actual executable and complete argv are retained in the original command
-receipt. The pinned gate performs the complete tracked-file rehash and actual
-selector evaluation. The producer checks the resulting maps, fingerprints
-and counts, and rechecks both clean checkout boundaries and source identities.
+The actual executable, argv, original stdout/stderr and command results are
+retained. The pinned gate hashes every tracked file and its mode, verifies
+the entire index against the immutable tree, and observes the actual module,
+registry, mathematical, four-side-input native, project and endpoint
+census. No actual counts or fingerprints are filled from arithmetic.
+Both clean checkout boundaries and all package/controller identities are
+rechecked. A source census is not a Lean, replay or axiom result.
 
-The seal subprocess has a 600-second timeout and a ten-second cleanup bound.
-The direct child remains unreaped while its PID, start ticks, parent, session
-and group are checked and group TERM/KILL are sent. This keeps the group ID
-reserved even after early leader exit. After reaping, only group-absence probes
-are allowed; incomplete or interrupted cleanup blocks producer success. The
-helper has an 840-second alarm;
-the workflow adds an 870-second outer timeout and a ten-second kill grace,
-within a 15-minute step. All explicit step caps total 28 minutes under the
-30-minute job. No cache is restored and no Lean/compiler/checker command is
-invoked. Driver subprocesses have a minimal noncredential environment and Git
-network transports are disabled. Repository files, refs and canonical source
-are not written by the producer.
+The candidate checkout predicates require exact commit/tree and a clean
+isolated worktree/index. They impose no candidate first-parent or
+single-parent constraint. The producer's single-parent predicate applies
+only to the source controller. Candidate ancestry itself is authenticated
+through its actual commit metadata and remains part of Root's construction
+review.
 
-## Existing branch and native trigger separation
+Source limits remain a 600-second seal child, 10-second owned process-group
+cleanup, 840-second helper alarm, 870-second outer timeout plus 10-second
+kill grace, 15-minute production step and 30-minute job. Seven step ceilings
+sum 28 minutes. The protected child-registration window, unreaped-leader
+identity guard, group TERM/KILL and final absence observation remain exact.
+Incomplete or interrupted cleanup fails the producer. Hard host loss is not
+represented as orderly cleanup.
 
-The proposed push uses the existing branch
-maintenance/subject-migration-changed-native-20261225. The inherited
-FixedCarryHead workflow c1ff37e7cbc18da39ae837021eb2ca382b3e22de triggers
-only when .github/workflows/subject-migration.yml or
-docs/audit/migrations/changed-native/** changes. This successor modifies only
-the existing source-seal workflow/source paths and the final-full-gate template.
-Its exact direct-parent delta does not satisfy that native workflow's path
-filter. It uses the unchanged separate source-seal concurrency.
+## Original evidence and transport
 
-Root must verify the actual branch head, sole parent and exact five-path
-modification delta before activation. This statement does not retire branches, cancel
-existing jobs or make claims about unrelated default-branch lifecycle hooks.
+Fresh evidence uses full-current-source-seal-0103-current244.
+The original seal, command start/completion receipts, stdout, stderr, exact
+request, syntax-preflight receipt and producer receipt retain their existing
+eight-role ordering. Whole-file Git/size/SHA/mode identities, numbered
+base64 chunks and all BEGIN/FILE/CHUNK/FILE_END/END markers are unchanged.
+Limits remain 16 MiB seal, 20 MiB total raw, 28 MiB wire, 4,096 chunks,
+6,144 raw bytes per chunk and 10,000 ASCII bytes per line.
 
-## Original evidence and stdout transport
+The complete original evidence directory is uploaded on the unchanged
+always/failure-custody path. Complete frames alone cannot replace genuine
+successful producer/provider context. The prepared source and any derived
+comparator are never substitutes for newly executed original seal bytes.
 
-The unchanged original seal, command start/completion receipts, raw stdout and
-stderr, exact request, syntax-preflight receipt and producer receipt are retained in the owned evidence
-directory and uploaded as one ordinary artifact. Failure preserves partial
-original outputs and a distinct failure receipt; it never fabricates a seal.
+Root 244 is the current organizer and sole original terminal job-log
+collector. Actual 234 is the sole original ZIP custodian only after explicit
+delegation. These responsibilities are not a forged service or runtime
+identity. Original 189 execution, requests, native/provider data and
+historical custody remain attributed to their original actors.
+The producer acquires no original log, artifact or cache.
 
-On complete validation, the helper emits exactly one bounded transfer using
-these literal markers at the start of each payload line:
+## Eventual native composition after genuine source custody
 
-- P196_SOURCE_SEAL_BEGIN_V1
-- P196_SOURCE_SEAL_FILE_V1
-- P196_SOURCE_SEAL_CHUNK_V1
-- P196_SOURCE_SEAL_FILE_END_V1
-- P196_SOURCE_SEAL_END_V1
+The native controller is planned as a sole-parent child of
+f4bbf419965e21a99824e560a666ff0ad15d328e, root
+9ed8f38548eb4e83395e96a0d7147eb2aaa46c87. It changes exactly
+final-full-gate/final-binding.json and
+.github/workflows/subject-migration-final.yml, preserving the other 138
+leaves, all seven package files and the archived 73b9 source-preparation
+workflow. No archived workflow is made active.
 
-There are eight ordered files: seal, command_started, command, stdout, stderr,
-producer, request and syntax_preflight. The first seven role ordinals remain
-unchanged. Empty originals have zero chunks and still have explicit
-whole-file metadata and a FILE_END record. Every chunk carries its file
-ordinal, zero-based part, global sequence, raw byte offset and length, raw
-SHA256, base64 ASCII SHA256 and exact base64 data. Whole-file metadata preserves
-byte count, SHA256, Git blob identity and actual filesystem mode. The common
-transfer identity binds actual provider fields and all file descriptors.
+The native branch is maintenance/subject-migration-final-current244-20261225.
+Unchanged ced5 render supplies only the existing four template slots:
+actual candidate commit, actual candidate tree, the genuine original new
+seal SHA256 and this explicit branch. Native controller/run/job/artifact,
+seal, census and FULL result remain unobserved until their respective actual
+executions and custody. No native controller is rendered from a guessed
+seal in this source preparation.
 
-A seal is bounded at 16 MiB. Total framed raw bytes are bounded at 20 MiB,
-chunks at 4,096, each raw chunk at 6,144 bytes, each ASCII line at 10,000 bytes,
-and the complete framed stream at 28 MiB, plus one small result line. All
-bodies are complete strict UTF-8, prechecked before emission, and reread for
-stability. Only a complete matching END record and the genuine successful
-producer step establish successful transport. The producer receipt itself
-truthfully says transport was not yet emitted when that original was written.
+Template 7b82846782f856e2858041f0afa659da19f839b7 remains 32,245 bytes,
+SHA256 ebec1b773ede09de78321225d4b5451b6296041367a527e1685ded4d22943cce.
+Its exact 15,848-byte observer is 432ea166608c9cf370b6d878c9d0e8f648e29dc1.
+The step-local control-checkout GIT_NO_LAZY_FETCH=0 repair and global 1
+during verification remain intact. Existing native action version-tag
+boundaries are preserved; no stronger action-source pinning is claimed.
 
-A receiver must authenticate the actual complete terminal job log and provider
-identity, remove only its actual timestamp prefix, and require literal markers
-at the resulting line start. Echoed source, duplicate starts, missing/reordered
-chunks, invalid base64, count/hash/mode mismatches, incomplete END records or a
-failed producer cannot be promoted to a successful transfer. The reconstructed
-seal bytes are original runtime output; the prepared source packet is not a
-substitute.
+Native concurrency remains p196-physical-subject-migration with
+cancel-in-progress: false. The new branch does not bypass an active old
+d107 run in that group. No cancellation, start-time or retirement guarantee
+is implied. Fifteen step ceilings total 355 minutes under the 360-minute job;
+the canonical run_phase deadline is 18,480 seconds (308 minutes) within its
+310-minute step. Full compiler, replay, axiom, registry, source, runtime and
+report checks remain unchanged. The observer stays diagnostic and shuts
+down before cache preservation.
 
-## Preparation and integration status
+Cache restore remains restricted to the exact new seal SHA256 prefix:
+p196-final-<actual-seal-SHA256>-. No cross-candidate seed, broad prefix or
+reuse of old proof success is introduced.
 
-This successor is source preparation only. The original 64b99/e946,
-68cc/ddab and d107/ddab preparations remain preserved. Original source-seal
-run 51853095537 produced the unchanged seal bcbb4f0d80d709c5551904c85619cd2627de6f37
-for the old template. The subsequent full-native run 51857147181, attempt 1,
-job 160323365111, controller 16b3d42429794b23f20f766d153fba996ca27a68,
-failed during immutable control checkout before any Lean command.
-
-The copied original failure log is c641005a59770cb22bbd9c3a5a389929fde3cf9d,
-23,647 bytes, SHA256 7ba9c1409a991ce0c3b791c2bde9e1751374714fb4997d70ea17f388406985cc.
-It records actions/checkout fetching with --filter=blob:none while inherited
-GIT_NO_LAZY_FETCH=1 prevents the required promisor blob from being fetched;
-Git reports missing cec43354de385aa873bc744800895bfb38bfdf73 and exit 128.
-The precise repair permits hydration only within that immutable checkout action.
-The existing complete-controller identity guard runs afterward with global
-lazy fetching disabled, as do all subsequent verification commands.
-
-The mathematical d107 candidate and a1c03 tree remain exact. The repaired
-package must receive a distinct newly executed source seal; the original bcbb
-seal must never be edited or relabelled for the new template. This successor
-uses full-current-source-seal-d107-checkout-repair for its fresh evidence and
-artifact name. No syntax check, seal, native verification, controller creation
-or activation has run for this successor during source authoring. Root alone
-reviews the exact five-path delta, creates the actual controller and activates
-one source-seal execution. The actual organizer retains canonical composition
-and any later evidence installation. Runtime provider identities and the new
-seal remain unbound until their genuine execution and custody.
-
-The actual source seal is separate from later full native execution and final
-documentation-language checks. English presentation overlays outside the
-native selector do not modify raw registry proof inputs. Any actual change
-to raw native inputs requires a new genuine source binding.
+Current-three audit-record adoption remains held for the genuine extended
+physical source chain including new9ef, the actual reviewed current
+authority/consumer controls, composed preimages and original new-candidate
+FULL success. Original stage19 alone is not the final predecessor.
+Actual 234 retains canonical installation and final11 source ownership;
+Root retains final publication after all required actual gates.

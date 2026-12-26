@@ -22,12 +22,12 @@ import sys
 import time
 
 sys.dont_write_bytecode = True
-REQUEST_PIN = json.loads('{"git_blob":"b82c4afdfd0cd0cd8f823ecc646e6cbf4bca49b5","bytes":4642,"sha256":"f2a8161a88649d416c2929ac4c906a5e6cd76b7649e382280a7b632518edf387"}')
+REQUEST_PIN = json.loads('{"git_blob":"b5a6566604ef22332404e4899de79b0e10d79b6b","bytes":4650,"sha256":"71ab16d24fe7244948238bb522f24eeafdc5e40bef0a6192e98d0de545e18f98"}')
 REPOSITORY = "taco-jpg/p196-algorithm"
-BRANCH = "maintenance/subject-migration-changed-native-20261225"
-PARENT = "145396124fa8b7e2d13843564c2523e72dd2b15e"
-CANDIDATE = "d10729996a6029dd1923e1dff46e296ead11b665"
-CANDIDATE_TREE = "a1c03f15463c5270875a1f341435c8176f9eafc0"
+BRANCH = "maintenance/subject-migration-source-seal-current244-20261225"
+PARENT = "b22a2e66251f715667824c328546ca2c623a9f63"
+CANDIDATE = "0103aef8bfa7f5d153a4650076caad8e4dd0421c"
+CANDIDATE_TREE = "1f39516095db96fee495babb636c531a8635f6f2"
 PACKAGE = "docs/audit/migrations/final-full-gate"
 SELF_PATH = "docs/audit/migrations/source-seal/produce_source_seal.py"
 REQUEST_PATH = "docs/audit/migrations/source-seal/source-seal-request.json"
@@ -188,7 +188,6 @@ def authenticate_control(root, observed, request):
     require(parents == [PARENT], "Controller must have exactly the approved parent")
     expected_modifications = {
         WORKFLOW_PATH, SELF_PATH, REQUEST_PATH, README_PATH,
-        PACKAGE + "/workflow.yml.in",
     }
     delta = git(root, "diff-tree", "--no-commit-id", "--no-renames",
                 "--name-status", "-r", "-z", PARENT, observed["GITHUB_SHA"]).split(b"\0")
@@ -532,7 +531,7 @@ def main():
         runner_temp = real_path(os.environ["RUNNER_TEMP"], directory=True)
         control = real_path(str(workspace / ".source-seal-control"), directory=True)
         candidate = real_path(str(workspace / ".source-seal-candidate"), directory=True)
-        evidence = real_path(str(runner_temp / "full-current-source-seal-d107-checkout-repair"), directory=True)
+        evidence = real_path(str(runner_temp / "full-current-source-seal-0103-current244"), directory=True)
         require(os.environ.get("P196_EVIDENCE") == str(evidence), "Evidence locator differs")
         require(not evidence.is_relative_to(workspace) and control != candidate, "Checkout/output scopes overlap")
         owner_raw, _owner_id = stable_read(evidence / "owner.json", 65536)
