@@ -21,17 +21,40 @@ private theorem earlier14_phase44_848_fourth_scalar
   have hrC : (c+(d+k)/10)/10≤1 := by omega
   have hrB : (b+(c+(d+k)/10)/10)/10≤1 := by omega
   have hrA : (a+(b+(c+(d+k)/10)/10)/10)/10≤1 := by omega
-  have haCases : a=3 ∨ a=12 := by omega
+  have hlA : (a+1)/10≤1 := by omega
+  have hlB : (b+(a+1)/10)/10≤1 := by omega
+  have hlC : (c+(b+(a+1)/10)/10)/10≤1 := by omega
+  have la : (a+1)/10=0 ∨ (a+1)/10=1 := by omega
+  have ra : (a+(b+(c+(d+k)/10)/10)/10)/10=0 ∨ (a+(b+(c+(d+k)/10)/10)/10)/10=1 := by omega
+  have lb : (b+(a+1)/10)/10=0 ∨ (b+(a+1)/10)/10=1 := by omega
+  have rb : (b+(c+(d+k)/10)/10)/10=0 ∨ (b+(c+(d+k)/10)/10)/10=1 := by omega
+  have rc : (c+(d+k)/10)/10=0 ∨ (c+(d+k)/10)/10=1 := by omega
+  have lc : (c+(b+(a+1)/10)/10)/10=0 ∨ (c+(b+(a+1)/10)/10)/10=1 := by omega
+  have rd : (d+k)/10=0 ∨ (d+k)/10=1 := by omega
+  have haCases : a=3 ∨ a=12 := by
+    have da := Nat.mod_add_div (a+1) 10
+    have ea := Nat.mod_add_div (a+(b+(c+(d+k)/10)/10)/10) 10
+    rcases la with la|la <;> rcases ra with ra|ra
+    all_goals simp only [la,ra,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at da ea h0
+    all_goals omega
   have hbCases : b=1 ∨ b=10 := by
-    rcases haCases with rfl|rfl
+    have db := Nat.mod_add_div (b+(a+1)/10) 10
+    have eb := Nat.mod_add_div (b+(c+(d+k)/10)/10) 10
+    rcases haCases with rfl|rfl <;> rcases lb with lb|lb <;> rcases rb with rb|rb
+    all_goals simp only [lb,rb,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at db eb h1
     all_goals omega
   have hcCases : c=7 ∨ c=16 := by
-    rcases haCases with rfl|rfl <;> rcases hbCases with rfl|rfl
+    have dc := Nat.mod_add_div (c+(b+(a+1)/10)/10) 10
+    have ec := Nat.mod_add_div (c+(d+k)/10) 10
+    rcases haCases with rfl|rfl <;> rcases hbCases with rfl|rfl <;>
+      rcases lc with lc|lc <;> rcases rc with rc|rc
+    all_goals simp only [lc,rc,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at dc ec h2
     all_goals omega
-  have hmod : (d+(c+(b+(a+1)/10)/10)/10)%10<10 :=
-    Nat.mod_lt _ (by decide)
-  rcases hcCases with rfl|rfl
+  have hmod : (d+(c+(b+(a+1)/10)/10)/10)%10<10 := Nat.mod_lt _ (by decide)
+  rcases hcCases with rfl|rfl <;> rcases rd with rd|rd
+  all_goals simp only [rd,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at h3
   all_goals omega
+
 
 private theorem earlier14_phase44_848_fourth_lower
     (A T : List Nat) (z : Nat)

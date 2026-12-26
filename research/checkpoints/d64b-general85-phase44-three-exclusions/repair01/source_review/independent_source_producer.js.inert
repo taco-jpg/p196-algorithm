@@ -1,0 +1,69 @@
+function reviewThreeLeafRepair(input,H) {
+ const checks=[],ck=(name,value)=>{checks.push({name,pass:!!value});if(!value)throw Object.assign(Error(name),{checks});};
+ const eq=(a,b)=>!!a&&!!b&&a.git_blob===b.git_blob&&a.sha256===b.sha256&&a.bytes===b.bytes;
+ const norm=x=>Array.isArray(x)?x.map(norm):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x;
+ const same=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+ const im=b=>[...b.matchAll(/^import[ \t]+([A-Za-z0-9_. ]+)$/gm)].flatMap(x=>x[1].trim().split(/\s+/));
+ const decl=b=>[...b.matchAll(/^(private )?theorem\s+([A-Za-z0-9_']+)\s*/gm)].map(x=>({name:x[2],private:!!x[1],type:b.slice(x.index+x[0].length,b.indexOf(" := by",x.index)).trim(),index:x.index}));
+ for(const [n,v] of Object.entries(input.records))ck("exact record "+n,eq(H.hashes(v.body),v.pin));
+ const p=JSON.parse(input.records.packet.body),c=JSON.parse(input.records.closure.body),r=JSON.parse(input.records.raw.body),oc=JSON.parse(input.records.old_closure.body),or=JSON.parse(input.records.old_raw.body),a=JSON.parse(input.records.accepted_manifest.body),out=JSON.parse(input.records.outcome.body),report=JSON.parse(input.records.report.body),receipt=JSON.parse(input.records.receipt.body);
+ for(const [key,name] of [["failed_outcome","outcome"],["saved_original_log","log"],["failed_report","report"],["failed_receipt","receipt"],["failed_raw","old_raw"],["failed_closure","old_closure"],["raw_source_bundle","raw"],["source_closure","closure"]])ck("packet exact locator "+key,eq(p[key],input.records[name].pin));
+ ck("failed source commit retained",p.failed_candidate===out.source_commit&&report.source_commit===out.source_commit&&receipt.source_commit===out.source_commit);
+ ck("failed tree and accepted base retained",p.failed_tree===out.source_tree&&p.accepted_base===out.accepted_base&&p.accepted_base===c.baseline_commit);
+ ck("actual failed canonical status",out.status==="CANONICAL_FAILED_SOURCE_REPAIR_REQUIRED"&&report.status==="failed"&&report.phases.build.status==="failed"&&report.phases.build.returncode===1&&report.phases.rules.status==="passed"&&receipt.status==="INCOMPLETE_OR_FAILED");
+ ck("no failure acceptance",out.acceptance===false&&out.canonical_result.kernel_replay==="NOT_REACHED"&&out.canonical_result.axiom_audits==="NOT_REACHED");
+ ck("consumed original log only",out.original_counts.original_log_requests===1&&out.original_counts.original_archive_transfers===0&&out.original_counts.validator_invocations===0);
+ const diagnostics=out.canonical_result.source_located_diagnostics_retained;
+ ck("four actual located diagnostics",diagnostics.length===4);
+ for(const d of diagnostics){ck("saved diagnostic "+d.module+":"+d.line+":"+d.column,report.phases.build.diagnostic_tail.includes(d.module.split(".").pop()+".lean:"+d.line+":"+d.column)&&d.message==="omega could not prove the goal:");}
+ ck("unlocated Seventeen diagnostic qualified",!diagnostics.some(x=>x.module.endsWith(".Phase44NoSeventeenPairs"))&&p.diagnosis_limits.includes("outside the retained tail")&&p.diagnosis_limits.includes("proactively"));
+ ck("same 116 closure and 113 baseline",c.count===116&&r.count===116&&Object.keys(c.modules).length===116&&Object.keys(r.sources).length===116&&c.baseline_module_count===113&&r.accepted_source_identities===113);
+ for(const key of ["roots","baseline_commit","baseline_tree","baseline_modules","selected_modules","required_fresh_modules","topological_order","external_imports","public_endpoints","required_original_final_endpoints","endpoint_audits"])ck("preserved closure field "+key,same(c[key],oc[key]));
+ ck("three pending repairs and zero reuse",c.selected_modules.length===3&&c.required_fresh_modules.length===3&&c.accepted_unchanged_replay_count===0&&c.pending_dependency_module_count===0);
+ ck("exact accepted manifest and handoff",eq(c.accepted_manifest,input.records.accepted_manifest.pin)&&eq(c.accepted_handoff,input.records.accepted_handoff.pin));
+ const pos=Object.fromEntries(c.topological_order.map((m,i)=>[m,i])),ext=new Set(),selected=new Set(c.selected_modules);let accepted=0,changed=0;
+ ck("unique topology",c.topological_order.length===116&&new Set(c.topological_order).size===116);
+ for(const [m,v] of Object.entries(r.sources)){
+  const row=c.modules[m],old=or.sources[m],imports=im(v.body);
+  ck("raw source identity "+m,eq(H.hashes(v.body),v.pin));
+  ck("closure source binding "+m,eq(v.pin,row)&&row.module===m&&row.path===v.path&&v.path==="lean/"+m.replaceAll(".","/")+".lean");
+  ck("actual imports "+m,same(imports,row.imports));
+  for(const d of imports){if(c.modules[d])ck("DAG "+m+" imports "+d,pos[d]<pos[m]);else ext.add(d);}
+  if(!selected.has(m)){accepted++;ck("unchanged accepted raw "+m,v.body===old.body&&eq(v.pin,old.pin));ck("unchanged accepted closure row "+m,same(row,oc.modules[m]));ck("accepted manifest identity "+m,eq(v.pin,a.modules[m]));}else{changed++;ck("selected repaired source is different "+m,!eq(v.pin,old.pin)&&row.acceptance.canonical_accepted===false);}
+ }
+ ck("exact changed and accepted counts",changed===3&&accepted===113);
+ ck("external import set",same([...ext].sort(),[...c.external_imports].sort()));
+ const seen=new Set();const walk=m=>{if(seen.has(m))return;seen.add(m);for(const d of c.modules[m].imports)if(c.modules[d])walk(d);};c.roots.forEach(walk);ck("reachable exact116",seen.size===116);
+ let types=0,unchanged=0,audits=0;const findings=[];
+ for(let i=0;i<3;i++){
+  const row=p.sources[i],old=input.old_sources[i],fresh=input.new_sources[i],changeRec=input.changes[i],peerRec=input.previous_peers[i],delta=JSON.parse(changeRec.body),peer=JSON.parse(peerRec.body);
+  for(const [n,v] of [["old",old],["repaired",fresh],["change",changeRec],["peer",peerRec]])ck("exact "+n+" record "+i,eq(H.hashes(v.body),v.pin));
+  ck("packet source "+i,eq(row.failed_source,old.pin)&&eq(row.repaired_source,fresh.pin)&&row.repaired_body===fresh.body);
+  ck("packet change and previous peer "+i,eq(row.proof_change,changeRec.pin)&&eq(row.previous_source_peer,peerRec.pin)&&eq(peer.source,old.pin)&&peer.canonical_acceptance===false);
+  ck("delta sources "+i,eq(delta.old_source,old.pin)&&eq(delta.new_source,fresh.pin)&&delta.module===row.module);
+  ck("unique old proof "+i,old.body.split(delta.old_proof).length-1===1);
+  ck("unique new proof "+i,fresh.body.split(delta.new_proof).length-1===1);
+  ck("whole forward proof-only replacement "+i,old.body.replace(delta.old_proof,delta.new_proof)===fresh.body);
+  ck("whole inverse proof-only replacement "+i,fresh.body.replace(delta.new_proof,delta.old_proof)===old.body);
+  ck("exact two proof hashes "+i,eq(H.hashes(delta.old_proof),delta.old_proof_pin)&&eq(H.hashes(delta.new_proof),delta.new_proof_pin));
+  const od=decl(old.body),nd=decl(fresh.body),strip=ds=>ds.map(({name,private:priv,type})=>({name,private:priv,type}));
+  ck("five exact declarations "+i,nd.length===5&&nd.filter(x=>x.private).length===3);
+  ck("five unchanged theorem types "+i,same(strip(od),strip(nd))&&same(strip(nd),row.theorem_types)&&same(strip(nd),delta.theorem_types));types+=nd.length;
+  ck("first private scalar only "+i,nd[0].name===delta.changed_private_theorem&&nd[0].private);
+  ck("four entire later declaration bodies exact "+i,old.body.slice(od[1].index)===fresh.body.slice(nd[1].index));unchanged+=4;
+  ck("imports and options prefix exact "+i,old.body.slice(0,od[0].index)===fresh.body.slice(0,nd[0].index)&&same(im(fresh.body),["P196.N228ClosingPrefix85.Phase44EarlierSources"]));
+  const oa=[...old.body.matchAll(/^#print axioms ([^\n]+)$/gm)].map(x=>"N228ClosingPrefix85."+x[1]),na=[...fresh.body.matchAll(/^#print axioms ([^\n]+)$/gm)].map(x=>"N228ClosingPrefix85."+x[1]);
+  ck("two exact audits "+i,na.length===2&&same(na,oa)&&na.every(x=>c.public_endpoints.includes(x)));audits+=na.length;
+  ck("original Fin3 final preserved "+i,na[1]===p.required_original_final_endpoints[i]&&nd[4].type.includes("(k : Fin 3)")&&nd[4].type.includes("(T : List Nat)"));
+  ck("raw source exact copy "+i,r.sources[row.module].body===fresh.body&&or.sources[row.module].body===old.body);
+  ck("row proof history and unbound new peer "+i,eq(c.modules[row.module].acceptance.proof_change,changeRec.pin)&&eq(c.modules[row.module].acceptance.failed_source,old.pin)&&c.source_peers[row.module]===null&&c.source_packets[row.module]===null&&eq(c.previous_source_peers[row.module],peerRec.pin));
+  const proof=delta.new_proof;
+  for(const t of ["Nat.mod_add_div","have la :","have ra :","have lb :","have rb :","have rc :","simp only [","all_goals omega"])ck("symbolic proof text "+i+" "+t,proof.includes(t));
+  ck("bounded symbolic source only "+i,!/(^|\s)(sorry|admit|native_decide|axiom)(\s|$)|^#eval\b|\binterval_cases\b|\bdecide \+kernel\b/m.test(fresh.body));
+  findings.push({module:row.module,source:fresh.pin,changed_private_theorem:delta.changed_private_theorem,theorem_types:5,unchanged_later_proofs:4,audits:2,whole_forward_inverse_exact:true});
+ }
+ ck("total15 types12 unchanged proofs6 audits",types===15&&unchanged===12&&audits===6&&c.public_endpoints.length===6&&c.required_original_final_endpoints.length===3);
+ for(const [m,v] of Object.entries(input.api)){ck("retained independent API identity "+m,eq(H.hashes(v.body),v.pin));ck("same actual dependency API "+m,r.sources[m]?.body===v.body);}
+ for(const k of ["source_compiled","canonical_acceptance","artifact_acceptance","execution_authorized","final_remote_context_approved"])ck("source-only pending gate "+k,p[k]===false);
+ return{schema:"p196-three-leaf116-repair01-independent-source-comparison-v1",status:"PASS_SOURCE_API_ONLY",checks_passed:checks.length,checks_failed:0,checks,counts:p.counts,findings,compiler_invocations:0,native_queries:0,scalar_or_frame_evaluations:0,validator_invocations:0,original_evidence_requests:0,ref_mutations:0};
+}
