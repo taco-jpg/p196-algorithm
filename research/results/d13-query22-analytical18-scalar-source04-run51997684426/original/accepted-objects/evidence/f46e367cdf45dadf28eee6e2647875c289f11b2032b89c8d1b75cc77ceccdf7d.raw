@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22NinthDepthBoundaryProfile
+#print axioms UniformSixRelaxationProbe.Query22NinthDepthBoundaryProfile.ninth_depth_boundary_profile
