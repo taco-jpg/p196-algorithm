@@ -1,0 +1,357 @@
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--repo",required=True)
+    ap.add_argument("--bundle",required=True)
+    ap.add_argument("--specification-sha256",required=True)
+    ap.add_argument("--intake",required=True)
+    ap.add_argument("--intake-receipt-relative",required=True)
+    ap.add_argument("--payload-relative",required=True)
+    ap.add_argument("--input-plan-sha256",required=True)
+    ap.add_argument("--intake-receipt-sha256",required=True)
+    ap.add_argument("--modules-sha256",required=True)
+    ap.add_argument("--runner-relative",required=True)
+    ap.add_argument("--out",required=True)
+    args = ap.parse_args()
+    if not __debug__:
+        raise RuntimeError("Optimized Python is not permitted.")
+    assert re.fullmatch(r"[0-9a-f]{64}",args.specification_sha256)
+    repo,bundle,intake = (Path(x).resolve() for x in (args.repo,args.bundle,args.intake))
+    out_argument = Path(args.out).absolute()
+    assert not os.path.lexists(out_argument)
+    out = out_argument.resolve()
+    assert out == out_argument and repo.is_dir() and bundle.is_dir() and intake.is_dir()
+    assert len({str(repo),str(bundle),str(intake),str(out)}) == 4
+    for other in (bundle,intake,out):
+        assert not other.is_relative_to(repo) and not repo.is_relative_to(other)
+    for other in (bundle,intake):
+        assert not out.is_relative_to(other) and not other.is_relative_to(out)
+    spec_path = checked_file(at(bundle,"specification.json"),args.specification_sha256)
+    spec = read_json(spec_path)
+    assert spec["schema"] == "e8-native11-foundation-source-staging-inputs-v1"
+    assert spec["stager_sha256"] == digest(Path(__file__).resolve())
+    assert spec["exclusive_checkout_ownership"] is True and spec["immutable_inputs_during_staging"] is True
+    assert spec["expected_repo_head"] == BASE_HEAD and spec["expected_repo_tree"] == BASE_TREE
+    assert git(repo,"rev-parse","HEAD").decode().strip() == BASE_HEAD
+    assert git(repo,"rev-parse","HEAD^{tree}").decode().strip() == BASE_TREE
+    assert spec["batch_id"] == "native11_foundation"
+    paths = spec["control_paths"]
+    assert paths == {
+        "stager":CI+"native11_stage_sources.py",
+        "specification":CI+"native11_staging_inputs.json",
+        "accepted_input":CI+"native11_accepted_input_source_pins.json"}
+    assert spec["output_plan_path"] == CI+"native11_source_pins.json"
+    assert spec["branch"] == "e8-native-source/e8-native-0011"
+    before_status = status(repo)
+    assert all(code == "??" and path == paths["accepted_input"] for code,path in before_status)
+    base_item = spec["base_plan"]
+    assert base_item == {"path":CI+"native10_source_pins.json","sha256":BASE_PLAN_SHA,"bytes":422261}
+    base_path = checked_file(at(repo,base_item["path"]),base_item["sha256"],base_item["bytes"])
+    base = read_json(base_path)
+    assert base["execution_mode"] == "native" and base["scope"]["graph_query"] is False
+    assert (base["runner_sha256"],base["intake_sha256"],base["utility_sha256"]) == (B9_SHA,B00_SHA,UTILITY_SHA)
+    assert base["runtime"]["compiler_sha256"] == EXPECTED_COMPILER
+    assert base["runtime"]["checker_sha256"] == EXPECTED_CHECKER
+    assert base["runtime"]["lean_release"] == "leanprover/lean4:v4.19.0"
+    old_runner = checked_file(at(repo,base["runner_path"]),B9_SHA)
+    checked_file(at(repo,base["intake_path"]),B00_SHA)
+    checked_file(at(repo,base["utility_path"]),UTILITY_SHA)
+    controls = spec["controls"]
+    assert controls["runner_path"] == args.runner_relative == NEW_GATE_PATH
+    assert controls["runner_sha256"] == NEW_GATE_SHA
+    assert controls["result_intake_path"] == RESULT_INTAKE_PATH
+    assert controls["result_intake_sha256"] == RESULT_INTAKE_SHA
+    for key in ("intake_path","intake_sha256","utility_path","utility_sha256","limits","runtime"):
+        assert controls[key] == base[key]
+    listed = {}
+    for item in spec["files"]:
+        assert set(item) == {"path","sha256","bytes"} and item["path"] not in listed
+        assert type(item["bytes"]) is int and item["bytes"] >= 0
+        listed[item["path"]] = checked_file(at(bundle,item["path"]),item["sha256"],item["bytes"])
+    assert {q.relative_to(bundle).as_posix() for q in bundle.rglob("*") if q.is_file()} == set(listed)|{"specification.json"}
+    control_packet_path = checked_file(listed[spec["control_source_packet"]],CONTROL_PACKET_SHA,14744)
+    control_packet = read_json(control_packet_path)
+    assert len(control_packet["files"]) == 54
+    assert spec["control_source_packet"] == spec["control_packet_prefix"]+"/SOURCE_PACKET.json"
+    for member in control_packet["files"]:
+        checked_file(listed[spec["control_packet_prefix"]+"/"+member["path"]],member["sha256"],member["bytes"])
+    assert spec["runner_source"] == spec["control_packet_prefix"]+"/source/gate_native_depth4_partition_v2.py"
+    assert spec["result_intake_source"] == spec["control_packet_prefix"]+"/source/intake_native_depth4_partition_v2.py"
+    new_runner = checked_file(listed[spec["runner_source"]],NEW_GATE_SHA,30776)
+    result_helper = checked_file(listed[spec["result_intake_source"]],RESULT_INTAKE_SHA,55258)
+    assert not os.path.lexists(at(repo,NEW_GATE_PATH)) and not os.path.lexists(at(repo,RESULT_INTAKE_PATH))
+    assert args.intake_receipt_relative == "intake_receipt.json" and args.payload_relative == "payload"
+    assert args.input_plan_sha256 == INPUT_PLAN_SHA
+    assert args.intake_receipt_sha256 == INPUT_RECEIPT_SHA
+    assert args.modules_sha256 == INPUT_MODULES_SHA
+    input_plan = checked_file(at(intake,"source_pins.json"),args.input_plan_sha256,47666)
+    receipt_path = checked_file(at(intake,args.intake_receipt_relative),args.intake_receipt_sha256,488785)
+    map_path = checked_file(at(intake,"modules.json"),args.modules_sha256,1788830)
+    input_record,receipt,bindings = (read_json(x) for x in (input_plan,receipt_path,map_path))
+    pairs = len(bindings)
+    input_tuple = {"pairs":pairs,"source_plan_sha256":args.input_plan_sha256,
+        "intake_receipt_sha256":args.intake_receipt_sha256,"modules_sha256":args.modules_sha256}
+    assert pairs == 615 and spec["accepted_input"] == input_tuple and spec["expected_reused_pairs"] == pairs
+    assert receipt["pairs"] == pairs and receipt["source_plan_sha256"] == args.input_plan_sha256
+    assert receipt["modules_sha256"] == args.modules_sha256 and receipt["status"] == INTAKE_STATUS
+    assert all(receipt[k] == 0 for k in ("compilers_invoked","checkers_invoked","graph_queries_invoked"))
+    for key in ("intake_path","intake_sha256","utility_path","utility_sha256"):
+        assert input_record[key] == base[key]
+    assert input_record["runtime"] == base["runtime"] and input_record["limits"] == base["limits"]
+    payload = at(intake,args.payload_relative)
+    assert payload.is_dir()
+    for name,binding in bindings.items():
+        assert re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+",name)
+        checked_file(at(payload,binding["source"]),binding["source_sha256"])
+        checked_file(at(payload,binding["object"]),binding["object_sha256"])
+        assert all(dep in bindings for dep in binding["imports"] if dep.startswith("P196."))
+    assert bindings[D3]["source_sha256"] == D3_SHA
+    assert all(name not in bindings for name in (DATA4,TREE4,D4))
+    anchor = native10_anchor(spec,listed,base,bindings,intake)
+    assert spec["native10_passed_inputs"] == anchor["original_target_order"]
+    assert len(anchor["original_target_order"]) == 99
+    for name,item in base["modules"].items():
+        checked_file(at(repo,item["path"]),item["sha256"],item["bytes"])
+        if name in anchor["original_target_order"]:
+            assert bindings[name]["source_sha256"] == item["sha256"]
+    assert spec["source_prefix"] == SOURCE_PREFIX
+    assert spec["evidence_prefix"] == EVIDENCE_PREFIX+"native11_foundation"
+    rows,profile,fixed_evidence = literal_records(spec,listed,base)
+    assert type(spec["include_d3_assembly"]) is bool
+    if spec["include_d3_assembly"]:
+        assembly_rows,assembly = assembly_records(spec,listed,bindings,anchor["ancestry"])
+        rows += assembly_rows
+    else:
+        assert spec["assembly"] is None
+        assembly = None
+    assert len(rows) == (31 if spec["include_d3_assembly"] else 25)
+    assert sum(len(x["endpoints"]) for x in rows) == (14 if spec["include_d3_assembly"] else 7)
+    assert spec["expected_target_count"] == len(rows)
+    assert spec["expected_endpoint_count"] == sum(len(x["endpoints"]) for x in rows)
+
+    # __ORIGINAL_SCOPED_ENDPOINTS__
+
+    modules,sources,order,target_relatives = {},[],[],set()
+    for x in rows:
+        name = x["module"]
+        assert name not in modules and name not in bindings and re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+",name)
+        src = checked_file(listed[x["bundle_path"]],x["sha256"],x["bytes"])
+        assert x["bundle_path"] not in target_relatives
+        target_relatives.add(x["bundle_path"])
+        text = src.read_text(encoding="utf-8")
+        assert imports(text) == x["imports"]
+        assert re.findall(r"^set_option .+$",text,re.M) == x["options"]
+        assert not re.search(r"\b(sorry|admit|axiom|native_decide|implemented_by)\b",text)
+        literal = x["category"] == "partitioned_literal"
+        scoped_endpoints(text,x["endpoints"],literal)
+        if x["category"] == "d3_grouped_assembly":
+            for endpoint in x["endpoints"]:
+                local = endpoint.rsplit(".",1)[1]
+                assert re.search(r"theorem\s+"+re.escape(local)+r"\s*\(hI\s*:\s*"+re.escape(PARAMETER)+r"\)",text),name
+        assert all(dep in bindings or dep in modules for dep in x["imports"] if dep.startswith("P196."))
+        destination = SOURCE_PREFIX+"/"+name.replace(".","/")+".lean"
+        if name == DATA4:
+            assert destination == base["modules"][DATA4]["path"]
+            checked_file(at(repo,destination),ORIGINAL_DATA4_SHA,2360740)
+            sources.append((src,destination,ORIGINAL_DATA4_SHA))
+        elif name in (TREE4,D4):
+            checked_file(at(repo,destination),x["sha256"],x["bytes"])
+            assert at(repo,destination).read_bytes() == src.read_bytes()
+        else:
+            assert not os.path.lexists(at(repo,destination))
+            sources.append((src,destination,None))
+        item = {"module":name,"path":destination,"sha256":x["sha256"],"bytes":x["bytes"],
+            "imports":x["imports"],"endpoints":x["endpoints"],"classification":LITERAL if literal else NEW,
+            "definition_only":literal,"new_mathematical_credit":not literal,
+            "options":x["options"],"source_scope":x["source_scope"]}
+        assert not set(item).intersection(x["extra"])
+        item.update(copy.deepcopy(x["extra"]))
+        modules[name] = item
+        order.append(name)
+    assert spec["target_order"] == order and len(order) == len(set(order))
+    assert order[:23] == read_json(listed[spec["literal_partition"]["profile_evidence_files"]["candidate_modules.json"]])["literal_module_order"]
+    assert order[23:25] == [TREE4,D4]
+    if assembly is not None:
+        assert order[25:] == assembly["target_order"]
+    evidence = list(copy.deepcopy(base["evidence"]))
+    support = list(copy.deepcopy(base["support_files"]))
+    scheduled,seen = [],{}
+    for item in list(modules.values())+evidence+support:
+        assert item["path"] not in seen,("Duplicate existing source/evidence path",item["path"])
+        seen[item["path"]] = item["sha256"]
+    def add_evidence(src,destination,expected=None):
+        h = digest(src)
+        assert destination not in seen and not os.path.lexists(at(repo,destination))
+        item = {"path":destination,"sha256":h,"bytes":src.stat().st_size}
+        if expected is not None:
+            assert item == expected
+        evidence.append(item);seen[destination] = h
+        scheduled.append((src,destination,None))
+    fixed_source_paths = set()
+    for src,descriptor in fixed_evidence:
+        add_evidence(src,descriptor["path"],descriptor)
+        fixed_source_paths.add(src)
+    controls_sources = {new_runner,result_helper}
+    for relative,src in listed.items():
+        if relative not in target_relatives and src not in fixed_source_paths and src not in controls_sources:
+            add_evidence(src,spec["evidence_prefix"]+"/"+relative)
+    add_evidence(base_path,spec["evidence_prefix"]+"/original_native10_source_pins.json")
+    add_evidence(receipt_path,spec["evidence_prefix"]+"/actual_accepted_input_receipt.json")
+    add_evidence(map_path,spec["evidence_prefix"]+"/actual_accepted_input_modules.json")
+    add_evidence(input_plan,spec["evidence_prefix"]+"/actual_accepted_input_source_pins.json")
+    failed_source = checked_file(at(repo,base["modules"][DATA4]["path"]),ORIGINAL_DATA4_SHA,2360740)
+    failed_backup = spec["evidence_prefix"]+"/original_failed_source/P196/NeutralNineCap/RankDataRecovered/Depth4.lean"
+    add_evidence(failed_source,failed_backup)
+    for src,destination in ((new_runner,NEW_GATE_PATH),(result_helper,RESULT_INTAKE_PATH),
+                            (Path(__file__).resolve(),paths["stager"]),(spec_path,paths["specification"])):
+        assert destination not in seen and not os.path.lexists(at(repo,destination))
+        support.append({"path":destination,"sha256":digest(src),"bytes":src.stat().st_size})
+        seen[destination] = digest(src);scheduled.append((src,destination,None))
+    input_repo = at(repo,paths["accepted_input"])
+    assert paths["accepted_input"] not in seen
+    if input_repo.exists():
+        checked_file(input_repo,args.input_plan_sha256)
+    else:
+        scheduled.append((input_plan,paths["accepted_input"],None))
+    plan_path = at(repo,spec["output_plan_path"])
+    assert not os.path.lexists(plan_path) and spec["output_plan_path"] not in seen
+    assert spec["output_plan_path"] not in set(paths.values())
+    plan = copy.deepcopy(base)
+    plan["status"] = "SOURCE_READY_NOT_RUN"
+    plan["runner_path"],plan["runner_sha256"] = NEW_GATE_PATH,NEW_GATE_SHA
+    plan["required_result_intake"] = {"path":RESULT_INTAKE_PATH,"sha256":RESULT_INTAKE_SHA,"bytes":55258}
+    plan["literal_partition_profile"] = copy.deepcopy(profile)
+    plan["native_input"] = copy.deepcopy(input_tuple)
+    plan["modules"],plan["target_order"] = modules,order
+    endpoint_count = sum(len(x["endpoints"]) for x in modules.values())
+    plan["target_counts"] = {"modules":len(order),"restoration_modules":0,
+        "new_proof_modules":len(order)-23,"literal_data_modules":23,
+        "printed_endpoints":endpoint_count,"restored_endpoints":0,"new_endpoints":endpoint_count}
+    plan["branch"] = spec["branch"]
+    plan["proposal_parent_commit"] = BASE_HEAD
+    plan["source_restoration_policy"]["reused_input_pairs"] = pairs
+    plan["actual_intake_control"] = {"status":receipt["status"],"pairs":pairs,
+        "intake_source_sha256":B00_SHA,"source_plan_sha256":args.input_plan_sha256,
+        "intake_receipt_sha256":args.intake_receipt_sha256,"modules_sha256":args.modules_sha256,
+        "compiler_calls":0,"checker_calls":0,"graph_queries":0}
+    plan["scope"] = {"graph_query":False,"reused_pairs":pairs,"normalization_export":False,
+        "original_native10_passed_prefix_inputs":99,"original_native10_failure_preserved":True,
+        "partitioned_literal_modules_pending":23,"partitioned_literal_mathematical_endpoints":0,
+        "unchanged_tree4_and_production4_pending":2,"d4_source_leaf_targets":0,
+        "d3_assembly_modules_pending":6 if assembly is not None else 0,
+        "d3_assembly_endpoints_pending":7 if assembly is not None else 0,
+        "public_parameter":PARAMETER,"accepted_sources_repeated":False,
+        "same_batch_or_actual_input_dependencies_only":True,
+        "full_d3_range_assembly_acceptance_claimed":False,"full_d4_range_assembly_included":False,
+        "HeadRigid7_proved":False,"physical_return_exclusion_proved":False,"P196_status":"UNDECIDED"}
+    plan["native11_foundation_staging"] = {
+        "specification_sha256":args.specification_sha256,"base_plan_sha256":BASE_PLAN_SHA,
+        "original_stager_sha256":ORIGINAL_STAGER_SHA,"native10_anchor":anchor,
+        "base_plan_scope_preserved_as_history":base["scope"],
+        "base_descriptive_metadata_history":{k:base[k] for k in (
+            "branch","proposal_parent_commit","source_restoration_policy","actual_intake_control")},
+        "inherited_prior_staging_fields_are_historical":True,
+        "original_failed_source_preservation":{"path":failed_backup,"sha256":ORIGINAL_DATA4_SHA,"bytes":2360740},
+        "only_replaced_source":DATA4,"replaced_source_was_never_accepted":True,
+        "control_pair_review_sha256":CONTROL_REVIEW_SHA,"fixed_literal_profile_sha256":PROFILE_SHA,
+        "optional_actual_d3_assembly":assembly,"all_new_targets_uncompiled":True,
+        "new_acceptance_claimed":False,"same_batch_predecessors_require_successful_strict_gates":True,
+        "source_commit_and_context_not_created":True,"fanin_not_in_this_gate":True}
+    plan["evidence"],plan["support_files"] = evidence,support
+    allowed_changes = {"status","runner_path","runner_sha256","required_result_intake","literal_partition_profile",
+        "native_input","modules","target_order","target_counts","scope","native11_foundation_staging",
+        "evidence","support_files","branch","proposal_parent_commit","source_restoration_policy","actual_intake_control"}
+    assert all(plan.get(k)==base.get(k) for k in set(plan)|set(base) if k not in allowed_changes)
+    assert plan["runtime"] == base["runtime"] and plan["limits"] == base["limits"]
+    assert plan["historical_attempts"] == base["historical_attempts"]
+    assert plan["intake_path"] == input_record["intake_path"] and plan["intake_sha256"] == input_record["intake_sha256"] == B00_SHA
+    for item in base["evidence"]+base["support_files"]:
+        checked_file(at(repo,item["path"]),item["sha256"],item["bytes"])
+    assert len({destination for _,destination,_ in scheduled+sources}) == len(scheduled)+len(sources)
+    assert spec["output_plan_path"] not in {destination for _,destination,_ in scheduled+sources}
+    assert [destination for _,destination,old in sources if old is not None] == [base["modules"][DATA4]["path"]]
+    out.mkdir(parents=True)
+    review_path = out/"STAGING_REVIEW.json"
+    record = {"schema":"e8-native11-foundation-source-staging-review-v1","status":"STAGING_STARTED",
+        "base_head":BASE_HEAD,"base_tree":BASE_TREE,"base_plan_sha256":BASE_PLAN_SHA,
+        "specification_sha256":args.specification_sha256,"helper_sha256":digest(Path(__file__).resolve()),
+        "initial_git_status":before_status,"native_input":input_tuple,"native10_anchor":anchor,
+        "reused_pairs_bytes_checked":pairs,"target_order":order,"target_counts":plan["target_counts"],
+        "fixed_literal_profile_sha256":PROFILE_SHA,"optional_actual_d3_assembly":assembly,
+        "original_failed_source_backup":failed_backup,"source_plan_output":None,"writes":[],
+        "compiler_invoked":False,"checker_invoked":False,"intake_invoked":False,
+        "generator_invoked":False,"predicate_evaluated":False,"catalog_invoked":False,
+        "git_mutation":False,"source_commit_or_context_created":False,"all_new_targets_uncompiled":True}
+    atomic_json(review_path,record)
+    try:
+        def install(src, relative, expected_old=None):
+            dst = at(repo, relative)
+            data = src.read_bytes()
+            expected_new = hashlib.sha256(data).hexdigest()
+            if expected_old is None:
+                assert not os.path.lexists(dst), relative
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                with dst.open("xb") as stream:
+                    stream.write(data)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+            else:
+                assert relative == base["modules"][DATA4]["path"] and expected_old == ORIGINAL_DATA4_SHA
+                assert DATA4 not in bindings and expected_new == FACADE_SHA
+                backup = checked_file(at(repo,failed_backup),ORIGINAL_DATA4_SHA,2360740)
+                checked_file(dst,ORIGINAL_DATA4_SHA,2360740)
+                assert backup.read_bytes() == dst.read_bytes()
+                temporary = dst.with_name(dst.name+".partition-v2.new")
+                assert not os.path.lexists(temporary)
+                with temporary.open("xb") as stream:
+                    stream.write(data)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                checked_file(temporary,expected_new,len(data))
+                checked_file(dst,ORIGINAL_DATA4_SHA,2360740)
+                os.replace(temporary,dst)
+                checked_file(backup,ORIGINAL_DATA4_SHA,2360740)
+            checked_file(dst, expected_new, len(data))
+            record["writes"].append({"path": relative, "sha256": expected_new, "bytes": len(data),
+                                     "replaced_original_sha256": expected_old})
+            atomic_json(review_path, record)
+        for src,destination,expected_old in scheduled:
+            install(src,destination,expected_old)
+        checked_file(at(repo,failed_backup),ORIGINAL_DATA4_SHA,2360740)
+        for src,destination,expected_old in sources:
+            install(src,destination,expected_old)
+        assert not os.path.lexists(plan_path)
+        atomic_json(plan_path,plan)
+        record["source_plan_output"] = {"path":spec["output_plan_path"],"sha256":digest(plan_path),"bytes":plan_path.stat().st_size}
+        record["writes"].append(dict(record["source_plan_output"],replaced_original_sha256=None))
+        atomic_json(review_path,record)
+        for item in list(plan["modules"].values())+plan["evidence"]+plan["support_files"]:
+            checked_file(at(repo,item["path"]),item["sha256"],item["bytes"])
+        for item in spec["files"]:
+            checked_file(at(bundle,item["path"]),item["sha256"],item["bytes"])
+        checked_file(spec_path,args.specification_sha256)
+        checked_file(input_plan,args.input_plan_sha256)
+        checked_file(receipt_path,args.intake_receipt_sha256)
+        checked_file(map_path,args.modules_sha256)
+        checked_file(base_path,base_item["sha256"],base_item["bytes"])
+        checked_file(old_runner,B9_SHA)
+        assert git(repo,"rev-parse","HEAD").decode().strip() == BASE_HEAD
+        assert git(repo,"rev-parse","HEAD^{tree}").decode().strip() == BASE_TREE
+        allowed_paths = {x["path"] for x in record["writes"]}|{paths["accepted_input"]}
+        after_status = status(repo)
+        assert all(path in allowed_paths for _,path in after_status)
+        assert all(code == (" M" if path == base["modules"][DATA4]["path"] else "??") for code,path in after_status)
+        for name,item in base["modules"].items():
+            if name == DATA4:
+                checked_file(at(repo,failed_backup),item["sha256"],item["bytes"])
+            else:
+                checked_file(at(repo,item["path"]),item["sha256"],item["bytes"])
+        record.update(status="STAGED_SOURCE_ONLY_NOT_RUN",final_git_status=after_status,
+            all_accepted_source_files_preserved=True,original_failed_source_preserved=True)
+    except BaseException as error:
+        record.update(status="STAGING_FAILED_PRESERVED",error=repr(error),traceback=traceback.format_exc())
+        raise
+    finally:
+        atomic_json(review_path,record)
+    print(json.dumps({"status":record["status"],"source_plan":record["source_plan_output"],
+        "selected_targets":len(order),"reused_pairs":pairs,"review":str(review_path),
+        "review_sha256":digest(review_path)},sort_keys=True))
