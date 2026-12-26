@@ -38,8 +38,8 @@ VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
 TARGET_DESCRIPTOR_SHA="2c9359208ac40cefbaad0bb0eb9f2537e760c2769cf6e1b4e047a0e6f0f82938"
 INPUT_PINS={
   "PROJECT_CLOSURE.json": {
-    "bytes": 3881,
-    "sha256": "8fda72a764ff619857dbe3181ed2750e3a890da7d29d48a217b146b453d77024"
+    "bytes": 4467,
+    "sha256": "1dcc3e696c4d7688411e804b0ccf2aea0cae618906de70a4d071d79dbcdd60ad"
   },
   "FULL_TYPE_INVENTORY.json": {
     "bytes": 4055,
@@ -54,8 +54,8 @@ INPUT_PINS={
     "sha256": "463032d8a26d702c4ac92bca18aee29cd24004237f7baa6b5006713afd4a4924"
   },
   "SIX_ZERO_INTAKE.json": {
-    "bytes": 8856,
-    "sha256": "614e39b752530c4476019824e330bb736d2b80e137b6e065f5ca099c83e091c2"
+    "bytes": 9154,
+    "sha256": "2484e81ed51fae4b5a37118339d87a2e2bdbc5d6d1bec8f887932fcd7721388d"
   },
   "SIX_ZERO_ORIGINAL_PARTIAL_ACCEPTANCE.json": {
     "bytes": 40132,
