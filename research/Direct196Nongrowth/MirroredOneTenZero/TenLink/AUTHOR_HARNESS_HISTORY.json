@@ -1,0 +1,1254 @@
+{
+  "schema": "p196-author-harness-history-v1",
+  "status": "AUTHOR_CHECKER_CORRECTION_ONLY",
+  "source_unchanged": true,
+  "original_program": "export function verifyOneTenZeroTenLink(input) {\n const H=eval(input.hash_utility+\";({pin:textPin})\"),c=input.construction,checks=[];\n const ck=(name,pass)=>checks.push({name,pass:!!pass}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n const build=eval(input.builder.replace(\"export function build\",\"function build\")+\";build\");\n const expand=eval(input.expander.replace(\"export function expandGoal\",\"function expandGoal\")+\";expandGoal\");\n const made=build(c),module=c.module;\n ck(\"exact source generation\",made.source===input.source);ck(\"exact audit generation\",made.audit===input.audit);\n ck(\"source byte/hash binding\",same(H.pin(input.source),input.metadata.source));\n ck(\"audit byte/hash binding\",same(H.pin(input.audit),input.metadata.audit));\n ck(\"three public endpoints\",(input.source.match(/^theorem /gm)||[]).length===3);\n ck(\"three complete examples\",(input.audit.match(/^example$/gm)||[]).length===3);\n ck(\"three source axiom queries\",(input.source.match(/^#print axioms /gm)||[]).length===3);\n ck(\"three audit axiom queries\",(input.audit.match(/^#print axioms /gm)||[]).length===3);\n ck(\"literal two pending imports\",same(input.source.match(/^import .+$/gm),[\n \"import P196.Direct196Nongrowth.ElevenFiveFourMirroredOneTenZeroNineLink\",\n \"import P196.Direct196Nongrowth.ElevenFiveFourMirroredPairedFourteenAdvance\"]));\n ck(\"audit sole import\",(input.audit.match(/^import .+$/gm)||[]).join(\"\\n\")===\"import \"+module);\n ck(\"no holes or custom axioms\",!/\\b(sorry|admit|native_decide|unsafe|run_tac|undefined)\\b|^axiom\\s/m.test(input.source));\n ck(\"no old Mathlib recursor\",!input.source.includes(\"strong_induction_on\"));\n ck(\"native0 qualification\",input.metadata.status===\"SOURCE_ONLY_UNCOMPILED\"&&input.metadata.native_executions===0);\n function binders(args){\n  let depth=0,start=0,names=[];\n  for(let i=0;i<args.length;i++){\n   if(args[i]===\"(\"){if(depth++===0)start=i+1;}\n   else if(args[i]===\")\"&&--depth===0){const b=args.slice(start,i),colon=b.indexOf(\":\");if(colon<0)throw Error(\"binder\");names.push(...b.slice(0,colon).trim().split(/\\s+/));}\n  }\n  if(depth)throw Error(\"binder depth\");return names;\n }\n function declaration(s,n){\n  const m=new RegExp(\"^(?:private )?theorem \"+n+\"\\\\b\",\"m\").exec(s);if(!m)throw Error(n);\n  const tail=s.slice(m.index+m[0].length),z=tail.search(/\\n(?:private theorem|theorem|def|#print|end )/);\n  return s.slice(m.index,z<0?s.length:m.index+m[0].length+z).trimEnd()+\"\\n\\n\";\n }\n function rawDef(s,n){\n  const m=new RegExp(\"^def \"+n+\"\\\\b\",\"m\").exec(s);if(!m)throw Error(n);\n  const tail=s.slice(m.index+m[0].length),z=tail.search(/\\n(?:private theorem|theorem|def|#print|end )/);\n  return s.slice(m.index,z<0?s.length:m.index+m[0].length+z).trimEnd()+\"\\n\";\n }\n function expandRight(raw,definitions){\n  const specs={};\n  for(const [name,body] of Object.entries(definitions)){const at=body.indexOf(\":=\");if(at<0)throw Error(name);specs[name]={args:binders(body.slice(0,at)),body:body.slice(at+2).trim()};}\n  const term=(s,at)=>{\n   while(at<s.length&&/\\s/.test(s[at]))at++;\n   if(s[at]===\"(\"){const start=at++;let d=1;while(d&&at<s.length){if(s[at]===\"(\")d++;if(s[at]===\")\")d--;at++;}if(d)throw Error(\"term\");return [s.slice(start+1,at-1),at];}\n   const m=/^[A-Za-z_0-9][A-Za-z0-9_'.]*/.exec(s.slice(at));if(!m)throw Error(\"term \"+s.slice(at,at+30));return [m[0],at+m[0].length];\n  };\n  let out=raw;\n  for(let guard=0;guard<2000;guard++){\n   let pick=null;\n   for(const name of Object.keys(specs)){const ms=[...out.matchAll(new RegExp(\"\\\\b\"+name+\"\\\\b\",\"g\"))],m=ms[ms.length-1];if(m&&(!pick||m.index>pick.at))pick={name,at:m.index};}\n   if(!pick)return out;\n   const spec=specs[pick.name],vals={};let at=pick.at+pick.name.length;\n   for(const a of spec.args){const t=term(out,at);vals[a]=t[0];at=t[1];}\n   const body=spec.body.replace(new RegExp(\"\\\\b(\"+spec.args.join(\"|\")+\")\\\\b\",\"g\"),a=>\"(\"+vals[a]+\")\");\n   out=out.slice(0,pick.at)+\"(\"+body+\")\"+out.slice(at);\n  }\n  throw Error(\"right expansion limit\");\n }\n const defs=input.audit_definitions;\n function qualifier(n){\n  if(Object.hasOwn(c.definitions,n))return module+\".\"+n;\n  for(const [mod,ds]of Object.entries(input.definition_origins))if(Object.hasOwn(ds,n))return mod+\".\"+n;\n  throw Error(\"definition origin \"+n);\n }\n const unfolds=Object.keys(defs).map(qualifier);\n ck(\"all40 qualified audit definitions\",Object.keys(defs).length===40);\n ck(\"qualified audit names exact\",same(Object.fromEntries(Object.keys(defs).map(n=>[n,qualifier(n)])),input.qualifiers));\n for(let k=0;k<3;k++){\n  const d=c.declarations[k],ns=binders(d.arguments),found=declaration(input.source,d.name);\n  ck(\"literal public source \"+d.name,found.trimEnd()===(\"theorem \"+d.name+\"\\n\"+d.arguments+\" :\\n\"+d.goal+\" := by\\n\"+d.proof).trimEnd());\n  ck(\"public argument order \"+d.name,ns.join(\" \")===d.call_arguments);\n  ck(\"public argument count \"+d.name,ns.length===[3,20,20][k]);\n  const ea=expand(d.arguments,defs),eg=expand(d.goal,defs);\n  ck(\"independent argument expansion \"+d.name,expandRight(d.arguments,defs)===ea);\n  ck(\"independent goal expansion \"+d.name,expandRight(d.goal,defs)===eg);\n  const call=\"(\"+module+\".\"+d.name+\" \"+d.call_arguments+\")\";\n  const example=\"example\\n\"+ea+\" :\\n\"+eg+\" := by\\n\"+\n    (k===0?\"  exact \"+call+\"\\n\":\"  simpa only [\"+unfolds.join(\",\")+\"] using\\n    \"+call+\"\\n\");\n  ck(\"complete full type \"+d.name,c.type_examples[k]===example);\n  ck(\"metadata type \"+d.name,input.metadata.endpoints[k].type_example===example);\n  ck(\"metadata declaration \"+d.name,input.metadata.endpoints[k].name===module+\".\"+d.name);\n  ck(\"metadata argument count \"+d.name,input.metadata.endpoints[k].argument_count===[3,20,20][k]);\n  ck(\"audit complete application \"+d.name,input.audit.includes(call));\n  ck(\"source axiom query \"+d.name,input.source.includes(\"#print axioms \"+d.name+\"\\n\"));\n  ck(\"audit axiom query \"+d.name,input.audit.includes(\"#print axioms \"+module+\".\"+d.name+\"\\n\"));\n }\n ck(\"exact20 private-copy set\",Object.keys(c.copied_helpers).length===20&&same(Object.keys(c.copied_helpers),Object.keys(input.copy_origins)));\n for(const[n,raw]of Object.entries(c.copied_helpers)){\n  const origin=input.contexts[input.copy_origins[n]];\n  ck(\"whole literal origin \"+n,raw===declaration(origin,n));\n  ck(\"whole emitted helper \"+n,declaration(input.source,n)===raw);\n }\n for(const[n,pin]of Object.entries(input.context_pins))ck(\"exact context \"+n,same(H.pin(input.contexts[n]),pin));\n const mandatory={\n next_link:\"bb77945cf424eedcf152778219414eb36adc1adf5bd6def74c0e8be798ee6c1c\",\n paired_u14:\"d0ad9ed07be22a6e71e63a42c625820c473892926f1962a4da5eb3f58d275069\",\n zero_nine:\"0afebc751238946cefcb15977eef574aba0b5ff9d880d8f88efaa1fc080894d0\",\n no_ten:\"7f0c931eba1d358784b64334ff3593b0d73a03bfb1ecf9629272e925aafde7f8\",\n paired:\"b147a1f7a8019ffbc4f879c4a488eaca8ce662377d7f2a80d246b1b999e89896\"};\n for(const[n,pin]of Object.entries(mandatory))ck(\"immutable source pin \"+n,H.pin(input.contexts[n]).sha256===pin);\n for(const [mod,ds]of Object.entries(input.definition_origins)){\n  const src=input.definition_sources[mod];\n  for(const[n,raw]of Object.entries(ds)){\n   ck(\"exact inherited definition \"+n,defs[n]===raw);\n   ck(\"definition actual source \"+n,rawDef(src,n).trimEnd()===raw.trimEnd());\n  }\n }\n ck(\"only3 new profile definitions\",same(Object.keys(c.definitions),[\"StrictTenKnownContinuation\",\"StrictTenFifteenPoint\",\"OneTenZeroTenProfile\"]));\n for(const[n,raw]of Object.entries(c.definitions))ck(\"literal new definition \"+n,rawDef(input.source,n).trimEnd()===raw.trimEnd());\n const delta=input.extension_delta;\n ck(\"extended helper original exact\",delta.original===c.copied_helpers.matched_e_step);\n let forward=delta.original;\n for(const [k,r]of delta.replacements.entries()){\n  ck(\"extension unique before \"+k,forward.split(r.before).length-1===1);\n  forward=forward.replace(r.before,r.after);\n }\n ck(\"extension forward exact\",forward===delta.repaired);\n let reverse=delta.repaired;\n for(const r of [...delta.replacements].reverse())reverse=reverse.replace(r.after,r.before);\n ck(\"extension inverse exact\",reverse===delta.original);\n ck(\"only4 helper substitutions\",delta.replacements.length===4);\n ck(\"extended helper emitted exact\",declaration(input.source,\"matched_e_step_nine_limit\").trimEnd()===delta.repaired.trimEnd());\n ck(\"extended helper binds existing c9 scalar\",delta.repaired.includes(\"incoming_base_nine_limit (e i)\")&&delta.repaired.includes(\"(hc9 : c≤9)\"));\n const prefix=c.declarations[0],point=c.declarations[1],final=c.declarations[2],parent=input.parent_construction.declarations[1];\n ck(\"initial prefix no clock or R premise\",prefix.arguments===\"    (u : Nat → Nat) (hFirst : u 0=1) (hSecond : u 1=7)\"&&prefix.goal===\"    carry u 2=0\");\n ck(\"initial carry1 recursion\",prefix.proof.includes(\"change (u 0+0)/10=0\\n    rw [hFirst]\"));\n ck(\"initial carry2 recursion\",prefix.proof.includes(\"change (u 1+carry u 1)/10=0\\n  rw [hSecond,hOne]\"));\n ck(\"prefix arithmetic0\",Math.floor((1+0)/10)===0&&Math.floor((7+0)/10)===0);\n ck(\"same20 final arguments\",final.arguments===parent.arguments);\n ck(\"entire previous goal retained\",final.goal.startsWith(parent.goal+\" ∧\\n\"));\n ck(\"same n selected and pair records\",final.goal.includes(\"∃ n, OneTenZeroPairedStop e u E L p selected n\"));\n ck(\"new arm guarded at same stop\",final.goal.endsWith(\"(u (p+2*n)=4 → u ((p+2*n)+2)=10 →\\n        OneTenZeroTenProfile e u E L (p+2*n) selected)\"));\n ck(\"whole old result returned unchanged\",final.proof.includes(\"refine ⟨hSelectedCopy,n,hStop,hPosition,hFollowing,hNextRows,?_⟩\"));\n ck(\"one original20 application\",(final.proof.match(/one_ten_zero_paired_four_next_rows/g)||[]).length===1);\n ck(\"exact original20 argument order\",final.proof.includes(\"e u E L start p selected he hu hEL heg heu\\n      hU0 hT0 hR0 hTTwo hFrame hStart hBefore hSelected\"));\n ck(\"exact new20 argument order\",final.proof.includes(\"physical_one_ten_zero_strict_ten_link e u E L start (p+2*n) selected\\n    he hu hEL heg heu hU0 hT0 hR0 hTTwo hStopStart hSelectedCopy\\n    (hNextRows hFour) hTen\"));\n ck(\"no original prefix added to old20 arguments\",!final.arguments.includes(\"hFirst\")&&!final.arguments.includes(\"hSecond\"));\n ck(\"physical point whole parent\",point.goal===\"    MirroredSelectedExit u L start selected ∧\\n    OneTenZeroNextRows e u E L p selected ∧\\n    OneTenZeroTenProfile e u E L p selected\");\n ck(\"physical point adds only actual U10 guard\",point.arguments.endsWith(\"(hTen : u (p+2)=10)\"));\n ck(\"physical point no R-low2 premise\",!point.arguments.includes(\"hRTwo\")&&!point.arguments.includes(\"hFirst\")&&!point.arguments.includes(\"hSecond\"));\n const profile=c.definitions.OneTenZeroTenProfile,fifteen=c.definitions.StrictTenFifteenPoint,known=c.definitions.StrictTenKnownContinuation;\n ck(\"E9/18 value transport preserved\",profile.includes(\"e v=9+9*carry e (E-v)\"));\n ck(\"E9/18 carry transport preserved\",profile.includes(\"carry e (v+1)=carry e (E-v)\"));\n ck(\"E9 lower alias preserved\",profile.includes(\"(e v=9 ∧ carry e (E-v)=0 ∧ carry e (v+1)=0)\"));\n ck(\"E18 upper alias preserved\",profile.includes(\"(e v=18 ∧ carry e (E-v)=1 ∧ carry e (v+1)=1)\"));\n ck(\"current selected equality Q10 retained\",profile.includes(\"(v=selected ∧ Q v=10)\"));\n ck(\"next selected equality all3 retained\",profile.includes(\"(s=selected ∧ (Q s=10 ∨ Q s=11 ∨ Q s=14))\"));\n ck(\"new physical result strict only\",profile.includes(\"(s<selected ∧ StrictTenFifteenPoint\"));\n ck(\"strict digits15/12/4/9\",fifteen.includes(\"u s=15 ∧ T s=12 ∧ R s=4 ∧ Q s=9\"));\n ck(\"strict actual next reflected101\",fifteen.includes(\"carry u (L-(s+1))=1 ∧ carry T (L-(s+1))=0 ∧ carry R (L-(s+1))=1\"));\n ck(\"strict actual next low110\",fifteen.includes(\"carry u (s+1)=1 ∧ carry T (s+1)=1 ∧ carry R (s+1)=0\"));\n ck(\"strict matched E6/15\",fifteen.includes(\"e s=6+9*carry e (E-s)\")&&fifteen.includes(\"carry e (s+1)=carry e (E-s)\"));\n ck(\"strict both E6/15 aliases\",fifteen.includes(\"(e s=6 ∧\")&&fifteen.includes(\"(e s=15 ∧\"));\n ck(\"true endpoint room boundary retained\",fifteen.includes(\"(s+1=E ∧ carry u 2=1)\"));\n ck(\"low2 conditional retained\",fifteen.includes(\"(carry u 2=0 → StrictTenKnownContinuation\"));\n ck(\"original prefix conditional retained\",fifteen.includes(\"(u 0=1 → u 1=7 → StrictTenKnownContinuation\"));\n ck(\"whole existing23 result used\",known===\"def StrictTenKnownContinuation\\n    (e u : Nat → Nat) (E L s : Nat) : Prop :=\\n  s+2<E ∧ MirroredFourteenFollowingProfile e u E L s\\n\");\n ck(\"no stronger old U12 exclusion added\",!known.includes(\"≠12\")&&!fifteen.includes(\"≠12\"));\n ck(\"selected prefix exact10 projections\",point.proof.includes(\"hSelected.2.2.2.2.2.2.2.2.2.2\"));\n ck(\"old two previous-E fields used\",point.proof.includes(\"hEPrevious,hELow,_hAliases\"));\n ck(\"E predecessor index normalized\",point.proof.includes(\"simpa only [previous_after_two] using hEPrevious\"));\n ck(\"actual growth output U10\",point.proof.includes(\"rw [heu (p+2) hCurrentL,hTen]\"));\n ck(\"base1 offset9 helper call\",point.proof.includes(\"matched_e_step_nine_limit e E (p+2) 1 9 he\"));\n ck(\"E9/18 actual bit bounded\",point.proof.includes(\"carry_bounded e E he.2.2.1 (E-(p+2))\"));\n ck(\"current equality explicitly split\",point.proof.includes(\"by_cases hCurrentEqual : p+2=selected\"));\n ck(\"current Q10 from table and selected exit\",point.proof.includes(\"exit_ten (Q (p+2)) hQCases hExitAt\"));\n ck(\"strict Q9 from SAME prefix\",point.proof.includes(\"hPrefix (p+2) hCurrentStart hStrict\"));\n ck(\"actual historical U10 strict row used\",point.proof.includes(\"historical_strict_ten_projection u L (p+2) hRows hTen hQCurrentNine\"));\n ck(\"following selected equality explicitly split\",point.proof.includes(\"by_cases hNextEqual : p+3=selected\"));\n ck(\"following strict Q9 from SAME prefix\",point.proof.includes(\"hPrefix (p+3) hNextStart hNextStrict\"));\n ck(\"strict scalar takes actual derived ports\",point.proof.includes(\"hU0 hT0 hR0 hUNext hUBNext hTNext hTBNext hRNext hRBNext hQNextNine\"));\n ck(\"matched second predecessor retained\",point.proof.includes(\"simpa only [previous_after_three] using hEV.1\"));\n ck(\"E9-to6 actual output equation\",point.proof.includes(\"rw [heu (p+3) hNextL,hFifteen]\"));\n ck(\"base9 offset6 helper call\",point.proof.includes(\"matched_e_step e E (p+3) 9 6 he\"));\n ck(\"actual U-back boundary proof called\",point.proof.includes(\"one_back_boundary_or_room u E L (p+3) hEL hNextRoom hUBNext\"));\n ck(\"interior T-back0 derives fullroom\",point.proof.includes(\"next_room_from_t_zero T E L ((p+3)+1) hEL hInnerRoom hThetaZero hTTwo\"));\n ck(\"following Q cover retains equality\",point.proof.includes(\"selected_next_cover Q start (p+3) selected hNextStart hNextOrder\"));\n ck(\"one exact23 physical call\",(point.proof.match(/physical_mirrored_fourteen_e_only_rows/g)||[]).length===1);\n ck(\"all23 original arguments\",point.proof.includes(\"physical_mirrored_fourteen_e_only_rows\\n              e u E L (p+3) he hu hEL heg heu hU0 hT0 hR0\\n              hFullRoom hES.1 hES.2\\n              hUNextNext hEtaOne hTNextNext hThetaZero hRNextNext hPhiOne hCover\"));\n const supplier=input.u14_construction.declarations[0],supplierRaw=declaration(input.contexts.paired_u14,supplier.name);\n ck(\"supplier23 literal complete header\",supplierRaw.startsWith(\"theorem \"+supplier.name+\"\\n\"+supplier.arguments+\" :\\n\"+supplier.goal+\" := by\\n\"));\n ck(\"supplier exactly23 arguments\",binders(supplier.arguments).length===23);\n ck(\"supplier requires no prior U14\",!supplier.arguments.includes(\"=14\")&&!supplier.arguments.includes(\"hFourteen\"));\n ck(\"supplier exact full following profile\",supplier.goal===\"    MirroredFourteenFollowingProfile e u E L p\");\n ck(\"conditional boundary removed by U-low2\",point.proof.includes(\"zero_two_removes_boundary u E (p+3)\"));\n ck(\"actual prefix uses public witness lemma\",point.proof.includes(\"hFromLowTwo (initial_low_two_zero u hFirst hSecond)\"));\n const scalar=declaration(input.source,\"strict_one_zero_zero_fifteen\");\n ck(\"scalar conclusion Q9-only\",scalar.includes(\"(hQ : 9=r%10+(r+phi)%10)\")&&scalar.includes(\"x=15 ∧ t=12 ∧ r=4\"));\n ck(\"scalar has no finite table\",!/\\brcases\\b|\\binterval_cases\\b|\\bnative_decide\\b/.test(scalar));\n ck(\"R9 wrap explicitly separated\",scalar.includes(\"have hRNotNine : r≠9\")&&scalar.includes(\"(9 : Nat)=18\"));\n ck(\"T9 wrap explicitly separated\",scalar.includes(\"have hTNotNine : t≠9\")&&scalar.includes(\"have hRNine : r=9\"));\n ck(\"both T quotients explicit\",scalar.includes(\"have hTDiv : t/10=1\")&&scalar.includes(\"have hTBackDiv : (t+theta)/10=1\"));\n ck(\"both U quotients explicit\",scalar.includes(\"have hUDiv : (x+1)/10=1\")&&scalar.includes(\"have hUBackDiv : (x+eta)/10=1\"));\n ck(\"remainder normalization explicit\",(scalar.match(/Nat.mod_add_div/g)||[]).length===4);\n const actual=declaration(input.source,\"actual_strict_one_zero_zero_fifteen\");\n ck(\"actual lower14 supplier no reproof\",actual.includes(\"actual_one_low_two_reflected_carries_lower_fourteen\\n    u L i hu hi hU0 hUL hUB hTB\"));\n ck(\"actual admissible upper18 used\",actual.includes(\"hLower (hu.2.2.1 i hi) hEta hTheta hPhi\"));\n ck(\"actual local aliases typed\",actual.includes(\"have hTLow : carry T i=0 := hTL\")&&actual.includes(\"have hRBack : carry R (L-i)=0 := hRB\"));\n ck(\"actual all9 same-row equations\",actual.includes(\"actual_three_equations u L i hu hi hU0 hT0 hR0\"));\n ck(\"actual no free public bits\",!point.arguments.includes(\"eta\")&&!point.arguments.includes(\"theta\")&&!point.arguments.includes(\"phi\"));\n ck(\"actual outgoing recursions explicit\",(actual.match(/change \\(/g)||[]).length===3);\n const boundary=declaration(input.source,\"one_back_boundary_or_room\");\n ck(\"boundary exact L-s2 identity\",boundary.includes(\"have hIndex : L-s=2 := by omega\"));\n ck(\"boundary preserves actual U-low2=1\",boundary.includes(\"Or.inl ⟨hBoundary,by simpa only [hIndex] using hUB⟩\"));\n const row=input.strict_row;\n ck(\"one supplied strict row exact\",same(row,[15,12,4,9,1,0,1,1,1,0]));\n const [x,t,r,q,eta,theta,phi,ul,tl,rl]=row;\n ck(\"strict row U emission\",(x+1)%10+(x+eta)%10===t);\n ck(\"strict row T emission\",t%10+(t+theta)%10===r);\n ck(\"strict row R emission\",r%10+(r+phi)%10===q);\n ck(\"strict row U reflected\",Math.floor((x+eta)/10)===1);\n ck(\"strict row T reflected\",Math.floor((t+theta)/10)===1);\n ck(\"strict row R reflected\",Math.floor((r+phi)/10)===0);\n ck(\"strict row U outgoing\",Math.floor((x+1)/10)===ul);\n ck(\"strict row T outgoing\",Math.floor(t/10)===tl);\n ck(\"strict row R outgoing\",Math.floor(r/10)===rl);\n ck(\"old historical row unchanged\",same(input.historical_strict_ten_row,[10,1,4,9,1,1,0,1,0,0]));\n ck(\"source-only imported statuses\",input.metadata.imports.every(x=>x.status.includes(\"PENDING\")));\n ck(\"public proofs omega-free\",c.declarations.every(d=>!/\\bomega\\b/.test(d.proof)));\n ck(\"no new finite induction\",!/\\binduction\\b/.test(input.source));\n ck(\"no native or actual wrapper scope\",input.metadata.native_executions===0&&!input.metadata.scope.new_actual_wrapper);\n ck(\"frozen cohort actual pin\",same(H.pin(input.frozen_cohort.raw),input.frozen_cohort.pin));\n ck(\"frozen cohort unchanged c571\",H.pin(input.frozen_cohort.raw).git_blob===input.frozen_cohort.blob&&input.frozen_cohort.blob===\"c5715540d4c9c0dfc74f2d3f4618757dbcefdc7b\");\n ck(\"new source outside frozen inventory\",!input.frozen_cohort.raw.includes(module));\n const allNames=[...input.source.matchAll(/^(?:private )?theorem\\s+(\\w+)/gm)].map(x=>x[1]);\n ck(\"unique declarations\",new Set(allNames).size===allNames.length);\n const findings=[\n \"The old finite theorem is called once, returning the same n, selected certificate, ordered pair records, position and every old conditional result.\",\n \"The physical extension keeps the entire OneTenZeroNextRows parent and assumes only its actual U10 arm.\",\n \"The existing E1/10 matched frame gives E9/18 at v=p+2, using a literal c<=9 supplier and a four-substitution transport copy.\",\n \"Current equality v=selected retains Q_v10, with no following-column assertion.\",\n \"When v<selected, the original prefix supplies Q_v9 and the existing historical row gives actual next low100/back110.\",\n \"The next equality s=selected retains all Q10/11/14 alternatives without a new scalar table.\",\n \"Only s<selected supplies Q_s9. The actual lower14 endpoint and SAME three equations give U15/T12/R4/Q9.\",\n \"The deductive Q9-only scalar separates both R9 and T9 wraps, and normalizes all four quotient/remainder relations explicitly.\",\n \"Actual carries give outgoing low110/back101; no free public carry parameters are substituted.\",\n \"The same E growth transports matched E9/18 to matched E6/15, retaining both aliases.\",\n \"The genuine room alternative s+1=E implies actual carry u2=1 and remains in the generic result.\",\n \"In the other room arm, actual outgoing T-back0 plus retained T-low2=1 derives s+2<E.\",\n \"The next Q cover is derived from the same selected certificate and includes its equality case.\",\n \"The exact23-argument physical_mirrored_fourteen_e_only_rows endpoint is reused, with its complete result.\",\n \"That supplier does not require preceding U14. No such history is imported, and its U12 row is not silently excluded.\",\n \"A separate public3-argument lemma derives carry u2=0 from u0=1 and u1=7 by the two actual carry recursions.\",\n \"Both carry-u2-zero and original-prefix discharges are conclusions, so the original20 finite hypotheses stay unchanged.\",\n \"The source adds no A-base descent, replacement witness, recurrence, giant actual13 wrapper, native execution or provider/ref action.\",\n \"All20 private copies and all40 expanded definitions are bound to exact prior sources. Both audit renderers agree on all3 complete public types.\",\n \"The fixed strict row is checked only as a consistency witness. No assignment search, finite census or native proof acceptance is claimed.\",\n \"This source remains uncompiled, and both direct imports retain their explicit pending statuses. Frozen c571 is unchanged.\"\n ];\n const failed=checks.filter(x=>!x.pass);\n return {schema:\"p196-author-static-source-review-v1\",status:failed.length?\"FAIL\":\"PASS_STATIC_SOURCE_ONLY\",\n module,checks,checks_count:checks.length,failed,findings,findings_count:findings.length,\n source:H.pin(input.source),audit:H.pin(input.audit),full_endpoints:3,arguments:[3,20,20],\n native_executions:0,scalar_assignment_searches:0,supplied_rows_checked:1,\n host_status:\"CLOUD_ONLY_NO_HOST_EXECUTION\"};\n}\n",
+  "original_report": {
+    "schema": "p196-author-static-source-review-v1",
+    "status": "FAIL",
+    "module": "P196.Direct196Nongrowth.ElevenFiveFourMirroredOneTenZeroTenLink",
+    "checks": [
+      {
+        "name": "exact source generation",
+        "pass": true
+      },
+      {
+        "name": "exact audit generation",
+        "pass": true
+      },
+      {
+        "name": "source byte/hash binding",
+        "pass": true
+      },
+      {
+        "name": "audit byte/hash binding",
+        "pass": true
+      },
+      {
+        "name": "three public endpoints",
+        "pass": true
+      },
+      {
+        "name": "three complete examples",
+        "pass": true
+      },
+      {
+        "name": "three source axiom queries",
+        "pass": true
+      },
+      {
+        "name": "three audit axiom queries",
+        "pass": true
+      },
+      {
+        "name": "literal two pending imports",
+        "pass": true
+      },
+      {
+        "name": "audit sole import",
+        "pass": true
+      },
+      {
+        "name": "no holes or custom axioms",
+        "pass": true
+      },
+      {
+        "name": "no old Mathlib recursor",
+        "pass": true
+      },
+      {
+        "name": "native0 qualification",
+        "pass": true
+      },
+      {
+        "name": "all40 qualified audit definitions",
+        "pass": true
+      },
+      {
+        "name": "qualified audit names exact",
+        "pass": true
+      },
+      {
+        "name": "literal public source initial_low_two_zero",
+        "pass": true
+      },
+      {
+        "name": "public argument order initial_low_two_zero",
+        "pass": true
+      },
+      {
+        "name": "public argument count initial_low_two_zero",
+        "pass": true
+      },
+      {
+        "name": "independent argument expansion initial_low_two_zero",
+        "pass": true
+      },
+      {
+        "name": "independent goal expansion initial_low_two_zero",
+        "pass": true
+      },
+      {
+        "name": "complete full type initial_low_two_zero",
+        "pass": true
+      },
+      {
+        "name": "metadata type initial_low_two_zero",
+        "pass": true
+      },
+      {
+        "name": "metadata declaration initial_low_two_zero",
+        "pass": true
+      },
+      {
+        "name": "metadata argument count initial_low_two_zero",
+        "pass": true
+      },
+      {
+        "name": "audit complete application initial_low_two_zero",
+        "pass": true
+      },
+      {
+        "name": "source axiom query initial_low_two_zero",
+        "pass": true
+      },
+      {
+        "name": "audit axiom query initial_low_two_zero",
+        "pass": true
+      },
+      {
+        "name": "literal public source physical_one_ten_zero_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "public argument order physical_one_ten_zero_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "public argument count physical_one_ten_zero_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "independent argument expansion physical_one_ten_zero_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "independent goal expansion physical_one_ten_zero_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "complete full type physical_one_ten_zero_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "metadata type physical_one_ten_zero_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "metadata declaration physical_one_ten_zero_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "metadata argument count physical_one_ten_zero_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "audit complete application physical_one_ten_zero_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "source axiom query physical_one_ten_zero_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "audit axiom query physical_one_ten_zero_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "literal public source one_ten_zero_paired_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "public argument order one_ten_zero_paired_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "public argument count one_ten_zero_paired_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "independent argument expansion one_ten_zero_paired_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "independent goal expansion one_ten_zero_paired_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "complete full type one_ten_zero_paired_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "metadata type one_ten_zero_paired_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "metadata declaration one_ten_zero_paired_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "metadata argument count one_ten_zero_paired_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "audit complete application one_ten_zero_paired_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "source axiom query one_ten_zero_paired_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "audit axiom query one_ten_zero_paired_strict_ten_link",
+        "pass": true
+      },
+      {
+        "name": "exact20 private-copy set",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin back_equation",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper back_equation",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin growth_identity",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper growth_identity",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin incoming_a_base",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper incoming_a_base",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin matched_frame_balance",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper matched_frame_balance",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin matched_e_step",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper matched_e_step",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin matched_aliases",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper matched_aliases",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin next_room_from_t_zero",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper next_room_from_t_zero",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin inside_E_fits_L",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper inside_E_fits_L",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin exit_not_nine",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper exit_not_nine",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin selected_next_cover",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper selected_next_cover",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin start_before_stop",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper start_before_stop",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin strictly_before",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper strictly_before",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin previous_after_two",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper previous_after_two",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin previous_after_three",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper previous_after_three",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin after_strict_two",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper after_strict_two",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin start_after_three",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper start_after_three",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin zero_cut_upper",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper zero_cut_upper",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin zero_cut_nine_bit",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper zero_cut_nine_bit",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin actual_three_equations",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper actual_three_equations",
+        "pass": true
+      },
+      {
+        "name": "whole literal origin incoming_base_nine_limit",
+        "pass": true
+      },
+      {
+        "name": "whole emitted helper incoming_base_nine_limit",
+        "pass": true
+      },
+      {
+        "name": "exact context four_following",
+        "pass": true
+      },
+      {
+        "name": "exact context first_four",
+        "pass": true
+      },
+      {
+        "name": "exact context paired",
+        "pass": true
+      },
+      {
+        "name": "exact context historical",
+        "pass": true
+      },
+      {
+        "name": "exact context complete",
+        "pass": true
+      },
+      {
+        "name": "exact context next_link",
+        "pass": true
+      },
+      {
+        "name": "exact context paired_u14",
+        "pass": true
+      },
+      {
+        "name": "exact context one_low",
+        "pass": true
+      },
+      {
+        "name": "exact context zero_nine",
+        "pass": true
+      },
+      {
+        "name": "exact context no_ten",
+        "pass": true
+      },
+      {
+        "name": "immutable source pin next_link",
+        "pass": true
+      },
+      {
+        "name": "immutable source pin paired_u14",
+        "pass": true
+      },
+      {
+        "name": "immutable source pin zero_nine",
+        "pass": true
+      },
+      {
+        "name": "immutable source pin no_ten",
+        "pass": true
+      },
+      {
+        "name": "immutable source pin paired",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneTenZeroFourFollowing",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneTenZeroFourFollowing",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneTenZeroFourOrExit",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneTenZeroFourOrExit",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition ZeroBackValues",
+        "pass": true
+      },
+      {
+        "name": "definition actual source ZeroBackValues",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition ZeroBackRows",
+        "pass": true
+      },
+      {
+        "name": "definition actual source ZeroBackRows",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition ZeroBackStrictDepartures",
+        "pass": true
+      },
+      {
+        "name": "definition actual source ZeroBackStrictDepartures",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition ZeroBackExitRows",
+        "pass": true
+      },
+      {
+        "name": "definition actual source ZeroBackExitRows",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneTenZeroIncomingValues",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneTenZeroIncomingValues",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneTenZeroFrame",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneTenZeroFrame",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition ZeroBackNinePoint",
+        "pass": true
+      },
+      {
+        "name": "definition actual source ZeroBackNinePoint",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneTenZeroPairProfile",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneTenZeroPairProfile",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition ZeroBackFourNext",
+        "pass": true
+      },
+      {
+        "name": "definition actual source ZeroBackFourNext",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneTenZeroBoundaryProfile",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneTenZeroBoundaryProfile",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneTenZeroPairRecord",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneTenZeroPairRecord",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneTenZeroPairedStop",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneTenZeroPairedStop",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneOneOneValues",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneOneOneValues",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneOneOneRows",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneOneOneRows",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneOneOneStrictRows",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneOneOneStrictRows",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneOneOneExitRows",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneOneOneExitRows",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneOneOneIncomingCases",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneOneOneIncomingCases",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneOneOneIncomingProfile",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneOneOneIncomingProfile",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneOneOneNineReturn",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneOneOneNineReturn",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition EightSeventeenFourteenSeed",
+        "pass": true
+      },
+      {
+        "name": "definition actual source EightSeventeenFourteenSeed",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition EightSeventeenFourteenFollowingProfile",
+        "pass": true
+      },
+      {
+        "name": "definition actual source EightSeventeenFourteenFollowingProfile",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneOneOneSelectedPosition",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneOneOneSelectedPosition",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition ZeroOneOneNineRow",
+        "pass": true
+      },
+      {
+        "name": "definition actual source ZeroOneOneNineRow",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition ZeroOneOneElevenRows",
+        "pass": true
+      },
+      {
+        "name": "definition actual source ZeroOneOneElevenRows",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition CompleteZeroOneOneNine",
+        "pass": true
+      },
+      {
+        "name": "definition actual source CompleteZeroOneOneNine",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition CompleteZeroOneOneEleven",
+        "pass": true
+      },
+      {
+        "name": "definition actual source CompleteZeroOneOneEleven",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition CompleteZeroOneOneBoundary",
+        "pass": true
+      },
+      {
+        "name": "definition actual source CompleteZeroOneOneBoundary",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition HistoricalZeroOneOneRows",
+        "pass": true
+      },
+      {
+        "name": "definition actual source HistoricalZeroOneOneRows",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition MirroredSelectedExit",
+        "pass": true
+      },
+      {
+        "name": "definition actual source MirroredSelectedExit",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition MirroredThirdRow",
+        "pass": true
+      },
+      {
+        "name": "definition actual source MirroredThirdRow",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneTenZeroControlledNine",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneTenZeroControlledNine",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition OneTenZeroNextRows",
+        "pass": true
+      },
+      {
+        "name": "definition actual source OneTenZeroNextRows",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition MirroredOneLowIncoming",
+        "pass": true
+      },
+      {
+        "name": "definition actual source MirroredOneLowIncoming",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition MirroredFourteenFollowingProfile",
+        "pass": true
+      },
+      {
+        "name": "definition actual source MirroredFourteenFollowingProfile",
+        "pass": true
+      },
+      {
+        "name": "exact inherited definition MirroredOneLowRows",
+        "pass": true
+      },
+      {
+        "name": "definition actual source MirroredOneLowRows",
+        "pass": true
+      },
+      {
+        "name": "only3 new profile definitions",
+        "pass": true
+      },
+      {
+        "name": "literal new definition StrictTenKnownContinuation",
+        "pass": true
+      },
+      {
+        "name": "literal new definition StrictTenFifteenPoint",
+        "pass": true
+      },
+      {
+        "name": "literal new definition OneTenZeroTenProfile",
+        "pass": true
+      },
+      {
+        "name": "extended helper original exact",
+        "pass": true
+      },
+      {
+        "name": "extension unique before 0",
+        "pass": false
+      },
+      {
+        "name": "extension unique before 1",
+        "pass": false
+      },
+      {
+        "name": "extension unique before 2",
+        "pass": false
+      },
+      {
+        "name": "extension unique before 3",
+        "pass": false
+      },
+      {
+        "name": "extension forward exact",
+        "pass": false
+      },
+      {
+        "name": "extension inverse exact",
+        "pass": false
+      },
+      {
+        "name": "only4 helper substitutions",
+        "pass": true
+      },
+      {
+        "name": "extended helper emitted exact",
+        "pass": true
+      },
+      {
+        "name": "extended helper binds existing c9 scalar",
+        "pass": true
+      },
+      {
+        "name": "initial prefix no clock or R premise",
+        "pass": true
+      },
+      {
+        "name": "initial carry1 recursion",
+        "pass": true
+      },
+      {
+        "name": "initial carry2 recursion",
+        "pass": true
+      },
+      {
+        "name": "prefix arithmetic0",
+        "pass": true
+      },
+      {
+        "name": "same20 final arguments",
+        "pass": true
+      },
+      {
+        "name": "entire previous goal retained",
+        "pass": true
+      },
+      {
+        "name": "same n selected and pair records",
+        "pass": true
+      },
+      {
+        "name": "new arm guarded at same stop",
+        "pass": true
+      },
+      {
+        "name": "whole old result returned unchanged",
+        "pass": true
+      },
+      {
+        "name": "one original20 application",
+        "pass": true
+      },
+      {
+        "name": "exact original20 argument order",
+        "pass": true
+      },
+      {
+        "name": "exact new20 argument order",
+        "pass": true
+      },
+      {
+        "name": "no original prefix added to old20 arguments",
+        "pass": true
+      },
+      {
+        "name": "physical point whole parent",
+        "pass": true
+      },
+      {
+        "name": "physical point adds only actual U10 guard",
+        "pass": true
+      },
+      {
+        "name": "physical point no R-low2 premise",
+        "pass": true
+      },
+      {
+        "name": "E9/18 value transport preserved",
+        "pass": true
+      },
+      {
+        "name": "E9/18 carry transport preserved",
+        "pass": true
+      },
+      {
+        "name": "E9 lower alias preserved",
+        "pass": true
+      },
+      {
+        "name": "E18 upper alias preserved",
+        "pass": true
+      },
+      {
+        "name": "current selected equality Q10 retained",
+        "pass": true
+      },
+      {
+        "name": "next selected equality all3 retained",
+        "pass": true
+      },
+      {
+        "name": "new physical result strict only",
+        "pass": true
+      },
+      {
+        "name": "strict digits15/12/4/9",
+        "pass": true
+      },
+      {
+        "name": "strict actual next reflected101",
+        "pass": true
+      },
+      {
+        "name": "strict actual next low110",
+        "pass": true
+      },
+      {
+        "name": "strict matched E6/15",
+        "pass": true
+      },
+      {
+        "name": "strict both E6/15 aliases",
+        "pass": true
+      },
+      {
+        "name": "true endpoint room boundary retained",
+        "pass": true
+      },
+      {
+        "name": "low2 conditional retained",
+        "pass": true
+      },
+      {
+        "name": "original prefix conditional retained",
+        "pass": true
+      },
+      {
+        "name": "whole existing23 result used",
+        "pass": true
+      },
+      {
+        "name": "no stronger old U12 exclusion added",
+        "pass": true
+      },
+      {
+        "name": "selected prefix exact10 projections",
+        "pass": true
+      },
+      {
+        "name": "old two previous-E fields used",
+        "pass": true
+      },
+      {
+        "name": "E predecessor index normalized",
+        "pass": true
+      },
+      {
+        "name": "actual growth output U10",
+        "pass": true
+      },
+      {
+        "name": "base1 offset9 helper call",
+        "pass": true
+      },
+      {
+        "name": "E9/18 actual bit bounded",
+        "pass": true
+      },
+      {
+        "name": "current equality explicitly split",
+        "pass": true
+      },
+      {
+        "name": "current Q10 from table and selected exit",
+        "pass": true
+      },
+      {
+        "name": "strict Q9 from SAME prefix",
+        "pass": true
+      },
+      {
+        "name": "actual historical U10 strict row used",
+        "pass": true
+      },
+      {
+        "name": "following selected equality explicitly split",
+        "pass": true
+      },
+      {
+        "name": "following strict Q9 from SAME prefix",
+        "pass": true
+      },
+      {
+        "name": "strict scalar takes actual derived ports",
+        "pass": true
+      },
+      {
+        "name": "matched second predecessor retained",
+        "pass": true
+      },
+      {
+        "name": "E9-to6 actual output equation",
+        "pass": true
+      },
+      {
+        "name": "base9 offset6 helper call",
+        "pass": true
+      },
+      {
+        "name": "actual U-back boundary proof called",
+        "pass": true
+      },
+      {
+        "name": "interior T-back0 derives fullroom",
+        "pass": true
+      },
+      {
+        "name": "following Q cover retains equality",
+        "pass": true
+      },
+      {
+        "name": "one exact23 physical call",
+        "pass": true
+      },
+      {
+        "name": "all23 original arguments",
+        "pass": true
+      },
+      {
+        "name": "supplier23 literal complete header",
+        "pass": true
+      },
+      {
+        "name": "supplier exactly23 arguments",
+        "pass": true
+      },
+      {
+        "name": "supplier requires no prior U14",
+        "pass": false
+      },
+      {
+        "name": "supplier exact full following profile",
+        "pass": true
+      },
+      {
+        "name": "conditional boundary removed by U-low2",
+        "pass": true
+      },
+      {
+        "name": "actual prefix uses public witness lemma",
+        "pass": true
+      },
+      {
+        "name": "scalar conclusion Q9-only",
+        "pass": true
+      },
+      {
+        "name": "scalar has no finite table",
+        "pass": true
+      },
+      {
+        "name": "R9 wrap explicitly separated",
+        "pass": true
+      },
+      {
+        "name": "T9 wrap explicitly separated",
+        "pass": true
+      },
+      {
+        "name": "both T quotients explicit",
+        "pass": true
+      },
+      {
+        "name": "both U quotients explicit",
+        "pass": true
+      },
+      {
+        "name": "remainder normalization explicit",
+        "pass": true
+      },
+      {
+        "name": "actual lower14 supplier no reproof",
+        "pass": true
+      },
+      {
+        "name": "actual admissible upper18 used",
+        "pass": true
+      },
+      {
+        "name": "actual local aliases typed",
+        "pass": true
+      },
+      {
+        "name": "actual all9 same-row equations",
+        "pass": true
+      },
+      {
+        "name": "actual no free public bits",
+        "pass": true
+      },
+      {
+        "name": "actual outgoing recursions explicit",
+        "pass": true
+      },
+      {
+        "name": "boundary exact L-s2 identity",
+        "pass": true
+      },
+      {
+        "name": "boundary preserves actual U-low2=1",
+        "pass": true
+      },
+      {
+        "name": "one supplied strict row exact",
+        "pass": true
+      },
+      {
+        "name": "strict row U emission",
+        "pass": true
+      },
+      {
+        "name": "strict row T emission",
+        "pass": true
+      },
+      {
+        "name": "strict row R emission",
+        "pass": true
+      },
+      {
+        "name": "strict row U reflected",
+        "pass": true
+      },
+      {
+        "name": "strict row T reflected",
+        "pass": true
+      },
+      {
+        "name": "strict row R reflected",
+        "pass": true
+      },
+      {
+        "name": "strict row U outgoing",
+        "pass": true
+      },
+      {
+        "name": "strict row T outgoing",
+        "pass": true
+      },
+      {
+        "name": "strict row R outgoing",
+        "pass": true
+      },
+      {
+        "name": "old historical row unchanged",
+        "pass": true
+      },
+      {
+        "name": "source-only imported statuses",
+        "pass": true
+      },
+      {
+        "name": "public proofs omega-free",
+        "pass": true
+      },
+      {
+        "name": "no new finite induction",
+        "pass": true
+      },
+      {
+        "name": "no native or actual wrapper scope",
+        "pass": true
+      },
+      {
+        "name": "frozen cohort actual pin",
+        "pass": true
+      },
+      {
+        "name": "frozen cohort unchanged c571",
+        "pass": true
+      },
+      {
+        "name": "new source outside frozen inventory",
+        "pass": true
+      },
+      {
+        "name": "unique declarations",
+        "pass": true
+      }
+    ],
+    "checks_count": 289,
+    "failed": [
+      {
+        "name": "extension unique before 0",
+        "pass": false
+      },
+      {
+        "name": "extension unique before 1",
+        "pass": false
+      },
+      {
+        "name": "extension unique before 2",
+        "pass": false
+      },
+      {
+        "name": "extension unique before 3",
+        "pass": false
+      },
+      {
+        "name": "extension forward exact",
+        "pass": false
+      },
+      {
+        "name": "extension inverse exact",
+        "pass": false
+      },
+      {
+        "name": "supplier requires no prior U14",
+        "pass": false
+      }
+    ],
+    "findings": [
+      "The old finite theorem is called once, returning the same n, selected certificate, ordered pair records, position and every old conditional result.",
+      "The physical extension keeps the entire OneTenZeroNextRows parent and assumes only its actual U10 arm.",
+      "The existing E1/10 matched frame gives E9/18 at v=p+2, using a literal c<=9 supplier and a four-substitution transport copy.",
+      "Current equality v=selected retains Q_v10, with no following-column assertion.",
+      "When v<selected, the original prefix supplies Q_v9 and the existing historical row gives actual next low100/back110.",
+      "The next equality s=selected retains all Q10/11/14 alternatives without a new scalar table.",
+      "Only s<selected supplies Q_s9. The actual lower14 endpoint and SAME three equations give U15/T12/R4/Q9.",
+      "The deductive Q9-only scalar separates both R9 and T9 wraps, and normalizes all four quotient/remainder relations explicitly.",
+      "Actual carries give outgoing low110/back101; no free public carry parameters are substituted.",
+      "The same E growth transports matched E9/18 to matched E6/15, retaining both aliases.",
+      "The genuine room alternative s+1=E implies actual carry u2=1 and remains in the generic result.",
+      "In the other room arm, actual outgoing T-back0 plus retained T-low2=1 derives s+2<E.",
+      "The next Q cover is derived from the same selected certificate and includes its equality case.",
+      "The exact23-argument physical_mirrored_fourteen_e_only_rows endpoint is reused, with its complete result.",
+      "That supplier does not require preceding U14. No such history is imported, and its U12 row is not silently excluded.",
+      "A separate public3-argument lemma derives carry u2=0 from u0=1 and u1=7 by the two actual carry recursions.",
+      "Both carry-u2-zero and original-prefix discharges are conclusions, so the original20 finite hypotheses stay unchanged.",
+      "The source adds no A-base descent, replacement witness, recurrence, giant actual13 wrapper, native execution or provider/ref action.",
+      "All20 private copies and all40 expanded definitions are bound to exact prior sources. Both audit renderers agree on all3 complete public types.",
+      "The fixed strict row is checked only as a consistency witness. No assignment search, finite census or native proof acceptance is claimed.",
+      "This source remains uncompiled, and both direct imports retain their explicit pending statuses. Frozen c571 is unchanged."
+    ],
+    "findings_count": 21,
+    "source": {
+      "bytes": 26255,
+      "sha256": "0ddfa066aeb69f54cc2e07930a643702289b602b2c25a34c63e8bcf88991dc44",
+      "git_blob": "a9dc4e538f875bf0860d3637b444ebd6ab9bd41e"
+    },
+    "audit": {
+      "bytes": 73704,
+      "sha256": "405a8aad15dc237a249b4401914c16e45a7bf187f092be8d509521f7bc274960",
+      "git_blob": "ec33fe5cd23e98eeec3544daeaa6e8cb69558c53"
+    },
+    "full_endpoints": 3,
+    "arguments": [
+      3,
+      20,
+      20
+    ],
+    "native_executions": 0,
+    "scalar_assignment_searches": 0,
+    "supplied_rows_checked": 1,
+    "host_status": "CLOUD_ONLY_NO_HOST_EXECUTION"
+  },
+  "issues": [
+    {
+      "issue": "The recorded extension replacements are [before,after] arrays; the checker incorrectly read named fields and assumed all tokens occur once. The hc8 alpha rename has two occurrences.",
+      "source_change": false
+    },
+    {
+      "issue": "The supplier test matched its Q=14 cover alternative when checking absence of a preceding U14 assumption.",
+      "source_change": false
+    }
+  ]
+}
