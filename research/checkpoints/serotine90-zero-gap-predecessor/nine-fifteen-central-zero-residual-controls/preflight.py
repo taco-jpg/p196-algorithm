@@ -80,6 +80,7 @@ python_paths = [packet / name for name in
                 ("restore_inputs.py", "preflight.py", "check_result.py", "collect_evidence.py", "run_imported_audits.py")]
 python_paths += [root / row["path"] for row in t.APPLICATION_AUTHORITY_HELPERS.values()]
 python_paths += [root / name for name in t.APPLICATION_SUPPORT_FILES]
+python_paths += [packet / name for name in ("admit_compiled190.py", "resume_compiled190.py", "original190/restore_inputs.py")]
 for path in python_paths:
     ast.parse(path.read_text(), filename=str(path))
 for target in manifest["targets"]:

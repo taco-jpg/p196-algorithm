@@ -76,7 +76,7 @@ assert intake["provenance_only_modules"] == manifest["provenance_only_modules"] 
 assert intake["acceptance_authorities"] == t.APPLICATION_ACCEPTANCE_AUTHORITIES
 assert set(intake["used_original_files"]) == set(intake["original_producer_histories"]) == set(t.PRODUCER_TAGS)
 assert set(intake["original_bindings"]) == set(intake["original_raw_receipts"]) == set(t.PRODUCER_TAGS)
-centralone_directory = tmp / (t.APPLICATION_RUNTIME + "-centralone-donor")
+centralone_directory = tmp / (t.APPLICATION_RUNTIME + "-compiled190-donor") / "original" / "centralone"
 donors = {"uniform": centralone_directory / "original" / "uniform",
           "history": centralone_directory / "original" / "history",
           "centralone": centralone_directory}
@@ -263,9 +263,37 @@ for row, outcome in zip(t.APPLICATION_IMPORTED_AUDIT_INPUTS, full_audits["result
     assert outcome["module"] == row["module"] and outcome["endpoints"] == row["endpoints"]
     assert outcome["explicit_arguments"] == row["explicit_arguments"]
 
+prefix_intake_raw = t.regular_bytes(tmp, t.APPLICATION_RUNTIME + "-compiled-prefix-intake.json")
+prefix_after_raw = t.regular_bytes(tmp, t.APPLICATION_RUNTIME + "-compiled-prefix-after.json")
+prefix_intake = t.parse_json(prefix_intake_raw, "Six original compiled sets before native")
+prefix_after = t.parse_json(prefix_after_raw, "Six original compiled sets after native")
+assert prefix_intake["status"] == "SIX_ORIGINAL_COMPILED_SETS_INSTALLED_ALL_SEVEN_FIRST_REPLAYS_PENDING"
+assert prefix_after["status"] == "ORIGINAL_SIX_COMPILES_PRESERVED_SEVEN_FIRST_REPLAYS_PASSED"
+assert prefix_intake["source_commit"] == prefix_after["source_commit"] == os.environ["GITHUB_SHA"]
+assert prefix_after["intake_receipt"] == t.record(prefix_intake_raw)
+assert prefix_after["canonical_report"] == t.record(t.regular_bytes(tmp, t.APPLICATION_RUNTIME + "-verification.json"))
+assert prefix_after["original_admission"] == prefix_intake["admission"]
+prefix_original = prefix_after["original_admission"]["original_producer"]
+assert prefix_original["source_commit"] == "078ac61aa70fd0436d6a5a442301d5fb4e6ffde0"
+assert prefix_original["run_id"] == 51875879691 and prefix_original["job_id"] == 160383586878
+assert prefix_original["run_attempt"] == 1 and prefix_original["artifact"]["id"] == 17882863798
+assert prefix_after["original_compiled_modules"] == 6
+assert prefix_after["original_compiled_products_unchanged"] == 42
+assert prefix_after["accepted_products_unchanged"] == 238
+assert prefix_after["new_first_replays"] == 7 and prefix_after["unexpected_original_compilations"] == []
+assert prefix_after["preservation"]["final_new_module_keys"] == new_keys
+assert prefix_after["geometry_source_git_blob"] == "f42416ecd66d3c2e84d69c1ebe4d1a411d850d75"
+assert len(prefix_intake["admission"]["original_pending_module_keys"]) == 6
+assert prefix_intake["admission"]["original_pending_module_keys"] == {
+    m: new_keys[m] for m in t.APPLICATION_MODULES
+    if not m.endswith(".ZeroGapNineFifteenSixRowGrowthGeometry")}
+assert prefix_after["preservation"]["status"] == "ORIGINAL280_PRESERVATION_PASSED_AFTER"
+
 result = {
     "source_commit": os.environ["GITHUB_SHA"],
     "status": "EXACT_NEW_MODULES_ACCEPTED",
+    "compiled_prefix_resume": {"intake": t.record(prefix_intake_raw), "after": t.record(prefix_after_raw),
+                               "complete_after": prefix_after, "snapshot": prefix_intake["snapshot"]},
     "fresh_modules": list(t.APPLICATION_MODULES),
     "fresh_replay_keys": new_keys,
     "audited_endpoints": list(t.APPLICATION_AUDITS),
