@@ -1,0 +1,14 @@
+# Reproduce the independent inactive ZeroTail control review
+
+The candidate is 531206148a075e436bf081faf5ef797c441fb0fd, packet research/checkpoints/f86-eight18-zero-tail-repaired-native-20261225. No original artifact, job log, native compiler, controller, project helper, or model is needed or authorized by this recipe.
+
+1. Read the complete saved Git text bodies listed in review/INPUT_LOCATORS.json at the exact candidate. Match every body against INDEPENDENT_BINDINGS.json before use. Reuse prior complete bytes only after all size, SHA256, Git blob and mode bindings match.
+2. Evaluate only review/DATA_HASH_HELPERS.js and review/DATA_GIT_TREE.js as pure DATA utilities. Obtain fingerprint, utf8, sha1bytes and sha256bytes from the former, and buildGitTree from the latter.
+3. Parse review/GIT_INPUTS.json, INDEPENDENT_BINDINGS.json.files, and the bound_renewal/task identity in review/CLAIM_RENEWAL_CONFIRMATION.json. Construct input = {files, rows, git, expectedClaim}. The exact expectedClaim is also recorded in INDEPENDENT_CONTROL_REVIEW.json.current_claim.task.
+4. Evaluate review/INDEPENDENT_DATA_CHECKER.js and call verifyZeroTailRetryControls(input,H,buildGitTree). The complete ordered report must equal review/INDEPENDENT_DATA_CHECKS.json: 10800 passing checks and no failure.
+5. Reproduce the author's separate DATA checker using the candidate AUTHOR_DATA_INPUTS.json. Respect its three listed body insertion orders. For oldBodies, map retained aliases through RETRY_BASELINE_PRESERVATION.json. Use the exact two inactive cb175 prior input copies under review/author_inputs/ instead of later active pins/review. All other original bodies are identical across that finalization, verified by the preserved actual three-file activation delta. Use the actual baseline tree in review/GIT_INPUTS.json.baselinePacket and the actual repaired-source subtree. Do not execute any project Python code. The result must equal review/AUTHOR_DATA_REPRODUCED.json: 2323 identical ordered passing records.
+6. Source schema/type guard checks and complete controller/workflow reading are separately recorded in review/CODE_AND_SOURCE_REVIEW.json. They do not claim Python/AST or Lean execution.
+
+The 2066 actual Git rows and 2064 immutable approvals are complete. All 156 changed/added candidate paths have authenticated complete text bodies. Exactly 301 text paths were held and checked for this review. The other 1765 current paths use unchanged original Git identities plus Root's genuine prior approval; this is not a claim of new binary decompression or whole original-archive acquisition.
+
+Root confirmed that the task payload is a genuine same-fence renewal, not the initial issuance timestamp. Root alone must check the live task and unused route immediately before applying the declared three-file finalization. No mathematical/native acceptance follows from this inactive controls receipt.
