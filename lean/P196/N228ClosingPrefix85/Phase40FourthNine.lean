@@ -144,7 +144,7 @@ theorem phases40_41_42_prefix15139_fourth_nine
   have vb : v=0 ∧ exitCarry B.reverse 0=0 := by omega
   obtain ⟨rfl,hB⟩ := vb
   have small : ∀ u : Fin 19, (u.val+1)%10=0 → u.val=9 := by decide
-  have hu := small ⟨u,by omega⟩ f40
+  have hu : u = 9 := small ⟨u,by omega⟩ f40
   subst u
   have hA : exitCarry A.reverse 1=1 := by omega
   exact ⟨A,B,C,D,rfl,rfl,rfl,rfl,bA,bB,bC,hA,hB,hD⟩

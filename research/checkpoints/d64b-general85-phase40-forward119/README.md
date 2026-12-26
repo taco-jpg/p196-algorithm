@@ -26,3 +26,10 @@ The sole parent is the retained failed repair01 commit. Seven explicit change co
 
 - [Repair02 source review](repair02/independent_source_review.json)
 - [Failed repair01 outcome](history/failed_repair01/outcome.json)
+
+## Repair03
+
+The sole parent is the retained failed repair02 commit. One local hypothesis now has the explicit Nat equality type required by the unchanged subst step. All 19 theorem types, 13 private proofs, the second selected source, six audits and three original finals remain unchanged. The failed logs remain machine .log files. The accepted verification base is unchanged; checkout depth is five. Canonical compilation and artifact acceptance remain pending.
+
+- [Repair03 source review](repair03/independent_source_review.json)
+- [Failed repair02 outcome](history/failed_repair02/outcome.json)
