@@ -1,0 +1,15 @@
+import {readFileSync} from "node:fs";
+const read=n=>readFileSync(new URL(n,import.meta.url),"utf8");
+const G=new Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=new Function("D",read("hash_text.js")+"\nreturn hashText;")(G);
+const P=new Function(read("declarations.js")+"\nreturn declarations;")();
+const F=new Function(read("source_api_helpers.js")+"\nreturn fullAudit;")();
+const text=read("REVIEW_INPUTS.json"),pin=H(text),manifest=JSON.parse(read("INPUT_MANIFEST.json"));
+for(const k of ["bytes","sha256","git_blob"])if(pin[k]!==manifest[k])throw Error("Input identity mismatch");
+const i=JSON.parse(text);
+const result=new Function(read("verify_source_review.js")+"\nreturn reviewNonzero;")()(i,H,P,F);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("CHECK_RESULTS.json"))))throw Error("Source review differs");
+const r=JSON.parse(read("COMBINED_REVIEW.json"));
+const contract=new Function(read("verify_report_contract.js")+"\nreturn verifyNonzeroReport;")()(r,i,result,H);
+if(JSON.stringify(contract)!==JSON.stringify(JSON.parse(read("REPORT_CONTRACT_CHECKS.json"))))throw Error("Report contract differs");
+console.log(JSON.stringify({source_checks:result.checks_passed,contract_checks:contract.checks_passed,failures:result.checks_failed+contract.checks_failed,native_actions:0}));
