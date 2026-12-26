@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.OriginalSeedQuery12History.Blocks.Block073
+#print axioms UniformSixRelaxationProbe.OriginalSeedQuery12History.history_block_073
