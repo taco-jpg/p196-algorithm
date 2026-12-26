@@ -1,0 +1,93 @@
+import Lean
+import P196.Direct196Overflow.AZeroUpperBalanceConservation
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+A growing P balance at most6 cannot feed the nongrowing L01/K11
+chain while the current J high carry is1. All current P carry bits
+remain bounded but free. Only the following P/L/K/J transitions and
+P/L/K emissions are used. There is no lower-row, H-input, F-high,
+global-binary, physical-fit or original-history premise.
+-/
+namespace Direct196Overflow.AZeroUpperCarryChainObstruction
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+set_option autoImplicit false
+set_option Elab.async false
+
+def UpperGrowingBalance (s : State) (B : Nat) : Prop :=
+  s.overflow=1 ∧ s.low≤1 ∧ s.high≤1 ∧
+    s.delay.toNat+s.low=B+s.high
+
+def UpperNongrowingCut (s : State) (lo hi : Nat) : Prop :=
+  s.overflow=0 ∧ s.low=lo ∧ s.high=hi
+
+private theorem inherited_nongrowing_emit_conservation
+    (s t : State) (x y : Nat)
+    (ht : Transition s x t) (he : emit s x t.high=y)
+    (hg : s.overflow=0) :
+    2*x+s.low+t.high=y+10*(t.low+s.high) := by
+  run_tac
+    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do
+      let privateName := Lean.mkPrivateNameCore
+        `P196.Direct196Overflow.AZeroUpperBalanceConservation
+        `Direct196Overflow.AZeroUpperBalanceConservation.nongrowing_emit_conservation
+      let args ← #[`s, `t, `x, `y, `ht, `he, `hg].mapM fun n =>
+        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none
+      return Lean.mkAppN (Lean.mkConst privateName) args
+
+theorem small_growing_balance_high_chain_impossible
+    (s t : Nat → State) (a : Nat → Nat) (B : Nat)
+    (hB : B≤6) (hP : UpperGrowingBalance (s 1) B)
+    (hL : UpperNongrowingCut (s 2) 0 1)
+    (hK : UpperNongrowingCut (s 3) 1 1)
+    (hJ : (s 4).high=1)
+    (ht : ∀ r, 1≤r → r<5 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<4 → emit (s r) (a r) (t r).high=a (r+1)) :
+    False := by
+  have lstep := ht 2 (by decide) (by decide)
+  have lb := lstep.1
+  have lh := lstep.2.2.1
+  have lquot : (a 2+(t 2).high)/10=1 :=
+    lstep.2.2.2.1.trans hL.2.2
+  have llow : (t 2).low=(a 2+(s 2).low)/10 :=
+    congrArg State.low lstep.2.2.2.2
+  rw [hL.2.1,Nat.add_zero] at llow
+  have lconserved := inherited_nongrowing_emit_conservation
+    (s 2) (t 2) (a 2) (a 3) lstep
+    (he 2 (by decide) (by decide)) hL.1
+  have llaw : 2*a 2+(t 2).high=a 3+10*((t 2).low+1) := by
+    simpa only [hL.2.1,hL.2.2,Nat.add_zero] using lconserved
+  have kstep := ht 3 (by decide) (by decide)
+  have kb := kstep.1
+  have kh := kstep.2.2.1
+  have kquot : (a 3+(t 3).high)/10=1 :=
+    kstep.2.2.2.1.trans hK.2.2
+  have klow : (t 3).low=(a 3+(s 3).low)/10 :=
+    congrArg State.low kstep.2.2.2.2
+  rw [hK.2.1] at klow
+  have kconserved := inherited_nongrowing_emit_conservation
+    (s 3) (t 3) (a 3) (a 4) kstep
+    (he 3 (by decide) (by decide)) hK.1
+  have klaw : 2*a 3+1+(t 3).high=a 4+10*((t 3).low+1) := by
+    simpa only [hK.2.1,hK.2.2] using kconserved
+  have jstep := ht 4 (by decide) (by decide)
+  have jhigh := jstep.2.2.1
+  have jquot : (a 4+(t 4).high)/10=1 :=
+    jstep.2.2.2.1.trans hJ
+  have jLower : 9≤a 4 := by omega
+  have kLow : (t 3).low=1 := by omega
+  have kLower : 14≤a 3 := by omega
+  have lLow : (t 2).low=1 := by omega
+  have lLower : 17≤a 2 := by omega
+  have pHigh := hP.2.2.1
+  have pBalance := hP.2.2.2
+  have pDelay : (s 1).delay.toNat≤B+1 := by omega
+  have pEmit : (a 1+(s 1).low)%10+(s 1).delay.toNat=a 2 := by
+    simpa only [emit,hP.1,Nat.one_ne_zero,if_false]
+      using he 1 (by decide) (by decide)
+  have digitBound : (a 1+(s 1).low)%10<10 :=
+    Nat.mod_lt _ (by decide)
+  have emittedUpper : a 2≤B+10 := by omega
+  omega
+
+end Direct196Overflow.AZeroUpperCarryChainObstruction
