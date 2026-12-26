@@ -1,0 +1,45 @@
+function authenticateStd2Originals(H, input) {
+  const r=input.result, m=input.inventory, checks=[];
+  const stable=x=>Array.isArray(x)?"["+x.map(stable).join(",")+"]":x&&typeof x==="object"?"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+stable(x[k])).join(",")+"}":JSON.stringify(x);
+  function ck(label,ok){checks.push({label,passed:!!ok});if(!ok)throw Error(label);}
+  ck("fixed result schema",r.schema==="p196-clock-zero-std-source-verification-result-v1");
+  ck("complete two-subject PASS",r.status==="TWO_NEW_CLOCK_ZERO_STD_SOURCE_OFFICIAL_VERIFICATION_PASS"&&r.subjects.length===2&&r.official_subjects===2);
+  ck("exact original activation",r.activation.commit===input.head&&r.activation.parent===input.parent&&r.activation.stage===input.stage&&r.activation.stage_tree===input.stage_tree&&r.activation.run_id==="51963935036"&&r.activation.run_attempt===1&&r.activation.ready_only_inverse&&r.activation.workflow_hash_only_inverse);
+  ck("two completed first calls",r.native_invocations===2&&r.completed_process_records===2&&r.native_invocations_count_is_lower_bound===false&&r.started_without_final_process_record.length===0);
+  for(const key of ["old_source_compiles","old_proof_replays","old_kernel_object_keys_recomputed","restored_original_count","restored_prior_official_success_count","research_original_object_reads","original_actions_artifact_downloads"])ck("zero "+key,r[key]===0);
+  ck("canonical and ledger unchanged",r.canonical_acceptance===false&&r.ledger_changed===false);
+  ck("exact successful and verified sets",stable(r.successful_subjects)===stable(m.subjects.map(x=>x.module).sort())&&stable(r.verified_subjects)===stable(r.successful_subjects));
+  ck("official archive and version",r.toolchain.asset_id===250981932&&r.toolchain.bytes===343842845&&r.toolchain.observed_archive_sha256===input.config.toolchain.archive_sha256&&r.toolchain.version==="Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)\n");
+  ck("official executable",r.toolchain.executable.git_blob==="1d71eb1937c09bbb698499dfa83dc5cdd5900c7d"&&r.toolchain.executable.sha256==="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"&&r.toolchain.executable.bytes===8880);
+  ck("six retained copies and no artifact-only objects",input.retained_records.length===6&&input.artifact_only.length===0);
+  const objects=[],compressed_records=[];
+  for(let i=0;i<2;i++){
+    const row=r.subjects[i],expected=m.subjects[i],files=input.retained[row.module],out=files.stdout,err=files.stderr,er=files.original_object_envelope,e=JSON.parse(er.raw),x=row.execution;
+    ck(row.module+" fixed source/order/status",row.module===expected.module&&row.source_git_blob===expected.source.git_blob&&stable(row.source)===stable(expected.source)&&row.prior_status==="NOT_INVOKED"&&row.status==="OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS");
+    ck(row.module+" successful bounded process",x.returncode===0&&x.termination===null&&x.wall_limit_seconds===1200&&x.address_space_limit_bytes===6442450944&&x.elapsed_seconds>0&&x.elapsed_seconds<1200&&x.peak_rss_kib>0);
+    const stem=row.module.replaceAll(".","/");
+    ck(row.module+" compilation argv",x.command.length===5&&x.command[1]==="-j1"&&x.command[2]==="-o"&&x.command[3].endsWith("/new-lib/"+stem+".olean")&&x.command[4]===stem+".lean"&&x.command[0].endsWith("/toolchain/lean-4.19.0-linux/bin/lean"));
+    ck(row.module+" complete stdio pins",stable(x.stdout)===stable(out.pin)&&stable(x.stderr)===stable(err.pin)&&err.raw==="");
+    const audits=out.raw.trimEnd().split("\n").map(line=>{const q=line.match(/^'([^']+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])$/);if(!q)throw Error("Unexpected original axiom line");return {declaration:q[1],axioms:q[2]?q[2].split(",").map(x=>x.trim()):[]};});
+    ck(row.module+" ordered printed identities",stable(audits.map(a=>a.declaration))===stable(expected.axiom_commands));
+    ck(row.module+" printed audits match result",stable(audits)===stable(row.axioms));
+    ck(row.module+" standard axiom policy",audits.every(a=>a.axioms.every(x=>["propext","Classical.choice","Quot.sound"].includes(x))));
+    ck(row.module+" original envelope producer",e.schema==="p196-cp114-original-official-object-v1"&&e.encoding==="gzip+base64"&&e.module===row.module&&stable(e.source)===stable(expected.source)&&stable(e.execution)===stable(x));
+    ck(row.module+" original raw identity metadata",stable(row.object)===stable(row.retained_original_object)&&stable(e.original_object)===stable(row.object)&&row.object.bytes>0&&row.object.bytes<=67108864);
+    ck(row.module+" no old object adoption",e.old_object_recompiled===false&&e.canonical_acceptance===false);
+    ck(row.module+" canonical base64",typeof e.data==="string"&&/^[A-Za-z0-9+/]*={0,2}$/.test(e.data)&&e.data.length%4===0);
+    const compressed=H.decode(e.data),cp=H.pinBytes(compressed);
+    ck(row.module+" compressed original identity",H.encode(compressed)===e.data&&cp.bytes===e.compressed_bytes&&cp.sha256===e.compressed_sha256&&cp.bytes<=8388608);
+    ck(row.module+" gzip header and raw-size trailer",compressed[0]===31&&compressed[1]===139&&compressed[2]===8&&((compressed[compressed.length-4]|compressed[compressed.length-3]<<8|compressed[compressed.length-2]<<16|compressed[compressed.length-1]<<24)>>>0)===row.object.bytes);
+    compressed_records.push({base64:e.data,pin:cp,module:row.module,original_envelope:er.pin,raw_object:row.object,gzip_decoded:false});
+    objects.push({module:row.module,source:row.source,status:row.status,original_object:row.object,original_envelope:er.pin,compressed_gzip:cp,execution:x,axioms:row.axioms,raw_bounded_decode:"PENDING_BEFORE_INSTALLATION_OR_REUSE",raw_object_installed:false});
+  }
+  const needle='"schema": "p196-clock-zero-std-synthetic-controller-fixtures-v1"',lines=input.original_log.split("\n").filter(x=>x.includes(needle));
+  ck("one original fixture stdout report",lines.length===1);
+  const q=lines[0].match(/^(?:\uFEFF)?\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z[ \t]+(\{.*\})\r?$/);
+  ck("fixture line timestamp framing",!!q);
+  const fixtureRaw=q[1],f=JSON.parse(fixtureRaw);
+  ck("actual fixture count and outcome",f.status==="PASS"&&f.tests_run===20&&f.required_tests===20&&f.failures===0&&f.errors===0&&f.Lean_invocations===0&&f.source_invocations===0);
+  ck("actual fixture bindings",stable(f.controller)===stable(input.config.controller)&&stable(f.inventory)===stable(input.config.restoration));
+  return {checks,passed:checks.length,failed:0,objects,compressed_records,fixture:{raw:fixtureRaw,pin:H.pin(fixtureRaw),value:f,qualification:"Exact extracted one-line JSON stdout record; not a downloaded artifact fixture RESULT file."}};
+}
