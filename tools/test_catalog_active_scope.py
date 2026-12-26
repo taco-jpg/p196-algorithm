@@ -27,7 +27,8 @@ class ActiveLeanCatalogScope(unittest.TestCase):
             listed = ("\0".join(entries) + "\0").encode()
             with mock.patch.object(catalog, "ROOT", root), \
                  mock.patch.object(catalog, "git", return_value=listed), \
-                 mock.patch.object(catalog, "load_registry", return_value=(projects, origins)), \
+                 mock.patch.object(catalog, "load_registry", autospec=True,
+                                   return_value=(projects, origins, projects)), \
                  mock.patch.object(catalog, "existing_coverage", return_value={}), \
                  mock.patch.object(catalog.source_coverage, "enrich_sources", return_value={}):
                 return catalog.inventory()

@@ -602,9 +602,15 @@ class CheckpointMigrationTests(unittest.TestCase):
         self.assertTrue(any("symbolic link" in error for error in result["migration_errors"]))
 
     def post_baseline_fixture(self, *, bad_digest=False):
-        """Use both real filename/reference shapes in isolated actual Git contexts."""
+        """Use production provenance shapes with synthetic, non-reserved roles."""
         fixtures, initial = [], {}
         for index, example in enumerate(_POST_BASELINE_EXAMPLES):
+            example = json.loads(json.dumps(example))
+            if example["component"] == "report37":
+                # Synthetic bytes cannot satisfy the exact pinned AAEC delivery.
+                # Keep the production rows above intact for metadata-only checks.
+                example["row"]["post_baseline_origin"]["source_path"] = (
+                    "reports/research/PostBaselineTransportFixture/manifest.json")
             old = example["row"]["post_baseline_origin"]["source_path"]
             target = example["reference_target"]
             probe = os.path.normpath((Path(old).parent / target).as_posix())
