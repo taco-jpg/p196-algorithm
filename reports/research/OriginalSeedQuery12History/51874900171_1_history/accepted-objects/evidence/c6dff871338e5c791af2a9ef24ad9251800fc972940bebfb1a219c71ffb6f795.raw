@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.FiniteBitPrefixCodec
+#print axioms UniformSixRelaxationProbe.FiniteBitPrefixCodec.testBit_encode
+#print axioms UniformSixRelaxationProbe.FiniteBitPrefixCodec.decode_reset
+#print axioms UniformSixRelaxationProbe.FiniteBitPrefixCodec.decode_step
+#print axioms UniformSixRelaxationProbe.FiniteBitPrefixCodec.monitorOK_iff
