@@ -1,0 +1,26 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+const read=n=>fs.readFileSync(new URL(n,import.meta.url),"utf8");
+const H=new Function(read("pin_factory.js"))();
+const manifest=JSON.parse(read("REVIEW_INPUTS_MANIFEST.json"));
+const text=manifest.parts.map(p=>{
+ const t=read(p.filename);
+ assert.deepEqual(H.pin(t),{bytes:p.bytes,sha256:p.sha256,git_blob_sha1:p.git_blob_sha1});
+ return t;
+}).join("");
+assert.deepEqual(H.pin(text),manifest.whole);
+const I=JSON.parse(text);
+const parse=new Function("return ("+read("lean_declaration_parser.js")+")")();
+const mapFields=new Function("return ("+read("map_provider_fields.js")+")")();
+const review=new Function("return ("+read("check_source_review.js")+")")();
+const R=review(I,parse,H.pin,mapFields);
+assert.deepEqual(R,JSON.parse(read("CHECK_RESULTS.json")));
+const report=JSON.parse(read("COMBINED_REVIEW.json"));
+const validate=new Function("return ("+read("check_report_contract.js")+")")();
+const contract=validate(report,I,R);
+assert.deepEqual(contract,JSON.parse(read("REPORT_CONTRACT_RESULTS.json")));
+for(const f of report.evidence_files)assert.deepEqual(H.pin(read(f.filename)),{bytes:f.bytes,sha256:f.sha256,git_blob_sha1:f.git_blob_sha1});
+assert.equal(R.checks_failed,0);
+assert.equal(contract.checks_failed,0);
+assert.equal(report.native_acceptance,false);
+process.stdout.write(JSON.stringify({current_checks:R.checks_passed,report_checks:contract.checks_passed,fields:R.field_mapping.current_count,mathematical_findings:report.mathematical_findings_count,native_actions:0,scalar_census_invocations:0})+"\n");
