@@ -1,0 +1,13 @@
+## Accepted Lean result: original phase54–61 predecessor restrictions
+
+The corrected late-ten bundle is accepted at [4f42a0cec6a5b3a9cf5f5905b1a0d5d283656584](https://github.com/taco-jpg/p196-algorithm/commit/4f42a0cec6a5b3a9cf5f5905b1a0d5d283656584), with [canonical Lean4.19 run51866055308](https://github.com/taco-jpg/p196-algorithm/actions/runs/51866055308). The104-module closure has11 selected modules, all freshly replayed by the official kernel checker;10 are new mathematical modules and1 is an accepted dependency port. All35 registered axiom audits and16 required final endpoints passed.
+
+One concrete result: in each independently indexed original lap, a phase59 prefix9,11 forces phase55 and phase54 prefixes14,u and14,v with
+`(u,v) ∈ {(11,6),(11,15),(13,8),(13,17)}`.
+The complete finite remainders remain nonempty and equally long, the registered actual carry conditions are retained, and the full window equality including terminal border2 is preserved. The bundle also rules out head3 at phase58 and supplies the registered phase60/61 predecessor and third-cell restrictions. These are necessary conditions on the original First228 system, with arbitrary finite tails and three independent laps.
+
+Evidence is frozen in accepted handoff `174ef8fce4c2ac8ed3ab380a7587814f182437fd` (SHA256 `ef2bb29df00e57c88dd5601d08e857640ba25d274601eea659ba7804b8fc25cd`). Canonical manifest `6463905c9a046cb3499816b13e1e473894838e79`; source closure `d2f30f7bcd63c21f9ac4a1f3583da703ac7f460e`. Original artifact17880196258 was captured and extracted once. One local validator exited0: gate `e01f094e1b23d22023ed03c476d9231ba6638952`, execution `75a588df8d14a8f3f5ef5878f4c8f45b312f0644`. Independent actual-result review `78976f8d2ed669cd6b3c70eda5ce2d6c61f2d039` passed3,499 checks over298 files, reusing the earlier2,889-check full controls comparison without rerunning the validator or reopening the original ZIP.
+
+The observed axiom sets are subsets of `propext`, `Classical.choice`, and `Quot.sound`; no `sorry`, `admit`, new axiom or native-decide bypass is accepted. Compiled object bytes remain remote; their identities and official replay keys are bound. The workflow was absent from the original thin artifact and is separately bound to the canonical Git source, without inserting files into that artifact.
+
+The failed4120901 and700eb764 attempts remain immutable history; unactivated a99c80de is retired. The separate seven-module follow-on is being prepared from this accepted104-module parent. No whole85 exclusion, global First228 contradiction, original196 entry, or P196 resolution is claimed.
