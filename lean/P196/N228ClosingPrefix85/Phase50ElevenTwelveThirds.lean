@@ -1680,6 +1680,40 @@ theorem phases48_to52_prefix111214_local_witness :
 
 #print axioms phases48_to52_prefix111214_local_witness
 
+private theorem eleven_twelve_five_phase46_head1515_inverse
+    (a b k : Nat) (ha : a≤18) (hb : b≤18) (hk : k≤1)
+    (h0 : (a+1)%10+6+(a+(b+k)/10)/10=15)
+    (h1 : (b+(a+1)/10)%10+(a+(b+k)/10)%10=15) :
+    (a=8 ∨ a=17) ∧ (b=7 ∨ b=16) := by
+  have hf : ∀ a b : Fin 19, ∀ k : Fin 2,
+      (a.val+1)%10+6+(a.val+(b.val+k.val)/10)/10=15 →
+      (b.val+(a.val+1)/10)%10+(a.val+(b.val+k.val)/10)%10=15 →
+      (a.val=8 ∨ a.val=17) ∧ (b.val=7 ∨ b.val=16) := by
+    decide +kernel
+  exact hf ⟨a,by omega⟩ ⟨b,by omega⟩ ⟨k,by omega⟩ h0 h1
+
+private theorem eleven_twelve_five_phase46_third14_inverse
+    (c k : Nat) (hc : c≤18) (hk : k≤1) :
+    (c%10+(7+(c+k)/10)%10=14 → c=7 ∨ c=16) ∧
+    ((c+1)%10+(16+(c+k)/10)%10=14 → c=7 ∨ c=16) := by
+  have hf : ∀ c : Fin 19, ∀ k : Fin 2,
+      (c.val%10+(7+(c.val+k.val)/10)%10=14 → c.val=7 ∨ c.val=16) ∧
+      ((c.val+1)%10+(16+(c.val+k.val)/10)%10=14 → c.val=7 ∨ c.val=16) := by
+    decide +kernel
+  exact hf ⟨c,by omega⟩ ⟨k,by omega⟩
+
+private theorem eleven_twelve_five_phase47_high_inverse
+    (a k : Nat) (ha : a≤18) (hk : k≤1) :
+    ((a+k)/10=1 → (a+1)%10+(a+k)%10=12 → a=15 ∧ k=1) ∧
+    ((a+k)/10=1 → (a+1)%10+(a+k)%10=9 → a=14 ∧ k=0) := by
+  have hf : ∀ a : Fin 19, ∀ k : Fin 2,
+      ((a.val+k.val)/10=1 →
+        (a.val+1)%10+(a.val+k.val)%10=12 → a.val=15 ∧ k.val=1) ∧
+      ((a.val+k.val)/10=1 →
+        (a.val+1)%10+(a.val+k.val)%10=9 → a.val=14 ∧ k.val=0) := by
+    decide +kernel
+  exact hf ⟨a,by omega⟩ ⟨k,by omega⟩
+
 /-- A complete phase46 edge producing prefix15,15,14 has fourth cell at least6. -/
 private theorem eleven_twelve_five_phase46_fourth_lower
     (P U : List Nat) (u : Nat)
@@ -1727,10 +1761,25 @@ private theorem eleven_twelve_five_phase46_fourth_lower
   have h2 := hp'.2.2.1
   have h3 := hp'.2.2.2.1
   have hac : (a=8 ∨ a=17) ∧ (b=7 ∨ b=16) ∧ (c=7 ∨ c=16) := by
-    omega
+    obtain ⟨aa,bb⟩ := eleven_twelve_five_phase46_head1515_inverse
+      a b ((c+(d+exitCarry V.reverse 0)/10)/10) ha hb hq2
+      (by simpa only [Nat.add_assoc] using h0) h1
+    refine ⟨aa,bb,?_⟩
+    rcases bb with rfl|rfl
+    · apply (eleven_twelve_five_phase46_third14_inverse
+        c ((d+exitCarry V.reverse 0)/10) hc hq3).1
+      rcases aa with rfl|rfl
+      all_goals simpa using h2
+    · apply (eleven_twelve_five_phase46_third14_inverse
+        c ((d+exitCarry V.reverse 0)/10) hc hq3).2
+      rcases aa with rfl|rfl
+      all_goals simpa using h2
+  have hdq : (d+exitCarry V.reverse 0)/10=0 ∨
+      (d+exitCarry V.reverse 0)/10=1 := by omega
   rcases hac with ⟨ha,hb,hc⟩
   rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> rcases hc with rfl|rfl
-  all_goals simp only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at h3
+  all_goals rcases hdq with hdq|hdq
+  all_goals simp only [Nat.reduceAdd,Nat.reduceDiv,hdq,Nat.reduceMod] at h3
   all_goals omega
 
 /-- The actual high-input gate at47 and the preceding complete edge exclude
@@ -1791,12 +1840,29 @@ private theorem eleven_twelve_five_no_head_twelve
   have hq2 : (r+(u+exitCarry U.reverse 0)/10)/10≤1 := by omega
   have hq1 : (q+(r+(u+exitCarry U.reverse 0)/10)/10)/10≤1 := by omega
   have hshape : p=15 ∧ q=15 ∧ r=14 ∧ (u+exitCarry U.reverse 0)/10=0 := by
-    omega
+    obtain ⟨hp15,hqone⟩ := (eleven_twelve_five_phase47_high_inverse
+      p ((q+(r+(u+exitCarry U.reverse 0)/10)/10)/10) hp hq1).1 hqhi h0
+    have h1' : (q+1)%10+(q+(r+(u+exitCarry U.reverse 0)/10)/10)%10=12 := by
+      simpa only [hp15,Nat.reduceAdd,Nat.reduceDiv] using h1
+    obtain ⟨hq15,hrone⟩ := (eleven_twelve_five_phase47_high_inverse
+      q ((r+(u+exitCarry U.reverse 0)/10)/10) hq hq2).1 hqone h1'
+    have h2' : (r+1)%10+(r+(u+exitCarry U.reverse 0)/10)%10=9 := by
+      simpa only [hp15,hq15,Nat.reduceAdd,Nat.reduceDiv] using h2
+    obtain ⟨hr14,huzero⟩ := (eleven_twelve_five_phase47_high_inverse
+      r ((u+exitCarry U.reverse 0)/10) hr hq3).2 hrone h2'
+    exact ⟨hp15,hq15,hr14,huzero⟩
   obtain ⟨rfl,rfl,rfl,huzero⟩ := hshape
   have hulower := eleven_twelve_five_phase46_fourth_lower P U u h46
   have heq : (u+1)%10+(u+exitCarry U.reverse 0)%10=a4 := by
     simpa only [Nat.reduceAdd,Nat.reduceDiv] using h3
-  omega
+  have humod : (u+exitCarry U.reverse 0)%10=u+exitCarry U.reverse 0 :=
+    Nat.mod_eq_of_lt (by omega)
+  rw [humod] at heq
+  have ud := Nat.mod_add_div (u+1) 10
+  have uq : (u+1)/10=0 ∨ (u+1)/10=1 := by omega
+  rcases uq with uq|uq
+  all_goals rw [uq] at ud
+  all_goals omega
 
 /-- At the coefficient5 lane, actual reverse carry0 at phase51 already
 bounds the fourth phase48 cell; no equal-lap assumption is used. -/
@@ -2540,7 +2606,8 @@ theorem phases46_47_prefix3129_small_fourth_sources
   have halign := hfull.1
   rw [aligned_cons,aligned_cons,aligned_cons] at halign
   have htail0 : aligned (j::J) 0 0=a4::A0 := by
-    simpa [high_cons,hjk] using halign
+    have hdrop := congrArg (List.drop 3) halign
+    simpa using hdrop
   rw [aligned_cons] at htail0
   simp only [Nat.add_zero,List.cons.injEq] at htail0
   have heq : j%10+(j+exitCarry J.reverse 0)%10=a4 := htail0.1
