@@ -1,0 +1,3 @@
+import P196.ResidualFiveSecondPredecessorBoundary
+#print axioms P196.ResidualFiveSecondPredecessorBoundary.canonical_second_predecessor_boundary
+#print axioms P196.ResidualFiveSecondPredecessorBoundary.positive_second_predecessor_boundary

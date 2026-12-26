@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkFiveFiveClosing
+#print axioms NeutralNineCap.EightBulkFiveFiveClosing.returning_full_five_five_closing
+#print axioms NeutralNineCap.EightBulkFiveFiveClosing.returning_cap_five_five_closing
+#print axioms NeutralNineCap.EightBulkFiveFiveClosing.returning_full_five_five_extended_closing
