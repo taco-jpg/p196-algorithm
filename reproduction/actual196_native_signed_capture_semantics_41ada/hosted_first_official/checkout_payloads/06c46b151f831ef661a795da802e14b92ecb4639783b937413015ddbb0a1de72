@@ -1,0 +1,350 @@
+{
+  "current": {
+    "bytes": 7610,
+    "git_blob": "487d2580fa276c2448472cf82d7bdeb9e0d73f48",
+    "sha256": "c23ed41ee00591fa2bb8ac13d06207787e704310d70a30931ece4f71e353344f"
+  },
+  "function_source": "def require_lookup_full(package, plan):\n    need(plan['lookup_full_acceptance_pending'] is False,\n         'Genuine Lookup FULL acceptance is still unbound; no provider or restoration call is allowed')\n    gate = load_json(package / 'lookup_full_gate.json', plan['lookup_full_gate_sha256'])\n    need(gate['schema'] == 'p196-native-signed-capture-lookup-full-activation-gate-v1' and\n         gate['status'] == 'BOUND_GENUINE_LOOKUP_FULL_ACCEPTANCE' and\n         gate['full_acceptance_pending'] is False,\n         'Exact actual Lookup FULL activation gate')\n    known = gate['known_strict']\n    need(known == {\"module\":\"P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeLookupClauseCapture\",\"source_sha256\":\"2ac1897d7200a2a21c3df329ac954d16124247b04854e12131962beef511adfb\",\"source_bytes\":22119,\"object_sha256\":\"f316309c4f97499b7606d43c7d1fb67abb9d3b69c49b8cb0d73ec8065c9db911\",\"object_bytes\":764320,\"compile_receipt_sha256\":\"b57e7f6f9ebf8a9e6db08b0be0f99686579108380de3041435ee01f861ff68af\",\"accepted_dependency_modules\":31,\"target_closure\":32},\n         'The same original successful Lookup source, object and strict receipt')\n    required_full = gate['required_full_scope']\n    need(required_full == {\"official_replay_count\":1,\"endpoint_count\":3,\"endpoints\":[\"Agent104.DFASafety.NativeCNF.NativeLookupClauseCapture.checked_prefix_capture\",\"Agent104.DFASafety.NativeCNF.NativeLookupClauseCapture.checked_acceptance_capture\",\"Agent104.DFASafety.NativeCNF.NativeLookupClauseCapture.checked_acceptance_same_assignment\"]},\n         'Exactly one Lookup replay and three original imported endpoint audits')\n    strict = load_json(package / 'reference/lookup_strict/root_strict_adoption.json',\n                       gate['strict_acceptance_sha256'])\n    receipt = load_json(package / 'reference/lookup_strict/compile_receipt.json',\n                        known['compile_receipt_sha256'])\n    need(strict['schema'] == 'p196-root-native-lookup-repair1-strict-compile-adoption-v1' and\n         strict['status'] == 'ACCEPTED_STRICT_COMPILE_ONLY_OFFICIAL_PENDING' and\n         strict['original_intake_closed'] is True and strict['official_replays'] == 0 and\n         strict['full_kernel_acceptance'] is False and strict['accepted_imports'] == 31 and\n         strict['total_closure'] == 32 and strict['protected_inputs'] == 82,\n         'Original accepted strict-only boundary remains unchanged')\n    for key in ('module', 'source_sha256', 'source_bytes', 'object_sha256',\n                'object_bytes', 'compile_receipt_sha256'):\n        need(strict[key] == known[key], 'Original strict selector: ' + key)\n    need(receipt['status'] == 'COMPILER_SUCCESS' and receipt['returncode'] == 0 and\n         receipt['source_sha256'] == known['source_sha256'] and\n         receipt['object_sha256'] == known['object_sha256'] and\n         receipt['object_bytes'] == known['object_bytes'] and\n         receipt['protected_inputs_before'] == receipt['protected_inputs_after'] and\n         len(receipt['protected_inputs_before']) == 82 and receipt['protected_inputs_unchanged'] is True,\n         'Genuine same-object successful compile receipt')\n    roles = ('root_full_acceptance', 'primary', 'official_receipt', 'invocation_receipt', 'official_report')\n    need(type(gate['actual']) is dict and set(gate['actual']) == set(roles) and\n         type(gate['actual_schemas']) is dict and set(gate['actual_schemas']) == set(roles) and\n         type(gate['actual_statuses']) is dict and set(gate['actual_statuses']) == set(roles),\n         'All five genuine FULL evidence roles and actual schemas must be bound')\n\n    def selected(document, path):\n        need(type(path) is list and 1 <= len(path) <= 8 and\n             all(type(key) is str and 1 <= len(key) <= 128 for key in path),\n             'Bounded exact actual-evidence field selector')\n        value = document\n        for key in path:\n            need(type(value) is dict and key in value, 'Actual evidence field is present')\n            value = value[key]\n        return value\n\n    documents, pins = {}, {}\n    for role in roles:\n        row = gate['actual'][role]\n        need(type(row) is dict and set(row) == {'path', 'sha256', 'bytes'} and\n             row['path'] == 'reference/lookup_full/' + role + '.json' and\n             type(row['bytes']) is int and 0 < row['bytes'] <= (4 << 20) and\n             type(row['sha256']) is str and re.fullmatch('[0-9a-f]{64}', row['sha256']) is not None,\n             'Exact required Lookup FULL evidence descriptor: ' + role)\n        document = load_json(checked(package / safe_relative(row['path']), row['sha256'], row['bytes']))\n        need(type(document) is dict and document.get('schema') == gate['actual_schemas'][role] and\n             gate['actual_schemas'][role] is not None, 'Exact genuine schema: ' + role)\n        status = gate['actual_statuses'][role]\n        need(type(status) is dict and set(status) == {'selector', 'value'} and\n             type(status['value']) is str and 1 <= len(status['value']) <= 256 and\n             selected(document, status['selector']) == status['value'], 'Exact actual status: ' + role)\n        documents[role], pins[role] = document, row['sha256']\n    expected_root = {\n        'module': known['module'], 'source_sha256': known['source_sha256'],\n        'object_sha256': known['object_sha256'], 'object_bytes': known['object_bytes'],\n        'compile_receipt_sha256': known['compile_receipt_sha256'],\n        'primary_sha256': pins['primary'], 'official_receipt_sha256': pins['official_receipt'],\n        'invocation_receipt_sha256': pins['invocation_receipt'],\n        'official_report_sha256': pins['official_report'], 'full_kernel_acceptance': True,\n        'official_replay_count': 1, 'endpoints': required_full['endpoints'],\n    }\n    expected_primary = {key: expected_root[key] for key in\n                        ('module', 'source_sha256', 'object_sha256', 'object_bytes',\n                         'compile_receipt_sha256')}\n    expected_primary['all_checks_pass'] = True\n    for role, field_name, expected in [\n            ('root_full_acceptance', 'actual_root_fields', expected_root),\n            ('primary', 'actual_primary_fields', expected_primary)]:\n        fields = gate[field_name]\n        need(type(fields) is dict and set(fields) == set(expected), 'Complete same-object FULL field map')\n        for key, value in expected.items():\n            observed = selected(documents[role], fields[key])\n            need(type(observed) is type(value) and observed == value,\n                 'Same-object genuine FULL selector: ' + role + '/' + key)\n    need(type(gate['actual_full_acceptance_commit']) is str and\n         re.fullmatch('[0-9a-f]{40}', gate['actual_full_acceptance_commit']) is not None and\n         type(gate['actual_official_source_commit']) is str and\n         re.fullmatch('[0-9a-f]{40}', gate['actual_official_source_commit']) is not None and\n         type(gate['actual_official_run_id']) is int and gate['actual_official_run_id'] > 0 and\n         type(gate['actual_official_job_id']) is int and gate['actual_official_job_id'] > 0 and\n         gate['actual_official_run_attempt'] == 1,\n         'Actual accepted Lookup official provenance must be bound')\n    return {'status': 'PASS_GENUINE_LOOKUP_FULL_SAME_OBJECT_GATE',\n            'module': known['module'], 'source_sha256': known['source_sha256'],\n            'object_sha256': known['object_sha256'], 'object_bytes': known['object_bytes'],\n            'compile_receipt_sha256': known['compile_receipt_sha256'],\n            'actual_evidence_sha256': pins, 'old_import_compiles': 0, 'old_proof_replays': 0}\n\n",
+  "parent": {
+    "bytes": 7705,
+    "git_blob": "25841219b18e7c47bd3e0e8c27ec3112deb55569",
+    "sha256": "f9ef851d7dd612130add2b64233077064bfa707b006bad9acce6b62a17e46dd3"
+  },
+  "proof_calls": 0,
+  "schema": "p196-signed-capture-lookup-full-gate-detailed-derivation-v1",
+  "status": "SOURCE_TEXT_DETAIL_ALREADY_INCLUDED_IN_COORDINATOR_DERIVATION",
+  "steps": [
+    {
+      "after": "lookup_full",
+      "after_positions": [
+        12,
+        55,
+        234,
+        264,
+        4315
+      ],
+      "before": "prefix_full",
+      "count": 5,
+      "input": {
+        "bytes": 7705,
+        "git_blob": "25841219b18e7c47bd3e0e8c27ec3112deb55569",
+        "sha256": "f9ef851d7dd612130add2b64233077064bfa707b006bad9acce6b62a17e46dd3"
+      },
+      "output": {
+        "bytes": 7705,
+        "git_blob": "4b5099b2412f7bb8453b7c892fdce9d2221324ef",
+        "sha256": "faf037c1dcc39662a30d4e7fb9fd77dc92dfc4f0a01fc37f56a837288c6e3019"
+      },
+      "positions": [
+        12,
+        55,
+        234,
+        264,
+        4315
+      ]
+    },
+    {
+      "after": "Lookup FULL",
+      "after_positions": [
+        116,
+        516,
+        4557
+      ],
+      "before": "Prefix FULL",
+      "count": 3,
+      "input": {
+        "bytes": 7705,
+        "git_blob": "4b5099b2412f7bb8453b7c892fdce9d2221324ef",
+        "sha256": "faf037c1dcc39662a30d4e7fb9fd77dc92dfc4f0a01fc37f56a837288c6e3019"
+      },
+      "output": {
+        "bytes": 7705,
+        "git_blob": "0e7d0dc85c0ab1045fcb25470815a7c15c4d1f90",
+        "sha256": "8b22c37441af6f85de24087e73e0cbae08794c9d30c552c5f09f0f0d54ac6ee8"
+      },
+      "positions": [
+        116,
+        516,
+        4557
+      ]
+    },
+    {
+      "after": "Lookup source",
+      "after_positions": [
+        1082
+      ],
+      "before": "Prefix source",
+      "count": 1,
+      "input": {
+        "bytes": 7705,
+        "git_blob": "0e7d0dc85c0ab1045fcb25470815a7c15c4d1f90",
+        "sha256": "8b22c37441af6f85de24087e73e0cbae08794c9d30c552c5f09f0f0d54ac6ee8"
+      },
+      "output": {
+        "bytes": 7705,
+        "git_blob": "214f65c701e14a7f9611498b9eeccdd78a4a1307",
+        "sha256": "0143af16ea70e72126233ba11de195c433b7176fb3df2552c1988dd927a2c9c7"
+      },
+      "positions": [
+        1082
+      ]
+    },
+    {
+      "after": "Lookup replay and three",
+      "after_positions": [
+        1641
+      ],
+      "before": "Prefix replay and four",
+      "count": 1,
+      "input": {
+        "bytes": 7705,
+        "git_blob": "214f65c701e14a7f9611498b9eeccdd78a4a1307",
+        "sha256": "0143af16ea70e72126233ba11de195c433b7176fb3df2552c1988dd927a2c9c7"
+      },
+      "output": {
+        "bytes": 7706,
+        "git_blob": "5454a81b13d58f6fbc14f8a1120c4d05d69add26",
+        "sha256": "f62429d66c6975b88ae2466239d9bd4b89145d7b2efe384c6a9d8cb9b595d56d"
+      },
+      "positions": [
+        1641
+      ]
+    },
+    {
+      "after": "Lookup official",
+      "after_positions": [
+        7258
+      ],
+      "before": "Prefix official",
+      "count": 1,
+      "input": {
+        "bytes": 7706,
+        "git_blob": "5454a81b13d58f6fbc14f8a1120c4d05d69add26",
+        "sha256": "f62429d66c6975b88ae2466239d9bd4b89145d7b2efe384c6a9d8cb9b595d56d"
+      },
+      "output": {
+        "bytes": 7706,
+        "git_blob": "456437e059c9ea15dd43fd6677d75eeabc6cc08b",
+        "sha256": "e4b8e3bf2c15a9edc79d8df627b50b22b52e2c80a7ea538b3716abb6de4f5025"
+      },
+      "positions": [
+        7258
+      ]
+    },
+    {
+      "after": "LOOKUP_FULL",
+      "after_positions": [
+        414,
+        7337
+      ],
+      "before": "PREFIX_FULL",
+      "count": 2,
+      "input": {
+        "bytes": 7706,
+        "git_blob": "456437e059c9ea15dd43fd6677d75eeabc6cc08b",
+        "sha256": "e4b8e3bf2c15a9edc79d8df627b50b22b52e2c80a7ea538b3716abb6de4f5025"
+      },
+      "output": {
+        "bytes": 7706,
+        "git_blob": "3c177a701aa712afc6e3be1c7d7f1a3ee607c8ab",
+        "sha256": "ac43b587f3af4197cd969664e1ad7af2049a2c89313c6599554ee3f1b769e188"
+      },
+      "positions": [
+        414,
+        7337
+      ]
+    },
+    {
+      "after": "p196-native-signed-capture-lookup-full-activation-gate-v1",
+      "after_positions": [
+        319
+      ],
+      "before": "p196-native-edge-prefix-full-activation-gate-v1",
+      "count": 1,
+      "input": {
+        "bytes": 7706,
+        "git_blob": "3c177a701aa712afc6e3be1c7d7f1a3ee607c8ab",
+        "sha256": "ac43b587f3af4197cd969664e1ad7af2049a2c89313c6599554ee3f1b769e188"
+      },
+      "output": {
+        "bytes": 7716,
+        "git_blob": "d2ee40ffdc5b6b89b62d2e5edf01db590d328147",
+        "sha256": "7867af800acfbe48e9badde75ecc77dd9e348d20c797efb3f223f0237472703c"
+      },
+      "positions": [
+        319
+      ]
+    },
+    {
+      "after": "reference/lookup_strict/",
+      "after_positions": [
+        1745,
+        1889
+      ],
+      "before": "reference/prefix_strict/",
+      "count": 2,
+      "input": {
+        "bytes": 7716,
+        "git_blob": "d2ee40ffdc5b6b89b62d2e5edf01db590d328147",
+        "sha256": "7867af800acfbe48e9badde75ecc77dd9e348d20c797efb3f223f0237472703c"
+      },
+      "output": {
+        "bytes": 7716,
+        "git_blob": "82c9fed6d5e8f8a3fb7785596a8c695f724e4a7d",
+        "sha256": "e34ab163acc6b7873640f9d9b126ea85134d2d43e96de2038ee0f8c17fd47e93"
+      },
+      "positions": [
+        1745,
+        1889
+      ]
+    },
+    {
+      "after": "{\"module\":\"P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeLookupClauseCapture\",\"source_sha256\":\"2ac1897d7200a2a21c3df329ac954d16124247b04854e12131962beef511adfb\",\"source_bytes\":22119,\"object_sha256\":\"f316309c4f97499b7606d43c7d1fb67abb9d3b69c49b8cb0d73ec8065c9db911\",\"object_bytes\":764320,\"compile_receipt_sha256\":\"b57e7f6f9ebf8a9e6db08b0be0f99686579108380de3041435ee01f861ff68af\",\"accepted_dependency_modules\":31,\"target_closure\":32}",
+      "after_positions": [
+        607
+      ],
+      "before": "{\"module\":\"P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation\",\"source_sha256\":\"a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba\",\"source_bytes\":17533,\"object_sha256\":\"674d2e99171821fc20501480760414cf398854d6a1185ec8ffcf8367918ab81c\",\"object_bytes\":920064,\"compile_receipt_sha256\":\"9d51395e2a4de5f06f710863ce898119173f76dcbba6d53023ec35cbf799cad7\",\"accepted_dependency_modules\":30,\"target_closure\":31}",
+      "count": 1,
+      "input": {
+        "bytes": 7716,
+        "git_blob": "82c9fed6d5e8f8a3fb7785596a8c695f724e4a7d",
+        "sha256": "e34ab163acc6b7873640f9d9b126ea85134d2d43e96de2038ee0f8c17fd47e93"
+      },
+      "output": {
+        "bytes": 7713,
+        "git_blob": "a4bc264532a203ad9e54e10347bb5a670edc8bdf",
+        "sha256": "70701eec16a9ffcc643f4906f7b3a015234fed16332cb859f8229807d8bd2d84"
+      },
+      "positions": [
+        607
+      ]
+    },
+    {
+      "after": "{\"official_replay_count\":1,\"endpoint_count\":3,\"endpoints\":[\"Agent104.DFASafety.NativeCNF.NativeLookupClauseCapture.checked_prefix_capture\",\"Agent104.DFASafety.NativeCNF.NativeLookupClauseCapture.checked_acceptance_capture\",\"Agent104.DFASafety.NativeCNF.NativeLookupClauseCapture.checked_acceptance_same_assignment\"]}",
+      "after_positions": [
+        1206
+      ],
+      "before": "{\"official_replay_count\":1,\"endpoint_count\":4,\"endpoints\":[\"Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.prefix_delta_relabel\",\"Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.acceptance_delta_relabel\",\"Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.prefix_delta_same_assignment\",\"Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.acceptance_delta_preserves_same_assignment\"]}",
+      "count": 1,
+      "input": {
+        "bytes": 7713,
+        "git_blob": "a4bc264532a203ad9e54e10347bb5a670edc8bdf",
+        "sha256": "70701eec16a9ffcc643f4906f7b3a015234fed16332cb859f8229807d8bd2d84"
+      },
+      "output": {
+        "bytes": 7611,
+        "git_blob": "d8baf288a0046b576c7a9edaab48d6bd550fecc8",
+        "sha256": "731a170447545bbd5a51e65a39d065f811b09760f858b10596cb8e4d48431061"
+      },
+      "positions": [
+        1206
+      ]
+    },
+    {
+      "after": "p196-root-native-lookup-repair1-strict-compile-adoption-v1",
+      "after_positions": [
+        1918
+      ],
+      "before": "p196-root-prefix-boolean-repair1-original-strict-adoption-v1",
+      "count": 1,
+      "input": {
+        "bytes": 7611,
+        "git_blob": "d8baf288a0046b576c7a9edaab48d6bd550fecc8",
+        "sha256": "731a170447545bbd5a51e65a39d065f811b09760f858b10596cb8e4d48431061"
+      },
+      "output": {
+        "bytes": 7609,
+        "git_blob": "1d841b6448979d93385ceea1635a530c5326e60c",
+        "sha256": "7e44f8e9a647919b1fa7ffc2fbb5792c9281308a2ea1ae100ed50af896d29dd4"
+      },
+      "positions": [
+        1918
+      ]
+    },
+    {
+      "after": "ACCEPTED_STRICT_COMPILE_ONLY_OFFICIAL_PENDING",
+      "after_positions": [
+        2012
+      ],
+      "before": "ACCEPTED_ORIGINAL_STRICT_COMPILE_BYTES_OFFICIAL_PENDING",
+      "count": 1,
+      "input": {
+        "bytes": 7609,
+        "git_blob": "1d841b6448979d93385ceea1635a530c5326e60c",
+        "sha256": "7e44f8e9a647919b1fa7ffc2fbb5792c9281308a2ea1ae100ed50af896d29dd4"
+      },
+      "output": {
+        "bytes": 7599,
+        "git_blob": "250f6e06c4c4d4faa81c9b144f4b1aa9ca876c1a",
+        "sha256": "9ef5ab2bdca1ff617869eac0d133d22a49290af665fdfa77860954491bdee89b"
+      },
+      "positions": [
+        2012
+      ]
+    },
+    {
+      "after": "strict['accepted_imports'] == 31",
+      "after_positions": [
+        2208
+      ],
+      "before": "strict['accepted_imports'] == 30",
+      "count": 1,
+      "input": {
+        "bytes": 7599,
+        "git_blob": "250f6e06c4c4d4faa81c9b144f4b1aa9ca876c1a",
+        "sha256": "9ef5ab2bdca1ff617869eac0d133d22a49290af665fdfa77860954491bdee89b"
+      },
+      "output": {
+        "bytes": 7599,
+        "git_blob": "cb21b353a5193614dfc53abd71e2f711f7f8043c",
+        "sha256": "bb264821abbcf1250a2fe63106f1a9c556bfd4f05efe3cbd139d1b6571819c22"
+      },
+      "positions": [
+        2208
+      ]
+    },
+    {
+      "after": "strict['total_closure'] == 32 and strict['protected_inputs'] == 82",
+      "after_positions": [
+        2254
+      ],
+      "before": "strict['closure'] == 31 and strict['protections'] == 72",
+      "count": 1,
+      "input": {
+        "bytes": 7599,
+        "git_blob": "cb21b353a5193614dfc53abd71e2f711f7f8043c",
+        "sha256": "bb264821abbcf1250a2fe63106f1a9c556bfd4f05efe3cbd139d1b6571819c22"
+      },
+      "output": {
+        "bytes": 7610,
+        "git_blob": "a70d181fefefd8bdb4a13dd14df616f152701f19",
+        "sha256": "e5c002e8d3a3c331b2ea5b0d63ab6cbdb962b0b34ff438ebfa07956481f8a7ce"
+      },
+      "positions": [
+        2254
+      ]
+    },
+    {
+      "after": "len(receipt['protected_inputs_before']) == 82",
+      "after_positions": [
+        2970
+      ],
+      "before": "len(receipt['protected_inputs_before']) == 72",
+      "count": 1,
+      "input": {
+        "bytes": 7610,
+        "git_blob": "a70d181fefefd8bdb4a13dd14df616f152701f19",
+        "sha256": "e5c002e8d3a3c331b2ea5b0d63ab6cbdb962b0b34ff438ebfa07956481f8a7ce"
+      },
+      "output": {
+        "bytes": 7610,
+        "git_blob": "487d2580fa276c2448472cf82d7bdeb9e0d73f48",
+        "sha256": "c23ed41ee00591fa2bb8ac13d06207787e704310d70a30931ece4f71e353344f"
+      },
+      "positions": [
+        2970
+      ]
+    }
+  ],
+  "subject_calls": 0
+}
