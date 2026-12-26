@@ -6,8 +6,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[4]
 B = "calculation/direct196_odd_overflow_5c8c"
 CONTROL = ROOT / B / "isolated/post36_stage1"
-BRANCH = "ci/direct196-resume12-404c1512-5c8c105226cc"
-PRIOR_BRANCH = "ci/direct196-resume11-5b5214b7-5c8c105226cc"
+BRANCH = "ci/direct196-resume13-bab28016-5c8c105226cc"
+PRIOR_BRANCH = "ci/direct196-resume12-404c1512-5c8c105226cc"
 RETIRED = "research/direct196-a-suffix-outputs5-5c8c105226cc"
 ORIGINAL_POLICY = ROOT / B / "isolated/post17/policy.json"
 ORIGINAL_SHA = "9bf38d3cc4716f396a186012be8bc1677309253b4d067b983ed3fdcfa19a7f6c"
@@ -31,10 +31,10 @@ class TemporaryCIAdmissions(unittest.TestCase):
         cls.policy_hash = hashlib.sha256(cls.raw).hexdigest()
         cls.original_raw = ORIGINAL_POLICY.read_bytes()
         cls.original = json.loads(cls.original_raw)
-        cls.entry = load("prepare_original314_resume12.py")
-        cls.common = load("common_resume12.py")
-        cls.prepare = load("prepare_resume12.py")
-        cls.resume = load("resume_twelve.py")
+        cls.entry = load("prepare_original314_resume13.py")
+        cls.common = load("common_resume13.py")
+        cls.prepare = load("prepare_resume13.py")
+        cls.resume = load("resume_thirteen.py")
 
     def env(self, directory, overrides=None):
         result = {
@@ -136,7 +136,7 @@ class TemporaryCIAdmissions(unittest.TestCase):
 
     def test_temporary_entry_pin_is_required_before_original314_acquisition(self):
         changed = copy.deepcopy(self.policy)
-        changed["program_sha256"][B + "/isolated/post36_stage1/prepare_original314_resume12.py"] = "0" * 64
+        changed["program_sha256"][B + "/isolated/post36_stage1/prepare_original314_resume13.py"] = "0" * 64
         raw = (json.dumps(changed) + "\n").encode()
         with self.assertRaises(ValueError):
             self.original_admission({"CURRENT_PINS_SHA256":hashlib.sha256(raw).hexdigest()},
@@ -181,9 +181,9 @@ class TemporaryCIAdmissions(unittest.TestCase):
 
     def test_current_prepare_uses_exact_temporary_common(self):
         module = self.prepare.control(ROOT, self.policy)
-        self.assertEqual(Path(module.__file__).resolve(), (CONTROL / "common_resume12.py").resolve())
+        self.assertEqual(Path(module.__file__).resolve(), (CONTROL / "common_resume13.py").resolve())
         self.assertEqual(hashlib.sha256(Path(module.__file__).read_bytes()).hexdigest(),
-                         self.policy["program_sha256"][B + "/isolated/post36_stage1/common_resume12.py"])
+                         self.policy["program_sha256"][B + "/isolated/post36_stage1/common_resume13.py"])
 
     def test_original_entry_and_common_files_remain_exact(self):
         pins = {
@@ -214,13 +214,13 @@ class TemporaryCIAdmissions(unittest.TestCase):
         self.assertEqual(re.findall(r"branches: \[([^\]]+)\]", workflow), [BRANCH])
         self.assertIn("PINS_SHA256: " + self.policy_hash, workflow)
         self.assertIn("CURRENT_PINS_SHA256: " + self.policy_hash, workflow)
-        self.assertIn('python3 -B "$CONTROL/prepare_original314_resume12.py"', workflow)
-        self.assertIn('python3 -B "$CONTROL/prepare_resume12.py"', workflow)
-        self.assertIn('python3 -B "$CONTROL/resume_twelve.py"', workflow)
+        self.assertIn('python3 -B "$CONTROL/prepare_original314_resume13.py"', workflow)
+        self.assertIn('python3 -B "$CONTROL/prepare_resume13.py"', workflow)
+        self.assertIn('python3 -B "$CONTROL/resume_thirteen.py"', workflow)
         self.assertNotIn('python3 -B "$OLD_CONTROL/prepare.py"', workflow)
         self.assertNotIn('python3 -B "$CONTROL/prepare.py"', workflow)
         runner = (CONTROL / "run.py").read_text()
-        self.assertIn(B + "/isolated/post36_stage1/prepare_resume12.py", runner)
+        self.assertIn(B + "/isolated/post36_stage1/prepare_resume13.py", runner)
         self.assertNotIn(B + "/isolated/post36_stage1/prepare.py", runner)
         output = (ROOT / ".github/workflows/research-direct196-a-post36-stage1-outputs.yml").read_text()
         self.assertIn("workflow_dispatch", output)

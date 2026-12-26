@@ -36,7 +36,7 @@ def ForkOneNineFollower (s : Nat → State) (eta : Nat) : Prop :=
 
 private theorem one_nine_numbers
     (l k j i h bl bk bj bi bh eta d : Nat)
-    (ak : k ≤ 18) (aj : j ≤ 18) (ai : i ≤ 18)
+    (ak : k ≤ 18) (aj : j ≤ 18) (_ai : i ≤ 18)
     (blb : bl ≤ 1) (bkb : bk ≤ 1) (bjb : bj ≤ 1)
     (bib : bi ≤ 1) (bhb : bh ≤ 1) (eb : eta ≤ 1)
     (ql : (l+bl)/10 = 0) (qk : (k+bk)/10 = 0)
@@ -110,6 +110,7 @@ theorem fork_one_first_nine :
   intro s t a ht he hs hb hg9
   rcases hs with ⟨p,l,k,j,i,h,g,f,e⟩
   have etaBound := h.2.2.1
+  have etaCases : (s 6).high = 0 ∨ (s 6).high = 1 := by omega
   have tail := tail_cases (fun r => s (r+7)) (fun r => t (r+7))
     (fun r => a (r+7))
     (by intro r hr; exact ht (r+7) (by omega) (by omega))
@@ -121,8 +122,10 @@ theorem fork_one_first_nine :
   have ninetail : a 8 = 9 ∧ a 9 = 0 ∧
       (t 7).high = 0 ∧ (t 8).high = 1 ∧ (t 9).high = 0 := by
     rcases tail with four | six | nine
-    · omega
-    · omega
+    · have forced : a 7 = 4 := four.1
+      exact False.elim ((by decide : (9 : Nat) ≠ 4) (hg9.symm.trans forced))
+    · have forced : a 7 = 6 := six.1
+      exact False.elim ((by decide : (9 : Nat) ≠ 6) (hg9.symm.trans forced))
     · exact nine.2
   rcases ninetail with ⟨f9,e0,bg0,bf1,be0⟩
   have el : a 2%10+(a 2+(t 2).high)%10 = a 3 := by
@@ -172,9 +175,8 @@ theorem fork_one_first_nine :
     have hh := balance.2
     omega
   have pp : (t 1).low ≤ 1 := by
-    have hi := p.2.2.1
-    have hl := balance.1
-    omega
+    rw [pl,balance.1]
+    exact p.2.2.1
   have ap : a 1 = 1+(s 6).high+9*(s 1).high := by
     have hm := Nat.mod_add_div (a 1+(s 1).low) 10
     rw [balance.1] at hm
@@ -184,37 +186,37 @@ theorem fork_one_first_nine :
     (ht 2 (by decide) (by decide))).trans l.1
   have ll : (t 2).low = 0 := by
     have hn := next_low (s 2) (t 2) (a 2) (ht 2 (by decide) (by decide))
-    rw [l.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    rcases etaCases with etaZero | etaOne
+    · simpa [l.2.1,al,etaZero] using hn
+    · simpa [l.2.1,al,etaOne] using hn
   have kg := (next_growth (s 3) (t 3) (a 3)
     (ht 3 (by decide) (by decide))).trans k.1
   have kl : (t 3).low = 0 := by
     have hn := next_low (s 3) (t 3) (a 3) (ht 3 (by decide) (by decide))
-    rw [k.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    rcases etaCases with etaZero | etaOne
+    · simpa [k.2.1,ak,etaZero] using hn
+    · simpa [k.2.1,ak,etaOne] using hn
   have jg := (next_growth (s 4) (t 4) (a 4)
     (ht 4 (by decide) (by decide))).trans j.1
   have jl : (t 4).low = 1 := by
     have hn := next_low (s 4) (t 4) (a 4) (ht 4 (by decide) (by decide))
-    rw [j.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    rcases etaCases with etaZero | etaOne
+    · simpa [j.2.1,aj,etaZero] using hn
+    · simpa [j.2.1,aj,etaOne] using hn
   have ig := (next_growth (s 5) (t 5) (a 5)
     (ht 5 (by decide) (by decide))).trans i.1
   have il : (t 5).low = 0 := by
     have hn := next_low (s 5) (t 5) (a 5) (ht 5 (by decide) (by decide))
-    rw [i.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    rcases etaCases with etaZero | etaOne
+    · simpa [i.2.1,ai,etaZero] using hn
+    · simpa [i.2.1,ai,etaOne] using hn
   have hg := (next_growth (s 6) (t 6) (a 6)
     (ht 6 (by decide) (by decide))).trans h.1
   have hl : (t 6).low = (s 6).high := by
     have hn := next_low (s 6) (t 6) (a 6) (ht 6 (by decide) (by decide))
-    rw [h.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    rcases etaCases with etaZero | etaOne
+    · simpa [h.2.1,ah,etaZero] using hn
+    · simpa [h.2.1,ah,etaOne] using hn
   have hd := next_delay (s 6) (t 6) (a 6) (ht 6 (by decide) (by decide)) h.1
   have bhi := (ht 6 (by decide) (by decide)).2.2.1
   have hnext : (t 6).delay.toNat+(t 6).low = 5+(t 6).high := by
