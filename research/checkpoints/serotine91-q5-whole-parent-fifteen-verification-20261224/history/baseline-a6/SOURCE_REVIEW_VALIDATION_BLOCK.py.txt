@@ -1,0 +1,21 @@
+            raw_packet=payload[prefix+'SOURCE_PACKET.json']; raw_review=payload[prefix+'support_source_review.json']
+            require([pin(v)['git_blob'] for v in (raw_packet,raw_review)]==AUTHORITIES[row['module']],'Exact new source/review authorities differ')
+            packet=json.loads(raw_packet); review=json.loads(raw_review)
+            metadata=json.loads(payload[prefix+'ENDPOINTS.json'])
+            source=payload['sources/'+short+'.lean.txt']; audit=payload[row['audit_path']]
+            require(file_body(packet['files'][short+'.lean.txt']).encode()==source and file_body(packet['files']['ImportedAudit.lean.txt']).encode()==audit,'Exact source packet bodies differ')
+            require(file_body(packet['files']['ENDPOINTS.json']).encode()==payload[prefix+'ENDPOINTS.json'],'Current complete endpoint metadata differs')
+            for kind,raw in [('source',source),('audit',audit)]:
+                require(all(review[kind][k]==pin(raw)[k] for k in ('bytes','sha256','git_blob')),'Independent reviewed bytes differ')
+                require(row[kind+'_bytes']==len(raw) and row[kind+'_sha256']==pin(raw)['sha256'],'Current row identity differs')
+            require(review['module']==row['module'] and review['reviewer']=='/root/verification_route' and review['source_author']=='/root','Independent source authorship differs')
+            require(review['status']=='PASS_INDEPENDENT_FULL1_SOURCE_API_AND_LOCAL_MATHEMATICS_NATIVE_PENDING' and review['static_check_count']==168 and len(review['checks'])==168 and all(c['passed'] is True for c in review['checks']),'Exact full1 independent source checks required')
+            require(review['mathematical_finding_count']==21 and len(review['mathematical_findings'])==21 and review['requested_correction'] is None,'Exact source review findings/correction differ')
+            require(review['native_execution'] is False and review['provider_original_acquisitions']==review['branch_ref_actions']==0,'Source review execution scope differs')
+            require(review['reviewed_packet']==pin(raw_packet) and review['metadata']==pin(payload[prefix+'ENDPOINTS.json']),'Source review packet/metadata binding differs')
+            require(review['endpoints']==row['endpoints'] and [review['expanded_full_type_example']]==row['type_examples'] and review['full_audit']==audit.decode() and review['audit_header']==row['audit_header'],'Complete reviewed full1 type and audit required')
+            require(metadata['declarations']==[review['public_declaration']] and review['public_declaration'].rstrip()+' := by' in source.decode(),'Complete reviewed public declaration differs')
+            require(review['accepted_parent']['module']==INCOMING and review['accepted_parent']['source']==pin(payload['original-incoming/source.lean.txt']) and review['accepted_parent']['approval']==pin(payload['original-incoming/root_acceptance.json']),'Reviewed actual parent is not the exact accepted Incoming')
+            require(file_body(packet['files']['context/AcceptedIncomingSource.lean.txt']).encode()==payload['original-incoming/source.lean.txt'] and file_body(packet['files']['context/AcceptedIncomingRootApproval.json']).encode()==payload['original-incoming/root_acceptance.json'],'Source packet accepted context differs')
+            require(review['accepted_parent']['object']=={k:incoming_binding['files']['object'][k] for k in ('bytes','sha256','git_blob')},'Reviewed accepted-parent object differs')
+            require([row['source_origin'][k] for k in ('packet_blob','review_blob')]==AUTHORITIES[row['module']],'Row source authorities differ')
