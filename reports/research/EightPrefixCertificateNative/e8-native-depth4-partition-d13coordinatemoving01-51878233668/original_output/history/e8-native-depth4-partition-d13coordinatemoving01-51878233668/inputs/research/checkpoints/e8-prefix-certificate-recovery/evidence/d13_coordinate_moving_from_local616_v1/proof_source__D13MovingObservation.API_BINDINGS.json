@@ -1,0 +1,235 @@
+{
+  "schema": "p196-e8-d13-moving-observation-api-v1",
+  "status": "SOURCE_API_BINDINGS_ONLY_UNCOMPILED",
+  "source": {
+    "git_blob": "6f0fe5f8006e572a0497e8f4c34f1966bb3ea547",
+    "sha256": "b402d2a2491195c54552a31edb476266156517796853d4fbfe9b9e70221e8302",
+    "bytes": 12557
+  },
+  "bindings": [
+    {
+      "label": "originalEdge and capIndex",
+      "source": {
+        "git_blob": "3fd5b079e75e1912d56c9e8e9ea35865a5078296",
+        "sha256": "5b00cab57e741a56ad3395be836f1a5fa66c8c084db1fba5c84126698ca00f85",
+        "bytes": 17791
+      },
+      "text": "def originalEdge (k : Nat) (R : Nat → List Nat) (u : Nat) : MWEdge :=\n  N76CycleLift.localEdge u (fullRow k R u) (fullRow k R (u+1))\n\n/-- Cap-relative position of a fixed absolute D13 column. -/\ndef capIndex (u K : Nat) : Nat := K-displacement u-8\n\n",
+      "sha256": "7d353d1d8fed21ae838e6b5160e4e240e95038728a7f1d4ea1a3e2e0c76cc751",
+      "bytes": 251,
+      "git_blob": "bd6dcd33608f791e475468c356c381d154094e00"
+    },
+    {
+      "label": "complete-row length helper",
+      "source": {
+        "git_blob": "3fd5b079e75e1912d56c9e8e9ea35865a5078296",
+        "sha256": "5b00cab57e741a56ad3395be836f1a5fa66c8c084db1fba5c84126698ca00f85",
+        "bytes": 17791
+      },
+      "text": "private theorem complete_row_length (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (u : Nat) :\n    (fullRow k R u).length=8+(R 0).length := by\n  have hw : (EightBulkRotation.word u).length=8 :=\n    (existingD13TransportPorts u).1\n  have hr := existingD13TransportWidth k R hk h u\n  simp only [fullRow,List.length_append,hw,hr]\n\n",
+      "sha256": "358fcda4c064e89c8e14e77b60437f51e38ef9d4fd5f0af4a112d83c68ea0cd9",
+      "bytes": 378,
+      "git_blob": "19ff3ccd4c42238bb5844df7fec83f6994315f0d"
+    },
+    {
+      "label": "actual coefficient and forward inlet readouts",
+      "source": {
+        "git_blob": "3fd5b079e75e1912d56c9e8e9ea35865a5078296",
+        "sha256": "5b00cab57e741a56ad3395be836f1a5fa66c8c084db1fba5c84126698ca00f85",
+        "bytes": 17791
+      },
+      "text": "theorem right_cap_readouts (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (u K : Nat) (hleft : displacement u+8≤K)\n    (hright : K<displacement u+8+(R 0).length) :\n    N76PhysicalBridge.coeff (originalEdge k R u) (K-N76UniformTwoCap.origin u)=\n      (periodicRow (304*k) R u).getD (capIndex u K) 0 ∧\n    N76PhysicalBridge.lowCarry (originalEdge k R u) (K-N76UniformTwoCap.origin u)=\n      exitCarry ((periodicRow (304*k) R u).take (capIndex u K)) (lowIn u) ∧\n    N76PhysicalBridge.coeff (originalEdge k R u) (K-N76UniformTwoCap.origin u)=\n      cell (fullRow k R u) (K-displacement u) ∧\n    N76PhysicalBridge.lowCarry (originalEdge k R u) (K-N76UniformTwoCap.origin u)=\n      lowAt (fullRow k R u) (rightFrameAt u).lowIn (K-displacement u) := by\n  let r := capIndex u K\n  have hR := existingD13TransportWidth k R hk h u\n  have hr : r<(periodicRow (304*k) R u).length := by\n    dsimp only [r,capIndex]\n    omega\n  have hL := N76UniformTwoCap.origin_left u\n  have hindex : K-N76UniformTwoCap.origin u=(pieces u).left.length+(8+r) := by\n    dsimp only [r,capIndex]\n    omega\n  have hsource : 8+r<(fullRow k R u).length := by\n    rw [complete_row_length k R hk h u]\n    omega\n  have hw : (EightBulkRotation.word u).length=8 :=\n    (existingD13TransportPorts u).1\n  have hcoeff : N76PhysicalBridge.coeff (originalEdge k R u)\n      (K-N76UniformTwoCap.origin u)=\n        (periodicRow (304*k) R u).getD r 0 := by\n    rw [hindex]\n    change (junction (pieces u) (fullRow k R u)).getD\n      ((pieces u).left.length+(8+r)) 0=_\n    rw [junction,existingD13TransportMiddle _ _ _ (8+r) hsource]\n    change (EightBulkRotation.word u++periodicRow (304*k) R u).getD (8+r) 0=_\n    rw [← hw,existingD13TransportAppend]\n  have hlow : N76PhysicalBridge.lowCarry (originalEdge k R u)\n      (K-N76UniformTwoCap.origin u)=\n        exitCarry ((periodicRow (304*k) R u).take r) (lowIn u) := by\n    rw [hindex]\n    change N76PhysicalBridge.lowCarry\n      (N76CycleLift.localEdge u (fullRow k R u) (fullRow k R (u+1)))\n      ((pieces u).left.length+(8+r))=_\n    rw [original_low_prefix u (8+r) _ _ (by omega)]\n    exact prefix_reset u _ r (lowInlet u) (by omega) (lowInlet_le u)\n  have hlocal : lowAt (fullRow k R u) (rightFrameAt u).lowIn\n      (K-displacement u)=\n        exitCarry ((periodicRow (304*k) R u).take r) (lowIn u) := by\n    have hj : K-displacement u=8+r := by\n      dsimp only [r,capIndex]\n      omega\n    rw [hj]\n    change exitCarry ((EightBulkRotation.word u++periodicRow (304*k) R u).take (8+r))\n      (lowIn u)=_\n    exact prefix_reset u _ r (lowIn u) (by omega) (low_in_le u)\n  have hlocalCoeff : cell (fullRow k R u) (K-displacement u)=\n      (periodicRow (304*k) R u).getD r 0 := by\n    have hj : K-displacement u=8+r := by\n      dsimp only [r,capIndex]\n      omega\n    rw [hj]\n    change (EightBulkRotation.word u++periodicRow (304*k) R u).getD (8+r) 0=_\n    rw [← hw,existingD13TransportAppend]\n  exact ⟨hcoeff,hlow,hcoeff.trans hlocalCoeff.symm,hlow.trans hlocal.symm⟩\n\n",
+      "sha256": "a9a88b3cf06f694eb87e07bcc17a52f87100759108c81818a8e533c9714a1f04",
+      "bytes": 3040,
+      "git_blob": "a04b0203f113618667c1feb7d2def2939a375902"
+    },
+    {
+      "label": "temporal row and inlet return helpers",
+      "source": {
+        "git_blob": "3fd5b079e75e1912d56c9e8e9ea35865a5078296",
+        "sha256": "5b00cab57e741a56ad3395be836f1a5fa66c8c084db1fba5c84126698ca00f85",
+        "bytes": 17791
+      },
+      "text": "private theorem rows_three_laps (t k : Nat) (R : Nat → List Nat) :\n    periodicRow (304*k) R (t+3*(304*k))=periodicRow (304*k) R t := by\n  simp only [periodicRow,Nat.add_mod,Nat.mul_mod,Nat.mod_self,\n    Nat.mul_zero,Nat.zero_mod,Nat.add_zero,Nat.mod_mod]\n\nprivate theorem low_in_three_laps (t k : Nat) :\n    lowIn (t+3*(304*k))=lowIn t := by\n  have hm : (t+3*(304*k))%304=t%304 := by\n    simp only [Nat.add_mod,Nat.mul_mod,Nat.mod_self,Nat.zero_mul,\n      Nat.mul_zero,Nat.zero_mod,Nat.add_zero,Nat.mod_mod]\n  simp only [lowIn,shift,phase,hm]\n\n",
+      "sha256": "0dc03ca19fd62687f1d549a1a238ed3b6b4feddea3a28ff36f0db067651edaad",
+      "bytes": 547,
+      "git_blob": "f4bf4028bc0110efbcd9c20d2458629c29c13495"
+    },
+    {
+      "label": "crop displacement theorem",
+      "source": {
+        "git_blob": "3fd5b079e75e1912d56c9e8e9ea35865a5078296",
+        "sha256": "5b00cab57e741a56ad3395be836f1a5fa66c8c084db1fba5c84126698ca00f85",
+        "bytes": 17791
+      },
+      "text": "theorem right_crop_displacement (u : Nat) :\n    (rightFrameAt u).targetLeft.length=\n      displacement (u+1)-displacement u := by\n  have hf := N76Construction.WidthFour.frames_checked\n    (show Fin 76 from ⟨u%76,Nat.mod_lt _ (by omega)⟩)\n  have hc : (tableFrame (u%76)).targetLeft.length=\n      (N76CycleLift.targetLeft (u%76)).length := by\n    unfold tableFrame\n    rw [← hf] <;> rfl\n  have hr : (rightFrameAt u).targetLeft.length=\n      (tableFrame (u%76)).targetLeft.length := by\n    simp only [rightFrameAt,PeriodicCapGluing.rightFrame,List.length_replicate]\n  rw [hr,hc,target_left_length]\n  exact displacement_increment_mod76 u\n\n",
+      "sha256": "f4fac4a991ba3d43a8ce3463c06fb06006c6722889410c09d8ae6c650ee2954f",
+      "bytes": 641,
+      "git_blob": "d3e2dc87798ff7c9a724da47d4887fc7c91e84eb"
+    },
+    {
+      "label": "actual cell and carry arrays",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      },
+      "text": "def cell (Q : List Nat) (j : Nat) : Nat := Q.getD j 0\n\n/-- Forward carry immediately before the displayed cell. -/\ndef lowAt (Q : List Nat) (li j : Nat) : Nat :=\n  exitCarry (Q.take j) li\n\n/-- Reverse carry including the displayed cell. -/\ndef highAt (Q : List Nat) (hi j : Nat) : Nat :=\n  exitCarry (Q.drop j).reverse hi\n\n",
+      "sha256": "a56b6d662f91be59e00d2a97f183b843cacdac4c600a48985347f7d89535ffd5",
+      "bytes": 323,
+      "git_blob": "cc0354d3f91ddfa55ad057a0abfcec2b11c8fb5a"
+    },
+    {
+      "label": "right-cap full interior theorem",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      },
+      "text": "theorem right_cap_interior_step (u j : Nat) (Q Z : List Nat)\n    (h : Accept (rightFrameAt u) Q Z)\n    (hpos : 0<j) (hsource : j<Q.length)\n    (hleft : (rightFrameAt u).targetLeft.length<=j)\n    (htarget : j-(rightFrameAt u).targetLeft.length<Z.length) :\n    Z.getD (j-(rightFrameAt u).targetLeft.length) 0=\n      if u%2=0 then\n        (cell Q j+lowAt Q (rightFrameAt u).lowIn j)%10+\n        (cell Q (j-1)+highAt Q (rightFrameAt u).highIn j)%10\n      else\n        (cell Q j+lowAt Q (rightFrameAt u).lowIn j)%10+\n        (cell Q j+highAt Q (rightFrameAt u).highIn (j+1))%10 := by\n  let F := rightFrameAt u\n  let L := if exitCarry Q F.lowIn=0 then F.lowHead0 else F.lowHead1\n  let R := if exitCarry Q F.lowIn=0 then F.highRight0 else F.highRight1\n  have hi : F.targetLeft.length+(j-F.targetLeft.length)=j := by\n    dsimp only [F]\n    omega\n  have ht := middle_get F.targetLeft Z F.targetRight\n    (j-F.targetLeft.length) htarget\n  rw [hi] at ht\n  have hout : (frameWindow F Q).getD j 0=\n      Z.getD (j-F.targetLeft.length) 0 :=\n    (congrArg (fun W : List Nat => W.getD j 0) h.2.2.1).trans ht\n  by_cases he : u%2=0\n  · have hh : F.highLeft0=[highA u] ∧ F.highLeft1=[highA u] := by\n      constructor <;>\n        simp only [F,rightFrameAt,PeriodicCapGluing.rightFrame,\n          high_prefix_length,he,Nat.sub_zero,\n          List.replicate_succ,List.replicate_zero]\n    have hw : frameWindow F Q=window Q F.lowIn F.highIn L [highA u] R := by\n      simp only [frameWindow,hh.1,hh.2,ite_self,L,R]\n    have hs := window_even_cell Q L R F.lowIn F.highIn (highA u) (j-1)\n      (by omega)\n    have hj : j-1+1=j := by omega\n    rw [hj] at hs\n    have heq := hout.symm.trans\n      ((congrArg (fun W : List Nat => W.getD j 0) hw).trans hs)\n    simpa only [he,ite_true,F] using heq\n  · have ho : u%2=1 := by omega\n    have hh : F.highLeft0=[] ∧ F.highLeft1=[] := by\n      constructor <;>\n        simp only [F,rightFrameAt,PeriodicCapGluing.rightFrame,\n          high_prefix_length,ho,Nat.sub_self,List.replicate_zero]\n    have hw : frameWindow F Q=window Q F.lowIn F.highIn L [] R := by\n      simp only [frameWindow,hh.1,hh.2,ite_self,L,R]\n    have hs := window_odd_cell Q L R F.lowIn F.highIn j hsource\n    have heq := hout.symm.trans\n      ((congrArg (fun W : List Nat => W.getD j 0) hw).trans hs)\n    simpa only [he,ite_false,F] using heq\n\n",
+      "sha256": "8bea8a192456870bc7aa17cffdb2cca324657c9212da527930825f3403ee071c",
+      "bytes": 2336,
+      "git_blob": "08cf84dbe3cd96eaf7564996aaac03a81e53c397"
+    },
+    {
+      "label": "append index helper",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      },
+      "text": "private theorem append_get_right (A B : List Nat) (j : Nat) :\n    (A++B).getD (A.length+j) 0=B.getD j 0 := by\n  induction A with\n  | nil => simp only [List.nil_append,List.length_nil,Nat.zero_add]\n  | cons a A ih =>\n    have hs : (a::A).length+j=(A.length+j)+1 := by\n      simp only [List.length_cons]\n      omega\n    rw [hs]\n    change (A++B).getD (A.length+j) 0=B.getD j 0\n    exact ih\n\n",
+      "sha256": "035638367972008cc830f9a2aeab8fa3b71330c033c83eb3031bdf64c9e0ce10",
+      "bytes": 389,
+      "git_blob": "c14b245a2e135736c2c7978ea9ff670e319f2b4e"
+    },
+    {
+      "label": "actual periodic complete edge and width",
+      "source": {
+        "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+        "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033",
+        "bytes": 6514
+      },
+      "text": "private theorem periodic_edge (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    Accept (rightFrameAt t)\n      (word t++periodicRow (304*k) R t)\n      (word (t+1)++periodicRow (304*k) R (t+1)) := by\n  let j := t%(304*k)\n  have hj : j<304*k := Nat.mod_lt _ (by omega)\n  have hc : j%304=t%304 :=\n    Nat.mod_mod_of_dvd t (show 304∣304*k from ⟨k,rfl⟩)\n  have hcn : (j+1)%304=(t+1)%304 := by\n    simp only [Nat.add_mod,Nat.mod_mod,hc]\n  have hs : (j+1)%(304*k)=(t+1)%(304*k) := by\n    simp only [j,Nat.add_mod,Nat.mod_mod]\n  have ha := h j hj\n  rw [existingEightCutWordNext j] at ha\n  have hf := existingEightCutFrameCongr j t hc\n  have hw := existingEightCutWordCongr j t hc\n  have hwn := existingEightCutWordCongr (j+1) (t+1) hcn\n  simpa only [hf,hw,hwn,hs,periodicRow,j] using ha\n\nprivate theorem periodic_width (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    (periodicRow (304*k) R t).length=(R 0).length :=\n  returning_right_caps_width (304*k) 0 R (cut_zero_return k R h)\n    (t%(304*k)) (Nat.mod_lt _ (by omega))\n\n",
+      "sha256": "7e1d4b839470b70d3ca2e4e3da18eed48f5a0c862e7cfbfcaa1b6ccbd05104b4",
+      "bytes": 1149,
+      "git_blob": "35b4c450f18de7a14a91028ce0b95e9536c24e2c"
+    },
+    {
+      "label": "exact fixed-column Fields contract",
+      "source": {
+        "git_blob": "3aaeb4301e38e880d6bfbc9c8038d3b33f3e36aa",
+        "sha256": "6fb60195c69948e456badd9bfccea137f2ed391caa892888e7471d5a4612c3f2",
+        "bytes": 1566
+      },
+      "text": "def column (E : Nat → MWEdge) (t c : Nat) : Nat :=\n  coeff (E t) (c-origin t)\n\ndef inlet (E : Nat → MWEdge) (t c : Nat) : Nat :=\n  lowCarry (E t) (c-origin t)\n\ndef high (E : Nat → MWEdge) (t c : Nat) : Nat :=\n  highCarry (E t) (c-origin t)\n\nstructure Laws (E : Nat → MWEdge) (M T : Nat) : Prop where\n  width : ∀ t, t<T → M≤(E t).J.length\n  coefficient_bound : ∀ t, t<T → ∀ i, coeff (E t) i≤18\n  low_bound : ∀ t, t<T → ∀ i, lowCarry (E t) i≤1\n  high_bound : ∀ t, t<T → ∀ i, highCarry (E t) i≤1\n  transition : ∀ t, t<T → ∀ c, c<M →\n    origin t+1≤c → origin (t+1)≤c →\n    coeff (E (t+1)) (c-origin (t+1)) =\n      (coeff (E t) (c-origin t)+lowCarry (E t) (c-origin t))%10+\n      (coeff (E t) (c-growth t-origin t)+\n        highCarry (E t) (c-growth t+1-origin t))%10\n\n#print axioms column\n#print axioms Laws\n#print axioms Laws.transition\nend SpatialFourRigidity.PeriodFree.Fields\n",
+      "sha256": "cf645cd92525be37c1d1dcd6489a3b644cdfad26a0decc5a53078da02073d063",
+      "bytes": 931,
+      "git_blob": "89e13fa275a9b2e2612a9a48c9cbec67f9c3c020"
+    },
+    {
+      "label": "observed normalized code definitions",
+      "source": {
+        "git_blob": "acfb72780859870d8a7f89be9511c0d455044edc",
+        "sha256": "a1816665b82dc40513bd4fa6a9043d800a91cb96aaaa9f993d54c397f0b7a392",
+        "bytes": 10206
+      },
+      "text": "def observedVertex (E : Nat → MWEdge) (t K : Nat) : Vertex :=\n  ⟨Fields.column E t K,Fields.column E t (K+1),\n    Fields.column E t (K+2),Fields.inlet E t K⟩\n\ndef observedCode (E : Nat → MWEdge) (rotation t K : Nat) : Nat :=\n  encode (normalizedPhase rotation t)\n    (normalizeVertex rotation (observedVertex E t K))\n\n",
+      "sha256": "c6288f9f62b75582e05bbfe82ba879f93a6ac9b99d5953969640849c04ab55b7",
+      "bytes": 326,
+      "git_blob": "cd47e2f554ff98554993c180f0cf0a36c82de4a6"
+    },
+    {
+      "label": "accepted target-vertex transfer condition",
+      "source": {
+        "git_blob": "acfb72780859870d8a7f89be9511c0d455044edc",
+        "sha256": "a1816665b82dc40513bd4fa6a9043d800a91cb96aaaa9f993d54c397f0b7a392",
+        "bytes": 10206
+      },
+      "text": "theorem normalized_three_tail_edge (rotation t : Nat) (s r : Row) (q : Vertex)\n    (h : ThreeTailStep (decide (t%2=0)) false (sixValue rotation t)\n      s.v s.w s.z s.x s.inlet r.w r.z r.x)\n    (hq : ValidNode (normalizedPhase rotation (t+1)) q)\n    (hw : q.w=(normalizeRow rotation r).w)\n    (hz : q.z=(normalizeRow rotation r).z)\n    (hx : q.x=(normalizeRow rotation r).x) :\n    Edge (normalizedPhase rotation t)\n      (normalizeVertex rotation (project s)) q := by\n  obtain ⟨a,ha,hvalid⟩ := node_lift (normalizedPhase rotation (t+1)) q hq\n  have haw : a.w=(normalizeRow rotation r).w := (congrArg Vertex.w ha).trans hw\n  have haz : a.z=(normalizeRow rotation r).z := (congrArg Vertex.z ha).trans hz\n  have hax : a.x=(normalizeRow rotation r).x := (congrArg Vertex.x ha).trans hx\n  have hn := normalized_three_tail rotation t s r h\n  have hs : Step (normalizedPhase rotation t) (normalizeRow rotation s) a := by\n    apply reference_step_of_three_tail_step\n      (t+clockOffset rotation) (normalizeRow rotation s) a\n    · simpa only [haw,haz,hax] using hn\n    · have hi : (t+clockOffset rotation)+1=(t+1)+clockOffset rotation := by omega\n      simpa only [normalizedPhase,hi] using hvalid\n  have he := step_project (normalizedPhase rotation t) (normalizeRow rotation s) a hs\n  rw [normalized_project rotation s h.1 h.2.1,ha] at he\n  exact he\n\n",
+      "sha256": "1353e6591f8612366a55433bcf3c06ca2288bce429886eaff29554c18de93685",
+      "bytes": 1350,
+      "git_blob": "af3c5e92b5cbab22e0281b96181bc2d6dbfd8ea3"
+    },
+    {
+      "label": "accepted actual fixed-K three-tail witness",
+      "source": {
+        "git_blob": "acfb72780859870d8a7f89be9511c0d455044edc",
+        "sha256": "a1816665b82dc40513bd4fa6a9043d800a91cb96aaaa9f993d54c397f0b7a392",
+        "bytes": 10206
+      },
+      "text": "private theorem actual_three_tail {M T : Nat}\n    (E : Nat → MWEdge) (h : Fields.Laws E M T)\n    (rotation t K : Nat) (ht : t<T) (hK : K+5<M)\n    (ho : origin t+1≤K) (hn : origin (t+1)≤K)\n    (hu0 : Fields.column E t (K+3)=sixValue rotation t)\n    (hu1 : Fields.column E t (K+4)=sixValue rotation t)\n    (huN : Fields.column E (t+1) (K+3)=sixValue rotation (t+1)) :\n    ThreeTailStep (decide (t%2=0)) false (sixValue rotation t)\n      (actualRow E t K).v (actualRow E t K).w\n      (actualRow E t K).z (actualRow E t K).x (actualRow E t K).inlet\n      (actualRow E (t+1) K).w (actualRow E (t+1) K).z\n      (actualRow E (t+1) K).x := by\n  simpa only [actualRow] using PhysicalThreeTailStep.fields_three_tail_step\n    E h rotation t K ht hK ho hn hu0 hu1 huN\n\n",
+      "sha256": "79e8d9e90b45062844a9e958d7bc8f24167ac7af1493ae59a5a7a320965f2500",
+      "bytes": 763,
+      "git_blob": "3b8640b55f6fd6593652466f71f9dd52937e0fba"
+    },
+    {
+      "label": "accepted fixed-K normalized graph edge",
+      "source": {
+        "git_blob": "acfb72780859870d8a7f89be9511c0d455044edc",
+        "sha256": "a1816665b82dc40513bd4fa6a9043d800a91cb96aaaa9f993d54c397f0b7a392",
+        "bytes": 10206
+      },
+      "text": "theorem fields_normalized_edge {M T : Nat}\n    (E : Nat → MWEdge) (h : Fields.Laws E M T)\n    (rotation t K : Nat) (ht : t<T) (hK : K+5<M)\n    (ho : origin t+1≤K) (hn : origin (t+1)≤K)\n    (hu0 : Fields.column E t (K+3)=sixValue rotation t)\n    (hu1 : Fields.column E t (K+4)=sixValue rotation t)\n    (huN : Fields.column E (t+1) (K+3)=sixValue rotation (t+1))\n    (htarget : ValidNode (normalizedPhase rotation (t+1))\n      (normalizeVertex rotation (observedVertex E (t+1) K))) :\n    Edge (normalizedPhase rotation t)\n      (normalizeVertex rotation (observedVertex E t K))\n      (normalizeVertex rotation (observedVertex E (t+1) K)) := by\n  have htail := actual_three_tail E h rotation t K ht hK ho hn hu0 hu1 huN\n  have hc := normalized_observed_coordinates E rotation (t+1) K\n  have he := normalized_three_tail_edge rotation t\n    (actualRow E t K) (actualRow E (t+1) K)\n    (normalizeVertex rotation (observedVertex E (t+1) K))\n    htail htarget hc.1 hc.2.1 hc.2.2\n  rw [← observedVertex_eq_project E h t K ht hK ho] at he\n  exact he\n\n",
+      "sha256": "6ea43bc5384dce1ee915951c2c5167236e7dd121edbf10b72f78d92d40cc191a",
+      "bytes": 1049,
+      "git_blob": "7c7ac8ac72648510a7ac395323b9d8be6df22fdd"
+    },
+    {
+      "label": "accepted complete computed-edge result",
+      "source": {
+        "git_blob": "acfb72780859870d8a7f89be9511c0d455044edc",
+        "sha256": "a1816665b82dc40513bd4fa6a9043d800a91cb96aaaa9f993d54c397f0b7a392",
+        "bytes": 10206
+      },
+      "text": "theorem fields_normalized_computed_edge {M T : Nat}\n    (E : Nat → MWEdge) (h : Fields.Laws E M T)\n    (rotation t K : Nat) (ht : t<T) (hK : K+5<M)\n    (ho : origin t+1≤K) (hn : origin (t+1)≤K)\n    (hu0 : Fields.column E t (K+3)=sixValue rotation t)\n    (hu1 : Fields.column E t (K+4)=sixValue rotation t)\n    (huN : Fields.column E (t+1) (K+3)=sixValue rotation (t+1))\n    (htarget : ValidNode (normalizedPhase rotation (t+1))\n      (normalizeVertex rotation (observedVertex E (t+1) K))) :\n    computedRow (observedCode E rotation t K)=\n        some (successors (normalizedPhase rotation t)\n          (normalizeVertex rotation (observedVertex E t K))) ∧\n    observedCode E rotation (t+1) K ∈\n      successors (normalizedPhase rotation t)\n        (normalizeVertex rotation (observedVertex E t K)) := by\n  have he := fields_normalized_edge E h rotation t K ht hK ho hn hu0 hu1 huN htarget\n  have hh := edge_computedRow (normalizedPhase rotation t)\n    (normalizeVertex rotation (observedVertex E t K))\n    (normalizeVertex rotation (observedVertex E (t+1) K)) he\n  refine ⟨hh.1,?_⟩\n  change encode (normalizedPhase rotation (t+1))\n    (normalizeVertex rotation (observedVertex E (t+1) K)) ∈ _\n  rw [normalized_phase_next rotation t]\n  exact hh.2\n\n",
+      "sha256": "83049706dd04e09dac8e9fa446224d83addd09ef46053313f42dac7885e73557",
+      "bytes": 1262,
+      "git_blob": "73209f53281c41595844d9d11cbd5a9d4bae019e"
+    }
+  ],
+  "endpoints": [
+    {
+      "name": "NeutralNineCap.EightBulkD13MovingObservation.returning_moving_readouts",
+      "header": "theorem returning_moving_readouts (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (t r : Nat) (hr : r+2<(R 0).length) :\n    (∀ d, d≤2 →\n      coefficient k R (t+3*(304*k)) (movingK (t+3*(304*k)) (r+d))=\n        coefficient k R t (movingK t (r+d))) ∧\n    inlet k R (t+3*(304*k)) (movingK (t+3*(304*k)) r)=\n      inlet k R t (movingK t r)",
+      "sha256": "c0ce9562d8821c906f982323a58fa654142e0f2943f1af8133b390bdc20b2d06",
+      "bytes": 397,
+      "git_blob": "be7dfe50a78d8e2f284ab65ebaee9a268dffa446"
+    },
+    {
+      "name": "NeutralNineCap.EightBulkD13MovingObservation.moving_cap_step",
+      "header": "theorem moving_cap_step (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (u r : Nat)\n    (hr : r+(rightFrameAt u).targetLeft.length<(R 0).length) :\n    (periodicRow (304*k) R (u+1)).getD r 0=\n      interiorValue u (fullRow k R u) (rightFrameAt u).lowIn\n        (rightFrameAt u).highIn (8+r+(rightFrameAt u).targetLeft.length) ∧\n    ((periodicRow (304*k) R (u+1)).getD r 0=\n       interiorValue u (fullRow k R u) (rightFrameAt u).lowIn\n         (rightFrameAt u).highIn (8+r) ↔\n     interiorValue u (fullRow k R u) (rightFrameAt u).lowIn\n         (rightFrameAt u).highIn (8+r+(rightFrameAt u).targetLeft.length)=\n       interiorValue u (fullRow k R u) (rightFrameAt u).lowIn\n         (rightFrameAt u).highIn (8+r))",
+      "sha256": "3aa8cc6394fad760ff002e76478e02c5397949755cf63e072afcbeff6000d1dd",
+      "bytes": 768,
+      "git_blob": "c81d6deaf1fd5745bb459a471783b80775f9f3b4"
+    },
+    {
+      "name": "NeutralNineCap.EightBulkD13MovingObservation.moving_target_match_iff",
+      "header": "theorem moving_target_match_iff (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (u r : Nat) (hr0 : 1≤r) (hr : r+2<(R 0).length) :\n    (∀ d, d≤2 →\n      coefficient k R (u+1) (movingK (u+1) (r+d))=\n        coefficient k R (u+1) (movingK u (r+d))) ↔\n    ((rightFrameAt u).targetLeft.length=0 ∨\n      ((rightFrameAt u).targetLeft.length=1 ∧\n        (periodicRow (304*k) R (u+1)).getD (r-1) 0=\n          (periodicRow (304*k) R (u+1)).getD r 0 ∧\n        (periodicRow (304*k) R (u+1)).getD r 0=\n          (periodicRow (304*k) R (u+1)).getD (r+1) 0 ∧\n        (periodicRow (304*k) R (u+1)).getD (r+1) 0=\n          (periodicRow (304*k) R (u+1)).getD (r+2) 0))",
+      "sha256": "39c810d4059be0375fdf3c2f15976804e542155bcf5860418d4d50da997e2b33",
+      "bytes": 721,
+      "git_blob": "179d8c4ba462581fd578fa0f8d964ca165a2befd"
+    },
+    {
+      "name": "NeutralNineCap.EightBulkD13MovingObservation.local_one_crop_countercontrol",
+      "header": "theorem local_one_crop_countercontrol :\n    let Q : List Nat := [0,2,3,0]\n    let Z : List Nat := [4,6,0,0]\n    bounded Q ∧ bounded Z ∧ Q.length=Z.length ∧ Q.length=4 ∧\n      (∀ j, 0<j → j<Q.length →\n        Z.getD (j-1) 0=interiorValue 1 Q 0 0 j) ∧\n      Z.getD 1 0≠interiorValue 1 Q 0 0 1",
+      "sha256": "ed7b96a9be27ea3994089ceb8049a398d09622e963b92d0679155ccc1aee5f5f",
+      "bytes": 308,
+      "git_blob": "591fbc05dfd2b76bcea1200a255575470ceebd97"
+    }
+  ],
+  "reference_only_not_imported": [
+    "D13 Fields",
+    "D13 FiniteNormalizedComputedEdges",
+    "D13 FiniteNormalizedSavedCoreWindow",
+    "D13 First228VisibleCoreIndexReturn"
+  ],
+  "pending_direct_import": {
+    "module": "P196.NeutralNineCap.EightBulkD13CoordinateTransport",
+    "git_blob": "3fd5b079e75e1912d56c9e8e9ea35865a5078296",
+    "sha256": "5b00cab57e741a56ad3395be836f1a5fa66c8c084db1fba5c84126698ca00f85",
+    "bytes": 17791,
+    "corrected_candidate": "4a9e3f032bcf9b2972b94b6d1024e69f816c9fa0",
+    "source_peer": "8914dbcde9bf03f064dd18125cead4fd68c5d0fc"
+  }
+}

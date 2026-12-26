@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkD13MovingObservation
+#print axioms NeutralNineCap.EightBulkD13MovingObservation.returning_moving_readouts
+#print axioms NeutralNineCap.EightBulkD13MovingObservation.moving_cap_step
+#print axioms NeutralNineCap.EightBulkD13MovingObservation.moving_target_match_iff
+#print axioms NeutralNineCap.EightBulkD13MovingObservation.local_one_crop_countercontrol

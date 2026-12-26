@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkD13CoordinateTransport
+#print axioms NeutralNineCap.EightBulkD13CoordinateTransport.right_crop_displacement
+#print axioms NeutralNineCap.EightBulkD13CoordinateTransport.right_cap_readouts
+#print axioms NeutralNineCap.EightBulkD13CoordinateTransport.crop_following_three_laps
+#print axioms NeutralNineCap.EightBulkD13CoordinateTransport.three_lap_endpoint_iff
