@@ -1,0 +1,440 @@
+{
+  "schema": "p196-right-zero35-suffix-rigidity-control-derivation-v1",
+  "status": "SOURCE_CONTROLS_ONLY_NO_INVOCATION",
+  "parent_helper": {
+    "git_blob": "2e521c5adb41c3dd768ccd2eb2798eac2b90a1a0",
+    "sha256": "32a47076704625e8182736b303835f8d988af067285877c2689fade7f5cdd3f2",
+    "bytes": 29531
+  },
+  "parent_template": {
+    "git_blob": "ddc5dbd557cf3ef9d1284c0c2ad3c5306a466f65",
+    "sha256": "bf2e19f73449b145e69653b0f8c24fc2467784c84829bb28cc4bba30a1624eef",
+    "bytes": 6459
+  },
+  "helper": {
+    "text": "#!/usr/bin/env python3\n\"\"\"Bound one canonical changed-source gate; never publish or edit verification policy.\"\"\"\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport resource\nimport shutil\nimport signal\nimport subprocess\nimport sys\nimport time\n\nROOT = Path(__file__).resolve().parents[3]\nPACKAGE = ROOT / \"reports/research/AAECRightZero35SuffixRigidityHosted\"\nMANIFEST = PACKAGE / \"input_manifest.json\"\nWORKFLOW = ROOT / \".github/workflows/research-aaec-right-zero35-suffix-rigidity.yml\"\nOUT = Path(os.environ[\"RUNNER_TEMP\"]) / \"aaec-right-zero35-suffix-rigidity\" / (\n    \"run_\" + os.environ[\"GITHUB_RUN_ID\"] + \"_attempt_\" + os.environ[\"GITHUB_RUN_ATTEMPT\"])\nMEMORY = 8 * 1024**3\nSECONDS = 1200\nFLOOR = 180 * 1024**2\nCHECKER_COMMIT = \"e11f65c651edd58d68ba260015d2bfde5102cd7f\"\nMODULES = [\"P196.UniformCapGluing.RightZero35SuffixRigidity\"]\nPROJECT = \"UniformCapRightZero35SuffixRigidity\"\nBRANCH = \"research/aaec-right-zero35-suffix-rigidity-native-01\"\n\ndef digest(path):\n    h = hashlib.sha256()\n    with Path(path).open(\"rb\") as stream:\n        for block in iter(lambda: stream.read(1024 * 1024), b\"\"):\n            h.update(block)\n    return h.hexdigest()\n\ndef require(condition, message):\n    if not condition:\n        raise RuntimeError(message)\n\ndef command(argv, cwd=ROOT):\n    return subprocess.check_output(argv, cwd=cwd, text=True).strip()\n\ndef write_json(name, value):\n    path = OUT / name\n    path.parent.mkdir(parents=True, exist_ok=True)\n    temp = path.with_name(path.name + \".tmp\")\n    temp.write_text(json.dumps(value, indent=2, sort_keys=True) + \"\\n\")\n    os.replace(temp, path)\n\ndef pin(path, row):\n    require(path.is_file() and not path.is_symlink(), \"Missing regular pinned file: \" + str(path))\n    require(digest(path) == row[\"sha256\"], \"Pinned bytes changed: \" + str(path))\n    require(path.stat().st_size == row[\"bytes\"], \"Pinned size changed: \" + str(path))\n\ndef inputs():\n    raw = MANIFEST.read_bytes()\n    require(hashlib.sha256(raw).hexdigest() == os.environ[\"EXPECTED_MANIFEST_SHA256\"],\n            \"Manifest does not match workflow pin\")\n    m = json.loads(raw)\n    require(m[\"schema\"] == \"p196-right-zero35-suffix-rigidity-hosted-v1\", \"Manifest schema\")\n    require(m[\"modules\"] == MODULES and m[\"project\"] == PROJECT and m[\"branch\"] == BRANCH, \"Scope drift\")\n    require(m[\"resources\"] == {\"one_cpu\": True, \"address_space_bytes\": MEMORY,\n            \"cpu_seconds\": SECONDS, \"invocation_wall_seconds\": SECONDS,\n            \"prelaunch_free_bytes\": FLOOR}, \"Resource drift\")\n    require(digest(__file__) == os.environ[\"EXPECTED_HELPER_SHA256\"] == m[\"helper_sha256\"],\n            \"Supervisor pin changed\")\n    yaml = WORKFLOW.read_text()\n    for value, token in [(os.environ[\"EXPECTED_MANIFEST_SHA256\"], \"@MANIFEST_SHA256@\"),\n                         (os.environ[\"EXPECTED_HELPER_SHA256\"], \"@HELPER_SHA256@\")]:\n        require(yaml.count(value) == 1, \"Workflow control pin must occur once\")\n        yaml = yaml.replace(value, token)\n    require(hashlib.sha256(yaml.encode()).hexdigest() == m[\"workflow_template_sha256\"],\n            \"Workflow template changed\")\n    for rel, row in {**m[\"baseline_files\"], **m[\"payload_files\"]}.items():\n        pin(ROOT / rel, row)\n    require(command([\"git\", \"rev-parse\", \"HEAD\"]) == os.environ[\"GITHUB_SHA\"], \"Checkout/head mismatch\")\n    require(os.environ[\"GITHUB_REF_NAME\"] == BRANCH and os.environ[\"GITHUB_EVENT_NAME\"] == \"push\",\n            \"Wrong activation event or branch\")\n    require(command([\"git\", \"status\", \"--porcelain\", \"--untracked-files=no\", \"--\",\n                     \"lean\", \"tools\", \".github\"]) == \"\", \"Protected working tree changed\")\n    return m\n\ndef floor():\n    observed = {str(p): shutil.disk_usage(p).free for p in (ROOT, OUT.parent)}\n    require(all(v >= FLOOR for v in observed.values()), \"Insufficient existing disk headroom\")\n    return observed\n\ndef catalog_outputs():\n    sys.path.insert(0, str(ROOT / \"tools\"))\n    from research_catalog import OUTPUTS\n    return [str(x) for x in OUTPUTS]\n\ndef working_tree_catalog_only():\n    allowed = set(catalog_outputs())\n    changed = set(command([\"git\", \"diff\", \"--name-only\"]).splitlines())\n    added = set(command([\"git\", \"ls-files\", \"--others\", \"--exclude-standard\"]).splitlines())\n    require((changed | added) <= allowed, \"Unexpected working tree output: \" + repr(sorted((changed | added) - allowed)))\n\ndef runtime_identity():\n    compiler = Path(command([\"elan\", \"which\", \"lean\"], ROOT / \"lean\")).resolve()\n    lake = Path(command([\"elan\", \"which\", \"lake\"], ROOT / \"lean\")).resolve()\n    checker = ROOT / \"lean/.lake/lean4checker\"\n    require(command([\"git\", \"rev-parse\", \"HEAD\"], checker) == CHECKER_COMMIT, \"Official checker commit\")\n    require(command([\"git\", \"status\", \"--porcelain\", \"--untracked-files=no\"], checker) == \"\",\n            \"Official checker tracked sources changed\")\n    files = command([\"git\", \"ls-files\"], checker).splitlines()\n    tracked = {rel: digest(checker / rel) for rel in files if (checker / rel).is_file()}\n    binary = checker / \".lake/build/bin/lean4checker\"\n    ledger_path = ROOT / \"lean/.lake/kernel-replay-ok.json\"\n    ledger_entries = {module: None for module in MODULES}\n    if ledger_path.is_file():\n        try:\n            ledger_data = json.loads(ledger_path.read_bytes())\n            ledger_entries = {module: ledger_data.get(module) for module in MODULES}\n        except (OSError, ValueError, AttributeError):\n            pass\n    return {\"kernel_replay_ledger_sha256\": digest(ledger_path) if ledger_path.is_file() else None,\n            \"selected_ledger_entries\": ledger_entries,\n            \"compiler_path\": str(compiler), \"compiler_sha256\": digest(compiler),\n            \"lake_path\": str(lake), \"lake_sha256\": digest(lake),\n            \"checker_commit\": CHECKER_COMMIT, \"checker_tracked_files\": tracked,\n            \"checker_binary_path\": str(binary),\n            \"checker_binary_sha256\": digest(binary) if binary.is_file() else None}\n\ndef preflight(m):\n    require(not OUT.exists(), \"Fresh output directory already exists\")\n    OUT.mkdir(parents=True)\n    require(command([\"git\", \"status\", \"--porcelain\", \"--untracked-files=all\"]) == \"\", \"Input checkout is not clean\")\n    subprocess.run([\"git\", \"merge-base\", \"--is-ancestor\", m[\"baseline_commit\"], \"HEAD\"], cwd=ROOT, check=True)\n    expected = set(m[\"payload_files\"]) | {\n        str(MANIFEST.relative_to(ROOT)), str(WORKFLOW.relative_to(ROOT))}\n    delta = command([\"git\", \"diff\", \"--name-status\", \"--no-renames\", m[\"baseline_commit\"], \"HEAD\"]).splitlines()\n    observed = {}\n    for line in delta:\n        fields = line.split(\"\\t\")\n        require(len(fields) == 2 and fields[0] == \"A\", \"Only the reviewed additions may differ from baseline\")\n        observed[fields[1]] = fields[0]\n    require(set(observed) == expected, \"Input addition inventory differs\")\n    registry = json.loads((ROOT / m[\"registry_path\"]).read_bytes())\n    require(set(registry) == {PROJECT}, \"Registry project mismatch\")\n    entry = registry[PROJECT]\n    require(entry[\"modules\"] == MODULES and entry[\"roots\"] == MODULES, \"Registry widens build selection\")\n    require(entry[\"endpoints\"] == m[\"endpoints\"], \"Registry endpoints differ\")\n    require(entry[\"endpoint_modules\"] == m[\"endpoint_modules\"]\n            and set(m[\"endpoint_modules\"]) == set(m[\"endpoints\"])\n            and set(m[\"endpoint_modules\"].values()) == set(MODULES), \"Endpoint owner mismatch\")\n    current = json.loads((ROOT / \"lean/registry.json\").read_bytes())\n    require(sorted(current[\"allowed_axioms\"]) == m[\"allowed_axioms\"], \"Axiom policy changed\")\n    actual_runtime = runtime_identity()\n    require(actual_runtime[\"compiler_sha256\"] == m[\"compiler_binary_sha256\"], \"Official compiler binary changed\")\n    ledger = ROOT / \"lean/.lake/kernel-replay-ok.json\"\n    if ledger.is_file():\n        shutil.copyfile(ledger, OUT / \"kernel-replay-ok.before.json\")\n    for rel in sorted(expected):\n        target = OUT / \"input\" / rel\n        target.parent.mkdir(parents=True, exist_ok=True)\n        shutil.copyfile(ROOT / rel, target)\n    write_json(\"SOURCE_PREFLIGHT.json\", {\"status\": \"PASS\", \"input_commit\": os.environ[\"GITHUB_SHA\"],\n        \"baseline_commit\": m[\"baseline_commit\"], \"input_paths\": sorted(expected),\n        \"manifest_sha256\": digest(MANIFEST), \"helper_sha256\": digest(__file__),\n        \"workflow_sha256\": digest(WORKFLOW), \"runtime\": actual_runtime,\n        \"free_bytes\": floor(), \"actual_build_started\": False,\n        \"cache_matched_key\": os.environ.get(\"AAEC_CACHE_MATCHED_KEY\", \"\")})\n\ndef process_group_sample(group):\n    ticks = os.sysconf(\"SC_CLK_TCK\")\n    page = os.sysconf(\"SC_PAGE_SIZE\")\n    live = []\n    for item in Path(\"/proc\").iterdir():\n        if not item.name.isdigit():\n            continue\n        try:\n            raw = (item / \"stat\").read_text()\n            fields = raw[raw.rfind(\")\") + 2:].split()\n            if int(fields[2]) != group:\n                continue\n            pid = int(item.name)\n            argv = (item / \"cmdline\").read_bytes().split(b\"\\0\")\n            live.append({\"pid\": pid, \"start_ticks\": int(fields[19]),\n                \"cpu_seconds_including_reaped_children\": sum(int(fields[j]) for j in (11,12,13,14)) / ticks,\n                \"rss_bytes\": max(0, int(fields[21])) * page,\n                \"affinity\": sorted(os.sched_getaffinity(pid)),\n                \"argv\": [x.decode(errors=\"replace\") for x in argv if x]})\n        except (FileNotFoundError, ProcessLookupError, PermissionError, ValueError, IndexError):\n            continue\n    return live\n\ndef bounded(label, argv, env=None):\n    work = OUT / label\n    work.mkdir(parents=True, exist_ok=False)\n    cpu = min(os.sched_getaffinity(0))\n    free = floor()\n    def limits():\n        resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))\n        resource.setrlimit(resource.RLIMIT_CPU, (SECONDS, SECONDS))\n        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n        os.sched_setaffinity(0, {cpu})\n    start = time.monotonic()\n    before = resource.getrusage(resource.RUSAGE_CHILDREN)\n    child = None\n    trigger = None\n    seen = {}\n    peak_rss = 0\n    peak_cpu = 0.0\n    write_json(label + \"/START.json\", {\"status\": \"RUNNING\", \"argv\": argv, \"cwd\": str(ROOT),\n        \"resources\": {\"affinity\": [cpu], \"address_space_bytes_per_process\": MEMORY,\n                      \"cpu_seconds\": SECONDS, \"whole_invocation_wall_seconds\": SECONDS},\n        \"free_bytes\": free})\n    try:\n        with (work / \"stdout.log\").open(\"xb\") as out, (work / \"stderr.log\").open(\"xb\") as err:\n            child = subprocess.Popen(argv, cwd=ROOT, env=env, stdout=out, stderr=err,\n                                     preexec_fn=limits, start_new_session=True)\n            write_json(label + \"/CHILD.json\", {\"pid\": child.pid, \"process_group\": child.pid})\n            while child.poll() is None:\n                live = process_group_sample(child.pid)\n                rss = sum(x[\"rss_bytes\"] for x in live)\n                elapsed_cpu = sum(x[\"cpu_seconds_including_reaped_children\"] for x in live)\n                peak_rss = max(peak_rss, rss)\n                peak_cpu = max(peak_cpu, elapsed_cpu)\n                for row in live:\n                    key = str(row[\"pid\"]) + \":\" + str(row[\"start_ticks\"]) + \":\" + repr(row[\"argv\"])\n                    seen[key] = row\n                if any(x[\"affinity\"] != [cpu] for x in live):\n                    trigger = \"CHILD_AFFINITY_CHANGED\"\n                if rss > MEMORY:\n                    trigger = \"OBSERVED_PROCESS_GROUP_RSS_LIMIT\"\n                if elapsed_cpu >= SECONDS:\n                    trigger = \"OBSERVED_PROCESS_GROUP_CPU_LIMIT\"\n                if time.monotonic() - start >= SECONDS:\n                    trigger = \"WHOLE_INVOCATION_WALL_LIMIT\"\n                if shutil.disk_usage(ROOT).free < FLOOR or shutil.disk_usage(OUT).free < FLOOR:\n                    trigger = \"EXISTING_DISK_HEADROOM_GUARD\"\n                if trigger is not None:\n                    try:\n                        os.killpg(child.pid, signal.SIGKILL)\n                    except ProcessLookupError:\n                        pass\n                    break\n                time.sleep(0.10)\n            rc = child.wait()\n            remaining = process_group_sample(child.pid)\n            if remaining:\n                trigger = trigger or \"CHILDREN_REMAINED_AFTER_VERIFIER_EXIT\"\n                try:\n                    os.killpg(child.pid, signal.SIGKILL)\n                except ProcessLookupError:\n                    pass\n    except BaseException as exc:\n        if child is not None and child.poll() is None:\n            try:\n                os.killpg(child.pid, signal.SIGKILL)\n            except ProcessLookupError:\n                pass\n            child.wait()\n        write_json(label + \"/CONTROLLER_EXCEPTION.json\", {\n            \"error\": str(exc), \"native_returncode\": child.returncode if child is not None else None,\n            \"wall_seconds\": time.monotonic() - start})\n        raise\n    elapsed = time.monotonic() - start\n    after = resource.getrusage(resource.RUSAGE_CHILDREN)\n    cpu_used = (after.ru_utime + after.ru_stime) - (before.ru_utime + before.ru_stime)\n    if elapsed > SECONDS:\n        trigger = trigger or \"WHOLE_INVOCATION_WALL_LIMIT\"\n    if cpu_used > SECONDS:\n        trigger = trigger or \"REAPED_CHILD_CPU_LIMIT\"\n    receipt = {\"status\": \"PASS\" if rc == 0 and trigger is None else \"FAILED_OR_INCOMPLETE\",\n        \"native_returncode\": rc, \"wall_seconds\": elapsed, \"reaped_child_cpu_seconds\": cpu_used,\n        \"watchdog_trigger\": trigger, \"peak_observed_process_group_rss_bytes\": peak_rss,\n        \"peak_observed_process_group_cpu_seconds\": peak_cpu, \"observed_processes\": list(seen.values()),\n        \"sampling_complete\": False, \"stdout_sha256\": digest(work / \"stdout.log\"),\n        \"stderr_sha256\": digest(work / \"stderr.log\")}\n    write_json(label + \"/receipt.json\", receipt)\n    print(json.dumps({\"record\": label + \"/receipt.json\", \"status\": receipt[\"status\"],\n                      \"native_returncode\": rc, \"wall_seconds\": elapsed,\n                      \"watchdog_trigger\": trigger}), flush=True)\n    return receipt\n\ndef metadata(m):\n    require(json.loads((OUT / \"SOURCE_PREFLIGHT.json\").read_bytes())[\"status\"] == \"PASS\", \"Preflight missing\")\n    existing = ROOT / \".github/workflows/verify.yml\"\n    lines = existing.read_text().splitlines()\n    starts = [i for i, line in enumerate(lines) if line.strip() == \"python3 - <<'PY'\"]\n    require(len(starts) == 1, \"Authoritative history-fetch block changed\")\n    start = starts[0]\n    indent = len(lines[start]) - len(lines[start].lstrip())\n    end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == \"PY\")\n    script = \"\\n\".join(line[indent:] for line in lines[start+1:end]) + \"\\n\"\n    history = OUT / \"historical_snapshot_fetch.py\"\n    history.write_text(script)\n    plan = [\n        (\"history_fetch\", [\"python3\", \"-B\", str(history)]),\n        (\"metadata_01_tests\", [\"python3\", \"-B\", \"-m\", \"unittest\", \"discover\", \"-s\", \"tools\", \"-p\", \"test_*.py\"]),\n        (\"metadata_02_catalog_write\", [\"python3\", \"-B\", \"tools/research_catalog.py\", \"--write\"]),\n        (\"metadata_03_catalog_check\", [\"python3\", \"-B\", \"tools/research_catalog.py\", \"--check\"]),\n        (\"metadata_04_references\", [\"python3\", \"-B\", \"tools/check_references.py\", \"--check\"]),\n        (\"metadata_05_checkpoints\", [\"python3\", \"-B\", \"tools/audit_checkpoints.py\", \"--check\"]),\n        (\"metadata_06_preservation\", [\"python3\", \"-B\", \"tools/audit_preservation.py\", \"--check\"]),\n        (\"metadata_07_alert\", [\"python3\", \"-B\", \"calculation/new_structures/U44/test_alert_check.py\"]),\n    ]\n    steps = []\n    write_json(\"METADATA_PLAN.json\", {\"commands\": plan, \"historical_fetch_sha256\": digest(history),\n               \"authoritative_workflow_sha256\": digest(existing)})\n    for label, argv in plan:\n        inputs()\n        receipt = bounded(label, argv, dict(os.environ, PYTHONDONTWRITEBYTECODE=\"1\"))\n        steps.append({\"label\": label, \"status\": receipt[\"status\"], \"native_returncode\": receipt[\"native_returncode\"]})\n        write_json(\"METADATA_RECEIPT.json\", {\"status\": \"INCOMPLETE\", \"steps\": steps})\n        if receipt[\"status\"] != \"PASS\":\n            write_json(\"METADATA_RECEIPT.json\", {\"status\": \"FAILED_OR_INCOMPLETE\", \"steps\": steps})\n            return 1\n    inputs()\n    working_tree_catalog_only()\n    generated = {}\n    for rel in catalog_outputs():\n        path = ROOT / rel\n        if path.is_file():\n            target = OUT / \"generated_catalog\" / rel\n            target.parent.mkdir(parents=True, exist_ok=True)\n            shutil.copyfile(path, target)\n            generated[rel] = {\"sha256\": digest(path), \"bytes\": path.stat().st_size}\n    write_json(\"GENERATED_CATALOG.json\", {\"files\": generated})\n    write_json(\"METADATA_RECEIPT.json\", {\"status\": \"PASS\", \"steps\": steps})\n    return 0\n\ndef verify(m):\n    require(json.loads((OUT / \"METADATA_RECEIPT.json\").read_bytes())[\"status\"] == \"PASS\", \"Metadata incomplete\")\n    working_tree_catalog_only()\n    catalog = json.loads((OUT / \"GENERATED_CATALOG.json\").read_bytes())[\"files\"]\n    for rel, row in catalog.items():\n        pin(ROOT / rel, row)\n    runtime_before = runtime_identity()\n    require(runtime_before[\"compiler_sha256\"] == m[\"compiler_binary_sha256\"], \"Compiler changed\")\n    write_json(\"RUNTIME_BEFORE.json\", runtime_before)\n    env = dict(os.environ)\n    env.pop(\"LEAN4CHECKER\", None)\n    env.pop(\"LEAN_PATH\", None)\n    env.update(LEAN_NUM_THREADS=\"1\", KERNEL_REPLAY_JOBS=\"1\",\n               KERNEL_REPLAY_BATCH_SIZE=\"1\", KERNEL_REPLAY_BUDGET_MIN=\"20\",\n               PYTHONDONTWRITEBYTECODE=\"1\", ELAN_TOOLCHAIN=m[\"toolchain\"])\n    report_path = OUT / \"verification_report.json\"\n    argv = [\"python3\", \"-B\", \"tools/verify.py\", \"--changed\", m[\"baseline_commit\"],\n            \"--report-json\", str(report_path)]\n    native = bounded(\"canonical_verify\", argv, env)\n    inputs()\n    working_tree_catalog_only()\n    for rel, row in catalog.items():\n        pin(ROOT / rel, row)\n    runtime_after = runtime_identity()\n    write_json(\"RUNTIME_AFTER.json\", runtime_after)\n    require(runtime_before[\"compiler_sha256\"] == runtime_after[\"compiler_sha256\"], \"Compiler identity changed\")\n    require(runtime_before[\"checker_tracked_files\"] == runtime_after[\"checker_tracked_files\"],\n            \"Official checker source changed during invocation\")\n    try:\n        report = json.loads(report_path.read_bytes()) if report_path.exists() else {}\n    except (OSError, ValueError) as exc:\n        report = {}\n        write_json(\"REPORT_PARSE_FAILURE.json\", {\"error\": str(exc), \"raw_report_preserved\": report_path.exists()})\n    phases = report.get(\"phases\", {})\n    replay = phases.get(\"kernel_replay\", {})\n    audit = report.get(\"endpoint_audits\", {}).get(PROJECT, {})\n    axioms = audit.get(\"observed_axioms\", {})\n    checks = {\n        \"native_command_and_resources\": native[\"status\"] == \"PASS\",\n        \"canonical_pass\": report.get(\"status\") == \"passed\" and not report.get(\"errors\"),\n        \"changed_mode\": report.get(\"mode\") == \"changed\" and report.get(\"base\") == m[\"baseline_commit\"],\n        \"exact_input_head\": report.get(\"source_commit\") == os.environ[\"GITHUB_SHA\"],\n        \"one_selected_module\": report.get(\"requested_build_modules\") == sorted(MODULES),\n        \"one_selected_project\": report.get(\"requested_audit_projects\") == [PROJECT],\n        \"exact_new_sources\": set(m[\"source_sha256\"]) == set(MODULES) and all(\n            report.get(\"source_modules_sha256\", {}).get(module) == m[\"source_sha256\"][module]\n            for module in MODULES),\n        \"toolchain\": report.get(\"toolchain\") == m[\"toolchain\"],\n        \"unchanged_verifier\": report.get(\"verification_script_sha256\") == m[\"baseline_files\"][\"tools/verify.py\"][\"sha256\"],\n        \"unchanged_parser\": report.get(\"verification_support_sha256\", {}).get(\"lean_source.py\") ==\n                            m[\"baseline_files\"][\"tools/lean_source.py\"][\"sha256\"],\n        \"all_canonical_phases\": all(phases.get(x, {}).get(\"status\") == \"passed\"\n                                   for x in (\"rules\", \"build\", \"kernel_replay\", \"axioms\")),\n        \"all_build_selections\": phases.get(\"build\", {}).get(\"selected_module_count\") == len(MODULES),\n        \"all_fresh_official_replays\": replay.get(\"module_count\") == len(MODULES) and replay.get(\"incomplete_count\") == 0\n            and replay.get(\"requested_replay_count\") == len(MODULES) and replay.get(\"accepted_unchanged_count\") == 0,\n        \"endpoint_scope\": audit.get(\"requested\") == m[\"endpoints\"] and set(axioms) == set(m[\"endpoints\"])\n            and phases.get(\"axioms\", {}).get(\"endpoint_entries_checked\") == len(m[\"endpoints\"]),\n        \"allowed_axioms\": report.get(\"allowed_axioms\") == m[\"allowed_axioms\"]\n            and all(set(v) <= set(m[\"allowed_axioms\"]) for v in axioms.values()),\n    }\n    module_bindings = {}\n    for module in MODULES:\n        object_base = ROOT / \"lean/.lake/build/lib/lean\" / module.replace(\".\", \"/\")\n        obj = Path(str(object_base) + \".olean\")\n        trace = Path(str(object_base) + \".trace\")\n        key = hashlib.sha256(m[\"toolchain\"].encode())\n        if obj.is_file():\n            key.update(obj.read_bytes())\n            if trace.is_file():\n                key.update(trace.read_bytes())\n        module_bindings[module] = {\n            \"source_sha256\": m[\"source_sha256\"][module],\n            \"object_sha256\": digest(obj) if obj.is_file() else None,\n            \"trace_sha256\": digest(trace) if trace.is_file() else None,\n            \"replay_key\": key.hexdigest() if obj.is_file() else None,\n            \"exported_replay_key_matches\": obj.is_file() and\n                replay.get(\"accepted_module_keys\", {}).get(module) == key.hexdigest(),\n            \"endpoint_axioms\": {e: axioms[e] for e in m[\"endpoints\"]\n                if m[\"endpoint_modules\"][e] == module and e in axioms}}\n    checks[\"same_exported_replay_keys\"] = all(\n        row[\"exported_replay_key_matches\"] for row in module_bindings.values())\n    accepted = all(checks.values())\n    stdout = (OUT / \"canonical_verify/stdout.log\").read_text(errors=\"replace\")\n    if replay.get(\"requested_replay_count\") == len(MODULES):\n        checker_mode = (\"official_interpreter\" if \"using the interpreter (lean --run)\" in stdout\n                        else \"official_compiled_binary\")\n    elif replay.get(\"accepted_unchanged_count\") == len(MODULES):\n        checker_mode = \"canonical_unchanged_accepted_key\"\n    else:\n        checker_mode = \"not_established\"\n    binding = {\"status\": \"PASS\" if accepted else \"FAILED_OR_INCOMPLETE\",\n        \"scope\": \"One selected canonical module; imported cache fills receive zero new mathematical credit\",\n        \"input_commit\": os.environ[\"GITHUB_SHA\"], \"baseline_commit\": m[\"baseline_commit\"],\n        \"modules\": MODULES, \"module_bindings\": module_bindings,\n        \"fresh_replays\": replay.get(\"requested_replay_count\"),\n        \"accepted_unchanged_replays\": replay.get(\"accepted_unchanged_count\"),\n        \"endpoint_axioms\": axioms, \"checks\": checks,\n        \"raw_report_sha256\": digest(report_path) if report_path.exists() else None,\n        \"native_receipt_sha256\": digest(OUT / \"canonical_verify/receipt.json\"),\n        \"checker_mode\": checker_mode,\n        \"checker_commit\": runtime_after[\"checker_commit\"],\n        \"checker_binary_sha256\": runtime_after[\"checker_binary_sha256\"],\n        \"compiler_sha256\": runtime_after[\"compiler_sha256\"],\n        \"canonical_whole_repository_claim\": False, \"reverse646_restarted\": False}\n    write_json(\"ACCEPTANCE_BINDING.json\", binding)\n    print(json.dumps({\"record\": \"ACCEPTANCE_BINDING.json\", \"value\": binding}, sort_keys=True), flush=True)\n    return 0 if accepted else 1\n\ndef finalize():\n    OUT.mkdir(parents=True, exist_ok=True)\n    final_integrity = True\n    try:\n        inputs()\n    except BaseException as exc:\n        final_integrity = False\n        write_json(\"FINAL_INTEGRITY_FAILURE.json\", {\"error\": str(exc),\n            \"raw_evidence_exported\": True, \"no_acceptance_inferred\": True})\n    exports = {}\n    for module in MODULES:\n        base = ROOT / \"lean/.lake/build/lib/lean\" / module.replace(\".\", \"/\")\n        for suffix in (\".olean\", \".ilean\", \".trace\"):\n            path = Path(str(base) + suffix)\n            if path.is_file():\n                destination = OUT / \"native_output\" / (module.rsplit(\".\", 1)[1] + suffix)\n                destination.parent.mkdir(parents=True, exist_ok=True)\n                shutil.copyfile(path, destination)\n                exports[str(destination.relative_to(OUT))] = {\n                    \"sha256\": digest(destination), \"bytes\": destination.stat().st_size}\n    ledger = ROOT / \"lean/.lake/kernel-replay-ok.json\"\n    if ledger.is_file():\n        shutil.copyfile(ledger, OUT / \"kernel-replay-ok.after.json\")\n    accepted = False\n    binding = {}\n    if (OUT / \"ACCEPTANCE_BINDING.json\").is_file():\n        try:\n            binding = json.loads((OUT / \"ACCEPTANCE_BINDING.json\").read_bytes())\n        except (OSError, ValueError) as exc:\n            write_json(\"BINDING_PARSE_FAILURE.json\", {\"error\": str(exc), \"raw_binding_preserved\": True})\n    final_checks = {\n        \"all_control_and_source_pins_unchanged\": final_integrity,\n        \"accepted_binding\": binding.get(\"status\") == \"PASS\",\n        \"exported_objects_match\": all(\n            exports.get(\"native_output/\" + module.rsplit(\".\", 1)[1] + \".olean\", {}).get(\"sha256\")\n                == binding.get(\"module_bindings\", {}).get(module, {}).get(\"object_sha256\")\n                and bool(binding.get(\"module_bindings\", {}).get(module, {}).get(\"object_sha256\"))\n            for module in MODULES),\n        \"exported_traces_match\": all(\n            exports.get(\"native_output/\" + module.rsplit(\".\", 1)[1] + \".trace\", {}).get(\"sha256\")\n                == binding.get(\"module_bindings\", {}).get(module, {}).get(\"trace_sha256\")\n            for module in MODULES),\n        \"raw_report_unchanged\": (OUT / \"verification_report.json\").is_file() and\n            digest(OUT / \"verification_report.json\") == binding.get(\"raw_report_sha256\"),\n        \"native_receipt_unchanged\": (OUT / \"canonical_verify/receipt.json\").is_file() and\n            digest(OUT / \"canonical_verify/receipt.json\") == binding.get(\"native_receipt_sha256\"),\n    }\n    accepted = all(final_checks.values())\n    write_json(\"OUTPUT_STATUS.json\", {\"status\": \"ACCEPTED_BY_BOUND_CANONICAL_GATE\" if accepted else\n        \"UNACCEPTED_OR_INCOMPLETE\", \"files\": exports, \"final_checks\": final_checks,\n        \"scope\": \"An exported object alone is not acceptance; no reverse646 state is used.\",\n        \"log_scope\": \"Raw canonical-verifier stdout/stderr; its unchanged internal diagnostic truncation remains.\"})\n    for name in (\"SOURCE_PREFLIGHT.json\", \"METADATA_RECEIPT.json\", \"canonical_verify/receipt.json\",\n                 \"ACCEPTANCE_BINDING.json\", \"OUTPUT_STATUS.json\"):\n        path = OUT / name\n        if path.is_file():\n            try:\n                value = json.loads(path.read_bytes())\n            except (OSError, ValueError) as exc:\n                print(json.dumps({\"record\": name, \"sha256\": digest(path),\n                                  \"parse_error\": str(exc), \"raw_file_preserved\": True}), flush=True)\n                continue\n            if \"observed_processes\" in value:\n                value[\"observed_process_count\"] = len(value.pop(\"observed_processes\"))\n            if \"runtime\" in value:\n                value[\"runtime\"].pop(\"checker_tracked_files\", None)\n            print(json.dumps({\"record\": name, \"sha256\": digest(path), \"value\": value}, sort_keys=True), flush=True)\n        else:\n            print(json.dumps({\"record\": name, \"observed\": False}), flush=True)\n    for path in sorted(OUT.rglob(\"*.log\")):\n        raw = path.read_bytes()\n        print(json.dumps({\"log\": str(path.relative_to(OUT)), \"sha256\": digest(path),\n                          \"bytes\": len(raw), \"tail\": raw[-12000:].decode(errors=\"replace\")}), flush=True)\n    index = {str(p.relative_to(OUT)): {\"sha256\": digest(p), \"bytes\": p.stat().st_size}\n             for p in sorted(OUT.rglob(\"*\")) if p.is_file() and p.name != \"ARTIFACT_INDEX.json\"}\n    write_json(\"ARTIFACT_INDEX.json\", {\"input_commit\": os.environ[\"GITHUB_SHA\"], \"files\": index})\n    print(json.dumps({\"artifact_index_sha256\": digest(OUT / \"ARTIFACT_INDEX.json\"),\n                      \"file_count\": len(index), \"output_directory\": str(OUT)}), flush=True)\n    return 0 if final_integrity else 1\n\nif __name__ == \"__main__\":\n    mode = sys.argv[1] if len(sys.argv) == 2 else \"\"\n    require(mode in (\"preflight\", \"metadata\", \"verify\", \"finalize\"), \"Expected one lifecycle phase\")\n    try:\n        if mode == \"finalize\":\n            result = finalize()\n        else:\n            manifest = inputs()\n            if mode == \"preflight\":\n                preflight(manifest)\n                result = 0\n            elif mode == \"metadata\":\n                result = metadata(manifest)\n            else:\n                result = verify(manifest)\n    except BaseException as exc:\n        if OUT.exists():\n            write_json(\"CONTROLLER_FAILURE_\" + mode + \".json\", {\"status\": \"FAILED_OR_INCOMPLETE\",\n                       \"phase\": mode, \"error\": str(exc), \"no_acceptance_inferred\": True})\n        print(json.dumps({\"controller_phase\": mode, \"error\": str(exc)}), flush=True)\n        raise\n    sys.exit(result)\n",
+    "stages": [
+      {
+        "label": "package identity",
+        "old": "AAECRightPhaseThirtyInwardRefinementHosted",
+        "new": "AAECRightZero35SuffixRigidityHosted",
+        "count": 1,
+        "input": {
+          "sha256": "32a47076704625e8182736b303835f8d988af067285877c2689fade7f5cdd3f2",
+          "bytes": 29531
+        },
+        "output": {
+          "sha256": "00927518dc5af05b65b4fc38bd79784dcc5ed46001a4d1f7776d188846b006f0",
+          "bytes": 29524
+        },
+        "utf8_input_offsets": [
+          339
+        ]
+      },
+      {
+        "label": "workflow output branch schema identities",
+        "old": "right-phase-thirty-inward-refinement",
+        "new": "right-zero35-suffix-rigidity",
+        "count": 4,
+        "input": {
+          "sha256": "00927518dc5af05b65b4fc38bd79784dcc5ed46001a4d1f7776d188846b006f0",
+          "bytes": 29524
+        },
+        "output": {
+          "sha256": "64eab2f168421f23a1dbe8682e0f4cd7f1eff446370dc7c178af5d18b70d9a72",
+          "bytes": 29492
+        },
+        "utf8_input_offsets": [
+          470,
+          558,
+          1154,
+          2376
+        ]
+      },
+      {
+        "label": "single selected module",
+        "old": "MODULES = [\"P196.UniformCapGluing.RightPhaseThirtyFourteenZero35Predecessor\",\n           \"P196.UniformCapGluing.RightPhaseThirtyThirdSix\",\n           \"P196.UniformCapGluing.RightZero35SuffixRigidity\",\n           \"P196.UniformCapGluing.RightZero35WindowObstruction\"]",
+        "new": "MODULES = [\"P196.UniformCapGluing.RightZero35SuffixRigidity\"]",
+        "count": 1,
+        "input": {
+          "sha256": "64eab2f168421f23a1dbe8682e0f4cd7f1eff446370dc7c178af5d18b70d9a72",
+          "bytes": 29492
+        },
+        "output": {
+          "sha256": "50f4309e7dea6301e7191cca789b88315a52a1a43d09390bb0f10f3283b2bf8e",
+          "bytes": 29288
+        },
+        "utf8_input_offsets": [
+          793
+        ]
+      },
+      {
+        "label": "project identity",
+        "old": "PROJECT = \"UniformCapRightPhaseThirtyInwardRefinement\"",
+        "new": "PROJECT = \"UniformCapRightZero35SuffixRigidity\"",
+        "count": 1,
+        "input": {
+          "sha256": "50f4309e7dea6301e7191cca789b88315a52a1a43d09390bb0f10f3283b2bf8e",
+          "bytes": 29288
+        },
+        "output": {
+          "sha256": "2b5b8cf5f084e3df34e18867f6e9204fd30f4750acd9c15038b44c570b542fe0",
+          "bytes": 29281
+        },
+        "utf8_input_offsets": [
+          855
+        ]
+      },
+      {
+        "label": "receipt selection label",
+        "old": "\"four_selected_modules\"",
+        "new": "\"one_selected_module\"",
+        "count": 1,
+        "input": {
+          "sha256": "2b5b8cf5f084e3df34e18867f6e9204fd30f4750acd9c15038b44c570b542fe0",
+          "bytes": 29281
+        },
+        "output": {
+          "sha256": "a064938e3b67b6a702a11111ebcd2e5a1ad571bc53b5de910caf6c450e11dbd5",
+          "bytes": 29279
+        },
+        "utf8_input_offsets": [
+          19151
+        ]
+      },
+      {
+        "label": "scope prose",
+        "old": "Four new canonical modules; imported cache fills receive zero new mathematical credit",
+        "new": "One selected canonical module; imported cache fills receive zero new mathematical credit",
+        "count": 1,
+        "input": {
+          "sha256": "a064938e3b67b6a702a11111ebcd2e5a1ad571bc53b5de910caf6c450e11dbd5",
+          "bytes": 29279
+        },
+        "output": {
+          "sha256": "7328cd95af2869a998f20bc45b7615d52d6de53c9de96865c23e855f0bce7c62",
+          "bytes": 29282
+        },
+        "utf8_input_offsets": [
+          22526
+        ]
+      }
+    ],
+    "inverse_exact": true,
+    "original": {
+      "sha256": "32a47076704625e8182736b303835f8d988af067285877c2689fade7f5cdd3f2",
+      "bytes": 29531
+    },
+    "successor": {
+      "sha256": "7328cd95af2869a998f20bc45b7615d52d6de53c9de96865c23e855f0bce7c62",
+      "bytes": 29282
+    }
+  },
+  "template": {
+    "text": "name: AAEC right-zero35-suffix-rigidity selective native verification\n\non:\n  push:\n    branches: ['research/aaec-right-zero35-suffix-rigidity-native-01']\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: aaec-right-zero35-suffix-rigidity-native-01\n  cancel-in-progress: false\n\njobs:\n  selective-native:\n    if: github.repository == 'taco-jpg/p196-algorithm'\n    runs-on: ubuntu-latest\n    timeout-minutes: 75\n    env:\n      EXPECTED_HELPER_SHA256: '@HELPER_SHA256@'\n      EXPECTED_MANIFEST_SHA256: '@MANIFEST_SHA256@'\n      PYTHONDONTWRITEBYTECODE: '1'\n    steps:\n      - name: Checkout the exact pushed input\n        uses: actions/checkout@v4\n        with:\n          fetch-depth: 2\n\n      - name: Install elan using the canonical setup\n        timeout-minutes: 5\n        shell: bash\n        run: |\n          set -euo pipefail\n          mkdir -p \"$RUNNER_TEMP/aaec-right-zero35-suffix-rigidity-setup\"\n          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none\n          echo \"$HOME/.elan/bin\" >> \"$GITHUB_PATH\"\n\n      - name: Install the pinned official toolchain\n        timeout-minutes: 10\n        shell: bash\n        run: |\n          set -euo pipefail\n          elan toolchain install leanprover/lean4:v4.19.0 2>&1 | tee \"$RUNNER_TEMP/aaec-right-zero35-suffix-rigidity-setup/toolchain-install.log\"\n\n      - name: Restore genuine canonical cache progress\n        id: cache\n        uses: actions/cache/restore@v4\n        with:\n          path: lean/.lake\n          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}\n          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-\n\n      - name: Require the genuine pinned official checker checkout\n        timeout-minutes: 5\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 -B - <<'PY' 2>&1 | tee \"$RUNNER_TEMP/aaec-right-zero35-suffix-rigidity-setup/checker-setup.log\"\n          import hashlib\n          import json\n          import os\n          from pathlib import Path\n          import subprocess\n          checker = Path('lean/.lake/lean4checker')\n          expected = 'e11f65c651edd58d68ba260015d2bfde5102cd7f'\n          cloned = not checker.exists()\n          if cloned:\n              checker.parent.mkdir(parents=True, exist_ok=True)\n              subprocess.run(['git', '-c', 'advice.detachedHead=false', 'clone', '-q', '--depth', '1', '--branch', 'v4.19.0', 'https://github.com/leanprover/lean4checker', str(checker)], check=True)\n          def git(*args):\n              return subprocess.check_output(['git', *args], cwd=checker, text=True).strip()\n          if not (checker / '.git').exists():\n              raise SystemExit('The cached checker has no genuine Git metadata; preserve it and stop.')\n          if git('rev-parse', 'HEAD') != expected:\n              raise SystemExit('The cached checker commit differs; preserve it and stop.')\n          subprocess.run(['git', 'cat-file', '-e', expected + '^{commit}'], cwd=checker, check=True)\n          subprocess.run(['git', 'fsck', '--connectivity-only', '--no-dangling'], cwd=checker, check=True)\n          if git('status', '--porcelain', '--untracked-files=no'):\n              raise SystemExit('The cached official checker has tracked changes; preserve it and stop.')\n          tracked = git('ls-files').splitlines()\n          files = {}\n          for name in tracked:\n              path = checker / name\n              if not path.is_file() or path.is_symlink():\n                  raise SystemExit('Missing regular tracked checker source: ' + name)\n              files[name] = {'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'bytes': path.stat().st_size}\n          binary = checker / '.lake/build/bin/lean4checker'\n          receipt = {'status': 'GENUINE_CHECKOUT_READY', 'commit': expected, 'tree': git('rev-parse', expected + '^{tree}'), 'cloned_now': cloned, 'tracked_files': files, 'existing_binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest() if binary.is_file() else None, 'proof_or_checker_build_calls': 0}\n          output = Path(os.environ['RUNNER_TEMP']) / 'aaec-right-zero35-suffix-rigidity-setup/CHECKER_SETUP.json'\n          output.parent.mkdir(parents=True, exist_ok=True)\n          output.write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\\n')\n          print(json.dumps({'record': 'CHECKER_SETUP.json', 'sha256': hashlib.sha256(output.read_bytes()).hexdigest(), 'value': receipt}, sort_keys=True), flush=True)\n          PY\n\n      - name: Exact source and runtime preflight\n        timeout-minutes: 5\n        env:\n          AAEC_CACHE_MATCHED_KEY: ${{ steps.cache.outputs.cache-matched-key }}\n        run: python3 -B reports/research/AAECRightZero35SuffixRigidityHosted/run_hosted.py preflight\n\n      - name: Canonical catalog and provenance gates\n        timeout-minutes: 20\n        run: python3 -B reports/research/AAECRightZero35SuffixRigidityHosted/run_hosted.py metadata\n\n      - name: One bounded canonical changed-source verification\n        # The controller stops the complete verifier process group at 1200 seconds.\n        # This outer minute is only for termination and evidence writing.\n        timeout-minutes: 21\n        run: python3 -B reports/research/AAECRightZero35SuffixRigidityHosted/run_hosted.py verify\n\n      - name: Export original outcomes and reviewable text receipts\n        if: always()\n        timeout-minutes: 5\n        run: python3 -B reports/research/AAECRightZero35SuffixRigidityHosted/run_hosted.py finalize\n\n      - name: Retain exact native evidence even on failure\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: aaec-right-zero35-suffix-rigidity-${{ github.run_id }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/aaec-right-zero35-suffix-rigidity/\n            ${{ runner.temp }}/aaec-right-zero35-suffix-rigidity-setup/\n          if-no-files-found: error\n          retention-days: 30\n          include-hidden-files: true\n\n      - name: Save genuine cache progress even on failure\n        if: always()\n        uses: actions/cache/save@v4\n        with:\n          path: lean/.lake\n          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}\n",
+    "stages": [
+      {
+        "label": "workflow branch artifact identity",
+        "old": "right-phase-thirty-inward-refinement",
+        "new": "right-zero35-suffix-rigidity",
+        "count": 10,
+        "input": {
+          "sha256": "bf2e19f73449b145e69653b0f8c24fc2467784c84829bb28cc4bba30a1624eef",
+          "bytes": 6459
+        },
+        "output": {
+          "sha256": "ad8d6197de2f4c0992cb08aa0a81e4d0532c269ab55b297bb25055a1d8232084",
+          "bytes": 6379
+        },
+        "utf8_input_offsets": [
+          11,
+          121,
+          229,
+          893,
+          1350,
+          1983,
+          4233,
+          5820,
+          5958,
+          6032
+        ]
+      },
+      {
+        "label": "package identity",
+        "old": "AAECRightPhaseThirtyInwardRefinementHosted",
+        "new": "AAECRightZero35SuffixRigidityHosted",
+        "count": 4,
+        "input": {
+          "sha256": "ad8d6197de2f4c0992cb08aa0a81e4d0532c269ab55b297bb25055a1d8232084",
+          "bytes": 6379
+        },
+        "output": {
+          "sha256": "5b7cb6ed2646b0e2c352c3637d93029224711f42e2381ea74e748c8b3e152a3e",
+          "bytes": 6351
+        },
+        "utf8_input_offsets": [
+          4771,
+          4961,
+          5319,
+          5541
+        ]
+      },
+      {
+        "label": "direct accepted-parent checkout depth",
+        "old": "          fetch-depth: 3\n",
+        "new": "          fetch-depth: 2\n",
+        "count": 1,
+        "input": {
+          "sha256": "5b7cb6ed2646b0e2c352c3637d93029224711f42e2381ea74e748c8b3e152a3e",
+          "bytes": 6351
+        },
+        "output": {
+          "sha256": "e0d7b6f837e004c3eff82ec867db34e7a8af4c5cb1d912f60dc37a66fbd93e3c",
+          "bytes": 6351
+        },
+        "utf8_input_offsets": [
+          662
+        ]
+      }
+    ],
+    "inverse_exact": true,
+    "original": {
+      "sha256": "bf2e19f73449b145e69653b0f8c24fc2467784c84829bb28cc4bba30a1624eef",
+      "bytes": 6459
+    },
+    "successor": {
+      "sha256": "e0d7b6f837e004c3eff82ec867db34e7a8af4c5cb1d912f60dc37a66fbd93e3c",
+      "bytes": 6351
+    }
+  },
+  "complete_function_spans": [
+    {
+      "name": "digest",
+      "unchanged": true,
+      "before": {
+        "sha256": "2628afcf45d40a49b88927ced3d387e76bf600faadfe7c8f522bf3fa9d3a7b43",
+        "bytes": 205
+      },
+      "after": {
+        "sha256": "2628afcf45d40a49b88927ced3d387e76bf600faadfe7c8f522bf3fa9d3a7b43",
+        "bytes": 205
+      }
+    },
+    {
+      "name": "require",
+      "unchanged": true,
+      "before": {
+        "sha256": "cf979107e3a10d4faa2bb6985ec7949c60692a6faeaab4eb1a600dd52f5827b0",
+        "bytes": 92
+      },
+      "after": {
+        "sha256": "cf979107e3a10d4faa2bb6985ec7949c60692a6faeaab4eb1a600dd52f5827b0",
+        "bytes": 92
+      }
+    },
+    {
+      "name": "command",
+      "unchanged": true,
+      "before": {
+        "sha256": "52782dec06c4bcc53fb0f2876d08e1e37f5e98ae0e3b455c90bd228ec084533e",
+        "bytes": 99
+      },
+      "after": {
+        "sha256": "52782dec06c4bcc53fb0f2876d08e1e37f5e98ae0e3b455c90bd228ec084533e",
+        "bytes": 99
+      }
+    },
+    {
+      "name": "write_json",
+      "unchanged": true,
+      "before": {
+        "sha256": "7d600be80cbeec9fbef0d29b504913802064f91ef961d4f27c6cb3229505d6e9",
+        "bytes": 248
+      },
+      "after": {
+        "sha256": "7d600be80cbeec9fbef0d29b504913802064f91ef961d4f27c6cb3229505d6e9",
+        "bytes": 248
+      }
+    },
+    {
+      "name": "pin",
+      "unchanged": true,
+      "before": {
+        "sha256": "fbbfbf9593a718d6a8995b16a020a6d2f5f1b8ecec07f85cf16a01b3021ea54f",
+        "bytes": 287
+      },
+      "after": {
+        "sha256": "fbbfbf9593a718d6a8995b16a020a6d2f5f1b8ecec07f85cf16a01b3021ea54f",
+        "bytes": 287
+      }
+    },
+    {
+      "name": "inputs",
+      "unchanged": false,
+      "before": {
+        "sha256": "b7ffaa45824b02adf5c3c760c61cb4c2acae66a2298a13c482e8334858ef8a2f",
+        "bytes": 1759
+      },
+      "after": {
+        "sha256": "91826bb182d6216638015eca94a31101c8687dbd2c30efe72427767999279496",
+        "bytes": 1751
+      }
+    },
+    {
+      "name": "floor",
+      "unchanged": true,
+      "before": {
+        "sha256": "1d7f70e49f8c34d9ccf0aa6d1b9216f18176e2e9b3bb7c269816a3e320a7990e",
+        "bytes": 208
+      },
+      "after": {
+        "sha256": "1d7f70e49f8c34d9ccf0aa6d1b9216f18176e2e9b3bb7c269816a3e320a7990e",
+        "bytes": 208
+      }
+    },
+    {
+      "name": "catalog_outputs",
+      "unchanged": true,
+      "before": {
+        "sha256": "4be109f52b929f36df728b7944edd39aac92d42e62a8b572ee97cd620858fd22",
+        "bytes": 146
+      },
+      "after": {
+        "sha256": "4be109f52b929f36df728b7944edd39aac92d42e62a8b572ee97cd620858fd22",
+        "bytes": 146
+      }
+    },
+    {
+      "name": "working_tree_catalog_only",
+      "unchanged": true,
+      "before": {
+        "sha256": "67220ad2a79cb7efdbf5296b78793430e790289aa7a530513fd45132b5c2854e",
+        "bytes": 358
+      },
+      "after": {
+        "sha256": "67220ad2a79cb7efdbf5296b78793430e790289aa7a530513fd45132b5c2854e",
+        "bytes": 358
+      }
+    },
+    {
+      "name": "runtime_identity",
+      "unchanged": true,
+      "before": {
+        "sha256": "2d921425e9e395c84e7af2b1d8516d4189f384ba16add4c42330778aec87267c",
+        "bytes": 1582
+      },
+      "after": {
+        "sha256": "2d921425e9e395c84e7af2b1d8516d4189f384ba16add4c42330778aec87267c",
+        "bytes": 1582
+      }
+    },
+    {
+      "name": "preflight",
+      "unchanged": true,
+      "before": {
+        "sha256": "bea28ed3fae0039a57bf75b21a31bb22b3fa19dc89303b73c3de33533721aa6d",
+        "bytes": 2565
+      },
+      "after": {
+        "sha256": "bea28ed3fae0039a57bf75b21a31bb22b3fa19dc89303b73c3de33533721aa6d",
+        "bytes": 2565
+      }
+    },
+    {
+      "name": "process_group_sample",
+      "unchanged": true,
+      "before": {
+        "sha256": "4c90d24f52bb931d64f6a99fb08e4d70a1fc2bfbfb7547ab1d5937354d08513e",
+        "bytes": 1006
+      },
+      "after": {
+        "sha256": "4c90d24f52bb931d64f6a99fb08e4d70a1fc2bfbfb7547ab1d5937354d08513e",
+        "bytes": 1006
+      }
+    },
+    {
+      "name": "bounded",
+      "unchanged": true,
+      "before": {
+        "sha256": "4b6f49be5816906cddf13c635bcffe9844d2f4aac3fa14369690db55f9074309",
+        "bytes": 4573
+      },
+      "after": {
+        "sha256": "4b6f49be5816906cddf13c635bcffe9844d2f4aac3fa14369690db55f9074309",
+        "bytes": 4573
+      }
+    },
+    {
+      "name": "metadata",
+      "unchanged": true,
+      "before": {
+        "sha256": "626c32f1757c94b2ea7d685997083f3e9c38a496c4354d03fe1fbf2bc29f0eb3",
+        "bytes": 2721
+      },
+      "after": {
+        "sha256": "626c32f1757c94b2ea7d685997083f3e9c38a496c4354d03fe1fbf2bc29f0eb3",
+        "bytes": 2721
+      }
+    },
+    {
+      "name": "verify",
+      "unchanged": false,
+      "before": {
+        "sha256": "da6479f1deddfbca78d9511942988021cb07216fe04c34195beedfe06c3cde99",
+        "bytes": 6824
+      },
+      "after": {
+        "sha256": "d8d744e3e6ad6d6cd6f0d6947935a9ecd49f9b05fa59320db491084cb445efba",
+        "bytes": 6825
+      }
+    },
+    {
+      "name": "finalize",
+      "unchanged": true,
+      "before": {
+        "sha256": "692272ccf2e5903e57307d0c023e94ddd1b5788e423f0fc5fcbfc39624b61ad5",
+        "bytes": 4742
+      },
+      "after": {
+        "sha256": "692272ccf2e5903e57307d0c023e94ddd1b5788e423f0fc5fcbfc39624b61ad5",
+        "bytes": 4742
+      }
+    }
+  ],
+  "unchanged_dispatcher": {
+    "sha256": "fc5b16bbd1302b5b2c5242dadc71c64dfd8b8ce90e6f4e4fab93561d43a63337",
+    "bytes": 906
+  },
+  "resource_contract": {
+    "one_cpu": true,
+    "address_space_bytes": 8589934592,
+    "cpu_seconds": 1200,
+    "invocation_wall_seconds": 1200,
+    "prelaunch_free_bytes": 188743680
+  },
+  "acceptance": {
+    "requested_build_modules": 1,
+    "requested_audit_projects": 1,
+    "fresh_official_replay_count": 1,
+    "accepted_unchanged_replay_count": 0,
+    "endpoint_inventory_count": 1,
+    "require_all_canonical_phases": true,
+    "require_exact_exported_replay_keys_for_all_modules": true,
+    "whole_repository_verification_claim": false,
+    "import_cache_fill_mathematical_credit": 0
+  },
+  "author_probe_history": [
+    {
+      "stage": "control-derivation count before writes",
+      "observed_error": "Expected3 old slug occurrences, actual4. The fourth is the manifest schema. No source/artifact mutation occurred.",
+      "resolution": "Use one exact four-occurrence identity replacement and omit the redundant separate schema replacement."
+    }
+  ],
+  "operations": {
+    "compiler": false,
+    "helper": false,
+    "solver": false,
+    "evaluator": false,
+    "ref": false
+  }
+}
