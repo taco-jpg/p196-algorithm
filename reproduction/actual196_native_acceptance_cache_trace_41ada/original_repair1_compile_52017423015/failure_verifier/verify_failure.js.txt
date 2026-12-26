@@ -1,0 +1,74 @@
+function sha256Bytes(input) {
+  const bytes=Array.from(input);
+  if(bytes.some(n=>!Number.isInteger(n)||n<0||n>255))throw Error('Invalid byte');
+  const length=bytes.length;
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const ro=(n,b)=>(n>>>b)|(n<<(32-b));
+  bytes.push(128);while(bytes.length%64!==56)bytes.push(0);
+  const hi=Math.floor(length/536870912),lo=(length*8)>>>0;
+  bytes.push((hi>>>24)&255,(hi>>>16)&255,(hi>>>8)&255,hi&255,(lo>>>24)&255,(lo>>>16)&255,(lo>>>8)&255,lo&255);
+  for(let off=0;off<bytes.length;off+=64){
+    const w=new Array(64);
+    for(let i=0;i<16;i++)w[i]=((bytes[off+4*i]<<24)|(bytes[off+4*i+1]<<16)|(bytes[off+4*i+2]<<8)|bytes[off+4*i+3])>>>0;
+    for(let i=16;i<64;i++){
+      const x=w[i-15],y=w[i-2],s0=ro(x,7)^ro(x,18)^(x>>>3),s1=ro(y,17)^ro(y,19)^(y>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;
+    }
+    let [a,b,c,d,e,f,g,z]=h;
+    for(let i=0;i<64;i++){
+      const t1=(z+(ro(e,6)^ro(e,11)^ro(e,25))+((e&f)^((~e)&g))+K[i]+w[i])>>>0;
+      const t2=((ro(a,2)^ro(a,13)^ro(a,22))+((a&b)^(a&c)^(b&c)))>>>0;
+      z=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;
+    }
+    const v=[a,b,c,d,e,f,g,z];for(let i=0;i<8;i++)h[i]=(h[i]+v[i])>>>0;
+  }
+  return {sha256:h.map(n=>n.toString(16).padStart(8,"0")).join(""),bytes:length};
+}
+function utf8Bytes(text){const out=[];for(const ch of text){const c=ch.codePointAt(0);if(c<128)out.push(c);else if(c<2048)out.push(192|(c>>6),128|(c&63));else if(c<65536)out.push(224|(c>>12),128|((c>>6)&63),128|(c&63));else out.push(240|(c>>18),128|((c>>12)&63),128|((c>>6)&63),128|(c&63));}return out;}
+function sha256Text(text){return sha256Bytes(utf8Bytes(text));}
+
+
+function sha1Bytes(input){
+ const a=Array.from(input),len=a.length;a.push(128);while(a.length%64!==56)a.push(0);
+ const hi=Math.floor(len/536870912),lo=(len*8)>>>0;for(const x of [hi,lo])a.push((x>>>24)&255,(x>>>16)&255,(x>>>8)&255,x&255);
+ let h=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];const rot=(x,n)=>(x<<n)|(x>>>(32-n));
+ for(let off=0;off<a.length;off+=64){const w=new Array(80);for(let i=0;i<16;i++)w[i]=((a[off+4*i]<<24)|(a[off+4*i+1]<<16)|(a[off+4*i+2]<<8)|a[off+4*i+3])>>>0;for(let i=16;i<80;i++)w[i]=rot(w[i-3]^w[i-8]^w[i-14]^w[i-16],1)>>>0;let [A,B,C,D,E]=h;for(let i=0;i<80;i++){const f=i<20?((B&C)|((~B)&D)):i<40?(B^C^D):i<60?((B&C)|(B&D)|(C&D)):(B^C^D);const k=i<20?0x5a827999:i<40?0x6ed9eba1:i<60?0x8f1bbcdc:0xca62c1d6;const t=(rot(A,5)+f+E+k+w[i])>>>0;E=D;D=C;C=rot(B,30)>>>0;B=A;A=t;}const x=[A,B,C,D,E];for(let i=0;i<5;i++)h[i]=(h[i]+x[i])>>>0;}
+ return h.map(x=>x.toString(16).padStart(8,"0")).join("");
+}
+function describe(text){const a=utf8Bytes(text);return{bytes:a.length,sha256:sha256Bytes(a).sha256,git_blob:sha1Bytes([...utf8Bytes("blob "+a.length+"\0"),...a])};}
+function treeId(entries){let a=[];for(const r of entries.slice().sort((x,y)=>x.sha256<y.sha256?-1:1)){a.push(...utf8Bytes("100644 "+r.sha256+"\0"));for(let i=0;i<40;i+=2)a.push(parseInt(r.git_blob.slice(i,i+2),16));}return sha1Bytes([...utf8Bytes("tree "+a.length+"\0"),...a]);}
+
+const originalHashTextResult=sha256Text;sha256Text=function(text){return originalHashTextResult(text).sha256;};
+function verifyCacheRepair1RestorationFailure(input){
+ const checks=[];function need(id,ok,details){checks.push({id,pass:!!ok,...(details?{details}: {})});if(!ok)throw Error(id);}
+ need("actual_tuple",input.source_commit==="accfad6114d8be9a43625bec13a38f6fdfc7e993"&&input.run_id===52017423015&&input.job_id===160833604167&&input.attempt===1);
+ const pins={original_raw:"bd3f6c3eaf08417cb9d5642ed432342d57c216a8cd916bde48f1eb529c141e33",decoded_raw:"bd15d6546166bc59e1fd5cc6f77546fa3b5053465605f84ef2228609dbca379e",restorer_raw:"eadbc10dd30a0fe6c5b70446ec42a79d10a967edf2684377747e5504af897cee",requirements_raw:"9c6f9bea5daa984208e4fb36253564dd9d402fde89c509776ddaf1a862cc90d7",checkout_index_raw:"441c3265082cf8a54f1c2387baf2651bcac4500793802067ba141cab83743cd7"};
+ for(const [key,sha]of Object.entries(pins))need("exact_"+key,typeof input[key]==="string"&&sha256Text(input[key])===sha);
+ need("closed_single_intake",input.original_requests===1&&input.decoder_invocations===1&&input.archive_reads===0&&input.original_reacquisition_closed===true);
+ const d=JSON.parse(input.decoded_raw),req=JSON.parse(input.requirements_raw),idx=JSON.parse(input.checkout_index_raw);
+ need("decode_status",d.status==="PASS_EXACT_RAW_DIAGNOSTIC_BYTES_ONLY"&&d.proof_acceptance===false);
+ const roles=["coordinator_failure","restoration_driver_log","restoration_failure","restoration_started"];
+ need("four_exact_files",JSON.stringify(Object.keys(d.files))===JSON.stringify(roles));
+ for(const role of roles){const f=d.files[role];need("raw_file_"+role,typeof f.utf8==="string"&&unescape(encodeURIComponent(f.utf8)).length===f.bytes&&sha256Text(f.utf8)===f.sha256);}
+ need("complete_fixed_records",d.records.length===23&&d.records.filter(x=>x.status==="EXACT_RAW_BYTES").length===4&&d.records.filter(x=>x.status==="ABSENT_FROM_THIS_EXECUTION").length===19);
+ const c=JSON.parse(d.files.coordinator_failure.utf8),f=JSON.parse(d.files.restoration_failure.utf8),s=JSON.parse(d.files.restoration_started.utf8);
+ need("coordinator_restoration_failure",c.status==="INCOMPLETE_REQUIRES_EXPLICIT_REVIEW"&&c.phase==="EXACT_INPUT_RESTORATION"&&c.error_class==="RuntimeError");
+ need("compile_helper_not_invoked",c.compile_helper_invocations===0&&c.old_import_compiles===0&&c.old_proof_replays===0&&c.official_replays===0);
+ need("restoration_started_exact_requirements",s.status==="RESTORATION_RUNNING"&&s.requirements_sha256===pins.requirements_raw&&s.p196_compilations===0&&s.p196_replays===0);
+ need("restoration_failed",f.status==="RESTORATION_INCOMPLETE"&&f.error_class==="RuntimeError"&&f.p196_compilations===0&&f.p196_replays===0);
+ need("no_git_payload_network_reads",f.git_blob_network_reads===0&&f.last_git_blob_transport===null);
+ need("exact_checkout_identity",f.checkout_payload_index_sha256===pins.checkout_index_raw&&f.checkout_payload_tree===idx.git_tree&&idx.git_tree==="03712ca326d699fe354f4c2f8b1d1116023fec7d");
+ need("compiler_outputs_absent",["compiler_stage_receipt","compiler_stage_object","compiler_stage_started","compile_invocation","compiler_stage_log"].every(role=>d.records.some(r=>r.role===role&&r.status==="ABSENT_FROM_THIS_EXECUTION")));
+ need("runtime_exception_message_suppressed",input.restorer_raw.includes("raise RuntimeError('Restoration incomplete; retained receipts identify the completed boundary') from None")&&!Object.prototype.hasOwnProperty.call(f,"error_message"));
+ need("current_requirement_counts",req.required_paths===90&&req.destinations.length===90&&new Set(req.destinations.map(r=>r.path)).size===90&&Object.keys(req.contents).length===90);
+ need("current_index_origin",idx.origin_requirements.sha256===pins.requirements_raw);
+ const expected={};for(const r of Object.values(req.contents)){const x=r.kind==="git_blob"?r:["gzip_decode","zip_member","base64_zip_member"].includes(r.kind)?r.carrier:null;if(x)expected[x.sha256]={sha256:x.sha256,git_blob:x.blob,bytes:x.bytes};}
+ const actual=Object.fromEntries(idx.entries.map(r=>[r.sha256,r]));const canonical=o=>JSON.stringify(Object.entries(o).sort(([a],[b])=>a<b?-1:a>b?1:0));
+ need("exact_current_checkout_payload_map",Object.keys(expected).length===60&&idx.entries.length===60&&Object.keys(actual).length===60&&canonical(expected)===canonical(actual));
+ const total=idx.entries.reduce((a,r)=>a+r.bytes,0);need("exact_current_payload_sum",total===7088505&&idx.total_payload_bytes===total);
+ const matches=[...input.restorer_raw.matchAll(/index\['total_payload_bytes'\] == (\d+)/g)];
+ need("one_stale_executable_total",matches.length===1&&Number(matches[0][1])===7092442&&Number(matches[0][1])!==total);
+ need("bind_before_artifact_download",input.restorer_raw.indexOf("restorer.bind_checkout_inputs()")<input.restorer_raw.indexOf("restorer.download_artifacts()"));
+ return {schema:"p196.root.cache_repair1.restoration_failure_verification.v1",status:"PASS_FAILURE_CUSTODY_AND_DETERMINISTIC_CURRENT_SOURCE_GUARD_CONTRADICTION",checks,total:checks.length,passed:checks.length,source_commit:input.source_commit,run_id:input.run_id,job_id:input.job_id,attempt:1,actual_compile_helper_invocations:0,actual_lean_compilation:"NOT_STARTED",source_diagnosis:{guard_total:7092442,current_total:7088505,underlying_runtime_message_available:false,scope:"The current fixed checkout-sum predicate is necessarily false. The saved runtime reports restoration failure and suppresses its original exception message."},proof_acceptance:false,success_primary_invocations:0,old_validator_replays:0,P196:"UNRESOLVED"};
+}
