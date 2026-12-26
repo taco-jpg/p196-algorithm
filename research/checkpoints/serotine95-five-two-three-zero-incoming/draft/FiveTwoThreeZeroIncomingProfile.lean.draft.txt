@@ -1,0 +1,192 @@
+import P196.Foundations.LychrelDigitSums
+import P196.Actual196NongrowthAdjacency.ZeroGapFiveTwoIncomingGrowth
+
+namespace P196.Actual196NongrowthAdjacency.FiveTwoThreeZeroIncomingProfile
+
+open DecimalDigits FoldedDecimal Lychrel196
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-! SOURCE_ONLY_NATIVE_PENDING.
+This promotes the preserved conditional [5,2,3,0] profile to the SAME actual
+immediate predecessor, using the existing five-two growth exclusion directly.
+The two further conditional edges in checkpoint9db remain separate. -/
+
+private def NgCell (x lo hi y a b : Nat) : Prop :=
+  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧
+  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧
+  y + 10 * (a + hi) = 2 * x + lo + b
+
+private theorem ng_cell
+    (p : Nat → Nat) (L i lo hi y : Nat)
+    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)
+    (hl : carry p i = lo) (hh : carry p (L-i) = hi)
+    (hy : nextColumns p L i = y) :
+    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by
+  have hind : L-1-i = L-(i+1) := by omega
+  have ht := folded_carry_transition p L i hfit ha.2.2.2.1
+  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng
+  refine ⟨ha.2.2.1 i hfit,
+    carry_bounded p L ha.2.2.1 (i+1) (by omega),
+    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩
+  · simpa only [hl] using ht.1
+  · simpa only [hind, hh] using ht.2
+  · simpa only [hind, hl, hh, hy] using he
+
+private theorem ng_0_0_5
+    (x a b : Nat) (h : NgCell x 0 0 5 a b) :
+    x = 2 ∧ a = 0 ∧ b = 1 := by
+  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩
+  omega
+
+private theorem ng_0_1_2
+    (x a b : Nat) (h : NgCell x 0 1 2 a b) :
+    x = 11 ∧ a = 1 ∧ b = 0 := by
+  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩
+  omega
+
+private theorem ng_1_0_3
+    (x a b : Nat) (h : NgCell x 1 0 3 a b) :
+    x = 1 ∧ a = 0 ∧ b = 0 := by
+  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩
+  omega
+
+private theorem ng_0_0_0
+    (x a b : Nat) (h : NgCell x 0 0 0 a b) :
+    x = 0 ∧ a = 0 ∧ b = 0 := by
+  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩
+  omega
+
+private theorem nongrowing_five_two_three_zero_profile
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 4 ≤ L)
+    (hng : carry p L = 0)
+    (h0 : nextColumns p L 0 = 5) (h1 : nextColumns p L 1 = 2) (h2 : nextColumns p L 2 = 3) (h3 : nextColumns p L 3 = 0) :
+    p 0 = 2 ∧
+    p 1 = 11 ∧
+    p 2 = 1 ∧
+    p 3 = 0 ∧
+    carry p 1 = 0 ∧
+    carry p 2 = 1 ∧
+    carry p 3 = 0 ∧
+    carry p 4 = 0 ∧
+    carry p (L-1) = 1 ∧
+    carry p (L-2) = 0 ∧
+    carry p (L-3) = 0 ∧
+    carry p (L-4) = 0 := by
+  obtain ⟨hp0, hc1, hh1⟩ := ng_0_0_5
+    (p 0) (carry p 1) (carry p (L-1))
+    (ng_cell p L 0 0 0 5 ha (by omega) hng rfl hng h0)
+  obtain ⟨hp1, hc2, hh2⟩ := ng_0_1_2
+    (p 1) (carry p 2) (carry p (L-2))
+    (ng_cell p L 1 0 1 2 ha (by omega) hng hc1 hh1 h1)
+  obtain ⟨hp2, hc3, hh3⟩ := ng_1_0_3
+    (p 2) (carry p 3) (carry p (L-3))
+    (ng_cell p L 2 1 0 3 ha (by omega) hng hc2 hh2 h2)
+  obtain ⟨hp3, hc4, hh4⟩ := ng_0_0_0
+    (p 3) (carry p 4) (carry p (L-4))
+    (ng_cell p L 3 0 0 0 ha (by omega) hng hc3 hh3 h3)
+  exact ⟨hp0, hp1, hp2, hp3, hc1, hc2, hc3, hc4, hh1, hh2, hh3, hh4⟩
+
+private theorem same_canonical_columns
+    (n : Nat) (d e : Nat → Nat) (L : Nat)
+    (hd : Canonical n d L) (he : Canonical n e L) :
+    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by
+  have heq := value_injective d e L hd.2.1 he.2.1
+    (hd.2.2.2.trans he.2.2.2.symm)
+  intro i hi
+  have hm : L - 1 - i < L := by omega
+  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]
+
+private theorem actual_predecessor
+    (k W : Nat) (d : Nat → Nat)
+    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :
+    ∃ a : Nat → Nat, ∃ L : Nat,
+      Canonical (orbit 196 (k-1)) a L ∧
+      Admissible L (columnSum a L) ∧ 4 ≤ L ∧
+      nextWidth (columnSum a L) L = W ∧
+      ∀ i : Nat, i < W →
+        nextColumns (columnSum a L) L i = columnSum d W i := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)
+      (DecimalDigits.orbit_positive 196 (by decide) k)
+    have ha : Admissible L (columnSum a L) :=
+      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev
+    obtain ⟨f, hf, hcols⟩ :=
+      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)
+    have hcur : Canonical (step (orbit 196 k)) d W := hc
+    have hwidth : W = nextWidth (columnSum a L) L :=
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 k)) d W hcur).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)
+    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by
+      unfold nextWidth
+      split <;> omega
+    have hL : 4 ≤ L := by omega
+    subst W
+    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩
+    intro i hi
+    have heq := same_canonical_columns (step (orbit 196 k)) d f
+      (nextWidth (columnSum a L) L) hcur hf i hi
+    exact (hcols i hi).symm.trans heq.symm
+
+/-- The SAME immediate predecessor of an actual [5,2,3,0] row is nongrowing [2,11,1,0], with both true carry arrays. -/
+theorem actual196_five_two_three_zero_incoming_profile
+    (k W : Nat) (d : Nat → Nat)
+    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)
+    (h0 : columnSum d W 0 = 5) (h1 : columnSum d W 1 = 2)
+    (h2 : columnSum d W 2 = 3) (h3 : columnSum d W 3 = 0) :
+    ∃ a : Nat → Nat,
+      Canonical (orbit 196 (k-1)) a W ∧
+      Admissible W (columnSum a W) ∧
+      carry (columnSum a W) W = 0 ∧
+      nextWidth (columnSum a W) W = W ∧
+      (∀ i : Nat, i < W →
+        nextColumns (columnSum a W) W i = columnSum d W i) ∧
+      [(columnSum a W) 0, (columnSum a W) 1,
+        (columnSum a W) 2, (columnSum a W) 3] = [2, 11, 1, 0] ∧
+      [carry (columnSum a W) 0, carry (columnSum a W) 1,
+        carry (columnSum a W) 2, carry (columnSum a W) 3,
+        carry (columnSum a W) 4] = [0, 0, 1, 0, 0] ∧
+      [carry (columnSum a W) W, carry (columnSum a W) (W-1),
+        carry (columnSum a W) (W-2), carry (columnSum a W) (W-3),
+        carry (columnSum a W) (W-4)] = [0, 1, 0, 0, 0] := by
+  obtain ⟨a, L, hprev, ha, hL, hstep, he⟩ :=
+    actual_predecessor k W d hk hc hW
+  have ht0 : nextColumns (columnSum a L) L 0 = 5 :=
+    (he 0 (by omega)).trans h0
+  have ht1 : nextColumns (columnSum a L) L 1 = 2 :=
+    (he 1 (by omega)).trans h1
+  have ht2 : nextColumns (columnSum a L) L 2 = 3 :=
+    (he 2 (by omega)).trans h2
+  have ht3 : nextColumns (columnSum a L) L 3 = 0 :=
+    (he 3 (by omega)).trans h3
+  have hng : carry (columnSum a L) L = 0 := by
+    by_cases hz : carry (columnSum a L) L = 0
+    · exact hz
+    · have hb := carry_bounded (columnSum a L) L ha.2.2.1 L (Nat.le_refl L)
+      have hg : carry (columnSum a L) L = 1 := by omega
+      exact False.elim
+        (P196.Actual196NongrowthAdjacency.ZeroGapFiveTwoIncomingGrowth.growing_five_two_impossible
+          (columnSum a L) L ha (by omega) hg ht0 ht1)
+  obtain ⟨hp0, hp1, hp2, hp3, hl1, hl2, hl3, hl4, hh1, hh2, hh3, hh4⟩ :=
+    nongrowing_five_two_three_zero_profile
+      (columnSum a L) L ha hL hng ht0 ht1 ht2 ht3
+  have hwidth : L = W := by
+    simpa only [nextWidth, if_pos hng] using hstep
+  subst L
+  have hl0 : carry (columnSum a W) 0 = 0 := rfl
+  exact ⟨a, hprev, ha, hng, hstep, he,
+    by simp only [hp0, hp1, hp2, hp3],
+    by simp only [hl0, hl1, hl2, hl3, hl4],
+    by simp only [hng, hh1, hh2, hh3, hh4]⟩
+
+#check P196.Actual196NongrowthAdjacency.FiveTwoThreeZeroIncomingProfile.actual196_five_two_three_zero_incoming_profile
+#print axioms P196.Actual196NongrowthAdjacency.FiveTwoThreeZeroIncomingProfile.actual196_five_two_three_zero_incoming_profile
+
+end P196.Actual196NongrowthAdjacency.FiveTwoThreeZeroIncomingProfile
