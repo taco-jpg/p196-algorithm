@@ -1,25 +1,15 @@
-# CP107 — actual E15 next-column pullback
+# CP108 continuation
 
-P196/original196 remain UNRESOLVED. Parent CP106: adfe578317e3b94e4da19492b7c582134eb1ca29.
+P196/original196 remain UNRESOLVED.
 
-## Verified mathematics
+Six new modules passed qualified local Lean diagnostics: four root Z14 modules and two E6 profile modules. The root chain excludes the actual coefficient2/zero-carry corner, classifies the original Z14 branch into three correlated profiles, and transports these to exact next-column lists of11/21/20 vectors on the SAME actual rows17..22. E6 has seven correlated next-column vectors. Full statements, original runs, successful axiom reports, failed source history and actual objects are preserved.
 
-All four new modules in working/ have qualified local Lean passes. Original source, objects, complete logs, harness snapshots and per-theorem axiom lists are retained. Under original R5/LOW,N14,E15/Z9,width>=12,Q27[6]!=10,Q36[4]=15, the SAME-row pair (Q17[11],H17(12)) lies in:
-(0,1),(1,0),(1,1),(2,1),(3,0),(3,1),(5,0),(5,1),(6,0),(7,0),(7,1),(8,0).
-The actual endpoint is Terminal17EightNextActualCut.caps_phase20_low_fourteen_fifteen_z9_next_pairs. Unchanged sourcefae36/object0817b passed256.0797s after exact original dependency restorationba814405. Its four finite prefix equations are axiom-free; actual endpoints use the standard three axioms.
+Root Z14 adapter final source61233f30deb36de9d4e3458d2fd4262e9a8e300e passed5.080458494s. Host interruption1, concrete tactic failure2 and explicit unfinished-tactic interruption3 are retained. Attempt4 uses direct Nat inequalities; no successful prerequisite was rerun. Original object files survived the host recovery.
 
-With width>=13, Terminal16E15NextActualCut.caps_phase20_low_fourteen_fifteen_z9_thirteenth_constraints now gives E=Q16[12]<=17,E!=4,E!=13. E=9 forces Q16[11]=9,H16(13)=H17(12)=1. E in{0,2,11} forces H17(12)=1; E in{6,8,15,17} forces0. Source Q16[11]=9 forces E>=9. This is an actual SAME-row theorem, first PASS49.4544s, source35f74/object665515. The scalar helpers are separate verified modules with propext/Quot.sound only.
+The compiler distribution remains unauthenticated as a whole. These are QUALIFIED_LOCAL_PASS results, not official native adoption. No canonical source, cache ledger or accepted-count change occurs here.
 
-## Peer closure and correction
+Runtime: original Fresh4 catalog-only run51871281783 stopped at unchanged command1 with25 historical Git-read diagnostics; zero native work, no publication. Runtime owns the bounded child-Git-policy correction. Next8 three original new builds passed, zero replays; exact current-three inspector and Git diagnostic peers are closed. No duplicate original artifact acquisition.
 
-E6 depth13 and V17/ActualPrefixForward packets retain complete independent reviews and final metadata, with original pending metadata under history/pending-review. CP106's blanket zero-axiom label is corrected from unchanged logs: fourteen private V17 membership certificates use propext/Quot.sound; terminal_bound is axiom-free; partial_edge_forward uses propext only. Source statements and objects are unchanged.
+Continue the actual phase20 ten/zero neutral-nine refinement now reported by frontier: under the exact phase20 prefix ending10 and Q21[10]=0, H21(11)=1, and the original zero-high constraints imply Q22[10]=2. Its complete packet will be incorporated next. Semantic is reviewing E6, then this Z14 chain.
 
-## Runtime continuity
-
-Fresh4 successful4 evidence is permanently published at aee70df872af9e585ab32c504411d800b7466fde on research/494839-fresh4-evidence-51861046382. Root receipt369b5e47 binds exact209 paths and final ref. Catalog-only inert04595777 has closed final peer6b51a86; root ready/hash-only activation follows. No native proof will repeat.
-
-Next8 f1672fb9 produced three successful builds, then failed before any replay at the unchanged canonical Git changed-file boundary. Cause remains unestablished. Five old and three new successful objects must be reused. Runtime recovered the existing connector copy after host loss; original acquisition counts stay one each. Lost fee849 was never remotely saved and must not be reconstructed.
-
-## Continuing work
-
-Root composes guarded original N14 classification using the new E15 source constraints, frontier's actual E6 seven-profile result and existing Z14/seven proofs. Frontier is finishing the E6 packet and current three-object inspector. Semantic closes CP104/105 metadata and reviews new actual sources. Runtime owns original evidence and no-repeat native continuation. Saving this checkpoint does not end research.
+Do not repeat the previous5344/9012 or640-path censuses. Neither the complete R5 branch nor the original196 entry is resolved. New derivations must preserve identical rows, widths and physical carry positions.
