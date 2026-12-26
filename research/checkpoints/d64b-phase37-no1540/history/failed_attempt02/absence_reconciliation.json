@@ -1,0 +1,649 @@
+{
+  "schema": "p196-no1540-repair01-absent-ref-reconciliation-v1",
+  "status": "ABSENCE_CONFIRMED_NO_SUCCESSOR_MUTATION",
+  "owner": "/root/entry_construction",
+  "repository": "taco-jpg/p196-algorithm",
+  "branch": "research/d64b-phase37-no1540",
+  "candidate_commit": "f59d5fb703393277ffca0330fdd5f7ebdea95a6b",
+  "candidate_tree": "c4a665ce9e6e83d73ee256e95434e35ccfbf5a85",
+  "failed_parent": "3b3361bfda86792bbebc46239cee64b200a85dbf",
+  "root_independent_observation": {
+    "git_blob": "6c388854760dbfda27cd028b53d3e2c1f7fbcbcb",
+    "sha256": "794ba3167f5ea8417b6beb665d601879fdaa79f592e64beca1c4b281d140255e",
+    "bytes": 51750
+  },
+  "original_activation_receipt": {
+    "git_blob": "53e31422d391a0a53a32e59a90df7e74515e554e",
+    "sha256": "83fefdf38b92528656ab726c3afba365a084d074ecf3d64d4d7c5c4a47d65a9c",
+    "bytes": 18405
+  },
+  "original_failed_run_and_job": {
+    "run_id": 51915671925,
+    "job_id": 160510914340,
+    "status": "completed",
+    "conclusion": "failure"
+  },
+  "retained_retirement_workflow": {
+    "path": ".github/workflows/retire-consolidated-branches.yml",
+    "pin": {
+      "git_blob": "b7fe9b9ee8d8a5172df2b815610e3b80b46df347",
+      "sha256": "aa6d99e0acbb7f3507788cd1edd61534ab144132cd113897792723e99cfaeff2",
+      "bytes": 4740
+    },
+    "body": "name: Retire consolidated branch refs\n\non:\n  pull_request:\n    types: [closed]\n    branches: [main]\n  workflow_run:\n    workflows: ['**', '!Retire consolidated branch refs']\n    types: [completed]\n    branches-ignore:\n      - main\n      - consolidation/p196-single-branch-20261224\n  workflow_dispatch:\n    inputs:\n      pull_request:\n        description: Merged consolidation pull request number\n        required: true\n        type: number\n\npermissions:\n  contents: write\n  actions: read\n  pull-requests: read\n\nconcurrency:\n  group: p196-branch-retirement\n  queue: max\n  cancel-in-progress: false\n\njobs:\n  retire:\n    if: >-\n      github.repository == 'taco-jpg/p196-algorithm' &&\n      (github.event_name == 'workflow_dispatch' ||\n       (github.event_name == 'pull_request' &&\n        github.event.pull_request.merged == true &&\n        github.event.pull_request.head.repo.full_name == github.repository) ||\n       (github.event_name == 'workflow_run' &&\n        github.event.workflow_run.event == 'push' &&\n        github.event.workflow_run.status == 'completed' &&\n        github.event.workflow_run.repository.full_name == github.repository &&\n        github.event.workflow_run.head_repository.full_name == github.repository &&\n        github.event.workflow_run.head_branch != '' &&\n        github.event.workflow_run.head_branch != 'main' &&\n        github.event.workflow_run.head_branch != 'consolidation/p196-single-branch-20261224' &&\n        github.event.workflow_run.path != '.github/workflows/retire-consolidated-branches.yml'))\n    runs-on: ubuntu-latest\n    timeout-minutes: 45\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          ref: main\n          fetch-depth: 0\n          filter: blob:none\n      - name: Preserve late tips and retire unchanged branch refs\n        env:\n          GH_TOKEN: ${{ github.token }}\n          CONSOLIDATION_PR: ${{ (github.event_name == 'workflow_dispatch' && inputs.pull_request) || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'consolidation/p196-single-branch-20261224' && github.event.pull_request.number) || (github.event_name != 'workflow_dispatch' && 488) }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          evidence=\"$RUNNER_TEMP/branch-retirement\"\n          mkdir -p \"$evidence\"\n          for pass in 1 2 3 4 5 6; do\n            git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main\n            git merge --ff-only refs/remotes/origin/main\n            catchup=\"$evidence/catchup-$pass.json\"\n            if python3 -B tools/reconcile_consolidated_branches.py \\\n                --merged-pr \"$CONSOLIDATION_PR\" --apply --output \"$catchup\"; then\n              git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main\n              git merge --ff-only refs/remotes/origin/main\n              retirement=\"$evidence/retirement-$pass.json\"\n              if python3 -B tools/retire_consolidated_branches.py \\\n                  --receipt docs/history/branch-consolidation-2026-12-24.json \\\n                  --merged-pr \"$CONSOLIDATION_PR\" --apply --output \"$retirement\"; then\n                cp \"$retirement\" \"$evidence/final.json\"\n                exit 0\n              fi\n              python3 - \"$retirement\" <<'PY'\n          import json\n          import sys\n          result = json.load(open(sys.argv[1], encoding=\"utf-8\"))\n          safe = {\n              \"retained_main\", \"already_absent\", \"deleted\", \"skipped_changed_head\",\n              \"skipped_active_workflow\", \"skipped_main_moved\", \"skipped_unrecorded_branch\",\n              \"skipped_reappeared_branch\",\n          }\n          retry = (result.get(\"status\") == \"partial\" and\n                   all(row.get(\"status\") in safe for row in result.get(\"branches\", [])))\n          retry = retry or (result.get(\"status\") == \"refused\" and\n                            result.get(\"error\", \"\").startswith(\"Main moved\"))\n          sys.exit(0 if retry else 2)\n          PY\n            else\n              python3 - \"$catchup\" <<'PY'\n          import json\n          import sys\n          result = json.load(open(sys.argv[1], encoding=\"utf-8\"))\n          sys.exit(0 if result.get(\"safe_retry\") is True else 2)\n          PY\n            fi\n            if [ \"$pass\" -lt 6 ]; then\n              sleep 10\n            fi\n          done\n          echo \"Bounded cleanup finished with protected or newly moved refs remaining.\"\n          exit 2\n      - name: Preserve the exact retirement result\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: branch-retirement-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/branch-retirement/\n          if-no-files-found: error\n          retention-days: 30\n"
+  },
+  "retirement_qualification": "The retained workflow can preserve and retire completed non-main push branches. No exact retirement run or deletion receipt was fetched, so the specific cause of this branch absence remains unconfirmed.",
+  "owner_mutation_accounting": {
+    "original_branch_creation": 1,
+    "original_activation_retries": 0,
+    "successor_intents": 0,
+    "successor_ref_updates": 0,
+    "successor_ref_creations": 0,
+    "successor_uncertain_mutations": 0,
+    "owner_branch_deletions": 0
+  },
+  "checks": [
+    {
+      "name": "named ref definite404",
+      "pass": true
+    },
+    {
+      "name": "unencoded branch definite404",
+      "pass": true
+    },
+    {
+      "name": "exhausted exact branch search",
+      "pass": true
+    },
+    {
+      "name": "candidate push runs empty",
+      "pass": true
+    },
+    {
+      "name": "failed run exact terminal",
+      "pass": true
+    },
+    {
+      "name": "failed job exact terminal",
+      "pass": true
+    },
+    {
+      "name": "no successor owner state activation_intent_pin",
+      "pass": true
+    },
+    {
+      "name": "no successor owner state ref_update_state",
+      "pass": true
+    },
+    {
+      "name": "no successor owner state ref_creation_state",
+      "pass": true
+    },
+    {
+      "name": "no successor owner state activation_receipt_pin",
+      "pass": true
+    },
+    {
+      "name": "original activation exactly once",
+      "pass": true
+    },
+    {
+      "name": "retained retirement workflow identity",
+      "pass": true
+    }
+  ],
+  "raw": {
+    "named_ref": {
+      "status": "fulfilled",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/refs#get-a-reference\",\"status\":\"404\"}"
+          }
+        ],
+        "structuredContent": {
+          "error": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/refs#get-a-reference\",\"status\":\"404\"}",
+          "error_code": "NOT_FOUND",
+          "error_data": {
+            "message": "Not Found",
+            "documentation_url": "https://docs.github.com/rest/git/refs#get-a-reference",
+            "status": "404"
+          }
+        },
+        "isError": true
+      }
+    },
+    "unencoded_branch": {
+      "status": "fulfilled",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "GitHub API error 404: {\"message\":\"Branch not found\",\"documentation_url\":\"https://docs.github.com/rest/branches/branches#get-a-branch\",\"status\":\"404\"}"
+          }
+        ],
+        "structuredContent": {
+          "error": "GitHub API error 404: {\"message\":\"Branch not found\",\"documentation_url\":\"https://docs.github.com/rest/branches/branches#get-a-branch\",\"status\":\"404\"}",
+          "error_code": "NOT_FOUND",
+          "error_data": {
+            "message": "Branch not found",
+            "documentation_url": "https://docs.github.com/rest/branches/branches#get-a-branch",
+            "status": "404"
+          }
+        },
+        "isError": true
+      }
+    },
+    "branch_search": {
+      "status": "fulfilled",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "branches": [],
+          "cursor": null
+        },
+        "isError": false
+      }
+    },
+    "candidate_runs": {
+      "status": "fulfilled",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "workflow_runs": []
+        },
+        "isError": false
+      }
+    },
+    "failed_run": {
+      "status": "fulfilled",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "content": "{\"id\":51915671925,\"name\":\"D64b original Phase37 No182 and Phase40 No1540\",\"node_id\":\"WFR_kwLOVHvrqM8AAAAMFmpJdQ\",\"head_branch\":\"research/d64b-phase37-no1540\",\"head_sha\":\"3b3361bfda86792bbebc46239cee64b200a85dbf\",\"path\":\".github/workflows/research-d64b-phase37-no1540.yml\",\"display_title\":\"Add reviewed original First228 No182 and No1540 canonical gate\",\"run_number\":1,\"event\":\"push\",\"status\":\"completed\",\"conclusion\":\"failure\",\"workflow_id\":468897572,\"check_suite_id\":140333483576,\"check_suite_node_id\":\"CS_kwDOVHvrqM8AAAAgrIcGOA\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925\",\"html_url\":\"https://github.com/taco-jpg/p196-algorithm/actions/runs/51915671925\",\"pull_requests\":[],\"created_at\":\"2026-12-26T07:29:26Z\",\"updated_at\":\"2026-12-26T07:32:19Z\",\"actor\":{\"login\":\"sodium-qed\",\"id\":128518157,\"node_id\":\"U_kgDOB6kIDQ\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/128518157?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/sodium-qed\",\"html_url\":\"https://github.com/sodium-qed\",\"followers_url\":\"https://api.github.com/users/sodium-qed/followers\",\"following_url\":\"https://api.github.com/users/sodium-qed/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/sodium-qed/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/sodium-qed/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/sodium-qed/subscriptions\",\"organizations_url\":\"https://api.github.com/users/sodium-qed/orgs\",\"repos_url\":\"https://api.github.com/users/sodium-qed/repos\",\"events_url\":\"https://api.github.com/users/sodium-qed/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/sodium-qed/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"run_attempt\":1,\"referenced_workflows\":[],\"run_started_at\":\"2026-12-26T07:29:26Z\",\"triggering_actor\":{\"login\":\"sodium-qed\",\"id\":128518157,\"node_id\":\"U_kgDOB6kIDQ\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/128518157?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/sodium-qed\",\"html_url\":\"https://github.com/sodium-qed\",\"followers_url\":\"https://api.github.com/users/sodium-qed/followers\",\"following_url\":\"https://api.github.com/users/sodium-qed/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/sodium-qed/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/sodium-qed/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/sodium-qed/subscriptions\",\"organizations_url\":\"https://api.github.com/users/sodium-qed/orgs\",\"repos_url\":\"https://api.github.com/users/sodium-qed/repos\",\"events_url\":\"https://api.github.com/users/sodium-qed/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/sodium-qed/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"jobs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/jobs\",\"logs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/logs\",\"check_suite_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/check-suites/140333483576\",\"artifacts_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/artifacts\",\"cancel_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/cancel\",\"rerun_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/rerun\",\"previous_attempt_url\":null,\"workflow_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/workflows/468897572\",\"head_commit\":{\"id\":\"3b3361bfda86792bbebc46239cee64b200a85dbf\",\"tree_id\":\"1091226fd076218daef41fda694e4312c3e865c7\",\"message\":\"Add reviewed original First228 No182 and No1540 canonical gate\",\"timestamp\":\"2026-12-26T07:14:04Z\",\"author\":{\"name\":\"sodium-qed\",\"email\":\"128518157+sodium-qed@users.noreply.github.com\"},\"committer\":{\"name\":\"sodium-qed\",\"email\":\"128518157+sodium-qed@users.noreply.github.com\"}},\"repository\":{\"id\":1417407400,\"node_id\":\"R_kgDOVHvrqA\",\"name\":\"p196-algorithm\",\"full_name\":\"taco-jpg/p196-algorithm\",\"private\":false,\"owner\":{\"login\":\"taco-jpg\",\"id\":173271134,\"node_id\":\"U_kgDOClPoXg\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/173271134?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/taco-jpg\",\"html_url\":\"https://github.com/taco-jpg\",\"followers_url\":\"https://api.github.com/users/taco-jpg/followers\",\"following_url\":\"https://api.github.com/users/taco-jpg/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/taco-jpg/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/taco-jpg/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/taco-jpg/subscriptions\",\"organizations_url\":\"https://api.github.com/users/taco-jpg/orgs\",\"repos_url\":\"https://api.github.com/users/taco-jpg/repos\",\"events_url\":\"https://api.github.com/users/taco-jpg/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/taco-jpg/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/taco-jpg/p196-algorithm\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm\",\"forks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/forks\",\"keys_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/teams\",\"hooks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/hooks\",\"issue_events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/events\",\"assignees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/tags\",\"blobs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/languages\",\"stargazers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/stargazers\",\"contributors_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contributors\",\"subscribers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscribers\",\"subscription_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscription\",\"commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/merges\",\"archive_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/downloads\",\"issues_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/deployments\"},\"head_repository\":{\"id\":1417407400,\"node_id\":\"R_kgDOVHvrqA\",\"name\":\"p196-algorithm\",\"full_name\":\"taco-jpg/p196-algorithm\",\"private\":false,\"owner\":{\"login\":\"taco-jpg\",\"id\":173271134,\"node_id\":\"U_kgDOClPoXg\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/173271134?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/taco-jpg\",\"html_url\":\"https://github.com/taco-jpg\",\"followers_url\":\"https://api.github.com/users/taco-jpg/followers\",\"following_url\":\"https://api.github.com/users/taco-jpg/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/taco-jpg/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/taco-jpg/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/taco-jpg/subscriptions\",\"organizations_url\":\"https://api.github.com/users/taco-jpg/orgs\",\"repos_url\":\"https://api.github.com/users/taco-jpg/repos\",\"events_url\":\"https://api.github.com/users/taco-jpg/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/taco-jpg/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/taco-jpg/p196-algorithm\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm\",\"forks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/forks\",\"keys_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/teams\",\"hooks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/hooks\",\"issue_events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/events\",\"assignees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/tags\",\"blobs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/languages\",\"stargazers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/stargazers\",\"contributors_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contributors\",\"subscribers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscribers\",\"subscription_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscription\",\"commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/merges\",\"archive_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/downloads\",\"issues_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/deployments\"}}",
+          "title": "51915671925",
+          "modified_date": null,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925",
+          "display_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925",
+          "display_title": "51915671925",
+          "structuredContent": {
+            "title": "51915671925",
+            "content": "{\"id\":51915671925,\"name\":\"D64b original Phase37 No182 and Phase40 No1540\",\"node_id\":\"WFR_kwLOVHvrqM8AAAAMFmpJdQ\",\"head_branch\":\"research/d64b-phase37-no1540\",\"head_sha\":\"3b3361bfda86792bbebc46239cee64b200a85dbf\",\"path\":\".github/workflows/research-d64b-phase37-no1540.yml\",\"display_title\":\"Add reviewed original First228 No182 and No1540 canonical gate\",\"run_number\":1,\"event\":\"push\",\"status\":\"completed\",\"conclusion\":\"failure\",\"workflow_id\":468897572,\"check_suite_id\":140333483576,\"check_suite_node_id\":\"CS_kwDOVHvrqM8AAAAgrIcGOA\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925\",\"html_url\":\"https://github.com/taco-jpg/p196-algorithm/actions/runs/51915671925\",\"pull_requests\":[],\"created_at\":\"2026-12-26T07:29:26Z\",\"updated_at\":\"2026-12-26T07:32:19Z\",\"actor\":{\"login\":\"sodium-qed\",\"id\":128518157,\"node_id\":\"U_kgDOB6kIDQ\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/128518157?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/sodium-qed\",\"html_url\":\"https://github.com/sodium-qed\",\"followers_url\":\"https://api.github.com/users/sodium-qed/followers\",\"following_url\":\"https://api.github.com/users/sodium-qed/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/sodium-qed/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/sodium-qed/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/sodium-qed/subscriptions\",\"organizations_url\":\"https://api.github.com/users/sodium-qed/orgs\",\"repos_url\":\"https://api.github.com/users/sodium-qed/repos\",\"events_url\":\"https://api.github.com/users/sodium-qed/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/sodium-qed/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"run_attempt\":1,\"referenced_workflows\":[],\"run_started_at\":\"2026-12-26T07:29:26Z\",\"triggering_actor\":{\"login\":\"sodium-qed\",\"id\":128518157,\"node_id\":\"U_kgDOB6kIDQ\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/128518157?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/sodium-qed\",\"html_url\":\"https://github.com/sodium-qed\",\"followers_url\":\"https://api.github.com/users/sodium-qed/followers\",\"following_url\":\"https://api.github.com/users/sodium-qed/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/sodium-qed/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/sodium-qed/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/sodium-qed/subscriptions\",\"organizations_url\":\"https://api.github.com/users/sodium-qed/orgs\",\"repos_url\":\"https://api.github.com/users/sodium-qed/repos\",\"events_url\":\"https://api.github.com/users/sodium-qed/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/sodium-qed/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"jobs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/jobs\",\"logs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/logs\",\"check_suite_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/check-suites/140333483576\",\"artifacts_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/artifacts\",\"cancel_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/cancel\",\"rerun_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/rerun\",\"previous_attempt_url\":null,\"workflow_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/workflows/468897572\",\"head_commit\":{\"id\":\"3b3361bfda86792bbebc46239cee64b200a85dbf\",\"tree_id\":\"1091226fd076218daef41fda694e4312c3e865c7\",\"message\":\"Add reviewed original First228 No182 and No1540 canonical gate\",\"timestamp\":\"2026-12-26T07:14:04Z\",\"author\":{\"name\":\"sodium-qed\",\"email\":\"128518157+sodium-qed@users.noreply.github.com\"},\"committer\":{\"name\":\"sodium-qed\",\"email\":\"128518157+sodium-qed@users.noreply.github.com\"}},\"repository\":{\"id\":1417407400,\"node_id\":\"R_kgDOVHvrqA\",\"name\":\"p196-algorithm\",\"full_name\":\"taco-jpg/p196-algorithm\",\"private\":false,\"owner\":{\"login\":\"taco-jpg\",\"id\":173271134,\"node_id\":\"U_kgDOClPoXg\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/173271134?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/taco-jpg\",\"html_url\":\"https://github.com/taco-jpg\",\"followers_url\":\"https://api.github.com/users/taco-jpg/followers\",\"following_url\":\"https://api.github.com/users/taco-jpg/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/taco-jpg/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/taco-jpg/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/taco-jpg/subscriptions\",\"organizations_url\":\"https://api.github.com/users/taco-jpg/orgs\",\"repos_url\":\"https://api.github.com/users/taco-jpg/repos\",\"events_url\":\"https://api.github.com/users/taco-jpg/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/taco-jpg/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/taco-jpg/p196-algorithm\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm\",\"forks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/forks\",\"keys_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/teams\",\"hooks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/hooks\",\"issue_events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/events\",\"assignees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/tags\",\"blobs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/languages\",\"stargazers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/stargazers\",\"contributors_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contributors\",\"subscribers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscribers\",\"subscription_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscription\",\"commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/merges\",\"archive_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/downloads\",\"issues_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/deployments\"},\"head_repository\":{\"id\":1417407400,\"node_id\":\"R_kgDOVHvrqA\",\"name\":\"p196-algorithm\",\"full_name\":\"taco-jpg/p196-algorithm\",\"private\":false,\"owner\":{\"login\":\"taco-jpg\",\"id\":173271134,\"node_id\":\"U_kgDOClPoXg\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/173271134?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/taco-jpg\",\"html_url\":\"https://github.com/taco-jpg\",\"followers_url\":\"https://api.github.com/users/taco-jpg/followers\",\"following_url\":\"https://api.github.com/users/taco-jpg/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/taco-jpg/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/taco-jpg/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/taco-jpg/subscriptions\",\"organizations_url\":\"https://api.github.com/users/taco-jpg/orgs\",\"repos_url\":\"https://api.github.com/users/taco-jpg/repos\",\"events_url\":\"https://api.github.com/users/taco-jpg/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/taco-jpg/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/taco-jpg/p196-algorithm\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm\",\"forks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/forks\",\"keys_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/teams\",\"hooks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/hooks\",\"issue_events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/events\",\"assignees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/tags\",\"blobs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/languages\",\"stargazers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/stargazers\",\"contributors_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contributors\",\"subscribers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscribers\",\"subscription_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscription\",\"commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/merges\",\"archive_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/downloads\",\"issues_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/deployments\"}}",
+            "display_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925"
+          }
+        },
+        "isError": false
+      }
+    },
+    "failed_jobs": {
+      "status": "fulfilled",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "jobs": [
+            {
+              "id": 160510914340,
+              "name": "canonical",
+              "status": "completed",
+              "conclusion": "failure",
+              "run_id": 51915671925,
+              "logs_url": null,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1
+                },
+                {
+                  "name": "Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2
+                },
+                {
+                  "name": "Fetch exact integration and historical checkpoint parents",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3
+                },
+                {
+                  "name": "Verify exact integration inputs",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4
+                },
+                {
+                  "name": "Check repository organization",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5
+                },
+                {
+                  "name": "Install pinned toolchain manager",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6
+                },
+                {
+                  "name": "Restore canonical cache",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7
+                },
+                {
+                  "name": "Run unchanged canonical verifier",
+                  "status": "completed",
+                  "conclusion": "failure",
+                  "number": 8
+                },
+                {
+                  "name": "Collect actual evidence",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 9
+                },
+                {
+                  "name": "Preserve source-bound canonical evidence",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10
+                },
+                {
+                  "name": "Save exact canonical cache",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 11
+                },
+                {
+                  "name": "Post Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 22
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 23
+                }
+              ]
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  },
+  "parsed": {
+    "named_ref": {
+      "error": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/refs#get-a-reference\",\"status\":\"404\"}",
+      "error_code": "NOT_FOUND",
+      "error_data": {
+        "message": "Not Found",
+        "documentation_url": "https://docs.github.com/rest/git/refs#get-a-reference",
+        "status": "404"
+      }
+    },
+    "unencoded_branch": {
+      "error": "GitHub API error 404: {\"message\":\"Branch not found\",\"documentation_url\":\"https://docs.github.com/rest/branches/branches#get-a-branch\",\"status\":\"404\"}",
+      "error_code": "NOT_FOUND",
+      "error_data": {
+        "message": "Branch not found",
+        "documentation_url": "https://docs.github.com/rest/branches/branches#get-a-branch",
+        "status": "404"
+      }
+    },
+    "branch_search": {
+      "branches": [],
+      "cursor": null
+    },
+    "candidate_runs": {
+      "workflow_runs": []
+    },
+    "failed_run": {
+      "id": 51915671925,
+      "name": "D64b original Phase37 No182 and Phase40 No1540",
+      "node_id": "WFR_kwLOVHvrqM8AAAAMFmpJdQ",
+      "head_branch": "research/d64b-phase37-no1540",
+      "head_sha": "3b3361bfda86792bbebc46239cee64b200a85dbf",
+      "path": ".github/workflows/research-d64b-phase37-no1540.yml",
+      "display_title": "Add reviewed original First228 No182 and No1540 canonical gate",
+      "run_number": 1,
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "workflow_id": 468897572,
+      "check_suite_id": 140333483576,
+      "check_suite_node_id": "CS_kwDOVHvrqM8AAAAgrIcGOA",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/actions/runs/51915671925",
+      "pull_requests": [],
+      "created_at": "2026-12-26T07:29:26Z",
+      "updated_at": "2026-12-26T07:32:19Z",
+      "actor": {
+        "login": "sodium-qed",
+        "id": 128518157,
+        "node_id": "U_kgDOB6kIDQ",
+        "avatar_url": "https://avatars.githubusercontent.com/u/128518157?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/sodium-qed",
+        "html_url": "https://github.com/sodium-qed",
+        "followers_url": "https://api.github.com/users/sodium-qed/followers",
+        "following_url": "https://api.github.com/users/sodium-qed/following{/other_user}",
+        "gists_url": "https://api.github.com/users/sodium-qed/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/sodium-qed/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/sodium-qed/subscriptions",
+        "organizations_url": "https://api.github.com/users/sodium-qed/orgs",
+        "repos_url": "https://api.github.com/users/sodium-qed/repos",
+        "events_url": "https://api.github.com/users/sodium-qed/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/sodium-qed/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "run_attempt": 1,
+      "referenced_workflows": [],
+      "run_started_at": "2026-12-26T07:29:26Z",
+      "triggering_actor": {
+        "login": "sodium-qed",
+        "id": 128518157,
+        "node_id": "U_kgDOB6kIDQ",
+        "avatar_url": "https://avatars.githubusercontent.com/u/128518157?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/sodium-qed",
+        "html_url": "https://github.com/sodium-qed",
+        "followers_url": "https://api.github.com/users/sodium-qed/followers",
+        "following_url": "https://api.github.com/users/sodium-qed/following{/other_user}",
+        "gists_url": "https://api.github.com/users/sodium-qed/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/sodium-qed/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/sodium-qed/subscriptions",
+        "organizations_url": "https://api.github.com/users/sodium-qed/orgs",
+        "repos_url": "https://api.github.com/users/sodium-qed/repos",
+        "events_url": "https://api.github.com/users/sodium-qed/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/sodium-qed/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "jobs_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/jobs",
+      "logs_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/logs",
+      "check_suite_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/check-suites/140333483576",
+      "artifacts_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/artifacts",
+      "cancel_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/cancel",
+      "rerun_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51915671925/rerun",
+      "previous_attempt_url": null,
+      "workflow_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/workflows/468897572",
+      "head_commit": {
+        "id": "3b3361bfda86792bbebc46239cee64b200a85dbf",
+        "tree_id": "1091226fd076218daef41fda694e4312c3e865c7",
+        "message": "Add reviewed original First228 No182 and No1540 canonical gate",
+        "timestamp": "2026-12-26T07:14:04Z",
+        "author": {
+          "name": "sodium-qed",
+          "email": "128518157+sodium-qed@users.noreply.github.com"
+        },
+        "committer": {
+          "name": "sodium-qed",
+          "email": "128518157+sodium-qed@users.noreply.github.com"
+        }
+      },
+      "repository": {
+        "id": 1417407400,
+        "node_id": "R_kgDOVHvrqA",
+        "name": "p196-algorithm",
+        "full_name": "taco-jpg/p196-algorithm",
+        "private": false,
+        "owner": {
+          "login": "taco-jpg",
+          "id": 173271134,
+          "node_id": "U_kgDOClPoXg",
+          "avatar_url": "https://avatars.githubusercontent.com/u/173271134?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/taco-jpg",
+          "html_url": "https://github.com/taco-jpg",
+          "followers_url": "https://api.github.com/users/taco-jpg/followers",
+          "following_url": "https://api.github.com/users/taco-jpg/following{/other_user}",
+          "gists_url": "https://api.github.com/users/taco-jpg/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/taco-jpg/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/taco-jpg/subscriptions",
+          "organizations_url": "https://api.github.com/users/taco-jpg/orgs",
+          "repos_url": "https://api.github.com/users/taco-jpg/repos",
+          "events_url": "https://api.github.com/users/taco-jpg/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/taco-jpg/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/taco-jpg/p196-algorithm",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm",
+        "forks_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/forks",
+        "keys_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/teams",
+        "hooks_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/hooks",
+        "issue_events_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/events",
+        "assignees_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/tags",
+        "blobs_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/languages",
+        "stargazers_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/stargazers",
+        "contributors_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/contributors",
+        "subscribers_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/subscribers",
+        "subscription_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/subscription",
+        "commits_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/merges",
+        "archive_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/downloads",
+        "issues_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/labels{/name}",
+        "releases_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/deployments"
+      },
+      "head_repository": {
+        "id": 1417407400,
+        "node_id": "R_kgDOVHvrqA",
+        "name": "p196-algorithm",
+        "full_name": "taco-jpg/p196-algorithm",
+        "private": false,
+        "owner": {
+          "login": "taco-jpg",
+          "id": 173271134,
+          "node_id": "U_kgDOClPoXg",
+          "avatar_url": "https://avatars.githubusercontent.com/u/173271134?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/taco-jpg",
+          "html_url": "https://github.com/taco-jpg",
+          "followers_url": "https://api.github.com/users/taco-jpg/followers",
+          "following_url": "https://api.github.com/users/taco-jpg/following{/other_user}",
+          "gists_url": "https://api.github.com/users/taco-jpg/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/taco-jpg/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/taco-jpg/subscriptions",
+          "organizations_url": "https://api.github.com/users/taco-jpg/orgs",
+          "repos_url": "https://api.github.com/users/taco-jpg/repos",
+          "events_url": "https://api.github.com/users/taco-jpg/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/taco-jpg/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/taco-jpg/p196-algorithm",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm",
+        "forks_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/forks",
+        "keys_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/teams",
+        "hooks_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/hooks",
+        "issue_events_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/events",
+        "assignees_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/tags",
+        "blobs_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/languages",
+        "stargazers_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/stargazers",
+        "contributors_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/contributors",
+        "subscribers_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/subscribers",
+        "subscription_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/subscription",
+        "commits_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/merges",
+        "archive_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/downloads",
+        "issues_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/labels{/name}",
+        "releases_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/deployments"
+      }
+    },
+    "failed_jobs": {
+      "jobs": [
+        {
+          "id": 160510914340,
+          "name": "canonical",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 51915671925,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Fetch exact integration and historical checkpoint parents",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Verify exact integration inputs",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Check repository organization",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Install pinned toolchain manager",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Restore canonical cache",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Run unchanged canonical verifier",
+              "status": "completed",
+              "conclusion": "failure",
+              "number": 8
+            },
+            {
+              "name": "Collect actual evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Preserve source-bound canonical evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Save exact canonical cache",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "source_tree_workflow_changes": 0,
+  "compiler_invocations": 0,
+  "original_log_requests": 0,
+  "original_archive_reads": 0,
+  "validator_invocations": 0,
+  "activation_authorized": false,
+  "physical_status": "PENDING_OFFLINE"
+}
