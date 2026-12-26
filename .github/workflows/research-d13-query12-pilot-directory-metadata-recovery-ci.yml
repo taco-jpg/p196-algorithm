@@ -1,0 +1,71 @@
+name: research-d13-query12-pilot-directory-metadata-recovery-ci
+on:
+  push:
+    branches: [research/d13-query12-pilot-directory-metadata-recovery-ci]
+    paths:
+      - 'research/recovery/d13_query12_pilot_directory_metadata_recovery/**'
+      - '.github/workflows/research-d13-query12-pilot-directory-metadata-recovery-ci.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research/d13-query12-pilot-directory-metadata-recovery-ci
+  cancel-in-progress: false
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/d13-query12-pilot-directory-metadata-recovery-ci
+      P196_LANE: metadata
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/recovery/d13_query12_pilot_directory_metadata_recovery/
+            /.github/workflows/research-d13-query12-pilot-directory-metadata-recovery-ci.yml
+      - name: Verify frozen metadata-only recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('research/recovery/d13_query12_pilot_directory_metadata_recovery')
+          pins={"driver.py":{"blob":"e0446586776ef36d9d28e5aedf861e456ba99291","sha256":"573aa03575b7769d52ffad27892c125b58bb0449295c309429e19808c0098f52","bytes":5272},"recover_metadata.py":{"blob":"15a7bd4746e87b365aebad4792f36bfaf9e57f77","sha256":"8df3651b54338c4a0349f7ecc7100c3dcaac6040197ee598c4299ecf7b70346c","bytes":23986},"PLAN.json":{"blob":"eef9eb8f6362cb1c94aa2126f5ffd1a581fdfea2","sha256":"4a4a33baf90e02482a2d574a8fc4e81095f37548c88762e1d0a1d33a27492316","bytes":10331},"publish_lane.py":{"blob":"a9054136499350f94bf2b8631119fdf3148af72a","sha256":"315a1d3715cddc63b8086dcda62de496d6c82f141adf3e09bc8de774870c8588","bytes":3519}}
+          for name,pin in pins.items():
+              path=root/name
+              assert path.is_file() and not path.is_symlink()
+              raw=path.read_bytes()
+              assert len(raw)==pin['bytes'] and len(raw)<=8388608 and hashlib.sha256(raw).hexdigest()==pin['sha256']
+          PY
+      - name: Recover only the fixed small metadata artifact once
+        timeout-minutes: 21
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/recovery/d13_query12_pilot_directory_metadata_recovery/driver.py
+      - name: Publish exact recovered metadata with sparse-aware staging
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/recovery/d13_query12_pilot_directory_metadata_recovery/publish_lane.py
+      - name: Preserve first metadata response and original metadata files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-pilot-directory-metadata-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/research/Query12PilotDirectoryMetadataRecovery/${{ github.run_id }}_${{ github.run_attempt }}_metadata/
+            ${{ runner.temp }}/d13-query12-pilot-directory-metadata-recovery-metadata/
+          if-no-files-found: warn
+          retention-days: 30
