@@ -1,0 +1,642 @@
+#!/usr/bin/env python3
+"""Construct the new repair packet by data/text derivation; never execute subjects."""
+import copy
+import difflib
+import hashlib
+import json
+from pathlib import Path
+
+WORK = Path('/workspace/scratch/41adaf5a294f')
+BASE = WORK / 'cache_trace_elaboration_repair1_ops'
+OLD = WORK / 'cache_trace_completion_preparation/custody_completion_0002/candidate_packet'
+OUT = BASE / 'construction_0001'
+SOURCE_COMMIT = '55fad87143d7cd0fe4d85c64d5f539a6b3f41c70'
+API_COMMIT = 'fcbbb5e3ff3d5d94fd8e0a880ebb896e05914b0a'
+DONOR_COMMIT = '541787689f498659ccad891c61a189a95e0f5f2e'
+DONOR_REVIEW_COMMIT = 'e4e75062621ebfaaf3dae6db9c78d7530e7bb7b1'
+LANE = 'reproduction/actual196_native_acceptance_cache_trace_41ada'
+OLD_PREFIX = LANE + '/hosted_first_compile'
+PREFIX = LANE + '/elaboration_repair1_compile'
+SOURCE_PREFIX = LANE + '/source_elaboration_repair_0001'
+OLD_REL = 'native_acceptance_cache_trace/first_compile'
+REL = 'native_acceptance_cache_trace/elaboration_repair1_compile'
+OLD_STAGE = '/tmp/p196_native_acceptance_cache_trace_first_compile_staging'
+STAGE = '/tmp/p196_native_acceptance_cache_trace_elaboration_repair1_compile_staging'
+OLD_PROTOCOL = 'p196-native-acceptance-cache-trace-owned-original-stage-stdout-v1'
+PROTOCOL = 'p196-native-acceptance-cache-trace-elaboration-repair1-owned-original-stage-stdout-v1'
+OLD_RESULT_SCHEMA = 'p196-native-acceptance-cache-trace-owned-original-stage-stdout-decoding-v1'
+RESULT_SCHEMA = 'p196-native-acceptance-cache-trace-elaboration-repair1-owned-original-stage-stdout-decoding-v1'
+OLD_FUNCTION = 'decodeNativeAcceptanceCacheTraceOwnedCompileDiagnostics'
+FUNCTION = 'decodeNativeAcceptanceCacheTraceElaborationRepair1OwnedCompileDiagnostics'
+OPS_STATUS = 'PASS_NATIVE_ACCEPTANCE_CACHE_TRACE_ELABORATION_REPAIR1_COMPILE_PACKET'
+COMPILE_STATUS = 'PASS_NATIVE_ACCEPTANCE_CACHE_TRACE_ELABORATION_REPAIR1_COMPILE_SOURCE'
+DECODER_STATUS = 'PASS_NATIVE_ACCEPTANCE_CACHE_TRACE_ELABORATION_REPAIR1_OWNED_COMPILE_STDOUT_DECODER_SOURCE'
+BRANCH = 'research/41ada-native-acceptance-cache-trace-elaboration-repair1-compile'
+WORKFLOW_PATH = '.github/workflows/research-41ada-native-acceptance-cache-trace-elaboration-repair1-compile.yml'
+
+def need(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+def pin(raw):
+    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+            'git_blob': hashlib.sha1(('blob ' + str(len(raw)) + '\0').encode() + raw).hexdigest()}
+
+def encode(value):
+    return (json.dumps(value, indent=2, ensure_ascii=False) + '\n').encode()
+
+def write_new(path, raw):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('xb') as f:
+        f.write(raw)
+
+need(not OUT.exists(), 'New construction output already exists; preserve it')
+old = {str(p.relative_to(OLD)): p.read_bytes() for p in OLD.rglob('*') if p.is_file()}
+need(len(old) == 108, 'Exact accepted local donor packet')
+candidate = dict(old)
+changes = {}
+program_names = [r['path'] for r in json.loads(old['derivation.json'])['programs']]
+
+def get(name):
+    return json.loads(candidate[name])
+
+def put(name, value):
+    candidate[name] = encode(value)
+
+def descriptor(name):
+    q = pin(candidate[name])
+    return {'path': name, 'sha256': q['sha256'], 'bytes': q['bytes']}
+
+def mapped(value):
+    if isinstance(value, str):
+        return value.replace(OLD_PREFIX, PREFIX).replace(OLD_REL, REL).replace(OLD_STAGE, STAGE)
+    if isinstance(value, list):
+        return [mapped(x) for x in value]
+    if isinstance(value, dict):
+        return {k: mapped(v) for k, v in value.items()}
+    return value
+
+def replace_text(name, before_text, after_text, expected_count=None):
+    before = candidate[name]
+    a, b = before_text.encode(), after_text.encode()
+    positions = []
+    start = 0
+    while True:
+        found = before.find(a, start)
+        if found < 0:
+            break
+        positions.append(found)
+        start = found + len(a)
+    need(a and positions and a != b, 'Nonempty exact new text operation: ' + name)
+    if expected_count is not None:
+        need(len(positions) == expected_count, 'Exact occurrence count: ' + name + '/' + before_text[:70])
+    after = before
+    for offset in reversed(positions):
+        after = after[:offset] + b + after[offset + len(a):]
+    after_positions = [offset + i * (len(b) - len(a)) for i, offset in enumerate(positions)]
+    inverse = after
+    for offset in reversed(after_positions):
+        need(inverse[offset:offset + len(b)] == b, 'Exact inverse selector')
+        inverse = inverse[:offset] + a + inverse[offset + len(b):]
+    need(inverse == before, 'Exact one-operation inverse')
+    changes.setdefault(name, []).append({'kind': 'literal_replace_at_recorded_offsets',
+        'offset_unit': 'UTF8_bytes', 'from': before_text, 'to': after_text,
+        'count': len(positions), 'before_offsets': positions, 'after_offsets': after_positions,
+        'before': pin(before), 'after': pin(after), 'exact_inverse': True})
+    candidate[name] = after
+
+def optional_replace(name, before, after):
+    if before.encode() in candidate[name]:
+        replace_text(name, before, after)
+
+inputs = {p.name: p.read_bytes() for p in (BASE / 'inputs/raw').iterdir() if p.is_file()}
+source = pin(inputs['NativeAcceptanceCacheTrace.lean.txt'])
+api = pin(inputs['source_api_review.json'])
+source_request = json.loads(inputs['source_review_request.json'])
+source_manifest = json.loads(inputs['source_manifest.json'])
+source_api = json.loads(inputs['source_api_review.json'])
+failure = json.loads(inputs['original_failure_binding.json'])
+old_plan = json.loads(old['plan.json'])
+old_binding = json.loads(old['dependency_binding.json'])
+old_contracts = json.loads(old['acceptance_contracts.json'])
+peer_dir = WORK / 'cache_trace_complete_peer_review/publication_binding_0002'
+parent_ops = (peer_dir / 'independent_hosted_review.json').read_bytes()
+parent_decoder = (peer_dir / 'independent_owned_decoder_review.json').read_bytes()
+need(source['bytes'] == 19540 and source['sha256'] == source_api['source_sha256'], 'Exact new material source')
+need(source_api['status'] == 'PASS_NATIVE_ACCEPTANCE_CACHE_TRACE_ELABORATION_REPAIR1_SOURCE_API'
+     and source_api['reviewed_commit'] == SOURCE_COMMIT, 'Accepted current Root source/API')
+
+# Current source and API files; exact pre-API source records remain references.
+candidate['compile_source/NativeAcceptanceCacheTrace.lean.txt'] = inputs['NativeAcceptanceCacheTrace.lean.txt']
+candidate['compile_source/independent_source_API_review.json'] = inputs['source_api_review.json']
+candidate['reference/repair1_source_API.json'] = inputs['source_api_review.json']
+candidate['reference/repair1_source_request.json'] = inputs['source_review_request.json']
+candidate['reference/repair1_source_manifest.json'] = inputs['source_manifest.json']
+for name in ['endpoint_plan.json', 'endpoint_statements.json', 'import_inventory.json',
+             'proof_api_evidence.json', 'exact_derivation.json', 'original_failure_binding.json', 'resource_contract.json']:
+    candidate['reference/repair1_source/' + name] = inputs[name]
+candidate['reference/accepted_recipe_operations_review.json'] = parent_ops
+candidate['owned_decoder/accepted_parent_review.json'] = parent_decoder
+candidate['compile_source/harness/import_inventory.json'] = inputs['import_inventory.json']
+
+endpoint = json.loads(inputs['endpoint_plan.json'])
+endpoint['source_api_review_sha256'] = api['sha256']
+endpoint['source_api_review_pending'] = False
+endpoint['source_API_commit'] = API_COMMIT
+endpoint['source_preparation_endpoint_plan'] = {'commit': SOURCE_COMMIT,
+    'path': SOURCE_PREFIX + '/endpoint_plan.json', **pin(inputs['endpoint_plan.json'])}
+endpoint['historical_origin_fields'] = ['original_endpoint_plan']
+put('compile_source/harness/endpoint_plan.json', endpoint)
+
+inventory_rows = [{'path': r['path'], **{k: r[k] for k in ['bytes', 'sha256', 'git_blob']}}
+                  for r in source_manifest['files']]
+inventory_rows.append({'path': 'source_manifest.json', **pin(inputs['source_manifest.json'])})
+need(len(inventory_rows) == len({r['path'] for r in inventory_rows}) == 82, 'Exact reviewed preparation inventory size')
+put('history/parent_source_inventory.json', {'schema': 'p196-source-preparation-exact-published-inventory-v1',
+    'commit': SOURCE_COMMIT, 'prefix': SOURCE_PREFIX, 'files': sorted(inventory_rows, key=lambda r: r['path']),
+    'source_only': True, 'scope': 'The original 82-file repaired source publication; 11 later companion records remain inherited separately'})
+
+# Keep 68 import paths and their complete original locator dictionaries exact.
+requirements = mapped(json.loads(old['requirements.json']))
+requirements['compile_preparation_commit'] = SOURCE_COMMIT
+requirements['source_API_commit'] = API_COMMIT
+requirements['accepted_operations_recipe_commit'] = DONOR_COMMIT
+requirements['historical_target_metadata_scope'] = 'Existing imported-pair provenance remains historical; current source/API is repaired target'
+review_payload_replacements = [
+    ('c3a6c9caa3b209788e41fd34bd1ce19e72864eb2f3be0449fd862f91b29c12d9', api, API_COMMIT,
+     'EXACT_CURRENT_ELABORATION_REPAIR1_ROOT_SOURCE_API'),
+    ('3f11a54b3635f1601b15aebdceceeb73025b481a42bbd37e98ed73e2ab95dee5', pin(parent_ops), DONOR_REVIEW_COMMIT,
+     'EXACT_ACCEPTED_541787_OPERATIONS_SOURCE_REVIEW')]
+for old_sha, new_pin, commit, origin in review_payload_replacements:
+    locator = requirements['contents'].pop(old_sha)
+    locator.update(bytes=new_pin['bytes'], sha256=new_pin['sha256'], blob=new_pin['git_blob'], commit=commit, origin=origin)
+    requirements['contents'][new_pin['sha256']] = locator
+    targets = [r for r in requirements['destinations'] if r['sha256'] == old_sha]
+    need(len(targets) == 1, 'Only one destination for each current review body')
+    targets[0].update(bytes=new_pin['bytes'], sha256=new_pin['sha256'], content_key=new_pin['sha256'])
+requirements['required_bytes'] = sum(r['bytes'] for r in requirements['destinations'])
+requirements['unique_bytes'] = sum(r['bytes'] for r in requirements['contents'].values())
+need(len(requirements['destinations']) == len(requirements['contents']) == 90, 'Retained 90-path restoration scope')
+put('requirements.json', requirements)
+
+checkout_preparation = json.loads((BASE / 'checkout_tree_preparation.json').read_bytes())
+checkout_receipt = json.loads((BASE / 'provider_receipts/checkout_tree_create.json').read_bytes())
+need(checkout_receipt.get('isError') is False and checkout_receipt['structuredContent']['sha'] == checkout_preparation['computed_tree'],
+     'Exact current checkout tree has actual Git custody')
+checkout = get('checkout_payload_index.json')
+checkout.update(origin_requirements=pin(candidate['requirements.json']), git_tree=checkout_preparation['computed_tree'],
+    entries=checkout_preparation['entries'], entry_count=60, total_payload_bytes=checkout_preparation['bytes'],
+    maximum_payload_bytes=checkout_preparation['maximum_bytes'])
+put('checkout_payload_index.json', checkout)
+for row in checkout_preparation['removed_payloads']:
+    candidate.pop('checkout_payloads/' + row['sha256'])
+candidate['checkout_payloads/' + api['sha256']] = inputs['source_api_review.json']
+candidate['checkout_payloads/' + pin(parent_ops)['sha256']] = parent_ops
+
+execution_inputs = mapped(get('compile_source/harness/execution_inputs.json'))
+execution_inputs.update(source_sha256=source['sha256'], source_bytes=source['bytes'],
+    import_inventory_sha256=pin(candidate['compile_source/harness/import_inventory.json'])['sha256'],
+    requirements_sha256=pin(candidate['requirements.json'])['sha256'],
+    protected_files=[{k: r[k] for k in ['path', 'sha256', 'bytes']} for r in requirements['destinations']])
+put('compile_source/harness/execution_inputs.json', execution_inputs)
+
+binding = get('dependency_binding.json')
+binding.update(source_commit=SOURCE_COMMIT, source=source, source_API_commit=API_COMMIT,
+               source_API=descriptor('reference/repair1_source_API.json'))
+binding['historical_target'] = {'source_preparation_commit': old_binding['source_commit'],
+    'source_API_commit': old_binding['source_API_commit'], 'source': old_binding['source'],
+    'source_API': old_binding['source_API'], 'failed_activation_commit': failure['source_commit'],
+    'role': 'Prior target source and source/API identities inside retained accepted-import records; never current target descriptors'}
+binding['source_preparation_API_inputs'] = {key + '_sha256': descriptor('reference/repair1_source/' + source_request[key]['path'])
+    for key in ['endpoint_plan', 'endpoint_statements', 'import_inventory', 'proof_api_evidence',
+                'exact_derivation', 'original_failure_binding', 'resource_contract']}
+binding['closed_first_compile_failure'] = descriptor('reference/repair1_source/original_failure_binding.json')
+binding['historical_target_field_roles'] = {
+    'current_binding': 'Current accepted import set; target source and source/API fields are historical',
+    'current_binding_review': 'Accepted review of that immutable import binding; target fields are historical',
+    'current_inventory': 'Exact accepted 34-row import inventory; old target metadata is not a current source selector',
+    'prepared_imports': 'Exact unchanged physical import locator dictionary, not current repaired target metadata'}
+put('dependency_binding.json', binding)
+
+contracts = get('acceptance_contracts.json')
+contracts['source_API'] = {'file': descriptor('reference/repair1_source_API.json'), 'commit': API_COMMIT,
+    'required': {**source_request['required_fixed_values'], 'reviewed_commit': SOURCE_COMMIT, 'source_commit': SOURCE_COMMIT}}
+contracts['current_binding']['target_field_scope'] = 'HISTORICAL_PRIOR_SOURCE; accepted import pairs remain current'
+contracts['current_binding_review']['target_field_scope'] = 'HISTORICAL_PRIOR_SOURCE; accepted import review remains retained'
+contracts['closed_first_compile_failure'] = {'file': descriptor('reference/repair1_source/original_failure_binding.json'),
+    'source_commit': SOURCE_COMMIT, 'required': failure, 'scope': 'Closed prior failure metadata adopted from the accepted repair source/API'}
+put('acceptance_contracts.json', contracts)
+
+# Only literal path/identity substitutions plus the narrow target-history guard block.
+guard = 'require_actual_dependencies.py'
+guard_text = candidate[guard].decode()
+guard_begin = guard_text.index('    documents = {}\n')
+guard_end = guard_text.index('    original = json.loads(read(package, binding[\'historical_inventory\']))', guard_begin)
+replace_text(guard, guard_text[guard_begin:guard_end], (BASE / 'metadata/repair1_source_binding_block.py.txt').read_text(), 1)
+replace_text(guard, 'Read only: bind the exact current CacheTrace imports and historical source/API before restoration.',
+             'Read only: bind the repaired CacheTrace source/API, retained imports and closed failure before restoration.', 1)
+replace_text(guard, "'Only the exact current CacheTrace first-compile scope'", "'Only the exact CacheTrace elaboration repair1 first-new-source compile scope'", 1)
+for name in program_names:
+    for a, b in [(OLD_PREFIX, PREFIX), (OLD_REL, REL), (OLD_STAGE, STAGE)]:
+        optional_replace(name, a, b)
+for name in ['print_retained_diagnostics.py', 'owned_decoder/decode_owned_original.js']:
+    replace_text(name, OLD_PROTOCOL, PROTOCOL, 1)
+replace_text('owned_decoder/decode_owned_original.js', OLD_RESULT_SCHEMA, RESULT_SCHEMA, 1)
+replace_text('owned_decoder/decode_owned_original.js', OLD_FUNCTION, FUNCTION, 1)
+workflow = 'workflow.yml.draft'
+replace_text(workflow, 'First strict compilation of the unchanged NativeAcceptanceCacheTrace source',
+             'First strict compilation of the two-site repaired NativeAcceptanceCacheTrace source', 1)
+replace_text(workflow, 'research/41ada-native-acceptance-cache-trace-first-compile', BRANCH, 1)
+replace_text(workflow, 'research-41ada-native-acceptance-cache-trace-first-compile',
+             'research-41ada-native-acceptance-cache-trace-elaboration-repair1-compile')
+replace_text(workflow, 'p196-native-acceptance-cache-trace-first-compile-',
+             'p196-native-acceptance-cache-trace-elaboration-repair1-compile-', 1)
+
+harness = 'compile_source/harness/compile_new_module.py'
+replace_text(harness, old_plan['execution_inputs_sha256'], pin(candidate['compile_source/harness/execution_inputs.json'])['sha256'], 1)
+replace_text(harness, 'target.stat().st_size!=19414', 'target.stat().st_size!=19540', 1)
+replace_text(guard, "endpoint_plan['source_bytes'] == 19414", "endpoint_plan['source_bytes'] == 19540", 1)
+
+contract = get('compile_source/first_compile_contract.json')
+contract.update(source_boundary_commit=SOURCE_COMMIT, source_sha256=source['sha256'], source_bytes=source['bytes'],
+    source_review_sha256=api['sha256'], source_review_status=source_api['status'],
+    harness_sha256=pin(candidate[harness])['sha256'],
+    execution_inputs_sha256=pin(candidate['compile_source/harness/execution_inputs.json'])['sha256'],
+    inventory_sha256=pin(candidate['compile_source/harness/import_inventory.json'])['sha256'],
+    endpoint_plan_sha256=pin(candidate['compile_source/harness/endpoint_plan.json'])['sha256'],
+    requirements_sha256=pin(candidate['requirements.json'])['sha256'])
+contract['attempt_scope'] = 'FIRST_COMPILE_OF_DISTINCT_TWO_SITE_REPAIRED_SOURCE_NOT_REPLAY'
+contract['closed_prior_failure_binding'] = descriptor('reference/repair1_source/original_failure_binding.json')
+put('compile_source/first_compile_contract.json', contract)
+installer = 'install_new_source.py'
+for a, b in [(old_plan['compile_contract_sha256'], pin(candidate['compile_source/first_compile_contract.json'])['sha256']),
+             (old_plan['compile_preparation_commit'], SOURCE_COMMIT),
+             (old_plan['source_api_review_sha256'], api['sha256']), (old_plan['source_sha256'], source['sha256'])]:
+    replace_text(installer, a, b, 1)
+
+restorer = 'restore_inputs.py'
+replace_text(restorer, old_plan['requirements_sha256'], pin(candidate['requirements.json'])['sha256'], 2)
+replace_text(restorer, old_plan['checkout_payload_index_sha256'], pin(candidate['checkout_payload_index.json'])['sha256'], 1)
+replace_text(restorer, 'CHECKOUT_INDEX_BYTES = 11369', 'CHECKOUT_INDEX_BYTES = ' + str(len(candidate['checkout_payload_index.json'])), 1)
+replace_text(restorer, old_plan['checkout_payload_tree'], checkout['git_tree'], 1)
+
+coordinator = 'run_first_compile.py'
+replace_text(coordinator, "review['source_bytes'] == 19414", "review['source_bytes'] == 19540", 1)
+replace_text(coordinator, "plan['source_sha256'], 19414", "plan['source_sha256'], 19540", 2)
+replace_text(coordinator, "len(parent_inventory['files']) == 37", "len(parent_inventory['files']) == 82", 1)
+replace_text(coordinator, 'All 37 unchanged reviewed CacheTrace source-preparation files',
+             'All 82 exact reviewed CacheTrace elaboration repair1 source-preparation files', 1)
+replace_text(coordinator, 'One reviewed hosted first compile; official verification remains a separate task.',
+             'One reviewed hosted first compile of the repaired source; official verification remains separate.', 1)
+
+transport = mapped(get('checkout_transport_contract.json'))
+transport.update(status='SOURCE_ONLY_REPAIR1_PREPARATION', accepted_donor_commit=DONOR_COMMIT,
+    accepted_donor_review=pin(parent_ops), requirements=pin(candidate['requirements.json']),
+    source_API_commit=API_COMMIT)
+transport['checkout'] = {'git_tree': checkout['git_tree'], 'index': pin(candidate['checkout_payload_index.json']),
+    'unique_payloads': 60, 'total_bytes': checkout['total_payload_bytes'],
+    'maximum_bytes': checkout['maximum_payload_bytes']}
+transport['historical_target_metadata_scope'] = binding['historical_target_field_roles']
+put('checkout_transport_contract.json', transport)
+
+export = mapped(get('stdout_export_contract.json'))
+export.update(protocol=PROTOCOL, producer={'path': 'print_retained_diagnostics.py', **pin(candidate['print_retained_diagnostics.py'])})
+put('stdout_export_contract.json', export)
+
+old_manifest = json.loads(old['source_manifest.json'])
+remote_rows = [r for r in old_manifest['files'] if r['path'] not in old]
+need(len(remote_rows) == 39 and all(r['path'].startswith('checkout_payloads/') for r in remote_rows),
+     'Only 39 existing exact published checkout bodies remain nonlocal')
+remote_paths = sorted(r['path'] for r in remote_rows)
+readiness = {
+    'schema': 'p196-native-acceptance-cache-trace-offline-readiness-v1',
+    'status': 'COMPLETE_REPAIR1_SOURCE_PREPARATION_NEW_PEER_AND_ROOT_ADOPTION_PENDING',
+    'preparation_complete': True, 'missing_required_raw_inputs': [],
+    'independent_operations_review': None, 'independent_decoder_review': None,
+    'provider_hold': False, 'publication_commit': None, 'execution_authorized': False,
+    'source_subject': {'commit': SOURCE_COMMIT, **source},
+    'source_API': {'commit': API_COMMIT, **api},
+    'closed_prior_failure': descriptor('reference/repair1_source/original_failure_binding.json'),
+    'checkout_tree_actual': checkout['git_tree'], 'checkout_payload_count': 60,
+    'locally_absent_exact_published_paths': remote_paths,
+    'exact_nonlocal_custody': 'All 39 immutable bodies are inherited from accepted 541787 and present in actual checkout tree',
+    'remaining_preparation_gates': [],
+    'remaining_activation_gates': [
+        'Exact final repair1 source-package commit and immutable tree readback',
+        'New independent repair1 operations and matching owned-decoder source reviews',
+        'Root adoption, exact actual dispatch bindings and a distinct durable reservation'],
+    'source_preparation_only': True, 'target_compiled': False,
+    'actual_compile_receipt': None, 'actual_object': None,
+    'prior_failure_intake_closed': True, 'prior_failure_reopened': False,
+    'P196': 'UNRESOLVED'}
+put('readiness_contract.json', readiness)
+
+digest_paths = {
+    'plan_sha256': 'plan.json', 'coordinator_sha256': coordinator,
+    'source_manifest_sha256': 'source_manifest.json', 'restorer_sha256': restorer,
+    'installer_sha256': installer, 'requirements_sha256': 'requirements.json',
+    'harness_sha256': harness, 'execution_inputs_sha256': 'compile_source/harness/execution_inputs.json',
+    'workflow_sha256': workflow, 'dependency_guard_sha256': guard,
+    'dependency_binding_sha256': 'dependency_binding.json',
+    'compile_contract_sha256': 'compile_source/first_compile_contract.json',
+    'acceptance_contracts_sha256': 'acceptance_contracts.json',
+    'source_api_review_sha256': 'compile_source/independent_source_API_review.json',
+    'endpoint_plan_sha256': 'compile_source/harness/endpoint_plan.json',
+    'inventory_sha256': 'compile_source/harness/import_inventory.json',
+    'checkout_payload_index_sha256': 'checkout_payload_index.json',
+    'checkout_transport_contract_sha256': 'checkout_transport_contract.json',
+    'readiness_contract_sha256': 'readiness_contract.json',
+    'stdout_export_contract_sha256': 'stdout_export_contract.json'}
+need(len(digest_paths) == 20, 'Exact dispatch identity count')
+plan = mapped(old_plan)
+plan.update(status='SOURCE_ONLY_TWO_SITE_ELABORATION_REPAIR1_COMPILE_PREPARATION',
+    preparation_complete=True, missing_required_raw_inputs=[], branch=BRANCH, workflow_path=WORKFLOW_PATH,
+    parent_source_prefix=SOURCE_PREFIX, compile_preparation_commit=SOURCE_COMMIT,
+    parent_source_inventory_sha256=pin(candidate['history/parent_source_inventory.json'])['sha256'],
+    parent_source_files=82, source_sha256=source['sha256'], source_bytes=source['bytes'],
+    source_git_blob=source['git_blob'], source_API_commit=API_COMMIT,
+    source_preparation_review_sha256=api['sha256'],
+    required_review_status=OPS_STATUS, required_compile_status=COMPILE_STATUS,
+    accepted_operations_recipe_commit=DONOR_COMMIT, accepted_operations_recipe_review=pin(parent_ops),
+    accepted_operations_review_publication_commit=DONOR_REVIEW_COMMIT,
+    checkout_payload_tree=checkout['git_tree'], checkout_payload_count=60,
+    checkout_payload_bytes=checkout['total_payload_bytes'], checkout_maximum_payload_bytes=checkout['maximum_payload_bytes'])
+for field, path in digest_paths.items():
+    if field not in ['plan_sha256', 'coordinator_sha256', 'source_manifest_sha256']:
+        plan[field] = pin(candidate[path])['sha256']
+plan['compile_source_files'] = [{'path': row['path'],
+    'sha256': pin(candidate['compile_source/' + row['path']])['sha256'],
+    'bytes': len(candidate['compile_source/' + row['path']])} for row in old_plan['compile_source_files']]
+plan['stdout_diagnostic'].update(schema=PROTOCOL, sha256=pin(candidate['print_retained_diagnostics.py'])['sha256'])
+plan['attempt_scope'] = 'FIRST_COMPILE_OF_DISTINCT_TWO_SITE_REPAIRED_SOURCE_NOT_REPLAY'
+plan['closed_prior_failure_binding'] = descriptor('reference/repair1_source/original_failure_binding.json')
+plan['historical_target_field_roles'] = binding['historical_target_field_roles']
+plan['resource_scope'] = 'This distinct first attempt remains fixed at 60 seconds; inherited helper maximum is not an increased attempt budget'
+plan['preserved_prior_reviews'] = {'operations': pin(parent_ops), 'decoder': pin(parent_decoder),
+    'publication_commit': DONOR_REVIEW_COMMIT, 'replayed': False,
+    'old_author_1818_plus_12': 'retained', 'old_peer_3862': 'retained', 'old_Root_52': 'retained',
+    'accepted_complete_peer_812_plus_431': 'retained', 'repair_source_API_178': 'retained, not replayed'}
+put('plan.json', plan)
+replace_text(coordinator, old_plan['source_manifest_sha256'] if 'source_manifest_sha256' in old_plan else
+             pin(old['plan.json'])['sha256'], pin(candidate['plan.json'])['sha256'], 1)
+
+# New direct derivations start from accepted 541787 bodies, not from old chains.
+derivation_rows = []
+for name in program_names:
+    records = changes.get(name, [])
+    need(records and records[0]['before'] == pin(old[name]) and records[-1]['after'] == pin(candidate[name]),
+         'Direct accepted-parent delta endpoints: ' + name)
+    dpath = 'derivations/' + name + '.json'
+    record = {
+        'schema': 'p196-cache-trace-elaboration-repair1-exact-source-delta-v1',
+        'status': 'NEW_SOURCE_TEXT_ONLY_DELTA_NOT_EXECUTED',
+        'parent_commit': DONOR_COMMIT, 'parent_path': OLD_PREFIX + '/' + name,
+        'path': name, 'parent': pin(old[name]), 'derived': pin(candidate[name]),
+        'parent_raw_history_path': 'history/accepted_first_compile/' + name,
+        'prior_derivation': pin(old[dpath]), 'prior_derivation_replayed': False,
+        'offset_unit': 'UTF8_bytes', 'edits': records,
+        'operations': len(records), 'substitutions': sum(r['count'] for r in records),
+        'exact_forward_and_inverse': True, 'subject_evaluations': 0,
+        'decoder_evaluations': 0, 'compiler_calls': 0, 'source_only': True,
+        'execution_authorized': False}
+    put(dpath, record)
+    derivation_rows.append({'path': name, 'derivation_path': dpath, 'derivation': pin(candidate[dpath]),
+        'parent': pin(old[name]), 'derived': pin(candidate[name]),
+        'operations': record['operations'], 'substitutions': record['substitutions']})
+derivation = {
+    'schema': 'p196-native-acceptance-cache-trace-offline-source-derivation-index-v1',
+    'status': 'NEW_REPAIR1_INERT_SOURCE_TEXT_DERIVED', 'accepted_operations_donor': DONOR_COMMIT,
+    'accepted_operations_review': pin(parent_ops), 'accepted_decoder_source': DONOR_COMMIT,
+    'accepted_decoder_review': pin(parent_decoder), 'programs': derivation_rows,
+    'program_count': len(derivation_rows), 'operations': sum(r['operations'] for r in derivation_rows),
+    'substitutions': sum(r['substitutions'] for r in derivation_rows),
+    'exact_forward_and_inverse': True, 'accepted_validator_replays': 0, 'subject_evaluations': 0,
+    'historical_parent_derivation': {'path': 'history/accepted_first_compile/derivation.json',
+        **pin(old['derivation.json']), 'operations': 90, 'substitutions': 170, 'replayed': False}}
+put('derivation.json', derivation)
+
+decoder_name = 'owned_decoder/decode_owned_original.js'
+dc = mapped(get('owned_decoder/binding_contract.json'))
+dc.update(status='SOURCE_ONLY_REPAIR1_UNEXECUTED_INDEPENDENT_REVIEW_PENDING',
+    decoder_function=FUNCTION, decoder=pin(candidate[decoder_name]), protocol=PROTOCOL,
+    decoded_result_schema=RESULT_SCHEMA, hosted_plan=pin(candidate['plan.json']),
+    producer=pin(candidate['print_retained_diagnostics.py']), export_contract=pin(candidate['stdout_export_contract.json']),
+    accepted_decoder_source_commit=DONOR_COMMIT, accepted_decoder_source_path=OLD_PREFIX + '/' + decoder_name,
+    accepted_decoder_source_pin=pin(old[decoder_name]), accepted_decoder_review=pin(parent_decoder),
+    fixed_roles=export['fixed_roles'])
+dc['source_subject'] = {'commit': SOURCE_COMMIT, **source}
+dc['closed_prior_failure_binding'] = descriptor('reference/repair1_source/original_failure_binding.json')
+dc['attempt_scope'] = plan['attempt_scope']
+put('owned_decoder/binding_contract.json', dc)
+decoder_request = mapped(get('owned_decoder/review_request.json'))
+decoder_request.update(status='PENDING_NEW_REPAIR1_DECODER_SOURCE_REVIEW', decoder=pin(candidate[decoder_name]),
+    producer=pin(candidate['print_retained_diagnostics.py']), contract=pin(candidate['owned_decoder/binding_contract.json']),
+    derivation=pin(candidate['derivations/' + decoder_name + '.json']))
+decoder_request['required_review_fields'].update(status=DECODER_STATUS, decoder_function=FUNCTION,
+    decoder_sha256=pin(candidate[decoder_name])['sha256'], decoder_bytes=len(candidate[decoder_name]),
+    producer_sha256=pin(candidate['print_retained_diagnostics.py'])['sha256'],
+    contract_sha256=pin(candidate['owned_decoder/binding_contract.json'])['sha256'])
+decoder_request['accepted_parent'] = {'source_commit': DONOR_COMMIT, 'decoder': pin(old[decoder_name]),
+    'review': pin(parent_decoder), 'review_publication_commit': DONOR_REVIEW_COMMIT}
+decoder_request['forbidden_operations'] = ['No decoder evaluation or fixtures',
+    'No original evidence intake or reopening closed prior failure',
+    'No subject, compiler, proof, accepted-validator replay, activation, refs, main, or workflow invocation']
+put('owned_decoder/review_request.json', decoder_request)
+
+dispatch = get('activation_dispatch_contract.json')
+dispatch['digests'] = {field: (None if field == 'source_manifest_sha256' else pin(candidate[path])['sha256'])
+    for field, path in digest_paths.items()}
+dispatch['source_manifest_digest_rule'] = 'HASH_EXACT_FINAL_PUBLISHED_REPAIR1_SOURCE_MANIFEST; NULL HERE AVOIDS_SELF_REFERENCE; ROOT MUST BIND ACTUAL DIGEST'
+dispatch['attempt_scope'] = plan['attempt_scope']
+dispatch['closed_prior_failure_intake_remains_closed'] = True
+put('activation_dispatch_contract.json', dispatch)
+
+configuration = mapped(get('local_configuration.json'))
+configuration['configuration'].update(prefix=PREFIX, source_prefix=SOURCE_PREFIX, relative=REL,
+    source_commit=SOURCE_COMMIT, source_API_commit=API_COMMIT, source=source,
+    donor_commit=DONOR_COMMIT, donor_prefix=OLD_PREFIX, required_status=OPS_STATUS,
+    required_compile_status=COMPILE_STATUS, required_decoder_status=DECODER_STATUS,
+    protocol=PROTOCOL, decoder_function=FUNCTION)
+configuration['computed_counts'].update(checkout_bytes=checkout['total_payload_bytes'],
+    checkout_maximum=checkout['maximum_payload_bytes'], checkout_tree=checkout['git_tree'], source_preparation_paths=82)
+configuration.update(complete=True, missing_required_raw_inputs=[], accepted_target_source_unchanged=False)
+configuration['current_repaired_source_matches_accepted_Root_API'] = True
+configuration['historical_target'] = binding['historical_target']
+put('local_configuration.json', configuration)
+
+roles = {
+    'schema': 'p196-cache-trace-repair1-historical-field-roles-v1',
+    'current_source': {'commit': SOURCE_COMMIT, **source}, 'current_source_API': {'commit': API_COMMIT, **api},
+    'historical_target': binding['historical_target'],
+    'exact_retained_reference_roles': {
+        'reference/original_source_API.json': 'Historical 30 accepted plus 4 pending snapshot; never the current repair1 API',
+        'reference/current_dependency_binding.json': 'Current 34 import pair evidence; embedded target source/API identifiers are historical',
+        'reference/current_dependency_review.json': 'Retained accepted review of the same 34 imports; embedded target descriptors are historical',
+        'reference/current_import_inventory.json': 'Current exact import pairs; embedded target source is historical',
+        'reference/prepared_import_restore_inputs.json': 'Exact original physical import locator dictionaries; target-related paths describe historical preparation',
+        'reference/accepted_recipe/': 'Historical older Factored recipe retained exactly, not the direct parent of this repair1 derivation',
+        'reference/repair1_source/endpoint_plan.json': 'Exact canonical source-preparation snapshot before Root API; pending API field is historical',
+        'compile_source/harness/endpoint_plan.json': 'Current operational plan with exact accepted Root API digest',
+        'reference/repair1_source/original_failure_binding.json': 'Closed prior failed compile metadata; counters refer to prior intake only',
+        'history/accepted_first_compile/': 'Exact changed or removed accepted 541787 bodies for inverse custody',
+        'history/completion_custody.json': 'Prior completed source custody retained; no new completion claim inferred from old failure text'},
+    'canonical_source_API_hash_bindings': binding['source_preparation_API_inputs'],
+    'new_checks_only': True, 'old_review_replays': 0, 'execution_authorized': False}
+put('historical_field_roles.json', roles)
+
+candidate['README.md'] = ('''# NativeAcceptanceCacheTrace two-site elaboration repair1 compile source packet
+
+This immutable source-only packet prepares the first compile of the distinct repaired source accepted by Root. The current source is 19,540 bytes, SHA256 ''' + source['sha256'] + '''. Its source preparation is ''' + SOURCE_COMMIT + ''' and its accepted Root API is ''' + API_COMMIT + '''.
+
+The original compile at source 1bb6ea831ce05ef851d9ebc5e0ea54cb33118ece, run 51999622099 and job 160776532621 remains a closed COMPILER_ERROR with errors at lines 145 and 310 and no object. Its original intake remains closed at one log, one decoder invocation and zero archive reads. This packet contains only the accepted metadata binding of that failure.
+
+Eight program deltas derive directly from accepted source packet 541787689f498659ccad891c61a189a95e0f5f2e. Exact forward and inverse text offsets, changed prior bodies and retained reviews accompany the new source. Current target descriptors bind the repaired source; historical target fields within accepted import records are explicitly scoped in historical_field_roles.json.
+
+The same 34 actual imports, 35-module closure, four endpoints, 68 physical import paths, 90 prior protections and 91 compile protections remain. All original imported-pair locator dictionaries remain exact. The first compile remains fixed at 60 seconds, 8 GiB, one Lean thread, stack 262144 KiB and fatal warnings.
+
+The 60-body checkout tree is ''' + checkout['git_tree'] + '''. It reuses all existing immutable payload objects, replacing only the Root source API and accepted recipe review bodies. The 39 locally absent payloads remain exact published aliases in that actual tree; they were not fetched or reconstructed.
+
+New operations and matching decoder source review, immutable source publication readback, Root adoption and a distinct durable activation reservation are still required. All actual compile, object, run, job, attempt and original-intake fields for this attempt remain null. No packet program, decoder, compiler, Lean process, source validator, fixture or workflow has run. P196 remains UNRESOLVED.
+''').encode()
+
+# Preserve exact changed and removed accepted bodies, including descriptive histories.
+forced_history = {'source_manifest.json', 'review_request.json', 'raw_coverage.json'}
+changed_old_paths = sorted(name for name in old
+    if name in forced_history or candidate.get(name) != old[name])
+for name in changed_old_paths:
+    need('history/accepted_first_compile/' + name not in candidate, 'No archival overwrite')
+    candidate['history/accepted_first_compile/' + name] = old[name]
+put('history/accepted_first_compile_inventory.json', {
+    'schema': 'p196-cache-trace-repair1-direct-parent-history-v1', 'commit': DONOR_COMMIT,
+    'prefix': OLD_PREFIX, 'archival_scope': 'Only changed or removed direct-parent bodies; unchanged bodies are reused',
+    'files': [{'path': name, 'history_path': 'history/accepted_first_compile/' + name, **pin(old[name])}
+              for name in changed_old_paths],
+    'old_validator_replays': 0, 'old_source_proof_replays': 0})
+
+coverage = {
+    'schema': 'p196-native-acceptance-cache-trace-local-raw-coverage-v1',
+    'status': 'COMPLETE_REPAIR1_LOCAL_BYTES_AND_EXACT_PUBLISHED_ALIASES_DISTINGUISHED',
+    'publication_commit': None, 'missing_historical_or_bootstrap_raw': [],
+    'local_exact_raw_paths': len(candidate), 'published_exact_alias_count': len(remote_rows),
+    'locally_absent_exact_published_paths': remote_paths,
+    'checkout_tree_actual': checkout['git_tree'], 'checkout_payload_count': 60,
+    'checkout_payload_bytes': checkout['total_payload_bytes'],
+    'current_source_inventory': {'commit': SOURCE_COMMIT, 'path': 'history/parent_source_inventory.json',
+        'files': 82, **pin(candidate['history/parent_source_inventory.json'])},
+    'source_invocations': 0, 'old_validator_replays': 0, 'original_intake_calls': 0,
+    'source_only': True, 'execution_authorized': False}
+put('raw_coverage.json', coverage)
+
+manifest = {k: copy.deepcopy(v) for k, v in old_manifest.items() if k != 'files'}
+manifest.update(status='COMPLETE_REPAIR1_SOURCE_PREPARATION_NEW_INDEPENDENT_REVIEW_PENDING',
+    source_commit=SOURCE_COMMIT, source_sha256=source['sha256'], source_bytes=source['bytes'],
+    source_git_blob=source['git_blob'], source_API_commit=API_COMMIT,
+    checkout_payload_tree=checkout['git_tree'], checkout_payload_count=60,
+    preparation_complete=True, missing_required_raw_inputs=[], alias_only_paths=[],
+    locally_absent_exact_published_paths=remote_paths, published_exact_alias_count=39)
+manifest['immutable_custody'] = {'accepted_source_commit': DONOR_COMMIT,
+    'accepted_review_publication_commit': DONOR_REVIEW_COMMIT,
+    'actual_checkout_tree': checkout['git_tree'],
+    'historical_completion': {'path': 'history/completion_custody.json', **pin(candidate['history/completion_custody.json'])},
+    'current_source_API_commit': API_COMMIT}
+manifest['historical_field_roles'] = descriptor('historical_field_roles.json')
+manifest['files'] = sorted([{'path': name, **pin(raw)} for name, raw in candidate.items()
+    if name not in ['source_manifest.json', 'review_request.json']] + copy.deepcopy(remote_rows), key=lambda r: r['path'])
+manifest['local_exact_raw_count'] = len(candidate) - 2
+manifest['declared_path_count'] = len(manifest['files'])
+need(len(manifest['files']) == len({r['path'] for r in manifest['files']}), 'Unique current manifest paths')
+put('source_manifest.json', manifest)
+
+request = mapped(json.loads(old['review_request.json']))
+request.update(status='COMPLETE_REPAIR1_SOURCE_PACKET_NEW_OPERATIONS_AND_MATCHING_DECODER_REVIEW_REQUESTED',
+    source_prefix=PREFIX, source_subject={'commit': SOURCE_COMMIT, **source}, source_API={'commit': API_COMMIT, **api},
+    accepted_recipe={'commit': DONOR_COMMIT, 'source_review': pin(parent_ops),
+        'decoder_review': pin(parent_decoder), 'review_publication_commit': DONOR_REVIEW_COMMIT})
+for field, path in [('source_manifest', 'source_manifest.json'), ('plan', 'plan.json'), ('coordinator', coordinator),
+    ('restorer', restorer), ('requirements', 'requirements.json'), ('producer', 'print_retained_diagnostics.py'),
+    ('decoder', decoder_name), ('decoder_contract', 'owned_decoder/binding_contract.json')]:
+    request[field] = pin(candidate[path])
+required = request['required_review_fields']
+required.update(status=OPS_STATUS, compile_status=COMPILE_STATUS,
+    reviewed_commit='EXACT_FUTURE_PUBLISHED_REPAIR1_SOURCE_COMMIT', source_sha256=source['sha256'],
+    source_bytes=source['bytes'], both_postcompile_source_size_guards=source['bytes'],
+    current_source_API_accepted_imports=34, current_source_API_pending_imports=0,
+    prior_compile_failure_closed=True, prior_failed_source_distinct=True,
+    first_compile_timeout_seconds=60, address_space_limit_bytes=8589934592,
+    lean_threads=1, stack_kib=262144, warnings_fatal=True)
+for field, path in digest_paths.items():
+    required[field] = pin(candidate[path])['sha256']
+request['readiness'] = {'complete': True, 'missing_required_raw_inputs': [], 'alias_only_paths': [],
+    'independent_operations_review': None, 'independent_decoder_review': None, 'provider_hold': False,
+    'locally_absent_exact_published_paths': remote_paths, 'immutable_custody': manifest['immutable_custody']}
+request['historical_target_field_roles'] = binding['historical_target_field_roles']
+request['closed_prior_failure_binding'] = descriptor('reference/repair1_source/original_failure_binding.json')
+request['completion_review_scope'] = {
+    'accepted_operations_parent': DONOR_COMMIT, 'accepted_reviews_preserved_exact': True,
+    'new_scope': 'New direct program deltas, current repaired target/API binding, current dispatch digests and immutable publication custody',
+    'source_API_178_current_checks_adopted_without_replay': True,
+    'prior_1818_12_3862_52_replays': 0, 'prior_complete_1243_replays': 0,
+    'actual_reviewed_commit_rule': 'New review binds the exact actual immutable repair1 source commit',
+    'new_complete_operations_review': 'required', 'new_complete_decoder_review': 'required',
+    'activation_requires_Root': True}
+request['requested_decoder_status'] = DECODER_STATUS
+request['P196'] = 'UNRESOLVED'
+put('review_request.json', request)
+
+# Metadata deltas use exact line-preserving byte ranges, outside the packet to avoid cycles.
+metadata_rows = []
+for name in sorted(set(old) | set(candidate)):
+    if name.startswith('history/accepted_first_compile/') or name in program_names:
+        continue
+    before, after = old.get(name), candidate.get(name)
+    if before == after:
+        continue
+    row = {'path': name, 'parent': pin(before) if before is not None else None,
+        'derived': pin(after) if after is not None else None,
+        'kind': 'add' if before is None else ('remove' if after is None else 'replace'),
+        'parent_history_path': 'history/accepted_first_compile/' + name if before is not None else None}
+    if before is not None and after is not None:
+        a, b = before.decode().splitlines(keepends=True), after.decode().splitlines(keepends=True)
+        ao = [0]
+        bo = [0]
+        for line in a: ao.append(ao[-1] + len(line.encode()))
+        for line in b: bo.append(bo[-1] + len(line.encode()))
+        edits = []
+        for tag, i, j, k, l in difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes():
+            if tag != 'equal':
+                edits.append({'before_start': ao[i], 'before_end': ao[j], 'after_start': bo[k],
+                    'after_end': bo[l], 'from': ''.join(a[i:j]), 'to': ''.join(b[k:l])})
+        forward, inverse = before, after
+        for e in reversed(edits):
+            need(forward[e['before_start']:e['before_end']] == e['from'].encode(), 'Metadata forward selector')
+            forward = forward[:e['before_start']] + e['to'].encode() + forward[e['before_end']:]
+            need(inverse[e['after_start']:e['after_end']] == e['to'].encode(), 'Metadata inverse selector')
+            inverse = inverse[:e['after_start']] + e['from'].encode() + inverse[e['after_end']:]
+        need(forward == after and inverse == before, 'New metadata exact inverse: ' + name)
+        row.update(offset_unit='UTF8_bytes', edits=edits, exact_forward_and_inverse=True)
+    metadata_rows.append(row)
+
+for name, raw in sorted(candidate.items()):
+    write_new(OUT / 'packet' / name, raw)
+write_new(OUT / 'evidence/metadata_derivations.json', encode({
+    'schema': 'p196-cache-trace-repair1-metadata-delta-v1', 'parent_commit': DONOR_COMMIT,
+    'current_source_commit': SOURCE_COMMIT, 'current_source_API_commit': API_COMMIT,
+    'files': metadata_rows, 'old_validation_replayed': False, 'subject_evaluations': 0}))
+write_new(OUT / 'evidence/digest_paths.json', encode(digest_paths))
+receipt = {'schema': 'p196-cache-trace-repair1-pure-data-construction-v1',
+    'status': 'CONSTRUCTED_SOURCE_ONLY_NEW_CHECKS_AND_INDEPENDENT_REVIEW_PENDING',
+    'source': source, 'Root_API': api, 'parent_commit': DONOR_COMMIT,
+    'publication_parent': API_COMMIT, 'publication_prefix': PREFIX,
+    'local_files': len(candidate), 'manifest_files': len(manifest['files']), 'nonlocal_exact_aliases': len(remote_rows),
+    'changed_or_removed_parent_bodies_preserved': len(changed_old_paths),
+    'program_count': derivation['program_count'], 'new_program_operations': derivation['operations'],
+    'new_program_substitutions': derivation['substitutions'], 'metadata_delta_count': len(metadata_rows),
+    'plan': pin(candidate['plan.json']), 'coordinator': pin(candidate[coordinator]),
+    'source_manifest': pin(candidate['source_manifest.json']), 'review_request': pin(candidate['review_request.json']),
+    'decoder': pin(candidate[decoder_name]), 'decoder_contract': pin(candidate['owned_decoder/binding_contract.json']),
+    'execution_authorized': False, 'actual_source_commit': None, 'actual_run_id': None,
+    'actual_job_id': None, 'actual_attempt': None, 'actual_compile_receipt': None, 'actual_object': None,
+    'subject_calls': 0, 'decoder_calls': 0, 'compiler_calls': 0, 'old_validator_replays': 0,
+    'original_intake_calls': 0, 'activation_calls': 0, 'P196': 'UNRESOLVED'}
+write_new(OUT / 'construction_receipt.json', encode(receipt))
+print(json.dumps(receipt, indent=2))
