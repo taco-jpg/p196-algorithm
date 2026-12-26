@@ -19,3 +19,9 @@ The actual outer output3 and final carry1 force p(0)=12. The next reflected digi
 ## Scope
 
 The complete public type is repeated in the full imported audit. It excludes this specific oldest prefix for every predecessor width>=27. No whole-window exclusion or original196 occurrence follows. The concrete pumping-seed image lemma fixes a digit splitting; this stronger prefix statement allows every splitting. Strict compile, same-object replay and full imported audit remain pending.
+
+## SAME original196 attachment
+
+The additive endpoint actual196_row_cannot_have_oldest_prefix retains the canonical representation of orbit196(k), width>=28, and the same27 folded-prefix equalities. k=0 contradicts width3. For k+1, canonical_exists supplies the actual predecessor orbit196(k); representation_next supplies its actual successor. Canonical width and digit uniqueness identify that successor with the supplied row, and nextWidth<=L+1 supplies L>=27 before applying the generic obstruction. No alternative orbit or digit realization is substituted.
+
+This source/full2 audit remains uncompiled. The preceding generic proof body is exact.

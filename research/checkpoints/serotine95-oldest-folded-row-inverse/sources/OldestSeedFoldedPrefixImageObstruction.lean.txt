@@ -202,6 +202,54 @@ theorem forbidden_oldest_prefix_no_predecessor
   · have hg : carry p L = 1 := by omega
     exact growing_impossible p L ha hL hg (hp 0 (by decide)) (hp 1 (by decide))
 
+
+private theorem same_canonical_columns
+    (n : Nat) (d e : Nat → Nat) (L : Nat)
+    (hd : Canonical n d L) (he : Canonical n e L) :
+    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by
+  have heq := value_injective d e L hd.2.1 he.2.1
+    (hd.2.2.2.trans he.2.2.2.symm)
+  intro i hi
+  have hm : L - 1 - i < L := by omega
+  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]
+
+/-- This forbidden oldest prefix cannot occur on any original196 orbit row. -/
+theorem actual196_row_cannot_have_oldest_prefix
+    (k : Nat) (d : Nat → Nat) (W : Nat)
+    (hc : Canonical (orbit 196 k) d W) (hW : 28 ≤ W)
+    (hp : ∀ i : Nat, i < 27 → columnSum d W i = forbiddenPrefix i) : False := by
+  cases k with
+  | zero =>
+    have hlength := DecimalQuantitativeMass.decimalLength_of_canonical 196 d W hc
+    have hsmall : DecimalQuantitativeMass.decimalLength 196 = 3 := by decide
+    omega
+  | succ k =>
+    have hpos := DecimalDigits.orbit_positive 196 (by decide) k
+    obtain ⟨e, L, hprev⟩ := canonical_exists (orbit 196 k) hpos
+    let p : Nat → Nat := columnSum e L
+    have ha : Admissible L p :=
+      NormalizationBridge.canonical_admissible (orbit 196 k) e L hprev
+    obtain ⟨f, hf, hcols⟩ :=
+      representation_next (orbit 196 k) e p L hprev (fun _ _ => rfl)
+    have hcur : Canonical (step (orbit 196 k)) d W := hc
+    have hwidth : W = nextWidth p L :=
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 k)) d W hcur).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 k)) f (nextWidth p L) hf)
+    subst W
+    have hmax : nextWidth p L ≤ L + 1 := by
+      unfold nextWidth
+      split <;> omega
+    have hL : 27 ≤ L := by omega
+    apply forbidden_oldest_prefix_no_predecessor p L ha hL
+    intro i hi
+    have hfit : i < nextWidth p L := by omega
+    have heq := same_canonical_columns (step (orbit 196 k)) d f
+      (nextWidth p L) hcur hf i hfit
+    exact (hcols i hfit).symm.trans (heq.symm.trans (hp i hi))
+
 #print axioms P196.Actual196NongrowthAdjacency.OldestSeedFoldedPrefixImageObstruction.forbidden_oldest_prefix_no_predecessor
+#print axioms P196.Actual196NongrowthAdjacency.OldestSeedFoldedPrefixImageObstruction.actual196_row_cannot_have_oldest_prefix
 
 end P196.Actual196NongrowthAdjacency.OldestSeedFoldedPrefixImageObstruction
