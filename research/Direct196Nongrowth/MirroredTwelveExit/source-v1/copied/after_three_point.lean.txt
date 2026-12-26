@@ -1,0 +1,67 @@
+private theorem after_three_point
+    (u : Nat → Nat) (L q : Nat) (hu : Admissible L u) (hq : q<L)
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hUL : carry u q=0) (hUB : carry u (L-q)=0)
+    (hTL : carry (nextColumns u L) q=0)
+    (hTB : carry (nextColumns u L) (L-q)=0)
+    (hRL : carry (nextColumns (nextColumns u L) L) q=1)
+    (hRB : carry (nextColumns (nextColumns u L) L) (L-q)=1)
+    (hQ9 : nextColumns (nextColumns (nextColumns u L) L) L q=9) :
+    u q=3 := by
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let eta := carry u (L-(q+1))
+  let theta := carry T (L-(q+1))
+  change carry T L=0 at hT0
+  change carry R L=0 at hR0
+  change carry T q=0 at hTL
+  change carry T (L-q)=0 at hTB
+  change carry R q=1 at hRL
+  change carry R (L-q)=1 at hRB
+  change nextColumns R L q=9 at hQ9
+  have wU : nextWidth u L=L := by simp [nextWidth,hU0]
+  have adT : Admissible L T := by
+    simpa only [wU] using NormalizationBridge.admissible_next u L hu
+  have wT : nextWidth T L=L := by simp [nextWidth,hT0]
+  have adR : Admissible L R := by
+    simpa only [wT] using NormalizationBridge.admissible_next T L adT
+  have he : eta≤1 := carry_bounded u L hu.2.2.1 (L-(q+1)) (Nat.sub_le _ _)
+  have ht : theta≤1 := carry_bounded T L adT.2.2.1 (L-(q+1)) (Nat.sub_le _ _)
+  have rCases := QNineCarryLocalControl.nongrowth_nine_carry_profile R L q adR hq hR0 hQ9
+  have hRFourteen : R q=14 := by
+    rcases rCases with r4 | r9 | r14
+    · have hbad := r4.2.2.2
+      rw [hRB] at hbad
+      omega
+    · have hSum := r9.2.1
+      rw [hRL] at hSum
+      have hBack := r9.2.2.2
+      rw [hRB] at hBack
+      omega
+    · exact r14.1
+  have tBack := reflected_carry T L q adT hq
+  rw [hTB] at tBack
+  change 0=(T q+theta)/10 at tBack
+  have tLow : carry T (q+1)=T q/10 := by
+    change (T q+carry T q)/10=T q/10
+    rw [hTL,Nat.add_zero]
+  have tEq := nongrowth_equation T L q adT hq hT0
+  change R q+10*(carry T (q+1)+carry T (L-q))=
+    2*T q+carry T q+theta at tEq
+  rw [hRFourteen,hTB,hTL,Nat.add_zero] at tEq
+  obtain ⟨htSeven,_htZero⟩ := zero_low_to_fourteen (T q) theta (carry T (q+1))
+    ht tBack tLow tEq
+  have uBack := reflected_carry u L q hu hq
+  rw [hUB] at uBack
+  change 0=(u q+eta)/10 at uBack
+  have uLow : carry u (q+1)=u q/10 := by
+    change (u q+carry u q)/10=u q/10
+    rw [hUL,Nat.add_zero]
+  have uEq := nongrowth_equation u L q hu hq hU0
+  change T q+10*(carry u (q+1)+carry u (L-q))=
+    2*u q+carry u q+eta at uEq
+  rw [htSeven,hUB,hUL,Nat.add_zero] at uEq
+  exact (zero_back_zero_low_seven (u q) eta (carry u (q+1))
+    he uBack uLow uEq).1
