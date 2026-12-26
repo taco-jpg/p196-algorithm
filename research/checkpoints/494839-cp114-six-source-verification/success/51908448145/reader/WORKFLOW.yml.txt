@@ -1,0 +1,90 @@
+name: CP114 successful remaining-two evidence intake
+on:
+  push:
+    branches:
+      - ci/494839-cp114-data-intake-51908448145
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-cp114-data-intake-51908448145
+  cancel-in-progress: false
+jobs:
+  retain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Materialize two exact inert-or-active Git blobs without a repository checkout
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, hashlib, json, os, urllib.request
+          from pathlib import Path
+          files = json.loads(r'''{"controller.py":{"git_blob":"2883be4ec3a71baa0bb0f51f1b964fa83a23e0ef","bytes":16698,"sha256":"244ad6d0ed0ad2d0b76706e1dd9aba27a9ffd39f37e218f2c67d27495327c18b"},"INPUTS.json":{"git_blob":"1420a477c50a5d6a3069e3ee2045baa21eb81af3","bytes":14318,"sha256":"a7bc5bc479df121ad609393cf7ffcea141659cdc485334bb979777bc2cb34d2b"}}''')
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-cp114-data-intake-51908448145"
+          root.mkdir(exist_ok=False)
+          assert os.environ["GITHUB_REPOSITORY"] == "taco-jpg/p196-algorithm"
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  raise RuntimeError("unexpected blob redirect")
+          opener = urllib.request.build_opener(NoRedirect())
+          for name, expected in files.items():
+              url = "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/" + expected["git_blob"]
+              request = urllib.request.Request(url, headers={
+                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28"})
+              with opener.open(request, timeout=30) as response:
+                  encoded = response.read(128 * 1024 + 1)
+              assert len(encoded) <= 128 * 1024
+              blob = json.loads(encoded)
+              assert blob["sha"] == expected["git_blob"] and blob["encoding"] == "base64"
+              data = base64.b64decode("".join(blob["content"].split()), validate=True)
+              actual = {"git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest(),
+                        "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+              assert actual == expected
+              (root / name).write_bytes(data)
+          cfg = json.loads((root / "INPUTS.json").read_bytes())
+          assert cfg["controller"] == files["controller.py"] and cfg["ready"] is True
+          compile((root / "controller.py").read_text(), "controller.py", "exec")
+          PY
+      - name: Acquire the one original artifact and emit exact retained bytes without Lean
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          intake_root="$RUNNER_TEMP/p196-cp114-data-intake-51908448145"
+          set +e
+          timeout --signal=TERM --kill-after=15s 300s python3 "$intake_root/controller.py" >"$intake_root/STDOUT.txt" 2>"$intake_root/STDERR.txt"
+          intake_rc=$?
+          set -e
+          python3 - "$intake_root" "$intake_rc" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          def pin(name):
+              data = (root / name).read_bytes()
+              return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+          (root / "OUTER_PROCESS.json").write_text(json.dumps({
+              "schema": "p196-cp114-data-intake-outer-process-v1",
+              "returncode": int(sys.argv[2]), "wall_limit_seconds": 300,
+              "stdout": pin("STDOUT.txt"), "stderr": pin("STDERR.txt"),
+              "native_invocations": 0}, indent=2) + "\n")
+          PY
+          cat "$intake_root/STDOUT.txt"
+          cat "$intake_root/STDERR.txt" >&2
+          exit "$intake_rc"
+      - name: Preserve the original ZIP and complete intake metadata on every outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-cp114-original-intake-51908448145-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-cp114-data-intake-51908448145/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+          overwrite: false
