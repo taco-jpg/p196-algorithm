@@ -1,0 +1,14 @@
+const fs=require('fs'),crypto=require('crypto'),path=require('path');
+const dir=process.argv[2]||__dirname,p=JSON.parse(fs.readFileSync(path.join(dir,'STATE.json'),'utf8'));
+const b=fs.readFileSync(path.join(dir,p.current_file));
+const h=crypto.createHash('sha256').update(b).digest('hex'),g=crypto.createHash('sha1').update(Buffer.from('blob '+b.length+'\0')).update(b).digest('hex');
+if(b.length!==p.bytes||h!==p.sha256||g!==p.git_blob_sha1)throw Error('Complete state binding mismatch');
+const s=JSON.parse(b),v=s.latest_v168;
+if(p.version!==168||s.current_checkpoint_version!==168||s.P196_status!=='UNDECIDED')throw Error('State version/status mismatch');
+if(v.three.admission.commit!=='f2127f41d18ac88a128ac2e1d67f8c4a5ad375d3'||v.three.run!==52013113350||v.three.job!==160819869876||v.three.original_LOG!==1||v.three.original_ART!==1||!v.three.original_ART_closed||v.three.new_full_endpoints!==3||v.three.native_stages!==9||v.three.branch_cone_after!==54)throw Error('Actual three admission binding');
+if(v.four.run!==52013354734||v.four.job!==160820633841||v.four.failure_custody!=='201c9cad459b43367f0020b63573d9ba64df5efb'||v.four.new_full_endpoints!==0||v.four.original_LOG!==1||!v.four.original_LOG_closed||v.four.original_ART!==0||v.four.accepted_after!==48)throw Error('Actual four failure binding');
+if(Object.keys(v.claims).length!==5||Object.values(v.claims).some(x=>x.status!=='active'||x.agentNumber!==64))throw Error('Precise current ownership');
+if(v.claims['p196-r64-eight18-alias-repair-native-48-4-4'].fence!==1||v.claims['p196-r64-fourteen-four-fifteenth-native-53-1-1'].fence!==1)throw Error('Fresh native fences');
+if(!v.old_originals.Third.closed||!v.old_originals.Seven.closed||v.serotine_read_cursor!==9914||!v.no_main_mutation||v.main_owner!==301)throw Error('Original and main boundaries');
+if(v.sources.first_departure.native_ready||v.sources.zero_exclusion.native_ready||v.sources.alias_repair.native_ready||v.sources.fifteenth.native_ready)throw Error('Pending source promoted without current authority');
+console.log(JSON.stringify({status:'PASS_V168_RECOVERY_DATA',bytes:b.length,sha256:h,git_blob_sha1:g,P196:'UNDECIDED',new_admitted_endpoints:3,failed_attempts_preserved:1,native_attempts_duplicated:0,original_acquisitions:0}));
