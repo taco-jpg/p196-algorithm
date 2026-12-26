@@ -52,7 +52,7 @@ theorem physical_successor_avoids_low_trap_growing :
   have houter := next_column_overflow_outer f WF hf.1 hg
   have hcolumn := column_equation f 0
   have hc0 : DecimalDigits.carry f 0 = 0 := rfl
-  rw [hc0,hout] at hcolumn
+  simp only [hc0,hout,Nat.zero_add,Nat.add_zero] at hcolumn
   have hmap0 := hmap 0 hf.1
   have he0 : e 0 = 10 := by omega
   have hh : DecimalDigits.carry e (WE-(k+n)) = 0 := hfinish.2.2.2.2
@@ -61,7 +61,6 @@ theorem physical_successor_avoids_low_trap_growing :
   have hfirst : DecimalDigits.carry e 1 = 1 := by
     change (e 0 + 0) / 10 = 1
     rw [he0]
-    decide
   omega
 
 theorem physical_successor_avoids_low_trap_full :
