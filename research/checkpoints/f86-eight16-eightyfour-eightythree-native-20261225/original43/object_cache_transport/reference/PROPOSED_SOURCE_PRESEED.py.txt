@@ -1,0 +1,44 @@
+import hashlib, json, os, stat
+from pathlib import Path
+
+packet = Path(os.environ['P196_TEN_CONTINUATIONS_PACKET'])
+cache_root = Path(os.environ['RUNNER_TEMP']) / 'r64-eight18-tenth-native-cache'
+source_relative = "current_source/reference/accepted_sources/P196/Actual196NongrowthAdjacency/OuterElevenTenEightFourNineNext.lean.txt"
+module = "P196.Actual196NongrowthAdjacency.OuterElevenTenEightFourNineNext"
+expected = json.loads(r'''{"kind":"repository_file","repository":"taco-jpg/p196-algorithm","commit":"d7493b9d9a69416f562034db819e02e266ce8e36","path":"research/checkpoints/f86-eight-four-nine-next-native-20261225/actual_51867739175_1/original/r64-eight-four-nine-next-native/lean/P196/Actual196NongrowthAdjacency/OuterElevenTenEightFourNineNext.lean","bytes":51474,"sha256":"3958670674a0c3f9eaa7baebaed5c886ff5e1d3f4843d21acdee75f3c739021c","git_blob":"cfff4b3829f52c193e4c6aa75afda36370579381","original_mode":null}''')
+manifest = json.loads((packet / 'accepted_imports.json').read_text())
+matches = [(i, row['source']) for i, row in enumerate(manifest['imports']) if row['module'] == module]
+if len(matches) != 1 or matches[0][1] != expected:
+    raise SystemExit('Pinned Eight49 source descriptor differs')
+source = packet / source_relative
+if packet.is_symlink() or not packet.is_dir() or source.is_symlink() or not source.is_file():
+    raise SystemExit('Pinned Eight49 packet source is absent or linked')
+for ancestor in Path(source_relative).parents:
+    if (packet / ancestor).is_symlink():
+        raise SystemExit('Linked Eight49 packet-source ancestor')
+raw = source.read_bytes()
+git_identity = lambda data: hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
+if (len(raw) != expected['bytes'] or hashlib.sha256(raw).hexdigest() != expected['sha256']
+        or git_identity(raw) != expected['git_blob']):
+    raise SystemExit('Exact retained Eight49 source identity differs')
+if cache_root.is_symlink() or not cache_root.is_dir() or any(cache_root.iterdir()):
+    raise SystemExit('Fresh empty provider cache required before source preseed')
+payloads = cache_root / 'payloads'
+payloads.mkdir(exist_ok=False)
+target = payloads / expected['sha256']
+with target.open('xb') as output:
+    output.write(raw)
+target.chmod(0o444)
+actual = target.read_bytes()
+if (target.is_symlink() or stat.S_IMODE(target.stat().st_mode) != 0o444 or actual != raw
+        or hashlib.sha256(actual).hexdigest() != expected['sha256']
+        or git_identity(actual) != expected['git_blob']):
+    raise SystemExit('Eight49 source-cache preseed readback differs')
+print(json.dumps({'schema': 'p196-exact-accepted-source-cache-preseed-v1', 'status': 'passed',
+    'module': module, 'manifest_pointer': '/imports/' + str(matches[0][0]) + '/source',
+    'original_provider': expected, 'transport': 'authenticated_packet_copy',
+    'packet_source': source_relative, 'cache_relative': 'payloads/' + expected['sha256'],
+    'bytes': len(actual), 'sha256': hashlib.sha256(actual).hexdigest(),
+    'git_blob': git_identity(actual), 'current_cache_mode': stat.S_IMODE(target.stat().st_mode),
+    'original_source_mode': expected['original_mode'], 'new_provider_requests': 0,
+    'native_processes_started': 0}, sort_keys=True))

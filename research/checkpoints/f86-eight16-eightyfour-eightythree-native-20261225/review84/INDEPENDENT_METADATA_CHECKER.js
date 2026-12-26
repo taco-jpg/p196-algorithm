@@ -1,0 +1,71 @@
+(function reviewEightyFourMetadata(I,H){
+"use strict";
+const checks=[],ck=(pass,name,detail=null)=>checks.push({name,pass:!!pass,detail}),pin=s=>H.textPin(s);
+const stable=v=>v===undefined?"undefined":JSON.stringify(v,(_k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+const eq=(a,b)=>stable(a)===stable(b),clone=x=>JSON.parse(JSON.stringify(x));
+const F=I.files,J=x=>JSON.parse(F[x]),PF=I.prior_files,oldJ=x=>JSON.parse(PF[x]);
+const src=F["draft/OuterElevenTenEightSixteenEightyFourSupport.lean.txt"],audit=F["draft/FullTypeAudit.lean.txt"],oldsrc=PF["draft/OuterElevenTenEightSixteenEightyFiveSupport.lean.txt"],oldaudit=PF["draft/FullTypeAudit.lean.txt"];
+const T=J("PUBLIC_TYPES.json"),PT=J("PROOF_TYPES.json"),C=J("EXACT_SOURCE_CLOSURE.json"),B=J("INPUT_BINDINGS.json"),M=J("SOURCE_MANIFEST.json"),A=J("authority/ACCEPTED_INPUTS43.json"),PR=J("PRIOR85_PACKET_BINDINGS.json"),AP=J("API_BINDINGS.json"),SC=J("SOURCE_COMPOSITION.json"),REQ=J("REVIEW_REQUIREMENTS.json");
+const leaves=I.tree.tree.filter(x=>x.type==="blob");
+ck(Object.keys(F).length===31&&leaves.length===31&&I.tree.tree.length===34&&!I.tree.truncated,"Complete31 current packet with three directory nodes");
+ck(eq(Object.keys(F).sort(),leaves.map(x=>x.path).sort()),"No omitted or additional current body");
+for(const[path,body]of Object.entries(F)){const z=pin(body),row=leaves.find(x=>x.path===path);ck(row?.sha===z.git_blob_sha1&&row?.size===z.bytes&&row?.mode==="100644","Actual final Git body "+path,z);if(path!=="SOURCE_MANIFEST.json"){const d=M.files.find(x=>x.path===path);for(const k of ["bytes","sha256","git_blob_sha1","mode"])ck(d?.[k]===z[k],"Manifest "+k+" "+path);}}
+ck(M.files.length===30&&M.complete_packet_file_count===31&&M.row_count===30,"Exact manifest self-exclusion and row count");
+ck(I.raw.parents.length===1&&I.raw.parents[0].sha==="0e5589e8d3256d4b91f704e45b677f77f1564659"&&I.raw.tree.sha==="47c2286c2efab644c65ed622f3745249a812ef77","Final metadata sole parent and whole tree");
+ck(I.commit.files.length===14&&I.commit.files.every(x=>x.status==="added"&&x.filename.startsWith(I.root+"/")),"Final metadata adds fourteen files only");
+ck(I.intermediate_commit.files.length===13&&I.intermediate_commit.files.every(x=>x.status==="added"&&x.filename.startsWith(I.root+"/")),"Intermediate metadata adds thirteen files only");
+for(const [path,body]of Object.entries(I.early_files))ck(F[path]===body,"Initial mathematical/scope body remains exact "+path);
+ck(pin(src).sha256==="624ac0cf92098ac57664d01e7c3c6d2f0939a7f982abf276573482ad0858827a"&&pin(audit).sha256==="0e219c6d0bf5938801c33141928ce07db75d8c4c84ea0e70152a531667f61f87","Exact root-authored source and audit");
+ck(T.complete_source_type===I.source_result.source_type&&T.complete_literal_audit_type===I.source_result.literal_type,"Current metadata matches whole-source and literal-audit types");
+ck(T.public_telescope===I.source_result.telescope,"Current metadata exact original telescope");
+ck(T.original_binders===17&&T.original_premises===14&&T.conclusion_implications===5,"Original17/14/five contract");
+ck(Array.isArray(T.retained_quadruples)&&T.retained_quadruples.length===84&&eq(T.retained_quadruples,I.source_result.tuples)&&eq(T.removed_from85,[[18,16,9,14]]),"Literal84 singleton refinement");
+ck(T.native_acceptance===null&&REQ.native_acceptance===null&&REQ.execution_authorized_by_this_packet===false,"No native approval in source metadata");
+ck(REQ.required_source_review_status==="PASS_UNCOMPILED"&&REQ.assigned_reviewer==="root/audit_existing","Genuine pending independent source-review contract");
+const sourceDefs=[...src.matchAll(/^(private )?(theorem|def) ([A-Za-z0-9_]+)/gm)];
+ck(sourceDefs.length===24&&PT.headers.length===24&&PT.theorem_count===23&&PT.definition_count===1&&PT.public_theorem_count===1,"Twenty-four exact declarations and one public theorem");
+for(const h of PT.headers){const i=src.indexOf(h.exact_header);ck(i>=0&&H.utf8(src.slice(0,i)).length===h.start_utf8_byte,"Exact complete header position "+h.name);for(const k of ["bytes","sha256","git_blob_sha1"])ck(pin(h.exact_header)[k]===h[k],"Exact header "+k+" "+h.name);}
+const priorRoot="research/checkpoints/f86-eight16-eighty-five-symbolic-support-source-20261225/";
+function resolveOrigin(x){if(x.path.startsWith(I.root+"/"))return F[x.path.slice(I.root.length+1)];if(x.path.startsWith(priorRoot))return PF[x.path.slice(priorRoot.length)];return undefined;}
+ck(AP.headers.length===15&&AP.predicate_definitions.length===4,"All fifteen API signatures and four predicate definitions bound");
+for(const h of AP.headers){const body=resolveOrigin(h.source);ck(typeof body==="string","Complete provider body available to reviewer "+h.name);if(typeof body!=="string")continue;for(const k of ["bytes","sha256","git_blob_sha1"])ck(pin(body)[k]===h.source[k],"Provider "+k+" "+h.name);const i=body.indexOf(h.exact_header);ck(i>=0,"Exact API header in provider "+h.name);if(h.start_utf8_byte!==undefined)ck(H.utf8(body.slice(0,i)).length===h.start_utf8_byte,"API UTF8 offset "+h.name);for(const k of ["bytes","sha256","git_blob_sha1"])ck(pin(h.exact_header)[k]===h.header_pin[k],"API header "+k+" "+h.name);}
+for(const d of AP.predicate_definitions){const b=resolveOrigin(d.source);ck(typeof b==="string"&&b.includes(d.exact_header+":=\n  "+d.exact_body),"Exact predicate body and provider "+d.name);}
+ck(SC.copied_private_declarations.length===19&&SC.new_declarations.length===5,"Nineteen copied private declarations and five new declarations");
+for(const d of SC.copied_private_declarations){const b=PF["draft/OuterElevenTenEightSixteenEightyFiveSupport.lean.txt"],i=src.indexOf(d.exact_declaration),o=b.indexOf(d.exact_declaration);ck(i>=0&&o>=0,"Complete copied declaration exact "+d.name);ck(H.utf8(src.slice(0,i)).length===d.current_start_utf8_byte&&H.utf8(b.slice(0,o)).length===d.source_origin.start_utf8_byte,"Both UTF8 declaration positions "+d.name);for(const k of ["bytes","sha256","git_blob_sha1"])ck(pin(d.exact_declaration)[k]===d[k],"Copied declaration "+k+" "+d.name);}
+function atBytes(s,start,len){let pos=0,i=0,a=null,b=null;for(const c of s){if(pos===start)a=i;if(pos===start+len){b=i;break;}pos+=H.utf8(c).length;i+=c.length;}if(pos===start+len)b=i;if(a===null||b===null)throw Error("Invalid UTF8 boundaries");return s.slice(a,b);}
+for(const d of SC.new_declarations){const h=PT.headers.find(x=>x.name===d.name);ck(!!h&&h.exact_header===d.header,"New declaration exact header "+d.name);if(!h)continue;const b=atBytes(src,h.start_utf8_byte,d.declaration_pin.bytes);for(const k of ["bytes","sha256","git_blob_sha1"])ck(pin(b)[k]===d.declaration_pin[k],"New declaration "+k+" "+d.name);}
+function replaceGroups(before,after,groups,label){let f=before;for(const [i,g]of groups.entries()){const count=f.split(g.old).length-1;ck(count===(g.occurrences??1),label+" forward span count "+i);f=f.split(g.old).join(g.new);}ck(f===after,label+" complete forward");let b=after;for(const [i,g]of groups.slice().reverse().entries()){const count=b.split(g.new).length-1;ck(count===(g.occurrences??1),label+" inverse span count "+i);b=b.split(g.new).join(g.old);}ck(b===before,label+" complete inverse");}
+replaceGroups(oldaudit,audit,J("AUDIT_DELTA.json").groups,"Literal audit");
+const TD=J("TYPE_DELTA.json");ck(TD.old_complete_type===oldJ("PUBLIC_TYPES.json").complete_source_type&&TD.new_complete_type===T.complete_source_type,"Full old/new type bodies authenticated");replaceGroups(TD.old_complete_type,TD.new_complete_type,TD.exact_groups,"Complete public type");
+const SD=J("SUPPORT_DELTA.json");ck(oldsrc.includes(SD.old_complete_declaration)&&src.includes(SD.new_complete_declaration),"Both complete support declarations in their actual sources");replaceGroups(SD.old_complete_declaration,SD.new_complete_declaration,SD.groups,"Support predicate");
+for(const[k,b]of [["old_pin",SD.old_complete_declaration],["new_pin",SD.new_complete_declaration]])for(const v of ["bytes","sha256","git_blob_sha1"])ck(pin(b)[v]===SD[k][v],"Support declaration "+k+" "+v);
+const parsed=SD.parsed_new_groups.flatMap(g=>g.pairs.map(([z,s])=>[g.w,g.q,z,s]));ck(eq(parsed,I.source_result.tuples)&&parsed.length===84,"Complete parsed literal support is exact independent84 data");
+ck(eq(SD.removed,I.source_result.removed)&&eq(SD.added,[])&&SD.old_count===85&&SD.new_count===84,"Only exact forbidden quadruple removed; no arithmetic model evaluated");
+function applyOps(start,ops,reverse,label){const out=clone(start);for(const [i,raw]of (reverse?ops.slice().reverse():ops).entries()){const op=reverse?{...raw,before_present:raw.after_present,after_present:raw.before_present,old:raw.new,new:raw.old}:raw;let obj=out;for(const k of op.path.slice(0,-1)){if(obj===null||typeof obj!=="object")throw Error(label+" invalid parent");obj=obj[k];}const k=op.path.at(-1),has=Object.prototype.hasOwnProperty.call(obj,k);ck(has===op.before_present&&(!has||eq(obj[k],op.old)),label+" exact "+(reverse?"inverse":"forward")+" path "+i,{path:op.path});if(op.after_present)obj[k]=clone(op.new);else if(Array.isArray(obj))obj.splice(k,1);else delete obj[k];}return out;}
+for(const [delta,name]of [["CLOSURE_DELTA.json","EXACT_SOURCE_CLOSURE.json"],["INPUT_BINDING_DELTA.json","INPUT_BINDINGS.json"]]){const D=J(delta),old=oldJ(name),now=J(name);for(const k of ["bytes","sha256","git_blob_sha1"])ck(pin(PF[name])[k]===D.prior[k],delta+" exact original "+k);ck(eq(applyOps(old,D.operations,false,delta),now),delta+" complete forward JSON data");ck(eq(applyOps(now,D.operations,true,delta),old),delta+" complete inverse JSON data");}
+ck(eq(B.inputs,oldJ("INPUT_BINDINGS.json").inputs)&&eq(B.inputs,A.imports),"All original43 records exact in current/prior/authority");
+for(const k of ["providers","authority","accepted_roots"])ck(eq(B[k],oldJ("INPUT_BINDINGS.json")[k]),"Original input authority field exact "+k);
+ck(pin(F["authority/ACCEPTED_INPUTS43.json"]).git_blob_sha1===pin(PF["authority/ACCEPTED_INPUTS43.json"]).git_blob_sha1,"Complete accepted43 manifest unchanged");
+ck(C.accepted_inputs===43&&C.pending_inputs===3&&C.new_modules===1&&C.endpoints===1&&C.nodes.length===47&&C.project_edges.length===83&&C.standard_edges.length===5,"Exact43 accepted plus three pending plus one target closure");
+ck(eq(C.nodes.slice(0,45),oldJ("EXACT_SOURCE_CLOSURE.json").nodes.slice(0,45)),"All original43 and two earlier pending nodes unchanged");
+ck(eq(C.project_edges.slice(0,82),oldJ("EXACT_SOURCE_CLOSURE.json").project_edges)&&eq(C.standard_edges,oldJ("EXACT_SOURCE_CLOSURE.json").standard_edges),"Every prior project and Std edge retained");
+const nodes=new Map(C.nodes.map(x=>[x.module,x])),graph=Object.fromEntries(C.nodes.map(x=>[x.module,x.imports]));
+ck(nodes.size===47&&C.nodes.at(-1).module===T.module&&C.nodes.at(-1).imports.length===1,"Unique closed source nodes and one target import");
+const project=[],standard=[];for(const n of C.nodes)for(const to of n.imports){ck(to==="Std"||nodes.has(to),"Dependency resolves "+n.module+" -> "+to);(to==="Std"?standard:project).push({from:n.module,to});}
+ck(eq(project,C.project_edges)&&eq(standard,C.standard_edges),"All edge records match exact module imports");
+const positions=new Map(C.topological_order.map((n,i)=>[n,i]));ck(positions.size===47,"Full topological order has exactly47 modules");
+for(const e of C.project_edges)ck(positions.get(e.to)<positions.get(e.from),"Dependency precedes consumer "+e.from+" -> "+e.to);
+ck(B.pending_inputs.length===3&&B.pending_inputs.every(x=>x.native_acceptance===null&&!Object.prototype.hasOwnProperty.call(x,"object")&&x.status==="PENDING_REVIEWED_SOURCE_NO_NATIVE_ADMISSION"),"All three pending sources have null native admission and no fabricated object");
+for(const row of B.pending_inputs){const exact=Object.values(PF).find(s=>pin(s).git_blob_sha1===row.source.git_blob_sha1);ck(typeof exact==="string","Complete exact pending source held "+row.module);ck(eq(row,C.nodes.find(x=>x.module===row.module)),"Pending source record agrees across input and closure "+row.module);}
+ck(C.nodes.at(-1).native_acceptance===null&&B.new_target.native_acceptance===null,"New target remains without native admission");
+ck(PR.rows.length===69&&PR.all69_fresh_body_reads===false&&I.prior_tree.truncated===false,"Prior69 exact identity map with honest non-fresh-body coverage");
+const oldleaves=I.prior_tree.tree.filter(x=>x.type==="blob");ck(oldleaves.length===69,"Actual retained prior packet has69 blobs");
+for(const r of PR.rows){const e=oldleaves.find(x=>x.path===r.path);ck(e?.sha===r.git_blob_sha1&&e?.size===r.bytes&&e?.mode===r.mode,"Prior actual Git identity "+r.path);if(PF[r.path])for(const k of ["bytes","sha256","git_blob_sha1","mode"])ck(pin(PF[r.path])[k]===r[k],"Complete selected prior "+k+" "+r.path);}
+ck(F["prior85/INDEPENDENT_SOURCE_REVIEW.json"]===I.prior_review,"Genuine6453 review retained byte-exact");
+ck(F["prior85/SOURCE_MANIFEST.json"]===PF["SOURCE_MANIFEST.json"],"Whole prior69 manifest retained byte-exact");
+ck(JSON.parse(I.prior_review).status==="PASS_UNCOMPILED","Prior85 genuine review remains source-only");
+ck(SC.source_author==="root64/f86"&&SC.metadata_author==="root/cap_continuation","Actual current source and metadata roles preserved");
+const LE=J("LITERAL_TYPE_EXPANSION.json");ck(LE.exact_source_type===T.complete_source_type&&LE.complete_literal_audit_type===T.complete_literal_audit_type&&LE.expansions.length===4&&LE.Lean_elaboration_performed===false,"Literal expansion binds complete current types without elaboration");
+const ar=JSON.parse(I.author_readback);ck(ar.status!==undefined&&pin(I.author_readback).sha256==="db642bb930967c67926e89351eb3c99a490d41de5a71dc830bb2826c6b9d7494","Complete frozen author readback identified as author evidence only");
+return {schema:1,status:checks.every(x=>x.pass)?"PASS_CURRENT_METADATA_DATA":"FAIL_CURRENT_METADATA_DATA",check_count:checks.length,failed:checks.filter(x=>!x.pass),checks,current_body_count:31,current_complete_prior_bodies:Object.keys(PF).length,prior_total_bindings:69,scope:{accepted_inputs:43,pending_inputs:3,new_modules:1,endpoints:1,nodes:47,project_edges:83,standard_edges:5},execution:{Lean:0,model:0,finite_census:0,author_checker:0,controller:0,helper:0,provider_original:0,ref:0}};
+})
