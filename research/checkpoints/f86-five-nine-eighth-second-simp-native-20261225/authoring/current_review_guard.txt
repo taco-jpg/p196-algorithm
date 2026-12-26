@@ -1,0 +1,67 @@
+    checked = read_json(packet / "current_source/independent_review/REVIEW_CHECK_RESULT.json")
+    need(files["source_reviews/SECOND_INDEPENDENT_SOURCE_REVIEW.json"] == SOURCE_REVIEW_SHA
+         and files["source_reviews/SECOND_INDEPENDENT_BINDINGS.json"] == SOURCE_BINDINGS_SHA
+         and (packet / "source_reviews/SECOND_INDEPENDENT_SOURCE_REVIEW.json").read_bytes() ==
+             (packet / "current_source/INDEPENDENT_SOURCE_REVIEW.json").read_bytes()
+         and (packet / "source_reviews/SECOND_INDEPENDENT_BINDINGS.json").read_bytes() ==
+             (packet / "current_source/INDEPENDENT_BINDINGS.json").read_bytes()
+         and source_review["schema"] == 1 and source_review["status"] == "PASS_UNCOMPILED"
+         and source_review["candidate"]["commit"] == "44aaefd15948d51d9c3b4c30b03512659eb77d45"
+         and source_review["source"]["sha256"] == target["source_sha256"]
+         and source_review["audit"]["sha256"] == target["audit_sha256"]
+         and source_review["source"]["bytes"] == len(source.encode()) == 19658
+         and source_review["audit"]["bytes"] == len(audit.encode()) == 5431
+         and source_review["endpoint"] == endpoint and source_review["module"] == target["module"]
+         and source_review["exact_source_scope"] == {"new_modules": 1, "endpoints": 1}
+         and source_review["original_binders"] == 19 and source_review["original_premises"] == 16
+         and source_review["static_verification"]["check_count"] ==
+             source_review["static_verification"]["passed"] == 369
+         and source_review["static_verification"]["failed"] == 0
+         and source_review["static_verification"]["literal_triples"] == 61
+         and source_review["static_verification"]["current_complete_remote_bodies"] == 17
+         and source_review["static_verification"]["prior395_complete_remote_bodies"] == 18
+         and source_review["static_verification"]["retained_cc566_complete_bodies_reverified"] == 102
+         and source_review["static_verification"]["stored_rows_not_rerun"] == 304
+         and source_review["native_acceptance"] is None
+         and source_review["current_compiled_object"] is None and source_review["current_axioms"] is None
+         and all(source_review["execution_counts"][k] == 0 for k in
+             ("Lean", "official_checker", "controller", "project_helper", "model_or_census",
+              "provider_original_acquisition", "artifact_acquisition", "ref_mutation"))
+         and source_review["execution_counts"]["own_data_checker"] == 1
+         and source_bindings["schema"] == 1
+         and source_bindings["status"] == "PASS_SOURCE_DATA_BINDINGS_UNCOMPILED"
+         and source_bindings["candidate"]["commit"] == source_review["candidate"]["commit"]
+         and checked["schema"] == 1 and checked["status"] == "PASS"
+         and checked["check_count"] == checked["passed"] == 369 and checked["failed"] == 0
+         and checked["facts"]["current_files"] == 17
+         and checked["facts"]["prior18_full_bodies"] == 18
+         and checked["facts"]["retained_prior102_full_bodies"] == 102
+         and checked["facts"]["original_binders"] == 19 and checked["facts"]["original_premises"] == 16
+         and checked["facts"]["literal_triples"] == 61
+         and checked["facts"]["stored_assignments_not_rerun"] == 304
+         and checked["execution_boundary"]["data_only"] is True
+         and all(checked["execution_boundary"][k] == 0 for k in
+             ("proof_execution", "model_evaluation", "controller_execution", "project_helper_execution",
+              "official_checker_execution", "original_provider_acquisition", "ref_mutation")),
+         "Genuine current peer source review, complete companion or source-only status differs")
+    for role in ("complete_data_inputs", "data_checker", "data_result"):
+        row = source_bindings[role]
+        name = "current_source/" + relative(row["file"]).as_posix()
+        path = packet / name
+        need(files[name] == row["sha256"] and path.stat().st_size == row["bytes"]
+             and hashlib.sha1(b"blob " + str(row["bytes"]).encode() + b"\0" + path.read_bytes()).hexdigest()
+                 == row["git_blob_sha1"], "Genuine peer data-only review evidence differs: " + name)
+    reviewed = source_bindings["current_complete_bodies"]
+    source_tree = source_bindings["current_actual_tree"]
+    tree_rows = {r["path"]: r for r in source_tree["tree"] if r["type"] == "blob"}
+    need(len(reviewed) == len(tree_rows) == 17 and set(tree_rows) == set(reviewed)
+         and source_tree["truncated"] is False
+         and source_tree["sha"] == "ff925061e8988e98e357880cdba56c547f6a2d9b",
+         "Complete reviewed current-source tree differs")
+    for path, row in reviewed.items():
+        name = "current_source/" + relative(path).as_posix()
+        actual_row = tree_rows[path]
+        need(files[name] == row["sha256"] and (packet / name).stat().st_size == row["bytes"]
+             and actual_row["mode"] == "100644" and actual_row["size"] == row["bytes"]
+             and actual_row["sha"] == row["git_blob_sha1"],
+             "Reviewed current-source authority body differs: " + name)
