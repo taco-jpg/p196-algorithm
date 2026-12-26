@@ -1,0 +1,278 @@
+import Lean
+import P196.Direct196Overflow.AZeroJ4P1CrossedNine
+import P196.Direct196Overflow.AZeroJ4ZeroFLowerTransport
+import P196.Direct196Overflow.AZeroUpperBalanceConservation
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The exact retained P10 state has low1, high0 and delay9, with
+L01/K01/J10/I11 and the entire ZeroF lower profile.
+All three lower rows and every next P high-bit choice are retained.
+The accepted nongrowing equations and public growing conservation
+are reused directly. No physical existence or recurrence is claimed.
+-/
+namespace Direct196Overflow.AZeroJ4P1MixedTenAfterFour
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroJ4ZeroFZeroFollower
+open Direct196Overflow.AZeroJ4P1CrossedNine
+open Direct196Overflow.AZeroJ4PNineLowerContinuation
+open Direct196Overflow.AZeroJ4ZeroFLowerTransport
+open Direct196Overflow.AZeroUpperBalanceConservation
+set_option autoImplicit false
+set_option Elab.async false
+
+def MixedTenAfterFourProfile (s : Nat → State) : Prop :=
+  ZGC (s 1) 1 0 9 ∧ ZNG (s 2) 0 1 ∧ ZNG (s 3) 0 1 ∧
+    ZNG (s 4) 1 0 ∧ ZNG (s 5) 1 1 ∧ ZeroFLowerProfile s
+
+def MixedTenNineRow (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  a 1=6 ∧ CrossedNineCase t a 16 13 6 14 6 1 1 1 0 0 1 1 0 ∧
+    PNineLowerZero s t a
+
+def MixedTenElevenRow (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  a 1=6 ∧ CrossedNineCase t a 16 13 7 15 6 1 1 1 1 0 0 1 0 ∧
+    PNineLowerEleven s t a
+
+def MixedTenSixteenRow (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  a 1=7 ∧ CrossedNineCase t a 17 14 8 17 7 1 0 1 0 0 0 1 1 ∧
+    PNineLowerSixteen s t a
+
+def MixedTenAfterFourRows (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  MixedTenAfterFourProfile s ∧
+  (ZeroFLowerProfile s ∧
+    ((a 10=0 ∨ a 10=11) → PNineLowerRows s t a)) ∧
+  PNineLowerRows s t a ∧
+  (t 1).low=0 ∧ (t 1).low=(s 1).high ∧ a 1+10=a 2 ∧
+  (t 1).delay.toNat=a 1+(t 1).high ∧
+  (MixedTenNineRow s t a ∨ MixedTenElevenRow s t a ∨
+    MixedTenSixteenRow s t a)
+
+private theorem inherited_nongrowing_equations
+    (s t : State) (x y lo hi : Nat)
+    (ht : Transition s x t) (he : emit s x t.high=y)
+    (hc : ZNG s lo hi) :
+    x≤18 ∧ t.high≤1 ∧ (x+t.high)/10=hi ∧
+      t.low=(x+lo)/10 ∧ 2*x+lo+t.high=y+10*(t.low+hi) := by
+  run_tac
+    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do
+      let privateName := Lean.mkPrivateNameCore
+        `P196.Direct196Overflow.AZeroJ4P1CrossedNine
+        `Direct196Overflow.AZeroJ4P1CrossedNine.nongrowing_equations
+      let args ← #[`s, `t, `x, `y, `lo, `hi, `ht, `he, `hc].mapM fun n =>
+        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none
+      return Lean.mkAppN (Lean.mkConst privateName) args
+
+private theorem ten_output_balance
+    (s t : State) (x y B : Nat)
+    (ht : Transition s x t) (he : emit s x t.high=y)
+    (hp : ZGC s 1 0 9) (hy : y=B+10) (hB : 6≤B ∧ B≤7) :
+    ZBalance t B ∧ x=B ∧ t.low=0 ∧ t.low=s.high ∧
+      x+10=y ∧ t.delay.toNat=x+t.high := by
+  have highBound := ht.2.2.1
+  have carryLaw : (x+t.high)/10=0 := ht.2.2.2.1.trans hp.2.2.1
+  have emitted : (x+1)%10+9=y := by
+    simpa only [emit,hp.1,Nat.one_ne_zero,if_false,
+      hp.2.1,hp.2.2.2] using he
+  have input : x=B := by omega
+  have low : t.low=(x+s.low)/10 :=
+    congrArg State.low ht.2.2.2.2
+  have nextLow : t.low=0 := by
+    have currentLow := hp.2.1
+    omega
+  have conserved := growing_column_shifted_balance s t x y ht he hp.1
+  unfold ShiftedBalance at conserved
+  have currentDelay := hp.2.2.2
+  have currentLow := hp.2.1
+  have currentHigh := hp.2.2.1
+  have balance : t.delay.toNat+t.low=B+t.high := by omega
+  have nextProfile : ZBalance t B :=
+    ⟨(congrArg State.overflow ht.2.2.2.2).trans hp.1,
+      by omega,highBound,balance⟩
+  exact ⟨nextProfile,input,nextLow,by omega,by omega,by omega⟩
+
+private theorem next_nongrowing_cut
+    (s t : State) (x lo hi : Nat)
+    (ht : Transition s x t) (hg : s.overflow=0)
+    (hl : t.low=lo) (hh : t.high=hi) : ZNG t lo hi :=
+  ⟨(congrArg State.overflow ht.2.2.2.2).trans hg,hl,hh⟩
+
+private theorem upper_nine
+    (s t : Nat → State) (a : Nat → Nat)
+    (hprofile : MixedTenAfterFourProfile s)
+    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))
+    (hH : a 6=9) :
+    CrossedNineCase t a 16 13 6 14 6 1 1 1 0 0 1 1 0 ∧
+      a 1=6 ∧ (t 1).low=0 ∧ (t 1).low=(s 1).high ∧
+      a 1+10=a 2 ∧ (t 1).delay.toNat=a 1+(t 1).high := by
+  obtain ⟨hp,lc,kc,jc,ic,_lower⟩ := hprofile
+  have iValues : a 5=14 ∧ (t 5).low=1 ∧ (t 5).high=0 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ :=
+      inherited_nongrowing_equations
+        (s 5) (t 5) (a 5) (a 6) 1 1
+        (ht 5 (by decide) (by decide)) (he 5 (by decide) (by decide)) ic
+    omega
+  have jValues : a 4=6 ∧ (t 4).low=0 ∧ (t 4).high=1 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ :=
+      inherited_nongrowing_equations
+        (s 4) (t 4) (a 4) (a 5) 1 0
+        (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) jc
+    have output := iValues.1
+    omega
+  have kValues : a 3=13 ∧ (t 3).low=1 ∧ (t 3).high=0 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ :=
+      inherited_nongrowing_equations
+        (s 3) (t 3) (a 3) (a 4) 0 1
+        (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kc
+    have output := jValues.1
+    omega
+  have lValues : a 2=16 ∧ (t 2).low=1 ∧ (t 2).high=1 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ :=
+      inherited_nongrowing_equations
+        (s 2) (t 2) (a 2) (a 3) 0 1
+        (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lc
+    have output := kValues.1
+    omega
+  have pg := ten_output_balance (s 1) (t 1) (a 1) (a 2) 6
+    (ht 1 (by decide) (by decide)) (he 1 (by decide) (by decide))
+    hp (by omega) (by decide)
+  have ln := next_nongrowing_cut (s 2) (t 2) (a 2) 1 1
+    (ht 2 (by decide) (by decide)) lc.1 lValues.2.1 lValues.2.2
+  have kn := next_nongrowing_cut (s 3) (t 3) (a 3) 1 0
+    (ht 3 (by decide) (by decide)) kc.1 kValues.2.1 kValues.2.2
+  have jn := next_nongrowing_cut (s 4) (t 4) (a 4) 0 1
+    (ht 4 (by decide) (by decide)) jc.1 jValues.2.1 jValues.2.2
+  have inn := next_nongrowing_cut (s 5) (t 5) (a 5) 1 0
+    (ht 5 (by decide) (by decide)) ic.1 iValues.2.1 iValues.2.2
+  exact ⟨⟨lValues.1,kValues.1,jValues.1,iValues.1,pg.1,ln,kn,jn,inn⟩,pg.2⟩
+
+private theorem upper_eleven
+    (s t : Nat → State) (a : Nat → Nat)
+    (hprofile : MixedTenAfterFourProfile s)
+    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))
+    (hH : a 6=11) :
+    CrossedNineCase t a 16 13 7 15 6 1 1 1 1 0 0 1 0 ∧
+      a 1=6 ∧ (t 1).low=0 ∧ (t 1).low=(s 1).high ∧
+      a 1+10=a 2 ∧ (t 1).delay.toNat=a 1+(t 1).high := by
+  obtain ⟨hp,lc,kc,jc,ic,_lower⟩ := hprofile
+  have iValues : a 5=15 ∧ (t 5).low=1 ∧ (t 5).high=0 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ :=
+      inherited_nongrowing_equations
+        (s 5) (t 5) (a 5) (a 6) 1 1
+        (ht 5 (by decide) (by decide)) (he 5 (by decide) (by decide)) ic
+    omega
+  have jValues : a 4=7 ∧ (t 4).low=0 ∧ (t 4).high=0 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ :=
+      inherited_nongrowing_equations
+        (s 4) (t 4) (a 4) (a 5) 1 0
+        (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) jc
+    have output := iValues.1
+    omega
+  have kValues : a 3=13 ∧ (t 3).low=1 ∧ (t 3).high=1 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ :=
+      inherited_nongrowing_equations
+        (s 3) (t 3) (a 3) (a 4) 0 1
+        (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kc
+    have output := jValues.1
+    omega
+  have lValues : a 2=16 ∧ (t 2).low=1 ∧ (t 2).high=1 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ :=
+      inherited_nongrowing_equations
+        (s 2) (t 2) (a 2) (a 3) 0 1
+        (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lc
+    have output := kValues.1
+    omega
+  have pg := ten_output_balance (s 1) (t 1) (a 1) (a 2) 6
+    (ht 1 (by decide) (by decide)) (he 1 (by decide) (by decide))
+    hp (by omega) (by decide)
+  have ln := next_nongrowing_cut (s 2) (t 2) (a 2) 1 1
+    (ht 2 (by decide) (by decide)) lc.1 lValues.2.1 lValues.2.2
+  have kn := next_nongrowing_cut (s 3) (t 3) (a 3) 1 1
+    (ht 3 (by decide) (by decide)) kc.1 kValues.2.1 kValues.2.2
+  have jn := next_nongrowing_cut (s 4) (t 4) (a 4) 0 0
+    (ht 4 (by decide) (by decide)) jc.1 jValues.2.1 jValues.2.2
+  have inn := next_nongrowing_cut (s 5) (t 5) (a 5) 1 0
+    (ht 5 (by decide) (by decide)) ic.1 iValues.2.1 iValues.2.2
+  exact ⟨⟨lValues.1,kValues.1,jValues.1,iValues.1,pg.1,ln,kn,jn,inn⟩,pg.2⟩
+
+private theorem upper_sixteen
+    (s t : Nat → State) (a : Nat → Nat)
+    (hprofile : MixedTenAfterFourProfile s)
+    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))
+    (hH : a 6=16) :
+    CrossedNineCase t a 17 14 8 17 7 1 0 1 0 0 0 1 1 ∧
+      a 1=7 ∧ (t 1).low=0 ∧ (t 1).low=(s 1).high ∧
+      a 1+10=a 2 ∧ (t 1).delay.toNat=a 1+(t 1).high := by
+  obtain ⟨hp,lc,kc,jc,ic,_lower⟩ := hprofile
+  have iValues : a 5=17 ∧ (t 5).low=1 ∧ (t 5).high=1 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ :=
+      inherited_nongrowing_equations
+        (s 5) (t 5) (a 5) (a 6) 1 1
+        (ht 5 (by decide) (by decide)) (he 5 (by decide) (by decide)) ic
+    omega
+  have jValues : a 4=8 ∧ (t 4).low=0 ∧ (t 4).high=0 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ :=
+      inherited_nongrowing_equations
+        (s 4) (t 4) (a 4) (a 5) 1 0
+        (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) jc
+    have output := iValues.1
+    omega
+  have kValues : a 3=14 ∧ (t 3).low=1 ∧ (t 3).high=0 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ :=
+      inherited_nongrowing_equations
+        (s 3) (t 3) (a 3) (a 4) 0 1
+        (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kc
+    have output := jValues.1
+    omega
+  have lValues : a 2=17 ∧ (t 2).low=1 ∧ (t 2).high=0 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ :=
+      inherited_nongrowing_equations
+        (s 2) (t 2) (a 2) (a 3) 0 1
+        (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lc
+    have output := kValues.1
+    omega
+  have pg := ten_output_balance (s 1) (t 1) (a 1) (a 2) 7
+    (ht 1 (by decide) (by decide)) (he 1 (by decide) (by decide))
+    hp (by omega) (by decide)
+  have ln := next_nongrowing_cut (s 2) (t 2) (a 2) 1 0
+    (ht 2 (by decide) (by decide)) lc.1 lValues.2.1 lValues.2.2
+  have kn := next_nongrowing_cut (s 3) (t 3) (a 3) 1 0
+    (ht 3 (by decide) (by decide)) kc.1 kValues.2.1 kValues.2.2
+  have jn := next_nongrowing_cut (s 4) (t 4) (a 4) 0 0
+    (ht 4 (by decide) (by decide)) jc.1 jValues.2.1 jValues.2.2
+  have inn := next_nongrowing_cut (s 5) (t 5) (a 5) 1 1
+    (ht 5 (by decide) (by decide)) ic.1 iValues.2.1 iValues.2.2
+  exact ⟨⟨lValues.1,kValues.1,jValues.1,iValues.1,pg.1,ln,kn,jn,inn⟩,pg.2⟩
+
+theorem mixed_ten_after_four_next_rows
+    (s t : Nat → State) (a : Nat → Nat)
+    (hprofile : MixedTenAfterFourProfile s)
+    (ht : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<10 → emit (s r) (a r) (t r).high=a (r+1))
+    (hbinary : a 10=0 ∨ a 10=11) :
+    MixedTenAfterFourRows s t a := by
+  have retained := zero_f_lower_next_rows s t a hprofile.2.2.2.2.2
+    (by intro r hr h10; exact ht r (by omega) h10)
+    (by intro r hr h10; exact he r (by omega) h10)
+  have lowerRows := retained.2 hbinary
+  refine ⟨hprofile,retained,lowerRows,?_⟩
+  have htUpper : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r) := by
+    intro r hr h6
+    exact ht r hr (by omega)
+  have heUpper : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1) := by
+    intro r hr h6
+    exact he r hr (by omega)
+  rcases lowerRows with zero | eleven | sixteen
+  · have upper := upper_nine s t a hprofile htUpper heUpper zero.2.1
+    exact ⟨upper.2.2.1,upper.2.2.2.1,upper.2.2.2.2.1,upper.2.2.2.2.2,
+      Or.inl ⟨upper.2.1,upper.1,zero⟩⟩
+  · have upper := upper_eleven s t a hprofile htUpper heUpper eleven.2.1
+    exact ⟨upper.2.2.1,upper.2.2.2.1,upper.2.2.2.2.1,upper.2.2.2.2.2,
+      Or.inr (Or.inl ⟨upper.2.1,upper.1,eleven⟩)⟩
+  · have upper := upper_sixteen s t a hprofile htUpper heUpper sixteen.2.1
+    exact ⟨upper.2.2.1,upper.2.2.2.1,upper.2.2.2.2.1,upper.2.2.2.2.2,
+      Or.inr (Or.inr ⟨upper.2.1,upper.1,sixteen⟩)⟩
+
+end Direct196Overflow.AZeroJ4P1MixedTenAfterFour
