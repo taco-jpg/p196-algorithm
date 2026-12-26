@@ -34,7 +34,7 @@ def protected_snapshot(target):
         if p.is_symlink() or not p.is_file() or p.stat().st_size!=row["bytes"] or sha(p)!=row["sha256"]:raise RuntimeError("changed import: "+str(p))
         checked[str(p)]=row["sha256"]
     extra_path=ROOT/"native_seed196_constructor/first_compile/harness/execution_inputs.json"
-    if sha(extra_path)!="e561702a713fd1dacdbc289ac45b82349370452460f18d13ca551a786b5bd283":raise RuntimeError("constructor execution input pin")
+    if sha(extra_path)!="7e7cd2819564afa6cbcbe463dfbca3f4681bdd5f3fb864d8ce51169ae6e681fc":raise RuntimeError("constructor execution input pin")
     extra=json.loads(extra_path.read_bytes())
     if extra["status"]!="FROZEN_ACCEPTED_IMPORTS_ONLY" or extra["dependency_count"]!=30 or extra["complete_closure_count"]!=31:raise RuntimeError("constructor import scope")
     if sha(target)!=extra["source_sha256"]:raise RuntimeError("reviewed constructor source changed")

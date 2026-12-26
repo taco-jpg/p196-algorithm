@@ -3,7 +3,7 @@ import hashlib,json,os
 R=Path('/workspace/scratch/41adaf5a294f');D=R/'native_seed196_constructor/first_compile';P=D/'compile_preparation';B=R/'anchored_successor_normalization/native/lean';target=B/'P196/FoldedDFAMonitor/NativeEncodingCompleteness/Seed196Constructor.lean'
 def sha(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='c2204296329190e4e2fa228101fd7042a30d9ac8ab15f3110f10e918e52f0ec8';contract=json.loads(contract_raw)
+contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='1391aabe863e81b6b270cfb815ec331245eff93269d40fb0df47becce3576c92';contract=json.loads(contract_raw)
 assert contract['schema']=='p196-native-seed196-constructor-new-compile-contract-v1' and contract['status']=='BOUND_SOURCE_API_FIRST_COMPILE_PENDING_ACTIVATION' and contract['source_boundary_commit']=='6110c400102a3ec9bbf618b5363e4f955f500434'
 assert isinstance(contract['source_review_sha256'],str) and len(contract['source_review_sha256'])==64 and contract['source_review_status']=='PASS_NATIVE_SEED196_CONSTRUCTOR_SOURCE_API' and type(contract['protected_paths']) is int and contract['protected_paths']==67
 for name,key in [('harness/compile_new_module.py','harness_sha256'),('harness/execution_inputs.json','execution_inputs_sha256'),('harness/import_inventory.json','inventory_sha256'),('harness/endpoint_plan.json','endpoint_plan_sha256')]:assert sha(P/name)==contract[key]
