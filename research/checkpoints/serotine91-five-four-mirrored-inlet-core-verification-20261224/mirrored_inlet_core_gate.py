@@ -15,8 +15,8 @@ COUNTS = [2]
 FOUNDATION = "P196.Foundations.LychrelDigitSums"
 FOUNDATION_IDENTITY = {"source_sha256":"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57","object_sha256":"a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4","trace_sha256":"9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea","accepted_key":"24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"}
 BRANCH = "research/serotine91-five-four-mirrored-inlet-core-verify-20261224"
-SOURCE_PACKET = "3aa7840789aef83472e3552bb3d609948b7a2778"
-SOURCE_REVIEW = "79f6547a1afedbc90712d5259e5ef2b164220027"
+SOURCE_PACKET = "377e30c65a956d64fcc6db3d93454d0e8b3a7d91"
+SOURCE_REVIEW = "7f52d3624c9c85e3f84ca5c0182809b433afc97d"
 GROUPS = ["five_four_mirrored_inlet_core2"]
 SCOPES = ["One new Foundation-only physical core, two complete imported endpoint types and three new proof stages. The exact accepted Foundation source/object/trace are copied from original carrier17b2cf with zero old compilation or replay. Root alone collects and publishes original outcomes."]
 

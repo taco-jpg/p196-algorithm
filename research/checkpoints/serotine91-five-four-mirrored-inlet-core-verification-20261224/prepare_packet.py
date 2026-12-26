@@ -14,8 +14,8 @@ DIRECTORY = "research/checkpoints/serotine91-five-four-mirrored-inlet-core-verif
 BRANCH = "research/serotine91-five-four-mirrored-inlet-core-verify-20261224"
 MODULE = "P196.Direct196Nongrowth.ElevenFiveFourMirroredInletCore"
 FOUNDATION = "P196.Foundations.LychrelDigitSums"
-SOURCE_PACKET = "3aa7840789aef83472e3552bb3d609948b7a2778"
-SOURCE_REVIEW = "79f6547a1afedbc90712d5259e5ef2b164220027"
+SOURCE_PACKET = "377e30c65a956d64fcc6db3d93454d0e8b3a7d91"
+SOURCE_REVIEW = "7f52d3624c9c85e3f84ca5c0182809b433afc97d"
 
 
 def require(ok, message):
@@ -130,10 +130,19 @@ def main():
         require(pin(payload["source/SOURCE_PACKET.json"])["git_blob"] == SOURCE_PACKET
                 and pin(payload["reviews/support_source_review.json"])["git_blob"] == SOURCE_REVIEW,
                 "Exact independent source authority differs")
-        require(source_review["status"] == "PASS_COMPLETE_SOURCE_API_FULL2_SAME_PHYSICAL_ROWS_NO_NATIVE"
-                and source_review["module"] == MODULE and source_review["full_type_audits"] == 2
-                and source_review["check_count"] == 190 and source_review["finding_count"] == 18,
-                "Complete independent source review differs")
+        original_review_raw = payload["reviews/original_support_source_review.json"]
+        original_review = json.loads(original_review_raw)
+        require(pin(original_review_raw)["git_blob"] == "79f6547a1afedbc90712d5259e5ef2b164220027"
+                and original_review["status"] == "PASS_COMPLETE_SOURCE_API_FULL2_SAME_PHYSICAL_ROWS_NO_NATIVE"
+                and original_review["module"] == MODULE and original_review["full_type_audits"] == 2,
+                "Original complete independent full2 review differs")
+        require(source_review["status"] == "PASS_SOURCE_DELTA_API_MATH_NATIVE_PENDING"
+                and source_review["module"] == MODULE and source_review["check_count"] == 86
+                and source_review["original_full2_review"]["blob"] == "79f6547a1afedbc90712d5259e5ef2b164220027"
+                and source_review["delta"]["public_statements_unchanged"] is True
+                and source_review["delta"]["public_proofs_unchanged"] is True
+                and source_review["delta"]["audit_unchanged"] is True,
+                "Genuine R1 source delta and unchanged complete intended types are required")
         row = spec["module"]
         require(row["imports"] == [FOUNDATION] and len(row["endpoints"]) == len(row["type_examples"]) == 2
                 and row["audit_layout"] == "batched" and row["original_source_commit"] is None,
@@ -145,10 +154,10 @@ def main():
         require(source_packet["files"]["ElevenFiveFourMirroredInletCore.lean.txt"]["content"].encode() == source
                 and source_packet["files"]["ImportedAudit.lean.txt"]["content"].encode() == audit,
                 "Exact source packet bodies differ")
-        require(pin(source) == source_review["source"]
+        require(pin(source) == {k: source_review["source"][k] for k in ["bytes", "sha256", "git_blob"]}
                 and all(metadata["source"][key] == pin(source)[key] for key in ["bytes", "sha256", "git_blob"]),
                 "Reviewed source bytes differ")
-        require(pin(audit) == source_review["audit"]
+        require(pin(audit) == {k: source_review["audit"][k] for k in ["bytes", "sha256", "git_blob"]}
                 and all(metadata["audit"][key] == pin(audit)[key] for key in ["bytes", "sha256", "git_blob"])
                 and source_review["endpoints"] == row["endpoints"], "Reviewed audit bytes differ")
         require(pin(source)["sha256"] == row["source_sha256"] and len(source) == row["source_bytes"]
@@ -168,7 +177,8 @@ def main():
         install(packet / "work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.lean", source)
         install(packet / row["audit_path"], audit)
         for name in ["source/SOURCE_PACKET.json", "source/ENDPOINTS.json",
-                     "reviews/support_source_review.json", "input.json", "FOUNDATION_ORIGIN.json"]:
+                     "reviews/support_source_review.json", "reviews/original_support_source_review.json",
+                     "input.json", "FOUNDATION_ORIGIN.json"]:
             install(packet / "provenance" / name, payload[name])
         for suffix in [".lean", ".olean", ".trace"]:
             descriptor = origin["material"][suffix]
