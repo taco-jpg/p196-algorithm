@@ -1,0 +1,35 @@
+function checkReport(R,I,C){
+ const out=[],ok=(id,p)=>out.push({id,pass:!!p}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),E=I.identity.endpoint;
+ ok("schema",R.schema==="p196-independent-source-api-review-v1");
+ ok("source-pass-native-pending",R.status==="SOURCE_API_PASS_NATIVE_PENDING");
+ ok("reviewed-pair",R.reviewed_commit===I.identity.pair);
+ ok("module-and-ordered-endpoints",R.module===I.identity.module&&eq(R.endpoints,[E]));
+ ok("both-paired-origins",R.source.commit===I.identity.pair&&R.audit.commit===I.identity.pair);
+ ok("source-hash-aliases",R.source.git_blob===I.constants.source.git_blob&&R.source.git_blob_sha1===I.constants.source.git_blob);
+ ok("audit-hash-aliases",R.audit.git_blob===I.constants.audit.git_blob&&R.audit.git_blob_sha1===I.constants.audit.git_blob);
+ ok("source-size-sha",R.source.bytes===I.constants.source.bytes&&R.source.sha256===I.constants.source.sha256);
+ ok("audit-size-sha",R.audit.bytes===I.constants.audit.bytes&&R.audit.sha256===I.constants.audit.sha256);
+ ok("origin-records",eq(R.source_origin,R.source)&&eq(R.audit_origin,R.audit));
+ ok("snapshots",R.source_snapshot===I.identity.pair&&R.audit_snapshot===I.identity.pair);
+ ok("source-audit-complete",R.source_read_completely===true&&R.audit_read_completely===true);
+ ok("public-type",R.full_public_types[E]===C.api.full_public_type);
+ ok("expanded-type",R.full_expanded_types[E]===C.api.full_expanded_type);
+ ok("raw-public-type",R.raw_public_types[E]===C.api.raw_public_type);
+ ok("raw-expanded-type",R.raw_expanded_types[E]===C.api.raw_expanded_type);
+ ok("equality-flags",R.full_expanded_audit_matches_public_type_byte_for_byte===true&&R.raw_public_and_audit_byte_identical===true);
+ ok("argument-counts",R.explicit_argument_counts[E]===13&&R.public_argument_counts[E]===13);
+ ok("argument-order",eq(R.argument_order[E],C.api.argument_order));
+ ok("imports-both-aliases",eq(R.direct_imports,C.api.source_imports)&&eq(R.imports,C.api.source_imports));
+ ok("actual-static-check-result",R.checks_passed===C.checks_passed&&R.checks_failed===C.checks_failed&&C.checks_failed===0);
+ ok("findings-separate",R.mathematical_findings_count===17&&R.mathematical_findings.length===17&&R.mathematical_findings.every(f=>f.status==="PASS"));
+ ok("no-blockers-or-source-edits",R.blockers.length===0&&R.source_corrections_requested.length===0);
+ ok("no-native-claim",R.native_acceptance===false&&R.observed_native_axioms.length===0);
+ ok("expected-standard-axioms",eq(R.expected_allowed_axioms.slice().sort(),["propext","Classical.choice","Quot.sound"].sort()));
+ ok("authorship-disclosed",R.reviewer.includes("R126")&&R.source_author.includes("R134")&&R.independence_disclosure.prior_donor_authorship.includes("FiveNineNine"));
+ ok("all-twelve-donors",R.reuse.private_declarations.length===12);
+ ok("author101-not-reviewer-credit",R.author_checks_attributed.checks_passed===101&&R.author_checks_attributed.executed_by_reviewer===false);
+ ok("diagnostic228-not-rerun",R.author_scalar_diagnostic.assignments===228&&R.author_scalar_diagnostic.antecedents===7&&R.author_scalar_diagnostic.reviewer_executions===0);
+ ok("zero-restricted-actions",R.native_actions===0&&R.ref_mutations===0&&R.binary_reads===0&&R.original_endpoint_actions===0&&R.archive_validator_actions===0&&R.accepted_proof_reexecutions===0&&R.scalar_census_invocations===0);
+ ok("current-author-docs",R.candidate_documentation.commit===I.identity.documentation&&R.candidate_documentation.final===I.identity.final);
+ return{schema:"p196-r126-ten-four-five-report-contract-checks-v1",status:out.every(x=>x.pass)?"PASS":"FAIL",checks_passed:out.filter(x=>x.pass).length,checks_failed:out.filter(x=>!x.pass).length,checks:out,failures:out.filter(x=>!x.pass)};
+}
