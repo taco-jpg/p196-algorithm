@@ -1,0 +1,1447 @@
+{
+  "source": {
+    "content": "import P196.Foundations.LychrelDigitSums\nimport P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile\n\nnamespace P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile\n\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n/-! A necessary fourth-predecessor extension of the SAME actual [9,14,10,2]\nhistory. The imported three-predecessor cover and its nongrowing alternative\nare retained. Only its growing third-row branch is extended. The fourth\ncoefficient9 wrap is retained with its actual lower carry w and w <= z.\nNo occurrence, exclusion, terminal condition or global selector is asserted.\nThis source has no native acceptance until the original verification succeeds. -/\n\nprivate def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b\n\nprivate theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he\n\nprivate theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]\n\nprivate theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\nprivate theorem growing_outer_at_most_ten\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) : nextColumns p L 0 ≤ 10 := by\n  have he := next_column_overflow_outer p L ha.1 hg\n  have ht : carry p 1 = p 0 / 10 := by\n    simp only [carry, Nat.add_zero]\n  omega\n\nprivate theorem ng_eleven\n    (x a b : Nat) (h : NgCell x 0 0 11 a b) :\n    x = 5 ∧ a = 0 ∧ b = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  have hx : x = 5 := by omega\n  have ha : a = 0 := by omega\n  have hb : b = 1 := by omega\n  exact ⟨hx, ha, hb⟩\n\nprivate theorem ng_affine_six\n    (x a b z : Nat) (hz : z ≤ 1)\n    (h : NgCell x 0 1 (6+9*z) a b) :\n    x = 13+4*z ∧ a = 1 ∧ b = z := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  have hzCases : z = 0 ∨ z = 1 := by omega\n  rcases hzCases with rfl | rfl\n  · have hx : x = 13 := by omega\n    have ha : a = 1 := by omega\n    have hb : b = 0 := by omega\n    exact ⟨hx, ha, hb⟩\n  · have hx : x = 17 := by omega\n    have ha : a = 1 := by omega\n    have hb : b = 1 := by omega\n    exact ⟨hx, ha, hb⟩\n\nprivate theorem ng_fifteen\n    (x a b z : Nat) (hz : z ≤ 1)\n    (h : NgCell x 1 z 15 a b) :\n    x = 7+10*z ∧ a = z ∧ b = 0 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  have hzCases : z = 0 ∨ z = 1 := by omega\n  rcases hzCases with rfl | rfl\n  · have hx : x = 7 := by omega\n    have ha : a = 0 := by omega\n    have hb : b = 0 := by omega\n    exact ⟨hx, ha, hb⟩\n  · have hx : x = 17 := by omega\n    have ha : a = 1 := by omega\n    have hb : b = 0 := by omega\n    exact ⟨hx, ha, hb⟩\n\nprivate theorem ng_nine_with_wrap\n    (x a b z : Nat) (hz : z ≤ 1)\n    (h : NgCell x z 0 9 a b) :\n    x = 4+5*a ∧ a ≤ z ∧ b = 1-z := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  have hzCases : z = 0 ∨ z = 1 := by omega\n  rcases hzCases with rfl | rfl\n  · have hx : x = 4 := by omega\n    have ha : a = 0 := by omega\n    have hb : b = 1 := by omega\n    subst a\n    exact ⟨hx, Nat.le_refl 0, hb⟩\n  · have haCases : a = 0 ∨ a = 1 := by omega\n    rcases haCases with rfl | rfl\n    · have hx : x = 4 := by omega\n      have hb : b = 0 := by omega\n      exact ⟨hx, Nat.zero_le 1, hb⟩\n    · have hx : x = 9 := by omega\n      have hb : b = 0 := by omega\n      exact ⟨hx, Nat.le_refl 1, hb⟩\n\nprivate theorem nongrowing_eleven_affine_profile\n    (p : Nat → Nat) (L z : Nat)\n    (ha : Admissible L p) (hL : 4 ≤ L) (hz : z ≤ 1)\n    (hng : carry p L = 0)\n    (h0 : nextColumns p L 0 = 11)\n    (h1 : nextColumns p L 1 = 6+9*z)\n    (h2 : nextColumns p L 2 = 15)\n    (h3 : nextColumns p L 3 = 9) :\n    p 0 = 5 ∧ p 1 = 13+4*z ∧ p 2 = 7+10*z ∧\n    p 3 = 4+5*carry p 4 ∧ carry p 4 ≤ z ∧\n    carry p 1 = 0 ∧ carry p 2 = 1 ∧ carry p 3 = z ∧\n    carry p (L-1) = 1 ∧ carry p (L-2) = z ∧\n    carry p (L-3) = 0 ∧ carry p (L-4) = 1-z := by\n  have hl0 : carry p 0 = 0 := rfl\n  have hh0 : carry p (L-0) = 0 := by simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0, hl1, hh1⟩ := ng_eleven\n    (p 0) (carry p 1) (carry p (L-1))\n    (ng_cell p L 0 0 0 11 ha (by omega) hng hl0 hh0 h0)\n  obtain ⟨hp1, hl2, hh2⟩ := ng_affine_six\n    (p 1) (carry p 2) (carry p (L-2)) z hz\n    (ng_cell p L 1 0 1 (6+9*z) ha (by omega) hng hl1 hh1 h1)\n  obtain ⟨hp2, hl3, hh3⟩ := ng_fifteen\n    (p 2) (carry p 3) (carry p (L-3)) z hz\n    (ng_cell p L 2 1 z 15 ha (by omega) hng hl2 hh2 h2)\n  obtain ⟨hp3, hwz, hh4⟩ := ng_nine_with_wrap\n    (p 3) (carry p 4) (carry p (L-4)) z hz\n    (ng_cell p L 3 z 0 9 ha (by omega) hng hl3 hh3 h3)\n  exact ⟨hp0, hp1, hp2, hp3, hwz, hl1, hl2, hl3, hh1, hh2, hh3, hh4⟩\n\nprivate theorem actual_eleven_affine_predecessor\n    (k W z : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W)\n    (hW : 4 ≤ W) (hz : z ≤ 1)\n    (h0 : columnSum d W 0 = 11)\n    (h1 : columnSum d W 1 = 6+9*z)\n    (h2 : columnSum d W 2 = 15)\n    (h3 : columnSum d W 3 = 9) :\n    ∃ a : Nat → Nat, ∃ w : Nat,\n      Canonical (orbit 196 (k-1)) a W ∧\n      Admissible W (columnSum a W) ∧\n      carry (columnSum a W) W = 0 ∧\n      nextWidth (columnSum a W) W = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a W) W i = columnSum d W i) ∧\n      w ≤ 1 ∧ w ≤ z ∧ w = carry (columnSum a W) 4 ∧\n      [(columnSum a W) 0, (columnSum a W) 1,\n        (columnSum a W) 2, (columnSum a W) 3] =\n        [5, 13+4*z, 7+10*z, 4+5*w] ∧\n      [carry (columnSum a W) 0, carry (columnSum a W) 1,\n        carry (columnSum a W) 2, carry (columnSum a W) 3,\n        carry (columnSum a W) 4] = [0, 0, 1, z, w] ∧\n      [carry (columnSum a W) W, carry (columnSum a W) (W-1),\n        carry (columnSum a W) (W-2), carry (columnSum a W) (W-3),\n        carry (columnSum a W) (W-4)] = [0, 1, z, 0, 1-z] := by\n  have hW5 : 5 ≤ W := by\n    have hs := columnSum_symmetric d W 0 (by omega)\n    by_cases heq : W = 4\n    · subst W\n      change columnSum d 4 0 = columnSum d 4 3 at hs\n      omega\n    · omega\n  obtain ⟨a, L, hprev, ha, hL, hwidth, hcols⟩ :=\n    actual_predecessor k W d hk hc hW5\n  have hOut0 : nextColumns (columnSum a L) L 0 = 11 :=\n    (hcols 0 (by omega)).trans h0\n  have hOut1 : nextColumns (columnSum a L) L 1 = 6+9*z :=\n    (hcols 1 (by omega)).trans h1\n  have hOut2 : nextColumns (columnSum a L) L 2 = 15 :=\n    (hcols 2 (by omega)).trans h2\n  have hOut3 : nextColumns (columnSum a L) L 3 = 9 :=\n    (hcols 3 (by omega)).trans h3\n  have hng : carry (columnSum a L) L = 0 := by\n    by_cases hzero : carry (columnSum a L) L = 0\n    · exact hzero\n    · have hbound := carry_bounded (columnSum a L) L ha.2.2.1 L (Nat.le_refl L)\n      have hg : carry (columnSum a L) L = 1 := by omega\n      have houter := growing_outer_at_most_ten (columnSum a L) L ha hg\n      omega\n  have hLW : L = W := by\n    simpa only [nextWidth, if_pos hng] using hwidth\n  subst L\n  obtain ⟨hp0, hp1, hp2, hp3, hwz, hl1, hl2, hl3, hh1, hh2, hh3, hh4⟩ :=\n    nongrowing_eleven_affine_profile (columnSum a W) W z ha hL hz hng\n      hOut0 hOut1 hOut2 hOut3\n  have hw := carry_bounded (columnSum a W) W ha.2.2.1 4 (by omega)\n  have hl0 : carry (columnSum a W) 0 = 0 := rfl\n  refine ⟨a, carry (columnSum a W) 4, hprev, ha, hng, hwidth,\n    hcols, hw, hwz, rfl, ?_, ?_, ?_⟩\n  · simp only [hp0, hp1, hp2, hp3]\n  · simp only [hl0, hl1, hl2, hl3]\n  · simp only [hng, hh1, hh2, hh3, hh4]\n\n/-- Preserve the complete three-predecessor cover and extend its growing arm. -/\ntheorem actual196_nine_fourteen_ten_two_fourth_predecessor_profile\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 4 ≤ k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 9) (h1 : columnSum d W 1 = 14)\n    (h2 : columnSum d W 2 = 10) (h3 : columnSum d W 3 = 2) :\n    ∃ a b c : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a W ∧\n      Canonical (orbit 196 (k-2)) b W ∧\n      Canonical (orbit 196 (k-3)) c L ∧\n      Admissible W (columnSum a W) ∧\n      Admissible W (columnSum b W) ∧\n      Admissible L (columnSum c L) ∧ 4 ≤ L ∧\n      carry (columnSum a W) W = 0 ∧\n      carry (columnSum b W) W = 0 ∧\n      nextWidth (columnSum a W) W = W ∧\n      nextWidth (columnSum b W) W = W ∧\n      nextWidth (columnSum c L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a W) W i = columnSum d W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum b W) W i = columnSum a W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum c L) L i = columnSum b W i) ∧\n      [(columnSum a W) 0, (columnSum a W) 1, (columnSum a W) 2, (columnSum a W) 3] = [4, 17, 4, 11] ∧\n      [carry (columnSum a W) 0, carry (columnSum a W) 1, carry (columnSum a W) 2, carry (columnSum a W) 3, carry (columnSum a W) 4] = [0, 0, 1, 0, 1] ∧\n      [carry (columnSum a W) W, carry (columnSum a W) (W-1), carry (columnSum a W) (W-2), carry (columnSum a W) (W-3), carry (columnSum a W) (W-4)] = [0, 1, 0, 1, 0] ∧\n      [(columnSum b W) 0, (columnSum b W) 1, (columnSum b W) 2, (columnSum b W) 3] = [2, 8, 12, 5] ∧\n      [carry (columnSum b W) 0, carry (columnSum b W) 1, carry (columnSum b W) 2, carry (columnSum b W) 3, carry (columnSum b W) 4] = [0, 0, 0, 1, 0] ∧\n      [carry (columnSum b W) W, carry (columnSum b W) (W-1), carry (columnSum b W) (W-2), carry (columnSum b W) (W-3), carry (columnSum b W) (W-4)] = [0, 0, 1, 0, 0] ∧\n      ((carry (columnSum c L) L = 0 ∧ L = W ∧\n        [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [1, 4, 6, 2] ∧\n        [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 0, 0, 0, 0] ∧\n        [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [0, 0, 0, 0, 1]) ∨\n       (carry (columnSum c L) L = 1 ∧ L+1 = W ∧\n        ∃ z : Nat, z ≤ 1 ∧ z = carry (columnSum c L) (L-1) ∧\n          [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [11, 6+9*z, 15, 9] ∧\n          [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 1, z, 1, 1] ∧\n          [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [1, z, 1, 0, 0] ∧\n          ∃ e : Nat → Nat, ∃ w : Nat,\n            Canonical (orbit 196 (k-4)) e L ∧\n            Admissible L (columnSum e L) ∧\n            carry (columnSum e L) L = 0 ∧\n            nextWidth (columnSum e L) L = L ∧\n            (∀ i : Nat, i < L →\n              nextColumns (columnSum e L) L i = columnSum c L i) ∧\n            w ≤ 1 ∧ w ≤ z ∧ w = carry (columnSum e L) 4 ∧\n            [(columnSum e L) 0, (columnSum e L) 1,\n              (columnSum e L) 2, (columnSum e L) 3] =\n              [5, 13+4*z, 7+10*z, 4+5*w] ∧\n            [carry (columnSum e L) 0, carry (columnSum e L) 1,\n              carry (columnSum e L) 2, carry (columnSum e L) 3,\n              carry (columnSum e L) 4] = [0, 0, 1, z, w] ∧\n            [carry (columnSum e L) L, carry (columnSum e L) (L-1),\n              carry (columnSum e L) (L-2), carry (columnSum e L) (L-3),\n              carry (columnSum e L) (L-4)] = [0, 1, z, 0, 1-z])) := by\n  obtain ⟨a, b, c, L, hprevA, hprevB, hprevC, haA, haB, haC, hL,\n      hngA, hngB, hstepA, hstepB, hstepC, heA, heB, heC,\n      hApref, hAlow, hAhigh, hBpref, hBlow, hBhigh, hcasesC⟩ :=\n    NineFourteenTenTwoIncomingProfile.actual196_nine_fourteen_ten_two_three_predecessor_profile\n      k W d (by omega) hc hW h0 h1 h2 h3\n  refine ⟨a, b, c, L, hprevA, hprevB, hprevC, haA, haB, haC, hL,\n    hngA, hngB, hstepA, hstepB, hstepC, heA, heB, heC,\n    hApref, hAlow, hAhigh, hBpref, hBlow, hBhigh, ?_⟩\n  rcases hcasesC with hngProfile |\n    ⟨hgC, hwidthC, z, hz, hzActual, hCpref, hClow, hChigh⟩\n  · exact Or.inl hngProfile\n  · have hc0 := (List.cons.inj hCpref).1\n    have hc1 := (List.cons.inj (List.cons.inj hCpref).2).1\n    have hc2 := (List.cons.inj (List.cons.inj (List.cons.inj hCpref).2).2).1\n    have hc3 := (List.cons.inj (List.cons.inj (List.cons.inj (List.cons.inj hCpref).2).2).2).1\n    obtain ⟨e, w, hprevE, haE, hngE, hstepE, heE,\n        hw, hwz, hwActual, hEpref, hElow, hEhigh⟩ :=\n      actual_eleven_affine_predecessor (k-3) L z c\n        (by omega) hprevC hL hz hc0 hc1 hc2 hc3\n    have htime4 : k-3-1 = k-4 := by omega\n    rw [htime4] at hprevE\n    exact Or.inr ⟨hgC, hwidthC, z, hz, hzActual, hCpref, hClow, hChigh,\n      e, w, hprevE, haE, hngE, hstepE, heE, hw, hwz, hwActual,\n      hEpref, hElow, hEhigh⟩\n\n#print axioms P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile.actual196_nine_fourteen_ten_two_fourth_predecessor_profile\n\nend P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile\n",
+    "encoding": "utf-8",
+    "sha": "38f2b93b8ea510083d8307738bfce57cd7ccea73",
+    "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/608bb617d1af5c32bf724783a01c0b849a4ee9b1/research/checkpoints/serotine134-nine-fourteen-ten-two-fourth-predecessor/sources/NineFourteenTenTwoFourthPredecessorProfile.lean.txt",
+    "display_title": "NineFourteenTenTwoFourthPredecessorProfile.lean.txt"
+  },
+  "audit": {
+    "content": "import P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile\n\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\nexample\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 4 ≤ k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 9) (h1 : columnSum d W 1 = 14)\n    (h2 : columnSum d W 2 = 10) (h3 : columnSum d W 3 = 2) :\n    ∃ a b c : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a W ∧\n      Canonical (orbit 196 (k-2)) b W ∧\n      Canonical (orbit 196 (k-3)) c L ∧\n      Admissible W (columnSum a W) ∧\n      Admissible W (columnSum b W) ∧\n      Admissible L (columnSum c L) ∧ 4 ≤ L ∧\n      carry (columnSum a W) W = 0 ∧\n      carry (columnSum b W) W = 0 ∧\n      nextWidth (columnSum a W) W = W ∧\n      nextWidth (columnSum b W) W = W ∧\n      nextWidth (columnSum c L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a W) W i = columnSum d W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum b W) W i = columnSum a W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum c L) L i = columnSum b W i) ∧\n      [(columnSum a W) 0, (columnSum a W) 1, (columnSum a W) 2, (columnSum a W) 3] = [4, 17, 4, 11] ∧\n      [carry (columnSum a W) 0, carry (columnSum a W) 1, carry (columnSum a W) 2, carry (columnSum a W) 3, carry (columnSum a W) 4] = [0, 0, 1, 0, 1] ∧\n      [carry (columnSum a W) W, carry (columnSum a W) (W-1), carry (columnSum a W) (W-2), carry (columnSum a W) (W-3), carry (columnSum a W) (W-4)] = [0, 1, 0, 1, 0] ∧\n      [(columnSum b W) 0, (columnSum b W) 1, (columnSum b W) 2, (columnSum b W) 3] = [2, 8, 12, 5] ∧\n      [carry (columnSum b W) 0, carry (columnSum b W) 1, carry (columnSum b W) 2, carry (columnSum b W) 3, carry (columnSum b W) 4] = [0, 0, 0, 1, 0] ∧\n      [carry (columnSum b W) W, carry (columnSum b W) (W-1), carry (columnSum b W) (W-2), carry (columnSum b W) (W-3), carry (columnSum b W) (W-4)] = [0, 0, 1, 0, 0] ∧\n      ((carry (columnSum c L) L = 0 ∧ L = W ∧\n        [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [1, 4, 6, 2] ∧\n        [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 0, 0, 0, 0] ∧\n        [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [0, 0, 0, 0, 1]) ∨\n       (carry (columnSum c L) L = 1 ∧ L+1 = W ∧\n        ∃ z : Nat, z ≤ 1 ∧ z = carry (columnSum c L) (L-1) ∧\n          [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [11, 6+9*z, 15, 9] ∧\n          [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 1, z, 1, 1] ∧\n          [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [1, z, 1, 0, 0] ∧\n          ∃ e : Nat → Nat, ∃ w : Nat,\n            Canonical (orbit 196 (k-4)) e L ∧\n            Admissible L (columnSum e L) ∧\n            carry (columnSum e L) L = 0 ∧\n            nextWidth (columnSum e L) L = L ∧\n            (∀ i : Nat, i < L →\n              nextColumns (columnSum e L) L i = columnSum c L i) ∧\n            w ≤ 1 ∧ w ≤ z ∧ w = carry (columnSum e L) 4 ∧\n            [(columnSum e L) 0, (columnSum e L) 1,\n              (columnSum e L) 2, (columnSum e L) 3] =\n              [5, 13+4*z, 7+10*z, 4+5*w] ∧\n            [carry (columnSum e L) 0, carry (columnSum e L) 1,\n              carry (columnSum e L) 2, carry (columnSum e L) 3,\n              carry (columnSum e L) 4] = [0, 0, 1, z, w] ∧\n            [carry (columnSum e L) L, carry (columnSum e L) (L-1),\n              carry (columnSum e L) (L-2), carry (columnSum e L) (L-3),\n              carry (columnSum e L) (L-4)] = [0, 1, z, 0, 1-z])) := by\n  exact P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile.actual196_nine_fourteen_ten_two_fourth_predecessor_profile\n    k W d hk hc hW h0 h1 h2 h3\n\n#print axioms P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile.actual196_nine_fourteen_ten_two_fourth_predecessor_profile\n",
+    "encoding": "utf-8",
+    "sha": "1fe05915292010673946cc69f2168adb239def9b",
+    "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/608bb617d1af5c32bf724783a01c0b849a4ee9b1/research/checkpoints/serotine134-nine-fourteen-ten-two-fourth-predecessor/sources/ImportedAudit.lean.txt",
+    "display_title": "ImportedAudit.lean.txt"
+  },
+  "api": {
+    "schema": "p196-r134-fourth-predecessor-source-api-bindings-v1",
+    "status": "SOURCE_ONLY_NATIVE_PENDING",
+    "paired_commit": "608bb617d1af5c32bf724783a01c0b849a4ee9b1",
+    "module": "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile",
+    "source": {
+      "commit": "608bb617d1af5c32bf724783a01c0b849a4ee9b1",
+      "path": "research/checkpoints/serotine134-nine-fourteen-ten-two-fourth-predecessor/sources/NineFourteenTenTwoFourthPredecessorProfile.lean.txt",
+      "bytes": 15576,
+      "sha256": "3ea4c63a356302510920fcdb0ee11c2adb27e3b9ec3d4e1161be4b4b21feb76e",
+      "git_blob": "38f2b93b8ea510083d8307738bfce57cd7ccea73",
+      "git_blob_sha1": "38f2b93b8ea510083d8307738bfce57cd7ccea73"
+    },
+    "imported_audit": {
+      "commit": "608bb617d1af5c32bf724783a01c0b849a4ee9b1",
+      "path": "research/checkpoints/serotine134-nine-fourteen-ten-two-fourth-predecessor/sources/ImportedAudit.lean.txt",
+      "bytes": 4436,
+      "sha256": "a84b6de6f30ba30ca6be7d9d82ff2ad413794e71bf176e8828fca2ee1822159f",
+      "git_blob": "1fe05915292010673946cc69f2168adb239def9b",
+      "git_blob_sha1": "1fe05915292010673946cc69f2168adb239def9b"
+    },
+    "endpoints": [
+      "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile.actual196_nine_fourteen_ten_two_fourth_predecessor_profile"
+    ],
+    "public_endpoint_count": 1,
+    "explicit_argument_counts": {
+      "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile.actual196_nine_fourteen_ten_two_fourth_predecessor_profile": 10
+    },
+    "public_types": {
+      "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile.actual196_nine_fourteen_ten_two_fourth_predecessor_profile": "(k W : Nat) (d : Nat → Nat)\n    (hk : 4 ≤ k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 9) (h1 : columnSum d W 1 = 14)\n    (h2 : columnSum d W 2 = 10) (h3 : columnSum d W 3 = 2) :\n    ∃ a b c : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a W ∧\n      Canonical (orbit 196 (k-2)) b W ∧\n      Canonical (orbit 196 (k-3)) c L ∧\n      Admissible W (columnSum a W) ∧\n      Admissible W (columnSum b W) ∧\n      Admissible L (columnSum c L) ∧ 4 ≤ L ∧\n      carry (columnSum a W) W = 0 ∧\n      carry (columnSum b W) W = 0 ∧\n      nextWidth (columnSum a W) W = W ∧\n      nextWidth (columnSum b W) W = W ∧\n      nextWidth (columnSum c L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a W) W i = columnSum d W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum b W) W i = columnSum a W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum c L) L i = columnSum b W i) ∧\n      [(columnSum a W) 0, (columnSum a W) 1, (columnSum a W) 2, (columnSum a W) 3] = [4, 17, 4, 11] ∧\n      [carry (columnSum a W) 0, carry (columnSum a W) 1, carry (columnSum a W) 2, carry (columnSum a W) 3, carry (columnSum a W) 4] = [0, 0, 1, 0, 1] ∧\n      [carry (columnSum a W) W, carry (columnSum a W) (W-1), carry (columnSum a W) (W-2), carry (columnSum a W) (W-3), carry (columnSum a W) (W-4)] = [0, 1, 0, 1, 0] ∧\n      [(columnSum b W) 0, (columnSum b W) 1, (columnSum b W) 2, (columnSum b W) 3] = [2, 8, 12, 5] ∧\n      [carry (columnSum b W) 0, carry (columnSum b W) 1, carry (columnSum b W) 2, carry (columnSum b W) 3, carry (columnSum b W) 4] = [0, 0, 0, 1, 0] ∧\n      [carry (columnSum b W) W, carry (columnSum b W) (W-1), carry (columnSum b W) (W-2), carry (columnSum b W) (W-3), carry (columnSum b W) (W-4)] = [0, 0, 1, 0, 0] ∧\n      ((carry (columnSum c L) L = 0 ∧ L = W ∧\n        [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [1, 4, 6, 2] ∧\n        [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 0, 0, 0, 0] ∧\n        [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [0, 0, 0, 0, 1]) ∨\n       (carry (columnSum c L) L = 1 ∧ L+1 = W ∧\n        ∃ z : Nat, z ≤ 1 ∧ z = carry (columnSum c L) (L-1) ∧\n          [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [11, 6+9*z, 15, 9] ∧\n          [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 1, z, 1, 1] ∧\n          [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [1, z, 1, 0, 0] ∧\n          ∃ e : Nat → Nat, ∃ w : Nat,\n            Canonical (orbit 196 (k-4)) e L ∧\n            Admissible L (columnSum e L) ∧\n            carry (columnSum e L) L = 0 ∧\n            nextWidth (columnSum e L) L = L ∧\n            (∀ i : Nat, i < L →\n              nextColumns (columnSum e L) L i = columnSum c L i) ∧\n            w ≤ 1 ∧ w ≤ z ∧ w = carry (columnSum e L) 4 ∧\n            [(columnSum e L) 0, (columnSum e L) 1,\n              (columnSum e L) 2, (columnSum e L) 3] =\n              [5, 13+4*z, 7+10*z, 4+5*w] ∧\n            [carry (columnSum e L) 0, carry (columnSum e L) 1,\n              carry (columnSum e L) 2, carry (columnSum e L) 3,\n              carry (columnSum e L) 4] = [0, 0, 1, z, w] ∧\n            [carry (columnSum e L) L, carry (columnSum e L) (L-1),\n              carry (columnSum e L) (L-2), carry (columnSum e L) (L-3),\n              carry (columnSum e L) (L-4)] = [0, 1, z, 0, 1-z]))"
+    },
+    "expanded_imported_types": {
+      "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile.actual196_nine_fourteen_ten_two_fourth_predecessor_profile": "(k W : Nat) (d : Nat → Nat)\n    (hk : 4 ≤ k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 9) (h1 : columnSum d W 1 = 14)\n    (h2 : columnSum d W 2 = 10) (h3 : columnSum d W 3 = 2) :\n    ∃ a b c : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a W ∧\n      Canonical (orbit 196 (k-2)) b W ∧\n      Canonical (orbit 196 (k-3)) c L ∧\n      Admissible W (columnSum a W) ∧\n      Admissible W (columnSum b W) ∧\n      Admissible L (columnSum c L) ∧ 4 ≤ L ∧\n      carry (columnSum a W) W = 0 ∧\n      carry (columnSum b W) W = 0 ∧\n      nextWidth (columnSum a W) W = W ∧\n      nextWidth (columnSum b W) W = W ∧\n      nextWidth (columnSum c L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a W) W i = columnSum d W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum b W) W i = columnSum a W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum c L) L i = columnSum b W i) ∧\n      [(columnSum a W) 0, (columnSum a W) 1, (columnSum a W) 2, (columnSum a W) 3] = [4, 17, 4, 11] ∧\n      [carry (columnSum a W) 0, carry (columnSum a W) 1, carry (columnSum a W) 2, carry (columnSum a W) 3, carry (columnSum a W) 4] = [0, 0, 1, 0, 1] ∧\n      [carry (columnSum a W) W, carry (columnSum a W) (W-1), carry (columnSum a W) (W-2), carry (columnSum a W) (W-3), carry (columnSum a W) (W-4)] = [0, 1, 0, 1, 0] ∧\n      [(columnSum b W) 0, (columnSum b W) 1, (columnSum b W) 2, (columnSum b W) 3] = [2, 8, 12, 5] ∧\n      [carry (columnSum b W) 0, carry (columnSum b W) 1, carry (columnSum b W) 2, carry (columnSum b W) 3, carry (columnSum b W) 4] = [0, 0, 0, 1, 0] ∧\n      [carry (columnSum b W) W, carry (columnSum b W) (W-1), carry (columnSum b W) (W-2), carry (columnSum b W) (W-3), carry (columnSum b W) (W-4)] = [0, 0, 1, 0, 0] ∧\n      ((carry (columnSum c L) L = 0 ∧ L = W ∧\n        [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [1, 4, 6, 2] ∧\n        [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 0, 0, 0, 0] ∧\n        [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [0, 0, 0, 0, 1]) ∨\n       (carry (columnSum c L) L = 1 ∧ L+1 = W ∧\n        ∃ z : Nat, z ≤ 1 ∧ z = carry (columnSum c L) (L-1) ∧\n          [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [11, 6+9*z, 15, 9] ∧\n          [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 1, z, 1, 1] ∧\n          [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [1, z, 1, 0, 0] ∧\n          ∃ e : Nat → Nat, ∃ w : Nat,\n            Canonical (orbit 196 (k-4)) e L ∧\n            Admissible L (columnSum e L) ∧\n            carry (columnSum e L) L = 0 ∧\n            nextWidth (columnSum e L) L = L ∧\n            (∀ i : Nat, i < L →\n              nextColumns (columnSum e L) L i = columnSum c L i) ∧\n            w ≤ 1 ∧ w ≤ z ∧ w = carry (columnSum e L) 4 ∧\n            [(columnSum e L) 0, (columnSum e L) 1,\n              (columnSum e L) 2, (columnSum e L) 3] =\n              [5, 13+4*z, 7+10*z, 4+5*w] ∧\n            [carry (columnSum e L) 0, carry (columnSum e L) 1,\n              carry (columnSum e L) 2, carry (columnSum e L) 3,\n              carry (columnSum e L) 4] = [0, 0, 1, z, w] ∧\n            [carry (columnSum e L) L, carry (columnSum e L) (L-1),\n              carry (columnSum e L) (L-2), carry (columnSum e L) (L-3),\n              carry (columnSum e L) (L-4)] = [0, 1, z, 0, 1-z]))"
+    },
+    "raw_public_types": {
+      "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile.actual196_nine_fourteen_ten_two_fourth_predecessor_profile": "\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 4 ≤ k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 9) (h1 : columnSum d W 1 = 14)\n    (h2 : columnSum d W 2 = 10) (h3 : columnSum d W 3 = 2) :\n    ∃ a b c : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a W ∧\n      Canonical (orbit 196 (k-2)) b W ∧\n      Canonical (orbit 196 (k-3)) c L ∧\n      Admissible W (columnSum a W) ∧\n      Admissible W (columnSum b W) ∧\n      Admissible L (columnSum c L) ∧ 4 ≤ L ∧\n      carry (columnSum a W) W = 0 ∧\n      carry (columnSum b W) W = 0 ∧\n      nextWidth (columnSum a W) W = W ∧\n      nextWidth (columnSum b W) W = W ∧\n      nextWidth (columnSum c L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a W) W i = columnSum d W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum b W) W i = columnSum a W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum c L) L i = columnSum b W i) ∧\n      [(columnSum a W) 0, (columnSum a W) 1, (columnSum a W) 2, (columnSum a W) 3] = [4, 17, 4, 11] ∧\n      [carry (columnSum a W) 0, carry (columnSum a W) 1, carry (columnSum a W) 2, carry (columnSum a W) 3, carry (columnSum a W) 4] = [0, 0, 1, 0, 1] ∧\n      [carry (columnSum a W) W, carry (columnSum a W) (W-1), carry (columnSum a W) (W-2), carry (columnSum a W) (W-3), carry (columnSum a W) (W-4)] = [0, 1, 0, 1, 0] ∧\n      [(columnSum b W) 0, (columnSum b W) 1, (columnSum b W) 2, (columnSum b W) 3] = [2, 8, 12, 5] ∧\n      [carry (columnSum b W) 0, carry (columnSum b W) 1, carry (columnSum b W) 2, carry (columnSum b W) 3, carry (columnSum b W) 4] = [0, 0, 0, 1, 0] ∧\n      [carry (columnSum b W) W, carry (columnSum b W) (W-1), carry (columnSum b W) (W-2), carry (columnSum b W) (W-3), carry (columnSum b W) (W-4)] = [0, 0, 1, 0, 0] ∧\n      ((carry (columnSum c L) L = 0 ∧ L = W ∧\n        [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [1, 4, 6, 2] ∧\n        [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 0, 0, 0, 0] ∧\n        [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [0, 0, 0, 0, 1]) ∨\n       (carry (columnSum c L) L = 1 ∧ L+1 = W ∧\n        ∃ z : Nat, z ≤ 1 ∧ z = carry (columnSum c L) (L-1) ∧\n          [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [11, 6+9*z, 15, 9] ∧\n          [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 1, z, 1, 1] ∧\n          [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [1, z, 1, 0, 0] ∧\n          ∃ e : Nat → Nat, ∃ w : Nat,\n            Canonical (orbit 196 (k-4)) e L ∧\n            Admissible L (columnSum e L) ∧\n            carry (columnSum e L) L = 0 ∧\n            nextWidth (columnSum e L) L = L ∧\n            (∀ i : Nat, i < L →\n              nextColumns (columnSum e L) L i = columnSum c L i) ∧\n            w ≤ 1 ∧ w ≤ z ∧ w = carry (columnSum e L) 4 ∧\n            [(columnSum e L) 0, (columnSum e L) 1,\n              (columnSum e L) 2, (columnSum e L) 3] =\n              [5, 13+4*z, 7+10*z, 4+5*w] ∧\n            [carry (columnSum e L) 0, carry (columnSum e L) 1,\n              carry (columnSum e L) 2, carry (columnSum e L) 3,\n              carry (columnSum e L) 4] = [0, 0, 1, z, w] ∧\n            [carry (columnSum e L) L, carry (columnSum e L) (L-1),\n              carry (columnSum e L) (L-2), carry (columnSum e L) (L-3),\n              carry (columnSum e L) (L-4)] = [0, 1, z, 0, 1-z])) "
+    },
+    "raw_imported_types": {
+      "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile.actual196_nine_fourteen_ten_two_fourth_predecessor_profile": "\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 4 ≤ k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 9) (h1 : columnSum d W 1 = 14)\n    (h2 : columnSum d W 2 = 10) (h3 : columnSum d W 3 = 2) :\n    ∃ a b c : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a W ∧\n      Canonical (orbit 196 (k-2)) b W ∧\n      Canonical (orbit 196 (k-3)) c L ∧\n      Admissible W (columnSum a W) ∧\n      Admissible W (columnSum b W) ∧\n      Admissible L (columnSum c L) ∧ 4 ≤ L ∧\n      carry (columnSum a W) W = 0 ∧\n      carry (columnSum b W) W = 0 ∧\n      nextWidth (columnSum a W) W = W ∧\n      nextWidth (columnSum b W) W = W ∧\n      nextWidth (columnSum c L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a W) W i = columnSum d W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum b W) W i = columnSum a W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum c L) L i = columnSum b W i) ∧\n      [(columnSum a W) 0, (columnSum a W) 1, (columnSum a W) 2, (columnSum a W) 3] = [4, 17, 4, 11] ∧\n      [carry (columnSum a W) 0, carry (columnSum a W) 1, carry (columnSum a W) 2, carry (columnSum a W) 3, carry (columnSum a W) 4] = [0, 0, 1, 0, 1] ∧\n      [carry (columnSum a W) W, carry (columnSum a W) (W-1), carry (columnSum a W) (W-2), carry (columnSum a W) (W-3), carry (columnSum a W) (W-4)] = [0, 1, 0, 1, 0] ∧\n      [(columnSum b W) 0, (columnSum b W) 1, (columnSum b W) 2, (columnSum b W) 3] = [2, 8, 12, 5] ∧\n      [carry (columnSum b W) 0, carry (columnSum b W) 1, carry (columnSum b W) 2, carry (columnSum b W) 3, carry (columnSum b W) 4] = [0, 0, 0, 1, 0] ∧\n      [carry (columnSum b W) W, carry (columnSum b W) (W-1), carry (columnSum b W) (W-2), carry (columnSum b W) (W-3), carry (columnSum b W) (W-4)] = [0, 0, 1, 0, 0] ∧\n      ((carry (columnSum c L) L = 0 ∧ L = W ∧\n        [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [1, 4, 6, 2] ∧\n        [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 0, 0, 0, 0] ∧\n        [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [0, 0, 0, 0, 1]) ∨\n       (carry (columnSum c L) L = 1 ∧ L+1 = W ∧\n        ∃ z : Nat, z ≤ 1 ∧ z = carry (columnSum c L) (L-1) ∧\n          [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [11, 6+9*z, 15, 9] ∧\n          [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 1, z, 1, 1] ∧\n          [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [1, z, 1, 0, 0] ∧\n          ∃ e : Nat → Nat, ∃ w : Nat,\n            Canonical (orbit 196 (k-4)) e L ∧\n            Admissible L (columnSum e L) ∧\n            carry (columnSum e L) L = 0 ∧\n            nextWidth (columnSum e L) L = L ∧\n            (∀ i : Nat, i < L →\n              nextColumns (columnSum e L) L i = columnSum c L i) ∧\n            w ≤ 1 ∧ w ≤ z ∧ w = carry (columnSum e L) 4 ∧\n            [(columnSum e L) 0, (columnSum e L) 1,\n              (columnSum e L) 2, (columnSum e L) 3] =\n              [5, 13+4*z, 7+10*z, 4+5*w] ∧\n            [carry (columnSum e L) 0, carry (columnSum e L) 1,\n              carry (columnSum e L) 2, carry (columnSum e L) 3,\n              carry (columnSum e L) 4] = [0, 0, 1, z, w] ∧\n            [carry (columnSum e L) L, carry (columnSum e L) (L-1),\n              carry (columnSum e L) (L-2), carry (columnSum e L) (L-3),\n              carry (columnSum e L) (L-4)] = [0, 1, z, 0, 1-z])) "
+    },
+    "expanded_type_byte_equal_to_public": true,
+    "public_type_pin": {
+      "bytes": 3843,
+      "sha256": "2daa795686043c314b908a0ef07fe299bf112772675aa721fe8bdf47e0a2a249",
+      "git_blob": "1a6af84f6176ba5896896a89dc8a0a502e0820fa"
+    },
+    "source_axiom_commands": [
+      "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile.actual196_nine_fourteen_ten_two_fourth_predecessor_profile"
+    ],
+    "audit_axiom_commands": [
+      "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile.actual196_nine_fourteen_ten_two_fourth_predecessor_profile"
+    ],
+    "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile",
+    "source_axiom_resolved_endpoints": [
+      "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile.actual196_nine_fourteen_ten_two_fourth_predecessor_profile"
+    ],
+    "imports": [
+      "P196.Foundations.LychrelDigitSums",
+      "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile"
+    ],
+    "native_acceptance": false,
+    "public_guard_change": "Same ten callers; hk changes from 3<=k to 4<=k; hW remains 5<=W. Only the growing third-row alternative gains a fourth canonical witness."
+  },
+  "delta": {
+    "schema": "p196-r134-fourth-predecessor-type-and-reuse-v1",
+    "pair": "608bb617d1af5c32bf724783a01c0b849a4ee9b1",
+    "baseline_pair": "3990ebf4e4854bb684aa7bb8d551ddd647334afa",
+    "baseline_type": "(k W : Nat) (d : Nat → Nat)\n    (hk : 3 ≤ k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 9) (h1 : columnSum d W 1 = 14)\n    (h2 : columnSum d W 2 = 10) (h3 : columnSum d W 3 = 2) :\n    ∃ a b c : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a W ∧\n      Canonical (orbit 196 (k-2)) b W ∧\n      Canonical (orbit 196 (k-3)) c L ∧\n      Admissible W (columnSum a W) ∧\n      Admissible W (columnSum b W) ∧\n      Admissible L (columnSum c L) ∧ 4 ≤ L ∧\n      carry (columnSum a W) W = 0 ∧\n      carry (columnSum b W) W = 0 ∧\n      nextWidth (columnSum a W) W = W ∧\n      nextWidth (columnSum b W) W = W ∧\n      nextWidth (columnSum c L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a W) W i = columnSum d W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum b W) W i = columnSum a W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum c L) L i = columnSum b W i) ∧\n      [(columnSum a W) 0, (columnSum a W) 1, (columnSum a W) 2, (columnSum a W) 3] = [4, 17, 4, 11] ∧\n      [carry (columnSum a W) 0, carry (columnSum a W) 1, carry (columnSum a W) 2, carry (columnSum a W) 3, carry (columnSum a W) 4] = [0, 0, 1, 0, 1] ∧\n      [carry (columnSum a W) W, carry (columnSum a W) (W-1), carry (columnSum a W) (W-2), carry (columnSum a W) (W-3), carry (columnSum a W) (W-4)] = [0, 1, 0, 1, 0] ∧\n      [(columnSum b W) 0, (columnSum b W) 1, (columnSum b W) 2, (columnSum b W) 3] = [2, 8, 12, 5] ∧\n      [carry (columnSum b W) 0, carry (columnSum b W) 1, carry (columnSum b W) 2, carry (columnSum b W) 3, carry (columnSum b W) 4] = [0, 0, 0, 1, 0] ∧\n      [carry (columnSum b W) W, carry (columnSum b W) (W-1), carry (columnSum b W) (W-2), carry (columnSum b W) (W-3), carry (columnSum b W) (W-4)] = [0, 0, 1, 0, 0] ∧\n      ((carry (columnSum c L) L = 0 ∧ L = W ∧\n        [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [1, 4, 6, 2] ∧\n        [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 0, 0, 0, 0] ∧\n        [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [0, 0, 0, 0, 1]) ∨\n       (carry (columnSum c L) L = 1 ∧ L+1 = W ∧\n        ∃ z : Nat, z ≤ 1 ∧ z = carry (columnSum c L) (L-1) ∧\n          [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [11, 6+9*z, 15, 9] ∧\n          [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 1, z, 1, 1] ∧\n          [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [1, z, 1, 0, 0]))",
+    "current_type": "(k W : Nat) (d : Nat → Nat)\n    (hk : 4 ≤ k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 9) (h1 : columnSum d W 1 = 14)\n    (h2 : columnSum d W 2 = 10) (h3 : columnSum d W 3 = 2) :\n    ∃ a b c : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a W ∧\n      Canonical (orbit 196 (k-2)) b W ∧\n      Canonical (orbit 196 (k-3)) c L ∧\n      Admissible W (columnSum a W) ∧\n      Admissible W (columnSum b W) ∧\n      Admissible L (columnSum c L) ∧ 4 ≤ L ∧\n      carry (columnSum a W) W = 0 ∧\n      carry (columnSum b W) W = 0 ∧\n      nextWidth (columnSum a W) W = W ∧\n      nextWidth (columnSum b W) W = W ∧\n      nextWidth (columnSum c L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a W) W i = columnSum d W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum b W) W i = columnSum a W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum c L) L i = columnSum b W i) ∧\n      [(columnSum a W) 0, (columnSum a W) 1, (columnSum a W) 2, (columnSum a W) 3] = [4, 17, 4, 11] ∧\n      [carry (columnSum a W) 0, carry (columnSum a W) 1, carry (columnSum a W) 2, carry (columnSum a W) 3, carry (columnSum a W) 4] = [0, 0, 1, 0, 1] ∧\n      [carry (columnSum a W) W, carry (columnSum a W) (W-1), carry (columnSum a W) (W-2), carry (columnSum a W) (W-3), carry (columnSum a W) (W-4)] = [0, 1, 0, 1, 0] ∧\n      [(columnSum b W) 0, (columnSum b W) 1, (columnSum b W) 2, (columnSum b W) 3] = [2, 8, 12, 5] ∧\n      [carry (columnSum b W) 0, carry (columnSum b W) 1, carry (columnSum b W) 2, carry (columnSum b W) 3, carry (columnSum b W) 4] = [0, 0, 0, 1, 0] ∧\n      [carry (columnSum b W) W, carry (columnSum b W) (W-1), carry (columnSum b W) (W-2), carry (columnSum b W) (W-3), carry (columnSum b W) (W-4)] = [0, 0, 1, 0, 0] ∧\n      ((carry (columnSum c L) L = 0 ∧ L = W ∧\n        [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [1, 4, 6, 2] ∧\n        [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 0, 0, 0, 0] ∧\n        [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [0, 0, 0, 0, 1]) ∨\n       (carry (columnSum c L) L = 1 ∧ L+1 = W ∧\n        ∃ z : Nat, z ≤ 1 ∧ z = carry (columnSum c L) (L-1) ∧\n          [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [11, 6+9*z, 15, 9] ∧\n          [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 1, z, 1, 1] ∧\n          [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [1, z, 1, 0, 0] ∧\n          ∃ e : Nat → Nat, ∃ w : Nat,\n            Canonical (orbit 196 (k-4)) e L ∧\n            Admissible L (columnSum e L) ∧\n            carry (columnSum e L) L = 0 ∧\n            nextWidth (columnSum e L) L = L ∧\n            (∀ i : Nat, i < L →\n              nextColumns (columnSum e L) L i = columnSum c L i) ∧\n            w ≤ 1 ∧ w ≤ z ∧ w = carry (columnSum e L) 4 ∧\n            [(columnSum e L) 0, (columnSum e L) 1,\n              (columnSum e L) 2, (columnSum e L) 3] =\n              [5, 13+4*z, 7+10*z, 4+5*w] ∧\n            [carry (columnSum e L) 0, carry (columnSum e L) 1,\n              carry (columnSum e L) 2, carry (columnSum e L) 3,\n              carry (columnSum e L) 4] = [0, 0, 1, z, w] ∧\n            [carry (columnSum e L) L, carry (columnSum e L) (L-1),\n              carry (columnSum e L) (L-2), carry (columnSum e L) (L-3),\n              carry (columnSum e L) (L-4)] = [0, 1, z, 0, 1-z]))",
+    "replacements": [
+      {
+        "before": "(hk : 3 ≤ k)",
+        "after": "(hk : 4 ≤ k)"
+      },
+      {
+        "before": " = [1, z, 1, 0, 0]))",
+        "after": " = [1, z, 1, 0, 0] ∧\n          ∃ e : Nat → Nat, ∃ w : Nat,\n            Canonical (orbit 196 (k-4)) e L ∧\n            Admissible L (columnSum e L) ∧\n            carry (columnSum e L) L = 0 ∧\n            nextWidth (columnSum e L) L = L ∧\n            (∀ i : Nat, i < L →\n              nextColumns (columnSum e L) L i = columnSum c L i) ∧\n            w ≤ 1 ∧ w ≤ z ∧ w = carry (columnSum e L) 4 ∧\n            [(columnSum e L) 0, (columnSum e L) 1,\n              (columnSum e L) 2, (columnSum e L) 3] =\n              [5, 13+4*z, 7+10*z, 4+5*w] ∧\n            [carry (columnSum e L) 0, carry (columnSum e L) 1,\n              carry (columnSum e L) 2, carry (columnSum e L) 3,\n              carry (columnSum e L) 4] = [0, 0, 1, z, w] ∧\n            [carry (columnSum e L) L, carry (columnSum e L) (L-1),\n              carry (columnSum e L) (L-2), carry (columnSum e L) (L-3),\n              carry (columnSum e L) (L-4)] = [0, 1, z, 0, 1-z]))"
+      }
+    ],
+    "inverse_restores_complete_prior_type": true,
+    "copied_private_declarations": [
+      {
+        "name": "NgCell",
+        "content": "private def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b\n\n",
+        "origin_commit": "3990ebf4e4854bb684aa7bb8d551ddd647334afa",
+        "origin_path": "research/checkpoints/serotine134-nine-fourteen-ten-two-compile-repair1/sources/NineFourteenTenTwoIncomingProfile.lean.txt",
+        "pin": {
+          "bytes": 174,
+          "sha256": "61e68b26fdf96419e13b21724782198b1a747f7aa58c6f6b5eecb6e4788fbbab",
+          "git_blob": "4c62734d13a10388e10060ffa95b717fa2cefb57"
+        }
+      },
+      {
+        "name": "ng_cell",
+        "content": "private theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he\n\n",
+        "origin_commit": "3990ebf4e4854bb684aa7bb8d551ddd647334afa",
+        "origin_path": "research/checkpoints/serotine134-nine-fourteen-ten-two-compile-repair1/sources/NineFourteenTenTwoIncomingProfile.lean.txt",
+        "pin": {
+          "bytes": 717,
+          "sha256": "f099f82be70145c8d61e7e900a68692cbf98483799ed31fca36938073978ddca",
+          "git_blob": "c4ed7f187d67722e5ba0a317d492e3d877ee9db3"
+        }
+      },
+      {
+        "name": "same_canonical_columns",
+        "content": "private theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]\n\n",
+        "origin_commit": "3990ebf4e4854bb684aa7bb8d551ddd647334afa",
+        "origin_path": "research/checkpoints/serotine134-nine-fourteen-ten-two-compile-repair1/sources/NineFourteenTenTwoIncomingProfile.lean.txt",
+        "pin": {
+          "bytes": 404,
+          "sha256": "10e62a4db9f03fc2e1c5ff8f538f0c2ec225c924c4dc6500bbe60656b303025c",
+          "git_blob": "7da6ddee1fc7c5ee56bd5691a48c29f3e1b880b9"
+        }
+      },
+      {
+        "name": "actual_predecessor",
+        "content": "private theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\n",
+        "origin_commit": "3990ebf4e4854bb684aa7bb8d551ddd647334afa",
+        "origin_path": "research/checkpoints/serotine134-nine-fourteen-ten-two-compile-repair1/sources/NineFourteenTenTwoIncomingProfile.lean.txt",
+        "pin": {
+          "bytes": 1510,
+          "sha256": "37b26496a244dc1b76239690e5bbaa78763b9b44c5b72a57c3c6a7a48566701d",
+          "git_blob": "4173456209a3114c83ce82b4542c74aeed696476"
+        }
+      },
+      {
+        "name": "growing_outer_at_most_ten",
+        "content": "private theorem growing_outer_at_most_ten\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) : nextColumns p L 0 ≤ 10 := by\n  have he := next_column_overflow_outer p L ha.1 hg\n  have ht : carry p 1 = p 0 / 10 := by\n    simp only [carry, Nat.add_zero]\n  omega\n\n",
+        "origin_commit": "8ab2540404c4ae962d93158ee065c8bbeef1f984",
+        "origin_path": "research/checkpoints/serotine95-carry-one-explicit-identity-repair/sources/ThirteenEighteenIncomingObstruction.lean.txt",
+        "pin": {
+          "bytes": 290,
+          "sha256": "df9e5f1eb662c19669243e7e5f10a83273659f8b8a4b06ca1cab1d1bb51181e4",
+          "git_blob": "47bd5b4ac5ad7dc2653c86d9ff701ae284897f0b"
+        }
+      }
+    ],
+    "whole_prior_public_body_reproved": false,
+    "new_private_declarations": [
+      "ng_eleven",
+      "ng_affine_six",
+      "ng_fifteen",
+      "ng_nine_with_wrap",
+      "nongrowing_eleven_affine_profile",
+      "actual_eleven_affine_predecessor"
+    ]
+  },
+  "pair": "608bb617d1af5c32bf724783a01c0b849a4ee9b1",
+  "final": "df16fc0fea031b77f209404f0f609ca9e8525521",
+  "baseline": {
+    "content": "import P196.Foundations.LychrelDigitSums\nimport P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile\n\nnamespace P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile\n\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n/-! Necessary three-predecessor cover for the SAME actual196 canonical row\nwith prefix [9,14,10,2]. The first edge applies the imported public supplier.\nAll times, widths, whole-column joins and low/reflected carries are retained.\nNo occurrence, realizability, terminal, selector or exclusion is asserted.\nSource-only until actual native verification. -/\n\nprivate def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b\n\nprivate theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he\n\nprivate def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10\n\nprivate theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht\n\nprivate theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he\n\nprivate theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2\n\nprivate theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]\n\nprivate theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\nprivate theorem ng_0_0_4 (x a b : Nat)\n    (h : NgCell x 0 0 4 a b) :\n    x = 2 ∧ a = 0 ∧ b = 0 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  omega\n\nprivate theorem ng_0_0_17 (x a b : Nat)\n    (h : NgCell x 0 0 17 a b) :\n    x = 8 ∧ a = 0 ∧ b = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  omega\n\nprivate theorem growing_head_four (x a b : Nat) (h : GrowingHead x a b 4) :\n    x = 13 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega\n\nprivate theorem growing_four_seventeen_impossible\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 4 ≤ L)\n    (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 4) (h1 : nextColumns p L 1 = 17) : False := by\n  obtain ⟨hp0, hc1⟩ := growing_head_four\n    (p 0) (carry p 1) (carry p (L-1)) (growing_head p L 4 ha hg h0)\n  have hb := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have he := growing_emission p L 1 ha (by decide) (by omega) hg\n  change nextColumns p L 1 =\n    (p 1 + carry p 1)%10 + (p 0 + carry p (L-1))%10 at he\n  rw [h1, hp0, hc1] at he\n  have hm := Nat.mod_lt (p 1 + 1) (by decide : 0 < 10)\n  omega\n\nprivate theorem ng_0_0_2\n    (x a b : Nat) (h : NgCell x 0 0 2 a b) :\n    x = 1 ∧ a = 0 ∧ b = 0 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  omega\n\nprivate theorem ng_0_0_8\n    (x a b : Nat) (h : NgCell x 0 0 8 a b) :\n    x = 4 ∧ a = 0 ∧ b = 0 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  omega\n\nprivate theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega\n\nprivate theorem affine_low_carry\n    (r b c : Nat) (hr0 : 1 ≤ r) (hr8 : r ≤ 8)\n    (hb : b ≤ 1) (hc : c ≤ 1) :\n    (r+9*b+c)/10 = b := by\n  have hbCases : b = 0 ∨ b = 1 := by omega\n  have hcCases : c = 0 ∨ c = 1 := by omega\n  rcases hbCases with rfl | rfl <;> rcases hcCases with rfl | rfl <;>\n    simp only [Nat.mul_zero, Nat.mul_one, Nat.add_zero] <;> omega\n\nprivate theorem growing_eight_second\n    (x b c : Nat) (_hx : x ≤ 18) (_hb : b ≤ 1) (_hc : c ≤ 1)\n    (_hback : b = (x+c)/10)\n    (_hout : (x+1)%10 + (11+b)%10 = 8) :\n    x = 6+9*b := by\n  have hb : b = 0 ∨ b = 1 := by omega\n  have hc : c = 0 ∨ c = 1 := by omega\n  rcases hb with rfl | rfl <;> rcases hc with rfl | rfl <;>\n    simp only [Nat.zero_add, Nat.add_zero, Nat.reduceMul, Nat.reduceAdd,\n      Nat.reduceMod] at _hback _hout ⊢ <;> omega\n\nprivate theorem ng_0_1_4 (x a b : Nat)\n    (h : NgCell x 0 1 4 a b) :\n    x = 12 ∧ a = 1 ∧ b = 0 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  omega\n\nprivate theorem ng_1_0_11\n    (x a b : Nat) (h : NgCell x 1 0 11 a b) :\n    x = 5 ∧ a = 0 ∧ b = 0 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  omega\n\nprivate theorem ng_0_0_12\n    (x a b : Nat) (h : NgCell x 0 0 12 a b) :\n    x = 6 ∧ a = 0 ∧ b = 0 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  omega\n\nprivate theorem ng_0_0_5\n    (x a b : Nat) (h : NgCell x 0 0 5 a b) :\n    x = 2 ∧ a = 0 ∧ b = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  omega\n\nprivate theorem growing_twelve_after_six\n    (x b c d : Nat) (_hx : x ≤ 18)\n    (_hb : b ≤ 1) (_hc : c ≤ 1) (_hd : d ≤ 1)\n    (_hback : c = (x+d)/10)\n    (_hout : (x+b)%10 + (6+9*b+c)%10 = 12) :\n    x = 6+9*c := by\n  have hb : b = 0 ∨ b = 1 := by omega\n  have hc : c = 0 ∨ c = 1 := by omega\n  have hd : d = 0 ∨ d = 1 := by omega\n  rcases hb with rfl | rfl <;> rcases hc with rfl | rfl <;>\n    rcases hd with rfl | rfl <;>\n    simp only [Nat.zero_add, Nat.add_zero, Nat.reduceMul, Nat.reduceAdd,\n      Nat.reduceMod] at _hback _hout ⊢ <;> omega\n\nprivate theorem growing_five_after_affine_six\n    (x c e f : Nat) (_hx : x ≤ 18)\n    (_hc : c ≤ 1) (_he : e ≤ 1) (_hf : f ≤ 1)\n    (_hback : e = (x+f)/10)\n    (_hout : (x+c)%10 + (6+9*c+e)%10 = 5) :\n    c = 1 ∧ x = 9 ∧ e = 0 ∧ f = 0 := by\n  have hcCases : c = 0 ∨ c = 1 := by omega\n  have heCases : e = 0 ∨ e = 1 := by omega\n  have hfCases : f = 0 ∨ f = 1 := by omega\n  rcases hcCases with rfl | rfl\n  · rcases heCases with rfl | rfl <;> rcases hfCases with rfl | rfl <;>\n      simp only [Nat.zero_add, Nat.add_zero, Nat.reduceMul, Nat.reduceAdd,\n        Nat.reduceMod] at _hback _hout <;> omega\n  · rcases heCases with rfl | rfl\n    · rcases hfCases with rfl | rfl\n      · have hxNine : x = 9 := by\n          simp only [Nat.zero_add, Nat.add_zero, Nat.reduceMul, Nat.reduceAdd,\n            Nat.reduceMod] at _hback _hout\n          omega\n        exact ⟨rfl, hxNine, rfl, rfl⟩\n      · simp only [Nat.zero_add, Nat.add_zero, Nat.reduceMul, Nat.reduceAdd,\n          Nat.reduceMod] at _hback _hout\n        omega\n    · rcases hfCases with rfl | rfl <;>\n        simp only [Nat.zero_add, Nat.add_zero, Nat.reduceMul, Nat.reduceAdd,\n          Nat.reduceMod] at _hback _hout <;> omega\n\nprivate theorem nongrowing_four_seventeen_four_eleven\n    (p : Nat → Nat) (L : Nat)\n    (ha : Admissible L p) (hL : 4 ≤ L) (hng : carry p L = 0)\n    (h0 : nextColumns p L 0 = 4) (h1 : nextColumns p L 1 = 17)\n    (h2 : nextColumns p L 2 = 4) (h3 : nextColumns p L 3 = 11) :\n    p 0 = 2 ∧ p 1 = 8 ∧ p 2 = 12 ∧ p 3 = 5 ∧\n    carry p 1 = 0 ∧ carry p 2 = 0 ∧ carry p 3 = 1 ∧ carry p 4 = 0 ∧\n    carry p (L-1) = 0 ∧ carry p (L-2) = 1 ∧ carry p (L-3) = 0 ∧ carry p (L-4) = 0 := by\n  have hl0 : carry p 0 = 0 := rfl\n  have hh0 : carry p (L-0) = 0 := by simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0, hl1, hh1⟩ := ng_0_0_4\n    (p 0) (carry p 1) (carry p (L-1))\n    (ng_cell p L 0 0 0 4 ha (by omega) hng hl0 hh0 h0)\n  obtain ⟨hp1, hl2, hh2⟩ := ng_0_0_17\n    (p 1) (carry p 2) (carry p (L-2))\n    (ng_cell p L 1 0 0 17 ha (by omega) hng hl1 hh1 h1)\n  obtain ⟨hp2, hl3, hh3⟩ := ng_0_1_4\n    (p 2) (carry p 3) (carry p (L-3))\n    (ng_cell p L 2 0 1 4 ha (by omega) hng hl2 hh2 h2)\n  obtain ⟨hp3, hl4, hh4⟩ := ng_1_0_11\n    (p 3) (carry p 4) (carry p (L-4))\n    (ng_cell p L 3 1 0 11 ha (by omega) hng hl3 hh3 h3)\n  exact ⟨hp0, hp1, hp2, hp3, hl1, hl2, hl3, hl4, hh1, hh2, hh3, hh4⟩\n\nprivate theorem nongrowing_two_eight_twelve_five\n    (p : Nat → Nat) (L : Nat)\n    (ha : Admissible L p) (hL : 4 ≤ L) (hng : carry p L = 0)\n    (h0 : nextColumns p L 0 = 2) (h1 : nextColumns p L 1 = 8)\n    (h2 : nextColumns p L 2 = 12) (h3 : nextColumns p L 3 = 5) :\n    p 0 = 1 ∧ p 1 = 4 ∧ p 2 = 6 ∧ p 3 = 2 ∧\n    carry p 1 = 0 ∧ carry p 2 = 0 ∧ carry p 3 = 0 ∧ carry p 4 = 0 ∧\n    carry p (L-1) = 0 ∧ carry p (L-2) = 0 ∧ carry p (L-3) = 0 ∧ carry p (L-4) = 1 := by\n  have hl0 : carry p 0 = 0 := rfl\n  have hh0 : carry p (L-0) = 0 := by simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0, hl1, hh1⟩ := ng_0_0_2\n    (p 0) (carry p 1) (carry p (L-1))\n    (ng_cell p L 0 0 0 2 ha (by omega) hng hl0 hh0 h0)\n  obtain ⟨hp1, hl2, hh2⟩ := ng_0_0_8\n    (p 1) (carry p 2) (carry p (L-2))\n    (ng_cell p L 1 0 0 8 ha (by omega) hng hl1 hh1 h1)\n  obtain ⟨hp2, hl3, hh3⟩ := ng_0_0_12\n    (p 2) (carry p 3) (carry p (L-3))\n    (ng_cell p L 2 0 0 12 ha (by omega) hng hl2 hh2 h2)\n  obtain ⟨hp3, hl4, hh4⟩ := ng_0_0_5\n    (p 3) (carry p 4) (carry p (L-4))\n    (ng_cell p L 3 0 0 5 ha (by omega) hng hl3 hh3 h3)\n  exact ⟨hp0, hp1, hp2, hp3, hl1, hl2, hl3, hl4, hh1, hh2, hh3, hh4⟩\n\nprivate theorem growing_two_eight_twelve_five\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 4 ≤ L)\n    (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 2) (h1 : nextColumns p L 1 = 8)\n    (h2 : nextColumns p L 2 = 12) (h3 : nextColumns p L 3 = 5) :\n    p 0 = 11 ∧ p 1 = 6+9*carry p (L-1) ∧ p 2 = 15 ∧ p 3 = 9 ∧\n    carry p 1 = 1 ∧ carry p 2 = carry p (L-1) ∧\n    carry p 3 = 1 ∧ carry p 4 = 1 ∧\n    carry p (L-1) ≤ 1 ∧ carry p (L-2) = 1 ∧\n    carry p (L-3) = 0 ∧ carry p (L-4) = 0 := by\n  obtain ⟨hp0, hl1⟩ := growing_head_small\n    (p 0) (carry p 1) (carry p (L-1)) 2\n    (by decide) (by decide) (growing_head p L 2 ha hg h0)\n  have hb := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hc := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have hd := carry_bounded p L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have hf := carry_bounded p L ha.2.2.1 (L-4) (Nat.sub_le L 4)\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  change nextColumns p L 1 =\n    (p 1 + carry p 1)%10 + (p 0 + carry p (L-1))%10 at he1\n  rw [h1, hp0, hl1] at he1\n  have hp1 := growing_eight_second\n    (p 1) (carry p (L-1)) (carry p (L-2))\n    (ha.2.2.1 1 (by omega)) hb hc\n    (high_transition p L 1 ha (by omega)) he1.symm\n  have hl2 : carry p 2 = carry p (L-1) := by\n    have ht := (folded_carry_transition p L 1 (by omega) ha.2.2.2.1).1\n    rw [hp1, hl1] at ht\n    exact ht.trans (affine_low_carry 6 (carry p (L-1)) 1\n      (by decide) (by decide) hb (by decide))\n  have he2 := growing_emission p L 2 ha (by decide) (by omega) hg\n  change nextColumns p L 2 =\n    (p 2 + carry p 2)%10 + (p 1 + carry p (L-2))%10 at he2\n  rw [h2, hp1, hl2] at he2\n  have hp2 := growing_twelve_after_six\n    (p 2) (carry p (L-1)) (carry p (L-2)) (carry p (L-3))\n    (ha.2.2.1 2 (by omega)) hb hc hd\n    (high_transition p L 2 ha (by omega)) he2.symm\n  have hl3 : carry p 3 = carry p (L-2) := by\n    have ht := (folded_carry_transition p L 2 (by omega) ha.2.2.2.1).1\n    rw [hp2, hl2] at ht\n    exact ht.trans (affine_low_carry 6 (carry p (L-2)) (carry p (L-1))\n      (by decide) (by decide) hc hb)\n  have he3 := growing_emission p L 3 ha (by decide) (by omega) hg\n  change nextColumns p L 3 =\n    (p 3 + carry p 3)%10 + (p 2 + carry p (L-3))%10 at he3\n  rw [h3, hp2, hl3] at he3\n  obtain ⟨hh2val, hp3, hh3val, hh4val⟩ :=\n    growing_five_after_affine_six\n      (p 3) (carry p (L-2)) (carry p (L-3)) (carry p (L-4))\n      (ha.2.2.1 3 (by omega)) hc hd hf\n      (high_transition p L 3 ha (by omega)) he3.symm\n  have hp2val : p 2 = 15 := by\n    simpa only [hh2val, Nat.reduceMul, Nat.reduceAdd] using hp2\n  have hl3val : carry p 3 = 1 := hl3.trans hh2val\n  have hl4 : carry p 4 = 1 := by\n    have ht := (folded_carry_transition p L 3 (by omega) ha.2.2.2.1).1\n    rw [hp3, hl3val] at ht\n    exact ht\n  exact ⟨hp0, hp1, hp2val, hp3, hl1, hl2, hl3val, hl4,\n    hb, hh2val, hh3val, hh4val⟩\n\n/-- Three actual predecessor rows with both possible final clocks. -/\ntheorem actual196_nine_fourteen_ten_two_three_predecessor_profile\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 3 ≤ k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 9) (h1 : columnSum d W 1 = 14)\n    (h2 : columnSum d W 2 = 10) (h3 : columnSum d W 3 = 2) :\n    ∃ a b c : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a W ∧\n      Canonical (orbit 196 (k-2)) b W ∧\n      Canonical (orbit 196 (k-3)) c L ∧\n      Admissible W (columnSum a W) ∧\n      Admissible W (columnSum b W) ∧\n      Admissible L (columnSum c L) ∧ 4 ≤ L ∧\n      carry (columnSum a W) W = 0 ∧\n      carry (columnSum b W) W = 0 ∧\n      nextWidth (columnSum a W) W = W ∧\n      nextWidth (columnSum b W) W = W ∧\n      nextWidth (columnSum c L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a W) W i = columnSum d W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum b W) W i = columnSum a W i) ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum c L) L i = columnSum b W i) ∧\n      [(columnSum a W) 0, (columnSum a W) 1, (columnSum a W) 2, (columnSum a W) 3] = [4, 17, 4, 11] ∧\n      [carry (columnSum a W) 0, carry (columnSum a W) 1, carry (columnSum a W) 2, carry (columnSum a W) 3, carry (columnSum a W) 4] = [0, 0, 1, 0, 1] ∧\n      [carry (columnSum a W) W, carry (columnSum a W) (W-1), carry (columnSum a W) (W-2), carry (columnSum a W) (W-3), carry (columnSum a W) (W-4)] = [0, 1, 0, 1, 0] ∧\n      [(columnSum b W) 0, (columnSum b W) 1, (columnSum b W) 2, (columnSum b W) 3] = [2, 8, 12, 5] ∧\n      [carry (columnSum b W) 0, carry (columnSum b W) 1, carry (columnSum b W) 2, carry (columnSum b W) 3, carry (columnSum b W) 4] = [0, 0, 0, 1, 0] ∧\n      [carry (columnSum b W) W, carry (columnSum b W) (W-1), carry (columnSum b W) (W-2), carry (columnSum b W) (W-3), carry (columnSum b W) (W-4)] = [0, 0, 1, 0, 0] ∧\n      ((carry (columnSum c L) L = 0 ∧ L = W ∧\n        [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [1, 4, 6, 2] ∧\n        [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 0, 0, 0, 0] ∧\n        [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [0, 0, 0, 0, 1]) ∨\n       (carry (columnSum c L) L = 1 ∧ L+1 = W ∧\n        ∃ z : Nat, z ≤ 1 ∧ z = carry (columnSum c L) (L-1) ∧\n          [(columnSum c L) 0, (columnSum c L) 1, (columnSum c L) 2, (columnSum c L) 3] = [11, 6+9*z, 15, 9] ∧\n          [carry (columnSum c L) 0, carry (columnSum c L) 1, carry (columnSum c L) 2, carry (columnSum c L) 3, carry (columnSum c L) 4] = [0, 1, z, 1, 1] ∧\n          [carry (columnSum c L) L, carry (columnSum c L) (L-1), carry (columnSum c L) (L-2), carry (columnSum c L) (L-3), carry (columnSum c L) (L-4)] = [1, z, 1, 0, 0])) := by\n  obtain ⟨a, LA, hprevA, haA, _hLA, hstepA, heA, hcasesA⟩ :=\n    ReturnedNineFourteenIncomingProfile.actual196_returned_nine_fourteen_incoming_profile\n      k W 1 0 d (by omega) hc hW (by decide) (by decide) h0 h1\n      (by simpa only [Nat.reduceMul, Nat.reduceAdd] using h2)\n      (by simpa only [Nat.reduceMul, Nat.reduceAdd] using h3)\n  rcases hcasesA with ⟨hngA, hwidthA, hApref, hAlow, hAhigh⟩ | hAgrow\n  · subst LA\n    have hApref' :\n        [(columnSum a W) 0, (columnSum a W) 1, (columnSum a W) 2, (columnSum a W) 3] =\n          [4, 17, 4, 11] := by\n      simpa only [Nat.reduceMul, Nat.reduceAdd] using hApref\n    have ha0 := (List.cons.inj hApref').1\n    have ha1 := (List.cons.inj (List.cons.inj hApref').2).1\n    have ha2 := (List.cons.inj (List.cons.inj (List.cons.inj hApref').2).2).1\n    have ha3 := (List.cons.inj (List.cons.inj (List.cons.inj (List.cons.inj hApref').2).2).2).1\n    obtain ⟨b, LB, hprevB, haB, hLB, hstepB, heB⟩ :=\n      actual_predecessor (k-1) W a (by omega) hprevA hW\n    have hbOut0 : nextColumns (columnSum b LB) LB 0 = 4 :=\n      (heB 0 (by omega)).trans ha0\n    have hbOut1 : nextColumns (columnSum b LB) LB 1 = 17 :=\n      (heB 1 (by omega)).trans ha1\n    have hbOut2 : nextColumns (columnSum b LB) LB 2 = 4 :=\n      (heB 2 (by omega)).trans ha2\n    have hbOut3 : nextColumns (columnSum b LB) LB 3 = 11 :=\n      (heB 3 (by omega)).trans ha3\n    have hngB : carry (columnSum b LB) LB = 0 := by\n      by_cases hng : carry (columnSum b LB) LB = 0\n      · exact hng\n      · have hbound := carry_bounded (columnSum b LB) LB haB.2.2.1 LB (Nat.le_refl LB)\n        have hg : carry (columnSum b LB) LB = 1 := by omega\n        exact False.elim\n          (growing_four_seventeen_impossible (columnSum b LB) LB haB hLB hg hbOut0 hbOut1)\n    obtain ⟨hb0, hb1, hb2, hb3, hbl1, hbl2, hbl3, hbl4, hbh1, hbh2, hbh3, hbh4⟩ :=\n      nongrowing_four_seventeen_four_eleven (columnSum b LB) LB haB hLB hngB\n        hbOut0 hbOut1 hbOut2 hbOut3\n    have hwidthB : LB = W := by\n      simpa only [nextWidth, if_pos hngB] using hstepB\n    subst LB\n    have htime2 : k-1-1 = k-2 := by omega\n    rw [htime2] at hprevB\n    have hbl0 : carry (columnSum b W) 0 = 0 := rfl\n    have hBpref :\n        [(columnSum b W) 0, (columnSum b W) 1, (columnSum b W) 2, (columnSum b W) 3] =\n          [2, 8, 12, 5] := by\n      simp only [hb0, hb1, hb2, hb3]\n    have hBlow :\n        [carry (columnSum b W) 0, carry (columnSum b W) 1, carry (columnSum b W) 2, carry (columnSum b W) 3, carry (columnSum b W) 4] =\n          [0, 0, 0, 1, 0] := by\n      simp only [hbl0, hbl1, hbl2, hbl3, hbl4]\n    have hBhigh :\n        [carry (columnSum b W) W, carry (columnSum b W) (W-1), carry (columnSum b W) (W-2), carry (columnSum b W) (W-3), carry (columnSum b W) (W-4)] =\n          [0, 0, 1, 0, 0] := by\n      simp only [hngB, hbh1, hbh2, hbh3, hbh4]\n    obtain ⟨c, L, hprevC, haC, hL, hstepC, heC⟩ :=\n      actual_predecessor (k-2) W b (by omega) hprevB hW\n    have htime3 : k-2-1 = k-3 := by omega\n    rw [htime3] at hprevC\n    have hcOut0 : nextColumns (columnSum c L) L 0 = 2 :=\n      (heC 0 (by omega)).trans hb0\n    have hcOut1 : nextColumns (columnSum c L) L 1 = 8 :=\n      (heC 1 (by omega)).trans hb1\n    have hcOut2 : nextColumns (columnSum c L) L 2 = 12 :=\n      (heC 2 (by omega)).trans hb2\n    have hcOut3 : nextColumns (columnSum c L) L 3 = 5 :=\n      (heC 3 (by omega)).trans hb3\n    refine ⟨a, b, c, L, hprevA, hprevB, hprevC, haA, haB, haC, hL,\n      hngA, hngB, hstepA, hstepB, hstepC, heA, heB, heC,\n      hApref', hAlow, hAhigh, hBpref, hBlow, hBhigh, ?_⟩\n    by_cases hngC : carry (columnSum c L) L = 0\n    · have hwidthC : L = W := by\n        simpa only [nextWidth, if_pos hngC] using hstepC\n      obtain ⟨hc0, hc1, hc2, hc3, hcl1, hcl2, hcl3, hcl4, hch1, hch2, hch3, hch4⟩ :=\n        nongrowing_two_eight_twelve_five (columnSum c L) L haC hL hngC\n          hcOut0 hcOut1 hcOut2 hcOut3\n      have hcl0 : carry (columnSum c L) 0 = 0 := rfl\n      refine Or.inl ⟨hngC, hwidthC, ?_, ?_, ?_⟩\n      · simp only [hc0, hc1, hc2, hc3]\n      · simp only [hcl0, hcl1, hcl2, hcl3, hcl4]\n      · simp only [hngC, hch1, hch2, hch3, hch4]\n    · have hbound := carry_bounded (columnSum c L) L haC.2.2.1 L (Nat.le_refl L)\n      have hgC : carry (columnSum c L) L = 1 := by omega\n      have hwidthC : L+1 = W := by\n        simpa only [nextWidth, if_neg hngC] using hstepC\n      obtain ⟨hc0, hc1, hc2, hc3, hcl1, hcl2, hcl3, hcl4, hz, hch2, hch3, hch4⟩ :=\n        growing_two_eight_twelve_five (columnSum c L) L haC hL hgC\n          hcOut0 hcOut1 hcOut2 hcOut3\n      have hcl0 : carry (columnSum c L) 0 = 0 := rfl\n      refine Or.inr ⟨hgC, hwidthC, carry (columnSum c L) (L-1), hz, rfl, ?_, ?_, ?_⟩\n      · simp only [hc0, hc1, hc2, hc3]\n      · simp only [hcl0, hcl1, hcl2, hcl3, hcl4]\n      · simp only [hgC, hch2, hch3, hch4]\n  · rcases hAgrow with ⟨_hgA, _hwidthA, _hv, hfalse, _hprofile⟩\n    omega\n\n#print axioms P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile.actual196_nine_fourteen_ten_two_three_predecessor_profile\n\nend P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile\n",
+    "encoding": "utf-8",
+    "sha": "ffdd21cd9082da4a95adecf66e97215d4d9b4292",
+    "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/3990ebf4e4854bb684aa7bb8d551ddd647334afa/research/checkpoints/serotine134-nine-fourteen-ten-two-compile-repair1/sources/NineFourteenTenTwoIncomingProfile.lean.txt",
+    "display_title": "NineFourteenTenTwoIncomingProfile.lean.txt"
+  },
+  "baselinePair": "3990ebf4e4854bb684aa7bb8d551ddd647334afa",
+  "growingDonor": {
+    "content": "import P196.Foundations.LychrelDigitSums\n\nnamespace P196.Actual196NongrowthAdjacency.ThirteenEighteenIncomingObstruction\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n/-! Necessary two-column exclusion for the actual decimal orbit.\nFive donor declarations are copied exactly. Only the head-thirteen scalar,\nthe two-column composition, and its canonical attachment are new.\nThe earlier predecessor construction is adapted from width5/4 to width3/2.\nThis excludes the growing b=1 arm of the FourElevenThirteen cover once its\npredecessor time is positive; no other arm or occurrence is asserted. -/\n\nprivate def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b\n\nprivate theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he\n\nprivate theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]\n\nprivate theorem actual_predecessor_three\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 3 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 2 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 2 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\nprivate theorem growing_outer_at_most_ten\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) : nextColumns p L 0 ≤ 10 := by\n  have he := next_column_overflow_outer p L ha.1 hg\n  have ht : carry p 1 = p 0 / 10 := by\n    simp only [carry, Nat.add_zero]\n  omega\n\nprivate theorem ng_0_1_eighteen_impossible\n    (x a b : Nat) (h : NgCell x 0 1 18 a b) : False := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  omega\n\nprivate theorem ng_0_0_thirteen\n    (x a b : Nat) (h : NgCell x 0 0 13 a b) :\n    x = 6 ∧ a = 0 ∧ b = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  exact ⟨by omega, by omega, by omega⟩\n\ntheorem admissible_output_cannot_start_thirteen_eighteen\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 2 ≤ L)\n    (h0 : nextColumns p L 0 = 13) (h1 : nextColumns p L 1 = 18) : False := by\n  have hng : carry p L = 0 := by\n    by_cases hz : carry p L = 0\n    · exact hz\n    · have hg : carry p L = 1 := by\n        have hbit := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n        omega\n      have hout := growing_outer_at_most_ten p L ha hg\n      omega\n  have hl0 : carry p 0 = 0 := rfl\n  obtain ⟨_hp0, hl1, hh1⟩ := ng_0_0_thirteen _ _ _\n    (ng_cell p L 0 0 0 13 ha (by omega) hng hl0\n      (by simpa only [Nat.sub_zero] using hng) h0)\n  exact ng_0_1_eighteen_impossible _ _ _\n    (ng_cell p L 1 0 1 18 ha (by omega) hng hl1 hh1 h1)\n\ntheorem actual196_thirteen_eighteen_prefix_impossible\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 3 ≤ W)\n    (h0 : columnSum d W 0 = 13) (h1 : columnSum d W 1 = 18) : False := by\n  obtain ⟨a,L,_hprev,ha,hL,_hwidth,hcols⟩ :=\n    actual_predecessor_three k W d hk hcanon hW\n  exact admissible_output_cannot_start_thirteen_eighteen\n    (columnSum a L) L ha hL\n    ((hcols 0 (by omega)).trans h0)\n    ((hcols 1 (by omega)).trans h1)\n\n#print axioms P196.Actual196NongrowthAdjacency.ThirteenEighteenIncomingObstruction.admissible_output_cannot_start_thirteen_eighteen\n#print axioms P196.Actual196NongrowthAdjacency.ThirteenEighteenIncomingObstruction.actual196_thirteen_eighteen_prefix_impossible\nend P196.Actual196NongrowthAdjacency.ThirteenEighteenIncomingObstruction\n",
+    "encoding": "utf-8",
+    "sha": "c79ab1144d61d61cee16d2f16ccd95a2093b2b91",
+    "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/8ab2540404c4ae962d93158ee065c8bbeef1f984/research/checkpoints/serotine95-carry-one-explicit-identity-repair/sources/ThirteenEighteenIncomingObstruction.lean.txt",
+    "display_title": "ThirteenEighteenIncomingObstruction.lean.txt"
+  },
+  "original": {
+    "schema": "p196-root95-original-native-transcript-review-v1",
+    "parser_schema": "p196-pure-js-native-transcript-parser-recovery-v1",
+    "status": "TRANSCRIPT_VALID_PARTIAL_NATIVE_RESULT",
+    "identity": {
+      "head": "acb4a6cc2be6ae90b0f0d6f696cc352b62bc0bcd",
+      "run_id": 51948507121,
+      "job_id": 160614847057,
+      "run_attempt": 1
+    },
+    "original_job_conclusion": "failure",
+    "stages": [
+      {
+        "name": "01-compile",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile",
+        "kind": "compile",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin/lean",
+          "-j1",
+          "-DautoImplicit=false",
+          "-DElab.async=false",
+          "-DwarningAsError=true",
+          "-o",
+          "P196/Actual196NongrowthAdjacency/NineFourteenTenTwoIncomingProfile.olean",
+          "P196/Actual196NongrowthAdjacency/NineFourteenTenTwoIncomingProfile.lean"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_521ea124-478a-44a0-89a1-0e1957d19c59"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 5.702003787999999,
+        "aggregate_wall_seconds": 5.953829502999994,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": "0d1ff5715c3b430d768df201d792bf209168f5fdd10e9a82e0df29fbc63453ef",
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": "8c55344dd3c92d48b0d7f6acef3ec9c56be267b647e989905512af369d999808",
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": "132fae8ca6a3eceea8c93d4d53a851c9cbb305e82c230e4ac90bf2af85f931b9",
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": "911e6747a8cab4d1747ed2d6fe5a9feadee55acb973a28dbf3411b90b38558d7"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": "0d1ff5715c3b430d768df201d792bf209168f5fdd10e9a82e0df29fbc63453ef",
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": "8c55344dd3c92d48b0d7f6acef3ec9c56be267b647e989905512af369d999808",
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": "132fae8ca6a3eceea8c93d4d53a851c9cbb305e82c230e4ac90bf2af85f931b9",
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": "911e6747a8cab4d1747ed2d6fe5a9feadee55acb973a28dbf3411b90b38558d7"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": null
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": {
+            "bytes": 2243912,
+            "sha256": "4376289a0e18ae89c58cee3fbad275356301737885e1f8baf788f3c1f2f9a273"
+          },
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": null
+        },
+        "dependency_context_sha256": "829400d87bc23e960380ce0ed9b1f748832787de1be1dc920a2de873628d4315",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          },
+          "P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile": {
+            "bytes": 1487472,
+            "sha256": "655d9c4f5c4d5dfd6edd13c7cd5e2e5363be98295dfd1f6afcb6c364d8fa225a"
+          }
+        },
+        "log_sha256": "ebbe91f27d8b6f36234fcf9e9e0560ad9cb4de600f539e92a2fdf2ecf53754fd",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      },
+      {
+        "name": "01-replay",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile",
+        "kind": "replay",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "-v",
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_521ea124-478a-44a0-89a1-0e1957d19c59"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 2.695871549000003,
+        "aggregate_wall_seconds": 8.785491490999988,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": "0d1ff5715c3b430d768df201d792bf209168f5fdd10e9a82e0df29fbc63453ef",
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": "8c55344dd3c92d48b0d7f6acef3ec9c56be267b647e989905512af369d999808",
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": "132fae8ca6a3eceea8c93d4d53a851c9cbb305e82c230e4ac90bf2af85f931b9",
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": "911e6747a8cab4d1747ed2d6fe5a9feadee55acb973a28dbf3411b90b38558d7"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": "0d1ff5715c3b430d768df201d792bf209168f5fdd10e9a82e0df29fbc63453ef",
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": "8c55344dd3c92d48b0d7f6acef3ec9c56be267b647e989905512af369d999808",
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": "132fae8ca6a3eceea8c93d4d53a851c9cbb305e82c230e4ac90bf2af85f931b9",
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": "911e6747a8cab4d1747ed2d6fe5a9feadee55acb973a28dbf3411b90b38558d7"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": {
+            "bytes": 2243912,
+            "sha256": "4376289a0e18ae89c58cee3fbad275356301737885e1f8baf788f3c1f2f9a273"
+          },
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": null
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": {
+            "bytes": 2243912,
+            "sha256": "4376289a0e18ae89c58cee3fbad275356301737885e1f8baf788f3c1f2f9a273"
+          },
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": null
+        },
+        "dependency_context_sha256": "829400d87bc23e960380ce0ed9b1f748832787de1be1dc920a2de873628d4315",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          },
+          "P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile": {
+            "bytes": 1487472,
+            "sha256": "655d9c4f5c4d5dfd6edd13c7cd5e2e5363be98295dfd1f6afcb6c364d8fa225a"
+          }
+        },
+        "log_sha256": "e7caf2e0222f5e2c242befc01992e584a746f3e886e678975fd1f813b7fdf7bb",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      },
+      {
+        "name": "01-audit",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile",
+        "kind": "audit",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin/lean",
+          "-j1",
+          "-DautoImplicit=false",
+          "-DElab.async=false",
+          "-DwarningAsError=true",
+          "ImportedAudit1.lean"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_521ea124-478a-44a0-89a1-0e1957d19c59"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 0.491313722000001,
+        "aggregate_wall_seconds": 9.412581545999998,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": "0d1ff5715c3b430d768df201d792bf209168f5fdd10e9a82e0df29fbc63453ef",
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": "8c55344dd3c92d48b0d7f6acef3ec9c56be267b647e989905512af369d999808",
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": "132fae8ca6a3eceea8c93d4d53a851c9cbb305e82c230e4ac90bf2af85f931b9",
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": "911e6747a8cab4d1747ed2d6fe5a9feadee55acb973a28dbf3411b90b38558d7"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": "0d1ff5715c3b430d768df201d792bf209168f5fdd10e9a82e0df29fbc63453ef",
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": "8c55344dd3c92d48b0d7f6acef3ec9c56be267b647e989905512af369d999808",
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": "132fae8ca6a3eceea8c93d4d53a851c9cbb305e82c230e4ac90bf2af85f931b9",
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": "911e6747a8cab4d1747ed2d6fe5a9feadee55acb973a28dbf3411b90b38558d7"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": {
+            "bytes": 2243912,
+            "sha256": "4376289a0e18ae89c58cee3fbad275356301737885e1f8baf788f3c1f2f9a273"
+          },
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": null
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": {
+            "bytes": 2243912,
+            "sha256": "4376289a0e18ae89c58cee3fbad275356301737885e1f8baf788f3c1f2f9a273"
+          },
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": null
+        },
+        "dependency_context_sha256": "829400d87bc23e960380ce0ed9b1f748832787de1be1dc920a2de873628d4315",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          },
+          "P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile": {
+            "bytes": 1487472,
+            "sha256": "655d9c4f5c4d5dfd6edd13c7cd5e2e5363be98295dfd1f6afcb6c364d8fa225a"
+          }
+        },
+        "log_sha256": "ebbe91f27d8b6f36234fcf9e9e0560ad9cb4de600f539e92a2fdf2ecf53754fd",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      },
+      {
+        "name": "02-compile",
+        "status": "FAILED",
+        "module": "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile",
+        "kind": "compile",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin/lean",
+          "-j1",
+          "-DautoImplicit=false",
+          "-DElab.async=false",
+          "-DwarningAsError=true",
+          "-o",
+          "P196/Actual196NongrowthAdjacency/TenTwelveElevenNineIncomingProfile.olean",
+          "P196/Actual196NongrowthAdjacency/TenTwelveElevenNineIncomingProfile.lean"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_521ea124-478a-44a0-89a1-0e1957d19c59"
+        },
+        "returncode": 1,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": "integrity: AssertionError: ",
+        "warning_seen": false,
+        "elapsed_seconds": 27.002620582999995,
+        "aggregate_wall_seconds": 36.67393258499999,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": "0d1ff5715c3b430d768df201d792bf209168f5fdd10e9a82e0df29fbc63453ef",
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": "8c55344dd3c92d48b0d7f6acef3ec9c56be267b647e989905512af369d999808",
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": "132fae8ca6a3eceea8c93d4d53a851c9cbb305e82c230e4ac90bf2af85f931b9",
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": "911e6747a8cab4d1747ed2d6fe5a9feadee55acb973a28dbf3411b90b38558d7"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": "0d1ff5715c3b430d768df201d792bf209168f5fdd10e9a82e0df29fbc63453ef",
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": "8c55344dd3c92d48b0d7f6acef3ec9c56be267b647e989905512af369d999808",
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": "132fae8ca6a3eceea8c93d4d53a851c9cbb305e82c230e4ac90bf2af85f931b9",
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": "911e6747a8cab4d1747ed2d6fe5a9feadee55acb973a28dbf3411b90b38558d7"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": {
+            "bytes": 2243912,
+            "sha256": "4376289a0e18ae89c58cee3fbad275356301737885e1f8baf788f3c1f2f9a273"
+          },
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": null
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile": {
+            "bytes": 2243912,
+            "sha256": "4376289a0e18ae89c58cee3fbad275356301737885e1f8baf788f3c1f2f9a273"
+          },
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint": null
+        },
+        "dependency_context_sha256": "829400d87bc23e960380ce0ed9b1f748832787de1be1dc920a2de873628d4315",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          },
+          "P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary": {
+            "bytes": 364648,
+            "sha256": "402d712d3aad4bda63c12d561de637c77b34454b4a38b80392608b2d4b3d9853"
+          },
+          "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal": {
+            "bytes": 133256,
+            "sha256": "aa92855fcc6c9edbcefa2694396ba6b89add412703854735ba6e8d44a744fe13"
+          }
+        },
+        "log_sha256": "30e705b4ec2390f136f6e0ebb409837cfde89b057a2adc49dd3a2feab326d2ce",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      }
+    ],
+    "accepted": [
+      {
+        "status": "STANDALONE_ACCEPTED_MODULE",
+        "module": "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile",
+        "source_commit": "acb4a6cc2be6ae90b0f0d6f696cc352b62bc0bcd",
+        "original_source_packet_commit": "1d7f384753219723dd947e719b671cc6ddb43937",
+        "source_sha256": "0d1ff5715c3b430d768df201d792bf209168f5fdd10e9a82e0df29fbc63453ef",
+        "source_bytes": 23451,
+        "object": {
+          "bytes": 2243912,
+          "sha256": "4376289a0e18ae89c58cee3fbad275356301737885e1f8baf788f3c1f2f9a273"
+        },
+        "trace": null,
+        "canonical_replay_key": null,
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile.actual196_nine_fourteen_ten_two_three_predecessor_profile"
+        ],
+        "explicit_imported_types": 1,
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile.actual196_nine_fourteen_ten_two_three_predecessor_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "stage_receipts": [
+          {
+            "name": "01-compile",
+            "sha256": "684b3dba9ae09972c87004458b7711216e2c3e65252a07378cc45e8a6b7176f4",
+            "status": "PASS"
+          },
+          {
+            "name": "01-replay",
+            "sha256": "c39fbae71af8d893e45f23a02ccdcd2d035e7b01fc54bf63e2e7a592757acf66",
+            "status": "PASS"
+          },
+          {
+            "name": "01-audit",
+            "sha256": "5be751ab2488e9d1508d30e4e37e76333c0c088b8c7a3a9ae5704de6fd6e195e",
+            "status": "PASS"
+          }
+        ],
+        "dependency_context_sha256": "829400d87bc23e960380ce0ed9b1f748832787de1be1dc920a2de873628d4315",
+        "checker": {
+          "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+        },
+        "old_module_builds": 0,
+        "old_module_replays": 0,
+        "old_mathematical_credit": 0,
+        "canonical_verifier_invoked": false,
+        "ledger_written": false
+      }
+    ],
+    "stage_record_bindings": [
+      {
+        "name": "01-compile",
+        "line": 255,
+        "raw_segment_start_line": 1,
+        "receipt_sha256": "684b3dba9ae09972c87004458b7711216e2c3e65252a07378cc45e8a6b7176f4",
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile.actual196_nine_fourteen_ten_two_three_predecessor_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "status": "PASS",
+        "checks_passed": true
+      },
+      {
+        "name": "01-replay",
+        "line": 258,
+        "raw_segment_start_line": 256,
+        "receipt_sha256": "c39fbae71af8d893e45f23a02ccdcd2d035e7b01fc54bf63e2e7a592757acf66",
+        "observed_axioms": {},
+        "status": "PASS",
+        "checks_passed": true
+      },
+      {
+        "name": "01-audit",
+        "line": 263,
+        "raw_segment_start_line": 259,
+        "receipt_sha256": "5be751ab2488e9d1508d30e4e37e76333c0c088b8c7a3a9ae5704de6fd6e195e",
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile.actual196_nine_fourteen_ten_two_three_predecessor_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "status": "PASS",
+        "checks_passed": true
+      },
+      {
+        "name": "02-compile",
+        "line": 284,
+        "raw_segment_start_line": 265,
+        "receipt_sha256": "4e063a858aecd6d47e8210f4d9124040cb644ae540eea49ac7fd98f06e20f9d4",
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile.actual196_ten_twelve_eleven_nine_first_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile.actual196_ten_twelve_eleven_nine_two_predecessor_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile.actual196_ten_twelve_eleven_nine_selected_two_predecessor_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile.actual196_ten_twelve_eleven_nine_fifth_predecessor_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "status": "FAILED",
+        "checks_passed": true
+      }
+    ],
+    "checks": [
+      {
+        "name": "terminal_exact_bytes_and_sha256",
+        "pass": true
+      },
+      {
+        "name": "identity_exact_ids_and_head",
+        "pass": true
+      },
+      {
+        "name": "original_run_identity",
+        "pass": true
+      },
+      {
+        "name": "original_job_identity",
+        "pass": true
+      },
+      {
+        "name": "original_metadata_completed",
+        "pass": true
+      },
+      {
+        "name": "original_conclusions_consistent",
+        "pass": true
+      },
+      {
+        "name": "scope_frozen_and_source_bound",
+        "pass": true
+      },
+      {
+        "name": "scope_strict_mode",
+        "pass": true
+      },
+      {
+        "name": "scope_no_old_or_canonical_work",
+        "pass": true
+      },
+      {
+        "name": "scope_original_sources_and_receipts",
+        "pass": true
+      },
+      {
+        "name": "scope_unique_modules",
+        "pass": true
+      },
+      {
+        "name": "scope_unique_endpoints",
+        "pass": true
+      },
+      {
+        "name": "scope_exact_counts",
+        "pass": true
+      },
+      {
+        "name": "full_type_inventory_counts",
+        "pass": true
+      },
+      {
+        "name": "old_object_scope_exact_count",
+        "pass": true
+      },
+      {
+        "name": "official_checker_pin",
+        "pass": true
+      },
+      {
+        "name": "target_1_source_audit_pins",
+        "pass": true
+      },
+      {
+        "name": "target_1_endpoint_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_1_axiom_print_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_1_source_not_edited",
+        "pass": true
+      },
+      {
+        "name": "target_1_full_type_module",
+        "pass": true
+      },
+      {
+        "name": "target_1_full_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_1_full_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_1_raw_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_1_raw_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_1_full_types_exact",
+        "pass": true
+      },
+      {
+        "name": "target_1_direct_import_order",
+        "pass": true
+      },
+      {
+        "name": "target_2_source_audit_pins",
+        "pass": true
+      },
+      {
+        "name": "target_2_endpoint_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_2_axiom_print_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_2_source_not_edited",
+        "pass": true
+      },
+      {
+        "name": "target_2_full_type_module",
+        "pass": true
+      },
+      {
+        "name": "target_2_full_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_2_full_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_2_raw_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_2_raw_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_2_full_types_exact",
+        "pass": true
+      },
+      {
+        "name": "target_2_direct_import_order",
+        "pass": true
+      },
+      {
+        "name": "target_3_source_audit_pins",
+        "pass": true
+      },
+      {
+        "name": "target_3_endpoint_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_3_axiom_print_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_3_source_not_edited",
+        "pass": true
+      },
+      {
+        "name": "target_3_full_type_module",
+        "pass": true
+      },
+      {
+        "name": "target_3_full_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_3_full_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_3_raw_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_3_raw_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_3_full_types_exact",
+        "pass": true
+      },
+      {
+        "name": "target_3_direct_import_order",
+        "pass": true
+      },
+      {
+        "name": "target_4_source_audit_pins",
+        "pass": true
+      },
+      {
+        "name": "target_4_endpoint_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_4_axiom_print_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_4_source_not_edited",
+        "pass": true
+      },
+      {
+        "name": "target_4_full_type_module",
+        "pass": true
+      },
+      {
+        "name": "target_4_full_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_4_full_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_4_raw_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_4_raw_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_4_full_types_exact",
+        "pass": true
+      },
+      {
+        "name": "target_4_direct_import_order",
+        "pass": true
+      },
+      {
+        "name": "01-compile_record_fields",
+        "pass": true
+      },
+      {
+        "name": "01-compile_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "01-compile_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "01-compile_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "01-compile_source_before",
+        "pass": true
+      },
+      {
+        "name": "01-compile_objects_before",
+        "pass": true
+      },
+      {
+        "name": "01-compile_context_hash",
+        "pass": true
+      },
+      {
+        "name": "01-compile_log_pin",
+        "pass": true
+      },
+      {
+        "name": "01-compile_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "01-compile_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "01-compile_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "01-compile_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "01-compile_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "01-compile_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "01-compile_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "01-compile_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "01-compile_status_equation",
+        "pass": true
+      },
+      {
+        "name": "01-compile_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "01-compile_source_after",
+        "pass": true
+      },
+      {
+        "name": "01-compile_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "01-compile_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "01-compile_fresh_object",
+        "pass": true
+      },
+      {
+        "name": "01-compile_axiom_output_unique",
+        "pass": true
+      },
+      {
+        "name": "01-compile_axiom_output_exact_endpoints",
+        "pass": true
+      },
+      {
+        "name": "01-compile_only_standard_axioms",
+        "pass": true
+      },
+      {
+        "name": "01-replay_record_fields",
+        "pass": true
+      },
+      {
+        "name": "01-replay_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "01-replay_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "01-replay_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "01-replay_source_before",
+        "pass": true
+      },
+      {
+        "name": "01-replay_objects_before",
+        "pass": true
+      },
+      {
+        "name": "01-replay_context_hash",
+        "pass": true
+      },
+      {
+        "name": "01-replay_log_pin",
+        "pass": true
+      },
+      {
+        "name": "01-replay_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "01-replay_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "01-replay_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "01-replay_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "01-replay_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "01-replay_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "01-replay_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "01-replay_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "01-replay_status_equation",
+        "pass": true
+      },
+      {
+        "name": "01-replay_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "01-replay_source_after",
+        "pass": true
+      },
+      {
+        "name": "01-replay_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "01-replay_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "01-replay_same_object",
+        "pass": true
+      },
+      {
+        "name": "01-replay_official_replay_output",
+        "pass": true
+      },
+      {
+        "name": "01-audit_record_fields",
+        "pass": true
+      },
+      {
+        "name": "01-audit_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "01-audit_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "01-audit_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "01-audit_source_before",
+        "pass": true
+      },
+      {
+        "name": "01-audit_objects_before",
+        "pass": true
+      },
+      {
+        "name": "01-audit_context_hash",
+        "pass": true
+      },
+      {
+        "name": "01-audit_log_pin",
+        "pass": true
+      },
+      {
+        "name": "01-audit_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "01-audit_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "01-audit_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "01-audit_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "01-audit_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "01-audit_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "01-audit_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "01-audit_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "01-audit_status_equation",
+        "pass": true
+      },
+      {
+        "name": "01-audit_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "01-audit_source_after",
+        "pass": true
+      },
+      {
+        "name": "01-audit_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "01-audit_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "01-audit_same_object",
+        "pass": true
+      },
+      {
+        "name": "01-audit_axiom_output_unique",
+        "pass": true
+      },
+      {
+        "name": "01-audit_axiom_output_exact_endpoints",
+        "pass": true
+      },
+      {
+        "name": "01-audit_only_standard_axioms",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_record_fields",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_ordered_module",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_after_own_audit",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_exact_three_pass_stages",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_actual_heads",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_status_and_source",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_exact_endpoint_count_and_names",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_axiom_coverage",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_allowed_axioms",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_compile_audit_axioms_agree",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_same_accepted_object",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_three_original_receipt_hashes",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_same_dependency_context",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_official_checker_binding",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_no_old_native_credit",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_standalone_no_trace_or_ledger",
+        "pass": true
+      },
+      {
+        "name": "02-compile_record_fields",
+        "pass": true
+      },
+      {
+        "name": "02-compile_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "02-compile_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "02-compile_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "02-compile_prior_module_accepted",
+        "pass": true
+      },
+      {
+        "name": "02-compile_source_before",
+        "pass": true
+      },
+      {
+        "name": "02-compile_objects_before",
+        "pass": true
+      },
+      {
+        "name": "02-compile_context_hash",
+        "pass": true
+      },
+      {
+        "name": "02-compile_log_pin",
+        "pass": true
+      },
+      {
+        "name": "02-compile_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "02-compile_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "02-compile_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "02-compile_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "02-compile_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "02-compile_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "02-compile_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "02-compile_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "02-compile_status_equation",
+        "pass": true
+      },
+      {
+        "name": "02-compile_failure_not_clean_success",
+        "pass": true
+      },
+      {
+        "name": "02-compile_failed_after_source_honest",
+        "pass": true
+      },
+      {
+        "name": "02-compile_failed_after_objects_honest",
+        "pass": true
+      },
+      {
+        "name": "stage_count_bounded",
+        "pass": true
+      },
+      {
+        "name": "acceptance_count_bounded",
+        "pass": true
+      },
+      {
+        "name": "explicit_failure_is_last_stage",
+        "pass": true
+      },
+      {
+        "name": "success_requires_full_cohort",
+        "pass": true
+      },
+      {
+        "name": "failed_stage_requires_non_success_job",
+        "pass": true
+      },
+      {
+        "name": "accepted_modules_form_prefix",
+        "pass": true
+      }
+    ],
+    "checks_passed": 177,
+    "checks_failed": 0,
+    "blockers": [],
+    "transcript_valid": true,
+    "full_cohort_native_acceptance": false,
+    "partial_acceptance_verified": true,
+    "native_stage_count": 4,
+    "accepted_module_count": 1,
+    "accepted_endpoint_count": 1,
+    "failed_stages": [
+      "02-compile"
+    ],
+    "partition": {
+      "accepted": [
+        "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile"
+      ],
+      "failed": [
+        "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile"
+      ],
+      "incomplete_unaccepted": [],
+      "unattempted": [
+        "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile",
+        "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint"
+      ]
+    },
+    "verified_accepted_modules": [
+      "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile"
+    ],
+    "failed_stage_axiom_diagnostics": [
+      {
+        "stage": "02-compile",
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile.actual196_ten_twelve_eleven_nine_first_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile.actual196_ten_twelve_eleven_nine_two_predecessor_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile.actual196_ten_twelve_eleven_nine_selected_two_predecessor_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile.actual196_ten_twelve_eleven_nine_fifth_predecessor_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "duplicates": [],
+        "contains_unapproved_axioms": false,
+        "accepted": false
+      }
+    ],
+    "terminal_log_bytes": 50284,
+    "terminal_log_sha256": "88c5ede24d8ff021d557bee56b8b4d48a0b0ca19f6bca7cd8de17d0660d0fd5b",
+    "supplied_scope_compact_json_sha256": "8265e07b8c9b58032597e1f9759ad6d7fcf3c589a42666cba7173bfe3d2b3779",
+    "supplied_full_types_compact_json_sha256": "d8975897960bb90f0b883bb5544ccfbfb30a70df178b7b4bdc8dc703e9ccfcd5",
+    "identity_assurance": "Run/job/attempt and conclusion are checked against caller-supplied original metadata. Accepted markers bind activation HEAD and original source snapshot. A terminal alone does not independently authenticate a GitHub job ID.",
+    "receipt_assurance": "Stage receipt SHA256 uses the original marker number tokens with the executed controller's sorted, indented ASCII JSON encoding. Stage log SHA256 remains a declared original receipt pin; GitHub output is not claimed to be the exact per-stage file.",
+    "source_and_object_assurance": "Checks authenticate recorded source/object identities and same-object stages. This parser reads no .olean and reruns no Lean, checker, proof, original artifact, or byte-intake validator.",
+    "input_hash_assurance": "Compact object hashes preserve supplied insertion order and are not repository-file SHA256s.",
+    "fresh_native_execution": false,
+    "new_mathematical_credit": false,
+    "original_endpoint_requests": 0,
+    "original196_status": "UNRESOLVED; this transcript parser does not prove or disprove P196."
+  },
+  "findings": [
+    {
+      "topic": "Original union preserved",
+      "finding": "The complete public-type inverse has exactly two frames: strengthen k>=3 to k>=4, then append a predecessor only inside the original growing third-row arm. The original nongrowing arm remains literal and is returned unchanged."
+    },
+    {
+      "topic": "Actual predecessor",
+      "finding": "C is the SAME canonical orbit196(k-3) witness returned by the accepted original theorem. The new time is positive since k>=4 and rewritten from k-3-1 to k-4."
+    },
+    {
+      "topic": "Width",
+      "finding": "L4 reflects C's first11 into fourth9, a contradiction. The new predecessor's growth would emit an outer coefficient<=10, so it is nongrowing with exact width L."
+    },
+    {
+      "topic": "First three cells",
+      "finding": "The nongrowing equations force coefficient5/cuts0,1; then13+4z/cuts1,z; then7+10z/cutsz,0. Both z cases remain."
+    },
+    {
+      "topic": "Fourth wrap",
+      "finding": "Output9 at incoming cutsz,0 admits z0,w0,x4/high1; z1,w0,x4/high0; z1,w1,x9/high0. Explicit conjunction construction keeps x9 and returns w<=z."
+    },
+    {
+      "topic": "Whole-row joins",
+      "finding": "All original rows, widths, joins, prefixes and carries remain. The appended e row has its whole join into SAME c, and w is explicitly e's lower carry4."
+    },
+    {
+      "topic": "Accepted foundation",
+      "finding": "The accepted original three-row theorem is invoked once, not reproved. Saved06781 authenticates its compile/replay/audit acceptance. Original-object intake remains pending."
+    }
+  ]
+}

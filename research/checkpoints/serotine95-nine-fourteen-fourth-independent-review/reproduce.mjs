@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+const source=fs.readFileSync(new URL('./verify_source.js',import.meta.url),'utf8');
+const util=fs.readFileSync(new URL('./evidence_utilities.js',import.meta.url),'utf8');
+const U=new Function(util+'\nreturn makeEvidenceUtilities;')()();
+const G=new Function(util+'\nreturn defsGitBlob;')();
+const verify=new Function(source+'\nreturn reviewFourth;')();
+const input=JSON.parse(fs.readFileSync(new URL('./REVIEW_INPUTS.json',import.meta.url),'utf8'));
+const report=verify(input,U,G);
+console.log(JSON.stringify(report,null,2));
+if(report.checks_failed)process.exitCode=1;
