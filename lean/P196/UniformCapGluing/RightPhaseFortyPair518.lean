@@ -230,7 +230,14 @@ private theorem phase46_middle_head_impossible
   have middle46 : ((A 46 : Nat)+((B 46 : Nat)+k46)/10)/10≤1 := by omega
   have upper47 : (A 47 : Nat)≤8 := by
     simp only [Nat.reduceDiv] at first46
-    omega
+    have middle_cases :
+        ((A 46 : Nat)+((B 46 : Nat)+k46)/10)/10=0 ∨
+        ((A 46 : Nat)+((B 46 : Nat)+k46)/10)/10=1 := by omega
+    rcases middle_cases with hm | hm
+    · simp only [hm,Nat.reduceAdd,Nat.reduceMod] at first46
+      omega
+    · simp only [hm,Nat.reduceAdd,Nat.reduceMod] at first46
+      omega
   clear e46 first46 _second46
 
   have e47 := h (47 : Fin 228)
@@ -244,6 +251,7 @@ private theorem phase46_middle_head_impossible
   have outer47 : ((A 47 : Nat)+((B 47 : Nat)+k47)/10)/10=0 := by omega
   change (10+((A 47 : Nat)+((B 47 : Nat)+k47)/10)/10)%10=1 at collar47
   simp only [outer47,Nat.reduceAdd,Nat.reduceMod] at collar47
+  omega
 
 /-- An obstruction at the original clocks40--47. Only phase45 moves. -/
 theorem prefix_orbit_phase40_ne_5_18
