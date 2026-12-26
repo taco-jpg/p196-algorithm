@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroFourteenNineForkZero
+#print axioms Direct196Overflow.AZeroFourteenNineForkZero.fork_nine_one_binary_impossible
+#print axioms Direct196Overflow.AZeroFourteenNineForkZero.fork_zero_two_columns_zero_cover
+#print axioms Direct196Overflow.AZeroFourteenNineForkZero.physical_fork_zero_two_columns_zero_cover
