@@ -221,7 +221,7 @@ theorem right228_phase23_small_phase30_fourteen_actual_fourth_column
   have a25 : coeff (R 25) 0=4 := by omega
   have ret := returning_right R h
   have b25bound : coeff (R 25) 1≤18 := by
-    change (R 25).tail.headD 0≤18
+    rw [coeff_one]
     exact Nat.le_of_lt_succ (capB 0 R ret (25 : Fin 228)).isLt
   have local25 := actual_local_edge R h hw3 (25 : Fin 228)
   change LocalEdge false false 4 (coeff (R 25) 0) (coeff (R 25) 1)

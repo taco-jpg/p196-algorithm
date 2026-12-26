@@ -267,7 +267,7 @@ theorem right228_phase32_prefix17399_zero32_one33_forces_zero35
       have pb := congrArg Prod.snd p33ab
       have pc := congrArg Prod.snd p33bc
       have pd := congrArg Prod.snd p33cd
-      simpa only [lowJointValue,lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
+      simpa only [lowJointValue,N76RightLowPairProjection.lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
         Nat.reduceMod,Nat.add_zero] using
         And.intro pa.symm (And.intro pb.symm (And.intro pc.symm pd.symm))
 
@@ -316,7 +316,7 @@ theorem right228_phase32_prefix17399_zero32_one33_forces_zero35
       have pb := congrArg Prod.snd p35ab
       have pc := congrArg Prod.snd p35bc
       have pd := congrArg Prod.snd p35cd
-      simpa only [lowJointValue,lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
+      simpa only [lowJointValue,N76RightLowPairProjection.lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
         Nat.reduceMod,Nat.add_zero] using
         And.intro pa.symm (And.intro pb.symm (And.intro pc.symm pd.symm))
 
@@ -366,11 +366,11 @@ theorem right228_phase32_prefix17399_zero32_one33_forces_zero35
     rw [q37] at p37ab
     have a38 : coeff (R 38) 0=4 := by
       have pa := congrArg Prod.fst p37ab
-      simpa only [lowJointValue,lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
+      simpa only [lowJointValue,N76RightLowPairProjection.lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
         Nat.reduceMod,Nat.add_zero] using pa.symm
     have b38 : coeff (R 38) 1=4 := by
       have pb := congrArg Prod.snd p37ab
-      simpa only [lowJointValue,lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
+      simpa only [lowJointValue,N76RightLowPairProjection.lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
         Nat.reduceMod,Nat.add_zero] using pb.symm
     have pc38 := congrArg Prod.snd p37bc
     change (5+(2+0)/10)%10+(5+E 37)%10=coeff (R 38) 2 at pc38

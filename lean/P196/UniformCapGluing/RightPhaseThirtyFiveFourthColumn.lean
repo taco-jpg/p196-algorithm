@@ -153,7 +153,12 @@ private theorem high5_fourth_cases (d k c : Nat)
     (hd : d≤18) (hk : k≤1)
     (he : c=d%10+5+(d+k)/10) (hc : c=14) :
     (d=9 ∧ k=0) ∨ d=18 := by
-  omega
+  have quotient_bound : (d+k)/10≤1 := by omega
+  rcases carry_cases ((d+k)/10) quotient_bound with zero | one
+  · rw [zero] at he
+    exact Or.inl (by omega)
+  · rw [one] at he
+    exact Or.inr (by omega)
 
 /-- Necessary fourth-column cases for the original actual phase30[2,6,5].
 All reverse exits refer to their own original row and table inlet. -/
