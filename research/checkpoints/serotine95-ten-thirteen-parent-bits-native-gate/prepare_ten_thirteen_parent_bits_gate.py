@@ -483,6 +483,9 @@ def restore_accepted_six_zero():
     assert custody["schema"]=="p196-six-zero-original-byte-intake-review-v1"
     assert custody["status"]=="ORIGINAL_BYTES_AND_THREE_ACCEPTED_RECEIPTS_VERIFIED"
     assert custody["original_artifact_acquisitions"]=={"prior":0,"current":1,"total":1}
+    assert custody["checks_failed"]==0 and custody["blockers"]==[]
+    assert custody["accepted_module_count"]==1 and custody["accepted_endpoint_count"]==2
+    assert custody["original_cohort_status"]=="FAILED_FIRST_MODULE_ACCEPTED"
     assert len(custody["modules"])==1 and custody["modules"][0]["module"]==SIX_ZERO
     identity={"head":"1b6d757bfd291259a65a848b28768f67ddc3cf3d",
         "run_id":51911750729,"job_id":160498405748,"run_attempt":1}
@@ -511,6 +514,28 @@ def restore_accepted_six_zero():
     arc=spec["artifact"]
     assert arc["id"]==17897178576 and arc["bytes"]==6730205
     assert arc["sha256"]=="093555aeffbf79ceb8dd1d981b4726a4392a9edc9d13a8b019e55068449b9d75"
+    original=custody["original"]
+    assert original["run_id"]==identity["run_id"] and original["job_id"]==identity["job_id"]
+    assert original["head_sha"]==identity["head"] and original["run_attempt"]==1
+    assert original["conclusion"]=="failure" and original["artifact_id"]==arc["id"]
+    assert original["artifact_bytes"]==arc["bytes"] and original["artifact_sha256"]==arc["sha256"]
+    assert custody["carrier"]["commit"]==arc["carrier_commit"]
+    assert custody["carrier"]["prefix"]==arc["carrier_path"]
+    archived=custody["archive"]
+    assert archived["bytes"]==arc["bytes"] and archived["sha256"]==arc["sha256"]
+    assert archived["computed_git_blob"]==arc["git_blob"]
+    assert archived["commit"]==arc["carrier_commit"] and archived["format"]=="zip"
+    assert archived["path"] is None and archived["git_blob"] is None
+    assert archived["whole_blob_status"]=="ABSENT"
+    original_module=custody["modules"][0]
+    for role,pin,member in (("source",source_pin,"actual-target-files/"+str(module_path(SIX_ZERO,".lean"))),
+            ("object",object_pin,"actual-target-files/"+str(module_path(SIX_ZERO,".olean"))),
+            ("audit",audit_pin,"actual-imported-audits/ImportedAudit1.lean.txt")):
+        item=original_module[role]
+        assert {k:item[k] for k in pin}==pin and item["member"]==member
+        assert item["carrier_commit"]==arc["carrier_commit"]
+        assert item["carrier_path"]==arc["carrier_path"]+"/members/"+member
+    assert original_module["trace"] is None and original_module["canonical_replay_key"] is None
     assert is_hex(arc["git_blob"],40) and is_hex(arc["carrier_commit"],40)
     assert arc["original_artifact_acquisitions"]=={"prior":0,"current":1,"total":1}
     assert len(arc["parts"])==4
