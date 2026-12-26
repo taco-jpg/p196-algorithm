@@ -1,0 +1,3 @@
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeFiniteLabelAgreement
+#print axioms Agent104.DFASafety.NativeCNF.NativeFiniteLabelAgreement.checked_acceptance_label_agreement
+#print axioms Agent104.DFASafety.NativeCNF.NativeFiniteLabelAgreement.checked_capture_preserves_same_assignment
