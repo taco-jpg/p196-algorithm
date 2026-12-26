@@ -1,0 +1,100 @@
+name: f86-eight16-chain-retry1-original-data
+on:
+  push:
+    branches: [research/f86-eight16-chain-retry1-original-data-20261225]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: f86-eight16-chain-retry1-original-data
+  cancel-in-progress: false
+jobs:
+  preserve:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      P196_DATA_PACKET: research/checkpoints/f86-eight16-chain-retry1-original-collector-design-20261225
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/f86-eight16-chain-retry1-original-collector-design-20261225
+            .github/workflows
+      - name: Authenticate the genuine inactive DATA review before any original request
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import ast,hashlib,json,os,subprocess
+          from pathlib import Path
+          packet=Path(os.environ["P196_DATA_PACKET"])
+          cfg=json.loads((packet/"INPUTS.json").read_bytes())
+          assert cfg["enabled"] is True
+          assert os.environ["GITHUB_REPOSITORY"] == cfg["repository"] == "taco-jpg/p196-algorithm"
+          assert os.environ["GITHUB_EVENT_NAME"] == "push" and os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+          assert os.environ["GITHUB_REF"] == "refs/heads/"+cfg["proposed_branch"]
+          assert cfg["acquisition"] == {"artifact_endpoint_invocations":1,"automatic_retries":0,"job_log_requests":0,"proof_execution":0,"archived_code_execution":False}
+          review_raw=(packet/cfg["review"]["file"]).read_bytes()
+          assert hashlib.sha256(review_raw).hexdigest() == cfg["review"]["sha256"]
+          review=json.loads(review_raw)
+          assert review["status"] == "PASS_EIGHT16_CHAIN_R1_ORIGINAL_DATA_COLLECTOR_INACTIVE"
+          assert review["data_only_intake_approved"] is True and review["native_proof_execution_approved"] is False
+          assert review["approved_immutable_input_sha256"] == cfg["immutable_files"]
+          assert review["approved_original"] == cfg["original"]
+          projection={k:v for k,v in cfg.items() if k not in ("enabled","review")}
+          value=hashlib.sha256(json.dumps(projection,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
+          assert review["approved_input_projection_sha256"] == value
+          assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip() == os.environ["GITHUB_SHA"]
+          parents=subprocess.check_output(["git","rev-list","--parents","-n","1","HEAD"],text=True).split()
+          assert parents[1:] == [review["candidate"]["commit"]]
+          rows=subprocess.check_output(["git","diff","--no-renames","--name-status",review["candidate"]["commit"],"HEAD"],text=True).splitlines()
+          delta={r.split("\t",1)[1]:r.split("\t",1)[0] for r in rows}
+          expected={str(packet/"INPUTS.json"):"M",str(packet/"INDEPENDENT_CONTROL_REVIEW.json"):"M",cfg["workflow"]:"A"}
+          assert len(rows) == len(delta) and delta == expected
+          assert Path(cfg["workflow"]).read_bytes() == (packet/"WORKFLOW.yml").read_bytes()
+          for name,expected_sha in cfg["immutable_files"].items():
+              rel=Path(name)
+              assert not rel.is_absolute() and ".." not in rel.parts and rel.as_posix()==name
+              assert all(part.upper()!="TRANSFER_PRIVATE.JSON" for part in rel.parts)
+              path=packet/rel
+              assert path.is_file() and not path.is_symlink()
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == expected_sha,name
+          syntax=ast.parse((packet/"collect_original.py").read_text(),filename="collect_original.py")
+          allowed={"base64","binascii","hashlib","io","json","os","pathlib","re","stat","sys","urllib.error","urllib.parse","urllib.request","zipfile"}
+          for node in ast.walk(syntax):
+              if isinstance(node,ast.Import):
+                  assert all(alias.name in allowed for alias in node.names)
+              elif isinstance(node,ast.ImportFrom):
+                  assert node.level==0 and node.module in allowed
+              elif isinstance(node,ast.Call):
+                  if isinstance(node.func,ast.Name):
+                      assert node.func.id not in {"eval","exec","compile","__import__"}
+                  elif isinstance(node.func,ast.Attribute):
+                      assert node.func.attr not in {"system","popen","spawnl","spawnv","execv","fork","execve"}
+          print(json.dumps({"status":"PASS_REVIEWED_DATA_COLLECTOR_BOOTSTRAP","new_native_proof_processes":0,"original_artifact_requests":0,"original_joblog_requests":0}))
+          PY
+      - name: Acquire only the new original artifact once and preserve detached DATA custody
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          python3 -I -B "$P196_DATA_PACKET/collect_original.py" "$P196_DATA_PACKET" \
+            "$RUNNER_TEMP/eight16-chain-retry1-original-data" > "$RUNNER_TEMP/eight16-chain-retry1-original-data.log" 2>&1
+          P196_DATA_STATUS=$?
+          cat "$RUNNER_TEMP/eight16-chain-retry1-original-data.log"
+          exit "$P196_DATA_STATUS"
+      - name: Retain the original carrier and every DATA diagnostic without another original request
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-eight16-chain-retry1-original-data-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/eight16-chain-retry1-original-data
+            ${{ runner.temp }}/eight16-chain-retry1-original-data.log
+          if-no-files-found: warn
+          retention-days: 30
