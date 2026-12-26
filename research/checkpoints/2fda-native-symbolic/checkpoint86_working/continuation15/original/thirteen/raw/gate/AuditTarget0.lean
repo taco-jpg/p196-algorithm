@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkThirteenTenThreePredecessors
+#print axioms NeutralNineCap.EightBulkThirteenTenThreePredecessors.returning_full_three_twelve_predecessors
+#print axioms NeutralNineCap.EightBulkThirteenTenThreePredecessors.returning_cap_three_twelve_predecessors

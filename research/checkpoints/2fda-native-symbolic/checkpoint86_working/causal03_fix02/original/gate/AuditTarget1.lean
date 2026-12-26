@@ -1,0 +1,3 @@
+import P196.ResidualFiveFourthPastBoundary
+#print axioms P196.ResidualFiveFourthPastBoundary.canonical_fourth_predecessor_boundary
+#print axioms P196.ResidualFiveFourthPastBoundary.positive_fourth_predecessor_clock

@@ -1,0 +1,32 @@
+{
+  "schema": "p196.actual196-overflow-predecessor-public-interface.delta.v1",
+  "status": "DATA_EXACT_SOURCE_ONLY",
+  "base": {
+    "blob": "68b59ce03a308191f06f4086abdba0ced07a4500",
+    "sha256": "c75664ad372ae1ba9d4f1fd7e3966a01b6f0889ed3bc2e621c20b7f07c715410",
+    "bytes": 14817
+  },
+  "current": {
+    "blob": "2023d5a1284620e6183d0f1d6fe8004332515fe2",
+    "sha256": "ae2a7f8701595fe4188dc9da77efdae9d970c3993927464dbca77a41f0e89ad4",
+    "bytes": 18494
+  },
+  "edit_count": 1,
+  "edits": [
+    {
+      "byte_offset": 14624,
+      "old_text": "",
+      "new_text": "\n/-- Public source-word information already implicit in the physical Port\ninvariant. The closed suffix excludes the nonreturning hold port. -/\nprivate theorem return_port_info (s : Phase) (v a b : Nat)\n    (hp : Port s v a b) (hs : s ≠ Phase.hold) :\n    (v = 0 ∨ v = 5 ∨ v = 9 ∨ v = 14) ∧ a = b := by\n  cases s with\n  | quiet => simp only [Port] at hp; omega\n  | rise => simp only [Port] at hp; omega\n  | fall => simp only [Port] at hp; omega\n  | hold => exact False.elim (hs rfl)\n\nprivate theorem closed_walk_source_info (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hc : carry q L = 1) :\n    ∀ n i s, 0 < i → i ≤ L → i + n = L + 1 →\n      Port s (q (i - 1)) (carry q i) (carry q (L - i + 1)) →\n      Walk s (word (nextColumns q L) i n) Phase.quiet →\n      ∀ j, i ≤ j → j < L →\n        (q j = 0 ∨ q j = 5 ∨ q j = 9 ∨ q j = 14) ∧\n          carry q (j + 1) = carry q (L - j) := by\n  intro n\n  induction n with\n  | zero =>\n      intro i s _hi0 hi hlen _hp _hw j hj hjL\n      omega\n  | succ n ih =>\n      intro i s hi0 hi hlen hp hw j hj hjL\n      have hiL : i < L := by omega\n      change Walk s (nextColumns q L i ::\n        word (nextColumns q L) (i + 1) n) Phase.quiet at hw\n      cases hw with\n      | cons he ht =>\n          obtain ⟨hpnext,_hhold,_hfifteen⟩ :=\n            physical_port_step q L i ha hc hi0 hiL _ _ he hp\n          have hsub : L - (i + 1) + 1 = L - i := by omega\n          have hpnext' : Port _ (q ((i + 1) - 1)) (carry q (i + 1))\n              (carry q (L - (i + 1) + 1)) := by\n            simpa only [Nat.add_sub_cancel,hsub] using hpnext\n          by_cases hji : j = i\n          · subst j\n            have hclosed := closed_walk_no_fifteen q L ha hc n (i + 1) _\n              (by omega) (by omega) (by omega) hpnext' ht\n            exact return_port_info _ _ _ _ hpnext hclosed.1\n          · exact ih (i + 1) _ (by omega) (by omega) (by omega)\n              hpnext' ht j (by omega) hjL\n\n/-- Derived public interface to the earlier whole-word Port argument.\nEvery coefficient of the SAME overflowing source is 0,5,9 or14; its\nshifted low/high carries agree. This is an interface extraction, not a\nnew avoidance theorem or a claim that ShortBlocks cannot occur. -/\ntheorem overflow_short_blocks_source_ports (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hc : carry q L = 1)\n    (hb : ShortBlocks (word (nextColumns q L) 0 (L + 1))) :\n    ∀ i, i < L →\n      (q i = 0 ∨ q i = 5 ∨ q i = 9 ∨ q i = 14) ∧\n        carry q (i + 1) = carry q (L - i) := by\n  have hblocks : Blocks (word (nextColumns q L) 0 (L + 1)) := by\n    induction hb with\n    | nil => exact Blocks.nil\n    | zero _ ih => exact Blocks.zero ih\n    | short _ ih => exact Blocks.short ih\n  have hnext := NormalizationBridge.admissible_next q L ha\n  have hroot : nextColumns q L 0 = 5 :=\n    positive_blocks_head (nextColumns q L 0) (word (nextColumns q L) 1 L)\n      hblocks hnext.2.1\n  have hwalk := (blocks_iff_closed_walk _).mp hblocks\n  change Walk Phase.quiet (nextColumns q L 0 ::\n    word (nextColumns q L) 1 L) Phase.quiet at hwalk\n  rw [hroot] at hwalk\n  have htail := walk_after_five _ hwalk\n  have hp := initial_port q L ha hc hroot\n  intro i hi\n  by_cases hzero : i = 0\n  · subst i\n    have hinfo := return_port_info Phase.rise (q (1 - 1))\n      (carry q 1) (carry q (L - 1 + 1)) hp (by intro h; cases h)\n    have hindex : L - 1 + 1 = L := by have := ha.1; omega\n    simpa only [Nat.reduceSub,Nat.zero_add,Nat.sub_zero,hindex] using hinfo\n  · exact closed_walk_source_info q L ha hc L 1 Phase.rise\n      (by omega) ha.1 (by omega) hp htail i (by omega) hi\n\n#print axioms overflow_short_blocks_source_ports\n\n",
+      "before": "#print axioms overflow_predecessor_short_blocks"
+    }
+  ],
+  "forward_exact": true,
+  "reverse_exact": true,
+  "old_mathematical_source_bytes_unchanged": true,
+  "old_prints_unchanged": true,
+  "added_public_endpoints": [
+    "OverflowPalindromePredecessor.overflow_short_blocks_source_ports"
+  ],
+  "frozen_A0_cut_changed": false,
+  "strict_execution": "NOT_INVOKED"
+}

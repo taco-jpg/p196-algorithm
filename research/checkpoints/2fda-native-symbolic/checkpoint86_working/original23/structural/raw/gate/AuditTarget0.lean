@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkFiveFiveMatched
+#print axioms NeutralNineCap.EightBulkFiveFiveMatched.returning_full_not_fourteen_nine_five_five_tail
+#print axioms NeutralNineCap.EightBulkFiveFiveMatched.no_returning_copies_five_five_tail
+#print axioms NeutralNineCap.EightBulkFiveFiveMatched.no_returning_copies_five_tail
