@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+const dir=new URL('./',import.meta.url),read=n=>fs.readFileSync(new URL(n,dir),'utf8');
+const manifest=JSON.parse(read('INPUT_MANIFEST.json'));
+const input=JSON.parse(manifest.parts.map(p=>read(p.path)).join(''));
+const ctx={};vm.createContext(ctx);
+vm.runInContext(read('evidence_utilities.js')+'\n'+read('review_controls.js'),ctx);
+const result=ctx.reviewSixProfilesControls(input,ctx.makeEvidenceUtilities(),ctx.defsGitBlob);
+if(JSON.stringify(result,null,2)+'\n'!==read('COMBINED_REVIEW.json'))throw Error('EXACT_CONTROL_REPORT_MISMATCH');
+process.stdout.write(JSON.stringify({status:result.status,checks_passed:result.checks_passed,checks_failed:result.checks_failed})+'\n');
