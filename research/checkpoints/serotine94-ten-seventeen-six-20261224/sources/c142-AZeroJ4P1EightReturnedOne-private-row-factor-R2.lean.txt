@@ -1,0 +1,402 @@
+import Lean
+import P196.Direct196Overflow.AZeroJ4P1CrossedNine
+import P196.Direct196Overflow.AZeroJ4ZeroFLowerTransport
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Continue exactly P1/L10/K10/J01/I01 with the complete Zero-F lower profile.
+The accepted nongrowing and P1-balance terms are reused without new scalar
+proofs for those APIs. All six upper/lower alternatives and P correlations
+are retained, including the exact P0-edge carry restriction.
+This does not assert physical existence or an invariant.
+-/
+namespace Direct196Overflow.AZeroJ4P1EightReturnedOne
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroJ4ZeroFZeroFollower
+open Direct196Overflow.AZeroJ4PNineLowerContinuation
+open Direct196Overflow.AZeroJ4ZeroFLowerTransport
+open Direct196Overflow.AZeroJ4P1CrossedNine
+set_option autoImplicit false
+set_option Elab.async false
+
+def ReturnedOneUpper (s : Nat → State) : Prop :=
+  ZBalance (s 1) 1 ∧ ZNG (s 2) 1 0 ∧ ZNG (s 3) 1 0 ∧
+    ZNG (s 4) 0 1 ∧ ZNG (s 5) 0 1
+
+def ReturnedOneProfile (s : Nat → State) : Prop :=
+  ReturnedOneUpper s ∧ ZeroFLowerProfile s
+
+def ReturnedOneValues (t : Nat → State) (a : Nat → Nat)
+    (l k j i llo lhi klo khi jlo jhi ilo ihi : Nat) : Prop :=
+  a 2=l ∧ a 3=k ∧ a 4=j ∧ a 5=i ∧
+    ZNG (t 2) llo lhi ∧ ZNG (t 3) klo khi ∧
+    ZNG (t 4) jlo jhi ∧ ZNG (t 5) ilo ihi
+
+def ReturnedOneCases (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  (PNineLowerZero s t a ∧
+      CrossedNineCase t a 1 4 9 9 0 0 1 0 0 0 1 0 1) ∨
+  (PNineLowerZero s t a ∧
+      CrossedNineCase t a 4 9 9 9 3 0 0 1 0 0 1 0 1) ∨
+  (PNineLowerZero s t a ∧
+      CrossedNineCase t a 9 9 9 9 8 1 0 1 0 0 1 0 1) ∨
+  (PNineLowerZero s t a ∧
+      CrossedNineCase t a 2 6 14 9 1 0 1 0 1 1 1 0 1) ∨
+  (PNineLowerZero s t a ∧
+      CrossedNineCase t a 3 8 17 14 2 0 1 0 0 1 0 1 1) ∨
+  (PNineLowerEleven s t a ∧
+      CrossedNineCase t a 3 8 17 15 2 0 1 0 0 1 1 1 1)
+
+def ReturnedOneZeroEdge (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  a 2=1 → ((s 1).high=0 ∨ ((s 1).low=1 ∧ (t 1).high=1))
+
+def ReturnedOneRows (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  ReturnedOneProfile s ∧
+    (ZeroFLowerProfile s ∧ ((a 10=0 ∨ a 10=11) → PNineLowerRows s t a)) ∧
+    PNineLowerRows s t a ∧ ReturnedOneCases s t a ∧
+    (t 1).low=(s 1).high ∧ a 1+1=a 2+9*(s 1).high ∧
+    ReturnedOneZeroEdge s t a
+
+private theorem nongrowing_equations
+    (s t : State) (x y lo hi : Nat)
+    (ht : Transition s x t) (he : emit s x t.high=y)
+    (hc : ZNG s lo hi) :
+    x≤18 ∧ t.high≤1 ∧ (x+t.high)/10=hi ∧
+      t.low=(x+lo)/10 ∧ 2*x+lo+t.high=y+10*(t.low+hi) := by
+  run_tac
+    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do
+      let privateName := Lean.mkPrivateNameCore
+        `P196.Direct196Overflow.AZeroJ4P1CrossedNine
+        `Direct196Overflow.AZeroJ4P1CrossedNine.nongrowing_equations
+      let args ← #[`s, `t, `x, `y, `lo, `hi, `ht, `he, `hc].mapM fun n =>
+        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none
+      return Lean.mkAppN (Lean.mkConst privateName) args
+
+private theorem inherited_p_one_balance
+    (s t : State) (x y B : Nat)
+    (ht : Transition s x t) (he : emit s x t.high=y)
+    (hp : ZBalance s 1) (hy : y=B+1) (hB : B≤8) :
+    ZBalance t B ∧ t.low=s.high ∧ x+1=y+9*s.high := by
+  run_tac
+    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do
+      let privateName := Lean.mkPrivateNameCore
+        `P196.Direct196Overflow.AZeroJ4P1CrossedNine
+        `Direct196Overflow.AZeroJ4P1CrossedNine.p_one_balance_from_output
+      let args ← #[`s, `t, `x, `y, `B, `ht, `he, `hp, `hy, `hB].mapM fun n =>
+        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none
+      return Lean.mkAppN (Lean.mkConst privateName) args
+
+private theorem p_one_zero_output_edge
+    (s t : State) (x y : Nat)
+    (ht : Transition s x t) (hp : ZBalance s 1)
+    (hLow : t.low=s.high) (hInput : x+1=y+9*s.high) (hOne : y=1) :
+    s.high=0 ∨ (s.low=1 ∧ t.high=1) := by
+  by_cases hz : s.high=0
+  · exact Or.inl hz
+  · have lowBound := hp.2.1
+    have highBound := hp.2.2.1
+    have nextHigh := ht.2.2.1
+    have quotient := ht.2.2.2.1
+    have lowRule : t.low=(x+s.low)/10 := congrArg State.low ht.2.2.2.2
+    exact Or.inr ⟨by omega,by omega⟩
+
+private theorem row01_nine
+    (x b c y : Nat)
+    (hrow : x≤18 ∧ b≤1 ∧ (x+b)/10=1 ∧ c=x/10 ∧
+      2*x+b=y+10*(c+1))
+    (hy : y=9) :
+    (x=9 ∧ c=0 ∧ b=1) ∨ (x=14 ∧ c=1 ∧ b=1) := by
+  omega
+
+private theorem row01_eleven
+    (x b c y : Nat)
+    (hrow : x≤18 ∧ b≤1 ∧ (x+b)/10=1 ∧ c=x/10 ∧
+      2*x+b=y+10*(c+1))
+    (hy : y=11) :
+    x=15 ∧ c=1 ∧ b=1 := by
+  omega
+
+private theorem row01_fourteen
+    (x b c y : Nat)
+    (hrow : x≤18 ∧ b≤1 ∧ (x+b)/10=1 ∧ c=x/10 ∧
+      2*x+b=y+10*(c+1))
+    (hy : y=14) :
+    x=17 ∧ c=1 ∧ b=0 := by
+  omega
+
+private theorem row01_fifteen
+    (x b c y : Nat)
+    (hrow : x≤18 ∧ b≤1 ∧ (x+b)/10=1 ∧ c=x/10 ∧
+      2*x+b=y+10*(c+1))
+    (hy : y=15) :
+    x=17 ∧ c=1 ∧ b=1 := by
+  omega
+
+private theorem row01_sixteen
+    (x b c y : Nat)
+    (hrow : x≤18 ∧ b≤1 ∧ (x+b)/10=1 ∧ c=x/10 ∧
+      2*x+b=y+10*(c+1))
+    (hy : y=16) :
+    x=18 ∧ c=1 ∧ b=0 := by
+  omega
+
+private theorem row01_not_eighteen
+    (x b c y : Nat)
+    (hrow : x≤18 ∧ b≤1 ∧ (x+b)/10=1 ∧ c=x/10 ∧
+      2*x+b=y+10*(c+1))
+    (hy : y=18) :
+    False := by
+  omega
+
+private theorem row10_four
+    (x b c y : Nat)
+    (hrow : x≤18 ∧ b≤1 ∧ (x+b)/10=0 ∧ c=(x+1)/10 ∧
+      2*x+1+b=y+10*c)
+    (hy : y=4) :
+    x=1 ∧ c=0 ∧ b=1 := by
+  omega
+
+private theorem row10_six
+    (x b c y : Nat)
+    (hrow : x≤18 ∧ b≤1 ∧ (x+b)/10=0 ∧ c=(x+1)/10 ∧
+      2*x+1+b=y+10*c)
+    (hy : y=6) :
+    x=2 ∧ c=0 ∧ b=1 := by
+  omega
+
+private theorem row10_eight
+    (x b c y : Nat)
+    (hrow : x≤18 ∧ b≤1 ∧ (x+b)/10=0 ∧ c=(x+1)/10 ∧
+      2*x+1+b=y+10*c)
+    (hy : y=8) :
+    x=3 ∧ c=0 ∧ b=1 := by
+  omega
+
+private theorem row10_nine
+    (x b c y : Nat)
+    (hrow : x≤18 ∧ b≤1 ∧ (x+b)/10=0 ∧ c=(x+1)/10 ∧
+      2*x+1+b=y+10*c)
+    (hy : y=9) :
+    (x=4 ∧ c=0 ∧ b=0) ∨ (x=9 ∧ c=1 ∧ b=0) := by
+  omega
+
+private theorem row10_fourteen
+    (x b c y : Nat)
+    (hrow : x≤18 ∧ b≤1 ∧ (x+b)/10=0 ∧ c=(x+1)/10 ∧
+      2*x+1+b=y+10*c)
+    (hy : y=14) :
+    x=6 ∧ c=0 ∧ b=1 := by
+  omega
+
+private theorem row10_seventeen
+    (x b c y : Nat)
+    (hrow : x≤18 ∧ b≤1 ∧ (x+b)/10=0 ∧ c=(x+1)/10 ∧
+      2*x+1+b=y+10*c)
+    (hy : y=17) :
+    x=8 ∧ c=0 ∧ b=0 := by
+  omega
+
+private theorem values_from_ports
+    (t : Nat → State) (a : Nat → Nat)
+    (l k j i llo lhi klo khi jlo jhi ilo ihi : Nat)
+    (lg : (t 2).overflow=0) (kg : (t 3).overflow=0)
+    (jg : (t 4).overflow=0) (ig : (t 5).overflow=0)
+    (vl : a 2=l ∧ (t 2).low=llo ∧ (t 2).high=lhi)
+    (vk : a 3=k ∧ (t 3).low=klo ∧ (t 3).high=khi)
+    (vj : a 4=j ∧ (t 4).low=jlo ∧ (t 4).high=jhi)
+    (vi : a 5=i ∧ (t 5).low=ilo ∧ (t 5).high=ihi) :
+    ReturnedOneValues t a l k j i llo lhi klo khi jlo jhi ilo ihi :=
+  ⟨vl.1,vk.1,vj.1,vi.1,⟨lg,vl.2.1,vl.2.2⟩,
+    ⟨kg,vk.2.1,vk.2.2⟩,⟨jg,vj.2.1,vj.2.2⟩,⟨ig,vi.2.1,vi.2.2⟩⟩
+
+private theorem upper_values
+    (s t : Nat → State) (a : Nat → Nat)
+    (lc : ZNG (s 2) 1 0) (kc : ZNG (s 3) 1 0)
+    (jc : ZNG (s 4) 0 1) (ic : ZNG (s 5) 0 1)
+    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))
+    (hH : a 6=9 ∨ a 6=11 ∨ a 6=16) :
+    (a 6=9 ∧ ReturnedOneValues t a 1 4 9 9 0 1 0 0 0 1 0 1) ∨
+    (a 6=9 ∧ ReturnedOneValues t a 4 9 9 9 0 0 1 0 0 1 0 1) ∨
+    (a 6=9 ∧ ReturnedOneValues t a 9 9 9 9 1 0 1 0 0 1 0 1) ∨
+    (a 6=9 ∧ ReturnedOneValues t a 2 6 14 9 0 1 0 1 1 1 0 1) ∨
+    (a 6=9 ∧ ReturnedOneValues t a 3 8 17 14 0 1 0 0 1 0 1 1) ∨
+    (a 6=11 ∧ ReturnedOneValues t a 3 8 17 15 0 1 0 0 1 1 1 1) := by
+  have lrow := nongrowing_equations (s 2) (t 2) (a 2) (a 3) 1 0
+    (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lc
+  have lg : (t 2).overflow=0 :=
+    (congrArg State.overflow (ht 2 (by decide) (by decide)).2.2.2.2).trans lc.1
+  have krow := nongrowing_equations (s 3) (t 3) (a 3) (a 4) 1 0
+    (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kc
+  have kg : (t 3).overflow=0 :=
+    (congrArg State.overflow (ht 3 (by decide) (by decide)).2.2.2.2).trans kc.1
+  have jrow := nongrowing_equations (s 4) (t 4) (a 4) (a 5) 0 1
+    (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) jc
+  have jg : (t 4).overflow=0 :=
+    (congrArg State.overflow (ht 4 (by decide) (by decide)).2.2.2.2).trans jc.1
+  have irow := nongrowing_equations (s 5) (t 5) (a 5) (a 6) 0 1
+    (ht 5 (by decide) (by decide)) (he 5 (by decide) (by decide)) ic
+  have ig : (t 5).overflow=0 :=
+    (congrArg State.overflow (ht 5 (by decide) (by decide)).2.2.2.2).trans ic.1
+  rcases hH with h9 | h11 | h16
+  · have iv := row01_nine (a 5) (t 5).high (t 5).low (a 6) irow h9
+    rcases iv with i9 | i14
+    · have jv := row01_nine (a 4) (t 4).high (t 4).low (a 5) jrow i9.1
+      rcases jv with j9 | j14
+      · have kv := row10_nine (a 3) (t 3).high (t 3).low (a 4) krow j9.1
+        rcases kv with k4 | k9
+        · have l1 := row10_four (a 2) (t 2).high (t 2).low (a 3) lrow k4.1
+          exact Or.inl ⟨h9,
+            values_from_ports t a 1 4 9 9 0 1 0 0 0 1 0 1
+              lg kg jg ig l1 k4 j9 i9⟩
+        · have lv := row10_nine (a 2) (t 2).high (t 2).low (a 3) lrow k9.1
+          rcases lv with l4 | l9
+          · exact Or.inr (Or.inl ⟨h9,
+              values_from_ports t a 4 9 9 9 0 0 1 0 0 1 0 1
+                lg kg jg ig l4 k9 j9 i9⟩)
+          · exact Or.inr (Or.inr (Or.inl ⟨h9,
+              values_from_ports t a 9 9 9 9 1 0 1 0 0 1 0 1
+                lg kg jg ig l9 k9 j9 i9⟩))
+      · have k6 := row10_fourteen
+          (a 3) (t 3).high (t 3).low (a 4) krow j14.1
+        have l2 := row10_six (a 2) (t 2).high (t 2).low (a 3) lrow k6.1
+        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h9,
+          values_from_ports t a 2 6 14 9 0 1 0 1 1 1 0 1
+            lg kg jg ig l2 k6 j14 i9⟩)))
+    · have j17 := row01_fourteen
+        (a 4) (t 4).high (t 4).low (a 5) jrow i14.1
+      have k8 := row10_seventeen
+        (a 3) (t 3).high (t 3).low (a 4) krow j17.1
+      have l3 := row10_eight (a 2) (t 2).high (t 2).low (a 3) lrow k8.1
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h9,
+        values_from_ports t a 3 8 17 14 0 1 0 0 1 0 1 1
+          lg kg jg ig l3 k8 j17 i14⟩))))
+  · have i15 := row01_eleven (a 5) (t 5).high (t 5).low (a 6) irow h11
+    have j17 := row01_fifteen
+      (a 4) (t 4).high (t 4).low (a 5) jrow i15.1
+    have k8 := row10_seventeen
+      (a 3) (t 3).high (t 3).low (a 4) krow j17.1
+    have l3 := row10_eight (a 2) (t 2).high (t 2).low (a 3) lrow k8.1
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h11,
+      values_from_ports t a 3 8 17 15 0 1 0 0 1 1 1 1
+        lg kg jg ig l3 k8 j17 i15⟩))))
+  · have i18 := row01_sixteen (a 5) (t 5).high (t 5).low (a 6) irow h16
+    exact False.elim
+      (row01_not_eighteen (a 4) (t 4).high (t 4).low (a 5) jrow i18.1)
+
+private theorem select_zero
+    (s t : Nat → State) (a : Nat → Nat)
+    (hrows : PNineLowerRows s t a) (h9 : a 6=9) :
+    PNineLowerZero s t a := by
+  rcases hrows with zero | eleven | sixteen
+  · exact zero
+  · have v := eleven.2.1
+    omega
+  · have v := sixteen.2.1
+    omega
+
+private theorem select_eleven
+    (s t : Nat → State) (a : Nat → Nat)
+    (hrows : PNineLowerRows s t a) (h11 : a 6=11) :
+    PNineLowerEleven s t a := by
+  rcases hrows with zero | eleven | sixteen
+  · have v := zero.2.1
+    omega
+  · exact eleven
+  · have v := sixteen.2.1
+    omega
+
+theorem eight_returned_one_next_rows
+    (s t : Nat → State) (a : Nat → Nat)
+    (hprofile : ReturnedOneProfile s)
+    (ht : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<10 → emit (s r) (a r) (t r).high=a (r+1))
+    (hbinary : a 10=0 ∨ a 10=11) :
+    ReturnedOneRows s t a := by
+  have lower := zero_f_lower_next_rows s t a hprofile.2
+    (by intro r hr h10; exact ht r (by omega) h10)
+    (by intro r hr h10; exact he r (by omega) h10)
+  have lowerRows := lower.2 hbinary
+  have hH : a 6=9 ∨ a 6=11 ∨ a 6=16 := by
+    rcases lowerRows with zero | eleven | sixteen
+    · exact Or.inl zero.2.1
+    · exact Or.inr (Or.inl eleven.2.1)
+    · exact Or.inr (Or.inr sixteen.2.1)
+  obtain ⟨hp,lc,kc,jc,ic⟩ := hprofile.1
+  have upper := upper_values s t a lc kc jc ic
+    (by intro r hr h6; exact ht r hr (by omega))
+    (by intro r hr h6; exact he r hr (by omega)) hH
+  rcases upper with v | v | v | v | v | v
+  · obtain ⟨hH,hl,hk,hj,hi,lcut,kcut,jcut,icut⟩ := v
+    have pg := inherited_p_one_balance (s 1) (t 1) (a 1) (a 2) 0
+      (ht 1 (by decide) (by decide)) (he 1 (by decide) (by decide)) hp
+      (by omega) (by decide)
+    have edge : ReturnedOneZeroEdge s t a := by
+      intro one
+      exact p_one_zero_output_edge (s 1) (t 1) (a 1) (a 2)
+        (ht 1 (by decide) (by decide)) hp pg.2.1 pg.2.2 one
+    have row : (PNineLowerZero s t a ∧
+      CrossedNineCase t a 1 4 9 9 0 0 1 0 0 0 1 0 1) :=
+      ⟨select_zero s t a lowerRows hH,hl,hk,hj,hi,pg.1,lcut,kcut,jcut,icut⟩
+    exact ⟨hprofile,lower,lowerRows,Or.inl (row),pg.2.1,pg.2.2,edge⟩
+  · obtain ⟨hH,hl,hk,hj,hi,lcut,kcut,jcut,icut⟩ := v
+    have pg := inherited_p_one_balance (s 1) (t 1) (a 1) (a 2) 3
+      (ht 1 (by decide) (by decide)) (he 1 (by decide) (by decide)) hp
+      (by omega) (by decide)
+    have edge : ReturnedOneZeroEdge s t a := by
+      intro one
+      exact p_one_zero_output_edge (s 1) (t 1) (a 1) (a 2)
+        (ht 1 (by decide) (by decide)) hp pg.2.1 pg.2.2 one
+    have row : (PNineLowerZero s t a ∧
+      CrossedNineCase t a 4 9 9 9 3 0 0 1 0 0 1 0 1) :=
+      ⟨select_zero s t a lowerRows hH,hl,hk,hj,hi,pg.1,lcut,kcut,jcut,icut⟩
+    exact ⟨hprofile,lower,lowerRows,Or.inr (Or.inl (row)),pg.2.1,pg.2.2,edge⟩
+  · obtain ⟨hH,hl,hk,hj,hi,lcut,kcut,jcut,icut⟩ := v
+    have pg := inherited_p_one_balance (s 1) (t 1) (a 1) (a 2) 8
+      (ht 1 (by decide) (by decide)) (he 1 (by decide) (by decide)) hp
+      (by omega) (by decide)
+    have edge : ReturnedOneZeroEdge s t a := by
+      intro one
+      exact p_one_zero_output_edge (s 1) (t 1) (a 1) (a 2)
+        (ht 1 (by decide) (by decide)) hp pg.2.1 pg.2.2 one
+    have row : (PNineLowerZero s t a ∧
+      CrossedNineCase t a 9 9 9 9 8 1 0 1 0 0 1 0 1) :=
+      ⟨select_zero s t a lowerRows hH,hl,hk,hj,hi,pg.1,lcut,kcut,jcut,icut⟩
+    exact ⟨hprofile,lower,lowerRows,Or.inr (Or.inr (Or.inl (row))),pg.2.1,pg.2.2,edge⟩
+  · obtain ⟨hH,hl,hk,hj,hi,lcut,kcut,jcut,icut⟩ := v
+    have pg := inherited_p_one_balance (s 1) (t 1) (a 1) (a 2) 1
+      (ht 1 (by decide) (by decide)) (he 1 (by decide) (by decide)) hp
+      (by omega) (by decide)
+    have edge : ReturnedOneZeroEdge s t a := by
+      intro one
+      exact p_one_zero_output_edge (s 1) (t 1) (a 1) (a 2)
+        (ht 1 (by decide) (by decide)) hp pg.2.1 pg.2.2 one
+    have row : (PNineLowerZero s t a ∧
+      CrossedNineCase t a 2 6 14 9 1 0 1 0 1 1 1 0 1) :=
+      ⟨select_zero s t a lowerRows hH,hl,hk,hj,hi,pg.1,lcut,kcut,jcut,icut⟩
+    exact ⟨hprofile,lower,lowerRows,Or.inr (Or.inr (Or.inr (Or.inl (row)))),pg.2.1,pg.2.2,edge⟩
+  · obtain ⟨hH,hl,hk,hj,hi,lcut,kcut,jcut,icut⟩ := v
+    have pg := inherited_p_one_balance (s 1) (t 1) (a 1) (a 2) 2
+      (ht 1 (by decide) (by decide)) (he 1 (by decide) (by decide)) hp
+      (by omega) (by decide)
+    have edge : ReturnedOneZeroEdge s t a := by
+      intro one
+      exact p_one_zero_output_edge (s 1) (t 1) (a 1) (a 2)
+        (ht 1 (by decide) (by decide)) hp pg.2.1 pg.2.2 one
+    have row : (PNineLowerZero s t a ∧
+      CrossedNineCase t a 3 8 17 14 2 0 1 0 0 1 0 1 1) :=
+      ⟨select_zero s t a lowerRows hH,hl,hk,hj,hi,pg.1,lcut,kcut,jcut,icut⟩
+    exact ⟨hprofile,lower,lowerRows,Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (row))))),pg.2.1,pg.2.2,edge⟩
+  · obtain ⟨hH,hl,hk,hj,hi,lcut,kcut,jcut,icut⟩ := v
+    have pg := inherited_p_one_balance (s 1) (t 1) (a 1) (a 2) 2
+      (ht 1 (by decide) (by decide)) (he 1 (by decide) (by decide)) hp
+      (by omega) (by decide)
+    have edge : ReturnedOneZeroEdge s t a := by
+      intro one
+      exact p_one_zero_output_edge (s 1) (t 1) (a 1) (a 2)
+        (ht 1 (by decide) (by decide)) hp pg.2.1 pg.2.2 one
+    have row : (PNineLowerEleven s t a ∧
+      CrossedNineCase t a 3 8 17 15 2 0 1 0 0 1 1 1 1) :=
+      ⟨select_eleven s t a lowerRows hH,hl,hk,hj,hi,pg.1,lcut,kcut,jcut,icut⟩
+    exact ⟨hprofile,lower,lowerRows,Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (row))))),pg.2.1,pg.2.2,edge⟩
+
+end Direct196Overflow.AZeroJ4P1EightReturnedOne
