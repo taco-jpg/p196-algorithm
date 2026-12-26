@@ -1,0 +1,34 @@
+function verifyOuterTenNecessaryComposition(I, gitBlob) {
+ const out=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),count=(s,t)=>s.split(t).length-1;
+ const check=(name,ok,evidence=null)=>{if(!ok)throw Error(name);out.push({name,pass:true,evidence});};
+ const F=I.files,S=F.source,U=F.audit,A=JSON.parse(F.API),T=JSON.parse(F.fullType),V=JSON.parse(F.inverse);
+ const e=T.endpoint,imports=[...S.matchAll(/^import ([^\s]+)$/gm)].map(m=>m[1]);
+ const args=h=>{let s=h.replace(/^theorem \S+/,"").trimStart(),r=[];while(s.startsWith("(")){let d=0,j=-1;for(let i=0;i<s.length;i++){if(s[i]==="(")d++;if(s[i]===")")d--;if(d===0){j=i;break;}}const b=s.slice(1,j),c=b.indexOf(":");if(j<0||c<0)throw Error("binder");r.push(...b.slice(0,c).trim().split(/\s+/));s=s.slice(j+1).trimStart();}if(!s.startsWith(":"))throw Error("result");return r;};
+ check("five_complete_file_identities",Object.entries(I.pins).every(([k,p])=>gitBlob(F[k])===p));
+ check("one_new_module_and_public_endpoint",S.includes("namespace "+A.module+"\n")&&S.endsWith("end "+A.module+"\n")&&count(S,"\ntheorem ")===1&&count(S,"\ndef ")===1);
+ check("exact_four_direct_public_imports",eq(imports,A.imports)&&imports.length===4&&eq(imports,I.expected_imports));
+ check("ordinary_Lean_only",!/\b(sorry|admit|axiom|unsafe|native_decide|run_tac|elab|macro|by_contra|congrArg2)\b/.test(S)&&!/\bcanonical_exists\b/.test(S));
+ check("explicit_resource_and_inference_options",eq(S.split("\n").filter(x=>x.startsWith("set_option ")),["set_option autoImplicit false","set_option Elab.async false","set_option maxRecDepth 100000","set_option maxHeartbeats 2000000"]));
+ check("complete_full10_literal_header",count(S,e.full_type+" := by")===1&&eq(A.endpoint,e)&&eq(args(e.full_type),["k","d","L","hk","hd","hL","h0","h1","h2","h3"])&&e.explicit_arguments===10);
+ check("exact_original_ten_caller_inputs",I.expected_input_lines.every(line=>e.full_type.includes(line))&&args(e.full_type).length===10);
+ check("exact_five_necessary_triples",eq(T.predicate.ordered_triples,[[5,0,9],[5,9,9],[14,0,9],[14,0,18],[14,9,9]])&&count(S,T.predicate.definition)===1&&eq(A.predicate,T.predicate));
+ check("five_cases_are_not_an_existence_predicate",!/\bExists\b|∃/.test(T.predicate.definition)&&T.predicate.meaning.includes("No realization or orbit membership"));
+ check("full_imported_example_boundary",count(U,e.full_type.replace("theorem "+e.name,"example")+" := by")===1);
+ check("all_ten_imported_arguments_explicit",count(U,"exact "+e.fully_qualified_name+" "+e.argument_names.join(" ")+"\n")===1&&U.includes("#check @"+e.fully_qualified_name));
+ check("source_and_imported_axiom_audits",count(S,"#print axioms "+e.name+"\n")===1&&count(U,"#print axioms "+e.fully_qualified_name+"\n")===1);
+ check("four_exact_dependency_source_headers",I.dependencies.length===4&&I.dependencies.every(d=>gitBlob(d.source_text)===d.source&&count(d.source_text,d.full_type+" := by")===1&&args(d.full_type).length===d.explicit_arguments));
+ check("each_public_result_called_once",I.dependencies.every(d=>count(S,d.endpoint.split(".").pop()+"\n")===1));
+ check("age1_and_age2_are_derived_from_hk4",S.includes("have hk1 : 1 ≤ k := by omega")&&S.includes("have hk2 : 2 ≤ k := by omega")&&e.full_type.includes("(hk : 4 ≤ k)"));
+ check("three_rejected_triples_use_exact_SAME_arguments",I.rejected_calls.every(c=>count(S,c)===1),I.rejected_calls);
+ check("five_constructor_branches_match_order",I.retained_constructors.every(c=>count(S,c)===1),I.retained_constructors);
+ check("fifth_guard_is_in_result_not_caller",e.full_type.indexOf("(5 ≤ L →")>e.full_type.indexOf("OuterTenNecessaryPrefixCases")&&!e.argument_names.includes("hL5")&&S.includes("intro hL5 h15 h20 h39 h40"));
+ check("fifth_guard_reuses_exact_two_step_theorem",count(S,I.fifth_call)===1&&A.conditional_fifth_column.time_argument==="hk2"&&A.conditional_fifth_column.width_argument==="hL5");
+ check("entire_same_canonical_target_is_retained",I.dependencies.every(d=>d.full_type.includes("(d : Nat → Nat)"))&&e.full_type.includes("(hd : Canonical (orbit 196 k) d L)")&&I.rejected_calls.every(c=>/k d L hk/.test(c))&&/k d L hk2 hd hL5/.test(I.fifth_call));
+ const inverseRecords=V.files.map(f=>{let s=f.before;for(const d of f.stages){if(s.slice(d.position,d.position+d.from.length)!==d.from)throw Error("forward");s=s.slice(0,d.position)+d.to+s.slice(d.position+d.from.length);}const forward=s===f.after&&s===F[f.key];for(const d of [...f.stages].reverse()){if(s.slice(d.position,d.position+d.to.length)!==d.to)throw Error("inverse");s=s.slice(0,d.position)+d.from+s.slice(d.position+d.to.length);}return {key:f.key,path:f.path,source:f.after_git_blob,forward,inverse:s===f.before,identities:gitBlob(f.before)===f.before_git_blob&&gitBlob(f.after)===f.after_git_blob};});
+ check("four_complete_creation_inverses",inverseRecords.length===4&&inverseRecords.every(x=>x.forward&&x.inverse&&x.identities),inverseRecords);
+ const closed=new Set(),visit=m=>{if(closed.has(m))return;const r=A.project_dependency_closure.find(x=>x.module===m);if(!r)throw Error("closure");closed.add(m);r.imports.forEach(visit);};imports.forEach(visit);
+ check("exact_ten_source_recursive_dependency_closure",closed.size===10&&A.project_dependency_closure.length===10&&A.project_dependency_closure.every(x=>closed.has(x.module))&&A.project_dependency_closure.filter(x=>x.status==="SOURCE_REVIEWED_NATIVE_PENDING").length===2);
+ check("no_large_third_growth_cone_or_new_ancestor",A.scope.no_large_third_growth_cone_dependency&&A.scope.new_ancestor_or_age_assumptions===0&&A.scope.new_scalar_proof_bodies===0&&A.scope.arithmetic_or_graph_census===0);
+ check("native_pending_no_witness_or_P196_claim",A.status==="SOURCE_ONLY_NATIVE_PENDING"&&A.scope.no_occurrence_or_membership_assertion&&A.scope.no_existence_assertion&&A.scope.no_P196_resolution&&A.native_executions===0);
+ return {schema:"p196-actual-outer-ten-necessary-prefixes-author-mechanical-v1",status:"PASS_SOURCE_ONLY_NATIVE_PENDING",checks:out.length,passed:out.length,failed:0,results:out,full_arguments:10,retained_triples:T.predicate.ordered_triples,public_consumers:I.dependencies.map(d=>({endpoint:d.endpoint,source:d.source,explicit_arguments:d.explicit_arguments})),actions:{Lean:0,Python:0,accepted_proof_replay:0,arithmetic_or_graph_census:0,provider:0,ref:0}};
+}
