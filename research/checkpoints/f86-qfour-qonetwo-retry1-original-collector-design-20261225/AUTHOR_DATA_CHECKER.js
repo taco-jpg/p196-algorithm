@@ -50,6 +50,84 @@ function decodeCanonicalBase64(text){
 
 
 
+"use strict";
+/* Pure DATA path/pin-loop regression. No archived code, Python, Lean, helper,
+   model, network or filesystem execution. Exported paths are derived from the
+   authenticated native bootstrap map and the frozen workflow omission rule.
+   Virtual digest values stand for already-bound row identities, not acquired
+   archive bytes. The eventual collector still hashes every present raw body. */
+function verifyOmittedPinRegression(input) {
+  const checks=[];
+  function check(name,value){checks.push({check:name,passed:!!value});if(!value)throw Error(name);}
+  const pins=input.pins,target=input.target,workflow=input.workflow;
+  const expected=Object.fromEntries(target.bootstrap_files.map(r=>[r.path,r]));
+  check("1774 unique authenticated bootstrap rows",Object.keys(expected).length===1774&&target.bootstrap_files.length===1774);
+  check("frozen workflow excludes non-target historical objects",workflow.includes("if path.suffix=='.olean' and name not in allowed_objects:\n                  omitted.append({'path':name,'reason':'not_the_new_object'})\n                  return"));
+  const exported=target.bootstrap_files.filter(r=>!r.path.endsWith(".olean")).map(r=>r.path);
+  const omitted=target.expected_omissions;
+  check("exact exported and omitted sets",exported.length===1773&&omitted.length===1
+    &&target.bootstrap_files.filter(r=>r.path.endsWith(".olean")).map(r=>r.path).join("\n")===omitted.map(r=>r.packet_path).join("\n"));
+  const virtual=Object.fromEntries(exported.map(path=>[target.bootstrap_prefix+path,expected[path].sha256]));
+  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+  function oldLoop() {
+    let readCount=0;
+    for(const [path,sha] of Object.entries(pins.files)){
+      if(!own(expected,path)||expected[path].sha256!==sha)throw Error("IMMUTABLE_PIN");
+      const key=target.bootstrap_prefix+path;
+      if(!own(virtual,key)){const e=new Error("KEY_ERROR");e.path=path;e.readCount=readCount;throw e;}
+      if(virtual[key]!==sha)throw Error("BODY_PIN");
+      readCount++;
+    }
+    return readCount;
+  }
+  let oldFailure=null;
+  try{oldLoop();}catch(e){oldFailure={kind:e.message,path:e.path,prior_present_reads:e.readCount};}
+  check("original loop necessarily fails on the sole omitted object",oldFailure?.kind==="KEY_ERROR"&&oldFailure.path===omitted[0].packet_path);
+  function correctedLoop(pinMap,rows,available,omissions) {
+    const omittedPaths=new Set(omissions.map(r=>r.packet_path));
+    const omittedBy=Object.fromEntries(omissions.map(r=>[r.packet_path,r]));
+    const keys=Object.keys(pinMap).sort(),rowKeys=Object.keys(rows).filter(k=>k!=="gate_pins.json").sort();
+    if(JSON.stringify(keys)!==JSON.stringify(rowKeys)||[...omittedPaths].some(k=>!own(pinMap,k)))throw Error("PIN_ROW_SET");
+    let immutable=0,reads=0,absent=0;
+    for(const [path,sha] of Object.entries(pinMap)){
+      if(!own(rows,path)||rows[path].sha256!==sha)throw Error("IMMUTABLE_PIN");
+      immutable++;
+      const key=target.bootstrap_prefix+path;
+      if(omittedPaths.has(path)){
+        const row=rows[path],omission=omittedBy[path],provider=omission.original_provider;
+        if(omission.export_path!==key||own(available,key)
+          ||row.sha256!==provider.sha256||provider.sha256!==sha
+          ||row.git_blob_sha1!==provider.git_blob||row.bytes!==provider.bytes
+          ||parseInt(row.mode.slice(-3),8)!==provider.original_mode)throw Error("OMISSION_AUTHORITY");
+        absent++;
+      }else{
+        if(!own(available,key))throw Error("UNEXPECTED_ABSENCE");
+        if(available[key]!==sha)throw Error("BODY_PIN");
+        reads++;
+      }
+    }
+    if(keys.length!==1773||reads!==1772||absent!==1)throw Error("CARDINALITY");
+    return {immutable_pin_checks:immutable,present_virtual_digest_reads:reads,omitted_authority_checks:absent};
+  }
+  const success=correctedLoop(pins.files,expected,virtual,omitted);
+  check("corrected loop checks all1773 pins and reads exactly1772 present identities",success.immutable_pin_checks===1773&&success.present_virtual_digest_reads===1772&&success.omitted_authority_checks===1);
+  function reject(name,fn,wanted){let found=null;try{fn();}catch(e){found=e.message;}check(name,found===wanted);}
+  const missing=exported.find(p=>p!=="gate_pins.json"),missingKey=target.bootstrap_prefix+missing;
+  reject("an additional missing present body is rejected",()=>{const x={...virtual};delete x[missingKey];correctedLoop(pins.files,expected,x,omitted);},"UNEXPECTED_ABSENCE");
+  reject("a present body digest mismatch is rejected",()=>correctedLoop(pins.files,expected,{...virtual,[missingKey]:"0".repeat(64)},omitted),"BODY_PIN");
+  reject("a pin inconsistent with its authenticated row is rejected",()=>correctedLoop({...pins.files,[missing]:"0".repeat(64)},expected,virtual,omitted),"IMMUTABLE_PIN");
+  reject("an omitted provider digest mismatch is rejected",()=>{const x=JSON.parse(JSON.stringify(omitted));x[0].original_provider.sha256="0".repeat(64);correctedLoop(pins.files,expected,virtual,x);},"OMISSION_AUTHORITY");
+  reject("an omitted provider mode mismatch is rejected",()=>{const x=JSON.parse(JSON.stringify(omitted));x[0].original_provider.original_mode=0;correctedLoop(pins.files,expected,virtual,x);},"OMISSION_AUTHORITY");
+  reject("an allegedly omitted object unexpectedly present is rejected",()=>correctedLoop(pins.files,expected,{...virtual,[omitted[0].export_path]:omitted[0].original_provider.sha256},omitted),"OMISSION_AUTHORITY");
+  reject("a changed omission export path is rejected",()=>{const x=JSON.parse(JSON.stringify(omitted));x[0].export_path+="x";correctedLoop(pins.files,expected,virtual,x);},"OMISSION_AUTHORITY");
+  reject("an extra operative pin is rejected",()=>correctedLoop({...pins.files,unexpected:"0".repeat(64)},expected,virtual,omitted),"PIN_ROW_SET");
+  return {schema:1,status:"PASS_TRANSLATED_DATA_PIN_LOOP_REGRESSION",checks,passed:checks.length,
+    original_failure:oldFailure,corrected:success,exported_bootstrap_entries:exported.length,
+    omitted_path:omitted[0].packet_path,authority:omitted[0].original_provider,
+    qualification:"This executes only a translated DATA path/digest-map loop over authenticated frozen metadata. No archive has been acquired or inflated, and no raw archive hash is claimed.",
+    execution:{pure_JavaScript_DATA:1,Python:0,collector:0,original_artifact:0,job_log:0,Lean:0,checker:0,project_helper:0,finite_mathematical_model:0,refs:0}};
+}
+
 function verifyQFourQOneTwoCollector(input) {
   const files = input.files, records = [];
   function check(name,value) { records.push({check:name,passed:!!value}); if (!value) { const error = new Error(name); error.records = records; throw error; } }
@@ -98,7 +176,7 @@ function verifyQFourQOneTwoCollector(input) {
     &&oldTwoReview.approved_code_sha256["collect_original.py"]===pins(read("prior/twenty_nineteen/collect_original.py")).sha256);
   const delta=json("SOURCE_DELTA.json");
   check("complete_source_delta_pins",same(delta.baseline,{file:"prior/eight16/collect_original.py",...pins(baseline)})
-    &&same(delta.current,pins(code))&&delta.groups.length===46);
+    &&same(delta.current,pins(code))&&delta.groups.length===47);
   let current=baseline;
   for(const [i,g] of delta.groups.entries()) {
     check("source_forward_before_"+i,same(pins(current),g.whole_before));
@@ -263,6 +341,14 @@ function verifyQFourQOneTwoCollector(input) {
   check("strict1773_export_plus1774_original_guard",code.includes('len(expected_bootstrap) == 1774 and len(actual_bootstrap) == 1773')
     &&code.includes('set(actual_bootstrap) == set(expected_bootstrap) - omitted_paths')
     &&code.includes('export["omitted_regular_files"] == [{"path": omitted[0]["export_path"], "reason": "not_the_new_object"}]'));
+  const omissionRegression=verifyOmittedPinRegression({pins:np,target,workflow:files["native/WORKFLOW.yml"]});
+  check("translated_DATA_pin_loop_report_exact",same(omissionRegression,json("PIN_OMISSION_REGRESSION.json")));
+  for(const row of omissionRegression.checks)check("translated_pin_loop:"+row.check,row.passed);
+  const omissionRepair=json("PIN_OMISSION_REPAIR.json");
+  check("current_omission_repair_source_identity",same(omissionRepair.change.whole_after,pins(code))
+    &&same(omissionRepair.change.whole_before,pins(read("prior/omitted_pin_rejected_aff6/collect_original.py"))));
+  check("current_omission_repair_exact_single_span",code.split(omissionRepair.change.after).length===2
+    &&code.replace(omissionRepair.change.after,omissionRepair.change.before)===files["prior/omitted_pin_rejected_aff6/collect_original.py"]);
   const runtime=json("native/runtime_manifest.json"),counts={};
   for(const row of runtime.files)counts[row.type]=(counts[row.type]??0)+1;
   check("all_runtime_records_and_original_unknown_modes",runtime.files.length===5145
@@ -306,7 +392,7 @@ function verifyQFourQOneTwoCollector(input) {
   check("required_literal_scope_and_missing_log",same(req.original_native_scope,target.scope)&&req.original_job_log_requests_by_collector===0
     &&req.proposed_original_artifact_requests===1&&req.original_log_unavailable===true&&req.original_inner_unknown_before_acquisition===true);
   const early=json("EARLY_SCOPE.json");
-  check("early_source_and_workflow_preserved",same(early.source,pins(code))&&same(early.workflow,pins(workflow))&&same(early.target_bindings,pins(files["TARGET_BINDINGS.json"])));
+  check("early_source_and_workflow_preserved",same(early.source,json("PIN_OMISSION_REPAIR.json").change.whole_before)&&same(early.workflow,pins(workflow))&&same(early.target_bindings,pins(files["TARGET_BINDINGS.json"])));
   check("no_read_or_publication_of_private_transfer_file",Object.keys(files).every(k=>!k.split("/").some(p=>p.toUpperCase()==="TRANSFER_PRIVATE.JSON")));
   return {schema:1,status:"PASS_AUTHOR_DATA_CHECKS_ONLY",passed:records.length,failed:[],checks:records,
     reviewed_scope:"Exact disabled original DATA collector source/control contract; no original acquisition or code execution.",

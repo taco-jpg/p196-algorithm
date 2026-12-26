@@ -810,10 +810,34 @@ def verify_archive(packet, cfg, target, outer_raw, out):
     check("original gate exact46/2/2/6 scope and unchanged limits",
           pins["enabled"] is True and pins["new_scope"] == target["scope"]
           and pins["limits"] == target["limits"] and len(pins["files"]) == 1773)
+    check("every operative pin has an authenticated bootstrap row",
+          set(pins["files"]) == set(expected_bootstrap) - {"gate_pins.json"}
+          and omitted_paths <= set(pins["files"]))
+    omission_by_path = {row["packet_path"]: row for row in omitted}
+    present_pin_count = 0
     for path, sha in pins["files"].items():
-        check("original operative input pin: " + path,
-              path in expected_bootstrap and expected_bootstrap[path]["sha256"] == sha
-              and hashlib.sha256(files[prefix + path]).hexdigest() == sha)
+        check("original operative immutable pin: " + path,
+              path in expected_bootstrap and expected_bootstrap[path]["sha256"] == sha)
+        if path in omitted_paths:
+            row = expected_bootstrap[path]
+            omission = omission_by_path[path]
+            provider = omission["original_provider"]
+            check("exact omitted operative pin retains original authority: " + path,
+                  omission["export_path"] == prefix + path
+                  and prefix + path not in files and path not in actual_bootstrap
+                  and row["sha256"] == provider["sha256"] == sha
+                  and row["git_blob_sha1"] == provider["git_blob"]
+                  and row["bytes"] == provider["bytes"]
+                  and int(row["mode"][-3:], 8) == provider["original_mode"])
+        else:
+            check("present operative pin has original exported bytes: " + path,
+                  path in actual_bootstrap and prefix + path in files)
+            check("original operative exported-byte pin: " + path,
+                  hashlib.sha256(files[prefix + path]).hexdigest() == sha)
+            present_pin_count += 1
+    check("all1773 operative pins verified with exactly1772 exported-byte hashes",
+          len(pins["files"]) == 1773 and present_pin_count == 1772
+          and len(set(pins["files"]) & omitted_paths) == 1)
     review_raw = files[prefix + "INDEPENDENT_CONTROL_REVIEW.json"]
     check("original genuine control approval binding",
           hashlib.sha256(review_raw).hexdigest() == target["control_review"]["sha256"]
