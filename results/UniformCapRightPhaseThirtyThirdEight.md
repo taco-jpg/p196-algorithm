@@ -1,0 +1,15 @@
+# Actual third-eight carry refinement and phase38 conditional exclusion
+
+Status: inactive source and control proposal only. Five exact uncompiled modules and six endpoints are proposed. Their individual public statements and physical hypotheses remain unchanged. The old single-source C8 proposal and the original applicability packet remain immutable history.
+
+The only active source identity replacement is RightPhaseThirtyThirdEight from fc4fd6e754fc6e9571aeae32e90439676f29fcf8 to 35ef3c1269795a06f6f07178cb662c6498a7443b. This separately reviewed source-identified compatibility repair replaces one coeff-one conversion with the existing theorem rewrite. It is not a recovered C8 native diagnostic. The continuation e8a495, predecessor 33db6c, actual phase36 engine 3f3ff2 and applicability wrapper 31fa10 retain their exact reviewed bytes.
+
+The original applicability closure contained four pending imported modules and 107 accepted external contexts. Those four modules and the wrapper are now the five explicit proposed targets. The resulting closed graph is unchanged at 112 modules and 178 P196 import edges, with 107 accepted external records and no pending external context. The six exact endpoint owners and all public signatures are retained in the source union.
+
+The applicability wrapper retains the original phase23 small-prefix and phase30 third-eight hypotheses together with the actual zero32 and one37 carries. It derives the actual phase36 prefix and phase38 second coefficient required by the physical engine, excluding only phase38 third coefficient thirteen in that branch. The engine retains the full original window, the same suffixes, inlet one followed by inlet zero, low pads [0]/[1], border [2] and empty tails. These conditional statements do not provide a complete C8 exclusion, a cap witness or a decision of P196.
+
+The queue remains inward sibling 36fb and its repairs, then C9 input 539e6e4d and its repairs, then this separate C8 proposal. No concrete carrier, commit, manifest or live activation is designated. A later independently reviewed candidate must bind all 107 exact external source identities to a complete accepted sole parent. The unchanged checkout depth two is conditional on that future graph.
+
+The controller changes only its module inventory and two count-description labels. All execution, preflight, metadata, resource, official-checker and acceptance behavior is inherited unchanged; the workflow template is byte-exact. A successful later gate must provide five fresh official same-object replays, zero reused target replays and six allowed inventories. Limits remain one CPU, eight GiB address space, 1200 CPU seconds, 1200 seconds for the whole verifier and the original 180 MiB prelaunch floor. Imported cache fills and copied source support receive zero repeated mathematical credit.
+
+All five sources remain uncompiled. Static source and API reviews do not establish elaboration success, absence of further source errors or native acceptance. No compiler, helper, evaluator, replay, cache, ref mutation or workflow activation occurs in this preparation.
