@@ -1,0 +1,65 @@
+{
+  "schema": "p196-four-seed-ten-zero-twelve-uninvoked-preparation-v1",
+  "status": "SOURCE_ONLY_NO_INVOCATION",
+  "reason": "Use direct exact for the three single-part public assemblies.",
+  "old_generator": "function generateTenZeroTwelveFinite(saved,guardSource,H){\n const base=\"P196.W20ScalarT240.Terminal22TenZeroTwelveCut\",ns=\"W20ScalarT240.Terminal22TenZeroTwelveCut\";\n const options=\"set_option autoImplicit false\\nset_option Elab.async false\\nset_option maxHeartbeats 8000000\\nset_option maxRecDepth 100000\\n\";\n const head=imports=>imports.map(m=>\"import \"+m).join(\"\\n\")+\"\\n\\nnamespace \"+ns+\"\\n\\nopen ExceptionalPrefix PrefixWindow45 PrefixTreeMembership\\n\\n\"+options+\"\\n\";\n const end=\"\\nend \"+ns+\"\\n\",lit=q=>\"[\"+q.join(\",\")+\"]\",lists=qs=>\"[\"+qs.map(lit).join(\",\\n  \")+\"]\";\n const files=[],stages=[],parts=[];\n function add(suffix,role,text){\n  const module=base+suffix;\n  files.push({module,path:\"source/\"+module.replaceAll(\".\",\"/\")+\".lean.txt\",role,pin:H.pin(text),text,\n   imports:[...text.matchAll(/^import (\\S+)$/gm)].map(m=>m[1]),\n   axiom_commands:[...text.matchAll(/^#print axioms .+$/gm)].map(m=>m[0]),status:\"NOT_INVOKED\"});\n }\n const key=q=>q.reduce((a,x)=>a*19n+BigInt(x),0n);\n for(let phase=22;phase<=36;phase++){\n  const st=saved.stages.find(s=>s.phase===phase);if(!st)throw Error(\"missing stage \"+phase);\n  const sorted=st.states.map((row,i)=>({row,source_index:i,parent_index:st.parent_indices[i],key:key(row)})).sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);\n  sorted.forEach((x,i)=>{if(x.row.some(z=>!Number.isInteger(z)||z<0||z>18)||(i&&sorted[i-1].key>=x.key))throw Error(\"invalid row/key \"+phase);});\n  stages.push({phase,rows:sorted.map(x=>x.row),permutation:sorted.map(x=>({source_index:x.source_index,parent_index:x.parent_index,key_decimal:x.key.toString()})),source_row_count:st.states.length,source_edges:st.edges.length});\n }\n if(stages.at(-1).rows.length!==0)throw Error(\"terminal not empty\");\n add(\"Guards\",\"guards\",guardSource);\n let seedText=head([base+\"Guards\"])+\n  \"def seed (y : Nat) : List Nat :=\\n  [18,11,6,13,16,15,9,7,6,1,12,y]\\n\\n\"+\n  \"def badSeeds : List (List Nat) :=\\n  \"+lists(stages[0].rows)+\"\\n\\n\"+\n  \"theorem seedCover (y : Nat) (hy : y ∈ [0,1,2,9]) : seed y ∈ badSeeds := by\\n\"+\n  \"  simp only [List.mem_cons, List.mem_singleton] at hy\\n\"+\n  \"  rcases hy with rfl | rfl | rfl | rfl <;> decide\\n\\n#print axioms seedCover\\n\"+end;\n add(\"Seeds\",\"seeds\",seedText);\n function tree(rows){\n  if(!rows.length)return \".empty\";\n  const mid=Math.floor(rows.length/2);\n  return \"(.node \"+tree(rows.slice(0,mid))+\" \"+lit(rows[mid])+\" \"+tree(rows.slice(mid+1))+\")\";\n }\n for(const st of stages.slice(1)){\n  add(\"Tree\"+st.phase,\"tree\",head([base+\"Guards\"])+\"def pTree\"+st.phase+\" : PrefixTree :=\\n  \"+tree(st.rows)+\"\\n\\n\"+\n   \"def pAt\"+st.phase+\" : List (List Nat) := members pTree\"+st.phase+\"\\n\"+end);\n }\n const append=xs=>xs.length===1?xs[0]:xs[0]+\" ++ (\"+append(xs.slice(1))+\")\";\n const conjunction=xs=>xs.length===1?xs[0]:\"And.intro (\"+xs[0]+\") (\"+conjunction(xs.slice(1))+\")\";\n for(let s=22;s<=35;s++){\n  const st=stages.find(x=>x.phase===s),src=s===22?\"badSeeds\":\"pAt\"+s,dst=\"pTree\"+(s+1);\n  let body=head([base+(s===22?\"Seeds\":\"Tree\"+s),base+\"Tree\"+(s+1)]),names=[];\n  for(let start=0;start<st.rows.length;start+=8){\n   const name=\"part\"+s+\"_\"+String(start/8).padStart(3,\"0\"),rows=st.rows.slice(start,start+8);names.push(name);\n   parts.push({phase:s,name,start,rows,source_list:src,target_tree:dst,guard_phase:s+1});\n   body+=\"private def \"+name+\" : List (List Nat) :=\\n  \"+lists(rows)+\"\\n\\n\"+\n    \"private theorem \"+name+\"_step :\\n    treeStepClaim \"+s+\" \"+name+\" \"+dst+\" (targetGuard \"+(s+1)+\") := by\\n\"+\n    \"  unfold treeStepClaim\\n  decide +kernel\\n\\n\";\n  }\n  if(!names.length)throw Error(\"empty source \"+s);\n  body+=\"theorem step\"+s+\" :\\n    treeStepClaim \"+s+\" \"+src+\" \"+dst+\" (targetGuard \"+(s+1)+\") := by\\n\"+\n   \"  have partition : \"+src+\" = \"+append(names)+\" := by rfl\\n\"+\n   \"  rw [partition]\\n  intro c\\n  simp only [List.all_append, Bool.and_eq_true]\\n\"+\n   \"  exact \"+conjunction(names.map(n=>n+\"_step c\"))+\"\\n\\n#print axioms step\"+s+\"\\n\"+end;\n  add(\"Step\"+s,\"step\",body);\n }\n return {schema:\"p196-four-seed-ten-zero-twelve-generated-source-v1\",status:\"SOURCE_ONLY_NOT_INVOKED\",namespace:ns,files,stage_rows:stages,partitions:parts,\n  counts:{source_modules:files.length,stages:stages.length,trees:14,steps:14,seeds:4,rows:stages.reduce((a,s)=>a+s.rows.length,0),edges:stages.reduce((a,s)=>a+s.source_edges,0),partitions:parts.length,axiom_prints:files.reduce((a,f)=>a+f.axiom_commands.length,0)},\n  execution:{Lean:0,model:0,scalar_enumerations:0}};\n}",
+  "new_generator": {
+    "git_blob": "a512061e70c80c9b34b00a5e37958091b2b0c17b",
+    "bytes": 4431,
+    "sha256": "8d1e4438903d64b7dacc8f5d7cd5f5d483a1fc39871bf34cf74b4d3a0ddb18b2"
+  },
+  "generator_replacement": {
+    "before": "\"  rw [partition]\\n  intro c\\n  simp only [List.all_append, Bool.and_eq_true]\\n\"+",
+    "after": "\"  rw [partition]\\n  intro c\\n\"+(names.length>1?\"  simp only [List.all_append, Bool.and_eq_true]\\n\":\"\")+"
+  },
+  "source_replacements": [
+    {
+      "module": "P196.W20ScalarT240.Terminal22TenZeroTwelveCutStep22",
+      "old_source": "import P196.W20ScalarT240.Terminal22TenZeroTwelveCutSeeds\nimport P196.W20ScalarT240.Terminal22TenZeroTwelveCutTree23\n\nnamespace W20ScalarT240.Terminal22TenZeroTwelveCut\n\nopen ExceptionalPrefix PrefixWindow45 PrefixTreeMembership\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\nprivate def part22_000 : List (List Nat) :=\n  [[18,11,6,13,16,15,9,7,6,1,12,0],\n  [18,11,6,13,16,15,9,7,6,1,12,1],\n  [18,11,6,13,16,15,9,7,6,1,12,2],\n  [18,11,6,13,16,15,9,7,6,1,12,9]]\n\nprivate theorem part22_000_step :\n    treeStepClaim 22 part22_000 pTree23 (targetGuard 23) := by\n  unfold treeStepClaim\n  decide +kernel\n\ntheorem step22 :\n    treeStepClaim 22 badSeeds pTree23 (targetGuard 23) := by\n  have partition : badSeeds = part22_000 := by rfl\n  rw [partition]\n  intro c\n  simp only [List.all_append, Bool.and_eq_true]\n  exact part22_000_step c\n\n#print axioms step22\n\nend W20ScalarT240.Terminal22TenZeroTwelveCut\n",
+      "old_pin": {
+        "git_blob": "e9741d677eae2d828ec8627656875fa9cb6268fe",
+        "bytes": 974,
+        "sha256": "9030e0a09bba6f68c614e38c171909013a77a148047a523a41f1f46e254804d0"
+      },
+      "new_pin": {
+        "git_blob": "c3579d2fa9fe2eb464316245d2cb3f52d42645db",
+        "bytes": 926,
+        "sha256": "e186f688b0697be3c08469e8b70e3799cb8cbdacf0c1d93cbf91ca04721c4b57"
+      },
+      "before": "  simp only [List.all_append, Bool.and_eq_true]\n",
+      "after": ""
+    },
+    {
+      "module": "P196.W20ScalarT240.Terminal22TenZeroTwelveCutStep23",
+      "old_source": "import P196.W20ScalarT240.Terminal22TenZeroTwelveCutTree23\nimport P196.W20ScalarT240.Terminal22TenZeroTwelveCutTree24\n\nnamespace W20ScalarT240.Terminal22TenZeroTwelveCut\n\nopen ExceptionalPrefix PrefixWindow45 PrefixTreeMembership\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\nprivate def part23_000 : List (List Nat) :=\n  [[16,11,8,10,11,13,5,17,13,7,4,2],\n  [16,11,8,10,11,13,5,17,13,7,4,3],\n  [16,11,8,10,11,13,5,17,13,7,4,4],\n  [16,11,8,10,11,13,5,17,13,7,4,5]]\n\nprivate theorem part23_000_step :\n    treeStepClaim 23 part23_000 pTree24 (targetGuard 24) := by\n  unfold treeStepClaim\n  decide +kernel\n\ntheorem step23 :\n    treeStepClaim 23 pAt23 pTree24 (targetGuard 24) := by\n  have partition : pAt23 = part23_000 := by rfl\n  rw [partition]\n  intro c\n  simp only [List.all_append, Bool.and_eq_true]\n  exact part23_000_step c\n\n#print axioms step23\n\nend W20ScalarT240.Terminal22TenZeroTwelveCut\n",
+      "old_pin": {
+        "git_blob": "1b85182cb45a47a8203f3a2e13f978d7cd82c2bb",
+        "bytes": 973,
+        "sha256": "25932661ec91b16d56bc6ee373da760ffc83f4f327193e1b39ca85947813aef5"
+      },
+      "new_pin": {
+        "git_blob": "df74a64b1be2ca2fca2bc5e023652d3a9d685938",
+        "bytes": 925,
+        "sha256": "5eac2d2b1d8f3cf2b586670e99b45a5762685ad9799f235fac45367f3840c87f"
+      },
+      "before": "  simp only [List.all_append, Bool.and_eq_true]\n",
+      "after": ""
+    },
+    {
+      "module": "P196.W20ScalarT240.Terminal22TenZeroTwelveCutStep24",
+      "old_source": "import P196.W20ScalarT240.Terminal22TenZeroTwelveCutTree24\nimport P196.W20ScalarT240.Terminal22TenZeroTwelveCutTree25\n\nnamespace W20ScalarT240.Terminal22TenZeroTwelveCut\n\nopen ExceptionalPrefix PrefixWindow45 PrefixTreeMembership\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\nprivate def part24_000 : List (List Nat) :=\n  [[14,3,18,1,4,7,12,15,7,15,8,4],\n  [14,3,18,1,4,7,12,15,7,15,8,5],\n  [14,3,18,1,4,7,12,15,7,15,8,6],\n  [14,3,18,1,4,7,12,15,7,15,8,7],\n  [14,3,18,1,4,7,12,15,7,15,8,8],\n  [14,3,18,1,4,7,12,15,7,15,8,9],\n  [14,3,18,1,4,7,12,15,7,15,8,10],\n  [14,3,18,1,4,7,12,15,7,15,8,11]]\n\nprivate theorem part24_000_step :\n    treeStepClaim 24 part24_000 pTree25 (targetGuard 25) := by\n  unfold treeStepClaim\n  decide +kernel\n\ntheorem step24 :\n    treeStepClaim 24 pAt24 pTree25 (targetGuard 25) := by\n  have partition : pAt24 = part24_000 := by rfl\n  rw [partition]\n  intro c\n  simp only [List.all_append, Bool.and_eq_true]\n  exact part24_000_step c\n\n#print axioms step24\n\nend W20ScalarT240.Terminal22TenZeroTwelveCut\n",
+      "old_pin": {
+        "git_blob": "ff9aca9d463308e300f6451614c2ac783b38b1cb",
+        "bytes": 1103,
+        "sha256": "1fe415829bc3d3c9f9e3afe52c5e37272d3ef16a27d53353df191442afd90903"
+      },
+      "new_pin": {
+        "git_blob": "6be21f859d4cb78704de4c327afa6db9a2343a42",
+        "bytes": 1055,
+        "sha256": "c2d9bcd25390aad52db4352ca0880ff3645bffdbbfadc3d4cbacb61b33fbddd2"
+      },
+      "before": "  simp only [List.all_append, Bool.and_eq_true]\n",
+      "after": ""
+    }
+  ]
+}

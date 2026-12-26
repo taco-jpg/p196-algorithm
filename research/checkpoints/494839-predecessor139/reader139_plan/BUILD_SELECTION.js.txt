@@ -1,0 +1,81 @@
+function buildSelection(records,H){
+ const R=records.result.json,M=records.restoration.json,T=records.terminal.json,A=records.inline_auth.json;
+ const clone=x=>JSON.parse(JSON.stringify(x)),stable=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(stable).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+stable(x[k])).join(",")+"}";
+ const checks=[];function check(id,value,detail){checks.push({id,pass:!!value,...(detail===undefined?{}:{detail})});if(!value)throw Error(id);}
+ const equal=(x,y)=>stable(x)===stable(y),pinOK=p=>p&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&/^[a-f0-9]{40}$/.test(p.git_blob)&&/^[a-f0-9]{64}$/.test(p.sha256);
+ for(const name of ["result","restoration","workflow","terminal","inline_auth","controller","api"]){check("pin:"+name,equal(H.pin(records[name].text),records[name].pin));}
+ check("result-schema",R.schema==="p196-z4579-phase27-source-verification-result-v1");
+ check("result-status",R.status==="SUBJECT_FAILURES_PRESERVED");
+ check("subject-count",R.subjects.length===218&&M.subjects.length===218);
+ check("subject-order",equal(R.subjects.map(s=>s.module),M.subjects.map(s=>s.module)));
+ check("subject-unique",new Set(R.subjects.map(s=>s.module)).size===218);
+ check("auth-result",equal(A.original_result,records.result.pin));
+ check("auth-success",A.status==="ALL_INLINE_STDIO_AND_19_COMPRESSED_ENVELOPES_AUTHENTICATED_RAW_DECODE_PENDING"&&A.failures===0);
+ check("auth-no-original-artifact",A.original_artifact_requests_total===0);
+ check("auth-no-gzip",A.gzip_inflations===0&&A.object_installations===0&&A.compiler_invocations_added===0);
+ check("original-native-count",R.native_invocations===163&&R.subjects.filter(s=>s.execution!==undefined).length===163);
+ check("original-zero-replays",R.old_source_compiles===0&&R.old_proof_replays===0&&R.old_kernel_object_keys_recomputed===0&&R.canonical_acceptance===false&&R.ledger_changed===false);
+ const artifact=T.artifacts.find(x=>x.id===17909489028);
+ check("artifact-exact",artifact&&artifact.size_in_bytes===777785193&&artifact.digest==="sha256:fc347929708c4a4f0b662c4cd1dcfccd7116a449418403bf629036526b60f248");
+ check("run-binding",T.run.id===51930360004&&T.run.run_attempt===1&&T.run.head_sha==="0cb3e542951f624aca802c853393e52693504dbe"&&R.activation.run_id==="51930360004"&&R.activation.run_attempt===1&&R.activation.commit===T.run.head_sha&&artifact.workflow_run.id===T.run.id&&artifact.workflow_run.head_sha===T.run.head_sha);
+ const jobs=Array.isArray(T.jobs)?T.jobs:T.jobs.jobs;
+ check("job-binding",jobs.some(j=>j.id===160557728687&&j.conclusion==="failure"));
+ check("terminal-no-artifact",T.original_artifact_requests===0);
+ const prefix="p196-z4579-phase27-source-evidence/subjects/";
+ const selected=[],excludedInline=[],other=[];
+ const compressed=new Map(A.compressed_objects.map(o=>[o.module,o]));
+ check("inline-auth-unique19",compressed.size===19&&A.compressed_objects.length===19&&A.exact_inline_envelopes===19&&A.artifact_only_envelopes===139);
+ for(let i=0;i<R.subjects.length;i++){
+  const s=R.subjects[i],m=M.subjects[i],module=s.module;
+  check("source-pin:"+module,s.source_git_blob===m.source.git_blob&&pinOK(m.source));
+  check("module-path:"+module,/^P196\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*$/.test(module));
+  const envs=(s.retained_log_copies||[]).filter(e=>e.kind==="original_object_envelope");
+  check("at-most-one-envelope:"+module,envs.length<=1);
+  if(s.status!=="OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS"){
+   check("nonpass-no-envelope:"+module,envs.length===0&&["OFFICIAL_COMPILE_FAILED","BLOCKED_BY_FAILED_SUBJECT"].includes(s.status));
+   other.push({original_result_subject_index:i,module,original_status:s.status,source_git_blob:s.source_git_blob});
+   continue;
+  }
+  check("pass-envelope:"+module,envs.length===1);
+  check("pass-full-source:"+module,equal(s.source,m.source)&&s.source_git_blob===s.source.git_blob&&s.prior_status===m.prior_status);
+  check("pass-object:"+module,pinOK(s.object)&&s.object.bytes<=67108864&&equal(s.object,s.retained_original_object));
+  check("pass-execution:"+module,s.execution.returncode===0&&s.execution.termination===null&&s.execution.address_space_limit_bytes===6442450944&&s.execution.wall_limit_seconds===1200&&s.execution.command[1]==="-j1");
+  check("pass-process-pins:"+module,pinOK(s.execution.stdout)&&pinOK(s.execution.stderr));
+  check("pass-output-path:"+module,s.execution.command[3]==="/home/runner/work/_temp/p196-z4579-phase27-source-work/new-lib/"+module.replaceAll(".","/")+".olean"&&s.execution.command[4]===module.replaceAll(".","/")+".lean");
+  check("pass-axioms:"+module,s.axioms.length===m.axiom_commands.length&&s.axioms.every((a,k)=>a.declaration===m.axiom_commands[k]&&a.axioms.every(v=>["propext","Classical.choice","Quot.sound"].includes(v))));
+  const e=envs[0],path=prefix+module+"/ORIGINAL_OBJECT.json";
+  check("envelope-module:"+module,e.module===module);
+  if(e.log_emitted===false){
+   check("artifact-only-descriptor:"+module,e.status==="COMPLETE_FILE_RETAINED_IN_ARTIFACT_ONLY"&&Number.isSafeInteger(e.bytes)&&e.bytes>0&&e.whole===undefined&&!compressed.has(module));
+   check("artifact-only-hash-unobserved:"+module,e.git_blob===undefined&&e.sha256===undefined);
+   selected.push({selection_index:-1,original_result_subject_index:i,module,original_status:s.status,prior_status:s.prior_status,source_changed:s.source_changed,source_git_blob:s.source_git_blob,source:clone(s.source),execution:clone(s.execution),original_object:clone(s.object),retained_original_object:clone(s.retained_original_object),axioms:clone(s.axioms),expected_axiom_commands:clone(m.axiom_commands),archive_relative_envelope_path:path,declared_envelope_bytes:e.bytes,envelope_git_blob:null,envelope_sha256:null,envelope_identity_status:"UNOBSERVED_UNTIL_AUTHENTICATED_ARTIFACT_MEMBER_READ",original_emission_record:clone(e)});
+  }else{
+   const c=compressed.get(module);
+   check("inline-authenticated:"+module,e.log_emitted===true&&e.status==="EXACT_RETAINED_TEXT_LOG_COPY_COMPLETE"&&c&&equal(c.envelope,e.whole)&&equal(c.source,s.source)&&equal(c.original_object,s.object)&&c.raw_decode==="PENDING_REQUIRED_BEFORE_INSTALLATION");
+   excludedInline.push({original_result_subject_index:i,module,archive_relative_envelope_path:path,reason:"EXCLUDED_ALREADY_AUTHENTICATED_INLINE_COMPRESSED_ENVELOPE",read_from_artifact:false,authentication_record:clone(c)});
+  }
+ }
+ const phase="P196.W20ScalarT240.Terminal20TwelvePhase27Guard";
+ selected.sort((a,b)=>a.module===phase?-1:b.module===phase?1:a.original_result_subject_index-b.original_result_subject_index);
+ selected.forEach((r,i)=>r.selection_index=i);
+ check("selected139",selected.length===139);
+ check("inline19",excludedInline.length===19);
+ check("other60",other.length===60&&other.filter(x=>x.original_status==="OFFICIAL_COMPILE_FAILED").length===5&&other.filter(x=>x.original_status==="BLOCKED_BY_FAILED_SUBJECT").length===55);
+ check("phase27-first",selected[0].module===phase&&selected[0].declared_envelope_bytes===122174&&selected[0].original_object.bytes===268816&&selected[0].original_object.git_blob==="72b44a63ada94d1a010504deac987aabcefda269");
+ check("success-exact158",equal([...selected,...excludedInline].map(x=>x.module).sort(),[...R.successful_subjects].sort())&&R.successful_subjects.length===158);
+ check("selected-paths-unique",new Set(selected.map(x=>x.archive_relative_envelope_path)).size===139);
+ const sums={selected_envelope_bytes:selected.reduce((a,x)=>a+x.declared_envelope_bytes,0),maximum_selected_envelope_bytes:Math.max(...selected.map(x=>x.declared_envelope_bytes)),selected_raw_object_bytes:selected.reduce((a,x)=>a+x.original_object.bytes,0),maximum_selected_raw_object_bytes:Math.max(...selected.map(x=>x.original_object.bytes)),envelopes_above_original_inline_per_file_cap:selected.filter(x=>x.declared_envelope_bytes>8388608).length};
+ check("declared-envelope-totals",sums.selected_envelope_bytes===99932351&&sums.maximum_selected_envelope_bytes===17300450);
+ check("declared-raw-totals",sums.selected_raw_object_bytes===324162736&&sums.maximum_selected_raw_object_bytes===56604880&&sums.envelopes_above_original_inline_per_file_cap===2);
+ const plan={schema:"p196-native218-artifact-only-object-selection-v1",status:"FROZEN_METADATA_ONLY_139_ENVELOPE_SELECTION",repository:"taco-jpg/p196-algorithm",
+ original_run:{id:T.run.id,job_id:160557728687,attempt:1,head_sha:T.run.head_sha,branch:T.run.head_branch,status:T.run.status,conclusion:T.run.conclusion},
+ artifact:{id:artifact.id,name:artifact.name,bytes:artifact.size_in_bytes,sha256:artifact.digest.slice(7),metadata_record:clone(artifact),acquired_by_plan_author:false,original_acquisitions_at_bound_snapshot:0},
+ provenance:Object.fromEntries(["result","restoration","workflow","controller","terminal","inline_auth","api"].map(k=>[k,records[k].pin])),
+ scope:{selected_artifact_only_envelopes:139,excluded_authenticated_inline_envelopes:19,successful_original_subjects:158,failed_original_subjects:5,blocked_original_subjects:55,total_original_subjects:218,recorded_original_native_invocations:163,restored_original_dependencies:232,source_or_proof_invocations_added:0},
+ ordering:{priority_module:phase,selected_order:"Phase27 first; all other selected records retain original RESULT subject order",original_result_subject_indices_preserved:true},
+ archive_contract:{expected_relative_envelope_directory:prefix,filename:"ORIGINAL_OBJECT.json",path_origin:records.api.pin,expected_paths_are_source_derived_not_observed:true,envelope_schema:"p196-cp114-original-official-object-v1",encoding:"gzip+base64",exact_record_fields:["module","source","original_object","execution"],exact_false_fields:["old_object_recompiled","canonical_acceptance"],exact_true_fields:["inherited_research_distribution_qualification_preserved"],unknown_whole_envelope_hashes_explicit:true},
+ declared_sizes:sums,selected,excluded_inline:excludedInline,excluded_failed_or_blocked:other,
+ required_future_validation:["Verify the complete original ZIP size and SHA256 against artifact metadata before member use.","Inspect the authenticated ZIP once; require each exact selected regular-file path once, reject duplicate/unsafe selected paths, and read only the 139 selected envelopes.","Require each original envelope byte count to equal declared_envelope_bytes; compute and retain its first observed whole-byte Git/SHA256 pins without treating those as previously known.","Parse original envelope JSON with duplicate-key rejection and enforce schema, module, source, original_object, execution, encoding and original qualification flags exactly.","Validate envelope compressed_bytes and compressed_sha256, then perform bounded gzip decoding against the exact raw bytes/Git/SHA256 identity; no installation or formal adoption is implied by this plan.","Preserve each original envelope text and the exact original execution/axiom metadata. Prioritize Phase27 validation and original raw-byte retention first.","Exclude all 19 already-authenticated inline envelope members; their existing compressed/raw-validation qualification remains unchanged."],
+ preparation:{metadata_only:true,original_artifact_acquisitions:0,original_log_requests:0,archive_member_reads:0,gzip_decodes:0,object_installations:0,lean_invocations:0,controller_changes:0,ref_changes:0,canonical_acceptance:false,ledger_adoption:false}};
+ return {plan,checks};
+}

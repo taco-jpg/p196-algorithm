@@ -1,0 +1,99 @@
+function reviewTen012AuthoredSources(saved,parent,generated,H){
+ const checks=[],records=[],declarations=[],treeRecords=[],partitionRecords=[],api=[];
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const check=(id,ok,details)=>{checks.push({id,pass:!!ok,...(details===undefined?{}:{details})});if(!ok)throw Error(id);};
+ const chosen=parent.parameters.flatMap((p,i)=>p.V===10&&p.K===0&&p.x===12&&[0,1,2,9].includes(p.y)?[i]:[]);
+ check("four_initial_parent_indices",equal(chosen,[475,476,477,484]));
+ check("complete_seed_parameters",equal(saved.seed_parameters,chosen.map(i=>({...parent.parameters[i],parent_index:i}))));
+ for(let s=22;s<=36;s++){
+  const st=saved.stages.find(x=>x.phase===s),pt=parent.early_stages.find(x=>x.phase===s),g=generated.stage_rows.find(x=>x.phase===s);
+  check("phase_"+s+"_rows",equal(st.states,st.parent_indices.map(i=>pt.states[i])));
+  check("phase_"+s+"_parent_chain",st.parent_chain==="early_stages");
+  check("phase_"+s+"_bounds",st.parent_indices.every(i=>Number.isInteger(i)&&i>=0&&i<pt.states.length));
+  const expectedWidth=s<=24?12:s<=28?11:s<=32?10:9;
+  check("phase_"+s+"_width",st.states.every(q=>q.length===expectedWidth));
+  check("phase_"+s+"_digits",st.states.every(q=>q.every(x=>Number.isInteger(x)&&0<=x&&x<=18)));
+  check("phase_"+s+"_unique",new Set(st.states.map(JSON.stringify)).size===st.states.length);
+  check("phase_"+s+"_permutation",equal(g.rows,g.permutation.map(x=>st.states[x.source_index]))&&new Set(g.permutation.map(x=>x.source_index)).size===st.states.length);
+  check("phase_"+s+"_parent_permutation",g.permutation.every(x=>x.parent_index===st.parent_indices[x.source_index]));
+  const keys=g.rows.map(q=>q.reduce((a,x)=>a*19n+BigInt(x),0n));
+  check("phase_"+s+"_search_keys",keys.every((k,i)=>k.toString()===g.permutation[i].key_decimal&&(i===0||keys[i-1]<k)));
+  if(s===22){
+   check("phase22_edge_empty",st.edges.length===0&&st.parent_edge_indices.length===0);
+  }else{
+   const prev=saved.stages.find(x=>x.phase===s-1),map=new Map(prev.parent_indices.map((n,i)=>[n,i]));
+   const selected=pt.edges.map((e,i)=>({e,i})).filter(x=>map.has(x.e[0]));
+   const targets=[...new Set(selected.map(x=>x.e[2]))].sort((a,b)=>a-b),tm=new Map(targets.map((n,i)=>[n,i]));
+   check("phase_"+s+"_all_selected_edges",equal(st.parent_edge_indices,selected.map(x=>x.i)));
+   check("phase_"+s+"_all_targets",equal(st.parent_indices,targets));
+   check("phase_"+s+"_local_edge_remap",equal(st.edges,selected.map(x=>[map.get(x.e[0]),x.e[1],tm.get(x.e[2])])));
+   check("phase_"+s+"_edge_bounds",st.edges.every(e=>e.length===3&&e[0]>=0&&e[0]<prev.states.length&&(e[1]===0||e[1]===1)&&e[2]>=0&&e[2]<st.states.length));
+  }
+  records.push({phase:s,parent_indices:st.parent_indices,parent_edge_indices:st.parent_edge_indices,rows:st.states,edges:st.edges,permutation:g.permutation});
+ }
+ check("terminal36_empty",saved.stages.find(x=>x.phase===36).states.length===0);
+ check("omitted_late_provenance_empty",saved.stages.filter(s=>s.phase>36).every(s=>!s.states.length&&!s.edges.length)&&!saved.join36.length&&[saved.branchA,saved.branchB].every(b=>!b.join45.length&&b.stages.every(s=>!s.states.length&&!s.edges.length)));
+ const modules=new Map(generated.files.map(f=>[f.module,f]));
+ check("module_count",modules.size===30&&generated.files.length===30);
+ const declRE=/^(private )?(def|theorem) ([A-Za-z0-9_]+)\b/gm;
+ function declarationSegments(text){
+  const found=[...text.matchAll(declRE)];
+  return found.map((m,i)=>{
+   const next=i+1<found.length?found[i+1].index:text.indexOf("\nend ",m.index);
+   const raw=text.slice(m.index,next<0?text.length:next).split("\n#print axioms ")[0].trimEnd()+"\n";
+   const marker=raw.indexOf(":=");
+   return {name:m[3],kind:m[2],private:!!m[1],text:raw,type:marker<0?raw:raw.slice(0,marker).trimEnd()+"\n",body:marker<0?"":raw.slice(marker+2).trimStart()};
+  });
+ }
+ function parseTree(text){
+  const tokens=text.match(/\.empty|\.node|\[|\]|\(|\)|\d+|,/g)||[];let i=0;
+  const expect=t=>{if(tokens[i++]!==t)throw Error("tree token "+t);};
+  function parse(){
+   if(tokens[i]===".empty"){i++;return [];}
+   expect("(");expect(".node");const left=parse();expect("[");const row=[];
+   if(tokens[i]!=="]"){for(;;){row.push(Number(tokens[i++]));if(tokens[i]!==",")break;i++;}}
+   expect("]");const right=parse();expect(")");return [...left,row,...right];
+  }
+  const rows=parse();check("tree_parser_complete_"+treeRecords.length,i===tokens.length);return rows;
+ }
+ for(const f of generated.files){
+  check("source_pin_"+f.module,equal(H.pin(f.text),f.pin));
+  check("source_status_"+f.module,f.status==="NOT_INVOKED");
+  check("no_placeholder_"+f.module,!/\bsorry\b|\badmit\b|native_decide|\baxiom\s/.test(f.text));
+  check("source_scope_"+f.module,!/Terminal53|Terminal45|Tree3[7-9]|Tree4|Step3[6-9]|Step4/.test(f.text));
+  check("imports_"+f.module,equal(f.imports,[...f.text.matchAll(/^import (\S+)$/gm)].map(m=>m[1])));
+  check("import_closure_"+f.module,f.imports.every(m=>modules.has(m)||m==="P196.W20ScalarT240.PrefixTreeMembership"));
+  const ds=declarationSegments(f.text);
+  for(const d of ds){declarations.push({module:f.module,...d,full_pin:H.pin(d.text),type_pin:H.pin(d.type),body_pin:H.pin(d.body)});}
+  if(f.role==="tree"){
+   const n=Number(f.module.match(/Tree(\d+)$/)[1]),treeDecl=ds.find(d=>d.name==="pTree"+n);
+   const rows=parseTree(treeDecl.body);
+   check("tree_rows_"+n,equal(rows,generated.stage_rows.find(x=>x.phase===n).rows));
+   check("members_def_"+n,ds.find(d=>d.name==="pAt"+n)?.body==="members pTree"+n+"\n");
+   treeRecords.push({phase:n,source:f.pin,rows,tree_body:treeDecl.body});
+  }
+  if(f.role==="step"){
+   const n=Number(f.module.match(/Step(\d+)$/)[1]),src=n===22?"badSeeds":"pAt"+n,ps=generated.partitions.filter(x=>x.phase===n);
+   check("partition_union_"+n,equal(ps.flatMap(p=>p.rows),generated.stage_rows.find(x=>x.phase===n).rows));
+   for(const p of ps){
+    const dd=ds.find(d=>d.name===p.name),td=ds.find(d=>d.name===p.name+"_step");
+    const parsed=JSON.parse(dd.body.trim());
+    check("literal_part_"+p.name,equal(parsed,p.rows)&&p.rows.length>0&&p.rows.length<=8);
+    check("part_step_type_"+p.name,td.type===`private theorem ${p.name}_step :\n    treeStepClaim ${n} ${p.name} pTree${n+1} (targetGuard ${n+1})\n`);
+    check("part_kernel_body_"+p.name,td.body==="by\n  unfold treeStepClaim\n  decide +kernel\n");
+    partitionRecords.push({...p,definition:dd.text,theorem:td.text});
+   }
+   const pub=ds.find(d=>d.name==="step"+n);
+   check("public_step_type_"+n,pub.type===`theorem step${n} :\n    treeStepClaim ${n} ${src} pTree${n+1} (targetGuard ${n+1})\n`);
+   check("public_no_decision_"+n,!/decide|omega/.test(pub.body));
+   check("print_"+n,equal(f.axiom_commands,["#print axioms step"+n]));
+   api.push({module:f.module,name:pub.name,type:pub.type,body:pub.body,source:f.pin});
+  }
+ }
+ const seedFile=generated.files.find(f=>f.role==="seeds");
+ check("seed_exact_formula",seedFile.text.includes("def seed (y : Nat) : List Nat :=\n  [18,11,6,13,16,15,9,7,6,1,12,y]"));
+ check("seed_cover_type",seedFile.text.includes("theorem seedCover (y : Nat) (hy : y ∈ [0,1,2,9]) : seed y ∈ badSeeds := by"));
+ check("counts",equal(generated.counts,{source_modules:30,stages:15,trees:14,steps:14,seeds:4,rows:651,edges:1028,partitions:90,axiom_prints:15}));
+ check("declaration_count",declarations.length===226);
+ return{schema:"p196-four-seed-ten-zero-twelve-author-comparison-v1",status:"STATIC_SOURCE_AND_SAVED_LINEAGE_PASS_NOT_EXECUTED",checks,counts:{checks:checks.length,failures:0,declarations:declarations.length,...generated.counts},saved_lineage:records,tree_records:treeRecords,partitions:partitionRecords,declarations,public_steps:api,execution:{transition_model_calls:0,Lean_invocations:0,subject_invocations:0},qualification:"Author checks compare exact saved records, source bodies and interfaces only. No transition predicate was evaluated; all Lean source remains NOT_INVOKED."};
+}
