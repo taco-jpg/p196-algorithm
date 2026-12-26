@@ -76,7 +76,7 @@ jobs:
         timeout-minutes: 10
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 6905077940dae2856d2348ea9e6a82b620b6eac4
+          ref: 27a8ddbb971c0023ae51ab0b9854eed1c6a41754
           path: maintenance-source
           fetch-depth: 0
           persist-credentials: false
@@ -136,7 +136,7 @@ jobs:
               raise RuntimeError("Checkout path must be real")
           expected = {
               "controls/retirement-pause-tests/run_maintenance.py": (27702, "36d7e21f4f2a71b1812df1db5d5a99e8df299d9348b2231d14051230b4f29d04", "2a5297a2fb619663c0de5e0e3d4e81645cdbe31b"),
-              "controls/retirement-pause-tests/maintenance-manifest.json": (96203, "ec11f2ee940274c68c313e6769487b2cb5dea912ad2c2a57ab2d22844ae8878d", "a3275d704a3cdc6bf1fc09018d4044b11b6bacf4"),
+              "controls/retirement-pause-tests/maintenance-manifest.json": (96203, "91d733669cebbf2cdabd94ad0dfccdc9e5d8d87c80c6907f7614c9ff455da358", "c18c8ed2fff641ff448264c58d7b5ffb0329bc3b"),
           }
           for name, identity in expected.items():
               path = root / name
@@ -357,6 +357,216 @@ jobs:
                 "present": present, "absent": absent, "rejected": rejected,
                 "actual_exported_bytes": used, "test_acceptance_claimed": False})
           raise SystemExit(1 if rejected else 0)
+          PY
+
+      - name: Export actual changed generated payloads to the terminal log
+        id: generated_terminal_evidence
+        if: ${{ always() }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import base64, hashlib, json, os, re, stat
+          from pathlib import Path
+          
+          FILE_LIMIT, TOTAL_LIMIT, CHUNK_BYTES = 8 * 1024 * 1024, 8 * 1024 * 1024, 3072
+          PREFIX = "P196_GENERATED_OUTPUT_EVIDENCE_V1 "
+          EXPECTED_OUTPUT_COUNT = 14
+          EXPECTED_CANDIDATE = {"commit":"27a8ddbb971c0023ae51ab0b9854eed1c6a41754","tree":"6b9b48459ba30005707742eb5cb98338cf35e3d5","parent":"e1144887c0537f8b63d405722a9679f512e7d024","parent_tree":"18d0f7d8204a8e9697ff1e8950005b3b6ce822bb"}
+          STAGES = ("catalog_write", "full_suite", "catalog_check", "references",
+                    "checkpoints", "preservation", "language", "changed_verifier")
+          def emit(value):
+              print(PREFIX + json.dumps(value, sort_keys=True, separators=(",", ":")), flush=True)
+          def stable(value):
+              return (value.st_dev, value.st_ino, value.st_mode, value.st_uid, value.st_gid,
+                      value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+          def require(value):
+              if not value:
+                  raise RuntimeError("Unsafe or unstable fixed evidence input")
+          def read_member(temporary, evidence_name, member, used):
+              descriptors = []
+              try:
+                  directory = os.open(temporary, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+                  descriptors.append(directory)
+                  for part in (evidence_name, *member.split("/")[:-1]):
+                      observed = os.fstat(directory)
+                      require(stat.S_ISDIR(observed.st_mode) and observed.st_uid == os.getuid())
+                      directory = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                                          dir_fd=directory)
+                      descriptors.append(directory)
+                  observed = os.fstat(directory)
+                  require(stat.S_ISDIR(observed.st_mode) and observed.st_uid == os.getuid())
+                  leaf = member.split("/")[-1]
+                  prior = os.stat(leaf, dir_fd=directory, follow_symlinks=False)
+                  require(stat.S_ISREG(prior.st_mode) and prior.st_uid == os.getuid())
+                  if prior.st_size > FILE_LIMIT or used + prior.st_size > TOTAL_LIMIT:
+                      return {"status": "REJECTED", "reason": "FILE_OR_TOTAL_BYTE_LIMIT",
+                              "observed_bytes": prior.st_size}, None
+                  descriptor = os.open(leaf, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                                       dir_fd=directory)
+                  descriptors.append(descriptor)
+                  require(stable(os.fstat(descriptor)) == stable(prior))
+                  chunks, received = [], 0
+                  while received <= prior.st_size:
+                      block = os.read(descriptor, min(65536, prior.st_size + 1 - received))
+                      if not block:
+                          break
+                      chunks.append(block)
+                      received += len(block)
+                  raw = b"".join(chunks)
+                  require(len(raw) == prior.st_size)
+                  require(stable(prior) == stable(os.fstat(descriptor))
+                          == stable(os.stat(leaf, dir_fd=directory, follow_symlinks=False))
+                          == stable((temporary / evidence_name / member).lstat()))
+                  pin = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                         "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+                         "mode": format(stat.S_IMODE(prior.st_mode), "04o")}
+                  return {"status": "PRESENT", "identity": pin}, raw
+              except FileNotFoundError:
+                  return {"status": "ABSENT"}, None
+              except Exception as exc:
+                  return {"status": "REJECTED", "reason": "UNSAFE_OR_UNSTABLE_READ",
+                          "error_type": type(exc).__name__, "errno": getattr(exc, "errno", None)}, None
+              finally:
+                  for descriptor in reversed(descriptors):
+                      os.close(descriptor)
+          
+          def unique_object(pairs):
+              value = {}
+              for key, item in pairs:
+                  require(key not in value)
+                  value[key] = item
+              return value
+          
+          def reject_constant(value):
+              raise RuntimeError("Non-JSON constant in original metadata")
+          
+          def read_json_member(temporary, evidence_name, member):
+              record, raw = read_member(temporary, evidence_name, member, 0)
+              require(record["status"] == "PRESENT" and raw is not None)
+              require(record["identity"]["mode"] == "0600" and len(raw) <= 1024 * 1024)
+              value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
+                                 parse_constant=reject_constant)
+              require(type(value) is dict)
+              return value, record["identity"]
+          
+          def safe_repository_path(value):
+              require(type(value) is str and bool(re.fullmatch(r"[A-Za-z0-9._/-]+", value)))
+              parts = value.split("/")
+              require(all(part and part not in (".", "..", ".git") for part in parts))
+              require(not value.startswith("/") and not value.endswith("/"))
+              return value
+          
+          def validate_source_identity(value):
+              require(type(value) is dict and set(value) == {"bytes", "sha256", "git_blob", "mode"})
+              require(type(value["bytes"]) is int and value["bytes"] >= 0)
+              require(type(value["sha256"]) is str and bool(re.fullmatch(r"[0-9a-f]{64}", value["sha256"])))
+              require(type(value["git_blob"]) is str and bool(re.fullmatch(r"[0-9a-f]{40}", value["git_blob"])))
+              require(value["mode"] == "0644")
+          
+          emit({"kind": "BEGIN", "file_limit": FILE_LIMIT, "total_limit": TOTAL_LIMIT,
+                "chunk_bytes": CHUNK_BYTES, "expected_generator_output_count": EXPECTED_OUTPUT_COUNT,
+                "expected_candidate": EXPECTED_CANDIDATE,
+                "qualification": "Data-only transport of actual changed generator outputs. No publication or proof acceptance."})
+          used, present, rejected, selected = 0, 0, 0, []
+          try:
+              temporary = Path(os.environ["RUNNER_TEMP"])
+              run_id, attempt = os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"]
+              require(temporary.is_absolute() and temporary == temporary.resolve())
+              require(run_id.isdigit() and attempt.isdigit())
+              require(os.environ.get("GITHUB_ACTIONS") == "true")
+              require(os.environ.get("GITHUB_REPOSITORY") == "taco-jpg/p196-algorithm")
+              require(os.environ.get("GITHUB_REF") ==
+                      "refs/heads/maintenance/aaec-retirement-reconciliation-preflight-tests-01")
+              require(bool(re.fullmatch(r"[0-9a-f]{40}", os.environ.get("GITHUB_SHA", ""))))
+              evidence_name = "p196-retirement-pause-tests-" + run_id + "-" + attempt
+              index, index_pin = read_json_member(temporary, evidence_name, "maintenance/generated-index.json")
+              result, result_pin = read_json_member(temporary, evidence_name, "maintenance/result.json")
+              outcomes, outcomes_pin = read_json_member(temporary, evidence_name, "provider-step-outcomes.json")
+              require(index.get("schema") == "p196.retirement-reconciliation.maintenance-tests.v1.generated-index")
+              require(index.get("source_of_path_list") == "research_catalog.OUTPUTS")
+              require(index.get("allowed_output_change") is True and index.get("untracked_paths") == [])
+              rows = index.get("files")
+              require(type(rows) is list and len(rows) == EXPECTED_OUTPUT_COUNT)
+              names = []
+              for row in rows:
+                  require(type(row) is dict and set(row) == {
+                      "repository_path", "evidence_path", "working_tree_identity", "changed_from_candidate"})
+                  name = safe_repository_path(row["repository_path"])
+                  require(name not in names and row["evidence_path"] == "generated/" + name)
+                  require(type(row["changed_from_candidate"]) is bool)
+                  validate_source_identity(row["working_tree_identity"])
+                  names.append(name)
+                  if row["changed_from_candidate"]:
+                      selected.append(row)
+              changed = index.get("working_tree_changed_paths")
+              require(type(changed) is list and all(type(name) is str for name in changed))
+              require(len(changed) == len(set(changed)))
+              require(set(changed) == {row["repository_path"] for row in selected})
+              require(result.get("schema") == "p196.retirement-reconciliation.maintenance-tests.v1.overall-result")
+              require(result.get("status") == "PASSED_FULL_SUITE_AND_CANONICAL_MAINTENANCE_GATES")
+              require(result.get("candidate") == EXPECTED_CANDIDATE)
+              require(result.get("generated_files") == rows)
+              require(result.get("catalog_output_paths_from_live_generator") == names)
+              require(result.get("working_tree_changed_paths") == changed)
+              require(result.get("allowed_output_change") is True and result.get("untracked_paths") == [])
+              require(result.get("preservation_baseline_accounting_modified") is False)
+              require(result.get("proof_inputs_or_controls_unchanged") is True)
+              require(result.get("native_mathematical_acceptance") is False)
+              require(result.get("automatic_publication") is False)
+              stages = result.get("stage_outcomes")
+              require(type(stages) is list and len(stages) == len(STAGES))
+              require([stage.get("stage") for stage in stages] == list(STAGES))
+              for stage in stages:
+                  require(stage.get("status") == "PASSED" and type(stage.get("actual_child_returncode")) is int)
+                  require(stage["actual_child_returncode"] == 0 and stage.get("timed_out") is False)
+                  require(stage.get("error") is None)
+              require(outcomes.get("schema") == "p196.retirement-pause.focused-tests.v1.provider-step-outcomes")
+              require(all(outcomes.get(key) == "success" for key in
+                          ("initialize", "checkout", "focused", "source_checkout", "maintenance")))
+              require(all(row["working_tree_identity"]["bytes"] <= FILE_LIMIT for row in selected))
+              require(sum(row["working_tree_identity"]["bytes"] for row in selected) <= TOTAL_LIMIT)
+              emit({"kind": "SELECTION", "run_id": run_id, "attempt": attempt,
+                    "ci_head": os.environ["GITHUB_SHA"], "candidate": EXPECTED_CANDIDATE,
+                    "index_identity": index_pin, "result_identity": result_pin,
+                    "provider_outcomes_identity": outcomes_pin, "generator_output_count": len(rows),
+                    "selected_count": len(selected), "selected": selected,
+                    "source_mode": "0644", "evidence_copy_mode": "0600"})
+              for number, row in enumerate(selected):
+                  member = "maintenance/" + row["evidence_path"]
+                  record, raw = read_member(temporary, evidence_name, member, used)
+                  if raw is None:
+                      rejected += 1
+                      emit({"kind": "MEMBER", "index": number, "path": member,
+                            "repository_path": row["repository_path"], **record})
+                      continue
+                  source_pin = row["working_tree_identity"]
+                  require(record["identity"]["mode"] == "0600")
+                  require(all(record["identity"][key] == source_pin[key] for key in ("bytes", "sha256", "git_blob")))
+                  used += len(raw)
+                  present += 1
+                  count = (len(raw) + CHUNK_BYTES - 1) // CHUNK_BYTES
+                  emit({"kind": "FILE_BEGIN", "index": number, "path": member,
+                        "repository_path": row["repository_path"], "source_identity": source_pin,
+                        "encoding": "base64", "chunk_count": count, **record})
+                  for chunk, offset in enumerate(range(0, len(raw), CHUNK_BYTES)):
+                      emit({"kind": "FILE_CHUNK", "index": number, "chunk": chunk, "offset": offset,
+                            "base64": base64.b64encode(raw[offset:offset + CHUNK_BYTES]).decode("ascii")})
+                  emit({"kind": "FILE_END", "index": number, "path": member,
+                        "repository_path": row["repository_path"], "identity": record["identity"],
+                        "source_identity": source_pin, "chunk_count": count})
+              require(present == len(selected) and rejected == 0)
+          except Exception as exc:
+              emit({"kind": "END", "status": "REJECTED_GENERATED_OUTPUT_EXPORT",
+                    "present": present, "rejected": rejected, "selected_count": len(selected),
+                    "actual_exported_bytes": used, "error_type": type(exc).__name__,
+                    "automatic_publication": False, "proof_acceptance_claimed": False})
+              raise SystemExit(1)
+          emit({"kind": "END", "status": "COMPLETE_CHANGED_GENERATED_OUTPUT_EXPORT",
+                "present": present, "rejected": rejected, "selected_count": len(selected),
+                "actual_exported_bytes": used, "automatic_publication": False,
+                "proof_acceptance_claimed": False})
+          raise SystemExit(0)
           PY
 
       - name: Preserve complete maintenance evidence and generated catalog bytes
