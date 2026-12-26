@@ -1,0 +1,399 @@
+{
+  "schema": "p196-native17-unbound-validator-source-backup-v1",
+  "status": "UNBOUND_UNPARSED_UNREVIEWED_SOURCE_DRAFT_NO_EXECUTION_AUTHORITY",
+  "expected_parent": "4f2bebe5cda3d902eb10f380d75e17af209a931a",
+  "source": {
+    "filename": "validate_current_native16.py",
+    "bytes": 18153,
+    "sha256": "43681d1f54e9fe2bf38805693bdbfba1ad55c19df8809ed0124845817c7cb4f0",
+    "text": "#!/usr/bin/env python3\n\"\"\"Inert data-only validation of the exact accepted16 capture for a fresh17 plan.\nNo archive, network, subprocess, stored-source evaluation, claim or native entry point.\nAn exact independently reviewed root authorization is required before any invocation.\n\"\"\"\nimport hashlib, json, os, pathlib, re, resource, stat, sys, time\n\nROOT = pathlib.Path('/home/runner/work/_temp/p196_hosted_v18_production01')\nCONTROL = pathlib.Path('/home/runner/work/_temp/p196_local_fresh17_data_validation01')\nREPO = 'taco-jpg/p196-algorithm'\nSHA = re.compile(r'^[a-f0-9]{64}$')\nOID = re.compile(r'^[a-f0-9]{40}$')\nMAX_SINGLE = 134217728\nACCEPTED_SHA = 'd9721db7764f91880d0507e6c4a0a3ad7f0e5d11729ec944ce65c6a9c47c7388'\nCAPTURE_SHA = '55e9b3961b45b313682bdaa28b131cf931707aacfd1dd09097990ff3e4638551'\nEXPECTED_FILES, EXPECTED_BYTES = 5739, 707239361\nFORBIDDEN_BLOBS = [\n    '2b4fdfb7a0d6437f8db24b16021dcafcfb93d525',\n    '2fe22bc651962989a8061f919841aeea8764714f',\n    '44d6757cea4e5d99cae0bf18ff8d6d3619b16704',\n    '4fe300d499801f4154146c8e0cccf7ec20e57ec5',\n    '7b48d3cade5bb9cdb05a9fb0bf1425ba7c55d7d1',\n    '804ecdfeacf1b7e637a1374f886d679ba4ec557f',\n    'cf05868e84198f8665bb18a5f516973aa2121cd1',\n]\nFORBIDDEN_TREES = [\n    '6a45f12e6cea4490fafa691a6858ff6cd6bb6ca6',\n    'baf78fce225fccf7f45282897f5bacd32c206ac7',\n    'd7142320ef401366e76effcbac87e31590afe615',\n    'f6a131569798cb31d5c233c9de85fff491a19889',\n]\ndef require(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\ndef canonical(obj):\n    return (json.dumps(obj, separators=(',', ':'), ensure_ascii=False, allow_nan=False)+'\\n').encode()\n\ndef sha(raw):\n    return hashlib.sha256(raw).hexdigest()\n\ndef file_sha(path):\n    h = hashlib.sha256()\n    with pathlib.Path(path).open('rb') as f:\n        for part in iter(lambda: f.read(65536), b''):\n            h.update(part)\n    return h.hexdigest()\n\ndef sync_dir(path):\n    fd = os.open(path, os.O_RDONLY)\n    try:\n        os.fsync(fd)\n    finally:\n        os.close(fd)\n\ndef regular(path):\n    path = pathlib.Path(path)\n    require(path.is_absolute() and path.resolve(strict=True) == path, 'Exact absolute nonsymlink path')\n    st = path.lstat()\n    require(stat.S_ISREG(st.st_mode) and not stat.S_ISLNK(st.st_mode), 'Regular file required')\n    return path\n\ndef unique_json(raw):\n    def pairs(items):\n        out = {}\n        for k, v in items:\n            require(k not in out, 'Duplicate JSON key')\n            out[k] = v\n        return out\n    return json.loads(raw.decode('utf-8'), object_pairs_hook=pairs,\n                      parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)))\n\ndef pin(path):\n    path = regular(path)\n    return {'path':str(path), 'bytes':path.stat().st_size, 'sha256':file_sha(path)}\n\ndef pinned(spec, maximum=MAX_SINGLE):\n    require(isinstance(spec, dict) and SHA.fullmatch(spec.get('sha256', '')), 'Exact local pin')\n    path = regular(spec['path'])\n    require(type(spec.get('bytes')) is int and 0 <= spec['bytes'] <= maximum and\n            path.stat().st_size == spec['bytes'] and file_sha(path) == spec['sha256'], 'Pinned complete file identity')\n    return path\n\ndef document(spec):\n    return unique_json(pinned(spec, 8*1024*1024).read_bytes())\n\ndef external(ref):\n    require(isinstance(ref, dict) and ref.get('repository') == REPO and\n            OID.fullmatch(ref.get('commit', '')) and SHA.fullmatch(ref.get('sha256', '')) and\n            isinstance(ref.get('path'), str) and ref['path'].startswith('research/checkpoints/') and\n            all(p not in ('', '.', '..') for p in ref['path'].split('/')), 'Top-level immutable commit/path reference')\n    return ref\n\ndef reference_bundle(bundle):\n    require(isinstance(bundle, dict), 'Bound external reference and exact local body')\n    ref = external(bundle['reference'])\n    require(bundle['local']['sha256'] == ref['sha256'] and\n            ('bytes' not in ref or bundle['local']['bytes'] == ref['bytes']), 'External/local identity equality')\n    return ref, document(bundle['local'])\n\ndef mkdir_new(path):\n    require(not os.path.lexists(path), 'Create-only directory; prior attempt forbids repetition')\n    path.mkdir(mode=0o700)\n    sync_dir(path.parent)\n\ndef save_new(path, raw):\n    require(isinstance(raw, bytes) and len(raw) <= MAX_SINGLE, 'Bounded exact bytes')\n    require(path.parent.is_dir() and path.parent.resolve() == path.parent, 'Existing exact parent')\n    fd = os.open(path, os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW, 0o600)\n    try:\n        with os.fdopen(fd, 'wb', closefd=False) as f:\n            f.write(raw); f.flush(); os.fsync(fd)\n    finally:\n        os.close(fd)\n    sync_dir(path.parent)\n    require(path.read_bytes() == raw, 'Durable on-disk byte readback')\n    return pin(path)\n\ndef host_identity():\n    return {'hostname':os.uname().nodename,\n            'boot_id':pathlib.Path('/proc/sys/kernel/random/boot_id').read_text().strip()}\n\ndef directory_identity(path):\n    require(path.is_dir() and path.resolve(strict=True)==path and not path.is_symlink(),\n            'Exact existing nonsymlink directory')\n    st=path.stat()\n    return {'path':str(path),'device':st.st_dev,'inode':st.st_ino}\n\ndef safe_relative(name):\n    require(isinstance(name,str) and name and not name.startswith('/') and\n            all(p not in ('','.','..') for p in name.split('/')) and\n            '\\\\' not in name and '\\x00' not in name, 'Exact safe relative path')\n    return pathlib.PurePosixPath(name)\n\ndef new17_absences():\n    require(not os.path.lexists(ROOT/'local_serial/fresh17_01'),\n            'No earlier17 local preparation namespace')\n    require(not os.path.lexists(ROOT.parent/'p196_local_fresh17_runtime01'),\n            'No earlier17 launcher namespace')\n    for suffix in ('claim.json','outcome.json','progress'):\n        require(not os.path.lexists(ROOT/'native_journal/runs'/('v18_production_batch_17.'+suffix)),\n                'No prior17 native claim, result or progress')\n\ndef validated_request(plan):\n    require(plan.get('schema')=='p196-local17-current-data-validation-plan-v1' and\n            plan.get('status')=='ROOT_BOUND_ONE_DATA_VALIDATION_NO_ACTIVATION' and\n            plan.get('capture_root')==str(ROOT) and plan.get('data_control')==str(CONTROL) and\n            plan.get('physical_execution_authorized') is False and\n            plan.get('maximum_new_ordinals')==0, 'Bound data-only plan, never native authority')\n    request=document(plan['request'])\n    self_pin=pin(pathlib.Path(__file__).resolve())\n    require(plan.get('source')==self_pin and request.get('source')==self_pin,\n            'Exact complete source pin')\n    require(request.get('schema')=='p196-local17-current-data-validation-request-v1' and\n            request.get('status')=='ROOT_FROZEN_EXACT_ACCEPTED16_VALIDATION_REQUEST' and\n            request.get('capture_root')==str(ROOT) and request.get('data_control')==str(CONTROL) and\n            request.get('host_identity')==host_identity() and\n            request.get('capture_directory_identity')==directory_identity(ROOT),\n            'Fresh observed actual files and directory generation, not a historical host label')\n    require(request.get('accepted16_reference')==plan.get('accepted16_reference') and\n            request.get('capture_manifest')==plan.get('capture_manifest') and\n            request.get('forbidden_blob_oids')==FORBIDDEN_BLOBS and\n            request.get('forbidden_tree_oids')==FORBIDDEN_TREES and\n            request.get('unknown_oid_lineage_preserved') is True and\n            request.get('physical_execution_authorized') is False and\n            request.get('maximum_new_ordinals')==0, 'Exact predecessor and permanent holds')\n    auth_ref,auth=reference_bundle(plan['authority'])\n    require(auth.get('schema')=='p196-root-local17-data-validation-authorization-v1' and\n            auth.get('status')=='AUTHORIZED_ONE_EXACT_ACCEPTED16_CURRENT_DATA_VALIDATION_NO_ACTIVATION' and\n            auth.get('source_sha256')==self_pin['sha256'] and\n            auth.get('request_sha256')==plan['request']['sha256'] and\n            auth.get('accepted16_reference')==plan['accepted16_reference'] and\n            auth.get('capture_manifest_sha256')==CAPTURE_SHA and\n            auth.get('capture_root')==str(ROOT) and auth.get('data_control')==str(CONTROL) and\n            auth.get('host_identity')==request['host_identity'] and\n            auth.get('capture_directory_identity')==request['capture_directory_identity'] and\n            auth.get('physical_execution_authorized') is False and\n            auth.get('maximum_new_ordinals')==0 and\n            auth.get('maximum_validation_invocations')==1 and\n            auth.get('automatic_retry') is False, 'Distinct exact root data-validation authority')\n    reviews=auth.get('reviews',{})\n    require(set(reviews)=={'independent_source','root_source'},'Both exact source reviews')\n    for role,bundle in reviews.items():\n        _,review=reference_bundle(bundle)\n        require(isinstance(review.get('status'),str) and review['status'].startswith('PASS'),\n                'Actual completed source review: '+role)\n    accepted_ref=external(plan['accepted16_reference'])\n    require(accepted_ref['commit']=='0cfae1d81c41b0a81ce1be449016ab5534fd2d1c' and\n            accepted_ref['path']=='research/checkpoints/13b-native-v18-production/math_progress26/original16/ACCEPTED_NATIVE16.json' and\n            accepted_ref['sha256']==ACCEPTED_SHA and plan['accepted16_local']['sha256']==ACCEPTED_SHA,\n            'Final immutable accepted16, no historical15 substitution')\n    accepted=document(plan['accepted16_local'])\n    require(accepted.get('schema')=='p196-root-accepted-native16-v1' and\n            accepted.get('root_acceptance')=='PASS_COMPLETE_CAPTURE_SAVED_VALUES_INDEPENDENT_DATA_PEER_AND_ACTUAL_EXIT' and\n            accepted.get('accepted_ordinal')==16 and accepted.get('last_accepted_ordinal')==16 and\n            accepted.get('next_fresh_ordinal')==17 and\n            accepted.get('physical_totals')=={'0':130109,'2':128223} and\n            accepted.get('result_status')=='UNKNOWN' and accepted.get('candidate') is False and\n            accepted.get('next_activation_authorized_now') is False,\n            'Exact accepted16 values with no new physical authorization')\n    output=accepted['complete_evidence']['actual_output_bindings']\n    require(set(output)=={'checkpoint','full','cursor','result','candidate'} and\n            output['full']['json_sha256']=='36d51eef33f7b836dd191de3653a04b096b112b6d4f1d6143736fd949f9dc9da' and\n            output['candidate']=={'present':False} and\n            request.get('actual_output_bindings')==output, 'Accepted exact typed output contract')\n    require(plan['capture_manifest']['sha256']==CAPTURE_SHA,'Exact complete accepted16 manifest')\n    capture=document(plan['capture_manifest'])\n    require(capture.get('file_count')==EXPECTED_FILES and capture.get('total_bytes')==EXPECTED_BYTES,\n            'Exact5739 accepted16 file inventory')\n    require(capture.get('forbidden_blob_oids')==FORBIDDEN_BLOBS and\n            capture.get('forbidden_tree_oids')==FORBIDDEN_TREES and\n            request.get('external_unknown_tree_lineage')==capture.get('external_unknown_tree_lineage') and\n            isinstance(request.get('external_unknown_tree_lineage'),dict) and\n            request['external_unknown_tree_lineage'].get('request_repeat_forbidden') is True,\n            'Exact original permanent object holds and unknown-OID provenance retained')\n    rows={}\n    for row in capture['files']:\n        name=safe_relative(row['path']).as_posix()\n        require(name not in rows and type(row.get('bytes')) is int and\n                0<=row['bytes']<=MAX_SINGLE and SHA.fullmatch(row.get('sha256','')),\n                'Unique exact bounded original inventory entry')\n        rows[name]={'path':name,'bytes':row['bytes'],'sha256':row['sha256']}\n    require(len(rows)==EXPECTED_FILES and sum(x['bytes'] for x in rows.values())==EXPECTED_BYTES,\n            'Full original manifest counts recomputed')\n    return request,auth_ref,rows,output,self_pin\n\ndef main():\n    resource.setrlimit(resource.RLIMIT_AS,(128*1024*1024,128*1024*1024))\n    require(len(sys.argv)==3 and SHA.fullmatch(sys.argv[2]),'Exact plan path and SHA256 arguments')\n    plan_path=regular(sys.argv[1])\n    require(plan_path.stat().st_size<=8*1024*1024,'Bounded complete plan')\n    plan_raw=plan_path.read_bytes()\n    require(sha(plan_raw)==sys.argv[2],'Externally supplied exact plan hash')\n    plan=unique_json(plan_raw)\n    require(not os.path.lexists(CONTROL),'Create-only control; prior attempt forbids repetition')\n    request,auth_ref,expected,output,self_pin=validated_request(plan)\n    before_host=host_identity();before_root=directory_identity(ROOT)\n    require(CONTROL.parent.is_dir() and CONTROL.parent.resolve()==CONTROL.parent,\n            'Existing separate data-control parent')\n    free=os.statvfs(CONTROL.parent)\n    require(free.f_bavail*free.f_frsize>=16*1024*1024,'Small receipt-only disk reserve')\n    new17_absences()\n    mkdir_new(CONTROL)\n    try:\n        save_new(CONTROL/'PLAN.json',plan_raw)\n        save_new(CONTROL/'REQUEST.json',pinned(plan['request']).read_bytes())\n        save_new(CONTROL/'VALIDATOR_SOURCE.py',regular(__file__).read_bytes())\n        save_new(CONTROL/'START.json',canonical({'schema':'p196-local17-data-validation-start-v1',\n            'time_ns':str(time.time_ns()),'plan_sha256':sha(plan_raw),'source_sha256':self_pin['sha256'],\n            'host_identity':before_host,'capture_directory_identity':before_root,\n            'physical_execution_authorized':False,'automatic_retry':False}))\n        seen=set();total=0;stats={};journal_hash=hashlib.sha256()\n        journal=CONTROL/'FILE_READBACKS.jsonl'\n        fd=os.open(journal,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)\n        with os.fdopen(fd,'wb') as log:\n            for parent,dirs,files in os.walk(ROOT,followlinks=False):\n                dirs.sort();files.sort()\n                for name in dirs:\n                    q=pathlib.Path(parent)/name\n                    require(q.is_dir() and not q.is_symlink(),'No capture directory link')\n                for name in files:\n                    q=regular(pathlib.Path(parent)/name);rel=q.relative_to(ROOT).as_posix()\n                    require(rel in expected and rel not in seen,'No extra or duplicate captured path: '+rel)\n                    before=q.stat()\n                    actual={'path':rel,'bytes':before.st_size,'sha256':file_sha(q)}\n                    after=q.stat()\n                    ident=(before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)\n                    require(ident==(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),\n                            'File changed during exact read: '+rel)\n                    require(actual==expected[rel],'Exact accepted16 file bytes: '+rel)\n                    seen.add(rel);total+=before.st_size;stats[rel]=ident\n                    raw=canonical(actual);log.write(raw);journal_hash.update(raw)\n            log.flush();os.fsync(log.fileno())\n        sync_dir(CONTROL)\n        require(seen==set(expected) and len(seen)==EXPECTED_FILES and total==EXPECTED_BYTES,\n                'Every original16 file present with no extras')\n        final_seen=set()\n        for parent,dirs,files in os.walk(ROOT,followlinks=False):\n            for name in dirs:\n                q=pathlib.Path(parent)/name\n                require(q.is_dir() and not q.is_symlink(),'No late directory symlink')\n            for name in files:\n                q=regular(pathlib.Path(parent)/name);rel=q.relative_to(ROOT).as_posix()\n                require(rel in stats and rel not in final_seen,'No late extra or duplicate file: '+rel)\n                final_seen.add(rel);st=q.stat();ident=stats[rel]\n                require(ident==(st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns),\n                        'No capture mutation after read: '+rel)\n        require(final_seen==seen,'No late missing or extra capture path')\n        require(host_identity()==before_host and directory_identity(ROOT)==before_root,\n                'Same actual host and capture-root identity throughout validation')\n        new17_absences()\n        receipt={'schema':'p196-local17-completed-current-data-validation-v1',\n            'status':'COMPLETE_EXACT_ACCEPTED16_CURRENT_DATA_VALIDATION_NO_ACTIVATION',\n            'source_sha256':self_pin['sha256'],'plan_sha256':sha(plan_raw),\n            'request_sha256':plan['request']['sha256'],'authority_reference':auth_ref,\n            'accepted16_reference':plan['accepted16_reference'],'capture_manifest':plan['capture_manifest'],\n            'capture_root':str(ROOT),'data_control':str(CONTROL),\n            'host_identity':before_host,'capture_directory_identity':before_root,\n            'data_control_directory_identity':directory_identity(CONTROL),\n            'validated_files':len(seen),'validated_bytes':total,'all5739_original_paths_and_hashes_verified':True,\n            'actual_output_bindings':output,'file_readback_journal':pin(journal),\n            'file_readback_journal_sha256':journal_hash.hexdigest(),\n            'capture_writes':0,'source_evaluations':0,'model_instances':0,'native_claims':0,\n            'archive_opens':0,'original_endpoint_calls':0,'network_requests':0,'restore_invocations':0,\n            'fresh17_invoked':False,'physical_execution_authorized':False,'automatic_retry':False}\n        body=canonical(receipt);save_new(CONTROL/'VALIDATION_RECEIPT.json',body)\n        sys.stdout.buffer.write(body);sys.stdout.buffer.flush()\n    except BaseException as e:\n        failure={'schema':'p196-local17-data-validation-failure-v1','status':'STOP_NO_RETRY',\n                 'exception_type':type(e).__name__,'message':str(e),\n                 'source_sha256':self_pin['sha256'],'plan_sha256':sha(plan_raw),\n                 'fresh17_invoked':False,'native_claims':0,'capture_writes':0}\n        if not os.path.lexists(CONTROL/'FAILURE.json'):\n            save_new(CONTROL/'FAILURE.json',canonical(failure))\n        raise\n\nif __name__=='__main__':\n    main()\n"
+  },
+  "request_template": {
+    "schema": "p196-local17-current-data-validation-request-v1",
+    "status": "INERT_REQUEST_TEMPLATE_PENDING_FRESH_HOST_AND_ROOT_BINDING",
+    "source": {
+      "path": "/workspace/scratch/13b237540e65/p196_publication_library_recovery/native17_continuation01/source/validate_current_native16.py",
+      "bytes": 18153,
+      "sha256": "43681d1f54e9fe2bf38805693bdbfba1ad55c19df8809ed0124845817c7cb4f0"
+    },
+    "capture_root": "/home/runner/work/_temp/p196_hosted_v18_production01",
+    "data_control": "/home/runner/work/_temp/p196_local_fresh17_data_validation01",
+    "host_identity": null,
+    "capture_directory_identity": null,
+    "accepted16_reference": {
+      "repository": "taco-jpg/p196-algorithm",
+      "commit": "0cfae1d81c41b0a81ce1be449016ab5534fd2d1c",
+      "path": "research/checkpoints/13b-native-v18-production/math_progress26/original16/ACCEPTED_NATIVE16.json",
+      "bytes": 410143,
+      "sha256": "d9721db7764f91880d0507e6c4a0a3ad7f0e5d11729ec944ce65c6a9c47c7388"
+    },
+    "capture_manifest": {
+      "path": "/home/runner/work/_temp/p196_local_fresh16_runtime01/run/CAPTURE_FINAL.json",
+      "bytes": 1026824,
+      "sha256": "55e9b3961b45b313682bdaa28b131cf931707aacfd1dd09097990ff3e4638551"
+    },
+    "actual_output_bindings": {
+      "checkpoint": {
+        "present": true,
+        "json_sha256": "42000195ebf096c12bad8242178aa21f1d2e85318322f517d9653af762106ea0",
+        "lossless_sha256": "db3445692515e5b77958b47a75925d02c1c5dfe55d8fc31cc3451c3b6d0f162f"
+      },
+      "full": {
+        "present": true,
+        "json_sha256": "36d51eef33f7b836dd191de3653a04b096b112b6d4f1d6143736fd949f9dc9da",
+        "lossless_sha256": "5dab0c4c2278641117ec89591a9ab71ccd802ef0d30cb33aad594d087a01cf53"
+      },
+      "cursor": {
+        "present": true,
+        "json_sha256": "8c2def0b19b6c27de46d95947d4d14c08b316a962697f11ee0d9ba43f3aec302",
+        "lossless_sha256": "749a9e0c8acc31fdf0ae57573c57d06a9f5ad947548dc779281f83d3b25bdb10"
+      },
+      "result": {
+        "present": true,
+        "json_sha256": "1e89400f51b1ee4479e2265f3c49e786799e47c06495ac8bd632a85393dfbcd5",
+        "lossless_sha256": "c4ee401b641d8320fcc034a3d3cee4d29233053880440c04312e4a775dd7d369"
+      },
+      "candidate": {
+        "present": false
+      }
+    },
+    "forbidden_blob_oids": [
+      "2b4fdfb7a0d6437f8db24b16021dcafcfb93d525",
+      "2fe22bc651962989a8061f919841aeea8764714f",
+      "44d6757cea4e5d99cae0bf18ff8d6d3619b16704",
+      "4fe300d499801f4154146c8e0cccf7ec20e57ec5",
+      "7b48d3cade5bb9cdb05a9fb0bf1425ba7c55d7d1",
+      "804ecdfeacf1b7e637a1374f886d679ba4ec557f",
+      "cf05868e84198f8665bb18a5f516973aa2121cd1"
+    ],
+    "forbidden_tree_oids": [
+      "6a45f12e6cea4490fafa691a6858ff6cd6bb6ca6",
+      "baf78fce225fccf7f45282897f5bacd32c206ac7",
+      "d7142320ef401366e76effcbac87e31590afe615",
+      "f6a131569798cb31d5c233c9de85fff491a19889"
+    ],
+    "unknown_oid_lineage_preserved": true,
+    "external_unknown_tree_lineage": {
+      "repository": "taco-jpg/p196-algorithm",
+      "commit": "37eba742a594784700e5017a69215b72fe36317d",
+      "path": "research/checkpoints/13b-publication-queue/runtime_boundary02/RUNTIME_INTERRUPTION.record",
+      "sha256": "c245d92a3db674ce6c35ddbc05bc76b858ceecdd065e8d7f4efee6fd6bd036e1",
+      "bytes": 1842,
+      "returned_oid": null,
+      "request_repeat_forbidden": true,
+      "scope": "Separate publisher mutation; identity unavailable and never invented"
+    },
+    "physical_execution_authorized": false,
+    "maximum_new_ordinals": 0
+  },
+  "plan_template": {
+    "schema": "p196-local17-current-data-validation-plan-v1",
+    "status": "INERT_PLAN_TEMPLATE_UNBOUND",
+    "source": {
+      "path": "/workspace/scratch/13b237540e65/p196_publication_library_recovery/native17_continuation01/source/validate_current_native16.py",
+      "bytes": 18153,
+      "sha256": "43681d1f54e9fe2bf38805693bdbfba1ad55c19df8809ed0124845817c7cb4f0"
+    },
+    "request": null,
+    "authority": null,
+    "capture_root": "/home/runner/work/_temp/p196_hosted_v18_production01",
+    "data_control": "/home/runner/work/_temp/p196_local_fresh17_data_validation01",
+    "accepted16_reference": {
+      "repository": "taco-jpg/p196-algorithm",
+      "commit": "0cfae1d81c41b0a81ce1be449016ab5534fd2d1c",
+      "path": "research/checkpoints/13b-native-v18-production/math_progress26/original16/ACCEPTED_NATIVE16.json",
+      "bytes": 410143,
+      "sha256": "d9721db7764f91880d0507e6c4a0a3ad7f0e5d11729ec944ce65c6a9c47c7388"
+    },
+    "accepted16_local": {
+      "path": "/workspace/scratch/13b237540e65/root_recovery_20261223/runtime_replacement07/native16_root_acceptance01/ACCEPTED_NATIVE16.json",
+      "bytes": 410143,
+      "sha256": "d9721db7764f91880d0507e6c4a0a3ad7f0e5d11729ec944ce65c6a9c47c7388"
+    },
+    "capture_manifest": {
+      "path": "/home/runner/work/_temp/p196_local_fresh16_runtime01/run/CAPTURE_FINAL.json",
+      "bytes": 1026824,
+      "sha256": "55e9b3961b45b313682bdaa28b131cf931707aacfd1dd09097990ff3e4638551"
+    },
+    "physical_execution_authorized": false,
+    "maximum_new_ordinals": 0
+  },
+  "launcher_successor_delta_plan": {
+    "schema": "p196-local17-launcher-successor-delta-plan-v1",
+    "status": "FULL_ORIGINAL_LAUNCHER_READBACK_REQUIRED_BEFORE_SOURCE_EDIT",
+    "template_source": {
+      "path": "/workspace/scratch/13b237540e65/audit_prior_native16_local_launcher01/packet/local_fresh16_once.py",
+      "bytes": 41819,
+      "sha256": "7337ef9823a102188184fa9b7bebaa948b9e52442c85e7015a4d1f0754a73b78"
+    },
+    "template_configuration_sha256": "de5c745c44ea6a68a0bea4ec68fd9ad20cde6bad8d0fc956c8a42b859cb2b6aa",
+    "accepted_predecessor": {
+      "repository": "taco-jpg/p196-algorithm",
+      "commit": "0cfae1d81c41b0a81ce1be449016ab5534fd2d1c",
+      "path": "research/checkpoints/13b-native-v18-production/math_progress26/original16/ACCEPTED_NATIVE16.json",
+      "bytes": 410143,
+      "sha256": "d9721db7764f91880d0507e6c4a0a3ad7f0e5d11729ec944ce65c6a9c47c7388"
+    },
+    "fresh_ordinal": 17,
+    "new_control": "/home/runner/work/_temp/p196_local_fresh17_runtime01",
+    "source_changes": [
+      "Change ordinal/control/stage schema labels16 to17 and predecessor15 to16 using explicit reviewed groups.",
+      "Read final accepted16 schema from last_accepted_ordinal/next_fresh_ordinal; exact typed outputs are complete_evidence.actual_output_bindings.",
+      "Change predecessor capture count5512/680282564 to5739/707239361, leaving1GiB/8192/128MiB capture controls unchanged.",
+      "Replace only the old separately-completed-restoration contract with separately-completed exact accepted16 current-data validation. Do not perform restoration in the launcher.",
+      "Preserve exact physical command path, source/predicate bodies, once-only permanent claim checks, journal and preservation functions, deadline/resource gates.",
+      "Use actual bare16 intent, exact boundary000016 config/stdout and actual collected16 exit as predecessor pins. Collected16 exit must have its own immutable locator before a concrete17 intent is authorized.",
+      "New frontier is exact full JSON36d51eef33f7b836dd191de3653a04b096b112b6d4f1d6143736fd949f9dc9da; new ordinal claim17, no reuse of16 claims."
+    ],
+    "unchanged_runtime_sources": {
+      "launcher": {
+        "path": "/workspace/scratch/13b237540e65/audit_prior_native16_local_launcher01/packet/local_fresh16_once.py",
+        "bytes": 41819,
+        "sha256": "7337ef9823a102188184fa9b7bebaa948b9e52442c85e7015a4d1f0754a73b78"
+      },
+      "restorer": {
+        "path": "/workspace/scratch/13b237540e65/audit_prior_native16_local_source01/restore_local_original15.py",
+        "bytes": 29562,
+        "sha256": "fcb465d99dc87c6030666884ad15137e76c4e418a20df0770a8915c3975e11eb"
+      },
+      "adapter": {
+        "path": "/workspace/scratch/13b237540e65/audit_prior_native16_local_source01/unchanged_runtime/native_adapter_sequential_keys.cjs",
+        "bytes": 18885,
+        "sha256": "a327c388790d8dd07dd18001043b958b30ec58af15b76f0590b4e633abdf2030"
+      },
+      "budget_executor": {
+        "path": "/workspace/scratch/13b237540e65/audit_prior_native16_local_source01/unchanged_runtime/v18_production_batch_once.cjs",
+        "bytes": 34859,
+        "sha256": "f63561facbce23b998cd4fae90f6e03ecbfba79aa1d230f7921c9ddf8c8727e1"
+      },
+      "boundary_helper": {
+        "path": "/workspace/scratch/13b237540e65/audit_prior_native16_local_source01/unchanged_runtime/serial_boundary.cjs",
+        "bytes": 25564,
+        "sha256": "3809cb64e20e357e7dec12dd5fb8f19fac3bce29284752f3782570a830a946c4"
+      }
+    },
+    "unchanged_node": {
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "version": "v24.24.0",
+      "bytes": 129068136,
+      "sha256": "564f3d4289b0ce68b048c6ec3555e7b37154ff4419409c7f1319ab211609d9cd",
+      "qualification": "Exact current local executable identity. The version matches the original run; byte identity to the hosted executable is not claimed."
+    },
+    "unchanged_python": {
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+      "bytes": 13363368,
+      "sha256": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796"
+    },
+    "unchanged_scientific_budget": {
+      "milliseconds": 300000,
+      "max_decisions": 10000
+    },
+    "forbidden_blob_oids": [
+      "2b4fdfb7a0d6437f8db24b16021dcafcfb93d525",
+      "2fe22bc651962989a8061f919841aeea8764714f",
+      "44d6757cea4e5d99cae0bf18ff8d6d3619b16704",
+      "4fe300d499801f4154146c8e0cccf7ec20e57ec5",
+      "7b48d3cade5bb9cdb05a9fb0bf1425ba7c55d7d1",
+      "804ecdfeacf1b7e637a1374f886d679ba4ec557f",
+      "cf05868e84198f8665bb18a5f516973aa2121cd1"
+    ],
+    "forbidden_tree_oids": [
+      "6a45f12e6cea4490fafa691a6858ff6cd6bb6ca6",
+      "baf78fce225fccf7f45282897f5bacd32c206ac7",
+      "d7142320ef401366e76effcbac87e31590afe615",
+      "f6a131569798cb31d5c233c9de85fff491a19889"
+    ],
+    "external_unknown_tree_lineage": {
+      "repository": "taco-jpg/p196-algorithm",
+      "commit": "37eba742a594784700e5017a69215b72fe36317d",
+      "path": "research/checkpoints/13b-publication-queue/runtime_boundary02/RUNTIME_INTERRUPTION.record",
+      "sha256": "c245d92a3db674ce6c35ddbc05bc76b858ceecdd065e8d7f4efee6fd6bd036e1",
+      "bytes": 1842,
+      "returned_oid": null,
+      "request_repeat_forbidden": true,
+      "scope": "Separate publisher mutation; identity unavailable and never invented"
+    },
+    "source_reconstruction_forbidden": true,
+    "source_evaluation": 0,
+    "claims_created": 0,
+    "physical_dispatches": 0
+  },
+  "inherited_helpers": {
+    "template_source_sha256": "7337ef9823a102188184fa9b7bebaa948b9e52442c85e7015a4d1f0754a73b78",
+    "count": 14,
+    "exact_saved_bodies": [
+      {
+        "name": "require",
+        "bytes": 77,
+        "sha256": "579db6d84701eb53fead424145339b360e7baf729670ec5d9602ea7c80d07e9c",
+        "text": "def require(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n"
+      },
+      {
+        "name": "canonical",
+        "bytes": 123,
+        "sha256": "117f5b6dc53f15c91da20b68bc73c46f4abdabb2fafd6dc248d852c66ac52e49",
+        "text": "def canonical(obj):\n    return (json.dumps(obj, separators=(',', ':'), ensure_ascii=False, allow_nan=False)+'\\n').encode()\n"
+      },
+      {
+        "name": "sha",
+        "bytes": 57,
+        "sha256": "2f1541faf4c4ebe2f74c17d4b666982327a0f1e144708a531c92f08669705d57",
+        "text": "def sha(raw):\n    return hashlib.sha256(raw).hexdigest()\n"
+      },
+      {
+        "name": "file_sha",
+        "bytes": 196,
+        "sha256": "a012fabe24cdb20ca5d48396f4ee967526a42da17bb5c24a2ba1c46a69d0e51d",
+        "text": "def file_sha(path):\n    h = hashlib.sha256()\n    with pathlib.Path(path).open('rb') as f:\n        for part in iter(lambda: f.read(65536), b''):\n            h.update(part)\n    return h.hexdigest()\n"
+      },
+      {
+        "name": "sync_dir",
+        "bytes": 120,
+        "sha256": "dfe08d382c9333aaad04a49952fc5c454819f9e89f66d8b129642f91615c3aa2",
+        "text": "def sync_dir(path):\n    fd = os.open(path, os.O_RDONLY)\n    try:\n        os.fsync(fd)\n    finally:\n        os.close(fd)\n"
+      },
+      {
+        "name": "regular",
+        "bytes": 287,
+        "sha256": "05898a500ed13e9a6527df042361cea6652595c5c8cc75b9c0008caa9a0f8076",
+        "text": "def regular(path):\n    path = pathlib.Path(path)\n    require(path.is_absolute() and path.resolve(strict=True) == path, 'Exact absolute nonsymlink path')\n    st = path.lstat()\n    require(stat.S_ISREG(st.st_mode) and not stat.S_ISLNK(st.st_mode), 'Regular file required')\n    return path\n"
+      },
+      {
+        "name": "unique_json",
+        "bytes": 339,
+        "sha256": "c1d165411e78af9c9beac7444a90f727ba21c8e8449f95a10534d668857e4f6a",
+        "text": "def unique_json(raw):\n    def pairs(items):\n        out = {}\n        for k, v in items:\n            require(k not in out, 'Duplicate JSON key')\n            out[k] = v\n        return out\n    return json.loads(raw.decode('utf-8'), object_pairs_hook=pairs,\n                      parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)))\n"
+      },
+      {
+        "name": "pin",
+        "bytes": 124,
+        "sha256": "66234aeec06701cd3bc2177c3e7ad7c2bc42a6b48f7c5e33c767380a1980104a",
+        "text": "def pin(path):\n    path = regular(path)\n    return {'path':str(path), 'bytes':path.stat().st_size, 'sha256':file_sha(path)}\n"
+      },
+      {
+        "name": "pinned",
+        "bytes": 385,
+        "sha256": "e653ac83f211efef5487183ec03e003f0d596d4b5724ceee10eb406504569ccd",
+        "text": "def pinned(spec, maximum=MAX_SINGLE):\n    require(isinstance(spec, dict) and SHA.fullmatch(spec.get('sha256', '')), 'Exact local pin')\n    path = regular(spec['path'])\n    require(type(spec.get('bytes')) is int and 0 <= spec['bytes'] <= maximum and\n            path.stat().st_size == spec['bytes'] and file_sha(path) == spec['sha256'], 'Pinned complete file identity')\n    return path\n"
+      },
+      {
+        "name": "document",
+        "bytes": 83,
+        "sha256": "33f7f41d9483c1b529ed026103a9e64da0ce2007ce62d6223f25e56b91535817",
+        "text": "def document(spec):\n    return unique_json(pinned(spec, 8*1024*1024).read_bytes())\n"
+      },
+      {
+        "name": "external",
+        "bytes": 421,
+        "sha256": "ba0cef2c66d211f21a941561b74e97cfaa12ca1e51427c85022c56368b2e855a",
+        "text": "def external(ref):\n    require(isinstance(ref, dict) and ref.get('repository') == REPO and\n            OID.fullmatch(ref.get('commit', '')) and SHA.fullmatch(ref.get('sha256', '')) and\n            isinstance(ref.get('path'), str) and ref['path'].startswith('research/checkpoints/') and\n            all(p not in ('', '.', '..') for p in ref['path'].split('/')), 'Top-level immutable commit/path reference')\n    return ref\n"
+      },
+      {
+        "name": "reference_bundle",
+        "bytes": 372,
+        "sha256": "6ab252b9fa68198c8ea58a51c315cc4914f77719cb50380bb72a00294b305ab4",
+        "text": "def reference_bundle(bundle):\n    require(isinstance(bundle, dict), 'Bound external reference and exact local body')\n    ref = external(bundle['reference'])\n    require(bundle['local']['sha256'] == ref['sha256'] and\n            ('bytes' not in ref or bundle['local']['bytes'] == ref['bytes']), 'External/local identity equality')\n    return ref, document(bundle['local'])\n"
+      },
+      {
+        "name": "mkdir_new",
+        "bytes": 172,
+        "sha256": "0696f580194f715bedbc936dfc76152e68732cfb9f434e244912e039c83d331c",
+        "text": "def mkdir_new(path):\n    require(not os.path.lexists(path), 'Create-only directory; prior attempt forbids repetition')\n    path.mkdir(mode=0o700)\n    sync_dir(path.parent)\n"
+      },
+      {
+        "name": "save_new",
+        "bytes": 554,
+        "sha256": "2bb94baeb7584c60afe4f5bddc5329a2b466a788a2088e5d48bfe025a114478c",
+        "text": "def save_new(path, raw):\n    require(isinstance(raw, bytes) and len(raw) <= MAX_SINGLE, 'Bounded exact bytes')\n    require(path.parent.is_dir() and path.parent.resolve() == path.parent, 'Existing exact parent')\n    fd = os.open(path, os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW, 0o600)\n    try:\n        with os.fdopen(fd, 'wb', closefd=False) as f:\n            f.write(raw); f.flush(); os.fsync(fd)\n    finally:\n        os.close(fd)\n    sync_dir(path.parent)\n    require(path.read_bytes() == raw, 'Durable on-disk byte readback')\n    return pin(path)\n"
+      }
+    ]
+  },
+  "prior_uninvoked_drafts": [
+    {
+      "status": "INERT_SOURCE_DRAFT_NOT_PARSED_NOT_EXECUTED_NOT_INDEPENDENTLY_REVIEWED",
+      "bytes": 17122,
+      "sha256": "0ee6c54af2765167138c021d400e11a37aec8c12d96e7fa6e922530c7330f277",
+      "source": "#!/usr/bin/env python3\n\"\"\"Inert data-only validation of the exact accepted16 capture for a fresh17 plan.\nNo archive, network, subprocess, stored-source evaluation, claim or native entry point.\nAn exact independently reviewed root authorization is required before any invocation.\n\"\"\"\nimport hashlib, json, os, pathlib, re, resource, stat, sys, time\n\nROOT = pathlib.Path('/home/runner/work/_temp/p196_hosted_v18_production01')\nCONTROL = pathlib.Path('/home/runner/work/_temp/p196_local_fresh17_data_validation01')\nREPO = 'taco-jpg/p196-algorithm'\nSHA = re.compile(r'^[a-f0-9]{64}$')\nOID = re.compile(r'^[a-f0-9]{40}$')\nMAX_SINGLE = 134217728\nACCEPTED_SHA = 'd9721db7764f91880d0507e6c4a0a3ad7f0e5d11729ec944ce65c6a9c47c7388'\nCAPTURE_SHA = '55e9b3961b45b313682bdaa28b131cf931707aacfd1dd09097990ff3e4638551'\nEXPECTED_FILES, EXPECTED_BYTES = 5739, 707239361\nFORBIDDEN_BLOBS = [\n    '2b4fdfb7a0d6437f8db24b16021dcafcfb93d525',\n    '2fe22bc651962989a8061f919841aeea8764714f',\n    '44d6757cea4e5d99cae0bf18ff8d6d3619b16704',\n    '4fe300d499801f4154146c8e0cccf7ec20e57ec5',\n    '7b48d3cade5bb9cdb05a9fb0bf1425ba7c55d7d1',\n    '804ecdfeacf1b7e637a1374f886d679ba4ec557f',\n    'cf05868e84198f8665bb18a5f516973aa2121cd1',\n]\nFORBIDDEN_TREES = [\n    '6a45f12e6cea4490fafa691a6858ff6cd6bb6ca6',\n    'baf78fce225fccf7f45282897f5bacd32c206ac7',\n    'd7142320ef401366e76effcbac87e31590afe615',\n    'f6a131569798cb31d5c233c9de85fff491a19889',\n]\ndef require(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\ndef canonical(obj):\n    return (json.dumps(obj, separators=(',', ':'), ensure_ascii=False, allow_nan=False)+'\\n').encode()\n\ndef sha(raw):\n    return hashlib.sha256(raw).hexdigest()\n\ndef file_sha(path):\n    h = hashlib.sha256()\n    with pathlib.Path(path).open('rb') as f:\n        for part in iter(lambda: f.read(65536), b''):\n            h.update(part)\n    return h.hexdigest()\n\ndef sync_dir(path):\n    fd = os.open(path, os.O_RDONLY)\n    try:\n        os.fsync(fd)\n    finally:\n        os.close(fd)\n\ndef regular(path):\n    path = pathlib.Path(path)\n    require(path.is_absolute() and path.resolve(strict=True) == path, 'Exact absolute nonsymlink path')\n    st = path.lstat()\n    require(stat.S_ISREG(st.st_mode) and not stat.S_ISLNK(st.st_mode), 'Regular file required')\n    return path\n\ndef unique_json(raw):\n    def pairs(items):\n        out = {}\n        for k, v in items:\n            require(k not in out, 'Duplicate JSON key')\n            out[k] = v\n        return out\n    return json.loads(raw.decode('utf-8'), object_pairs_hook=pairs,\n                      parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)))\n\ndef pin(path):\n    path = regular(path)\n    return {'path':str(path), 'bytes':path.stat().st_size, 'sha256':file_sha(path)}\n\ndef pinned(spec, maximum=MAX_SINGLE):\n    require(isinstance(spec, dict) and SHA.fullmatch(spec.get('sha256', '')), 'Exact local pin')\n    path = regular(spec['path'])\n    require(type(spec.get('bytes')) is int and 0 <= spec['bytes'] <= maximum and\n            path.stat().st_size == spec['bytes'] and file_sha(path) == spec['sha256'], 'Pinned complete file identity')\n    return path\n\ndef document(spec):\n    return unique_json(pinned(spec, 8*1024*1024).read_bytes())\n\ndef external(ref):\n    require(isinstance(ref, dict) and ref.get('repository') == REPO and\n            OID.fullmatch(ref.get('commit', '')) and SHA.fullmatch(ref.get('sha256', '')) and\n            isinstance(ref.get('path'), str) and ref['path'].startswith('research/checkpoints/') and\n            all(p not in ('', '.', '..') for p in ref['path'].split('/')), 'Top-level immutable commit/path reference')\n    return ref\n\ndef reference_bundle(bundle):\n    require(isinstance(bundle, dict), 'Bound external reference and exact local body')\n    ref = external(bundle['reference'])\n    require(bundle['local']['sha256'] == ref['sha256'] and\n            ('bytes' not in ref or bundle['local']['bytes'] == ref['bytes']), 'External/local identity equality')\n    return ref, document(bundle['local'])\n\ndef mkdir_new(path):\n    require(not os.path.lexists(path), 'Create-only directory; prior attempt forbids repetition')\n    path.mkdir(mode=0o700)\n    sync_dir(path.parent)\n\ndef save_new(path, raw):\n    require(isinstance(raw, bytes) and len(raw) <= MAX_SINGLE, 'Bounded exact bytes')\n    require(path.parent.is_dir() and path.parent.resolve() == path.parent, 'Existing exact parent')\n    fd = os.open(path, os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW, 0o600)\n    try:\n        with os.fdopen(fd, 'wb', closefd=False) as f:\n            f.write(raw); f.flush(); os.fsync(fd)\n    finally:\n        os.close(fd)\n    sync_dir(path.parent)\n    require(path.read_bytes() == raw, 'Durable on-disk byte readback')\n    return pin(path)\n\ndef host_identity():\n    return {'hostname':os.uname().nodename,\n            'boot_id':pathlib.Path('/proc/sys/kernel/random/boot_id').read_text().strip()}\n\ndef directory_identity(path):\n    require(path.is_dir() and path.resolve(strict=True)==path and not path.is_symlink(),\n            'Exact existing nonsymlink directory')\n    st=path.stat()\n    return {'path':str(path),'device':st.st_dev,'inode':st.st_ino}\n\ndef safe_relative(name):\n    require(isinstance(name,str) and name and not name.startswith('/') and\n            all(p not in ('','.','..') for p in name.split('/')) and\n            '\\\\' not in name and '\\x00' not in name, 'Exact safe relative path')\n    return pathlib.PurePosixPath(name)\n\ndef new17_absences():\n    require(not os.path.lexists(ROOT/'local_serial/fresh17_01'),\n            'No earlier17 local preparation namespace')\n    require(not os.path.lexists(ROOT.parent/'p196_local_fresh17_runtime01'),\n            'No earlier17 launcher namespace')\n    for suffix in ('claim.json','outcome.json','progress'):\n        require(not os.path.lexists(ROOT/'native_journal/runs'/('v18_production_batch_17.'+suffix)),\n                'No prior17 native claim, result or progress')\n\ndef validated_request(plan):\n    require(plan.get('schema')=='p196-local17-current-data-validation-plan-v1' and\n            plan.get('status')=='ROOT_BOUND_ONE_DATA_VALIDATION_NO_ACTIVATION' and\n            plan.get('capture_root')==str(ROOT) and plan.get('data_control')==str(CONTROL) and\n            plan.get('physical_execution_authorized') is False and\n            plan.get('maximum_new_ordinals')==0, 'Bound data-only plan, never native authority')\n    request=document(plan['request'])\n    self_pin=pin(pathlib.Path(__file__).resolve())\n    require(plan.get('source')==self_pin and request.get('source')==self_pin,\n            'Exact complete source pin')\n    require(request.get('schema')=='p196-local17-current-data-validation-request-v1' and\n            request.get('status')=='ROOT_FROZEN_EXACT_ACCEPTED16_VALIDATION_REQUEST' and\n            request.get('capture_root')==str(ROOT) and request.get('data_control')==str(CONTROL) and\n            request.get('host_identity')==host_identity() and\n            request.get('capture_directory_identity')==directory_identity(ROOT),\n            'Fresh observed actual files and directory generation, not a historical host label')\n    require(request.get('accepted16_reference')==plan.get('accepted16_reference') and\n            request.get('capture_manifest')==plan.get('capture_manifest') and\n            request.get('forbidden_blob_oids')==FORBIDDEN_BLOBS and\n            request.get('forbidden_tree_oids')==FORBIDDEN_TREES and\n            request.get('unknown_oid_lineage_preserved') is True and\n            request.get('physical_execution_authorized') is False and\n            request.get('maximum_new_ordinals')==0, 'Exact predecessor and permanent holds')\n    auth_ref,auth=reference_bundle(plan['authority'])\n    require(auth.get('schema')=='p196-root-local17-data-validation-authorization-v1' and\n            auth.get('status')=='AUTHORIZED_ONE_EXACT_ACCEPTED16_CURRENT_DATA_VALIDATION_NO_ACTIVATION' and\n            auth.get('source_sha256')==self_pin['sha256'] and\n            auth.get('request_sha256')==plan['request']['sha256'] and\n            auth.get('accepted16_reference')==plan['accepted16_reference'] and\n            auth.get('capture_manifest_sha256')==CAPTURE_SHA and\n            auth.get('capture_root')==str(ROOT) and auth.get('data_control')==str(CONTROL) and\n            auth.get('host_identity')==request['host_identity'] and\n            auth.get('capture_directory_identity')==request['capture_directory_identity'] and\n            auth.get('physical_execution_authorized') is False and\n            auth.get('maximum_new_ordinals')==0 and\n            auth.get('maximum_validation_invocations')==1 and\n            auth.get('automatic_retry') is False, 'Distinct exact root data-validation authority')\n    reviews=auth.get('reviews',{})\n    require(set(reviews)=={'independent_source','root_source'},'Both exact source reviews')\n    for role,bundle in reviews.items():\n        _,review=reference_bundle(bundle)\n        require(isinstance(review.get('status'),str) and review['status'].startswith('PASS'),\n                'Actual completed source review: '+role)\n    accepted_ref=external(plan['accepted16_reference'])\n    require(accepted_ref['commit']=='0cfae1d81c41b0a81ce1be449016ab5534fd2d1c' and\n            accepted_ref['path']=='research/checkpoints/13b-native-v18-production/math_progress26/original16/ACCEPTED_NATIVE16.json' and\n            accepted_ref['sha256']==ACCEPTED_SHA and plan['accepted16_local']['sha256']==ACCEPTED_SHA,\n            'Final immutable accepted16, no historical15 substitution')\n    accepted=document(plan['accepted16_local'])\n    require(accepted.get('schema')=='p196-root-accepted-native16-v1' and\n            accepted.get('root_acceptance')=='PASS_COMPLETE_CAPTURE_SAVED_VALUES_INDEPENDENT_DATA_PEER_AND_ACTUAL_EXIT' and\n            accepted.get('accepted_ordinal')==16 and accepted.get('last_accepted_ordinal')==16 and\n            accepted.get('next_fresh_ordinal')==17 and\n            accepted.get('physical_totals')=={'0':130109,'2':128223} and\n            accepted.get('result_status')=='UNKNOWN' and accepted.get('candidate') is False and\n            accepted.get('next_activation_authorized_now') is False,\n            'Exact accepted16 values with no new physical authorization')\n    output=accepted['complete_evidence']['actual_output_bindings']\n    require(set(output)=={'checkpoint','full','cursor','result','candidate'} and\n            output['full']['json_sha256']=='36d51eef33f7b836dd191de3653a04b096b112b6d4f1d6143736fd949f9dc9da' and\n            output['candidate']=={'present':False} and\n            request.get('actual_output_bindings')==output, 'Accepted exact typed output contract')\n    require(plan['capture_manifest']['sha256']==CAPTURE_SHA,'Exact complete accepted16 manifest')\n    capture=document(plan['capture_manifest'])\n    require(capture.get('file_count')==EXPECTED_FILES and capture.get('total_bytes')==EXPECTED_BYTES,\n            'Exact5739 accepted16 file inventory')\n    rows={}\n    for row in capture['files']:\n        name=safe_relative(row['path']).as_posix()\n        require(name not in rows and type(row.get('bytes')) is int and\n                0<=row['bytes']<=MAX_SINGLE and SHA.fullmatch(row.get('sha256','')),\n                'Unique exact bounded original inventory entry')\n        rows[name]={'path':name,'bytes':row['bytes'],'sha256':row['sha256']}\n    require(len(rows)==EXPECTED_FILES and sum(x['bytes'] for x in rows.values())==EXPECTED_BYTES,\n            'Full original manifest counts recomputed')\n    return request,auth_ref,rows,output,self_pin\n\ndef main():\n    resource.setrlimit(resource.RLIMIT_AS,(128*1024*1024,128*1024*1024))\n    require(len(sys.argv)==3 and SHA.fullmatch(sys.argv[2]),'Exact plan path and SHA256 arguments')\n    plan_path=regular(sys.argv[1])\n    require(plan_path.stat().st_size<=8*1024*1024,'Bounded complete plan')\n    plan_raw=plan_path.read_bytes()\n    require(sha(plan_raw)==sys.argv[2],'Externally supplied exact plan hash')\n    plan=unique_json(plan_raw)\n    require(not os.path.lexists(CONTROL),'Create-only control; prior attempt forbids repetition')\n    request,auth_ref,expected,output,self_pin=validated_request(plan)\n    before_host=host_identity();before_root=directory_identity(ROOT)\n    require(CONTROL.parent.is_dir() and CONTROL.parent.resolve()==CONTROL.parent,\n            'Existing separate data-control parent')\n    free=os.statvfs(CONTROL.parent)\n    require(free.f_bavail*free.f_frsize>=16*1024*1024,'Small receipt-only disk reserve')\n    new17_absences()\n    mkdir_new(CONTROL)\n    try:\n        save_new(CONTROL/'PLAN.json',plan_raw)\n        save_new(CONTROL/'REQUEST.json',pinned(plan['request']).read_bytes())\n        save_new(CONTROL/'VALIDATOR_SOURCE.py',regular(__file__).read_bytes())\n        save_new(CONTROL/'START.json',canonical({'schema':'p196-local17-data-validation-start-v1',\n            'time_ns':str(time.time_ns()),'plan_sha256':sha(plan_raw),'source_sha256':self_pin['sha256'],\n            'host_identity':before_host,'capture_directory_identity':before_root,\n            'physical_execution_authorized':False,'automatic_retry':False}))\n        seen=set();total=0;stats={};journal_hash=hashlib.sha256()\n        journal=CONTROL/'FILE_READBACKS.jsonl'\n        fd=os.open(journal,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)\n        with os.fdopen(fd,'wb') as log:\n            for parent,dirs,files in os.walk(ROOT,followlinks=False):\n                dirs.sort();files.sort()\n                for name in dirs:\n                    q=pathlib.Path(parent)/name\n                    require(q.is_dir() and not q.is_symlink(),'No capture directory link')\n                for name in files:\n                    q=regular(pathlib.Path(parent)/name);rel=q.relative_to(ROOT).as_posix()\n                    require(rel in expected and rel not in seen,'No extra or duplicate captured path: '+rel)\n                    before=q.stat()\n                    actual={'path':rel,'bytes':before.st_size,'sha256':file_sha(q)}\n                    after=q.stat()\n                    ident=(before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)\n                    require(ident==(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),\n                            'File changed during exact read: '+rel)\n                    require(actual==expected[rel],'Exact accepted16 file bytes: '+rel)\n                    seen.add(rel);total+=before.st_size;stats[rel]=ident\n                    raw=canonical(actual);log.write(raw);journal_hash.update(raw)\n            log.flush();os.fsync(log.fileno())\n        sync_dir(CONTROL)\n        require(seen==set(expected) and len(seen)==EXPECTED_FILES and total==EXPECTED_BYTES,\n                'Every original16 file present with no extras')\n        for rel,ident in stats.items():\n            st=regular(ROOT/safe_relative(rel)).stat()\n            require(ident==(st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns),\n                    'No capture mutation after read: '+rel)\n        require(host_identity()==before_host and directory_identity(ROOT)==before_root,\n                'Same actual host and capture-root identity throughout validation')\n        new17_absences()\n        receipt={'schema':'p196-local17-completed-current-data-validation-v1',\n            'status':'COMPLETE_EXACT_ACCEPTED16_CURRENT_DATA_VALIDATION_NO_ACTIVATION',\n            'source_sha256':self_pin['sha256'],'plan_sha256':sha(plan_raw),\n            'request_sha256':plan['request']['sha256'],'authority_reference':auth_ref,\n            'accepted16_reference':plan['accepted16_reference'],'capture_manifest':plan['capture_manifest'],\n            'capture_root':str(ROOT),'data_control':str(CONTROL),\n            'host_identity':before_host,'capture_directory_identity':before_root,\n            'data_control_directory_identity':directory_identity(CONTROL),\n            'validated_files':len(seen),'validated_bytes':total,'all5739_original_paths_and_hashes_verified':True,\n            'actual_output_bindings':output,'file_readback_journal':pin(journal),\n            'file_readback_journal_sha256':journal_hash.hexdigest(),\n            'capture_writes':0,'source_evaluations':0,'model_instances':0,'native_claims':0,\n            'archive_opens':0,'original_endpoint_calls':0,'network_requests':0,'restore_invocations':0,\n            'fresh17_invoked':False,'physical_execution_authorized':False,'automatic_retry':False}\n        body=canonical(receipt);save_new(CONTROL/'VALIDATION_RECEIPT.json',body)\n        sys.stdout.buffer.write(body);sys.stdout.buffer.flush()\n    except BaseException as e:\n        failure={'schema':'p196-local17-data-validation-failure-v1','status':'STOP_NO_RETRY',\n                 'exception_type':type(e).__name__,'message':str(e),\n                 'source_sha256':self_pin['sha256'],'plan_sha256':sha(plan_raw),\n                 'fresh17_invoked':False,'native_claims':0,'capture_writes':0}\n        if not os.path.lexists(CONTROL/'FAILURE.json'):\n            save_new(CONTROL/'FAILURE.json',canonical(failure))\n        raise\n\nif __name__=='__main__':\n    main()\n",
+      "local_file_written": false,
+      "source_invocations": 0
+    },
+    {
+      "status": "INERT_SOURCE_DRAFT_NOT_PARSED_NOT_EXECUTED_NOT_INDEPENDENTLY_REVIEWED",
+      "bytes": 17649,
+      "sha256": "a0ab95f2f9dce4a57621cb6d20662b6c0297ad312a91eb5d2e6eaf5c662a6f7e",
+      "source": "#!/usr/bin/env python3\n\"\"\"Inert data-only validation of the exact accepted16 capture for a fresh17 plan.\nNo archive, network, subprocess, stored-source evaluation, claim or native entry point.\nAn exact independently reviewed root authorization is required before any invocation.\n\"\"\"\nimport hashlib, json, os, pathlib, re, resource, stat, sys, time\n\nROOT = pathlib.Path('/home/runner/work/_temp/p196_hosted_v18_production01')\nCONTROL = pathlib.Path('/home/runner/work/_temp/p196_local_fresh17_data_validation01')\nREPO = 'taco-jpg/p196-algorithm'\nSHA = re.compile(r'^[a-f0-9]{64}$')\nOID = re.compile(r'^[a-f0-9]{40}$')\nMAX_SINGLE = 134217728\nACCEPTED_SHA = 'd9721db7764f91880d0507e6c4a0a3ad7f0e5d11729ec944ce65c6a9c47c7388'\nCAPTURE_SHA = '55e9b3961b45b313682bdaa28b131cf931707aacfd1dd09097990ff3e4638551'\nEXPECTED_FILES, EXPECTED_BYTES = 5739, 707239361\nFORBIDDEN_BLOBS = [\n    '2b4fdfb7a0d6437f8db24b16021dcafcfb93d525',\n    '2fe22bc651962989a8061f919841aeea8764714f',\n    '44d6757cea4e5d99cae0bf18ff8d6d3619b16704',\n    '4fe300d499801f4154146c8e0cccf7ec20e57ec5',\n    '7b48d3cade5bb9cdb05a9fb0bf1425ba7c55d7d1',\n    '804ecdfeacf1b7e637a1374f886d679ba4ec557f',\n    'cf05868e84198f8665bb18a5f516973aa2121cd1',\n]\nFORBIDDEN_TREES = [\n    '6a45f12e6cea4490fafa691a6858ff6cd6bb6ca6',\n    'baf78fce225fccf7f45282897f5bacd32c206ac7',\n    'd7142320ef401366e76effcbac87e31590afe615',\n    'f6a131569798cb31d5c233c9de85fff491a19889',\n]\ndef require(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\ndef canonical(obj):\n    return (json.dumps(obj, separators=(',', ':'), ensure_ascii=False, allow_nan=False)+'\\n').encode()\n\ndef sha(raw):\n    return hashlib.sha256(raw).hexdigest()\n\ndef file_sha(path):\n    h = hashlib.sha256()\n    with pathlib.Path(path).open('rb') as f:\n        for part in iter(lambda: f.read(65536), b''):\n            h.update(part)\n    return h.hexdigest()\n\ndef sync_dir(path):\n    fd = os.open(path, os.O_RDONLY)\n    try:\n        os.fsync(fd)\n    finally:\n        os.close(fd)\n\ndef regular(path):\n    path = pathlib.Path(path)\n    require(path.is_absolute() and path.resolve(strict=True) == path, 'Exact absolute nonsymlink path')\n    st = path.lstat()\n    require(stat.S_ISREG(st.st_mode) and not stat.S_ISLNK(st.st_mode), 'Regular file required')\n    return path\n\ndef unique_json(raw):\n    def pairs(items):\n        out = {}\n        for k, v in items:\n            require(k not in out, 'Duplicate JSON key')\n            out[k] = v\n        return out\n    return json.loads(raw.decode('utf-8'), object_pairs_hook=pairs,\n                      parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)))\n\ndef pin(path):\n    path = regular(path)\n    return {'path':str(path), 'bytes':path.stat().st_size, 'sha256':file_sha(path)}\n\ndef pinned(spec, maximum=MAX_SINGLE):\n    require(isinstance(spec, dict) and SHA.fullmatch(spec.get('sha256', '')), 'Exact local pin')\n    path = regular(spec['path'])\n    require(type(spec.get('bytes')) is int and 0 <= spec['bytes'] <= maximum and\n            path.stat().st_size == spec['bytes'] and file_sha(path) == spec['sha256'], 'Pinned complete file identity')\n    return path\n\ndef document(spec):\n    return unique_json(pinned(spec, 8*1024*1024).read_bytes())\n\ndef external(ref):\n    require(isinstance(ref, dict) and ref.get('repository') == REPO and\n            OID.fullmatch(ref.get('commit', '')) and SHA.fullmatch(ref.get('sha256', '')) and\n            isinstance(ref.get('path'), str) and ref['path'].startswith('research/checkpoints/') and\n            all(p not in ('', '.', '..') for p in ref['path'].split('/')), 'Top-level immutable commit/path reference')\n    return ref\n\ndef reference_bundle(bundle):\n    require(isinstance(bundle, dict), 'Bound external reference and exact local body')\n    ref = external(bundle['reference'])\n    require(bundle['local']['sha256'] == ref['sha256'] and\n            ('bytes' not in ref or bundle['local']['bytes'] == ref['bytes']), 'External/local identity equality')\n    return ref, document(bundle['local'])\n\ndef mkdir_new(path):\n    require(not os.path.lexists(path), 'Create-only directory; prior attempt forbids repetition')\n    path.mkdir(mode=0o700)\n    sync_dir(path.parent)\n\ndef save_new(path, raw):\n    require(isinstance(raw, bytes) and len(raw) <= MAX_SINGLE, 'Bounded exact bytes')\n    require(path.parent.is_dir() and path.parent.resolve() == path.parent, 'Existing exact parent')\n    fd = os.open(path, os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW, 0o600)\n    try:\n        with os.fdopen(fd, 'wb', closefd=False) as f:\n            f.write(raw); f.flush(); os.fsync(fd)\n    finally:\n        os.close(fd)\n    sync_dir(path.parent)\n    require(path.read_bytes() == raw, 'Durable on-disk byte readback')\n    return pin(path)\n\ndef host_identity():\n    return {'hostname':os.uname().nodename,\n            'boot_id':pathlib.Path('/proc/sys/kernel/random/boot_id').read_text().strip()}\n\ndef directory_identity(path):\n    require(path.is_dir() and path.resolve(strict=True)==path and not path.is_symlink(),\n            'Exact existing nonsymlink directory')\n    st=path.stat()\n    return {'path':str(path),'device':st.st_dev,'inode':st.st_ino}\n\ndef safe_relative(name):\n    require(isinstance(name,str) and name and not name.startswith('/') and\n            all(p not in ('','.','..') for p in name.split('/')) and\n            '\\\\' not in name and '\\x00' not in name, 'Exact safe relative path')\n    return pathlib.PurePosixPath(name)\n\ndef new17_absences():\n    require(not os.path.lexists(ROOT/'local_serial/fresh17_01'),\n            'No earlier17 local preparation namespace')\n    require(not os.path.lexists(ROOT.parent/'p196_local_fresh17_runtime01'),\n            'No earlier17 launcher namespace')\n    for suffix in ('claim.json','outcome.json','progress'):\n        require(not os.path.lexists(ROOT/'native_journal/runs'/('v18_production_batch_17.'+suffix)),\n                'No prior17 native claim, result or progress')\n\ndef validated_request(plan):\n    require(plan.get('schema')=='p196-local17-current-data-validation-plan-v1' and\n            plan.get('status')=='ROOT_BOUND_ONE_DATA_VALIDATION_NO_ACTIVATION' and\n            plan.get('capture_root')==str(ROOT) and plan.get('data_control')==str(CONTROL) and\n            plan.get('physical_execution_authorized') is False and\n            plan.get('maximum_new_ordinals')==0, 'Bound data-only plan, never native authority')\n    request=document(plan['request'])\n    self_pin=pin(pathlib.Path(__file__).resolve())\n    require(plan.get('source')==self_pin and request.get('source')==self_pin,\n            'Exact complete source pin')\n    require(request.get('schema')=='p196-local17-current-data-validation-request-v1' and\n            request.get('status')=='ROOT_FROZEN_EXACT_ACCEPTED16_VALIDATION_REQUEST' and\n            request.get('capture_root')==str(ROOT) and request.get('data_control')==str(CONTROL) and\n            request.get('host_identity')==host_identity() and\n            request.get('capture_directory_identity')==directory_identity(ROOT),\n            'Fresh observed actual files and directory generation, not a historical host label')\n    require(request.get('accepted16_reference')==plan.get('accepted16_reference') and\n            request.get('capture_manifest')==plan.get('capture_manifest') and\n            request.get('forbidden_blob_oids')==FORBIDDEN_BLOBS and\n            request.get('forbidden_tree_oids')==FORBIDDEN_TREES and\n            request.get('unknown_oid_lineage_preserved') is True and\n            request.get('physical_execution_authorized') is False and\n            request.get('maximum_new_ordinals')==0, 'Exact predecessor and permanent holds')\n    auth_ref,auth=reference_bundle(plan['authority'])\n    require(auth.get('schema')=='p196-root-local17-data-validation-authorization-v1' and\n            auth.get('status')=='AUTHORIZED_ONE_EXACT_ACCEPTED16_CURRENT_DATA_VALIDATION_NO_ACTIVATION' and\n            auth.get('source_sha256')==self_pin['sha256'] and\n            auth.get('request_sha256')==plan['request']['sha256'] and\n            auth.get('accepted16_reference')==plan['accepted16_reference'] and\n            auth.get('capture_manifest_sha256')==CAPTURE_SHA and\n            auth.get('capture_root')==str(ROOT) and auth.get('data_control')==str(CONTROL) and\n            auth.get('host_identity')==request['host_identity'] and\n            auth.get('capture_directory_identity')==request['capture_directory_identity'] and\n            auth.get('physical_execution_authorized') is False and\n            auth.get('maximum_new_ordinals')==0 and\n            auth.get('maximum_validation_invocations')==1 and\n            auth.get('automatic_retry') is False, 'Distinct exact root data-validation authority')\n    reviews=auth.get('reviews',{})\n    require(set(reviews)=={'independent_source','root_source'},'Both exact source reviews')\n    for role,bundle in reviews.items():\n        _,review=reference_bundle(bundle)\n        require(isinstance(review.get('status'),str) and review['status'].startswith('PASS'),\n                'Actual completed source review: '+role)\n    accepted_ref=external(plan['accepted16_reference'])\n    require(accepted_ref['commit']=='0cfae1d81c41b0a81ce1be449016ab5534fd2d1c' and\n            accepted_ref['path']=='research/checkpoints/13b-native-v18-production/math_progress26/original16/ACCEPTED_NATIVE16.json' and\n            accepted_ref['sha256']==ACCEPTED_SHA and plan['accepted16_local']['sha256']==ACCEPTED_SHA,\n            'Final immutable accepted16, no historical15 substitution')\n    accepted=document(plan['accepted16_local'])\n    require(accepted.get('schema')=='p196-root-accepted-native16-v1' and\n            accepted.get('root_acceptance')=='PASS_COMPLETE_CAPTURE_SAVED_VALUES_INDEPENDENT_DATA_PEER_AND_ACTUAL_EXIT' and\n            accepted.get('accepted_ordinal')==16 and accepted.get('last_accepted_ordinal')==16 and\n            accepted.get('next_fresh_ordinal')==17 and\n            accepted.get('physical_totals')=={'0':130109,'2':128223} and\n            accepted.get('result_status')=='UNKNOWN' and accepted.get('candidate') is False and\n            accepted.get('next_activation_authorized_now') is False,\n            'Exact accepted16 values with no new physical authorization')\n    output=accepted['complete_evidence']['actual_output_bindings']\n    require(set(output)=={'checkpoint','full','cursor','result','candidate'} and\n            output['full']['json_sha256']=='36d51eef33f7b836dd191de3653a04b096b112b6d4f1d6143736fd949f9dc9da' and\n            output['candidate']=={'present':False} and\n            request.get('actual_output_bindings')==output, 'Accepted exact typed output contract')\n    require(plan['capture_manifest']['sha256']==CAPTURE_SHA,'Exact complete accepted16 manifest')\n    capture=document(plan['capture_manifest'])\n    require(capture.get('file_count')==EXPECTED_FILES and capture.get('total_bytes')==EXPECTED_BYTES,\n            'Exact5739 accepted16 file inventory')\n    rows={}\n    for row in capture['files']:\n        name=safe_relative(row['path']).as_posix()\n        require(name not in rows and type(row.get('bytes')) is int and\n                0<=row['bytes']<=MAX_SINGLE and SHA.fullmatch(row.get('sha256','')),\n                'Unique exact bounded original inventory entry')\n        rows[name]={'path':name,'bytes':row['bytes'],'sha256':row['sha256']}\n    require(len(rows)==EXPECTED_FILES and sum(x['bytes'] for x in rows.values())==EXPECTED_BYTES,\n            'Full original manifest counts recomputed')\n    return request,auth_ref,rows,output,self_pin\n\ndef main():\n    resource.setrlimit(resource.RLIMIT_AS,(128*1024*1024,128*1024*1024))\n    require(len(sys.argv)==3 and SHA.fullmatch(sys.argv[2]),'Exact plan path and SHA256 arguments')\n    plan_path=regular(sys.argv[1])\n    require(plan_path.stat().st_size<=8*1024*1024,'Bounded complete plan')\n    plan_raw=plan_path.read_bytes()\n    require(sha(plan_raw)==sys.argv[2],'Externally supplied exact plan hash')\n    plan=unique_json(plan_raw)\n    require(not os.path.lexists(CONTROL),'Create-only control; prior attempt forbids repetition')\n    request,auth_ref,expected,output,self_pin=validated_request(plan)\n    before_host=host_identity();before_root=directory_identity(ROOT)\n    require(CONTROL.parent.is_dir() and CONTROL.parent.resolve()==CONTROL.parent,\n            'Existing separate data-control parent')\n    free=os.statvfs(CONTROL.parent)\n    require(free.f_bavail*free.f_frsize>=16*1024*1024,'Small receipt-only disk reserve')\n    new17_absences()\n    mkdir_new(CONTROL)\n    try:\n        save_new(CONTROL/'PLAN.json',plan_raw)\n        save_new(CONTROL/'REQUEST.json',pinned(plan['request']).read_bytes())\n        save_new(CONTROL/'VALIDATOR_SOURCE.py',regular(__file__).read_bytes())\n        save_new(CONTROL/'START.json',canonical({'schema':'p196-local17-data-validation-start-v1',\n            'time_ns':str(time.time_ns()),'plan_sha256':sha(plan_raw),'source_sha256':self_pin['sha256'],\n            'host_identity':before_host,'capture_directory_identity':before_root,\n            'physical_execution_authorized':False,'automatic_retry':False}))\n        seen=set();total=0;stats={};journal_hash=hashlib.sha256()\n        journal=CONTROL/'FILE_READBACKS.jsonl'\n        fd=os.open(journal,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)\n        with os.fdopen(fd,'wb') as log:\n            for parent,dirs,files in os.walk(ROOT,followlinks=False):\n                dirs.sort();files.sort()\n                for name in dirs:\n                    q=pathlib.Path(parent)/name\n                    require(q.is_dir() and not q.is_symlink(),'No capture directory link')\n                for name in files:\n                    q=regular(pathlib.Path(parent)/name);rel=q.relative_to(ROOT).as_posix()\n                    require(rel in expected and rel not in seen,'No extra or duplicate captured path: '+rel)\n                    before=q.stat()\n                    actual={'path':rel,'bytes':before.st_size,'sha256':file_sha(q)}\n                    after=q.stat()\n                    ident=(before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)\n                    require(ident==(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),\n                            'File changed during exact read: '+rel)\n                    require(actual==expected[rel],'Exact accepted16 file bytes: '+rel)\n                    seen.add(rel);total+=before.st_size;stats[rel]=ident\n                    raw=canonical(actual);log.write(raw);journal_hash.update(raw)\n            log.flush();os.fsync(log.fileno())\n        sync_dir(CONTROL)\n        require(seen==set(expected) and len(seen)==EXPECTED_FILES and total==EXPECTED_BYTES,\n                'Every original16 file present with no extras')\n        final_seen=set()\n        for parent,dirs,files in os.walk(ROOT,followlinks=False):\n            for name in dirs:\n                q=pathlib.Path(parent)/name\n                require(q.is_dir() and not q.is_symlink(),'No late directory symlink')\n            for name in files:\n                q=regular(pathlib.Path(parent)/name);rel=q.relative_to(ROOT).as_posix()\n                require(rel in stats and rel not in final_seen,'No late extra or duplicate file: '+rel)\n                final_seen.add(rel);st=q.stat();ident=stats[rel]\n                require(ident==(st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns),\n                        'No capture mutation after read: '+rel)\n        require(final_seen==seen,'No late missing or extra capture path')\n        require(host_identity()==before_host and directory_identity(ROOT)==before_root,\n                'Same actual host and capture-root identity throughout validation')\n        new17_absences()\n        receipt={'schema':'p196-local17-completed-current-data-validation-v1',\n            'status':'COMPLETE_EXACT_ACCEPTED16_CURRENT_DATA_VALIDATION_NO_ACTIVATION',\n            'source_sha256':self_pin['sha256'],'plan_sha256':sha(plan_raw),\n            'request_sha256':plan['request']['sha256'],'authority_reference':auth_ref,\n            'accepted16_reference':plan['accepted16_reference'],'capture_manifest':plan['capture_manifest'],\n            'capture_root':str(ROOT),'data_control':str(CONTROL),\n            'host_identity':before_host,'capture_directory_identity':before_root,\n            'data_control_directory_identity':directory_identity(CONTROL),\n            'validated_files':len(seen),'validated_bytes':total,'all5739_original_paths_and_hashes_verified':True,\n            'actual_output_bindings':output,'file_readback_journal':pin(journal),\n            'file_readback_journal_sha256':journal_hash.hexdigest(),\n            'capture_writes':0,'source_evaluations':0,'model_instances':0,'native_claims':0,\n            'archive_opens':0,'original_endpoint_calls':0,'network_requests':0,'restore_invocations':0,\n            'fresh17_invoked':False,'physical_execution_authorized':False,'automatic_retry':False}\n        body=canonical(receipt);save_new(CONTROL/'VALIDATION_RECEIPT.json',body)\n        sys.stdout.buffer.write(body);sys.stdout.buffer.flush()\n    except BaseException as e:\n        failure={'schema':'p196-local17-data-validation-failure-v1','status':'STOP_NO_RETRY',\n                 'exception_type':type(e).__name__,'message':str(e),\n                 'source_sha256':self_pin['sha256'],'plan_sha256':sha(plan_raw),\n                 'fresh17_invoked':False,'native_claims':0,'capture_writes':0}\n        if not os.path.lexists(CONTROL/'FAILURE.json'):\n            save_new(CONTROL/'FAILURE.json',canonical(failure))\n        raise\n\nif __name__=='__main__':\n    main()\n",
+      "local_file_written": false,
+      "source_invocations": 0
+    }
+  ],
+  "retained_native16_predecessor_records": [
+    {
+      "path": "local_serial/fresh16_01/EXTERNAL_INTENT.json",
+      "bytes": 26110,
+      "sha256": "637aa377b5bb91c72a4bb4111d3589bff28c5b81a8699133cf8aeff890f87943"
+    },
+    {
+      "path": "local_serial/fresh16_01/batch_000016_run.exit.json",
+      "bytes": 422,
+      "sha256": "caac41be2c3ee9d3b3a499bc94f27a4ebecd5d84e1027ee242c83bd13c8fd99c"
+    },
+    {
+      "path": "local_serial/fresh16_01/boundary_000016.config.json",
+      "bytes": 995,
+      "sha256": "45332b1f9d56d7b2036bbbf76588d84ba1e00513c72bfdd1593f6ae409fb91a3"
+    },
+    {
+      "path": "local_serial/fresh16_01/boundary_000016.stdout",
+      "bytes": 22997,
+      "sha256": "e7147f1eb4cc8e682504c7de6b7c3ff03ab5a8809540b472aced29a118e456a3"
+    }
+  ],
+  "conditions": {
+    "full_original_launcher_bytes_must_be_read_before_any_successor_edit": true,
+    "no_missing_source_reconstruction": true,
+    "python_syntax_parse_pending": true,
+    "independent_source_peer_pending": true,
+    "root_source_peer_pending": true,
+    "fresh_current_host_and_directory_observation_pending": true,
+    "physical_budget_unchanged": {
+      "milliseconds": 300000,
+      "max_decisions": 10000
+    },
+    "live_runtime_guards_unchanged": {
+      "minimum_available_memory": 6442450944,
+      "minimum_free_disk": 3221225472
+    },
+    "request_binding": null,
+    "root_authority": null,
+    "native17_claims_created": 0,
+    "native17_data_validation_invocations": 0,
+    "native17_prepare_invocations": 0,
+    "native17_physical_invocations": 0
+  },
+  "preservation": {
+    "previous_completed_checkpoint": {
+      "schema": "p196-pending-library-checkpoint-cloud-readback-v1",
+      "status": "EXACT_IMMUTABLE_READBACK_AND_OWNED_REF",
+      "repository": "taco-jpg/p196-algorithm",
+      "commit": "4f2bebe5cda3d902eb10f380d75e17af209a931a",
+      "parent": "3521919ea3c6e07bc1463d96d985e48982e3bf36",
+      "tree": "d50f00f0dcc2e2fcf8ceb3341262d21fd887953b",
+      "path": "research/checkpoints/13b-native-v18-production/math_progress26/publication_recovery01/PENDING_FORMAL_AND_NATIVE16_LIBRARY_CHECKPOINT.json",
+      "bytes": 14181,
+      "sha256": "255b01dace8fb10be78798eab0d2e2a2c1e79061f622617c6e2186f52ca171fe",
+      "branch": "refs/heads/staging/13b-original-artifact-intake18-contents-20261223-01",
+      "contents_creations": 1,
+      "main_mutation": false,
+      "workflow_changes": false,
+      "native_or_compiler_invocations": 0,
+      "original_endpoint_calls": 0,
+      "library_upload_repeats": 0
+    },
+    "workspace_status": "offline observed; no file availability or boot change inferred",
+    "local_source_file_created": false,
+    "original_endpoint_requests": 0,
+    "archive_member_passes": 0,
+    "source_or_model_evaluations": 0,
+    "remote_action_scope": "One fresh data-only UTF8 backup path on the existing publisher staging branch. No workflow or main change."
+  }
+}
