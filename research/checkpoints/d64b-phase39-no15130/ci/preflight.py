@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, sys
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 PACKAGE=HERE.parent
-EXPECTED_INPUTS='50ca960de9b8a4f6e30e5e4326c36244ac108244b7ad53ba9d92c1ba82e07c46'
+EXPECTED_INPUTS='608eb896d1478c998f735f259d6ec7e3ccd247ced7c5fbb6b872280bcfb02fa6'
 raw=(HERE/'verification_inputs.json').read_bytes()
 assert hashlib.sha256(raw).hexdigest()==EXPECTED_INPUTS
 m=json.loads(raw)
@@ -33,6 +33,9 @@ assert os.environ['LEAN_NUM_THREADS']==os.environ['KERNEL_REPLAY_JOBS']=='1'
 assert os.environ['KERNEL_REPLAY_BATCH_SIZE']=='1'
 assert not os.environ.get('LEAN4CHECKER'),'The official checker may not be overridden.'
 for path,row in m['tools'].items():check(ROOT/path,row)
+for path,row in m['maintenance_metadata'].items():
+    check(ROOT/path,row)
+    assert git('rev-parse',m['baseline_commit']+':'+path)==m['maintenance_originals'][path]['git_blob']
 for path,row in m['baseline_workflows'].items():check(ROOT/path,row)
 for path,row in m['evidence_files'].items():check(PACKAGE/path,row)
 for path,row in m['control_files'].items():check(PACKAGE/path,row)
@@ -75,6 +78,8 @@ for line in delta:
     status,path=line.split('\t',1)
     if path in allowed_new or path.startswith(package_prefix):
         assert status=='A',(status,path)
+    elif path in m['maintenance_metadata']:
+        assert status=='M',(status,path)
     else:
         assert path in OUTPUTS and status=='M',(status,path)
 actual_lean={line.split('\t',1)[1] for line in delta if line.split('\t',1)[1].startswith('lean/')}
