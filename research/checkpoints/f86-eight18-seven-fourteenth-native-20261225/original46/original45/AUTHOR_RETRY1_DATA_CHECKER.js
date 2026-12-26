@@ -1,0 +1,75 @@
+function checkRetry1Data(I,H,G) {
+  const checks=[];
+  const check=(name,ok,detail=null)=>{checks.push({name,passed:!!ok,detail});if(!ok)throw Error(name);};
+  const bytes=s=>unescape(encodeURIComponent(s));
+  const identity=s=>{const b=bytes(s);return {bytes:b.length,sha256:H(b),git_blob_sha1:G("blob "+b.length+"\0"+b),mode:"100644"};};
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const bmap=Object.fromEntries(I.baselineRows.map(r=>[r.path,r]));
+  const rows={...bmap,...I.reused};
+  for(const [p,s] of Object.entries(I.fresh)) rows[p]={path:p,...identity(s)};
+  check("Original activated baseline has1299 unique rows",I.baselineRows.length===1299&&Object.keys(bmap).length===1299);
+  check("Original total byte count",I.baselineRows.reduce((a,r)=>a+r.bytes,0)===72639584);
+  for(const r of I.baselineRows){
+    check("Baseline regular valid identity "+r.path,r.mode==="100644"&&/^[a-f0-9]{40}$/.test(r.git_blob_sha1)&&/^[a-f0-9]{64}$/.test(r.sha256)&&Number.isSafeInteger(r.bytes)&&r.bytes>=0);
+    const p=I.overwritten.includes(r.path)?"prior/first44/"+r.path:r.path,cur=rows[p];
+    check("Exact retained baseline identity "+r.path,cur&&["bytes","sha256","git_blob_sha1","mode"].every(k=>cur[k]===r[k]),p);
+  }
+  check("Exactly18 original bodies overwritten",I.overwritten.length===18&&new Set(I.overwritten).size===18);
+  for(const p of I.overwritten)check("Full overwritten-original bytes "+p,same(identity(I.priorBodies[p]),Object.fromEntries(Object.entries(bmap[p]).filter(([k])=>k!=="path"))));
+  check("All37 actual directory joins",I.directoryChecks.length===37&&I.directoryChecks.every(r=>r.passed));
+  check("Actual baseline subtree",I.baselineTree==="e44f06f065e3c81db269ff49971b6bbcde3794e4");
+  check("Actual baseline pin file count",Object.keys(I.oldPins.files).length===1298);
+  for(const [p,h] of Object.entries(I.oldPins.files))check("Actual baseline pin "+p,bmap[p]&&bmap[p].sha256===h);
+  const apply=(s,groups,reverse)=>{for(const g of (reverse?[...groups].reverse():groups)){const a=reverse?g.after:g.before,b=reverse?g.before:g.after;check((reverse?"Inverse ":"Forward ")+g.label,s.split(a).length-1===g.count);s=s.split(a).join(b);}return s;};
+  check("One controller group",I.controllerGroups.length===1);
+  check("Complete controller forward",apply(I.oldController,I.controllerGroups,false)===I.fresh["run_gate.py"]);
+  check("Complete controller inverse",apply(I.fresh["run_gate.py"],I.controllerGroups,true)===I.oldController);
+  check("Every function byte preserved",I.oldController.slice(I.oldController.indexOf("def need("))===I.fresh["run_gate.py"].slice(I.fresh["run_gate.py"].indexOf("def need(")));
+  check("Eight workflow groups",I.workflowGroups.length===8);
+  check("Complete workflow forward",apply(I.oldWorkflow,I.workflowGroups,false)===I.fresh["WORKFLOW.yml"]);
+  check("Complete workflow inverse",apply(I.fresh["WORKFLOW.yml"],I.workflowGroups,true)===I.oldWorkflow);
+  const ctrl=I.fresh["run_gate.py"],wf=I.fresh["WORKFLOW.yml"],start=ctrl.indexOf("        def stage("),end=ctrl.indexOf('        need(len(record["targets"])',start),stage=ctrl.slice(start,end);
+  check("Native stage3921 exact",identity(stage).bytes===3921&&identity(stage).sha256==="cf701320973affb53622df91766874e6afdcfec3c8a74501eb03154af646cfa4");
+  check("Full restoration-through-main exact",ctrl.slice(ctrl.indexOf("def bind_restored("))===I.oldController.slice(I.oldController.indexOf("def bind_restored(")));
+  check("Accepted-object verifier propagates failure",ctrl.includes('if result["restored_objects"]["status"] != "passed":\n            result["status"] = "failed"'));
+  check("Source cache is exact reviewed script",I.preseed===I.unitReview.complete_preseed_source&&identity(I.preseed).sha256==="aaf23d626100af993597e98d5c073408a420356eb5eb8cb19b9505f509fb6e34");
+  check("Workflow cache group exact approved unit",same(I.workflowGroups[7].before,I.unitReview.workflow_delta.before)&&same(I.workflowGroups[7].after,I.unitReview.workflow_delta.after));
+  check("Genuine unit status and limited scope",I.unitReview.schema===1&&I.unitReview.status==="PASS_AUTHENTICATED_CACHE_TRANSPORT_UNIT_REVIEW_UNEXECUTED"&&I.unitReview.approval_limits.unit_review_only===true&&I.unitReview.approval_limits.complete_R1_control_gate_approval===false);
+  check("Unit actual failure matches zero-native",I.unitReview.original_failure.run===51902585021&&I.unitReview.original_failure.native_processes_started===0);
+  check("Unit descriptor exact",same(I.unitReview.selected_original_descriptor,I.descriptor));
+  check("Source mode remains null",I.descriptor.original_mode===null);
+  check("Retained source complete byte identity",identity(I.retainedSource).bytes===51474&&identity(I.retainedSource).sha256===I.descriptor.sha256&&identity(I.retainedSource).git_blob_sha1===I.descriptor.git_blob);
+  check("Manifest actual44 records",I.manifest.imports.length===44);
+  check("Exact original source descriptor at42",same(I.manifest.imports[42].source,I.descriptor));
+  check("Operative manifest unchanged",rows["accepted_imports.json"].sha256==="e4c5bdbf5e6524503f98e69bd08d3a8f2ebf604e9a1b857cbac5cde47df10e83");
+  const prior=JSON.parse(I.fresh["BASELINE_PRESERVATION.json"]);
+  check("Complete baseline-preservation rows",prior.rows.length===1299&&prior.overwritten_original_count===18);
+  for(const r of prior.rows)check("Preservation mapping "+r.original_path,rows[r.retained_path]&&["bytes","sha256","git_blob_sha1","mode"].every(k=>rows[r.retained_path][k]===bmap[r.original_path][k]));
+  const requirements=JSON.parse(I.fresh["CONTROL_REVIEW_REQUIREMENTS.json"]);
+  check("Exact eight current code hashes",Object.keys(requirements.approved_code_sha256).length===8&&Object.entries(requirements.approved_code_sha256).every(([p,h])=>rows[p]&&rows[p].sha256===h));
+  check("Exact workflow approval pin",requirements.approved_workflow_sha256===identity(wf).sha256);
+  check("Exact accepted44 handoff pin",requirements.approved_input_handoff_sha256===rows["ACCEPTED44_HANDOFF.json"].sha256);
+  check("Actual scope44/1/1/3",same(requirements.approved_scope,{accepted_inputs:44,new_modules:1,new_endpoints:1,native_stages:3}));
+  check("Actual limits unchanged",same(requirements.approved_limits,I.oldPins.limits));
+  check("Current source and full audit byte identities unchanged",rows[I.oldPins.targets[0].source_file].sha256===I.oldPins.targets[0].source_sha256&&rows[I.oldPins.targets[0].audit_file].sha256===I.oldPins.targets[0].audit_sha256);
+  const projection=JSON.parse(I.fresh["ORIGINAL_BYTE_PROJECTION.json"]);
+  for(const k of ["workflow","source","audit"]){const r=projection[k],x=rows[r.file];check("Current projection "+k,["bytes","sha256","git_blob_sha1","mode"].every(f=>r[f]===x[f]));}
+  check("Claim snapshot unchanged",same(I.claim.task,I.oldClaim.task)&&I.claim.task.fence===1&&I.claim.task.agentNumber===64&&I.claim.task.owner==="bowen"&&I.claim.task.expiresAt-I.claim.task.updatedAt===900000);
+  check("Claim not presented as live",I.claim.qualification.includes("not a live-TTL claim"));
+  check("Disabled current pins",I.newPins.enabled===false&&I.newPins.activation_blockers.length===2);
+  check("Current descriptor exactly file/hash",same(Object.keys(I.newPins.control_review),["file","sha256"])&&I.newPins.control_review.sha256===identity(I.fresh["INDEPENDENT_CONTROL_REVIEW.json"]).sha256);
+  const pending=JSON.parse(I.fresh["INDEPENDENT_CONTROL_REVIEW.json"]);check("Honest current control placeholder",pending.status==="PENDING_INDEPENDENT_CONTROL_REVIEW"&&!Object.keys(pending).some(k=>k.startsWith("approved_")));
+  check("Five config groups",I.configGroups.length===5);
+  const inv=JSON.parse(JSON.stringify(I.newPins));for(const g of I.configGroups) inv[g.field]=g.before;inv.files=I.oldPins.files;
+  check("Whole configuration inverse exact",JSON.stringify(inv,null,2)+"\n"===I.oldPinsBody);
+  for(const k of Object.keys(I.oldPins).filter(k=>k!=="files"&&!I.configGroups.some(g=>g.field===k))) check("Unchanged configuration "+k,same(I.newPins[k],I.oldPins[k]));
+  check("Route agrees across strict guards",ctrl.includes("BRANCH = '"+I.branch+"'")&&wf.includes("branches: ["+I.branch+"]")&&wf.includes("'refs/heads/"+I.branch+"'")&&wf.includes("live=Path('"+I.workflowPath+"')")&&I.newPins.proposed_branch===I.branch&&I.newPins.proposed_workflow===I.workflowPath);
+  check("Mandatory metadata preflight before preseed",wf.indexOf('--check')<wf.indexOf("Fresh empty provider cache"));
+  check("Sealed preservation and byte projection retained",wf.slice(wf.indexOf("      - name: Restore the exact previously exported runtime"))===I.oldWorkflow.slice(I.oldWorkflow.indexOf("      - name: Restore the exact previously exported runtime")));
+  check("Later provider availability remains unknown",Object.values(JSON.parse(I.fresh["READINESS.json"]).later_provider_availability).every(v=>v==="UNKNOWN"));
+  for(const r of I.provenance){const s=I.retainedBodies[r.path];check("Complete immutable provenance "+r.path,["bytes","sha256","git_blob_sha1","mode"].every(k=>identity(s)[k]===r[k]));}
+  const failed=JSON.parse(I.retainedBodies["prior/first_failure/original_projected/r64-eight18-tenth-native/evidence/run.json"]);
+  check("Preserved actual first failure",failed.status==="failed"&&failed.native_processes_started===0&&failed.stages.length===0&&failed.targets.length===0);
+  check("No private transfer file",Object.keys(rows).every(p=>!p.includes("TRANSFER_PRIVATE")));
+  return {schema:1,status:"PASS_AUTHOR_RETRY1_DATA_CHECKS_NOT_INDEPENDENT_APPROVAL",check_count:checks.length,failed:checks.filter(c=>!c.passed),checks,execution:{data_only_javascript:true,controller:0,metadata_check:0,project_helper:0,Lean:0,model:0,provider:0,refs:0},limits:["No current native result or provider availability was inferred.","Whole current manifest/pins/tree readback joins are recorded separately after publication."]};
+}
