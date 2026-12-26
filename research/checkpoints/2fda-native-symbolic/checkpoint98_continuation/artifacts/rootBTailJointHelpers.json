@@ -1,0 +1,87 @@
+{
+  "schema": "P196_B_TAIL_TWO_MODULES_ROOT_REVIEW_HELPERS_V1",
+  "data_review_function": "function reviewBTailCatalogues(){\n const P=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\");\n const canonical=x=>JSON.stringify(x,(k,v)=>v&&typeof v===\"object\"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);\n const eq=(a,b)=>canonical(a)===canonical(b),rows=[];\n const check=(name,ok,evidence)=>{rows.push({name,passed:!!ok,...(evidence===undefined?{}:{evidence})});if(!ok)throw Error(name);};\n const peq=(text,p)=>{const q=P(text);return q.blob===p.blob&&q.sha256===p.sha256&&q.bytes===p.bytes;};\n const bt=load(\"bTwoTen_API\"),cat=load(\"bPredecessorCatalog_API\"),srcs=new Map();\n for(const a of [bt,cat])for(const s of a.sources){\n  if(srcs.has(s.module)){check(\"shared full source identity \"+s.module,srcs.get(s.module).raw===s.raw&&eq(srcs.get(s.module).pin,s.pin));}\n  else{check(\"full defining source hash \"+s.module,peq(s.raw,s.pin));srcs.set(s.module,s);}\n }\n check(\"shared exact project API list\",eq(bt.defining_APIs,cat.defining_APIs));\n check(\"shared exact standard API list\",eq(bt.standard_APIs,cat.standard_APIs));\n for(const x of [...bt.defining_APIs,...bt.standard_APIs]){\n  const s=srcs.get(x.module);\n  check(\"complete defining span \"+x.module+\".\"+x.name,s&&s.raw.slice(x.start,x.end)===x.body&&peq(x.body,x.span_pin)&&eq(s.pin,x.source));\n }\n const accepted=load(\"rootH07R4Plans\").a0_and_b.modules;\n const packets=[\n  {key:\"bTwoTen\",intake:load(\"bTwoTenIntake\"),api:bt,source:load(\"bTwoTen_sourceBody\"),closure:load(\"bTwoTen_closure\"),author:load(\"bTwoTen_audit\"),recovery:load(\"bTwoTen_recovery\"),numeric:load(\"bTwoTen_numeric\")},\n  {key:\"bOneFive\",intake:load(\"bPredecessorCatalogIntake\"),api:cat,source:load(\"bPredecessorCatalogSourceBody\"),closure:load(\"bPredecessorCatalog_closure\"),author:load(\"bPredecessorCatalog_audit\"),recovery:load(\"bPredecessorCatalog_recovery\")}\n ];\n for(const p of packets){\n  const prefix=p.key+\" \";\n  check(prefix+\"candidate raw pin\",peq(p.source,p.intake.source)&&eq(p.api.source,p.intake.source));\n  const declarationNames=[...p.source.matchAll(/^(?:(?:private|protected)\\s+)?(?:theorem|def|abbrev)\\s+([A-Za-z_][A-Za-z0-9_]*)/gm)].map(x=>x[1]);\n  check(prefix+\"complete declaration inventory\",eq(declarationNames,p.api.complete_candidate_declarations.map(x=>x.name)));\n  for(const x of p.api.complete_candidate_declarations)check(prefix+\"candidate declaration \"+x.name,p.source.slice(x.start,x.end)===x.body&&peq(x.body,x.pin));\n  check(prefix+\"no unproved or alternate-execution construct\",!/\\b(sorry|admit|native_decide|unsafe)\\b|^\\s*axiom\\s/m.test(p.source));\n  const imports=[...p.source.matchAll(/^import\\s+(\\S+)/gm)].map(x=>x[1]);\n  check(prefix+\"exact two accepted imports\",eq(imports,[\"P196.Direct196Overflow.ZeroGapASecondActual\",\"P196.Agent117P2641.Agent124FastPred\"]));\n  const printed=[...p.source.matchAll(/^#print axioms (\\S+)$/gm)].map(x=>x[1]);\n  check(prefix+\"exact endpoint inventory\",eq(printed,p.key===\"bTwoTen\"?[\"actual_eleven_seventeen_impossible\",\"previous_two_ten_fourteen\",\"previous_two_ten_sixteen\"]:[\"previous_one_five_seven\",\"previous_one_five_eight\",\"previous_eleven_eight_eight\",\"previous_eleven_eight_seventeen\"]));\n  check(prefix+\"exact source options\",eq([...p.source.matchAll(/^set_option (.+)$/gm)].map(x=>x[1]),[\"autoImplicit false\",\"Elab.async false\",\"maxRecDepth 100000\",\"maxHeartbeats 4000000\"]));\n  check(prefix+\"recovery exact raw\",p.source===(p.recovery.source_raw||p.recovery.raw));\n  for(const x of p.api.attributed_copies){\n   const donor=srcs.get([...srcs.keys()].find(k=>srcs.get(k).pin.blob===(x.source||x.donor).blob));\n   const original=x.old_body||x.body;\n   check(prefix+\"attributed donor span \"+x.name,!!donor&&donor.raw.includes(original)&&p.source.includes(x.body)&&peq(x.body,x.span_pin||x.pin)&&(x.old_span_pin?peq(original,x.old_span_pin):true));\n   if(x.old_body)check(prefix+\"exact declared copy transformation \"+x.name,x.kind===\"verbatim\"?x.old_body===x.body:x.old_body.replace(/\\bImageLink\\b/g,\"FullImageLink\")===x.body);\n  }\n  const c=p.closure,order=c.topological_order,records=c.records,pos=new Map(order.map((x,i)=>[x,i]));\n  check(prefix+\"closure matches current145 authority\",c.current145.blob===load(\"rootH07R3WrapperParsed\").accepted_module_metadata.blob);\n  check(prefix+\"unique exact closure order\",order.length===84&&new Set(order).size===84&&eq([...Object.keys(records)].sort(),[...order].sort()));\n  check(prefix+\"candidate root pin\",c.root===p.intake.module&&records[c.root].source_blob===p.intake.source.blob&&records[c.root].source_sha256===p.intake.source.sha256&&records[c.root].source_bytes===p.intake.source.bytes&&eq(records[c.root].imports,imports)&&records[c.root].object===null);\n  const edges=[],ext=[];\n  for(const name of order){\n   const rec=records[name];\n   if(name!==c.root)check(prefix+\"unchanged accepted input record \"+name,eq(rec,accepted[name]));\n   for(const dep of rec.imports){\n    if(dep.startsWith(\"P196.\")){edges.push([name,dep]);check(prefix+\"topological dependency \"+name+\" -> \"+dep,pos.has(dep)&&pos.get(dep)<pos.get(name));}\n    else ext.push([name,dep]);\n   }\n  }\n  check(prefix+\"exact project edge inventory\",eq(edges.map(x=>x.join(\"\\t\")).sort(),c.project_edges.map(x=>x.join(\"\\t\")).sort())&&edges.length===146);\n  check(prefix+\"exact standard edge inventory\",eq(ext.map(x=>x.join(\"\\t\")).sort(),c.external_imports.map(x=>x.join(\"\\t\")).sort())&&ext.length===3&&ext.every(x=>x[1]===\"Std\"));\n  check(prefix+\"strict-pending scope explicit\",p.intake.strict_complete===false||p.intake.strict_success===false);\n }\n for(const s of srcs.values())if(accepted[s.module])check(\"defining source matches accepted metadata \"+s.module,s.pin.blob===accepted[s.module].source_blob&&s.pin.sha256===accepted[s.module].source_sha256&&s.pin.bytes===accepted[s.module].source_bytes);\n for(const [i,c] of load(\"bTwoTen_numeric\").cases.entries()){\n  const expected=load(\"bTwoTen_numeric\").cases[i].source_shaped_list;\n  check(\"BTwoTen saved two-model catalogue \"+c.target.join(\",\"),c.independent_exact_set_agreement&&eq(expected.map(x=>x.join(\",\")).sort(),c.predecessors.map(x=>x.prefix.join(\",\")).sort()));\n  const table=load(\"bTwoTen_API\").complete_candidate_declarations.find(x=>x.name===[\"checked_five_eighteen\",\"checked_eleven_seventeen\",\"checked_two_ten_fourteen\",\"checked_two_ten_sixteen\"][i]).body;\n  check(\"BTwoTen closed kernel table predicate \"+c.target.join(\",\"),table.includes(\"pred2 [\"+c.target.join(\",\")+\"]\")&&table.includes(\"decide +kernel\")&&(expected.length?expected.every(x=>table.includes(\"w=[\"+x.join(\",\")+\"]\")):table.includes(\"=[]\")));\n }\n const conf=load(\"bPredecessorCatalogIntake\").targets;\n for(const [i,c] of load(\"bPredecessorCatalog_recovery\").numeric.entries()){\n  const e=conf[i],t=cat.complete_candidate_declarations.find(x=>x.name===\"checked_\"+e.stem).body;\n  check(\"BOneFive saved exact catalogue \"+e.stem,eq(c.target,e.target)&&eq(c.source_pred,e.choices)&&eq(c.independent.predecessors.map(x=>x.prefix.join(\",\")).sort(),e.choices.map(x=>x.join(\",\")).sort())&&c.independent.predecessors.every(x=>eq(x.growths,[e.growth])));\n  check(\"BOneFive closed kernel table predicate \"+e.stem,t.includes(\"pred2 [\"+e.target.join(\",\")+\"]\")&&t.includes(\"decide +kernel\")&&e.choices.every(x=>t.includes(\"w=[\"+x.join(\",\")+\"]\")));\n }\n return {schema:\"P196_B_TAIL_TWO_MODULES_ROOT_DATA_REVIEW_V1\",status:\"DATA_PASS_SOURCE_MATHEMATICS_DISPOSITIONS_SEPARATE\",checks:rows,counts:{data:rows.length,unique_full_source_bodies:srcs.size,project_API_spans:bt.defining_APIs.length,standard_API_spans:bt.standard_APIs.length,candidate_declarations:bt.complete_candidate_declarations.length+cat.complete_candidate_declarations.length,prints:7},input_intakes:[load(\"bTwoTenIntakePins\"),load(\"bPredecessorCatalogIntakePins\")],accepted_authority:load(\"rootH07R3WrapperParsed\").accepted_module_metadata,reused_numeric_censuses:true,numeric_censuses_rerun:0,accepted_binary_decodes:0,project_invocations:0,strict_success:false,actual196_resolved:false};\n}",
+  "source_mathematics_dispositions": [
+    {
+      "name": "actual-time predecessor",
+      "conclusion": "previous_columns returns a canonical representation of orbit196(t-1), its exact successor width, and equality of every successor column to the same supplied row. The source uses t>0 where subtraction is converted to the previous step.",
+      "passed": true
+    },
+    {
+      "name": "full witness preservation",
+      "conclusion": "FullImageLink contains both nextWidth=targetWidth and every column equality i<L. Each Previous endpoint retains the same e,K obtained from previous_columns, its canonical value, exit carry, width equation and full link.",
+      "passed": true
+    },
+    {
+      "name": "bounded head carries",
+      "conclusion": "For admissible q, symmetry identifies the last-column value with q0 and carry at K-1 is at most1. q0<=8 gives a total below10 and exit0; 10<=q0<=18 gives a total in[10,19] and exit1.",
+      "passed": true
+    },
+    {
+      "name": "pair width",
+      "conclusion": "previous_pair reconstructs K+carry=L with carry<=1; L>=3 gives K>=2. The exact two target values transfer along the full column equalities before actual_longCompatible is used.",
+      "passed": true
+    },
+    {
+      "name": "triple width",
+      "conclusion": "previous_candidates uses nextWidth<=K+1. L>=4 gives K>=3, so all three source columns and all three target columns exist. No assumed center or fixed-return condition is introduced.",
+      "passed": true
+    },
+    {
+      "name": "inverse membership API",
+      "conclusion": "actual_longCompatible applies to the actual predecessor's admissible folded row. longCompatible_mem_pred2 converts that necessary compatibility to the exact pred2 catalogue; membership is never treated as sufficient actual reachability.",
+      "passed": true
+    },
+    {
+      "name": "five-eighteen obstruction",
+      "conclusion": "The closed pred2[5,18]=[] kernel certificate makes the predecessor membership impossible. This is applied only after obtaining a genuine positive-age canonical predecessor and a width at least3.",
+      "passed": true
+    },
+    {
+      "name": "eleven-seventeen two-step obstruction",
+      "conclusion": "The closed predecessor list forces the same predecessor to [5,18]. Its head5 forces carry0, hence K=L; t>=2 supplies positive predecessor age. The previous obstruction therefore applies with its own required width intact.",
+      "passed": true
+    },
+    {
+      "name": "BTwoTen elimination",
+      "conclusion": "The two triple catalogue proofs split the same predecessor's five exact alternatives. Only [11,17,*] is removed, by projecting its first two values and invoking the age>=2 obstruction; t>=3 and L>=4 provide the required bounds.",
+      "passed": true
+    },
+    {
+      "name": "width finishing",
+      "conclusion": "finish_previous splits g=0 or1 and rewrites the same stored nextWidth equality. It does not substitute an unrelated digit witness or infer a carry value from a catalogue name alone.",
+      "passed": true
+    },
+    {
+      "name": "one-five catalogues",
+      "conclusion": "For target[1,5,7] or[1,5,8], each of the four retained predecessor alternatives has head10. The separately proved large-head carry result establishes growth1 for the same canonical witness before the corresponding disjunct is returned.",
+      "passed": true
+    },
+    {
+      "name": "eleven-eight catalogues",
+      "conclusion": "The singleton predecessor catalogues for [11,8,8] and[11,8,17] have head5, so small_head_carry establishes growth0. Their exact third entries3 and8 remain tied to the original triple membership.",
+      "passed": true
+    },
+    {
+      "name": "closed-table obligation",
+      "conclusion": "All eight finite catalogue facts are stated as closed Lean propositions and use decide +kernel. Saved author numeric lists match their literal predicates; the numeric censuses were not repeated and are not substituted for kernel compilation.",
+      "passed": true
+    },
+    {
+      "name": "copy boundaries",
+      "conclusion": "Eight BTwoTen helpers are exact attributed copies and two differ only by ImageLink-to-FullImageLink naming. Eight BOneFive helpers are exact BTwoTen copies. Full bodies and their defining APIs were reviewed; no acceptance of a donor's unreviewed remainder is inferred.",
+      "passed": true
+    },
+    {
+      "name": "dependency closure",
+      "conclusion": "Both candidate modules import exactly the same two accepted modules and close over83 unchanged current145 source/object records. The source-only roots remain the sole pending nodes in their separate84-node closures. No old accepted object is decoded or recompiled.",
+      "passed": true
+    },
+    {
+      "name": "result boundary",
+      "conclusion": "These statements constrain genuine predecessors at the stated ages and widths. They do not prove that any listed alternative actually occurs, exclude the surviving alternatives, establish a first palindrome time, or resolve decimal196.",
+      "passed": true
+    }
+  ],
+  "scope": "Data and source/API review only. No native, project, binary or finite-census invocation."
+}
