@@ -1,0 +1,481 @@
+#!/usr/bin/env python3
+"""DATA-only whole-archive verifier for the already-acquired FirstNinth39 original.
+
+This program uses only Python's standard library. It does not execute Lean,
+the official checker, a project helper, a controller, a model, or a network
+request. It never reads TRANSFER_PRIVATE.json. A PASS is an evidence-custody
+result; root retains the separate decision whether to admit the endpoint.
+"""
+import argparse
+import base64
+import binascii
+import hashlib
+import io
+import json
+import os
+import re
+import stat
+import sys
+import traceback
+import zipfile
+from pathlib import Path, PurePosixPath
+
+AUTHORITY_SHA256 = "8f94c411db39fd713204db7cfd0d8a3ba68c462c069c6b9e58a92830ec6b7722"
+MODULE = "P196.Actual196NongrowthAdjacency.OuterElevenFiveNineNinthFirstSupport"
+ENDPOINT = MODULE + ".actual196_0001000_eleven_five_nine_ninth_first_support"
+REL = "P196/Actual196NongrowthAdjacency/OuterElevenFiveNineNinthFirstSupport"
+NATIVE = "r64-five-nine-first-ninth-native/"
+AXIOMS = ["propext", "Classical.choice", "Quot.sound"]
+checks = []
+
+class VerificationFailure(Exception):
+    pass
+
+def check(label, condition, detail=None):
+    row = {"check": label, "passed": bool(condition)}
+    if detail is not None:
+        row["detail"] = detail
+    checks.append(row)
+    if not condition:
+        raise VerificationFailure(label)
+
+def digest(data):
+    return {
+        "bytes": len(data),
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "git_blob_sha1": hashlib.sha1(
+            b"blob " + str(len(data)).encode("ascii") + b"\0" + data
+        ).hexdigest(),
+        "crc32": "%08x" % (binascii.crc32(data) & 0xffffffff),
+    }
+
+def identity(label, data, expected, fields=("bytes", "sha256")):
+    actual = digest(data)
+    check(label, all(actual[k] == expected[k] for k in fields),
+          {"actual": actual, "expected": {k: expected[k] for k in fields}})
+    return actual
+
+def safe_name(name):
+    path = PurePosixPath(name)
+    return (
+        bool(name) and "\x00" not in name and "\\" not in name
+        and not path.is_absolute() and not name.startswith("/")
+        and all(x not in ("", ".", "..") for x in name.split("/"))
+        and all(x.upper() != "TRANSFER_PRIVATE.JSON" for x in path.parts)
+    )
+
+def read_exact(path):
+    check("input is a regular file: " + str(path),
+          path.is_file() and not path.is_symlink())
+    return path.read_bytes()
+
+def observe_library_attrs(path, expected_id):
+    result = {"path": str(path), "expected_library_file_id": expected_id,
+              "expected_version": "0", "observations": {}, "errors": {}}
+    for name in ("user.library-file-id", "user.library-file-version"):
+        try:
+            result["observations"][name] = os.getxattr(path, name).decode("utf-8")
+        except (AttributeError, OSError, UnicodeDecodeError) as exc:
+            result["errors"][name] = type(exc).__name__ + ": " + str(exc)
+    result["exact_expected_xattrs_observed"] = result["observations"] == {
+        "user.library-file-id": expected_id, "user.library-file-version": "0"
+    }
+    result["qualification"] = (
+        "Current local attributes are observations only. Missing attributes are "
+        "not invented; the root's earlier exact Library save and attribute "
+        "receipts remain separate immutable authority."
+    )
+    return result
+
+def git_tree_from_files(rows):
+    root = {}
+    for row in rows:
+        node = root
+        pieces = row["path"].split("/")
+        for piece in pieces[:-1]:
+            node = node.setdefault(piece, {})
+        check("unique Git path: " + row["path"], pieces[-1] not in node)
+        node[pieces[-1]] = row
+
+    def build(node):
+        entries = []
+        for name, item in node.items():
+            if "git_blob_sha1" in item:
+                entries.append((name, item["mode"], item["git_blob_sha1"], False))
+            else:
+                entries.append((name, "40000", build(item), True))
+        entries.sort(key=lambda x: (x[0] + ("/" if x[3] else "")).encode("utf-8"))
+        payload = b"".join(
+            mode.encode("ascii") + b" " + name.encode("utf-8") + b"\0"
+            + bytes.fromhex(sha)
+            for name, mode, sha, is_tree in entries
+        )
+        return hashlib.sha1(
+            b"tree " + str(len(payload)).encode("ascii") + b"\0" + payload
+        ).hexdigest()
+    return build(root)
+
+def projection_from_log(raw, expected):
+    text = raw.decode("utf-8")
+    regex = re.compile(
+        r"^\ufeff?\d{4}-\d{2}-\d{2}T[0-9:.]+Z P196_EVIDENCE_JSON (\{.*\})$"
+    )
+    frames = []
+    for number, line in enumerate(text.split("\n"), 1):
+        match = regex.match(line)
+        if match:
+            frames.append({"line": number, "record": json.loads(match.group(1))})
+    records = [f["record"] for f in frames]
+    check("103 complete original console records", len(records) == 103)
+    files = [r for r in records if r.get("kind") == "file"]
+    chunks = [r for r in records if r.get("kind") == "chunk"]
+    complete = [r for r in records if r.get("kind") == "complete"]
+    check("nine files, 93 chunks, one completion",
+          len(files) == 9 and len(chunks) == 93 and len(complete) == 1)
+    check("projected paths are unique and exact",
+          len({r["path"] for r in files}) == 9
+          and {r["path"] for r in files} == set(expected))
+    check("all chunks belong to a declared projected member",
+          all(r["path"] in expected for r in chunks))
+    outputs = {}
+    for record in files:
+        path = record["path"]
+        check("safe projected path: " + path, safe_name(path))
+        parts = sorted((r for r in chunks if r["path"] == path),
+                       key=lambda r: r["index"])
+        count = max(1, (record["bytes"] + 24575) // 24576)
+        check("exact chunk count: " + path,
+              len(parts) == record["chunks"] == count == expected[path]["chunks"])
+        assembled = []
+        offset = 0
+        for index, part in enumerate(parts):
+            body = base64.b64decode(part["base64"], validate=True)
+            check("canonical base64: %s chunk %d" % (path, index),
+                  base64.b64encode(body).decode("ascii") == part["base64"])
+            check("chunk index and offset: %s chunk %d" % (path, index),
+                  part["index"] == index and part["offset"] == offset)
+            identity("chunk identity: %s chunk %d" % (path, index), body, part)
+            check("bounded chunk extent: %s chunk %d" % (path, index),
+                  len(body) == min(24576, record["bytes"] - offset))
+            assembled.append(body)
+            offset += len(body)
+        body = b"".join(assembled)
+        identity("full projected identity: " + path, body, expected[path],
+                 ("bytes", "sha256", "git_blob_sha1", "crc32"))
+        check("announced projected identity and mode: " + path,
+              all(record[k] == expected[path][k]
+                  for k in ("bytes", "sha256", "crc32"))
+              and record["original_zip_mode"] == expected[path]["mode"])
+        outputs[path] = body
+    done = complete[0]
+    check("original completion follows all projected files and chunks",
+          records[-1] == done)
+    check("original projection completion is exact",
+          done["scope"] == "POST_PRESERVATION_BYTE_PROJECTION"
+          and done["transport_complete"] is True
+          and done["all_expected_members_present"] is True
+          and done["missing_files"] == []
+          and set(done["expected_paths"]) == set(expected)
+          and done["files"] == files
+          and done["native_acceptance_claimed"] is False
+          and done["projected_partial_objects_are_not_accepted"] is True
+          and done["recorded_job_status"] == "success"
+          and all(done[k] == 0 for k in (
+              "native_proof_processes", "extractor_network_requests",
+              "hosted_same_artifact_downloads",
+              "original_provider_acquisition_requests")))
+    return outputs, frames, done
+
+def runtime_guard(label, observed, authority):
+    check(label + " exact recorded runtime guard", observed == authority)
+    check(label + " complete passed guard",
+          observed["status"] == "passed"
+          and observed["declared_records"] == 5145
+          and observed["actual_entries"] == 5151
+          and observed["declared_regular_files"] == 4672
+          and observed["manifest_sha256"]
+              == "7154b71e041de76d279a6c899c8d9114d44f21c5232816535e91bec44c7750c9"
+          and observed["expected_records_sha256"]
+              == observed["actual_records_sha256"]
+          and all(observed[k] == [] for k in ("missing", "extra", "changed")))
+
+def check_native_receipt(run, a, files, bootstrap):
+    check("complete original run equals independently checked Cloud body",
+          run == a["exact_run"])
+    check("one target and exactly three original successful native stages",
+          run["status"] == "passed"
+          and run["native_processes_started"] == 3
+          and run["native_launch_attempts"] == 3
+          and len(run["targets"]) == 1 and len(run["stages"]) == 3)
+    check("no accepted old proof or version probe executed",
+          run["version_probes"] == 0
+          and all(v == 0 for k, v in run.items() if k.startswith("old_"))
+          and run["canonical_key_updates"] == 0
+          and run["canonical_activation"] is False)
+    target = run["targets"][0]
+    check("exact target, standard axioms, null trace and key",
+          target["module"] == MODULE and target["status"] == "passed"
+          and target["endpoint_axioms"] == {ENDPOINT: AXIOMS}
+          and target["trace_sha256"] is None
+          and target["canonical_replay_key"] is None)
+    check("original exact source/audit/object identities",
+          target["source_sha256"]
+              == a["projected_members"][NATIVE + "lean/" + REL + ".lean"]["sha256"]
+          and target["audit_sha256"]
+              == a["projected_members"][NATIVE + "lean/Audits/" + REL.rsplit("/", 1)[1] + ".lean"]["sha256"]
+          and target["object_sha256"]
+              == a["projected_members"][NATIVE + "objects/" + REL + ".olean"]["sha256"])
+    runtime_guard("before native", run["runtime_inventory_before_native"],
+                  a["exact_run"]["runtime_inventory_before_native"])
+    expected_order = ["compile", "official_replay", "imported_audit"]
+    for index, stage in enumerate(run["stages"]):
+        check("exact original stage order/status %d" % index,
+              stage["stage"] == expected_order[index]
+              and stage["status"] == "passed" and stage["returncode"] == 0
+              and stage["seconds"] > 0 and stage["module"] == MODULE)
+        log_path = NATIVE + "evidence/" + stage["log"]
+        check("exact original stage log %d" % index,
+              hashlib.sha256(files[log_path]).hexdigest() == stage["log_sha256"])
+        guard = stage["postcheck"]
+        check("complete current39 root/mode guard %d" % index,
+              guard["status"] == "passed"
+              and guard["accepted_import_count"] == 39
+              and guard["actual_link_count"] == 39
+              and guard["failures"] == [] and guard["mode_failures"] == []
+              and guard["restored_objects"] == {"status": "passed", "count": 39})
+        for count in (35, 36, 37, 38):
+            check("complete original%d root guard at stage%d" % (count, index),
+                  guard["original%d_objects" % count]
+                      == {"status": "passed", "count": count})
+        check("same new object preserved after original stage%d" % index,
+              guard["new_object_hashes"]
+                  == {REL + ".olean": target["object_sha256"]})
+        runtime_guard("stage%d" % index, guard["runtime"],
+                      a["exact_run"]["stages"][index]["postcheck"]["runtime"])
+    check("latest postcheck equals final complete stage guard",
+          run["latest_postcheck"] == run["stages"][-1]["postcheck"])
+    ep = json.loads(files[bootstrap + "ENDPOINTS.json"])
+    if isinstance(ep, dict) and "endpoints" in ep:
+        endpoint_record = ep["endpoints"][0]
+    else:
+        endpoint_record = ep
+    source = files[NATIVE + "lean/" + REL + ".lean"].decode("utf-8")
+    audit = files[NATIVE + "lean/Audits/" + REL.rsplit("/", 1)[1] + ".lean"].decode("utf-8")
+    check("exact complete literal audit authority",
+          audit == endpoint_record["full_literal_audit"])
+    check("original19/16 source and expanded audit types",
+          endpoint_record["original_binders"] == 19
+          and endpoint_record["original_premises"] == 16
+          and endpoint_record["new_public_premises"] == 0
+          and endpoint_record["source_type"] == a["source_type"]
+          and endpoint_record["literal_type"] == a["literal_type"]
+          and (a["source_type"] + " := by") in source)
+    rows = re.findall(r"\(\d+, \d+, \d+, \d+\)", audit)
+    section = source[source.index("def firstNinthRows"):source.index("def FirstNinthSupport")]
+    check("all151 literal tuples match without model evaluation",
+          len(rows) == len(set(rows)) == 151
+          and rows == re.findall(r"\(\d+, \d+, \d+, \d+\)", section))
+    axes_text = "'" + ENDPOINT + "' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n"
+    check("exact successful compile/audit axiom logs",
+          files[NATIVE + "evidence/" + REL.rsplit("/", 1)[1] + ".compile.log"].decode("utf-8") == axes_text
+          and files[NATIVE + "evidence/" + REL.rsplit("/", 1)[1] + ".imported_audit.log"].decode("utf-8") == axes_text
+          and files[NATIVE + "evidence/" + REL.rsplit("/", 1)[1] + ".official_replay.log"] == b"")
+    check("prior First38 limitations remain explicit",
+          run["first38_retained_missing_evidence"]
+              == a["preserved_boundaries"]["retained_First38_missing_evidence"]
+          and run["original_unknown_runtime_fields_preserved"] is True)
+
+def verify(args, out, report):
+    authority_raw = read_exact(args.authority)
+    check("frozen whole authority identity",
+          hashlib.sha256(authority_raw).hexdigest() == AUTHORITY_SHA256)
+    a = json.loads(authority_raw)
+    e = a["expected"]
+    outer_raw = read_exact(args.outer)
+    identity("original saved outer ZIP", outer_raw,
+             {"bytes": e["outer_bytes"], "sha256": e["outer_sha256"]})
+    raw_log = read_exact(args.job_log)
+    identity("original saved raw console including both BOMs and terminal LF",
+             raw_log, {"bytes": e["raw_log_bytes"], "sha256": e["raw_log_sha256"],
+                       "git_blob_sha1": e["raw_log_git_blob_sha1"]},
+             ("bytes", "sha256", "git_blob_sha1"))
+    report["local_library_observations"] = [
+        observe_library_attrs(args.outer, e["library_zip_id"]),
+        observe_library_attrs(args.job_log, e["library_log_id"]),
+    ]
+    with zipfile.ZipFile(io.BytesIO(outer_raw), "r") as outer:
+        entries = outer.infolist()
+        check("outer ZIP has exactly the one original inner member",
+              len(entries) == 1 and entries[0].filename == e["inner_member"])
+        check("safe original outer member before read",
+              safe_name(entries[0].filename) and not entries[0].is_dir()
+              and (entries[0].flag_bits & 1) == 0)
+        inner_raw = outer.read(entries[0])
+        check("outer member header and CRC",
+              entries[0].file_size == len(inner_raw)
+              and entries[0].CRC == (binascii.crc32(inner_raw) & 0xffffffff))
+    identity("original inner ZIP", inner_raw,
+             {"bytes": e["inner_bytes"], "sha256": e["inner_sha256"]})
+    files = {}
+    rows = []
+    with zipfile.ZipFile(io.BytesIO(inner_raw), "r") as inner:
+        entries = inner.infolist()
+        check("exact unique original inner member count",
+              len(entries) == e["inner_member_count"]
+              and len({info.filename for info in entries}) == len(entries))
+        check("all inner names safe and exclude TRANSFER_PRIVATE before any read",
+              all(safe_name(info.filename) for info in entries))
+        check("bounded original archive expansion", sum(x.file_size for x in entries) < 268435456)
+        for info in entries:
+            mode = info.external_attr >> 16
+            check("regular unencrypted archive member: " + info.filename,
+                  not info.is_dir() and (info.flag_bits & 1) == 0
+                  and stat.S_IFMT(mode) in (0, stat.S_IFREG))
+            data = inner.read(info)
+            p = digest(data)
+            check("ZIP header, full CRC and size: " + info.filename,
+                  info.file_size == p["bytes"] and info.CRC == int(p["crc32"], 16))
+            files[info.filename] = data
+            rows.append({"path": info.filename, **p,
+                         "zip_unix_mode": stat.S_IMODE(mode),
+                         "zip_type_bits": stat.S_IFMT(mode),
+                         "compress_size": info.compress_size,
+                         "compression_method": info.compress_type})
+    manifest_raw = files[e["export_member"]]
+    identity("complete original export manifest", manifest_raw,
+             a["projected_members"][e["export_member"]],
+             ("bytes", "sha256", "git_blob_sha1", "crc32"))
+    manifest = json.loads(manifest_raw)
+    check("original manifest equals frozen console-projected manifest",
+          manifest == a["exact_export"])
+    check("exact manifest covers every member except itself",
+          set(manifest["members"]) == set(files) - {e["export_member"]}
+          and len(manifest["members"]) == 1424
+          and manifest["omitted_regular_files"] == [])
+    for path, declared in manifest["members"].items():
+        identity("manifest member identity: " + path, files[path], declared)
+    bootstrap = e["bootstrap_prefix"]
+    actual_bootstrap = {r["path"][len(bootstrap):]: r for r in rows if r["path"].startswith(bootstrap)}
+    check("exact1194 bootstrap paths equal current actual Git",
+          len(actual_bootstrap) == e["bootstrap_count"]
+          and set(actual_bootstrap) == {r["path"] for r in a["current_git_blobs"]})
+    for expected in a["current_git_blobs"]:
+        row = actual_bootstrap[expected["path"]]
+        check("original bootstrap current Git identity: " + expected["path"],
+              row["bytes"] == expected["bytes"]
+              and row["git_blob_sha1"] == expected["git_blob_sha1"]
+              and row["zip_unix_mode"] == int(expected["mode"][-3:], 8))
+    check("reconstructed1194-file Git packet tree",
+          git_tree_from_files(a["current_git_blobs"]) == a["actual_packet_tree"])
+    pins = json.loads(files[bootstrap + "gate_pins.json"])
+    check("exact current enabled scope and1193 file pins",
+          pins["enabled"] is True and len(pins["files"]) == 1193
+          and pins["new_scope"] == {
+              "accepted_inputs": 39, "new_modules": 1,
+              "new_endpoints": 1, "native_stages": 3})
+    for path, expected_sha in pins["files"].items():
+        check("complete operative bootstrap pin: " + path,
+              hashlib.sha256(files[bootstrap + path]).hexdigest() == expected_sha)
+    for path, p in a["critical_git_body_pins"].items():
+        identity("fresh critical authority body in archive: " + path,
+                 files[bootstrap + path], p, ("bytes", "sha256", "git_blob_sha1"))
+    control = json.loads(files[bootstrap + "INDEPENDENT_CONTROL_REVIEW.json"])
+    immutable = {p: h for p, h in pins["files"].items()
+                 if p != "INDEPENDENT_CONTROL_REVIEW.json"}
+    check("genuine1192-row independent approval and exact review descriptor",
+          control["status"] == "PASS_FIVE_NINE_FIRST_NINTH39_SOURCE_CONTROL_REVIEW_INACTIVE"
+          and control["approved_immutable_input_sha256"] == immutable
+          and len(immutable) == 1192
+          and pins["control_review"] == {
+              "file": "INDEPENDENT_CONTROL_REVIEW.json",
+              "sha256": pins["files"]["INDEPENDENT_CONTROL_REVIEW.json"]})
+    check("scope and unchanged resource approval",
+          control["approved_scope"] == pins["new_scope"]
+          and control["approved_limits"] == pins["limits"]
+          and pins["limits"] == {
+              "memory_bytes": 8589934592, "cpu_seconds": 1200,
+              "wall_seconds": 1200, "cpus": 1, "stack_bytes": 67108864})
+    for path, sha in control["approved_code_sha256"].items():
+        check("approved native/control byte identity: " + path,
+              hashlib.sha256(files[bootstrap + path]).hexdigest() == sha)
+    projected, frames, complete = projection_from_log(raw_log, a["projected_members"])
+    check("completion exact original inner identity",
+          complete["original_inner_archive"] == {
+              "bytes": e["inner_bytes"], "sha256": e["inner_sha256"]})
+    for path, data in projected.items():
+        check("console projection equals whole original ZIP payload: " + path,
+              data == files[path])
+        actual = next(r for r in rows if r["path"] == path)
+        check("projected original mode equals actual ZIP mode: " + path,
+              actual["zip_unix_mode"] == a["projected_members"][path]["mode"])
+    run = json.loads(files[NATIVE + "evidence/run.json"])
+    check_native_receipt(run, a, files, bootstrap)
+    report["archive_member_count"] = len(rows)
+    report["archive_members"] = rows
+    report["bootstrap_count"] = len(actual_bootstrap)
+    report["console_records"] = len(frames)
+    report["projected_files"] = len(projected)
+    report["projected_chunks"] = sum(f["record"]["kind"] == "chunk" for f in frames)
+    report["source"] = a["projected_members"][NATIVE + "lean/" + REL + ".lean"]
+    report["audit"] = a["projected_members"][NATIVE + "lean/Audits/" + REL.rsplit("/", 1)[1] + ".lean"]
+    report["object"] = a["projected_members"][NATIVE + "objects/" + REL + ".olean"]
+    report["original_native_stages"] = [
+        {k: s[k] for k in ("module", "stage", "returncode", "seconds", "log_sha256")}
+        for s in run["stages"]
+    ]
+    report["whole_original_ZIP_verification"] = "PASS"
+    report["original_provider_acquisitions_by_reviewer"] = 0
+    report["native_or_model_execution_by_reviewer"] = 0
+    report["retained_First38_missing_evidence"] = run["first38_retained_missing_evidence"]
+    report["physical_old_input_and_runtime_roots"] = (
+        "Not exported and not freshly rehashed by this DATA verifier; exact "
+        "original full guards and their current bound code are authenticated."
+    )
+    report["status"] = "PASS_FULL_ORIGINAL_ARCHIVE_AND_CONSOLE_CUSTODY_DATA_ONLY"
+    report["native_acceptance"] = None
+    report["P196_status"] = "UNDECIDED"
+    for path, data in projected.items():
+        destination = out / "selected_originals" / path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(data)
+        os.chmod(destination, a["projected_members"][path]["mode"])
+    (out / "ORIGINAL_JOB.log").write_bytes(raw_log)
+    os.chmod(out / "ORIGINAL_JOB.log", 0o644)
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--outer", type=Path, required=True)
+    parser.add_argument("--job-log", type=Path, required=True)
+    parser.add_argument("--authority", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    for path in (args.outer, args.job_log, args.authority, args.output):
+        if any(p.upper() == "TRANSFER_PRIVATE.JSON" for p in path.parts):
+            parser.error("TRANSFER_PRIVATE.json is forbidden")
+    args.output.mkdir(parents=True, exist_ok=False)
+    report = {"schema": 1, "status": "FAILED_OR_INCOMPLETE",
+              "kind": "DATA-only independent original custody",
+              "reviewer": "root/cap_continuation", "native_acceptance": None}
+    exit_code = 1
+    try:
+        verify(args, args.output, report)
+        exit_code = 0
+    except Exception as exc:
+        report["error"] = {"type": type(exc).__name__, "message": str(exc),
+                           "traceback": traceback.format_exc()}
+    finally:
+        report["check_count"] = len(checks)
+        report["passed"] = sum(x["passed"] for x in checks)
+        report["failed"] = [x for x in checks if not x["passed"]]
+        report["checks"] = checks
+        (args.output / "DATA_VERIFICATION.json").write_text(
+            json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(json.dumps({
+            "status": report["status"], "checks": report["check_count"],
+            "passed": report["passed"], "failed": len(report["failed"]),
+            "output": str(args.output), "native_acceptance": None,
+        }))
+    return exit_code
+
+if __name__ == "__main__":
+    sys.exit(main())
