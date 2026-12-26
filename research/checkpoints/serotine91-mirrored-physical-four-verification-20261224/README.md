@@ -1,11 +1,11 @@
-# Physical4 inactive verification controller
+# Physical4 R1: exact prepared-control ordering repair
 
-Exact order: MirroredNext, MirroredEightOneIncoming, MirroredFourNineInlet, MirroredSevenFiveReturn. Four new modules, eight full endpoints, twelve new stages. Accepted Foundation, QNineCarryLocalControl and MirroredInletCore are copied, with zero old native stages and a seven-module project closure.
+Four unchanged reviewed modules/full8/twelve new stages; Foundation+QNine+Inlet old3 copied/native0/closure7.
 
-All source and audit bytes are preserved from independently reviewed packets. Two original one-module receipt contexts remain explicit. Inlet prepared and run controls have equal JSON values but intentionally distinct UTF-8 versus ASCII-escaped encodings. QNine has no trace in its approved identity; Inlet trace is explicitly absent. Only the recorded Foundation trace is copied.
+The original candidate8544/run51956505636 failed its expected-control assertion before runtime or native. Complete Root custodycab0 is preserved:28 files,15 original members,62 absent statuses, Root71/decoder285. No original control was installed.
 
-The new scope-specific accepted-context adapter requires independent controller review. Author validation uses pure JavaScript text/data checks, exact forward/inverse recipes and a deterministic prepared-control projection; no Python, AST, Lean, checker, hosted process or provider-original acquisition was run. Actual old Git bytes are hashed by the hosted preparer before native execution. Root alone binds the inactive candidate, activates its dedicated branch and collects original evidence.
+The author model now follows the unchanged Python Path component order. Eleven key positions move; all87 descriptors and all JSON values remain identical. Corrected expected output:46988 bytes/SHA256775f649c1e87de104acfc2f5f6a626b3bc1df4a68287e7421c5a92f790ed7852. These are reconstructed expected bytes, not recovered original control bytes.
 
-The inherited native engine, source policy, runtime hydrator, full three-stage commands, standard axiom parser, one-thread 8 GiB / 1200-second limits and 210-minute job budget remain unchanged. Failure records and completed prefixes are retained; the bounded console exporter emits only four new objects, while the complete uploaded archive remains authoritative for omitted members.
+Every Python executable, source, audit, input authority, runtime helper, limit and workflow template remains exact. The rendered workflow changes one manifest pin and three expected-control pins. All114 original bodies remain current or exact history copies. No guard is relaxed.
 
-Independent review and Root metadata must be stored outside this strict payload directory. The separately fixed Native15 scope and its original intake are untouched.
+Root alone binds an inactive candidate, activates the existing failed branch, and obtains original results. Place independent review and Root metadata outside the strict payload directory. No native/provider-original/ref action occurred during authoring.

@@ -1,0 +1,1 @@
+function repairTenSeven(source){const needle="    · have hBad := h.1; omega";if(source.split(needle).length!==4)throw Error("expected three exact failing branches");for(const n of [14,17,18])source=source.replace(needle,"    · have hBad : u r = "+n+" := h.1\n      exact False.elim ((by decide : (9 : Nat) ≠ "+n+") (hURNine.symm.trans hBad))");return source;}
