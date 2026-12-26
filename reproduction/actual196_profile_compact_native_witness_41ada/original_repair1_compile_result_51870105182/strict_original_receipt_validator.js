@@ -1,0 +1,48 @@
+function verifyRepairedNativeWitnessStrict(decoded, plan, source, H, canonical) {
+  const checks=[];
+  function ck(name,ok){checks.push({name,pass:!!ok});if(!ok)throw Error(name);}
+  const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+  const f=decoded.files;
+  const req=["compiler_stage_receipt","compiler_workspace_receipt","compiler_stage_started","compiler_stage_mirrors","compiler_stage_object","compiler_stage_source_snapshot","compiler_stage_log","compiler_workspace_log","compile_invocation","installation_receipt","compiled_only_report","restored_inputs"];
+  for(const role of req)ck("retained "+role,!!f[role]);
+  const js=role=>JSON.parse(f[role].utf8);
+  const cr=js("compiler_stage_receipt"),st=js("compiler_stage_started"),mi=js("compiler_stage_mirrors"),iv=js("compile_invocation"),ins=js("installation_receipt"),rp=js("compiled_only_report"),rest=js("restored_inputs");
+  const ROOT="/workspace/scratch/41adaf5a294f",base=ROOT+"/anchored_successor_normalization/native/lean",target=base+"/"+plan.module.replaceAll(".","/")+".lean";
+  const stage="/tmp/p196_profile_compact_native_witness_compile_repair_0001_staging/ProfileCompactNativeWitness/attempt_0001";
+  const ws=ROOT+"/profile_compact_native_witness/compile_repair_0001/compile_history/ProfileCompactNativeWitness/attempt_0001";
+  const command=[ROOT+"/anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean","-j1","-s262144","-DwarningAsError=true","-o",stage+"/module.olean",target];
+  ck("strict success",cr.status==="COMPILER_SUCCESS"&&cr.returncode===0);
+  ck("exact source",cr.module===plan.module&&cr.source_sha256===plan.source_sha256&&f.compiler_stage_source_snapshot.sha256===plan.source_sha256&&f.compiler_stage_source_snapshot.bytes===plan.source_bytes&&f.compiler_stage_source_snapshot.utf8===source);
+  ck("source raw sha",H(source)===plan.source_sha256);
+  ck("exact harness/compiler",cr.harness_sha256===plan.harness_sha256&&cr.compiler_sha256===plan.runtime.compiler_sha256);
+  ck("strict command",same(cr.command,command));
+  ck("strict limits",cr.timeout_seconds===60&&cr.virtual_memory_limit_bytes===8589934592);
+  ck("compile only",cr.official_replay===false&&cr.old_import_build===false);
+  ck("original stage paths",cr.stage_path===stage&&cr.workspace_attempt===ws);
+  ck("exact import root",cr.LEAN_PATH===base&&cr.LEAN_SYSROOT===ROOT+"/anchored_successor_normalization/toolchain/lean-4.19.0-linux");
+  ck("started original",st.status==="RUNNING"&&st.module===plan.module&&st.source_sha256===cr.source_sha256&&same(st.command,command)&&same(st.protected_inputs_before,cr.protected_inputs_before));
+  ck("raw workspace receipt equality",f.compiler_stage_receipt.sha256===f.compiler_workspace_receipt.sha256&&f.compiler_stage_receipt.utf8===f.compiler_workspace_receipt.utf8);
+  ck("compiler logs equal",f.compiler_stage_log.sha256===cr.compiler_log_sha256&&f.compiler_workspace_log.sha256===cr.compiler_log_sha256);
+  ck("object byte binding",cr.object_sha256===f.compiler_stage_object.sha256&&cr.object_bytes===f.compiler_stage_object.bytes&&Number.isInteger(cr.object_bytes)&&cr.object_bytes>=64);
+  ck("olean header",f.compiler_stage_object.base64.startsWith("b2xlYW4"));
+  ck("compile protections equal",cr.protected_inputs_unchanged===true&&same(cr.protected_inputs_before,cr.protected_inputs_after));
+  ck("exact protection count",Object.keys(cr.protected_inputs_before).length===plan.prospective_compile_protection_entries);
+  ck("old input count",Object.keys(iv.prior_protected_files).length===plan.protected_paths);
+  for(const [path,pin]of Object.entries(iv.prior_protected_files))ck("old pin "+path,cr.protected_inputs_before[path]===pin);
+  const expected={...iv.prior_protected_files,[target]:plan.source_sha256};
+  ck("original protected map plus only target",same(expected,cr.protected_inputs_before));
+  ck("single current source invocation",iv.compile_helper_invocations===1&&iv.source_sha256===plan.source_sha256&&iv.harness_sha256===plan.harness_sha256&&same(iv.command,plan.compiler_command));
+  ck("no old proof calls",iv.old_import_compiles===0&&iv.old_proof_replays===0&&iv.official_replays===0);
+  ck("installation bound",iv.installation_receipt_sha256===f.installation_receipt.sha256&&ins.status==="EXACT_NEW_SOURCE_INSTALLED_NO_COMPILER_CALL"&&ins.compiler_calls===0&&ins.checker_calls===0&&ins.old_protected_inputs_unchanged===true&&ins.old_protected_rows===plan.protected_paths&&ins.source_sha256===plan.source_sha256&&ins.harness_sha256===plan.harness_sha256&&ins.compile_contract_sha256===plan.compile_contract_sha256);
+  ck("mirrored original receipt",mi.receipt_sha256===f.compiler_stage_receipt.sha256);
+  ck("mirror scope",same(Object.keys(mi.mirrors).sort(),["source.lean.snapshot","compiler.log","receipt.json","attempt_object","installed_object"].sort())&&Object.values(mi.mirrors).every(v=>v.status==="MATCH"));
+  ck("compiled report remains strict only",rp.status==="COMPILED_ONLY_OFFICIAL_PENDING"&&rp.full_kernel_acceptance===false&&rp.official_replays===0&&rp.fresh_imported_axiom_audits===0);
+  ck("compiled report exact object/source",rp.module===plan.module&&rp.source_sha256===cr.source_sha256&&rp.object_sha256===cr.object_sha256&&rp.object_bytes===cr.object_bytes&&rp.compile_receipt_sha256===f.compiler_stage_receipt.sha256);
+  ck("compiled report provenance",rp.source_commit===iv.source_commit&&rp.run_attempt===1&&rp.run_id===51870105182&&rp.source_commit==="6eca469555f8c10fcb7a6dd5fc371be0a4d81abf");
+  ck("compiled report source stage",rp.compile_started_sha256===f.compiler_stage_started.sha256&&rp.compiler_log_sha256===f.compiler_stage_log.sha256&&rp.source_snapshot_sha256===f.compiler_stage_source_snapshot.sha256&&rp.harness_sha256===plan.harness_sha256);
+  ck("compiled report single target",rp.compile_helper_invocations===1&&rp.new_target_compilations===1&&rp.accepted_dependencies===90&&Object.keys(rp.complete_closure).length===91&&rp.old_import_compiles===0&&rp.old_proof_replays===0&&rp.old_inputs_unchanged===true);
+  ck("closure target source/object",same(rp.complete_closure[plan.module],{source:cr.source_sha256,object:cr.object_sha256}));
+  ck("report protected boundary",rp.original_protected_paths===plan.protected_paths&&rp.actual_compile_protection_entries===plan.prospective_compile_protection_entries);
+  ck("endpoint exact",same(rp.planned_official_endpoints,plan.endpoints));
+  return {status:"PASS_REPAIRED_NATIVE_WITNESS_STRICT_ORIGINAL_RECEIPTS_OFFICIAL_PENDING",checks,receipt:cr,report:rp,invocation:iv,restored_inputs:rest,full_kernel_acceptance:false};
+}
