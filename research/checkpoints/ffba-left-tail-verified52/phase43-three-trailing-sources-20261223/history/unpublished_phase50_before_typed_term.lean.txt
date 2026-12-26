@@ -1,0 +1,73 @@
+abbrev Phase50TrailingSources (D X : List Nat) : Prop :=
+  ∃ P A d x,
+    D=P++[d] ∧ X=A++[x] ∧
+    A=N152CarrySeparation.NeutralRunInverse.aligned P 0 (d/10) ∧
+    ((d=4 ∧ exitCarry P 0=0 ∧ x=8 ∧ exitCarry X 1=0) ∨
+      (d=8 ∧ exitCarry P 0=1 ∧ x=17 ∧ exitCarry X 1=1))
+
+/-- The literal terminal16 excludes the empty source before extracting
+the same final source cell. The true aligned reverse inlet remains0. -/
+theorem phase50_complete_trailing_sources
+    (D X J : List Nat) (hD : bounded D) (hX : bounded X)
+    (hDf : exitCarry D 0=0)
+    (hXword : X=N152CarrySeparation.NeutralRunInverse.aligned D 0 0)
+    (hmap : phase50SevenResidual X 15=J++[16]) :
+    X=N152CarrySeparation.NeutralRunInverse.aligned D 0 0 ∧
+      phase50SevenResidual X 15=J++[16] ∧
+      exitCarry D 0=0 ∧ Phase50TrailingSources D X := by
+  have hDne : D≠[] := by
+    intro hnil
+    have hXnil : X=[] := by
+      simpa only [hnil,N152CarrySeparation.NeutralRunInverse.aligned,
+        digits,List.reverse_nil,List.zipWith_nil_left] using hXword
+    have hh := congrArg (fun A : List Nat => A.reverse.headD 0) hmap
+    have hbad : (14:Nat)=16 := by
+      simpa only [hXnil,phase50SevenResidual,digits,exitCarry,
+        List.reverse_nil,List.nil_append,List.zipWith_cons_cons,
+        List.zipWith_nil_left,List.reverse_append,List.reverse_cons,
+        List.cons_append,List.headD_cons,Nat.reduceAdd,Nat.reduceMod]
+        using hh
+    omega
+  obtain ⟨P,d,hDshape⟩ := nonempty_snoc D hDne
+  have hP : bounded P := by
+    intro a ha
+    apply hD a
+    rw [hDshape]
+    exact List.mem_append_left _ ha
+  let c := exitCarry P 0
+  let A := N152CarrySeparation.NeutralRunInverse.aligned P 0 (d/10)
+  let x := (d+c)%10+d%10
+  have hXshape : X=A++[x] := by
+    have hh := hXword
+    rw [hDshape] at hh
+    have hs := aligned_snoc P d 0 0
+    have hsingle : N152CarrySeparation.NeutralRunInverse.aligned (P++[d]) 0 0=
+        A++[x] := by
+      simpa only [A,x,c,Nat.add_zero] using hs
+    exact hh.trans hsingle
+  have hA : bounded A := by
+    intro a ha
+    apply hX a
+    rw [hXshape]
+    exact List.mem_append_left _ ha
+  have hx : x≤18 := by
+    apply hX x
+    rw [hXshape]
+    exact List.mem_append_right A List.mem_cons_self
+  let e := exitCarry A 1
+  have hc : c≤1 := exit_bound P 0 (by decide) hP
+  have he : e≤1 := exit_bound A 1 (by decide) hA
+  have hsource : (d+c)/10=0 := by
+    simpa only [hDshape,exit_append,exitCarry,c] using hDf
+  have hf : exitCarry X 1=(x+e)/10 := by
+    simp only [hXshape,exit_append,exitCarry,e]
+  have hterminal : 8+exitCarry X 1+x%10=16 := by
+    have hterm := residual_last_cell A J x 1 0
+      (8+exitCarry X 1) ((15+exitCarry X.reverse 0)%10) 16
+    apply (by simpa only [Nat.add_zero] using hterm)
+    simpa only [phase50SevenResidual,hXshape] using hmap
+  have hrows := phase50_trailing_scalar d c x e (exitCarry X 1)
+    hc hx he hsource rfl hf hterminal
+  refine ⟨hXword,hmap,hDf,P,A,d,x,hDshape,hXshape,rfl,?_⟩
+  simpa only [c] using hrows
+
