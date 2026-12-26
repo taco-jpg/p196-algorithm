@@ -1,0 +1,65 @@
+from pathlib import Path
+import json,hashlib,re
+D=Path('/workspace/library-files/.scratch-d64b-entry-seven-phase52-repair-review')
+inputs=json.loads((D/'inputs.json').read_text());checks=[]
+def pin(b):
+    return dict(git_blob=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),sha256=hashlib.sha256(b).hexdigest(),bytes=len(b))
+def ck(n,v):
+    checks.append(dict(check=n,passed=bool(v)))
+    if not v:raise AssertionError(n)
+for role,row in inputs.items():
+    p=pin(row['body'].encode())
+    for k in ['git_blob','sha256','bytes']:ck(role+' raw '+k,p[k]==row['pin'][k])
+p=json.loads(inputs['packet']['body']);old=inputs['original']['body'];new=inputs['current']['body'];diag=inputs['diagnostic']['body']
+ck('exact two edit groups',len(p['exact_edits'])==2)
+forward=old
+for e in p['exact_edits']:
+    ck('old multiplicity '+e['label'],forward.count(e['old'])==e['count']==1)
+    forward=forward.replace(e['old'],e['new'])
+ck('exact entire forward source',forward==new)
+inverse=new
+for e in reversed(p['exact_edits']):
+    ck('new multiplicity '+e['label'],inverse.count(e['new'])==1)
+    inverse=inverse.replace(e['new'],e['old'])
+ck('exact entire inverse source',inverse==old)
+for role in ['original_source','new_source']:
+    b=Path(p[role]['path']).read_bytes();q=pin(b)
+    for k in ['git_blob','sha256','bytes']:ck(role+' physical '+k,q[k]==p[role][k])
+def declarations(s):
+    out={}
+    for m in re.finditer(r'(?m)^(?:private )?(?:theorem|def)\s+([A-Za-z0-9_]+)\b',s):
+        end=s.find(':=',m.start());assert end>=m.start()
+        out[m.group(1)]=s[m.start():end]
+    return out
+od=declarations(old);nd=declarations(new)
+ck('all declaration names unchanged',list(od)==list(nd))
+for n in od:ck('unchanged complete type '+n,od[n]==nd[n])
+for pattern,name in [(r'(?m)^import .*$', 'imports'),(r'(?m)^open .*$', 'namespace opens'),(r'(?m)^set_option .*$', 'resources'),(r'(?m)^#print axioms .*$', 'audits')]:
+    ck('unchanged '+name,re.findall(pattern,old)==re.findall(pattern,new))
+for name in ['closing50','closing51']:
+    start=old.index('def '+name);end=old.find('\n\n',start)
+    ck('exact frame '+name,old[start:end] in new)
+marker='/-- The actual phase52 source of target9,7'
+suffix=old[old.index(marker):]
+ck('all public proof suffix exact',new[new.index(marker):]==suffix)
+ck('both exact failed lines present',old.splitlines()[38].strip()=='have hbc : b=1 ∨ b=10 := by omega' and old.splitlines()[42].strip()=='have hbc : b=1 ∨ b=10 := by omega')
+errs=re.findall(r'error: .*Phase52NineSevenSources\.lean:(\d+):(\d+): (.*)',diag)
+ck('saved diagnostic two omega sites',errs==[('39','32','omega could not prove the goal:'),('43','32','omega could not prove the goal:')])
+ck('saved prior Phase53 build shown','Built P196.N228ClosingPrefix85.Phase53FourteenSources' in diag)
+ck('saved actual build exit1','Lean exited with code 1' in diag and 'Process completed with exit code 1' in diag)
+ck('diagnostic recovery axioms not acceptance','sorryAx' in diag)
+for e in p['exact_edits']:
+    for text in ['Nat.mod_add_div','Nat.mod_lt','have hbq','have hkq','rw [hbq] at hbd','rw [hkq] at hkd h1']:
+        ck(e['label']+' exact symbolic proof step '+text,text in e['new'])
+    ck(e['label']+' quotient split',e['new'].count('=0 ∨')==2)
+ck('unshifted closed low carry normalized','rw [hlow, Nat.add_zero] at h1' in p['exact_edits'][0]['new'])
+ck('shifted closed low carry normalized','rw [hlow] at h1' in p['exact_edits'][1]['new'])
+for token in ['sorry','sorryAx','admit','unsafe','native_decide','run_tac']:
+    ck('no forbidden new source token '+token,re.search(r'\b'+token+r'\b',new) is None)
+ck('direct import remains Phase53',re.findall(r'(?m)^import\s+(\S+)',new)==['P196.N228ClosingPrefix85.Phase53FourteenSources'])
+ck('retained Phase53 repair exact',inputs['phase53']['pin']==p['previous_Phase53_repair_retained'])
+ck('unchanged four audits',len(re.findall(r'(?m)^#print axioms ',new))==4)
+ck('source explicitly uncompiled',p['compiled'] is False and p['compiler_invocations']==0)
+result=dict(schema='d64b-independent-phase52-repair01-source-comparison-v1',status='PASS_EXACT_SOURCE_AND_API_DELTA',packet=inputs['packet']['pin'],source=inputs['current']['pin'],original_source=inputs['original']['pin'],failure_diagnostic=inputs['diagnostic']['pin'],retained_phase53=inputs['phase53']['pin'],checks=checks,check_count=len(checks),public_suffix_bytes=len(suffix.encode()),declaration_types=od,scope='Two private hbc proof bodies only; every other byte is exactly restored by inverse edits.',compiler_invocations=0,predicate_evaluations=0,query_invocations=0,original_actions_log_requests=0,archive_requests=0,ref_mutations=0)
+out=D/'comparison.json';assert not out.exists();b=(json.dumps(result,ensure_ascii=False,indent=2)+'\n').encode();out.write_bytes(b);assert out.read_bytes()==b
+print(json.dumps(dict(status='PASS',comparison=pin(b),checks=len(checks),public_suffix_bytes=len(suffix.encode()),declarations=len(od)),sort_keys=True))

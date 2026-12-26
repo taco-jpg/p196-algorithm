@@ -36,11 +36,37 @@ private theorem phase52_nine_seven_scalar (a b k : Nat)
   rcases hac with rfl|rfl
   · have hm : (6+(b+k)/10)%10=6+(b+k)/10 := by omega
     rw [hm] at h1
-    have hbc : b=1 ∨ b=10 := by omega
+    have hbc : b=1 ∨ b=10 := by
+      have hlow : (6+1)/10=0 := by decide
+      rw [hlow, Nat.add_zero] at h1
+      have hbd := Nat.mod_add_div (b) 10
+      have hkd := Nat.mod_add_div (b+k) 10
+      have hbm : (b)%10<10 := Nat.mod_lt _ (by decide)
+      have hkm : (b+k)%10<10 := Nat.mod_lt _ (by decide)
+      have hbq : (b)/10=0 ∨ (b)/10=1 := by omega
+      have hkq : (b+k)/10=0 ∨ (b+k)/10=1 := by omega
+      rcases hbq with hbq|hbq <;> rcases hkq with hkq|hkq
+      all_goals
+        rw [hbq] at hbd
+        rw [hkq] at hkd h1
+        omega
     exact ⟨Or.inl rfl,hbc⟩
   · have hm : (15+(b+k)/10)%10=5+(b+k)/10 := by omega
     rw [hm] at h1
-    have hbc : b=1 ∨ b=10 := by omega
+    have hbc : b=1 ∨ b=10 := by
+      have hlow : (15+1)/10=1 := by decide
+      rw [hlow] at h1
+      have hbd := Nat.mod_add_div (b+1) 10
+      have hkd := Nat.mod_add_div (b+k) 10
+      have hbm : (b+1)%10<10 := Nat.mod_lt _ (by decide)
+      have hkm : (b+k)%10<10 := Nat.mod_lt _ (by decide)
+      have hbq : (b+1)/10=0 ∨ (b+1)/10=1 := by omega
+      have hkq : (b+k)/10=0 ∨ (b+k)/10=1 := by omega
+      rcases hbq with hbq|hbq <;> rcases hkq with hkq|hkq
+      all_goals
+        rw [hbq] at hbd
+        rw [hkq] at hkd h1
+        omega
     exact ⟨Or.inr rfl,hbc⟩
 
 /-- The actual phase52 source of target9,7 has four possible head pairs.
