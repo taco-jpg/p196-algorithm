@@ -1,0 +1,152 @@
+ const bytes=s=>Array.from(unescape(encodeURIComponent(s)),c=>c.charCodeAt(0));
+ function sha1(s){const a=bytes(s),n=a.length*8; a.push(128);while(a.length%64!==56)a.push(0);for(const v of [Math.floor(n/4294967296),n>>>0])for(let i=3;i>=0;i--)a.push(v>>>(i*8)&255);let H=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];const R=(v,n)=>v<<n|v>>>(32-n);for(let p=0;p<a.length;p+=64){const w=[];for(let i=0;i<16;i++)w[i]=a[p+4*i]<<24|a[p+4*i+1]<<16|a[p+4*i+2]<<8|a[p+4*i+3];for(let i=16;i<80;i++)w[i]=R(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let [A,B,C,D,E]=H;for(let i=0;i<80;i++){const f=i<20?(B&C)|(~B&D):i<40?B^C^D:i<60?(B&C)|(B&D)|(C&D):B^C^D,k=i<20?0x5a827999:i<40?0x6ed9eba1:i<60?0x8f1bbcdc:0xca62c1d6,z=(R(A,5)+f+E+k+w[i])|0;E=D;D=C;C=R(B,30);B=A;A=z;}H=H.map((v,i)=>(v+[A,B,C,D,E][i])|0);}return H.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");}
+
+ const git=s=>sha1("blob "+bytes(s).length+"\0"+s);
+
+
+function verifyWitnessComposition(input) {
+  const checks = [];
+  const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+  const check = (name, ok, detail) => {
+    checks.push({name, pass:!!ok, detail});
+    if (!ok) throw new Error(name+": "+JSON.stringify(detail));
+  };
+  const text = name => input[name].text;
+  const json = name => JSON.parse(text(name));
+  const norm = s => s.replace(/\s+/g," ").trim();
+  const count = (s, needle) => s.split(needle).length-1;
+  function header(s,name) {
+    const start = s.indexOf("theorem "+name);
+    if(start<0) throw Error("Missing theorem "+name);
+    const end=s.indexOf(" := by",start);
+    if(end<0) throw Error("Missing proof boundary "+name);
+    return s.slice(start,end);
+  }
+  function topIndex(s,wanted) {
+    let depth=0;
+    for(let i=0;i<s.length;i++) {
+      if("([{".includes(s[i])) depth++;
+      if(")]}".includes(s[i])) depth--;
+      if(depth===0 && s.startsWith(wanted,i)) return i;
+    }
+    return -1;
+  }
+  function binderNames(s) {
+    const out=[];let i=0;
+    while(i<s.length) {
+      if(s[i]!=="("){i++;continue;}
+      const start=++i;let d=1;
+      while(i<s.length && d){if(s[i]==="(")d++;if(s[i]===")")d--;i++;}
+      const content=s.slice(start,i-1), c=topIndex(content,":");
+      if(c<0)throw Error("Binder colon");
+      out.push(...content.slice(0,c).trim().split(/\s+/));
+    }
+    return out;
+  }
+  function tupleShape(s) {
+    s=s.trim();
+    if(s.startsWith("∃")) {
+      const comma=topIndex(s,","); if(comma<0)throw Error("Existential comma");
+      return binderNames(s.slice(1,comma)).map(n=>({kind:"witness",name:n}))
+        .concat(tupleShape(s.slice(comma+1)));
+    }
+    const amp=topIndex(s,"∧");
+    if(amp>=0)return [{kind:"fact",type:s.slice(0,amp).trim()}].concat(tupleShape(s.slice(amp+1)));
+    return [{kind:"fact",type:s}];
+  }
+  function tupleNames(s,start) {
+    const p=s.indexOf(start);if(p<0)throw Error("Tuple start "+start);
+    const a=s.indexOf("⟨",p), b=s.indexOf("⟩",a);
+    return s.slice(a+1,b).split(",").map(x=>x.trim());
+  }
+  const src=text("source"),api=json("api"),aud=text("audit"),iv=json("inverse"),index=json("index");
+  const names={
+    current:"actual196_nine_prefix_four_f8_third_growth_marker_bound",
+    original:"actual196_nine_prefix_four_f8_minimum_gap_nine_branch",
+    checkpoint:"actual196_nine_prefix_four_f8_completion_checkpoint",
+    third:"actual196_residual_third_growth_nine_prefix",
+    selector:"actual196_nine_branch_minimum_gap_tail_is_seventeen_sixteen_two",
+    suffix:"physical_four_marker_f8_seventh_boundary_suffix"
+  };
+  const headers={};
+  for(const n of ["source","original","checkpoint","third","selector","suffix"])
+    headers[n]=header(text(n),names[n==="source"?"current":n]);
+  const records=Object.entries(input).map(([name,row])=>({name,git_blob:git(row.text),utf8_bytes:bytes(row.text).length}));
+  check("All exact input Git identities",records.every(r=>r.git_blob===input[r.name].pin),records);
+  check("Author packet three selected bindings",["source","api","audit"].every(n=>index.files[n].git_blob===input[n].pin && index.files[n].utf8_bytes===bytes(text(n)).length),index.files.source);
+  const creation=iv.files.map(f=>({path:f.path,kind:f.kind,pin:f.git_blob,empty:f.before==="",forward:f.after===text(f.kind),inverse:f.after===text(f.kind) && f.before==="",
+    before_git:git(f.before),after_git:git(f.after)}));
+  check("Three complete creation/inverse pairs",creation.length===3 && creation.every(f=>f.empty&&f.forward&&f.inverse&&f.pin===f.after_git),creation);
+  const imports=(src.match(/^import .+$/gm)||[]).map(x=>x.slice(7));
+  check("Four exact direct source imports",equal(imports,api.direct_imports.map(x=>x.module))&&api.direct_imports.every(x=>Object.values(input).some(v=>v.pin===x.source_git_blob)),api.direct_imports);
+  const leanCode=src.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+  check("One ordinary public theorem with no proof holes or custom elaboration",equal((leanCode.match(/^theorem \S+/gm)||[]),["theorem "+names.current])&&!/\b(sorry|admit|axiom|native_decide|elab|run_tac|unsafe)\b/.test(leanCode),{declarations:leanCode.match(/^(theorem|def|abbrev|instance) .+$/gm),prints:leanCode.match(/^#print axioms .+$/gm)});
+  check("Public source/API complete proof boundary",api.endpoint.full_header===headers.source&&count(src,api.endpoint.full_header+" := by")===1,{explicit:api.endpoint.explicit_arguments,source_utf8:bytes(src).length});
+  const auditHeader=headers.source.replace("theorem "+names.current,"example");
+  check("Imported full-type audit preserves complete source statement",count(aud,auditHeader+" := by")===1&&(aud.match(/^example\b/gm)||[]).length===1,{audit_utf8:bytes(aud).length});
+  const premiseEnd="\n    e v = 10 →";
+  function telescope(h){return h.slice(h.indexOf("\n"),h.indexOf(premiseEnd)+premiseEnd.length);}
+  check("Original full25 caller telescope byte-exact",telescope(headers.source)===telescope(headers.original)&&telescope(headers.source)===telescope(headers.checkpoint),{original:input.original.pin,checkpoint:input.checkpoint.pin});
+  const beforeLet=headers.source.slice(headers.source.indexOf("\n"),headers.source.indexOf(" :\n    let T"));
+  const named=binderNames(beforeLet);
+  const tail=headers.source.slice(headers.source.indexOf("    carry e N"),headers.source.indexOf(premiseEnd)+premiseEnd.length);
+  let tailArrows=0,depth=0;
+  for(const c of tail){if("([{".includes(c))depth++;if(")]}".includes(c))depth--;if(c==="→"&&depth===0)tailArrows++;}
+  check("Independent seventeen named plus eight arrow inputs",named.length===17&&tailArrows===8&&api.endpoint.explicit_arguments===25,{named,tail_arrows:tailArrows});
+  const argLine="k hk d p L j v hcan hrep hj0 h0 h1 h2 hpre hfour hLcentre hgap";
+  const arrowLine="hc0 hc1 hc2 hsmall hF h9 hstrip hE";
+  check("Full25 imported audit applies every argument without specialization",norm(aud).includes("exact "+names.current+" "+argLine+" "+arrowLine)&&count(aud,"#print axioms "+names.current)===1,{named_arguments:argLine,arrow_arguments:arrowLine});
+  const cpConclusion=headers.checkpoint.slice(headers.checkpoint.indexOf(premiseEnd)+premiseEnd.length).trim();
+  const out=headers.source.slice(headers.source.indexOf(premiseEnd)+premiseEnd.length).trim();
+  check("Complete global checkpoint conclusion retained literally",out.startsWith("("+cpConclusion+") ∧"),{conclusion_git:git(cpConclusion),characters:cpConclusion.length});
+  check("Checkpoint applied once on identical full25 input tuple",count(src,"\n    "+names.checkpoint+"\n")===1&&norm(src).includes(names.checkpoint+" "+argLine+" "+arrowLine),{application:names.checkpoint});
+  const cpBindings="hp0 hpNG0 hwP0 hEntry0 hNine0 hpal hk104 hlower hCompatible".split(" ");
+  const obtainedCp=src.match(/obtain ⟨([\s\S]*?)⟩ :=\n    actual196_nine_prefix_four_f8_completion_checkpoint/)[1].split(",").map(s=>s.trim());
+  check("All nine checkpoint outputs obtained and returned in order",equal(obtainedCp,cpBindings)&&norm(src).includes("refine ⟨⟨"+cpBindings.join(", ")),{bindings:cpBindings});
+  const thirdOut=headers.third.slice(headers.third.indexOf(" :\n")+3).trim();
+  const appended=" ∧\n          (carry b B = 0 → p 1 = 9 → carry s S = 0 →\n            S = 2*j+13 ∧ 18 ≤ j)";
+  const newThird=out.slice(out.indexOf("77 ≤ k"));
+  check("Entire actual third-growth output retained with one final guarded append",newThird===thirdOut+appended,{parent_output_git:git(thirdOut),parent_characters:thirdOut.length,append:appended.trim()});
+  const shape=tupleShape(thirdOut);
+  const obtained=src.match(/obtain ⟨(hk77[\s\S]*?)⟩ :=\n    actual196_residual_third_growth_nine_prefix/)[1].split(",").map(x=>x.trim());
+  const constructed=src.slice(src.indexOf("  refine ⟨⟨"),src.indexOf("\n  intro hbNG hpNine hsNG")).split("hSelectors,")[1].split(",").map(x=>x.trim()).slice(0,-1);
+  check("Independent parent output shape contains all eighty-six bindings",shape.length===86&&obtained.length===86&&equal(obtained,constructed)&&equal(obtained,api.preservation.third_growth_return_bindings),{count:shape.length,bindings:obtained,shape});
+  const parentConstructed=tupleNames(text("third"),"  refine ⟨hk77");
+  check("Inherited parent constructor order independently matches",equal(parentConstructed.slice(0,-1),obtained.slice(0,-1))&&parentConstructed.at(-1)==="?_"&&obtained.at(-1)==="hThirdPrefix",{parent_prefix_count:parentConstructed.length-1,retained_last_fact:obtained.at(-1)});
+  check("All seven canonical ancestor witnesses and full adjacent joins retained",["(k-4)) dr R","(k-3)) dq Q","(k-2)) da A","(k-1)) db B","(k-7)) du U","(k-6)) dt T","(k-5)) ds S"].every(x=>thirdOut.includes(x))&&["nextColumns u U i = t i","nextColumns t T i = s i","nextColumns s S i = r i","nextColumns r R i = q i","nextColumns q Q i = a i","nextColumns a A i = b i","nextColumns b B i = p i"].every(x=>thirdOut.includes(x)),{canonical_witnesses:7,full_joins:7});
+  check("Paired s value time is k-4 while its canonical digit time is k-5",thirdOut.includes("Canonical (orbit 196 (k-5)) ds S")&&thirdOut.includes("value s S = orbit 196 (k-4)")&&src.includes("hCompatible s S hs hS hThird.1 hvs"),{canonical_digit_time:"k-5",paired_value_time:"k-4"});
+  check("Previous p3-nine guard and all cut4 facts unchanged",thirdOut.includes("(carry b B = 0 → p 1 = 9 → carry s S = 0 → p 3 = 9 →")&&["a","q","r","s","t"].every(n=>thirdOut.includes("carry "+n+" 4"))&&newThird.slice(0,thirdOut.length)===thirdOut,{guard:"bNG / p1-nine / sNG / p3-nine",low_reflected_cut_pairs:5});
+  check("N100 and canonical width APIs match exact imported sources",text("eightFamilies").includes("theorem value_lt_pow (e : Nat → Nat) (L : Nat) (h : ∀ i, i < L → e i ≤ 9)")&&text("eightFamilies").includes("theorem orbit_mono (n a b : Nat) (h : a ≤ b)")&&text("foundation").includes("0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n"),{eightFamilies:input.eightFamilies.pin,foundation:input.foundation.pin});
+  const n100=BigInt(text("forward").match(/def N100 : Nat := (\d+)/)[1]);
+  check("Fixed N100 size comparisons independently evaluated",n100>=10n**46n&&n100>4n*10n**46n,{N100:n100.toString(),decimal_digits:n100.toString().length,lower_power46:true,above_four_power46:true,trajectory_recomputed:false});
+  check("Internal j>=17 uses current canonical value and monotonicity only",norm(src).includes("Agent119.EightFamilies.orbit_mono 196 (k-4) k (by omega)")&&src.includes("value_lt_pow d L hcan.2.1")&&src.includes("rw [hcan.2.2.2] at hUpper")&&src.includes("have hL47 : 47 ≤ L")&&src.includes("have hgeom : L = 2*j+14 := by omega")&&src.includes("have hj17 : 17 ≤ j := by omega"),{derived_chain:"N100 <= orbit196 k < 10^L; 10^46 <= N100; L >=47; L=2j+14 => j>=17"});
+  check("Power monotonicity signature has exact existing use",text("eightFamilies").includes("Nat.pow_le_pow_right (by decide) (by omega)")&&src.includes("Nat.pow_le_pow_right (by decide) (by omega)"),{new_API_assumption:false});
+  check("SAME target admissibility and definitions feed suffix theorem",src.includes("simpa only [hwP0] using (NormalizationBridge.admissible_next p L hp0)")&&text("foundation").includes("Admissible (nextWidth q L) (nextColumns q L)")&&norm(src).includes("Trow L j hT h0 h1 h2 hthree hj0 hjproper hx hpre4 hfour hc0 hc1 hc2 hsmall (Or.inr hF) h9"),{target:"Trow = nextColumns p L",row_width:"L",suffix_call_count:count(src,"\n    "+names.suffix+"\n")});
+  check("Accepted suffix input and return port positions match",headers.suffix.includes("(hj : j < L-4)")&&headers.suffix.includes("(hpre : ∀ i, 4 ≤ i → i < j → q i = 9)")&&headers.suffix.includes("j+2 < v ∧ 2*v < N ∧ e v ≠ 9")&&headers.suffix.includes("SeventhBoundarySourceSuffix q j v")&&src.includes("exit, hExit, _, hExitNe, hExitStrip, _, _, _, hEntrance, _, _, _, hSuffix"),{suffix:input.suffix.pin});
+  check("Two strict exit inequalities are rejected using the complete matching strips",src.includes("hExitNe (hstrip exit (by omega) hlt)")&&src.includes("hE.symm.trans (hExitStrip v (by omega) hgt)")&&src.includes("simpa only [hExitEq] using hSuffix"),{exit_equals_v:"both strips plus e(v)=10; no assumed suffix"});
+  check("F8 entrance uses exact public projection",text("entrance").includes("(F = 8 ∧ A = 8+9*p ∧")&&src.includes("hF.symm.trans hseven.1")&&src.includes("exact height.2.1"),{source:input.entrance.pin,projection:"F=8; A=8+9*p"});
+  check("Five suffix facts and three bounded cuts retain actual indices",text("suffix").includes("q (j+2) = 7+9*carry q (j+3)")&&text("suffix").includes("q (j+6) = 2+9*carry q v")&&["(j+2) (by omega)","(j+3) (by omega)","v (by omega)"].every(x=>src.includes("carry_bounded Trow L hT.2.2.1 "+x)),{indices:["j+2","j+3","v=j+7"],within_L:"L=2j+14"});
+  check("Selector receives all correlated full tail choices",norm(src).includes(names.selector+" k d p L j hcan hrep hgeom hj14 hNine0.1 ⟨h0, h1, h2⟩ hpre hChoices")&&headers.selector.includes("nextColumns p W (j+1) = 17 ∧")&&headers.selector.includes("nextColumns p W (j+2) = 16 ∧")&&headers.selector.endsWith("nextColumns p W (j+6) = 2"),{output:[17,16,2],calls:count(src,"\n    "+names.selector+"\n")});
+  check("Residual tail preserves all seven actual columns",norm(src).includes("⟨hfour, hSelectors.1, hSelectors.2.1, hs3, hs4, hs5, hSelectors.2.2⟩"),{tail:[4,17,16,5,9,13,2]});
+  check("Third-growth theorem applied once on unchanged actual row and residual tail",count(src,"\n    "+names.third+"\n")===1&&norm(src).includes(names.third+" k d p L j hcan hrep hj14 hgeom ⟨h0, h1, h2⟩ hpre hResidualTail"),{input_row:"same p/d/k/L",new_ancestor_premises:0});
+  check("Final bound retains three placement guards",src.includes("intro hbNG hpNine hsNG")&&headers.source.endsWith("(carry b B = 0 → p 1 = 9 → carry s S = 0 →\n            S = 2*j+13 ∧ 18 ≤ j)"),{guards:["carry b B=0","p1=9","carry s S=0"],unconditional_j18:false});
+  check("Final SAME s source and width come from retained placement",src.includes("rcases hPlaces hbNG hpNine with hFirst | hLast")&&src.includes("have hsG : carry s S = 1 := hFirst.1")&&src.includes("exact ⟨hLast.2.1, hLast.2.2.1⟩"),{immediate_growth_branch:"contradicts supplied sNG",remaining:"s0=2 and S=R"});
+  check("Retained clock widths imply S=2j+13 with no new assumption",src.includes("hRQ, hAQ, hBA, hLB,")&&src.includes("hStay hbNG hpNine")&&src.includes("have hSR : S = R := hThird.2")&&src.includes("have hS : S = 2*j+13 := by omega"),{equalities:["S=R","R=Q","A=Q+1","B=A","L=B","L=2j+14"],consequence:"S+1=L; S=2j+13"});
+  check("Final global bound applies retained hvs rather than r or digit value",src.includes("exact ⟨hS, hCompatible s S hs hS hThird.1 hvs⟩"),{supplied_arguments:["same s","same S","Admissible S s","S=2j+13","s0=2","value s S=orbit196(k-4)"]});
+  check("No first-hit, least-time or extra-ancestor premise added",telescope(headers.source)===telescope(headers.original)&&!/\b(hfirst|hFirstHit|htau|hτ)\b/.test(telescope(headers.source))&&api.preservation.new_caller_premises===0&&api.preservation.new_ancestor_existence_premises===0&&api.preservation.new_least_time_premises===0,{new_caller_inputs:0});
+  check("Saved exact-reuse records independently match actual source parents",iv.exact_reuse.input_telescope==="theorem "+names.current+telescope(headers.source)&&iv.exact_reuse.global_checkpoint_conclusion===cpConclusion&&iv.exact_reuse.third_growth_conclusion===thirdOut&&equal(iv.exact_reuse.third_growth_bindings.split(",").map(x=>x.trim()),obtained),{inverse_reuse_fields:4});
+  check("Pending global dependencies are explicit in actual imported source",text("globalWidth").includes("import P196.Direct196Overflow.Finite110")&&text("globalWidth").includes("import P196.Agent119EightFamilies.EightFamilies")&&text("checkpoint").includes("import P196.Actual196NongrowthAdjacency.ZeroGapActualFirstHitOuterTwoWidth"),{global_width:input.globalWidth.pin,global_checkpoint:input.checkpoint.pin});
+  const cl=json("closure"),tr=json("trace");
+  check("Two original authority gaps stay null and source-only",cl.recursive_old_import_count===18&&cl.missing_original_bindings.length===2&&cl.missing_original_bindings.every(r=>r.original_run===null&&r.artifact===null&&r.original_key===null&&r.original_7_products===null)&&tr.remaining.length===2,{gaps:cl.missing_original_bindings,closure_status:cl.status,trace_status:tr.status});
+  check("Historical recovered objects never become original accepted inputs",cl.Finite110_record.status==="RECONSTRUCTED_ACCEPTED_SOURCE_COMPILED_AND_REPLAYED"&&cl.ledger_union===false&&cl.reproof===false&&cl.payload_acquisition===false&&api.original_custody.Finite110_original_authority===null&&api.original_custody.EightFamilies_original_authority===null,{ledger_union:false,original_authority_invented:false});
+  check("Current source/native/acceptance status remains explicitly pending",api.native.executed===false&&api.native.accepted===false&&index.verification.native_compile===false&&index.verification.first_replay===false&&index.verification.full_imported_audit===false&&index.verification.accepted===false,{direct_statuses:api.direct_imports.map(x=>({module:x.module,status:x.status})),scope:api.scope_exclusions});
+  check("Source-only record does not claim a P196 resolution or occurrence",index.P196_resolved===false&&api.scope_exclusions.includes("No proof of P196")&&api.scope_exclusions.includes("No actual196 occurrence assertion for a finite control"),{P196_resolved:false,occurrence_claim:false});
+  return {schema:"p196-independent-f8-third-growth-witness25-source-peer-mechanical-v1",
+    status:"PASS_SOURCE_API_ONLY_NATIVE_PENDING",checks_passed:checks.length,checks,
+    source:input.source.pin,api:input.api.pin,audit:input.audit.pin,
+    independent_input_identities:records,
+    full_type:{explicit_arguments:25,named_inputs:named,tail_arrow_inputs:8,parent_return_bindings:obtained},
+    inverse_comparison:{creation,reuse_fields:4,checkpoint_conclusion_git:git(cpConclusion),third_conclusion_git:git(thirdOut)},
+    limits:{native:false,kernel_replay:false,imported_audit_execution:false,source_mutation:false,ref_mutation:false,provider_log_or_payload_acquisition:false,census:false,new_orbit_trajectory:false}
+  };
+}

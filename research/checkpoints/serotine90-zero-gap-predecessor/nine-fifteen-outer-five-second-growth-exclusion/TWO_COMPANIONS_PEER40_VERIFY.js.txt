@@ -1,0 +1,110 @@
+function sha1Bytes(input) {
+ const n=input.length, size=Math.ceil((n+9)/64)*64;
+ const data=new Uint8Array(size);data.set(input);data[n]=128;
+ const bits=BigInt(n)*8n;for(let i=0;i<8;i++)data[size-1-i]=Number((bits>>BigInt(8*i))&255n);
+ let h0=0x67452301,h1=0xefcdab89,h2=0x98badcfe,h3=0x10325476,h4=0xc3d2e1f0;
+ const rol=(x,n)=>((x<<n)|(x>>>(32-n)))>>>0,w=new Uint32Array(80);
+ for(let off=0;off<size;off+=64){
+  for(let i=0;i<16;i++){let p=off+4*i;w[i]=((data[p]<<24)|(data[p+1]<<16)|(data[p+2]<<8)|data[p+3])>>>0;}
+  for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);
+  let a=h0,b=h1,c=h2,d=h3,e=h4;
+  for(let i=0;i<80;i++){let f,k;if(i<20){f=(b&c)|(~b&d);k=0x5a827999;}else if(i<40){f=b^c^d;k=0x6ed9eba1;}else if(i<60){f=(b&c)|(b&d)|(c&d);k=0x8f1bbcdc;}else{f=b^c^d;k=0xca62c1d6;}
+   const temp=(rol(a,5)+f+e+k+w[i])>>>0;e=d;d=c;c=rol(b,30);b=a;a=temp;
+  }
+  h0=(h0+a)>>>0;h1=(h1+b)>>>0;h2=(h2+c)>>>0;h3=(h3+d)>>>0;h4=(h4+e)>>>0;
+ }
+ return [h0,h1,h2,h3,h4].map(x=>x.toString(16).padStart(8,"0")).join("");
+}
+function gitBlobText(text,utf8Bytes) {
+ const body=utf8Bytes(text),head=utf8Bytes("blob "+body.length+"\0");
+ const both=new Uint8Array(head.length+body.length);both.set(head);both.set(body,head.length);
+ return sha1Bytes(both);
+}
+function checkCompanionInverse(inverse, beforeFiles, afterFiles, utf8Bytes) {
+ return inverse.files.map(f=>{
+  let text=beforeFiles[f.path]; if(text!==f.before.content)throw Error("baseline mismatch: "+f.path);
+  const stages=[];
+  for(const step of f.stages){
+   const beforeGit=gitBlobText(text,utf8Bytes);
+   if(beforeGit!==step.before_git_blob||text.slice(step.offset_utf16,step.offset_utf16+step.before.length)!==step.before)throw Error("forward mismatch: "+step.label);
+   text=text.slice(0,step.offset_utf16)+step.after+text.slice(step.offset_utf16+step.before.length);
+   const afterGit=gitBlobText(text,utf8Bytes);if(afterGit!==step.after_git_blob)throw Error("forward identity: "+step.label);
+   stages.push({label:step.label,offset_utf16:step.offset_utf16,before_git_blob:beforeGit,after_git_blob:afterGit,forward:true});
+  }
+  if(text!==afterFiles[f.path]||text!==f.after.content)throw Error("selected source mismatch");
+  for(let i=f.stages.length-1;i>=0;i--){
+   const step=f.stages[i];if(text.slice(step.offset_utf16,step.offset_utf16+step.after.length)!==step.after)throw Error("inverse mismatch");
+   text=text.slice(0,step.offset_utf16)+step.before+text.slice(step.offset_utf16+step.after.length);
+   if(gitBlobText(text,utf8Bytes)!==step.before_git_blob)throw Error("inverse identity");
+   stages[i].inverse=true;
+  }
+  if(text!==beforeFiles[f.path])throw Error("whole inverse mismatch");
+  return {path:f.path,before_git_blob:f.before.git_blob,after_git_blob:f.after.git_blob,before_bytes:utf8Bytes(beforeFiles[f.path]).length,after_bytes:utf8Bytes(afterFiles[f.path]).length,stages,whole_forward:true,whole_inverse:true};
+ });
+}
+function inspectCompanionSource(source,module,targets,utf8Bytes,sha256Text) {
+ return {module,git_blob:targets.APPLICATION_BLOBS[module],utf8_bytes:utf8Bytes(source).length,sha256:sha256Text(source),
+ imports:[...source.matchAll(/^import (.+)$/gm)].map(m=>m[1]),
+ source_prints:[...source.matchAll(/^\s*#print\s+axioms\s+([A-Za-z0-9_.]+)\s*$/gm)].map(m=>m[1].startsWith(module+".")?m[1]:module+"."+m[1]),
+ boundaries:targets.APPLICATION_ENDPOINTS[module].map(endpoint=>({endpoint,arguments:targets.APPLICATION_EXPLICIT_ARGUMENT_COUNTS[endpoint],
+ raw_header_count:source.split(targets.APPLICATION_PUBLIC_TYPES[endpoint]).length-1,
+ complete_header_count:source.split(targets.APPLICATION_PUBLIC_TYPES[endpoint]+" := by").length-1,
+ result_exact:targets.APPLICATION_PUBLIC_TYPES[endpoint].trimEnd().endsWith(targets.APPLICATION_RESULT_TYPES[endpoint].trimEnd())}))};
+}
+function inspectCompanionAudit(source,row,targets,utf8Bytes,sha256Text) {
+ return {module:row.module,git_blob:row.git_blob,path:row.path,utf8_bytes:utf8Bytes(source).length,sha256:sha256Text(source),
+ example_count:[...source.matchAll(/^example\b/gm)].length,expected_examples:row.endpoints.length,
+ imports:[...source.matchAll(/^import (.+)$/gm)].map(m=>m[1]),
+ boundaries:row.endpoints.map(endpoint=>{const h=targets.APPLICATION_PUBLIC_TYPES[endpoint].replace(/^theorem\s+[A-Za-z0-9_]+/,"example");return {endpoint,arguments:targets.APPLICATION_EXPLICIT_ARGUMENT_COUNTS[endpoint],raw_header_count:source.split(h).length-1,complete_header_count:source.split(h+" := by").length-1};})};
+}
+
+function verifyOuterFiveCompanions(I) {
+ const R=[]; const C=(name,pass,evidence)=>R.push({name,pass:!!pass,evidence});
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const P=I.preflight, Q=I.runner, W=I.wrapper, M=I.manifest, T=I.targets, G=I.registry;
+ const ordered=[12,23,22,26,0,30,12,21,23,26,0,28,12,19,12,27,28,28,12,12];
+ const sourceBoundaries=I.sourceRecords.flatMap(x=>x.boundaries);
+ const auditBoundaries=I.auditRecords.flatMap(x=>x.boundaries);
+ C("two exact source selections",I.pins.preflight==="75cee665b7e29f9ba25935357de77623637bbdca"&&I.pins.runner==="6251cff0482fb2ea8a38b91f05da0d0f80dae1c4","Only the two assigned frozen files are reviewed here.");
+ C("complete16-stage preflight inverse",I.inverseResults[0].stages.length===16&&I.inverseResults[0].whole_forward&&I.inverseResults[0].whole_inverse&&I.inverseResults[0].stages.every(x=>x.forward&&x.inverse),I.inverseResults[0]);
+ C("complete17-stage runner inverse",I.inverseResults[1].stages.length===17&&I.inverseResults[1].whole_forward&&I.inverseResults[1].whole_inverse&&I.inverseResults[1].stages.every(x=>x.forward&&x.inverse),I.inverseResults[1]);
+ C("base remains unbound",M.base_commit===null&&I.pins.wrapper==="abd7dce82b600aa6356788c468af240f616b0060"&&M.restorer_source_git_blob===I.pins.wrapper,"The preflight rejects NULL at execution; root must bind the reviewed immediate base.");
+ C("exact13 fresh and13 first replay scope",M.expected_fresh_modules===13&&M.expected_fresh_replays===13&&T.APPLICATION_MODULES.length===13&&M.targets.length===13,"No continuation or prior fresh key is inferred.");
+ C("all20 full audits and373 explicit arguments",T.APPLICATION_AUDITS.length===20&&M.expected_audited_endpoints===20&&eq(Object.values(T.APPLICATION_EXPLICIT_ARGUMENT_COUNTS),ordered)&&ordered.reduce((a,b)=>a+b,0)===373,ordered);
+ C("fresh import DAG preserves order",T.APPLICATION_MODULES.every((m,i)=>T.APPLICATION_FRESH_DEPENDENCIES[m].every(d=>T.APPLICATION_MODULES.indexOf(d)<i)),"The13 selected fresh sources are ordered before their consumers.");
+ C("exact old closure29 and retained9",I.closure.exact&&I.closure.actual_old_imports.length===29&&I.closure.retained_not_imported.length===9&&I.closure.unresolved.length===0,I.closure.actual_old_imports);
+ C("restored38 products266 files267 owners23",Object.keys(M.accepted_dependencies).length===38&&M.expected_restored_project_modules===38&&M.expected_original_product_count===266&&M.expected_installed_file_count===267&&Object.keys(M.ownership_file_blobs).length===23,"Old products exclude protected source/owner files; the one live ledger makes267 installed files.");
+ C("357 distinct protected products",I.closure.all_old_product_paths.length===266&&I.closure.all_fresh_product_paths.length===91&&new Set([...I.closure.all_old_product_paths,...I.closure.all_fresh_product_paths]).size===357,"38*7 +13*7; all paths are the unchanged seven build_paths suffixes.");
+ C("all38 wrapper interfaces resolve",I.interfaces.length===38&&I.interfaces.every(x=>x.authority!==null),I.interfaces);
+ C("target maps equal frozen manifest",eq(M.targets.map(x=>x.module),T.APPLICATION_MODULES)&&eq(M.endpoints,T.APPLICATION_AUDITS)&&eq(M.audit_public_types,T.APPLICATION_PUBLIC_TYPES)&&eq(M.audit_result_types,T.APPLICATION_RESULT_TYPES)&&eq(M.audit_explicit_argument_counts,T.APPLICATION_EXPLICIT_ARGUMENT_COUNTS),"Exact full target constants are imported from bcf5, not abbreviated replacement declarations.");
+ C("current preflight wrapper and manifest checks retained",P.includes('assert manifest == t.expected_manifest(manifest["restorer_source_git_blob"], base)')&&P.includes('git("hash-object", str(packet / "restore_inputs.py"))')&&P.includes('t.require_application_target_pins()'),"Wrapper identity, source maps, scope and original authorities are checked before source admission.");
+ C("immediate parent enforced",P.includes('assert os.environ["BASE_COMMIT"] == base')&&P.includes('assert git("rev-parse", "HEAD^") == os.environ["EXPECTED_PARENT"] == base'),"BASE_COMMIT, EXPECTED_PARENT, HEAD^ and manifest base must agree.");
+ C("only13 canonical roots plus registry are new",P.includes('active == expected')&&P.includes('base + ":" + name')&&P.includes('== "A", name')&&P.includes('assert len(manifest["targets"]) == 13'),"Every selected canonical path and registry must be absent in the immediate base and added in the candidate.");
+ C("other lean modifications rejected",P.includes('active = {name for name in changed if name.startswith("lean/")}')&&P.includes('assert active == expected')&&P.includes('and not name.endswith(".lean")'),"Only the fixed workflow and checkpoint non-.lean files are allowed outside the exact canonical additions.");
+ C("canonical controls and instruction files remain protected",["tools/verify.py","tools/lean_source.py","lean/lakefile.lean","lean/lakefile.toml","lean/lake-manifest.json","lean/lean-toolchain","lean/registry.json","lean/registry_policy.json",".github/workflows/verify.yml","AGENTS.md"].every(x=>P.includes('"'+x+'"'))&&P.includes('subprocess.run(["git", "diff", "--exit-code", base, "HEAD", "--", *protected], check=True)'),"The exact historical protection statement is retained.");
+ C("source and checkpoint bytes must match",P.includes('assert source == (root / target["source_checkpoint_path"]).read_bytes()')&&P.includes('assert git("hash-object", target["source_path"]) == target["source_git_blob"]'),"Source bytes remain pinned to the original full Lean files.");
+ C("all13 actual source imports match",I.sourceRecords.length===13&&I.sourceRecords.every(x=>x.imports_match&&x.bytes_match),"Each selected original source blob was read; no finite transition census was executed.");
+ C("all20 source declaration boundaries are unique",sourceBoundaries.length===20&&sourceBoundaries.every(x=>x.complete_header_count===1&&x.result_exact)&&W.includes('text.count(public_type + " := by") == 1'),sourceBoundaries);
+ C("all ordered source axiom prints match",I.sourceRecords.every(x=>x.source_prints_match)&&P.includes('== t.APPLICATION_SOURCE_AUDITS[module]'),"Selected full20 audit scope is separate from any other public helper declaration.");
+ C("all13 imported files and20 examples are pinned",eq(M.imported_audit_inputs,T.APPLICATION_IMPORTED_AUDIT_INPUTS)&&I.auditRecords.length===13&&I.auditRecords.every(x=>x.example_count===x.expected_examples)&&auditBoundaries.length===20,"The exact original imported audit file blobs were read.");
+ C("all20 imported header boundaries are unique",auditBoundaries.every(x=>x.complete_header_count===1)&&P.includes('text.count(header + " := by") == 1')&&Q.includes('source.count(header + " := by") == 1'),auditBoundaries);
+ const collisions=auditBoundaries.filter(x=>x.raw_header_count!==1);
+ C("actual short-header prefix collision is repaired",collisions.length===1&&collisions[0].raw_header_count===2&&collisions[0].complete_header_count===1&&collisions[0].endpoint.endsWith(".actual196_residual_second_growth_fourth_four"),collisions);
+ C("exact registry roots and endpoints",eq(Object.keys(G),[T.APPLICATION_PROJECT])&&eq(G[T.APPLICATION_PROJECT].roots,T.APPLICATION_MODULES)&&eq(G[T.APPLICATION_PROJECT].modules,T.APPLICATION_MODULES)&&eq(G[T.APPLICATION_PROJECT].endpoints,T.APPLICATION_AUDITS)&&eq(G[T.APPLICATION_PROJECT].endpoint_modules,Object.fromEntries(T.APPLICATION_MODULES.flatMap(m=>T.APPLICATION_ENDPOINTS[m].map(e=>[e,m])))),"The reviewed registry has precisely13 roots and20 selected endpoints.");
+ C("genuine ledger source remains centralone",M.live_ledger_donor==="centralone"&&M.additional_ledger_membership==="OBSERVE_AUTHENTICATED_ORIGINAL_LEDGER_NO_INSERTION"&&P.includes('assert manifest["live_ledger_donor"] == "centralone"')&&P.includes('assert manifest["known_absent_accepted_ledger_keys"] == t.APPLICATION_KNOWN_ABSENT_KEYS'),"The additional original actual1359 authority does not create a merged ledger.");
+ C("postcanonical ledger snapshot is raw",Q.includes('ledger_before = t.regular_bytes(root, t.LEDGER)')&&Q.includes('assert t.regular_bytes(root,t.LEDGER) == ledger_before')&&!/6535|6517/.test(Q),"The runner preserves the actual ledger after canonical acceptance, without requiring the earlier donor length.");
+ C("357 fingerprints before and after are required",Q.includes('assert len(before) == 357')&&Q.includes('assert after == before')&&Q.includes('"all357_product_fingerprints_before":before')&&Q.includes('receipt["all357_product_fingerprints_after"] = after'),"The unchanged fingerprint helper checks bytes/SHA256, inode, device, size, mtime_ns and ctime_ns.");
+ C("unchanged no-output Lean invocation",Q.includes('command = ["lake", "env", "lean", str(local)]')&&I.baselineRunner.includes('command = ["lake", "env", "lean", str(local)]')&&!Q.includes('lake", "build"')&&!Q.includes('"--run"'),"Only the imported example is elaborated; no object-output path flag or accepted source build is added.");
+ C("exact26 temporary audit files only",Q.includes('for name in ("Audit" + str(ordinal) + ".lean", "Audit" + str(ordinal) + ".log")')&&Q.includes('assert {path.name for path in work.iterdir()} == expected_files')&&Q.includes('assert all(path.is_file() and not path.is_symlink() for path in work.iterdir())'),"No extra file, object, directory or symlink is permitted in the temporary audit directory on success.");
+ C("existing audit directory rejected",Q.includes('assert not work.exists() and not work.is_symlink()')&&Q.includes('work.mkdir()'),"The runner cannot reuse an old imported-example directory.");
+ C("strict900 total and60 per-file limits",M.resource_limits.imported_audit_wall_seconds===900&&M.resource_limits.audit_file_wall_seconds===60&&Q.includes('assert limits["imported_audit_wall_seconds"] == 900 and limits["audit_file_wall_seconds"] == 60')&&Q.includes('timeout=min(limits["audit_file_wall_seconds"], remaining)'),"The per-process remaining time caps each sequential subprocess.");
+ C("deadline includes snapshots and final guards",Q.indexOf('audit_deadline = time.monotonic()')<Q.indexOf('before = {name:')&&Q.includes('assert remaining > 0')&&Q.indexOf('assert time.monotonic() <= audit_deadline')>Q.indexOf('assert t.regular_bytes(root,t.LEDGER) == ledger_before'),"Root's final workflow must also enforce the whole-runner900-second outer limit, including imports/startup.");
+ C("serial processing and fixed memory/thread contract",Q.includes('for ordinal, row in enumerate(inputs):')&&Q.includes('completed = subprocess.run(')&&!Q.includes('Popen')&&M.resource_limits.virtual_memory_kib===8388608&&M.resource_limits.lean_num_threads===1,"The workflow owns the external8GiB/thread1 settings; the pinned manifest requires those exact values.");
+ C("every imported result is recorded before success",Q.includes('receipt["results"].append(result)')&&Q.includes('t.write_receipt(receipt_path, receipt)')&&Q.includes('assert completed.returncode == 0, row["module"]'),"Each result includes full module/source pin/endpoints/arguments/command/exit/time/log identity.");
+ C("correct terminal receipt schema and scope",Q.includes('"schema":"p196-thirteen-source-full-imported-audits-v1"')&&Q.includes('"ALL_TWENTY_FULL_IMPORTED_EXAMPLES_PASSED"')&&Q.includes('"files":13,"examples":20,"protected_products":357'),"All20 examples and373 arguments retain their ordered identities.");
+ C("no accepted compilation or replay action introduced",Q.includes('"accepted_input_compilations":0, "kernel_replay_invocations":0')&&!/kernel_replay\(|replay_module\(|lake_build\(/.test(Q),"The canonical13 first replays are outside this imported-example runner.");
+ C("failure is preserved and propagated",Q.includes('except BaseException as error:')&&Q.includes('receipt["status"]="FAILED_CLOSED"')&&Q.includes('receipt["error"]={"type":type(error).__name__,"message":str(error)}')&&Q.trimEnd().endsWith('raise'),"A timeout, failed example or preservation check cannot become imported-audit success.");
+ C("no parent original authority/body mutation",!P.includes('._legacy.')&&!Q.includes('._legacy.')&&!P.includes('PRODUCERS[')&&!Q.includes('PRODUCERS['),"Both companions consume the selected wrapper's public interface without assigning its historical maps.");
+ C("frozen original190 continuation is absent",!P.includes('51875879691')&&!Q.includes('51875879691')&&!P.includes('CONTINUATION')&&!Q.includes('CONTINUATION'),"This remains a first-native13/13/20 selection.");
+ return {schema:"serotine90-outer-five13-two-companion-independent-mechanical-v1",scope:"source-only preflight and imported runner",checks:R,total:R.length,passed:R.filter(x=>x.pass).length,failed:R.filter(x=>!x.pass).map(x=>x.name),controller_executed:false,native_executed:false,provider_acquired:false};
+}
