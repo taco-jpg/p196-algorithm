@@ -161,7 +161,7 @@ theorem physical_cell_step (r : Spec) (q : Row) (i : Nat)
         else q.coefficients i) := by
     by_cases h1 : r.grow = 1
     · simp only [physicalCell,h1,if_pos]
-    · simp only [physicalCell,h1,if_neg]
+    · simp only [if_neg h1]
   have hguard :
       Guard r i (physicalCell q.coefficients q.width r.grow i)
         (q.coefficients i) b := by
@@ -268,7 +268,7 @@ theorem physical_follow (rs : List Spec) (qs : List Row)
               hfit.1 hfit.2.1 hi).2
           have hb : b ∈ [0,1] := by
             have hcases : b = 0 ∨ b = 1 := by omega
-            rcases hcases with rfl | rfl <;> simp
+            simpa only [List.mem_cons,List.mem_singleton] using hcases
           have hs := physical_cell_step r q i hfit hi0 hi
           rw [hlink i (by omega)] at hs
           have hf := follow_cons r rs

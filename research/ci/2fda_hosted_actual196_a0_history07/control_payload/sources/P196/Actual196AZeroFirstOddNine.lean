@@ -60,19 +60,30 @@ private theorem even_scalar
     (hr : OverflowStep v b c z e f u y) :
     EvenPort t x d z e f := by
   rcases hr with ⟨hrl,hrprev,hrh,hrout⟩
-  have hrightBound : f < 2 := by
-    rw [hrh]
-    exact (Nat.div_lt_iff_lt_mul (by decide : 0 < 10)).2 (by omega)
-  have hb : b ≤ 1 := by
-    cases s <;> simp only [EvenPort] at hp <;> omega
-  have hleftBound : e < 2 := by
+  have hleftLow : e * 10 ≤ z + b := by
     rw [hrl]
-    exact (Nat.div_lt_iff_lt_mul (by decide : 0 < 10)).2 (by omega)
-  have hleftCases : e = 0 ∨ e = 1 := by omega
-  have hrightCases : f = 0 ∨ f = 1 := by omega
-  rcases hleftCases with rfl | rfl <;>
-    rcases hrightCases with rfl | rfl <;>
-    cases he <;> simp only [EvenPort] at hp ⊢ <;> omega
+    exact Nat.div_mul_le_self _ _
+  have hleftHigh : z + b < (e + 1) * 10 := by
+    apply (Nat.div_lt_iff_lt_mul (by decide : 0 < 10)).1
+    rw [← hrl]
+    omega
+  have hrightLow : f * 10 ≤ z + u := by
+    rw [hrh]
+    exact Nat.div_mul_le_self _ _
+  have hrightHigh : z + u < (f + 1) * 10 := by
+    apply (Nat.div_lt_iff_lt_mul (by decide : 0 < 10)).1
+    rw [← hrh]
+    omega
+  clear hrl hrprev hrh
+  cases he <;> simp only [EvenPort] at hp ⊢
+  all_goals
+    first
+    | exact False.elim hp
+    | rcases hp with ⟨rfl,rfl,hport⟩
+      rcases hport with ⟨rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl⟩ <;>
+        rcases hx with rfl | rfl <;>
+        simp only [Nat.add_zero,Nat.zero_add,Nat.reduceAdd,Nat.reduceDiv] at hd <;>
+        omega
 
 private theorem first_five_scalar
     (s t : Phase) (w p a v b c z e f u : Nat)

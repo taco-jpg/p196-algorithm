@@ -38,11 +38,12 @@ private theorem guarded_third_nine (q : Nat → Nat)
     (h0 : q 0=11) (h1 : q 1=14) (h2 : q 2≤18)
     (hmem : Agent124.Forward.Mem Agent124.FwdW3.fset (wordPrefix q 3)) :
     q 2=9 := by
-  by_contra hne
-  have hmissing := missing_eleven_fourteen ⟨q 2,by omega⟩ hne
-  unfold Agent124.Forward.Mem at hmem
-  rw [prefix_three,h0,h1,hmissing] at hmem
-  exact Bool.false_ne_true hmem
+  by_cases heq : q 2 = 9
+  · exact heq
+  · have hmissing := missing_eleven_fourteen ⟨q 2,by omega⟩ heq
+    unfold Agent124.Forward.Mem at hmem
+    rw [prefix_three,h0,h1,hmissing] at hmem
+    exact Bool.false_ne_true hmem
 
 private theorem small_head_carry (q : Nat → Nat) (K : Nat)
     (ha : Admissible K q) (hq : q 0≤8) : carry q K=0 := by
@@ -69,10 +70,11 @@ private theorem two_seven_next_fifteen_third (q : Nat → Nat) (K : Nat)
   have hd := (folded_carry_transition q K 2 (by omega) ha.2.2.2.1).2
   rw [show K-1-2=K-3 by omega] at hd
   have hb3 := carry_bounded q K ha.2.2.1 (K-3) (by omega)
-  by_contra hlt
-  have hz : (q 2+carry q (K-3))/10=0 := Nat.div_eq_of_lt (by omega)
-  rw [hh,hz] at hd
-  omega
+  by_cases hle : 9 ≤ q 2
+  · exact hle
+  · have hz : (q 2+carry q (K-3))/10=0 := Nat.div_eq_of_lt (by omega)
+    rw [hh,hz] at hd
+    omega
 
 private theorem eleven_fourteen_nine_image_third
     (r : Nat → Nat) (R : Nat)
@@ -140,7 +142,7 @@ theorem actual_two_seven_before_fifteen
         simpa only [Actual196SmallPairPredecessors.targetHead,
           Actual196SmallPairPredecessors.targetSecond] using And.intro h0 h1)
   simp only [Actual196SmallPairPredecessors.choices,
-    List.mem_cons,List.mem_singleton] at hchoice
+    List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hchoice
   rcases hchoice with h13 | h115 | h1114
   · have hc : carry (columnSum r R) R=0 := congrArg Spec.grow h13
     have hp : [columnSum r R 0,columnSum r R 1]=[1,3] :=
