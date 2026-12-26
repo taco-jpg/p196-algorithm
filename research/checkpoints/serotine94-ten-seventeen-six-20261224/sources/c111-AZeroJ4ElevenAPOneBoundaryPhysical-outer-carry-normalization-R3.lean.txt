@@ -1,0 +1,126 @@
+import P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The physical P1 boundary profile is impossible from current full-column fits.
+The only width comparison is W 1 <= W 2, already used by the P1 classifier.
+The proof derives the required P/L/K next-column fits from actual outer
+columns, admissibility and carry endpoints. No future-fit, next binaryD,
+support condition or equality of widths is introduced.
+-/
+namespace Direct196Overflow.AZeroJ4ElevenAPOneBoundaryPhysical
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroJ4ElevenAPOneBoundaryContinuation
+open Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem growing_boundary_outer_ten
+    (q : Nat → Nat) (L : Nat)
+    (hL : 0<L)
+    (hg : (actualState L q L).overflow=1)
+    (hd : (actualState L q L).delay.toNat=9) :
+    nextColumns q L 0=10 := by
+  have hc : carry q L=1 := hg
+  have hdelay : (actualState L q L).delay.toNat=output q 0 := by
+    change (if carry q L=0 then (-1 : Int)
+      else Int.ofNat (extended q L (L-L))).toNat=output q 0
+    rw [hc]
+    change extended q L (L-L)=output q 0
+    simp only [Nat.sub_self,extended,hL,if_true]
+  have hout : output q 0=9 := hdelay.symm.trans hd
+  have hc0 : carry q 0=0 := rfl
+  have hcolumn : 9+10*carry q 1=q 0 := by
+    simpa only [hout,hc0,Nat.zero_add,Nat.add_zero] using column_equation q 0
+  have houter := next_column_overflow_outer q L hL hc
+  omega
+
+private theorem boundary_upper_next_fits
+    (p l k : Nat → Nat) (WP WL WK j : Nat)
+    (hp : Admissible WP p) (hl : Admissible WL l)
+    (hP : j<WP) (hK : j<WK)
+    (hwidth : WP≤WL)
+    (hmap0 : l 0=nextColumns p WP 0)
+    (pc : BoundaryGrowthCut (actualState WP p (j+1)) 1 0 9)
+    (lc : BoundaryNongrowthCut (actualState WL l (j+1)) 0 0)
+    (kc : BoundaryNongrowthCut (actualState WK k (j+1)) 1 0) :
+    j+1<WP ∧ j+1<WL ∧ j+1<WK := by
+  have hPn : j+1<WP := by
+    by_cases hn : j+1<WP
+    · exact hn
+    · have eP : WP=j+1 := by omega
+      have pd := pc.2.2.2
+      rw [←eP] at pd
+      have outer := growing_boundary_outer_ten p WP hp.1 pc.1 pd
+      have lm : l 0=10 := hmap0.trans outer
+      have lg := _root_.OverflowNormalizationNine.outer_large_overflow l WL hl (by omega)
+      have lzero : carry l WL=0 := lc.1
+      omega
+  have hLn : j+1<WL := Nat.lt_of_lt_of_le hPn hwidth
+  have hKn : j+1<WK := by
+    by_cases hn : j+1<WK
+    · exact hn
+    · have eK : WK=j+1 := by omega
+      have low : carry k (j+1)=1 := kc.2.1
+      have overflow : carry k WK=0 := kc.1
+      rw [eK] at overflow
+      omega
+  exact ⟨hPn,hLn,hKn⟩
+
+theorem physical_p_one_boundary_impossible
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ i, i<W (r+1) →
+      q (r+1) i=nextColumns (q r) (W r) i)
+    (hfit : ∀ r, 1≤r → r<11 → j<W r)
+    (hwidthPL : W 1≤W 2)
+    (hprofile : POneBoundaryProfile (fun r => actualState (W r) (q r) j)) :
+    False := by
+  let s := fun r => actualState (W r) (q r) j
+  let t := fun r => actualState (W r) (q r) (j+1)
+  let u := fun r => actualState (W r) (q r) ((j+1)+1)
+  let a := fun r => q r j
+  let b := fun r => q r (j+1)
+  have ht : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r) := by
+    intro r hr h10
+    exact actual_transition_full (W r) (q r) (ha r (by omega)) j
+      (hfit r hr (by omega))
+  have he : ∀ r, 1≤r → r<10 →
+      emit (s r) (a r) (t r).high=a (r+1) := by
+    intro r hr h10
+    exact (actual_emit_full (W r) (q r) (ha r (by omega)) j
+      (hfit r hr (by omega))).trans
+        (hcols r h10 j (hfit (r+1) (by omega) (by omega))).symm
+  have retained := j4_eleven_a_p_one_boundary_next_rows s t a hprofile ht he
+  rcases retained.2.1 with ⟨_,_,successor,_,_⟩
+  have fits := boundary_upper_next_fits
+    (q 1) (q 2) (q 3) (W 1) (W 2) (W 3) j
+    (ha 1 (by decide)) (ha 2 (by decide))
+    (hfit 1 (by decide) (by decide))
+    (hfit 3 (by decide) (by decide))
+    hwidthPL (hcols 1 (by decide) 0 (ha 2 (by decide)).1)
+    successor.1 successor.2.1 successor.2.2.1
+  have nextFit : ∀ r, 1≤r → r<4 → j+1<W r := by
+    intro r hr h4
+    have alternatives : r=1 ∨ r=2 ∨ r=3 := by omega
+    rcases alternatives with rfl | rfl | rfl
+    · exact fits.1
+    · exact fits.2.1
+    · exact fits.2.2
+  have htNext : ∀ r, 2≤r → r<4 →
+      Transition (t r) (b r) (u r) := by
+    intro r hr h4
+    exact actual_transition_full (W r) (q r) (ha r (by omega)) (j+1)
+      (nextFit r (by omega) h4)
+  have heNext : ∀ r, 1≤r → r<3 →
+      emit (t r) (b r) (u r).high=b (r+1) := by
+    intro r hr h3
+    exact (actual_emit_full (W r) (q r) (ha r (by omega)) (j+1)
+      (nextFit r hr (by omega))).trans
+        (hcols r (by omega) (j+1)
+          (nextFit (r+1) (by omega) (by omega))).symm
+  exact boundary_successor_no_next_column t u b successor htNext heNext
+
+#print axioms physical_p_one_boundary_impossible
+end Direct196Overflow.AZeroJ4ElevenAPOneBoundaryPhysical
