@@ -1,0 +1,4 @@
+import P196.Actual196AZeroMinimum
+#print axioms Actual196AZeroMinimum.actual_middle_five_impossible
+#print axioms Actual196AZeroMinimum.actual_A0_minimum_predecessor_palindrome
+#print axioms Actual196AZeroMinimum.first_hit_A0_minimum_impossible
