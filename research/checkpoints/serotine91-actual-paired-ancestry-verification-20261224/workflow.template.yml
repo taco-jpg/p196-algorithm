@@ -1,0 +1,86 @@
+name: Serotine91 Actual Paired Ancestry Twenty Full22
+on:
+  push:
+    branches: [research/serotine91-actual-paired-ancestry-verify-20261224]
+    paths:
+      - 'research/checkpoints/serotine91-actual-paired-ancestry-verification-20261224/**'
+      - '.github/workflows/serotine91-actual-paired-ancestry.yml'
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: serotine91-actual-paired-ancestry
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/serotine91-actual-paired-ancestry-verification-20261224
+            .github/workflows/serotine91-actual-paired-ancestry.yml
+      - name: Bind frozen20 sources and copy119 accepted files with zero old native
+        id: prepare
+        run: |
+          set -euo pipefail
+          ACTUAL20_PAYLOAD="$GITHUB_WORKSPACE/research/checkpoints/serotine91-actual-paired-ancestry-verification-20261224"
+          ACTUAL20_ORIGINAL="$RUNNER_TEMP/r91-actual-paired-ancestry-original"
+          mkdir -p "$ACTUAL20_ORIGINAL"
+          cp "$GITHUB_WORKSPACE/.github/workflows/serotine91-actual-paired-ancestry.yml" "$ACTUAL20_ORIGINAL/installed-workflow.yml"
+          python3 "$ACTUAL20_PAYLOAD/archive_inventory.py" --seed --payload "$ACTUAL20_PAYLOAD" --root "$ACTUAL20_ORIGINAL" --expected-manifest __PAYLOAD_MANIFEST_SHA256__ 2>&1 | tee "$ACTUAL20_ORIGINAL/input-preservation.log"
+          python3 "$ACTUAL20_PAYLOAD/prepare_actual_paired.py" --payload "$ACTUAL20_PAYLOAD" --output "$ACTUAL20_ORIGINAL/packet" --expected-manifest __PAYLOAD_MANIFEST_SHA256__ --expected-control __PREPARED_CONTROL_SHA256__ 2>&1 | tee "$ACTUAL20_ORIGINAL/preparation.log"
+          python3 "$ACTUAL20_ORIGINAL/packet/actual_paired_gate.py" --packet "$ACTUAL20_ORIGINAL/packet" --expected-control __PREPARED_CONTROL_SHA256__ --output "$ACTUAL20_ORIGINAL/preflight" --prepare-only 2>&1 | tee "$ACTUAL20_ORIGINAL/preflight.log"
+      - name: Restore the exact unchanged accepted runtime without proof execution
+        id: runtime
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ACTUAL20_ORIGINAL="$RUNNER_TEMP/r91-actual-paired-ancestry-original"
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip --output "$RUNNER_TEMP/r91-actual-paired-runtime.zip"
+          sudo mkdir -p /workspace/scratch/ffba608bf883
+          sudo chown "$USER" /workspace/scratch/ffba608bf883
+          python3 "$ACTUAL20_ORIGINAL/packet/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/r91-actual-paired-runtime.zip" --receipt "$ACTUAL20_ORIGINAL/runtime-hydration.json" 2>&1 | tee "$ACTUAL20_ORIGINAL/runtime.log"
+          mkdir -p "$ACTUAL20_ORIGINAL/runtime-provenance"
+          cp /workspace/scratch/ffba608bf883/native_runtime/export_evidence/*.json "$ACTUAL20_ORIGINAL/runtime-provenance/"
+      - name: Compile20 replay each same object and audit all22 complete endpoints
+        id: native
+        timeout-minutes: 300
+        run: |
+          set -euo pipefail
+          ACTUAL20_ORIGINAL="$RUNNER_TEMP/r91-actual-paired-ancestry-original"
+          python3 "$ACTUAL20_ORIGINAL/packet/actual_paired_gate.py" --packet "$ACTUAL20_ORIGINAL/packet" --expected-control __PREPARED_CONTROL_SHA256__ --output "$ACTUAL20_ORIGINAL/run" 2>&1 | tee "$ACTUAL20_ORIGINAL/gate.log"
+      - name: Save provider outcomes without publishing mathematical acceptance
+        if: always()
+        env:
+          PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
+          RUNTIME_OUTCOME: ${{ steps.runtime.outcome }}
+          NATIVE_OUTCOME: ${{ steps.native.outcome }}
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/serotine91-actual-paired-ancestry-verification-20261224/save_job_outcomes.py --output "$RUNNER_TEMP/r91-actual-paired-ancestry-original/job-outcomes.json"
+      - name: Inventory all original files and partial failure-prefix evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/serotine91-actual-paired-ancestry-verification-20261224/archive_inventory.py --root "$RUNNER_TEMP/r91-actual-paired-ancestry-original"
+      - name: Preserve complete originals for one Root-owned ZIP intake
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine91-actual-paired-ancestry-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r91-actual-paired-ancestry-original
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 6
+          retention-days: 30
