@@ -1,0 +1,11 @@
+import fs from "node:fs";
+const read = name => fs.readFileSync(new URL(name, import.meta.url), "utf8");
+const H = new Function(read("hash_and_utf8.js"))();
+const parse = new Function("return (" + read("python_region_parser.js") + ")")();
+const verify = new Function("return (" + read("verify_controls.js") + ")")();
+const index = JSON.parse(read("INPUT_CHUNKS.json"));
+const raw = index.chunks.map(c => read(c.filename)).join("");
+if (H.pin(raw).sha256 !== index.whole.sha256) throw Error("Input hash mismatch");
+const result = verify(JSON.parse(raw), H, parse);
+console.log(JSON.stringify(result, null, 2));
+if (result.checks_failed) process.exitCode = 1;
