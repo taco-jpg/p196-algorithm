@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Restore15 accepted279 inputs, then verify22 FIRSTs and24 full statements.
+"""Restore105 accepted279 products plus147 compiled-only285 cache products.
 
-The11937-byte original279 ledger is copied unchanged before native work. The complete
-successful279 output is authenticated directly without historical controller replay.
+The genuine11937-byte ledger is copied unchanged. Only the repaired leaf is built;
+all22 SAME-object FIRST replays and24 full imported statements remain mandatory.
 """
 import copy
 import hashlib
@@ -21,17 +21,19 @@ _PACKET = Path(__file__).resolve(strict=True).parent
 HELPER_BLOBS = {
     "Registry.json": "70794ade0c79891d5177c8f703eba0b1626d659f",
     "check.py": "db86496fe6c1f85fa3b86189eec91c53f645b4ee",
-    "collect_evidence.py": "c021887d297a4965f462eb3349490b566b6bde74",
-    "corridor_inputs.py": "7ab97c3d41382256ec86432a29b9b3505957b267",
-    "fetch_original279.py": "65f89b38dc49aa45c3395416af067afb758034d1",
-    "original279-provider.json": "fb636bc4508b9513932e6f943a55f919401baa16",
+    "collect_evidence.py": "a2461b23bab748f519ef371411895c2c96e3a1fa",
+    "corridor_inputs.py": "46312771e7f279337d39cb422c712fb9e6918bb4",
+    "fetch_original285.py": "d9d737f17653bd6cefb94f52ae09dc3fb31969bc",
     "original279-spec.json": "b4f0f47b992e18c52b7aa78f2aad3fee95bdafe8",
-    "original279_authority.py": "c5da50c622de5662b20cf65ed84e4f676ca1bf2f",
-    "preflight.py": "6575c28f4f211968f98a5e3d978a6fcda31ca401",
+    "original279_authority.py": "4cda97337d38213786ef5ecea50df937a8d02644",
+    "original285-provider.json": "1d1641c9cb59fa906e9e9c22e1374397e38908df",
+    "original285-spec.json": "fab7616b8d010504afbe8e67e44915d95465dc6e",
+    "original285_authority.py": "a2af43a8b2a9ab49d2fd90ece2de0a97fad2d4c6",
+    "preflight.py": "30b6d09726e9c6d86fa7545ebd17b496b1fe8c61",
     "run_imported_audits.py": "f4da2bbd97a7d288ef63b0b68faaebc88fc1d96e",
-    "target_constants.py": "7b763f5c66cdb6e1b80d6cf68f264b7c2d15a352"
+    "target_constants.py": "c870d40938435d18cebd60da59de5ccb1a3f77a4"
 }
-INPUTS_BLOB = "7ab97c3d41382256ec86432a29b9b3505957b267"
+INPUTS_BLOB = "46312771e7f279337d39cb422c712fb9e6918bb4"
 _bootstrap = _PACKET / "corridor_inputs.py"
 assert _bootstrap.is_file() and not _bootstrap.is_symlink()
 _bootstrap_raw = _bootstrap.read_bytes()
@@ -47,10 +49,10 @@ for _name in dir(t):
 require = c.require
 git_blob, record, parse_json = c.git_blob, c.record, c.parse_json
 source_path, build_paths = c.source_path, c.build_paths
-INTAKE_SCHEMA = "p196-corridor22-105-original-products-intake-v1"
+INTAKE_SCHEMA = "p196-corridor22-105-accepted-147-compiled-intake-v1"
 AFTER_SCHEMA = "p196-corridor22-final259-preservation-v1"
 ACCEPTANCE_SCHEMA = "p196-corridor22-22-first-24-full-acceptance-v1"
-APPLICATION_SUCCESS = "EXACT_ACCEPTED_FIFTEEN_MODULES_105_PRODUCTS_READY"
+APPLICATION_SUCCESS = "ACCEPTED105_AND_COMPILED_ONLY147_READY_FOR22_FIRSTS"
 
 def _load_local(filename, module_name):
     raw = c.regular_bytes(_PACKET, filename)
@@ -62,9 +64,9 @@ def _load_local(filename, module_name):
     return module
 
 
-a = _load_local("original279_authority.py", "corridor22_original279_authority")
-g = _load_local("fetch_original279.py", "corridor22_original279_fetch")
-require(a.SPEC_RAW == g.a.SPEC_RAW, "Current helpers disagree on exact original279 authority")
+a = _load_local("original285_authority.py", "corridor22_original285_authority")
+g = _load_local("fetch_original285.py", "corridor22_original285_fetch")
+require(a.SPEC_RAW == g.a.SPEC_RAW, "Current helpers disagree on exact original285 authority")
 f = a.f
 SPEC = a.SPEC
 AXIOMS = set(t.AXIOMS)
@@ -119,14 +121,23 @@ def expected_manifest(restorer_blob, base_commit):
         "compile_closure": copy.deepcopy(APPLICATION_COMPILE_CLOSURE),
         "full_support_literals": copy.deepcopy(APPLICATION_SUPPORT_LITERALS),
         "expected_new_modules": 22,
-        "expected_new_builds": 22,
+        "expected_new_builds": 1,
         "expected_first_replays": 22,
         "expected_full_endpoints": 24,
         "expected_explicit_arguments": 382,
         "expected_retained_modules": 15,
         "expected_retained_products": 105,
-        "expected_installed_files_including_genuine_ledger": 106,
+        "expected_installed_files_including_genuine_ledger": 253,
         "expected_fresh_products": 154,
+        "expected_new_build_products": 7,
+        "expected_compiled_cache_modules": 21,
+        "expected_compiled_cache_products": 147,
+        "expected_protected_modules": 36,
+        "expected_protected_products": 252,
+        "compiled_cache_modules": copy.deepcopy(APPLICATION_COMPILE_CACHE_MODULES),
+        "compiled_cache_product_paths": copy.deepcopy(APPLICATION_COMPILE_CACHE_PRODUCT_PATHS),
+        "new_build_modules": copy.deepcopy(APPLICATION_NEW_BUILD_MODULES),
+        "compiled_cache_authority": "WHOLE285_BOUND_BYTES_AND_SAME_SOURCE_GRAPH;NO_PRIOR_ACCEPTANCE",
         "expected_final_products": 259,
         "expected_imported_modules": 13,
         "expected_mathematical_source_closure": 35,
@@ -141,11 +152,12 @@ def expected_manifest(restorer_blob, base_commit):
         "current_acquisition_carrier": copy.deepcopy(SPEC["parent"]),
         "retained_inner_custody": copy.deepcopy(SPEC["retained_inner"]),
         "compiler_observation_contract": copy.deepcopy(SPEC["compiler_observation"]),
-        "original279_root_acceptance": SPEC["historical"]["root_acceptance"],
-        "original279_independent_acceptance": SPEC["historical"]["independent_acceptance"],
+        "original279_root_acceptance": a.p.SPEC["historical"]["root_acceptance"],
+        "original279_independent_acceptance": a.p.SPEC["historical"]["independent_acceptance"],
         "old_original_provider_acquisitions": 0,
         "current_parent_acquisitions": 1,
-        "original279_acquisitions": 1,
+        "original279_acquisitions": 0,
+        "original285_acquisitions": 1,
         "separate_capsule_acquisitions": 0,
         "historical_semantic_controller_calls": 0,
         "complete_parent_archive_retention_required": True,
@@ -155,11 +167,13 @@ def expected_manifest(restorer_blob, base_commit):
         "source_assembly_indexes": copy.deepcopy(SOURCE_ASSEMBLY_INDEXES),
         "source_peer_indexes": copy.deepcopy(SOURCE_PEER_INDEXES),
         "source_assembly_review_index": copy.deepcopy(SOURCE_ASSEMBLY_REVIEW_INDEX),
+        "source_repair_index": SOURCE_REPAIR_INDEX,
+        "source_repair_peer_index": SOURCE_REPAIR_PEER_INDEX,
         "canonical_verifier": copy.deepcopy(CANONICAL_VERIFIER),
         "source_validator": copy.deepcopy(SOURCE_VALIDATOR),
         "resource_limits": copy.deepcopy(RESOURCE_LIMITS),
         "ledger_policy": "COPY_CURRENT279_RAW;ADD_ONLY_22_ACTUAL_FIRST_KEYS;FOUNDATION_STAYS_ABSENT",
-        "historical_admission_boundary": "VALIDATE_SUCCESSFUL279_RAW_ACCEPTANCE_AND_OBJECTS_WITHOUT_REEXECUTING_HISTORICAL_CONTROLLERS",
+        "historical_admission_boundary": "VALIDATE_WHOLE285;ACCEPTED279_SEMANTICS_UNCHANGED;21_CACHES_PENDING22_FIRSTS",
         "original_proof_reexecution_allowed": False,
         "current_runtime_authority": {"source_commit": None, "run_id": None, "job_id": None, "receipt": None, "keys": None, "ready": False},
     }
@@ -370,7 +384,7 @@ def check_compiler_before_acquisition():
     c.require_fresh_products_absent(root)
     for path in a.runtime_paths().values():
         require(not path.exists() and not path.is_symlink(),
-                "Compiler pre-intake observation must precede the original279 selection")
+                "Compiler pre-intake observation must precede the original285 selection")
     partial = archive.with_name(archive.name + ".partial")
     require(not partial.exists() and not partial.is_symlink(), "Previous partial intake exists")
     text = measured_compiler(root, "before-acquisition")
@@ -387,7 +401,7 @@ def install_exact(root, name, raw, authority):
     a.require_live_authority(authority)
     expected = authority["ledger_raw"] if name == LEDGER else authority["products"].get(name)
     require(isinstance(expected, bytes) and raw == expected, "Installation lacks matching live raw authority")
-    require(name in set(APPLICATION_RETAINED_PRODUCT_PATHS) | {LEDGER},
+    require(name in set(APPLICATION_PROTECTED_PRODUCT_PATHS) | {LEDGER},
             "Installation attempted a source or an unselected product")
     path = Path(root)
     parts = c._relative(name)
@@ -414,44 +428,49 @@ def install_exact(root, name, raw, authority):
 
 
 def validate_acquisition(root, tmp, authority):
-    """Only complete live279 admission precedes downstream receipt comparison."""
+    """Current receipts are compared only after live whole285 and retained279 authentication."""
     a.require_live_authority(authority)
     compiler = g.require_preacquisition_compiler(root, tmp)
     paths = a.runtime_paths()
     download_raw = regular_bytes(tmp, paths["download_receipt"].name)
     selection_raw = regular_bytes(tmp, paths["selection_receipt"].name)
-    download = parse_json(download_raw, "Actual sole original279 acquisition")
-    selection = parse_json(selection_raw, "Current279 raw member selection")
+    download = parse_json(download_raw, "Actual sole original285 acquisition")
+    selection = parse_json(selection_raw, "Current285 and retained279 raw views")
     expected_selection = {
-        "schema": "p196-corridor22-original279-raw-selection-v1",
-        "status": "COMPLETE_ORIGINAL279_MEMBER_VIEW_AUTHENTICATED",
+        "schema": "p196-corridor22-original285-raw-selection-v1",
+        "status": "COMPLETE_ORIGINAL285_MEMBER_VIEW_AUTHENTICATED",
         "source_commit": os.environ["GITHUB_SHA"],
-        "raw_view": paths["view_name"].name, "outer279": authority["outer279"],
+        "raw_view": paths["view_name"].name, "outer285": authority["outer285"],
+        "retained279_transport": authority["outer279"],
         "current_parent_acquisitions": 1, "old_provider_acquisitions": 0,
         "historical_semantic_controller_calls": 0, "acceptance_claimed": False}
-    require(selection == expected_selection, "Current raw selection differs from live complete inputs")
-    require(download["schema"] == "p196-corridor22-original279-download-v1"
-            and download["status"] == "COMPLETE279_AND_RETAINED273_BYTES_AUTHENTICATED"
+    require(selection == expected_selection, "Current complete raw selection differs from live inputs")
+    require(download["schema"] == "p196-corridor22-original285-download-v1"
+            and download["status"] == "COMPLETE285_AND_RETAINED279_BYTES_AUTHENTICATED"
             and download["source_commit"] == os.environ["GITHUB_SHA"]
             and download["parent"] == SPEC["parent"]
             and download["saved_provider_records"] == g.saved_provider_records()
-            and download["archive"] == authority["outer279"]["archive"]
-            and download["outer279"] == authority["outer279"]
+            and download["archive"] == authority["outer285"]["archive"]
+            and download["outer285"] == authority["outer285"]
+            and download["retained279_transport"] == authority["outer279"]
             and download["compiler_before_acquisition"] == compiler
             and download["archive_endpoint_request_count"] == download["archive_transfer_count"]
-                == download["current_parent_acquisitions"] == download["original279_acquisitions"] == 1
-            and download["old_provider_acquisitions"] == download["fresh_provider_metadata_request_count"]
+                == download["current_parent_acquisitions"] == download["original285_acquisitions"] == 1
+            and download["original279_acquisitions"] == download["old_provider_acquisitions"]
+                == download["fresh_provider_metadata_request_count"]
                 == download["separate_capsule_acquisitions"] == download["accepted_input_compilations"]
                 == download["accepted_input_replays"] == download["ledger_entries_synthesized"]
                 == download["historical_semantic_controller_calls"] == 0
             and download["selection"] == record(selection_raw)
             and download["acceptance_claimed"] is False and 0 <= download["elapsed_seconds"] <= 300,
-            "Actual sole279 acquisition/accounting differs")
-    return {"archive": authority["outer279"]["archive"], "outer279": authority["outer279"],
+            "Actual sole285 acquisition or no-reacquisition accounting differs")
+    return {"archive": authority["outer285"]["archive"], "outer285": authority["outer285"],
+            "retained279_transport": authority["outer279"],
             "download_receipt": record(download_raw), "selection_receipt": record(selection_raw),
             "compiler_before_acquisition": compiler, "current_parent_acquisitions": 1,
-            "original279_acquisitions": 1, "old_original_provider_acquisitions": 0,
-            "separate_capsule_acquisitions": 0, "historical_semantic_controller_calls": 0}
+            "original285_acquisitions": 1, "original279_acquisitions": 0,
+            "old_original_provider_acquisitions": 0, "separate_capsule_acquisitions": 0,
+            "historical_semantic_controller_calls": 0}
 
 
 def prepare_restore_admit():
@@ -472,7 +491,7 @@ def prepare_restore_admit():
     write_receipt(preparation, state)
     try:
         protected = protect_sources(root)
-        c.require_fresh_products_absent(root)
+        initial_target_products_absent = c.require_fresh_products_absent(root)
         # Only this complete live invocation establishes installation authority.
         authority = a.authenticate_inputs(root, remaining)
         acquisition = validate_acquisition(root, tmp, authority)
@@ -480,13 +499,14 @@ def prepare_restore_admit():
         compiler_capture = compiler_observation_record(root, tmp, "before-installation")
         a.require_live_authority(authority)
         install = {**authority["products"], LEDGER: authority["ledger_raw"]}
-        require(len(install) == 106 and len(authority["products"]) == 105,
-                "Only105 retained products plus the untouched current279 ledger may be installed")
+        require(len(install) == 253 and len(authority["products"]) == 252,
+                "Only105 accepted and147 compiled-only products plus the genuine279 ledger may be installed")
         state.update({"status": "COMPLETE_LIVE_AUTHORITY_VALIDATED_BEFORE_INSTALLATION",
                       "original_authority": authority["summary"], "acquisition": acquisition,
                       "protected_sources": protected,
                       "install_records": {name: record(raw) for name, raw in install.items()},
-                      "fresh_products_absent": list(APPLICATION_FRESH_PRODUCT_PATHS)})
+                      "fresh_products_absent": list(APPLICATION_NEW_BUILD_PRODUCT_PATHS),
+                      "initial_target_products_absent": initial_target_products_absent})
         write_receipt(preparation, state)
         destinations = {}
         for name, raw in install.items():
@@ -497,12 +517,14 @@ def prepare_restore_admit():
             require(regular_bytes(root, name) == raw, "Current retained input differs from actual authority")
         require({m: module_key(root, m) for m in APPLICATION_ACCEPTED_MODULES}
                     == APPLICATION_ACCEPTED_KEYS
+                and {m: module_key(root, m) for m in APPLICATION_COMPILE_CACHE_MODULES}
+                    == authority["cache_keys"]
                 and regular_bytes(root, LEDGER) == authority["ledger_raw"],
                 "Installed SAME-object keys or untouched current279 ledger differ")
-        c.require_fresh_products_absent(root)
+        c.require_new_build_products_absent(root)
         compare_protected(root, protected)
-        before = fingerprint_modules(root, APPLICATION_ACCEPTED_MODULES)
-        require(len(before) == 105, "Wrong current105-product before epoch")
+        before = fingerprint_modules(root, APPLICATION_PROTECTED_MODULES)
+        require(len(before) == 252, "Wrong current252-product before epoch")
         elapsed = time.monotonic() - started
         remaining()
         intake = {
@@ -514,28 +536,35 @@ def prepare_restore_admit():
             "full_public_types": copy.deepcopy(APPLICATION_PUBLIC_TYPES),
             "full_result_types": copy.deepcopy(APPLICATION_RESULT_TYPES),
             "original_authority": authority["summary"], "accepted_module_keys": authority["keys"],
+            "compiled_only_module_keys": authority["cache_keys"],
+            "compiled_only_trace_records": authority["cache_trace_records"],
+            "compiled_only_status": "COMPILE_CACHE_ONLY_NO_KERNEL_REPLAY_OR_FULL_AUDIT",
             "installed_original_product_records": {name: record(raw) for name, raw in authority["products"].items()},
             "installed_dependency_fingerprints": before, "destinations": destinations,
             "genuine_original279_ledger": record(authority["ledger_raw"]),
             "retained_native2_keys": copy.deepcopy(NATIVE2_RETAINED_KEYS),
             "foundation_key_present_in_genuine_ledger": False,
-            "fresh_products_absent": list(APPLICATION_FRESH_PRODUCT_PATHS),
+            "fresh_products_absent": list(APPLICATION_NEW_BUILD_PRODUCT_PATHS),
+            "initial_target_products_absent": initial_target_products_absent,
             "protected_sources": protected, "compiler_version_observation": compiler,
             "compiler_observation_record": compiler_capture,
-            "retained_modules": 15, "retained_products": 105, "installed_files_including_ledger": 106,
+            "retained_modules": 15, "retained_products": 105,
+            "compiled_only_modules": 21, "compiled_only_products": 147,
+            "protected_products": 252, "installed_files_including_ledger": 253,
             "accepted_input_compilations": 0, "accepted_input_replays": 0,
             "ledger_entries_synthesized": 0, "source_overwrites": 0,
             "historical_controller_calls": 0, "elapsed_seconds": elapsed,
         }
         write_receipt(intake_path, intake)
-        state["status"] = "COMPLETE_105_PRODUCT_RESTORATION_WITH_GENUINE279_LEDGER"
+        state["status"] = "COMPLETE_252_PRODUCT_RESTORATION_WITH_GENUINE279_LEDGER"
         state["intake"] = record(regular_bytes(tmp, intake_path.name))
         state["elapsed_seconds"] = elapsed
         write_receipt(preparation, state)
         print(json.dumps({"status": APPLICATION_SUCCESS, "retained_modules": 15, "retained_products": 105,
                           "genuine_ledger_bytes": 11937, "foundation_ledger_key_present": False,
                           "retained_native2_keys": NATIVE2_RETAINED_KEYS,
-                          "fresh_builds_pending": 22, "first_replays_pending": 22,
+                          "compiled_only_modules": 21, "protected_products": 252,
+                          "fresh_builds_pending": 1, "first_replays_pending": 22,
                           "full_endpoints_pending": 24, "explicit_arguments": 382}, sort_keys=True))
         return intake
     except BaseException as error:
@@ -549,7 +578,7 @@ def prepare_restore_admit():
 def validate_intake(root, tmp, manifest_raw, manifest, authority):
     a.require_live_authority(authority)
     raw = regular_bytes(tmp, APPLICATION_RUNTIME + "-intake.json")
-    intake = parse_json(raw, "Current corridor22 105-product intake")
+    intake = parse_json(raw, "Current accepted105 and compiled-only147 intake")
     require(intake["schema"] == INTAKE_SCHEMA and intake["status"] == APPLICATION_SUCCESS
             and intake["source_commit"] == os.environ["GITHUB_SHA"]
             and intake["base_commit"] == manifest["base_commit"]
@@ -564,6 +593,9 @@ def validate_intake(root, tmp, manifest_raw, manifest, authority):
             "Current complete native22 type/audit scope differs")
     require(intake["original_authority"] == authority["summary"]
             and intake["accepted_module_keys"] == authority["keys"] == APPLICATION_ACCEPTED_KEYS
+            and intake["compiled_only_module_keys"] == authority["cache_keys"]
+            and intake["compiled_only_trace_records"] == authority["cache_trace_records"]
+            and intake["compiled_only_status"] == "COMPILE_CACHE_ONLY_NO_KERNEL_REPLAY_OR_FULL_AUDIT"
             and intake["installed_original_product_records"] == {
                 name: record(data) for name, data in authority["products"].items()}
             and intake["genuine_original279_ledger"] == record(authority["ledger_raw"])
@@ -571,16 +603,18 @@ def validate_intake(root, tmp, manifest_raw, manifest, authority):
             and intake["foundation_key_present_in_genuine_ledger"] is False,
             "Current intake differs from newly authenticated full retained authority")
     install = {**authority["products"], LEDGER: authority["ledger_raw"]}
-    require(set(intake["destinations"]) == set(install) and len(install) == 106,
+    require(set(intake["destinations"]) == set(install) and len(install) == 253,
             "Original installation scope differs")
     for name, data in install.items():
         row = intake["destinations"][name]
         require(set(row) == {"record", "newly_installed"}
                 and row["record"] == record(data) and type(row["newly_installed"]) is bool,
                 "An original destination record differs")
-    require(intake["fresh_products_absent"] == APPLICATION_FRESH_PRODUCT_PATHS
+    require(intake["fresh_products_absent"] == APPLICATION_NEW_BUILD_PRODUCT_PATHS
+            and intake["initial_target_products_absent"] == APPLICATION_FRESH_PRODUCT_PATHS
             and intake["retained_modules"] == 15 and intake["retained_products"] == 105
-            and intake["installed_files_including_ledger"] == 106
+            and intake["compiled_only_modules"] == 21 and intake["compiled_only_products"] == 147
+            and intake["protected_products"] == 252 and intake["installed_files_including_ledger"] == 253
             and intake["accepted_input_compilations"] == intake["accepted_input_replays"]
                 == intake["ledger_entries_synthesized"] == intake["source_overwrites"]
                 == intake["historical_controller_calls"] == 0
@@ -588,16 +622,17 @@ def validate_intake(root, tmp, manifest_raw, manifest, authority):
             and intake["compiler_observation_record"] == compiler_observation_record(root, tmp, "before-installation")
             and 0 <= intake["elapsed_seconds"] <= 300, "Intake scope/limits differ")
     require(intake["installed_dependency_fingerprints"] ==
-                fingerprint_modules(root, APPLICATION_ACCEPTED_MODULES)
-            and len(intake["installed_dependency_fingerprints"]) == 105,
-            "One of105 current retained byte/stat fingerprints changed")
-    require({m: module_key(root, m) for m in APPLICATION_ACCEPTED_MODULES} == APPLICATION_ACCEPTED_KEYS,
-            "An accepted SAME-object key changed")
+                fingerprint_modules(root, APPLICATION_PROTECTED_MODULES)
+            and len(intake["installed_dependency_fingerprints"]) == 252,
+            "One of252 current protected byte/stat fingerprints changed")
+    require({m: module_key(root, m) for m in APPLICATION_ACCEPTED_MODULES} == APPLICATION_ACCEPTED_KEYS
+            and {m: module_key(root, m) for m in APPLICATION_COMPILE_CACHE_MODULES} == authority["cache_keys"],
+            "An accepted or compiled-only SAME-object key changed")
     for name, data in authority["products"].items():
         require(regular_bytes(root, name) == data, "An original product changed: " + name)
     expected_preparation = {
         "schema": "p196-corridor22-preparation-v1",
-        "status": "COMPLETE_105_PRODUCT_RESTORATION_WITH_GENUINE279_LEDGER",
+        "status": "COMPLETE_252_PRODUCT_RESTORATION_WITH_GENUINE279_LEDGER",
         "source_commit": os.environ["GITHUB_SHA"], "base_commit": manifest["base_commit"],
         "manifest": record(manifest_raw), "accepted_input_compilations": 0,
         "accepted_input_replays": 0, "ledger_entries_synthesized": 0,
@@ -605,7 +640,8 @@ def validate_intake(root, tmp, manifest_raw, manifest, authority):
         "original_authority": authority["summary"], "acquisition": intake["acquisition"],
         "protected_sources": intake["protected_sources"],
         "install_records": {name: record(data) for name, data in install.items()},
-        "fresh_products_absent": list(APPLICATION_FRESH_PRODUCT_PATHS),
+        "fresh_products_absent": list(APPLICATION_NEW_BUILD_PRODUCT_PATHS),
+        "initial_target_products_absent": list(APPLICATION_FRESH_PRODUCT_PATHS),
         "intake": record(raw), "elapsed_seconds": intake["elapsed_seconds"],
     }
     preparation_raw = regular_bytes(tmp, APPLICATION_RUNTIME + "-preparation.json")
@@ -619,7 +655,7 @@ def validate_current_canonical(root, tmp, manifest, parent):
     report_raw = regular_bytes(tmp, APPLICATION_RUNTIME + "-verification.json")
     log_raw = regular_bytes(tmp, APPLICATION_RUNTIME + "-verification.log")
     report = parse_json(report_raw, "Current corridor22 canonical report")
-    a.complete_report(report, "Current corridor22")
+    a.p.complete_report(report, "Current corridor22")
     require(report["schema"] == 1 and report["status"] == "passed" and report["errors"] == []
             and report["source_commit"] == os.environ["GITHUB_SHA"]
             and report["base"] == manifest["base_commit"] and report["mode"] == "changed"
@@ -632,7 +668,7 @@ def validate_current_canonical(root, tmp, manifest, parent):
             and report["phases"]["build"]["returncode"] == 0
             and report["phases"]["axioms"]["endpoint_entries_checked"] == 24
             and report["kernel_replay_batch_size"] == 1,
-            "Exact22-build/24-source-audit canonical scope differs")
+            "Exact22-selected/24-source-audit canonical scope differs")
     require(all(report["phases"][phase]["status"] == "passed"
                 for phase in ("rules", "build", "kernel_replay", "axioms"))
             and report["phases"]["rules"]["errors"] == []
@@ -654,6 +690,8 @@ def validate_current_canonical(root, tmp, manifest, parent):
     }, sort_keys=True).encode()).hexdigest()
     require(report["source_tree_sha256"] == expected_tree, "Canonical source-tree record is inconsistent")
     keys = {m: module_key(root, m) for m in APPLICATION_MODULES}
+    require({m: keys[m] for m in APPLICATION_COMPILE_CACHE_MODULES} == parent["cache_keys"],
+            "The21 compiled-only objects differ from their eventual FIRST objects")
     replay = report["phases"]["kernel_replay"]
     require(replay["status"] == "passed" and replay["errors"] == []
             and replay["module_count"] == replay["requested_replay_count"] == 22
@@ -696,7 +734,7 @@ def validate_current_canonical(root, tmp, manifest, parent):
         "unexpected_original_compilations": unexpected,
         "observed_new_compilation_modules": [
             m for m in APPLICATION_MODULES if any(mentions(line, m) for line in compiled_lines)],
-        "build_authority": "ALL154_FRESH_PRODUCTS_ABSENT_BEFORE_AND_PRESENT_AFTER_SUCCESSFUL_CANONICAL_BUILD",
+        "build_authority": "ONLY7_REPAIRED_PRODUCTS_ABSENT_BEFORE_BUILD;252_ACCEPTED_AND_CACHE_PRODUCTS_PRESERVED",
         "displayed_build_log_may_be_truncated": True,
     }
 
@@ -759,7 +797,7 @@ def finish_after_and_check():
             and not acceptance_path.exists() and not acceptance_path.is_symlink(),
             "Current final receipts already exist")
     try:
-        # Reauthenticate complete original279; no serialized intake grants authority.
+        # Reauthenticate whole285 and its complete accepted279 view; no receipt grants authority.
         authority = a.authenticate_inputs(root, remaining)
         measured_compiler(root, "after-native")
         compiler_captures = {phase: compiler_observation_record(root, tmp, phase)
@@ -771,25 +809,28 @@ def finish_after_and_check():
         remaining()
         old_after = {name: canonical["final_fingerprints"][name]
                      for name in intake["installed_dependency_fingerprints"]}
-        require(old_after == intake["installed_dependency_fingerprints"] and len(old_after) == 105,
-                "Final105 retained products differ from their genuine current before epoch")
+        require(old_after == intake["installed_dependency_fingerprints"] and len(old_after) == 252,
+                "Final252 protected products differ from their genuine current before epoch")
         after = {
-            "schema": AFTER_SCHEMA, "status": "ALL105_RETAINED_PRODUCTS_PRESERVED_FINAL259_VERIFIED",
+            "schema": AFTER_SCHEMA, "status": "ALL252_PROTECTED_PRODUCTS_PRESERVED_FINAL259_VERIFIED",
             "compiler_observations": compiler_captures,
             "source_commit": os.environ["GITHUB_SHA"], "base_commit": manifest["base_commit"],
             "manifest": record(manifest_raw), "intake": record(intake_raw),
             "original_authority": authority["summary"], "archive": intake["acquisition"]["archive"],
             "complete_parent_archive_present_and_authenticated": True,
             "old_original_provider_acquisitions": 0, "current_parent_acquisitions": 1,
-        "original279_acquisitions": 1, "historical_semantic_controller_calls": 0,
+            "original279_acquisitions": 0, "original285_acquisitions": 1,
+            "historical_semantic_controller_calls": 0,
             "separate_capsule_acquisitions": 0,
             "genuine_original279_ledger": record(authority["ledger_raw"]),
             "current_ledger": record(canonical["ledger_raw"]),
             "retained_native2_keys": copy.deepcopy(NATIVE2_RETAINED_KEYS),
             "foundation_key_present_in_current_ledger": False,
             "new_module_keys": canonical["keys"],
-            "all105_product_fingerprints_before": intake["installed_dependency_fingerprints"],
-            "all105_product_fingerprints_after": old_after,
+            "prior_compiled_only_module_keys": authority["cache_keys"],
+            "prior_compiled_only_trace_records": authority["cache_trace_records"],
+            "all252_product_fingerprints_before": intake["installed_dependency_fingerprints"],
+            "all252_product_fingerprints_after": old_after,
             "all259_product_fingerprints_after": canonical["final_fingerprints"],
             "protected_sources": intake["protected_sources"],
             "canonical_report": record(canonical["report_raw"]),
@@ -799,8 +840,10 @@ def finish_after_and_check():
             "observed_new_compilation_modules": canonical["observed_new_compilation_modules"],
             "build_authority": canonical["build_authority"],
             "displayed_build_log_may_be_truncated": True,
-            "retained_modules": 15, "retained_products": 105, "final_products": 259,
-            "new_builds": 22, "new_first_replays": 22, "full_source_endpoints": 24,
+            "retained_modules": 15, "retained_products": 105,
+            "compiled_only_inputs": 21, "compiled_only_products": 147,
+            "protected_products": 252, "final_products": 259,
+            "new_builds": 1, "new_first_replays": 22, "full_source_endpoints": 24,
             "full_imported_examples": 24, "explicit_arguments": 382,
             "accepted_input_compilations": 0, "accepted_input_replays": 0,
             "ledger_entries_synthesized": 0, "source_overwrites": 0,
@@ -820,6 +863,9 @@ def finish_after_and_check():
             "public_result_types": copy.deepcopy(APPLICATION_RESULT_TYPES),
             "original_authority": authority["summary"],
             "retained_accepted_keys": authority["keys"],
+            "prior_compiled_only_module_keys": authority["cache_keys"],
+            "prior_compiled_only_trace_records": authority["cache_trace_records"],
+            "prior_compile_cache_scope": "21_UNACCEPTED_MODULES_BEFORE_CURRENT22_FIRSTS",
             "genuine_original279_ledger": record(authority["ledger_raw"]),
             "current_ledger": record(canonical["ledger_raw"]),
             "retained_native2_keys": copy.deepcopy(NATIVE2_RETAINED_KEYS),
@@ -827,28 +873,33 @@ def finish_after_and_check():
             "fresh_product_records": {name: record(regular_bytes(root, name))
                                       for name in APPLICATION_FRESH_PRODUCT_PATHS},
             "all259_product_fingerprints": canonical["final_fingerprints"],
-            "all105_old_bytes_and_stat_fingerprints_unchanged": True,
+            "all252_preinstalled_bytes_and_stat_fingerprints_unchanged": True,
             "all259_unchanged_across_full_imported_examples": True,
-            "new_builds": 22, "first_same_object_replays": 22,
+            "new_builds": 1, "first_same_object_replays": 22,
             "full_source_audits": 24, "full_imported_examples": 24, "explicit_arguments": 382,
             "old_source_compilations": 0, "old_kernel_replays": 0, "synthetic_ledger_entries": 0,
             "archive": intake["acquisition"]["archive"],
             "complete_parent_archive_present_and_authenticated": True,
             "complete_parent_archive_retention_required_in_artifact": True,
             "old_original_provider_acquisitions": 0, "current_parent_acquisitions": 1,
-        "original279_acquisitions": 1, "historical_semantic_controller_calls": 0,
+            "original279_acquisitions": 0, "original285_acquisitions": 1,
+            "historical_semantic_controller_calls": 0,
             "separate_capsule_acquisitions": 0,
             "evidence_scope": (
-                "One complete original279 carrier retains every original member and its unchanged inner273 "
-                "archive. The accepted279 raw source/compiler/FIRST/audit/ledger/product evidence is "
+                "One complete original285 carrier retains every original member and its unchanged inner279 "
+                "archive. The accepted279 raw source/compiler/FIRST/audit/ledger/product evidence remains "
                 "authenticated directly, with no historical semantic-controller execution. All105 accepted "
-                "products, including the two unrelated native2 modules, are installed once with the genuine "
-                "11937-byte current279 ledger. Its existing entries remain exact; only22 measured current "
-                "FIRST keys are added. Foundation stays absent from the ledger. A fresh105-product installed "
-                "byte/stat epoch is preserved through22 current builds/FIRSTs and24 complete imported "
-                "statements across22 audit files, with259 final products. Historical70/105 stat epochs "
-                "remain original evidence and never replace current measurements. No old provider intake, "
-                "accepted source compilation, accepted kernel replay or synthetic key is permitted."),
+                "products, including the two unrelated native2 modules, and147 authenticated compiled-only "
+                "products from21 unchanged285 sources are installed once with the genuine11937-byte "
+                "current279 ledger. No failed285 product is admitted. The21 caches have no prior FIRST "
+                "or full-audit acceptance. Their exact objects undergo the current22 FIRST replays. "
+                "Only the repaired leaf's seven products are absent after restoration and built now; "
+                "all252 preinstalled byte/stat fingerprints remain unchanged through canonical work "
+                "and24 full imported statements, with259 final products. The ledger retains every old "
+                "entry and adds only22 measured current FIRST keys; Foundation stays absent. Historical "
+                "70/105 and285 restoration stat epochs remain original evidence and never replace "
+                "current252 measurements. No old provider intake, accepted source compilation, accepted "
+                "kernel replay, failed cache admission or synthetic key is permitted."),
             "mathematical_scope": (
                 "The frozen22-module Source35 corridor cohort has24 complete public endpoints and382 "
                 "explicit arguments. Its35-node mathematical dependency graph imports13 accepted modules; "
@@ -866,13 +917,15 @@ def finish_after_and_check():
             "acceptance": acceptance_pin, "intake": result["intake"], "after": after_pin,
             "canonical_report": result["canonical_report"], "full_imported_audits": result["full_imported_audits"],
             "current_ledger": result["current_ledger"], "genuine_original279_ledger": result["genuine_original279_ledger"],
-            "retained105_unchanged": True, "final259_unchanged": True,
+            "retained105_unchanged": True, "compiled_only147_unchanged": True,
+            "protected252_unchanged": True, "final259_unchanged": True,
             "retained_native2_keys": NATIVE2_RETAINED_KEYS,
             "genuine_current279_ledger_plus_22_actual_first_keys": True,
             "foundation_key_present": False, "old_compilations": 0, "old_replays": 0, "synthetic_keys": 0,
             "archive": result["archive"], "old_original_provider_acquisitions": 0,
             "current_parent_acquisitions": 1,
-            "original279_acquisitions": 1, "historical_semantic_controller_calls": 0,
+            "original279_acquisitions": 0, "original285_acquisitions": 1,
+            "historical_semantic_controller_calls": 0,
         }
         text = json.dumps(compact, sort_keys=True)
         require(len(text.encode("utf-8")) < 200000, "Compact acceptance exceeds stdout bound")

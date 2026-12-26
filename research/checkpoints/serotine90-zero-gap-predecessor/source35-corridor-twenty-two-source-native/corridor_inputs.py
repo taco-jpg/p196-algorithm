@@ -15,7 +15,7 @@ import sys
 
 sys.dont_write_bytecode = True
 PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/source35-corridor-twenty-two-source-native"
-CONSTANTS_BLOB = "7b763f5c66cdb6e1b80d6cf68f264b7c2d15a352"
+CONSTANTS_BLOB = "c870d40938435d18cebd60da59de5ccb1a3f77a4"
 REGISTRY_BLOB = "70794ade0c79891d5177c8f703eba0b1626d659f"
 MAX_TEXT_BYTES = 4 * 1024 * 1024
 _PACKET = Path(__file__).resolve(strict=True).parent
@@ -243,7 +243,40 @@ def require_target_contract():
                 "fresh_products": 154, "final_products": 259,
                 "custody_source_graph": 37, "actual_imported_accepted_modules": 13},
             "Fixed22 compiler scope changed")
-    return {**t.COHORT_INPUT_COUNTS, "runtime_authority": None, "ready": False}
+    require(t.APPLICATION_NEW_BUILD_MODULES == [
+                "P196.Actual196NongrowthAdjacency.ZeroGapActualSource35NextGrowingOutput"]
+            and t.APPLICATION_COMPILE_CACHE_MODULES == [
+                m for m in modules if m not in t.APPLICATION_NEW_BUILD_MODULES]
+            and len(t.APPLICATION_COMPILE_CACHE_MODULES) == 21
+            and t.APPLICATION_COMPILE_CACHE_PRODUCT_PATHS == [
+                p for m in t.APPLICATION_COMPILE_CACHE_MODULES for p in build_paths(m)]
+            and len(t.APPLICATION_COMPILE_CACHE_PRODUCT_PATHS) == 147
+            and t.APPLICATION_NEW_BUILD_PRODUCT_PATHS == [
+                p for m in t.APPLICATION_NEW_BUILD_MODULES for p in build_paths(m)]
+            and len(t.APPLICATION_NEW_BUILD_PRODUCT_PATHS) == 7
+            and t.APPLICATION_PROTECTED_MODULES ==
+                [*t.APPLICATION_ACCEPTED_MODULES, *t.APPLICATION_COMPILE_CACHE_MODULES]
+            and t.APPLICATION_PROTECTED_PRODUCT_PATHS ==
+                [*t.APPLICATION_RETAINED_PRODUCT_PATHS, *t.APPLICATION_COMPILE_CACHE_PRODUCT_PATHS]
+            and len(set(t.APPLICATION_PROTECTED_PRODUCT_PATHS)) == 252,
+            "Accepted105 and compiled-only147 must remain separate")
+    require(all(dep not in t.APPLICATION_NEW_BUILD_MODULES
+                for m in t.APPLICATION_COMPILE_CACHE_MODULES
+                for dep in graph[m]["imports"]),
+            "A compiled-only cache depends on the repaired failed source")
+    require(t.CACHE_REUSE_SCOPE == {
+                "accepted_modules": 15, "accepted_products": 105,
+                "compiled_only_modules": 21, "compiled_only_products": 147,
+                "protected_modules": 36, "protected_products": 252,
+                "installed_files_including_genuine_ledger": 253,
+                "new_builds": 1, "new_build_products": 7, "first_replays": 22,
+                "full_endpoints": 24, "explicit_arguments": 382,
+                "final_products": 259, "failed_products_admitted": 0}
+            and t.SOURCE_REPAIR_INDEX == "62a01d77e8129b60f9d074e60b691e9b818b7de9"
+            and t.SOURCE_REPAIR_PEER_INDEX == "175d907e4d3f6806f2343069c99dc06e1dae8f65",
+            "Exact repaired-source or compiled-only scope changed")
+    return {**t.COHORT_INPUT_COUNTS, **t.CACHE_REUSE_SCOPE,
+            "runtime_authority": None, "ready": False}
 
 
 def validate_packet_sources(root):
@@ -333,6 +366,15 @@ def require_fresh_products_absent(root):
         require(not path.exists() and not path.is_symlink(), "Fresh product already exists: " + name)
     return list(t.APPLICATION_FRESH_PRODUCT_PATHS)
 
+
+
+def require_new_build_products_absent(root):
+    root = Path(root).resolve(strict=True)
+    for name in t.APPLICATION_NEW_BUILD_PRODUCT_PATHS:
+        path = root.joinpath(*_relative(name))
+        require(not path.exists() and not path.is_symlink(),
+                "Repaired source product already exists: " + name)
+    return list(t.APPLICATION_NEW_BUILD_PRODUCT_PATHS)
 
 
 if __name__ == "__main__":

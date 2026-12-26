@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Require the exact25-path corridor22 activation before the sole original279 intake."""
+"""Require the exact25-path corridor22 activation before the sole original285 intake."""
 import ast
 import hashlib
 import importlib.util
@@ -39,7 +39,7 @@ assert len(t.APPLICATION_AUDITS) == len(set(t.APPLICATION_AUDITS)) == 24
 arguments = [24,9,22,9,10,30,13,22,20,9,20,19,9,21,9,13,11,13,20,9,24,13,20,13]
 assert [t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS[e] for e in t.APPLICATION_AUDITS] == arguments
 assert sum(arguments) == 382
-assert t.git_blob(t.regular_bytes(packet, "target_constants.py")) == "7b763f5c66cdb6e1b80d6cf68f264b7c2d15a352"
+assert t.git_blob(t.regular_bytes(packet, "target_constants.py")) == "c870d40938435d18cebd60da59de5ccb1a3f77a4"
 assert manifest["targets"] == t.APPLICATION_SOURCE_INPUTS
 assert manifest["imported_audit_inputs"] == t.APPLICATION_IMPORTED_AUDIT_INPUTS
 assert [r["module"] for r in manifest["targets"]] == t.APPLICATION_MODULES
@@ -53,9 +53,10 @@ assert limits["imported_audit_wall_seconds"] == 900 and limits["audit_file_wall_
 t.require_bound_parent_spec()
 assert manifest["old_original_provider_acquisitions"] == 0
 assert manifest["current_parent_acquisitions"] == 1
-assert manifest["original279_acquisitions"] == 1 and manifest["historical_semantic_controller_calls"] == 0
+assert manifest["original279_acquisitions"] == 0 and manifest["original285_acquisitions"] == 1
+assert manifest["historical_semantic_controller_calls"] == 0
 assert manifest["current_acquisition_carrier"] == t.SPEC["parent"]
-assert manifest["current_acquisition_carrier"]["artifact"]["id"] == 17928192626
+assert manifest["current_acquisition_carrier"]["artifact"]["id"] == 17930293016
 
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
@@ -117,6 +118,19 @@ ast.parse(core_raw.decode("utf-8"), filename="restore_inputs.py")
 assert manifest["genuine_current279_baseline_ledger"]["bytes"] == 11937
 assert manifest["retained_accepted_keys"][t.FIVE_TWO] == t.FIVE_TWO_KEY
 assert manifest["expected_retained_products"] == 105 and manifest["expected_final_products"] == 259
+assert manifest["expected_compiled_cache_modules"] == 21 and manifest["expected_compiled_cache_products"] == 147
+assert manifest["expected_protected_modules"] == 36 and manifest["expected_protected_products"] == 252
+assert manifest["expected_installed_files_including_genuine_ledger"] == 253
+assert manifest["expected_new_builds"] == 1 and manifest["expected_new_build_products"] == 7
+assert manifest["expected_first_replays"] == 22
+assert manifest["compiled_cache_modules"] == t.APPLICATION_COMPILE_CACHE_MODULES
+assert manifest["compiled_cache_product_paths"] == t.APPLICATION_COMPILE_CACHE_PRODUCT_PATHS
+assert manifest["new_build_modules"] == t.APPLICATION_NEW_BUILD_MODULES
+assert len(t.APPLICATION_COMPILE_CACHE_MODULES) == 21 and len(t.APPLICATION_COMPILE_CACHE_PRODUCT_PATHS) == 147
+assert len(t.APPLICATION_NEW_BUILD_MODULES) == 1 and len(t.APPLICATION_NEW_BUILD_PRODUCT_PATHS) == 7
+assert len(t.APPLICATION_PROTECTED_MODULES) == 36 and len(t.APPLICATION_PROTECTED_PRODUCT_PATHS) == 252
+assert manifest["source_repair_index"] == t.SOURCE_REPAIR_INDEX
+assert manifest["source_repair_peer_index"] == t.SOURCE_REPAIR_PEER_INDEX
 for row in manifest["targets"]:
     module = row["module"]
     assert set(row) == {"module", "path", "canonical_path", "git_blob", "bytes"}
@@ -151,4 +165,4 @@ entry = registry[t.APPLICATION_PROJECT]
 assert entry["roots"] == entry["modules"] == t.APPLICATION_MODULES
 assert entry["endpoints"] == t.APPLICATION_AUDITS
 assert entry["endpoint_modules"] == {e: m for m in t.APPLICATION_MODULES for e in t.APPLICATION_ENDPOINTS[m]}
-print("Corridor22 activation:25 paths;22 new roots/FIRSTs;24 full statements/382 arguments;15 retained modules/105 products;final259. Whole original279 custody, direct accepted raw evidence and the genuine11937-byte ledger remain required.")
+print("Corridor22 recovery activation:25 paths;one repaired build;22 FIRSTs;24 full statements/382 arguments;105 accepted plus147 compiled-only products;252 protected before/final259. Whole original285 custody, unchanged accepted279 authority and genuine11937-byte ledger remain required.")

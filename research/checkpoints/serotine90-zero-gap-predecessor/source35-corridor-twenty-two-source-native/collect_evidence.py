@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preserve complete original279 once and every available current source/raw receipt."""
+"""Preserve complete original285 once and every available current source/raw receipt."""
 import base64
 import hashlib
 import importlib.util
@@ -15,8 +15,8 @@ PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/source35-corridor
 ROOT = Path.cwd().resolve(strict=True)
 TMP = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
 HERE = ROOT / PACKET
-INPUTS_BLOB = "7ab97c3d41382256ec86432a29b9b3505957b267"
-AUTHORITY_BLOB = "c5da50c622de5662b20cf65ed84e4f676ca1bf2f"
+INPUTS_BLOB = "46312771e7f279337d39cb422c712fb9e6918bb4"
+AUTHORITY_BLOB = "a2af43a8b2a9ab49d2fd90ece2de0a97fad2d4c6"
 
 def load_pinned(name, pin, namespace):
     path = HERE / name
@@ -31,7 +31,7 @@ def load_pinned(name, pin, namespace):
 
 
 c = load_pinned("corridor_inputs.py", INPUTS_BLOB, "corridor22_collection_primitives")
-a = load_pinned("original279_authority.py", AUTHORITY_BLOB, "corridor22_collection_original279")
+a = load_pinned("original285_authority.py", AUTHORITY_BLOB, "corridor22_collection_original285")
 t, SPEC, require = c.t, a.SPEC, c.require
 RUNTIME = t.APPLICATION_RUNTIME
 OUTPUT = TMP / (RUNTIME + "-evidence")
@@ -92,7 +92,7 @@ def preserve_acquisition_accounting():
     require(c.regular_bytes(OUTPUT, name, len(raw)) == raw, "Download receipt copy differs")
     FILES[name] = c.record(raw)
     receipt = c.parse_json(raw, "Current download accounting")
-    require(receipt["schema"] == "p196-corridor22-original279-download-v1"
+    require(receipt["schema"] == "p196-corridor22-original285-download-v1"
             and receipt["source_commit"] == os.environ["GITHUB_SHA"]
             and receipt["parent"] == SPEC["parent"]
             and receipt["separate_capsule_acquisitions"] == 0,
@@ -102,7 +102,8 @@ def preserve_acquisition_accounting():
             and receipt["archive_endpoint_request_count"] == count
             and type(receipt["archive_transfer_count"]) is int
             and 0 <= receipt["archive_transfer_count"] <= count
-            and receipt["original279_acquisitions"] == count
+            and receipt["original285_acquisitions"] == count
+            and receipt["original279_acquisitions"] == 0
             and receipt["historical_semantic_controller_calls"] == receipt["old_provider_acquisitions"] == 0
             and receipt["fresh_provider_metadata_request_count"] == 0,
             "Download accounting exceeds the exact single-intake scope")
@@ -141,17 +142,17 @@ def preserve_archive():
         return target
     def promote(target, diagnostic_name, identity, complete):
         if complete:
-            destination = output_path("original/original279.zip")
+            destination = output_path("original/original285.zip")
             prior = target.stat()
             target.rename(destination)
             require((destination.stat().st_dev, destination.stat().st_ino) ==
                     (prior.st_dev, prior.st_ino), "Promoted original changed inode")
-            FILES["original/original279.zip"] = identity
+            FILES["original/original285.zip"] = identity
         else:
             FILES[diagnostic_name] = identity
         UNVERIFIED.pop(diagnostic_name)
     if archive.exists():
-        name = "diagnostics/original279-retained-unverified.zip"
+        name = "diagnostics/original285-retained-unverified.zip"
         target = link_before_hash(archive, name)
         identity = a.archive_identity(archive, remaining)
         promote(target, name, identity, True)
@@ -159,7 +160,7 @@ def preserve_archive():
     elif archive.is_symlink():
         raise RuntimeError("Original ZIP path is redirected")
     elif partial.exists():
-        name = "diagnostics/original279-incomplete.zip.partial"
+        name = "diagnostics/original285-incomplete.zip.partial"
         target = link_before_hash(partial, name)
         before = target.stat()
         sha = hashlib.sha256()
@@ -187,9 +188,9 @@ def preserve_archive():
         promote(target, name, identity, complete)
         ARCHIVE_COMPLETE = complete
         if not complete:
-            MISSING.append("original/original279.zip")
+            MISSING.append("original/original285.zip")
     else:
-        MISSING.append("original/original279.zip")
+        MISSING.append("original/original285.zip")
 
 
 def preserve_current():
@@ -293,32 +294,35 @@ def main():
         except BaseException as error:
             ERRORS.append({"stage": label, "type": type(error).__name__, "message": str(error)})
     binding = {
-        "schema": "p196-corridor22-complete-original279-and-current-evidence-v1",
+        "schema": "p196-corridor22-complete-original285-and-current-evidence-v1",
         "source_commit": os.environ["GITHUB_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
         "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
         "files": dict(sorted(FILES.items())), "copied_files": len(FILES),
         "unverified_diagnostic_files": dict(sorted(UNVERIFIED.items())),
         "unverified_diagnostic_count": len(UNVERIFIED),
         "missing": sorted(set(MISSING)), "custody_errors": ERRORS,
-        "original279_complete_zip_retained": ARCHIVE_COMPLETE,
+        "original285_complete_zip_retained": ARCHIVE_COMPLETE,
         "all_nested_originals_retained_inside_unchanged_zip": ARCHIVE_COMPLETE,
-        "original279_artifact": SPEC["parent"]["artifact"],
-        "retained_original273_record": SPEC["retained_inner"]["record"],
-        "retained_original273_member_in_original279": SPEC["retained_inner"]["member"],
-        "preserved_original_zip": "original/original279.zip" if ARCHIVE_COMPLETE else None,
+        "original285_artifact": SPEC["parent"]["artifact"],
+        "retained_original279_record": SPEC["retained_inner"]["record"],
+        "retained_original279_member_in_original285": SPEC["retained_inner"]["member"],
+        "preserved_original_zip": "original/original285.zip" if ARCHIVE_COMPLETE else None,
         "loose_duplicate_inner_archives_preserved": False,
         "selected_raw_views_separately_preserved": [],
         "old_original_provider_acquisitions": 0,
-        "original279_acquisitions": CURRENT_ACQUISITIONS,
+        "original285_acquisitions": CURRENT_ACQUISITIONS, "original279_acquisitions": 0,
         "current_parent_acquisitions": CURRENT_ACQUISITIONS,
         "current_parent_acquisition_count_known": CURRENT_ACQUISITIONS is not None,
         "current_parent_acquisition_upper_bound": 1, "separate_capsule_acquisitions": 0,
         "historical_semantic_controller_calls": 0,
-        "retained_products": 105, "fresh_products": 154, "final_products_if_native_succeeds": 259,
+        "retained_products": 105, "compiled_only_restored_products": 147,
+        "protected_before_products": 252, "fresh_products": 154, "fresh_build_products": 7,
+        "final_products_if_native_succeeds": 259,
         "genuine_baseline_ledger": t.ORIGINAL279_LEDGER,
         "foundation_key_must_remain_absent": True,
         "retained_native2_keys": t.NATIVE2_RETAINED_KEYS,
-        "synthetic_ledger_entries": 0,
+        "compiled_cache_status_before_native": "COMPILE_CACHE_ONLY_NO_KERNEL_REPLAY_OR_FULL_AUDIT",
+        "failed285_products_admitted": 0, "synthetic_ledger_entries": 0,
         "native_acceptance_claimed_by_collector": False, "raw_json_reserialized": False,
     }
     raw = (json.dumps(binding, indent=2, sort_keys=True) + "\n").encode("utf-8")
@@ -330,10 +334,10 @@ def main():
             and actual == set(FILES) | set(UNVERIFIED) | {"artifact-bindings.json"},
             "Evidence contains an unbound or missing file")
     print(json.dumps({"copied_files": len(FILES), "missing": binding["missing"],
-                      "custody_errors": ERRORS, "original279_complete_zip_retained": ARCHIVE_COMPLETE,
+                      "custody_errors": ERRORS, "original285_complete_zip_retained": ARCHIVE_COMPLETE,
                       "unverified_diagnostic_files": UNVERIFIED,
                       "current_parent_acquisitions": CURRENT_ACQUISITIONS,
-                      "original279_acquisitions": CURRENT_ACQUISITIONS,
+                      "original285_acquisitions": CURRENT_ACQUISITIONS,
                       "current_parent_acquisition_count_known": CURRENT_ACQUISITIONS is not None,
                       "binding": c.record(raw), "acceptance_claimed": False}, sort_keys=True), flush=True)
     export_current_raw()

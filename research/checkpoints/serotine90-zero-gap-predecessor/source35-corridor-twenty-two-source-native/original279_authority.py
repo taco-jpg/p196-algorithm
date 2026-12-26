@@ -18,7 +18,7 @@ import zipfile
 
 sys.dont_write_bytecode = True
 _PACKET = Path(__file__).resolve(strict=True).parent
-INPUTS_BLOB = "7ab97c3d41382256ec86432a29b9b3505957b267"
+INPUTS_BLOB = "46312771e7f279337d39cb422c712fb9e6918bb4"
 SPEC_BLOB = "b4f0f47b992e18c52b7aa78f2aad3fee95bdafe8"
 _path = _PACKET / "corridor_inputs.py"
 assert _path.is_file() and not _path.is_symlink()
