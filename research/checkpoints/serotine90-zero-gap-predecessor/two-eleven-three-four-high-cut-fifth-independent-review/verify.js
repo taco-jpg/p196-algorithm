@@ -1,0 +1,68 @@
+function reviewHighCutFifth(I) {
+  const U=new Function(I.utility.source+"\nreturn P196RawDataBytes;")(), id=s=>U.rawIdentity(U.utf8Encode(s));
+  const A=I.author_input, s=A.source, a=A.audit, h=A.header, checks=[];
+  const equal=(x,y)=>JSON.stringify(x)===JSON.stringify(y), count=(t,k)=>t.split(k).length-1;
+  function check(name,pass){checks.push({name,pass:!!pass});if(!pass)throw Error(name);}
+  const pins={source:"87c5369a17899b931720095896f35c74d5315b80",audit:"ed3c1af9da0c5330501a1b636fe4226c1aa4f01a",header:"d094c316ae9c8aa85d3b7f1429900c195c017b4d",clock:"5207a3b59edc247497c92b80195729de356335ed",generic_parent:"15e214da28e9a557f919cde2f104b6cb99f9d033",foundation:"8a865176625283648a8a20dd2411ed77670eb0a2"};
+  for(const [name,pin]of Object.entries(pins)) check("exact_"+name,id(name==="header"?h+"\n":A[name]).computed_git_blob===pin);
+  check("whole_author_input_identity",id(I.author_input_raw).computed_git_blob==="7da3ddf7a714ddef4852285ac5c43039b707a688");
+  check("whole_author_input_value",equal(JSON.parse(I.author_input_raw),A));
+  check("whole_author_verifier_identity",id(I.author_verifier).computed_git_blob==="4ad67dcba40f31c105965d367438ceea71a87cac");
+  check("whole_author_result_identity",id(I.author_result_raw).computed_git_blob==="cd787cbf0cc1cc19907b835237d0b200744c7ee1");
+  check("whole_author_index_identity",id(I.author_index_raw).computed_git_blob==="9d7a640ac6474cabe2b674da016f7715f05e4a16");
+  const result=new Function(I.author_verifier+"\nreturn verifyHighCutFifth;")()(A);
+  check("author42_exact_reproduction",result.count===42&&equal(result,JSON.parse(I.author_result_raw)));
+  const idx=JSON.parse(I.author_index_raw);
+  check("index_source_audit_header_consistency",idx.source===pins.source&&idx.full_audit===pins.audit&&idx.full_header===h);
+  check("one_public_full17",count(s,"\ntheorem ")===1&&idx.explicit_arguments===17);
+  const binderEnd=h.indexOf(" :\n    q 4"),binders=h.slice(0,binderEnd),args=[];
+  let depth=0,start=-1;
+  for(let i=0;i<binders.length;i++){const c=binders[i];if(c==="("){if(depth===0)start=i;depth++;}else if(c===")"){depth--;if(depth===0){const b=binders.slice(start+1,i);args.push(...b.slice(0,b.indexOf(":")).trim().split(/\s+/));}}}
+  const expected=["v","q","t","V","Q","hv","hq","ht","hVQ","hvq","hW","hqt","h0","h1","h2","h3","hhigh"];
+  check("independent_exact17_argument_order",equal(args,expected));
+  check("full_source_delimiter",count(s,h+" := by")===1);
+  const ah=h.replace("theorem "+A.theorem,"example");
+  check("full_audit_delimiter",count(a,ah+" := by")===1);
+  check("all17_direct_audit_arguments",a.includes("exact "+A.theorem+" "+expected.join(" ")));
+  check("audit_same_result_literal",a.slice(a.indexOf("example"),a.indexOf(" := by",a.indexOf("example")))===ah);
+  check("single_exact_import",equal([...s.matchAll(/^import (.+)$/gm)].map(x=>x[1]),["P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenThreeFourIncomingProfile"]));
+  check("same_three_supplied_rows",h.includes("(v q t : Nat → Nat)")&&!/∃ .*Nat → Nat/.test(h));
+  check("full_q_target_join",h.includes("(hqt : ∀ i, i < nextWidth q Q → nextColumns q Q i = t i)"));
+  check("full_v_q_join",h.includes("(hvq : ∀ i, i < Q → nextColumns v V i = q i)"));
+  check("target_admissible_at_actual_width",h.includes("(ht : Admissible (nextWidth q Q) t)"));
+  check("actual_high_cut_at_actual_width",h.includes("(hhigh : carry t (nextWidth q Q-4) = 1)"));
+  check("width6_is_explicit_not_source_premise",h.includes("(hW : 6 ≤ nextWidth q Q)")&&!h.includes("(hV5")&&!h.includes("(hk"));
+  check("parent_full13_called_once",count(s,"    two_incoming_two_eleven_three_four_profile\n")===1);
+  check("same_input_call_order",s.includes("      v q V Q hv hq hVQ hvq hW4"));
+  check("all_four_target_coefficients_transported",[0,1,2,3].every(i=>s.includes("((hqt "+i+" (by omega)).trans h"+i+")")));
+  check("nongrowing_width_derived",s.includes("have hwidth : nextWidth q Q = Q := by\n    simp only [nextWidth, if_pos hqNG]"));
+  check("width_Q6_V5_derived",s.includes("have hQ6 : 6 ≤ Q := by simpa only [hwidth] using hW")&&s.includes("have hV5 : 5 ≤ V := by omega"));
+  check("target_admissibility_join_cut_rewritten",["simpa only [hwidth] using ht","simpa only [hwidth] using hqt","simpa only [hwidth] using hhigh"].every(x=>s.includes(x)));
+  const helpers=A.construction.literal_reuse.helpers;
+  check("three_accepted_helpers_byte_exact",helpers.length>0&&A.clock.includes(helpers)&&s.includes(helpers)&&(helpers.match(/^private theorem /gm)||[]).length===3);
+  check("only_two_new_scalar_helpers",(s.match(/^private theorem /gm)||[]).length===5&&s.includes("private theorem nongrowing_high_cut_next_cell")&&s.includes("private theorem growing_high_cut_fifth_cell"));
+  check("all_active_fifth_cells",["actual_column_bounds t Q 4 htQ (by omega)","actual_nongrowing_cell q Q 4 hq (by omega) hqNG","actual_column_bounds v V 4 hv (by omega)","growing_successor_emission v V 3 hv (by omega) hvG"].every(x=>s.includes(x)));
+  check("target_reflected_quotient_uses_high_cut",s.includes("rw [hhighQ] at htt4")&&s.includes("hbq4 hrq5 hrt5 htq4 heq4 htt4"));
+  check("q_actual_low_and_high_bits",s.includes("rw [hqr4] at htq4")&&s.includes("rw [hql4, hqtQ 4 (by omega)] at heq4"));
+  check("all_v_bits_from_parent_lists",s.includes("xs.getD 3 0) hvp")&&s.includes("xs.getD 4 0) hvl")&&s.includes("xs.getD 4 0) hvr"));
+  check("v_reflected_index_normalized",s.includes("have hvi4 : V-1-4 = V-5 := by omega")&&s.includes("rw [hvi4, hvr4] at htv4")&&s.includes("rw [hvi4] at hrv5"));
+  check("v_literal_emission4_normalized",s.includes("change nextColumns v V 4 =\n    (v 4 + carry v 4)%10 + (v 3 + carry v (V-4))%10 at heg4"));
+  check("growing_scalar_receives_actual_carries",s.includes("(v 4) c h (carry v (V-5)) hbv4 hc hh hrv5 htv4 hsum14"));
+  check("growing_bits_explicitly_split",["have hcb : c = 0 ∨ c = 1","have hhb : h = 0 ∨ h = 1","have hrb : r = 0 ∨ r = 1"].every(x=>s.includes(x)));
+  check("no_extra_normalization_after_concrete_rw",!/\brw \[[^\n]+\]\n\s+decide\b/.test(s));
+  check("actual_e_not_independent",s.includes("let e := carry q (Q-5)")&&s.includes("e, he, rfl, ht4, htl5"));
+  check("e_has_bound_on_actual_index",s.includes("carry_bounded q Q hq.2.2.1 (Q-5) (Nat.sub_le Q 5)"));
+  check("q_reflected_index_normalized",s.includes("have hqi4 : Q-1-4 = Q-5 := by omega")&&s.includes("rw [hq4, hqi4] at heq4"));
+  check("all_target_low_recurrences_explicit",["(t 0 + 0)/10 = 0","(t 1 + carry t 1)/10 = 1","(t 2 + carry t 2)/10 = 0","(t 3 + carry t 3)/10 = 0","(t 4 + carry t 4)/10 = e"].every(x=>s.includes("change "+x)));
+  check("both_source_low5_recurrences_explicit",s.includes("change (v 4 + carry v 4)/10 = 0")&&s.includes("change (q 4 + carry q 4)/10 = 1"));
+  check("final_binding_order",s.includes("exact ⟨hq4, hv34, hv4, hvl40, hvl50, hvr41, hrv51, hql5,\n    e, he, rfl, ht4, htl5⟩"));
+  check("source_options_same_parent",["set_option autoImplicit false","set_option Elab.async false","set_option maxRecDepth 100000","set_option maxHeartbeats 2000000"].every(x=>s.includes(x)&&A.generic_parent.includes(x)));
+  check("no_forbidden_escape",!/\b(sorry|admit|axiom|native_decide|unsafe|implemented_by)\b/.test(s+a));
+  check("three_complete_bidirectional_creation_pairs",A.construction.files.length===3&&A.construction.files.every(x=>x.before===""&&x.after.length>0));
+  for(let i=0;i<3;i++){const x=A.construction.files[i];check("creation_hash_and_inverse_"+i,equal(id(x.after),x.identity)&&["Source.lean.txt","FullAudit.lean.txt","FullHeader.txt"][i]===x.path&&x.before==="");}
+  check("complete_source_assembly",s.includes(A.construction.assembly.scalar)&&s.includes(A.construction.assembly.header+A.construction.assembly.proof));
+  check("no_new_scalar_census",result.scalar_diagnostics.nongrowing_assignments===76&&result.scalar_diagnostics.growing_assignments===152&&I.mathematical_review.operations.new_census===0);
+  check("manual_review_all_eight_topics",I.mathematical_review.mathematical_review.length===8&&I.mathematical_review.corrections.length===0);
+  check("native_remains_pending",idx.native===null&&I.mathematical_review.native===null&&result.native_acceptance===false);
+  return {schema:"p196-highcut-fifth-independent-checks-v1",status:"PASS_SOURCE_ONLY_NO_CORRECTION",count:checks.length,checks,author42_exact:true,source:pins.source,audit:pins.audit,full_arguments:17,source_changes:0,native:0,provider_acquisitions:0,new_census:0,qualification:"Executable saved-source/interface/inverse checks plus separately recorded mathematical review; not Lean elaboration or runtime acceptance."};
+}
