@@ -1,0 +1,26 @@
+ function future(t,i,x,y,z){
+   if(lowerDead(t,i,x,y)||thirdDeadAt(t,i,x,y,z))return false;
+   const k=(i*19+x)*19+y,bit=1<<z,old=oldThird.get(t)?.get(k);
+   const inherited=late.get(t)?.get(k),continued=resumedFuture.get(t).get(k);
+   if(inherited&&(inherited.v&bit)&&!(inherited.l&bit)){counters.late_negative_hits++;return false;}
+   if(continued&&(continued.v&bit)&&!(continued.l&bit)){counters.resumed_future_negative_hits++;return false;}
+   const m=memo.get(t);let r=m.get(k);
+   if(r&&(r.v&bit)){counters.future_cache_hits++;return !!(r.l&bit);}
+   enterState("entered_future_states");
+   if(!r){reserveBucket();r={v:0,l:0,w:0,p:0};m.set(k,r);}
+   assert(!(r.p&bit),"strict forward phase prevents pending revisit");r.p|=bit;
+   let live=false,choice=0;
+   if(t===65){live=terminal65Info(i,x,y,z).feasible;counters.new_terminal_states++;}
+   else{
+     let hint=old;
+     if(inherited&&(inherited.l&bit)){hint=inherited;counters.late_positive_ordering_hints++;}
+     if(continued&&(continued.l&bit)){hint=continued;counters.resumed_future_positive_ordering_hints++;}
+     const preferred=hint&&(hint.l&bit)&&(hint.w&bit)?1:0;
+     for(const eta of [preferred,1-preferred]){
+       transition("new_future_transitions");const u=update(t,i,x,y,z,eta),j=out.get(t).get(2*i+u.h0);
+       if(j===undefined){counters.new_future_missing_edges++;continue;}
+       if(future(t+1,j,u.x,u.y,u.z)){live=true;choice=eta;break;}
+     }
+   }
+   r.p&=~bit;r.v|=bit;if(live){r.l|=bit;if(choice===1)r.w|=bit;}return live;
+ }
