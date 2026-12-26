@@ -567,7 +567,7 @@ theorem phases42_43_44_45_prefix1610_sources
         remaining42_phase42_three_cell_formula A H 6 2 10 h42
       obtain ⟨hac,hbc⟩ := remaining42_phase42_sources6210_scalar
         a b c (exitCarry I.reverse 0) ha hb hc hki hhi hsi hti
-      exact ⟨F,G,H,I,a,b,c,bF,bG,bH,bI,rfl,rfl,rfl,rfl,hFcarry,hHcarry,hac,hbc⟩
+      exact ⟨F,G,H,I,a,b,c,bF,bG,bH,bI,rfl,(by simp [hHcarry]),rfl,rfl,hFcarry,hHcarry,hac,hbc⟩
     · subst v
       subst w
       obtain ⟨a,b,c,I,hA,bI,ha,hb,hc,hki,hhi,hsi,hti⟩ :=

@@ -1,0 +1,75 @@
+function reconstructFixed116Failure(input, identity) {
+  const checks = [];
+  const check = (name, pass, observed) => {
+    checks.push({name, pass: !!pass, observed});
+    if (!pass) throw new Error(name);
+  };
+  const canonical = x => Array.isArray(x) ? x.map(canonical) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])) : x;
+  const same = (a,b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+  check("saved full log identity",same(identity(input.log),input.log_pin),identity(input.log));
+  const lines=input.log.split("\n").map(s=>s.replace(/^\uFEFF?\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z /,""));
+  const blocks={};
+  for(const label of ["SOURCE_BOUND_RECEIPT","CANONICAL_REPORT"]){
+    const begin=`D64B_${label}_BEGIN`,end=`D64B_${label}_END`,prefix=`D64B_${label}_SHA256=`;
+    const starts=lines.flatMap((s,i)=>s===begin?[i]:[]),ends=lines.flatMap((s,i)=>s===end?[i]:[]),hashes=lines.flatMap((s,i)=>s.startsWith(prefix)?[{line:i,sha256:s.slice(prefix.length)}]:[]);
+    check(label+" unique begin/end/hash",starts.length===1&&ends.length===1&&hashes.length===1,{starts,ends,hashes});
+    check(label+" footer order",starts[0]<ends[0]&&hashes[0].line===ends[0]+1);
+    const raw=lines.slice(starts[0]+1,ends[0]).join("\n")+"\n",pin=identity(raw),value=JSON.parse(raw);
+    check(label+" exact emitted SHA256",pin.sha256===hashes[0].sha256,{pin,emitted_sha256:hashes[0].sha256});
+    blocks[label]={raw,pin,value,start_line:starts[0]+2,end_line:ends[0],hash_footer_line:hashes[0].line+1};
+  }
+  const receipt=blocks.SOURCE_BOUND_RECEIPT.value,report=blocks.CANONICAL_REPORT.value,m=JSON.parse(input.manifest);
+  check("manifest immutable identity",same(identity(input.manifest),input.manifest_pin),identity(input.manifest));
+  check("completed canonical run failure",input.run.id===51889199477&&input.run.status==="completed"&&input.run.conclusion==="failure"&&input.run.head_sha===input.source_commit);
+  check("one completed failed canonical job",input.jobs.total_count===1&&input.jobs.jobs[0].id===160426393060&&input.jobs.jobs[0].status==="completed"&&input.jobs.jobs[0].conclusion==="failure");
+  check("one retained original artifact metadata",input.artifacts.total_count===1&&input.artifacts.artifacts[0].id===17888979370&&input.artifacts.artifacts[0].workflow_run.head_sha===input.source_commit);
+  check("failed report source/base",report.source_commit===input.source_commit&&report.base===m.base_commit);
+  check("failed report mode/status",report.status==="failed"&&report.mode==="changed"&&report.phases.build.returncode===1&&report.phases.build.status==="failed");
+  check("rules passed, replay and audit not completed",report.phases.rules.status==="passed"&&!Object.hasOwn(report.phases,"kernel_replay")&&!Object.hasOwn(report.phases,"axioms"),Object.keys(report.phases));
+  check("exact failed report error",same(report.errors,["lake build failed"]));
+  check("selected module set",same([...report.requested_build_modules].sort(),[...m.new_modules].sort()),report.requested_build_modules);
+  check("fixed 116/111/5 scope",Object.keys(m.modules).length===116&&m.baseline_modules.length===111&&m.new_modules.length===5&&m.required_fresh_modules.length===5);
+  for(const [module,row] of Object.entries(m.modules))check("source "+module,report.source_modules_sha256[module]===row.sha256,{manifest_sha256:row.sha256,report_sha256:report.source_modules_sha256[module]});
+  check("same canonical verifier",report.verification_script_sha256===m.canonical_verifier_sha256);
+  check("same allowed axiom policy",same([...report.allowed_axioms].sort(),[...m.allowed_axioms].sort()));
+  check("failed partial receipt identity",receipt.status==="INCOMPLETE_OR_FAILED"&&receipt.source_commit===input.source_commit&&receipt.base_commit===m.base_commit&&receipt.run_id==="51889199477"&&receipt.run_attempt==="1");
+  check("preflight/catalog pass and verification failure",receipt.preflight_outcome==="success"&&receipt.catalog_outcome==="success"&&receipt.verification_outcome==="failure");
+  check("receipt failure guard remains active",same(receipt.errors,["AssertionError('canonical verifier exit was not0')"])&&!Object.hasOwn(receipt,"verification_sha256"));
+  check("47 unique receipt files",receipt.files.length===47&&new Set(receipt.files.map(f=>f.path)).size===47);
+  for(const module of m.new_modules){
+    const row=m.modules[module],file=receipt.files.find(f=>f.path==="source/"+row.path);
+    check("partial receipt source "+module,!!file&&file.sha256===row.sha256&&file.bytes===row.bytes,file);
+  }
+  for(const [name,pin] of Object.entries(input.control_pins)){
+    const path={manifest:"control/manifest.json",collector:"control/collect.py",preflight:"control/preflight.py",source_closure:"control/source_closure.json"}[name];
+    if(!path)continue;
+    const file=receipt.files.find(f=>f.path===path);
+    check("partial receipt control "+name,!!file&&file.sha256===pin.sha256&&file.bytes===pin.bytes,file);
+  }
+  const built=Object.entries(receipt.module_objects).filter(([,v])=>v[".olean"]&&v[".trace"]).map(([k])=>k).sort();
+  check("three partial build objects, no acceptance",same(built,["P196.N228ClosingPrefix85.Phase42Prefix71Exclusion","P196.N228ClosingPrefix85.Phase44EarlierSources","P196.N228ClosingPrefix85.Phase46PairExclusions"]),built);
+  check("failing and blocked modules lack object receipts",Object.keys(receipt.module_objects["P196.N228ClosingPrefix85.Phase42RemainingSources"]).length===0&&Object.keys(receipt.module_objects["P196.N228ClosingPrefix85.Phase40RemainingSources"]).length===0);
+  check("exact failed source identity",same(identity(input.failed_source),input.failed_source_pin),identity(input.failed_source));
+  check("exact compiler site",report.phases.build.diagnostic_tail.includes("Phase42RemainingSources.lean:570:43: application type mismatch")&&report.phases.build.diagnostic_tail.includes("And.intro rfl"));
+  check("raw causal excerpt occurs in saved log",input.log.includes(input.diagnostic));
+  check("failed source line retained",input.failed_source.split("\n")[569]==="      exact ⟨F,G,H,I,a,b,c,bF,bG,bH,bI,rfl,rfl,rfl,rfl,hFcarry,hHcarry,hac,hbc⟩");
+  check("failed audit contains sorryAx and remains rejected",report.phases.build.diagnostic_tail.includes("sorryAx"));
+  return {
+    schema:"d64b_fixed116_failed_log_reconstruction_v1",
+    status:"PASS_EXACT_SAVED_LOG_RECONSTRUCTION_OF_FAILED_CANONICAL_RUN",
+    source_commit:input.source_commit,run_id:51889199477,job_id:160426393060,artifact_id:17888979370,
+    checks,check_count:checks.length,
+    log:input.log_pin,
+    emitted_blocks:Object.fromEntries(Object.entries(blocks).map(([k,b])=>[k,{...b.pin,start_line:b.start_line,end_line:b.end_line,hash_footer_line:b.hash_footer_line}])),
+    diagnostic:identity(input.diagnostic),
+    original_log_requests:1,original_archive_downloads:0,original_archive_extractions:0,owner_validator_invocations:0,
+    canonical_acceptance:false,
+    qualifications:[
+      "The report and partial source-bound receipt are reconstructed from the sole saved original job log and match the exact collector SHA256 footers.",
+      "Original artifact bytes and inventory have not been downloaded or inspected.",
+      "The report failed during lake build. Partial object receipts do not establish completed official replay or endpoint acceptance.",
+      "This reconstruction hashes and reads retained text only; no compiler, validator, predicate, model, cursor, or query is executed.",
+      "The physical mirror is pending executor recovery."
+    ]
+  };
+}

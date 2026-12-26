@@ -1,0 +1,108 @@
+function prepareFixed116Repair01(input, identity){
+ const checks=[],check=(name,pass,observed)=>{checks.push({name,pass:!!pass,observed});if(!pass)throw Error(name);};
+ const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+ const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+ const clone=x=>JSON.parse(JSON.stringify(x)),json=x=>JSON.stringify(x,null,2)+"\n";
+ const pincheck=(name,raw,pin)=>check(name,eq(identity(raw),{git_blob:pin.git_blob,sha256:pin.sha256,bytes:pin.bytes}),identity(raw));
+ const p=input.prior_packet,oldm=JSON.parse(input.old_manifest),oldc=JSON.parse(input.old_closure),rp=JSON.parse(input.repair_packet),peer=JSON.parse(input.repair_peer);
+ const mod="P196.N228ClosingPrefix85.Phase42RemainingSources",sourcePath="lean/P196/N228ClosingPrefix85/Phase42RemainingSources.lean",control=p.control_path,historyRoot=control+"/repair01/";
+ pincheck("old manifest",input.old_manifest,p.controls.manifest);
+ pincheck("old closure",input.old_closure,p.controls.source_closure);
+ pincheck("old preflight",input.old_preflight,p.controls.preflight);
+ pincheck("unchanged workflow",input.workflow,p.controls.workflow);
+ pincheck("unchanged collector",input.collector,p.controls.collector);
+ pincheck("old source",input.old_source,oldm.modules[mod]);
+ pincheck("new source",input.new_source,rp.source);
+ pincheck("source repair packet",input.repair_packet,input.inputs.source_repair_packet);
+ pincheck("source repair peer",input.repair_peer,input.inputs.independent_source_repair_peer);
+ check("independent source peer status",peer.status==="PASS_SOURCE_REPAIR_ONLY_CANONICAL_REQUIRED"&&peer.source_api_pass===true&&peer.canonical_acceptance===false);
+ check("source peer current source and packet",peer.source.git_blob===rp.source.git_blob&&peer.source_packet.git_blob===input.inputs.source_repair_packet.git_blob);
+ check("source peer binds actual failed parent",peer.failed_canonical.commit===p.candidate_commit&&peer.failed_canonical.accepted_base===p.accepted_base);
+ check("one proof-only group",rp.repair.length===1&&rp.repair[0].count===1);
+ const e=rp.repair[0];
+ check("forward proof edit exact",input.old_source.split(e.before).length===2&&input.old_source.replace(e.before,e.after)===input.new_source);
+ check("inverse proof edit exact",input.new_source.split(e.after).length===2&&input.new_source.replace(e.after,e.before)===input.old_source);
+ check("all seventeen statements bound by independent peer",peer.findings.all17_full_theorem_types_unchanged===true&&rp.unchanged.all17_theorem_types===true);
+ check("fixed accepted base",oldm.base_commit==="432a078b0b13afac171976a63360f86fd52df8f4"&&p.accepted_base===oldm.base_commit);
+ check("failed immediate parent remains distinct",p.candidate_commit==="f5a70a057eb0fd34074259ae7f9a0f90eef46546"&&p.candidate_commit!==p.accepted_base);
+ check("actual workflow depth five unchanged",input.workflow.includes("          fetch-depth: 5\n"));
+ check("fixed selected source count",oldm.new_modules.length===5&&oldc.counts.closure===116&&oldc.counts.baseline===111);
+ check("no reduced freshness",oldm.minimum_fresh_replays===5&&oldm.accepted_unchanged_replays_maximum===0&&oldm.required_fresh_modules.length===5);
+ const files={};
+ for(const [name,row] of Object.entries(input.history)){
+   pincheck("history "+name,row.raw,input.inputs.history_records[name]);
+   check("historical source filename is inert "+name,!name.endsWith(".lean"));
+   files[historyRoot+name]=row.raw;
+ }
+ pincheck("preparation inputs",input.inputs_raw,input.inputs_pin);
+ pincheck("preparation producer",input.producer_raw,input.producer_pin);
+ files[historyRoot+"preparation_inputs.json"]=input.inputs_raw;
+ files[historyRoot+"prepare_repair.js.txt"]=input.producer_raw;
+ const binding={
+   schema:"d64b_fixed116_repair01_binding_v1",status:"SOURCE_REPAIR_REVIEWED_NEW_CANONICAL_GATE_REQUIRED",
+   failed_parent:p.candidate_commit,failed_parent_tree:p.candidate_tree,
+   accepted_base:p.accepted_base,accepted_base_tree:p.accepted_base_tree,
+   prior_controls_packet:input.inputs.prior_controls,prior_independent_controls:input.inputs.prior_independent_controls,
+   failed_outcome:input.inputs.failed_outcome,failed_original_job_log:input.inputs.history_records["failed_original_job.log"],
+   failed_report:input.inputs.history_records["failed_canonical_report.json"],failed_partial_receipt:input.inputs.history_records["failed_source_bound_receipt.json"],
+   old_source:identity(input.old_source),new_source:identity(input.new_source),
+   repair_packet:input.inputs.source_repair_packet,source_repair_peer:input.inputs.independent_source_repair_peer,
+   proof_delta:rp.repair,all_theorem_types_unchanged:true,unchanged_counts:p.counts,
+   unchanged_workflow:p.controls.workflow,unchanged_collector:p.controls.collector,
+   unchanged_checkout_depth:5,required_ancestor_depth:3,
+   ancestor_contract:["new reviewed successor",p.candidate_commit,p.accepted_base],
+   branch:p.branch,activation_contract:"Fresh exact expected failed-parent ref and branch, zero candidate push runs, durable immutable intent, then one nonforce update. UNKNOWN dispatch never permits retry.",
+   history_paths:Object.keys(files),original_failed_run_consumed:true,
+   original_artifact_metadata_only:true,original_artifact_downloads:0,
+   compiler_invocations_by_preparer:0,native_queries:0,canonical_acceptance:false,
+   physical_materialization:"PENDING_EXECUTOR_RECOVERY"
+ };
+ const bindingRaw=json(binding),bindingPin=identity(bindingRaw);
+ files[historyRoot+"repair_binding.json"]=bindingRaw;
+ const currentRow=clone(oldc.modules[mod]);
+ Object.assign(currentRow,identity(input.new_source));
+ currentRow.origin={
+   kind:"reviewed_proof_only_repair_canonical_required",
+   peer:input.inputs.independent_source_repair_peer,source_packet:input.inputs.source_repair_packet,
+   prior_source:identity(input.old_source),prior_origin:clone(oldc.modules[mod].origin),
+   failed_immediate_parent:p.candidate_commit,repair_binding:bindingPin
+ };
+ const c=clone(oldc);
+ c.status="ACCEPTED_BASE_PRESERVED_FAILED_IMMEDIATE_PARENT_NEW_CANONICAL_GATE_REQUIRED";
+ c.canonical_parent=p.candidate_commit;c.canonical_parent_tree=p.candidate_tree;
+ c.immediate_parent_status="FAILED_CANONICAL_BUILD_NO_ACCEPTANCE";
+ c.modules[mod]=currentRow;c.source_peers[mod]=input.inputs.independent_source_repair_peer;c.source_packets[mod]=input.inputs.source_repair_packet;
+ c.proof_repair=bindingPin;
+ const closureRaw=json(c),closurePin=identity(closureRaw);
+ const m=clone(oldm);
+ m.status="ACCEPTED_BASE_PRESERVED_FAILED_IMMEDIATE_PARENT_NEW_CANONICAL_GATE_REQUIRED";
+ m.expected_branch_parent=p.candidate_commit;m.immediate_parent_status="FAILED_CANONICAL_BUILD_NO_ACCEPTANCE";
+ m.modules[mod]=clone(currentRow);m.source_closure_bundle_sha256=closurePin.sha256;m.proof_repair=bindingPin;
+ m.retained_evidence[control+"/source_closure.json"]=closurePin;
+ for(const [path,raw] of Object.entries(files))m.retained_evidence[path]=identity(raw);
+ const manifestRaw=json(m),manifestPin=identity(manifestRaw);
+ const before="EXPECTED_MANIFEST='"+p.controls.manifest.sha256+"'",after="EXPECTED_MANIFEST='"+manifestPin.sha256+"'";
+ check("one preflight hash occurrence",input.old_preflight.split(before).length===2);
+ const preflight=input.old_preflight.replace(before,after);
+ check("exact preflight inverse",preflight.replace(after,before)===input.old_preflight);
+ files[sourcePath]=input.new_source;
+ files[control+"/source_closure.json"]=closureRaw;
+ files[control+"/manifest.json"]=manifestRaw;
+ files[control+"/preflight.py"]=preflight;
+ for(const [module,row] of Object.entries(oldm.modules)){
+   if(module===mod)continue;
+   check("unchanged source row "+module,eq(m.modules[module],row)&&eq(c.modules[module],oldc.modules[module]));
+ }
+ for(const key of ["base_commit","base_tree_sha","allowed_axioms","toolchain","canonical_verifier_sha256","unchanged_tools_git_blobs","unchanged_lean_inputs_git_blobs","new_modules","baseline_modules","required_fresh_modules","required_final_endpoints","registry_fragments","accepted_components","accepted_components_bound","freshness_evidence","scope","workflow_sha256","collector_sha256","cache_key_count_including_primary"]){
+   check("unchanged manifest policy "+key,eq(m[key],oldm[key]));
+ }
+ check("unchanged closure counts/topology",eq(c.counts,oldc.counts)&&eq(c.topological_order,oldc.topological_order)&&eq(c.roots,oldc.roots));
+ for(const [path,row] of Object.entries(oldm.retained_evidence))if(path!==control+"/source_closure.json")check("unchanged retained evidence "+path,eq(m.retained_evidence[path],row));
+ const modified=[sourcePath,control+"/source_closure.json",control+"/manifest.json",control+"/preflight.py"].sort();
+ const added=Object.keys(files).filter(path=>!modified.includes(path)).sort();
+ check("exact scope four modified plus twenty-two added",modified.length===4&&added.length===22&&Object.keys(files).length===26);
+ const pins=Object.fromEntries(Object.entries(files).map(([path,raw])=>[path,identity(raw)]));
+ const comparison={schema:"d64b_fixed116_repair01_preparation_comparison_v1",status:"PASS_METADATA_ONLY",checks,check_count:checks.length,counts:c.counts,modified,added,deletions:[],unchanged_other_source_count:115,proof_edit_groups:1,preflight_edit_groups:1,workflow_changed:false,collector_changed:false,registry_changed:false,compiler_invocations:0,native_queries:0,physical_comparison_performed:false};
+ const preparation={schema:"d64b_fixed116_repair01_preparation_v1",status:"READY_FOR_INERT_CANDIDATE_AND_INDEPENDENT_FINAL_CONTROLS",repository:input.inputs.repository,owner:"/root/dedup_and_closure",failed_parent:p.candidate_commit,failed_parent_tree:p.candidate_tree,accepted_base:p.accepted_base,accepted_base_tree:p.accepted_base_tree,branch:p.branch,control_path:control,producer:input.producer_pin,inputs:input.inputs_pin,binding:bindingPin,source:identity(input.new_source),source_peer:input.inputs.independent_source_repair_peer,source_packet:input.inputs.source_repair_packet,controls:{manifest:manifestPin,source_closure:closurePin,preflight:identity(preflight),collector:p.controls.collector,workflow:p.controls.workflow},counts:c.counts,files:pins,expected_additions:added,expected_modifications:modified,expected_deletions:[],source_proof_delta:rp.repair,preflight_delta:[{before,after,count:1}],unchanged_checkout_depth:5,required_ancestor_depth:3,canonical_acceptance:false,final_controls_approval:false,compiler_invocations:0,native_queries:0,ref_actions:0,physical_materialization:"PENDING_EXECUTOR_RECOVERY"};
+ return {files,pins,comparison,preparation,manifest:m,closure:c,binding};
+}
