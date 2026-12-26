@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkTwoTensThreeFivesExclusion
+#print axioms NeutralNineCap.EightBulkTwoTensThreeFivesExclusion.returning_full_two_tens_three_fives_impossible
+#print axioms NeutralNineCap.EightBulkTwoTensThreeFivesExclusion.returning_cap_two_tens_three_fives_impossible

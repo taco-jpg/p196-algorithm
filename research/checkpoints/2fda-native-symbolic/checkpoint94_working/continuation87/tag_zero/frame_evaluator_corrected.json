@@ -1,0 +1,128 @@
+{
+  "schema": "p196.actual196-a0-tenclock.data-evaluator.v2",
+  "purpose": "Data-only independent column transition; mathematical validity relies on the exact TenRows physical APIs. No proof invocation.",
+  "source": {
+    "blob": "3871135752a222c3af3f37d6d9c398691140b1a7",
+    "sha256": "48b660da0fa1e1ce6499a5f9a22cb6429d4a380f9228e85276f33fa335647ad5",
+    "bytes": 28239
+  },
+  "rows_oldest_to_newest": [
+    "r",
+    "x",
+    "y",
+    "z",
+    "w",
+    "u",
+    "v4",
+    "v3",
+    "v2",
+    "v1"
+  ],
+  "heads": [
+    10,
+    1,
+    2,
+    4,
+    9,
+    10,
+    1,
+    2,
+    4,
+    8
+  ],
+  "growth": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+  ],
+  "row_state": [
+    "previous coefficient for a growing row, otherwise0",
+    "incoming low carry",
+    "reflected outgoing carry"
+  ],
+  "state_keys": [
+    "output",
+    "rows",
+    "prefixes",
+    "history"
+  ],
+  "initial_rule": "Use the exact Ten.initial row state listed below. Reflected outgoing carries are physical ports, not growth bits; in particular the nongrowing z row has reflected carry1. Use prefixes:[] and history:[]; the exact tag0 prefix guards are applied at columns1 and2.",
+  "finite_inputs": {
+    "oldest_coefficient": "0..18",
+    "every_carry_bit": "0..1",
+    "wanted": "Nat or null for unrestricted valid output"
+  },
+  "frame_mapping": {
+    "outer": "[rows0.previous,rows0.low,rows0.high,inner]",
+    "upper": "[0,rows1.low,rows1.high,0,rows2.low,rows2.high,rows3.low,rows3.high]",
+    "base": "[rows4.previous,rows4.low,rows4.high,rows5.previous,rows5.low,rows5.high,rows6.low,rows6.high,rows7.low,rows7.high,rows8.low,rows8.high,rows9.low,rows9.high]"
+  },
+  "transition_function": "function tagZeroAllColumnOutputs(state,index,wanted,spec,w3,balanceMode){\n const out=new Map(),g=spec.growth,stats={bit_choices:0,completed:0,negative_output:0};\n function rec(k,q,path,nextRows){\n  if(k===g.length){\n   stats.completed++;\n   if(wanted !== null && q!==wanted)return;\n   const cols=path.map(x=>x.q);\n   let prefixes=state.prefixes.map((p,j)=>index<=2?[...p,cols[j]]:p);\n   if(index===2&&prefixes.some(p=>!w3.has(p.reduce((n,a)=>19*n+a,1))))return;\n   const next={output:q,rows:nextRows,prefixes,history:[...state.history,cols]};\n   const key=JSON.stringify({output:q,rows:next.rows,prefixes:next.prefixes});\n   if(!out.has(key))out.set(key,next);\n   return;\n  }\n  const offset=g.length-9;\n  if(index===1&&k>=offset&&k<=offset+2&&q!==[2,4,9][k-offset])return;\n  if(index===2&&k>=offset&&k<=offset+2&&q!==[8,17,15][k-offset])return;\n  const row=state.rows[k],mirror=g[k]?row[0]:q;\n  for(let bit=0;bit<=1;bit++){\n   stats.bit_choices++;\n   const high=Math.floor((mirror+bit)/10),low=Math.floor((q+row[1])/10);\n   if(high!==row[2])continue;\n   if(g[k]&&bit!==Math.floor(q/10)&&bit!==Math.floor((q+1)/10))continue;\n   const y=balanceMode?q+mirror+row[1]+bit-10*(low+high):(q+row[1])%10+(mirror+bit)%10;\n   if(y<0||y>18){stats.negative_output++;continue;}\n   rec(k+1,y,[...path,{q,low,bit}],[...nextRows,[g[k]?q:0,low,bit]]);\n  }\n }\n for(let a=0;a<19;a++)rec(0,a,[],[]);\n return {states:[...out.values()],stats};\n}",
+  "independent_carry_inequality_function": "function carryColumnOracle(rows,growth){\n const counts=Array(rows.length+1).fill(0),outputs=new Set(),paths=[];\n function go(k,x,columns,next){\n  counts[k]++;\n  if(k===rows.length){outputs.add(x);paths.push({columns,next,output:x});return;}\n  const [old,lo,hi]=rows[k];\n  for(const l of[0,1])for(const h of[0,1])for(const z of[0,1]){\n   if(10*l>x+lo||x+lo>=10*(l+1))continue;\n   const mirrored=growth[k]===1?old:x;\n   if(10*hi>mirrored+h||mirrored+h>=10*(hi+1))continue;\n   if(growth[k]===1&&(10*h>x+z||x+z>=10*(h+1)))continue;\n   if(growth[k]===0&&z!==0)continue;\n   const y=x+mirrored+lo+h-10*(l+hi);\n   if(y<0||y>18)throw Error(\"out of range\");\n   go(k+1,y,[...columns,x],[...next,[growth[k]?x:0,l,h]]);\n  }\n }\n for(let x=0;x<19;x++)go(0,x,[],[]);\n return {counts,outputs:[...outputs].sort((a,b)=>a-b),paths};\n}",
+  "usage": "Pass new Set() for w3 when prefixes is empty. Run either modular mode or balanceMode=true and compare full canonicalized states. Independent oracle is used after columns1/2, where no prefix guards remain. This artifact contains no new gap1 or gap2 computation.",
+  "initial_rows": [
+    [
+      10,
+      1,
+      1
+    ],
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1
+    ],
+    [
+      9,
+      0,
+      1
+    ],
+    [
+      10,
+      1,
+      1
+    ],
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0
+    ]
+  ],
+  "historical_metadata": {
+    "blob": "91fb6d86de4045a24662dd94263fa47b3a2e8749",
+    "sha256": "888dbcabec72aae6e2ad58f929e94ebfc4d1ccfb4a721ddcda6f0dbec476e052",
+    "bytes": 4247
+  },
+  "correction": "Only the convenience initialization metadata is corrected. Both exact transition/equation evaluator function bodies remain unchanged. A source-aligned comparison against Ten.level0 caught the prior initializer before new source evidence was published."
+}

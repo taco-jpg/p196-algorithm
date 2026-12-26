@@ -1,0 +1,43 @@
+{
+  "schema": "P196_ROOT_BOUNDED_RECOVERY_BOOTSTRAP_V1",
+  "encoder": {
+    "blob": "c730c21af7cff9de7ddbd667d6105909d6e1e3d0",
+    "sha256": "61f7d7ab76d8f29177d16451b1520c34011e98013debde6fbe7c5d70a397cec3",
+    "bytes": 11407
+  },
+  "decoder": {
+    "blob": "533f4fb9ee8b700602bafc46eb50441d1dd8cfd6",
+    "sha256": "3bb80fb5778f63e685375a3062eaa1d1fcfde25c540212b8acaed2a592323a9e",
+    "bytes": 8002
+  },
+  "functions": {
+    "rootTextPinsFastHelper": "function(body){if(typeof body!==\"string\")throw Error(\"Text required\");const f=load(\"v8ExistingEncoder\").functions,utf=eval(\"(\"+f.DataUtf8Function+\")\"),sha=eval(\"(\"+f.DataSha256BytesFastFunction+\")\"),sha1=eval(\"(\"+f.DataSha1BytesFunction+\")\");let b;if(/^[\\x00-\\x7f]*$/.test(body)){b=new Uint8Array(body.length);for(let i=0;i<body.length;i++)b[i]=body.charCodeAt(i);}else b=Uint8Array.from(utf(body));const head=Uint8Array.from(utf(\"blob \"+b.length+\"\\0\")),all=new Uint8Array(head.length+b.length);all.set(head);all.set(b,head.length);return{blob:sha1(all),sha256:sha(b),bytes:b.length};}",
+    "githubUnwrapFunction": "function(r){if(r?.structuredContent?.structuredContent)return r.structuredContent.structuredContent;if(typeof r?.structuredContent?.content===\"string\"){try{return JSON.parse(r.structuredContent.content);}catch{}}if(r?.structuredContent)return r.structuredContent;for(const c of r?.content||[])if(c.type===\"text\"){try{const j=JSON.parse(c.text);return j.structuredContent||j;}catch{}}throw Error(\"Unrecognized GitHub response\");}",
+    "rootFetchPinnedTextsFunction": "async function(records){const pin=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\");const rs=await Promise.allSettled(records.map(async([key,want,parse])=>{let body=load(key+\"Body\");if(typeof body!==\"string\"){const r=await tools.mcp__codex_apps__github_fetch_blob({repository_full_name:\"taco-jpg/p196-algorithm\",blob_sha:want.blob});body=r.structuredContent?.content;if(typeof body!==\"string\")throw Error(\"Missing body \"+key);}const p=pin(body);if([\"blob\",\"sha256\",\"bytes\"].some(k=>p[k]!==want[k]))throw Error(\"Exact pin mismatch \"+key);store(key+\"Body\",body);store(key+\"Pins\",p);store(key+\"Readback\",true);if(parse)store(key,JSON.parse(body));return {key,bytes:p.bytes};}));for(const r of rs){if(r.status===\"rejected\")throw r.reason;text(r.value);}return {records:records.length};}",
+    "cp68AddArtifactHelper": "function(path,pins){if(load(\"cp68SnapshotFrozen\"))throw Error(\"Frozen checkpoint\");const list=load(\"cp68PendingArtifactEntries\")||[],row={path,blob:pins.blob,sha256:pins.sha256,bytes:pins.bytes,mode:\"100644\"},old=list.find(x=>x.path===path);if(old){if([\"blob\",\"sha256\",\"bytes\"].some(k=>old[k]!==row[k]))throw Error(\"Artifact path conflict \"+path);return false;}list.push(row);store(\"cp68PendingArtifactEntries\",list);return true;}"
+  },
+  "validated_objects": [
+    {
+      "blob": "740d701ff7332f7b2eec582202e4cdd525e9c4b1",
+      "sha256": "1d437c7d41b4432cc1dc5ae136bfae761304d4030680afed8649f848b910a287",
+      "bytes": 707411
+    },
+    {
+      "blob": "295495b1ea75ac8b50c45da5412007cf432e9b68",
+      "sha256": "f13a228b1f8102476a12b7b44763764a03ef80e67e0b265f88bbc3cc711ae479",
+      "bytes": 912589
+    },
+    {
+      "blob": "77d9522bf9588e0f77eb9e9b3d076a1a772ba0d1",
+      "sha256": "6a0169100fd16bb7463c9198c3a4f42a3ac60b22b9f25f127d5c0d87cd2cef51",
+      "bytes": 43830
+    },
+    {
+      "blob": "0dc9bb36254472b951e55f8e8b78601da3cd1f77",
+      "sha256": "f909c8211ce88eee64a6cd2efafe5699195adabdbf61405a58cd079308d2f8e5",
+      "bytes": 40746
+    }
+  ],
+  "scope": "Data-integrity recovery only; no compiler, proof, replay, solver, or native invocation.",
+  "memory_policy": "Keep readback booleans, not duplicate raw tool responses; fetch only current required bodies; release transport parts after validation."
+}

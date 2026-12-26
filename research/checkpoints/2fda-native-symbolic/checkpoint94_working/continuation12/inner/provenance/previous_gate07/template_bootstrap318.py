@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Restore exact accepted bytes and invoke one fresh hosted group once."""
+from pathlib import Path, PurePosixPath
+import hashlib, importlib.util, json, os, shutil, stat, subprocess, sys, time, traceback
+sys.dont_write_bytecode=True
+ROOT=Path(__file__).resolve().parent
+BRANCH="research/2fda-hosted-registry-continuation07"
+GROUPS={"corridor":(12,36),"thirteen":(9,19),"fourteen_one":(5,14)}
+CS="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+KS="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+KC="e11f65c651edd58d68ba260015d2bfde5102cd7f"
+US="3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9"
+CONTROLLER="12d560c9323677238ff85467cd0d16616d678fa05a0eceb80ea0bd71efc1e7ed"
+REGISTRY="ef61fab4bd5053595445dc20eb7d485f2c860dace8a780e4c0d46642cbb75610"
+MIN_INITIAL_FREE=4*1024**3
+
+def sha(path):
+    h=hashlib.sha256()
+    with Path(path).open("rb") as f:
+        for b in iter(lambda:f.read(1048576),b""):h.update(b)
+    return h.hexdigest()
+def safe(value):
+    p=PurePosixPath(value)
+    assert value and not p.is_absolute() and ".." not in p.parts and "\\" not in value
+    assert p.as_posix()==value
+    return p
+def atomic(path,value):
+    path=Path(path);temp=path.with_name(path.name+".tmp")
+    temp.write_text(json.dumps(value,indent=2)+"\n");temp.replace(path)
+def query(command,cwd):
+    return subprocess.check_output(command,cwd=cwd,text=True).strip()
+def import_pinned(name,path,wanted):
+    assert sha(path)==wanted
+    spec=importlib.util.spec_from_file_location(name,path)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    return module
+
+def main():
+    assert __debug__ and len(sys.argv)==2 and sys.argv[1] in GROUPS
+    group=sys.argv[1]
+    assert os.environ["GITHUB_REF_NAME"]==BRANCH and os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+    assert os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
+    repo=Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+    assert ROOT==repo/"research/ci/2fda_hosted_registry_continuation07"
+    pins_path=ROOT/"hosted_pins.json"
+    assert sha(pins_path)==os.environ["HOSTED_PINS_SHA256"]
+    pins=json.loads(pins_path.read_bytes())
+    assert pins["schema"]=="p196.hosted-registry-continuation07.wrapper-pins.v1"
+    assert pins["branch"]==BRANCH and pins["accepted_pairs"]==318
+    assert pins["groups"]=={k:list(v) for k,v in GROUPS.items()}
+    assert pins["new_targets"]==26 and pins["endpoint_symbols"]==69
+    assert pins["controller_sha256"]==CONTROLLER and pins["utility_sha256"]==US
+    assert pins["registry_sha256"]==REGISTRY
+    assert sha(__file__)==pins["bootstrap_sha256"]
+    assert sha(ROOT/"hydrate_accepted299.py")==pins["hydrator_sha256"]
+    assert sha(ROOT/"collect.py")==pins["collector_sha256"]
+    assert os.environ["PINS_SHA256"]==pins["plans"][group]["sha256"]
+    host=Path(os.environ["RUNNER_TEMP"]).resolve()/"p196-hosted-registry-continuation07"
+    assert not host.is_relative_to(Path("/dev/shm"))
+    assert not host.exists() and not host.is_symlink()
+    assert shutil.disk_usage(host.parent).free>=MIN_INITIAL_FREE
+    host.mkdir();(host/"outputs").mkdir()
+    receipt=host/("bootstrap-result-"+group+".json")
+    record={"schema":"p196.hosted-registry-continuation07.actual-bootstrap.v1",
+            "status":"preparing","group":group,"source_commit":os.environ["GITHUB_SHA"],
+            "run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
+            "branch":BRANCH,"accepted_pairs":318,"gate_invoked":False,
+            "old_native_controller_invoked":False,"accepted_proofs_rebuilt":False,
+            "original_native03_outputs_recreated":False,"original_outcomes_changed":False,
+            "bootstrap_sha256":sha(__file__),"hosted_pins_sha256":sha(pins_path),
+            "initial_free_bytes":shutil.disk_usage(host).free,
+            "minimum_initial_free_bytes":MIN_INITIAL_FREE,"actions":[]}
+    atomic(receipt,record)
+    try:
+        controls=host/"controls";controls.mkdir()
+        payload_root=ROOT/"control_payload"
+        actual={p.relative_to(payload_root).as_posix() for p in payload_root.rglob("*") if p.is_file()}
+        assert actual==set(pins["controls"])
+        for relative,binding in pins["controls"].items():
+            rel=safe(relative);original=payload_root/rel
+            assert original.is_file() and not original.is_symlink()
+            data=original.read_bytes()
+            assert len(data)==binding["bytes"] and hashlib.sha256(data).hexdigest()==binding["sha256"]
+            target=controls/rel;target.parent.mkdir(parents=True,exist_ok=True)
+            assert not target.exists() and not target.is_symlink()
+            with target.open("xb") as f:f.write(data)
+            target.chmod(0o444)
+            assert target.stat().st_nlink==1 and stat.S_IMODE(target.stat().st_mode)==0o444
+            assert sha(target)==binding["sha256"]
+        assert sha(controls/"strict_registry_gate.py")==CONTROLLER
+        assert sha(controls/"utility.py")==US
+        assert sha(controls/"ACCEPTED_PAIR_REGISTRY.json")==REGISTRY
+        names=set()
+        for key,count in GROUPS.items():
+            pp=controls/"plans"/(key+".json")
+            assert sha(pp)==pins["plans"][key]["sha256"]
+            p=json.loads(pp.read_bytes())
+            assert p["group"]==key and len(p["modules"])==318
+            assert len(p["target_order"])==len(p["targets"])==count[0]
+            assert sum(len(t["endpoints"]) for t in p["targets"].values())==count[1]
+            assert not names.intersection(p["targets"]);names.update(p["targets"])
+        assert len(names)==26
+        plan_path=controls/"plans"/(group+".json");plan=json.loads(plan_path.read_bytes())
+        hydrator=import_pinned("accepted299_data_hydrator",ROOT/"hydrate_accepted299.py",
+                              pins["hydrator_sha256"])
+        assert sha(controls/"accepted299_registry.json")=="675da3ec9111bdb5af73d5cc6c6c396f31959adc30e71e6c898afd74838fe537"
+        result=hydrator.hydrate(controls/"accepted299_bundle_manifest.json",
+                                controls/"accepted299_registry.json",
+                                host/"accepted_inputs",host/"hydration-receipt.json")
+        assert result["accepted_pairs"]==299 and len(result["members"])==598
+        assert result["proof_invocations"]==result["accepted_proof_rebuilds"]==0
+        assert sha(controls/"accepted310_registry.json")=="4b215713567ff6a453aa9fee89ceba4fc0b4a62d14ca6f01305433a441bf4dbe"
+        delta_hydrator=import_pinned("accepted_delta11_data_hydrator",controls/"hydrate_delta11.py",
+                                     pins["delta_hydrator_sha256"])
+        delta_result=delta_hydrator.hydrate(controls/"accepted_delta11_manifest.json",
+            controls/"accepted299_registry.json",controls/"accepted310_registry.json",
+            host/"accepted_inputs",host/"delta11-hydration-receipt.json")
+        assert delta_result["accepted_pairs"]==310 and delta_result["added_pairs"]==11
+        assert delta_result["members"]==620 and len(delta_result["member_bindings"])==620
+        assert delta_result["raw_member_bytes"]==179972811
+        assert delta_result["proof_invocations"]==delta_result["accepted_proof_rebuilds"]==0
+        assert sha(controls/"accepted312_registry.json")=="f1b6c7050a6fa05065826fa33c1fc193fb448b5fe2a5966ac86102204deadf47"
+        delta2_hydrator=import_pinned("accepted_delta2_data_hydrator",controls/"hydrate_delta2.py",
+                                      pins["second_delta_hydrator_sha256"])
+        delta2_result=delta2_hydrator.hydrate(controls/"accepted_delta2_manifest.json",
+            controls/"accepted310_registry.json",controls/"accepted312_registry.json",
+            host/"accepted_inputs",host/"delta2-hydration-receipt.json")
+        assert delta2_result["accepted_pairs"]==312 and delta2_result["added_pairs"]==2
+        assert delta2_result["members"]==624 and len(delta2_result["member_bindings"])==624
+        assert delta2_result["raw_member_bytes"]==182685678
+        assert delta2_result["proof_invocations"]==delta2_result["accepted_proof_rebuilds"]==0
+        delta4_hydrator=import_pinned("accepted_delta4_312_316_data_hydrator",controls/"hydrate_delta4_312_316.py",
+                                      pins["third_delta_hydrator_sha256"])
+        delta4_result=delta4_hydrator.hydrate(controls/"accepted_delta4_312_316_manifest.json",
+            controls/"accepted312_registry.json",controls/"accepted316_registry.json",
+            host/"accepted_inputs",host/"delta4_312_316-hydration-receipt.json")
+        assert delta4_result["accepted_pairs"]==316 and delta4_result["added_pairs"]==4
+        assert delta4_result["members"]==632 and len(delta4_result["member_bindings"])==632
+        assert delta4_result["raw_member_bytes"]==185770666
+        assert delta4_result["proof_invocations"]==delta4_result["accepted_proof_rebuilds"]==0
+        delta2_316_318_hydrator=import_pinned("accepted_delta2_316_318_data_hydrator",
+            controls/"hydrate_delta2_316_318.py",pins["fourth_delta_hydrator_sha256"])
+        delta2_316_318_result=delta2_316_318_hydrator.hydrate(
+            controls/"accepted_delta2_316_318_manifest.json",
+            controls/"accepted316_registry.json",controls/"ACCEPTED_PAIR_REGISTRY.json",
+            host/"accepted_inputs",host/"delta2_316_318-hydration-receipt.json")
+        assert delta2_316_318_result["accepted_pairs"]==318 and delta2_316_318_result["added_pairs"]==2
+        assert delta2_316_318_result["members"]==636 and len(delta2_316_318_result["member_bindings"])==636
+        assert delta2_316_318_result["raw_member_bytes"]==188112450
+        assert delta2_316_318_result["proof_invocations"]==delta2_316_318_result["accepted_proof_rebuilds"]==0
+        record.update(status="accepted_inputs_restored",
+                      hydration_receipt_sha256=sha(host/"hydration-receipt.json"),
+                      delta11_hydration_receipt_sha256=sha(host/"delta11-hydration-receipt.json"),
+                      delta2_hydration_receipt_sha256=sha(host/"delta2-hydration-receipt.json"),
+                      delta4_312_316_hydration_receipt_sha256=sha(host/"delta4_312_316-hydration-receipt.json"),
+                      delta2_316_318_hydration_receipt_sha256=sha(host/"delta2_316_318-hydration-receipt.json"),
+                      accepted_bundle_sha256=result["bundle_sha256"],
+                      delta2_bundle_sha256=delta2_result["bundle_sha256"],
+                      delta4_312_316_bundle_sha256=delta4_result["bundle_sha256"],
+                      delta2_316_318_bundle_sha256=delta2_316_318_result["bundle_sha256"],
+                      base_accepted_pairs=299,separate_added_pairs=19,restored_accepted_pairs=318,
+                      original_recovery01_reinvoked=False,
+                      original_continuation03_reinvoked=False)
+        atomic(receipt,record)
+        utility=import_pinned("continuation07_unchanged_strict_utility",controls/"utility.py",US)
+        cpu=min(os.sched_getaffinity(0));os.sched_setaffinity(0,{cpu})
+        env=dict(os.environ,LEAN_NUM_THREADS="1")
+        compiler=Path(query(["elan","which","lean"],repo/"lean"));assert sha(compiler)==CS
+        checker_root=repo/"lean/.lake/lean4checker"
+        if not (checker_root/".git").exists():
+            assert not checker_root.exists()
+            checker_root.parent.mkdir(parents=True,exist_ok=True)
+            action=utility.run("fetch-official-checker",
+                ["git","clone","--depth","1","--branch","v4.19.0",
+                 "https://github.com/leanprover/lean4checker",str(checker_root)],host,env,repo)
+            record["actions"].append(action);atomic(receipt,record)
+            assert action["status"]=="passed"
+        assert query(["git","rev-parse","HEAD"],checker_root)==KC
+        assert query(["git","remote","get-url","origin"],checker_root).removesuffix(".git")==(
+            "https://github.com/leanprover/lean4checker")
+        subprocess.run(["git","diff","--exit-code","HEAD","--"],cwd=checker_root,check=True)
+        checker=checker_root/".lake/build/bin/lean4checker"
+        if not checker.exists():
+            action=utility.run("build-official-checker-only",
+                               ["lake","build","lean4checker"],host,env,checker_root)
+            record["actions"].append(action);atomic(receipt,record)
+            assert action["status"]=="passed"
+        assert sha(checker)==KS
+        runtime=host/"runtime";runtime.mkdir()
+        (runtime/"lean-4.19.0-linux").symlink_to(compiler.parent.parent,target_is_directory=True)
+        (runtime/"lean4checker").symlink_to(checker_root,target_is_directory=True)
+        assert sha(host/safe(plan["compiler_path"]))==CS
+        assert sha(host/safe(plan["checker_path"]))==KS
+        gate_output=host/safe(plan["output_path"])
+        assert gate_output.parent==host/"outputs" and not gate_output.exists()
+        assert shutil.disk_usage(host).free>=4*188112450+64*1024**2
+        env.update(PINS_SHA256=pins["plans"][group]["sha256"],LEAN_NUM_THREADS="1")
+        intent=host/("gate-invocation-intent-"+group+".json")
+        with intent.open("x") as f:
+            json.dump({"group":group,"controller_sha256":CONTROLLER,
+                       "plan_sha256":env["PINS_SHA256"],"output_path":str(gate_output),
+                       "source_commit":os.environ["GITHUB_SHA"],"fresh_invocation":True},f,indent=2)
+            f.write("\n")
+        command=[sys.executable,str(controls/"strict_registry_gate.py"),group]
+        record.update(status="fresh_group_running",gate_invoked=True,
+                      invocation_count=1,source_plan_sha256=env["PINS_SHA256"],
+                      controller_sha256=CONTROLLER,compiler_sha256=CS,checker_sha256=KS,
+                      checker_commit=KC,command=command,output_path=str(gate_output),
+                      cpu_affinity=list(os.sched_getaffinity(0)))
+        atomic(receipt,record)
+        start=time.monotonic();log_path=host/("driver-"+group+".log")
+        with log_path.open("x") as log:
+            process=subprocess.run(command,cwd=repo,env=env,stdout=log,stderr=subprocess.STDOUT)
+        driver={"schema":"p196.hosted-registry-continuation07.original-process-result.v1",
+                "group":group,"returncode":process.returncode,
+                "wall_seconds":time.monotonic()-start,"command":command,
+                "source_commit":os.environ["GITHUB_SHA"],"controller_sha256":CONTROLLER,
+                "source_plan_sha256":env["PINS_SHA256"],"log_sha256":sha(log_path),
+                "gate_invocation_count":1,"old_native_attempt_reinvoked":False}
+        master=gate_output/"strict-object-verification.json"
+        if master.is_file():driver["original_master_sha256"]=sha(master)
+        atomic(host/("driver-result-"+group+".json"),driver)
+        record.update(status="fresh_group_process_collected",returncode=process.returncode,
+                      driver_result_sha256=sha(host/("driver-result-"+group+".json")))
+        atomic(receipt,record)
+        assert process.returncode==0,"The fresh group did not pass; preserve its original evidence."
+        assert master.is_file() and json.loads(master.read_bytes())["status"]=="passed"
+        assert sha(__file__)==pins["bootstrap_sha256"] and sha(pins_path)==os.environ["HOSTED_PINS_SHA256"]
+        assert sha(controls/"strict_registry_gate.py")==CONTROLLER and sha(controls/"utility.py")==US
+        record.update(status="fresh_group_passed_no_root_acceptance",root_acceptance_claimed=False)
+    except BaseException as error:
+        record.update(status="failed",error=repr(error),traceback=traceback.format_exc())
+        raise
+    finally:atomic(receipt,record)
+
+if __name__=="__main__":
+    main()
