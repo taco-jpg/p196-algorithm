@@ -1,0 +1,7 @@
+# D4 split32 first original artifact pair after metadata diagnosis
+
+This source-only successor retains the exact five-target native run 51885075162, original artifact IDs, names, byte sizes 和 SHA256 values. The prior collector 0f2eb0 stopped before base-tree assignment or any archive request; its complete small receipt 和 root control-flow review are pinned. A later independent diagnostic completed eight fixed metadata GETs with HTTP200 和 no original artifact or log requests. The historical failed path/status remains unknown.
+
+The new collector validates those three complete fixed metadata files inside its existing failure-retention boundary before any network request. It journals only the five existing pre-archive metadata requests, with method/path/status persisted before errors, 和 requires all five GET responses to be 200 before entering the unchanged archive phase. No new request callsite or retry is added. Original native-result inspection, direct/opaque member representation, all archive/resource limits, first-attempt guards 和 failure packaging remain exact.
+
+Eight source regions 和 seven workflow regions reverse to the complete failed executed collector. The fresh workflow checks out only its publisher 和 three pinned metadata files. This candidate does not acquire any original payload, invoke a parser/helper/compiler/proof/intake, move refs, activate a workflow or grant new mathematical acceptance. Root owns first original acquisition 和 subsequent receipt audit. All actual result/master/target/output-tree bindings remain null.
