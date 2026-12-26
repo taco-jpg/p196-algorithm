@@ -1,0 +1,5 @@
+# Original NineFourteen byte custody verified
+
+The single reviewed current saved-byte intake executed once and passed all 739 checks. Four saved Git chunks reconstruct the exact original 7,573,863-byte archive; all 171 directory members and 27 selected members were bound. The exact 2,243,912-byte accepted NineFourteen object is ready for import, with its three successful original compile/replay/full1-audit receipts. No original artifact or terminal endpoint was requested and no proof was rerun. The original failed second target and two unattempted targets remain distinct. No new mathematical credit is assigned.
+
+The archive remains stored as four Git chunks; its whole-archive Git identity is computed only. Actual selected text, directory, member pins, request ledger, executed review, and complete pinned reader inputs are preserved. The readiness descriptor is a following documentary child that binds this actual report. Trace and canonical replay key remain null. P196 remains UNDECIDED.
