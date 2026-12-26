@@ -16,7 +16,7 @@ CLOSURE=HERE/"minimal-dependency-closure.json"
 PROJECT=HERE/"PROJECT_CLOSURE.json"
 LEGACY=HERE/"LEGACY_IMPORTS.json"
 SOURCE_PACKET="research/checkpoints/serotine95-head312-fourth-incoming4-gate"
-BRANCH="research/serotine95-mixed-prefix-20261224"
+BRANCH="research/serotine95-six39-row-abstraction-native-20261224"
 WORKFLOW=".github/workflows/research-serotine95-head312-fourth.yml"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
@@ -95,7 +95,7 @@ PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
 ADAPTER_SHA="728ba3a199d6aa506a8d4cb83e15c3902930156197f1cac152dfc05f0e00d1dd"
 ADAPTER_BYTES=17907
-TARGET_DESCRIPTOR_SHA="88479b48d42a47179a5896dd07cd3dbbf5a72f76a55366fdc15ebf3c56ceb1de"
+TARGET_DESCRIPTOR_SHA="0ee092db8dd58a7cdc12052387eb626e242d425ac56e98105a1a30e3c63c123c"
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
   "bytes": 36921,
@@ -216,6 +216,8 @@ CONTROL_FILES=[
  "reviews/Incoming.NATIVE_REVIEW.json",
  "reviews/Incoming.ORIGINAL_COMBINED_REVIEW.json",
  "reviews/Incoming.REVIEW_ORDER_ADAPTER.json",
+ "reviews/Incoming.RowAbstraction.COMBINED_REVIEW.json",
+ "ROW_ABSTRACTION_LINEAGE.json",
  "reviews/Classification.COMBINED_REVIEW.json",
  "reviews/Composition.COMBINED_REVIEW.json",
  "reviews/Width23.COMBINED_REVIEW.json",
@@ -234,7 +236,11 @@ CONTROL_FILES=[
  "reviews/SixAncestorWitness.COMBINED_REVIEW.json",
  "WIDTH21_SIX_CONTROL_DELTA.json",
  "WIDTH21_SIX_SUPERSESSION.json",
- "WIDTH21_SIX_SOURCE_READBACK.json"
+ "WIDTH21_SIX_SOURCE_READBACK.json",
+ "ROW_ABSTRACTION_CONTROL_DELTA.json",
+ "ROW_ABSTRACTION_FUNCTION_BINDINGS.json",
+ "ROW_ABSTRACTION_AUTHOR_CHECKS.json",
+ "ROW_ABSTRACTION_PREPARATION.json"
 ]
 EXECUTABLE_INPUT_FILES=[
  "prepare_head312_fourth_gate.py",
@@ -270,6 +276,8 @@ EXECUTABLE_INPUT_FILES=[
  "reviews/Incoming.NATIVE_REVIEW.json",
  "reviews/Incoming.ORIGINAL_COMBINED_REVIEW.json",
  "reviews/Incoming.REVIEW_ORDER_ADAPTER.json",
+ "reviews/Incoming.RowAbstraction.COMBINED_REVIEW.json",
+ "ROW_ABSTRACTION_LINEAGE.json",
  "reviews/Classification.COMBINED_REVIEW.json",
  "reviews/Composition.COMBINED_REVIEW.json",
  "reviews/Width23.COMBINED_REVIEW.json",
