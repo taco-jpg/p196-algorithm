@@ -264,8 +264,12 @@ private theorem phase55_four_second_three_five_impossible
       omega
   clear first57 second57 first58
   have b59upper : (B (59 : Fin 228) : Nat)≤8 := by
-    simp only [a58,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod] at second58
-    rcases b58range with large | small <;> omega
+    have choices : ((B (58 : Fin 228) : Nat)+k58)/10=0 ∨
+        ((B (58 : Fin 228) : Nat)+k58)/10=1 := by omega
+    rcases choices with q58 | q58 <;>
+      simp only [a58,q58,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod,
+        Nat.add_zero] at second58 <;>
+      rcases b58range with large | small <;> omega
   clear second58
 
   have e59 := h (59 : Fin 228)
@@ -314,7 +318,10 @@ theorem prefix_orbit_phase54_head_two_second_selection
   have small54 : 2+((B (54 : Fin 228) : Nat)+k54)/10<10 := by omega
   simp only [a54,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero,
     Nat.mod_eq_of_lt small54] at second54
-  omega
+  have choices : ((B (54 : Fin 228) : Nat)+k54)/10=0 ∨
+      ((B (54 : Fin 228) : Nat)+k54)/10=1 := by omega
+  rcases choices with q54 | q54 <;>
+    simp only [q54,Nat.reduceAdd] at second54 <;> omega
 
 theorem right228_phase54_head_two_second_selection
     (R : Nat → List Nat) (h : Right228 R 0)
