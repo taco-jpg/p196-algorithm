@@ -1,0 +1,31 @@
+# Inactive step fragment. Root must bind the checkout commit and complete job.
+# Required job permissions: contents: read; actions: read.
+# Existing accepted bytes only; no proof gate is started.
+- name: Copy the exact 225 baseline source/object pairs
+  timeout-minutes: 10
+  shell: bash
+  env:
+    P196_GITHUB_TOKEN: ${{ github.token }}
+  run: |
+    set -euo pipefail
+    python3 -I - "$GITHUB_WORKSPACE/research/checkpoints/ffba-left-tail-verified52/native608-retained-byte-transport-20261223" <<'PY'
+    import ast, hashlib, json, os, pathlib, subprocess, sys
+    packet = pathlib.Path(sys.argv[1])
+    raw = (packet / 'copy_input_manifest.json').read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == 'f3e130616241bdb611602e33f14fc0700e9651fe8cf918b6e5675f7249646f68'
+    manifest = json.loads(raw)
+    for row in manifest['files']:
+        path = packet / row['path']
+        assert not path.is_symlink() and path.is_file()
+        data = path.read_bytes()
+        assert len(data) == row['bytes']
+        assert hashlib.sha256(data).hexdigest() == row['sha256']
+    for relative in manifest['python_asts']:
+        ast.parse((packet / relative).read_text(encoding='utf-8'), filename=relative)
+    work = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196_native608_original38_copy225'
+    subprocess.run([sys.executable, '-I', str(packet / 'copy_original38_225.py'),
+                    '--work', str(work)], check=True)
+    PY
+
+# Root must preserve the fresh work directory after any result.
+# PASS_BYTE_COPY_225_ONLY does not start Lean: 19 pairs remain.
