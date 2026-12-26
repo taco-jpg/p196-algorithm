@@ -15,22 +15,18 @@ ALLOWED_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 TARGET_SOURCE_PINS = {
   "P196.NeutralNineCap.EightBulkD13CropReferenceNonrigidity": "38ef3ebacd7f136e6aca2ba76443c59487762a03f7b4d3c13f20882dbe22e72f"
 }
-}
 TARGET_ENDPOINTS = {
   "P196.NeutralNineCap.EightBulkD13CropReferenceNonrigidity": [
     "NeutralNineCap.EightBulkD13CropReferenceNonrigidity.all_crop_reference_nonrigidity"
   ]
 }
-}
 TARGET_AUDIT_NAMESPACES = {
   "P196.NeutralNineCap.EightBulkD13CropReferenceNonrigidity": "NeutralNineCap.EightBulkD13CropReferenceNonrigidity"
-}
 }
 LANE_TARGETS = {
   "chain": [
     "P196.NeutralNineCap.EightBulkD13CropReferenceNonrigidity"
   ]
-}
 }
 def sha(path):
     h = hashlib.sha256()

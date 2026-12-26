@@ -1,0 +1,107 @@
+name: research-e8-d13-crop-reference-nonrigidity01
+on:
+  push:
+    branches: [research/e8-d13-crop-reference-nonrigidity01]
+    paths:
+      - 'research/ci/e8_d13_crop_reference_nonrigidity01/**'
+      - 'research/checkpoints/e8-d13-crop-reference-nonrigidity-native01/**'
+      - '.github/workflows/research-e8-d13-crop-reference-nonrigidity01.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-e8-d13-crop-reference-nonrigidity01
+  cancel-in-progress: false
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: chain
+            pins: '245e01bf7c864929a962f10e5d521bea4eb6253c05ecccbc5cea1376493f234c'
+    runs-on: ubuntu-latest
+    timeout-minutes: 165
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/e8-d13-crop-reference-nonrigidity01
+      P196_LANE: ${{ matrix.lane }}
+      PINS_SHA256: ${{ matrix.pins }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify all frozen inputs before restoration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          mkdir -p "$RUNNER_TEMP/e8-d13-crop-reference-nonrigidity01-$P196_LANE"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path("research/ci/e8_d13_crop_reference_nonrigidity01")
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pinfile=root/("source_pins_"+os.environ["P196_LANE"]+".json")
+          assert digest(pinfile)==os.environ["PINS_SHA256"]
+          c=json.loads(pinfile.read_text())
+          assert c["branch"]==os.environ["GITHUB_REF_NAME"] and c["lane"]==os.environ["P196_LANE"]
+          assert digest(root/"gate.py")==c["controller_sha256"]
+          for name,pin in c["public_files"].items():
+              p=Path(name)
+              assert p.is_file() and not p.is_symlink()
+              assert p.stat().st_size==pin["bytes"] and digest(p)==pin["sha256"]
+          assert digest(root/"make_report.py")=="64962824c0bf8008f641fa685775bdbff88ef39230510d90dc6762f45ec1ee99"
+          assert digest(root/"publish_lane.py")=="88add27ec3e1409c2103184eb26ec77fb30db104da875cfde02718d452b3686c"
+          assert digest(root/"CONTROLLER_DELTA.json")=="962243265aa79818d9aa75cb4294050975d7ce5de585e39c2ac64ff7c8a3f670"
+          PY
+      - name: Install the exact Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-delay 2 --retry-max-time 30 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker runtime cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: e8-d13-crop-reference-nonrigidity01-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            d13-left-main-
+            d13-local-replay-
+            d13-phase45-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify only the new stationary-history source
+        timeout-minutes: 155
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/e8_d13_crop_reference_nonrigidity01/gate.py \
+            "$P196_LANE" "$RUNNER_TEMP/e8-d13-crop-reference-nonrigidity01-$P196_LANE" "$PINS_SHA256" \
+            2>&1 | tee "$RUNNER_TEMP/e8-d13-crop-reference-nonrigidity01-$P196_LANE/driver.log"
+      - name: Preserve completed and failed target records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci research/checkpoints
+          python3 research/ci/e8_d13_crop_reference_nonrigidity01/make_report.py
+      - name: Publish actual completed and failed target outcomes
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ci/e8_d13_crop_reference_nonrigidity01/publish_lane.py
+      - name: Preserve exact sources objects logs and every intermediate outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e8-d13-crop-reference-nonrigidity01-${{ matrix.lane }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/e8-d13-crop-reference-nonrigidity01-${{ matrix.lane }}/
+          if-no-files-found: warn
+          retention-days: 30
