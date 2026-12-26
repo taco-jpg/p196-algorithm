@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkPhaseTwentyOneFivePredecessors
+#print axioms NeutralNineCap.EightBulkPhaseTwentyOneFivePredecessors.phase21_five_predecessors
