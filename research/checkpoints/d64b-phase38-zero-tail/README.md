@@ -1,0 +1,7 @@
+# Phase38 ZeroTail canonical gate
+
+This isolated temporary CI branch builds one new symbolic Lean source against 84 exact accepted Phase38SixLower dependencies, including the83 accepted Main133 dependencies. The requested scope is one fresh official replay, three endpoint audits, and the original First228 phase40 prefix6,13,0 exclusion for every independent lap. Arbitrary finite tails and the actual suffix carries remain in the proof. Source/API review is complete; the child canonical verification and artifact acceptance remain required.
+
+The unchanged Lean4.19.0 verifier runs once in changed mode against the exact accepted Phase38 source parent. The inherited Main133 resource limits and serial build/replay settings remain unchanged. The accepted parent cache is available as an explicit restore fallback. All six repository metadata gates run on the actual checkout, including catalog generation. Generated catalog changes remain runner-local until a separately reconciled main publication.
+
+The historical source packet and source peer remain unchanged. A separate exact acceptance binding records the parent's completed source and artifact acceptance and full publication. The original source, accepted role chain, exact dependency closure, original Main133 template inputs, and reversible control specialization are retained. No finite predicate, original search, model, or source theorem is evaluated during this metadata preparation. P196 remains unresolved.
