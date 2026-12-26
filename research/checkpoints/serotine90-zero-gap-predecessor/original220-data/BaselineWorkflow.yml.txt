@@ -1,0 +1,111 @@
+name: Preserve exact original220 DATA
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-original220-data-exact-source
+  cancel-in-progress: false
+jobs:
+  preserve_data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify the exact DATA-only source and immediate clean base
+        run: |
+          python3 -B - <<'PY'
+          import ast, hashlib, json, os, re, subprocess
+          from pathlib import Path
+          root=Path.cwd().resolve(strict=True)
+          packet=root/'research/checkpoints/serotine90-zero-gap-predecessor/original220-data'
+          workflow='.github/workflows/research-serotine90-original220-data.yml'
+          def git(*args):
+              return subprocess.check_output(['git',*args],cwd=root,text=True).strip()
+          def blob(raw):
+              return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+          manifest=json.loads((packet/'candidate-inputs.json').read_bytes())
+          expected=json.loads(r'''{"schema":"p196-original220-data-candidate-v1","base_commit":null,"packet":"research/checkpoints/serotine90-zero-gap-predecessor/original220-data","runtime":"serotine90-original220-data","workflow":".github/workflows/research-serotine90-original220-data.yml","helper_blobs":{"fetch_original220.py":"6cdb8d713546082b73de58e064d52c909d58ef3a","collect_original220.py":"254039f596f46629fec866cd5380cebd32989614"},"specification_blob":"58bed8453c2a2a77ad81516e223363d2f5e52034","original220":{"source_commit":"dfb0737b9de08046b7ede574e583a49145d4a5a5","base_commit":"97e043bb24ff25592b2f695ff43e024e47ddf6bf","run_id":51911546745,"job_id":160497765444,"run_attempt":1,"artifact":{"id":17898324247,"name":"serotine90-nine-fifteen-outer-five-second-growth-exclusion-evidence-51911546745-1","bytes":1593955067,"sha256":"8e64fa387d765da0d901e6e8daf843b9daf57f67431522d4c788bfbb90784e25"}},"expected_bound_payloads":19494,"expected_product_sets":5,"expected_product_files":35,"expected_export_members":2,"expected_export_chunks":18,"expected_export_bytes":826199,"original_prefix":"original/original220/","resources":{"download_wall_seconds":300,"download_internal_seconds":290,"collection_wall_seconds":300,"memory_kib":8388608,"job_minutes":20,"max_expanded_bytes":17179869184,"pre_download_free_bytes":8589934592},"native_compilations":0,"official_replays":0,"source_audits":0,"mathematical_acceptance_claim":false}''')
+          base=manifest['base_commit']
+          assert isinstance(base,str) and re.fullmatch('[0-9a-f]{40}',base)
+          expected['base_commit']=base
+          assert manifest==expected and len(manifest)==20
+          assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA']
+          assert git('rev-parse','HEAD^')==base
+          assert os.environ['GITHUB_REF_NAME']=='research/serotine90-zero-gap-predecessor-20261224'
+          current_input='research/checkpoints/serotine90-zero-gap-predecessor/original220-data/candidate-inputs.json'
+          assert set(git('diff','--name-only',base,'HEAD').splitlines())=={current_input,workflow}
+          assert subprocess.run(['git','cat-file','-e',base+':'+workflow],cwd=root,
+                                stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode!=0
+          baseline=json.loads(subprocess.check_output(['git','show',base+':'+current_input],cwd=root))
+          expected['base_commit']=None
+          assert baseline==expected
+          fixed=['fetch_original220.py','collect_original220.py','original220-data-spec.json','workflow.yml']
+          for name in fixed:
+              relative='research/checkpoints/serotine90-zero-gap-predecessor/original220-data/'+name
+              assert subprocess.check_output(['git','show',base+':'+relative],cwd=root)==(packet/name).read_bytes()
+          assert (root/workflow).read_bytes()==(packet/'workflow.yml').read_bytes()
+          for name,pin in manifest['helper_blobs'].items():
+              raw=(packet/name).read_bytes()
+              assert blob(raw)==pin,name
+              ast.parse(raw.decode('utf-8'),filename=name)
+          raw_spec=(packet/'original220-data-spec.json').read_bytes()
+          assert blob(raw_spec)==manifest['specification_blob']
+          spec=json.loads(raw_spec)
+          assert manifest['original220']==spec['original']
+          assert len(spec['selected_modules'])==5
+          assert sum(len(v) for v in spec['selected_product_paths'].values())==35
+          assert len(spec['missing_product_paths'])==56
+          assert len(spec['exact_missing'])==59
+          assert spec['expected_bound_payloads']==19494
+          assert spec['expected_export_chunk_count']==18 and spec['expected_export_total_bytes']==826199
+          assert spec['resources']==manifest['resources']
+          assert manifest['native_compilations']==manifest['official_replays']==manifest['source_audits']==0
+          assert manifest['mathematical_acceptance_claim'] is False
+          subprocess.run(['git','diff','--exit-code',base,'HEAD','--',
+                          'lean','tools','AGENTS.md','.github/workflows/verify.yml'],cwd=root,check=True)
+          print('Exact DATA-only consumer: one original220 archive,19494 authenticated payloads,35 product identities,18 raw chunks; no proof execution.')
+          PY
+      - name: Require isolated storage before any original acquisition
+        run: |
+          python3 -B - <<'PY'
+          import json, os, shutil
+          from pathlib import Path
+          root=Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
+          tmp=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          assert os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
+          assert os.environ.get('RUNNER_OS')=='Linux'
+          assert str(root).startswith('/home/runner/work/') and str(tmp).startswith('/home/runner/work/')
+          free=shutil.disk_usage(tmp).free
+          assert free>=8*1024**3
+          print(json.dumps({'status':'ISOLATED_GITHUB_HOSTED_DATA_STORAGE_CONFIRMED',
+                            'disk_free_bytes':free,'original_archive_acquisitions':0,
+                            'native_proof_actions':0},sort_keys=True))
+          PY
+      - name: Acquire and authenticate exactly one original220 archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/original220-data/fetch_original220.py 2>&1 | tee "$RUNNER_TEMP/serotine90-original220-data-download.log"
+      - name: Retain the original once and export exact DATA records
+        if: always()
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/original220-data/collect_original220.py
+      - name: Upload original220 DATA custody
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-original220-data-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-original220-data-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
