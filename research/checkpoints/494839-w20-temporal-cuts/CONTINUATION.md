@@ -1,23 +1,19 @@
-# P196 checkpoint 123
+# P196 continuation checkpoint124
 
-Snapshot: 2026-12-26 06:59:49 UTC.
+Snapshot: 2026-12-26 07:18:27 UTC. P196, ordinary decimal196, the whole W20 cap and original guarded N12 remain unresolved.
 
-P196, ordinary decimal196, the whole W20 cap and original guarded N12 remain unresolved.
+## New mathematical work
 
-## New original-width twelfth4 obstruction
+The twelfth-five branch has a complete computational obstruction, with full saved source/destination tables and both omitted-carry alternatives. Original N12 plus Q20[11]=5 yields width13 from the verified width12 result and scalar tail. The short scalar image restricts the next phase21 coordinate to5..15; ten bad seeds are eliminated by phase36, forcing9. The scalar inverse forces Q20[12] to4 or13, so scalar tail gives width14. The longer image restricts the following coordinate to3..14; ten bad seeds are eliminated by phase36, forcing4 or9. Extending the same actual phase21 row to14 entries leaves38 seeds, all eliminated by phase45. The three covers contain2045/2557/5516 rows and3356/4222/8784 edges. Three Lean scalar lemmas and all exact data/generator are saved; full finite/actual formalization is assigned to semantic_review and remains uninvoked.
 
-The complete computational argument needs only width13, derived under the contrary twelfth4 branch from official WidthTwelve and scalar tail. The actual phase20 edge supplies phase21 core [9,5,13,6,8,7,9,13,12,5,14] followed by w in4..14. The8-bad-w cover (1616 rows/2640 edges) empties at36, forcing w in10,12,14. Extending the same actual phase21 row by its bounded thirteenth entry gives57 seeds. The second cover (9701 rows/15776 edges) yields121 phase53 five-prefixes. All121 fail cyclicPrefixChainB12; the merged union empties at65. Accepted bounded port transport handles bases0/80/160 separately.
+## Exact Lean status
 
-Boundaryb9185152 is written but NOT_INVOKED; Frontier owns47 phase certificates and the original-hw11 adapter. Reduced data c6aa98b1 and generator311b6331 are included, together with the superseded longer exploration. No source-only WidthFourteen/Twelfth or global TwoPair theorem is required. Run node Z4_GENERATORS.js in a normal Node runtime; function bodies executed in V8, but standalone Node invocation remains untested in the offline host.
+The finite z8 source90d4 passed its original official invocation and18 axiom audits. The original actual adapter bf0a failed15 guard elaborations. Its failure is preserved. Adding only outer parentheses around the entire Boolean conjunction corrects15 z8 and16 z3 targets; the corrected sources e821/a9f passed196 independent source checks and have not been invoked. Every public statement is unchanged. The45-source z7 packet passed its full independent source review with3884 checks; no native acceptance is asserted. z4 formalization continues from exact CP123 data. The21-subject z3/Width14 inventory now binds a9f and the actual CP123 provenance, preserving171 original imports and46 print commands.
 
-## Width14 source and preserved packets
+## Original object custody
 
-The independent two-source width14 argument rejects3 complete width12 rows and57 complete width13 rows by phase30, then combines them with the accepted first11 prefix and scalar tail. Full peer61da8cf5 passed571 checks,19 declarations,10 prints and60 saved cases/299 trace states. Both sources remain NOT_INVOKED.
+Both official remaining2 objects are completely preserved at commit c84fb4adbdad8e7772b66508a801d61e91f1a489. The data-only reader was cancelled after successful selection; only6 of20 opaque ZIP chunks arrived. The cause is unknown. This does not change either original successful proof outcome, and no successful proof or original acquisition was repeated.
 
-The complete45-source z7 packet has1240 declarations and532 finite partitions; independent full peer is active. The19 z3 and3 z9 sources remain exact while their reviewed metadata is finalized. All273 authored packet paths resolve through exact aliases. Full source, data, peers and qualification are in MATH_RESULTS.json and CURRENT_STATE.json.
+## Resume from actual artifacts
 
-## Native work and continuity
-
-z8 activation710fd725/run51911198067/job160496652847 passed35 fixtures; no native outcome had been received at snapshot. The separate data-only reader05c43010 owns the sole artifact17896439067 intake. CP122's successful Labeled/Survivor sources are not repeated. Runtime owns both operations and subsequent z3/width14 staging.
-
-Prior checkpointad3e877142fe5cfb2e96134274aaa81d950ca349 is confirmed reachable from main; its temporary ref is absent. This frozen research checkpoint preserves incomplete Lean outside the active verified tree. Historical UNKNOWN and failed outcomes remain separate from later success. No canonical ledger is modified.
+CURRENT_STATE.json records current statuses and assignments. PACKET_PATH_ALIASES.json resolves all96 current native21 logical files to exact retained paths. The complete older sources, definitions and dependencies remain reachable through parent checkpoint180fd06. New .lean.txt sources remain outside the verified build. Root continues low1/2/6 on the same earlier history; the broader phase53 census remains owned by the existing issue505 researcher.
