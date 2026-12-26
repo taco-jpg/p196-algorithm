@@ -23,3 +23,11 @@ This distinct input is one child of failede7d8805969089f24538e49f6fa7af52d6c55b2
 ## Unactivated retry03 lexical successor
 
 The reviewed c0f633 candidate was never activated. Following original Phase57's qualified-name lexer diagnostic, one identical namespace-dot/newline in the selected FourthOptions source was joined. This preventive edit removes seven whitespace bytes and preserves all twenty theorem headers and every other source byte. The Zero50 repair, six selected modules, eight endpoints, 107 accepted imports, helper, registry, comparison baseline, checkout depth4 and all canonical acceptance gates remain exact. The superseded inactive candidate and its review are retained. No native acceptance is claimed.
+
+## Retry04: exact historical input representation
+
+Original retry03B run51992976323 at5e01fd4da80b8639e5adc8d5eca4f23c84a1ed4a stopped before the canonical native step. Its complete checkpoint stdout records334 missing-path errors, all in the relocated unactivated_retry03/input_manifest.json. Tests, catalog generation/check, and reference checks passed; the native step was skipped. No current compiler output, object, official replay, or target acceptance exists for that run.
+
+The original never-activated c0f633 input manifest remains byte-for-byte intact as unactivated_retry03/input_manifest.json.txt, with the original Git blob, SHA256 and byte count. Its old relative map is not rewritten or represented as a live map at the archive directory. A new supported ARCHIVAL_MANIFEST.json checks all six retained historical snapshot files against their exact identities. The current native-input manifest binds this archival record and all eight original failure files. The checkpoint auditor, canonical verifier, helper, registry, all six Lean source bytes, eight endpoints,107 accepted imports and proof/resource contract remain unchanged.
+
+This distinct inactive child uses failed5e01 as its sole parent and retains accepted0f1419 as the comparison baseline. Checkout depth5 preserves that exact ancestry. Root alone may activate it after exact concrete reviews and fresh mutable guards. The original failed input remains in Git history; no unchanged-input rerun or acceptance promotion is claimed.
