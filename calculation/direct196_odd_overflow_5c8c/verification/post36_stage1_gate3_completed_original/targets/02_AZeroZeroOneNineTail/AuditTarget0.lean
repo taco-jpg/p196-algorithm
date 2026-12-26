@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroZeroOneNineTail
+#print axioms Direct196Overflow.AZeroZeroOneNineTail.zero_one_binary_tail_cases
+#print axioms Direct196Overflow.AZeroZeroOneNineTail.nine_tail_preserves_zero_one_ports

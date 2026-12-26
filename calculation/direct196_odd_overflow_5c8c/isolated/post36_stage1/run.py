@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify 38 fresh source modules using 323 authenticated original inputs."""
+"""Reuse four original contracts and verify only 34 remaining source modules."""
 import argparse, hashlib, importlib.util, json, os, subprocess, sys, traceback, zipfile
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -52,6 +52,16 @@ def main():
     provenance = importlib.util.module_from_spec(provenance_spec)
     provenance_spec.loader.exec_module(provenance)
     accepted, provenance_counts = provenance.validate_prepared_inputs(root, out, policy)
+    resume_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/post36_stage1/resume_four.py"
+    require(digest(resume_path) == policy["program_sha256"][resume_path.relative_to(root).as_posix()],
+            "pinned original-four contract validator")
+    resume_spec = importlib.util.spec_from_file_location("pinned_post36_original_four", resume_path)
+    resume = importlib.util.module_from_spec(resume_spec)
+    resume_spec.loader.exec_module(resume)
+    reused = list(resume.MODULES)
+    reused_leaves = resume.validate_staged(root, out, policy)
+    require(reused == policy["target_order"][:4] and list(reused_leaves) == reused,
+            "exact first four original contracts")
     compiler, checker = Path(args.compiler).resolve(), Path(args.checker).resolve()
     runtime = policy["runtime"]
     require(digest(compiler) == runtime["compiler_sha256"] and
@@ -78,6 +88,7 @@ def main():
         fixed_files[root / target["audit_file"]] = target["audit_sha256"]
     fixed_files.update({root / rel: wanted for rel,wanted in policy["protected_sha256"].items()})
     fixed_files.update(provenance.fixed_inputs(out))
+    fixed_files.update(resume.fixed_inputs(out))
     env = dict(os.environ)
     for key in list(env):
         if key.startswith(("GIT_","ACTIONS_")) or key in ("GITHUB_TOKEN","GH_TOKEN",
@@ -87,13 +98,15 @@ def main():
                LEAN_SYSROOT=str(compiler.parent.parent),PYTHONNOUSERSITE="1",
                PYTHONDONTWRITEBYTECODE="1",ELAN_TOOLCHAIN=runtime["toolchain"])
     env["PATH"] = str(compiler.parent) + ":" + env.get("PATH","")
-    completed = {}
+    completed = {name: reused_leaves[name]["object_sha256"] for name in reused}
     ready = dict(accepted)
+    for name in reused:
+        ready[name] = dict(targets[name], object_sha256=completed[name])
     record = {"schema":"p196.post36.stage1-isolated-execution.v1","status":"running",
         "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
         "run_attempt":1,"policy_sha256":os.environ["PINS_SHA256"],
-        "accepted_inputs":323,"target_order":order,"completed_targets":[],
-        "completed_full_type_audits":[],"reused_native_modules":[],"fresh_native_modules":[],
+        "accepted_inputs":323,"target_order":order,"completed_targets":list(reused),
+        "completed_full_type_audits":list(reused),"reused_native_modules":list(reused),"fresh_native_modules":[],
         "new_mathematical_targets":policy["new_mathematical_modules"],
         "cumulative_source_successors":policy["cumulative_successor_modules"],
         "context_revalidation_targets":policy["context_revalidation_modules"],
@@ -101,6 +114,16 @@ def main():
         "targets":{},"canonical_full_gate_pass":False,"native_ledger_entries_created":False,
         "accepted_dependency_compilation":False,"accepted_dependency_replay":False,"p196_status":"UNDECIDED",
         "utility_sha256":policy["utility_sha256"]}
+    record["original_completed_actions_reused"] = 16
+    record["original_actions_repeated"] = 0
+    record["reused_contract_origins"] = {}
+    for name in reused:
+        leaf = reused_leaves[name]
+        record["targets"][name] = dict(leaf, receipt="complete_resume/original/" + leaf["receipt"])
+        record["reused_contract_origins"][name] = {
+            "source_commit":policy["resume_four"]["original"]["source_commit"],
+            "run_id":policy["resume_four"]["original"]["run_id"],
+            "receipt":leaf["receipt"],"receipt_sha256":leaf["receipt_sha256"]}
     receipt = out / "execution.json"
     atomic(receipt, record)
     def check_inputs(local):
@@ -141,6 +164,8 @@ def main():
         return action
     try:
         for index,name in enumerate(order):
+            if name in reused:
+                continue
             b = targets[name]
             record["active_target"] = name
             atomic(receipt,record)
@@ -191,13 +216,13 @@ def main():
                 policy["legacy_history_zip_sha256"], "original History archive changed")
         require(record["completed_targets"] == order and
                 record["completed_full_type_audits"] == order and
-                record["reused_native_modules"] == [] and
-                record["fresh_native_modules"] == order, "all thirty-eight fresh complete source contracts")
+                record["reused_native_modules"] == reused and
+                record["fresh_native_modules"] == order[4:], "all thirty-eight original or fresh complete source contracts")
         record["status"] = "ISOLATED_ACCEPTANCE"
-        record["fresh_native_targets"] = 38
-        record["reused_native_targets"] = 0
-        record["fresh_full_type_audit_count"] = 38
-        record["reused_full_type_audit_count"] = 0
+        record["fresh_native_targets"] = 34
+        record["reused_native_targets"] = 4
+        record["fresh_full_type_audit_count"] = 34
+        record["reused_full_type_audit_count"] = 4
         record["new_mathematical_module_count"] = 38
         record["cumulative_source_successor_count"] = 0
         record["retained_previous_endpoint_count"] = 0

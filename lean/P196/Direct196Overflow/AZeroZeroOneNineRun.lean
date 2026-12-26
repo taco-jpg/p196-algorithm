@@ -278,7 +278,8 @@ theorem selected_zero_one_exit_fourteen_even_reset
     rcases choices with nine | fourteen | seventeen
     · exact False.elim (hneq nine.1)
     · exact fourteen
-    · omega
+    · have h17 : q 7 k = 17 := seventeen.1
+      omega
   have even_balance : (k-j)%2 = 0 ∧
       (actualState (W 6) (q 6) k).delay.toNat+
         (actualState (W 6) (q 6) k).low =

@@ -1,6 +1,7 @@
-name: Direct196 post36 first-stage isolated proof gate
+name: Direct196 post36 stage1 reuse four original contracts
 on:
-  workflow_dispatch:
+  push:
+    branches: [research/direct196-a-suffix-outputs5-5c8c105226cc]
 permissions:
   contents: read
   actions: read
@@ -13,7 +14,7 @@ jobs:
     timeout-minutes: 40
     env:
       LEAN_NUM_THREADS: "1"
-      PINS_SHA256: a6c4b594ed20488f5a4e29b3135618661df14ccdd804a7604c7c3d5697a470da
+      PINS_SHA256: 135559b2e47ceb9b7158c69641afc94d108aba872f80c41d72aa1e446e6c56a2
       CONTROL: calculation/direct196_odd_overflow_5c8c/isolated/post36_stage1
       OLD_CONTROL: calculation/direct196_odd_overflow_5c8c/isolated/post17
     steps:
@@ -58,6 +59,7 @@ jobs:
           python3 -B "$OLD_CONTROL/test_resume_thirty_three.py"
           python3 -B "$CONTROL/test_inputs.py"
           python3 -B "$CONTROL/test_full_high_original.py"
+          python3 -B "$CONTROL/test_resume_four.py"
       - name: Run unchanged protected source and registry rules only
         timeout-minutes: 3
         shell: bash
@@ -91,6 +93,17 @@ jobs:
           ulimit -t 300
           ulimit -c 0
           python3 -B "$CONTROL/prepare.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/post36-stage1-isolated" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-intake.log"
+      - name: Authenticate four original contracts without repeating proof actions
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 300
+          ulimit -c 0
+          python3 -B "$CONTROL/resume_four.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/post36-stage1-isolated" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-original-four.log"
       - name: Install the original pinned Lean release
         timeout-minutes: 8
         shell: bash
@@ -161,7 +174,7 @@ jobs:
           finally:
               (out/"runtime.json").write_text(json.dumps(record,indent=2)+"\n")
           PY
-      - name: Verify only 38 fresh source modules using 323 original inputs
+      - name: Reuse four originals and verify only 34 remaining source modules
         timeout-minutes: 25
         shell: bash
         run: |
@@ -185,9 +198,9 @@ jobs:
           assert r["schema"]=="p196.post36.stage1-isolated-execution.v1"
           assert r["status"]=="ISOLATED_ACCEPTANCE"
           assert r["completed_targets"]==p["target_order"] and len(r["targets"])==38
-          assert r["fresh_native_targets"]==38 and r["reused_native_targets"]==0
-          assert r["fresh_native_modules"]==p["target_order"] and r["reused_native_modules"]==[]
-          assert r["fresh_full_type_audit_count"]==38 and r["reused_full_type_audit_count"]==0
+          assert r["fresh_native_targets"]==34 and r["reused_native_targets"]==4
+          assert r["fresh_native_modules"]==p["target_order"][4:] and r["reused_native_modules"]==p["target_order"][:4]
+          assert r["fresh_full_type_audit_count"]==34 and r["reused_full_type_audit_count"]==4
           assert r["new_mathematical_module_count"]==38 and r["new_mathematical_endpoint_count"]==92
           assert r["cumulative_source_successor_count"]==0 and r["retained_previous_endpoint_count"]==0
           assert r["context_revalidation_module_count"]==0 and r["context_revalidation_endpoint_count"]==0
@@ -214,6 +227,12 @@ jobs:
           assert not r["canonical_full_gate_pass"] and r["p196_status"]=="UNDECIDED"
           assert not r["accepted_dependency_compilation"] and not r["accepted_dependency_replay"]
           assert not r["native_ledger_entries_created"]
+          assert r["original_completed_actions_reused"]==16 and r["original_actions_repeated"]==0
+          staged=json.loads((out/"complete_resume/receipt.json").read_bytes())
+          assert staged["modules"]==p["target_order"][:4]
+          assert staged["original_completed_actions"]==16 and staged["current_accepted_dependency_count"]==323
+          assert not staged["native_phases_repeated"] and not staged["full_type_audits_repeated"]
+          assert staged["Lean_invocations"]==0 and staged["ledger_writes"]==0 and not staged["traces_created"]
           assert not Path("lean/.lake/kernel-replay-ok.json").exists()
           assert not Path("lean/.lake/build/lib/lean/P196").exists()
           rules=json.loads((Path(os.environ["RUNNER_TEMP"])/"post36-stage1-rules.json").read_bytes())
@@ -223,8 +242,8 @@ jobs:
              "new_mathematical_endpoints":92,"cumulative_source_successors":0,"retained_assertions":0,
              "context_revalidation_modules":0,"context_revalidation_endpoints":0,
              "native_targets":38,"full_type_audits":38,"support_import_audits":0,
-             "endpoint_count":92,"accepted_inputs":323,"fresh_native_targets":38,
-             "reused_native_targets":0,"original_input_actions_repeated":0,
+             "endpoint_count":92,"accepted_inputs":323,"fresh_native_targets":34,
+             "reused_native_targets":4,"original_completed_actions_reused":16,"original_input_actions_repeated":0,
              "canonical_full_gate_pass":False,"p196_status":"UNDECIDED"},sort_keys=True))
           PY
       - name: Preserve all original inputs new objects logs and partial receipts
@@ -239,6 +258,7 @@ jobs:
             ${{ runner.temp }}/post36-stage1-rules.log
             ${{ runner.temp }}/post36-stage1-intake.log
             ${{ runner.temp }}/post36-stage1-original-inputs.log
+            ${{ runner.temp }}/post36-stage1-original-four.log
             ${{ runner.temp }}/post36-stage1-proof.log
           include-hidden-files: true
           if-no-files-found: error

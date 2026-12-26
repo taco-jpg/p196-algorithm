@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroZeroOneFullExit
+#print axioms Direct196Overflow.AZeroZeroOneFullExit.actual_nongrowth_last_high_zero
+#print axioms Direct196Overflow.AZeroZeroOneFullExit.actual_first_zero_one_full_exit
