@@ -1,9 +1,9 @@
-# Six-module / twelve-endpoint inactive successor
+# Same-six carry-identity retry: inactive preparation
 
-Source/API peers are genuine and copied byte-exact. The fixed order is ThirteenEighteen (2), ThirteenSeven (2), Source35 repair (2), NineFourteenTenTwo (1), TenTwelve (4), and FourEleven repair (1). Accepted NineTwo is excluded. No other pending caller or selector is selected.
+The previous r1 attempt failed its first ThirteenEighteen compile. Zero modules were accepted; the other five were unattempted. Root's original terminal is closed after one acquisition. The older accepted NineTwo module remains excluded.
 
-The original five-module import context, original object custody, official runtime, strict stage engine, resource caps, axiom parser, and collector are unchanged from the tested 98e3 packet. This preparation performs no native proof work and claims no new theorem acceptance.
+Three selected source files now use the explicit `carry p 1 = p 0 / 10` identity. Every public proof/type and all six audits remain unchanged. The exact paired origins and three genuine R134 source/API reports are bound. Source35, NineFourteenTenTwo and FourEleven remain exact.
 
-The complete twelve controller/four workflow inverse is in CONTROL_DELTA.json. All 35 code regions are bound in FUNCTION_BINDINGS.json. Four callable bodies contain only the documented endpoint-count updates. The new branch is research/serotine95-affine-nine-consumers-r1-native-20261224. No ref is created here. Scope is UNFROZEN; both current control reviews and activation base remain null.
+The controller changes one descriptor assignment. All 35 regions, 32 non-nested callables, two closures, full workflow, project closure, full-type inventory, original restoration, strict flags and resource limits remain byte-identical. Scope remains six new modules, twelve endpoints, eighteen stages, five old import-only modules. Old builds and replays remain zero.
 
-The original run 51936027442 accepted NineTwo, then rejected the old FourEleven scalar endings. Its preserved result is 450f25141581edfd19ae85f8cf8ecab2d7ba4333. FourEleven is repaired at eed931 and selected last. The other previously unattempted modules are unchanged. ThirteenSeven is new.
+Parent: 24a1aad730ac44b31199234a5a01cc382781e669. Root retains the same r1 temporary CI reservation. This packet creates no ref or workflow activation. Current independent/root control reviews are pending. Root owns native execution and original collection.
