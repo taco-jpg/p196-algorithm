@@ -1,9 +1,11 @@
-# Mirrored Seventeen Nine Incoming — inactive full1 controller
+# Mirrored E17/A9 incoming: explicit unfolding retry
 
-One new module, one complete endpoint audit and three new proof stages. Only exact accepted Foundation source/object/trace are copied, with zero old proof stages. The 33-argument public type, four incoming profiles, all seven conditional Q rows, source and literal expanded audit are unchanged.
+One repaired new module, one complete endpoint audit, three new native stages. The sole old dependency is the exact accepted Foundation, copied from pinned Git blobs with zero old native stages.
 
-Current source packet 7ac333aebbff616dfea0911360ac7abb58027f00 and Support's independent 210+17 source review 32102c161a6b7ba73e30409a1ff00097ecf84257 are bound directly. ENDPOINTS.json is derived from the exact unchanged imported audit and the review's full expanded example; the preparer verifies both authorities.
+The source adds exactly one 41-byte unfolding line in a private scalar helper. The public statement, public proof and full audit are unchanged. The original 210-check/17-finding source review and the current 74-check/8-finding delta review are both bound by the preparer.
 
-This route derives from the independently reviewed Modes controller e2c24723ced6fcd5836297df4d43b0883a7a7cf1. Its actual original prepared control and Foundation copy receipt match the model exactly. Its failed theorem is neither imported nor scheduled here. Every baseline payload body remains unchanged at its original or historical path. The separate complete 32-file failure carrier 9f8b3aca7d6df4d891a21aeb94f729a81fb58117 and exact observed diagnostics remain immutable; this new source has never run.
+The failed original candidate dc3228a793e6d297925c73be0557c37d8326ec10 and run 51940486598 remain in history, including all 32 custody files and seven explicit absent members. Original provider intake is closed (log 1, archive 0). No object, replay, audit or acceptance is inferred from that failure.
 
-The native engine, runtime artifact17786433755, hydration validation, 8GiB/1200s/thread1 limits, warningAsError, source policy, four-million-heartbeat source option, full audit parsing and bounded failure exporter remain unchanged. Root owns final candidate binding, fresh branch guards, activation and sole original intake. External reviews and publication records must remain outside the strict payload directory.
+Root alone publishes the inactive candidate, independently binds it, updates the existing branch after a fresh expected-head check, and acquires the next original outcome. The required primary is the actual failure-custody commit d98927d625282d8a49329ebec7c886810a0fb6eb. All independent controller reviews and Root binding metadata must be outside the strict payload directory.
+
+Preparation is simulated from exact text and already-accepted Foundation descriptors. The author does not execute generated Python, Lean, a checker, a provider acquisition, or a ref update. Runtime, 8 GiB/1200-second/one-thread limits, native command block, audit parser, console exporter and workflow template retain their exact baseline bytes.

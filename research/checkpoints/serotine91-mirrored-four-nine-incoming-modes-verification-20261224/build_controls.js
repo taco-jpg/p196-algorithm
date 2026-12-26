@@ -11,114 +11,72 @@ function gitBlob(a){return sha1([...utf8("blob "+a.length+"\0"),...a]);}
 
 
 
-function buildModesController(input) {
- const facts=input.facts,save=o=>JSON.stringify(o,null,2)+"\n",P=s=>{const b=utf8(s);return{bytes:b.length,sha256:sha256(b),git_blob:gitBlob(b)}};
- const check=(ok,msg)=>{if(!ok)throw new Error(msg);};
- const body=v=>typeof v==="string"?v:v.content;
- const map=fs=>Array.isArray(fs)?Object.fromEntries(fs.map(f=>[f.path,body(f)])):Object.fromEntries(Object.entries(fs).map(([p,v])=>[p,body(v)]));
- const basePacket=JSON.parse(input.baseline.raw),base=map(basePacket.files),files={...base},recipes=[];
- const prior=JSON.parse(base["BUILD_FACTS.json"]),oldSpec=JSON.parse(base["input.json"]),oldModule=oldSpec.modules[0].module,oldShort=oldModule.split(".").pop();
- const packet=JSON.parse(input.source_packet.raw),sf=map(packet.files),metadata=JSON.parse(sf["ENDPOINTS.json"]),review=JSON.parse(input.source_review.raw);
+function buildModesR1Controller(input) {
+ const facts=input.facts,save=o=>JSON.stringify(o,null,2)+"\n",P=s=>{const b=utf8(s);return{bytes:b.length,sha256:sha256(b),git_blob:gitBlob(b)}},req=(ok,msg)=>{if(!ok)throw Error(msg)},body=v=>typeof v==="string"?v:v.content;
+ const basePacket=JSON.parse(input.baseline.raw),base=Object.fromEntries(Object.entries(basePacket.files).map(([p,v])=>[p,body(v)])),files={...base},recipes=[],prior=JSON.parse(base["BUILD_FACTS.json"]),oldSpec=JSON.parse(base["input.json"]);
+ const packet=JSON.parse(input.source_packet.raw),sf=Object.fromEntries(Object.entries(packet.files).map(([p,v])=>[p,body(v)])),review=JSON.parse(input.source_review.raw),metadata=JSON.parse(sf["ENDPOINTS.json"]),target="targets/"+facts.short+"/";
  const source=sf[facts.short+".lean.txt"],audit=sf["ImportedAudit.lean.txt"];
- check(P(input.baseline.raw).git_blob===facts.baseline_controller_blob,"Baseline raw identity");
- check(P(input.source_packet.raw).git_blob===facts.source_packet_blob&&P(input.source_review.raw).git_blob===facts.source_review_blob,"Source authorities");
- check(metadata.module===facts.module&&metadata.endpoints.length===1&&metadata.type_examples.length===1,"Full1 module metadata");
- check(source&&audit&&metadata.imports.length===1&&metadata.imports[0]==="P196.Foundations.LychrelDigitSums","Foundation-only source metadata");
- const history=p=>"history/d38-r1/"+p;
- function archive(p){check(typeof base[p]==="string","Missing baseline body "+p);const to=history(p);check(files[to]===undefined||files[to]===base[p],"History collision "+to);files[to]=base[p];return to;}
- function put(p,s){check(typeof s==="string","Non-text payload "+p);if(base[p]!==undefined&&base[p]!==s)archive(p);files[p]=s;}
+ req(P(input.baseline.raw).git_blob===facts.baseline_controller_blob&&P(input.source_packet.raw).git_blob===facts.source_packet_blob&&P(input.source_review.raw).git_blob===facts.source_review_blob,"Exact current authorities");
+ req(metadata.module===facts.module&&metadata.endpoints.length===1&&metadata.type_examples.length===1,"Exact unchanged full1 scope");
+ req(audit===base["audits/"+facts.short+".lean.txt"],"Original full1 audit unchanged");
+ const history=p=>"history/modes-before-r1/"+p;
+ function archive(p){req(typeof base[p]==="string","Missing baseline "+p);const q=history(p);req(files[q]===undefined||files[q]===base[p],"History collision");files[q]=base[p];return q;}
+ function put(p,s){req(typeof s==="string","Text payload required");if(base[p]!==undefined&&base[p]!==s)archive(p);files[p]=s;}
  function retire(p){if(base[p]!==undefined){archive(p);delete files[p];}}
- function patch(file,label,s,before,after,count){check(before!==after&&before.length>0,"Empty recipe "+label);const seen=s.split(before).length-1;check(seen===count&&count>0,"Recipe cardinality "+label+": "+seen+" != "+count);const result=s.split(before).join(after);recipes.push({file,label,before,after,count});return result;}
- const originalReviewBlockStart=base[prior.preparer].indexOf("            original_packet_raw=");
- const originalReviewBlockEnd=base[prior.preparer].indexOf("            for key in ('module','endpoints','audit_header','type_examples','audit_layout'): require(row[key]==metadata[key]",originalReviewBlockStart);
- check(originalReviewBlockStart>=0&&originalReviewBlockEnd>originalReviewBlockStart,"Original review block bounds");
- const newReviewBlock=[
- "            require(review['status']=='PASS_SOURCE_API_NATIVE_PENDING' and review['reviewer']=='Root / Serotine129' and review['source_author']=='Direct196 frontier','Exact independent Root full1 source review required')",
- "            require(review['check_count']==187 and len(review['checks'])==187 and all(item['pass'] is True for item in review['checks']),'Complete independent source checks required')",
- "            require(review['semantic_check_count']==19 and len(review['semantic_findings'])==19,'Complete independent semantic findings required')",
- "            require(review['corrections']==[] and review['native_executions']==0 and review['proof_acceptance'] is False,'Source-only independent review scope differs')",
- "            require(review['module']==row['module'] and review['endpoints']==row['endpoints'] and review['packet']==pin(raw_packet),'Exact new source authority differs')",
- "            require(metadata==json.loads(file_body(packet['files']['ENDPOINTS.json'])),'Source packet full endpoint metadata differs')",""
- ].join("\n");
- let prep=base[prior.preparer],f=facts.preparer;
+ function patch(file,label,s,before,after,count=1){req(before&&before!==after,"Invalid recipe");req(s.split(before).length-1===count,"Recipe cardinality "+label);recipes.push({file,label,before,after,count});return s.split(before).join(after);}
+ let prep=base[facts.preparer],f=facts.preparer;
  const rp=(label,b,a,n=1)=>{prep=patch(f,label,prep,b,a,n);};
- rp("One source full1 documentation","one new independently reviewed full3 source","one new independently reviewed full1 source");
- rp("Isolated directory","DIRECTORY='"+prior.directory+"'","DIRECTORY='"+facts.directory+"'");
- rp("Isolated branch","BRANCH='"+prior.branch+"'","BRANCH='"+facts.branch+"'");
- rp("One exact new module",prep.match(/^MODULES=.*$/m)[0],"MODULES="+JSON.stringify([facts.module]));
- rp("Current full source and independent review authorities",prep.match(/^AUTHORITIES=.*$/m)[0],"AUTHORITIES={"+JSON.stringify(facts.module)+": ("+JSON.stringify(facts.source_packet_blob)+", "+JSON.stringify(facts.source_review_blob)+")}");
- rp("Current full1 audit names",prep.match(/^AUDIT_PRINT_NAMES=.*$/m)[0],"AUDIT_PRINT_NAMES="+JSON.stringify([metadata.endpoints]));
- rp("Current manifest schema","'"+prior.manifest_schema+"'","'"+facts.manifest_schema+"'");
- rp("Current input schema","'"+prior.input_schema+"'","'"+facts.input_schema+"'");
- rp("Current two-authority tuple","==AUTHORITIES[row['module']][:2],'Exact source/review authority differs'","==AUTHORITIES[row['module']],'Exact source/review authority differs'");
- rp("Exact Root full1 source review and metadata binding",base[prior.preparer].slice(originalReviewBlockStart,originalReviewBlockEnd),newReviewBlock);
- rp("Full1 cardinality guard","len(row['endpoints'])==len(row['type_examples'])==3 and row['audit_layout']=='batched','The new target requires the complete full3 audit'","len(row['endpoints'])==len(row['type_examples'])==1 and row['audit_layout']=='batched','The new target requires the complete full1 audit'");
- rp("Exact full1 print names","Exact fully qualified full3 audit print names required","Exact fully qualified full1 audit print names required");
- rp("New driver filename","'"+prior.driver+"'","'"+facts.driver+"'");
- rp("Current full-source provenance only","('SOURCE_PACKET.json','ENDPOINTS.json','support_source_review.json','original_full_source_review.json')","('SOURCE_PACKET.json','ENDPOINTS.json','support_source_review.json')");
- rp("Current control schema","'"+prior.control_schema+"'","'"+facts.control_schema+"'");
- rp("Current preparation status","EXACT_ONE_TARGET_MIRRORED_FOUR_SMALL_FULL3_PREPARED_NO_NATIVE","EXACT_ONE_TARGET_MIRRORED_INCOMING_MODES_FULL1_PREPARED_NO_NATIVE");
- retire(prior.preparer);put(facts.preparer,prep);
-
- let driver=base[prior.driver];f=facts.driver;
- const rd=(label,b,a,n=1)=>{driver=patch(f,label,driver,b,a,n);};
- rd("Current driver scope","one new mirrored four-small full3 module","one new mirrored incoming-modes full1 module");
- rd("Current module list",driver.match(/^MODULES =.*$/m)[0],"MODULES = "+JSON.stringify([facts.module]));
- rd("Current one full endpoint","COUNTS = [3]","COUNTS = [1]");
- rd("Current full audit names",driver.match(/^AUDIT_PRINT_NAMES =.*$/m)[0],"AUDIT_PRINT_NAMES = "+JSON.stringify([metadata.endpoints]));
- rd("Assigned new branch",driver.match(/^BRANCH =.*$/m)[0],"BRANCH = "+JSON.stringify(facts.branch));
- rd("Current source authority map",driver.match(/^SOURCE_AUTHORITIES =.*$/m)[0],"SOURCE_AUTHORITIES = "+JSON.stringify({[facts.module]:{packet_blob:facts.source_packet_blob,review_blob:facts.source_review_blob}}));
- rd("Current mathematical group",driver.match(/^GROUPS =.*$/m)[0],"GROUPS = "+JSON.stringify([facts.group]));
- rd("Current scope description",driver.match(/^SCOPES =.*$/m)[0],"SCOPES = "+JSON.stringify([facts.scope_description]));
- rd("Current driver self-pin",JSON.stringify(prior.driver),JSON.stringify(facts.driver));
- rd("Current target scope guard","Exactly the one new mirrored four-small module required","Exactly the one new mirrored incoming-modes module required");
- rd("Current control schema",JSON.stringify(prior.control_schema),JSON.stringify(facts.control_schema));
- rd("Current independent full1 authority guard","Exact immutable source packet and independent full3 review required","Exact immutable source packet and independent full1 review required");
- rd("One complete endpoint cardinality",'len(endpoints) == len(set(endpoints)) == 3, "Exactly three distinct endpoints required"','len(endpoints) == len(set(endpoints)) == 1, "Exactly one distinct endpoint required"');
- rd("Current aggregate full1 result","ONE_MODULE_THREE_ENDPOINTS_PASS","ONE_MODULE_ONE_ENDPOINT_PASS",2);
- rd("Current final result scope","One new independently source-reviewed mirrored four-small module, three complete endpoint audits and three new proof stages. Only exact accepted Foundation is copied with zero old native. Complete original partial outcomes remain preserved.","One new independently source-reviewed mirrored incoming-modes module, one complete endpoint audit and three new proof stages. Only exact accepted Foundation is copied with zero old native. Complete original partial outcomes remain preserved.");
- retire(prior.driver);put(facts.driver,driver);
- let workflow=base["workflow.template.yml"];f="workflow.template.yml";
- const rw=(label,b,a,n=1)=>{workflow=patch(f,label,workflow,b,a,n);};
- rw("Current workflow title","Serotine91 Mirrored Four Small Following R1 Full3","Serotine91 Mirrored Four Nine Incoming Modes Full1");
- const oldSlug="mirrored-four-small-following-r1",newSlug="mirrored-four-nine-incoming-modes";
- rw("Dedicated branch paths artifact and concurrency",oldSlug,newSlug,workflow.split(oldSlug).length-1);
- rw("Current preparation filename",prior.preparer,facts.preparer);
- rw("Current native driver filename",prior.driver,facts.driver,workflow.split(prior.driver).length-1);
- rw("One complete new audit label","prepare one new full3 target","prepare one new full1 target");
- rw("One complete endpoint audit step","audit all three full endpoints","audit the complete full endpoint");
- put(f,workflow);
- let exporter=base["export_console_evidence.py"];f="export_console_evidence.py";
- const re=(label,b,a,n=1)=>{exporter=patch(f,label,exporter,b,a,n);};
- re("Current exporter scope","one-new-module full3 evidence","one-new-module full1 evidence");
- re("Distinct original byte frame prefix","P196_R91_MIRRORED_FOUR_SMALL_R1_BYTES_V1","P196_R91_MIRRORED_INCOMING_MODES_BYTES_V1");
- re("Exact current evidence directory",prior.temp_prefix,facts.temp_prefix,exporter.split(prior.temp_prefix).length-1);
- re("Only current new source/object/audit paths",oldShort,facts.short,exporter.split(oldShort).length-1);
- put(f,exporter);
- let outcomes=base["save_job_outcomes.py"];f="save_job_outcomes.py";
- outcomes=patch(f,"Current outcome schema",outcomes,"p196-mirrored-four-small-r1-original-job-outcomes-v1","p196-mirrored-incoming-modes-original-job-outcomes-v1",1);put(f,outcomes);
+ rp("Current R1 and original full1 four authorities",prep.match(/^AUTHORITIES=.*$/m)[0],"AUTHORITIES={"+JSON.stringify(facts.module)+": ("+[facts.source_packet_blob,facts.source_review_blob,facts.original_source_packet_blob,facts.original_full_source_review_blob].map(JSON.stringify).join(", ")+")}");
+ rp("Current R1 packet and review pair","==AUTHORITIES[row['module']],'Exact source/review authority differs'","==AUTHORITIES[row['module']][:2],'Exact source/review authority differs'");
+ const a=prep.indexOf("            require(review['status']=="),b=prep.indexOf("            for key in ('module','endpoints','audit_header','type_examples','audit_layout')",a);req(a>=0&&b>a,"Review guard span");
+ const guard=[
+ "            require(review['status']=='PASS_INDEPENDENT_SOURCE_DELTA_API_NATIVE_PENDING' and review['reviewer']=='/root/support_witness_lean' and review['source_author']=='/root/direct196_frontier','Exact independent R1 source delta review required')",
+ "            require(review['check_count']==232 and len(review['checks'])==232 and review['all_checks_pass'] is True and all(item['pass'] is True for item in review['checks']),'All current R1 source checks required')",
+ "            require(review['mathematical_finding_count']==9 and len(review['findings'])==9 and review['source_correction_requested'] is False,'Complete independent R1 findings required')",
+ "            require(all(review['execution'][key]==0 for key in ('lean','checker','old_native','new_native','host','provider_original_acquisitions','ref_actions')),'Source-only R1 review scope differs')",
+ "            require(review['module']==row['module'] and review['endpoints']==row['endpoints'] and review['packet']==pin(raw_packet),'Exact current R1 source authority differs')",
+ "            require(review['full_expanded_audit']==audit.decode(),'Unchanged whole full1 audit differs')",
+ "            original_packet_raw=payload[prefix+'original_source_packet.json']; original_review_raw=payload[prefix+'original_full_source_review.json']",
+ "            require((pin(original_packet_raw)['git_blob'],pin(original_review_raw)['git_blob'])==AUTHORITIES[row['module']][2:],'Exact original full1 authorities differ')",
+ "            original_packet=json.loads(original_packet_raw); original_review=json.loads(original_review_raw)",
+ "            require(original_review['status']=='PASS_SOURCE_API_NATIVE_PENDING' and original_review['reviewer']=='Root / Serotine129' and original_review['source_author']=='Direct196 frontier','Exact original independent Root full1 source review required')",
+ "            require(original_review['check_count']==187 and len(original_review['checks'])==187 and all(item['pass'] is True for item in original_review['checks']),'Complete original independent source checks required')",
+ "            require(original_review['semantic_check_count']==19 and len(original_review['semantic_findings'])==19,'Complete original independent semantic findings required')",
+ "            require(original_review['corrections']==[] and original_review['native_executions']==0 and original_review['proof_acceptance'] is False,'Original source-only review scope differs')",
+ "            require(original_review['module']==row['module'] and original_review['endpoints']==row['endpoints'] and original_review['packet']==pin(original_packet_raw),'Original full1 review packet differs')",
+ "            require(review['original_packet']==pin(original_packet_raw) and all(review['original_full_source_review'][key]==pin(original_review_raw)[key] for key in ('bytes','sha256','git_blob')),'R1 review chain differs')",
+ "            original_source=file_body(original_packet['files'][source_name]).encode(); original_audit=file_body(original_packet['files']['ImportedAudit.lean.txt']).encode()",
+ "            require(original_audit==audit and original_review['source']==pin(original_source) and original_review['audit']==pin(original_audit),'Original full source/audit binding differs')",
+ "            original_metadata=json.loads(file_body(original_packet['files']['ENDPOINTS.json']))",
+ "            for key in ('module','imports','endpoints','audit_header','type_examples','audit_layout'): require(metadata[key]==original_metadata[key],'R1 public type/import scope differs')",
+ "            require(metadata==json.loads(file_body(packet['files']['ENDPOINTS.json'])),'Current R1 full endpoint metadata differs')",""
+ ].join("\n");
+ rp("Actual R1 232+9 review plus unchanged original Root187+19 review",prep.slice(a,b),guard);
+ rp("Stage both original source authorities as provenance","('SOURCE_PACKET.json','ENDPOINTS.json','support_source_review.json')","('SOURCE_PACKET.json','ENDPOINTS.json','support_source_review.json','original_source_packet.json','original_full_source_review.json')");
+ put(f,prep);
+ let driver=base[facts.driver];f=facts.driver;
+ driver=patch(f,"Exact R1 source/delta plus original full1 authority map",driver,driver.match(/^SOURCE_AUTHORITIES =.*$/m)[0],"SOURCE_AUTHORITIES = "+JSON.stringify({[facts.module]:{packet_blob:facts.source_packet_blob,review_blob:facts.source_review_blob,original_packet_blob:facts.original_source_packet_blob,original_review_blob:facts.original_full_source_review_blob}}));put(f,driver);
  let model=base["reproduce_preparation.js"];f="reproduce_preparation.js";
- model=patch(f,"Current pure data model name",model,"reproduceR1FoundationPreparation","reproduceModesFoundationPreparation",1);
- model=patch(f,"Exact current three provenance files",model,'["SOURCE_PACKET.json","ENDPOINTS.json","support_source_review.json","original_full_source_review.json"]','["SOURCE_PACKET.json","ENDPOINTS.json","support_source_review.json"]',1);put(f,model);
- for(const path of Object.keys(base))if(path==="sources/"+oldShort+".lean.txt"||path==="audits/"+oldShort+".lean.txt"||path.startsWith("targets/"+oldShort+"/"))retire(path);
- for(const path of ["build_controls.js","AUTHOR_CHECKS.js","AUTHOR_CHECKS.json","reproduce_author_checks.js","REPRODUCTION.json","BASELINE_RETENTION.json","payload_manifest.json"])retire(path);
- put("sources/"+facts.short+".lean.txt",source);put("audits/"+facts.short+".lean.txt",audit);
- const target="targets/"+facts.short+"/";
+ model=patch(f,"Exact original review provenance in data model",model,'["SOURCE_PACKET.json","ENDPOINTS.json","support_source_review.json"]','["SOURCE_PACKET.json","ENDPOINTS.json","support_source_review.json","original_source_packet.json","original_full_source_review.json"]');put(f,model);
+ let workflow=base["workflow.template.yml"];f="workflow.template.yml";
+ workflow=patch(f,"Explicit R1 documentary workflow title",workflow,"name: Serotine91 Mirrored Four Nine Incoming Modes Full1","name: Serotine91 Mirrored Four Nine Incoming Modes R1 Full1");put(f,workflow);
+ put("sources/"+facts.short+".lean.txt",source);
  put(target+"SOURCE_PACKET.json",input.source_packet.raw);put(target+"ENDPOINTS.json",sf["ENDPOINTS.json"]);put(target+"support_source_review.json",input.source_review.raw);
- const sp=P(source),ap=P(audit);
- const origin={kind:"EXACT_IMMUTABLE_SOURCE_PACKET_WITH_INDEPENDENT_FULL1_REVIEW",packet_blob:input.source_packet.pin.git_blob,packet_bytes:input.source_packet.pin.bytes,packet_sha256:input.source_packet.pin.sha256,review_blob:input.source_review.pin.git_blob,review_bytes:input.source_review.pin.bytes,review_sha256:input.source_review.pin.sha256,source_blob:sp.git_blob,audit_blob:ap.git_blob,source_owner_commit:null};
- const row={module:facts.module,source_sha256:sp.sha256,source_bytes:sp.bytes,original_source_commit:null,source_origin:origin,imports:metadata.imports,endpoints:metadata.endpoints,audit_print_names:metadata.endpoints,audit_path:"audits/"+facts.short+".lean.txt",type_examples:metadata.type_examples,audit_header:metadata.audit_header,audit_layout:metadata.audit_layout,audit_bytes:ap.bytes,audit_sha256:ap.sha256};
- const spec={schema:facts.input_schema,status:oldSpec.status,expected_branch:facts.branch,modules:[row],dependencies:oldSpec.dependencies,source_origins:{[facts.module]:origin},toolchain:oldSpec.toolchain,checker_commit:oldSpec.checker_commit,runtime:oldSpec.runtime,scope:facts.scope};
+ put(target+"original_source_packet.json",base[target+"SOURCE_PACKET.json"]);put(target+"original_full_source_review.json",base[target+"support_source_review.json"]);
+ const sp=P(source),ap=P(audit),origin={kind:"EXACT_IMMUTABLE_R1_PACKET_WITH_INDEPENDENT_DELTA_AND_ORIGINAL_FULL1_REVIEW",packet_blob:input.source_packet.pin.git_blob,packet_bytes:input.source_packet.pin.bytes,packet_sha256:input.source_packet.pin.sha256,review_blob:input.source_review.pin.git_blob,review_bytes:input.source_review.pin.bytes,review_sha256:input.source_review.pin.sha256,original_packet_blob:facts.original_source_packet_blob,original_review_blob:facts.original_full_source_review_blob,source_blob:sp.git_blob,audit_blob:ap.git_blob,source_owner_commit:null};
+ const row={...oldSpec.modules[0],source_sha256:sp.sha256,source_bytes:sp.bytes,source_origin:origin};
+ const spec={...oldSpec,modules:[row],source_origins:{[facts.module]:origin}};
  put("input.json",save(spec));put("BUILD_FACTS.json",save(facts));
- put("history/D38_R1_ROOT_ACCEPTANCE.json",input.baseline_root_approval.raw);
- put("history/D38_R1_CONTROLLER_REVIEW.json",input.baseline_controller_review.raw);
- put("history/D38_R1_ACTUAL_PREPARED_CONTROL.json",input.baseline_original_control.raw);
- put("history/D38_R1_FOUNDATION_COPY_RECEIPT.json",input.baseline_foundation_receipt.raw);
- put("history/D38_R1_CONTROLLER_IDENTITY.json",save({proposal:input.baseline.pin,root_approval:input.baseline_root_approval.pin,controller_review:input.baseline_controller_review.pin,actual_original_control:input.baseline_original_control.pin,current_role:"Accepted control model only; its theorem is not an import or target of this new route"}));
- const derivation={schema:"p196-mirrored-incoming-modes-controller-derivation-v1",status:"EXACT_RECORDED_FOUNDATION_ONLY_FULL1_RETARGET",baseline:input.baseline.pin,baseline_root_acceptance:input.baseline_root_approval.pin,baseline_independent_controller_review:input.baseline_controller_review.pin,source_packet:input.source_packet.pin,source_review:input.source_review.pin,recipes,protected:{native_helper:P(base["successor_gate.py"]),runtime_hydrator:P(base["consumer_runtime_hydrate.py"]),source_policy:P(base["lean_source.py"]),foundation_origin:P(base["FOUNDATION_ORIGIN.json"])},execution:{host:0,python_ast:0,generated_python:0,lean:0,checker:0,old_native:0,provider_acquisition:0,ref_mutations:0}};
+ for(const key of ["build_controls.js","AUTHOR_CHECKS.js","AUTHOR_CHECKS.json","reproduce_author_checks.js","REPRODUCTION.json","BASELINE_RETENTION.json","verify_final_freeze.js","payload_manifest.json"])retire(key);
+ put("history/modes-original/INDEPENDENT_CONTROLLER_REVIEW.json",input.baseline_controller_review.raw);
+ put("history/modes-original/ACTUAL_PREPARED_CONTROL.json",input.baseline_actual_control.raw);
+ put("history/modes-original/ACTUAL_FOUNDATION_COPY_RECEIPT.json",input.baseline_actual_copy.raw);
+ for(const [path,record] of Object.entries(input.original_failure_files)){const relative=path.split("/51934994232_1/")[1];req(relative&&path.includes("/MirroredIncomingModes/51934994232_1/"),"Exact failure path");put("original-failure/"+relative,record.content);}
+ put("original-failure/COMPLETE_CARRIER.json",save(input.failure_locator));
+ const derivation={schema:"p196-modes-r1-controller-delta-v1",status:"EXACT_NARROW_SOURCE_REPAIR_AND_AUTHORITY_VALIDATION",baseline:input.baseline.pin,baseline_actual_control:input.baseline_actual_control.pin,baseline_independent_review:input.baseline_controller_review.pin,source_packet:input.source_packet.pin,source_delta_review:input.source_review.pin,original_full_source_review:P(base[target+"support_source_review.json"]),recipes,scope:facts.scope,source_native_status:"SOURCE_ONLY_PENDING_FIRST_R1_NATIVE",old_native:0,original_failure_files:Object.keys(input.original_failure_files).length,unchanged:{whole_native_helper:P(base["successor_gate.py"]),whole_runtime_hydrator:P(base["consumer_runtime_hydrate.py"]),source_policy:P(base["lean_source.py"]),foundation_origin:P(base["FOUNDATION_ORIGIN.json"]),full_audit:P(audit),console_exporter:P(base["export_console_evidence.py"]),job_outcomes:P(base["save_job_outcomes.py"])}};
  put("CONTROLLER_DERIVATION.json",save(derivation));
- put("README.md","# Mirrored Four Nine Incoming Modes — inactive full1 controller\n\nOne new module, one complete endpoint audit, three native stages. Only the exact accepted Foundation source/object/trace are copied, with zero old proof stages.\n\nThe current immutable source packet "+facts.source_packet_blob+" is bound to Root's independent full1 source review "+facts.source_review_blob+". Source, public types and audit remain byte-identical to those reviewed artifacts.\n\nThe control model is accepted d38 R1 proposal "+facts.baseline_controller_blob+". Its actual original prepared control matches the retained model byte-for-byte and is bound by Root approval "+facts.baseline_root_approval+". The d38 theorem is neither imported nor scheduled here. Every original baseline body, including original failure records, remains unchanged in current or historical payload paths.\n\nThe existing native engine, runtime artifact17786433755, hydration validation, 8GiB/1200s/thread1 limits, warningAsError, four-million-heartbeat source option, source policy and bounded failure exporter remain preserved. Current target identities, full1 counts and the exact current Root source-review schema are recorded as reversible changes.\n\nThis is an inactive proposal. Root owns final candidate binding, fresh branch guards, activation and sole original intake. Review and publication metadata must stay outside the strict payload directory. Source review is not native acceptance.\n");
- const retention=Object.entries(base).map(([path,raw])=>{const kept=files[path]===raw?path:history(path);check(files[kept]===raw,"Baseline body not preserved "+path);return{original_path:path,preserved_path:kept,...P(raw)};});
- put("BASELINE_RETENTION.json",save({schema:"p196-modes-baseline-retention-v1",baseline:input.baseline.pin,original_files:retention.length,entries:retention}));
- return{files,recipes,metadata,spec,source_pin:sp,audit_pin:ap,retention,derivation,workflow_template:workflow,preparation_model:model};
+ put("README.md","# Mirrored incoming modes R1 — inactive exact-source retry\n\nThe original target compiled once and failed with six concrete local-let alias diagnostics. It produced no accepted object, replay or imported audit. Complete 32-file original custody remains byte-identical under original-failure/, including the whole original log, exact compile log and explicit absent members. The original provider intake remains LOG1/archive0 CLOSED.\n\nThis retry changes only the reviewed source to packet "+facts.source_packet_blob+" and binds its actual Support 232+9 delta review "+facts.source_review_blob+" alongside the original Root187+19 complete source review. The five definitional change commands leave the 13 public arguments, whole public type, old private helpers and full1 audit unchanged. No performance or successful-compilation claim is made before its first original R1 run.\n\nOne new target, one full endpoint audit, three new stages; only the exact original accepted Foundation is copied. Original branch, directory, native driver loop, engine, run_stage, runtime, 8GiB/1200s/thread1 and warningAsError limits, full audit/axiom checks, exporter and failure handling remain intact. The only driver change is its exact source-authority map. The preparer adds exact delta and original full-review validation, and copies both original authority files as provenance. Workflow R1 title and manifest/control pins are documentary derivations.\n\nAll 126 baseline payload files remain exact at current or historical paths. Root owns fresh branch/head/no-run guards, candidate publication, activation and original receipt collection. Independent review and publication metadata must remain outside the strict payload directory.\n");
+ const retention=Object.entries(base).map(([path,raw])=>{const q=files[path]===raw?path:history(path);req(files[q]===raw,"Baseline retention "+path);return{original_path:path,preserved_path:q,...P(raw)};});
+ put("BASELINE_RETENTION.json",save({schema:"p196-modes-r1-baseline-retention-v1",baseline:input.baseline.pin,entries:retention,original_files:retention.length}));
+ return{files,spec,metadata,recipes,retention,derivation,source_pin:sp,audit_pin:ap,preparation_model:model,workflow_template:workflow};
 }

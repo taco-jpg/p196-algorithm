@@ -8,7 +8,7 @@ DIRECTORY='research/checkpoints/serotine91-mirrored-four-nine-incoming-modes-ver
 BRANCH='research/serotine91-mirrored-four-nine-incoming-modes-verify-20261224'
 FOUNDATION='P196.Foundations.LychrelDigitSums'
 MODULES=["P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineIncomingModes"]
-AUTHORITIES={"P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineIncomingModes": ("05cf7cb287a752ba134a84b113a0b6e4687b1524", "e05b62ec00d0594752491f575ea24a1c4228a4a0")}
+AUTHORITIES={"P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineIncomingModes": ("82d70305babaae9454b036b16a5d435fca950dac", "75388b4ab89c9fe716af05ece9cbfa5a9149f04e", "05cf7cb287a752ba134a84b113a0b6e4687b1524", "e05b62ec00d0594752491f575ea24a1c4228a4a0")}
 AUDIT_PRINT_NAMES=[["P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineIncomingModes.physical_mirrored_four_nine_incoming_modes"]]
 def require(ok,message):
     if not ok: raise ValueError(message)
@@ -70,7 +70,7 @@ def main():
         for index,row in enumerate(spec['modules']):
             short=row['module'].split('.')[-1]; prefix='targets/'+short+'/'
             raw_packet=payload[prefix+'SOURCE_PACKET.json']; raw_review=payload[prefix+'support_source_review.json']
-            require((pin(raw_packet)['git_blob'],pin(raw_review)['git_blob'])==AUTHORITIES[row['module']],'Exact source/review authority differs')
+            require((pin(raw_packet)['git_blob'],pin(raw_review)['git_blob'])==AUTHORITIES[row['module']][:2],'Exact source/review authority differs')
             packet=json.loads(raw_packet); review=json.loads(raw_review); metadata=json.loads(payload[prefix+'ENDPOINTS.json'])
             source=payload['sources/'+short+'.lean.txt']; audit=payload[row['audit_path']]
             source_name=short+'.lean.txt'
@@ -78,12 +78,26 @@ def main():
             for kind,raw in [('source',source),('audit',audit)]:
                 require(all(review[kind][k]==pin(raw)[k] for k in ('bytes','sha256','git_blob')),'Independent reviewed bytes differ')
                 require(row[kind+'_bytes']==len(raw) and row[kind+'_sha256']==pin(raw)['sha256'],'Current row identity differs')
-            require(review['status']=='PASS_SOURCE_API_NATIVE_PENDING' and review['reviewer']=='Root / Serotine129' and review['source_author']=='Direct196 frontier','Exact independent Root full1 source review required')
-            require(review['check_count']==187 and len(review['checks'])==187 and all(item['pass'] is True for item in review['checks']),'Complete independent source checks required')
-            require(review['semantic_check_count']==19 and len(review['semantic_findings'])==19,'Complete independent semantic findings required')
-            require(review['corrections']==[] and review['native_executions']==0 and review['proof_acceptance'] is False,'Source-only independent review scope differs')
-            require(review['module']==row['module'] and review['endpoints']==row['endpoints'] and review['packet']==pin(raw_packet),'Exact new source authority differs')
-            require(metadata==json.loads(file_body(packet['files']['ENDPOINTS.json'])),'Source packet full endpoint metadata differs')
+            require(review['status']=='PASS_INDEPENDENT_SOURCE_DELTA_API_NATIVE_PENDING' and review['reviewer']=='/root/support_witness_lean' and review['source_author']=='/root/direct196_frontier','Exact independent R1 source delta review required')
+            require(review['check_count']==232 and len(review['checks'])==232 and review['all_checks_pass'] is True and all(item['pass'] is True for item in review['checks']),'All current R1 source checks required')
+            require(review['mathematical_finding_count']==9 and len(review['findings'])==9 and review['source_correction_requested'] is False,'Complete independent R1 findings required')
+            require(all(review['execution'][key]==0 for key in ('lean','checker','old_native','new_native','host','provider_original_acquisitions','ref_actions')),'Source-only R1 review scope differs')
+            require(review['module']==row['module'] and review['endpoints']==row['endpoints'] and review['packet']==pin(raw_packet),'Exact current R1 source authority differs')
+            require(review['full_expanded_audit']==audit.decode(),'Unchanged whole full1 audit differs')
+            original_packet_raw=payload[prefix+'original_source_packet.json']; original_review_raw=payload[prefix+'original_full_source_review.json']
+            require((pin(original_packet_raw)['git_blob'],pin(original_review_raw)['git_blob'])==AUTHORITIES[row['module']][2:],'Exact original full1 authorities differ')
+            original_packet=json.loads(original_packet_raw); original_review=json.loads(original_review_raw)
+            require(original_review['status']=='PASS_SOURCE_API_NATIVE_PENDING' and original_review['reviewer']=='Root / Serotine129' and original_review['source_author']=='Direct196 frontier','Exact original independent Root full1 source review required')
+            require(original_review['check_count']==187 and len(original_review['checks'])==187 and all(item['pass'] is True for item in original_review['checks']),'Complete original independent source checks required')
+            require(original_review['semantic_check_count']==19 and len(original_review['semantic_findings'])==19,'Complete original independent semantic findings required')
+            require(original_review['corrections']==[] and original_review['native_executions']==0 and original_review['proof_acceptance'] is False,'Original source-only review scope differs')
+            require(original_review['module']==row['module'] and original_review['endpoints']==row['endpoints'] and original_review['packet']==pin(original_packet_raw),'Original full1 review packet differs')
+            require(review['original_packet']==pin(original_packet_raw) and all(review['original_full_source_review'][key]==pin(original_review_raw)[key] for key in ('bytes','sha256','git_blob')),'R1 review chain differs')
+            original_source=file_body(original_packet['files'][source_name]).encode(); original_audit=file_body(original_packet['files']['ImportedAudit.lean.txt']).encode()
+            require(original_audit==audit and original_review['source']==pin(original_source) and original_review['audit']==pin(original_audit),'Original full source/audit binding differs')
+            original_metadata=json.loads(file_body(original_packet['files']['ENDPOINTS.json']))
+            for key in ('module','imports','endpoints','audit_header','type_examples','audit_layout'): require(metadata[key]==original_metadata[key],'R1 public type/import scope differs')
+            require(metadata==json.loads(file_body(packet['files']['ENDPOINTS.json'])),'Current R1 full endpoint metadata differs')
             for key in ('module','endpoints','audit_header','type_examples','audit_layout'): require(row[key]==metadata[key],'Complete intended type metadata differs')
             require(len(row['endpoints'])==len(row['type_examples'])==1 and row['audit_layout']=='batched','The new target requires the complete full1 audit')
             require(audit.decode()==row['audit_header']+'\n'.join(row['type_examples'])+'\n'+''.join('#print axioms '+n+'\n' for n in row['audit_print_names']),'Expanded audit differs')
@@ -94,7 +108,7 @@ def main():
         for row in spec['modules']:
             short=row['module'].split('.')[-1]
             install(packet/('work/'+row['module'].replace('.','/')+'.lean'),payload['sources/'+short+'.lean.txt']); install(packet/row['audit_path'],payload[row['audit_path']])
-            for name in ('SOURCE_PACKET.json','ENDPOINTS.json','support_source_review.json'):
+            for name in ('SOURCE_PACKET.json','ENDPOINTS.json','support_source_review.json','original_source_packet.json','original_full_source_review.json'):
                 relative='targets/'+short+'/'+name; install(packet/'provenance'/relative,payload[relative])
         origin=json.loads(payload['FOUNDATION_ORIGIN.json'])
         require(origin['accepted_identity']==spec['dependencies'][FOUNDATION],'Foundation original identity differs')

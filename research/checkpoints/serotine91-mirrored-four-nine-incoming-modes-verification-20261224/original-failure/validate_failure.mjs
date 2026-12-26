@@ -1,0 +1,32 @@
+function validateModesOriginalFailure(D,P,sha) {
+ const checks=[],check=(n,v)=>{if(!v)throw Error(n);checks.push({name:n,passed:true});},base="r91-mirrored-four-nine-incoming-modes",module="P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineIncomingModes",prefix=base+"-run/modules/00-ElevenFiveFourMirroredFourNineIncomingModes";
+ const file=p=>D.files[p].text,json=p=>JSON.parse(file(p)),control=JSON.parse(P.expected_prepared_control.content);
+ check("Complete original allowlist31",D.footer.members.length===31&&Object.keys(D.files).length===24&&Object.keys(D.statuses).length===7);
+ const originalManifest=P.files["export_console_evidence.py"].content;
+ for(const m of D.footer.members)check("Exported member declared "+m.path,originalManifest.includes(m.path)||originalManifest.includes(m.path.replace(base,"r91-mirrored-four-nine-incoming-modes")));
+ check("Actual prepared control exact",file(base+"-prepare/packet/control.json")===P.expected_prepared_control.content);
+ const prep=json(base+"-prepare/preparation.json"),aggregate=json(base+"-run/result.json"),compile=json(prefix+"/evidence/compile.json"),reuse=json(prefix+"/evidence/dependency-reuse.json"),runtime=json(base+"-runtime-receipt.json"),job=json(base+"-job-outcomes.json");
+ check("Preparation candidate and run exact",prep.source_commit==="9d12472a5fce2c13ee4e9744da6363704b0b522b"&&prep.workflow_run==="51934994232");
+ check("Preparation has zero native or accepted rebuilds",prep.native_processes===0&&prep.dependency_compilations===0&&prep.dependency_replays===0&&prep.provider_proof_archives_downloaded===0);
+ check("Preparation control and manifest pins",prep.control_sha256===P.expected_prepared_control.sha256&&prep.payload_manifest_sha256===P.manifest.sha256);
+ check("Exact source staged and compiled",file(base+"-prepare/packet/work/"+module.replaceAll(".","/")+".lean")===P.files["sources/ElevenFiveFourMirroredFourNineIncomingModes.lean.txt"].content&&file(base+"-run/work/"+module.replaceAll(".","/")+".lean")===P.files["sources/ElevenFiveFourMirroredFourNineIncomingModes.lean.txt"].content);
+ check("Full intended audit saved unchanged",file(prefix+"/ImportedAudit.lean")===P.files["audits/ElevenFiveFourMirroredFourNineIncomingModes.lean.txt"].content);
+ check("Compile pins source and audit",compile.source_sha256===control.modules[0].source_sha256&&compile.audit_source_sha256===control.modules[0].audit_sha256);
+ check("Strict original memory CPU wall one thread",compile.limits.memory_bytes===8589934592&&compile.limits.cpu_seconds===1200&&compile.limits.wall_seconds===1200&&compile.LEAN_NUM_THREADS==="1");
+ check("Compiler warnings errors single-thread arguments",compile.command[1]==="-DwarningAsError=true"&&compile.command[2]==="-j1"&&compile.command[3]==="-o"&&compile.command.length===6);
+ check("Original compilation actually failed",compile.status==="FAIL"&&compile.exit_code===1&&compile.seconds===6.934224348000001);
+ check("Compile log exact",sha(file(prefix+"/evidence/compile.log"))===compile.log_sha256);
+ check("No replay or audit original outputs",["replay.json","replay.log","audit.json","audit.log"].every(n=>D.statuses[prefix+"/evidence/"+n]?.status==="ABSENT"));
+ check("No compiled object or trace",[".olean",".trace"].every(e=>D.statuses[base+"-run/work/"+module.replaceAll(".","/")+e]?.status==="ABSENT"));
+ check("Aggregate failure no accepted modules",aggregate.status==="FAILED"&&aggregate.accepted_modules.length===0&&aggregate.native_processes===1&&aggregate.failed_module===module);
+ check("Copied dependencies and no accepted native",JSON.stringify(reuse.original_dependencies)===JSON.stringify(control.dependencies)&&reuse.accepted_prior_targets.length===0&&reuse.dependency_compilations===0&&reuse.dependency_replays===0);
+ check("Dependency reuse receipt hash",sha(file(prefix+"/evidence/dependency-reuse.json"))===compile.dependency_reuse_sha256);
+ check("Unchanged original runtime identity",runtime.manifest_sha256===control.runtime.manifest_sha256&&runtime.export_receipt_sha256===control.runtime.export_receipt_sha256&&runtime.bundle_sha256==="0afe2758510887ad4ed57fbe0e38e7be76732d550f2a0fc3e4ec44f650d87f80");
+ check("No runtime native or rebuild",runtime.native_processes_launched===0&&runtime.runtime_builds===0&&runtime.proof_acceptance_credit===0&&runtime.p196_compilations===0&&runtime.p196_replays===0);
+ check("Historical runtime catalog failure preserved",runtime.source_workflow_catalogue_failure_preserved===true&&runtime.source_workflow_outcomes.outcomes.CATALOG_OUTCOME==="failure");
+ check("Actual workflow preparation and runtime succeeded but native failed",job.outcomes.PREPARE_OUTCOME==="success"&&job.outcomes.RUNTIME_OUTCOME==="success"&&job.outcomes.NATIVE_OUTCOME==="failure");
+ check("Recorder claims no acceptance",job.canonical_acceptance_claimed===false&&job.publisher_executed===false&&job.native_processes_launched_by_this_recorder===0);
+ const errors=[...file(prefix+"/evidence/compile.log").matchAll(/\.lean:(\d+):(\d+): error:/g)].map(m=>({line:Number(m[1]),column:Number(m[2])}));
+ check("Six precise original diagnostics",JSON.stringify(errors.map(x=>x.line))===JSON.stringify([473,475,477,481,502,527]));
+ return {schema:"p196-root-modes-original-failure-v1",status:"ORIGINAL_COMPILE_FAILED_NO_ACCEPTANCE",source_candidate:"9d12472a5fce2c13ee4e9744da6363704b0b522b",run:51934994232,job:160572408510,attempt:1,module,source: P.source_inventory[0].source,audit:P.source_inventory[0].audit,compile,diagnostics:errors,checks_passed:checks.length,decoder_checks:D.checks,checks,original_intake:{log:1,archive:0,status:"CLOSED"},accepted_group_count_unchanged:172,limitations:["Compiler-generated sorryAx is in rejected error output; no compiled object exists and no theorem is accepted.","The public statement and full audit remain the repair target; no mathematical claim is weakened."]};
+}

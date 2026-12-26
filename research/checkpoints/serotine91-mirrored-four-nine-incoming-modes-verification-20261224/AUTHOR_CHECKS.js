@@ -11,157 +11,89 @@ function gitBlob(a){return sha1([...utf8("blob "+a.length+"\0"),...a]);}
 
 
 
-function verifyModesController(input,draft,prepared,baselinePrepared) {
- const checks=[],P=s=>{const b=utf8(s);return{bytes:b.length,sha256:sha256(b),git_blob:gitBlob(b)}};
- function ck(name,condition,evidence){checks.push({name,passed:!!condition,...(evidence===undefined?{}:{evidence})});if(!condition)throw new Error(name);}
- function same(name,a,b){ck(name+" SHA256",a.sha256===b.sha256);ck(name+" bytes",a.bytes===b.bytes);if(a.git_blob&&b.git_blob)ck(name+" Git blob",a.git_blob===b.git_blob);}
- const body=x=>typeof x==="string"?x:x.content;
- const map=fs=>Array.isArray(fs)?Object.fromEntries(fs.map(f=>[f.path,body(f)])):Object.fromEntries(Object.entries(fs).map(([p,v])=>[p,body(v)]));
- const basePacket=JSON.parse(input.baseline.raw),base=map(basePacket.files),facts=input.facts,files=draft.files,sourcePacket=JSON.parse(input.source_packet.raw),sf=map(sourcePacket.files);
- for(const [key,rec]of Object.entries(input))if(rec&&typeof rec==="object"&&typeof rec.raw==="string"&&rec.pin)same("Immutable input "+key,P(rec.raw),rec.pin);
- ck("Exact baseline98 bodies",Object.keys(base).length===98);
- ck("Exact baseline independent review",input.baseline_controller_review.pin.git_blob===facts.baseline_controller_review);
- const priorReview=JSON.parse(input.baseline_controller_review.raw),approval=JSON.parse(input.baseline_root_approval.raw);
- ck("Prior independent controller PASS",priorReview.status==="PASS_INDEPENDENT_CONTROLLER_READY_FOR_ROOT_BINDING_NO_NATIVE");
- ck("Prior independent review names current R1 packet",(priorReview.packet.git_blob??priorReview.packet.blob)===input.baseline.pin.git_blob);
- ck("Genuine baseline Root full3 PASS",approval.status==="ORIGINAL_STRICT_COMPILE_SAME_OBJECT_REPLAY_FULL3_AUDIT_PASS");
- ck("Baseline Root approved current source",approval.source.sha256===JSON.parse(base["input.json"]).modules[0].source_sha256);
- ck("Baseline Root approved current controller review",approval.controller_review===input.baseline_controller_review.pin.git_blob);
- ck("Baseline model equals actual original prepared bytes",baselinePrepared.raw===input.baseline_original_control.raw);
- ck("Baseline original control binds approved actual module result",approval.module_result.control_sha256===baselinePrepared.pin.sha256);
- ck("Baseline Foundation receipt model equals actual original",baselinePrepared.foundationReceipt.raw===input.baseline_foundation_receipt.raw);
- ck("Current Foundation receipt remains byte-identical",prepared.foundationReceipt.raw===input.baseline_foundation_receipt.raw);
- const review=JSON.parse(input.source_review.raw);
- ck("Current full1 source authority",input.source_packet.pin.git_blob===facts.source_packet_blob&&input.source_review.pin.git_blob===facts.source_review_blob);
- ck("Current independent source status",review.status==="PASS_SOURCE_API_NATIVE_PENDING");
- ck("Current independent source roles",review.reviewer==="Root / Serotine129"&&review.source_author==="Direct196 frontier");
- ck("All187 prior source checks explicitly pass",review.check_count===187&&review.checks.length===187&&review.checks.every(x=>x.pass===true));
- ck("All19 semantic findings retained",review.semantic_check_count===19&&review.semantic_findings.length===19);
- ck("No correction or source-native acceptance asserted",review.corrections.length===0&&review.native_executions===0&&review.proof_acceptance===false);
- same("Full reviewed current packet",review.packet,input.source_packet.pin);
- const source=files["sources/"+facts.short+".lean.txt"],audit=files["audits/"+facts.short+".lean.txt"],meta=JSON.parse(files["targets/"+facts.short+"/ENDPOINTS.json"]);
- same("Current exact source",P(source),review.source);same("Current exact full audit",P(audit),review.audit);
- ck("Source packet body unchanged",source===sf[facts.short+".lean.txt"]);
- ck("Audit packet body unchanged",audit===sf["ImportedAudit.lean.txt"]);
- ck("Full metadata packet body unchanged",files["targets/"+facts.short+"/ENDPOINTS.json"]===sf["ENDPOINTS.json"]);
- ck("Exact module in metadata",meta.module===facts.module&&review.module===facts.module);
- ck("One full endpoint in metadata",meta.endpoints.length===1&&meta.type_examples.length===1&&JSON.stringify(meta.endpoints)===JSON.stringify(review.endpoints));
- const imports=Array.from(source.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm),x=>x[1]);
- ck("Literal Foundation-only import",JSON.stringify(imports)==='["P196.Foundations.LychrelDigitSums"]');
- ck("One literal full typed example",(audit.match(/^example\b/gm)||[]).length===1);
- ck("One literal complete axiom query",(audit.match(/^#print axioms\b/gm)||[]).length===1);
- ck("Batched audit exact reconstruction",audit===meta.audit_header+meta.type_examples.join("\n")+"\n"+meta.endpoints.map(n=>"#print axioms "+n+"\n").join(""));
- ck("Source and audit heartbeat ceilings retained",source.includes("set_option maxHeartbeats 4000000")&&audit.includes("set_option maxHeartbeats 4000000"));
- ck("Source and audit implicit/async options retained",source.includes("set_option autoImplicit false")&&source.includes("set_option Elab.async false")&&audit.includes("set_option autoImplicit false")&&audit.includes("set_option Elab.async false"));
- const oldSpec=JSON.parse(base["input.json"]),spec=JSON.parse(files["input.json"]),row=spec.modules[0];
- ck("One new exact current target",spec.modules.length===1&&row.module===facts.module);
- ck("Full1 scope and exact audit cardinality",row.endpoints.length===1&&row.type_examples.length===1&&spec.scope.new_endpoint_count===1);
- ck("Exactly three new native stages and zero old",spec.scope.new_native_processes===3&&spec.scope.old_native_processes===0);
- ck("Exact one-old/one-new closure2",spec.scope.old_module_count===1&&spec.scope.new_module_count===1&&spec.scope.project_import_closure_count===2);
- for(const key of ["status","dependencies","toolchain","checker_commit","runtime"])ck("Unchanged accepted input field "+key,JSON.stringify(spec[key])===JSON.stringify(oldSpec[key]));
- for(const key of ["module","imports","endpoints","type_examples","audit_header","audit_layout"])ck("Exact current row metadata "+key,JSON.stringify(row[key])===JSON.stringify(meta[key]));
- ck("Exact complete audit print names",JSON.stringify(row.audit_print_names)===JSON.stringify(row.endpoints));
- ck("Exact current source/audit row pins",row.source_sha256===P(source).sha256&&row.source_bytes===P(source).bytes&&row.audit_sha256===P(audit).sha256&&row.audit_bytes===P(audit).bytes);
- ck("Source authorities are immutable blobs, not invented commits",row.original_source_commit===null&&row.source_origin.source_owner_commit===null&&JSON.stringify(row.source_origin)===JSON.stringify(spec.source_origins[facts.module]));
- ck("Exact two authority keys",row.source_origin.packet_blob===facts.source_packet_blob&&row.source_origin.review_blob===facts.source_review_blob);
- ck("No pending placeholder in native control",!JSON.stringify(prepared.control).includes("PENDING"));
- ck("Current preparation stages15 files",Object.keys(prepared.files).length===15);
- ck("Current prepared control exact input arrays",JSON.stringify(prepared.control.modules)===JSON.stringify(spec.modules)&&JSON.stringify(prepared.control.dependencies)===JSON.stringify(spec.dependencies));
- ck("Current prepared control schema",prepared.control.schema===facts.control_schema);
- const staged=Object.keys(prepared.files);
- ck("Only new Modes source staged",staged.filter(x=>x.startsWith("work/")&&x.endsWith(".lean")).length===2&&staged.includes("work/"+facts.module.replaceAll(".","/")+".lean"));
- ck("No new object staged",!staged.includes("work/"+facts.module.replaceAll(".","/")+".olean"));
- ck("Only exact old Foundation object staged",JSON.stringify(staged.filter(x=>x.endsWith(".olean")))==='["work/P196/Foundations/LychrelDigitSums.olean"]');
- ck("Current exactly three source provenance bodies",staged.filter(x=>x.startsWith("provenance/targets/")).length===3);
- for(const path of ["successor_gate.py","consumer_runtime_hydrate.py","lean_source.py","FOUNDATION_ORIGIN.json","hash_utilities.js"])ck("Whole protected baseline file "+path,files[path]===base[path],P(files[path]));
- const retained=[];
- for(const item of draft.retention){ck("Baseline preserved path "+item.original_path,typeof files[item.preserved_path]==="string");ck("Baseline retained bytes "+item.original_path,files[item.preserved_path]===base[item.original_path]);same("Baseline retained pin "+item.original_path,P(files[item.preserved_path]),item);retained.push(item);}
- ck("Every98 baseline bodies retained",retained.length===98);
-
- const priorFacts=JSON.parse(base["BUILD_FACTS.json"]);
- const originalPath={ [facts.preparer]:priorFacts.preparer,[facts.driver]:priorFacts.driver };
- const recipeGroups=[...new Set(draft.recipes.map(x=>x.file))];
- for(const file of recipeGroups){
-  const rules=draft.recipes.filter(x=>x.file===file);let forward=base[originalPath[file]??file];
-  for(const [i,r]of rules.entries()){ck("Forward exact recipe count "+file+" "+i,forward.split(r.before).length-1===r.count);forward=forward.split(r.before).join(r.after);}
-  ck("Forward whole file "+file,forward===files[file]);
-  let inverse=files[file];
-  for(const [i,r]of [...rules].reverse().entries()){ck("Inverse exact recipe count "+file+" "+i,inverse.split(r.after).length-1===r.count);inverse=inverse.split(r.after).join(r.before);}
-  ck("Inverse whole baseline "+file,inverse===base[originalPath[file]??file]);
- }
- ck("All44 exact recorded recipes",draft.recipes.length===44);
- function topFunctions(s){const matches=[...s.matchAll(/^def ([A-Za-z0-9_]+)\(/gm)];return Object.fromEntries(matches.map((m,i)=>[m[1],s.slice(m.index,i+1<matches.length?matches[i+1].index:s.length)]));}
- const unchanged=[];
- for(const [before,after]of [[priorFacts.preparer,facts.preparer],[priorFacts.driver,facts.driver],["export_console_evidence.py","export_console_evidence.py"],["save_job_outcomes.py","save_job_outcomes.py"]]){
-  const left=topFunctions(base[before]),right=topFunctions(files[after]);
-  ck("Same declared function names "+after,JSON.stringify(Object.keys(left))===JSON.stringify(Object.keys(right)));
-  for(const [name,s]of Object.entries(left)){if(name!=="main"||s===right[name]){ck("Unchanged function "+after+"."+name,s===right[name]);unchanged.push({file:after,name,pin:P(s)});}}
- }
- ck("Seventeen inherited functions unchanged",unchanged.length===17);
- const driver=files[facts.driver],preparer=files[facts.preparer],exporter=files["export_console_evidence.py"],workflow=files["workflow.template.yml"],helper=files["successor_gate.py"];
- const nativeStart=driver.indexOf('            records.append(h.run_stage("compile",'),nativeEnd=driver.indexOf('            axioms =',nativeStart);
- ck("Native call block boundaries exist",nativeStart>=0&&nativeEnd>nativeStart);
- const native=driver.slice(nativeStart,nativeEnd);
- same("Exact accepted686-byte native block",P(native),basePacket.preserved_native.driver_compile_replay_audit_span);
- const helperFunctions=topFunctions(helper),runStage=helperFunctions.run_stage.trimEnd()+"\n";
- same("Exact accepted2118-byte stage helper",P(runStage),basePacket.preserved_native.run_stage_function);
- ck("Exactly three native call sites",(driver.match(/h\.run_stage\(/g)||[]).length===3);
- ck("Native checker uses same current module",native.includes('[checker, "-v", current]'));
- ck("Both compiler invocations retain strict warning/thread flags",(native.match(/"-DwarningAsError=true", "-j1"/g)||[]).length===2);
- ck("Same-object snapshot and audit parser preserved",driver.includes('h.require(digest(obj) == object_hash, "Target object changed between proof stages")')&&driver.includes('h.parse_axioms((module_output / "evidence/audit.log").read_text(), row["endpoints"])'));
- ck("Pre-existing new target object rejected",driver.includes('h.require(not obj.exists(), "New target object must be absent")'));
- ck("Full import closure exactly two",driver.includes('and len(closure) == 2, "Exact one-new/one-old reachable closure differs"'));
- ck("No old proof stages allowed",driver.includes('control["dependency_compilations"] == control["dependency_replays"] == 0'));
- ck("Actual hosted branch and original runtime validation retained",driver.includes('os.environ.get("GITHUB_REF_NAME") == BRANCH')&&driver.includes('h.validate_runtime(args, control)')&&driver.includes('Path("/workspace/scratch/ffba608bf883/native_runtime")'));
- ck("Exact current driver globals",driver.includes("COUNTS = [1]")&&driver.includes("MODULES = "+JSON.stringify([facts.module]))&&driver.includes('len(endpoints) == len(set(endpoints)) == 1'));
- ck("Full1 aggregate result only",driver.includes("ONE_MODULE_ONE_ENDPOINT_PASS")&&!driver.includes("ONE_MODULE_THREE_ENDPOINTS_PASS"));
-
- ck("Both current schemas guarded",preparer.includes("'"+facts.input_schema+"'")&&preparer.includes("'"+facts.manifest_schema+"'")&&driver.includes('"'+facts.control_schema+'"'));
- ck("Literal strict payload membership guard retained",preparer.includes("==set(manifest['files'])|{'payload_manifest.json'},'Payload membership differs'"));
- ck("Current exact independent full1 review schema required",preparer.includes("review['status']=='PASS_SOURCE_API_NATIVE_PENDING'")&&preparer.includes("review['check_count']==187")&&preparer.includes("review['semantic_check_count']==19"));
- ck("Current complete packet endpoint metadata guarded",preparer.includes("metadata==json.loads(file_body(packet['files']['ENDPOINTS.json']))"));
- ck("Full1 typed examples retained in preparer",preparer.includes("len(row['endpoints'])==len(row['type_examples'])==1"));
- ck("Preparer cannot execute native",preparer.includes("engine.NATIVE_PROCESSES==0")&&!/\bsubprocess\b|\bos\.system\b/.test(preparer));
- ck("Exact old Foundation identity",files["FOUNDATION_ORIGIN.json"]===base["FOUNDATION_ORIGIN.json"]);
- ck("Foundation proof archive never requested by preparer",!preparer.includes("/actions/artifacts/")&&preparer.includes("/git/blobs/"));
- ck("Immutable Git fetch redirect rejection preserved",preparer.includes("class NoRedirect")&&preparer.includes("Unexpected Git-blob redirect"));
- ck("Fixed original byte descriptor bounds preserved",preparer.includes("descriptor['bytes']<=32*1024*1024"));
- ck("Original31-entry exporter allowlist retained",(exporter.match(/^    \("r91-/gm)||[]).length===31);
- ck("No old Foundation body in exporter allowlist",!exporter.includes("LychrelDigitSums.olean")&&!exporter.includes("LychrelDigitSums.lean"));
- ck("Only current new object in exporter",exporter.includes(facts.short+".olean")&&!exporter.includes(JSON.parse(base["input.json"]).modules[0].module.split(".").pop()+".olean"));
- ck("Fixed original exporter limits retained",exporter.includes("MAX_TOTAL_RAW_BYTES = 24 * 1024 * 1024")&&exporter.includes("MAX_CONSOLE_BYTES = 36 * 1024 * 1024")&&exporter.includes("CHUNK_BYTES = 32768"));
- ck("Distinct exact evidence framing",exporter.includes('PREFIX = "P196_R91_MIRRORED_INCOMING_MODES_BYTES_V1"'));
- ck("Read-only exporter writes and calls no external programs",!/\bsubprocess\b|\burllib\b|\bos\.system\b/.test(exporter)&&exporter.includes("os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK"));
- ck("Dedicated new workflow branch/path",workflow.includes("branches: ["+facts.branch+"]")&&workflow.includes("'"+facts.directory+"/**'")&&workflow.includes("'"+facts.workflow_path+"'"));
- ck("Explicit bash pipeline error semantics retained",workflow.includes("defaults:\n  run:\n    shell: bash\n"));
- ck("Read-only repository/actions permissions retained",workflow.includes("permissions:\n  contents: read\n  actions: read\n")&&!workflow.includes("contents: write"));
- ck("Existing runtime artifact and destination retained",workflow.includes("actions/artifacts/17786433755/zip")&&workflow.includes("sudo mkdir -p /workspace/scratch/ffba608bf883")&&workflow.includes('sudo chown "$USER" /workspace/scratch/ffba608bf883'));
- ck("Unchanged original checkout and artifact actions",workflow.includes("actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683")&&workflow.includes("actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"));
- ck("Existing210-minute job timeout and no cancellation",workflow.includes("timeout-minutes: 210")&&workflow.includes("cancel-in-progress: false"));
- ck("Failure recorder/exporter/artifact always run",(workflow.match(/if: always\(\)/g)||[]).length===3);
- ck("No publisher or acceptance mutation in workflow",!/\bgit push\b|\bgh api\b|publisher\.py|git\/refs/.test(workflow));
- ck("Exactly original manifest/control placeholder counts",(workflow.match(/__PAYLOAD_MANIFEST_SHA256__/g)||[]).length===1&&(workflow.match(/__PREPARED_CONTROL_SHA256__/g)||[]).length===3);
- ck("Root metadata placement remains external",!Object.keys(files).some(p=>p==="INDEPENDENT_CONTROLLER_REVIEW.json"||p==="ROOT_BINDING.json"));
-
- const findings=[
-  "The proposal targets one new source module and one complete expanded endpoint; it declares no native acceptance.",
-  "Current source, audit and metadata are exact05cf bytes, bound to Root's complete187+19 source review.",
-  "The sole project dependency is the exact accepted Foundation; the accepted d38 theorem serves only as control-model provenance.",
-  "All98 baseline payload bodies remain exact, including prior failure artifacts.",
-  "The baseline data model reproduces the accepted original prepared control byte-for-byte and binds Root's actual module result.",
-  "The new15-file preparation preserves the actual Foundation copy receipt byte-for-byte.",
-  "All44 documented text transformations reconstruct forward and backward exactly.",
-  "Seventeen inherited top-level function spans remain byte-identical.",
-  "The whole29007-byte native helper and10813-byte runtime hydrator remain unchanged.",
-  "The actual686-byte native call block and2118-byte run_stage function remain unchanged.",
-  "The8GiB/1200s/thread1 limits, strict warnings, checker identity and runtime artifact remain under the unchanged accepted helper.",
-  "Full source and imported-audit identities are checked before the new proof stages; the literal endpoint type is retained.",
-  "Current full-source provenance is staged; obsolete revision-review semantics remain only as history.",
-  "Current closure is exactly the new module plus Foundation, with zero old compilation or replay.",
-  "The31-member exporter preserves partial failures and the new object while excluding old Foundation bodies.",
-  "The workflow retains explicit bash, read-only permissions, pinned actions and always-run evidence preservation.",
-  "The proposed primary parent is a genuine custody commit, not a source or review blob.",
-  "Root retains final candidate binding, activation, original provider acquisition and canonical acceptance."
- ];
- return {schema:"p196-mirrored-incoming-modes-author-control-checks-v1",status:"PASS_AUTHOR_DATA_ONLY_INACTIVE_CONTROLLER_INDEPENDENT_REVIEW_PENDING",controller_author:"verification_route",source_author:"Direct196 frontier",source_reviewer:"Root / Serotine129",scope:facts.scope,source_packet:input.source_packet.pin,source_review:input.source_review.pin,baseline:input.baseline.pin,baseline_root_approval:input.baseline_root_approval.pin,baseline_controller_review:input.baseline_controller_review.pin,source:P(source),audit:P(audit),endpoints:meta.endpoints,full_type_examples:meta.type_examples,prepared_control:prepared.pin,prepared_file_count:Object.keys(prepared.files).length,prepared_files:prepared.files,foundation_copy_receipt:prepared.foundationReceipt.pin,retained_baseline_count:retained.length,recipes:draft.recipes,unchanged_functions:unchanged,native_block:P(native),run_stage:P(runStage),checks_passed:checks.length,checks,findings_count:findings.length,findings,scope_limits:{independent_controller_review:false,lean_native:0,checker_native:0,old_native:0,host:0,python_ast:0,generated_python_execution:0,provider_original_acquisitions:0,ref_mutations:0,source_mathematics_reproved:false},author_harness_note:"The authority replacement was anchored to its full error-message context to keep inverse recipes unambiguous; emitted Python and prepared-control bytes were unchanged."};
+function verifyModesR1Controller(input,draft,prepared) {
+ const checks=[],findings=[],P=s=>{const b=utf8(s);return{bytes:b.length,sha256:sha256(b),git_blob:gitBlob(b)}},stable=v=>Array.isArray(v)?"["+v.map(stable).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v),eq=(a,b)=>stable(a)===stable(b);
+ const ok=(name,v,e)=>{checks.push({name,pass:v===true,...(e===undefined?{}:{evidence:e})});if(v!==true)throw Error(name)},body=v=>typeof v==="string"?v:v.content;
+ const facts=input.facts,basePacket=JSON.parse(input.baseline.raw),base=Object.fromEntries(Object.entries(basePacket.files).map(([p,v])=>[p,body(v)])),files=draft.files,oldSpec=JSON.parse(base["input.json"]),spec=draft.spec,row=spec.modules[0],short=facts.short,target="targets/"+short+"/";
+ const packet=JSON.parse(input.source_packet.raw),review=JSON.parse(input.source_review.raw),source=files["sources/"+short+".lean.txt"],audit=files["audits/"+short+".lean.txt"];
+ const oldPacket=JSON.parse(base[target+"SOURCE_PACKET.json"]),oldReview=JSON.parse(base[target+"support_source_review.json"]),oldSource=base["sources/"+short+".lean.txt"];
+ ok("exact immutable baseline",eq(P(input.baseline.raw),input.baseline.pin)&&input.baseline.pin.git_blob===facts.baseline_controller_blob);
+ ok("exact current R1 packet",eq(P(input.source_packet.raw),input.source_packet.pin)&&input.source_packet.pin.git_blob===facts.source_packet_blob);
+ ok("exact actual independent delta review",eq(P(input.source_review.raw),input.source_review.pin)&&input.source_review.pin.git_blob===facts.source_review_blob);
+ const br=JSON.parse(input.baseline_controller_review.raw);
+ ok("baseline independent1173+22",br.checks_passed===1173&&br.findings_count===22&&eq(br.packet,input.baseline.pin)&&br.correction_requests.length===0);
+ ok("current R1 exact source packet body",source===body(packet.files[short+".lean.txt"])&&eq(P(source),review.source));
+ ok("unchanged whole full1 audit",audit===body(packet.files["ImportedAudit.lean.txt"])&&audit===base["audits/"+short+".lean.txt"]&&eq(P(audit),review.audit));
+ ok("actual Support source delta scope",review.status==="PASS_INDEPENDENT_SOURCE_DELTA_API_NATIVE_PENDING"&&review.reviewer==="/root/support_witness_lean"&&review.source_author==="/root/direct196_frontier"&&review.source_correction_requested===false);
+ ok("all actual232 source checks",review.check_count===232&&review.checks.length===232&&review.all_checks_pass===true&&review.checks.every(c=>c.pass===true));
+ ok("all actual9 findings",review.mathematical_finding_count===9&&review.findings.length===9);
+ ok("source reviewer no native or original acquisition",["lean","checker","old_native","new_native","host","provider_original_acquisitions","ref_actions"].every(k=>review.execution[k]===0));
+ ok("original full1 review retained separately",eq(P(base[target+"SOURCE_PACKET.json"]),review.original_packet)&&["bytes","sha256","git_blob"].every(k=>P(base[target+"support_source_review.json"])[k]===review.original_full_source_review[k]));
+ ok("original full1 Root187+19 scope intact",oldReview.status==="PASS_SOURCE_API_NATIVE_PENDING"&&oldReview.check_count===187&&oldReview.checks.length===187&&oldReview.checks.every(c=>c.pass===true)&&oldReview.semantic_check_count===19&&oldReview.semantic_findings.length===19);
+ ok("original review exact original source/audit",eq(oldReview.source,P(oldSource))&&eq(oldReview.audit,P(audit)));
+ ok("same 13 public arguments and full public type",review.public_arguments.length===13&&source.includes(review.full_public_type)&&oldSource.includes(review.full_public_type));
+ ok("exact full expanded audit retained",review.full_expanded_audit===audit);
+ let rebuilt=oldSource;
+ for(const [i,r] of review.exact_reversible_edits.entries()){ok("source delta forward cardinality "+i,rebuilt.split(r.before).length-1===1);rebuilt=rebuilt.replace(r.before,r.after);}
+ ok("complete reviewed source delta",rebuilt===source);
+ for(const [i,r] of review.exact_reversible_edits.slice().reverse().entries()){ok("source delta inverse cardinality "+i,rebuilt.split(r.after).length-1===1);rebuilt=rebuilt.replace(r.after,r.before);}
+ ok("exact source inverse to original failed body",rebuilt===oldSource);
+ ok("five added definitional change commands only",source.match(/^    change /gm).length-(oldSource.match(/^    change /gm)||[]).length===5&&P(source).bytes-P(oldSource).bytes===177);
+ const publicMarker="theorem physical_mirrored_four_nine_incoming_modes";
+ ok("whole private proof prefix unchanged",source.slice(0,source.indexOf(publicMarker))===oldSource.slice(0,oldSource.indexOf(publicMarker)));
+ const oldMeta=JSON.parse(body(oldPacket.files["ENDPOINTS.json"]));
+ for(const key of ["module","imports","endpoints","audit_header","type_examples","audit_layout"])ok("unchanged full metadata "+key,eq(draft.metadata[key],oldMeta[key]));
+ ok("all input rows except exact source identity unchanged",eq(Object.fromEntries(Object.entries(row).filter(([k])=>!["source_sha256","source_bytes","source_origin"].includes(k))),Object.fromEntries(Object.entries(oldSpec.modules[0]).filter(([k])=>!["source_sha256","source_bytes","source_origin"].includes(k)))));
+ for(const key of Object.keys(oldSpec).filter(k=>!["modules","source_origins"].includes(k)))ok("unchanged input "+key,eq(spec[key],oldSpec[key]));
+ ok("complete literal full1 audit renderer",row.audit_header+row.type_examples.join("\n")+"\n"+row.audit_print_names.map(n=>"#print axioms "+n+"\n").join("")===audit);
+ ok("only Foundation old1 and new1/full1/native3",Object.keys(spec.dependencies).length===1&&Object.keys(spec.dependencies)[0]==="P196.Foundations.LychrelDigitSums"&&spec.modules.length===1&&row.endpoints.length===1&&facts.scope.new_native_processes===3&&facts.scope.old_native_processes===0);
+ ok("original and current source authority tuple",row.source_origin.packet_blob===facts.source_packet_blob&&row.source_origin.review_blob===facts.source_review_blob&&row.source_origin.original_packet_blob===facts.original_source_packet_blob&&row.source_origin.original_review_blob===facts.original_full_source_review_blob);
+ ok("every126 baseline body retained",draft.retention.length===126);
+ for(const r of draft.retention)ok("unchanged baseline body "+r.original_path,files[r.preserved_path]===base[r.original_path]&&eq(P(files[r.preserved_path]),{bytes:r.bytes,sha256:r.sha256,git_blob:r.git_blob}));
+ ok("all32 original failure files retained",Object.keys(input.original_failure_files).length===32);
+ for(const [path,record] of Object.entries(input.original_failure_files)){const rel=path.split("/51934994232_1/")[1];ok("exact original failure body "+rel,files["original-failure/"+rel]===record.content&&eq(P(record.content),{bytes:record.bytes,sha256:record.sha256,git_blob:record.git_blob}));}
+ const fail=JSON.parse(files["original-failure/FAILURE.json"]),manifest=JSON.parse(files["original-failure/CUSTODY_MANIFEST.json"]),comp=files["original-failure/original/r91-mirrored-four-nine-incoming-modes-run/modules/00-"+short+"/evidence/compile.log"];
+ ok("actual prior failure candidate/run/job",fail.source_candidate===facts.expected_original_failed_candidate&&fail.run===51934994232&&fail.job===160572408510&&fail.attempt===1);
+ ok("actual original one failed compile preserved",fail.compile.status==="FAIL"&&fail.compile.exit_code===1&&fail.compile.seconds===6.934224348000001&&fail.compile.source_sha256===P(oldSource).sha256);
+ ok("six exact actual diagnostics and full compile bytes",fail.diagnostics.length===6&&P(comp).sha256===fail.compile.log_sha256&&comp===review.original_failure.compile_log);
+ ok("failed original sorryAx remains failure only",comp.includes("sorryAx")&&fail.status==="ORIGINAL_COMPILE_FAILED_NO_ACCEPTANCE"&&review.original_failure.accepted===0&&review.original_failure.object_created===false);
+ ok("closed original provider budget preserved",fail.original_intake.log===1&&fail.original_intake.archive===0&&fail.original_intake.status==="CLOSED");
+ ok("explicit absent original objects and later receipts preserved",manifest.explicit_absent_members===7&&Object.keys(JSON.parse(files["original-failure/ORIGINAL_ABSENT_MEMBERS.json"])).length===7&&Object.values(JSON.parse(files["original-failure/ORIGINAL_ABSENT_MEMBERS.json"])).every(x=>x.status==="ABSENT")&&Object.keys(JSON.parse(files["original-failure/ORIGINAL_ABSENT_MEMBERS.json"])).some(x=>x.endsWith(".olean")));
+ for(const [file,expected] of Object.entries(manifest.files))ok("custody manifest exact member "+file,files["original-failure/"+file]!==undefined&&["bytes","sha256","git_blob"].every(k=>P(files["original-failure/"+file])[k]===expected[k]));
+ ok("real custody commit only in ancestry",input.failure_locator.commit===facts.proposed_primary_parent&&input.failure_locator.commit==="9f8b3aca7d6df4d891a21aeb94f729a81fb58117"&&input.failure_locator.files.length===32);
+ const baselineModel=new Function(input.hash_code+"\n"+base["reproduce_preparation.js"]+";return reproduceModesFoundationPreparation;")()(base,oldSpec,facts.driver,facts.control_schema);
+ ok("actual original prepared control matches reviewed baseline",baselineModel.raw===input.baseline_actual_control.raw);
+ ok("actual original Foundation copy receipt exact",baselineModel.foundationReceipt.raw===input.baseline_actual_copy.raw&&prepared.foundationReceipt.raw===input.baseline_actual_copy.raw);
+ for(const file of [...new Set(draft.recipes.map(r=>r.file))]){let s=base[file];for(const r of draft.recipes.filter(r=>r.file===file)){ok("forward recipe count "+r.label,s.split(r.before).length-1===r.count);s=s.split(r.before).join(r.after);}ok("complete forward file "+file,s===files[file]);for(const r of draft.recipes.filter(r=>r.file===file).slice().reverse()){ok("inverse recipe count "+r.label,s.split(r.after).length-1===r.count);s=s.split(r.after).join(r.before);}ok("complete inverse file "+file,s===base[file]);}
+ ok("exactly seven recorded controller recipes",draft.recipes.length===7);
+ for(const file of ["successor_gate.py","consumer_runtime_hydrate.py","lean_source.py","FOUNDATION_ORIGIN.json","export_console_evidence.py","save_job_outcomes.py"])ok("whole protected body "+file,files[file]===base[file]);
+ function functions(s){const starts=[...s.matchAll(/^def ([A-Za-z_]\w*)\(/gm)],out={};for(let i=0;i<starts.length;i++){const end=i+1<starts.length?starts[i+1].index:s.indexOf("\nif __name__",starts[i].index);out[starts[i][1]]=s.slice(starts[i].index,end<0?s.length:end).trimEnd()+"\n"}return out;}
+ const preserved=[];for(const file of [facts.preparer,facts.driver]){const x=functions(files[file]),y=functions(base[file]);for(const [name,raw] of Object.entries(y))if(file!==facts.preparer||name!=="main"){ok("unchanged function "+file+" "+name,x[name]===raw);preserved.push({file,name,pin:P(raw)});}}
+ const engine=functions(files["successor_gate.py"]),driver=files[facts.driver],native=driver.slice(driver.indexOf('            records.append(h.run_stage("compile"'),driver.indexOf("            axioms ="));
+ ok("unchanged exact686 native call block",P(native).bytes===686&&P(native).sha256==="dec056f01ee384b23b9482d99a0e701c1c9c555867c828ece36b3295f09798e5");
+ ok("unchanged exact2118 run_stage",P(engine.run_stage).bytes===2118&&P(engine.run_stage).sha256==="a2473362d6099c0639a54fb064897496d54adc9ef6213648df9156270751dcb2");
+ ok("whole native engine limits policy unchanged",P(files["successor_gate.py"]).sha256==="a886eb2ec4935460c3bef58971f466972548f29e098674d35d2570b0a880b7c6");
+ ok("new current object remains absent",!Object.keys(prepared.files).some(p=>p.endsWith(short+".olean"))&&Object.keys(prepared.files).filter(p=>p.endsWith(".olean")).length===1);
+ ok("only new original authority provenance added to17 prepared files",Object.keys(prepared.files).length===17&&Object.keys(prepared.files).filter(x=>!Object.hasOwn(baselineModel.files,x)).sort().join("|")===["provenance/"+target+"original_full_source_review.json","provenance/"+target+"original_source_packet.json"].sort().join("|"));
+ ok("current ready control contains no pending strings",!JSON.stringify(prepared.control).includes("PENDING"));
+ ok("same branch and directory require Root fresh expected-head activation",facts.branch===JSON.parse(base["BUILD_FACTS.json"]).branch&&facts.directory===JSON.parse(base["BUILD_FACTS.json"]).directory);
+ ok("unchanged installed workflow except title and derived pins",files["workflow.template.yml"].replace("Modes R1 Full1","Modes Full1")===base["workflow.template.yml"]);
+ const prep=files[facts.preparer];
+ for(const fragment of ["review['check_count']==232","original_review['check_count']==187","original_review['semantic_check_count']==19","review['mathematical_finding_count']==9","original_audit==audit","review['full_expanded_audit']==audit.decode()","Exact source/review authority differs","Payload membership differs","Exact prepared control differs"])ok("retained concrete preparer guard "+fragment,prep.includes(fragment));
+ findings.push(
+ "The retry is bound to the exact actual failed Modes source and six original local-let diagnostics; it is not a new theorem or an accepted-target rerun.",
+ "The only source change is the independently reviewed five definitional alias commands in three reversible blocks; the entire public type, 13 arguments, old private helpers and full1 audit remain unchanged.",
+ "Current Support232+9 delta authority and original Root187+19 full1 authority are both pinned and validated; neither is relabeled as native acceptance.",
+ "All126 baseline bodies and all32 existing original failure custody files are retained byte-identically.",
+ "Original LOG1/archive0 acquisition remains closed; all current custody transfer reads existing immutable Git bodies, not original provider endpoints.",
+ "Only one exact accepted Foundation object/source/trace is copied; no accepted module is compiled or replayed.",
+ "Driver main, native686, whole successor29007, run_stage2118, runtime, source policy and exporter are unchanged.",
+ "Seven complete forward/inverse recipes cover one source-authority map, preparer review/provenance changes, pure preparation model and workflow documentary title.",
+ "Prepared control is a pure data-only preview with17 exact staged file descriptors; current target has no object.",
+ "Same original branch and actual failed custody parent require Root's fresh expected-head/no-run guards before the first R1 execution.",
+ "Exact original failure output including sorryAx stays failed evidence and supplies no theorem acceptance."
+ );
+ return{schema:"p196-modes-r1-controller-author-checks-v1",status:"PASS_NARROW_SOURCE_RETRY_STATIC_BINDINGS_NO_NATIVE",author:"/root/verification_route",scope:facts.scope,source_packet:input.source_packet.pin,source_delta_review:input.source_review.pin,original_full_source_review:P(base[target+"support_source_review.json"]),source:P(source),audit:P(audit),baseline:input.baseline.pin,baseline_actual_control:input.baseline_actual_control.pin,baseline_original_copy:input.baseline_actual_copy.pin,
+ prepared_control:prepared.pin,prepared_files:prepared.files,foundation_copy_receipt:prepared.foundationReceipt.pin,retained_baseline_files:draft.retention.length,original_failure_files:Object.keys(input.original_failure_files).length,
+ recipes:draft.recipes.length,preserved_functions:preserved,native_stage_block:P(native),run_stage:P(engine.run_stage),check_count:checks.length,checks,findings_count:findings.length,findings,correction_requests:[],execution:{javascript_data_validation:true,host:0,python:0,generated_controller:0,lean:0,checker:0,old_native:0,provider_original:0,ref_mutations:0},limitations:["No successful R1 native compilation, replay or audit is claimed.","Old Foundation binary bodies were not reacquired by this controller author.","Independent controller review and Root candidate binding/activation remain outstanding."]};
 }

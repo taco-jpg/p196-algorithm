@@ -8,7 +8,7 @@ DIRECTORY='research/checkpoints/serotine91-mirrored-seventeen-nine-incoming-veri
 BRANCH='research/serotine91-mirrored-seventeen-nine-incoming-verify-20261224'
 FOUNDATION='P196.Foundations.LychrelDigitSums'
 MODULES=["P196.Direct196Nongrowth.ElevenFiveFourMirroredSeventeenNineIncoming"]
-AUTHORITIES={"P196.Direct196Nongrowth.ElevenFiveFourMirroredSeventeenNineIncoming": ("7ac333aebbff616dfea0911360ac7abb58027f00", "32102c161a6b7ba73e30409a1ff00097ecf84257")}
+AUTHORITIES={"P196.Direct196Nongrowth.ElevenFiveFourMirroredSeventeenNineIncoming": ("2eccd41c8d283026e1e178e7df7234489f23df69", "707b59d016c8945aeaca66fa96cb15b68009a7e2")}
 AUDIT_PRINT_NAMES=[["P196.Direct196Nongrowth.ElevenFiveFourMirroredSeventeenNineIncoming.physical_mirrored_seventeen_nine_incoming"]]
 def require(ok,message):
     if not ok: raise ValueError(message)
@@ -78,15 +78,34 @@ def main():
             for kind,raw in [('source',source),('audit',audit)]:
                 require(all(review[kind][k]==pin(raw)[k] for k in ('bytes','sha256','git_blob')),'Independent reviewed bytes differ')
                 require(row[kind+'_bytes']==len(raw) and row[kind+'_sha256']==pin(raw)['sha256'],'Current row identity differs')
-            require(review['status']=='PASS_INDEPENDENT_SOURCE_API_REVIEW_CURRENT_R1_NATIVE_PENDING' and review['reviewer']=='/root/support_witness_lean' and review['source_author']=='/root','Exact independent full1 source review required')
-            require(review['check_count']==210 and len(review['checks'])==210 and review['all_checks_pass'] is True and all(item['pass'] is True for item in review['checks']),'Complete independent source checks required')
-            require(review['mathematical_finding_count']==17 and len(review['findings'])==17,'Complete independent mathematical findings required')
-            require(review['source_correction_requested'] is False and all(review['execution'][key]==0 for key in ('lean_invocations','checker_invocations','old_native_invocations','new_native_invocations','provider_original_acquisitions','ref_mutations')),'Source-only independent review scope differs')
-            require(review['module']==row['module'] and review['endpoints']==row['endpoints'] and review['packet']==pin(raw_packet),'Exact new source authority differs')
-            require(review['full_audit']==audit.decode() and metadata['type_examples']==[review['full_expanded_example']],'Exact literal full audit and independently reviewed expanded example differ')
+            original_packet_raw=file_body(packet['files']['context/ORIGINAL_SOURCE_PACKET.json']).encode()
+            original_review_raw=payload[prefix+'original_full_source_review.json']
+            require(original_review_raw==file_body(packet['files']['context/ORIGINAL_FULL_SOURCE_REVIEW.json']).encode(),'Original full source review bytes differ')
+            require(pin(original_packet_raw)['git_blob']=='7ac333aebbff616dfea0911360ac7abb58027f00' and pin(original_review_raw)['git_blob']=='32102c161a6b7ba73e30409a1ff00097ecf84257','Exact original full source authorities required')
+            original_packet=json.loads(original_packet_raw); original_review=json.loads(original_review_raw)
+            original_source=file_body(original_packet['files'][source_name]).encode()
+            require(file_body(original_packet['files']['ImportedAudit.lean.txt']).encode()==audit,'Original complete full1 audit changed')
+            require(original_review['status']=='PASS_INDEPENDENT_SOURCE_API_REVIEW_CURRENT_R1_NATIVE_PENDING' and original_review['reviewer']=='/root/support_witness_lean' and original_review['source_author']=='/root','Original independent full1 source review required')
+            require(original_review['check_count']==210 and len(original_review['checks'])==210 and original_review['all_checks_pass'] is True and all(item['pass'] is True for item in original_review['checks']),'Original complete source checks required')
+            require(original_review['mathematical_finding_count']==17 and len(original_review['findings'])==17 and original_review['source_correction_requested'] is False,'Original mathematical findings differ')
+            require(original_review['module']==row['module'] and original_review['endpoints']==row['endpoints'] and original_review['packet']==pin(original_packet_raw),'Original source/API authority differs')
+            require(original_review['source']==pin(original_source) and original_review['audit']==pin(audit),'Original reviewed source/audit identities differ')
+            require(all(original_review['execution'][key]==0 for key in ('lean_invocations','checker_invocations','old_native_invocations','new_native_invocations','provider_original_acquisitions','ref_mutations')),'Original source-only review scope differs')
+            require(review['status']=='PASS_INDEPENDENT_EXACT_SOURCE_DELTA_API_REVIEW_NATIVE_PENDING' and review['reviewer']=='/root/support_witness_lean' and review['source_author']=='/root','Exact current independent R2 delta review required')
+            require(review['check_count']==74 and len(review['checks'])==74 and review['all_checks_pass'] is True and all(item['pass'] is True for item in review['checks']),'Complete current delta checks required')
+            require(review['finding_count']==8 and len(review['findings'])==8,'Complete current delta findings required')
+            require(all(review['execution'][key]==0 for key in ('lean_invocations','checker_invocations','old_native_invocations','new_native_invocations','provider_original_acquisitions','ref_mutations')),'Current source-only review scope differs')
+            require(review['module']==row['module'] and review['endpoints']==row['endpoints'] and review['packet']==pin(raw_packet),'Exact current source authority differs')
+            require(all(review['original_full_source_review'][key]==pin(original_review_raw)[key] for key in ('bytes','sha256','git_blob')) and review['original_full_source_review']['packet']==pin(original_packet_raw),'Current delta does not bind the original full source review')
+            require(review['original_full_source_review']['source']==pin(original_source) and review['original_full_source_review']['audit']==pin(audit),'Current delta original byte identities differ')
+            inserted='  all_goals unfold MirroredSeventeenRows\n'
+            require(source.decode().count(inserted)==1 and source.decode().replace(inserted,'',1)==original_source.decode(),'Exact sole unfolding insertion required')
+            require(review['delta']['inserted_line']==inserted and review['delta']['added_bytes']==41 and review['delta']['occurrences']==1,'Reviewed unfolding delta differs')
+            require(all(review['delta'][key] is False for key in ('public_statement_changed','public_proof_changed','full_audit_changed')),'Public endpoint or audit changed')
+            require(review['full_audit']==original_review['full_audit']==audit.decode() and metadata['type_examples']==[review['full_expanded_example']]==[original_review['full_expanded_example']],'Exact unchanged full audit and expanded example differ')
             require(metadata['schema']=='p196-complete-literal-full1-source-review-derived-metadata-v1' and metadata['imports']==['P196.Foundations.LychrelDigitSums'],'Exact derived full1 metadata scope differs')
             require(metadata['source']==pin(source) and metadata['audit']==pin(audit),'Derived metadata byte identities differ')
-            require(metadata['metadata_origin']==dict(kind='EXACT_UNCHANGED_AUDIT_AND_INDEPENDENT_REVIEW',source_packet=pin(raw_packet),independent_source_review=pin(raw_review),full_example_field='full_expanded_example',full_audit_field='full_audit'),'Exact derived metadata authority differs')
+            require(metadata['metadata_origin']==dict(kind='EXACT_UNCHANGED_FULL1_AUDIT_ORIGINAL_REVIEW_AND_R2_DELTA',source_packet=pin(raw_packet),independent_source_review=pin(raw_review),original_source_packet=pin(original_packet_raw),original_full_source_review=pin(original_review_raw),full_example_field='full_expanded_example',full_audit_field='full_audit'),'Exact derived R2 metadata authorities differ')
             for key in ('module','endpoints','audit_header','type_examples','audit_layout'): require(row[key]==metadata[key],'Complete intended type metadata differs')
             require(len(row['endpoints'])==len(row['type_examples'])==1 and row['audit_layout']=='batched','The new target requires the complete full1 audit')
             require(audit.decode()==row['audit_header']+'\n'.join(row['type_examples'])+'\n'+''.join('#print axioms '+n+'\n' for n in row['audit_print_names']),'Expanded audit differs')
@@ -97,7 +116,7 @@ def main():
         for row in spec['modules']:
             short=row['module'].split('.')[-1]
             install(packet/('work/'+row['module'].replace('.','/')+'.lean'),payload['sources/'+short+'.lean.txt']); install(packet/row['audit_path'],payload[row['audit_path']])
-            for name in ('SOURCE_PACKET.json','ENDPOINTS.json','support_source_review.json'):
+            for name in ('SOURCE_PACKET.json','ENDPOINTS.json','support_source_review.json','original_full_source_review.json'):
                 relative='targets/'+short+'/'+name; install(packet/'provenance'/relative,payload[relative])
         origin=json.loads(payload['FOUNDATION_ORIGIN.json'])
         require(origin['accepted_identity']==spec['dependencies'][FOUNDATION],'Foundation original identity differs')
