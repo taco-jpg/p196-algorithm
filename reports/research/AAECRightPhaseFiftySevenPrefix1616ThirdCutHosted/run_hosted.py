@@ -21,7 +21,7 @@ MEMORY = 8 * 1024**3
 SECONDS = 1200
 FLOOR = 180 * 1024**2
 CHECKER_COMMIT = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
-MODULES = ["P196.UniformCapGluing.RightPhaseFiftySevenPrefix1616ThirdCut"]
+MODULES = ["P196.UniformCapGluing.RightPhaseSixtyPair21Cut","P196.UniformCapGluing.RightPhaseFiftySevenPrefix1616ThirdCut"]
 PROJECT = "UniformCapRightPhaseFiftySevenPrefix1616ThirdCut"
 BRANCH = "research/aaec-right-phase-fifty-seven-prefix1616-third-cut-native-01"
 
@@ -363,7 +363,7 @@ def verify(m):
         "canonical_pass": report.get("status") == "passed" and not report.get("errors"),
         "changed_mode": report.get("mode") == "changed" and report.get("base") == m["baseline_commit"],
         "exact_input_head": report.get("source_commit") == os.environ["GITHUB_SHA"],
-        "one_selected_module": report.get("requested_build_modules") == sorted(MODULES),
+        "exact_selected_modules": report.get("requested_build_modules") == sorted(MODULES),
         "one_selected_project": report.get("requested_audit_projects") == [PROJECT],
         "exact_new_sources": set(m["source_sha256"]) == set(MODULES) and all(
             report.get("source_modules_sha256", {}).get(module) == m["source_sha256"][module]
