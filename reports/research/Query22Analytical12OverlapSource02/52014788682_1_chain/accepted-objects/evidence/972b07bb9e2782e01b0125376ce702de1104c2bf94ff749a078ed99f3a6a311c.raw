@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22NinthOverlapTailProfile
+#print axioms UniformSixRelaxationProbe.Query22NinthOverlapTailProfile.ninth_overlap_tail_profile_core
+#print axioms UniformSixRelaxationProbe.Query22NinthOverlapTailProfile.ninth_overlap_tail_profile

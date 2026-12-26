@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22NinthOverlapSeamRigidity
+#print axioms UniformSixRelaxationProbe.Query22NinthOverlapSeamRigidity.ninth_overlap_seam_rigidity_core
+#print axioms UniformSixRelaxationProbe.Query22NinthOverlapSeamRigidity.ninth_overlap_seam_rigidity
