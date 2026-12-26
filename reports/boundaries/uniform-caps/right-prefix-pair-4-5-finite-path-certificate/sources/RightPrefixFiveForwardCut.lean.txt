@@ -1,0 +1,73 @@
+import P196.UniformCapGluing.RightPrefixFiveForwardInitial
+import P196.UniformCapGluing.RightPrefixFiveForwardStep000
+import P196.UniformCapGluing.RightPrefixFiveForwardStep001
+import P196.UniformCapGluing.RightPrefixFiveForwardStep002
+import P196.UniformCapGluing.RightPrefixFiveForwardStep003
+import P196.UniformCapGluing.RightPrefixFiveForwardStep004
+import P196.UniformCapGluing.RightPrefixFiveForwardStep005
+import P196.UniformCapGluing.RightPrefixFiveForwardStep006
+import P196.UniformCapGluing.RightPrefixFiveForwardStep007
+
+namespace N76RightPrefixFiveForward.Certificates
+open N76RightPrefixFiveForward N76RightPrefixWindow
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+def phaseHigh (t : Nat) : Bool := decide (t%2=0)
+def phaseMoving (t : Nat) : Bool := decide (t=7)
+def phaseValue (t : Nat) : Nat := [2,4,8,16,14,10].getD (t%6) 0
+def envelopes : Nat → List Nat
+  | 0 => Data.envelope000
+  | 1 => Data.envelope001
+  | 2 => Data.envelope002
+  | 3 => Data.envelope003
+  | 4 => Data.envelope004
+  | 5 => Data.envelope005
+  | 6 => Data.envelope006
+  | 7 => Data.envelope007
+  | 8 => Data.envelope008
+  | _ => []
+def sources : Nat → List (List Nat)
+  | 0 => Data.source000
+  | 1 => Data.source001
+  | 2 => Data.source002
+  | 3 => Data.source003
+  | 4 => Data.source004
+  | 5 => Data.source005
+  | 6 => Data.source006
+  | 7 => Data.source007
+  | 8 => Data.source008
+  | _ => []
+
+theorem all_forward_checks (t : Nat) (ht : t<8) :
+    forwardCheck (phaseHigh t) (phaseMoving t) (phaseValue t)
+      (envelopes (t+1)) (sources t) (sources (t+1)) = true := by
+  have cases : t=0 ∨ t=1 ∨ t=2 ∨ t=3 ∨ t=4 ∨ t=5 ∨ t=6 ∨ t=7 := by omega
+  rcases cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact step000_verified
+  · exact step001_verified
+  · exact step002_verified
+  · exact step003_verified
+  · exact step004_verified
+  · exact step005_verified
+  · exact step006_verified
+  · exact step007_verified
+
+/-- Only the stated nine envelope memberships and eight accepted prefix
+relations are used. Their independent physical discharge remains explicit. -/
+theorem pair45_forward_path_cut (rows : Nat → List Nat) (q r s : Nat)
+    (hq : q<19) (hr : r<19) (hs : s<19)
+    (hroot : rows 0 = [4,5,q,r,s])
+    (he : ∀ t, t<9 → firstThreeCode (rows t) ∈ envelopes t)
+    (hedges : ∀ t, t<8 → PrefixEdge (phaseHigh t) (phaseMoving t) (phaseValue t)
+      (rows t) (rows (t+1))) : False := by
+  have hstart : rows 0 ∈ sources 0 := by
+    rw [hroot]
+    exact initial_source_member q r s hq hr hs (by simpa [hroot,envelopes] using he 0 (by omega))
+  exact finite_forward_path_impossible 8 phaseHigh phaseMoving phaseValue envelopes sources rows
+    all_forward_checks hstart hedges (by intro t ht; exact he (t+1) (by omega)) rfl
+
+#print axioms all_forward_checks
+#print axioms pair45_forward_path_cut
+end N76RightPrefixFiveForward.Certificates

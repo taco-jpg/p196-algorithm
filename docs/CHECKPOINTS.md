@@ -102,7 +102,7 @@ Only a successful aggregate for the exact current archive inputs, all 31 package
 
 ### Historical active-input identity
 
-The [input manifest](audit/lean_input_manifest.json) retains the 6,558 files recorded at the earlier full-verification baseline. The `f0226331` continuation corrects the obsolete `SprintAgent04.note` in the active registry; its module, root and endpoint contract is unchanged. The original pre-registration note remains in the [sprint handoff](../research/prefixes/cycle-anatomy/REPORT.md). The strict historical comparison therefore reports a registry-byte difference. Preserve that difference and the original manifest rather than treating a metadata correction as a fresh compilation receipt. The [verification record](VERIFICATION.md) distinguishes this diagnostic from the newer verifier's full gate and its actual execution outcome.
+The [input manifest](audit/history/active_ci_f022633.tar.gz) retains the 6,558 files recorded at the earlier full-verification baseline. The `f0226331` continuation corrects the obsolete `SprintAgent04.note` in the active registry; its module, root and endpoint contract is unchanged. The original pre-registration note remains in the [sprint handoff](../research/prefixes/cycle-anatomy/REPORT.md). The strict historical comparison therefore reports a registry-byte difference. Preserve that difference and the original manifest rather than treating a metadata correction as a fresh compilation receipt. The [verification record](VERIFICATION.md) distinguishes this diagnostic from the newer verifier's full gate and its actual execution outcome.
 
 ### Source-bound W20 manifests
 

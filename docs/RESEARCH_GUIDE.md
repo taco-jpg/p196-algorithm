@@ -2,11 +2,11 @@
 
 This guide describes the mathematical roles of the main research families. The exact statements remain in the Lean registries and the linked source notes. It is a guide to the current research, not a new proof or a claim that every historical paper statement has been formalized.
 
-**Reviewed research snapshot:** `e879d8e8ca113534f8f0ad56649d1719d42c3b74`, reconciled with the reviewed organization union: **6,905 active Lean modules, 570 groups, 12,300 endpoint registrations 和 11,703 distinct names**. [Current verification](VERIFICATION.md#current-active-verification) binds all **7,177 mathematical inputs** to the successful full 755 base 和 exact original changed-source gates. This is complete exact-source coverage, not one full execution of the final tree. The organization adds no theorem or accepted decimal certificate.
+**Historical reviewed research snapshot:** `e879d8e8ca113534f8f0ad56649d1719d42c3b74`, reconciled with the organization union recorded for that snapshot: **6,905 active Lean modules, 570 groups, 12,300 endpoint registrations 和 11,703 distinct names**. [Retained snapshot verification](VERIFICATION.md#retained-acceptance-of-research-snapshot-e879d8e8) binds all **7,177 mathematical inputs** to the successful full 755 base 和 exact original changed-source gates. This is complete exact-source coverage of that historical snapshot through separate original executions; no single full execution of that historical tree is claimed. [Current migrated-source verification](VERIFICATION.md#current-active-verification) records the acceptance status for the physically reorganized source identities. The organization adds no theorem or accepted decimal certificate.
 
-The original [preservation baseline](PRESERVATION.md) and [checkpoint audit](CHECKPOINTS.md) remain intact. The earlier [eleven-module intake](audit/pending_intake_binding.json), [fifteen-module pending binding](audit/post_review_binding.json) and [concurrent-source ledger](audit/post_review_intake.json) preserve their pre-binding observations. Their pending labels are historical; the accepted current receipt above now includes those exact sources.
+The original [preservation baseline](PRESERVATION.md) and [checkpoint audit](CHECKPOINTS.md) remain intact. The earlier [eleven-module intake](audit/pending_intake_binding.json), [fifteen-module pending binding](audit/post_review_binding.json) and [concurrent-source ledger](audit/post_review_intake.json) preserve their pre-binding observations. Their pending labels are historical; the [retained e879 snapshot receipt](VERIFICATION.md#retained-acceptance-of-research-snapshot-e879d8e8) includes those exact sources under their original identities.
 
-The concurrent `0917dc08` [publication ledger](audit/publication_current_sources.json) 和 [evidence binding](audit/publication_current_binding.json) are retained with the [parallel verification crosswalk](VERIFICATION.md#parallel-published-evidence-through-0917). Its complete original navigation remains in [the exact historical snapshot](audit/history/navigation_0917.json); the current claim map retains all 885 reviews without duplicating result ownership.
+The concurrent `0917dc08` [publication ledger](audit/publication_current_sources.json) 和 [evidence binding](audit/publication_current_binding.json) are retained with the [parallel verification crosswalk](VERIFICATION.md#parallel-published-evidence-through-0917). Its complete original navigation remains in [the exact historical snapshot](audit/history/navigation_0917.json); the recorded claim map retains all 885 reviews without duplicating result ownership.
 
 ## Completed LEFT5 exclusion 和 RIGHT24 candidate interface
 
@@ -422,7 +422,7 @@ The [historical checkpoints](../research/README.md) preserve computed, uncompile
 
 ### Earlier source-bound evidence maps
 
-These records preserve their original intake/verification stages; the current receipt at the top governs the accepted current union.
+These records preserve their original intake/verification stages; [current migrated-source verification](VERIFICATION.md#current-active-verification) records the acceptance status of the physically reorganized source identities.
 
 | Contribution | Preserved source/evidence map |
 | --- | --- |
