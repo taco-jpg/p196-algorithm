@@ -1,0 +1,55 @@
+import P196.FoldedDFAMonitor.TwentyOneStateLowerBound.NativeAnchorNormalFormN
+
+/-! Valid-alphabet reachability of the twenty native anchor labels.
+The witnesses are the existing certificate prefixes in the original DFA.
+No state renaming, closure assumption, or assertion about tail states is added. -/
+namespace Agent104.DFASafety.AnchoredReachableOrder
+open Agent107.FoldedDFA
+open TwentyOneStateLowerBound
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private theorem anchor_prefix_letters_checked :
+    ∀ i : Fin 20,
+      (TwentyStateLowerBound.certificate.«prefix» i).all
+        (fun a => decide (a < 19)) = true := by
+  decide +kernel
+
+theorem anchor_prefix_letters (i : Fin 20) :
+    ∀ a ∈ TwentyStateLowerBound.certificate.«prefix» i, a < 19 := by
+  intro a ha
+  have h := (List.all_eq_true.mp (anchor_prefix_letters_checked i)) a ha
+  exact of_decide_eq_true h
+
+private theorem native_label_preimage (j : Nat) (hj : j < 20) :
+    ∃ i : Fin 20, nativeLabelValue i.val = j := by
+  by_cases h0 : j = 0
+  · subst j
+    exact ⟨7, rfl⟩
+  by_cases h7 : j ≤ 7
+  · refine ⟨⟨j - 1, by omega⟩, ?_⟩
+    have hne : j - 1 ≠ 7 := by omega
+    have hlt : j - 1 < 7 := by omega
+    change nativeLabelValue (j - 1) = j
+    simp only [nativeLabelValue, if_neg hne, if_pos hlt]
+    omega
+  · refine ⟨⟨j, hj⟩, ?_⟩
+    have hne : j ≠ 7 := by omega
+    have hnlt : ¬ j < 7 := by omega
+    change nativeLabelValue j = j
+    simp only [nativeLabelValue, if_neg hne, if_neg hnlt]
+
+/-- Each pinned native label is reached by an original prefix over letters0..18. -/
+theorem native_anchor_labels_reachable {N : Nat} (M : DFA N)
+    (hl : NativeAnchorLabelsN M) (q : Fin N) (hq : q.val < 20) :
+    ∃ p : List Nat, (∀ a ∈ p, a < 19) ∧ M.run M.start p = q := by
+  obtain ⟨i, hi⟩ := native_label_preimage q.val hq
+  refine ⟨TwentyStateLowerBound.certificate.«prefix» i, anchor_prefix_letters i, ?_⟩
+  change anchor M i = q
+  apply Fin.ext
+  exact (hl i).trans hi
+
+#print axioms anchor_prefix_letters
+#print axioms native_anchor_labels_reachable
+end Agent104.DFASafety.AnchoredReachableOrder
