@@ -128,8 +128,10 @@ theorem fork_zero_first_four :
       (t 7).high = 0 ∧ (t 8).high = 1 ∧ (t 9).high = 0 := by
     rcases tail with four | six | nine
     · exact four.2
-    · omega
-    · omega
+    · have hsix : a 7 = 6 := six.1
+      omega
+    · have hnine : a 7 = 9 := nine.1
+      omega
   rcases fourtail with ⟨f9,e0,bg0,bf1,be0⟩
   have el : a 2%10+(a 2+(t 2).high)%10 = a 3 := by
     simpa only [emit,l.1,if_true,l.2.1,Nat.add_zero]

@@ -25,7 +25,7 @@ def pinned_records(directory, pins):
 class FiveContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.policy = json.loads((CONTROL / "policy.json").read_bytes())
+        cls.policy = json.loads((ROOT / B / "verification/post36_stage1_gate7_completed_original/policy.json").read_bytes())
         cls.original_policy = resume.predecessor_policy(ROOT, cls.policy)
         cls.partial, cls.old, cls.old_policy = resume.previous_helpers(ROOT, cls.original_policy)
         cls.records = pinned_records(ORIGINAL, cls.policy["resume_five"]["files"])
