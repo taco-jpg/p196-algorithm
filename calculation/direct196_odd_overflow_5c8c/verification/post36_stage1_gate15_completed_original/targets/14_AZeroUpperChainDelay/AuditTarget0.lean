@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroUpperChainDelay
+#print axioms Direct196Overflow.AZeroUpperChainDelay.upper_chain_delay_lower
+#print axioms Direct196Overflow.AZeroUpperChainDelay.delay_seven_upper_chain_impossible
