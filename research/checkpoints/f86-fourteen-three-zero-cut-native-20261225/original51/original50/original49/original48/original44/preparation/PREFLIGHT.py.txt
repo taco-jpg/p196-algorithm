@@ -1,0 +1,194 @@
+def source_review_field(value, path):
+    need(isinstance(path, list) and path and all(isinstance(k,str) and k for k in path),
+         "Invalid exact source-review field path")
+    for key in path:
+        need(isinstance(value,dict) and key in value,"Missing actual source-review field: " + key)
+        value = value[key]
+    return value
+
+
+def preflight(packet, pins):
+    need(pins.get("schema") == SCHEMA and pins.get("enabled") is True
+         and pins.get("toolchain") == "leanprover/lean4:v4.19.0"
+         and pins.get("new_scope") == SCOPE and pins.get("limits") == LIMITS
+         and pins.get("activation_blockers") == [], "Disabled or changed native scope/resources")
+    need(os.environ.get("GITHUB_REPOSITORY") == "taco-jpg/p196-algorithm"
+         and os.environ.get("GITHUB_EVENT_NAME") == "push"
+         and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
+         and os.environ.get("GITHUB_REF") == "refs/heads/" + BRANCH,
+         "Exact first owned push attempt required")
+    files = pins["files"]
+    required = set(CODE) | {
+        "WORKFLOW.yml","ACTUAL_NATIVE_CLAIM.json","accepted_imports.json",
+        "runtime_manifest.json","EXACT_SOURCE_CLOSURE.json","ACCEPTED44_HANDOFF.json",
+        "BASELINE_CONTRACT.json","BASELINE_PRESERVATION.json","ENDPOINTS.json",
+        "CONTROL_REVIEW_REQUIREMENTS.json","INDEPENDENT_CONTROL_REVIEW.json",
+        "ELEVENTH33_REUSE_RECORD.json","TARGET_DEPENDENCY_RESOLUTION.json",
+        "original43/gate_pins.json","original43/run_gate.py","original43/INDEPENDENT_CONTROL_REVIEW.json",
+        "admitted33/ROOT_NATIVE_ACCEPTANCE.json","admitted33/run.json",
+        "admitted33/Source.lean.txt","admitted33/FullTypeAudit.lean.txt",
+        "source_twenty/INPUT_BINDINGS.json","source_twenty/EXACT_SOURCE_CLOSURE.json",
+        "source_nineteen/INPUT_BINDINGS.json","source_nineteen/EXACT_SOURCE_CLOSURE.json"}
+    original_pins_path = packet / "original43/gate_pins.json"
+    need(regular(original_pins_path) and digest(original_pins_path) ==
+             "87628914261a805ade37545151c48608c500d8bdda662f7346dcc97a5133f5ed",
+         "Exact original43 pins absent")
+    required.update("original43/" + name for name in read_json(original_pins_path)["files"])
+    for authority in EXACT_SOURCE_AUTHORITIES.values():
+        required.update((authority["file"],authority["bindings_file"],authority["source_packet"]+"/SOURCE_MANIFEST.json"))
+    need(required.issubset(files),"Missing complete frozen authority")
+    frozen = {str(packet / "gate_pins.json"):digest(packet / "gate_pins.json")}
+    for name,expected in files.items():
+        path = packet / relative(name)
+        need(isinstance(expected,str) and re.fullmatch("[0-9a-f]{64}",expected) is not None
+             and regular(path) and digest(path) == expected,"Frozen payload differs: " + name)
+        frozen[str(path)] = expected
+    need(Path(__file__).resolve() == packet / "run_gate.py"
+         and all(files[name] == value for name,value in EXACT_HELPERS.items()),
+         "Original immutable runtime/restoration validators changed")
+    review = read_json(packet / "INDEPENDENT_CONTROL_REVIEW.json")
+    immutable = {name:value for name,value in files.items() if name != "INDEPENDENT_CONTROL_REVIEW.json"}
+    need(review.get("schema") == 1
+         and review.get("status") == "PASS_EIGHT17_TWENTY_NINETEEN44_SOURCE_CONTROL_REVIEW_INACTIVE"
+         and review.get("approved_scope") == SCOPE and review.get("approved_limits") == LIMITS
+         and review.get("approved_code_sha256") == {name:files[name] for name in CODE}
+         and review.get("approved_immutable_input_sha256") == immutable
+         and review.get("approved_workflow_sha256") == files["WORKFLOW.yml"]
+         and review.get("approved_input_handoff_sha256") == files["ACCEPTED44_HANDOFF.json"],
+         "Complete current independent control/input approval missing")
+    need(pins["control_review"] == {"file":"INDEPENDENT_CONTROL_REVIEW.json",
+                                   "sha256":files["INDEPENDENT_CONTROL_REVIEW.json"]}
+         and pins["closure"] == {"file":"accepted_imports.json","sha256":files["accepted_imports.json"],
+                                "expected_import_count":44},
+         "Exact operative review/closure descriptors differ")
+    claim = read_json(packet / "ACTUAL_NATIVE_CLAIM.json")["task"]
+    need(claim.get("taskId") == TASK and claim.get("agentNumber") == 64
+         and claim.get("owner") == "bowen"
+         and type(claim.get("fence")) is int and claim["fence"] == 1
+         and type(pins.get("native_task_fence")) is int and pins["native_task_fence"] == 1
+         and claim["fence"] == pins["native_task_fence"]
+         and claim.get("status") == "active" and claim.get("resultEventId") is None
+         and type(claim.get("updatedAt")) is int and type(claim.get("expiresAt")) is int
+         and claim["expiresAt"] - claim["updatedAt"] == 900000,
+         "Exact owned current task/fence issuance differs")
+    helper,restore = load_helper(packet,"runtime_helpers"),load_helper(packet,"restore_imports")
+    need((helper.MEMORY_BYTES,helper.WALL_SECONDS,helper.STACK_BYTES) ==
+         (LIMITS["memory_bytes"],LIMITS["wall_seconds"],LIMITS["stack_bytes"]),
+         "Original native resource helper differs")
+    targets = pins["targets"]
+    need([(t["module"],t["source_sha256"],t["audit_sha256"]) for t in targets] == list(EXACT_TARGETS)
+         and len(targets) == 2 and pins["source_authorities"] == EXACT_SOURCE_AUTHORITIES,
+         "Exact ordered Twenty/Nineteen target or genuine review bindings differ")
+    endpoints = read_json(packet / "ENDPOINTS.json")["endpoints"]
+    need(len(endpoints) == 2 and len({r["endpoint"] for r in endpoints}) == 2
+         and [(r["module"],r["endpoint"]) for r in endpoints] == list(EXACT_ENDPOINTS.items()),
+         "Two complete original17/14 endpoints required")
+    for target,endpoint in zip(targets,endpoints):
+        name = target["module"]
+        need(target["endpoints"] == [EXACT_ENDPOINTS[name]]
+             and target["audit_print_names"] == {EXACT_ENDPOINTS[name]:EXACT_ENDPOINTS[name]}
+             and target["audit_imports"] == [name],
+             "Exact one-endpoint target mapping changed")
+        for role in ("source","audit"):
+            path = packet / relative(target[role+"_file"])
+            need(target[role+"_file"] in files and files[target[role+"_file"]] == target[role+"_sha256"]
+                 and path.stat().st_size == target[role+"_bytes"]
+                 and helper.imports(path.read_text()) == target[role+"_imports"],
+                 "Current source/audit/import identity differs: " + name)
+        source_text = (packet / target["source_file"]).read_text()
+        audit_text = (packet / target["audit_file"]).read_text()
+        short = target["endpoints"][0].rsplit(".",1)[1]
+        marker = "theorem " + short
+        need(source_text.count(marker) == 1 and audit_text.count("\nexample\n") == 1,
+             "Ambiguous complete source theorem or literal imported audit")
+        source_type = source_text.split(marker,1)[1].split(" := by",1)[0]
+        audit_type = audit_text.split("\nexample",1)[1].split(" :=",1)[0]
+        full_declaration = marker + source_type
+        need(re.findall(r"(?m)^#print axioms\s+(\S+)\s*$",source_text) == [short]
+             and re.findall(r"(?m)^#print axioms\s+(\S+)\s*$",audit_text) == target["endpoints"],
+             "Exact source/imported axiom-print target differs")
+        authority = EXACT_SOURCE_AUTHORITIES[name]
+        review_path = packet / relative(authority["file"])
+        source_review = read_json(review_path)
+        need(files[authority["file"]] == authority["sha256"]
+             and review_path.stat().st_size == authority["bytes"]
+             and source_review["schema"] == 1 and source_review["status"] == "PASS_UNCOMPILED"
+             and source_review["candidate"]["commit"] == authority["candidate_commit"]
+             and source_review["source"]["sha256"] == target["source_sha256"]
+             and source_review["source"]["bytes"] == target["source_bytes"]
+             and source_review["audit"]["sha256"] == target["audit_sha256"]
+             and source_review["audit"]["bytes"] == target["audit_bytes"]
+             and source_review["module"] == name and source_review["endpoint"] == target["endpoints"][0]
+             and source_review["exact_source_scope"] == {"new_modules":1,"endpoints":1}
+             and files[authority["bindings_file"]] == authority["bindings_sha256"]
+             and (packet / authority["bindings_file"]).stat().st_size == authority["bindings_bytes"],
+             "Genuine exact source review or complete companion missing")
+        fields = authority["actual_schema_fields"]
+        need(source_review_field(source_review,fields["source_type"]) == source_type
+             and source_review_field(source_review,fields["literal_audit_type"]) == audit_type
+             and source_review_field(source_review,fields["full_declaration"]) == full_declaration
+             and source_review_field(source_review,fields["public_telescope"]) == endpoint["public_telescope"]
+             and source_review_field(source_review,fields["original_binders"]) == 17
+             and source_review_field(source_review,fields["original_premises"]) == 14
+             and source_review_field(source_review,fields["conclusion_implications"]) == 5,
+             "Actual genuine review schema or exact original17/14/five type differs")
+        need(endpoint["literal_type"] == source_type
+             and endpoint["literal_type_sha256"] == hashlib.sha256(source_type.encode()).hexdigest()
+             and endpoint["full_declaration"] == full_declaration
+             and endpoint["audit_literal_type"] == audit_type
+             and endpoint["audit_literal_type_sha256"] == hashlib.sha256(audit_type.encode()).hexdigest()
+             and source_type.startswith(endpoint["public_telescope"])
+             and audit_type.startswith(endpoint["public_telescope"])
+             and len(re.findall(r"\([A-Za-z][A-Za-z0-9_]* :",endpoint["public_telescope"])) == 17
+             and len(re.findall(r"\(h[A-Za-z0-9_]* :",endpoint["public_telescope"])) == 14
+             and (endpoint["original_binders"],endpoint["original_premises"],endpoint["conclusion_implications"]) ==
+                 (17,14,5)
+             and endpoint["tuple_coordinates"] == ["U10","Q9","Q10","carry Q(L-10)"],
+             "Literal source/audit expansion or original binder/premise scope differs")
+        source_packet = relative(authority["source_packet"])
+        source_manifest = read_json(packet / source_packet / "SOURCE_MANIFEST.json")
+        for spec in source_manifest["files"]:
+            rel = source_packet / relative(spec["path"])
+            path = packet / rel
+            need(spec["mode"] == "100644" and regular(path)
+                 and digest(path) == spec["sha256"] == files[rel.as_posix()]
+                 and path.stat().st_size == spec["bytes"],
+                 "Complete reviewed source body differs: " + rel.as_posix())
+        need((packet / target["source_file"]).read_bytes() ==
+                 (packet / source_packet / "draft" / (name.rsplit(".",1)[1]+".lean.txt")).read_bytes()
+             and (packet / target["audit_file"]).read_bytes() ==
+                 (packet / source_packet / "draft/FullTypeAudit.lean.txt").read_bytes()
+             and read_json(packet / source_packet / "PUBLIC_TYPES.json")["full_type"] == source_type
+             and read_json(packet / source_packet / "PUBLIC_TYPES.json")["full_literal_type"] == audit_type,
+             "Selected exact reviewed source/audit bodies changed")
+    need(endpoints[0]["public_telescope"] == endpoints[1]["public_telescope"]
+         and len(endpoints[0]["literal_support"]) == 20
+         and len(endpoints[1]["literal_support"]) == 19
+         and endpoints[1]["literal_support"] ==
+             [r for r in endpoints[0]["literal_support"] if r != [17,4,9,1]],
+         "Original telescope or exact single-tuple strengthening changed")
+    resolution = read_json(packet / "TARGET_DEPENDENCY_RESOLUTION.json")
+    pending = read_json(packet / "source_nineteen/INPUT_BINDINGS.json")["pending_dependencies"][0]
+    need(resolution["historical_pending_descriptor"] == pending
+         and pending["module"] == targets[0]["module"]
+         and pending["source"]["sha256"] == targets[0]["source_sha256"]
+         and pending["audit"]["sha256"] == targets[0]["audit_sha256"]
+         and pending["native_acceptance"] is None and pending["object"] is None
+         and resolution["selected_order"] == [t["module"] for t in targets]
+         and resolution["accepted_input_count"] == 44
+         and resolution["new_modules"] == resolution["new_endpoints"] == 2
+         and resolution["native_stages"] == 6 and resolution["old_native_processes"] == 0
+         and resolution["current_native_acceptance"] is None,
+         "Historical pending Twenty source was relabeled or native target order changed")
+    handoff,manifest,modules,graph = validate_original_authority(packet,pins,helper,restore)
+    available = set(modules)
+    for target in targets:
+        need(target["module"] not in available and set(target["source_imports"]).issubset(available),
+             "A target imports an unavailable or later uncompiled module")
+        available.add(target["module"])
+    need(pins["runtime"]["inventory"]["sha256"] == RUNTIME_SHA
+         and {t["module"]:t["source_imports"] for t in targets} == handoff["target_graph"],
+         "Current runtime or exact ordered source dependency graph differs")
+    return helper,restore,targets,handoff,manifest,modules,graph,frozen
+
+
