@@ -1,0 +1,389 @@
+import P196.Direct196Nongrowth.ElevenFiveFourMirroredOneTenZeroFourFollowing
+import P196.Direct196Nongrowth.ElevenFiveFourMirroredZeroOneOneComplete
+
+/-! Existing-table link after the SAME four departure.
+The U9 continuation reaches the known E8/17 boundary; U10 and equality remain. -/
+namespace P196.Direct196Nongrowth.ElevenFiveFourMirroredOneTenZeroNineLink
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredPairedFirstExit
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredOneTenZeroPairedExit
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredOneTenZeroFirstFour
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredOneTenZeroFourFollowing
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredZeroOneOneNoTen
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredZeroOneOneComplete
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredOneOneOneFourteen
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def OneTenZeroControlledNine
+    (e u : Nat → Nat) (E L p selected : Nat) : Prop :=
+  e (p+2)=8+9*carry e (E-(p+2)) ∧ carry e (p+3)=carry e (E-(p+2)) ∧
+  ((e (p+2)=8 ∧ carry e (E-(p+2))=0 ∧ carry e (p+3)=0) ∨
+    (e (p+2)=17 ∧ carry e (E-(p+2))=1 ∧ carry e (p+3)=1)) ∧
+  p+3≤selected ∧
+  (    let Q := nextColumns (nextColumns (nextColumns u L) L) L
+    CompleteZeroOneOneBoundary e u E L (p+3) ∧
+    selected<L ∧ (Q selected=10 ∨ Q selected=11 ∨ Q selected=14) ∧
+    (∀ j, (p+3)≤j → j<selected → Q j=9) ∧
+    (((p+3)<selected ∧ (u (p+3)=9 ∨ u (p+3)=14)) ∨
+      ((p+3)=selected ∧ u (p+3)=11 ∧ (Q (p+3)=11 ∨ Q (p+3)=14))))
+
+def OneTenZeroNextRows
+    (e u : Nat → Nat) (E L p selected : Nat) : Prop :=
+  let Q := nextColumns (nextColumns (nextColumns u L) L) L
+  OneTenZeroFourFollowing e u E L p ∧
+  p+2≤selected ∧ p+3<E ∧ 9≤u (p+2) ∧ u (p+2)≤11 ∧
+  HistoricalZeroOneOneRows u L (p+2) ∧
+  (((p+2)<selected ∧ (u (p+2)=9 ∨ u (p+2)=10)) ∨
+    ((p+2)=selected ∧
+      ((u (p+2)=10 ∧ Q (p+2)=10) ∨
+        (u (p+2)=11 ∧ (Q (p+2)=11 ∨ Q (p+2)=14))))) ∧
+  (u (p+2)=9 → OneTenZeroControlledNine e u E L p selected)
+
+private theorem back_equation (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i < L) :
+    carry q (L-i) = (q i + carry q (L-(i+1))) / 10 := by
+  have he := (folded_carry_transition q L i hi hq.2.2.2.1).2
+  have hind : L-1-i = L-(i+1) := by omega
+  simpa only [hind] using he
+
+private theorem growth_identity (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hg : carry q N = 1)
+    (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i + 10 * carry q (N-(i-1)) =
+      output q i + q (i-1) + carry q (N-i) := by
+  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg
+  have hc := column_equation q i
+  have hind : N-i+1 = N-(i-1) := by omega
+  rw [hind] at he
+  omega
+
+private theorem incoming_a_base (a alpha delta back lowNext c : Nat)
+    (ha : a≤18) (hAlpha : alpha≤1) (hDelta : delta≤1)
+    (hC0 : 1≤c) (hC8 : c≤8)
+    (hBack : back=(a+delta)/10) (hLow : lowNext=(a+alpha)/10)
+    (hBalance : a+back=c+10*lowNext) :
+    a=c+9*back ∧ lowNext=back := by
+  by_cases hSmall : a≤8
+  · have hBDiv : (a+delta)/10=0 := Nat.div_eq_of_lt (by omega)
+    have hLDiv : (a+alpha)/10=0 := Nat.div_eq_of_lt (by omega)
+    rw [hBDiv] at hBack
+    rw [hLDiv] at hLow
+    omega
+  · by_cases hNine : a=9
+    · have hBackBound : back≤1 := by omega
+      have hLowBound : lowNext≤1 := by omega
+      omega
+    · have hBDiv : (a+delta)/10=1 := by
+        clear hBalance
+        omega
+      have hLDiv : (a+alpha)/10=1 := by
+        clear hBalance
+        omega
+      rw [hBDiv] at hBack
+      rw [hLDiv] at hLow
+      omega
+
+private theorem matched_frame_balance
+    (x value base c alpha beta digit low : Nat)
+    (hValue : value=base+c)
+    (hGrowth : value+10*alpha=digit+(base+9*alpha)+beta)
+    (hColumn : digit+10*low=x+alpha) :
+    x+beta=c+10*low := by
+  omega
+
+private theorem matched_e_step
+    (e : Nat → Nat) (E i base c : Nat)
+    (he : Admissible E e) (hi0 : 0<i) (hi : i<E)
+    (heg : carry e E=1) (hc0 : 1≤c) (hc8 : c≤8)
+    (hPrevious : e (i-1)=base+9*carry e (E-(i-1)))
+    (hLow : carry e i=carry e (E-(i-1)))
+    (hNext : nextColumns e E i=base+c) :
+    e i=c+9*carry e (E-i) ∧ carry e (i+1)=carry e (E-i) := by
+  have hAlpha : carry e (E-(i-1))≤1 :=
+    carry_bounded e E he.2.2.1 (E-(i-1)) (Nat.sub_le _ _)
+  have hDelta : carry e (E-(i+1))≤1 :=
+    carry_bounded e E he.2.2.1 (E-(i+1)) (Nat.sub_le _ _)
+  have hGrowth := growth_identity e E i he heg hi0 hi
+  rw [hNext,hPrevious] at hGrowth
+  have hColumn := column_equation e i
+  rw [hLow] at hColumn
+  have hBalance := matched_frame_balance (e i) (base+c) base c
+    (carry e (E-(i-1))) (carry e (E-i)) (output e i) (carry e (i+1))
+    rfl hGrowth hColumn
+  have hBack := back_equation e E i he hi
+  have hLowEquation : carry e (i+1)=(e i+carry e (E-(i-1)))/10 := by
+    change (e i+carry e i)/10=(e i+carry e (E-(i-1)))/10
+    rw [hLow]
+  exact incoming_a_base (e i) (carry e (E-(i-1)))
+    (carry e (E-(i+1))) (carry e (E-i)) (carry e (i+1)) c
+    (he.2.2.1 i hi) hAlpha hDelta hc0 hc8 hBack hLowEquation hBalance
+
+private theorem matched_aliases (x back low base : Nat)
+    (hBack : back≤1) (hValue : x=base+9*back) (hLow : low=back) :
+    (x=base ∧ back=0 ∧ low=0) ∨
+    (x=base+9 ∧ back=1 ∧ low=1) := by
+  by_cases hZero : back=0
+  · exact Or.inl ⟨by omega,hZero,by omega⟩
+  · have hOne : back=1 := by omega
+    exact Or.inr ⟨by omega,hOne,by omega⟩
+
+private theorem next_room_from_t_zero
+    (T : Nat → Nat) (E L j : Nat)
+    (hEL : L=E+1) (hj : j<E)
+    (hTB : carry T (L-j)=0) (hTTwo : carry T 2=1) :
+    j+1<E := by
+  by_cases hRoom : j+1<E
+  · exact hRoom
+  · have hBoundary : L-j=2 := by omega
+    rw [hBoundary,hTTwo] at hTB
+    exact False.elim ((by decide : (1 : Nat)≠0) hTB)
+
+private theorem inside_E_fits_L (q E L : Nat)
+    (hEL : L=E+1) (hqE : q<E) : q<L := by
+  omega
+
+private theorem exit_not_nine (v : Nat)
+    (h : v=10 ∨ v=11 ∨ v=14) : v≠9 := by
+  omega
+
+private theorem selected_next_cover (Q : Nat → Nat) (start p selected : Nat)
+    (hStart : start≤p) (hBefore : p≤selected)
+    (hSelected : Q selected=10 ∨ Q selected=11 ∨ Q selected=14)
+    (hPrefix : ∀ j, start≤j → j<selected → Q j=9)
+    (hNine : Q p=9) :
+    Q (p+1)=9 ∨ Q (p+1)=10 ∨ Q (p+1)=11 ∨ Q (p+1)=14 := by
+  have hExitNotNine : Q selected≠9 := exit_not_nine (Q selected) hSelected
+  have hDifferent : p≠selected := by
+    intro hEqual
+    apply hExitNotNine
+    simpa only [hEqual] using hNine
+  have hNextBefore : p+1≤selected := by omega
+  have hNextStart : start≤p+1 := by omega
+  by_cases hEqual : p+1=selected
+  · exact Or.inr (by simpa only [hEqual] using hSelected)
+  · have hStrict : p+1<selected := by omega
+    exact Or.inl (hPrefix (p+1) hNextStart hStrict)
+
+private theorem start_before_stop (start p n : Nat)
+    (hStart : start≤p) : start≤p+2*n := by
+  omega
+
+private theorem start_advance_two (start p : Nat)
+    (hStart : start≤p) : start≤p+2 := by
+  omega
+
+private theorem strictly_before (p selected : Nat)
+    (h : p≤selected) (hne : p≠selected) : p<selected := by
+  omega
+
+private theorem one_cut_lower (v b : Nat)
+    (hb : b≤1) (hCut : 1=(v+b)/10) : 9≤v := by
+  omega
+
+private theorem previous_after_two (p : Nat) : (p+2)-1=p+1 := by
+  omega
+
+private theorem previous_after_three (p : Nat) : (p+3)-1=p+2 := by
+  omega
+
+private theorem after_strict_successor (p selected : Nat)
+    (h : p+1<selected) : p+2≤selected := by
+  omega
+
+private theorem after_strict_two (p selected : Nat)
+    (h : p+2<selected) : p+3≤selected := by
+  omega
+
+private theorem start_after_three (start p : Nat)
+    (h : start≤p) : start≤p+3 := by
+  omega
+
+private theorem one_frame_upper_eleven (value digit oldBack nextBack : Nat)
+    (hDigit : digit≤9) (hNextBack : nextBack≤1)
+    (hGrowth : value+10*oldBack=digit+(1+9*oldBack)+nextBack) :
+    value≤11 := by
+  omega
+
+private theorem historical_values
+    (u : Nat → Nat) (L i : Nat)
+    (hRows : HistoricalZeroOneOneRows u L i) :
+    let Q := nextColumns (nextColumns (nextColumns u L) L) L
+    (u i=9 ∧ Q i=9) ∨
+    (u i=10 ∧ (Q i=9 ∨ Q i=10)) ∨
+    (u i=11 ∧ (Q i=11 ∨ Q i=14)) := by
+  rcases hRows with h | h | h | h | h
+  · exact Or.inl ⟨h.1,h.2.2.2.1⟩
+  · exact Or.inr (Or.inl ⟨h.1,Or.inl h.2.2.2.1⟩)
+  · exact Or.inr (Or.inl ⟨h.1,Or.inr h.2.2.2.1⟩)
+  · exact Or.inr (Or.inr ⟨h.1,Or.inl h.2.2.2.1⟩)
+  · exact Or.inr (Or.inr ⟨h.1,Or.inr h.2.2.2.1⟩)
+
+private theorem historical_position (x q i selected : Nat)
+    (hValues : (x=9 ∧ q=9) ∨ (x=10 ∧ (q=9 ∨ q=10)) ∨
+      (x=11 ∧ (q=11 ∨ q=14)))
+    (hOrder : i≤selected)
+    (hStrict : i<selected → q=9)
+    (hExit : i=selected → q=10 ∨ q=11 ∨ q=14) :
+    (i<selected ∧ (x=9 ∨ x=10)) ∨
+    (i=selected ∧ ((x=10 ∧ q=10) ∨ (x=11 ∧ (q=11 ∨ q=14)))) := by
+  by_cases hEqual : i=selected
+  · have hCover := hExit hEqual
+    rcases hValues with ⟨hX,hQ⟩ | ⟨hX,hQ⟩ | ⟨hX,hQ⟩
+    · omega
+    · exact Or.inr ⟨hEqual,Or.inl ⟨hX,by omega⟩⟩
+    · exact Or.inr ⟨hEqual,Or.inr ⟨hX,hQ⟩⟩
+  · have hLess : i<selected := strictly_before i selected hOrder hEqual
+    have hQ := hStrict hLess
+    rcases hValues with ⟨hX,_hRowQ⟩ | ⟨hX,_hRowQ⟩ | ⟨_hX,hRowQ⟩
+    · exact Or.inl ⟨hLess,Or.inl hX⟩
+    · exact Or.inl ⟨hLess,Or.inr hX⟩
+    · omega
+
+private theorem historical_nine_projection
+    (u : Nat → Nat) (L i : Nat)
+    (hRows : HistoricalZeroOneOneRows u L i) (hNine : u i=9) :
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    T i=9 ∧ R i=9 ∧ Q i=9 ∧
+    carry u (L-(i+1))=1 ∧ carry T (L-(i+1))=0 ∧ carry R (L-(i+1))=0 ∧
+    carry u (i+1)=0 ∧ carry T (i+1)=1 ∧ carry R (i+1)=1 := by
+  rcases hRows with h | h | h | h | h
+  · exact h.2
+  · have hOther := h.1
+    omega
+  · have hOther := h.1
+    omega
+  · have hOther := h.1
+    omega
+  · have hOther := h.1
+    omega
+
+theorem physical_one_ten_zero_four_next_rows
+    (e u : Nat → Nat) (E L start p selected : Nat)
+    (he : Admissible E e) (hu : Admissible L u)
+    (hEL : L=E+1) (heg : carry e E=1)
+    (heu : ∀ j, j<L → nextColumns e E j=u j)
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hTTwo : carry (nextColumns u L) 2=1)
+    (hStart : start≤p) (hBefore : p+1<selected)
+    (hSelected : MirroredSelectedExit u L start selected)
+    (hFollowing : OneTenZeroFourFollowing e u E L p) :
+    MirroredSelectedExit u L start selected ∧ OneTenZeroNextRows e u E L p selected := by
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  have hFollowingCopy := hFollowing
+  obtain ⟨_hOld,hCurrentE,_hUFour,_hTNine,_hRNine,hPreQNine,
+    hUB,hTB,hRB,hUL,hTL,hRL,hEPrevious,hELow,_hAliases⟩ := hFollowingCopy
+  have hOrder : p+2≤selected := after_strict_successor p selected hBefore
+  have hCurrentL : p+2<L := inside_E_fits_L (p+2) E L hEL hCurrentE
+  have hNextE : (p+2)+1<E :=
+    next_room_from_t_zero T E L (p+2) hEL hCurrentE hTB hTTwo
+  have hCurrentStart : start≤p+2 := start_advance_two start p hStart
+  have hPreStart : start≤p+1 := Nat.le_trans hStart (Nat.le_succ p)
+  have hExitCases : Q selected=10 ∨ Q selected=11 ∨ Q selected=14 := hSelected.2.2.1
+  have hPrefix : ∀ j, start≤j → j<selected → Q j=9 :=
+    hSelected.2.2.2.2.2.2.2.2.2.2
+  have hCover : Q (p+2)=9 ∨ Q (p+2)=10 ∨ Q (p+2)=11 ∨ Q (p+2)=14 :=
+    selected_next_cover Q start (p+1) selected hPreStart
+      (Nat.le_of_lt hBefore) hExitCases hPrefix hPreQNine
+  have hPrevious : e ((p+2)-1)=1+9*carry e (E-((p+2)-1)) := by
+    simpa only [previous_after_two] using hEPrevious
+  have hLow : carry e (p+2)=carry e (E-((p+2)-1)) := by
+    simpa only [previous_after_two] using hELow
+  have hGrowth := growth_identity e E (p+2) he heg (Nat.zero_lt_succ (p+1)) hCurrentE
+  rw [heu (p+2) hCurrentL,hPrevious] at hGrowth
+  have hDigit : output e (p+2)≤9 := output_bounded e (p+2)
+  have hEInner : carry e (E-(p+2))≤1 :=
+    carry_bounded e E he.2.2.1 (E-(p+2)) (Nat.sub_le _ _)
+  have hUpper : u (p+2)≤11 :=
+    one_frame_upper_eleven (u (p+2)) (output e (p+2))
+      (carry e (E-((p+2)-1))) (carry e (E-(p+2))) hDigit hEInner hGrowth
+  have hUInner : carry u (L-((p+2)+1))≤1 :=
+    carry_bounded u L hu.2.2.1 (L-((p+2)+1)) (Nat.sub_le _ _)
+  have hUBack := back_equation u L (p+2) hu hCurrentL
+  rw [hUB] at hUBack
+  have hLower : 9≤u (p+2) :=
+    one_cut_lower (u (p+2)) (carry u (L-((p+2)+1))) hUInner hUBack
+  have hRows : HistoricalZeroOneOneRows u L (p+2) :=
+    ElevenFiveFourMirroredThirteenFollowing.physical_low_zero_one_one_back_one_zero_zero
+      u L (p+2) hu hCurrentL hU0 hT0 hR0
+      hUL hUB hTL hTB hRL hRB hLower hUpper hCover
+  have hValues := historical_values u L (p+2) hRows
+  have hPosition := historical_position (u (p+2)) (Q (p+2)) (p+2) selected
+    hValues hOrder (fun h => hPrefix (p+2) hCurrentStart h)
+    (fun h => by simpa only [h] using hExitCases)
+  refine ⟨hSelected,hFollowing,hOrder,hNextE,hLower,hUpper,hRows,hPosition,?_⟩
+  intro hNine
+  obtain ⟨_hTAt,_hRAt,hQAt,hUAt,hTAt,hRAt,hUNext,hTNext,hRNext⟩ :=
+    historical_nine_projection u L (p+2) hRows hNine
+  have hOutput : nextColumns e E (p+2)=1+8 := by
+    rw [heu (p+2) hCurrentL,hNine]
+  have hE := matched_e_step e E (p+2) 1 8 he (Nat.zero_lt_succ (p+1)) hCurrentE heg
+    (by decide) (by decide) hPrevious hLow hOutput
+  have hBeta : carry e (E-(p+2))≤1 :=
+    carry_bounded e E he.2.2.1 (E-(p+2)) (Nat.sub_le _ _)
+  have hEAliases := matched_aliases (e (p+2)) (carry e (E-(p+2)))
+    (carry e ((p+2)+1)) 8 hBeta hE.1 hE.2
+  have hSelectedNotNine : Q selected≠9 := exit_not_nine (Q selected) hExitCases
+  have hDifferent : p+2≠selected := by
+    intro hEqual
+    apply hSelectedNotNine
+    simpa only [hEqual] using hQAt
+  have hStrict : p+2<selected := strictly_before (p+2) selected hOrder hDifferent
+  have hNextOrder : p+3≤selected := after_strict_two p selected hStrict
+  have hNextStart : start≤p+3 := start_after_three start p hStart
+  have hNextPrevious : e ((p+3)-1)=8+9*carry e (E-((p+3)-1)) := by
+    simpa only [previous_after_three] using hE.1
+  have hNextLow : carry e (p+3)=carry e (E-((p+3)-1)) := by
+    simpa only [previous_after_three] using hE.2
+  have hNextPrefix : ∀ j, (p+3)≤j → j<selected → Q j=9 := by
+    intro j hAfter hBeforeSelected
+    exact hPrefix j (Nat.le_trans hNextStart hAfter) hBeforeSelected
+  have hComplete :=
+    ElevenFiveFourMirroredZeroOneOneComplete.physical_eight_seventeen_zero_one_one_selected
+      e u E L (p+3) selected he hu hEL heg heu
+      (Nat.zero_lt_succ (p+2)) hNextE hNextPrevious hNextLow
+      hU0 hT0 hR0 hUNext hUAt hTNext hTAt hRNext hRAt hTTwo
+      hNextOrder hSelected.2.1 hExitCases hNextPrefix
+  exact ⟨hE.1,hE.2,hEAliases,hNextOrder,hComplete⟩
+
+theorem one_ten_zero_paired_four_next_rows
+    (e u : Nat → Nat) (E L start p selected : Nat)
+    (he : Admissible E e) (hu : Admissible L u)
+    (hEL : L=E+1) (heg : carry e E=1)
+    (heu : ∀ j, j<L → nextColumns e E j=u j)
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hTTwo : carry (nextColumns u L) 2=1)
+    (hFrame : OneTenZeroFrame e u E L p)
+    (hStart : start≤p) (hBefore : p≤selected)
+    (hSelected : MirroredSelectedExit u L start selected) :
+    MirroredSelectedExit u L start selected ∧
+    ∃ n, OneTenZeroPairedStop e u E L p selected n ∧
+      OneTenZeroFourOrExit u L p selected n ∧
+      (u (p+2*n)=4 → OneTenZeroFourFollowing e u E L (p+2*n)) ∧
+      (u (p+2*n)=4 → OneTenZeroNextRows e u E L (p+2*n) selected) := by
+  obtain ⟨hSelectedCopy,n,hStop,hPosition,hFollowing⟩ :=
+    ElevenFiveFourMirroredOneTenZeroFourFollowing.one_ten_zero_paired_first_four_following
+      e u E L start p selected he hu hEL heg heu
+      hU0 hT0 hR0 hTTwo hFrame hStart hBefore hSelected
+  refine ⟨hSelectedCopy,n,hStop,hPosition,hFollowing,?_⟩
+  intro hFour
+  have hStopStart : start≤p+2*n := start_before_stop start p n hStart
+  have hMargin : (p+2*n)+1<selected := hStop.2.2.2.2.2.2 hFour
+  exact (physical_one_ten_zero_four_next_rows e u E L start (p+2*n) selected
+    he hu hEL heg heu hU0 hT0 hR0 hTTwo hStopStart hMargin hSelectedCopy
+    (hFollowing hFour)).2
+
+#print axioms physical_one_ten_zero_four_next_rows
+#print axioms one_ten_zero_paired_four_next_rows
+
+end P196.Direct196Nongrowth.ElevenFiveFourMirroredOneTenZeroNineLink
