@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22FourthDepthNecessity
+#print axioms UniformSixRelaxationProbe.Query22FourthDepthNecessity.fourth_depth_forced
