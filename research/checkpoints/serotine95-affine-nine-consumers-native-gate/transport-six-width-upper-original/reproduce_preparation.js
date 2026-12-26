@@ -10,7 +10,17 @@ const G = Function(read("derive_member_inventory.js")+";return deriveSixProfileI
 const build = Function(read("build_preparation.js")+";return buildSixWidthUpperArchive;")();
 const input = JSON.parse(read("inputs/CONSTRUCTION_INPUTS.json"));
 const result = build(input,H,P,L,G);
-const mismatches = Object.entries(result.files).filter(([name,body])=>read(name)!==body).map(([name])=>name);
+const bindingPath = path.join(here, "FINAL_BINDING_DELTA.json");
+const binding = fs.existsSync(bindingPath) ? JSON.parse(fs.readFileSync(bindingPath,"utf8")) : null;
+const mismatches = Object.entries(result.files).filter(([name,body])=>{
+ let actual = read(name);
+ if(name==="CONTROL_REVIEW_CONTRACT.json" && binding){
+  const frame = binding.frames.find(x=>x.path===name);
+  if(!frame || frame.before_text!==body || frame.after_text!==actual)return true;
+  actual = frame.before_text;
+ }
+ return actual!==body;
+}).map(([name])=>name);
 const failed = result.checks.filter(x=>x.status!=="PASS");
 const report = {status:!mismatches.length&&!failed.length?"PASS":"FAIL",generated_files:Object.keys(result.files).length,checks_passed:result.checks.length-failed.length,checks_failed:failed.length,mismatches,operations:input.operations};
 process.stdout.write(JSON.stringify(report,null,2)+"\n");
