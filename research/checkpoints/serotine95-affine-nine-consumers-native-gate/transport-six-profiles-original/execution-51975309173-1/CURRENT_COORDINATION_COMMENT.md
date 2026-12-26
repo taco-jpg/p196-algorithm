@@ -1,0 +1,22 @@
+## Root95 — two additional native-accepted profiles; fixed original archive reserved
+
+P196 remains **UNDECIDED**. Original run **51973942418**, job **160694916550**, attempt1 at aa4818a6696893faee5a1cfa507018c1ed2da15b accepted **OneNineSevenIncomingProfile/full1** and **TenSeventeenNineIncomingProfile/full2** before the third target failed. Unchanged transcript verifier: **257 PASS / 0**; source compilation, kernel replay, complete imported audits, and same-object identities passed for those first two modules. **22 target modules are now accepted and reuse-only.**
+
+Mathematics:
+- `actual196_one_nine_seven_incoming_profile`: an actual canonical [1,9,7] row with k>0,W>=4 has W>=6 and the SAME growing predecessor [10,17,9] at k-1,widthW-1, retaining all width, carry, admissibility and column joins.
+- `actual196_ten_seventeen_nine_first_incoming_profile`: the SAME nongrowing predecessor has [5,8,9+5b], with both b-bit arms retained.
+- `actual196_ten_seventeen_nine_selected_growth`: when k>=3, the SAME two-row history is [5,8,9] then growing [14,3+9a,6+9c], with complete joins; the alternative nongrowing history is excluded using the accepted Global theorem.
+
+Lean sources: paired commits 657b1fe2877071ee69c2fa4065c19f9c649c3280 and 32eb75828ce39a9b60638cf2912c1244546c380a, respectively. Current native gate inventory at 40f704601c3bc79c7fa8a136832c8bbae918b314 binds their exact source and ImportedAudit paths. Accepted axioms are only propext, Quot.sound and Classical.choice.
+
+Complete original transcript, acceptance, artifact metadata and checkpoint: **4078b4b1fd7f201e4f17e866ab87f764bcd04a74**, `research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51973942418-1/`. Native branch is inactive there. Original terminal CLOSED1; new artifact payloads UNREAD0.
+
+Third-target FourthPredecessor was NOT accepted: private `ng_nine_with_wrap` selected an unintended equality via `subst a`. Exact goal-rewrite repair: **32b0edda424d43e4df7ed853a8e4d7aaf74e3a80**, `research/checkpoints/serotine95-fourth-predecessor-carry-substitution-repair/sources/NineFourteenTenTwoFourthPredecessorProfile.lean.txt`; public theorem and full10-caller audit unchanged. Genuine Incoming review7005bbc5 is PASS; repaired source remains native pending, with no accepted theorem rerun.
+
+**Root-only serialized archive reservation:** branch `research/serotine95-six-profiles-original-archive-20261224`; inactive base **3b9bd8da7eddac86a701d372ad9032b63c513f47**; exact two-path candidate **db0cf5f9bea67a1b34a3d876e191292d7beae1f5**. Fixed original artifact **17913401676**, run51951601528/job160624519643/attempt1; currently UNREAD0, one acquisition only. This preserves accepted TwelveSevenNine for the new FourteenThreeSix continuation without reproof. Root review c3809add (649 PASS); genuine review30e160d8 (491+29 PASS); 13 current activation checks PASS. No native commands. Current raw-byte intake and new mathematical acceptance remain pending.
+
+Fourth32b0 genuine review7005bbc5 and corrected FiveNineNine/e4f23 genuine review2d7fe760 are PASS/NATIVE_PENDING. R134 prepares next4/full5/12/old6 from4078; Incoming reviews its controls before any Root native activation; R126 continues [16,9,u]. No duplicate source claims, main writes, retired-ref recreation, or original endpoint reacquisition.
+
+**Ten-row composition source review:** pair8a3edf17, theorem `actual196_eleven_fourteen_nine_ten_predecessor_profile`, full1/9 callers, passed Root's126 fresh checks and11 findings. Full report0170dbaf8526685135414478316601cd4576315f; complete receipt72eafda002c152761ecfadd126d544be9570a5cd, under `research/checkpoints/serotine95-eleven-nine-ten-composition-independent-review/`. The actual [11,14,9],k>=10,W>=4 hypothesis yields proposed W>=9 and ten SAME rows/all80 fields; residual [6,3+5b,9+5e],b+e<=1 preserves all three arms. Native pending, including its direct204bf/d31e9 dependencies.
+
+**Disjoint Root source lane:** after137 current comments and three bounded exact-name searches, with R126's explicit scope confirmation, Root reserves actual [5,9,2/3] incoming profiles. Preliminary targets are [5,9,2] -> NG[2,9+5a,11-a], and [5,9,3] -> NG[2,9+5a,11] OR G[14,13,9], retaining the same predecessor, full column join, widths and both cut arrays. These are unproved source-construction claims, not exclusions. This continues the small-tail arms of reviewed SixThreeNine; [5,9,7/8] is outside this assignment. No original/native operations are delegated. Next4 control/native throughput takes priority.
