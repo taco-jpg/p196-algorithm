@@ -1,0 +1,3 @@
+# Genuine root review of the NineTwo original archive proposal
+
+Run `node reproduce.cjs` in this directory. This reproduces456 executed static source/control checks against actual fetched current and successful baseline bodies, original saved transcript/acceptance, and the original collector. All168 prior genuine baseline checks are reused. The script performs no network request, original acquisition, Python/copier invocation, native compilation or object replay. Current original acquisition remains UNREAD0; the request remains UNFROZEN. This review does not claim a carrier, intake or ready restoration descriptor.
