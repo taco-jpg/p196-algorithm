@@ -99,7 +99,13 @@ theorem fork_nine_one_binary_impossible :
       simpa only [Nat.add_assoc,Nat.reduceAdd]
         using he (r+7) (by omega) (by omega))
     g f e hb
-  rcases z with four | six | nine <;> omega
+  rcases z with four | six | nine
+  · have g4 : a 7=4 := four.1
+    omega
+  · have g6 : a 7=6 := six.1
+    omega
+  · have g9 : a 7=9 := nine.1
+    omega
 
 theorem fork_zero_two_columns_zero_cover :
     ∀ (s t u : Nat → State) (a b : Nat → Nat)

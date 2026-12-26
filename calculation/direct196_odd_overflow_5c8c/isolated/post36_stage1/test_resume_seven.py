@@ -27,7 +27,7 @@ def pinned_records(directory, pins):
 class SevenContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.policy = json.loads((CONTROL / "policy.json").read_bytes())
+        cls.policy = json.loads((ROOT / B / "verification/post36_stage1_gate9_completed_original/policy.json").read_bytes())
         cls.original_policy = resume.predecessor_policy(ROOT, cls.policy)
         cls.previous = resume.previous_helper(ROOT, cls.original_policy)
         cls.previous_policy = cls.previous.predecessor_policy(ROOT, cls.original_policy)
