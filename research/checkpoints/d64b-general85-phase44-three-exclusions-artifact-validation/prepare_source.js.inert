@@ -1,0 +1,69 @@
+function prepareThreeLeaf116IntakeSource(I,H){
+ const checks=[],check=(label,pass)=>{checks.push({label,pass:!!pass});if(!pass)throw Error(label);},pack=value=>{const body=JSON.stringify(value,null,2)+"\n";return{value,body,pin:H.hashes(body)};},eqpin=(a,b)=>a.git_blob===b.git_blob&&a.sha256===b.sha256&&a.bytes===b.bytes;
+ const c=I.configuration,m=I.manifest,r=I.report,s=I.receipt,canonical={...I.prior_payload.files};
+ for(const part of I.delta_parts)for(const [path,x]of Object.entries(part.files))canonical[path]=x;
+ check("73 exact canonical payload files",Object.keys(canonical).length===73);
+ for(const [path,x]of Object.entries(canonical)){check("canonical raw identity "+path,eqpin(H.hashes(x.body),x.pin));check("reconstruction identity "+path,eqpin(x.pin,I.reconstruction.all_payload_pins[path]));check("actual canonical tree "+path,I.actual_evidence.path_bindings[path].candidate.sha===x.pin.git_blob);}
+ const payload={...canonical};
+ for(const [name,x]of Object.entries(I.raw_sources.sources)){check("raw source identity "+name,eqpin(H.hashes(x.body),x.pin));check("source report/manifest "+name,r.source_modules_sha256[name]===x.pin.sha256&&m.modules[name].sha256===x.pin.sha256);check("source actual tree "+name,I.actual_evidence.path_bindings[x.path].candidate.sha===x.pin.git_blob);if(payload[x.path])check("overlap source exact "+name,payload[x.path].body===x.body);payload[x.path]={body:x.body,pin:x.pin};}
+ check("116 source closure",Object.keys(m.modules).length===116&&Object.keys(I.raw_sources.sources).length===116);
+ check("186 payload copies",Object.keys(payload).length===186);
+ const ancillary=I.template_contract.expected_ancillary_names,receiptNames=s.files.map(x=>x.path),expectedNames=[...receiptNames,...ancillary].sort();
+ check("82 receipt paths",receiptNames.length===82&&new Set(receiptNames).size===82);
+ check("16 exact ancillary names",ancillary.length===16&&new Set(ancillary).size===16);
+ check("98 distinct derived archive members",expectedNames.length===98&&new Set(expectedNames).size===98);
+ for(const row of s.files){if(row.path.startsWith("control/")){const path=c.control_path+"/"+row.path.slice(8);check("receipt canonical control "+path,!!canonical[path]&&canonical[path].pin.sha256===row.sha256&&canonical[path].pin.bytes===row.bytes);}else if(row.path.startsWith("source/")){const path=row.path.slice(7);check("receipt selected source "+path,!!payload[path]&&payload[path].pin.sha256===row.sha256&&payload[path].pin.bytes===row.bytes);}}
+ const delivery=pack({schema:"p196-three-leaf116-canonical-delivery-v1",repository:"taco-jpg/p196-algorithm",commit:I.canonical_commit,run:I.terminal.run,jobs:I.terminal.jobs,artifacts:I.terminal.artifacts,canonical_outcome:I.pins.outcome,canonical_compilation_peer:I.pins.root_success_peer,qualification:"Saved terminal canonical metadata and exact immutable commit. Original artifact inventory is still unobserved; this record does not perform or authorize a transfer.",original_archive_transfers:0,validator_invocations:0,physical_mirror:"PENDING_OFFLINE"});
+ check("delivery head and parent",delivery.value.commit.sha===c.source_commit&&delivery.value.commit.parents.length===1&&delivery.value.commit.parents[0].sha===c.immediate_parent);
+ const artifact=I.terminal.artifacts.artifacts[0];check("exact sole artifact",artifact.id===c.artifact_id&&artifact.workflow_run.head_sha===c.source_commit&&artifact.workflow_run.id===c.run_id&&artifact.digest==="sha256:"+c.archive_sha256&&artifact.size_in_bytes===c.archive_bytes);
+ const endpoints=Object.values(m.registry_fragments).flatMap(x=>x.entry.endpoints);
+ check("six endpoints three original finals",endpoints.length===6&&m.required_final_endpoints.length===3);
+ const transformations={validator:[],launcher:[]};let validator=I.template_source.raw.validator,launcher=I.template_source.raw.launcher;
+ function edit(role,label,from,to,count){let b=role==="validator"?validator:launcher;check(role+" unique transform "+label,b.split(from).length-1===count);b=b.split(from).join(to);transformations[role].push({label,from,to,count});if(role==="validator")validator=b;else launcher=b;}
+ edit("validator","family","d64b-general85-phase41-four-sources",c.family,2);
+ edit("validator","manifest_sha",I.template_source.input_pins["payload/research/checkpoints/d64b-general85-phase41-four-sources/manifest.json"],I.pins.manifest.sha256,1);
+ edit("validator","accepted_base","BASE='c8f20c8bfb30d1d08f741c3a3665b66622c11a0e'","BASE='"+c.accepted_base+"'",1);
+ edit("validator","canonical_branch","BRANCH='research/d64b-general85-phase53-head-lower'","BRANCH='"+c.canonical_branch+"'",1);
+ const oldEndpoints=I.template_source.raw.validator.match(/^EXPECTED_ENDPOINTS=(.*)$/m)[1],oldFinals=I.template_source.raw.validator.match(/^EXPECTED_FINALS=(.*)$/m)[1];
+ edit("validator","six_endpoint_names","EXPECTED_ENDPOINTS="+oldEndpoints,"EXPECTED_ENDPOINTS="+JSON.stringify(endpoints),1);
+ edit("validator","three_final_names","EXPECTED_FINALS="+oldFinals,"EXPECTED_FINALS="+JSON.stringify(m.required_final_endpoints),1);
+ edit("validator","immediate_failed_parent","6eeb147a98852b0a7e34e3da89325b3f8c01eef2",c.immediate_parent,2);
+ edit("validator","canonical_workflow_path",".github/workflows/research-d64b-general85-phase53-head-lower.yml",c.workflow,1);
+ edit("validator","canonical_workflow_sha","e137b70782e6d32cc3f1f6b5f11cef537794c759d5daf3da9fc2b050de8a3693",I.pins.workflow.sha256,1);
+ edit("validator","actual_report_sha","c7f340b4d5e489300085ad3eefc8fbd352d1627d3e7d401d04d3c2d0366297ce",I.pins.report.sha256,1);
+ edit("validator","actual_receipt_sha","55d1d0674343670b38b2e4331890827db51c989183908dd6cfe840c3237fe12d",I.pins.receipt.sha256,1);
+ edit("validator","closure_and_baseline","assert p['closure_modules']==len(m['modules'])==117 and p['existing_baseline_modules']==116","assert p['closure_modules']==len(m['modules'])==116 and p['existing_baseline_modules']==113",1);
+ edit("validator","archive_and_receipt_counts","assert len(names)==73 and len(s['files'])==len({row['path'] for row in s['files']})==57","assert len(names)==98 and len(s['files'])==len({row['path'] for row in s['files']})==82",1);
+ edit("validator","three_new_modules","new=set(m['new_modules']);assert len(new)==1","new=set(m['new_modules']);assert len(new)==3",1);
+ edit("validator","selected_build_count","assert build['returncode']==0 and build['selected_module_count']==1","assert build['returncode']==0 and build['selected_module_count']==3",1);
+ edit("validator","replay_module_count","assert replay['module_count']==1 and replay['incomplete_count']==0","assert replay['module_count']==3 and replay['incomplete_count']==0",1);
+ edit("validator","required_fresh_replay_count","assert replay['accepted_unchanged_count']==0 and replay['requested_replay_count']==1","assert replay['accepted_unchanged_count']==0 and replay['requested_replay_count']==3",1);
+ edit("validator","three_named_fresh_modules",'assert required_fresh==set(["P196.N228ClosingPrefix85.Phase41FourSources"])',"assert required_fresh==set("+JSON.stringify(m.required_fresh_modules)+")",1);
+ edit("validator","audit_count","assert len(endpoints)==r['phases']['axioms']['endpoint_entries_checked']==2","assert len(endpoints)==r['phases']['axioms']['endpoint_entries_checked']==6",1);
+ edit("validator","audit_log_count","assert '[axioms] 2 endpoints checked' in log","assert '[axioms] 6 endpoints checked' in log",1);
+ edit("validator","mathematical_scope",JSON.stringify(I.template_handoff.mathematics.scope),JSON.stringify(m.scope),1);
+ edit("validator","gate_module_counts","'new_modules_built':1,'genuinely_new_math_modules':1","'new_modules_built':3,'genuinely_new_math_modules':3",1);
+ edit("validator","gate_audit_count","'endpoints_audited':2","'endpoints_audited':6",1);
+ edit("validator","gate_closure_count","'closure_source_byte_bindings_checked':117","'closure_source_byte_bindings_checked':116",1);
+ edit("validator","summary_counts","'modules':1,'endpoints':2","'modules':3,'endpoints':6",1);
+ const validatorPin=H.hashes(validator),inputPins={"original_artifact.zip":c.archive_sha256,"delivery.json":delivery.pin.sha256};
+ inputPins["payload/"+c.intake_control+"/validate_artifact.py"]=validatorPin.sha256;
+ inputPins["payload/"+c.control_path+"/manifest.json"]=I.pins.manifest.sha256;
+ inputPins["exact_artifact/verification.json"]=I.pins.report.sha256;
+ inputPins["exact_artifact/source_bound_receipt.json"]=I.pins.receipt.sha256;
+ edit("launcher","family","d64b-general85-phase41-four-sources",c.family,3);
+ const oldInputLine=launcher.match(/^INPUTS = (.*)$/m)[0];edit("launcher","six_actual_input_pins",oldInputLine,"INPUTS = "+JSON.stringify(inputPins),1);
+ edit("launcher","archive_size","9479076",String(c.archive_bytes),1);
+ edit("launcher","canonical_source","269258a53b4155b5b7d4b5c5cf9049e926ac8146",c.source_commit,2);
+ edit("launcher","canonical_run","51902389877",String(c.run_id),2);
+ edit("launcher","canonical_job","160468634198",String(c.job_id),2);
+ edit("launcher","canonical_artifact","17894695124",String(c.artifact_id),2);
+ for(const role of ["validator","launcher"]){let b=role==="validator"?validator:launcher;for(const g of [...transformations[role]].reverse()){check(role+" inverse target "+g.label,b.split(g.to).length-1===g.count);b=b.split(g.to).join(g.from);}check(role+" whole inverse",b===I.template_source.raw[role]);}
+ const validatorLiterals=[...new Set([...validator.matchAll(/['"]([a-f0-9]{64})['"]/g)].map(x=>x[1]))].sort(),expectedValidatorLiterals=[I.pins.manifest.sha256,I.pins.workflow.sha256,I.pins.report.sha256,I.pins.receipt.sha256].sort();
+ check("all four hardcoded validator SHA literals",JSON.stringify(validatorLiterals)===JSON.stringify(expectedValidatorLiterals));
+ const launcherLiterals=[...new Set([...launcher.matchAll(/['"]([a-f0-9]{64})['"]/g)].map(x=>x[1]))].sort();check("all six hardcoded launcher SHA literals",JSON.stringify(launcherLiterals)===JSON.stringify([...new Set(Object.values(inputPins))].sort()));
+ const launcherPin=H.hashes(launcher);
+ const inventory=pack({schema:1,status:"DERIVED_FROM_SAVED_CANONICAL_RECEIPT_NOT_OBSERVED",source_commit:c.source_commit,receipt:I.pins.receipt,receipt_files:82,unchanged_ancillary_names:ancillary,derived_member_count:98,expected_names:expectedNames,archive_inventory_observed:false,archive_transfers:0});
+ const actualPins=pack({schema:1,source_commit:c.source_commit,source_tree:c.source_tree,canonical_base:c.accepted_base,immediate_parent:c.immediate_parent,run_id:c.run_id,job_id:c.job_id,artifact_id:c.artifact_id,archive_bytes:c.archive_bytes,archive_sha256:c.archive_sha256,manifest:I.pins.manifest,workflow:I.pins.workflow,report:I.pins.report,source_bound_receipt:I.pins.receipt,delivery:delivery.pin,validator:validatorPin,launcher:launcherPin,input_pins:inputPins,expected_inventory:inventory.pin,scope:{closure:116,baseline:113,new_modules:3,fresh:3,reuse:0,audits:6,original_finals:3},actual_inventory_observed:false,archive_requests:0,validator_invocations:0});
+ return{configuration:c,validator:{body:validator,pin:validatorPin},launcher:{body:launcher,pin:launcherPin},delivery,inventory,actual_pins:actualPins,input_pins:inputPins,transformations,payload_files:payload,canonical_payload:canonical,comparison:{schema:1,status:"PASS",checks_passed:checks.length,checks,source_only:true,archive_requests:0,validator_invocations:0,compiler_invocations:0,original_queries:0,final_remote_context_approved:false}};
+}
